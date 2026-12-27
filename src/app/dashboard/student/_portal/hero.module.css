@@ -1,7 +1,7 @@
 /*
  * The Library's first screen: a stage that fills the screen, the scene drawn on it (heroes/splitSky.ts), and over
- * each half a glass sign: the subject and its progress, which open its skills, and the set to do next with Start.
- * The half itself is a button too, for the subject's whole library. The page's own scene shows through the glass.
+ * each half a glass sign: the subject and its progress, the set to do next with Start, and under it the ways to its
+ * skills and its full library. The half itself is a button too, for the full library. The page's own scene shows through the glass.
  * Tall stage (phone): the two halves are stacked. Wide stage (desktop): they stand side by side.
  */
 .hero {
@@ -35,15 +35,10 @@
   transition: opacity 0.4s var(--out) 0.3s;
 }
 
-/* a subject is open, or chosen: the signs give way to it */
-.hero:is([data-inside], [data-leaving]) :is(.heading, .plaque) {
+/* a half is chosen: the signs give way */
+.hero[data-leaving] :is(.heading, .plaque) {
   opacity: 0;
   transition: opacity 0.3s var(--out);
-}
-
-.hero[data-leaving] > :last-child:not(.picks) {
-  opacity: 0;
-  transition: opacity 0.35s var(--out);
 }
 
 /* the page's name is part of the scene, on the evening sky */

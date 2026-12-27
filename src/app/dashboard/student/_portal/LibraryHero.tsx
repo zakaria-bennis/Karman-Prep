@@ -1,11 +1,11 @@
 "use client";
 
 // The Library's first screen: one country cut in two, Reading and Writing at sunset on one half and Math at night
-// on the other (founder, 2026-11-15; its land redrawn 2026-12-23). There are three ways in, by how much the student
-// wants to choose (founder, 2026-12-23):
+// on the other (founder, 2026-11-15; its land redrawn 2026-12-23). It is only ever this one scene: a sign on each half
+// with one button, and under it the two pages of that subject (founder, 2026-12-27: nothing else lies over it).
 //   Start            begins the set their study plan asks for in that subject, or one on a weak skill
-//   Skills           opens the subject's skills by domain, over that half of the scene (LibrarySkills.tsx)
-//   Full library     opens the subject's whole library, and so does the scene itself
+//   Skills           the subject's skills in their folders, a page of its own (LibrarySkills.tsx)
+//   Full library     the subject's whole library, a page of its own (Library.tsx), and so does the scene itself
 // The scene is heroes/splitSky.ts, moved by GSAP; the choices are real buttons laid over it, so they work with a
 // keyboard and a screen reader. A wide stage (desktop) sets the halves side by side; a tall one (phone) stacks them.
 // Reduced motion holds the scene still and skips the exit.
@@ -22,13 +22,11 @@ import { SECTIONS, tally, type Section } from "./Library";
 import { STRONG_LEVEL } from "@/lib/play/mastery";
 import type { NextSet } from "@/lib/skills/next-set";
 import { useSkills } from "./portalData";
-import { useTabHome } from "./tabHome";
 import { useNextSets } from "./useNextSets";
-import { LibrarySkills } from "./LibrarySkills";
 import { NextUp } from "./LibrarySign";
-import { cameBack, keepOpen } from "./folders/left-open";
+import { openedAt, settled } from "./folders/left-open";
 import type { OpenSkill } from "./SkillPage";
-import { TOP, TOP_DOWN, type Skill } from "./skills72";
+import { TOP, TOP_DOWN } from "./skills72";
 import { buzz } from "./buzz";
 import { useSeamDrag } from "./seamDrag";
 import { useStill } from "@/lib/painting/useStill";
@@ -39,7 +37,8 @@ export default function LibraryHero({
   onPick,
   onSkill,
 }: {
-  onPick: (section: Section) => void;
+  /** Opens a page of the subject: its skills in folders, or its full library. */
+  onPick: (section: Section, folders: boolean) => void;
   onSkill: (section: Section, skill: OpenSkill) => void;
 }) {
   const still = useStill();
@@ -55,14 +54,8 @@ export default function LibraryHero({
   const [leavingNow, setLeavingNow] = useState(false);
   /* from the first paint this page fills the screen: the portal's landscape under it holds still (hold.ts) */
   const uncover = useRef(() => {});
-  /* the subject whose skills are open over its half */
-  const [inside, setInside] = useState<Side | null>(() => {
-    const at = SECTIONS.findIndex((x) => x === cameBack()?.section);
-    return at < 0 ? null : (at as Side);
-  });
-  const insideNow = useRef(inside);
-  useEffect(() => void (insideNow.current = inside), [inside]);
-  const signs = useRef<(HTMLButtonElement | null)[]>([]);
+  // the halves again: the folders no longer wait for a skill's way back
+  useEffect(settled, []);
 
   useEffect(() => {
     const box = host.current;
@@ -116,11 +109,8 @@ export default function LibraryHero({
           });
         }));
         built.start();
-        const stands = hero!;
-        live.current = { hero: stands, stage: built, run: (fn) => all.add(fn) };
+        live.current = { hero: hero!, stage: built, run: (fn) => all.add(fn) };
         setReady("scene");
-        const side = insideNow.current;
-        if (side !== null) all.add(() => stands.fill(side));
       } catch {
         // a browser that cannot draw WebGL, or only without a graphics card (heroes/stage.ts): choosing opens the
         // subject at once (choose() with no scene)
@@ -146,38 +136,25 @@ export default function LibraryHero({
     now.run(() => now.hero.hover(side));
   };
 
-  const choose = (side: Side) => {
+  const choose = (side: Side, folders = false) => {
     const now = live.current;
+    const go = () => onPick(SECTIONS[side], folders);
     if (leaving.current) return;
-    if (!now || still) return onPick(SECTIONS[side]);
+    if (!now || still) return go();
     leaving.current = true;
     setLeavingNow(true);
-    // the sky is about to open onto the Library's own landscape: it draws again
+    // the sky is about to open onto the page behind: its landscape draws again
     uncover.current();
     buzz(14);
-    now.run(() => now.hero.choose(side, () => onPick(SECTIONS[side])));
+    now.run(() => now.hero.choose(side, go));
   };
 
-  /** The subject's skills, over its half; null goes back to the two halves. */
-  const enter = (side: Side | null) => {
-    if (leaving.current) return;
-    if (side !== null) buzz(10);
-    else signs.current[inside ?? 0]?.focus({ preventScroll: true });
-    setInside(side);
-    const now = live.current;
-    now?.run(() => now.hero.fill(side));
-  };
-
-  useTabHome("library", () => inside !== null && enter(null));
-
-  const openNext = (side: Side, set: NextSet) => {
-    const domain = DOMAINS[SECTIONS[side]].find((d) => d.skills.some((s) => s.name === set.name));
+  const openNext = (section: Section, set: NextSet) => {
+    const domain = DOMAINS[section].find((d) => d.skills.some((s) => s.name === set.name));
     const skill = domain?.skills.find((s) => s.name === set.name);
-    if (domain && skill) open(SECTIONS[side], skill, domain.name);
-  };
-  const open = (section: Section, skill: Skill, domain: string) => {
-    keepOpen(section, [domain]);
-    onSkill(section, { ...skill, domain, inFolders: true });
+    if (!domain || !skill) return;
+    openedAt(section, domain, skill.name);
+    onSkill(section, { ...skill, domain: domain.name });
   };
 
   /* the split sky can be dragged: the seam follows one finger, and letting go far enough over
@@ -204,21 +181,17 @@ export default function LibraryHero({
         className={styles.hero}
         data-leaving={leavingNow || undefined}
         data-ready={ready ?? undefined}
-        data-inside={inside ?? undefined}
         {...seam.handlers}
       >
         <div
           className={firstSky.sky}
-          data-inside={inside ?? undefined}
           data-covered={ready === "scene" || undefined}
           data-gone={leavingNow || undefined}
           aria-hidden="true"
         />
         <div ref={host} className={styles.canvas} aria-hidden="true" />
-        <h1 className={styles.heading} aria-hidden={inside !== null || undefined}>
-          Library
-        </h1>
-        <div className={styles.picks} inert={inside !== null}>
+        <h1 className={styles.heading}>Library</h1>
+        <div className={styles.picks}>
           {SECTIONS.map((section, i) => {
             const side = i as Side;
             const counts = tally(DOMAINS[section].flatMap((d) => d.skills));
@@ -258,17 +231,14 @@ export default function LibraryHero({
                   <NextUp
                     next={next[section]}
                     onStart={(from) => start(next[section], from)}
-                    onOpen={() => openNext(side, next[section])}
+                    onOpen={() => openNext(section, next[section])}
                   />
                   <div className={styles.ways}>
                     <button
-                      ref={(el) => {
-                        signs.current[i] = el;
-                      }}
                       type="button"
                       className={kit.quiet}
                       aria-label={`${section} skills`}
-                      onClick={() => enter(side)}
+                      onClick={() => choose(side, true)}
                     >
                       Skills
                     </button>
@@ -286,18 +256,6 @@ export default function LibraryHero({
             );
           })}
         </div>
-        {inside !== null && (
-          <LibrarySkills
-            section={SECTIONS[inside]}
-            domains={DOMAINS[SECTIONS[inside]]}
-            next={next[SECTIONS[inside]]}
-            still={still}
-            onStart={start}
-            onSkill={(skill, domain) => open(SECTIONS[inside], skill, domain)}
-            onWhole={() => choose(inside)}
-            onBack={() => enter(null)}
-          />
-        )}
       </div>
       {/* outside the scene: a finger in the quiz must not drag the seam */}
       {layer}

@@ -3,9 +3,8 @@
 //   Math: the same country at night, under the northern lights: an observatory on a rock in the lake
 //   (observatory.ts), and the constellations that form over it
 //   (constellations.ts). How many of them are joined up follows how many skills are Gold.
-// The seam glows. Hovering a half leans it a little; dragging moves it. Opening a subject's skills slides it all the
-// way over, and that half stays as their background (fill); choosing the half itself goes on, and the land opens
-// like an iris onto the Library's own page (choose).
+// The seam glows. Hovering a half leans it a little; dragging moves it. Choosing a half slides it all the way over, and
+// the land opens like an iris onto the page behind (choose).
 import { gsap } from "gsap";
 import * as THREE from "three";
 import { buildBook } from "./book";
@@ -135,8 +134,8 @@ export function build(
     uniforms.uHalf.value.set(l.halfW, l.halfH);
   });
 
-  /* where each half's own view is centred: the middle of its half, then, as it fills the stage, the place that
-     leaves the lists room (heights of half the stage) */
+  /* where each half's own view is centred: the middle of its half, moving over as it fills the stage (heights of half
+     the stage) */
   const views = () => {
     const { portrait, halfW, halfH } = stage.layout;
     const wide = halfW / halfH;
@@ -148,7 +147,7 @@ export function build(
     const at: [number, number, number, number] = portrait
       ? [0, to(0.42, 0.1, rw), 0, to(-0.2, -0.52, !rw)]
       : [to(-wide / 2, 0, rw), 0.06, to(wide / 2 - 0.06, wide * 0.77, !rw), 0.02];
-    return { at, lens: (portrait ? [0.7, 0.86] : [1.35, 1.6]) as [number, number], part };
+    return { at, lens: (portrait ? [0.7, 0.86] : [1.35, 1.6]) as [number, number] };
   };
   let count = 0;
   let last = Number.NaN;
@@ -176,26 +175,19 @@ export function build(
     const now = stage.still ? 4 : t;
     if (all || turn) land.land(now, view);
     if (all || !turn) land.sky(now, view);
-    // inside a subject its marvel stands aside for the lists
-    const part = leaving ? 0 : views().part;
-    const aside = state.s > 0 ? part : 0;
-    const station = stage.stations[0];
     if (!leaving) {
-      station.position.x = portrait ? 0 : -halfW * 0.5 + halfW * 1.18 * aside;
-      station.position.y = portrait ? halfH * (0.56 - 1.12 * aside) : halfH * (0.1 - 0.1 * aside);
-      const mine = state.s < 0 ? part : 0;
-      const other = stage.stations[1];
+      const [bookAt, domeAt] = stage.stations.map((s) => s.position);
+      bookAt.x = portrait ? 0 : -halfW * 0.5;
+      bookAt.y = halfH * (portrait ? 0.56 : 0.1);
       // on a phone a little to the right, so the telescope stands clear of the seam
-      other.position.x = halfW * (portrait ? 0.1 : 0.53 + 0.28 * mine);
-      if (!portrait) observatory.root.scale.setScalar(1 - 0.34 * mine);
-      other.position.y = halfH * (portrait ? -0.322 - 0.22 * mine : 0.095 - 0.05 * mine);
+      domeAt.x = halfW * (portrait ? 0.1 : 0.53);
+      domeAt.y = halfH * (portrait ? -0.322 : 0.095);
     }
     shared.uTime.value = t;
     shared.uS.value = state.s;
   });
 
   let dragging = false;
-  let filled = false;
   const lean = (side: Side | null) =>
     gsap.to(state, {
       s: side === null ? 0 : (side === 0 ? 0.05 : -0.05) * state.range,
@@ -205,17 +197,6 @@ export function build(
     });
 
   return {
-    fill(side) {
-      filled = side !== null;
-      gsap.to(state, {
-        s: side === null ? 0 : (side === 0 ? 1 : -1) * state.range,
-        duration: stage.still ? 0 : 0.85,
-        ease: "power3.inOut",
-        overwrite: true,
-        // held still, nothing else asks for the new picture
-        onComplete: () => void (stage.still && stage.redraw()),
-      });
-    },
     dispose: () => land.dispose(),
     hover(side) {
       book.lively(side === 0);
@@ -227,10 +208,9 @@ export function build(
         overwrite: true,
       });
       if (side === 1 && !stage.still) shoot();
-      if (!dragging && !filled) lean(side);
+      if (!dragging) lean(side);
     },
     drag(at, back) {
-      if (filled) return null;
       if (at) {
         dragging = true;
         gsap.killTweensOf(state);

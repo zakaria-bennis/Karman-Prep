@@ -1,17 +1,20 @@
 "use client";
-// A subject's skills, opened from its sign in the Library (LibraryHero.tsx): the next set first, then the subject's
-// four domains, and in a domain its skills in folders (founder, 2026-12-25; folders/SkillFolders.tsx), each skill with
-// its small card, whose metal is its level, and its own Start. The cards in full are in Rewards. The page lies over
-// that half of the scene, which fills the screen behind it. On a phone a domain folds open in place; on a computer its
-// folders stand beside the four.
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { PageBar } from "@/components/portal-kit/PageBar";
-import type { NextSet } from "@/lib/skills/next-set";
+// A subject's skills, a page of its own from the Library's opening (founder, 2026-12-27): the next set first, then the
+// subject's four domains, and in a domain its skills in folders (founder, 2026-12-25; folders/SkillFolders.tsx), each
+// skill with its small card, whose metal is its level, and its own Start. The cards in full are in Rewards. On a phone a
+// domain folds open in place; on a computer its folders stand beside the four. A skill's page leads back to its folder
+// (folders/left-open.ts). It is drawn once the screen is known (ShellPage.tsx), so it never changes its shape.
+import { useEffect, useRef, useState, useSyncExternalStore, type RefObject } from "react";
+import { useStill } from "@/lib/painting/useStill";
 import { LevelLine } from "./cards/LevelLine";
-import { cameBack, keepOpen, leftOpen, settled } from "./folders/left-open";
+import { cameBack, keepOpen, leftOpen, openedAt, settled } from "./folders/left-open";
 import { SkillFolders } from "./folders/SkillFolders";
+import lib from "./library.module.css";
 import { Chevron, NextUp } from "./LibrarySign";
+import { useSkills } from "./portalData";
+import type { OpenSkill } from "./SkillPage";
 import { TOP, type Domain, type Section, type Skill } from "./skills72";
+import { useNextSets } from "./useNextSets";
 import styles from "./librarySkills.module.css";
 
 /* a computer, or a tablet on its side: the same width as librarySkills.module.css */
@@ -27,63 +30,53 @@ const onWide = (tell: () => void) => {
 const platinum = (d: Domain) =>
   `${d.skills.filter((s) => s.level === TOP).length} of ${d.skills.length} Platinum`;
 
-export function LibrarySkills({
-  section,
-  domains,
-  next,
-  still,
-  onStart,
-  onSkill,
-  onWhole,
-  onBack,
-}: {
-  section: Section;
-  domains: Domain[];
-  next: NextSet;
-  still: boolean;
-  onStart: (skill: Pick<Skill, "name">, from: Element) => void;
-  onSkill: (skill: Skill, domain: string) => void;
-  /** The whole library of the subject. */
-  onWhole: () => void;
-  onBack: () => void;
-}) {
-  const wide = useSyncExternalStore(onWide, isWide, () => false);
-  const box = useRef<HTMLDivElement>(null);
-  const back = useRef<HTMLButtonElement>(null);
-  const home = domains.find((d) => d.skills.some((s) => s.name === next.name)) ?? domains[0];
-  const [open, setOpen] = useState<string | null>(() => {
-    const kept = leftOpen(section);
-    return kept ? (kept[0] ?? null) : home.name;
-  });
-  /* just opened: everything comes up together; after that a domain's folders change in place */
-  const [fresh, setFresh] = useState(true);
-  /* back from a skill's page: the folders are as they were, at that skill. Else at the way back */
-  const [from] = useState(() => cameBack()?.skill);
+/** Back from a skill's page, at that skill: its row is in view and holds the keyboard. */
+export function useCameBack(box: RefObject<HTMLElement | null>) {
+  const [from] = useState(cameBack);
   useEffect(() => {
     settled();
     const row = [...(box.current?.querySelectorAll<HTMLElement>("[data-skill]") ?? [])].find(
       (x) => x.dataset.skill === from && !x.closest("[inert]")
     );
-    row?.scrollIntoView?.({ block: "center" });
-    (row ?? back.current)?.focus({ preventScroll: true });
-  }, [from]);
+    row?.scrollIntoView({ block: "center" });
+    row?.focus({ preventScroll: true });
+  }, [box, from]);
+}
+
+export function LibrarySkills({
+  section,
+  onSkill,
+}: {
+  section: Section;
+  onSkill: (skill: OpenSkill) => void;
+}) {
+  const still = useStill();
+  const domains = useSkills()[section];
+  const { next: nextOf, start, layer } = useNextSets();
+  const next = nextOf[section];
+  const wide = useSyncExternalStore(onWide, isWide, () => false);
+  const box = useRef<HTMLDivElement>(null);
+  const home = domains.find((d) => d.skills.some((s) => s.name === next.name)) ?? domains[0];
+  const [open, setOpen] = useState<string | null>(() => {
+    const kept = leftOpen(section);
+    return kept ? (kept[0] ?? null) : home.name;
+  });
+  useCameBack(box);
 
   const choose = (name: string, row: HTMLElement) => {
     const to = open === name && !wide ? null : name;
     setOpen(to);
     keepOpen(section, to ? [to] : []);
-    setFresh(false);
     if (!to || wide) return;
-    // its folders slide up clear of the menu once the domain open above it has folded away
+    // its folders come up under its name once the domain open above it has folded away
     window.setTimeout(
-      () => {
-        const el = box.current;
-        if (!el) return;
-        const top = Math.max(0, el.scrollTop + row.getBoundingClientRect().top - 16);
-        el.scrollTo({ top, behavior: still ? "auto" : "smooth" });
-      },
+      () => row.scrollIntoView({ block: "start", behavior: still ? "instant" : "smooth" }),
       still ? 0 : 320
     );
+  };
+  const show = (skill: Skill, domain: Domain) => {
+    openedAt(section, domain, skill.name);
+    onSkill({ ...skill, domain: domain.name });
   };
 
   const skill = home.skills.find((s) => s.name === next.name);
@@ -93,8 +86,8 @@ export function LibrarySkills({
       key={d.name}
       domain={d}
       still={still}
-      onStart={onStart}
-      onSkill={(s) => onSkill(s, d.name)}
+      onStart={start}
+      onSkill={(s) => show(s, d)}
     />
   );
   const nameOf = (d: Domain, shown: boolean) => (
@@ -111,45 +104,38 @@ export function LibrarySkills({
       <LevelLine skills={d.skills} />
     </button>
   );
-  const start = (
-    <>
-      <div className={styles.top}>
-        <PageBar from="Library" name={section} as="h2" onBack={onBack} backRef={back} />
-        <button type="button" className={styles.whole} onClick={onWhole}>
-          Full library
-          <Chevron />
-        </button>
-      </div>
-      <div className={styles.first}>
-        <NextUp
-          next={next}
-          onStart={(from) => onStart(next, from)}
-          onOpen={() => skill && onSkill(skill, home.name)}
-        />
-      </div>
-    </>
+  const first = (
+    <div className={`${lib.glass} ${styles.first}`}>
+      <NextUp
+        next={next}
+        onStart={(from) => start(next, from)}
+        onOpen={() => skill && show(skill, home)}
+      />
+    </div>
   );
 
   return (
-    <div
-      ref={box}
-      className={styles.inside}
-      data-section={section === "Math" ? "math" : "rw"}
-      data-fresh={fresh || undefined}
-      onKeyDown={(e) => e.key === "Escape" && onBack()}
-    >
-      <div className={styles.page} data-page="">
+    <>
+      <div ref={box} className={`${lib.library} ${styles.page}`}>
         {wide ? (
           <>
             <div className={styles.left}>
-              {start}
+              {first}
               {domains.map((d) => (
-                <h3 key={d.name} className={styles.domain} data-open={d === beside || undefined}>
+                <h2
+                  key={d.name}
+                  className={`${lib.glass} ${styles.domain}`}
+                  data-open={d === beside || undefined}
+                >
                   {nameOf(d, d === beside)}
-                </h3>
+                </h2>
               ))}
             </div>
-            <section key={beside.name} className={styles.beside} aria-label={beside.name}>
+            <section
+              key={beside.name}
+              className={`${lib.glass} ${styles.beside}`}
+              aria-label={beside.name}
+            >
               <div className={styles.head}>
                 <h3>{beside.name}</h3>
                 <span>{platinum(beside)}</span>
@@ -159,14 +145,14 @@ export function LibrarySkills({
           </>
         ) : (
           <>
-            {start}
+            {first}
             {domains.map((d) => (
               <section
                 key={d.name}
-                className={styles.domain}
+                className={`${lib.glass} ${styles.domain}`}
                 data-open={open === d.name || undefined}
               >
-                <h3>{nameOf(d, open === d.name)}</h3>
+                <h2>{nameOf(d, open === d.name)}</h2>
                 <div className={styles.body} inert={open !== d.name}>
                   <div>{foldersOf(d)}</div>
                 </div>
@@ -175,6 +161,8 @@ export function LibrarySkills({
           </>
         )}
       </div>
-    </div>
+      {/* outside the page's own pieces: the quiz a Start opens */}
+      {layer}
+    </>
   );
 }

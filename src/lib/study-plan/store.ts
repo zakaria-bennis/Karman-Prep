@@ -74,7 +74,7 @@ const planRuns = (rows: readonly PlanRunRow[], since: string): PlanRun[] =>
           }
         : {}),
       rose: !!r.moved && r.moved.to > r.moved.from,
-      tested: r.tested ?? [],
+      tested: (r.tested ?? []).map((t) => ({ ...t, id: currentSkillId(t.id) })),
     }));
 
 /** When the plan's look back begins. */

@@ -1,5 +1,8 @@
 // What a student left open on the skills page, for as long as the tab is open: a subject's domain, and a domain's
 // folders. Coming back from a lesson finds the page as it was; a fresh arrival finds only the first folder open.
+import { inFolders } from "@/lib/skills/folders";
+import type { Domain } from "../skills72";
+
 const KEY = "karman-skills-open";
 
 function read(): Record<string, string[]> {
@@ -25,8 +28,19 @@ export function keepOpen(place: string, open: string[]) {
   }
 }
 
-/** The skill whose page was opened from the folders, once its way back is pressed: they open where it is. */
-let back: { section: string; skill: string } | null = null;
-export const comeBack = (section: string, skill: string) => void (back = { section, skill });
-export const cameBack = () => back;
-export const settled = () => void (back = null);
+/** The skill whose page was opened last: the folders it is in open at it on the way back. The Library's opening forgets
+ *  it, so a fresh visit starts at the top. */
+let last: string | null = null;
+export const cameBack = () => last;
+export const settled = () => void (last = null);
+
+/** A skill's page opens: its folder will stand open when the student comes back. */
+export function openedAt(section: string, domain: Domain, skill: string) {
+  last = skill;
+  const folder = inFolders(domain.name, domain.skills).find((f) =>
+    f.skills.some((s) => s.name === skill)
+  );
+  keepOpen(section, [domain.name]);
+  const open = leftOpen(domain.name) ?? [];
+  if (folder && !open.includes(folder.name)) keepOpen(domain.name, [...open, folder.name]);
+}

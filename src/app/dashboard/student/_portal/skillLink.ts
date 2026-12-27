@@ -25,7 +25,7 @@ const find = (asked: string | null): Found | undefined => {
 /** Whether an address names a skill's page. */
 export const namesSkill = (asked: string | null) => find(asked) !== undefined;
 
-/** The skill an address names, or null: none, or none of the 72. */
+/** The skill an address names, or null: none, or none of the skills. */
 export function skillLinked(asked: string | null, skills: Record<Found["section"], Domain[]>) {
   const found = find(asked);
   return found

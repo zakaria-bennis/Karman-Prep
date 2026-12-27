@@ -1,6 +1,7 @@
 "use client";
 // A domain's skills in folders (founder, 2026-12-25). A folder is a stack of its skills' cards beside its name; pressed,
-// the cards leave the stack and each takes its place in its own row. The motion is in motion.ts.
+// the cards leave the stack and each takes its place in its own row. The motion is in motion.ts. On a subject's Skills page
+// (LibrarySkills.tsx) and on a domain's page (Library.tsx).
 import { useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import kit from "@/components/portal-kit/kit.module.css";
 import { standingOf } from "@/lib/play/mastery";
@@ -14,25 +15,26 @@ import s from "./skillFolders.module.css";
 export function SkillFolders({
   domain,
   still,
+  shut = false,
   onStart,
   onSkill,
 }: {
   domain: Domain;
   still: boolean;
+  /** A fresh arrival finds every folder closed, not the first one open. */
+  shut?: boolean;
   onStart: (skill: Skill, from: Element) => void;
   onSkill: (skill: Skill) => void;
 }) {
   const id = useId();
   const folders = useMemo(() => inFolders(domain.name, domain.skills), [domain]);
-  const [open, setOpen] = useState(() => leftOpen(domain.name) ?? [folders[0].name]);
+  const [open, setOpen] = useState(() => leftOpen(domain.name) ?? (shut ? [] : [folders[0].name]));
   const host = useRef<HTMLDivElement>(null);
   const moving = useRef<Folders | null>(null);
 
   useLayoutEffect(() => {
     if (!host.current) return;
-    // looked up here: a ref on something around this one is not filled yet when this first runs
-    const page = host.current.closest<HTMLElement>("[data-page]")!;
-    const now = runFolders(host.current, { still, scroller: page.parentElement!, page });
+    const now = runFolders(host.current, { still });
     moving.current = now;
     return () => now.stop();
   }, [still]);

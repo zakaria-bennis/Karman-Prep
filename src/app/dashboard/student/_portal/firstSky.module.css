@@ -37,29 +37,6 @@
   }
 }
 
-/* a subject opened before the scene stands: its half of the picture fills the screen */
-.sky[data-inside="0"]::before {
-  transform: scaleX(2.4);
-  transform-origin: 0 50%;
-}
-
-.sky[data-inside="1"]::before {
-  transform: scaleX(2.4);
-  transform-origin: 100% 50%;
-}
-
-@media (max-aspect-ratio: 19 / 20) {
-  .sky[data-inside="0"]::before {
-    transform: scaleY(2.4);
-    transform-origin: 50% 0;
-  }
-
-  .sky[data-inside="1"]::before {
-    transform: scaleY(2.4);
-    transform-origin: 50% 100%;
-  }
-}
-
 /* the scene covers it: it goes, so that a chosen half can open onto the page behind */
 .sky[data-covered] {
   visibility: hidden;

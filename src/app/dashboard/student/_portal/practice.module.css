@@ -452,10 +452,18 @@
   }
 }
 
-/* a phone: the ways to practice sit two to a row, so every name is read in full */
+/* a phone: all six ways at once, each name under its icon (founder, 2026-12-27) */
 @media (max-width: 599px) {
+  .modes {
+    padding: 20px var(--pad) var(--pad);
+  }
+
+  .modes .modesHead {
+    padding: 0 var(--pad);
+  }
+
   .modes ul {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin: 0 -8px;
   }
 
   .mode {
@@ -463,6 +471,24 @@
     padding-right: var(--pad);
     white-space: normal;
     line-height: 1.2;
+  }
+
+  .modes .mode {
+    display: grid;
+    justify-items: center;
+    align-content: start;
+    gap: 7px;
+    height: 100%;
+    padding: 8px 2px;
+    font-size: 14px;
+    letter-spacing: -0.01em;
+    text-align: center;
+  }
+
+  .modes .tile {
+    width: 54px;
+    height: 54px;
+    border-radius: 14px;
   }
 }
 

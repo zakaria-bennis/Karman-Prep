@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-// The Library's three ways in (founder, 2026-12-23), all on each half's sign: Start begins the study plan's set, Skills
-// opens the subject's skills by domain, and Full library opens everything. The scene itself is not drawn here.
+// The Library's opening (founder, 2026-12-27): on each half's sign one Start, which begins the study plan's set, and under
+// it the two pages of that subject, Skills and Full library. The scene itself is not drawn here.
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 import type { PortalData } from "@/lib/portal/data";
@@ -19,9 +19,7 @@ vi.mock("./heroes/splitSky", () => ({ prepare: vi.fn(), build: vi.fn() }));
 
 const { default: LibraryHero } = await import("./LibraryHero");
 const { PortalDataProvider } = await import("./portalData");
-const { tabHome } = await import("./tabHome");
-const { comeBack } = await import("./folders/left-open");
-const { act } = await import("react");
+const { cameBack, leftOpen } = await import("./folders/left-open");
 
 const planned = SKILLS72.find((s) => s.name === "Percentages")!;
 const data = {
@@ -69,58 +67,31 @@ it("starts the study plan's set in one press, as hard as the plan wants it", () 
   );
 });
 
-it("opens a subject's skills by domain, each with its own Start, and comes back", () => {
-  show();
+it("has one Start and the two pages on each half, and nothing laid over the scene", () => {
+  const { container } = show();
+  for (const side of container.querySelectorAll<HTMLElement>("[data-side]")) {
+    const sign = within(side);
+    expect(sign.getAllByRole("button", { name: /^Start / })).toHaveLength(1);
+    expect(sign.getByRole("button", { name: / skills$/ })).toHaveTextContent("Skills");
+    expect(sign.getByRole("button", { name: /^Full library, / })).toHaveTextContent("Full library");
+  }
   fireEvent.click(screen.getByRole("button", { name: "Math skills" }));
-  // the way back is only on the skills page
-  const back = () => screen.queryByRole("button", { name: "Back to Library" });
-  const list = within(
-    back()!.closest<HTMLElement>("[data-page-bar]")!.parentElement!.parentElement!
-  );
-  fireEvent.click(list.getByRole("button", { name: /^Geometry/ }));
-  fireEvent.click(list.getByRole("button", { name: /^Circles, 2 skills/ }));
-  // each skill has its card and its level beside its name
-  expect(list.getByRole("button", { name: /^Circles and radians/ })).toHaveTextContent(
-    "Not started"
-  );
-  fireEvent.click(list.getByRole("button", { name: "Start Circles and radians" }));
-  expect(play.mock.calls[0][0]).toMatchObject({ kind: "set", skill: "Circles and radians" });
-  fireEvent.click(list.getByRole("button", { name: /^Circles and radians/ }));
+  expect(pick).toHaveBeenLastCalledWith("Math", true);
+  fireEvent.click(screen.getByRole("button", { name: "Full library, Reading and Writing" }));
+  expect(pick).toHaveBeenLastCalledWith("Reading and Writing", false);
+  expect(screen.queryByRole("button", { name: /^Algebra/ })).toBeNull();
+});
+
+it("opens the page of the skill it offers, whose folder then stands open on the way back", () => {
+  show();
+  // the opening itself forgets the last one
+  expect(cameBack()).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: /^Percentages/ }));
   expect(openSkill).toHaveBeenCalledWith(
     "Math",
-    expect.objectContaining({ domain: "Geometry and Trigonometry" })
+    expect.objectContaining({ name: "Percentages", domain: planned.domain })
   );
-  // Library in the menu goes back to the two halves
-  act(() => tabHome("library"));
-  expect(back()).toBeNull();
-});
-
-it("comes back from a skill to the folders as they were, at that skill", () => {
-  const first = show();
-  fireEvent.click(screen.getByRole("button", { name: "Math skills" }));
-  fireEvent.click(screen.getByRole("button", { name: /^Geometry and Trigonometry/ }));
-  fireEvent.click(screen.getByRole("button", { name: /^Circles, 2 skills/ }));
-  fireEvent.click(screen.getByRole("button", { name: /^Circles and radians/ }));
-  expect(openSkill.mock.calls[0][1]).toMatchObject({ inFolders: true });
-  first.unmount();
-  comeBack("Math", "Circles and radians");
-  const second = show();
-  expect(screen.getByRole("button", { name: /^Circles, 2 skills/ })).toHaveAttribute(
-    "aria-expanded",
-    "true"
-  );
-  expect(document.activeElement).toHaveTextContent("Circles and radians");
-  second.unmount();
-  // once only: the Library opened again starts at its two halves
-  show();
-  expect(screen.queryByRole("button", { name: /^Circles, 2 skills/ })).toBeNull();
-});
-
-it("opens the full library from the sign, and from a subject's skills", () => {
-  show();
-  fireEvent.click(screen.getByRole("button", { name: "Full library, Reading and Writing" }));
-  expect(pick).toHaveBeenLastCalledWith("Reading and Writing");
-  fireEvent.click(screen.getByRole("button", { name: "Math skills" }));
-  fireEvent.click(screen.getByRole("button", { name: "Full library" }));
-  expect(pick).toHaveBeenLastCalledWith("Math");
+  expect(cameBack()).toBe("Percentages");
+  expect(leftOpen("Math")).toEqual([planned.domain]);
+  expect(leftOpen(planned.domain)).toHaveLength(1);
 });

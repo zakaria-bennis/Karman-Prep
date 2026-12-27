@@ -14,7 +14,7 @@
   align-items: center;
   gap: 12px;
   padding-top: 12px;
-  border-top: 1px solid rgb(255 255 255 / 0.2);
+  border-top: 1px solid color-mix(in srgb, currentColor 20%, transparent);
 }
 
 .next .skill {
@@ -34,7 +34,7 @@
 
 .skill small {
   font: 500 13.5px/1.25 var(--font-sans);
-  color: rgb(255 255 255 / 0.88);
+  color: color-mix(in srgb, currentColor 88%, transparent);
   font-variant-numeric: tabular-nums lining-nums;
 }
 

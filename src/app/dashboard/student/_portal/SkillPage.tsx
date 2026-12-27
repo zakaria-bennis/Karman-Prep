@@ -52,8 +52,6 @@ export interface OpenSkill {
   tests?: string;
   /** How many questions the Library holds for it. */
   questions?: number;
-  /** Opened from the skills' folders: the way back leads to them. */
-  inFolders?: boolean;
 }
 
 /** The design page's stand-ins: the last set, the coins, the due date. A signed-in student's own

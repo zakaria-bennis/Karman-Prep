@@ -18,7 +18,7 @@ import { StreakSaverAsk } from "./StreakSaverAsk";
 import LibraryHero from "./LibraryHero";
 import { StudyPage } from "./StudyPage";
 import type { Study } from "./study";
-import { comeBack } from "./folders/left-open";
+import { LibrarySkills } from "./LibrarySkills";
 import { Heading } from "./Heading";
 import type { Trail } from "./MistakeLog";
 import type { StudentKey } from "./Progress";
@@ -39,6 +39,9 @@ type Props = {
   setSkill: (skill: OpenSkill | null) => void;
   section: Section | null;
   setSection: (section: Section | null) => void;
+  /** The subject's skills in their folders are open, rather than its full library (libraryPlace.ts). */
+  folders: boolean;
+  setFolders: (folders: boolean) => void;
   domain: string | null;
   setDomain: (domain: string | null) => void;
   openDomain: ComponentProps<typeof DomainPage>["domain"] | undefined;
@@ -84,6 +87,8 @@ export const ShellPage = memo(function ShellPage({
   setSkill,
   section,
   setSection,
+  folders,
+  setFolders,
   domain,
   setDomain,
   openDomain,
@@ -134,19 +139,21 @@ export const ShellPage = memo(function ShellPage({
         {page === "library" && (inSkill || section) && !study ? (
           <Heading
             back={{
-              from: inSkill ? skill.domain : domain ? (section ?? "Library") : "Library",
+              from: inSkill
+                ? folders
+                  ? "Skills"
+                  : skill.domain
+                : domain
+                  ? (section ?? "Library")
+                  : "Library",
               onBack: () => {
                 dir.current = -1;
-                if (inSkill) {
-                  // opened from the folders: back to them, not to the full library's own list
-                  if (section && skill.inFolders) {
-                    comeBack(section, skill.name);
-                    setSection(null);
-                    setDomain(null);
-                  }
-                  setSkill(null);
-                } else if (domain) setDomain(null);
-                else setSection(null);
+                if (inSkill) setSkill(null);
+                else if (domain) setDomain(null);
+                else {
+                  setSection(null);
+                  setFolders(false);
+                }
               },
             }}
             name={inLib ?? labelOf(page, menu)}
@@ -201,11 +208,15 @@ export const ShellPage = memo(function ShellPage({
       {!welcome && !entering && <StreakSaverAsk tours={tours} />}
       {page === "library" && !section && (
         <LibraryHero
-          onPick={setSection}
+          onPick={(to, inFolders) => {
+            setSection(to);
+            setFolders(inFolders);
+            window.scrollTo({ top: 0 });
+          }}
           onSkill={(from, next) => {
             dir.current = 1;
             setSection(from);
-            setDomain(next.domain);
+            setFolders(true);
             setSkill(next);
           }}
         />
@@ -217,7 +228,15 @@ export const ShellPage = memo(function ShellPage({
       {page === "library" && section && (
         <AnimatePresence mode="wait" initial={false} custom={dir.current}>
           <motion.div
-            key={study ? "study" : skill ? `skill ${skill.name}` : (domain ?? section)}
+            key={
+              study
+                ? "study"
+                : skill
+                  ? `skill ${skill.name}`
+                  : folders
+                    ? `skills ${section}`
+                    : (domain ?? section)
+            }
             custom={dir.current}
             variants={SLIDE_OVER}
             initial={still ? false : "from"}
@@ -232,7 +251,20 @@ export const ShellPage = memo(function ShellPage({
               <Suspense fallback={<TabSkeleton tab="library" />}>
                 <SkillPage skill={skill} />
               </Suspense>
-            ) : section && openLevel ? (
+            ) : folders ? (
+              mounted ? (
+                <LibrarySkills
+                  section={section}
+                  onSkill={(next) => {
+                    dir.current = 1;
+                    setSkill(next);
+                    window.scrollTo({ top: 0 });
+                  }}
+                />
+              ) : (
+                <TabSkeleton tab="library" />
+              )
+            ) : openLevel ? (
               <LevelPage
                 section={section}
                 standing={openLevel}
@@ -244,6 +276,7 @@ export const ShellPage = memo(function ShellPage({
               />
             ) : openDomain ? (
               <DomainPage
+                section={section}
                 domain={openDomain}
                 onOpen={(next) => {
                   dir.current = 1;

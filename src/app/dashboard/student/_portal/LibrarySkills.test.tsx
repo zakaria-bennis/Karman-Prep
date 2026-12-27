@@ -1,17 +1,42 @@
 // @vitest-environment jsdom
 // The skills page's folders (founder, 2026-12-25): real buttons that say what they hold and whether they are open, the
-// first one open on a fresh arrival, and the ones a student left open still open when they come back.
+// first one open on a fresh arrival, and the ones a student left open still open when they come back. A domain's own page
+// (Library.tsx) shows the same folders, all closed at first.
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { FOLDERS72 } from "@/lib/skills/folders";
 import { SKILLS72 } from "@/lib/skills/ids72";
 import type { NextSet } from "@/lib/skills/next-set";
-import { LibrarySkills } from "./LibrarySkills";
 import { buildSkills, SECTIONS, type Section } from "./skills72";
+
+const start = vi.fn();
+const next = { now: null as NextSet | null };
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/painting/useStill", () => ({ useStill: () => true }));
+vi.mock("./useNextSets", () => ({
+  useNextSets: () => ({
+    next: { Math: next.now, "Reading and Writing": next.now },
+    start: (...a: unknown[]) => start(...a),
+    layer: null,
+  }),
+}));
+vi.mock("./practice", () => ({
+  Today: () => null,
+  Modes: () => null,
+  EndlessButton: () => <button type="button">Endless mode</button>,
+  TrialButton: () => <button type="button">Time trial</button>,
+}));
+vi.mock("./Workshops", () => ({ WorkshopBanner: () => null }));
+vi.mock("./GrammarLessons", () => ({ GrammarLessons: () => <section aria-label="Grammar" /> }));
+
+const { LibrarySkills } = await import("./LibrarySkills");
+const { DomainPage } = await import("./Library");
+const { cameBack, settled } = await import("./folders/left-open");
 
 const wide = { now: true };
 beforeEach(() => {
   sessionStorage.clear();
+  Element.prototype.scrollIntoView = () => {};
   vi.stubGlobal(
     "ResizeObserver",
     class {
@@ -30,25 +55,15 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const onStart = vi.fn();
 const onSkill = vi.fn();
 const set = (name: string) => {
   const s = SKILLS72.find((x) => x.name === name)!;
   return { skillId: s.id, name: s.name, planned: true } as unknown as NextSet;
 };
-const show = (section: Section, next: string) =>
-  render(
-    <LibrarySkills
-      section={section}
-      domains={buildSkills()[section]}
-      next={set(next)}
-      still
-      onStart={onStart}
-      onSkill={onSkill}
-      onWhole={vi.fn()}
-      onBack={vi.fn()}
-    />
-  );
+const show = (section: Section, name: string) => {
+  next.now = set(name);
+  return render(<LibrarySkills section={section} onSkill={onSkill} />);
+};
 const folder = (name: string) => screen.getByRole("button", { name: new RegExp(`^${name}, \\d`) });
 
 it.each([true, false])("opens with only the first folder open (computer: %s)", (computer) => {
@@ -85,11 +100,10 @@ it("opens and closes a folder, and its rows are out of reach while it is closed"
   fireEvent.click(
     within(rows()).getByRole("button", { name: "Start Solving quadratic equations" })
   );
-  expect(onStart.mock.lastCall![0]).toMatchObject({ name: "Solving quadratic equations" });
+  expect(start.mock.lastCall![0]).toMatchObject({ name: "Solving quadratic equations" });
   fireEvent.click(within(rows()).getByRole("button", { name: /^Solving quadratic equations/ }));
   expect(onSkill).toHaveBeenLastCalledWith(
-    expect.objectContaining({ name: "Solving quadratic equations" }),
-    "Advanced Math"
+    expect.objectContaining({ name: "Solving quadratic equations", domain: "Advanced Math" })
   );
   fireEvent.click(folder("Quadratics"));
   expect(rows()).toHaveAttribute("inert");
@@ -109,6 +123,47 @@ it.each([true, false])(
     expect(folder("Area and volume")).toHaveAttribute("aria-expanded", "false");
   }
 );
+
+it.each([true, false])(
+  "comes back from a skill to its folder, open, at that skill (computer: %s)",
+  (computer) => {
+    wide.now = computer;
+    show("Math", "Quadratic graphs");
+    fireEvent.click(screen.getByRole("button", { name: /^Geometry and Trigonometry/ }));
+    fireEvent.click(folder("Circles"));
+    fireEvent.click(screen.getByRole("button", { name: /^Circles and radians/ }));
+    cleanup();
+    show("Math", "Quadratic graphs");
+    expect(folder("Circles")).toHaveAttribute("aria-expanded", "true");
+    expect(document.activeElement).toHaveTextContent("Circles and radians");
+    // once only
+    expect(cameBack()).toBeNull();
+  }
+);
+
+it("a domain's page has its folders as closed bars, and comes back to the skill opened there", () => {
+  wide.now = false;
+  settled();
+  const [algebra] = buildSkills().Math;
+  const page = () => render(<DomainPage section="Math" domain={algebra} onOpen={onSkill} />);
+  page();
+  const heads = [...document.querySelectorAll('[data-part="head"]')];
+  expect(heads.length).toBeGreaterThan(3);
+  for (const head of heads) expect(head).toHaveAttribute("aria-expanded", "false");
+  // no filter over them, and the two ways to practice the whole domain
+  expect(screen.queryByRole("group", { name: "Show" })).toBeNull();
+  expect(screen.getByRole("button", { name: "Time trial" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Endless mode" })).toBeInTheDocument();
+  fireEvent.click(folder("Inequalities"));
+  const row = screen.getAllByRole("button").find((b) => b.dataset.skill && !b.closest("[inert]"))!;
+  const name = row.dataset.skill!;
+  fireEvent.click(row);
+  expect(onSkill).toHaveBeenLastCalledWith(expect.objectContaining({ name, domain: "Algebra" }));
+  cleanup();
+  page();
+  expect(folder("Inequalities")).toHaveAttribute("aria-expanded", "true");
+  expect(document.activeElement).toHaveAttribute("data-skill", name);
+});
 
 it("measures the folders for a new width, never for a list that only grew taller", () => {
   type Mark = { target: Element };

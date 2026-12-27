@@ -230,7 +230,9 @@ async function startEndless(page: Page) {
   const whole = ready.getByRole("button", { name: "Full library, Math" });
   if (await whole.isVisible()) await whole.click();
   else await ready.getByRole("button", { name: /^Math/ }).first().click();
-  await page.getByRole("button", { name: "Practice", exact: true }).click();
+  // main's page of a subject was three on a phone, with the ways to practice on the second
+  const practice = page.getByRole("button", { name: "Practice", exact: true });
+  if (await practice.isVisible()) await practice.click();
   await page
     .getByRole("button", { name: /^Endless/ })
     .first()

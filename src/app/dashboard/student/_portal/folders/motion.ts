@@ -114,11 +114,10 @@ export interface Folders {
   stop(): void;
 }
 
-/** Runs the folders inside `host`. `scroller` is what scrolls, `page` is all that is in it. */
-export function runFolders(
-  host: HTMLElement,
-  { still, scroller, page }: { still: boolean; scroller: HTMLElement; page: HTMLElement }
-): Folders {
+/** Runs the folders inside `host`, on a page that scrolls with the window. */
+export function runFolders(host: HTMLElement, { still }: { still: boolean }): Folders {
+  /* all of the page the folders are on: it can be held at a length, and its foot is kept clear of the phone's bar */
+  const page = host.closest("main") ?? document.body;
   const all = (el: Element, part: string) => [
     ...el.querySelectorAll<HTMLElement>(`[data-part="${part}"]`),
   ];
@@ -203,7 +202,7 @@ export function runFolders(
       }
       if (follow) {
         const { f, from, by } = follow;
-        scroller.scrollTop = from + by * part(f.open.x, 0, 1);
+        window.scrollTo({ top: from + by * part(f.open.x, 0, 1), behavior: "instant" });
         if (f.open.x === f.open.to) follow = null;
       }
       frame = on ? requestAnimationFrame(next) : 0;
@@ -216,23 +215,25 @@ export function runFolders(
     run();
   };
 
+  /* Settings, Text size draws the page larger or smaller than the window it scrolls in */
+  const larger = () => host.getBoundingClientRect().width / host.offsetWidth || 1;
+
   /* a page that gets shorter would slide down under the mouse and put it on another folder: it keeps its length
      until the reader scrolls */
   const hold = () => {
-    page.style.minHeight = `${scroller.scrollTop + scroller.clientHeight}px`;
+    page.style.minHeight = `${(window.scrollY + window.innerHeight) / larger()}px`;
   };
 
   const ends = new AbortController();
+  const heard = { signal: ends.signal, passive: true };
   const listen = <K extends keyof HTMLElementEventMap>(
     el: HTMLElement,
     type: K,
     fn: (e: HTMLElementEventMap[K]) => void
-  ) => el.addEventListener(type, fn, { signal: ends.signal, passive: true });
-  listen(scroller, "scroll", () => page.style.minHeight && !frame && hold());
+  ) => el.addEventListener(type, fn, heard);
+  window.addEventListener("scroll", () => page.style.minHeight && !frame && hold(), heard);
   for (const type of ["wheel", "touchmove"] as const)
-    listen(scroller, type, () => {
-      follow = null;
-    });
+    window.addEventListener(type, () => void (follow = null), heard);
   for (const f of folders) {
     listen(f.head, "pointerenter", (e) => e.pointerType === "mouse" && slide(f, 1));
     listen(f.head, "pointerleave", () => slide(f, 0));
@@ -285,7 +286,7 @@ export function runFolders(
               }, at + 520);
             }
           },
-          { root: scroller, rootMargin: "0px 0px -96px 0px", threshold: 0.9 }
+          { rootMargin: "0px 0px -96px 0px", threshold: 0.9 }
         )
       : null;
   for (const f of folders) seen?.observe(f.head);
@@ -301,13 +302,12 @@ export function runFolders(
       if (!open) hold();
       if (follow?.f !== f) follow = null;
       if (open && !follow) {
-        const box = scroller.getBoundingClientRect();
-        const top = f.head.getBoundingClientRect().top - box.top;
+        const top = f.head.getBoundingClientRect().top;
         const foot = parseFloat(getComputedStyle(page).paddingBottom) || 0;
-        const over = top + f.headTall + f.tall - (scroller.clientHeight - foot);
+        const over = top + (f.headTall + f.tall + foot) * larger() - window.innerHeight;
         const by = Math.min(over, top - 14);
-        if (by > 0 && still) scroller.scrollTop += by;
-        else if (by > 0) follow = { f, from: scroller.scrollTop, by };
+        if (by > 0 && still) window.scrollBy({ top: by, behavior: "instant" });
+        else if (by > 0) follow = { f, from: window.scrollY, by };
       }
       if (!still) run();
     },

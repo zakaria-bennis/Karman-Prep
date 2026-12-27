@@ -39,7 +39,7 @@ it("opens a subject while the scene is still being built, and puts away what was
   expect(behind("page")).toBe(true);
   await waitFor(() => expect(scene.takePages).toHaveBeenCalled());
   fireEvent.click(screen.getByRole("button", { name: "Full library, Math" }));
-  expect(pick).toHaveBeenCalledWith("Math");
+  expect(pick).toHaveBeenCalledWith("Math", false);
   unmount();
   expect(scene.build).not.toHaveBeenCalled();
   expect(dispose).toHaveBeenCalledOnce();
@@ -61,7 +61,7 @@ it("with no graphics card the still picture stays, uncovered, and every choice o
   // the book is not printed for nobody
   expect(stop).toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: "Full library, Math" }));
-  expect(pick).toHaveBeenCalledWith("Math");
+  expect(pick).toHaveBeenCalledWith("Math", false);
   unmount();
   card.none = false;
 });

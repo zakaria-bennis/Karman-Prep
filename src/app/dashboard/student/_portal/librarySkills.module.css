@@ -1,111 +1,14 @@
-/* A subject's skills over its half of the Library's scene (LibrarySkills.tsx). Dark glass in either mode: what is
-   behind it is the scene, not the page. */
-.inside {
-  --pane: rgb(10 14 36 / 0.66);
-  --edge: rgb(255 255 255 / 0.2);
-  /* the top bar and Full library lie on open sky: the same dark glass, frosted */
-  --ink: #fff;
-  --glass: var(--pane);
-  --glass-edge: var(--edge);
-  --lens: rgb(255 255 255 / 0.12);
-  --lens-edge: rgb(255 255 255 / 0.24);
-  --frost: blur(18px) saturate(1.5);
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: none;
-  color: #fff;
-  touch-action: pan-y pinch-zoom;
-}
-
+/* A subject's skills (LibrarySkills.tsx), on the portal's own landscape and in its own glass, light or dark
+   (library.module.css .glass). */
 .page {
-  display: flex;
-  flex-direction: column;
+  --line-empty: color-mix(in srgb, var(--ink) 12%, transparent);
+  --line-edge: inset 0 0 0 1px color-mix(in srgb, var(--ink) 26%, transparent);
   gap: 10px;
-  padding: 16px 16px calc(max(12px, env(safe-area-inset-bottom)) + 76px + 20px);
 }
 
-.page h3 {
-  margin: 0;
-  font: inherit;
-}
-
-.inside[data-section="rw"] {
-  --pane: rgb(66 34 52 / 0.7);
-}
-
-/* they come up one after another as the scene opens behind them */
-.page > * {
-  flex: none;
-  animation: rise 0.5s var(--out) 0.28s both;
-}
-
-.page > :nth-child(3) {
-  animation-delay: 0.33s;
-}
-
-.page > :nth-child(4) {
-  animation-delay: 0.38s;
-}
-
-.page > :nth-child(5) {
-  animation-delay: 0.43s;
-}
-
-.page > :nth-child(6) {
-  animation-delay: 0.48s;
-}
-
-.page > :nth-child(7) {
-  animation-delay: 0.53s;
-}
-
-@keyframes rise {
-  from {
-    opacity: 0;
-    transform: translateY(22px);
-  }
-}
-
-/* another domain chosen: its skills take the panel's place at once, never through an empty one */
-@keyframes swap {
-  from {
-    opacity: 0.6;
-    transform: translateY(5px);
-  }
-}
-
-.top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.top .whole {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 0 12px 0 18px;
-  border-radius: 22px;
-  background: var(--glass);
-  -webkit-backdrop-filter: var(--frost);
-  backdrop-filter: var(--frost);
-  box-shadow: inset 0 0 0 1px var(--edge);
-  font: 600 16px/1 var(--font-sans);
-}
-
-.first {
-  padding: 16px 16px 16px 20px;
-  border-radius: 24px;
-  background: var(--pane);
-  box-shadow: inset 0 0 0 1.5px rgb(255 213 106 / 0.75);
-  -webkit-backdrop-filter: blur(14px) saturate(1.5);
-  backdrop-filter: blur(14px) saturate(1.5);
+.page .first {
+  padding: 14px 14px 14px 18px;
+  border-radius: 20px;
 }
 
 .first > div {
@@ -113,19 +16,18 @@
   border: 0;
 }
 
-.first b {
-  font-size: 21px;
+.page .domain,
+.page .beside {
+  padding: 0;
+  border-radius: 20px;
 }
 
-.domain {
-  border-radius: 22px;
-  background: var(--pane);
-  box-shadow: inset 0 0 0 1px var(--edge);
-  -webkit-backdrop-filter: blur(14px) saturate(1.5);
-  backdrop-filter: blur(14px) saturate(1.5);
+.page .domain > h2,
+.page .domain {
+  font: inherit;
 }
 
-.domain .name {
+.name {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
@@ -133,7 +35,10 @@
   width: 100%;
   min-height: 58px;
   padding: 13px 16px 14px 18px;
+  border-radius: 20px;
   text-align: left;
+  /* a domain chosen comes to rest this far under the window's top */
+  scroll-margin-top: 14px;
 }
 
 .name > :last-child {
@@ -175,53 +80,38 @@
 }
 
 .body > div > div {
-  border-top: 1px solid rgb(255 255 255 / 0.14);
+  border-top: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
 }
 
-/* a computer: the subject and its four domains stay on the left, the open one's folders beside them */
+/* a computer: the four domains stay on the left, the open one's folders beside them */
 @media (min-width: 960px) {
   .page {
-    display: grid;
-    grid-template-columns: minmax(340px, 430px) minmax(0, 760px);
+    grid-template-columns: minmax(320px, 430px) minmax(0, 760px);
     align-items: start;
-    gap: 0 24px;
-    padding-top: 24px;
+    gap: 0 16px;
   }
 
   .left {
     position: sticky;
-    top: 24px;
+    top: 16px;
     display: grid;
     gap: 10px;
   }
 
-  .title {
-    font-size: 46px;
-  }
-
-  .domain .name svg {
-    rotate: 0deg;
-  }
-
-  .domain[data-open] {
-    /* never a solid white: too jarring (founder, 2026-12-23) */
-    background: rgb(150 172 240 / 0.34);
-    box-shadow: inset 0 0 0 1px rgb(214 224 255 / 0.5);
-  }
-
+  .name svg,
   .domain[data-open] .name svg {
     rotate: 0deg;
   }
 
-  .beside {
-    border-radius: 24px;
-    background: var(--pane);
-    box-shadow: inset 0 0 0 1px var(--edge);
-    -webkit-backdrop-filter: blur(14px) saturate(1.5);
-    backdrop-filter: blur(14px) saturate(1.5);
+  .page .domain[data-open] {
+    box-shadow:
+      var(--lift),
+      inset 0 0 0 1px var(--glass-edge),
+      inset 0 0 0 100px var(--lens);
   }
 
-  .inside:not([data-fresh]) .beside {
+  /* another domain chosen: its folders take the panel's place at once, never through an empty one */
+  .page .beside {
     animation: swap 0.2s var(--out);
   }
 
@@ -230,11 +120,12 @@
     align-items: baseline;
     gap: 14px;
     padding: 18px 20px 14px;
-    border-bottom: 1px solid rgb(255 255 255 / 0.14);
+    border-bottom: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
   }
 
   .head h3 {
     flex: 1;
+    margin: 0;
     font: 650 24px/1.2 var(--font-sans);
     letter-spacing: -0.01em;
   }
@@ -245,14 +136,10 @@
   }
 }
 
-/* with a mouse the menu stands on the left, not at the foot */
-@media (min-width: 960px) and (hover: hover) {
-  .inside {
-    left: 84px;
-  }
-
-  .page {
-    padding: 24px 32px 32px 24px;
+@keyframes swap {
+  from {
+    opacity: 0.6;
+    transform: translateY(5px);
   }
 }
 
@@ -272,8 +159,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .page > *,
-  .inside:not([data-fresh]) .beside {
+  .page .beside {
     animation: none;
   }
 
