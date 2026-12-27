@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { expect, it, vi } from "vitest";
 import { countryMeta } from "@/components/site/search/country-route";
 import { guideMeta } from "@/components/site/search/guide-route";
-import { COUNTRIES } from "./countries";
+import { BUILT_COUNTRIES, COUNTRIES } from "./countries";
 import { LANGUAGES, type Lang } from "./countries/languages";
 import { guideAt } from "./guides";
 import { countryCard, guideCard, sharePicture } from "./share";
@@ -13,7 +13,8 @@ import { BUILT_STATES } from "./states";
 // only Next's own build can load the fonts
 vi.mock("next/font/local", () => ({ default: () => ({ className: "", variable: "" }) }));
 
-const PAGES = COUNTRIES.flatMap((c) =>
+/** A country that waits for the founder's yes has its pictures drawn too, ready for the day it opens. */
+const PAGES = BUILT_COUNTRIES.flatMap((c) =>
   (Object.keys(LANGUAGES) as Lang[]).flatMap((lang) => [
     ...(c[lang] ? [{ kind: "country" as const, slug: c.slug, lang }] : []),
     ...(guideAt(c.slug, lang) ? [{ kind: "guide" as const, slug: c.slug, lang }] : []),
@@ -53,7 +54,9 @@ it("Beirut's minimums always say they are for early admission", () => {
 });
 
 it("the pages hand their own picture to the apps that show a link", async () => {
-  for (const { kind, slug, lang } of PAGES) {
+  // a held page hands out nothing: its address is not found
+  const open = PAGES.filter((p) => COUNTRIES.some((c) => c.slug === p.slug));
+  for (const { kind, slug, lang } of open) {
     const meta = await (kind === "guide" ? guideMeta : countryMeta)(
       { params: Promise.resolve({ country: slug }) },
       lang

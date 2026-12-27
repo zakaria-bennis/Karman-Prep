@@ -47,27 +47,46 @@ export const ROUTES = {
 /** Who is behind Karman (company/AboutWho.tsx). */
 export const FOUNDER_PAGE = `${ROUTES.about}#who`;
 
-/** The country pages, and the French version of the ones that have it. Their words and facts are in
- *  lib/marketing/search/countries, whose test keeps this list the same as theirs. */
-export const SAT_PREP_PAGES = [
-  "/sat-prep/india",
-  "/sat-prep/india/hi",
-  "/sat-prep/pakistan",
-  "/sat-prep/pakistan/ur",
-  "/sat-prep/bangladesh",
-  "/sat-prep/bangladesh/bn",
-  "/sat-prep/egypt",
-  "/sat-prep/egypt/ar",
-  "/sat-prep/morocco",
-  "/sat-prep/morocco/fr",
-  "/sat-prep/algeria",
-  "/sat-prep/algeria/fr",
-  "/sat-prep/tunisia",
-  "/sat-prep/tunisia/fr",
-  "/sat-prep/kenya",
-] as const;
+/** Built, but waiting for the founder's yes: on no list, and its address is not found outside development. To hold
+ *  a state's page, name it here and have it answer notFound() (states.test.ts checks both). To hold a country, name
+ *  every address it has: the country's routes answer notFound() for them by themselves (countries/index.ts, and
+ *  countries.test.ts checks). Italy and Vietnam wait since 2026-12-27: the founder has not seen them. */
+export const HELD_PAGES: readonly string[] = [
+  "/sat-prep/italy",
+  "/sat-prep/italy/it",
+  "/sat-prep/vietnam",
+  "/sat-prep/vietnam/vi",
+];
+const notHeld = (page: string) => !HELD_PAGES.includes(page);
 
-/** The admissions guides under them (lib/marketing/search/guides, whose test keeps this list the same). */
+/** The country pages, and the version of each in its other language. Their words and facts are in
+ *  lib/marketing/search/countries, whose test keeps this list the same as theirs. */
+export const SAT_PREP_PAGES = (
+  [
+    "/sat-prep/india",
+    "/sat-prep/india/hi",
+    "/sat-prep/pakistan",
+    "/sat-prep/pakistan/ur",
+    "/sat-prep/bangladesh",
+    "/sat-prep/bangladesh/bn",
+    "/sat-prep/egypt",
+    "/sat-prep/egypt/ar",
+    "/sat-prep/morocco",
+    "/sat-prep/morocco/fr",
+    "/sat-prep/algeria",
+    "/sat-prep/algeria/fr",
+    "/sat-prep/tunisia",
+    "/sat-prep/tunisia/fr",
+    "/sat-prep/kenya",
+    "/sat-prep/italy",
+    "/sat-prep/italy/it",
+    "/sat-prep/vietnam",
+    "/sat-prep/vietnam/vi",
+  ] as const
+).filter(notHeld);
+
+/** The admissions guides under them (lib/marketing/search/guides, whose test keeps this list the same). Italy and
+ *  Vietnam have none. */
 export const GUIDE_PAGES = [
   "/sat-prep/india/us-universities",
   "/sat-prep/india/hi/us-universities",
@@ -86,10 +105,6 @@ export const GUIDE_PAGES = [
   "/sat-prep/kenya/us-universities",
 ] as const;
 
-/** Built, but waiting for the founder's yes: on no list, and its address is not found. To hold a page, name it here
- *  and have it answer notFound() (states.test.ts checks both). */
-export const HELD_PAGES: readonly string[] = [];
-
 /** What an SAT score is worth in one state. Facts and words: lib/marketing/search/states. */
 export const STATE_PAGES = (
   [
@@ -98,7 +113,7 @@ export const STATE_PAGES = (
     "/sat-scores/west-virginia",
     "/sat-scores/georgia",
   ] as const
-).filter((page) => !HELD_PAGES.includes(page));
+).filter(notHeld);
 
 /** Pages drawn with the marketing shell (its own header, theme switch and footer). */
 export const SITE_PAGES = [

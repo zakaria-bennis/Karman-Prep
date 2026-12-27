@@ -46,13 +46,14 @@ export function deadlineAt(day: string): Date {
 /** "March 6" or "6 mars": a calendar day, so no time zone can move it. */
 export const dayIn = (lang: Lang, day: string) => dateIn(lang, "UTC", new Date(`${day}T12:00:00Z`));
 
-/** French writes the first of a month "1er mai". */
+/** French writes the first of a month "1er mai", and Italian "1º maggio". */
 function dateIn(lang: Lang, zone: string, at: Date): string {
   const said = at.toLocaleDateString(LANGUAGES[lang].locale, {
     month: "long",
     day: "numeric",
     timeZone: zone,
   });
+  if (lang === "it") return said.replace(/^1 /, "1º ");
   return lang === "fr" ? said.replace(/^1 /, "1er ") : said;
 }
 

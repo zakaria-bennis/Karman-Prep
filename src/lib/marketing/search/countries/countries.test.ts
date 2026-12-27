@@ -1,20 +1,26 @@
 // The country pages: every address is known to the site, no page carries another country's words, and none
 // says what we could not confirm.
-import { describe, expect, it } from "vitest";
-import { GUIDE_PAGES, ROUTES, SITE_PAGES } from "@/components/site/routes";
-import { COUNTRIES, countryAt, languagesOf, otherLangOf, pathOf } from "./index";
+import { readFileSync } from "node:fs";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { GUIDE_PAGES, HELD_PAGES, ROUTES, SITE_PAGES } from "@/components/site/routes";
+import { llmsText } from "@/lib/marketing/llms";
+import { PUBLIC_SITEMAP_PATHS } from "@/lib/marketing/public-pages";
+import { BUILT_COUNTRIES, COUNTRIES, countryAt, languagesOf, otherLangOf, pathOf } from "./index";
 import { LANGUAGES, OTHER_LANGS, type Lang } from "./languages";
 import type { CountryPage } from "./types";
 import { ALABAMA, MISSISSIPPI, nextGoal, PROGRAMS } from "../programs";
 import { SAT_TESTS } from "../sat-tests";
 import { WORDS } from "./words";
 
-const PAGES = COUNTRIES.flatMap((c) =>
+/** Every page that is built, the ones that wait for the founder's yes too: they are held to the same rules. */
+const PAGES = BUILT_COUNTRIES.flatMap((c) =>
   (Object.keys(LANGUAGES) as Lang[]).flatMap((lang) => {
     const page = c[lang];
     return page ? [{ c, lang, page, at: pathOf(c, lang) }] : [];
   })
 );
+const HELD = BUILT_COUNTRIES.filter((c) => !COUNTRIES.includes(c));
+afterEach(() => vi.unstubAllEnvs());
 /** The country's name in its other language. */
 const ITS_NAME: Record<string, string> = {
   india: "भारत",
@@ -24,6 +30,8 @@ const ITS_NAME: Record<string, string> = {
   morocco: "Maroc",
   algeria: "Algérie",
   tunisia: "Tunisie",
+  italy: "Italia",
+  vietnam: "Việt Nam",
 };
 const text = (page: CountryPage) => JSON.stringify(page);
 
@@ -34,8 +42,36 @@ describe("the country pages", () => {
     const listed = SITE_PAGES.filter(
       (p) => p.startsWith(`${ROUTES.satPrep}/`) && !guides.includes(p)
     );
-    expect([...listed].sort()).toEqual(PAGES.map((p) => p.at).sort());
+    const open = PAGES.filter((p) => COUNTRIES.includes(p.c));
+    expect([...listed].sort()).toEqual(open.map((p) => p.at).sort());
     expect(countryAt("atlantis")).toBeUndefined();
+  });
+
+  // Italy and Vietnam, since 2026-12-27: built, and not yet seen by the founder
+  it("a country that waits for a yes is on no list, and its address is not found", () => {
+    expect(HELD.map((c) => c.slug)).toEqual(["italy", "vietnam"]);
+    const held = PAGES.filter((p) => HELD.includes(p.c));
+    // every address it has is named, so none of its languages slips through
+    expect(HELD_PAGES.filter((at) => at.startsWith(`${ROUTES.satPrep}/`)).sort()).toEqual(
+      held.map((p) => p.at).sort()
+    );
+    const llms = llmsText(new Date("2026-12-27"));
+    for (const { c, at } of held) {
+      expect(SITE_PAGES as readonly string[]).not.toContain(at);
+      expect(PUBLIC_SITEMAP_PATHS as readonly string[]).not.toContain(at);
+      expect(llms).not.toContain(`${at}\n`);
+      expect(llms).not.toContain(`${at})`);
+      expect(llms).not.toContain(c.name);
+      expect(countryAt(c.slug), "on the live site and in a preview of it").toBeUndefined();
+    }
+    // the two routes that draw every country page ask countryAt, and answer notFound() when it has none
+    const route = readFileSync("src/components/site/search/country-route.tsx", "utf8");
+    expect(route).toMatch(
+      /const country = countryAt\(.*\);\s+if \(.*!country\?\.\[lang\]\) notFound\(\);/
+    );
+    // on the computer it is built on, it opens, so that it can be looked at
+    vi.stubEnv("NODE_ENV", "development");
+    for (const c of HELD) expect(countryAt(c.slug)).toBe(c);
   });
 
   it.each(PAGES)("$at names its own country in every heading", ({ c, lang, page }) => {
@@ -48,15 +84,22 @@ describe("the country pages", () => {
 
   const rulesOf = (page: CountryPage) => [...(page.use?.list ?? []), ...page.money];
 
-  it.each(PAGES)("$at gives a source for every rule, and scores the SAT can give", ({ page }) => {
-    expect(page.money.length).toBeGreaterThan(1);
-    for (const r of rulesOf(page)) expect(r.url, r.name).toMatch(/^https?:\/\//);
-    for (const p of page.home?.programs ?? []) {
-      expect(p.url, p.at).toMatch(/^https:\/\//);
-      // a goal is always a score the SAT can give, even when a rule says 1451
-      expect(nextGoal(p, 800)! % 10, p.at).toBe(0);
+  it.each(PAGES)(
+    "$at gives a source for every rule, and scores the SAT can give",
+    ({ c, page }) => {
+      // Italy has one scholarship set by SAT score and Vietnam none: no other official page was found (their research
+      // files), and the page then shows fewer rather than one nobody confirmed
+      const found = { italy: 1, vietnam: 0 }[c.slug];
+      if (found === undefined) expect(page.money.length).toBeGreaterThan(1);
+      else expect(page.money).toHaveLength(found);
+      for (const r of rulesOf(page)) expect(r.url, r.name).toMatch(/^https?:\/\//);
+      for (const p of page.home?.programs ?? []) {
+        expect(p.url, p.at).toMatch(/^https:\/\//);
+        // a goal is always a score the SAT can give, even when a rule says 1451
+        expect(nextGoal(p, 800)! % 10, p.at).toBe(0);
+      }
     }
-  });
+  );
 
   // the founder's own rule (2026-12-25): points only ever move in tens, in every language
   it.each(PAGES)("$at counts every gap to the goal, so in tens", ({ lang, page }) => {
@@ -102,6 +145,21 @@ describe("the country pages", () => {
     expect(all["/sat-prep/india"]).toMatch(/only for citizens of another country/);
     // IBA's result files name students: only the list of results is ever linked
     expect(all["/sat-prep/pakistan"]).not.toMatch(/acpiba/);
+    // a minimum is a floor, and one set by section says so beside its total
+    for (const at of ["/sat-prep/italy", "/sat-prep/vietnam"])
+      expect(all[at]).toMatch(/It is a floor, not/);
+    const italy = BUILT_COUNTRIES.find((c) => c.slug === "italy")!;
+    for (const p of italy.en.home!.programs.filter((x) => /Torino|Cattolica/.test(x.at)))
+      expect(`${p.name} ${p.note}`).toMatch(/in each section.*lowest total that can meet it/);
+    // Politecnico di Milano's 30 and 75 are on its own scale of 100: never a SAT score
+    expect(all["/sat-prep/italy"]).toMatch(/Those are TOL points, not SAT points/);
+    // the Maturità's date is from news reports of the ordinance: the ministry's pages refuse to be read
+    expect(all["/sat-prep/italy"]).toMatch(/Maturità, expected on June 16/);
+    // their pages say nothing of the SAT, and HUST's 96% is a prep company's figure
+    expect(all["/sat-prep/vietnam"]).not.toMatch(/VinUni|Fulbright|96%/);
+    // FTU and VNU-IS had printed nothing for 2027, so their numbers carry 2026
+    expect(all["/sat-prep/vietnam"]).toMatch(/Foreign Trade University, 2026 entry/);
+    expect(all["/sat-prep/vietnam"]).toMatch(/graduation exam, expected on June 11 and 12/);
   });
 
   it("never leaves a deadline in a sentence that stays after it", () => {
@@ -125,7 +183,7 @@ describe("the country pages", () => {
 
   // the founder's own rule, 2026-12-25: every country but Kenya, where school is in English
   it("are each in a second language, but Kenya's", () => {
-    expect(COUNTRIES.filter((c) => !otherLangOf(c)).map((c) => c.slug)).toEqual(["kenya"]);
+    expect(BUILT_COUNTRIES.filter((c) => !otherLangOf(c)).map((c) => c.slug)).toEqual(["kenya"]);
   });
 
   it.each(PAGES.filter((p) => p.lang !== "en"))(
@@ -141,6 +199,15 @@ describe("the country pages", () => {
         help: p.help.link[1],
       });
       expect(facts(page)).toEqual(facts(c.en));
+      // Italian and Vietnamese write 9.500, and a clock that runs to 24; Vietnamese names a month by its number
+      const asEnglish = (s: string) =>
+        lang === "it" || lang === "vi"
+          ? s
+              .replace(/(\d)\.(?=\d{3}(?!\d))/g, "$1")
+              .replace("alle 15:00", "alle 3:00")
+              .replace("17 giờ", "5 giờ")
+              .replace(/tháng \d+/g, "tháng")
+          : s;
       // 9,000 and 9 000 are one number, and 2025-26 and 2025-2026 one year
       const numbers = (s: string) =>
         (
@@ -167,7 +234,7 @@ describe("the country pages", () => {
       ];
       const en = said(c.en);
       expect(
-        said(page).flatMap((s, i) => (numbers(s) === numbers(en[i]) ? [] : [s, en[i]]))
+        said(page).flatMap((s, i) => (numbers(asEnglish(s)) === numbers(en[i]) ? [] : [s, en[i]]))
       ).toEqual([]);
     }
   );

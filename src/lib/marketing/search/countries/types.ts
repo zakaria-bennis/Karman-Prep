@@ -36,9 +36,12 @@ export type CountryPage = {
   };
   /** What universities do with a score, in their own words. */
   use?: { headline: string; list: readonly Rule[]; ask?: string };
-  /** Money a student from here can get, beside the two award tables every page has. */
+  /** Money a student from here can get, beside the two award tables every page has. Empty where no official
+   *  page was found that ties money to a score (Vietnam): the page then shows the two tables alone. */
   money: readonly Rule[];
-  /** From the school system a student is in to the SAT: what they know, what is new. */
+  /** From the school system a student is in to the SAT: what they know, what is new. Where the SAT is an
+   *  entrance test at home (Italy, Vietnam), how a score reaches each university there: its code, how old a
+   *  score may be, and which sitting counts. */
   school: { headline: string; items: readonly (readonly [string, string])[] };
   /** Taking it here: what College Board's pages do not put together for one country. */
   taking: {
@@ -55,6 +58,8 @@ export type CountryPage = {
   };
   questions: readonly (readonly [string, string])[];
   help: { text: string; link: Link };
+  /** "Checked on December 27, 2026.", where it was not the day every other page was checked (words.ts). */
+  checked?: string;
 };
 
 export type Country = {

@@ -1,5 +1,5 @@
 // The words of a guide's page around the guide itself, and how each language writes its numbers and dates.
-import { finished, LANGUAGES, type Lang } from "../countries/languages";
+import { finished, LANGUAGES, type GuideLang, type Lang } from "../countries/languages";
 
 const number = (locale: string) => (n: number) => n.toLocaleString(locale);
 /** From the date's own parts: no time zone can move it. */
@@ -118,7 +118,7 @@ const AR: typeof EN = {
   checked: (name) => `راجع النسخة الإنجليزية: ${name}، المؤسس.`,
 };
 
-const WRITTEN: Record<Lang, typeof EN> = { en: EN, fr: FR, bn: BN, ur: UR, hi: HI, ar: AR };
+const WRITTEN: Record<GuideLang, typeof EN> = { en: EN, fr: FR, bn: BN, ur: UR, hi: HI, ar: AR };
 export const GUIDE_PAGE = Object.fromEntries(
   Object.entries(WRITTEN).map(([lang, words]) => [lang, finished(lang as Lang, words)])
 ) as typeof WRITTEN;
