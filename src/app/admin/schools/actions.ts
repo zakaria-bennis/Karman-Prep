@@ -38,6 +38,12 @@ export async function createSchool(input: CreateSchoolInput): Promise<CreateScho
       .ilike("email", exactly(adminEmail))
       .limit(2);
     if (people.error) throw new Error(people.error.message);
+    // an email is not unique in `users`, so two matches are never settled by taking the first
+    if ((people.data ?? []).length > 1)
+      return {
+        ok: false,
+        error: `Two Karman accounts use ${adminEmail}. Open People, find which one is theirs, and remove or fix the other first.`,
+      };
     const person = (people.data ?? [])[0] as { id: string } | undefined;
     if (!person)
       return {
