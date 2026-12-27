@@ -258,6 +258,37 @@ export async function loadStudentHomework(
       : Promise.resolve([]),
   ]);
 
+  // Names of whoever assigned work; the tab badge only counts it. Asked beside the answers below.
+  const userIds = new Set<string>();
+  for (const r of tutorRows)
+    if (str(r.assigned_by_user_id)) userIds.add(r.assigned_by_user_id as string);
+  for (const r of cohortRows)
+    if (str(r.created_by_user_id)) userIds.add(r.created_by_user_id as string);
+  const clerkIds = new Set<string>();
+  for (const r of catalogRows)
+    if (str(r.educator_clerk_id)) clerkIds.add(r.educator_clerk_id as string);
+  for (const r of trialRows) if (str(r.created_by)) clerkIds.add(r.created_by as string);
+  const names = Promise.all([
+    once("names", withResults ? [...userIds] : [], () =>
+      rows(
+        client
+          .from("users")
+          .select("id, first_name")
+          .in("id", [...userIds])
+      )
+    ),
+    once("names by clerk id", withResults ? [...clerkIds] : [], () =>
+      rows(
+        client
+          .from("users")
+          .select("clerk_id, first_name")
+          .in("clerk_id", [...clerkIds])
+      )
+    ),
+  ]);
+  // awaited below, so a failure is met there
+  names.catch(() => undefined);
+
   // Practice sessions, with answers when results are wanted.
   const sessions = new Map<string, SessionInfo>();
   for (const r of sessionRows) {
@@ -295,34 +326,7 @@ export async function loadStudentHomework(
   }
   const completed = [...sessions.values()].filter((s) => s.completedAt);
 
-  // Names of whoever assigned work; the tab badge only counts it.
-  const userIds = new Set<string>();
-  for (const r of tutorRows)
-    if (str(r.assigned_by_user_id)) userIds.add(r.assigned_by_user_id as string);
-  for (const r of cohortRows)
-    if (str(r.created_by_user_id)) userIds.add(r.created_by_user_id as string);
-  const clerkIds = new Set<string>();
-  for (const r of catalogRows)
-    if (str(r.educator_clerk_id)) clerkIds.add(r.educator_clerk_id as string);
-  for (const r of trialRows) if (str(r.created_by)) clerkIds.add(r.created_by as string);
-  const [byId, byClerk] = await Promise.all([
-    once("names", withResults ? [...userIds] : [], () =>
-      rows(
-        client
-          .from("users")
-          .select("id, first_name")
-          .in("id", [...userIds])
-      )
-    ),
-    once("names by clerk id", withResults ? [...clerkIds] : [], () =>
-      rows(
-        client
-          .from("users")
-          .select("clerk_id, first_name")
-          .in("clerk_id", [...clerkIds])
-      )
-    ),
-  ]);
+  const [byId, byClerk] = await names;
   const nameById = new Map(byId.map((r) => [r.id as string, str(r.first_name)]));
   const nameByClerk = new Map(byClerk.map((r) => [r.clerk_id as string, str(r.first_name)]));
 
