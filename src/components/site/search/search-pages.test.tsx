@@ -3,6 +3,7 @@
 // goal is set, and both reach the plan-finder without going into the address.
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ROUTES } from "@/components/site/routes";
 import { BUILT_COUNTRIES, countryAt } from "@/lib/marketing/search/countries";
 import { takeOver } from "@/lib/onboarding/from-page";
 import CollegeList from "./CollegeList";
@@ -195,7 +196,57 @@ describe("a country page", () => {
     render(<CountryHub />);
     const to = screen.getAllByRole("link").map((a) => a.getAttribute("href"));
     expect(to).toContain("/sat-prep/kenya");
-    expect(to.filter((href) => /italy|vietnam/.test(href ?? ""))).toEqual([]);
+    expect(to.filter((href) => /italy|vietnam|united-kingdom/.test(href ?? ""))).toEqual([]);
+  });
+
+  it("finds the test day that misses a British student's exams, and hands it to the plan-finder", () => {
+    window.localStorage.clear();
+    const { rerender } = render(
+      <CountrySections country={built("united-kingdom")} lang="en" today="2026-12-27" />
+    );
+    // one language: no switch
+    expect(screen.queryByRole("navigation", { name: "Language" })).toBeNull();
+    expect(
+      screen.getByRole("link", { name: /Find the SAT date that misses your exams/ })
+    ).toHaveAttribute("href", "#spw-plan");
+    // A levels first: March 6, on London's clock, and the weeks left
+    expect(screen.getByText("AS and A level exams: May 10 to June 22")).toBeVisible();
+    expect(screen.getByText("Sit March 6.")).toBeVisible();
+    expect(
+      screen.getByText(/Register by February 20, 4:59 a\.m\., London time\. 9 weeks from today\./)
+    ).toBeVisible();
+    fireEvent.click(
+      screen.getByRole("button", { name: "National 5, Highers or Advanced Highers" })
+    );
+    expect(screen.getByText("Scottish exams: April 26 to June 3")).toBeVisible();
+    expect(screen.getByText("In the first week of exams, which began on April 26.")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "No public exams" }));
+    expect(screen.getByText("Sit May 1.")).toBeVisible();
+    const plan = screen.getByRole("link", { name: "Get a study plan for May 1" });
+    expect(plan).toHaveAttribute("href", ROUTES.start);
+    fireEvent.click(plan);
+    expect(JSON.parse(window.localStorage.getItem("karman:known")!)).toMatchObject({
+      satDate: "2027-05-01",
+    });
+    // every center by date: Ormskirk is listed for March and June, and not for May
+    const row = within(screen.getByRole("row", { name: /Scarisbrick Hall, Ormskirk/ }));
+    expect(row.getAllByRole("img").map((m) => m.getAttribute("aria-label"))).toEqual([
+      "Listed",
+      "Not listed",
+      "Listed",
+    ]);
+    expect(
+      screen.getByRole("heading", { name: "What UK universities do with your score" })
+    ).toBeVisible();
+    // once March's registration has closed, nobody is told to sit it, and the test that has been given goes
+    rerender(<CountrySections country={built("united-kingdom")} lang="en" today="2027-02-24" />);
+    fireEvent.click(screen.getByRole("button", { name: "AS or A levels" }));
+    expect(screen.queryByText("Sit March 6.")).toBeNull();
+    expect(screen.getByText(/Registration for March 6 has closed/)).toBeVisible();
+    rerender(<CountrySections country={built("united-kingdom")} lang="en" today="2027-03-07" />);
+    expect(screen.queryByRole("columnheader", { name: "Mar 6" })).toBeNull();
+    expect(screen.getByRole("columnheader", { name: "May 1" })).toBeInTheDocument();
+    window.localStorage.clear();
   });
 
   it("calls a minimum a floor in Italy, in both languages, and switches between them", () => {

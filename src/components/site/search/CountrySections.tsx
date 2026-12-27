@@ -1,5 +1,6 @@
 // A country page (/sat-prep/<country>, and its other language). 1: a score against real programs, those at
-// home first. 2: what universities there do with it. 3: what it is worth in scholarships. 4: from the
+// home first. Where the country has one, the test day that misses the visitor's own exams comes next (the United
+// Kingdom). 2: what universities there do with it. 3: what it is worth in scholarships. 4: from the
 // visitor's own school system to the SAT, or how a score reaches the universities at home. 5: taking it
 // there: each test day against the national exams, centers, paying, ID. 6: questions, and the free practice
 // test. Facts and words: lib/marketing/search/countries.
@@ -16,6 +17,7 @@ import {
   type SatTest,
 } from "@/lib/marketing/search/sat-tests";
 import { Answers, LanguageSwitch, Opening, Part, Rules, TestButton } from "./pieces";
+import ExamPlan from "./ExamPlan";
 import Programs from "./Programs";
 import Worth from "./Worth";
 
@@ -49,6 +51,11 @@ export default function CountrySections({
         <LanguageSwitch lang={lang} at={languagesOf(country)} />
         <h1>{page.headline}</h1>
         <p className="sp-lede">{page.lede}</p>
+        {page.plan ? (
+          <a className="sp-glass spw-other spx-door" href="#spw-plan">
+            {page.plan.door}
+          </a>
+        ) : null}
         <Programs slug={country.slug} lang={lang} home={page.home} today={today} />
         {guide ? (
           <a className="sp-glass spw-other" href={guidePath(country.slug, lang)}>
@@ -56,6 +63,16 @@ export default function CountrySections({
           </a>
         ) : null}
       </Opening>
+
+      {page.plan ? (
+        <Part id="spw-plan" lang={lang}>
+          <div className="sp-say">
+            <h2 id="spw-plan">{page.plan.headline}</h2>
+            <p>{page.plan.text}</p>
+          </div>
+          <ExamPlan slug={country.slug} plan={page.plan} zone={country.zone} today={today} />
+        </Part>
+      ) : null}
 
       {use ? (
         <Part id="spw-use" lang={lang}>

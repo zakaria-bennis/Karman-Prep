@@ -14,8 +14,9 @@ it. It is a choice of what to talk about, not a claim: the pages never say a sco
 | `/sat-scores/<state>`                            | Measures a score against the state's own scholarships and its universities                                                           | The plan-finder, or the free test       |
 | `/sat-prep`                                      | Picks a country                                                                                                                      | A country page                          |
 | `/sat-prep/<country>`                            | Measures a score against real programs, sees what it's worth in scholarships, and picks the test date that misses the national exams | The plan-finder, or the free test       |
+| `/sat-prep/united-kingdom` (held)                | Picks their own exams, sees the test day that misses them and every test center by date; or reads what UK universities print         | The plan-finder, with that test day     |
 | `/sat-prep/<country>/<language>`                 | The same page in the language students there study in                                                                                | The same                                |
-| `/sat-prep/<country>/us-universities`            | Reads how to get into a U.S. university from that country (not for Italy or Vietnam)                                                 | The free test                           |
+| `/sat-prep/<country>/us-universities`            | Reads how to get into a U.S. university from that country (not for Italy, Vietnam or the United Kingdom)                             | The free test                           |
 | `/sat-prep/<country>/<language>/us-universities` | The same guide in that language                                                                                                      | The same                                |
 | `/free-practice-test`                            | Answers one hard question                                                                                                            | Sign-up, then the full or 30-minute one |
 
@@ -55,10 +56,11 @@ opening onto Karman's own valley, where the free practice test is.
 - A page that waits for the founder's yes is named in `HELD_PAGES` (`src/components/site/routes.ts`) and answers
   `notFound()`: it is on no list, and its address is not found. A country is held by naming every address it has
   there; its routes then answer `notFound()` by themselves, except under `next dev`, where a held country opens
-  so that it can be looked at. **Held now: Italy and Vietnam** (`/sat-prep/italy`, `/sat-prep/italy/it`,
-  `/sat-prep/vietnam`, `/sat-prep/vietnam/vi`), built on 2026-12-27 and not yet seen by the founder. To open them
-  to visitors: take the four addresses out of `HELD_PAGES`, then name the two countries where the site counts
-  them by hand ("eight countries" in `HUB` in `countries/words.ts`, and the list of countries in `llms.ts`).
+  so that it can be looked at. **Held now: Italy, Vietnam and the United Kingdom** (`/sat-prep/italy`,
+  `/sat-prep/italy/it`, `/sat-prep/vietnam`, `/sat-prep/vietnam/vi`, `/sat-prep/united-kingdom`), built on 2026-12-27
+  and not yet seen by the founder. To open one to visitors: take its addresses out of `HELD_PAGES`, then name it
+  where the site counts the countries by hand ("eight countries in Africa and South Asia" in `HUB` in
+  `countries/words.ts`, and the list of countries in `llms.ts`).
 - Facts and words: `src/lib/marketing/search/states/`. Research, with every source: `states/` here.
 - The scene: `src/lib/states/<state>/`. The engine that all of them share: `src/lib/states/engine.ts`.
 - `public/states/<state>-*.webp` are pictures of the scene itself, shown until it is drawn and where a device
@@ -87,8 +89,13 @@ These pages name no plan and no price. The plan-finder they lead to does. For th
 - Nobody who speaks Italian or Vietnamese has read these pages. Each was written by one reader, who then went over
   it a second time line by line against the English, and a fresh second reader compared them on December 27, 2026
   (15 wording changes in Italian, 11 in Vietnamese, no number or date). Both readers were machines.
-- Italy and Vietnam have no admissions guide. Their research holds no money rules, embassy pages or visa facts read
-  at the source, and a thin guide was not written.
+- Italy, Vietnam and the United Kingdom have no admissions guide. Their research holds no money rules, embassy pages
+  or visa facts read at the source, and a thin guide was not written.
+- The United Kingdom's page is in the site's own American spelling, like Kenya's, with every British name kept
+  (A levels, GCSEs, Highers, Year 12, the Sutton Trust US Programme). Nobody in Britain has read it. Its scores are
+  for applicants with a U.S. diploma and count only beside AP exams; it prints nothing of Oxford's, whose page was
+  too long to read. Which day to sit is our reading of the exam bodies' dates, not a rule of theirs, and the dates
+  of each subject's papers, of IB and AP exams, and of schools' own mocks are not on it.
 - Italy's and Vietnam's pages give minimums only: no university there prints the scores of the students it admitted,
   on any page we found. Politecnico di Torino's 1400 and Cattolica's 1120 are twice a minimum set by section, and say
   so. Vietnam's page lists no scholarship of its own: none was found on an official page.
@@ -109,6 +116,7 @@ every page opens in English. The switch is `LanguageSwitch` in `components/site/
 | Egypt                     | [Arabic](https://wenr.wes.org/country-profiles/secondary-sections/egypt-secondary-education/); private language schools teach some subjects in others                                                                     | Arabic (`ar`)     |
 | Bangladesh                | Bangla for most; the English version is [a translation of the Bangla books](<https://en.wikipedia.org/wiki/English_version_schools_(Bangladesh)>). No count of each was found                                             | Bangla (`bn`)     |
 | Kenya                     | [English, from Grade 4](https://www.unicef.org/esa/sites/unicef.org.esa/files/2018-09/UNICEF-2016-Language-and-Learning-Kenya.pdf)                                                                                        | English only      |
+| United Kingdom (held)     | English. Welsh-medium and Gaelic-medium schools exist, and the SAT is in English either way. Not the founder's word yet                                                                                                   | English only      |
 | India                     | Class 12 in 2024: [39.3% Hindi, 38.6% English](https://www.legacyias.com/hindi-english-top-choice-as-medium-of-instruction-for-class-10-12-exams/), second-hand                                                           | Hindi (`hi`)      |
 | Pakistan                  | Boards examine in both English and Urdu; no count was found                                                                                                                                                               | Urdu (`ur`)       |
 | Italy (held)              | Italian: [only one subject is taught in a foreign language](https://eurydice.eacea.ec.europa.eu/eurypedia/italy/teaching-and-learning-general-upper-secondary-education), from the fifth year. Not the founder's word yet | Italian (`it`)    |
@@ -161,6 +169,28 @@ notes above it:
 - New each year: every number on both pages. Bologna's calls for 2027/28, FTU's and VNU-IS's rules for 2027, and
   NEU's and HUST's conversion tables were not out. Read them, and the May list of Italian centers, before opening.
 
+## The United Kingdom (2026-12-27)
+
+The founder asked for it "the same way, but there needs to be some variation", with real value for the student and a
+clear way into the funnel. So it is not Italy's page with other names:
+
+- **Two readers, named in the first lines.** The pupil at a British school who is aiming at the United States, and
+  the student with a U.S. diploma who is applying to a UK university. The second is the only one UK universities
+  print an SAT score for, and every number says so and names the AP exams it counts beside. The page says plainly
+  that a UK university makes an A level, Higher or IB student its offer on those grades.
+- **A part no other country has** (`plan` in the country's file, `ExamPlan.tsx`, `search-plan.css`): the visitor
+  picks the exams they sit, and a picture of March to June shows those weeks as a band with each SAT as a pin on
+  it. Under it are the day to sit, the last day to register on London's clock, and a button that hands that day
+  to the plan-finder (`keepKnown({ satDate })`), which then skips its own question. A day whose registration has
+  closed is never the one to sit.
+- **Every test center by date,** in one table: College Board's search shows one date at a time. It shows what the
+  search hides: no center in the north of England on May 1, one in Scotland on June 5, none in Manchester,
+  Birmingham, Glasgow or Edinburgh on any date.
+- New each year: every score (only Cambridge's and UCL's pages name a year), the JCQ and Scottish dates, the three
+  lists of centers, and the Sutton Trust's terms. `countries.test.ts` counts the table against the page's sentences.
+- The second reading is at the end of `united-kingdom.md` and `united-kingdom-local.md`. It corrected the June list
+  of centers and settled which AP load LSE pairs with the SAT (none: a 3.7 grade average).
+
 ## The admissions guides (2026-12-24)
 
 The founder asked for something closer to a blog post for each country: help with the whole application, who
@@ -195,5 +225,5 @@ Each country page and each guide has its own picture for a shared link, in each 
 three scores from its own lists (the founder's pick of three, December 25, 2026: "B, real scores"). What they say
 is `src/lib/marketing/search/share.ts`. After a change there, or to a score a picture shows, `share.test.ts` fails
 until they are drawn again: `npx tsx scripts/design/share-pictures.mts` (on a Mac, for its Bangla, Hindi, Urdu and
-Arabic letters). Italy's and Vietnam's four were drawn on Linux, the Vietnamese one in Inter: drawn again on a Mac
-they keep their names and come out in the Mac's own face. Beirut's minimums must always say "early admission": it publishes none for regular admission.
+Arabic letters). Italy's and Vietnam's four and the United Kingdom's one were drawn on Linux, the Vietnamese one in Inter: drawn
+again on a Mac they keep their names and come out in the Mac's own face. Beirut's minimums must always say "early admission": it publishes none for regular admission.
