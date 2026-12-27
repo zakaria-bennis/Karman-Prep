@@ -16,6 +16,7 @@ const store = vi.hoisted(() => ({
   insertSitting: vi.fn(),
   deleteSitting: vi.fn(),
   findSitting: vi.fn(),
+  readResponses: vi.fn(),
 }));
 const questions = vi.hoisted(() => ({ unservableIds: vi.fn(), loadExamQuestions: vi.fn() }));
 vi.mock("server-only", () => ({}));
@@ -117,5 +118,60 @@ describe("starting an exam", () => {
     expect(store.insertSitting).toHaveBeenCalledTimes(1);
     expect(store.insertSitting.mock.calls[0][0].testSwitch).toBe(false);
     expect(store.deleteSitting).not.toHaveBeenCalled();
+  });
+});
+
+describe("Start pressed on an exam that is already running", () => {
+  const startedAt = "2026-12-01T14:50:00.000Z";
+  const running = (over: object = {}) => ({
+    id: "sitting-1",
+    studentId: "student",
+    form: E(1),
+    timeZone: "America/New_York",
+    openedBy: "window",
+    startedAt,
+    plan: {
+      rev: 0,
+      breakEndsAt: null,
+      modules: [
+        {
+          key: "rw1",
+          kind: "module1",
+          questionIds: ["r1-0"],
+          trialIds: [],
+          seconds: 1920,
+          startedAt,
+          endedAt: null,
+        },
+      ],
+    },
+    completedAt: null,
+    result: null,
+    coins: 0,
+    ...over,
+  });
+  beforeEach(() => {
+    questions.loadExamQuestions.mockResolvedValue(new Map());
+    store.readResponses.mockResolvedValue([]);
+  });
+
+  it("goes back to it, on the clock it has", async () => {
+    store.findSitting.mockResolvedValue(running());
+    const view = await start();
+    if (view.stage !== "module") throw new Error("not in a module");
+    expect(view.sittingId).toBe("sitting-1");
+    // ten of its 32 minutes are gone, and stay gone however often Start is pressed
+    expect(view.module.deadline).toBe("2026-12-01T15:22:00.000Z");
+    const again = await start(new Date("2026-12-01T15:20:00.000Z"));
+    expect(again).toMatchObject({ module: { deadline: "2026-12-01T15:22:00.000Z" } });
+    expect(store.insertSitting).not.toHaveBeenCalled();
+  });
+
+  it("refuses an exam that is finished", async () => {
+    const done = running({ completedAt: NOW.toISOString() });
+    store.findSitting.mockResolvedValue(done);
+    store.sittingsOf.mockResolvedValue([done]);
+    await expect(start()).rejects.toThrow("already started");
+    expect(store.insertSitting).not.toHaveBeenCalled();
   });
 });

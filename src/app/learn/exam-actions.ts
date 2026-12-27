@@ -114,6 +114,7 @@ export async function actionExamStart(input: {
       form,
       access: await examAccess(id),
       timeZone: zone,
+      userId: await userIdOf(id),
       now: new Date(),
     });
   });

@@ -477,8 +477,16 @@ export async function startExam(input: {
   form: number;
   access: Access;
   timeZone: string | null;
+  /** Whose tutor's pick is ticked off, should the exam found running have run out of time. */
+  userId?: string | null;
   now: Date;
 }): Promise<SittingView> {
+  // Start pressed again, or on another device: the exam that is running, on the clock it has
+  const running = await findSitting(input.studentId, input.form);
+  if (running && !running.completedAt) {
+    const moved = await advance(running, input.now, input.userId ?? null);
+    return viewOf(moved.sitting, input.now);
+  }
   const { facts, opensWith } = await checkStart(
     input.studentId,
     input.form,
