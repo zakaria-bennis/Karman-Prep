@@ -8,6 +8,7 @@ import type { Accessory } from "./accessories";
 const m = vi.hoisted(() => ({
   data: null as unknown,
   openBox: vi.fn(),
+  wear: vi.fn(async (_input: unknown) => ({ ok: true })),
   say: vi.fn(),
   won: [] as (Accessory | null)[],
 }));
@@ -17,7 +18,7 @@ vi.mock("@/lib/portal/reward-actions", () => ({
   actionOpenBox: m.openBox,
   actionBuyPass: vi.fn(),
   actionBuyTint: vi.fn(),
-  actionWear: vi.fn(async () => ({ ok: true })),
+  actionWear: m.wear,
 }));
 vi.mock("./say", () => ({ say: m.say }));
 vi.mock("./RewardsBox", () => ({
@@ -26,11 +27,18 @@ vi.mock("./RewardsBox", () => ({
     owned: number;
     left: number;
     onOpen: () => Promise<Accessory | null>;
+    onWear: (prize: Accessory) => void;
   }) => (
     <section aria-label="Box stand-in">
       <output aria-label="won">{`${p.owned} won, ${p.left} left`}</output>
       <button type="button" onClick={() => void p.onOpen().then((prize) => m.won.push(prize))}>
         Open
+      </button>
+      <button
+        type="button"
+        onClick={() => p.onWear({ id: "11", name: "Pirate hat", slot: "head" })}
+      >
+        Wear the hat
       </button>
     </section>
   ),
@@ -158,5 +166,36 @@ describe("a real student's mystery box", () => {
     draw();
     expect(purse()).toBe("1,200");
     expect(won()).toBe("3 won, 97 left");
+  });
+});
+
+describe("what the character has on", () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+  const wearHat = () => fireEvent.click(screen.getByRole("button", { name: "Wear the hat" }));
+
+  it("is sent to be kept a moment after it changes, once", () => {
+    draw();
+    wearHat();
+    expect(m.wear).not.toHaveBeenCalled();
+    act(() => void vi.advanceTimersByTime(600));
+    expect(m.wear).toHaveBeenCalledExactlyOnceWith({ face: "fox", outfit: { head: "11" } });
+  });
+
+  it("is still kept when Rewards is left before that moment is up", () => {
+    const page = draw();
+    wearHat();
+    // another tab of the portal opens at once
+    page.unmount();
+    expect(m.wear).toHaveBeenCalledExactlyOnceWith({ face: "fox", outfit: { head: "11" } });
+    act(() => void vi.runAllTimers());
+    expect(m.wear).toHaveBeenCalledTimes(1);
+  });
+
+  it("sends nothing when nothing was changed", () => {
+    const page = draw();
+    act(() => void vi.runAllTimers());
+    page.unmount();
+    expect(m.wear).not.toHaveBeenCalled();
   });
 });

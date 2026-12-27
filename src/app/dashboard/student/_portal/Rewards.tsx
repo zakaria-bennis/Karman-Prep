@@ -70,6 +70,14 @@ import { heldNow, keepHeld } from "./rewardsHeld";
 import { NOT_SAVED } from "./saveMark";
 import { say } from "./say";
 
+/** Sends what the character has on to be kept. Not kept: said once; the next change sends the whole
+ *  outfit again. */
+const keepOutfit = (outfit: Outfit) =>
+  void actionWear({ face: getEquipped().face, outfit: outfit as Record<string, string> })
+    .then((r) => r.ok)
+    .catch(() => false)
+    .then((ok) => ok || say(NOT_SAVED));
+
 const PAGES = ["Cards", "Box", "Coins", "Passes", "Characters"] as const;
 const count = (n: number) => n.toLocaleString("en-US");
 const times = (n: number) => `${n}x`;
@@ -134,6 +142,8 @@ export default function Rewards({
   const [outfit, setOutfit] = useState<Outfit>(() => getEquipped().outfit);
   // other pages show the character in the same things, and a real student's is kept
   const dressed = useRef(false);
+  /** A change of outfit that has not been sent to be kept yet. */
+  const unkept = useRef<Outfit | null>(null);
   useEffect(() => {
     setEquipped({ outfit });
     if (!real) return;
@@ -141,17 +151,21 @@ export default function Rewards({
       dressed.current = true;
       return;
     }
-    const wait = window.setTimeout(
-      () =>
-        void actionWear({ face: getEquipped().face, outfit: outfit as Record<string, string> })
-          .then((r) => r.ok)
-          .catch(() => false)
-          // not kept: said once; the next change sends the whole outfit again
-          .then((ok) => ok || say(NOT_SAVED)),
-      600
-    );
+    unkept.current = outfit;
+    const wait = window.setTimeout(() => {
+      unkept.current = null;
+      keepOutfit(outfit);
+    }, 600);
     return () => window.clearTimeout(wait);
   }, [outfit, real]);
+  // leaving Rewards inside that wait (another tab of the portal) still keeps what was put on: the
+  // wait was once simply dropped, and the thing was off again at the next visit
+  useEffect(
+    () => () => {
+      if (unkept.current) keepOutfit(unkept.current);
+    },
+    []
+  );
   /** A real spend: shown at once, put back if the server refuses it. */
   const spendReal = (go: () => Promise<SpendResult>, undo: () => void) =>
     void go()
