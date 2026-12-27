@@ -2,8 +2,16 @@
 
 // The signed-in student's data, handed down from the server (src/lib/portal/load.ts). With no
 // student (the design page signed out) there is none, and each screen shows its stand-ins.
-import { createContext, useContext, useMemo, type ReactNode } from "react";
-import type { PortalData } from "@/lib/portal/data";
+import {
+  createContext,
+  use,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
+import type { PortalData, SittingsRead } from "@/lib/portal/data";
 import { SKILLS, buildSkills, type Domain, type Section } from "./skills72";
 import { centralDay } from "@/lib/dates/test-day";
 import { dayStart } from "@/lib/dates/calendar-days";
@@ -36,6 +44,51 @@ export function useSkills(): Record<Section, Domain[]> {
 export function useStudent(key: StudentKey): Student {
   const data = useContext(Ctx);
   return data?.student ?? STUDENTS[key];
+}
+
+/** The signed-in student's past sittings, which follow the first screen (PortalData.sittingsLater).
+ *  Waits for them: the screen that calls this stands as its Suspense fallback until they are in, so call
+ *  it only under one (the Mistake Log, under the tabs' own in ShellPage). Null where the sittings came
+ *  with the student (a parent's or tutor's view) and on the design page. */
+export function useSittingsRead(): SittingsRead | null {
+  const later = useContext(Ctx)?.sittingsLater;
+  return later ? use(later) : null;
+}
+
+/** `student` with their past sittings, for a screen that reads `student.sittings` (the Mistake Log).
+ *  Waits as useSittingsRead does. A student who already carries them, and a made-up one, is returned
+ *  as given. */
+export function useStudentWithSittings(student: Student): Student {
+  const data = useContext(Ctx);
+  const read = !student.sittings && data?.student === student && data.sittingsLater;
+  const got = read ? use(read) : null;
+  return useMemo(() => (got ? { ...student, sittings: got.sittings } : student), [student, got]);
+}
+
+/** The same sittings without waiting, for a screen with no fallback of its own (a skill's page, the
+ *  question picker in Messages): none until they are in, then all of them. They arrive with the end of
+ *  the page, about when the whole portal used to first show. Undefined on the design page. */
+export function useSittingsSoon(): SittingsRead["sittings"] | undefined {
+  const data = useContext(Ctx);
+  const later = data?.sittingsLater;
+  const [got, setGot] = useState<{ from: Promise<SittingsRead>; read: SittingsRead } | null>(null);
+  useEffect(() => {
+    if (!later) return;
+    let on = true;
+    later.then(
+      (read) => {
+        if (on) setGot({ from: later, read });
+      },
+      () => undefined
+    );
+    return () => {
+      on = false;
+    };
+  }, [later]);
+  if (!data) return undefined;
+  if (data.student.sittings) return data.student.sittings;
+  if (!later) return undefined;
+  return got?.from === later ? got.read.sittings : [];
 }
 
 /** Today, from midnight: the signed-in student's day as the server read it for this request (Central),
