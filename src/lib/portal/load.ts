@@ -545,7 +545,8 @@ export async function loadPortalData(
       // a Practice-menu student with a teacher or tutor (school seat, tutor code) has homework too
       plan === "practice" &&
       !ctx.hasTutor &&
-      (ownSessions.length === 0 || hasStudyPlan(ctx.plan.id))
+      (ownSessions.length === 0 || hasStudyPlan(ctx.plan.id)) &&
+      (byAccount.planAnswers || !ctx.taughtUnread)
         ? // a school seat or a tutor's code has no study plan
           byAccount.planAnswers
           ? loadStudyPlan(
@@ -553,7 +554,8 @@ export async function loadPortalData(
               {
                 userId: ctx.userId,
                 clerkId: ctx.clerkId,
-                own: early.own,
+                // a teacher may have set their work: then no plan of ours is built and kept
+                own: early.own && !ctx.taughtUnread,
                 free: ctx.plan.id === "free",
                 satDate: ctx.testDate ? ctx.testDate.slice(0, 10) : null,
                 levels: Object.fromEntries(NAMES.map((n) => [n, skills[n].level])),
@@ -568,7 +570,7 @@ export async function loadPortalData(
                 answers: byAccount.planAnswers,
               },
               nowMs
-            )
+            ).then((made) => (ctx.taughtUnread ? { ...made, failed: true } : made))
           : null
         : (taughtWork ?? homeworkReads(db, ctx, nowMs)).then((reads) =>
             homeworkOf(reads, calendar, done, student.days, nowMs)
@@ -614,12 +616,14 @@ export async function loadPortalData(
     prefs: settings?.prefs ?? {},
     welcomed: Boolean(settings?.welcomed_at),
     // waiting for a class (a Cohort student the founder has not placed) or for a tutor
-    placementPending: placementPending({
-      planId: ctx.plan.id,
-      fromTester: ctx.planFromTester,
-      placementFailureAt: ctx.placementFailureAt,
-      hasTutor: ctx.hasTutor,
-    }),
+    placementPending:
+      !ctx.taughtUnread &&
+      placementPending({
+        planId: ctx.plan.id,
+        fromTester: ctx.planFromTester,
+        placementFailureAt: ctx.placementFailureAt,
+        hasTutor: ctx.hasTutor,
+      }),
     firstName: ctx.firstName,
     name: [ctx.firstName, ctx.lastName].filter(Boolean).join(" ") || ctx.firstName || "",
     today: { ...done, kept: kept && kept.includes(today) },

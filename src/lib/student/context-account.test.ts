@@ -32,6 +32,7 @@ vi.mock("./homework", () => ({
     tutorWork: [],
     catalogWork: [],
     trials: [],
+    failed: false,
   }),
 }));
 /** What a read of the users row answers (the context's second look); every other read finds nothing. */

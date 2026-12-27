@@ -165,7 +165,8 @@ export const sessionsOf = (
  *  as the student is known, beside the rest of the page (portal/load.ts). */
 export async function homeworkReads(db: SupabaseClient, ctx: StudentContext, nowMs: number) {
   const today = dayKey(nowMs);
-  let failed = false;
+  // who teaches them could not be read: there may be homework this knows nothing of
+  let failed = Boolean(ctx.taughtUnread);
   const lost = <T>(none: T) => {
     failed = true;
     return none;
@@ -200,6 +201,7 @@ export async function homeworkReads(db: SupabaseClient, ctx: StudentContext, now
         ).catch(() => null)
       : null,
   ]);
+  if (homework?.failed) failed = true;
   return { items: homework?.items ?? [], cohort, reviews, starts, failed };
 }
 
