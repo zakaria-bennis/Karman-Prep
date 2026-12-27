@@ -479,7 +479,9 @@ export function memorySupabase(tables: Tables, options: MemoryOptions = {}) {
     }
 
     const chain = {
-      select(cols = "*", opts: { count?: string; head?: boolean } = {}) {
+      select(asked = "*", opts: { count?: string; head?: boolean } = {}) {
+        // spaces mean nothing in a select, as in the real client
+        const cols = asked.replace(/\s/g, "");
         if (action === "select") {
           columns = cols;
           count = !!opts.count;
