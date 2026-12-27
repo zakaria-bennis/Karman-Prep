@@ -33,6 +33,7 @@ import {
   welcomeFamily,
 } from "./notify";
 import { UNDECIDED, allPrograms, seatSale } from "./programs";
+import { isSeatParent, seatPayPath } from "./pay-path";
 import type { Buyer, Reservation } from "./types";
 import { savedTestDate, testDateOpen } from "@/lib/dates/test-day";
 import { ensureUserRow } from "@/lib/auth/ensure-user";
@@ -216,7 +217,7 @@ export async function checkoutReservation(
       })
       .eq("id", r.id);
     // our own payment page, which opens this session's fields
-    return { ok: true, value: { url: `/reserve/pay?id=${r.id}` } };
+    return { ok: true, value: { url: seatPayPath(r.id) } };
   } catch (e) {
     console.error("[reserve] checkout could not start", e);
     return { ok: false, error: "server" };
@@ -225,8 +226,9 @@ export async function checkoutReservation(
 
 /** Where Stripe sends the family after a way of paying that leaves the site (a pay-later plan, a
  *  wallet): back to the payment page, which then shows "paid". Stripe fills in the session id, so the
- *  page can confirm the payment itself. */
-const returnTo = (r: Reservation) => `${appUrl()}/reserve/pay?id=${r.id}&s={CHECKOUT_SESSION_ID}`;
+ *  page can confirm the payment itself. A parent who came by their own link comes back by it. */
+const returnTo = (r: Reservation, parentToken?: string) =>
+  `${appUrl()}${seatPayPath(r.id, { parentToken })}&s={CHECKOUT_SESSION_ID}`;
 
 /** The Stripe webhook's call when a reservation's checkout is paid. Safe to run twice: only the call
  *  that moves the seat to paid tells the founder. `bank`: the money arrived from a bank; `landedAt`:
@@ -330,7 +332,9 @@ async function attachBuyer(r: Reservation) {
 export async function paymentFor(
   reservationId: string,
   /** Back from a way of paying that left the site: the checkout Stripe says was just finished. */
-  returned = ""
+  returned = "",
+  /** The parent's own link, when they came by it (isSeatParent). */
+  parentToken = ""
 ): Promise<
   | {
       state: "open";
@@ -351,6 +355,7 @@ export async function paymentFor(
       .data as Reservation | null;
   let seat = await read();
   if (!seat) return null;
+  const back = returnTo(seat, isSeatParent(seat, parentToken) ? parentToken : undefined);
   if (seat.status === "started" && returned) {
     const now = await confirmPaid(seat, returned);
     if (now === "clearing") return { state: "clearing", seat };
@@ -378,7 +383,7 @@ export async function paymentFor(
         reservationId: seat.id,
         programId: seat.program_id,
         payment: seat.payment_option,
-        returnUrl: returnTo(seat),
+        returnUrl: back,
         receiptEmail: seat.parent_email,
         ...until,
       });
@@ -399,7 +404,7 @@ export async function paymentFor(
             reservationId: seat.id,
             programId: seat.program_id,
             payment: seat.payment_option,
-            returnUrl: returnTo(seat),
+            returnUrl: back,
             receiptEmail: seat.parent_email,
             tap: true,
             ...until,

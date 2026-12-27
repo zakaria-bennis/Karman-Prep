@@ -9,6 +9,7 @@ import { bankFailed } from "@/lib/mail/parent";
 import { sendMail } from "@/lib/mail/send";
 import { appUrl } from "@/lib/reserve/notify";
 import { MARCH_PROGRAM, PRIVATE_PACKAGES, PRO_PLAN } from "@/lib/marketing/offer";
+import { seatPayPath } from "@/lib/reserve/pay-path";
 import { claimOnce } from "./alerts";
 
 export type BankFailed = Parameters<typeof bankFailed>[0];
@@ -23,11 +24,16 @@ export function buyerWhat(planId: string): string {
 }
 
 /** The page to pay again on: the reserved seat's own payment page, or the plan's, which opens a new
- *  payment saying the bank one didn't go through (after sign-in, when needed). */
-export function payAgainUrl(input: { checkoutSessionId: string; reservationId?: string | null }) {
-  return input.reservationId
-    ? `${appUrl()}/reserve/pay?id=${input.reservationId}`
-    : `${appUrl()}/checkout/pay?s=${input.checkoutSessionId}`;
+ *  payment saying the bank one didn't go through (after sign-in, when needed). A seat's link carries
+ *  the parent's own token, as the links in their other emails do: the parent this email goes to may have
+ *  no account, when the student made the reservation. */
+export function payAgainUrl(input: {
+  checkoutSessionId: string;
+  seat?: { id: string; parentToken: string | null } | null;
+}) {
+  const { seat } = input;
+  if (!seat) return `${appUrl()}/checkout/pay?s=${input.checkoutSessionId}`;
+  return `${appUrl()}${seatPayPath(seat.id, { parentToken: seat.parentToken })}`;
 }
 
 /** Sends the buyer's email once for this checkout. */

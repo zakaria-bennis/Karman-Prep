@@ -148,6 +148,16 @@ export async function payerOf(
   };
 }
 
+/** The seat's own parent link (reserve/types.ts), or null when it cannot be read. */
+async function parentTokenOf(reservationId: string): Promise<string | null> {
+  const { data } = await createAdminClient()
+    .from("seat_reservations")
+    .select("parent_token")
+    .eq("id", reservationId)
+    .maybeSingle();
+  return data?.parent_token ?? null;
+}
+
 /** Pauses (revoked_at set) or resumes (cleared) the Cohort grant the deposit gave. Nothing is deleted.
  *  Returns how many grants changed. */
 export async function setCohortPaused(deposit: string, paused: boolean): Promise<number> {
@@ -389,8 +399,9 @@ export async function onBankPaymentFailed(session: Stripe.Checkout.Session) {
   const subId = idOf(session.subscription);
   if (action === "end-subscription" && subId) await endSubscription(subId);
   const planId = session.metadata?.planId ?? "";
-  const buyer = session.metadata?.reservationId
-    ? await payerOf({ userId: null, reservationId: session.metadata.reservationId }, null)
+  const seatId = session.metadata?.reservationId;
+  const buyer = seatId
+    ? await payerOf({ userId: null, reservationId: seatId }, null)
     : await buyerOf(session.metadata?.userId ?? null, session.customer_details?.phone ?? null);
   const ended = action === "end-subscription" && !!subId;
   await alertOnce(
@@ -412,7 +423,7 @@ export async function onBankPaymentFailed(session: Stripe.Checkout.Session) {
       amount: money(session.amount_total ?? 0),
       url: payAgainUrl({
         checkoutSessionId: session.id,
-        reservationId: session.metadata?.reservationId,
+        seat: seatId ? { id: seatId, parentToken: await parentTokenOf(seatId) } : null,
       }),
       paused: ended ? buyerWhat(planId) : null,
     },

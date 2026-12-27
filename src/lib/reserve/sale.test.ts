@@ -185,6 +185,21 @@ describe("the payment page after registration closes", () => {
       expect(args).toMatchObject({ expiresAt: MARCH_ENDS / 1000 });
     expect(m.create.mock.calls[1][0]).toMatchObject({ tap: true });
   });
+
+  it("brings a parent who came by their own link back by it, and nobody else", async () => {
+    const parent = "33333333-3333-4333-8333-333333333333";
+    m.retrieve.mockResolvedValue(bankBounced);
+    at(MARCH_ENDS - 10 * H);
+    await paymentFor(SEAT, "", parent);
+    for (const [args] of m.create.mock.calls)
+      expect(args.returnUrl).toBe(
+        `https://karman.test/reserve/pay?id=${SEAT}&p=${parent}&s={CHECKOUT_SESSION_ID}`
+      );
+    m.create.mockClear();
+    await paymentFor(SEAT, "", "a-guess");
+    for (const [args] of m.create.mock.calls) expect(args.returnUrl).not.toContain("&p=");
+    expect(m.create).toHaveBeenCalled();
+  });
 });
 
 describe("the SAT date the seat puts on the account", () => {

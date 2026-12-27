@@ -9,6 +9,7 @@ const db = vi.hoisted(() => ({
   returned: null as Record<string, unknown>[] | null,
   school: { id: "school_1", free_until: "2027-08-31" } as Record<string, unknown> | null,
   cohort: null as Record<string, unknown> | null,
+  seat: null as Record<string, unknown> | null,
 }));
 const fakeDb = vi.hoisted(() => () => ({
   from: (table: string) => {
@@ -23,7 +24,7 @@ const fakeDb = vi.hoisted(() => () => ({
       not: (c: string, op: string, v: unknown) => (where.push(`${c} not ${op} ${v}`), q),
       in: (c: string, v: unknown[]) => (where.push(`${c} in ${v.join(",")}`), q),
       maybeSingle: async () => ({
-        data: table === "schools" ? db.school : table === "cohorts" ? db.cohort : null,
+        data: { schools: db.school, cohorts: db.cohort, seat_reservations: db.seat }[table] ?? null,
         error: null,
       }),
       then: (done: (r: unknown) => unknown) => {
@@ -377,6 +378,33 @@ describe("a bank payment that failed", () => {
         }),
       })
     );
+  });
+
+  it("sends a seat's parent a link that opens without the account that reserved it", async () => {
+    db.seat = {
+      parent_name: "Dana Lee",
+      parent_email: "dana@example.com",
+      parent_phone: null,
+      filled_by: "student",
+      parent_token: "33333333-3333-4333-8333-333333333333",
+    };
+    await onBankPaymentFailed(
+      as({
+        id: "cs_seat",
+        mode: "payment",
+        amount_total: 99500,
+        metadata: { reservationId: "r1", planId: "cohort" },
+      })
+    );
+    db.seat = null;
+    expect(buyerMail.mock.calls.at(-1)?.[0]).toMatchObject({
+      to: "dana@example.com",
+      props: {
+        url: expect.stringMatching(/\/reserve\/pay\?id=r1&p=33333333-3333-4333-8333-333333333333$/),
+      },
+    });
+    // the founder's alert never carries the link
+    expect(JSON.stringify(alerts.sent)).not.toContain("33333333");
   });
 
   it("takes nothing back from a package, which was never given", async () => {

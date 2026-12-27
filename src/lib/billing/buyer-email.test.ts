@@ -71,7 +71,11 @@ describe("the buyer's email when a bank payment fails", () => {
     expect(payAgainUrl({ checkoutSessionId: "cs_1" })).toBe(
       "https://karmanprep.com/checkout/pay?s=cs_1"
     );
-    expect(payAgainUrl({ checkoutSessionId: "cs_1", reservationId: "r-1" })).toBe(
+    // the parent it is sent to may have no account: the seat's own parent link lets them in
+    expect(
+      payAgainUrl({ checkoutSessionId: "cs_1", seat: { id: "r-1", parentToken: "tok-1" } })
+    ).toBe("https://karmanprep.com/reserve/pay?id=r-1&p=tok-1");
+    expect(payAgainUrl({ checkoutSessionId: "cs_1", seat: { id: "r-1", parentToken: null } })).toBe(
       "https://karmanprep.com/reserve/pay?id=r-1"
     );
   });
