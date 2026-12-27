@@ -4,6 +4,7 @@ import type { ShareCard } from "../share";
 import { FLORIDA, FLORIDA_CARD, FLORIDA_PAGE } from "./florida";
 import { CAROLINA, CAROLINA_CARD, CAROLINA_PAGE } from "./south-carolina";
 import { GEORGIA, GEORGIA_CARD, GEORGIA_PAGE } from "./georgia";
+import { TEXAS, TEXAS_CARD, TEXAS_PAGE } from "./texas";
 import type { StateFacts } from "./types";
 import { WEST_VIRGINIA, WEST_VIRGINIA_CARD, WEST_VIRGINIA_PAGE } from "./west-virginia";
 
@@ -44,6 +45,13 @@ export const BUILT_STATES: readonly StateEntry[] = [
     holds:
       "how the Freshman Index adds a GPA and an SAT score, the score needed with each GPA at Georgia State, Augusta, Kennesaw State and Georgia Southern, SAT ranges at UGA, Georgia Tech and Georgia College, and what the Zell Miller Scholarship asks for",
     card: GEORGIA_CARD,
+  },
+  {
+    facts: TEXAS,
+    headline: TEXAS_PAGE.headline,
+    holds:
+      "which of seven Texas public universities admit a student for sure by class rank and SAT score, the score Texas Tech, Texas State, Houston and North Texas print for each rank, what Texas Tech's merit award pays by score and GPA, and the scores that exempt a student from the TSI Assessment",
+    card: TEXAS_CARD,
   },
 ];
 export const statePath = (slug: string) => `/sat-scores/${slug}`;

@@ -52,8 +52,12 @@ opening onto Karman's own valley, where the free practice test is.
   In West Virginia it is one year's bill at WVU: what the state pays of it, what WVU pays, and what is left.
   In Georgia it is the Freshman Index, the one number the state makes from a GPA and a score, and the score each
   university takes with that GPA.
+  In Texas it is a row of doors, one for each of seven universities: the visitor gives a class rank and a score, and
+  a door stands open where the university's own rule admits them for sure. A shut one says how many points are left.
 - A page that waits for the founder's yes is named in `HELD_PAGES` (`src/components/site/routes.ts`) and answers
-  `notFound()`: it is on no list, and its address is not found. Nothing is held now.
+  `notFound()`: it is on no list, and its address is not found. Held now: `/sat-scores/texas` (built December 27,
+  2026; the founder has not seen it). A held page opens only on the developer's own server, `npm run dev:next`, at
+  its own address, so that it can be looked at (`heldFromVisitors` in `routes.ts`).
 - Facts and words: `src/lib/marketing/search/states/`. Research, with every source: `states/` here.
 - The scene: `src/lib/states/<state>/`. The engine that all of them share: `src/lib/states/engine.ts`.
 - `public/states/<state>-*.webp` are pictures of the scene itself, shown until it is drawn and where a device
