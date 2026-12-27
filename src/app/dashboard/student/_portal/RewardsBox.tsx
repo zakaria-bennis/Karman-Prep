@@ -12,7 +12,7 @@
 //              shows its inside. (He asked for elements of Crossy Road's opening; this is built from
 //              what I know of it, not from watching it again.)
 // The prize is one of the 100 things to wear (accessories.tsx); once all are won, none can be
-// opened. It is shown on the fox and is never put on for the student: they choose "Keep for later" or
+// opened: the words under the box say everything is collected and point to the wardrobe. It is shown on the fox and is never put on for the student: they choose "Keep for later" or
 // "Wear it".
 import { Coin } from "@/components/portal/Coin";
 import { AnimatePresence, motion } from "framer-motion";
@@ -219,8 +219,9 @@ export default function MysteryBox({
   outfit: Outfit;
   /** How many things to wear are still to be won. */
   left: number;
-  /** Takes the price, and says which prize came out. */
-  onOpen: () => Accessory;
+  /** Takes the price, and says which prize came out (null when there is none left to give: no
+   *  price is taken then). */
+  onOpen: () => Accessory | null;
   onWear: (prize: Accessory) => void;
   onWardrobe: () => void;
   owned: number;
@@ -406,11 +407,12 @@ export default function MysteryBox({
           </>
         ) : (
           <>
-            <h2>Mystery box</h2>
+            {/* with all of them won the box is finished, and says so in place of its name */}
+            <h2>{left <= 0 ? "All collected" : "Mystery box"}</h2>
             {/* said in a place that is always kept */}
             <p className={styles.note}>
-              {left === 0
-                ? `You have all ${all}`
+              {left <= 0
+                ? `You have won all ${all}. They are in your Wardrobe.`
                 : short
                   ? `${BOX_PRICE - coins} more ${BOX_PRICE - coins === 1 ? "coin" : "coins"} to open one`
                   : `${owned} of ${all} won`}
@@ -424,7 +426,9 @@ export default function MysteryBox({
                   className={`${kit.go} ${styles.open}`}
                   disabled={stage === "shaking"}
                   onClick={() => {
-                    setPrize(onOpen());
+                    const won = onOpen();
+                    if (!won) return;
+                    setPrize(won);
                     setStage("shaking");
                   }}
                 >

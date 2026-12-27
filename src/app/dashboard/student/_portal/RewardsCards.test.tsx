@@ -27,6 +27,7 @@ const show = (skills: Record<string, { level: number }>) => {
     rewards: {
       coins: 0,
       owned: [],
+      boxSeed: 1,
       passes: {},
       week: [],
       lifetime: 0,

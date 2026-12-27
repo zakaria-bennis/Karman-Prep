@@ -8,7 +8,9 @@
 //                challenge-question streak has earned (a quarter more each day, up to 5x), and where
 //                this week's coins came from.
 //   The box      the mystery box, opened for coins: it holds one of 100 things to wear
-//                (RewardsBox.tsx, accessories.tsx). Once all 100 are won, no more can be opened.
+//                (RewardsBox.tsx, accessories.tsx), in a random order of the student's own with no
+//                repeats (box-order.ts). Once all 100 are won, no more can be opened: the box says
+//                so and points to the wardrobe.
 //                The wardrobe, opened from the box, is a screen of its own (Wardrobe.tsx).
 //   Records      little things worth knowing (lifetime coins, best day and so on), under Coins.
 //   Passes       things of real use: keeping a streak through a missed day, and a second chance
@@ -126,6 +128,10 @@ export default function Rewards({
   }, []);
   /** The things to wear that have been won from boxes, by id, newest last. */
   const [owned, setOwned] = useState<string[]>(real?.owned ?? []);
+  /** What the box's random order is made from: the student's own number from the server, or on the
+   *  design page one made by chance each time the page is opened. */
+  const [chance] = useState(() => Math.floor(Math.random() * 2 ** 32));
+  const boxSeed = real ? real.boxSeed : chance;
   /** What the fox has on: one thing, or none, in each place. */
   const [outfit, setOutfit] = useState<Outfit>(() => getEquipped().outfit);
   // other pages show the character in the same things, and a real student's is kept
@@ -210,11 +216,11 @@ export default function Rewards({
         }
       );
   };
-  /** The next thing a box gives: one not yet won, taken in an order that looks like chance and
-   *  reaches all 100 before it repeats. */
-  const next = (): Accessory => {
-    const id = nextPrize(owned, ACCESSORIES.length);
-    return ACCESSORIES.find((a) => a.id === id) ?? ACCESSORIES[0];
+  /** The next thing a box gives: one not yet won, in the student's own random order, which reaches
+   *  all 100 before it could repeat. Null once every one is won. */
+  const next = (): Accessory | null => {
+    const id = nextPrize(owned, boxSeed, ACCESSORIES.length);
+    return ACCESSORIES.find((a) => a.id === id) ?? null;
   };
   /** Puts a thing on, or takes it off if it is already on. */
   const wear = (item: Accessory) =>
@@ -382,6 +388,8 @@ export default function Rewards({
                 left={ACCESSORIES.length - owned.length}
                 onOpen={() => {
                   const prize = next();
+                  // every thing is won: nothing comes out and no coins are taken
+                  if (!prize) return null;
                   setCoins(coins - BOX_PRICE);
                   setOwned([...owned, prize.id]);
                   if (real)

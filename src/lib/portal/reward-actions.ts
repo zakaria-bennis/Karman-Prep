@@ -2,9 +2,10 @@
 
 /*
  * Spending coins in the portal's Rewards, and dressing the character. Each action works only on
- * the signed-in student's own row, reads their balance on the server, and charges the price set in
- * rewardsData.ts (his prices, 2026-11-16), never one sent by the page. An admin previewing a
- * student can look, never spend.
+ * the signed-in person's own row, reads their balance on the server, and charges the price set in
+ * rewardsData.ts (his prices, 2026-11-16), never one sent by the page. An admin signed in as
+ * themselves spends on their own row, so the founder can try the page (2026-12-26). An admin
+ * previewing a student can look, never spend.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
@@ -12,7 +13,7 @@ import { safeAuth } from "@/lib/auth/dev-auth";
 import { fetchUserRole, resolveEffectiveClerkId } from "@/lib/supabase/queries/admin";
 import { createAdminClient } from "@/lib/supabase/server";
 import { BOX_PRICE, PASSES } from "@/app/dashboard/student/_portal/rewardsData";
-import { nextPrize } from "./box-order";
+import { boxSeedOf, nextPrize } from "./box-order";
 import { DEFAULT_TINT, TINT_IDS, TINT_PRICE, tintPassKey } from "./glass-tints";
 import { loadRewardRow } from "./rewards";
 
@@ -26,13 +27,18 @@ const itemId = z
   .max(60)
   .regex(/^[a-z0-9-]+$/);
 
-async function student(): Promise<string | null> {
+/** Whose row is spent from: a student's own, or an admin's own. Null for anyone viewing as someone
+ *  else (an admin previewing a student), and for every other role. */
+async function spender(): Promise<string | null> {
   const { userId } = await safeAuth();
   if (!userId) return null;
   const { clerkId, isImpersonating } = await resolveEffectiveClerkId(userId);
   if (isImpersonating) return null;
-  return (await fetchUserRole(clerkId)) === "student" ? clerkId : null;
+  const role = await fetchUserRole(clerkId);
+  return role === "student" || role === "admin" ? clerkId : null;
 }
+
+const NOT_YOURS = "Sign in as a student to spend coins.";
 
 const SAY: Record<string, string> = {
   not_enough: "Not enough coins yet.",
@@ -64,13 +70,13 @@ async function spend(
   return { ok: true, coins: r.coins ?? 0, owned: r.owned };
 }
 
-/** Opens a box. What it gives is decided here, by the box's own order, never by the page: the
- *  page's guess must match, and when it does not (another tab opened one) the page is handed the
- *  student's things to catch up. */
+/** Opens a box. What it gives is decided here, by the student's own random order (box-order.ts),
+ *  never by the page: the page's guess must match, and when it does not (another tab opened one)
+ *  the page is handed the student's things to catch up. With every thing won, nothing is charged. */
 export async function actionOpenBox(input: { prizeId: string }): Promise<SpendResult> {
   const { prizeId } = z.object({ prizeId: itemId }).parse(input);
-  const clerkId = await student();
-  if (!clerkId) return { ok: false, error: "Sign in as a student to spend coins." };
+  const clerkId = await spender();
+  if (!clerkId) return { ok: false, error: NOT_YOURS };
   const db = createAdminClient() as unknown as SupabaseClient;
   let owned: string[];
   try {
@@ -78,7 +84,7 @@ export async function actionOpenBox(input: { prizeId: string }): Promise<SpendRe
   } catch {
     return { ok: false, error: "No coins were spent. Try again." };
   }
-  const expected = nextPrize(owned);
+  const expected = nextPrize(owned, boxSeedOf(clerkId));
   if (!expected) return { ok: false, error: SAY.full, owned };
   if (expected !== prizeId) return { ok: false, error: "Your boxes caught up. Try again.", owned };
   return spend(clerkId, BOX_PRICE, { owned: expected });
@@ -89,8 +95,8 @@ export async function actionBuyPass(input: { name: string }): Promise<SpendResul
   const { name } = z.object({ name: z.string().min(1).max(60) }).parse(input);
   const pass = PASSES.find((p) => p.name === name);
   if (!pass) return { ok: false, error: "No such pass." };
-  const clerkId = await student();
-  if (!clerkId) return { ok: false, error: "Sign in as a student to spend coins." };
+  const clerkId = await spender();
+  if (!clerkId) return { ok: false, error: NOT_YOURS };
   return spend(clerkId, pass.price, { pass: name, passMax: pass.bank });
 }
 
@@ -100,8 +106,8 @@ export async function actionBuyTint(input: { id: string }): Promise<SpendResult>
   const parsed = z.object({ id: z.enum(TINT_IDS) }).safeParse(input);
   if (!parsed.success || parsed.data.id === DEFAULT_TINT)
     return { ok: false, error: "No such glass." };
-  const clerkId = await student();
-  if (!clerkId) return { ok: false, error: "Sign in as a student to spend coins." };
+  const clerkId = await spender();
+  if (!clerkId) return { ok: false, error: NOT_YOURS };
   const r = await spend(clerkId, TINT_PRICE, { pass: tintPassKey(parsed.data.id), passMax: 1 });
   return !r.ok && r.error === SAY.max ? { ...r, error: SAY.owned } : r;
 }
@@ -118,7 +124,7 @@ export async function actionWear(input: {
       outfit: z.record(z.string().max(20), itemId.optional()),
     })
     .parse(input);
-  const clerkId = await student();
+  const clerkId = await spender();
   if (!clerkId) return { ok: false };
   const db = createAdminClient() as unknown as SupabaseClient;
   let owned: string[];

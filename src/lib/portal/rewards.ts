@@ -11,6 +11,7 @@ import { dayKey } from "@/lib/student/streak";
 import { challengeDaysOf, multiplierPath } from "@/lib/coins/multiplier";
 import { challengeDayKey } from "@/lib/daily-challenge/selection";
 import { readAll } from "@/lib/db/read-all";
+import { boxSeedOf } from "./box-order";
 import { runOf, sourceOf } from "./coin-sources";
 
 export interface RealRewards {
@@ -22,6 +23,9 @@ export interface RealRewards {
   /** Coins earned in the last seven days, by where they came from. */
   week: { name: string; coins: number }[];
   owned: string[];
+  /** The number this student's random box order is made from (box-order.ts): the page shows the
+   *  next prize with it, the server works it out again from their id and decides. */
+  boxSeed: number;
   passes: Record<string, number>;
   face: string;
   outfit: Record<string, string>;
@@ -233,6 +237,7 @@ export async function loadRewards(
     bestDay: Math.max(0, ...byDay.values()),
     week: [...week].map(([name, coins]) => ({ name, coins })).sort((a, b) => b.coins - a.coins),
     owned: row.owned,
+    boxSeed: boxSeedOf(clerkId),
     passes: row.passes,
     face: row.face,
     outfit: row.outfit,
