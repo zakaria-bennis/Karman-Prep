@@ -37,6 +37,27 @@
   }
 }
 
+/* where the scene cannot be drawn: the scene at rest, whole and sharp (LibraryHero.tsx) */
+.sharp {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 0.5s var(--out);
+}
+
+.sharp[data-here] {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sharp {
+    transition: none;
+  }
+}
+
 /* a subject opened before the scene stands: its half of the picture fills the screen */
 .sky[data-inside="0"]::before {
   transform: scaleX(2.4);

@@ -11,7 +11,8 @@
 // Reduced motion holds the scene still and skips the exit.
 // The scene takes a moment to build, so the page never waits for it: its name and its signs stand on a small still
 // picture of the same scene from the first paint (firstSky.module.css), every choice works there, and the live scene
-// opens over it. A browser that cannot draw WebGL, or has no graphics card for it, keeps the still picture.
+// opens over it. A browser that cannot draw WebGL, or has no graphics card for it, ends on a sharp still of the whole
+// scene instead, fetched only then.
 import { useEffect, useRef, useState } from "react";
 import { loadMotion, loadPress, loadScene, loadStage } from "./heroes/load";
 import type { Hero, Side, Stage } from "./heroes/stage";
@@ -33,6 +34,29 @@ import { useSeamDrag } from "./seamDrag";
 import { useStill } from "@/lib/painting/useStill";
 import { cover, make } from "@/lib/flight/hold";
 import { breathe } from "@/lib/perf/breathe";
+
+/** The scene at rest, in the three shapes it is laid out in: both halves, or the one whose subject is open
+ *  (scripts/dev/library-stills.mjs). It comes in over what is there once it has all arrived. */
+function SharpStill({ half }: { half: Side | null }) {
+  const [here, setHere] = useState(false);
+  const of = (shape: string) =>
+    `/library/still/${shape}${half === null ? "" : ["-reading", "-math"][half]}.webp`;
+  return (
+    <picture>
+      <source media="(min-aspect-ratio: 19/20)" srcSet={of("wide")} />
+      <source media="(min-width: 700px)" srcSet={of("tablet")} />
+      <img
+        className={firstSky.sharp}
+        src={of("phone")}
+        alt=""
+        decoding="async"
+        draggable={false}
+        data-here={here || undefined}
+        onLoad={() => setHere(true)}
+      />
+    </picture>
+  );
+}
 
 export default function LibraryHero({
   onPick,
@@ -212,7 +236,10 @@ export default function LibraryHero({
           data-covered={ready === "scene" || undefined}
           data-gone={leavingNow || undefined}
           aria-hidden="true"
-        />
+        >
+          {ready === "still" && <SharpStill half={null} />}
+          {ready === "still" && inside !== null && <SharpStill key={inside} half={inside} />}
+        </div>
         <div ref={host} className={styles.canvas} aria-hidden="true" />
         <h1 className={styles.heading} aria-hidden={inside !== null || undefined}>
           Library
