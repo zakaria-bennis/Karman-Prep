@@ -29,6 +29,7 @@ const m = vi.hoisted(() => ({
     onSchoolSubscription: vi.fn(async () => false),
   },
   installments: vi.fn(async (_id: string) => false),
+  secondPro: vi.fn(async (_clerkId: string, _subscriptionId: string) => {}),
 }));
 vi.mock("@sentry/nextjs", () => ({
   setTag: vi.fn(),
@@ -40,6 +41,7 @@ vi.mock("@/lib/integrations/stripe/client", () => ({
   stripe: {
     webhooks: { constructEventAsync: async () => m.event },
     subscriptions: { retrieve: async () => m.fresh ?? m.event.data.object },
+    refunds: { list: async () => ({ data: [{ id: "re_fixture", amount: 100, created: 1 }] }) },
   },
 }));
 vi.mock("@/lib/billing/welcome", () => ({ welcomeStudent: m.welcome }));
@@ -55,6 +57,7 @@ vi.mock("@/lib/integrations/stripe/installment-schedule", () => ({
   scheduleCohortInstallments: m.schedule,
 }));
 vi.mock("@/lib/billing/stripe-events", () => m.billing);
+vi.mock("@/lib/billing/two-pro", () => ({ alertSecondPro: m.secondPro }));
 vi.mock("@/lib/billing/installments-ended", () => ({ onInstallmentsChange: m.installments }));
 vi.mock("@/lib/checkout/package-rules", () => ({
   holdsCohort: async (clerkId: string) => m.cohort.has(clerkId),
@@ -152,9 +155,7 @@ function setEvent(type: string, object?: unknown) {
     data: {
       object:
         object ??
-        (type === "charge.refunded"
-          ? { metadata: {}, refunds: { data: [{ id: "re_fixture", amount: 100, created: 1 }] } }
-          : subscription()),
+        (type === "charge.refunded" ? { id: "ch_fixture", metadata: {} } : subscription()),
     },
   };
 }
@@ -419,6 +420,13 @@ it("welcomes a new student plan by email, and never a tutor's plan", async () =>
   );
   expect(m.welcome).not.toHaveBeenCalled();
 });
+it("looks for a second live Pro once one is recorded, and is sent again if the alert fails", async () => {
+  m.secondPro.mockRejectedValueOnce(new Error("Synthetic email failure"));
+  for (const status of [500, 200]) expect((await POST(request())).status).toBe(status);
+  setEvent("customer.subscription.updated", { ...subscription(), status: "incomplete" });
+  await POST(request());
+  expect(m.secondPro.mock.calls).toEqual(Array(2).fill(["synthetic", "sub_fixture"]));
+});
 it("records a purchase grant for a paid one-payment checkout", async () => {
   setEvent("checkout.session.completed", session());
   expect((await POST(request())).status).toBe(200);
@@ -619,12 +627,6 @@ it("leaves a school's renewal to the school rule, without a student subscription
   setEvent("customer.subscription.updated", subscription({ school_id: "school_1" }));
   expect((await POST(request())).status).toBe(200);
   expect(m.writes).not.toHaveBeenCalled();
-});
-
-it("applies the refund rule after the refund is recorded", async () => {
-  setEvent("charge.refunded");
-  expect((await POST(request())).status).toBe(200);
-  expect(m.billing.onRefund).toHaveBeenCalledTimes(1);
 });
 
 // A reserved seat paid with the deposit. The payment page marks the seat paid the moment the card

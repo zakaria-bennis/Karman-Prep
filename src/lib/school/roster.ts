@@ -133,7 +133,7 @@ export async function loadClasses(
     joined_at: string;
     student: UserRow | UserRow[] | null;
   };
-  const [seatRows, assignRes] = await Promise.all([
+  const [seatRows, assignmentRows] = await Promise.all([
     readAll<SeatRow>((from, to) =>
       supabase
         .from("school_seats")
@@ -147,14 +147,17 @@ export async function loadClasses(
         .order("id", { ascending: true })
         .range(from, to)
     ),
-    supabase
-      .from("school_assignments")
-      .select(ASSIGNMENT_COLUMNS)
-      .in("class_id", ids)
-      .is("cancelled_at", null)
-      .order("due_on", { ascending: true }),
+    readAll<AssignmentRow>((from, to) =>
+      supabase
+        .from("school_assignments")
+        .select(ASSIGNMENT_COLUMNS)
+        .in("class_id", ids)
+        .is("cancelled_at", null)
+        .order("due_on", { ascending: true })
+        .order("id", { ascending: true })
+        .range(from, to)
+    ),
   ]);
-  if (assignRes.error) throw assignRes.error;
   const seats = seatRows.flatMap((s) => {
     const u = Array.isArray(s.student) ? s.student[0] : s.student;
     return u ? [{ seatId: s.id, classId: s.class_id, joinedAt: s.joined_at, user: u }] : [];
@@ -280,9 +283,8 @@ export async function loadClasses(
     });
   }
 
-  const rows = (assignRes.data ?? []) as AssignmentRow[];
   const views = classes.map((cls) => {
-    const mine = rows.filter((a) => a.class_id === cls.id);
+    const mine = assignmentRows.filter((a) => a.class_id === cls.id);
     const students: RosterStudent[] = seats
       .filter((s) => s.classId === cls.id)
       .map((s) => {

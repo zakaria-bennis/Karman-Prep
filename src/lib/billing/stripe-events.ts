@@ -262,6 +262,40 @@ async function removeCheckoutGrant(checkoutSessionId: string) {
   if (seatError) throw seatError;
 }
 
+/** The student's Private sessions still to come, in Central. Throws when they cannot be read, so the
+ *  webhook is retried and the founder's alert never leaves them out. */
+async function sessionsBooked(clerkId: string): Promise<string[]> {
+  const db = createAdminClient();
+  const { data: user, error: userError } = await db
+    .from("users")
+    .select("id")
+    .eq("clerk_id", clerkId)
+    .maybeSingle();
+  if (userError) throw userError;
+  if (!user) return [];
+  const { data, error } = await db
+    .from("bookings")
+    .select("scheduled_start")
+    .eq("student_id", user.id)
+    .eq("plan_tier", "private")
+    .eq("status", "scheduled")
+    .gt("scheduled_start", new Date().toISOString())
+    .order("scheduled_start")
+    .limit(100);
+  if (error) throw error;
+  return (data ?? []).map((b) =>
+    new Date(b.scheduled_start).toLocaleString("en-US", {
+      timeZone: "America/Chicago",
+      weekday: "long",
+      month: "long",
+      day: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+      timeZoneName: "short",
+    })
+  );
+}
+
 /** Cancels the installments still to come after a refunded deposit. */
 async function stopInstallments(customerId: string | null, depositSession: string) {
   if (!customerId) return;
@@ -340,6 +374,11 @@ export async function onRefund(charge: Stripe.Charge, before = 0) {
       refunded: money(charge.amount_refunded),
       buyer,
       removed: action !== "keep",
+      // the package is gone but its sessions are not: whether they happen is the founder's to decide
+      booked:
+        paidFor === "package" && action === "remove-grant" && userId
+          ? await sessionsBooked(userId)
+          : [],
     })
   );
   await mails.refunded(charge, before, buyerWhat(planId), buyer);
@@ -441,20 +480,25 @@ export function schoolBillingStatus(status: Stripe.Subscription.Status): string 
 
 /** A school's renewal subscription changed: its status is kept on the school, and every seat's
  *  Pro is set to end when the school's paid time does (schoolSeatEndsAt). */
-export async function onSchoolSubscription(sub: Stripe.Subscription): Promise<boolean> {
-  const schoolId = sub.metadata?.school_id;
+export async function onSchoolSubscription(sent: Stripe.Subscription): Promise<boolean> {
+  const schoolId = sent.metadata?.school_id;
   if (!schoolId) return false;
+  // the renewal as it is now, not as this event saw it: events arrive out of order
+  const sub = await stripe.subscriptions.retrieve(sent.id);
   // the school tables are not in the generated types yet (as in src/lib/school); loaded only here,
   // as src/lib/reserve does, since it is marked server-only
   const { untypedAdmin } = await import("@/lib/school/db");
   const db = untypedAdmin();
   const { data: school, error } = await db
     .from("schools")
-    .select("id, free_until")
+    .select("id, free_until, stripe_subscription_id")
     .eq("id", schoolId)
     .maybeSingle();
   if (error) throw error;
   if (!school) return true;
+  // an earlier renewal that ended says nothing about the one the school has now
+  const status = schoolBillingStatus(sub.status);
+  if (status === "canceled" && school.stripe_subscription_id !== sub.id) return true;
   const periodEnd = sub.items?.data?.[0]?.current_period_end;
   const endsAt = schoolSeatEndsAt({
     freeUntil: school.free_until as string,
@@ -466,7 +510,7 @@ export async function onSchoolSubscription(sub: Stripe.Subscription): Promise<bo
   const { error: schoolError } = await db
     .from("schools")
     .update({
-      billing_status: schoolBillingStatus(sub.status),
+      billing_status: status,
       stripe_subscription_id: sub.id,
       updated_at: new Date().toISOString(),
     })

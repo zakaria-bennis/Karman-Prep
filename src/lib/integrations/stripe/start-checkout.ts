@@ -29,7 +29,14 @@ import { trackServer } from "@/lib/analytics/server";
 import { settingsHref } from "@/lib/portal/settings-rules";
 import { TUTOR_PLAN_REFUSED, tutorPlanRefused } from "@/lib/tutor-affiliate/buyer";
 import { connectedStudents, pickStudent } from "@/lib/checkout/for-student";
-import { endsOnPaymentLine, holdsCohort, packageSaleEndsFor } from "@/lib/checkout/package-rules";
+import {
+  boughtCohort,
+  endsOnPaymentLine,
+  holdsCohort,
+  packageSaleEndsFor,
+} from "@/lib/checkout/package-rules";
+import { getPlan } from "@/lib/plans";
+import { offersPro } from "@/lib/portal/locks";
 import { packageSaleEnds, pageExpiry, saleDatePassed } from "@/lib/checkout/sale-window";
 import { cohortEnded } from "@/lib/checkout/cohort-ended";
 import { centralDay, testDateOpen } from "@/lib/dates/test-day";
@@ -48,11 +55,16 @@ type CohortRow = {
  *  buyer's own (cohort_members.user_id), so the buyer is the student: back to their Plan screen, which
  *  shows his sentence and a "Book a call" link. Without this redirect /checkout/start would send them to
  *  Billing, which forwards a student to the same screen saying nothing. */
-const cohortEndedRefusal = () => ({
+const cohortEndedRefusal = () => refuse("cohort-ended", studentBack);
+
+const studentBack = "/dashboard/student?page=account&folder=plan";
+const parentBack = "/dashboard/parent?page=account";
+/** Not sold: the buyer goes back to a page that says why. */
+const refuse = (said: CheckoutNotice, back: string) => ({
   ok: false as const,
   status: 409,
-  error: CHECKOUT_NOTICES["cohort-ended"],
-  redirect: withNotice("/dashboard/student?page=account&folder=plan", "cohort-ended"),
+  error: CHECKOUT_NOTICES[said],
+  redirect: withNotice(back, said),
 });
 
 /** Subscription statuses that still hold a plan. A second renewing plan
@@ -188,6 +200,9 @@ export async function startCheckout(userId: string, input: unknown): Promise<Sta
     // inside Stripe's shortest expiry (30 minutes) before the SAT day the page is not opened at all
     const page = pageExpiry(packageSaleEnds(c.sat_date), new Date());
     if (!page.open) return cohortEndedRefusal();
+    // the class stays the student's after it is paid for, so the same link opens again: one seat is
+    // enough, however it was bought (here, or reserved on the site)
+    if (await boughtCohort(userId)) return refuse("cohort-bought", studentBack);
     seatExpiresAt = page.expiresAt;
   }
 
@@ -211,14 +226,6 @@ export async function startCheckout(userId: string, input: unknown): Promise<Sta
   // account and saw nothing, 2026-12-01). With two or more the parent picks; with none, connects one.
   // A Cohort seat cannot hold Private hours (founder, 2026-12-02): a parent is offered only their
   // other students, and a Cohort student is refused.
-  const refuse = (said: CheckoutNotice, back: string) => ({
-    ok: false as const,
-    status: 409,
-    error: CHECKOUT_NOTICES[said],
-    redirect: withNotice(back, said),
-  });
-  const studentBack = "/dashboard/student?page=account&folder=plan";
-  const parentBack = "/dashboard/parent?page=account";
   // an admin (looking at a family's portal, say) would buy a package onto their own account
   if (role === "admin" && isPackage(spec.planId)) return refuse("admin-view", parentBack);
   let student = userId;
@@ -265,6 +272,14 @@ export async function startCheckout(userId: string, input: unknown): Promise<Sta
       ...(forTutors && role === "affiliate_tutor" ? { redirect: "/tutor/billing" } : {}),
     };
   }
+
+  // Pro already comes with the Cohort, Private and a gift of Pro (as in checkout/parent-pay.ts). Read
+  // from what was paid or given, never the testing switch's pick
+  if (
+    spec.planId === PRO_PLAN.id &&
+    !offersPro((await getPlan(userId, undefined, undefined, {})).planId)
+  )
+    return refuse("has-pro", studentBack);
 
   // the customer an earlier plan was billed to, when it is this account's own: one a parent paid for
   // (checkout/parent-pay.ts) is the parent's customer, and their card is never offered to the student

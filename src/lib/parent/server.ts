@@ -9,6 +9,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { notFound, redirect } from "next/navigation";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { readAccount } from "@/lib/auth/account-read";
+import { dayKeyIn, safeTimeZone } from "@/lib/daily-ten/day";
+import { addDayKey } from "@/lib/dates/calendar-days";
 import { getPlan, type PlanId } from "@/lib/plans";
 import { pickStripeCustomer } from "@/lib/billing/subscription-pick";
 import {
@@ -28,6 +30,8 @@ export interface Child {
   clerkId: string;
   firstName: string;
   name: string;
+  /** Where the student is, when it is known: "late" is decided by their own day. */
+  timeZone?: string | null;
 }
 
 export interface ParentContext {
@@ -203,12 +207,14 @@ async function tutorHomework(supabase: Admin, studentUserId: string) {
   return (data ?? []) as { title: string; due_on: string; status: string }[];
 }
 
-function homeworkGlance(
+/** Late once the due day is over where the student is (Central when their zone is not known). */
+export function homeworkGlance(
   items: { title: string; dueOn: string; done: boolean }[],
-  now: Date
+  now: Date,
+  timeZone: string | null | undefined
 ): HomeworkGlance {
-  const today = now.toISOString().slice(0, 10);
-  const weekEnd = new Date(now.getTime() + WEEK_MS).toISOString().slice(0, 10);
+  const today = dayKeyIn(now, safeTimeZone(timeZone));
+  const weekEnd = addDayKey(today, 7);
   const open = items
     .filter((i) => !i.done)
     .map((i) => ({ title: i.title, dueOn: i.dueOn, late: i.dueOn < today }))
@@ -367,7 +373,8 @@ export async function loadChildWeek(child: Child, now: Date = new Date()): Promi
         done: h.status === "completed",
       })),
     ],
-    now
+    now,
+    child.timeZone
   );
   const noteRow = note.data as {
     body: string;

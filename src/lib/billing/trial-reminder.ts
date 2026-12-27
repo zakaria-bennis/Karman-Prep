@@ -14,7 +14,7 @@ import { appUrl } from "@/lib/reserve/notify";
 import { PRO_PLAN, PRO_TERMS, formatPrice } from "@/lib/marketing/offer";
 import { settingsHref } from "@/lib/portal/settings-rules";
 import { createAdminClient } from "@/lib/supabase/server";
-import { claimOnce } from "./alerts";
+import { claimOnce, releaseClaim } from "./alerts";
 
 const HOUR = 60 * 60 * 1000;
 /** How long before the first payment the reminder goes out. */
@@ -99,7 +99,14 @@ export async function sendTrialReminders(now: Date = new Date()): Promise<number
         : forStudent(due);
       const key = `trial-reminder:${row.stripe_subscription_id}`;
       if (!(await claimOnce(key, "trial-reminder", undefined, "trial-reminder"))) continue;
-      if (await sendMail(to, mail)) sent += 1;
+      // the family is about to be charged: a send that fails gives its claim back, and the next hour
+      // tries again. The key keeps a send that did go out from going twice
+      const ok = await sendMail(to, mail, { once: key }).catch((e) => {
+        console.error("[billing] a trial reminder was refused", e);
+        return false;
+      });
+      if (ok) sent += 1;
+      else await releaseClaim(key, "trial-reminder");
     } catch (e) {
       console.error("[billing] a trial reminder was not sent", e);
     }

@@ -7,6 +7,8 @@ vi.mock("server-only", () => ({}));
 type Row = Record<string, unknown>;
 const tables: Record<string, Row[]> = {};
 const failing = new Set<string>();
+/** The columns each table was ordered by. */
+const orders: Record<string, Set<string>> = {};
 /** Like Supabase: a read without a range stops at 1,000 rows, with no error. */
 function query(table: string) {
   let rows = [...(tables[table] ?? [])];
@@ -29,7 +31,11 @@ function query(table: string) {
     rows = rows.filter((r) => (r[c] ?? null) !== v);
     return q;
   };
-  for (const m of ["gte", "order", "limit"]) q[m] = () => q;
+  for (const m of ["gte", "limit"]) q[m] = () => q;
+  q.order = (c: string) => {
+    (orders[table] ??= new Set()).add(c);
+    return q;
+  };
   q.range = (from: number, to: number) => {
     range = [from, to];
     return q;
@@ -168,6 +174,33 @@ describe("finished homework", () => {
     ]);
     const third = view.students.find((s) => s.userId === "u3")!;
     expect(Object.keys(third.done)).toEqual(["all"]);
+  });
+
+  it("reads every piece of homework past 1,000, in an order that never changes between pages", async () => {
+    tables.school_assignments = Array.from({ length: 1500 }, (_, i) => ({
+      id: `a${i}`,
+      class_id: "c1",
+      kind: "skill_practice",
+      target_id: "m-linear-functions",
+      title: "Linear functions",
+      due_on: "2026-12-10",
+      created_at: "2026-11-01T00:00:00Z",
+      cancelled_at: null,
+      student_user_ids: null,
+    }));
+    const cls = {
+      id: "c1",
+      name: "Period 3",
+      joinCode: "X",
+      teacherUserId: null,
+      teacherName: null,
+      createdAt: "",
+    };
+    const { classes } = await loadClasses("s1", [cls], new Date("2026-11-20T00:00:00Z"));
+    expect(classes[0].assignments).toHaveLength(1500);
+    expect([...orders.school_assignments]).toEqual(["due_on", "id"]);
+    failing.add("school_assignments");
+    await expect(loadClasses("s1", [cls])).rejects.toThrow("school_assignments down");
   });
 
   it("a failed practice read fails the page, never files the class as idle", async () => {

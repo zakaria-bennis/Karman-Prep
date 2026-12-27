@@ -205,13 +205,28 @@ export const deps: ReminderDeps = {
     const open = reminder.child
       ? `${appUrl()}/dashboard/parent/${reminder.child.id}`
       : `${appUrl()}/dashboard/student`;
-    if (!(await sendMail(reminder.email, reminderMail(reminder, open), { stop })))
+    // one key an email: a send that went out though its answer was lost is not sent twice
+    const [first] = reminder.coming;
+    const once = `session-reminder:${reminder.userId}:${reminder.child?.id ?? ""}:${first.item}:${Date.parse(first.startsAt)}`;
+    if (!(await sendMail(reminder.email, reminderMail(reminder, open), { stop, once })))
       throw new Error("email is off");
   },
-  async mark(reminder, status) {
+  async markSent(reminder) {
     const { error } = await untypedAdmin()
       .from("session_reminder_log")
-      .update({ status })
+      .update({ status: "sent" })
+      .eq("user_id", reminder.userId)
+      .in(
+        "item",
+        reminder.coming.map((c) => c.item)
+      )
+      .eq("status", "sending");
+    if (error) throw error;
+  },
+  async release(reminder) {
+    const { error } = await untypedAdmin()
+      .from("session_reminder_log")
+      .delete()
       .eq("user_id", reminder.userId)
       .in(
         "item",

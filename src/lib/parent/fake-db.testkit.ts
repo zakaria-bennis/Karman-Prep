@@ -34,8 +34,9 @@ export function fakeDb(tables: Tables, clock: () => Date) {
         for (const col of UNIQUE)
           if (patch[col] != null && all.some((r) => r[col] === patch[col]))
             return { data: null, error: { code: "23505", message: `duplicate ${col}` } };
-        all.push({ id: crypto.randomUUID(), created_at: clock().toISOString(), ...patch });
-        return { data: null, error: null };
+        const row = { id: crypto.randomUUID(), created_at: clock().toISOString(), ...patch };
+        all.push(row);
+        return { data: returning ? [row] : null, error: null };
       }
       let hit = all.filter((r) => filters.every((f) => f(r)));
       if (op === "update") hit.forEach((r) => Object.assign(r, patch));
@@ -107,6 +108,7 @@ export function fakeDb(tables: Tables, clock: () => Date) {
         const { data, error } = run();
         return { data: (data as Row[] | null)?.[0] ?? null, error };
       },
+      single: () => q.maybeSingle(),
       then: (ok: (v: unknown) => unknown, bad?: (e: unknown) => unknown) =>
         Promise.resolve(run()).then(ok, bad),
     };

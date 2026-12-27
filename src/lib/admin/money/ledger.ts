@@ -10,6 +10,8 @@
 //     charge on the day bought, or for a Cohort seat on the
 //     instalment plan, the deposit and each $300 payment on its
 //     date (cohort-installments.ts sets the dates).
+//     A purchase refunded in full stays, at what was given back:
+//     the sale on its day, the refund on its own.
 //   · refunds: subtracted on the day issued.
 // These are the amounts Stripe should have charged, not a read
 // of Stripe itself: a declined renewal that later recovered, a
@@ -58,6 +60,8 @@ export interface RawPurchase {
   expiresAt: string | null;
   /** Cohort only: paid at once or by deposit and instalments. Null when not recorded. */
   payment: CohortPayment | null;
+  /** Refunded in full and taken back: what it had cost, in cents. `expiresAt` is then the day it ended. */
+  refundedCents?: number;
 }
 
 export interface RawRefund {
@@ -145,6 +149,8 @@ export function purchaseCharges(p: RawPurchase, now: number): Charge[] {
   if (!Number.isFinite(at) || at > now) return [];
   const family = familyOf(p.planId) as Family;
   const base = { planId: p.planId, family, userId: p.userId };
+  if (p.refundedCents !== undefined)
+    return [{ ...base, at, amount: p.refundedCents / 100, kind: "one_time" }];
   if (p.planId === "cohort" && p.payment === "installments") {
     const out: Charge[] = [{ ...base, at, amount: MARCH_PROGRAM.depositAmount, kind: "deposit" }];
     for (const due of installmentDates(at)) {

@@ -21,6 +21,8 @@ const getPlan = vi.hoisted(() => vi.fn());
 /** Who is on the Cohort, and which renewing plans a package would end. */
 const rules = vi.hoisted(() => ({
   cohort: new Set<string>(),
+  /** who paid for a Cohort seat already */
+  bought: new Set<string>(),
   /** when each student's package sale ends (midnight Central as their SAT day starts) */
   saleEnds: new Map<string, Date>(),
   /** what the checkout says before paying about a plan the purchase ends */
@@ -46,6 +48,7 @@ vi.mock("@/lib/plans", () => ({ getPlan }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/checkout/package-rules", () => ({
   holdsCohort: async (clerkId: string) => rules.cohort.has(clerkId),
+  boughtCohort: async (clerkId: string) => rules.bought.has(clerkId),
   packageSaleEndsFor: async (clerkId: string) => rules.saleEnds.get(clerkId) ?? null,
   endsOnPaymentLine: async (...args: unknown[]) => ((rules.asked = args), rules.ends),
 }));
@@ -99,9 +102,10 @@ beforeEach(() => {
   client.getOrCreateCustomer.mockResolvedValue({ id: "cus_1" });
   client.createCheckoutSession.mockResolvedValue({ url: "https://checkout.stripe.com/x" });
   client.createPlanPaySession.mockResolvedValue({ id: "cs_test_own1234567" });
-  getPlan.mockResolvedValue({ sources: [] });
+  getPlan.mockResolvedValue({ planId: "free", sources: [] });
   one.openRenewal.mockResolvedValue(null);
   rules.cohort = new Set();
+  rules.bought = new Set();
   rules.saleEnds = new Map();
   db.seat = null;
   db.seatError = null;
@@ -440,6 +444,25 @@ describe("a student's plan", () => {
     expect(call.buyerId).toBeUndefined();
   });
 
+  it("Pro is not sold to a student whose plan already has all of it", async () => {
+    db.me = { id: "u1", role: "student" };
+    for (const planId of ["cohort", "private-10", "private-20", "pro"]) {
+      getPlan.mockResolvedValue({ planId, sources: [] });
+      expect(await startCheckout("user_1", PRO)).toMatchObject({
+        ok: false,
+        status: 409,
+        error: "Your plan already includes everything in Pro, so you don't need to buy it.",
+        redirect: "/dashboard/student?page=account&folder=plan&said=has-pro",
+      });
+    }
+    expect(client.createPlanPaySession).not.toHaveBeenCalled();
+    // a school's or a tutor's code gives less than Pro, and Private hours are still sold on top
+    getPlan.mockResolvedValue({ planId: "school", sources: [] });
+    expect((await startCheckout("user_1", PRO)).ok).toBe(true);
+    getPlan.mockResolvedValue({ planId: "private-10", sources: [] });
+    expect((await startCheckout("user_1", { plan: "private-10" })).ok).toBe(true);
+  });
+
   it("is paid on our own payment page, not Stripe's", async () => {
     db.me = { id: "u1", role: "student" };
     for (const plan of [PRO, { plan: "pro", term: "quarter" }, { plan: "pro", term: "year" }]) {
@@ -565,6 +588,23 @@ describe("an in-app Cohort seat (founder, 2026-12-08)", () => {
       db.seat = klass(over);
       expect(await buy()).toMatchObject({ ok: false, error: ENDED, redirect: PLAN });
     }
+  });
+
+  it("is not sold again to a student who already paid for one", async () => {
+    db.seat = klass();
+    vi.setSystemTime(new Date("2027-01-10T12:00:00Z"));
+    rules.bought = new Set(["user_1"]);
+    expect(await buy()).toMatchObject({
+      ok: false,
+      status: 409,
+      error: "You already have a Cohort seat, so you don't need to buy another one.",
+      redirect: "/dashboard/student?page=account&folder=plan&said=cohort-bought",
+    });
+    expect(client.createCheckoutSession).not.toHaveBeenCalled();
+    // placed in the class by the founder, not paid yet: the link works
+    rules.bought = new Set();
+    rules.cohort = new Set(["user_1"]);
+    expect((await buy()).ok).toBe(true);
   });
 
   it("still needs a place held after a call", async () => {

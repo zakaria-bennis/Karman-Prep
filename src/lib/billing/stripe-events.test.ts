@@ -7,9 +7,16 @@ const db = vi.hoisted(() => ({
   changed: 1,
   /** When set, the rows an update's select() returns instead. */
   returned: null as Record<string, unknown>[] | null,
-  school: { id: "school_1", free_until: "2027-08-31" } as Record<string, unknown> | null,
+  school: {
+    id: "school_1",
+    free_until: "2027-08-31",
+    stripe_subscription_id: "sub_school",
+  } as Record<string, unknown> | null,
   cohort: null as Record<string, unknown> | null,
   seat: null as Record<string, unknown> | null,
+  /** The student's sessions, and how the last read of them was narrowed. */
+  bookings: [] as { scheduled_start: string }[],
+  bookingsWhere: [] as string[],
 }));
 const fakeDb = vi.hoisted(() => () => ({
   from: (table: string) => {
@@ -22,13 +29,26 @@ const fakeDb = vi.hoisted(() => () => ({
       neq: (c: string, v: unknown) => (where.push(`${c}!=${v}`), q),
       is: (c: string, v: unknown) => (where.push(`${c} is ${v}`), q),
       not: (c: string, op: string, v: unknown) => (where.push(`${c} not ${op} ${v}`), q),
+      gt: (c: string) => (where.push(`${c}>`), q),
+      order: () => q,
+      limit: () => q,
       in: (c: string, v: unknown[]) => (where.push(`${c} in ${v.join(",")}`), q),
       maybeSingle: async () => ({
-        data: { schools: db.school, cohorts: db.cohort, seat_reservations: db.seat }[table] ?? null,
+        data:
+          {
+            schools: db.school,
+            cohorts: db.cohort,
+            seat_reservations: db.seat,
+            users: { id: "uuid_1" },
+          }[table] ?? null,
         error: null,
       }),
       then: (done: (r: unknown) => unknown) => {
         if (values) db.writes.push({ table, values, where });
+        if (table === "bookings") {
+          db.bookingsWhere = where;
+          return done({ data: db.bookings, error: null });
+        }
         return done({
           data: db.returned ?? Array.from({ length: db.changed }, (_, i) => ({ id: i })),
           error: null,
@@ -117,6 +137,7 @@ beforeEach(() => {
   db.writes = [];
   db.changed = 1;
   db.returned = null;
+  db.bookings = [];
   alerts.sent = [];
   stripe.subscriptions.retrieve.mockResolvedValue(installmentSub);
 });
@@ -275,6 +296,32 @@ describe("a refund", () => {
     expect(alerts.sent[0].lines[1]).toBe("That is the whole payment, so the plan was taken back.");
   });
 
+  it("a package taken back: the alert lists the sessions still booked, and cancels none", async () => {
+    stripe.paymentIntents.retrieve.mockResolvedValue({
+      metadata: { userId: "user_1", planId: "private-10" },
+    });
+    db.bookings = [
+      { scheduled_start: "2027-01-05T22:00:00Z" },
+      { scheduled_start: "2027-01-12T22:00:00Z" },
+    ];
+    await onRefund(charge(149500, 149500));
+    const { lines } = alerts.sent[0];
+    expect(lines).toContain("Tuesday, January 5 at 4:00 PM CST");
+    expect(lines).toContain("Tuesday, January 12 at 4:00 PM CST");
+    expect(lines.join("\n")).toContain("still booked. Nothing was canceled.");
+    expect(db.bookingsWhere).toEqual([
+      "student_id=uuid_1",
+      "plan_tier=private",
+      "status=scheduled",
+      "scheduled_start>",
+    ]);
+    expect(db.writes.some((w) => w.table === "bookings")).toBe(false);
+    // a partial refund keeps the package, so its sessions are not in question
+    alerts.sent.length = 0;
+    await onRefund(charge(149500, 74750));
+    expect(alerts.sent[0].lines.join("\n")).not.toContain("still booked");
+  });
+
   // review, 2026-12-17: refunded extra hours used to keep counting as unused
   it("extra hours: keeps how much came back, so only the hours still paid for count", async () => {
     stripe.paymentIntents.retrieve.mockResolvedValue({
@@ -426,13 +473,35 @@ describe("a bank payment that failed", () => {
 });
 
 describe("a school's renewal", () => {
-  const sub = (status: string) =>
+  const made = (status: string, id = "sub_school") =>
     as<Stripe.Subscription>({
-      id: "sub_school",
+      id,
       status,
       metadata: { school_id: "school_1" },
       items: { data: [{ current_period_end: Date.parse("2028-08-31T00:00:00Z") / 1000 }] },
     });
+
+  /** An event, and what Stripe says of the same renewal now (the same, unless told otherwise). */
+  const sub = (status: string, now = status, id = "sub_school") => {
+    stripe.subscriptions.retrieve.mockResolvedValueOnce(made(now, id));
+    return made(status, id);
+  };
+
+  it("a late event about a renewal that is paid since changes nothing back", async () => {
+    await onSchoolSubscription(sub("canceled", "active"));
+    expect(db.writes.find((w) => w.table === "schools")?.values.billing_status).toBe("active");
+  });
+
+  it("an earlier renewal that ended never cuts off the one the school has now", async () => {
+    expect(await onSchoolSubscription(sub("canceled", "canceled", "sub_before"))).toBe(true);
+    expect(db.writes).toEqual([]);
+    // a new one, after the last was canceled, is the school's from now on
+    await onSchoolSubscription(sub("active", "active", "sub_next"));
+    expect(db.writes.find((w) => w.table === "schools")?.values).toMatchObject({
+      billing_status: "active",
+      stripe_subscription_id: "sub_next",
+    });
+  });
 
   it("carries every seat to the end of the paid year", async () => {
     expect(await onSchoolSubscription(sub("active"))).toBe(true);
