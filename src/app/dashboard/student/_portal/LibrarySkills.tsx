@@ -7,6 +7,7 @@
 import { standingOf } from "@/lib/play/mastery";
 import { useEffect, useRef, useState } from "react";
 import kit from "@/components/portal-kit/kit.module.css";
+import { PageBar } from "@/components/portal-kit/PageBar";
 import type { NextSet } from "@/lib/skills/next-set";
 import { CardPic } from "./cards/CardPic";
 import { LevelLine } from "./cards/LevelLine";
@@ -75,16 +76,12 @@ export function LibrarySkills({
       onKeyDown={(e) => e.key === "Escape" && onBack()}
     >
       <div className={styles.top}>
-        <button ref={back} type="button" className={styles.back} onClick={onBack}>
-          <Chevron />
-          Library
-        </button>
+        <PageBar from="Library" name={section} as="h2" onBack={onBack} backRef={back} />
         <button type="button" className={styles.whole} onClick={onWhole}>
           Full library
           <Chevron />
         </button>
       </div>
-      <h2 className={styles.title}>{section}</h2>
       <div className={styles.first}>
         <NextUp
           next={next}

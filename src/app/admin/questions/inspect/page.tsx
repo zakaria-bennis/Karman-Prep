@@ -105,9 +105,6 @@ export default async function InspectorPage({ searchParams }: PageProps) {
           <Link className="wb-btn" href="/admin/questions/dashboard">
             Quality dashboard
           </Link>
-          <Link className="wb-btn" href="/admin/curriculum">
-            Back to admin
-          </Link>
         </>
       }
     >

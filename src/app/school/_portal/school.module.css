@@ -136,7 +136,7 @@
   align-items: center;
   gap: 12px;
   min-height: 56px;
-  padding-top: 16px;
+  padding-top: max(16px, env(safe-area-inset-top));
 }
 
 .head > :first-child {

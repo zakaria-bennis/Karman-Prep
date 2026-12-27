@@ -79,12 +79,7 @@ export function Frame({
       {!noWorld && <QuizWorld />}
       <div className={`${lib.library} ${p.page}`}>
         <header className={p.top}>
-          <button
-            type="button"
-            className={`${shell.back} ${p.leave}`}
-            aria-label="Done"
-            onClick={onDone}
-          >
+          <button type="button" className={p.leave} aria-label="Done" onClick={onDone}>
             <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
               <path
                 d="M7 7l10 10M17 7L7 17"

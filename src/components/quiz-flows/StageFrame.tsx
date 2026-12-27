@@ -1,7 +1,7 @@
 "use client";
 // The frame for a screen around an activity that is not a question (founder, 2026-11-22: "the old
-// look needs to just go"): the quiz's live landscape (QuizWorld), the way back at the top left, the
-// screen's name on a small piece of glass, and the content on frosted glass. It replaces the
+// look needs to just go"): the quiz's live landscape (QuizWorld), the one top bar at the top
+// left (the way back and the screen's name, PageBar.tsx), and the content on frosted glass. It replaces the
 // painted portal shell on every such screen; FlowFrame is this frame with the Library as the way
 // back, and a server page can use it directly.
 //
@@ -9,11 +9,11 @@
 // each Card is a piece instead. The old parts (Card, Row, Cta, SectionHeader, Num,
 // Ring) are restyled inside the frame by frame.module.css until they are rebuilt.
 // Light or dark follows the saved choice, as the quiz does; Reduce motion holds it still.
-import Link from "next/link";
 import { useEffect, type ReactNode } from "react";
 import { QuizWorld } from "@/components/learn/quiz-shell/QuizWorld";
 import { usePinched } from "@/components/learn/quiz-shell/use-pinched";
 import "@/components/learn/quiz-shell/pinched.css";
+import { PageBar } from "@/components/portal-kit/PageBar";
 import { portalFontVars } from "@/components/portal/fonts";
 import { STILL_ATTR, stillChosen } from "@/lib/painting/motion";
 import f from "./frame.module.css";
@@ -26,7 +26,7 @@ export function StageFrame({
 }: {
   /** The way out, at the top left, named for where it goes ("Library"). */
   back: { href: string; label: string };
-  /** The screen's name, on a small piece of glass. */
+  /** The screen's name, in the bar beside the way back. */
   title?: string;
   children: ReactNode;
   /** A second column: beside the first on a wide screen, under it on a phone or a tablet. */
@@ -48,14 +48,10 @@ export function StageFrame({
       data-pinched={pinched || undefined}
     >
       <QuizWorld />
-      <Link className={f.back} href={back.href}>
-        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-          <path d="M14.5 6.5L9 12l5.5 5.5" />
-        </svg>
-        {back.label}
-      </Link>
+      <div className={f.top}>
+        <PageBar from={back.label} href={back.href} name={name} />
+      </div>
       <div className={f.body} data-side={side ? "" : undefined}>
-        {name && <h1 className={f.title}>{name}</h1>}
         <div className={f.column}>{children}</div>
         {side && <div className={f.column}>{side}</div>}
       </div>

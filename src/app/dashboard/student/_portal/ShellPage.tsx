@@ -146,24 +146,21 @@ export const ShellPage = memo(function ShellPage({
   return (
     <main className={styles.main}>
       <div className={styles.crumbs}>
-        {view === "library" && (inSkill || section) && !study && (
-          <button
-            type="button"
-            className={styles.back}
-            onClick={() => {
-              dir.current = -1;
-              if (inSkill) setSkill(null);
-              else if (domain) setDomain(null);
-              else setSection(null);
+        {view === "library" && (inSkill || section) && !study ? (
+          <Heading
+            back={{
+              from: inSkill ? skill.domain : domain ? (section ?? "Library") : "Library",
+              onBack: () => {
+                dir.current = -1;
+                if (inSkill) setSkill(null);
+                else if (domain) setDomain(null);
+                else setSection(null);
+              },
             }}
-          >
-            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-              <path d="M14.500 6.500L9 12l5.500 5.500" />
-            </svg>
-            {inSkill ? skill.domain : domain ? section : "Library"}
-          </button>
-        )}
-        {inStat || shownTrail || tucked ? (
+            name={inLib ?? labelOf(view, menu)}
+            nameKey={inLib ?? view}
+          />
+        ) : inStat || shownTrail || tucked ? (
           <Heading
             back={{
               from: shownTrail?.back ?? "Progress",
@@ -192,7 +189,7 @@ export const ShellPage = memo(function ShellPage({
         {view === "progress" && !stat && !mistakesOnMenu && (
           <button
             type="button"
-            className={`${styles.back} ${styles.forth}`}
+            className={styles.forth}
             onClick={() => {
               dir.current = 1;
               startTransition(() => {
