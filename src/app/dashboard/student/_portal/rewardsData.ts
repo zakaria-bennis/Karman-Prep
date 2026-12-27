@@ -26,6 +26,9 @@ import type { PassKind } from "./RewardsPassIcon";
 
 // 100,000 while he tests the page (his ask, 2026-11-16); a real student starts at none.
 export const COINS = 100000;
+/** Said when the answer to a spend was lost on its way: the coins may or may not have been spent, so
+ *  it never says that none were. */
+export const UNSURE = "We couldn't confirm that. Check your coins before you try again.";
 /** Days in a row with the challenge question answered. */
 export const STREAK = 6;
 export const TOP = 5;

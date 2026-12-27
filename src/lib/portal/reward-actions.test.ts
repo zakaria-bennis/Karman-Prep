@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { BOX_PRICE } from "@/app/dashboard/student/_portal/rewardsData";
+import { BOX_PRICE, PASSES, UNSURE } from "@/app/dashboard/student/_portal/rewardsData";
 import { ACCESSORY_COUNT } from "./box-prize";
 
 /** One student's row, and a stand-in for portal_spend that keeps the database's own rules
@@ -16,6 +16,11 @@ const m = vi.hoisted(() => ({
   rpcFails: false,
   readFails: false,
   charges: 0,
+  /** What the database's refusal carries: a code when it answered, none when no answer came. */
+  code: "57014" as string | undefined,
+  /** Whose row each charge was made on. */
+  charged: [] as string[],
+  wears: [] as Record<string, unknown>[],
 }));
 
 vi.mock("server-only", () => ({}));
@@ -35,6 +40,11 @@ vi.mock("@/lib/supabase/server", () => ({
       const q = {
         select: () => q,
         eq: () => q,
+        order: () => q,
+        gt: () => q,
+        range: async () => ({ data: [], error: null }),
+        limit: async () => ({ data: [], error: null }),
+        upsert: async (row: Record<string, unknown>) => (m.wears.push(row), { error: null }),
         maybeSingle: async () =>
           m.readFails
             ? { data: null, error: { message: "down" } }
@@ -42,9 +52,13 @@ vi.mock("@/lib/supabase/server", () => ({
       };
       return q;
     },
-    rpc: async (_name: string, args: { p_price: number; p_add_owned: string | null }) => {
+    rpc: async (
+      _name: string,
+      args: { p_student: string; p_price: number; p_add_owned: string | null }
+    ) => {
       m.charges++;
-      if (m.rpcFails) return { data: null, error: { message: "down" } };
+      m.charged.push(args.p_student);
+      if (m.rpcFails) return { data: null, error: { message: "down", code: m.code } };
       const taken = m.rival.shift();
       if (taken) m.owned.push(taken);
       const balance = m.earned - m.spent;
@@ -66,7 +80,7 @@ vi.mock("@/lib/supabase/server", () => ({
   }),
 }));
 
-import { actionOpenBox } from "./reward-actions";
+import { actionBuyPass, actionHeld, actionOpenBox, actionWear } from "./reward-actions";
 
 beforeEach(() => {
   Object.assign(m, {
@@ -80,6 +94,9 @@ beforeEach(() => {
     rpcFails: false,
     readFails: false,
     charges: 0,
+    code: "57014",
+    charged: [],
+    wears: [],
   });
 });
 
@@ -155,12 +172,38 @@ describe("opening a mystery box", () => {
     expect(m.spent).toBe(0);
   });
 
-  it("is refused, with the reason, for anyone but the student themselves", async () => {
+  it("lets an admin signed in as themselves spend on their own row", async () => {
     m.role = "admin";
-    expect(await actionOpenBox()).toEqual({
-      ok: false,
-      error: "Only a student account can spend coins.",
-    });
+    expect((await actionOpenBox()).ok).toBe(true);
+    expect((await actionBuyPass({ name: PASSES[0].name })).ok).toBe(true);
+    expect(m.charged).toEqual(["user_1", "user_1"]);
+    // only what is theirs is kept on
+    m.owned = ["7"];
+    expect((await actionWear({ face: "fox", outfit: { head: "7", eyes: "9" } })).ok).toBe(true);
+    expect(m.wears[0]).toMatchObject({ student_id: "user_1", outfit: { head: "7" } });
+  });
+
+  it("changes nothing for an admin previewing a student", async () => {
+    m.impersonating = true;
+    for (const role of ["admin", "student"]) {
+      m.role = role;
+      expect((await actionOpenBox()).ok).toBe(false);
+      expect((await actionBuyPass({ name: PASSES[0].name })).ok).toBe(false);
+      expect((await actionWear({ face: "fox", outfit: {} })).ok).toBe(false);
+      expect((await actionHeld()).ok).toBe(false);
+    }
+    expect(m.charges).toBe(0);
+    expect(m.wears).toEqual([]);
+  });
+
+  it("is refused, with the reason, for every other account", async () => {
+    for (const role of ["parent", "tutor", null]) {
+      m.role = role;
+      expect(await actionOpenBox()).toEqual({
+        ok: false,
+        error: "Only a student account can spend coins.",
+      });
+    }
     m.role = "student";
     m.impersonating = true;
     expect(await actionOpenBox()).toEqual({
@@ -185,5 +228,22 @@ describe("opening a mystery box", () => {
     m.rpcFails = true;
     expect(await actionOpenBox()).toEqual({ ok: false, error: "No coins were spent. Try again." });
     expect(m.owned).toEqual([]);
+  });
+
+  it("never says nothing was spent when no answer came back", async () => {
+    m.rpcFails = true;
+    m.code = undefined;
+    const lost = { ok: false, error: UNSURE, unsure: true };
+    expect(await actionOpenBox()).toEqual(lost);
+    expect(await actionBuyPass({ name: PASSES[0].name })).toEqual(lost);
+  });
+});
+
+describe("reading again what is held", () => {
+  it("answers with the coins, things and passes, or says it could not", async () => {
+    m.owned = ["7"];
+    expect(await actionHeld()).toEqual({ ok: true, coins: 0, owned: ["7"], passes: {} });
+    m.readFails = true;
+    expect(await actionHeld()).toEqual({ ok: false });
   });
 });

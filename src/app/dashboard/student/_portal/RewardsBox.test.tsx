@@ -4,7 +4,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { Accessory } from "./accessories";
 
-vi.mock("@/lib/painting/useStill", () => ({ useStill: () => true }));
+const motion = vi.hoisted(() => ({ still: true }));
+vi.mock("@/lib/painting/useStill", () => ({ useStill: () => motion.still }));
 vi.mock("./EarnCoins", () => ({ EarnCoins: () => <button type="button">Earn them</button> }));
 vi.mock("./accessories", () => ({
   Dressed: ({ outfit }: { outfit: Record<string, string> }) => (
@@ -46,7 +47,10 @@ function box(over: Partial<Parameters<typeof MysteryBox>[0]> = {}) {
 }
 const open = () => screen.getByRole("button", { name: new RegExp(`^Open\\s*${BOX_PRICE}$`) });
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  motion.still = true;
+});
 
 describe("the mystery box", () => {
   it("shakes with nothing shown until its prize is known, then gives it", async () => {
@@ -66,6 +70,19 @@ describe("the mystery box", () => {
     fireEvent.click(screen.getByRole("button", { name: "Wear it" }));
     expect(b.onWear).toHaveBeenCalledWith(GOGGLES);
     expect(screen.getByRole("heading", { name: "Mystery box" })).toBeInTheDocument();
+  });
+
+  it("is thrown about while it waits, but never under Reduce motion", () => {
+    const shaking = () => document.querySelector("[data-shaking]");
+    box();
+    fireEvent.click(open());
+    expect(document.querySelector("[data-stage=shaking]")).not.toBeNull();
+    expect(shaking()).toBeNull();
+    cleanup();
+    motion.still = false;
+    box();
+    fireEvent.click(open());
+    expect(shaking()).not.toBeNull();
   });
 
   it("closes again with no prize when the box could not be opened", async () => {

@@ -8,6 +8,8 @@ import type { Accessory } from "./accessories";
 const m = vi.hoisted(() => ({
   data: null as unknown,
   openBox: vi.fn(),
+  held: vi.fn(),
+  buyPass: vi.fn(),
   wear: vi.fn(async (_input: unknown) => ({ ok: true })),
   say: vi.fn(),
   won: [] as (Accessory | null)[],
@@ -16,7 +18,8 @@ const m = vi.hoisted(() => ({
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/portal/reward-actions", () => ({
   actionOpenBox: m.openBox,
-  actionBuyPass: vi.fn(),
+  actionBuyPass: m.buyPass,
+  actionHeld: m.held,
   actionBuyTint: vi.fn(),
   actionWear: m.wear,
 }));
@@ -58,7 +61,7 @@ vi.mock("./portalData", () => ({
 }));
 
 import Rewards from "./Rewards";
-import { BOX_PRICE } from "./rewardsData";
+import { BOX_PRICE, PASSES, UNSURE } from "./rewardsData";
 
 /** A signed-in student's page data, as one load of the portal reads it. */
 const loaded = (coins: number, owned: string[]) => ({
@@ -89,6 +92,7 @@ const press = () =>
 beforeEach(() => {
   m.data = loaded(1000, ["11"]);
   m.won = [];
+  m.held.mockResolvedValue({ ok: false });
 });
 afterEach(() => {
   cleanup();
@@ -126,15 +130,54 @@ describe("a real student's mystery box", () => {
     expect(m.say).toHaveBeenCalledExactlyOnceWith("Only a student account can spend coins.");
   });
 
-  it("puts the coins back when the server cannot be reached", async () => {
+  it("when the answer is lost, says it could not be confirmed and reads the balance again", async () => {
+    // the box was opened and paid for; only the reply never arrived
     m.openBox.mockRejectedValue(new Error("offline"));
+    m.held.mockResolvedValue({ ok: true, coins: 750, owned: ["11", "73"], passes: {} });
     draw();
     await press();
     expect(m.won).toEqual([null]);
+    expect(m.say).toHaveBeenCalledExactlyOnceWith(UNSURE);
+    expect(UNSURE).not.toMatch(/no coins were spent/i);
+    expect(purse()).toBe("750");
+    expect(won()).toBe("2 won, 98 left");
+  });
+
+  it("does the same when the server itself does not know, and puts the coins back if it cannot ask", async () => {
+    m.openBox.mockResolvedValue({ ok: false, error: UNSURE, unsure: true });
+    draw();
+    await press();
+    expect(m.say).toHaveBeenCalledExactlyOnceWith(UNSURE);
+    expect(m.held).toHaveBeenCalledOnce();
     expect(purse()).toBe("1,000");
-    expect(m.say).toHaveBeenCalledExactlyOnceWith(
-      "That didn't go through. No coins were spent. Try again."
-    );
+  });
+
+  it("gives the held coins back when the student has left before the refusal comes", async () => {
+    let refuse: (r: unknown) => void = () => {};
+    m.openBox.mockReturnValue(new Promise((done) => (refuse = done)));
+    const page = draw();
+    await press();
+    expect(purse()).toBe(String(1000 - BOX_PRICE));
+    page.unmount();
+    await act(async () => refuse({ ok: false, error: "Not enough coins yet." }));
+    draw();
+    expect(purse()).toBe("1,000");
+    expect(won()).toBe("1 won, 99 left");
+  });
+
+  it("gives back a pass and its price when the student has left before the refusal comes", async () => {
+    let refuse: (r: unknown) => void = () => {};
+    m.buyPass.mockReturnValue(new Promise((done) => (refuse = done)));
+    m.data = loaded(5000, []);
+    const page = draw();
+    const buy = () => screen.getByRole("button", { name: new RegExp(`^Buy ${PASSES[0].name}`) });
+    fireEvent.click(buy());
+    expect(purse()).toBe((5000 - PASSES[0].price).toLocaleString("en-US"));
+    page.unmount();
+    await act(async () => refuse({ ok: false, error: "Not enough coins yet." }));
+    draw();
+    expect(purse()).toBe("5,000");
+    expect(screen.queryByText(/^You have 1/)).toBeNull();
   });
 
   it("catches up when every box was opened somewhere else", async () => {

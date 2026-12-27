@@ -2,24 +2,26 @@
 
 /*
  * Spending coins in the portal's Rewards, and dressing the character. Each action works only on
- * the signed-in student's own row, reads their balance on the server, and charges the price set in
- * rewardsData.ts (his prices, 2026-11-16), never one sent by the page. An admin previewing a
- * student can look, never spend.
+ * the signed-in student's own row (or an admin's own, trying the portal as themselves), reads their
+ * balance on the server, and charges the price set in rewardsData.ts (his prices, 2026-11-16),
+ * never one sent by the page. An admin previewing a student can look, never spend.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { fetchUserRole, resolveEffectiveClerkId } from "@/lib/supabase/queries/admin";
 import { createAdminClient } from "@/lib/supabase/server";
-import { BOX_PRICE, PASSES } from "@/app/dashboard/student/_portal/rewardsData";
+import { BOX_PRICE, PASSES, UNSURE } from "@/app/dashboard/student/_portal/rewardsData";
 import { randomPrize } from "./box-prize";
 import { DEFAULT_TINT, TINT_IDS, TINT_PRICE, tintPassKey } from "./glass-tints";
 import { PREVIEW } from "./own-student";
-import { loadRewardRow } from "./rewards";
+import { loadHeld, loadRewardRow } from "./rewards";
 
-export type SpendResult =
-  | { ok: true; coins: number; owned?: string[] }
-  | { ok: false; error: string; owned?: string[] };
+export type SpendResult = { ok: true; coins: number; owned?: string[] } | Refused;
+
+/** Nothing was given. `unsure`: the answer was lost on the way, so whether the coins were spent is
+ *  not known, and the page reads the balance again (actionHeld). */
+type Refused = { ok: false; error: string; owned?: string[]; unsure?: true };
 
 const itemId = z
   .string()
@@ -27,14 +29,16 @@ const itemId = z
   .max(60)
   .regex(/^[a-z0-9-]+$/);
 
-/** Who may spend: the signed-in student, on their own row. Anyone else is told why not, in the
- *  page's words (an admin previewing a student, or any account that is not a student's). */
-async function student(): Promise<{ ok: true; clerkId: string } | { ok: false; error: string }> {
+/** Who may spend: the signed-in student, or an admin signed in as themselves, on their own row.
+ *  Anyone else is told why not, in the page's words (an admin previewing a student, or any other
+ *  kind of account). */
+async function spender(): Promise<{ ok: true; clerkId: string } | { ok: false; error: string }> {
   const { userId } = await safeAuth();
   if (!userId) return { ok: false, error: "Sign in as a student to spend coins." };
   const { clerkId, isImpersonating } = await resolveEffectiveClerkId(userId);
   if (isImpersonating) return { ok: false, error: PREVIEW };
-  if ((await fetchUserRole(clerkId)) !== "student")
+  const role = await fetchUserRole(clerkId);
+  if (role !== "student" && role !== "admin")
     return { ok: false, error: "Only a student account can spend coins." };
   return { ok: true, clerkId };
 }
@@ -44,19 +48,21 @@ const SAY: Record<string, string> = {
   owned: "That one is already yours.",
   full: "Every box has been opened.",
   max: "You have as many as you can keep.",
+  failed: "No coins were spent. Try again.",
 };
 
 type Spent = { ok: boolean; error?: string; coins?: number; owned?: string[] };
 
 /** Charges `price` and applies the prize in one step in the database (portal_spend, migration
  *  20261122040100): the balance counts everything earned less everything spent, old boxes too,
- *  under the same lock, so the same coins are never spent twice. Null when it could not be asked;
- *  a refusal carries the database's own word for why (SAY's keys). */
+ *  under the same lock, so the same coins are never spent twice. A
+ *  refusal carries the database's own word for why (SAY's keys); "failed" when it answered with an
+ *  error and kept nothing; "unsure" when no answer came back, and it may have been kept. */
 async function charge(
   clerkId: string,
   price: number,
   prize: { owned?: string; pass?: string; passMax?: number }
-): Promise<Spent | null> {
+): Promise<Spent> {
   const db = createAdminClient() as unknown as SupabaseClient;
   const { data, error } = await db.rpc("portal_spend", {
     p_student: clerkId,
@@ -65,14 +71,15 @@ async function charge(
     p_pass: prize.pass ?? null,
     p_pass_max: prize.passMax ?? null,
   });
-  return error || !data ? null : (data as Spent);
+  if (error?.code) return { ok: false, error: "failed" };
+  return error || !data ? { ok: false, error: "unsure" } : (data as Spent);
 }
 
-const NOT_SPENT = { ok: false, error: "No coins were spent. Try again." } as const;
+const NOT_SPENT = { ok: false, error: SAY.failed } as const;
 
 /** A charge's answer, in the page's words. */
-function said(r: Spent | null): SpendResult {
-  if (!r) return NOT_SPENT;
+function said(r: Spent): SpendResult {
+  if (r.error === "unsure") return { ok: false, error: UNSURE, unsure: true };
   if (!r.ok)
     return { ok: false, error: SAY[r.error ?? ""] ?? "No coins were spent.", owned: r.owned };
   return { ok: true, coins: r.coins ?? 0, owned: r.owned };
@@ -90,16 +97,14 @@ const chance = () => crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296;
 /** How many times a box picks again when another tab won the same thing in the same moment. */
 const BOX_TRIES = 4;
 
-export type BoxResult =
-  | { ok: true; coins: number; owned: string[]; prizeId: string }
-  | { ok: false; error: string; owned?: string[] };
+export type BoxResult = { ok: true; coins: number; owned: string[]; prizeId: string } | Refused;
 
 /** Opens a box. What it gives is decided here, by chance, among the things the student has not
  *  won yet (box-prize.ts): the page sends nothing and shows only what comes back, so it never shows
  *  a prize that was not kept. The database keeps the prize and takes the price in one step, and
  *  refuses a thing already won, so two tabs opening at once each get a thing of their own. */
 export async function actionOpenBox(): Promise<BoxResult> {
-  const me = await student();
+  const me = await spender();
   if (!me.ok) return me;
   const { clerkId } = me;
   const db = createAdminClient() as unknown as SupabaseClient;
@@ -114,7 +119,7 @@ export async function actionOpenBox(): Promise<BoxResult> {
     if (!prizeId) return { ok: false, error: SAY.full, owned };
     const r = await charge(clerkId, BOX_PRICE, { owned: prizeId });
     // another tab won this very thing a moment ago: nothing was charged, so pick again
-    if (r && !r.ok && r.error === "owned") continue;
+    if (r.error === "owned") continue;
     const out = said(r);
     if (!out.ok) return out;
     return { ok: true, coins: out.coins, owned: out.owned ?? [...owned, prizeId], prizeId };
@@ -122,12 +127,26 @@ export async function actionOpenBox(): Promise<BoxResult> {
   return NOT_SPENT;
 }
 
+/** What the student holds this moment, read again when an answer was lost on its way. */
+export async function actionHeld(): Promise<
+  { ok: true; coins: number; owned: string[]; passes: Record<string, number> } | { ok: false }
+> {
+  const me = await spender();
+  if (!me.ok) return { ok: false };
+  try {
+    const db = createAdminClient() as unknown as SupabaseClient;
+    return { ok: true, ...(await loadHeld(db, me.clerkId, Date.now())) };
+  } catch {
+    return { ok: false };
+  }
+}
+
 /** Buys a pass, up to as many as may be kept. */
 export async function actionBuyPass(input: { name: string }): Promise<SpendResult> {
   const { name } = z.object({ name: z.string().min(1).max(60) }).parse(input);
   const pass = PASSES.find((p) => p.name === name);
   if (!pass) return { ok: false, error: "No such pass." };
-  const me = await student();
+  const me = await spender();
   if (!me.ok) return me;
   const { clerkId } = me;
   return spend(clerkId, pass.price, { pass: name, passMax: pass.bank });
@@ -139,7 +158,7 @@ export async function actionBuyTint(input: { id: string }): Promise<SpendResult>
   const parsed = z.object({ id: z.enum(TINT_IDS) }).safeParse(input);
   if (!parsed.success || parsed.data.id === DEFAULT_TINT)
     return { ok: false, error: "No such glass." };
-  const me = await student();
+  const me = await spender();
   if (!me.ok) return me;
   const { clerkId } = me;
   const r = await spend(clerkId, TINT_PRICE, { pass: tintPassKey(parsed.data.id), passMax: 1 });
@@ -158,7 +177,7 @@ export async function actionWear(input: {
       outfit: z.record(z.string().max(20), itemId.optional()),
     })
     .parse(input);
-  const me = await student();
+  const me = await spender();
   if (!me.ok) return { ok: false };
   const { clerkId } = me;
   const db = createAdminClient() as unknown as SupabaseClient;

@@ -285,7 +285,7 @@ export default function MysteryBox({
         <motion.div
           className={box.boxHold}
           data-idle={stage === "closed" || undefined}
-          data-shaking={stage === "shaking" || undefined}
+          data-shaking={(stage === "shaking" && !still) || undefined}
           animate={open ? { y: 34, scale: 0.86 } : { y: 0, scale: 1 }}
           transition={still ? { duration: 0 } : { type: "spring", stiffness: 300, damping: 22 }}
         >

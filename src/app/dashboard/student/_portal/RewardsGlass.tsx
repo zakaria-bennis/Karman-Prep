@@ -23,11 +23,14 @@ import { say } from "./say";
 export default function RewardsGlass({
   coins,
   onCoins,
+  onUnsure,
   passes,
   real,
 }: {
   coins: number;
   onCoins: (coins: number) => void;
+  /** The answer to a purchase was lost: the page says so and reads the balance again. */
+  onUnsure: () => void;
   /** The passes the account holds: a bought tint is among them. */
   passes: Readonly<Record<string, number>>;
   /** A signed-in student, whose coins are really spent. */
@@ -59,11 +62,12 @@ export default function RewardsGlass({
           return put(id);
         }
         onCoins(coins);
+        if (r.unsure) return onUnsure();
         say(r.error);
       })
       .catch(() => {
         onCoins(coins);
-        say("That didn't go through. No coins were spent. Try again.");
+        onUnsure();
       })
       .finally(() => setBuying(null));
   };

@@ -156,6 +156,24 @@ export async function loadOldBoxes(db: SupabaseClient, clerkId: string): Promise
 export const earnedOf = (awards: readonly PointAward[], nowMs: number) =>
   summarisePoints(awards, nowMs).total;
 
+const balanceOf = (earned: number, boxes: number, row: RewardRow) =>
+  Math.max(0, earned - boxes - row.spent);
+
+/** What the student holds this moment: their coins, things and passes. Throws when any part of it
+ *  cannot be read, so a balance is never worked out from half of it. */
+export async function loadHeld(db: SupabaseClient, clerkId: string, nowMs: number) {
+  const [awards, row, boxes] = await Promise.all([
+    loadAwards(db, clerkId),
+    loadRewardRow(db, clerkId),
+    loadOldBoxes(db, clerkId),
+  ]);
+  return {
+    coins: balanceOf(earnedOf(awards, nowMs), boxes, row),
+    owned: row.owned,
+    passes: row.passes,
+  };
+}
+
 /** The kinds of the runs this week's coins came from, a batch at a time. */
 async function runKinds(db: SupabaseClient, ids: (string | null)[]): Promise<Map<string, string>> {
   const unique = [...new Set(ids.filter((id): id is string => !!id && /^[0-9a-f-]{36}$/.test(id)))];
@@ -226,7 +244,7 @@ export async function loadRewards(
   }
   const lifetime = earnedOf(awards, nowMs);
   return {
-    coins: earned && read && boxes !== null ? Math.max(0, lifetime - boxes - row.spent) : 0,
+    coins: earned && read && boxes !== null ? balanceOf(lifetime, boxes, row) : 0,
     failed: !earned || !read || boxes === null,
     lifetime,
     today: byDay.get(dayKey(nowMs)) ?? 0,

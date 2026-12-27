@@ -52,6 +52,7 @@ import {
   PASSES,
   RECORDS,
   COINS,
+  UNSURE,
   multiplierFor,
   type Pass,
 } from "./rewardsData";
@@ -59,6 +60,7 @@ import { useBestStreak, usePortalData, useSkills, useStreak } from "./portalData
 import { withProgress } from "./characterProgress";
 import {
   actionBuyPass,
+  actionHeld,
   actionOpenBox,
   actionWear,
   type SpendResult,
@@ -66,7 +68,7 @@ import {
 import { randomPrize } from "@/lib/portal/box-prize";
 import { MULTIPLIER_CAP, MULTIPLIER_STEP } from "@/lib/coins/multiplier";
 import { useStill } from "@/lib/painting/useStill";
-import { heldNow, keepHeld } from "./rewardsHeld";
+import { giveBack, heldNow, keepHeld, type Held } from "./rewardsHeld";
 import { NOT_SAVED } from "./saveMark";
 import { say } from "./say";
 
@@ -166,22 +168,43 @@ export default function Rewards({
     },
     []
   );
+  /** How many of each pass are held. One may be bought in each pass's own stretch of time and up to
+   *  three kept; on this page, where no time passes, that is one of each (nothing is saved yet). */
+  const [held, setHeld] = useState<Record<string, number>>(start?.passes ?? {});
+  useEffect(() => {
+    if (real) keepHeld(real, { coins, owned, passes: held });
+  }, [real, coins, owned, held]);
+  /** Shows what the student holds, and keeps it even when Rewards has been left since. */
+  const hold = (now: Partial<Held>) => {
+    if (real) keepHeld(real, now);
+    if (now.coins !== undefined) setCoins(now.coins);
+    if (now.owned) setOwned(now.owned);
+    if (now.passes) setHeld(now.passes);
+  };
+  /** The answer to a spend was lost, so nobody here knows whether it went through: says so, and
+   *  reads again what the student holds. */
+  const recheck = () => {
+    say(UNSURE);
+    void actionHeld()
+      .then((now) => {
+        if (now.ok) hold({ coins: now.coins, owned: now.owned, passes: now.passes });
+      })
+      .catch(() => {});
+  };
   /** A real spend: shown at once, put back if the server refuses it. */
   const spendReal = (go: () => Promise<SpendResult>, undo: () => void) =>
     void go()
       .then((r) => {
-        if (r.ok) {
-          if (r.owned) setOwned(r.owned);
-          return setCoins(r.coins);
-        }
+        if (r.ok) return hold({ coins: r.coins, ...(r.owned && { owned: r.owned }) });
         undo();
+        if (r.unsure) return recheck();
         // another tab opened a box: catch up with what the student really has
-        if (r.owned) setOwned(r.owned);
+        if (r.owned) hold({ owned: r.owned });
         say(r.error);
       })
       .catch(() => {
         undo();
-        say("That didn't go through. No coins were spent. Try again.");
+        recheck();
       });
   const [wardrobe, setWardrobe] = useState(false);
   // the wardrobe is a screen of its own: the page's title names it and its back pill leaves it
@@ -197,12 +220,6 @@ export default function Rewards({
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, [wardrobe]);
-  /** How many of each pass are held. One may be bought in each pass's own stretch of time and up to
-   *  three kept; on this page, where no time passes, that is one of each (nothing is saved yet). */
-  const [held, setHeld] = useState<Record<string, number>>(start?.passes ?? {});
-  useEffect(() => {
-    if (real) keepHeld(real, { coins, owned, passes: held });
-  }, [real, coins, owned, held]);
   const [picked, setPicked] = useState(0);
   const show = (name: (typeof PAGES)[number]) => rail !== false || page === name;
   const on = (...names: (typeof PAGES)[number][]) => panel(names.includes(page));
@@ -225,10 +242,7 @@ export default function Rewards({
     if (real)
       spendReal(
         () => actionBuyPass({ name: pass.name }),
-        () => {
-          setCoins(coins);
-          setHeld(held);
-        }
+        () => hold({ coins, passes: held })
       );
   };
   const thing = (id: string | null) => ACCESSORIES.find((a) => a.id === id) ?? null;
@@ -248,15 +262,17 @@ export default function Rewards({
     const r = await actionOpenBox().catch(() => null);
     if (!r?.ok) {
       setCoins((c) => c + BOX_PRICE);
+      giveBack(real, BOX_PRICE);
+      if (!r || r.unsure) {
+        recheck();
+        return null;
+      }
       // every box is opened, in another tab: catch up with what the student really has
-      if (r?.owned) setOwned(r.owned);
-      say(r?.error ?? "That didn't go through. No coins were spent. Try again.");
+      if (r.owned) hold({ owned: r.owned });
+      say(r.error);
       return null;
     }
-    // kept even if the tab was left while the box shook
-    keepHeld(real, { coins: r.coins, owned: r.owned });
-    setCoins(r.coins);
-    setOwned(r.owned);
+    hold({ coins: r.coins, owned: r.owned });
     return thing(r.prizeId);
   };
   /** Puts a thing on, or takes it off if it is already on. */
@@ -484,7 +500,13 @@ export default function Rewards({
           )}
           {show("Passes") && (
             <div className={lib.panel} {...on("Passes")}>
-              <RewardsGlass coins={coins} onCoins={setCoins} passes={held} real={!!real} />
+              <RewardsGlass
+                coins={coins}
+                onCoins={(now) => hold({ coins: now })}
+                onUnsure={recheck}
+                passes={held}
+                real={!!real}
+              />
             </div>
           )}
         </section>
