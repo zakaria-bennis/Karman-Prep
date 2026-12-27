@@ -4,7 +4,7 @@ import { PAGE, ReadFailed, readAll, readAllCounted } from "./read-all";
 /** A table of n rows served the way Supabase does: at most PAGE rows per read. */
 function table(n: number, failAt?: number) {
   const calls: Array<[number, number]> = [];
-  const page = (from: number, to: number) => {
+  const page = (from: number, to: number, count?: object) => {
     calls.push([from, to]);
     if (failAt !== undefined && from >= failAt)
       return Promise.resolve({ data: null, error: { message: "boom" } });
@@ -12,7 +12,11 @@ function table(n: number, failAt?: number) {
       { length: Math.max(0, Math.min(n, to + 1) - from) },
       (_, i) => from + i
     );
-    return Promise.resolve({ data: rows.slice(0, PAGE), error: null });
+    return Promise.resolve({
+      data: rows.slice(0, PAGE),
+      error: null,
+      ...(count ? { count: n } : {}),
+    });
   };
   return { page, calls };
 }
@@ -41,18 +45,24 @@ describe("readAll", () => {
 });
 
 describe("readAllCounted", () => {
-  it("counts once, then reads every page side by side, in order", async () => {
+  it("counts with the first page, then reads the others side by side, in order", async () => {
     const t = table(2345);
-    const rows = await readAllCounted(() => Promise.resolve({ count: 2345, error: null }), t.page);
+    const rows = await readAllCounted(t.page);
     expect(rows).toEqual(Array.from({ length: 2345 }, (_, i) => i));
     expect(t.calls).toHaveLength(3);
   });
-  it("never hands back a partial list: a failed page or too many rows throws", async () => {
-    await expect(
-      readAllCounted(() => Promise.resolve({ count: 2345, error: null }), table(2345, 1000).page)
-    ).rejects.toBeInstanceOf(ReadFailed);
-    await expect(
-      readAllCounted(() => Promise.resolve({ count: 10, error: null }), table(10).page, { max: 5 })
-    ).rejects.toBeInstanceOf(ReadFailed);
+  it("is one read up to a full page", async () => {
+    for (const n of [0, 12, 1000]) {
+      const t = table(n);
+      expect(await readAllCounted(t.page)).toHaveLength(n);
+      expect(t.calls).toHaveLength(1);
+    }
+  });
+  it("never hands back a partial list: a failed page, too many rows or no count throws", async () => {
+    await expect(readAllCounted(table(2345, 1000).page)).rejects.toBeInstanceOf(ReadFailed);
+    await expect(readAllCounted(table(10).page, { max: 5 })).rejects.toBeInstanceOf(ReadFailed);
+    await expect(readAllCounted((from, to) => table(2345).page(from, to))).rejects.toBeInstanceOf(
+      ReadFailed
+    );
   });
 });

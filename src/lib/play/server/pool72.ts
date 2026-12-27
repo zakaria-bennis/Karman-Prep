@@ -208,27 +208,33 @@ export async function pool72(
   return { items, snapshots: bank.snapshots };
 }
 
+/** As many ids as one read's address holds. */
+const IDS_A_READ = 150;
+
 /** A question's 72-skill for results (any of the 72), by its tag when there is one, else the bridge.
- *  A variant's is its real question's (`sourceId`, variant-source.ts), so its result counts there. */
+ *  A variant's is its real question's (`sourceId`, variant-source.ts), so its result counts there.
+ *  `known`: tags already read with the answers (null: that question has none), not read again. */
 export async function skills72Of(
-  questions: readonly { questionId: string; catalogSkillId: string; sourceId?: string }[]
+  questions: readonly { questionId: string; catalogSkillId: string; sourceId?: string }[],
+  known: ReadonlyMap<string, string | null> = new Map()
 ): Promise<Map<string, Skill72>> {
   const out = new Map<string, Skill72>();
-  if (!questions.length) return out;
   const sourceOf = (q: (typeof questions)[number]) => q.sourceId ?? q.questionId;
-  const { data } = await db()
-    .from("question_skills72")
-    .select("question_id, skill_id")
-    .in("question_id", [...new Set(questions.map(sourceOf))])
-    .then(
-      (r) => r,
-      () => ({ data: null })
-    );
-  const tags = new Map(
-    ((data ?? []) as { question_id: string; skill_id: string }[]).map((r) => [
-      r.question_id,
-      r.skill_id,
-    ])
+  const ask = [...new Set(questions.map(sourceOf))].filter((id) => !known.has(id));
+  const tags = new Map(known);
+  await Promise.all(
+    Array.from({ length: Math.ceil(ask.length / IDS_A_READ) }, async (_, i) => {
+      const { data } = await db()
+        .from("question_skills72")
+        .select("question_id, skill_id")
+        .in("question_id", ask.slice(i * IDS_A_READ, (i + 1) * IDS_A_READ))
+        .then(
+          (r) => r,
+          () => ({ data: null })
+        );
+      for (const r of (data ?? []) as { question_id: string; skill_id: string }[])
+        tags.set(r.question_id, r.skill_id);
+    })
   );
   for (const q of questions) {
     const source = sourceOf(q);

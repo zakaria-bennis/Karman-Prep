@@ -14,15 +14,24 @@ vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/server", () => ({
   createAdminClient: () => ({
     from: (table: string) => {
-      const rows = () => m.tables[table] ?? [];
+      let right: unknown;
+      const rows = () =>
+        (m.tables[table] ?? []).filter(
+          (r) => right === undefined || (r as { is_correct?: unknown }).is_correct === right
+        );
       let head = false;
+      let counted = false;
       const q = {
-        // a head count (readAllCounted) gives the total and no rows, as the database does
-        select: (_columns?: string, opts?: { head?: boolean }) => {
+        // a head count gives the total and no rows; a counted page (readAllCounted) both
+        select: (_columns?: string, opts?: { head?: boolean; count?: string }) => {
           head = !!opts?.head;
+          counted = !!opts?.count;
           return q;
         },
-        eq: () => q,
+        eq: (column: string, value: unknown) => {
+          if (column === "is_correct") right = value;
+          return q;
+        },
         in: () => q,
         neq: () => q,
         not: () => q,
@@ -36,6 +45,7 @@ vi.mock("@/lib/supabase/server", () => ({
           Promise.resolve({
             data: rows().slice(from, Math.min(to + 1, from + CAP)),
             error: null,
+            ...(counted ? { count: rows().length } : {}),
           }),
         then: (done: (v: unknown) => unknown) =>
           Promise.resolve(

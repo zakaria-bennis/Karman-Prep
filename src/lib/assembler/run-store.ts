@@ -3,7 +3,7 @@ import { assertStartLive } from "@/lib/perf/start-timing";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
-import { readAll } from "@/lib/db/read-all";
+import { readAllCounted } from "@/lib/db/read-all";
 import { clampLevel } from "@/components/portal/skill-levels";
 import type { CatalogDeliverySnapshot } from "@/lib/catalog-practice/delivery-contract";
 import type { RunForm, RunKind, RunRecord, RunResponse, RunResult } from "./run-types";
@@ -170,15 +170,19 @@ export async function insertRun(input: {
   sequence: string[];
   /** The bank items the run was built from: its variants keep their real question (RunForm.sources). */
   items?: readonly { id: string; family: string }[];
+  /** Makes the run ready before it is saved (its first question: runs.ts withNext), so a start is one
+   *  write and not two in a row (speed round, 2026-12-27). */
+  ready?: (run: RunRecord) => Promise<RunRecord>;
 }): Promise<RunRecord> {
-  // a start that already ran out of time saves nothing (the student saw it fail)
-  assertStartLive();
   const sources = variantSourcesOf(
     input.items ?? [],
     input.snapshots.map((s) => s.binding.questionId)
   );
   const form = sources ? { ...input.form, sources } : input.form;
-  const row = {
+  // the run's own id is made here: the first question is picked with it
+  const id = crypto.randomUUID();
+  const draft = {
+    id,
     student_id: input.studentId,
     kind: input.kind,
     run_key: input.runKey,
@@ -187,22 +191,19 @@ export async function insertRun(input: {
     snapshots: input.snapshots,
     sequence: input.sequence,
   };
-  // only the new row's id and start come back: the run itself is already here, and an endless
+  const fresh = { started_at: new Date().toISOString(), completed_at: null, result: null };
+  const run = input.ready ? await input.ready(toRecord({ ...draft, ...fresh })) : null;
+  const row = run
+    ? { ...draft, form: run.form, snapshots: run.snapshots, sequence: run.sequence }
+    : draft;
+  // a start that already ran out of time saves nothing (the student saw it fail)
+  assertStartLive();
+  // only the new row's start comes back: the run itself is already here, and an endless
   // run's snapshots are a megabyte or more (speed pass, 2026-12-03)
-  const { data, error } = await db()
-    .from("quiz_runs")
-    .insert(row)
-    .select("id, started_at")
-    .single();
+  const { data, error } = await db().from("quiz_runs").insert(row).select("started_at").single();
   if (!error && data) {
-    const saved = data as { id: string; started_at: string };
-    return toRecord({
-      ...row,
-      id: saved.id,
-      started_at: saved.started_at,
-      completed_at: null,
-      result: null,
-    });
+    const { started_at } = data as { started_at: string };
+    return toRecord({ ...row, ...fresh, started_at });
   }
   const existing = await findRunByKey(input.studentId, input.runKey);
   if (existing) return existing;
@@ -325,46 +326,23 @@ async function writeResponses(
 
 /** Every question this student answered in any run, with the latest time. */
 export async function answeredInRuns(studentId: string): Promise<Map<string, string>> {
-  const out = new Map<string, string>();
-  const client = db();
-  // every run and every answer, a page at a time: one read stops at 1,000 rows (read-all.ts), which
-  // cut off a hundred runs' answers past the thousandth (data audit, 2026-12-04)
-  const runs = await readAll<{ id: string }>((from, to) =>
-    client
-      .from("quiz_runs")
-      .select("id")
-      .eq("student_id", studentId)
-      .order("id", { ascending: true })
-      .range(from, to)
-  ).catch(() => {
-    throw new Error("Saved runs could not be loaded");
-  });
-  const ids = runs.map((r) => r.id);
-  const parts: string[][] = [];
-  for (let i = 0; i < ids.length; i += 100) parts.push(ids.slice(i, i + 100));
-  // every chunk at once (they were read one after another; speed pass, 2026-12-03). A chunk that
-  // cannot be read fails the whole list: a hole would offer questions as never seen (review).
-  const read = await Promise.all(
-    parts.map((part) =>
-      readAll<{ question_id: string; answered_at: string }>((from, to) =>
-        client
-          .from("quiz_run_responses")
-          .select("question_id, answered_at")
-          .in("run_id", part)
-          .order("id", { ascending: true })
-          .range(from, to)
-      )
-    )
+  // by the answers' own student, in one read however many quizzes there are (it was the quizzes first,
+  // then their answers: speed round, 2026-12-27), and past 1,000 the rest side by side (read-all.ts). A
+  // page that cannot be read fails the whole list: a hole would offer questions as never seen.
+  const rows = await readAllCounted<{ question_id: string; answered_at: string }>(
+    (from, to, count) =>
+      db()
+        .from("quiz_run_responses")
+        .select("question_id, answered_at", count)
+        .eq("student_id", studentId)
+        .order("answered_at", { ascending: true })
+        .order("id", { ascending: true })
+        .range(from, to)
   ).catch(() => {
     throw new Error("Saved answers could not be loaded");
   });
-  for (const data of read) {
-    for (const row of data) {
-      const prev = out.get(row.question_id);
-      if (!prev || prev < row.answered_at) out.set(row.question_id, row.answered_at);
-    }
-  }
-  return out;
+  // oldest first, so the last one kept is the latest
+  return new Map(rows.map((r) => [r.question_id, r.answered_at]));
 }
 
 /** Families of questions in the student's earlier full-length tests (both Module 2 variants). */

@@ -1,13 +1,9 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
-import { readAll } from "@/lib/db/read-all";
+import { readAllCounted } from "@/lib/db/read-all";
 import { MODULE_ORDER, type ModuleKey } from "@/lib/exams/plan";
-import {
-  QUESTION_ORIGIN,
-  sourceOfAnswer,
-  type WithQuestionOrigin,
-} from "@/lib/assembler/variant-source";
+import { sourceOfAnswer } from "@/lib/assembler/variant-source";
 
 const db = () => createAdminClient() as unknown as SupabaseClient;
 
@@ -19,23 +15,41 @@ export type Missed = {
   sourceId: string;
   at: string;
   exam?: number;
+  /** The question's own tag among the 72, read with the answer; null when it has none. */
+  tag: string | null;
 };
+
+type OneOf<T> = T | T[] | null | undefined;
+/** PostgREST answers a foreign key's embed with one row; the typed client calls it a list. */
+const one = <T>(x: OneOf<T>): T | undefined => (Array.isArray(x) ? x[0] : (x ?? undefined));
+type Question = {
+  origin?: string | null;
+  checks?: unknown;
+  question_skills72?: OneOf<{ skill_id: string }>;
+};
+const QUESTION = "quiz_questions(origin, checks:generator->checks, question_skills72(skill_id))";
+const tagOf = (question: OneOf<Question>): string | null =>
+  one(one(question)?.question_skills72)?.skill_id ?? null;
 
 type ExamMiss = {
   question_id: string;
   module: ModuleKey;
   position: number;
   exam_sittings: { form: number; completed_at: string };
+  quiz_questions?: OneOf<Question>;
 };
 
 /** What the student missed, or left without an answer, in the full-length exams they have FINISHED, in the
  *  exam's order. Never one still being taken: its answers stay on the server until it is scored. */
 const examMisses = (clerkId: string) =>
-  readAll<ExamMiss>(
-    (from, to) =>
+  readAllCounted<ExamMiss>(
+    (from, to, count) =>
       db()
         .from("exam_responses")
-        .select("question_id, module, position, exam_sittings!inner(form, completed_at)")
+        .select(
+          `question_id, module, position, exam_sittings!inner(form, completed_at), ${QUESTION}`,
+          count
+        )
         .eq("student_id", clerkId)
         .not("exam_sittings.completed_at", "is", null)
         .eq("is_correct", false)
@@ -44,6 +58,7 @@ const examMisses = (clerkId: string) =>
         .range(from, to) as unknown as PromiseLike<{
         data: ExamMiss[] | null;
         error: { message: string } | null;
+        count: number | null;
       }>
   ).then((rows) =>
     rows.sort(
@@ -55,36 +70,47 @@ const examMisses = (clerkId: string) =>
 type Wrong = {
   question_id: string;
   skill_id: string;
-  is_correct: boolean;
   answered_at: string;
-} & WithQuestionOrigin;
+  quiz_questions?: OneOf<Question>;
+};
 
 /** The student's mistakes still to put right, in quizzes and in finished full-length exams (founder,
- *  2026-12-24): questions whose latest answer was wrong, newest first. A few short reads whatever the
- *  student's history (data audit review, 2026-12-04): their wrong answers, then their right answers to just those questions; a question answered right after its
- *  last wrong answer is put right. Reading every answer cost a read per 1,000 on a quiz start. A
- *  failed read throws, never an empty list that would read as "nothing to review". */
+ *  2026-12-24): questions whose latest answer was wrong, newest first; a question answered right after its
+ *  last wrong answer is put right. The wrong answers, the right ones (their question and time only) and the
+ *  exams' misses leave together: a quiz start waits for one round and not two (speed round, 2026-12-27).
+ *  A failed read throws, never an empty list that would read as "nothing to review". */
 export async function missedQuestions(clerkId: string): Promise<Missed[]> {
-  const quizzes = readAll<Wrong>((from, to) =>
-    db()
-      .from("quiz_run_responses")
-      .select(`question_id, skill_id, is_correct, answered_at, ${QUESTION_ORIGIN}`)
-      .eq("student_id", clerkId)
-      .eq("is_correct", false)
-      .order("answered_at", { ascending: false })
-      .order("id", { ascending: true })
-      .range(from, to)
-  );
-  const [wrong, exams] = await Promise.all([quizzes, examMisses(clerkId)]);
+  const answers = <T>(columns: string, right: boolean) =>
+    readAllCounted<T>(
+      (from, to, count) =>
+        db()
+          .from("quiz_run_responses")
+          .select(columns, count)
+          .eq("student_id", clerkId)
+          .eq("is_correct", right)
+          .order("answered_at", { ascending: false })
+          .order("id", { ascending: true })
+          .range(from, to) as unknown as PromiseLike<{
+          data: T[] | null;
+          error: { message: string } | null;
+          count: number | null;
+        }>
+    );
+  const [wrong, right, exams] = await Promise.all([
+    answers<Wrong>(`question_id, skill_id, answered_at, ${QUESTION}`, false),
+    answers<{ question_id: string; answered_at: string }>("question_id, answered_at", true),
+    examMisses(clerkId),
+  ]);
   // each question's latest wrong answer, newest first
   const latest = new Map<string, Missed>();
   for (const r of wrong)
-    if (!r.is_correct && !latest.has(r.question_id))
+    if (!latest.has(r.question_id))
       latest.set(r.question_id, {
         questionId: r.question_id,
         catalogSkillId: r.skill_id,
         sourceId: sourceOfAnswer(r),
         at: r.answered_at,
+        tag: tagOf(r.quiz_questions),
       });
   for (const r of exams) {
     const { form, completed_at } = r.exam_sittings;
@@ -98,37 +124,13 @@ export async function missedQuestions(clerkId: string): Promise<Missed[]> {
         sourceId: r.question_id,
         at: completed_at,
         exam: form,
+        tag: tagOf(r.quiz_questions),
       });
   }
-  if (!latest.size) return [];
-  // each of those questions' latest right answer, in chunks a URL can hold, side by side
-  const ids = [...latest.keys()];
-  const parts: string[][] = [];
-  for (let i = 0; i < ids.length; i += 100) parts.push(ids.slice(i, i + 100));
-  const right = (
-    await Promise.all(
-      parts.map((part) =>
-        readAll<{ question_id: string; is_correct: boolean; answered_at: string }>((from, to) =>
-          db()
-            .from("quiz_run_responses")
-            .select("question_id, is_correct, answered_at")
-            .eq("student_id", clerkId)
-            .eq("is_correct", true)
-            .in("question_id", part)
-            .order("id", { ascending: true })
-            .range(from, to)
-        )
-      )
-    )
-  ).flat();
+  // each of those questions' latest right answer
   const putRight = new Map<string, string>();
   for (const r of right)
-    if (
-      r.is_correct &&
-      latest.has(r.question_id) &&
-      r.answered_at > (putRight.get(r.question_id) ?? "")
-    )
-      putRight.set(r.question_id, r.answered_at);
+    if (!putRight.has(r.question_id)) putRight.set(r.question_id, r.answered_at);
   const time = (at: string | undefined) => (at ? Date.parse(at) : 0);
   return [...latest.values()]
     .filter((m) => time(putRight.get(m.questionId)) <= time(m.at))

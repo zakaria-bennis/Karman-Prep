@@ -11,7 +11,7 @@ import { PlanLimitError, challengeSubjectsLeft } from "@/lib/assembler/plan-gate
 import { CHALLENGE_SUBJECTS, challengeSubjectsOpen } from "@/lib/plans";
 import { PaceError, assertStartPace } from "@/lib/assembler/pace-guard";
 import { beginTrial } from "@/lib/assembler/time-trial-run";
-import { openDailyTenRun, serveNext } from "@/lib/assembler/runs";
+import { openDailyTenRun, withNext } from "@/lib/assembler/runs";
 import { startAnswerReads } from "@/lib/student/skill-levels-server";
 import type { RunView } from "@/lib/assembler/run-types";
 import { loadDailySlot, reviewDailyAnswer } from "@/lib/daily-challenge/server";
@@ -57,16 +57,32 @@ export type PlayActionResult<T> =
   | { ok: true; value: T }
   | { ok: false; error: string; limit?: boolean };
 
-/** `studentId`, for a start: the pace check (pace-guard.ts) is read beside the role, not after it
- *  (speed pass, 2026-12-03). A caller who is not a student is refused as such either way. */
-async function startingStudentId(): Promise<string> {
+/** Who is starting a quiz, and whether they may: the role and the pace check (pace-guard.ts) are read
+ *  beside the start's own reads, not before them (speed round, 2026-12-27). A start waits for `allowed`
+ *  before it writes or shows anything; a caller who is not a student is refused as such either way. */
+async function starting(paced = true): Promise<{ id: string; allowed: Promise<void> }> {
   const { userId } = await timedStep("auth", () => safeAuth());
   if (!userId) throw new Error("Student access required");
-  const [role, pace] = await Promise.allSettled([fetchUserRole(userId), assertStartPace(userId)]);
-  if (role.status === "rejected") throw role.reason;
-  if (!["student", "admin"].includes(role.value ?? "")) throw new Error("Student access required");
-  if (pace.status === "rejected") throw pace.reason;
-  return userId;
+  const check = async () => {
+    const [role, pace] = await Promise.allSettled([
+      fetchUserRole(userId),
+      paced ? assertStartPace(userId) : undefined,
+    ]);
+    if (role.status === "rejected") throw role.reason;
+    if (!["student", "admin"].includes(role.value ?? ""))
+      throw new Error("Student access required");
+    if (pace.status === "rejected") throw pace.reason;
+  };
+  const allowed = check();
+  allowed.catch(() => undefined);
+  return { id: userId, allowed };
+}
+
+/** The same, waited for: for a start whose reads are not split from its writes. */
+async function startingStudentId(): Promise<string> {
+  const { id, allowed } = await starting();
+  await allowed;
+  return id;
 }
 
 /** Never show database or stack details to a student. */
@@ -108,13 +124,13 @@ export type Started = { view: RunView; seed: string };
 export async function actionStartSkillSet(input: { skillId: string; aim?: "easier" | "harder" }) {
   return wrap(() =>
     timedStart("set", async (): Promise<Started> => {
-      const id = await startingStudentId();
+      const { id, allowed } = await starting();
       const parsed = z
         .object({ skillId, aim: z.enum(["easier", "harder"]).optional() })
         .strict()
         .parse(input);
       return {
-        view: await startSkillSet(id, parsed.skillId, serveNext, parsed.aim),
+        view: await startSkillSet(id, parsed.skillId, withNext, parsed.aim, allowed),
         seed: seedOf(id),
       };
     })
@@ -125,9 +141,9 @@ export async function actionStartEndless(input: { scope: PlayScope }) {
   return wrap(() =>
     // a fixed label: the input is not trusted until Zod has parsed it, inside
     timedStart("endless", async (): Promise<Started> => {
-      const id = await startingStudentId();
+      const { id, allowed } = await starting();
       const { scope } = z.object({ scope: scopeSchema }).strict().parse(input);
-      return { view: await startEndless(id, scope, serveNext), seed: seedOf(id) };
+      return { view: await startEndless(id, scope, withNext, allowed), seed: seedOf(id) };
     })
   );
 }
@@ -139,7 +155,7 @@ export async function actionStartReview(input: {
 }) {
   return wrap(() =>
     timedStart("review", async (): Promise<Started> => {
-      const id = await studentId();
+      const { id, allowed } = await starting(false);
       const parsed = z
         .object({
           skillId: skillId.optional(),
@@ -148,7 +164,7 @@ export async function actionStartReview(input: {
         })
         .strict()
         .parse(input);
-      return { view: await startReview(id, parsed), seed: seedOf(id) };
+      return { view: await startReview(id, parsed, allowed), seed: seedOf(id) };
     })
   );
 }

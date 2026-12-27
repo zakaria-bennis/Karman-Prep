@@ -1,31 +1,19 @@
 import "server-only";
 /*
- * A student's place in each lesson, kept on the account (public.lesson_progress). Read with the rest of the
- * portal (portal/load.ts) and written after every step (progress-actions.ts).
+ * A student's place in each lesson, kept on the account (public.lesson_progress). Read with the account's
+ * other rows (portal/student-rows.ts) and written after every step (progress-actions.ts).
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { LessonProgress } from "./place";
 
 type Row = { lesson_id: string; place: string | null; parts: string[]; done_at: string | null };
-type Read = Row & { updated_at: string };
+export type LessonRow = Row & { updated_at: string };
+export const LESSON_COLUMNS = "lesson_id, place, parts, done_at, updated_at";
 
-/** Every lesson the student has opened. A failed read gives none: the lessons still open, from the start,
- *  and what this browser remembers fills in. */
-export async function loadLessonProgress(
-  db: SupabaseClient,
-  userId: string
-): Promise<Record<string, LessonProgress>> {
-  const { data, error } = await db
-    .from("lesson_progress")
-    .select("lesson_id, place, parts, done_at, updated_at")
-    .eq("user_id", userId)
-    .limit(200);
-  if (error) {
-    console.error("[lessons] progress could not be read", error);
-    return {};
-  }
-  return Object.fromEntries(
-    ((data ?? []) as Read[]).map((r) => [
+/** Every lesson the student has opened. Pure. */
+export const lessonProgressOf = (rows: readonly LessonRow[]): Record<string, LessonProgress> =>
+  Object.fromEntries(
+    rows.map((r) => [
       r.lesson_id,
       {
         place: r.place,
@@ -35,7 +23,6 @@ export async function loadLessonProgress(
       },
     ])
   );
-}
 
 /** Keeps a place. Parts only ever add up, and a finished lesson stays finished. */
 export async function keepLessonProgress(
