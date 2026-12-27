@@ -1,0 +1,42 @@
+import { expect, it, vi } from "vitest";
+import type { TaskType } from "@/lib/study-plan/engine";
+import { workOfTask } from "@/lib/study-plan/work";
+import { stepTo, tasksLeft } from "./nextTask";
+
+vi.mock("server-only", () => ({}));
+
+const DAY = "2026-12-23";
+const work = (type: TaskType, skillId: string, locked = false) =>
+  workOfTask({ id: `${type}:${skillId}`, type, skillId, why: "", since: DAY }, DAY, DAY, locked);
+const plan = [
+  work("lesson", "rw-main-idea"),
+  work("set", "m-percentages"),
+  work("cards", "transitions-1"),
+];
+const names = (over: Partial<Parameters<typeof tasksLeft>[0]> = {}) =>
+  tasksLeft({ dailyDone: false, challengeDone: false, work: plan, ...over }).map((t) => t.name);
+
+it("lists what is left in the order Today shows it", () => {
+  expect(names()).toEqual(["Challenge", "Daily 10", "Central ideas", "Percentages", "Transitions"]);
+  expect(names({ dailyDone: true, challengeDone: true, work: [] })).toEqual([]);
+});
+
+it("leaves out what cannot be started: locked, done, or asking for questions Free has used up", () => {
+  const done = { ...plan[0], state: "done" as const };
+  expect(names({ work: [done, work("set", "m-circles", true)] })).toEqual([
+    "Challenge",
+    "Daily 10",
+  ]);
+  expect(names({ out: true })).toEqual(["Challenge", "Central ideas", "Transitions"]);
+  // a class's piece with nowhere to go yet
+  const waiting = { ...plan[1], task: undefined, href: null };
+  expect(names({ work: [waiting] })).toEqual(["Challenge", "Daily 10"]);
+});
+
+it("says about how long, to the nearest five minutes, and nothing when nobody knows", () => {
+  const go = vi.fn();
+  expect(stepTo({ id: "a", name: "Percentages", minutes: 10.4 }, go)?.minutes).toBe(10);
+  expect(stepTo({ id: "a", name: "Challenge", minutes: 4 }, go)?.minutes).toBe(5);
+  expect(stepTo({ id: "a", name: "A post", minutes: 0 }, go)).not.toHaveProperty("minutes");
+  expect(stepTo(undefined, go)).toBeNull();
+});

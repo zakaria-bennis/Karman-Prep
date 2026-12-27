@@ -3,8 +3,12 @@
  * the subject says something true about THEM, never about us. Numbers are always their own. No exclamation marks,
  * no guilt, no invented urgency (CLAUDE.md, Marketing honesty). Pure.
  */
+import { LEVEL_NAMES, TOP_LEVEL } from "@/lib/play/mastery";
 import { ASK, capital, type Mail } from "./mail";
 import type { EmailRow } from "./look";
+
+/** The level every skill is climbing to. */
+const TOP = LEVEL_NAMES[TOP_LEVEL];
 
 export interface Session {
   /** "Tuesday, January 5" and "5:00 to 6:00 PM CST", in the reader's own time zone. */
@@ -123,10 +127,10 @@ export const skillUp = (p: {
   next: string | null;
   url: string;
 }): Mail => ({
-  subject: `You're now Proficient at ${p.skill}`,
+  subject: `You reached ${TOP} in ${p.skill}`,
   peek: p.next ? `Next up: ${p.next}.` : "That one used to cost you points.",
   picture: "clouds-day",
-  title: `${p.skill}: Proficient`,
+  title: `${p.skill}: ${TOP}`,
   body: [
     `${p.first ? `${p.first}, this` : "This"} one used to cost you points. Now it earns them.`,
     p.next && `Next on your plan is ${p.next}.`,
@@ -209,7 +213,7 @@ export const weekDone = (p: {
       ],
     },
     p.skillsUp.length > 0 && {
-      panel: `Up to Proficient: ${p.skillsUp.join(", ")}`,
+      panel: `Up to ${TOP}: ${p.skillsUp.join(", ")}`,
       kind: "win",
     },
     p.next && `Next week starts with ${p.next}.`,

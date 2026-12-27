@@ -1,0 +1,16 @@
+/* The free test page's quiz (FreeQuiz.tsx): the layer it sits on. */
+.host {
+  position: relative;
+  z-index: 300;
+  outline: none;
+  color-scheme: light;
+  font-family: var(--font-hanken), system-ui, sans-serif;
+  /* the valley behind is brighter than the city these see-through panes were made for */
+  --kp-glass-thin-day: rgb(255 251 244 / 0.86);
+  --kp-glass-thinbar-day: rgb(255 251 244 / 0.92);
+  --kp-glass-thin-night: rgb(14 16 34 / 0.8);
+  --kp-glass-thinbar-night: rgb(14 16 34 / 0.88);
+}
+:global([data-kp-mode="dark"]) .host {
+  color-scheme: dark;
+}

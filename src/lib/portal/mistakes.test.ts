@@ -94,6 +94,10 @@ describe("what the log calls a quiz run", () => {
     expect(modeOfRun("practice-set", null)).toBe("skill");
   });
 
+  it("calls a review of mistakes a review, not a skill set named after its first question", () => {
+    expect(modeOfRun("practice-set", { play: { mode: "review" } })).toBe("review");
+  });
+
   it("keeps the other kinds, and leaves out a kind it does not know", () => {
     expect(modeOfRun("daily-ten", null)).toBe("daily");
     expect(modeOfRun("time-trial", null)).toBe("trial");

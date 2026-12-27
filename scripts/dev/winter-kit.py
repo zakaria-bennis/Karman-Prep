@@ -282,12 +282,13 @@ class Land:
 LEDGES = {}
 
 
-def true_mountains(name, land, start, end, half, step, cols, snow=0.0, shape=None, bank=0, hold=(0.50, 0.66, 0.80), relief_=1.0, gullies=0.0, edge=5.0, walls=0):
+def true_mountains(name, land, start, end, half, step, cols, snow=0.0, shape=None, bank=0, hold=(0.50, 0.66, 0.80), relief_=1.0, gullies=0.0, edge=5.0, walls=0, clings=0.0):
     """Mountains from a fine survey (1 to 3 m): their own ribs, ledges and gullies are in it, so only what is smaller
     than a survey sees is added, and snow lies by the true slope: thin on ledges, deep in gullies, blown off ribs. `gullies`
     (1): the snow is laid by the survey alone, its slope over some 24 m and its hollows, with a hard edge, and slides
     down in flutes: for steep faces, where the smallest bumps must not decide it. `edge`: how sharp the
     snow ends; under 3 there is a wide belt of half-covered rock, where `bare_rock` whitens one ledge after another.
+    `clings`: how much steeper it may be and still hold snow (0.1: some eight degrees).
     `walls`: over how many columns a sheer face is smoothed, where a survey from above leaves only grooves; it gets its
     long cracks and the dark streaks of water (`streak`) instead."""
     broken, cracked = (LEDGES.setdefault(k, relief(k)) for k in ("Rock026", "marble_cliff_02"))
@@ -323,24 +324,27 @@ def true_mountains(name, land, start, end, half, step, cols, snow=0.0, shape=Non
     hollow = np.clip((gaussian_filter(z, 9) - z) / 9, -1, 1) + 0.7 * np.clip((gaussian_filter(z, 3) - z) / 3, -1, 1)
     rock = 13.0 * around(broken, p, n, 210) + 6.0 * around(broken, p, n, 71) + 2.6 * around(cracked, p, n, 43) + 1.4 * around(broken, p, n, 19)
     wind = 0.5 * soft(z.shape, (30, 11), 2)
-    lie = np.interp(fine, hold, [-1.6, 0.0, 1.4]) + 0.75 * hollow + 0.35 * wind + snow
+    lie = np.interp(fine, hold, [-1.6, 0.0, 1.4]) + 0.75 * hollow + 0.35 * wind + (snow(x, Y, z) if callable(snow) else snow)
     much = 1 / (1 + np.exp(np.clip(-(lie - 0.08 * rock) * 2.6, -30, 30)))
     if gullies:
         d = 12.0
         e, w_, a, b = land(x + d, Y, 1), land(x - d, Y, 1), land(x, Y + d, 1), land(x, Y - d, 1)
         broad = 1 / np.sqrt(1 + ((e - w_) / 2 / d) ** 2 + ((a - b) / 2 / d) ** 2)
+        broad = np.minimum(broad + clings, 1)
         base = land(x, Y, 1)
         close = (e + w_ + a + b) / 4 - base
         d = 34.0
         wide = (land(x + d, Y, 1) + land(x - d, Y, 1) + land(x, Y + d, 1) + land(x, Y - d, 1)) / 4 - base
         # streaks drawn out down the slope, a few metres wide: they only fray the edge, the land decides where it runs
         thin = gaussian_filter(broken, 1, mode="wrap")
-        flute = lay(thin, U * 9000, base * 0.22, 210) + 0.8 * lay(thin, U * 26000, base * 0.42, 210, 0.05) + 0.5 * around(cracked, p, n, 60)
-        lie = np.interp(broad, (0.50, 0.62, 0.74, 0.86), (-4.5, -2.4, 0.2, 2.6)) + 1.3 * np.clip(close / 2.2, -0.7, 1.6) + 2.6 * np.clip(wide / 8, -0.7, 1.4) + 1.9 * flute + 0.25 * wind + snow
+        flute = lay(thin, U * 9000, base * 0.22, 210) * 0.7 + 0.6 * around(broken, p, n, 90) + 0.6 * around(cracked, p, n, 50)
+        lie = np.interp(broad, (0.50, 0.62, 0.74, 0.86), (-4.5, -2.4, 0.2, 2.6)) + np.interp(broad, (0.28, 0.44), (0.0, 1.0)) * (1.3 * np.clip(close / 2.2, -0.7, 1.6) + 2.6 * np.clip(wide / 8, -0.7, 1.4) + 1.9 * flute) + 0.25 * wind + (snow(x, Y, z) if callable(snow) else snow)  # none of it holds on a sheer wall
         # and narrow ledges, one below the other, hold a line of it each
-        lie += (1.5 if edge > 3 else 2.6) * np.interp(fine, (0.60, 0.88), (-0.35, 1.0)) + 0.9 * np.clip(base / 900, 0, 1)
+        lie += np.interp(broad, (0.26, 0.40), (0.0, 1.0)) * (1.5 if edge > 3 else 2.6) * np.interp(fine, (0.60, 0.88), (-0.35, 1.0)) + 0.9 * np.clip(base / 900, 0, 1)
         much = much + gullies * (1 / (1 + np.exp(np.clip(-lie * edge, -30, 30))) - much)
         del e, w_, a, b, close, wide, flute
+    if walls:
+        much = much * (1 - sheer)
     if bank:
         much = np.maximum(much, np.clip((bank * 1.5 - z) / (bank * 0.5), 0, 1))
         if gullies:  # the tide keeps the lowest rock wet and bare
@@ -351,9 +355,11 @@ def true_mountains(name, land, start, end, half, step, cols, snow=0.0, shape=Non
     if walls:
         a, up = p[..., 0] * 0.8 + p[..., 1] * 0.6, p[..., 2]  # along the wall, whichever way it runs, and up it
         crack = lay(gaussian_filter(broken, 3, mode="wrap"), a + 0.10 * up, up * 0.13, 900)
-        p -= n * (sheer * 5.0 * np.exp(-((crack / 0.05) ** 2)))[..., None]  # a few long cracks
-        run = lay(gaussian_filter(broken, 2, mode="wrap"), a, up * 0.06, 520) + 0.6 * lay(broken, a, up * 0.10, 210)
-        fields.append(("streak", sheer * np.clip(run * 1.6 + 0.05, 0, 1)))
+        thin = lay(gaussian_filter(broken, 2, mode="wrap"), a - 0.16 * up, up * 0.2, 380)  # and a net of thinner ones
+        deep = 9.0 * np.exp(-((crack / 0.035) ** 2)) + 4.0 * np.exp(-((thin / 0.03) ** 2))
+        p -= n * (sheer * deep)[..., None]
+        run = 1.3 * lay(gaussian_filter(broken, 2, mode="wrap"), a, up * 0.05, 640) + 0.8 * lay(broken, a, up * 0.08, 210)
+        fields.append(("streak", sheer * np.clip(np.clip(run * 2.4 + 0.1, 0, 1) + 0.09 * deep, 0, 1)))
     print(name, f"{(much > 0.5).mean():.0%} snow", flush=True)
     return sheet(name, p[..., 0], p[..., 1], p[..., 2], fields)
 
@@ -525,7 +531,17 @@ def deepen_sky(colour, value=1.0, tint=(1, 1, 1)):
     t.links.new(m.outputs[2], back)
 
 
-def air(clear, glow, warm=None, left=0.0):
+def one_sun(most):
+    """Takes the photographed sky's own sun away (nothing in it is brighter than `most`): the lamp stands lower, and gold."""
+    t = bpy.context.scene.world.node_tree
+    back = t.nodes["Background"].inputs[0]
+    n = t.nodes.new("ShaderNodeVectorMath")
+    n.operation, n.inputs[1].default_value = "MINIMUM", (most, most, most)
+    t.links.new(back.links[0].from_socket, n.inputs[0])
+    t.links.new(n.outputs[0], back)
+
+
+def air(clear, glow, warm=None, left=0.0, mirrored=False):
     """Clear air between the eye and everything made so far, drawn by the renderer itself: twigs that cover half a dot
     before a far hill need it there (the page's `airlight` only knows one distance a dot). `clear`: how far one can
     see, in metres; `glow`: the sky's colour near the ground; `warm`: the same toward the sun, `left` degrees away."""
@@ -549,7 +565,10 @@ def air(clear, glow, warm=None, left=0.0):
         where, path = n.new("ShaderNodeCameraData"), n.new("ShaderNodeLightPath")
         at, shine, mix = n.new("ShaderNodeSeparateXYZ"), n.new("ShaderNodeEmission"), n.new("ShaderNodeMixShader")
         lost = sum_("SUBTRACT", 1.0, sum_("EXPONENT", sum_("MULTIPLY", where.outputs["View Distance"], -2.9 / clear), 0))
-        much = sum_("MULTIPLY", lost, path.outputs["Is Camera Ray"])
+        seen = path.outputs["Is Camera Ray"]
+        if mirrored:  # still water shows the same haze upside down
+            seen = sum_("MAXIMUM", seen, path.outputs["Is Glossy Ray"])
+        much = sum_("MULTIPLY", lost, seen)
         solid = [b.inputs["Alpha"].links[0].from_socket for b in n if b.type == "BSDF_PRINCIPLED" and b.inputs["Alpha"].links]
         for q in [q for q in n if q.type == "MIX_SHADER" and q.inputs[0].links and not solid]:
             clear_ = [k for k in (1, 2) if q.inputs[k].links and q.inputs[k].links[0].from_node.type == "BSDF_TRANSPARENT"]

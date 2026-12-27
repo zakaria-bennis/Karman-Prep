@@ -1,7 +1,7 @@
 "use client";
 
 // The design page's switches (/dev/shell, signed out): whose menu to show, which made-up student,
-// the Free plan, the chat's states, the exam's banner and the challenge's intro.
+// the Free plan, the chat's states, and the exam's banner.
 // A signed-in student never sees them.
 import type { Page, Plan } from "./plans";
 import { PLANS } from "./plans";
@@ -19,7 +19,6 @@ export function DemoSwitches({
   onFree,
   examOpen,
   onExamOpen,
-  onIntro,
 }: {
   plan: Plan;
   onPlan: (plan: Plan) => void;
@@ -30,7 +29,6 @@ export function DemoSwitches({
   onFree: (free: boolean) => void;
   examOpen: boolean;
   onExamOpen: (open: boolean) => void;
-  onIntro: () => void;
 }) {
   return (
     <div className={styles.demo} role="group" aria-label="Demo switches">
@@ -52,14 +50,9 @@ export function DemoSwitches({
       )}
       {plan !== "practice" && <ChatDemo plan={plan} />}
       {page === "homework" && (
-        <>
-          <button type="button" aria-pressed={examOpen} onClick={() => onExamOpen(!examOpen)}>
-            Exam open
-          </button>
-          <button type="button" onClick={onIntro}>
-            Challenge intro
-          </button>
-        </>
+        <button type="button" aria-pressed={examOpen} onClick={() => onExamOpen(!examOpen)}>
+          Exam open
+        </button>
       )}
     </div>
   );

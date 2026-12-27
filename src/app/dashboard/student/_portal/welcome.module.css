@@ -63,9 +63,6 @@
 .buddy {
   display: grid;
   place-items: center;
-  width: 132px;
-  height: 132px;
-  margin-bottom: 2px;
 }
 
 /* Homework lifts its character above its own row; here it sits where it is put */
@@ -216,12 +213,6 @@
     width: min(340px, 100%);
     padding: 18px 14px 16px;
     border-radius: 22px;
-  }
-
-  .buddy {
-    width: 92px;
-    height: 92px;
-    margin-bottom: 0;
   }
 
   .card h2 {

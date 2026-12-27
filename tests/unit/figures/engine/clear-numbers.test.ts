@@ -93,6 +93,23 @@ describe("numbers a graph runs through", () => {
     );
   });
 
+  it("moves a number to the axis's other side rather than past the line", () => {
+    // The line runs down through the x-axis close to 6: under the axis, its number would stand past the line.
+    const scene = draw(
+      [
+        [
+          [-8, 5],
+          [8, -1],
+        ],
+      ],
+      FIGURE_WIDTHS.phone
+    );
+    const spot = (s: Scene, text: string) =>
+      texts(s).find((t) => t.text === text && t.anchor === "middle")!;
+    const usual = spot(draw([], FIGURE_WIDTHS.phone), "8");
+    expect(spot(scene, "8").y).toBeLessThan(usual.y - 10);
+  });
+
   it("keeps a moved number nearer to its own tick than to the next", () => {
     const scene = draw(
       [

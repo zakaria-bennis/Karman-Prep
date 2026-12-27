@@ -31,7 +31,7 @@ export function LessonEnd({ lesson, onDone }: { lesson: Playable; onDone(): void
       transition={slide}
     >
       <div className={s.endBody}>
-        <Buddy size={120} cheer={cheer} />
+        <Buddy size={130} narrow={124} cheer={cheer} feeling="idea" />
         <h2>You did it</h2>
         <ul>
           {lesson.parts.map((p, i) => (

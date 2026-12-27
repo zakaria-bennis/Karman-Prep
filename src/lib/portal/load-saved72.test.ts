@@ -37,8 +37,6 @@ describe("the student portal's skill levels", () => {
       testDate: null,
       testType: null,
       plan: studentPlan("practice"),
-      streak: { current: 0, longest: 0 },
-      practiceDays: [],
       homeworkOpen: 0,
       hasTutor: false,
       inSchool: false,

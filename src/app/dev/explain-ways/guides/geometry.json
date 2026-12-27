@@ -1,0 +1,488 @@
+{
+  "name": "Geometry",
+  "title": "Special triangle",
+  "subject": "math",
+  "skill": "m-right-triangles",
+  "text": "A wooden serving board has the shape of an equilateral triangle. The height of the triangle, measured from one corner straight down to the opposite side, is \\(9\\) inches. What is the perimeter, in inches, of the board?",
+  "extra": {},
+  "choices": ["\\(27\\)", "\\(18\\sqrt{3}\\)", "\\(54\\)", "\\(54\\sqrt{3}\\)"],
+  "correct": "B",
+  "picked": "D",
+  "guide": {
+    "v": 2,
+    "parts": {},
+    "wrong": [
+      {
+        "answer": "A",
+        "say": "Choice A treats 9 as the length of a full side, because \\(3 \\cdot 9 = 27\\). The height is 9 inches, and each side is longer than the height because each side is the hypotenuse of a right triangle that has the height as a leg."
+      },
+      {
+        "answer": "C",
+        "say": "The height splits the board into two 30‑60‑90 triangles. Choice C treats 9 as the short leg, because \\(3 \\cdot 2 \\cdot 9 = 54\\), but the height is opposite the \\(60^\\circ\\) angle, so 9 is the long leg."
+      },
+      {
+        "answer": "D",
+        "say": "The height is the long leg of a 30‑60‑90 triangle, so the short leg is \\(9 \\div \\sqrt{3}\\), but choice D multiplies by \\(\\sqrt{3}\\). Multiplying gives a short leg of about 15.6 inches, which is longer than the 9-inch long leg."
+      }
+    ],
+    "steps": [
+      {
+        "math": "60^\\circ \\div 2 = 30^\\circ",
+        "say": "Each angle of an equilateral triangle is \\(60^\\circ\\). The height meets the base at \\(90^\\circ\\) and cuts the top angle in half, which forms two identical 30‑60‑90 triangles."
+      },
+      {
+        "math": "\\dfrac{9}{\\sqrt{3}} = \\dfrac{9\\sqrt{3}}{3} = 3\\sqrt{3}",
+        "say": "The height is opposite the \\(60^\\circ\\) angle, so 9 is \\(\\sqrt{3}\\) times the short leg. Divide 9 by \\(\\sqrt{3}\\) to find the short leg, then multiply the top and bottom by \\(\\sqrt{3}\\) to simplify."
+      },
+      {
+        "math": "2 \\cdot 3\\sqrt{3} = 6\\sqrt{3}",
+        "say": "The short leg is half of the base, so double the short leg to find a full side."
+      },
+      {
+        "math": "3 \\cdot 6\\sqrt{3} = 18\\sqrt{3}",
+        "say": "An equilateral triangle has three equal sides, so multiply one side by 3 to find the perimeter."
+      }
+    ],
+    "next": "In a 30‑60‑90 triangle, the long leg is opposite the \\(60^\\circ\\) angle. Divide the long leg by \\(\\sqrt{3}\\) to find the short leg, or multiply the short leg by \\(\\sqrt{3}\\) to find the long leg.",
+    "stages": [
+      {
+        "step": 1,
+        "figure": {
+          "version": "figure-spec/1",
+          "type": "geometry2d",
+          "parts": [
+            {
+              "kind": "text",
+              "id": "corner0",
+              "x": 16,
+              "y": 16
+            },
+            {
+              "kind": "text",
+              "id": "corner1",
+              "x": 384,
+              "y": 284
+            },
+            {
+              "kind": "point",
+              "id": "A",
+              "x": 200,
+              "y": 34
+            },
+            {
+              "kind": "point",
+              "id": "B",
+              "x": 81.066,
+              "y": 240
+            },
+            {
+              "kind": "point",
+              "id": "C",
+              "x": 318.934,
+              "y": 240
+            },
+            {
+              "kind": "point",
+              "id": "M",
+              "x": 200,
+              "y": 240
+            },
+            {
+              "kind": "polygon",
+              "id": "board",
+              "points": ["A", "B", "C"]
+            },
+            {
+              "kind": "segment",
+              "id": "AM",
+              "from": "A",
+              "to": "M"
+            },
+            {
+              "kind": "segment",
+              "id": "MC",
+              "from": "M",
+              "to": "C"
+            },
+            {
+              "kind": "angle",
+              "id": "atM",
+              "vertex": "M",
+              "from": "A",
+              "to": "C"
+            },
+            {
+              "kind": "text",
+              "id": "t1",
+              "x": 188,
+              "y": 158
+            }
+          ],
+          "labels": [
+            {
+              "text": "9",
+              "on": "t1"
+            }
+          ],
+          "marks": [
+            {
+              "kind": "right_angle",
+              "on": ["atM"]
+            }
+          ]
+        }
+      },
+      {
+        "step": 2,
+        "figure": {
+          "version": "figure-spec/1",
+          "type": "geometry2d",
+          "parts": [
+            {
+              "kind": "text",
+              "id": "corner0",
+              "x": 16,
+              "y": 16
+            },
+            {
+              "kind": "text",
+              "id": "corner1",
+              "x": 384,
+              "y": 284
+            },
+            {
+              "kind": "point",
+              "id": "A",
+              "x": 200,
+              "y": 34
+            },
+            {
+              "kind": "point",
+              "id": "B",
+              "x": 81.066,
+              "y": 240
+            },
+            {
+              "kind": "point",
+              "id": "C",
+              "x": 318.934,
+              "y": 240
+            },
+            {
+              "kind": "point",
+              "id": "M",
+              "x": 200,
+              "y": 240
+            },
+            {
+              "kind": "polygon",
+              "id": "board",
+              "points": ["A", "B", "C"]
+            },
+            {
+              "kind": "segment",
+              "id": "AM",
+              "from": "A",
+              "to": "M"
+            },
+            {
+              "kind": "segment",
+              "id": "MC",
+              "from": "M",
+              "to": "C"
+            },
+            {
+              "kind": "angle",
+              "id": "atM",
+              "vertex": "M",
+              "from": "A",
+              "to": "C"
+            },
+            {
+              "kind": "text",
+              "id": "t1",
+              "x": 188,
+              "y": 158
+            },
+            {
+              "kind": "text",
+              "id": "t2",
+              "x": 219,
+              "y": 108
+            },
+            {
+              "kind": "text",
+              "id": "t3",
+              "x": 284.934,
+              "y": 226
+            }
+          ],
+          "labels": [
+            {
+              "text": "9",
+              "on": "t1"
+            },
+            {
+              "text": "30°",
+              "on": "t2"
+            },
+            {
+              "text": "60°",
+              "on": "t3"
+            }
+          ],
+          "marks": [
+            {
+              "kind": "right_angle",
+              "on": ["atM"]
+            }
+          ]
+        }
+      },
+      {
+        "step": 3,
+        "figure": {
+          "version": "figure-spec/1",
+          "type": "geometry2d",
+          "parts": [
+            {
+              "kind": "text",
+              "id": "corner0",
+              "x": 16,
+              "y": 16
+            },
+            {
+              "kind": "text",
+              "id": "corner1",
+              "x": 384,
+              "y": 284
+            },
+            {
+              "kind": "point",
+              "id": "A",
+              "x": 200,
+              "y": 34
+            },
+            {
+              "kind": "point",
+              "id": "B",
+              "x": 81.066,
+              "y": 240
+            },
+            {
+              "kind": "point",
+              "id": "C",
+              "x": 318.934,
+              "y": 240
+            },
+            {
+              "kind": "point",
+              "id": "M",
+              "x": 200,
+              "y": 240
+            },
+            {
+              "kind": "polygon",
+              "id": "board",
+              "points": ["A", "B", "C"]
+            },
+            {
+              "kind": "segment",
+              "id": "AM",
+              "from": "A",
+              "to": "M"
+            },
+            {
+              "kind": "segment",
+              "id": "MC",
+              "from": "M",
+              "to": "C"
+            },
+            {
+              "kind": "angle",
+              "id": "atM",
+              "vertex": "M",
+              "from": "A",
+              "to": "C"
+            },
+            {
+              "kind": "text",
+              "id": "t1",
+              "x": 188,
+              "y": 158
+            },
+            {
+              "kind": "text",
+              "id": "t2",
+              "x": 219,
+              "y": 108
+            },
+            {
+              "kind": "text",
+              "id": "t3",
+              "x": 284.934,
+              "y": 226
+            },
+            {
+              "kind": "text",
+              "id": "t4",
+              "x": 259.467,
+              "y": 256
+            }
+          ],
+          "labels": [
+            {
+              "text": "9",
+              "on": "t1"
+            },
+            {
+              "text": "30°",
+              "on": "t2"
+            },
+            {
+              "text": "60°",
+              "on": "t3"
+            },
+            {
+              "text": "3√3",
+              "on": "t4"
+            }
+          ],
+          "marks": [
+            {
+              "kind": "right_angle",
+              "on": ["atM"]
+            }
+          ]
+        }
+      },
+      {
+        "step": 4,
+        "figure": {
+          "version": "figure-spec/1",
+          "type": "geometry2d",
+          "parts": [
+            {
+              "kind": "text",
+              "id": "corner0",
+              "x": 16,
+              "y": 16
+            },
+            {
+              "kind": "text",
+              "id": "corner1",
+              "x": 384,
+              "y": 284
+            },
+            {
+              "kind": "point",
+              "id": "A",
+              "x": 200,
+              "y": 34
+            },
+            {
+              "kind": "point",
+              "id": "B",
+              "x": 81.066,
+              "y": 240
+            },
+            {
+              "kind": "point",
+              "id": "C",
+              "x": 318.934,
+              "y": 240
+            },
+            {
+              "kind": "point",
+              "id": "M",
+              "x": 200,
+              "y": 240
+            },
+            {
+              "kind": "polygon",
+              "id": "board",
+              "points": ["A", "B", "C"]
+            },
+            {
+              "kind": "segment",
+              "id": "AM",
+              "from": "A",
+              "to": "M"
+            },
+            {
+              "kind": "segment",
+              "id": "MC",
+              "from": "M",
+              "to": "C"
+            },
+            {
+              "kind": "angle",
+              "id": "atM",
+              "vertex": "M",
+              "from": "A",
+              "to": "C"
+            },
+            {
+              "kind": "text",
+              "id": "t1",
+              "x": 188,
+              "y": 158
+            },
+            {
+              "kind": "text",
+              "id": "t2",
+              "x": 219,
+              "y": 108
+            },
+            {
+              "kind": "text",
+              "id": "t3",
+              "x": 284.934,
+              "y": 226
+            },
+            {
+              "kind": "text",
+              "id": "t4",
+              "x": 259.467,
+              "y": 256
+            },
+            {
+              "kind": "text",
+              "id": "t5",
+              "x": 285.467,
+              "y": 129
+            }
+          ],
+          "labels": [
+            {
+              "text": "9",
+              "on": "t1"
+            },
+            {
+              "text": "30°",
+              "on": "t2"
+            },
+            {
+              "text": "60°",
+              "on": "t3"
+            },
+            {
+              "text": "3√3",
+              "on": "t4"
+            },
+            {
+              "text": "6√3",
+              "on": "t5"
+            }
+          ],
+          "marks": [
+            {
+              "kind": "right_angle",
+              "on": ["atM"]
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

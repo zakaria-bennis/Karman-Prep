@@ -20,7 +20,7 @@
 // Every mark is the Library's one green. Every figure is a stand-in (progressBreakdowns.ts).
 import { examName } from "@/lib/exams/placement";
 import { createContext, useContext, type CSSProperties, type ReactNode } from "react";
-import { LevelGem } from "./LevelGem";
+import { CardMark } from "./cards/CardMark";
 import { ringOf, tally } from "./Library";
 import lib from "./library.module.css";
 import {
@@ -30,7 +30,6 @@ import {
   byWeekday,
   daysShown,
   examRows,
-  longestStreak,
   mostMissed,
   paceOf,
   recentGains,
@@ -41,10 +40,10 @@ import {
   type PacePart,
 } from "./progressBreakdowns";
 import { addDays } from "@/lib/dates/calendar-days";
-import { dateOf, streak, type DayLog, type Student } from "./progressData";
+import { dateOf, streakOf, type DayLog, type Student } from "./progressData";
 import styles from "./progressDetails.module.css";
 import { clock, minSec, type StatKey } from "./progressStats";
-import { LEVELS, SECTIONS } from "./skills72";
+import { LEVELS, SECTIONS, TOP } from "./skills72";
 import { usePortalData, useSkills } from "./portalData";
 
 /** Panes still drawn from stand-in breakdowns (progressBreakdowns.ts), not the student's own answers:
@@ -218,7 +217,7 @@ function SkillRow({
     <li>
       <button type="button" className={styles.skill} onClick={() => onSkill(found)}>
         <span>{found.skill.name}</span>
-        {level !== undefined && <LevelGem level={level} size={26} label />}
+        {level !== undefined && <CardMark level={level} size={26} label />}
         <b>{level === undefined ? value : LEVELS[level]}</b>
         <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
           <path d="M9.500 6.500l5.500 5.500-5.500 5.500" />
@@ -322,11 +321,11 @@ export default function Details({
                   <div
                     className={lib.ring}
                     role="img"
-                    aria-label={`${counts[3]} of ${skills.length}`}
+                    aria-label={`${counts[TOP]} of ${skills.length}`}
                   >
                     <i style={{ background: ringOf(counts) }} />
                     <p>
-                      <b>{counts[3]}</b>
+                      <b>{counts[TOP]}</b>
                       of {skills.length}
                     </p>
                   </div>
@@ -414,6 +413,7 @@ export default function Details({
     );
   }
 
+  const run = streakOf(student, logs);
   // days practiced: the last 100 days, 200 days or year, a column a week, today the last square
   const shownDays = daysShown(student);
   const firstDay = to - (shownDays.many - 1);
@@ -450,8 +450,8 @@ export default function Details({
       </Pane>
       <Pane title="Streaks">
         <div className={styles.facts}>
-          <Fact value={daysOf(streak(logs))} label="Current" />
-          <Fact value={daysOf(longestStreak(logs))} label="Longest" />
+          <Fact value={daysOf(run.current)} label="Current" />
+          <Fact value={daysOf(run.longest)} label="Longest" />
         </div>
         <Fact value={`${best.name}s`} label="Best weekday" />
       </Pane>

@@ -22,9 +22,9 @@ import {
   sittingState,
   startExam,
   submitModule,
-  type ExamList,
   type SittingView,
 } from "@/lib/exams/service";
+import { examToFix, type ExamsPage } from "@/lib/exams/left-to-fix";
 import { deleteSitting, findSitting, storeTimeZone } from "@/lib/exams/store";
 
 export type ExamActionResult<T> =
@@ -90,12 +90,13 @@ const answersSchema = z
 
 export async function actionExamList(input: {
   timeZone: string | null;
-}): Promise<ExamActionResult<ExamList>> {
+}): Promise<ExamActionResult<ExamsPage>> {
   return wrap(async () => {
     const id = await student();
     const zone = zoneSchema.parse(input.timeZone);
     if (zone) await storeTimeZone(id, zone);
-    return examList(id, await examAccess(id), new Date());
+    const list = await examList(id, await examAccess(id), new Date());
+    return { ...list, fix: list.hold?.why === "week" ? await examToFix(id, list.exams) : null };
   });
 }
 

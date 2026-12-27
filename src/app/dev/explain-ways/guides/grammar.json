@@ -1,0 +1,99 @@
+{
+  "name": "Grammar",
+  "title": "Subject and verb",
+  "subject": "reading",
+  "skill": "rw-subject-verb-agreement",
+  "text": "Which choice completes the text so that it conforms to the conventions of Standard English?",
+  "extra": {
+    "passage": "The collection of antique maps in the library's two basement rooms ______ visitors from across the state. Many of them come to see a chart of the coast drawn in 1714.",
+    "passage_intro": null
+  },
+  "choices": ["attracts", "attract", "have attracted", "are attracting"],
+  "correct": "A",
+  "picked": "B",
+  "guide": {
+    "v": 2,
+    "parts": {
+      "who": {
+        "in": "text",
+        "words": "The collection"
+      },
+      "between": {
+        "in": "text",
+        "words": "of antique maps in the library's two basement rooms"
+      }
+    },
+    "wrong": [
+      {
+        "answer": "B",
+        "say": "“Attract” is a plural verb, but the subject of this sentence, “collection,” is singular. The plural noun “rooms” sits right before the blank, which makes “attract” sound correct, but “rooms” is inside a phrase that describes the collection.",
+        "tint": {
+          "who": "good"
+        },
+        "labels": {
+          "who": "singular",
+          "blank": "plural"
+        },
+        "fill": "attract"
+      },
+      {
+        "answer": "C",
+        "say": "“Have attracted” is a plural verb, but the subject of this sentence, “collection,” is singular. “Have attracted” would agree with “maps” or “rooms,” but both nouns are inside phrases that describe the collection.",
+        "tint": {
+          "who": "good"
+        },
+        "labels": {
+          "who": "singular",
+          "blank": "plural"
+        },
+        "fill": "have attracted"
+      },
+      {
+        "answer": "D",
+        "say": "“Are attracting” is a plural verb, but the subject of this sentence, “collection,” is singular. “Are attracting” would agree with “maps” or “rooms,” but both nouns are inside phrases that describe the collection.",
+        "tint": {
+          "who": "good"
+        },
+        "labels": {
+          "who": "singular",
+          "blank": "plural"
+        },
+        "fill": "are attracting"
+      }
+    ],
+    "steps": [
+      {
+        "say": "First, find the subject, the noun that the verb must agree with. The subject is “collection.” A collection can hold many maps, but the word names one group, so the subject is singular.",
+        "tint": {
+          "who": "good"
+        },
+        "labels": {
+          "who": "singular"
+        }
+      },
+      {
+        "say": "The words “of antique maps in the library's two basement rooms” are prepositional phrases that describe the collection. A noun inside a prepositional phrase cannot be the subject.",
+        "tint": {
+          "who": "good"
+        },
+        "gray": ["between"],
+        "labels": {
+          "who": "singular"
+        }
+      },
+      {
+        "say": "Without the prepositional phrases, the sentence reads “The collection attracts visitors.” A singular subject needs a singular verb, so “attracts” is correct.",
+        "tint": {
+          "who": "good"
+        },
+        "gray": ["between"],
+        "labels": {
+          "who": "singular",
+          "blank": "singular"
+        },
+        "fill": "attracts"
+      }
+    ],
+    "next": "When the choices are different forms of the same verb, find the subject first. A noun inside a prepositional phrase, such as “of the maps,” is never the subject."
+  }
+}

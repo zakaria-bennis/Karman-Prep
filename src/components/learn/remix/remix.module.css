@@ -1,51 +1,63 @@
-/* "Try one like it" under a missed question's explanation (RemixButton.tsx), in the quiz's own colours
-   where it sits in the quiz and the portal's where it sits in the mistakes. */
-.row {
-  --ink: var(--quiz-text, var(--kp-ink, currentColor));
-  --quiet: var(--quiz-text-muted, var(--kp-mute, currentColor));
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 16px;
+/* "Try one like it" under a missed question's explanation (AgainButton.tsx): a pane of the page's own glass
+   in green, in the quiz's colours where it sits in the quiz and the portal's where it sits in the mistakes. */
+.place {
+  min-width: 0;
 }
-/* two classes: the portal's pages clear every button's own look with one */
-.row .button {
-  display: inline-flex;
+.place .again {
+  --ink: var(--quiz-text, var(--kp-ink, currentColor));
+  display: flex;
+  width: 100%;
+  min-height: 60px;
   align-items: center;
-  gap: 12px;
-  min-height: 44px;
-  padding: 0 20px;
-  border: 1px solid color-mix(in srgb, var(--ink) 24%, transparent);
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--ink) 8%, transparent);
+  gap: 18px;
+  padding: 8px 20px;
+  border: 0;
+  border-radius: 16px;
+  background: color-mix(in srgb, #22c36b 34%, var(--quiz-panel, transparent));
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  backdrop-filter: blur(14px) saturate(1.4);
+  box-shadow:
+    0 2px 8px rgb(24 28 58 / 0.12),
+    inset 0 0 0 1px color-mix(in srgb, var(--ink) 20%, transparent);
   color: var(--ink);
   font: inherit;
-  font-size: 16px;
-  font-weight: 600;
-  line-height: 1.2;
+  text-align: left;
   cursor: pointer;
-  transition:
-    background-color var(--t-ui, 160ms) var(--out, ease-out),
-    border-color var(--t-ui, 160ms) var(--out, ease-out),
-    transform var(--t-press, 120ms) var(--out, ease-out);
+  perspective: 500px;
+  transition: background-color 160ms ease-out;
+}
+.place .again[aria-busy] {
+  cursor: default;
 }
 @media (hover: hover) and (pointer: fine) {
-  .row .button:hover {
-    background: color-mix(in srgb, var(--ink) 14%, transparent);
+  .place .again:not([aria-busy]):hover {
+    background: color-mix(in srgb, #22c36b 46%, var(--quiz-panel, transparent));
   }
 }
-.row .button:active {
-  transform: scale(0.97);
+.place .again:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
 }
-.row .button[aria-busy] {
-  cursor: default;
-  border-color: transparent;
+.card {
+  display: grid;
+  flex: none;
+  filter: drop-shadow(0 4px 6px rgb(0 0 0 / 0.25));
 }
-/* it has come: the one thing here worth pressing */
-.row .button[data-ready] {
-  border-color: transparent;
-  background: var(--quiz-accent, var(--kp-go, #f9b548));
-  color: var(--quiz-on-accent, var(--kp-on-go, #24160a));
+.words {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+.words b {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.words small {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.35;
+  opacity: 0.9;
 }
 .note,
 .failed {
@@ -57,41 +69,4 @@
 .failed {
   font-size: 16px;
   color: inherit;
-}
-
-/* a line writing itself */
-.writing {
-  flex: none;
-}
-.writing path {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-dasharray: 1;
-  animation: write 2.4s cubic-bezier(0.45, 0, 0.55, 1) infinite;
-}
-.writing[data-still] path {
-  animation: none;
-}
-@keyframes write {
-  0% {
-    stroke-dashoffset: 1;
-    opacity: 1;
-  }
-  62%,
-  80% {
-    stroke-dashoffset: 0;
-    opacity: 1;
-  }
-  100% {
-    stroke-dashoffset: 0;
-    opacity: 0;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .writing path {
-    animation: none;
-  }
 }

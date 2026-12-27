@@ -45,7 +45,7 @@ const SUPA_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const R2_ACCOUNT = process.env.R2_ACCOUNT_ID;
 const R2_KEY = process.env.R2_ACCESS_KEY_ID;
 const R2_SECRET = process.env.R2_SECRET_ACCESS_KEY;
-const R2_BUCKET = process.env.R2_BUCKET_NAME;
+const R2_BUCKET = "karmanprep-imports"; // private: import files never go into the public picture storage
 
 const missing = [
   ["NEXT_PUBLIC_SUPABASE_URL", SUPA_URL],
@@ -53,7 +53,6 @@ const missing = [
   ["R2_ACCOUNT_ID", R2_ACCOUNT],
   ["R2_ACCESS_KEY_ID", R2_KEY],
   ["R2_SECRET_ACCESS_KEY", R2_SECRET],
-  ["R2_BUCKET_NAME", R2_BUCKET],
 ]
   .filter(([, v]) => !v)
   .map(([k]) => k);

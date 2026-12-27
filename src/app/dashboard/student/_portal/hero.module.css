@@ -1,37 +1,29 @@
 /*
- * The Library's hero: a stage that fills what is left of the screen, the scene drawn on one canvas, and
- * the two choices as buttons over it. Each choice carries a small glass plaque with its name and its
- * progress in one colour, gold.
+ * The Library's first screen: a stage that fills the screen, the scene drawn on it (heroes/splitSky.ts), and over
+ * each half a glass sign: the subject and its progress, which open its skills, and the set to do next with Start.
+ * The half itself is a button too, for the subject's whole library. The page's own scene shows through the glass.
  * Tall stage (phone): the two halves are stacked. Wide stage (desktop): they stand side by side.
  */
 .hero {
-  /* light mode: deep evergreen, which reads on warm glass; dark mode and the night sign: marigold */
-  --gold: #0a5a43;
-  --gold-glow: rgb(10 90 67 / 0.35);
-  --l0: rgb(29 26 34 / 0.2);
+  --gold: #ffd56a;
+  --gold-glow: rgb(255 213 106 / 0.6);
+  --edge: rgb(255 255 255 / 0.22);
   /* it fills the whole screen; only the menu lies over it (founder, 2026-11-15) */
   position: fixed;
   inset: 0;
   z-index: 1;
-  border-radius: 0;
+  overflow: clip;
   touch-action: pan-y pinch-zoom; /* two fingers still zoom the page */
 }
 
-/* until its sky is drawn the hero is see-through, and the page held under it takes the taps */
+/* until its scene is drawn the hero is see-through, and the page held under it takes the taps */
 .hero:not([data-ready]) {
   pointer-events: none;
-}
-
-:global([data-kp-mode="dark"]) .hero {
-  --gold: #ffd56a;
-  --gold-glow: rgb(255 213 106 / 0.6);
-  --l0: rgb(246 241 231 / 0.24);
 }
 
 .canvas {
   position: absolute;
   inset: 0;
-  border-radius: inherit;
   overflow: hidden;
   opacity: 0;
   transition: opacity 0.25s var(--out);
@@ -41,18 +33,6 @@
   opacity: 1;
 }
 
-/* chosen: the rim, the shadow and the two signs give way as the sky opens onto the Library */
-.hero[data-leaving] .plaque {
-  opacity: 0;
-  transform: translateY(16px) scale(0.96);
-  filter: blur(8px);
-  transition:
-    opacity 0.45s var(--out),
-    transform 0.45s var(--out),
-    filter 0.45s var(--out);
-}
-
-/* the page's name is part of the scene, on the dusk sky */
 /* the name and the two signs come up with the scene, not before it */
 .heading,
 .plaque {
@@ -65,12 +45,19 @@
   transition: opacity 0.4s var(--out) 0.3s;
 }
 
-.hero[data-ready][data-leaving] .heading,
-.hero[data-ready][data-leaving] .plaque {
+/* a subject is open, or chosen: the signs give way to it */
+.hero[data-ready][data-inside] :is(.heading, .plaque),
+.hero[data-ready][data-leaving] :is(.heading, .plaque) {
   opacity: 0;
-  transition-delay: 0s;
+  transition: opacity 0.3s var(--out);
 }
 
+.hero[data-leaving] > :last-child:not(.picks) {
+  opacity: 0;
+  transition: opacity 0.35s var(--out);
+}
+
+/* the page's name is part of the scene, on the evening sky */
 .heading {
   position: absolute;
   z-index: 1;
@@ -82,17 +69,12 @@
   letter-spacing: -0.02em;
   text-shadow: 0 0 24px rgb(255 240 220 / 0.8);
   pointer-events: none;
-  transition: opacity 0.3s var(--out);
 }
 
 /* no WebGL: the portal's own dark film is what shows, so the name is pale on it */
 :global([data-kp-mode="dark"]) .hero[data-plain] .heading {
   color: #f6f1e7;
   text-shadow: none;
-}
-
-.hero[data-leaving] .heading {
-  opacity: 0;
 }
 
 .picks {
@@ -103,103 +85,116 @@
   grid-template-rows: 1fr 1fr;
 }
 
-.hero .pick {
+.half {
+  position: relative;
   display: grid;
   align-content: end;
   justify-items: start;
   min-width: 0;
-  padding: 12px;
-  border-radius: 36px;
-  text-align: left;
+  padding: 0 16px 40px;
 }
 
-.plaque {
-  display: grid;
-  gap: 4px;
-  max-width: 100%;
-  padding: 10px 14px 12px;
-  border-radius: 18px;
-  background: var(--glass);
-  -webkit-backdrop-filter: var(--frost);
-  backdrop-filter: var(--frost);
-  box-shadow:
-    var(--lift),
-    inset 0 0 0 1px var(--glass-edge),
-    inset 0 1px 0 1px var(--glass-shine);
-  transition: transform 0.5s cubic-bezier(0.3, 1.6, 0.45, 1);
+/* the whole half, under its sign */
+.hero .pick {
+  position: absolute;
+  inset: 0;
 }
 
-/* a sign never crosses the seam (founder, 2026-11-15), and it is small, so the subject keeps the
-   middle of its half. On a tablet both signs sit at the foot of their halves; the book stands above its
-   sign and never under it. */
-.hero .pick[data-side="0"] {
-  /* at the foot of its half, lifted clear of the seam, which slopes up to the right */
-  padding-bottom: 40px;
-}
-
-/* the Math sign lies on the night, so it is dark glass with pale words in either mode */
-.pick[data-side="1"] .plaque {
-  --gold: #ffd56a;
-  --gold-glow: rgb(255 213 106 / 0.6);
-  --l0: rgb(246 241 231 / 0.26);
-  background: rgb(12 14 34 / 0.5);
-  color: #f6f1e7;
-  box-shadow:
-    0 18px 44px -18px rgb(0 0 0 / 0.7),
-    inset 0 0 0 1px rgb(255 255 255 / 0.2),
-    inset 0 1px 0 1px rgb(255 255 255 / 0.22);
-}
-
-.pick:active .plaque {
-  transform: scale(0.96);
-}
-/* not the phone press dim (touch.css): on this half-screen button it turned the frosted plaque gray
-   (seen in the iOS simulator, 2026-12-04); the plaque's own press above is enough */
+/* not the phone press dim (touch.css): on this half-screen button it turned the frosted sign gray
+   (seen in the iOS simulator, 2026-12-04) */
 .hero .pick:active {
   filter: none;
 }
 
-@media (hover: hover) and (pointer: fine) {
-  .pick:hover .plaque,
-  .pick:focus-visible .plaque {
-    transform: translateY(-4px) scale(1.03);
-  }
+.plaque {
+  position: relative;
+  display: grid;
+  gap: 12px;
+  width: 100%;
+  max-width: 460px;
+  padding: 14px 14px 14px 18px;
+  border-radius: 24px;
+  color: #fff;
+  /* clear enough to see the scene through (founder, 2026-12-23); what is behind it is darkened, not hidden, so the
+     words keep their contrast */
+  background: rgb(66 34 52 / 0.4);
+  -webkit-backdrop-filter: blur(5px) brightness(0.62) saturate(1.35);
+  backdrop-filter: blur(5px) brightness(0.62) saturate(1.35);
+  box-shadow:
+    0 18px 44px -18px rgb(0 0 0 / 0.6),
+    inset 0 0 0 1px var(--edge);
+}
+
+.half[data-side="1"] .plaque {
+  background: rgb(10 14 36 / 0.36);
+}
+
+/* the subject and its progress */
+.words {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 10px;
 }
 
 .name {
-  font: 700 18px/1.15 var(--font-sans);
-  letter-spacing: -0.01em;
+  margin: 0;
+  font: 700 20px/1.15 var(--font-sans);
+  letter-spacing: -0.015em;
 }
 
 .meta {
-  font-size: 12px;
+  margin: 0;
+  font-size: 13px;
   font-weight: 500;
-}
-
-.meta b {
-  font-size: 15px;
-  font-weight: 600;
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 
-/* progress in one colour: a gold line that fills */
-.band {
-  display: block;
-  width: 132px;
-  max-width: 100%;
-  height: 5px;
-  border-radius: 3px;
-  background: var(--l0);
+.meta b {
+  font-weight: 700;
 }
 
-.band i {
-  display: block;
-  height: 100%;
-  border-radius: 3px;
-  background: var(--gold);
-  box-shadow: 0 0 12px var(--gold-glow);
+/* the other two ways in: its skills by domain, and everything it has */
+.ways {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.ways > * {
+  --ink: #fff;
+  --lens-edge: rgb(255 255 255 / 0.42);
+  padding: 0 8px;
+}
+
+/* where the skills stand: one line cut by level, that fills */
+.band {
+  display: flex;
+  flex: 1 0 100%;
+  height: 7px;
+  overflow: hidden;
+  border-radius: 3.5px;
+  background: rgb(255 255 255 / 0.26);
   transform-origin: 0 50%;
   animation: fill 1.2s var(--out) 0.5s both;
+}
+
+.band [data-level="4"] {
+  background: var(--level-platinum);
+}
+
+.band [data-level="3"] {
+  background: var(--level-gold);
+}
+
+.band [data-level="2"] {
+  background: var(--level-silver);
+}
+
+.band [data-level="1"] {
+  background: var(--level-bronze);
 }
 
 @keyframes fill {
@@ -208,27 +203,18 @@
   }
 }
 
-/* the words of a sign, and the round arrow a phone shows beside them */
-.words {
-  display: grid;
-  gap: inherit;
-  min-width: 0;
-}
-
-.go {
-  display: none;
-}
-
-/* On a phone (founder, 2026-12-08, mockup A): Safari's own bar, at the foot or the top of the screen,
-   covered the small name signs that sat at the screen's edges, leaving a picture that said nothing. Each
-   half now carries a large sign in the middle band of its own half, far from both edges and clear of
-   the seam, with its count, its gold line and a round arrow. The stage is laid out on the small
-   viewport (svh), the part of the screen no browser bar ever covers, so the two halves and the seam
-   split what the student can see. */
+/* On a phone (founder, 2026-12-08): Safari's own bar, at the foot or the top of the screen, covered signs that sat
+   at the screen's edges. The stage is laid out on the small viewport (svh), the part of the screen no browser bar
+   ever covers, so the two halves and the seam split what the student can see. */
 @media (max-width: 699px) and (orientation: portrait) {
   .hero {
-    /* below the small viewport, when Safari's bar folds away: the night's own ground */
-    background: #0b0d20;
+    /* below the small viewport, when Safari's bar folds away: the lake's own dark */
+    background: #0f1430;
+  }
+
+  /* chosen: the land opens onto the page behind, so nothing stands between them */
+  .hero[data-leaving] {
+    background: none;
   }
 
   .canvas,
@@ -237,99 +223,15 @@
     height: calc(100svh / var(--text-k, 1));
   }
 
-  .hero .pick {
-    justify-items: stretch;
-    padding: 0 24px;
-    border-radius: 0;
-  }
-
   /* the seam slopes up to the right, 13.45% of the screen's width above the middle at the right edge
-     (splitSky.ts: normal 0.26, -0.966); each sign keeps 24px clear of it */
-  .hero .pick[data-side="0"] {
-    align-content: end;
-    padding-bottom: calc(13.45vw + 24px);
+     (splitSky.ts: normal 0.26, -0.966); a sign never crosses it (founder, 2026-11-15) */
+  .half[data-side="0"] {
+    padding-bottom: calc(13.45vw + 12px);
   }
 
-  .hero .pick[data-side="1"] {
-    align-content: center;
-    padding-top: calc(13.45vw + 24px);
+  .half[data-side="1"] {
     /* clear of the portal's bar */
-    padding-bottom: calc(max(12px, env(safe-area-inset-bottom)) + 76px + 16px);
-  }
-
-  .hero .plaque {
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    column-gap: 14px;
-    gap: 0;
-    padding: 14px 14px 15px 20px;
-    border-radius: 24px;
-  }
-
-  /* the dusk sign is a warm dark glass with pale words, as the night's is */
-  .pick[data-side="0"] .plaque {
-    --gold: #ffd56a;
-    --gold-glow: rgb(255 213 106 / 0.6);
-    --l0: rgb(255 255 255 / 0.26);
-    background: rgb(84 46 74 / 0.62);
-    color: #fff;
-    box-shadow:
-      0 18px 44px -18px rgb(0 0 0 / 0.55),
-      inset 0 0 0 1px rgb(255 255 255 / 0.2),
-      inset 0 1px 0 1px rgb(255 255 255 / 0.22);
-  }
-
-  .hero .name {
-    font-size: 25px;
-    line-height: 1.1;
-    letter-spacing: -0.015em;
-    overflow-wrap: anywhere;
-  }
-
-  .hero .meta {
-    margin-top: 6px;
-    font-size: 14px;
-  }
-
-  .hero .meta b {
-    font-size: 16px;
-    font-weight: 700;
-  }
-
-  .hero .band {
-    width: auto;
-    height: 6px;
-    margin-top: 10px;
-  }
-
-  .go {
-    display: grid;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    border-radius: 50%;
-    background: rgb(255 255 255 / 0.94);
-  }
-
-  .go svg {
-    width: 18px;
-    height: 18px;
-    stroke: #1d1b2b;
-    stroke-width: 2.4;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
-
-  /* the button is half the screen here, so the shell's keyboard ring would only show as a line along
-     the seam: the ring goes round the sign itself. (The selector is this long to outrank the kit's
-     own ring, `:root:not([data-kp-look="painted"]) .kp-shell :focus-visible`.) */
-  .hero .picks button.pick:focus-visible {
-    outline: none;
-  }
-
-  .hero .picks button.pick:focus-visible .plaque {
-    outline: 3px solid #fffaf3;
-    outline-offset: 2px;
+    padding-bottom: calc(max(12px, env(safe-area-inset-bottom)) + 76px + 14px);
   }
 
   /* no WebGL: the stage is the plain night above, so the heading is pale */
@@ -341,78 +243,115 @@
 
 /* A short phone screen (an iPhone SE in Safari leaves about 550px): the signs tighten, so each still
    stands clear of the seam and of the portal's bar. */
-@media (max-width: 699px) and (orientation: portrait) and (max-height: 640px) {
-  .hero .pick[data-side="0"] {
-    padding-bottom: calc(13.45vw + 14px);
+@media (max-width: 699px) and (orientation: portrait) and (max-height: 700px) {
+  .heading {
+    top: 12px;
+    font-size: 26px;
   }
 
-  .hero .pick[data-side="1"] {
-    padding-top: calc(13.45vw + 14px);
-    padding-bottom: calc(max(12px, env(safe-area-inset-bottom)) + 76px + 10px);
+  .half[data-side="0"] {
+    padding-bottom: calc(13.45vw + 6px);
   }
 
-  .hero .plaque {
-    padding: 10px 12px 11px 16px;
+  .half[data-side="1"] {
+    padding-bottom: calc(max(12px, env(safe-area-inset-bottom)) + 76px + 8px);
+  }
+
+  .plaque {
+    gap: 8px;
+    padding: 10px 12px 10px 16px;
     border-radius: 20px;
   }
 
-  .hero .name {
-    font-size: 21px;
+  .name {
+    font-size: 18px;
   }
 
-  .hero .meta {
-    margin-top: 4px;
-    font-size: 13px;
+  .words {
+    gap: 6px 8px;
+  }
+}
+
+/* Shorter still (an iPhone SE or mini in Safari): the two other ways in stand beside the subject's name, and its
+   count waits on its skills page, so the lower sign keeps clear of the seam. */
+@media (max-width: 699px) and (orientation: portrait) and (max-height: 655px) {
+  .plaque {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    padding: 8px 10px 10px 16px;
   }
 
-  .hero .meta b {
+  .meta,
+  .band {
+    display: none;
+  }
+
+  .name {
+    font-size: 17px;
+    line-height: 1.1;
+  }
+
+  .ways {
+    grid-row: 1;
+    grid-column: 2;
+    grid-template-columns: auto auto;
+    gap: 6px;
+  }
+
+  .ways > * {
+    padding: 0 10px;
     font-size: 15px;
   }
 
-  .hero .band {
-    margin-top: 8px;
+  .plaque > :nth-child(2) {
+    grid-column: 1 / -1;
+    padding-top: 8px;
+  }
+}
+
+@media (max-width: 359px) and (orientation: portrait) and (max-height: 655px) {
+  .plaque {
+    padding-left: 12px;
   }
 
-  .go {
-    width: 40px;
-    height: 40px;
+  .ways > * {
+    padding: 0 7px;
   }
 }
 
 /* Too short for two halves (a small phone with the page zoomed in): the signs stack under the heading
    and the stage scrolls, so nothing ever sits under the bar. */
-@media (max-width: 699px) and (orientation: portrait) and (max-height: 470px) {
+@media (max-width: 699px) and (orientation: portrait) and (max-height: 530px) {
   .picks {
     display: flex;
     flex-direction: column;
     gap: 10px;
     box-sizing: border-box;
-    padding: 60px 0 calc(max(12px, env(safe-area-inset-bottom)) + 76px + 12px);
+    padding: 52px 0 calc(max(12px, env(safe-area-inset-bottom)) + 76px + 12px);
     overflow-y: auto;
     overscroll-behavior: contain;
   }
 
-  .hero .pick,
-  .hero .pick[data-side="0"],
-  .hero .pick[data-side="1"] {
+  .half,
+  .half[data-side="0"],
+  .half[data-side="1"] {
     display: block;
     flex: none;
     padding: 0 14px;
   }
 
-  /* either sign may now lie on the dusk or on the night: both are dark enough for pale words */
-  .pick[data-side="1"] .plaque {
-    background: rgb(12 14 34 / 0.78);
-  }
-
-  .hero .name {
-    font-size: 19px;
+  /* either sign may now lie on the evening or on the night: both are dark enough for pale words */
+  .half .plaque,
+  .half[data-side="1"] .plaque {
+    background: rgb(12 14 34 / 0.8);
   }
 }
 
 @media (min-width: 960px) and (hover: hover) {
   .picks {
     inset: 0 0 0 84px;
+    grid-template-rows: 1fr;
+    grid-template-columns: 1fr 1fr;
   }
 
   .heading {
@@ -421,28 +360,20 @@
     font-size: 52px;
   }
 
-  .picks {
-    grid-template-rows: 1fr;
-    grid-template-columns: 1fr 1fr;
-  }
-
-  .hero .pick {
-    padding: 20px;
-  }
-
   /* on a desktop both signs sit at the foot of their halves, each well clear of the seam */
-  .hero .pick[data-side="0"] {
-    padding-bottom: 20px;
+  .half {
+    padding: 0 20px 20px;
   }
 
-  .hero .pick[data-side="1"] {
-    padding-left: 132px;
+  .half[data-side="1"] {
+    padding: 0 24px 20px 120px;
   }
 
   .plaque {
-    gap: 6px;
-    padding: 14px 18px 16px;
-    border-radius: 22px;
+    gap: 16px;
+    width: min(440px, 100%);
+    padding: 18px 18px 18px 22px;
+    border-radius: 26px;
   }
 
   .name {
@@ -452,22 +383,10 @@
   .meta {
     font-size: 15px;
   }
-
-  .meta b {
-    font-size: 18px;
-  }
-
-  .band {
-    width: 190px;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .band i {
     animation: none;
-  }
-
-  .plaque {
-    transition: none;
   }
 }

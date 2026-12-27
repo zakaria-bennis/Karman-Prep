@@ -20,33 +20,6 @@
   --cr-crowd: rgb(255 255 255 / 0.45);
 }
 
-.results .x {
-  position: absolute;
-  top: -6px;
-  right: -6px;
-  z-index: 1;
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border: 1px solid var(--line, rgb(127 127 127 / 0.3));
-  border-radius: 50%;
-  background: rgb(127 127 127 / 0.12);
-  color: inherit;
-  cursor: pointer;
-}
-.x svg {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2.2;
-  stroke-linecap: round;
-}
-@media (hover: hover) {
-  .results .x:hover {
-    background: rgb(127 127 127 / 0.22);
-  }
-}
-
 .list {
   display: grid;
   margin: 0;
@@ -75,7 +48,6 @@
   gap: 10px;
   align-items: center;
   margin: 0 0 14px;
-  padding-right: 48px;
 }
 .head b {
   font-size: 18px;
@@ -172,36 +144,10 @@
   opacity: 0.85;
 }
 
-.acts {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-  align-items: stretch;
-  margin-top: 4px;
-}
-.acts > button {
-  justify-content: center;
-}
-.results .leave {
-  min-height: 52px;
-  border: 1px solid var(--line, rgb(127 127 127 / 0.3));
-  border-radius: 16px;
-  background: rgb(127 127 127 / 0.12);
-  color: inherit;
-  font: inherit;
-  font-size: 17px;
-  font-weight: 800;
-  cursor: pointer;
-}
-@media (hover: hover) {
-  .results .leave:hover {
-    background: rgb(127 127 127 / 0.22);
-  }
-}
-
 /* the multiplier, rolling */
 .roll {
   display: flex;
+  justify-content: center;
   margin: 0;
   font-size: 40px;
   font-weight: 900;

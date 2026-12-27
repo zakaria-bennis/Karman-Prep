@@ -1,0 +1,105 @@
+{
+  "name": "Main idea",
+  "title": "Main idea",
+  "subject": "reading",
+  "skill": "rw-main-idea",
+  "text": "Which choice best states the main idea of the text?",
+  "extra": {
+    "passage_intro": null,
+    "passage": "The following text is from Lena Adwick's 2011 novel The Morning Ferry.\n\nBefore the ferry sailed, Captain Osei walked the deck twice. She tugged at each knot, though her crew had tied them; she counted the life vests, though the number was painted on the locker; and she called the harbor for a forecast that had not changed since breakfast. When a passenger asked whether something was wrong, she laughed. “Nothing is wrong,” she said. “That is what I'm checking.”"
+  },
+  "choices": [
+    "Captain Osei doubts that her crew can tie the ropes securely.",
+    "Captain Osei fears that the weather will turn before the ferry sails.",
+    "Captain Osei makes sure that all is well even when nothing seems wrong.",
+    "Captain Osei inspects the ferry carefully but hides a problem from a passenger."
+  ],
+  "correct": "C",
+  "picked": "A",
+  "guide": {
+    "v": 2,
+    "parts": {
+      "knot": {
+        "in": "text",
+        "words": "She tugged at each knot"
+      },
+      "tied": {
+        "in": "text",
+        "words": "though her crew had tied them"
+      },
+      "vests": {
+        "in": "text",
+        "words": "she counted the life vests"
+      },
+      "painted": {
+        "in": "text",
+        "words": "though the number was painted on the locker"
+      },
+      "harbor": {
+        "in": "text",
+        "words": "she called the harbor for a forecast"
+      },
+      "same": {
+        "in": "text",
+        "words": "had not changed since breakfast"
+      },
+      "laughed": {
+        "in": "text",
+        "words": "she laughed"
+      },
+      "nothing": {
+        "in": "text",
+        "words": "“Nothing is wrong,” she said. “That is what I'm checking.”"
+      }
+    },
+    "wrong": [
+      {
+        "answer": "A",
+        "say": "The captain tugs at the knots, but the passage never says that she doubts her crew. She also counts the life vests and calls the harbor, and neither check has anything to do with tying ropes.",
+        "tint": {
+          "knot": "bad"
+        }
+      },
+      {
+        "answer": "B",
+        "say": "The captain calls for a forecast, but the passage never says that she expects bad weather, and she laughs when a passenger asks whether something is wrong. Choice B also leaves out the knots and the life vests.",
+        "tint": {
+          "harbor": "bad",
+          "laughed": "bad"
+        }
+      },
+      {
+        "answer": "D",
+        "say": "Choice D is half right, because the captain does inspect the ferry carefully. The passage never mentions a problem, however, so nothing suggests that the captain is hiding one when she says, “Nothing is wrong.”",
+        "tint": {
+          "nothing": "bad"
+        }
+      }
+    ],
+    "steps": [
+      {
+        "say": "Start by listing the captain's three checks: she tugs at each knot, counts the life vests, and calls the harbor for a forecast.",
+        "tint": {
+          "knot": "good",
+          "vests": "good",
+          "harbor": "good"
+        }
+      },
+      {
+        "say": "Next, read the detail that follows each check. The crew had already tied the knots, the number of life vests was painted on the locker, and the forecast had not changed since breakfast, so none of the three checks seemed necessary.",
+        "tint": {
+          "tied": "good",
+          "painted": "good",
+          "same": "good"
+        }
+      },
+      {
+        "say": "The captain then tells the passenger, “Nothing is wrong,” and adds, “That is what I'm checking.” Choice C states the same idea: the captain makes sure that all is well even when nothing seems wrong.",
+        "tint": {
+          "nothing": "good"
+        }
+      }
+    ],
+    "next": "A main idea has to fit the whole passage, so reject any choice that fits only one detail."
+  }
+}

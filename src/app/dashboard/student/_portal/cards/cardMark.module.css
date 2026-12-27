@@ -1,0 +1,39 @@
+/* A small blank card in its metal (CardMark.tsx): one plain piece with a band of light across it, and nothing drawn
+   inside it (founder, 2026-12-24: "It should just be one rectangle piece"). */
+.mark {
+  --metal: transparent;
+  --lit: transparent;
+  --rim: color-mix(in srgb, currentColor 46%, transparent);
+  position: relative;
+  display: inline-block;
+  flex: none;
+  aspect-ratio: 5 / 7;
+  border-radius: 14% / 10%;
+  background: linear-gradient(118deg, var(--metal) 26%, var(--lit) 47%, var(--metal) 66%);
+  box-shadow: inset 0 0 0 1px var(--rim);
+  vertical-align: middle;
+}
+
+.mark[data-level="1"] {
+  --metal: var(--metal-bronze);
+  --lit: #e3ab81;
+  --rim: #6d3d1c;
+}
+
+.mark[data-level="2"] {
+  --metal: var(--metal-silver);
+  --lit: #f4f7fb;
+  --rim: #66707f;
+}
+
+.mark[data-level="3"] {
+  --metal: var(--metal-gold);
+  --lit: #ffe9a6;
+  --rim: #875a0c;
+}
+
+.mark[data-level="4"] {
+  --metal: var(--metal-platinum);
+  --lit: #a9d6ff;
+  --rim: #e3ebf6;
+}

@@ -4,6 +4,7 @@ import "server-only";
  * browser. Tests pass a fake `ask`, so no test calls the API.
  */
 import Anthropic from "@anthropic-ai/sdk";
+import { noteClaude } from "@/lib/ai/ledger";
 import { karmanFacts } from "@/lib/chat-assistant/facts";
 import {
   SITE_ASK_MODEL,
@@ -38,6 +39,7 @@ const askClaude: AskSite = async (system, messages) => {
     system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
     messages,
   });
+  await noteClaude("site-ask", response);
   if (response.stop_reason === "refusal" || response.stop_reason === "max_tokens") {
     console.error("[site-ask] no answer:", response.stop_reason);
     return null;

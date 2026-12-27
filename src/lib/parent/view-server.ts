@@ -42,6 +42,7 @@ import {
 import { payPath, payToken } from "@/lib/checkout/pay-link";
 import { offersPro } from "@/lib/portal/locks";
 import { dayView, type DayView } from "./today";
+import { LEVEL_NAMES, TOP_LEVEL, clampLevel72 } from "@/lib/play/mastery";
 import { SKILLS72 } from "@/lib/skills/ids72";
 import { proficientEachDay, raised } from "@/lib/skills/moves";
 import { readMoves } from "@/lib/skills/moves-server";
@@ -275,7 +276,7 @@ async function loadChild(
     lost("billing")
   );
   const token = payToken(child.id, process.env.CRON_SECRET);
-  const proficientNow = Object.values(data.skills).filter((k) => k.level === 3).length;
+  const proficientNow = Object.values(data.skills).filter((k) => k.level === TOP_LEVEL).length;
   // a study plan's skills for the week, or what cost the most on the last exam
   const working = data.homework?.plan?.focus?.length
     ? data.homework.plan.focus
@@ -293,8 +294,8 @@ async function loadChild(
     student,
     day,
     skills: NAMES_BY_SECTION.map(({ section, names }) => {
-      const levels: [number, number, number, number] = [0, 0, 0, 0];
-      for (const n of names) levels[Math.max(0, Math.min(3, data.skills[n]?.level ?? 0))]++;
+      const levels = LEVEL_NAMES.map(() => 0);
+      for (const n of names) levels[clampLevel72(data.skills[n]?.level ?? 0)]++;
       return { section, levels };
     }),
     raised: raised(moves, (name) => data.skills[name]?.level),

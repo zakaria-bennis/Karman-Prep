@@ -1,6 +1,7 @@
 /*
  * The end of an exam (ExamEnding.tsx, ExamNext.tsx). It is "very important and special" (founder,
- * 2026-11-28): in dark mode the glass is deep space, black and violet; in light mode a pastel orange day.
+ * 2026-11-28): in dark mode the glass is midnight, black and navy (his pick over the violet, 2026-12-25); in
+ * light mode a pastel orange day.
  * Every card is flat: no edge, stripe or glow on a card. The rest of the exam's styles are exam.module.css.
  */
 .special {
@@ -18,16 +19,17 @@
     radial-gradient(70% 45% at 100% 30%, rgb(255 140 130 / 0.26), transparent 66%),
     linear-gradient(170deg, rgb(255 246 234 / 0.92), rgb(255 232 208 / 0.94));
 }
-/* dark mode: deep space. Black and a dark violet, a little fuchsia far off, bright words on it */
+/* dark mode: midnight. Black and navy with a blue light in the corner, bright words on it */
 :global(:root[data-kp-mode="dark"]) .special {
   --card: rgb(255 255 255 / 0.07);
+  --soft: #ced9ec;
   --gold: #ffd23f;
   --good: 70 255 170;
   background:
-    radial-gradient(90% 46% at 10% 0%, rgb(112 44 214 / 0.5), transparent 62%),
-    radial-gradient(70% 40% at 100% 26%, rgb(214 36 130 / 0.26), transparent 66%),
-    radial-gradient(90% 50% at 50% 100%, rgb(64 22 150 / 0.5), transparent 70%),
-    linear-gradient(170deg, rgb(16 8 38 / 0.94), rgb(6 4 16 / 0.96));
+    radial-gradient(90% 46% at 10% 0%, rgb(32 88 224 / 0.5), transparent 62%),
+    radial-gradient(70% 40% at 100% 26%, rgb(36 140 226 / 0.2), transparent 66%),
+    radial-gradient(90% 50% at 50% 100%, rgb(18 54 156 / 0.5), transparent 70%),
+    linear-gradient(170deg, rgb(8 17 44 / 0.95), rgb(4 8 20 / 0.97));
 }
 /* on a desktop the result takes half of the room the other exam screens leave around the pane
    (founder, 2026-11-28) */
@@ -90,11 +92,6 @@ section.special {
   }
 }
 
-.next {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-}
 .card {
   display: grid;
   gap: 10px;
@@ -124,18 +121,90 @@ section.special {
   justify-content: space-between;
   align-items: baseline;
   gap: 12px;
-  padding: 12px 14px;
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--sev) 22%, transparent);
+  padding: 10px 16px;
   font-weight: 600;
 }
-.slow b {
+/* a row of mirrored glass (Mirror.tsx). Until the glass is painted, and wherever it cannot be, a plain
+   pane of the same light is drawn here */
+.special .glass {
+  position: relative;
+  isolation: isolate;
+  align-items: center;
+  flex-wrap: nowrap;
+  border-radius: 18px;
+  background: linear-gradient(168deg, rgb(255 255 255 / 0.6), rgb(255 255 255 / 0.16) 62%);
+}
+:global(:root[data-kp-mode="dark"]) .special .glass {
+  background: linear-gradient(168deg, rgb(150 186 255 / 0.17), rgb(150 186 255 / 0.04) 62%);
+}
+.special .glass:has(> .mirror[data-lit]) {
+  background: none;
+}
+.mirror {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.what .cost {
+  margin-left: 0;
+}
+.what {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.cost {
+  display: flex;
+  margin-left: auto;
   flex: none;
+  align-items: baseline;
+  gap: 6px;
+  color: var(--soft);
+  font-size: 15px;
+  font-weight: 500;
   white-space: nowrap;
-  font-size: 14px;
+}
+.cost b {
+  display: inline-grid;
+  justify-items: end;
+  color: var(--sev-ink);
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1;
   font-variant-numeric: tabular-nums;
 }
-/* severity: how badly a skill or a domain went, as a tint on its row (founder, 2026-11-28) */
+.cost b[data-full] {
+  font-size: 36px;
+}
+.cost b[data-full] > span,
+.cost b[data-full]::after {
+  grid-area: 1 / 1;
+}
+.cost b[data-full]::after {
+  content: attr(data-full);
+  visibility: hidden;
+}
+/* on a computer a row is one line */
+@media (min-width: 1101px) {
+  .glass .what:not(:has(.cost)) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 14px;
+  }
+  .glass .what:not(:has(.cost)) > * {
+    flex: 0 1 auto;
+  }
+  .cost b[data-full] {
+    font-size: 30px;
+  }
+}
+/* severity: how badly a skill or a domain went, as the color of its number */
 .special [data-sev="high"] {
   --sev: #ff4f64;
   --sev-ink: #b3261e;
@@ -152,18 +221,25 @@ section.special {
   --sev: #3dffa2;
   --sev-ink: #0f7a4a;
 }
-/* on the dark glass the bright color is the readable one */
+/* on the dark glass the bright color is the readable one, and in a row a softer one, so the page's button stays
+   the brightest thing on the card (founder, 2026-12-25) */
 :global(:root[data-kp-mode="dark"]) .special [data-sev] {
   --sev-ink: var(--sev);
 }
-.special a[data-sev] {
-  background: color-mix(in srgb, var(--sev) 22%, transparent);
+:global(:root[data-kp-mode="dark"]) .special .glass[data-sev="high"] {
+  --sev-ink: #ff8f86;
+}
+:global(:root[data-kp-mode="dark"]) .special .glass[data-sev="mid"] {
+  --sev-ink: #ffb47c;
+}
+:global(:root[data-kp-mode="dark"]) .special .glass[data-sev="low"] {
+  --sev-ink: #ffe08f;
 }
 .special span[data-sev] {
   color: var(--sev-ink);
   font-weight: 800;
 }
-/* "Reinforce" is a button, and looks like one: a filled pill with an arrow */
+/* the level check's "Reinforce" is a button, and looks like one: a filled pill with an arrow */
 .press {
   display: inline-flex;
   align-items: center;
@@ -370,8 +446,7 @@ section.special {
   align-items: center;
 }
 @media (max-width: 760px) {
-  .top,
-  .next {
+  .top {
     grid-template-columns: minmax(0, 1fr);
   }
   .talk {
@@ -382,6 +457,12 @@ section.special {
   .offerGo > * {
     width: 100%;
     justify-content: center;
+  }
+}
+/* a short phone: the skills sit closer, so the button under them is on the first screen */
+@media (max-width: 760px) and (max-height: 660px) {
+  .special .top a[data-sev] {
+    padding-block: 7px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -5,6 +5,7 @@ import "server-only";
  * API key comes from the environment and never reaches a browser. Tests pass a fake `ask`.
  */
 import Anthropic from "@anthropic-ai/sdk";
+import { noteClaude } from "@/lib/ai/ledger";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import type { PdfFacts } from "@/lib/scholarship/pdf-check";
 import { reportReading, type ReportReading } from "./rules";
@@ -57,6 +58,7 @@ const askClaude: AskReader = async (pdfBase64, meta) => {
       },
     ],
   });
+  await noteClaude("score-report", response);
   if (response.stop_reason === "refusal" || response.stop_reason === "max_tokens") {
     console.error("[score-report] no reading:", response.stop_reason);
     return null;

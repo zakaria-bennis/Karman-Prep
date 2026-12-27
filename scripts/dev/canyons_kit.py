@@ -332,7 +332,7 @@ def scan(asset, names, tint=(1, 1, 1), grey=0.0, bright=1.0):
     import scene_kit as kit
 
     objects = kit.grab(asset, names)
-    for m in {m for o in objects for m in o.data.materials}:
+    for m in {m for o in objects for m in o.data.materials if m}:
         tree = m.node_tree
         body = next((n for n in tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
         if not body or not body.inputs["Base Color"].links or "toned" in m:

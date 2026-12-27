@@ -66,6 +66,21 @@ export const explanationCalculatorLine = z.object({
     .nullish(),
 });
 
+/** What to tell a student who gave this answer: the thinking that leads there and where it breaks,
+ *  shown on their own numbers or words ("Put 9 back in: ..."). One short paragraph. */
+export const explanationMissed = z.object({
+  /** A choice's letter, the question's own; or a wrong answer as it is typed ("18"). */
+  answer: words(40),
+  text: words(420),
+});
+
+/** The explanation's figure as it stands from this step on. The last one is the finished figure, shown
+ *  in the short view; each is a whole figure (figures/engine/spec.ts) in the same frame. */
+export const explanationStage = z.object({
+  step: z.number().int().min(1).max(10),
+  figure: z.record(z.string(), z.unknown()),
+});
+
 /** A few words on one choice: "Doubles 4 instead of squaring it". */
 const slip = words(140).nullish();
 
@@ -92,6 +107,10 @@ export const structuredExplanation = z.object({
   /** Where each wrong choice goes wrong, in a few words, by the question's own letters. Empty for a
    *  typed answer. */
   wrong: z.object({ A: slip, B: slip, C: slip, D: slip }).default({}),
+  /** What each wrong answer gets wrong, for the student who gave it. Shown only to that student. */
+  missed: z.array(explanationMissed).max(6).default([]),
+  /** A figure that builds as the steps are read: geometry, graphs, dots on a line. */
+  stages: z.array(explanationStage).max(6).default([]),
   /** Math: the same answer on the calculator, one line at a time. Empty when typing does not help. */
   calculator: z.array(explanationCalculatorLine).max(8).default([]),
   /** Something to carry to the next question like this one. */

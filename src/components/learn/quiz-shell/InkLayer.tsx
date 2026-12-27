@@ -2,18 +2,26 @@
 // The pencil's surface for one pane (spec: Pencil). Strokes are stored against what they were
 // drawn on (word, figure, choice) and placed again on every layout change.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { toAnchored, toPane } from "@/lib/quiz/ink/anchor";
+import { frameFor, toAnchored, toPane, type AnchorLayout } from "@/lib/quiz/ink/anchor";
 import { enclosedBadge } from "@/lib/quiz/ink/closed-stroke";
 import { canvasScale, capStroke, simplifyStroke } from "@/lib/quiz/ink/document";
 import { strokesUnder, TwoFingerTap } from "@/lib/quiz/ink/gestures";
+import { GLIDE_MS, glideAt, laidAlong } from "@/lib/quiz/ink/glide";
+import { PEN_SETTINGS, PenModel } from "@/lib/quiz/ink/pen-model";
 import { nextRoutingState, route, TapClassifier, type PointerKind } from "@/lib/quiz/ink/routing";
-import type { InkPoint } from "@/lib/quiz/ink/types";
+import { drawn, isWhole, mapShape, pullShape, shapeOf, type Shape } from "@/lib/quiz/ink/shapes";
+import type { InkPoint, InkStroke } from "@/lib/quiz/ink/types";
 import styles from "./ink.module.css";
 import { createDomLayout, hitTest, paneBlock } from "./dom-anchors";
 import { usePencil } from "./pencil-context";
 
 const BASE_WIDTH = 2.5;
 const ERASE_RADIUS = 12;
+/** Draw a shape and hold still this long, and it is squared up (as in Notability). Nothing a student
+ *  writes is ever changed without that hold. */
+const HOLD_MS = 480;
+/** A hand holding still still moves this much. */
+const STILL_PX = 6;
 let strokeSerial = Date.now();
 
 type Live = {
@@ -25,7 +33,36 @@ type Live = {
   /** Eraser: where every stroke lay when the eraser came down, and how far it has been read. */
   placed: { id: number; points: { x: number; y: number }[] }[];
   read: number;
+  /** The ink, for the pen; the eraser has none. */
+  model: PenModel | null;
+  /** Where the pointer last came to rest. */
+  still: { x: number; y: number };
+  /** The shape it was squared up to, where the pointer was then, and the shape as it is pulled. */
+  caught: { shape: Shape; from: InkPoint; now: Shape } | null;
 };
+
+const newModel = (at: InkPoint, kind: PointerKind, ms: number) =>
+  new PenModel(PEN_SETTINGS[kind], at.x, at.y, ms, at.p);
+
+/** The shape a stroke was squared up to, where it is on screen now. */
+function shapeNow(s: InkStroke, layout: AnchorLayout): Shape | null {
+  const f = s.shape && !s.keep ? frameFor(s.anchor, layout) : null;
+  return f && s.shape
+    ? mapShape(s.shape, (p) => ({ x: f.left + p.x * f.sx, y: f.top + p.y * f.sy }), f.sx)
+    : null;
+}
+
+/** A shape's line: its corners stay sharp. */
+function paintShape(ctx: CanvasRenderingContext2D, pts: { x: number; y: number }[], color: string) {
+  ctx.strokeStyle = color;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.lineWidth = BASE_WIDTH;
+  ctx.beginPath();
+  ctx.moveTo(pts[0].x, pts[0].y);
+  for (const p of pts.slice(1)) ctx.lineTo(p.x, p.y);
+  ctx.stroke();
+}
 
 function widthAt(p: InkPoint): number {
   return p.p === undefined ? BASE_WIDTH : BASE_WIDTH * (0.6 + 0.8 * p.p);
@@ -64,12 +101,19 @@ function paint(
     ctx.stroke();
     return;
   }
+  // a line whose width follows the pen: curves through the midpoints, each as wide as it was pressed
+  let from = pts[0];
   for (let i = 1; i < pts.length; i++) {
+    const end = i === pts.length - 1;
+    const to = end
+      ? pts[i]
+      : { x: (pts[i].x + pts[i + 1].x) / 2, y: (pts[i].y + pts[i + 1].y) / 2 };
     ctx.lineWidth = widthAt(src[i]);
     ctx.beginPath();
-    ctx.moveTo(pts[i - 1].x, pts[i - 1].y);
-    ctx.lineTo(pts[i].x, pts[i].y);
+    ctx.moveTo(from.x, from.y);
+    ctx.quadraticCurveTo(pts[i].x, pts[i].y, to.x, to.y);
     ctx.stroke();
+    from = to;
   }
 }
 
@@ -143,11 +187,13 @@ export function InkLayer({ pane }: { pane: "passage" | "question" }) {
       if (hidden.current.has(s.id)) continue;
       const placed = toPane(s, layout);
       if (!placed) continue;
+      const shape = shapeNow(s, layout);
       if (!count)
         first = `${(o.left + placed[0].x).toFixed(1)},${(o.top + placed[0].y).toFixed(1)}`;
       count++;
       lastPen = String(s.pen);
-      paint(ctx, placed, s.points, colour(s.pen));
+      if (shape) for (const line of drawn(shape)) paintShape(ctx, line, colour(s.pen));
+      else paint(ctx, placed, s.points, colour(s.pen));
     }
     setInfo((old) =>
       old.strokes === count && old.first === first && old.lastPen === lastPen
@@ -209,6 +255,47 @@ export function InkLayer({ pane }: { pane: "passage" | "question" }) {
       for (const id of hit) hidden.current.add(id);
       redrawRef.current(false);
     };
+    let holding: ReturnType<typeof setTimeout> | undefined;
+    let settling = 0;
+    const shapesHere = () => {
+      const layout = createDomLayout(el);
+      return (ctxRef.current?.ink.strokes ?? []).flatMap((x) => shapeNow(x, layout) ?? []);
+    };
+    const showShape = (shape: Shape) => {
+      const c = liveCtx();
+      clearLive();
+      for (const line of drawn(shape)) paintShape(c, line, colour(ctxRef.current?.pen ?? 1));
+    };
+    /** The pointer is down and at rest: what was drawn is squared up, if it is a shape. */
+    const catchShape = () => {
+      const s = current.current;
+      if (!s?.model || s.caught || !s.classifier.moved) return;
+      const at = s.points[s.points.length - 1];
+      const ink = s.model.lift(at.x, at.y);
+      const shape = shapeOf(ink, shapesHere());
+      if (!shape) return;
+      s.caught = { shape, from: at, now: shape };
+      const line = drawn(shape);
+      const calm =
+        typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (calm || line.length !== 1) return showShape(shape);
+      const way = laidAlong(ink, line[0]);
+      const start = performance.now();
+      const step = () => {
+        if (current.current !== s || s.caught?.now !== shape) return;
+        const ms = performance.now() - start;
+        if (ms >= GLIDE_MS) return showShape(shape);
+        const c = liveCtx();
+        clearLive();
+        paintShape(c, glideAt(way, ms), colour(ctxRef.current?.pen ?? 1));
+        settling = requestAnimationFrame(step);
+      };
+      step();
+    };
+    const waitForHold = () => {
+      clearTimeout(holding);
+      holding = setTimeout(catchShape, HOLD_MS);
+    };
     const suppressNextClick = () => {
       const stop = (ev: Event) => {
         ev.stopPropagation();
@@ -239,6 +326,7 @@ export function InkLayer({ pane }: { pane: "passage" | "question" }) {
         // A second finger: this is a scroll (or a tap to undo), never a stroke.
         if (current.current) p.setDrawing(false);
         current.current = null;
+        clearTimeout(holding);
         if (hidden.current.size) {
           hidden.current.clear();
           redrawRef.current(false);
@@ -248,7 +336,9 @@ export function InkLayer({ pane }: { pane: "passage" | "question" }) {
       }
       if (route(p.routing.current, sample) !== "draw") return;
       if (kind !== "touch") e.preventDefault();
-      el.setPointerCapture?.(e.pointerId);
+      // A captured mouse sends its click to the pane, never to the answer under it: a mouse is held
+      // only once it draws, so a plain click on an answer still picks it.
+      if (kind !== "mouse") el.setPointerCapture?.(e.pointerId);
       const classifier = new TapClassifier();
       classifier.down(e.clientX, e.clientY, e.timeStamp);
       const erasing = p.tool === "eraser";
@@ -261,12 +351,18 @@ export function InkLayer({ pane }: { pane: "passage" | "question" }) {
         classifier,
         placed: layout
           ? p.ink.strokes.flatMap((st) => {
+              const shape = shapeNow(st, layout);
+              if (shape) return drawn(shape).map((points) => ({ id: st.id, points }));
               const points = toPane(st, layout);
               return points ? [{ id: st.id, points }] : [];
             })
           : [],
         read: 0,
+        model: erasing ? null : newModel(local(e), kind, e.timeStamp),
+        still: { x: e.clientX, y: e.clientY },
+        caught: null,
       };
+      if (!erasing) waitForHold();
       if (erasing) {
         eraseAlong(current.current);
         ring(current.current.points[0]);
@@ -313,18 +409,44 @@ export function InkLayer({ pane }: { pane: "passage" | "question" }) {
         return;
       }
       const events = e.getCoalescedEvents?.() ?? [e];
-      for (const ev of events.length ? events : [e]) s.points.push(local(ev));
+      // a pause at a corner: the drawing was not done, so it goes on as it was
+      if (s.caught && !isWhole(s.caught.shape)) {
+        const now = local(e);
+        if (Math.hypot(now.x - s.caught.from.x, now.y - s.caught.from.y) < 2 * STILL_PX) return;
+        s.caught = null;
+        waitForHold();
+      }
+      for (const ev of events.length ? events : [e]) {
+        const at = local(ev);
+        s.points.push(at);
+        if (!s.caught) s.model?.move(at.x, at.y, ev.timeStamp, at.p);
+      }
       const kind = s.classifier.move(e.clientX, e.clientY);
+      if (kind === "stroke" && s.kind === "mouse" && !el.hasPointerCapture?.(e.pointerId))
+        el.setPointerCapture?.(e.pointerId);
+      if (s.model && Math.hypot(e.clientX - s.still.x, e.clientY - s.still.y) > STILL_PX) {
+        s.still = { x: e.clientX, y: e.clientY };
+        if (!s.caught) waitForHold();
+      }
       if (p.tool === "eraser") {
         // what the eraser touches goes as it passes, not when it lifts
         eraseAlong(s);
         ring(s.points[s.points.length - 1]);
       } else if (kind === "stroke") {
-        const c = liveCtx();
-        clearLive();
-        const predicted = (e.getPredictedEvents?.() ?? []).map(local);
-        const pts = [...s.points, ...predicted];
-        paint(c, pts, pts, colour(p.pen));
+        const at = s.points[s.points.length - 1];
+        if (s.caught) {
+          // still down: a whole shape grows and shrinks with the pointer
+          const { shape, from } = s.caught;
+          if (Math.hypot(at.x - from.x, at.y - from.y) < STILL_PX) return;
+          s.caught.now = pullShape(shape, from, at);
+          showShape(s.caught.now);
+        } else if (s.model) {
+          const c = liveCtx();
+          clearLive();
+          const tip = (e.getPredictedEvents?.() ?? []).map(local).at(-1) ?? at;
+          const pts = [...s.model.points, ...s.model.tail(tip.x, tip.y)];
+          paint(c, pts, pts, colour(p.pen));
+        }
       }
     }
 
@@ -339,6 +461,8 @@ export function InkLayer({ pane }: { pane: "passage" | "question" }) {
       const s = current.current;
       if (!p || !s || s.id !== e.pointerId) return;
       current.current = null;
+      clearTimeout(holding);
+      cancelAnimationFrame(settling);
       clearLive();
       if (s.kind === "pen") p.routing.current = { ...p.routing.current, activePenId: null };
       p.setDrawing(false);
@@ -375,11 +499,25 @@ export function InkLayer({ pane }: { pane: "passage" | "question" }) {
       if (!cancelled) suppressNextClick();
       if (p.tool === "eraser") return;
       const layout = createDomLayout(el);
-      const points = simplifyStroke(capStroke(s.points));
+      const end = cancelled ? s.points[s.points.length - 1] : local(e);
+      const ink = s.model?.lift(end.x, end.y) ?? s.points;
+      const points = simplifyStroke(capStroke(ink), 0.2);
       // whatever it began on, the stroke stays where it was drawn (at worst, on the pane itself)
       const anchored = toAnchored(s.hit, layout, points, { kind: "block", blockId: paneBlock(el) });
       strokeSerial = Math.max(strokeSerial + 1, ...p.ink.strokes.map((x) => x.id + 1));
-      p.apply({ kind: "add", stroke: { id: strokeSerial, pen: p.pen, ...anchored } });
+      const f = s.caught && frameFor(anchored.anchor, layout);
+      const shape =
+        s.caught && f
+          ? mapShape(
+              s.caught.now,
+              (q) => ({ x: (q.x - f.left) / f.sx, y: (q.y - f.top) / f.sy }),
+              1 / f.sx
+            )
+          : undefined;
+      p.apply({
+        kind: "add",
+        stroke: { id: strokeSerial, pen: p.pen, ...anchored, ...(shape && { shape }) },
+      });
       if (p.allowPick) {
         const o = el.getBoundingClientRect();
         el.querySelectorAll("[data-ink-choice]").forEach((choice) => {
@@ -419,6 +557,8 @@ export function InkLayer({ pane }: { pane: "passage" | "question" }) {
     el.addEventListener("pointerleave", leave);
     el.addEventListener("touchstart", touchStart, { passive: false });
     return () => {
+      clearTimeout(holding);
+      cancelAnimationFrame(settling);
       el.removeEventListener("pointerdown", down);
       el.removeEventListener("pointermove", move);
       el.removeEventListener("pointerup", up);

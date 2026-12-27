@@ -4,6 +4,7 @@
 // 404 page is (site)/not-found.tsx.
 import type { Metadata } from "next";
 import BackLink from "@/components/lost/BackLink";
+import LostKarman from "@/components/lost/LostKarman";
 import { SkyNote } from "@/components/lost/SkyNote";
 import { SITE } from "@/lib/marketing/site-copy";
 
@@ -14,7 +15,12 @@ export const metadata: Metadata = {
 
 export default function NotFound() {
   return (
-    <SkyNote tone="app" title={SITE["not found title"]} text={SITE["not found text"]}>
+    <SkyNote
+      tone="app"
+      title={SITE["not found title"]}
+      text={SITE["not found text"]}
+      karman={<LostKarman />}
+    >
       <BackLink>Go back</BackLink>
     </SkyNote>
   );

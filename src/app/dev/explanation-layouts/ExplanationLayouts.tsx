@@ -11,6 +11,8 @@ import PortalPlace from "@/components/portal/PortalPlace";
 import { portalFontVars } from "@/components/portal/fonts";
 import { AskBarOn, type AskHost } from "@/components/learn/quiz-shell/explain/ask-state";
 import { QuizShell } from "@/components/learn/quiz-shell/QuizShell";
+import { ReviewedQuestion } from "@/components/learn/quiz-shell/ReviewedQuestion";
+import frame from "@/components/quiz-flows/frame.module.css";
 import { modeFor } from "@/lib/quiz/mode";
 import { QuestionView } from "@/app/dashboard/student/_portal/MistakeLogViews";
 import lib from "@/app/dashboard/student/_portal/library.module.css";
@@ -28,9 +30,13 @@ import styles from "./layouts.module.css";
 
 type Props = {
   sample: SampleKey;
-  view: "quiz" | "log";
+  /** One skill's own question, in place of the sample. */
+  given?: LayoutSample;
+  view: "quiz" | "log" | "report";
   parts: boolean;
   right: boolean;
+  twice: boolean;
+  told: boolean;
   ask: "0" | "1" | "limit" | "error";
   night: boolean;
   bar: boolean;
@@ -72,7 +78,7 @@ function askedOf(key: SampleKey, s: LayoutSample, how: { parts: boolean; right: 
 const madeUpAnswer = (how: Props["ask"]): AskHost | undefined => {
   if (process.env.NODE_ENV === "production" || how === "0") return undefined;
   let left = 3;
-  return async (_id, said) => {
+  const host: AskHost = async (_id, said) => {
     const question = "text" in said ? said.text : "Why does the sentence turn there?";
     await new Promise((done) => setTimeout(done, 1400));
     if (how === "error") return { ok: false, why: "error" };
@@ -97,13 +103,28 @@ const madeUpAnswer = (how: Props["ask"]): AskHost | undefined => {
         : "Your choice fits the topic, but not what the sentence is doing. Read the sentence again and stop at the green words: they point the other way. The right answer has to agree with them.",
     };
   };
+  host.looksWrong = async () => {
+    await new Promise((done) => setTimeout(done, 600));
+    return how !== "error";
+  };
+  return host;
 };
 
+/** What a student is told once an answer they doubted has been checked. */
+const VERDICTS = [
+  {
+    id: "sample",
+    asked: "Why is the radius 12?",
+    karmanWas: "wrong" as const,
+    words: "The radius is 6. The 12 in the question is the diameter, so it is halved first.",
+  },
+];
+
 function Switches(props: Props) {
-  const { sample, view, parts, right, ask, night } = props;
+  const { sample, given, view, parts, right, ask, night } = props;
   const to = (next: Partial<Record<keyof Props, string>>) =>
     `/dev/explanation-layouts?${new URLSearchParams({
-      sample,
+      ...(given ? { skill: given.skill } : { sample }),
       view,
       parts: parts ? "1" : "0",
       right: right ? "1" : "0",
@@ -114,8 +135,22 @@ function Switches(props: Props) {
   return (
     <nav className={styles.bar} aria-label="Sample switches">
       {SAMPLE_KEYS.map((key) => (
-        <Link key={key} href={to({ sample: key })} aria-current={key === sample || undefined}>
+        <Link
+          key={key}
+          href={`/dev/explanation-layouts?sample=${key}`}
+          aria-current={(!given && key === sample) || undefined}
+        >
           {LAYOUT_SAMPLES[key].title}
+        </Link>
+      ))}
+      <i aria-hidden="true" />
+      {SKILLS72.map(({ id, name }) => (
+        <Link
+          key={id}
+          href={`/dev/explanation-layouts?skill=${id}`}
+          aria-current={given?.skill === id || undefined}
+        >
+          {name}
         </Link>
       ))}
       <i aria-hidden="true" />
@@ -133,11 +168,12 @@ function Switches(props: Props) {
 }
 
 export default function ExplanationLayouts(props: Props) {
-  const { sample, view, parts, right, ask, night, bar } = props;
+  const { given, view, parts, right, ask, night, bar } = props;
+  const sample = (given?.skill ?? props.sample) as SampleKey;
   useMode(night);
   // the quiz keeps its own clock, so it is drawn in the browser only, as a student's quiz is
   const mounted = useMounted();
-  const s = LAYOUT_SAMPLES[sample];
+  const s = given ?? LAYOUT_SAMPLES[sample];
   const questions = useMemo(() => [sampleQuestion(sample, s)], [sample, s]);
   const reviews = useMemo(
     () => ({ [questions[0].id]: sampleReview(s, { parts, right }) }),
@@ -145,7 +181,7 @@ export default function ExplanationLayouts(props: Props) {
   );
   const onAsk = useMemo(() => madeUpAnswer(ask), [ask]);
   return (
-    <AskBarOn on={ask !== "0"} voice>
+    <AskBarOn on={ask !== "0"} voice verdicts={props.told ? VERDICTS : undefined}>
       {view === "quiz" && !mounted ? null : view === "quiz" ? (
         // Inside the portal's own type (kp-shell), as the quiz is when a student opens it there.
         <div className={`kp-shell ${portalFontVars}`}>
@@ -164,7 +200,14 @@ export default function ExplanationLayouts(props: Props) {
             onSubmit={() => {}}
             onFinish={() => {}}
             onAsk={onAsk}
+            missedBefore={props.twice}
           />
+        </div>
+      ) : view === "report" ? (
+        <div className={`${frame.frame} ${portalFontVars}`}>
+          <main style={{ maxWidth: 1000, margin: "0 auto", padding: 20 }}>
+            <ReviewedQuestion q={questions[0]} number={1} review={reviews[questions[0].id]} />
+          </main>
         </div>
       ) : (
         <div

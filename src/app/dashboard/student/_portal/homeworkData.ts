@@ -74,6 +74,16 @@ export type HomeworkDay = {
   work: Work[];
 };
 
+/** "Today", "Tomorrow", "Friday". */
+export const dayName = ({ from, date }: Pick<HomeworkDay, "from" | "date">) =>
+  from === 0
+    ? "Today"
+    : from === 1
+      ? "Tomorrow"
+      : from === -1
+        ? "Yesterday"
+        : date.toLocaleDateString("en-US", { weekday: "long" });
+
 /** The same "random" number every time for the same place. */
 const noise = (a: number, b: number) => {
   const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
@@ -203,9 +213,6 @@ export const planWeekOf = (week: number, today: Date): HomeworkDay[] =>
         state: d.from === 0 ? ("todo" as const) : w.state,
       })),
   }));
-
-/** The design page's focus skills for the week. */
-export const PLAN_FOCUS = ["Central ideas", "Percentages", "Subject-verb agreement"];
 
 /** The cohort is in its third week of nine. */
 export const WEEK_NOW = 3;

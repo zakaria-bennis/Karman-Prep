@@ -6,7 +6,7 @@ import { ROUTES } from "@/components/site/routes";
 
 export const metadata = pageMeta(
   ROUTES.contact,
-  "Karman Prep: Contact",
+  "Contact Karman Prep about SAT tutoring",
   "Ask Karman a question, book a free call about SAT tutoring, or write to a person about your account, a payment or the guarantee."
 );
 

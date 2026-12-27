@@ -5,7 +5,7 @@
 //   trial    what it is on, its level of three, and the goal in three squares: how many questions, the time
 //            for that many at this level, and the accuracy that passes it
 //   endless  what it draws from, the three hearts, what a wrong answer costs, and the best run, if any
-//   daily    how many days in a row, and the ten
+//   daily    the streak, and the ten
 // What is behind it is only the quiz's shape (Behind): the quiz itself is drawn on Start, so its clocks and
 // its record of the first question begin with the student.
 import { useEffect, useId, useRef, useState } from "react";
@@ -55,7 +55,7 @@ const COPY = {
     title: "Daily 10",
     start: "Start Daily 10",
     how: "Ten questions, picked from what you need most today.",
-    streak: (n: number) => `${n} days in a row`,
+    streak: (n: number) => `${n} day streak`,
   },
   goal: "Your goal",
   level: (n: number) => `Level ${n}`,
@@ -185,7 +185,7 @@ function Daily() {
   const streak = useStreak();
   return (
     <>
-      {streak > 1 && <p className={styles.sub}>{COPY.daily.streak(streak)}</p>}
+      {streak > 0 && <p className={styles.sub}>{COPY.daily.streak(streak)}</p>}
       <div className={styles.dots} aria-hidden="true">
         {Array.from({ length: 10 }, (_, i) => (
           <i key={i} style={{ animationDelay: `${0.25 + i * 0.045}s` }} />

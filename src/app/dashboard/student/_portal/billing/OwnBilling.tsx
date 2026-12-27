@@ -251,12 +251,13 @@ export function OwnBilling({
             <Note value={note} onChange={setNote} />
             {said && <Say tone={said.tone}>{said.text}</Say>}
             <div className={styles.pair}>
-              <button type="button" className={kit.quiet} disabled={busy} onClick={back}>
+              {/* the bright one keeps the plan; canceling is one press beside it */}
+              <button type="button" className={kit.go} disabled={busy} onClick={back}>
                 {WORDS.keep}
               </button>
               <button
                 type="button"
-                className={kit.go}
+                className={kit.quiet}
                 disabled={busy}
                 aria-busy={busy || undefined}
                 onClick={() => void cancel()}

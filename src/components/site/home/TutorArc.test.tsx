@@ -3,18 +3,13 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 import TutorArc from "./TutorArc";
 
-const kinds: [string, string][] = [
-  ["Made-up kind one", "First made-up line."],
-  ["Made-up kind two", "Second made-up line."],
-  ["Made-up kind three", "Third made-up line."],
+const tutors = [
+  { src: "/made-up-1.webp", name: "Made-up One" },
+  { src: "/made-up-2.webp", name: "Made-up Two", line: "Made-up line" },
+  { src: "/made-up-3.webp", name: "Made-up Three" },
 ];
-const photos = [
-  { src: "", kind: 0 },
-  { src: "", kind: 1 },
-  { src: "", kind: 2 },
-];
-/** The kind at the top of the wheel when nothing holds it (reduced motion: the wheel stands still). */
-const TOP = "Made-up kind two";
+/** The name at the top of the wheel when nothing holds it (reduced motion: the wheel stands still). */
+const TOP = "Made-up Two";
 
 beforeEach(() => {
   vi.restoreAllMocks();
@@ -32,7 +27,7 @@ beforeEach(() => {
 /** Lets the wheel draw a few frames. */
 const frames = () => act(() => new Promise((r) => setTimeout(r, 80)));
 const title = (c: HTMLElement) => c.querySelector(".arc-title b")?.textContent;
-const photo = (name: string) => screen.getByRole("button", { name: new RegExp(`^${name}\\.`) });
+const photo = (name: string) => screen.getByRole("button", { name: new RegExp(`^${name}(,|$)`) });
 /** A tap on a real touch screen: the finger "leaves" before the click counts, and nothing is focused. */
 const tap = (el: HTMLElement) => {
   fireEvent.pointerEnter(el, { pointerType: "touch" });
@@ -47,24 +42,23 @@ const focusFromKeys = (keys: boolean) => {
   });
 };
 
-it("reads each photo's kind and its line to a screen reader", () => {
-  render(<TutorArc photos={photos} kinds={kinds} />);
-  expect(
-    screen.getByRole("button", { name: "Made-up kind two. Second made-up line." })
-  ).toBeTruthy();
+it("reads each tutor's name, and the line under it, to a screen reader", () => {
+  render(<TutorArc tutors={tutors} />);
+  expect(screen.getByRole("button", { name: "Made-up Two, Made-up line" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Made-up One" })).toBeTruthy();
   // the second copy of each photo on the wheel is hidden from it
   expect(screen.getAllByRole("button")).toHaveLength(3);
 });
 
 it("pins a tapped photo, and a second tap lets the wheel go", async () => {
-  const { container } = render(<TutorArc photos={photos} kinds={kinds} />);
+  const { container } = render(<TutorArc tutors={tutors} />);
   await frames();
   expect(title(container)).toBe(TOP);
-  const three = photo("Made-up kind three");
+  const three = photo("Made-up Three");
   tap(three);
   await frames();
   expect(three).toHaveAttribute("aria-pressed", "true");
-  expect(title(container)).toBe("Made-up kind three");
+  expect(title(container)).toBe("Made-up Three");
   tap(three);
   await frames();
   expect(three).toHaveAttribute("aria-pressed", "false");
@@ -72,36 +66,36 @@ it("pins a tapped photo, and a second tap lets the wheel go", async () => {
 });
 
 it("moves the pin to another tapped photo", async () => {
-  const { container } = render(<TutorArc photos={photos} kinds={kinds} />);
-  tap(photo("Made-up kind three"));
-  tap(photo("Made-up kind one"));
+  const { container } = render(<TutorArc tutors={tutors} />);
+  tap(photo("Made-up Three"));
+  tap(photo("Made-up One"));
   await frames();
-  expect(photo("Made-up kind three")).toHaveAttribute("aria-pressed", "false");
-  expect(photo("Made-up kind one")).toHaveAttribute("aria-pressed", "true");
-  expect(title(container)).toBe("Made-up kind one");
+  expect(photo("Made-up Three")).toHaveAttribute("aria-pressed", "false");
+  expect(photo("Made-up One")).toHaveAttribute("aria-pressed", "true");
+  expect(title(container)).toBe("Made-up One");
 });
 
 it("lets go of a pin on a press outside the arc, but not on a press inside it", async () => {
   const { container } = render(
     <>
-      <TutorArc photos={photos} kinds={kinds} />
+      <TutorArc tutors={tutors} />
       <p>Made-up text below</p>
     </>
   );
-  tap(photo("Made-up kind three"));
+  tap(photo("Made-up Three"));
   fireEvent.pointerDown(container.querySelector(".arc")!);
   await frames();
-  expect(title(container)).toBe("Made-up kind three");
+  expect(title(container)).toBe("Made-up Three");
   fireEvent.pointerDown(screen.getByText("Made-up text below"));
   await frames();
-  expect(photo("Made-up kind three")).toHaveAttribute("aria-pressed", "false");
+  expect(photo("Made-up Three")).toHaveAttribute("aria-pressed", "false");
   expect(title(container)).toBe(TOP);
 });
 
 it("a mouse holds while pointing; a click focus does not keep holding once it leaves", async () => {
   focusFromKeys(false);
-  const { container } = render(<TutorArc photos={photos} kinds={kinds} />);
-  const three = photo("Made-up kind three");
+  const { container } = render(<TutorArc tutors={tutors} />);
+  const three = photo("Made-up Three");
   // pin and un-pin with the mouse: the browser focuses the button on the first click
   fireEvent.pointerEnter(three, { pointerType: "mouse" });
   fireEvent.click(three);
@@ -109,7 +103,7 @@ it("a mouse holds while pointing; a click focus does not keep holding once it le
   fireEvent.click(three);
   await frames();
   expect(three).toHaveAttribute("aria-pressed", "false");
-  expect(title(container)).toBe("Made-up kind three"); // still pointed at
+  expect(title(container)).toBe("Made-up Three"); // still pointed at
   fireEvent.pointerLeave(three, { pointerType: "mouse" });
   await frames();
   expect(title(container)).toBe(TOP);
@@ -117,13 +111,13 @@ it("a mouse holds while pointing; a click focus does not keep holding once it le
 
 it("pins from the keyboard, keeps the pin after focus leaves, and lets go on Escape", async () => {
   focusFromKeys(true);
-  const { container } = render(<TutorArc photos={photos} kinds={kinds} />);
-  const one = photo("Made-up kind one");
+  const { container } = render(<TutorArc tutors={tutors} />);
+  const one = photo("Made-up One");
   fireEvent.focus(one);
   fireEvent.click(one); // Enter on a button
   fireEvent.blur(one);
   await frames();
-  expect(title(container)).toBe("Made-up kind one");
+  expect(title(container)).toBe("Made-up One");
   fireEvent.focus(one);
   fireEvent.keyDown(one, { key: "Escape" });
   fireEvent.blur(one);

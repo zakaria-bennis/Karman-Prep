@@ -14,6 +14,7 @@ const store = vi.hoisted(() => ({
   insertSitting: vi.fn(),
   findSitting: vi.fn(),
 }));
+vi.mock("server-only", () => ({}));
 vi.mock("@/lib/student-memory/store", () => ({ readNotes: async () => [] }));
 vi.mock("@/lib/supabase/server", () => ({
   createAdminClient: () => {

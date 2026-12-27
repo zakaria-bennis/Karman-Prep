@@ -8,6 +8,7 @@
 // locked: the site password still stands in front of the built pages.
 import { spawn } from "node:child_process";
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { indexNowKey } from "../site/tell-search-engines.mjs";
 
 const side = process.argv[2] === "locked" ? "locked" : "open";
 const PORT = 8787;
@@ -82,6 +83,18 @@ try {
       res.status === 200 && type.startsWith("text/x-component") && body.length > 500,
       `/refunds answers a link's request for its data (${res.status} ${type}, ${body.length} letters)`
     );
+    // what search engines and AI assistants ask for: each answers by itself, never with the sign-in page
+    const key = indexNowKey();
+    for (const [path, says] of [
+      ["/robots.txt", "Sitemap: https://karmanprep.com/sitemap.xml"],
+      ["/sitemap.xml", "<loc>https://karmanprep.com/pricing</loc>"],
+      ["/llms.txt", "# Karman Prep"],
+      [`/${key}.txt`, key],
+    ]) {
+      const file = await fetch(BASE + path, { redirect: "manual" });
+      const text = await file.text();
+      check(file.status === 200 && text.includes(says), `${path} answers (${file.status})`);
+    }
     const consent = await fetch(`${BASE}/api/consent`);
     check(consent.status === 200, `/api/consent answers (${consent.status})`);
   }

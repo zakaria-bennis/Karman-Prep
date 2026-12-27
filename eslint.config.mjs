@@ -93,6 +93,7 @@ export default [
       "*.config.mjs",
       "next-env.d.ts",
       "vendor/**",
+      "public/skill-cards/*.js", // built by npm run cards:build from scripts/art/skill-cards
     ],
   },
 ];

@@ -1,11 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { RemixSource } from "./brief";
 import { canRemix, sourceText } from "./brief";
+import { aimOf, askedFor, PLAIN } from "./aim";
 import { checkRemix, copied, misquoted } from "./check";
 import type { BlindSolve, RemixDraft, SideBySide } from "./draft";
 import { agrees, faultsFound, makeRemix, TRIES, type RemixAsk } from "./make";
 import { JUDGE, SOLVER, writerFor } from "./prompt";
-import { dailyRemixes, remixOn } from "./settings";
+import { dailyRemixes } from "./settings";
 
 const choice = (letter: string, choice_text: string) => ({
   letter: letter as "A",
@@ -175,6 +176,7 @@ describe("the readers", () => {
   const solved: BlindSolve = { work: "", answer: "C", also_defensible: [], problems: [] };
   const judged: SideBySide = {
     same_idea: true,
+    same_trap: true,
     difficulty: "same",
     too_close: false,
     explanation_right: true,
@@ -195,6 +197,7 @@ describe("the readers", () => {
     expect(faultsFound(key, { ...solved, also_defensible: ["C"] }, judged)).toEqual([]);
     for (const no of [
       { same_idea: false },
+      { same_trap: false },
       { difficulty: "easier" as const },
       { too_close: true },
       { explanation_right: false },
@@ -204,7 +207,7 @@ describe("the readers", () => {
 
   describe("making one", () => {
     let ask: { [K in keyof RemixAsk]: ReturnType<typeof vi.fn> };
-    const make = () => makeRemix(SOURCE, ask as unknown as RemixAsk);
+    const make = () => makeRemix(SOURCE, PLAIN, ask as unknown as RemixAsk);
     beforeEach(() => {
       ask = {
         write: vi.fn().mockResolvedValue(DRAFT),
@@ -257,14 +260,76 @@ describe("what the writer is told", () => {
   });
 });
 
-describe("the switch and the limit", () => {
-  it("is off unless it is exactly on, with a key", () => {
-    expect(remixOn({ QUESTION_REMIX: "on", ANTHROPIC_API_KEY: "k" })).toBe(true);
-    expect(remixOn({ QUESTION_REMIX: "true", ANTHROPIC_API_KEY: "k" })).toBe(false);
-    expect(remixOn({ QUESTION_REMIX: "on" })).toBe(false);
-  });
+describe("the limit", () => {
   it("gives the full plans more than Free", () => {
     expect(dailyRemixes("pro")).toBeGreaterThan(dailyRemixes("free"));
     expect(dailyRemixes("school")).toBe(dailyRemixes("free"));
+  });
+});
+
+describe("what one is written for", () => {
+  const typed: RemixSource = {
+    ...SOURCE,
+    answer_format: "numeric_entry",
+    correct_answer: "5",
+    answer_choices: [],
+  };
+  const guide = (wrong: unknown[]) => ({
+    v: 2,
+    steps: [{ lead: "Undo the 5", say: "Subtract 5 from both sides.", math: "3x=15" }],
+    wrong,
+    next: "Undo what was done last, first.",
+  });
+
+  it("is the choice they took, with the explanation's reason for it", () => {
+    const source = {
+      ...SOURCE,
+      explanation_parts: guide([{ answer: "D", say: "Adds 5 in place of taking it away." }]),
+    };
+    const aim = aimOf(source, "D", undefined);
+    expect(aim).toMatchObject({ slip: "D", level: 0 });
+    expect(askedFor(aim)).toMatch(/They chose D: \$25\$\. Why it is wrong: Adds 5/);
+    // a blank, or an answer that is not a choice, is no mistake to set again
+    expect(aimOf(source, "", undefined)).toEqual(PLAIN);
+  });
+  it("is a typed answer the explanation names, or a kind of slip, and never just any number", () => {
+    const named = { ...typed, explanation_parts: guide([{ answer: "15", say: "Stops early." }]) };
+    expect(aimOf(named, "15.0", undefined)).toMatchObject({ slip: "=15" });
+    expect(aimOf(typed, "-5", undefined).slip).toBe("sign");
+    expect(aimOf(typed, "73", undefined).slip).toBeNull();
+  });
+  it("is a step harder after one they got, a step simpler after one they missed", () => {
+    const level = (last?: { level: number; correct: boolean }) => aimOf(SOURCE, "D", last).level;
+    expect(level()).toBe(0);
+    expect(level({ level: 0, correct: true })).toBe(1);
+    expect(level({ level: 1, correct: true })).toBe(1);
+    expect(level({ level: 1, correct: false })).toBe(0);
+    expect(level({ level: 0, correct: false })).toBe(-1);
+    expect(level({ level: -1, correct: true })).toBe(0);
+    const easiest: RemixSource = { ...SOURCE, difficulty_level: 1 };
+    expect(aimOf(easiest, "D", { level: 0, correct: false }).level).toBe(0);
+  });
+  it("must come out as hard as it was asked to be, and is kept as that hard", () => {
+    const solved: BlindSolve = { work: "", answer: "C", also_defensible: [], problems: [] };
+    const judged = (difficulty: SideBySide["difficulty"]): SideBySide => ({
+      same_idea: true,
+      same_trap: true,
+      difficulty,
+      too_close: false,
+      explanation_right: true,
+      problems: [],
+    });
+    const key = { answer: "C", alsoRight: [] };
+    const harder = { ...PLAIN, level: 1 as const };
+    expect(faultsFound(key, solved, judged("harder"), harder)).toEqual([]);
+    expect(faultsFound(key, solved, judged("same"), harder).join()).toMatch(/a step harder/);
+    expect(faultsFound(key, solved, judged("much harder"), harder)).toHaveLength(1);
+    const c = checkRemix(SOURCE, DRAFT, 1);
+    expect(c.ok && c.remix.question.difficulty_level).toBe(3);
+  });
+  it("gives the writer the steps the student was shown", () => {
+    const text = sourceText({ ...SOURCE, explanation_parts: guide([]) });
+    expect(text).toMatch(/Step 1\. Undo the 5\. Subtract 5 from both sides\. \\\(3x=15\\\)/);
+    expect(text).toContain("Next time: Undo what was done last, first.");
   });
 });

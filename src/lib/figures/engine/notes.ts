@@ -6,7 +6,7 @@
  * prints it).
  */
 import { HOUSE } from "./house";
-import { textWidth } from "./labels";
+import { letterStyle, textWidth } from "./labels";
 import type { SceneItem } from "./scene";
 import type { FigureSpec } from "./spec";
 
@@ -84,6 +84,8 @@ export function freeTexts(spec: FigureSpec, toPx: (p: [number, number]) => [numb
       role: "ink",
       anchor: "middle",
       partId: label.on,
+      // the names of the quadrants are numbers
+      ...(/^[IVX]+$/.test(label.text) ? {} : letterStyle(label.text)),
     });
   }
   return items;

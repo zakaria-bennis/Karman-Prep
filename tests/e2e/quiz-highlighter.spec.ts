@@ -42,7 +42,7 @@ async function startQuiz(page: Page, look: "dark" | "light", tap = false) {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`/dashboard/student?page=library&night=${look === "dark" ? 1 : 0}`);
   const press = (l: ReturnType<Page["locator"]>) => (tap ? l.tap() : l.click());
-  await press(page.locator("[data-ready]").getByRole("button", { name: /^Math/ }).first());
+  await press(page.locator("[data-ready]").getByRole("button", { name: "Full library, Math" }));
   await press(page.getByRole("button", { name: "Practice", exact: true }));
   await press(page.getByRole("button", { name: /^Endless/ }).first());
   await press(page.getByRole("button", { name: /^Start endless/ }).first());

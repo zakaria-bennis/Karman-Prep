@@ -1,0 +1,132 @@
+{
+  "name": "Transition again",
+  "title": "Desert roots",
+  "subject": "reading",
+  "skill": "rw-transitions-adding-on",
+  "text": "Which choice completes the text with the most logical transition?",
+  "extra": {
+    "passage": "Many desert plants have roots that catch rainwater before the water sinks out of reach. ______ the saguaro cactus of the Sonoran Desert spreads most of its roots only a few inches below the surface.",
+    "passage_intro": null
+  },
+  "choices": ["However,", "For example,", "As a result,", "Likewise,"],
+  "correct": "B",
+  "picked": "D",
+  "guide": {
+    "v": 2,
+    "parts": {
+      "many": {
+        "in": "text",
+        "words": "Many desert plants"
+      },
+      "catch": {
+        "in": "text",
+        "words": "catch rainwater before the water sinks out of reach"
+      },
+      "one": {
+        "in": "text",
+        "words": "the saguaro cactus of the Sonoran Desert"
+      },
+      "near": {
+        "in": "text",
+        "words": "only a few inches below the surface"
+      }
+    },
+    "wrong": [
+      {
+        "answer": "A",
+        "say": "“However” is a contrasting transition, so the second sentence would have to go against the first. Rain wets the top of the soil first, so roots “only a few inches below the surface” can catch rainwater early. The second sentence supports the first.",
+        "tint": {
+          "catch": "bad",
+          "near": "bad"
+        },
+        "fill": "However,"
+      },
+      {
+        "answer": "C",
+        "say": "“As a result” is a cause-and-effect transition, so the first sentence would have to cause the second. The roots of other desert plants do not make the saguaro cactus grow shallow roots.",
+        "tint": {
+          "many": "bad",
+          "one": "bad",
+          "near": "bad"
+        },
+        "fill": "As a result,"
+      },
+      {
+        "answer": "D",
+        "say": "“Likewise” belongs to the right class, continuing, but to the wrong subclass. “Likewise” adds a separate, similar case, but the saguaro cactus is one of the “many desert plants” already mentioned.",
+        "tint": {
+          "many": "bad",
+          "one": "bad"
+        },
+        "fill": "Likewise,",
+        "kinds": {
+          "D": "similarity"
+        }
+      }
+    ],
+    "steps": [
+      {
+        "lead": "Sort the choices by class",
+        "say": "“However” is contrasting, and “as a result” shows cause and effect. “For example” and “likewise” are both continuing."
+      },
+      {
+        "lead": "Rule out contrasting",
+        "say": "A contrasting transition needs a second sentence that differs from the first sentence or goes against that sentence. Rain wets the top of the soil first, so roots “only a few inches below the surface” can “catch rainwater before the water sinks.” The second sentence supports the first, so “however” is out.",
+        "out": ["A"],
+        "tint": {
+          "catch": "good",
+          "near": "good"
+        }
+      },
+      {
+        "lead": "Rule out cause and effect",
+        "say": "“As a result” needs the first sentence to cause the second. The roots of other desert plants do not make the saguaro cactus grow roots “only a few inches below the surface,” so “as a result” is out.",
+        "out": ["A", "C"],
+        "tint": {
+          "many": "good",
+          "one": "good",
+          "near": "good"
+        }
+      },
+      {
+        "lead": "Choose between the two continuing transitions",
+        "say": "“Likewise” adds a separate, similar case, while “for example” narrows the scope from a general statement to one case. The passage narrows from “many desert plants” to one of those plants, the saguaro cactus, so “for example” is correct.",
+        "out": ["A", "C", "D"],
+        "tint": {
+          "many": "good",
+          "one": "good"
+        },
+        "fill": "For example,",
+        "kinds": {
+          "B": "scope narrowing",
+          "D": "similarity"
+        }
+      }
+    ],
+    "next": "When “for example” and “likewise” are both left, check whether the second sentence narrows the scope of the first sentence or adds a separate, similar case.",
+    "kinds": {
+      "A": "contrast",
+      "B": "continuing",
+      "C": "cause and effect",
+      "D": "continuing"
+    },
+    "meanings": [
+      {
+        "word": "However",
+        "means": "Used to introduce an idea that goes against the one before."
+      },
+      {
+        "word": "For example",
+        "means": "Used to introduce one case of a general statement."
+      },
+      {
+        "word": "As a result",
+        "means": "Because of what was just said."
+      },
+      {
+        "word": "Likewise",
+        "means": "In a similar way."
+      }
+    ]
+  }
+}

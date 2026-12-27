@@ -8,9 +8,12 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { insertDirectMessage, listDirectMessages } from "@/lib/supabase/queries/chat";
 import { questionOf } from "@/lib/chat/extras";
 import type { SharedQuestion } from "@/lib/chat/shared";
+import { skill72IdOfName } from "@/lib/bank/skills72";
+import { knownOf } from "@/lib/student-memory/known";
 import { alertUrgent } from "./alert";
 import { answerAfterHours, type AskAssistant } from "./claude";
 import { chatAssistantEnabled, isAfterHours, type ChatAssistantInput } from "./model";
+import { briefOfSent } from "./sent-question";
 
 /** True when a student's message to their tutor should be answered by the assistant now. */
 export const assistantAnswersNow = (now: Date = new Date()): boolean =>
@@ -38,23 +41,40 @@ export function threadFor(
 
 export async function answerInTutorChat(args: {
   studentUuid: string;
+  studentClerkId: string;
   tutorUuid: string;
   cohortId: string | null;
   /** The message just sent; it is left out of the chat so far. */
   messageId: string;
   message: string;
   question?: SharedQuestion | null;
+  /** The team has been told already that this student may be in danger. */
+  told?: boolean;
   ask?: AskAssistant;
 }): Promise<void> {
   const supa = createAdminClient();
   const [{ data: people }, rows] = await Promise.all([
     supa.from("users").select("id, first_name").in("id", [args.studentUuid, args.tutorUuid]),
-    listDirectMessages({ userUuidA: args.studentUuid, userUuidB: args.tutorUuid, limit: 14 }),
+    // an answer without the chat so far is better than none
+    listDirectMessages({
+      userUuidA: args.studentUuid,
+      userUuidB: args.tutorUuid,
+      limit: 14,
+    }).catch(() => []),
   ]);
   const first = (uuid: string) => (people ?? []).find((p) => p.id === uuid)?.first_name ?? null;
   const earlier = rows.filter((row) => row.id !== args.messageId);
   // a question sent a moment ago with no words of its own is the one being asked about
   const question = args.question ?? questionOf(rows.find((row) => row.question)?.question) ?? null;
+  const [brief, known] = await Promise.all([
+    question?.id ? briefOfSent(args.studentClerkId, question.id) : null,
+    knownOf({
+      clerkId: args.studentClerkId,
+      userId: args.studentUuid,
+      skillId: question ? (skill72IdOfName(question.skill) ?? null) : null,
+      questionId: question?.id ?? null,
+    }),
+  ]);
 
   const answer = await answerAfterHours(
     {
@@ -68,11 +88,21 @@ export async function answerInTutorChat(args: {
             section: question.section,
             prompt: question.prompt,
             choices: question.choices,
+            brief,
           }
         : null,
+      known,
     },
     args.ask
   );
+
+  // before the answer is kept: a chat that cannot be written to must not cost the alert
+  if (answer.urgent && !args.told)
+    await alertUrgent([
+      `${first(args.studentUuid) ?? "A student"} wrote to their tutor after hours, and the assistant judged that a person should be told at once.`,
+      "",
+      "Open the student's chat with their tutor to read it. The message is not copied here.",
+    ]);
 
   await insertDirectMessage({
     sender_id: args.tutorUuid,
@@ -87,11 +117,4 @@ export async function answerInTutorChat(args: {
     rejection_message: null,
     from_assistant: true,
   });
-
-  if (answer.urgent)
-    await alertUrgent([
-      `${first(args.studentUuid) ?? "A student"} wrote to their tutor after hours, and the assistant judged that a person should be told at once.`,
-      "",
-      "Open the student's chat with their tutor to read it. The message is not copied here.",
-    ]);
 }

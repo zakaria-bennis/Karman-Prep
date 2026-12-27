@@ -3,10 +3,12 @@
 // The Mistake Log (founder, 2026-11-15 and 2026-11-16). It began as History, a page inside Progress;
 // he renamed it and gave it its own place in the menu.
 //   Sessions    every sitting, newest first, by day: skill sets, the Daily 10, full-length exams,
-//               challenge questions, time trials and endless mode.
-//   Missed      every missed question, newest first.
+//               challenge questions, time trials, endless mode and reviews of mistakes.
+//   Missed      every missed question, newest first. One answered right since has a check.
 //   Bookmarks   every question the student kept. A Cohort or Private student can also flag a question
 //               for their tutor; a flagged question is a bookmark that carries a small flag.
+// One button starts a review of the mistakes still to put right (MistakeLogFix.tsx): on top of the log on
+// a computer, at its foot on a phone.
 // Three menus narrow all three: activities, domains, skills, each taking several choices
 // (MistakeLogSift.tsx). Never by difficulty.
 // Nothing is open until it is picked (founder, 2026-11-16: "we don't just have questions populating
@@ -18,7 +20,8 @@
 //      question: the student's answer, the right answer and the explanation. No retry.
 // In Missed and Bookmarks a row is a question, so picking one opens that question.
 // With room, both panes scroll inside their own glass. On a phone each step is a page of its own and
-// the page's own way back steps out of it (told through `onTrail`); this page may scroll there.
+// the page's own way back steps out of it (told through `onTrail`). There the log is as tall as the
+// screen and its list scrolls inside it, over the button; what is opened from it scrolls the page.
 // Escape steps back one level everywhere. Everything here is a stand-in (mistakeLogData.ts).
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -26,6 +29,7 @@ import { forgetSavedCalculator } from "@/lib/quiz/saved-calculator";
 import lib from "./library.module.css";
 import { useMistakeMore } from "./MistakeLogMore";
 import { SavedCalculator } from "./MistakeLogCalculator";
+import { FixMistakes } from "./MistakeLogFix";
 import {
   MODES,
   NO_SIFT,
@@ -33,11 +37,13 @@ import {
   fromReal,
   sifted,
   sittingsOf,
+  toFix,
   type Asked,
   type Sift,
 } from "./mistakeLogData";
 import { NOT_SAVED, saveMark } from "./saveMark";
 import styles from "./mistakeLog.module.css";
+import { LogEmpty, StartDaily } from "./MistakeLogEmpty";
 import { Sifts } from "./MistakeLogSift";
 import {
   Chevron,
@@ -55,7 +61,10 @@ import {
 import type { Found } from "./progressBreakdowns";
 import { activity, type Student } from "./progressData";
 import { minSecWords, timeOfDay } from "./progressStats";
-import { useSkills } from "./portalData";
+import { usePortalData, useSkills } from "./portalData";
+import { DAILY } from "./play/demo-questions";
+import { demoOf } from "./play/requestOf";
+import { isLocked } from "@/lib/portal/locks";
 import { say } from "./say";
 import { useStill } from "@/lib/painting/useStill";
 import kit from "@/components/portal-kit/kit.module.css";
@@ -95,6 +104,7 @@ export default function MistakeLog({
 }) {
   const still = useStill();
   const skills = useSkills();
+  const portal = usePortalData();
   const sessions = useMemo(
     () =>
       student.sittings
@@ -127,6 +137,7 @@ export default function MistakeLog({
     () => sessions.flatMap((s) => s.asked).filter((q) => fits(q, sift)),
     [sessions, sift]
   );
+  const mistakes = useMemo(() => toFix(questions), [questions]);
   const listed = useMemo(() => {
     const markOf = (q: Asked) => marks[q.id] ?? q;
     return lens === "Missed"
@@ -191,17 +202,21 @@ export default function MistakeLog({
     close();
     setShown("All");
     setMany(STEP);
+    scroller.current?.scrollTo?.({ top: 0 });
   };
   // a phone goes to the top of the page it opens, and comes back to where the list was left
-  const left = useRef(0);
+  const scroller = useRef<HTMLDivElement>(null);
+  const left = useRef({ page: 0, list: 0 });
   const deep = !rail && open;
   const pick = (go: () => void) => {
-    if (!deep) left.current = window.scrollY;
+    if (!deep) left.current = { page: window.scrollY, list: scroller.current?.scrollTop ?? 0 };
     go();
     if (!rail) window.scrollTo({ top: 0 });
   };
   useEffect(() => {
-    if (!rail && !deep) window.scrollTo({ top: left.current });
+    if (rail || deep) return;
+    window.scrollTo({ top: left.current.page });
+    scroller.current?.scrollTo?.({ top: left.current.list });
   }, [rail, deep]);
 
   const empty = lens === "Sessions" ? sittings.length === 0 : listed.length === 0;
@@ -217,11 +232,47 @@ export default function MistakeLog({
       }
     : {};
 
+  // Free's questions are used up
+  const locked = !!portal && isLocked("questions", portal.planId, portal.access);
+  // nothing to fix and nothing to bookmark: the Daily 10, until today's is done
+  const daily = empty &&
+    !sifted(sift) &&
+    !mistakes.left.length &&
+    !(lens === "Bookmarks" && sessions.length) &&
+    !locked &&
+    !portal?.today.dailyDone && (
+      <StartDaily
+        foot={!rail}
+        onStart={(from) => more.play(student.sittings ? { kind: "daily" } : demoOf("daily"), from)}
+      />
+    );
+  // on top of the log with room; on a phone at its foot, under the thumb
+  const fix = (
+    <FixMistakes
+      {...mistakes}
+      foot={!rail}
+      locked={locked}
+      onFix={(questionIds, from) =>
+        more.play(
+          student.sittings
+            ? { kind: "review", questionIds }
+            : {
+                kind: "demo",
+                title: "Mistakes",
+                questions: DAILY.slice(0, questionIds.length),
+              },
+          from
+        )
+      }
+    />
+  );
+
   return (
     <div className={`${lib.library} ${styles.mistakes}`} data-open={(rail && open) || undefined}>
       {!deep && (
         <section ref={setLogPane} className={`${lib.glass} ${styles.log}`} aria-label="Log">
           <div className={styles.top}>
+            {rail && fix}
             <div className={`${lib.filter} ${styles.lenses}`} role="group" aria-label="Shown">
               {LENSES.map((name) => (
                 <button
@@ -254,33 +305,26 @@ export default function MistakeLog({
               }}
             />
           </div>
-          <div className={styles.scroll}>
+          <div ref={scroller} className={styles.scroll}>
             {empty ? (
-              <div className={styles.none}>
-                <h2>
-                  {sifted(sift)
-                    ? "Nothing here"
-                    : lens === "Bookmarks"
-                      ? "No bookmarks yet"
-                      : lens === "Missed"
-                        ? "No mistakes yet"
-                        : "Nothing yet"}
-                </h2>
-                {sifted(sift) ? (
-                  <button
-                    type="button"
-                    className={`${kit.quiet} ${styles.more}`}
-                    onClick={() => {
-                      setSift(NO_SIFT);
-                      fresh();
-                    }}
-                  >
-                    Show everything
-                  </button>
-                ) : (
-                  lens === "Bookmarks" && <p>Bookmark a question to keep it here.</p>
-                )}
-              </div>
+              <LogEmpty
+                lens={lens}
+                sifted={sifted(sift)}
+                last={sessions[0]}
+                onEverything={() => {
+                  setSift(NO_SIFT);
+                  fresh();
+                }}
+                onLast={() =>
+                  pick(() => {
+                    setLens("Sessions");
+                    setOpenSession(sessions[0].id);
+                    setListing(true);
+                  })
+                }
+              >
+                {rail && daily}
+              </LogEmpty>
             ) : (
               // the names of the columns that show when the log has the page to itself
               <div
@@ -353,6 +397,7 @@ export default function MistakeLog({
                           marked={markOf(q)}
                           flags={flags}
                           current={rail && question?.id === q.id}
+                          checks={lens === "Missed"}
                           onOpen={() => pick(() => setOpenQuestion(q.id))}
                         />
                       ))}
@@ -371,6 +416,7 @@ export default function MistakeLog({
               </button>
             )}
           </div>
+          {!rail && (daily || fix)}
         </section>
       )}
 

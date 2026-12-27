@@ -54,6 +54,7 @@
 
 import { scanForBlocked } from "./blocklist";
 import { callKarmanClassifier, type KarmanClassifierResult } from "./karman-classifier";
+import { DANGER_STOPPED, soundsInDanger } from "./danger";
 import { callOpenAIModeration } from "./providers";
 import { type ModerationInput, type ModerationOutcome } from "./types";
 
@@ -82,7 +83,22 @@ const AI_UNAVAILABLE_MESSAGE =
  *  content delivered with a "we're reviewing it" badge. */
 const SCHOOL_REJECT_THRESHOLD = 0.5;
 
+/** The words themselves, or what OpenAI's check called them ("OpenAI: self-harm/intent (0.91)"). */
+const inDanger = (input: ModerationInput, outcome: ModerationOutcome): boolean =>
+  soundsInDanger(input.content ?? "") ||
+  (outcome.decision !== "approved" && /^OpenAI: self-harm/.test(outcome.reason));
+
+/** What becomes of a message, and whether its sender may be in danger. A student who is reads where to
+ *  turn, never that they broke the terms of use. */
 export async function moderateMessage(input: ModerationInput): Promise<ModerationOutcome> {
+  const outcome = await decide(input);
+  if (!inDanger(input, outcome)) return outcome;
+  return outcome.decision === "rejected"
+    ? { ...outcome, danger: true, rejection_message: DANGER_STOPPED }
+    : { ...outcome, danger: true };
+}
+
+async function decide(input: ModerationInput): Promise<ModerationOutcome> {
   // ─── Layer 1 — keyword + regex ─────────────────────────────
   if (input.content && input.content.trim().length > 0) {
     const hit = scanForBlocked(input.content);

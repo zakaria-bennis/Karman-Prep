@@ -112,11 +112,43 @@
     "licence": "Public domain"
   },
   "illinois": {
-    "file": "File:University of Illinois at Urbana\u2013Champaign logo.svg",
+    "file": "File:University of Illinois at Urbana–Champaign logo.svg",
     "licence": "Public domain"
   },
   "florida": {
     "file": "File:University of Florida logo.svg",
+    "licence": "Public domain"
+  },
+  "fsu": {
+    "file": "File:FSU Lockup 2CLR GAR H rgb.svg",
+    "licence": "Public domain"
+  },
+  "usf": {
+    "file": "File:University of South Florida wordmark.svg",
+    "licence": "Public domain"
+  },
+  "fau": {
+    "file": "File:Florida Atlantic University logo.svg",
+    "licence": "Public domain"
+  },
+  "fiu": {
+    "file": "File:Florida International University logo.svg",
+    "licence": "Public domain"
+  },
+  "southcarolina": {
+    "file": "File:Usc logo simple.svg",
+    "licence": "Public domain"
+  },
+  "clemson": {
+    "file": "File:Clemson University Wordmark.svg",
+    "licence": "Public domain"
+  },
+  "wvu": {
+    "file": "File:West Virginia Mountaineers logo.svg",
+    "licence": "Public domain"
+  },
+  "marshall": {
+    "file": "File:Marshall Thundering Herd logo.svg",
     "licence": "Public domain"
   },
   "_night": {
@@ -130,7 +162,15 @@
       "michigan",
       "georgetown",
       "notredame",
-      "nyu"
+      "nyu",
+      "fsu",
+      "usf",
+      "fau",
+      "fiu",
+      "southcarolina",
+      "clemson",
+      "wvu",
+      "marshall"
     ]
   }
 }

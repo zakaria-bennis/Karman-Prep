@@ -1,1 +1,1 @@
-{"eye": 2.7, "pitch": 4.6, "half": 33.0, "width": 1920, "height": 1200, "top": {"day": 3.093945264816284, "night": 0.6471657156944275}}
+{"eye": 4.0, "pitch": 3.0, "half": 32.0, "width": 2560, "height": 1600, "top": {"day": 1.7990757756009474, "night": 1.0}, "camera": 2, "clouds": {"day": {"start": -34.56, "span": 128.0, "low": 5.31, "high": 25.32, "way": -1, "sky": "photo_29450760_lake", "turn": 0.0, "lift": 0.0}}}

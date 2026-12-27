@@ -213,7 +213,6 @@ const nextConfig = {
         permanent: false,
       },
       { source: "/free-diagnostic", destination: "/auth/sign-up", permanent: false },
-      { source: "/free-practice-test", destination: "/auth/sign-up", permanent: false },
       { source: "/diagnostic", destination: "/learn/diagnostic", permanent: true },
       { source: "/blog", destination: "/", permanent: true },
       { source: "/questions", destination: "/auth/sign-up", permanent: false },

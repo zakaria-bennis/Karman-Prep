@@ -12,7 +12,7 @@ import type { PortalData } from "@/lib/portal/data";
 import { raised, type MoveRun } from "@/lib/skills/moves";
 import { howLong } from "@/lib/study-plan/summary";
 import { dayLabel, type DailyReport } from "./daily-report-build";
-import { dayView, examOn, withEarly, type DayTask, type DayView } from "./today";
+import { dayView, examOn, mendedLine, withEarly, type DayTask, type DayView } from "./today";
 import { scoreOf } from "./view";
 
 export interface DailyEmail {
@@ -40,27 +40,31 @@ type Read = Pick<PortalData, "homework" | "today" | "prefs" | "skills" | "streak
 
 /** Right on this many of ten, over this many questions, is worth telling. */
 const GOOD_SKILL = { right: 0.8, questions: 5 };
-/** Days in a row of the Challenge that count as a win. */
+/** A streak this long counts as a win. */
 const STREAK = 3;
 
 function winOf(
+  name: string,
   data: Read,
   report: DailyReport,
   runs: readonly MoveRun[],
   today: string
 ): string | null {
   const exam = examOn(data.student, today, report.day);
-  if (exam && exam.before === null) return `${exam.score} on the first full-length exam.`;
-  if (exam?.best) return `${exam.score} on today's exam, the best score yet.`;
+  const mended = exam?.mended ? mendedLine(name, exam.mended) : "";
+  if (exam && exam.before === null)
+    return `${exam.score} on the first full-length exam. ${mended}`.trim();
+  if (exam?.best) return `${exam.score} on today's exam, the best score yet. ${mended}`.trim();
+  if (mended) return mended;
   const up = raised(runs, (name) => data.skills[name]?.level).filter((r) => r.day === report.day);
-  if (up.length === 1) return `${up[0].name} is now Proficient.`;
-  if (up.length > 1) return `${up.length} skills are now Proficient.`;
+  if (up.length === 1) return `${up[0].name} reached Platinum, the top level.`;
+  if (up.length > 1) return `${up.length} skills reached Platinum, the top level.`;
   const best = report.skills
     .filter((s) => s.answered >= GOOD_SKILL.questions && s.correct / s.answered >= GOOD_SKILL.right)
     .sort((a, b) => b.correct / b.answered - a.correct / a.answered || b.answered - a.answered)[0];
   if (best) return `${best.correct} of ${best.answered} right on ${best.label}.`;
-  if (report.isToday && data.today.challengeDone && data.streak >= STREAK)
-    return `The Challenge, ${data.streak} days in a row.`;
+  if (report.isToday && data.today.kept && data.streak >= STREAK)
+    return `A ${data.streak} day streak.`;
   return null;
 }
 
@@ -85,7 +89,7 @@ export function dailyEmail(
     done,
     of: tasks.filter((t) => t.state !== "late").length,
     minutes: report.minutes,
-    win: good ? winOf(data, report, runs, today) : null,
+    win: good ? winOf(name, data, report, runs, today) : null,
     small: good
       ? null
       : (waiting.find((t) => t.sort === "challenge") ??

@@ -75,7 +75,7 @@ def survey(name, lat, lon, project, zone, west, east, south, north):
 
     here = f"+proj=aeqd +lat_0={lat} +lon_0={lon} +datum=WGS84 +units=m"
     arctic, step = project == "arctic", 2 if project == "arctic" else 1
-    corners = transform(here, "EPSG:3413" if arctic else f"EPSG:269{zone}", [west, west, east, east], [south, north, south, north])
+    corners = transform(here, "EPSG:3413" if arctic else f"EPSG:269{int(zone):02d}", [west, west, east, east], [south, north, south, north])
     x0, x1, y0, y1 = min(corners[0]), max(corners[0]), min(corners[1]), max(corners[1])
     if arctic:  # tiles of 50 km: row, column, then which quarter
         spots = {(int((y + 4e6) // 5e4), int((x + 4e6) // 5e4)) for x in (x0, x1) for y in (y0, y1)}

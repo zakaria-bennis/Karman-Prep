@@ -1,0 +1,12 @@
+{
+  "sheets": 4,
+  "columns": 8,
+  "rows": 4,
+  "width": 224,
+  "height": 341,
+  "foot": 333,
+  "fps": 25,
+  "heats": [0.62, 0.86, 1.1, 1.34],
+  "rise": 59,
+  "pictures": 109
+}

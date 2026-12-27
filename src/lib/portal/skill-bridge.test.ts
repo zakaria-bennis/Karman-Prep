@@ -24,7 +24,7 @@ describe("the bridge from sub-skills to the 72", () => {
     expect([...ids].filter((id) => !used.has(id))).toEqual([]);
   });
 
-  it("says the stored five in the portal's four", () => {
+  it("says the stored five in the portal's levels", () => {
     expect([0, 1, 2, 3, 4].map((l) => toPortalLevel(l as 0 | 1 | 2 | 3 | 4))).toEqual([
       0, 1, 1, 2, 3,
     ]);
@@ -33,7 +33,7 @@ describe("the bridge from sub-skills to the 72", () => {
   it("averages the practiced sub-skills, rounding down", () => {
     const tr = BRIDGE["Transitions: addition"];
     expect(bridgedLevel("Transitions: addition", new Map())).toBe(0);
-    // one practiced to Conquered, two untouched: Proficient on what was practiced
+    // one practiced to the top, two untouched: Gold on what was practiced
     expect(bridgedLevel("Transitions: addition", new Map([[tr[0], 4]]))).toBe(3);
     // Conquered and New: (3 + 1) / 2 = 2, Understanding
     expect(

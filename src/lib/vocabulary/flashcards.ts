@@ -51,8 +51,8 @@ export interface TransitionCard {
   front: string;
   /** "Continuing", "Contrast" or "Cause and effect". */
   group: string;
-  /** The type inside the group, or null for contrast, which has none. */
-  type: string | null;
+  /** The subclass inside the group: "Scope narrowing". */
+  type: string;
   example: string;
 }
 

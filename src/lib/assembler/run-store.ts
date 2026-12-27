@@ -32,6 +32,7 @@ const runRow = z.object({
   started_at: z.string(),
   completed_at: z.string().nullable(),
   result: z.unknown().nullable(),
+  hints_taken: z.record(z.string(), z.number().int()).nullish(),
 });
 
 const responseRow = z.object({
@@ -50,7 +51,7 @@ const responseRow = z.object({
 });
 
 const RUN_COLUMNS =
-  "id, student_id, kind, run_key, scope, form, snapshots, sequence, started_at, completed_at, result";
+  "id, student_id, kind, run_key, scope, form, snapshots, sequence, started_at, completed_at, result, hints_taken";
 
 function toRecord(value: unknown): RunRecord {
   const row = runRow.parse(value);
@@ -67,6 +68,7 @@ function toRecord(value: unknown): RunRecord {
     completedAt: row.completed_at,
     // an open run's `result` holds only a finish's claim (finish-claim.ts): never a result
     result: row.completed_at ? ((row.result as RunResult | null) ?? null) : null,
+    hintsTaken: row.hints_taken ?? {},
   };
 }
 
@@ -225,6 +227,22 @@ export async function updateRun(
     .eq("id", runId)
     .eq("student_id", studentId);
   if (error) throw new Error("Run could not be saved");
+}
+
+/** Notes that `count` hints of a question are open; false when the run is not open, or not theirs. */
+export async function noteHintTaken(
+  run: Pick<RunRecord, "id" | "studentId">,
+  questionId: string,
+  count: number
+): Promise<boolean> {
+  const { data, error } = await db().rpc("note_hint_taken", {
+    p_student: run.studentId,
+    p_run: run.id,
+    p_question: questionId,
+    p_count: count,
+  });
+  if (error) throw new Error("Hint could not be saved");
+  return data === true;
 }
 
 const RESPONSE_COLUMNS =
@@ -389,12 +407,6 @@ export async function tokensForRun(runId: string, studentId: string): Promise<nu
 
 /** Days with a finished Daily 10 (a failed read: none, for what only shows). */
 export async function dailyTenDays(studentId: string): Promise<string[]> {
-  return (await dailyTenDaysRead(studentId)) ?? [];
-}
-
-/** Days with a finished Daily 10, or null when they could not be read: the streak they make is paid
- *  once, so a failed read must pay nothing rather than a 1-day streak for good. */
-export async function dailyTenDaysRead(studentId: string): Promise<string[] | null> {
   const { data, error } = await db()
     .from("quiz_runs")
     .select("run_key")
@@ -409,7 +421,7 @@ export async function dailyTenDaysRead(studentId: string): Promise<string[] | nu
     );
   if (error) {
     console.error("[runs] Daily 10 days not read", (error as { message?: string })?.message);
-    return null;
+    return [];
   }
   return ((data ?? []) as { run_key: string }[]).map((r) => r.run_key.replace("daily-ten:", ""));
 }

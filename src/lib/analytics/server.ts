@@ -18,8 +18,14 @@ function db(): SupabaseClient {
   return createAdminClient() as unknown as SupabaseClient;
 }
 
+/**
+ * A test copy (`next dev`) usually reads the live database, and its page pictures are not visits: on
+ * 2026-12-24 and 25 they wrote 227,000 rows and helped to use up the database's daily disk allowance.
+ */
+const isTestCopy = () => process.env.NODE_ENV === "development";
+
 export async function insertRows(rows: AnalyticsRow[]): Promise<boolean> {
-  if (!rows.length) return true;
+  if (!rows.length || isTestCopy()) return true;
   try {
     const { error } = await db().from(ANALYTICS_TABLE).insert(rows);
     if (error) {
@@ -77,7 +83,7 @@ let lastPrune = 0;
 
 /** Deletes events older than the retention window, at most once an hour per server instance. */
 export async function pruneOldEvents(now = Date.now()): Promise<void> {
-  if (now - lastPrune < 3_600_000) return;
+  if (isTestCopy() || now - lastPrune < 3_600_000) return;
   lastPrune = now;
   try {
     const { error } = await db()

@@ -43,9 +43,10 @@ the `LOOK_KEY` switch in `PortalShell.tsx` and this section.
   is one labelled bar per day so days compare at a glance (founder, 2026-11-08).
 - **Open in place.** A card that has more to show slides open where it is instead of jumping to
   a new page, and the opened part links to the full page if one exists.
-- **A skill's level is a gem in a hexagon.** Use `LevelGem`
-  (`src/app/dashboard/student/_portal/LevelGem.tsx`): no sides lit for Not started, two for
-  Learning, four for Understanding, six for Proficient.
+- **A skill's level is the metal of its card:** Not started, Bronze, Silver, Gold, Platinum. A line, ring or square shows it
+  in four shades of blue (`src/app/level-colors.css`); the cards alone are metal. Use `CardPic` where
+  the skill is known and there is room for its picture, and `CardMark` elsewhere (both in
+  `src/app/dashboard/student/_portal/cards/`).
 - **Numbers are Hanken Grotesk** with lining, even-width figures: wrap them in `Num`.
   Young Serif is only for the big page heading, never for numbers.
 - **Square corners.** The box and cards have 4px corners.
@@ -85,7 +86,7 @@ painting, then slides down.
 - `SectionHeader title note?` is the card heading, with an optional small count on the right.
 - `Row title sub? right? rightTone? href? leading?` is one line in a list. Give `sub` only for a
   date, a due time or a state the person needs (design rule 51). `leading` takes a `Ring` or
-  a `LevelGem`. With `href` it is a link.
+  a `CardMark`. With `href` it is a link.
 - `MoreLink href` is a text link with a small chevron ("See all homework").
 
 ## Cta

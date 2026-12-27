@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { PortalData } from "@/lib/portal/data";
-import { dayView } from "./today";
+import { dayView, examOn, mendedLine } from "./today";
 
 const TUE = "2026-12-22";
 const task = (id: string, from: number, state: string, over: object = {}) => ({
@@ -24,7 +24,7 @@ const log = (day: number, over: object = {}) => ({
 const read = (over: object = {}) =>
   ({
     prefs: { studyPlan: { hours: 5, days: [1, 2, 3, 4, 5] } },
-    today: { dailyDone: true, challengeDone: false },
+    today: { dailyDone: true, challengeDone: false, kept: true },
     student: { log: [log(0), log(1, { daily10: true }), log(2)] },
     homework: {
       work: [
@@ -94,5 +94,28 @@ describe("the student's day, as a parent sees it", () => {
 
   it("says when the work did not load", () => {
     expect(dayView(read({ homework: { work: [], failed: true } }), TUE).failed).toBe(true);
+  });
+});
+
+describe("the exam of the day", () => {
+  const mended = { name: "Circle equations", total: 2 };
+  const student = {
+    days: 10,
+    exams: [
+      { day: 4, score: 1200, mended },
+      { day: 10, score: 1260 },
+    ],
+  };
+
+  it("carries only that exam's own mended mistake", () => {
+    expect(examOn(student, "2027-01-12", "2027-01-06")).toMatchObject({ score: 1200, mended });
+    expect(examOn(student, "2027-01-12", "2027-01-12")?.mended).toBeUndefined();
+    expect(examOn(student, "2027-01-12", "2027-01-11")).toBeNull();
+  });
+
+  it("says the skill and the count, never what the mistake was", () => {
+    expect(mendedLine("Maya", mended)).toBe(
+      "2 of 2 right on Circle equations, where Maya used to make a mistake."
+    );
   });
 });

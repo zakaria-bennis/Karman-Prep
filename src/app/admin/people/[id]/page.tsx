@@ -45,6 +45,7 @@ export const metadata: Metadata = { title: "Person | Karman admin" };
 export const dynamic = "force-dynamic";
 
 const KIND: Record<string, string> = {
+  first: "First payment",
   renewal: "Renewal",
   one_time: "Purchase",
   deposit: "Deposit",

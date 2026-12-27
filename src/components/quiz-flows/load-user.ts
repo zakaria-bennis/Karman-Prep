@@ -10,7 +10,6 @@ export async function loadFlowUser(): Promise<{ clerkId: string; user: ShellUser
     user: {
       name: ctx.firstName,
       email: ctx.email,
-      streak: ctx.streak.current,
       free: ctx.plan.id === "free",
     },
   };

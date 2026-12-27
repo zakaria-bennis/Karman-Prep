@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { typedFor } from "@/lib/quiz/calculator-trail";
 import { readFileSync } from "node:fs";
 import { beforeEach, expect, it, vi, type Mock } from "vitest";
 import { reportCalculatorError } from "@/components/calculator/report-error";
@@ -52,6 +53,7 @@ vi.mock("../KarmanCalculator", async () => {
       if (h.throwState) throw new Error("invalid state");
     });
     observe = v.fn(() => h.unobserve);
+    observeEvent = v.fn(() => () => {});
     get settings() {
       return h.settings;
     }
@@ -127,6 +129,7 @@ it("AR-35 the quiz host uses only the public API, focusBoundary and the recorded
     "setState",
     "updateSettings",
     "observe",
+    "observeEvent",
     "settings",
     "focusBoundary",
     "reflow",
@@ -246,6 +249,21 @@ it("every question keeps its calculator: kept on destroy, back on the next visit
   });
   // a kept calculator coming back is not announced as cleared (OI-3)
   expect(h.ctor.mock.lastCall?.[2]).toMatchObject({ announceResetOnMount: false });
+});
+
+it("what is typed is remembered after it is deleted, for the check of the student's work (founder, 2026-12-24)", () => {
+  vi.useFakeTimers();
+  const handle = mountQuizCalculator(opts({ live: { current: { memory: "run:q9" } } }));
+  const [[event, changed]] = h.instance.observeEvent.mock.calls as [[string, () => void]];
+  expect(event).toBe("change");
+  h.instance.getExpressions.mockReturnValue([{ id: "1", latex: "4x+6=22" }]);
+  changed();
+  vi.advanceTimersByTime(700);
+  h.instance.getExpressions.mockReturnValue([{ id: "1", latex: "" }]);
+  changed();
+  handle.destroy(); // left before the pause is over
+  vi.useRealTimers();
+  expect(typedFor("run:q9")).toEqual([{ math: "4x+6=22", gone: true }]);
 });
 
 it("another question starts clean, and so does a host that gives no key (AR-58)", () => {

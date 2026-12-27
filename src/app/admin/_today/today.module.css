@@ -368,6 +368,11 @@
   transition: background var(--t-ui) var(--out);
 }
 
+/* what the money is made of */
+.facts small {
+  font-size: 13px;
+}
+
 .facts .unknown {
   font-size: 16px;
   font-weight: 600;

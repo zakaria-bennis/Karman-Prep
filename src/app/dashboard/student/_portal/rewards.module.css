@@ -242,6 +242,13 @@
   text-align: center;
 }
 
+/* on a phone the longer of the two buttons takes a line of its own: its room is always kept */
+@media (max-width: 599px) {
+  .under {
+    min-height: 166px;
+  }
+}
+
 .pair {
   display: flex;
   flex-wrap: wrap;
@@ -251,7 +258,7 @@
 
 /* the coin inside Open is a drawing, not a line icon: the kit draws its buttons' icons as strokes,
    which would outline the coin's face (doubled class to pass the kit's own) */
-.pair.pair svg {
+.pair .open.open svg {
   stroke: none;
   stroke-width: 1;
   stroke-linecap: butt;
@@ -301,6 +308,15 @@
   gap: 8px;
 }
 
+/* too few coins for either: how many more, and the way to earn them */
+.short {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 8px 0 4px;
+  text-align: center;
+}
+
 .passes ul {
   display: grid;
   gap: 6px;
@@ -346,7 +362,12 @@
   padding: 0 14px;
 }
 
-/* a pass's small picture on its tile */
+/* a pass's small picture on its tile, never faded as its words are */
+.pass .passIcon,
+.pass .passIcon span {
+  opacity: 1;
+}
+
 .passIcon {
   display: grid;
   place-items: center;
@@ -363,14 +384,13 @@
   overflow: visible;
 }
 
-/* the flame is alive: hovered, it sinks to an ember and flares back up */
-.passIcon [data-part="flame"] {
-  transform-box: fill-box;
+/* the streak's flame: hovered, it sinks low and flares back up */
+.pass .passIcon [data-part="flame"] {
+  display: grid;
+  align-items: end;
+  height: 34px;
+  opacity: 1;
   transform-origin: 50% 100%;
-}
-
-.passIcon [data-part="ember"] {
-  opacity: 0;
 }
 
 @keyframes relight {
@@ -393,13 +413,6 @@
   }
 }
 
-@keyframes glow {
-  30%,
-  55% {
-    opacity: 1;
-  }
-}
-
 /* a miss pops into a right answer: the cross leaves and the check springs in */
 .passIcon [data-part="miss"],
 .passIcon [data-part="right"] {
@@ -418,10 +431,6 @@
 @media (hover: hover) and (pointer: fine) {
   .pass:hover [data-part="flame"] {
     animation: relight 1.1s cubic-bezier(0.4, 0, 0.3, 1);
-  }
-
-  .pass:hover [data-part="ember"] {
-    animation: glow 1.1s var(--out);
   }
 
   .pass:hover [data-part="miss"] {
@@ -478,7 +487,6 @@
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
     align-items: center;
     grid-column: 1 / -1;
-    grid-row: 1;
   }
 }
 
@@ -555,7 +563,7 @@
     font-size: 20px;
   }
 
-  /* four pages, one of them a long word: the names are a little smaller */
+  /* five pages, one of them a long word: the names are a little smaller */
   .rewards .tabs button {
     padding: 0 4px;
     font-size: 13px;

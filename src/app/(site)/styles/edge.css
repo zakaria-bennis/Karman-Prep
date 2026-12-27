@@ -1,0 +1,62 @@
+/* The landscape to the very bottom of an iPhone's screen (found 2026-12-25).
+
+   Safari cuts everything fixed or sticky off where its see-through bottom bar begins, however tall it is, so a
+   fixed landscape ended in a dark strip under the bar. What travels with the page is drawn there. So on an iPhone
+   the landscape ([data-backdrop], SiteValley.tsx) and the home page's opening ([data-intro], HomeIntro.tsx) lie on
+   the page, and move down it by exactly as much as it is scrolled: they stand still on the screen, as before.
+
+   Only where Safari does that move itself, apart from the page's scripts, or the landscape would shake as it is
+   scrolled: that came in Safari 26.4, together with grid-lanes, which is how it is told apart. Every other browser
+   keeps the fixed landscape. */
+@supports (-webkit-touch-callout: none) and (display: grid-lanes) and (animation-timeline: scroll()) {
+  .ks.lit {
+    position: relative;
+    /* what hangs below the page's end must not make the page longer */
+    overflow-y: clip;
+  }
+  .ks.lit > :is([data-backdrop], [data-intro]) {
+    position: absolute;
+    inset: 0 0 auto;
+    /* 100lvh stops where the small bar begins; 58px more reach the end of the largest iPhone */
+    height: calc(100lvh + 80px);
+    animation: edge-stay linear both;
+    animation-timeline: scroll(root block);
+    animation-range: 0px 100000px;
+  }
+
+  /* Nothing can be drawn below a page's last line: there Safari shows the body's own color, the portals' cream.
+     It turns into the footer's as the footer comes up. The html does too: a page rarely ends on a whole pixel, and
+     the sky behind it (site.css) showed there as a thin light line. The colors are the footer's last rows, measured
+     on the iPhone's own pixels: the lake's water, or the valley's snow until the lake is drawn or where it cannot be
+     (data-lake, foot.css). */
+  :is(html, body):has(#ks.lit > .ft) {
+    --edge-foot: #e1e7ee;
+    animation: edge-foot linear both;
+    animation-timeline: scroll(root block);
+    animation-range: calc(100% - 400px) 100%;
+  }
+  :is(html, body):has(#ks.lit[data-mode="dark"] > .ft) {
+    --edge-foot: #5d4971;
+  }
+  /* without the lake, the home page's evening ends lighter than the other pages' */
+  :is(html, body):has(#ks.lit.page-home[data-mode="dark"] > .ft) {
+    --edge-foot: #836a99;
+  }
+  :is(html, body):has(#ks.lit[data-lake="up"] > .ft) {
+    --edge-foot: #6792b7;
+  }
+  :is(html, body):has(#ks.lit[data-lake="up"][data-mode="dark"] > .ft) {
+    --edge-foot: #2a1c43;
+  }
+}
+/* one pixel down for each pixel scrolled */
+@keyframes edge-stay {
+  to {
+    transform: translateY(100000px);
+  }
+}
+@keyframes edge-foot {
+  to {
+    background-color: var(--edge-foot);
+  }
+}

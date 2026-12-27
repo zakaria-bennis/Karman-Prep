@@ -336,6 +336,7 @@ async function modelChoice(
   // only with a transcript to read: without one the rules' order stands, and nothing is spent
   if (candidates.length < 2 || !transcript) return null;
   const out = await askModel({
+    job: "homework",
     maxTokens: 2000,
     effort: "low",
     system: [

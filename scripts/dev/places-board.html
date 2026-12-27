@@ -113,7 +113,7 @@
         min-width: 100%;
         min-height: 100%;
         aspect-ratio: 16/10;
-        background-size: 700% 600%;
+        background-size: 700% calc(var(--rows) * 100%);
       }
       .under {
         display: flex;
@@ -200,7 +200,7 @@
       .tiles i {
         display: block;
         aspect-ratio: 16/10;
-        background-size: 700% 600%;
+        background-size: 700% calc(var(--rows) * 100%);
         border-radius: 10px;
       }
       .tiles button {
@@ -228,6 +228,17 @@
         box-shadow:
           0 0 0 2px var(--bg),
           0 0 0 5px #f2b632;
+      }
+      .lines {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        columns: 3 17rem;
+        column-gap: 2rem;
+      }
+      .lines li {
+        padding: 0.3rem 0;
+        break-inside: avoid;
       }
       .note {
         margin: 14px 0 0;
@@ -294,9 +305,14 @@
         <ul class="tiles" id="now"></ul>
         <h2 id="next-title"></h2>
         <ul class="tiles" id="next"></ul>
-        <p class="note">These still show their old pictures.</p>
-        <h2 id="fresh-title"></h2>
-        <p id="fresh"></p>
+        <p class="note" id="old">These still show their old pictures.</p>
+        <h2 id="begun-title"></h2>
+        <ul class="lines" id="begun"></ul>
+        <h2 id="ahead-title"></h2>
+        <ul class="lines" id="ahead"></ul>
+        <p class="note">
+          A picture that does not get good enough is dropped, so the list is longer than needed.
+        </p>
         <p class="note" id="at"></p>
       </section>
     </main>
@@ -316,21 +332,32 @@
       const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
       const small = Math.min(innerWidth, screen.width) < 600;
       const passed = board.done.filter((p) => p.passed).length;
-      const leftOver = board.all - board.done.length;
+      const old = board.all - board.done.length;
 
-      $("done").textContent = `${board.done.length} of ${board.all} places rebuilt`;
-      $("fill").style.width = `${(board.done.length / board.all) * 100}%`;
+      $("done").textContent = `${board.done.length} of ${board.goal} places`;
+      $("fill").style.width = `${(board.done.length / board.goal) * 100}%`;
       $("left").textContent =
-        `${leftOver} left to rebuild. ` +
+        (old ? `${old} more still show their old pictures. ` : "") +
+        `${board.goal - board.all} new ones are still to come. ` +
         (passed
           ? `${passed} of the ${board.done.length} have passed the final test beside real photographs.`
           : `None has passed the final test beside real photographs yet, so each one gets more rounds.`);
-      $("now-title").textContent = `${board.now.length} being rebuilt now`;
-      $("next-title").textContent = `${board.next.length} still waiting`;
-      const fresh = new Intl.ListFormat("en").format(board.fresh);
-      $("fresh-title").textContent = `${board.fresh.length} new scenes being made`;
-      $("fresh").textContent =
-        `${fresh[0].toUpperCase()}${fresh.slice(1)}. ${board.ideas} more ideas are on the list. Beaches, oceans, rainforests and unusual places come first.`;
+      $("now-title").textContent = `${board.now.length} old ones being remade now`;
+      $("next-title").textContent = `${board.next.length} old ones still waiting`;
+      for (const [part, places] of [
+        ["now", board.now],
+        ["next", board.next],
+      ])
+        $(part).hidden = $(`${part}-title`).hidden = !places.length;
+      $("old").hidden = !old;
+      const lines = (id, all) =>
+        $(id).append(
+          ...all.map((what) => Object.assign(document.createElement("li"), { textContent: what }))
+        );
+      $("begun-title").textContent = `${board.begun.length} new places begun`;
+      lines("begun", board.begun);
+      $("ahead-title").textContent = `${board.ahead.length} more on the list`;
+      lines("ahead", board.ahead);
       $("at").textContent = `Updated ${new Date(board.at).toLocaleString([], {
         weekday: "long",
         month: "long",
@@ -343,7 +370,10 @@
       if (!hour || hour === "light")
         hour = !hour && matchMedia("(prefers-color-scheme: dark)").matches ? "night" : "day";
       if (hour === "dark") hour = "night";
-      const cell = (n) => `${((n % 7) / 6) * 100}% ${(Math.floor(n / 7) / 5) * 100}%`;
+      // the sheet of small pictures: seven to a row, and as many rows as the places need
+      const rows = Math.ceil(board.all / 7);
+      document.documentElement.style.setProperty("--rows", rows);
+      const cell = (n) => `${((n % 7) / 6) * 100}% ${(Math.floor(n / 7) / (rows - 1)) * 100}%`;
       const pictures = [$("first")];
       function tile(place, plays) {
         const item = document.createElement("li");

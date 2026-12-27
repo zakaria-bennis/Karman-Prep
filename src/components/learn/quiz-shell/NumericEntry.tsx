@@ -2,7 +2,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { MOST, cleanAnswer } from "@/lib/quiz/answer-box";
+import { standingNote, typeAnswer, type Typed } from "@/lib/quiz/answer-box";
 import styles from "./pane.module.css";
 
 /** Where a phone's keys are put: low on the screen, just above the bottom bar (QuizShell). */
@@ -23,11 +23,17 @@ export function NumericEntry({
   onChange,
   locked,
   verdict,
+  say = null,
+  onTyped,
 }: {
   value: string;
   onChange(v: string): void;
   locked: boolean;
   verdict: "correct" | "wrong" | null;
+  /** The quiz's own word on what was sent, or on how a graded answer was typed. */
+  say?: string | null;
+  /** What was typed, with what did not fit. */
+  onTyped?(typed: Typed): void;
 }) {
   // a phone or a tablet held in the hand: known once the page is in the browser
   const [touch, setTouch] = useState(false);
@@ -71,12 +77,27 @@ export function NumericEntry({
     coarse.addEventListener("change", set);
     return () => coarse.removeEventListener("change", set);
   }, []);
+  // What the last key left out, and what the box says about it. It holds only for the answer it was
+  // said of: an answer that changed from outside starts afresh.
+  const [last, setLast] = useState<Typed>({ value, rest: "", note: null });
+  const mine = !locked && last.value === value ? last : null;
+  const note = mine?.note ?? say ?? (locked ? null : standingNote(value));
+  const read = (raw: string) => {
+    const typed = typeAnswer(mine ?? { value, rest: "" }, raw);
+    setLast(typed);
+    onTyped?.(typed);
+    onChange(typed.value);
+  };
   const type = (key: string) => {
     if (locked) return;
     // a press is felt where the device can buzz (Android)
     navigator.vibrate?.(8);
-    onChange(key === "back" ? value.slice(0, -1) : cleanAnswer(value + key));
+    read(key === "back" ? value.slice(0, -1) : value + key);
   };
+  // the words make the box taller: with the keys up, its foot is brought back over them
+  useEffect(() => {
+    if (note && up) box.current?.closest("[data-answer-box]")?.scrollIntoView({ block: "nearest" });
+  }, [note, up]);
   // "7/2" as it is typed: an optional minus, the top, the bar, the bottom
   const fraction = /^(-?)(\d*)\/(\d*)$/.exec(value);
   const key = (label: string, name: string, press: string, wide = false) => (
@@ -126,39 +147,47 @@ export function NumericEntry({
         <label htmlFor="quiz-numeric-answer" className={styles.numericLabel}>
           Your answer
         </label>
-        <input
-          id="quiz-numeric-answer"
-          ref={box}
-          className={styles.numericInput}
-          onFocus={(e) => {
-            setUp(true);
-            // the keys take room at the bottom: once they are up, the box is brought to the foot
-            // of what is left, so as much of the question as fits shows over it
-            const box = e.currentTarget;
-            window.setTimeout(() => box.scrollIntoView({ block: "end", behavior: "smooth" }), 260);
-          }}
-          // with keys of its own on screen, the device's keyboard is never called up
-          inputMode={touch ? "none" : "decimal"}
-          autoComplete="off"
-          autoCorrect="off"
-          spellCheck={false}
-          maxLength={MOST}
-          placeholder={HINT}
-          value={value}
-          readOnly={locked}
-          onChange={(e) => onChange(cleanAnswer(e.target.value))}
-        />
-        {fraction && (
-          // a fraction is shown as one: the top over the bottom, with the bar between
-          <span className={styles.fraction} aria-hidden="true">
-            {fraction[1] && <span>−</span>}
-            <span className={styles.stack}>
-              <span>{fraction[2] || "\u00a0"}</span>
-              <span>{fraction[3] || "\u00a0"}</span>
+        <div className={styles.numericField}>
+          <input
+            id="quiz-numeric-answer"
+            ref={box}
+            className={styles.numericInput}
+            onFocus={(e) => {
+              setUp(true);
+              // the keys take room at the bottom: once they are up, the box is brought to the foot
+              // of what is left, so as much of the question as fits shows over it
+              const box = e.currentTarget;
+              window.setTimeout(
+                () => box.scrollIntoView({ block: "end", behavior: "smooth" }),
+                260
+              );
+            }}
+            // with keys of its own on screen, the device's keyboard is never called up
+            inputMode={touch ? "none" : "decimal"}
+            autoComplete="off"
+            autoCorrect="off"
+            spellCheck={false}
+            placeholder={HINT}
+            value={value}
+            readOnly={locked}
+            aria-describedby="quiz-numeric-note"
+            onChange={(e) => read(e.target.value)}
+          />
+          {fraction && (
+            // a fraction is shown as one: the top over the bottom, with the bar between
+            <span className={styles.fraction} aria-hidden="true">
+              {fraction[1] && <span>−</span>}
+              <span className={styles.stack}>
+                <span>{fraction[2] || "\u00a0"}</span>
+                <span>{fraction[3] || "\u00a0"}</span>
+              </span>
+              {!locked && <i className={styles.caret} />}
             </span>
-            {!locked && <i className={styles.caret} />}
-          </span>
-        )}
+          )}
+        </div>
+        <p id="quiz-numeric-note" role="status" className={styles.numericNote}>
+          {note}
+        </p>
       </div>
       {slot ? createPortal(keys, slot) : keys}
     </>

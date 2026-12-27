@@ -26,6 +26,8 @@ import "./no-select.css";
 import "./touch.css";
 import "./figure-font.css";
 import "./brand-buttons.css";
+import "./level-colors.css";
+import "./sky-switch.css";
 
 // None of the faces in this file is preloaded: a preload here goes to every page, and the public pages and the
 // portals each preload the two they are set in (site/hanken-font.ts, site/home/fonts.ts, portal/fonts.ts). All of

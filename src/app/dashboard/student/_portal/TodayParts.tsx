@@ -1,11 +1,17 @@
 "use client";
 // What Today has that a class's Homework does not (founder, 2026-12-22): the next workshop, with its
-// Register button, and the exam banner's "due" with a small Start anyway.
+// Register button, when the exam is due, and the way back to a level check
+// left half way.
 import kit from "@/components/portal-kit/kit.module.css";
 import lib from "./library.module.css";
 import styles from "./todayParts.module.css";
+import type { Begun } from "@/lib/portal/begun";
+import { LEVEL_CHECK } from "@/lib/student/quiz-routes";
 import { cut } from "./homeworkMotion";
+import { LeadStart } from "./LeadStart";
+import { useLessKnown } from "./lessKnown";
 import { Say } from "./settingsControls";
+import type { Section } from "./skills72";
 import { useSpot, useWorkshops } from "./Workshops";
 
 /** The next workshop: its name, its day and time, and the way in. Drawn twice, once for each screen
@@ -52,59 +58,75 @@ function Spot({ workshop }: { workshop: ReturnType<typeof useWorkshops>[number] 
   );
 }
 
-/** The three or four skills the plan is about this week (founder, 2026-12-22: shown to the student). */
-export function FocusLine({ skills }: { skills?: readonly string[] }) {
-  if (!skills?.length) return null;
+/** A level check left half way: it leads the page, because the plan is worked out from it. It opens on
+ *  the first question with no answer yet (RunPlayer.tsx). */
+export function LevelCheckLeft({ answered, total }: Begun) {
   return (
-    <p className={styles.focus}>
-      <b>This week</b>
-      {skills.map((name) => (
-        <span key={name}>{name}</span>
-      ))}
-    </p>
-  );
-}
-
-/** The day is done: Endless mode for a student who wants more. Never counted as work left. */
-export function MoreEndless({
-  onPlay,
-}: {
-  onPlay: (section: "Reading and Writing" | "Math") => void;
-}) {
-  return (
-    <section className={`${lib.glass} ${styles.more}`} aria-label="Want more?">
+    <section className={`${lib.glass} ${styles.check}`} aria-label="Level check">
       <p>
-        <b>Want more?</b> Play Endless mode until three misses.
+        <b>Finish your level check</b>
+        <span>
+          {answered} of {total}
+        </span>
       </p>
-      {(["Reading and Writing", "Math"] as const).map((section) => (
-        <button key={section} type="button" className={kit.quiet} onClick={() => onPlay(section)}>
-          {section}
-        </button>
-      ))}
+      <i aria-hidden="true">
+        <i style={{ width: `${Math.round((answered / total) * 100)}%` }} />
+      </i>
+      <a className={kit.go} href={LEVEL_CHECK.path}>
+        Keep going
+      </a>
     </section>
   );
 }
 
-/** "Due Saturday, 4d 13h", and a way to start it early: an exam on the plan is never locked. */
-export function ExamDue({ due, now, onStart }: { due: Date; now: number; onStart: () => void }) {
+/** The day is done: Endless mode for a student who wants more, in the subject with more left to learn (founder,
+ *  2026-12-23: one Start, not a choice of two). Never counted as work left. */
+export function MoreEndless({
+  quiet,
+  onPlay,
+}: {
+  /** Tomorrow's first task is offered above it, with the one bright Start. */
+  quiet: boolean;
+  onPlay: (section: Section) => void;
+}) {
+  const section = useLessKnown();
+  return (
+    <section className={`${lib.glass} ${styles.more}`} aria-label="Want more?" data-more>
+      <p>
+        <b>Want more?</b>
+        <span>Endless {section}, until three misses</span>
+      </p>
+      {quiet ? (
+        <button
+          type="button"
+          className={kit.quiet}
+          aria-label={`Start Endless ${section}`}
+          onClick={() => onPlay(section)}
+        >
+          Start
+        </button>
+      ) : (
+        <LeadStart label={`Start Endless ${section}`} onStart={() => onPlay(section)} />
+      )}
+    </section>
+  );
+}
+
+/** "Due Saturday 4d 13h", under the exam's name. */
+export function ExamDue({ due, now }: { due: Date; now: number }) {
   const t = cut(due.getTime() - now);
   return (
-    <div className={styles.due}>
-      <p>
-        <small>
-          Due{" "}
-          {t.days >= 6
-            ? due.toLocaleDateString("en-US", { month: "short", day: "numeric" })
-            : due.toLocaleDateString("en-US", { weekday: "long" })}
-        </small>
-        {/* the server and the browser read the time a moment apart */}
-        <b suppressHydrationWarning>
-          {t.days ? `${t.days}d ${t.hours}h` : `${t.hours}h ${t.minutes}m`}
-        </b>
-      </p>
-      <button type="button" onClick={onStart}>
-        Start anyway
-      </button>
-    </div>
+    <p className={styles.due}>
+      <span>
+        Due{" "}
+        {t.days >= 6
+          ? due.toLocaleDateString("en-US", { month: "short", day: "numeric" })
+          : due.toLocaleDateString("en-US", { weekday: "long" })}
+      </span>{" "}
+      {/* the server and the browser read the time a moment apart */}
+      <b suppressHydrationWarning>
+        {t.days ? `${t.days}d ${t.hours}h` : `${t.hours}h ${t.minutes}m`}
+      </b>
+    </p>
   );
 }

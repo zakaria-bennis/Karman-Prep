@@ -93,24 +93,24 @@
 </path>
 <text x="300" y="31" text-anchor="middle" fill="var(--figure-ink)" font-size="15" font-family="inherit" data-part="title">Ratings, by Painting Style</text>
 <g>
-<rect x="225" y="434" width="12" height="12" fill="var(--figure-paper)" stroke="none" data-underlay="">
+<rect x="210" y="434" width="22" height="12" fill="var(--figure-paper)" stroke="none" data-underlay="">
 </rect>
-<rect x="225" y="434" width="12" height="12" fill="var(--figure-ink-muted)" fill-opacity="0.5" stroke="var(--figure-ink)" stroke-width="1.5" data-part="legend">
+<rect x="210" y="434" width="22" height="12" fill="var(--figure-ink-muted)" fill-opacity="0.5" stroke="var(--figure-ink)" stroke-width="1.5" data-part="legend">
 </rect>
 </g>
-<text x="243" y="445" text-anchor="start" fill="var(--figure-ink)" font-size="15" font-family="inherit" data-part="legend">P3</text>
+<text x="238" y="445" text-anchor="start" fill="var(--figure-ink)" font-size="15" font-family="inherit" data-part="legend">P3</text>
 <g>
-<rect x="279" y="434" width="12" height="12" fill="var(--figure-paper)" stroke="none" data-underlay="">
+<rect x="274" y="434" width="22" height="12" fill="var(--figure-paper)" stroke="none" data-underlay="">
 </rect>
-<rect x="279" y="434" width="12" height="12" fill="url(#figure-hatch-_R_0_)" stroke="var(--figure-ink)" stroke-width="1.5" data-part="legend" data-pattern="hatch">
+<rect x="274" y="434" width="22" height="12" fill="url(#figure-hatch-_R_0_)" stroke="var(--figure-ink)" stroke-width="1.5" data-part="legend" data-pattern="hatch">
 </rect>
 </g>
-<text x="297" y="445" text-anchor="start" fill="var(--figure-ink)" font-size="15" font-family="inherit" data-part="legend">P7</text>
+<text x="302" y="445" text-anchor="start" fill="var(--figure-ink)" font-size="15" font-family="inherit" data-part="legend">P7</text>
 <g>
-<rect x="333" y="434" width="12" height="12" fill="var(--figure-paper)" stroke="none" data-underlay="">
+<rect x="338" y="434" width="22" height="12" fill="var(--figure-paper)" stroke="none" data-underlay="">
 </rect>
-<rect x="333" y="434" width="12" height="12" fill="var(--figure-highlight)" fill-opacity="0.5" stroke="var(--figure-ink)" stroke-width="1.5" data-part="legend">
+<rect x="338" y="434" width="22" height="12" fill="var(--figure-highlight)" fill-opacity="0.5" stroke="var(--figure-ink)" stroke-width="1.5" data-part="legend">
 </rect>
 </g>
-<text x="351" y="445" text-anchor="start" fill="var(--figure-ink)" font-size="15" font-family="inherit" data-part="legend">P6</text>
+<text x="366" y="445" text-anchor="start" fill="var(--figure-ink)" font-size="15" font-family="inherit" data-part="legend">P6</text>
 </svg>

@@ -1,1 +1,1 @@
-{"eye": 2.3, "pitch": -3.5, "half": 27.0, "width": 1920, "height": 1200, "top": {"day": 1.85302734375, "night": 1.0537109375}, "water": {"band": [0.36, 1], "seconds": 12}}
+{"eye": 2.3, "pitch": -3.5, "half": 27.0, "width": 2560, "height": 1600, "top": {"day": 0.9498143497064389, "night": 1.6240061888796484}, "camera": 2, "water": {"band": [0.40375, 1.0], "seconds": 7.291666666666667}, "clouds": {"day": {"start": -29.49, "span": 180, "low": 1.66, "high": 15.15, "way": 1, "sky": "kloofendal_48d_partly_cloudy_puresky", "turn": 152.25, "lift": 0.0}}}

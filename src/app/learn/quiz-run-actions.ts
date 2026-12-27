@@ -15,6 +15,7 @@ import {
   submitSection,
 } from "@/lib/assembler/runs";
 import { PlanLimitError } from "@/lib/assembler/plan-gate";
+import { hintSchema, takeHint } from "@/lib/assembler/run-hints";
 import { startTimeTrial, trialSectionSchema } from "@/lib/assembler/time-trial-run";
 import type { RunView } from "@/lib/assembler/run-types";
 import { trackServer } from "@/lib/analytics/server";
@@ -147,6 +148,11 @@ export async function actionAnswerRunQuestion(input: z.input<typeof answerSchema
     if (pace.status === "rejected") throw pace.reason;
     return answerQuestion(userId, answerSchema.parse(input));
   });
+}
+
+/** A press of Hint, before the question is answered. */
+export async function actionTakeHint(input: z.input<typeof hintSchema>) {
+  return wrap(async () => takeHint(await studentId(), hintSchema.parse(input)));
 }
 
 export async function actionSubmitRunSection(

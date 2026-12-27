@@ -1,0 +1,117 @@
+{
+  "name": "Vocabulary",
+  "title": "Advanced word",
+  "subject": "reading",
+  "skill": "rw-advanced-vocabulary",
+  "text": "Which choice completes the text with the most logical and precise word or phrase?",
+  "extra": {
+    "passage": "A blue-ringed octopus has a body about the size of a golf ball, and while it rests, its skin is a dull yellowish brown. A swimmer who came upon one in a tide pool would probably think it ______. Its bite, however, carries enough venom to kill an adult human.",
+    "passage_intro": null
+  },
+  "choices": ["innocuous", "hazardous", "conspicuous", "valuable"],
+  "correct": "A",
+  "picked": "C",
+  "guide": {
+    "v": 2,
+    "parts": {
+      "small": {
+        "in": "text",
+        "words": "about the size of a golf ball"
+      },
+      "dull": {
+        "in": "text",
+        "words": "a dull yellowish brown"
+      },
+      "swimmer": {
+        "in": "text",
+        "words": "A swimmer who came upon one in a tide pool would probably think it"
+      },
+      "however": {
+        "in": "text",
+        "words": "however"
+      },
+      "kill": {
+        "in": "text",
+        "words": "to kill an adult human"
+      }
+    },
+    "wrong": [
+      {
+        "answer": "B",
+        "say": "“Hazardous” means dangerous, and the octopus is dangerous. The blank, however, describes the swimmer's first impression, and the word “however” shows that the deadly bite contradicts that impression. The swimmer must therefore think that the octopus is safe.",
+        "tint": {
+          "swimmer": "bad",
+          "however": "bad"
+        },
+        "fill": "hazardous"
+      },
+      {
+        "answer": "C",
+        "say": "“Conspicuous” means easy to notice, but a small, dull brown octopus does not stand out. The word “however” also requires an impression that the deadly bite contradicts, and being easy to notice does not conflict with being deadly.",
+        "tint": {
+          "small": "bad",
+          "dull": "bad",
+          "however": "bad"
+        },
+        "fill": "conspicuous"
+      },
+      {
+        "answer": "D",
+        "say": "“Valuable” means worth a large amount of money, or very useful. The passage never discusses the worth of the octopus and instead contrasts the animal's plain appearance with a deadly bite.",
+        "tint": {
+          "dull": "bad",
+          "kill": "bad"
+        },
+        "fill": "valuable"
+      }
+    ],
+    "steps": [
+      {
+        "say": "Start with the word “however” in the last sentence, which signals a contrast. The last sentence says that the bite can kill an adult human, so the swimmer must have had the opposite impression, that the octopus was safe.",
+        "tint": {
+          "however": "good",
+          "kill": "good"
+        }
+      },
+      {
+        "say": "Before reading the choices, fill the blank with a simple word that means “safe,” such as “harmless.” The small body and dull skin explain why a swimmer would see no danger.",
+        "tint": {
+          "small": "good",
+          "dull": "good",
+          "swimmer": "good"
+        },
+        "fill": "harmless"
+      },
+      {
+        "say": "“Innocuous” means harmless, which matches the predicted word. None of the other three choices means “safe” or “harmless.”",
+        "tint": {
+          "swimmer": "good"
+        },
+        "fill": "innocuous"
+      }
+    ],
+    "next": "When the sentence after a blank contains “however,” identify the idea that the sentence contradicts, put that idea in your own words, and then find the matching choice.",
+    "meanings": [
+      {
+        "word": "innocuous",
+        "means": "Harmless. Not likely to hurt or upset anyone."
+      },
+      {
+        "word": "hazardous",
+        "means": "Dangerous."
+      },
+      {
+        "word": "conspicuous",
+        "means": "Easy to notice."
+      },
+      {
+        "word": "valuable",
+        "means": "Worth a large amount of money, or very useful."
+      },
+      {
+        "word": "venom",
+        "means": "Poison that an animal injects through a bite or a sting."
+      }
+    ]
+  }
+}

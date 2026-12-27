@@ -29,7 +29,8 @@
 .math-fraction-lines .katex:has(.mfrac) {
   display: inline-block;
   padding-block: 0.35em;
-  vertical-align: middle;
+  /* on the line of the words: centered on it, tall parentheses lifted "= 100" off the period after it */
+  vertical-align: baseline;
 }
 
 /* Math inside a sentence that starts with an italic f or j: a little room in front, so the tail of
@@ -37,4 +38,17 @@
    2026-12-20: the f sat against "function", not "is"). */
 .math-lead-tail > .katex {
   padding-left: 0.14em;
+}
+
+/* a short piece of math is never broken in two: "y = g(x)" goes to the next line whole */
+[data-short] {
+  white-space: nowrap;
+}
+
+/* the period after a long formula: the last piece of the formula keeps room for it, and it stands there */
+[data-marked] .katex-html > .katex-base:last-child {
+  margin-right: 0.36em;
+}
+[data-mark] {
+  margin-left: -0.36em;
 }

@@ -4,6 +4,7 @@
 // the exam and its clock. Calm, professional and focused. Never reachable when the week's three exams
 // are used or a class or session is today (the page checks that on the server before this renders).
 import { useRef, useState } from "react";
+import { Karman } from "@/components/portal/karman/Karman";
 import { Go } from "@/components/quiz-flows/FlowStage";
 import { ReferenceSheet } from "@/components/learn/quiz-shell/ReferenceSheet";
 import type { StartInfo } from "@/lib/exams/service";
@@ -49,7 +50,11 @@ export function ExamStart({
   if (ready)
     return (
       <section className={`${s.pane} ${s.narrow} ${s.center} ${s.rise}`} aria-labelledby="ready">
-        <div className={s.breath} aria-hidden="true" />
+        {/* Karman takes the breath with them, in the middle of the slow light */}
+        <div className={s.calm}>
+          <div className={s.breath} aria-hidden="true" />
+          <Karman feeling="calm" size={150} narrow={140} />
+        </div>
         <div className={s.head}>
           <h1 id="ready" className={s.title}>
             Get ready

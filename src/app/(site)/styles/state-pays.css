@@ -1,0 +1,137 @@
+/* Where a state page asks who you are and shows what your score pays (components/site/states/Student.tsx): the
+   score, grades and rank on one side, the money on the other. Each state's own picture is in its own file, with
+   its colors: --st-bar for money, --st-next for what the next score adds. */
+
+.ks .st-pays {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+  width: 100%;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.ks .st-you {
+  display: grid;
+  gap: 22px;
+  align-content: start;
+  padding: 28px 32px 30px;
+}
+.ks .st-gets {
+  display: flex;
+  flex-direction: column;
+  padding: 28px 32px 24px;
+  border-inline-start: 1px solid var(--sp-line);
+}
+.ks .st-slide {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 24px;
+  align-items: center;
+}
+.ks .st-slide label {
+  grid-column: 1 / -1;
+  font-size: 16px;
+  font-weight: 650;
+}
+.ks .st-slide output {
+  min-width: 2.35em;
+  margin-left: -0.05em;
+  font-size: clamp(52px, 4.4vw, 64px);
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  line-height: 1.1;
+}
+.ks .st-slide input {
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  accent-color: var(--ink);
+}
+.ks .st-pays input:focus-visible {
+  outline: 2.5px solid var(--ink);
+  outline-offset: 2px;
+}
+.ks .st-you .st-class legend {
+  float: none;
+  margin: 0 0 8px;
+}
+.ks .st-you .st-class label {
+  flex: 1 1 auto;
+}
+.ks .st-you .st-class span {
+  min-width: 0;
+  padding: 0 14px;
+  font-size: 16px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.ks .st-gets h3 {
+  font-size: 23px;
+  font-weight: 750;
+  line-height: 1.2;
+}
+.ks .st-total {
+  margin-top: 4px;
+  font-size: 17.5px;
+  font-weight: 600;
+}
+.ks .st-total b {
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.ks .st-gets > p {
+  font-size: 17px;
+  font-weight: 550;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+/* the outline's own mark, beside the sentence that says what it is */
+.ks .st-next {
+  position: relative;
+  padding-inline-start: 34px;
+}
+.ks .st-next::before {
+  content: "";
+  position: absolute;
+  inset: 3px auto auto 0;
+  width: 22px;
+  height: 18px;
+  border: 2px dashed var(--st-next);
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--st-next) 13%, transparent);
+}
+.ks .st .st-pays .spa-row {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  align-self: flex-start;
+  min-height: 44px;
+  margin-top: auto;
+  font-size: 16px;
+  font-weight: 750;
+}
+.ks .st-pays .spa-row svg {
+  width: 17px;
+  height: 17px;
+}
+@media (max-width: 900px) {
+  .ks .st-pays {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ks .st-gets {
+    border-top: 1px solid var(--sp-line);
+    border-inline-start: 0;
+  }
+}
+@media (max-width: 640px) {
+  .ks .st-you {
+    gap: 18px;
+    padding: 20px 20px 16px;
+  }
+  .ks .st-you .st-class span {
+    padding: 0 10px;
+  }
+  .ks .st-gets {
+    padding: 20px;
+  }
+}

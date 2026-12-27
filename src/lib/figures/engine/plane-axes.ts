@@ -276,8 +276,8 @@ function collides(t: TextItem, items: SceneItem[], roomy = false): boolean {
   });
 }
 
-/** How far the axis runs past the grid to carry an arrowhead. */
-const ARROW_RUN = HOUSE.arrowLength + 2;
+/** How far the axis runs past the grid to carry an arrowhead, clear of the last tick. */
+const ARROW_RUN = HOUSE.arrowLength + 4;
 
 /** Which axis ends carry arrowheads. */
 function arrowEnds(frame: PlaneFrame): "end" | "both" | null {

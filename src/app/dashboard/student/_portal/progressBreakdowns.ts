@@ -87,7 +87,7 @@ const atLevel = (level: number, many: number, only?: Section): Found[] => {
 export type Change = Found & { from: number; to: number };
 /** The latest changes in level, newest first: skills that moved up one level, and skills that
  *  slipped down one. Together they are the eight to ten most recent changes (founder, 2026-11-16);
- *  every change of level counts, not only reaching Proficient. */
+ *  every change of level counts, not only reaching Platinum. */
 export const recentGains = (): Change[] =>
   [...atLevel(3, 3), ...atLevel(2, 2), ...atLevel(1, 2)].map((f) => ({
     ...f,
@@ -165,14 +165,3 @@ export const daysShown = (student: Student) =>
     : student.days <= 200
       ? { many: 200, title: "Past 200 days" }
       : { many: 365, title: "Past year" };
-
-/** The longest run of days in a row with the Daily 10, anywhere in the log. */
-export function longestStreak(logs: DayLog[]): number {
-  let best = 0;
-  let run = 0;
-  logs.forEach((l) => {
-    run = l.daily10 ? run + 1 : 0;
-    best = Math.max(best, run);
-  });
-  return best;
-}

@@ -14,15 +14,19 @@ export type AskTutor = (
   known: string | null
 ) => Promise<AskOutput | null>;
 
+/** The rules, then the question, then the student: what is the same for the most calls comes first. */
+export const askSystem = (brief: string, known: string | null): string[] => [
+  ASK_SYSTEM,
+  `THE QUESTION\n${brief}`,
+  ...(known ? [`NOTES ON THIS STUDENT\n${known}`] : []),
+];
+
 const askKarman: AskTutor = (brief, messages, known) =>
   askJson({
-    name: "tutor",
+    job: "tutor",
     schema: askOutput,
     shape: ASK_SHAPE,
-    // the rules, then the question, then the student: what is the same for the most calls comes first
-    system: [ASK_SYSTEM, `THE QUESTION\n${brief}`, known ? `NOTES ON THIS STUDENT\n${known}` : null]
-      .filter(Boolean)
-      .join("\n\n"),
+    system: askSystem(brief, known),
     messages,
     maxTokens: 4000,
     timeoutMs: 30_000,

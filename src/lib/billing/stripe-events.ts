@@ -115,7 +115,7 @@ async function landedLate(
 
 /** The cohort installment plan a subscription belongs to: the deposit's checkout (which names the
  *  Cohort grant) and who paid, or null when it is some other subscription. */
-async function installmentPlan(subscriptionId: string) {
+export async function installmentPlan(subscriptionId: string) {
   const sub = await stripe.subscriptions.retrieve(subscriptionId, { expand: ["schedule"] });
   const schedule = sub.schedule && typeof sub.schedule !== "string" ? sub.schedule : null;
   const meta = { ...(schedule?.metadata ?? {}), ...(sub.metadata ?? {}) };
@@ -129,7 +129,7 @@ async function installmentPlan(subscriptionId: string) {
 }
 
 /** Who to name in an installment alert: the account, else the family on the reservation. */
-async function payerOf(
+export async function payerOf(
   plan: { userId: string | null; reservationId: string | null },
   phone: string | null
 ): Promise<Buyer> {
@@ -150,7 +150,7 @@ async function payerOf(
 
 /** Pauses (revoked_at set) or resumes (cleared) the Cohort grant the deposit gave. Nothing is deleted.
  *  Returns how many grants changed. */
-async function setCohortPaused(deposit: string, paused: boolean): Promise<number> {
+export async function setCohortPaused(deposit: string, paused: boolean): Promise<number> {
   const q = createAdminClient()
     .from("plan_grants")
     .update({ revoked_at: paused ? new Date().toISOString() : null })
@@ -177,7 +177,10 @@ export async function onInstallmentInvoice(invoice: Stripe.Invoice, paid: boolea
   const buyer = await payerOf(plan, invoice.customer_phone ?? null);
   const amount = money(paid ? invoice.amount_paid : invoice.amount_due);
   if (action === "resume") {
-    const resumed = (await setCohortPaused(plan.deposit, false)) > 0;
+    // a plan that ended early stays paused: a late "paid" for an older installment, sent again or
+    // out of order, must not turn it back on (installments-ended.ts)
+    const { endedEarly } = await import("./installments-ended");
+    const resumed = !(await endedEarly(plan)) && (await setCohortPaused(plan.deposit, false)) > 0;
     const { data: invoices } = await stripe.invoices.list({ subscription: subId, status: "paid" });
     await alertOnce(
       `installment-paid:${invoice.id}`,

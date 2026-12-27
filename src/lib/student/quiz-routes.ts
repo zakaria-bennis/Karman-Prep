@@ -47,6 +47,10 @@ export const fullLengthTest = (_form: number): QuizRoute => ({
   ready: true,
 });
 
+/** The level check: one timed part a section, which ends in a score and starts the study plan. Left half
+ *  way, it opens where the student was. */
+export const LEVEL_CHECK: QuizRoute = { path: "/learn/diagnostic", ready: true };
+
 /** A strategy quiz: the compass, at most five questions on one skill's strategy, opened from the
  *  end of that skill's lesson (overnight build, 2026-11-22). */
 export const strategyQuiz = (skillId: string): QuizRoute => ({

@@ -36,7 +36,20 @@ beforeEach(() => {
     ],
     quiz_questions: [1, 2, 3, 4].map((n) => ({ id: qid(n), origin: "real" })),
     quiz_run_responses: [],
+    exam_sittings: [
+      { id: "exam-done", student_id: "student", form: 7, completed_at: at(10) },
+      { id: "exam-open", student_id: "student", form: 8, completed_at: null },
+      { id: "exam-other", student_id: "someone-else", form: 7, completed_at: at(10) },
+    ],
+    exam_responses: [],
   };
+});
+const examAnswer = (q: number, right: boolean, sitting = "exam-done", module = "rw1") => ({
+  sitting_id: sitting,
+  question_id: qid(q),
+  is_correct: right,
+  module,
+  position: q,
 });
 
 describe("missed questions", () => {
@@ -66,5 +79,34 @@ describe("missed questions", () => {
   it("a right answer alone is not a miss", async () => {
     t.tables.quiz_run_responses = [answer(4, true, 1)];
     expect(await missedQuestions("student")).toEqual([]);
+  });
+
+  it("a finished exam's misses count, with the exam they belong to, in the exam's order", async () => {
+    t.tables.exam_responses = [
+      examAnswer(5, false, "exam-done", "m1"),
+      examAnswer(6, false),
+      examAnswer(7, true),
+    ];
+    const missed = await missedQuestions("student");
+    expect(missed.map((m) => [m.questionId, m.exam])).toEqual([
+      [qid(6), 7],
+      [qid(5), 7],
+    ]);
+  });
+
+  it("an exam still being taken gives nothing away, and neither does another student's", async () => {
+    t.tables.exam_responses = [
+      examAnswer(5, false, "exam-open"),
+      examAnswer(6, false, "exam-other"),
+    ];
+    expect(await missedQuestions("student")).toEqual([]);
+  });
+
+  it("an exam's miss answered right in a review since is put right; missed again, it is not", async () => {
+    t.tables.exam_responses = [examAnswer(5, false), examAnswer(6, false)];
+    t.tables.quiz_run_responses = [answer(5, true, 20), answer(6, false, 21)];
+    const missed = await missedQuestions("student");
+    expect(missed).toHaveLength(1);
+    expect(missed[0]).toMatchObject({ questionId: qid(6), exam: 7, at: at(21) });
   });
 });

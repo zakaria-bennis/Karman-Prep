@@ -20,7 +20,7 @@ kit, rng, smooth = s.kit, s.rng, s.smooth
 light, out, width, height, samples = sys.argv[1], sys.argv[2], *map(int, sys.argv[3:6])
 EYE, PITCH, HALF = 1.6, 6.5, 31.0
 LIP = np.array([1.1, 13.6, 7.6])  # the middle of the edge it comes over
-FOOT = np.array([1.2, 13.9])  # and where it meets the pool
+FOOT = np.array([1.56, 13.9])  # and where it meets the pool
 kit.start()
 fine = 1.0 if width > 1200 else 0.6
 big, mid, small = s.Wander(9, 1), s.Wander(2.6, 2), s.Wander(0.8, 3)
@@ -53,7 +53,7 @@ cliffs = [rocks.put(a, x, y, z, size, turn) for a, x, y, z, size, turn in CLIFFS
 for x, y, size, turn, k, sink in (
     (-4.9, 5.4, 2.4, 0.5, 0, 0.3), (5.6, 4.9, 2.6, 2.0, 3, 0.3), (-4.2, 13.2, 2.2, 1.1, 6, 0.35), (5.2, 13.2, 2.0, 4.0, 8, 0.35), (-1.6, 14.4, 1.7, 3.0, 9, 0.4),
     (3.4, 14.4, 1.8, 0.3, 4, 0.35), (-2.6, 3.7, 1.2, 5.2, 7, 0.4), (3.3, 3.4, 1.3, 0.8, 10, 0.4), (-6.2, 9.6, 2.2, 2.6, 2, 0.3), (7.6, 9.4, 2.4, 1.7, 5, 0.3),
-    (0.1, 13.4, 0.9, 1.5, 12, 0.5), (-1.9, 8.8, 0.9, 0.2, 11, 0.55), (4.3, 7.3, 0.8, 2.9, 9, 0.5),
+    (0.1, 13.4, 0.9, 1.5, 12, 0.5), (-0.55, 14.1, 1.7, 2.2, 1, 0.3), (-1.9, 8.8, 0.9, 0.2, 11, 0.55), (4.3, 7.3, 0.8, 2.9, 9, 0.5),
 ):  # fmt: skip
     a, n = MOSSY[k]
     z = max(float(ground(np.array(x), np.array(y))), -0.45)
@@ -146,7 +146,7 @@ def veil(name, middle, wide, begin, throw, seed, cover, spread):
     n, m = 300, 200
     across, t = np.linspace(-1, 1, m), np.linspace(0, 1, n)[:, None]
     sway = gaussian_filter1d(r.normal(size=n), 26)
-    sway = (sway / sway.std() * 0.09)[:, None] * t
+    sway = (sway / sway.std() * 0.09)[:, None] * t + 0.40 * t  # it leans to the right on its way down, as the film does
     x = middle + across * wide * (1 + spread * t**0.8) + sway
     lip = np.interp(x[0], FX, TOPS) - begin + 0.04
     z = lip * (1 - t**1.35)
@@ -206,7 +206,7 @@ for m in rocks.materials:
         q.put(q.sum("ADD", 0.25, q.sum("MULTIPLY", dry, 0.6)), q.body.inputs["Roughness"])
     s.grained(q)
     s.varied(q, (0.7, 1.2), (0.85, 1.25))
-    s.mossy(q, 0.46 if m in steep else 0.6, tint=(1.15, 1.02, 0.85))
+    s.mossy(q, 0.46 if m in steep else 0.6, tint=(0.66, 0.60, 0.38))
     s.wetted(q, level, (0.44, 0.70, 0.54), 1.5)
 
 # real moss on every face that looks up, the wall's ledges too

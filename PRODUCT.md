@@ -89,6 +89,10 @@ carries over. Every other day one of them is a pack of flashcards. Each day's li
 full-length exam that is due never drop, because the Pro guarantee counts them. On Free the plan's tasks
 are open for its first three days.
 
+**One streak** (founder, 2026-12-23; `src/lib/student/streak.ts`): one finished task a day keeps it, whichever it
+is. A few quick questions do not. The Pro guarantee counts full Daily 10s on its own, and the coin multiplier
+asks for the Challenge.
+
 Not built yet, must be labeled "coming" with a season when shown: Score Plan
 test-date planner, Ask Karman, Test-Day Playbook. The plan limits on exams (20
 on Pro, and on the Pro a school or a tutor gives) are enforced.

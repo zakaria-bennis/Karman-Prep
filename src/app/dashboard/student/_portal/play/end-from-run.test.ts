@@ -70,6 +70,8 @@ describe("endFromRun", () => {
     expect(end.right).toBe(6);
     expect(end.total).toBe(8);
     expect(end.level).toEqual({ skill: "Circles", from: 1, to: 2 });
+    // a set is all on one skill: its answers are circles alone, with no name to repeat on each
+    expect(end.answers.every((a) => a.skill === undefined)).toBe(true);
     expect(end.coins).toBe(84);
     expect(end.wallet).toBe(300);
     expect(end.multiplier).toBe(1.4);

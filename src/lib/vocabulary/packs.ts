@@ -15,7 +15,7 @@ export const DECK_SIZE: Record<DeckId, number> = {
   prefixes: 86,
   roots: 502,
   words: 400,
-  transitions: 95,
+  transitions: 125,
 };
 
 /** Cards in a pack. */

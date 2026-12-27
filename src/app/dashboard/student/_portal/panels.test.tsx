@@ -14,6 +14,10 @@ vi.mock("./RewardsBox", () => ({
   default: () => <section aria-label="Box stand-in" />,
   Coin: () => null,
 }));
+vi.mock("./RewardsCards", () => ({
+  RewardsCards: () => <section aria-label="Skill cards" />,
+}));
+vi.mock("./cards/SkillCards", () => ({ default: () => null }));
 vi.mock("./RewardsGlass", () => ({ default: () => <section aria-label="Glass stand-in" /> }));
 vi.mock("./Wardrobe", () => ({ default: () => null }));
 vi.mock("./SettingsPanes", () => ({
@@ -80,19 +84,20 @@ describe("Library", () => {
 });
 
 describe("Rewards", () => {
-  it("draws every panel, the purse and the pager while the screen is not known; a phone shows Box", () => {
-    render(<Rewards rail={null} onTrail={() => {}} />);
+  it("draws every panel, the purse and the pager while the screen is not known; a phone shows the cards", () => {
+    render(<Rewards rail={null} onTrail={() => {}} onSkill={() => {}} />);
     expect(pager()).not.toBeNull();
-    expect(region("Mystery box and passes")).toHaveAttribute("data-on");
-    expect(region("Box stand-in").parentElement).toHaveAttribute("data-on");
+    expect(region("Skill cards").parentElement).toHaveAttribute("data-on");
+    expect(region("Mystery box and passes")).not.toHaveAttribute("data-on");
+    expect(region("Box stand-in").parentElement).not.toHaveAttribute("data-on");
     expect(region("Glass stand-in").parentElement).not.toHaveAttribute("data-on");
     expect(region("Characters")).not.toHaveAttribute("data-on");
-    // Coins, the box and passes, the box, the passes, the glass, the characters
-    expect(marks()).toEqual([false, true, true, false, false, false]);
+    // the cards, Coins, the box and passes, the box, the passes, the glass, the characters
+    expect(marks()).toEqual([true, false, false, false, false, false, false]);
   });
 
   it("has no pager on a desktop once it is known", () => {
-    render(<Rewards rail={true} onTrail={() => {}} />);
+    render(<Rewards rail={true} onTrail={() => {}} onSkill={() => {}} />);
     expect(pager()).toBeNull();
   });
 });

@@ -57,6 +57,31 @@ function locateChar(
   return null;
 }
 
+/** What an engine figure draws (its lines and shapes, not its words), in viewBox units. The engine
+ *  lays a figure out again for a narrow pane (boxForWidth), so its viewBox is no fixed ruler; the
+ *  shapes themselves are. Null for any other drawing. */
+function drawnBox(svg: SVGSVGElement): { x: number; y: number; w: number; h: number } | null {
+  if (!svg.hasAttribute("data-figure-view")) return null;
+  let left = Infinity;
+  let top = Infinity;
+  let right = -Infinity;
+  let bottom = -Infinity;
+  for (const el of svg.querySelectorAll<SVGGraphicsElement>("path[data-part], rect[data-part]")) {
+    const b = el.getBBox?.();
+    if (!b || (!b.width && !b.height)) continue;
+    left = Math.min(left, b.x);
+    top = Math.min(top, b.y);
+    right = Math.max(right, b.x + b.width);
+    bottom = Math.max(bottom, b.y + b.height);
+  }
+  return right > left && bottom > top
+    ? { x: left, y: top, w: right - left, h: bottom - top }
+    : null;
+}
+
+/** An engine figure's marks are kept in hundredths of what it draws. */
+const DRAWN = 100;
+
 /** Live anchor positions in this pane's content coordinates (spec: Anchoring). */
 export function createDomLayout(pane: HTMLElement): AnchorLayout {
   const origin = () => pane.getBoundingClientRect();
@@ -68,13 +93,21 @@ export function createDomLayout(pane: HTMLElement): AnchorLayout {
       if (!svg || !vb || !vb.width || !vb.height) return null;
       const r = svg.getBoundingClientRect();
       const o = origin();
-      const scaleX = r.width / vb.width;
-      const scaleY = r.height / vb.height;
+      let scaleX = r.width / vb.width;
+      let scaleY = r.height / vb.height;
+      // A drawing keeps its shape: in a box of another shape (the narrow pane beside the open
+      // calculator) it is centered with room to spare. Marks follow the drawing, not its box.
+      if (svg.getAttribute("preserveAspectRatio") !== "none")
+        scaleX = scaleY = Math.min(scaleX, scaleY);
+      const left = r.left - o.left + (r.width - vb.width * scaleX) / 2 - vb.x * scaleX;
+      const top = r.top - o.top + (r.height - vb.height * scaleY) / 2 - vb.y * scaleY;
+      const drawn = drawnBox(svg);
+      if (!drawn) return { left, top, scaleX, scaleY };
       return {
-        left: r.left - o.left - vb.x * scaleX,
-        top: r.top - o.top - vb.y * scaleY,
-        scaleX,
-        scaleY,
+        left: left + drawn.x * scaleX,
+        top: top + drawn.y * scaleY,
+        scaleX: (drawn.w * scaleX) / DRAWN,
+        scaleY: (drawn.h * scaleY) / DRAWN,
       };
     },
     char(blockId, offset) {

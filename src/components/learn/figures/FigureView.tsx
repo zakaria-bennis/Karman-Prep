@@ -37,7 +37,18 @@ function renderItem(item: SceneItem, index: number, markerId: string, hatchId: s
         transform={item.rotate ? `rotate(${item.rotate} ${px(item.x)} ${px(item.y)})` : undefined}
         data-part={item.partId}
       >
-        {item.text}
+        {item.variables
+          ? item.text.split(/([A-Za-zℓ]+)/).map((run, i) =>
+              // a unit ("x ft") stays upright
+              i % 2 && !/^(?:in|ft|cm|dm|mm|km|yd|mi|m)$/.test(run) ? (
+                <tspan key={i} fontStyle="italic">
+                  {run}
+                </tspan>
+              ) : (
+                run
+              )
+            )
+          : item.text}
       </text>
     );
   }

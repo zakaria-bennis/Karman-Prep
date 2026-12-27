@@ -41,6 +41,7 @@ import {
   type Role,
 } from "./_steps/shared";
 import { ParentPicture, StudentPicture } from "@/components/site/reserve/RolePictures";
+import { takeOver } from "@/lib/onboarding/from-page";
 import { keepKnown, readKnown } from "@/lib/onboarding/known";
 import { Guide } from "./_steps/Guide";
 import { Options, Progress, ScoreWheel } from "./_steps/Parts";
@@ -115,6 +116,8 @@ export default function OnboardingClient({
   const [score, setScore] = useState("");
   const [noScore, setNoScore] = useState(false);
   const [goal, setGoal] = useState("");
+  /** Questions a public page already answered (lib/onboarding/from-page.ts): stepped over on the way on. */
+  const [told, setTold] = useState<StepName[]>([]);
   const [hours, setHours] = useState<number | null>(null);
   const [study, setStudy] = useState<Independence | null>(null);
   const [miss, setMiss] = useState<LearningPace | null>(null);
@@ -179,7 +182,16 @@ export default function OnboardingClient({
         setMiss(k.miss);
         setPrior(k.prior);
         setStep(Math.min(k.step, STEPS.length - 1));
+        setTold(k.told ?? []);
       }
+      const page = takeOver();
+      if (page.score) {
+        setScore(page.score);
+        setNoScore(false);
+      }
+      if (page.goal) setGoal(page.goal);
+      if (page.score || page.goal)
+        setTold([page.score && "score", page.goal && "goal"].filter(Boolean) as StepName[]);
     } catch {
       // a private window may refuse storage: the plan-finder still works, it just starts fresh
     }
@@ -190,7 +202,10 @@ export default function OnboardingClient({
     try {
       sessionStorage.setItem(
         KEEP,
-        JSON.stringify({ step, role, satDate, score, noScore, goal, hours, study, miss, prior })
+        JSON.stringify({
+          ...{ step, role, satDate, score, noScore, goal, hours, study, miss, prior },
+          told,
+        })
       );
     } catch {
       // see above
@@ -204,7 +219,7 @@ export default function OnboardingClient({
       goal: okScore(goal, 400) ? goal : undefined,
       hours: hours ?? undefined,
     });
-  }, [ready, step, role, satDate, score, noScore, goal, hours, study, miss, prior]);
+  }, [ready, step, role, satDate, score, noScore, goal, hours, study, miss, prior, told]);
 
   // each step is measured (never what was answered)
   useEffect(() => {
@@ -269,6 +284,12 @@ export default function OnboardingClient({
     setDir(to > step ? 1 : -1);
     setStep(to);
   };
+  /** The next question that has no answer yet. */
+  const onward = () => {
+    let to = step + 1;
+    while (told.includes(STEPS[to])) to += 1;
+    return to;
+  };
   const beParent = (to = step + 1) =>
     startParent(async () => {
       // no account yet: the choice is remembered, and the account made at the end becomes a parent's
@@ -291,7 +312,7 @@ export default function OnboardingClient({
     apply();
     setBad("");
     setPicking(true);
-    window.setTimeout(() => (parent ? beParent() : move(step + 1)), 200);
+    window.setTimeout(() => (parent ? beParent() : move(onward())), 200);
   };
   function next() {
     if (!answered[at]) return;
@@ -302,11 +323,13 @@ export default function OnboardingClient({
     if (at === "role" && role === "parent") return void beParent();
     // who they are is already known: the question after the opening is not asked
     if (at === "hello" && sure && role) return move(step + 2);
-    if (step < STEPS.length - 1) move(step + 1);
+    if (step < STEPS.length - 1) move(onward());
   }
   function back() {
     let to = step - 1;
     while (to > 0 && (MOMENTS.includes(STEPS[to]) || (sure && STEPS[to] === "role"))) to -= 1;
+    // going back is how to change an answer, so the ones a page gave can be changed too
+    setTold([]);
     if (step > 0) move(Math.max(0, to));
   }
 

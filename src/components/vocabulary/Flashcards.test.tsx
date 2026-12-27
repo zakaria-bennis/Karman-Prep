@@ -22,6 +22,6 @@ describe("Flashcards", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Transitions" }));
     fireEvent.click(screen.getByRole("button", { name: /Transition for example/ }));
-    expect(screen.getByText("Continuing: Example")).toBeVisible();
+    expect(screen.getByText("Continuing: Scope narrowing")).toBeVisible();
   });
 });

@@ -69,6 +69,15 @@ const CASES = {
         ]
       ),
   },
+  // an exam today that got right what an earlier one had missed
+  exam: {
+    first: "Maya",
+    student: () =>
+      studentOf(logOf(140, usual(140, 7)), [
+        { day: 110, score: 1260 },
+        { day: 139, score: 1310, mended: { name: "Circle equations", total: 3 } },
+      ]),
+  },
   quiet: {
     first: "Leo",
     student: () =>
@@ -207,12 +216,12 @@ function childOf(key: SampleCase): ChildView {
     day: { ...day, failed: !!taught?.failed?.includes("day" satisfies ChildPart) },
     skills: never
       ? [
-          { section: "Reading and Writing", levels: [36, 0, 0, 0] },
-          { section: "Math", levels: [36, 0, 0, 0] },
+          { section: "Reading and Writing", levels: [36, 0, 0, 0, 0] },
+          { section: "Math", levels: [36, 0, 0, 0, 0] },
         ]
       : [
-          { section: "Reading and Writing", levels: [10, 12, 9, 5] },
-          { section: "Math", levels: [14, 10, 8, 4] },
+          { section: "Reading and Writing", levels: [10, 12, 5, 4, 5] },
+          { section: "Math", levels: [14, 10, 5, 3, 4] },
         ],
     raised: never
       ? []
@@ -250,6 +259,32 @@ function childOf(key: SampleCase): ChildView {
   return { ...base, ...taught };
 }
 
+/** The day page of a child who did an exam and a little practice today. */
+function examDay(): NonNullable<ParentView["day"]> {
+  const today = centralDay();
+  return {
+    report: {
+      day: today,
+      timeZone: "America/Chicago",
+      isToday: true,
+      minutes: 146,
+      answered: 116,
+      correct: 91,
+      accuracy: 78,
+      skills: [
+        { label: "Circle equations", answered: 3, correct: 3 },
+        { label: "Linear functions", answered: 9, correct: 7 },
+        { label: "Transitions", answered: 8, correct: 7 },
+        { label: "Main idea", answered: 6, correct: 4 },
+      ],
+      early: [],
+      tutorNote: null,
+    },
+    work: dayOf(3),
+    today,
+  };
+}
+
 /** The page's data for one case; "two" is the usual student and the quiet one, under one parent. */
 export function sampleView(asked: string | undefined, child: string | undefined): ParentView {
   const two = asked === "two";
@@ -273,7 +308,7 @@ export function sampleView(asked: string | undefined, child: string | undefined)
     },
     invites: [],
     waiting: [],
-    day: null,
+    day: key === "exam" ? examDay() : null,
     failed: [],
   };
 }

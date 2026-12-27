@@ -1,3 +1,7 @@
 - Bark: Metasequoia Bark (dawn redwood); ground: Forest Floor, Poly Haven, CC0.
-- Plants: Fern 02, Fir Tree 01, Fir Sapling, Fir Sapling Medium, Dead Tree Trunk 02, Dry Branches Medium 01, Poly Haven, CC0.
+- Plants: Fern 02, Shrub 04, Shrub Sorrel 01, Celandine 01, Moss 01, Fir Tree 01, Fir Sapling, Fir Sapling Medium, Poly Haven, CC0.
+- Rhododendrons: our own, their leaves from LeafSet022, ambientCG, CC0.
+- Fallen wood and stone: Dead Tree Trunk 02, Dry Branches Medium 01, Bark Debris 01, Mossy Rock, Poly Haven, CC0.
+- Fallen sprays and low leaves: LeafSet019 and LeafSet023, ambientCG, CC0.
 - Sky: Kloofendal Misty Morning (Pure Sky), Poly Haven, CC0.
+- Stars by night: the Hipparcos satellite's catalogue (ESA), through XHIP.

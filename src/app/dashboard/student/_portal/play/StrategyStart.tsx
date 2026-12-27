@@ -66,7 +66,7 @@ export function StrategyStart({ skillId }: { skillId: string }) {
             strokeLinecap="round"
           />
         </svg>
-        Lesson
+        Back
       </button>
       <section className={s.card}>
         <span className={s.compass} data-rise>

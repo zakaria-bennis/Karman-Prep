@@ -93,7 +93,9 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Run the evidence spec
-        run: npx playwright test --project=evidence
+        # The config's 17 minutes are for the E2E job, which GitHub stops at 20. This job has 45, and on a slow
+        # runner its pictures alone passed 17 (2026-12-24).
+        run: npx playwright test --project=evidence --global-timeout=2100000
 
       - name: Upload the pictures
         if: always()

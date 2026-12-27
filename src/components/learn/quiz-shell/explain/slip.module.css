@@ -1,9 +1,0 @@
-/* The few words on a wrong choice (SlipNote.tsx): under the answer's own words, a size down. */
-.slip {
-  display: block;
-  margin-top: 4px;
-  color: var(--quiz-text-muted);
-  font-size: 0.9rem;
-  font-weight: 500;
-  line-height: 1.4;
-}

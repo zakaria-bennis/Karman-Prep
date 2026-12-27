@@ -106,6 +106,7 @@ export function installmentFailedText(input: {
         lines: [
           `Stripe could not collect a cohort installment of ${input.amount} and has stopped trying.`,
           "The Cohort plan is paused. Nothing is deleted, and it comes back on by itself once the payment is made.",
+          "Karman's portal shows the family no way to pay it: send them the invoice's payment page link, found on the invoice in Stripe.",
           "Get in touch with the family.",
           "",
           ...about(input.buyer),
@@ -155,6 +156,64 @@ export function bankFailedText(input: {
         : "Nothing had been given yet, so nothing was taken back.",
       "",
       ...about(input.buyer),
+    ],
+  };
+}
+
+/** An installment plan that ends before every installment is paid (founder, 2026-12-17: "Pause and
+ *  email me"). Sent once per cancel, as soon as it is known, so there is time to call the family.
+ *  `pauseOn` is the day access pauses; `pausedNow` when it already has. */
+export function installmentsEndedText(input: {
+  student: string;
+  unpaid: number;
+  of: number;
+  amount: string;
+  pauseOn: string;
+  pausedNow: boolean;
+  /** Stripe ended it after a failed payment, rather than a cancel. */
+  failed: boolean;
+  /** The plan is only set to end, so the family can still undo the cancel. */
+  canUndo: boolean;
+  buyer: Buyer;
+}): AlertText {
+  const left = input.unpaid === 1 ? "1 installment is" : `${input.unpaid} installments are`;
+  return {
+    subject: `Cohort installments canceled: ${input.student}, ${input.unpaid} of ${input.of} unpaid`,
+    lines: [
+      input.failed
+        ? `Stripe ended ${input.student}'s Cohort installment plan after a payment failed.`
+        : `${input.student}'s Cohort installment plan was canceled in Stripe, before every installment was paid.`,
+      `${left} unpaid: ${input.amount} in all.`,
+      input.pausedNow
+        ? `${input.student}'s Cohort access is paused now. Nothing is deleted.`
+        : `${input.student}'s Cohort access pauses on ${input.pauseOn}, when the time they paid for runs out. Nothing is deleted.${input.canUndo ? " If the family undoes the cancel before then, nothing pauses." : ""}`,
+      "The family cannot pay the rest online: the plan is canceled in Stripe, and there is no button yet to turn the Cohort back on. Get in touch with the family.",
+      "",
+      ...about(input.buyer),
+    ],
+  };
+}
+
+/** A cancel the family undid before access paused: nothing pauses. */
+export function installmentsKeptText(input: { student: string; buyer: Buyer }): AlertText {
+  return {
+    subject: `Cohort installments back on: ${input.student}`,
+    lines: [
+      `The cancel of ${input.student}'s Cohort installments was undone. The installments go on, and nothing pauses.`,
+      "",
+      ...about(input.buyer),
+    ],
+  };
+}
+
+/** An installment plan that ended, whose payments could not be read: nothing was paused. */
+export function installmentsUnreadText(input: { subscription: string; why: string }): AlertText {
+  return {
+    subject: "Cohort installments ended, but Stripe could not be read",
+    lines: [
+      "A Cohort installment plan was canceled or ended. What the family paid could not be read from Stripe, so nothing was paused.",
+      "Check the plan in Stripe. It is tried again each morning.",
+      `Subscription ${input.subscription}. ${input.why}`,
     ],
   };
 }

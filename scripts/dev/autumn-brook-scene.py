@@ -1,8 +1,8 @@
-"""The autumn brook: slow dark water under golden trees, seen from just above it, with leaves lying on it.
+"""The autumn brook in the best week of the year: slow dark water under red and golden maples, the sun behind them.
 
     python scripts/dev/autumn-brook-scene.py <day|night> <out.exr> <width> <height> <samples>
 
-Every leaf on the ground and the water is a scanned one (ambientCG LeafSet007, 008, 011, 021, 027, 028).
+Every leaf is a scanned one (ambientCG LeafSet007, 008, 011, 021, 027, 028): on the ground, on the water and on the trees.
 """
 import importlib
 import math
@@ -16,7 +16,7 @@ s = importlib.import_module("streams-kit")
 kit, rng, smooth = s.kit, s.rng, s.smooth
 
 light, out, width, height, samples = sys.argv[1], sys.argv[2], *map(int, sys.argv[3:6])
-EYE, PITCH, HALF, SUN = 0.95, 3.0, 31.0, math.radians(-40)
+EYE, PITCH, HALF, SUN = 0.95, 3.0, 31.0, math.radians(-27)
 kit.start()
 fine = 1.0 if width > 1200 else 0.6
 big, mid, small = s.Wander(10, 1), s.Wander(2.8, 2), s.Wander(0.8, 3)
@@ -39,7 +39,7 @@ def ground(x, y):
     d = np.abs(x - middle(y)) - half(y) - 0.4 * mid(x, y) * smooth(1, 4, y)
     channel = -0.42 * smooth(0.25, -1.5, d)
     bank = 0.34 * smooth(-0.05, 0.6, d) + 0.10 * np.clip(d - 0.3, 0, 4) + 0.022 * np.maximum(0, d - 4)
-    return floor(y + 0.4 * mid(x, y)) + channel + bank + 0.035 * small(x, y) + 0.24 * big(x, y) * smooth(0.5, 5, d)
+    return floor(y + 0.4 * mid(x, y)) + channel + bank + 0.035 * small(x, y) + 0.24 * big(x, y) * smooth(0.5, 5, d) + 15 * smooth(38, 190, y)  # a low wooded hill behind
 
 
 rocks = s.Rocks()
@@ -80,13 +80,13 @@ water.data.materials.append(s.water_material(level, ridge=0.0009, ripple=0.0007,
 heap, dirt = s.height_picture("leaves_forest_ground"), s.height_picture("ganges_river_pebbles")
 x, y = s.view_grid(1.2, 260, int(1300 * fine), int(1500 * fine), 0.8, 2)
 bed = 1 - smooth(-0.5, -0.08, np.abs(x - middle(y)) - half(y) + 0.2 * small(x, y))
-z = ground(x, y) + smooth(40, 12, y) * ((1 - bed) * (s.lay(heap, x, y, 1.5) - 0.5) * 0.05 + bed * (s.lay(dirt, x, y, 1.4) - 0.5) * 0.06)
+z = ground(x, y) + smooth(40, 12, y) * ((1 - bed) * (s.lay(heap, x, y, 1.5) - 0.5) * 0.05 + bed * (s.lay(dirt, x, y, 1.4) - 0.5) * 0.025)
 land = s.sheet("land", x, y, z, [("bed", bed), ("wild", 0.6 * mid(x + 9, y) + 0.5 * big(x, y + 5))])
 p = s.Paint("land")
 gold = p.mix(p.step(p.number("wild"), -0.7, 0.5), p.scan("leaves_forest_ground", "diff", 1.5), p.mix(1.0, p.scan("dry_decay_leaves", "diff", 1.3, 0.6), (1.0, 0.72, 0.42, 1), "MULTIPLY"))
 moss = p.mix(1.0, p.scan("Ground037", "diff", 1.7), (0.55, 0.58, 0.40, 1), "MULTIPLY")
-top = p.mix(p.step(p.number("wild"), 0.8, 1.2), p.mix(1.0, gold, (0.80, 0.72, 0.62, 1), "MULTIPLY"), moss)
-p.put(p.mix(p.step(p.number("bed"), 0.4, 0.8), top, p.tone(p.scan("ganges_river_pebbles", "diff", 1.4), 0.8, 0.5)), p.body.inputs["Base Color"])
+top = p.mix(p.step(p.number("wild"), 0.8, 1.2), p.mix(1.0, gold, (0.95, 0.62, 0.30, 1), "MULTIPLY"), moss)
+p.put(p.mix(p.step(p.number("bed"), 0.4, 0.8), top, p.tone(p.scan("ganges_river_pebbles", "diff", 1.4), 0.8, 0.10)), p.body.inputs["Base Color"])
 p.body.inputs["Roughness"].default_value = 0.85
 p.put(p.bump(p.scan("leaves_forest_ground", "disp", 1.5), 0.02, 0.7), p.body.inputs["Normal"])
 s.wetted(p, level, (0.70, 0.46, 0.20), 0.5)
@@ -99,11 +99,11 @@ for m in rocks.materials:
     s.wetted(q, level, (0.70, 0.46, 0.20), 0.5)
 
 # ---- leaves, one by one: on the banks, on the stones, on the water
-DULL = (0.74, 0.62, 0.52)  # they have lain a week: the scans are of leaves picked fresh
-maple = s.cut_leaves("LeafSet027", 0.115, 0.45, colour=DULL) + s.cut_leaves("LeafSet028", 0.100, 0.50, colour=DULL) + s.cut_leaves("LeafSet021", 0.10, 0.45, colour=DULL)
-beech = s.cut_leaves("LeafSet007", 0.080, 0.45, colour=(0.70, 0.55, 0.42)) + s.cut_leaves("LeafSet008", 0.080, 0.45) + s.cut_leaves("LeafSet011", 0.085, 0.45)
+DULL = (0.96, 0.86, 0.74)  # just fallen
+maple = s.cut_leaves("LeafSet027", 0.088, 0.38, colour=DULL) + s.cut_leaves("LeafSet028", 0.080, 0.42, colour=DULL) + s.cut_leaves("LeafSet021", 0.078, 0.40, colour=DULL)
+beech = s.cut_leaves("LeafSet007", 0.080, 0.45, colour=(0.90, 0.72, 0.50)) + s.cut_leaves("LeafSet008", 0.080, 0.45) + s.cut_leaves("LeafSet011", 0.085, 0.45)
 fallen = maple + beech
-weights = [2.0 / len(maple)] * len(maple) + [3.4 / len(beech)] * len(beech)
+weights = [4.0 / len(maple)] * len(maple) + [2.0 / len(beech)] * len(beech)
 
 tops = s.Map("tops", (solid,), X0, Y0, CELL)
 x, y = (np.concatenate(v) for v in zip(s.sow(150000, 1.3, 26, 0.72, 1.5), s.sow(110000, 6, 20, 0.72, 1.5, -1.0)))
@@ -111,7 +111,7 @@ inside = (x > X0) & (x < X0 + 400 * CELL) & (y < 24)
 h = np.where(inside, tops.at(0, x, y), ground(x, y))
 wet = np.where(inside, level.at(2, x, y), 0) > 0.012
 ok = ~wet & (mid(x + 40, y) > -2.6 + rng.normal(0, 0.5, len(x)))
-s.plant("fallen", fallen, x[ok], y[ok], h[ok] + 0.012 + 0.02 * rng.uniform(size=ok.sum()), 0.55, 1.35, weights, 0.6)
+s.plant("fallen", fallen, x[ok], y[ok], h[ok] + 0.008 + 0.016 * rng.uniform(size=ok.sum()), 0.45, 1.3, weights, 0.32)
 x, y = s.sow(330000, 18, 170, 0.72, 1.5, -0.1)
 ok = np.abs(x - middle(y)) - half(y) > 0.1
 s.plant("fallen far", fallen, x[ok], y[ok], ground(x[ok], y[ok]) + 0.02 + 0.03 * rng.uniform(size=ok.sum()), 1.0, 2.6, weights, 0.5)
@@ -127,50 +127,44 @@ afloat = s.plant("afloat", fallen, x[ok], y[ok], level.at(0, x[ok], y[ok]) + 0.0
 
 
 # ---- plants and trees in their autumn colours
-def autumn(objects, words, low, high, saturation=1.1, value=1.15):
-    """Turns only the leaves: each tree a little further along than the next."""
-    for m in {m for o in objects for m in o.data.materials if m and any(w in m.name for w in words)}:
-        p = s.Paint("", m)
-        vary = p.node("ShaderNodeObjectInfo").outputs["Random"]
-        for n in [n for n in p.t.nodes if n.type == "TEX_IMAGE" and n.image and n.image.colorspace_settings.name == "sRGB" and "alpha" not in n.image.name]:
-            for wire in list(n.outputs[0].links):
-                p.t.links.new(p.tone(n.outputs[0], saturation, value, p.sum("ADD", low, p.sum("MULTIPLY", vary, high - low))), wire.to_socket)
-    return objects
-
-
-small_tree = autumn(kit.grab("tree_small_02", ["tree_small_02_LOD0"]), ("leaves",), 0.315, 0.40, 1.25, 1.9)
-tall = autumn(kit.grab("jacaranda_tree", ["jacaranda_tree_LOD0"]), ("leaves", "leaf"), 0.33, 0.40, 1.2, 1.7)
-gold_trees = s.leaves(small_tree + tall)
+m_ = importlib.import_module("streams-maples")
+RED, ORANGE, GOLD, YELLOW = range(4)
+trees = m_.Maples(ground)
 for x, y, size, k, turn in (
-    (-5.6, 7.6, 2.9, 0, 0.4), (4.9, 8.6, 2.7, 0, 2.2), (-8.6, 14.5, 2.8, 0, 4.0), (-3.6, 17.0, 2.9, 0, 1.2), (10.8, 3.6, 3.1, 0, 5.2), (3.4, 30.0, 2.8, 0, 3.0),
-    (-6.0, 48.0, 1.0, 1, 5.0),
+    (-5.6, 7.6, 2.9, ORANGE, 0.4), (4.9, 8.6, 2.7, RED, 2.2), (-8.6, 14.5, 2.8, GOLD, 4.0), (-3.6, 17.0, 2.9, YELLOW, 1.2), (10.8, 3.6, 3.1, GOLD, 5.2), (3.4, 30.0, 2.8, YELLOW, 3.0),
+    (-9.5, 24.0, 3.0, GOLD, 5.0), (9.0, 21.0, 2.9, ORANGE, 1.0),
 ):  # fmt: skip
-    o = s.link(gold_trees[k].copy())
-    o.location, o.scale, o.rotation_euler = (x, y, float(ground(np.array(x), np.array(y))) - 0.12), (size,) * 3, (0.03, 0.03, turn)
-n = 420
+    trees.at(x, y, size, k, turn)
+n = 620
 x, y = rng.uniform(-70, 75, n), rng.uniform(-8, 105, n)
 ok = (np.abs(x - middle(np.clip(y, 0, 26))) > 4.6) & (np.hypot(x, y) > 9) & ((y > 20) | (np.abs(x) > 8)) & (rng.uniform(size=n) < 0.22 + 0.55 * smooth(24, 50, y))
 # the sun comes in low from the right: keep its way open
 aside, along = x * math.cos(SUN) + (y - 6) * math.sin(SUN), -x * math.sin(SUN) + (y - 6) * math.cos(SUN)
-ok &= ~((np.abs(aside) < 8) & (along > 0) & (along < 40))
-s.plant("wood", small_tree, x[ok], y[ok], ground(x[ok], y[ok]) - 0.2, 2.0, 3.3, None, 0.03)
+ok &= ~((np.abs(aside) < 6) & (along > 0) & (along < 40))
+trees.grove(x[ok], y[ok], 2.0, 3.3, (0.14, 0.26, 0.33, 0.27))
 n = 900
-x, y = rng.uniform(-190, 190, n), rng.uniform(100, 240, n)
-s.plant("back wood", small_tree, x, y, ground(x, y) - 0.2, 2.2, 3.8, None, 0.03)
-n = 5
-x, y = rng.uniform(-70, 75, n), rng.uniform(75, 125, n)
-s.plant("tall wood", tall, x, y, ground(x, y) - 0.2, 0.8, 1.15, None, 0.03)
+x, y = rng.uniform(-190, 190, n), rng.uniform(95, 215, n)
+trees.grove(x, y, 2.2, 3.8, (0.14, 0.28, 0.32, 0.26))
+# dark firs among them, which make the red ones redder
+firs = kit.grab("fir_tree_01", ["fir_tree_01_c_LOD1"])
+x, y = rng.uniform(-120, 120, 420), rng.uniform(26, 190, 420)
+ok = (np.abs(x - middle(np.clip(y, 0, 26))) > 7) & (big(x * 0.4, y * 0.4 + 60) > -0.2)
+s.plant("firs", firs, x[ok], y[ok], ground(x[ok], y[ok]) - 0.3, 0.75, 1.25, None, 0.03)
 ferns = s.leaves(s.tinted(kit.grab("fern_02", [f"fern_02_{k}" for k in "abcd"]), 0.95, 1.1, 0.42))
 x, y = s.sow(1800, 2.2, 50, 0.72, 1.5)
 ok = (np.abs(x - middle(y)) - half(y) > 0.4) & (mid(x + 70, y) > 0.35)
 s.plant("ferns", ferns, x[ok], y[ok], ground(x[ok], y[ok]) - 0.03, 0.5, 1.1, None, 0.18)
-# undergrowth between the trees, thicker further back
-low = autumn(kit.grab("shrub_02", [f"shrub_02_{k}_LOD0" for k in "abcd"]), ("shrub",), 0.38, 0.47, 0.9, 1.0)
-low = s.leaves(low)
-x, y = s.sow(2600, 13, 150, 0.75, 3, 0.1)
-ok = (np.abs(x - middle(np.minimum(y, 26))) - 2.7 > 1.2) & (big(x + 33, y) > -0.5)
-s.plant("undergrowth", low, x[ok], y[ok], ground(x[ok], y[ok]) - 0.03, 0.8, 1.9, None, 0.1)
-x, y = s.sow(3000, 12, 90, 0.75, 3, 0.1)
+# undergrowth between the trees: their own young, and ferns gone yellow
+x, y = s.sow(330, 12, 120, 0.75, 3, 0.1)
+ok = (np.abs(x - middle(np.minimum(y, 26))) - 2.7 > 1.4) & (big(x + 33, y) > -0.5)
+saplings = m_.Maples(ground, 1, 0.085)  # a young maple's leaves are as large as an old one's
+x, y = x[ok][::3], y[ok][::3]
+saplings.grove(x, y, 0.55, 1.35, (0.10, 0.20, 0.38, 0.32))
+low = s.leaves(s.tinted(kit.grab("shrub_04", [f"shrub_04_{k}_LOD0" for k in "abcd"]), (0.6, 0.9), (0.5, 0.95), (0.39, 0.47)))
+x, y = s.sow(2600, 9, 110, 0.75, 3, 0.2)
+ok = (np.abs(x - middle(np.minimum(y, 26))) - 2.7 > 1.0) & (mid(x + 33, y) > -0.2)
+s.plant("undergrowth", low, x[ok], y[ok], ground(x[ok], y[ok]) - 0.03, 0.5, 1.6, None, 0.15)
+x, y = s.sow(5200, 12, 90, 0.75, 3, 0.1)
 ok = (np.abs(x - middle(np.minimum(y, 26))) - 2.7 > 0.8) & (mid(x + 70, y) > -0.1)
 s.plant("far ferns", ferns, x[ok], y[ok], ground(x[ok], y[ok]) - 0.03, 0.7, 1.5, None, 0.18)
 grass = s.leaves(s.tinted(kit.grab("grass_medium_01", [f"grass_medium_01_{k}_LOD0" for k in ("tall_a", "tall_b", "tall_c", "mid_c")]), 0.9, 1.1, 0.46))
@@ -179,9 +173,10 @@ d = np.abs(x - middle(y)) - half(y)
 ok = (d > 0.02) & (mid(x + 30, y) > 0.35 + rng.normal(0, 0.4, len(x)) - 0.9 * smooth(0.8, 0.0, d))
 s.plant("grass", grass, x[ok], y[ok], ground(x[ok], y[ok]) - 0.01, 0.8, 1.5, None, 0.22)
 
+s.focus(9.0, 8.0)
 s.light_up(
     light,
-    ("kloofendal_43d_clear_puresky", math.degrees(SUN), 33, 10.0, (1, 0.80, 0.54), 1.0),
-    ("qwantani_moonrise_puresky", math.degrees(SUN), 40, 3.6, (0.62, 0.76, 1), 0.34),
+    ("kloofendal_43d_clear_puresky", math.degrees(SUN), 32, 13.0, (1, 0.86, 0.70), 1.5),
+    ("qwantani_moonrise_puresky", math.degrees(SUN), 40, 8.0, (1, 1, 1), 0.5),
 )
-kit.render(out, width, height, samples, EYE, PITCH, HALF)
+kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=light == "night")

@@ -12,7 +12,7 @@ const noise = (n: number, k: number) => {
 };
 
 /** A few of the portal's 72 skills (src/lib/skills/ids72.ts), and the level each sample is at, as
- *  a place in the portals' LEVELS (Not started, Learning, Understanding, Proficient). */
+ *  a place in the portals' LEVELS (Not started, Bronze, Silver, Gold). */
 const SKILLS: [string, number][] = [
   ["Solving quadratic equations", 1],
   ["Boundaries: sentences", 2],

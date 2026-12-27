@@ -97,7 +97,9 @@ function readFigure(json: string): { specs: FigureSpec[]; list: boolean } | { fa
 
 export function checkRemix(
   source: RemixSource,
-  d: RemixDraft
+  d: RemixDraft,
+  /** How much harder than the original it was asked to be (aim.ts). */
+  level = 0
 ): { ok: true; remix: Remix } | { ok: false; faults: string[] } {
   const faults: string[] = [];
   const id = randomUUID();
@@ -212,8 +214,8 @@ export function checkRemix(
     node_id: null,
     question_text: d.question,
     question_type: source.subject === "math" ? "math_computation" : "evidence_based",
-    difficulty: difficultyBand(source.difficulty_level),
-    difficulty_level: source.difficulty_level,
+    difficulty: difficultyBand(source.difficulty_level + level),
+    difficulty_level: source.difficulty_level + level,
     answer_format: source.answer_format,
     hint: filled(d.hint),
     image_url: null,

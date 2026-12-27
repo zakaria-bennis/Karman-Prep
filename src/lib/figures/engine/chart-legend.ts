@@ -29,6 +29,8 @@ export const BAR_LOOKS: { fill: Role; fillOpacity?: number; pattern?: "hatch" }[
 /** The fill of the series at `index`, for a bar, a histogram bin or a legend swatch. */
 export const barLook = (index: number) => BAR_LOOKS[index % BAR_LOOKS.length];
 const SWATCH = 12;
+/** A bar's swatch is a piece of the bar, wide enough for its stripes to be seen. */
+const BAR_SWATCH = 22;
 
 export const seg = (x1: number, y1: number, x2: number, y2: number) =>
   `M${fmt(x1)} ${fmt(y1)} L${fmt(x2)} ${fmt(y2)}`;
@@ -54,7 +56,8 @@ export function legendRows(entries: LegendEntry[], width: number): LegendEntry[]
     const e = { ...entry, lines: wrapText(entry.name, room) };
     const w = legendWidth(e);
     const row = rows[rows.length - 1];
-    if (row && used + w <= width) {
+    // the room after the last name is not needed
+    if (row && used + w - 2 * HOUSE.labelOffset <= width) {
       row.push(e);
       used += w;
     } else {
@@ -65,7 +68,9 @@ export function legendRows(entries: LegendEntry[], width: number): LegendEntry[]
   return rows;
 }
 
-const swatchWidth = (e: LegendEntry) => (e.style ? STYLED_SWATCH : SWATCH);
+const isBar = (e: LegendEntry) => e.kind === "bar" || e.kind === "histogram";
+
+const swatchWidth = (e: LegendEntry) => (e.style ? STYLED_SWATCH : isBar(e) ? BAR_SWATCH : SWATCH);
 
 const nameLines = (e: LegendEntry) => e.lines ?? [e.name];
 
@@ -95,12 +100,12 @@ export function legendItems(rows: LegendEntry[][], width: number, top: number): 
     before += rowLines(row);
     const mid = y - HOUSE.font / 3;
     for (const e of row) {
-      if (e.kind === "bar" || e.kind === "histogram") {
+      if (isBar(e)) {
         items.push({
           t: "rect",
           x,
           y: mid - SWATCH / 2,
-          width: SWATCH,
+          width: BAR_SWATCH,
           height: SWATCH,
           role: "ink",
           ...barLook(e.index),

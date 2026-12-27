@@ -21,6 +21,9 @@ vi.mock("../KarmanCalculator", () => ({
     getExpressions() {
       return [{ id: "1" }];
     }
+    observeEvent() {
+      return () => {};
+    }
     observe() {
       return () => undefined;
     }

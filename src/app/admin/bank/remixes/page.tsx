@@ -2,6 +2,8 @@
 // latest first. A row opens to the new question beside the one it came from, what the checks said, how
 // students did and what they reported; it can be taken out of use there, or put back.
 import type { Metadata } from "next";
+import Link from "next/link";
+import { WHO_WORDS } from "@/lib/ai/parts";
 import { adminPage } from "@/lib/admin/portal/guard";
 import { loadRemixes } from "@/lib/admin/portal/remixes";
 import DidntLoad from "@/app/dashboard/student/_portal/DidntLoad";
@@ -33,7 +35,13 @@ export default async function RemixesPage({
       <BankTabs here="/admin/bank/remixes" />
       <Pane
         title="Last 30 days"
-        action={<Chip tone={data.on ? "good" : undefined}>{data.on ? "On" : "Switched off"}</Chip>}
+        action={
+          <Link className={ui.link} href="/admin/ai">
+            <Chip tone={data.who === "everyone" ? "good" : undefined}>
+              {data.who ? WHO_WORDS[data.who] : "?"}
+            </Chip>
+          </Link>
+        }
       >
         <Figures n={4}>
           <Figure label="In use" value={show(c.ready)} />

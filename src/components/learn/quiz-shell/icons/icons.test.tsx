@@ -21,7 +21,6 @@ const names = [
   "ReferenceIcon",
   "MoreIcon",
   "ClockIcon",
-  "FlameIcon",
   "TickIcon",
   "CrossIcon",
 ] as const;

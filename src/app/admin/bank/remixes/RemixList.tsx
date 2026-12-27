@@ -8,6 +8,7 @@ import lib from "@/app/dashboard/student/_portal/library.module.css";
 import { Say } from "@/app/dashboard/student/_portal/settingsControls";
 import { SLIDE, STILL } from "@/app/dashboard/student/_portal/shellMotion";
 import { Empty, Panel, Pill, kit, type Tone } from "@/components/portal-kit/kit";
+import { WANTED, type Level } from "@/lib/remix/aim";
 import type { AdminRemix, RemixPair } from "@/lib/admin/portal/remixes";
 import { useStill } from "@/lib/painting/useStill";
 import { Avatar } from "../../_portal/ui";
@@ -168,7 +169,7 @@ function Pair({ remix }: { remix: AdminRemix }) {
           )}
         </section>
       </div>
-      {pair.record && <Checks record={pair.record} answer={pair.key} />}
+      {pair.record && <Checks record={pair.record} answer={pair.key} level={pair.level} />}
       <div className={op.buttons}>
         {(remix.status === "ready" || out) && (
           <button
@@ -203,8 +204,10 @@ function Pair({ remix }: { remix: AdminRemix }) {
 function Checks({
   record,
   answer,
+  level,
 }: {
   record: NonNullable<RemixPair["record"]>;
+  level: number;
   answer: string | null;
 }) {
   const { solved, judged, tries } = record;
@@ -217,9 +220,15 @@ function Checks({
     ],
     [!solved.also_defensible.length, "Only one answer can be right"],
     [judged.same_idea, "Tests the same idea"],
+    // the first ones were made before a remix was written for a mistake
+    ...(judged.same_trap === undefined
+      ? []
+      : [[judged.same_trap, "Catches the same mistake"] as [boolean, string]]),
     [
-      judged.difficulty === "same",
-      judged.difficulty === "same" ? "As hard as the first" : `It is ${judged.difficulty}`,
+      judged.difficulty === WANTED[level as Level],
+      judged.difficulty === "same"
+        ? "As hard as the first"
+        : `It is ${judged.difficulty}${level ? ", as asked" : ""}`,
     ],
     [!judged.too_close, "Not a copy"],
     [judged.explanation_right, "The explanation is right"],

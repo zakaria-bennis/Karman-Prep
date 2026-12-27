@@ -53,7 +53,8 @@ export function joinSplitCompounds(text: string): string {
   );
 }
 
-/** Text right after inline math: drop the spaces before a hyphenated suffix ("$xy$ -plane"). */
+/** Text right after inline math: drop the spaces before a hyphenated suffix ("$xy$ -plane") and before a
+ *  mark that ends a clause ("$x = 2$ ?"). */
 export function joinAfterMath(text: string): string {
-  return text.replace(/^[ \t]+-(?=\p{L})/u, "-");
+  return text.replace(/^[ \t]+(?=-\p{L}|[?.,;:](?:\s|$))/u, "");
 }

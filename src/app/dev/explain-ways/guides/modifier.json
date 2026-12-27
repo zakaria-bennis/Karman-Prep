@@ -1,0 +1,102 @@
+{
+  "name": "Modifier",
+  "title": "Quiet telescopes",
+  "subject": "reading",
+  "skill": "rw-modifier-placement",
+  "text": "Which choice completes the text so that it conforms to the conventions of Standard English?",
+  "extra": {
+    "passage": "Trained as a watchmaker before she ever studied the night sky, ______ Astronomers who used them could follow a star for hours without hearing a single click.",
+    "passage_intro": null
+  },
+  "choices": [
+    "the gears in Josefina Arrieta's telescopes turned in near silence.",
+    "telescopes with gears that turned in near silence were built by Josefina Arrieta.",
+    "Josefina Arrieta built telescopes whose gears turned in near silence.",
+    "Josefina Arrieta's telescopes had gears that turned in near silence."
+  ],
+  "correct": "C",
+  "picked": "D",
+  "guide": {
+    "v": 2,
+    "parts": {
+      "who": {
+        "in": "text",
+        "words": "Trained as a watchmaker before she ever studied the night sky"
+      },
+      "a1": {
+        "in": "A",
+        "words": "the gears"
+      },
+      "b1": {
+        "in": "B",
+        "words": "telescopes"
+      },
+      "c1": {
+        "in": "C",
+        "words": "Josefina Arrieta"
+      },
+      "d1": {
+        "in": "D",
+        "words": "Josefina Arrieta's telescopes"
+      }
+    },
+    "wrong": [
+      {
+        "answer": "A",
+        "say": "The first noun after the comma is “gears,” so the sentence says that the gears were {1:trained as a watchmaker}, but only a person can be trained as a watchmaker.",
+        "tint": {
+          "who": 1,
+          "a1": "no"
+        }
+      },
+      {
+        "answer": "B",
+        "say": "The first noun after the comma is “telescopes,” so the sentence says that the telescopes were {1:trained as a watchmaker}. Josefina Arrieta comes too late in the sentence.",
+        "tint": {
+          "who": 1,
+          "b1": "no"
+        }
+      },
+      {
+        "answer": "D",
+        "say": "Choice D begins with Josefina Arrieta's name, but “Josefina Arrieta's” only tells whose telescopes they were. The sentence says that the telescopes were {1:trained as a watchmaker}.",
+        "tint": {
+          "who": 1,
+          "d1": "no"
+        }
+      }
+    ],
+    "steps": [
+      {
+        "lead": "Ask who the opening phrase describes",
+        "say": "The opening phrase describes a person who was {1:trained as a watchmaker}, so the sentence has to name that person right after the comma.",
+        "tint": {
+          "who": 1
+        }
+      },
+      {
+        "lead": "Check who or what each choice names first",
+        "say": "Choice A starts with gears, and choice B starts with telescopes. In choice D, “Josefina Arrieta's” only tells whose telescopes are meant, so the noun is still “telescopes.” Gears and telescopes cannot be {1:trained as a watchmaker}, so choices A, B, and D are out.",
+        "out": ["A", "B", "D"],
+        "tint": {
+          "who": 1,
+          "a1": "no",
+          "b1": "no",
+          "c1": 1,
+          "d1": "no"
+        }
+      },
+      {
+        "lead": "Check the choice that is left",
+        "say": "Choice C names {1:Josefina Arrieta} right after the comma, and Josefina Arrieta is the person who was {1:trained as a watchmaker}. Choice C is correct.",
+        "out": ["A", "B", "D"],
+        "tint": {
+          "who": 1,
+          "c1": 1
+        },
+        "fill": "Josefina Arrieta built telescopes whose gears turned in near silence."
+      }
+    ],
+    "next": "When a sentence opens with a describing phrase and a comma, ask who or what the phrase describes. Choose the answer that names that person or object right after the comma. A possessive such as “Arrieta's” does not name the person."
+  }
+}

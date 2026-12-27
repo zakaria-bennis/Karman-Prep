@@ -5,7 +5,7 @@ import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { build } from "esbuild";
 
 const NAMES = {
-  coast: "The coast",
+  "palm-beach": "Palm beach",
   "white-beach": "White beach",
   "black-sand": "Black sand",
   "glow-lagoon": "Glowing lagoon",

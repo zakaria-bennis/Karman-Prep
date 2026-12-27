@@ -13,6 +13,7 @@ import {
   sourceText,
   type RemixSource,
 } from "./brief";
+import { askedFor, PLAIN, WANTED, type Aim } from "./aim";
 import { checkRemix, type Remix } from "./check";
 import type { BlindSolve, RemixDraft, SideBySide } from "./draft";
 import { retryNote, writerFor } from "./prompt";
@@ -50,7 +51,8 @@ export function agrees(solved: string, remix: Pick<Remix, "answer" | "alsoRight"
 export function faultsFound(
   remix: Pick<Remix, "answer" | "alsoRight">,
   solved: BlindSolve,
-  judged: SideBySide
+  judged: SideBySide,
+  aim: Aim = PLAIN
 ): string[] {
   const out: string[] = [];
   if (!agrees(solved.answer, remix))
@@ -62,7 +64,12 @@ export function faultsFound(
   out.push(...solved.problems);
   if (!judged.same_idea)
     out.push("It does not test the same idea by the same steps as the original.");
-  if (judged.difficulty !== "same") out.push(`It is ${judged.difficulty} than the original.`);
+  if (!judged.same_trap)
+    out.push("A student who still makes the mistake in asked_for would not be caught by yours.");
+  if (judged.difficulty !== WANTED[aim.level])
+    out.push(
+      `It is ${judged.difficulty === "same" ? "as hard as" : `${judged.difficulty} than`} the original, and it was to be ${aim.level ? `a step ${WANTED[aim.level]}` : "as hard"}.`
+    );
   if (judged.too_close) out.push("It is too close to the original: change what it is about.");
   if (!judged.explanation_right) out.push("Something in the explanation is not right.");
   return [...out, ...judged.problems];
@@ -100,8 +107,12 @@ export interface Made {
   record: { tries: number; solved: BlindSolve; judged: SideBySide };
 }
 
-export async function makeRemix(source: RemixSource, ask: RemixAsk): Promise<Made | null> {
-  const original = `<original>\n${sourceText(source)}\n</original>`;
+export async function makeRemix(
+  source: RemixSource,
+  aim: Aim,
+  ask: RemixAsk
+): Promise<Made | null> {
+  const original = `<original>\n${sourceText(source)}\n</original>\n${askedFor(aim)}`;
   const old = figureOf(source);
   const picture = old.kind === "picture" ? old.url : null;
   const writer = writerFor(
@@ -118,7 +129,7 @@ export async function makeRemix(source: RemixSource, ask: RemixAsk): Promise<Mad
   for (let tries = 1; tries <= TRIES; tries++) {
     const draft = await ask.write({ text: original + again, picture }, writer);
     if (!draft) return null;
-    const checked = checkRemix(source, draft);
+    const checked = checkRemix(source, draft, aim.level);
     let faults: string[];
     if (checked.ok) {
       const { remix } = checked;
@@ -128,7 +139,7 @@ export async function makeRemix(source: RemixSource, ask: RemixAsk): Promise<Mad
       ]);
       // a reader that could not answer is not a yes
       if (!solved || !judged) return null;
-      faults = faultsFound(remix, solved, judged);
+      faults = faultsFound(remix, solved, judged, aim);
       if (!faults.length) return { remix, record: { tries, solved, judged } };
     } else faults = checked.faults;
     again = `\n\n<your_last_try>\n${JSON.stringify(draft)}\n</your_last_try>\n\n${retryNote(faults)}`;

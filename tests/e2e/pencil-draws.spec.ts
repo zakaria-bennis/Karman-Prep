@@ -54,7 +54,7 @@ async function startQuiz(page: Page, size: { width: number; height: number }) {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/dashboard/student?page=library&night=0");
   const way = { timeout: 30_000 };
-  await page.locator("[data-ready]").getByRole("button", { name: /^Math/ }).first().click(way);
+  await page.locator("[data-ready]").getByRole("button", { name: "Full library, Math" }).click(way);
   await page.getByRole("button", { name: "Practice", exact: true }).click(way);
   await page
     .getByRole("button", { name: /^Endless/ })

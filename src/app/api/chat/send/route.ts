@@ -17,13 +17,12 @@
 //      (posts to Slack + flips to approved) or rejects.
 //   7. If rejected: insert a rejected row and return the rejection.
 //
-// Email is NOT sent here. High-severity rejection alerts to
-// MODERATION_ALERT_EMAIL fire from the moderation queue
-// processor, not inline (so a slow Resend call doesn't block
-// chat send).
+// One email goes out from here, after the answer has gone: when a
+// student's words may mean they are in danger, the team is told at
+// once, whether or not the message was stopped.
 // ============================================================
 
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
 import { unlessAccountUnread } from "@/lib/auth/account-read-route";
 import { currentUser } from "@clerk/nextjs/server";
 import { safeAuth as auth } from "@/lib/auth/dev-auth";
@@ -43,6 +42,8 @@ import {
   type InsertChatMessageInput,
 } from "@/lib/supabase/queries/chat";
 import { getUserUuidByClerkId } from "@/lib/supabase/queries/bookings";
+import { alertChatDanger } from "@/lib/chat-assistant/alert";
+import { DANGER_STOPPED } from "@/lib/moderation/danger";
 import { moderateMessage } from "@/lib/moderation/pipeline";
 import { postMessage as slackPostMessage, SlackAdapterError } from "@/lib/integrations/slack";
 import { evaluateSendChannelAuth } from "@/lib/chat/can-send";
@@ -209,8 +210,19 @@ async function handle(req: NextRequest) {
   // A student whose chats are paused cannot send until a tutor or admin has reviewed them.
   // Tutors and admins are never paused.
   const isStudentSender = !isTutor && !isAdmin;
+  // told whatever becomes of the message, and to a paused student's words too
+  if (isStudentSender && outcome.danger)
+    after(() =>
+      alertChatDanger(
+        userId,
+        standing.paused ? "not kept" : outcome.decision === "rejected" ? "stopped" : "sent"
+      )
+    );
   if (isStudentSender && standing.paused) {
-    return NextResponse.json({ paused: true, message: PAUSED_MESSAGE }, { status: 403 });
+    return NextResponse.json(
+      { paused: true, message: outcome.danger ? DANGER_STOPPED : PAUSED_MESSAGE },
+      { status: 403 }
+    );
   }
 
   // Resolve sender's display name for the post.
@@ -266,7 +278,7 @@ async function handle(req: NextRequest) {
     return NextResponse.json(
       {
         rejected: true,
-        message: cost?.paused ? PAUSED_MESSAGE : outcome.rejection_message,
+        message: cost?.paused && !outcome.danger ? PAUSED_MESSAGE : outcome.rejection_message,
         ...(cost?.warned ? { warning: WARNING_MESSAGE } : {}),
         ...(cost?.paused ? { paused: true } : {}),
       },

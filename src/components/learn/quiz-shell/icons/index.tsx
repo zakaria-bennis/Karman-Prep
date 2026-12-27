@@ -206,20 +206,6 @@ export function ReferenceIcon(p: IconProps) {
   );
 }
 
-/** A hint: a small light bulb; lit (filled softly) once the hint is open. */
-export function HintIcon({ state = "off", ...p }: IconProps) {
-  const on = state === "on";
-  return (
-    <Svg {...p}>
-      <path
-        d="M9 17.5h6M10 20.5h4M12 3.5a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.300 1.100 2.200h5c0-.9.4-1.700 1.100-2.200A6 6 0 0 0 12 3.500z"
-        fill="currentColor"
-        fillOpacity={on ? 0.28 : 0}
-      />
-    </Svg>
-  );
-}
-
 /** Three lines, each its own path so they can draw in one after another on hover. */
 export function MoreIcon(p: IconProps) {
   return (
@@ -236,22 +222,6 @@ export function ClockIcon(p: IconProps) {
     <Svg {...p}>
       <circle cx="12" cy="13" r="7.5" />
       <path d="M12 9v4l2.5 2M10 3h4" />
-    </Svg>
-  );
-}
-
-/** Our own drawn flame for streaks; it flares once when it appears. */
-export function FlameIcon(p: IconProps) {
-  const { reduced } = useShellMotion();
-  return (
-    <Svg {...p}>
-      <motion.path
-        d="M12 21c-3.6 0-6-2.4-6-5.6 0-3.5 3-5.2 3.4-8.9 2.4 1.6 3.4 3.6 3.2 5.5 1-.6 1.7-1.6 1.9-2.9 1.7 1.5 3.5 3.6 3.5 6.3 0 3.2-2.4 5.6-6 5.6z"
-        initial={reduced ? false : { scale: 0.6, opacity: 0 }}
-        animate={{ scale: 1, opacity: 1 }}
-        style={{ originY: 1 }}
-        transition={useStateTransition(true)}
-      />
     </Svg>
   );
 }

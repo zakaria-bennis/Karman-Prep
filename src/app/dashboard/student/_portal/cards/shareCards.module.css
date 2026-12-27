@@ -1,0 +1,124 @@
+/* The picture of the student's cards to share (ShareCards.tsx). */
+.share {
+  width: min(94vw, 820px);
+  max-width: none;
+  max-height: 94dvh;
+  margin: auto;
+  overflow: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 22px;
+  background: #151b36;
+  color: #f6f3ec;
+}
+
+.share::backdrop {
+  background: rgb(5 8 20 / 0.72);
+}
+
+.box {
+  position: relative;
+  display: grid;
+  gap: 18px;
+  padding: 20px;
+}
+
+.x {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+}
+
+.x svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+
+.picture {
+  overflow: hidden;
+  width: min(100%, 240px);
+  margin: 0 auto;
+  border-radius: 14px;
+  aspect-ratio: 4 / 5;
+  background: #0a0f24;
+}
+
+.picture img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.picture[data-busy] {
+  animation: wait 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes wait {
+  to {
+    background: #1b2347;
+  }
+}
+
+.pick h2 {
+  margin: 0;
+  font: 700 24px/1.15 var(--font-sans);
+  letter-spacing: -0.015em;
+}
+
+.pick p {
+  margin: 6px 0 14px;
+  color: rgb(244 241 234 / 0.82);
+  font: 500 16px/1.4 var(--font-sans);
+}
+
+.pick ul {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 10px;
+  margin: 0 0 20px;
+  padding: 0;
+  list-style: none;
+}
+
+.pick li button {
+  display: block;
+  width: 100%;
+  border-radius: 7px;
+  opacity: 0.5;
+  transition: opacity 0.15s;
+}
+
+.pick li [aria-pressed="true"] {
+  opacity: 1;
+  outline: 2.5px solid #bcd0ff;
+  outline-offset: 2px;
+}
+
+@media (min-width: 700px) {
+  .box {
+    grid-template-columns: minmax(0, 330px) minmax(0, 1fr);
+    gap: 28px;
+    padding: 26px;
+  }
+
+  .picture {
+    width: 100%;
+  }
+
+  .pick {
+    padding-top: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .picture[data-busy] {
+    animation: none;
+  }
+}

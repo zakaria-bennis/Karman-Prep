@@ -12,7 +12,7 @@
 // All of the motion is GSAP's.
 import gsap from "gsap";
 import { useEffect, useRef, useState } from "react";
-import { Dressed } from "./accessories";
+import { Dressed, type Acting } from "./accessories";
 import { useEquipped, type Equipped } from "./equipped";
 import { CLASS, type HomeworkDay } from "./homeworkData";
 import { calm, cut, two } from "./homeworkMotion";
@@ -25,15 +25,18 @@ export function Buddy({
   cheer,
   look,
   label = "Your character",
+  ...acting
 }: {
   size: number;
   cheer: number;
   /** Another student's character: a parent sees their child's, in what it has on. */
   look?: Equipped;
   label?: string;
-}) {
+} & Acting) {
   const mine = useEquipped();
   const { face, outfit } = look ?? mine;
+  // Karman shows a feeling himself; any other character cheers with its whole body instead
+  const acts = face === "fox" && !!acting.feeling;
   const lean = useRef<HTMLSpanElement>(null);
   const body = useRef<HTMLButtonElement>(null);
   const burst = useRef<HTMLSpanElement>(null);
@@ -102,7 +105,7 @@ export function Buddy({
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerdown", press);
     };
-  }, [face]);
+  }, [face, acts]);
 
   const stars = () => {
     if (!burst.current) return;
@@ -151,9 +154,10 @@ export function Buddy({
       tl.to(el, { rotate: 360, duration: 0.6, ease: "back.inOut(1.4)" }).set(el, { rotate: 0 });
     }
   };
-  // when a piece of work is finished, it cheers
+  // when a piece of work is finished, it cheers. Karman's feeling takes the cheer's place, but a day's last
+  // cheer still comes before he gets sleepy.
   useEffect(() => {
-    if (cheer === 0) return;
+    if (cheer === 0 || (acts && acting.feeling !== "sleepy")) return;
     stars();
     trick(4);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -174,7 +178,7 @@ export function Buddy({
           trick(presses.current++);
         }}
       >
-        <Dressed face={face} outfit={outfit} size={size} />
+        <Dressed face={face} outfit={outfit} size={size} {...acting} />
       </button>
     </span>
   );

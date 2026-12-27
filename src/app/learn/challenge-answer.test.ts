@@ -29,6 +29,7 @@ vi.mock("@/lib/supabase/queries/admin", () => ({ fetchUserRole: async () => "stu
 vi.mock("@/lib/daily-challenge/server", () => ({
   reviewDailyAnswer: async (_s: string, _d: string, _q: string, answer: string) => ({
     review: { isCorrect: answer === "A", correct_answer: "A", studentAnswer: answer, points: 0 },
+    close: answer === "0.67",
     difficulty: 6,
     skillId: null,
   }),
@@ -98,6 +99,14 @@ beforeEach(() => {
   t.readsFailAfterWrite = false;
   t.raced = false;
   t.saverDown = false;
+});
+
+describe("a challenge answer that is right but too short", () => {
+  it("is handed back without the key, and the day's question stays open", async () => {
+    const r = await answer("math", "0.67");
+    expect(r).toEqual({ ok: true, value: { close: true } });
+    expect(kept()).toEqual([]);
+  });
 });
 
 describe("a challenge answer the database did not keep", () => {

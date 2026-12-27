@@ -1,6 +1,6 @@
 import "server-only";
-// Deletes a student or a parent for good: their files, then every row about them (erase_person, migration
-// 20261223160000), then their sign-in. Payments stay, with no name on them, as the privacy page says. Each
+// Deletes a student or a parent for good: their files, then every row about them (erase_person, the newest
+// migration that defines it), then their sign-in. Payments stay, with no name on them, as the privacy page says. Each
 // step can be run again, so a press that stopped half way is finished by the next one.
 import { clerkClient } from "@clerk/nextjs/server";
 import { BUCKET as REPORTS } from "@/lib/score-reports/store";

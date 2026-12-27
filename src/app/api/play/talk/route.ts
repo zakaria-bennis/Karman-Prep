@@ -1,5 +1,5 @@
 // ============================================================
-// Talking to the tutor under an explanation (src/lib/voice). Off unless QUESTION_VOICE=on.
+// Talking to the tutor under an explanation (src/lib/voice). Switched at /admin/ai.
 //   POST       the student's recording and which question it is about; answers with what was heard and
 //              the reply, as text
 //   PUT        a reply's id; answers with its sound, once

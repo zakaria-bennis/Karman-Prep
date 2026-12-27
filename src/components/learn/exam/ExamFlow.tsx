@@ -3,6 +3,7 @@
 // (src/lib/exams/service.ts); this screen shows whatever stage it is in and moves on with it.
 import { Intro } from "@/app/dashboard/student/_portal/play/intro/Intro";
 import { takeCard } from "@/app/dashboard/student/_portal/play/intro/introKit";
+import { usePlay } from "@/app/dashboard/student/_portal/play/usePlay";
 import { useCallback, useRef, useState } from "react";
 import { FlowStage } from "@/components/quiz-flows/FlowStage";
 import {
@@ -62,6 +63,15 @@ export function ExamFlow({
       setBusy(false);
     }
   }, []);
+
+  // the review of its mistakes opens over the results. However it was left, what is still to fix is counted
+  // again; if that cannot be read now, the page stays as it was
+  const { layer, play } = usePlay(undefined, () => {
+    actionExamState({ form }).then(
+      (r) => r.ok && r.value && setView(r.value),
+      () => undefined
+    );
+  });
 
   const refresh = useCallback(() => void take(() => actionExamState({ form })), [form, take]);
 
@@ -137,7 +147,15 @@ export function ExamFlow({
           onOver={refresh}
         />
       )}
-      {view?.stage === "done" && <ExamEnding result={view.result} student={student} />}
+      {view?.stage === "done" && (
+        <ExamEnding
+          result={view.result}
+          student={student}
+          left={view.left}
+          onFix={(from) => play({ kind: "review", exam: view.form }, from)}
+        />
+      )}
+      {layer}
       {!view && start && (
         <ExamStart
           info={start}

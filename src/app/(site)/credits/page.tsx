@@ -10,7 +10,7 @@ import { PLACE_NAMES } from "@/lib/places/today";
 
 export const metadata = pageMeta(
   ROUTES.credits,
-  "Karman Prep: Picture credits",
+  "Picture credits | Karman Prep",
   "Where the landscapes in Karman's portal come from, and who made the pictures on the website."
 );
 
@@ -72,8 +72,8 @@ export default function CreditsPage() {
             These are scans and photographs from <a href="https://polyhaven.com">Poly Haven</a> and{" "}
             <a href="https://ambientcg.com">ambientCG</a>, who give them to everyone for free. Some
             of the ice and the moving water are real photographs and films from{" "}
-            <a href="https://www.pexels.com">Pexels</a>, laid over shapes of our own. The stars
-            stand where they really do, from the{" "}
+            <a href="https://www.pexels.com">Pexels</a>, laid over shapes of our own; the open sea
+            is film all the way to the horizon. The stars stand where they really do, from the{" "}
             <a href="https://www.cosmos.esa.int/web/hipparcos">Hipparcos Catalogue</a> of the
             European Space Agency.
           </p>

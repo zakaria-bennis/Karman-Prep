@@ -1,0 +1,104 @@
+{
+  "name": "Evidence",
+  "title": "Forty words a minute",
+  "subject": "reading",
+  "skill": "rw-evidence-from-a-text",
+  "text": "“Forty Words a Minute” is a 1906 short story by Clara Whitlow. In the story, Ruth is proud of her new job at the telegraph office but uneasy about leaving her father to manage the farm alone. Which quotation from “Forty Words a Minute” most effectively illustrates the claim?",
+  "extra": {},
+  "choices": [
+    "“By the end of the month Ruth could send forty words a minute, and the manager told her he had never had a quicker hand.”",
+    "“‘You are not to fret about me,’ her father said, and he lifted the milk cans by himself to show how little he needed help.”",
+    "“The road to the telegraph office ran past the farm, and in spring the mud was deep enough to hold a cart to its axles.”",
+    "“Ruth showed her company badge to every neighbor on the road, and at each gate she asked whether anyone could spare an hour for her father's hay.”"
+  ],
+  "correct": "D",
+  "picked": "B",
+  "guide": {
+    "v": 2,
+    "parts": {
+      "g1": {
+        "in": "text",
+        "words": "proud of her new job at the telegraph office"
+      },
+      "g2": {
+        "in": "text",
+        "words": "uneasy about leaving her father to manage the farm alone"
+      },
+      "b1": {
+        "in": "B",
+        "words": "You are not to fret about me"
+      },
+      "c1": {
+        "in": "C",
+        "words": "The road to the telegraph office ran past the farm, and in spring the mud was deep enough to hold a cart to its axles"
+      },
+      "d1": {
+        "in": "D",
+        "words": "Ruth showed her company badge to every neighbor on the road"
+      },
+      "d2": {
+        "in": "D",
+        "words": "she asked whether anyone could spare an hour for her father's hay"
+      }
+    },
+    "wrong": [
+      {
+        "answer": "A",
+        "say": "The manager praises Ruth's speed, but the quotation does not say how Ruth feels about the job. The quotation also never mentions her father or the farm, so nothing shows that Ruth is {2:uneasy}.",
+        "tint": {
+          "g1": 1,
+          "g2": 2
+        }
+      },
+      {
+        "answer": "B",
+        "say": "Her father's words suggest that Ruth {2:worries about him}, but the quotation says nothing about her job. The claim also says that Ruth is {1:proud of her new job}.",
+        "tint": {
+          "g1": 1,
+          "g2": 2,
+          "b1": 2
+        }
+      },
+      {
+        "answer": "C",
+        "say": "Choice C describes a muddy road between the farm and the telegraph office, but the quotation shows nothing about how Ruth feels about her job or her father.",
+        "tint": {
+          "g1": 1,
+          "g2": 2,
+          "c1": "no"
+        }
+      }
+    ],
+    "steps": [
+      {
+        "lead": "Split the claim into parts",
+        "say": "The claim says that Ruth has two feelings: she is {1:proud of her new job}, but she is {2:uneasy about leaving her father}. The right quotation has to show both feelings.",
+        "tint": {
+          "g1": 1,
+          "g2": 2
+        }
+      },
+      {
+        "lead": "Check each choice for pride",
+        "say": "In choice D, Ruth {1:shows her badge to every neighbor}. In choice A, the manager's praise might make Ruth proud, so keep choice A for now. Choices B and C say nothing about pride in the job, so both are out.",
+        "out": ["B", "C"],
+        "tint": {
+          "g1": 1,
+          "d1": 1
+        }
+      },
+      {
+        "lead": "Check the choices that are left for worry",
+        "say": "In choice D, Ruth {2:asks neighbors to help her father}, which shows that she is uneasy about leaving him alone. Choice A never mentions her father, so choice A is out and choice D is correct.",
+        "out": ["A", "B", "C"],
+        "tint": {
+          "g1": 1,
+          "g2": 2,
+          "d1": 1,
+          "d2": 2
+        }
+      }
+    ],
+    "next": "Split the claim into parts and check every quotation for each part, because a quotation that shows only one part of the claim is not enough."
+  }
+}

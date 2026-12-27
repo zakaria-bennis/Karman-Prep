@@ -7,6 +7,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { untypedAdmin } from "@/lib/school/db";
 import { dayKey } from "@/lib/student/streak";
 import type { StudentQuizQuestion } from "@/types/quiz";
+import type { Aim } from "./aim";
 import type { Remix } from "./check";
 import type { Made } from "./make";
 import { MAKING_MS } from "./settings";
@@ -21,6 +22,12 @@ export interface Try {
   answer: string | null;
   correct: boolean | null;
 }
+/** One they were given, and how hard it was (aim.ts). */
+export interface GivenTry extends Try {
+  level: number;
+}
+/** A finished one, by what it was written for. */
+export type Ready = { id: string } & Pick<Aim, "slip"> & { level: number };
 
 const COLUMNS =
   "id, source_question_id, skill72, status, question, answer, explanation, created_at";
@@ -55,18 +62,28 @@ export function remixStore(db: SupabaseClient = untypedAdmin()) {
   };
   return {
     /** What this student was given for a question, newest first. */
-    async tries(studentId: string, sourceId: string): Promise<Try[]> {
+    async tries(studentId: string, sourceId: string): Promise<GivenTry[]> {
       const rows = must(
         "remix tries",
         await db
           .from("question_remix_tries")
-          .select("remix_id, answer, is_correct")
+          .select("remix_id, answer, is_correct, question_remixes!inner(level)")
           .eq("student_id", studentId)
           .eq("source_question_id", sourceId)
           .order("given_at", { ascending: false })
           .limit(50)
-      ) as { remix_id: string; answer: string | null; is_correct: boolean | null }[];
-      return rows.map((r) => ({ remixId: r.remix_id, answer: r.answer, correct: r.is_correct }));
+      ) as unknown as {
+        remix_id: string;
+        answer: string | null;
+        is_correct: boolean | null;
+        question_remixes: { level: number } | { level: number }[];
+      }[];
+      return rows.map((r) => ({
+        remixId: r.remix_id,
+        answer: r.answer,
+        correct: r.is_correct,
+        level: [r.question_remixes].flat()[0]?.level ?? 0,
+      }));
     },
 
     /** The finished remixes of a question, oldest first, and one this student is still waiting for. */
@@ -75,14 +92,16 @@ export function remixStore(db: SupabaseClient = untypedAdmin()) {
         "remixes",
         await db
           .from("question_remixes")
-          .select("id, status, asked_by, created_at")
+          .select("id, status, asked_by, created_at, slip, level")
           .eq("source_question_id", sourceId)
           .in("status", ["ready", "making"])
           .order("seq", { ascending: true })
           .limit(100)
-      ) as Pick<Row & { asked_by: string }, "id" | "status" | "asked_by" | "created_at">[];
+      ) as (Ready & Pick<Row, "status" | "created_at"> & { asked_by: string })[];
       return {
-        ready: rows.filter((r) => r.status === "ready").map((r) => r.id),
+        ready: rows
+          .filter((r) => r.status === "ready")
+          .map(({ id, slip, level }): Ready => ({ id, slip, level })),
         making:
           rows.find(
             (r) =>
@@ -109,6 +128,7 @@ export function remixStore(db: SupabaseClient = untypedAdmin()) {
     async take(
       studentId: string,
       source: { id: string; skill72: string },
+      aim: Pick<Aim, "slip" | "level">,
       most: { student: number; failed: number; everyone: number },
       now: Date
     ): Promise<string | null> {
@@ -122,6 +142,8 @@ export function remixStore(db: SupabaseClient = untypedAdmin()) {
             skill72: source.skill72,
             asked_by: studentId,
             day,
+            slip: aim.slip,
+            level: aim.level,
           })
           .select("id, seq")
           .single()

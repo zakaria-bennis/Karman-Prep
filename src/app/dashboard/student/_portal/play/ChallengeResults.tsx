@@ -2,12 +2,12 @@
 // The daily challenge's ending, right side (founder, 2026-11-24, approved mockup
 // prototypes/challenge-end-mockups.html): each question beside everyone who played it today
 // (the share who got it right, the student's time against the average, the bars of who picked
-// what), then Leave and Review. Left side: the multiplier rolling up (MultiplierRoll).
+// what). Left side: the multiplier rolling up (MultiplierRoll). The way on, and Review, are on the
+// ending's own bar (endParts.tsx, Frame).
 import { useEffect, useRef, useState } from "react";
 import { prefersStill } from "@/lib/painting/motion";
 import { formatClock } from "@/lib/student/time-trial";
 import type { ChallengeResultView } from "./end-view";
-import { Go } from "./endParts";
 import c from "./challengeResults.module.css";
 
 /** A whole percent that counts up from 0 once shown. */
@@ -96,12 +96,11 @@ function Result({ r, at }: { r: ChallengeResultView; at: number }) {
 export function ChallengeResults({
   results,
   onLeave,
-  onReview,
   paused,
 }: {
   results: ChallengeResultView[];
+  /** Escape. */
   onLeave(): void;
-  onReview?: () => void;
   /** Review is open over the ending: its Escape (a tool, a menu, Review itself) is not ours. */
   paused?: boolean;
 }) {
@@ -119,22 +118,11 @@ export function ChallengeResults({
   }, []);
   return (
     <div className={c.results}>
-      <button type="button" className={c.x} aria-label="Close" onClick={onLeave}>
-        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-          <path d="M6 6l12 12M18 6L6 18" />
-        </svg>
-      </button>
       <ol className={c.list}>
         {results.map((r, i) => (
           <Result key={r.subject} r={r} at={i} />
         ))}
       </ol>
-      <div className={c.acts} data-next>
-        <button type="button" className={c.leave} onClick={onLeave}>
-          Leave
-        </button>
-        {onReview && <Go onClick={onReview}>Review</Go>}
-      </div>
     </div>
   );
 }

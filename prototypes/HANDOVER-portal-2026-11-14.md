@@ -1023,15 +1023,16 @@ floor with glow, haze with distance, street trees and lamps, and rooftops passin
 The scene fills the whole card; the words are at the top and the buttons at the foot. The challenge card
 on the Homework page has its hexagon mark back (he asked for that).
 
-**Last touches before Chat (2026-11-16).** He called the city flight "amazing". The flying fox now has a
-small bobblehead body: a blue suit with a gold K, red trunks and boots, short thick arms and legs, one
-fist out, his tail behind (`HomeworkHero.tsx`). By day the Daily 10 fades from orange into light, not
+**Last touches before Chat (2026-11-16).** He called the city flight "amazing". The flying fox is
+`HeroKarman.tsx`, rebuilt 2026-12-23: the site's own face, untouched, on a small rounded body drawn from a
+model (`scripts/design/karman-hero`), so his suit fits and nothing clips, with a cape of simulated cloth. His
+words: the face must not deviate from the existing Karman at all, cute, a little muscle, not "too comic
+booky". By day the Daily 10 fades from orange into light, not
 dark. A finished piece shows Review with no check beside it. **Prices are his now:** mystery box 250,
 second chance 500, streak saver 1,500 (`rewardsData.ts`; the exam pass, 3,000, was removed 2026-12-19). **Next, by his word: Chat.**
 
-**Icons and last Homework touches (2026-11-16).** The challenge's banner shows **once a day** (the
-first time Homework opens that day; `kp-challenge-day` in this browser; the demo bar's "Challenge intro"
-shows it again). The flying fox's body is rebuilt in a Funko Pop's proportions: short arms, a fist with
+**Icons and last Homework touches (2026-11-16).** The challenge's banner showed once a day until
+2026-12-23; now the challenge never opens by itself (ENGAGEMENT-PLAN-2026-12-23.md, 35). The flying fox's body is rebuilt in a Funko Pop's proportions: short arms, a fist with
 fingers and an open gloved hand, a blue suit with a gold shield and belt, red gloves and boots; the
 mask's stitching is gone. The beach has no dry sand: all the sand in view is wet. **Menu icons**
 (`stickers.tsx`): Homework's check is green; the trophy is redrawn with a bright yellow star; the
@@ -1116,8 +1117,8 @@ He is especially worried about pictures, because most students are under 18.
 wave. In: a robot, a nervous face, a scared face, a cool face, a cross (drawn in stroke by stroke). The
 tick bursts confetti; the target has a real arrow that flies in and quivers. Class chat faces are 28 px
 again (the fan-out had left them shrunk). The message box's focus ring is drawn inside it; Enter sends,
-and a question can be sent with no words. The warning is frosted glass with Karman frowning and wagging
-a finger (`ChatScold.tsx`). **Next, by his word: the real moderation.**
+and a question can be sent with no words. The warning is frosted glass with Karman frowning and shaking
+his head (the stern feeling, `components/portal/karman`). **Next, by his word: the real moderation.**
 
 ## Live chat moderation: first changes (2026-11-16). NOT live until merged.
 

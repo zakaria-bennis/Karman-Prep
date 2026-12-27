@@ -8,6 +8,9 @@
 #      scripts/dev/public-lighthouse.mjs.
 #   2. Contrast on the real pixels, light and dark, at 390 and 1440:
 #      scripts/dev/public-contrast-check.mjs.
+#   3. Edges: on every page made for search, in every language, nothing ends
+#      nearer to one side of the screen than to the other, at five widths:
+#      scripts/dev/public-edges-check.mjs.
 #
 # Results: the run's summary page (one table each), and the artifact
 # "public-audit" (every Lighthouse report, the contrast JSON and a crop of
@@ -39,7 +42,7 @@ concurrency:
 
 jobs:
   audit:
-    name: Lighthouse and contrast
+    name: Lighthouse, contrast and edges
     # Pinned like e2e.yml. The runner image has Google Chrome, which both tools use: no browser download.
     runs-on: ubuntu-24.04
     timeout-minutes: 45
@@ -104,9 +107,13 @@ jobs:
       - name: Contrast on the real pixels, light and dark, 390 and 1440
         run: node scripts/dev/public-contrast-check.mjs --out public-audit/contrast
 
+      - name: Edges of the search pages, light and dark, at five widths
+        if: always()
+        run: node scripts/dev/public-edges-check.mjs --out public-audit/edges
+
       - name: Write the summary
         if: always()
-        run: cat public-audit/lighthouse/lighthouse.md public-audit/contrast/contrast.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+        run: cat public-audit/lighthouse/lighthouse.md public-audit/contrast/contrast.md public-audit/edges/edges.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
 
       - name: Upload the reports
         if: always()

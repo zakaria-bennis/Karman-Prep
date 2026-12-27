@@ -1,0 +1,115 @@
+// What is left of the student's day, in the order Today lists it, so every ending can name the next thing
+// (founder, 2026-12-23: the Challenge first, a short way in; then the Daily 10, then the plan's own tasks).
+//   tasksLeft    pure: the list, from what the page or the account knows
+//   useNextTask  for an activity started anywhere but Today: the next one, which opens on the home page
+//   startAtHome  asks the home page for one; the portal turns to it (Shell.tsx), and it starts it
+import { useSyncExternalStore } from "react";
+import { isLocked } from "@/lib/portal/locks";
+import { about } from "@/lib/study-plan/summary";
+import type { Work } from "./homeworkData";
+import { DAILY, keyOf, startOf } from "./homeworkStart";
+import { usePortalData } from "./portalData";
+import type { NextStep } from "./play/end-view";
+import type { PlayRequest } from "./play/usePlay";
+
+/** The Challenge, among the ids of the day's work. */
+export const CHALLENGE = "challenge";
+
+export type Task = { id: string; name: string; minutes: number };
+
+/** About how long a piece takes. One that does not say how many questions it has, like a cohort post, is
+ *  0; a task of the study plan is never less than a few minutes. */
+export const minutesOf = (w: Work) =>
+  w.sort === "cards"
+    ? 4
+    : w.sort === "trial"
+      ? 20
+      : (parseInt(w.much, 10) || 0) * 1.3 || (w.task ? 6 : 0);
+/** The Daily 10 is ten questions, the Challenge two hard ones. */
+export const DAILY_MINUTES = 13;
+export const CHALLENGE_MINUTES = 4;
+
+export function tasksLeft({
+  dailyDone,
+  challengeDone,
+  work,
+  out = false,
+  real = true,
+}: {
+  dailyDone: boolean;
+  challengeDone: boolean;
+  /** The day's work. */
+  work: readonly Work[];
+  /** Free's questions are used up: only what asks for none of them is offered. */
+  out?: boolean;
+  /** False on the design page, where every piece starts. */
+  real?: boolean;
+}): Task[] {
+  const asks = (w: Work) => ["set", "review", "trial"].includes(w.task?.type ?? "");
+  const starts = (w: Work) => !real || !!(w.task || w.review || w.href);
+  return [
+    ...(challengeDone ? [] : [{ id: CHALLENGE, name: "Challenge", minutes: CHALLENGE_MINUTES }]),
+    ...(dailyDone || out ? [] : [{ id: DAILY, name: "Daily 10", minutes: DAILY_MINUTES }]),
+    ...work
+      .filter((w) => w.state === "todo" || w.state === "missing")
+      .filter((w) => starts(w) && !w.task?.locked && !(out && asks(w)))
+      .map((w) => ({ id: w.id, name: w.name, minutes: minutesOf(w) })),
+  ];
+}
+
+/** An ending's step onto a task; null when nothing is left. */
+export const stepTo = (task: Task | undefined, go: (id: string) => void): NextStep | null =>
+  task
+    ? {
+        name: task.name,
+        ...(task.minutes ? { minutes: about(task.minutes) } : {}),
+        go: () => go(task.id),
+      }
+    : null;
+
+let asked: string | null = null;
+const heard = new Set<() => void>();
+const tell = () => heard.forEach((l) => l());
+export function startAtHome(id: string) {
+  asked = id;
+  tell();
+}
+/** The home page has it: it is asked for once. */
+export function tookTask() {
+  asked = null;
+  tell();
+}
+const listen = (l: () => void) => {
+  heard.add(l);
+  return () => heard.delete(l);
+};
+export const useAskedTask = () =>
+  useSyncExternalStore(
+    listen,
+    () => asked,
+    () => null
+  );
+
+/** After `request`, from what the account says is left today. Null when nothing is, or when nobody is
+ *  signed in to the portal here (a lesson's strategy quiz on its own page). */
+export function useNextTask(request: PlayRequest): NextStep | null {
+  const data = usePortalData();
+  if (!data) return null;
+  const mine = keyOf(request);
+  const { homework } = data;
+  const left = tasksLeft({
+    dailyDone: data.today.dailyDone || request.kind === "daily",
+    challengeDone: data.today.challengeDone || request.kind === "challenge",
+    work: (homework?.work ?? []).filter(
+      (w) => w.from === 0 && !(mine && keyOf(startOf(w, true)) === mine)
+    ),
+    out: isLocked("questions", data.planId, data.access),
+  });
+  // with no list of their own, only the Challenge follows, and only the Daily 10
+  const next = homework
+    ? left[0]
+    : request.kind === "daily"
+      ? left.find((t) => t.id === CHALLENGE)
+      : undefined;
+  return stepTo(next, startAtHome);
+}

@@ -39,6 +39,8 @@ export interface Waiting {
   remixes: number | null;
   /** Workshops of the next two weeks with no host or no link. */
   workshops: number | null;
+  /** The tutor's answers a student said look wrong, not decided. */
+  answers: number | null;
 }
 
 /** Rows he has not marked done on Today since they happened (admin_activity), or null when unread. */
@@ -113,6 +115,7 @@ export async function loadWaiting(now = Date.now()): Promise<Waiting> {
     remixes,
     workshops,
     startsToSet,
+    answers,
   ] = await Promise.all([
     messagesWaiting(),
     count(
@@ -198,6 +201,12 @@ export async function loadWaiting(now = Date.now()): Promise<Waiting> {
     Promise.resolve(db.rpc("guarantee_needs_start"))
       .then(({ data, error }) => (error || !Array.isArray(data) ? null : data.length))
       .catch(() => null),
+    count(
+      db
+        .from("ai_answer_reports")
+        .select("*", { count: "exact", head: true })
+        .eq("state", "waiting")
+    ),
   ]);
   const add = (a: number | null, b: number | null) =>
     a === null && b === null ? null : (a ?? 0) + (b ?? 0);
@@ -215,6 +224,7 @@ export async function loadWaiting(now = Date.now()): Promise<Waiting> {
     proClaims,
     remixes,
     workshops,
+    answers,
   };
 }
 
@@ -228,6 +238,7 @@ export function badgesOf(w: Waiting): Partial<Record<AdminPlace, number>> {
     schools: n(w.schoolRequests),
     classes: n(w.toPlace),
     workshops: n(w.workshops),
+    ai: n(w.answers),
     settings: n(w.chatFlags, w.broken),
   };
 }

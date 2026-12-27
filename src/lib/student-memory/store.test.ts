@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/school/db", () => ({ untypedAdmin: vi.fn() }));
-import { keepNotes, readNotes, taughtIn } from "./store";
+import { keepNotes, readNotes, taughtIn, WORK_ON } from "./store";
 
 type Row = Record<string, unknown> & { id: string; last_on: string; seen_in: string[] };
 let rows: Row[] = [];
@@ -66,6 +66,12 @@ describe("keeping notes", () => {
     await keepNotes("u1", "session", "t1", [miss], db, JAN10);
     await keepNotes("u1", "session", "t1", [miss, miss], db, JAN14);
     expect(rows.map((r) => [r.seen_in, r.last_on])).toEqual([[["t1"], "2027-01-10"]]);
+  });
+  it("counts a question once, asked about and checked", async () => {
+    await keepNotes("u1", "ask", "q1", [miss], db, JAN10);
+    await keepNotes("u1", "work", `${WORK_ON}q1`, [miss], db, JAN14);
+    expect(rows).toHaveLength(1);
+    expect(await readNotes("u1", db, JAN14)).toMatchObject([{ times: 1 }]);
   });
   it("keeps each student's apart, and nothing on a skill that is not ours", async () => {
     await keepNotes("u1", "ask", "q1", [miss, { ...miss, skillId: "m-made-up" }], db, JAN10);

@@ -6,7 +6,7 @@ import { ROUTES } from "@/components/site/routes";
 
 export const metadata = pageMeta(
   ROUTES.research,
-  "Karman Prep: The research behind our design",
+  "How to study for the SAT: the research | Karman Prep",
   "Eight studies on how students learn, what each one found, and how Karman teaches because of it."
 );
 

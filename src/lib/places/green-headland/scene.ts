@@ -13,7 +13,7 @@ const float SEA = 130.; // metres from the path down to the water
 float texelFar(vec2 at) { return NEAR * exp(texture(uDepth, at).r * log(FAR / NEAR)); }
 vec2 onSea(vec3 dir) { return dir.xy / max(-dir.z, .004) * SEA; }
 vec2 stir(vec2 at, float far) {
-  vec2 by = at + skyDrift(at, .0060) + wind(at, far, 60., .0034);
+  vec2 by = at + wind(at, far, 60., .0034);
   float water = mask(at);
   if (water < .02) return by;
   // the swell goes on coming in: the picture of the water rides up and down with it, less the farther it is

@@ -2,7 +2,7 @@
 // student signed in (the design pages) it is a made-up play under the same placard.
 import { SKILLS72 } from "@/lib/skills/ids72";
 import type { PlayScope } from "@/lib/play/types";
-import { CIRCLES } from "./demo-questions";
+import { CIRCLES, DAILY } from "./demo-questions";
 import type { PlayRequest } from "./usePlay";
 
 export type On = { kind: "skill" | "domain" | "section"; name: string };
@@ -26,6 +26,6 @@ export function requestOf(kind: "endless" | "trial", on: On, real: boolean): Pla
 export const demoOf = (kind: "endless" | "trial" | "daily", name = ""): PlayRequest => ({
   kind: "demo",
   title: kind === "daily" ? "Daily 10" : name,
-  questions: CIRCLES,
+  questions: kind === "daily" ? DAILY : CIRCLES,
   placard: { kind, name },
 });

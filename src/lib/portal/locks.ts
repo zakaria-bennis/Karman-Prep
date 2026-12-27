@@ -33,6 +33,8 @@ export type Locked =
   | "workshops"
   /** A parent portal is for Pro, Cohort and Private (founder, 2026-12-05). */
   | "parent"
+  /** The video lessons (canAccess "explanations:video"). */
+  | "video"
   /** Opened from Settings, with nothing locked. */
   | "plan";
 
@@ -53,7 +55,8 @@ export function isLocked(what: Locked, planId: PlanId, access: Access): boolean 
       return access.questionsLeft === 0;
     case "exam":
     case "hardest":
-      // shown where it happens: the exam list and the practice set read the server's answer
+    case "video":
+      // shown where it happens: the exam list, the practice set and the film read the server's answer
       return false;
     case "score":
       return planId === "free";
@@ -101,6 +104,13 @@ export function upgradeWords(what: Locked, planId: PlanId): { title: string; say
           ? "A parent portal comes with your own Pro plan"
           : "A parent portal comes with Pro",
         say: "Your parent can follow your progress from their own account.",
+      };
+    case "video":
+      return {
+        title: given(planId)
+          ? "Video lessons come with your own Pro plan"
+          : "Video lessons come with Pro",
+        say: "Watch a skill taught, then practice it.",
       };
     case "plan":
       return { title: "Upgrade", say: "" };

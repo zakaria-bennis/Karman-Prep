@@ -1,0 +1,132 @@
+{
+  "name": "Transition",
+  "title": "The cracked cello",
+  "subject": "reading",
+  "skill": "rw-transitions-contrast",
+  "text": "Which choice completes the text with the most logical transition?",
+  "extra": {
+    "passage": "When the cellist Odile Marchetti bought her instrument in 2009, a crack ran the length of its back. Two repair shops told her that it was past saving. ______ she has played that same cello in more than four hundred concerts since then.",
+    "passage_intro": null
+  },
+  "choices": ["As a result,", "Even so,", "Likewise,", "By contrast,"],
+  "correct": "B",
+  "picked": "D",
+  "guide": {
+    "v": 2,
+    "parts": {
+      "past": {
+        "in": "text",
+        "words": "past saving"
+      },
+      "same": {
+        "in": "text",
+        "words": "that same cello"
+      },
+      "played": {
+        "in": "text",
+        "words": "more than four hundred concerts"
+      }
+    },
+    "wrong": [
+      {
+        "answer": "A",
+        "say": "“As a result” is a cause-and-effect transition, so the first idea would have to cause the second. Hearing that the cello was “past saving” gave Marchetti a reason to stop playing the cello, not a reason to play more than four hundred concerts.",
+        "tint": {
+          "past": "bad",
+          "played": "bad"
+        },
+        "fill": "As a result,"
+      },
+      {
+        "answer": "C",
+        "say": "“Likewise” is a continuing transition, so the two ideas would have to agree. The repair shops called the cello “past saving,” but more than four hundred concerts show that the cello still works, so the two ideas disagree.",
+        "tint": {
+          "past": "bad",
+          "played": "bad"
+        },
+        "fill": "Likewise,"
+      },
+      {
+        "answer": "D",
+        "say": "“By contrast” belongs to the right class, contrasting, but to the wrong subclass. “By contrast” compares two separate subjects or situations, but this passage follows one cello, “that same cello.” The concerts happened despite the repair shops' judgment, not in comparison with another cello.",
+        "tint": {
+          "past": "bad",
+          "same": "bad",
+          "played": "bad"
+        },
+        "fill": "By contrast,",
+        "kinds": {
+          "D": "comparison"
+        }
+      }
+    ],
+    "steps": [
+      {
+        "lead": "Sort the choices by class",
+        "say": "“As a result” shows cause and effect, and “likewise” is continuing. “Even so” and “by contrast” are both contrasting."
+      },
+      {
+        "lead": "Rule out continuing",
+        "say": "A continuing transition needs two ideas that agree. The repair shops said that the cello was “past saving,” but “more than four hundred concerts” show that the cello still works, so “likewise” is out.",
+        "out": ["C"],
+        "tint": {
+          "past": "good",
+          "played": "good"
+        }
+      },
+      {
+        "lead": "Rule out cause and effect",
+        "say": "“As a result” needs the first idea to cause the second. Hearing that a cello is “past saving” is a reason to stop playing the cello, not a reason to play “more than four hundred concerts,” so “as a result” is out.",
+        "out": ["A", "C"],
+        "tint": {
+          "past": "good",
+          "played": "good"
+        }
+      },
+      {
+        "lead": "Choose between the two contrasting transitions",
+        "say": "“By contrast” compares two separate subjects or situations, while “even so” means “despite what was just said.” The passage follows one cello, “that same cello,” instead of comparing two. Marchetti played “more than four hundred concerts” despite hearing that the cello was “past saving,” so “even so” is correct.",
+        "out": ["A", "C", "D"],
+        "tint": {
+          "past": "good",
+          "same": "good",
+          "played": "good"
+        },
+        "fill": "Even so,",
+        "kinds": {
+          "B": "despite",
+          "D": "comparison"
+        }
+      }
+    ],
+    "next": "Use evidence from the passage to rule out a whole class of transitions at once. If two choices from the same class are left, look for the detail that fits only one subclass.",
+    "kinds": {
+      "A": "cause and effect",
+      "B": "contrast",
+      "C": "continuing",
+      "D": "contrast"
+    },
+    "meanings": [
+      {
+        "word": "As a result",
+        "means": "Because of what was just said."
+      },
+      {
+        "word": "Even so",
+        "means": "Despite what was just said."
+      },
+      {
+        "word": "Likewise",
+        "means": "In a similar way."
+      },
+      {
+        "word": "past saving",
+        "means": "Too damaged to repair."
+      },
+      {
+        "word": "By contrast",
+        "means": "Used to show how one subject or situation differs from another."
+      }
+    ]
+  }
+}

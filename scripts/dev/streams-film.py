@@ -43,9 +43,10 @@ def main(name, folder):
     films = []
     for p in photo.pieces(name, "film"):
         laid, seen, last = photo.Laid(p, w, h), [], []
-        for picture in photo.pictures(p, SECONDS + OVER + SHUTTER / photo.FPS):
-            last = [*last, np.stack(laid.at(picture))][-SHUTTER:]
-            if len(last) == SHUTTER:
+        shut = 1 if p.get("quick") else SHUTTER  # a fall made by streams-tallfall.py has had its shutter already
+        for picture in photo.pictures(p, SECONDS + OVER + shut / photo.FPS):
+            last = [*last, np.stack(laid.at(picture))][-shut:]
+            if len(last) == shut:
                 seen.append(np.mean(last, 0).astype("f2"))
         seen = np.stack(seen[: n + k]).astype("f4")
         films.append((laid.box, looped(seen[:, 0], n, k), looped(seen[:, 1], n, k)))
@@ -64,7 +65,7 @@ def main(name, folder):
         gain = (wide(done) + 1e-4) / (wide(was) + 1e-4)  # all that was done to the still since: light, lens, development
         put = subprocess.Popen(
             f"ffmpeg -y -v error -f rawvideo -pix_fmt rgb24 -s {WIDE}x{rows} -r {photo.FPS} -i - -an -vf scale=out_color_matrix=bt709:out_range=tv,format=yuv420p "
-            f"-colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv -c:v libx264 -preset veryslow -crf 25 -maxrate 800k -bufsize 3000k -g 250 -x264-params aq-mode=3:chroma-qp-offset=-4 -movflags +faststart {out}/water-{light}.mp4".split(),
+            f"-colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv -c:v libx264 -preset veryslow -crf 25 -maxrate 1000k -bufsize 3000k -g 250 -x264-params aq-mode=3:chroma-qp-offset=-4 -movflags +faststart {out}/water-{light}.mp4".split(),
             stdin=subprocess.PIPE,
         )  # fmt: skip
         for t in range(int((SECONDS + MORE) * photo.FPS)):

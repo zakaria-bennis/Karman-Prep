@@ -32,17 +32,18 @@ export function useMissHold(
   missed: boolean,
   onHold: () => void
 ): boolean {
-  const [seen] = useState(() => new Set<string>());
+  // the questions that have been on screen and not yet graded: only a miss on one of these holds
+  const [open] = useState(() => new Set<string>());
   const [held, setHeld] = useState<string | null>(null);
   useEffect(() => {
     if (!qid) return;
     if (!missed) {
-      // a question first shown already missed never holds Next
-      if (graded) seen.add(qid);
+      if (graded) open.delete(qid);
+      else open.add(qid);
       return;
     }
-    if (seen.has(qid)) return;
-    seen.add(qid);
+    // a question first shown already missed never holds Next
+    if (!open.delete(qid)) return;
     onHold();
     setHeld(qid);
     const done = window.setTimeout(() => setHeld(null), NEXT_HOLD_MS);

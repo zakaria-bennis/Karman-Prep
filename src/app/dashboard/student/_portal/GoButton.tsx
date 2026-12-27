@@ -43,7 +43,7 @@ export function GoButton({
   return (
     <button
       type="button"
-      className={`${kit.go} ${styles.gobtn}`}
+      className={`${kit.go} ${kit.start} ${styles.gobtn}`}
       data-wide={wide || undefined}
       aria-label={label}
       aria-busy={loading}

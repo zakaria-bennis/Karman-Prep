@@ -7,20 +7,21 @@
 //   DomainPage   one domain: a filter, then its skills (and, for grammar, the ten grammar lessons). Choosing a skill opens the skill's page.
 // On a phone the first page is itself split into three, with buttons to move between them, so nobody
 // scrolls a long way: Skills, Today, Practice.
-// A level takes its gem's colour (blue, green, gold) in both modes, and every mark has a
+// A level is one of four shades of blue in both modes (its card alone is metal), and every mark has a
 // thin edge so it stands clear of the glass. Bands are cut clean where two levels meet: no blending.
 // The levels and question counts are the student's own (useSkills); signed out, the stand-ins.
 import { motion } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 import { Empty } from "@/components/portal-kit/kit";
-import { LevelGem } from "./LevelGem";
+import { CardMark } from "./cards/CardMark";
+import { CardPic } from "./cards/CardPic";
 import styles from "./library.module.css";
 import { GRAMMAR_DOMAIN } from "@/lib/lessons/grammar";
 import { GrammarLessons } from "./GrammarLessons";
 import { EndlessButton, Modes, Today, TrialButton } from "./practice";
 import { WorkshopBanner } from "./Workshops";
 import type { OpenSkill } from "./SkillPage";
-import { LEVELS, SECTIONS, type Domain, type Section, type Skill } from "./skills72";
+import { LEVELS, SECTIONS, TOP, TOP_DOWN, type Domain, type Section, type Skill } from "./skills72";
 import { useOriginCount, useSkills } from "./portalData";
 import { buzz } from "./buzz";
 import { panel } from "./panels";
@@ -31,9 +32,8 @@ import { ringOf } from "@/components/portal-kit/levels";
 export { ringOf };
 
 export { SECTIONS, type Section };
-const TOP = LEVELS.length - 1;
 
-/** How many skills sit at each level, from Not started to Proficient. */
+/** How many skills sit at each level, from Not started to Platinum. */
 export const tally = (skills: Skill[]) =>
   LEVELS.map((_, level) => skills.filter((s) => s.level === level).length);
 const share = (skills: Skill[]) => ((tally(skills)[TOP] / skills.length) * 100).toFixed(1);
@@ -41,9 +41,10 @@ const share = (skills: Skill[]) => ((tally(skills)[TOP] / skills.length) * 100).
 const FILTERS = {
   all: { label: "All", keep: () => true },
   todo: { label: "Not started", keep: (s: Skill) => s.level === 0 },
-  learning: { label: "Learning", keep: (s: Skill) => s.level === 1 },
-  understanding: { label: "Understanding", keep: (s: Skill) => s.level === 2 },
-  done: { label: "Proficient", keep: (s: Skill) => s.level === TOP },
+  bronze: { label: LEVELS[1], keep: (s: Skill) => s.level === 1 },
+  silver: { label: LEVELS[2], keep: (s: Skill) => s.level === 2 },
+  gold: { label: LEVELS[3], keep: (s: Skill) => s.level === 3 },
+  platinum: { label: LEVELS[TOP], keep: (s: Skill) => s.level === TOP },
 } as const;
 type Filter = keyof typeof FILTERS;
 
@@ -67,7 +68,7 @@ function Band({ skills }: { skills: Skill[] }) {
   const counts = tally(skills);
   return (
     <span className={styles.band} aria-hidden="true">
-      {[3, 2, 1, 0].map(
+      {TOP_DOWN.map(
         (level) =>
           counts[level] > 0 && (
             <i key={level} data-level={level} style={{ flexGrow: counts[level] }} />
@@ -82,11 +83,11 @@ function Key({ skills, onLevel }: { skills: Skill[]; onLevel?: (level: number) =
   const counts = tally(skills);
   return (
     <ul className={styles.key}>
-      {[3, 2, 1, 0].map((level) => {
+      {TOP_DOWN.map((level) => {
         const inner = (
           <>
-            {/* the level's own gem, as drawn everywhere else (founder, 2026-12-20) */}
-            <LevelGem level={level} size={22} />
+            {/* the level's own small card: a blue square beside the word Gold "looks weird" (founder, 2026-12-24) */}
+            <CardMark level={level} size={20} />
             {LEVELS[level]}
             <b>{counts[level]}</b>
           </>
@@ -133,9 +134,8 @@ export default function Library({
   const bank = all.reduce((n, s) => n + s.questions, 0);
   const show = (name: (typeof PAGES)[number]) => rail !== false || page === name;
   const on = (...names: (typeof PAGES)[number][]) => panel(names.includes(page));
-  // the domain with the smallest share Proficient is the one to work on first
-  // The weakest domain: every skill counts for how far it has climbed (none 0, Learning 1, Understanding
-  // 2, Proficient 3), and a domain's score is its average climb out of 3. Averaging makes a domain of
+  // The weakest domain: every skill counts for how far it has climbed (none 0, Bronze 1, up to
+  // Platinum 4), and a domain's score is its average climb out of 4. Averaging makes a domain of
   // twelve skills comparable with one of six. A tie goes to the domain with more skills not started.
   const climb = (d: Domain) =>
     d.skills.reduce((n, sk) => n + sk.level, 0) / (d.skills.length * TOP);
@@ -208,12 +208,12 @@ export default function Library({
             <div
               className={styles.ring}
               role="img"
-              aria-label={`${share(all)}% of skills Proficient`}
+              aria-label={`${share(all)}% of skills mastered`}
             >
               <i data-ring style={{ background: ringOf(tally(all)) }} />
               <p>
                 <b>{share(all)}%</b>
-                Proficient
+                skills mastered
               </p>
             </div>
             <div className={styles.standingWords}>
@@ -313,7 +313,7 @@ export function DomainPage({
     <div className={styles.library}>
       <section className={`${styles.glass} ${styles.summary}`}>
         <p className={styles.count}>
-          <b>{share(domain.skills)}%</b> Proficient
+          <b>{share(domain.skills)}%</b> Platinum
           <span className={styles.bank}>{questions.toLocaleString("en-US")} questions</span>
         </p>
         <Band skills={domain.skills} />
@@ -366,7 +366,9 @@ export function DomainPage({
               >
                 <span className={styles.label}>{skill.name}</span>
                 <Qty name={skill.name} questions={skill.questions} />
-                <LevelGem level={skill.level} size={26} label />
+                <span className={styles.mini}>
+                  <CardPic skill={skill.name} level={skill.level} label />
+                </span>
                 <svg
                   className={styles.go}
                   viewBox="0 0 24 24"
@@ -429,7 +431,9 @@ export function LevelPage({
                 >
                   <span className={styles.label}>{skill.name}</span>
                   <Qty name={skill.name} questions={skill.questions} />
-                  <LevelGem level={skill.level} size={26} label />
+                  <span className={styles.mini}>
+                    <CardPic skill={skill.name} level={skill.level} label />
+                  </span>
                   <svg
                     className={styles.go}
                     viewBox="0 0 24 24"

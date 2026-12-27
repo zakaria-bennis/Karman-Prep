@@ -3,6 +3,7 @@
  * hold (./schema.ts). A new question's explanation goes through this before it is kept, whoever
  * wrote it. An empty list means it can be shown. Pure: no network, no database.
  */
+import { parseFigureSpec } from "@/lib/figures/engine/spec";
 import { figureValues, findValue } from "./figure-values";
 import type { ExplainedQuestion } from "./from-text";
 import { layoutFor } from "./layouts";
@@ -32,6 +33,7 @@ function wordsOf(e: StructuredExplanation): [string, string][] {
       `wrong.${l}`,
       t,
     ]),
+    ...e.missed.map((m, i): [string, string] => [`missed[${i}].text`, m.text]),
     ...e.calculator.map((c, i): [string, string] => [`calculator[${i}].why`, c.why]),
   ];
   return all.filter((x): x is [string, string] => typeof x[1] === "string");
@@ -67,6 +69,22 @@ export function explanationProblems(
       if (l !== correctAnswer && !said.includes(l)) out.push(`wrong.${l}: nothing on this choice`);
     if (said.includes(correctAnswer)) out.push(`wrong.${correctAnswer}: this is the right answer`);
   } else if (said.length) out.push("wrong: a typed answer has no choices");
+
+  // what a missed answer is told is about an answer a student could have given, and never the right one
+  const given = new Set<string>();
+  e.missed.forEach((m, i) => {
+    if (m.answer === correctAnswer) out.push(`missed[${i}]: this is the right answer`);
+    if (question.answer_format === "multiple_choice" && !letters.includes(m.answer as "A"))
+      out.push(`missed[${i}]: there is no choice ${m.answer}`);
+    if (given.has(m.answer)) out.push(`missed[${i}]: ${m.answer} is there twice`);
+    given.add(m.answer);
+  });
+  e.stages.forEach((s, i) => {
+    if (s.step > e.steps.length) out.push(`stages[${i}]: there is no step ${s.step}`);
+    if (i && s.step <= e.stages[i - 1].step) out.push(`stages[${i}]: out of order`);
+    const figure = parseFigureSpec(s.figure);
+    if (!figure.ok) out.push(...figure.errors.map((x) => `stages[${i}]: ${x}`));
+  });
 
   // when the choices are quotations, the words that settle it are in the right one
   const right = question.answer_choices.find((c) => c.letter === correctAnswer)?.choice_text;

@@ -11,6 +11,7 @@
 import { readFileSync } from "node:fs";
 import { z } from "zod";
 import type { RemixSource } from "@/lib/remix/brief";
+import { PLAIN } from "@/lib/remix/aim";
 import { checkRemix } from "@/lib/remix/check";
 import { blindSolve, remixDraft, sideBySide } from "@/lib/remix/draft";
 import { makeRemix, type RemixAsk } from "@/lib/remix/make";
@@ -45,6 +46,6 @@ async function main() {
       return null;
     },
   };
-  await makeRemix(source, ask);
+  await makeRemix(source, PLAIN, ask);
 }
 void main();

@@ -3,6 +3,7 @@
 // to Sentry once per sitting, so we hear about it (founder's orchestrator, 2026-12-09). Shared by the
 // student and parent portals (src/lib/portal/load.ts) and the tutor's brief (tutor-portal/student.ts).
 import * as Sentry from "@sentry/nextjs";
+import { inTens } from "./reinforce";
 import type { ExamResult } from "./result";
 
 const told = new Set<string>();
@@ -15,6 +16,13 @@ function sectionOk(s: unknown): boolean {
   return num(x.score) && num(x.right) && num(x.scored);
 }
 
+/** A result saved before 2026-12-25 kept its skills' points to the single point: they are shown in tens. */
+function tens(result: ExamResult): ExamResult {
+  if (!result.reinforce?.some((s) => s.exact === undefined)) return result;
+  const scores = { reading: result.reading.score, math: result.math.score };
+  return { ...result, reinforce: inTens(result.reinforce, scores) };
+}
+
 /** The result when it has a total and both sections' numbers; otherwise null, told once. A sitting
  *  with no result yet is simply null and tells nothing. */
 export function scoredResult(
@@ -22,7 +30,7 @@ export function scoredResult(
   sitting: { form: number | null; at: string | null; where: string }
 ): ExamResult | null {
   if (!result) return null;
-  if (num(result.total) && sectionOk(result.reading) && sectionOk(result.math)) return result;
+  if (num(result.total) && sectionOk(result.reading) && sectionOk(result.math)) return tens(result);
   const key = `${sitting.form}:${sitting.at}`;
   if (!told.has(key)) {
     told.add(key);

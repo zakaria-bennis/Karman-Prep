@@ -1,0 +1,344 @@
+/* The three hints (founder, 2026-12-25): the bulb on the button, its light, the yellow glass under the
+   answers and the marks on the question. The yellow is the hints' own, by his word. */
+.bulb,
+.card,
+.marks {
+  --night: 0;
+  --gold: #eda100;
+  --gold-hot: #ffd55c;
+  --gold-card: linear-gradient(165deg, rgb(255 222 120 / 0.72), rgb(255 208 92 / 0.6));
+  --gold-line: rgb(214 144 0 / 0.55);
+}
+@media (prefers-color-scheme: dark) {
+  :global(:root:not([data-kp-mode="light"])) :is(.bulb, .card, .marks) {
+    --night: 1;
+    --gold: #ffd257;
+    --gold-hot: #fff3c4;
+    /* over a night sky a thin yellow turns gray, so the glass itself is warm */
+    --gold-card: linear-gradient(165deg, rgb(196 142 18 / 0.6), rgb(134 95 12 / 0.62));
+    --gold-line: rgb(255 214 110 / 0.5);
+  }
+}
+:global(:root[data-kp-mode="dark"]) :is(.bulb, .card, .marks) {
+  --night: 1;
+  --gold: #ffd257;
+  --gold-hot: #fff3c4;
+  /* over a night sky a thin yellow turns gray, so the glass itself is warm */
+  --gold-card: linear-gradient(165deg, rgb(196 142 18 / 0.6), rgb(134 95 12 / 0.62));
+  --gold-line: rgb(255 214 110 / 0.5);
+}
+/* after the last hint the button rests, and its bulb stays on */
+.spent {
+  cursor: default;
+}
+.spent > span {
+  opacity: 0.45;
+}
+
+.card {
+  position: relative;
+  margin-top: 26px;
+  padding: 18px 20px 20px;
+  border-radius: 18px;
+  background: var(--gold-card);
+  scroll-margin: 24px;
+  isolation: isolate;
+}
+/* in its place, and unseen until the light reaches it */
+.card:not([data-lit]) {
+  opacity: 0;
+}
+.card[data-soft] {
+  transition: opacity 150ms ease;
+}
+/* lit from where the light touched it, with an edge as soft as light's own */
+@property --hint-open {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+.card[data-opening] {
+  -webkit-mask-image: radial-gradient(
+    circle at var(--x) var(--y),
+    #000 calc(var(--hint-open) - 120px),
+    transparent var(--hint-open)
+  );
+  mask-image: radial-gradient(
+    circle at var(--x) var(--y),
+    #000 calc(var(--hint-open) - 120px),
+    transparent var(--hint-open)
+  );
+}
+/* the light spreads over the glass from where it came in */
+.wash {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: 18px;
+  background: radial-gradient(
+    circle 240px at var(--x) var(--y),
+    color-mix(in srgb, var(--gold) 32%, transparent),
+    transparent
+  );
+  opacity: 0;
+  pointer-events: none;
+  animation: wash 1.1s ease-in-out;
+}
+/* it fills while the light goes in, is full when the last has gone in, then settles */
+@keyframes wash {
+  0% {
+    opacity: 0.25;
+  }
+  45% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.card h3 {
+  margin: 0 0 10px;
+  font-size: 1rem;
+  font-weight: 700;
+}
+.card ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: hint;
+}
+.card li {
+  position: relative;
+  padding-left: 28px;
+  overflow: clip;
+  counter-increment: hint;
+}
+.card li {
+  transition: opacity 0.26s ease;
+}
+.card li:not([data-lit]) {
+  opacity: 0;
+}
+.card li p {
+  margin: 0;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+.card li + li p {
+  padding-top: 12px;
+}
+.card li::before {
+  content: counter(hint);
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  top: 0;
+  line-height: 1.55;
+  font-weight: 700;
+}
+.card li + li::before {
+  top: 12px;
+}
+/* one hint alone needs no number */
+.card li:only-child {
+  padding-left: 0;
+}
+.card li:only-child::before {
+  content: none;
+}
+/* the newest hint is the one being read */
+.card li:not([aria-current]) {
+  color: color-mix(in srgb, var(--quiz-text) 90%, transparent);
+}
+
+/* the light round the plan's card at the end of the level check (../../exam/ending.module.css), in yellow */
+@property --hint-turn {
+  syntax: "<angle>";
+  inherits: true;
+  initial-value: 0deg;
+}
+.orbit {
+  position: absolute;
+  inset: 0;
+  border-radius: 18px;
+  box-shadow: inset 0 0 0 1px var(--gold-line);
+  pointer-events: none;
+  animation: orbit 5s linear infinite;
+}
+.orbit::before,
+.orbit b::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  padding: 2px;
+  border-radius: 19px;
+  background: conic-gradient(
+    from var(--hint-turn),
+    transparent 0 55%,
+    color-mix(in srgb, var(--gold) 70%, transparent) 78%,
+    var(--gold) 92%,
+    var(--gold-hot) 97%,
+    transparent 100%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+}
+/* the light goes round once the hint has taken it all in */
+.orbit[data-new] {
+  opacity: 0;
+  animation:
+    orbit 5s linear infinite,
+    taken 0.45s ease-out 0.5s forwards;
+}
+@keyframes taken {
+  to {
+    opacity: 1;
+  }
+}
+/* the soft light: the ring is cut first and blurred after, so it has no hard edge */
+.orbit b {
+  position: absolute;
+  inset: 0;
+  filter: blur(6px);
+}
+.orbit b::before {
+  padding: 5px;
+}
+@keyframes orbit {
+  to {
+    --hint-turn: 360deg;
+  }
+}
+
+/* the words a hint is about, lit one line after the other */
+.marks {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+}
+/* a highlight that stands on a bright line and fades upward */
+.marks i {
+  position: absolute;
+}
+.marks b {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 6px 6px 3px 3px;
+  background: linear-gradient(
+    to top,
+    var(--gold) 0 3px,
+    color-mix(in srgb, var(--gold) 46%, transparent) 3px,
+    color-mix(in srgb, var(--gold) 10%, transparent) 100%
+  );
+  animation: sweep 0.5s cubic-bezier(0.3, 0, 0.2, 1) calc(var(--late) + 0.3s) both;
+}
+/* (HintMarks.tsx: whenSeen) */
+.marks i:not([data-seen]) b,
+.marks i:not([data-seen]) b::after {
+  animation-play-state: paused;
+}
+/* a shine that crosses the words twice, then leaves them in peace */
+.marks b::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    100deg,
+    transparent 30%,
+    color-mix(in srgb, var(--gold-hot) 34%, transparent) 50%,
+    transparent 70%
+  );
+  translate: -110% 0;
+  animation: shine 1.5s ease-in-out calc(var(--late) + 0.85s) 2 both;
+}
+@keyframes sweep {
+  from {
+    clip-path: inset(-20px calc(100% + 20px) -20px -20px);
+  }
+  to {
+    clip-path: inset(-20px);
+  }
+}
+@keyframes shine {
+  to {
+    translate: 110% 0;
+  }
+}
+/* reduced motion, from the device or the portal's own setting (../motion.ts) */
+.orbit[data-still],
+.marks[data-still] b {
+  animation: none;
+}
+.orbit[data-still]::before,
+.orbit[data-still] b,
+.marks[data-still] b::after {
+  display: none;
+}
+
+/* the bulb on the button, and its cord */
+.bulb {
+  flex: none;
+  width: 25px;
+  height: 31px;
+  margin: 2px -1px -2px 0;
+  overflow: visible;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ink {
+  stroke: currentColor;
+  stroke-width: 1.6;
+}
+.wire {
+  stroke: currentColor;
+  stroke-width: 0.7;
+  opacity: 0.55;
+}
+.cord {
+  stroke: currentColor;
+  stroke-width: 0.95;
+}
+.bead {
+  fill: currentColor;
+}
+.glass,
+.halo {
+  opacity: 0;
+  transition: opacity 260ms ease;
+}
+.bulb[data-lit] .glass {
+  opacity: 1;
+  transition-duration: 70ms;
+}
+.bulb[data-lit] .halo {
+  opacity: 0.5;
+  transition-duration: 70ms;
+}
+.bulb[data-lit] .wire {
+  stroke: #7a4b00;
+  opacity: 0.8;
+}
+
+/* The lamp's light over the page. By night it adds to what it falls on; by day, when nothing can be made
+   brighter, it warms it (use-glow.ts). Words under it stay as dark or as light as they were. */
+.glow {
+  position: fixed;
+  z-index: 2147483000;
+  inset: 0;
+  display: none;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.glow[data-on] {
+  display: block;
+}

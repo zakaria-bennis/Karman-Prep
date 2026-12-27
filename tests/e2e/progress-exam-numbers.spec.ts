@@ -259,13 +259,13 @@ test.describe("Progress after an exam and the challenge", () => {
     await expect(stat("Pacing")).toContainText("0:36");
     await expect(stat("Exams taken")).toContainText("1");
     await expect(stat("Days practiced")).toContainText("1");
-    await expect(stat("Skills Proficient")).toContainText("0");
+    await expect(stat("Platinum skills")).toContainText("0");
     // today's card under the calendar
     const card = page.getByRole("region", { name: "Calendar" }).locator("[aria-live=polite]");
     await expect(card).toContainText(/5\s*questions/);
     await expect(card).toContainText(/3m\s*invested/);
-    // the streak counts Daily 10 days only (founder, 2026-11-15)
-    await expect(card).toContainText(/0\s*day streak/);
+    // a finished exam is a finished task: it keeps the day (founder, 2026-12-23)
+    await expect(card).toContainText(/1\s*day streak/);
     await page.screenshot({ path: "portal-screens/progress-exam-numbers.png", fullPage: true });
   });
 });

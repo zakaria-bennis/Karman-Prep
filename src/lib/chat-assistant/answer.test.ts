@@ -4,7 +4,10 @@ vi.mock("server-only", () => ({}));
 vi.mock("@/lib/integrations/resend/client", () => ({ resend: {}, FROM: "test" }));
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => ({}) }));
 
+vi.mock("@/lib/ai/ledger", () => ({ noteClaude: async () => {} }));
+
 import { threadFor } from "./answer";
+import { answerAfterHours } from "./claude";
 
 const row = (sender_id: string, content: string | null, more: object = {}) => ({
   sender_id,
@@ -50,4 +53,16 @@ describe("the chat so far, as the assistant reads it", () => {
     expect(thread).toHaveLength(12);
     expect(thread.at(-1)?.text).toBe("m0");
   });
+});
+
+it("never leaves words of danger at 'your tutor will answer at 9' when the assistant gives none", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  const about = { studentFirstName: null, tutorFirstName: null, thread: [] };
+  for (const ask of [async () => null, async () => Promise.reject(new Error("down"))]) {
+    const a = await answerAfterHours({ ...about, message: "i'm not safe at home" }, ask);
+    expect(a).toMatchObject({ urgent: true, needs_tutor: true });
+    expect(a.reply).toContain("988");
+    const b = await answerAfterHours({ ...about, message: "why is it B?" }, ask);
+    expect(b.urgent).toBe(false);
+  }
 });

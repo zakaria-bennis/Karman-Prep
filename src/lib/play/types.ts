@@ -4,8 +4,8 @@
 // Pure types, safe on the client and the server.
 import type { CoinActivity } from "@/lib/coins/earn";
 
-/** The portal's four levels: 0 Not started, 1 Learning, 2 Understanding, 3 Proficient. */
-export type Level72 = 0 | 1 | 2 | 3;
+/** A skill's level: 0 Not started, 1 Bronze, 2 Silver, 3 Gold, 4 Platinum. */
+export type Level72 = 0 | 1 | 2 | 3 | 4;
 
 export type PlayMode = "set" | "daily" | "endless" | "review" | "trial";
 
@@ -48,6 +48,9 @@ export type PlayAnswer = {
   rescued?: boolean;
   /** A spaced review of a due skill (Daily 10). */
   review?: boolean;
+  /** The student's last answer to it before this run was a miss, given then. Absent when it was right, or there was
+   *  none. */
+  missedAt?: string;
   seconds: number;
 };
 
@@ -86,8 +89,8 @@ export type PlayResult = {
   moves?: { skillId: string; skill: string; from: Level72; to: Level72 }[];
   /** Endless: right answers in the run, and the best run before it. */
   endless?: { run: number; best: number; hearts: number };
-  /** Daily 10: days in a row with today, and the best. */
-  streak?: { days: number; best: number };
+  /** Daily 10: the streak with today in it (src/lib/student/streak.ts). */
+  streak?: { days: number };
   /** Skill set: the question a Second chance put right, once its level and coins are in this result
    *  (play/server/second-chance.ts). */
   rescued?: string;

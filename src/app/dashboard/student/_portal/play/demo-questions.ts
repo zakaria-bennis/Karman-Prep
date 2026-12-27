@@ -54,3 +54,20 @@ export const CIRCLES: LocalQuestion[] = [
     why: "The equation (x − h)² + (y − k)² = r² has radius r. Here r² = 25, so the radius is 5.",
   },
 ];
+
+/** The made-up Daily 10: those eight and two more. */
+export const DAILY: LocalQuestion[] = [
+  ...CIRCLES,
+  {
+    text: "A circle has an area of 81π. What is its diameter?",
+    choices: ["9", "18", "27", "81"],
+    right: 1,
+    why: "πr² = 81π, so the radius is 9 and the diameter is 18.",
+  },
+  {
+    text: "A central angle of 90° cuts off an arc of a circle with a radius of 4. How long is the arc?",
+    choices: ["2π", "4π", "8π", "π"],
+    right: 0,
+    why: "90/360 = 1/4 of the circumference 8π is 2π.",
+  },
+];

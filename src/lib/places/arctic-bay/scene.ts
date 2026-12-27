@@ -12,7 +12,7 @@ vec2 stir(vec2 at, float far) {
   vec3 dir = look(at);
   float sea = smoothstep(-.004, -.03, dir.z / dir.y);
   // the swell: ice and water rise and sink together, wave after wave toward the shore
-  float d = min(far, uEye / max(-dir.z / dir.y, 1e-4));
+  float d = min(uEye / max(-dir.z / dir.y, 1e-4), 3000.);
   float lift = sin(d * .42 + uTime * .62 + dir.x / dir.y * 3.) + .6 * sin(d * .23 + uTime * .43 - dir.x / dir.y * 5.);
   to.y += sea * lift * .016 / max(d, 6.) * smoothstep(1., .93, at.y);
   float water = mask(at);

@@ -11,10 +11,11 @@
 </path>
 <path d="M113.16 259.25 L48.29 16" fill="none" stroke="var(--figure-ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" marker-end="url(#figure-arrow-_R_0_)" data-part="BC">
 </path>
-<text x="312" y="280.1" text-anchor="middle" fill="var(--figure-ink)" font-size="15" font-family="inherit" data-part="A">A</text>
-<text x="104.55" y="274.03" text-anchor="middle" fill="var(--figure-ink)" font-size="15" font-family="inherit" data-part="B">B</text>
-<text x="53.84" y="82.46" text-anchor="middle" fill="var(--figure-ink)" font-size="15" font-family="inherit" data-part="C">C</text>
-<text x="267.33" y="155.09" text-anchor="middle" fill="var(--figure-ink)" font-size="15" font-family="inherit" data-part="D">D</text>
+<text x="312" y="280.1" text-anchor="middle" fill="var(--figure-ink)" font-size="15" font-family="inherit" font-style="italic" data-part="A">A</text>
+<text x="104.55" y="274.03" text-anchor="middle" fill="var(--figure-ink)" font-size="15" font-family="inherit" font-style="italic" data-part="B">B</text>
+<text x="53.84" y="82.46" text-anchor="middle" fill="var(--figure-ink)" font-size="15" font-family="inherit" font-style="italic" data-part="C">C</text>
+<text x="267.33" y="155.09" text-anchor="middle" fill="var(--figure-ink)" font-size="15" font-family="inherit" font-style="italic" data-part="D">D</text>
 <text x="166.96" y="245.4" text-anchor="middle" fill="var(--figure-ink)" font-size="15" font-family="inherit" data-part="a1">40°</text>
-<text x="123.04" y="233.8" text-anchor="middle" fill="var(--figure-ink)" font-size="15" font-family="inherit" data-part="a2">x°</text>
+<text x="123.04" y="233.8" text-anchor="middle" fill="var(--figure-ink)" font-size="15" font-family="inherit" data-part="a2">
+<tspan font-style="italic">x</tspan>°</text>
 </svg>

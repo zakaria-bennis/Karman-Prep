@@ -4,6 +4,7 @@
 // always opens, since it keeps its own time.
 import { notFound, redirect } from "next/navigation";
 import { safeAuth } from "@/lib/auth/dev-auth";
+import { loadQuizAccess } from "@/lib/assembler/plan-gate";
 import { everyPlanData } from "@/components/site/deal/pricing-data";
 import { examAccess, userIdOf } from "@/lib/exams/access";
 import { ExamError, sittingState, startInfo } from "@/lib/exams/service";
@@ -26,11 +27,13 @@ export default async function ExamPage({ params }: { params: Promise<{ form: str
   // what the ending says beside the exam's own numbers: the goal, the weeks left, and whether the
   // student is on the Free plan (then their practice is the free questions, and a plan is offered)
   const db = createAdminClient();
-  const [access, { data: me }, official] = await Promise.all([
+  const [access, { data: me }, official, quiz] = await Promise.all([
     examAccess(userId),
     db.from("users").select("goal_sat_score, sat_test_date").eq("clerk_id", userId).maybeSingle(),
     // the placement exam sets the guarantee's start unless one already counts (official-start.ts)
     isPlacement(form) ? loadOfficialStart(db, userId) : null,
+    // Free's questions left; one that cannot be read never holds the exam back
+    loadQuizAccess(userId).catch(() => null),
   ]);
   // whole Central days to the SAT (src/lib/dates/test-day.ts): none on the day itself
   const days = daysUntil(me?.sat_test_date, now);
@@ -38,6 +41,7 @@ export default async function ExamPage({ params }: { params: Promise<{ form: str
     goal: (me?.goal_sat_score as number | null) ?? null,
     weeks: days !== null && days > 0 ? Math.ceil(days / 7) : null,
     free: access.planId === "free",
+    out: quiz?.questionsLeft === 0,
     // every plan, for the "Every plan" card the ending offers a Free student
     plans: access.planId === "free" ? everyPlanData(now) : null,
     setsStart:

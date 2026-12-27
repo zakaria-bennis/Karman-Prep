@@ -150,6 +150,8 @@ it("keeps every folder of pages under the backstop except the marketing ones", a
     "onboarding",
     "portal",
     "reserve",
+    // the country pages themselves skip Clerk; an address under them with no page goes through it to a 404
+    "sat-prep",
     "school",
     "studio",
     "tutor",

@@ -143,8 +143,9 @@
   stroke: var(--track);
 }
 
+/* the Silver level's blue, like the week's bar under it (founder, 2026-12-24: no green in rings and bars) */
 .dayRing circle[data-fill] {
-  stroke: #22c36b;
+  stroke: var(--level-silver);
   stroke-dasharray: 1;
   transition: stroke-dashoffset var(--t-figure) var(--out);
   animation: day-ring 0.7s var(--out) both;

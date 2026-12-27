@@ -564,8 +564,9 @@ export function stackSegments(segments: MathSegment[]): MathSegment[] {
   const { whole, offsets } = context(segments);
   return segments.map((s, index) => {
     if (s.kind === "text") return s;
-    if (s.kind === "inline" && typed(whole, offsets[index])) return s;
-    const latex = fullSizeFractions(stackFractions(s.latex));
+    // what is typed keeps its slash; a fraction that is stored as one is never tiny
+    const asTyped = s.kind === "inline" && typed(whole, offsets[index]);
+    const latex = fullSizeFractions(asTyped ? s.latex : stackFractions(s.latex));
     return latex === s.latex ? s : { ...s, latex };
   });
 }

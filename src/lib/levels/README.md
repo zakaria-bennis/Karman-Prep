@@ -14,8 +14,8 @@ levels, and anyone who writes answers.
 | 4     | Conquered     | 5 right in a row, without a hint, since reaching Understanding. |
 
 - Names, run lengths and colors come from `SKILL_LEVELS` in
-  `src/components/portal/skill-levels.ts`. Draw a level with `LevelGem`
-  (`src/app/dashboard/student/_portal/LevelGem.tsx`).
+  `src/components/portal/skill-levels.ts`. Draw a level with `CardMark`
+  (`src/app/dashboard/student/_portal/cards/CardMark.tsx`).
 - **The run** counts right answers in a row in one skill, across the Daily 10 and practice
   sets. A wrong answer or a hint ends it. Each level needs its own run: the run starts again
   at 0 after a level-up, so New to Conquered takes at least 3 + 4 + 5 = 12 right answers.

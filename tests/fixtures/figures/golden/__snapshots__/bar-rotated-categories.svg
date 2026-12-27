@@ -167,17 +167,17 @@
 <text x="300" y="31" text-anchor="middle" fill="var(--figure-ink)" font-size="15" font-family="inherit" data-part="title">Number of Lizard Species by Average Percent of Maximal Speed</text>
 <text x="300" y="49" text-anchor="middle" fill="var(--figure-ink)" font-size="15" font-family="inherit" data-part="title">Used When Pursuing Prey or Escaping Predators</text>
 <g>
-<rect x="201.75" y="452" width="12" height="12" fill="var(--figure-paper)" stroke="none" data-underlay="">
+<rect x="191.75" y="452" width="22" height="12" fill="var(--figure-paper)" stroke="none" data-underlay="">
 </rect>
-<rect x="201.75" y="452" width="12" height="12" fill="var(--figure-ink-muted)" fill-opacity="0.5" stroke="var(--figure-ink)" stroke-width="1.5" data-part="legend">
+<rect x="191.75" y="452" width="22" height="12" fill="var(--figure-ink-muted)" fill-opacity="0.5" stroke="var(--figure-ink)" stroke-width="1.5" data-part="legend">
 </rect>
 </g>
 <text x="219.75" y="463" text-anchor="start" fill="var(--figure-ink)" font-size="15" font-family="inherit" data-part="legend">escaping</text>
 <g>
-<rect x="306" y="452" width="12" height="12" fill="var(--figure-paper)" stroke="none" data-underlay="">
+<rect x="306" y="452" width="22" height="12" fill="var(--figure-paper)" stroke="none" data-underlay="">
 </rect>
-<rect x="306" y="452" width="12" height="12" fill="url(#figure-hatch-_R_0_)" stroke="var(--figure-ink)" stroke-width="1.5" data-part="legend" data-pattern="hatch">
+<rect x="306" y="452" width="22" height="12" fill="url(#figure-hatch-_R_0_)" stroke="var(--figure-ink)" stroke-width="1.5" data-part="legend" data-pattern="hatch">
 </rect>
 </g>
-<text x="324" y="463" text-anchor="start" fill="var(--figure-ink)" font-size="15" font-family="inherit" data-part="legend">pursuing</text>
+<text x="334" y="463" text-anchor="start" fill="var(--figure-ink)" font-size="15" font-family="inherit" data-part="legend">pursuing</text>
 </svg>

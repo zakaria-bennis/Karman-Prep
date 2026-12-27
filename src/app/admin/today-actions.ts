@@ -13,6 +13,7 @@ import { adminClaims } from "@/lib/pro-guarantee/store";
 import { refundForAdmin, type RefundForAdmin } from "@/lib/pro-guarantee/pay";
 import { actionReviewReport } from "@/lib/score-reports/actions";
 import { failedFor, saidFor } from "@/lib/score-reports/review-words";
+import { decideAnswer } from "./ai/actions";
 import { resolveStudentReport } from "./bank/reports/actions";
 import { putRemixBack } from "./bank/remixes/actions";
 import { addNote, placeInClass } from "./people/actions";
@@ -47,6 +48,12 @@ const input = z.object({
       shownTotal: z.number().int().nullable(),
     }),
     z.object({ do: z.literal("place"), userId: uuid, cohortId: uuid }),
+    z.object({
+      do: z.literal("answer"),
+      reportId: uuid,
+      karmanWas: z.enum(["wrong", "right"]),
+      words: z.string().max(2000),
+    }),
     z.object({ do: z.literal("question"), reportId: uuid }),
     z.object({ do: z.literal("remix-back"), remixId: uuid }),
   ]),
@@ -60,6 +67,7 @@ const WORDS: Record<How["do"], string> = {
   reject: "Rejected the scholarship claim",
   score: "Checked the score report",
   place: "Placed in a class",
+  answer: "Checked an AI answer",
   question: "Dealt with a reported question",
   "remix-back": "Put a remix back",
 };
@@ -104,6 +112,8 @@ async function work(id: string, how: How): Promise<SettleResult> {
     }
     case "place":
       return placeInClass({ userId: how.userId, cohortId: how.cohortId });
+    case "answer":
+      return decideAnswer({ reportId: how.reportId, karmanWas: how.karmanWas, words: how.words });
     case "question":
       return resolveStudentReport({ reportId: how.reportId });
     case "remix-back":

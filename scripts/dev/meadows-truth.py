@@ -148,6 +148,24 @@ class Truth:
         self.sure = None if known.mean() > 0.995 else np.clip(distance_transform_edt(small)[1:-1, 1:-1] * step * 8 / 150 - 0.1, 0, 1).astype("f4")
         return self
 
+    def facing(self):
+        """Which way every spot of the laser survey faces, as a picture (for the kit's Paint.facing): a mesh keeps a point every
+        five metres, the survey one every metre or two. So light and snow still find each true ledge."""
+        from PIL import Image
+
+        self.face_file = f"{self.kept[:-4]}-facing-{math.degrees(self.turn):.0f}-{'_'.join(map(str, self.box))}-{self.fine_step}-{self.tall}.png"
+        if not os.path.exists(self.face_file):
+            z = self.fine * self.tall
+            out = np.empty((*z.shape, 3), "u1")
+            for start in range(0, len(z), 800):  # in strips, for memory
+                a, b = max(start - 1, 0), min(start + 801, len(z))
+                gy, gx = np.gradient(z[a:b], self.fine_step)
+                size = np.sqrt(gx * gx + gy * gy + 1)
+                n = np.nan_to_num(np.stack([-gx / size, -gy / size, 1 / size], -1), nan=0.0)
+                out[start : start + 800] = ((n * 0.5 + 0.5) * 255 + 0.5).astype("u1")[start - a : start - a + 800]
+            Image.fromarray(out).save(self.face_file)
+        return self
+
     def stands_out(self, x, y, metres):
         """How far a spot stands out from what lies `metres` around it, in the laser survey: ribs and edges above 0, cracks below."""
         kept = self.__dict__.setdefault("out", {})

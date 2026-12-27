@@ -1,0 +1,58 @@
+// What the student started and has not finished, so a list can say "4 of 10" and a level check left
+// half way can be found again. Pure, safe on the client and the server.
+
+/** How far into it they are. */
+export type Begun = { answered: number; total: number };
+
+/** By what it is: "daily", "set:<skill>", "review:<skill>", "review:log", "level-check". */
+export type BegunMap = Readonly<Record<string, Begun>>;
+
+/** An open row of quiz_runs, as startPortalReads asks for it. */
+export type OpenRunRow = {
+  kind: string;
+  scope: string | null;
+  size: number | null;
+  sections:
+    | { questionIds?: string[]; variants?: { easier: string[]; harder: string[] } | null }[]
+    | null;
+  quiz_run_responses: { question_id: string }[] | null;
+  /** A timed part still being worked: its answers are kept here until it is handed in. */
+  quiz_run_picks: { question_id: string; answer: string | null }[] | null;
+};
+
+const sizeOf = (r: OpenRunRow) =>
+  r.size ??
+  (r.sections ?? []).reduce(
+    (n, s) =>
+      n + (s.variants?.easier.length || s.variants?.harder.length || s.questionIds?.length || 0),
+    0
+  );
+
+/** The key an open run is found by; null for one Today never lists (endless, a time trial, one set
+ *  aside, another day's Daily 10). */
+function keyOf(r: OpenRunRow, today: string): string | null {
+  if (r.kind === "diagnostic") return "level-check";
+  if (r.kind === "daily-ten") return r.scope === today ? "daily" : null;
+  if (r.kind !== "practice-set" || !r.scope) return null;
+  if (r.scope.startsWith("set72:")) return `set:${r.scope.slice("set72:".length)}`;
+  return r.scope.startsWith("review:") ? r.scope : null;
+}
+
+/** `rows` newest first: the newest open run of a kind is the one Start opens. One made ready ahead of
+ *  its press holds no answers, so it is not something the student began. */
+export function begunOf(rows: readonly OpenRunRow[], today: string): BegunMap {
+  const out: Record<string, Begun> = {};
+  const seen = new Set<string>();
+  for (const r of rows) {
+    const key = keyOf(r, today);
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    const total = sizeOf(r);
+    const answered = new Set([
+      ...(r.quiz_run_responses ?? []).map((a) => a.question_id),
+      ...(r.quiz_run_picks ?? []).filter((a) => a.answer !== null).map((a) => a.question_id),
+    ]).size;
+    if (answered > 0 && answered < total) out[key] = { answered, total };
+  }
+  return out;
+}

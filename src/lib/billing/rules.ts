@@ -5,6 +5,8 @@
 //
 //   refundRule        a full refund takes the plan or the package back; a partial one keeps it
 //   installmentRule   a cohort installment Stripe gave up on pauses the Cohort plan; paid, it resumes
+//   installmentsEnd   an installment plan that ends before every installment is paid pauses the
+//                     Cohort plan once the paid time runs out
 //   bankFailureRule   a bank payment that failed after the plan was already on takes it back
 //   schoolSeatEndsAt  a school seat's Pro lasts the free year, then while the renewal is paid
 //   bankFailed        a finished bank checkout whose money never arrived
@@ -77,6 +79,62 @@ export function installmentRule(input: {
 }): InstallmentAction {
   if (input.paid) return "resume";
   return input.nextAttempt ? "wait" : "pause";
+}
+
+/** An installment plan's Stripe subscription as installmentsEnd reads it (seconds, as Stripe has them). */
+export interface InstallmentsState {
+  /** How many installments the plan has, and how many weeks apart. */
+  count: number;
+  everyWeeks: number;
+  /** Installments Stripe holds as paid, counted from its invoices (not from an event). */
+  paid: number;
+  /** Installments Stripe has billed, paid or still owed (a failed one it may retry). */
+  billed: number;
+  /** The newest installment is paid: its fortnight is the family's. */
+  latestPaid: boolean;
+  /** The end of the fortnight now running, null when Stripe gave none. */
+  periodEnd: number | null;
+  status: string;
+  cancelAt: number | null;
+  cancelAtPeriodEnd: boolean;
+  endedAt: number | null;
+  /** The deposit came back in full: the refund already took the seat back (refundRule). */
+  depositRefunded: boolean;
+}
+
+export type InstallmentsEnd =
+  /** It runs to its last installment, ended after it, or is a refund's business: nothing to do. */
+  | { early: false }
+  /** It ends before an installment is billed; `unpaid` counts every one not paid (owed or never to be
+   *  billed). Access pauses at `pauseAt` (seconds). */
+  | { early: true; unpaid: number; endsAt: number; pauseAt: number };
+
+const WEEK = 7 * 24 * 3600;
+
+/**
+ * Whether an installment plan ends before every installment is paid (founder, 2026-12-17: "Pause
+ * and email me"). Decided from what Stripe says was paid and when the plan ends, never from an
+ * event's name: a plan that ends after its last installment, a refunded deposit, or one with no end
+ * set, is not early. The installments Stripe would still bill before the end count as to be paid.
+ * The family keeps the fortnight they paid for: access pauses when it runs out (or at the end, when
+ * the newest installment was never paid, which the failed-installment pause already covers).
+ */
+export function installmentsEnd(s: InstallmentsState): InstallmentsEnd {
+  if (s.depositRefunded) return { early: false };
+  const endsAt =
+    s.status === "canceled"
+      ? (s.endedAt ?? s.cancelAt)
+      : (s.cancelAt ?? (s.cancelAtPeriodEnd ? s.periodEnd : null));
+  if (endsAt === null) return { early: false };
+  const periodEnd = s.periodEnd ?? endsAt;
+  // fortnights that would still start, and be billed, before the plan ends
+  const toBill = Math.max(0, Math.round((endsAt - periodEnd) / (s.everyWeeks * WEEK)));
+  // early only when an installment will never be billed at all: one billed and not paid is the
+  // failed-installment pause's (installmentRule), until Stripe ends the plan over it
+  if (s.count - Math.max(s.billed, s.paid) - toBill <= 0) return { early: false };
+  const unpaid = s.count - s.paid - toBill;
+  const pauseAt = s.latestPaid ? Math.max(periodEnd, endsAt) : endsAt;
+  return { early: true, unpaid, endsAt, pauseAt };
 }
 
 export type BankFailureAction =

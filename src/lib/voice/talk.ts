@@ -3,11 +3,12 @@ import "server-only";
  * One spoken turn: the student's words are written out and asked as if they had typed them (the ask bar's
  * own checks, limits and memory: question-ask/ask.ts), and the reply waits to be read out.
  */
+import { aiOn } from "@/lib/ai/switches";
 import { getPlan } from "@/lib/plans";
 import { askAboutQuestion, type AskResult } from "@/lib/question-ask/ask";
 import { MAX_ASK, type AskInput } from "@/lib/question-ask/model";
 import { speech, type Speech } from "./cloudflare";
-import { aloud, monthlySeconds, secondsForEveryone, spokenSeconds, voiceOn } from "./settings";
+import { aloud, monthlySeconds, secondsForEveryone, spokenSeconds } from "./settings";
 import { keepReply, takeReply, takeTurn } from "./turns";
 
 export type TalkResult =
@@ -18,6 +19,7 @@ export type TalkResult =
       reply: string;
       left: number;
       gotIt?: boolean;
+      urgent?: true;
       /** Fetches the reply's sound, once; null when there will be none. */
       say: string | null;
     }
@@ -33,7 +35,7 @@ export async function talk(
   sound: { wav: Uint8Array; seconds: number },
   deps: { speech?: Speech; ask?: typeof askAboutQuestion } = {}
 ): Promise<TalkResult> {
-  if (!voiceOn(process.env)) return { ok: false, why: "off" };
+  if (!(await aiOn("voice", studentId))) return { ok: false, why: "off" };
   const { speech: s = speech, ask = askAboutQuestion } = deps;
   // a plan that could not be read counts as Free
   const plan = await getPlan(studentId)
@@ -64,7 +66,7 @@ export async function sayReply(
   id: string,
   s: Speech = speech
 ): Promise<ReadableStream | null> {
-  if (!voiceOn(process.env)) return null;
+  if (!(await aiOn("voice", studentId))) return null;
   const reply = await takeReply(studentId, id);
   return reply ? s.say(aloud(reply)) : null;
 }

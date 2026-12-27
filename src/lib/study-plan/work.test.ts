@@ -72,16 +72,16 @@ describe("the plan on the page", () => {
   });
 
   it("draws a pack of flashcards, open on Free as the Library's are", () => {
-    const pack = task({ type: "cards", skillId: "transitions-5" });
+    const pack = task({ type: "cards", skillId: "transitions-7" });
     expect(workOfTask(pack, TODAY, TODAY, true)).toMatchObject({
       name: "Transitions",
       kind: "rw",
       sort: "cards",
-      much: "15 flashcards",
+      much: "5 flashcards",
       task: { type: "cards", locked: false },
     });
     // only its own mark finishes it
-    expect(taskDone(pack, [run({ mode: "cards", skillId: "transitions-5" })])).toBe(false);
+    expect(taskDone(pack, [run({ mode: "cards", skillId: "transitions-7" })])).toBe(false);
   });
 
   it("names a trial of skills together by what they share, and finishes it by that very trial", () => {

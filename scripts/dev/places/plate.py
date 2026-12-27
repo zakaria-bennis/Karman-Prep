@@ -29,12 +29,24 @@ NEAR, FAR = 2.0, 60000.0  # metres; plate.ts has the same two
 SMALL = 1920  # a phone's picture, and the depth: distance needs no more
 
 
-def light_file(c, name):
-    c = camera.develop(c, 0.22 if name == "day" else 0)
-    top = float(max(np.percentile(c, 99.9), 1.0 if name == "night" else 0))  # room for the bright stars
+GOOD = dict(zip(("day", "night"), map(int, os.environ.get("PLACE_QUALITY", "90 94").split())))  # as high as the files' limit allows
+KNEE, WHITE = 1.4, 3.0  # light below the first is left alone; none goes over the second, which the page shows as white
+
+
+def held(c):
+    """The files hold light as shares of the brightest: a gap of sky a hundred times brighter than the wood round it left
+    the leaves 20 steps of 255, and packing rubbed their veins away. So white is held to what the page can show."""
+    most = np.maximum(c.max(-1, keepdims=True), 1e-6)
+    over = 1 - np.exp(-np.maximum(most - KNEE, 0) / (WHITE - KNEE))
+    return c * np.where(most > KNEE, KNEE + (WHITE - KNEE) * over, most) / most
+
+
+def light_file(c, name, stars=False):
+    c = held(camera.develop(c, 0.22 if name == "day" else 0))
+    top = float(max(np.percentile(c, 99.9), 1.0 if stars else 0.05))  # room for the bright stars, where there are any
     q = np.sqrt(np.clip(c / top, 0, 1)) + np.random.default_rng(1).uniform(-0.5, 0.5, c.shape) / 255
     whole = Image.fromarray((np.clip(q, 0, 1) * 255 + 0.5).astype("u1"))
-    whole.save(f"{out}/{name}.webp", quality=94 if name == "night" else 90, method=6, use_sharp_yuv=True)
+    whole.save(f"{out}/{name}.webp", quality=GOOD[name], method=6, use_sharp_yuv=True)
     whole.resize((SMALL, round(SMALL * c.shape[0] / c.shape[1])), Image.LANCZOS).save(f"{out}/{name}-small.webp", quality=92 if name == "night" else 88, method=6, use_sharp_yuv=True)
     return top
 
@@ -52,7 +64,7 @@ c = c * bright[1] if os.environ.get("PLACE_DUSK") else camera.by_moon(c * bright
 if land is not None:
     sky = camera.night_sky(w, h, pitch, half, *map(float, os.environ["PLACE_STARS"].split(":")))
     c = c + (1 - land[..., None]) * sky
-top["night"] = light_file(c, "night")
+top["night"] = light_file(c, "night", land is not None)
 sky = np.abs(where).sum(-1) < 1e-3
 far = np.where(sky, FAR, np.linalg.norm(where - [0, 0, eye], axis=-1))
 if w > SMALL:  # the nearest dot, never a mix of near and far

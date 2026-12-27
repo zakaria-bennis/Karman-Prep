@@ -1,4 +1,6 @@
 // What the Assign sheet is given, and the few sums it does with it. Pure, so they can be tested.
+import { LEVEL_NAMES } from "@/lib/play/mastery";
+import type { Level72 } from "@/lib/play/types";
 import { classLevel } from "./classLevel";
 
 export interface DomainList {
@@ -51,8 +53,8 @@ export const stillLearning = (
   place === undefined ? [] : students.filter((s) => Number(s.levels[place] ?? 0) < 2);
 
 /** The level most of these students are at on a skill. */
-export function levelOf(students: readonly AssignStudent[], place: number): 0 | 1 | 2 | 3 {
-  const counts = [0, 0, 0, 0];
+export function levelOf(students: readonly AssignStudent[], place: number): Level72 {
+  const counts = LEVEL_NAMES.map(() => 0);
   for (const s of students) counts[Number(s.levels[place] ?? 0)] += 1;
   return classLevel(counts);
 }

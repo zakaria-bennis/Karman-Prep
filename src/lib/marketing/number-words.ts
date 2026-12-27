@@ -1,4 +1,4 @@
-/** Numbers as words, for the marketing copy. */
+// Small numbers in words, for the marketing pages: "five live classes", "Eight weeks".
 const WORDS = [
   "zero",
   "one",
@@ -23,6 +23,7 @@ const WORDS_TEENS = [
   "eighteen",
 ];
 /** 5 -> "five"; numbers past eighteen stay as digits. */
-export const w = (n: number) => WORDS[n] ?? WORDS_TEENS[n - 11] ?? String(n);
-/** 5 -> "Five". */
-export const W = (n: number) => w(n).charAt(0).toUpperCase() + w(n).slice(1);
+export const numberWord = (n: number) => WORDS[n] ?? WORDS_TEENS[n - 11] ?? String(n);
+/** 5 -> "Five", for the start of a sentence. */
+export const NumberWord = (n: number) =>
+  numberWord(n).charAt(0).toUpperCase() + numberWord(n).slice(1);

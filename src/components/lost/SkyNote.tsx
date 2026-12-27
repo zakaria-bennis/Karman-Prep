@@ -32,6 +32,7 @@ const CSS = `
 .sky-home{display:inline-flex;align-items:center;min-height:48px;border-radius:12px}
 .sky-home .k-logo{height:34px}
 .sky main{display:grid;gap:18px;justify-items:start;margin-top:clamp(28px,8vh,84px)}
+.sky-karman{width:min(150px,33.8vw);aspect-ratio:120/128;margin-bottom:6px}
 .sky h1{margin:0;max-width:24ch;font:400 clamp(38px,5vw,68px)/1.06 SkySerif,Georgia,serif;letter-spacing:-.015em;text-wrap:balance}
 .sky p{margin:0;max-width:34ch;font-size:clamp(17px,1.4vw,20px);text-wrap:pretty}
 .sky-row{display:flex;flex-wrap:wrap;gap:12px;margin-top:8px}
@@ -40,7 +41,7 @@ const CSS = `
 @media (hover:hover) and (pointer:fine){.sky-row>:first-child:hover{background:linear-gradient(#ffdc85,#ffc65a) border-box}.sky-row>:not(:first-child):hover{background:color-mix(in srgb,currentColor 10%,transparent)}}
 .sky-row>:active{transform:scale(.97)}
 .sky :focus-visible{outline:3px solid currentColor;outline-offset:3px}
-@media (max-height:520px){.sky main{margin-top:12px;gap:12px}.sky h1{font-size:34px}}
+@media (max-height:520px){.sky main{margin-top:12px;gap:12px}.sky-karman,.sky-karman svg{width:96px!important}.sky h1{font-size:34px}}
 @media (prefers-reduced-motion:reduce){.sky-row>*{transition:none}}
 `;
 
@@ -49,6 +50,7 @@ export function SkyNote({
   title,
   text,
   alert = false,
+  karman,
   children,
 }: {
   tone: Tone;
@@ -56,6 +58,8 @@ export function SkyNote({
   text: string;
   /** Read out at once: something failed. A missing page is only a page. */
   alert?: boolean;
+  /** Karman over the words (LostKarman.tsx), on a page that is not there. */
+  karman?: ReactNode;
   /** What to press. The first is the main button. */
   children: ReactNode;
 }) {
@@ -72,6 +76,7 @@ export function SkyNote({
         <KarmanLogo tone={tone === "site" ? "device" : tone} />
       </a>
       <main>
+        {karman}
         <h1>{title}</h1>
         <p>{text}</p>
         <div className="sky-row">{children}</div>

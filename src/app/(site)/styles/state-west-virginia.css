@@ -1,0 +1,249 @@
+/* West Virginia's page (components/site/states/WestVirginia.tsx): the falls' own colors, one year's bill at WVU,
+   and what opens at each score. What all the state pages share is in state.css and state-pays.css. */
+
+.ks .st-west .sp {
+  --sp-soft: #3f4a50;
+  --sp-pane: rgb(252 252 250 / 0.88);
+  --st-bar: #27506a;
+  --wv-own: #8a4d17;
+  --st-next: #4d7f9e;
+}
+.ks[data-mode="dark"] .st-west .sp {
+  --sp-soft: #bccbdd;
+  --sp-pane: rgb(12 18 36 / 0.84);
+  --st-bar: #7fb2d3;
+  --wv-own: #dda067;
+  --st-next: #a9d0ea;
+}
+.ks:has(.st-west):not([data-above]) {
+  --wash: #dde7ea;
+}
+.ks .st-west {
+  --haze: #e4ecee;
+}
+.ks[data-mode="dark"] .st-west {
+  --haze: #0b1020;
+}
+.ks[data-mode="dark"]:has(.st-west):not([data-above]) {
+  --wash: #0b1020;
+}
+
+/* rock and moss stand right behind the words that have no glass under them */
+.ks .st-west :is(h1, h2, .sp-lede, .sp-say p, .sp-source) {
+  position: relative;
+}
+.ks .st-west .sp:not(:last-child) :is(h1, h2, .sp-lede, .sp-say p, .sp-source)::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -16px -34px;
+  border-radius: 50px;
+  background: color-mix(in srgb, var(--haze) 78%, transparent);
+  filter: blur(20px);
+}
+
+/* the menu stands before the spruces until the page is scrolled */
+.ks .st-west {
+  position: relative;
+  isolation: isolate;
+}
+.ks .st-west::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 auto;
+  height: 150px;
+  background: linear-gradient(color-mix(in srgb, var(--haze) 82%, transparent) 45%, transparent);
+  pointer-events: none;
+}
+
+/* ---- one year's bill ---- */
+.ks .st-west .st-pays {
+  grid-template-rows: auto 1fr;
+}
+.ks .st-west .st-gets {
+  grid-area: 1 / 2 / span 2;
+}
+.ks .wv-note {
+  align-self: end;
+  padding: 0 32px 28px;
+  color: var(--sp-soft);
+  font-size: 15px;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+.ks .wv-bill {
+  display: flex;
+  height: 76px;
+  margin: 18px 0 4px;
+  border: 2px solid var(--st-bar);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.ks .wv-bill i {
+  flex: 0 0 calc(var(--part) * 1%);
+  background: var(--of);
+}
+.ks .wv-bill i + i {
+  border-inline-start: 2px solid var(--sp-pane);
+}
+.ks .wv-bill .wv-then {
+  box-sizing: border-box;
+  border: 2px dashed var(--st-next);
+  background: color-mix(in srgb, var(--st-next) 14%, transparent);
+}
+.ks .wv-bill [style*="--part: 0;"],
+.ks .wv-bill [style$="--part: 0"] {
+  display: none;
+}
+.ks .wv-lines {
+  margin: 0 0 14px;
+}
+.ks .wv-lines > div {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  min-height: 48px;
+  font-size: 17px;
+}
+.ks .wv-lines > div + div {
+  border-top: 1px solid var(--sp-line);
+}
+.ks .wv-lines dt {
+  display: contents;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.ks .wv-lines dt::before {
+  content: "";
+  width: 22px;
+  height: 18px;
+  box-sizing: border-box;
+  border-radius: 5px;
+  background: var(--of);
+}
+.ks .wv-lines .wv-left dt::before {
+  border: 2px solid var(--st-bar);
+}
+.ks .wv-lines dd {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 750;
+  text-align: end;
+}
+.ks .wv-lines .wv-left dd {
+  font-size: 25px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ks .wv-bill i {
+    transition: flex-basis 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+}
+
+/* ---- what opens at each score ---- */
+.ks .wv-opens {
+  width: 100%;
+  margin: 0;
+  padding: 8px 32px;
+  list-style: none;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.ks .wv-opens > li {
+  display: grid;
+  grid-template-columns: 5.4em minmax(0, 1fr) 10.5em;
+  gap: 8px 28px;
+  align-items: center;
+  padding: 18px 0;
+}
+.ks .wv-opens > li + li {
+  border-top: 1px solid var(--sp-line);
+}
+.ks .wv-opens b {
+  font-size: 34px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+.ks .wv-opens ul {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ks .wv-opens ul li {
+  display: grid;
+  grid-template-columns: 74px minmax(0, 1fr);
+  gap: 18px;
+  align-items: center;
+  min-height: 48px;
+  font-size: 17px;
+  font-weight: 550;
+  line-height: 1.45;
+}
+.ks .wv-opens ul li > a {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 48px;
+}
+.ks .wv-opens .st-logo {
+  max-width: 62px;
+  height: auto;
+}
+.ks .wv-opens .wv-state {
+  grid-template-columns: minmax(0, 1fr);
+}
+.ks .wv-opens > li > span {
+  color: var(--sp-soft);
+  font-size: 16px;
+  font-weight: 650;
+  text-align: end;
+}
+.ks .wv-opens > li[data-there] > span {
+  color: inherit;
+}
+@media (max-width: 900px) {
+  .ks .st-west .st-pays {
+    grid-template-rows: none;
+  }
+  .ks .st-west .st-gets {
+    grid-area: auto;
+  }
+}
+@media (max-width: 640px) {
+  .ks .wv-note {
+    padding: 0 20px 22px;
+  }
+  .ks .wv-bill {
+    height: 60px;
+  }
+  .ks .wv-lines > div {
+    font-size: 16px;
+  }
+  .ks .wv-opens {
+    padding: 6px 20px;
+  }
+  .ks .wv-opens > li {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 10px 16px;
+  }
+  .ks .wv-opens > li > ul {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .ks .wv-opens ul li {
+    grid-template-columns: 58px minmax(0, 1fr);
+    gap: 14px;
+    font-size: 16.5px;
+  }
+  .ks .wv-opens .st-logo {
+    max-width: 52px;
+  }
+}
+.ks .st-west .sp-in dd {
+  text-wrap: pretty;
+}

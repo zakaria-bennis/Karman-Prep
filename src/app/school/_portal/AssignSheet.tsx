@@ -8,7 +8,7 @@ import { motion } from "framer-motion";
 import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
 import { OPEN, STILL } from "@/app/dashboard/student/_portal/shellMotion";
-import { LevelGem } from "@/app/dashboard/student/_portal/LevelGem";
+import { CardMark } from "@/app/dashboard/student/_portal/cards/CardMark";
 import work from "@/app/dashboard/student/_portal/homework.module.css";
 import { addDays } from "@/lib/student/homework-model";
 import { PIECE_QUESTIONS, dayWords, pieceLine, type PieceKind } from "@/lib/school/piece";
@@ -151,7 +151,7 @@ export default function AssignSheet({
         aria-pressed={skill === id}
         onClick={() => setSkill(id)}
       >
-        <LevelGem level={levelOf(everyone, places.get(id) ?? 0)} size={26} />
+        <CardMark level={levelOf(everyone, places.get(id) ?? 0)} size={26} />
         <span>
           {name}
           {small && <small>{small}</small>}
@@ -354,7 +354,7 @@ export default function AssignSheet({
                     much: pieceLine(PIECE_QUESTIONS[kind], due, kit.today),
                     state: "todo",
                   }}
-                  onFinish={() => undefined}
+                  onStart={() => undefined}
                 />
               </ul>
             </motion.div>

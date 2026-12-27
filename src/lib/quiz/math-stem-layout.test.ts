@@ -92,10 +92,28 @@ describe("layoutMathStem", () => {
     ]);
   });
 
+  it("keeps each named list on a line of its own", () => {
+    const lists = ["Data set P: $1$, $4$, $7$", "Data set Q: $1$, $4$, $9$, $20$"];
+    expect(layoutMathStem([...lists, "Which mean is greater?"].join("\n\n"))).toEqual([
+      { kind: "display", lines: lists },
+      { kind: "prose", paragraphs: ["Which mean is greater?"] },
+    ]);
+  });
+
   it("knows an equation line from a line of words", () => {
     expect(isEquationLine("$$2x + 3 = 11$$")).toBe(true);
     expect(isEquationLine("y = 2x + 1")).toBe(true);
     expect(isEquationLine("I. $y > x$")).toBe(false);
     expect(isEquationLine("What is the value of x?")).toBe(false);
   });
+});
+
+it("lists statements stored as math under the question that asks about them", () => {
+  const blocks = layoutMathStem(
+    "Which of the following inequalities?\n$$\\text{I. } y<3x$$\n$$\\text{II. The mean}$$"
+  );
+  expect(blocks).toEqual([
+    { kind: "prose", paragraphs: ["Which of the following inequalities?"] },
+    { kind: "options", lines: ["I. \\(y<3x\\)", "II. The mean"] },
+  ]);
 });

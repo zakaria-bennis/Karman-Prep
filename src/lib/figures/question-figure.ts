@@ -29,6 +29,15 @@ export type QuestionFigure = FigureFields &
     >[];
   };
 
+/** The question's figure is a table, or has one. An explanation may draw a figure in place of the question's own,
+ *  but never in place of a table: the question speaks of its rows. */
+export function hasTable(q: FigureFields): boolean {
+  const kind = drawnFigure(q);
+  return (
+    kind === "table" || (kind === "spec" && !!storedSpecTypes(q.figure_spec)?.includes("table"))
+  );
+}
+
 /**
  * The figure a student screen actually draws for a question, or null when there is nothing
  * to draw. figure_kind alone is not enough: a row can say 'image' (or any kind) and carry no

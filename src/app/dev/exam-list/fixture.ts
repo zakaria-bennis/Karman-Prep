@@ -1,12 +1,14 @@
 // A made-up student's exams for /dev/exam-list. Every score and date is invented.
 import { PLACEMENT_FORM, examLevel } from "@/lib/exams/placement";
-import type { ExamList, ExamListItem } from "@/lib/exams/service";
+import type { ExamsPage } from "@/lib/exams/left-to-fix";
+import type { ExamListItem } from "@/lib/exams/service";
 import { EXAMS_PER_WEEK, dayKey, holdWords, type StartHold } from "@/lib/exams/start-rule";
 
 export const EXAM_LIST_STATES = [
   "open",
   "last",
   "week",
+  "fixed",
   "tutor",
   "class",
   "free",
@@ -30,7 +32,8 @@ const FORMS = [PLACEMENT_FORM, ...Array.from({ length: 20 }, (_, i) => i + 1)];
 const SPREAD = [23, 16, 9, 2];
 const BUSY = [6, 4, 2, 1];
 
-export function examListFixture(state: ExamListState, now: Date): ExamList {
+export function examListFixture(state: ExamListState, now: Date): ExamsPage {
+  const usedUp = state === "week" || state === "fixed";
   const sessions = state === "tutor" || state === "class";
   const limit =
     state === "free" || state === "placement" ? 0 : state === "pro" || sessions ? 20 : 5;
@@ -43,7 +46,7 @@ export function examListFixture(state: ExamListState, now: Date): ExamList {
   const next = running === null ? first : running + 1;
   const at = now.getTime();
   // three started in the last 7 days: the oldest leaves the count in 1 day 5 h 20 min
-  const ago = state === "week" || state === "last" ? BUSY : SPREAD;
+  const ago = usedUp || state === "last" ? BUSY : SPREAD;
   const exams: ExamListItem[] = FORMS.map((form, index) => {
     const split = taken(form) ? SCORES[form] : undefined;
     return {
@@ -64,13 +67,12 @@ export function examListFixture(state: ExamListState, now: Date): ExamList {
       completedAt: split ? new Date(at - ago[index] * DAY + 3 * HOUR).toISOString() : null,
     };
   });
-  const used = state === "week" ? EXAMS_PER_WEEK : state === "last" ? 2 : done > 0 ? 1 : 0;
-  const hold: StartHold | null =
-    state === "week"
-      ? { why: "week", opensAt: new Date(at + DAY + 5 * HOUR + 20 * 60_000) }
-      : state === "class"
-        ? { why: "session", kind: "class", opensOn: dayKey(at + DAY, ZONE) }
-        : null;
+  const used = usedUp ? EXAMS_PER_WEEK : state === "last" ? 2 : done > 0 ? 1 : 0;
+  const hold: StartHold | null = usedUp
+    ? { why: "week", opensAt: new Date(at + DAY + 5 * HOUR + 20 * 60_000) }
+    : state === "class"
+      ? { why: "session", kind: "class", opensOn: dayKey(at + DAY, ZONE) }
+      : null;
   // the words the server would say, made the way it makes them
   const say = hold ? holdWords(hold, now, ZONE) : "";
   return {
@@ -99,5 +101,7 @@ export function examListFixture(state: ExamListState, now: Date): ExamList {
       limit,
     },
     running,
+    // "fixed": the week is used up too, with every mistake put right
+    fix: state === "week" ? { form: 3, left: 27 } : null,
   };
 }

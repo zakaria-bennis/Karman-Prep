@@ -105,12 +105,13 @@ class Water:
             image.update_tag()  # or the renderer goes on using the last moment's foam
 
 
-LOOK = {"shallow": (0.014, 0.078, 0.086), "deep": (0.007, 0.036, 0.070), "body": 0.16, "soak": (0.10, 0.80, 0.86), "thick": 0.30, "airy": (0.10, 0.36, 0.36)}
+LOOK = {"shallow": (0.014, 0.078, 0.086), "deep": (0.007, 0.036, 0.070), "body": 0.16, "soak": (0.10, 0.80, 0.86), "thick": 0.30, "airy": (0.10, 0.36, 0.36), "edge": (0.0, 0.9)}
 
 
 def water_material(close, everywhere, place_, look):
     """`look`: the water's own colour near the rock and far out, how much of it shows, what it takes from light that
-    goes through it and how fast, and its colour where it is full of air."""
+    goes through it and how fast, and its colour where it is full of air; `edge`: from
+    how much foam to how much it goes from clear to white."""
     look = {**LOOK, **look}
     mat = bpy.data.materials.new("water")
     mat.use_nodes = True
@@ -151,7 +152,7 @@ def water_material(close, everywhere, place_, look):
     milky = N.new("ShaderNodeAttribute")
     milky.attribute_name = "milk"
     thick.interpolation_type = "SMOOTHSTEP"
-    thick.inputs["From Min"].default_value, thick.inputs["From Max"].default_value = 0.0, 0.9
+    thick.inputs["From Min"].default_value, thick.inputs["From Max"].default_value = look["edge"]
     white_ = N.new("ShaderNodeBsdfDiffuse")
     # even thick foam is not one white: greyer where it is thin, and dented by its bubbles
     body, dent = N.new("ShaderNodeMix"), N.new("ShaderNodeBump")

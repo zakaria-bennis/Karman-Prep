@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/ai/ledger", () => ({ withinCap: async () => true, noteSpend: async () => {} }));
 import { askKarman } from "./karman";
-import { remixesForEveryone, remixOn } from "./settings";
+import { remixesForEveryone, remixReady } from "./settings";
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -10,18 +11,22 @@ afterEach(() => {
 
 describe("who writes the remix", () => {
   it("is Opus until Karman's own AI is chosen, and each needs its own key", () => {
-    const on = { QUESTION_REMIX: "on" };
-    const karman = { ...on, QUESTION_REMIX_WRITER: "karman" };
-    expect(remixOn({ ...on, ANTHROPIC_API_KEY: "k" })).toBe(true);
-    expect(remixOn({ ...on, AI_API_KEY: "k" })).toBe(false);
-    expect(remixOn({ ...karman, AI_API_KEY: "k" })).toBe(true);
-    expect(remixOn({ ...karman, ANTHROPIC_API_KEY: "k" })).toBe(false);
-    expect([remixesForEveryone(on), remixesForEveryone(karman)]).toEqual([100, 800]);
+    const opus = {};
+    const karman = { QUESTION_REMIX_WRITER: "karman" };
+    expect(remixReady({ ANTHROPIC_API_KEY: "k" })).toBe(true);
+    expect(remixReady(opus)).toBe(false);
+    // Karman's own AI is Claude Sonnet until AI_MODEL_REMIX moves it
+    expect(remixReady({ ...karman, ANTHROPIC_API_KEY: "k" })).toBe(true);
+    const deep = { ...karman, AI_MODEL_REMIX: "deepseek-flash" };
+    expect(remixReady({ ...deep, ANTHROPIC_API_KEY: "k" })).toBe(false);
+    expect(remixReady({ ...deep, DEEPSEEK_API_KEY: "k" })).toBe(true);
+    expect([opus, karman, deep].map(remixesForEveryone)).toEqual([100, 200, 800]);
     expect(remixesForEveryone({ ...karman, QUESTION_REMIX_MOST: "5" })).toBe(5);
   });
 
   it("shows the solver the question's picture and the form to answer in, and no key", async () => {
-    vi.stubEnv("AI_API_KEY", "k");
+    vi.stubEnv("AI_MODEL_REMIX", "deepseek-flash");
+    vi.stubEnv("DEEPSEEK_API_KEY", "k");
     const solved = { work: "3 + 4", answer: "7", also_defensible: [], problems: [] };
     const call = vi.fn<typeof fetch>(
       async () =>

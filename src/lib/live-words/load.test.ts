@@ -77,9 +77,13 @@ describe("the snapshot a page draws with", () => {
   });
 
   it("serves a stale snapshot at once and reads again after the page is sent", async () => {
-    db.read.mockResolvedValue({ data: [ROW], error: null });
+    // a read takes a moment, as it does on a busy machine: the snapshot's age counts from when it arrived
+    db.read.mockImplementation(async () => {
+      await new Promise((done) => setTimeout(done, 5));
+      return { data: [ROW], error: null };
+    });
+    const a = await currentSnapshot(Date.now());
     const t = Date.now();
-    const a = await currentSnapshot(t);
     const b = await currentSnapshot(t + FRESH_MS + 1);
     expect(b).toBe(a);
     expect(db.after).toHaveBeenCalledTimes(1);

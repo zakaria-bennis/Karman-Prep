@@ -24,7 +24,7 @@ export function pieces(text: string): Piece[] {
 }
 
 /** The TeX inside a span's marks. */
-export const texOf = (span: string): string =>
+const texOf = (span: string): string =>
   span.replace(/^(?:\\\(|\$\$|\$)|(?:\\\)|\$\$|\$)$/g, "").trim();
 
 /** Names and short forms that end in a period without ending the sentence. */

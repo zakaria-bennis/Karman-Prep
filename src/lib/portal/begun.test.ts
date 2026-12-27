@@ -1,0 +1,76 @@
+import { describe, expect, it } from "vitest";
+import { begunOf, type OpenRunRow } from "./begun";
+
+const TODAY = "2026-12-23";
+const answers = (n: number) =>
+  Array.from({ length: n }, (_, i) => ({ question_id: `q${i}`, answer: "A" as string | null }));
+const row = (over: Partial<OpenRunRow>): OpenRunRow => ({
+  kind: "practice-set",
+  scope: "set72:m-percentages",
+  size: 8,
+  sections: [{ questionIds: [] }],
+  quiz_run_responses: answers(3),
+  quiz_run_picks: [],
+  ...over,
+});
+
+describe("begunOf", () => {
+  it("says how far a set, a review and today's Daily 10 got", () => {
+    const ten = { size: null, sections: [{ questionIds: answers(10).map((a) => a.question_id) }] };
+    expect(
+      begunOf(
+        [
+          row({}),
+          row({ scope: "review:log", ...ten, quiz_run_responses: answers(2) }),
+          row({ kind: "daily-ten", scope: TODAY, ...ten, quiz_run_responses: answers(4) }),
+        ],
+        TODAY
+      )
+    ).toEqual({
+      "set:m-percentages": { answered: 3, total: 8 },
+      "review:log": { answered: 2, total: 10 },
+      daily: { answered: 4, total: 10 },
+    });
+  });
+
+  it("leaves out what the student did not begin: made ready ahead, set aside, another day's", () => {
+    expect(
+      begunOf(
+        [
+          row({ quiz_run_responses: [] }),
+          row({ scope: "abandoned:set72:m-circles" }),
+          row({ scope: "endless:section:Math" }),
+          row({ kind: "daily-ten", scope: "2026-12-22" }),
+        ],
+        TODAY
+      )
+    ).toEqual({});
+  });
+
+  it("reads the newest open run of a kind, the one Start opens", () => {
+    expect(begunOf([row({ quiz_run_responses: [] }), row({})], TODAY)).toEqual({});
+  });
+
+  it("counts a level check's part handed in and the part still being worked, each question once", () => {
+    const part = (n: number) => ({ questionIds: answers(n).map((a) => a.question_id) });
+    expect(
+      begunOf(
+        [
+          row({
+            kind: "diagnostic",
+            scope: null,
+            size: null,
+            sections: [part(12), part(10)],
+            quiz_run_responses: answers(12),
+            quiz_run_picks: [
+              ...answers(12),
+              { question_id: "x1", answer: "B" },
+              { question_id: "x2", answer: null },
+            ],
+          }),
+        ],
+        TODAY
+      )
+    ).toEqual({ "level-check": { answered: 13, total: 22 } });
+  });
+});

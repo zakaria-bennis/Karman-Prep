@@ -10,4 +10,5 @@
 - **Skies:** by day the clouds of Pexels 29450760, Ellie Burgin (Pexels licence). What they light the land with: Kloofendal
   43d Clear and Qwantani Moonrise (Pure Skies), Poly Haven, CC0. The stars are where they stand over New Zealand: Hipparcos
   (ESA), through the XHIP catalogue.
+- **The clouds that follow by day:** Kloppenheim 03 (Pure Sky). Poly Haven, CC0.
 - **Made in code:** the waves.

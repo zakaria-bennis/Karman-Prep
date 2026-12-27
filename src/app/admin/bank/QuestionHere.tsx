@@ -12,18 +12,27 @@ import { questionAsStudent } from "./reports/actions";
 const Wait = () => <div className={op.wait} role="status" aria-label="Loading" />;
 const AsStudent = dynamic(() => import("./AsStudent"), { loading: Wait });
 
-export default function QuestionHere({ id }: { id: string }) {
+const bankQuestion = (id: string) => questionAsStudent({ questionId: id });
+
+export default function QuestionHere({
+  id,
+  read = bankQuestion,
+}: {
+  id: string;
+  /** How it is read by that id. The same function each time, or it is read again and again. */
+  read?: (id: string) => Promise<Shown | null>;
+}) {
   const [shown, setShown] = useState<Shown | null | "reading">("reading");
   useEffect(() => {
     let on = true;
-    questionAsStudent({ questionId: id }).then(
+    read(id).then(
       (q) => on && setShown(q),
       () => on && setShown(null)
     );
     return () => {
       on = false;
     };
-  }, [id]);
+  }, [id, read]);
   if (shown === "reading") return <Wait />;
   if (!shown) return <Say tone="problem">The question didn&rsquo;t load.</Say>;
   return <AsStudent {...shown} />;

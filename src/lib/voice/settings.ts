@@ -4,13 +4,10 @@
  * bar, and the answer is read out and shown. Never a call, and never a sound nobody asked for.
  *
  * Speech runs on Cloudflare, in the Worker the site already runs in: Whisper hears, Aura speaks. No
- * recording is kept anywhere. Off unless QUESTION_VOICE=on, and only where the ask bar is on. Pure.
+ * recording is kept anywhere. Switched at /admin/ai, and only where the ask bar is on. Pure.
  */
 import type { PlanId } from "@/lib/plans/catalog";
-import { hasFullTutor, questionAskOn } from "@/lib/question-ask/model";
-
-export const voiceOn = (env: Record<string, string | undefined>): boolean =>
-  env.QUESTION_VOICE === "on" && questionAskOn(env);
+import { hasFullTutor } from "@/lib/question-ask/model";
 
 export const HEAR_MODEL = "@cf/openai/whisper-large-v3-turbo";
 export const SAY_MODEL = "@cf/deepgram/aura-2-en";

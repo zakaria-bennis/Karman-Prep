@@ -75,10 +75,10 @@
 </g>
 <text x="300" y="31" text-anchor="middle" fill="var(--figure-ink)" font-size="15" font-family="inherit" data-part="title">Humility Scores for Participants’ Scenario Responses</text>
 <g>
-<rect x="265.5" y="434" width="12" height="12" fill="var(--figure-paper)" stroke="none" data-underlay="">
+<rect x="260.5" y="434" width="22" height="12" fill="var(--figure-paper)" stroke="none" data-underlay="">
 </rect>
-<rect x="265.5" y="434" width="12" height="12" fill="var(--figure-ink-muted)" fill-opacity="0.5" stroke="var(--figure-ink)" stroke-width="1.5" data-part="legend">
+<rect x="260.5" y="434" width="22" height="12" fill="var(--figure-ink-muted)" fill-opacity="0.5" stroke="var(--figure-ink)" stroke-width="1.5" data-part="legend">
 </rect>
 </g>
-<text x="283.5" y="445" text-anchor="start" fill="var(--figure-ink)" font-size="15" font-family="inherit" data-part="legend">group</text>
+<text x="288.5" y="445" text-anchor="start" fill="var(--figure-ink)" font-size="15" font-family="inherit" data-part="legend">group</text>
 </svg>

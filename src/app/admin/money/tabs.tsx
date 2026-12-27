@@ -1,6 +1,7 @@
 // Money's other tabs: the ledger (every payment, newest first), what is due, and growth over time.
 import { installmentDates, ledger } from "@/lib/admin/money/ledger";
 import { loadRevenueOrNull } from "@/lib/admin/money/load";
+import { REAL_SIGN_IN, readMadeUp } from "@/lib/admin/money/made-up";
 import { isRenewingPlan, paymentFor } from "@/lib/admin/money/economics";
 import { loadVisits } from "@/lib/analytics/load";
 import { PLAN_LABEL } from "@/lib/admin/plans";
@@ -53,6 +54,7 @@ async function namesByClerk(clerkIds: string[]): Promise<Map<string, U>> {
 
 const planWord = (id: string) => PLAN_LABEL[id as keyof typeof PLAN_LABEL] ?? id;
 const KIND: Record<string, string> = {
+  first: "First payment",
   renewal: "Renewal",
   one_time: "Purchase",
   deposit: "Deposit",
@@ -166,6 +168,8 @@ export async function Ledger({ now }: { now: number }) {
 export async function Due({ now }: { now: number }) {
   const input = await loadRevenueOrNull(now);
   if (!input) return <MoneyNotRead />;
+  const isMadeUp = await readMadeUp(adb()).catch(() => null);
+  if (!isMadeUp) return <MoneyNotRead />;
   const ending = await rows<{
     user_id: string;
     plan_id: string | null;
@@ -182,7 +186,7 @@ export async function Due({ now }: { now: number }) {
       .order("current_period_end")
   );
   // A 12-month plan is one payment that does not renew, so its end is not a renewal.
-  const subs = ending.filter((s) => s.billing_term !== "year");
+  const subs = ending.filter((s) => s.billing_term !== "year" && !isMadeUp(s.user_id));
   const installments: Array<{ userId: string; at: number }> = [];
   for (const p of input.purchases)
     if (p.planId === "cohort" && p.payment === "installments")
@@ -300,6 +304,7 @@ export async function Growth({ now }: { now: number }) {
       adb()
         .from("users")
         .select("created_at, role")
+        .like(...REAL_SIGN_IN)
         .gte("created_at", since)
         .order("id")
         .range(from, to)

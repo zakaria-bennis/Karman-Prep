@@ -146,7 +146,7 @@ describe("a Cohort purchase in the parent view", () => {
         log: [],
       },
       streak: 0,
-      today: { dailyDone: false, challengeDone: false },
+      today: { dailyDone: false, challengeDone: false, kept: false },
       rewards: { face: "fox", outfit: {} },
       prefs: {},
       skills: {},

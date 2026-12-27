@@ -27,20 +27,6 @@ html:has(#ks[data-mode="dark"]),
   opacity: 0;
   pointer-events: none;
 }
-/* the theme switch shows the moon in light mode and the sun in dark mode, before any script runs */
-.ks .theme .sun,
-.ks[data-mode="dark"] .theme .moon {
-  display: none;
-}
-.ks[data-mode="dark"] .theme .sun {
-  display: inline;
-}
-.ks .theme .sun,
-.ks .theme .moon {
-  width: 20px;
-  height: 20px;
-}
-
 /* Leaving for the sign-in pages, the page blows away like a flurry and the cabin clearing settles in (the
    moves themselves are in auth/cabin.css). Every other page change stays instant: ShellBehaviour skips it. */
 @view-transition {

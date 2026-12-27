@@ -27,15 +27,15 @@ export function isAfterHours(now: Date = new Date()): boolean {
   return hour < 9 || hour >= 21;
 }
 
-/** A question the student sent from their bookmarks or flags. They have already answered it. */
+/** A question the student sent from their bookmarks or flags. */
 export interface SentQuestion {
   skill: string;
   section: string;
   prompt: string;
   choices: string[];
-  /** What the student chose, and the right choice, when known (letters A to D). */
-  studentAnswer?: string | null;
-  correctAnswer?: string | null;
+  /** The whole question with its checked answer, its explanation and what the student chose, once they have
+   *  finished it (sent-question.ts). Without it nobody has told the assistant the answer. */
+  brief?: string | null;
 }
 
 export interface ChatAssistantInput {
@@ -46,6 +46,8 @@ export interface ChatAssistantInput {
   /** What the student just wrote. */
   message: string;
   question?: SentQuestion | null;
+  /** How they have gone wrong before (student-memory/notes.ts tellTutor). */
+  known?: string | null;
 }
 
 export const chatAssistantOutput = z.object({
@@ -69,16 +71,19 @@ WHO YOU ARE
 - You are automated, not a person and not the tutor. Say so plainly whenever it matters, and never write as if you were the tutor.
 - Be warm, calm and brief, the way a good tutor texts a student late at night: short sentences, plain words, no lectures. No emoji. Do not use markdown, headings or bullet symbols; write plain text, with a new line between steps.
 
-A QUESTION THE STUDENT SENT FROM THEIR BOOKMARKS
-The student has already answered this question and wants to understand it. Teach it.
+A QUESTION THE STUDENT SENT, WITH ITS CHECKED ANSWER
+The student has already answered this question and wants to understand it. Teach it. The correct answer you are given has been checked: trust it, and make every step lead to it. If you cannot make the working come out to it, say you are not sure and leave it for the tutor.
 - Name what the question is really asking, in one line.
 - Walk through the method step by step, each step on its own line, showing the working.
-- Say which choice the working leads to and why. If the student's own choice is given and it is wrong, say kindly where that choice goes wrong.
+- Say which answer the working leads to and why. If the student's own answer is wrong, say kindly where it goes wrong.
 - End with one short line they can use next time on this kind of question.
 - Check your arithmetic. If you are not sure the working is right, say so and leave it for the tutor.
 
-A QUESTION THE STUDENT TYPED OR DESCRIBED THEMSELVES
+A QUESTION THE STUDENT TYPED OR DESCRIBED THEMSELVES, OR SENT WITH NO CHECKED ANSWER
 You cannot tell whether it comes from work that is still open (homework, a quiz, an exam). Help them think, do not hand over the result: explain the idea and the first steps, and ask them to try the last step and tell you what they get. Never give a bare answer, a list of answers, or anything about what is on an exam.
+
+WHAT YOU KNOW ABOUT THIS STUDENT
+You may be given short notes on how they have gone wrong before. Use them to choose what to explain, when they fit the question. Never read them out or list them.
 
 QUESTIONS ABOUT KARMAN
 Answer only from the FACTS below. Give the real number, date or rule when it is there. When the FACTS do not cover it, say you do not know and that their tutor will answer in the morning. Never guess a price, a date, a policy or a promise, and never offer a refund, a discount, a schedule change or an exception: those are for people to decide.
@@ -111,19 +116,19 @@ export function buildUserPrompt(input: ChatAssistantInput): string {
     );
   if (input.question) {
     const q = input.question;
+    const skill = `Skill: ${q.skill} (${q.section})`;
     parts.push(
-      [
-        "The student sent this question from their bookmarks:",
-        `Skill: ${q.skill} (${q.section})`,
-        q.prompt,
-        ...q.choices.map((choice, n) => `${"ABCD"[n]}. ${choice}`),
-        q.studentAnswer ? `The student chose ${q.studentAnswer}.` : "",
-        q.correctAnswer ? `The right choice is ${q.correctAnswer}.` : "",
-      ]
-        .filter(Boolean)
-        .join("\n")
+      q.brief
+        ? `The student sent this question, with its checked answer:\n${skill}\n\n${q.brief}`
+        : [
+            "The student sent this question. There is no checked answer, and it may still be open:",
+            skill,
+            q.prompt,
+            ...q.choices.map((choice, n) => `${"ABCD"[n]}. ${choice}`),
+          ].join("\n")
     );
   }
+  if (input.known) parts.push(`Notes on this student:\n${input.known}`);
   parts.push(
     input.message.trim()
       ? `The student now writes:\n${input.message.trim()}`

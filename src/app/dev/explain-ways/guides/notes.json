@@ -1,0 +1,191 @@
+{
+  "name": "Notes",
+  "title": "Seed library",
+  "subject": "reading",
+  "skill": "rw-notes-writing-for-a-goal",
+  "text": "The student wants to specify, for an audience unfamiliar with seed libraries, how many packets the Alder Street Seed Library lent in its first year. Which choice most effectively uses relevant information from the notes to accomplish this goal?",
+  "extra": {
+    "passage": "While researching a topic, a student has taken the following notes:\n\n• A seed library lends seeds the way other libraries lend books.\n• Gardeners take seeds in spring, grow the plants, and bring back seeds saved from them in fall.\n• The Alder Street Seed Library opened in 2019 in a former bank.\n• It lent 1,240 packets of seeds in its first year.\n• Its collection now holds about 3,000 packets.\n• Beans and tomatoes are borrowed most often."
+  },
+  "choices": [
+    "The Alder Street Seed Library lends seeds, which gardeners grow and later replace with seeds they have saved, and it lent 1,240 packets in its first year.",
+    "Just as other libraries lend books, the Alder Street Seed Library lends seeds, and it lent a large number of packets in its first year.",
+    "The Alder Street Seed Library, which opened in 2019 in a former bank, lent 1,240 packets in its first year.",
+    "A seed library lends seeds that gardeners grow and later replace, and the one on Alder Street lent about 3,000 packets in its first year."
+  ],
+  "correct": "A",
+  "picked": "C",
+  "guide": {
+    "v": 2,
+    "parts": {
+      "n0": {
+        "in": "text",
+        "words": "While researching a topic, a student has taken the following notes:"
+      },
+      "n1": {
+        "in": "text",
+        "words": "A seed library lends seeds the way other libraries lend books."
+      },
+      "n2": {
+        "in": "text",
+        "words": "Gardeners take seeds in spring, grow the plants, and bring back seeds saved from them in fall."
+      },
+      "n3": {
+        "in": "text",
+        "words": "The Alder Street Seed Library opened in 2019 in a former bank."
+      },
+      "n4": {
+        "in": "text",
+        "words": "It lent"
+      },
+      "lent": {
+        "in": "text",
+        "words": "1,240 packets of seeds in its first year"
+      },
+      "n5": {
+        "in": "text",
+        "words": "Its collection now holds"
+      },
+      "holds": {
+        "in": "text",
+        "words": "about 3,000 packets"
+      },
+      "n6": {
+        "in": "text",
+        "words": "Beans and tomatoes are borrowed most often."
+      },
+      "g1": {
+        "in": "text",
+        "words": "for an audience unfamiliar with seed libraries"
+      },
+      "g2": {
+        "in": "text",
+        "words": "how many packets the Alder Street Seed Library lent in its first year"
+      },
+      "a1": {
+        "in": "A",
+        "words": "The Alder Street Seed Library lends seeds, which gardeners grow and later replace with seeds they have saved"
+      },
+      "a2": {
+        "in": "A",
+        "words": "1,240 packets in its first year"
+      },
+      "b1": {
+        "in": "B",
+        "words": "Just as other libraries lend books, the Alder Street Seed Library lends seeds"
+      },
+      "b2": {
+        "in": "B",
+        "words": "a large number"
+      },
+      "c1": {
+        "in": "C",
+        "words": "The Alder Street Seed Library, which opened in 2019 in a former bank"
+      },
+      "c2": {
+        "in": "C",
+        "words": "1,240 packets in its first year"
+      },
+      "d1": {
+        "in": "D",
+        "words": "A seed library lends seeds that gardeners grow and later replace"
+      },
+      "d2": {
+        "in": "D",
+        "words": "about 3,000 packets in its first year"
+      }
+    },
+    "wrong": [
+      {
+        "answer": "B",
+        "say": "Choice B {1:explains what a seed library does}, but “a large number” does not tell the reader how many packets the library lent. The goal asks the student to specify the number.",
+        "tint": {
+          "g1": 1,
+          "g2": 2,
+          "b1": 1,
+          "b2": "no"
+        },
+        "gray": ["n0", "n1", "n2", "n3", "n4", "lent", "n5", "holds", "n6"]
+      },
+      {
+        "answer": "C",
+        "say": "Choice C {2:gives the number of packets}, but never explains what a seed library is. The audience is unfamiliar with seed libraries, so the goal requires an explanation.",
+        "tint": {
+          "g1": 1,
+          "g2": 2,
+          "c1": "no",
+          "c2": 2
+        },
+        "gray": ["n0", "n1", "n2", "n3", "n4", "lent", "n5", "holds", "n6"]
+      },
+      {
+        "answer": "D",
+        "say": "Choice D covers both parts of the goal, but the number contradicts the notes. The library lent 1,240 packets in the first year, and 3,000 is the number of packets in the collection now.",
+        "tint": {
+          "g1": 1,
+          "g2": 2,
+          "d1": 1,
+          "d2": "no",
+          "lent": "good"
+        }
+      }
+    ],
+    "steps": [
+      {
+        "lead": "Turn the goal into a checklist",
+        "say": "The goal has two parts. The answer must {1:explain what a seed library is}, because the audience is unfamiliar with seed libraries, and must {2:give the number of packets} lent in the first year. Leave the notes for later, because a choice can match the notes and still miss the goal.",
+        "tint": {
+          "g1": 1,
+          "g2": 2
+        },
+        "gray": ["n0", "n1", "n2", "n3", "n4", "lent", "n5", "holds", "n6"]
+      },
+      {
+        "lead": "Check each choice for the explanation",
+        "say": "Choices A, B, and D {1:explain that a seed library lends seeds}. Choice C mentions packets but never says what the packets hold or what a seed library does, so choice C is out.",
+        "out": ["C"],
+        "tint": {
+          "g1": 1,
+          "a1": 1,
+          "b1": 1,
+          "c1": "no",
+          "d1": 1
+        },
+        "gray": ["n0", "n1", "n2", "n3", "n4", "lent", "n5", "holds", "n6"]
+      },
+      {
+        "lead": "Check each choice for the number",
+        "say": "Choices A and D {2:give a number of packets}. Choice B says only “a large number,” which does not specify how many packets the library lent, so choice B is out.",
+        "out": ["B", "C"],
+        "tint": {
+          "g1": 1,
+          "g2": 2,
+          "a1": 1,
+          "a2": 2,
+          "b1": 1,
+          "b2": "no",
+          "d1": 1,
+          "d2": 2
+        },
+        "gray": ["n0", "n1", "n2", "n3", "n4", "lent", "n5", "holds", "n6"]
+      },
+      {
+        "lead": "Use the notes to check the choices that are left",
+        "say": "Choices A and D both cover the whole goal, so check their facts. Choice D gives 3,000, which is the size of the collection now, not the number lent in the first year. Choice A matches the notes on both the lending and the 1,240 packets, so choice A is correct.",
+        "out": ["B", "C", "D"],
+        "tint": {
+          "g1": 1,
+          "g2": 2,
+          "a1": 1,
+          "a2": 2,
+          "d1": 1,
+          "d2": "no",
+          "n1": "good",
+          "lent": "good"
+        },
+        "gray": ["n0", "n3", "n6"]
+      }
+    ],
+    "next": "Read the goal first and rule out every choice that misses part of the goal. Then use the notes only to check the facts in the choices that are left."
+  }
+}

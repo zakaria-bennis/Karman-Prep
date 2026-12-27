@@ -1,7 +1,7 @@
 import "server-only";
 /*
- * The remix written, solved blind and judged by Karman's own AI (src/lib/ai) in place of Claude Opus
- * (claude.ts): the same instructions, forms and checks, at a small part of the price. Chosen by
+ * The remix written, solved blind and judged by Karman's own AI (src/lib/ai: Claude Sonnet now, DeepSeek
+ * later) in place of Claude Opus (claude.ts): the same instructions, forms and checks, for less. Chosen by
  * QUESTION_REMIX_WRITER=karman (settings.ts).
  */
 import { z } from "zod";
@@ -10,18 +10,12 @@ import { blindSolve, remixDraft, sideBySide } from "./draft";
 import type { RemixAsk, Seen } from "./make";
 import { JUDGE, SOLVER } from "./prompt";
 
-const call = <S extends z.ZodType>(
-  name: string,
-  schema: S,
-  system: string,
-  effort: Effort,
-  seen: Seen
-) =>
+const call = <S extends z.ZodType>(schema: S, system: string, effort: Effort, seen: Seen) =>
   askJson({
-    name: `remix ${name}`,
+    job: "remix",
     schema,
     shape: `JSON Schema: ${JSON.stringify(z.toJSONSchema(schema))}`,
-    system,
+    system: [system],
     messages: [
       {
         role: "user",
@@ -40,7 +34,7 @@ const call = <S extends z.ZodType>(
 
 export const askKarman: RemixAsk = {
   // writing one and solving it need real thinking; low is for explaining an answer already known
-  write: (seen, system) => call("writer", remixDraft, system, "high", seen),
-  solve: (seen) => call("solver", blindSolve, SOLVER, "high", seen),
-  judge: (seen) => call("judge", sideBySide, JUDGE, "high", seen),
+  write: (seen, system) => call(remixDraft, system, "high", seen),
+  solve: (seen) => call(blindSolve, SOLVER, "high", seen),
+  judge: (seen) => call(sideBySide, JUDGE, "high", seen),
 };

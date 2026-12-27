@@ -197,7 +197,7 @@ describe("QuestionTable — words never break", () => {
     const words = Array.from(container.querySelectorAll("span.whitespace-nowrap")).map(
       (s) => s.textContent
     );
-    expect(words).toEqual(expect.arrayContaining(["1980-81", "Lake", "Neusiedl"]));
+    expect(words).toEqual(expect.arrayContaining(["1980–81", "Lake", "Neusiedl"]));
     expect(container.querySelector("tbody th")?.textContent).toBe("Lake Neusiedl");
   });
 });

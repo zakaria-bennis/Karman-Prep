@@ -1,7 +1,32 @@
 /*
- * The study streak (founder, 2026-11-07): days in a row with practice, where one planned rest
- * day a week keeps it going. Pure: the caller passes the days the student practiced.
+ * The one streak (founder, 2026-12-23): one finished task a day keeps it. There were two under one name,
+ * the Challenge's and the Daily 10's, which counted and broke by different rules. One missed day in seven is free (founder,
+ * 2026-12-23); a Streak saver can keep a second (src/lib/play/saver.ts). Pure: the days come from
+ * kept-days.ts. The Pro guarantee counts full Daily 10s on its own (src/lib/pro-guarantee), and the coin
+ * multiplier still asks for the Challenge itself (src/lib/coins/multiplier.ts).
  */
+
+/** What a student can finish. */
+export type Finished =
+  | "daily"
+  | "challenge"
+  | "set"
+  | "trial"
+  | "review"
+  | "exam"
+  | "endless"
+  | "strategy";
+
+/** The fewest questions that make a review or a time trial a finished task. */
+export const TASK_QUESTIONS = 5;
+
+/** Whether finishing it keeps the streak (a lesson and a pack of the plan's flashcards do too). A handful
+ *  of quick questions does not (founder, 2026-12-23), and Endless mode has no end to reach: three misses
+ *  close it, so a run of any length would be that shortcut. */
+export function keepsStreak(what: Finished, questions: number): boolean {
+  if (what === "endless" || what === "strategy") return false;
+  return what === "review" || what === "trial" ? questions >= TASK_QUESTIONS : true;
+}
 
 const DAY_MS = 86_400_000;
 
@@ -66,3 +91,16 @@ export function streaks(
   }
   return { current, longest: Math.max(longest, current) };
 }
+
+/** Yesterday, when it was missed and the week's free day kept the whole streak through it; else null (a second
+ *  missed day in a week shortens it or ends it, and a Streak saver is offered instead: src/lib/play/saver.ts). */
+export function freeDayOf(practiceDays: Iterable<string>, today: string): string | null {
+  const before = [...practiceDays].filter((day) => day < today);
+  const yesterday = shift(today, -1);
+  if (before.includes(yesterday)) return null;
+  const kept = streaks(before, today).current;
+  return kept > 0 && kept === streaks(before, yesterday).current ? yesterday : null;
+}
+
+/** The key in student_settings.prefs that says the free day has been introduced (FreeDay.tsx). */
+export const FREE_DAY_SHOWN = "freeDayShown";

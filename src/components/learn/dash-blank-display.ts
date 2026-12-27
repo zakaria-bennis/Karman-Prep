@@ -90,9 +90,17 @@ export function displayDashes(text: string): string {
   );
 }
 
+/** "1980-81" and "1914-1918" with the dash of a range, as the graphs write it. One character for one. */
+const YEARS = /(?<![\d-])((?:1\d|20)\d\d)-(\d{4}|\d\d)(?![\d-])/g;
+const yearRanges = (text: string): string =>
+  text.replace(YEARS, (all, from: string, to: string) => {
+    const later = to.length === 4 ? to > from : to > from.slice(2) || to === "00";
+    return later ? `${from}–${to}` : all;
+  });
+
 /** Prose display text: split compounds joined, then dashes and hyphen blanks drawn. */
 export function displayProse(text: string): string {
-  return displayDashes(joinSplitCompounds(text));
+  return yearRanges(displayDashes(joinSplitCompounds(text)));
 }
 
 export interface BlankSegment {

@@ -430,7 +430,9 @@ def wetted(p, look=TURQUOISE, colour=0.45, value=0.62):
     c = base.links[0].from_socket if base.links else tuple(base.default_value)
     c = p.node("ShaderNodeHueSaturation", None, colour, value, 1.0, c).outputs[0]
     level = p.node("ShaderNodeSeparateXYZ", p.node("ShaderNodeNewGeometry").outputs["Position"]).outputs[2]
-    dry = p.node("ShaderNodeMapRange", level, 0.015, 0.085).outputs[0]
+    # waves have wetted the stones a hand high, in a ragged line
+    rag = p.node("ShaderNodeTexNoise", p.node("ShaderNodeNewGeometry").outputs["Position"], None, 7.0, 4.0).outputs[0]
+    dry = p.node("ShaderNodeMapRange", p.sum("SUBTRACT", level, p.sum("MULTIPLY", rag, 0.16)), 0.0, 0.05).outputs[0]
     c = p.mix(dry, p.mix(1.0, c, (0.40, 0.41, 0.43, 1), "MULTIPLY"), c)
     deep = p.sum("DIVIDE", p.sum("MULTIPLY", level, -1.0), 9.0)
     c = p.mix(1.0, c, p.ramp(deep, *look["left"]), "MULTIPLY")

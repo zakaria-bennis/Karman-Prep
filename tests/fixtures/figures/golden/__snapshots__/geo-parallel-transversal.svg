@@ -16,9 +16,11 @@
 <path d="M230.82 140.63 L227.82 134.63 L224.82 140.63" fill="none" stroke="var(--figure-ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" data-part="s">
 </path>
 <text x="200" y="292" text-anchor="middle" fill="var(--figure-ink)" font-size="15" font-family="inherit">Note: Figure not drawn to scale.</text>
-<text x="165.8" y="21.63" text-anchor="middle" fill="var(--figure-ink)" font-size="15" font-family="inherit" data-part="r">r</text>
-<text x="238.32" y="21.63" text-anchor="middle" fill="var(--figure-ink)" font-size="15" font-family="inherit" data-part="s">s</text>
-<text x="336.83" y="30.4" text-anchor="middle" fill="var(--figure-ink)" font-size="15" font-family="inherit" data-part="t">t</text>
-<text x="159.49" y="213.14" text-anchor="middle" fill="var(--figure-ink)" font-size="15" font-family="inherit" data-part="ax">x°</text>
-<text x="208.3" y="113.42" text-anchor="middle" fill="var(--figure-ink)" font-size="15" font-family="inherit" data-part="ay">y°</text>
+<text x="165.8" y="21.63" text-anchor="middle" fill="var(--figure-ink)" font-size="15" font-family="inherit" font-style="italic" data-part="r">r</text>
+<text x="238.32" y="21.63" text-anchor="middle" fill="var(--figure-ink)" font-size="15" font-family="inherit" font-style="italic" data-part="s">s</text>
+<text x="336.83" y="30.4" text-anchor="middle" fill="var(--figure-ink)" font-size="15" font-family="inherit" font-style="italic" data-part="t">t</text>
+<text x="159.49" y="213.14" text-anchor="middle" fill="var(--figure-ink)" font-size="15" font-family="inherit" data-part="ax">
+<tspan font-style="italic">x</tspan>°</text>
+<text x="208.3" y="113.42" text-anchor="middle" fill="var(--figure-ink)" font-size="15" font-family="inherit" data-part="ay">
+<tspan font-style="italic">y</tspan>°</text>
 </svg>

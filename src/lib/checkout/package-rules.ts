@@ -342,17 +342,11 @@ async function settle(
         if (!now || !ENDED.has(now)) {
           const why = error instanceof Error ? error.message : String(error);
           console.error(`[package] could not cancel ${row.stripe_subscription_id}: ${why}`);
-          // after a new SAT date no webhook is sent again: endKeptPlans tells the founder what is true
+          // the caller tells the founder, after its last try only (review of PR 406): the webhook's
+          // endPlanOrAlert, a guest claim's endLater, endKeptPlans; the payment page leaves it to
+          // the webhook. One email here would go out even when a retry then succeeds.
           if (from === "kept")
             throw new Error(`Stripe would not cancel ${row.stripe_subscription_id}: ${why}`);
-          await alertUntilSent(`plan-cancel:${row.stripe_subscription_id}`, "plan-cancel-failed", {
-            subject: `A plan to cancel after a ${bought} purchase`,
-            lines: [
-              `A student bought ${bought}, but their ${row.plan_id} plan could not be cancelled in Stripe.`,
-              "They keep every feature. Stripe will send the payment again and it will be retried.",
-              `Subscription ${row.stripe_subscription_id}. ${why}`,
-            ],
-          }).catch(() => {});
           throw error;
         }
       }

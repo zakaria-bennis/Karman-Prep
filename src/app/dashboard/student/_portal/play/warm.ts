@@ -24,7 +24,7 @@ const SETTLE_MS = 700;
 const held = new Map<string, { at: number; opening: Opening }>();
 let asked: number[] = [];
 
-/** What is asked of the server; null for what cannot be made ready (a curated set, picked mistakes). */
+/** What is asked of the server; null for what cannot be made ready (a curated set, picked mistakes, an exam's). */
 function aheadOf(request: PlayRequest): StartAhead | null {
   switch (request.kind) {
     case "set":
@@ -33,7 +33,7 @@ function aheadOf(request: PlayRequest): StartAhead | null {
     case "trial":
       return { kind: request.kind, scope: request.scope } as StartAhead;
     case "review":
-      return request.setId || request.questionIds
+      return request.setId || request.questionIds || request.exam
         ? null
         : { kind: "review", skillId: request.skillId };
     default:

@@ -1,8 +1,8 @@
 // /dev/exam-list: the real Exams page (ExamList.tsx) with a made-up student, for pictures and for
 // clicking through each state without an account. Invented scores only: the repository is public.
-//   ?s=open|last|week|tutor|class|free|pro|placement|running    the state (open is the default):
-//       open two of the week's three left, last one left, week none left, tutor a Cohort student,
-//       class a Cohort student on a class day
+//   ?s=open|last|week|fixed|tutor|class|free|pro|placement|running    the state (open is the default):
+//       open two of the week's three left, last one left, week none left, fixed none left and nothing
+//       to fix, tutor a Cohort student, class a Cohort student on a class day
 //   ?night=0                                                    light mode (dark is the default)
 //   ?first=1                                                    show the first-visit card again
 // Production builds return 404.

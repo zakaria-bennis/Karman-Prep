@@ -55,10 +55,9 @@ export function recentWin(
     today,
     WIN_DAYS
   );
-  if (up.length === 1) return `You brought ${up[0].name} up to Proficient.`;
-  if (up.length > 1)
-    return `You brought ${up.length} skills up to Proficient in the last few days.`;
-  if (data.streak >= 3) return `You've done the Challenge ${data.streak} days in a row.`;
+  if (up.length === 1) return `You brought ${up[0].name} up to Platinum.`;
+  if (up.length > 1) return `You brought ${up.length} skills up to Platinum in the last few days.`;
+  if (data.streak >= 3) return `You're on a ${data.streak} day streak.`;
   return null;
 }
 
@@ -84,8 +83,8 @@ export function studentEmail(
     minutes += takes;
   };
   if (examToday) add({ name: "Full-length exam", much: "2 hours 14 minutes" }, EXAM_MINUTES);
-  if (!data.today.dailyDone) add({ name: "Daily 10", much: "10 questions" }, DAILY_MINUTES);
   if (!data.today.challengeDone) add({ name: "Challenge", much: "2 questions" }, CHALLENGE_MINUTES);
+  if (!data.today.dailyDone) add({ name: "Daily 10", much: "10 questions" }, DAILY_MINUTES);
   for (const w of data.homework.work)
     if (w.from === 0 && w.state === "todo" && w.task && !w.task.locked)
       add({ name: w.name, much: w.much }, minutesOf(w));

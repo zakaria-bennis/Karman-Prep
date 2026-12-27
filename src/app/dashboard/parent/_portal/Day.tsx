@@ -8,7 +8,7 @@ import DidntLoad from "@/app/dashboard/student/_portal/DidntLoad";
 import { clock } from "@/app/dashboard/student/_portal/progressStats";
 import { outOf } from "@/components/portal-kit/format";
 import { Pill, Stat, Stats } from "@/components/portal-kit/kit";
-import { examOn, withEarly } from "@/lib/parent/today";
+import { examOn, mendedLine, withEarly } from "@/lib/parent/today";
 import { addDayKey } from "@/lib/dates/calendar-days";
 import { Empty, Piece } from "./bits";
 import { useChild, useParent } from "./context";
@@ -125,7 +125,7 @@ export function Day({ coming, onDay }: { coming: string | null; onDay: (day: str
                 <li key={s.label}>
                   <span>{s.label}</span>
                   <span className={styles.rowEnd}>
-                    {raised.has(s.label) && <Pill tone="good">Proficient</Pill>}
+                    {raised.has(s.label) && <Pill tone="good">Platinum</Pill>}
                     {/* one question on its own is never shown right or wrong */}
                     <b className={styles.rowCount}>
                       {s.answered >= COUNTED
@@ -144,6 +144,7 @@ export function Day({ coming, onDay }: { coming: string | null; onDay: (day: str
             {exam.before !== null && (
               <p className={styles.small}>{exam.before} on the one before</p>
             )}
+            {exam.mended && <p className={styles.dayNote}>{mendedLine(name, exam.mended)}</p>}
           </Piece>
         )}
         {r.tutorNote && (

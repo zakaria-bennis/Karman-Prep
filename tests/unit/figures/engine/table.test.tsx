@@ -170,6 +170,22 @@ describe("tables", () => {
       ],
     });
     expect(mixed.rows.map((r) => r[0].align)).toEqual(["decimal", "left"]);
+    // among values, words stand where the numbers do ("4,400 to 4,500" under "2,100")
+    const values = layoutTable({
+      ...twoWay,
+      parts: [
+        {
+          kind: "table",
+          id: "t1",
+          header: ["Site", "Age"],
+          rows: [
+            ["Cave", "2,100"],
+            ["Shore", "4,400 to 4,500"],
+          ],
+        },
+      ],
+    });
+    expect(values.rows.map((r) => r[1].align)).toEqual(["decimal", "center"]);
   });
 
   it("blankCorner leaves the top-left header cell empty", () => {
@@ -259,8 +275,7 @@ describe("tables", () => {
       Object.defineProperty(frame, key, { configurable: true, get: () => size[key] });
     act(() => void fireEvent.scroll(frame));
     expect(fade("right")).toBe("true");
-    expect(line()!.getAttribute("data-shown")).toBe("true");
-    expect(line()!.textContent).toContain("Swipe for more columns");
+    expect(line()!.textContent).toContain("Swipe for more columns →");
     expect([thumb.style.left, thumb.style.width]).toEqual(["0%", "50%"]);
     const title = container.querySelector<HTMLElement>("caption > span")!;
     expect(title.className).toContain("sticky");
@@ -269,7 +284,8 @@ describe("tables", () => {
     act(() => void fireEvent.scroll(frame));
     expect(fade("right")).toBe("false");
     // At the last column the line goes quiet but keeps its room, so the table never jumps.
-    expect(line()!.getAttribute("data-shown")).toBe("false");
+    // at the last column it points back
+    expect(line()!.textContent).toContain("← Swipe for more columns");
     expect(thumb.style.left).toBe("50%");
     expect(container.querySelector("figure")!.hasAttribute("data-scrolled")).toBe(true);
     // The note stays in view the same way.

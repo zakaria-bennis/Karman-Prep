@@ -201,7 +201,8 @@ for (const [size, width, height, mode] of [
     await page.waitForTimeout(1500);
     const before = await page.evaluate(() => scrollY);
     await page.locator("#ks > .theme").click();
-    await page.waitForTimeout(1900);
+    // the page follows when the switch's sun is covered (src/components/shared/skyTime.ts)
+    await page.waitForTimeout(4500);
     const after = await page.evaluate(() => ({
       y: scrollY,
       mode: document.getElementById("ks").dataset.mode,
@@ -211,7 +212,7 @@ for (const [size, width, height, mode] of [
       `${name}: the switch flips the mode and the page stays put (${before} to ${after.y})`
     );
     await page.locator("#ks > .theme").click();
-    await page.waitForTimeout(400);
+    await page.waitForTimeout(4500);
   }
   if (size === "desktop" && mode === "light") {
     say(

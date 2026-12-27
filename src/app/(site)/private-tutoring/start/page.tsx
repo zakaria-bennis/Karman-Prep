@@ -13,7 +13,7 @@ import { section } from "@/lib/marketing/site-copy";
 
 export const metadata = pageMeta(
   ROUTES.privateStart,
-  "Karman Prep: Choose a private package",
+  "Choose a private SAT tutoring package | Karman Prep",
   `${PRIVATE_PACKAGES.map((p) => `${p.name}, ${p.hours} one-hour sessions for ${F[p.id === "private-10" ? "small" : "large"].price}`).join(", or ")}. Buy a package now, or book a free call first.`
 );
 

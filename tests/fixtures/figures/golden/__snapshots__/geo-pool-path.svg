@@ -18,6 +18,8 @@
 <text x="200" y="292" text-anchor="middle" fill="var(--figure-ink)" font-size="15" font-family="inherit">Note: Figure not drawn to scale.</text>
 <text x="200.32" y="40.68" text-anchor="middle" fill="var(--figure-ink)" font-size="15" font-family="inherit" data-part="path">concrete path</text>
 <text x="200" y="143.25" text-anchor="middle" fill="var(--figure-ink)" font-size="15" font-family="inherit" data-part="poolName">pool</text>
-<text x="311.33" y="43.85" text-anchor="middle" fill="var(--figure-ink)" font-size="15" font-family="inherit" data-part="dx1">x ft</text>
-<text x="64.4" y="165.93" text-anchor="middle" fill="var(--figure-ink)" font-size="15" font-family="inherit" data-part="dx2">x ft</text>
+<text x="311.33" y="43.85" text-anchor="middle" fill="var(--figure-ink)" font-size="15" font-family="inherit" data-part="dx1">
+<tspan font-style="italic">x</tspan> ft</text>
+<text x="64.4" y="165.93" text-anchor="middle" fill="var(--figure-ink)" font-size="15" font-family="inherit" data-part="dx2">
+<tspan font-style="italic">x</tspan> ft</text>
 </svg>

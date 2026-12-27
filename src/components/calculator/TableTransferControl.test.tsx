@@ -160,7 +160,11 @@ it("TR-93 a Math table keeps 40 px of room in its top-right corner for the butto
   const heads = [...container.querySelectorAll("thead th")];
   // The heading keeps the room on both sides, so it stays centered over its column (founder,
   // 2026-12-20).
-  expect(heads.map((th) => th.classList.contains("px-10"))).toEqual([false, true]);
+  // 2.5rem is 40 px; a tight table gives that room above the heading instead (table-fit.ts).
+  expect(heads.map((th) => th.classList.contains("px-[var(--table-corner,2.5rem)]"))).toEqual([
+    false,
+    true,
+  ]);
   expect(container.querySelector("figure")?.classList.contains("relative")).toBe(true);
 });
 

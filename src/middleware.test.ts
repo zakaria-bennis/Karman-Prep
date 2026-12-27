@@ -178,6 +178,18 @@ it("lets calendar apps fetch a feed link without signing in, in both launch mode
   }
 });
 
+it("lets a player fetch a film with its pass alone, since the sign-in runs out while it plays", async () => {
+  vi.stubEnv("NEXT_PUBLIC_KARMAN_LAUNCHED", "true");
+  vi.stubEnv("NODE_ENV", "production");
+  const { karmanAuth: middleware } = await import("./middleware");
+  const protect = vi.fn();
+  const auth = Object.assign(vi.fn().mockResolvedValue({ userId: null }), { protect });
+  const run = middleware as unknown as (a: typeof auth, request: NextRequest) => Promise<Response>;
+  const filmPath = "/api/lessons/film/k3v9x2ab.0a1b2c3d.mp4.1.pass";
+  await run(auth, new NextRequest("https://karmanprep.com" + filmPath));
+  expect(protect).not.toHaveBeenCalled();
+});
+
 it("after launch, serves marketing pages without Clerk, sends www home and retires /coming-soon", async () => {
   vi.stubEnv("NEXT_PUBLIC_KARMAN_LAUNCHED", "true");
   vi.stubEnv("NODE_ENV", "production");

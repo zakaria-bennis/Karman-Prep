@@ -11,6 +11,7 @@ import {
   buildSystemPrompt,
   buildUserPrompt,
   isAfterHours,
+  type ChatAssistantInput,
 } from "./model";
 import { MARCH_PROGRAM, formatPrice } from "@/lib/marketing/offer";
 
@@ -83,8 +84,8 @@ describe("the prompt", () => {
     expect(system.endsWith("FACTS GO HERE")).toBe(true);
   });
 
-  it("shows the model a sent question with its choices and both answers", () => {
-    const user = buildUserPrompt({
+  it("teaches from a sent question's checked answer, and says so when there is none", () => {
+    const sent = {
       studentFirstName: "Maya",
       tutorFirstName: "Jordan",
       thread: [{ from: "tutor", text: "How did the time trial feel?" }],
@@ -94,15 +95,20 @@ describe("the prompt", () => {
         section: "Math",
         prompt: "What is the final price?",
         choices: ["$38", "$40", "$42", "$45"],
-        studentAnswer: "A",
-        correctAnswer: "B",
       },
-    });
-    expect(user).toContain("Tutor: How did the time trial feel?");
-    expect(user).toContain("B. $40");
-    expect(user).toContain("The student chose A.");
-    expect(user).toContain("The right choice is B.");
-    expect(user).toContain("sent the question with no words");
+    } satisfies ChatAssistantInput;
+    const open = buildUserPrompt(sent);
+    expect(open).toContain("Tutor: How did the time trial feel?");
+    expect(open).toContain("B. $40");
+    expect(open).toContain("There is no checked answer");
+    expect(open).toContain("sent the question with no words");
+    const known = "On this skill: takes the percent of the wrong price";
+    const brief = "Question:\nWhat is the final price?\n\nCorrect answer: B";
+    const told = buildUserPrompt({ ...sent, known, question: { ...sent.question, brief } });
+    expect(told).toContain("with its checked answer");
+    expect(told).toContain("Correct answer: B");
+    expect(told).toContain(known);
+    expect(told).not.toContain("There is no checked answer");
   });
 });
 

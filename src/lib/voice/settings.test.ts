@@ -6,18 +6,10 @@ import {
   RATE,
   secondsForEveryone,
   toWav,
-  voiceOn,
   wavSeconds,
 } from "./settings";
 
-const on = { QUESTION_VOICE: "on", QUESTION_ASK: "on", AI_API_KEY: "k" };
-
-describe("the switch and the minutes", () => {
-  it("is on only with the ask bar, and only when said", () => {
-    expect(voiceOn(on)).toBe(true);
-    for (const off of [{ QUESTION_VOICE: "" }, { QUESTION_ASK: "" }, { AI_API_KEY: "" }])
-      expect(voiceOn({ ...on, ...off })).toBe(false);
-  });
+describe("the minutes", () => {
   it("is an hour a month with the full tutor and none on Free, with a top for the day", () => {
     expect(monthlySeconds("pro")).toBe(3600);
     expect(monthlySeconds("cohort")).toBe(3600);

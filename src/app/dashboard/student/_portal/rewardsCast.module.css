@@ -71,7 +71,8 @@
   inset: 0;
   padding: 3.5px;
   border-radius: inherit;
-  background: conic-gradient(var(--p2) calc(var(--far) * 1%), transparent 0);
+  /* how far along a character is: the Silver level's blue, like every ring and bar (founder, 2026-12-24) */
+  background: conic-gradient(var(--level-silver) calc(var(--far) * 1%), transparent 0);
   -webkit-mask:
     linear-gradient(#000 0 0) content-box,
     linear-gradient(#000 0 0);

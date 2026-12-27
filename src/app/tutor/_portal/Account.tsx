@@ -8,7 +8,8 @@
 import { useCallback, useEffect, useState } from "react";
 import lib from "@/app/dashboard/student/_portal/library.module.css";
 import settings from "@/app/dashboard/student/_portal/settings.module.css";
-import { Group, Pick, Row, Say, Seg } from "@/app/dashboard/student/_portal/settingsControls";
+import { SkySwitch } from "@/components/shared/SkySwitch";
+import { Group, Pick, Row, Say } from "@/app/dashboard/student/_portal/settingsControls";
 import { useSignOut } from "@/app/dashboard/student/_portal/useSignOut";
 import kit from "@/components/portal-kit/kit.module.css";
 import { AccountLinks } from "./AccountLinks";
@@ -122,15 +123,9 @@ export default function Account({
             <small>{staff ? "Karman tutor" : "Tutor plan"}</small>
           </section>
           <Group>
-            <Seg
-              label="Look"
-              value={dark ? "dark" : "light"}
-              onChange={(v) => onDark(v === "dark")}
-              options={[
-                { value: "light", label: "Light" },
-                { value: "dark", label: "Dark" },
-              ]}
-            />
+            <Row name={dark ? "Dark" : "Light"}>
+              <SkySwitch dark={dark} onDark={onDark} />
+            </Row>
             {/* what a phone's bar has no room for */}
             {(staff ? (["pay"] as const) : (["homework", "code"] as const)).map((page) => (
               <button key={page} type="button" className={s.to} onClick={() => onGo({ page })}>

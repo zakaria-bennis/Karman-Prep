@@ -5,6 +5,7 @@ import type { PlayForm, PlayResult } from "@/lib/play/types";
 import type { SkillLevel } from "@/lib/levels/rules";
 import type { TrialRoundResult, TrialStart } from "@/lib/student/time-trial";
 import type { TimedAnswer } from "@/lib/quiz/answer-times";
+import type { HintsGiven } from "@/lib/hints/hints";
 import type { StudentQuizQuestion, StudentQuizReview } from "@/types/quiz";
 
 export type RunKind =
@@ -116,6 +117,8 @@ export type RunRecord = {
   startedAt: string;
   completedAt: string | null;
   result: RunResult | null;
+  /** Hints opened, by question id. */
+  hintsTaken?: Record<string, number>;
 };
 
 export type RunReview = StudentQuizReview & { questionId: string };
@@ -156,6 +159,8 @@ export type RunView = {
   /** A skill set's question put right by a Second chance (form.play.rescued): a set reopened
    *  after a reload shows it put right and never offers another. */
   rescued?: string;
+  /** The open question's hints, when the student has opened any (run-hints.ts): still open after a reload. */
+  hints?: Record<string, HintsGiven>;
   /** Time trial: the round's pace and the accuracy it asks for, for its placard; `waiting` until Start. */
   trial?: { multiplier: number; bar: number; waiting?: true };
   /** The server's clock when this view was sent (a time trial's start and resume): the device

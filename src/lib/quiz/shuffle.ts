@@ -154,9 +154,19 @@ const MENTION = new RegExp(
  *  letter changed to the one shown. All letters change at once, so A to B and B to A never run
  *  into each other. A bare capital in a sentence ("A student...") and a letter inside a function,
  *  such as P(A), are left alone. */
-export function remapLetterMentions(text: string, display: Readonly<Record<string, string>>) {
+export function remapLetterMentions(
+  text: string,
+  display: Readonly<Record<string, string>>,
+  /** A guide's lists never pair up with anything, so they are read from the top again. */
+  sorted = false
+) {
   if (!text) return text;
   const swap = (s: string) => s.replace(/[A-D]/g, (l) => (has(display, l) ? display[l] : l));
+  // "choices A and C" can become "C and A"
+  const inOrder = (s: string) => {
+    const letters = (s.match(/[A-D]/g) ?? []).sort();
+    return s.replace(/[A-D]/g, () => letters.shift()!);
+  };
   return text.replace(
     MENTION,
     (
@@ -172,13 +182,54 @@ export function remapLetterMentions(text: string, display: Readonly<Record<strin
       bareBefore?: string,
       bare?: string
     ) => {
-      if (named !== undefined) return named + swap(list ?? "");
+      if (named !== undefined)
+        return named + (sorted ? inOrder(swap(list ?? "")) : swap(list ?? ""));
       if (lone !== undefined) return `${before ?? ""}(${swap(lone)})`;
       if (starts !== undefined) return `${lineStart ?? ""}${indent ?? ""}${swap(starts)}${mark}`;
       if (bare !== undefined) return (bareBefore ?? "") + swap(bare);
       return all;
     }
   );
+}
+
+/** A guide (src/lib/explanations/guide.ts) for the letters shown: what is said, the choice each part is in,
+ *  the choices ruled out, and why each one is wrong. */
+function guideForDisplay(p: Record<string, unknown>, map: LetterMap): unknown {
+  const letter = (l: unknown) => (typeof l === "string" ? toDisplay(map, l) : l);
+  const say = (v: unknown) =>
+    typeof v === "string" ? remapLetterMentions(v, map.display, true) : v;
+  const keyed = (v: unknown) =>
+    v && typeof v === "object"
+      ? Object.fromEntries(Object.entries(v).map(([l, x]) => [toDisplay(map, l), x]))
+      : v;
+  const rows = (v: unknown, change: (x: Record<string, unknown>) => Record<string, unknown>) =>
+    Array.isArray(v) ? v.map((x) => (x && typeof x === "object" ? { ...x, ...change(x) } : x)) : v;
+  return {
+    ...p,
+    next: say(p.next),
+    ...(p.kinds ? { kinds: keyed(p.kinds) } : {}),
+    parts:
+      p.parts && typeof p.parts === "object"
+        ? Object.fromEntries(
+            Object.entries(p.parts as Record<string, Record<string, unknown>>).map(([id, part]) => [
+              id,
+              part && "in" in part ? { ...part, in: letter(part.in) } : part,
+            ])
+          )
+        : p.parts,
+    wrong: rows(p.wrong, (w) => ({
+      answer: letter(w.answer),
+      say: say(w.say),
+      ...(w.kinds ? { kinds: keyed(w.kinds) } : {}),
+    })),
+    steps: rows(p.steps, (s) => ({
+      say: say(s.say),
+      ...(s.lead ? { lead: say(s.lead) } : {}),
+      ...(Array.isArray(s.out) ? { out: s.out.map(letter) } : {}),
+      ...(s.kinds ? { kinds: keyed(s.kinds) } : {}),
+    })),
+    ...(p.calculator ? { calculator: rows(p.calculator, (c) => ({ why: say(c.why) })) } : {}),
+  };
 }
 
 /** An explanation in parts (src/lib/explanations/schema.ts) for the letters shown: its few words on
@@ -196,11 +247,19 @@ function partsForDisplay(parts: unknown, map: LetterMap): unknown {
         )
       : list;
   const p = parts as Record<string, unknown>;
+  if (p.v === 2) return guideForDisplay(p, map);
   return {
     ...p,
     short: say(p.short),
     ...("tip" in p ? { tip: say(p.tip) } : {}),
     steps: each(p.steps, ["title", "text"]),
+    ...(Array.isArray(p.missed)
+      ? {
+          missed: (each(p.missed, ["text"]) as Record<string, unknown>[]).map((m) =>
+            m && typeof m.answer === "string" ? { ...m, answer: toDisplay(map, m.answer) } : m
+          ),
+        }
+      : {}),
     ...("calculator" in p ? { calculator: each(p.calculator, ["why"]) } : {}),
     ...(p.wrong && typeof p.wrong === "object"
       ? {

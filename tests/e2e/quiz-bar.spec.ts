@@ -182,7 +182,7 @@ async function startQuiz(page: Page, look: Look, touch: boolean) {
   await resize(page, 390, 844);
   await page.goto(`/dashboard/student?page=library&night=${look === "dark" ? 1 : 0}`);
   const press = (l: ReturnType<Page["locator"]>) => (touch ? l.tap() : l.click());
-  await press(page.locator("[data-ready]").getByRole("button", { name: /^Math/ }).first());
+  await press(page.locator("[data-ready]").getByRole("button", { name: "Full library, Math" }));
   await press(page.getByRole("button", { name: "Practice", exact: true }));
   await press(page.getByRole("button", { name: /^Endless/ }).first());
   await press(page.getByRole("button", { name: /^Start endless/ }).first());

@@ -358,7 +358,7 @@
   min-height: 54px;
   margin-top: 2px;
   border: 0;
-  border-radius: 27px;
+  border-radius: 14px;
   background: var(--brand-go);
   color: var(--brand-on-go);
   font: 750 18px/1 var(--font-hanken, system-ui);

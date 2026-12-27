@@ -7,7 +7,7 @@ import { liveWords } from "@/lib/live-words/load";
 
 export const metadata = pageMeta(
   ROUTES.faq,
-  "Karman Prep: FAQ",
+  "SAT prep questions, answered | Karman Prep",
   "Answers about Karman's SAT prep: price, deposit, plans, classes, missed sessions, the guarantee and how to claim it."
 );
 

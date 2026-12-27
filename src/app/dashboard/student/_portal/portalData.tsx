@@ -45,12 +45,12 @@ export function useToday(): Date {
   return useMemo(() => dayStart(day), [day]);
 }
 
-/** Days in a row with the challenge question answered. */
+/** The one streak: a finished task a day keeps it (src/lib/student/streak.ts). */
 export function useStreak(): number {
   return useContext(Ctx)?.streak ?? STREAK;
 }
 
-/** The longest run of days the student has kept the challenge going (14 on the design page). */
+/** The longest the student has kept it (14 on the design page). */
 export function useBestStreak(): number {
   return useContext(Ctx)?.bestStreak ?? 14;
 }

@@ -1,0 +1,157 @@
+{
+  "name": "Structure",
+  "title": "Fallen leaves",
+  "subject": "reading",
+  "skill": "rw-text-structure",
+  "text": "Which choice best describes the overall structure of the text?",
+  "extra": {
+    "passage": "For years, gardeners in the town of Pell were told to rake up every fallen leaf, since a bare lawn was thought to be a healthy one. Ecologist Noor Haddad has seen what happens when the leaves are left alone. Beetles and moths spend the winter beneath them, and in spring, birds that feed on those insects return in larger numbers. Haddad does not suggest giving up the rake entirely. A thick, wet layer can smother grass, she notes, so she advises moving leaves off the lawn and under shrubs and trees.",
+    "passage_intro": null
+  },
+  "choices": [
+    "It describes a researcher's findings, explains how she reached them, and then corrects a common practice.",
+    "It presents a common practice, describes findings that call it into question, and then offers a middle course.",
+    "It introduces two opposing views of a practice and then explains why neither of them is correct.",
+    "It presents a common practice, describes findings that call it into question, and then urges readers to abandon it."
+  ],
+  "correct": "B",
+  "picked": "D",
+  "guide": {
+    "v": 2,
+    "parts": {
+      "p1": {
+        "in": "text",
+        "words": "For years, gardeners in the town of Pell were told to rake up every fallen leaf, since a bare lawn was thought to be a healthy one."
+      },
+      "p2": {
+        "in": "text",
+        "words": "Ecologist Noor Haddad has seen what happens when the leaves are left alone. Beetles and moths spend the winter beneath them, and in spring, birds that feed on those insects return in larger numbers."
+      },
+      "p3": {
+        "in": "text",
+        "words": "Haddad does not suggest giving up the rake entirely. A thick, wet layer can smother grass, she notes, so she advises moving leaves off the lawn and under shrubs and trees."
+      },
+      "a1": {
+        "in": "A",
+        "words": "It describes a researcher's findings"
+      },
+      "a2": {
+        "in": "A",
+        "words": "explains how she reached them"
+      },
+      "b1": {
+        "in": "B",
+        "words": "It presents a common practice"
+      },
+      "b2": {
+        "in": "B",
+        "words": "describes findings that call it into question"
+      },
+      "b3": {
+        "in": "B",
+        "words": "offers a middle course"
+      },
+      "c2": {
+        "in": "C",
+        "words": "explains why neither of them is correct"
+      },
+      "d1": {
+        "in": "D",
+        "words": "It presents a common practice"
+      },
+      "d2": {
+        "in": "D",
+        "words": "describes findings that call it into question"
+      },
+      "d3": {
+        "in": "D",
+        "words": "urges readers to abandon it"
+      }
+    },
+    "wrong": [
+      {
+        "answer": "A",
+        "say": "Choice A puts the findings first, but the text opens with {1:a common practice}. The text also never explains how Haddad reached the findings.",
+        "tint": {
+          "p1": 1,
+          "a1": "no",
+          "a2": "no"
+        }
+      },
+      {
+        "answer": "C",
+        "say": "The first part of choice C could describe the old advice and Haddad's findings, but the second part is false. The text questions raking up every leaf and never says that Haddad's findings are incorrect.",
+        "tint": {
+          "p1": 1,
+          "p2": 2,
+          "c2": "no"
+        }
+      },
+      {
+        "answer": "D",
+        "say": "The first two parts of choice D match the text, but the third part does not. Haddad “does not suggest giving up the rake entirely” and still wants leaves moved off the lawn.",
+        "tint": {
+          "p1": 1,
+          "p2": 2,
+          "p3": 3,
+          "d1": 1,
+          "d2": 2,
+          "d3": "no"
+        }
+      }
+    ],
+    "steps": [
+      {
+        "lead": "Split the text into parts",
+        "say": "The text opens with {1:a common practice}, raking up every fallen leaf. The text then presents {2:findings} that insects and birds benefit from the leaves, and ends with {3:advice} to move the leaves off the lawn and under shrubs and trees.",
+        "tint": {
+          "p1": 1,
+          "p2": 2,
+          "p3": 3
+        }
+      },
+      {
+        "lead": "Match the first part",
+        "say": "The text opens with {1:a common practice}, so choices B and D match. Choice A opens with findings, but the findings come second in the text, so choice A is out.",
+        "out": ["A"],
+        "tint": {
+          "p1": 1,
+          "a1": "no",
+          "b1": 1,
+          "d1": 1
+        }
+      },
+      {
+        "lead": "Match the second part",
+        "say": "Haddad's {2:findings} show that insects and birds benefit from fallen leaves, so raking up every leaf may do harm. Choices B and D match. Choice C is out, because the text never says that two views are both incorrect.",
+        "out": ["A", "C"],
+        "tint": {
+          "p1": 1,
+          "p2": 2,
+          "b1": 1,
+          "b2": 2,
+          "c2": "no",
+          "d1": 1,
+          "d2": 2
+        }
+      },
+      {
+        "lead": "Match the third part",
+        "say": "Haddad still wants leaves moved off the lawn, so she does not urge readers to abandon raking, and choice D is out. Her {3:advice} is a middle course: clear the lawn, but keep the leaves under shrubs and trees. Choice B is correct.",
+        "out": ["A", "C", "D"],
+        "tint": {
+          "p1": 1,
+          "p2": 2,
+          "p3": 3,
+          "b1": 1,
+          "b2": 2,
+          "b3": 3,
+          "d1": 1,
+          "d2": 2,
+          "d3": "no"
+        }
+      }
+    ],
+    "next": "Split each long choice into parts and check each part against the text, in order. One part that is false or out of order rules out the whole choice."
+  }
+}

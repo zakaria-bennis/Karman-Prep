@@ -1,46 +1,45 @@
 "use client";
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import type { ExplainedQuestion } from "@/lib/explanations/from-text";
 import type { StudentQuizReview } from "@/types/quiz";
 import MathText from "../MathText";
 import { raisePowers } from "@/lib/quiz/tidy-math";
 import { AskBar } from "./explain/AskBar";
 import type { AskAbout } from "./explain/ask-state";
-import { CalculatorWalk } from "./explain/CalculatorWalk";
-import {
-  ExplainedProvider,
-  FOR_CALCULATOR,
-  FOR_STEPS,
-  useExplained,
-  useExplainedQuestion,
-  type Explained,
-} from "./explain/explained";
-import view from "./explain/explain.module.css";
-import { ShortView } from "./explain/ShortView";
-import { Walk } from "./explain/Walk";
+import { ExplainedProvider, useExplained, useExplainedQuestion } from "./explain/explained";
+import { Panel } from "./explain/Panel";
 import { ExplanationBody } from "./ExplanationBody";
 import { ExplanationFigure } from "./ExplanationFigure";
+import { YourWork } from "./work/YourWork";
+import type { WorkCheck } from "./work/work-state";
 import styles from "./pane.module.css";
 
 /** What an explanation needs of its question: a quiz's, or the Mistake Log's. */
 export type ExplanationQuestion = ExplainedQuestion & { id: string };
 
-/** The explanation after grading (instant mode) or in review (locked mode): short, drawn for its type
- *  of question, with the full steps closed under it (founder, 2026-12-22). `action` sits at the top right
- *  (the second chance, after a miss). Under it come the ask bar, whatever the host puts `after` that,
- *  and the `footer` that closes it (Send to tutor). */
+/** The explanation after grading (instant mode) or in review (locked mode). `beside` when it has a pane to
+ *  itself next to the question; anywhere else it runs on under it. `action` is the second chance, after a
+ *  miss; `after` is "Try one like it"; `footer` is Send to tutor. */
 export function Explanation({
   q,
   review,
+  beside = false,
   action,
   ask,
+  work,
+  twice = false,
   after,
   footer,
 }: {
   q: ExplanationQuestion;
   review: StudentQuizReview;
+  beside?: boolean;
   action?: ReactNode;
   ask?: AskAbout;
+  /** "Check my work", when there is work to check. */
+  work?: WorkCheck;
+  /** This is their second miss on the same idea: the tutor speaks first. */
+  twice?: boolean;
   after?: ReactNode;
   footer?: ReactNode;
 }) {
@@ -51,69 +50,37 @@ export function Explanation({
   return (
     <ExplainedProvider value={explained}>
       <section aria-label="Explanation" className={styles.explanation} data-ink-block="explanation">
-        {action ? (
-          <div className={styles.explanationHead}>
-            <h3 className={styles.explanationTitle}>Explanation</h3>
-            {action}
-          </div>
-        ) : (
-          <h3 className={styles.explanationTitle}>Explanation</h3>
-        )}
-        <div className={view.view}>
-          <ExplanationFigure spec={review.explanation_figure} />
-          {explained ? (
-            <Drawn key={`view-${q.id}`} explained={explained} />
-          ) : (
-            <Plain q={q} review={review} />
-          )}
-          {ask && <AskBar key={`ask-${q.id}`} about={ask} missed={review.isCorrect === false} />}
-          {after}
-          {footer}
-        </div>
+        <Panel
+          key={q.id}
+          flow={!beside}
+          figure={
+            explained?.guide.stages.length ? null : (
+              <ExplanationFigure spec={review.explanation_figure} />
+            )
+          }
+          action={action}
+          work={work && <YourWork key={`work-${q.id}`} work={work} explained={!!explained} />}
+          again={after}
+          ask={
+            ask && (
+              <AskBar
+                key={`ask-${q.id}`}
+                about={ask}
+                missed={!review.isCorrect}
+                stuck={
+                  twice && !review.isCorrect
+                    ? (explained?.guide.steps ?? []).map((s) => s.lead ?? null)
+                    : undefined
+                }
+              />
+            )
+          }
+          footer={footer}
+        >
+          {!explained && <Plain q={q} review={review} />}
+        </Panel>
       </section>
     </ExplainedProvider>
-  );
-}
-
-/** The short view, the calculator when the answer is worked on it, and the full steps, closed. */
-function Drawn({ explained }: { explained: Explained }) {
-  const { view: v, open, setOpen, setStop } = explained;
-  const [keys, setKeys] = useState({ open: false, stop: 0 });
-  const walked = v.calculator.length > 0;
-  return (
-    <>
-      {/* worked on the calculator, the lines worked by hand stay closed under it */}
-      <ShortView short={walked ? { ...v.short, work: [] } : v.short} />
-      {walked && (
-        <CalculatorWalk lines={v.calculator} onStart={() => explained.raise(FOR_CALCULATOR)} />
-      )}
-      <div>
-        {v.stops.length > 0 && (
-          <Walk
-            name={walked ? "By hand" : "Step by step"}
-            stops={v.stops}
-            words={v.words}
-            open={open}
-            stop={explained.stop ?? 0}
-            onOpen={setOpen}
-            onStop={setStop}
-          />
-        )}
-        {!walked && v.calculatorStops.length > 0 && (
-          <Walk
-            name="On the calculator"
-            stops={v.calculatorStops}
-            open={keys.open}
-            stop={keys.stop}
-            onOpen={(o) => {
-              setKeys((k) => ({ ...k, open: o }));
-              if (o) explained.raise(FOR_STEPS);
-            }}
-            onStop={(stop) => setKeys((k) => ({ ...k, stop }))}
-          />
-        )}
-      </div>
-    </>
   );
 }
 
@@ -125,6 +92,7 @@ function Plain({ q, review }: { q: ExplanationQuestion; review: StudentQuizRevie
   > | null;
   return (
     <div>
+      <ExplanationFigure spec={review.explanation_figure} />
       {review.explanation_text && <ExplanationBody q={q} text={review.explanation_text} />}
       {perChoice &&
         q.answer_format === "multiple_choice" &&

@@ -7,6 +7,7 @@
 import type { PortalData } from "@/lib/portal/data";
 import type { RealWork } from "@/lib/portal/homework";
 import { readStudyChoice } from "@/lib/portal/study-choice";
+import type { Mended } from "@/lib/exams/held";
 import { between } from "@/lib/portal/progress";
 import { dayStart } from "@/lib/dates/calendar-days";
 import { studyChoice } from "@/lib/study-plan/student";
@@ -75,14 +76,14 @@ export function dayView(data: Read, today: string, day: string = today): DayView
       EXAM_MINUTES
     );
   add(
-    { id: "daily", name: "Daily 10", much: "10 questions", kind: mixed, sort: "daily" },
-    dailyDone ? "done" : "todo",
-    DAILY_MINUTES
-  );
-  add(
     { id: "challenge", name: "Challenge", much: "2 questions", kind: mixed, sort: "challenge" },
     challengeDone ? "done" : "todo",
     CHALLENGE_MINUTES
+  );
+  add(
+    { id: "daily", name: "Daily 10", much: "10 questions", kind: mixed, sort: "daily" },
+    dailyDone ? "done" : "todo",
+    DAILY_MINUTES
   );
   for (const { id, name, much, kind, sort, ...w } of work) {
     const late = w.from < 0 && w.state === "missing";
@@ -136,12 +137,17 @@ export function examOn(
   student: Pick<PortalData["student"], "exams" | "days">,
   today: string,
   day: string
-): { score: number; before: number | null; best: boolean } | null {
+): { score: number; before: number | null; best: boolean; mended?: Mended } | null {
   const at = student.days + between(today, day);
   const sorted = [...student.exams].sort((a, b) => a.day - b.day);
   const i = sorted.findLastIndex((e) => e.day === at);
   if (i < 0) return null;
   const earlier = sorted.slice(0, i).map((e) => e.score);
-  const { score } = sorted[i];
-  return { score, before: earlier.at(-1) ?? null, best: earlier.every((s) => score > s) };
+  const { score, mended } = sorted[i];
+  const best = earlier.every((s) => score > s);
+  return { score, before: earlier.at(-1) ?? null, best, mended };
 }
+
+/** The one sentence about an old mistake: the skill and the count, never what the mistake was. */
+export const mendedLine = (name: string, { name: skill, total }: Mended) =>
+  `${total} of ${total} right on ${skill}, where ${name} used to make a mistake.`;

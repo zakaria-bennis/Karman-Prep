@@ -1,0 +1,149 @@
+{
+  "name": "Purpose",
+  "title": "Maps and north",
+  "subject": "reading",
+  "skill": "rw-main-purpose",
+  "text": "Which choice best states the main purpose of the text?",
+  "extra": {
+    "passage": "Most maps we see put north at the top, and it is easy to assume that a map simply has to work that way. Nothing in nature requires it. Many medieval European maps put east at the top, and many early Islamic maps put south there. Each arrangement made sense to the people who used it. North at the top is a habit we have inherited, not a fact about the world.",
+    "passage_intro": null
+  },
+  "choices": [
+    "To explain why medieval European mapmakers put east at the top of their maps",
+    "To argue that mapmakers should stop putting north at the top of maps",
+    "To compare the accuracy of maps made in different parts of the world",
+    "To show that a familiar feature of maps is a custom rather than a necessity"
+  ],
+  "correct": "D",
+  "picked": "B",
+  "guide": {
+    "v": 2,
+    "parts": {
+      "north": {
+        "in": "text",
+        "words": "put north at the top"
+      },
+      "nature": {
+        "in": "text",
+        "words": "Nothing in nature requires it."
+      },
+      "maps": {
+        "in": "text",
+        "words": "Many medieval European maps put east at the top, and many early Islamic maps put south there. Each arrangement made sense to the people who used it."
+      },
+      "top": {
+        "in": "text",
+        "words": "North at the top"
+      },
+      "habit": {
+        "in": "text",
+        "words": "a habit we have inherited"
+      },
+      "fact": {
+        "in": "text",
+        "words": "not a fact about the world"
+      },
+      "a1": {
+        "in": "A",
+        "words": "To explain why"
+      },
+      "b1": {
+        "in": "B",
+        "words": "should stop putting north at the top of maps"
+      },
+      "c1": {
+        "in": "C",
+        "words": "To compare the accuracy of maps"
+      },
+      "d1": {
+        "in": "D",
+        "words": "a familiar feature of maps"
+      },
+      "d2": {
+        "in": "D",
+        "words": "a custom"
+      },
+      "d3": {
+        "in": "D",
+        "words": "rather than a necessity"
+      }
+    },
+    "wrong": [
+      {
+        "answer": "A",
+        "say": "The European maps are only one example. The main point is that north at the top is {2:a habit} and {3:not a fact about the world}. The text also never explains why medieval mapmakers put east at the top.",
+        "tint": {
+          "a1": "no",
+          "habit": 2,
+          "fact": 3
+        }
+      },
+      {
+        "answer": "B",
+        "say": "The text says that a map does not have to put north at the top, but never says that mapmakers should stop. Choice B turns {2:a habit} into a mistake that someone has to fix.",
+        "tint": {
+          "b1": "no",
+          "habit": 2,
+          "fact": 3
+        }
+      },
+      {
+        "answer": "C",
+        "say": "The text mentions maps from different places, but never says which maps were more accurate. The maps are compared only by the direction at the top.",
+        "tint": {
+          "c1": "no",
+          "habit": 2,
+          "fact": 3
+        }
+      }
+    ],
+    "steps": [
+      {
+        "lead": "Find the main point",
+        "say": "The last sentence says what the whole text leads to: north at the top is {2:a habit} and {3:not a fact about the world}. The older maps are examples that support the point.",
+        "tint": {
+          "habit": 2,
+          "fact": 3
+        },
+        "gray": ["maps"]
+      },
+      {
+        "lead": "Rule out claims that the text never makes",
+        "say": "The text never tells mapmakers to change their maps, so choice B is out. The text never compares how accurate the maps were, so choice C is out.",
+        "out": ["B", "C"],
+        "tint": {
+          "habit": 2,
+          "fact": 3,
+          "b1": "no",
+          "c1": "no"
+        }
+      },
+      {
+        "lead": "Rule out the choice about one detail",
+        "say": "Choice A is about the European maps, which are only one example. The text also never explains why those maps put east at the top, so choice A is out.",
+        "out": ["A", "B", "C"],
+        "tint": {
+          "habit": 2,
+          "fact": 3,
+          "a1": "no"
+        }
+      },
+      {
+        "lead": "Match the choice that is left",
+        "say": "Every part of choice D is in the text. The familiar feature is {1:north at the top}, a custom is {2:a habit}, and “rather than a necessity” means {3:not a fact about the world}.",
+        "out": ["A", "B", "C"],
+        "tint": {
+          "north": 1,
+          "top": 1,
+          "nature": 3,
+          "habit": 2,
+          "fact": 3,
+          "d1": 1,
+          "d2": 2,
+          "d3": 3
+        }
+      }
+    ],
+    "next": "Say the main point in your own words before you read the choices. Then rule out any choice that adds a claim or covers only one detail."
+  }
+}

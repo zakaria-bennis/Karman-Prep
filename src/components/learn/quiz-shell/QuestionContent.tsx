@@ -1,5 +1,7 @@
 "use client";
 import type { ReactNode } from "react";
+import { hasTable } from "@/lib/figures/question-figure";
+import { gradedNote, type Typed } from "@/lib/quiz/answer-box";
 import type { QuizMode } from "@/lib/quiz/mode";
 import type { QuestionWorkspace } from "@/lib/quiz/workspace";
 import type { StudentQuizQuestion, StudentQuizReview } from "@/types/quiz";
@@ -7,7 +9,9 @@ import shell from "./quiz-shell.module.css";
 import { Choices } from "./Choices";
 import { Explanation } from "./Explanation";
 import { useExplained } from "./explain/explained";
+import { StagedFigure } from "./explain/StagedFigure";
 import type { AskAbout } from "./explain/ask-state";
+import type { WorkCheck } from "./work/work-state";
 import { FigureSlot } from "./FigureSlot";
 import { NumericEntry } from "./NumericEntry";
 import { QuestionHeader } from "./QuestionHeader";
@@ -25,7 +29,7 @@ export type QuestionContentProps = {
   bookmarkInBar?: boolean;
   /** The number is shown above the passage instead (one page, passage first). */
   headerAbove?: boolean;
-  /** Draw the figure in the question pane (math); reading questions draw it with the passage. */
+  /** Draw the figure, and the one an explanation builds, in this pane; false where another pane has it. */
   figureHere: boolean;
   /** A reading question split across two panes shows only its question here ("ask"); see
    *  pane-plan.ts. A math question's words are always whole. */
@@ -36,10 +40,18 @@ export type QuestionContentProps = {
   explanationAside?: boolean;
   /** Closes the explanation (Send to tutor, for a tutored student). */
   explanationFooter?: ReactNode;
+  /** The hints opened so far, under the answers. */
+  hints?: ReactNode;
   explanationAsk?: AskAbout;
+  explanationWork?: WorkCheck;
+  /** The student has missed a question like this one already. */
+  missedBefore?: boolean;
   explanationAfter?: ReactNode;
   /** The admin-only "Generated" mark (the host checked the viewer is an admin). */
   generated?: boolean;
+  /** What the quiz has to say about the typed answer, in the box itself. */
+  typedNote?: string | null;
+  onTyped?(typed: Typed): void;
   onAnswer(value: string | null): void;
   onCross(letter: string): void;
   onToggleBookmark(): void;
@@ -49,6 +61,7 @@ export function QuestionContent(p: QuestionContentProps) {
   const { q, mode, ws, review } = p;
   const graded = mode.grading !== "end" && !!review;
   const explained = useExplained();
+  const staged = graded && !!explained?.guide.stages.length;
   const locked = mode.grading === "locked" || graded;
   const choiceState = {
     // Once graded (or in review), the answer the server saved is the one shown.
@@ -72,7 +85,9 @@ export function QuestionContent(p: QuestionContentProps) {
           onToggleBookmark={p.onToggleBookmark}
         />
       )}
-      {p.figureHere && <FigureSlot q={q} calculator={p.hasCalculator} />}
+      {p.figureHere && (!staged || hasTable(q)) && (
+        <FigureSlot q={q} calculator={p.hasCalculator} />
+      )}
       {q.subject === "math" ? (
         <h2 data-ink-block="stem" className={shell.stem}>
           <MathStem text={q.question_text} calculator={p.hasCalculator} />
@@ -82,12 +97,26 @@ export function QuestionContent(p: QuestionContentProps) {
           <StemText text={q.question_text} part={p.stemPart ?? "all"} />
         </div>
       )}
+      {p.figureHere && staged && explained && (
+        <StagedFigure
+          stages={explained.guide.stages}
+          stop={Math.max(0, explained.stop - 1)}
+          words={explained.words}
+        />
+      )}
       {q.answer_format === "numeric_entry" ? (
         <NumericEntry
+          key={q.id}
           value={choiceState.answer ?? ""}
           onChange={(v) => p.onAnswer(v.trim() ? v : null)}
           locked={locked}
           verdict={graded ? (review!.isCorrect ? "correct" : "wrong") : null}
+          say={
+            graded
+              ? gradedNote(review!.studentAnswer ?? "", review!.correct_answer, !!review!.isCorrect)
+              : p.typedNote
+          }
+          onTyped={p.onTyped}
         />
       ) : (
         <Choices
@@ -96,14 +125,16 @@ export function QuestionContent(p: QuestionContentProps) {
           onPick={(letter) => p.onAnswer(letter)}
           onCross={p.onCross}
           pickOffer={p.pickOffer}
-          slips={graded ? explained?.view.slips : undefined}
         />
       )}
+      {p.hints}
       {graded && review && !p.explanationAside && (
         <Explanation
           q={q}
           review={review}
           ask={p.explanationAsk}
+          work={p.explanationWork}
+          twice={p.missedBefore}
           after={p.explanationAfter}
           footer={p.explanationFooter}
         />

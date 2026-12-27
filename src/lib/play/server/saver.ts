@@ -1,14 +1,13 @@
 // Streak savers, used by hand (rules: ../saver.ts). Server only. The morning after a missed day a
 // student holding one is asked whether to spend it; spending saves yesterday
-// (student_streak_saves) and takes one pass (portal_use_pass), so both streaks the student sees
-// (the challenge's and the Daily 10's) and the coin multiplier keep going.
+// (student_streak_saves) and takes one pass (portal_use_pass), so the streak and the coin multiplier
+// keep going.
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
-import { dailyTenDays } from "@/lib/assembler/run-store";
+import { keptDaysRead } from "@/lib/student/kept-days";
 import { dayKey } from "@/lib/student/streak";
 import { dayToSave } from "../saver";
-import { challengeDays, savedDays } from "./coins";
 
 export const STREAK_SAVER = "Streak saver";
 const db = () => createAdminClient() as unknown as SupabaseClient;
@@ -33,14 +32,8 @@ export async function saverOffer(clerkId: string, now = new Date()): Promise<Sav
   // the same day the portal's streak counts in (Central), so the evening of a kept day is never
   // called missed
   const today = dayKey(now);
-  const [challenge, daily, saved] = await Promise.all([
-    challengeDays(clerkId),
-    dailyTenDays(clerkId).catch(() => [] as string[]),
-    savedDays(clerkId),
-  ]);
-  const day =
-    dayToSave([...challenge.map((d) => d.day), ...saved], today) ??
-    (daily.length ? dayToSave([...daily, ...saved], today) : null);
+  const kept = await keptDaysRead(clerkId);
+  const day = kept && dayToSave(kept, today);
   return day ? { day, held: count } : null;
 }
 

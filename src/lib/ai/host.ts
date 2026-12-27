@@ -1,32 +1,39 @@
 /*
- * Where Karman's own AI runs (founder, 2026-12-22: DeepSeek V4.1 Flash on low thinking, easy to change).
- * The tutor, what it remembers and what it reads in a session's transcript all go through one address, set
- * by three variables, so another host of the same model, or another model, needs no code:
- *   AI_API_KEY   the key; without it everything here is off
- *   AI_API_URL   the host (DeepSeek's own when empty); anything that speaks the OpenAI chat format
- *   AI_MODEL     the model's name on that host
- * The after-hours chat, the FAQ and moderation stay on Claude Haiku, which costs less still. Pure.
+ * Which model runs each part of Karman's own AI, and with which key. Claude Sonnet 5.6 first, DeepSeek V4.1
+ * later (founder, 2026-12-24), so every part can be moved by a setting, one at a time, with no code:
+ *   AI_MODEL           the model for all of them (claude-sonnet-5-6 when empty)
+ *   AI_MODEL_TUTOR     the tutor under a question        }
+ *   AI_MODEL_SESSION   the reader of session transcripts } one part alone
+ *   AI_MODEL_REMIX     "Try one like it", when Karman's own AI writes it }
+ *   AI_MODEL_WORK      the reader of a student's handwriting }
+ * A name that begins with "claude-" is asked of Claude, with ANTHROPIC_API_KEY. Any other name is asked of
+ * DeepSeek with DEEPSEEK_API_KEY, or of another host that speaks the OpenAI chat format with AI_API_URL and
+ * AI_API_KEY. With no key for its model, a part is off. The after-hours chat, the FAQ and moderation stay on
+ * Claude Haiku, in their own files. Pure.
  */
-export interface AiHost {
-  url: string;
-  key: string;
-  model: string;
-}
+export type AiJob = "tutor" | "session" | "remix" | "work";
+export type AiHost =
+  | { kind: "claude"; key: string; model: string }
+  | { kind: "openai"; url: string; key: string; model: string };
 
 type Env = Record<string, string | undefined>;
 
+export const SONNET = "claude-sonnet-5-6";
 const DEEPSEEK = "https://api.deepseek.com";
-/** V4.1 Flash, by DeepSeek's own name for it. */
-const FLASH = "deepseek-flash";
 
-export function aiHost(env: Env): AiHost | null {
-  const key = env.AI_API_KEY?.trim();
-  if (!key) return null;
-  return {
-    url: (env.AI_API_URL?.trim() || DEEPSEEK).replace(/\/+$/, ""),
-    key,
-    model: env.AI_MODEL?.trim() || FLASH,
-  };
+export const modelFor = (env: Env, job: AiJob): string =>
+  env[`AI_MODEL_${job.toUpperCase()}`]?.trim() || env.AI_MODEL?.trim() || SONNET;
+
+export function aiHost(env: Env, job: AiJob): AiHost | null {
+  const model = modelFor(env, job);
+  if (model.startsWith("claude-")) {
+    const key = env.ANTHROPIC_API_KEY?.trim();
+    return key ? { kind: "claude", key, model } : null;
+  }
+  const own = env.AI_API_URL?.trim().replace(/\/+$/, "");
+  // DeepSeek's key is never sent to another host
+  const key = env.AI_API_KEY?.trim() || (own ? "" : env.DEEPSEEK_API_KEY?.trim());
+  return key ? { kind: "openai", url: own || DEEPSEEK, key, model } : null;
 }
 
-export const aiReady = (env: Env): boolean => aiHost(env) !== null;
+export const aiReady = (env: Env, job: AiJob): boolean => aiHost(env, job) !== null;

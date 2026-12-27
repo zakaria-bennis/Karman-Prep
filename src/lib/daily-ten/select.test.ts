@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dayKeyIn, safeTimeZone, streakDays } from "./day";
+import { dayKeyIn, safeTimeZone } from "./day";
 import {
   rankSkills,
   selectDailyTen,
@@ -147,12 +147,5 @@ describe("Daily 10 day and streak", () => {
     expect(dayKeyIn(lateEvening, "America/Chicago")).toBe("2026-11-08");
     expect(dayKeyIn(lateEvening, "Europe/Paris")).toBe("2026-11-09");
     expect(safeTimeZone("Not/AZone")).toBe("America/Chicago");
-  });
-
-  it("counts days in a row, and today's open Daily 10 does not break it", () => {
-    expect(streakDays(["2026-11-06", "2026-11-07", "2026-11-08"], "2026-11-08")).toBe(3);
-    expect(streakDays(["2026-11-06", "2026-11-07"], "2026-11-08")).toBe(2);
-    expect(streakDays(["2026-11-05", "2026-11-07"], "2026-11-08")).toBe(1);
-    expect(streakDays([], "2026-11-08")).toBe(0);
   });
 });

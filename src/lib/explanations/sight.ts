@@ -47,3 +47,21 @@ export function sightAt(lines: readonly Line[], typed: number): Sight | null {
   );
   return { left, right, bottom, top };
 }
+
+/** A line that draws a circle: x and y are both squared. */
+export const drawsCircle = (line: string | null | undefined): boolean =>
+  /x[^()=]*\)?\^\{2\}.*y[^()=]*\)?\^\{2\}/.test(line ?? "");
+
+/** The same view with one unit as long across as it is up, so that a circle is round: the side that shows
+ *  too little is widened around its middle, and nothing goes out of sight. */
+export function evenUnits(view: Sight, size: { width: number; height: number }): Sight {
+  if (!(size.width > 0 && size.height > 0)) return view;
+  const unit = Math.max(
+    (view.right - view.left) / size.width,
+    (view.top - view.bottom) / size.height
+  );
+  const x = (view.left + view.right) / 2;
+  const y = (view.bottom + view.top) / 2;
+  const [w, h] = [(unit * size.width) / 2, (unit * size.height) / 2];
+  return { left: x - w, right: x + w, bottom: y - h, top: y + h };
+}

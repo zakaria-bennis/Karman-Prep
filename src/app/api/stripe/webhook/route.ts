@@ -14,6 +14,7 @@ import { reservationExpired, settleReservation } from "@/lib/reserve/service";
 import { NextResponse } from "next/server";
 import { stripe } from "@/lib/integrations/stripe/client";
 import { scheduleCohortInstallments } from "@/lib/integrations/stripe/installment-schedule";
+import { onInstallmentsChange } from "@/lib/billing/installments-ended";
 import { withWebhookInstrumentation } from "@/lib/observability/webhook";
 import { chargeMetadataSchema, purchaseMetadataSchema } from "@/lib/integrations/stripe/schemas";
 import { hasNoRowByDesign, subscriptionRow } from "@/lib/integrations/stripe/subscription-row";
@@ -77,6 +78,9 @@ export const POST = withWebhookInstrumentation(
           const sent = event.data.object as Stripe.Subscription;
           // A school's yearly renewal: its seats' Pro follows it (billing/stripe-events.ts)
           if (await onSchoolSubscription(sent)) break;
+          // The Cohort's installments, canceled or set to end early, or the cancel undone: the
+          // founder is told and access pauses when the paid time runs out (installments-ended.ts)
+          if (await onInstallmentsChange(sent.id)) break;
           // Stripe's plan as it is now, not as this event saw it: events arrive out of order, and a
           // late older one must never put a newer plan back to an older one (review of PR 406, 2026-12-17)
           const sub = await stripe.subscriptions.retrieve(sent.id);
@@ -127,6 +131,9 @@ export const POST = withWebhookInstrumentation(
         case "customer.subscription.deleted": {
           const sub = event.data.object as Stripe.Subscription;
           if (await onSchoolSubscription(sub)) break;
+          // the Cohort's installments ended: early (before every installment was paid) pauses
+          // access and tells the founder; after the last one, nothing changes
+          if (await onInstallmentsChange(sub.id)) break;
           // No row is not an error: a Cohort installment schedule or an unclaimed guest plan never
           // has one, and a 500 would make Stripe retry for days. Any other miss is logged once.
           const { data: saved, error: saveError } = await supabase

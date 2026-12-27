@@ -211,4 +211,28 @@ describe("the plan on the account", () => {
     rows.quiz_run_responses = [quiz(9)];
     expect((await load()).work.find((w) => w.from === 0)?.state).toBe("todo");
   });
+
+  it("does not give tomorrow what was done ahead of it today", async () => {
+    const day = "2026-12-30";
+    const levels = {};
+    const tomorrow = async () => (await load(true, { levels })).work.filter((w) => w.from === 1);
+    rows = { study_plan_days: [{ day, tasks: [] }] };
+    const [first] = await tomorrow();
+    const { type, skillId } = first.task!;
+    const ahead = {
+      id: `${type}:${skillId}:${day}`,
+      type,
+      skillId,
+      why: "",
+      since: day,
+      done: true,
+    };
+    rows = { study_plan_days: [{ day, tasks: [ahead] }] };
+    const after = await tomorrow();
+    expect(after.length).toBeGreaterThan(0);
+    // a lesson done is followed by its set; the same piece never comes twice
+    expect(after.map((w) => `${w.task!.type}:${w.task!.skillId}`)).not.toContain(
+      `${type}:${skillId}`
+    );
+  });
 });

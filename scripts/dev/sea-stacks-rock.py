@@ -47,6 +47,24 @@ def height(name):
     return np.pad(part, 9)[::-1]
 
 
+def blocks(u, v, thick, wide, seed):
+    """Bedded, jointed rock: layers of uneven thickness, each broken across into blocks, and every block standing out or
+    back by an amount of its own (0 to 1), with a face that is not quite flat. `u` runs along the wall, `v` up it."""
+    r = np.random.default_rng(seed)
+    beds = np.cumsum(thick * np.exp(r.normal(0, 0.55, 4096))) - 200
+    bed = np.searchsorted(beds, v)
+    first = r.uniform(0, 1, 4097)
+    spread = wide * np.exp(r.normal(0, 0.5, 4097))
+    at = u / spread[bed] + first[bed] * 37
+    # the joints are not evenly spaced either
+    cell = np.floor(at + 0.30 * np.sin(at * 2.1 + first[bed] * 9))
+    pick = np.sin(bed * 127.1 + cell * 311.7 + seed) * 43758.5453
+    stand = pick - np.floor(pick)
+    tilt = np.sin(bed * 269.5 + cell * 183.3 + seed) * 0.35
+    below = np.where(bed > 0, beds[np.maximum(bed - 1, 0)], v)
+    return (stand + tilt * (v - below) / thick * 0.5).astype("f4")
+
+
 def carve(name, cell, deep=1.0):
     """Points and faces of a stack, its middle at the origin and the sea at 0; `cell` is the finest it can show."""
     import hashlib
@@ -72,8 +90,13 @@ def carve(name, cell, deep=1.0):
     y, x, z = near[:, 0] * cell, near[:, 1] * cell, zs[near[:, 2]]
     share = face[tuple(near.T)]
     push = np.zeros(len(near), "f4")
-    # beds of rock dip to one side, as they do on that coast; big blocks, then ledges, then broken edges
-    for asset, metres, much, lean in (("marble_cliff_03", 31, 2.4, 0.22), ("Rock026", 15, 0.8, 0.35), ("marble_cliff_02", 12, 0.75, 0.0), ("marble_cliff_05", 5.5, 0.30, 0.2)):
+    # beds of rock dip to one side, as they do on that coast: broken blocks first, then the scans' own ledges and cracks
+    bend = 1.1 * np.sin(x / 9 + 1) + 0.8 * np.sin(y / 13 + z / 21) + 0.4 * np.sin((x + y) / 4.1)
+    for thick, wide, much, seed in ((3.6, 8.0, 1.8, 5), (1.3, 3.1, 0.55, 6), (0.5, 1.5, 0.15, 7)):
+        for axis, along in ((0, x), (1, y + 7)):
+            push += deep * much * share[:, axis] * blocks(along + 0.6 * bend, z + 0.42 * along + 1.5 * bend, thick, wide, seed + 10 * axis)
+        push += deep * much * 0.5 * share[:, 2] * blocks(x, y + bend, thick * 2, wide, seed + 20)
+    for asset, metres, much, lean in (("marble_cliff_03", 31, 0.9, 0.22), ("marble_cliff_02", 12, 0.45, 0.0), ("marble_cliff_05", 5.5, 0.30, 0.2)):
         img = desert.relief(asset, 2048)
         n = len(img)
 

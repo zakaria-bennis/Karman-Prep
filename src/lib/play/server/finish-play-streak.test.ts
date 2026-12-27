@@ -42,7 +42,7 @@ vi.mock("./coins", async (actual) => ({
   currentMultiplierRead: async () => 1,
 }));
 
-import { dailyTenDaysRead } from "@/lib/assembler/run-store";
+import { keptDaysRead } from "@/lib/student/kept-days";
 import { planPlay } from "./plan-play";
 
 const ME = "synthetic_streak_a";
@@ -75,18 +75,18 @@ const base = { right: 1, total: 1, sections: [], skills: [], tokens: 0 };
 const awards = () => (t.tables.student_coin_awards ?? []) as { coins: number }[];
 
 beforeEach(() => {
-  t.tables = memorySupabase({ quiz_runs: [], student_coin_awards: [] }).tables;
+  t.tables = memorySupabase({ quiz_runs: [], student_coin_awards: [], users: [] }).tables;
   t.failing = null;
 });
 
 describe("the Daily 10 streak on a finish", () => {
-  it("the Daily 10 days unread: null, not none", async () => {
+  it("the days that count unread: null, not none", async () => {
     const quiet = vi.spyOn(console, "error").mockImplementation(() => undefined);
     t.failing = "quiz_runs";
-    expect(await dailyTenDaysRead(ME)).toBeNull();
+    expect(await keptDaysRead(ME)).toBeNull();
     quiet.mockRestore();
     t.failing = null;
-    expect(await dailyTenDaysRead(ME)).toEqual([]);
+    expect(await keptDaysRead(ME)).toEqual([]);
   });
 
   it("unread when it finished: no streak shown, nothing banked, the coins kept with the day", async () => {

@@ -15,7 +15,7 @@ export type Fit = {
   side: [number, number];
 };
 export const FITS: Record<FaceKind, Fit> = {
-  fox: { top: -54, eyeX: 15, eyeY: -28, lens: 10.5, chin: 8, side: [31, -50] },
+  fox: { top: -54, eyeX: 16.4, eyeY: -25.4, lens: 11, chin: 8, side: [31, -50] },
   owl: { top: -58, eyeX: 17, eyeY: -27, lens: 13, chin: 10, side: [34, -50] },
   rabbit: { top: -54, eyeX: 15, eyeY: -28, lens: 10.5, chin: 10, side: [32, -46] },
   deer: { top: -56, eyeX: 16, eyeY: -30, lens: 10.5, chin: 10, side: [30, -50] },

@@ -62,6 +62,12 @@
   --sky: #141627;
 }
 
+/* the sky (QuizWorld) lies under everything else here by coming first, not below zero: Safari on an iPhone paints a
+   scrolling box's own color over whatever is below zero in it, and the place never showed (found 2026-12-25) */
+.stage > :has(> :global(.kp-place)) {
+  z-index: 0;
+}
+
 .stage ::selection {
   background: color-mix(in srgb, var(--ok) 40%, transparent);
 }

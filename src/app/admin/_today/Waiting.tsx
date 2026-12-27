@@ -21,7 +21,8 @@ import { useStill } from "@/lib/painting/useStill";
 import { DayTile, Follows, OpenList, OpenRow, op } from "../_portal/opens";
 import { Avatar } from "../_portal/ui";
 import { unsettleNeed } from "../today-actions";
-import NeedBody, { type Gone } from "./NeedBody";
+import NeedBody from "./NeedBody";
+import type { Gone } from "./settle";
 import Rolling from "./Rolling";
 import t from "./today.module.css";
 

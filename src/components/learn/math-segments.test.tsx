@@ -61,6 +61,18 @@ it("TR-6 splitMathText is MathText's former parser and math-segments.ts is frame
     { kind: "text", value: "costs $" },
     { kind: "text", value: "5 for the pen and $6 for the case" },
   ]);
+  // "\\$" in a sentence is money: the sentence between two amounts is not math, and real math survives
+  expect(splitMathText("paid \\$2 and \\$1.90 for $p$ pounds", false, true, true)).toEqual([
+    { kind: "text", value: "paid $" },
+    { kind: "text", value: "2 and $" },
+    { kind: "text", value: "1.90 for " },
+    { kind: "inline", latex: "p" },
+    { kind: "text", value: " pounds" },
+  ]);
+  expect(splitMathText("charges $\\$186$ an hour", false, true, true)[1]).toEqual({
+    kind: "inline",
+    latex: "\\$186",
+  });
   expect(readFileSync("src/components/learn/math-segments.ts", "utf8")).not.toMatch(
     /from "(react|katex)/
   );

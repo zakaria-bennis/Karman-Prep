@@ -2,7 +2,7 @@
 
 // The lesson's side of a skill's page (SkillPage.tsx). The lesson itself is done in its player
 // (lesson/LessonPlayer.tsx); here is a picture from it, what it goes through with a tick at each part done,
-// and the way in. The strategy quiz ends it (founder, 2026-11-20). Underneath, folded, is what a student
+// and the way in. A skill with a film shows the film there instead. The strategy quiz ends it (founder, 2026-11-20). Underneath, folded, is what a student
 // comes back for: the strategy and its traps, and the calculator or reading tip.
 import kit from "@/components/portal-kit/kit.module.css";
 import { motion } from "framer-motion";
@@ -113,9 +113,12 @@ export function SkillLesson({
   id,
   name,
   lead,
+  underFilm,
 }: {
   id: string;
   name: string;
+  /** The skill's film stands above it (lesson/LessonFilm.tsx), and says what the picture and the parts do. */
+  underFilm: boolean;
   /** It is the page's one main button (SkillPage.tsx). */
   lead: boolean;
 }) {
@@ -153,21 +156,23 @@ export function SkillLesson({
       animate={{ opacity: 1, y: 0 }}
       transition={slide}
     >
-      <div className={s.top}>
-        <Figure fig={data.figure} className={s.figure} />
+      <div className={s.top} data-under={underFilm || undefined}>
+        {!underFilm && <Figure fig={data.figure} className={s.figure} />}
         <div className={s.way}>
-          <ol className={s.parts}>
-            {play.parts.map((p, i) => (
-              <li key={p.id}>
-                <button type="button" onClick={() => open(id, p.id)}>
-                  <Tick state={done.includes(p.id) ? "done" : i === next ? "next" : "ahead"} />
-                  <span>
-                    <LessonText text={p.title} />
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ol>
+          {!underFilm && (
+            <ol className={s.parts}>
+              {play.parts.map((p, i) => (
+                <li key={p.id}>
+                  <button type="button" onClick={() => open(id, p.id)}>
+                    <Tick state={done.includes(p.id) ? "done" : i === next ? "next" : "ahead"} />
+                    <span>
+                      <LessonText text={p.title} />
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ol>
+          )}
           <button
             type="button"
             className={`${lead ? kit.go : kit.quiet} ${s.start}`}

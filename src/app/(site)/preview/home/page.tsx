@@ -15,6 +15,7 @@ import Receipts from "@/components/site/home/Receipts";
 import Ways from "@/components/site/home/Ways";
 import { artWords } from "@/components/site/home/WayArt";
 import TutorArc from "@/components/site/home/TutorArc";
+import TutorMoon from "@/components/site/home/TutorMoon";
 import { litFonts } from "@/components/site/home/fonts";
 import DayClock from "@/components/site/preview/DayClock";
 import FlyFallback from "@/components/site/preview/FlyFallback";
@@ -27,7 +28,7 @@ import { ROUTES } from "@/components/site/routes";
 import { CONTACT, TRACK_RECORD } from "@/lib/marketing/offer";
 import { RECEIPTS, SHOW_RECEIPTS } from "@/lib/marketing/receipts";
 import { SCHOOLS } from "@/lib/marketing/schools";
-import { TUTOR_PHOTOS } from "@/lib/marketing/tutors";
+import { FOUNDER_AT, tutorsShown } from "@/lib/marketing/tutors";
 import { pairs, section, SITE } from "@/lib/marketing/site-copy";
 import { liveWords } from "@/lib/live-words/load";
 import "./preview.css";
@@ -79,14 +80,7 @@ export default async function PreviewHomePage() {
   const promiseUnit = promiseRest.match(/^\S+/)?.[0] ?? "";
   const promiseTail = promiseRest.slice(promiseUnit.length).trim();
   const who = section(12);
-  const tutorKinds = pairs(who.credentials);
-  const tutorPhotos = TUTOR_PHOTOS.map((t) => ({
-    src: t.src,
-    kind: Math.max(
-      0,
-      tutorKinds.findIndex(([name]) => name === t.kind)
-    ),
-  }));
+  const tutors = tutorsShown(pairs(who.credentials));
   const how = section(6);
   const askWords = section(13);
   /* the conversation opens on one real question from the FAQ, so the bar never sits empty */
@@ -160,7 +154,8 @@ export default async function PreviewHomePage() {
             {who.headline}
           </h2>
           <div className="fly pv-block">
-            <TutorArc photos={tutorPhotos} kinds={tutorKinds} />
+            <TutorArc tutors={tutors} />
+            <TutorMoon tutors={tutors} first={FOUNDER_AT} />
           </div>
         </div>
       </section>

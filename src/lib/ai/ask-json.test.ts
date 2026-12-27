@@ -1,48 +1,173 @@
-// Karman's own AI: what is sent, what is taken as an answer, and what never reaches a log.
+// Karman's own AI: which model is asked, what is sent, what is taken as an answer, what it costs, and what
+// never reaches a log. No test calls an API.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 vi.mock("server-only", () => ({}));
+const m = vi.hoisted(() => ({
+  withinCap: vi.fn(async () => true),
+  noteSpend: vi.fn<(...args: unknown[]) => Promise<void>>(async () => {}),
+}));
+vi.mock("./ledger", () => m);
 import { askJson } from "./ask-json";
 import { aiHost, aiReady } from "./host";
 
-const schema = z.object({ reply: z.string() });
 const ask = {
-  name: "tutor",
-  schema,
+  job: "tutor" as const,
+  schema: z.object({ reply: z.string() }),
   shape: '{"reply":"words"}',
-  system: "Rules.",
+  system: ["Rules.", "The question.", "This student."],
   messages: [{ role: "user" as const, content: "a private question" }],
 };
-const says = (content: string, finish_reason = "stop") =>
-  new Response(JSON.stringify({ choices: [{ message: { content }, finish_reason }] }));
 const log = vi.fn();
-
+const on = (env: Record<string, string>) => {
+  for (const k of ["ANTHROPIC_API_KEY", "DEEPSEEK_API_KEY", "AI_API_KEY", "AI_API_URL"])
+    vi.stubEnv(k, env[k] ?? "");
+  for (const k of ["AI_MODEL", "AI_MODEL_TUTOR"]) vi.stubEnv(k, env[k] ?? "");
+};
 beforeEach(() => {
-  vi.stubEnv("AI_API_KEY", "k");
-  vi.stubEnv("AI_API_URL", "");
-  vi.stubEnv("AI_MODEL", "");
-  log.mockReset();
+  vi.clearAllMocks();
+  m.withinCap.mockResolvedValue(true);
   vi.spyOn(console, "error").mockImplementation(log);
 });
 afterEach(() => vi.unstubAllEnvs());
 
-describe("the host", () => {
-  it("is DeepSeek's Flash until another is named, and off with no key", () => {
-    expect(aiHost({ AI_API_KEY: "k" })).toEqual({
+describe("the model for each part", () => {
+  it("is Claude Sonnet 5.6 until another is named, and off with no key for it", () => {
+    expect(aiHost({ ANTHROPIC_API_KEY: "a" }, "tutor")).toEqual({
+      kind: "claude",
+      key: "a",
+      model: "claude-sonnet-5-6",
+    });
+    expect(aiReady({ DEEPSEEK_API_KEY: "d" }, "tutor")).toBe(false);
+    expect(aiReady({ ANTHROPIC_API_KEY: " " }, "tutor")).toBe(false);
+  });
+  it("moves one part to DeepSeek by a setting, and leaves the others", () => {
+    const env = { ANTHROPIC_API_KEY: "a", DEEPSEEK_API_KEY: "d", AI_MODEL_TUTOR: "deepseek-flash" };
+    expect(aiHost(env, "tutor")).toEqual({
+      kind: "openai",
       url: "https://api.deepseek.com",
-      key: "k",
+      key: "d",
       model: "deepseek-flash",
     });
-    expect(aiHost({ AI_API_KEY: "k", AI_API_URL: "https://h.test/v1/", AI_MODEL: "m" })).toEqual({
+    expect(aiHost(env, "session")).toMatchObject({ kind: "claude" });
+  });
+  it("never sends DeepSeek's key to another host", () => {
+    const env = { AI_MODEL: "m", AI_API_URL: "https://h.test/v1/", DEEPSEEK_API_KEY: "d" };
+    expect(aiHost(env, "tutor")).toBeNull();
+    expect(aiHost({ ...env, AI_API_KEY: "k" }, "tutor")).toMatchObject({
       url: "https://h.test/v1",
       key: "k",
-      model: "m",
     });
-    expect(aiReady({ AI_API_KEY: " " })).toBe(false);
   });
 });
 
-describe("one call", () => {
+/** Claude's streamed reply, as its library reads it. */
+const claudeSays = (text: string, stop_reason = "end_turn") => {
+  const events = [
+    {
+      type: "message_start",
+      message: {
+        id: "m",
+        type: "message",
+        role: "assistant",
+        model: "claude-sonnet-5-6",
+        content: [],
+        stop_reason: null,
+        stop_sequence: null,
+        usage: { input_tokens: 100, output_tokens: 1, cache_read_input_tokens: 900 },
+      },
+    },
+    { type: "content_block_start", index: 0, content_block: { type: "text", text: "" } },
+    { type: "content_block_delta", index: 0, delta: { type: "text_delta", text } },
+    { type: "content_block_stop", index: 0 },
+    {
+      type: "message_delta",
+      delta: { stop_reason, stop_sequence: null },
+      usage: { output_tokens: 50 },
+    },
+    { type: "message_stop" },
+  ];
+  return new Response(
+    events.map((e) => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`).join(""),
+    { headers: { "content-type": "text/event-stream" } }
+  );
+};
+
+describe("a call to Claude", () => {
+  beforeEach(() => on({ ANTHROPIC_API_KEY: "a" }));
+
+  it("holds it to the form, on low thinking, with the rules and the question kept for next time", async () => {
+    const call = vi.fn<typeof fetch>(async () => claudeSays('{"reply":"Yes."}'));
+    expect(await askJson(ask, call)).toEqual({ reply: "Yes." });
+    expect(String(call.mock.calls[0][0])).toContain("api.anthropic.com/v1/messages");
+    const sent = JSON.parse(String(call.mock.calls[0][1]?.body));
+    expect(sent).toMatchObject({
+      model: "claude-sonnet-5-6",
+      fallbacks: "default",
+      output_config: { effort: "low", format: { type: "json_schema" } },
+      messages: ask.messages,
+    });
+    expect(sent.system.map((b: { text: string }) => b.text)).toEqual(ask.system);
+    expect(sent.system.map((b: object) => "cache_control" in b)).toEqual([true, true, false]);
+    expect(m.noteSpend).toHaveBeenCalledWith(
+      "tutor",
+      "claude-sonnet-5-6",
+      { input: 100, written: 0, cached: 900, output: 50 },
+      true
+    );
+  });
+
+  it("sends a picture in Claude's own way", async () => {
+    const call = vi.fn<typeof fetch>(async () => claudeSays('{"reply":"Yes."}'));
+    const content = [
+      { type: "image_url" as const, image_url: { url: "https://x.test/a.png" } },
+      { type: "text" as const, text: "What is x?" },
+    ];
+    await askJson({ ...ask, messages: [{ role: "user", content }] }, call);
+    expect(JSON.parse(String(call.mock.calls[0][1]?.body)).messages[0].content[0]).toEqual({
+      type: "image",
+      source: { type: "url", url: "https://x.test/a.png" },
+    });
+  });
+
+  it("tries again when the form was missed, and not when it refused or ran out of room", async () => {
+    const again = vi.fn<typeof fetch>();
+    again
+      .mockResolvedValueOnce(claudeSays("{", "schema_enforcement_failed"))
+      .mockResolvedValueOnce(claudeSays('{"reply":"Yes."}'));
+    expect(await askJson(ask, again)).toEqual({ reply: "Yes." });
+    for (const stop of ["refusal", "max_tokens"]) {
+      const once = vi.fn<typeof fetch>(async () => claudeSays("{", stop));
+      expect(await askJson(ask, once)).toBeNull();
+      expect(once).toHaveBeenCalledTimes(1);
+    }
+    // what it cost is counted either way
+    expect(m.noteSpend).toHaveBeenCalledTimes(4);
+  });
+
+  it("asks a refused key once and a busy host twice", async () => {
+    for (const [status, times] of [
+      [401, 1],
+      [529, 2],
+    ]) {
+      const call = vi.fn<typeof fetch>(async () => new Response("{}", { status }));
+      expect(await askJson(ask, call)).toBeNull();
+      expect(call).toHaveBeenCalledTimes(times);
+    }
+  });
+});
+
+const says = (content: string, finish_reason = "stop") =>
+  new Response(
+    JSON.stringify({
+      choices: [{ message: { content }, finish_reason }],
+      usage: { prompt_tokens: 1000, prompt_cache_hit_tokens: 900, completion_tokens: 50 },
+    })
+  );
+
+describe("a call to DeepSeek", () => {
+  beforeEach(() => on({ DEEPSEEK_API_KEY: "d", AI_MODEL: "deepseek-flash" }));
+
   it("asks for JSON on low thinking, the rules first, and reads the answer", async () => {
     const call = vi.fn<typeof fetch>(async () => says('```json\n{"reply":"Yes."}\n```'));
     expect(await askJson(ask, call)).toEqual({ reply: "Yes." });
@@ -56,6 +181,12 @@ describe("one call", () => {
     });
     expect(sent.messages[0].role).toBe("system");
     expect(sent.messages[0].content).toMatch(/^Rules\.[\s\S]*JSON[\s\S]*"reply"/);
+    expect(m.noteSpend).toHaveBeenCalledWith(
+      "tutor",
+      "deepseek-flash",
+      { input: 100, cached: 900, output: 50 },
+      true
+    );
   });
 
   it("tries once more after a busy host, an empty answer or one out of form", async () => {
@@ -79,15 +210,25 @@ describe("one call", () => {
       expect(call).toHaveBeenCalledTimes(1);
     }
   });
+});
 
-  it("calls nothing with no key, and keeps every word out of the log", async () => {
-    const call = vi.fn<typeof fetch>(async () => says("a private question, said back"));
+describe("either way", () => {
+  it("calls nothing with no key or past the day's cap", async () => {
+    const call = vi.fn<typeof fetch>(async () => says('{"reply":"Yes."}'));
+    on({});
     expect(await askJson(ask, call)).toBeNull();
-    expect(log).toHaveBeenCalled();
-    expect(JSON.stringify(log.mock.calls)).not.toContain("private");
-    vi.stubEnv("AI_API_KEY", "");
-    call.mockClear();
+    on({ ANTHROPIC_API_KEY: "a" });
+    m.withinCap.mockResolvedValue(false);
     expect(await askJson(ask, call)).toBeNull();
     expect(call).not.toHaveBeenCalled();
+  });
+
+  it("keeps every word out of the log", async () => {
+    on({ ANTHROPIC_API_KEY: "a" });
+    await askJson(ask, async () => claudeSays("a private question, said back"));
+    on({ DEEPSEEK_API_KEY: "d", AI_MODEL: "deepseek-flash" });
+    await askJson(ask, async () => says("a private question, said back"));
+    expect(log).toHaveBeenCalledTimes(2);
+    expect(JSON.stringify(log.mock.calls)).not.toContain("private");
   });
 });

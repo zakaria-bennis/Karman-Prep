@@ -161,7 +161,8 @@ export function axisNames(
       ? {
           t: "text",
           x: px(at.ay),
-          y: py(frame.y[1]) - at.run - off / 2,
+          // a letter with a tail stands higher, so that the tail stays clear of the arrow's tip
+          y: py(frame.y[1]) - at.run - off / 2 - (/[gjpqy]/.test(yLetter) ? font / 4 : 0),
           text: yLetter,
           role: "ink",
           anchor: "middle",
