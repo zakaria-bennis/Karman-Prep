@@ -88,6 +88,43 @@ const EMBEDS: Record<string, { table: string; many: boolean; local: string; remo
     local: "student_id",
     remote: "student_id",
   },
+  "quiz_questions.question_skills72": {
+    table: "question_skills72",
+    many: false,
+    local: "id",
+    remote: "question_id",
+  },
+  "exam_responses.quiz_questions": {
+    table: "quiz_questions",
+    many: false,
+    local: "question_id",
+    remote: "id",
+  },
+  "quiz_runs.quiz_run_responses": {
+    table: "quiz_run_responses",
+    many: true,
+    local: "id",
+    remote: "run_id",
+  },
+  "quiz_runs.quiz_run_picks": {
+    table: "quiz_run_picks",
+    many: true,
+    local: "id",
+    remote: "run_id",
+  },
+  "catalog_practice_sessions.catalog_practice_responses": {
+    table: "catalog_practice_responses",
+    many: true,
+    local: "id",
+    remote: "session_id",
+  },
+  "question_remix_tries.question_remixes": {
+    table: "question_remixes",
+    many: false,
+    local: "remix_id",
+    remote: "id",
+  },
+  "student_settings.users": { table: "users", many: false, local: "user_id", remote: "id" },
   "lesson_progress.users": { table: "users", many: false, local: "user_id", remote: "id" },
   "study_plan_days.users": { table: "users", many: false, local: "user_id", remote: "id" },
   "integrity_dismissals.users": {
@@ -173,6 +210,22 @@ export function memorySupabase(tables: Tables, options: MemoryOptions = {}) {
     return `00000000-0000-4000-8000-${String(ids).padStart(12, "0")}`;
   };
 
+  /** The columns asked for of a joined row; a join may hold another. */
+  function picked(table: string, row: Row, columns: string): Row {
+    if (columns.trim() === "*") return { ...row };
+    return Object.fromEntries(
+      splitTop(columns).map((item) => {
+        const embed = item.match(/^([a-z_0-9]+)(!inner)?\((.*)\)$/);
+        if (!embed) return column(row, item);
+        const join = EMBEDS[`${table}.${embed[1]}`]!;
+        const match = rows(join.table)
+          .filter((r) => r[join.remote] === row[join.local])
+          .map((r) => picked(join.table, r, embed[3]));
+        return [embed[1], join.many ? match : (match[0] ?? null)];
+      })
+    );
+  }
+
   function from(table: string) {
     type Filter = (row: Row) => boolean;
     const filters: Filter[] = [];
@@ -246,10 +299,7 @@ export function memorySupabase(tables: Tables, options: MemoryOptions = {}) {
         if (embed) {
           const join = embedOf(embed[1])!;
           const match = rows(join.table).filter((r) => r[join.remote] === row[join.local]);
-          const pick = (r: Row) =>
-            embed[3].trim() === "*"
-              ? { ...r }
-              : Object.fromEntries(splitTop(embed[3]).map((c) => column(r, c)));
+          const pick = (r: Row) => picked(join.table, r, embed[3]);
           out[embed[1]] = join.many ? match.map(pick) : match[0] ? pick(match[0]) : null;
           continue;
         }
@@ -303,25 +353,25 @@ export function memorySupabase(tables: Tables, options: MemoryOptions = {}) {
         const data = written.map(shape);
         return { data: single ? (data[0] ?? null) : data, error: null };
       }
-      let picked = all.filter((r) => filters.every((f) => f(r)) && inner(r));
+      let found = all.filter((r) => filters.every((f) => f(r)) && inner(r));
       if (action === "update") {
-        for (const r of picked) Object.assign(r, payload);
-        return { data: returning ? picked.map(shape) : null, error: null };
+        for (const r of found) Object.assign(r, payload);
+        return { data: returning ? found.map(shape) : null, error: null };
       }
       if (action === "delete") {
-        tables[table] = all.filter((r) => !picked.includes(r));
+        tables[table] = all.filter((r) => !found.includes(r));
         return { data: null, error: null };
       }
       for (const o of [...orders].reverse())
-        picked = [...picked].sort(
+        found = [...found].sort(
           (a, b) => compare(read(a, o.column), read(b, o.column)) * (o.ascending ? 1 : -1)
         );
-      const total = picked.length;
-      if (range) picked = picked.slice(range[0], range[1] + 1);
-      if (limit !== null) picked = picked.slice(0, limit);
-      picked = picked.slice(0, maxRows);
+      const total = found.length;
+      if (range) found = found.slice(range[0], range[1] + 1);
+      if (limit !== null) found = found.slice(0, limit);
+      found = found.slice(0, maxRows);
       if (head) return { data: null, error: null, count: count ? total : null };
-      const data = picked.map(shape);
+      const data = found.map(shape);
       if (single === "one")
         return data.length === 1
           ? { data: data[0], error: null }
