@@ -262,6 +262,40 @@ async function removeCheckoutGrant(checkoutSessionId: string) {
   if (seatError) throw seatError;
 }
 
+/** The student's Private sessions still to come, in Central. Throws when they cannot be read, so the
+ *  webhook is retried and the founder's alert never leaves them out. */
+async function sessionsBooked(clerkId: string): Promise<string[]> {
+  const db = createAdminClient();
+  const { data: user, error: userError } = await db
+    .from("users")
+    .select("id")
+    .eq("clerk_id", clerkId)
+    .maybeSingle();
+  if (userError) throw userError;
+  if (!user) return [];
+  const { data, error } = await db
+    .from("bookings")
+    .select("scheduled_start")
+    .eq("student_id", user.id)
+    .eq("plan_tier", "private")
+    .eq("status", "scheduled")
+    .gt("scheduled_start", new Date().toISOString())
+    .order("scheduled_start")
+    .limit(100);
+  if (error) throw error;
+  return (data ?? []).map((b) =>
+    new Date(b.scheduled_start).toLocaleString("en-US", {
+      timeZone: "America/Chicago",
+      weekday: "long",
+      month: "long",
+      day: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+      timeZoneName: "short",
+    })
+  );
+}
+
 /** Cancels the installments still to come after a refunded deposit. */
 async function stopInstallments(customerId: string | null, depositSession: string) {
   if (!customerId) return;
@@ -340,6 +374,11 @@ export async function onRefund(charge: Stripe.Charge, before = 0) {
       refunded: money(charge.amount_refunded),
       buyer,
       removed: action !== "keep",
+      // the package is gone but its sessions are not: whether they happen is the founder's to decide
+      booked:
+        paidFor === "package" && action === "remove-grant" && userId
+          ? await sessionsBooked(userId)
+          : [],
     })
   );
   await mails.refunded(charge, before, buyerWhat(planId), buyer);

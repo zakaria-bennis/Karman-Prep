@@ -11,6 +11,8 @@
 //   · with the pass spent it is refused: the session stays booked and
 //     counts as used (the page tells the student to message the tutor,
 //     who can still cancel it at no cost).
+//   · with no package any more (it was refunded) a session still booked can always be canceled:
+//     there are no hours to give back and no late pass to spend.
 // A tutor's cancel never costs the student: the hours always go back.
 // Every allowed cancel returns the session's token, if it holds one.
 //
@@ -30,7 +32,7 @@ import {
 } from "@/lib/supabase/queries/bookings";
 import { carryOutCancel } from "@/lib/bookings/cancel";
 import { clerkIdOf, isParentOf } from "@/lib/bookings/family";
-import { checkCancel, isPack, refusal, type Pack } from "@/lib/bookings/rules";
+import { checkCancel, isPack, type Pack } from "@/lib/bookings/rules";
 import { dropLock, loadStudentBookings, takeLock, type BookingLock } from "@/lib/bookings/state";
 import { already, calSays, refuse, say, SAY } from "../replies";
 import { cancelBookingBodySchema } from "../schemas";
@@ -66,7 +68,6 @@ export async function POST(req: NextRequest) {
     if (booking.plan_tier !== "private") return say(403, SAY.tutorOnly);
     const sub = await getActiveSubscription(clerkId);
     pack = sub && isPack(sub.planId) ? sub.planId : null;
-    if (!pack) return refuse(refusal("plan"));
     const taken = await takeLock(db, booking.student_id);
     if (taken === "error") return say(500, SAY.broke);
     if (taken === "busy") return say(429, SAY.busy);
@@ -81,7 +82,7 @@ export async function POST(req: NextRequest) {
             strict: true,
           })
         ).latePass
-      : false;
+      : true;
     const verdict = checkCancel({ start, now, byTutor, latePass });
     if (!verdict.ok) return refuse(verdict);
 
@@ -92,7 +93,7 @@ export async function POST(req: NextRequest) {
       by: callerUuid,
       byTutor,
       late: verdict.late,
-      usesPass: verdict.usesPass,
+      usesPass: pack !== null && verdict.usesPass,
       reason: body.reason,
     });
     if (!done.ok) {

@@ -14,6 +14,9 @@ const db = vi.hoisted(() => ({
   } as Record<string, unknown> | null,
   cohort: null as Record<string, unknown> | null,
   seat: null as Record<string, unknown> | null,
+  /** The student's sessions, and how the last read of them was narrowed. */
+  bookings: [] as { scheduled_start: string }[],
+  bookingsWhere: [] as string[],
 }));
 const fakeDb = vi.hoisted(() => () => ({
   from: (table: string) => {
@@ -26,13 +29,26 @@ const fakeDb = vi.hoisted(() => () => ({
       neq: (c: string, v: unknown) => (where.push(`${c}!=${v}`), q),
       is: (c: string, v: unknown) => (where.push(`${c} is ${v}`), q),
       not: (c: string, op: string, v: unknown) => (where.push(`${c} not ${op} ${v}`), q),
+      gt: (c: string) => (where.push(`${c}>`), q),
+      order: () => q,
+      limit: () => q,
       in: (c: string, v: unknown[]) => (where.push(`${c} in ${v.join(",")}`), q),
       maybeSingle: async () => ({
-        data: { schools: db.school, cohorts: db.cohort, seat_reservations: db.seat }[table] ?? null,
+        data:
+          {
+            schools: db.school,
+            cohorts: db.cohort,
+            seat_reservations: db.seat,
+            users: { id: "uuid_1" },
+          }[table] ?? null,
         error: null,
       }),
       then: (done: (r: unknown) => unknown) => {
         if (values) db.writes.push({ table, values, where });
+        if (table === "bookings") {
+          db.bookingsWhere = where;
+          return done({ data: db.bookings, error: null });
+        }
         return done({
           data: db.returned ?? Array.from({ length: db.changed }, (_, i) => ({ id: i })),
           error: null,
@@ -121,6 +137,7 @@ beforeEach(() => {
   db.writes = [];
   db.changed = 1;
   db.returned = null;
+  db.bookings = [];
   alerts.sent = [];
   stripe.subscriptions.retrieve.mockResolvedValue(installmentSub);
 });
@@ -277,6 +294,32 @@ describe("a refund", () => {
       expect.arrayContaining(["source_ref=cs_deposit", "revoked_at is null"])
     );
     expect(alerts.sent[0].lines[1]).toBe("That is the whole payment, so the plan was taken back.");
+  });
+
+  it("a package taken back: the alert lists the sessions still booked, and cancels none", async () => {
+    stripe.paymentIntents.retrieve.mockResolvedValue({
+      metadata: { userId: "user_1", planId: "private-10" },
+    });
+    db.bookings = [
+      { scheduled_start: "2027-01-05T22:00:00Z" },
+      { scheduled_start: "2027-01-12T22:00:00Z" },
+    ];
+    await onRefund(charge(149500, 149500));
+    const { lines } = alerts.sent[0];
+    expect(lines).toContain("Tuesday, January 5 at 4:00 PM CST");
+    expect(lines).toContain("Tuesday, January 12 at 4:00 PM CST");
+    expect(lines.join("\n")).toContain("still booked. Nothing was canceled.");
+    expect(db.bookingsWhere).toEqual([
+      "student_id=uuid_1",
+      "plan_tier=private",
+      "status=scheduled",
+      "scheduled_start>",
+    ]);
+    expect(db.writes.some((w) => w.table === "bookings")).toBe(false);
+    // a partial refund keeps the package, so its sessions are not in question
+    alerts.sent.length = 0;
+    await onRefund(charge(149500, 74750));
+    expect(alerts.sent[0].lines.join("\n")).not.toContain("still booked");
   });
 
   // review, 2026-12-17: refunded extra hours used to keep counting as unused
