@@ -88,7 +88,7 @@ export async function loadDailyEmail(
   const ctx = await studentContextFor(student.clerkId);
   if (!ctx) throw new Error("the student could not be read");
   const [data, moves, { report }] = await Promise.all([
-    loadPortalData(ctx),
+    loadPortalData(ctx, undefined, { sittings: "none" }),
     readMoves(untypedAdmin(), student.clerkId),
     loadDailyReport(parentUserId, student, undefined, now),
   ]);

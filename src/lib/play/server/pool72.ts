@@ -116,12 +116,15 @@ async function readChunks<R>(
   return got.flat();
 }
 
+/** As many ids as one read's address holds. */
+const IDS_A_READ = 150;
+
 /** Each question's 72-skill tag (question_skills72); a failed read gives none. */
 async function tagsOf(questionIds: readonly string[]): Promise<Map<string, string>> {
   const out = new Map<string, string>();
   const rows = await readChunks<{ question_id: string; skill_id: string }>(
     questionIds,
-    200,
+    IDS_A_READ,
     (ids) => db().from("question_skills72").select("question_id, skill_id").in("question_id", ids)
   );
   for (const r of rows) out.set(r.question_id, r.skill_id);
@@ -209,14 +212,16 @@ export async function pool72(
 }
 
 /** A question's 72-skill for results (any of the 72), by its tag when there is one, else the bridge.
- *  A variant's is its real question's (`sourceId`, variant-source.ts), so its result counts there. */
+ *  A variant's is its real question's (`sourceId`, variant-source.ts), so its result counts there.
+ *  `known`: tags already read with the answers (null: that question has none), not read again. */
 export async function skills72Of(
-  questions: readonly { questionId: string; catalogSkillId: string; sourceId?: string }[]
+  questions: readonly { questionId: string; catalogSkillId: string; sourceId?: string }[],
+  known: ReadonlyMap<string, string | null> = new Map()
 ): Promise<Map<string, Skill72>> {
   const out = new Map<string, Skill72>();
-  if (!questions.length) return out;
   const sourceOf = (q: (typeof questions)[number]) => q.sourceId ?? q.questionId;
-  const tags = await tagsOf([...new Set(questions.map(sourceOf))]);
+  const ask = [...new Set(questions.map(sourceOf))].filter((id) => !known.has(id));
+  const tags = new Map([...known, ...(await tagsOf(ask))]);
   for (const q of questions) {
     const source = sourceOf(q);
     const skill =

@@ -6,6 +6,7 @@
 // constellations, and signs written in light rise out of the open dome, as letters do from the book, and turn to stars.
 import { gsap } from "gsap";
 import * as THREE from "three";
+import { lightPicture } from "./lightPicture";
 import type { Stage } from "./stage";
 
 /** The pictures' size here, and places on them: from the left and from the top, 0 to 1. */
@@ -130,18 +131,13 @@ export function buildObservatory(stage: Stage, clip: THREE.Plane): Observatory {
   building.renderOrder = 1;
   root.add(building);
 
-  const loader = new THREE.TextureLoader();
   let wanted = true;
   const pictures = ["moon", "lamp"].map((name) =>
-    loader.loadAsync(`/library/observatory-${name}.webp`)
+    lightPicture(`/library/observatory-${name}.webp`, 4)
   );
   void Promise.all(pictures).then(
     ([moon, lamp]) => {
       if (!wanted) return [moon, lamp].forEach((t) => t.dispose());
-      [moon, lamp].forEach((t) => {
-        t.colorSpace = THREE.NoColorSpace;
-        t.anisotropy = 4;
-      });
       uniforms.uMoon.value = moon;
       uniforms.uLamp.value = lamp;
       building.visible = true;

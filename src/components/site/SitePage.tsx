@@ -12,6 +12,7 @@ import AccountSpot from "./AccountSpot";
 import { hanken } from "./hanken-font";
 import { Btn } from "./parts";
 import NextPages, { type NextFrom } from "./NextPages";
+import { NEXT_PAGE_RULES } from "./next-page";
 import { ROUTES } from "./routes";
 import ShellBehaviour from "./ShellBehaviour";
 import SiteValley from "./SiteValley";
@@ -228,6 +229,8 @@ export default function SitePage({
       <script dangerouslySetInnerHTML={{ __html: PRESS_BOOT }} />
       <script dangerouslySetInnerHTML={{ __html: TEXT_SIZE_BOOT }} />
       <script dangerouslySetInnerHTML={{ __html: REVEAL_FAILSAFE }} />
+      {/* the next page is fetched while its link is pointed at (next-page.ts) */}
+      <script type="speculationrules" dangerouslySetInnerHTML={{ __html: NEXT_PAGE_RULES }} />
       {opening}
       <noscript>
         <style>{NO_SCRIPT_REVEAL}</style>

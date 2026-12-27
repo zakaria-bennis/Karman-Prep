@@ -16,11 +16,6 @@
   touch-action: pan-y pinch-zoom; /* two fingers still zoom the page */
 }
 
-/* until its scene is drawn the hero is see-through, and the page held under it takes the taps */
-.hero:not([data-ready]) {
-  pointer-events: none;
-}
-
 .canvas {
   position: absolute;
   inset: 0;
@@ -33,21 +28,15 @@
   opacity: 1;
 }
 
-/* the name and the two signs come up with the scene, not before it */
+/* the name and the two signs are there from the start, over the first picture (firstSky.module.css); the live scene
+   comes up behind them */
 .heading,
 .plaque {
-  opacity: 0;
-}
-
-.hero[data-ready] .heading,
-.hero[data-ready] .plaque {
-  opacity: 1;
   transition: opacity 0.4s var(--out) 0.3s;
 }
 
 /* a subject is open, or chosen: the signs give way to it */
-.hero[data-ready][data-inside] :is(.heading, .plaque),
-.hero[data-ready][data-leaving] :is(.heading, .plaque) {
+.hero:is([data-inside], [data-leaving]) :is(.heading, .plaque) {
   opacity: 0;
   transition: opacity 0.3s var(--out);
 }
@@ -69,12 +58,6 @@
   letter-spacing: -0.02em;
   text-shadow: 0 0 24px rgb(255 240 220 / 0.8);
   pointer-events: none;
-}
-
-/* no WebGL: the portal's own dark film is what shows, so the name is pale on it */
-:global([data-kp-mode="dark"]) .hero[data-plain] .heading {
-  color: #f6f1e7;
-  text-shadow: none;
 }
 
 .picks {
@@ -232,12 +215,6 @@
   .half[data-side="1"] {
     /* clear of the portal's bar */
     padding-bottom: calc(max(12px, env(safe-area-inset-bottom)) + 76px + 14px);
-  }
-
-  /* no WebGL: the stage is the plain night above, so the heading is pale */
-  .hero[data-plain] .heading {
-    color: #f6f1e7;
-    text-shadow: none;
   }
 }
 

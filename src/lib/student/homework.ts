@@ -18,10 +18,11 @@
  * answers of their own. Days are counted in Central time.
  */
 import "server-only";
+import { cache } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { CATALOG_SKILLS, SKILL_DOMAINS } from "@/data/curriculum/skill-catalog";
 import { catalogSessionHref } from "@/lib/catalog-practice/student-entry";
-import { listSchoolHomeworkForStudent } from "@/lib/school/homework";
+import { SEAT_COLUMNS, listSchoolHomeworkForStudent, type SeatRow } from "@/lib/school/homework";
 import { PIECE_QUESTIONS } from "@/lib/school/piece";
 import { createAdminClient } from "@/lib/supabase/server";
 import { readAll } from "@/lib/db/read-all";
@@ -112,34 +113,41 @@ export interface StudentHomework {
   paceSeconds: number;
 }
 
-/**
- * Every piece of homework for one student. `withResults: false` skips the practice history
- * (results and pace), for the tab badge.
- */
-export async function loadStudentHomework(
-  ids: { userId: string; clerkId: string },
-  options: { withResults?: boolean; nowMs?: number } = {}
-): Promise<StudentHomework> {
-  const withResults = options.withResults ?? true;
-  const nowMs = options.nowMs ?? Date.now();
-  const client = db();
+/** Who teaches a student and what was set for them. */
+export interface TaughtRows {
+  /** The live cohort seats, tutors and school seats. */
+  cohorts: readonly Row[];
+  tutors: readonly Row[];
+  seats: readonly SeatRow[];
+  tutorWork: readonly Row[];
+  catalogWork: readonly Row[];
+  trials: readonly Row[];
+}
 
-  const [tutorRows, catalogRows, trialRows, memberRows, schoolItems] = await Promise.all([
+const TAUGHT = `cohort_members(cohort_id), tutor_assignments!tutor_assignments_student_user_id_fkey(id), school_seats!school_seats_student_user_id_fkey(${SEAT_COLUMNS}), tutor_homework!tutor_homework_student_user_id_fkey(id, assigned_by_user_id, kind, target_id, title, note, due_on, status, completed_at, created_at)`;
+
+/** Those rows, found by the Clerk id, so a page load reads them beside the account and not after it, and
+ *  once (speed round, 2026-12-27: they were eight reads in two waits). What cannot be read is none. */
+export const taughtRows = cache(async (clerkId: string): Promise<TaughtRows> => {
+  const client = db();
+  const [people, catalogWork, trials] = await Promise.all([
     rows(
       client
-        .from("tutor_homework")
-        .select(
-          "id, assigned_by_user_id, kind, target_id, title, note, due_on, status, completed_at, created_at"
-        )
-        .eq("student_user_id", ids.userId)
-        .neq("status", "cancelled")
-        .limit(300)
+        .from("users")
+        .select(TAUGHT)
+        .eq("clerk_id", clerkId)
+        .is("cohort_members.left_at", null)
+        .is("tutor_assignments.ended_at", null)
+        .is("school_seats.removed_at", null)
+        .neq("tutor_homework.status", "cancelled")
+        .limit(300, { referencedTable: "tutor_homework" })
+        .limit(1)
     ),
     rows(
       client
         .from("catalog_assignments")
         .select("id, educator_clerk_id, catalog_skill_id, title, due_at, created_at")
-        .eq("student_clerk_id", ids.clerkId)
+        .eq("student_clerk_id", clerkId)
         .eq("status", "active")
         .limit(300)
     ),
@@ -147,42 +155,73 @@ export async function loadStudentHomework(
       client
         .from("student_assignments")
         .select("id, kind, section, title, scheduled_for, unlocked_at, completed_at, created_by")
-        .eq("student_id", ids.clerkId)
+        .eq("student_id", clerkId)
         .limit(300)
     ),
-    rows(
-      client
-        .from("cohort_members")
-        .select("cohort_id")
-        .eq("user_id", ids.userId)
-        .is("left_at", null)
-    ),
-    // A school student's teacher assignments. A school read failure never hides the rest.
-    listSchoolHomeworkForStudent(ids).catch((error: unknown) => {
+  ]);
+  const held = (name: string) => (people[0]?.[name] ?? []) as Row[];
+  return {
+    cohorts: held("cohort_members"),
+    tutors: held("tutor_assignments"),
+    seats: held("school_seats") as unknown as SeatRow[],
+    tutorWork: held("tutor_homework"),
+    catalogWork,
+    trials,
+  };
+});
+
+/** Reads of this page load, by what they ask: the tab badge's count and the Homework page ask for the same
+ *  class work, trial runs and names. Outside a page's own render nothing is kept (React's cache()). */
+const asked = cache(() => new Map<string, Promise<Row[]>>());
+function once(name: string, ids: readonly string[], read: () => Promise<Row[]>): Promise<Row[]> {
+  if (!ids.length) return Promise.resolve([]);
+  const key = JSON.stringify([name, ...[...ids].sort()]);
+  const held = asked().get(key) ?? read();
+  asked().set(key, held);
+  return held;
+}
+
+/**
+ * Every piece of homework for one student. `withResults: false` skips the practice history
+ * (results and pace) and who set it, for the tab badge.
+ */
+export async function loadStudentHomework(
+  ids: { userId: string; clerkId: string },
+  options: { withResults?: boolean; nowMs?: number; taught?: Promise<TaughtRows> } = {}
+): Promise<StudentHomework> {
+  const withResults = options.withResults ?? true;
+  const nowMs = options.nowMs ?? Date.now();
+  const client = db();
+
+  const taught = await (options.taught ?? taughtRows(ids.clerkId));
+  const { tutorWork: tutorRows, catalogWork: catalogRows, trials: trialRows } = taught;
+  // a school student's teacher assignments; a school read failure never hides the rest
+  const schoolRead = listSchoolHomeworkForStudent(ids, client, taught.seats).catch(
+    (error: unknown) => {
       console.error(
         "[homework] school read failed:",
         error instanceof Error ? error.message : error
       );
       return [];
-    }),
-  ]);
+    }
+  );
 
-  const cohortIds = memberRows.map((r) => str(r.cohort_id)).filter((x): x is string => !!x);
+  const cohortIds = taught.cohorts.map((r) => str(r.cohort_id)).filter((x): x is string => !!x);
   const catalogIds = catalogRows.map((r) => r.id as string);
   const trialIds = trialRows.map((r) => r.id as string);
   const [cohortRows, itemRows, runRows, sessionRows, everyoneRows] = await Promise.all([
-    cohortIds.length
-      ? rows(
-          client
-            .from("cohort_homework")
-            .select("id, title, body, due_at, created_by_user_id")
-            .in("cohort_id", cohortIds)
-            .or(
-              `due_at.is.null,due_at.gte.${new Date(nowMs - COHORT_LATE_DAYS * DAY_MS).toISOString()}`
-            )
-            .limit(100)
-        )
-      : Promise.resolve([]),
+    once("cohort_homework", cohortIds, () =>
+      rows(
+        client
+          .from("cohort_homework")
+          .select("id, title, body, due_at, created_by_user_id")
+          .in("cohort_id", cohortIds)
+          .or(
+            `due_at.is.null,due_at.gte.${new Date(nowMs - COHORT_LATE_DAYS * DAY_MS).toISOString()}`
+          )
+          .limit(100)
+      )
+    ),
     catalogIds.length
       ? rows(
           client
@@ -191,14 +230,14 @@ export async function loadStudentHomework(
             .in("assignment_id", catalogIds)
         )
       : Promise.resolve([]),
-    trialIds.length
-      ? rows(
-          client
-            .from("time_trial_runs")
-            .select("assignment_id, questions, correct, elapsed_seconds, finished_at")
-            .in("assignment_id", trialIds)
-        )
-      : Promise.resolve([]),
+    once("time_trial_runs", trialIds, () =>
+      rows(
+        client
+          .from("time_trial_runs")
+          .select("assignment_id, questions, correct, elapsed_seconds, finished_at")
+          .in("assignment_id", trialIds)
+      )
+    ),
     withResults || catalogIds.length
       ? rows(
           client
@@ -219,6 +258,37 @@ export async function loadStudentHomework(
         )
       : Promise.resolve([]),
   ]);
+
+  // Names of whoever assigned work; the tab badge only counts it. Asked beside the answers below.
+  const userIds = new Set<string>();
+  for (const r of tutorRows)
+    if (str(r.assigned_by_user_id)) userIds.add(r.assigned_by_user_id as string);
+  for (const r of cohortRows)
+    if (str(r.created_by_user_id)) userIds.add(r.created_by_user_id as string);
+  const clerkIds = new Set<string>();
+  for (const r of catalogRows)
+    if (str(r.educator_clerk_id)) clerkIds.add(r.educator_clerk_id as string);
+  for (const r of trialRows) if (str(r.created_by)) clerkIds.add(r.created_by as string);
+  const names = Promise.all([
+    once("names", withResults ? [...userIds] : [], () =>
+      rows(
+        client
+          .from("users")
+          .select("id, first_name")
+          .in("id", [...userIds])
+      )
+    ),
+    once("names by clerk id", withResults ? [...clerkIds] : [], () =>
+      rows(
+        client
+          .from("users")
+          .select("clerk_id, first_name")
+          .in("clerk_id", [...clerkIds])
+      )
+    ),
+  ]);
+  // awaited below, so a failure is met there
+  names.catch(() => undefined);
 
   // Practice sessions, with answers when results are wanted.
   const sessions = new Map<string, SessionInfo>();
@@ -257,38 +327,12 @@ export async function loadStudentHomework(
   }
   const completed = [...sessions.values()].filter((s) => s.completedAt);
 
-  // Names of whoever assigned work.
-  const userIds = new Set<string>();
-  for (const r of tutorRows)
-    if (str(r.assigned_by_user_id)) userIds.add(r.assigned_by_user_id as string);
-  for (const r of cohortRows)
-    if (str(r.created_by_user_id)) userIds.add(r.created_by_user_id as string);
-  const clerkIds = new Set<string>();
-  for (const r of catalogRows)
-    if (str(r.educator_clerk_id)) clerkIds.add(r.educator_clerk_id as string);
-  for (const r of trialRows) if (str(r.created_by)) clerkIds.add(r.created_by as string);
-  const [byId, byClerk] = await Promise.all([
-    userIds.size
-      ? rows(
-          client
-            .from("users")
-            .select("id, first_name")
-            .in("id", [...userIds])
-        )
-      : Promise.resolve([]),
-    clerkIds.size
-      ? rows(
-          client
-            .from("users")
-            .select("clerk_id, first_name")
-            .in("clerk_id", [...clerkIds])
-        )
-      : Promise.resolve([]),
-  ]);
+  const [byId, byClerk] = await names;
   const nameById = new Map(byId.map((r) => [r.id as string, str(r.first_name)]));
   const nameByClerk = new Map(byClerk.map((r) => [r.clerk_id as string, str(r.first_name)]));
 
   const items: StudentHomeworkItem[] = [];
+  const schoolItems = await schoolRead;
 
   // Tutor homework on one of the 72 is done once its skill set is finished (tutor portal, 2026-11-30).
   const sets72 = tutorRows.some((r) => isSkill72Target(str(r.target_id)))
@@ -488,9 +532,12 @@ export async function loadStudentHomework(
 }
 
 /** Open homework (not done, not waiting on the tutor), for the tab badge. */
-export async function countOpenHomework(ids: { userId: string; clerkId: string }): Promise<number> {
+export async function countOpenHomework(
+  ids: { userId: string; clerkId: string },
+  taught?: Promise<TaughtRows>
+): Promise<number> {
   try {
-    const { items } = await loadStudentHomework(ids, { withResults: false });
+    const { items } = await loadStudentHomework(ids, { withResults: false, taught });
     return items.filter((i) => i.state === "open").length;
   } catch (error) {
     console.error("[homework] count failed:", error instanceof Error ? error.message : error);

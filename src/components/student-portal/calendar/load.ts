@@ -18,7 +18,9 @@ import {
   type MarkKind,
   type Recording,
 } from "@/lib/student/calendar";
+import { accountRow } from "@/lib/student/account";
 import type { StudentContext } from "@/lib/student/context";
+import { taughtRows } from "@/lib/student/homework";
 import { canUse } from "@/lib/student/plan-gate";
 
 export interface BookingTutor {
@@ -99,81 +101,78 @@ async function loadTutor(db: Db, userId: string): Promise<BookingTutor | null> {
   };
 }
 
-export async function loadCalendar(ctx: StudentContext, nowMs = Date.now()): Promise<CalendarData> {
+export async function loadCalendar(
+  ctx: Pick<StudentContext, "clerkId" | "userId" | "plan">,
+  nowMs = Date.now()
+): Promise<CalendarData> {
   const db = createAdminClient();
-  // live_events, live_event_rsvps, tutor_homework and student_assignments are newer than the
-  // generated database types, so they are read through an untyped client.
+  // live_events and live_event_rsvps are newer than the generated database types, so they are read
+  // through an untyped client.
   const loose = db as unknown as SupabaseClient;
   const nowIso = new Date(nowMs).toISOString();
   // A session stays listed until it has been running for two hours.
   const listedFrom = new Date(nowMs - 2 * 3_600_000).toISOString();
 
-  const [{ data: me }, { data: memberships }] = await Promise.all([
-    db.from("users").select("time_zone").eq("id", ctx.userId).maybeSingle(),
-    db.from("cohort_members").select("cohort_id").eq("user_id", ctx.userId).is("left_at", null),
+  // not in anyone's way: it waits for nothing here
+  const tutorRead = canUse(ctx.plan, "live:private") ? loadTutor(db, ctx.userId) : null;
+  // awaited last, so its failure is met there
+  tutorRead?.catch(() => undefined);
+
+  // the account, the classes and what a teacher set are read once for the page (student/account.ts,
+  // student/homework.ts), which has them by now
+  const [me, taught] = await Promise.all([
+    accountRow(ctx.clerkId).catch(() => null),
+    taughtRows(ctx.clerkId),
   ]);
   const timeZone = safeTimeZone((me as { time_zone?: string | null } | null)?.time_zone);
-  const cohortIds = ((memberships ?? []) as { cohort_id: string }[]).map((m) => m.cohort_id);
+  const cohortIds = taught.cohorts.map((m) => m.cohort_id as string);
 
-  const [bookings, classes, pastClasses, upcomingEvents, pastEvents, trials, tutorTests] =
-    await Promise.all([
-      db
-        .from("bookings")
-        .select(
-          "id, tutor_id, plan_tier, scheduled_start, scheduled_end, zoom_join_url, reschedule_count"
-        )
-        .eq("student_id", ctx.userId)
-        .eq("status", "scheduled")
-        .gte("scheduled_start", listedFrom)
-        .order("scheduled_start", { ascending: true })
-        .limit(20),
-      cohortIds.length
-        ? db
-            .from("sessions")
-            .select("id, tutor_id, scheduled_start, scheduled_end, zoom_join_url")
-            .in("cohort_id", cohortIds)
-            .eq("status", "scheduled")
-            .gte("scheduled_start", listedFrom)
-            .order("scheduled_start", { ascending: true })
-            .limit(20)
-        : Promise.resolve({ data: [] }),
-      cohortIds.length
-        ? db
-            .from("sessions")
-            .select("id, scheduled_start, scheduled_end, zoom_recording_url")
-            .in("cohort_id", cohortIds)
-            .lt("scheduled_start", nowIso)
-            .not("zoom_recording_url", "is", null)
-            .order("scheduled_start", { ascending: false })
-            .limit(6)
-        : Promise.resolve({ data: [] }),
-      loose
-        .from("live_events")
-        .select("id, kind, title, host_user_id, starts_at, ends_at, join_url, capacity")
-        .is("cancelled_at", null)
-        .gte("ends_at", nowIso)
-        .order("starts_at", { ascending: true })
-        .limit(8),
-      loose
-        .from("live_events")
-        .select("id, title, starts_at, ends_at, recording_url")
-        .lt("starts_at", nowIso)
-        .not("recording_url", "is", null)
-        .order("starts_at", { ascending: false })
-        .limit(6),
-      loose
-        .from("student_assignments")
-        .select("scheduled_for")
-        .eq("student_id", ctx.clerkId)
-        .eq("kind", "full_length")
-        .is("completed_at", null),
-      loose
-        .from("tutor_homework")
-        .select("due_on")
-        .eq("student_user_id", ctx.userId)
-        .eq("kind", "full_length_test")
-        .eq("status", "assigned"),
-    ]);
+  const [bookings, classes, pastClasses, upcomingEvents, pastEvents] = await Promise.all([
+    db
+      .from("bookings")
+      .select(
+        "id, tutor_id, plan_tier, scheduled_start, scheduled_end, zoom_join_url, reschedule_count"
+      )
+      .eq("student_id", ctx.userId)
+      .eq("status", "scheduled")
+      .gte("scheduled_start", listedFrom)
+      .order("scheduled_start", { ascending: true })
+      .limit(20),
+    cohortIds.length
+      ? db
+          .from("sessions")
+          .select("id, tutor_id, scheduled_start, scheduled_end, zoom_join_url")
+          .in("cohort_id", cohortIds)
+          .eq("status", "scheduled")
+          .gte("scheduled_start", listedFrom)
+          .order("scheduled_start", { ascending: true })
+          .limit(20)
+      : Promise.resolve({ data: [] }),
+    cohortIds.length
+      ? db
+          .from("sessions")
+          .select("id, scheduled_start, scheduled_end, zoom_recording_url")
+          .in("cohort_id", cohortIds)
+          .lt("scheduled_start", nowIso)
+          .not("zoom_recording_url", "is", null)
+          .order("scheduled_start", { ascending: false })
+          .limit(6)
+      : Promise.resolve({ data: [] }),
+    loose
+      .from("live_events")
+      .select("id, kind, title, host_user_id, starts_at, ends_at, join_url, capacity")
+      .is("cancelled_at", null)
+      .gte("ends_at", nowIso)
+      .order("starts_at", { ascending: true })
+      .limit(8),
+    loose
+      .from("live_events")
+      .select("id, title, starts_at, ends_at, recording_url")
+      .lt("starts_at", nowIso)
+      .not("recording_url", "is", null)
+      .order("starts_at", { ascending: false })
+      .limit(6),
+  ]);
 
   type BookingRow = {
     id: string;
@@ -206,16 +205,15 @@ export async function loadCalendar(ctx: StudentContext, nowMs = Date.now()): Pro
   const eventRows = upcomingEvents.error ? [] : ((upcomingEvents.data ?? []) as EventRow[]);
   if (upcomingEvents.error) console.warn("[student calendar] live events unavailable");
 
-  const names = await namesById(db, [
-    ...bookingRows.map((b) => b.tutor_id),
-    ...classRows.map((c) => c.tutor_id),
-    ...eventRows.map((e) => e.host_user_id),
-  ]);
-
-  // Spots this student saved, and which capped events are already full.
+  // Who teaches and hosts, the spots this student saved, and which capped events are already full.
   const eventIds = eventRows.map((e) => e.id);
   const capped = eventRows.filter((e) => e.capacity !== null).map((e) => e.id);
-  const [mine, cappedRsvps] = await Promise.all([
+  const [names, mine, cappedRsvps] = await Promise.all([
+    namesById(db, [
+      ...bookingRows.map((b) => b.tutor_id),
+      ...classRows.map((c) => c.tutor_id),
+      ...eventRows.map((e) => e.host_user_id),
+    ]),
     eventIds.length
       ? loose
           .from("live_event_rsvps")
@@ -315,14 +313,12 @@ export async function loadCalendar(ctx: StudentContext, nowMs = Date.now()): Pro
   const marks = new Map<string, Set<MarkKind>>();
   for (const s of booked) mark(marks, dayIn(s.start, timeZone), "session");
   for (const e of events) mark(marks, dayIn(e.start, timeZone), "event");
-  for (const t of (trials.data ?? []) as { scheduled_for: string }[]) {
-    mark(marks, t.scheduled_for, "test");
-  }
-  if (!tutorTests.error) {
-    for (const t of (tutorTests.data ?? []) as { due_on: string }[]) mark(marks, t.due_on, "test");
-  }
+  for (const t of taught.trials)
+    if (t.kind === "full_length" && t.completed_at === null)
+      mark(marks, t.scheduled_for as string, "test");
+  for (const t of taught.tutorWork)
+    if (t.kind === "full_length_test" && t.status === "assigned")
+      mark(marks, t.due_on as string, "test");
 
-  const tutor = canUse(ctx.plan, "live:private") ? await loadTutor(db, ctx.userId) : null;
-
-  return { timeZone, booked, events, recordings, marks, tutor };
+  return { timeZone, booked, events, recordings, marks, tutor: await tutorRead };
 }

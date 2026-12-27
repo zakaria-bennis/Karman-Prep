@@ -161,21 +161,16 @@ export const sessionsOf = (
     minutes: Math.round((Date.parse(s.end) - Date.parse(s.start)) / 60_000),
   }));
 
-export async function loadHomework(
-  db: SupabaseClient,
-  ctx: StudentContext,
-  calendar: CalendarData | null,
-  done: { dailyDone: boolean; challengeDone: boolean },
-  studentDays: number,
-  nowMs: number
-): Promise<RealHomework> {
+/** What Homework reads for itself. Never rejects: a part that fails is told in `failed`. Started as soon
+ *  as the student is known, beside the rest of the page (portal/load.ts). */
+export async function homeworkReads(db: SupabaseClient, ctx: StudentContext, nowMs: number) {
   const today = dayKey(nowMs);
   let failed = false;
   const lost = <T>(none: T) => {
     failed = true;
     return none;
   };
-  const [homework, cohort, reviews, held] = await Promise.all([
+  const [homework, cohort, reviews, starts] = await Promise.all([
     ctx.hasTutor
       ? loadStudentHomework({ userId: ctx.userId, clerkId: ctx.clerkId }, { nowMs }).catch(() =>
           lost(null)
@@ -202,17 +197,27 @@ export async function loadHomework(
           ctx.userId,
           new Date(nowMs - 36 * 3_600_000),
           new Date(nowMs + 15 * 24 * 3_600_000)
-        ).then(
-          (starts) =>
-            sessionHold(starts, new Date(nowMs), calendar?.timeZone ?? FALLBACK_TIME_ZONE),
-          () => null
-        )
+        ).catch(() => null)
       : null,
   ]);
+  return { items: homework?.items ?? [], cohort, reviews, starts, failed };
+}
+
+/** The Homework page, from its reads and what the rest of the page worked out. */
+export function homeworkOf(
+  { items, cohort, reviews, starts, failed }: Awaited<ReturnType<typeof homeworkReads>>,
+  calendar: CalendarData | null,
+  done: { dailyDone: boolean; challengeDone: boolean },
+  studentDays: number,
+  nowMs: number
+): RealHomework {
+  const today = dayKey(nowMs);
+  const held =
+    starts && sessionHold(starts, new Date(nowMs), calendar?.timeZone ?? FALLBACK_TIME_ZONE);
 
   const work = [
-    ...(homework?.items ?? []).map((i) => workOf(i, today)),
-    ...waitingToday(homework?.items ?? [], today),
+    ...items.map((i) => workOf(i, today)),
+    ...waitingToday(items, today),
     // the curated review sets the tutor sent, due on the Friday of their week
     ...reviews.map((r) => reviewWorkOf(r, today)),
   ].filter((w): w is RealWork => w !== null);

@@ -13,7 +13,7 @@ import { createPortal } from "react-dom";
 import MathText from "@/components/learn/MathText";
 import { BROUGHT, type Shared } from "./chatStore";
 import { fromReal, wordsOf } from "./mistakeLogData";
-import { usePortalData } from "./portalData";
+import { usePortalData, useSittingsSoon } from "./portalData";
 import { dateOf, type Student } from "./progressData";
 import styles from "./chatQuestions.module.css";
 
@@ -100,7 +100,12 @@ export function QuestionPicker({
   useEscape(onLeave);
   // the design page brings made-up questions; a signed-in student only their own
   const real = usePortalData();
-  const mine = useMemo(() => (real ? savedOf(real.student) : BROUGHT), [real]);
+  // the student's past sittings follow the first screen (portalData.tsx)
+  const soon = useSittingsSoon();
+  const mine = useMemo(
+    () => (real ? savedOf(soon ? { ...real.student, sittings: soon } : real.student) : BROUGHT),
+    [real, soon]
+  );
   const shown = mine.filter(
     (q) => sort === "All" || (sort === "Flagged" ? q.flagged : q.section === sort)
   );
@@ -133,7 +138,11 @@ export function QuestionPicker({
           </header>
           {shown.length === 0 && (
             <p className={styles.none}>
-              {sort === "All" ? "No bookmarked questions yet" : "None here yet"}
+              {soon === null
+                ? "Loading your questions"
+                : sort === "All"
+                  ? "No bookmarked questions yet"
+                  : "None here yet"}
             </p>
           )}
           <ul className={styles.grid}>

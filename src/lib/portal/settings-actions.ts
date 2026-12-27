@@ -28,7 +28,8 @@ import {
   type TestType,
 } from "@/components/student-portal/settings/test-dates";
 import { mergePrefs, ownStudent, portalDb, viewedStudent, type Failure } from "./own-student";
-import { isPhotoUrl, prefsPatchSchema } from "./prefs";
+import { isPhotoUrl } from "./prefs";
+import { prefsPatchSchema } from "./prefs-patch";
 import { emptySchema, nameSchema } from "./settings-schemas";
 import { storeTimeZone } from "@/lib/exams/store";
 import { STUDY_CHOICE_KEY, studyChoiceSchema } from "./study-choice";
