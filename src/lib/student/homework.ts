@@ -26,6 +26,7 @@ import { PIECE_QUESTIONS } from "@/lib/school/piece";
 import { createAdminClient } from "@/lib/supabase/server";
 import { readAll } from "@/lib/db/read-all";
 import { assignedSetHref, practiceHref } from "./course";
+import { finishedSets } from "@/lib/tutor-portal/finished-sets";
 import { finishedAt, isSkill72Target, skill72Href } from "@/lib/tutor-portal/homework-done";
 import {
   COHORT_LATE_DAYS,
@@ -291,15 +292,7 @@ export async function loadStudentHomework(
 
   // Tutor homework on one of the 72 is done once its skill set is finished (tutor portal, 2026-11-30).
   const sets72 = tutorRows.some((r) => isSkill72Target(str(r.target_id)))
-    ? await rows(
-        client
-          .from("quiz_runs")
-          .select("scope, completed_at")
-          .eq("student_id", ids.clerkId)
-          .like("scope", "set72:%")
-          .not("completed_at", "is", null)
-          .limit(500)
-      )
+    ? await finishedSets(client, [ids.clerkId])
     : [];
   for (const r of tutorRows) {
     const kind = str(r.kind);
@@ -308,7 +301,7 @@ export async function loadStudentHomework(
       r.status === "assigned"
         ? finishedAt(
             { kind: kind ?? "", target_id: target, created_at: str(r.created_at) ?? "" },
-            sets72 as { scope: string | null; completed_at: string | null }[]
+            sets72
           )
         : null;
     const done = r.status === "completed" || finished !== null;
