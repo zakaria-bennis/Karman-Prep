@@ -4,6 +4,7 @@ import type { ShareCard } from "../share";
 import { FLORIDA, FLORIDA_CARD, FLORIDA_PAGE } from "./florida";
 import { CAROLINA, CAROLINA_CARD, CAROLINA_PAGE } from "./south-carolina";
 import { GEORGIA, GEORGIA_CARD, GEORGIA_PAGE } from "./georgia";
+import { TENNESSEE, TENNESSEE_CARD, TENNESSEE_PAGE } from "./tennessee";
 import { TEXAS, TEXAS_CARD, TEXAS_PAGE } from "./texas";
 import type { StateFacts } from "./types";
 import { WEST_VIRGINIA, WEST_VIRGINIA_CARD, WEST_VIRGINIA_PAGE } from "./west-virginia";
@@ -52,6 +53,13 @@ export const BUILT_STATES: readonly StateEntry[] = [
     holds:
       "which of seven Texas public universities admit a student for sure by class rank and SAT score, the score Texas Tech, Texas State, Houston and North Texas print for each rank, what Texas Tech's merit award pays by score and GPA, and the scores that exempt a student from the TSI Assessment",
     card: TEXAS_CARD,
+  },
+  {
+    facts: TENNESSEE,
+    headline: TENNESSEE_PAGE.headline,
+    holds:
+      "the SAT scores that start the HOPE Scholarship, the General Assembly Merit Scholarship, guaranteed admission and the Volunteer Scholarship at UT Knoxville, and merit scholarships at Memphis, Middle Tennessee, Tennessee Tech and East Tennessee State, what each pays a year, the last day each one counts a new score, and which of them add best sections from different test days",
+    card: TENNESSEE_CARD,
   },
 ];
 export const statePath = (slug: string) => `/sat-scores/${slug}`;
