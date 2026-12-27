@@ -235,7 +235,7 @@ function childOf(key: SampleCase): ChildView {
       { name: "Circle theorems", means: "Angles, arcs and lengths in a circle" },
       { name: "Transitions", means: "The word that joins two ideas" },
     ],
-    exam: { due: addDayKey(today, 3), number: 2 },
+    exam: { due: addDayKey(today, 3), name: "Full-length exam 2" },
     look: { face: "fox", outfit: {} },
     upcoming: [],
     past: [],

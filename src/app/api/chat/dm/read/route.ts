@@ -42,8 +42,8 @@ export async function POST(req: NextRequest) {
 
   // one held for review has not been shown to them: it stays unread, and arrives as new once let through
   const shown: ModerationStatus[] = (await reviewedBy(caller, [otherUuid])).has(otherUuid)
-    ? ["approved", "flagged", "rejected"]
-    : ["approved"];
+    ? ["approved", "pending", "flagged", "rejected"]
+    : ["approved", "pending"];
   const supa = createAdminClient();
   const { error, count } = await supa
     .from("direct_messages")
