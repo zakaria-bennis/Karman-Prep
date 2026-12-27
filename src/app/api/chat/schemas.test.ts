@@ -48,6 +48,16 @@ describe("sendMessageBodySchema", () => {
     expect(r.success).toBe(false);
   });
 
+  it("rejects a channel or an answered message that is not an id", () => {
+    for (const k of ["channelId", "parentMessageId"])
+      expect(sendMessageBodySchema.safeParse({ ...valid, [k]: "one" }).success, k).toBe(false);
+  });
+
+  it("keeps a picture as its path", () => {
+    const r = sendMessageBodySchema.safeParse({ ...valid, mediaUrls: [PICTURE] });
+    expect(r.data?.mediaUrls).toEqual(["user_1/a.jpg"]);
+  });
+
   it("rejects empty channelId", () => {
     expect(sendMessageBodySchema.safeParse({ ...valid, channelId: "" }).success).toBe(false);
   });

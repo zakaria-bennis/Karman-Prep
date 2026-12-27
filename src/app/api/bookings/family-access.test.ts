@@ -39,7 +39,7 @@ const cancel = (who: string) => {
   return POST(
     new NextRequest("http://localhost/api/bookings/cancel", {
       method: "POST",
-      body: JSON.stringify({ bookingId: "b1" }),
+      body: JSON.stringify({ bookingId: "11111111-1111-4111-8111-111111111111" }),
     })
   );
 };
