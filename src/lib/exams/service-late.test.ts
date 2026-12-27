@@ -121,3 +121,22 @@ describe("an old exam page", () => {
     expect(rows().find((r) => r.question_id === Q1)?.answer).toBe("A");
   });
 });
+
+describe("a submit that arrives after the time", () => {
+  it("keeps the answers saved in time, refuses the late ones, and gives no time back", async () => {
+    await saveAnswers(send("A", at("15:31:00")));
+    await submitModule(send("B", at("15:40:00")));
+    expect(rows().find((r) => r.question_id === Q1)?.answer).toBe("A");
+    // the module ended at its deadline, and the next one has been running since then
+    expect(plan().modules[0].endedAt).toBe(ENDS);
+    expect(plan().modules[1].startedAt).toBe(ENDS);
+  });
+
+  it("sent twice, because its reply was lost, closes the module once", async () => {
+    await submitModule(send("A", at("15:31:59")));
+    const { view } = await submitModule(send("B", at("15:32:04")));
+    expect(view).toMatchObject({ stage: "module", module: { key: "rw2" } });
+    expect(plan().modules[0].endedAt).toBe(at("15:31:59").toISOString());
+    expect(rows().find((r) => r.question_id === Q1)?.answer).toBe("A");
+  });
+});

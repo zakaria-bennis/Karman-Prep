@@ -12,6 +12,7 @@ const actions = vi.hoisted(() => ({
   actionExamState: vi.fn(),
   actionExamSubmit: vi.fn(),
 }));
+const submit = vi.hoisted(() => ({ run: () => Promise.resolve() as Promise<void> }));
 vi.mock("@/app/learn/exam-actions", () => actions);
 vi.mock("@/app/dashboard/student/_portal/play/intro/Intro", () => ({ Intro: () => null }));
 vi.mock("@/app/dashboard/student/_portal/play/intro/introKit", () => ({ takeCard: vi.fn() }));
@@ -30,9 +31,14 @@ vi.mock("./ExamBreak", () => ({ ExamBreak: () => <p>break</p> }));
 vi.mock("./ExamEnding", () => ({ ExamEnding: () => <p>ending</p> }));
 vi.mock("./ExamStart", () => ({ ExamStart: () => <p>start page</p> }));
 vi.mock("./ExamModule", () => ({
-  ExamModule: (p: { serverNow: string; module: { key: string } }) => (
-    <p>{`module ${p.module.key} read at ${p.serverNow}`}</p>
-  ),
+  ExamModule: (p: {
+    serverNow: string;
+    module: { key: string };
+    onSubmit(answers: object[]): Promise<void>;
+  }) => {
+    submit.run = () => p.onSubmit([]);
+    return <p>{`module ${p.module.key} read at ${p.serverNow}`}</p>;
+  },
 }));
 
 import { ExamFlow } from "./ExamFlow";
@@ -113,5 +119,32 @@ describe("an exam page shown again by Back", () => {
     show(null);
     await settle();
     expect(screen.getByText(`module rw1 read at ${LATER}`)).toBeTruthy();
+  });
+});
+
+describe("a module's submit the server did not take", () => {
+  const refused = { ok: false, error: "That did not go through." };
+
+  it("tells the module so, while it is still open, and shows the clock as it is now", async () => {
+    show(moduleAt(OPENED));
+    actions.actionExamSubmit.mockResolvedValue(refused);
+    actions.actionExamState.mockResolvedValue({ ok: true, value: moduleAt(LATER) });
+    await act(async () => expect(submit.run()).rejects.toThrow());
+    expect(screen.getByText(`module rw1 read at ${LATER}`)).toBeTruthy();
+  });
+
+  it("tells the module so when the exam could not be read either", async () => {
+    show(moduleAt(OPENED));
+    actions.actionExamSubmit.mockResolvedValue(refused);
+    actions.actionExamState.mockResolvedValue(refused);
+    await act(async () => expect(submit.run()).rejects.toThrow());
+  });
+
+  it("moves on when the server had closed the module", async () => {
+    show(moduleAt(OPENED));
+    actions.actionExamSubmit.mockResolvedValue(refused);
+    actions.actionExamState.mockResolvedValue({ ok: true, value: moduleAt(LATER, "rw2") });
+    await act(async () => expect(submit.run()).resolves.toBeUndefined());
+    expect(screen.getByText(`module rw2 read at ${LATER}`)).toBeTruthy();
   });
 });

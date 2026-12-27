@@ -156,6 +156,10 @@ export function ExamFlow({
             } else {
               const again = await actionExamState({ form });
               if (again.ok && again.value) setView(again.value);
+              // thrown while the module is still open, so it keeps its answers and can be sent again
+              const now = again.ok ? again.value : view;
+              if (now?.stage === "module" && now.module.key === view.module.key)
+                throw new Error("Exam module not submitted");
             }
           }}
         />
