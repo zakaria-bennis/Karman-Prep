@@ -35,6 +35,20 @@
   --wash: #0b1530;
 }
 
+/* the heading that stands alone over the lit end of the pier gets the same soft ground as the others */
+.ks .st-louisiana #st-rules {
+  position: relative;
+}
+.ks .st-louisiana #st-rules::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -18px -30px;
+  border-radius: 60px;
+  background: color-mix(in srgb, var(--haze) 90%, transparent);
+  filter: blur(22px);
+}
+
 /* the date the page opens with */
 .ks .la-clock {
   display: inline-flex;

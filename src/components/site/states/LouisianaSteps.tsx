@@ -237,7 +237,7 @@ export function LouisianaAdds({ label }: { label: string }) {
   /** The first row of Louisiana Tech's table that pays this GPA. */
   const techFirst = TECH_ROWS.find(([, , low]) => gpa >= 3.75 || low !== null)![0];
   const housing = (adds: Adds) =>
-    adds.housing ? `, ${dollars(adds.housing)} ${A.semester} ${A.housing}` : "";
+    adds.housing ? ` ${A.and} ${dollars(adds.housing)} ${A.semester} ${A.housing}` : "";
   return (
     <div className="sp-glass la-adds">
       <div className="st-you">

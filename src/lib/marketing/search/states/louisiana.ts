@@ -169,6 +169,7 @@ export const LOUISIANA_PAGE = {
     year: "a year",
     semester: "a semester",
     housing: "toward housing",
+    and: "and",
     award: "award",
     to: "to",
     andUp: "and up",

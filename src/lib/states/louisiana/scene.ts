@@ -192,11 +192,9 @@ export class LouisianaScene implements StateScene {
     const over = smooth(0, 0.9, rise);
     const z = mix(mix(WAY.from, WAY.to, p), WAY.end, over);
     camera.position.set(lean[0] * 0.14, 1.25 + Math.sin(time * 0.5) * 0.02 + over * 1.2, z);
-    this.look.set(
-      lean[0] * 0.35,
-      1.25 + mix(this.tall ? 0.1 : 0.55, 1.6, over) - lean[1] * 0.12,
-      z - 8
-    );
+    // a phone's first words cover the top of the screen: the view tips up there, and the pelican stands under them
+    const up = this.tall ? 0.6 + 0.95 * (1 - smooth(0.05, 0.35, p)) : 0.55;
+    this.look.set(lean[0] * 0.35, 1.25 + mix(up, 1.6, over) - lean[1] * 0.12, z - 8);
     camera.lookAt(this.look);
     camera.updateMatrixWorld();
     this.round.position.copy(camera.position);

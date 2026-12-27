@@ -99,7 +99,7 @@ it("says what the same score adds at Louisiana Tech and UL Lafayette, and where 
       "UL Lafayette",
       "$1,250 a semester",
       "Cypress award, 1130 to 1290",
-      "30 more points reach 1300, which pays $2,000 a semester, $1,000 a semester toward housing.",
+      "30 more points reach 1300, which pays $2,000 a semester and $1,000 a semester toward housing.",
     ],
     [
       "LSU",
