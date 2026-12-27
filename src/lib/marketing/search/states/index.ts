@@ -4,6 +4,7 @@ import type { ShareCard } from "../share";
 import { FLORIDA, FLORIDA_CARD, FLORIDA_PAGE } from "./florida";
 import { CAROLINA, CAROLINA_CARD, CAROLINA_PAGE } from "./south-carolina";
 import { GEORGIA, GEORGIA_CARD, GEORGIA_PAGE } from "./georgia";
+import { LOUISIANA, LOUISIANA_CARD, LOUISIANA_PAGE } from "./louisiana";
 import { TEXAS, TEXAS_CARD, TEXAS_PAGE } from "./texas";
 import type { StateFacts } from "./types";
 import { WEST_VIRGINIA, WEST_VIRGINIA_CARD, WEST_VIRGINIA_PAGE } from "./west-virginia";
@@ -52,6 +53,13 @@ export const BUILT_STATES: readonly StateEntry[] = [
     holds:
       "which of seven Texas public universities admit a student for sure by class rank and SAT score, the score Texas Tech, Texas State, Houston and North Texas print for each rank, what Texas Tech's merit award pays by score and GPA, and the scores that exempt a student from the TSI Assessment",
     card: TEXAS_CARD,
+  },
+  {
+    facts: LOUISIANA,
+    headline: LOUISIANA_PAGE.headline,
+    holds:
+      "the SAT score Louisiana's student aid office prints for each of the five TOPS awards and the core GPA each asks for, the last SAT that counts in full for the class of 2027 and what a later score costs, what the same score pays at Louisiana Tech and UL Lafayette, and LSU's SAT range",
+    card: LOUISIANA_CARD,
   },
 ];
 export const statePath = (slug: string) => `/sat-scores/${slug}`;
