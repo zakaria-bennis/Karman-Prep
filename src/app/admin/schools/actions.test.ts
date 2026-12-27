@@ -113,6 +113,20 @@ describe("createSchool", () => {
     expect(on("schools", "insert")).toHaveLength(0);
   });
 
+  it("makes nobody the school's admin when two accounts use the email", async () => {
+    world({
+      "users.select": {
+        data: [
+          { id: "user-dana", email: "dana@lakeview.org" },
+          { id: "user-other", email: "dana@lakeview.org" },
+        ],
+      },
+    });
+    const r = await createSchool(input);
+    expect(r).toEqual({ ok: false, error: expect.stringContaining("Two Karman accounts") });
+    expect(on("schools", "insert")).toHaveLength(0);
+  });
+
   it("matches an email with _ or % in it exactly", async () => {
     await createSchool({ ...input, adminEmail: "d_r%x@lakeview.org" });
     expect(on("users", "select")[0]?.filters).toContainEqual([
