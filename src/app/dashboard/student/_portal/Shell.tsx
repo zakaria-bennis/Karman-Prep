@@ -299,6 +299,7 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
   useEffect(followStudy, [here]);
   /* a number's own page in Progress is a step too, at the same address */
   useBackSteps({
+    owner: "progress",
     on: page === "progress",
     open: inStat ? [stat] : [],
     show: (open) => {
@@ -321,7 +322,7 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
       setSection(place.section);
       setFolders(place.folders);
       setDomain(place.domain);
-      setStat(at === "progress" ? statOf(openHere()) : null);
+      setStat(at === "progress" ? statOf(openHere("progress")) : null);
     });
     if (deeper) window.scrollTo({ top: 0 });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- follows the address only

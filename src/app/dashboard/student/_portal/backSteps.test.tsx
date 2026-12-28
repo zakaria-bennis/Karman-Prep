@@ -32,7 +32,7 @@ vi.mock("./ChatThread", () => ({
 import Chat from "./Chat";
 import MistakeLog from "./MistakeLog";
 import Settings from "./Settings";
-import { useBackSteps } from "./backSteps";
+import { openHere, useBackSteps } from "./backSteps";
 
 const popped = () => new Promise((r) => window.addEventListener("popstate", r, { once: true }));
 const move = (go: () => void) =>
@@ -45,7 +45,7 @@ const back = () => move(() => window.history.back());
 const forward = () => move(() => window.history.forward());
 const press = (name: string | RegExp) =>
   act(async () => void fireEvent.click(screen.getByRole("button", { name })));
-const kept = () => (window.history.state as { kpOpen?: string[] } | null)?.kpOpen ?? [];
+const kept = () => openHere("levels");
 
 let first: number;
 let page = 0;
@@ -61,7 +61,7 @@ afterEach(cleanup);
 /** Any page with a few levels, told by its trail. */
 function Levels({ on = true }: { on?: boolean }) {
   const [open, setOpen] = useState<readonly string[]>([]);
-  useBackSteps({ on, open, show: setOpen });
+  useBackSteps({ owner: "levels", on, open, show: setOpen });
   return (
     <>
       <output>{open.join(" ") || "closed"}</output>

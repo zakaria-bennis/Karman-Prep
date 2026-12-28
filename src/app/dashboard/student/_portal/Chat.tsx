@@ -192,6 +192,7 @@ export default function Chat({
   const shown = alone ? threads[0] : (threads.find((t) => t.id === openId) ?? begin);
   const onPhone = !rail && !alone && shown;
   useBackSteps({
+    owner: "chat",
     on: !rail && !alone,
     open: openId ? [openId] : [],
     show: ([id]) => setOpenId(id ?? null),

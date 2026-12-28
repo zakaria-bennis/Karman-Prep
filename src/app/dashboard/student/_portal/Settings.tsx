@@ -62,6 +62,7 @@ export default function Settings({
     return () => onTrail(null);
   }, [open, shown, rail, onTrail]);
   useBackSteps({
+    owner: "account",
     on: rail === false,
     open: open ? [open] : [],
     show: ([key]) => setOpen(askedFolder(key, props.plan, cohort, guarantee)),

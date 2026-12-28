@@ -222,6 +222,7 @@ function MistakeLog({
           (x): x is string => !!x
         );
   useBackSteps({
+    owner: "mistakes",
     on: !rail,
     open: steps,
     show: ([first = null, questions, asked = null]) => {
