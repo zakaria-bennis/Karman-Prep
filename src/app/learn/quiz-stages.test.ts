@@ -46,7 +46,7 @@ const STAGES: Record<string, number> = {
   "endless: the last answer": 10, // 14
   "Daily 10: start": 7, // 9
   "Daily 10: the last answer": 13, // 17
-  "Daily 10 page: start": 5, // 7
+  "Daily 10 page: start": 6, // 7 (5 until it read the levels the student sees: one read more than fits beside the rest)
   "time trial, a domain: start": 4, // 5
   "time trial, a section: start": 4, // 5
   "time trial page: the rounds": 1, // 2

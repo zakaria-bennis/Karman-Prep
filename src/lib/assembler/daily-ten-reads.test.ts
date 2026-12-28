@@ -31,7 +31,9 @@ vi.mock("./run-store", () => ({
   insertRunOnce: async (input: unknown) => ({ run: await m2.insertRun(input), made: true }),
 }));
 vi.mock("./run-view", () => ({ buildView: (run: { id: string }) => ({ runId: run.id }) }));
-vi.mock("./plan-gate", () => ({ assertQuestionsLeft: vi.fn(async () => ({})) }));
+vi.mock("./plan-gate", () => ({
+  assertQuestionsLeft: vi.fn(async () => ({ maxDifficulty: 7, questionsLeft: null })),
+}));
 vi.mock("@/lib/levels/server", async (real) => ({
   ...(await real<typeof import("@/lib/levels/server")>()),
   loadStoredLevels: vi.fn(async () => {
@@ -53,6 +55,8 @@ vi.mock("./bank", () => ({
 }));
 const cache = vi.hoisted(() => ({ bank: null as unknown }));
 vi.mock("./daily-ten-cache", () => ({ loadCachedDailyBank: vi.fn(async () => cache.bank) }));
+const seen = vi.hoisted(() => ({ levels: new Map<string, number>(), tried: new Set<string>() }));
+vi.mock("@/lib/play/server/levels72", () => ({ loadLevels72: vi.fn(async () => seen) }));
 vi.mock("@/lib/play/server/reviews", () => ({
   loadReviewPool: vi.fn(async () => []),
   pickReviews: vi.fn(async () => []),
@@ -65,6 +69,7 @@ vi.mock("@/lib/play/server/pool72", () => ({
   ),
 }));
 
+import { SKILLS72 } from "@/lib/skills/ids72";
 import { openDailyTenRun } from "./daily-ten-run";
 
 describe("the Daily 10's start", () => {
@@ -134,6 +139,56 @@ describe("the Daily 10's start", () => {
       expect(new Set(ids.map((id) => skillOf.get(id))).size).toBe(10);
     }
     library.of = (id) => id;
+    quiet.mockRestore();
+  });
+
+  it("aims by the levels the student sees, not by the older list's", async () => {
+    m.saved = null;
+    m2.insertRun.mockReset();
+    m2.insertRun.mockImplementation(async (r: { runKey: string }) => ({ id: "run-new", ...r }));
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    // every catalog skill has a question at difficulty 2, 3, 4 and 6
+    const bank = [2, 3, 4, 6].flatMap((difficulty, d) =>
+      items.map((it, i) => ({
+        ...it,
+        id: `00000000-0000-4000-${8000 + d}-${String(i + 1).padStart(12, "0")}`,
+        family: `${d}-${i}`,
+        difficulty,
+      }))
+    );
+    const difficultyOf = new Map(bank.map((it) => [it.id, it.difficulty]));
+    cache.bank = { items: bank, snapshots: new Map(bank.map((it) => [it.id, { id: it.id }])) };
+    // Gold on every skill in the Library; the older list, from one early miss a skill, still says New
+    const practicedAt = new Date(Date.now() - 86_400_000).toISOString();
+    const older = new Map(
+      CATALOG_SKILLS.map((k) => [
+        k.id,
+        { level: 1, run: 0, answered: 1, lastPracticedAt: practicedAt },
+      ])
+    );
+    const reads = {
+      practice: Promise.resolve([]),
+      runs: Promise.resolve([]),
+      saved: Promise.resolve(older),
+    };
+    const picked = async () => {
+      await openDailyTenRun("student", reads as never);
+      const [run] = m2.insertRun.mock.lastCall as [
+        { form: { sections: { questionIds: string[] }[] } },
+      ];
+      return run.form.sections[0].questionIds.map((id) => difficultyOf.get(id));
+    };
+    seen.levels = new Map(SKILLS72.map((s) => [s.id, 3]));
+    seen.tried = new Set(SKILLS72.map((s) => s.id));
+    // the question's own Library skill is not known here: the catalog skill's average speaks
+    library.of = () => "";
+    expect(await picked()).toEqual(Array(10).fill(6));
+    seen.levels = new Map();
+    // begun, with no level earned: the easiest
+    expect(await picked()).toEqual(Array(10).fill(2));
+    cache.bank = null;
+    library.of = (id) => id;
+    seen.tried = new Set();
     quiet.mockRestore();
   });
 

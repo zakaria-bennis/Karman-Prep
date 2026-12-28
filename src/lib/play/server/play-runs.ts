@@ -27,11 +27,12 @@ import type {
 import { buildView, lexLess } from "@/lib/assembler/run-view";
 import { stableHash } from "@/lib/catalog-practice/picker";
 import { targetDifficulty } from "@/lib/daily-ten/select";
+import { olderLevel } from "@/lib/portal/skill-bridge";
 import { aimed, SET_SIZE } from "@/lib/play/mastery";
 import { MAX_DIFFICULTY } from "@/lib/plans/catalog";
 import { PART_REVIEW, WHOLE_REVIEW, scopesBefore } from "../scopes-before";
 import { SKILLS72, skill72, type Section72 } from "@/lib/skills/ids72";
-import type { PlayScope } from "../types";
+import type { Level72, PlayScope } from "../types";
 import { loadLevels72 } from "./levels72";
 import type { Allowed } from "./student-id";
 import { pool72, skills72Of, type Pool72 } from "./pool72";
@@ -52,8 +53,6 @@ const SET_READ_WIDE = 150;
 const NO_BANK: AdmittedBank = { items: [], snapshots: new Map() };
 
 const db = () => createAdminClient() as unknown as SupabaseClient;
-/** The old engine's five levels for a portal level, to pick a starting difficulty. */
-const OLD_LEVEL = [0, 2, 3, 4, 4] as const;
 const subjectOf = (section: Section72): "math" | "reading" =>
   section === "Math" ? "math" : "reading";
 
@@ -138,7 +137,7 @@ export async function startSkillSet(
   const wide = thin ? await poolOf(SET_READ_WIDE).catch(() => near) : near;
   const pool = news(wide) > news(near) ? wide : near;
   const level = levels.get(skill.id) ?? 0;
-  const usual = targetDifficulty(OLD_LEVEL[level], access.maxDifficulty);
+  const usual = targetDifficulty(olderLevel(level), access.maxDifficulty);
   const { startDifficulty, maxDifficulty } = aimed(usual, access.maxDifficulty, aim);
   // a Math skill short of eight fresh questions is filled up with questions made on demand
   const fresh = news(pool);
@@ -230,7 +229,10 @@ export async function startEndless(
     pool72(ids, access.maxDifficulty, access.practiceSet, perSkill, asked),
   ]);
   const average = skills.reduce((n, s) => n + (levels.get(s.id) ?? 0), 0) / skills.length;
-  const startDifficulty = targetDifficulty(OLD_LEVEL[Math.floor(average)], access.maxDifficulty);
+  const startDifficulty = targetDifficulty(
+    olderLevel(Math.floor(average) as Level72),
+    access.maxDifficulty
+  );
   // a Math skill with no questions of its own left starts on questions made on demand
   if (!pool.items.length) {
     const made = (

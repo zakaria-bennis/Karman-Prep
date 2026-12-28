@@ -7,7 +7,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
-import { level72 } from "@/lib/skills/level72";
+import { level72, tried72 } from "@/lib/skills/level72";
 import { SKILLS72, currentSkillId } from "@/lib/skills/ids72";
 import {
   loadOwnLevels,
@@ -81,6 +81,8 @@ export async function loadLevels72(
   levels: Map<string, Level72>;
   stored: Stored72;
   ok: boolean;
+  /** The skills the student has begun (level72.ts tried72). */
+  tried: Set<string>;
   /** The skills with 3 right in a row by the student's answers, that run's own among them. */
   earned: Set<string>;
 }> {
@@ -102,8 +104,12 @@ export async function loadLevels72(
   const stored = read ?? new Map();
   if (!read) ok = false;
   const levels = new Map<string, Level72>();
-  for (const s of SKILLS72) levels.set(s.id, level72(s.id, stored, own(s.id)));
-  return { levels, stored, ok, earned: threeInARow(answers) };
+  const tried = new Set<string>();
+  for (const s of SKILLS72) {
+    levels.set(s.id, level72(s.id, stored, own(s.id)));
+    if (tried72(s.id, stored, own(s.id))) tried.add(s.id);
+  }
+  return { levels, stored, ok, tried, earned: threeInARow(answers) };
 }
 
 /** The skills with 3 right in a row, without a hint, in whichever of their sub-skills the three fell. */
