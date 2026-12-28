@@ -403,14 +403,24 @@ interface BankRead extends PromiseLike<{
 const LOOKED_UP = 100;
 
 /** Of these, newest first, the ones no longer in the bank: a review cannot bring them back, so no task may wait
- *  for them. None when it could not be read. */
-async function outOfBank(db: SupabaseClient, ids: readonly string[]): Promise<Set<string>> {
-  const asked = ids.slice(0, LOOKED_UP);
-  if (!asked.length) return new Set();
-  const { data, error } = await servableOnly(
-    db.from("quiz_questions").select(`id, ${IN_BANK}`).in("id", asked) as unknown as BankRead
+ *  for them. Ids that could not be read count as there. */
+export async function outOfBank(
+  db: SupabaseClient,
+  ids: readonly string[],
+  most = LOOKED_UP
+): Promise<Set<string>> {
+  const pages: string[][] = [];
+  for (let i = 0; i < Math.min(ids.length, most); i += 200)
+    pages.push(ids.slice(i, Math.min(i + 200, most)));
+  const gone = await Promise.all(
+    pages.map(async (asked) => {
+      const { data, error } = await servableOnly(
+        db.from("quiz_questions").select(`id, ${IN_BANK}`).in("id", asked) as unknown as BankRead
+      );
+      if (error) return [];
+      const there = new Set((data ?? []).filter(inBank).map((q) => q.id));
+      return asked.filter((id) => !there.has(id));
+    })
   );
-  if (error) return new Set();
-  const there = new Set((data ?? []).filter(inBank).map((q) => q.id));
-  return new Set(asked.filter((id) => !there.has(id)));
+  return new Set(gone.flat());
 }

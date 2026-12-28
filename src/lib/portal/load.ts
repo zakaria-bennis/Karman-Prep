@@ -33,7 +33,7 @@ import { CHALLENGE_SUBJECTS, getClaimState, getUsage } from "@/lib/plans";
 import { SECTIONS, SKILLS } from "@/app/dashboard/student/_portal/skills72";
 import { dailyTenDay } from "@/lib/daily-ten/day";
 import { begunOf, type OpenRunRow } from "./begun";
-import type { PortalData, SittingsRead, Unread } from "./data";
+import type { PortalData, Unread } from "./data";
 import { portalPlanOf } from "./plan";
 import { loadEntry } from "@/lib/score-reports/entry";
 import { daysOfExams, loadProGuarantee } from "@/lib/pro-guarantee/store";
@@ -46,6 +46,7 @@ import { loadStudyPlan, planSince } from "@/lib/study-plan/store";
 import { lessonProgressOf } from "@/lib/lessons/progress";
 import { planExams } from "@/lib/study-plan/student";
 import { readSittings, type DrawSittings } from "./mistakes";
+import { sittingsLater } from "./sittings-later";
 import { countsOf } from "./challenge-counts";
 import { loadRewards } from "./rewards";
 import { owesCoins, payUnpaidRunCoins } from "@/lib/play/server/unpaid-coins";
@@ -580,17 +581,7 @@ export async function loadPortalData(
   const dayOf = (at: string) => student.days - between(dayKey(at), today);
   const sittings = drawSittings?.(dayOf);
   // a read that fails is told to the Mistake Log as "didn't load", as `unread` tells it below
-  const later: Promise<SittingsRead> | undefined =
-    want !== "later"
-      ? undefined
-      : early
-          .sittings()
-          .then((draw) => ({ sittings: draw(dayOf), failed: draw.failed }))
-          // drawing them can fail as well as reading them
-          .catch((e: unknown) => {
-            console.error("[portal] the sittings could not be read:", e);
-            return { sittings: [], failed: true };
-          });
+  const later = want === "later" ? sittingsLater(db, rows, early.sittings(), dayOf) : undefined;
   const working = NAMES.filter((n) => skills[n].tried && skills[n].level <= 2);
   const workshops = (calendar?.workshops ?? []).map((w) =>
     workshopOf(w, working, calendar?.zoneKnown ? calendar.timeZone : null)
