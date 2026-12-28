@@ -507,10 +507,8 @@ export function guaranteeBandLabel(i: number): string {
  *   `satAfterProDays` days of Pro ending (founder, 2026-12-19: he does not want a student to stop,
  *   forget it all, and then claim; and a student can always stay on Pro until a test date). Its
  *   report is sent within `GUARANTEE.claimDays` days of the test.
- * - Missed target with every box ticked: the family chooses the Pro payments of those days back
- *   (what Stripe shows was paid for them and never more; no ceiling of its own, founder
- *   2026-12-19) or
- *   `freeProMonths` more months of Pro. Once per student.
+ * - Missed target with every box ticked: `freeProMonths` month of Pro free, so the student can try again
+ *   for the next SAT. Never money back (founder, 2026-12-27: "just the free month"). Once per student.
  */
 export const PRO_GUARANTEE = {
   planId: "pro",
@@ -524,12 +522,13 @@ export const PRO_GUARANTEE = {
     { upTo: 1400, gain: 50 },
   ],
   windowDays: 90,
-  dailyTenDays: 60,
-  fullExams: 8,
+  /** Raised from 60 and 8 on 2026-12-27 (founder: 75 of the days, and 10 exams). */
+  dailyTenDays: 75,
+  fullExams: 10,
   /** The SAT is taken while Pro is still active, with no gap since the start, or at most this
    *  many days after Pro ends. */
   satAfterProDays: 14,
-  freeProMonths: 3,
+  freeProMonths: 1,
   claimEmail: GUARANTEE.claimEmail,
 } as const;
 

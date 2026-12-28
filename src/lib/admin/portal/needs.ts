@@ -10,6 +10,7 @@ import { adminReports } from "@/lib/score-reports/store";
 import { listClaimsForAdmin } from "@/lib/scholarship/queries";
 import { listFamilies } from "@/lib/parent/messages";
 import { adminClaims } from "@/lib/pro-guarantee/store";
+import { PRO_FREE } from "@/lib/pro-guarantee/words";
 import { settledAt } from "./activity";
 import { listClasses } from "./classes";
 import { doubtedAnswers } from "./ai";
@@ -162,14 +163,14 @@ async function pro(): Promise<Need[]> {
       kind: "pro",
       id: `pro:${c.id}`,
       title: c.studentName ?? c.email ?? "A student",
-      detail: `${c.startScore} to ${c.finalScore}, wants ${c.remedy === "refund" ? "money back" : "more months"}`,
+      detail: `${c.startScore} to ${c.finalScore}, under the target`,
       at: c.sentAt,
       claimId: c.id,
       facts: facts([
         ["Started at", c.startScore],
         ["Finished at", c.finalScore],
         ["Target", c.target],
-        ["Wants", c.remedy === "refund" ? "Money back" : "More months"],
+        ["Gives", `${PRO_FREE} of Pro`],
       ]),
       page: "/admin/claims?tab=pro",
     }));

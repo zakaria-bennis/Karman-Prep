@@ -117,7 +117,7 @@ const SECTIONS = [
     title: "8. Disclaimers & Limitation of Liability",
     content: null,
     list: [
-      'Karman provides the platform "as is" and promises no specific score outcome, except the guarantee in section 5 on the plans that carry it.',
+      'Karman provides the platform "as is" and guarantees no specific score outcome, except as sections 5 and 5a say for the plans that carry it.',
       "Karman is not liable for internet connectivity issues, College Board testing irregularities, or student circumstances outside our control that affect test performance.",
       "To the maximum extent permitted by law, Karman's total liability for any claim is limited to the amount you paid in the preceding 3 months.",
     ],
