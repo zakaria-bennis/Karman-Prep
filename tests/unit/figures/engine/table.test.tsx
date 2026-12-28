@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render } from "@testing-library/react";
 import MathText from "@/components/learn/MathText";
+import { ExplainedTable } from "@/components/learn/figures/explained-table";
 import TableView from "@/components/learn/figures/TableView";
 import { tableDataToSpecs, TableDataError } from "@/lib/figures/engine/from-table-data";
 import { parseFigureSpec, type FigureSpec } from "@/lib/figures/engine/spec";
@@ -280,6 +281,10 @@ describe("tables", () => {
     const title = container.querySelector<HTMLElement>("caption > span")!;
     expect(title.className).toContain("sticky");
     expect(title.style.width).toBe("300px");
+    // with columns hidden on both sides it points both ways
+    size.scrollLeft = 150;
+    act(() => void fireEvent.scroll(frame));
+    expect(line()!.textContent).toContain("← Swipe for more columns →");
     size.scrollLeft = 300;
     act(() => void fireEvent.scroll(frame));
     expect(fade("right")).toBe("false");
@@ -293,6 +298,22 @@ describe("tables", () => {
       <TableView spec={oneTable(fixture("53478b9e-852b-4a01-86b7-f4f57f510b67"))} />
     );
     expect(noted.querySelector("tfoot span.sticky")?.textContent).toContain("rounded");
+  });
+
+  it("is told when an explanation speaks of it, and gives up more to show its columns", () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: false }));
+    const wide = vi.spyOn(Element.prototype, "scrollWidth", "get").mockReturnValue(900);
+    const text = (explained: boolean) => {
+      const { container } = render(
+        <ExplainedTable value={explained}>
+          <TableView spec={oneTable(fixture(LAKES))} />
+        </ExplainedTable>
+      );
+      return container.querySelector("table")!.style.getPropertyValue("--table-text");
+    };
+    expect([text(false), text(true)]).toEqual(["1", "0.875"]);
+    wide.mockRestore();
+    vi.unstubAllGlobals();
   });
 
   it("an empty table renders with a clear no-data row", () => {

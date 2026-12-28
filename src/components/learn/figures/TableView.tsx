@@ -19,6 +19,7 @@
 import {
   Fragment,
   useCallback,
+  useContext,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -31,7 +32,8 @@ import { displayProse } from "@/components/learn/dash-blank-display";
 import type { FigureSpec } from "@/lib/figures/engine/spec";
 import { layoutTable, plainWords, scrollEdges, type TableCell } from "@/lib/figures/engine/table";
 import { cn } from "@/lib/utils";
-import { fitTable } from "./table-fit";
+import { ExplainedTable } from "./explained-table";
+import { fitTable, unfitWide } from "./table-fit";
 import "./figure-roles.css";
 
 /** Wrap only at spaces: no breaks inside a word, no hyphenation. */
@@ -67,14 +69,21 @@ const TABLE_PAIR_MIN = 400;
 
 const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
+/** Holds the title and the note to the width in sight; 0 lets them go. */
+function pinTo(frame: HTMLElement, view: number) {
+  for (const line of frame.querySelectorAll<HTMLElement>("[data-in-view]"))
+    line.style.width = view ? `${view}px` : "";
+}
+
 /**
  * Fits the table to its frame (table-fit.ts), then tracks which edges of the frame hide content,
  * and the frame's width while the table overflows (the title and note are pinned to that width,
  * so they stay in view). The swipe bar's thumb is moved directly: a swipe never redraws the table.
  */
-function useScrollEdges(figureRef: RefObject<HTMLElement | null>) {
+function useScrollEdges(figureRef: RefObject<HTMLElement | null>, holdTitle: () => void) {
   const frameRef = useRef<HTMLDivElement>(null);
   const thumbRef = useRef<HTMLDivElement>(null);
+  const explained = useContext(ExplainedTable);
   const [state, setState] = useState({ left: false, right: false, view: 0 });
   const update = useCallback(() => {
     const el = frameRef.current;
@@ -85,6 +94,7 @@ function useScrollEdges(figureRef: RefObject<HTMLElement | null>) {
       thumbRef.current.style.width = `${(100 * el.clientWidth) / el.scrollWidth}%`;
       thumbRef.current.style.left = `${(100 * el.scrollLeft) / el.scrollWidth}%`;
     }
+    pinTo(el, view);
     setState((s) =>
       s.left === edges.left && s.right === edges.right && s.view === view ? s : { ...edges, view }
     );
@@ -94,7 +104,9 @@ function useScrollEdges(figureRef: RefObject<HTMLElement | null>) {
     const table = el?.firstElementChild;
     if (!el || !(table instanceof HTMLElement)) return;
     const layout = () => {
-      fitTable(el, table);
+      // held to the width the frame had, the title would keep the table that wide
+      pinTo(el, 0);
+      fitTable(el, table, explained, holdTitle);
       update();
     };
     layout();
@@ -104,8 +116,17 @@ function useScrollEdges(figureRef: RefObject<HTMLElement | null>) {
     observer.observe(table);
     // A fitted table can be narrower than its frame's room, so the room itself is watched too.
     if (figureRef.current?.parentElement) observer.observe(figureRef.current.parentElement);
-    return () => observer.disconnect();
-  }, [update, figureRef]);
+    // letters that arrive late can be narrower than those that made the table take in side room
+    const fonts = explained ? document.fonts : undefined;
+    const again = () => {
+      if (unfitWide(el)) layout();
+    };
+    fonts?.addEventListener?.("loadingdone", again);
+    return () => {
+      observer.disconnect();
+      fonts?.removeEventListener?.("loadingdone", again);
+    };
+  }, [update, figureRef, explained, holdTitle]);
   return { frameRef, thumbRef, ...state, update };
 }
 
@@ -119,30 +140,32 @@ function useScrollEdges(figureRef: RefObject<HTMLElement | null>) {
 function useTitleWidth(room: boolean, pair: boolean) {
   const figureRef = useRef<HTMLElement>(null);
   const [max, setMax] = useState<number | null>(null);
+  const measure = useCallback(() => {
+    const parent = figureRef.current?.parentElement;
+    if (!parent) return;
+    const s = getComputedStyle(parent);
+    const whole =
+      parent.clientWidth - parseFloat(s.paddingLeft || "0") - parseFloat(s.paddingRight || "0");
+    // One of two tables that can stand side by side has half the room, so a long title wraps
+    // rather than pushing the second table under the first.
+    const content = pair && whole >= TABLE_PAIR_MIN ? (whole - TABLE_PAIR_GAP) / 2 : whole;
+    const next = Math.max(0, Math.floor(content - 2 - 16 - (room ? 40 : 16)));
+    // Set at once, before the table is fitted in this same pass: a title still on one line would make
+    // every table look too wide for a phone.
+    const line = figureRef.current?.querySelector<HTMLElement>("[data-table-title]");
+    if (line) line.style.maxWidth = `${next}px`;
+    setMax((m) => (m === next ? m : next));
+  }, [room, pair]);
   useIsomorphicLayoutEffect(() => {
     const parent = figureRef.current?.parentElement;
     if (!parent) return;
-    const measure = () => {
-      const s = getComputedStyle(parent);
-      const whole =
-        parent.clientWidth - parseFloat(s.paddingLeft || "0") - parseFloat(s.paddingRight || "0");
-      // One of two tables that can stand side by side has half the room, so a long title wraps
-      // rather than pushing the second table under the first.
-      const content = pair && whole >= TABLE_PAIR_MIN ? (whole - TABLE_PAIR_GAP) / 2 : whole;
-      const next = Math.max(0, Math.floor(content - 2 - 16 - (room ? 40 : 16)));
-      // Set at once, before the table is fitted in this same pass: a title still on one line would make
-      // every table look too wide for a phone.
-      const line = figureRef.current?.querySelector<HTMLElement>("[data-table-title]");
-      if (line) line.style.maxWidth = `${next}px`;
-      setMax((m) => (m === next ? m : next));
-    };
     measure();
     if (typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(measure);
     observer.observe(parent);
     return () => observer.disconnect();
-  }, [room, pair]);
-  return { figureRef, max };
+  }, [measure]);
+  return { figureRef, max, measure };
 }
 
 /** A fade over the right edge; with the partly cut column it shows there is more. (The left edge
@@ -161,11 +184,11 @@ function EdgeFade({ shown }: { shown: boolean }) {
   );
 }
 
-/** Above a table too wide for its frame: how to see the rest. At the last column it points back,
- *  so the table never jumps under the finger. */
-function SwipeLine({ right }: { right: boolean }) {
+/** Above a table too wide for its frame: how to see the rest, with an arrow to each side that hides some.
+ *  At the last column it points back, so the table never jumps under the finger. */
+function SwipeLine({ left, right }: { left: boolean; right: boolean }) {
   const line = (verb: string) =>
-    right ? `${verb} for more columns →` : `← ${verb} for more columns`;
+    `${left || !right ? "← " : ""}${verb} for more columns${right ? " →" : ""}`;
   return (
     <p
       aria-hidden
@@ -249,11 +272,13 @@ export default function TableView({
   const table = layoutTable(spec);
   const { header, groups, rows, columnCount, decimal } = table;
   const title = useTitleWidth(actionRoom, pair);
-  const { frameRef, thumbRef, left, right, view, update } = useScrollEdges(title.figureRef);
+  const { frameRef, thumbRef, left, right, view, update } = useScrollEdges(
+    title.figureRef,
+    title.measure
+  );
   const name = ariaLabel ?? table.title ?? "Question data table";
   // The title and note stay in view while the table scrolls: pinned to the frame's width.
   const inView = "sticky left-0 block px-4";
-  const inViewStyle = view ? { width: `${view}px` } : undefined;
   // Column rules: the first column is pinned while the table scrolls and carries the
   // rule on its right edge; every column after the second has a rule on its left.
   const columnRule = (ci: number) =>
@@ -309,7 +334,7 @@ export default function TableView({
   const wide = view > 0;
   return (
     <>
-      {wide && <SwipeLine right={right} />}
+      {wide && <SwipeLine left={left} right={right} />}
       <figure
         ref={title.figureRef}
         data-scrolled={left ? "" : undefined}
@@ -336,7 +361,7 @@ export default function TableView({
             <table className="w-full border-separate border-spacing-0">
               {table.title && (
                 <caption className={cn(CAPTION, "caption-top border-b text-center font-semibold")}>
-                  <span className={cn(inView, actionRoom && "pr-10")} style={inViewStyle}>
+                  <span data-in-view="" className={cn(inView, actionRoom && "pr-10")}>
                     <span
                       data-table-title=""
                       className="mx-auto block w-max"
@@ -429,7 +454,7 @@ export default function TableView({
                         WORD_WRAP
                       )}
                     >
-                      <span className={inView} style={inViewStyle}>
+                      <span data-in-view="" className={inView}>
                         {renderText(table.note, renderMath)}
                       </span>
                     </td>
