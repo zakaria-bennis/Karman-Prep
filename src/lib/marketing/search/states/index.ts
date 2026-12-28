@@ -1,6 +1,7 @@
 /** The states with a page (/sat-scores/<state>). */
 import { HELD_PAGES } from "@/components/site/routes";
 import type { ShareCard } from "../share";
+import { ALABAMA, ALABAMA_CARD, ALABAMA_PAGE } from "./alabama";
 import { FLORIDA, FLORIDA_CARD, FLORIDA_PAGE } from "./florida";
 import { CAROLINA, CAROLINA_CARD, CAROLINA_PAGE } from "./south-carolina";
 import { GEORGIA, GEORGIA_CARD, GEORGIA_PAGE } from "./georgia";
@@ -52,6 +53,13 @@ export const BUILT_STATES: readonly StateEntry[] = [
     holds:
       "which of seven Texas public universities admit a student for sure by class rank and SAT score, the score Texas Tech, Texas State, Houston and North Texas print for each rank, what Texas Tech's merit award pays by score and GPA, and the scores that exempt a student from the TSI Assessment",
     card: TEXAS_CARD,
+  },
+  {
+    facts: ALABAMA,
+    headline: ALABAMA_PAGE.headline,
+    holds:
+      "the scholarship the University of Alabama, UAB, Auburn and UAH each print for Alabama residents by SAT score and GPA, which of them read one test day and which read the superscore, the points to each next award, and the dates each one still takes a new score",
+    card: ALABAMA_CARD,
   },
 ];
 export const statePath = (slug: string) => `/sat-scores/${slug}`;

@@ -74,6 +74,12 @@ export const PUBLIC_PAGES: readonly StudioPage[] = [
     "/sat-scores/texas",
     "/sat-scores/texas"
   ),
+  site(
+    "sat-scores-alabama",
+    "What a score pays in Alabama",
+    "/sat-scores/alabama",
+    "/sat-scores/alabama"
+  ),
   site("sat-prep", "SAT prep outside the U.S.", "/sat-prep", "/sat-prep"),
   site(
     "sat-prep-country",
