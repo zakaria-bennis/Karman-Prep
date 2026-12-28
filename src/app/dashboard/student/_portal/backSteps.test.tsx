@@ -130,15 +130,11 @@ it("a refresh that writes the step anew leaves no extra step", async () => {
 
 it("Back closes it at the first press, also when the router draws the page again before this hears of it", async () => {
   // as Next.js does: its own listener is there first, and the page is drawn again before the next one runs
-  let draw = () => {};
-  const router = () => flushSync(() => draw());
+  const page = { again: () => {} };
+  const router = () => flushSync(() => page.again());
   window.addEventListener("popstate", router);
-  function Routed() {
-    const [, again] = useState(0);
-    draw = () => again((n) => n + 1);
-    return <Levels />;
-  }
-  render(<Routed />);
+  const { rerender } = render(<Levels />);
+  page.again = () => rerender(<Levels />);
   await press("Deeper");
   await back();
   expect(at()).toBe("closed");

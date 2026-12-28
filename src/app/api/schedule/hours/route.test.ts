@@ -82,10 +82,13 @@ describe("extra hours from the Schedule", () => {
   });
 
   it("on the SAT day itself (sale over, date not passed): refused with the sheet's plain words", async () => {
+    // at noon in Chicago: late in the evening there, the day of "a minute ago" is already over by the clock in UTC
+    vi.useFakeTimers({ now: new Date("2026-12-05T18:00:00Z"), toFake: ["Date"] });
     m.saleEnds = new Date(Date.now() - 60_000); // the SAT day began a minute ago
     const res = await post();
     expect(res.status).toBe(409);
     expect((await res.json()).error).toBe("The payment could not be opened.");
+    vi.useRealTimers();
     expect(m.open).not.toHaveBeenCalled();
   });
 
@@ -140,6 +143,13 @@ describe("the sheet asking whether its payment went through", () => {
   it("a Cohort seat: says no hours and a refund", async () => {
     paid.mockResolvedValue({ refused: "cohort-refund" });
     expect((await (await get()).json()).said).toMatch(/We'll refund this payment/);
+  });
+
+  it("a payment that went back: says no hours were added", async () => {
+    paid.mockResolvedValue({ refused: "payment-returned" });
+    const said = await (await get()).json();
+    expect(said).toMatchObject({ paid: false });
+    expect(said.said).toMatch(/no new hours were added/);
   });
 
   it("in time: the hours", async () => {

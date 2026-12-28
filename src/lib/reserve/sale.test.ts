@@ -17,6 +17,10 @@ vi.mock("@/lib/integrations/stripe/client", () => ({
   createReservationCheckoutSession: m.create,
   stripe: { checkout: { sessions: { retrieve: m.retrieve } }, customers: { create: m.customer } },
 }));
+vi.mock("@/lib/billing/given-back", () => ({
+  checkoutWentBack: async () => false,
+  alertGivenBack: async () => {},
+}));
 vi.mock("@/lib/plans/resolve", () => ({ recordPurchaseGrant: m.grant }));
 vi.mock("@/lib/checkout/package-rules", () => ({
   alertCohortOverPrivate: vi.fn(async () => {}),
