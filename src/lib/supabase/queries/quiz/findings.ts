@@ -7,6 +7,7 @@
 // + per-question detail pages.
 // ============================================================
 
+import { readAll } from "@/lib/db/read-all";
 import { createAdminClient } from "@/lib/supabase/server";
 import type { QuizQuestionWithChoices } from "@/types/quiz";
 
@@ -359,13 +360,8 @@ export async function selectQuestionForInspection(questionId: string): Promise<{
 // Aggregate view of finding counts cut by severity / code /
 // source_pdf / domain. Drives /admin/questions/dashboard.
 //
-// Snapshot-style: one round-trip pulls every open finding (+ joined
-// quiz_questions row metadata) and we aggregate locally. For a
-// question bank of ~5k rows × ~10 findings each that's 50k rows —
-// well within a single Supabase response and roundtrips fast.
-// When the bank grows to 100k+ this should move to a materialized
-// view, but for the current scale local aggregation is the
-// least-moving-parts solution.
+// Every finding is read in pages and aggregated here; the bank's
+// questions are only counted, never read.
 
 export interface QualityDashboardData {
   /** Top counts to display at the top of the page. */
@@ -388,7 +384,7 @@ export interface QualityDashboardData {
     open: number;
     resolved: number;
   }>;
-  /** Findings grouped by source_pdf (test batch). Ordered by open count. */
+  /** Findings grouped by source_pdf (test batch): the ten with the most open. */
   by_source_pdf: Array<{
     source_pdf: string;
     open: number;
@@ -414,37 +410,35 @@ export interface QualityDashboardData {
 export async function selectQualityDashboardData(): Promise<QualityDashboardData> {
   const supabase = createAdminClient();
 
-  // 1. Pull every finding (open + resolved). Two columns each side
-  //    so the join stays cheap.
-  const { data: findings, error: fErr } = await supabase
-    .from("question_findings")
-    .select("question_id, source, severity, category, code, resolved_at");
-  if (fErr) throw fErr;
-  const allFindings = findings ?? [];
-
-  // 2. Pull every quiz_questions row that has at least one finding +
-  //    the columns we aggregate on.
-  const qids = [...new Set(allFindings.map((f) => f.question_id))];
-  const { data: questions, error: qErr } =
-    qids.length > 0
-      ? await supabase.from("quiz_questions").select("id, source_pdf, domain").in("id", qids)
-      : { data: [], error: null };
-  if (qErr) throw qErr;
-  const qById = new Map(
-    (questions ?? []).map((q) => [q.id, { source_pdf: q.source_pdf, domain: q.domain }])
+  // 1. Every finding (open + resolved), read in pages: one read hands back 1,000 at most.
+  const allFindings = await readAll((from, to) =>
+    supabase
+      .from("question_findings")
+      .select("question_id, source, severity, category, code, resolved_at")
+      .order("id")
+      .range(from, to)
   );
 
-  // 3. Also pull total question count per source_pdf (for the
-  //    "questions affected / total" denominator).
-  const { data: allQuestions, error: aqErr } = await supabase
-    .from("quiz_questions")
-    .select("source_pdf");
-  if (aqErr) throw aqErr;
-  const totalsByPdf = new Map<string, number>();
-  for (const q of allQuestions ?? []) {
-    if (!q.source_pdf) continue;
-    totalsByPdf.set(q.source_pdf, (totalsByPdf.get(q.source_pdf) ?? 0) + 1);
-  }
+  // 2. The file and domain of each question with an open finding, a few ids at a time (they travel in
+  //    the address), and how many questions there are in all, counted without reading them.
+  const qids = [...new Set(allFindings.filter((f) => !f.resolved_at).map((f) => f.question_id))];
+  const chunks: string[][] = [];
+  for (let i = 0; i < qids.length; i += 200) chunks.push(qids.slice(i, i + 200));
+  const [read, counted] = await Promise.all([
+    Promise.all(
+      chunks.map((ids) =>
+        supabase.from("quiz_questions").select("id, source_pdf, domain").in("id", ids)
+      )
+    ),
+    supabase.from("quiz_questions").select("id", { count: "exact", head: true }),
+  ]);
+  const failed = counted.error ?? read.find((r) => r.error)?.error;
+  if (failed) throw failed;
+  const qById = new Map(
+    read
+      .flatMap((r) => r.data ?? [])
+      .map((q) => [q.id, { source_pdf: q.source_pdf, domain: q.domain }])
+  );
 
   // ── Aggregate ──
   let open = 0,
@@ -523,15 +517,24 @@ export async function selectQualityDashboardData(): Promise<QualityDashboardData
 
   const topCodes = [...byCode.values()].sort((a, b) => b.open - a.open).slice(0, 10);
 
-  const bySourcePdf = [...byPdf.entries()]
-    .map(([source_pdf, v]) => ({
-      source_pdf,
-      open: v.open,
-      blocking: v.blocking,
-      questions_affected: v.qids.size,
-      total_questions: totalsByPdf.get(source_pdf) ?? v.qids.size,
-    }))
-    .sort((a, b) => b.open - a.open);
+  // the files the page lists, each with how many questions it holds
+  const worst = [...byPdf.entries()].sort((a, b) => b[1].open - a[1].open).slice(0, 10);
+  const bySourcePdf = await Promise.all(
+    worst.map(async ([source_pdf, v]) => {
+      const { count, error } = await supabase
+        .from("quiz_questions")
+        .select("id", { count: "exact", head: true })
+        .eq("source_pdf", source_pdf);
+      if (error) throw error;
+      return {
+        source_pdf,
+        open: v.open,
+        blocking: v.blocking,
+        questions_affected: v.qids.size,
+        total_questions: count || v.qids.size,
+      };
+    })
+  );
 
   const byDomainArr = [...byDomain.entries()]
     .map(([domain, v]) => ({
@@ -548,7 +551,7 @@ export async function selectQualityDashboardData(): Promise<QualityDashboardData
   }
   bySourceArr.sort((a, b) => b.open - a.open);
 
-  const totalQuestions = allQuestions?.length ?? 0;
+  const totalQuestions = counted.count ?? 0;
   return {
     totals: {
       total_findings: allFindings.length,
