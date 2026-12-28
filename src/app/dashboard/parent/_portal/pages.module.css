@@ -446,9 +446,14 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
-/* as tall as the day's three numbers make it, so nothing moves when they come */
+/* as tall as the day's three numbers make it, so nothing moves when they come, or when it is one line */
 .dayWait {
   min-height: 144px;
+}
+
+.dayHead > .dayNav + div:not([style*="--n"]) {
+  min-height: 53px;
+  padding-block: 0;
 }
 
 .dayHead {

@@ -83,9 +83,13 @@ export function Day({ coming, onDay }: { coming: string | null; onDay: (day: str
         </Piece>
         {/* today's own list is already here: Home shows the same one */}
         {day === now && !child.day.failed && (
-          <Piece title="Work" className={styles.dayWork}>
-            <DayTasks tasks={child.day.tasks} />
-          </Piece>
+          <>
+            <Piece title="Work" className={styles.dayWork}>
+              <DayTasks tasks={child.day.tasks} />
+            </Piece>
+            {/* nothing done yet: nothing will stand beside it, so it has the whole width at once */}
+            {child.day.tasks.every((t) => t.state !== "done") && <div className={styles.daySide} />}
+          </>
         )}
       </div>
     );
