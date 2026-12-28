@@ -84,8 +84,12 @@ export async function actionReportProblem(input: {
   // the founder hears of it: the reason, the question and the reports page (never the student)
   if (id) {
     // loaded here, not at the top: quiz screens import this file, and the alert is server only
-    const { alertQuizReport } = await import("@/lib/quiz/report-alert");
-    await alertQuizReport({ id, questionId: parsed.questionId, note: parsed.note });
+    const [{ alertQuizReport }, { later }] = await Promise.all([
+      import("@/lib/quiz/report-alert"),
+      import("@/lib/reserve/notify"),
+    ]);
+    // the email goes once the student has their answer: their next Submit waits for this action
+    await later(() => alertQuizReport({ id, questionId: parsed.questionId, note: parsed.note }));
   }
 }
 

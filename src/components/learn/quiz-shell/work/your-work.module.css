@@ -13,6 +13,18 @@
   white-space: nowrap;
   cursor: pointer;
 }
+.head {
+  flex-wrap: wrap;
+}
+.head h5 {
+  white-space: nowrap;
+}
+/* a phone has no room for the title and two buttons: they go side by side under it */
+@media (max-width: 480px) {
+  .head:has(.check ~ .check) h5 {
+    flex-basis: 100%;
+  }
+}
 .buttons {
   display: flex;
   flex-wrap: wrap;

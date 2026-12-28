@@ -2,7 +2,7 @@
 // What is open inside a page is a step of the browser's Back (an iPhone's swipe is the same): the Mistake Log and a
 // Settings folder on a phone, and a chat. The page's own way back takes that same step, and leaves none behind.
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { StrictMode, useState } from "react";
+import { StrictMode, useEffect, useState } from "react";
 import { flushSync } from "react-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { RealSitting } from "./mistakeLogData";
@@ -139,7 +139,9 @@ it("Back closes it at the first press, also when the router draws the page again
   window.addEventListener("popstate", router);
   function Routed() {
     const [, again] = useState(0);
-    draw = () => again((n) => n + 1);
+    useEffect(() => {
+      draw = () => again((n) => n + 1);
+    }, []);
     return <Levels />;
   }
   render(<Routed />);

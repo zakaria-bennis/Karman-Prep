@@ -1,4 +1,4 @@
-// Small pieces the Schools and For tutors pages share: the tick, the numbered rows and the ticked card.
+// Small pieces the Schools and For tutors pages share: the tick, the rows and the ticked card.
 
 export function Tick() {
   return (
@@ -9,7 +9,7 @@ export function Tick() {
   );
 }
 
-/** The rows of a section as a numbered list, as on the SAT Program page. */
+/** The rows of a section, one under the other, as on the SAT Program page. */
 export function Moves({ rows }: { rows: [string, string][] }) {
   return (
     <ol className="pg-moves">

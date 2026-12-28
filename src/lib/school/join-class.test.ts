@@ -7,6 +7,7 @@ vi.mock("server-only", () => ({}));
 const grant = vi.hoisted(() => vi.fn(async () => "granted"));
 const sync = vi.hoisted(() => vi.fn(async () => {}));
 vi.mock("./plan-bridge", () => ({ grantSchoolPractice: grant }));
+vi.mock("@/lib/reserve/notify", () => ({ later: (work: () => unknown) => work() }));
 vi.mock("./seat-sync", () => ({ syncSeatsQuietly: sync }));
 
 const db = vi.hoisted(() => ({

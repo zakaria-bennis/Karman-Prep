@@ -5,6 +5,7 @@
  * Server only. Answers in plain words for the page, never by redirecting.
  */
 import "server-only";
+import { later } from "@/lib/reserve/notify";
 import { grantSchoolPractice } from "./plan-bridge";
 import { syncSeatsQuietly } from "./seat-sync";
 import { untypedAdmin } from "./db";
@@ -45,8 +46,9 @@ export async function joinSchoolClass(
   }
   if (seated === "closed")
     return { ok: false, error: "No class has that code. Check it with your teacher." };
-  // the yearly renewal follows the real number of seats (seat-sync.ts)
-  if (seated === "seated") await syncSeatsQuietly(cls.school_id as string);
+  // the yearly renewal follows the real number of seats (seat-sync.ts), once the student has their answer:
+  // nothing they see depends on Stripe, and their next press would wait for it
+  if (seated === "seated") await later(() => syncSeatsQuietly(cls.school_id as string));
   await grantSchoolPractice({ studentClerkId: student.clerkId, schoolId: cls.school_id as string });
   const school = (Array.isArray(cls.school) ? cls.school[0] : cls.school) as {
     name?: string;

@@ -93,27 +93,11 @@ export function pressPoint(
   return stop;
 }
 
-function scrollerOf(el: HTMLElement): HTMLElement | null {
+/** The list, pane or sheet this scrolls in; null where only the window scrolls. */
+export function scrollerOf(el: HTMLElement): HTMLElement | null {
   let list = el.parentElement;
   while (list && !/auto|scroll/.test(getComputedStyle(list).overflowY)) list = list.parentElement;
   return list;
-}
-
-/** The pane of the explanation, where a short screen has no room for all of it at once; or null. */
-export function shortPane(frame: HTMLElement): HTMLElement | null {
-  const pane = scrollerOf(frame);
-  return pane?.closest("[data-explanation-panel]") && pane.scrollHeight > pane.clientHeight + 12
-    ? pane
-    : null;
-}
-
-/** Scrolls the calculator's own list, never the page around it, until this is clear of its lower edge. */
-export function bringUp(el: HTMLElement, clear: number, reduced: boolean) {
-  const list = scrollerOf(el);
-  const under = list
-    ? el.getBoundingClientRect().bottom - list.getBoundingClientRect().bottom + clear
-    : 0;
-  if (under > 0) list?.scrollBy?.({ top: under, behavior: reduced ? "auto" : "smooth" });
 }
 
 const SMALLEST = 12;
@@ -136,12 +120,27 @@ export function fitRow(frame: HTMLElement, id: string) {
   math.scrollLeft = 0;
 }
 
-/** How far the list must scroll until this row is whole in it; 0 when it is. */
+/** What has to be in sight of a row, and whether its end matters more where the list is too short for it. */
+function partOf(row: HTMLElement): { top: number; bottom: number; end: boolean } {
+  const { top, bottom } = row.getBoundingClientRect();
+  const side = (what: string) => row.querySelector(what)?.getBoundingClientRect();
+  const params = side(".kc-regression-params");
+  // a table's curve: its equation and the numbers in it, not the table above them
+  const equation = side(".kc-tr-equation");
+  if (equation) return { top: equation.top, bottom: params?.bottom ?? equation.bottom, end: false };
+  // a regression that was typed: its line and the numbers it found, not the statistics below them
+  if (params) return { top, bottom: params.bottom, end: true };
+  // the value stands under its line, and is what the line was typed for
+  return { top, bottom, end: !!side(".kc-row-value") };
+}
+
+/** How far the list must scroll until this part of a row is whole in it; 0 when it is. */
 function awayFrom(row: HTMLElement, list: HTMLElement): number {
   // back up, too, where the list has room again: the lines above are read with this one
-  const [r, l] = [row.getBoundingClientRect(), list.getBoundingClientRect()];
-  // a row taller than the list (fractions in fractions) starts at the top of it
-  const under = Math.min(r.bottom - l.bottom + 4, r.top - l.top - 2);
+  const [r, l] = [partOf(row), list.getBoundingClientRect()];
+  const low = r.bottom - l.bottom + 4;
+  // taller than the list: it starts at the top of it, unless its end is its result
+  const under = r.end ? low : Math.min(low, r.top - l.top - 2);
   const top = Math.max(under, -list.scrollTop);
   return Math.abs(top) > 1 ? top : 0;
 }
@@ -155,6 +154,16 @@ function awayFrom(row: HTMLElement, list: HTMLElement): number {
  * Returns a stop.
  */
 export function keepRow(frame: HTMLElement, id: string, reduced: boolean): () => void {
+  const find = () => rootOf(frame).querySelector<HTMLElement>(`[data-row-id="${CSS.escape(id)}"]`);
+  return keepInSight(frame, find, reduced, () => fitRow(frame, id));
+}
+
+function keepInSight(
+  frame: HTMLElement,
+  find: () => HTMLElement | null | undefined,
+  reduced: boolean,
+  onChange?: () => void
+): () => void {
   let seen = "";
   let stood = -1;
   let theirs = false;
@@ -162,11 +171,11 @@ export function keepRow(frame: HTMLElement, id: string, reduced: boolean): () =>
   let timer = 0;
   const scrolled = () => void (theirs = true);
   const look = () => {
-    const row = rootOf(frame).querySelector<HTMLElement>(`[data-row-id="${CSS.escape(id)}"]`);
+    const row = find();
     const list = row && scrollerOf(row);
     const now = row ? `${row.offsetHeight} ${list?.clientHeight}` : "";
     const changed = now !== seen;
-    if (row && changed) fitRow(frame, id);
+    if (row && changed) onChange?.();
     if (row && list) {
       const top = awayFrom(row, list);
       if (top && (changed || (!theirs && list.scrollTop === stood)))
@@ -212,11 +221,13 @@ export function pressFit(
   ];
   let at = 0;
   let tries = 0;
+  let keep: (() => void) | undefined;
   function next() {
     if (at === steps.length) {
-      // the calculator's own list moves, never the page around it
-      const found = inside().querySelector<HTMLElement>(".kc-regression-params");
-      if (found) bringUp(found, 24, reduced);
+      // the curve may still have to be worked out: its equation is brought into sight once it is there
+      const fitted = () =>
+        inside().querySelector(".kc-tr-equation")?.closest<HTMLElement>("[data-row-id]");
+      keep = keepInSight(frame, fitted, reduced);
       return;
     }
     const el = steps[at]();
@@ -229,6 +240,7 @@ export function pressFit(
   next();
   return () => {
     window.clearTimeout(timer);
+    keep?.();
     rings.splice(0).forEach((m) => m.remove());
   };
 }

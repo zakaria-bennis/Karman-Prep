@@ -255,4 +255,22 @@ describe("the welcome, for an account that cannot be a parent's", () => {
     fireEvent.click(screen.getByRole("radio", { name: /student/i }));
     await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
   });
+
+  it("takes a tap the moment the reason shows", async () => {
+    asParent.mockResolvedValueOnce({ error: "This account is a student's." });
+    render(<OnboardingClient satDates={["2027-03-13"]} signedIn call={call} />);
+    const student = await screen.findByRole("radio", { name: /student/i });
+    const tapped = new Promise<void>((done) => {
+      const seen = new MutationObserver(() => {
+        if (!screen.queryByRole("alert")) return;
+        seen.disconnect();
+        fireEvent.click(student);
+        done();
+      });
+      seen.observe(document.body, { childList: true, subtree: true });
+    });
+    fireEvent.click(screen.getByRole("radio", { name: /parent/i }));
+    await tapped;
+    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+  });
 });

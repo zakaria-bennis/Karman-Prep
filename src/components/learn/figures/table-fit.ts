@@ -48,6 +48,11 @@ export function fitTable(frame: HTMLElement, table: HTMLElement) {
   });
   const [was, is] = [fitted.get(frame), now()];
   if (was && was.frame === is.frame && Math.abs(was.table - is.table) <= 1) return;
+  // fitted anew, the names of the rows give that room back: held on to, it would keep the table too wide
+  if (table.dataset.room !== undefined) {
+    table.querySelector<HTMLElement>("tbody tr > :first-child")?.style.removeProperty("min-width");
+    delete table.dataset.room;
+  }
   // the last heading gives up the room beside the calculator's button where it stands below the button
   // anyway: that room left the names of the rows one word to a line
   const heading = table.querySelector<HTMLElement>("[data-table-corner-heading]");

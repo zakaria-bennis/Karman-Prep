@@ -1,5 +1,5 @@
 // An outside tutor's own sessions: set once or every week until the SAT, only with a student on their code,
-// only near now, and canceled or written only by the tutor whose they are.
+// only near now, and canceled only by the tutor whose they are.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const m = vi.hoisted(() => ({
@@ -7,7 +7,6 @@ const m = vi.hoisted(() => ({
   writer: vi.fn(),
   add: vi.fn(),
   cancel: vi.fn(),
-  write: vi.fn(),
   dates: vi.fn(),
 }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
@@ -18,13 +17,8 @@ vi.mock("@/lib/tutor-portal/own-sessions", () => ({
   addOwnSessions: m.add,
   cancelOwnSession: m.cancel,
 }));
-vi.mock("@/lib/tutor-portal/own-status", () => ({ writeOwnStatus: m.write }));
 
-import {
-  actionAddOwnSession,
-  actionCancelOwnSession,
-  actionOwnStatus,
-} from "./own-session-actions";
+import { actionAddOwnSession, actionCancelOwnSession } from "./own-session-actions";
 
 const ID = "11111111-1111-4111-8111-111111111111";
 const caller = { kind: "affiliate", userId: "u-priya", name: "Priya Shah", zone: "UTC" };
@@ -73,7 +67,7 @@ describe("adding a session", () => {
   });
 });
 
-describe("canceling, and the status", () => {
+describe("canceling", () => {
   it("cancels only the tutor's own", async () => {
     expect((await actionCancelOwnSession({ sessionId: ID })).ok).toBe(true);
     expect(m.cancel).toHaveBeenCalledWith("u-priya", ID);
@@ -83,12 +77,5 @@ describe("canceling, and the status", () => {
     m.cancel.mockClear();
     expect((await actionCancelOwnSession({ sessionId: ID })).ok).toBe(false);
     expect(m.cancel).not.toHaveBeenCalled();
-  });
-
-  it("answers with what Zoom's transcript wrote, or nothing yet", async () => {
-    m.write.mockResolvedValue("Written.");
-    expect(await actionOwnStatus({ sessionId: ID })).toEqual({ ok: true, value: "Written." });
-    m.write.mockRejectedValue(new Error("no"));
-    expect(await actionOwnStatus({ sessionId: ID })).toEqual({ ok: true, value: null });
   });
 });
