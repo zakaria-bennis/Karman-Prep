@@ -55,12 +55,17 @@ export function ground(x: number, z: number): number {
   // the ledges come up in bars that cross the river; between them every plate lies under the water
   const bar = smooth(0.4, 0.62, lumps(x * 0.085 + 3, z * 0.2 + 1));
   const top = own < bar * 0.72 ? 0.05 + own * 0.24 : -0.13 - own * 0.2;
-  let y = -0.38 + (top + 0.38) * smooth(0.015, 0.19, edge) + (lumps(x * 1.4, z * 1.4) - 0.5) * 0.03;
+  // a plate's side is steep and its top nearly flat
+  let y =
+    -0.38 +
+    (top + 0.38) * smooth(0.015, 0.19, edge) ** 0.45 +
+    (lumps(x * 1.4, z * 1.4) - 0.5) * 0.035;
   // nothing stands in the visitor's way
   const aside = Math.abs(x - way(z));
   y = Math.min(y, -0.06 - 0.2 * smooth(1.6, 0.5, aside) + smooth(0.6, 2.4, aside) * 0.6);
   if (off > -3) {
-    const bank = smooth(-3, 0.6, off) * 0.62 + smooth(0, 5, off) * 1.5 + Math.max(0, off - 3) * 0.16;
+    const bank =
+      smooth(-3, 0.6, off) * 0.62 + smooth(0, 5, off) * 1.5 + Math.max(0, off - 3) * 0.16;
     y = Math.max(y, -0.38 + bank + (lumps(x * 0.6, z * 0.6) - 0.5) * 0.3 * smooth(-1, 2, off));
   }
   return y;

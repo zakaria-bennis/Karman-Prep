@@ -49,7 +49,11 @@ export const price = (pays: Pays) =>
   pays === "tuition" ? "Tuition" : pays === "more" ? "Tuition and more" : dollars(pays);
 /** The same inside a sentence. */
 const worth = (pays: Pays) =>
-  typeof pays === "number" ? `${dollars(pays)} a year` : pays === "more" ? "tuition and more" : "tuition";
+  typeof pays === "number"
+    ? `${dollars(pays)} a year`
+    : pays === "more"
+      ? "tuition and more"
+      : "tuition";
 
 /** The GPA the score box speaks for: it has a score and no grades to go by. */
 const BOX_GPA: Gpa = 3.5;
@@ -178,7 +182,7 @@ export const ALABAMA_PAGE = {
         ],
         [
           "Auburn: new scores by January 11",
-          "For scholarships, Auburn must receive any new scores by January 11, 2027. Its last day to apply for admission is February 1.",
+          "Auburn asked for a complete application by December 1 to be read for its merit scholarships. For those students, new scores count if Auburn receives them by January 11, 2027. Its last day to apply for admission is February 1.",
         ],
         [
           "UAB: the December test is the last",
@@ -237,9 +241,9 @@ export const ALABAMA_CARD = {
       score: first(UAB.steps[3.5], 12000),
     },
     {
-      name: AUBURN.name,
-      about: `${dollars(12000)} a year, best sections`,
-      score: first(AUBURN.steps[3.5], 12000),
+      name: UAH.name,
+      about: `${dollars(7000)} a year, best sections`,
+      score: first(UAH.steps[3.5], 7000),
     },
   ],
 };

@@ -89,7 +89,14 @@ describe("Florida", () => {
 
 it("a page's words are only words: the server cannot hand a function to the visitor's browser", () => {
   // one that tried stopped the whole site from building (2026-12-25)
-  for (const words of [FLORIDA_PAGE, CAROLINA_PAGE, WEST_VIRGINIA_PAGE, GEORGIA_PAGE, TEXAS_PAGE, ALABAMA_PAGE])
+  for (const words of [
+    FLORIDA_PAGE,
+    CAROLINA_PAGE,
+    WEST_VIRGINIA_PAGE,
+    GEORGIA_PAGE,
+    TEXAS_PAGE,
+    ALABAMA_PAGE,
+  ])
     expect(JSON.parse(JSON.stringify(words))).toEqual(words);
 });
 

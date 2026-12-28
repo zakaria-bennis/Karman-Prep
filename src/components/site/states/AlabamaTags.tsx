@@ -51,7 +51,7 @@ export function AlabamaScore() {
 function Counted({ counts }: { counts: Counts }) {
   return (
     <i className="al-days" aria-hidden="true">
-      <i />
+      <span />
       {T.picture.sections.map((name) => (
         <small key={name}>{name}</small>
       ))}

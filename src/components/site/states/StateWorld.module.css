@@ -103,6 +103,22 @@
     background-image: url("/states/texas-night-tall.webp");
   }
 }
+.alabama::before {
+  background-color: #dfe9e0;
+  background-image: url("/states/alabama-day.webp");
+}
+:global(.ks[data-mode="dark"]) .alabama::before {
+  background-color: #0a1226;
+  background-image: url("/states/alabama-night.webp");
+}
+@media (orientation: portrait) {
+  .alabama::before {
+    background-image: url("/states/alabama-day-tall.webp");
+  }
+  :global(.ks[data-mode="dark"]) .alabama::before {
+    background-image: url("/states/alabama-night-tall.webp");
+  }
+}
 .canvas {
   position: absolute;
   inset: 0;

@@ -75,7 +75,9 @@ export const LAND_FRAG = /* glsl */ `
 ${SHOALS}
 varying vec3 vP, vN, vDeep;
 void main() {
-  vec3 n = normalize(vN);
+  // close by, the rock is pitted: its light breaks up
+  vec2 pit = vec2(noise(vP.xz * 9.) + noise(vP.xz * 27.) * .5, noise(vP.xz * 9. + 5.3) + noise(vP.xz * 27. + 1.7) * .5) - .75;
+  vec3 n = normalize(vN + vec3(pit.x, 0., pit.y) * .55 * exp(-length(vP - uCam) * .06));
   float grain = cloud(vP.xz * vec2(1.1, 2.9)), fine = noise(vP.xz * 23.) * .6 + noise(vP.xz * 61.) * .4;
   // each plate of the ledge has its own height, and so its own tone
   float own = mix(.5, fract(vP.y * 23.), smoothstep(.19, .23, vDeep.z));
@@ -83,7 +85,9 @@ void main() {
   // thin beds, seen where a plate's edge is broken, and pits and lichen on its top
   float bed = noise(vec2(vP.x * .7 + vP.z * .3, vP.y * 70.));
   rock *= mix(1., .72 + bed * .36, smoothstep(.75, .35, n.y));
-  rock *= .76 + fine * .46;
+  rock *= .70 + fine * .5 + (noise(vP.xz * 140.) - .5) * .22;
+  // hairline cracks
+  rock *= 1. - .38 * smoothstep(.035, .0, abs(noise(vP.xz * 2.3 + 11.) - .5)) * smoothstep(.02, .12, vP.y);
   rock = mix(rock, vec3(.72, .71, .64), smoothstep(.60, .78, noise(vP.xz * 6.5) * .6 + noise(vP.xz * 2.1 + 9.) * .5) * .5 * smoothstep(.6, .9, n.y));
   rock *= mix(.55, 1., smoothstep(.01, .13, vDeep.z));
   float moss = smoothstep(.46, .66, cloud(vP.xz * 1.9) + n.y * .2 - .1) * smoothstep(.07, .2, vP.y);

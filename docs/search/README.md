@@ -30,7 +30,7 @@ The score and the goal go to the plan-finder in the browser's own storage, never
 - A range (the middle half of a class), a minimum, last year's cutoff and an average are four different things.
   `programs.ts` keeps them apart and the page draws each one its own way. Never average a range.
 - New each year: IBA's and BITS's cutoffs, the class profiles (from August), Mississippi's and Alabama's
-  tables, and every national exam date in `clash`. The exam dates for Tunisia, Morocco, Egypt, Kenya and Bangladesh, and Punjab's Matric date,
+  tables (the out-of-state ones on the college list, and all four in-state lists on Alabama's own page), and every national exam date in `clash`. The exam dates for Tunisia, Morocco, Egypt, Kenya and Bangladesh, and Punjab's Matric date,
   come from news and exam-calendar reports, not the ministries, so check them again first.
 - Every page says the day it was checked. Check them again before each season's applications (August and
   December), and when College Board opens the 2027-28 dates.
@@ -54,9 +54,12 @@ opening onto Karman's own valley, where the free practice test is.
   university takes with that GPA.
   In Texas it is a row of doors, one for each of seven universities: the visitor gives a class rank and a score, and
   a door stands open where the university's own rule admits them for sure. A shut one says how many points are left.
+  In Alabama it is two lines, one for each score a student has there, the best single test day and the
+  superscore, with a price tag hung for each of four universities on the line of the score it reads: the award it
+  prints for that score and GPA, and the points to its next one.
 - A page that waits for the founder's yes is named in `HELD_PAGES` (`src/components/site/routes.ts`) and answers
-  `notFound()`: it is on no list, and its address is not found. Held now: `/sat-scores/texas` (built December 27,
-  2026; the founder has not seen it). A held page opens only on the developer's own server, `npm run dev:next`, at
+  `notFound()`: it is on no list, and its address is not found. Held now: `/sat-scores/texas` and
+  `/sat-scores/alabama` (both built December 27, 2026; the founder has seen neither). A held page opens only on the developer's own server, `npm run dev:next`, at
   its own address, so that it can be looked at (`heldFromVisitors` in `routes.ts`).
 - Facts and words: `src/lib/marketing/search/states/`. Research, with every source: `states/` here.
 - The scene: `src/lib/states/<state>/`. The engine that all of them share: `src/lib/states/engine.ts`.

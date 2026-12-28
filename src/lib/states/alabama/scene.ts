@@ -73,10 +73,14 @@ const HERONS = {
   ],
 } as const;
 /** How far to the right of straight up the river the visitor looks, in metres at `far` metres ahead. */
-const LOOK = { wide: { right: 2.6, far: 14, at: 0.9 }, tall: { right: 3.6, far: 10, at: 0.5 } } as const;
+const LOOK = {
+  wide: { right: 2.6, far: 14, at: 0.6 },
+  tall: { right: 3.6, far: 10, at: 0.5 },
+} as const;
 
-/** Lilies stand in the water, never on a dry ledge and never in the visitor's way. */
-function lilies(small: boolean): Spot[] {
+/** Lilies stand in the water, never on a dry ledge and never in the visitor's way. `close` are the ones the
+ *  visitor passes, `spread` the rest of the shoals. */
+function lilies(small: boolean): { close: Spot[]; spread: Spot[] } {
   const next = dice(1819);
   const out: Spot[] = [];
   const room = (x: number, z: number, apart: number) =>
@@ -112,34 +116,44 @@ function lilies(small: boolean): Spot[] {
       stand(x, z);
       i++;
     }
+  const close = out.length;
   // and all over the shoals, in the patches where the rock lies just under the water
-  for (let i = 0, tries = 0; i < (small ? 130 : 300) && tries < 9000; tries++) {
+  for (let i = 0, tries = 0; i < (small ? 130 : 280) && tries < 9000; tries++) {
     const z = mix(NEAR - 5, FAR + 14, next() ** 1.25);
     const x = bend(z) + (next() - 0.5) * 2 * (HALF - 1.5);
     if (lumps(x * 0.21 + 50, z * 0.17) < 0.5 || ground(x, z) < -0.3 || !room(x, z, 0.62)) continue;
     stand(x, z);
     i++;
   }
-  return out;
+  return { close: out.slice(0, close), spread: out.slice(close) };
 }
 
 /** The woods of both banks: hardwoods to the water's edge with their low boughs over it, pines behind them. */
-function woods(small: boolean): { broad: Spot[]; pines: Spot[] } {
+function woods(small: boolean): { broad: Spot[]; brush: Spot[]; pines: Spot[] } {
   const next = dice(4051);
-  const out = { broad: [] as Spot[], pines: [] as Spot[] };
+  const out = { broad: [] as Spot[], brush: [] as Spot[], pines: [] as Spot[] };
   const stand = (to: Spot[], back: number, size: number, apart: number, sunk = 0.006) => {
     const z = mix(NEAR, FAR + 2, next());
     const x = bend(z) + (next() < 0.5 ? -1 : 1) * (HALF + back);
-    if ([...out.broad, ...out.pines].some((t) => Math.hypot(t.at[0] - x, t.at[2] - z) < apart))
+    // as the page opens the sky stays clear over the right bank up to where the headline ends
+    const turn =
+      Math.atan2(x - way(WALK.from), WALK.from - z) - Math.atan(LOOK.wide.right / LOOK.wide.far);
+    if (to !== out.brush && x > bend(z) && z > -70 && Math.tan(turn) < 0.2) return;
+    if (
+      [...out.broad, ...out.brush, ...out.pines].some(
+        (t) => Math.hypot(t.at[0] - x, t.at[2] - z) < apart
+      )
+    )
       return;
     to.push(spot([x, ground(x, z) - size * sunk, z], size, next() * 6.28, next(), 0.35));
   };
   // the brush of the bank: the same boughs with no trunk to see, down to the water
-  for (let i = 0; i < (small ? 150 : 260); i++)
-    stand(out.broad, 0.3 + next() ** 1.6 * 8, 2.4 + next() * 3.4, 1.2, 0.3 + next() * 0.12);
-  for (let i = 0; i < (small ? 110 : 190); i++)
-    stand(out.broad, 2.4 + next() ** 1.4 * 15, 9 + next() * 8, 2.6);
-  for (let i = 0; i < (small ? 34 : 60); i++) stand(out.pines, 5 + next() * 13, 15 + next() * 8, 2.2);
+  for (let i = 0; i < (small ? 140 : 210); i++)
+    stand(out.brush, 0.3 + next() ** 1.6 * 8, 2.6 + next() * 3.4, 1.3, 0.3 + next() * 0.12);
+  for (let i = 0; i < (small ? 100 : 140); i++)
+    stand(out.broad, 2.4 + next() ** 1.4 * 15, 9 + next() * 8, 2.8);
+  for (let i = 0; i < (small ? 30 : 54); i++)
+    stand(out.pines, 5 + next() * 13, 15 + next() * 8, 2.2);
   return out;
 }
 
@@ -150,7 +164,8 @@ function flies(count: number): BufferGeometry {
   for (let i = 0; i < count; i++) {
     const z = mix(NEAR - 8, WALK.end, next());
     // most of them along the banks, the rest over the flowers
-    const side = next() < 0.6 ? (next() < 0.5 ? -1 : 1) * (HALF - 3 + next() * 5) : (next() - 0.5) * 14;
+    const side =
+      next() < 0.6 ? (next() < 0.5 ? -1 : 1) * (HALF - 3 + next() * 5) : (next() - 0.5) * 14;
     at.push(bend(z) + side, 0.45 + next() ** 2 * 2.6, z);
     own.push(next(), next(), next(), next());
   }
@@ -221,7 +236,7 @@ export class AlabamaScene implements StateScene {
       plate(x, z).edge,
     ];
     // the bed and the banks: finest in the river, where the ledges are
-    const [across, along] = small ? [170, 400] : [270, 580];
+    const [across, along] = small ? [150, 340] : [240, 500];
     const out = (u: number) => (u - 0.5) * 2 * (HALF + 3 + 22 * Math.abs(u - 0.5) ** 3 * 8);
     add(
       new Mesh(
@@ -238,7 +253,7 @@ export class AlabamaScene implements StateScene {
         material(S.LAND_VERT, S.LAND_FRAG)
       )
     );
-    const [wide, long] = small ? [100, 400] : [150, 580];
+    const [wide, long] = small ? [80, 280] : [110, 400];
     add(
       new Mesh(
         cloth(
@@ -253,9 +268,12 @@ export class AlabamaScene implements StateScene {
         material(S.WATER_VERT, S.WATER_FRAG)
       )
     );
-    plant(lily(!small), lilies(small));
+    const flowers = lilies(small);
+    plant(lily(!small), flowers.close);
+    plant(lily(false), flowers.spread);
     const trees = woods(small);
     plant(hardwood(!small), trees.broad);
+    plant(hardwood(!small, true), trees.brush);
     plant(pine(!small), trees.pines);
 
     this.round = add(

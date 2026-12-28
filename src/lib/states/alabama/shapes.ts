@@ -55,7 +55,11 @@ function stem(made: Pieces, from: V, to: V, thick: number, end: number, kind = W
 function flower(made: Pieces, next: () => number, at: V, n: V, size: number, fine: boolean) {
   const [e, f] = sides(n);
   const spot = (angle: number, r: number, lift: number): V =>
-    plus(plus(plus(at, e, Math.cos(angle) * r * size), f, Math.sin(angle) * r * size), n, lift * size);
+    plus(
+      plus(plus(at, e, Math.cos(angle) * r * size), f, Math.sin(angle) * r * size),
+      n,
+      lift * size
+    );
   const heart = spot(0, 0, -0.22);
   const teeth = 12;
   const turn = next() * 6.28;
@@ -75,9 +79,15 @@ function flower(made: Pieces, next: () => number, at: V, n: V, size: number, fin
     if (!fine) continue;
     const a2 = turn + (k / 6) * Math.PI * 2;
     const [foot, head] = [spot(a2, 0.5, 0.3), spot(a2, 0.78, 0.8)];
-    made.tri(spot(a2 - 0.07, 0.5, 0.3), spot(a2 + 0.07, 0.5, 0.3), head, PETAL, 0.5, undefined, [
-      0.6, 0.6, 0.2,
-    ]);
+    made.tri(
+      spot(a2 - 0.07, 0.5, 0.3),
+      spot(a2 + 0.07, 0.5, 0.3),
+      head,
+      PETAL,
+      0.5,
+      undefined,
+      [0.6, 0.6, 0.2]
+    );
     made.tri(
       head,
       plus(head, plus(foot, head, -1), -0.22),
@@ -149,11 +159,18 @@ function bough(made: Pieces, next: () => number, at: V, r: number, crown: V, lea
     const d = unit([next() - 0.5, next() * 1.3 - 0.45, next() - 0.5]);
     // two layers: the inner one is of bigger pieces, fills the bough and is in its shade
     const inner = i % 5 < 3;
-    const p = plus(at, [d[0], d[1] * 0.85, d[2]], r * (inner ? 0.3 + next() * 0.5 : 0.82 + next() * 0.46));
-    const [e, f] = sides(unit(plus(d, [next() - 0.5, next() - 0.5, next() - 0.5], inner ? 0.3 : 0.9)));
+    const p = plus(
+      at,
+      [d[0], d[1] * 0.85, d[2]],
+      r * (inner ? 0.3 + next() * 0.5 : 0.82 + next() * 0.46)
+    );
+    const [e, f] = sides(
+      unit(plus(d, [next() - 0.5, next() - 0.5, next() - 0.5], inner ? 0.3 : 0.9))
+    );
     const size = r * (inner ? 0.24 + next() * 0.16 : 0.11 + next() * 0.1);
     const n = round(p);
-    const light = (inner ? 0.1 : 0.3) + (inner ? 0.22 : 0.7) * next() * (0.4 + 0.6 * Math.max(0, d[1] + 0.3));
+    const light =
+      (inner ? 0.1 : 0.3) + (inner ? 0.22 : 0.7) * next() * (0.4 + 0.6 * Math.max(0, d[1] + 0.3));
     // a leaf: pointed at both ends
     const [tip, tail, left, right] = [
       plus(p, e, size),
@@ -166,20 +183,32 @@ function bough(made: Pieces, next: () => number, at: V, r: number, crown: V, lea
   }
 }
 
-/** A hardwood of the river bank, 1 high: a short trunk that forks, under a wide crown of boughs. */
-export function hardwood(fine: boolean): BufferGeometry {
+/** A hardwood of the river bank, 1 high: a short trunk that forks, under a wide crown of boughs. `brush` is the
+ *  same tree for the thickets at the water's edge, where it is small and many: fewer boughs, fewer leaves. */
+export function hardwood(fine: boolean, brush = false): BufferGeometry {
   const made = new Pieces();
   const next = dice(77);
   const crown: V = [0, 0.64, 0];
   stem(made, [0, -0.04, 0], [0.012, 0.36, 0.006], 0.03, 0.022);
-  const boughs = fine ? 10 : 7;
+  const boughs = brush ? (fine ? 5 : 4) : fine ? 8 : 7;
   for (let i = 0; i < boughs; i++) {
     const a = i * 2.399 + next() * 0.5;
     const up = i === 0 ? 1 : (next() - 0.35) * 1.3;
     const out = i === 0 ? 0 : 0.17 + next() * 0.1;
-    const at: V = [Math.cos(a) * out, crown[1] + up * 0.2 + (i === 0 ? 0.02 : 0), Math.sin(a) * out];
+    const at: V = [
+      Math.cos(a) * out,
+      crown[1] + up * 0.2 + (i === 0 ? 0.02 : 0),
+      Math.sin(a) * out,
+    ];
     if (i % 2 === 0) stem(made, [0.012, 0.34, 0.006], plus(at, [0, -0.04, 0]), 0.016, 0.006);
-    bough(made, next, at, 0.15 + next() * 0.06, crown, fine ? 160 : 100);
+    bough(
+      made,
+      next,
+      at,
+      (brush ? 0.19 : 0.15) + next() * 0.06,
+      crown,
+      brush ? (fine ? 60 : 45) : fine ? 100 : 70
+    );
   }
   return made.done();
 }
@@ -200,20 +229,24 @@ export function pine(fine: boolean): BufferGeometry {
     stem(made, [0, h - 0.02, 0], elbow, 0.007, 0.005, WOOD, 4);
     stem(made, elbow, tip, 0.005, 0.004, WOOD, 4);
     tufts.push(tip, plus(elbow, [0, 0.025, 0]));
-    if (next() < 0.6) tufts.push(plus(tip, [Math.cos(a + 1.3) * 0.04, -0.01, Math.sin(a + 1.3) * 0.04]));
+    if (next() < 0.6)
+      tufts.push(plus(tip, [Math.cos(a + 1.3) * 0.04, -0.01, Math.sin(a + 1.3) * 0.04]));
   }
   for (const at of tufts) {
-    const needles = fine ? 34 : 20;
+    const needles = fine ? 30 : 18;
     for (let k = 0; k < needles; k++) {
       const d = unit([next() - 0.5, next() * 1.1 - 0.38, next() - 0.5]);
       const long = 0.032 + next() * 0.02;
       const [e] = sides(d);
       const n = unit(plus(d, [0, 0.6, 0]));
-      made.tri(plus(at, e, 0.0045), plus(at, e, -0.0045), plus(at, d, long), NEEDLE, 0.2 + next() * 0.8, [
-        n,
-        n,
-        n,
-      ]);
+      made.tri(
+        plus(at, e, 0.0045),
+        plus(at, e, -0.0045),
+        plus(at, d, long),
+        NEEDLE,
+        0.2 + next() * 0.8,
+        [n, n, n]
+      );
     }
   }
   return made.done();

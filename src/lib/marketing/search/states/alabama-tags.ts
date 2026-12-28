@@ -43,14 +43,16 @@ const UA_NAMES = [
 ] as const;
 const UA_SCORES = [1160, 1200, 1230, 1260, 1300, 1330, 1360] as const;
 const UA_FIRST = 4000;
-const uaSteps = (lift: 0 | 1) => UA_NAMES.map((name, i) => step(UA_SCORES[i + 1 - lift], name, UA_FIRST + i * 1000));
+const uaSteps = (lift: 0 | 1) =>
+  UA_NAMES.map((name, i) => step(UA_SCORES[i + 1 - lift], name, UA_FIRST + i * 1000));
 const UA_HIGH = [...uaSteps(1), step(1360, "Presidential", "tuition")];
 
 /* ---- UAB ---- */
 const UAB_NAMES = ["Blazer", "Green & Gold", "Provost"] as const;
 const UAB_PAYS = [4000, 5000, 8000] as const;
 const UAB_SCORES = [1100, 1160, 1260, 1360] as const;
-const uabSteps = (lift: 0 | 1) => UAB_NAMES.map((name, i) => step(UAB_SCORES[i + 1 - lift], name, UAB_PAYS[i]));
+const uabSteps = (lift: 0 | 1) =>
+  UAB_NAMES.map((name, i) => step(UAB_SCORES[i + 1 - lift], name, UAB_PAYS[i]));
 const UAB_HIGH = [...uabSteps(1), step(1360, "Presidential", 12000)];
 
 /* ---- Auburn: its chart is in ACT scores; these are the SAT scores its own table of equivalents gives ---- */
