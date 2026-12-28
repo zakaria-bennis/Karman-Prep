@@ -140,8 +140,10 @@ Existing portal data plumbing is kept; redesign replaces the look and flows.
     "very easy to scroll", and there so that people "actually read the research"): a round hall without
     an end, "highly ornate, patterned, and beautiful": ivory damask, pale carved oak and gold in light
     mode, deep teal damask and walnut in dark mode. Its light is worked out once (`scripts/dev/museum/`)
-    and drawn live (`src/lib/gallery/`). One moving exhibit stands for each study, made from that
-    study's own numbers. Scrolling stays free: an exhibit slows it a little and nothing ever holds it.
+    and drawn live (`src/lib/gallery/`). Beside each study stands a sculpture (`src/lib/gallery/works/`), asleep
+    as cold stone until the visitor comes: gold light climbs it, then it moves. It shows the idea, not the
+    numbers, and the words never name it. Scrolling stays free: a sculpture slows it a little and nothing
+    ever holds it.
     The logo goes back to the page the visitor came from. Its words are ordinary text, and the page
     reads without the hall.
     The guided forms (the sign-up questions, the reserve welcome) fly the same valley

@@ -72,7 +72,7 @@ if (what === "look" || what === "page") {
 }
 
 if (what === "stills") {
-  const keys = ["retrieval", "spacing", "review", "mixed", "feedback", "tutoring", "steps", "ai"];
+  const { WORKS: keys } = await import("../../../src/lib/gallery/plan.ts");
   const shoot = async (page, name, quality) => {
     const png = `/tmp/museum-${name}.png`;
     await page.screenshot({ path: png });

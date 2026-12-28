@@ -1,10 +1,10 @@
 // The Research page: a museum the visitor walks through (founder, 2026-12-24: photorealistic, "very easy to scroll", and
-// there so that people "actually read the research"). Eight studies, one moving exhibit for each, made from that
-// study's own numbers, with what it found and what Karman does because of it.
+// there so that people "actually read the research"). Eight studies, each beside a sculpture that wakes as the
+// visitor comes to it, with what it found and what Karman does because of it.
 // Then a week at Karman, with the studies behind each part of it, and the close.
 // The words are ordinary text in the page, so they can be read, found and copied with or without the hall: without
 // scripts, with motion held still, or when the visitor asks (Gallery.tsx), the same studies stand one under another
-// with a photograph of each exhibit.
+// with a photograph of each sculpture.
 // Words: site-copy.ts, sections 81 to 84. Styles: gallery.css. The hall: lib/gallery.
 import type { CSSProperties } from "react";
 import { Arrow, Btn } from "@/components/site/parts";
@@ -99,7 +99,6 @@ export default function ResearchSections() {
                 ))}
                 <div className="gl-say">
                   <h2 id={`${key}-h`}>{f[`${key} name`]}</h2>
-                  <p className="gl-art">{f[`${key} picture`]}</p>
                   <p>{f[`${key} found`]}</p>
                   <p className="gl-src">
                     <cite>{f[`${key} source`]}</cite>{" "}

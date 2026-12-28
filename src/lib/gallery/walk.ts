@@ -26,7 +26,7 @@ import {
   walked,
   type Room,
 } from "./plan";
-import { Museum, type Hour } from "./scene";
+import { Museum } from "./scene";
 
 export interface WalkOptions {
   /** How far the page has scrolled, in stops. */
@@ -48,6 +48,8 @@ export interface WalkOptions {
 
 /** The light is already worked out, so a phone can draw the lettering crisply. */
 const PHONE: Pace = { start: 900_000, max: 1_500_000, min: 220_000, slowMs: 8, fastMs: 3.5 };
+/** Someone stands still before a sculpture: it had better be sharp, at 30 pictures a second if need be. */
+const DESK: Pace = { start: 2_600_000, max: 3_600_000, min: 1_300_000, slowMs: 26, fastMs: 9 };
 /** How quickly the walk catches up with the scroll: most of the way in a tenth of a second. */
 const FOLLOW = 15;
 const TURN_MS = 1200;
@@ -58,13 +60,13 @@ const DIP_MS = 200;
 const EARLY = 0.1;
 /** The longest wait for the exhibits near the visitor. */
 const WHOLE_MS = 2500;
-/** A phone keeps the exhibits this many stops away. */
-const KEPT = 2.6;
+/** The exhibits this many stops away stand in the hall; the rest wait, so that not all eight fill the memory. */
+const KEPT = { phone: 2.6, desk: 3.6 };
 
 export class Walk {
   private museum: Museum | null = null;
   private stop = new AbortController();
-  private sharp = new Sharpness(PHONE);
+  private sharp = new Sharpness(PHONE, DESK);
   private raf = 0;
   private last = 0;
   private p = Number.NaN;
@@ -136,10 +138,6 @@ export class Walk {
     return this.canvas.toDataURL("image/jpeg", 0.92);
   }
 
-  private get hour(): Hour {
-    return this.o.night() ? "dusk" : "day";
-  }
-
   /** False when this device cannot draw it. */
   async start(): Promise<boolean> {
     try {
@@ -187,7 +185,7 @@ export class Walk {
     (window as unknown as { __walk?: unknown }).__walk = (
       p: number | null,
       day = 1,
-      seconds = 99,
+      seconds?: number,
       room?: Room
     ) => {
       this.frozen = p !== null;
@@ -219,21 +217,26 @@ export class Walk {
     this.museum = null;
   }
 
+  private get kept() {
+    return this.museum?.small || this.o.below ? KEPT.phone : KEPT.desk;
+  }
+
   /** The nearest exhibits first, those ahead before those behind. */
   private hangNext() {
     const { museum } = this;
     if (!museum || this.hanging) return;
     const far = (i: number) => Math.abs(apart(this.p + 0.4, i + 1));
-    if (museum.small) WORKS.forEach((key, i) => far(i) > KEPT + 0.8 && museum.drop(key));
+    const { kept } = this;
+    WORKS.forEach((key, i) => far(i) > kept + 0.8 && museum.drop(key));
     const next = [...WORKS.keys()]
       .filter((i) => !museum.has(WORKS[i]) && !this.waiting.has(WORKS[i]))
-      .filter((i) => !(museum.small || this.o.below) || far(i) < KEPT)
+      .filter((i) => far(i) < kept)
       .sort((a, b) => far(a) - far(b))[0];
     if (next === undefined) return;
     const key = WORKS[next];
     this.hanging = true;
     museum
-      .hang(key, this.hour)
+      .hang(key)
       .catch(() => {
         /* a lost connection: its words stand without it, and it is asked for again a little later */
         this.waiting.add(key);
@@ -276,7 +279,7 @@ export class Walk {
   private complete(): boolean {
     if (!this.o.whole || performance.now() - this.began > WHOLE_MS) return true;
     return WORKS.every(
-      (key, i) => Math.abs(apart(this.p + 0.4, i + 1)) >= KEPT || this.museum?.has(key)
+      (key, i) => Math.abs(apart(this.p + 0.4, i + 1)) >= KEPT.phone || this.museum?.has(key)
     );
   }
 

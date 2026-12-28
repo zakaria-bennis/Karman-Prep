@@ -1,7 +1,8 @@
 /*
- * How the museum is painted. Everything a visitor sees, the color, the light, the relief and the shine of the gold,
- * was worked out once in Blender with real materials (scripts/dev/museum/bake.py) and is looked up here. Three things
- * are added live: the hall's picture in the polished floor, the shadow of what moves, and the lines the pens draw.
+ * How the museum's hall is painted. Its color, light and relief and the shine of its gold were worked out once in Blender
+ * with real materials (scripts/dev/museum/bake.py) and are looked up here. Added live: the hall's picture in the polished
+ * floor, the shadow of what stands before the wall, and the light that comes out of a sculpture or its painting
+ * (works/paint.js has the sculptures themselves).
  */
 
 import { SLAB } from "./plan";
@@ -9,32 +10,14 @@ import { SLAB } from "./plan";
 /** Light is kept as the square root of itself over this (LIGHT in scripts/dev/museum/pack.py). */
 const LIGHT = { day: 3, dusk: 1.5 };
 
-/** The most parts any exhibit has, times three points each, is the width of a track. */
 export const VERT = /* glsl */ `
 attribute vec2 light;
 uniform vec3 uMid, uHalf;
 uniform float uRound;
 varying vec2 vLight;
 varying vec3 vAt, vWorld;
-#ifdef MOVES
-attribute vec2 part;
-uniform highp sampler2D uPoses;
-uniform float uFrame;
-varying float vGrown;
-vec3 turn(vec4 q, vec3 v) { return v + 2.0 * cross(q.xyz, cross(q.xyz, v) + q.w * v); }
-#endif
 void main() {
   vec3 at = position * uHalf + uMid;
-#ifdef MOVES
-  int m = int(part.x + 0.5) * 3, f = int(uFrame);
-  float t = uFrame - float(f);
-  vec4 a = texelFetch(uPoses, ivec2(m, f), 0), b = texelFetch(uPoses, ivec2(m, f + 1), 0);
-  /* what is not there yet does not swell up from nothing: it waits for its frame */
-  vec4 to = a.w == 0.0 || b.w == 0.0 ? a : mix(a, b, t);
-  vec4 q = normalize(mix(texelFetch(uPoses, ivec2(m + 1, f), 0), texelFetch(uPoses, ivec2(m + 1, f + 1), 0), t));
-  at = turn(q, at * to.w) + to.xyz;
-  vGrown = part.y / 255.0 - mix(texelFetch(uPoses, ivec2(m + 2, f), 0).x, texelFetch(uPoses, ivec2(m + 2, f + 1), 0).x, t);
-#endif
   vAt = at;
 #ifdef SLAB
   /* the round wall unrolled: the page above ends in a straight line */
@@ -81,21 +64,36 @@ varying vec2 vLight;
 varying vec3 vAt, vWorld;
 ${FILM}
 vec3 open(vec3 c, float most) { return c * c * most; }
-#ifdef MOVES
-varying float vGrown;
-#endif
-#ifdef HALL
-/* what the exhibit in this bay does to the light on its wall and floor */
-uniform sampler2D uShadeDay, uShadeDusk;
-vec3 shade(vec3 at) {
-  vec2 q = vec2(at.x / 2.7 + 0.5, at.y > 0.02 ? 1.0 - (at.y + 1.62) / 4.86 : 1.0 - (1.62 - at.z) / 4.86);
-  if (q.x < 0.0 || q.x > 1.0 || q.y < 0.0 || q.y > 1.0) return vec3(1.0);
-  vec3 s = mix(open(texture2D(uShadeDusk, q).rgb, 4.0), open(texture2D(uShadeDay, q).rgb, 4.0), uDay);
-  float edge = smoothstep(0.0, 0.12, min(min(q.x, 1.0 - q.x), min(q.y, 1.0 - q.y)));
-  return mix(vec3(1.0), s, edge);
+/* what the sculpture in this bay does to the light of the hall around it, and what comes out of its painting */
+uniform float uGlowHere, uDim, uWell;
+uniform vec3 uGlowAt, uGlowIs, uGlowAt2, uGlowIs2, uPaneAt, uPaneSun, uPaneSky;
+uniform vec4 uFit;
+/* it falls on the frame, on the wall close by and on the floor; the frame with the words stays as it is */
+vec3 fromPane(vec3 p) {
+  vec2 off = abs(p.xy - vec2(-0.006, 2.057)) - vec2(1.035, 0.9375), o = p.xy - uPaneAt.xy;
+  float far = length(vec3(max(off, 0.0), max(p.z - 0.12, 0.0) * 0.8));
+  return (uPaneSky * 0.30 + uPaneSun * 0.50 / (0.45 + 1.9 * dot(o, o))) * mix(2.3, 1.5, uDay) * exp(-far * 2.5) * smoothstep(1.34, 1.10, p.x);
 }
-#endif
-#ifndef MOVES
+/* a glow inside something hollow only gets out at its top and its front */
+float seesGlow(vec3 p) {
+  if (uWell < 0.5) return 1.0;
+  float rim = 1.30, k = clamp((rim - uGlowAt.y) / max(p.y - uGlowAt.y, 1e-3), 0.0, 1.0);
+  float low = smoothstep(rim + 0.35, rim - 0.45, p.y), up_ = smoothstep(rim, rim + 0.3, uGlowAt.y);
+  if (p.z > 1.2) return 0.35 + 0.4 * up_;
+  vec2 q = mix(uGlowAt.xz, p.xz, k);
+  float r = q.y < 0.63 ? length(vec2(q.x, q.y - 0.63)) : abs(q.x);
+  return mix(1.0 - smoothstep(0.26, 0.46, r), 1.0 - 0.85 * low, smoothstep(rim - 0.12, rim + 0.10, uGlowAt.y)) * (p.y < rim ? up_ : 1.0);
+}
+float shine(vec3 from, vec3 at) { return 1.0 / (dot(from - at, from - at) + 0.25); }
+vec3 lively(vec3 c) {
+  if (uGlowHere < 0.01) return c;
+  vec3 at = (vAt - uFit.xyz) / uFit.w, was = c;
+  c *= mix(1.0, uDim, smoothstep(-2.45, -1.25, vAt.x) * smoothstep(1.36, 1.02, vAt.x));
+  c += (was + 0.02) * (uGlowIs * seesGlow(at) * shine(uGlowAt, at) + uGlowIs2 * shine(uGlowAt2, at)) * uGlowHere
+    * smoothstep(-1.40, -0.60, vAt.x) * smoothstep(3.60, 2.50, vAt.x);
+  if (uPaneSky.z > 0.0) c += c * fromPane(vAt);
+  return c;
+}
 uniform vec3 uEye;
 /* the open ceiling round a visitor who falls in: the way they look, and how far ahead its edge is (0: closed) */
 uniform vec3 uHole;
@@ -128,34 +126,25 @@ float unshaded(vec3 p) {
   }
   return 1.0 - uCasts * (1.0 - clear_ / 16.0);
 }
-#endif
 #ifdef FLOOR
 uniform sampler2D uMirror;
 uniform vec2 uSize;
 #endif
 
 void main() {
-#ifdef MOVES
-  if (vGrown > 0.0) discard;
-#endif
 #ifdef SLAB
   if (vAt.y < uStrip.x || vAt.y > uStrip.y) discard;
-#elif !defined(MOVES)
+#else
   if (vWorld.y > ${SLAB.under} && dot(vWorld.xz - uEye.xz, uHole.xy) < uHole.z) discard;
 #endif
 #ifdef FLOOR
-  /* the floor is not in its own picture */
-  if (uRaw > 0.5) discard;
+  /* the floor is not in its own picture (uRaw 1), but it is in what the metal mirrors (2) */
+  if (uRaw > 0.5 && uRaw < 1.5) discard;
 #endif
   vec3 c = vec3(0.0);
   if (uDay > 0.004) c += uDay * open(texture2D(uLitDay, vLight).rgb, ${LIGHT.day.toFixed(1)});
   if (uDay < 0.996) c += (1.0 - uDay) * open(texture2D(uLitDusk, vLight).rgb, ${LIGHT.dusk.toFixed(1)});
-#ifdef HALL
-  c *= shade(vAt);
-#endif
-#ifndef MOVES
-  c *= unshaded(vAt);
-#endif
+  c = lively(c) * unshaded(vAt);
 #ifdef FLOOR
   /* waxed wood: the hall stands in it, softly, and more so toward the far end */
   vec3 eye = uEye - vWorld;
@@ -168,38 +157,5 @@ void main() {
 #endif
   /* the picture in the floor keeps plain light */
   gl_FragColor = uRaw > 0.5 ? vec4(c, 1.0) : vec4(film(c) + (grainy(gl_FragCoord.xy) - 0.5) / 255.0, 1.0);
-}
-`;
-
-/** How far each moving part is from the lamp, for the shadow it throws. */
-export const CAST_FRAG = /* glsl */ `
-precision highp float;
-uniform vec3 uLamp;
-varying vec3 vAt;
-varying float vGrown;
-void main() {
-  if (vGrown > 0.0) discard;
-  gl_FragColor = vec4(length(uLamp - vAt), 0.0, 0.0, 1.0);
-}
-`;
-
-/** Ink on paper: red is how dark a line is, green when it is drawn. */
-export const INK_VERT = /* glsl */ `
-varying vec2 vUv;
-void main() {
-  vUv = vec2(uv.x, 1.0 - uv.y);
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-}
-`;
-export const INK_FRAG = /* glsl */ `
-precision highp float;
-uniform sampler2D uInk;
-uniform float uClock, uDay;
-varying vec2 vUv;
-void main() {
-  vec2 ink = texture2D(uInk, vUv).rg;
-  float a = ink.r * step(ink.g, uClock);
-  if (a < 0.02) discard;
-  gl_FragColor = vec4(mix(vec3(0.06, 0.055, 0.07), vec3(0.13, 0.14, 0.19), uDay), a * 0.93);
 }
 `;

@@ -199,7 +199,7 @@ export default function Gallery({ words, names }: { words: Words; names: string[
       const wide = c.clientWidth / c.clientHeight;
       let fits = need <= tall - 2 * RAIL;
       if (stacked(wide)) {
-        const low = Math.min(0.54 * tall, tall - RAIL - need);
+        const low = Math.min(0.6 * tall, tall - RAIL - need);
         fits = low - BAR >= 140;
         el.style.setProperty("--split", `${low.toFixed(0)}px`);
         room.current = [BAR / c.clientHeight, (low - 14) / c.clientHeight];

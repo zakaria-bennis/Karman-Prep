@@ -10,13 +10,13 @@
 /** Stop 0 is the entrance, 1 to 8 the works, 9 a week at Karman; then comes the entrance again. */
 export const WORKS = [
   "retrieval",
+  "mixed",
+  "steps",
   "spacing",
   "review",
-  "mixed",
-  "feedback",
   "tutoring",
-  "steps",
   "ai",
+  "feedback",
 ] as const;
 export type WorkKey = (typeof WORKS)[number];
 export const WEEK = WORKS.length + 1;
@@ -78,17 +78,11 @@ export interface Pose {
 
 const EYE = 1.55;
 const OUT = 4.9;
-/** Each work's lowest and highest point, lettering included. */
-const SPAN: Record<WorkKey, [number, number]> = {
-  retrieval: [1.17, 2.5],
-  spacing: [0.62, 2.6],
-  review: [1.1, 2.62],
-  mixed: [0.55, 2.95],
-  feedback: [1.24, 2.6],
-  tutoring: [0.62, 2.6],
-  steps: [0.62, 2.62],
-  ai: [0.62, 2.1],
-};
+/** The lowest and highest point of any exhibit, and how wide one is with what it throws and trails. */
+const SPAN = [0.3, 2.9];
+const WIDE = 2.85;
+/** Some want more room on a phone, or the visitor a little to one side: width, and meters to the right. */
+const ROOMY: Partial<Record<WorkKey, [number, number]>> = { review: [3.02, 0.11] };
 
 /** Standing at stop `k` (0 to 9). */
 export function at(k: number, aspect: number, room: Room): Pose {
@@ -105,21 +99,29 @@ export function at(k: number, aspect: number, room: Room): Pose {
   }
   const turn = k * BAY;
   if (narrow) {
-    const [low, high] = k === WEEK ? [1.2, 2.9] : SPAN[WORKS[k - 1]];
+    const [low, high] = k === WEEK ? [1.2, 2.9] : SPAN;
+    const [wide, aside] = k === WEEK ? [2.12, 0] : (ROOMY[WORKS[k - 1]] ?? [WIDE, 0]);
     const [top, bottom] = room;
-    const h = Math.max(2.12 / aspect, (high - low + 0.12) / (bottom - top));
+    const h = Math.max(wide / aspect, (high - low + 0.12) / (bottom - top));
     const middle = (low + high) / 2 + ((top + bottom) / 2 - 0.5) * h;
-    return { turn, out: OUT, y: EYE, yaw: 0, tall: h / 2 / OUT, lift: (middle - EYE) / (h / 2) };
+    return {
+      turn: turn + aside / RADIUS,
+      out: OUT,
+      y: EYE,
+      yaw: 0,
+      tall: h / 2 / OUT,
+      lift: (middle - EYE) / (h / 2),
+    };
   }
   /* the exhibit's frame on the left, the frame its words hang in on the right */
-  const h = Math.max(3.3, 5.1 / aspect);
+  const h = Math.max(3.46, 5.1 / aspect);
   return {
     turn: turn + 1.08 / RADIUS,
     out: OUT,
     y: EYE,
     yaw: 0,
     tall: h / 2 / OUT,
-    lift: (1.72 - EYE) / (h / 2),
+    lift: (1.65 - EYE) / (h / 2),
   };
 }
 

@@ -1,22 +1,27 @@
 /*
  * What stands in the museum: a round hall whose bays are all alike, so there are always enough of them ahead, and the
  * eight exhibits, each in its own bay on every lap. The hall loads first; an exhibit follows as the visitor comes
- * near. Where everything stands is plan.ts, how it is painted paint.ts; walk.ts decides when it is drawn.
+ * near: each is a live sculpture of its own (works/), asleep until someone stands before it. Where everything stands is
+ * plan.ts, how the hall is painted paint.ts; walk.ts decides when it is drawn.
  */
 import {
-  DataTexture,
+  Color,
+  CubeCamera,
   DoubleSide,
   Group,
   HalfFloatType,
   LinearMipmapLinearFilter,
   Mesh,
+  MirroredRepeatWrapping,
   NearestFilter,
   PerspectiveCamera,
   PlaneGeometry,
   Scene,
   ShaderMaterial,
+  TextureLoader,
   Vector2,
   Vector3,
+  WebGLCubeRenderTarget,
   WebGLRenderTarget,
   type IUniform,
   type Object3D,
@@ -24,9 +29,9 @@ import {
   type WebGLRenderer,
 } from "three";
 import { makeRenderer } from "@/lib/places/kit";
-import { sheet, solid, track, type Solid, type Track } from "./files";
+import { sheet, solid, type Solid } from "./files";
 import { Paintings } from "./paintings";
-import { CAST_FRAG, FRAG, INK_FRAG, INK_VERT, UNDER_FRAG, UNDER_VERT, VERT } from "./paint";
+import { FRAG, UNDER_FRAG, UNDER_VERT, VERT } from "./paint";
 import {
   BAY,
   FLOOR_ABOVE,
@@ -36,11 +41,14 @@ import {
   WORKS,
   ahead,
   apart,
+  clamp,
   lap,
   smooth,
   type Pose,
   type WorkKey,
 } from "./plan";
+import { MAKERS } from "./works";
+import { SEEN, Stage, dark, type Exhibit } from "./works/stage";
 
 export type Hour = "day" | "dusk";
 type Uniforms = Record<string, IUniform>;
@@ -49,14 +57,18 @@ const HALL = ["wall", "ceiling", "floor", "far"] as const;
 /** From one bay behind the visitor to as far as the round wall can be seen. */
 export const BEHIND = 1;
 export const AHEAD = 6;
-/** The lamp over every exhibit (`lamp` in exhibits.py), in its bay's frame. */
-const LAMP = new Vector3(0.5, 4, 2.6);
-const FPS = 30;
-/** The pendulums swing on: the last whole swing of their film goes round. */
-const ROUND: Partial<Record<WorkKey, number>> = { spacing: 2.026 };
-/** The two drawings of the feedback exhibit: the middle of each, and its size. */
-const INKS = [-0.5, 0.5];
-const INK = { y: 1.98, size: 0.8, out: 0.0135 };
+/** The lamp over every exhibit, in its bay's frame. */
+const LAMP = new Vector3(1.5, 3.35, 4.3);
+/** The light takes this long to climb a sculpture as it wakes, and to leave it again, in seconds. */
+const WAKE = 1.9;
+const REST = 1.1;
+const UP = new Vector3(0, 1, 0);
+
+/** What is seen through the open roof, by the hour. */
+const SKY: Record<Hour, [number, number, number]> = {
+  day: [1.6, 1.75, 1.9],
+  dusk: [0.05, 0.08, 0.17],
+};
 
 /** One moment of the walk. */
 export interface Moment {
@@ -71,26 +83,17 @@ export interface Moment {
 }
 
 interface Work {
-  group: Group;
-  track: Track;
-  /** The frame its film is at, and its size on the screen's picture of it. */
-  frame: IUniform;
-  casts: IUniform;
-  caster: Mesh;
-  inks: IUniform[];
-  sheets: Texture[];
-  drop: () => void;
+  stage: Stage;
+  exhibit: Exhibit;
+  /** Someone stands before it; how far awake it is, 0 to 1; and the seconds since it woke. */
+  near: boolean;
+  wake: number;
+  clock: number;
 }
 interface BayPiece {
   group: Group;
   uniforms: Uniforms;
 }
-
-const plainShade = () => {
-  const t = new DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1);
-  t.needsUpdate = true;
-  return t;
-};
 
 export class Museum {
   private scene = new Scene();
@@ -98,7 +101,7 @@ export class Museum {
   /** The edge of the open ceiling, seen on the way through it. */
   private slab = new Group();
   private camera = new PerspectiveCamera(40, 1, 0.2, 60);
-  private lamp = new PerspectiveCamera(68, 1, 0.5, 9);
+  private lamp = new PerspectiveCamera(46, 1, 0.5, 9);
   private castScene = new Scene();
   private mirror: WebGLRenderTarget;
   private cast: WebGLRenderTarget;
@@ -108,12 +111,11 @@ export class Museum {
   /** Told when something came that the hall should be drawn again for. */
   onNews = () => {};
   private works = new Map<WorkKey, Work>();
-  private shades = new Map<WorkKey, Uniforms>();
-  private none = plainShade();
-  /** The seconds of film each exhibit has shown since the visitor came to it. */
-  private played = new Map<WorkKey, number>();
+  /** What the hall looks like from where the exhibits stand, all round: the metal mirrors it. */
+  private see: Record<Hour, WebGLCubeRenderTarget | null> = { day: null, dusk: null };
+  private skins = new Map<string, Texture>();
   /** Every sheet of light on show, so a change of hour can fetch the other. */
-  private lights = new Map<string, { file: string; into: Uniforms; slot: string }>();
+  private lights = new Map<string, { file: string; into: Uniforms }>();
   private gone = new AbortController();
 
   private constructor(
@@ -147,6 +149,8 @@ export class Museum {
         value: this.lamp.projectionMatrix.clone().multiply(this.lamp.matrixWorldInverse),
       },
       uLamp: { value: LAMP },
+      uSeeDay: { value: null },
+      uSeeDusk: { value: null },
     };
     this.scene.add(this.hall, this.slab);
   }
@@ -179,19 +183,13 @@ export class Museum {
     );
     for (let i = 0; i <= BEHIND + AHEAD; i++) {
       const uniforms: Uniforms = {
-        uShadeDay: { value: this.none },
-        uShadeDusk: { value: this.none },
+        ...dark(),
+        uGlowHere: { value: 0 },
         uCasts: { value: 0 },
       };
       const group = new Group();
       for (const { name, s, own } of parts)
-        group.add(
-          this.stand(
-            s,
-            { ...own, ...uniforms },
-            name === "floor" ? { HALL: "", FLOOR: "" } : { HALL: "" }
-          )
-        );
+        group.add(this.stand(s, { ...own, ...uniforms }, name === "floor" ? { FLOOR: "" } : {}));
       this.bays.push({ group, uniforms });
       this.hall.add(group);
     }
@@ -205,13 +203,11 @@ export class Museum {
     let top = FLOOR_ABOVE;
     for (const [lo, hi] of SLAB.strips) {
       for (const side of [-1, 0, 1]) {
-        const none: Uniforms = {
-          uShadeDay: { value: this.none },
-          uShadeDusk: { value: this.none },
-          uCasts: { value: 0 },
-          uStrip: { value: new Vector2(lo, hi) },
-        };
-        const strip = this.stand(s, { ...own, ...none }, { HALL: "", SLAB: "" });
+        const strip = this.stand(
+          s,
+          { ...own, uCasts: { value: 0 }, uStrip: { value: new Vector2(lo, hi) } },
+          { SLAB: "" }
+        );
         strip.position.set((side - 0.22) * BAY * RADIUS, top - hi, 0);
         this.slab.add(strip);
       }
@@ -230,6 +226,7 @@ export class Museum {
     under.frustumCulled = false;
     this.slab.add(under);
     await this.renderer.compileAsync(this.scene, this.camera);
+    this.look(hour);
   }
 
   private lit = (): Uniforms => ({ uLitDay: { value: null }, uLitDusk: { value: null } });
@@ -238,14 +235,58 @@ export class Museum {
 
   /** Fetches a sheet of light into its place, already on the graphics card: sent there later, it would make the walk
    *  stutter. */
-  private async light(id: string, file: string, into: Uniforms, hour: Hour, slot = "uLit") {
-    this.lights.set(id, { file, into, slot });
-    const name = file.includes("%") ? file.replace("%", hour) : `${file}-${hour}`;
-    const t = await sheet(name, slot === "uLit");
+  private async light(id: string, file: string, into: Uniforms, hour: Hour) {
+    this.lights.set(id, { file, into });
+    const t = await sheet(file.includes("%") ? file.replace("%", hour) : `${file}-${hour}`);
     if (this.gone.signal.aborted) return t.dispose();
     this.renderer.initTexture(t);
-    into[slot + (hour === "day" ? "Day" : "Dusk")].value = t;
+    into[hour === "day" ? "uLitDay" : "uLitDusk"].value = t;
   }
+
+  /** Looks all round the empty hall once, for the metal to mirror. */
+  private look(hour: Hour) {
+    if (this.see[hour]) return;
+    const { renderer, shared, hall, scene } = this;
+    const t = new WebGLCubeRenderTarget(this.small ? 128 : 256, {
+      type: HalfFloatType,
+      generateMipmaps: true,
+      minFilter: LinearMipmapLinearFilter,
+    });
+    const all = new CubeCamera(0.1, 60, t);
+    all.position.set(0, 1.75, 1.25 - RADIUS);
+    const was = [shared.uDay.value, shared.uRaw.value, shared.uMirror.value];
+    for (const w of this.works.values()) w.stage.group.visible = false;
+    this.bays.forEach((b, i) => {
+      this.place(b.group, i - this.bays.length / 2);
+      b.uniforms.uCasts.value = b.uniforms.uGlowHere.value = 0;
+    });
+    const day = hour === "day";
+    shared.uDay.value = day ? 1 : 0;
+    shared.uRaw.value = 2;
+    shared.uMirror.value = null;
+    shared.uHole.value.z = 0;
+    hall.scale.y = 1;
+    this.slab.visible = false;
+    renderer.setClearColor(new Color(...(day ? SKY.day : SKY.dusk)), 1);
+    scene.add(all);
+    all.update(renderer, scene);
+    scene.remove(all);
+    [shared.uDay.value, shared.uRaw.value, shared.uMirror.value] = was;
+    this.see[hour] = t;
+    shared[day ? "uSeeDay" : "uSeeDusk"].value = t.texture;
+  }
+
+  /** A photograph of a material the sculptures are made of. */
+  private skin = (name: string): Texture => {
+    let t = this.skins.get(name);
+    if (!t) {
+      t = new TextureLoader().load(`/gallery/works/${name}.jpg`, () => this.onNews());
+      t.wrapS = t.wrapT = MirroredRepeatWrapping;
+      t.anisotropy = 8;
+      this.skins.set(name, t);
+    }
+    return t;
+  };
 
   private stand(s: Solid, uniforms: Uniforms, defines: Record<string, string>): Mesh {
     const m = new Mesh(
@@ -267,155 +308,106 @@ export class Museum {
     return m;
   }
 
-  has = (key: WorkKey) => this.works.has(key);
+  has = (key: WorkKey) => !MAKERS[key] || this.works.has(key);
 
-  /** Brings an exhibit in. */
-  async hang(key: WorkKey, hour: Hour) {
-    const { signal } = this.gone;
-    const still = this.lit();
-    const moving = this.lit();
-    const shade: Uniforms = {
-      uShadeDay: { value: this.none },
-      uShadeDusk: { value: this.none },
-    };
-    const own = [`${key}-still`, `${key}-moving`, `${key}-shade`];
-    const [a, b, run, ...inks] = await Promise.all([
-      solid(own[0], signal),
-      solid(own[1], signal),
-      track(`${key}-track`, signal),
-      ...(key === "feedback" ? INKS.map((_, i) => sheet(`feedback-ink${i}`)) : []),
-      this.light(own[0], this.fit(own[0]), still, hour),
-      this.light(own[1], this.fit(own[1]), moving, hour),
-      this.light(own[2], own[2], shade, hour, "uShade"),
-    ]);
-    if (signal.aborted) return;
-    const frame = { value: 0 };
-    const casts = { value: 0 };
-    const poses = { uPoses: { value: run.poses }, uFrame: frame };
-    const group = new Group();
-    const mover = this.stand(b, { ...moving, ...poses }, { MOVES: "" });
-    group.add(this.stand(a, { ...still, uCasts: casts }, {}), mover);
-    const caster = new Mesh(
-      b.geometry,
-      new ShaderMaterial({
-        defines: { MOVES: "" },
-        uniforms: (mover.material as ShaderMaterial).uniforms,
-        vertexShader: VERT,
-        fragmentShader: CAST_FRAG,
-        side: DoubleSide,
-      })
-    );
-    caster.frustumCulled = false;
-    const drawn = (inks.filter(Boolean) as Texture[]).map((t, i) => {
-      const clock = { value: 0 };
-      const m = new Mesh(
-        new PlaneGeometry(INK.size, INK.size),
-        new ShaderMaterial({
-          uniforms: { ...this.shared, uInk: { value: t }, uClock: clock },
-          vertexShader: INK_VERT,
-          fragmentShader: INK_FRAG,
-          transparent: true,
-          depthWrite: false,
-        })
-      );
-      const turn = INKS[i] / RADIUS;
-      const r = RADIUS - INK.out;
-      m.position.set(r * Math.sin(turn), INK.y, RADIUS - r * Math.cos(turn));
-      m.rotation.y = -turn;
-      group.add(m);
-      return clock;
+  /** Brings an exhibit in, asleep. */
+  async hang(key: WorkKey) {
+    const make = await MAKERS[key]?.();
+    if (!make || this.gone.signal.aborted) return;
+    const { renderer, shared } = this;
+    const stage = new Stage({
+      small: this.small,
+      uniforms: shared,
+      skin: this.skin,
+      tall: () => renderer.domElement.height,
+      signal: this.gone.signal,
     });
-    await this.renderer.compileAsync(group, this.camera, this.scene);
-    if (signal.aborted) return;
-    const sheets = inks.filter(Boolean) as Texture[];
-    this.shades.set(key, shade);
-    this.works.set(key, {
-      group,
-      track: run,
-      frame,
-      casts,
-      caster,
-      inks: drawn,
-      sheets,
-      drop: () => {
-        own.forEach((id) => this.lights.delete(id));
-        for (const u of [
-          ...Object.values(still),
-          ...Object.values(moving),
-          ...Object.values(shade),
-        ])
-          if (u.value !== this.none) (u.value as Texture | null)?.dispose();
-        for (const t of [run.poses, ...sheets]) t.dispose();
-        a.geometry.dispose();
-        b.geometry.dispose();
-      },
-    });
-    this.hall.add(group);
+    try {
+      const exhibit = await make.default(stage);
+      stage.ready((t) => renderer.initTexture(t));
+      await renderer.compileAsync(stage.group, this.camera, this.scene);
+      await renderer.compileAsync(stage.casters, this.lamp);
+      this.gone.signal.throwIfAborted();
+      this.works.set(key, { stage, exhibit, near: false, wake: 0, clock: 0 });
+    } catch (e) {
+      stage.dispose();
+      throw e;
+    }
+    this.show(key, 0);
+    this.hall.add(stage.group);
   }
 
-  /** Lets go of an exhibit far behind: a phone has little memory. */
+  /** Lets go of an exhibit far away: eight of them at once are too much for a phone. */
   drop(key: WorkKey) {
     const w = this.works.get(key);
     if (!w) return;
-    this.hall.remove(w.group);
-    w.drop();
+    this.hall.remove(w.stage.group);
+    w.stage.dispose();
     this.works.delete(key);
-    this.shades.delete(key);
   }
 
   /** Fetches the other hour's light for all that stands, before the light turns. */
   async turnTo(hour: Hour) {
+    const slot = hour === "day" ? "uLitDay" : "uLitDusk";
     await Promise.all(
-      [...this.lights].map(([id, { file, into, slot }]) => {
-        const now = into[slot + (hour === "day" ? "Day" : "Dusk")].value;
-        return now && now !== this.none ? undefined : this.light(id, file, into, hour, slot);
-      })
+      [...this.lights].map(([id, { file, into }]) =>
+        into[slot].value ? undefined : this.light(id, file, into, hour)
+      )
     );
+    if (!this.gone.signal.aborted) this.look(hour);
   }
 
   /** Lets go of the hour that is over. */
   forget(hour: Hour) {
-    for (const { into, slot } of this.lights.values()) {
-      const u = into[slot + (hour === "day" ? "Day" : "Dusk")];
-      if (u.value !== this.none) (u.value as Texture | null)?.dispose();
-      u.value = slot === "uShade" ? this.none : null;
+    const day = hour === "day";
+    for (const { into } of this.lights.values()) {
+      const u = into[day ? "uLitDay" : "uLitDusk"];
+      (u.value as Texture | null)?.dispose();
+      u.value = null;
     }
+    this.see[hour]?.dispose();
+    this.see[hour] = null;
+    this.shared[day ? "uSeeDay" : "uSeeDusk"].value = null;
   }
 
-  /** Lets the exhibits near the visitor play. True while one of them is moving. */
+  /** The light climbs the exhibit the visitor comes to, and once it is through, it moves; left alone it falls asleep
+   *  where it is, and starts again the next time. True while one of them is awake. */
   play(p: number, dt: number): boolean {
     let busy = false;
     for (const [key, w] of this.works) {
       const away = Math.abs(apart(p, WORKS.indexOf(key) + 1));
-      const last = w.track.frames - 1;
-      let s = this.played.get(key) ?? 0;
-      if (away > 1.25) s = 0;
-      else if (s > 0 || away < 0.5) {
-        s += dt;
-        const again = ROUND[key];
-        if (s * FPS < last || again) busy = true;
-        else s = last / FPS;
-      }
-      this.played.set(key, s);
-      this.show(key, s);
+      if (away < 0.36) w.near = true;
+      else if (away > 0.55) w.near = false;
+      const was = w.wake;
+      w.wake = clamp(was + (w.near ? dt / WAKE : -dt / REST));
+      if (away > 0.9) w.clock = 0;
+      else w.clock += dt * smooth((w.wake - 0.72) / 0.28);
+      if (!was && !w.wake) continue;
+      busy = true;
+      this.pose(w);
     }
     return busy;
   }
 
-  /** One exact second of an exhibit's film. */
-  show(key: WorkKey, seconds: number) {
+  /** One exact moment of an exhibit, `seconds` after the visitor came to it; or the one its photograph is taken at. */
+  show(key: WorkKey, seconds?: number) {
     const w = this.works.get(key);
     if (!w) return;
-    const last = w.track.frames - 1;
-    const again = ROUND[key];
-    let f = seconds * FPS;
-    if (again && f > last) f = last - again * FPS + ((f - last) % (again * FPS));
-    w.frame.value = Math.min(f, last - 0.001);
-    const i = Math.min(last, Math.floor(w.frame.value));
-    w.inks.forEach((u, k) => {
-      const line = w.track.clock[k];
-      u.value = line[i] + (line[Math.min(last, i + 1)] - line[i]) * (w.frame.value - i);
-    });
+    w.wake = seconds === undefined ? 1 : clamp(seconds / WAKE);
+    w.clock = seconds === undefined ? (w.exhibit.still ?? 5) : Math.max(0, seconds - WAKE * 0.86);
+    this.pose(w);
+  }
+
+  private pose({ stage: { shared, dust, tall }, exhibit, wake, clock }: Work) {
+    shared.uWake.value = wake;
+    shared.uTime.value = clock;
+    dust.uClock.value = clock + wake * 2;
+    /* most of the dust as the light climbs, a little of it for good */
+    const after = Math.max(0, wake * 2 - 1) * 0.42 * Math.exp(-clock / 14);
+    dust.uMuch.value = Math.sin(Math.PI * wake) * 0.9 + after + wake * 0.12;
+    dust.uTall.value = tall;
+    const { long, once, play } = exhibit;
+    play(once ? Math.min(clock, long) : clock % long, shared.uDay.value, clock, wake);
   }
 
   size(w: number, h: number) {
@@ -473,29 +465,36 @@ export class Museum {
     const cast = caster
       ? (0.34 * day + 0.7 * (1 - day)) * (1 - smooth((Math.abs(apart(p, nearest)) - 0.36) / 0.12))
       : 0;
-    for (const w of this.works.values()) w.group.visible = false;
+    for (const w of this.works.values()) w.stage.group.visible = false;
     this.bays.forEach((b, i) => {
       const n = from + i;
       this.place(b.group, n);
       const k = lap(n);
       const key = k > 0 && k <= WORKS.length ? WORKS[k - 1] : null;
       const w = key ? this.works.get(key) : undefined;
-      const shade = key ? this.shades.get(key) : undefined;
-      b.uniforms.uShadeDay.value = shade?.uShadeDay.value ?? this.none;
-      b.uniforms.uShadeDusk.value = shade?.uShadeDusk.value ?? this.none;
       b.uniforms.uCasts.value = w && w === caster ? cast : 0;
-      if (w && !w.group.visible) {
-        w.group.visible = true;
-        this.place(w.group, n);
-        w.casts.value = w === caster ? cast : 0;
-      }
+      b.uniforms.uGlowHere.value = w ? (w.exhibit.wall ?? 1.1) : 0;
+      if (!w) return;
+      const { group, shared: own } = w.stage;
+      for (const u of SEEN) b.uniforms[u].value = own[u].value;
+      if (group.visible) return;
+      group.visible = true;
+      this.place(group, n);
+      /* the eye in the sculpture's own frame */
+      const fit = own.uFit.value;
+      own.uEyeAt.value
+        .copy(camera.position)
+        .sub(group.position)
+        .applyAxisAngle(UP, n * BAY)
+        .sub(fit)
+        .divideScalar(fit.w);
     });
 
     this.paintings?.show(from, this.bays.length, (what, n) => this.place(what, n));
 
     if (caster && cast > 0.01) {
       this.castScene.clear();
-      this.castScene.add(caster.caster);
+      this.castScene.add(caster.stage.casters);
       renderer.setRenderTarget(this.cast);
       renderer.setClearColor(0xffffff, 1);
       renderer.getContext().clearColor(60, 0, 0, 1);
@@ -509,7 +508,7 @@ export class Museum {
     shared.uRaw.value = 1;
     shared.uMirror.value = null;
     renderer.setRenderTarget(this.mirror);
-    const sky = [1.6, 1.75, 1.9].map((c, i) => c * day + [0.05, 0.08, 0.17][i] * (1 - day));
+    const sky = SKY.day.map((c, i) => c * day + SKY.dusk[i] * (1 - day));
     renderer.setClearColor(0x000000, 1);
     renderer.getContext().clearColor(sky[0], sky[1], sky[2], 1);
     this.wipe();
@@ -551,7 +550,8 @@ export class Museum {
 
   dispose() {
     this.gone.abort();
-    for (const w of this.works.values()) w.drop();
+    for (const w of this.works.values()) w.stage.dispose();
+    for (const t of this.skins.values()) t.dispose();
     this.paintings?.dispose();
     this.forget("day");
     this.forget("dusk");

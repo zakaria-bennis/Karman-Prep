@@ -1,13 +1,12 @@
 """Makes what the page loads (public/gallery/) from what bake.py worked out.
 
-    MUSEUM_BAKED=<folder> uv run --with numpy --with pillow --with opencv-python-headless python pack.py [hall 1 2 ...]
+    MUSEUM_BAKED=<folder> uv run --with numpy --with pillow --with opencv-python-headless python pack.py
 
-A mesh or a track is one deflated file: the length of its header, the header (JSON), then its numbers. Light is kept as
+A mesh is one deflated file: the length of its header, the header (JSON), then its numbers. Light is kept as
 the square root of itself over LIGHT, so that eight bits are enough in the dark too.
 """
 import json
 import os
-import sys
 import zlib
 
 import cv2
@@ -17,7 +16,6 @@ from PIL import Image
 SRC = os.environ["MUSEUM_BAKED"]
 TO = os.environ.get("MUSEUM_TO") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../../public/gallery")
 LIGHT = {"day": 3.0, "dusk": 1.5}
-KEYS = ["retrieval", "spacing", "review", "mixed", "feedback", "tutoring", "steps", "ai"]
 rng = np.random.default_rng(1)
 
 
@@ -64,9 +62,6 @@ def mesh(name, to):
     # the rows of a picture start at its top
     uv = np.stack([uv[:, 0], 1 - uv[:, 1]], 1)
     cols = [np.round((pos - mid) / half * 32767).astype(np.int32), np.round(np.clip(uv, 0, 1) * 65535).astype(np.int32)]
-    moves = "part" in d.files
-    if moves:
-        cols += [d["part"][c][:, None].astype(np.int32), np.round(d["grow"][c][:, None] * 255).astype(np.int32)]
     rows, back = np.unique(np.concatenate(cols, 1), axis=0, return_inverse=True)
     back = back.reshape(-1)
     # corners in the order the triangles first use them: closer together, so they pack smaller
@@ -77,8 +72,6 @@ def mesh(name, to):
     where[rank] = np.arange(len(rows))
     rows, index = rows[rank], where[back]
     parts = [("position", rows[:, 0:3].astype("<i2"), 3), ("light", rows[:, 3:5].astype("<u2"), 2)]
-    if moves:
-        parts.append(("part", np.concatenate([rows[:, 5:6], rows[:, 6:7]], 1).astype("<u2"), 2))
     parts.append(("index", index.astype("<u2" if len(rows) < 65536 else "<u4"), 1))
     head, body = {"mid": mid.tolist(), "half": half.tolist(), "parts": []}, b""
     for n, a, size in parts:
@@ -88,50 +81,11 @@ def mesh(name, to):
     keep(to, head, body)
 
 
-def track(k, key):
-    """How the parts move: place, size, turn and growth, a frame at a time."""
-    d = np.load(os.path.join(SRC, f"track{k}.npz"))
-    a = d["track"].astype(np.float64)
-    # place, size | turn | growth
-    a = np.stack([a[..., 0], a[..., 2], -a[..., 1], a[..., 7], a[..., 3], a[..., 5], -a[..., 4], a[..., 6], a[..., 8]], -1)
-    reach = np.maximum(np.abs(a).max((0, 1)), 1e-3)
-    q = np.round(a / reach * 32767).astype(np.int32)
-    # what is left after each number is guessed from the one before packs far smaller
-    step = np.diff(q, axis=0, prepend=0)
-    step = ((step + 32768) % 65536 - 32768).astype("<i2").transpose(1, 2, 0)
-    head = {"frames": a.shape[0], "movers": a.shape[1], "reach": [float(f"{r:.6g}") for r in reach]}
-    if "clock" in d.files:
-        head["clock"] = [[round(float(v), 4) for v in row] for row in d["clock"].T]
-        for i, ink in enumerate(d["ink"]):
-            n = 1024
-            alpha = cv2.resize(ink[..., 0], (n, n), interpolation=cv2.INTER_AREA)
-            when = ink[..., 1][:: 1, :: 1]
-            when = cv2.resize(when, (n, n), interpolation=cv2.INTER_NEAREST)
-            when = np.where(alpha > 0.004, np.clip(when, 0, 1), 0)
-            # between the lines stands the time of the nearest one, so the smaller copies of the picture stay true
-            for _ in range(24):
-                when = np.where(when > 0, when, cv2.dilate(when.astype(np.float32), np.ones((3, 3))))
-            im = np.stack([alpha * 255, when * 255, np.zeros_like(alpha)], -1).round().astype(np.uint8)
-            Image.fromarray(im).save(os.path.join(TO, f"{key}-ink{i}.webp"), lossless=True, method=6)
-            print("ink", os.path.getsize(os.path.join(TO, f"{key}-ink{i}.webp")) // 1024, "KB")
-    keep(key + "-track", head, step.tobytes())
-
-
 if __name__ == "__main__":
     os.makedirs(TO, exist_ok=True)
-    want = sys.argv[1:] or ["hall", *map(str, range(1, 9))]
-    if "hall" in want:
-        light("wall", "wall", {"": 4096, "-s": 2048}, quality=80)
-        for n in ("ceiling", "floor"):
-            light(n, n, {"": 2048, "-s": 1024}, quality=80)
-        light("far", "far", {"": 512})
-        for n in ("wall", "ceiling", "floor", "far"):
-            mesh(n, n)
-    for k, key in enumerate(KEYS, 1):
-        if str(k) in want:
-            light(f"still{k}", key + "-still", {"": 2048, "-s": 1024}, quality=82)
-            light(f"moving{k}", key + "-moving", {"": 2048, "-s": 1024}, quality=82)
-            light(f"shade{k}", key + "-shade", {"": 256}, 4.0)
-            mesh(f"still{k}", key + "-still")
-            mesh(f"moving{k}", key + "-moving")
-            track(k, key)
+    light("wall", "wall", {"": 4096, "-s": 2048}, quality=80)
+    for n in ("ceiling", "floor"):
+        light(n, n, {"": 2048, "-s": 1024}, quality=80)
+    light("far", "far", {"": 512})
+    for n in ("wall", "ceiling", "floor", "far"):
+        mesh(n, n)

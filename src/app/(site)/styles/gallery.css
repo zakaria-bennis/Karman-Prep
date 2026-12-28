@@ -86,8 +86,6 @@
   padding: 0;
   list-style: none;
 }
-/* what the work looks like, for someone who cannot see it */
-.ks .gl .gl-art,
 .ks .gl-hide {
   position: absolute;
   width: 1px;
@@ -183,7 +181,7 @@ html:has(.ks .gl[data-walk])::-webkit-scrollbar {
 .ks .gl[data-walk] .gl-say {
   position: absolute;
   /* the second frame of the wall: plan.ts stands the visitor so that it is always here */
-  top: max(84px, 40% - var(--need, 420px) / 2);
+  top: max(84px, 38.5% - var(--need, 420px) / 2);
   bottom: 84px;
   left: calc(50% + min(10.6svh, 6.9vw));
   width: min(54.6svh, 35.4vw);

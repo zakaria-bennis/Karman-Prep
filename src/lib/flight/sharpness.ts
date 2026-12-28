@@ -35,10 +35,10 @@ export class Sharpness {
   private fast = 0;
   private pictures = 0;
 
-  /** `phone`: a scene that costs less than a landscape may give a phone more. */
-  constructor(phone: Pace = PHONE) {
+  /** A scene that costs less than a landscape may give a device more. */
+  constructor(phone: Pace = PHONE, desk: Pace = DESK) {
     this.small = matchMedia("(pointer: coarse)").matches || Math.min(innerWidth, innerHeight) < 700;
-    this.pace = this.small ? phone : DESK;
+    this.pace = this.small ? phone : desk;
     let soft = false;
     try {
       soft = sessionStorage.getItem(SOFT_KEY) === "1";

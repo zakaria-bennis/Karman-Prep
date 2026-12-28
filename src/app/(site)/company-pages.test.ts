@@ -24,7 +24,7 @@ describe("About, FAQ and Research", () => {
   it("gives every work in the research gallery its words and a real study", () => {
     const f = section(82);
     WORKS.forEach((k) => {
-      for (const part of ["short", "name", "found", "karman", "picture"])
+      for (const part of ["short", "name", "found", "karman"])
         expect(f[`${k} ${part}`], `${k} ${part}`).toBeTruthy();
       expect(f[`${k} source`]).toMatch(/, \d{4}$/);
       expect(STUDIES[k]).toMatch(/^https:\/\/doi\.org\/10\./);
