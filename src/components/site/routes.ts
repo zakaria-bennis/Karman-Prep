@@ -85,9 +85,12 @@ export const GUIDE_PAGES = [
   "/sat-prep/kenya/us-universities",
 ] as const;
 
-/** Built, but waiting for the founder's yes: on no list, and its address is not found. To hold a page, name it here
- *  and have it answer notFound() (states.test.ts checks both). */
+/** Built, but waiting for the founder's yes: on no list, and on the live site its address is not found. To hold a
+ *  page, name it here and have it answer notFound() while it `waits` (states.test.ts checks both). */
 export const HELD_PAGES: readonly string[] = ["/sat-scores/georgia"];
+/** A held page opens only in a copy run on a computer, where he looks at it. */
+export const waits = (page: string) =>
+  process.env.NODE_ENV === "production" && HELD_PAGES.includes(page);
 
 /** What an SAT score is worth in one state. Facts and words: lib/marketing/search/states. */
 export const STATE_PAGES = (

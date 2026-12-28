@@ -282,8 +282,13 @@ export default function SitePage({
       )}
       {lit && valley ? (
         <>
-          {VALLEY_FIRST}
-          <script dangerouslySetInnerHTML={{ __html: VALLEY_BOOT }} />
+          {/* a page's own world covers the valley until its end, so its picture comes first there */}
+          {world ? null : (
+            <>
+              {VALLEY_FIRST}
+              <script dangerouslySetInnerHTML={{ __html: VALLEY_BOOT }} />
+            </>
+          )}
           <SiteValley rest={kind !== "home" && drive !== "steps"} drive={drive} />
         </>
       ) : null}
