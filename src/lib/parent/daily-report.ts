@@ -7,7 +7,8 @@ import "server-only";
  *
  * Sources:
  *   answers   catalog_practice_sessions + catalog_practice_responses, and quiz_run_responses
- *             (Daily 10, practice sets, Domain quizzes), via src/lib/student/skill-levels-server
+ *             (Daily 10, practice sets, Domain quizzes), via src/lib/student/skill-levels-server;
+ *             the day's time trials, level check, exams and challenge, via ./day-answers
  *   early     school_assignments (listSchoolHomeworkForStudent) and tutor_homework
  *   note      parent_session_notes, what the tutor wrote for the family. Never tutor_notes, which can
  *             hold a tutor's own
@@ -19,6 +20,7 @@ import { pickSubscription } from "@/lib/billing/subscription-pick";
 import { untypedAdmin, type UntypedAdmin } from "@/lib/school/db";
 import { listSchoolHomeworkForStudent } from "@/lib/school/homework";
 import { loadRunAnswers, loadSkillAnswers } from "@/lib/student/skill-levels-server";
+import { dayAnswers } from "./day-answers";
 import {
   buildDailyReport,
   hasDailyReport,
@@ -121,22 +123,26 @@ export async function loadDailyReport(
   const supabase = untypedAdmin();
   const zone = await parentTimeZone(supabase, parentUserId);
   const { day, today, timeZone } = resolveReportDay(requestedDay, zone, now);
-  const [practice, runs, school, tutorItems, notes] = await Promise.all([
+  const [practice, runs, others, school, tutorItems, notes] = await Promise.all([
     loadSkillAnswers(child.clerkId),
     loadRunAnswers(child.clerkId),
+    dayAnswers(supabase, child.clerkId, day),
     listSchoolHomeworkForStudent({ userId: child.id, clerkId: child.clerkId }, supabase),
     tutorHomework(supabase, child.id),
     familyNotes(supabase, child.id),
   ]);
   const report = buildDailyReport(
     {
-      answers: [...practice, ...runs].map((a) => ({
-        skillId: a.skillId,
-        subSkillId: a.subSkillId,
-        correct: a.correct,
-        at: typeof a.at === "number" ? new Date(a.at).toISOString() : String(a.at),
-        seconds: a.seconds,
-      })),
+      answers: [
+        ...[...practice, ...runs].map((a) => ({
+          skillId: a.skillId,
+          subSkillId: a.subSkillId,
+          correct: a.correct,
+          at: typeof a.at === "number" ? new Date(a.at).toISOString() : String(a.at),
+          seconds: a.seconds,
+        })),
+        ...others,
+      ],
       homework: [
         ...school.map((h) => ({ title: h.title, dueOn: h.dueOn, completedAt: h.completedAt })),
         ...tutorItems,

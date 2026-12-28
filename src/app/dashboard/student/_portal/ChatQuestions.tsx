@@ -113,7 +113,9 @@ export function QuestionPicker({
   const mine = useMemo(
     () =>
       real
-        ? savedOf(soon && soon !== "failed" ? { ...real.student, sittings: soon } : real.student)
+        ? savedOf(
+            soon && soon !== "failed" ? { ...real.student, sittings: soon.sittings } : real.student
+          )
         : BROUGHT,
     [real, soon]
   );

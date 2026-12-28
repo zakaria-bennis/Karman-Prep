@@ -14,12 +14,8 @@ import { addDayKey } from "@/lib/dates/calendar-days";
 import { getPlan, type PlanId } from "@/lib/plans";
 import { CLASS_BOOKING, hasClassSeat } from "@/lib/plans/class-seat";
 import { pickStripeCustomer } from "@/lib/billing/subscription-pick";
-import {
-  buildProgressGlance,
-  predictedScore,
-  type ProgressGlance,
-} from "@/lib/progress-glance/levels";
-import { loadPracticeActivity, loadScoreHistory } from "@/lib/progress-glance/server";
+import { buildProgressGlance, type ProgressGlance } from "@/lib/progress-glance/levels";
+import { loadPracticeActivity } from "@/lib/progress-glance/server";
 import { listSchoolHomeworkForStudent } from "@/lib/school/homework";
 import { resolveEffectiveClerkId, resolveEffectiveRole } from "@/lib/supabase/queries/admin";
 import { untypedAdmin, type UntypedAdmin } from "@/lib/school/db";
@@ -151,7 +147,6 @@ export interface ChildWeek {
   upcoming: SessionGlance[];
   past: SessionGlance[];
   glance: ProgressGlance;
-  score: { current: number | null; history: { takenAt: string; score: number }[] };
   tutorNote: { body: string; from: string | null; at: string } | null;
   plan: ChildPlan;
 }
@@ -349,9 +344,8 @@ export async function sessionsFor(supabase: Admin, child: Child, now: Date) {
 export async function loadChildWeek(child: Child, now: Date = new Date()): Promise<ChildWeek> {
   const supabase = untypedAdmin();
   const since = new Date(now.getTime() - WEEK_MS);
-  const [activity, scores, school, tutorItems, sessions, note, plan] = await Promise.all([
+  const [activity, school, tutorItems, sessions, note, plan] = await Promise.all([
     loadPracticeActivity([child.clerkId], since, supabase),
-    loadScoreHistory([child.id], supabase),
     listSchoolHomeworkForStudent({ userId: child.id, clerkId: child.clerkId }, supabase),
     tutorHomework(supabase, child.id),
     sessionsFor(supabase, child, now),
@@ -365,10 +359,6 @@ export async function loadChildWeek(child: Child, now: Date = new Date()): Promi
     childPlan(supabase, child),
   ]);
   const act = activity.get(child.clerkId);
-  const history = (scores.get(child.id) ?? []).map((s) => ({
-    takenAt: s.takenAt,
-    score: predictedScore(s.low, s.high),
-  }));
   const homework = homeworkGlance(
     [
       ...school.map((h) => ({ title: h.title, dueOn: h.dueOn, done: h.status === "completed" })),
@@ -397,7 +387,6 @@ export async function loadChildWeek(child: Child, now: Date = new Date()): Promi
     upcoming: sessions.upcoming,
     past: sessions.past,
     glance: buildProgressGlance(act?.answers ?? [], now, act?.stored),
-    score: { current: history.at(-1)?.score ?? null, history },
     tutorNote: noteRow
       ? { body: noteRow.body, from: noteTutor?.first_name ?? null, at: noteRow.created_at }
       : null,

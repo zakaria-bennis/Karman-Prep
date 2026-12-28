@@ -5,7 +5,9 @@
  * the right answer and the explanation. Bookmarks and tutor flags come from
  * student_saved_questions, the quiz engine's own table.
  *
- * The newest sittings are sent until about MAX_QUESTIONS questions, so the page stays light.
+ * They come a page at a time, the newest first: about MAX_QUESTIONS questions, so a page stays light however
+ * long the student has practiced. `earlier` says where the next page starts, and the log asks for it
+ * (sittings-actions.ts). How many mistakes are left is never counted from a page: mistake-ledger.ts.
  */
 import "server-only";
 import { servableOnly } from "@/lib/generator/gate";
@@ -27,12 +29,16 @@ import { activeSeconds } from "@/lib/student/progress";
 import { skillOfSubSkill } from "./skill-bridge";
 import { skill72 } from "@/lib/skills/ids72";
 import { loadSkill72OfQuestions } from "@/lib/bank/skills72-read";
+import { addDayKey } from "@/lib/dates/calendar-days";
+import { dayKey } from "@/lib/student/streak";
 import { seedOf } from "@/lib/play/server/shuffle-seed";
 import { letterIndex, sampleOf } from "./mistake-sample";
 import { isExam } from "./still-missed";
 
 export const MAX_QUESTIONS = 600;
-/** The newest full-length exams sent, a week's worth. They are not counted among MAX_QUESTIONS: at 98
+/** The sittings of one kind read for a page. */
+const MOST = 150;
+/** The full-length exams of a page, a week's worth. They are not counted among MAX_QUESTIONS: at 98
  *  questions each, a few exams would push the student's practice out of the log. */
 export const MAX_EXAMS = EXAMS_PER_WEEK;
 
@@ -50,7 +56,7 @@ const KIND_MODE: Record<string, Mode> = {
   "practice-set": "skill",
   "domain-quiz": "skill",
   "full-test": "exam",
-  diagnostic: "exam",
+  diagnostic: "check",
   "time-trial": "trial",
 };
 
@@ -104,18 +110,30 @@ export async function loadSittings(
   return (await readSittings(db, clerkId))(dayOf);
 }
 
+/** Where the sittings before a page start: each part's own moment, since a page holds few exams and many
+ *  practice sittings. Null: that part has none earlier. */
+export type Earlier = { practice: string | null; exams: string | null };
+
 /** Every read the Mistake Log needs, done first; the answer draws the sittings once the student's
  *  days are known (`dayOf`). Lets the portal start these reads before it knows them (speed pass,
  *  2026-12-03). */
 /** Draws the sittings once the student's days are known; `failed` when a read failed. */
 export type DrawSittings = ((dayOf: (at: string) => number) => RealSitting[]) & {
   failed: boolean;
+  /** Where the sittings before these start; null when these are the first the student sat. */
+  earlier: Earlier | null;
 };
 
-export async function readSittings(db: SupabaseClient, clerkId: string): Promise<DrawSittings> {
+/** The newest sittings, or with `before` the ones that came before a page already sent. */
+export async function readSittings(
+  db: SupabaseClient,
+  clerkId: string,
+  before?: Earlier
+): Promise<DrawSittings> {
   // a read that fails is kept, so the Mistake Log says it didn't load, never "Nothing yet"
   let failed = false;
-  const safe = async <T>(q: PromiseLike<{ data: unknown; error: unknown }>) => {
+  const safe = async <T>(q: PromiseLike<{ data: unknown; error: unknown }> | false) => {
+    if (!q) return [];
     try {
       const { data, error } = await q;
       if (error || !data) failed = failed || !!error;
@@ -125,9 +143,11 @@ export async function readSittings(db: SupabaseClient, clerkId: string): Promise
       return [];
     }
   };
+  // a part with none earlier is not read again
+  const practiced = before?.practice !== null;
   // only the frozen copies of answered questions (public.answered_snapshots, 20261204060000): a run
   // keeps a copy of every question it might ask, up to 400, and the log draws only those answered
-  const [catalog, runs, saved, exams, challenges] = await Promise.all([
+  const [catalog, runs, saved, sat, challenges] = await Promise.all([
     safe<{
       id: string;
       skill_id: string;
@@ -135,14 +155,16 @@ export async function readSittings(db: SupabaseClient, clerkId: string): Promise
       started_at: string;
       catalog_practice_responses: Answer[];
     }>(
-      db
-        .from("catalog_practice_sessions")
-        .select(
-          `id, skill_id, snapshots:answered_snapshots, started_at, catalog_practice_responses(question_id, student_answer, is_correct, response_time_seconds, answered_at, ordinal, ${QUESTION_ORIGIN})`
-        )
-        .eq("student_id", clerkId)
-        .order("started_at", { ascending: false })
-        .limit(150)
+      practiced &&
+        db
+          .from("catalog_practice_sessions")
+          .select(
+            `id, skill_id, snapshots:answered_snapshots, started_at, catalog_practice_responses(question_id, student_answer, is_correct, response_time_seconds, answered_at, ordinal, ${QUESTION_ORIGIN})`
+          )
+          .eq("student_id", clerkId)
+          .lt("started_at", before?.practice ?? LATER)
+          .order("started_at", { ascending: false })
+          .limit(MOST)
     ),
     safe<{
       id: string;
@@ -153,14 +175,16 @@ export async function readSittings(db: SupabaseClient, clerkId: string): Promise
       result: { predicted?: { total: number } } | null;
       quiz_run_responses: (Answer & { skill_id: string })[];
     }>(
-      db
-        .from("quiz_runs")
-        .select(
-          `id, kind, form, snapshots:answered_snapshots, started_at, result, quiz_run_responses(question_id, skill_id, student_answer, is_correct, response_time_seconds, answered_at, ordinal, ${ORIGIN_AND_POOL})`
-        )
-        .eq("student_id", clerkId)
-        .order("started_at", { ascending: false })
-        .limit(150)
+      practiced &&
+        db
+          .from("quiz_runs")
+          .select(
+            `id, kind, form, snapshots:answered_snapshots, started_at, result, quiz_run_responses(question_id, skill_id, student_answer, is_correct, response_time_seconds, answered_at, ordinal, ${ORIGIN_AND_POOL})`
+          )
+          .eq("student_id", clerkId)
+          .lt("started_at", before?.practice ?? LATER)
+          .order("started_at", { ascending: false })
+          .limit(MOST)
     ),
     safe<{ question_id: string; source: string }>(
       db
@@ -184,33 +208,40 @@ export async function readSittings(db: SupabaseClient, clerkId: string): Promise
         seconds: number;
       }[];
     }>(
-      db
-        .from("exam_sittings")
-        .select(
-          "id, form, started_at, total:result->total, exam_responses(question_id, module, position, answer, is_correct, seconds)"
-        )
-        .eq("student_id", clerkId)
-        .not("completed_at", "is", null)
-        .order("started_at", { ascending: false })
-        .limit(MAX_EXAMS)
+      before?.exams !== null &&
+        db
+          .from("exam_sittings")
+          .select(
+            "id, form, started_at, total:result->total, exam_responses(question_id, module, position, answer, is_correct, seconds)"
+          )
+          .eq("student_id", clerkId)
+          .not("completed_at", "is", null)
+          .lt("started_at", before?.exams ?? LATER)
+          .order("started_at", { ascending: false })
+          // one more than is sent tells whether there are earlier ones
+          .limit(MAX_EXAMS + 1)
     ),
     // a row is a question the student has answered and seen explained: one still open today has none
     safe<ChallengeAnswer>(
-      db
-        .from("daily_challenge_answers")
-        .select(
-          `day, subject, question_id, student_answer, is_correct, answered_at, active_ms, ${ORIGIN_AND_POOL}`
-        )
-        .eq("student_id", clerkId)
-        .order("day", { ascending: false })
-        .limit(150)
+      practiced &&
+        db
+          .from("daily_challenge_answers")
+          .select(
+            `day, subject, question_id, student_answer, is_correct, answered_at, active_ms, ${ORIGIN_AND_POOL}`
+          )
+          .eq("student_id", clerkId)
+          // by day, a day wide: an answer from before 2026-12-18 may be filed a day ahead (progress-counted.ts)
+          .lte("day", before?.practice ? addDayKey(dayKey(before.practice), 1) : LATER)
+          .order("day", { ascending: false })
+          .limit(MOST)
     ),
   ]);
+  const exams = sat.slice(0, MAX_EXAMS);
   const marks = new Map(saved.map((s) => [s.question_id, s.source]));
 
   const seed = seedOf(clerkId);
 
-  const all: Sitting[] = [
+  const worked: Sitting[] = [
     ...catalog.map((c) => ({
       id: `c:${c.id}`,
       mode: "skill" as Mode,
@@ -234,6 +265,18 @@ export async function readSittings(db: SupabaseClient, clerkId: string): Promise
         // the portal's own runs carry `play`, and its player shuffles them (play/RunPlay.tsx)
         seed: r.form?.play ? seed : undefined,
       })),
+    ...challengeSittings(challenges).map((s) => ({ ...s, seed })),
+  ]
+    .filter((s) => !before?.practice || Date.parse(s.startedAt) < Date.parse(before.practice))
+    .sort(newestFirst);
+  const reach = reachOf(worked, [
+    catalog.length < MOST ? null : catalog.at(-1)!.started_at,
+    runs.length < MOST ? null : runs.at(-1)!.started_at,
+    // the last day read may be missing its other question: it goes with the next page
+    challenges.length < MOST ? null : (challengeSittings(challenges).at(-2)?.startedAt ?? null),
+  ]);
+  const all: Sitting[] = [
+    ...worked.filter((s) => !reach || Date.parse(s.startedAt) >= Date.parse(reach)),
     ...exams.map((x) => ({
       id: `e:${x.id}`,
       mode: "exam" as Mode,
@@ -251,10 +294,14 @@ export async function readSittings(db: SupabaseClient, clerkId: string): Promise
       catalogSkill: null,
       score: x.total ?? undefined,
     })),
-    ...challengeSittings(challenges).map((s) => ({ ...s, seed })),
   ]
     .filter((s) => s.answers.length > 0)
-    .sort((a, b) => Date.parse(b.startedAt) - Date.parse(a.startedAt));
+    .sort(newestFirst);
+
+  const earlier: Earlier = {
+    practice: reach,
+    exams: sat.length > MAX_EXAMS ? exams.at(-1)!.started_at : null,
+  };
 
   // A session's frozen copy of its questions is used first; a question without one (older and
   // seeded sessions) is read from the bank as it is now.
@@ -285,11 +332,44 @@ export async function readSittings(db: SupabaseClient, clerkId: string): Promise
     loadSkill72OfQuestions(db, [...new Set(all.flatMap((s) => s.answers.map(sourceOfAnswer)))]),
   ]);
   for (const q of found.flat()) bank.set(q.id, fromBank(q));
+  // the full tests from before the numbered exams have no number of their own: they count up from the first
+  const older = all.some((s) => s.mode === "exam" && !isExam(s.id))
+    ? await safe<{ id: string }>(
+        db
+          .from("quiz_runs")
+          .select("id")
+          .eq("student_id", clerkId)
+          .eq("kind", "full-test")
+          .not("completed_at", "is", null)
+          .order("started_at", { ascending: true })
+          .limit(200)
+      )
+    : [];
+  const numbers = new Map(older.map((r, i) => [`r:${r.id}`, `${MODES.exam} ${i + 1}`]));
+  for (const s of all) s.name = numbers.get(s.id) ?? s.name;
   return Object.assign(
     (dayOf: (at: string) => number) => drawSittings(all, bank, tagOf, marks, dayOf),
-    {
-      failed,
-    }
+    { failed, earlier: earlier.practice || earlier.exams ? earlier : null }
+  );
+}
+
+/** Later than any sitting. */
+const LATER = "9999-12-31";
+const newestFirst = (a: Sitting, b: Sitting) => Date.parse(b.startedAt) - Date.parse(a.startedAt);
+
+/** The oldest moment a page holds practice from, or null when nothing came before it: where about
+ *  MAX_QUESTIONS questions are in, or where a list that stopped at MOST ends (`ends`), whichever is newer.
+ *  `sittings` newest first. */
+function reachOf(sittings: readonly Sitting[], ends: readonly (string | null)[]): string | null {
+  let sent = 0;
+  const full = sittings.findIndex((s) => (sent += s.answers.length) >= MAX_QUESTIONS);
+  const stops = [
+    ...ends,
+    full >= 0 && full < sittings.length - 1 ? sittings[full].startedAt : null,
+  ].filter((at): at is string => at !== null);
+  return stops.reduce<string | null>(
+    (newest, at) => (newest && Date.parse(newest) >= Date.parse(at) ? newest : at),
+    null
   );
 }
 
@@ -322,7 +402,7 @@ function challengeSittings(rows: readonly ChallengeAnswer[]): Sitting[] {
   }));
 }
 
-/** The sittings as the Mistake Log draws them, newest first, at most MAX_QUESTIONS questions. */
+/** A page's sittings as the Mistake Log draws them, newest first. */
 function drawSittings(
   all: readonly Sitting[],
   bank: ReadonlyMap<string, CatalogDeliverySnapshot>,
@@ -333,9 +413,7 @@ function drawSittings(
   const frozen = (x: unknown): x is CatalogDeliverySnapshot =>
     !!x && typeof x === "object" && "student" in x && "answer" in x;
   const out: RealSitting[] = [];
-  let sent = 0;
   for (const s of all) {
-    if (sent >= MAX_QUESTIONS && !isExam(s.id)) continue;
     const snaps = new Map(s.snapshots.filter(frozen).map((x) => [x.student.id, x]));
     const asked: RealSitting["asked"] = [];
     for (const a of [...s.answers].sort((x, y) => x.ordinal - y.ordinal)) {
@@ -369,13 +447,7 @@ function drawSittings(
       });
     }
     if (!asked.length) continue;
-    if (!isExam(s.id)) sent += asked.length;
-    const name =
-      s.mode === "skill"
-        ? s.name || asked[0].skill
-        : s.name && isExam(s.id)
-          ? s.name
-          : MODES[s.mode];
+    const name = s.mode === "skill" ? s.name || asked[0].skill : s.name || MODES[s.mode];
     out.push({
       id: s.id,
       day: dayOf(s.startedAt),
@@ -387,9 +459,6 @@ function drawSittings(
       asked,
     });
   }
-  // the full tests from before the numbered exams have no number of their own: they count up from the first
-  const exams = out.filter((s) => s.mode === "exam" && !isExam(s.id)).reverse();
-  exams.forEach((s, i) => (s.name = `${MODES.exam} ${i + 1}`));
   return out;
 }
 

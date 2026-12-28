@@ -186,6 +186,26 @@ describe("a real student's mystery box", () => {
     expect(screen.queryByText(/^You have 1/)).toBeNull();
   });
 
+  it("shows when the next Streak saver is from the day the last was bought, not from how many are held", () => {
+    const saver = () => screen.getByRole("button", { name: /^Buy Streak saver/ });
+    const holding = (passes: Record<string, number>) => {
+      const data = loaded(5000, []);
+      m.data = { ...data, rewards: { ...data.rewards, passes } };
+      return draw();
+    };
+    // the last one used, bought a moment ago
+    let page = holding({ "Streak saver": 0, "Streak saver bought": Date.now() });
+    expect(saver()).toHaveProperty("disabled", true);
+    expect(screen.getByText("Next in 2 weeks")).toBeTruthy();
+    page.unmount();
+    // one held, bought long ago
+    page = holding({ "Streak saver": 1, "Streak saver bought": Date.now() - 20 * 86_400_000 });
+    expect(saver()).toHaveProperty("disabled", false);
+    page.unmount();
+    holding({ "Streak saver": 3 });
+    expect(saver()).toHaveProperty("disabled", true);
+  });
+
   it("catches up when every box was opened somewhere else", async () => {
     const all = Array.from({ length: 100 }, (_, i) => String(i));
     m.openBox.mockResolvedValue({ ok: false, error: "Every box has been opened.", owned: all });

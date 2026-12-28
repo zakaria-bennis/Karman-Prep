@@ -238,6 +238,23 @@ describe("candidatesOf and idsToRead", () => {
     );
   });
 
+  it("reads one from each skill the ten passed over too", () => {
+    const { bySkill } = candidatesOf(
+      [
+        ["a", 4, "a1"],
+        ["b", 4, "b1"],
+      ],
+      new Set()
+    );
+    const one: Select = (cands) => select(cands).slice(0, 1);
+    expect(idsToRead(bySkill, one)).toEqual(
+      new Map([
+        ["a", ["a1"]],
+        ["b", ["b1"]],
+      ])
+    );
+  });
+
   it("carries the student's answer time for the picker", () => {
     const { bySkill } = candidatesOf([["a", 4, "a1"]], new Map([["a1", "2026-12-01T00:00:00Z"]]));
     expect(bySkill.get("a")?.[0].answeredAt).toBe("2026-12-01T00:00:00Z");

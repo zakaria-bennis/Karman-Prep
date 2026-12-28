@@ -12,7 +12,7 @@ vi.mock("./db", async (orig) => {
   const db = memorySupabase(tables).client;
   return { ...real, adb: () => db };
 });
-vi.mock("@/lib/progress-glance/server", () => ({ loadScoreHistory: vi.fn(async () => new Map()) }));
+vi.mock("@/lib/portal/exam-scores", () => ({ loadScoredExams: vi.fn(async () => new Map()) }));
 vi.mock("@/lib/guarantee/official-start", async (orig) => {
   const real = await orig<typeof import("@/lib/guarantee/official-start")>();
   return {
