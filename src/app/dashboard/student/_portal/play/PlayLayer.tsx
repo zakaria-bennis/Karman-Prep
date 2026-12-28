@@ -317,6 +317,9 @@ export function PlayLayer({
   const playing = phase.at === "playing" && !under;
   useLayoutEffect(() => {
     if (!playing) return;
+    // the placard took its Start button, and the focus with it: the keyboard goes on in the quiz
+    if (!quiz.current?.contains(document.activeElement))
+      root.current?.focus({ preventScroll: true });
     if (still.current) return void (still.current = false);
     if (prefersStill() || !quiz.current) return;
     const tween = gsap.fromTo(
@@ -413,6 +416,7 @@ export function PlayLayer({
   }, [onClose, router, finished, under]);
 
   const error = (text: string, limit?: boolean) => setPhase({ at: "error", text, limit });
+  const askAgain = () => setAttempt((n) => n + 1);
   /** The plan's limit was met: the free trial opens over the page this was started from. */
   const upgrade = (text: string) => {
     close();
@@ -582,6 +586,7 @@ export function PlayLayer({
           pressed={begun}
           slow={slow}
           onStart={() => setBegun(true)}
+          onAgain={askAgain}
           onClose={close}
         />
       )}
@@ -592,9 +597,14 @@ export function PlayLayer({
           {slow && (
             <div className={styles.slow}>
               <p>This is taking longer than usual.</p>
-              <button type="button" className={styles.back} onClick={close}>
-                Back
-              </button>
+              <div className={styles.row}>
+                <button type="button" className={styles.go} onClick={askAgain}>
+                  Try again
+                </button>
+                <button type="button" className={styles.back} onClick={close}>
+                  Back
+                </button>
+              </div>
             </div>
           )}
         </div>
@@ -615,11 +625,7 @@ export function PlayLayer({
                 </a>
               )
             ) : (
-              <button
-                type="button"
-                className={styles.go}
-                onClick={phase.again ?? (() => setAttempt((n) => n + 1))}
-              >
+              <button type="button" className={styles.go} onClick={phase.again ?? askAgain}>
                 Try again
               </button>
             )}

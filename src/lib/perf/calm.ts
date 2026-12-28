@@ -5,7 +5,8 @@ import { behind } from "@/lib/flight/hold";
 const LONGEST_MS = 20_000;
 const LOOK_MS = 500;
 
-const saving = () =>
+/** The visitor asked their phone to save data. */
+export const saving = () =>
   (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true;
 
 const idle = (run: () => void) =>

@@ -32,6 +32,7 @@ vi.mock("./questions", async (original) => ({ ...(await original<object>()), ...
 
 import { examList, startExam, startInfo } from "./service";
 import { formOfShown as E } from "./placement";
+import { newPlan } from "./plan";
 
 const NOW = new Date("2026-12-16T20:00:00Z"); // Wednesday, 2 pm Central
 const ago = (days: number, hours = 0) =>
@@ -271,5 +272,32 @@ describe("Cohort and Private: not on the day of a class or session", () => {
     store.sessionStarts.mockRejectedValue(new Error("Sessions could not be loaded"));
     await expect(start(E(1), plan("cohort"))).rejects.toThrow("Sessions could not be loaded");
     expect(store.insertSitting).not.toHaveBeenCalled();
+  });
+});
+
+describe("an exam left before its end", () => {
+  const left = (startedAt: string): SittingRecord => ({
+    ...sitting(E(1), startedAt),
+    completedAt: null,
+    plan: newPlan({
+      form: E(1),
+      level: "standard",
+      items: whole(),
+      accommodation: 1,
+      startedAt: new Date(startedAt),
+    }),
+  });
+
+  it("is running while its clock is", async () => {
+    store.sittingsOf.mockResolvedValue([...taken(), left(ago(0, 0.2))]);
+    expect((await examList("student", plan("pro"), NOW)).running).toBe(E(1));
+  });
+
+  it("is never said to be running once its time is over, even if it could not be ended", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    store.sittingsOf.mockResolvedValue([...taken(), left(ago(0, 5))]);
+    const list = await examList("student", plan("pro"), NOW);
+    expect(list.running).toBeNull();
+    expect(list.next).toBe(E(2));
   });
 });

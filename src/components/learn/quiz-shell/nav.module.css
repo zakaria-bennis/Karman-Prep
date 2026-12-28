@@ -16,8 +16,18 @@
   display: flex;
   transition: opacity 100ms ease;
 }
+/* a question not open yet is faint, on the cell for the same reason as the filter's dimming: the
+   tile's own opacity is set by its entrance, and a rule on the tile was never seen */
+.cell[data-locked] {
+  opacity: 0.4;
+}
 .cell[data-dim] {
   opacity: 0.22;
+}
+.lockedNote {
+  margin: 12px 0 0;
+  color: var(--quiz-text-muted);
+  font-size: 0.875rem;
 }
 /* A question as a pane of the quiz's own glass, like its buttons: frosted, a hairline, the light
    along its top edge (founder, 2026-12-18). Its state is the color of the glass, bright enough to
@@ -75,7 +85,8 @@
   color: var(--quiz-text);
 }
 .square[data-state="locked"] {
-  opacity: 0.35;
+  background: none;
+  box-shadow: none;
   cursor: default;
 }
 .square[aria-current="true"] {

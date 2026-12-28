@@ -3,6 +3,7 @@
 // graded, then Next (Finish or Review on the last question). After a miss graded in front of the
 // student it holds for three seconds while it fills (use-shell-effects.ts, useMissHold).
 import { useState } from "react";
+import { unreadyNote } from "@/lib/quiz/answer-box";
 import styles from "./quiz-shell.module.css";
 import { ChevronIcon } from "./icons";
 
@@ -71,12 +72,14 @@ export function PrimaryAction({
   // Not ready is aria-disabled, never disabled: a disabled button drops the keyboard's focus to the page,
   // and after Submit and after Next a keyboard user had to Tab from the top again (keyboard run, 2026-12-02).
   const off = !answer || sending;
+  // a typed answer that is no number yet looks off too, but a press still has the box say what is missing
+  const unready = !!answer && !/^[A-D]$/.test(answer) && !!unreadyNote(answer);
   if (grading === "instant" && !graded)
     return (
       <button
         type="button"
         className={styles.primary}
-        aria-disabled={off || undefined}
+        aria-disabled={off || unready || undefined}
         data-busy={sending || undefined}
         aria-busy={sending || undefined}
         onClick={() => !off && answer && send(answer)}

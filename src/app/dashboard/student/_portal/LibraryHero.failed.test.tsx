@@ -12,7 +12,8 @@ vi.mock("@/lib/painting/useStill", () => ({ useStill: () => false }));
 const lost = () => Promise.reject(new Error("Loading chunk failed"));
 const stop = vi.fn();
 const press = vi.hoisted(() => ({ arrive: (_: unknown) => {} }));
-vi.mock("./heroes/load", () => ({
+vi.mock("./heroes/load", async (real) => ({
+  ...(await real<typeof import("./heroes/load")>()),
   loadStage: async () => ({ createStage: vi.fn() }),
   loadMotion: async () => ({ gsap: {} }),
   loadScene: lost,

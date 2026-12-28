@@ -665,9 +665,9 @@
   background: var(--amber);
   color: var(--ink);
 }
+/* never faint: what is on the page can be read, and pressed, from its first frame */
 @keyframes cb-rise {
   from {
-    opacity: 0;
     translate: 0 8px;
   }
 }

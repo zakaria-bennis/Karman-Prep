@@ -1,8 +1,8 @@
 /*
  * The light and dark switch (SunMoonSwitch.tsx), measured from the founder's film. Everything is drawn from --switch-sky, which
  * is the film's own clock: 0 at the press by day, 1 when the moon has come to rest. The film took 3.9 seconds; the
- * switch plays all of it in 0.8 (founder, 2026-12-26: quick as a normal button, with its charm kept).
- *   --slide  where the knob is: it all but stops in the middle, for the eclipse
+ * switch plays all of it in 0.3 (founder, 2026-12-28: the speed of a normal button), quickest at the press.
+ *   --slide  where the knob is: it crosses in one go, with no stop for the eclipse
  *   --grow   0.19 to 0.47   the sun swells and blackens
  *   --fire   0.35 to 0.40   its rays catch fire,   --drawn 0.37 to 0.46   and are drawn in
  *   --lit    0.235 to 0.435 daylight leaves the glass (0.47 to 0.36 as it comes back)
@@ -32,11 +32,7 @@
   --u: calc(1em / 453);
   --switch-sky: 0;
   --dawn: 1;
-  --a: clamp(0, var(--switch-sky) / 0.56, 1);
-  --b: clamp(0, (var(--switch-sky) - 0.52) / 0.48, 1);
-  --slide: calc(
-    0.5 * var(--a) * var(--a) * (3 - 2 * var(--a)) + 0.5 * var(--b) * var(--b) * (3 - 2 * var(--b))
-  );
+  --slide: var(--switch-sky);
   --grow: clamp(0, (var(--switch-sky) - 0.19) / 0.28, 1);
   --fire: clamp(0, (var(--switch-sky) - 0.35) / 0.05, 1);
   --drawn: clamp(0, (var(--switch-sky) - 0.37) / 0.09, 1);
@@ -72,32 +68,11 @@
   --dawn: 0;
 }
 
-/* the website eases every color for a moment after a press (.ks.theming): the switch keeps its own time.
-   The way back is the film's too: it holds the eclipse for longer, and day breaks quicker. */
+/* it sets off in the first frame and lands softly; pressed again on the way, it turns round where it is */
 .switch.switch.switch.switch {
   transition:
-    --switch-sky 0.85s
-      linear(
-        0,
-        0.236 20.6%,
-        0.363 34.9%,
-        0.46 44.4%,
-        0.516 62%,
-        0.591 68.3%,
-        0.675 74.6%,
-        0.758 81%,
-        0.846 87.3%,
-        0.92 93.7%,
-        1
-      ),
-    --dawn 0.08s linear !important;
-}
-
-.switch.switch.switch.switch[data-to="dark"],
-:global(.ks[data-mode="dark"]) .switch.switch.switch.switch:not([data-to]) {
-  transition:
-    --switch-sky 0.8s linear,
-    --dawn 0.08s linear !important;
+    --switch-sky 0.3s cubic-bezier(0.2, 0.6, 0.35, 1),
+    --dawn 0.05s linear !important;
 }
 
 .switch.switch.switch.switch * {

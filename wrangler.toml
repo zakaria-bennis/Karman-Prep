@@ -45,6 +45,8 @@ compatibility_flags = ["nodejs_compat"]
 # The Worker's own source maps stay out of the upload. Since Wrangler 4.175 they go along by default
 # when [observability] is on, and Cloudflare refuses more than 60 MiB of them (ours came to 69 on
 # 2026-12-17, and that deploy failed).
+# Written small: without this the Worker is over the 64 MB Cloudflare takes, and the upload is refused
+minify = true
 upload_source_maps = false
 
 # Custom domains — CF auto-creates the DNS records since

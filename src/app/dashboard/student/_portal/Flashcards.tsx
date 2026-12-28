@@ -280,7 +280,10 @@ export function FlashcardsPage({
        on key up) is held back so Space never answers a card */
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey || typing(e)) return;
-      const onControl = !!(e.target as HTMLElement | null)?.closest?.("button, a, [role=tab]");
+      // the set that is open is no button to press again: Enter there turns the card, too
+      const onControl = !!(e.target as HTMLElement | null)?.closest?.(
+        "button:not([aria-pressed=true]), a, [role=tab]"
+      );
       if (e.key === " " || (e.key === "Enter" && !onControl)) {
         e.preventDefault();
         if (!e.repeat) pileRef.current?.turn();

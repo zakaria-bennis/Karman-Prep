@@ -132,8 +132,8 @@
   display: flex;
   align-items: center;
   gap: 10px 24px;
-  /* clear of the light and dark switch pinned in the corner (film.css) */
-  padding-right: 58px;
+  /* clear of the light and dark switch pinned in the corner (film.css): it is 103px wide, 16px from the edge */
+  padding-right: max(0px, 143px - var(--gutter));
 }
 .ks .ft-legal {
   display: flex;
@@ -261,7 +261,7 @@
     min-height: 40px;
   }
   .ks .ft .ft-fine {
-    padding-right: 58px;
+    padding-right: max(0px, 143px - var(--gutter));
     font-size: 12px;
   }
 }

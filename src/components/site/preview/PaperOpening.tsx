@@ -102,28 +102,17 @@ export default function PaperOpening({ children }: { children: ReactNode }) {
     /* a late font swap moves the words without resizing the stage */
     for (const el of host.querySelectorAll<HTMLElement>(".pv-say, [data-cut]")) size.observe(el);
     addEventListener("scroll", onScroll, { passive: true });
-    /* the light and dark switch eases the paper with the page; the still button stops or starts the dive.
+    /* the light and dark switch changes the paper with the page; the still button stops or starts the dive.
        Other class changes on the page (it toggles one at the first bit of scroll) are not ours. */
-    let wasStill = still(),
-      easing = 0;
+    let wasStill = still();
     const repaint = () => {
       paper.paint();
       shown = -1;
       gone = false;
       if (ready) frame();
     };
-    const ease = () => {
-      easing = 0;
-      if (!ready) return;
-      const on = ks.classList.contains("theming");
-      paper.paint(on);
-      paper.draw();
-      if (on) easing = requestAnimationFrame(ease);
-      else repaint();
-    };
-    const modes = new MutationObserver(() => {
-      if (ks.classList.contains("theming") && !easing) easing = requestAnimationFrame(ease);
-      if (still() !== wasStill) {
+    const modes = new MutationObserver((changes) => {
+      if (still() !== wasStill || changes.some((c) => c.attributeName === "data-mode")) {
         wasStill = still();
         repaint();
       }
@@ -138,7 +127,6 @@ export default function PaperOpening({ children }: { children: ReactNode }) {
       off = true;
       paper.dispose();
       cancelAnimationFrame(raf);
-      cancelAnimationFrame(easing);
       size.disconnect();
       modes.disconnect();
       removeEventListener("scroll", onScroll);

@@ -28,6 +28,7 @@ import {
   savedTestDatePassed,
   testDateOpen,
 } from "@/lib/dates/test-day";
+import { realSatDate } from "@/lib/dates/upcoming-sat-dates";
 import { savedTestDateProblem } from "@/lib/onboarding/sat-date-check";
 import { untypedAdmin } from "@/lib/school/db";
 import { keepTestDate, saveSatDate } from "./save-sat-date";
@@ -35,7 +36,8 @@ import { keepTestDate, saveSatDate } from "./save-sat-date";
 /** The most dates one student may hold at once. */
 export const MAX_SAT_DATES = 8;
 
-/** The student's chosen dates still ahead or on their test day, nearest first, and the saved next. */
+/** The student's chosen dates still ahead or on their test day, nearest first, and the saved next. A
+ *  date that was once listed a week off reads as the real one. */
 export async function readSatDates(
   userId: string,
   now: Date | number = Date.now()
@@ -56,7 +58,9 @@ export async function readSatDates(
     ...((rows ?? []) as { test_date: string }[]).map((r) => r.test_date.slice(0, 10)),
     ...(saved ? [saved] : []),
   ];
-  const chosen = [...new Set(all.filter((d) => !savedTestDatePassed(d, now)))].sort();
+  const chosen = [
+    ...new Set(all.map(realSatDate).filter((d) => !savedTestDatePassed(d, now))),
+  ].sort();
   return { chosen, next: nearestTestDate(chosen, now), saved: saved ?? null };
 }
 
@@ -119,6 +123,10 @@ export async function saveSatDates(
   return { ok: true, chosen, next };
 }
 
+/** True when the saved next date gives way: its day is behind the student, or it was never an SAT. */
+const gaveWay = (saved: string, now: Date | number) =>
+  savedTestDatePassed(saved, now) || realSatDate(saved) !== saved;
+
 /**
  * When the saved next date's test day is behind the student and they chose a later one, that one
  * becomes next. Returns the next date as it now stands. Never throws: a failed write keeps the old.
@@ -129,7 +137,7 @@ export async function rollNextSatDate(
   now: Date | number = Date.now()
 ): Promise<{ chosen: string[]; next: string | null }> {
   const { chosen, next, saved } = await readSatDates(userId, now);
-  if (next && saved !== next && (!saved || savedTestDatePassed(saved, now))) {
+  if (next && saved !== next && (!saved || gaveWay(saved, now))) {
     // a one-date save: it adds and moves "next", and removes no date, so a save made at the same
     // moment is never lost (save-sat-date.ts)
     const r = await saveSatDate(clerkId, { testType: "sat", testDate: next, source: "student" });
@@ -182,7 +190,7 @@ export async function rollPassedSatDates(now: Date | number = Date.now()): Promi
       clerk_id: string | null;
       sat_test_date: string | null;
     }[]) {
-      if (!u.clerk_id || (u.sat_test_date && !savedTestDatePassed(u.sat_test_date, now))) continue;
+      if (!u.clerk_id || (u.sat_test_date && !gaveWay(u.sat_test_date.slice(0, 10), now))) continue;
       looked++;
       await rollNextSatDate(u.clerk_id, u.id, now);
     }

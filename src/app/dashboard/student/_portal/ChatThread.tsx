@@ -31,7 +31,13 @@ export function Face({ who, size = 28 }: { who: string; size?: number }) {
   return (
     <span
       className={styles.face}
-      style={{ width: size, height: size, background: p?.tint ?? "#8e8e93", fontSize: size * 0.42 }}
+      style={{
+        width: size,
+        height: size,
+        // a shade deeper than the tint itself, so the white letter reads on every one of them
+        background: `color-mix(in srgb, ${p?.tint ?? "#8e8e93"} 78%, #000)`,
+        fontSize: size * 0.42,
+      }}
       aria-hidden="true"
     >
       {p?.role === "assistant" ? "K" : (p?.name[0] ?? "?")}
@@ -137,7 +143,7 @@ export default function ChatThread({
             aria-hidden="true"
           >
             {classFaces().map((who) => (
-              <Face key={who} who={who} size={28} />
+              <Face key={who} who={who} size={24} />
             ))}
           </span>
         ) : (

@@ -25,7 +25,7 @@ const held = new Map<string, { at: number; opening: Opening }>();
 let asked: number[] = [];
 
 /** What is asked of the server; null for what cannot be made ready (a curated set, picked mistakes, an exam's). */
-function aheadOf(request: PlayRequest): StartAhead | null {
+export function aheadOf(request: PlayRequest): StartAhead | null {
   switch (request.kind) {
     case "set":
       return { kind: "set", skillId: request.skillId, aim: request.aim };

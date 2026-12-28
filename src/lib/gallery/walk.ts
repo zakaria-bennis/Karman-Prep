@@ -11,17 +11,16 @@
  */
 import { cover, onZoom, zoomed } from "@/lib/flight/hold";
 import { Sharpness, type Pace } from "@/lib/flight/sharpness";
+import { skyTurn } from "@/lib/themes/sky-turn";
 import {
   STOPS,
   WORKS,
   apart,
-  clamp,
   landed,
   landing,
   lid,
   risen,
   rising,
-  smooth,
   stand,
   walked,
   type Room,
@@ -51,7 +50,6 @@ const PHONE: Pace = { start: 900_000, max: 1_500_000, min: 560_000, slowMs: 13, 
 const DESK: Pace = { start: 2_600_000, max: 3_600_000, min: 900_000, slowMs: 26, fastMs: 9 };
 /** How quickly the walk catches up with the scroll: most of the way in a tenth of a second. */
 const FOLLOW = 15;
-const TURN_MS = 1200;
 /** Farther than this in one go is a jump. */
 const JUMP = 2.4;
 const DIP_MS = 200;
@@ -236,8 +234,10 @@ export class Walk {
     this.hanging = true;
     museum
       .hang(key)
-      .catch(() => {
+      .catch((e: unknown) => {
+        if (this.stop.signal.aborted) return;
         /* a lost connection: its words stand without it, and it is asked for again a little later */
+        console.error(`museum: ${key}`, e);
         this.waiting.add(key);
         setTimeout(() => {
           this.waiting.delete(key);
@@ -315,8 +315,8 @@ export class Walk {
         });
     }
     if (this.turn) {
-      const t = clamp((now - this.turn.at) / TURN_MS);
-      this.day = this.turn.from + (this.turn.to - this.turn.from) * smooth(t);
+      const t = skyTurn(now - this.turn.at);
+      this.day = this.turn.from + (this.turn.to - this.turn.from) * t;
       if (t >= 1) {
         this.museum?.forget(this.turn.to ? "dusk" : "day");
         this.turn = null;

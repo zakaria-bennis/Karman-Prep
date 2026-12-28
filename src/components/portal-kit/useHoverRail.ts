@@ -5,7 +5,14 @@
 // closes when either leaves (founder, 2026-12-05: "save horizontal real estate ... expandable on hover
 // only"); Escape closes it from the keyboard and gives focus back to the page. The page never moves: it starts beside the closed rail and the open rail lies over it.
 // Touch screens never get the rail (useRailNow in useShellEffects.ts); they keep the bar at the bottom.
-import { useEffect, useRef, useState, type FocusEvent, type KeyboardEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FocusEvent,
+  type KeyboardEvent,
+  type PointerEvent,
+} from "react";
 
 /** The closed rail's width (one 48 px icon with 12 px all round) and the open rail's. */
 export const RAIL_CLOSED = 72;
@@ -26,6 +33,9 @@ export function useHoverRail(rail: boolean, keep = false) {
   const [open, setOpen] = useState(false);
   const [held, setHeld] = useState(false);
   const timer = useRef(0);
+  /** Where the pointer last was, and whether the rail came up under it while it rested there. */
+  const last = useRef("");
+  const cameUnder = useRef(false);
 
   useEffect(() => {
     setHeld(new URLSearchParams(window.location.search).get("open") === "1");
@@ -38,16 +48,26 @@ export function useHoverRail(rail: boolean, keep = false) {
       setOpen(false);
     };
     const hidden = () => document.hidden && shut();
+    const seen = (e: globalThis.PointerEvent) => void (last.current = `${e.clientX} ${e.clientY}`);
+    window.addEventListener("pointermove", seen);
+    window.addEventListener("pointerdown", seen);
     window.addEventListener("blur", shut);
     document.documentElement.addEventListener("mouseleave", shut);
     document.addEventListener("visibilitychange", hidden);
     return () => {
       window.clearTimeout(timer.current);
+      window.removeEventListener("pointermove", seen);
+      window.removeEventListener("pointerdown", seen);
       window.removeEventListener("blur", shut);
       document.documentElement.removeEventListener("mouseleave", shut);
       document.removeEventListener("visibilitychange", hidden);
     };
   }, []);
+
+  const openSoon = () => {
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => setOpen(true), REST_MS);
+  };
 
   const wide = rail && (open || keep || held);
 
@@ -61,12 +81,20 @@ export function useHoverRail(rail: boolean, keep = false) {
       "data-rail": rail || undefined,
       initial: false as const,
       animate: rail ? { width: wide ? RAIL_OPEN : RAIL_CLOSED } : { width: "auto" },
-      onPointerEnter: () => {
+      // a quiz's Exit stands where the rail is: the rail that comes back under a still pointer stays
+      // closed until the pointer moves
+      onPointerEnter: (e: PointerEvent<HTMLElement>) => {
         if (!rail) return;
-        window.clearTimeout(timer.current);
-        timer.current = window.setTimeout(() => setOpen(true), REST_MS);
+        cameUnder.current = `${e.clientX} ${e.clientY}` === last.current;
+        if (!cameUnder.current) openSoon();
+      },
+      onPointerMove: () => {
+        if (!cameUnder.current) return;
+        cameUnder.current = false;
+        openSoon();
       },
       onPointerLeave: () => {
+        cameUnder.current = false;
         window.clearTimeout(timer.current);
         timer.current = window.setTimeout(() => setOpen(false), LEAVE_MS);
       },

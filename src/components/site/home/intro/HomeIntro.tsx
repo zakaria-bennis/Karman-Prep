@@ -6,8 +6,10 @@
 // This is a server component: the logo is in the page's own HTML and CSS, hidden unless the script in boot.ts
 // (which also handles once per visit, reduced motion, Skip and the flight to the header) puts it up, so the
 // page's words never wait for it and Skip works before the page's scripts arrive. The logo is the site's own
-// (KarmanLogo); each of its pieces moves by CSS (HomeIntro.module.css, logoMotion.module.css).
-import { KarmanLogo } from "@/components/shared/KarmanLogo";
+// (KarmanLogoLayers); each of its pieces is a layer the graphics card moves by CSS (HomeIntro.module.css,
+// logoMotion.module.css), and the live valley starts only once it is over (after.ts), so nothing the page
+// loads meanwhile can make the letters stutter (founder, 2026-12-28).
+import { KarmanLogoLayers } from "@/components/shared/KarmanLogo";
 import m from "@/components/shared/logoMotion.module.css";
 import { SITE } from "@/lib/marketing/site-copy";
 import { INTRO_BOOT, INTRO_PAGE_STYLE } from "./boot";
@@ -20,7 +22,7 @@ export default function HomeIntro() {
       <script dangerouslySetInnerHTML={{ __html: INTRO_BOOT }} />
       <div className={s.veil} data-intro="">
         <div className={`${s.fly} ${m.parts}`} id="ki-fly" aria-hidden="true">
-          <KarmanLogo tone="site" />
+          <KarmanLogoLayers tone="site" />
         </div>
         <button type="button" className={s.skip}>
           {SITE["intro skip"]}

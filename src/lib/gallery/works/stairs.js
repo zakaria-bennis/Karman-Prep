@@ -5,9 +5,6 @@ import { Cloth, Grains } from "./soft";
 import { CLOUD, MOON, SKY } from "./stairs-paint";
 
 /* a warmer, darker stone than the hall, so the steps stand out from it by day */
-/* the one who gives up wears the older metal */
-MADE.scarlet = { ...MADE.gold, base: V(0.92, 0.36, 0.17), deep: V(0.3, 0.07, 0.03), rough: [0.46, 0.6], bump: 0, grain: 4 };
-MADE.silk = { ...MADE.gold, base: V(1.0, 0.66, 0.22), rough: [0.46, 0.6], bump: 0, grain: 4 };
 const SAND = { ...MADE.stone, base: V(0.8, 0.58, 0.38) };
 
 export default async function make(stage) {

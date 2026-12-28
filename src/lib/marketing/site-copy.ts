@@ -26,6 +26,7 @@
 // the pages a parent pays on talk to the parent ("your student").
 // ============================================================
 
+import { CLIMB } from "./climb";
 import {
   PRO_CARD_LINE,
   PRO_FREE,
@@ -189,7 +190,7 @@ score: Predicted score
 test: Practice test {n}
 gained: {n} points since the first class
 first: The starting score
-goal: Guaranteed ${G.bands[0].upTo - 50 + G.bands[0].cohort}
+goal: Guaranteed ${CLIMB.start + (guaranteedGain(CLIMB.start, "cohort") ?? 0)}
 link: Take a free SAT practice test
 
 ## 29 Program: the value
@@ -201,9 +202,8 @@ price: ${$(MP.price)}
 
 ## 23 Program: the portal
 headline: See your student's progress in the parent portal
-label: Which week
-weeks: Week 2 = 1170 = Classes have just begun | Week 6 = 1260 = Math is moving fast | Week 9 = 1320 = The SAT is on Saturday
-alt: The parent portal in {week}: Wyatt's predicted score is {score}, beside today's work, his next class and a note from his tutor.
+sees: Predicted score, updated as they practice | Reading and Writing and Math scores | Every practice exam and its score | The level of every skill | Today's homework, and what's done | Practice time, by day and week | Upcoming classes, and days until the SAT | Notes from the tutor | Progress toward the guarantee
+alt: The parent portal in week {week}: Wyatt's predicted score is {score}, beside today's work, his next class and a note from his tutor.
 
 ## 24 Program: the guarantee
 headline: How the guarantee works
@@ -214,7 +214,7 @@ points: points in ${w(MP.weeks)} weeks, or your money back.
 high title: A higher score
 high: From ${G.noGuaranteeFrom}, we guarantee a higher score. If it doesn't go up, your student gets ${w(G.highStartProMonths)} months of ${PRO.name} free.
 terms title: What your student does
-sides: ${W(MP.classesPerWeek)} live classes a week, in a class of ${w(CLASS)} at your student's level = Attends ${G.minClassesAttended} of the ${MP.totalClasses} live classes | A full practice test every week, reviewed in class = Takes all ${w(MP.fullLengthTests)} practice tests | Homework built from your student's own mistakes = Does ${G.practicePct}% of the weekly practice | One tutor from start to finish, and a report to you every day = Takes the same SAT as the cohort
+sides: A class of ${w(CLASS)}, matched by starting score = Your student learns with students at their level, from a tutor trained to teach that level. Our tutors are PhD students, medical students and professors. = Attends ${G.minClassesAttended} of the ${MP.totalClasses} live classes | ${QB.proTests} full-length exams, with ${MP.fullLengthTests} chosen for your student = Each is timed and scored like the real SAT, and the next class goes over what the group missed. = Takes the ${MP.fullLengthTests} exams we assign | A practice plan that changes with every answer = It pulls from ${QB.verifiedCount} original questions across every SAT skill. A missed skill comes back until it sticks. = Does ${G.practicePct}% of the weekly practice | Help between classes, every day = A tutor answers in the class chat, and a live workshop each week covers the skills students miss most. = Takes the same SAT as the class | You see everything we see = You get a daily report, notes from the tutor and your own parent portal. = Sends their starting score before the first class
 grace: One class can be made up at a workshop, and one test can be a week late.
 link: The guarantee, in full
 colleges link: Average SAT scores by college

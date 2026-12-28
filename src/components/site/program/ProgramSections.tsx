@@ -10,9 +10,15 @@ import ClimbGraph from "./ClimbGraph";
 import PortalWeeks from "./PortalWeeks";
 import StartSwitch from "./StartSwitch";
 import Gift from "./Gift";
-import { ClassArt, HomeworkArt, SatArt, TestArt } from "./deal-art";
+import { ClassArt, HomeworkArt, ReportArt, SatArt, TestArt } from "./deal-art";
 import { ROUTES } from "@/components/site/routes";
-import { GUARANTEE as G, MARCH_PROGRAM as MP, PRO_PLAN as PRO } from "@/lib/marketing/offer";
+import { CLIMB } from "@/lib/marketing/climb";
+import {
+  GUARANTEE as G,
+  guaranteedGain,
+  MARCH_PROGRAM as MP,
+  PRO_PLAN as PRO,
+} from "@/lib/marketing/offer";
 import { list, pairs, section } from "@/lib/marketing/site-copy";
 import { endOfCentralDay } from "@/lib/dates/test-day";
 import { RESERVE } from "@/lib/marketing/reserve-copy";
@@ -60,12 +66,12 @@ export default function ProgramSections({ cohorts }: { cohorts: readonly OpenPro
   // the dates on the page's pictures are the next cohort's own
   const cohort = cohorts[0] ?? { startDate: MP.startDate, satDate: MP.satDate };
   const [satMonth, satDay] = satLabel(cohort.satDate).split(" ");
-  const start = G.bands[0].upTo - 50;
   const art = [
     <ClassArt key="class" />,
     <TestArt key="test" />,
     <HomeworkArt key="homework" />,
     <SatArt key="sat" month={satMonth} day={satDay} />,
+    <ReportArt key="report" />,
   ];
   return (
     <>
@@ -89,9 +95,8 @@ export default function ProgramSections({ cohorts }: { cohorts: readonly OpenPro
             </a>
           </div>
           <ClimbGraph
-            start={start}
-            gain={G.bands[0].cohort}
-            weeks={MP.weeks}
+            scores={CLIMB.scores}
+            guaranteed={CLIMB.start + (guaranteedGain(CLIMB.start, "cohort") ?? 0)}
             end={lastDay(cohort.startDate)}
             words={{
               score: climb.score,
@@ -110,12 +115,13 @@ export default function ProgramSections({ cohorts }: { cohorts: readonly OpenPro
         <div className="pg-in pgm-portal-in rv">
           <PortalWeeks
             title={portal.headline}
-            label={portal.label}
+            sees={list(portal.sees)}
             alt={portal.alt}
-            weeks={portal.weeks.split("|").map((row, i) => {
-              const [week, score, line] = row.split("=").map((x) => x.trim());
-              return { week, score, line, shot: ["week-2", "week-6", "week-9"][i] };
-            })}
+            weeks={[
+              { week: 2, score: CLIMB.scores[1], shot: "week-2" },
+              { week: 6, score: CLIMB.scores[5], shot: "week-6" },
+              { week: 9, score: CLIMB.end, shot: "week-9" },
+            ]}
           />
         </div>
       </section>
@@ -149,19 +155,23 @@ export default function ProgramSections({ cohorts }: { cohorts: readonly OpenPro
               <h3>{deal["terms title"]}</h3>
             </div>
             <ul>
-              {pairs(deal.sides).map(([ours, theirs], i) => (
-                <li key={ours} style={{ "--i": i } as CSSProperties}>
-                  <p>
-                    <small>{deal["ours title"]}</small>
-                    {ours}
-                  </p>
-                  {art[i]}
-                  <p>
-                    <small>{deal["terms title"]}</small>
-                    {theirs}
-                  </p>
-                </li>
-              ))}
+              {deal.sides.split("|").map((row, i) => {
+                const [ours, how, theirs] = row.split("=").map((x) => x.trim());
+                return (
+                  <li key={ours} style={{ "--i": i } as CSSProperties}>
+                    <p>
+                      <small>{deal["ours title"]}</small>
+                      <b>{ours}</b>
+                      <span>{how}</span>
+                    </p>
+                    {art[i]}
+                    <p>
+                      <small>{deal["terms title"]}</small>
+                      {theirs}
+                    </p>
+                  </li>
+                );
+              })}
             </ul>
             <p className="pgm-grace">{deal.grace}</p>
           </div>

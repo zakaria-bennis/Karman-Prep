@@ -398,6 +398,11 @@ export default function Rewards({
                   <i key={i} data-on={i < climbed || undefined} />
                 ))}
               </div>
+              <p className={styles.steps}>
+                {paid
+                  ? `Each right challenge answer adds ${times(MULTIPLIER_STEP.right)}, up to ${times(top)}`
+                  : `Each day in a row adds a step, up to ${times(top)}`}
+              </p>
               <p className={styles.ends}>
                 <span>
                   <b>{streak}</b> day streak

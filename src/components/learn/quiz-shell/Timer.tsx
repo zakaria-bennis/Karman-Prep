@@ -47,6 +47,8 @@ export function Timer({
   const [said, setSaid] = useState("");
   const prev = useRef<number | null>(null);
   const expired = useRef(false);
+  /* the time unfolds only when it is brought back: on the way in it stands whole ("0:0" was cut) */
+  const pressed = useRef(false);
   useEffect(() => setHidden(readHidden()), []);
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 1000);
@@ -76,6 +78,7 @@ export function Timer({
   }, [countdown, seconds, onExpire]);
 
   const toggle = () => {
+    pressed.current = true;
     setHidden(!hidden);
     writeHidden(!hidden);
   };
@@ -123,7 +126,9 @@ export function Timer({
         {shown && (
           <motion.span
             key="time"
-            initial={reduced ? { opacity: 0 } : { opacity: 0, width: 0, x: -6 }}
+            initial={
+              pressed.current && (reduced ? { opacity: 0 } : { opacity: 0, width: 0, x: -6 })
+            }
             animate={reduced ? { opacity: 1 } : { opacity: 1, width: "auto", x: 0 }}
             transition={{ duration: 0.28, ease: [0.2, 0.8, 0.2, 1] }}
             style={{ overflow: "hidden", display: "inline-flex" }}
