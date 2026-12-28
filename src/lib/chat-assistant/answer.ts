@@ -74,7 +74,7 @@ export async function answerInTutorChat(args: {
   // a question sent a moment ago with no words of its own is the one being asked about
   const question = args.question ?? questionOf(rows.find((row) => row.question)?.question) ?? null;
   const [brief, known] = await Promise.all([
-    question?.id ? briefOfSent(args.studentClerkId, question.id) : null,
+    question?.id ? briefOfSent(args.studentClerkId, question.id, question.choices) : null,
     knownOf({
       clerkId: args.studentClerkId,
       userId: args.studentUuid,
