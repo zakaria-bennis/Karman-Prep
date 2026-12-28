@@ -69,6 +69,22 @@ export type ExamPlan = {
   };
 };
 
+/** One place a score can go, and its own rule (CountryPage["goes"]). */
+export type Destination = {
+  label: string;
+  who: string;
+  sat: string;
+  code?: string;
+  /** The deadline, as its own page prints it. `now` is only true until a day, and leaves the day after. */
+  by: string;
+  now?: { text: string; until: string };
+  /** The last test day before the deadline: the days up to it are marked `before`, the ones after it `after`.
+   *  With no day, none is marked. */
+  last: { text: string; day?: string; before?: string; after?: string };
+  /** The pages that say so. */
+  links: readonly Link[];
+};
+
 export type CountryPage = {
   /** Title and description for a search result: at most 60 and 170 characters. */
   title: string;
@@ -123,6 +139,25 @@ export type CountryPage = {
     after: string;
     /** Why to find a score before booking, beside the way to the free practice test. */
     act: string;
+  };
+  /** Where is the score going? For a country where the SAT is first a test for universities abroad, and at home
+   *  counts only on routes that each have their own rule on who may apply (South Korea). It stands before the score
+   *  picker: one destination at a time, with who it is for, what the SAT counts as there, the code, the deadline,
+   *  and the coming test days marked against that deadline. */
+  goes?: {
+    headline: string;
+    intro: string;
+    /** The name of each line of an answer. */
+    labels: { who: string; sat: string; code: string; by: string; last: string };
+    /** Beside a test day College Board only expects, and beside the national exam's own day. */
+    expected: string;
+    exam: string;
+    /** The test days College Board calls anticipated, and the national exam's day, among the test days. */
+    expectedDays: readonly string[];
+    examDay: string;
+    choices: readonly Destination[];
+    /** What the marks on the days are, and what they are not. */
+    note: string;
   };
   /** The first list in the score picker: programs at home, or the ones students from here go to. */
   home?: {

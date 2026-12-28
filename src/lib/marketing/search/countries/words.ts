@@ -7,6 +7,7 @@ import { BN } from "./words.bn";
 import { HI } from "./words.hi";
 import { IT } from "./words.it";
 import { TR } from "./words.tr";
+import { KO } from "./words.ko";
 import { UR } from "./words.ur";
 import { VI } from "./words.vi";
 import { ZH } from "./words.zh";
@@ -249,6 +250,7 @@ const WRITTEN: Record<Lang, typeof EN> = {
   vi: VI,
   tr: TR,
   zh: ZH,
+  ko: KO,
 };
 export const WORDS = Object.fromEntries(
   Object.entries(WRITTEN).map(([lang, words]) => [lang, finished(lang as Lang, words)])

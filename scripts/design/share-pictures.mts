@@ -39,6 +39,8 @@ const LETTERS: Partial<Record<Lang, string>> = {
   ar: "system-ui",
   ur: '"Noto Nastaliq Urdu"',
   zh: '"PingFang SC","Noto Sans SC","Microsoft YaHei"',
+  // drawn on Linux in Pretendard; on a Mac it comes out in Apple SD Gothic Neo
+  ko: '"Apple SD Gothic Neo",Pretendard,"Noto Sans KR","Malgun Gothic"',
 };
 /** Vietnamese is written in our alphabet with marks our faces lack: set in ours, a word would come out in two
  *  faces, so its whole picture is in the system's (search.css does the same on the page). Turkish is the same:
@@ -58,6 +60,7 @@ body{width:1200px;height:630px;overflow:hidden;position:relative;color:#1d1a22;b
 h1{font-weight:400;margin-top:34px;letter-spacing:-.02em;line-height:1.05;text-wrap:balance}
 .other h1{font-weight:700;letter-spacing:0;line-height:1.3}
 .ur h1{line-height:1.9;margin-top:40px}
+.ko{word-break:keep-all}
 .note{margin-top:auto;font-weight:600;line-height:1.32;text-wrap:balance}
 .other .note{line-height:1.5}
 .ur .note{line-height:2}

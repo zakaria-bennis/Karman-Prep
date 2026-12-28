@@ -68,8 +68,10 @@ export function deadlineIn(lang: Lang, zone: string, day: string): string {
     .split(":");
   const h = Number(hour);
   const time = `${h % 12 || 12}:${minute}`;
-  // "2月20日 12:59": Chinese puts no comma between the day and the hour
-  const then = LANGUAGES[lang].dayThen ?? (LANGUAGES[lang].rtl ? "، " : ", ");
-  if (h < 12) return `${date}${then}${LANGUAGES[lang].morning(time)}`;
+  // "2月20日 12:59", "2월 20일 오후 1:59": Chinese and Korean put no comma between the day and the hour
+  const { rtl, dayThen, morning, afternoon } = LANGUAGES[lang];
+  const then = dayThen ?? (rtl ? "، " : ", ");
+  if (h < 12) return `${date}${then}${morning(time)}`;
+  if (afternoon) return `${date}${then}${afternoon(time)}`;
   return lang === "en" ? `${date}, ${time} p.m.` : `${date}${then}${h}:${minute}`;
 }
