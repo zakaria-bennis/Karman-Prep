@@ -32,6 +32,7 @@ const ITS_NAME: Record<string, string> = {
   tunisia: "Tunisie",
   italy: "Italia",
   vietnam: "Việt Nam",
+  turkey: "Türkiye",
 };
 const text = (page: CountryPage) => JSON.stringify(page);
 
@@ -47,9 +48,9 @@ describe("the country pages", () => {
     expect(countryAt("atlantis")).toBeUndefined();
   });
 
-  // Italy, Vietnam and the United Kingdom, since 2026-12-27: built, and not yet seen by the founder
+  // Italy, Vietnam, the United Kingdom and Turkey, since 2026-12-27: built, and not yet seen by the founder
   it("a country that waits for a yes is on no list, and its address is not found", () => {
-    expect(HELD.map((c) => c.slug)).toEqual(["italy", "vietnam", "united-kingdom"]);
+    expect(HELD.map((c) => c.slug)).toEqual(["italy", "vietnam", "united-kingdom", "turkey"]);
     const held = PAGES.filter((p) => HELD.includes(p.c));
     // every address it has is named, so none of its languages slips through
     expect(HELD_PAGES.filter((at) => at.startsWith(`${ROUTES.satPrep}/`)).sort()).toEqual(
@@ -90,9 +91,9 @@ describe("the country pages", () => {
       // Italy has one scholarship set by SAT score and Vietnam none; the United Kingdom has the Sutton Trust's free
       // program and no award set by a score. No other official page was found (their research files), and the page
       // then shows fewer rather than one nobody confirmed
-      const found = { italy: 1, vietnam: 0, "united-kingdom": 1 }[c.slug];
-      if (found === undefined) expect(page.money.length).toBeGreaterThan(1);
-      else expect(page.money).toHaveLength(found);
+      const found: Record<string, number> = { italy: 1, vietnam: 0, "united-kingdom": 1 };
+      if (c.slug in found) expect(page.money).toHaveLength(found[c.slug]);
+      else expect(page.money.length).toBeGreaterThan(1);
       for (const r of rulesOf(page)) expect(r.url, r.name).toMatch(/^https?:\/\//);
       for (const p of page.home?.programs ?? []) {
         expect(p.url, p.at).toMatch(/^https:\/\//);
@@ -161,6 +162,36 @@ describe("the country pages", () => {
     // FTU and VNU-IS had printed nothing for 2027, so their numbers carry 2026
     expect(all["/sat-prep/vietnam"]).toMatch(/Foreign Trade University, 2026 entry/);
     expect(all["/sat-prep/vietnam"]).toMatch(/graduation exam, expected on June 11 and 12/);
+  });
+
+  // Turkey's SAT route is the international one. A Turkish citizen schooled in Turkey enters by YKS, and no line
+  // may let a minimum look like that student's door (docs/search/turkey.md, "Publish with care")
+  it("says whose the SAT route into a Turkish university is, wherever a minimum stands", () => {
+    const turkey = BUILT_COUNTRIES.find((c) => c.slug === "turkey")!;
+    const { who, home, use, questions } = turkey.en;
+    // the page asks first, and the Turkish citizen at a Turkish high school is sent to YKS and to the lists abroad
+    expect(who!.choices[0].label).toBe("Turkish citizen, high school in Turkey");
+    expect(who!.choices[0].answer).toMatch(/admit you through YKS/);
+    expect(who!.choices.map((c) => c.opens)).toEqual(["abroad", "home", "home", "home"]);
+    for (const lang of ["en", "tr"] as const)
+      expect(turkey[lang]!.who!.choices.map((c) => c.opens)).toEqual(
+        who!.choices.map((c) => c.opens)
+      );
+    expect(home!.how).toMatch(/^This list is for the international route only/);
+    expect(home!.how).toMatch(/It is a floor, not/);
+    expect(home!.how).toMatch(/enters these universities by YKS/);
+    for (const p of home!.programs)
+      expect(p.note, p.at).toMatch(/^On the international route only\./);
+    expect(use!.headline).toMatch(/international route/);
+    expect(use!.ask).toMatch(/enters these universities by YKS/);
+    expect(questions[0][1]).toMatch(/^No\. Turkish universities admit you through YKS/);
+    // Koç's and METU's lists are the ones their pages showed, and both are from 2024: each row carries the year
+    for (const p of home!.programs.filter((x) => /Koç|METU/.test(x.at)))
+      expect(p.name, p.at).toMatch(/\(2024 list\)$/);
+    expect(turkey.tr!.home!.how).toMatch(/yurt dışından öğrenci kabulü/);
+    expect(turkey.tr!.home!.how).toMatch(/taban puan gibi son yerleşen öğrencinin puanı değildir/);
+    // YKS's own facts are ÖSYM's for 2026 and its dates for 2027; no cutoff, average or scholarship score is given
+    expect(text(turkey.en)).not.toMatch(/cutoff|average of|scores? of \d{4} pays/i);
   });
 
   it("never leaves a deadline in a sentence that stays after it", () => {
@@ -262,6 +293,8 @@ describe("the country pages", () => {
       const facts = (p: CountryPage) => ({
         rules: rulesOf(p).map((r) => [r.url, r.now?.until]),
         programs: p.home?.programs.map((x) => [x.url, x.range, x.least, x.cut, x.average]),
+        who: p.who?.choices.map((x) => x.opens),
+        whoSource: p.who?.source.link[1],
         school: p.school.items.length,
         until: p.taking.best.until,
         cities: p.taking.cities.length,
@@ -269,13 +302,15 @@ describe("the country pages", () => {
         help: p.help.link[1],
       });
       expect(facts(page)).toEqual(facts(c.en));
-      // Italian and Vietnamese write 9.500, and a clock that runs to 24; Vietnamese names a month by its number
+      // Italian, Vietnamese and Turkish write 9.500, and a clock that runs to 24; Vietnamese names a month by its
+      // number
       const asEnglish = (s: string) =>
-        lang === "it" || lang === "vi"
+        lang === "it" || lang === "vi" || lang === "tr"
           ? s
               .replace(/(\d)\.(?=\d{3}(?!\d))/g, "$1")
               .replace("alle 15:00", "alle 3:00")
               .replace("17 giờ", "5 giờ")
+              .replace("saatiyle 16.00", "saatiyle 4.00")
               .replace(/tháng \d+/g, "tháng")
           : s;
       // 9,000 and 9 000 are one number, and 2025-26 and 2025-2026 one year
@@ -290,7 +325,9 @@ describe("the country pages", () => {
           .join();
       const said = (p: CountryPage) => [
         ...rulesOf(p).flatMap((r) => [`${r.name} ${r.rule}`, r.now?.text ?? ""]),
-        ...(p.home?.programs.map((x) => x.note ?? "") ?? []),
+        ...(p.home?.programs.map((x) => `${x.name} ${x.note ?? ""}`) ?? []),
+        ...(p.who ? [p.who.ask, p.who.source.text] : []),
+        ...(p.who?.choices.map((x) => `${x.label} ${x.answer}`) ?? []),
         ...p.school.items.map((i) => i.join(" ")),
         ...Object.keys(p.taking.clash).map((d) => p.taking.clash[d]),
         p.home?.how ?? "",

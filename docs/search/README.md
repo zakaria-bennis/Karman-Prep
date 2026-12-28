@@ -16,7 +16,7 @@ it. It is a choice of what to talk about, not a claim: the pages never say a sco
 | `/sat-prep/<country>`                            | Measures a score against real programs, sees what it's worth in scholarships, and picks the test date that misses the national exams | The plan-finder, or the free test       |
 | `/sat-prep/united-kingdom` (held)                | Picks their own exams, sees the test day that misses them and every test center by date; or reads what UK universities print         | The plan-finder, with that test day     |
 | `/sat-prep/<country>/<language>`                 | The same page in the language students there study in                                                                                | The same                                |
-| `/sat-prep/<country>/us-universities`            | Reads how to get into a U.S. university from that country (not for Italy, Vietnam or the United Kingdom)                             | The free test                           |
+| `/sat-prep/<country>/us-universities`            | Reads how to get into a U.S. university from that country (not for Italy, Vietnam, the United Kingdom or Turkey)                     | The free test                           |
 | `/sat-prep/<country>/<language>/us-universities` | The same guide in that language                                                                                                      | The same                                |
 | `/free-practice-test`                            | Answers one hard question                                                                                                            | Sign-up, then the full or 30-minute one |
 
@@ -75,8 +75,8 @@ opening onto Karman's own valley, where the free practice test is.
   seen any of them. **Held now:**
   - five states: `/sat-scores/texas`, `/sat-scores/tennessee`, `/sat-scores/louisiana`, `/sat-scores/kentucky`
     and `/sat-scores/alabama`;
-  - Italy, Vietnam and the United Kingdom: `/sat-prep/italy`, `/sat-prep/italy/it`, `/sat-prep/vietnam`,
-    `/sat-prep/vietnam/vi`, `/sat-prep/united-kingdom`.
+  - Italy, Vietnam, the United Kingdom and Turkey: `/sat-prep/italy`, `/sat-prep/italy/it`, `/sat-prep/vietnam`,
+    `/sat-prep/vietnam/vi`, `/sat-prep/united-kingdom`, `/sat-prep/turkey`, `/sat-prep/turkey/tr`.
 
   To open a state to visitors, take its address out of `HELD_PAGES`. To open a country, take its addresses out,
   then name it where the site counts countries by hand ("eight countries in Africa and South Asia" in `HUB` in
@@ -113,13 +113,23 @@ These pages name no plan and no price. The plan-finder they lead to does. For th
 - Nobody who speaks Italian or Vietnamese has read these pages. Each was written by one reader, who then went over
   it a second time line by line against the English, and a fresh second reader compared them on December 27, 2026
   (15 wording changes in Italian, 11 in Vietnamese, no number or date). Both readers were machines.
-- Italy, Vietnam and the United Kingdom have no admissions guide. Their research holds no money rules, embassy pages
-  or visa facts read at the source, and a thin guide was not written.
+- Nobody who speaks Turkish has read Turkey's page. It was written by one reader, who went over it a second time
+  line by line against the English (12 wording changes, no number or date). A fresh second reader then compared
+  it on December 27, 2026 (12 more wording changes, no number or date). Both readers were machines.
+- Italy, Vietnam, the United Kingdom and Turkey have no admissions guide. Their research holds no money rules,
+  embassy pages or visa facts read at the source, and a thin guide was not written.
 - The United Kingdom's page is in the site's own American spelling, like Kenya's, with every British name kept
   (A levels, GCSEs, Highers, Year 12, the Sutton Trust US Programme). Nobody in Britain has read it. Its scores are
   for applicants with a U.S. diploma and count only beside AP exams; it prints nothing of Oxford's, whose page was
   too long to read. Which day to sit is our reading of the exam bodies' dates, not a rule of theirs, and the dates
   of each subject's papers, of IB and AP exams, and of schools' own mocks are not on it.
+- Turkey's page gives minimums only, and only for the international route. Koç's list of minimums still showed its
+  2024 tables and METU's was last updated in January 2024: both carry "2024 list" beside every number. Boğaziçi's
+  list has no year. No university there prints a cutoff, an average or a scholarship score for the SAT. Who may
+  use the route is the Council of Higher Education's rule as Sabancı prints it for 2027-2028; the Council's own
+  text and the other four universities' directives were not read.
+- The names "Boğaziçi" and "Sabancı" on Turkey's English page take their ğ and ı from the reader's own face: the
+  part of our two faces the site carries has neither.
 - Italy's and Vietnam's pages give minimums only: no university there prints the scores of the students it admitted,
   on any page we found. Politecnico di Torino's 1400 and Cattolica's 1120 are twice a minimum set by section, and say
   so. Vietnam's page lists no scholarship of its own: none was found on an official page.
@@ -145,6 +155,7 @@ every page opens in English. The switch is `LanguageSwitch` in `components/site/
 | Pakistan                  | Boards examine in both English and Urdu; no count was found                                                                                                                                                               | Urdu (`ur`)       |
 | Italy (held)              | Italian: [only one subject is taught in a foreign language](https://eurydice.eacea.ec.europa.eu/eurypedia/italy/teaching-and-learning-general-upper-secondary-education), from the fifth year. Not the founder's word yet | Italian (`it`)    |
 | Vietnam (held)            | Vietnamese, by the [Education Law, article 11](https://datafiles.chinhphu.vn/cpp/files/vbpq/2026/3/72-vbhn-vpqh.pdf). Not the founder's word yet                                                                          | Vietnamese (`vi`) |
+| Turkey (held)             | Turkish: by [article 42 of the Constitution](https://csgb.gov.tr/Media/smle4xok/türkiye-cumhuriyeti-anayasası.pdf), no other language is taught to Turkish citizens as their mother tongue. Not the founder's word yet    | Turkish (`tr`)    |
 
 The founder's word is every country but Kenya. For languages nobody in his house reads (French, Arabic, Hindi)
 he left the checking to us. Adding or changing a language:
@@ -159,9 +170,12 @@ he left the checking to us. Adding or changing a language:
   English fails until it is changed in the other language too. They cannot read: a fresh reader compares the meaning.
 - The letters come from the reader's own phone or computer (`search.css`, "the languages"); nothing is loaded.
   Vietnamese is written in our alphabet with marks our two faces lack, so the whole of a Vietnamese page is in the
-  reader's own face. Italian needs nothing.
-- Italian and Vietnamese write 9.500 and 17,50, a clock to 24, and Vietnamese a month by its number. The test that
-  compares numbers reads them as the English ones (`countries.test.ts`, `asEnglish`).
+  reader's own face. So is a Turkish one, for ğ, ş, ı and İ. Italian needs nothing.
+- Italian, Vietnamese and Turkish write 9.500 and 17,50, a clock to 24 (Turkish "saat 07.59"), and Vietnamese a
+  month by its number. The test that compares numbers reads them as the English ones (`countries.test.ts`,
+  `asEnglish`).
+- In Turkish a minimum is "asgari puan". "Taban puan" is the score of the last student placed, a cutoff, and
+  stands only where the English says cutoff. The international route is "yurt dışından öğrenci kabulü".
 - A language with a page and no guide is left out of `GuideLang` (`languages.ts`): the day a guide is written in
   it, take it out of there and the compiler names each table of guide words to fill in.
 
@@ -215,6 +229,27 @@ clear way into the funnel. So it is not Italy's page with other names:
 - The second reading is at the end of `united-kingdom.md` and `united-kingdom-local.md`. It corrected the June list
   of centers and settled which AP load LSE pairs with the SAT (none: a 3.7 grade average).
 
+## Turkey: whose route it is, and the second reading (2026-12-27)
+
+The founder asked for the next countries to be built "the same way, but there needs to be some variation", with
+real value for the student and a clear way into Karman's own steps (December 27, 2026). Turkey's page is not
+Italy's with the names changed, because the fact at its center is different: the SAT route into a Turkish
+university is the international one, and a Turkish citizen at a high school in Turkey enters by YKS.
+
+- **The page asks first.** `who` on a country page (`countries/types.ts`, drawn by `ByRoute.tsx`) is four lines to
+  pick from. The answer says which exam opens a Turkish university for that visitor, and opens the list of scores
+  that is theirs: the Turkish universities' minimums, or the U.S. programs. A Turkish citizen schooled in Turkey is
+  told plainly that these universities admit by YKS, and is led to the U.S. lists, the two award tables and the
+  study plan. `countries.test.ts` holds every minimum to saying whose route it is.
+- **From YKS to the SAT.** In place of codes or chapters, the page sets the two exams side by side: wrong answers,
+  the calculator, length, how often. YKS's facts are from ÖSYM's 2026 guide and questions page.
+- **The second reading** opened every source again. What changed is at the end of `turkey.md` and
+  `turkey-local.md`, and wins over the notes above it: ÖSYM's own page gives the 2027 YKS dates (June 19 and 20), so
+  the page prints them without "expected"; Boğaziçi's minimums were found and added; Koç's application for fall
+  2027 points to the list with the 2024 tables; city counts of test centers are given only in round terms.
+- **New each year:** every number. Read Koç's and METU's lists again, and METU's and Boğaziçi's dates for
+  2027-2028, before opening the page. Sabancı's and Bilkent's windows leave the page by themselves.
+
 ## The admissions guides (2026-12-24)
 
 The founder asked for something closer to a blog post for each country: help with the whole application, who
@@ -249,5 +284,5 @@ Each country page and each guide has its own picture for a shared link, in each 
 three scores from its own lists (the founder's pick of three, December 25, 2026: "B, real scores"). What they say
 is `src/lib/marketing/search/share.ts`. After a change there, or to a score a picture shows, `share.test.ts` fails
 until they are drawn again: `npx tsx scripts/design/share-pictures.mts` (on a Mac, for its Bangla, Hindi, Urdu and
-Arabic letters). Italy's and Vietnam's four and the United Kingdom's one were drawn on Linux, the Vietnamese one in Inter: drawn
-again on a Mac they keep their names and come out in the Mac's own face. Beirut's minimums must always say "early admission": it publishes none for regular admission.
+Arabic letters). Italy's and Vietnam's four, the United Kingdom's one and Turkey's two were drawn on Linux, the
+Vietnamese and Turkish ones in Inter: drawn again on a Mac they keep their names and come out in the Mac's own face. Beirut's minimums must always say "early admission": it publishes none for regular admission.

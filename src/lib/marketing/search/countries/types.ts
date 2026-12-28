@@ -74,6 +74,22 @@ export type CountryPage = {
   description: string;
   headline: string;
   lede: string;
+  /** Which way in is the visitor's, where the SAT is not every student's way into the universities at home
+   *  (Turkey: by YKS for a Turkish citizen schooled in Turkey, by SAT for students from abroad). It stands before
+   *  the score picker, and the answer opens the list of scores that is that visitor's. */
+  who?: {
+    headline: string;
+    /** Before anything is picked. */
+    ask: string;
+    choices: readonly {
+      label: string;
+      answer: string;
+      /** The list this visitor's score is measured against: the universities at home, or the ones abroad. */
+      opens: "home" | "abroad";
+    }[];
+    /** Whose rule it is, and the page that prints it. */
+    source: { text: string; link: Link };
+  };
   /** The first list in the score picker: programs at home, or the ones students from here go to. */
   home?: {
     label: string;

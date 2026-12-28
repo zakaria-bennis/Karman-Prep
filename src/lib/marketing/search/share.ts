@@ -230,6 +230,34 @@ const COUNTRY_CARDS: Record<string, { rows: readonly Row[]; note: Words }> = {
       en: "The minimum SAT each one prints for applicants with a U.S. diploma. It counts only beside AP exams",
     },
   },
+  // Each is a floor on the international route, and the picture says whose route it is: a Turkish citizen at a
+  // high school in Turkey enters by YKS. Koç's by-college numbers are left off: its list is from 2024.
+  turkey: {
+    rows: [
+      {
+        at: "Boğaziçi",
+        name: "Engineering: with 700 in Math",
+        as: { en: "Boğaziçi" },
+        about: { en: "Engineering, with 700 in Math", tr: "Mühendislik, Math 700 ile" },
+      },
+      {
+        at: "METU",
+        name: "Every program (2024 list)",
+        as: { en: "METU", tr: "ODTÜ" },
+        about: { en: "Its list of 2024", tr: "2024 listesi" },
+      },
+      {
+        at: "Sabancı",
+        name: "Every program",
+        as: { en: "Sabancı" },
+        about: { en: "Every program", tr: "Tüm programlar" },
+      },
+    ],
+    note: {
+      en: "The minimum SAT total on the international route, for students from abroad. A floor, not a cutoff",
+      tr: "Yurt dışından öğrenci kabulünde asgari SAT toplam puanı. Bir alt sınırdır, taban puan değil",
+    },
+  },
 };
 
 /** One that is hard to get into, one in the middle, one that admits many: a guide's table has all of them. */
