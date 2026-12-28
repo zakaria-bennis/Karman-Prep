@@ -33,7 +33,8 @@ describe("Choose first", () => {
         }
       }
     }
-  });
+    // every card against every other: about 6 seconds on GitHub's computers
+  }, 30_000);
   it("gives the same choices each time", () => {
     const [card] = deckCards("roots") as Meant[];
     expect(meaningsFor(card)).toEqual(meaningsFor(card));
