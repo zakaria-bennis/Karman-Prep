@@ -28,13 +28,8 @@ for (const s of SKILLS72)
 
 export type Stored72 = Map<string, { level: Level72; sets: number; atRisk: boolean }>;
 
-/** Only the rows: the Library skills this student has a level saved for. A failed read reads as none
- *  (for screens); anything that writes a level reads with readStored72Read. */
-export async function readStored72(clerkId: string): Promise<Stored72> {
-  return (await readStored72Read(clerkId)) ?? new Map();
-}
-
-/** The same rows, or null when they could not be read. */
+/** Only the rows: the Library skills this student has a level saved for, or null when they could not be
+ *  read: that is fine to show as none, and never fine to save from. */
 export async function readStored72Read(clerkId: string): Promise<Stored72 | null> {
   const out: Stored72 = new Map();
   const { data, error } = await db()

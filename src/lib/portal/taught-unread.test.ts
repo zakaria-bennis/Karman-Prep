@@ -77,6 +77,19 @@ it("no study plan is kept while it is not known who teaches a student", async ()
   expect(data.homework?.plan).toBeDefined();
 });
 
+it("no study plan is kept from skill levels that could not be read", async () => {
+  const db = memorySupabase(memoryStudent({ nowMs: now, planned: false }), {
+    fails: (table) => table === "student_skill72_levels",
+  });
+  state.db = db;
+  const early = startPortalReads(ME, now, true);
+  const ctx = (await studentContextFor(ME, false, early.onAccount))!;
+  const data = await loadPortalData(ctx, early, { sittings: "none" });
+  expect(db.stats.writes.filter((w) => w.to.includes("study_plan"))).toEqual([]);
+  expect(data.homework?.plan).toBeDefined();
+  expect(data.homework?.failed).toBe(true);
+});
+
 it("a cohort's posts that cannot be read are told as well", async () => {
   const db = memorySupabase(taughtStudent("cohort", now), {
     fails: (table) => table === "cohort_homework",
