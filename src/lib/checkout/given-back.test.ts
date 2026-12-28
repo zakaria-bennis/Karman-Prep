@@ -4,7 +4,7 @@ const h = vi.hoisted(() => ({
   cohort: true,
   grant: vi.fn(async () => ({ grant: { startsAt: "2027-06-01T00:00:00Z" } })),
 }));
-const charge = { refunded: false, amount: 149500, amount_refunded: 0 };
+const charge = { refunded: false, disputed: false };
 vi.mock("@/lib/integrations/stripe/client", () => ({
   createPlanPaySession: vi.fn(),
   stripe: {
@@ -43,13 +43,21 @@ vi.mock("@/lib/checkout/package-rules", () => ({
   endsOnPaymentLine: async () => null,
 }));
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => ({}) }));
-import { confirmPlanPaid } from "@/lib/checkout/plan-pay";
+import { CHECKOUT_NOTICES } from "@/lib/checkout/notices";
+import { confirmPlanPaid, planPayment } from "@/lib/checkout/plan-pay";
+
+const ID = "cs_test_refund1234567";
 it("a package is granted only while its payment stands", async () => {
-  expect(await confirmPlanPaid("user_1", "cs_test_refund1234567")).toEqual({ state: "refused" });
+  const cohort = { state: "refused", said: "cohort-refund" };
+  expect(await confirmPlanPaid("user_1", ID)).toEqual(cohort);
+  const returned = { state: "refused", said: "payment-returned" };
+  for (const held of [true, false])
+    for (const gone of [{ refunded: true }, { disputed: true }]) {
+      h.cohort = held;
+      Object.assign(charge, { refunded: false, disputed: false }, gone);
+      expect(await confirmPlanPaid("user_1", ID)).toEqual(returned);
+      expect(await planPayment("user_1", ID, "https://karman.test")).toMatchObject(returned);
+    }
   expect(h.grant).not.toHaveBeenCalled();
-  charge.refunded = true;
-  charge.amount_refunded = 149500;
-  h.cohort = false;
-  await confirmPlanPaid("user_1", "cs_test_refund1234567");
-  expect(h.grant).not.toHaveBeenCalled();
+  expect(CHECKOUT_NOTICES["payment-returned"]).not.toContain("Cohort");
 });

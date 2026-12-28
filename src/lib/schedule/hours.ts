@@ -8,7 +8,7 @@ import "server-only";
 //   A paid purchase is kept once in private_hour_purchases, whether the page or Stripe's webhook
 //   reports it first.
 import { holdsCohort } from "@/lib/checkout/package-rules";
-import { moneyWentBack } from "@/lib/billing/given-back";
+import { alertGivenBack, moneyWentBack } from "@/lib/billing/given-back";
 import { alertOnce, alertUntilSent, buyerOf, emailBuyerUntilSent } from "@/lib/billing/alerts";
 import { money, saleText } from "@/lib/billing/alert-text";
 import { CHECKOUT_NOTICES } from "@/lib/checkout/notices";
@@ -152,7 +152,10 @@ export async function recordHoursPayment(intent: Stripe.PaymentIntent): Promise<
       }).catch((e) => console.error("[schedule/hours] buyer refund email", e));
     return REFUSED_COHORT;
   }
-  if (await moneyWentBack(intent)) return REFUNDED;
+  if (await moneyWentBack(intent)) {
+    await alertGivenBack(intent.id, `${paid.hours} Private ${paid.hours === 1 ? "hour" : "hours"}`);
+    return REFUNDED;
+  }
   // hours paid after the sale ended (midnight Central as the SAT day began) are kept like any others
   // and never refunded, and count at once: hours never end with an SAT (founder, 2026-12-17)
   const { error } = await supa.from("private_hour_purchases").upsert(
@@ -186,7 +189,9 @@ export async function recordHoursPayment(intent: Stripe.PaymentIntent): Promise<
 export async function hoursPaid(
   intentId: string,
   clerkId: string
-): Promise<{ hours: number } | { refused: "cohort-refund" } | { pending: true } | null> {
+): Promise<
+  { hours: number } | { refused: "cohort-refund" | "payment-returned" } | { pending: true } | null
+> {
   const intent = await stripe.paymentIntents.retrieve(intentId);
   if (!mine(intent, clerkId)) return null;
   const paid = bought(intent);
@@ -198,7 +203,7 @@ export async function hoursPaid(
   });
   // a Cohort seat gets no hours (founder, 2026-12-02): the page must not say they were added
   if (kept === REFUSED_COHORT) return { refused: "cohort-refund" };
-  if (kept === REFUNDED) return null;
+  if (kept === REFUNDED) return { refused: "payment-returned" };
   // not settled here (a read or the alert failed): the page must not say hours were added either
   if (kept !== `${paid.hours} hours`) return { pending: true };
   return { hours: paid.hours };

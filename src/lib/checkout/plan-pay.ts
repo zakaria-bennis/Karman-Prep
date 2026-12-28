@@ -44,6 +44,9 @@ export const planPayPath = (sessionId: string) => `/checkout/pay?s=${sessionId}`
 export const planPayReturnUrl = (appUrl: string) =>
   `${appUrl}/checkout/pay?s={CHECKOUT_SESSION_ID}`;
 
+/** Why a paid package adds no hours (notices.ts). */
+export type Refusal = Extract<CheckoutNotice, "cohort-refund" | "payment-returned">;
+
 export type PlanPayment =
   | {
       state: "open";
@@ -80,8 +83,8 @@ export type PlanPayment =
   | { state: "closed"; spec: StripePriceSpec; said: CheckoutNotice | null; back: string }
   /** Stripe could not be asked. The buyer may have just paid, so they are never sent to buy again. */
   | { state: "trouble" }
-  /** Paid, then refused (a Cohort seat, only a race can do it): no hours, a refund is coming. */
-  | { state: "refused"; spec: StripePriceSpec };
+  /** Paid, and no hours added: `said` is why (a Cohort seat, or the payment went back). */
+  | { state: "refused"; spec: StripePriceSpec; said: Refusal };
 
 /** This account's own checkout for a student plan or a package, or null: a made-up id, somebody
  *  else's, or something else (the tutor plan, a cohort seat). A package a parent pays for a student
@@ -126,9 +129,8 @@ const stateOf = (session: Stripe.Checkout.Session) =>
   session.payment_status === "unpaid" ? ("clearing" as const) : ("paid" as const);
 
 /** What recording a finished checkout came to: written (with the line naming any plan a package
- *  ended, and whether it was paid after the SAT day began), refused (a Cohort seat: no hours, a refund
- *  is coming), or not written. */
-type Recorded = { ok: true; ended: string | null; late?: true } | { ok: false; refused?: true };
+ *  ended, and whether it was paid after the SAT day began), refused (no hours, and why), or not written. */
+type Recorded = { ok: true; ended: string | null; late?: true } | { ok: false; refused?: Refusal };
 
 /** Writes the plan to the account from a finished checkout. The webhook writes the same row. The
  *  mobile number given on the page is kept on the Stripe customer, where the founder reads it (he
@@ -147,13 +149,15 @@ async function record(session: Stripe.Checkout.Session, spec: StripePriceSpec): 
     if (!isPackage(planId)) return { ok: false };
     let late = false;
     try {
+      // granted only while its payment stands (given-back.ts); asked first, so a payment already
+      // refunded is never said to be waiting for its refund
+      if (await moneyWentBack(session.payment_intent))
+        return { ok: false, refused: "payment-returned" };
       // never hours on a Cohort seat: the founder is told, to refund it
       if (await holdsCohort(userId)) {
         await alertCohortPackage(session).catch((e) => console.error("[plan-pay] alert", e));
-        return { ok: false, refused: true };
+        return { ok: false, refused: "cohort-refund" };
       }
-      // granted only while its payment stands (given-back.ts)
-      if (await moneyWentBack(session.payment_intent)) return { ok: false, refused: true };
       // paid after the sale ended (a race at midnight Central as the SAT day began, or a bank payment
       // landing then): kept and never refunded; the hours count toward the next SAT date once the
       // student sets it (founder, 2026-12-08), as access follows the saved date. Judged by when the
@@ -223,7 +227,7 @@ export async function confirmPlanPaid(
   sessionId: string
 ): Promise<
   | { state: "paid" | "clearing"; phone: string; ended: string | null; late?: true }
-  | { state: "refused" }
+  | { state: "refused"; said: Refusal }
   | false
 > {
   try {
@@ -231,7 +235,7 @@ export async function confirmPlanPaid(
     if (!found || found.session.status !== "complete") return false;
     const { session, spec } = found;
     const done = await record(session, spec);
-    if (!done.ok) return done.refused ? { state: "refused" } : false;
+    if (!done.ok) return done.refused ? { state: "refused", said: done.refused } : false;
     // the founder hears of a card sale now; a bank one when the money arrives (the webhook). Sent
     // once, whichever of this page and the webhook gets there first (billing/alerts.ts).
     await alertCheckoutSale(session);
@@ -260,7 +264,7 @@ export async function planPayment(
     if (bankFailed(session)) return { state: "failed", spec };
     if (session.status === "complete") {
       const done = await record(session, spec);
-      if (!done.ok && done.refused) return { state: "refused", spec };
+      if (!done.ok && done.refused) return { state: "refused", spec, said: done.refused };
       return {
         state: stateOf(session),
         spec,

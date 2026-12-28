@@ -8,6 +8,8 @@ const m = vi.hoisted(() => ({
   schedule: vi.fn(async () => "sub_sched_1"),
   sale: vi.fn(async () => undefined),
   endPlans: vi.fn(async () => undefined),
+  settle: vi.fn(async () => "paid"),
+  alert: vi.fn(async (_key: string, _kind: string, _text: unknown) => undefined),
 }));
 vi.mock("@sentry/nextjs", () => ({
   setTag: vi.fn(),
@@ -27,12 +29,13 @@ vi.mock("@/lib/plans", () => ({ recordPurchaseGrant: m.grant }));
 vi.mock("@/lib/analytics/server", () => ({ trackServer: vi.fn() }));
 vi.mock("@/lib/schedule/hours", () => ({ recordHoursPayment: vi.fn() }));
 vi.mock("@/lib/reserve/service", () => ({
-  settleReservation: vi.fn(),
+  settleReservation: m.settle,
   reservationExpired: vi.fn(),
 }));
 vi.mock("@/lib/integrations/stripe/installment-schedule", () => ({
   scheduleCohortInstallments: m.schedule,
 }));
+vi.mock("@/lib/billing/alerts", () => ({ alertUntilSent: m.alert }));
 vi.mock("@/lib/billing/stripe-events", () => ({ alertCheckoutSale: m.sale }));
 vi.mock("@/lib/billing/installments-ended", () => ({ onInstallmentsChange: vi.fn() }));
 vi.mock("@/lib/checkout/package-rules", () => ({
@@ -85,6 +88,8 @@ it.each(["cohort", "private-10", "private-20"])(
     for (const gone of [{ refunded: true }, { disputed: true }]) {
       m.charge = { refunded: false, disputed: false, ...gone };
       expect(await send()).toBe(200);
+      // the founder is told, by the payment
+      expect(m.alert).toHaveBeenLastCalledWith("given-back:cs_1", "given-back", expect.anything());
     }
     for (const step of [m.grant, m.schedule, m.sale, m.endPlans])
       expect(step).not.toHaveBeenCalled();
@@ -99,3 +104,27 @@ it.each(["cohort", "private-10", "private-20"])(
     expect(m.schedule).toHaveBeenCalledTimes(planId === "cohort" ? 1 : 0);
   }
 );
+
+it("a reserved Cohort seat is settled only while its payment stands", async () => {
+  m.event = {
+    type: "checkout.session.completed",
+    data: {
+      object: {
+        id: "cs_2",
+        mode: "payment",
+        payment_status: "paid",
+        payment_intent: "pi_2",
+        metadata: { reservationId: "r_1", term: "installments" },
+      },
+    },
+  };
+  m.charge = { refunded: false, disputed: true };
+  expect(await send()).toBe(200);
+  expect(m.settle).not.toHaveBeenCalled();
+  expect(m.schedule).not.toHaveBeenCalled();
+  expect(m.alert).toHaveBeenCalledTimes(1);
+  m.charge = { refunded: false, disputed: false };
+  expect(await send()).toBe(200);
+  expect(m.settle).toHaveBeenCalledTimes(1);
+  expect(m.schedule).toHaveBeenCalledTimes(1);
+});

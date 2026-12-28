@@ -32,7 +32,8 @@ import { pool72, skills72Of } from "@/lib/play/server/pool72";
 import { changeRunResult } from "@/lib/play/server/run-result";
 import { assembleTrialModule } from "./forms";
 import { QUESTION_ORIGIN, sourceOfAnswer, type WithQuestionOrigin } from "./variant-source";
-import { PlanLimitError, loadQuizAccess } from "./plan-gate";
+import { loadQuizAccess } from "./plan-gate";
+import { assertEnoughForTrial } from "./plan-limit";
 import {
   abandonOpenRun,
   answeredInRuns,
@@ -239,8 +240,7 @@ export async function startTimeTrial(
     looked = setAside;
   }
   const access = await accessRead;
-  if (access.questionsLeft === 0)
-    throw new PlanLimitError("You have used the Free plan's 50 questions.");
+  assertEnoughForTrial(access, MIN_TRIAL_QUESTIONS);
   const [finished, history, bank, answers] = await Promise.all([
     finishedRead,
     heard,

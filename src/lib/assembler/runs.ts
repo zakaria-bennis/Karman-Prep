@@ -23,6 +23,7 @@ import {
   skillsInDomain,
 } from "./bank";
 import { DIAGNOSTIC_BLUEPRINT, assembleDiagnostic, assembleDomainQuiz, routeHarder } from "./forms";
+import { inHandInTurn } from "./hand-in-turn";
 import { assertTrialPace } from "./pace-guard";
 import { assertNotProOnly, assertQuestionsLeft } from "./plan-gate";
 import { COUNTED_RUN_KINDS } from "@/lib/plans";
@@ -504,7 +505,20 @@ export async function submitSection(
   raw: z.input<typeof sectionSchema>
 ): Promise<RunView> {
   const input = sectionSchema.parse(raw);
-  let run = await getOwnedRun(input.runId, clerkId);
+  const run = await getOwnedRun(input.runId, clerkId);
+  // a time trial is read again in its turn, as the round before it left things
+  return run?.kind === "time-trial"
+    ? inHandInTurn(clerkId, async () =>
+        gradeSection(clerkId, input, await getOwnedRun(run.id, clerkId))
+      )
+    : gradeSection(clerkId, input, run);
+}
+
+async function gradeSection(
+  clerkId: string,
+  input: z.output<typeof sectionSchema>,
+  run: RunRecord | null
+): Promise<RunView> {
   // a time trial set aside as abandoned (time-trial-run.ts, abandonStaleTrial) is over: a second tab
   // still holding it is refused outright, with no round recorded and no coins
   if (!run || run.form.grading !== "end" || setAside(run))

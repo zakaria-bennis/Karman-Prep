@@ -177,16 +177,16 @@ describe("the chat keeps steady through a failed read (sweep W9, 2026-12-09)", (
   });
 
   it("knows the class's tutor by their account", async () => {
-    const said = (id: string, from_staff: boolean) => ({
+    const said = (id: string, from_tutor: boolean) => ({
       id,
       content: id,
       media_urls: [],
-      created_at: `2026-12-09T12:00:0${from_staff ? 1 : 2}Z`,
+      created_at: `2026-12-09T12:00:0${from_tutor ? 1 : 2}Z`,
       moderation_status: "approved",
       display_name: "Invented T.",
       is_self: false,
       message_type: "cohort_message",
-      from_staff,
+      from_tutor,
     });
     vi.stubGlobal(
       "fetch",

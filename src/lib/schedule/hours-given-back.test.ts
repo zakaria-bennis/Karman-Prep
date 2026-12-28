@@ -46,8 +46,8 @@ import { HOURS_KIND } from "@/lib/schedule/hours-shared";
 it("hours are added only while their payment stands", async () => {
   expect(HOURS_KIND).toBeTruthy();
   expect(await hoursPaid("pi_1", "user_1")).toEqual({ refused: "cohort-refund" });
-  charge.refunded = true;
   h.cohort = false;
-  await hoursPaid("pi_1", "user_1");
+  charge.refunded = true;
+  expect(await hoursPaid("pi_1", "user_1")).toEqual({ refused: "payment-returned" });
   expect(h.rows).toEqual([]);
 });

@@ -87,7 +87,12 @@ beforeEach(() => {
   t.as = "c_maya";
   t.firstName = "maya";
   t.tables = {
-    users: [person("maya", "student"), person("ana", "student"), person("tutor", "tutor")],
+    users: [
+      person("maya", "student"),
+      person("ana", "student"),
+      person("tutor", "tutor"),
+      person("boss", "admin"),
+    ],
     cohorts: [{ id: "class", tutor_user_id: "tutor" }],
     cohort_members: ["maya", "ana"].map((user_id) => ({
       user_id,
@@ -142,12 +147,19 @@ it("the tutor is known by their account, not by the name they go by", async () =
   );
   expect((await say("c_tutor")).status).toBe(201);
   expect((await say("c_maya")).status).toBe(201);
+  // someone else on Karman's team, in the same class chat
+  expect((await say("c_boss")).status).toBe(201);
   t.as = "c_ana";
   const res = await readClass(new NextRequest(`https://k.test/x?channelId=${ROOM}`));
   const { messages } = (await res.json()) as { messages: Record<string, unknown>[] };
-  expect(messages).toHaveLength(2);
-  const staff = Object.fromEntries(messages.map((m) => [m.content, m.from_staff]));
-  expect(staff).toEqual({ "from c_tutor": true, "from c_maya": false });
+  expect(messages).toHaveLength(3);
+  const tutors = Object.fromEntries(messages.map((m) => [m.content, m.from_tutor]));
+  expect(tutors).toEqual({ "from c_tutor": true, "from c_maya": false, "from c_boss": false });
+  // the class moves to another tutor: the earlier one's messages stay under their own name
+  t.tables.cohorts[0].tutor_user_id = "boss";
+  const after = await readClass(new NextRequest(`https://k.test/x?channelId=${ROOM}`));
+  const now = ((await after.json()) as { messages: Record<string, unknown>[] }).messages;
+  expect(now.filter((m) => m.from_tutor).map((m) => m.content)).toEqual(["from c_boss"]);
 });
 
 it("a class message carries its sender's name", async () => {
