@@ -61,7 +61,7 @@
   }
   .ks .pv-open > h2 {
     grid-row: 3;
-    margin-top: clamp(8px, 2.4svh, 24px);
+    padding-top: clamp(8px, 2.4svh, 24px);
   }
   .ks .pv-open > .pv-points {
     grid-row: 4;
@@ -78,6 +78,7 @@
   }
   .ks .pv-open .pv-points {
     align-content: start;
+    text-wrap: pretty;
     gap: clamp(8px, 1.5svh, 16px);
   }
   /* the times stop level with the dates, so nothing is left empty under them */
