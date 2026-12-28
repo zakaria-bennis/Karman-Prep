@@ -40,7 +40,7 @@ export async function dateAskOf(
   clerkId: string,
   now: Date = new Date(),
   from: PlanDataSource = supabasePlanDataSource()
-): Promise<DateAsk | null> {
+): Promise<Omit<DateAsk, "hours"> | null> {
   const source = readOnce(from);
   const [grants, moves] = await Promise.all([
     source.grants(clerkId),
@@ -57,7 +57,7 @@ export async function dateAskOf(
     getPlan(clerkId, source, now, PAID_ONLY),
   ]);
   if (plan.sources.some((s) => s.kind !== "purchase" && s.planId !== "practice")) return null;
-  let ask: DateAsk | null = null;
+  let ask: Omit<DateAsk, "hours"> | null = null;
   for (const g of held) {
     const own = g.planId === "cohort" ? cohortSatFor(sats, g) : null;
     if (own) {
@@ -80,11 +80,11 @@ export async function dateAskOf(
   return ask;
 }
 
-/** The student's own line under My SAT: what they have, and whether hours keep Pro open meanwhile. */
-export async function ownDateAsk(
+/** The same, with whether hours keep Pro open meanwhile: what the student, their tutor and the admin read. */
+export async function dateAskWithHours(
   clerkId: string,
   now: Date = new Date()
-): Promise<(DateAsk & { hours: boolean }) | null> {
+): Promise<DateAsk | null> {
   const source = supabasePlanDataSource();
   const ask = await dateAskOf(clerkId, now, source);
   if (!ask) return null;
@@ -163,7 +163,7 @@ export async function dateAsks(
       ...(
         await Promise.all(
           some.map(async (p): Promise<StudentAsk[]> => {
-            const ask = await dateAskOf(p.clerk_id, now);
+            const ask = await dateAskWithHours(p.clerk_id, now);
             const name = [p.first_name, p.last_name].filter(Boolean).join(" ") || p.email;
             return ask
               ? [{ ...ask, userId: p.id, clerkId: p.clerk_id, name: name || "A student" }]

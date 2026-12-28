@@ -90,6 +90,8 @@ export interface ProAsk {
   /** The date Pro stays open until, and whether that day is over. */
   until: string;
   over: boolean;
+  /** Some of their Private hours are left, which keep Pro open by themselves. */
+  hours: boolean;
 }
 
 /** What a Karman tutor sets up once. False: still to do. */

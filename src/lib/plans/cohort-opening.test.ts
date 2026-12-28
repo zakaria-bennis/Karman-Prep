@@ -38,7 +38,7 @@ describe("the opening day", () => {
   });
 
   it("opens on that moment, not a second before", () => {
-    const seat = { paidInFull: false, startDay: "2027-03-01" };
+    const seat = { paidInFull: false, startDay: "2027-03-01", opensAt: null };
     expect(openingOf(seat, new Date("2027-02-15T05:59:59.000Z"))).toEqual({
       open: false,
       at: "2027-02-15T06:00:00.000Z",
@@ -48,14 +48,29 @@ describe("the opening day", () => {
 
   it("is at once when paid in full, inside the two weeks, or for a seat with other terms", () => {
     const now = new Date("2027-02-20T12:00:00.000Z");
-    expect(openingOf({ paidInFull: true, startDay: null }, now)).toEqual({ open: true });
-    expect(openingOf({ paidInFull: false, startDay: "2027-03-01" }, now)).toEqual({ open: true });
+    expect(openingOf({ paidInFull: true, startDay: null, opensAt: null }, now)).toEqual({
+      open: true,
+    });
+    expect(openingOf({ paidInFull: false, startDay: "2027-03-01", opensAt: null }, now)).toEqual({
+      open: true,
+    });
     expect(openingOf(undefined, now)).toEqual({ open: true });
+  });
+
+  it("stays open once it has opened, when the class moves later or has no day", () => {
+    const opensAt = "2027-02-15T06:00:00.000Z";
+    const now = new Date("2027-02-20T12:00:00.000Z");
+    for (const startDay of ["2027-03-16", null])
+      expect(openingOf({ paidInFull: false, startDay, opensAt }, now)).toEqual({ open: true });
+    // not opened yet: the day follows the class
+    expect(
+      openingOf({ paidInFull: false, startDay: "2027-03-16", opensAt }, new Date(PAID_AT))
+    ).toEqual({ open: false, at: "2027-03-02T06:00:00.000Z" });
   });
 
   it("is not known while no class is settled", () => {
     const now = new Date(PAID_AT);
-    expect(openingOf({ paidInFull: false, startDay: null }, now)).toEqual({
+    expect(openingOf({ paidInFull: false, startDay: null, opensAt: null }, now)).toEqual({
       open: false,
       at: null,
     });
@@ -102,12 +117,17 @@ describe("the class a seat follows", () => {
 
 describe("the student's plan", () => {
   const seat = grant(STUDENT, "cohort", "purchase", { sourceRef: "cs_deposit" });
-  const planWith = (init: Parameters<typeof fakeSource>[0], startDay: string | null, now = NOW) =>
+  const planWith = (
+    init: Parameters<typeof fakeSource>[0],
+    startDay: string | null,
+    now = NOW,
+    opensAt: string | null = null
+  ) =>
     getPlan(
       STUDENT,
       {
         ...fakeSource(init).source,
-        depositSeats: async () => ({ cs_deposit: { paidInFull: false, startDay } }),
+        depositSeats: async () => ({ cs_deposit: { paidInFull: false, startDay, opensAt } }),
       },
       now
     );
@@ -123,6 +143,12 @@ describe("the student's plan", () => {
   it("is the Cohort once it opens", async () => {
     const later = new Date(NOW.getTime() + 27 * DAY);
     const plan = await planWith({ grants: [seat] }, day(40), later);
+    expect(plan.planId).toBe("cohort");
+    expect(plan.cohortOpens).toBeUndefined();
+  });
+
+  it("stays the Cohort when the class moves after the opening", async () => {
+    const plan = await planWith({ grants: [seat] }, day(40), NOW, at(-1));
     expect(plan.planId).toBe("cohort");
     expect(plan.cohortOpens).toBeUndefined();
   });

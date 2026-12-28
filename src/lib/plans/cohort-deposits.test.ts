@@ -15,7 +15,14 @@ vi.mock("@/lib/supabase/server", async () => {
 });
 
 import { NEXT_PROGRAMS } from "@/lib/marketing/offer";
-import { depositRows, keepDeposit, markPaidInFull, seatOpening } from "./cohort-deposits";
+import {
+  depositRows,
+  keepDeposit,
+  keepOpenings,
+  markPaidInFull,
+  seatOpening,
+  type DepositRow,
+} from "./cohort-deposits";
 import { DEPOSIT_TERMS } from "./cohort-opening";
 
 const [MAY] = NEXT_PROGRAMS;
@@ -32,6 +39,7 @@ describe("keeping a deposit's terms", () => {
     await keepDeposit(session(sold));
     expect(t.ops).toHaveLength(1);
     expect(t.ops[0].table).toBe("cohort_deposits");
+    expect(t.ops[0].payload).toMatchObject({ opens_at: "2027-02-15T06:00:00.000Z" });
   });
 
   it("keeps none for a seat sold before them, paid in full, or anything else", async () => {
@@ -62,6 +70,7 @@ describe("a seat's opening, for the welcome page and the emails", () => {
     start_day: MAY.startDate,
     paid_at: "2026-12-29T00:00:00.000Z",
     paid_in_full_at: null as string | null,
+    opens_at: null as string | null,
   };
   const now = new Date("2026-12-29T00:00:00.000Z");
 
@@ -73,11 +82,68 @@ describe("a seat's opening, for the welcome page and the emails", () => {
     });
   });
 
+  it("is now once it has opened, whatever its cohort's day is since", async () => {
+    t.answer = () => ({ data: [{ ...row, opens_at: "2026-12-28T06:00:00+00:00" }] });
+    expect(await seatOpening("cs_1", now)).toEqual({ open: true });
+  });
+
   it("is now for a seat with no row, no checkout, or paid in full", async () => {
     t.answer = () => ({ data: [] });
     expect(await seatOpening("cs_1", now)).toEqual({ open: true });
     expect(await seatOpening(null, now)).toEqual({ open: true });
     t.answer = () => ({ data: [{ ...row, paid_in_full_at: "2026-12-30T00:00:00.000Z" }] });
     expect(await seatOpening("cs_1", now)).toEqual({ open: true });
+  });
+});
+
+describe("keeping the opening moment", () => {
+  const now = new Date("2027-02-10T12:00:00.000Z");
+  const row: DepositRow = {
+    checkout_session_id: "cs_1",
+    program_id: MAY.id,
+    cohort_id: null,
+    start_day: MAY.startDate,
+    paid_at: "2026-12-29T00:00:00.000Z",
+    paid_in_full_at: null,
+    opens_at: "2027-02-15T06:00:00+00:00",
+  };
+  /** The student is in a class whose first session is this day. */
+  const classStarts = (day: string) => {
+    t.answer = (op) =>
+      op.table === "users"
+        ? { data: { id: "u1" } }
+        : op.table === "cohort_members"
+          ? {
+              data: [
+                {
+                  cohort_id: "c1",
+                  joined_at: "2027-01-10T00:00:00.000Z",
+                  cohort: { tier: "small_group", sat_date: MAY.satDate },
+                },
+              ],
+            }
+          : op.table === "sessions"
+            ? { data: [{ scheduled_start: `${day}T23:00:00.000Z` }] }
+            : {};
+  };
+  const written = () => t.ops.filter((op) => op.action === "update").map((op) => op.payload);
+
+  it("follows a class that moves before the opening", async () => {
+    classStarts("2027-03-16");
+    await keepOpenings("s1", [row], now);
+    expect(written()).toEqual([{ opens_at: "2027-03-02T06:00:00.000Z" }]);
+  });
+
+  it("writes nothing when the day is the same", async () => {
+    classStarts("2027-03-02");
+    await keepOpenings("s1", [row], now);
+    expect(written()).toEqual([]);
+  });
+
+  it("never changes after the opening, or once paid in full", async () => {
+    classStarts("2027-03-16");
+    await keepOpenings("s1", [row], new Date("2027-02-20T12:00:00.000Z"));
+    await keepOpenings("s1", [{ ...row, paid_in_full_at: row.paid_at }], now);
+    expect(t.ops).toEqual([]);
   });
 });

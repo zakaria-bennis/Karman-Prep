@@ -9,8 +9,10 @@
  * is not refunded, as for any plan the Cohort replaces (said before paying: deposit-line.ts).
  *
  * Kept in step by syncProWithCohort: after the deposit, on each portal load, and once a day. A class that
- * moves moves the end; a seat whose class has no day yet, or whose deposit was given back, lets the plan
- * renew again. Once the Cohort is open, a plan still running is ended by package-rules.ts (endKeptPlans).
+ * moves before the opening moves the end; a seat whose class has no day yet, or whose deposit was given
+ * back, lets the plan renew again. The opening itself is kept last, after the plan's end is set, so the two
+ * always name the same moment; a seat that has opened stays open (cohort-opening.ts). Once the Cohort is
+ * open, a plan still running is ended by package-rules.ts (endKeptPlans).
  *
  * Left alone: a plan its payer already set to end (it bills no more, and renewing is their choice), and a
  * 12-month plan bought after the deposit (one payment, for time past the Cohort's SAT). Server only.
@@ -18,7 +20,7 @@
 import type Stripe from "stripe";
 import { stripe } from "@/lib/integrations/stripe/client";
 import { getPlan } from "@/lib/plans";
-import { depositRows, type DepositRow } from "@/lib/plans/cohort-deposits";
+import { depositRows, keepOpenings, type DepositRow } from "@/lib/plans/cohort-deposits";
 import { createAdminClient } from "@/lib/supabase/server";
 import { alertUntilSent } from "@/lib/billing/alerts";
 import { notAtStripe } from "@/lib/billing/rules";
@@ -65,9 +67,7 @@ async function saveEnd(id: string, sub: Stripe.Subscription) {
   if (error) console.error("[cohort] a plan's end was not saved:", error.message);
 }
 
-async function sync(studentClerkId: string): Promise<void> {
-  const deposits = await depositsOf(studentClerkId);
-  if (!deposits.length) return;
+async function sync(studentClerkId: string, deposits: readonly DepositRow[]): Promise<void> {
   const { data, error } = await db()
     .from("subscriptions")
     .select("stripe_subscription_id, plan_id, billing_term, status, cancel_at")
@@ -125,16 +125,19 @@ async function sync(studentClerkId: string): Promise<void> {
  *  is told, once a day per student, and it is tried again on the next load and the next day. */
 export async function syncProWithCohort(studentClerkId: string): Promise<void> {
   try {
-    await sync(studentClerkId);
+    const deposits = await depositsOf(studentClerkId);
+    if (!deposits.length) return;
+    await sync(studentClerkId, deposits);
+    await keepOpenings(studentClerkId, deposits);
   } catch (e) {
     const why = e instanceof Error ? e.message : String(e);
     console.error(`[cohort] a Pro plan was not kept in step with the seat: ${why}`);
     const today = new Date().toISOString().slice(0, 10);
     await alertUntilSent(`pro-until-cohort:${studentClerkId}:${today}`, "pro-until-cohort", {
-      subject: "A Pro plan was not set to end when the Cohort opens",
+      subject: "A Cohort seat's opening was not saved",
       lines: [
-        "A student who holds a Cohort seat with the deposit also pays for Pro. Pro should end on the day the Cohort opens, but its end could not be set.",
-        "It is tried again tomorrow and each time the student opens the portal. If this email keeps coming, set the end by hand in Stripe: two weeks before their first class.",
+        "A student holds a Cohort seat with the deposit. The day it opens, or the end of a Pro plan they also pay for, could not be saved.",
+        "It is tried again tomorrow and each time the student opens the portal. If this email keeps coming and they pay for Pro, set its end by hand in Stripe: two weeks before their first class.",
         `Student ${studentClerkId}. ${why}`,
       ],
     }).catch(() => {});

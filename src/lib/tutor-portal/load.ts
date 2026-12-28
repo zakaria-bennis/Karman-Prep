@@ -531,7 +531,13 @@ async function proAsksOf(roster: RosterStudent[], nowMs: number): Promise<ProAsk
       roster.map((s) => s.clerkId),
       new Date(nowMs)
     );
-    return asks.map(({ userId, date, until, over }) => ({ studentId: userId, date, until, over }));
+    return asks.map(({ userId, date, until, over, hours }) => ({
+      studentId: userId,
+      date,
+      until,
+      over,
+      hours,
+    }));
   } catch (e) {
     console.error("[tutor portal] the SAT dates waiting for a yes could not be read:", e);
     return [];

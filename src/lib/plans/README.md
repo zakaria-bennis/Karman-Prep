@@ -144,7 +144,9 @@ The quiz flows read this through `src/lib/assembler/plan-gate.ts`.
   - A Cohort seat held with the deposit opens two weeks before its first class
     (founder, 2026-12-28), at the start of that day in Central: the class the
     student is in, else the cohort they paid for (`cohort-opening.ts`). It is
-    worked out on each read, so a class that moves moves it. Paid in full, or
+    worked out on each read, so a class that moves before then moves it. The
+    moment is kept (`cohort_deposits.opens_at`), and a seat that has opened
+    stays open even if its class moves after. Paid in full, or
     inside those two weeks, it is open at once. Until then `getPlan` leaves the
     Cohort out and says when it opens (`cohortOpens`); a Pro plan, a trial or
     Private hours go on meanwhile (`checkout/pro-until-cohort.ts`). Only deposits

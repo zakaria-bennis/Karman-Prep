@@ -25,6 +25,7 @@ import {
   retryWait,
 } from "./package-rules";
 import { STUDENT, m, pro, resetFake } from "./package-rules.fake";
+import { NEXT_PROGRAMS } from "@/lib/marketing/offer";
 
 const SEAT = { id: "cs_seat", created: 1000, planId: "cohort", paymentIntent: "pi_1" };
 
@@ -124,6 +125,18 @@ describe("a seat held with the deposit, not open yet (founder, 2026-12-28)", () 
       "sub_pro",
       expect.objectContaining({ cancel_at: Date.parse(AT) / 1000, proration_behavior: "none" })
     );
+  });
+
+  it("keeps the moment the seat opened before the plan is ended", async () => {
+    m.cohortOpens = undefined;
+    m.planIds = ["cohort", "pro"];
+    m.deposits[0].program_id = NEXT_PROGRAMS[0].id;
+    m.cancel.mockImplementationOnce(async (id: string) => {
+      expect(m.deposits[0].opens_at).toBe(AT);
+      return { id, status: "canceled" };
+    });
+    await endReplacedPlans(STUDENT, SEAT);
+    expect(m.cancel).toHaveBeenCalledTimes(1);
   });
 
   it("ends a plan still running once the seat is open, one bought since included", async () => {

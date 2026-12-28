@@ -254,7 +254,7 @@ async function dates(now: number): Promise<Need[]> {
     title: a.name,
     detail: `Moved the SAT to ${satDay(a.date)}. ${proUntilNote(a)}`,
     at: a.at,
-    late: a.over,
+    late: a.over && !a.hours,
     userId: a.userId,
     date: a.date,
   }));

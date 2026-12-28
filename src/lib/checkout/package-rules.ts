@@ -394,11 +394,11 @@ export async function endReplacedPlans(
   // a Cohort seat that opens later: Pro goes on until then, and a plan still on ends as a kept one does
   if (paid.planId === "cohort") {
     const seat = await getPlan(studentClerkId, undefined, undefined, PAID_ONLY);
-    if (seat.cohortOpens) {
+    if (seat.cohortOpens)
       await record(KEPT_SOURCE, paid.id, "plan-kept", { student: studentClerkId });
-      await syncProWithCohort(studentClerkId);
-      return [];
-    }
+    // for a seat open now, its moment is kept before the plan ends
+    await syncProWithCohort(studentClerkId);
+    if (seat.cohortOpens) return [];
   }
   // "after the purchase" is judged against when it was paid (a checkout can wait a day before it is)
   const paidAt = payment.paidAt ?? paid.created;

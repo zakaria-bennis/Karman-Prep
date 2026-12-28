@@ -24,7 +24,7 @@ export async function depositLine(input: {
   now?: Date;
 }): Promise<string | null> {
   const opening = openingOf(
-    { paidInFull: false, startDay: programStartDay(input.programId) },
+    { paidInFull: false, startDay: programStartDay(input.programId), opensAt: null },
     input.now ?? new Date()
   );
   if (opening.open) return null;

@@ -1,8 +1,9 @@
 // ============================================================
 // When a Cohort seat opens (founder, 2026-12-28: "Two weeks before class. A deposit alone opens Pro two
 // weeks before the first class. Paid in full still opens at once."). Worked out from the student's class
-// each time the plan is read, never stored, so a class that moves moves the opening. Only a deposit sold
-// on these terms has a row (cohort-deposits.ts); every other seat is open from the start.
+// each time the plan is read, so a class that moves before the opening moves it. The moment is kept too, and
+// once it has come the seat stays open, whatever the class does after. Only a deposit sold on these terms has
+// a row (cohort-deposits.ts); every other seat is open from the start.
 // Pure, safe anywhere.
 // ============================================================
 import { DEPOSIT_OPENS, MARCH_PROGRAM, NEXT_PROGRAMS, NOT_RUNNING } from "@/lib/marketing/offer";
@@ -20,6 +21,8 @@ export interface DepositSeat {
   paidInFull: boolean;
   /** The first class day (YYYY-MM-DD); null while no class is settled. */
   startDay: string | null;
+  /** The opening as it was last kept (ISO, keepOpenings); null before a day is known. */
+  opensAt: string | null;
 }
 /** The deposits sold on these terms, by the grant's `source_ref`. */
 export type DepositSeats = Readonly<Record<string, DepositSeat>>;
@@ -90,6 +93,8 @@ export function openingOf(
   now: Date
 ): { open: true } | { open: false; at: string | null } {
   if (!seat || seat.paidInFull) return { open: true };
+  // it has opened: it stays open
+  if (seat.opensAt && Date.parse(seat.opensAt) <= now.getTime()) return { open: true };
   const at = opensOn(seat.startDay);
   if (at && at.getTime() <= now.getTime()) return { open: true };
   return { open: false, at: at?.toISOString() ?? null };

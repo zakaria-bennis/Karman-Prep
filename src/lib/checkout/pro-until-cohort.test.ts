@@ -116,6 +116,19 @@ describe("keeping a Pro plan in step with the seat", () => {
     expect(m.retrieve).not.toHaveBeenCalled();
   });
 
+  it("keeps the opening moment, after the plan's end is set", async () => {
+    m.update.mockRejectedValueOnce(new Error("Synthetic Stripe failure"));
+    await syncProWithCohort(STUDENT);
+    expect(m.deposits[0].opens_at).toBeUndefined();
+    await syncProWithCohort(STUDENT);
+    expect(m.deposits[0].opens_at).toBe(AT);
+    // a student with no plan to end, too
+    m.subs = [];
+    m.deposits[0].opens_at = null;
+    await syncProWithCohort(STUDENT);
+    expect(m.deposits[0].opens_at).toBe(AT);
+  });
+
   it("never throws: the founder hears when an end could not be set", async () => {
     m.update.mockRejectedValueOnce(new Error("Synthetic Stripe failure"));
     await expect(syncProWithCohort(STUDENT)).resolves.toBeUndefined();

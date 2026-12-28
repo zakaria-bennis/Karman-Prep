@@ -14,7 +14,7 @@ import {
   saveSatDates,
 } from "@/lib/student/sat-dates";
 import { proUntilLine } from "@/lib/plans/keep-pro-words";
-import { ownDateAsk } from "@/lib/student/keep-pro-open";
+import { dateAskWithHours } from "@/lib/student/keep-pro-open";
 import { ownStudent, viewedStudent, type Failure } from "./own-student";
 import { emptySchema } from "./settings-schemas";
 
@@ -25,7 +25,7 @@ const datesSchema = z.object({ dates: z.array(z.string().regex(DAY)).max(MAX_SAT
 type Dates = { ok: true; chosen: string[]; next: string | null; pro: string | null };
 
 const proLine = async (clerkId: string): Promise<string | null> => {
-  const ask = await ownDateAsk(clerkId).catch((e: unknown) => {
+  const ask = await dateAskWithHours(clerkId).catch((e: unknown) => {
     console.error("[sat-dates] how long Pro stays open was not read:", e);
     return null;
   });

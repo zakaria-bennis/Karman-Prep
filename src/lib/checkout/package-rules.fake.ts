@@ -118,6 +118,7 @@ export function table(name: string) {
       if (update) {
         for (const r of rows()) {
           if ("cancel_at" in update) r.cancel_at = update.cancel_at;
+          if ("opens_at" in update) r.opens_at = update.opens_at;
           if ("status" in update)
             m.updates.push({ id: String(r.stripe_subscription_id), status: String(update.status) });
         }

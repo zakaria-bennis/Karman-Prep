@@ -15,11 +15,12 @@ export interface ProUntil {
   until: string;
   /** That day is over. */
   over: boolean;
+  /** Some of their Private hours are left, which keep Pro open by themselves. */
+  hours: boolean;
 }
 
-/** Said to the student under their dates. `hours`: some of their Private hours are left, which keep Pro
- *  open by themselves. `tutor`: they have a tutor to ask (Private). */
-export function proUntilLine(p: ProUntil & { hours: boolean; tutor: boolean }): string {
+/** Said to the student under their dates. `tutor`: they have a tutor to ask (Private). */
+export function proUntilLine(p: ProUntil & { tutor: boolean }): string {
   const who = p.tutor ? "Your tutor or Karman" : "Karman";
   const day = satDay(p.until);
   if (p.hours)
@@ -33,5 +34,11 @@ export function proUntilLine(p: ProUntil & { hours: boolean; tutor: boolean }): 
 export const KEEP_PRO = "Keep Pro open";
 
 /** Under the student's name, for the tutor and the admin. */
-export const proUntilNote = (p: ProUntil) =>
-  `Pro ${p.over ? "was" : "stays"} open until ${satDay(p.until)}`;
+export function proUntilNote(p: ProUntil): string {
+  const day = satDay(p.until);
+  if (p.hours)
+    return p.over
+      ? "Pro stays open while they have hours left"
+      : `Pro stays open until ${day}, and while they have hours left`;
+  return `Pro ${p.over ? "was" : "stays"} open until ${day}`;
+}

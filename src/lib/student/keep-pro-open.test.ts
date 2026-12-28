@@ -12,7 +12,7 @@ vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => m.db.client }
 vi.mock("@/lib/checkout/package-rules", () => ({ endKeptPlans: m.end }));
 
 import { supabasePlanDataSource } from "@/lib/plans/supabase-source";
-import { dateAskOf, dateAsks, keepProOpen, ownDateAsk } from "./keep-pro-open";
+import { dateAskOf, dateAsks, keepProOpen, dateAskWithHours } from "./keep-pro-open";
 
 const NOW = "2027-02-01T18:00:00Z";
 const [MAR, MAY, JUN] = ["2027-03-06", "2027-05-01", "2027-06-05"];
@@ -87,6 +87,7 @@ describe("the SAT dates waiting for a yes", () => {
         until: MAY,
         over: false,
         tutor: true,
+        hours: true,
         at: "2027-01-20T00:00:00Z",
       },
     ]);
@@ -128,8 +129,8 @@ describe("the SAT dates waiting for a yes", () => {
   });
 
   it("the student's own line knows about their hours", async () => {
-    expect(await ownDateAsk("ava")).toMatchObject({ until: MAY, hours: expect.any(Boolean) });
-    expect(await ownDateAsk("ben")).toBeNull();
+    expect(await dateAskWithHours("ava")).toMatchObject({ until: MAY, hours: expect.any(Boolean) });
+    expect(await dateAskWithHours("ben")).toBeNull();
   });
 });
 
@@ -148,6 +149,15 @@ describe("the words", () => {
     expect(proUntilLine({ ...base, hours: true, over: true })).toBe(
       "Your new date is saved. Pro stays open for as long as you have hours left. Your tutor or Karman can keep it going after that."
     );
+  });
+  it("tell the tutor and the admin the same, hours left included", () => {
     expect(proUntilNote(base)).toBe("Pro stays open until May 1");
+    expect(proUntilNote({ ...base, over: true })).toBe("Pro was open until May 1");
+    expect(proUntilNote({ ...base, hours: true })).toBe(
+      "Pro stays open until May 1, and while they have hours left"
+    );
+    expect(proUntilNote({ ...base, hours: true, over: true })).toBe(
+      "Pro stays open while they have hours left"
+    );
   });
 });

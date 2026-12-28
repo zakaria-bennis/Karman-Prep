@@ -93,7 +93,7 @@ export const POST = withWebhookInstrumentation(
           if (await onInstallmentsChange(sent.id)) break;
           // Stripe's plan as it is now, not as this event saw it: events arrive out of order, and a
           // late older one must never put a newer plan back to an older one (review of PR 406, 2026-12-17)
-          let sub = await stripe.subscriptions.retrieve(sent.id);
+          let sub: Stripe.Subscription = await stripe.subscriptions.retrieve(sent.id);
           let parsed = subscriptionRow(sub);
           // No retry helps a subscription made outside our flow: acknowledge it.
           if (!parsed) break;
@@ -114,8 +114,8 @@ export const POST = withWebhookInstrumentation(
             }
           }
 
-          // a card has one free trial: one that had it before pays now (billing/one-trial.ts, which never
-          // throws), and the plan is saved as it then stands
+          // a card has one free trial: one that had it before pays now (billing/one-trial.ts), and the plan
+          // is saved as it then stands
           sub = await oneTrialPerCard(sub);
           parsed = subscriptionRow(sub) ?? parsed;
 

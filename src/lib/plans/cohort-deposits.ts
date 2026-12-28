@@ -13,6 +13,7 @@ import { readAccount } from "@/lib/auth/account-read";
 import {
   DEPOSIT_TERMS,
   openingOf,
+  opensOn,
   programStartDay,
   seatClassOf,
   seatStartDay,
@@ -32,6 +33,8 @@ export interface DepositRow {
   start_day: string | null;
   paid_at: string;
   paid_in_full_at: string | null;
+  /** When the seat opens; unchanged once that moment has come. */
+  opens_at: string | null;
 }
 
 const soldFor = (r: DepositRow) => ({ programId: r.program_id, startDay: r.start_day });
@@ -53,7 +56,9 @@ export async function depositRows(
   const rows = await readAccount(async () => {
     const read = await client
       .from(TABLE)
-      .select("checkout_session_id, program_id, cohort_id, start_day, paid_at, paid_in_full_at")
+      .select(
+        "checkout_session_id, program_id, cohort_id, start_day, paid_at, paid_in_full_at, opens_at"
+      )
       .in("checkout_session_id", sessions);
     return noTable(read.error) ? { data: [], error: null } : read;
   });
@@ -69,6 +74,7 @@ export async function keepDeposit(
 ): Promise<void> {
   const meta = session.metadata;
   if (meta?.opens !== DEPOSIT_TERMS.opens || meta.term !== "installments") return;
+  const startDay = programStartDay(meta.programId);
   const { error } = await db()
     .from(TABLE)
     .upsert(
@@ -76,7 +82,8 @@ export async function keepDeposit(
         checkout_session_id: session.id,
         program_id: meta.programId ?? null,
         cohort_id: meta.cohort_id ?? null,
-        start_day: programStartDay(meta.programId),
+        start_day: startDay,
+        opens_at: opensOn(startDay)?.toISOString() ?? null,
         paid_at: paidAt.toISOString(),
       },
       { onConflict: "checkout_session_id", ignoreDuplicates: true }
@@ -140,13 +147,11 @@ async function firstSessionOf(client: SupabaseClient, classId: string): Promise<
   return rows?.[0]?.scheduled_start ?? null;
 }
 
-/** The deposits behind a student's Cohort grants, with each one's first class day (PlanDataSource). */
-export async function depositSeats(
+async function seatsOf(
   client: SupabaseClient,
   clerkId: string,
-  refs: readonly string[]
+  rows: readonly DepositRow[]
 ): Promise<DepositSeats> {
-  const rows = await depositRows(refs, client);
   if (!rows.length) return {};
   const classes = await classesOf(client, clerkId);
   const seats: Record<string, DepositSeat> = {};
@@ -159,9 +164,45 @@ export async function depositSeats(
     seats[r.checkout_session_id] = {
       paidInFull: r.paid_in_full_at !== null,
       startDay: seatStartDay(soldFor(r), placed),
+      opensAt: r.opens_at ?? null,
     };
   }
   return seats;
+}
+
+/** The deposits behind a student's Cohort grants, with each one's first class day (PlanDataSource). */
+export async function depositSeats(
+  client: SupabaseClient,
+  clerkId: string,
+  refs: readonly string[]
+): Promise<DepositSeats> {
+  return seatsOf(client, clerkId, await depositRows(refs, client));
+}
+
+/** Keeps when each of a student's seats opens, in step with their class until that moment comes; from then
+ *  on it never changes, so a seat that opened stays open. Safe to repeat. Throws when it cannot be kept. */
+export async function keepOpenings(
+  clerkId: string,
+  rows: readonly DepositRow[],
+  now = new Date()
+): Promise<void> {
+  const ahead = rows.filter(
+    (r) => !r.paid_in_full_at && !(r.opens_at && Date.parse(r.opens_at) <= now.getTime())
+  );
+  const client = db();
+  const seats = await seatsOf(client, clerkId, ahead);
+  for (const r of ahead) {
+    const at = opensOn(seats[r.checkout_session_id].startDay);
+    const kept = r.opens_at ?? null;
+    if ((at?.getTime() ?? null) === (kept && Date.parse(kept))) continue;
+    // only over the moment read above, so two loads at once never undo each other
+    const write = client
+      .from(TABLE)
+      .update({ opens_at: at?.toISOString() ?? null })
+      .eq("checkout_session_id", r.checkout_session_id);
+    const { error } = await (kept ? write.eq("opens_at", kept) : write.is("opens_at", null));
+    if (error) throw new Error(`the opening could not be kept: ${error.message}`);
+  }
 }
 
 /** When a reserved seat opens, before any class holds it: for the welcome page and the emails. Never
@@ -174,7 +215,11 @@ export async function seatOpening(
     const [row] = checkoutSessionId ? await depositRows([checkoutSessionId]) : [];
     if (!row) return { open: true };
     return openingOf(
-      { paidInFull: row.paid_in_full_at !== null, startDay: seatStartDay(soldFor(row), null) },
+      {
+        paidInFull: row.paid_in_full_at !== null,
+        startDay: seatStartDay(soldFor(row), null),
+        opensAt: row.opens_at,
+      },
       now
     );
   } catch (e) {
