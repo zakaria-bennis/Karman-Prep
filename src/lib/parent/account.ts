@@ -7,6 +7,7 @@ import "server-only";
  * turned into a parent.
  */
 import { currentUser } from "@clerk/nextjs/server";
+import { plainName } from "@/lib/marketing/lead-rules";
 import { accountEmail } from "@/lib/auth/account-email";
 import { getPlan } from "@/lib/plans";
 import { untypedAdmin, type UntypedAdmin } from "@/lib/school/db";
@@ -19,8 +20,8 @@ async function clerkProfile() {
     if (!u) return null;
     return {
       email: accountEmail(u),
-      firstName: u.firstName || null,
-      lastName: u.lastName || null,
+      firstName: plainName(u.firstName ?? "") || null,
+      lastName: plainName(u.lastName ?? "") || null,
       avatarUrl: u.imageUrl || null,
     };
   } catch {

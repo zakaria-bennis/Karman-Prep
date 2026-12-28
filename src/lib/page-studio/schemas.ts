@@ -1,5 +1,6 @@
 // Runtime checks for every Page Studio server action (src/app/studio/actions.ts).
 import { z } from "zod";
+import { okName, savedName } from "@/lib/marketing/lead-rules";
 import { pageById } from "./inventory";
 import { isSitePath, ONE_LINE } from "./site-path";
 
@@ -65,10 +66,14 @@ export const clientKeySchema = z.object({ clientKey: id });
 export const inviteSchema = z.object({
   firstName: z
     .string()
-    .trim()
-    .min(1, "Type their first name.")
-    .max(40, "Keep the name under 40 letters.")
-    .regex(/^[\p{L}\p{M}][\p{L}\p{M}' .-]*$/u, "Use letters only."),
+    .transform(savedName)
+    .pipe(
+      z
+        .string()
+        .min(1, "Type their first name.")
+        .max(40, "Keep the name under 40 letters.")
+        .refine(okName, "Use letters only.")
+    ),
 });
 
 export const helperIdSchema = z.object({ id });

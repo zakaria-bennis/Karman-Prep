@@ -9,6 +9,7 @@ import { STAGES, STAGE_LABEL, type Stage } from "@/lib/admin/crm/types";
 import { adb, rows } from "@/lib/admin/portal/db";
 import { adminPage } from "@/lib/admin/portal/guard";
 import { inboxOf, waitingCount } from "@/lib/admin/portal/inbox";
+import { plainName } from "@/lib/marketing/lead-rules";
 import { listFamilies } from "@/lib/parent/messages";
 import SearchBox from "../_portal/SearchBox";
 import {
@@ -117,7 +118,13 @@ export default async function LeadsPage({
   ) as Record<Stage, number>;
   const shown = contacts
     .filter((c) => (stageQ ? c.stage === stageQ : c.stage !== "enrolled" && c.stage !== "churned"))
-    .filter((c) => !q || `${c.name} ${c.email ?? ""}`.toLowerCase().includes(q))
+    .filter(
+      (c) =>
+        !q ||
+        plainName(`${c.name} ${c.email ?? ""}`)
+          .toLowerCase()
+          .includes(plainName(q))
+    )
     .sort((a, b) => (b.lastActivity ?? "").localeCompare(a.lastActivity ?? ""));
   // every parent conversation, read by the assistant or not (src/lib/admin/portal/inbox.ts)
   const inbox = inboxOf(families, triage);
