@@ -133,13 +133,16 @@ export function ExamModule({
   useMemo(() => {
     const again = seededFor.current === attemptKey;
     seededFor.current = attemptKey;
+    // a bookmark set or taken off since the last save is this device's too
+    const marks = again ? keptMarks(attemptKey) : {};
     const seeded: Record<string, Entry> = {};
     for (const q of module.questions) {
       const saved = module.saved[q.id];
       const mine = entries.current[q.id];
       // the same module again: what this device holds stays, and only a question it never touched
       // takes the server's copy (reliability sweep, 2026-12-09)
-      if (again && mine && (mine.answer !== null || mine.changes > 0 || mine.flagged)) {
+      const touched = mine && (mine.answer !== null || mine.changes > 0 || mine.flagged);
+      if (again && mine && (touched || q.id in marks)) {
         seeded[q.id] = mine;
         continue;
       }
@@ -365,7 +368,8 @@ export function ExamModule({
             const e = entries.current[item.questionId];
             if (!e) continue;
             e.seconds = Math.max(e.seconds, Math.round(item.activeMs / 1000));
-            e.flagged = item.marked;
+            // the bookmark is setMark's alone: a reload draws question 1 for a moment before its marks are
+            // known, and what is said of it as it is left would take its bookmark off
             // another device's fuller path is not replaced by an untouched one
             if (item.picks.length || item.crossed.length) e.path = examPathOf(item);
             dirty.current = true;
