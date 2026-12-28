@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  opening,
   printedLength,
   joined,
   mathOf,
@@ -9,6 +8,7 @@ import {
   slanted,
   startsWithNumeral,
 } from "./choice-words";
+import { opening } from "./choice-quote";
 
 describe("a choice brought up again", () => {
   it("knows when only the marks differ", () => {
@@ -86,6 +86,8 @@ it("knows a short choice that is all math", () => {
   expect(slanted("a = 2b²/7")).toBe(true);
   // a level line would run along the equals sign, or cover the minus sign after a single letter
   expect(slanted("t = 11")).toBe(true);
+  expect(slanted("k³(k + 12)")).toBe(true);
+  expect(slanted("fruit + vegetables")).toBe(false);
   expect(slanted("n ≤ 150")).toBe(true);
   expect(slanted("y(x-20)")).toBe(true);
   expect(slanted("semi-6 writers")).toBe(false);
@@ -144,6 +146,11 @@ it("counts no command of the math as a word of the choice", () => {
 });
 
 describe("the opening of a long choice", () => {
+  it("does not stop right before an unless", () => {
+    const claim =
+      "Nobody can tell whether the network of threads is what carries the sugar in any given forest unless every other path has been ruled out.";
+    expect(opening(claim)).toMatch(/given forest unless\b.*…$/);
+  });
   const long =
     "Both texts suggest that people act together when they are reminded of a shared cause.";
   it("ends between two words, with dots, and not on a loose one", () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { findQuote } from "@/lib/explanations/quotes";
-import { around, edged, reversal } from "./choice-quote";
+import { around, edged, opening, reversal } from "./choice-quote";
 
 describe("the words before a quoted piece", () => {
   it("keeps a not that belongs to the piece", () => {
@@ -99,6 +99,16 @@ describe("the words around the lit pieces of a long choice", () => {
       "The young ones swim up to the warm water right after hatching, whereas the ones of the south";
     expect(quote(`${short} do not.`, "right after hatching")).toMatch(/do not\.$/);
   });
+  it("leaves out a not that a but answers, whole", () => {
+    const choice =
+      "The best soup in this town is sold not at the market, the station, or the old hotel but at the small red house, which has no sign.";
+    const at = (words: string) => findQuote(choice, words)![0];
+    const { before } = around(choice, [at("The best soup"), at("at the small red house")], 90);
+    expect(before[1]).toMatch(/\u2026 $/);
+    expect(before[1]).not.toMatch(/\bnot\b|\bbut\b/);
+    expect(before[1]).toMatch(/in this town/);
+    expect(reversal("sold not at the market or the station but ")).toBe("");
+  });
   it("keeps a verb that turns the lit words around", () => {
     expect(reversal("than the small ones, but they avoid some of the ")).toBe("avoid some of the ");
     expect(reversal("The later drafts lacked ")).toBe("lacked ");
@@ -109,6 +119,25 @@ describe("the words around the lit pieces of a long choice", () => {
     ).toMatch(/^\u2026\u00a0If the water/);
     const math = `${"The slope of the first line is ".repeat(4)}\\(\\frac{1}{2}x + 3\\) or more`;
     expect(quote(math, "or more")).toBe("\u2026\u00a0or more");
+  });
+});
+
+describe("the start of a long choice", () => {
+  it("is never cut inside italics, in either way of storing them", () => {
+    const rest =
+      " is a book that many people have read since then, and they still talk about its end.";
+    for (const [on, off] of [
+      ["<i>", "</i>"],
+      ["[[i]]", "[[/i]]"],
+    ]) {
+      const row = opening(
+        `In the later years of the century, ${on}The Long Way Home by the Sea and Back${off}${rest}`,
+        50
+      );
+      expect(row.split(on)).toHaveLength(2);
+      expect(row.split(off)).toHaveLength(2);
+      expect(row).toMatch(/\u2026$/);
+    }
   });
 });
 

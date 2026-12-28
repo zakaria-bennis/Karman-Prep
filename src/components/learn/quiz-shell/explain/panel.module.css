@@ -93,7 +93,7 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0 12px;
+  gap: 6px 12px;
 }
 /* never broken inside the word: what stands beside it takes more lines, or goes under it */
 .head h4 {
@@ -258,8 +258,9 @@
   }
   :is(.left, .found) s[data-slant] {
     display: inline-block;
-    min-width: 1.3em;
-    text-align: center;
+    /* room for the line at both sides of a single digit, which stays under the digits of the other rows */
+    padding-inline: 0.35em;
+    margin-inline: -0.35em;
     background: linear-gradient(
       to top right,
       transparent calc(50% - 1px),
@@ -584,8 +585,11 @@
   .head {
     min-height: 44px;
   }
+  .head {
+    column-gap: 8px;
+  }
   .head h4 {
-    font-size: 22px;
+    font-size: 21px;
   }
   .body {
     gap: 14px;
@@ -596,6 +600,10 @@
     min-height: 40px;
     padding: 0 8px;
     font-size: 14px;
+  }
+  /* beside the title on one line, down to a phone of 375 */
+  .tray[data-tray="ways"] button {
+    padding: 0 6px;
   }
   /* too narrow for two columns: the reason has the whole width, under its line of work */
   .parts[data-math],

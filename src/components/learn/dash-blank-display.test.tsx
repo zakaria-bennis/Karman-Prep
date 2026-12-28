@@ -191,7 +191,7 @@ describe("ranges of years", () => {
       "the winter of 1980–81, 1914–1918, 1999–00"
     );
     for (const t of [
-      "PSR J1654-2335",
+      "PSR J1203-1540",
       "Form 990-15",
       "1995-1980",
       "1987-65",

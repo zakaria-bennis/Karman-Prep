@@ -111,28 +111,7 @@ export function tidy(words: string): string {
   return all;
 }
 
-/** The first words of a long choice, with dots for the rest. Never cut inside a piece of math or a tag. */
-export function opening(choice: string, most = 90): string {
-  if (printedLength(choice) <= most + 12) return choice;
-  let all = "";
-  for (const word of choice.split(/(?<=\s)/)) {
-    all += word;
-    const open = (a: RegExp, b: RegExp) =>
-      (all.match(a)?.length ?? 0) > (all.match(b)?.length ?? 0) ||
-      (a.source === b.source && (all.match(a)?.length ?? 0) % 2 > 0);
-    const inside =
-      open(/\\\(/g, /\\\)/g) ||
-      open(/<\w[^>]*>/g, /<\/\w+>/g) ||
-      open(/\$/g, /\$/g) ||
-      /<[^>]*$/.test(all);
-    if (printedLength(all) >= most && !inside) break;
-  }
-  return all.trimEnd() === choice.trimEnd()
-    ? choice
-    : `${tidy(all.trimEnd().replace(/\.$/, ""))}\u00a0…`;
-}
-
-/** How long a choice is on the page: "\\left(0, -\\frac{16}{3}\\right)" is a short one, and the marks of italics
+/** How long a choice is on the page: "\\left(1, \\frac{2}{9}\\right)" is a short one, and the marks of italics
  *  are not printed. */
 export const printedLength = (choice: string): number =>
   withoutTags(choice)
@@ -142,7 +121,7 @@ export const printedLength = (choice: string): number =>
     .replace(/\\[a-zA-Z]+/g, "x")
     .replace(/[{}$^_]/g, "").length;
 
-/** A minus or an equals sign or a fraction disappears under a level line, so the line runs from corner to corner. */
+/** A plus, a minus or an equals sign or a fraction disappears under a level line, so the line runs from corner to corner. */
 export const slanted = (stored: string): boolean => {
   const words = stored.trim().replace(/^(?:\$|\\\()\s*|\s*(?:\$|\\\))$/g, "");
   return (
@@ -150,7 +129,7 @@ export const slanted = (stored: string): boolean => {
     /^(?:[-−]\s?\d.{0,12}|\d|11+|[IVX]{1,3}(?: only|(?:,? and)? [IVX].{0,14})?)$/.test(words) ||
     (printedLength(words) < 40 &&
       (/\\d?frac|[\p{L}\d)}²³]\s?\/\s?[\p{L}\d(]/u.test(words) ||
-        /[=<>≤≥]|\\[lg]eq?\b|(?:^|[^\p{L}]|(?<!\p{L})[a-z])[-−]\s?[\d.a-z\\(]/u.test(words)) &&
+        /[=<>≤≥+]|\\[lg]eq?\b|(?:^|[^\p{L}]|(?<!\p{L})[a-z])[-−]\s?[\d.a-z\\(]/u.test(words)) &&
       !/\p{L}{4}/u.test(withoutCommands(words)))
   );
 };

@@ -23,13 +23,12 @@ import {
   joined,
   mathOf,
   onlyMarksDiffer,
-  opening,
   printedLength,
   shortMath,
   slanted,
   startsWithNumeral,
 } from "./choice-words";
-import { around, edged } from "./choice-quote";
+import { around, edged, opening } from "./choice-quote";
 import { onlySums } from "./only-sums";
 import { WholeChoice } from "./WholeChoice";
 import { useShellMotion } from "../motion";
@@ -358,6 +357,8 @@ function Left({ e, stop }: { e: Explained; stop: number }) {
         }
         // a sentence stays readable when it is out: it only steps back, as its card in the question does
         const inFull = full || twice(at);
+        // "There is no solution." among numbers is crossed out as the numbers are
+        const crossed = gone && !marks && choices.some((c) => shortMath(c.choice_text));
         const told = inFull ? [] : quoted(letter);
         return (
           <span
@@ -369,7 +370,13 @@ function Left({ e, stop }: { e: Explained; stop: number }) {
           >
             <b>{letter}</b>
             {inFull ? (
-              <WholeChoice text={choice_text} math={math} pieces={litIn(letter)} marks={marks} />
+              <WholeChoice
+                text={choice_text}
+                math={math}
+                pieces={litIn(letter)}
+                crossed={crossed}
+                marks={marks}
+              />
             ) : told.length ? (
               <Quoted choice={choice_text} told={told} />
             ) : (

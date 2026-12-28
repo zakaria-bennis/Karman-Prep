@@ -90,7 +90,7 @@ export function italicsOf(question: readonly (string | null | undefined)[]): str
   const spokenOf =
     terms.length > 1 ? terms : terms.filter((t) => t.startsWith("-") || times(question, t) > 1);
   return all.filter(
-    // "Molloy", and "24 Hours of a Woman's Life"
+    // "Emma", and "24 Hours at Sea"
     (t) => (/^(?:\d+:? )?\p{Lu}/u.test(t) && t.length > 2 && !both(t)) || spokenOf.includes(t)
   );
 }

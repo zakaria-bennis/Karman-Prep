@@ -20,7 +20,14 @@ export function reversal(gap: string): string {
   // "Instructions Not Included" is a title; a sentence, a line of verse or a quotation may begin with "Not"
   const title =
     from > 0 && /^\p{Lu}/u.test(near.slice(from)) && !/[/“"‘]\s*$/.test(near.slice(0, from));
-  return from < 0 || title ? "" : near.slice(from);
+  return from < 0 || title || answered(gap) !== null ? "" : near.slice(from);
+}
+
+/** "is sold not at A, B, or C but [at D]": what stands before the "not", which the lit
+ *  words do not share. Null where no "but" answers a "not". */
+function answered(gap: string): string | null {
+  const denied = /[$\\]/.test(gap) ? null : /\bnot\b[^.!?;]*\sbut(?: rather)?\s+$/.exec(gap);
+  return denied && gap.slice(0, denied.index);
 }
 
 type Span = { start: number; end: number };
@@ -87,6 +94,29 @@ function cutAt(words: string, all: string): string {
   return whole.replace(/[,;:]$/, "");
 }
 
+/** The first words of a long choice, with dots for the rest. Never cut inside a piece of math or a tag,
+ *  nor right before a "not" or an "unless". */
+export function opening(choice: string, most = 90): string {
+  if (printedLength(choice) <= most + 12) return choice;
+  let all = "";
+  for (const word of choice.split(/(?<=\s)/)) {
+    all += word;
+    const open = (a: RegExp, b: RegExp) =>
+      (all.match(a)?.length ?? 0) > (all.match(b)?.length ?? 0) ||
+      (a.source === b.source && (all.match(a)?.length ?? 0) % 2 > 0);
+    const inside =
+      open(/\\\(/g, /\\\)/g) ||
+      open(/<\w[^>]*>/g, /<\/\w+>/g) ||
+      open(/\[\[\w+\]\]/g, /\[\[\/\w+\]\]/g) ||
+      open(/\$/g, /\$/g) ||
+      /<[^>]*$/.test(all);
+    if (printedLength(all) >= most && !inside) break;
+  }
+  return all.trimEnd() === choice.trimEnd()
+    ? choice
+    : `${cutAt(all.trimEnd().replace(/\.$/, ""), choice)}\u00a0…`;
+}
+
 /** The mark that closes a quotation right after a lit piece, with the period or comma in front of it. */
 const closing = (gap: string) => gap.match(/^[.,;:]?["\u201D]/)?.[0] ?? "";
 
@@ -119,7 +149,8 @@ export function around(choice: string, pieces: readonly Span[], most = 110) {
     const more = near(gaps[i], left, "start");
     left -= more.length;
     if (more === gaps[i]) return more;
-    const start = cutAt(more, gaps[i]);
+    const first = answered(gaps[i]);
+    const start = first === null ? cutAt(more, gaps[i]) : tidy(more.slice(0, first.length));
     return `${start}${start ? words.slice(closing(gaps[i]).length) : words}`;
   });
   return {
