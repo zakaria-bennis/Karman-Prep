@@ -52,7 +52,8 @@ export type SetItem = {
 
 /** What stands in the three tables, only the parts that are written. */
 export type State = { row: Json; choices: Record<string, Json>; key: Key | null };
-export type Move = { id: string; from: State; to: State };
+/** `stale`: the seal did not hold before, so no reader gave the question to students. */
+export type Move = { id: string; from: State; to: State; stale?: true };
 export type Planned = {
   outcome: "write";
   id: string;
@@ -257,7 +258,9 @@ export function planQuestion(
   item: SetItem,
   live: Live | null,
   batch: string,
-  at: string
+  at: string,
+  /** The text was changed after its approval and has been solved again since: make a new seal. */
+  reseal = false
 ): Planned | Skipped {
   const waiting = item.repairs.filter((r) => !r.live);
   const sure = waiting.filter((r) => r.sure);
@@ -298,7 +301,8 @@ export function planQuestion(
     return skip("the answer list did not match before", (e as Error).message);
   }
   const seal = sealOf(raw);
-  if (seal !== null && seal !== catalogQuestionPayloadHash(whole(live)))
+  const stale = seal !== null && seal !== catalogQuestionPayloadHash(whole(live));
+  if (stale && !reseal)
     return skip("the seal did not match before", "the site leaves this question out already");
 
   // the repairs, on copies
@@ -351,6 +355,7 @@ export function planQuestion(
   if (wrong) return skip("would not be served", wrong);
 
   const notes: string[] = [];
+  if (stale) notes.push("gets a new seal: students are given it again");
   if (unsure) notes.push("goes in without a repair that is not sure");
   if (live.row.figure_svg != null) notes.push("has an SVG figure the set never saw");
   if (answers && !isDeepStrictEqual([...answers].sort(), [...(item.accepted ?? [])].sort()))
@@ -360,7 +365,7 @@ export function planQuestion(
     outcome: "write",
     id: item.id,
     set: item.set,
-    move: moveBetween(item.id, live, after),
+    move: { ...moveBetween(item.id, live, after), ...(stale ? { stale } : {}) },
     sealed: seal !== null,
     answers: answers !== undefined && after.row.question_text !== live.row.question_text,
     repairs: sure.length,

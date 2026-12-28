@@ -26,6 +26,7 @@ const options = z
       .optional(),
     out: z.string().optional(),
     write: z.boolean(),
+    reseal: z.boolean(),
     batch: z
       .string()
       .regex(/^[a-z0-9][a-z0-9-]{2,60}$/, "small letters, digits and dashes")
@@ -37,6 +38,7 @@ const options = z
       .optional(),
   })
   .refine((o) => o.folder || o.undo, "name the explanations folder, or --undo <backup folder>")
+  .refine((o) => !o.reseal || (o.ids && !o.undo), "--reseal needs the questions, by --ids-file")
   .superRefine((o, ctx) => {
     if (!o.write) return;
     const need = (ok: unknown, message: string) => {
@@ -65,10 +67,11 @@ const FLAGS: Record<string, string> = {
 
 /** The command line. Anything unknown, doubled or missing is refused: nothing is guessed. */
 export function parseArgs(argv: string[], file = (p: string) => readFileSync(p, "utf8")): Options {
-  const got: Json = { write: false };
+  const got: Json = { write: false, reseal: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--write") got.write = true;
+    else if (a === "--reseal") got.reseal = true;
     else if (FLAGS[a]) {
       const value = argv[++i];
       if (!value || value.startsWith("--")) throw new Error(`${a}: a value is missing`);
@@ -141,7 +144,7 @@ const backupSchema = z.object({
   questions: z.array(
     z.object({
       before: z.object({ row: json, choices: z.array(json), keys: z.array(key) }),
-      move: z.object({ id: uuid, from: state, to: state }),
+      move: z.object({ id: uuid, from: state, to: state, stale: z.literal(true).optional() }),
     })
   ),
 });
@@ -149,4 +152,4 @@ export const readBackup = (dir: string): Backup =>
   backupSchema.parse(read(join(dir, BACKUP_FILE))) as Backup;
 
 /** Backwards: from what was written to what was there. */
-export const backwards = (m: Move): Move => ({ id: m.id, from: m.to, to: m.from });
+export const backwards = (m: Move): Move => ({ ...m, from: m.to, to: m.from });
