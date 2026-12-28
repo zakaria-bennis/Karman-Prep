@@ -102,14 +102,20 @@ export default function CommandBar({
   const [at, setAt] = useState(0);
   const [pending, start] = useTransition();
   const input = useRef<HTMLInputElement>(null);
+  const shut = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (!open) return;
     setQ("");
     setFound([]);
     setAt(0);
+    const from = document.activeElement;
     const t = window.setTimeout(() => input.current?.focus(), 30);
-    return () => window.clearTimeout(t);
+    return () => {
+      window.clearTimeout(t);
+      // closed: the keyboard is back where it was
+      if (from instanceof HTMLElement && from.isConnected) from.focus({ preventScroll: true });
+    };
   }, [open]);
 
   /* people, schools and classes, asked of the server a moment after typing stops */
@@ -157,9 +163,16 @@ export default function CommandBar({
     } else if (e.key === "Enter" && choices[at]) {
       e.preventDefault();
       go(choices[at].href);
-    } else if (e.key === "Escape") {
-      close();
     }
+  };
+  /* anywhere in the bar: Escape closes it, and Tab stays in it, between the field and Close (the
+     choices are reached with the arrows) */
+  const stay = (e: React.KeyboardEvent) => {
+    if (e.key === "Escape") return close();
+    if (e.key !== "Tab") return;
+    e.preventDefault();
+    const other = document.activeElement === input.current ? shut : input;
+    other.current?.focus();
   };
 
   let lastGroup = "";
@@ -179,6 +192,7 @@ export default function CommandBar({
             role="dialog"
             aria-modal="true"
             aria-label="Find"
+            onKeyDown={stay}
             initial={still ? false : { opacity: 0, y: -12, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -8, transition: { duration: 0.12 } }}
@@ -213,7 +227,7 @@ export default function CommandBar({
                 spellCheck={false}
               />
               {pending && <span className={cb.busy} aria-label="Searching" />}
-              <button type="button" className={cb.esc} onClick={close}>
+              <button ref={shut} type="button" className={cb.esc} onClick={close}>
                 Close
               </button>
             </div>
@@ -232,6 +246,7 @@ export default function CommandBar({
                       id={`find-${c.key}`}
                       type="button"
                       role="option"
+                      tabIndex={-1}
                       aria-selected={i === at}
                       className={cb.choice}
                       onMouseMove={() => setAt(i)}
