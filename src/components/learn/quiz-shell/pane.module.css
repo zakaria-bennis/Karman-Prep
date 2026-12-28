@@ -440,11 +440,11 @@
 }
 /* ruled out by a step of the explanation: the card steps back whole, its letter and frame too */
 .tableChoice[data-ruled-out] {
-  opacity: 0.45;
+  opacity: 0.4;
   transition: opacity 300ms ease;
 }
 .tableChoice[data-ruled-out="now"] {
-  opacity: 0.85;
+  opacity: 0.55;
 }
 .tableChoice[data-ruled-out] > * {
   opacity: 1 !important;

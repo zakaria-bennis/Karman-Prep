@@ -1,13 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  printedLength,
-  joined,
-  mathOf,
-  onlyMarksDiffer,
-  shortMath,
-  slanted,
-  startsWithNumeral,
-} from "./choice-words";
+import { printedLength, mathOf, onlyMarksDiffer, shortMath } from "./choice-words";
 import { opening } from "./choice-quote";
 
 describe("a choice brought up again", () => {
@@ -24,32 +16,11 @@ describe("a choice brought up again", () => {
     expect(mathOf("I", "I and II only")).toBeNull();
     expect(mathOf("the sum", "$x$")).toBeNull();
   });
-  it("draws the line from corner to corner through a minus sign or a fraction", () => {
-    expect(slanted("$-204$")).toBe(true);
-    expect(slanted("$\\frac{1}{2}$")).toBe(true);
-    expect(slanted("$17\\pi$")).toBe(false);
-    // long only as it is stored
-    expect(slanted("\\(f(x) = -\\frac{1}{6}x + \\frac{3{,}925}{6}\\)")).toBe(true);
-    expect(slanted("well-known writers")).toBe(false);
-  });
-});
-
-it("prints pieces that stand side by side without dots between them", () => {
-  expect(joined("8 … years after … 2008", "The population $8$ years after $2008$")).toBe(
-    "8 years after 2008"
-  );
-  expect(joined("from … to", "from an eagle to five volcanoes")).toBe("from … to");
-  expect(mathOf("12m^2", "$12m^2+36$")).toBe("12m^2");
 });
 
 it("sets math that stands inside a sentence as math", () => {
   expect(mathOf("x+6", "The first line is $y = x+6$ and the second is $y = 2x$.")).toBe("x+6");
   expect(mathOf("the first", "The first line is $y = x+6$.")).toBeNull();
-});
-
-it("knows a fraction that is typed with a slash", () => {
-  expect(slanted("460y/x")).toBe(true);
-  expect(slanted("either/or")).toBe(false);
 });
 
 it("prints a math choice whole when it is quoted in pieces", () => {
@@ -72,8 +43,6 @@ it("reads a title in italics as words, not as math", () => {
 it("sees a minus sign wherever it stands", () => {
   expect(onlyMarksDiffer(["(6)(4)", "(7)(3)", "(-7)(3)", "(-3)(13)"])).toBe(false);
   expect(onlyMarksDiffer(["mid-1914,", "mid-1914", "mid-1914;", "mid-1914:"])).toBe(true);
-  expect(slanted("−5 only")).toBe(true);
-  expect(slanted("-12")).toBe(true);
 });
 
 it("knows a short choice that is all math", () => {
@@ -83,15 +52,6 @@ it("knows a short choice that is all math", () => {
   expect(shortMath("I, II, and III")).toBe(true);
   expect(shortMath("x < w")).toBe(true);
   expect(shortMath("<i>It</i> is")).toBe(false);
-  expect(slanted("a = 2b²/7")).toBe(true);
-  // a level line would run along the equals sign, or cover the minus sign after a single letter
-  expect(slanted("t = 11")).toBe(true);
-  expect(slanted("k³(k + 12)")).toBe(true);
-  expect(slanted("fruit + vegetables")).toBe(false);
-  expect(slanted("n ≤ 150")).toBe(true);
-  expect(slanted("y(x-20)")).toBe(true);
-  expect(slanted("semi-6 writers")).toBe(false);
-  expect(slanted("\\(a = 2b^{2}/7\\)")).toBe(true);
   // three letters side by side in math are a product, not a word
   expect(shortMath("$\\frac{prs}{rs+ps+pr}$")).toBe(true);
   expect(shortMath("$12\\text{ feet}$")).toBe(false);
@@ -110,24 +70,12 @@ it("knows punctuation among words that hold a number", () => {
   ).toBe(true);
 });
 
-it("slants the line through a lone digit and through Roman numerals", () => {
-  for (const words of ["1", "11", "II", "I only", "I and II"]) expect(slanted(words)).toBe(true);
-  for (const words of ["12", "Incas", "If only"]) expect(slanted(words)).toBe(false);
-});
-
-it("does not cross out the apostrophe in question", () => {
+it("knows that only the apostrophe is in question", () => {
   expect(onlyMarksDiffer(["there", "it's", "their", "they're"])).toBe(true);
   expect(onlyMarksDiffer(["was", "were", "is", "has been"])).toBe(false);
 });
 
-it("knows Roman numerals from a function named V", () => {
-  for (const words of ["I only", "II or III", "I is sufficient, but II is not."])
-    expect(startsWithNumeral(words)).toBe(true);
-  for (const words of ["V(t)= 240(1.1t)", "V (x) = 12x", "Incas", "12"])
-    expect(startsWithNumeral(words)).toBe(false);
-});
-
-it("does not cross out Roman numerals", () => {
+it("knows Roman numerals from words", () => {
   expect(onlyMarksDiffer(["I only", "II only", "I and II", "Neither I nor II"])).toBe(true);
 });
 
@@ -142,7 +90,6 @@ it("counts no command of the math as a word of the choice", () => {
   const system = (a: string, b: string) => `$\\begin{cases} x ${a} 3 \\\\ y ${b} 5 \\end{cases}$`;
   const four = [system("<", ">"), system("<", "<"), system(">", "<"), system(">", ">")];
   expect(onlyMarksDiffer(four)).toBe(false);
-  expect(slanted(four[0])).toBe(true);
 });
 
 describe("the opening of a long choice", () => {

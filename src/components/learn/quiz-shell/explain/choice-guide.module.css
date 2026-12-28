@@ -59,24 +59,13 @@
     background: color-mix(in srgb, var(--quiz-text) 6%, transparent);
   }
 }
-/* ruled out: it steps back, and is crossed out once nothing on it is being read */
+/* ruled out: it turns gray, and nothing else (founder, Dec 27: no line through a choice) */
 :global([data-ruled-out]) > :not(.tapper) {
-  opacity: 0.45;
+  opacity: 0.4;
   transition: opacity 300ms ease;
 }
 :global([data-ruled-out="now"]) > :not(.tapper) {
-  opacity: 0.85;
-}
-/* beside choices with a class name, one without a class (a description) is crossed out like the rest */
-:has(> * > :global([data-choice-kind]))
-  > :global([data-ruled-out="before"])
-  :global([data-choice-words]) {
-  text-decoration: line-through;
-  text-decoration-thickness: 2px;
-}
-/* the space a line ends on is not crossed out with it */
-:global([data-ruled-out="before"]) :global([data-choice-words]) > span {
-  white-space: pre-line !important;
+  opacity: 0.55;
 }
 @media (prefers-reduced-motion: reduce) {
   :global([data-ruled-out]) > :not(.tapper) {

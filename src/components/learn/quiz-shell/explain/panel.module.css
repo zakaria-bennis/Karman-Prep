@@ -215,58 +215,18 @@
     margin-top: 6px;
     font-size: 15px;
   }
-  .left [data-out] {
-    opacity: 0.62;
-  }
-  /* words that are lit in a color are read before the choice is let go */
-  .found [data-out] {
-    opacity: 0.85;
-  }
-  .found [data-out][data-sentence] {
-    opacity: 0.66;
+  /* ruled out: it turns gray, and nothing else; the words that fail keep their red */
+  :is(.left, .found) [data-out] {
+    color: color-mix(in srgb, var(--quiz-text) 45%, transparent);
   }
   /* a sentence begins beside its letter, not beside its middle */
   .found > [data-sentence] {
     align-items: start;
     line-height: 1.4;
   }
-  /* quoted words are there to be read: their red says enough without a line through them */
-  .found [data-sentence] .tinted:is([data-tint="no"], [data-tint="bad"]):not([data-slant]) {
-    text-decoration: none;
-  }
   .left [data-right],
   .found [data-right] > b {
     color: var(--quiz-correct, #22c36b);
-  }
-  :is(.left, .found) s {
-    text-decoration-thickness: 2px;
-  }
-  /* the space a line ends on is not crossed out with it */
-  :is(.left, .found) s span[style*="pre-wrap"] {
-    white-space: pre-line !important;
-  }
-  /* typeset math does not take the line through the words, so it is given one */
-  :is(.left, .found) s :global(.katex) {
-    background: linear-gradient(currentColor, currentColor) center / 100% 1.5px no-repeat;
-  }
-  /* through a fraction or a minus sign the line runs from corner to corner: level, it would only cover them */
-  :is(.left, .found) s[data-slant] {
-    text-decoration: none;
-  }
-  :is(.left, .found) s[data-slant] :global(.katex) {
-    background: none;
-  }
-  :is(.left, .found) s[data-slant] {
-    display: inline-block;
-    /* room for the line at both sides of a single digit, which stays under the digits of the other rows */
-    padding-inline: 0.35em;
-    margin-inline: -0.35em;
-    background: linear-gradient(
-      to top right,
-      transparent calc(50% - 1px),
-      currentColor calc(50% - 0.5px) calc(50% + 0.5px),
-      transparent calc(50% + 1px)
-    );
   }
 }
 /* words about a part of the goal or the text, in that part's color */
@@ -294,24 +254,6 @@
 }
 .tinted:is([data-tint="no"], [data-tint="bad"]) {
   --tint: #ff5a52;
-  text-decoration: line-through;
-}
-/* a level line would only cover a minus sign */
-.tinted[data-slant]:is([data-tint="no"], [data-tint="bad"]) {
-  display: inline-block;
-  background:
-    linear-gradient(
-      to top right,
-      transparent calc(50% - 1px),
-      currentColor calc(50% - 0.5px) calc(50% + 0.5px),
-      transparent calc(50% + 1px)
-    ),
-    color-mix(in srgb, var(--tint) 30%, transparent);
-  text-decoration: none;
-}
-/* where only an apostrophe or a comma is wrong, a line would run through the one thing to look at */
-:global([data-marks-only]) .tinted:is([data-tint="no"], [data-tint="bad"]) {
-  text-decoration: none;
 }
 .wholeLit:is([data-tint="no"], [data-tint="bad"]) {
   --tint: #ff5a52;
@@ -323,21 +265,6 @@
   position: relative;
   z-index: 0;
   justify-self: start;
-}
-/* over the lights, which stand over the choice's own background */
-.found .whole[data-slant] {
-  background: none;
-}
-.whole[data-slant]::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    to top right,
-    transparent calc(50% - 1px),
-    currentColor calc(50% - 0.5px) calc(50% + 0.5px),
-    transparent calc(50% + 1px)
-  );
 }
 .wholeLit {
   position: absolute;

@@ -21,7 +21,7 @@ import {
   type Box,
 } from "./lit-places";
 import styles from "./marks.module.css";
-import { onlyMarksDiffer, slanted } from "./choice-words";
+import { onlyMarksDiffer } from "./choice-words";
 import { MeaningButtons } from "./Meanings";
 import { moveWord } from "./moved-word";
 import { whenMoved } from "./when-moved";
@@ -251,13 +251,6 @@ export function MarkLayer() {
           key={`${m.id}-${tone}-${i}`}
           data-lit={m.id}
           data-tone={tone}
-          data-struck={
-            tone === "no" && !!m.host && !marksOnly
-              ? slanted(m.ranges.map(String).join(""))
-                ? "slant"
-                : ""
-              : undefined
-          }
           className={bar ? styles.bar : m.cell ? styles.cell : styles.words}
           style={
             m.cell ? b : { left: b.left - 2, top: b.top, width: b.width + 4, height: b.height }
