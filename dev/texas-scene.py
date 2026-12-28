@@ -146,7 +146,7 @@ for name, kinds, start, end, step, most in (("near", one, 1.3, 13, 0.115, 0.92),
 
 # ---- spring grass, thinner under the flowers
 fresh = dict(hue=0.492, sat=0.85, value=1.55, through=0.5)
-fine, tuft, broad = m.leaves("grass_medium_01", dry=0.22, **fresh), m.leaves("grass_medium_02", dry=0.28, **fresh), m.leaves("grass_bermuda_01", hue=0.495, value=1.5)
+fine, tuft, broad = m.leaves("grass_medium_01", dry=0.10, **fresh), m.leaves("grass_medium_02", dry=0.10, **fresh), m.leaves("grass_bermuda_01", hue=0.495, value=1.5)
 
 
 def mixes(lod, thin, big):
@@ -175,13 +175,16 @@ kit.scatter("limestone", pale, at, np.array([s for *_, s in spots]), [1] * len(p
 # ---- live oaks: wider than they are high, dark, each with its own ground
 oaks = [woods.every("island_tree_01", "tree_01_LOD0")[0], woods.every("island_tree_02", "tree_02_LOD0")[0]]
 m.freshen(oaks, 0.507, 0.72, 0.62)
-stand = [(-19, 42, 1.75, 0), (-27, 50, 1.9, 1), (24, 56, 2.0, 0), (39, 78, 2.1, 1), (-52, 92, 2.1, 0), (12, 118, 2.0, 1), (-20, 132, 2.0, 0), (58, 126, 2.2, 0), (-78, 150, 2.2, 1), (33, 172, 2.2, 0), (-44, 196, 2.2, 1), (84, 205, 2.3, 0), (4, 232, 2.2, 0), (-104, 236, 2.3, 0), (56, 262, 2.3, 1), (-66, 282, 2.3, 0)]
+stand = [(-21, 40, 2.2, 0), (-37, 58, 2.3, 1), (25, 50, 2.3, 0), (43, 74, 2.4, 1), (-7, 88, 2.2, 0), (-52, 92, 2.1, 0), (12, 118, 2.0, 1), (-20, 132, 2.0, 0), (58, 126, 2.2, 0), (-78, 150, 2.2, 1), (33, 172, 2.2, 0), (-44, 196, 2.2, 1), (84, 205, 2.3, 0), (4, 232, 2.2, 0), (-104, 236, 2.3, 0), (56, 262, 2.3, 1), (-66, 282, 2.3, 0)]
+# a scanned tree is thinner than an old live oak: three of them, turned, from one foot make its round dark crown
 for kind in (0, 1):
-    mine = [(x - SHIFT, y, s) for x, y, s, k in stand if k == kind]
-    p = np.array([(x, y, float(land(x, y)) - 0.12) for x, y, _ in mine])
-    o = kit.scatter(f"oaks {kind}", [oaks[kind]], p, np.array([s for *_, s in mine]), [1], 0.02)
-    size = np.array([(s * w, s * w * 0.95, s * 0.88) for (*_, s), w in zip(mine, rng.uniform(1.30, 1.55, len(mine)))])
+    mine = [(x - SHIFT, y, q * w) for x, y, q, k in stand if k == kind for w in (1.0, 0.94, 0.88)]
+    p = np.array([(x + (i % 3 - 1) * 0.35, y + (i % 3 == 1) * 0.3, float(land(x, y)) - 0.15) for i, (x, y, _) in enumerate(mine)])
+    o = kit.scatter(f"oaks {kind}", [oaks[kind]], p, np.array([q for *_, q in mine]), [1], 0.02)
+    size = np.array([(q * 1.45, q * 1.40, q * 0.92) for *_, q in mine])
     o.data.attributes["size"].data.foreach_set("vector", size.astype("f4").ravel())
+    turn = np.array([(0.0, 0.0, 1.7 * (i // 3) + (i % 3) * 2.1) for i in range(len(mine))])
+    o.data.attributes["turn"].data.foreach_set("vector", turn.astype("f4").ravel())
 
 # ---- cedar and oak on the hills
 kit.rng = m.kit.rng = woods.rng = m.rng = rng = np.random.default_rng(78)
