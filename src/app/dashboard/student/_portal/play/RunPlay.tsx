@@ -4,9 +4,11 @@
 // grades its module when it is submitted or its time runs out. When the run is finished it hands the
 // finished run to the player (PlayLayer.tsx), which carries the quiz into the ending.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { NOT_SENT, QuizAlert } from "@/components/learn/quiz-shell/QuizAlert";
 import { QuizShell } from "@/components/learn/quiz-shell/QuizShell";
 import { modeFor } from "@/lib/quiz/mode";
 import { isClose } from "@/lib/quiz-session";
+import { handIn, within, type HandedIn } from "@/lib/quiz/hand-in";
 import { keepAnswers, type KeptAnswers } from "@/lib/quiz/kept-answers";
 import { clockOffset as offsetOf, useClockWatch } from "@/lib/quiz/server-clock";
 import { isFinishing } from "@/lib/quiz/until-finished";
@@ -21,7 +23,6 @@ import {
   actionAnswerRunQuestion,
   actionNoteAnswerSignals,
   actionResumeRun,
-  actionSubmitRunSection,
 } from "@/app/learn/quiz-run-actions";
 import {
   actionFlagForTutor,
@@ -263,6 +264,8 @@ export const isEndless = (view: Pick<RunView, "scope">) => !!view.scope?.startsW
 
 /** Less than this left is the end of the time. */
 const EARLY_MS = 2_000;
+/** The longest the end of a round waits for the server's clock to be read again. */
+const REREAD_GIVES_UP_MS = 8_000;
 
 function TimedPlay({
   view,
@@ -317,6 +320,18 @@ function TimedPlay({
   const spent = useRef<Record<string, number>>({});
   const shownAt = useRef(performance.now());
   const busy = useRef(false);
+  // the clock ran out: the round is sent until it arrives
+  const over = useRef(false);
+  // what is handed in: the round as it stood at Submit, then as it stood when the clock ran out
+  const handed = useRef<HandedIn | null>(null);
+  const onScreen = useRef(true);
+  useEffect(() => {
+    onScreen.current = true;
+    return () => void (onScreen.current = false);
+  }, []);
+  const [sending, setSending] = useState(false);
+  // the round did not get through: said where Submit was pressed, until the student moves on
+  const [missed, setMissed] = useState(false);
   const leave = () => {
     const id = section.questions[index]?.id;
     const now = performance.now();
@@ -327,46 +342,70 @@ function TimedPlay({
   const student = useStudentState(ids);
   const generated = useGenerated(ids);
 
+  const secondsAt = (offset: number) =>
+    Math.min(86400, Math.max(0, Math.round((Date.now() + offset - start) / 1000)));
+  const asItStands = (): HandedIn => {
+    leave();
+    return {
+      runId: view.id,
+      sectionKey: section.key,
+      answers: answers.answers(),
+      given: answers.given(),
+      seconds: secondsAt(clock.offset),
+      times: Object.fromEntries(
+        Object.entries(spent.current).map(([id, ms]) => [
+          id,
+          Math.min(86400, Math.round(ms / 1000)),
+        ])
+      ),
+    };
+  };
+
+  /** Hands the round in. One that did not get through leaves the student in it with every answer, to send
+   *  again; once the time is up it is sent again by itself. */
   async function finish(timeUp: boolean) {
+    if (busy.current && !timeUp) return;
+    let round = asItStands();
+    handed.current = round;
+    if (timeUp) over.current = true;
     if (busy.current) return;
-    let offset = clock.offset;
     // 0:00 on a clock that has just been set is no end of the round: the server says what is left
     if (timeUp && clockMoved()) {
       busy.current = true;
-      offset = (await reread().catch(() => null)) ?? offset;
+      const read = reread().catch(() => null);
+      const offset = (await within(read, REREAD_GIVES_UP_MS, null)) ?? clock.offset;
       busy.current = false;
       const left = start + (section.seconds ?? 0) * 1000 - (Date.now() + offset);
-      if (left > EARLY_MS) return;
+      if (left > EARLY_MS) {
+        over.current = false;
+        return;
+      }
+      round = { ...round, seconds: secondsAt(offset) };
+      handed.current = round;
     }
-    const picked = answers.answers();
     // time ran out with nothing answered (left open, then reopened after its limit): no blank round
     // is saved; the quiz closes, and the next Start sets the round aside and begins a new one
-    if (timeUp && !Object.keys(picked).length) return onExit();
+    if (timeUp && !Object.keys(round.answers).length) return onExit();
     busy.current = true;
-    leave();
+    setSending(true);
+    setMissed(false);
     try {
-      const done = await actionSubmitRunSection({
-        runId: view.id,
-        sectionKey: section.key,
-        answers: picked,
-        given: answers.given(),
-        seconds: Math.min(86400, Math.max(0, Math.round((Date.now() + offset - start) / 1000))),
-        times: Object.fromEntries(
-          Object.entries(spent.current).map(([id, ms]) => [
-            id,
-            Math.min(86400, Math.round(ms / 1000)),
-          ])
-        ),
+      const done = await handIn(() => handed.current ?? round, {
+        timeUp: () => over.current,
+        here: () => onScreen.current,
+        onMissed: () => setMissed(true),
       });
-      if (!done.ok) return onError(done.error, done.limit);
+      if (!done.ok) return onScreen.current ? onError(done.error, done.limit) : undefined;
       clearWorkspaces(attemptKey);
       answers.forget();
+      if (!onScreen.current) return;
       if (done.value.completedAt) onFinished(done.value);
       else onFinishing(done.value);
     } catch {
-      onError("We could not reach Karman. Check your connection and try again.");
+      setMissed(true);
     } finally {
       busy.current = false;
+      setSending(false);
     }
   }
 
@@ -391,10 +430,13 @@ function TimedPlay({
       generated={generated}
       onNavigate={(next) => {
         leave();
+        setMissed(false);
         setIndex(next);
       }}
       onSelectAnswer={(id, answer) => answers.pick(id, answer)}
       onFinish={(why) => void finish(why === "time")}
+      submitting={sending}
+      feedback={<QuizAlert text={missed ? NOT_SENT : null} />}
       onExit={onExit}
       onToggleBookmark={(id, on) => actionSetBookmark({ questionId: id, on })}
       onRemoveTutorFlag={(id) => actionRemoveTutorFlag({ questionId: id })}

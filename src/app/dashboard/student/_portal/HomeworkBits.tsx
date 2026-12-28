@@ -5,7 +5,7 @@
 // banner. Everything is drawn here in code and moved with GSAP (homeworkMotion.ts).
 import kit from "@/components/portal-kit/kit.module.css";
 import gsap from "gsap";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ACCESSORIES, Dressed, type Outfit } from "./accessories";
 import { useEquipped } from "./equipped";
 import { KINDS, SORTS, type Work } from "./homeworkData";
@@ -17,6 +17,7 @@ import { StartArrow } from "./StartArrow";
 import { SortIcon } from "./SortIcon";
 import { ExamDue } from "./TodayParts";
 import styles from "./homework.module.css";
+import { askUpgrade } from "./upgradeStore";
 import { usePortalData } from "./portalData";
 import type { Begun } from "@/lib/portal/begun";
 import type { RealWork } from "@/lib/portal/homework";
@@ -31,6 +32,7 @@ export function Item({
   work,
   small = false,
   quiet = false,
+  out = false,
   begun,
   midway = false,
   onStart,
@@ -39,6 +41,8 @@ export function Item({
   small?: boolean;
   /** Something else comes first today: its Start is the plain button. */
   quiet?: boolean;
+  /** It asks questions and Free's are used up: Upgrade in place of Start. */
+  out?: boolean;
   /** Started and left: how far they got. */
   begun?: Begun;
   /** Started and left, with nothing to count (a lesson). */
@@ -124,7 +128,8 @@ export function Item({
             Unlock
           </button>
         )}
-        {open && !small && onStart && !task?.locked && (
+        {open && !small && out && !task?.locked && <OutOfQuestions name={work.name} />}
+        {open && !small && onStart && !out && !task?.locked && (
           <button
             type="button"
             className={quiet ? kit.quiet : `${kit.go} ${kit.start}`}
@@ -157,6 +162,20 @@ export function Item({
   );
 }
 
+/** Free's questions are used up: the same sheet the Library opens (practice.tsx). */
+function OutOfQuestions({ name }: { name: string }) {
+  return (
+    <button
+      type="button"
+      className={`${kit.quiet} ${styles.begin}`}
+      aria-label={`Upgrade for ${name}`}
+      onClick={() => askUpgrade("questions")}
+    >
+      Upgrade
+    </button>
+  );
+}
+
 /** Today's Daily 10, when it is not yet done: a card of its own at the head of the day, glowing
  *  orange like hot metal, with embers rising through it (his reference: the Nuclear Fallout finish
  *  in Call of Duty: Mobile), ten dots that light in a wave, and Start on it. Left half way, the dots
@@ -164,16 +183,19 @@ export function Item({
 export function DailyTen({
   onStart,
   begun,
+  out = false,
   big = false,
 }: {
   onStart: () => void;
+  /** Free's questions are used up: it rests, with Upgrade in place of Start. */
+  out?: boolean;
   begun?: Begun;
   /** It is the first thing left today: the big card, with the one bright Start (LeadStart.tsx). */
   big?: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (!ref.current || calm()) return;
+    if (!ref.current || out || calm()) return;
     // ten dots light in a wave, one after another, once, and rest
     const wave = gsap.to(ref.current.querySelectorAll("[data-dot]:not([data-lit])"), {
       keyframes: [
@@ -207,7 +229,7 @@ export function DailyTen({
       wave.kill();
       rises.forEach((r) => r.kill());
     };
-  }, []);
+  }, [out]);
   const begin = begun ? "Keep going with the Daily 10" : "Start the Daily 10";
   return (
     <div ref={ref} className={`${styles.daily} ${big ? BIG : ""}`} data-work="daily" data-in>
@@ -237,7 +259,9 @@ export function DailyTen({
           ))}
         </span>
       </p>
-      {big ? (
+      {out ? (
+        <OutOfQuestions name="the Daily 10" />
+      ) : big ? (
         <LeadStart label={begin} onStart={onStart}>
           {begun ? "Keep going" : "Start"}
         </LeadStart>
@@ -306,7 +330,8 @@ export function ExamBanner({
   const start = useRef<HTMLButtonElement>(null);
   // which film: the page's own light or dark
   const [mode, setMode] = useState<"day" | "night">("night");
-  useEffect(() => {
+  // before the first paint, so the sea never opens in the other light
+  useLayoutEffect(() => {
     const root = document.documentElement;
     const read = () => setMode(root.getAttribute("data-kp-mode") === "light" ? "day" : "night");
     read();
@@ -386,3 +411,17 @@ export function wearing(...names: string[]): Outfit {
       .map((a) => [a.slot, a.id])
   );
 }
+
+/** The arrow to the day before or after. */
+export const Chevron = ({ back = false }: { back?: boolean }) => (
+  <svg
+    viewBox="0 0 24 24"
+    width="20"
+    height="20"
+    fill="none"
+    stroke="currentColor"
+    aria-hidden="true"
+  >
+    <path d={back ? "M14.500 6.500L9 12l5.500 5.500" : "M9.500 6.500L15 12l-5.500 5.500"} />
+  </svg>
+);

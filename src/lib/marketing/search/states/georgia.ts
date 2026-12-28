@@ -1,163 +1,221 @@
-// Georgia: its facts and every word on its page (/sat-scores/georgia). Research, with each source:
-// docs/search/states/georgia.md. The Freshman Index: georgia-index.ts. New each year: the University System's
-// requirements (July), UGA's and Georgia College's admitted ranges (spring), and what Zell Miller pays (summer).
-import type { Admits, StateFacts } from "./types";
+// Georgia's article (/sat-scores/georgia; founder, 2026-12-27: "Yes, build this"). Research, with each source:
+// docs/search/states/georgia.md. New each year: the University System's lowest scores (July), UGA's and Georgia
+// College's admitted students (spring), Georgia Tech's Common Data Set (June), and what each scholarship pays (July).
+import type { ShareCard } from "../share";
+import type { StateArticle } from "./article";
 
-const ZELL =
-  "https://www.gafutures.org/hope-state-aid-programs/hope-zell-miller-scholarships/zell-miller-scholarship";
-const UGA = "https://admissions.uga.edu/apply/first-year-applicants/admissions-stats/";
+const HOPE =
+  "https://www.gafutures.org/hope-state-aid-programs/hope-zell-miller-scholarships/zell-miller-scholarship/initial-academic-eligibility/";
+const LOWEST =
+  "https://pxl-usgedu.terminalfour.net/prod01/channel_4/media/usg/student-affairs/documents/high-school/admissions/USG-FR-Admission-Requirements.pdf";
 
-export const GEORGIA: StateFacts & { colleges: readonly Admits[] } = {
+const TECH = { name: "Georgia Tech", logo: "gatech" };
+const UGA = { name: "University of Georgia", logo: "uga" };
+const STATE = { name: "Georgia State", logo: "gsu" };
+const KENNESAW = { name: "Kennesaw State", logo: "kennesaw" };
+const SOUTHERN = { name: "Georgia Southern", logo: "georgiasouthern" };
+
+export const GEORGIA: StateArticle = {
   slug: "georgia",
   name: "Georgia",
-  checked: "December 25, 2026",
-  /** The ones that print no minimum. Highest range first. */
-  colleges: [
-    { name: "UGA's Honors College", from: 1510, to: 1550, url: UGA },
+  written: "2026-12-27",
+  updated: "2026-12-27",
+  checked: "December 2026",
+  title: "What SAT score do you need in Georgia? | Karman Prep",
+  description:
+    "SAT scores and GPAs for UGA, Georgia Tech, Georgia State and four more, how your GPA changes the score you need, and what HOPE and Zell Miller pay.",
+  headline: "What SAT score do you need in Georgia?",
+  lead: "Seven of Georgia’s public universities ask every applicant for a test score such as the SAT. A good score depends on which one you have in mind. A few consider students from a 920. At the University of Georgia, three in four admitted students scored 1360 or higher.",
+  opening: [
     {
-      name: "Georgia Institute of Technology",
-      logo: "gatech",
-      shape: 4.444,
-      from: 1370,
-      to: 1530,
-      url: "https://irp.gatech.edu/sites/default/files/CDS/CDS_2025-2026_FINAL_R4_03JUN2026.pdf",
+      p: "Here is what each one looks for, how your GPA changes the score you need, and what the state’s two scholarships pay.",
+    },
+  ],
+  sections: [
+    {
+      id: "uga-georgia-tech",
+      title: "UGA, Georgia Tech and Georgia College",
+      blocks: [
+        {
+          p: "These three publish the middle half of their students’ scores. A quarter of the students scored below that range, and a quarter scored above it.",
+        },
+        {
+          table: {
+            about: "Scores and GPAs at Georgia Tech, UGA and Georgia College",
+            columns: ["University", "SAT, middle half", "High school GPA"],
+            key: 0,
+            rows: [
+              { school: TECH, cells: ["1370 to 1530", "4.17"] },
+              { school: UGA, cells: ["1360 to 1500", "4.13 to 4.40"] },
+              { school: { name: "Georgia College" }, cells: ["1110 to 1270", "3.50 to 3.93"] },
+            ],
+          },
+        },
+        {
+          fine: "UGA and Georgia College: students admitted for fall 2026. Georgia Tech: students who enrolled in fall 2025. The GPAs are the middle half too, except Georgia Tech’s, which is the average. UGA’s counts core classes only and can go above 4.0.",
+        },
+        {
+          p: "If UGA is your goal, 1360 is a good first target and 1430 puts you near the middle. For its Honors College, the middle half scored from 1510 to 1550.",
+        },
+        {
+          p: "For Georgia Tech, pay special attention to Math. The middle half of its students scored from 700 to 790 in that section alone.",
+        },
+        {
+          p: "The score is only part of it. UGA’s admitted students also took 9 to 14 AP, IB or dual enrollment courses during high school.",
+        },
+      ],
     },
     {
-      name: "University of Georgia",
-      logo: "uga",
-      shape: 1.543,
-      from: 1360,
-      to: 1500,
-      url: UGA,
+      id: "lowest-scores",
+      title: "Kennesaw State, Georgia State, Augusta and Georgia Southern",
+      blocks: [
+        {
+          p: `These four publish [the lowest numbers they consider](${LOWEST}), and you need all three in the row. The Freshman Index is your GPA and SAT score combined into one number, explained below.`,
+        },
+        {
+          table: {
+            about: "The lowest SAT score, GPA and Freshman Index at four universities",
+            columns: ["University", "Lowest SAT", "Lowest GPA", "Freshman Index"],
+            key: 0,
+            rows: [
+              { school: KENNESAW, cells: ["990", "3.0", "2200"] },
+              { school: STATE, cells: ["920", "2.75", "2500"] },
+              {
+                school: { name: "Augusta University", logo: "augusta" },
+                cells: ["920", "3.0", "2500"],
+              },
+              { school: SOUTHERN, cells: ["920", "2.5", "2090"] },
+            ],
+          },
+        },
+        {
+          fine: "For students who start between fall 2027 and summer 2028. Reading and Writing has to be at least 480 and Math at least 440. At Kennesaw State, it’s 500 and 490. Georgia State’s numbers are for its Atlanta campus. Georgia Southern’s are for Statesboro and Armstrong.",
+        },
+        {
+          p: "Meeting the minimum lets the university consider you. It doesn’t mean you’re admitted, so a score above it helps.",
+        },
+      ],
     },
     {
-      name: "Georgia College & State University",
-      from: 1110,
-      to: 1270,
-      url: "https://www.gcsu.edu/admissions/satact-test-information",
+      id: "freshman-index",
+      title: "How your GPA changes the score you need",
+      blocks: [
+        {
+          p: "The Freshman Index is 500 times your GPA, plus 1.06 times your SAT score, minus 74.",
+        },
+        {
+          p: "Take Georgia State, which asks for a 2500. With a 3.0 GPA, you need a 1020. With a 2.75, you need an 1140. That’s why two friends applying to the same university can need different scores.",
+        },
+        {
+          p: "It also means a higher score can make up for a lower GPA. Every 100 points on the SAT count about as much as 0.2 on your GPA. The GPA here only includes the 17 courses the state requires, such as English, math and science, so it may differ from the one on your report card.",
+        },
+      ],
+    },
+    {
+      id: "hope-zell-miller",
+      title: "HOPE and Zell Miller",
+      blocks: [
+        {
+          p: "Georgia has two scholarships for residents who go to college in the state. HOPE goes by your grades and starts at a 3.0 GPA. Zell Miller asks for a 3.7 GPA and a 1200 on the SAT.",
+        },
+        {
+          p: "This is what each one pays per semester in the 2026 to 2027 school year, for a student taking 15 credit hours.",
+        },
+        {
+          table: {
+            about: "What HOPE and Zell Miller pay per semester at five universities",
+            columns: ["University", "HOPE", "Zell Miller"],
+            key: 1,
+            rows: [
+              { school: TECH, cells: ["$5,256", "$5,309"] },
+              { school: UGA, cells: ["$5,017", "$5,067"] },
+              { school: STATE, cells: ["$4,590", "$4,635"] },
+              { school: KENNESAW, cells: ["$2,850", "$2,880"] },
+              { school: SOUTHERN, cells: ["$2,805", "$2,835"] },
+            ],
+          },
+        },
+        {
+          p: "At 15 hours, the two are close. At UGA and Georgia Tech, the difference grows if you take fewer. At UGA with 12 hours, HOPE pays $4,014 and Zell Miller still pays $5,067.",
+        },
+        { p: `Zell Miller has [three rules](${HOPE}) that catch people out:` },
+        {
+          list: [
+            "**The 1200 has to come from one test day.** Your best sections from two different days don’t add up here.",
+            "**It has to be a national SAT, taken by graduation.** If your school gives the SAT during class, ask your counselor whether that one counts.",
+            "**You keep it with a 3.3 GPA in college.** If you drop below that but stay at a 3.0, you can move to HOPE.",
+          ],
+        },
+      ],
+    },
+    {
+      id: "more-than-once",
+      title: "If you take the SAT more than once",
+      blocks: [
+        {
+          p: "[Georgia Tech](https://admission.gatech.edu/first-year/standardized-tests) and Georgia College use your highest Reading and Writing score and your highest Math score, even when they come from different days. If one section went well, you can spend the next few weeks on the other one.",
+        },
+        {
+          p: "That’s different from Zell Miller, which looks at one day at a time. Say your best Math score is a 620 from March and your best Reading and Writing score is a 600 from May. Georgia College counts that as a 1220. For Zell Miller, one of those two days has to reach 1200 by itself.",
+        },
+      ],
+    },
+    {
+      id: "when",
+      title: "When to take it",
+      blocks: [
+        { nextDates: 3 },
+        {
+          p: "**If you’re a junior,** a spring test leaves you the summer to improve before you apply. UGA and Georgia Tech both had an early action deadline of October 15 in 2026, so plan to have your score by early October.",
+        },
+        {
+          p: "**If you’re a senior,** a 1200 still counts for Zell Miller as long as you take the test before you graduate.",
+        },
+      ],
+    },
+    {
+      id: "where-you-stand",
+      title: "Find out where you stand",
+      blocks: [
+        {
+          p: "A full practice test gives you a score out of 1600 and shows which skills cost you the most points. You can compare it with the numbers on this page.",
+        },
+        { test: "Take a free practice test" },
+      ],
     },
   ],
   sources: [
     [
-      "The Freshman Index and its minimums",
+      "the University System of Georgia",
       "https://www.usg.edu/student-affairs/prospective-students/freshman-index-requirements/",
     ],
-    ["Zell Miller requirements", `${ZELL}/initial-academic-eligibility/`],
     [
-      "Zell Miller rules",
-      "https://gsfc.georgia.gov/document/document/2027-zell-miller-scholarship-0/download",
+      "the Georgia Student Finance Commission",
+      "https://apps.gsfc.org/SecureNextGen/dsp_award_amounts.cfm",
     ],
-    ["What each scholarship pays", "https://apps.gsfc.org/SecureNextGen/dsp_award_amounts.cfm"],
-    ["UGA's admitted students", UGA],
-    ["Georgia Tech's test policy", "https://admission.gatech.edu/first-year/standardized-tests"],
+    ["UGA", "https://admissions.uga.edu/apply/first-year-applicants/admissions-stats/"],
+    [
+      "Georgia Tech",
+      "https://irp.gatech.edu/sites/default/files/CDS/CDS_2025-2026_FINAL_R4_03JUN2026.pdf",
+    ],
+    ["Georgia College", "https://www.gcsu.edu/admissions/satact-test-information"],
   ],
 };
 
-/** The score the state's Zell Miller Scholarship asks for. */
-export const ZELL_SCORE = 1200;
-const [HONORS, , ATHENS] = GEORGIA.colleges;
-
-/** The score box: what the number alone does. */
-export function scoreSays(score: number): string {
-  if (score < ZELL_SCORE)
-    return `You're ${ZELL_SCORE - score} points from ${ZELL_SCORE}, the score for the state's Zell Miller Scholarship. It also asks for a 3.7 GPA.`;
-  const zell = `${score} meets the score for the state's Zell Miller Scholarship.`;
-  if (score < ATHENS.from)
-    return `${zell} ${ATHENS.from - score} more points reach ${ATHENS.from}, where the middle half of UGA's admitted students starts.`;
-  if (score < HONORS.from)
-    return `${zell} It's also at or above ${ATHENS.from}, where the middle half of UGA's admitted students starts.`;
-  return `${zell} It's also at or above ${HONORS.from}, where the middle half of UGA's Honors College admits starts.`;
-}
-export const nextScore = (score: number) =>
-  [ZELL_SCORE, ATHENS.from, HONORS.from].find((s) => s > score) ?? null;
-
-export const GEORGIA_PAGE = {
-  title: "What an SAT score is worth in Georgia | Karman Prep",
-  description:
-    "Georgia turns your GPA and SAT score into one Freshman Index number. See yours, and the SAT score you need at four universities with your GPA.",
-  headline: "What your SAT score is worth in Georgia",
-  lede: "Georgia's public universities turn your GPA and your SAT score into one number, the Freshman Index. 100 more points on the SAT raise it as much as 0.2 on your GPA.",
-  index: {
-    headline: "Your Freshman Index",
-    text: "Set your score and your GPA. The marks on the bar are the lowest index each university takes.",
-    score: "Your SAT score",
-    gpa: "Your GPA",
-    total: "Your Freshman Index",
-    grades: "From your GPA",
-    sat: "From your SAT score",
-    note: "For students who start between fall 2027 and summer 2028. Use your GPA in the 17 courses Georgia's universities require: English, math, science, social science, and a language or computer science.",
-  },
-  asks: {
-    headline: "The score you need with your GPA",
-    text: "Four universities ask every applicant for a test score and print the lowest one they take.",
-    there: "You have the score",
-    togo: "points to go",
-    under: "Asks for a GPA of",
-    note: "A minimum isn't an offer of admission. Georgia Southern's is for Statesboro and Armstrong, and Georgia State's is for Atlanta.",
-  },
-  colleges: {
-    headline: "Your score at UGA, Georgia Tech and Georgia College",
-    text: "They ask every applicant for a test score too, and print no minimum. Half of each group scored inside its range.",
-    you: "Your score",
-    score: "Your SAT score",
-    note: "Georgia Tech's range is for students who enrolled in fall 2025. The others are for students admitted for fall 2026.",
-  },
-  rules: {
-    headline: "How to get the most from your score",
-    items: [
-      [
-        "1200 and a 3.7 earn Zell Miller",
-        "The Zell Miller Scholarship pays the standard tuition at a Georgia public university, for up to 15 credit hours a semester. At Georgia Tech, that's $5,309 a semester in 2026\u201327. It doesn't pay fees, housing or books.",
-      ],
-      [
-        "Reach 1200 in one test",
-        "For Zell Miller, both sections have to come from the same national SAT. Your best sections from two test days don't add up.",
-      ],
-      [
-        "Get there before you graduate",
-        "The state only counts a test you take by high school graduation. If you miss Zell Miller then, you can't earn it in college.",
-      ],
-      [
-        "Georgia Tech keeps your best sections",
-        "Georgia Tech and Georgia College take your highest Reading and Writing score and your highest Math score, even from different test days.",
-      ],
-      [
-        "Ask before you count on a school-day SAT",
-        "The Zell Miller rules ask for a national SAT, and don't say whether one taken in class counts. Ask your counselor, or take one on a national test date.",
-      ],
-      [
-        "Keep it once you have it",
-        "Zell Miller asks for a 3.3 GPA in college. If you fall under it but stay at a 3.0 or above, you can get the state's HOPE Scholarship instead, which pays a little less.",
-      ],
-    ],
-  },
-  sources:
-    "The numbers come from the state's and the universities' own pages, checked on December 25, 2026.",
-  end: {
-    headline: "Find out where you stand today",
-    text: "Take one full-length practice test free. You'll see your true score and the skills that cost you the most points.",
-    button: "Take a free practice test",
-  },
-} as const;
-
 /** Its share picture: three of the scores. */
-export const GEORGIA_CARD = {
-  note: "What a Georgia student's SAT score reaches",
+export const GEORGIA_CARD: Omit<ShareCard, "title"> = {
+  note: "SAT scores at three of Georgia's universities",
   rows: [
     {
-      name: "Zell Miller Scholarship",
-      about: "Standard tuition, with a 3.7 GPA",
-      score: String(ZELL_SCORE),
+      name: "Georgia Tech",
+      about: "Where the middle half of its students starts",
+      score: "1370",
     },
     {
       name: "University of Georgia",
       about: "Where the middle half of admitted students starts",
-      score: String(ATHENS.from),
+      score: "1360",
     },
-    {
-      name: "UGA's Honors College",
-      about: "Where the middle half of its admits starts",
-      score: String(HONORS.from),
-    },
+    { name: "Georgia State", about: "The lowest score it considers", score: "920" },
   ],
 };

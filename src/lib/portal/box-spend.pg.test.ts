@@ -59,6 +59,8 @@ const STUDENT = "user_box";
 const m = vi.hoisted(() => ({ calls: 0 }));
 
 vi.mock("server-only", () => ({}));
+// what a switch of character reads (the whole portal) has its own test: switch-character.test.ts
+vi.mock("./switch-character", () => ({ characterIsUnlocked: async () => false }));
 vi.mock("@/lib/auth/dev-auth", () => ({ safeAuth: async () => ({ userId: "user_box" }) }));
 vi.mock("@/lib/supabase/queries/admin", () => ({
   resolveEffectiveClerkId: async (id: string) => ({ clerkId: id, isImpersonating: false }),

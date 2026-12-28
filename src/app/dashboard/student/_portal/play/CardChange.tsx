@@ -94,6 +94,8 @@ function Cards3D({
     );
     void prepare.current(0);
     void prepare.current(1);
+    // a phone can take the drawing away: the cards' own pictures play the rest
+    canvas.addEventListener("webglcontextlost", () => !gone && calls.current.onLate());
     return () => {
       gone = true;
       made?.dispose();
@@ -129,7 +131,12 @@ function Cards3D({
         const sharp = Math.max(1.5, Math.min(window.devicePixelRatio || 1, 1.8));
         const w = Math.round(box.clientWidth * sharp);
         const h = Math.round(box.clientHeight * sharp);
-        if (w && h) e.change(change, t, w, h);
+        try {
+          if (w && h) e.change(change, t, w, h);
+        } catch {
+          gone = true;
+          return calls.current.onLate();
+        }
         if (!passed && t >= over + (last ? HOLD * pace : 0)) {
           passed = true;
           calls.current.onNext();

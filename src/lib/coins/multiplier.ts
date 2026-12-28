@@ -28,13 +28,14 @@ export function multiplierOn(
   return multiplierPath(days, today, saved).now;
 }
 
-/** The multiplier now, and the highest it has ever been (Rewards' record). `saved` are days kept
- *  with a Streak saver: they bridge a gap without adding to the multiplier. */
+/** The multiplier now, the highest it has ever been (Rewards' record), and the most days in a row it stood at the cap
+ *  (Barley's challenge). `saved` are days kept with a Streak saver: they bridge a gap without adding to the
+ *  multiplier, so one at the cap is a day it was held. */
 export function multiplierPath(
   days: readonly ChallengeDay[],
   today: string,
   saved: readonly string[] = []
-): { now: number; top: number } {
+): { now: number; top: number; held: number } {
   const answered = days.filter((d) => d.answers.length > 0);
   const had = new Set(answered.map((d) => d.day));
   const bridges: ChallengeDay[] = saved
@@ -44,6 +45,8 @@ export function multiplierPath(
   sorted.sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0));
   let value = 1;
   let top = 1;
+  let held = 0;
+  let row = 0;
   let last: string | null = null;
   for (const d of sorted) {
     if (last && gap(last, d.day) > 1) value = 1;
@@ -53,10 +56,13 @@ export function multiplierPath(
         value + (a.ok ? MULTIPLIER_STEP.right : MULTIPLIER_STEP.wrong)
       );
     top = Math.max(top, value);
+    // it only falls by going back to 1, so the days at the cap end where it does
+    row = two(value) === MULTIPLIER_CAP ? row + 1 : 0;
+    held = Math.max(held, row);
     last = d.day;
   }
   if (last && gap(last, today) > 1) value = 1;
-  return { now: two(value), top: two(top) };
+  return { now: two(value), top: two(top), held };
 }
 
 /** The challenge's answers as days (rows from daily_challenge_answers). */

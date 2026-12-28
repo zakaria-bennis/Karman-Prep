@@ -6,6 +6,7 @@
 import type { Metadata } from "next";
 import { after } from "next/server";
 import { endKeptPlans } from "@/lib/checkout/package-rules";
+import { keepMet } from "@/lib/portal/characters-kept";
 import { loadPortalData, startPortalReads, type PortalReads } from "@/lib/portal/load";
 import { loadStudentContext } from "@/lib/student/context";
 import { rollNextSatDateFor } from "@/lib/student/sat-dates";
@@ -41,5 +42,7 @@ export default async function StudentPortalPage() {
   // the past sittings (the Mistake Log's questions, the largest part by far) follow the first screen
   // instead of holding it back (speed pass, 2026-12-27; portalData.tsx reads them)
   const data = await loadPortalData(ctx, early, { sittings: "later" });
+  // a character whose challenge is met is theirs for good from this moment on
+  if (!ctx.isImpersonating) after(() => keepMet(ctx.clerkId, data));
   return <Portal data={data} viewingAs={ctx.isImpersonating} />;
 }

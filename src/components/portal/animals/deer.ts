@@ -1,9 +1,10 @@
 // The deer, drawn from a pose. Its own anatomy: antlers with real thickness, ears like leaves that each listen their own way,
 // long lashes, a narrow face that ends in a broad wet nose, and a jaw that chews sideways. It bows, it freezes, it licks its
 // nose, and it shows its crown when it is proud. A hat sits between the antlers, never over them.
+import { antler, type AntlerLook } from "./antler";
 import { leafEar } from "./ear";
 import { furEye } from "./eye";
-import type { Animal, Drawn, Fit, Held, Lag, Solids, Worn } from "./kinds";
+import type { Animal, Drawn, Fit, Has, Held, Lag, Solids, Worn } from "./kinds";
 import { DEER_ACTS } from "./deerActs";
 import {
   RAD,
@@ -89,33 +90,46 @@ const area = (pts: readonly V3[]) =>
     const b = pts[(i + 1) % pts.length];
     return s + a[0] * b[1] - b[0] * a[1];
   }, 0);
-/** One antler: its beam and its three tines, each point with how thick it is there. Out is more x, up is less y. */
-const ANTLER: [x: number, y: number, z: number, thick: number][][] = [
-  [
-    [0, 0, 0, 3.7],
-    [4.5, -11, -2, 3.1],
-    [11, -23, -3, 2.7],
-    [14, -35, 0, 2.2],
-    [11, -46, 5, 0.5],
+/** One antler: its beam and its three tines. */
+const ANTLER: AntlerLook = {
+  horn: HORN,
+  tip: TIP,
+  foot: [12.5, -52, -6],
+  ring: 1,
+  spread: 1.12,
+  tines: [
+    [
+      [0, 0, 0, 3.7],
+      [4.5, -11, -2, 3.1],
+      [11, -23, -3, 2.7],
+      [14, -35, 0, 2.2],
+      [11, -46, 5, 0.5],
+    ],
+    [
+      [2.4, -7, -1, 2.5],
+      [1, -15, 7, 1.7],
+      [-1, -21, 12, 0.4],
+    ],
+    [
+      [7.5, -17, -2.5, 2.4],
+      [17, -23, 1, 1.7],
+      [24, -31, 4, 0.4],
+    ],
+    [
+      [13.2, -31, -1, 2],
+      [20, -39, -2, 1.3],
+      [23, -47, -1, 0.4],
+    ],
   ],
-  [
-    [2.4, -7, -1, 2.5],
-    [1, -15, 7, 1.7],
-    [-1, -21, 12, 0.4],
-  ],
-  [
-    [7.5, -17, -2.5, 2.4],
-    [17, -23, 1, 1.7],
-    [24, -31, 4, 0.4],
-  ],
-  [
-    [13.2, -31, -1, 2],
-    [20, -39, -2, 1.3],
-    [23, -47, -1, 0.4],
-  ],
-];
+};
 
-function draw(p: DeerPose, lag: Lag, worn: Solids, id: string, hatted = false): Drawn {
+function draw(
+  p: DeerPose,
+  lag: Lag,
+  worn: Solids,
+  id: string,
+  { head: hatted, eyes: glasses }: Has = {}
+): Drawn {
   const turn = turning(p.yaw, p.pitch, -18),
     P = (x: number, y: number, z: number) => turn([x, y, z]),
     jaw = p.mouth * 5,
@@ -142,54 +156,8 @@ function draw(p: DeerPose, lag: Lag, worn: Solids, id: string, hatted = false): 
     Q = side(1),
     skull = hull([T, D, L.A, L.S, L.J, L.K, L.H, L.G, Q.A, Q.S, Q.J, Q.K, Q.H, Q.G]);
 
-  // ---- the antlers, each piece a round stick with a lit side, a middle and a dark side
-  const wideBy = hatted ? 5.5 : 0;
-  const antler = (d: number) => {
-    const bits: { z: number; svg: string }[] = [];
-    for (const tine of ANTLER)
-      for (let i = 0; i < tine.length - 1; i++) {
-        const [a, b] = [tine[i], tine[i + 1]].map(([x, y, z]) =>
-            P(d * (12.5 + wideBy + x * (hatted ? 1.12 : 1)), -52 + y, -6 + z)
-          ),
-          [ra, rb] = [tine[i][3], tine[i + 1][3]];
-        const dx = b[0] - a[0],
-          dy = b[1] - a[1],
-          l = Math.hypot(dx, dy) || 1,
-          q: V2 = [-dy / l, dx / l],
-          tones = i === tine.length - 2 ? TIP : HORN;
-        const at = (v: V3, r: number, k: number): V2 => [v[0] + q[0] * r * k, v[1] + q[1] * r * k],
-          light = q[0] * -0.52 + q[1] * -0.62 > 0 ? 1 : -1;
-        const strip = (k0: number, k1: number, fill: string) =>
-          flat(
-            [
-              at(a, ra, k0 * light),
-              at(a, ra, k1 * light),
-              at(b, rb, k1 * light),
-              at(b, rb, k0 * light),
-            ],
-            fill,
-            `stroke="${fill}" stroke-width=".4" stroke-linejoin="round"`
-          );
-        // where two pieces meet, so that a bend is round
-        const knot = (v: V3, r: number) =>
-          `<circle cx="${n(v[0])}" cy="${n(v[1])}" r="${n(r * 0.98)}" fill="${HORN[0]}"/><circle cx="${n(v[0] - r * 0.16)}" cy="${n(v[1] - r * 0.2)}" r="${n(r * 0.74)}" fill="${HORN[1]}"/><circle cx="${n(v[0] - r * 0.4)}" cy="${n(v[1] - r * 0.46)}" r="${n(r * 0.36)}" fill="${HORN[2]}"/>`;
-        bits.push({
-          z: (a[2] + b[2]) / 2,
-          svg:
-            (i ? knot(a, ra) : "") +
-            strip(-1, -0.25, tones[0]) +
-            strip(-0.25, 0.42, tones[1]) +
-            strip(0.42, 1, tones[2]),
-        });
-      }
-    const foot = P(d * (12.5 + wideBy), -53, -5);
-    return `<g>${bits
-      .sort((a, b) => a.z - b.z)
-      .map((b) => b.svg)
-      .join(
-        ""
-      )}<ellipse cx="${n(foot[0])}" cy="${n(foot[1])}" rx="5" ry="2.6" fill="${HORN[0]}"/><ellipse cx="${n(foot[0] - 0.8)}" cy="${n(foot[1] - 0.7)}" rx="3.8" ry="1.7" fill="${HORN[1]}"/></g>`;
-  };
+  const wideBy = hatted ? 5.5 : 0,
+    horns = p.yaw > 0 ? [1, -1] : [-1, 1];
   const ear = (d: number) =>
     leafEar(
       turn,
@@ -270,7 +238,7 @@ function draw(p: DeerPose, lag: Lag, worn: Solids, id: string, hatted = false): 
       turned,
       { ...p, lid: d < 0 ? p.lidL : p.lidR },
       [d < 0 ? "#cf9a66" : "#b98453", d < 0 ? "#f7e8d0" : "#e8d2b2", "#8a4f1c"],
-      true
+      glasses ? 0.45 : 1
     );
     if (p.blush > 0.02) {
       const [bx, by] = P(d * 22.5, -15.5, 9);
@@ -376,7 +344,7 @@ function draw(p: DeerPose, lag: Lag, worn: Solids, id: string, hatted = false): 
     // the farther antler first, and the ears before the antlers' feet
     body:
       h.behind +
-      (p.yaw > 0 ? antler(1) + antler(-1) : antler(-1) + antler(1)) +
+      horns.map((d) => antler(P, d, ANTLER, wideBy, id)).join("") +
       ears.map((e) => e.svg).join("") +
       head +
       inside(blush) +

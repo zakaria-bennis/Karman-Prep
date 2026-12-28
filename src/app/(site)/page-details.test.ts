@@ -4,7 +4,7 @@
 import type { Metadata } from "next";
 import { describe, expect, it, vi } from "vitest";
 import { SHARE_PICTURE } from "@/components/site/meta";
-import { ROUTES } from "@/components/site/routes";
+import { HELD_PAGES, ROUTES } from "@/components/site/routes";
 import sitemap from "@/app/sitemap";
 import { siteOrigin } from "@/lib/marketing/public-pages";
 
@@ -41,10 +41,10 @@ const listed = sitemap().map(({ url }) => url.slice(siteOrigin().length) || "/")
 describe("each public page's details", () => {
   it("are its own: title, description, address and picture", { timeout: 60_000 }, async () => {
     const pages = await Promise.all(
-      [...listed, ROUTES.reserve, ROUTES.privateStart, ROUTES.call].map(async (route) => ({
-        route,
-        meta: await load(route),
-      }))
+      // a page that waits for a yes too: a fault in it must not wait for the day it goes out
+      [...listed, ...HELD_PAGES, ROUTES.reserve, ROUTES.privateStart, ROUTES.call].map(
+        async (route) => ({ route, meta: await load(route) })
+      )
     );
     const titles = pages.map(({ meta }) => (meta.title as { absolute: string }).absolute);
     expect(new Set(titles).size).toBe(pages.length);

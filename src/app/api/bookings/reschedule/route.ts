@@ -58,7 +58,7 @@ import {
   takeLock,
   type BookingLock,
 } from "@/lib/bookings/state";
-import { already, calSays, refuse, say, SAY } from "../replies";
+import { already, calSays, refuse, say, SAY, shownBooking } from "../replies";
 import { rescheduleBookingBodySchema } from "../schemas";
 
 export async function POST(req: NextRequest) {
@@ -85,18 +85,20 @@ export async function POST(req: NextRequest) {
   if (!clerkId) return say(404, SAY.account);
 
   let pack: Pack | null = null;
-  let lock: BookingLock | null = null;
   if (!byTutor) {
     // the Schedule is for Private sessions; anything else is moved by the tutor or the admin
     if (found.plan_tier !== "private") return say(403, SAY.tutorOnly);
     const sub = await getActiveSubscription(clerkId);
-    pack = sub && isPack(sub.planId) ? sub.planId : null;
+    // the hours held, though another plan (a Cohort seat) may stand above them
+    pack = sub?.planIds.find(isPack) ?? null;
     if (!pack) return refuse(refusal("plan"));
-    const taken = await takeLock(db, found.student_id);
-    if (taken === "error") return say(500, SAY.broke);
-    if (taken === "busy") return say(429, SAY.busy);
-    lock = taken;
   }
+  // whoever changes it, one change at a time
+  const studentId = found.student_id;
+  const taken = await takeLock(db, studentId);
+  if (taken === "error") return say(500, SAY.broke);
+  if (taken === "busy") return say(429, SAY.busy);
+  const lock: BookingLock = taken;
 
   try {
     // read again under the lock: a press that waited for it must not act on the session as it was
@@ -105,6 +107,8 @@ export async function POST(req: NextRequest) {
     if (!booking) return say(404, SAY.notFound);
     if (booking.status !== "scheduled") return already(booking.status);
     if (!booking.cal_booking_uid) return say(409, SAY.noCalendar);
+    // held, and on its way to being paid: its hour is used
+    if (booking.recap_email_sent) return say(409, SAY.reported);
     const start = Date.parse(booking.scheduled_start);
     let verdict: ChangeAllowed;
     const now = Date.now();
@@ -221,11 +225,11 @@ export async function POST(req: NextRequest) {
       console.error("[api/bookings/reschedule] move email failed:", err);
     }
 
-    return NextResponse.json({ booking: updated });
+    return NextResponse.json({ booking: shownBooking(updated) });
   } catch (err) {
     console.error("[api/bookings/reschedule] failed:", err);
     return say(500, SAY.broke);
   } finally {
-    if (lock) await dropLock(db, found.student_id, lock);
+    await dropLock(db, studentId, lock);
   }
 }

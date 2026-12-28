@@ -24,9 +24,12 @@ export interface RealRewards {
   owned: string[];
   passes: Record<string, number>;
   face: string;
+  /** The characters whose challenge they have met, by face: theirs for good (characters-kept.ts). */
+  unlocked: string[];
   outfit: Record<string, string>;
-  /** The challenge multiplier coins are paid with now, and its highest (src/lib/coins). */
-  multiplier: { now: number; top: number };
+  /** The challenge multiplier coins are paid with now, its highest, and the most days in a row at its cap
+   *  (src/lib/coins). */
+  multiplier: { now: number; top: number; held: number };
   /** The coins or the student's things could not be read: the page says so, never "0 coins". */
   failed?: boolean;
 }
@@ -36,6 +39,7 @@ export type RewardRow = {
   owned: string[];
   passes: Record<string, number>;
   face: string;
+  unlocked: string[];
   outfit: Record<string, string>;
 };
 
@@ -132,7 +136,7 @@ const examAwards = (exams: readonly ExamCoins[]): PointAward[] =>
 export async function loadRewardRow(db: SupabaseClient, clerkId: string): Promise<RewardRow> {
   const { data, error } = await db
     .from("portal_rewards")
-    .select("spent, owned, passes, face, outfit")
+    .select("spent, owned, passes, face, unlocked, outfit")
     .eq("student_id", clerkId)
     .maybeSingle();
   if (error) throw error;
@@ -142,6 +146,7 @@ export async function loadRewardRow(db: SupabaseClient, clerkId: string): Promis
     owned: row?.owned ?? [],
     passes: row?.passes ?? {},
     face: row?.face ?? "fox",
+    unlocked: row?.unlocked ?? [],
     outfit: row?.outfit ?? {},
   };
 }
@@ -207,7 +212,7 @@ export async function loadRewards(
     saves.catch(() => []),
     runs.catch(() => []),
   ]);
-  const row = read ?? { spent: 0, owned: [], passes: {}, face: "fox", outfit: {} };
+  const row = read ?? { spent: 0, owned: [], passes: {}, face: "fox", unlocked: [], outfit: {} };
   const awards = earned ?? [];
   const weekAgo = nowMs - 7 * 86_400_000;
   const week = new Map<string, number>();
@@ -234,6 +239,7 @@ export async function loadRewards(
     owned: row.owned,
     passes: row.passes,
     face: row.face,
+    unlocked: row.unlocked,
     outfit: row.outfit,
     multiplier: multiplierPath(
       challengeDaysOf(answers),

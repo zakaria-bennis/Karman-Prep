@@ -1,5 +1,6 @@
 import "server-only";
 /* The email that tells the team at once that a student may be in danger. It says where, never what. */
+import { takeAsk } from "@/lib/question-ask/limit";
 import { resend, FROM } from "@/lib/integrations/resend/client";
 import { sendCheckedEmail } from "@/lib/integrations/resend/send-checked-email";
 
@@ -8,7 +9,7 @@ export const alertChatDanger = (
   clerkId: string,
   message: "sent" | "stopped" | "not kept"
 ): Promise<void> =>
-  alertUrgent([
+  alertUrgent(clerkId, [
     "A student wrote something in a Karman chat that may mean they are in danger.",
     "",
     `Student account: ${clerkId}`,
@@ -22,16 +23,35 @@ export const alertChatDanger = (
         ].join(" "),
   ]);
 
-export async function alertUrgent(lines: string[]): Promise<void> {
+/** Emails about one student in a day. The first goes at once, always; past these the team already knows,
+ *  and more of them would only bury the next student's. */
+export const ALERTS_A_DAY = 5;
+
+export async function alertUrgent(student: string, lines: string[]): Promise<void> {
   const to = process.env.MODERATION_ALERT_EMAIL || process.env.ADMIN_NOTIFICATION_EMAIL;
   if (!to) {
     console.error("[chat-assistant] urgent message, and no alert address is set");
     return;
   }
+  const place = await takeAsk(`urgent:${student}`, ALERTS_A_DAY).catch(() => null);
+  // only a count that was read holds one back: when in doubt, it is sent
+  if (place && !place.ok && place.why === "limit") {
+    console.warn("[chat-assistant] another urgent message today, the team was already told");
+    return;
+  }
+  const last = place?.ok && place.left === 0;
   await sendCheckedEmail(resend, {
     from: FROM,
     to,
     subject: "Urgent: a student may need help now",
-    text: lines.join("\n"),
+    text: [
+      ...lines,
+      ...(last
+        ? [
+            "",
+            `This is email ${ALERTS_A_DAY} about this student today. More messages like it today are not emailed: look at their account now.`,
+          ]
+        : []),
+    ].join("\n"),
   }).catch((error: unknown) => console.error("[chat-assistant] urgent alert was not sent:", error));
 }

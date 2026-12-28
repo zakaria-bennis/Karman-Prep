@@ -41,9 +41,9 @@ async function drawn(engine: Promise<CardEngine> | null, sheet: HTMLCanvasElemen
   }
 }
 
-/** "6 Gold, 9 Silver, 12 Bronze": what the whole subject's cards come to. */
+/** "2 Platinum, 6 Gold, 9 Silver": what the whole subject's cards come to. */
 const tallyOf = (skills: Skill[]) =>
-  [3, 2, 1]
+  [4, 3, 2, 1]
     .map((level) => [skills.filter((s) => s.level === level).length, LEVELS[level]] as const)
     .filter(([n]) => n > 0)
     .map(([n, metal]) => `${n} ${metal}`)
@@ -125,7 +125,7 @@ export function ShareCards({
     const [a, b, c, d, e] = best.map((s) => s.name);
     return [d, b, a, c, e].filter(Boolean);
   });
-  const [picture, setPicture] = useState<{ url: string; blob: Blob } | null>(null);
+  const [picture, setPicture] = useState<{ of: string; url: string; blob: Blob } | null>(null);
   const [failed, setFailed] = useState(false);
   const box = useRef<HTMLDialogElement>(null);
   const engine = useRef<{ sheet: HTMLCanvasElement; made: Promise<CardEngine> } | null>(null);
@@ -164,7 +164,7 @@ export function ShareCards({
         if (gone) return;
         if (!blob) return setFailed(true);
         url = URL.createObjectURL(blob);
-        setPicture({ url, blob });
+        setPicture({ of: names, url, blob });
         setFailed(false);
       })
       .catch(() => !gone && setFailed(true));
@@ -174,8 +174,10 @@ export function ShareCards({
     };
   }, [names]);
 
+  /** The picture is of the cards picked now, not of the ones before. */
+  const ready = picture?.of === names && !failed;
   const send = async () => {
-    if (!picture) return;
+    if (!picture || !ready) return;
     const file = new File([picture.blob], NAME, { type: "image/png" });
     if (navigator.canShare?.({ files: [file] })) {
       try {
@@ -265,7 +267,7 @@ export function ShareCards({
           <button
             type="button"
             className={`${kit.go} ${kit.start}`}
-            disabled={!picture || failed}
+            disabled={!ready}
             onClick={send}
           >
             Share

@@ -16,6 +16,7 @@ import { randomPrize } from "./box-prize";
 import { DEFAULT_TINT, TINT_IDS, TINT_PRICE, tintPassKey } from "./glass-tints";
 import { PREVIEW } from "./own-student";
 import { loadHeld, loadRewardRow } from "./rewards";
+import { characterIsUnlocked } from "./switch-character";
 
 export type SpendResult = { ok: true; coins: number; owned?: string[] } | Refused;
 
@@ -165,15 +166,13 @@ export async function actionBuyTint(input: { id: string }): Promise<SpendResult>
   return !r.ok && r.error === SAY.max ? { ...r, error: SAY.owned } : r;
 }
 
-/** What the character has on: only things the student has won. Writes only the face and outfit,
- *  and nothing at all when the student's things cannot be read. */
+/** What the character has on: only things the student has won. Writes only the outfit, and nothing at all
+ *  when the student's things cannot be read. */
 export async function actionWear(input: {
-  face: string;
   outfit: Record<string, string | undefined>;
 }): Promise<{ ok: boolean }> {
   const parsed = z
     .object({
-      face: itemId,
       outfit: z.record(z.string().max(20), itemId.optional()),
     })
     .parse(input);
@@ -194,9 +193,30 @@ export async function actionWear(input: {
   );
   const { error } = await db.from("portal_rewards").upsert({
     student_id: clerkId,
-    face: parsed.face,
     outfit,
     updated_at: new Date().toISOString(),
   });
+  return { ok: !error };
+}
+
+/** The character that comes along with the student everywhere: only one they have unlocked, worked out here
+ *  the way Rewards shows it, never taken from the page. Writes only the face. */
+export async function actionSwitchCharacter(input: { face: string }): Promise<{ ok: boolean }> {
+  const parsed = z.object({ face: itemId }).safeParse(input);
+  const me = parsed.success ? await spender() : null;
+  if (!parsed.success || !me?.ok) return { ok: false };
+  const { face } = parsed.data;
+  const { clerkId } = me;
+  const db = createAdminClient() as unknown as SupabaseClient;
+  try {
+    const row = await loadRewardRow(db, clerkId);
+    if (row.face === face) return { ok: true };
+    if (!(await characterIsUnlocked(clerkId, face, row))) return { ok: false };
+  } catch {
+    return { ok: false };
+  }
+  const { error } = await db
+    .from("portal_rewards")
+    .upsert({ student_id: clerkId, face, updated_at: new Date().toISOString() });
   return { ok: !error };
 }

@@ -171,3 +171,26 @@
     display: none;
   }
 }
+
+/* a phone on its side: the card stands beside its words, which scroll if they must. The four metals give way so Start
+   is in sight; the line under them says what the next one takes. */
+@media (max-width: 959px) and (max-height: 480px) {
+  .close {
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 0.42fr) minmax(0, 1fr);
+  }
+
+  .near {
+    margin: 0;
+    padding-left: var(--side);
+  }
+
+  .words {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .metals {
+    display: none;
+  }
+}

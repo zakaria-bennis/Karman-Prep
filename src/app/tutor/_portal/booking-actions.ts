@@ -25,6 +25,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { carryOutCancel } from "@/lib/bookings/cancel";
 import { checkCancel } from "@/lib/bookings/rules";
+import { dropLock, takeLock } from "@/lib/bookings/state";
 import { findBookingById } from "@/lib/supabase/queries/bookings";
 import { createAdminClient } from "@/lib/supabase/server";
 import { ownsBooking, tutorWriter } from "@/lib/tutor-portal/access";
@@ -73,9 +74,15 @@ export async function actionCancelSession(input: z.infer<typeof cancelSchema>): 
   const caller = await tutorWriter();
   if (typeof caller === "string") return { ok: false, error: caller };
   const { bookingId } = parsed.data;
-  if (!(await ownsBooking(caller, bookingId)))
-    return { ok: false, error: "This session isn't one of yours." };
+  const mine = await ownsBooking(caller, bookingId);
+  if (!mine) return { ok: false, error: "This session isn't one of yours." };
   const failed = { ok: false as const, error: "That didn't cancel. Try again in a minute." };
+  // one change at a time, as in /api/bookings: the session is read once no other is going through
+  const db = createAdminClient() as unknown as SupabaseClient;
+  const lock = await takeLock(db, mine.studentId);
+  if (lock === "error") return failed;
+  if (lock === "busy")
+    return { ok: false, error: "Another change is going through. Please wait a few seconds." };
   try {
     const booking = await findBookingById(bookingId);
     if (!booking) return { ok: false, error: "That session wasn't found." };
@@ -86,7 +93,7 @@ export async function actionCancelSession(input: z.infer<typeof cancelSchema>): 
       return { ok: false, error: "This session has already begun." };
     const verdict = checkCancel({ start, now, byTutor: true, latePass: false });
     if (!verdict.ok) return failed;
-    const done = await carryOutCancel(createAdminClient() as unknown as SupabaseClient, {
+    const done = await carryOutCancel(db, {
       booking,
       by: caller.userId,
       byTutor: true,
@@ -101,5 +108,7 @@ export async function actionCancelSession(input: z.infer<typeof cancelSchema>): 
   } catch (e) {
     console.error("[tutor] a session was not canceled:", (e as Error)?.message ?? e);
     return failed;
+  } finally {
+    await dropLock(db, mine.studentId, lock);
   }
 }

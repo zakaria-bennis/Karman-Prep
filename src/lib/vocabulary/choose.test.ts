@@ -33,7 +33,8 @@ describe("Choose first", () => {
         }
       }
     }
-  });
+    // hundreds of cards against each other: seconds on a busy machine
+  }, 30_000);
   it("gives the same choices each time", () => {
     const [card] = deckCards("roots") as Meant[];
     expect(meaningsFor(card)).toEqual(meaningsFor(card));

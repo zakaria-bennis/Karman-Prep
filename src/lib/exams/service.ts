@@ -33,6 +33,7 @@ import { leftToFix } from "./left-to-fix";
 import { questionReader, type ReadQuestions } from "./question-reader";
 import { unservableIds, type ExamQuestion } from "./questions";
 import { MODULE_SHAPE } from "@/lib/sat-engine/blueprint";
+import { rememberSoon } from "@/lib/portal/characters-kept";
 import { dayKey } from "@/lib/student/streak";
 import { readNotes } from "@/lib/student-memory/store";
 import { heldSkills } from "./held";
@@ -204,6 +205,8 @@ async function finish(
   await completeSitting(sitting.id, result, result.coins);
   // a tutor's choice of this exam is homework: it ticks itself off here
   await completePicks(userId, sitting.form, now);
+  // an exam can meet a character's challenge, and the next score could undo it
+  rememberSoon(sitting.studentId);
   return result;
 }
 

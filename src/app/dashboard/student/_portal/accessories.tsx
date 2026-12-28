@@ -45,9 +45,6 @@ export type Acting = {
   /** Its width on a phone. */
   narrow?: number;
 };
-/** Whether a character shows its feelings itself. The others are still flat drawings, and cheer with their whole body. */
-export const actsItself = (face: FaceKind) => face === "fox" || !!ANIMALS[face];
-
 /** An animal with its own way of moving (components/portal/animals). What is not made for its head yet is a flat drawing,
  *  held where the head is. */
 function DressedAnimal({
@@ -85,11 +82,10 @@ export function Dressed({
   wait,
   narrow,
 }: { face: FaceKind; outfit: Outfit; size: number } & Acting) {
-  const animal = ANIMALS[face];
-  if (animal)
+  if (face !== "fox")
     return (
       <DressedAnimal
-        animal={animal}
+        animal={ANIMALS[face]}
         face={face}
         outfit={outfit}
         size={size}
@@ -100,7 +96,7 @@ export function Dressed({
       />
     );
   const worn = ORDER.map((slot) => outfit[slot]).filter((id): id is string => id !== undefined);
-  if (feeling && face === "fox")
+  if (feeling)
     return (
       <Karman feeling={feeling} size={size} narrow={narrow} start={start} wait={wait}>
         {worn.map((id) => (
@@ -118,7 +114,7 @@ export function Dressed({
         height: (size * 128) / 120,
       }}
     >
-      <Face kind={face} size={size} />
+      <Face kind="fox" size={size} />
       {worn.length > 0 && (
         <svg
           viewBox="-60 -112 120 128"
@@ -132,7 +128,7 @@ export function Dressed({
           }}
         >
           {worn.map((id) => (
-            <g key={id}>{byId.get(id)?.draw(FITS[face])}</g>
+            <g key={id}>{byId.get(id)?.draw(FITS.fox)}</g>
           ))}
         </svg>
       )}
