@@ -6,6 +6,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { describe, expect, it } from "vitest";
+import { matchRoute } from "@/lib/page-studio/routes";
 
 type Redirect = { source: string; destination: string; permanent: boolean };
 
@@ -35,6 +36,10 @@ describe("the old Learn addresses", () => {
       destination: LIBRARY,
       permanent: false,
     });
+  });
+
+  it("read as an old address in the page studio, not as a lesson to review", () => {
+    expect(matchRoute("/learn/reading/some-lesson")?.page.redirects).toBe("Library");
   });
 
   it("have no page of their own left behind, while the rest of /learn stays", () => {
