@@ -1,0 +1,150 @@
+// The tutor portal when a read fails: it is asked once more, then the page says it didn't load, never "No students
+// yet" or an empty Schedule. Attendance that could not be read is never asked for again, since taking it again would
+// write the absences over. And a class with no meeting of its own opens on its tutor's own link. Invented rows only.
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { memorySupabase } from "@/test/memory-supabase";
+import type { TutorCaller } from "./access";
+
+const m = vi.hoisted(() => ({
+  db: null as unknown as { client: unknown },
+  overview: vi.fn(),
+}));
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => m.db.client }));
+vi.mock("@/lib/supabase/queries/tutor", () => ({
+  fetchTutorScope: async () => ({
+    cohorts: [{ id: "class-1", name: "Tuesday", status: "active" }],
+    studentClerkIds: ["c_kid"],
+    tutorUserId: "tutor-1",
+  }),
+}));
+vi.mock("@/lib/tutor-affiliate/server", () => ({ affiliateDeps: {} }));
+vi.mock("@/lib/tutor-affiliate/service", () => ({ getAffiliateOverview: m.overview }));
+vi.mock("@/lib/tutor-pay/setting", () => ({ payNeedsApproval: async () => false }));
+vi.mock("./findings-server", () => ({ classMembersFindings: async () => [] }));
+
+import { loadClassView } from "./class";
+import { loadTutorData } from "./load";
+
+const now = Date.now();
+const at = (hours: number) => new Date(now + hours * 3_600_000).toISOString();
+const LINK = "https://zoom.example/my/room";
+const caller = (kind: TutorCaller["kind"]): TutorCaller => ({
+  clerkId: "c_tutor",
+  userId: "tutor-1",
+  role: kind === "staff" ? "tutor" : "affiliate_tutor",
+  kind,
+  first: "Tutor",
+  name: "Tutor",
+  email: null,
+  readOnly: false,
+  zone: "America/Chicago",
+});
+const held = (id: string, hours: number) => ({
+  id,
+  cohort_id: "class-1",
+  tutor_id: "tutor-1",
+  scheduled_start: at(hours),
+  scheduled_end: at(hours + 1),
+  duration_minutes: 60,
+  zoom_join_url: null,
+  status: hours < 0 ? "completed" : "scheduled",
+  recap_email_sent: false,
+  payout_status: "not_eligible",
+});
+
+/** The tutor's own rows; `down` fails that many times. */
+function world(down: string | null = null, times = Infinity) {
+  let failed = 0;
+  m.db = memorySupabase(
+    {
+      users: [
+        { id: "tutor-1", clerk_id: "c_tutor", role: "tutor", first_name: "Tutor" },
+        {
+          id: "kid-1",
+          clerk_id: "c_kid",
+          role: "student",
+          first_name: "Kid",
+          created_at: at(-900),
+        },
+      ],
+      cohorts: [{ id: "class-1", name: "Tuesday", status: "active" }],
+      cohort_members: [{ cohort_id: "class-1", user_id: "kid-1", left_at: null }],
+      sessions: [held("past", -48), held("next", 24)],
+      class_attendance: [{ session_id: "past", student_user_id: "kid-1", present: false }],
+      bookings: [],
+      tutor_settings: [{ tutor_user_id: "tutor-1", zoom_link: LINK }],
+      tutor_own_sessions: [
+        {
+          id: "own-1",
+          tutor_user_id: "tutor-1",
+          student_user_id: "kid-1",
+          starts_at: at(3),
+          minutes: 60,
+          join_url: null,
+          canceled_at: null,
+        },
+      ],
+    },
+    { fails: (table) => table === down && failed++ < times }
+  );
+}
+
+beforeEach(() => {
+  vi.spyOn(console, "error").mockImplementation(() => undefined);
+  m.overview.mockReset().mockResolvedValue({
+    students: [{ student: { id: "kid-1" } }],
+    seats: { used: 1, limit: 25 },
+    code: "ABC",
+    access: "active",
+    subscription: null,
+  });
+});
+afterEach(() => void vi.restoreAllMocks());
+
+describe("a Karman tutor", () => {
+  it.each(["users", "cohort_members", "bookings", "sessions"])(
+    "a failed read of %s is asked again, then told",
+    async (table) => {
+      world(table, 1);
+      const data = await loadTutorData(caller("staff"), now);
+      expect(data.students.map((s) => [s.id, s.track])).toEqual([["kid-1", "cohort"]]);
+      expect(data.sessions.map((s) => s.id)).toEqual(["past", "next"]);
+      world(table);
+      await expect(loadTutorData(caller("staff"), now)).rejects.toBeTruthy();
+    }
+  );
+
+  it("attendance that did not load is not asked for, and the rest of the portal opens", async () => {
+    world("class_attendance");
+    const data = await loadTutorData(caller("staff"), now);
+    expect(data.students).toHaveLength(1);
+    expect(data.sessions.every((s) => s.marked)).toBe(true);
+    // on the class's own page nobody can be marked over what was not read
+    await expect(loadClassView("class-1", "tutor-1", now)).rejects.toBeTruthy();
+  });
+});
+
+describe("an outside tutor", () => {
+  it("a failed read of the code's students or their sessions is told, never an empty roster", async () => {
+    world();
+    m.overview.mockRejectedValueOnce(new Error("timeout"));
+    expect((await loadTutorData(caller("affiliate"), now)).sessions).toHaveLength(1);
+    m.overview.mockRejectedValue(new Error("timeout"));
+    await expect(loadTutorData(caller("affiliate"), now)).rejects.toThrow("timeout");
+    m.overview.mockReset().mockResolvedValue(null);
+    expect((await loadTutorData(caller("affiliate"), now)).students).toEqual([]);
+  });
+
+  it("does not show a failed read of their sessions as none", async () => {
+    world("tutor_own_sessions");
+    await expect(loadTutorData(caller("affiliate"), now)).rejects.toBeTruthy();
+  });
+});
+
+it("a class with no meeting of its own opens on its tutor's link, for whoever looks", async () => {
+  world();
+  const view = await loadClassView("class-1", "an-admin", now);
+  expect(view?.sessions.map((s) => s.joinUrl)).toEqual([LINK, LINK]);
+  expect(view?.sessions[0].marks).toEqual({ "kid-1": false });
+});
