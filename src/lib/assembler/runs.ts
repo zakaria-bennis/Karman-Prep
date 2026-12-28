@@ -25,6 +25,7 @@ import {
 import { DIAGNOSTIC_BLUEPRINT, assembleDiagnostic, assembleDomainQuiz, routeHarder } from "./forms";
 import { inHandInTurn } from "./hand-in-turn";
 import { assertTrialPace } from "./pace-guard";
+import { mayFinish } from "./begun-run";
 import { assertNotProOnly, assertQuestionsLeft } from "./plan-gate";
 import { COUNTED_RUN_KINDS } from "@/lib/plans";
 import { practiceSetPool } from "./set-pool";
@@ -434,8 +435,9 @@ export async function answerQuestion(
   const next = ids.find((id) => !responses.some((r) => r.questionId === id));
   if (run.completedAt || next !== input.questionId)
     throw new Error("Question is not next in this session");
-  // Full-length tests and the diagnostic sit outside Free's 50 questions.
-  if ((COUNTED_RUN_KINDS as readonly string[]).includes(run.kind)) await accessRead;
+  // Full-length tests and the diagnostic sit outside Free's 50 questions; work already begun is finished.
+  const counted = (COUNTED_RUN_KINDS as readonly string[]).includes(run.kind);
+  if (counted && !mayFinish(run, responses.length)) await accessRead;
   // nothing is kept: the student types it again
   if (isCloseTo(input.answer, snap)) return CLOSE;
   const correct = gradeAgainst(input.answer, snap);
@@ -563,7 +565,10 @@ async function gradeSection(
   if (firstOpen !== index) throw new Error("Question is not next in this session");
   // a time trial is graded while the plan has questions left, at a pace a person could sit
   if (run.kind === "time-trial")
-    await Promise.all([assertQuestionsLeft(clerkId), assertTrialPace(clerkId)]);
+    await Promise.all([
+      mayFinish(run, responses.length) ? undefined : assertQuestionsLeft(clerkId),
+      assertTrialPace(clerkId),
+    ]);
   const snapshots = snapshotMap(run);
   const now = new Date().toISOString();
   const ids = sectionQuestionIds(run, index);

@@ -5615,6 +5615,7 @@ exports[`one normal finish of every quiz type writes what it wrote before > a re
           "grading": "instant",
           "play": {
             "mode": "review",
+            "practiceSet": true,
             "skillId": "m-linear-functions",
             "skills": {
               "4dd5aa32-0000-4000-8000-0000000007d2": {
@@ -6273,6 +6274,7 @@ exports[`one normal finish of every quiz type writes what it wrote before > a sk
           "grading": "instant",
           "play": {
             "mode": "set",
+            "practiceSet": true,
             "skillId": "m-linear-functions",
           },
           "sections": [
@@ -7391,6 +7393,7 @@ exports[`one normal finish of every quiz type writes what it wrote before > a sk
           "grading": "instant",
           "play": {
             "mode": "set",
+            "practiceSet": true,
             "skillId": "m-linear-functions",
           },
           "sections": [
@@ -8818,6 +8821,7 @@ exports[`one normal finish of every quiz type writes what it wrote before > a ti
           "grading": "end",
           "play": {
             "mode": "trial",
+            "practiceSet": true,
             "scope": {
               "domain": "Algebra",
               "kind": "domain",

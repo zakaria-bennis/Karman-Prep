@@ -180,7 +180,12 @@ export async function startSkillSet(
       startDifficulty,
       maxDifficulty,
     },
-    play: { mode: "set", skillId: skill.id, ...(aim ? { aim } : {}) },
+    play: {
+      mode: "set",
+      skillId: skill.id,
+      practiceSet: access.practiceSet,
+      ...(aim ? { aim } : {}),
+    },
   };
   const { run, made } = await insertOneStart(
     {
@@ -491,7 +496,7 @@ export async function startReview(
       title,
       grading: "instant",
       sections: [{ key: "main", title, subject, seconds: null, questionIds: ids }],
-      play: { mode: "review", skillId: skill?.id, skills },
+      play: { mode: "review", skillId: skill?.id, skills, practiceSet: access.practiceSet },
     },
     snapshots: ids.map((id) => bank.snapshots.get(id)!),
     sequence: ids,

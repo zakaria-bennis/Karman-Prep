@@ -290,6 +290,7 @@ export async function startTimeTrial(
         play: {
           mode: "trial",
           scope: { kind: "section", section: section === "math" ? "Math" : "Reading and Writing" },
+          practiceSet: access.practiceSet,
         },
         sections: [
           {

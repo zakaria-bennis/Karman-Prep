@@ -228,6 +228,7 @@ export async function startTrial(
         play: {
           mode: "trial",
           scope,
+          practiceSet: access.practiceSet,
           skills: Object.fromEntries(picked.map((i) => [i.id, { s: i.skill72, d: i.domain72 }])),
         },
         sections: [

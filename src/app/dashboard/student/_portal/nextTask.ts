@@ -41,6 +41,7 @@ export function tasksLeft({
   challengeDone,
   work,
   out = false,
+  dailyBegun = false,
   real = true,
 }: {
   dailyDone: boolean;
@@ -49,13 +50,17 @@ export function tasksLeft({
   work: readonly Work[];
   /** Free's questions are used up: only what asks for none of them is offered. */
   out?: boolean;
+  /** Today's Daily 10 is half done: it can be finished all the same. */
+  dailyBegun?: boolean;
   /** False on the design page, where every piece starts. */
   real?: boolean;
 }): Task[] {
   const starts = (w: Work) => !real || !!(w.task || w.review || w.href);
   return [
     ...(challengeDone ? [] : [{ id: CHALLENGE, name: "Challenge", minutes: CHALLENGE_MINUTES }]),
-    ...(dailyDone || out ? [] : [{ id: DAILY, name: "Daily 10", minutes: DAILY_MINUTES }]),
+    ...(dailyDone || (out && !dailyBegun)
+      ? []
+      : [{ id: DAILY, name: "Daily 10", minutes: DAILY_MINUTES }]),
     ...work
       .filter((w) => w.state === "todo" || w.state === "missing")
       .filter((w) => starts(w) && !held(w, out))
@@ -110,6 +115,7 @@ export function useNextTask(request: PlayRequest): NextStep | null {
       (w) => w.from === 0 && !(mine && keyOf(startOf(w, true)) === mine)
     ),
     out: isLocked("questions", data.planId, data.access),
+    dailyBegun: !!data.begun?.daily,
   });
   // with no list of their own, only the Challenge follows, and only the Daily 10
   const next = homework
