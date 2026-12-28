@@ -2,7 +2,7 @@
 // The quiz screen drawn onto a canvas as it looks at this moment, for the last-question transition's pieces of glass
 // to carry (introKit.ts): its glass, edges and words where the browser has laid them out, in the order it paints
 // them, cut off where a pane cuts them off. What is on the page without being seen (a screen reader's words, typeset
-// math's second copy) is left out. Its landscape is not glass: it stays where it is (takeCard).
+// math's second copy) is left out, and so is its landscape.
 
 /** On the page, never on the screen. */
 const UNSEEN = ".kp-backdrop, .katex-mathml, .sr-only, script, style, template, noscript";
@@ -109,6 +109,10 @@ export function drawCard(card: HTMLElement, dpr: number, pictures: Pictures = ne
   const whole: Box = { x: 0, y: 0, w: frame.width, h: frame.height };
   const glass =
     getComputedStyle(card).getPropertyValue("--quiz-panel").trim() || "rgba(255, 255, 255, 0.5)";
+  // the landscape is not glass: it stays where it is (takeCard), in sight between the panes. Its own floor
+  // color stands for it under the frosted ones, where it is only a blur
+  const world = [...card.children].find((el) => el.querySelector(".kp-backdrop"));
+  const floor = world ? getComputedStyle(world).backgroundColor : "";
   const boxOf = (r: DOMRect): Box => ({
     x: r.left - frame.left,
     y: r.top - frame.top,
@@ -205,6 +209,10 @@ export function drawCard(card: HTMLElement, dpr: number, pictures: Pictures = ne
           ctx.fillStyle = g;
           ctx.fill();
         }
+        if (!frosted || !floor) return;
+        ctx.globalCompositeOperation = "destination-over";
+        ctx.fillStyle = floor;
+        ctx.fill();
       });
     const line = (width: number, stroke: string, style: string, out: number) => {
       add(around, { x: b.x - out, y: b.y - out, w: b.w + 2 * out, h: b.h + 2 * out }, () => {
@@ -432,6 +440,7 @@ export function drawCard(card: HTMLElement, dpr: number, pictures: Pictures = ne
   };
 
   const walk = (el: Element, around: Around) => {
+    if (el === world) return;
     const s = getComputedStyle(el);
     const rect = el.getBoundingClientRect();
     if (unseen(el, s, rect)) return;

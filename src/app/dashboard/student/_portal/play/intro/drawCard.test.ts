@@ -71,3 +71,7 @@ it("cuts off what a pane cuts off, so a wide table never runs over the choices",
   expect(table).toMatchObject({ words: "2005", clips: 1 });
   expect(choice).toMatchObject({ words: "Choice", clips: 0 });
 });
+
+it("leaves the landscape to the page, with all it stands in", () => {
+  expect(said('<div>floor <i class="kp-backdrop">sky</i></div><p>Words</p>')).toEqual(["Words"]);
+});
