@@ -1,7 +1,7 @@
 # Louisiana: sources
 
-Read on December 25, 2026. The page is `/sat-scores/louisiana`: its words are in `louisiana.ts`, the award in
-`louisiana-tops.ts` (`src/lib/marketing/search/states/`). It waits for the founder's yes (`HELD_PAGES`).
+Read on December 25 and 27, 2026. No page is built: the first one, a scene with a slider, was held and then deleted when the
+founder chose articles. The article is written, and he sees it before it is built.
 
 ## The idea
 
@@ -70,8 +70,8 @@ Tulane prints no range: its admitted students who send a score have "over a 1450
 ## For the article: what a late score pays
 
 The founder decided on December 27, 2026 that a state page reads like a blog post: true, useful writing, a calm background
-with no function, and the universities' logos where they fit. No controls and no calculator. Louisiana follows once he
-likes Georgia. The page above, held since December 25, gives way to it.
+with no function, and the universities' logos where they fit. No controls and no calculator. He approved Georgia's article
+that day.
 
 Read again on December 27, 2026: [LOSFA's score page](https://losfa.laregents.edu/going-to-college/act-sat-clt-information/)
 still says 1030, 1130, 1260 and 1390 (and 920 for TOPS Tech). It names the March SAT as the last one that pays in full,
@@ -94,5 +94,13 @@ June is close to even at UL Lafayette ($96 more), and $1,035 less at Louisiana T
 What the article says with it: March 6 is the day to be ready for. After it, a first award is still worth earning, and
 with an award already, 1390 is the score to aim for. Never "skip the SAT".
 
-To settle before it is written: the class of 2028 (its April ACT date is not in these sources), and when the March 6
-registration closes. After March 6 the article names the next day that still helps, never a passed date.
+Settled on December 27, 2026:
+
+- The class of 2028 follows the same rule: a score by the ACT's April date of senior year pays in full (questions and
+  answers, Q-4). So the article says "the March test of senior year" and names no day.
+- The March 6, 2027 SAT: register by February 19, or late by February 23
+  ([College Board](https://satsuite.collegeboard.org/dates/march-6-2027-sat-test-date)). Another of its pages prints March 23.
+- 1390 or 1400: the article gives 1390, says that an older page has 1400, and tells students to aim for 1400.
+- The higher scores in Q-3 (ACT 23, 26, 30) are for graduates of high schools outside Louisiana. Not for this page.
+- LSU rounds its yearly totals down: $7,462, $7,862, $8,262, $12,000. The article uses LSU's own.
+- LSU counts best sections for admission. TOPS never does.
