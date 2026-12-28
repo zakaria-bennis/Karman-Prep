@@ -36,6 +36,7 @@ import { deriveClientMsgId } from "@/lib/chat/idempotency";
 import { sendDmBodySchema } from "../schemas";
 import { after } from "next/server";
 import {
+  chatsKept,
   pairOf,
   questionOf,
   reactionsFor,
@@ -52,9 +53,11 @@ import { withinLimit } from "@/lib/security/rate-limit";
 /** DM equivalent of chat-send's insertOrFindExisting — collapses a
  *  rapid double-click into a single DM row via the partial unique
  *  index on (sender_id, recipient_id, client_msg_id). */
-async function insertOrFindExistingDm(input: InsertDirectMessageInput): Promise<DirectMessageRow> {
+async function insertOrFindExistingDm(
+  input: InsertDirectMessageInput
+): Promise<{ row: DirectMessageRow; isNew: boolean }> {
   try {
-    return await insertDirectMessage(input);
+    return { row: await insertDirectMessage(input), isNew: true };
   } catch (err) {
     if (
       typeof err === "object" &&
@@ -68,7 +71,7 @@ async function insertOrFindExistingDm(input: InsertDirectMessageInput): Promise<
         recipientUuid: input.recipient_id,
         clientMsgId: input.client_msg_id,
       });
-      if (existing) return existing;
+      if (existing) return { row: existing, isNew: false };
     }
     throw err;
   }
@@ -235,7 +238,7 @@ export async function POST(req: NextRequest) {
   // DM rendering masks pending content for the recipient; the
   // sender still sees their own message.
   if (outcome.decision === "approved_with_flag") {
-    const row = await insertOrFindExistingDm({
+    const { row } = await insertOrFindExistingDm({
       sender_id: senderUuid,
       recipient_id: recipientUuid,
       cohort_id: sharedCohortId,
@@ -252,7 +255,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ message: row, pendingReview: true }, { status: 201 });
   }
 
-  const row = await insertOrFindExistingDm({
+  const { row, isNew } = await insertOrFindExistingDm({
     sender_id: senderUuid,
     recipient_id: recipientUuid,
     cohort_id: sharedCohortId,
@@ -268,8 +271,8 @@ export async function POST(req: NextRequest) {
   });
 
   // A student writing to their tutor after hours is answered at once by the assistant, after this
-  // response has gone, so sending is never held up by it.
-  if (pair.tutorUuid === recipientUuid && assistantAnswersNow()) {
+  // response has gone, so sending is never held up by it. A double press is one message and one answer.
+  if (isNew && pair.tutorUuid === recipientUuid && assistantAnswersNow()) {
     after(() =>
       answerInTutorChat({
         studentUuid: senderUuid,
@@ -316,15 +319,16 @@ export async function GET(req: NextRequest) {
   const callerUuid = caller.id;
 
   // only ever the caller's own chat with this person
-  const [rows, reviewed] = await Promise.all([
+  const [rows, reviewed, isKept] = await Promise.all([
     listDirectMessages({ userUuidA: caller.id, userUuidB: otherUuid, limit, before }),
     reviewedBy(caller, [otherUuid]),
+    chatsKept(caller),
   ]);
 
   // A stopped or held message is for its sender and its reviewers only: the other person is not told
   // that one was tried, or why it was stopped (src/lib/chat/shared.ts mayKnowOf).
-  const visible = rows.filter((r) =>
-    mayKnowOf(r, { viewerId: callerUuid, reviews: reviewed.has(otherUuid) })
+  const visible = rows.filter(
+    (r) => isKept(r) && mayKnowOf(r, { viewerId: callerUuid, reviews: reviewed.has(otherUuid) })
   );
 
   const [reactions, open] = await Promise.all([
