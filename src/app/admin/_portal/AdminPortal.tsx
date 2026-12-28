@@ -22,6 +22,7 @@ import "@/components/portal/portal.css";
 import "@/components/portal/portal-lit.css";
 import PortalPlace from "@/components/portal/PortalPlace";
 import { portalFontVars } from "@/components/portal/fonts";
+import { SkySwitch } from "@/components/shared/SkySwitch";
 import shell from "@/app/dashboard/student/_portal/shell.module.css";
 import { OPEN, POP, SLIDE, STILL } from "@/app/dashboard/student/_portal/shellMotion";
 import { useKeptMode, useRailNow } from "@/app/dashboard/student/_portal/useShellEffects";
@@ -394,13 +395,9 @@ export default function AdminPortal({
 
 function Modes({ dark, choose }: { dark: boolean; choose: (dark: boolean) => void }) {
   return (
-    <div className={shell.look} role="group" aria-label="Day or night">
-      <button type="button" aria-pressed={!dark} onClick={() => choose(false)}>
-        Day
-      </button>
-      <button type="button" aria-pressed={dark} onClick={() => choose(true)}>
-        Night
-      </button>
+    <div className={shell.look}>
+      <span aria-hidden="true">{dark ? "Dark" : "Light"}</span>
+      <SkySwitch dark={dark} onDark={choose} />
     </div>
   );
 }
