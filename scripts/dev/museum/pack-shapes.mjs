@@ -34,6 +34,15 @@ const FINE = {
   "cranes-body": 0.6,
   "cranes-rock": 1.6,
   "cranes-lake": 0.3,
+  "ship-spill": 0.02,
+  "ship-ground": 1.8,
+  "ship-reef": 1.4,
+  "crew-captain": 7,
+  "crew-sailor": 8,
+  "crew-man": 8,
+  "crew-woman": 8,
+  "crew-hat": 5,
+  "crew-gull": 6,
 };
 
 /** The middle and half the width of each column's numbers. */
@@ -121,7 +130,7 @@ function simpler(raw, n, most) {
     7,
     weight.map((x) => (most > 0.0007 ? x * 0.5 : x)),
     null,
-    1200,
+    Math.min(1200, raw.index.a.length),
     most,
     ["ErrorAbsolute"]
   );

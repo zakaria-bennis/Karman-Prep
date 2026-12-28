@@ -121,6 +121,9 @@ export class Stage {
     return t;
   };
 
+  /** A photograph of a material, shared by all. */
+  skin = (name: string) => this.around.skin(name);
+
   /** Something else to let go of with the sculpture. */
   keep<T extends { dispose(): void }>(thing: T): T {
     this.kept.push(thing);

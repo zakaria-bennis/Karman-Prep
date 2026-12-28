@@ -11,6 +11,7 @@ faces, and a film of its bones or parts, 30 pictures a second. Nothing here is d
 | Two gardeners and a tree   | `spacing`   | `water.py`, `tree.py`    |
 | Two knights and a dragon   | `review`    | `dragon.py`, `knight.py` |
 | Three cranes over a marsh  | `tutoring`  | `cranes.py`              |
+| Two ships and a lighthouse | `feedback`  | `shipyard.py`, `crew.py` |
 
 `sculpt.py`, `leap.py` (bodies and how they move) and `scarf.py` (cloth) are shared. `sky.py` makes the clouds one
 falls through on the way in.
