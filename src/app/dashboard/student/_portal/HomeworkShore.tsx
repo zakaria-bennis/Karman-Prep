@@ -207,14 +207,16 @@ export function Shore({ day }: { day: boolean }) {
       }
       gl.viewport(0, 0, w, h);
     };
-    // the light eases between night and day when the page's mode is switched
-    let shown = mode.current ? 1 : 0;
+    // the light eases between night and day when the page's mode is switched; it opens in the page's own, never on a
+    // night sea behind the day's dark words
+    let shown: number | null = null;
     let frame = 0;
     let seen = true;
     const began = performance.now();
     const paint = (now: number) => {
       fit();
-      shown += ((mode.current ? 1 : 0) - shown) * 0.08;
+      const to = mode.current ? 1 : 0;
+      shown = shown === null || calm() ? to : shown + (to - shown) * 0.08;
       gl.uniform2f(res, canvas.width, canvas.height);
       gl.uniform1f(time, calm() ? 2.4 : (now - began) / 1000 + 2.4);
       gl.uniform1f(light, shown);

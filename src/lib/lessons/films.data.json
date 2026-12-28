@@ -4,6 +4,11 @@
     "stamp": "75930e8e",
     "seconds": 294
   },
+  "m-area-and-perimeter": {
+    "film": "vw7rfsp9",
+    "stamp": "3e8d5f29",
+    "seconds": 421
+  },
   "m-circles": {
     "film": "29lwjrmq",
     "stamp": "1877c8bd",
@@ -73,6 +78,16 @@
     "film": "b24wnoe3",
     "stamp": "ecd75806",
     "seconds": 244
+  },
+  "m-meaning-nonlinear": {
+    "film": "38z9qo7h",
+    "stamp": "e48fca1c",
+    "seconds": 325
+  },
+  "m-number-of-solutions": {
+    "film": "cejg1w7g",
+    "stamp": "2513f71b",
+    "seconds": 437
   },
   "m-parallel-and-perpendicular-lines": {
     "film": "q12j5o0h",
@@ -154,6 +169,11 @@
     "stamp": "87051e11",
     "seconds": 373
   },
+  "rw-comparing-two-texts": {
+    "film": "bvl3x9mw",
+    "stamp": "a2a3aa95",
+    "seconds": 441
+  },
   "rw-completing-an-argument": {
     "film": "kkaz39j0",
     "stamp": "d1c84e2e",
@@ -164,15 +184,45 @@
     "stamp": "4c9c6db5",
     "seconds": 417
   },
+  "rw-evidence-from-a-text": {
+    "film": "0tsf9s01",
+    "stamp": "29d05a74",
+    "seconds": 434
+  },
+  "rw-evidence-from-research": {
+    "film": "stws0rqi",
+    "stamp": "5f0a5cf7",
+    "seconds": 418
+  },
+  "rw-function-of-a-sentence": {
+    "film": "raoqpatu",
+    "stamp": "02d9ed05",
+    "seconds": 431
+  },
   "rw-inferring-from-findings": {
     "film": "ihk6kkgr",
     "stamp": "2385e967",
     "seconds": 420
   },
+  "rw-key-details": {
+    "film": "2s8wuek7",
+    "stamp": "0f12a29e",
+    "seconds": 439
+  },
   "rw-main-idea": {
     "film": "snzd4ekz",
     "stamp": "417dba32",
     "seconds": 410
+  },
+  "rw-main-purpose": {
+    "film": "e74vxqa1",
+    "stamp": "c8750a79",
+    "seconds": 427
+  },
+  "rw-modifier-placement": {
+    "film": "vbaj0pz0",
+    "stamp": "6d43d983",
+    "seconds": 387
   },
   "rw-notes-example": {
     "film": "sszn4owp",
@@ -204,6 +254,11 @@
     "stamp": "0a3bade5",
     "seconds": 357
   },
+  "rw-text-structure": {
+    "film": "0b3hapqd",
+    "stamp": "bf4e5a50",
+    "seconds": 431
+  },
   "rw-transition-placement": {
     "film": "qt7kg6vi",
     "stamp": "e98395a1",
@@ -218,5 +273,15 @@
     "film": "abybc5jb",
     "stamp": "bf6ca82f",
     "seconds": 430
+  },
+  "rw-verb-forms": {
+    "film": "f3ji636t",
+    "stamp": "d09e4cf0",
+    "seconds": 434
+  },
+  "rw-verb-tense": {
+    "film": "ozuq3tgz",
+    "stamp": "a4d32426",
+    "seconds": 431
   }
 }

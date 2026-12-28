@@ -9,6 +9,7 @@ import type { Done } from "@/app/tutor/_portal/actions";
 import { createAdminClient } from "@/lib/supabase/server";
 import { ownsBooking, tutorCaller, tutorWriter } from "./access";
 import { firefliesNear } from "./fireflies";
+import { mineToReport } from "./mine-to-report";
 import { writeOwnStatus } from "./own-status";
 import { unseal } from "./secrets";
 import { buildStatusDraft, type StatusDraft } from "./status-server";
@@ -42,7 +43,7 @@ type Of<K extends StatusAsk["ask"]> = Omit<Extract<StatusAsk, { ask: K }>, "ask"
 export async function draftFor(input: Of<"draft">): Promise<Done<StatusDraft>> {
   const caller = await tutorCaller();
   if (!caller) return { ok: false, error: "Sign in as a tutor to see this." };
-  const booking = await ownsBooking(caller, input.bookingId);
+  const booking = await mineToReport(caller, input.bookingId);
   if (!booking) return { ok: false, error: NOT_YOURS };
   const draft = await buildStatusDraft(
     caller,

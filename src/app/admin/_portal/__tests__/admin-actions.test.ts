@@ -10,6 +10,7 @@ const db = vi.hoisted(() => ({
 }));
 
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/integrations/stripe/client", () => ({ stripe: {} }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 const told = vi.hoisted(() => vi.fn());
 vi.mock("next/server", () => ({ after: (work: () => unknown) => void work() }));

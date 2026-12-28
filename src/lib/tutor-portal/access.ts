@@ -100,7 +100,8 @@ export async function mayTeach(caller: TutorCaller, studentClerkId: string): Pro
     actorClerkId: caller.clerkId,
     studentClerkId,
   });
-  return rights.allowed;
+  // a tutor whose plan has ended keeps the names on their code, and no student's work
+  return rights.allowed && rights.capabilities.has("view_progress");
 }
 
 /** Which of these students this tutor may see, by the same rule as mayTeach, reading a staff
@@ -123,6 +124,7 @@ export async function leadsClass(caller: TutorCaller, cohortId: string): Promise
     .from("cohorts")
     .select("tutor_user_id")
     .eq("id", cohortId)
+    .is("archived_at", null)
     .maybeSingle();
   return (data as { tutor_user_id: string | null } | null)?.tutor_user_id === caller.userId;
 }

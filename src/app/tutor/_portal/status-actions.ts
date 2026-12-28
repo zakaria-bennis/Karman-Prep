@@ -8,6 +8,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import { ownsBooking, tutorCaller, tutorWriter } from "@/lib/tutor-portal/access";
+import { mineToReport } from "@/lib/tutor-portal/mine-to-report";
 import { groupStatuses, type StatusLists } from "@/lib/tutor-portal/status-list";
 import { keepEdits, sendStatus, type Channel } from "@/lib/tutor-portal/status-server";
 import { consumeTokenForBooking } from "@/lib/supabase/queries/tokens";
@@ -31,7 +32,7 @@ export async function actionKeepStatus(input: z.infer<typeof keepSchema>): Promi
   if (!parsed.success) return { ok: false, error: "That status is too long to keep." };
   const caller = await tutorWriter();
   if (typeof caller === "string") return { ok: false, error: caller };
-  if (!(await ownsBooking(caller, parsed.data.bookingId))) return { ok: false, error: NOT_YOURS };
+  if (!(await mineToReport(caller, parsed.data.bookingId))) return { ok: false, error: NOT_YOURS };
   const { bookingId: id, ...edit } = parsed.data;
   return (await keepEdits(id, edit))
     ? { ok: true, value: undefined }
@@ -55,7 +56,7 @@ export async function actionSendStatus(
   if (!parsed.success) return { ok: false, error: "Write the status before sending." };
   const caller = await tutorWriter();
   if (typeof caller === "string") return { ok: false, error: caller };
-  const booking = await ownsBooking(caller, parsed.data.bookingId);
+  const booking = await mineToReport(caller, parsed.data.bookingId);
   if (!booking) return { ok: false, error: NOT_YOURS };
   if (Date.parse(booking.start) > Date.now())
     return { ok: false, error: "The status goes out once the session has begun." };

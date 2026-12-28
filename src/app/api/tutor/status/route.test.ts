@@ -23,6 +23,7 @@ vi.mock("@/lib/tutor-portal/access", () => ({
   tutorCaller: m.caller,
   tutorWriter: m.writer,
   ownsBooking: m.owns,
+  mayTeach: vi.fn(async () => false),
 }));
 vi.mock("@/lib/tutor-portal/status-server", () => ({ buildStatusDraft: m.build }));
 vi.mock("@/lib/tutor-portal/zoom", () => ({ pullZoomTranscript: m.zoom }));
@@ -34,7 +35,8 @@ import { POST } from "./route";
 
 const ID = "11111111-1111-4111-8111-111111111111";
 const tutor = { userId: ID, kind: "staff", readOnly: false };
-const booking = { studentId: ID, start: "2026-11-01T00:00:00Z", end: "2026-11-01T01:00:00Z" };
+const ago = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOString();
+const booking = { studentId: ID, start: ago(2), end: ago(1) };
 const ask = async (body: unknown, origin = "https://karman.test") => {
   const res = await POST(
     new Request("https://karman.test/api/tutor/status", {
@@ -87,6 +89,15 @@ describe("refusals", () => {
         ok: false,
         error: "This session isn't one of yours.",
       });
+    nothing();
+  });
+
+  it("a session from long ago, once its student is someone else's", async () => {
+    m.owns.mockResolvedValue({ ...booking, start: ago(24 * 30 + 1), end: ago(24 * 30) });
+    expect(await ask(draft)).toMatchObject({
+      ok: false,
+      error: "This session isn't one of yours.",
+    });
     nothing();
   });
 

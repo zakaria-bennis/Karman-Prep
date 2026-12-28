@@ -7,7 +7,12 @@
  */
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { MAX_SAT_DATES, rollNextSatDate, saveSatDates } from "@/lib/student/sat-dates";
+import {
+  MAX_SAT_DATES,
+  readSatDates,
+  rollNextSatDate,
+  saveSatDates,
+} from "@/lib/student/sat-dates";
 import { ownStudent, viewedStudent, type Failure } from "./own-student";
 import { emptySchema } from "./settings-schemas";
 
@@ -23,6 +28,11 @@ export async function actionSatDates(
   const who = await viewedStudent();
   if (!who.ok) return who;
   try {
+    // an admin looking at the student's portal reads the dates and moves nothing
+    if (who.previewing) {
+      const { chosen, next } = await readSatDates(who.student.id);
+      return { ok: true, chosen, next };
+    }
     return { ok: true, ...(await rollNextSatDate(who.student.clerkId, who.student.id)) };
   } catch (e) {
     console.error("[sat-dates] read failed:", e instanceof Error ? e.message : e);

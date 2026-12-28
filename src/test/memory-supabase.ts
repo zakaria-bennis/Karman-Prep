@@ -199,7 +199,6 @@ function embedIn(item: string) {
     }
   );
 }
-
 /** Columns that are unique together, as in the migrations: a second insert is refused. */
 const UNIQUE: Record<string, string[]> = {
   webhook_events: ["source", "external_event_id"],
@@ -572,6 +571,7 @@ export function memorySupabase(tables: Tables, options: MemoryOptions = {}) {
       },
       /** Only for the types. */
       overrideTypes: () => chain,
+      abortSignal: () => chain,
       single() {
         single = "one";
         return chain;

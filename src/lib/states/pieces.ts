@@ -18,9 +18,6 @@ export class Pieces {
   private pos: number[] = [];
   private nor: number[] = [];
   private tint: number[] = [];
-  private from: number[] = [];
-  /** Where the next pieces grow from, for a plant that opens and drops them (georgia/shapes.ts). */
-  heart: V | null = null;
   /** `round`: the way each corner faces, for a piece of something smooth. `spot`: one number a corner, for a piece
    *  whose picture the shader draws. */
   tri(
@@ -42,7 +39,6 @@ export class Pieces {
     for (let i = 0; i < 3; i++) {
       this.nor.push(...(round ? round[i] : [m[0] / k, m[1] / k, m[2] / k]));
       this.tint.push(green, light, spot[i]);
-      if (this.heart) this.from.push(...this.heart);
     }
   }
   done(): BufferGeometry {
@@ -50,7 +46,6 @@ export class Pieces {
     put(g, "position", this.pos, 3);
     put(g, "normal", this.nor, 3);
     put(g, "tint", this.tint, 3);
-    if (this.from.length) put(g, "heart", this.from, 3);
     return g;
   }
 }
@@ -60,7 +55,7 @@ export type Spot = { at: V; size: number; turn: number; seed: number; sway: numb
 export function many(one: BufferGeometry, spots: readonly Spot[]): InstancedBufferGeometry {
   const g = new InstancedBufferGeometry();
   g.index = one.index;
-  for (const name of ["position", "normal", "tint", "heart"])
+  for (const name of ["position", "normal", "tint"])
     if (one.hasAttribute(name)) g.setAttribute(name, one.getAttribute(name));
   const at = new Float32Array(spots.flatMap((s) => [...s.at, s.size]));
   const own = new Float32Array(spots.flatMap((s) => [s.turn, s.seed, s.sway]));

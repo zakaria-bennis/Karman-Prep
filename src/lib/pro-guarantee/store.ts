@@ -88,13 +88,17 @@ const startOf = (r: StartRow): ProStart => ({
 });
 
 /** Their live start. Throws when it cannot be read: nothing is saved or ended on a guess. */
-async function liveStart(clerkId: string): Promise<StartRow | null> {
-  const { data, error } = await db()
+async function liveStart(clerkId: string, again = false): Promise<StartRow | null> {
+  const ask = db()
     .from("pro_guarantees")
     .select(START_COLUMNS)
     .eq("student_clerk_id", clerkId)
-    .is("voided_at", null)
-    .maybeSingle();
+    .is("voided_at", null);
+  // while a page is drawn, the same read asked twice is answered from the first one. A read with its own
+  // signal really goes out: needed after a save
+  const { data, error } = await (
+    again ? ask.abortSignal(new AbortController().signal) : ask
+  ).maybeSingle();
   if (error) throw new Error(error.message);
   return (data as StartRow | null) ?? null;
 }
@@ -255,8 +259,10 @@ async function startFromEarlier(
 ): Promise<StartRow | null> {
   const oldest = monthsBefore(centralDay(now), GUARANTEE.baselineMonths);
   const report = reports.find((r) => reportCountsAsStart(r) && r.read_test_date! >= oldest);
-  if (!report || (await lockStartFromReport(report.id, { now })) === "none") return null;
-  return liveStart(clerkId);
+  if (!report) return null;
+  await lockStartFromReport(report.id, { now });
+  // read back, whoever saved it
+  return liveStart(clerkId, true);
 }
 
 /**

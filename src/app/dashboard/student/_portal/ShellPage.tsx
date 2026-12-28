@@ -345,6 +345,8 @@ export const ShellPage = memo(function ShellPage({
         )}
         {page === "homework" && !welcome && !entering && mounted && (
           <Homework
+            // yesterday's ticks are not today's
+            key={real?.student.today}
             examOpen={examOpen}
             tours={tours}
             onTrail={setTrail}

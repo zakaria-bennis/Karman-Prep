@@ -11,6 +11,8 @@ const calls = vi.hoisted(() => ({
   owns: vi.fn(),
   booking: vi.fn(),
   cancel: vi.fn(),
+  lock: vi.fn(async (): Promise<unknown> => ({ until: "x" })),
+  drop: vi.fn(async () => {}),
   token: vi.fn(),
   list: vi.fn(),
   set: vi.fn(),
@@ -23,6 +25,7 @@ vi.mock("@/lib/tutor-portal/access", () => ({
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => ({}) }));
 vi.mock("@/lib/supabase/queries/bookings", () => ({ findBookingById: calls.booking }));
 vi.mock("@/lib/bookings/cancel", () => ({ carryOutCancel: calls.cancel }));
+vi.mock("@/lib/bookings/state", () => ({ takeLock: calls.lock, dropLock: calls.drop }));
 vi.mock("@/lib/supabase/queries/cal-oauth", () => ({
   getValidCalAccessToken: calls.token,
   setCalEventType: calls.set,
@@ -190,6 +193,19 @@ describe("the tutor canceling a session", () => {
     calls.writer.mockResolvedValue("You're viewing as this tutor, so nothing can be changed.");
     expect((await actionCancelSession({ bookingId: ID })).ok).toBe(false);
     expect(calls.cancel).not.toHaveBeenCalled();
+  });
+
+  it("waits its turn: nothing changes while another change is going through", async () => {
+    calls.writer.mockResolvedValue({ userId: "tutor-1", kind: "staff" });
+    calls.owns.mockResolvedValue({ studentId: "s1" });
+    calls.booking.mockResolvedValue(booked);
+    calls.lock.mockResolvedValueOnce("busy");
+    expect((await actionCancelSession({ bookingId: ID })).ok).toBe(false);
+    expect(calls.booking).not.toHaveBeenCalled();
+    expect(calls.cancel).not.toHaveBeenCalled();
+    calls.cancel.mockResolvedValue({ ok: true, booking: booked });
+    expect((await actionCancelSession({ bookingId: ID })).ok).toBe(true);
+    expect(calls.drop).toHaveBeenCalledExactlyOnceWith(expect.anything(), "s1", { until: "x" });
   });
 
   it("says it is still booked when the calendar does not answer", async () => {

@@ -207,6 +207,24 @@ describe("finishing a purchase paid before having an account", () => {
       "cohort-package",
       expect.anything()
     );
+    // already refunded: the founder hears that, and is not told to refund it
+    rules.alert.mockClear();
+    stripe.checkout.sessions.retrieve.mockResolvedValue(
+      paid({
+        metadata: { guest: "1", planId: "private-10", term: "once" },
+        subscription: null,
+        payment_intent: "pi_1",
+      })
+    );
+    stripe.paymentIntents.retrieve.mockResolvedValueOnce({
+      latest_charge: { refunded: true, disputed: false },
+    });
+    expect(await claimGuestPurchase(ID, "user_1")).toBe("missing");
+    expect(rules.alert).toHaveBeenCalledExactlyOnceWith(
+      `given-back:${ID}`,
+      "given-back",
+      expect.anything()
+    );
   });
 
   it("MEDIUM B: still says cohort when the alert email fails (its record waits on Today)", async () => {

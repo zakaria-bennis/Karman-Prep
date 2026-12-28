@@ -24,6 +24,8 @@ const m = vi.hoisted(() => ({
 }));
 
 vi.mock("server-only", () => ({}));
+// what a switch of character reads (the whole portal) has its own test: switch-character.test.ts
+vi.mock("./switch-character", () => ({ characterIsUnlocked: async () => false }));
 vi.mock("@/lib/auth/dev-auth", () => ({
   safeAuth: async () => ({ userId: m.signedIn ? "user_1" : null }),
 }));
@@ -179,7 +181,7 @@ describe("opening a mystery box", () => {
     expect(m.charged).toEqual(["user_1", "user_1"]);
     // only what is theirs is kept on
     m.owned = ["7"];
-    expect((await actionWear({ face: "fox", outfit: { head: "7", eyes: "9" } })).ok).toBe(true);
+    expect((await actionWear({ outfit: { head: "7", eyes: "9" } })).ok).toBe(true);
     expect(m.wears[0]).toMatchObject({ student_id: "user_1", outfit: { head: "7" } });
   });
 
@@ -189,7 +191,7 @@ describe("opening a mystery box", () => {
       m.role = role;
       expect((await actionOpenBox()).ok).toBe(false);
       expect((await actionBuyPass({ name: PASSES[0].name })).ok).toBe(false);
-      expect((await actionWear({ face: "fox", outfit: {} })).ok).toBe(false);
+      expect((await actionWear({ outfit: {} })).ok).toBe(false);
       expect((await actionHeld()).ok).toBe(false);
     }
     expect(m.charges).toBe(0);

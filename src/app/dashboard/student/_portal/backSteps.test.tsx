@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 // What is open inside a page is a step of the browser's Back (an iPhone's swipe is the same): the Mistake Log and a
 // Settings folder on a phone, and a chat. The page's own way back takes that same step, and leaves none behind.
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { StrictMode, useState } from "react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { StrictMode, useEffect, useState } from "react";
+import { flushSync } from "react-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { RealSitting } from "./mistakeLogData";
 import type { Student } from "./progressData";
@@ -29,8 +30,12 @@ vi.mock("./ChatThread", () => ({
   Here: () => null,
   gist: () => "",
 }));
+vi.mock("@/lib/portal/reward-actions", () => ({}));
+vi.mock("./cards/SkillCards", () => ({ default: () => null }));
+vi.mock("./RewardsCards", () => ({ RewardsCards: () => null }));
 import Chat from "./Chat";
 import MistakeLog from "./MistakeLog";
+import Rewards from "./Rewards";
 import Settings from "./Settings";
 import { openHere, useBackSteps } from "./backSteps";
 
@@ -125,6 +130,36 @@ it("a refresh that writes the step anew leaves no extra step", async () => {
   expect(at()).toBe("closed");
   await back();
   expect(window.location.pathname).toBe("/before");
+});
+
+it("Back closes it at the first press, also when the router draws the page again before this hears of it", async () => {
+  // as Next.js does: its own listener is there first, and the page is drawn again before the next one runs
+  let draw = () => {};
+  const router = () => flushSync(() => draw());
+  window.addEventListener("popstate", router);
+  function Routed() {
+    const [, again] = useState(0);
+    useEffect(() => {
+      draw = () => again((n) => n + 1);
+    }, []);
+    return <Levels />;
+  }
+  render(<Routed />);
+  await press("Deeper");
+  await back();
+  expect(at()).toBe("closed");
+  expect(kept()).toEqual([]);
+  await forward();
+  expect(at()).toBe("1");
+  window.removeEventListener("popstate", router);
+});
+
+it("a refresh while something is open leaves the step saying so", async () => {
+  const { rerender } = render(<Levels />);
+  await press("Deeper");
+  window.history.replaceState({}, "");
+  rerender(<Levels />);
+  await waitFor(() => expect(kept()).toEqual(["1"]));
 });
 
 it("on a computer, where it opens beside the page, it is no step", async () => {
@@ -262,4 +297,25 @@ it("a chat on a phone: Back returns to the list", async () => {
   await back();
   expect(screen.queryByText("Open: Class chat")).toBeNull();
   expect(screen.getByRole("region", { name: "Chats" })).toBeTruthy();
+});
+
+it.each([
+  ["a phone", false],
+  ["a computer", true],
+])("Rewards on %s: Back closes the Wardrobe, and Escape leaves no step behind", async (_, rail) => {
+  render(<Rewards rail={rail} onTrail={() => {}} onSkill={() => {}} />);
+  const things = () => screen.queryByRole("region", { name: "Things to wear" });
+  if (!rail) await press("Box");
+  await press("Wardrobe");
+  expect(things()).toBeTruthy();
+  expect(window.history.length).toBe(first + 1);
+  await back();
+  expect(things()).toBeNull();
+  expect(window.location.pathname).toBe("/dashboard/student");
+  // back where it was opened from
+  await press("Wardrobe");
+  await move(() => fireEvent.keyDown(window, { key: "Escape" }));
+  expect(things()).toBeNull();
+  await back();
+  expect(window.location.pathname).toBe("/before");
 });

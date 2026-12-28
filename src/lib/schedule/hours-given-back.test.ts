@@ -1,12 +1,16 @@
 import { expect, it, vi } from "vitest";
-const h = vi.hoisted(() => ({ cohort: true, rows: [] as Record<string, unknown>[] }));
+const h = vi.hoisted(() => ({
+  cohort: true,
+  rows: [] as Record<string, unknown>[],
+  told: [] as string[],
+}));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/checkout/package-rules", () => ({ holdsCohort: async () => h.cohort }));
 vi.mock("@/lib/billing/alerts", () => ({
   alertOnce: async () => {},
-  alertUntilSent: async () => {},
+  alertUntilSent: async (key: string) => void h.told.push(key),
   buyerOf: async () => ({ name: null, email: null, phone: null, role: null }),
-  emailBuyerUntilSent: async () => {},
+  emailBuyerUntilSent: async (key: string) => void h.told.push(key),
 }));
 import { hoursPriceCents } from "@/lib/schedule/hours-shared";
 const charge = { refunded: false, amount_refunded: 0 };
@@ -46,8 +50,13 @@ import { HOURS_KIND } from "@/lib/schedule/hours-shared";
 it("hours are added only while their payment stands", async () => {
   expect(HOURS_KIND).toBeTruthy();
   expect(await hoursPaid("pi_1", "user_1")).toEqual({ refused: "cohort-refund" });
-  h.cohort = false;
   charge.refunded = true;
-  expect(await hoursPaid("pi_1", "user_1")).toEqual({ refused: "payment-returned" });
+  for (const held of [true, false]) {
+    h.cohort = held;
+    h.told.length = 0;
+    expect(await hoursPaid("pi_1", "user_1")).toEqual({ refused: "payment-returned" });
+    // the founder hears that it went back, and the buyer is promised no other refund
+    expect(h.told).toEqual(["given-back:pi_1"]);
+  }
   expect(h.rows).toEqual([]);
 });

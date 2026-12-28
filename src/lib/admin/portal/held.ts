@@ -9,9 +9,9 @@ import {
   searchFlaggedMessages,
   type ModerationStatus,
 } from "@/lib/supabase/queries/chat";
-import { openPictures } from "@/lib/chat/pictures";
 import { questionOf } from "@/lib/chat/extras";
 import { questionText } from "@/lib/chat/shared";
+import { openPictures } from "@/lib/chat/pictures";
 import { adb, fullName, rows } from "./db";
 
 export interface HeldMessage {

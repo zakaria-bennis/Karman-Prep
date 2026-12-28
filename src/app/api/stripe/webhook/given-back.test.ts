@@ -2,6 +2,8 @@
 import { beforeEach, expect, it, vi } from "vitest";
 const m = vi.hoisted(() => ({
   event: {} as unknown,
+  cohort: false,
+  toRefund: vi.fn(),
   charge: { refunded: false, disputed: false } as Record<string, unknown>,
   retrieve: vi.fn(),
   grant: vi.fn(async () => undefined),
@@ -39,12 +41,12 @@ vi.mock("@/lib/billing/alerts", () => ({ alertUntilSent: m.alert }));
 vi.mock("@/lib/billing/stripe-events", () => ({ alertCheckoutSale: m.sale }));
 vi.mock("@/lib/billing/installments-ended", () => ({ onInstallmentsChange: vi.fn() }));
 vi.mock("@/lib/checkout/package-rules", () => ({
-  holdsCohort: async () => false,
+  holdsCohort: async () => m.cohort,
   endPlanOrAlert: m.endPlans,
   replacesRenewing: () => true,
   alertCohortOverPrivate: vi.fn(),
 }));
-vi.mock("@/lib/checkout/plan-pay", () => ({ alertCohortPackage: vi.fn() }));
+vi.mock("@/lib/checkout/plan-pay", () => ({ alertCohortPackage: m.toRefund }));
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => ({}) }));
 import { POST } from "./route";
 
@@ -88,6 +90,11 @@ it.each(["cohort", "private-10", "private-20"])(
     };
     for (const gone of [{ refunded: true }, { disputed: true }]) {
       m.charge = { refunded: false, disputed: false, ...gone };
+      // a Cohort student's too: one that went back is never one to refund
+      m.cohort = true;
+      expect(await send()).toBe(200);
+      expect(m.toRefund).not.toHaveBeenCalled();
+      m.cohort = false;
       expect(await send()).toBe(200);
       // the founder is told, by the payment
       expect(m.alert).toHaveBeenLastCalledWith("given-back:cs_1", "given-back", expect.anything());

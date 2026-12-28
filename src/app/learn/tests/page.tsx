@@ -2,6 +2,7 @@
 // (founder, 2026-12-19; src/lib/exams/start-rule.ts). Replaces the old list of four practice tests.
 import type { Metadata } from "next";
 import { FlowStage } from "@/components/quiz-flows/FlowStage";
+import { PlayViewer } from "@/app/dashboard/student/_portal/play/playViewer";
 import { ExamList } from "@/components/learn/exam/ExamList";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { ensureUserRow } from "@/lib/auth/ensure-user";
@@ -21,7 +22,9 @@ export default async function TestsPage() {
   const [canTest, first] = await Promise.all([mayTest(), actionExamList({ timeZone: null })]);
   return (
     <FlowStage back={{ href: "/dashboard/student?page=library", label: "Library" }}>
-      <ExamList canTest={canTest} initial={first.ok ? first.value : null} />
+      <PlayViewer who={userId}>
+        <ExamList canTest={canTest} initial={first.ok ? first.value : null} />
+      </PlayViewer>
     </FlowStage>
   );
 }

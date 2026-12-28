@@ -83,11 +83,11 @@ function Key({ skills, onLevel }: { skills: Skill[]; onLevel?: (standing: string
   const counts = standingCounts(skills);
   return (
     <ul className={styles.key}>
-      {PLACES.map(({ name, at, level }) => {
+      {PLACES.map(({ name, at, level, tried }) => {
         const inner = (
           <>
             {/* the level's own small card: a blue square beside the word Gold "looks weird" (founder, 2026-12-24) */}
-            <CardMark level={level} size={20} />
+            <CardMark level={level} tried={tried} size={20} />
             <span>{name}</span>
             <b>{counts[at]}</b>
           </>

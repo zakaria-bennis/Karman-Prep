@@ -156,8 +156,7 @@ async function asSeedStudent(page: Page) {
 /** Opens a number's page on Progress, as a student would, and waits for it to settle. */
 async function openStat(page: Page, name: string, look: string, w: number, h: number, at: string) {
   await page.setViewportSize({ width: w, height: h });
-  // a new visit each time: the same address again is a reload, which opens the number left open
-  // (backSteps.ts), and the page of numbers is then not there to start from
+  // the same address again is a reload, which keeps the number that was open (backSteps.ts): leave first
   await page.goto("about:blank");
   await page.goto(`/dashboard/student?page=progress&night=${look === "dark" ? 1 : 0}`);
   await page.addStyleTag({ content: "nextjs-portal { visibility: hidden !important; }" });

@@ -3,7 +3,7 @@
 // say almost everything. When something is put on its head they lean out to the sides and make room.
 import { leafEar } from "./ear";
 import { furEye } from "./eye";
-import type { Animal, Drawn, Fit, Held, Lag, Solids, Worn } from "./kinds";
+import type { Animal, Drawn, Fit, Has, Held, Lag, Solids, Worn } from "./kinds";
 import { RABBIT_ACTS } from "./rabbitActs";
 import {
   RAD,
@@ -91,7 +91,13 @@ const area = (pts: readonly V3[]) =>
 const WIDE = [4.6, 7.6, 9.2, 9, 6.6, 0.4],
   EAR = { fur: FUR, inner: PINK, tip: TAN, back: BACK };
 
-function draw(p: RabbitPose, lag: Lag, worn: Solids, id: string, hatted = false): Drawn {
+function draw(
+  p: RabbitPose,
+  lag: Lag,
+  worn: Solids,
+  id: string,
+  { head: hatted }: Has = {}
+): Drawn {
   const turn = turning(p.yaw, p.pitch, -18),
     fat = 1 + p.puff * 0.09,
     P = (x: number, y: number, z: number) => turn([x, y, z]);

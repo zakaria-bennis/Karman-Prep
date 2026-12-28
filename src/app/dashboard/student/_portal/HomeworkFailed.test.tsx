@@ -26,7 +26,9 @@ vi.mock("./HomeworkBuddy", () => ({
 vi.mock("./HomeworkReinforce", () => ({ HomeworkReinforce: () => null }));
 vi.mock("./HomeworkBits", async (actual) => ({
   ...(await actual<typeof import("./HomeworkBits")>()),
-  ExamBanner: () => <div>Exam banner</div>,
+  ExamBanner: ({ closes, name }: { closes: number; name: string[] }) => (
+    <div>{closes ? "Exam banner" : `${name[0]} done`}</div>
+  ),
   DailyTen: () => null,
   Item: ({ work }: { work: { name: string } }) => <li>{work.name}</li>,
 }));
@@ -60,7 +62,8 @@ const piece = {
   state: "todo",
   from: 0,
 };
-const homework = (work: unknown[], failed: boolean) => ({
+const homework = (work: unknown[], failed: boolean, exams: unknown[] = []) => ({
+  student: { days: 20, exams },
   planId: "cohort",
   access: { questionsLeft: null },
   today: { dailyDone: true, challengeDone: true, kept: null },
@@ -123,5 +126,22 @@ describe("Homework's time estimate", () => {
     data = homework([piece, { ...piece, id: "w2", much: "" }], false);
     draw();
     expect(screen.getByTestId("ticker").textContent).toBe("2 left today|About 10 minutes");
+  });
+});
+
+describe("the week's exam", () => {
+  it("is done once one was finished this week, and is not given a number nobody chose", () => {
+    data = homework([], false, [{ day: 19, score: 1200, form: 4 }]);
+    draw();
+    expect(screen.getByText("Full-length exam done")).toBeTruthy();
+  });
+
+  it("is still to do after an exam of an earlier week, or the placement exam", () => {
+    data = homework([], false, [
+      { day: 5, score: 1200, form: 4 },
+      { day: 20, score: 1200, form: 99 },
+    ]);
+    draw();
+    expect(screen.getByText("Exam banner")).toBeTruthy();
   });
 });

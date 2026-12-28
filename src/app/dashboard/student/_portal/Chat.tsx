@@ -183,13 +183,15 @@ export default function Chat({
   // with room a chat is always open: the one chosen, or the class chat to begin with
   // (a tutor of several classes has several, and one with only Private students none: then the first chat)
   const first = threads.find((t) => t.kind === "class") ?? threads[0];
-  const begin = rail && !alone && !openId && !wanted ? first : undefined;
+  // (one that is no longer there counts as none: a page drawn before the real chats came had opened a sample one)
+  const there = threads.find((t) => t.id === openId);
+  const begin = rail && !alone && !there && !wanted ? first : undefined;
   // kept: another chat that comes to the top of the list does not take its place
   const beginId = begin?.id;
   useEffect(() => {
     if (beginId) setOpenId(beginId);
   }, [beginId]);
-  const shown = alone ? threads[0] : (threads.find((t) => t.id === openId) ?? begin);
+  const shown = alone ? threads[0] : (there ?? begin);
   const onPhone = !rail && !alone && shown;
   useBackSteps({
     owner: "chat",

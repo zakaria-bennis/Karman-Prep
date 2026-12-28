@@ -8,7 +8,7 @@ export default function OtherStates({ here }: { here: string }) {
     <p className="sp-source">
       {W.states}{" "}
       {STATES.filter(({ facts }) => facts.slug !== here).map(({ facts }) => (
-        <a key={facts.slug} href={statePath(facts.slug)}>
+        <a key={facts.slug} href={statePath(facts.slug)} className="whitespace-nowrap">
           {facts.name}
         </a>
       ))}

@@ -17,8 +17,7 @@ vi.mock("@/lib/integrations/stripe/client", () => ({
   stripe: {},
 }));
 const back = vi.hoisted(() => ({
-  checkoutWentBack: vi.fn(async (_: string | null) => false),
-  alertGivenBack: vi.fn(async () => {}),
+  seatWentBack: vi.fn(async (_: string | null, _added?: () => Promise<boolean>) => false),
 }));
 vi.mock("@/lib/billing/given-back", () => back);
 vi.mock("@/lib/plans/resolve", () => ({ recordPurchaseGrant }));
@@ -247,27 +246,48 @@ describe("a parent pays for the seat", () => {
 
   it("the seat's plan is written only while its payment stands", async () => {
     await pay();
-    back.checkoutWentBack.mockResolvedValueOnce(true);
+    back.seatWentBack.mockResolvedValueOnce(true);
     expect(await claimReservation(CLAIM, "c-kid")).toBe("unpaid");
-    expect(back.checkoutWentBack).toHaveBeenCalledWith("cs_test_1");
-    expect(back.alertGivenBack).toHaveBeenCalledOnce();
+    expect(back.seatWentBack).toHaveBeenCalledWith("cs_test_1");
     expect(seat().clerk_user_id).toBeNull();
     expect(recordPurchaseGrant).not.toHaveBeenCalled();
     // Stripe could not be asked: nothing is written, and the link works again later
-    back.checkoutWentBack.mockRejectedValueOnce(new Error("made-up failure"));
+    back.seatWentBack.mockRejectedValueOnce(new Error("made-up failure"));
     await expect(claimReservation(CLAIM, "c-kid")).rejects.toThrow();
     expect(seat().clerk_user_id).toBeNull();
     expect(await claimReservation(CLAIM, "c-kid")).toBe("claimed");
     expect(recordPurchaseGrant).toHaveBeenCalledOnce();
     // a seat already claimed still opens the portal, and nothing is written again
-    back.checkoutWentBack.mockResolvedValueOnce(true);
+    back.seatWentBack.mockResolvedValueOnce(true);
     expect(await claimReservation(CLAIM, "c-kid")).toBe("yours");
     expect(recordPurchaseGrant).toHaveBeenCalledOnce();
     // the same when Stripe cannot be asked, and Sentry hears of it
-    back.checkoutWentBack.mockRejectedValueOnce(new Error("made-up failure"));
+    back.seatWentBack.mockRejectedValueOnce(new Error("made-up failure"));
     expect(await claimReservation(CLAIM, "c-kid")).toBe("yours");
     expect(recordPurchaseGrant).toHaveBeenCalledOnce();
     expect(sentry.captureException).toHaveBeenCalledOnce();
+  });
+
+  it("a seat opened again says whether its plan was ever added to the account", async () => {
+    await pay();
+    await claimReservation(CLAIM, "c-kid");
+    const added = async () => {
+      back.seatWentBack.mockResolvedValueOnce(true);
+      expect(await claimReservation(CLAIM, "c-kid")).toBe("yours");
+      return back.seatWentBack.mock.lastCall![1]!();
+    };
+    hold.tables.plan_grants = [
+      { id: "g0", user_id: "c-kid", source: "purchase", source_ref: "cs_test_other" },
+    ];
+    expect(await added()).toBe(false);
+    hold.tables.plan_grants.push({
+      id: "g1",
+      user_id: "c-kid",
+      source: "purchase",
+      source_ref: "cs_test_1",
+      revoked_at: "2026-12-02T00:00:00Z",
+    });
+    expect(await added()).toBe(true);
   });
 
   it("the student's yes connects the parent", async () => {
