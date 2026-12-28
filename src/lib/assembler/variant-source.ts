@@ -20,7 +20,16 @@ import { VARIANT_PREFIX, variantFamilyOf } from "./variant-family";
 /** Added to a response read's select: the answered question's origin and generator checks. */
 export const QUESTION_ORIGIN = "quiz_questions(origin, checks:generator->checks)";
 
-type QuestionOrigin = { origin?: string | null; checks?: unknown };
+/** The same, with the question's own skill: what a read that works out skill levels asks (skillOfAnswer). */
+export const QUESTION_ORIGIN_AND_SKILL =
+  "quiz_questions(origin, checks:generator->checks, question_skills72(skill_id))";
+
+type Tag = { skill_id: string };
+type QuestionOrigin = {
+  origin?: string | null;
+  checks?: unknown;
+  question_skills72?: Tag | Tag[] | null;
+};
 /** What QUESTION_ORIGIN adds to a row: one question (the database returns an object for a foreign
  *  key; the typed client calls it a list, so both are read). */
 export type WithQuestionOrigin = {
@@ -37,6 +46,13 @@ export function sourceOfAnswer(row: { question_id: string | null } & WithQuestio
     ? variantFamilyOf({ origin: question.origin, generator: { checks: question.checks } })
     : null;
   return family ? family.slice(VARIANT_PREFIX.length) : id;
+}
+
+/** The skill the answered question is tagged with, as stored; null when none is on file or none was asked for. */
+export function skillOfAnswer(row: WithQuestionOrigin): string | null {
+  const joined = row.quiz_questions;
+  const tag = (Array.isArray(joined) ? joined[0] : joined)?.question_skills72;
+  return (Array.isArray(tag) ? tag[0] : tag)?.skill_id ?? null;
 }
 
 /** The real question an answer in this run counts for, from what the run kept when it was built. */

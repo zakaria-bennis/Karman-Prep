@@ -7,8 +7,9 @@
  * 1. A saved level first: student_skill72_levels, which the founder's skill set and Daily 10 rules
  *    write (src/lib/play/mastery.ts).
  * 2. With none saved, the bridge (src/lib/portal/skill-bridge.ts): the average level of the skill's
- *    practiced sub-skills, each from the student's answers by the older rule
- *    (src/lib/student/levels.ts). Why: a skill gets a saved level only when a set or Daily 10 in it
+ *    practiced sub-skills, each from the skill's OWN answers (own-levels.ts) by the older rule
+ *    (src/lib/student/levels.ts): a skill the student never answered in reads Not started, whatever
+ *    its neighbors earned (2026-12-28). Why: a skill gets a saved level only when a set or Daily 10 in it
  *    finishes. Answers given before that table existed, or in activities that save no level (Endless,
  *    reviews, skill practice), would otherwise read Not started.
  *
@@ -22,7 +23,7 @@ import { currentSkillId, endedInto } from "./ids72";
 /** Saved levels by Library skill id, as stored (0 to 4), or as read with their set counts. */
 export type Saved72 = ReadonlyMap<string, number | { level: number; atRisk?: boolean }>;
 
-/** Sub-skill levels by sub-skill id, from the student's answers (absent: not practiced). */
+/** One skill's sub-skill levels by sub-skill id, from its own answers (own-levels.ts; absent: not practiced). */
 export type SubLevels = ReadonlyMap<string, SkillLevel> | Readonly<Record<string, SkillLevel>>;
 
 /** What is saved for a skill: its own row, and those of the skills that ended in it. */

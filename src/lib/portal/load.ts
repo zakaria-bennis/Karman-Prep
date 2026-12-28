@@ -20,7 +20,6 @@ import {
   loadStoredLevels,
   practiceAnswersOf,
   runAnswersOf,
-  withStored,
   type SkillAnswer,
 } from "@/lib/student/skill-levels-server";
 import { subSkillQuestionCount } from "@/lib/subskills/map";
@@ -65,6 +64,7 @@ import {
 import { bridgedLevel, bridgedQuestions } from "./skill-bridge";
 import { readStored72Read } from "@/lib/play/server/levels72";
 import { atRisk72, level72, tried72 } from "@/lib/skills/level72";
+import { ownLevels } from "@/lib/skills/own-levels";
 import { TOP_LEVEL } from "@/lib/play/mastery";
 import { SKILLS72 } from "@/lib/skills/ids72";
 import { libraryQuestionCount, loadSkill72Reach } from "@/lib/bank/skills72-read";
@@ -457,8 +457,8 @@ export async function loadPortalData(
     : null;
 
   const every: SkillAnswer[] = [...answers, ...runAnswers];
-  const levels = withStored(levelsBySubSkill(every, nowMs), stored);
-  // the one rule the quiz reads (src/lib/skills/level72.ts): a saved level first, else the bridge.
+  const own = ownLevels(every, stored, nowMs);
+  // the one rule the quiz reads (src/lib/skills/level72.ts): a saved level first, else its own answers.
   // This once showed only the bridge, so a level a set earned showed on its ending and not here
   // (data audit, 2026-12-04)
   const levelsRead = await early.saved72.catch(() => null);
@@ -469,8 +469,8 @@ export async function loadPortalData(
     NAMES.map((name) => [
       name,
       {
-        level: level72(ID_OF.get(name) ?? "", saved72, levels),
-        tried: tried72(ID_OF.get(name) ?? "", saved72, levels),
+        level: level72(ID_OF.get(name) ?? "", saved72, own(ID_OF.get(name) ?? "")),
+        tried: tried72(ID_OF.get(name) ?? "", saved72, own(ID_OF.get(name) ?? "")),
         atRisk: atRisk72(ID_OF.get(name) ?? "", saved72),
         questions: libraryQuestionCount(tagged, name, () =>
           bridgedQuestions(ID_OF.get(name) ?? "", subSkillQuestionCount)

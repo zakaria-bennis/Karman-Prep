@@ -1,7 +1,8 @@
 import "server-only";
 import { creditOf } from "@/lib/subskills/map";
 import {
-  QUESTION_ORIGIN,
+  QUESTION_ORIGIN_AND_SKILL,
+  skillOfAnswer,
   sourceOfAnswer,
   type WithQuestionOrigin,
 } from "@/lib/assembler/variant-source";
@@ -140,7 +141,7 @@ async function addCatalogPractice(
       supabase
         .from("catalog_practice_responses")
         .select(
-          `session_id, question_id, is_correct, answered_at, response_time_seconds, ${QUESTION_ORIGIN}`
+          `session_id, question_id, is_correct, answered_at, response_time_seconds, ${QUESTION_ORIGIN_AND_SKILL}`
         )
         .in("session_id", ids.slice(i, i + 200))
         .order("id", { ascending: true })
@@ -153,6 +154,7 @@ async function addCatalogPractice(
         session.student_id,
         {
           ...creditOf(r.question_id ?? "", sourceOfAnswer(r), session.skill_id),
+          skill72: skillOfAnswer(r),
           correct: r.is_correct,
           at: r.answered_at,
         },
@@ -202,7 +204,7 @@ async function addQuizRuns(
       supabase
         .from("quiz_run_responses")
         .select(
-          `run_id, question_id, skill_id, is_correct, used_hint, answered_at, response_time_seconds, ${QUESTION_ORIGIN}`
+          `run_id, question_id, skill_id, is_correct, used_hint, answered_at, response_time_seconds, ${QUESTION_ORIGIN_AND_SKILL}`
         )
         .in("run_id", ids.slice(i, i + 200))
         // a question the clock ran out on is kept as a blank row: not an answer
@@ -217,6 +219,7 @@ async function addQuizRuns(
         run.student_id,
         {
           ...creditOf(r.question_id, sourceOfAnswer(r), r.skill_id),
+          skill72: skillOfAnswer(r),
           correct: r.is_correct,
           at: r.answered_at,
           // the levels read only the flows the student's portal reads, with the hint (data audit)
