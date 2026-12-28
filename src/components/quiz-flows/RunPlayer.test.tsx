@@ -8,11 +8,12 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { RunView } from "@/lib/assembler/run-types";
 
 const resume = vi.hoisted(() => vi.fn());
+const submit = vi.hoisted(() => vi.fn());
 vi.mock("@/app/learn/quiz-run-actions", () => ({
   actionAnswerRunQuestion: vi.fn(),
   actionNoteAnswerSignals: vi.fn(),
   actionResumeRun: resume,
-  actionSubmitRunSection: vi.fn(),
+  actionSubmitRunSection: submit,
 }));
 vi.mock("@/app/learn/saved-question-actions", () => ({
   actionFlagForTutor: vi.fn(),
@@ -23,8 +24,24 @@ vi.mock("@/app/learn/saved-question-actions", () => ({
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
 vi.mock("@/components/learn/quiz-shell/QuizShell", () => ({
-  QuizShell: ({ questions, index }: { questions: { id: string }[]; index: number }) => (
-    <p>{`question screen ${questions[index]?.id}`}</p>
+  QuizShell: (p: {
+    questions: { id: string }[];
+    index: number;
+    submitting?: boolean;
+    feedback?: React.ReactNode;
+    onSelectAnswer(id: string, answer: string | null): void;
+    onFinish(): void;
+  }) => (
+    <>
+      <p>{`question screen ${p.questions[p.index]?.id}`}</p>
+      <button type="button" onClick={() => p.onSelectAnswer(p.questions[0].id, null)}>
+        clear the first
+      </button>
+      <button type="button" aria-busy={p.submitting} onClick={() => p.onFinish()}>
+        submit section
+      </button>
+      {p.feedback}
+    </>
   ),
 }));
 vi.mock("./RunEnd", () => ({ RunEnd: () => <p>the ending</p> }));
@@ -145,7 +162,8 @@ it("never finished in time: the usual error with Try again, which asks again", a
   expect(screen.getByText("the ending")).toBeTruthy();
 });
 
-it("a level check left part way opens on the first question with no answer, not on its first", () => {
+/** A level check with two of its three questions answered. */
+const partWay = () => {
   const at = "2026-12-06T10:05:00Z";
   const section = full().sections[0];
   const questions = ["a", "b", "c"].map((id) => ({
@@ -159,6 +177,34 @@ it("a level check left part way opens on the first question with no answer, not 
     sections: [{ ...section, done: false, total: 3, questions }],
     picked: { "invented-a": { answer: "B", at }, "invented-b": { answer: "C", at } },
   });
-  render(player(left));
+  return left;
+};
+
+it("a level check left part way opens on the first question with no answer, not on its first", () => {
+  render(player(partWay()));
   expect(screen.getByText("question screen invented-c")).toBeTruthy();
+});
+
+it("a level check sends no answer for one that was crossed out, and says when it was not sent", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => {
+      throw new TypeError("Failed to fetch");
+    })
+  );
+  let fail!: (e: Error) => void;
+  submit.mockReset().mockReturnValue(new Promise((_, no) => (fail = no)));
+  render(player(partWay()));
+  await act(async () => screen.getByText("clear the first").click());
+  const button = screen.getByText("submit section");
+  await act(async () => button.click());
+  expect(button.getAttribute("aria-busy")).toBe("true");
+  expect(submit.mock.calls[0][0]).toMatchObject({
+    answers: { "invented-b": "C" },
+    given: { "invented-a": expect.any(String) },
+  });
+  await act(async () => fail(new Error("offline")));
+  expect(button.getAttribute("aria-busy")).toBe("false");
+  expect(screen.getByRole("alert").textContent).toContain("We could not reach Karman.");
+  vi.unstubAllGlobals();
 });

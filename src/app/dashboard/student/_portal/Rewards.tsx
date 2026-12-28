@@ -295,6 +295,7 @@ export default function Rewards({
     return (
       <Wardrobe
         owned={owned}
+        crew={crew}
         outfit={outfit}
         onWear={wear}
         onUnlockAll={

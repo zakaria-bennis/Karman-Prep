@@ -158,6 +158,23 @@ describe("reading them", () => {
     ]);
   });
 
+  it("counts an exam for the day it ended, not the day it was opened again and scored", async () => {
+    const exam = (id: string, completed_at: string, endedAt?: string) => ({
+      id,
+      student_id: ME,
+      completed_at,
+      plan: { modules: [{}, {}, {}, endedAt ? { endedAt } : {}] },
+    });
+    t.tables = {
+      exam_sittings: [
+        // its time ran out on Saturday with the page closed; opened again on Monday
+        exam("e1", "2026-12-14T18:00:00Z", "2026-12-12T18:00:00Z"),
+        exam("e2", "2026-12-16T18:00:00Z"),
+      ],
+    };
+    expect(await keptDaysRead(ME)).toEqual(["2026-12-12", "2026-12-16"]);
+  });
+
   it("takes a table that is not there yet as empty, and any other failure as unread", async () => {
     t.failing = { study_plan_days: { code: "42P01", message: "no such table" } };
     expect(await keptDaysRead(ME)).toEqual([

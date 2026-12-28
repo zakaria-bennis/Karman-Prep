@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { fireEvent, render, screen } from "@testing-library/react";
 import { existsSync } from "node:fs";
+import * as React from "react";
 import { beforeEach, expect, it, vi } from "vitest";
 
 const m = vi.hoisted(() => ({ push: vi.fn(), prefetch: vi.fn(), go: vi.fn(), track: vi.fn() }));
@@ -21,6 +22,11 @@ vi.mock("../_steps/Guide", () => ({
   ),
 }));
 import { FirstTest } from "./FirstTest";
+
+// React 19 has it; the project's React types are those of 18
+const { Activity } = React as typeof React & {
+  Activity: React.ComponentType<{ mode: "visible" | "hidden"; children?: React.ReactNode }>;
+};
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -51,6 +57,21 @@ it("opens the test chosen on the free test page by itself, and once: Back lands 
   expect(window.location.search).toBe("");
   unmount();
   render(<FirstTest />);
+  expect(screen.getByRole("button", { name: /The full test/ })).toBeTruthy();
+  expect(m.push).toHaveBeenCalledOnce();
+});
+
+it("asks which test when Back brings the page back as it was left", () => {
+  window.history.replaceState(null, "", "/onboarding/first-test?test=full");
+  const page = (mode: "visible" | "hidden") => (
+    <Activity mode={mode}>
+      <FirstTest />
+    </Activity>
+  );
+  const { rerender } = render(page("visible"));
+  expect(screen.getByText("Opening your practice test")).toBeTruthy();
+  rerender(page("hidden"));
+  rerender(page("visible"));
   expect(screen.getByRole("button", { name: /The full test/ })).toBeTruthy();
   expect(m.push).toHaveBeenCalledOnce();
 });

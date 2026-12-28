@@ -77,8 +77,12 @@ describe("the plan on the page", () => {
       name: "Transitions",
       kind: "rw",
       sort: "cards",
-      much: "5 flashcards",
+      much: "Flashcards",
       task: { type: "cards", locked: false },
+    });
+    expect(workOfTask(task({ type: "cards", skillId: "back" }), TODAY, TODAY, true)).toMatchObject({
+      name: "Cards to see again",
+      much: "Flashcards",
     });
     // only its own mark finishes it
     expect(taskDone(pack, [run({ mode: "cards", skillId: "transitions-7" })])).toBe(false);

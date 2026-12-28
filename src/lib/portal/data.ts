@@ -24,7 +24,7 @@ export type PortalPlan = "practice" | "cohort" | "private";
 
 /** A part of the portal whose read failed on the server: its screen says it didn't load, never
  *  that there is nothing (sweep, 2026-12-09). */
-export type Unread = "progress" | "mistakes" | "rewards" | "homework";
+export type Unread = "progress" | "mistakes" | "rewards" | "homework" | "schedule";
 
 /** A student's sittings once read, and whether the read failed. */
 export interface SittingsRead {
@@ -84,7 +84,7 @@ export interface PortalData {
   /** The missed day (YYYY-MM-DD) the week's free one kept the streak through, the first time it ever does: Today
    *  introduces it (flame/FreeDay.tsx). Null at any other time. */
   freeDay?: string | null;
-  /** Schedule, for Private students. */
+  /** Schedule, for Private students. Null too when it could not be read (`unread`). */
   schedule: RealSchedule | null;
   rewards: RealRewards;
   /** Only for an admin (checked on the server): live practice questions per skill, original and

@@ -11,7 +11,6 @@ import {
   actionExamSave,
   actionExamStart,
   actionExamState,
-  actionExamSubmit,
   type ExamActionResult,
 } from "@/app/learn/exam-actions";
 import type { SittingView, StartInfo } from "@/lib/exams/service";
@@ -22,6 +21,7 @@ import { ExamModule } from "./ExamModule";
 import { ExamStart } from "./ExamStart";
 import { browserZone } from "./format";
 import { saveOutcome } from "./save-outcome";
+import { SubmitRefused, sendSubmit } from "./send-submit";
 import s from "./exam.module.css";
 
 const BACK = { href: "/learn/tests", label: "Exams" };
@@ -148,13 +148,11 @@ export function ExamFlow({
             }
           }}
           onClockMoved={reread}
-          onSubmit={async (answers, timeUp) => {
-            const res = await actionExamSubmit({
-              sittingId: view.sittingId,
-              module: view.module.key,
-              answers,
-              timeUp,
-            });
+          onSubmit={async (answers, timeUp, signal) => {
+            const res = await sendSubmit(
+              { sittingId: view.sittingId, module: view.module.key, answers, timeUp },
+              signal
+            );
             if (res.ok) {
               const card = document.querySelector<HTMLElement>("[data-quiz-shell]");
               if (res.value.stage === "done" && card) {
@@ -164,12 +162,12 @@ export function ExamFlow({
               if (res.value.stage === "module" && res.value.module.key === view.module.key)
                 return "open";
             } else {
-              const again = await actionExamState({ form });
-              if (again.ok && again.value) setView(again.value);
+              const again = await actionExamState({ form }).catch(() => null);
+              if (again?.ok && again.value) setView(again.value);
               // thrown while the module is still open, so it keeps its answers and can be sent again
-              const now = again.ok ? again.value : view;
+              const now = again?.ok ? again.value : view;
               if (now?.stage === "module" && now.module.key === view.module.key)
-                throw new Error("Exam module not submitted");
+                throw new SubmitRefused(res.error);
             }
           }}
         />

@@ -10,19 +10,22 @@ import { motion } from "framer-motion";
 import { useState } from "react";
 import { ACCESSORIES, Dressed, SLOTS, type Accessory, type Outfit, type Slot } from "./accessories";
 import type { FaceKind } from "./characters";
+import type { Character } from "./rewardsData";
 import lib from "./library.module.css";
 import styles from "./rewardsWardrobe.module.css";
-import { CHARACTERS } from "./rewardsData";
 import { useStill } from "@/lib/painting/useStill";
 
 export default function Wardrobe({
   owned,
+  crew,
   outfit,
   onWear,
   onUnlockAll,
 }: {
   /** The ids of the things won so far. */
   owned: string[];
+  /** The characters, each with how far this student is toward it. */
+  crew: readonly Character[];
   outfit: Outfit;
   onWear: (item: Accessory) => void;
   /** For trying everything on while the page is being designed; not for students. */
@@ -102,19 +105,21 @@ export default function Wardrobe({
         {/* the characters to try things on: pressing one puts the same things on it. A mystery
             character stays out of sight until it has been unlocked. */}
         <div className={styles.faces} role="group" aria-label="Try on">
-          {CHARACTERS.filter((c) => !c.mystery || c.done >= c.of).map((c) => (
-            <button
-              key={c.name}
-              type="button"
-              aria-pressed={face === c.face}
-              aria-label={`Try on ${c.name}`}
-              onClick={() => {
-                setFace(c.face);
-              }}
-            >
-              <Dressed face={c.face} outfit={{}} size={34} />
-            </button>
-          ))}
+          {crew
+            .filter((c) => !c.mystery || c.done >= c.of)
+            .map((c) => (
+              <button
+                key={c.name}
+                type="button"
+                aria-pressed={face === c.face}
+                aria-label={`Try on ${c.name}`}
+                onClick={() => {
+                  setFace(c.face);
+                }}
+              >
+                <Dressed face={c.face} outfit={{}} size={34} />
+              </button>
+            ))}
         </div>
         <div className={styles.mirror}>
           <div className={styles.figure}>

@@ -120,6 +120,18 @@ describe("a Cohort seat that can no longer be bought (founder, 2026-12-08, W2)",
     );
   });
 
+  it("a class that does not run: its sentence once, with the way to the next class", async () => {
+    holding("free");
+    q.search = "said=cohort-not-running";
+    pane("practice");
+    expect(await screen.findByRole("link", { name: "Reserve a seat" })).toHaveAttribute(
+      "href",
+      "/reserve"
+    );
+    expect(screen.getAllByText(/This class isn't running/)).toHaveLength(1);
+    expect(screen.queryByRole("link", { name: "Book a call" })).toBeNull();
+  });
+
   it("on the design page too", () => {
     q.search = "said=cohort-ended";
     pane("cohort");

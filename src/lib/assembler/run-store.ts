@@ -160,8 +160,7 @@ export async function getOwnedRun(runId: string, studentId: string): Promise<Run
   return data ? toRecord(data) : null;
 }
 
-/** Inserts a run; if the key already exists (a second tab, a retry), returns the saved one. */
-export async function insertRun(input: {
+type NewRun = {
   studentId: string;
   kind: RunKind;
   runKey: string;
@@ -174,7 +173,15 @@ export async function insertRun(input: {
   /** Makes the run ready before it is saved (its first question: runs.ts withNext), so a start is one
    *  write and not two in a row (speed round, 2026-12-27). */
   ready?: (run: RunRecord) => Promise<RunRecord>;
-}): Promise<RunRecord> {
+};
+
+/** Inserts a run; if the key already exists (a second tab, a retry), returns the saved one. */
+export const insertRun = async (input: NewRun): Promise<RunRecord> =>
+  (await insertRunOnce(input)).run;
+
+/** `insertRun`, saying whether the run was made now: one made now has no answers to read, one that was
+ *  there already may have. */
+export async function insertRunOnce(input: NewRun): Promise<{ run: RunRecord; made: boolean }> {
   const sources = variantSourcesOf(
     input.items ?? [],
     input.snapshots.map((s) => s.binding.questionId)
@@ -204,10 +211,10 @@ export async function insertRun(input: {
   const { data, error } = await db().from("quiz_runs").insert(row).select("started_at").single();
   if (!error && data) {
     const { started_at } = data as { started_at: string };
-    return toRecord({ ...row, ...fresh, started_at });
+    return { run: toRecord({ ...row, ...fresh, started_at }), made: true };
   }
   const existing = await findRunByKey(input.studentId, input.runKey);
-  if (existing) return existing;
+  if (existing) return { run: existing, made: false };
   throw new Error("Run could not be started");
 }
 

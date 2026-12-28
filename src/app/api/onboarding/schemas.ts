@@ -29,7 +29,8 @@ const optionalCompositeScore = z.number().int().min(400).max(1600).nullable().op
 
 const optionalPsatScore = z.number().int().min(320).max(1520).nullable().optional();
 
-const optionalNullableString = z.string().nullable().optional();
+// Free text, of any shape (older clients send null, "" or whatever was typed), but never a page of it.
+const optionalText = (most: number) => z.string().max(most).nullable().optional();
 
 export const onboardingPayloadSchema = z.object({
   // The test (SAT or PSAT) and its date. null = not registered yet. Clients from before the
@@ -55,14 +56,14 @@ export const onboardingPayloadSchema = z.object({
   psatScore: optionalPsatScore,
 
   // Optional — required by the route for Private/Elite tiers
-  availableDays: z.array(z.enum(VALID_DAYS)).optional(),
-  availableTimes: z.array(z.enum(VALID_TIMES)).optional(),
-  timeZone: z.string().min(1).optional(),
+  availableDays: z.array(z.enum(VALID_DAYS)).max(VALID_DAYS.length).optional(),
+  availableTimes: z.array(z.enum(VALID_TIMES)).max(VALID_TIMES.length).optional(),
+  timeZone: z.string().min(1).max(100).optional(),
 
   // Always collected, never required
-  parentEmail: optionalNullableString,
-  parentPhone: optionalNullableString,
-  heardAboutKarman: optionalNullableString,
+  parentEmail: optionalText(254),
+  parentPhone: optionalText(40),
+  heardAboutKarman: optionalText(500),
 
   // Composite-score back-compat (legacy clients may send this)
   recentSatComposite: optionalCompositeScore,

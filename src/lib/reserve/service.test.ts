@@ -25,6 +25,8 @@ vi.mock("@/lib/checkout/package-rules", () => ({
   alertCohortOverPrivate: overPrivate,
   endPlansForSeat: endForSeat,
 }));
+const pauseIfUnpaid = vi.hoisted(() => vi.fn(async () => {}));
+vi.mock("@/lib/billing/installments-ended", () => ({ pauseIfUnpaid }));
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => hold.db }));
 vi.mock("@/lib/school/db", () => ({ untypedAdmin: () => hold.db }));
 vi.mock("@/lib/auth/ensure-user", () => ({
@@ -51,7 +53,7 @@ import { fakeDb } from "@/lib/parent/fake-db.testkit";
 import { claimsToAnswer, claimsWaiting, confirmInvite, declineInvite } from "@/lib/parent/invites";
 import { claimReservation, joinAsParent, settleReservation } from "./service";
 import { allPrograms } from "./programs";
-import { NOT_RUNNING } from "@/lib/marketing/offer";
+import { NEXT_PROGRAMS, NOT_RUNNING } from "@/lib/marketing/offer";
 
 const SEAT = "11111111-1111-4111-8111-111111111111";
 const CLAIM = "22222222-2222-4222-8222-222222222222";
@@ -132,6 +134,33 @@ describe("a parent pays for the seat", () => {
       expect.stringContaining("a class that does not run"),
       expect.arrayContaining([expect.stringContaining("No installments were scheduled")]),
       "dad@example.com"
+    );
+  });
+
+  it("paid on an older page: the seat becomes the class and the way of paying that were paid for", async () => {
+    // the family went back and changed both after opening the page they then paid on
+    const [first, second] = NEXT_PROGRAMS;
+    Object.assign(seat(), { program_id: second.id, payment_option: "full" });
+    const metadata = { reservationId: SEAT, programId: first.id, term: "installments" };
+    await settleReservation({ id: "cs_test_0", metadata, customer: "cus_1" });
+    expect(seat()).toMatchObject({
+      status: "paid",
+      program_id: first.id,
+      payment_option: "installments",
+    });
+    // a checkout that names neither changes neither
+    start("parent", "c-dad");
+    await pay();
+    expect(seat()).toMatchObject({ program_id: null, payment_option: "full" });
+  });
+
+  it("a seat on installments is checked for one that failed before the student took it", async () => {
+    seat().payment_option = "installments";
+    await pay();
+    expect(await claimReservation(CLAIM, "c-kid")).toBe("claimed");
+    expect(pauseIfUnpaid).toHaveBeenCalledWith("cs_test_1", "cus_1");
+    expect(recordPurchaseGrant.mock.invocationCallOrder[0]).toBeLessThan(
+      pauseIfUnpaid.mock.invocationCallOrder[0]
     );
   });
 

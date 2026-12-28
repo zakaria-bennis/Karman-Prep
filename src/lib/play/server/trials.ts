@@ -43,6 +43,7 @@ import type { TrialScope } from "../types";
 import { trialName } from "../trial-name";
 import { scopeKey, skillsOf } from "./play-runs";
 import { pool72 } from "./pool72";
+import type { Allowed } from "./student-id";
 
 export const trialSize = (scope: Exclude<TrialScope, { kind: "section" }>) =>
   scope.kind === "domain"
@@ -134,16 +135,17 @@ export async function startTrial(
   clerkId: string,
   scope: TrialScope,
   /** Made ready behind its placard: the clock waits for Start (time-trial-run.ts, beginTrial). */
-  wait = false
+  wait = false,
+  allowed?: Allowed
 ): Promise<RunView> {
-  if (scope.kind === "section") return startTimeTrial(clerkId, sectionOf(scope), wait);
+  if (scope.kind === "section") return startTimeTrial(clerkId, sectionOf(scope), wait, allowed);
   const skills = skillsIn(scope);
   if (!skills.length) throw new Error("Practice session is unavailable");
   const key = keyOf(scope);
   // everything the round needs that does not wait on the plan is read beside the open run
   // (speed pass, 2026-12-03); the open run still wins, and the plan's limit is met only after it
   const early = <T>(read: Promise<T>): Promise<T> => (read.catch(() => undefined), read);
-  const openRead = findOpenRun(clerkId, "time-trial", scopesBefore(key));
+  const openRead = early(findOpenRun(clerkId, "time-trial", scopesBefore(key)));
   const accessRead = early(loadQuizAccess(clerkId));
   const heard = early(answeredInRuns(clerkId));
   const standingRead = early(standingOf(clerkId, scope));
@@ -151,6 +153,7 @@ export async function startTrial(
   const skillIds = skills.map((s) => s.id);
   const size = trialSize(scope);
   const perSkill = Math.max(12, Math.ceil((size * 3) / skills.length));
+  await allowed;
   const open = await openRead;
   // the questions of a round just set aside count as seen for the next one: they come after
   // never-answered ones, but a small skill pool still fills the round with them

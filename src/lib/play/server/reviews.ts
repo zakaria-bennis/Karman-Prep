@@ -66,17 +66,15 @@ export type ReviewRow = {
   before: { step: number; dueOn: string } | null;
 };
 
-/** Where each skill an activity touched moves along its schedule (a miss: back tomorrow). Reads
- *  only; empty when the schedule cannot be read. */
-export async function reviewRowsFor(
-  clerkId: string,
+/** Where each skill an activity touched moves along the student's schedule (loadReviews; a miss: back
+ *  tomorrow). Pure. */
+export function reviewRowsFor(
+  schedule: readonly ReviewState[],
   answers: readonly { skillId: string; ok: boolean }[],
   today: string
-): Promise<ReviewRow[]> {
-  const outcomes = outcomesOf(answers);
-  if (!outcomes.size) return [];
-  const before = new Map((await loadReviews(clerkId)).map((s) => [s.skillId, s]));
-  return [...outcomes].flatMap(([skillId, ok]) => {
+): ReviewRow[] {
+  const before = new Map(schedule.map((s) => [s.skillId, s]));
+  return [...outcomesOf(answers)].flatMap(([skillId, ok]) => {
     const prev = before.get(skillId);
     const next = nextReview(prev, skillId, ok, today);
     if (prev && next.step === prev.step && next.dueOn === prev.dueOn) return [];

@@ -1,12 +1,14 @@
 // @vitest-environment jsdom
 // The workshops a student sees (founder, 2026-12-27): five at most, the next ones first, each once, each with
 // what it is about, when it is, and who teaches it.
-import { fireEvent, render, screen, within } from "@testing-library/react";
-import { beforeEach, expect, it, vi } from "vitest";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const t = vi.hoisted(() => ({ workshops: [] as unknown[] }));
 const spot = vi.hoisted(() => vi.fn());
+const refresh = vi.hoisted(() => vi.fn());
 vi.mock("server-only", () => ({}));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 vi.mock("./portalData", () => ({ usePortalData: () => ({ workshops: t.workshops }) }));
 vi.mock("@/components/student-portal/calendar/actions", () => ({ actionSetEventSpot: spot }));
 
@@ -29,6 +31,7 @@ const made = (n: number, title: string, teacher: string | null = "Zaynab") =>
     "America/Chicago"
   );
 
+afterEach(() => void vi.useRealTimers());
 beforeEach(() => {
   // a topic of neither side alone belongs to both, and was listed twice for it
   t.workshops = [1, 2, 3, 4, 5, 6, 7].map((n) => made(n, `Pacing ${n}`));
@@ -77,4 +80,49 @@ it("a sign-up that never reached us says so, and is not shown as saved", async (
   fireEvent.click(screen.getByRole("button", { name: "Sign up" }));
   expect(await screen.findByText("That didn't save. Try again.")).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Sign up" })).toBeInTheDocument();
+});
+
+const soon = () => ({
+  ...made(1, "Mental math"),
+  saved: true,
+  start: "2999-01-01T23:00:00Z",
+  joinUrl: "https://zoom.example/w",
+});
+
+it("Join comes by itself on a page left open", () => {
+  vi.useFakeTimers({ now: Date.parse("2999-01-01T22:20:00Z") });
+  t.workshops = [soon()];
+  render(<WorkshopBanner section="Math" />);
+  expect(screen.getByRole("button", { name: "You're in" })).toBeInTheDocument();
+  act(() => void vi.advanceTimersByTime(11 * 60_000));
+  expect(screen.getByRole("link", { name: "Join" })).toHaveAttribute(
+    "href",
+    "https://zoom.example/w"
+  );
+});
+
+it("a press the moment it opens joins, and never gives up the spot", () => {
+  vi.useFakeTimers({ now: Date.parse("2999-01-01T22:29:50Z") });
+  const opened = vi.spyOn(window, "open").mockReturnValue(null);
+  spot.mockClear();
+  t.workshops = [soon()];
+  render(<WorkshopBanner section="Math" />);
+  vi.setSystemTime(Date.parse("2999-01-01T22:30:01Z"));
+  fireEvent.click(screen.getByRole("button", { name: "You're in" }));
+  expect(opened.mock.calls[0][0]).toBe("https://zoom.example/w");
+  expect(spot).not.toHaveBeenCalled();
+  expect(screen.getByRole("link", { name: "Join" })).toBeInTheDocument();
+});
+
+it.each([
+  ["in the Library", <WorkshopBanner key="b" section="Math" />],
+  ["on Today", <NextWorkshop key="t" where="side" />],
+])("%s, a spot that did not load says so and offers to try again", (_, page) => {
+  t.workshops = [{ ...made(1, "Mental math"), saved: null }];
+  render(page);
+  expect(screen.queryByRole("button", { name: /Sign up|Register/ })).toBeNull();
+  expect(screen.getByText("This didn't load. Try again in a moment.")).toBeInTheDocument();
+  refresh.mockClear();
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+  expect(refresh).toHaveBeenCalled();
 });

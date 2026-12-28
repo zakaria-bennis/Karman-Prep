@@ -12,6 +12,8 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/lib/auth/dev-auth", () => ({
   safeAuth: async () => ({ userId: "dev_seed_student_stuck" }),
 }));
+const role = vi.hoisted(() => ({ is: "student" as string | null }));
+vi.mock("@/lib/supabase/queries/admin", () => ({ fetchUserRole: async () => role.is }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 const gate = vi.hoisted(() => ({ assertQuestionsLeft: vi.fn(async () => undefined) }));
 vi.mock("@/lib/assembler/plan-gate", () => gate);
@@ -145,6 +147,37 @@ describe("quiz actions", () => {
     await expect(actionStartQuiz("ma-89")).rejects.toThrow("no questions");
     expect(mocks.createQuizAttempt).not.toHaveBeenCalled();
   });
+
+  it("opens a new set only while the plan has questions left, and always resumes a begun one", async () => {
+    gate.assertQuestionsLeft.mockRejectedValue(new PlanLimitError("none left"));
+    await expect(actionStartQuiz("ma-00")).rejects.toThrow("none left");
+    const begun = { question_id: question.id, student_answer: "A", is_correct: false };
+    mocks.fetchResponsesForAttempt.mockResolvedValue([begun]);
+    expect((await actionStartQuiz("ma-00")).responses).toEqual([begun]);
+    gate.assertQuestionsLeft.mockReset().mockResolvedValue(undefined);
+  });
+
+  it.each(["parent", "tutor", null])(
+    "is a student's: refuses an account that is %s",
+    async (is) => {
+      role.is = is;
+      const attempt = "00000000-0000-4000-8000-000000000010";
+      await expect(actionStartQuiz("ma-00")).rejects.toThrow("Student access required");
+      await expect(
+        actionRecordResponse({
+          attempt_id: attempt,
+          question_id: question.id,
+          student_answer: "B",
+          response_time_seconds: 3,
+        })
+      ).rejects.toThrow("Student access required");
+      await expect(
+        actionCompleteQuiz({ attemptId: attempt, nodeId: "ma-00", subject: "math" })
+      ).rejects.toThrow("Student access required");
+      expect(mocks.fetchQuestionsForNode).not.toHaveBeenCalled();
+      role.is = "student";
+    }
+  );
 
   it("restores the exact saved attempt and its answered questions", async () => {
     const attemptId = "00000000-0000-4000-8000-000000000010";

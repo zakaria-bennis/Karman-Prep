@@ -1,8 +1,10 @@
-// The country pages, on a globe and in a list (/sat-prep), and what is the same in all of them. Words:
+// The countries and states Karman works in, on a globe and in a list (/sat-prep), and what is the same in every
+// country. Words:
 // lib/marketing/search/countries/words.ts.
 import { COUNTRIES, pathOf } from "@/lib/marketing/search/countries";
 import { HUB as W, WORDS } from "@/lib/marketing/search/countries/words";
-import CountryGlobe from "./CountryGlobe";
+import { STATE_DOORS } from "@/lib/marketing/search/states/doors";
+import HoloGlobe from "./HoloGlobe";
 import { Answers, Opening, Part, TestButton } from "./pieces";
 
 export default function CountryHub() {
@@ -10,17 +12,24 @@ export default function CountryHub() {
   return (
     <>
       <Opening>
-        <CountryGlobe
-          doors={COUNTRIES.map((c) => ({
-            slug: c.slug,
-            name: c.name,
-            text: c.door,
-            href: pathOf(c),
-          }))}
+        <HoloGlobe
+          label={W.globe}
+          groups={[
+            {
+              title: W.countries,
+              doors: COUNTRIES.map((c) => ({
+                slug: c.slug,
+                name: c.name,
+                text: c.door,
+                href: pathOf(c),
+              })),
+            },
+            { title: W.states, doors: STATE_DOORS },
+          ]}
         >
           <h1>{W.headline}</h1>
           <p className="sp-lede">{W.lede}</p>
-        </CountryGlobe>
+        </HoloGlobe>
       </Opening>
 
       <Part id="spw-same">

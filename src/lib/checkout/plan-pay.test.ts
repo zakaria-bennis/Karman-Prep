@@ -8,6 +8,7 @@ const client = vi.hoisted(() => ({
   stripe: {
     checkout: { sessions: { retrieve: vi.fn() } },
     customers: { update: vi.fn(async () => ({})) },
+    subscriptions: { update: vi.fn() },
   },
   createPlanPaySession: vi.fn(),
 }));
@@ -109,6 +110,25 @@ beforeEach(() => {
   rules.endReplacedPlans.mockImplementation(async () => {
     rules.order.push("cancel");
     return rules.ended;
+  });
+});
+
+describe("Pro for 12 months", () => {
+  const year = () => {
+    const s = paid();
+    s.metadata = { userId: "user_1", planId: "pro", term: "year" };
+    (s.subscription as unknown as { metadata: unknown }).metadata = s.metadata;
+    return s;
+  };
+  it("is set to end with its 12 months the moment it is paid, and a refusal keeps the plan", async () => {
+    client.stripe.checkout.sessions.retrieve.mockResolvedValue(year());
+    client.stripe.subscriptions.update.mockRejectedValueOnce(new Error("Synthetic outage"));
+    vi.spyOn(console, "error").mockImplementationOnce(() => undefined);
+    expect(await confirmPlanPaid("user_1", ID)).toMatchObject({ state: "paid" });
+    expect(client.stripe.subscriptions.update).toHaveBeenCalledWith("sub_1", {
+      cancel_at_period_end: true,
+    });
+    expect(db.upserts).toHaveLength(1);
   });
 });
 
