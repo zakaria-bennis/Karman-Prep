@@ -209,7 +209,7 @@ function InstantPlay({
       attemptKey={shown.id}
       startedAtMs={unsent.startedAtMs}
       clockHeldAt={unsent.clockHeldAt}
-      feedback={<QuizAlert text={unsent.textAt(index)} />}
+      feedback={<QuizAlert text={unsent.textAt(index)} tries={unsent.tries} />}
       onSignals={(signals: NoteSignals) => void actionNoteAnswerSignals(signals)}
       index={index}
       section={daily ? "Daily 10" : endless ? "Endless" : shown.title}

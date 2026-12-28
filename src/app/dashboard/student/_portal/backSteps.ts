@@ -75,6 +75,8 @@ export function useBackSteps({
     at.current = openHere(owner);
     if (at.current.length) now.current.show(at.current);
     const moved = () => {
+      // beside the page nothing open is a step: a step of something else, such as a quiz's, closes none of it
+      if (!now.current.on && !leaving.current) return;
       if (pageHere() !== page.current) return; // another page, which reads its own step
       at.current = openHere(owner);
       if (leaving.current) {

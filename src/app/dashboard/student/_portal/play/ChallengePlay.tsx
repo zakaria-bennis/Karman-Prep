@@ -78,7 +78,7 @@ export function ChallengePlay({
       attemptKey={attemptKey}
       startedAtMs={unsent.startedAtMs}
       clockHeldAt={unsent.clockHeldAt}
-      feedback={<QuizAlert text={unsent.textAt(index)} />}
+      feedback={<QuizAlert text={unsent.textAt(index)} tries={unsent.tries} />}
       index={index}
       section="Challenge"
       reviews={reviews}
