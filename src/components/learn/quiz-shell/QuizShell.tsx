@@ -247,7 +247,7 @@ export function QuizShell(props: QuizShellProps) {
   useEscape({
     active: s.pencilOn || s.highlighterOn || calcOpen,
     calculatorOpen: calcOpen,
-    blocked: !!dialog,
+    blocked: !!dialog || !!props.asking,
     putAway: () => {
       s.setPencilOn(false);
       s.setHighlighterOn(false);
@@ -265,7 +265,8 @@ export function QuizShell(props: QuizShellProps) {
     props.onFinish?.();
   };
   const canNext = !!q && (mode.grading !== "instant" || !!review);
-  const exit = () => (mode.grading === "end" ? setDialog("exit") : props.onExit?.());
+  const exit = () =>
+    mode.grading === "end" && props.asking === undefined ? setDialog("exit") : props.onExit?.();
 
   useShortcuts({
     pick: (letter) => {
@@ -386,7 +387,6 @@ export function QuizShell(props: QuizShellProps) {
       answer={answer}
       holding={holding}
       last={isLastQuestion(index, total, props.endless)}
-      finishLabel={props.finishLabel}
       onSubmitSection={() => props.onFinish?.()}
       onSubmit={(picked) => submit(q.id, picked)}
       onNext={goNext}
@@ -671,6 +671,7 @@ export function QuizShell(props: QuizShellProps) {
                 leaving={props.exiting}
                 onLeave={() => props.onExit?.()}
               />
+              {props.asking}
             </div>
           </CrossModeContext.Provider>
         </AnnotationContext.Provider>

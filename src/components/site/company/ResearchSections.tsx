@@ -6,7 +6,7 @@
 // company.css, with the pictures' own styles from painted.css (.ways).
 import type { CSSProperties } from "react";
 import { Arrow, Btn } from "@/components/site/parts";
-import { artWords, wayArt } from "@/components/site/home/WayArt";
+import { artWords, wayArt, wayBox } from "@/components/site/home/WayArt";
 import { ROUTES } from "@/components/site/routes";
 import { list, pairs, section } from "@/lib/marketing/site-copy";
 import { Close } from "./parts";
@@ -123,7 +123,7 @@ export default function ResearchSections() {
             {ways.map(([name, line], k) => (
               <li className="rv" key={name} style={{ "--k": k } as CSSProperties}>
                 <div className="way-art" aria-hidden="true">
-                  <svg viewBox="0 0 320 220">{wayArt(k, words)}</svg>
+                  <svg viewBox={wayBox(k)}>{wayArt(k, words)}</svg>
                 </div>
                 <div className="rs-say">
                   <h3>{name}</h3>
