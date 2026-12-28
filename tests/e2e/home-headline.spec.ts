@@ -59,8 +59,7 @@ async function watch(page: Page) {
         ...h1.querySelectorAll<HTMLElement>(":scope .keep"),
       ];
       const words = parts.map((part) => {
-        const drawn = (part.querySelector(":scope > span.claim-pill, :scope > span") ??
-          part) as HTMLElement;
+        const drawn = (part.querySelector(":scope > span") ?? part) as HTMLElement;
         const line = part.getBoundingClientRect();
         const b = drawn.getBoundingClientRect();
         const mid = (r: DOMRect) => r.y + r.height / 2;

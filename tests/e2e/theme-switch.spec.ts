@@ -8,7 +8,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 const ks = (page: Page) => page.locator("#ks");
-const theme = (page: Page) => page.locator("#ks > .theme");
+const theme = (page: Page) => page.locator("#ks .theme");
 const mode = (page: Page) => page.evaluate(() => document.getElementById("ks")!.dataset.mode);
 const saved = (page: Page) => page.evaluate(() => localStorage.getItem("karman-site-theme"));
 /** Waits until the page's own script is at work: it marks the page "ready" one frame after it starts. */
@@ -19,7 +19,7 @@ const open = async (page: Page, path = "/about") => {
 /** Presses the switch and reads what it says in the same instant, before any timer could run. */
 const pressNow = (page: Page) =>
   page.evaluate(() => {
-    const it = document.querySelector<HTMLButtonElement>("#ks > .theme")!;
+    const it = document.querySelector<HTMLButtonElement>("#ks .theme")!;
     it.click();
     return {
       mode: document.getElementById("ks")!.dataset.mode,
@@ -89,7 +89,7 @@ test.describe("the choice", () => {
     expect(await mode(page)).toBe("dark");
     /* pressed, and gone to another page in the same breath */
     await page.evaluate(() => {
-      document.querySelector<HTMLButtonElement>("#ks > .theme")!.click();
+      document.querySelector<HTMLButtonElement>("#ks .theme")!.click();
       location.assign(location.origin + "/about");
     });
     await page.waitForURL("**/about");

@@ -272,10 +272,6 @@
   gap: 10px;
   justify-items: center;
 }
-.ks.lit .gq-head h2 {
-  max-width: 22ch;
-  text-wrap: balance;
-}
 .ks .gq-sub {
   margin: 0;
   font-size: 17.5px;

@@ -158,7 +158,7 @@ link: The guarantee, in full
 
 ## 12 Tutors
 headline: Every one of us has mastered the SAT
-text: We're PhD students, medical students and professors, and we've brought several students to a 1500. We care about your results, and we'll take you as far as you can go.
+text: We're PhD students, medical students and professors, and we've brought several students to the 1500s. We genuinely care about your success and will take you as far as you can go.
 credentials: PhD students = Doing original research in their own field. | Medical students = He mastered the MCAT. Now he teaches the SAT. | Published writers = His work is edited by professionals. | Peer-reviewed researchers = Published in her own field. | Professors = Teaches at the college level.
 
 ## 13 Ask
