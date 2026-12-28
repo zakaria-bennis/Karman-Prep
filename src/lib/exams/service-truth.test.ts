@@ -3,7 +3,7 @@ import { QUESTION_BANK } from "@/lib/marketing/offer";
 import { predictionOf, scoredExams } from "@/lib/portal/predicted";
 import { daysOfExams } from "@/lib/pro-guarantee/store";
 import type { FormItems, SittingPlan } from "./plan";
-import type { ExamResult } from "./result";
+import { EXAM_COINS, type ExamResult } from "./result";
 import type { Access } from "./service";
 import type { SittingRecord } from "./store";
 
@@ -235,6 +235,8 @@ describe("the ending's predicted score is the one Progress shows", () => {
     expect(progress(THURSDAY)).toBe(1200);
     // and it is compared with the exam before it: there was none
     expect(sat(99).result!.previousTotal).toBeNull();
+    // but the first exam's coins were paid with the other one, and are not paid twice
+    expect(sat(99).coins).toBe(EXAM_COINS.finished);
   });
 });
 

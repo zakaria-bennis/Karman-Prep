@@ -146,7 +146,7 @@ export function buildResult(input: {
   minutes: Record<ModuleKey, number>;
   previousTotal: number | null;
   /** The student's other scored exams (any kind the portal counts), in any order. */
-  others: readonly { at: string; total: number }[];
+  others: readonly { at: string; total: number; form?: number }[];
   /** When the exam ended, which can be before `now`, the moment it is scored. */
   completedAt: Date;
   now: Date;
@@ -164,7 +164,9 @@ export function buildResult(input: {
     input.routes.math
   );
   const total = reading.score + math.score;
-  const coins = examCoins(total, input.previousTotal);
+  // a left exam scored after a later one has none before it, yet the first exam's coins are already paid
+  const paidFirst = input.previousTotal === null && input.others.some((e) => e.form !== undefined);
+  const coins = paidFirst ? EXAM_COINS.finished : examCoins(total, input.previousTotal);
   const completedAt = input.completedAt.toISOString();
   // the one rule Progress reads too: two exams, one a day, the latest (src/lib/portal/predicted.ts)
   const predicted = (exams: typeof input.others) => predictionOf(exams, input.now.getTime()).now;
