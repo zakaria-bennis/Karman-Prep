@@ -9,6 +9,7 @@ type ShellProps = {
   reviews: object;
   feedback: ReactElement<{ text: string | null }>;
   onSubmit(id: string, answer: string): Promise<unknown>;
+  onFinish(): void;
 };
 const shell = vi.hoisted(() => ({ props: null as unknown as ShellProps }));
 vi.mock("@/components/learn/quiz-shell/QuizShell", () => ({
@@ -58,4 +59,28 @@ it("an answer that does not get through stays in sight, and is sent again with t
   expect(answer.mock.calls.map(([sent]) => sent.activeMs)).toEqual([15_000, 15_000]);
   expect(shell.props.feedback.props.text).toBeNull();
   expect(shell.props.reviews).toEqual({ q1: { isCorrect: true } });
+});
+
+it("counts both of the day's questions when one was answered before it was opened again", async () => {
+  const onFinished = vi.fn();
+  const reopened = {
+    day: "2026-12-08",
+    seed: "s",
+    open: ["math"],
+    answered: { reading: { isCorrect: true } },
+    questions: [
+      { subject: "reading", question: { id: "q0", subject: "reading" } },
+      { subject: "math", question: { id: "q1", subject: "math" } },
+    ],
+  } as never;
+  render(
+    <ChallengePlay today={reopened} onFinished={onFinished} onExit={vi.fn()} onError={vi.fn()} />
+  );
+  answer.mockResolvedValue({ ok: true, value: { review: { isCorrect: false }, done: null } });
+  await act(async () => void (await shell.props.onSubmit("q1", "A")));
+  act(() => shell.props.onFinish());
+  expect(onFinished.mock.calls[0][0].answers).toEqual([
+    { ok: true, skill: "Reading and Writing" },
+    { ok: false, skill: "Math" },
+  ]);
 });
