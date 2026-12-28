@@ -18,7 +18,7 @@ m = importlib.import_module("meadows-kit")
 sunflower = importlib.import_module("meadows-sunflower")
 kit, rng = m.kit, m.rng
 light, out, width, height, samples = m.arguments()
-EYE, PITCH, HALF = 1.98, 0.6, 25.0
+EYE, PITCH, HALF = 4.2, -2.0, 25.0  # from a trailer at the edge: no head is a tenth of the picture
 kit.start()
 land = m.Truth(43.07, 11.66, 262.0, ["32/T/QN/2024/7/S2B_32TQN_20240728_0_L2A"], 16000).unlit(143.4, 61.9)
 lump, swell, blot, small = m.soft(12, 3), m.soft(28, 4), m.soft(9, 6), m.soft(5, 7)
@@ -61,7 +61,7 @@ turf.data.materials.append(p.m)
 colour = sunflower.colours(m)
 WIDE = math.tan(math.radians(HALF)) * 1.12
 FACE = math.radians(24.0)  # how far round from the camera they look
-for close, near, far, along in ((0, 1.25, 9, 1), (1, 9, 45, 1), (2, 45, 130, 1), (2, 130, 420, 4)):
+for close, near, far, along in ((0, 4, 22, 1), (1, 22, 70, 1), (2, 70, 130, 1), (2, 130, 420, 4)):
     reach = far * WIDE + 4
     step = STEP * along
     a, b = np.meshgrid(np.arange(-far * 0.4, far * 1.2, step), np.arange(-math.ceil((reach + far * 0.4) / ROW), math.ceil((reach + far * 0.4) / ROW) + 1) * ROW + 0.31, indexing="ij")
