@@ -355,8 +355,8 @@ export function PlayLayer({
   const finish = (opened: Opened, end: EndView) => {
     setCard(quiz.current?.querySelector<HTMLElement>("[data-quiz-shell]") ?? null);
     // the first task finished today keeps the streak: its ending says so, whatever it was
-    const keeps =
-      !end.streak && portal?.today.kept === false && keepsStreak(end.activity, end.total);
+    const did = end.answered ?? end.total;
+    const keeps = !end.streak && portal?.today.kept === false && keepsStreak(end.activity, did);
     setPhase({
       at: "ending",
       opened,
