@@ -417,6 +417,14 @@
   gap: 12px 24px;
   align-items: center;
 }
+/* inside the card on a phone the button's words stay on one line */
+@media (max-width: 480px) {
+  .ks .pg-start.au-start .btn {
+    padding-inline: 20px;
+    font-size: 18px;
+    white-space: nowrap;
+  }
+}
 .ks .au-teach {
   margin: 0;
   font-size: clamp(15.5px, 1.25vw, 17.5px);
