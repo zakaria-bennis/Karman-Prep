@@ -30,6 +30,17 @@ export function proUntilLine(p: ProUntil & { tutor: boolean }): string {
     : `Your new date is saved. Pro stays open until ${day}. ${who} can keep it going.`;
 }
 
+/** The same to a parent, beside the student's plan. */
+export function childProUntilLine(p: ProUntil & { tutor: boolean; date: string }, name: string) {
+  const who = p.tutor ? "The tutor or Karman" : "Karman";
+  const day = satDay(p.until);
+  const open = p.hours
+    ? `Pro stays open ${p.over ? "" : `until ${day}, and `}for as long as there are hours booked or left to book`
+    : `Pro ${p.over ? "was" : "stays"} open until ${day}`;
+  const then = p.over && !p.hours ? "can open it again" : "can keep it going until the new date";
+  return `${name}'s SAT moved to ${satDay(p.date)}. ${open}. ${who} ${then}.`;
+}
+
 /** Said to a student with Private hours before they move a date: one move is theirs, a later one is asked
  *  about. `left`: that one move has not been made. */
 export const moveRuleLine = (left: boolean): string =>

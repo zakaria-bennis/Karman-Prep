@@ -167,6 +167,7 @@ function Plan() {
   const extras = (
     <>
       {child.cohortOpens && <Row name="Cohort" note={childWaitsLine(child.cohortOpens.at)} />}
+      {child.proUntil && <p className={styles.small}>{child.proUntil}</p>}
       {child.guaranteed && <Row name="Score guarantee" note="Included" />}
       {child.hours && (
         <Row
@@ -201,7 +202,13 @@ function Plan() {
     );
   // the payer: Karman's own Plan card names the plan, so it is not said twice; the hours and
   // Private packages follow it
-  const more = !!child.cohortOpens || child.guaranteed || !!child.hours || satPassed || hoursOpen;
+  const more =
+    !!child.cohortOpens ||
+    !!child.proUntil ||
+    child.guaranteed ||
+    !!child.hours ||
+    satPassed ||
+    hoursOpen;
   return (
     <>
       <OwnBilling
