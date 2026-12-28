@@ -191,7 +191,11 @@ export function WorkshopBanner({ section }: { section: Section }) {
     <section className={styles.banner} aria-label="Workshop">
       <span className={styles.lights} aria-hidden="true" />
       <h2>Workshop</h2>
-      {next ? <Row workshop={next} big /> : <p className={styles.none}>None planned yet.</p>}
+      {next ? (
+        <Row key={next.id} workshop={next} big />
+      ) : (
+        <p className={styles.none}>None planned yet.</p>
+      )}
     </section>
   );
 }

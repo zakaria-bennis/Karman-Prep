@@ -57,3 +57,14 @@ it("shows each side of the Library its own next workshop", () => {
   render(<WorkshopBanner section="Math" />);
   expect(screen.getByText("Mental math")).toBeInTheDocument();
 });
+
+it("the next workshop never wears the last one's You're in", () => {
+  t.workshops = [{ ...made(1, "Mental math"), saved: true }, made(2, "Circles in the plane")];
+  const ui = render(<WorkshopBanner section="Math" />);
+  expect(screen.getByRole("button", { name: "You're in" })).toBeInTheDocument();
+  // the first one is over, and the page's data is read again while it stays open
+  t.workshops = t.workshops.slice(1);
+  ui.rerender(<WorkshopBanner section="Math" />);
+  expect(screen.getByText("Circles in the plane")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Sign up" })).toBeInTheDocument();
+});
