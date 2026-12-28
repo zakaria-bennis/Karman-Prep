@@ -157,14 +157,19 @@ describe("Start pressed on an exam that is already running", () => {
 
   it("goes back to it, on the clock it has", async () => {
     store.findSitting.mockResolvedValue(running());
-    const view = await start();
+    const { view } = await start();
     if (view.stage !== "module") throw new Error("not in a module");
     expect(view.sittingId).toBe("sitting-1");
     // ten of its 32 minutes are gone, and stay gone however often Start is pressed
     expect(view.module.deadline).toBe("2026-12-01T15:22:00.000Z");
-    const again = await start(new Date("2026-12-01T15:20:00.000Z"));
+    const { view: again } = await start(new Date("2026-12-01T15:20:00.000Z"));
     expect(again).toMatchObject({ module: { deadline: "2026-12-01T15:22:00.000Z" } });
     expect(store.insertSitting).not.toHaveBeenCalled();
+  });
+
+  it("does not end it: Start pressed while it still has time finds nothing over", async () => {
+    store.findSitting.mockResolvedValue(running());
+    expect((await start()).finishedNow).toBe(false);
   });
 
   it("refuses an exam that is finished", async () => {

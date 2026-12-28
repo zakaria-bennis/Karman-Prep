@@ -7,6 +7,7 @@ import { safeAuth } from "@/lib/auth/dev-auth";
 import { loadQuizAccess } from "@/lib/assembler/plan-gate";
 import { everyPlanData } from "@/components/site/deal/pricing-data";
 import { examAccess, userIdOf } from "@/lib/exams/access";
+import { learnLater } from "@/lib/exams/learn-later";
 import { ExamError, sittingState, startInfo } from "@/lib/exams/service";
 import { ExamFlow } from "@/components/learn/exam/ExamFlow";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -57,6 +58,8 @@ export default async function ExamPage({ params }: { params: Promise<{ form: str
       throw error;
     }
   );
+  // opening the page is the usual way an exam left until its time ran out is found to have ended
+  if (state) learnLater(form, state.finishedNow);
   if (state) return <ExamFlow form={form} start={null} initial={state.view} student={student} />;
   const info = await startInfo(userId, form, access, now).catch((error: unknown) => {
     if (error instanceof ExamError) return null;
