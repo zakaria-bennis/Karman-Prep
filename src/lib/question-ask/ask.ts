@@ -21,7 +21,7 @@ import { keepNotes, userIdOf } from "@/lib/student-memory/store";
 import { createAdminClient } from "@/lib/supabase/server";
 import { remixReview } from "@/lib/remix/review";
 import { remixStore } from "@/lib/remix/store";
-import { takeAsk } from "./limit";
+import { takePaid } from "./limit";
 import { askMessages, dailyAsks, questionBrief, type AskInput } from "./model";
 import { doubted, rightThingsOn } from "./doubts";
 import { answerAsk, type AskTutor } from "./tutor";
@@ -114,7 +114,7 @@ async function memoryOf(studentId: string, input: AskInput, given: Given) {
 }
 
 export const tellTeam = (studentId: string) =>
-  alertUrgent([
+  alertUrgent(studentId, [
     "A student wrote something in the ask bar under a practice question that may mean they are in danger.",
     "",
     `Student account: ${studentId}`,
@@ -135,7 +135,7 @@ export async function askAboutQuestion(
   const plan = await getPlan(studentId)
     .then((p) => p.planId)
     .catch(() => "free" as const);
-  const taken = await takeAsk(studentId, dailyAsks(plan));
+  const taken = await takePaid(studentId, dailyAsks(plan));
   if (!taken.ok) {
     // out of questions for the day, or a count that could not be read, is no answer to words like these
     if (!soundsInDanger(input.question)) return { ok: false, why: taken.why };

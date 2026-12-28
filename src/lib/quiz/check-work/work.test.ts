@@ -23,7 +23,7 @@ vi.mock("@/lib/student-memory/store", () => ({
   takeBack: h.takeBack,
 }));
 vi.mock("@/lib/question-ask/limit", () => ({
-  takeAsk: async (...a: unknown[]) => {
+  takePaid: async (...a: unknown[]) => {
     h.take(...a);
     return h.taken;
   },
