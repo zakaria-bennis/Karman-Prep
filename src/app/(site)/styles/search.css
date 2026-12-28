@@ -107,6 +107,10 @@
   align-items: end;
   width: 100%;
 }
+/* it follows the list at once: one page, not two */
+.ks .sp.pg-sect:has(.spc-end) {
+  padding-top: clamp(56px, 9svh, 88px);
+}
 .ks .spc-more {
   display: grid;
   justify-items: start;
@@ -830,50 +834,6 @@
   font-weight: 650;
   line-height: 1.5;
 }
-.ks .spw-list {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
-  width: 100%;
-}
-.ks .sp .spw-list a {
-  display: grid;
-  gap: 8px;
-  align-content: start;
-  height: 100%;
-  min-height: 150px;
-  padding: 22px;
-  text-decoration: none;
-  transition: scale 120ms ease-out;
-}
-.ks .spw-list a:active {
-  scale: 0.98;
-}
-.ks .spw-list b {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-family: var(--font-young-serif), Georgia, serif;
-  font-size: 25px;
-  font-weight: 400;
-}
-.ks .spw-list svg {
-  display: block;
-  width: 20px;
-  height: 20px;
-}
-.ks .spw-list span:not(.k-arrow-wrap) {
-  font-size: 15.5px;
-  font-weight: 550;
-  line-height: 1.45;
-  color: var(--sp-soft);
-}
-
-@media (max-width: 1000px) {
-  .ks .spw-list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
 @media (max-width: 900px) {
   .ks .sp-side,
   .ks .sp-check,
@@ -966,19 +926,4 @@
     content: attr(data-label) "\00a0: ";
   }
   /* one country to a row: two would run the longest names into their arrows */
-  .ks .spw-list {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 10px;
-  }
-  .ks .sp .spw-list a {
-    gap: 2px;
-    height: auto;
-    min-height: 0;
-    padding: 14px 20px 15px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .ks .sp .spw-list a {
-    transition: none;
-  }
 }
