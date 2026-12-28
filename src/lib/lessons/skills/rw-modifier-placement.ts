@@ -95,15 +95,6 @@ const lesson: Lesson = {
       text: "A pace was kept by Amira names the right person, but too late. The doer has to come first, right after the comma.",
     },
   ],
-  tip: {
-    kind: "reading",
-    title: "Ask who is doing it",
-    steps: [
-      "Read the opening phrase and ask: who or what is doing this, or having this done?",
-      "Say the answer out loud before you look at the choices.",
-      "Check the first noun of each choice, and keep only the one that matches your answer.",
-    ],
-  },
   quiz: [
     {
       passage:

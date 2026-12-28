@@ -83,15 +83,6 @@ const lesson: Lesson = {
       text: "The study showed: higher scores is wrong. A colon needs a full sentence before it, and The study showed is not one.",
     },
   ],
-  tip: {
-    kind: "reading",
-    title: "Read it bare",
-    steps: [
-      "Read the sentence with no mark at the blank.",
-      "If it reads smoothly and makes sense, the no-mark choice is usually right.",
-      "Pick a choice with a mark only when you can name the rule that asks for it.",
-    ],
-  },
   quiz: [
     {
       passage:

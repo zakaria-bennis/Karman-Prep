@@ -178,15 +178,6 @@ const lesson: Lesson = {
       text: "The axis or the heading counts in thousands, or in percent, and the choice leaves that out.",
     },
   ],
-  tip: {
-    kind: "reading",
-    title: "Find the figure first",
-    steps: [
-      "Cover the choices and read the sentence up to the blank.",
-      "Find the cell, bar or point the sentence needs, and write the number down with its unit.",
-      "Uncover the choices and look for your number. Then check every other word in that choice.",
-    ],
-  },
   quiz: [
     {
       passage:

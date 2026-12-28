@@ -75,15 +75,6 @@ const lesson: Lesson = {
       text: "Since asks for has or have. By the time and before, about the past, ask for had. Skip these words and the tense goes wrong.",
     },
   ],
-  tip: {
-    kind: "reading",
-    title: "Circle the time words",
-    steps: [
-      "Circle every time word: dates, since, by the time, before, next year.",
-      "Underline the other verbs in the text and say their time: past, now or future.",
-      "Pick the plain tense that fits, unless a time word or a second past event asks for has, have or had.",
-    ],
-  },
   quiz: [
     {
       passage:
