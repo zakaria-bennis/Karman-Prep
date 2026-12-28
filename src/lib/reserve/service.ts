@@ -16,6 +16,7 @@
 //      by starting score (admin, cohorts).
 import type Stripe from "stripe";
 import { keepCheckout } from "./keep-checkout";
+import { seatAdded } from "./seat-added";
 import { createReservationCheckoutSession, stripe } from "@/lib/integrations/stripe/client";
 import { recordPurchaseGrant } from "@/lib/plans/resolve";
 import * as Sentry from "@sentry/nextjs";
@@ -664,7 +665,7 @@ export async function claimReservation(
     // a refunded one stays revoked). When Stripe or the grant fails again the portal still opens; Sentry
     // records it
     try {
-      if (paid && !(await seatWentBack(seat))) await grant();
+      if (paid && !(await seatWentBack(seat, () => seatAdded(clerkUserId, ref)))) await grant();
     } catch (e) {
       Sentry.captureException(e, { tags: { area: "reserve-claim" }, extra: { id: r.id } });
     }

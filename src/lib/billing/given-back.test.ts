@@ -39,3 +39,11 @@ it.each([{ refunded: true }, { disputed: true }])("one that went back: %o", asyn
   m.alert.mockRejectedValueOnce(new Error("made-up failure"));
   expect(await seatWentBack("cs_1")).toBe(true);
 });
+
+it("a seat already added to the account is never said to be not added", async () => {
+  m.charge = { refunded: false, disputed: true };
+  expect(await seatWentBack("cs_1", async () => true)).toBe(true);
+  expect(m.alert).not.toHaveBeenCalled();
+  expect(await seatWentBack("cs_1", async () => false)).toBe(true);
+  expect(m.alert).toHaveBeenCalledOnce();
+});

@@ -23,11 +23,12 @@ import { starting, studentId } from "@/lib/play/server/student-id";
 
 export type RunActionResult<T> =
   | { ok: true; value: T }
-  /** `gone`: the run is not this student's, or not there (play/openActivity.ts lets a kept one go). */
-  | { ok: false; error: string; limit?: boolean; gone?: true };
+  /** `gone`: the run is not this student's, or not there (play/openActivity.ts lets a kept one go).
+   *  `passing`: nothing was refused, something failed, and the same again may go through (hand-in.ts). */
+  | { ok: false; error: string; limit?: boolean; gone?: true; passing?: true };
 
 /** Never show database or stack details to a student. */
-function failure(error: unknown): { ok: false; error: string; limit?: boolean; gone?: true } {
+function failure(error: unknown): Extract<RunActionResult<never>, { ok: false }> {
   if (error instanceof PlanLimitError) return { ok: false, error: error.message, limit: true };
   const message = error instanceof Error ? error.message : "";
   console.error("[quiz runs]", message);
@@ -49,7 +50,11 @@ function failure(error: unknown): { ok: false; error: string; limit?: boolean; g
       ok: false,
       error: "This question was already answered in another tab. Reload to continue.",
     };
-  return { ok: false, error: "We could not finish that. Your saved answers are safe. Try again." };
+  return {
+    ok: false,
+    error: "We could not finish that. Your saved answers are safe. Try again.",
+    passing: true,
+  };
 }
 
 async function wrap<T>(work: () => Promise<T>): Promise<RunActionResult<T>> {

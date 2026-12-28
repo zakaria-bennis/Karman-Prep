@@ -152,6 +152,29 @@ describe("time trials", { timeout: 60_000 }, () => {
     expect(db.tables.webhook_events).toEqual([]);
   });
 
+  it("say that the same again may go through when another round is still being graded", async () => {
+    const view = (await start("math"))!;
+    db.tables.webhook_events = [
+      {
+        source: "trial-hand-in",
+        external_event_id: STUDENT,
+        raw_payload: { by: "another" },
+        processed_at: new Date(Date.now() + 60 * STALE_MS).toISOString(),
+      },
+    ];
+    // its wait is over at once: every look at the clock is ten seconds later
+    let now = Date.now();
+    const clock = vi.spyOn(Date, "now").mockImplementation(() => (now += 10_000));
+    expect(await handIn(view)).toMatchObject({ ok: false, passing: true });
+    clock.mockRestore();
+    db.tables.webhook_events = [];
+    expect((await handIn(view)).ok).toBe(true);
+    // a run that is not there is refused for good
+    const gone = await handIn({ ...view, id: "00000000-0000-4000-8000-0000000000ff" });
+    expect(gone).toMatchObject({ ok: false, gone: true });
+    expect(gone).not.toHaveProperty("passing");
+  });
+
   it("count every question they were handed in with, left blank or not", async () => {
     const view = (await start("math"))!;
     const ids = view.sections[0].questions.map((q) => q.id);

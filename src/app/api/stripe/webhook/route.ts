@@ -250,14 +250,15 @@ export const POST = withWebhookInstrumentation(
             break;
           }
           const pack = meta.data.planId === "private-10" || meta.data.planId === "private-20";
+          // granted only while its payment stands (given-back.ts); asked first, so the founder is
+          // never told to refund one already refunded
+          if (await moneyWentBack(session.payment_intent)) {
+            await alertGivenBack(session.id, meta.data.planId);
+            break;
+          }
           // never hours on a Cohort seat (founder, 2026-12-02): the founder is told, to refund it
           if (pack && (await holdsCohort(meta.data.userId))) {
             await alertCohortPackage(session);
-            break;
-          }
-          // granted only while its payment stands (given-back.ts)
-          if (await moneyWentBack(session.payment_intent)) {
-            await alertGivenBack(session.id, meta.data.planId);
             break;
           }
           // a package paid after its sale ended (a race at midnight Central, or a bank payment that

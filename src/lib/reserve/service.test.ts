@@ -17,7 +17,7 @@ vi.mock("@/lib/integrations/stripe/client", () => ({
   stripe: {},
 }));
 const back = vi.hoisted(() => ({
-  seatWentBack: vi.fn(async (_: string | null) => false),
+  seatWentBack: vi.fn(async (_: string | null, _added?: () => Promise<boolean>) => false),
 }));
 vi.mock("@/lib/billing/given-back", () => back);
 vi.mock("@/lib/plans/resolve", () => ({ recordPurchaseGrant }));
@@ -266,6 +266,28 @@ describe("a parent pays for the seat", () => {
     expect(await claimReservation(CLAIM, "c-kid")).toBe("yours");
     expect(recordPurchaseGrant).toHaveBeenCalledOnce();
     expect(sentry.captureException).toHaveBeenCalledOnce();
+  });
+
+  it("a seat opened again says whether its plan was ever added to the account", async () => {
+    await pay();
+    await claimReservation(CLAIM, "c-kid");
+    const added = async () => {
+      back.seatWentBack.mockResolvedValueOnce(true);
+      expect(await claimReservation(CLAIM, "c-kid")).toBe("yours");
+      return back.seatWentBack.mock.lastCall![1]!();
+    };
+    hold.tables.plan_grants = [
+      { id: "g0", user_id: "c-kid", source: "purchase", source_ref: "cs_test_other" },
+    ];
+    expect(await added()).toBe(false);
+    hold.tables.plan_grants.push({
+      id: "g1",
+      user_id: "c-kid",
+      source: "purchase",
+      source_ref: "cs_test_1",
+      revoked_at: "2026-12-02T00:00:00Z",
+    });
+    expect(await added()).toBe(true);
   });
 
   it("the student's yes connects the parent", async () => {

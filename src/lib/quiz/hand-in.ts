@@ -43,9 +43,10 @@ async function send(section: HandedIn): Promise<Result | null> {
 
 /** Hands the section in, and gives Karman's answer. With time left it throws when none came, and the
  *  student sends it again. Once the time is up the clock will not ask again, so it is sent until Karman
- *  has it, while the quiz is on screen. */
+ *  has it or refuses it (the plan's limit, a round that is over), while the quiz is on screen. */
 export async function handIn(
-  section: HandedIn,
+  /** Asked at every send: the answers as they stood at Submit, or once the time is up, as it ran out. */
+  section: () => HandedIn,
   {
     timeUp,
     here,
@@ -59,8 +60,8 @@ export async function handIn(
   }
 ): Promise<Result> {
   for (;;) {
-    const answer = await send(section);
-    if (answer) return answer;
+    const answer = await send(section());
+    if (answer && (answer.ok || !answer.passing || !timeUp())) return answer;
     if (!timeUp() || !here()) break;
     onMissed();
     await new Promise((go) => setTimeout(go, SEND_AGAIN_MS));

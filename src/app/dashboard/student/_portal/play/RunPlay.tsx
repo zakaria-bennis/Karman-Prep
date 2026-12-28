@@ -8,7 +8,7 @@ import { NOT_SENT, QuizAlert } from "@/components/learn/quiz-shell/QuizAlert";
 import { QuizShell } from "@/components/learn/quiz-shell/QuizShell";
 import { modeFor } from "@/lib/quiz/mode";
 import { isClose } from "@/lib/quiz-session";
-import { handIn, within } from "@/lib/quiz/hand-in";
+import { handIn, within, type HandedIn } from "@/lib/quiz/hand-in";
 import { keepAnswers, type KeptAnswers } from "@/lib/quiz/kept-answers";
 import { clockOffset as offsetOf, useClockWatch } from "@/lib/quiz/server-clock";
 import { isFinishing } from "@/lib/quiz/until-finished";
@@ -322,6 +322,8 @@ function TimedPlay({
   const busy = useRef(false);
   // the clock ran out: the round is sent until it arrives
   const over = useRef(false);
+  // what is handed in: the round as it stood at Submit, then as it stood when the clock ran out
+  const handed = useRef<HandedIn | null>(null);
   const onScreen = useRef(true);
   useEffect(() => {
     onScreen.current = true;
@@ -340,53 +342,59 @@ function TimedPlay({
   const student = useStudentState(ids);
   const generated = useGenerated(ids);
 
+  const secondsAt = (offset: number) =>
+    Math.min(86400, Math.max(0, Math.round((Date.now() + offset - start) / 1000)));
+  const asItStands = (): HandedIn => {
+    leave();
+    return {
+      runId: view.id,
+      sectionKey: section.key,
+      answers: answers.answers(),
+      given: answers.given(),
+      seconds: secondsAt(clock.offset),
+      times: Object.fromEntries(
+        Object.entries(spent.current).map(([id, ms]) => [
+          id,
+          Math.min(86400, Math.round(ms / 1000)),
+        ])
+      ),
+    };
+  };
+
   /** Hands the round in. One that did not get through leaves the student in it with every answer, to send
    *  again; once the time is up it is sent again by itself. */
   async function finish(timeUp: boolean) {
+    if (busy.current && !timeUp) return;
+    let round = asItStands();
+    handed.current = round;
     if (timeUp) over.current = true;
     if (busy.current) return;
-    let offset = clock.offset;
     // 0:00 on a clock that has just been set is no end of the round: the server says what is left
     if (timeUp && clockMoved()) {
       busy.current = true;
       const read = reread().catch(() => null);
-      offset = (await within(read, REREAD_GIVES_UP_MS, null)) ?? offset;
+      const offset = (await within(read, REREAD_GIVES_UP_MS, null)) ?? clock.offset;
       busy.current = false;
       const left = start + (section.seconds ?? 0) * 1000 - (Date.now() + offset);
       if (left > EARLY_MS) {
         over.current = false;
         return;
       }
+      round = { ...round, seconds: secondsAt(offset) };
+      handed.current = round;
     }
-    const picked = answers.answers();
     // time ran out with nothing answered (left open, then reopened after its limit): no blank round
     // is saved; the quiz closes, and the next Start sets the round aside and begins a new one
-    if (timeUp && !Object.keys(picked).length) return onExit();
+    if (timeUp && !Object.keys(round.answers).length) return onExit();
     busy.current = true;
-    leave();
     setSending(true);
     setMissed(false);
     try {
-      const done = await handIn(
-        {
-          runId: view.id,
-          sectionKey: section.key,
-          answers: picked,
-          given: answers.given(),
-          seconds: Math.min(86400, Math.max(0, Math.round((Date.now() + offset - start) / 1000))),
-          times: Object.fromEntries(
-            Object.entries(spent.current).map(([id, ms]) => [
-              id,
-              Math.min(86400, Math.round(ms / 1000)),
-            ])
-          ),
-        },
-        {
-          timeUp: () => over.current,
-          here: () => onScreen.current,
-          onMissed: () => setMissed(true),
-        }
-      );
+      const done = await handIn(() => handed.current ?? round, {
+        timeUp: () => over.current,
+        here: () => onScreen.current,
+        onMissed: () => setMissed(true),
+      });
       if (!done.ok) return onScreen.current ? onError(done.error, done.limit) : undefined;
       clearWorkspaces(attemptKey);
       answers.forget();

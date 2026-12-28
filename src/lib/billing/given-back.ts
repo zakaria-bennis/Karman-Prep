@@ -30,11 +30,14 @@ export async function alertGivenBack(payment: string, what: string): Promise<voi
 }
 
 /** The same, for a reserved Cohort seat by its checkout, as its link is opened. The founder hears of one
- *  whose payment went back. */
-export async function seatWentBack(checkoutId: string | null): Promise<boolean> {
+ *  whose payment went back, unless `added` says the account was given the seat's plan. */
+export async function seatWentBack(
+  checkoutId: string | null,
+  added: () => Promise<boolean> = async () => false
+): Promise<boolean> {
   if (!checkoutId) return false; // a seat paid another way
   const { payment_intent } = await stripe.checkout.sessions.retrieve(checkoutId);
   const back = await moneyWentBack(payment_intent);
-  if (back) await alertGivenBack(checkoutId, "a reserved Cohort seat");
+  if (back && !(await added())) await alertGivenBack(checkoutId, "a reserved Cohort seat");
   return back;
 }

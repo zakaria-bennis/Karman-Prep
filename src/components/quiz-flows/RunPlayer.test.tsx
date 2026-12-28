@@ -248,4 +248,31 @@ describe("a level check's section handed in", () => {
     expect(submit).toHaveBeenCalledTimes(2);
     expect(screen.getByText("the ending")).toBeTruthy();
   });
+
+  it("time up while one is on its way: sent again as the section stood when the clock ran out", async () => {
+    submit.mockReturnValue(new Promise(() => {}));
+    render(player(partWay()));
+    await act(async () => button().click());
+    await act(async () => screen.getByText("clear the first").click());
+    await act(async () => screen.getByText("time runs out").click());
+    submit.mockResolvedValue(done);
+    await pass(SUBMIT_GIVES_UP_MS + SEND_AGAIN_MS);
+    expect(submit.mock.calls.map(([sent]) => sent.answers)).toEqual([
+      { "invented-a": "B", "invented-b": "C" },
+      { "invented-b": "C" },
+    ]);
+    expect(screen.getByText("the ending")).toBeTruthy();
+  });
+
+  it("time up: something that failed is asked again, and a refusal is said", async () => {
+    submit.mockResolvedValue({ ok: false, error: "Not finished.", passing: true });
+    render(player(partWay()));
+    await act(async () => screen.getByText("time runs out").click());
+    await pass(SEND_AGAIN_MS);
+    expect(submit).toHaveBeenCalledTimes(2);
+    submit.mockResolvedValue({ ok: false, error: "Already answered in another tab." });
+    await pass(SEND_AGAIN_MS * 3);
+    expect(submit).toHaveBeenCalledTimes(3);
+    expect(screen.getByRole("alert").textContent).toBe("Already answered in another tab.");
+  });
 });

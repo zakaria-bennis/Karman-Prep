@@ -60,6 +60,8 @@ it("a package is granted only while its payment stands", async () => {
     }
   expect(h.grant).not.toHaveBeenCalled();
   expect(CHECKOUT_NOTICES["payment-returned"]).not.toContain("Cohort");
+  // true of a payment whose hours were added before it went back, too
+  expect(CHECKOUT_NOTICES["payment-returned"]).toContain("this page adds no hours");
 });
 
 it("a package whose payment stands is granted", async () => {

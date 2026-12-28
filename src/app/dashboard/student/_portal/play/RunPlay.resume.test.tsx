@@ -330,6 +330,42 @@ describe("a time trial's round that does not get through", () => {
     expect(runs.submit).toHaveBeenCalledTimes(2);
   });
 
+  it("sent again with the answers as they stood when the clock ran out", async () => {
+    runs.submit.mockImplementation(silent);
+    const h = await open();
+    await act(async () => shell.props.onFinish());
+    await act(async () => shell.props.onSelectAnswer!("q1", "C"));
+    await act(async () => shell.props.onFinish("time"));
+    await act(async () => shell.props.onSelectAnswer!("q1", "D"));
+    runs.submit.mockResolvedValue({ ok: true, value: { completedAt: "x" } });
+    await pass(SUBMIT_GIVES_UP_MS + SEND_AGAIN_MS);
+    expect(runs.submit.mock.calls.map(([sent]) => sent.answers)).toEqual([
+      { q1: "B" },
+      { q1: "C" },
+    ]);
+    expect(h.onFinished).toHaveBeenCalledOnce();
+  });
+
+  it("time up: something that failed is asked again, and a refusal is handed on", async () => {
+    runs.submit.mockResolvedValue({ ok: false, error: "Not finished.", passing: true });
+    const h = await open(handlers(), 600);
+    await act(async () => shell.props.onFinish("time"));
+    await pass(SEND_AGAIN_MS);
+    expect(runs.submit).toHaveBeenCalledTimes(2);
+    expect(h.onError).not.toHaveBeenCalled();
+    runs.submit.mockResolvedValue({ ok: false, error: "No more.", limit: true });
+    await pass(SEND_AGAIN_MS * 3);
+    expect(runs.submit).toHaveBeenCalledTimes(3);
+    expect(h.onError).toHaveBeenCalledExactlyOnceWith("No more.", true);
+  });
+
+  it("with time left, something that failed is said at once", async () => {
+    runs.submit.mockResolvedValue({ ok: false, error: "Not finished.", passing: true });
+    const h = await open();
+    await act(async () => shell.props.onFinish());
+    expect(h.onError).toHaveBeenCalledExactlyOnceWith("Not finished.", undefined);
+  });
+
   it("left, it is not sent again", async () => {
     runs.submit.mockRejectedValue(new TypeError("Failed to fetch"));
     await open(handlers(), 600);

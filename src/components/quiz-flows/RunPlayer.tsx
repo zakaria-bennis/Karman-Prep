@@ -8,7 +8,7 @@ import { NOT_SENT, QuizAlert } from "@/components/learn/quiz-shell/QuizAlert";
 import { QuizShell } from "@/components/learn/quiz-shell/QuizShell";
 import { modeFor } from "@/lib/quiz/mode";
 import { isClose } from "@/lib/quiz-session";
-import { handIn } from "@/lib/quiz/hand-in";
+import { handIn, type HandedIn } from "@/lib/quiz/hand-in";
 import { keepAnswers, type KeptAnswers } from "@/lib/quiz/kept-answers";
 import { isFinishing, untilFinished } from "@/lib/quiz/until-finished";
 import { clearWorkspaces } from "@/lib/quiz/workspace";
@@ -428,6 +428,8 @@ function TimedRun({
 
   // the section whose clock ran out: it is sent until it arrives (hand-in.ts)
   const over = useRef<string | null>(null);
+  // what is handed in: the section as it stood at Submit, then as it stood when the clock ran out
+  const handed = useRef<HandedIn | null>(null);
   const onScreen = useRef(true);
   useEffect(() => {
     onScreen.current = true;
@@ -437,22 +439,22 @@ function TimedRun({
   const [missed, setMissed] = useState(false);
 
   function finish(timeUp: boolean) {
+    if (pending && !timeUp) return;
+    const asItStands: HandedIn = {
+      runId: run.id,
+      sectionKey: section.key,
+      answers: answers.answers(),
+      given: answers.given(),
+      seconds: Math.min(86400, Math.round((Date.now() - startedAt.current) / 1000)),
+    };
+    handed.current = asItStands;
     if (timeUp) over.current = section.key;
     void call(() =>
-      handIn(
-        {
-          runId: run.id,
-          sectionKey: section.key,
-          answers: answers.answers(),
-          given: answers.given(),
-          seconds: Math.min(86400, Math.round((Date.now() - startedAt.current) / 1000)),
-        },
-        {
-          timeUp: () => over.current === section.key,
-          here: () => onScreen.current,
-          onMissed: () => setMissed(true),
-        }
-      )
+      handIn(() => handed.current ?? asItStands, {
+        timeUp: () => over.current === section.key,
+        here: () => onScreen.current,
+        onMissed: () => setMissed(true),
+      })
     ).then((view) => {
       if (!view) return;
       setMissed(false);

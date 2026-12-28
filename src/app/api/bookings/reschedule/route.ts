@@ -89,7 +89,8 @@ export async function POST(req: NextRequest) {
     // the Schedule is for Private sessions; anything else is moved by the tutor or the admin
     if (found.plan_tier !== "private") return say(403, SAY.tutorOnly);
     const sub = await getActiveSubscription(clerkId);
-    pack = sub && isPack(sub.planId) ? sub.planId : null;
+    // the hours held, though another plan (a Cohort seat) may stand above them
+    pack = sub?.planIds.find(isPack) ?? null;
     if (!pack) return refuse(refusal("plan"));
   }
   // whoever changes it, one change at a time

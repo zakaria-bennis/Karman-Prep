@@ -160,6 +160,27 @@ describe("a press that waited for another one on the same session", () => {
     expect(rescheduleBooking).not.toHaveBeenCalled();
   });
 
+  it("moves Private hours held beside a Cohort seat by the package's own rules", async () => {
+    plan.mockResolvedValue({
+      planId: "cohort",
+      planIds: ["cohort", "private-10"],
+      tier: "private",
+    });
+    at.then = { reschedule_count: 1 };
+    expect(JSON.stringify(await (await move("kid")).json())).toContain("moved");
+    expect(ledger).toHaveBeenCalledWith(
+      expect.anything(),
+      { studentUuid: "s1", clerkId: "kid", pack: "private-10" },
+      expect.any(Number),
+      { strict: true }
+    );
+    // no package held: not theirs to move
+    ledger.mockClear();
+    plan.mockResolvedValue({ planId: "cohort", planIds: ["cohort"], tier: "small_group" });
+    expect((await move("kid")).status).toBe(403);
+    expect(ledger).not.toHaveBeenCalled();
+  });
+
   it("does not move a session a second time", async () => {
     at.then = { reschedule_count: 1 };
     const answer = await move("kid");
