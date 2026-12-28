@@ -6,6 +6,7 @@
 // The page's own way back and Escape only change what is open: this follows them with the browser's Back, so no step is
 // left behind.
 import { useEffect, useLayoutEffect, useRef } from "react";
+import { MARK } from "./play/backCloses";
 
 /** What is open, outermost first: nothing, a sitting, its questions, one of them. */
 export type Open = readonly string[];
@@ -19,9 +20,11 @@ export const openHere = (owner: string): Open => {
 
 const starts = (short: Open, long: Open) => short.every((x, i) => x === long[i]);
 const same = (a: Open, b: Open) => a.length === b.length && starts(a, b);
-/** The router's own state goes along, so the app stays on this page when the step is reached. */
+/** The router's own state goes along, so the app stays on this page when the step is reached. A quiz's mark does
+ *  not: a quiz opened over this step would take it for its own, and Back would close what is under the quiz. */
 const marked = (owner: string, open: Open) => ({
   ...window.history.state,
+  [MARK]: undefined,
   kpOpen: { owner, open },
 });
 const pageHere = () =>

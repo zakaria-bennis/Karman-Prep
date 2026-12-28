@@ -20,7 +20,6 @@ import {
   loadStoredLevels,
   practiceAnswersOf,
   runAnswersOf,
-  withStored,
   type SkillAnswer,
 } from "@/lib/student/skill-levels-server";
 import { subSkillQuestionCount } from "@/lib/subskills/map";
@@ -40,6 +39,7 @@ import { daysOfExams, loadProGuarantee } from "@/lib/pro-guarantee/store";
 import { examTakenAt, keptDaysOf } from "@/lib/student/kept-days";
 import { FREE_DAY_SHOWN, dayKey, freeDayOf } from "@/lib/student/streak";
 import { ownSessionsOfStudent } from "@/lib/tutor-portal/own-sessions";
+import { examOpensAt } from "./exam-hold";
 import { homeworkOf, homeworkReads, sessionsOf, workshopOf } from "./homework";
 import { loadPlanAnswers, type QuizRow } from "@/lib/study-plan/answers";
 import { loadStudyPlan, planSince } from "@/lib/study-plan/store";
@@ -65,6 +65,7 @@ import {
 import { bridgedLevel, bridgedQuestions } from "./skill-bridge";
 import { readStored72Read } from "@/lib/play/server/levels72";
 import { atRisk72, level72, tried72 } from "@/lib/skills/level72";
+import { ownLevels } from "@/lib/skills/own-levels";
 import { TOP_LEVEL } from "@/lib/play/mastery";
 import { SKILLS72 } from "@/lib/skills/ids72";
 import { libraryQuestionCount, loadSkill72Reach } from "@/lib/bank/skills72-read";
@@ -85,6 +86,8 @@ const proficientOf = (levels: ReadonlyMap<string, SkillLevel>) =>
 
 /** How long the page waits for a run's unpaid coins to be banked before it reads the balance. */
 export const PAY_WAIT_MS = 1500;
+/** How long the page waits for an exam left until its time ran out to be scored. */
+export const END_EXAM_WAIT_MS = 6000;
 /** How long the page waits for an admin's question counts (the Library's admin view). */
 export const ADMIN_COUNTS_WAIT_MS = 2500;
 
@@ -230,7 +233,22 @@ export function startPortalReads(
   const db = createAdminClient() as unknown as SupabaseClient;
   const today = dayKey(nowMs);
   // each table once, shared by everything below (student-rows.ts)
-  const rows = startStudentRows(db, clerkId, nowMs);
+  const rows = startStudentRows(
+    db,
+    clerkId,
+    nowMs,
+    own
+      ? (left) =>
+          within(
+            // loaded only when there is one: the exam's grading is large
+            import("@/lib/exams/end-left").then((m) =>
+              m.endLeftExams(clerkId, left, new Date(nowMs))
+            ),
+            END_EXAM_WAIT_MS,
+            false
+          )
+      : undefined
+  );
   let byAccount: AccountReads | undefined;
   let past: Promise<DrawSittings> | undefined;
   // Progress and the Schedule, when a read failed: the page says it didn't load, never "0 of 2 taken"
@@ -373,7 +391,13 @@ export async function loadPortalData(
   // what needs more of the context starts now, alongside the reads above
   const calendarRead = Promise.resolve(ctx.showCalendar ? byAccount.calendar : null);
   // what a teacher or tutor set; a Practice-menu student without one may still have it (below)
-  const taughtWork = plan !== "practice" || ctx.hasTutor ? homeworkReads(db, ctx, nowMs) : null;
+  const taughtWork =
+    plan !== "practice" || ctx.hasTutor
+      ? homeworkReads(db, ctx, nowMs).then(async (read) =>
+          // ending an exam ticks off the tutor's choice of it
+          (await rows.examsEnded) ? homeworkReads(db, ctx, nowMs) : read
+        )
+      : null;
   // the sessions an outside tutor set with them; a Cohort or Private student's are on the calendar
   const ownSessionsRead =
     plan === "practice"
@@ -457,8 +481,8 @@ export async function loadPortalData(
     : null;
 
   const every: SkillAnswer[] = [...answers, ...runAnswers];
-  const levels = withStored(levelsBySubSkill(every, nowMs), stored);
-  // the one rule the quiz reads (src/lib/skills/level72.ts): a saved level first, else the bridge.
+  const own = ownLevels(every, stored, nowMs);
+  // the one rule the quiz reads (src/lib/skills/level72.ts): a saved level first, else its own answers.
   // This once showed only the bridge, so a level a set earned showed on its ending and not here
   // (data audit, 2026-12-04)
   const levelsRead = await early.saved72.catch(() => null);
@@ -469,8 +493,8 @@ export async function loadPortalData(
     NAMES.map((name) => [
       name,
       {
-        level: level72(ID_OF.get(name) ?? "", saved72, levels),
-        tried: tried72(ID_OF.get(name) ?? "", saved72, levels),
+        level: level72(ID_OF.get(name) ?? "", saved72, own(ID_OF.get(name) ?? "")),
+        tried: tried72(ID_OF.get(name) ?? "", saved72, own(ID_OF.get(name) ?? "")),
         atRisk: atRisk72(ID_OF.get(name) ?? "", saved72),
         questions: libraryQuestionCount(tagged, name, () =>
           bridgedQuestions(ID_OF.get(name) ?? "", subSkillQuestionCount)
@@ -576,6 +600,7 @@ export async function loadPortalData(
   const homework = setWork && {
     ...setWork,
     failed: bookedUnread || setWork.failed,
+    examOpens: await examOpensAt(ctx.clerkId, rows.sittings, nowMs),
     classes: [...setWork.classes, ...sessionsOf(ownSessions, today)].sort((a, b) => a.at - b.at),
   };
   const dayOf = (at: string) => student.days - between(dayKey(at), today);

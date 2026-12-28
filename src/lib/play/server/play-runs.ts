@@ -15,7 +15,7 @@ import { loadExamQuestions } from "@/lib/exams/questions";
 import { reinforceOfToday } from "@/lib/exams/reinforce";
 import type { ExamResult } from "@/lib/exams/result";
 import { findSitting } from "@/lib/exams/store";
-import { SET_POOL_LIMIT, practiceSetPool } from "@/lib/assembler/set-pool";
+import { SET_POOL_LIMIT, endlessPool, practiceSetPool } from "@/lib/assembler/set-pool";
 import { answeredInRuns, findOpenRun, insertRun, loadResponses } from "@/lib/assembler/run-store";
 import type {
   RunForm,
@@ -24,17 +24,19 @@ import type {
   RunResult,
   RunView,
 } from "@/lib/assembler/run-types";
+import { insertOneStart } from "@/lib/assembler/one-start";
 import { buildView, lexLess } from "@/lib/assembler/run-view";
 import { stableHash } from "@/lib/catalog-practice/picker";
 import { targetDifficulty } from "@/lib/daily-ten/select";
+import { olderLevel } from "@/lib/portal/skill-bridge";
 import { aimed, SET_SIZE } from "@/lib/play/mastery";
 import { MAX_DIFFICULTY } from "@/lib/plans/catalog";
 import { PART_REVIEW, WHOLE_REVIEW, scopesBefore } from "../scopes-before";
 import { SKILLS72, skill72, type Section72 } from "@/lib/skills/ids72";
-import type { PlayScope } from "../types";
+import type { Level72, PlayScope } from "../types";
 import { loadLevels72 } from "./levels72";
 import type { Allowed } from "./student-id";
-import { pool72, skills72Of } from "./pool72";
+import { pool72, skills72Of, type Pool72 } from "./pool72";
 import { ENDLESS_POOL, endlessShare } from "./endless-share";
 import { makeMath } from "./generated";
 import { missedQuestions, type Missed } from "./missed";
@@ -43,13 +45,15 @@ import { missedQuestions, type Missed } from "./missed";
 export const HEARTS = 3;
 /** Review: the most mistakes in one review. */
 const REVIEW_SIZE = 10;
+/** Questions read for a skill set: its pool (practiceSetPool) and a few more. */
+const SET_READ = SET_POOL_LIMIT + 6;
+/** And for a student who has answered most of those. */
+const SET_READ_WIDE = 150;
 
 /** What a review reads of a place it needs nothing from. */
 const NO_BANK: AdmittedBank = { items: [], snapshots: new Map() };
 
 const db = () => createAdminClient() as unknown as SupabaseClient;
-/** The old engine's five levels for a portal level, to pick a starting difficulty. */
-const OLD_LEVEL = [0, 2, 3, 4, 4] as const;
 const subjectOf = (section: Section72): "math" | "reading" =>
   section === "Math" ? "math" : "reading";
 
@@ -120,18 +124,24 @@ export async function startSkillSet(
   const open = await openRead;
   if (open && !(await untouched(open, open.form.play?.aim !== aim))) return view(open);
   const access = await accessRead;
-  // a set of eight steps through difficulties: the set's pool (practiceSetPool) and a few more
-  const asked = { answered: heard, student: clerkId, wanted: SET_POOL_LIMIT + 6 };
-  const [{ levels }, history, pool] = await Promise.all([
-    levelsRead,
-    heard,
-    pool72([skill.id], access.maxDifficulty, access.practiceSet, 80, asked),
-  ]);
+  const asked = { answered: heard, student: clerkId };
+  const poolOf = (wanted: number) =>
+    pool72([skill.id], access.maxDifficulty, access.practiceSet, Math.max(80, wanted), {
+      ...asked,
+      wanted,
+    });
+  const [{ levels }, history, near] = await Promise.all([levelsRead, heard, poolOf(SET_READ)]);
+  // the read shares its places among the difficulties, answered questions too: when it brought few new
+  // ones of a big skill, more are waiting behind them, and a wider read finds them
+  const news = (p: Pool72) => p.items.filter((i) => !history.has(i.id)).length;
+  const thin = near.items.length >= SET_READ / 2 && news(near) < SET_SIZE;
+  const wide = thin ? await poolOf(SET_READ_WIDE).catch(() => near) : near;
+  const pool = news(wide) > news(near) ? wide : near;
   const level = levels.get(skill.id) ?? 0;
-  const usual = targetDifficulty(OLD_LEVEL[level], access.maxDifficulty);
+  const usual = targetDifficulty(olderLevel(level), access.maxDifficulty);
   const { startDifficulty, maxDifficulty } = aimed(usual, access.maxDifficulty, aim);
   // a Math skill short of eight fresh questions is filled up with questions made on demand
-  const fresh = pool.items.filter((i) => !history.has(i.id)).length;
+  const fresh = news(pool);
   if (fresh < SET_SIZE)
     for (const m of await makeMath(
       skill.id,
@@ -150,7 +160,7 @@ export async function startSkillSet(
     );
     throw new Error("No distinct approved questions are available");
   }
-  const frozen = practiceSetPool(pool.items, history);
+  const frozen = practiceSetPool(pool.items, history, maxDifficulty);
   const size = Math.min(SET_SIZE, frozen.length, access.questionsLeft ?? SET_SIZE);
   const form: RunForm = {
     title: skill.name,
@@ -170,20 +180,28 @@ export async function startSkillSet(
       startDifficulty,
       maxDifficulty,
     },
-    play: { mode: "set", skillId: skill.id, ...(aim ? { aim } : {}) },
+    play: {
+      mode: "set",
+      skillId: skill.id,
+      practiceSet: access.practiceSet,
+      ...(aim ? { aim } : {}),
+    },
   };
-  const run = await insertRun({
-    studentId: clerkId,
-    kind: "practice-set",
-    runKey: `practice-set:${scope}:${crypto.randomUUID()}`,
-    scope,
-    form,
-    snapshots: frozen.map((id) => pool.snapshots.get(id)!),
-    sequence: [],
-    items: pool.items,
-    ready: (draft) => withNext(draft, [], history),
-  });
-  return buildView(run, []);
+  const { run, made } = await insertOneStart(
+    {
+      studentId: clerkId,
+      kind: "practice-set",
+      scope,
+      form,
+      snapshots: frozen.map((id) => pool.snapshots.get(id)!),
+      sequence: [],
+      items: pool.items,
+      ready: (draft) => withNext(draft, [], history),
+    },
+    `practice-set:${scope}${aim ? `:${aim}` : ""}`,
+    { open, answered: history }
+  );
+  return made ? buildView(run, []) : view(run);
 }
 
 /**
@@ -220,7 +238,10 @@ export async function startEndless(
     pool72(ids, access.maxDifficulty, access.practiceSet, perSkill, asked),
   ]);
   const average = skills.reduce((n, s) => n + (levels.get(s.id) ?? 0), 0) / skills.length;
-  const startDifficulty = targetDifficulty(OLD_LEVEL[Math.floor(average)], access.maxDifficulty);
+  const startDifficulty = targetDifficulty(
+    olderLevel(Math.floor(average) as Level72),
+    access.maxDifficulty
+  );
   // a Math skill with no questions of its own left starts on questions made on demand
   if (!pool.items.length) {
     const made = (
@@ -244,7 +265,7 @@ export async function startEndless(
     bySkill.set(item.skill72, [...(bySkill.get(item.skill72) ?? []), item]);
   const share = endlessShare(bySkill.size);
   const frozen = [...bySkill.values()]
-    .flatMap((items) => practiceSetPool(items, history, share))
+    .flatMap((items) => endlessPool(items, history, share))
     .slice(0, 400);
   const files = new Map(pool.items.map((i) => [i.id, i]));
   const skillsOfQuestion: Record<string, { s: string; d: string }> = {};
@@ -277,18 +298,21 @@ export async function startEndless(
       practiceSet: access.practiceSet,
     },
   };
-  const run = await insertRun({
-    studentId: clerkId,
-    kind: "practice-set",
-    runKey: `practice-set:${key}:${crypto.randomUUID()}`,
-    scope: key,
-    form,
-    snapshots: frozen.map((id) => pool.snapshots.get(id)!),
-    sequence: [],
-    items: pool.items,
-    ready: (draft) => withNext(draft, [], history),
-  });
-  return buildView(run, []);
+  const { run, made } = await insertOneStart(
+    {
+      studentId: clerkId,
+      kind: "practice-set",
+      scope: key,
+      form,
+      snapshots: frozen.map((id) => pool.snapshots.get(id)!),
+      sequence: [],
+      items: pool.items,
+      ready: (draft) => withNext(draft, [], history),
+    },
+    `practice-set:${key}`,
+    { open, answered: history }
+  );
+  return made ? buildView(run, []) : view(run);
 }
 
 /** Misses so far in a run. */
@@ -472,7 +496,7 @@ export async function startReview(
       title,
       grading: "instant",
       sections: [{ key: "main", title, subject, seconds: null, questionIds: ids }],
-      play: { mode: "review", skillId: skill?.id, skills },
+      play: { mode: "review", skillId: skill?.id, skills, practiceSet: access.practiceSet },
     },
     snapshots: ids.map((id) => bank.snapshots.get(id)!),
     sequence: ids,

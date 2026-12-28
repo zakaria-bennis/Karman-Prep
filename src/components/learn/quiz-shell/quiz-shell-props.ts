@@ -42,6 +42,8 @@ export type QuizShellProps = {
   submitting?: boolean;
   reviews: Record<string, StudentQuizReview>;
   startedAtMs?: number;
+  /** The clock stands still at this moment, while an answer that did not get through waits to be sent. */
+  clockHeldAt?: number;
   accommodation?: TimingAccommodation;
   hasCalculator?: boolean;
   loading?: boolean;

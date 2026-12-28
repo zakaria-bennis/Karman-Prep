@@ -160,7 +160,7 @@ export async function getOwnedRun(runId: string, studentId: string): Promise<Run
   return data ? toRecord(data) : null;
 }
 
-type NewRun = {
+export type NewRun = {
   studentId: string;
   kind: RunKind;
   runKey: string;

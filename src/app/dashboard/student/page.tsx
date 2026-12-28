@@ -7,18 +7,23 @@ import type { Metadata } from "next";
 import { after } from "next/server";
 import { endKeptPlans } from "@/lib/checkout/package-rules";
 import { keepMet } from "@/lib/portal/characters-kept";
-import { loadPortalData, startPortalReads, type PortalReads } from "@/lib/portal/load";
+import { loadPortalData, startPortalReads, within, type PortalReads } from "@/lib/portal/load";
+import { accountRow } from "@/lib/student/account";
 import { loadStudentContext } from "@/lib/student/context";
-import { rollNextSatDateFor } from "@/lib/student/sat-dates";
+import { nextSatDateOnLoad } from "@/lib/student/sat-dates";
 import Portal from "./_portal/Shell";
 
 export const metadata: Metadata = { title: "Your portal" };
 export const dynamic = "force-dynamic";
 
+/** How long the page waits for the next SAT date once the saved one is behind the student. */
+const SAT_DATE_WAIT_MS = 2000;
+
 export default async function StudentPortalPage() {
   // the portal's own reads start as soon as the student is known, beside the account and plan reads;
   // those that need the account and plan, the moment both are in
   let early: PortalReads | undefined;
+  let movedDate: Promise<string | null> | undefined;
   const ctx = await loadStudentContext(
     // the student's own load banks their unpaid run coins; an admin viewing as them writes nothing
     (clerkId, isImpersonating) => {
@@ -33,12 +38,18 @@ export default async function StudentPortalPage() {
             (e: unknown) => console.error("[portal] ending a kept plan failed:", e)
           )
         );
-      // once their next SAT is behind them, the following date they chose becomes next (the
-      // nightly job does the same for everyone; sat-dates.ts). Never throws.
-      if (!isImpersonating) after(() => rollNextSatDateFor(clerkId));
+      // once their next SAT is behind them, the following date they chose becomes next, on this very
+      // page (the nightly job does the same for everyone; sat-dates.ts). The account is read already
+      if (!isImpersonating)
+        movedDate = within(
+          accountRow(clerkId).then((row) => nextSatDateOnLoad(clerkId, row)),
+          SAT_DATE_WAIT_MS,
+          null
+        );
     },
     (account) => early?.onAccount(account)
   );
+  ctx.testDate = (await movedDate) ?? ctx.testDate;
   // the past sittings (the Mistake Log's questions, the largest part by far) follow the first screen
   // instead of holding it back (speed pass, 2026-12-27; portalData.tsx reads them)
   const data = await loadPortalData(ctx, early, { sittings: "later" });

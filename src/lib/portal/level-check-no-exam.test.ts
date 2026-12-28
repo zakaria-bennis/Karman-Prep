@@ -12,14 +12,20 @@ vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => state.client 
 vi.mock("@/lib/auth/dev-auth", () => ({ safeAuth: async () => ({ userId: MADE_UP.clerkId }) }));
 vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined }) }));
 
+import { predict } from "@/app/dashboard/student/_portal/progressData";
 import { studentContextFor } from "@/lib/student/context";
 import { loadScoredExams } from "./exam-scores";
 import { loadPortalData } from "./load";
 import { predictionOf } from "./predicted";
 
 /** What the portal and the lists about this student say. */
-async function open(exams: number) {
+async function open(exams: number, checkSaid?: number) {
   const tables = memoryStudent({ nowMs: now, days: 10 });
+  if (checkSaid) {
+    const check = tables.quiz_runs.filter((r) => r.kind === "diagnostic");
+    expect(check).toHaveLength(1);
+    (check[0].result as { predicted: { total: number } }).predicted.total = checkSaid;
+  }
   tables.exam_sittings = tables.exam_sittings.slice(0, exams);
   state.client = memorySupabase(tables).client;
   const data = await loadPortalData((await studentContextFor(MADE_UP.clerkId, false))!);
@@ -51,5 +57,14 @@ describe("the level check", () => {
     const all = await open(4);
     expect(all.data.student.exams).toHaveLength(4);
     expect(all.list.now).toBe(all.data.student.now);
+  }, 30_000);
+
+  it("is not where the score's all time change is counted from, however high it came out", async () => {
+    const { data } = await open(4, 1550);
+    const line = predict(data.student);
+    const first = data.student.exams[0];
+    expect(line[0]).toMatchObject({ day: first.day, total: first.score });
+    expect(line.some((p) => p.total === 1550)).toBe(false);
+    expect(line.at(-1)!.total - line[0].total).toBe(data.student.exams[3].score - first.score);
   }, 30_000);
 });

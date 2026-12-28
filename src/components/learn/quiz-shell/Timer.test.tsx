@@ -66,6 +66,19 @@ describe("Timer", () => {
       "Time remaining 20 minutes 00 seconds"
     );
   });
+  it("stands still while an answer waits for the connection, then goes on from there", () => {
+    const start = Date.now() - 65_000;
+    const said = () => screen.getByRole("timer").getAttribute("aria-label");
+    const { rerender } = render(
+      <Timer clock={{ kind: "up" }} startedAtMs={start} heldAt={Date.now()} />
+    );
+    tick(30);
+    expect(said()).toBe("Elapsed 1 minutes 05 seconds");
+    rerender(<Timer clock={{ kind: "up" }} startedAtMs={start + 30_000} />);
+    expect(said()).toBe("Elapsed 1 minutes 05 seconds");
+    tick(1);
+    expect(said()).toBe("Elapsed 1 minutes 06 seconds");
+  });
   it("counts up from the start time in practice", () => {
     render(<Timer clock={{ kind: "up" }} startedAtMs={Date.now() - 65_000} />);
     expect(screen.getByRole("timer").getAttribute("aria-label")).toBe(

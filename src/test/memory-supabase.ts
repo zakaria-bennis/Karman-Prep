@@ -213,6 +213,7 @@ function embedIn(item: string) {
 /** Columns that are unique together, as in the migrations: a second insert is refused. */
 const UNIQUE: Record<string, string[]> = {
   webhook_events: ["source", "external_event_id"],
+  quiz_runs: ["student_id", "run_key"],
 };
 
 /** One select item ("col", "alias:col->a->>b"): its name and value. */

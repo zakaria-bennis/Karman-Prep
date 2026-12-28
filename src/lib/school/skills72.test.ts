@@ -45,9 +45,11 @@ describe("the school portal on the student skills", () => {
   });
 
   it("gives the levels the student's portal shows, by Domain", () => {
-    const none = levels72(new Map());
+    const own = (id: string) =>
+      new Map(id === "m-percentages" ? [["ma-skill-percentages--change", 4 as const]] : []);
+    const none = levels72(() => new Map());
     expect(percent72(none)).toBe(0);
-    const levels = levels72(new Map([["ma-skill-percentages--change", 4]]));
+    const levels = levels72(own);
     const pct = levels.flatMap((d) => d.skills).find((k) => k.id === "m-percentages");
     expect(pct?.level).toBe(3);
     expect(percent72(levels)).toBe(Math.round((3 / (SKILLS72.length * 4)) * 100));
@@ -57,7 +59,7 @@ describe("the school portal on the student skills", () => {
   });
 
   it("reads a skill's saved level first, as the student's portal does (data audit, 2026-12-04)", () => {
-    const bridged = new Map([["ma-skill-percentages--change", 4 as const]]);
+    const bridged = () => new Map([["ma-skill-percentages--change", 4 as const]]);
     // the set rule saved Bronze for Percentages; the old answers alone would read Gold
     const levels = levels72(bridged, new Map([["m-percentages", 1]]));
     const pct = levels.flatMap((d) => d.skills).find((k) => k.id === "m-percentages");

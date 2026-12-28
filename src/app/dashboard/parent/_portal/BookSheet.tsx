@@ -18,7 +18,7 @@ import {
   type Account,
   type Session,
 } from "@/app/dashboard/student/_portal/scheduleData";
-import { schedule, useSchedule } from "@/app/dashboard/student/_portal/scheduleStore";
+import { noCalendar, schedule, useSchedule } from "@/app/dashboard/student/_portal/scheduleStore";
 import sky from "@/app/dashboard/student/_portal/schedule.module.css";
 import { kit } from "@/components/portal-kit/kit";
 import { useChild, useParent, type BookingAsk } from "./context";
@@ -146,6 +146,14 @@ function Body({ ask: asked, onClose }: { ask: BookingAsk; onClose: () => void })
     const why = sent ? null : whyNot(account, session, now, asked.kind, tutor);
     if (why || !session)
       return <Stopped title={session ? at(session.start) : "This session"} why={why ?? ""} />;
+    // nothing can be canceled from here yet, so the yes is never asked for (Move says the same: ScheduleBook.tsx)
+    if (asked.kind === "cancel" && noCalendar())
+      return (
+        <Stopped
+          title={at(session.start)}
+          why={`${tutor}\u2019s calendar isn\u2019t open yet. Message ${tutor} to cancel.`}
+        />
+      );
     if (asked.kind === "cancel")
       return <Cancel session={session} late={late} onSending={onSending} onClose={onClose} />;
   }
