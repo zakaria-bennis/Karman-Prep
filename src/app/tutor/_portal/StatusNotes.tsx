@@ -10,12 +10,23 @@ import { Say } from "@/app/dashboard/student/_portal/settingsControls";
 import { glass } from "@/components/portal-kit/kit";
 import kit from "@/components/portal-kit/kit.module.css";
 import type { StatusDraft } from "@/lib/tutor-portal/status-server";
-import { actionFetchTranscript } from "./status-actions";
+import { askTranscript } from "./askStatus";
 import s from "./student.module.css";
 import t from "./tutor.module.css";
 
 const NAME = { zoom: "Zoom", fireflies: "Fireflies" } as const;
 type From = keyof typeof NAME;
+
+/** What came of writing the status again. "kept": the tutor changed or sent it meanwhile. */
+export type Rewritten = "written" | "kept" | "failed";
+const REWRITTEN: Record<Rewritten, { tone: "done" | "problem"; text: string }> = {
+  written: { tone: "done", text: "The status is written from this now." },
+  kept: { tone: "done", text: "The transcript is here. Your status stays as it is." },
+  failed: {
+    tone: "problem",
+    text: "The transcript is here, but the status wasn't written from it.",
+  },
+};
 
 export function StatusNotes({
   draft,
@@ -24,21 +35,25 @@ export function StatusNotes({
 }: {
   draft: Pick<StatusDraft, "bookingId" | "notes" | "zoom" | "fireflies">;
   readOnly: boolean;
-  onSaved: () => void;
+  onSaved: () => Promise<Rewritten>;
 }) {
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<{ tone: "done" | "problem"; text: string } | null>(null);
   const fetchFrom = async (from: From) => {
     setBusy(true);
     setSaid(null);
-    const r = await actionFetchTranscript({ bookingId: draft.bookingId, from }).catch(() => ({
+    const r = await askTranscript({ bookingId: draft.bookingId, from }).catch(() => ({
       ok: false as const,
       error: "That didn't work. Check the connection and try again.",
     }));
+    if (!r.ok) {
+      setBusy(false);
+      return setSaid({ tone: "problem", text: r.error });
+    }
+    setSaid({ tone: "done", text: "Writing the status from it. This can take a minute." });
+    const came = await onSaved();
     setBusy(false);
-    if (!r.ok) return setSaid({ tone: "problem", text: r.error });
-    setSaid({ tone: "done", text: "The status is written from this now." });
-    onSaved();
+    setSaid(REWRITTEN[came]);
   };
   const notes = draft.notes;
   const ways = (["zoom", "fireflies"] as const).filter((from) => draft[from]);

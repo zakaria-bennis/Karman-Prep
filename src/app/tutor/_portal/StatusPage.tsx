@@ -19,13 +19,9 @@ import { dueFor } from "@/lib/tutor-portal/tasks";
 import { actionAssign } from "./actions";
 import { Empty, Sheet } from "./Bits";
 import { markDone } from "./doneToday";
-import {
-  actionDraftStatus,
-  actionKeepStatus,
-  actionNoShow,
-  actionSendStatus,
-} from "./status-actions";
-import { StatusNotes } from "./StatusNotes";
+import { askDraft } from "./askStatus";
+import { actionKeepStatus, actionNoShow, actionSendStatus } from "./status-actions";
+import { StatusNotes, type Rewritten } from "./StatusNotes";
 import { dayIn, useTutor } from "./tutorData";
 import st from "./statuses.module.css";
 import s from "./student.module.css";
@@ -88,19 +84,37 @@ export default function StatusPage({
   /** The newest read. An answer to an earlier one never lands over what the tutor has changed. */
   const newest = useRef(0);
 
+  /** The words on the screen now, and whether they have been sent. */
+  const words = useRef("");
+  words.current = text;
+  const gone = useRef(false);
+
+  /** `fresh`: written again. The page stays in use meanwhile, so what the tutor types or sends before the
+   *  answer comes is never taken from them, and a write that fails leaves the page as it was. */
   const load = useCallback(
-    (fresh = false) => {
+    (fresh = false): Promise<Rewritten> => {
       const mine = ++newest.current;
-      setError(null);
-      actionDraftStatus({ bookingId, reviewed, fresh })
-        .then((r) => {
-          if (mine !== newest.current) return;
-          if (!r.ok) return setError(r.error);
+      const before = words.current;
+      const failed = (why: string): Rewritten => {
+        if (mine === newest.current && !fresh) setError(why);
+        return "failed";
+      };
+      if (!fresh) setError(null);
+      return askDraft({ bookingId, reviewed, fresh })
+        .then((r): Rewritten => {
+          if (mine !== newest.current || gone.current) return "kept";
+          if (!r.ok) return failed(r.error);
           const d = r.value;
           keptWords.current = `${d.subject}\n${d.text}`;
+          if (fresh && words.current !== before) {
+            setDraft({ ...d, edited: true });
+            return "kept";
+          }
           setDraft(d);
           setText(d.text);
           setPicks(d.picks.map((p) => p.skill));
+          if (d.alreadySent) setSent(["portal"]);
+          if (fresh) return d.edited ? "kept" : "written";
           setVia(
             new Set<Channel>([
               "portal",
@@ -108,13 +122,13 @@ export default function StatusPage({
               ...(d.can.linked ? (["linked"] as const) : d.can.email ? (["email"] as const) : []),
             ])
           );
-          if (d.alreadySent) setSent(["portal"]);
+          return "written";
         })
-        .catch(() => mine === newest.current && setError("Check the connection and try again."));
+        .catch(() => failed("Check the connection and try again."));
     },
     [bookingId, reviewed]
   );
-  useEffect(() => load(), [load]);
+  useEffect(() => void load(), [load]);
 
   // keep the tutor's edits a second after they stop typing
   useEffect(() => {
@@ -136,13 +150,20 @@ export default function StatusPage({
     return (
       <section className={`${glass} ${s.panel}`}>
         <Empty title="The status didn't open" line={error}>
-          <button type="button" className={kit.go} onClick={() => load()}>
+          <button type="button" className={kit.go} onClick={() => void load()}>
             Try again
           </button>
         </Empty>
       </section>
     );
-  if (!draft) return <section className={`${glass} ${s.panel} ${st.words}`} aria-busy="true" />;
+  if (!draft)
+    return (
+      <section className={`${glass} ${s.panel} ${st.words}`} aria-busy="true">
+        <p className={`${s.quiet} ${st.soon}`} role="status">
+          Writing the status. This can take a minute.
+        </p>
+      </section>
+    );
 
   const offered = [...draft.picks, ...draft.others];
   const shown = all ? offered : offered.filter((p, i) => i < SHOW || picks.includes(p.skill));
@@ -187,6 +208,7 @@ export default function StatusPage({
     const r = await actionSendStatus({ bookingId, subject, text, via: to }).catch(() => null);
     setBusy(false);
     if (!r?.ok) return problem(r?.error ?? "That didn't send. Check the connection.");
+    gone.current = true;
     setSent(r.value);
     markDone({ id: `status ${bookingId}`, kind: "status", name: `Status for ${draft.first}` });
     onSent?.();

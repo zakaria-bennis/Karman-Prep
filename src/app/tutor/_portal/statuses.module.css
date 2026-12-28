@@ -129,6 +129,16 @@ textarea.words:focus-visible {
   }
 }
 
+/* why the page is still empty: said only when it takes a while, as a kept draft opens at once */
+.soon {
+  animation: soon 0.2s 1.2s both;
+}
+@keyframes soon {
+  from {
+    opacity: 0;
+  }
+}
+
 /* it has gone: a check draws itself over the words */
 .gone {
   justify-items: start;
