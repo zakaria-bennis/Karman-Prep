@@ -27,6 +27,8 @@ const KEEP = new Set(Object.keys(db.tables));
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => db.client }));
 vi.mock("@/lib/auth/dev-auth", () => ({ safeAuth: async () => ({ userId: STUDENT }) }));
 vi.mock("@/lib/analytics/server", () => ({ trackServer: async () => undefined }));
+// what goes on after the student has their answer is not waited for
+vi.mock("next/server", async (real) => ({ ...(await real<object>()), after: () => undefined }));
 vi.mock("react", async (real) => ({
   ...(await real<typeof import("react")>()),
   cache: <T>(fn: T) => fn,
@@ -38,14 +40,16 @@ import { loadTrialStatus } from "@/lib/assembler/time-trial-run";
 import { PACE } from "@/lib/assembler/pace-guard";
 import { challengeDayKey } from "@/lib/daily-challenge/selection";
 
-/** The trips each step waits for now. In the comment: before the reads were made side by side. */
+/** The trips each step waits for now. In the comment: before the reads were made side by side. The
+ *  student is on Free: an answer waits for two more, its turn and the count read in it (plan-room.ts). A
+ *  plan without a limit waits for neither. */
 const STAGES: Record<string, number> = {
   "skill set: start": 5, // 5
-  "skill set: an answer": 4, // 5
-  "skill set: the last answer": 11, // 14
-  "endless: the last answer": 10, // 14
+  "skill set: an answer": 6, // 5
+  "skill set: the last answer": 13, // 14
+  "endless: the last answer": 12, // 14
   "Daily 10: start": 7, // 9
-  "Daily 10: the last answer": 13, // 17
+  "Daily 10: the last answer": 16, // 17, and one more while the turn is given back beside its reads
   "Daily 10 page: start": 5, // 7
   "time trial, a domain: start": 4, // 5
   "time trial, a section: start": 4, // 5

@@ -37,6 +37,7 @@ function fakeDb(tables: Record<string, Record<string, unknown>[]>) {
       lte: () => builder,
       order: () => builder,
       limit: () => builder,
+      range: () => builder,
       maybeSingle: () => Promise.resolve({ data: rows[0] ?? null, error: null }),
       single: () => Promise.resolve({ data: rows[0], error: null }),
       then: (resolve: (value: { data: unknown[]; error: null }) => unknown) =>

@@ -2,7 +2,11 @@
 // counting here first (reliability A11). Mocked database; the step itself is live-event-seat.pg.test.ts.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const t = vi.hoisted(() => ({ answer: "saved" as string, calls: [] as unknown[] }));
+const t = vi.hoisted(() => ({
+  answer: "saved" as string,
+  link: "https://zoom.example/w",
+  calls: [] as unknown[],
+}));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/student/context", () => ({
   loadStudentContext: async () => ({ userId: "u1", plan: "pro", isImpersonating: false }),
@@ -13,7 +17,13 @@ vi.mock("@/lib/supabase/server", () => ({
     from: (table: string) => {
       if (table !== "live_events")
         throw new Error(`the spot was written outside the step: ${table}`);
-      const event = { id: "e1", ends_at: "2999-01-01T00:00:00Z", cancelled_at: null, capacity: 1 };
+      const event = {
+        id: "e1",
+        ends_at: "2999-01-01T00:00:00Z",
+        cancelled_at: null,
+        capacity: 1,
+        join_url: t.link,
+      };
       const q = {
         select: () => q,
         eq: () => q,
@@ -42,6 +52,7 @@ describe("saving a workshop spot", () => {
     expect(await actionSetEventSpot({ eventId: EVENT, save: true })).toEqual({
       ok: true,
       saved: true,
+      joinUrl: "https://zoom.example/w",
     });
     expect(t.calls).toEqual([["live_event_save_spot", { p_event: EVENT, p_user: "u1" }]]);
   });
@@ -53,5 +64,15 @@ describe("saving a workshop spot", () => {
     });
     t.answer = "closed";
     expect(await actionSetEventSpot({ eventId: EVENT, save: true })).toMatchObject({ ok: false });
+  });
+
+  it("answers with the link only when the spot is saved, and only a secure one", async () => {
+    t.answer = "full";
+    expect(await actionSetEventSpot({ eventId: EVENT, save: true })).not.toHaveProperty("joinUrl");
+    t.answer = "saved";
+    t.link = "http://zoom.example/w";
+    expect(await actionSetEventSpot({ eventId: EVENT, save: true })).toMatchObject({
+      joinUrl: null,
+    });
   });
 });

@@ -46,6 +46,7 @@ export interface Workshop {
   start: string;
   end: string;
   teacher: Teacher | null;
+  /** Only with a saved spot. */
   joinUrl: string | null;
   /** Whether their spot is kept; null when that could not be read. */
   saved: boolean | null;
