@@ -5,9 +5,6 @@ on:
     paths: [jobs/now.json]
 permissions:
   contents: read
-concurrency:
-  group: draw
-  cancel-in-progress: false
 jobs:
   list:
     runs-on: ubuntu-latest
@@ -23,7 +20,7 @@ jobs:
     timeout-minutes: 330
     strategy:
       fail-fast: false
-      max-parallel: 6
+      max-parallel: 4
       matrix:
         job: ${{ fromJson(needs.list.outputs.jobs) }}
     env:
