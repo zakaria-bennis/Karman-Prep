@@ -14,7 +14,7 @@ import { Karman } from "@/components/portal/karman/Karman";
 import { StreakFlame } from "./flame/StreakFlame";
 import lib from "./library.module.css";
 import { usePortalData, useStreak } from "./portalData";
-import { useTourOver } from "./tour/tourStore";
+import { useScreenClear } from "./tour/tourStore";
 import s from "./streakSaver.module.css";
 
 const askedKey = (day: string) => `kp-saver-asked:${day}`;
@@ -34,7 +34,7 @@ const markAsked = (day: string) => {
 };
 
 export function StreakSaverAsk({ tours = false }: { tours?: boolean }) {
-  const clear = useTourOver(tours);
+  const clear = useScreenClear(tours);
   const real = usePortalData() !== null;
   const run = useStreak();
   const router = useRouter();

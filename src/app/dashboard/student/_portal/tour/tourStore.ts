@@ -1,6 +1,7 @@
 // The first-run tour's memory (Tour.tsx): whether this browser has seen it, and the one switch that
 // asks for it again (Settings, "Show me around").
 import { useSyncExternalStore } from "react";
+import { useQuizUp } from "../play/quizUp";
 import { useTrialOffer } from "../trial/offerStore";
 
 /** localStorage key: "1" once the student has finished, skipped or closed the tour. */
@@ -50,11 +51,12 @@ const read = () => asks;
 /** How many times the tour has been asked for again: a new number starts it. */
 export const useTourAsks = () => useSyncExternalStore(subscribe, read, () => 0);
 
-/** True once nothing of the tour has the screen: the day's challenge waits for it, so the two are never
- *  up together (2026-12-25). `tours`: this student gets the tour. Its last stop may open the trial offer,
- *  which is waited for too. */
-export function useTourOver(tours: boolean): boolean {
+/** True while a message may open by itself: nothing of the tour has the screen, so the two are never up
+ *  together (2026-12-25), and no quiz does (play/quizUp.ts). `tours`: this student gets the tour. Its last
+ *  stop may open the trial offer, which is waited for too. */
+export function useScreenClear(tours: boolean): boolean {
   const done = useSyncExternalStore(subscribe, tourDone, () => false);
   const offer = useTrialOffer();
-  return offer === null && (done || !tours);
+  const quiz = useQuizUp();
+  return !quiz && offer === null && (done || !tours);
 }

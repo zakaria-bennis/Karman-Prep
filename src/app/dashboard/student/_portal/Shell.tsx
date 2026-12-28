@@ -58,6 +58,7 @@ import { PLANS, menuOf, type Page, type Plan } from "./plans";
 import { DemoSwitches } from "./DemoSwitches";
 import { bringAhead } from "./bringAhead";
 import { useEntryAsk } from "./entryAsk";
+import { useQuizUp } from "./play/quizUp";
 import { ShellOverlays } from "./ShellOverlays";
 import StartGuide from "./start/StartGuide";
 import Tour from "./tour/Tour";
@@ -333,6 +334,7 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
   const homeIsLibrary = planMenu.home === "library";
   /* the first-run tour is this student's: the day's challenge waits for it (tour/tourStore.ts) */
   const tours = real !== null && !viewingAs && !guided;
+  const quiz = useQuizUp();
   const pageArea = (
     <ShellPage
       page={page}
@@ -434,10 +436,15 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
       {/* two first runs to compare (founder, 2026-12-20): ?start=guide is the guided start, else the tour */}
       {guided ? (
         <StartGuide
-          enabled={(real ? real.planId === "free" && !viewingAs : free) && !welcome && !entering}
+          enabled={
+            (real ? real.planId === "free" && !viewingAs : free) && !welcome && !entering && !quiz
+          }
         />
       ) : (
-        <Tour enabled={tours && !welcome && !entering} showTrial={real?.planId === "free"} />
+        <Tour
+          enabled={tours && !welcome && !entering && !quiz}
+          showTrial={real?.planId === "free"}
+        />
       )}
 
       {!real && q.get("demo") !== "0" && (

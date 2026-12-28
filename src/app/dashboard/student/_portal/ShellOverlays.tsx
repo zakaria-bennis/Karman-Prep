@@ -7,6 +7,7 @@
 import { Suspense } from "react";
 import { Entry, Welcome } from "./lazyTabs";
 import { ResumeIfKept } from "./play/ResumeIfKept";
+import { useQuizUp } from "./play/quizUp";
 import { usePortalData } from "./portalData";
 import Said from "./Said";
 import Upgrade from "./Upgrade";
@@ -31,14 +32,16 @@ export function ShellOverlays({
   const real = usePortalData();
   const entry = real?.entry ?? null;
   const asking = entering && !welcome;
+  // a quiz the reload brought back comes first; these wait for it to close
+  const quiz = useQuizUp(false);
   return (
     <>
       <Upgrade />
       <Said still={still} />
       {real && <ResumeIfKept />}
       <Suspense>
-        {welcome && <Welcome paid={paid} onDone={onWelcomed} />}
-        {asking && entry && <Entry entry={entry} onDone={onEntered} />}
+        {welcome && !quiz && <Welcome paid={paid} onDone={onWelcomed} />}
+        {asking && entry && !quiz && <Entry entry={entry} onDone={onEntered} />}
       </Suspense>
     </>
   );

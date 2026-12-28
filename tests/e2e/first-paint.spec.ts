@@ -132,7 +132,10 @@ async function read(page: Page): Promise<Look> {
       heading: [...main.querySelectorAll("h1")]
         .filter((h) => shows(h) && !h.closest('[role="dialog"]'))
         .map((h) => {
-          const from = h.parentElement?.querySelector(":scope > small")?.textContent?.trim();
+          const from = h
+            .closest("[data-page-bar]")
+            ?.querySelector(":scope > button, :scope > a")
+            ?.textContent?.trim();
           return `${from ? `${from} / ` : ""}${h.textContent?.trim()}`;
         }),
     };
