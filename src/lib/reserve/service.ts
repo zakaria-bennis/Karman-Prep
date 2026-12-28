@@ -33,6 +33,7 @@ import {
   tellParents,
   welcomeFamily,
 } from "./notify";
+import { tellNotRunning } from "./not-running";
 import { UNDECIDED, allPrograms, notRunning, seatSale } from "./programs";
 import { isSeatParent, seatPayPath } from "./pay-path";
 import type { Buyer, Reservation } from "./types";
@@ -290,23 +291,7 @@ export async function settleReservation(
     // (review follow-up, 2026-12-08): the founder hears so, as for a seat bought signed in
     const sat = allPrograms().find((p) => p.id === r.program_id)?.satDate;
     const late = bank && !!sat && !testDateOpen(sat, landedAt ? landedAt * 1000 : Date.now());
-    // paid from a page opened before the class was withdrawn, or by a bank payment still on its way:
-    // nothing more is charged (installment-schedule.ts) and the family is not welcomed to a class that
-    // has no first day. What they are offered instead is the founder's to say
-    if (notRunning(r.program_id)) {
-      await tellFounder(
-        `ACTION: seat paid for a class that does not run${paid ? `, ${paid}` : ""}, ${r.student_first_name}`,
-        [
-          `The money came in for ${r.program_id}, which does not run.`,
-          "No installments were scheduled and the family got no welcome email.",
-          "Write to them: offer another class, or refund the payment in Stripe.",
-          "",
-          ...describe(r),
-        ],
-        r.parent_email
-      );
-      return;
-    }
+    if (notRunning(r.program_id)) return tellNotRunning(r, paid);
     await tellFounder(
       `SALE: cohort seat${deposit ? " deposit" : ""}${paid ? `, ${paid}` : ""}, ${r.student_first_name}`,
       [
