@@ -22,6 +22,7 @@
   --hover: rgb(255 255 255 / 0.13);
   --halo: rgb(255 250 240 / 0.85);
   --on-ink: #fffdf8;
+  --veil: rgb(255 251 244 / 0.62);
   --lift: 0 18px 44px -18px rgb(24 28 58 / 0.5), 0 2px 8px rgb(24 28 58 / 0.1);
   /* how frosted the glass is: 1 is the first setting, 0 is clear */
   --frost-k: 0.7;
@@ -51,6 +52,7 @@
   --hover: rgb(255 255 255 / 0.06);
   --halo: rgb(8 10 24 / 0.8);
   --on-ink: #171a2a;
+  --veil: rgb(8 10 24 / 0.66);
   --lift: 0 18px 44px -18px rgb(0 0 0 / 0.7), 0 2px 8px rgb(0 0 0 / 0.3);
   --frost: blur(calc(22px * var(--frost-k))) saturate(1.5) brightness(0.9);
 }
@@ -853,6 +855,13 @@
   padding: var(--pad);
   border-radius: calc(var(--r-lens) + var(--pad));
   transform-origin: 20% 100%;
+  /* it opens over the rail and the page: thick glass, whatever transparency the student chose */
+  --glass: rgb(250 245 236 / 0.96);
+  --frost: blur(24px);
+}
+
+.shell[data-mode="dark"] .account {
+  --glass: rgb(32 36 60 / 0.96);
 }
 
 .row {
@@ -1120,15 +1129,33 @@
     --frost: blur(calc(22px * var(--frost-k))) saturate(1.5) brightness(0.9);
   }
 
-  /* opened over the page, the rail is thicker glass, so nothing under it shows through as clutter */
+  /* opened over the page, the rail is thick glass, so nothing under it can be read through it, even
+     with Settings' transparency turned all the way up (its blur never drops under 20px) */
   .nav[data-open] {
-    --glass: rgb(255 251 244 / 0.74);
-    --frost: blur(calc(30px * var(--frost-k))) saturate(1.7) brightness(1.06);
+    --glass: rgb(248 242 232 / 0.9);
+    --frost: blur(calc(20px + 16px * var(--frost-k))) saturate(1.7) brightness(1.06);
   }
 
   .shell[data-mode="dark"] .nav[data-open] {
-    --glass: rgb(14 16 34 / 0.74);
-    --frost: blur(calc(30px * var(--frost-k))) saturate(1.5) brightness(0.9);
+    --glass: rgb(20 23 42 / 0.92);
+    --frost: blur(calc(20px + 16px * var(--frost-k))) saturate(1.5) brightness(0.9);
+  }
+
+  /* and the page beside it steps back under a soft veil, so the words the rail covers half of do not
+     compete with its own */
+  .shell::after {
+    content: "";
+    position: fixed;
+    z-index: 3;
+    inset: 0;
+    background: linear-gradient(90deg, var(--veil) 244px, transparent 720px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s var(--out);
+  }
+
+  .shell:has(> .nav[data-open])::after {
+    opacity: 1;
   }
 
   .demo {
@@ -1198,6 +1225,7 @@
   .nav::before,
   .nav .items::before,
   .nav .who::before,
+  .shell::after,
   .art svg,
   .art [data-move] {
     transition: none;
