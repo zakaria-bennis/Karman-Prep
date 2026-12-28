@@ -23,13 +23,10 @@ import {
   joined,
   mathOf,
   onlyMarksDiffer,
-  opening,
   printedLength,
   shortMath,
-  slanted,
-  startsWithNumeral,
 } from "./choice-words";
-import { around, edged } from "./choice-quote";
+import { around, edged, opening } from "./choice-quote";
 import { onlySums } from "./only-sums";
 import { WholeChoice } from "./WholeChoice";
 import { useShellMotion } from "../motion";
@@ -267,17 +264,20 @@ function Left({ e, stop }: { e: Explained; stop: number }) {
       return null;
     // a comma that every choice ends with says nothing here; one that only some have is the point
     const same = choices.every((c) => c.choice_text.endsWith(","));
-    const marks = onlyMarksDiffer(choices.map((c) => c.choice_text));
     return (
       <span className={styles.left}>
         {choices.map((c) => {
           const printed = choiceAsPrinted(same ? c.choice_text.slice(0, -1) : c.choice_text, math);
           const words = <MathText text={printed} serializedFunctionLines={math} />;
           const left = !out.includes(c.letter);
-          const Word = left ? "b" : marks ? "span" : "s";
+          const Word = left ? "b" : "span";
           return (
-            <span key={c.letter} data-out={!left || undefined}>
-              {c.letter} <Word data-slant={slanted(c.choice_text) || undefined}>{words}</Word>
+            <span
+              key={c.letter}
+              data-right={(stop === steps.length - 1 && c.letter === e.correct) || undefined}
+              data-out={!left || undefined}
+            >
+              {c.letter} <Word>{words}</Word>
             </span>
           );
         })}
@@ -303,7 +303,6 @@ function Left({ e, stop }: { e: Explained; stop: number }) {
       .join()
   );
   if (!whole && said.length > 1 && said[0] && new Set(said).size === 1) return null;
-  const fails = (letter: string) => newsOf(letter).some((n) => n.tone === "no" || n.tone === "bad");
   // in full while the four together are short enough to read here; longer ones are quoted
   const full = choices.reduce((sum, c) => sum + printedLength(c.choice_text), 0) <= ROOM;
   /** The words quoted of a long choice: this step's, or else those that ruled it out. */
@@ -331,24 +330,10 @@ function Left({ e, stop }: { e: Explained; stop: number }) {
         const gone = out.includes(letter);
         const right = (last && letter === e.correct) || undefined;
         if (whole || shortMath(choice_text)) {
-          // ruled out: crossed out, also with the words that fail in red. Not where the marks are tested, and not
-          // "II only", which a line makes another number of
-          const crossed = gone && !marks && !startsWithNumeral(choice_text);
           return (
-            <span
-              key={letter}
-              data-choice={letter}
-              data-right={right}
-              data-out={(gone && !fails(letter)) || undefined}
-            >
+            <span key={letter} data-choice={letter} data-right={right} data-out={gone || undefined}>
               <b>{letter}</b>
-              <WholeChoice
-                text={choice_text}
-                math={math}
-                pieces={litIn(letter)}
-                crossed={crossed}
-                marks={marks}
-              />
+              <WholeChoice text={choice_text} math={math} pieces={litIn(letter)} marks={marks} />
             </span>
           );
         }
@@ -390,15 +375,11 @@ function Quoted({ choice, told }: { choice: string; told: Lit[] }) {
     told.map((n) => n.at)
   );
   return (
-    <span data-slant={told.some((n) => slanted(n.words)) || undefined}>
+    <span>
       {told.map((n, i) => (
         <span key={n.id}>
           {print(before[i])}
-          <mark
-            className={styles.tinted}
-            data-tint={n.tone}
-            data-slant={slanted(n.words) || undefined}
-          >
+          <mark className={styles.tinted} data-tint={n.tone}>
             {print(asMath(edged(joined(n.words, choice), choice, n.at), choice))}
           </mark>
         </span>
@@ -550,12 +531,10 @@ export function Panel({
   const typed = !!e?.guide.calculator.length;
   const ways = typed || !!e?.guide.keys.length;
   const keys = !!e?.keys && ways;
-  const marksOnly = !!e && onlyMarksDiffer(e.q.answer_choices.map((c) => c.choice_text));
   return (
     <div
       className={styles.stack}
       data-explanation-panel=""
-      data-marks-only={marksOnly || undefined}
       data-flow={flow || undefined}
       data-keys={(keys && typed) || undefined}
     >

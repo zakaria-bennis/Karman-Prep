@@ -90,50 +90,36 @@ export function joined(words: string, choice: string): string {
   });
 }
 
-/** The first words of a long choice, with dots for the rest. Never cut inside a piece of math or a tag. */
-export function opening(choice: string, most = 90): string {
-  if (printedLength(choice) <= most + 12) return choice;
-  let all = "";
-  for (const word of choice.split(/(?<=\s)/)) {
-    all += word;
-    const open = (a: RegExp, b: RegExp) =>
-      (all.match(a)?.length ?? 0) > (all.match(b)?.length ?? 0) ||
-      (a.source === b.source && (all.match(a)?.length ?? 0) % 2 > 0);
-    const inside =
-      open(/\\\(/g, /\\\)/g) ||
-      open(/<\w[^>]*>/g, /<\/\w+>/g) ||
-      open(/\$/g, /\$/g) ||
-      /<[^>]*$/.test(all);
-    if (printedLength(all) >= most && !inside) break;
-  }
-  return all.trimEnd() === choice.trimEnd()
-    ? choice
-    : `${all.trimEnd().replace(/[.,;:]$/, "")}\u00a0…`;
+/** Words that promise more: a row that is cut does not end on one of them. "These canals cannot …" would even
+ *  read as a denial. */
+const LOOSE = new RegExp(
+  `[\\s,;:]+(?:${[
+    "an?|the|this|that|these|those|its|their|his|her|our|your|my|any|some|no|each|every|such|both|either|neither",
+    "which|who|whose|what|when|where|why|how|whether|while|whereas|than|as|and|or|nor|but|if|because|since",
+    "although|though|unless|until|then|so|rather|more|most|less|very|also|only|even",
+    "of|to|in|on|at|by|for|from|with|without|into|about|between|under|over|during|after|before|among|against",
+    "through|like|is|are|was|were|be|been|has|have|had|do|does|did|can|could|may|might|must|will|would|shall",
+    "should|not|cannot|\\p{L}+n[’']t|he|she|they|we|there",
+  ].join("|")})$`,
+  "iu"
+);
+
+/** Words that were cut off, without the loose ones at their end. */
+export function tidy(words: string): string {
+  let all = words.trimEnd().replace(/[,;:]$/, "");
+  while (LOOSE.test(all)) all = all.replace(LOOSE, "");
+  return all;
 }
 
-/** How long a choice is on the page: "\\left(0, -\\frac{16}{3}\\right)" is a short one. */
+/** How long a choice is on the page: "\\left(1, \\frac{2}{9}\\right)" is a short one, and the marks of italics
+ *  are not printed. */
 export const printedLength = (choice: string): number =>
-  choice
+  withoutTags(choice)
+    .replace(/\[\[\/?\w+\]\]/g, "")
     .replace(/\\(?:begin|end)\{[a-z]+\*?\}/g, "")
     .replace(/\\(?:left|right|[dt]?frac|text|mathrm|displaystyle|,|;|!|\(|\)|\[|\])/g, "")
     .replace(/\\[a-zA-Z]+/g, "x")
     .replace(/[{}$^_]/g, "").length;
-
-/** A minus or an equals sign or a fraction disappears under a level line, so the line runs from corner to corner. */
-export const slanted = (stored: string): boolean => {
-  const words = stored.trim().replace(/^(?:\$|\\\()\s*|\s*(?:\$|\\\))$/g, "");
-  return (
-    // "1", "11", "II only": a level line makes another sign of them
-    /^(?:[-−]\s?\d.{0,12}|\d|11+|[IVX]{1,3}(?: only|(?:,? and)? [IVX].{0,14})?)$/.test(words) ||
-    (printedLength(words) < 40 &&
-      (/\\d?frac|[\p{L}\d)}²³]\s?\/\s?[\p{L}\d(]/u.test(words) ||
-        /[=<>≤≥]|\\[lg]eq?\b|(?:^|[^\p{L}]|(?<!\p{L})[a-z])[-−]\s?[\d.a-z\\(]/u.test(words)) &&
-      !/\p{L}{4}/u.test(withoutCommands(words)))
-  );
-};
-
-/** "II only" is Roman numerals; "V(t) = 240" is a function named V. */
-export const startsWithNumeral = (choice: string): boolean => /^[IVX]+\b(?!\s*\()/.test(choice);
 
 /** A choice that is math from end to end, and short: a piece of it alone would read as the whole ("A 5x"). */
 export function shortMath(choice: string, most = 30): boolean {
