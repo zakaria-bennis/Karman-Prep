@@ -29,6 +29,7 @@
 import {
   PRO_CARD_LINE,
   PRO_FREE,
+  PRO_MAX_GAIN,
   PRO_REMEDY,
   PRO_STEPS,
   PRO_TARGETS,
@@ -277,6 +278,7 @@ form home: Back to the home page
 ## 51 Guarantee: opening
 headline: ${UP_TO.private}, or your money back
 text: If your score doesn't go up as much as your planned guarantee, you get your money back.
+pro headline: Up to +${PRO_MAX_GAIN} points, or ${PRO_FREE}
 pro text: If your score doesn't go up as much as your planned guarantee, you get ${PRO_FREE} of ${PRO.name} on us.
 button: See the plans
 
@@ -295,6 +297,8 @@ pro note: The free plan has no guarantee, and neither does ${GP.name} from a sch
 
 ## 55 Guarantee: both sides, in the open
 sides: How the guarantee works
+pro we do: Count your student's days on ${PRO.name}, the Daily 10 and the exams in the portal | Adaptive daily quizzes based on their weaknesses | ${W(QB.proTests)} full-length practice tests | A live workshop every week | A parent portal that is always open
+pro you do: Stay on ${PRO.name} for ${PG.windowDays} days straight | Finish the Daily 10 on at least ${PG.dailyTenDays} of those days | Take ${PG.fullExams} full-length exams in the portal | Take the SAT after the ${PG.windowDays} days
 headline: Check where the guarantee stands on any day
 text: Nothing about it is hidden, and parents are always in the loop through their portal.
 points: In your parent portal = You can see classes attended, homework completed and full-length exams taken, next to what the guarantee requires. | Updates sent by email = The same numbers come to your inbox, so you're never out of the loop. | No surprises = If your student falls behind on the guarantee, you hear it from us first, while there is still time to catch up.
@@ -304,7 +308,7 @@ message: Wyatt missed a class this week. He can make it up at the next workshop,
 ## 56 Guarantee: claim
 headline: How to claim it
 switch: Which plan = Cohort and Private = ${PRO.name}
-steps: Send the starting score = Before the first class, upload your student's official SAT score report in the portal. No SAT yet? They take our placement exam, a full-length practice SAT in the portal. | Go to class and practice = On the cohort, your student attends at least ${G.minClassesAttended} of the ${MP.totalClasses} live classes, takes all ${w(MP.fullLengthTests)} practice tests and does ${G.practicePct}% of the weekly practice. On private tutoring, they attend every session instead. | Send the new score = Within ${G.claimDays} days of the SAT, upload the new score report ${UPLOAD_PLACE}, or email it to ${G.claimEmail}.
+steps: Send the starting score = Before the first class, upload your student's official SAT score report in the portal. No SAT yet? They take our placement exam, a full-length practice SAT in the portal. | Go to class and practice = On the cohort, your student attends at least ${G.minClassesAttended} of the ${MP.totalClasses} live classes, takes all ${w(MP.fullLengthTests)} practice tests and does ${G.practicePct}% of the weekly practice. On private tutoring, they attend every session, take the full-length practice test each week, do at least ${G.practicePct}% of the weekly practice, and take the SAT within ${G.private.satWithinDays} days of the last session. | Send the new score = Within ${G.claimDays} days of the SAT, upload the new score report ${UPLOAD_PLACE}, or email it to ${G.claimEmail}.
 pro steps: ${PRO_CLAIM}
 scenes: Day 1 | of ${PG.windowDays} days | New score
 note: The guarantee covers a student's first Karman program, paid in full or with every installment on time. A ${G.topScore} always counts as reaching the score. Nothing is taken out of a refund.

@@ -68,7 +68,11 @@ export function ScoreWheel({
       // a trackpad pinch arrives as a wheel with Control: it still zooms the page
       if (e.ctrlKey) return;
       e.preventDefault();
-      window.scrollBy(0, e.deltaY * (e.deltaMode === 1 ? LINE_PX : 1));
+      // at once: the site scrolls smoothly by default, and an ease per wheel tick lags behind the hand
+      window.scrollBy({
+        top: e.deltaY * (e.deltaMode === 1 ? LINE_PX : 1),
+        behavior: "instant",
+      });
     };
     el.addEventListener("wheel", pass, { passive: false });
     // a turned phone or a resized window changes the rows' height: the score in the middle stays there
@@ -131,6 +135,12 @@ export function ScoreWheel({
     const d = drag.current;
     const el = e.currentTarget;
     if (!d) return;
+    // let go outside the wheel before the drag had caught the pointer: no "up" ever came
+    if (!(e.buttons & 1)) {
+      drag.current = null;
+      delete el.dataset.drag;
+      return;
+    }
     if (!d.moved && Math.abs(e.clientY - d.y) < PRESS_PX) return;
     if (!d.moved) {
       d.moved = true;

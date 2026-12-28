@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   GUARANTEE,
   PRO_GUARANTEE,
+  PRO_GUARANTEE_EARLIER,
   PRO_NO_TARGET_FROM,
   guaranteedGain,
   proGuaranteedGain,
@@ -18,6 +19,7 @@ import {
 } from "./rules";
 import {
   PRO_CARD_LINE,
+  PRO_EARLIER_CLAIM,
   PRO_FREE,
   PRO_ONE_LINE,
   PRO_REMEDY,
@@ -43,6 +45,34 @@ const worked = (today: string): ProFacts => ({
   today,
 });
 
+describe("a student who started before the rules changed", () => {
+  const { until, dailyTenDays, fullExams } = PRO_GUARANTEE_EARLIER;
+  const before = addDays(until, -1);
+  /** The earlier counts, met exactly, on the last day. */
+  const facts = (from: string): ProFacts => ({
+    dailyTenDays: days(dailyTenDays, from),
+    examDays: days(fullExams, from),
+    today: windowOf(from).lastDay,
+  });
+
+  it("is judged by the rules they started with, to the end", () => {
+    const s = standingOf(start({ startDay: before }), facts(before));
+    expect(s).toMatchObject({ phase: "ready", earlier: true });
+    expect(s.items.map((i) => i.of)).toEqual([PRO_GUARANTEE.windowDays, 60, 8]);
+  });
+
+  it("the same work from the day of the change on is not enough", () => {
+    const s = standingOf(start({ startDay: until }), facts(until));
+    expect(s).toMatchObject({ phase: "working", earlier: false });
+    expect(s.items.map((i) => i.of)).toEqual([PRO_GUARANTEE.windowDays, 75, 10]);
+  });
+
+  it("is told both things they may choose", () => {
+    expect(PRO_EARLIER_CLAIM.owed).toMatch(/payments for those 90 days back, or 3 more months/);
+    expect(JSON.stringify(PRO_EARLIER_CLAIM)).not.toMatch(/promis/i);
+  });
+});
+
 describe("the Pro targets", () => {
   it("are what offer.ts says, and nothing from the high start", () => {
     expect(proGuaranteedGain(900)).toBe(PRO_GUARANTEE.bands[0].gain);
@@ -50,6 +80,12 @@ describe("the Pro targets", () => {
     expect(proGuaranteedGain(PRO_GUARANTEE.bands[0].upTo + 10)).toBe(PRO_GUARANTEE.bands[1].gain);
     expect(proGuaranteedGain(PRO_NO_TARGET_FROM)).toBeNull();
     expect(proGuaranteedGain(PRO_NO_TARGET_FROM - 10)).toBe(PRO_GUARANTEE.bands[1].gain);
+  });
+
+  it("begin on the same day in the steps and in the Terms", () => {
+    // a report we could not read starts the days when an admin accepts it (store.ts lockStartFromReport)
+    expect(PRO_REQUIREMENTS[0]).toContain("the day we accept it");
+    expect(PRO_TERMS.content).toContain("beginning the day we accept that report");
   });
 
   it("stay below the Cohort's at every starting score", () => {
@@ -207,6 +243,6 @@ describe("the words", () => {
   });
 
   it("say what the days are before saying when they start", () => {
-    expect(PRO_REQUIREMENTS[0]).toMatch(/runs for 90 days, and the day you upload it is day 1/);
+    expect(PRO_REQUIREMENTS[0]).toMatch(/runs for 90 days, and day 1 is the day we accept it/);
   });
 });

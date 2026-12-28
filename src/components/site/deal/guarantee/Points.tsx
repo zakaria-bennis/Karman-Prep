@@ -8,7 +8,7 @@ import { MonthArt, NoodlesArt, StoolArt } from "./back-art";
 import { PLANS, useChoice, type Plan } from "./choice";
 
 export interface PointsWords {
-  headline: string;
+  headline: Record<"taught" | "pro", string>;
   lede: Record<"taught" | "pro", string>;
   /** "Starting SAT score", then the three plans. */
   columns: string[];
@@ -30,7 +30,7 @@ export function Points({ words: w }: { words: PointsWords }) {
   return (
     <>
       <div className="gq-say">
-        <h1>{w.headline}</h1>
+        <h1>{pro ? w.headline.pro : w.headline.taught}</h1>
         <p className="lede" aria-live="polite">
           {pro ? w.lede.pro : w.lede.taught}
         </p>

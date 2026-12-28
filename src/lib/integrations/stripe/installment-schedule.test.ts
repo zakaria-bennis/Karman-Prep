@@ -30,6 +30,7 @@ vi.mock("./cohort-installments", () => ({
   cohortStartDate: () => null,
 }));
 
+import { NOT_RUNNING } from "@/lib/marketing/offer";
 import { scheduleCohortInstallments } from "./installment-schedule";
 
 const session = {
@@ -49,4 +50,13 @@ it("makes the schedule once; the same checkout again gets the same schedule back
   const again = await scheduleCohortInstallments(session);
   expect(again).toBe(first);
   expect(s.create).toHaveBeenCalledOnce();
+});
+
+it("schedules nothing for a class that does not run", async () => {
+  const withdrawn = {
+    ...(session as object),
+    metadata: { reservationId: "r1", term: "installments", programId: NOT_RUNNING[0] },
+  } as never;
+  expect(await scheduleCohortInstallments(withdrawn)).toBeNull();
+  expect(s.create).not.toHaveBeenCalled();
 });

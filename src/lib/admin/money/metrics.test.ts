@@ -1,4 +1,4 @@
-import { NEXT_PROGRAMS } from "@/lib/marketing/offer";
+import { NEXT_PROGRAMS, NOT_RUNNING } from "@/lib/marketing/offer";
 import { describe, expect, it } from "vitest";
 import { FIRST_COHORT, MARCH_PROGRAM, PRO_PLAN, TUTOR_AFFILIATE_PLAN } from "@/lib/marketing/offer";
 import { isRenewingPlan, monthlyValue, paymentFor, planBreakdown, renewingMrr } from "./economics";
@@ -171,8 +171,8 @@ describe("cohort deposits vs paid in full vs instalments", () => {
     const dates = installmentDates(Date.parse("2026-11-01T15:00:00Z"));
     expect(dates.map((d) => new Date(d).toISOString().slice(0, 10))).toEqual([
       FIRST_COHORT.startDate,
-      "2027-04-01",
-      "2027-05-01",
+      "2027-03-15",
+      "2027-03-29",
     ]);
     // Once all three are due, the seat has paid the full price.
     const later = purchaseCharges(seat("installments"), Date.parse("2027-06-01T00:00:00Z"));
@@ -181,6 +181,13 @@ describe("cohort deposits vs paid in full vs instalments", () => {
   it("starts a seat bought after the first registration closed when the next cohort starts", () => {
     const [first] = installmentDates(Date.parse("2027-02-25T15:00:00Z"));
     expect(new Date(first).toISOString().slice(0, 10)).toBe(NEXT_PROGRAMS[1].startDate);
+  });
+
+  it("dates a seat by its own class, and expects nothing more for one that does not run", () => {
+    const bought = Date.parse("2026-11-01T15:00:00Z");
+    const [first] = installmentDates(bought, NEXT_PROGRAMS[1].id);
+    expect(new Date(first).toISOString().slice(0, 10)).toBe(NEXT_PROGRAMS[1].startDate);
+    expect(installmentDates(bought, NOT_RUNNING[0])).toEqual([]);
   });
 
   it("charges a full seat once, and marks a seat with no recorded option as booked", () => {

@@ -29,7 +29,8 @@ import {
 import ReportVerdict from "./ReportVerdict";
 import ProClaimDecision from "./ProClaimDecision";
 import { adminClaims } from "@/lib/pro-guarantee/store";
-import { PRO_FREE, PRO_WORDS } from "@/lib/pro-guarantee/words";
+import { PRO_GUARANTEE_EARLIER as EARLIER, proRulesFor } from "@/lib/marketing/offer";
+import { PRO_FREE, PRO_WORDS, sayDay } from "@/lib/pro-guarantee/words";
 
 export const metadata: Metadata = { title: "Claims | Karman admin" };
 export const dynamic = "force-dynamic";
@@ -204,7 +205,8 @@ export default async function ClaimsPage({
           <p className={ui.note}>
             A claim is saved only when the portal&rsquo;s counts were all met and the final score
             missed the target. Check both score reports (Score reports tab), then approve it or
-            refuse it with the reason. Approving adds {PRO_FREE} of Pro. No money goes back.
+            refuse it with the reason. Approving adds {PRO_FREE} of Pro. No money goes back, except
+            to a student who started before {sayDay(EARLIER.until)} and chooses it.
           </p>
           {proClaims.length === 0 ? (
             <Empty title="No Pro claims yet">
@@ -225,6 +227,7 @@ export default async function ClaimsPage({
                         `${c.startScore} to ${c.finalScore} (target ${c.target ?? "none"})`,
                         ...c.items.map((i) => `${PRO_WORDS.items[i.key]} ${i.count} of ${i.of}`),
                         `started ${day(c.startDay)}`,
+                        c.remedy === "refund" ? "money back" : null,
                         `sent ${day(c.sentAt)}`,
                         c.reason,
                       ]
@@ -239,6 +242,8 @@ export default async function ClaimsPage({
                         <ProClaimDecision
                           id={c.id}
                           who={c.studentName ?? c.email ?? "this student"}
+                          earlier={proRulesFor(c.startDay).earlier}
+                          paid={c.paid && { ...c.paid, through: day(c.paid.through) }}
                         />
                       </li>
                     )}

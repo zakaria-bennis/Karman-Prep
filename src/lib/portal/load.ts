@@ -572,6 +572,7 @@ export async function loadPortalData(
                 account: rows.account,
                 runs: rows.runs,
                 answers: byAccount.planAnswers,
+                guarantee: byAccount.proGuarantee,
               },
               nowMs
             ).then((made) => (ctx.taughtUnread || levelsUnkept ? { ...made, failed: true } : made))

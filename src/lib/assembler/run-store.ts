@@ -119,14 +119,15 @@ export async function latestFinishedRun(
 export async function findOpenRun(
   studentId: string,
   kind: RunKind,
-  scope: string
+  /** Its scope, or every name that scope has had (play/scopes-before.ts). */
+  scope: string | readonly string[]
 ): Promise<RunRecord | null> {
   const { data, error } = await db()
     .from("quiz_runs")
     .select(RUN_COLUMNS)
     .eq("student_id", studentId)
     .eq("kind", kind)
-    .eq("scope", scope)
+    .in("scope", typeof scope === "string" ? [scope] : [...scope])
     .is("completed_at", null)
     .order("started_at", { ascending: false })
     .limit(1);

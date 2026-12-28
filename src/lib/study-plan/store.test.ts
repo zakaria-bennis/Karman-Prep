@@ -58,7 +58,11 @@ const quiz = (n: number, over: Record<string, unknown> = {}) => ({
   answered_at: `2026-12-2${n}T18:00:00Z`,
   ...over,
 });
-const load = (own = true, over: Partial<Parameters<typeof loadStudyPlan>[1]> = {}) =>
+const load = (
+  own = true,
+  over: Partial<Parameters<typeof loadStudyPlan>[1]> = {},
+  guarantee: PlanReads["guarantee"] = null
+) =>
   loadStudyPlan(
     db,
     {
@@ -86,6 +90,7 @@ const load = (own = true, over: Partial<Parameters<typeof loadStudyPlan>[1]> = {
         quiz: Promise.resolve((rows.quiz_run_responses ?? []) as QuizRow[]),
         exam: Promise.resolve((rows.exam_responses ?? []) as ExamRow[]),
       }),
+      guarantee,
     },
     NOW
   );
@@ -326,5 +331,22 @@ describe("the exam on the plan", () => {
     );
     expect(plan.failed).toBe(true);
     expect(plan.plan).toMatchObject({ examDue: null, examForm: null });
+  });
+
+  it("paces the exams for a student working toward the Pro guarantee, and no one else", async () => {
+    const view = (phase: string) =>
+      Promise.resolve({
+        standing: {
+          phase,
+          startDay: "2026-12-01",
+          lastDay: "2027-02-28",
+          items: [{ key: "exams", count: 1, of: 10, done: false }],
+        },
+      } as unknown as Awaited<NonNullable<PlanReads["guarantee"]>>);
+    const taken = { exams: [{ ...sat(99), completed_at: "2026-12-26T18:00:00Z" }] };
+    // every second Saturday for anyone; the next one while ten are needed by February 28
+    expect((await load(true, taken)).plan?.examDue).toBe("2027-01-09");
+    expect((await load(true, taken, view("working"))).plan?.examDue).toBe("2027-01-02");
+    expect((await load(true, taken, view("lapsed"))).plan?.examDue).toBe("2027-01-09");
   });
 });

@@ -144,6 +144,17 @@ describe("the guarantee page", () => {
     }
   });
 
+  it("names everything a private student does, as the Terms do", () => {
+    const steps = section(56).steps;
+    const ours = steps.slice(steps.indexOf("On private tutoring"));
+    // offer.ts, GUARANTEE.private.requirements: sessions, tests, practice, the SAT
+    expect(G.private.requirements).toHaveLength(4);
+    expect(ours).toContain("attend every session");
+    expect(ours).toContain("full-length practice test each week");
+    expect(ours).toContain(`${G.practicePct}% of the weekly practice`);
+    expect(ours).toContain(`within ${G.private.satWithinDays} days of the last session`);
+  });
+
   it("acts out one picture for every step", () => {
     expect(pairs(section(56).steps)).toHaveLength(3);
     expect(pairs(section(56)["pro steps"])).toHaveLength(5);

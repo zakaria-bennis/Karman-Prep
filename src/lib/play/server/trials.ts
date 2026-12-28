@@ -24,6 +24,7 @@ import {
   trialTimeIsUp,
 } from "@/lib/assembler/time-trial-run";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { scopesBefore } from "../scopes-before";
 import { currentSkillId, SKILLS72 } from "@/lib/skills/ids72";
 import { createAdminClient } from "@/lib/supabase/server";
 import { stableHash } from "@/lib/catalog-practice/picker";
@@ -92,7 +93,7 @@ export async function trialStanding(
 ): Promise<{ start: TrialStart; open: boolean; questions: number; seconds: number }> {
   const key = keyOf(scope);
   const [open, standing, answers] = await Promise.all([
-    findOpenRun(clerkId, "time-trial", key),
+    findOpenRun(clerkId, "time-trial", scopesBefore(key)),
     standingOf(clerkId, scope),
     loadBaselineAnswers(clerkId, scope.kind !== "section").catch(() => []),
   ]);
@@ -142,7 +143,7 @@ export async function startTrial(
   // everything the round needs that does not wait on the plan is read beside the open run
   // (speed pass, 2026-12-03); the open run still wins, and the plan's limit is met only after it
   const early = <T>(read: Promise<T>): Promise<T> => (read.catch(() => undefined), read);
-  const openRead = findOpenRun(clerkId, "time-trial", key);
+  const openRead = findOpenRun(clerkId, "time-trial", scopesBefore(key));
   const accessRead = early(loadQuizAccess(clerkId));
   const heard = early(answeredInRuns(clerkId));
   const standingRead = early(standingOf(clerkId, scope));

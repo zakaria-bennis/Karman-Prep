@@ -293,6 +293,30 @@ const rows: Row[] = [
   ],
   [
     "student",
+    "People and plan",
+    "claim-approved",
+    "Their Pro guarantee claim is approved",
+    "pro-guarantee/tell.ts",
+    student.claimApproved({
+      first: "Maya",
+      gives: "You get one free month of Pro on us, from Friday, January 8.",
+      url: URL,
+    }),
+  ],
+  [
+    "student",
+    "People and plan",
+    "claim-refused",
+    "Their Pro guarantee claim is refused",
+    "pro-guarantee/tell.ts",
+    student.claimRefused({
+      first: "Maya",
+      reason: "The name on the score report is not yours.",
+      url: URL,
+    }),
+  ],
+  [
+    "student",
     "Sessions",
     "reminder",
     "The afternoon before a session",

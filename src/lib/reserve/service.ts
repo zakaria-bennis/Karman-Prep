@@ -33,7 +33,8 @@ import {
   tellParents,
   welcomeFamily,
 } from "./notify";
-import { UNDECIDED, allPrograms, seatSale } from "./programs";
+import { tellNotRunning } from "./not-running";
+import { UNDECIDED, allPrograms, notRunning, seatSale } from "./programs";
 import { isSeatParent, seatPayPath } from "./pay-path";
 import type { Buyer, Reservation } from "./types";
 import { savedTestDate, testDateOpen } from "@/lib/dates/test-day";
@@ -290,6 +291,7 @@ export async function settleReservation(
     // (review follow-up, 2026-12-08): the founder hears so, as for a seat bought signed in
     const sat = allPrograms().find((p) => p.id === r.program_id)?.satDate;
     const late = bank && !!sat && !testDateOpen(sat, landedAt ? landedAt * 1000 : Date.now());
+    if (notRunning(r.program_id)) return tellNotRunning(r, paid);
     await tellFounder(
       `SALE: cohort seat${deposit ? " deposit" : ""}${paid ? `, ${paid}` : ""}, ${r.student_first_name}`,
       [

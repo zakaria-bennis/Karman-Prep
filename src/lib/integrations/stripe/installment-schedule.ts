@@ -8,13 +8,17 @@
 
 import type Stripe from "stripe";
 import { MARCH_PROGRAM } from "@/lib/marketing/offer";
+import { notRunning } from "@/lib/reserve/programs";
 import { getCheckoutPrice, stripe } from "./client";
 import { cohortBillingAnchor, cohortStartDate } from "./cohort-installments";
 import { cohortInstallmentSpecs } from "./prices";
 
+/** The schedule's id; null for a seat in a class that does not run, which is charged nothing more (the
+ *  founder is told by settleReservation, reserve/service.ts). */
 export async function scheduleCohortInstallments(
   session: Stripe.Checkout.Session
-): Promise<string> {
+): Promise<string | null> {
+  if (notRunning(session.metadata?.programId)) return null;
   const customer = typeof session.customer === "string" ? session.customer : session.customer?.id;
   const paymentIntentId =
     typeof session.payment_intent === "string"
@@ -39,12 +43,15 @@ export async function scheduleCohortInstallments(
   // on the schedule and on the subscription it makes, so each installment's invoice says which
   // deposit (and so which Cohort plan) it belongs to: billing/stripe-events.ts pauses and resumes it
   const metadata = { ...(session.metadata ?? {}), checkout_session: session.id };
+  // the day they paid, not the day this message came
+  const paidOn = session.created ? new Date(session.created * 1000) : new Date();
   const schedule = await stripe.subscriptionSchedules.create(
     {
       customer,
       // the family's own cohort: a May or June seat is not charged on the March cohort's dates
       start_date:
-        cohortBillingAnchor(new Date(), cohortStartDate(session.metadata?.programId)) ?? "now",
+        cohortBillingAnchor(new Date(), cohortStartDate(session.metadata?.programId, paidOn)) ??
+        "now",
       end_behavior: "cancel",
       default_settings: { default_payment_method: paymentMethod },
       phases: [

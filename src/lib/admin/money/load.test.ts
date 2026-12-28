@@ -50,6 +50,7 @@ function client() {
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: client }));
 vi.mock("@/lib/school/db", () => ({ untypedAdmin: client }));
 
+import { MARCH_PROGRAM, NEXT_PROGRAMS } from "@/lib/marketing/offer";
 import { holdsAt, ledger } from "./ledger";
 import { loadRevenueInput, loadRevenueOrNull } from "./load";
 import { cohortPayments } from "./metrics";
@@ -150,6 +151,56 @@ describe("a sale refunded in full", () => {
     db.tables.plan_grants = [bought({ plan_id: "cohort" })];
     db.tables.refunds = [];
     expect(await net()).toEqual({ sales: 0, net: 0 });
+  });
+});
+
+describe("a Cohort seat paid by deposit", () => {
+  const NOW = Date.parse("2026-12-30T12:00:00Z");
+  const [first] = NEXT_PROGRAMS;
+  const seat = (over: Record<string, unknown> = {}) => ({
+    id: "r1",
+    stripe_checkout_session_id: "cs_1",
+    program_id: first.id,
+    payment_option: "installments",
+    paid_at: "2026-12-28T12:00:00Z",
+    ...over,
+  });
+  beforeEach(() => {
+    db.tables.subscriptions = [];
+    db.tables.plan_grants = [
+      {
+        id: "g1",
+        user_id: "user_1",
+        plan_id: "cohort",
+        source: "purchase",
+        source_ref: "cs_1",
+        // the student took up the seat a day after it was paid
+        created_at: "2026-12-29T00:00:00Z",
+        expires_at: null,
+        revoked_at: null,
+      },
+    ];
+  });
+
+  it("counts the deposit only, and lists the three payments still to come", async () => {
+    db.tables.seat_reservations = [seat()];
+    const { purchases, subs } = await loadRevenueInput(NOW);
+    expect(purchases[0]).toMatchObject({
+      payment: "installments",
+      programId: first.id,
+      createdAt: "2026-12-28T12:00:00Z",
+    });
+    const sales = ledger(subs, purchases, NOW).reduce((n, c) => n + c.amount, 0);
+    expect(sales).toBe(MARCH_PROGRAM.depositAmount);
+    const { count, amount } = MARCH_PROGRAM.installments;
+    const summary = cohortPayments(purchases, NOW);
+    expect(summary).toMatchObject({ onInstallments: 1, scheduled: count * amount });
+    expect(summary.upcoming[0].at.slice(0, 10)).toBe(first.startDate);
+  });
+
+  it("stays not recorded when no reservation names its checkout", async () => {
+    db.tables.seat_reservations = [seat({ stripe_checkout_session_id: "cs_other" })];
+    expect((await loadRevenueInput(NOW)).purchases[0].payment).toBeNull();
   });
 });
 

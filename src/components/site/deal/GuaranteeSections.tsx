@@ -7,7 +7,6 @@
 // offer.ts. Styles: guarantee.css, guarantee-walk.css.
 import { Btn } from "@/components/site/parts";
 import { ROUTES } from "@/components/site/routes";
-import { Tick } from "@/components/site/company/parts";
 import {
   GUARANTEE as G,
   PRO_GUARANTEE as PG,
@@ -20,6 +19,7 @@ import { ClaimWalk } from "./guarantee/ClaimWalk";
 import { PlanChoice } from "./guarantee/choice";
 import { Points } from "./guarantee/Points";
 import type { SceneName } from "./guarantee/scenes";
+import { Sides } from "./guarantee/Sides";
 import { BOARD, EmailArt, MessageArt, PortalArt } from "./guarantee/seen-art";
 
 /** One line of the points table: the starting scores, then what each plan guarantees (null: nothing). */
@@ -64,7 +64,7 @@ export default function GuaranteeSections() {
         <div className="pg-in gq-open">
           <Points
             words={{
-              headline: open.headline,
+              headline: { taught: open.headline, pro: open["pro headline"] },
               lede: { taught: open.text, pro: open["pro text"] },
               columns: list(points.columns),
               rows: pointRows(),
@@ -88,26 +88,16 @@ export default function GuaranteeSections() {
         <div className="mist" aria-hidden="true" />
         <div className="pg-in co-in gq-stack rv">
           <h2 id="sides-h">{seen.sides}</h2>
-          <div className="gq-card gq-sides">
-            {(
-              [
-                [home["we do title"], home["we do"]],
-                [home["you do title"], home["you do"]],
-              ] as const
-            ).map(([title, items]) => (
-              <div key={title}>
-                <h3>{title}</h3>
-                <ul>
-                  {list(items).map((x) => (
-                    <li key={x}>
-                      <Tick />
-                      {x}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
+          <Sides
+            taught={[
+              [home["we do title"], list(home["we do"])],
+              [home["you do title"], list(home["you do"])],
+            ]}
+            pro={[
+              [home["we do title"], list(seen["pro we do"])],
+              [home["you do title"], list(seen["pro you do"])],
+            ]}
+          />
         </div>
       </section>
 

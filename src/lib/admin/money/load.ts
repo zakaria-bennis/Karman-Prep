@@ -5,12 +5,13 @@
 // snapshots. Server only (service-role client). Made-up accounts are
 // left out of all of it (./made-up.ts).
 //
-// Not in Supabase today, so null here: whether a Cohort seat was
-// paid in full or on the deposit plan (see the page's setup note).
+// Whether a Cohort seat was paid in full or on the deposit plan, and which class it is in, are
+// read from its reservation. A seat with none (given by hand) stays not recorded.
 // ============================================================
 
 import "server-only";
 import { NOT_ERASED } from "@/lib/account/erased";
+import { COHORT_PAYMENT_OPTIONS } from "@/lib/integrations/stripe/cohort-installments";
 import { untypedAdmin } from "@/lib/school/db";
 import { createAdminClient } from "@/lib/supabase/server";
 import { ReadFailed, readAll } from "@/lib/db/read-all";
@@ -34,9 +35,17 @@ type GrantRow = {
   user_id: string;
   plan_id: string;
   source: string;
+  source_ref: string | null;
   created_at: string;
   expires_at: string | null;
   revoked_at: string | null;
+};
+type SeatRow = {
+  id: string;
+  stripe_checkout_session_id: string | null;
+  program_id: string | null;
+  payment_option: string | null;
+  paid_at: string | null;
 };
 type RefundRow = {
   user_id: string | null;
@@ -111,6 +120,7 @@ export async function loadRevenueInput(now: number): Promise<RevenueInput> {
     isMadeUp,
     allSubs,
     allGrants,
+    paidSeats,
     allRefunds,
     allBookings,
     snapsRes,
@@ -129,9 +139,17 @@ export async function loadRevenueInput(now: number): Promise<RevenueInput> {
     readAll<GrantRow>((f, t) =>
       db
         .from("plan_grants")
-        .select("id, user_id, plan_id, source, created_at, expires_at, revoked_at")
+        .select("id, user_id, plan_id, source, source_ref, created_at, expires_at, revoked_at")
         // one taken back still counts as a sale when it was refunded (refundedCents, below)
         .or("revoked_at.is.null,source.eq.purchase")
+        .order("id")
+        .range(f, t)
+    ),
+    readAll<SeatRow>((f, t) =>
+      db
+        .from("seat_reservations")
+        .select("id, stripe_checkout_session_id, program_id, payment_option, paid_at")
+        .not("paid_at", "is", null)
         .order("id")
         .range(f, t)
     ),
@@ -220,15 +238,27 @@ export async function loadRevenueInput(now: number): Promise<RevenueInput> {
   }));
 
   const idOf = new Map(students.map((s) => [s.clerk_id, s.id]));
+  // a seat's grant names its checkout, or the reservation when it had none (reserve/service.ts)
+  const seatOf = new Map(
+    paidSeats.flatMap((s) => [
+      [`reservation:${s.id}`, s] as const,
+      ...(s.stripe_checkout_session_id ? [[s.stripe_checkout_session_id, s] as const] : []),
+    ])
+  );
+  const optionOf = (s: SeatRow | undefined) =>
+    COHORT_PAYMENT_OPTIONS.find((o) => o === s?.payment_option) ?? null;
   const purchases: RawPurchase[] = realGrants
     .filter((g) => g.source === "purchase")
     .flatMap((g) => {
+      const seat = g.plan_id === "cohort" && g.source_ref ? seatOf.get(g.source_ref) : undefined;
       const sale = {
         userId: g.user_id,
         planId: g.plan_id,
-        createdAt: g.created_at,
+        // the day it was paid: a student may take up the seat, and its plan, days later
+        createdAt: seat?.paid_at ?? g.created_at,
         expiresAt: g.revoked_at ?? g.expires_at,
-        payment: null,
+        payment: optionOf(seat),
+        programId: seat?.program_id ?? null,
       };
       if (!g.revoked_at) return [sale];
       // taken back with no refund near: a Cohort paused for a failed installment, not a refunded sale

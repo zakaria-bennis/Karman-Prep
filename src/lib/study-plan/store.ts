@@ -14,6 +14,7 @@ import {
   examDue,
   packsDone,
   planOpenOnFree,
+  type ExamGoal,
   type Focus,
   type PlanTask,
   type StoredDay,
@@ -23,6 +24,7 @@ import { nextExam } from "@/lib/exams/placement";
 import { currentSkillId, skill72 } from "@/lib/skills/ids72";
 import { notesOf, type NoteRow } from "@/lib/student-memory/store";
 import type { PlanAnswers } from "./answers";
+import type { ProGuaranteeView } from "@/lib/pro-guarantee/store";
 import {
   openingExam,
   studentOf,
@@ -93,7 +95,18 @@ export interface PlanReads {
   }>;
   runs: Promise<readonly PlanRunRow[]>;
   answers: Promise<PlanAnswers>;
+  /** Where the student stands with the Pro guarantee, when the plan is one it could cover. */
+  guarantee?: Promise<ProGuaranteeView | null> | null;
 }
+
+/** The exams the plan must fit in, while the Pro guarantee is running. */
+const examGoalOf = (view: ProGuaranteeView | null | undefined): ExamGoal | null => {
+  const s = view?.standing;
+  const exams = s?.items.find((i) => i.key === "exams");
+  return s?.phase === "working" && s.startDay && s.lastDay && exams
+    ? { startDay: s.startDay, lastDay: s.lastDay, exams: exams.of }
+    : null;
+};
 
 export async function loadStudyPlan(
   db: SupabaseClient,
@@ -121,7 +134,12 @@ export async function loadStudyPlan(
   const base = { classes: [], ...input.done, weeks: null, examOpensOn: null };
   try {
     const since = addDayKey(today, -LOOK_BACK_DAYS);
-    const [account, runRows, read] = await Promise.all([reads.account, reads.runs, reads.answers]);
+    const [account, runRows, read, guarantee] = await Promise.all([
+      reads.account,
+      reads.runs,
+      reads.answers,
+      reads.guarantee,
+    ]);
     const runs = planRuns(runRows, planSince(nowMs));
     const plan = account.study_plans;
     const startedOn = plan?.started_on ?? today;
@@ -204,6 +222,7 @@ export async function loadStudyPlan(
             satDate,
             free: input.free,
             weekday: studyChoice(choice).examDay,
+            goal: examGoalOf(guarantee),
           }),
         examForm: nextExam(input.exams.map((x) => x.form)),
         focus: (focus?.skills ?? []).flatMap((id) => skill72(id)?.name ?? []),

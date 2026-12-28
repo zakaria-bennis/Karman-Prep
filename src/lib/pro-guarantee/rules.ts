@@ -8,7 +8,7 @@
  * last day is day `windowDays`.
  */
 import { z } from "zod";
-import { GUARANTEE, PRO_GUARANTEE, proGuaranteedGain } from "@/lib/marketing/offer";
+import { GUARANTEE, PRO_GUARANTEE, proGuaranteedGain, proRulesFor } from "@/lib/marketing/offer";
 
 const DAY = 86_400_000;
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -47,6 +47,9 @@ export interface ProFacts {
 export const CLAIM_STATUSES = ["submitted", "paid", "refused"] as const;
 export type ClaimStatus = (typeof CLAIM_STATUSES)[number];
 
+export const REMEDIES = ["refund", "pro-months"] as const;
+export type Remedy = (typeof REMEDIES)[number];
+
 export interface ProClaim {
   id: string;
   status: ClaimStatus;
@@ -55,6 +58,8 @@ export interface ProClaim {
   decidedAt: string | null;
   /** The reason an admin recorded, shown to the family when refused. */
   reason: string | null;
+  /** What it gives. "refund" only for a student who started under the earlier rules. */
+  remedy?: Remedy;
 }
 
 export type ItemKey = "pro" | "daily" | "exams";
@@ -101,6 +106,8 @@ export interface Standing {
   proEndedDay: string | null;
   items: Item[];
   claim: ProClaim | null;
+  /** The days began under the earlier rules (offer.ts PRO_GUARANTEE_EARLIER), which they keep. */
+  earlier?: boolean;
 }
 
 const EMPTY_ITEMS: Item[] = [
@@ -138,6 +145,7 @@ export function standingOf(
   claim: ProClaim | null = null
 ): Standing {
   const { lastDay } = windowOf(start.startDay);
+  const rules = proRulesFor(start.startDay);
   const satBy = start.proEndedDay
     ? addDays(start.proEndedDay, PRO_GUARANTEE.satAfterProDays)
     : null;
@@ -162,15 +170,15 @@ export function standingOf(
     },
     {
       key: "daily",
-      count: Math.min(daily, PRO_GUARANTEE.dailyTenDays),
-      of: PRO_GUARANTEE.dailyTenDays,
-      done: daily >= PRO_GUARANTEE.dailyTenDays,
+      count: Math.min(daily, rules.dailyTenDays),
+      of: rules.dailyTenDays,
+      done: daily >= rules.dailyTenDays,
     },
     {
       key: "exams",
-      count: Math.min(exams, PRO_GUARANTEE.fullExams),
-      of: PRO_GUARANTEE.fullExams,
-      done: exams >= PRO_GUARANTEE.fullExams,
+      count: Math.min(exams, rules.fullExams),
+      of: rules.fullExams,
+      done: exams >= rules.fullExams,
     },
   ];
   const over = facts.today > lastDay;
@@ -200,6 +208,7 @@ export function standingOf(
     proEndedDay: start.proEndedDay,
     items,
     claim,
+    earlier: rules.earlier,
   };
 }
 
@@ -264,6 +273,8 @@ export const decisionSchema = z.discriminatedUnion("decision", [
       id: z.string().uuid(),
       decision: z.literal("paid"),
       reason: z.string().trim().max(1000).optional(),
+      /** Which of the two the family chose, for a student who started under the earlier rules. */
+      remedy: z.enum(REMEDIES).optional(),
     })
     .strict(),
   z
