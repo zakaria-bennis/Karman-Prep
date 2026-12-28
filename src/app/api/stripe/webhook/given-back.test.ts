@@ -61,6 +61,7 @@ const send = async () =>
 
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.stubEnv("STRIPE_WEBHOOK_SECRET", "synthetic-not-a-secret");
   vi.spyOn(console, "error").mockImplementation(() => {});
   m.charge = { refunded: false, disputed: false };
   m.retrieve.mockImplementation(async () => ({ latest_charge: m.charge }));

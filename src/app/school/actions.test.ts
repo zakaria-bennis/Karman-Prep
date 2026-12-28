@@ -32,12 +32,15 @@ const myClass = {
   createdAt: "",
 };
 
+/** More classes the caller sees (a test sets them). */
+const more: (typeof myClass)[] = [];
+
 const VIEWING_AS = "You're viewing as someone else, so nothing can be changed.";
 vi.mock("@/lib/school/access", () => ({
   VIEWING_AS,
   requireSchoolContext: vi.fn(async () => ctx()),
   classForMember: vi.fn(async (_c: unknown, id: string) => (id === MINE ? myClass : null)),
-  visibleClasses: vi.fn(async () => [myClass]),
+  visibleClasses: vi.fn(async () => [myClass, ...more]),
 }));
 
 /** Every write that reaches the database is recorded; reads answer from `rows`. */
@@ -194,7 +197,7 @@ describe("a teacher's class actions refuse other classes", () => {
 });
 
 describe("bad input is refused before any write", () => {
-  it("a skill that is not one of the 72, a missing Domain, a date out of range", async () => {
+  it("a skill that is not on the list, a missing Domain, a date out of range", async () => {
     const base = { classIds: [MINE], dueOn: SOON };
     expect(
       (await actions.assignWork({ ...base, kind: "skill_practice", targetId: "nope" })).ok
@@ -238,6 +241,20 @@ describe("bad input is refused before any write", () => {
     });
     expect(r.ok).toBe(true);
     expect(writes).toEqual([{ table: "school_assignments", op: "insert" }]);
+  });
+  it("assigns to every class of a big school at once, and says so in words past the limit", async () => {
+    const id = (n: number) => `55555555-5555-4555-8555-${String(n).padStart(12, "0")}`;
+    const to = (n: number) =>
+      actions.assignWork({
+        classIds: Array.from({ length: n }, (_, i) => id(i)),
+        kind: "skill_practice",
+        targetId: "m-linear-functions",
+        dueOn: new Date(Date.now() + 5 * 86400000).toISOString().slice(0, 10),
+      });
+    more.push(...Array.from({ length: 36 }, (_, i) => ({ ...myClass, id: id(i) })));
+    expect((await to(36)).ok).toBe(true);
+    more.length = 0;
+    expect(await to(201)).toEqual({ ok: false, message: "Pick fewer classes." });
   });
 });
 
@@ -326,6 +343,13 @@ describe("admin actions stay inside the school", () => {
   });
   it("sends an admin to Stripe", async () => {
     await expect(admin.startRenewal()).rejects.toThrow("NEXT_REDIRECT");
+    // unless the school has a renewal running already
+    const { renewalCheckoutUrl } = await import("@/lib/school/billing");
+    vi.mocked(renewalCheckoutUrl).mockResolvedValueOnce(null);
+    expect(await admin.startRenewal()).toEqual({
+      ok: false,
+      message: "Your renewal is already set up. Reload this page to see it.",
+    });
   });
 });
 

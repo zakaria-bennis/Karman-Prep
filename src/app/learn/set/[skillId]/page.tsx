@@ -62,7 +62,7 @@ export default async function PracticeSetPage({ params, searchParams }: Params) 
       subject={skill.subject}
       level={level}
       questions={PRACTICE_SET_SIZE}
-      exitHref={`/learn/${skill.subject}`}
+      exitHref="/dashboard/student?page=library"
       lessonHref={lesson ? `/learn/${skill.subject}/${lesson.id}` : null}
     />
   );

@@ -86,9 +86,9 @@ type ChangeRow = {
  *  exist", and that is a real fault. */
 const missingTable = (e: { code?: string }) => e.code === "42P01" || e.code === "PGRST205";
 
-/** A read's rows. Any other failure: the Schedule page reads it as empty, but a booking, cancel or
- *  move is refused (`strict`), since an empty ledger means every hour free and the late pass unused
- *  (reliability sweep, 2026-12-09). */
+/** A read's rows. Any other failure: an email's hours read it as empty, but the Schedule page says it didn't
+ *  load, and a booking, cancel or move is refused (`strict`), since an empty ledger means every hour free and
+ *  the late pass unused (reliability sweep, 2026-12-09). */
 const rows = <T>(
   r: { data: unknown; error: { message: string; code?: string } | null },
   what: string,
@@ -121,7 +121,7 @@ export async function loadStudentBookings(
   db: SupabaseClient,
   who: { studentUuid: string; clerkId: string; pack: Pack },
   now: number,
-  /** For a decision (book, cancel, move): a failed read throws instead of reading as empty. */
+  /** For a decision (book, cancel, move) and the Schedule: a failed read throws instead of reading as empty. */
   { strict = false }: { strict?: boolean } = {}
 ): Promise<StudentBookings> {
   const nowIso = new Date(now).toISOString();
@@ -316,4 +316,26 @@ export async function ownTutor(
     uuid: row.id,
     eventTypeId: row.cal_event_type_id == null ? null : String(row.cal_event_type_id),
   };
+}
+
+/** The Cal.com event types of the tutors a student is with now. Free times are shown for these alone:
+ *  the number in the request is not passed to Cal.com as sent, so one student cannot read the calendar
+ *  of a tutor who is not theirs (found 2026-12-27). */
+export async function ownTutorEventTypes(
+  db: SupabaseClient,
+  studentUuid: string
+): Promise<Set<string>> {
+  const { data: links } = await db
+    .from("tutor_assignments")
+    .select("tutor_user_id")
+    .eq("student_user_id", studentUuid)
+    .is("ended_at", null);
+  const tutorIds = ((links ?? []) as Array<{ tutor_user_id: string }>).map((l) => l.tutor_user_id);
+  if (tutorIds.length === 0) return new Set();
+  const { data: tutors } = await db.from("users").select("cal_event_type_id").in("id", tutorIds);
+  return new Set(
+    ((tutors ?? []) as Array<{ cal_event_type_id: string | number | null }>)
+      .filter((t) => t.cal_event_type_id != null)
+      .map((t) => String(t.cal_event_type_id))
+  );
 }

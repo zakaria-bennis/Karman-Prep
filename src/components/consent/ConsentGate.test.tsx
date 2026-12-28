@@ -36,6 +36,7 @@ beforeEach(() => {
   fetchMock.mockReset();
   vi.stubGlobal("fetch", fetchMock);
   document.cookie = "karman_replay_consent=; max-age=0; path=/";
+  sessionStorage.clear();
 });
 
 afterEach(() => {
@@ -61,6 +62,38 @@ describe("ConsentGate", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(tracker.siteDefault.at(-1)).toBe(true);
     expect(told).toHaveBeenCalledTimes(1);
+  });
+
+  it("where no one is asked, asks the server once in a visit, not on every page", async () => {
+    answer("banner_hidden");
+    await draw();
+    cleanup();
+    tracker.siteDefault = [];
+    // the next page
+    await draw();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(tracker.siteDefault.at(-1)).toBe(true);
+  });
+
+  it("where the visitor must be asked, keeps nothing until they choose: every page asks again", async () => {
+    answer("banner_show");
+    await draw();
+    cleanup();
+    await draw();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(sessionStorage.length).toBe(0);
+    expect(screen.getByRole("dialog")).toBeTruthy();
+  });
+
+  it("a choice in the cookie comes before what the visit remembers", async () => {
+    answer("banner_hidden");
+    await draw();
+    cleanup();
+    document.cookie = "karman_replay_consent=no; path=/";
+    tracker.siteDefault = [];
+    await draw();
+    expect(tracker.siteDefault.every((d) => d === false)).toBe(true);
   });
 
   it("asks the server nothing when the choice is kept in the cookie", async () => {

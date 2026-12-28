@@ -8,6 +8,7 @@ const sent = vi.hoisted(() => vi.fn(async () => ({})));
 vi.mock("next/server", () => ({ after: vi.fn() }));
 vi.mock("./alerts", () => ({
   claimOnce: async (key: string) => (claims.taken.has(key) ? false : (claims.taken.add(key), true)),
+  releaseClaim: async (key: string) => void claims.taken.delete(key),
 }));
 vi.mock("@/lib/integrations/resend/client", () => ({ FROM: "a@b.c", resend: {} }));
 vi.mock("@/lib/integrations/resend/send-checked-email", () => ({ sendCheckedEmail: sent }));
@@ -40,8 +41,19 @@ describe("the buyer's email when a bank payment fails", () => {
         to: "pat@example.com",
         subject: "Your bank payment didn't go through",
         text: expect.stringContaining("Your bank didn't send the $1,495 for Private 10"),
-      })
+      }),
+      { idempotencyKey: "bank-failed-email:cs_1" }
     );
+  });
+
+  it("a refused email throws, so Stripe sends the event again and it goes then, once", async () => {
+    const send = () =>
+      emailBuyerBankFailed({ checkoutSessionId: "cs_1", to: "pat@example.com", props });
+    sent.mockRejectedValueOnce(new Error("refused"));
+    await expect(send()).rejects.toThrow("refused");
+    await send();
+    await send();
+    expect(sent).toHaveBeenCalledTimes(2);
   });
 
   it("is not sent without an address", async () => {
@@ -71,7 +83,11 @@ describe("the buyer's email when a bank payment fails", () => {
     expect(payAgainUrl({ checkoutSessionId: "cs_1" })).toBe(
       "https://karmanprep.com/checkout/pay?s=cs_1"
     );
-    expect(payAgainUrl({ checkoutSessionId: "cs_1", reservationId: "r-1" })).toBe(
+    // the parent it is sent to may have no account: the seat's own parent link lets them in
+    expect(
+      payAgainUrl({ checkoutSessionId: "cs_1", seat: { id: "r-1", parentToken: "tok-1" } })
+    ).toBe("https://karmanprep.com/reserve/pay?id=r-1&p=tok-1");
+    expect(payAgainUrl({ checkoutSessionId: "cs_1", seat: { id: "r-1", parentToken: null } })).toBe(
       "https://karmanprep.com/reserve/pay?id=r-1"
     );
   });

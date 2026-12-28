@@ -73,4 +73,11 @@ describe("begunOf", () => {
       )
     ).toEqual({ "level-check": { answered: 13, total: 22 } });
   });
+
+  it("finds what was begun on a skill that has ended under the one that carries on for it", () => {
+    const begun = { answered: 3, total: 8 };
+    expect(
+      begunOf([row({ scope: "set72:m-radians" }), row({ scope: "review:m-radians" })], TODAY)
+    ).toEqual({ "set:m-circles": begun, "review:m-circles": begun });
+  });
 });

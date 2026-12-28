@@ -44,6 +44,7 @@ const VIEW: BillingView = {
   status: "active",
   renewsOn: "2027-01-04T12:00:00Z",
   endsOn: null,
+  paidThrough: null,
   card: { brand: "visa", last4: "4242", expMonth: 8, expYear: 2028 },
   receipts: [],
   trouble: false,
@@ -76,6 +77,18 @@ describe("own billing page", () => {
     expect(await screen.findByText("January 4, 2027")).toBeTruthy();
     expect(screen.getByText("Visa ending in 4242")).toBeTruthy();
   });
+
+  it.each([true, false])(
+    "keeps the way on beside the plan once Stripe has answered (payer: %s)",
+    async (payer) => {
+      m.details.mockResolvedValue({ ok: true, view: { ...VIEW, payer } });
+      const way = <a href="/reserve">Reserve a seat</a>;
+      render(<OwnBilling real dark={false} fallback={<p>Plan card</p>} extra={way} />);
+      await screen.findByText("January 4, 2027");
+      const card = screen.getByText("Next payment").closest("section");
+      expect(card).toContainElement(screen.getByRole("link", { name: "Reserve a seat" }));
+    }
+  );
 
   it("asks for a reason, then cancels once, and Keep my plan takes it back", async () => {
     m.cancel.mockResolvedValue({ ok: true, endsOn: VIEW.renewsOn });
@@ -206,12 +219,66 @@ describe("own billing page", () => {
   it("names no next payment on the 12-month plan, which does not renew", async () => {
     m.details.mockResolvedValue({
       ok: true,
-      view: { ...VIEW, term: "year", price: "$399 for 12 months" },
+      view: {
+        ...{ ...VIEW, term: "year", price: "$399 for 12 months" },
+        // set to end with its 12 months (billing/year-plan.ts)
+        ...{ renewsOn: null, endsOn: VIEW.renewsOn, paidThrough: VIEW.renewsOn },
+      },
     });
     show();
     expect(await screen.findByText("Paid through")).toBeTruthy();
     expect(screen.getByText("January 4, 2027")).toBeTruthy();
     expect(screen.queryByText("Next payment")).toBeNull();
+    // that end is not a cancel: nothing to take back, and nothing left to cancel
+    expect(screen.queryByText("Plan ends")).toBeNull();
+    expect(screen.queryByText("Keep my plan")).toBeNull();
+    expect(screen.queryByText("Cancel plan")).toBeNull();
+  });
+
+  it("the 12-month payment arrives while the family cancels: nothing is owed any more", async () => {
+    m.details.mockResolvedValue({
+      ok: true,
+      view: {
+        ...{ ...VIEW, term: "year", price: "$399 for 12 months", status: "past_due" },
+        ...{ renewsOn: null, endsOn: "2028-01-04T12:00:00Z" },
+        ...{ dueCents: 39900, dueInvoice: "in_open" },
+      },
+    });
+    m.cancel.mockResolvedValue({ ok: true, endsOn: "2028-01-04T12:00:00Z" });
+    show();
+    fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
+    fireEvent.click(screen.getByText("It costs too much"));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel my plan" }));
+    expect(await screen.findByText("Done. Your plan ends on January 4, 2028.")).toBeTruthy();
+    expect(screen.getByText("Paid through")).toBeTruthy();
+    expect(screen.queryByText("Payment due")).toBeNull();
+    expect(screen.queryByText(/last payment didn't go through/)).toBeNull();
+  });
+
+  it("says what is owed when the 12-month payment failed, never paid through, and can be stopped at once", async () => {
+    m.details.mockResolvedValue({
+      ok: true,
+      view: {
+        ...{ ...VIEW, term: "year", price: "$399 for 12 months", status: "past_due" },
+        ...{ renewsOn: null, endsOn: "2028-01-04T12:00:00Z" },
+        ...{ dueCents: 39900, dueInvoice: "in_open" },
+      },
+    });
+    m.cancel.mockResolvedValue({ ok: true, endsOn: VIEW.renewsOn, ended: true });
+    show();
+    expect(await screen.findByText("Payment due")).toBeTruthy();
+    expect(screen.getByText("$399")).toBeTruthy();
+    for (const gone of ["Paid through", "Plan ends", "Keep my plan", "January 4, 2028"])
+      expect(screen.queryByText(gone)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(
+      screen.getByText("Your plan ends now, and we won't try your last payment again.")
+    ).toBeTruthy();
+    fireEvent.click(screen.getByText("It costs too much"));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel my plan" }));
+    expect(await screen.findByText("Done. Your plan has ended.")).toBeTruthy();
+    for (const gone of ["Payment due", "Keep my plan", "Cancel plan"])
+      expect(screen.queryByText(gone)).toBeNull();
   });
 
   it("offers no change of plan: Pro is the one plan, and its term is chosen at purchase", async () => {

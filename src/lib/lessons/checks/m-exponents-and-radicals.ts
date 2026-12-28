@@ -1,23 +1,18 @@
 import type { LessonChecks } from "./types";
 
-// Solved blind by a second writer. Only x > 0 is tried where a root of a negative is undefined.
+// Solved blind from the questions alone.
 const checks: LessonChecks = {
   quiz: [
-    // 27x^6 / 9x^4 = 3x^2
-    (x) => (3 ** 3 * x ** 6) / (9 * x ** 4),
-    { text: "Rewrite $\\sqrt{x}$ as" },
-    { text: "He multiplied the exponents" },
-    (x) => (x ** 2) ** 3,
-    // x^(5/3) / x^(-1/3) = x^2
+    { index: 1 }, // (2x + 8)/2 = x + 4: the 2 divides both terms
+    { index: 1 }, // with every factor a power of x, the exponents add and subtract
+    { index: 0 }, // 2/3 + 3/4 = 17/12; he found 2/3 times 3/4 = 1/2
+    (x) => x ** 6,
     (x) => x ** (5 / 3 + 1 / 3),
   ],
-  // check-ins, worked out blind from the questions alone: [check-in, twin] per example
   tries: [
-    [(x: number) => x ** (1 / 3 + 3 / 4), (x: number) => x ** (1 / 2 + 2 / 5)],
-    [
-      (x: number) => (3 * x ** 2) ** 3 / (9 * x ** 4),
-      (x: number) => (2 * x ** 4) ** 3 / (4 * x ** 7),
-    ],
+    [(x) => x ** (1 / 3 + 3 / 4), (x) => x ** (1 / 2 + 2 / 5)],
+    [(x) => (3 * x ** 2) ** 3 / (9 * x ** 4), (x) => (2 * x ** 4) ** 3 / (4 * x ** 7)],
+    [(x) => 5 / (x - 3) - 2 / (x + 3), (x) => 6 / (x - 1) - 4 / (x + 1)],
   ],
 };
 

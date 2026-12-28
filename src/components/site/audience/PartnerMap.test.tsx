@@ -7,7 +7,7 @@ import { roomAbove } from "./partner-map-geo";
 it("draws all 65 partner districts on the map and lists every partner state", () => {
   const html = renderToStaticMarkup(<PartnerMap w={section(105)} />);
   expect(html.match(/class="pm-dot"/g)).toHaveLength(65);
-  expect(html).toContain("districts already use Karman.");
+  expect(html).toContain("districts already use Karman");
   expect(html).toContain("Across 13 states");
   expect(html.match(/class="pm-row"/g)).toHaveLength(13);
   // The animated group never holds the position: a CSS animation's transform would replace it

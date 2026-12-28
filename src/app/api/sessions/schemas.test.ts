@@ -3,9 +3,11 @@
 import { describe, expect, it } from "vitest";
 import { pushSessionBodySchema } from "./schemas";
 
+const ID = "33333333-3333-4333-8333-333333333333";
+
 describe("pushSessionBodySchema", () => {
   const valid = {
-    cohortId: "cohort-1",
+    cohortId: ID,
     sessionStart: "2026-06-01T18:00:00.000Z",
     sessionEnd: "2026-06-01T19:30:00.000Z",
     zoomJoinUrl: "https://zoom.us/j/12345",

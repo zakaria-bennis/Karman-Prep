@@ -14,14 +14,18 @@ import {
   examDue,
   packsDone,
   planOpenOnFree,
+  type ExamGoal,
   type Focus,
   type PlanTask,
   type StoredDay,
 } from "./engine";
 import { readStudyChoice } from "@/lib/portal/study-choice";
-import { skill72 } from "@/lib/skills/ids72";
-import { readNotes } from "@/lib/student-memory/store";
-import { loadPlanAnswers } from "./answers";
+import { countCardsBack } from "@/lib/vocabulary/returns-store";
+import { nextExam } from "@/lib/exams/placement";
+import { currentSkillId, skill72 } from "@/lib/skills/ids72";
+import { notesOf, type NoteRow } from "@/lib/student-memory/store";
+import type { PlanAnswers } from "./answers";
+import type { ProGuaranteeView } from "@/lib/pro-guarantee/store";
 import {
   openingExam,
   studentOf,
@@ -36,8 +40,9 @@ import { focusOn, forecast, marked, workOfTask, type PlanRun } from "./work";
  *  flashcards are remembered from the first day. */
 const LOOK_BACK_DAYS = 45;
 
-type RunRow = {
-  completed_at: string;
+/** A quiz as the plan reads it. */
+export type PlanRunRow = {
+  completed_at: string | null;
   mode: string | null;
   skill: string | null;
   scope_skill: string | null;
@@ -47,34 +52,62 @@ type RunRow = {
   tested: { id: string; right: number; total: number }[] | null;
 };
 
-async function readRuns(db: SupabaseClient, clerkId: string, since: string): Promise<PlanRun[]> {
-  const { data, error } = await db
-    .from("quiz_runs")
-    .select(
-      "completed_at, mode:form->play->>mode, skill:form->play->>skillId, scope_skill:form->play->scope->>skillId, skills:form->play->scope->skillIds, trial:result->trial, moved:result->play->level, tested:result->tested72"
+const idOf = (id: string | null) => (id ? currentSkillId(id) : null);
+
+/** The runs finished since `since`, newest first. */
+const planRuns = (rows: readonly PlanRunRow[], since: string): PlanRun[] =>
+  rows
+    .filter(
+      (r): r is PlanRunRow & { completed_at: string } =>
+        r.completed_at !== null && Date.parse(r.completed_at) >= Date.parse(since)
     )
-    .eq("student_id", clerkId)
-    .gte("completed_at", since)
-    .order("completed_at", { ascending: false })
-    .limit(300);
-  if (error) throw error;
-  return ((data ?? []) as unknown as RunRow[]).map((r) => ({
-    day: dayKey(r.completed_at),
-    mode: r.mode,
-    skillId: r.skill ?? r.scope_skill,
-    ...(r.trial && (r.skills ?? r.scope_skill)
-      ? {
-          trial: {
-            skills: r.skills ?? [r.scope_skill!],
-            multiplier: r.trial.multiplier,
-            held: r.trial.held,
-          },
-        }
-      : {}),
-    rose: !!r.moved && r.moved.to > r.moved.from,
-    tested: r.tested ?? [],
-  }));
+    .sort((a, b) => Date.parse(b.completed_at) - Date.parse(a.completed_at))
+    .slice(0, 300)
+    .map((r) => ({
+      day: dayKey(r.completed_at),
+      mode: r.mode,
+      skillId: idOf(r.skill ?? r.scope_skill),
+      ...(r.trial && (r.skills ?? r.scope_skill)
+        ? {
+            trial: {
+              skills: (r.skills ?? [r.scope_skill!]).map(currentSkillId),
+              multiplier: r.trial.multiplier,
+              held: r.trial.held,
+            },
+          }
+        : {}),
+      rose: !!r.moved && r.moved.to > r.moved.from,
+      tested: (r.tested ?? []).map((t) => ({ ...t, id: currentSkillId(t.id) })),
+    }));
+
+/** When the plan's look back begins. */
+export const planSince = (nowMs: number) =>
+  `${addDayKey(dayKey(nowMs), -LOOK_BACK_DAYS)}T00:00:00Z`;
+
+/** What the plan is built from: the portal's own reads (portal/student-rows.ts) and its answers
+ *  (answers.ts loadPlanAnswers, from planSince). Any that failed leaves the plan not loaded. */
+export interface PlanReads {
+  account: Promise<{
+    goal_sat_score: number | null;
+    study_plans: { started_on: string; focus: Focus | null } | null;
+    /** Newest first. */
+    study_plan_days: readonly StoredDay[];
+    student_notes: readonly NoteRow[];
+  }>;
+  runs: Promise<readonly PlanRunRow[]>;
+  answers: Promise<PlanAnswers>;
+  /** Where the student stands with the Pro guarantee, when the plan is one it could cover. */
+  guarantee?: Promise<ProGuaranteeView | null> | null;
 }
+
+/** The exams the plan must fit in, while the Pro guarantee is running. */
+const examGoalOf = (view: ProGuaranteeView | null | undefined): ExamGoal | null => {
+  const s = view?.standing;
+  const exams = s?.items.find((i) => i.key === "exams");
+  return s?.phase === "working" && s.startDay && s.lastDay && exams
+    ? { startDay: s.startDay, lastDay: s.lastDay, exams: exams.of }
+    : null;
+};
 
 export async function loadStudyPlan(
   db: SupabaseClient,
@@ -85,7 +118,7 @@ export async function loadStudyPlan(
     own: boolean;
     free: boolean;
     satDate: string | null;
-    /** The 72 skills' levels by name (PortalData.skills). */
+    /** The skills' levels by name (PortalData.skills). */
     levels: Readonly<Record<string, number>>;
     /** Every score there is, the level check's too, and the full-length exams finished. */
     scores: readonly PlanScore[];
@@ -94,6 +127,7 @@ export async function loadStudyPlan(
     prefs: unknown;
     done: { dailyDone: boolean; challengeDone: boolean };
   },
+  reads: PlanReads,
   nowMs: number
 ): Promise<RealHomework> {
   const today = dayKey(nowMs);
@@ -101,28 +135,29 @@ export async function loadStudyPlan(
   const base = { classes: [], ...input.done, weeks: null, examOpensOn: null };
   try {
     const since = addDayKey(today, -LOOK_BACK_DAYS);
-    const [planRead, daysRead, me, runs, read, notes] = await Promise.all([
-      db.from("study_plans").select("started_on, focus").eq("user_id", userId).maybeSingle(),
-      db
-        .from("study_plan_days")
-        .select("day, tasks")
-        .eq("user_id", userId)
-        .lte("day", today)
-        .order("day", { ascending: false })
-        .limit(600),
-      db.from("users").select("goal_sat_score").eq("id", userId).maybeSingle(),
-      readRuns(db, input.clerkId, `${since}T00:00:00Z`),
-      loadPlanAnswers(db, input.clerkId, `${since}T00:00:00Z`),
-      readNotes(userId, db, nowMs),
+    const [account, runRows, read, guarantee] = await Promise.all([
+      reads.account,
+      reads.runs,
+      reads.answers,
+      reads.guarantee,
     ]);
-    if (planRead.error) throw planRead.error;
-    if (daysRead.error) throw daysRead.error;
-    if (me.error) throw me.error;
-    const plan = planRead.data as { started_on: string; focus: Focus | null } | null;
+    const runs = planRuns(runRows, planSince(nowMs));
+    const plan = account.study_plans;
     const startedOn = plan?.started_on ?? today;
-    const all = ((daysRead.data ?? []) as StoredDay[])
+    const all = account.study_plan_days
+      .filter((d) => d.day <= today)
+      .slice(0, 600)
       // the plan's first version gave Endless mode as a task; it is an extra now
-      .map((d) => ({ ...d, tasks: d.tasks.filter((t) => (t.type as string) !== "endless") }))
+      .map((d) => ({
+        ...d,
+        tasks: d.tasks
+          .filter((t) => (t.type as string) !== "endless")
+          .map((t) => ({
+            ...t,
+            skillId: currentSkillId(t.skillId),
+            ...(t.skills ? { skills: t.skills.map(currentSkillId) } : {}),
+          })),
+      }))
       .reverse();
     const stored = all.filter((d) => d.day >= since);
     const choice = readStudyChoice(input.prefs);
@@ -134,11 +169,11 @@ export async function loadStudyPlan(
       runs,
       scores: input.scores,
       exams: input.exams,
-      goal: (me.data as { goal_sat_score: number | null } | null)?.goal_sat_score ?? null,
+      goal: account.goal_sat_score ?? null,
       satDate,
       choice,
       packs: packsDone(all),
-      notes,
+      notes: notesOf(account.student_notes),
     });
     const earlier = marked(
       stored.filter((d) => d.day < today),
@@ -147,7 +182,9 @@ export async function loadStudyPlan(
     const focus = focusOn(today, student, earlier, plan?.focus ?? null);
     let now = stored.find((d) => d.day === today);
     if (!now) {
-      now = { day: today, tasks: buildDay({ day: today, student, history: earlier, focus }) };
+      const cardsBack = await countCardsBack(db, input.clerkId, today);
+      const made = { ...student, cardsBack };
+      now = { day: today, tasks: buildDay({ day: today, student: made, history: earlier, focus }) };
       if (input.own) now.tasks = await keep(db, userId, startedOn, now);
     }
     if (input.own && focus && focus.week !== plan?.focus?.week) {
@@ -188,8 +225,9 @@ export async function loadStudyPlan(
             satDate,
             free: input.free,
             weekday: studyChoice(choice).examDay,
+            goal: examGoalOf(guarantee),
           }),
-        examNumber: input.exams.length + 1,
+        examForm: nextExam(input.exams.map((x) => x.form)),
         focus: (focus?.skills ?? []).flatMap((id) => skill72(id)?.name ?? []),
       },
     };
@@ -201,7 +239,7 @@ export async function loadStudyPlan(
       work: [],
       weekNow: 1,
       failed: true,
-      plan: { examDue: null, examNumber: 1, focus: [] },
+      plan: { examDue: null, examForm: null, focus: [] },
     };
   }
 }

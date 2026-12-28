@@ -438,3 +438,114 @@ describe("a message the check stopped", () => {
     if (typeof stop === "function") stop();
   });
 });
+
+describe("what is written while a chat is open", () => {
+  /** A tutor with a class and one student; `write` adds a message in both. */
+  const open = async (id: string) => {
+    vi.useFakeTimers();
+    const told: string[] = [];
+    let n = 1;
+    let unreadCount = 0;
+    let newest = 1;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        if (url === "/api/chat/me")
+          return reply({
+            selfUuid: "self-r",
+            classes: [{ id: "c1", name: "A class" }],
+            staff: true,
+          });
+        if (url.startsWith("/api/chat/messages?"))
+          return reply({
+            messages: Array.from({ length: n }, (_, i) => ({
+              id: `r${i}`,
+              content: "Hello",
+              media_urls: [],
+              created_at: `2026-12-20T10:0${i}:00Z`,
+              moderation_status: "approved",
+              display_name: "Ana D.",
+              is_self: false,
+              message_type: "chat",
+            })),
+          });
+        if (url === "/api/chat/dm/threads")
+          return reply({
+            threads: [
+              {
+                otherClerkId: "user_ana",
+                displayName: "Ana D.",
+                lastMessagePreview: "Hello",
+                lastMessageAt: `2026-12-20T10:0${newest}:00Z`,
+                unreadCount,
+              },
+            ],
+          });
+        if (url === "/api/chat/read" || url === "/api/chat/dm/read") told.push(url);
+        return reply({});
+      })
+    );
+    chat.account(`user_r_${id}`);
+    const stop = await connectLive();
+    const leave = chat.opened(id);
+    const poll = () => vi.advanceTimersByTimeAsync(5000);
+    return {
+      told,
+      leave,
+      poll,
+      /** A message held for review is let through: older than the newest one. */
+      letThrough: () => {
+        unreadCount += 1;
+        return poll();
+      },
+      write: () => {
+        n += 1;
+        newest += 1;
+        unreadCount += 1;
+        return poll();
+      },
+      end: () => {
+        if (typeof stop === "function") stop();
+        chat.account(null);
+      },
+    };
+  };
+
+  it.each([
+    ["the class chat", "class", "/api/chat/read"],
+    ["a private chat", "dm-user_ana", "/api/chat/dm/read"],
+  ])("%s: it is marked read once for each new message, not on every read", async (_, id, url) => {
+    const { told, write, poll, end } = await open(id);
+    await poll();
+    expect(told).toEqual([]);
+    await write();
+    expect(told).toEqual([url]);
+    // one the server leaves unread (held for review) is not asked about again and again
+    await poll();
+    await poll();
+    expect(told).toEqual([url]);
+    await write();
+    expect(told).toEqual([url, url]);
+    end();
+  });
+
+  it("a private chat: one let through after a newer one is marked read too, once", async () => {
+    const { told, letThrough, poll, end } = await open("dm-user_ana");
+    await poll();
+    expect(told).toEqual([]);
+    await letThrough();
+    expect(told).toEqual(["/api/chat/dm/read"]);
+    await poll();
+    expect(told).toEqual(["/api/chat/dm/read"]);
+    end();
+  });
+
+  it("a chat gone back from shows what comes next as unread", async () => {
+    const { told, leave, write, end } = await open("dm-user_ana");
+    leave?.();
+    await write();
+    expect(store.get().threads.find((t) => t.id === "dm-user_ana")?.unread).toBe(1);
+    expect(told).toEqual([]);
+    end();
+  });
+});

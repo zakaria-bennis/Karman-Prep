@@ -15,6 +15,7 @@ import {
   type SeatSummary,
 } from "./rules";
 import {
+  AffiliateRefusal,
   CodeTakenError,
   SeatLimitReachedError,
   StudentAlreadyLinkedError,
@@ -296,7 +297,7 @@ async function issueCode(
       if (!(error instanceof CodeTakenError)) throw error;
     }
   }
-  throw new Error("Couldn't make a new code. Please try again.");
+  throw new AffiliateRefusal("Couldn't make a new code. Please try again.");
 }
 
 export async function regenerateAffiliateCode(
@@ -307,9 +308,9 @@ export async function regenerateAffiliateCode(
 ): Promise<string> {
   const tutor = await deps.store.userByClerkId(input.tutorClerkId);
   const affiliate = tutor ? await deps.store.affiliateByTutor(tutor.id) : null;
-  if (!affiliate) throw new Error("You don't have the tutor plan yet.");
+  if (!affiliate) throw new AffiliateRefusal("You don't have the tutor plan yet.");
   if (!affiliateCapabilities(await accessFor(deps, affiliate)).has("regenerate_code")) {
-    throw new Error("Your plan is not active, so the code can't change.");
+    throw new AffiliateRefusal("Your plan is not active, so the code can't change.");
   }
   return issueCode(deps.store, affiliate.id, now, randomBytes);
 }

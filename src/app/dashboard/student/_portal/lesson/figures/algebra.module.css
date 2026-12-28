@@ -64,7 +64,7 @@
   box-shadow: inset 0 0 0 1px var(--lens-edge);
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
-  color: var(--warm, #b8620c);
+  color: var(--key, inherit);
   font-size: 18px;
   font-weight: 700;
   line-height: 1;
@@ -110,7 +110,7 @@
 }
 
 .eq {
-  color: var(--warm, #b8620c);
+  color: var(--key, inherit);
   font-weight: 700;
 }
 
@@ -229,7 +229,7 @@
 .colHead,
 .rowHead {
   display: grid;
-  color: var(--warm, #b8620c);
+  color: var(--key, inherit);
   font-size: 16px;
   font-weight: 700;
   line-height: 1.2;

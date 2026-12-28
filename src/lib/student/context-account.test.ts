@@ -21,8 +21,20 @@ vi.mock("./account", () => ({
   signedInStudent: async () => ({ clerkId: "user_a", isImpersonating: false }),
 }));
 vi.mock("@/lib/plans", () => ({ getPlan: async () => ({ planId: "free", entitlements: {} }) }));
+vi.mock("@/lib/plans/request-source", () => ({ requestPlanSource: () => undefined }));
 vi.mock("@/lib/plans/tester", () => ({ isTesterPlan: () => false }));
-vi.mock("./homework", () => ({ countOpenHomework: async () => 0 }));
+vi.mock("./homework", () => ({
+  countOpenHomework: async () => 0,
+  taughtRows: async () => ({
+    cohorts: [],
+    tutors: [],
+    seats: [],
+    tutorWork: [],
+    catalogWork: [],
+    trials: [],
+    failed: false,
+  }),
+}));
 /** What a read of the users row answers (the context's second look); every other read finds nothing. */
 const users = vi.hoisted(() => ({ answer: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => {

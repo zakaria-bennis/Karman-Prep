@@ -123,8 +123,7 @@ function answered(questions: number, correct: number): string {
 
 /** What the line says above the graph, for the span or for the day (week) pointed at: the name, the
  *  minutes, the change with what it is set beside, and two lines on what was answered and what it was
- *  made of. The parent portal (StudyTime.tsx) and the website's sample (site/portals/ParentLine.tsx)
- *  both read it, so the two never say it differently. */
+ *  made of (StudyTime.tsx). */
 export function studyRead(student: Student, m: StudyModel, at: number | null) {
   const today = student.days;
   const point = at === null ? null : (m.points[at] ?? null);

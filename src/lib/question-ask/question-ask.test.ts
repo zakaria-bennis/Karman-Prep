@@ -23,6 +23,8 @@ vi.mock("./doubts", () => ({
   rightThingsOn: async () => m.rightThings,
 }));
 vi.mock("server-only", () => ({}));
+const spending = vi.hoisted(() => ({ room: true }));
+vi.mock("@/lib/ai/ledger", () => ({ withinCap: async () => spending.room }));
 vi.mock("@/lib/plans", () => ({ getPlan: m.plan }));
 vi.mock("@/lib/chat-assistant/alert", () => ({ alertUrgent: m.alert }));
 vi.mock("@/lib/assembler/run-store", () => ({
@@ -211,6 +213,11 @@ describe("the switch and the day's limit", () => {
       ok: false,
       why: "error",
     });
+    // past the day's spending it says so, in place of "try again"
+    spending.room = false;
+    const rests = await askAboutQuestion("s", input, async () => null);
+    spending.room = true;
+    expect(rests).toEqual({ ok: false, why: "off" });
     expect(m.rows).toHaveLength(0);
   });
 });

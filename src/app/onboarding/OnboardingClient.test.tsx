@@ -8,14 +8,20 @@ import { readFileSync } from "node:fs";
 
 const saveAnswers = vi.fn(async (_: unknown) => ({ ok: true }));
 vi.mock("./answers-action", () => ({ saveAnswersAction: (a: unknown) => saveAnswers(a) }));
-vi.mock("./parent-action", () => ({ startParentAccountAction: vi.fn(async () => ({ ok: true })) }));
+const asParent = vi.hoisted(() => vi.fn(async (): Promise<unknown> => ({ ok: true })));
+vi.mock("./parent-action", () => ({ startParentAccountAction: asParent }));
 vi.mock("@/lib/analytics/client", () => ({ track: vi.fn() }));
 vi.mock("@/components/site/reserve/RolePictures", () => ({
   ParentPicture: () => null,
   StudentPicture: () => null,
 }));
 vi.mock("./_steps/Guide", () => ({
-  Guide: ({ say }: { say: string }) => <p data-testid="say">{say}</p>,
+  Guide: ({ say, children }: { say: string; children?: React.ReactNode }) => (
+    <>
+      <p data-testid="say">{say}</p>
+      {children}
+    </>
+  ),
 }));
 // the last screen's own button, without its pop-ups
 const push = vi.fn();
@@ -233,5 +239,24 @@ describe("a visitor who gave a score and a goal on a public page", () => {
     fireEvent.click(await screen.findByRole("button", { name: FINDER.helloButton }));
     fireEvent.click(await screen.findByRole("radio", { name: /^March/ }));
     expect(await screen.findByText(FINDER.score.headline)).toBeInTheDocument();
+  });
+});
+
+describe("the welcome, for an account that cannot be a parent's", () => {
+  it("says why under the two cards, and leaves neither chosen", async () => {
+    asParent.mockResolvedValueOnce({ error: "This account is a student's." });
+    render(<OnboardingClient satDates={["2027-03-13"]} signedIn call={call} />);
+    const parent = await screen.findByRole("radio", { name: /parent/i });
+    fireEvent.click(parent);
+    expect(await screen.findByRole("alert")).toHaveTextContent("This account is a student's.");
+    for (const card of screen.getAllByRole("radio"))
+      expect(card).toHaveAttribute("aria-checked", "false");
+    // the cards still work: the student's goes on, and the message goes with it
+    // (pressed until it is heard: the parent's request is still closing for a moment, and a press then is not taken)
+    await waitFor(() => {
+      const student = screen.queryByRole("radio", { name: /student/i });
+      if (student) fireEvent.click(student);
+      expect(screen.queryByRole("alert")).toBeNull();
+    });
   });
 });

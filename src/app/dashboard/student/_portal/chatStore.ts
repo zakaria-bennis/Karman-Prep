@@ -213,7 +213,8 @@ export interface Remote {
   react(thread: Thread, msg: string, how: Reaction | null): void;
   typing(thread: Thread): void;
   read(thread: Thread): void;
-  open(thread: Thread): void;
+  /** Returns how to say it was left. */
+  open(thread: Thread): () => void;
 }
 let remote: Remote | null = null;
 /** For chatLive.ts: the store's own hands. */
@@ -310,10 +311,10 @@ export const chat = {
     if (thread && remote) remote.read(thread);
     change(id, (t) => (t.unread ? { ...t, unread: 0 } : t));
   },
-  /** A chat has been opened: in live mode its messages are fetched. */
-  opened: (id: string) => {
+  /** A chat has been opened: in live mode its messages are fetched. Returns how to say it was left. */
+  opened: (id: string): (() => void) | undefined => {
     const thread = state.threads.find((t) => t.id === id);
-    if (thread && remote) remote.open(thread);
+    return thread && remote ? remote.open(thread) : undefined;
   },
   /** A photo chosen from the device. */
   sendPhoto: (thread: string, file: File) => {

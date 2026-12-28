@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NOTHING_TO_REVIEW } from "@/lib/play/nothing-to-review";
+import { clockOffset } from "@/lib/quiz/server-clock";
 
 const actions = vi.hoisted(() => ({
   set: vi.fn(),
@@ -22,7 +23,7 @@ vi.mock("@/lib/portal/review-set-actions", () => ({ actionStartReviewSet: vi.fn(
 vi.mock("./dailyMix", () => ({ takeDailyMix: vi.fn() }));
 vi.mock("./readPlay", () => ({ readPlay: actions.chances }));
 
-const { clockOffset, openActivity, reopenActivity } = await import("./openActivity");
+const { openActivity, reopenActivity, reopenRun } = await import("./openActivity");
 const view = { id: "run-1", completedAt: null, sections: [] };
 
 beforeEach(() => vi.clearAllMocks());
@@ -151,6 +152,46 @@ describe("reopening the activity a tab had open before a reload", () => {
       questions,
       title: "K",
       key: "abcd1234",
+    });
+  });
+});
+
+describe("Try again on a run that failed on screen", () => {
+  const request = { kind: "trial", scope: { kind: "section", section: "Math" } } as const;
+  const startedAt = "2026-12-27T10:00:00.000Z";
+  const played = {
+    kind: "run",
+    view: { ...view, startedAt, trial: { multiplier: 1, bar: 0.7 } },
+    seed: "mine",
+    chances: 0,
+    offset: 0,
+  } as never;
+
+  it("goes back to the same round, finished or not", async () => {
+    const saved = { ...view, startedAt, trial: { multiplier: 1, bar: 0.7 } };
+    actions.resume.mockResolvedValue({ ok: true, value: saved });
+    const again = await reopenRun(played, request);
+    expect(actions.resume).toHaveBeenCalledWith({ runId: "run-1" });
+    expect(again).toMatchObject({ kind: "run", view: saved, seed: "mine" });
+  });
+
+  it("gives no new time to a round the server never heard begin", async () => {
+    const waiting = {
+      ...view,
+      startedAt: "2026-12-27T09:59:00.000Z",
+      trial: { multiplier: 1, bar: 0.7, waiting: true },
+    };
+    actions.resume.mockResolvedValue({ ok: true, value: waiting });
+    const again = await reopenRun(played, request);
+    if (!("view" in again)) throw new Error("not opened");
+    expect(again.view.startedAt).toBe(startedAt);
+    expect(again.view.trial).toEqual({ multiplier: 1, bar: 0.7 });
+  });
+
+  it("passes a failure on, to be tried again", async () => {
+    actions.resume.mockResolvedValue({ ok: false, error: "We could not finish that." });
+    expect(await reopenRun(played, request)).toMatchObject({
+      error: "We could not finish that.",
     });
   });
 });

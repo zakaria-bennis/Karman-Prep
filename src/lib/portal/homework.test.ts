@@ -3,7 +3,8 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 
 import type { StudentHomeworkItem } from "@/lib/student/homework-model";
-import { sessionsOf, waitingToday, workOf } from "./homework";
+import type { CalendarData } from "@/components/student-portal/calendar/load";
+import { homeworkOf, sessionsOf, waitingToday, workOf } from "./homework";
 
 const item = (over: Partial<StudentHomeworkItem>): StudentHomeworkItem => ({
   key: "k",
@@ -72,6 +73,23 @@ describe("waitingToday: a teacher's work shows before its day", () => {
         today
       )
     ).toEqual([]);
+  });
+});
+
+describe("homeworkOf: what is booked", () => {
+  it("tells a Private hour as a session with its length, and a class as a class", () => {
+    const booked = [
+      { kind: "private", start: "2027-01-02T16:00:00Z", end: "2027-01-02T17:00:00Z" },
+      { kind: "cohort", start: "2027-01-04T00:00:00Z", end: "2027-01-04T02:00:00Z" },
+    ];
+    const { classes } = homeworkOf(
+      { items: [], cohort: null, reviews: [], starts: null, failed: false },
+      { booked, timeZone: "America/New_York" } as unknown as CalendarData,
+      { dailyDone: false, challengeDone: false },
+      3,
+      Date.parse("2026-12-27T18:00:00Z")
+    );
+    expect(classes.map((c) => c.minutes)).toEqual([60, undefined]);
   });
 });
 

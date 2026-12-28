@@ -87,7 +87,6 @@
   display: block;
   width: 100%;
   max-width: 230px;
-  aspect-ratio: 9.72 / 8.63;
 }
 @media (prefers-reduced-motion: reduce) {
   .art *,

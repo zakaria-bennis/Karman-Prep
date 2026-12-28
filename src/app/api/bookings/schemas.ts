@@ -9,7 +9,11 @@
 
 import { z } from "zod";
 
-const nonEmptyString = z.string().min(1);
+const bookingId = z.string().uuid();
+const clerkId = z.string().min(1).max(200);
+const timeZone = z.string().min(1).max(100);
+/** Why a session is canceled or moved, sent to the calendar. */
+const reason = z.string().max(500).optional();
 /** A parent books for a student connected to them; a student sends none (src/lib/bookings/family.ts). */
 const studentId = z.string().uuid().optional();
 
@@ -18,15 +22,15 @@ const studentId = z.string().uuid().optional();
 export const createBookingBodySchema = z.object({
   // Cal.com event-type id. Their API returns it as a number, but
   // some clients stringify it before POST — accept both shapes.
-  eventTypeId: z.union([z.number().int().positive(), nonEmptyString]),
-  tutorClerkId: nonEmptyString,
+  eventTypeId: z.union([z.number().int().positive(), z.string().min(1).max(20)]),
+  tutorClerkId: clerkId,
   // ISO 8601 datetime — Zod's .datetime() rejects "2026-05-01"
   // (date-only) and "May 1 2026" (free-form), which is what we
   // want; the booking system stores precise instants.
   start: z.string().datetime({ message: "start must be ISO 8601 datetime" }),
   // IANA TZ identifier (e.g. "America/New_York"). An unknown name
   // falls back to Central in the rules (src/lib/bookings/rules.ts).
-  timeZone: nonEmptyString,
+  timeZone,
   // The session's length. Which lengths a plan may book is the rules'
   // call; absent means the plain 60 minutes (older pages send none).
   minutes: z.union([z.literal(60), z.literal(90), z.literal(120)]).optional(),
@@ -40,18 +44,18 @@ export const createBookingBodySchema = z.object({
 // ── bookings/cancel ─────────────────────────────────────────
 
 export const cancelBookingBodySchema = z.object({
-  bookingId: nonEmptyString,
-  reason: z.string().optional(),
+  bookingId,
+  reason,
 });
 
 // ── bookings/reschedule ─────────────────────────────────────
 
 export const rescheduleBookingBodySchema = z.object({
-  bookingId: nonEmptyString,
+  bookingId,
   newStart: z.string().datetime({ message: "newStart must be ISO 8601 datetime" }),
-  reason: z.string().optional(),
+  reason,
   // The student's own time zone, for the month the move counts in.
-  timeZone: z.string().optional(),
+  timeZone: timeZone.optional(),
 });
 
 // ── bookings/setup-needed ───────────────────────────────────

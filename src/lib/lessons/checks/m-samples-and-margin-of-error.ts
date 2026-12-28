@@ -1,22 +1,20 @@
 import type { LessonChecks } from "./types";
 
+// Solved blind from the questions alone.
 const checks: LessonChecks = {
   quiz: [
-    0.16 * 4500,
-    { text: "Add the margin to the estimate" },
-    { text: "not random and may be biased" },
-    // the largest random sample from the whole city
-    { text: "Survey 1,200 adults chosen at random from the city." },
-    { text: "The mean for all students at Lakeside High is plausibly between" },
+    { index: 2 }, // 7.1 plus or minus 0.3, for the school the sample came from
+    { index: 0 }, // the largest random sample of the whole city
+    ((38 + 5) / 100) * 20000, // the top of the range, for the whole county
+    { index: 3 }, // a survey assigns nothing, so it shows a link and not a cause
+    { index: 2 }, // random choice reaches the company's employees; random assignment shows a cause
   ],
-  // check-ins, worked out blind from the questions alone: [check-in, twin] per example
   tries: [
-    // the sample percent plus or minus the margin, about the population sampled
-    [
-      { text: `between ${40 - 3}% and ${40 + 3}% of all Elm Town adults` },
-      { text: `between ${65 - 5}% and ${65 + 5}% of all Lake High School students` },
-    ],
+    // 40 plus or minus 3, for Elm Town; 65 plus or minus 5, for Lake High School
+    [{ index: 2 }, { index: 0 }],
     [0.12 * 2500, 0.35 * 6000],
+    // random assignment shows a cause; volunteers limit it to people like them
+    [{ index: 3 }, { index: 1 }],
   ],
 };
 

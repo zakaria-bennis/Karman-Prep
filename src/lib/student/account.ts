@@ -22,14 +22,19 @@ export const signedInStudent = cache(
   }
 );
 
-/** The account's whole users row, read once per page load and shared by the student layout and page;
- *  null when there is none. A read that fails twice throws (src/lib/auth/account-read.ts): a moment's
- *  failure is not "no account", which would send the student to onboarding. */
+/** The account's whole users row, with its settings row (portal/student-settings.ts), read once per page
+ *  load and shared by the student layout and page; null when there is none. A read that fails twice
+ *  throws (src/lib/auth/account-read.ts): a moment's failure is not "no account", which would send the
+ *  student to onboarding. */
 export const accountRow = cache(
   async (clerkId: string): Promise<Record<string, unknown> | null> => {
     const db = createAdminClient() as unknown as SupabaseClient;
     return readAccount<Record<string, unknown>>(() =>
-      db.from("users").select("*").eq("clerk_id", clerkId).maybeSingle()
+      db
+        .from("users")
+        .select("*, student_settings(prefs, welcomed_at)")
+        .eq("clerk_id", clerkId)
+        .maybeSingle()
     );
   }
 );

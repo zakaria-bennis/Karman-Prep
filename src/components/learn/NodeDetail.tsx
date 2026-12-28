@@ -10,7 +10,6 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  ArrowLeft,
   CheckCircle,
   Lock,
   Clock,
@@ -101,17 +100,8 @@ export default function NodeDetail({
   }
 
   return (
-    <div className="min-h-screen overflow-y-auto bg-[#070605] px-4 pb-8 pt-20">
+    <div className="min-h-screen overflow-y-auto bg-[#070605] px-4 pb-8 pt-6">
       <div className="mx-auto max-w-2xl space-y-6">
-        {/* Back link */}
-        <Link
-          href={`/learn/${subject}`}
-          className="mb-2 inline-flex items-center gap-1.5 text-sm text-taupe transition-colors hover:text-ivory/80 active:text-ivory/80"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          Back to constellation
-        </Link>
-
         {/* Node header */}
         <div
           className="rounded-2xl border p-6"
@@ -235,10 +225,10 @@ export default function NodeDetail({
               </div>
             )}
             <button
-              onClick={() => router.push(`/learn/${subject}`)}
+              onClick={() => router.push("/dashboard/student?page=library")}
               className="mx-auto mt-2 flex items-center gap-1 text-sm font-semibold text-success transition-colors hover:text-success-bright active:text-success-bright"
             >
-              Back to constellation <ChevronRight className="h-4 w-4" />
+              Back to Library <ChevronRight className="h-4 w-4" />
             </button>
           </div>
         ) : isMastered ? (

@@ -79,7 +79,13 @@ const rows: Row[] = [
     "first-class",
     "Two days before their first class",
     "mail/runs/student.ts",
-    student.firstClass({ first: "Maya", tutor: "Theo", session: at, size: 6, url: URL }),
+    student.firstClass({
+      first: "Maya",
+      tutor: "Theo",
+      session: { ...at, day: "Monday, March 1" },
+      size: 6,
+      url: URL,
+    }),
   ],
   [
     "student",
@@ -284,6 +290,30 @@ const rows: Row[] = [
     "Their plan ends",
     "mail/billing.ts",
     student.planEnded({ first: "Maya", plan: "Pro", url: URL }),
+  ],
+  [
+    "student",
+    "People and plan",
+    "claim-approved",
+    "Their Pro guarantee claim is approved",
+    "pro-guarantee/tell.ts",
+    student.claimApproved({
+      first: "Maya",
+      gives: "You get one free month of Pro on us, from Friday, January 8.",
+      url: URL,
+    }),
+  ],
+  [
+    "student",
+    "People and plan",
+    "claim-refused",
+    "Their Pro guarantee claim is refused",
+    "pro-guarantee/tell.ts",
+    student.claimRefused({
+      first: "Maya",
+      reason: "The name on the score report is not yours.",
+      url: URL,
+    }),
   ],
   [
     "student",

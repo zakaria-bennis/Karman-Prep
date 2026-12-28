@@ -70,6 +70,7 @@ export default function Book({
   onBuy,
   onChat,
   child,
+  onSending,
 }: {
   account: Account;
   now: number;
@@ -83,6 +84,8 @@ export default function Book({
   onChat: () => void;
   /** A parent is booking: their child's first name. */
   child?: string;
+  /** Told when it is sent, and when it was refused. */
+  onSending?: (on: boolean) => void;
 }) {
   const lengths = lengthsFor(account.pack);
   // what to work on: a real student's own skill levels and pace; the design page's made-up ones
@@ -215,11 +218,12 @@ export default function Book({
   const send = async () => {
     if (start === null || busy) return;
     setBusy(true);
+    onSending?.(true);
     const ok = moving
       ? await schedule.move(moving.id, start, now)
       : await schedule.book({ start, minutes, focus, note: note.trim() || undefined });
     setBusy(false);
-    if (!ok) return;
+    if (!ok) return onSending?.(false);
     onBooked({ start, minutes });
     if (!child) setDone({ start, minutes });
   };
@@ -266,7 +270,7 @@ export default function Book({
               {!hasTutor()
                 ? `Matching ${child ?? "you"} with a tutor`
                 : blocked
-                  ? `${upper(tutorFirst())} is setting up their calendar.`
+                  ? `${upper(tutorFirst())}\u2019s calendar isn\u2019t open yet.`
                   : known === "failed"
                     ? `${upper(tutorFirst())}\u2019s calendar didn\u2019t open. Try again in a minute.`
                     : `${upper(tutorFirst())} has no open times in the next 4 weeks.`}

@@ -82,10 +82,13 @@ describe("extra hours from the Schedule", () => {
   });
 
   it("on the SAT day itself (sale over, date not passed): refused with the sheet's plain words", async () => {
+    // at noon in Chicago: late in the evening there, the day of "a minute ago" is already over by the clock in UTC
+    vi.useFakeTimers({ now: new Date("2026-12-05T18:00:00Z"), toFake: ["Date"] });
     m.saleEnds = new Date(Date.now() - 60_000); // the SAT day began a minute ago
     const res = await post();
     expect(res.status).toBe(409);
     expect((await res.json()).error).toBe("The payment could not be opened.");
+    vi.useRealTimers();
     expect(m.open).not.toHaveBeenCalled();
   });
 

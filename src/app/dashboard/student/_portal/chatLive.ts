@@ -7,6 +7,7 @@
 //   unread marks, Delivered and Read, and the check's own words when a message is stopped (with the
 //   warning and the pause).
 // The page asks for news every few seconds while it is open and in view.
+import { steadyLinks } from "@/lib/chat/media";
 import { preparePhoto } from "@/lib/chat/photo";
 import type { SharedQuestion } from "@/lib/chat/shared";
 import { meet, newId, store, type Msg, type Reaction, type Remote, type Thread } from "./chatStore";
@@ -111,6 +112,7 @@ const reacted = (r?: Reactions): Record<string, Reaction> => {
   return out;
 };
 
+const steady = steadyLinks();
 /** A message from the live chat, as the page shows one. */
 const shown = (m: Common, from: string, read = false): Msg => ({
   id: m.id,
@@ -118,7 +120,7 @@ const shown = (m: Common, from: string, read = false): Msg => ({
   at: new Date(m.created_at).getTime(),
   // held for review: the others see a placeholder until a person has looked
   text: m.content ?? (m.moderation_status === "flagged" ? "Waiting for review" : ""),
-  photo: m.media_urls[0],
+  photo: m.media_urls[0] && steady(m.media_urls[0]),
   question: m.question ?? undefined,
   replyTo: m.parent_message_id ?? undefined,
   reactions: reacted(m.reactions),
@@ -173,8 +175,10 @@ export async function connectLive(
   };
   /** When the student last wrote to the tutor after hours: the assistant is writing back. */
   let assistantSince = 0;
-  /** The newest message of each private chat when it was last fetched. */
+  /** Where each private chat stood when it was last fetched: its newest message, and how many are unread. The count
+   *  tells of a message let through after a review: it is older than the newest one, which stays the same. */
   const stamps = new Map<string, string>();
+  const stampOf = (e?: ThreadEntry) => (e ? `${e.lastMessageAt} ${e.unreadCount}` : "");
   /** Class messages already counted, so a new one from someone else adds to the unread mark. */
   const seen = new Set<string>();
   const unread: Record<string, number> = {};
@@ -245,6 +249,8 @@ export async function connectLive(
     const before = begun || store.get().live ? store.get().threads : [];
     const kept = (id: string) => before.find((t) => t.id === id);
     const threads: Thread[] = [];
+    /** What came in the chat that is open: it has been seen, so the server is told once. */
+    let readNow = false;
 
     classes.forEach((channel, at) => {
       const classRes = classResults[at];
@@ -271,6 +277,7 @@ export async function connectLive(
         if (begun && !m.is_self && m.moderation_status === "approved") {
           const key = m.message_type === "announcement" ? newsId : classId;
           unread[key] = (unread[key] ?? 0) + 1;
+          if (key === openId) readNow = true;
         }
       }
       const news = rows
@@ -355,6 +362,13 @@ export async function connectLive(
       paused: !!me.paused,
     });
     begun = true;
+    const seenNow = threads.find((t) => t.id === openId);
+    if (seenNow?.peerId) {
+      // only when something new came: one the server leaves unread would be told on every read
+      const entry = entries.find((e) => e.otherClerkId === seenNow.peerId);
+      readNow = !!entry?.unreadCount && stamps.get(seenNow.id) !== stampOf(entry);
+    }
+    if (seenNow && readNow && !stopped && !gone()) remote.read(seenNow);
 
     // private chats that are open, or have something new, are brought up to date
     await Promise.all(
@@ -363,7 +377,7 @@ export async function connectLive(
         // "Loading" (a Private student has no other chat to go to)
         .filter((t) => t.peerId && (t.loaded || t.id === openId))
         .filter((t) => {
-          const stamp = entries.find((e) => e.otherClerkId === t.peerId)?.lastMessageAt ?? "";
+          const stamp = stampOf(entries.find((e) => e.otherClerkId === t.peerId));
           const changed = stamps.get(t.id) !== stamp;
           stamps.set(t.id, stamp);
           return changed || t.id === openId;
@@ -410,6 +424,9 @@ export async function connectLive(
     open: (thread) => {
       openId = thread.id;
       if (thread.peerId && !thread.loaded) void refresh(thread);
+      return () => {
+        if (openId === thread.id) openId = null;
+      };
     },
     read: (thread) => {
       if (thread.kind === "news" || thread.kind === "class") {
@@ -460,16 +477,16 @@ export async function connectLive(
           if (body.photo) {
             const form = new FormData();
             form.append("file", await preparePhoto(body.photo));
-            const up = await json<{ url?: string; error?: string }>("/api/chat/upload", {
+            const up = await json<{ path?: string; error?: string }>("/api/chat/upload", {
               method: "POST",
               body: form,
             });
-            if (!up.ok || !up.body.url)
+            if (!up.ok || !up.body.path)
               return mark({
                 state: "blocked",
                 note: up.body.error ?? "The photo could not be uploaded.",
               });
-            mediaUrls = [up.body.url];
+            mediaUrls = [up.body.path];
           }
           const extras = {
             content: body.text ?? "",

@@ -7,17 +7,23 @@ import { stableHash } from "@/lib/catalog-practice/picker";
 import type { CatalogDeliverySnapshot } from "@/lib/catalog-practice/delivery-contract";
 import { dueSkills, nextReview, outcomesOf, REVIEWS_MAX, type ReviewState } from "../reviews";
 import { makeMath } from "./generated";
+import { withEndedRows } from "./ended-rows";
 import { pool72, type Item72 } from "./pool72";
 import { addDayKey } from "@/lib/dates/calendar-days";
 import { notedSkills } from "@/lib/student-memory/notes";
 import { readNotes, userIdOf } from "@/lib/student-memory/store";
+import { currentSkillId } from "@/lib/skills/ids72";
 import { dayKey } from "@/lib/student/streak";
 import { inTakenGroup, variantGroup } from "@/lib/assembler/variant-family";
 
 const db = () => createAdminClient() as unknown as SupabaseClient;
 
 type Row = { skill_id: string; step: number; due_on: string };
-const stateOf = (r: Row): ReviewState => ({ skillId: r.skill_id, step: r.step, dueOn: r.due_on });
+const stateOf = (r: Row): ReviewState => ({
+  skillId: currentSkillId(r.skill_id),
+  step: r.step,
+  dueOn: r.due_on,
+});
 
 /** Every skill's review for this student. */
 export async function loadReviews(clerkId: string): Promise<ReviewState[]> {
@@ -31,7 +37,23 @@ export async function loadReviews(clerkId: string): Promise<ReviewState[]> {
       () => ({ data: null, error: true })
     );
   if (error || !data) return [];
-  return (data as Row[]).map(stateOf);
+  // a review saved under a skill that has ended is the review of the one that carries on for it: of two,
+  // the one due first, at the lower step
+  const by = new Map<string, ReviewState>();
+  for (const r of (data as Row[]).map(stateOf)) {
+    const had = by.get(r.skillId);
+    by.set(
+      r.skillId,
+      had
+        ? {
+            ...r,
+            step: Math.min(r.step, had.step),
+            dueOn: r.dueOn < had.dueOn ? r.dueOn : had.dueOn,
+          }
+        : r
+    );
+  }
+  return [...by.values()];
 }
 
 /** A skill's place on its review schedule after an activity, as an absolute row, and the place it
@@ -44,17 +66,15 @@ export type ReviewRow = {
   before: { step: number; dueOn: string } | null;
 };
 
-/** Where each skill an activity touched moves along its schedule (a miss: back tomorrow). Reads
- *  only; empty when the schedule cannot be read. */
-export async function reviewRowsFor(
-  clerkId: string,
+/** Where each skill an activity touched moves along the student's schedule (loadReviews; a miss: back
+ *  tomorrow). Pure. */
+export function reviewRowsFor(
+  schedule: readonly ReviewState[],
   answers: readonly { skillId: string; ok: boolean }[],
   today: string
-): Promise<ReviewRow[]> {
-  const outcomes = outcomesOf(answers);
-  if (!outcomes.size) return [];
-  const before = new Map((await loadReviews(clerkId)).map((s) => [s.skillId, s]));
-  return [...outcomes].flatMap(([skillId, ok]) => {
+): ReviewRow[] {
+  const before = new Map(schedule.map((s) => [s.skillId, s]));
+  return [...outcomesOf(answers)].flatMap(([skillId, ok]) => {
     const prev = before.get(skillId);
     const next = nextReview(prev, skillId, ok, today);
     if (prev && next.step === prev.step && next.dueOn === prev.dueOn) return [];
@@ -67,17 +87,17 @@ export async function reviewRowsFor(
 export async function saveReviewRows(clerkId: string, rows: readonly ReviewRow[]): Promise<void> {
   if (!rows.length) return;
   const now = new Date().toISOString();
+  const mine = rows.map((r) => ({
+    student_id: clerkId,
+    skill_id: r.skillId,
+    step: r.step,
+    due_on: r.dueOn,
+    updated_at: now,
+  }));
+  const all = await withEndedRows(db(), "student_skill72_reviews", mine).catch(() => mine);
   await db()
     .from("student_skill72_reviews")
-    .upsert(
-      rows.map((r) => ({
-        student_id: clerkId,
-        skill_id: r.skillId,
-        step: r.step,
-        due_on: r.dueOn,
-        updated_at: now,
-      }))
-    )
+    .upsert(all, { onConflict: "student_id,skill_id" })
     .then(
       () => undefined,
       () => undefined

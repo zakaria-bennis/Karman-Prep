@@ -20,7 +20,13 @@ import styles from "./styles";
 const half = (n: number) => Math.round(n * 2) / 2;
 
 function Hours() {
-  const { hours: h } = useChild();
+  const { hours: h, failed } = useChild();
+  if (failed.includes("hours"))
+    return (
+      <Piece title="Hours">
+        <DidntLoad inline />
+      </Piece>
+    );
   if (!h) return null;
   return (
     <Piece title="Hours">
@@ -96,7 +102,10 @@ export function Schedule() {
   if (child.failed.includes("sessions")) return <DidntLoad />;
 
   return (
-    <div className={styles.schedule} data-hours={child.hours ? "" : undefined}>
+    <div
+      className={styles.schedule}
+      data-hours={child.hours || child.failed.includes("hours") ? "" : undefined}
+    >
       {next ? (
         <NextSession
           big

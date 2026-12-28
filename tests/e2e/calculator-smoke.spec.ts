@@ -34,7 +34,6 @@ async function openPractice(page: Page) {
   // gap is lost: the page stays on the Library (run 48227086722). The hero marks itself ready from
   // its own mount effect, with or without WebGL, so a tap after that always reaches React.
   await page.locator("[data-ready]").getByRole("button", { name: "Full library, Math" }).click();
-  await page.getByRole("button", { name: "Practice", exact: true }).click();
   await page
     .getByRole("button", { name: /^Endless/ })
     .first()

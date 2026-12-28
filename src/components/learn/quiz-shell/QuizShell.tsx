@@ -46,6 +46,7 @@ import { RunProgress } from "./RunProgress";
 import { SecondChance } from "./SecondChance";
 import { LevelUpCard } from "./LevelUpCard";
 import { useQuizLayout } from "./use-quiz-layout";
+import { useShellMotion } from "./motion";
 import { useShellState } from "./use-shell-state";
 import { useShortcuts } from "./use-shortcuts";
 import { KEYS_SLOT_ID } from "./NumericEntry";
@@ -55,7 +56,13 @@ import { useTypedNote } from "./use-typed-note";
 import { shownWorkspace, useShuffle } from "./use-shuffle";
 import { traceMark, useGuard, type GuardEvent } from "./use-guard";
 import { useQuizGuardOff } from "./guard-off";
-import { useBarHeight, useEscape, useMissHold, useNotice } from "./use-shell-effects";
+import {
+  useBarHeight,
+  useEscape,
+  useExplanationTurn,
+  useMissHold,
+  useNotice,
+} from "./use-shell-effects";
 import { MathFractions } from "../math-fractions-context";
 
 export type { QuizShellProps } from "./quiz-shell-props";
@@ -181,11 +188,23 @@ export function QuizShell(props: QuizShellProps) {
   }, [index]);
   const instant = mode.grading === "instant";
   // A miss graded in front of the student (not one opened again later) holds Next for three
-  // seconds while the button fills, a nudge toward the explanation (founder, 2026-11-17). The
-  // calculator, if it is open, steps aside so the explanation has the room.
+  // seconds while the button fills, a nudge toward the explanation (founder, 2026-11-17).
   const qid = q?.id;
   const missed = instant && !!review && !review.isCorrect;
-  const holding = useMissHold(qid, !!review, missed, () => setCalcOpen(false));
+  const holding = useMissHold(qid, !!review, missed);
+  // The explanation is never under the answers (founder, 2026-11-17). Once a question is graded
+  // it has a page of its own: at the right on a wide screen; on a phone or a tablet it comes up
+  // from the bottom and the question draws up into the top half, each scrolling on its own. An
+  // open calculator slides away first (use-shell-effects.ts).
+  const explained = instant && !!review;
+  const { reduced } = useShellMotion();
+  const asideTurn = useExplanationTurn({
+    qid,
+    explained,
+    calculatorOpen: calcOpen,
+    reduced,
+    closeCalculator: () => setCalcOpen(false),
+  });
 
   /** A pick comes in as the letter shown; it is kept and handed on as the question's own. */
   const answerWith = (value: string | null) => {
@@ -193,6 +212,15 @@ export function QuizShell(props: QuizShellProps) {
     const own = toOriginal(shuffled, value);
     s.act({ type: "answer", value: own });
     props.onSelectAnswer?.(q.id, own);
+  };
+  /** Crosses a choice out, or brings it back. Crossing out the one picked clears the answer, for the
+   *  host too: what is on screen is what is graded. */
+  const cross = (letter: string) => {
+    if (!q || locked) return;
+    const own = toOriginal(shuffled, letter);
+    const now = s.workspaces[q.id];
+    s.act({ type: "toggleCross", letter: own });
+    if (now?.answer === own && !now.crossedOut.includes(own)) props.onSelectAnswer?.(q.id, null);
   };
   const [saveNotice, setSaveNotice] = useNotice(5000);
   const [toolTip, setHint] = useNotice(3200);
@@ -228,7 +256,7 @@ export function QuizShell(props: QuizShellProps) {
   useEscape({
     active: s.pencilOn || s.highlighterOn || calcOpen,
     calculatorOpen: calcOpen,
-    blocked: !!dialog,
+    blocked: !!dialog || !!props.asking,
     putAway: () => {
       s.setPencilOn(false);
       s.setHighlighterOn(false);
@@ -246,7 +274,8 @@ export function QuizShell(props: QuizShellProps) {
     props.onFinish?.();
   };
   const canNext = !!q && (mode.grading !== "instant" || !!review);
-  const exit = () => (mode.grading === "end" ? setDialog("exit") : props.onExit?.());
+  const exit = () =>
+    mode.grading === "end" && props.asking === undefined ? setDialog("exit") : props.onExit?.();
 
   useShortcuts({
     pick: (letter) => {
@@ -264,7 +293,7 @@ export function QuizShell(props: QuizShellProps) {
     undo: s.pencil.undo,
     redo: () => s.act({ type: "redo" }),
     back: () => (checking ? setChecking(false) : index > 0 && go(index - 1)),
-    next: () => canNext && !checking && goNext(),
+    next: () => canNext && !checking && !holding && goNext(),
     highlight: toggleHighlighter,
     calculator: () =>
       document
@@ -277,8 +306,7 @@ export function QuizShell(props: QuizShellProps) {
         "[data-quiz-shell] [data-ink-choice], [data-quiz-shell] [data-figure-choice]"
       );
       const letter = el?.dataset.inkChoice ?? el?.dataset.figureChoice;
-      if (!q || !letter || locked) return;
-      s.act({ type: "toggleCross", letter: toOriginal(shuffled, letter) });
+      if (letter) cross(letter);
     },
     submit: () => {
       if (!q || checking) return;
@@ -287,7 +315,7 @@ export function QuizShell(props: QuizShellProps) {
         if (picked) void submit(q.id, picked);
         return;
       }
-      if (canNext) goNext();
+      if (canNext && !holding) goNext();
     },
     textSize: (step) => {
       const i = TEXT_SIZES.indexOf(s.textSize as (typeof TEXT_SIZES)[number]);
@@ -311,11 +339,6 @@ export function QuizShell(props: QuizShellProps) {
     chance.isPutRight
   );
   const math = q.subject === "math";
-  // The explanation is never under the answers (founder, 2026-11-17). Once a question is graded
-  // it has a page of its own: at the right on a wide screen; on a phone or a tablet it comes up
-  // from the bottom and the question draws up into the top half, each scrolling on its own.
-  const explained = instant && !!review;
-  const missAside = explained;
   // Send to tutor closes the explanation, for a tutored student only (founder, 2026-12-18). Sent,
   // the question is also bookmarked; undone, it stays bookmarked.
   const tutorAsk =
@@ -366,13 +389,13 @@ export function QuizShell(props: QuizShellProps) {
   const primary = (
     <PrimaryAction
       checking={checking}
+      submitting={props.submitting}
       unit={props.unit}
       grading={mode.grading}
       graded={!!review}
       answer={answer}
       holding={holding}
       last={isLastQuestion(index, total, props.endless)}
-      finishLabel={props.finishLabel}
       onSubmitSection={() => props.onFinish?.()}
       onSubmit={(picked) => submit(q.id, picked)}
       onNext={goNext}
@@ -386,7 +409,9 @@ export function QuizShell(props: QuizShellProps) {
         setChecking(false);
         go(i);
       }}
-    />
+    >
+      {props.feedback}
+    </CheckPage>
   ) : null;
 
   return (
@@ -478,7 +503,7 @@ export function QuizShell(props: QuizShellProps) {
                       questionKey={q.id}
                       direction={direction}
                       aside={
-                        missAside && review ? (
+                        asideTurn && review ? (
                           <ExplainedProvider value={explanation}>
                             <Explanation
                               q={q}
@@ -574,9 +599,7 @@ export function QuizShell(props: QuizShellProps) {
                             typedNote={typed.note}
                             onTyped={typed.heard}
                             onAnswer={answerWith}
-                            onCross={(letter) =>
-                              s.act({ type: "toggleCross", letter: toOriginal(shuffled, letter) })
-                            }
+                            onCross={cross}
                             onToggleBookmark={toggleBookmark}
                           />
                           {props.feedback}
@@ -657,6 +680,7 @@ export function QuizShell(props: QuizShellProps) {
                 leaving={props.exiting}
                 onLeave={() => props.onExit?.()}
               />
+              {props.asking}
             </div>
           </CrossModeContext.Provider>
         </AnnotationContext.Provider>

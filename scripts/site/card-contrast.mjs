@@ -1,7 +1,7 @@
 // The site's panels over the film (founder, 8 November): every text colour on a tinted panel must pass
-// WCAG AA whatever frame of the film is behind it. The panel is paper at --tint opacity; the worst frame is
+// WCAG AA whatever frame of the film is behind it. The panel is paper at TINT opacity; the worst frame is
 // pure black or pure white behind it, so each pair is checked over both. Run: node scripts/site/card-contrast.mjs
-const TINT = 0.92; // film.css --tint
+const TINT = 0.92; // how solid a panel is
 const MODES = {
   light: {
     paper: "#f5f5f2",

@@ -22,11 +22,13 @@ import { attentionOf } from "./attention";
 import { Empty, More, Piece, dayWord, timeOf } from "./bits";
 import { useChild, useParent } from "./context";
 import { StateMark, levelsOf } from "./figures";
+import { TOP } from "@/components/portal-kit/levels";
 import { guaranteeState } from "./Guarantee";
 import { inDays, nextUp, type Upcoming } from "./nextUp";
 import { StudyTime } from "./StudyTime";
 import { TodayCard } from "./TodayCard";
 import styles from "./styles";
+import { SKILLS72 } from "@/lib/skills/ids72";
 
 const CHEVRON = (
   <svg className={cells.chev} viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
@@ -71,7 +73,7 @@ function Figures() {
     ? short(dateOf(student, Math.min(...student.exams.map((e) => e.day))))
     : "";
   const gained = score.now !== null && score.first !== null ? score.now - score.first : null;
-  const proficient = levelsOf(child)[3];
+  const proficient = levelsOf(child)[TOP];
   const lately = raisedLately(child.raised, student.today ?? "", 7).length;
   const guarantee = guaranteeState(child);
   if (child.failed.includes("progress")) return <DidntLoad />;
@@ -92,7 +94,7 @@ function Figures() {
         <span className={cells.name}>Skills at Platinum</span>
         <span className={cells.value}>
           {proficient}
-          <small>of 72</small>
+          <small>of {SKILLS72.length}</small>
         </span>
         <span className={cells.tick} data-way={lately ? "up" : "flat"}>
           {lately ? `+${lately} this week` : ""}

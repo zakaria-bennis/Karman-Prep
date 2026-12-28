@@ -12,21 +12,15 @@ export default async function LearningHistoryPage() {
   const history = await fetchLegacyLearningHistory(clerkId);
   const nodes = new Map([...RW_NODES, ...MATH_NODES].map((node) => [node.id, node]));
   return (
-    <section className="mx-auto max-w-3xl px-6 pb-6 pt-24 text-ivory">
+    <section className="mx-auto max-w-3xl px-6 pb-6 pt-6 text-ivory">
       <h1 className="text-2xl font-semibold">Earlier learning history</h1>
       <p className="mt-3 text-sm leading-relaxed text-taupe">
         Your individual lesson results remain available here. They have not been combined into new
         skill scores.
       </p>
       <Link
-        href="/dashboard/student?page=library"
-        className="mt-4 inline-block text-sm underline underline-offset-4"
-      >
-        Back to skills
-      </Link>
-      <Link
         href="/dashboard/student?page=mistakes"
-        className="ml-6 mt-4 inline-block text-sm underline underline-offset-4"
+        className="mt-4 inline-block text-sm underline underline-offset-4"
       >
         Review past quizzes
       </Link>

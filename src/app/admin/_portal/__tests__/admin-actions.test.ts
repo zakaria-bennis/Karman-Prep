@@ -134,7 +134,7 @@ const CALLS: Array<[string, () => Promise<{ ok: boolean }>]> = [
         day: "2099-01-04",
         time: "17:00",
         minutes: 60,
-        hostId: null,
+        hostId: U1,
         joinUrl: "",
       }),
   ],
@@ -213,7 +213,8 @@ describe("workshops, remixes and Today", () => {
     expect(await pullRemix({ remixId: Q1 })).toEqual({ ok: false, error: "It is out already." });
   });
   it("refuses a workshop in the past, and a link that is not one", async () => {
-    const w = { title: "Commas", day: "2020-01-05", time: "17:00", minutes: 60, hostId: null };
+    const w = { title: "Commas", day: "2020-01-05", time: "17:00", minutes: 60, hostId: U1 };
+    db.answer = (op) => (op.table === "users" ? { data: [{ id: U1, role: "admin" }] } : {});
     expect(await addWorkshop({ ...w, joinUrl: "" })).toEqual({
       ok: false,
       error: "That time has passed.",
@@ -221,6 +222,15 @@ describe("workshops, remixes and Today", () => {
     expect(await addWorkshop({ ...w, joinUrl: "tomorrow" })).toEqual({
       ok: false,
       error: "That does not look like a link.",
+    });
+    expect(writes()).toEqual([]);
+  });
+  it("adds none without someone to teach it, and only a tutor or an admin can", async () => {
+    const w = { title: "Commas", day: "2999-01-05", time: "17:00", minutes: 60, joinUrl: "" };
+    expect((await addWorkshop({ ...w, hostId: null })).ok).toBe(false);
+    expect(await addWorkshop({ ...w, hostId: Q1 })).toEqual({
+      ok: false,
+      error: "Only a tutor or an admin can teach one.",
     });
     expect(writes()).toEqual([]);
   });

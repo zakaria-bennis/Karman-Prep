@@ -24,31 +24,44 @@ export async function readAll<T>(
   throw new ReadFailed(`More than ${max} rows`);
 }
 
-type Count = PromiseLike<{ count: number | null; error: { message: string } | null }>;
+type Counted<T> = PromiseLike<{
+  data: T[] | null;
+  error: { message: string } | null;
+  count?: number | null;
+}>;
 
-/** As readAll, for a long list read on a page load or a quiz start: one count first, then the pages
- *  side by side, `together` at a time, so 20,000 rows cost about two round trips, not twenty in a
- *  row (data audit review, 2026-12-04). Never a partial list: a failed page, or more rows than `max`,
- *  throws. A row added between the count and the pages is read on the next load. */
+/** What a page of readAllCounted asks its select for: the first one, how many rows there are. */
+export const COUNTED = { count: "exact" } as const;
+
+/** As readAll, for a long list read on a page load or a quiz start: the first page says how many rows
+ *  there are, and the others follow side by side, `together` at a time, so up to 1,000 rows cost one
+ *  round trip and 20,000 about two, not twenty in a row (data audit review, 2026-12-04; the count
+ *  comes with the first page since the speed round, 2026-12-27). `page` gives its third argument to its
+ *  select. Never a partial list: a failed page, or more rows than `max`, throws. A row added while the
+ *  pages are read is read on the next load. */
 export async function readAllCounted<T>(
-  count: () => Count,
-  page: (from: number, to: number) => Page<T>,
+  page: (from: number, to: number, count?: typeof COUNTED) => Counted<T>,
   { max = 200_000, together = 6 }: { max?: number; together?: number } = {}
 ): Promise<T[]> {
-  const counted = await count();
-  if (counted.error) throw new ReadFailed(counted.error.message);
-  const total = counted.count ?? 0;
-  if (total > max) throw new ReadFailed(`More than ${max} rows`);
+  const read = async (from: number, count?: typeof COUNTED) => {
+    const { data, error, count: total } = await page(from, from + PAGE - 1, count);
+    if (error) throw new ReadFailed(error.message);
+    return { rows: data ?? [], total };
+  };
+  const first = await read(0, COUNTED);
+  if (typeof first.total !== "number") {
+    if (first.rows.length < PAGE) return first.rows;
+    throw new ReadFailed("A full page came without its count");
+  }
+  if (first.total > max) throw new ReadFailed(`More than ${max} rows`);
   const starts: number[] = [];
-  for (let from = 0; from < total; from += PAGE) starts.push(from);
-  const pages: T[][] = new Array(starts.length);
+  for (let from = PAGE; from < first.total; from += PAGE) starts.push(from);
+  const pages: T[][] = [];
   for (let i = 0; i < starts.length; i += together)
-    await Promise.all(
-      starts.slice(i, i + together).map(async (from, j) => {
-        const { data, error } = await page(from, from + PAGE - 1);
-        if (error) throw new ReadFailed(error.message);
-        pages[i + j] = data ?? [];
-      })
+    pages.push(
+      ...(await Promise.all(
+        starts.slice(i, i + together).map(async (from) => (await read(from)).rows)
+      ))
     );
-  return pages.flat();
+  return [first.rows, ...pages].flat();
 }

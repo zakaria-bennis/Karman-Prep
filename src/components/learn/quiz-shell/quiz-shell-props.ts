@@ -32,12 +32,14 @@ export type QuizShellProps = {
   onSubmit?(questionId: string, answer: string): void | Promise<void | "close">;
   /** "time" when a countdown ran out and the section submitted itself. */
   onFinish?(reason?: "time"): void;
-  /** The last button's words once a question graded in front of the student is the run's last, in place
-   *  of "Finish" (the free test page's leads on to the test). */
-  finishLabel?: string;
   onExit?(): void;
+  /** The host asks before leaving, whichever way the student goes (quiz-flows/use-leave-guard.ts): Exit
+   *  only tells it, and its question, while it is up, is drawn here over the page. Null while it is not. */
+  asking?: ReactNode;
   /** Exit is waiting on the host (an exam's last save): the Exit controls are busy until it leaves. */
   exiting?: boolean;
+  /** The section is on its way to the server: its Submit is busy until it is there. */
+  submitting?: boolean;
   reviews: Record<string, StudentQuizReview>;
   startedAtMs?: number;
   accommodation?: TimingAccommodation;
@@ -59,7 +61,8 @@ export type QuizShellProps = {
   missedBefore?: boolean;
   /** Put under the ask bar, at the foot of the explanation of the question on screen. */
   explanationAfter?: ReactNode;
-  /** Extra content under the question (instant-mode rewards plug in here). */
+  /** What the host has to say (an answer or a section that was not sent): under the question, and under
+   *  the squares of "Check your work". */
   feedback?: ReactNode;
   /** The host keeps its own picture behind the glass (the challenge's city), so the shell draws no
    *  landscape of its own. */

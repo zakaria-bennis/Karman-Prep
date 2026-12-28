@@ -1,42 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { studyModel, studyRead } from "@/app/dashboard/parent/_portal/studyLine";
 import { toneOf } from "./Roster";
-import { WALL, parentStudent, practice, rosterOf, skillsOn } from "./sample";
+import { WALL, practice, rosterOf } from "./sample";
 
 // The website's portal pictures are drawn from made-up students, but every figure on them must be one
 // the real portals could show (founder, 2026-12-17): these hold the sums to that.
-describe("the parent's sample student", () => {
-  const s = parentStudent();
-  const log = s.log!;
-
-  it("is the same every time, with today under way", () => {
-    expect(parentStudent()).toEqual(s);
-    const today = log[s.days];
-    expect(today.byNow).toBe(today.minutes);
-    expect(log.some((l) => l.minutes === 0)).toBe(true);
-  });
-
-  it("answers no more than it asked, and its skill rows add up to the day", () => {
-    for (const l of log) {
-      expect(l.correct).toBeLessThanOrEqual(l.questions);
-      const rows = skillsOn(l);
-      expect(rows.length).toBeLessThanOrEqual(3);
-      expect(rows.reduce((n, r) => n + r.of, 0)).toBe(l.questions);
-      expect(rows.reduce((n, r) => n + r.right, 0)).toBe(l.correct);
-      for (const r of rows) expect(r.right).toBeLessThanOrEqual(r.of);
-      if (!l.questions) expect(rows).toEqual([]);
-    }
-  });
-
-  it("reads as the portal reads it, a little ahead of last week", () => {
-    const m = studyModel(s, null);
-    const r = studyRead(s, m, null);
-    expect(r.title).toBe("Practice time");
-    expect(r.way).toBe("up");
-    expect(r.ticker).toMatch(/^\+\d+(h \d+)?m vs this time last week$/);
-  });
-});
-
 describe("the sample rosters", () => {
   const school = rosterOf(WALL, ["Period 2", "Period 4", "Period 6"], 3);
 

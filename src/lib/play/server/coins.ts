@@ -18,13 +18,15 @@ const db = () => createAdminClient() as unknown as SupabaseClient;
 /** Banks an activity's coins once (the key is unique). True when they were banked now. `oldKey`:
  *  the same award's key before day keys named the student (coins/award-keys.ts); held by this
  *  student, it counts as banked. DELETE the `oldKey` check the day after PR 384 is deployed (not
- *  deployed as of 2026-12-03): from then on no old-shape key can match the day being banked. */
+ *  deployed as of 2026-12-03): from then on no old-shape key can match the day being banked. `ask`: which
+ *  finish these coins were asked for, kept with them (paidForAsk). */
 export async function bankCoins(
   clerkId: string,
   key: string,
   source: CoinActivity,
   earned: Earned,
-  oldKey?: string
+  oldKey?: string,
+  ask?: string
 ): Promise<boolean> {
   if (earned.total <= 0) return false;
   try {
@@ -46,7 +48,11 @@ export async function bankCoins(
           student_id: clerkId,
           coins: Math.min(100000, Math.round(earned.total)),
           source,
-          detail: { lines: earned.lines, multiplier: earned.multiplier },
+          detail: {
+            lines: earned.lines,
+            multiplier: earned.multiplier,
+            ...(ask ? { ask } : {}),
+          },
         },
         { onConflict: "award_key", ignoreDuplicates: true }
       )
@@ -57,6 +63,28 @@ export async function bankCoins(
     console.error("[play] coins not banked", error instanceof Error ? error.message : error);
     return false;
   }
+}
+
+/** What this same ask was paid already: its answer was lost on the way back, and the screen asks again.
+ *  Null when the award under this key was for another finish, is not there, or cannot be read. */
+export async function paidForAsk(
+  clerkId: string,
+  key: string,
+  ask: string
+): Promise<Earned | null> {
+  const { data, error } = await db()
+    .from("student_coin_awards")
+    .select("coins, detail")
+    .eq("award_key", key)
+    .eq("student_id", clerkId)
+    .maybeSingle();
+  if (error) console.error("[play] coins already banked not read", error.message);
+  const row = data as {
+    coins: number;
+    detail: Pick<Earned, "lines" | "multiplier"> & { ask?: string };
+  } | null;
+  if (!row || row.detail.ask !== ask) return null;
+  return { total: row.coins, lines: row.detail.lines, multiplier: row.detail.multiplier };
 }
 
 /** How many earlier days this student banked the strategy quiz for this skill: the same questions

@@ -1,11 +1,39 @@
+import { existsSync, readdirSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-import { isOldTool, placeOf, titleOf } from "../nav";
+import { ADMIN_MENU, isOldTool, placeOf, titleOf, wayBack } from "../nav";
 import { attendanceRisk, bandInName, bandOf } from "@/lib/admin/portal/classes";
 import { shortfall } from "@/lib/admin/portal/bank";
 import { alertKind, leadWords } from "@/lib/admin/portal/today";
+
+describe("the way back", () => {
+  const pages = (dir: string, at: string): string[] =>
+    readdirSync(dir, { withFileTypes: true }).flatMap((f) =>
+      f.isDirectory()
+        ? pages(join(dir, f.name), `${at}/${f.name.startsWith("[") ? "x1" : f.name}`)
+        : f.name === "page.tsx"
+          ? [at]
+          : []
+    );
+  const all = pages("src/app/admin", "/admin").filter((p) => !/\/(_|\()/.test(p));
+
+  it("a place on the menu has none", () => {
+    for (const m of ADMIN_MENU) expect(wayBack(m.href)).toBeNull();
+  });
+  it("every other page leads to a page that is there, and never to itself", () => {
+    expect(all.length).toBeGreaterThan(30);
+    for (const p of all) {
+      const back = wayBack(p);
+      if (!back) continue;
+      expect(back.href, p).not.toBe(p);
+      expect(existsSync(`src/app${back.href}/page.tsx`), `${p} to ${back.href}`).toBe(true);
+      expect(back.name, p).not.toBe("");
+    }
+  });
+});
 
 describe("the menu", () => {
   it("lights the place an older URL belongs to", () => {

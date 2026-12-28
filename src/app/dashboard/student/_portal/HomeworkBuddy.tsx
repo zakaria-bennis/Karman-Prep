@@ -286,9 +286,10 @@ export function ClassButton({ day, now }: { day: HomeworkDay; now: number }) {
         <small>{live ? `${day.session ? "Session" : "Class"} is live` : `Next ${word}`}</small>
         <b>
           {day.from === 0 ? "Today" : day.date.toLocaleDateString("en-US", { weekday: "long" })},{" "}
-          {day.class}
+          <span>{day.class}</span>
         </b>
-        <em aria-live="polite" suppressHydrationWarning>
+        {/* read out when a press says something, never every second of the count */}
+        <em aria-live={going ? "polite" : "off"} suppressHydrationWarning>
           {going === "open"
             ? "Opening Zoom"
             : going === "none"

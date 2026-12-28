@@ -15,9 +15,9 @@
 // screen, so a reopen that crashes can never repeat on every reload.
 import { z } from "zod";
 import { scopeSchema, trialScopeSchema } from "@/lib/play/scope-schema";
+import { KEPT_KEY as KEY } from "./resumeLook";
 import type { PlayRequest } from "./usePlay";
 
-const KEY = "karman-play-open";
 const VERSION = 2;
 /** Older than this, a kept activity is let go: a tab can stay open for weeks. */
 export const KEEP_MS = 12 * 60 * 60 * 1000;
@@ -75,6 +75,8 @@ const requestSchema = z.discriminatedUnion("kind", [
     kind: z.literal("review"),
     skillId: id.optional(),
     questionIds: z.array(id).max(200).optional(),
+    // one finished exam's mistakes only, its number as the server takes it (play-actions.ts)
+    exam: z.number().int().min(1).max(99).optional(),
     setId: id.optional(),
   }),
   z.object({ kind: z.literal("trial"), scope: trialScopeSchema }),
@@ -235,21 +237,4 @@ export function saveLocal(key: string, state: LocalState) {
   } catch {
     /* full storage: kept for this page only */
   }
-}
-
-/** Only the first look at the portal after a load reopens anything: a page that lives on (a tab
- *  change, a refresh of its data) never pulls the student back in. */
-let lookedOnPage = false;
-
-/** Whether this is the page's first look (true once). */
-export function firstLook(): boolean {
-  if (lookedOnPage) return false;
-  lookedOnPage = true;
-  return true;
-}
-
-/** Forget the first look (tests). */
-export function resetFirstLook() {
-  lookedOnPage = false;
-  waiting = false;
 }

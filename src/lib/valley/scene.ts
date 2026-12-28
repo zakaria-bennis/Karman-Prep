@@ -17,9 +17,10 @@ import {
   ShaderMaterial,
   SphereGeometry,
   Vector3,
+  Vector4,
   type WebGLRenderer,
 } from "three";
-import { makeRenderer, picture, texture } from "@/lib/places/kit";
+import { makeRenderer, picture, texture, type Picture } from "@/lib/places/kit";
 import { gridHeights, heightAt, look, middle, type Heights } from "./land";
 import type { Lake, LakeMoment } from "./lake/lake";
 import { footOfWord, smooth } from "./lake/shape";
@@ -126,7 +127,7 @@ export class ValleyScene {
   private constructor(
     private renderer: WebGLRenderer,
     private heights: Heights,
-    pictures: HTMLImageElement[],
+    pictures: Picture[],
     private small: boolean
   ) {
     const [slopes, open, noise] = pictures;
@@ -140,6 +141,7 @@ export class ValleyScene {
       uLand: { value: texture(slopes) },
       uOpen: { value: texture(open) },
       uLake: { value: 0 },
+      uWord: { value: new Vector4() },
     };
     this.uniforms = uniforms;
     this.land = landMesh(heights, small);

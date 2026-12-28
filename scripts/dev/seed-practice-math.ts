@@ -8,7 +8,7 @@
  *
  * The questions are built by the Math item models (invented numbers, never a real SAT question)
  * and stored as ordinary rows: origin 'original', source_pdf 'dev-fixture', practice pool, in the
- * Practice plan's set, with the evidence row and 72-skill binding every practice pool reads. Fixed
+ * Practice plan's set, with the evidence row and Library skill binding every practice pool reads. Fixed
  * ids in the 0de00000-…-8001/8002 namespaces, so a second run replaces the first:
  *   delete from quiz_questions where source_pdf = 'dev-fixture';
  */

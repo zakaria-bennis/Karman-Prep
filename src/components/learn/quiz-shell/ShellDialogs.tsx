@@ -1,8 +1,9 @@
 "use client";
 // The pop-ups over the question screen: the question picker, the reference sheet, the keyboard
 // shortcuts and "Leave this section?". One at a time; each dims the screen behind it.
+import type { ReactNode } from "react";
 import nav from "./nav.module.css";
-import styles from "./quiz-shell.module.css";
+import { LeaveDialog } from "./LeaveDialog";
 import { ShortcutsList } from "./MoreMenu";
 import { NavigatorDialog, NavigatorGrid, QuestionPicker, type SquareInfo } from "./Navigator";
 import { ReferenceSheet } from "./ReferenceSheet";
@@ -55,23 +56,12 @@ export function ShellDialogs({
     );
   if (dialog === "exit")
     return (
-      <NavigatorDialog compact={compact} title={`Leave this ${unit}?`} onClose={onClose}>
-        <p>The timer keeps running while you are away.</p>
-        <div className={nav.checkActions}>
-          <button type="button" className={styles.tool} onClick={onClose}>
-            Stay
-          </button>
-          <button
-            type="button"
-            className={styles.tool}
-            disabled={leaving}
-            aria-busy={leaving || undefined}
-            onClick={onLeave}
-          >
-            Leave
-          </button>
-        </div>
-      </NavigatorDialog>
+      <LeaveDialog
+        title={`Leave this ${unit}?`}
+        onStay={onClose}
+        onLeave={onLeave}
+        leaving={leaving}
+      />
     );
   return null;
 }
@@ -82,15 +72,19 @@ export function ShellDialogs({
 export function CheckPage({
   squares,
   onJump,
+  children,
 }: {
   squares: SquareInfo[];
   onJump(index: number): void;
+  /** What the host has to say, under the squares: a submit that did not get through. */
+  children?: ReactNode;
 }) {
   return (
     <div className={nav.check}>
       <div className={nav.checkInner}>
         <h2 className={nav.checkTitle}>Check your work</h2>
         <NavigatorGrid squares={squares} current={-1} checkPage onJump={onJump} />
+        {children}
       </div>
     </div>
   );

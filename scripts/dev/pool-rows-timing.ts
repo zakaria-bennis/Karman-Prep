@@ -132,7 +132,7 @@ const modes = (from: string, practiceSet = false, max = 7): Record<string, strin
     practiceSet,
     max,
   }),
-  // time-trial-run.ts / trials.ts -> pool72: a section's 72-skills
+  // time-trial-run.ts / trials.ts -> pool72: a section's Library skills
   trial: call({
     groups: tag(rw72.slice(0, 10)),
     per: 20,
@@ -142,7 +142,7 @@ const modes = (from: string, practiceSet = false, max = 7): Record<string, strin
     practiceSet,
     max,
   }),
-  // play-runs.ts skill set -> pool72 on one 72-skill
+  // play-runs.ts skill set -> pool72 on one Library skill
   skillset: call({
     groups: tag([math72[3]]),
     per: 80,

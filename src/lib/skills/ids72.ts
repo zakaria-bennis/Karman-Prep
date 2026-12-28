@@ -1,8 +1,8 @@
-// Stable IDs for the 72 skills (founder, 2026-11-15), shared by the question bank, the generator, the exams,
-// the lessons and the portal (overnight build, 2026-11-22). Made once from the Library's list
-// (src/app/dashboard/student/_portal/skills72.ts): "rw-" or "m-" and the skill's name in lowercase with
-// dashes. Never change an ID once written: questions, lessons and student history point at it. The test
-// beside this file fails if the Library's list and this one drift apart.
+// The skills Karman teaches (founder, 2026-12-25), the ONE list: the question bank, the generator, the exams, the
+// lessons and every portal read it. How many there are is always SKILLS72.length, never a number in code or copy.
+// Never change an ID once written: questions, lessons and student history point at it. A name may change, so an ID
+// can say an older name ("rw-reading-graphs"); students only ever see an ID in a link. A skill that ends goes into
+// ENDED_SKILLS below, so what a student did under it still counts.
 
 export type Section72 = "Reading and Writing" | "Math";
 
@@ -28,7 +28,7 @@ export const SKILLS72: readonly Skill72[] = [
     section: "Reading and Writing",
     domain: "Information and Ideas",
     name: "Supporting details",
-    tests: "What the text states directly.",
+    tests: "What the text states directly, and what it suggests about someone or something.",
   },
   {
     id: "rw-evidence-from-a-text",
@@ -42,42 +42,42 @@ export const SKILLS72: readonly Skill72[] = [
     section: "Reading and Writing",
     domain: "Information and Ideas",
     name: "Textual evidence: research",
-    tests: "The finding that supports or weakens a hypothesis.",
+    tests: "The finding that supports, weakens or explains a hypothesis.",
   },
   {
     id: "rw-reading-tables",
     section: "Reading and Writing",
     domain: "Information and Ideas",
-    name: "Quantitative evidence: tables",
-    tests: "Using figures from a table to complete a claim.",
+    name: "Quantitative evidence: completing a statement",
+    tests: "The figures from a table or graph that finish a sentence correctly.",
   },
   {
     id: "rw-reading-graphs",
     section: "Reading and Writing",
     domain: "Information and Ideas",
-    name: "Quantitative evidence: graphs",
-    tests: "Using a bar, line or scatter graph to complete a claim.",
-  },
-  {
-    id: "rw-completing-an-argument",
-    section: "Reading and Writing",
-    domain: "Information and Ideas",
-    name: "Inferences: completing an argument",
-    tests: "The conclusion that logically follows from the text.",
+    name: "Quantitative evidence: supporting a claim",
+    tests: "The figures from a table or graph that back up a claim.",
   },
   {
     id: "rw-inferring-from-findings",
     section: "Reading and Writing",
     domain: "Information and Ideas",
-    name: "Inferences: research findings",
-    tests: "What a study's result implies, and what it does not.",
+    name: "Inferences: conclusions",
+    tests: "What must be true, given the facts in the text.",
+  },
+  {
+    id: "rw-completing-an-argument",
+    section: "Reading and Writing",
+    domain: "Information and Ideas",
+    name: "Inferences: reasoning",
+    tests: "The reason that completes an argument.",
   },
   {
     id: "rw-precise-word-choice",
     section: "Reading and Writing",
     domain: "Craft and Structure",
     name: "Words in context: precise word",
-    tests: "The everyday word that fits the sentence's exact meaning.",
+    tests: "The familiar word that fits the sentence's exact meaning.",
   },
   {
     id: "rw-advanced-vocabulary",
@@ -90,8 +90,8 @@ export const SKILLS72: readonly Skill72[] = [
     id: "rw-meaning-in-context",
     section: "Reading and Writing",
     domain: "Craft and Structure",
-    name: "Words in context: meaning of a word",
-    tests: "What a familiar word means as it is used here, and its tone.",
+    name: "Words in context: contextual vocabulary",
+    tests: "What a word in the text means as it is used there.",
   },
   {
     id: "rw-text-structure",
@@ -133,77 +133,77 @@ export const SKILLS72: readonly Skill72[] = [
     section: "Reading and Writing",
     domain: "Expression of Ideas",
     name: "Rhetorical synthesis: similarities and differences",
-    tests: "Using notes to state how two things compare.",
-  },
-  {
-    id: "rw-notes-presenting-a-study",
-    section: "Reading and Writing",
-    domain: "Expression of Ideas",
-    name: "Rhetorical synthesis: presenting a study",
-    tests: "Using notes to introduce research and its findings.",
+    tests: "Using notes to show how two things are alike or different.",
   },
   {
     id: "rw-notes-writing-for-a-goal",
     section: "Reading and Writing",
     domain: "Expression of Ideas",
-    name: "Rhetorical synthesis: meeting a goal",
-    tests: "Choosing the facts that fit a stated aim and audience.",
+    name: "Rhetorical synthesis: key facts",
+    tests: "Using notes to state where, when, what or how many.",
+  },
+  {
+    id: "rw-notes-presenting-a-study",
+    section: "Reading and Writing",
+    domain: "Expression of Ideas",
+    name: "Rhetorical synthesis: introductions and explanations",
+    tests: "Using notes to introduce or explain a person, a work or a study.",
+  },
+  {
+    id: "rw-notes-example",
+    section: "Reading and Writing",
+    domain: "Expression of Ideas",
+    name: "Rhetorical synthesis: examples and claims",
+    tests: "Using notes to give an example, or to make or support a claim.",
   },
   {
     id: "rw-transitions-adding-on",
     section: "Reading and Writing",
     domain: "Expression of Ideas",
-    name: "Transitions: addition",
-    tests: "Words that continue or add to an idea.",
+    name: "Transitions: continuing",
+    tests: "Words that add, emphasize, restate or show an order in time.",
   },
   {
     id: "rw-transitions-contrast",
     section: "Reading and Writing",
     domain: "Expression of Ideas",
     name: "Transitions: contrast",
-    tests: "Words that turn against or concede a point.",
+    tests: "Words that turn against, concede or replace a point.",
   },
   {
     id: "rw-transitions-cause-and-sequence",
     section: "Reading and Writing",
     domain: "Expression of Ideas",
-    name: "Transitions: cause and sequence",
-    tests: "Words that show a result or an order in time.",
+    name: "Transitions: cause and effect",
+    tests: "Words that show a result or a purpose.",
+  },
+  {
+    id: "rw-transition-placement",
+    section: "Reading and Writing",
+    domain: "Standard English Conventions",
+    name: "Transition placement",
+    tests: "Where the punctuation around a transition goes.",
   },
   {
     id: "rw-sentence-boundaries",
     section: "Reading and Writing",
     domain: "Standard English Conventions",
     name: "Boundaries: sentences",
-    tests: "Fragments, run-ons, and joining two full sentences.",
-  },
-  {
-    id: "rw-linking-clauses",
-    section: "Reading and Writing",
-    domain: "Standard English Conventions",
-    name: "Linking clauses",
-    tests: "Joining a main clause to a dependent one.",
+    tests: "Fragments, run-ons, and whether a sentence is a question.",
   },
   {
     id: "rw-essential-and-extra-details",
     section: "Reading and Writing",
     domain: "Standard English Conventions",
     name: "Nonessential elements",
-    tests: "Commas around added information, names and titles.",
+    tests: "Commas around added information, names, titles and openings.",
   },
   {
     id: "rw-colons-and-dashes",
     section: "Reading and Writing",
     domain: "Standard English Conventions",
-    name: "Colons and dashes",
-    tests: "Introducing an explanation or a list.",
-  },
-  {
-    id: "rw-lists-and-series",
-    section: "Reading and Writing",
-    domain: "Standard English Conventions",
-    name: "Items in a series",
-    tests: "Commas and semicolons between items.",
+    name: "Colons, dashes, and lists",
+    tests: "Introducing an explanation or a list, and the marks between items.",
   },
   {
     id: "rw-unneeded-punctuation",
@@ -220,18 +220,11 @@ export const SKILLS72: readonly Skill72[] = [
     tests: "Matching the verb to its real subject.",
   },
   {
-    id: "rw-pronoun-agreement",
-    section: "Reading and Writing",
-    domain: "Standard English Conventions",
-    name: "Pronoun-antecedent agreement",
-    tests: "Matching a pronoun to the noun it stands for.",
-  },
-  {
     id: "rw-verb-forms",
     section: "Reading and Writing",
     domain: "Standard English Conventions",
     name: "Verb forms",
-    tests: "A full verb against an -ing or to- form.",
+    tests: "The verb form that makes a full sentence.",
   },
   {
     id: "rw-verb-tense",
@@ -241,53 +234,81 @@ export const SKILLS72: readonly Skill72[] = [
     tests: "The tense the timeline of the sentence needs.",
   },
   {
-    id: "rw-modifier-placement",
+    id: "rw-pronoun-agreement",
     section: "Reading and Writing",
     domain: "Standard English Conventions",
-    name: "Subject-modifier placement",
-    tests: "Putting a describing phrase next to what it describes.",
+    name: "Pronoun-antecedent agreement",
+    tests: "Matching a pronoun to the noun it stands for.",
   },
   {
     id: "rw-plurals-and-possessives",
     section: "Reading and Writing",
     domain: "Standard English Conventions",
-    name: "Plurals and possessives",
-    tests: "Plural, possessive and contraction forms.",
+    name: "Plurals, possessives, and contractions",
+    tests: "Apostrophes, and pairs such as its and it's.",
+  },
+  {
+    id: "rw-modifier-placement",
+    section: "Reading and Writing",
+    domain: "Standard English Conventions",
+    name: "Dangling modifiers",
+    tests: "Whether an opening phrase describes the noun right after the comma.",
   },
   {
     id: "m-solving-linear-equations",
     section: "Math",
     domain: "Algebra",
     name: "Linear equations in one variable",
-    tests: "One variable, including fractions and brackets.",
+    tests: "Finding x, or the value of an expression.",
   },
   {
     id: "m-number-of-solutions",
     section: "Math",
     domain: "Algebra",
-    name: "Number of solutions to a linear equation",
-    tests: "When a linear equation has none, one or infinitely many.",
+    name: "Number of solutions: linear",
+    tests: "When a linear equation or system has none, one or infinitely many.",
   },
   {
     id: "m-equations-from-words",
     section: "Math",
     domain: "Algebra",
-    name: "Linear equation word problems",
-    tests: "Writing a linear equation for a situation.",
+    name: "Equation word problems",
+    tests: "Writing an equation for a situation.",
+  },
+  {
+    id: "m-linear-functions",
+    section: "Math",
+    domain: "Algebra",
+    name: "Linear functions",
+    tests: "Evaluating a linear function.",
+  },
+  {
+    id: "m-meaning-linear",
+    section: "Math",
+    domain: "Algebra",
+    name: "Interpreting linear models",
+    tests: "What a number means in a linear model.",
   },
   {
     id: "m-slope-and-rate-of-change",
     section: "Math",
     domain: "Algebra",
     name: "Slope and rate of change",
-    tests: "Finding slope and saying what it means.",
+    tests: "Finding a slope or a rate of change.",
+  },
+  {
+    id: "m-writing-lines",
+    section: "Math",
+    domain: "Algebra",
+    name: "Writing linear equations",
+    tests: "The equation of a line from two points, a table or a slope.",
   },
   {
     id: "m-graphs-of-lines",
     section: "Math",
     domain: "Algebra",
     name: "Graphs of linear equations",
-    tests: "Intercepts and the forms of a line's equation.",
+    tests: "Intercepts, matching graphs and shifts.",
   },
   {
     id: "m-parallel-and-perpendicular-lines",
@@ -297,32 +318,39 @@ export const SKILLS72: readonly Skill72[] = [
     tests: "How the slopes of two lines relate.",
   },
   {
-    id: "m-linear-functions",
-    section: "Math",
-    domain: "Algebra",
-    name: "Linear functions",
-    tests: "Evaluating f(x) and reading it in context.",
-  },
-  {
     id: "m-solving-systems",
     section: "Math",
     domain: "Algebra",
     name: "Systems of linear equations",
-    tests: "Two equations, by substitution or elimination.",
+    tests: "Two equations, by substitution, elimination or a graph.",
   },
   {
     id: "m-systems-in-context",
     section: "Math",
     domain: "Algebra",
     name: "Systems of linear equations word problems",
-    tests: "Word problems, and systems with no or many solutions.",
+    tests: "Writing and solving two equations for a situation.",
+  },
+  {
+    id: "m-inequalities-from-words",
+    section: "Math",
+    domain: "Algebra",
+    name: "Inequality word problems",
+    tests: "At least, at most, and the greatest or least possible number.",
   },
   {
     id: "m-linear-inequalities",
     section: "Math",
     domain: "Algebra",
-    name: "Linear inequalities",
-    tests: "Solving them and reading their graphs.",
+    name: "Inequalities and their graphs",
+    tests: "Solutions, tables and shaded regions.",
+  },
+  {
+    id: "m-rearranging-formulas",
+    section: "Math",
+    domain: "Advanced Math",
+    name: "Rearranging formulas",
+    tests: "Solving a formula for one of its variables.",
   },
   {
     id: "m-expanding-and-factoring",
@@ -332,39 +360,11 @@ export const SKILLS72: readonly Skill72[] = [
     tests: "Rewriting polynomial expressions.",
   },
   {
-    id: "m-rational-expressions",
-    section: "Math",
-    domain: "Advanced Math",
-    name: "Operations with rational expressions",
-    tests: "Simplifying, adding and dividing fractions with variables.",
-  },
-  {
     id: "m-exponents-and-radicals",
     section: "Math",
     domain: "Advanced Math",
-    name: "Radicals and rational exponents",
-    tests: "The exponent rules, roots and fractional powers.",
-  },
-  {
-    id: "m-solving-quadratics",
-    section: "Math",
-    domain: "Advanced Math",
-    name: "Solving quadratic equations",
-    tests: "Factoring, the formula, and how many solutions there are.",
-  },
-  {
-    id: "m-graphs-of-quadratics",
-    section: "Math",
-    domain: "Advanced Math",
-    name: "Quadratic graphs",
-    tests: "Vertex, intercepts and the three forms.",
-  },
-  {
-    id: "m-exponential-functions",
-    section: "Math",
-    domain: "Advanced Math",
-    name: "Exponential functions",
-    tests: "Growth, decay and what each number means.",
+    name: "Radicals, exponents, and rational expressions",
+    tests: "Rewriting powers, roots and fractions with variables.",
   },
   {
     id: "m-radical-and-rational-equations",
@@ -374,25 +374,81 @@ export const SKILLS72: readonly Skill72[] = [
     tests: "Solving them, and spotting false solutions.",
   },
   {
+    id: "m-absolute-value",
+    section: "Math",
+    domain: "Advanced Math",
+    name: "Absolute value",
+    tests: "Equations and functions with an absolute value.",
+  },
+  {
+    id: "m-solving-quadratics",
+    section: "Math",
+    domain: "Advanced Math",
+    name: "Solving quadratic equations",
+    tests: "Factoring, the formula, and sums of solutions.",
+  },
+  {
+    id: "m-how-many-quadratic",
+    section: "Math",
+    domain: "Advanced Math",
+    name: "Number of solutions: quadratic",
+    tests: "The discriminant, and curves that touch at one point.",
+  },
+  {
+    id: "m-graphs-of-quadratics",
+    section: "Math",
+    domain: "Advanced Math",
+    name: "Quadratic graphs",
+    tests: "The vertex, the zeros and writing the equation.",
+  },
+  {
     id: "m-nonlinear-systems",
     section: "Math",
     domain: "Advanced Math",
     name: "Linear and quadratic systems",
-    tests: "Where a line meets a parabola or circle.",
+    tests: "Where a line meets a curve.",
+  },
+  {
+    id: "m-exponential-functions",
+    section: "Math",
+    domain: "Advanced Math",
+    name: "Exponential functions: writing the model",
+    tests: "Growth and decay, also in another unit of time.",
+  },
+  {
+    id: "m-exponential-values",
+    section: "Math",
+    domain: "Advanced Math",
+    name: "Exponential functions: values and graphs",
+    tests: "Values, starting points and graphs.",
   },
   {
     id: "m-polynomials",
     section: "Math",
     domain: "Advanced Math",
-    name: "Polynomial functions and graphs",
-    tests: "Zeros, factors and the shape of the graph.",
+    name: "Zeros and factors of polynomials",
+    tests: "Zeros and factors above degree 2.",
+  },
+  {
+    id: "m-meaning-nonlinear",
+    section: "Math",
+    domain: "Advanced Math",
+    name: "Interpreting nonlinear models",
+    tests: "What a number means in a quadratic or exponential model.",
   },
   {
     id: "m-functions-and-transformations",
     section: "Math",
     domain: "Advanced Math",
-    name: "Functions and transformations",
-    tests: "Notation, composition and shifting a graph.",
+    name: "Function rules",
+    tests: "Putting a number or another function into a rule.",
+  },
+  {
+    id: "m-function-graphs",
+    section: "Math",
+    domain: "Advanced Math",
+    name: "Function graphs and shifts",
+    tests: "Reading the graph of a function, and shifting it.",
   },
   {
     id: "m-ratios-and-proportions",
@@ -406,56 +462,49 @@ export const SKILLS72: readonly Skill72[] = [
     section: "Math",
     domain: "Problem-Solving and Data Analysis",
     name: "Unit conversion",
-    tests: "Changing units, including speed and density.",
+    tests: "Changing units, including square and cubic units and density.",
   },
   {
     id: "m-percentages",
     section: "Math",
     domain: "Problem-Solving and Data Analysis",
     name: "Percentages",
-    tests: "Percent of, percent change and repeated change.",
+    tests: "Percent of, percent change and linked percents.",
   },
   {
     id: "m-mean-median-and-spread",
     section: "Math",
     domain: "Problem-Solving and Data Analysis",
     name: "Center and spread of data",
-    tests: "Center, range and standard deviation.",
+    tests: "Mean, median, range, standard deviation, and what changes them.",
   },
   {
     id: "m-reading-data-displays",
     section: "Math",
     domain: "Problem-Solving and Data Analysis",
     name: "Data representations",
-    tests: "Histograms, box plots and dot plots.",
+    tests: "Tables, bar graphs, dot plots and box plots.",
   },
   {
     id: "m-scatterplots",
     section: "Math",
     domain: "Problem-Solving and Data Analysis",
     name: "Scatterplots",
-    tests: "Lines of best fit and predicting from them.",
+    tests: "Lines and curves of best fit, and predicting from them.",
   },
   {
     id: "m-probability",
     section: "Math",
     domain: "Problem-Solving and Data Analysis",
     name: "Probability",
-    tests: "Simple and conditional, from two-way tables.",
+    tests: "The chance of an event, also within one group.",
   },
   {
     id: "m-samples-and-margin-of-error",
     section: "Math",
     domain: "Problem-Solving and Data Analysis",
-    name: "Samples and margin of error",
-    tests: "What a sample can say about a population.",
-  },
-  {
-    id: "m-studies-and-experiments",
-    section: "Math",
-    domain: "Problem-Solving and Data Analysis",
-    name: "Evaluating statistical claims",
-    tests: "When a result can be generalized or show a cause.",
+    name: "Samples, studies, and margin of error",
+    tests: "Estimates, margins of error, and what a study can claim.",
   },
   {
     id: "m-area-and-perimeter",
@@ -463,6 +512,13 @@ export const SKILLS72: readonly Skill72[] = [
     domain: "Geometry and Trigonometry",
     name: "Area and perimeter",
     tests: "Flat shapes, including composite ones.",
+  },
+  {
+    id: "m-scaling-shapes",
+    section: "Math",
+    domain: "Geometry and Trigonometry",
+    name: "Scaling shapes",
+    tests: "What happens to an area or a volume when the sides grow.",
   },
   {
     id: "m-volume-and-surface-area",
@@ -476,14 +532,14 @@ export const SKILLS72: readonly Skill72[] = [
     section: "Math",
     domain: "Geometry and Trigonometry",
     name: "Lines and angles",
-    tests: "Angle relationships with parallel lines.",
+    tests: "Angles at lines and inside triangles.",
   },
   {
     id: "m-triangles",
     section: "Math",
     domain: "Geometry and Trigonometry",
-    name: "Triangles",
-    tests: "Angle sums, similar and congruent triangles.",
+    name: "Similar and congruent triangles",
+    tests: "Matching sides and angles.",
   },
   {
     id: "m-right-triangles",
@@ -503,8 +559,8 @@ export const SKILLS72: readonly Skill72[] = [
     id: "m-circles",
     section: "Math",
     domain: "Geometry and Trigonometry",
-    name: "Circle theorems",
-    tests: "Arcs, sectors and angles in a circle.",
+    name: "Circles and radians",
+    tests: "Arcs, tangents, sectors and radians.",
   },
   {
     id: "m-circle-equations",
@@ -513,25 +569,38 @@ export const SKILLS72: readonly Skill72[] = [
     name: "Circle equations",
     tests: "The equation of a circle in the plane.",
   },
-  {
-    id: "m-radians",
-    section: "Math",
-    domain: "Geometry and Trigonometry",
-    name: "Radians",
-    tests: "Radians, degrees and the unit circle.",
-  },
 ];
+
+/** Skills that have ended, each with the skill that carries on for it: old links, finished sets, saved homework and
+ *  levels still name them. */
+export const ENDED_SKILLS: Readonly<Record<string, string>> = {
+  "m-radians": "m-circles",
+  "m-rational-expressions": "m-exponents-and-radicals",
+  "m-studies-and-experiments": "m-samples-and-margin-of-error",
+  "rw-linking-clauses": "rw-essential-and-extra-details",
+  "rw-lists-and-series": "rw-colons-and-dashes",
+};
 
 const BY_ID = new Map(SKILLS72.map((s) => [s.id, s]));
 
-/** The skill with this ID, or undefined. */
-export function skill72(id: string): Skill72 | undefined {
-  return BY_ID.get(id);
+/** The ID in use today: an ended skill's ID becomes the one that carries on for it, any other stays as it is. Use it
+ *  wherever two saved IDs are compared, or an ID is saved again. */
+export function currentSkillId(id: string): string {
+  return Object.hasOwn(ENDED_SKILLS, id) ? ENDED_SKILLS[id] : id;
 }
 
-/** True for one of the 72 IDs. */
+/** The ended skills one skill carries on for, by ID. */
+export const endedInto = (id: string): string[] =>
+  Object.keys(ENDED_SKILLS).filter((old) => ENDED_SKILLS[old] === id);
+
+/** The skill with this ID (an ended ID finds the skill that carries on for it), or undefined. */
+export function skill72(id: string): Skill72 | undefined {
+  return BY_ID.get(currentSkillId(id));
+}
+
+/** True for a skill's ID, an ended one included. */
 export function isSkill72Id(id: string): boolean {
-  return BY_ID.has(id);
+  return BY_ID.has(currentSkillId(id));
 }
 
 /** The skills of one section, in the Library's order. */

@@ -21,7 +21,8 @@
 import { examName } from "@/lib/exams/placement";
 import { createContext, useContext, type CSSProperties, type ReactNode } from "react";
 import { CardMark } from "./cards/CardMark";
-import { ringOf, tally } from "./Library";
+import { ringOf } from "@/components/portal-kit/levels";
+import { tally } from "./domainStanding";
 import lib from "./library.module.css";
 import {
   accuracyByDomain,

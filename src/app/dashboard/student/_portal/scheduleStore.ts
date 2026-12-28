@@ -69,8 +69,13 @@ const edit = (with_: (a: Account) => Account, fresh: string[] = []) => {
 };
 
 export const schedule = {
-  /** Starts the page for a package. `soon` puts the next session that many minutes away. */
-  start: (pack: Pack, now: number, opts: { soon?: number; empty?: boolean; full?: boolean }) => {
+  /** Starts the page for a package. `soon` puts the next session that many minutes away; `satDay` is the SAT on
+   *  the calendar (the Private tutoring page gives a real one; without it, the design page's). */
+  start: (
+    pack: Pack,
+    now: number,
+    opts: { soon?: number; empty?: boolean; full?: boolean; satDay?: number }
+  ) => {
     let sync: Sync = "ask";
     try {
       const kept = window.localStorage.getItem(SYNC_KEY);
@@ -87,7 +92,7 @@ export const schedule = {
       live: null,
       real: false,
       tutorName: TUTOR,
-      satDay: null,
+      satDay: opts.satDay ?? null,
       child: null,
       times: "none",
     });

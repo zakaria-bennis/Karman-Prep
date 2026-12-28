@@ -3,10 +3,16 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const m = vi.hoisted(() => ({
   owner: vi.fn(),
+  limit: vi.fn(async (_kind: string, _key: string) => true),
   save: vi.fn(async () => ({ ok: true, report: { id: "r1" } })),
 }));
 vi.mock("@/lib/score-reports/store", () => ({ ownerFor: m.owner, saveReport: m.save }));
 vi.mock("@/lib/scholarship/pdf-read", () => ({ looksLikePdf: () => true }));
+
+vi.mock("@/lib/security/rate-limit", async (real) => ({
+  ...(await real<typeof import("@/lib/security/rate-limit")>()),
+  withinLimit: m.limit,
+}));
 
 import { POST } from "./route";
 
@@ -14,7 +20,7 @@ const post = (kind: "before" | "after") => {
   const form = new FormData();
   form.set("kind", kind);
   form.set("file", new File([new Uint8Array([37, 80, 68, 70])], "report.pdf"));
-  return POST({ formData: async () => form } as never);
+  return POST({ headers: new Headers(), formData: async () => form } as never);
 };
 const owner = (afterOnly: boolean) => ({
   ok: true,
@@ -49,6 +55,17 @@ describe("POST /api/score-report after the plan", () => {
   it("still takes a starting report on a live plan", async () => {
     m.owner.mockResolvedValue(owner(false));
     expect((await post("before")).status).toBe(200);
+  });
+
+  it("stops one student, or one seat's link, that sends too many, whatever the address", async () => {
+    m.owner.mockResolvedValue(owner(false));
+    m.limit.mockImplementation(async (_kind, key) => key !== "report:kid");
+    expect((await post("before")).status).toBe(429);
+    m.owner.mockResolvedValue({ ok: true, owner: { ...owner(false).owner, reservationId: "s1" } });
+    m.limit.mockImplementation(async (_kind, key) => key !== "report:s1");
+    expect((await post("before")).status).toBe(429);
+    expect(m.save).not.toHaveBeenCalled();
+    m.limit.mockImplementation(async () => true);
   });
 
   it("answers 403 when no plan and no claim window admit the student", async () => {

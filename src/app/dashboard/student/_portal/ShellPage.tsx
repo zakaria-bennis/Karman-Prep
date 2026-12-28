@@ -5,7 +5,7 @@
 // it again; it draws when something it shows changes (launch checklist, "Unnecessary React re-renders
 // removed", 2026-12-10; shellRenders.test.tsx). Every function Shell gives it is kept the same between
 // draws for that reason.
-import { Suspense, memo, startTransition, useEffect, useState, type ComponentProps } from "react";
+import { Suspense, memo, startTransition, useState, type ComponentProps } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useStill } from "@/lib/painting/useStill";
 import styles from "./shell.module.css";
@@ -18,13 +18,14 @@ import { StreakSaverAsk } from "./StreakSaverAsk";
 import LibraryHero from "./LibraryHero";
 import { StudyPage } from "./StudyPage";
 import type { Study } from "./study";
+import { LibrarySkills } from "./LibrarySkills";
 import { Heading } from "./Heading";
 import type { Trail } from "./MistakeLog";
 import type { StudentKey } from "./Progress";
 import { STATS, type StatKey } from "./progressStats";
-import SkillPage, { type OpenSkill } from "./SkillPage";
+import type { OpenSkill } from "./SkillPage";
 import { LABEL, labelOf, type Menu, type Page, type Plan } from "./plans";
-import { Chat, MistakeLog, Progress, Rewards, Schedule, Settings } from "./lazyTabs";
+import { Chat, MistakeLog, Progress, Rewards, Schedule, Settings, SkillPage } from "./lazyTabs";
 import { useRailNow } from "./useShellEffects";
 import { useMounted } from "./useMounted";
 import { TabSkeleton } from "./TabSkeleton";
@@ -38,6 +39,9 @@ type Props = {
   setSkill: (skill: OpenSkill | null) => void;
   section: Section | null;
   setSection: (section: Section | null) => void;
+  /** The subject's skills in their folders are open, rather than its full library (libraryPlace.ts). */
+  folders: boolean;
+  setFolders: (folders: boolean) => void;
   domain: string | null;
   setDomain: (domain: string | null) => void;
   openDomain: ComponentProps<typeof DomainPage>["domain"] | undefined;
@@ -75,9 +79,6 @@ type Props = {
   dir: { current: number };
 };
 
-/** The longest the page you came from waits for the Library's sky. */
-const HOLD_MS = 2500;
-
 export const ShellPage = memo(function ShellPage({
   page,
   setPage,
@@ -86,6 +87,8 @@ export const ShellPage = memo(function ShellPage({
   setSkill,
   section,
   setSection,
+  folders,
+  setFolders,
   domain,
   setDomain,
   openDomain,
@@ -122,48 +125,41 @@ export const ShellPage = memo(function ShellPage({
   const real = usePortalData();
   const realOrStandIn = useStudent(student);
   const mounted = useMounted();
+  /* The skill the server drew, when the address names one (skillLink.ts). It stands without the panels below: they
+     would take its place again until its code has come. */
+  const [arrived] = useState(mounted ? null : (skill?.name ?? null));
   const railNow = useRailNow();
   const rail = railNow === true;
-  /* Opening the Library from another page: its sky takes a moment to build, and until it is drawn
-     the page you were on stays (at most HOLD_MS), so the bare landscape never shows between them.
-     Taps still reach that page; the menu already shows the Library. */
-  const [was, setWas] = useState(page);
-  const [held, setHeld] = useState<Page | null>(null);
-  if (was !== page) {
-    setWas(page);
-    setHeld(page === "library" && !section && was !== "library" ? was : null);
-  }
-  useEffect(() => {
-    if (!held) return;
-    const t = window.setTimeout(() => setHeld(null), HOLD_MS);
-    return () => window.clearTimeout(t);
-  }, [held]);
-  /* the page on screen: the one held, else the one chosen */
-  const view = held ?? page;
-  const inSkill = view === "library" && skill !== null;
-  const inStat = view === "progress" && stat !== null;
+  const inSkill = page === "library" && skill !== null;
+  const inStat = page === "progress" && stat !== null;
 
   return (
     <main className={styles.main}>
       <div className={styles.crumbs}>
-        {view === "library" && (inSkill || section) && !study && (
-          <button
-            type="button"
-            className={styles.back}
-            onClick={() => {
-              dir.current = -1;
-              if (inSkill) setSkill(null);
-              else if (domain) setDomain(null);
-              else setSection(null);
+        {page === "library" && (inSkill || section) && !study ? (
+          <Heading
+            back={{
+              from: inSkill
+                ? folders
+                  ? "Skills"
+                  : skill.domain
+                : domain
+                  ? (section ?? "Library")
+                  : "Library",
+              onBack: () => {
+                dir.current = -1;
+                if (inSkill) setSkill(null);
+                else if (domain) setDomain(null);
+                else {
+                  setSection(null);
+                  setFolders(false);
+                }
+              },
             }}
-          >
-            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-              <path d="M14.500 6.500L9 12l5.500 5.500" />
-            </svg>
-            {inSkill ? skill.domain : domain ? section : "Library"}
-          </button>
-        )}
-        {inStat || shownTrail || tucked ? (
+            name={inLib ?? labelOf(page, menu)}
+            nameKey={inLib ?? page}
+          />
+        ) : inStat || shownTrail || tucked ? (
           <Heading
             back={{
               from: shownTrail?.back ?? "Progress",
@@ -174,25 +170,25 @@ export const ShellPage = memo(function ShellPage({
                 else setStat(null);
               },
             }}
-            name={shownTrail?.name ?? (inStat ? STATS[stat].name : labelOf(view, menu))}
-            nameKey={shownTrail?.name ?? (inStat ? stat : view)}
+            name={shownTrail?.name ?? (inStat ? STATS[stat].name : labelOf(page, menu))}
+            nameKey={shownTrail?.name ?? (inStat ? stat : page)}
           />
         ) : (
-          !(view === "library" && !section) && (
+          !(page === "library" && !section) && (
             <Heading
               back={null}
-              name={inLib ?? labelOf(view, menu)}
-              nameKey={inLib ?? view}
-              long={view === "library" && (inSkill || section !== null)}
+              name={inLib ?? labelOf(page, menu)}
+              nameKey={inLib ?? page}
+              long={page === "library" && (inSkill || section !== null)}
               desk={desk}
             />
           )
         )}
         {/* where the phone's five are taken, the Mistake Log is a press away from Progress */}
-        {view === "progress" && !stat && !mistakesOnMenu && (
+        {page === "progress" && !stat && !mistakesOnMenu && (
           <button
             type="button"
-            className={`${styles.back} ${styles.forth}`}
+            className={styles.forth}
             onClick={() => {
               dir.current = 1;
               startTransition(() => {
@@ -212,24 +208,38 @@ export const ShellPage = memo(function ShellPage({
       {!welcome && !entering && <StreakSaverAsk tours={tours} />}
       {page === "library" && !section && (
         <LibraryHero
-          onPick={setSection}
+          onPick={(to, inFolders) => {
+            setSection(to);
+            setFolders(inFolders);
+            window.scrollTo({ top: 0 });
+          }}
           onSkill={(from, next) => {
             dir.current = 1;
             setSection(from);
-            setDomain(next.domain);
+            setFolders(true);
             setSkill(next);
           }}
-          onReady={() => setHeld(null)}
         />
       )}
-      {homeIsLibrary && !guided && view === "library" && !section && !welcome && !entering && (
+      {homeIsLibrary && !guided && page === "library" && !section && !welcome && !entering && (
         <LibraryChallenge tours={tours} />
       )}
       {/* opening a skill slides its page in from the right, over the Library; going back slides it away */}
       {page === "library" && section && (
         <AnimatePresence mode="wait" initial={false} custom={dir.current}>
           <motion.div
-            key={study ? "study" : skill ? `skill ${skill.name}` : (domain ?? section)}
+            key={
+              study
+                ? "study"
+                : skill
+                  ? `skill ${skill.name}`
+                  : folders
+                    ? `skills ${section}`
+                    : openDomain
+                      ? // one page for all of a subject's domains: switching between them slides nothing
+                        `domain ${section}`
+                      : (domain ?? section)
+            }
             custom={dir.current}
             variants={SLIDE_OVER}
             initial={still ? false : "from"}
@@ -238,9 +248,26 @@ export const ShellPage = memo(function ShellPage({
           >
             {study ? (
               <StudyPage study={study} />
+            ) : skill && skill.name === arrived ? (
+              <SkillPage skill={skill} drawn={!mounted} />
             ) : skill ? (
-              <SkillPage skill={skill} />
-            ) : section && openLevel ? (
+              <Suspense fallback={<TabSkeleton tab="library" />}>
+                <SkillPage skill={skill} />
+              </Suspense>
+            ) : folders ? (
+              mounted ? (
+                <LibrarySkills
+                  section={section}
+                  onSkill={(next) => {
+                    dir.current = 1;
+                    setSkill(next);
+                    window.scrollTo({ top: 0 });
+                  }}
+                />
+              ) : (
+                <TabSkeleton tab="library" />
+              )
+            ) : openLevel ? (
               <LevelPage
                 section={section}
                 standing={openLevel}
@@ -252,7 +279,9 @@ export const ShellPage = memo(function ShellPage({
               />
             ) : openDomain ? (
               <DomainPage
+                section={section}
                 domain={openDomain}
+                onDomain={setDomain}
                 onOpen={(next) => {
                   dir.current = 1;
                   setSkill(next);
@@ -278,14 +307,14 @@ export const ShellPage = memo(function ShellPage({
       {/* the tabs that load on their own (lazyTabs.tsx) suspend here, never the whole portal; while
               their code loads, and until the browser has started the page, the tab's own panels stand
               where it will be (TabSkeleton), so nothing jumps when it arrives */}
-      <Suspense fallback={<TabSkeleton tab={view} />}>
+      <Suspense fallback={<TabSkeleton tab={page} />}>
         {unread && <DidntLoad />}
         {!unread &&
           !mounted &&
-          ["progress", "chat", "homework", "mistakes"].includes(view) &&
-          !welcome && <TabSkeleton tab={view} />}
+          ["progress", "chat", "homework", "mistakes"].includes(page) &&
+          !welcome && <TabSkeleton tab={page} />}
         {/* Progress: choosing a number slides its own page in, the same way a skill does */}
-        {view === "progress" && mounted && !unread && (
+        {page === "progress" && mounted && !unread && (
           <AnimatePresence mode="wait" initial={false} custom={dir.current}>
             <motion.div
               key={stat ?? "progress"}
@@ -311,10 +340,10 @@ export const ShellPage = memo(function ShellPage({
             </motion.div>
           </AnimatePresence>
         )}
-        {view === "chat" && plan !== "practice" && mounted && (
+        {page === "chat" && plan !== "practice" && mounted && (
           <Chat key={plan} rail={rail} alone={plan === "private"} onTrail={setTrail} />
         )}
-        {view === "homework" && !welcome && !entering && mounted && (
+        {page === "homework" && !welcome && !entering && mounted && (
           <Homework
             examOpen={examOpen}
             tours={tours}
@@ -322,11 +351,11 @@ export const ShellPage = memo(function ShellPage({
             planned={menu.today === true}
           />
         )}
-        {view === "schedule" && plan === "private" && <Schedule onGo={go} />}
-        {view === "rewards" && !unread && (
+        {page === "schedule" && plan === "private" && !unread && <Schedule onGo={go} />}
+        {page === "rewards" && !unread && (
           <Rewards rail={railNow} onTrail={setTrail} onSkill={openSkill} />
         )}
-        {view === "account" && (
+        {page === "account" && (
           <Settings
             rail={railNow}
             folder={folder}
@@ -337,7 +366,7 @@ export const ShellPage = memo(function ShellPage({
             onTrail={setTrail}
           />
         )}
-        {view === "mistakes" && mounted && !unread && (
+        {page === "mistakes" && mounted && !unread && (
           <MistakeLog
             key={student}
             rail={rail}

@@ -206,8 +206,8 @@
   }
 }
 
-/* on a phone the name and the two buttons share one line, so the answer comes sooner; a name longer
-   than two lines ends in "…" (it is whole in Settings). The smallest phones have no room for that */
+/* on a phone the name and the two buttons share one line, so the answer comes sooner; a long name goes
+   on under itself and is never cut (PageBar, whole). The smallest phones have no room for that */
 @media (min-width: 375px) and (max-width: 719px) {
   .page > header {
     flex-wrap: nowrap;
@@ -216,12 +216,6 @@
 
   .page > header > :last-child {
     flex: none;
-  }
-
-  .page.page > header h1 {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
   }
 }
 

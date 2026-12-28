@@ -1,4 +1,4 @@
-// Picks 140 questions: 100 to tune on and 40 held back, spread across all 72 skills, all 7 levels and
+// Picks 140 questions: 100 to tune on and 40 held back, spread across all the skills, all 7 levels and
 // the 8 domains. Every skill appears in the tuning set; the 40 held back are second questions from 40
 // skills, spread across domains and levels. Pilot questions are left out. Writes sample.csv and
 // sample.json (Q001-Q140 in a shuffled order, so the number says nothing about the split).
@@ -79,7 +79,7 @@ for (const s of skills) {
 const domains = [...new Set(Object.values(meta).map((m) => m.domain))];
 const skillsIn = (d) => skills.filter((s) => meta[s].domain === d);
 const quota = Object.fromEntries(
-  domains.map((d) => [d, Math.round((40 * skillsIn(d).length) / 72)])
+  domains.map((d) => [d, Math.round((40 * skillsIn(d).length) / skills.length)])
 );
 let diff = 40 - Object.values(quota).reduce((a, b) => a + b, 0);
 for (const d of domains) {

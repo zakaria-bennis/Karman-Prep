@@ -23,6 +23,9 @@ import s from "../../../_portal/school.module.css";
 
 export const metadata: Metadata = { title: "Class" };
 
+/** Letters that fit in two lines beside "Assign" on a phone 390 wide. */
+const LONG_NAME = 18;
+
 export default async function ClassPage({
   params,
   searchParams,
@@ -97,7 +100,7 @@ export default async function ClassPage({
           actions={
             <>
               {settings}
-              <AssignButton start={{ classId: cls.id }} />
+              <AssignButton start={{ classId: cls.id }} small={cls.name.length > LONG_NAME} />
             </>
           }
         />

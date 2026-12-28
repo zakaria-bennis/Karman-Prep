@@ -44,7 +44,6 @@ export const NEXT = {
   refunds: ["guarantee", "contact"],
   privacy: ["cookies", "contact"],
   cookies: ["privacy", "contact"],
-  credits: ["about", "research"],
 } as const satisfies Record<string, readonly [To, To]>;
 
 export type NextFrom = keyof typeof NEXT;

@@ -27,11 +27,14 @@ import { unlessAccountUnread } from "@/lib/auth/account-read-route";
 import { currentUser } from "@clerk/nextjs/server";
 import { safeAuth as auth } from "@/lib/auth/dev-auth";
 import { createAdminClient } from "@/lib/supabase/server";
+import { isOwnPicture } from "@/lib/chat/media";
+import { mustOpen, SLACK_LINK_SECONDS } from "@/lib/chat/pictures";
 import { questionText } from "@/lib/chat/shared";
 import { fetchUserRole } from "@/lib/supabase/queries/admin";
 import {
   findChatChannelById,
   findChatMessageByClientMsgId,
+  findChatMessageById,
   insertChatMessage,
   isStudentInCohort,
   isStudentMuted,
@@ -134,12 +137,17 @@ async function handle(req: NextRequest) {
     );
   }
   const body = parsed.data;
+  const pictures = body.mediaUrls ?? [];
+  if (!pictures.every((p) => isOwnPicture(p, userId)))
+    return NextResponse.json({ error: "Send that photo again." }, { status: 400 });
 
   // ─── Wave 1: independent prereqs run in parallel ─────────────
   // senderUuid and the channel lookup don't depend on each other.
-  const [senderUuid, channel] = await Promise.all([
+  const [senderUuid, channel, answered, links] = await Promise.all([
     getUserUuidByClerkId(userId),
     findChatChannelById(body.channelId),
+    body.parentMessageId ? findChatMessageById(body.parentMessageId) : null,
+    mustOpen(pictures).catch((e: unknown) => (console.error("[api/chat/send]", e), null)),
   ]);
   if (!senderUuid) {
     return NextResponse.json({ error: "User profile not found" }, { status: 404 });
@@ -147,6 +155,14 @@ async function handle(req: NextRequest) {
   if (!channel) {
     return NextResponse.json({ error: "Channel not found" }, { status: 404 });
   }
+  if (!links)
+    return NextResponse.json({ error: "The photo didn't send. Try again." }, { status: 503 });
+  // a reply answers a message of this same class
+  if (body.parentMessageId && answered?.channel_id !== channel.id)
+    return NextResponse.json(
+      { error: "The message you answered is not in this chat." },
+      { status: 400 }
+    );
 
   // ─── Wave 2: every remaining read fires in parallel ──────────
   // Auth checks (role/member/tutor/mute), the Clerk user lookup for
@@ -179,7 +195,7 @@ async function handle(req: NextRequest) {
     moderateMessage({
       // a question sent with the message is read by the check along with it
       content: checkedText,
-      mediaUrls: body.mediaUrls ?? [],
+      mediaUrls: links,
       senderId: userId,
       senderUuid,
       channelId: channel.id,
@@ -241,7 +257,7 @@ async function handle(req: NextRequest) {
     senderUuid,
     channelId: channel.id,
     content: checkedText,
-    mediaUrls: body.mediaUrls ?? [],
+    mediaUrls: pictures,
   });
 
   // ─── Rejected: persist as 'rejected' for the moderation queue ─
@@ -257,7 +273,7 @@ async function handle(req: NextRequest) {
       display_name_override: displayName,
       message_type: body.messageType,
       content: body.content ?? "",
-      media_urls: body.mediaUrls ?? [],
+      media_urls: pictures,
       parent_message_id: body.parentMessageId ?? null,
       ...extras,
       moderation_status: "rejected",
@@ -299,7 +315,7 @@ async function handle(req: NextRequest) {
       display_name_override: displayName,
       message_type: body.messageType,
       content: body.content ?? "",
-      media_urls: body.mediaUrls ?? [],
+      media_urls: pictures,
       parent_message_id: body.parentMessageId ?? null,
       ...extras,
       moderation_status: "flagged",
@@ -327,7 +343,7 @@ async function handle(req: NextRequest) {
     display_name_override: displayName,
     message_type: body.messageType,
     content: body.content ?? "",
-    media_urls: body.mediaUrls ?? [],
+    media_urls: pictures,
     parent_message_id: body.parentMessageId ?? null,
     ...extras,
     moderation_status: "approved",
@@ -363,7 +379,7 @@ async function handle(req: NextRequest) {
         (body.messageType === "announcement" ? "Announcement: " : "") +
         (body.content ?? "") +
         (body.question ? `\n[Question] ${body.question.prompt}` : ""),
-      imageUrls: body.mediaUrls ?? [],
+      imageUrls: await mustOpen(pictures, SLACK_LINK_SECONDS),
       clientMsgId,
     });
     slackTs = result.ts;

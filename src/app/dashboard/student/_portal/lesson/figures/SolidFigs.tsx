@@ -222,7 +222,7 @@ function sphere(l: SolidLabels): Drawing {
 }
 
 /** A box l wide, h tall and w deep (a cube when all three are 1), drawn with depth up and right. */
-function box(l: SolidLabels, cube: boolean): Drawing {
+function box(l: SolidLabels, cube: boolean, cut = 1): Drawing {
   const d = blank();
   const nums = [num(l.l), num(l.w), num(l.h)];
   const all = nums.every((n) => n !== null);
@@ -252,6 +252,19 @@ function box(l: SolidLabels, cube: boolean): Drawing {
     edge("inner", `${path([ftl, ftr, fbr], false)} ${path([ftr, btr], false)}`),
     hiddenEdge("hidden", [btl, bbr, fbl].map((p) => path([bbl, p], false)).join(" "))
   );
+  // the cuts, on the three faces that show
+  const along = (a: P, b: P, k: number): P => add(a, mul(add(b, mul(a, -1)), k / cut));
+  for (let k = 1; k < cut; k++) {
+    const [low, up, far] = [along(fbl, fbr, k), along(ftl, ftr, k), along(btl, btr, k)];
+    const [left, right, deep] = [along(ftl, fbl, k), along(ftr, fbr, k), along(btr, bbr, k)];
+    const [tl, tr, br] = [along(ftl, btl, k), along(ftr, btr, k), along(fbr, bbr, k)];
+    const cuts = [
+      [low, up, far],
+      [left, right, deep],
+      [tl, tr, br],
+    ];
+    d.lines.push(edge(`cut${k}`, cuts.map((c) => path(c, false)).join(" "), 1));
+  }
   if (cube) edgeLabel(d, fbl, fbr, [0, 1], l.s ?? l.l);
   else {
     edgeLabel(d, fbl, fbr, [0, 1], l.l);
@@ -300,7 +313,11 @@ function pyramid(l: SolidLabels): Drawing {
 
 const SOLIDS: Record<
   SolidFigure["shape"],
-  { draw: (l: SolidLabels) => Drawing; name: string; says: [keyof SolidLabels, string][] }
+  {
+    draw: (l: SolidLabels, cut?: number) => Drawing;
+    name: string;
+    says: [keyof SolidLabels, string][];
+  }
 > = {
   cylinder: {
     draw: cylinder,
@@ -340,7 +357,7 @@ const SOLIDS: Record<
     ],
   },
   cube: {
-    draw: (l) => box(l, true),
+    draw: (l, cut) => box(l, true, cut),
     name: "cube",
     says: [
       ["s", "side"],
@@ -352,7 +369,7 @@ const SOLIDS: Record<
 export function SolidFig({ fig }: { fig: SolidFigure }) {
   const labels = fig.labels ?? {};
   const solid = SOLIDS[fig.shape];
-  const d = solid.draw(labels);
+  const d = solid.draw(labels, fig.cut);
   const view = frame([pointsBox(d.points), ...d.texts.map(textBox)]);
   const said = solid.says.filter(([k]) => labels[k]).map(([k, word]) => `${word} ${labels[k]}`);
   return (

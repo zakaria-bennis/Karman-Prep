@@ -44,7 +44,7 @@ import {
 } from "./nextTask";
 import { Numeral } from "@/components/portal-kit/Numeral";
 import { arrive, finish, useClock, useLate } from "./homeworkMotion";
-import { useTourOver } from "./tour/tourStore";
+import { useScreenClear } from "./tour/tourStore";
 import {
   CLASS,
   WEEK_NOW,
@@ -65,10 +65,11 @@ import { LevelCheckLeft, MoreEndless, NextWorkshop } from "./TodayParts";
 import plan from "./todayParts.module.css";
 import { demoOf } from "./play/requestOf";
 import { useWarm } from "./play/warm";
+import { maybeExamName } from "@/lib/exams/placement";
 import { isLocked } from "@/lib/portal/locks";
 import { useBegun } from "./useBegun";
 import { planTaskDoneAction } from "@/lib/study-plan/actions";
-import { deckPack, type DeckPack } from "@/lib/vocabulary/packs";
+import { isPackId } from "@/lib/vocabulary/packs";
 import styles from "./homework.module.css";
 import lib from "./library.module.css";
 import type { Trail } from "./MistakeLog";
@@ -226,8 +227,8 @@ export default function Homework({
     );
   });
   const [cheer, setCheer] = useState(0);
-  /** The pack of flashcards that is open, and the plan's task it does. */
-  const [cards, setCards] = useState<{ pack: DeckPack; id: string; taskId: string } | null>(null);
+  /** The flashcards that are open (packs.ts), and the plan's task it does. */
+  const [cards, setCards] = useState<{ pack: string; id: string; taskId: string } | null>(null);
   const closeCards = () => {
     setCards(null);
     onTrail(null);
@@ -245,10 +246,9 @@ export default function Homework({
     const piece = pieceOf(id);
     const task = piece?.task;
     if (task?.type === "cards") {
-      const pack = deckPack(task.skillId);
-      if (!pack) return;
-      setCards({ pack, id, taskId: task.id });
-      onTrail({ name: pack.label, back: "Today", go: closeCards });
+      if (!isPackId(task.skillId)) return;
+      setCards({ pack: task.skillId, id, taskId: task.id });
+      onTrail({ name: piece?.name ?? "", back: "Today", go: closeCards });
       return window.scrollTo({ top: 0 });
     }
     // its trial, set or review starts over the page
@@ -277,11 +277,11 @@ export default function Homework({
   // the challenge comes up by itself the first time Today is opened each day (remembered in this browser)
   // (the day a missed one was free for the first time, that is shown instead, and the challenge waits on its card).
   // A new student's tour goes before all of it.
-  const clear = useTourOver(tours);
+  const clear = useScreenClear(tours);
   const free = useFreeDay({
     ready: clear,
     asked: !!asked,
-    busy: !!playing || !!cards || challenge === "go",
+    busy: !clear || !!playing || !!cards || challenge === "go",
     onStart: tasks.some((t) => t.id === DAILY) ? () => start(DAILY) : undefined,
   });
   useEffect(() => {
@@ -295,7 +295,7 @@ export default function Homework({
     start(asked);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [asked]);
-  /** The pack's last card came up: it is done, on the account first. */
+  /** The pile is empty: it is done, on the account first. */
   const cardsSeen = async () => {
     if (!cards) return;
     if (real) {
@@ -424,7 +424,11 @@ export default function Homework({
       opens={planned ? 0 : examOpens}
       closes={planned ? Infinity : addDays(days[6].date, 1).getTime()}
       now={now}
-      number={planned ? (real?.plan?.examNumber ?? 1) : weekNow + week}
+      name={
+        planned
+          ? [maybeExamName(real?.plan?.examForm), maybeExamName(real?.plan?.examForm, true)]
+          : [`Full-length exam ${weekNow + week}`, `Exam ${weekNow + week}`]
+      }
       open={examOpen}
       due={due}
       character={whole}

@@ -125,6 +125,8 @@ export function refundText(input: {
   removed: boolean;
   /** Said instead of what happened to the plan (extra hours: how many still count). */
   effect?: string;
+  /** Private sessions still booked after the package was taken back, each as a day and a time. */
+  booked?: string[];
 }): AlertText {
   return {
     subject: `Refund: ${input.what}, ${input.refunded}, ${who(input.buyer)}`,
@@ -134,6 +136,13 @@ export function refundText(input: {
         (input.removed
           ? "That is the whole payment, so the plan was taken back."
           : "That is not the whole payment, so the plan was kept. Change it in Admin, Plans if you mean to."),
+      ...(input.booked?.length
+        ? [
+            "",
+            "These sessions are still booked. Nothing was canceled. Ask the tutor to cancel any that should not happen:",
+            ...input.booked,
+          ]
+        : []),
       "",
       ...about(input.buyer),
     ],

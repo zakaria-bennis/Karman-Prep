@@ -148,10 +148,7 @@ export default async function HomePage() {
             {nums(how.headline)}
           </h2>
           <Ways items={pairs(how.ways)} words={artWords(how["art words"])} />
-          <div className="lk-row">
-            <TextLink label={how["test link"]} href={ROUTES.freeTest} />
-            <TextLink label={how["research link"]} href={ROUTES.research} />
-          </div>
+          <TextLink label={how["research link"]} href={ROUTES.research} />
         </div>
       </section>
 
@@ -166,7 +163,6 @@ export default async function HomePage() {
             outcomes={pairs(offer.outcomes)}
             words={{
               line: offer.text,
-              example: offer.example,
               signed: SITE.logo,
               stamp: `+${GUARANTEE.bands[0].private}`,
               stampUnit: offer["stamp unit"],
@@ -195,6 +191,7 @@ export default async function HomePage() {
           <h2 className="rv" id="who-h">
             {who.headline}
           </h2>
+          <p className="lede rv">{who.text}</p>
           <TutorArc tutors={tutors} />
           <TutorMoon tutors={tutors} first={FOUNDER_AT} />
         </div>

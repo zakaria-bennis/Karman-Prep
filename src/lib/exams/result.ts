@@ -24,7 +24,7 @@ export type GradedAnswer = {
   trial: boolean;
   answered: boolean;
   seconds: number;
-  /** The question's skill among the 72, when tagged. */
+  /** The question's skill among the skills, when tagged. */
   skill72: string | null;
 };
 

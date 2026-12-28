@@ -121,7 +121,6 @@ export const PUBLIC_PAGES: readonly StudioPage[] = [
   site("terms", "Terms", "/terms", "/terms"),
   site("refunds", "Refunds", "/refunds", "/refunds"),
   site("cookies", "Cookies", "/cookies", "/cookies"),
-  site("credits", "Picture credits", "/credits", "/credits"),
   site("missing", "Page not found", "/this-page-does-not-exist", "/[...missing]"),
   site("preview-home", "Next home page (preview)", "/preview/home", "/preview/home"),
   {
@@ -394,6 +393,7 @@ export const PUBLIC_PAGES: readonly StudioPage[] = [
     file: "src/app/learn/[subject]/[nodeId]/page.tsx",
     as: "student",
     samples: { nodeId: "rwNode" },
+    redirects: "Library",
   },
   {
     id: "quiz.history",

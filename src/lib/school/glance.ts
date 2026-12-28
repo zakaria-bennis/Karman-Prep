@@ -69,13 +69,16 @@ type Stand = { level: number; tried?: boolean };
 
 /** Half of the skills must be started, by the student or across the class, before an area or a skill is
  *  called anything: what nobody has tried yet is not weak. */
-function standing(id: string, name: string, stands: readonly Stand[]): Standing {
-  const n = stands.length;
-  const toGold = stands.reduce((sum, s) => sum + Math.min(s.level, STRONG_LEVEL), 0);
-  const share = n ? Math.round((toGold / (n * STRONG_LEVEL)) * 100) : 0;
+function standing(id: string, name: string, skills: readonly (readonly Stand[])[]): Standing {
+  const begun = (s: Stand) => s.level > 0 || !!s.tried;
+  const all = skills.flat();
+  // a skill nobody here has answered yet (a new one in the list, say) is not held against the rest
+  const met = skills.filter((stands) => stands.some(begun)).flat();
+  const toGold = met.reduce((sum, s) => sum + Math.min(s.level, STRONG_LEVEL), 0);
+  const share = met.length ? Math.round((toGold / (met.length * STRONG_LEVEL)) * 100) : 0;
   // tried and not yet Bronze is started: the first metal takes three right in a row, and a student who
   // cannot get there is the one a teacher is looking for
-  const early = stands.filter((s) => s.level > 0 || s.tried).length * 2 < n || !n;
+  const early = !all.length || all.filter(begun).length * 2 < all.length;
   return {
     id,
     name,
@@ -98,10 +101,10 @@ export function areasOf(students: readonly { domains: readonly Domain72Levels[] 
       ...standing(
         d.id,
         d.label,
-        each.flatMap((x) => x.stands)
+        each.map((x) => x.stands)
       ),
       skills: each
-        .map(({ k, stands }) => standing(k.id, k.name, stands))
+        .map(({ k, stands }) => standing(k.id, k.name, [stands]))
         .sort((a, b) => a.share - b.share),
     };
   });

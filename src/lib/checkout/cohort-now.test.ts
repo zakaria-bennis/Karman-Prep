@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 /** HIGH A: "on the Cohort now" is the rule; anyone who was ever on it is not barred for life. */
 const m = vi.hoisted(() => ({
   planIds: [] as string[],
+  /** How the plans above were come by: bought, or given by an admin. */
+  kind: "purchase",
   /** The Cohort's own SAT as the plan source finds it (cohort-sat.ts); null when not known. */
   cohortSat: null as string | null,
   users: [] as Record<string, unknown>[],
@@ -41,7 +43,10 @@ vi.mock("@/lib/integrations/stripe/client", () => ({
   },
 }));
 vi.mock("@/lib/plans", () => ({
-  getPlan: async () => ({ planIds: m.planIds }),
+  getPlan: async () => ({
+    planIds: m.planIds,
+    sources: m.planIds.map((planId) => ({ planId, kind: m.kind })),
+  }),
   supabasePlanDataSource: () => ({
     cohortSats: async () => ({ classDays: m.cohortSat ? [m.cohortSat] : [], seatDays: {} }),
   }),
@@ -81,7 +86,7 @@ function table(name: string) {
 }
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => ({ from: table }) }));
 
-import { holdsCohort } from "./cohort-now";
+import { boughtCohort, holdsCohort } from "./cohort-now";
 
 const STUDENT = "user_1";
 const NOW = new Date("2026-12-02T12:00:00Z");
@@ -96,6 +101,7 @@ const cohort = (over: Record<string, unknown> = {}) => ({
 
 beforeEach(() => {
   m.planIds = [];
+  m.kind = "purchase";
   m.cohortSat = null;
   m.users = [
     { id: "uuid-1", clerk_id: STUDENT, sat_test_date: "2027-03-13", email: "ava@example.test" },
@@ -124,6 +130,37 @@ const bankSession = (pi: string, over: Record<string, unknown> = {}) => ({
   metadata: { reservationId: "seat-1" },
   payment_intent: { id: "pi_bank", status: pi },
   ...over,
+});
+
+describe("a Cohort seat already paid for", () => {
+  it("bought, reserved on the site, or paused for a failed installment", async () => {
+    m.planIds = ["cohort"];
+    expect(await boughtCohort(STUDENT, NOW)).toBe(true);
+    m.planIds = [];
+    m.seats = [{ clerk_user_id: STUDENT, status: "placed", program_id: "cohort-march-2027" }];
+    expect(await boughtCohort(STUDENT, NOW)).toBe(true);
+    m.seats = [];
+    m.grants = [
+      {
+        user_id: STUDENT,
+        plan_id: "cohort",
+        source: "purchase",
+        source_ref: "cs_seat",
+        revoked_at: "2026-11-20T00:00:00Z",
+      },
+    ];
+    expect(await boughtCohort(STUDENT, NOW)).toBe(true);
+    m.refundedOn = { cs_seat: 99500 };
+    expect(await boughtCohort(STUDENT, NOW)).toBe(false);
+  });
+
+  it("not a place in the class, or a plan, that the founder gave by hand", async () => {
+    m.planIds = ["cohort"];
+    m.kind = "admin";
+    m.members = [{ user_id: "uuid-1", left_at: null, cohort: cohort() }];
+    expect(await holdsCohort(STUDENT, NOW)).toBe(true);
+    expect(await boughtCohort(STUDENT, NOW)).toBe(false);
+  });
 });
 
 describe("refused: on the Cohort now", () => {

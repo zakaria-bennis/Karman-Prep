@@ -61,7 +61,9 @@ import {
 import type { Found } from "./progressBreakdowns";
 import { activity, type Student } from "./progressData";
 import { minSecWords, timeOfDay } from "./progressStats";
-import { usePortalData, useSkills } from "./portalData";
+import { usePortalData, useSittingsRead, useSkills, useStudentWithSittings } from "./portalData";
+import DidntLoad from "./DidntLoad";
+import { useBackSteps } from "./backSteps";
 import { DAILY } from "./play/demo-questions";
 import { demoOf } from "./play/requestOf";
 import { isLocked } from "@/lib/portal/locks";
@@ -88,7 +90,19 @@ function byDay<T extends { day: number }>(rows: T[]): { day: number; rows: T[] }
   return groups;
 }
 
-export default function MistakeLog({
+type Props = Parameters<typeof MistakeLog>[0];
+
+/** The Mistake Log once the student's sittings are in. On the student's own portal they follow the first
+ *  screen (portalData.tsx): until then this waits, and the tab's own panels stand where it will be
+ *  (ShellPage's TabSkeleton), as they do while the tab's code loads. A read that failed says so. */
+export default function MistakeLogWhenRead(props: Props) {
+  const read = useSittingsRead();
+  const student = useStudentWithSittings(props.student);
+  if (read?.failed) return <DidntLoad />;
+  return <MistakeLog {...props} student={student} />;
+}
+
+function MistakeLog({
   rail,
   student,
   flags,
@@ -198,6 +212,28 @@ export default function MistakeLog({
     setListing(false);
     setOpenQuestion(null);
   };
+  // on a phone each level is a step of the browser's Back too
+  const steps =
+    lens !== "Sessions"
+      ? openQuestion
+        ? [`${lens}:${openQuestion}`]
+        : []
+      : [openSession, listing && "questions", listing && openQuestion].filter(
+          (x): x is string => !!x
+        );
+  useBackSteps({
+    owner: "mistakes",
+    on: !rail,
+    open: steps,
+    show: ([first = null, questions, asked = null]) => {
+      // a question opened from Missed or Bookmarks names its list
+      const from = LENSES.find((name) => first?.startsWith(`${name}:`));
+      if (first) setLens(from ?? "Sessions");
+      setOpenSession(from ? null : first);
+      setListing(!!questions);
+      setOpenQuestion(from && first ? first.slice(from.length + 1) : asked);
+    },
+  });
   const fresh = () => {
     close();
     setShown("All");

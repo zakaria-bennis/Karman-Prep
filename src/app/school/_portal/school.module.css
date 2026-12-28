@@ -93,7 +93,7 @@
 /* ---- the page ---- */
 /* what a page's panels reach down to on a desktop: the window, less the title and the edge */
 .main {
-  --reach: calc(var(--win-h, 100dvh) - 104px);
+  --reach: calc(var(--win-h, 100dvh) - 108px);
 }
 
 .turn,
@@ -135,19 +135,15 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
-  min-height: 56px;
-  padding-top: 16px;
+  padding-top: max(16px, env(safe-area-inset-top));
 }
 
+/* 34 tall in a line of 44, the height of a button beside it: the name stands at the same height on
+   every page, with actions or without */
 .head > :first-child {
+  margin-block: 5px;
   max-width: 100%;
   min-width: 0;
-}
-
-/* a class is named by its teacher, up to 80 letters: the name takes more lines, inside its own glass */
-.frame .head h1 {
-  overflow-wrap: anywhere;
-  white-space: normal;
 }
 
 .head .actions {
@@ -166,7 +162,8 @@
     inset 0 0 0 1px var(--glass-edge);
 }
 
-/* a class's settings: a word, and on a phone its picture, beside the class's name */
+/* a class's settings: a word, and on a phone its picture, beside the class's name; Assign goes to its plus only
+   beside a long one */
 .gear svg {
   display: none;
   fill: none;
@@ -186,6 +183,23 @@
   }
 
   .gear span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+/* where the name and the buttons share one line (classGroups.module.css); on a smaller phone Assign has a line
+   of its own, and its word */
+@media (min-width: 375px) and (max-width: 719px) {
+  .frame .plus {
+    width: 44px;
+    padding: 0;
+  }
+
+  .plus span {
     position: absolute;
     width: 1px;
     height: 1px;

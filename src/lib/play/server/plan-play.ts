@@ -1,5 +1,5 @@
 /*
- * Server only. What a portal run (or a Daily 10) does when it finishes: moves the 72 skills' levels
+ * Server only. What a portal run (or a Daily 10) does when it finishes: moves the skills' levels
  * by the founder's rules, works out the coins, and says what happened for the ending. It writes
  * nothing about this run: it returns the writes, as absolute values beside the values they were
  * worked out from, and the request that claims the run applies them once (finish-run.ts, note d,
@@ -20,7 +20,7 @@ import { coinBalance, currentMultiplierRead, runCoinsOf, type RunBank } from "./
 import { loadLevels72 } from "./levels72";
 import { bestEndless, HEARTS, SET_SIZE } from "./play-runs";
 import { skills72Of } from "./pool72";
-import { reviewRowsFor, type ReviewRow } from "./reviews";
+import { loadReviews, reviewRowsFor, type ReviewRow } from "./reviews";
 import { settleEarlierRuns } from "./unpaid-coins";
 
 const ACTIVITY: Record<PlayForm["mode"], CoinActivity> = {
@@ -31,12 +31,12 @@ const ACTIVITY: Record<PlayForm["mode"], CoinActivity> = {
   trial: "time-trial",
 };
 
-/** A 72-skill's level, set count, and whether the level is at risk. */
+/** A Library skill's level, set count, and whether the level is at risk. */
 export type Level72Row = { level: Level72; sets: number; atRisk: boolean };
 
 /** A portal run's writes, applied once by the request that claims the run. */
 export type PlayWrites = {
-  /** Each 72-skill's level and set count after the run, and as read before it (null: no row). */
+  /** Each Library skill's level and set count after the run, and as read before it (null: no row). */
   levels72: { skillId: string; before: Level72Row | null; after: Level72Row }[];
   reviews: ReviewRow[];
   /** The run's coins, banked once under `run:<id>`; null when they are kept unpaid. */
@@ -52,7 +52,9 @@ export type PlayWrites = {
 export async function planPlay(
   run: RunRecord,
   responses: readonly RunResponse[],
-  result: RunResult
+  result: RunResult,
+  /** What still puts the streak in `result` (finish-run.ts): waited for before it is read there. */
+  streakRead?: Promise<unknown>
 ): Promise<{ play: PlayResult; writes: PlayWrites } | undefined> {
   const play = run.form.play;
   if (!play) return undefined;
@@ -67,12 +69,15 @@ export async function planPlay(
     if (await settling) read = await reads();
     // levels or repeats unread: read once more before finishing without them
     if (!read[1].ok || !read[2].times) read = await reads();
+    await streakRead;
     const [
       filed,
       { levels, stored, ok, earned: inARow },
       { times: before, missedAt },
       multiplier,
       walletBefore,
+      schedule,
+      best,
     ] = read;
     if (!ok) console.error("[play] finish without a level change: levels unread", run.id);
     const skillOf = (r: RunResponse) =>
@@ -150,15 +155,15 @@ export async function planPlay(
       else out.streak = { days: result.streak };
     }
     // every skill touched moves along its spaced-review schedule (a miss: back tomorrow)
-    writes.reviews = await reviewRowsFor(
-      clerkId,
+    writes.reviews = reviewRowsFor(
+      schedule,
       answers.map((a) => ({ skillId: a.skillId, ok: a.ok || a.rescued })),
       play.mode === "daily" && run.scope ? run.scope : challengeDayKey(new Date())
-    ).catch(() => []);
+    );
     if (play.mode === "endless") {
       out.endless = {
         run: answers.filter((a) => a.ok).length,
-        best: await bestEndless(clerkId, run.scope ?? "", run.id),
+        best,
         hearts: play.hearts ?? HEARTS,
       };
     }
@@ -203,8 +208,8 @@ export async function planPlay(
   }
 }
 
-/** What a finish reads: the questions' 72-skills, the levels before this run, the questions answered
- *  before, the multiplier and the wallet. */
+/** What a finish reads: the questions' Library skills, the levels before this run, the questions answered
+ *  before, the multiplier, the wallet, the review schedule and the endless run to beat. */
 function readAll(run: RunRecord, rows: readonly RunResponse[], play: PlayForm) {
   const clerkId = run.studentId;
   return Promise.all([
@@ -227,5 +232,7 @@ function readAll(run: RunRecord, rows: readonly RunResponse[], play: PlayForm) {
     ),
     currentMultiplierRead(clerkId),
     coinBalance(clerkId),
+    loadReviews(clerkId),
+    play.mode === "endless" ? bestEndless(clerkId, run.scope ?? "", run.id) : 0,
   ]);
 }
