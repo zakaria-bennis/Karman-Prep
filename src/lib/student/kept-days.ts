@@ -18,7 +18,7 @@ type Run = {
   /** How many questions were answered: it counts for a review and a time trial. */
   total?: number | null;
 };
-type PlanDay = { day: string; tasks: { type?: string; done?: boolean }[] | null };
+type PlanDay = { day: string; tasks: { type?: string; done?: boolean; doneOn?: string }[] | null };
 
 export type Kept = {
   runs: readonly Run[];
@@ -58,7 +58,8 @@ export function keptDaysOf({ runs, challenges, times, plan, saved }: Kept): stri
   for (const at of times) if (at) days.add(dayKey(at));
   // the plan keeps only a lesson's and a pack's own "done"; its quizzes are runs, read above
   for (const { day, tasks } of plan)
-    if (tasks?.some((t) => t.done && (t.type === "lesson" || t.type === "cards"))) days.add(day);
+    for (const t of tasks ?? [])
+      if (t.done && (t.type === "lesson" || t.type === "cards")) days.add(t.doneOn ?? day);
   for (const { day } of saved) days.add(day);
   return [...days].sort();
 }
