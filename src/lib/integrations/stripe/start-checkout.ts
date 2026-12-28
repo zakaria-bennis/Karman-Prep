@@ -40,7 +40,7 @@ import { offersPro } from "@/lib/portal/locks";
 import { packageSaleEnds, pageExpiry, saleDatePassed } from "@/lib/checkout/sale-window";
 import { cohortEnded } from "@/lib/checkout/cohort-ended";
 import { centralDay, testDateOpen } from "@/lib/dates/test-day";
-import { allPrograms } from "@/lib/reserve/programs";
+import { allPrograms, notRunning } from "@/lib/reserve/programs";
 import { CHECKOUT_NOTICES, withNotice, type CheckoutNotice } from "@/lib/checkout/notices";
 import type { UntypedAdmin } from "@/lib/school/db";
 import { PRO_PLAN, PRO_TRIAL } from "@/lib/marketing/offer";
@@ -208,6 +208,8 @@ export async function startCheckout(userId: string, input: unknown): Promise<Sta
     if (await boughtCohort(userId)) return refuse("cohort-bought", studentBack);
     seatExpiresAt = page.expiresAt;
     programId = allPrograms().find((p) => p.satDate === c.sat_date)?.id;
+    // no deposit for a class that will not run (founder, 2026-12-27)
+    if (notRunning(programId)) return refuse("cohort-not-running", studentBack);
   }
 
   if (subsError) throw subsError;
