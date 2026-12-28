@@ -22,13 +22,22 @@ describe("teachable", () => {
   it("agrees with mayTeach for an admin, a tutor and an affiliate tutor", async () => {
     m.scope.mockResolvedValue({ studentClerkIds: ["a", "c"] });
     m.affiliate.mockImplementation(async (_d: unknown, x: { studentClerkId: string }) => ({
-      allowed: x.studentClerkId === "b",
+      allowed: x.studentClerkId !== "c",
+      // "a" is on the code of a tutor whose plan has ended
+      capabilities: new Set(
+        x.studentClerkId === "b" ? ["view_roster", "view_progress"] : ["view_roster", "remove"]
+      ),
     }));
     for (const role of ["admin", "tutor", "affiliate_tutor"] as const) {
       const one = [];
       for (const id of ids) if (await mayTeach(caller(role), id)) one.push(id);
       expect(await teachable(caller(role), ids), role).toEqual(one);
     }
+  });
+
+  it("leaves a tutor whose plan has ended the names on their code, and no student's work", async () => {
+    expect(await mayTeach(caller("affiliate_tutor"), "a")).toBe(false);
+    expect(await mayTeach(caller("affiliate_tutor"), "b")).toBe(true);
   });
 
   it("reads a staff tutor's students once", async () => {
