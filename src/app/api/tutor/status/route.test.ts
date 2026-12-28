@@ -95,6 +95,16 @@ describe("refusals", () => {
     nothing();
   });
 
+  it("a session from long ago, once its student is someone else's", async () => {
+    const day = new Date(Date.now() - 30 * 86_400_000).toISOString();
+    m.owns.mockResolvedValue({ ...booking, start: day, end: day });
+    expect(await ask(draft)).toMatchObject({
+      ok: false,
+      error: "This session isn't one of yours.",
+    });
+    nothing();
+  });
+
   it("changes nothing while an admin only views as the tutor", async () => {
     m.writer.mockResolvedValue("You're viewing as this tutor, so nothing can be changed.");
     expect((await ask(zoom)).error).toMatch(/viewing/);
