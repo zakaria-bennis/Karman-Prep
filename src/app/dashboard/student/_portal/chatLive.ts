@@ -242,6 +242,8 @@ export async function connectLive(
     const before = begun || store.get().live ? store.get().threads : [];
     const kept = (id: string) => before.find((t) => t.id === id);
     const threads: Thread[] = [];
+    /** What came in the chat that is open: it has been seen, so the server is told once. */
+    let readNow = false;
 
     classes.forEach((channel, at) => {
       const classRes = classResults[at];
@@ -267,6 +269,7 @@ export async function connectLive(
         if (begun && !m.is_self && m.moderation_status === "approved") {
           const key = m.message_type === "announcement" ? newsId : classId;
           unread[key] = (unread[key] ?? 0) + 1;
+          if (key === openId) readNow = true;
         }
       }
       const news = rows
@@ -351,6 +354,13 @@ export async function connectLive(
       paused: !!me.paused,
     });
     begun = true;
+    const seenNow = threads.find((t) => t.id === openId);
+    if (seenNow?.peerId) {
+      // only when something new was written: one held for review stays unread, and would be told on every read
+      const entry = entries.find((e) => e.otherClerkId === seenNow.peerId);
+      readNow = !!entry?.unreadCount && stamps.get(seenNow.id) !== entry.lastMessageAt;
+    }
+    if (seenNow && readNow && !stopped && !gone()) remote.read(seenNow);
 
     // private chats that are open, or have something new, are brought up to date
     await Promise.all(
@@ -406,6 +416,9 @@ export async function connectLive(
     open: (thread) => {
       openId = thread.id;
       if (thread.peerId && !thread.loaded) void refresh(thread);
+      return () => {
+        if (openId === thread.id) openId = null;
+      };
     },
     read: (thread) => {
       if (thread.kind === "news" || thread.kind === "class") {
