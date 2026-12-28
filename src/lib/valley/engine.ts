@@ -59,7 +59,7 @@ const REST_FRAME_MS = 1000 / 20;
 const PULL = 30;
 const DRAG = 11;
 /** The light turns in the time the page's colours fade (components/shared/skyTime.ts, SKY_FADE). */
-const TURN_MS = 650;
+export const TURN_MS = 650;
 const STOPS = 6;
 const STILL_TIME = 40;
 /** Where on the route the home page's lake lies: the scroll flies this far, and the footer is the way down. */
