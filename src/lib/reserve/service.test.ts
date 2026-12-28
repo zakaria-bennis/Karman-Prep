@@ -16,6 +16,11 @@ vi.mock("@/lib/integrations/stripe/client", () => ({
   createReservationCheckoutSession: vi.fn(),
   stripe: {},
 }));
+const back = vi.hoisted(() => ({
+  checkoutWentBack: vi.fn(async (_: string | null) => false),
+  alertGivenBack: vi.fn(async () => {}),
+}));
+vi.mock("@/lib/billing/given-back", () => back);
 vi.mock("@/lib/plans/resolve", () => ({ recordPurchaseGrant }));
 const sentry = vi.hoisted(() => ({ captureMessage: vi.fn(), captureException: vi.fn() }));
 vi.mock("@sentry/nextjs", () => sentry);
@@ -238,6 +243,31 @@ describe("a parent pays for the seat", () => {
     expect(recordPurchaseGrant).toHaveBeenLastCalledWith(
       expect.objectContaining({ userId: "c-kid", planId: "cohort", checkoutSessionId: "cs_test_1" })
     );
+  });
+
+  it("the seat's plan is written only while its payment stands", async () => {
+    await pay();
+    back.checkoutWentBack.mockResolvedValueOnce(true);
+    expect(await claimReservation(CLAIM, "c-kid")).toBe("unpaid");
+    expect(back.checkoutWentBack).toHaveBeenCalledWith("cs_test_1");
+    expect(back.alertGivenBack).toHaveBeenCalledOnce();
+    expect(seat().clerk_user_id).toBeNull();
+    expect(recordPurchaseGrant).not.toHaveBeenCalled();
+    // Stripe could not be asked: nothing is written, and the link works again later
+    back.checkoutWentBack.mockRejectedValueOnce(new Error("made-up failure"));
+    await expect(claimReservation(CLAIM, "c-kid")).rejects.toThrow();
+    expect(seat().clerk_user_id).toBeNull();
+    expect(await claimReservation(CLAIM, "c-kid")).toBe("claimed");
+    expect(recordPurchaseGrant).toHaveBeenCalledOnce();
+    // a seat already claimed still opens the portal, and nothing is written again
+    back.checkoutWentBack.mockResolvedValueOnce(true);
+    expect(await claimReservation(CLAIM, "c-kid")).toBe("yours");
+    expect(recordPurchaseGrant).toHaveBeenCalledOnce();
+    // the same when Stripe cannot be asked, and Sentry hears of it
+    back.checkoutWentBack.mockRejectedValueOnce(new Error("made-up failure"));
+    expect(await claimReservation(CLAIM, "c-kid")).toBe("yours");
+    expect(recordPurchaseGrant).toHaveBeenCalledOnce();
+    expect(sentry.captureException).toHaveBeenCalledOnce();
   });
 
   it("the student's yes connects the parent", async () => {

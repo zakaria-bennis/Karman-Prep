@@ -7,7 +7,11 @@
 // checkout.
 import Link from "next/link";
 import { useState } from "react";
-import { FREE_QUESTIONS_MESSAGE, HARDEST_MESSAGE } from "@/lib/assembler/plan-limit";
+import {
+  FREE_QUESTIONS_MESSAGE,
+  HARDEST_MESSAGE,
+  isFewQuestions,
+} from "@/lib/assembler/plan-limit";
 import type { PlanId } from "@/lib/plans/catalog";
 import {
   DEFAULT_TERM,
@@ -23,6 +27,7 @@ import s from "./paywall.module.css";
 /** The lock a server message stands for; a message it does not know is Free's question limit. */
 function lockOf(text: string): { why: Locked; extra: string } {
   if (text === HARDEST_MESSAGE) return { why: "hardest", extra: "" };
+  if (isFewQuestions(text)) return { why: "plan", extra: text };
   return { why: "questions", extra: text === FREE_QUESTIONS_MESSAGE ? "" : text };
 }
 

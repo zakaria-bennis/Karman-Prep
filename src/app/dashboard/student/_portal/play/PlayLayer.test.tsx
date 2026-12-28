@@ -119,6 +119,7 @@ vi.mock("./ActivityEnd", () => ({
 const portal = vi.hoisted(() => ({ now: null as object | null }));
 vi.mock("../portalData", () => ({ usePortalData: () => portal.now, useStreak: () => 6 }));
 
+const { fewQuestionsMessage } = await import("@/lib/assembler/plan-limit");
 const { PlayLayer } = await import("./PlayLayer");
 const { closeUpgrade, useUpgrade } = await import("../upgradeStore");
 const { tookTask, useAskedTask } = await import("../nextTask");
@@ -252,6 +253,27 @@ it("offers the free trial at the plan's limit, never a Try again that fails agai
   await press("Start my free trial");
   expect(onClose).toHaveBeenCalled();
   expect(screen.getByText("questions")).toBeTruthy();
+  act(() => closeUpgrade());
+});
+
+it("with too few free questions left for a time trial, says how many and opens the plain upgrade", async () => {
+  portal.now = account({ planId: "free" });
+  const text = fewQuestionsMessage(1, 5);
+  const Sheet = () => <output>{useUpgrade() ?? "shut"}</output>;
+  render(
+    <>
+      <PlayLayer
+        request={{ kind: "set", skillId: "k", skill: "K" }}
+        starting={Promise.resolve({ error: text, limit: true })}
+        onClose={vi.fn()}
+      />
+      <Sheet />
+    </>
+  );
+  await act(async () => {});
+  expect(screen.getByText(text)).toBeTruthy();
+  await press("Start my free trial");
+  expect(screen.getByText("plan")).toBeTruthy();
   act(() => closeUpgrade());
 });
 
