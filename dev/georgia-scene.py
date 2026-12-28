@@ -76,9 +76,9 @@ def peach(k):
     """One pruned tree: a short trunk, four or five limbs that open like a vase, side branches kept off the middle, and
     the place and way of every shoot of last summer."""
     r = np.random.default_rng(900 + k)
-    foot = r.uniform(0.115, 0.15)
-    top = r.uniform(0.62, 0.80)
-    bole = woods.trunk(f"peach {k}", foot, top, bark, 0.55, 0.03, 0.75, 220, 260, 40 + k, True, 3, None, lambda h: np.clip(1 - np.maximum(h - top + 0.2, 0) / 0.21, 0.02, 1) ** 0.45, 1.1, 1.0, 0.8)
+    foot = r.uniform(0.105, 0.135)
+    top = r.uniform(0.52, 0.66)
+    bole = woods.trunk(f"peach {k}", foot, top, bark, 0.55, 0.012, 0.8, 220, 260, 40 + k, True, 6, None, lambda h: np.clip(1 - np.maximum(h - top + 0.24, 0) / 0.25, 0.02, 1) ** 0.6, 1.1, 1.3, 0.5)
     tubes, tips = [], []
 
     def limb(p, d, long, wide, level):
@@ -97,7 +97,7 @@ def peach(k):
                 way = unit(d * r.uniform(0.5, 0.9) + side * r.uniform(0.7, 1.1) + away * r.uniform(0.1, 0.5) + [0, 0, r.uniform(-0.25, 0.35)])
                 limb(at, way, long * (1.12 - 0.6 * share) * r.uniform(0.38, 0.62), wide * (1 - 0.65 * share) * r.uniform(0.45, 0.62), level + 1)
             if level > 1 or share > 0.45:
-                for _ in range(r.poisson(step * (4.6 if level == 3 else 3.6))):
+                for _ in range(r.poisson(step * (10 if level == 3 else 8))):
                     a = r.uniform(0, math.tau)
                     round_ = np.cross(d, unit(r.normal(0, 1, 3)))
                     way = unit(d * r.uniform(0.2, 0.9) + round_ * 0.75 + away * 0.25 + [0, 0, r.uniform(0.0, 0.75)])
@@ -111,11 +111,11 @@ def peach(k):
             thin = thin * (1 + 0.35 * np.exp(-way / 0.12) + 0.06 * np.sin(way * 11 + r.uniform(0, 6)))
         tubes.append(trees.tube(line, thin, {1: 18, 2: 9, 3: 5}[level], 0.55))
 
-    many, turn = int(r.integers(4, 6)), r.uniform(0, 6)
+    many, turn = int(r.integers(5, 7)), r.uniform(0, 6)
     for j in range(many):
-        a = turn + j * math.tau / many + r.normal(0, 0.16)
+        a = turn + j * math.tau / many + r.normal(0, 0.10)
         flat = np.array([math.cos(a), math.sin(a), 0])
-        limb(flat * foot * 0.25 + [0, 0, top - r.uniform(0.10, 0.24)], unit(flat * r.uniform(0.8, 1.1) + [0, 0, r.uniform(0.7, 1.0)]), r.uniform(2.3, 2.9), foot * r.uniform(0.5, 0.62), 1)
+        limb(flat * foot * 0.10 + [0, 0, top - r.uniform(0.20, 0.36)], unit(flat * r.uniform(0.8, 1.1) + [0, 0, r.uniform(0.7, 1.0)]), r.uniform(2.35, 2.8), foot * r.uniform(0.60, 0.74), 1)
     counts = np.cumsum([0] + [len(t[0]) for t in tubes[:-1]])
     faces = np.concatenate([t[1] + c for t, c in zip(tubes, counts)])
     wood = woods.quads(f"peach {k} wood", np.concatenate([t[0] for t in tubes]), faces, np.concatenate([t[2] for t in tubes]))
@@ -182,7 +182,7 @@ def in_blossom(r, k):
                 continue
             d = unit(np.array([math.cos(a + j * 1.2), math.sin(a + j * 1.2), r.uniform(-0.1, 0.6)]))
             bud = r.uniform() < 0.10 + 0.35 * (t > 0.85)
-            parts += flowers.placed(flowers.saucer(r, r.uniform(0.031, 0.041), tone * r.uniform(0.8, 1.2) * (1.3 if bud else 1)), at + d * 0.011, d + r.normal(0, 0.25, 3), r, 0.42 if bud else 1)
+            parts += flowers.placed(flowers.saucer(r, r.uniform(0.031, 0.041), tone * r.uniform(0.8, 1.2) * (1.3 if bud else 1), 5, (0.90, 0.60, 0.67), (0.78, 0.17, 0.31)), at + d * 0.011, d + r.normal(0, 0.25, 3), r, 0.42 if bud else 1)
         if r.uniform() < 0.22:
             v, f, c = blade(r, r.uniform(0.014, 0.034), 2.2)
             parts.append((at + v @ flowers.frame(np.array([math.cos(a), math.sin(a), 1.2]), r)[[0, 2, 1]], f, c))
@@ -204,7 +204,7 @@ def in_leaf(r, k, laden):
             leaves.append((at + way * 0.006 + v @ np.stack([np.cross(way, face), way, face]), f, c))
     for j in range(laden):
         at, a = path(r.uniform(0.25, 0.7)), r.uniform(0, 6.3)
-        v, f, c = fruit(r, r.uniform(0.066, 0.082))
+        v, f, c = fruit(r, r.uniform(0.072, 0.090))
         lean = flowers.frame(np.array([math.cos(a) * 0.5, math.sin(a) * 0.5, 1.0]), r)
         skins.append((at + np.array([math.cos(a) * 0.026, math.sin(a) * 0.026, -0.036]) + v @ lean, f, c))
     whole = [flowers.painted(f"leaves {k}", leaves, green)] + ([flowers.painted(f"peaches {k}", skins, skin)] if skins else [])
@@ -216,7 +216,7 @@ kinds = [peach(k) if ONLY is None or k == int(ONLY) else None for k in range(8)]
 if season == "blossom":
     shoots, share = [in_blossom(r, k) for k in range(16)], [1] * 16
 else:
-    shoots, share = [in_leaf(r, k, (0, 0, 0, 1, 0, 2, 0, 0, 1, 0, 0, 0, 3, 0, 0, 1)[k]) for k in range(16)], [1] * 16
+    shoots, share = [in_leaf(r, k, (0, 1, 0, 2, 0, 2, 0, 1, 1, 0, 0, 2, 3, 0, 0, 1)[k]) for k in range(16)], [1] * 16
 print("shoots", [len(o.data.polygons) for o in shoots[:4]], "faces", flush=True)
 
 if ONLY is not None:

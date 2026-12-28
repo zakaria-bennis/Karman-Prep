@@ -100,10 +100,10 @@ def funnel(r, wide=0.055, pink=(0.72, 0.17, 0.38)):
     return [(points, sheet_of(rows, columns, True), np.clip(paint, 0, 0.92))] + threads(r, 8, wide * 0.72, wide * 0.05, (0.82, 0.5, 0.6), (0.5, 0.32, 0.16), 0.22, 0.2)
 
 
-def saucer(r, wide=0.028, blush=0.35, petals=5):
+def saucer(r, wide=0.028, blush=0.35, petals=5, pale=(0.88, 0.80, 0.82), rich=(0.80, 0.36, 0.48)):
     """The flower of a cherry or a plum: five round petals with a nick at the end, hollowed, and a brush of stamens."""
     made, cup = [], r.uniform(0.05, 0.75)
-    white, pink = np.array([0.88, 0.80, 0.82]), np.array([0.80, 0.36, 0.48])
+    white, pink = np.array(pale), np.array(rich)
     tone = np.clip(blush + r.normal(0, 0.12), 0, 1)
     for k in range(petals):
         t, v = np.meshgrid(np.linspace(0, 1, 6), np.linspace(-1, 1, 7), indexing="ij")
