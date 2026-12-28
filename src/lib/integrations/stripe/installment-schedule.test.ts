@@ -27,8 +27,11 @@ vi.mock("./client", () => ({
 vi.mock("./prices", () => ({ cohortInstallmentSpecs: () => ({ installment: {} }) }));
 vi.mock("./cohort-installments", () => ({
   cohortBillingAnchor: (_now: Date, start: string) => Date.parse(start) / 1000,
-  cohortStartDate: () => "2027-03-01",
+  cohortStartDate: (id?: string) => (id === "april-class" ? "2027-04-05" : "2027-03-01"),
 }));
+
+const alertOnce = vi.hoisted(() => vi.fn(async () => {}));
+vi.mock("@/lib/billing/alerts", () => ({ alertOnce }));
 
 import { NOT_RUNNING } from "@/lib/marketing/offer";
 import { scheduleCohortInstallments } from "./installment-schedule";
@@ -43,6 +46,7 @@ const session = {
 beforeEach(() => {
   s.schedules = [];
   s.create.mockClear();
+  alertOnce.mockClear();
 });
 
 it("makes the schedule once; the same checkout again gets the same schedule back", async () => {
@@ -55,7 +59,7 @@ it("makes the schedule once; the same checkout again gets the same schedule back
 it("starts on the first day of the student's own class, when the checkout names it", async () => {
   const placed = {
     ...(session as object),
-    metadata: { userId: "u1", term: "installments", class_start: "2027-04-05" },
+    metadata: { userId: "u1", term: "installments", programId: "april-class" },
   } as never;
   await scheduleCohortInstallments(placed);
   expect(s.create.mock.calls[0][0]).toMatchObject({ start_date: Date.parse("2027-04-05") / 1000 });
@@ -68,4 +72,20 @@ it("schedules nothing for a class that does not run", async () => {
   } as never;
   expect(await scheduleCohortInstallments(withdrawn)).toBeNull();
   expect(s.create).not.toHaveBeenCalled();
+  // a reserved seat's own path tells the founder (reserve/service.ts)
+  expect(alertOnce).not.toHaveBeenCalled();
+});
+
+it("tells the founder when a seat paid signed in is in a class that does not run", async () => {
+  const withdrawn = {
+    ...(session as object),
+    metadata: { userId: "u1", term: "installments", programId: NOT_RUNNING[0] },
+  } as never;
+  expect(await scheduleCohortInstallments(withdrawn)).toBeNull();
+  expect(s.create).not.toHaveBeenCalled();
+  expect(alertOnce).toHaveBeenCalledExactlyOnceWith(
+    "not-running:cs_test_deposit",
+    "not-running",
+    expect.anything()
+  );
 });

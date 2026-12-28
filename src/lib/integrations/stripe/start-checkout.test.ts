@@ -80,6 +80,7 @@ vi.mock("@/lib/supabase/server", () => ({
   }),
 }));
 
+import { allPrograms, notRunning } from "@/lib/reserve/programs";
 import { cancelPath, startCheckout } from "./start-checkout";
 
 const APP = "http://localhost:3000";
@@ -531,7 +532,17 @@ describe("an in-app Cohort seat (founder, 2026-12-08)", () => {
     vi.setSystemTime(new Date("2027-01-10T12:00:00Z"));
     expect((await buy()).ok).toBe(true);
     expect(client.createCheckoutSession.mock.calls[0][0]).toMatchObject({
-      classStart: later.startDate,
+      programId: later.id,
+    });
+  });
+
+  it("a class that does not run is named as itself, so its installments are never scheduled", async () => {
+    const withdrawn = allPrograms().find((p) => notRunning(p.id))!;
+    db.seat = klass({ sat_date: withdrawn.satDate });
+    vi.setSystemTime(new Date("2026-12-28T12:00:00Z"));
+    expect((await buy()).ok).toBe(true);
+    expect(client.createCheckoutSession.mock.calls[0][0]).toMatchObject({
+      programId: withdrawn.id,
     });
   });
 

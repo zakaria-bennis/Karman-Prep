@@ -132,7 +132,7 @@ export async function createCheckoutSession({
   spec,
   userId,
   cohortId,
-  classStart,
+  programId,
   payment,
   successUrl,
   cancelUrl,
@@ -153,8 +153,8 @@ export async function createCheckoutSession({
   notice?: string | null;
   /** The cohort a Cohort seat is for, when the family picked one. */
   cohortId?: string;
-  /** That cohort's first class day: the deposit's installments start on it (installment-schedule.ts). */
-  classStart?: string;
+  /** That cohort's class in offer.ts: the deposit's installments follow its dates (installment-schedule.ts). */
+  programId?: string;
   /** Cohort only: "installments" for the $95 deposit and three payments two weeks apart. */
   payment?: CohortPayment;
   successUrl: string;
@@ -175,7 +175,7 @@ export async function createCheckoutSession({
       planId: spec.planId,
       term: "installments",
       ...cohort,
-      ...(classStart ? { class_start: classStart } : {}),
+      ...(programId ? { programId } : {}),
     };
     return stripe.checkout.sessions.create({
       customer: customerId,
