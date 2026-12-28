@@ -393,6 +393,7 @@ export const PUBLIC_PAGES: readonly StudioPage[] = [
     file: "src/app/learn/[subject]/[nodeId]/page.tsx",
     as: "student",
     samples: { nodeId: "rwNode" },
+    redirects: "Library",
   },
   {
     id: "quiz.history",

@@ -15,6 +15,7 @@ import { subscriptionRow } from "@/lib/integrations/stripe/subscription-row";
 import { bankFailed, notAtStripe } from "@/lib/billing/rules";
 import { alertCheckoutSale } from "@/lib/billing/stripe-events";
 import { alertUntilSent } from "@/lib/billing/alerts";
+import { endYearPlan } from "@/lib/billing/year-plan";
 import {
   endReplacedPlans,
   endsOnPaymentLine,
@@ -197,6 +198,11 @@ async function record(session: Stripe.Checkout.Session, spec: StripePriceSpec): 
     .from("subscriptions")
     .upsert(parsed.row, { onConflict: "stripe_subscription_id" });
   await closing;
+  // the 12-month plan never renews; a refusal here never holds up the payment (the webhook does it too)
+  if (sub && typeof sub !== "string")
+    await endYearPlan(sub, parsed.row.billing_term).catch((e) =>
+      console.error("[plan-pay] the 12-month plan was not set to end", e)
+    );
   if (error) console.error("[plan-pay] could not record the plan", error.message);
   return error ? { ok: false } : { ok: true, ended: null };
 }

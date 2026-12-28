@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { PRO_TRIAL } from "@/lib/marketing/offer";
+import { NEXT_PROGRAMS, PRO_TRIAL } from "@/lib/marketing/offer";
 
 const db = vi.hoisted(() => ({
   me: null as null | { id: string; role: string; first_name?: string; last_name?: string },
@@ -80,6 +80,7 @@ vi.mock("@/lib/supabase/server", () => ({
   }),
 }));
 
+import { allPrograms, notRunning } from "@/lib/reserve/programs";
 import { cancelPath, startCheckout } from "./start-checkout";
 
 const APP = "http://localhost:3000";
@@ -523,6 +524,26 @@ describe("an in-app Cohort seat (founder, 2026-12-08)", () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ["Date"] });
     db.me = { id: "u1", role: "student" };
+  });
+
+  it("its installments start on its own first day, not another class's", async () => {
+    const later = NEXT_PROGRAMS.at(-1)!;
+    db.seat = klass({ sat_date: later.satDate });
+    vi.setSystemTime(new Date("2027-01-10T12:00:00Z"));
+    expect((await buy()).ok).toBe(true);
+    expect(client.createCheckoutSession.mock.calls[0][0]).toMatchObject({
+      programId: later.id,
+    });
+  });
+
+  it("a class that does not run is named as itself, so its installments are never scheduled", async () => {
+    const withdrawn = allPrograms().find((p) => notRunning(p.id))!;
+    db.seat = klass({ sat_date: withdrawn.satDate });
+    vi.setSystemTime(new Date("2026-12-28T12:00:00Z"));
+    expect((await buy()).ok).toBe(true);
+    expect(client.createCheckoutSession.mock.calls[0][0]).toMatchObject({
+      programId: withdrawn.id,
+    });
   });
 
   it("25 hours before its SAT day: opened with Stripe's own 24 hours", async () => {

@@ -14,6 +14,7 @@ import { termLabel } from "@/lib/integrations/stripe/prices";
 import { createAdminClient } from "@/lib/supabase/server";
 import { HOURS_KIND } from "@/lib/schedule/hours-shared";
 import * as mails from "@/lib/mail/billing";
+import { appUrl } from "@/lib/reserve/notify";
 import { hoursStillPaid } from "@/lib/bookings/rules";
 import { testDateOpen } from "@/lib/dates/test-day";
 import {
@@ -187,8 +188,8 @@ export async function onInstallmentInvoice(invoice: Stripe.Invoice, paid: boolea
   const buyer = await payerOf(plan, invoice.customer_phone ?? null);
   const amount = money(paid ? invoice.amount_paid : invoice.amount_due);
   if (action === "resume") {
-    // a plan that ended early stays paused: a late "paid" for an older installment, sent again or
-    // out of order, must not turn it back on (installments-ended.ts)
+    // a plan that ended early, or whose deposit was refunded, stays off: a late "paid" for an older
+    // installment, sent again or out of order, must not turn it back on (installments-ended.ts)
     const { endedEarly } = await import("./installments-ended");
     const resumed = !(await endedEarly(plan)) && (await setCohortPaused(plan.deposit, false)) > 0;
     const { data: invoices } = await stripe.invoices.list({ subscription: subId, status: "paid" });
@@ -235,7 +236,8 @@ export async function onUpcomingInvoice(invoice: Stripe.Invoice) {
 /** Ends a renewing plan now: cancelled in Stripe (no more payments) and on its row at once. */
 async function endSubscription(subscriptionId: string) {
   const sub = await stripe.subscriptions.retrieve(subscriptionId);
-  if (sub.status !== "canceled") await stripe.subscriptions.cancel(subscriptionId);
+  if (sub.status !== "canceled" && sub.status !== "incomplete_expired")
+    await stripe.subscriptions.cancel(subscriptionId);
   const { error } = await createAdminClient()
     .from("subscriptions")
     .update({ status: "canceled", canceled_at: new Date().toISOString() })
@@ -244,8 +246,9 @@ async function endSubscription(subscriptionId: string) {
   if (error) throw error;
 }
 
-/** Takes back what one checkout gave: its grant, and a reserved seat not yet claimed. */
-async function removeCheckoutGrant(checkoutSessionId: string) {
+/** Takes back what one checkout gave: its grant, and a reserved seat not yet claimed. False when it gave
+ *  nothing: a second payment for a seat or a package that another checkout paid for. */
+async function removeCheckoutGrant(checkoutSessionId: string): Promise<boolean> {
   const db = createAdminClient();
   const { error } = await db
     .from("plan_grants")
@@ -260,6 +263,22 @@ async function removeCheckoutGrant(checkoutSessionId: string) {
     .eq("stripe_checkout_session_id", checkoutSessionId)
     .in("status", ["paid", "placed"]);
   if (seatError) throw seatError;
+  // whether it ever gave anything, not whether this run changed it: Stripe can send a refund twice
+  const [grants, seats] = await Promise.all([
+    db
+      .from("plan_grants")
+      .select("id")
+      .eq("source", "purchase")
+      .eq("source_ref", checkoutSessionId)
+      .limit(1),
+    db
+      .from("seat_reservations")
+      .select("id")
+      .eq("stripe_checkout_session_id", checkoutSessionId)
+      .limit(1),
+  ]);
+  if (grants.error || seats.error) throw grants.error ?? seats.error;
+  return !!grants.data?.length || !!seats.data?.length;
 }
 
 /** The student's Private sessions still to come, in Central. Throws when they cannot be read, so the
@@ -300,12 +319,32 @@ async function sessionsBooked(clerkId: string): Promise<string[]> {
 async function stopInstallments(customerId: string | null, depositSession: string) {
   if (!customerId) return;
   const { data } = await stripe.subscriptionSchedules.list({ customer: customerId, limit: 20 });
-  for (const s of data)
-    if (
-      s.metadata?.checkout_session === depositSession &&
-      !["canceled", "completed", "released"].includes(s.status)
-    )
+  for (const s of data) {
+    if (s.metadata?.checkout_session !== depositSession) continue;
+    // a schedule let go of (Stripe's "Cancel plan") leaves its subscription, which can still bill
+    if (s.status === "released") {
+      if (s.released_subscription) await endSubscription(s.released_subscription);
+    } else if (!["canceled", "completed"].includes(s.status))
       await stripe.subscriptionSchedules.cancel(s.id);
+  }
+}
+
+/** The parent who pays for a student's Pro (checkout/parent-pay.ts); null when the student does. */
+async function parentOf(
+  clerkId: string,
+  plan: { customerId: string | null; subscriptionId: string }
+): Promise<string | null> {
+  const { data, error } = await createAdminClient()
+    .from("users")
+    .select("id, email")
+    .eq("clerk_id", clerkId)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  // loaded only here: it leads back to this file
+  const { parentPayer } = await import("@/lib/checkout/parent-pay");
+  const student = { id: data.id, clerkId, email: data.email };
+  return (await parentPayer(student, plan, appUrl()))?.email ?? null;
 }
 
 /** A charge was refunded, in full or in part: the plan is taken back or kept (refundRule), and the
@@ -354,17 +393,23 @@ export async function onRefund(charge: Stripe.Charge, before = 0) {
   }
   const action = refundRule({ paidFor, amount: charge.amount, refunded: charge.amount_refunded });
   if (action === "end-subscription" && subscriptionId) await endSubscription(subscriptionId);
-  if (
+  const gaveNothing =
     (action === "remove-grant" || action === "remove-grant-and-stop-installments") &&
-    checkoutSession
-  )
-    await removeCheckoutGrant(checkoutSession);
+    !!checkoutSession &&
+    !(await removeCheckoutGrant(checkoutSession));
   if (action === "remove-grant-and-stop-installments" && checkoutSession)
     await stopInstallments(idOf(charge.customer), checkoutSession);
-  const buyer = meta.reservationId
+  const phone = charge.billing_details?.phone ?? null;
+  const parent =
+    paidFor === "subscription" && userId && subscriptionId
+      ? await parentOf(userId, { customerId: idOf(charge.customer), subscriptionId })
+      : null;
+  const buyer: Buyer = meta.reservationId
     ? await payerOf({ userId: null, reservationId: meta.reservationId }, null)
-    : // the parent who paid, when a parent bought a package for a student
-      await buyerOf(meta.buyerId ?? userId, charge.billing_details?.phone ?? null);
+    : parent
+      ? { name: charge.billing_details?.name ?? null, email: parent, phone, role: "parent" }
+      : // the parent who paid, when a parent bought a package for a student
+        await buyerOf(meta.buyerId ?? userId, phone);
   await alertOnce(
     `refund:${charge.id}:${charge.amount_refunded}`,
     "refund",
@@ -374,9 +419,12 @@ export async function onRefund(charge: Stripe.Charge, before = 0) {
       refunded: money(charge.amount_refunded),
       buyer,
       removed: action !== "keep",
+      ...(gaveNothing
+        ? { effect: "Nothing on the account came from this payment, so nothing was taken back." }
+        : {}),
       // the package is gone but its sessions are not: whether they happen is the founder's to decide
       booked:
-        paidFor === "package" && action === "remove-grant" && userId
+        paidFor === "package" && action === "remove-grant" && !gaveNothing && userId
           ? await sessionsBooked(userId)
           : [],
     })

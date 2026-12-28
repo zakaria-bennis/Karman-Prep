@@ -11,6 +11,7 @@
 // (sweepEndedInstallments). Server only.
 // ============================================================
 
+import * as Sentry from "@sentry/nextjs";
 import { stripe } from "@/lib/integrations/stripe/client";
 import { createAdminClient } from "@/lib/supabase/server";
 import { MARCH_PROGRAM } from "@/lib/marketing/offer";
@@ -52,7 +53,9 @@ const dayOf = (seconds: number) =>
 
 /** What Stripe holds for the plan: the installments paid, the newest one, the deposit. Throws when
  *  Stripe cannot be read. */
-async function readEnd(plan: Plan): Promise<{ end: InstallmentsEnd; unitAmount: number }> {
+async function readEnd(
+  plan: Plan
+): Promise<{ end: InstallmentsEnd; unitAmount: number; depositRefunded: boolean }> {
   const sub = plan.sub;
   const { data: invoices } = await stripe.invoices.list({ subscription: sub.id, limit: 20 });
   // newest first; a draft or a voided invoice is not one the family was asked to pay
@@ -71,6 +74,7 @@ async function readEnd(plan: Plan): Promise<{ end: InstallmentsEnd; unitAmount: 
     (charge.refunded || (charge.amount > 0 && charge.amount_refunded >= charge.amount));
   const item = sub.items?.data?.[0];
   return {
+    depositRefunded,
     unitAmount: item?.price?.unit_amount ?? MARCH_PROGRAM.installments.amount * 100,
     end: installmentsEnd({
       count: MARCH_PROGRAM.installments.count,
@@ -198,12 +202,40 @@ export async function onInstallmentsChange(subscriptionId: string, at?: number):
   return true;
 }
 
-/** True when this installment plan ended early and its paid time is over: a late "paid" event for
- *  an older installment must not turn the Cohort back on (events out of order). */
+/** True when the Cohort must stay off: its deposit was refunded in full, or this installment plan ended
+ *  early and its paid time is over. A late "paid" event for an older installment (events out of order)
+ *  must not turn it back on. */
 export async function endedEarly(plan: Plan, at?: number): Promise<boolean> {
-  if (plan.sub.status !== "canceled") return false;
-  const { end } = await readEnd(plan);
-  return end.early && end.pauseAt <= (at ?? (await nowFor(plan))) + GRACE;
+  const { end, depositRefunded } = await readEnd(plan);
+  if (depositRefunded) return true;
+  return (
+    plan.sub.status === "canceled" &&
+    end.early &&
+    end.pauseAt <= (at ?? (await nowFor(plan))) + GRACE
+  );
+}
+
+/** A seat's student has just taken it, and its Cohort plan was written. An installment that failed for
+ *  good, or a plan that ended early, before that had no plan to pause, so it is paused now; it comes back
+ *  on when the installment is paid, as always (onInstallmentInvoice). Never throws: the seat is claimed
+ *  either way, and Sentry hears of it. */
+export async function pauseIfUnpaid(deposit: string, customer: string): Promise<void> {
+  try {
+    const { data } = await stripe.subscriptionSchedules.list({ customer, limit: 20 });
+    const made = data.find((s) => s.metadata?.checkout_session === deposit);
+    // the payment itself claims the student's own seat, before its installments are scheduled
+    const sub = made?.subscription ?? made?.released_subscription;
+    const plan = sub ? await installmentPlan(typeof sub === "string" ? sub : sub.id) : null;
+    if (!plan) return;
+    const { data: invoices } = await stripe.invoices.list({ subscription: plan.sub.id, limit: 20 });
+    const newest = invoices.find((i) => ["paid", "open", "uncollectible"].includes(i.status ?? ""));
+    // the same as a failed installment's own event (rules.ts, installmentRule)
+    const failed =
+      !!newest && newest.status !== "paid" && newest.attempted && !newest.next_payment_attempt;
+    if (failed || (await endedEarly(plan))) await setCohortPaused(deposit, true);
+  } catch (e) {
+    Sentry.captureException(e, { tags: { area: "reserve-claim" }, extra: { deposit } });
+  }
 }
 
 /** How far back the daily job looks for plans that ended early. */

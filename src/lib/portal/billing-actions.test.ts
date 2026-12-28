@@ -201,6 +201,7 @@ describe("reading billing", () => {
         status: "active",
         renewsOn: PERIOD_END_ISO,
         endsOn: null,
+        paidThrough: null,
         card: { brand: "visa", last4: "6380", expMonth: 12, expYear: 2031 },
         receipts: [
           {
@@ -635,5 +636,36 @@ describe("who pays, decides (review of PR 406, 2026-12-17)", () => {
     expect(billingFor).toHaveBeenCalledWith(CHILD, true);
     const bad = await actionCancelPlan({ reason: "too_expensive", child: "user_other" });
     expect(bad.ok).toBe(false);
+  });
+});
+
+describe("Pro for 12 months, set to end with them", () => {
+  it("cannot be kept past them, which would charge a second year", async () => {
+    rows = [row({ billing_term: "year" })];
+    stripe.subscriptions.retrieve.mockResolvedValue(stripeSub({ cancel_at_period_end: true }));
+    expect((await actionKeepPlan({})).ok).toBe(false);
+    expect(stripe.subscriptions.update).not.toHaveBeenCalled();
+  });
+
+  it("can still be kept when it was canceled in its free days", async () => {
+    rows = [row({ billing_term: "year", status: "trialing" })];
+    stripe.subscriptions.retrieve.mockResolvedValue(
+      stripeSub({ status: "trialing", cancel_at_period_end: true })
+    );
+    expect((await actionKeepPlan({})).ok).toBe(true);
+    expect(stripe.subscriptions.update).toHaveBeenCalledWith("sub_real", {
+      cancel_at_period_end: false,
+    });
+  });
+
+  it("reads as paid through its last day; in the free days its payment is still to come", () => {
+    const side = { card: null, receipts: [] };
+    const year = row({ billing_term: "year", cancel_at_period_end: true });
+    expect(billingView(year, side).paidThrough).toBe(PERIOD_END_ISO);
+    const trial = row({ billing_term: "year", status: "trialing" });
+    expect(billingView(trial, side)).toMatchObject({
+      paidThrough: null,
+      renewsOn: PERIOD_END_ISO,
+    });
   });
 });

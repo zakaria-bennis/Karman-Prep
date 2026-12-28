@@ -84,6 +84,8 @@ const mails = vi.hoisted(() => ({
   refunded: vi.fn(async () => {}),
 }));
 vi.mock("@/lib/mail/billing", () => mails);
+const parent = vi.hoisted(() => ({ payer: vi.fn(async () => null as { email: string } | null) }));
+vi.mock("@/lib/checkout/parent-pay", () => ({ parentPayer: parent.payer }));
 vi.mock("@/lib/school/db", () => ({ untypedAdmin: fakeDb }));
 const buyerMail = vi.hoisted(() => vi.fn(async (_input: { props: Record<string, unknown> }) => {}));
 vi.mock("./buyer-email", async (real) => ({
@@ -368,6 +370,63 @@ describe("a refund", () => {
     await onRefund(charge(9500, 9500));
     expect(stripe.subscriptionSchedules.cancel).toHaveBeenCalledWith("sub_sched_1");
     expect(db.writes.map((w) => w.table)).toEqual(["plan_grants", "seat_reservations"]);
+  });
+
+  it("a plan let go of its schedule: what it left behind is canceled too", async () => {
+    stripe.paymentIntents.retrieve.mockResolvedValue({
+      metadata: { reservationId: "r1", planId: "cohort", term: "installments" },
+    });
+    const metadata = { checkout_session: "cs_deposit" };
+    stripe.subscriptionSchedules.list.mockResolvedValue({
+      data: [{ id: "s1", status: "released", released_subscription: "sub_left", metadata }],
+    });
+    stripe.subscriptions.retrieve.mockResolvedValue({ id: "sub_left", status: "active" });
+    await onRefund(charge(9500, 9500));
+    expect(stripe.subscriptions.cancel).toHaveBeenCalledExactlyOnceWith("sub_left");
+    expect(stripe.subscriptionSchedules.cancel).not.toHaveBeenCalled();
+    // ended already: there is nothing left to cancel
+    stripe.subscriptions.retrieve.mockResolvedValue({ id: "sub_left", status: "canceled" });
+    await onRefund(charge(9500, 9500));
+    expect(stripe.subscriptions.cancel).toHaveBeenCalledOnce();
+  });
+
+  it("a second payment refunded: the alert says nothing was taken back, for nothing was", async () => {
+    stripe.paymentIntents.retrieve.mockResolvedValue({
+      metadata: { userId: "user_1", planId: "private-10" },
+    });
+    db.changed = 0; // no grant and no seat came from this checkout
+    db.bookings = [{ scheduled_start: "2027-01-05T22:00:00Z" }];
+    await onRefund(charge(149500, 149500));
+    const text = alerts.sent[0].lines.join("\n");
+    expect(text).toContain("so nothing was taken back");
+    expect(text).not.toContain("the plan was taken back");
+    expect(text).not.toContain("still booked");
+  });
+
+  it("a parent who paid for a student's Pro is the one told of its refund", async () => {
+    stripe.paymentIntents.retrieve.mockResolvedValue({ metadata: {} });
+    const metadata = { userId: "user_1", planId: "pro" };
+    stripe.invoicePayments.list.mockResolvedValue({
+      data: [
+        {
+          invoice: {
+            parent: { subscription_details: { subscription: "sub_pro", metadata } },
+          },
+        },
+      ],
+    });
+    stripe.subscriptions.retrieve.mockResolvedValue({ id: "sub_pro", status: "active" });
+    parent.payer.mockResolvedValueOnce({ email: "dana@example.com" });
+    await onRefund(charge(6900, 6900));
+    expect(parent.payer).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "uuid_1", clerkId: "user_1" }),
+      { customerId: "cus_1", subscriptionId: "sub_pro" },
+      expect.any(String)
+    );
+    expect((mails.refunded.mock.calls[0] as unknown[])[3]).toMatchObject({
+      email: "dana@example.com",
+      role: "parent",
+    });
   });
 
   it("ends Pro on a full refund of its payment", async () => {
