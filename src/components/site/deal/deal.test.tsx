@@ -40,28 +40,27 @@ describe("the pricing page", () => {
 
   it("offers a cohort only while its enrollment is open", () => {
     const open = pricingData(new Date("2026-11-13T18:00:00Z")).tutor[0].cohorts ?? [];
-    const later = pricingData(new Date("2027-01-10T18:00:00Z")).tutor[0].cohorts ?? [];
-    expect(open).toHaveLength(3);
-    expect(open[0].award).toBe(true);
-    expect(later).toHaveLength(2);
+    const later = pricingData(new Date("2027-02-25T18:00:00Z")).tutor[0].cohorts ?? [];
+    expect(open).toHaveLength(2);
+    // the scholarship was the January cohort's offer: it waits for the founder's word
+    expect(open.some((c) => c.award)).toBe(false);
+    expect(later).toHaveLength(1);
     expect(later[0].award).toBe(false);
   });
 
   it("names each cohort by its SAT, in the same words as before", () => {
     const open = pricingData(new Date("2026-11-13T18:00:00Z")).tutor[0].cohorts ?? [];
-    expect(open.map((c) => c.sat)).toEqual(["March 6", "May 1", "June 5"]);
+    expect(open.map((c) => c.sat)).toEqual(["May 1", "June 5"]);
     // the start and close days, read from the shared cohort list, in the words the card always had
-    expect(open.map((c) => c.starts)).toEqual(["January 4", "March 1", "April 5"]);
-    expect(open.map((c) => c.closes)).toEqual(["December 28", "February 22", "March 29"]);
+    expect(open.map((c) => c.starts)).toEqual(["March 1", "April 5"]);
+    expect(open.map((c) => c.closes)).toEqual(["February 22", "March 29"]);
   });
 
   it("keeps the first cohort through its close day, until midnight Central", () => {
     const sats = (iso: string) =>
       (pricingData(new Date(iso)).tutor[0].cohorts ?? []).map((c) => c.sat);
-    expect(sats("2026-12-27T18:00:00Z")).toContain("March 6"); // the day before, noon CST
-    expect(sats("2026-12-29T05:30:00Z")).toContain("March 6"); // Dec 28, 23:30 CST
-    expect(sats("2026-12-29T06:30:00Z")).not.toContain("March 6"); // Dec 29, 00:30 CST
-    expect(sats("2027-01-05T18:00:00Z")).not.toContain("March 6"); // long closed
+    expect(sats("2027-02-23T05:30:00Z")).toContain("May 1"); // Feb 22, 23:30 CST
+    expect(sats("2027-02-23T06:30:00Z")).not.toContain("May 1"); // Feb 23, 00:30 CST
   });
 
   it("prices Pro by the month on every term, with what is billed under it", () => {

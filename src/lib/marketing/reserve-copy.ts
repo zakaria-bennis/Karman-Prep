@@ -69,7 +69,7 @@ export const RESERVE = {
     partsNote: `Then ${MP.installments.count} payments of ${formatPrice(MP.installments.amount)}, every two weeks, starting on the first class day. The total is the same: ${formatPrice(MP.price)}.`,
     sending: "Opening payment",
     /** Which cohort is being paid for, above the two ways to pay: by its SAT and its start week, as on
-     *  Pricing, since the March SAT's cohort starts in January. */
+     *  Pricing, since the May SAT's cohort starts in March. */
     chosen: "The {sat} SAT. Classes start {starts}.",
     chosenOpen: "SAT date not decided yet.",
     change: "Change",

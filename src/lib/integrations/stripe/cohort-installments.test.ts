@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MARCH_PROGRAM, NEXT_PROGRAMS } from "@/lib/marketing/offer";
+import { FIRST_COHORT, MARCH_PROGRAM, NEXT_PROGRAMS } from "@/lib/marketing/offer";
 import { cohortBillingAnchor, cohortStartDate } from "./cohort-installments";
 import { cohortInstallmentSpecs } from "./prices";
 
@@ -32,7 +32,8 @@ describe("the cohort instalment plan", () => {
       );
       expect(anchor).toBe(Date.parse(`${later.startDate}T12:00:00Z`) / 1000);
     }
-    expect(cohortStartDate("undecided")).toBe(MARCH_PROGRAM.startDate);
-    expect(cohortStartDate(undefined)).toBe(MARCH_PROGRAM.startDate);
+    // no first payment for a class that does not run
+    expect(cohortStartDate("undecided")).toBe(FIRST_COHORT.startDate);
+    expect(cohortStartDate(undefined)).toBe(FIRST_COHORT.startDate);
   });
 });
