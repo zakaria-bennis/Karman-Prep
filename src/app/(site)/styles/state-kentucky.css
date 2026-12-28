@@ -41,6 +41,22 @@
   --wash: #0a1428;
 }
 
+/* the heading that stands alone over the grass gets the same soft ground as the others */
+.ks .st-kentucky #st-rules {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+}
+.ks .st-kentucky #st-rules::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -18px -30px;
+  border-radius: 60px;
+  background: color-mix(in srgb, var(--haze) 92%, transparent);
+  filter: blur(22px);
+}
+
 /* ---- the ruler ---- */
 .ks .ky-rule {
   width: 100%;
@@ -561,6 +577,22 @@
     padding: 4px 8px;
     font-size: 13.5px;
   }
+  .ks .ky-edges,
+  .ks .ky-stick li {
+    grid-template-columns: minmax(0, 122px) 50px 58px minmax(0, 1fr);
+  }
+  .ks .ky-range,
+  .ks .ky-stick li.ky-under > .ky-range {
+    padding-inline-start: 14px;
+    font-size: 14.5px;
+    letter-spacing: -0.02em;
+  }
+  .ks .ky-edges span:nth-child(1) {
+    padding-inline-start: 14px;
+  }
+  .ks .ky-pays {
+    padding-inline-start: 0;
+  }
   .ks .ky-campus ul {
     padding: 6px 20px 0;
   }
@@ -581,8 +613,24 @@
     grid-column: 1 / -1;
   }
 }
+/* the narrowest phones: each stretch by its first score only, as on the wide ruler */
 @media (max-width: 370px) {
   .ks .ky-range i {
     display: none;
+  }
+  .ks .ky-edges,
+  .ks .ky-stick li {
+    grid-template-columns: minmax(0, 58px) 42px 50px minmax(0, 1fr);
+  }
+  .ks .ky-stick li.ky-under > .ky-range {
+    font-size: 12px;
+    padding-inline-start: 12px;
+    white-space: normal;
+    line-height: 1.1;
+  }
+  .ks .ky-mark {
+    margin-inline-start: 7px;
+    padding: 4px 7px;
+    font-size: 12.5px;
   }
 }

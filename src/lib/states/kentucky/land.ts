@@ -48,9 +48,9 @@ export const MARE: readonly [x: number, z: number, turn: number] = [fence(-17) +
 export const FOAL: readonly [x: number, z: number, turn: number] = [fence(-15) + 7.6, -15.4, 2.95];
 /** The others, far off in the same field. */
 export const HERD: readonly (readonly [x: number, z: number, turn: number, coat: number])[] = [
-  [fence(-40) + 7.5, -40.5, 2.2, 2],
-  [fence(-43) + 10.5, -44, 3.6, 0],
-  [31, -52, 2.2, 3],
+  [fence(-40) + 7.5, -40.5, 2.2, 1],
+  [fence(-43) + 10.5, -44, 3.6, 3],
+  [31, -52, 2.2, 2],
   [9.5, -60, 5.2, 1],
   [25, -30, 0.7, 0],
 ];
