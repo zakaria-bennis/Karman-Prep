@@ -115,6 +115,13 @@ describe("a kept request in a shape this version does not know", () => {
     expect(recall("user_a", 2000)).toBeNull();
     expect(sessionStorage.getItem("karman-play-open")).toBeNull();
   });
+  it("a review of one exam's mistakes comes back as that exam's", () => {
+    const review = { kind: "review", exam: 3 } as const;
+    remember("user_a", review, run, 1000);
+    expect(recall("user_a", 2000)?.request).toEqual(review);
+    keep({ kind: "review", exam: 0 });
+    expect(recall("user_a", 2000)).toBeNull();
+  });
   it("a well-formed one comes back", () => {
     keep({ kind: "endless", scope: { kind: "section", section: "Math" } });
     expect(recall("user_a", 2000)?.request.kind).toBe("endless");
