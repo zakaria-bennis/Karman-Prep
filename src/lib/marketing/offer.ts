@@ -586,6 +586,9 @@ export const COHORT_SCHOLARSHIP = {
   payWithinDays: 30,
 } as const;
 
+/** The cohort whose card carries the scholarship badge: the class of March 1 (founder, 2026-12-27). */
+export const SCHOLARSHIP_COHORT: string = FIRST_COHORT.id;
+
 export const CONTACT = {
   general: "hello@karmanprep.com",
   support: "support@karmanprep.com",

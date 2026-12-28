@@ -8,6 +8,7 @@ import {
   COHORT_SCHOLARSHIP as AWARD,
   formatPrice as $,
   MARCH_PROGRAM as MP,
+  SCHOLARSHIP_COHORT,
   PRIVATE_PACKAGES,
   PRO_DEFAULT_TERM,
   PRO_LAUNCH,
@@ -167,7 +168,7 @@ export function pricingData(now: Date): PriceProps {
     sat: p.sat,
     starts: satLabel(p.startDate),
     closes: satLabel(p.closeDay),
-    award: p.id === MP.id,
+    award: p.id === SCHOLARSHIP_COHORT,
   }));
 
   return {
@@ -212,7 +213,7 @@ export function pricingData(now: Date): PriceProps {
         href: ROUTES.reserve,
         best: true,
         cohorts,
-        // no cohort offers it: no badge, and no empty place where it stood
+        // no open cohort offers it: no badge, and no empty place where it stood
         award: cohorts.some((c) => c.award)
           ? {
               badge: `${$(AWARD.amount)} ${s["award badge"]}`,
