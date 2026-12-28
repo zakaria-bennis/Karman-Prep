@@ -29,7 +29,7 @@ type ClassMessage = Common & {
   display_name: string;
   is_self: boolean;
   message_type: string;
-  from_staff?: boolean;
+  from_tutor?: boolean;
 };
 type DirectMessage = Common & {
   sender_id: string;
@@ -264,8 +264,8 @@ export async function connectLive(
       );
       const who = (m: ClassMessage) => {
         if (m.is_self) return "me";
-        // by the account that wrote it: a classmate who goes by the tutor's name is not the tutor
-        if ((m.from_staff || m.message_type === "announcement") && tutorId()) return tutorId()!;
+        // the tutor is known by the account that wrote it
+        if ((m.from_tutor || m.message_type === "announcement") && tutorId()) return tutorId()!;
         const known = byName.get(m.display_name);
         if (known && known !== tutorId()) return known;
         know(`name:${m.display_name}`, m.display_name);

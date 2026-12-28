@@ -6,7 +6,8 @@
  * pace, whichever trials it was in; a domain keeps its own rounds.
  */
 import "server-only";
-import { loadQuizAccess, PlanLimitError } from "@/lib/assembler/plan-gate";
+import { loadQuizAccess } from "@/lib/assembler/plan-gate";
+import { assertEnoughForTrial } from "@/lib/assembler/plan-limit";
 import {
   answeredInRuns,
   findOpenRun,
@@ -44,6 +45,9 @@ import { trialName } from "../trial-name";
 import { scopeKey, skillsOf } from "./play-runs";
 import { pool72 } from "./pool72";
 import type { Allowed } from "./student-id";
+
+/** A skill or domain round of fewer would not mean much. */
+const MIN_QUESTIONS = 4;
 
 export const trialSize = (scope: Exclude<TrialScope, { kind: "section" }>) =>
   scope.kind === "domain"
@@ -165,8 +169,7 @@ export async function startTrial(
     looked = setAside;
   }
   const access = await accessRead;
-  if (access.questionsLeft === 0)
-    throw new PlanLimitError("You have used the Free plan's 50 questions.");
+  assertEnoughForTrial(access, MIN_QUESTIONS);
   const section = subjectOfScope(scope);
   const [standing, history, pool, answers] = await Promise.all([
     standingRead,
@@ -208,7 +211,8 @@ export async function startTrial(
     .slice(0, Math.min(size, access.questionsLeft ?? size))
     .map((x) => x.item)
     .sort((a, b) => a.difficulty - b.difficulty);
-  if (picked.length < 4) throw new Error("No distinct approved questions are available");
+  if (picked.length < MIN_QUESTIONS)
+    throw new Error("No distinct approved questions are available");
   const ids = picked.map((i) => i.id);
   const name = trialName(scope);
   const run = await insertRun({

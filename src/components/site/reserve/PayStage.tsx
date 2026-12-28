@@ -15,7 +15,7 @@
 // on both, and whichever is paid settles it (settle).
 // The moment a payment is made the page shows "paid" itself (Paid.tsx): no wait, no page in between.
 // Words: reserve-copy.ts (payPage). Styles: styles/pay.css.
-import { insteadOfWelcome } from "@/lib/checkout/notices";
+import { CHECKOUT_NOTICES, type CheckoutNotice } from "@/lib/checkout/notices";
 import { useEffect, useRef, useState } from "react";
 import { loadStripe } from "@stripe/stripe-js";
 import type { Appearance, StripeCheckoutElementsSdk } from "@stripe/stripe-js";
@@ -125,9 +125,13 @@ export interface PayStageProps {
   flow: "reserve" | "plan";
   /** Called with Stripe's finished checkout the moment a payment is made: records it at once. The
    *  mobile number Stripe took with it comes back when the paid screen shows it. */
-  settle: (
-    session: string
-  ) => Promise<{ state: string; phone?: string; ended?: string | null; late?: true }>;
+  settle: (session: string) => Promise<{
+    state: string;
+    phone?: string;
+    ended?: string | null;
+    late?: true;
+    said?: CheckoutNotice;
+  }>;
   /** The checkout behind the list of ways to pay. */
   clientSecret: string;
   /** The checkout behind the one-tap buttons (Link, Apple Pay, Google Pay), or "" when there is none. */
@@ -201,8 +205,8 @@ export default function PayStage(p: PayStageProps) {
     amount: string;
     phone: string;
     ended: string | null;
-    /** Said in place of "paid": no hours were added (a race only). */
-    instead: string | null;
+    /** Refused (no hours were added): why, said in place of "paid". */
+    refused: CheckoutNotice | null;
     /** A package paid after the SAT day began: a plain receipt in place of the welcome. */
     late: boolean;
   } | null>(null);
@@ -223,7 +227,7 @@ export default function PayStage(p: PayStageProps) {
       amount: money(session.total.total.minorUnitsAmount),
       phone: settled.phone ? showPhone(settled.phone) : phone,
       ended: "ended" in settled ? (settled.ended ?? null) : null,
-      instead: insteadOfWelcome(settled.state),
+      refused: "said" in settled ? (settled.said ?? null) : null,
       late: "late" in settled && settled.late === true,
     });
   };
@@ -417,7 +421,7 @@ export default function PayStage(p: PayStageProps) {
         amount={done.amount}
         state={done.state}
         ended={done.ended}
-        instead={done.instead}
+        instead={done.refused ? CHECKOUT_NOTICES[done.refused] : null}
         late={done.late}
       />
     );

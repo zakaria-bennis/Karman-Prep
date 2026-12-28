@@ -1,8 +1,8 @@
 // Whether a payment's money has gone back to the payer: refunded in full, or disputed at their bank. Asked
-// just before a paid page or a late message from Stripe first writes what was bought, since Stripe goes on
-// calling the checkout "paid" after either. A partial refund is not one: the purchase stays (rules.ts).
+// just before what was bought is written. A partial refund is not one: the purchase stays (rules.ts).
 import type Stripe from "stripe";
 import { stripe } from "@/lib/integrations/stripe/client";
+import { alertUntilSent } from "./alerts";
 
 /** Throws when Stripe could not be asked, so the caller tries again and nothing is written meanwhile. */
 export async function moneyWentBack(
@@ -15,4 +15,23 @@ export async function moneyWentBack(
     expand: ["latest_charge"],
   });
   return !!charge && typeof charge !== "string" && (charge.refunded || charge.disputed);
+}
+
+/** The same, for the payment behind a checkout. */
+export async function checkoutWentBack(checkoutId: string | null): Promise<boolean> {
+  if (!checkoutId) return false; // a seat paid another way
+  const { payment_intent } = await stripe.checkout.sessions.retrieve(checkoutId);
+  return moneyWentBack(payment_intent);
+}
+
+/** The founder hears, once per payment, that what it bought was not added, and what to do if the money
+ *  comes back. Never throws: the record is written first and shows on Today even when its email fails. */
+export async function alertGivenBack(payment: string, what: string): Promise<void> {
+  await alertUntilSent(`given-back:${payment}`, "given-back", {
+    subject: `Not added: ${what}, refunded or disputed`,
+    lines: [
+      `The payment for ${what} was refunded in full or is disputed at the bank, so nothing was added to the account.`,
+      `Find ${payment} in Stripe. If a dispute is settled in your favor, add the purchase by hand in Admin.`,
+    ],
+  }).catch((e) => console.error("[billing] given-back alert", e));
 }

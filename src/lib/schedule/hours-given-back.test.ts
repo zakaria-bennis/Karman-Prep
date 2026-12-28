@@ -43,11 +43,11 @@ vi.mock("@/lib/supabase/server", () => ({
 }));
 import { hoursPaid } from "@/lib/schedule/hours";
 import { HOURS_KIND } from "@/lib/schedule/hours-shared";
-it("hours given back are not added by asking about the payment again", async () => {
+it("hours are added only while their payment stands", async () => {
   expect(HOURS_KIND).toBeTruthy();
   expect(await hoursPaid("pi_1", "user_1")).toEqual({ refused: "cohort-refund" });
-  charge.refunded = true;
   h.cohort = false;
-  await hoursPaid("pi_1", "user_1");
+  charge.refunded = true;
+  expect(await hoursPaid("pi_1", "user_1")).toEqual({ refused: "payment-returned" });
   expect(h.rows).toEqual([]);
 });

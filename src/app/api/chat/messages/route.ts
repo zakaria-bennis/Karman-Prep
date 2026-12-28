@@ -22,6 +22,7 @@ import { safeAuth as auth } from "@/lib/auth/dev-auth";
 import { fetchUserIdAndRole } from "@/lib/supabase/queries/admin";
 import { createAdminClient } from "@/lib/supabase/server";
 import {
+  classTutorOf,
   findChatChannelById,
   isStudentInCohort,
   isTutorOfChannel,
@@ -29,7 +30,6 @@ import {
   type ChatMessageRow,
 } from "@/lib/supabase/queries/chat";
 import { questionOf, reactionsFor, type ReactionSummary } from "@/lib/chat/extras";
-import { staffAmong } from "@/lib/chat/staff";
 import { openPictures } from "@/lib/chat/pictures";
 import { mayKnowOf, type SharedQuestion } from "@/lib/chat/shared";
 
@@ -44,8 +44,9 @@ interface PublicMessage {
   display_name: string;
   /** Only present for tutors / admins / parent-of-sender. */
   real_name?: string;
-  /** Karman's own tutor or admin wrote it, by their account and not by the name they go by. */
-  from_staff: boolean;
+  /** This class's tutor wrote it, by their account and not by the name they go by. Anyone else on
+   *  Karman's team (an earlier tutor, an admin) keeps their own name. */
+  from_tutor: boolean;
   content: string | null;
   media_urls: string[];
   is_anonymous: boolean;
@@ -91,9 +92,10 @@ export async function GET(req: NextRequest) {
   const { id: callerUuid, role } = caller;
 
   // Wave 2: membership + tutor check depend only on callerUuid + channel.
-  const [isMember, isTutor] = await Promise.all([
+  const [isMember, isTutor, classTutor] = await Promise.all([
     isStudentInCohort(callerUuid, channel.cohort_id),
     isTutorOfChannel(callerUuid, channelId),
+    classTutorOf(channel.cohort_id),
   ]);
   const isAdmin = role === "admin";
   const isParent = role === "parent";
@@ -154,8 +156,7 @@ export async function GET(req: NextRequest) {
     return true;
   });
 
-  const [staff, reactions, open] = await Promise.all([
-    staffAmong(visible.map((r) => r.sender_id)),
+  const [reactions, open] = await Promise.all([
     reactionsFor(
       "channel",
       visible.map((r) => r.id),
@@ -174,7 +175,7 @@ export async function GET(req: NextRequest) {
       parent_message_id: r.parent_message_id,
       display_name: r.display_name_override ?? "Karman",
       real_name: showRealName ? nameById.get(r.sender_id) : undefined,
-      from_staff: staff.has(r.sender_id),
+      from_tutor: r.sender_id === classTutor,
       content: r.content,
       media_urls: open(r.media_urls),
       is_anonymous: r.is_anonymous,

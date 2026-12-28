@@ -1,6 +1,6 @@
 // What a picture sent in a chat is kept as. Two things, both read from the file's own structure:
-//   it holds still: the check that looks at pictures sees one frame, so a moving one is refused;
-//   it says nothing of where or on what it was taken: a phone writes its place into every photo.
+//   it holds still: what was checked is what is shown;
+//   it says nothing of where or on what it was taken.
 // The picture itself is copied byte for byte, never drawn again. A JPEG keeps which way up it goes.
 import { imageTypeOf } from "./image-bytes";
 
@@ -37,7 +37,7 @@ export function cleanPicture(bytes: Uint8Array): CleanPicture {
   }
 }
 
-/** Colour and layout only: JFIF, the ICC colour profile, Adobe's colour note. */
+/** Color and layout only: JFIF, the ICC color profile, Adobe's color note. */
 const JPEG_KEEPS: Record<number, string> = { 0xe0: "JFIF", 0xe2: "ICC_PROFILE", 0xee: "Adobe" };
 
 function jpeg(b: Uint8Array): CleanPicture {
@@ -52,7 +52,7 @@ function jpeg(b: Uint8Array): CleanPicture {
       at += 1; // padding
       continue;
     }
-    // the end: whatever a phone hangs on after it (a second photo, a short film) is left behind
+    // the end: only the picture itself is kept
     if (marker === 0xd9) break;
     const size = (b[at + 2] << 8) | b[at + 3];
     const end = at + 2 + size;

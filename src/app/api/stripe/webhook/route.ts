@@ -23,7 +23,7 @@ import { welcomeStudent } from "@/lib/billing/welcome";
 import { alertSecondPro } from "@/lib/billing/two-pro";
 import { endYearPlan } from "@/lib/billing/year-plan";
 import { LIVE_SUBSCRIPTION_STATUSES } from "@/lib/billing/subscription-pick";
-import { moneyWentBack } from "@/lib/billing/given-back";
+import { alertGivenBack, moneyWentBack } from "@/lib/billing/given-back";
 import { recordPurchaseGrant } from "@/lib/plans";
 import {
   alertCohortOverPrivate,
@@ -218,6 +218,11 @@ export const POST = withWebhookInstrumentation(
           // A cohort seat reserved from the marketing site, before the student has an account
           // (src/lib/reserve): settled by its reservation, not by a user.
           if (session.metadata?.reservationId) {
+            // settled, and its installments made, only while its payment stands (given-back.ts)
+            if (await moneyWentBack(session.payment_intent)) {
+              await alertGivenBack(session.id, "a reserved Cohort seat");
+              break;
+            }
             const outcome = await settleReservation(session, bank, landedAt);
             console.log(`[webhook] reservation ${session.metadata.reservationId}: ${outcome}`);
             // "already" too: the payment page marks the seat paid the moment the card goes through,
@@ -250,8 +255,11 @@ export const POST = withWebhookInstrumentation(
             await alertCohortPackage(session);
             break;
           }
-          // a message that comes late, or again, after the money went back
-          if (await moneyWentBack(session.payment_intent)) break;
+          // granted only while its payment stands (given-back.ts)
+          if (await moneyWentBack(session.payment_intent)) {
+            await alertGivenBack(session.id, meta.data.planId);
+            break;
+          }
           // a package paid after its sale ended (a race at midnight Central, or a bank payment that
           // arrives late) is kept like any other and never refunded, and counts at once: hours never
           // end with an SAT (founder, 2026-12-17)

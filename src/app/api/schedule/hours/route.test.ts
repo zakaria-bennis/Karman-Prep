@@ -142,6 +142,13 @@ describe("the sheet asking whether its payment went through", () => {
     expect((await (await get()).json()).said).toMatch(/We'll refund this payment/);
   });
 
+  it("a payment that went back: says no hours were added", async () => {
+    paid.mockResolvedValue({ refused: "payment-returned" });
+    const said = await (await get()).json();
+    expect(said).toMatchObject({ paid: false });
+    expect(said.said).toMatch(/no new hours were added/);
+  });
+
   it("in time: the hours", async () => {
     paid.mockResolvedValue({ hours: 2 });
     expect(await (await get()).json()).toEqual({ paid: true, hours: 2 });

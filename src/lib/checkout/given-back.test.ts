@@ -1,11 +1,10 @@
-// A package refused because the student was on the Cohort is refunded; later, off the Cohort, the same
-// paid page link must not hand out the hours.
-import { beforeEach, expect, it, vi } from "vitest";
+// A package is granted only while its payment stands. Made-up people.
+import { expect, it, vi } from "vitest";
 const h = vi.hoisted(() => ({
   cohort: true,
   grant: vi.fn(async () => ({ grant: { startsAt: "2027-06-01T00:00:00Z" } })),
 }));
-const charge = { refunded: false, disputed: false, amount: 149500, amount_refunded: 0 };
+const charge = { refunded: false, disputed: false };
 vi.mock("@/lib/integrations/stripe/client", () => ({
   createPlanPaySession: vi.fn(),
   stripe: {
@@ -44,43 +43,28 @@ vi.mock("@/lib/checkout/package-rules", () => ({
   endsOnPaymentLine: async () => null,
 }));
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => ({}) }));
-import { CHECKOUT_NOTICES, insteadOfWelcome } from "@/lib/checkout/notices";
+import { CHECKOUT_NOTICES } from "@/lib/checkout/notices";
 import { confirmPlanPaid, planPayment } from "@/lib/checkout/plan-pay";
+
 const ID = "cs_test_refund1234567";
-beforeEach(() => {
-  h.cohort = true;
-  Object.assign(charge, { refunded: false, disputed: false, amount_refunded: 0 });
-  h.grant.mockClear();
-});
-/** The line the page shows in place of the welcome. */
-const said = async () =>
-  insteadOfWelcome((await planPayment("user_1", ID, "https://example.com"))!.state);
-it("a package given back is not granted by opening its page again", async () => {
-  expect(await confirmPlanPaid("user_1", ID)).toEqual({ state: "refused" });
+it("a package is granted only while its payment stands", async () => {
+  const cohort = { state: "refused", said: "cohort-refund" };
+  expect(await confirmPlanPaid("user_1", ID)).toEqual(cohort);
+  const returned = { state: "refused", said: "payment-returned" };
+  for (const held of [true, false])
+    for (const gone of [{ refunded: true }, { disputed: true }]) {
+      h.cohort = held;
+      Object.assign(charge, { refunded: false, disputed: false }, gone);
+      expect(await confirmPlanPaid("user_1", ID)).toEqual(returned);
+      expect(await planPayment("user_1", ID, "https://karman.test")).toMatchObject(returned);
+    }
   expect(h.grant).not.toHaveBeenCalled();
-  charge.refunded = true;
-  charge.amount_refunded = 149500; // the founder refunds it
-  h.cohort = false; // the class ends, or its seat is refunded
-  expect(await confirmPlanPaid("user_1", ID)).toEqual({ state: "returned" });
-  expect(h.grant).not.toHaveBeenCalled();
+  expect(CHECKOUT_NOTICES["payment-returned"]).not.toContain("Cohort");
 });
 
-it("a page opened again after a refund or a dispute says that, to a student never on the Cohort", async () => {
+it("a package whose payment stands is granted", async () => {
   h.cohort = false;
-  for (const back of ["refunded", "disputed"] as const) {
-    Object.assign(charge, { refunded: false, disputed: false, [back]: true });
-    expect(await said()).toBe(CHECKOUT_NOTICES["payment-back"]);
-  }
-  expect(CHECKOUT_NOTICES["payment-back"]).not.toMatch(/cohort|we'll refund/i);
-  expect(h.grant).not.toHaveBeenCalled();
-});
-it("a Cohort student is told a refund is coming only until it has been made", async () => {
-  expect(await said()).toBe(CHECKOUT_NOTICES["cohort-refund"]);
-  charge.refunded = true;
-  expect(await said()).toBe(CHECKOUT_NOTICES["payment-back"]);
-});
-it("a package whose payment stands gets its welcome", async () => {
-  h.cohort = false;
-  expect(await said()).toBeNull();
+  Object.assign(charge, { refunded: false, disputed: false });
+  expect(await confirmPlanPaid("user_1", ID)).toMatchObject({ state: "paid" });
   expect(h.grant).toHaveBeenCalled();
 });

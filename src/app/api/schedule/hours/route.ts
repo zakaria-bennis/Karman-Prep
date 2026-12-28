@@ -123,8 +123,8 @@ export async function GET(req: NextRequest) {
   try {
     const paid = await hoursPaid(intentId, userId);
     if (paid && "pending" in paid) return NextResponse.json({ paid: false, pending: true });
-    // said on the sheet instead of the celebration: refused (a Cohort seat). Hours paid after the SAT
-    // day began count at once like any others (founder, 2026-12-17)
+    // said on the sheet instead of the celebration: refused (a Cohort seat, or a payment that went
+    // back). Hours paid after the SAT day began count at once like any others (founder, 2026-12-17)
     if (paid && "refused" in paid)
       return NextResponse.json({ paid: false, said: CHECKOUT_NOTICES[paid.refused] });
     return NextResponse.json(paid ? { paid: true, hours: paid.hours } : { paid: false });

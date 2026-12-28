@@ -87,8 +87,8 @@ export async function assertStartPace(studentId: string, now = Date.now()): Prom
 }
 
 /** Refuses to grade another time trial once this student has finished more in the last hour than a
- *  person could sit. Asked when a round is handed in, the moment its answers are shown; the answers of
- *  a refused round stay as they were kept. */
+ *  person could sit. Asked when a round is handed in; the answers of a refused round stay as they were
+ *  kept. */
 export async function assertTrialPace(studentId: string, now = Date.now()): Promise<void> {
   const { count, error } = await db()
     .from("quiz_runs")

@@ -118,8 +118,8 @@ quizzes (`quiz_attempts` / `question_responses`) and the quiz runs
 `supabasePlanDataSource().answeredQuestionCount`. Among quiz runs only the
 Daily 10, practice sets, Domain quizzes and time trials count
 (`COUNTED_RUN_KINDS`): the free full-length test and the diagnostic do not use
-up the 50 questions. A finished time trial counts every question in it, answered
-or left blank, since its end shows the answer and explanation of each one.
+up the 50 questions. A time trial counts every question it was handed in with,
+answered or left blank: each one is graded and shown with its answer.
 
 The quiz flows read this through `src/lib/assembler/plan-gate.ts`.
 

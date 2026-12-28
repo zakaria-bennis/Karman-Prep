@@ -52,10 +52,10 @@ describe("a picture kept for a chat", () => {
     expect(clean(taken).includes("Madeup")).toBe(false);
   });
 
-  it("a progressive JPEG is whole, and what hangs on after it is left behind", async () => {
+  it("a progressive JPEG is whole, and only the picture is kept", async () => {
     const taken = await still().jpeg({ progressive: true }).toBuffer();
-    const kept = clean(Buffer.concat([taken, Buffer.from("hidden after the end")]));
-    expect(kept.includes("hidden")).toBe(false);
+    const kept = clean(Buffer.concat([taken, Buffer.from("after the end")]));
+    expect(kept.includes("after the end")).toBe(false);
     expect(await sharp(kept).raw().toBuffer()).toEqual(await sharp(taken).raw().toBuffer());
   });
 

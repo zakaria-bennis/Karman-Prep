@@ -22,13 +22,13 @@ vi.mock("@/lib/supabase/server", () => ({
   },
 }));
 vi.mock("./run-store", () => ({
-  getOwnedRun: vi.fn(async () => {
-    const now = m.run;
-    if (m.later) m.run = m.later;
-    return now;
-  }),
+  getOwnedRun: vi.fn(async () => m.run),
   loadResponses: async () => [],
-  insertResponses: async (_id: string, rows: unknown[]) => void m.inserted.push(...rows),
+  // another tab sets the round aside while its answers are being saved
+  insertResponses: async (_id: string, rows: unknown[]) => {
+    m.inserted.push(...rows);
+    if (m.later) m.run = m.later;
+  },
   insertResponsesReturning: async (_id: string, rows: unknown[]) => rows,
   updateRun: async () => undefined,
   tokensForRun: async () => 0,
@@ -61,6 +61,9 @@ vi.mock("@/lib/quiz/points", () => ({ awardForAnswer: async () => 10 }));
 vi.mock("./plan-gate", () => ({
   assertQuestionsLeft: async () => ({ questionsLeft: null, maxDifficulty: 7 }),
   assertNotProOnly: () => undefined,
+}));
+vi.mock("./hand-in-turn", () => ({
+  inHandInTurn: async (_id: string, work: () => Promise<unknown>) => work(),
 }));
 vi.mock("./pace-guard", () => ({ assertTrialPace: async () => undefined }));
 vi.mock("@/lib/play/server/play-runs", () => ({ nextEndless: () => null, playOver: () => false }));

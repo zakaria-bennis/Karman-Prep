@@ -391,8 +391,14 @@ describe("Private hours end a Pro plan (founder, 2026-12-02)", () => {
       said: "cohort-hours",
     });
     client.stripe.checkout.sessions.retrieve.mockResolvedValue(paidPack());
-    expect(await confirmPlanPaid("user_1", ID)).toEqual({ state: "refused" });
-    expect(await planPayment("user_1", ID, APP)).toMatchObject({ state: "refused" });
+    expect(await confirmPlanPaid("user_1", ID)).toEqual({
+      state: "refused",
+      said: "cohort-refund",
+    });
+    expect(await planPayment("user_1", ID, APP)).toMatchObject({
+      state: "refused",
+      said: "cohort-refund",
+    });
     expect(grants.recordPurchaseGrant).not.toHaveBeenCalled();
     expect(rules.endReplacedPlans).not.toHaveBeenCalled();
     expect(rules.alert).toHaveBeenCalledWith(
