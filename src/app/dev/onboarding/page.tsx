@@ -10,7 +10,7 @@ import type { Metadata } from "next";
 import SitePage from "@/components/site/SitePage";
 import { everyPlanData } from "@/components/site/deal/pricing-data";
 import { litFonts } from "@/components/site/home/fonts";
-import { callWords } from "@/components/site/private/PrivateSections";
+import { callWords } from "@/components/site/private/call-words";
 import OnboardingClient from "@/app/onboarding/OnboardingClient";
 import { centralDay } from "@/lib/dates/test-day";
 import { upcomingSatDates } from "@/lib/dates/upcoming-sat-dates";

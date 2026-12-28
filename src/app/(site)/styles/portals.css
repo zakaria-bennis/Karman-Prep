@@ -4,7 +4,7 @@
    the portals' (progress.module.css .score), so the line reads the same here as at home. */
 .ks .kpw {
   --sp-ink2: #3f3a47;
-  --sp-glass: rgb(255 251 244 / 0.72);
+  --sp-glass: rgb(255 251 244 / 0.54);
   --sp-lens: rgb(255 255 255 / 0.55);
   --sp-hover: rgb(255 255 255 / 0.3);
   --sp-lift: 0 18px 44px -18px rgb(24 28 58 / 0.5), 0 2px 8px rgb(24 28 58 / 0.1);
@@ -25,7 +25,7 @@
 }
 .ks.lit[data-mode="dark"] .kpw {
   --sp-ink2: #d6cfc2;
-  --sp-glass: rgb(14 16 34 / 0.68);
+  --sp-glass: rgb(14 16 34 / 0.6);
   --sp-lens: rgb(255 255 255 / 0.14);
   --sp-hover: rgb(255 255 255 / 0.07);
   --sp-lift: 0 18px 44px -18px rgb(0 0 0 / 0.7), 0 2px 8px rgb(0 0 0 / 0.3);

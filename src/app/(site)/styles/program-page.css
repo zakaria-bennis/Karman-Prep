@@ -206,6 +206,13 @@
 }
 
 /* ---------- 3. the guarantee: a switch of starting scores, and the two sides joined by what they share ---------- */
+/* a link to a part of the page lands with its title clear of the header's fade */
+.ks :is(#portal, #guarantee, #reserve).pg-sect {
+  padding: clamp(124px, 18.5svh, 156px) var(--gutter) clamp(16px, 3svh, 48px);
+}
+.ks.lit :is(#guarantee, #reserve) .pg-say h2 {
+  font-size: clamp(32px, min(3vw, 5.8svh), 46px);
+}
 .ks .pg-in.pgm-deal-in {
   grid-template-columns: minmax(0, 0.74fr) minmax(0, 1.26fr);
   gap: clamp(28px, 4vw, 64px);
@@ -250,11 +257,11 @@
   color: #14162c;
 }
 .ks .pg-switch .pg-gain {
-  min-height: 138px;
+  min-height: clamp(104px, 16svh, 138px);
   margin: 0;
 }
 .ks.lit .pg-switch .pg-gain .num {
-  font-size: clamp(72px, 7vw, 108px);
+  font-size: clamp(64px, min(6.6vw, 11.5svh), 104px);
 }
 .ks .pg-switch .pg-gain b:not(.num) {
   font-size: clamp(38px, 3.4vw, 54px);
@@ -270,7 +277,7 @@
 .ks .pgm-deal-top,
 .ks .pgm-deal li {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) clamp(104px, 9.5vw, 140px) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) clamp(92px, min(9vw, 14svh), 132px) minmax(0, 1fr);
   gap: clamp(14px, 1.6vw, 24px);
   align-items: center;
   padding: 0 clamp(18px, 1.8vw, 28px);
@@ -279,8 +286,9 @@
   margin: 0;
   font-family: var(--font-young-serif), Georgia, serif;
   font-weight: 400;
-  font-size: clamp(21px, 1.8vw, 27px);
+  font-size: clamp(19px, 1.6vw, 24px);
   line-height: 1.15;
+  white-space: nowrap;
 }
 .ks .pgm-deal-top h3:last-child {
   grid-column: 3;
@@ -414,7 +422,7 @@
   justify-items: start;
 }
 .ks.lit .pgm-seat h2 {
-  font-size: clamp(32px, 3.1vw, 48px);
+  font-size: clamp(30px, min(2.7vw, 5.2svh), 42px);
 }
 .ks .pgm-clock {
   position: relative;
@@ -437,7 +445,7 @@
 }
 .ks .pgm-clock p {
   margin: 0;
-  min-height: 46px;
+  min-height: 58px;
   font-family: var(--font-young-serif), Georgia, serif;
   font-size: clamp(21px, 1.8vw, 26px);
   line-height: 1.2;
@@ -445,7 +453,7 @@
 .ks .pgm-peek {
   position: absolute;
   right: clamp(24px, 9%, 54px);
-  top: 14px;
+  top: 9px;
   width: 86px;
 }
 .ks .pgm-peek svg {
@@ -571,6 +579,9 @@
   }
   .ks .pgm-clock {
     padding: 12px 14px 14px;
+  }
+  .ks .pgm-peek {
+    top: 3px;
   }
   .ks .pgm-clock li {
     padding: 8px 4px;

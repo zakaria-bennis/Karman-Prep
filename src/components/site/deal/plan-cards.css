@@ -213,16 +213,16 @@
       "price list"
       "go list"
       "fits promise";
-    gap: 18px clamp(36px, 4.4vw, 68px);
+    gap: clamp(12px, 1.9svh, 18px) clamp(36px, 4.4vw, 68px);
     align-items: center;
-    padding: clamp(30px, 3vw, 44px);
+    padding: clamp(24px, 4svh, 42px) clamp(30px, 3vw, 44px);
   }
   :is(.ks, .kp-plans) .pz[data-side="self"]:not([data-in]) .pz-card::before {
     content: "";
     position: absolute;
     left: calc(40% + 4px);
-    top: 44px;
-    bottom: 44px;
+    top: 36px;
+    bottom: 36px;
     width: 1px;
     background: color-mix(in srgb, currentColor 18%, transparent);
   }
@@ -241,8 +241,7 @@
   }
   :is(.ks, .kp-plans) .pz[data-side="self"]:not([data-in]) .pz-card > [aria-live] {
     grid-area: price;
-    min-height: 122px;
-    align-content: center;
+    min-height: 118px;
   }
   :is(.ks, .kp-plans) .pz[data-side="self"]:not([data-in]) .pz-price .num {
     font-size: clamp(60px, 5.4vw, 80px);

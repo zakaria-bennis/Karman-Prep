@@ -15,7 +15,14 @@ import { useStill } from "@/lib/painting/useStill";
 const Book = dynamic(() => import("@/app/dashboard/student/_portal/ScheduleBook"), { ssr: false });
 const nothing = () => {};
 
-export default function BookingPane({ label }: { label: string }) {
+export default function BookingPane({
+  label,
+  sat,
+}: {
+  label: string;
+  /** The next SAT a class is made for (YYYY-MM-DD), marked on the calendar when it is that near. */
+  sat: string;
+}) {
   const still = useStill();
   const box = useRef<HTMLDivElement>(null);
   /** Someone has touched it, or it has booked its one session. */
@@ -33,7 +40,7 @@ export default function BookingPane({ label }: { label: string }) {
         if (!e.isIntersecting) return;
         io.disconnect();
         const t = Date.now();
-        schedule.start("private-20", t, {});
+        schedule.start("private-20", t, { satDay: new Date(`${sat}T00:00:00`).getTime() });
         setNow(t);
       },
       { rootMargin: "600px" }
@@ -45,7 +52,7 @@ export default function BookingPane({ label }: { label: string }) {
       io.disconnect();
       seen.disconnect();
     };
-  }, []);
+  }, [sat]);
 
   // one booking, pressed on the real buttons
   useEffect(() => {
@@ -67,12 +74,25 @@ export default function BookingPane({ label }: { label: string }) {
       ...el.querySelectorAll<HTMLElement>('[aria-label="Day"] button[data-open]:not([data-sky])'),
     ];
     press(1300, () => days()[Math.min(8, days().length - 1)]);
-    press(2500, () => {
-      const open = [...el.querySelectorAll<HTMLElement>("ul button[data-sky]:not(:disabled)")];
-      return open[Math.min(1, open.length - 1)];
-    });
-    press(3900, () => el.querySelector<HTMLElement>("footer button:not(:disabled)"));
-    timers.push(setTimeout(() => (used.current = true), 4000));
+    // an hour after school: the list of times (never the page) moves to it first
+    const evening = () =>
+      [...el.querySelectorAll<HTMLElement>("ul button[data-sky]:not(:disabled)")].find((b) =>
+        /^[4-8]:\d\d PM$/.test(b.textContent?.trim() ?? "")
+      );
+    timers.push(
+      setTimeout(() => {
+        const b = used.current ? null : evening();
+        const list = b?.closest("ul");
+        if (b && list)
+          list.scrollBy({
+            top: b.getBoundingClientRect().top - list.getBoundingClientRect().top - 50,
+            behavior: "smooth",
+          });
+      }, 2200)
+    );
+    press(3100, evening);
+    press(4600, () => el.querySelector<HTMLElement>("footer button:not(:disabled)"));
+    timers.push(setTimeout(() => (used.current = true), 4700));
     return () => timers.forEach(clearTimeout);
   }, [near, still, now]);
 

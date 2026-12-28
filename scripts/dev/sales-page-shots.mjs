@@ -26,8 +26,10 @@ const SHOTS = [
   {
     out: "private",
     name: "schedule",
+    // the made-up student's SAT is 20 days ahead: from this evening that is a real one, March 6
+    day: "2027-02-14",
     place: 2,
-    path: () => "/dev/shell?real=0&page=schedule&pack=20",
+    path: () => "/dev/shell?real=0&demo=0&plan=private&page=schedule&pack=20",
   },
 ];
 const SIZES = {
@@ -81,6 +83,12 @@ for (const [size, view] of Object.entries(SIZES)) {
     if (size === "phone")
       await page.addStyleTag({ content: `main { padding-top: ${INSET}px !important }` });
     await page.waitForTimeout(9000);
+    // the day's challenge asks for a moment first: it is put off, as a student would
+    const later = page.getByRole("button", { name: "Later", exact: true });
+    if (await later.isVisible()) {
+      await later.click();
+      await page.waitForTimeout(2500);
+    }
     const png = await page.screenshot();
     mkdirSync(`public/site/${shot.out}`, { recursive: true });
     const file = `public/site/${shot.out}/${shot.name}-${size}.webp`;

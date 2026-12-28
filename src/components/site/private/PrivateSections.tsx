@@ -11,52 +11,16 @@
 import { Arrow } from "@/components/site/parts";
 import { ROUTES } from "@/components/site/routes";
 import { GUARANTEE } from "@/lib/marketing/offer";
-import { list, pairs, section, SITE } from "@/lib/marketing/site-copy";
+import { list, pairs, section } from "@/lib/marketing/site-copy";
 import MacFrame from "@/components/site/MacFrame";
 import PhoneFrame, { PhoneStatus } from "@/components/site/PhoneFrame";
 import BookingPane from "./BookingPane";
-import CallForm, { type CallWords } from "./CallForm";
+import { callWords } from "./call-words";
+import CallForm from "./CallForm";
 import { PRIVATE_FACTS as F } from "./facts";
 import PlanPicker from "./PlanPicker";
 
-/** The day-and-time picker's words. */
-function slotWords() {
-  const book = section(32);
-  return {
-    pickDay: book["pick day"],
-    pickTime: book["pick time"],
-    earlier: book.earlier,
-    later: book.later,
-    none: book.none,
-  };
-}
-
-/** The call form's words, shared with the booking page (/call). */
-export function callWords(): CallWords {
-  const close = section(36);
-  return {
-    ...slotWords(),
-    first: close["form first"],
-    last: close["form last"],
-    phone: close["form phone"],
-    email: close["form email"],
-    button: close["form button"],
-    sending: SITE["form sending"],
-    done: close["form done"],
-    home: close["form home"],
-    errors: {
-      first: SITE["form error your name"],
-      last: SITE["form error your name"],
-      phone: SITE["form error phone"],
-      email: SITE["form error email"],
-      slot: SITE["form error slot"],
-      server: SITE["form error server"],
-      network: SITE["form error network"],
-    },
-  };
-}
-
-export default function PrivateSections({ today }: { today: string }) {
+export default function PrivateSections({ today, sat }: { today: string; sat: string }) {
   const top = section(31);
   const book = section(32);
   const packs = section(33);
@@ -91,7 +55,7 @@ export default function PrivateSections({ today }: { today: string }) {
 
       <section className="sect pg-sect pv-book" id="session" aria-labelledby="session-h">
         <div className="mist" aria-hidden="true" />
-        <div className="pg-in pg-two rv">
+        <div className="pg-in pv-book-in rv">
           <div className="pg-say">
             <h2 id="session-h">{book.headline}</h2>
             <ul className="pv-points">
@@ -103,7 +67,7 @@ export default function PrivateSections({ today }: { today: string }) {
               ))}
             </ul>
           </div>
-          <BookingPane label={book.label} />
+          <BookingPane label={book.label} sat={sat} />
         </div>
       </section>
 
