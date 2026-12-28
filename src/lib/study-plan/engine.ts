@@ -4,7 +4,8 @@
 //   The day    the one Daily 10, the Challenge and one to three new tasks: five things at most. How many
 //              follows the hours they gave, then what they really finish. Work not done carries over for
 //              three days, to eight things in all. After three days away the list starts afresh. The Daily 10
-//              and the exams never drop: the Pro guarantee counts them (PRO_GUARANTEE in offer.ts).
+//              and the exams never drop: the Pro guarantee counts them (PRO_GUARANTEE in offer.ts), so for a
+//              student working toward it the exams are paced to reach its count (examForGoal).
 //   What       each skill's reading (read.ts) says what mends it: a lesson, a set (easier or harder), a time
 //              trial, a review. Every other day one task is a pack of flashcards.
 //   Which      the most points to gain first, the week's focus skills before the rest, up to 70% in the
@@ -21,6 +22,7 @@ import { packsIn, type DeckId } from "@/lib/vocabulary/packs";
 import { notKnown, type SkillNow } from "./read";
 import { MOST_NEW } from "./minutes";
 import { UNDER } from "./skill-map";
+import { EXAMS_PER_WEEK } from "@/lib/exams/start-rule";
 
 export type TaskType = "lesson" | "set" | "trial" | "review" | "cards";
 /** Where a set starts, against where the skill's level would start it. */
@@ -467,8 +469,73 @@ export function buildDay(input: {
   ];
 }
 
-/** The day the next full-length exam is due (Saturday, or their last study day), or null when none is. */
-export function examDue(input: {
+/** The Pro guarantee as the exams see it: its days, and the full-length exams it needs inside them. */
+export interface ExamGoal {
+  startDay: string;
+  lastDay: string;
+  exams: number;
+}
+
+/** The fewest days between two exams that keeps any 7 days at three (EXAMS_PER_WEEK, exams/start-rule.ts). */
+const EXAM_APART = 3;
+
+/**
+ * The next exam of a student on the Pro guarantee, or null when the count is met or its days are over:
+ * what is still needed, spread over the days left, on their own exam day while a week or more fits
+ * between two. Never more than three in any 7 days, and never in the SAT's own week unless the count
+ * cannot be met without it (then only the two days before it, and the SAT day, stay free).
+ */
+function examForGoal(
+  goal: ExamGoal,
+  { today, taken, satDate, weekday }: ExamDueInput & { weekday: number }
+): string | null {
+  const days = [...taken].sort();
+  const left = goal.exams - days.filter((d) => d >= goal.startDay && d <= goal.lastDay).length;
+  if (left <= 0 || today > goal.lastDay) return null;
+  const last = days.at(-1);
+  const third = days.at(-EXAMS_PER_WEEK);
+  const soonest = [
+    today,
+    ...(last ? [addDayKey(last, EXAM_APART)] : []),
+    ...(third ? [addDayKey(third, 7)] : []),
+  ]
+    .sort()
+    .at(-1)!;
+  const pace = (end: string, first = soonest): string | null => {
+    const from = last && last > goal.startDay ? last : goal.startDay;
+    const every = Math.max(EXAM_APART, Math.floor(gap(from, end) / left));
+    const by = addDayKey(from, every);
+    // the last of their exam days that keeps the pace, or once that has passed, the next one from which
+    // an exam a week still gets there
+    const on = addDayKey(by, -((dayStart(by).getDay() - weekday + 7) % 7));
+    const next = addDayKey(first, (weekday - dayStart(first).getDay() + 7) % 7);
+    const day =
+      on >= first && gap(from, on) >= 5
+        ? on
+        : gap(next, end) >= (left - 1) * 7
+          ? next
+          : by > first
+            ? by
+            : first;
+    return day <= end ? day : null;
+  };
+  const clear = satDate && satDate >= today ? addDayKey(satDate, -6) : null;
+  if (!satDate || !clear) return pace(goal.lastDay);
+  const beside = gap(goal.lastDay, satDate);
+  // the SAT that ends the guarantee: every exam before its week, when they still fit
+  if (beside >= 0 && beside < 6 && gap(soonest, clear) >= (left - 1) * EXAM_APART)
+    return pace(clear);
+  const day = pace(goal.lastDay);
+  if (!day || day <= clear || day > satDate) return day;
+  if (beside < 0) {
+    // an SAT inside the days: the exam waits until after it, when the rest still fit
+    const after = [addDayKey(satDate, 1), soonest].sort().at(-1)!;
+    if (gap(after, goal.lastDay) >= (left - 1) * EXAM_APART) return pace(goal.lastDay, after);
+  }
+  return gap(day, satDate) > 2 ? day : null;
+}
+
+interface ExamDueInput {
   today: string;
   /** The day the plan began. */
   startedOn: string;
@@ -479,9 +546,16 @@ export function examDue(input: {
   free: boolean;
   /** The weekday exams are taken, 0 (Sunday) to 6. */
   weekday?: number;
-}): string | null {
-  const { today, startedOn, taken, satDate, free, weekday = 6 } = input;
+  /** A student working toward the Pro guarantee. */
+  goal?: ExamGoal | null;
+}
+
+/** The day the next full-length exam is due (Saturday, or their last study day), or null when none is. */
+export function examDue(input: ExamDueInput): string | null {
+  const { today, startedOn, taken, satDate, free, weekday = 6, goal } = input;
   if (free && taken.length > 0) return null;
+  if (goal && taken.filter((d) => d >= goal.startDay).length < goal.exams && today <= goal.lastDay)
+    return examForGoal(goal, { ...input, weekday });
   const last = [...taken].sort().at(-1);
   const earliest = last ? addDayKey(last, EXAM_EVERY_DAYS - 6) : addDayKey(startedOn, 2);
   const from = earliest > today ? earliest : today;

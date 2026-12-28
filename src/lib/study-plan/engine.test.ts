@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { addDayKey, dayStart } from "@/lib/dates/calendar-days";
 import { SKILLS72, skill72 } from "@/lib/skills/ids72";
+import { EXAMS_PER_WEEK } from "@/lib/exams/start-rule";
+import { PRO_GUARANTEE } from "@/lib/marketing/offer";
 import {
   ALL_MISTAKES,
   buildDay,
@@ -11,6 +13,7 @@ import {
   packOrder,
   planOpenOnFree,
   weekFocus,
+  type ExamGoal,
   type PlanTask,
   type StoredDay,
   type Student,
@@ -322,6 +325,89 @@ describe("the exam that is due", () => {
   it("stays out of the SAT's own week", () => {
     expect(due({ satDate: "2026-12-29" })).toBeNull();
     expect(due({ satDate: "2027-03-06" })).toBe("2026-12-26");
+  });
+});
+
+describe("the exams of a student on the Pro guarantee", () => {
+  const START = "2027-01-04"; // a Monday
+  const goal: ExamGoal = {
+    startDay: START,
+    lastDay: addDayKey(START, PRO_GUARANTEE.windowDays - 1),
+    exams: PRO_GUARANTEE.fullExams,
+  };
+  /** Opens the portal each day of the guarantee and takes the exam on the day it is due, unless `skip`. */
+  const follow = (
+    over: { weekday?: number; satDate?: string | null; skip?: (day: string) => boolean } = {},
+    before: string[] = []
+  ) => {
+    const taken = [...before];
+    for (let day = START; day <= goal.lastDay; day = addDayKey(day, 1)) {
+      const due = examDue({
+        today: day,
+        startedOn: START,
+        taken,
+        satDate: over.satDate ?? null,
+        free: false,
+        weekday: over.weekday,
+        goal,
+      });
+      if (due === day && !over.skip?.(day)) taken.push(day);
+    }
+    return taken;
+  };
+  const inside = (taken: string[]) => taken.filter((d) => d >= START && d <= goal.lastDay);
+  /** The most exams in any 7 days. */
+  const busiest = (taken: string[]) =>
+    Math.max(...taken.map((d) => taken.filter((x) => x >= d && x < addDayKey(d, 7)).length));
+
+  it("reach the count inside the days on any exam day, within the week's limit", () => {
+    for (let weekday = 0; weekday < 7; weekday++) {
+      const taken = follow({ weekday });
+      expect(inside(taken).length).toBeGreaterThanOrEqual(goal.exams);
+      expect(busiest(taken)).toBeLessThanOrEqual(EXAMS_PER_WEEK);
+      // on the student's own exam day, all of them
+      expect(new Set(taken.map((d) => dayStart(d).getDay()))).toEqual(new Set([weekday]));
+    }
+  });
+
+  it("still reach it after three weeks away, or a slow start of six", () => {
+    for (const [from, to] of [
+      ["2027-02-01", "2027-02-21"],
+      [START, "2027-02-14"],
+    ]) {
+      const taken = follow({ skip: (d) => d >= from && d <= to });
+      expect(inside(taken).length).toBeGreaterThanOrEqual(goal.exams);
+      expect(busiest(taken)).toBeLessThanOrEqual(EXAMS_PER_WEEK);
+    }
+  });
+
+  it("reach it before the week of the SAT that ends the guarantee, and around one inside it", () => {
+    for (const satDate of [
+      goal.lastDay,
+      addDayKey(goal.lastDay, 3),
+      addDayKey(goal.lastDay, 30),
+      "2027-03-06",
+    ]) {
+      const taken = follow({ satDate });
+      expect(inside(taken).length).toBeGreaterThanOrEqual(goal.exams);
+      for (const d of taken) {
+        const to = (dayStart(satDate).getTime() - dayStart(d).getTime()) / 86_400_000;
+        expect(to < 0 || to > 5.5, `${d} before ${satDate}`).toBe(true);
+      }
+    }
+  });
+
+  it("keep three days between, and count exams the student took alone", () => {
+    const taken = follow({}, ["2027-01-01", "2027-01-02", "2027-01-03"]);
+    expect(taken[3] >= "2027-01-08").toBe(true);
+    expect(busiest(taken)).toBeLessThanOrEqual(EXAMS_PER_WEEK);
+  });
+
+  it("go back to every second week once the count is met", () => {
+    const taken = Array.from({ length: goal.exams }, (_, i) => addDayKey(START, i * 5));
+    const last = taken.at(-1)!;
+    const plain = { today: last, startedOn: START, taken, satDate: null, free: false };
+    expect(examDue({ ...plain, goal })).toBe(examDue(plain));
   });
 });
 

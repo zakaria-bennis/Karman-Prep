@@ -568,6 +568,7 @@ export async function loadPortalData(
                 account: rows.account,
                 runs: rows.runs,
                 answers: byAccount.planAnswers,
+                guarantee: byAccount.proGuarantee,
               },
               nowMs
             ).then((made) => (ctx.taughtUnread ? { ...made, failed: true } : made))
