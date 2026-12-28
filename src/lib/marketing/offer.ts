@@ -122,7 +122,7 @@ export const MARCH_PROGRAM = {
     {
       title: "Daily 10",
       detail:
-        "Ten questions a day, picked from your weakest skills. Missed questions come back until they stick.",
+        "Ten questions a day, picked from your weakest skills. A skill you miss comes back with a new question until it sticks.",
     },
     {
       title: "Everything in Pro",
