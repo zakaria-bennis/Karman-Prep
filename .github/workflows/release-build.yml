@@ -4,16 +4,18 @@
 #
 # It uses no secrets. The NEXT_PUBLIC_ values are repository variables: publishable values that Next.js
 # writes into the pages. Everything private is read by the Worker from Cloudflare while it runs. The
-# build only loads the modules that hold those clients, and two of them refuse to load without some
-# value: they get a stand-in, and the job fails if a stand-in is written into the output. The artifact of a public repository can be downloaded by others, so nothing private may
-# ever be added to this job.
+# build only loads the modules that create the service clients, which may refuse to load without a value:
+# they get a stand-in, and the job fails if a stand-in is written into the output.
+#
+# The artifact of a public repository can be downloaded by others, so nothing private may ever be added
+# to this job.
 # ============================================================
 
 name: Release build
 
 on:
   push:
-    branches: [main, claude/build-on-github]
+    branches: [main]
   workflow_dispatch:
 
 # A newer commit on the branch replaces the build of the one before it.
