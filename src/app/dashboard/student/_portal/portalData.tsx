@@ -50,7 +50,12 @@ const safe = new WeakMap<Promise<SittingsRead>, Promise<SittingsRead>>();
 /** The sittings, and a page cut off before they came as sittings that could not be read: the log says it didn't load,
  *  where a rejection would put the error page over the whole portal. One promise for each, as `use` needs. */
 const caught = (later: Promise<SittingsRead>) => {
-  const made = safe.get(later) ?? later.then(null, () => ({ sittings: [], failed: true }));
+  // a new promise around it: what the server streams is React's own, and its `then` returns nothing
+  const made =
+    safe.get(later) ??
+    new Promise<SittingsRead>((done) =>
+      later.then(done, () => done({ sittings: [], failed: true }))
+    );
   safe.set(later, made);
   return made;
 };
