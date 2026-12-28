@@ -123,10 +123,13 @@ export function ChallengePlay({
         const all = { ...earlier(today), ...reviews };
         const every = today.questions.map((q) => q.question);
         onFinished({
-          answers: playing.map((p) => ({
-            ok: !!reviews[p.question.id]?.isCorrect,
-            skill: p.subject === "math" ? "Math" : "Reading and Writing",
-          })),
+          // the day's own count, not only what was answered since it was last opened
+          answers: today.questions.flatMap((q) => {
+            const { id } = q.question;
+            const ok = all[id]?.isCorrect ?? done?.results.find((r) => r.questionId === id)?.ok;
+            if (ok === undefined) return [];
+            return [{ ok, skill: q.subject === "math" ? "Math" : "Reading and Writing" }];
+          }),
           done,
           results: done ? challengeResultViews(done.results, every, all, today.seed) : [],
           reviews: all,

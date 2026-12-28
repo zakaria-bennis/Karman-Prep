@@ -54,7 +54,7 @@ import { useAnswerRecord } from "./use-answer-record";
 import { useSecondChance } from "./use-second-chance";
 import { useTypedNote } from "./use-typed-note";
 import { shownWorkspace, useShuffle } from "./use-shuffle";
-import { traceMark, useGuard, type GuardEvent } from "./use-guard";
+import { useGuard, useTraceMark, type GuardEvent } from "./use-guard";
 import { useQuizGuardOff } from "./guard-off";
 import {
   useBarHeight,
@@ -150,10 +150,7 @@ export function QuizShell(props: QuizShellProps) {
   const masked = useGuard({ enabled: guarded, onEvent: onGuard });
   // pinched bigger: drawn plainer so Safari's memory stays small (pinched.css)
   const pinched = usePinched();
-  const mark = useMemo(
-    () => (guarded ? traceMark(attemptKey, new Date()) : undefined),
-    [guarded, attemptKey]
-  );
+  const mark = useTraceMark(attemptKey, guarded);
   // Analytics: which questions were seen (skips and time to first answer, with the answer tables).
   useEffect(() => {
     if (q && !props.loading) {
