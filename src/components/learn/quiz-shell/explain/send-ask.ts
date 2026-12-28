@@ -2,6 +2,7 @@
 // (/api/play/talk), and how work reaches its check (/api/play/work). Every host of the bar sends through
 // here. None is a server action: those wait for each other, and the student's next answer would too.
 import { actionAnswerLooksWrong } from "@/app/learn/question-ask-actions";
+import { post as send } from "@/lib/post";
 import type { AskResult } from "@/lib/question-ask/ask";
 import type { PhoneLook } from "@/lib/quiz/check-work/by-phone";
 import type { WorkResult } from "@/lib/quiz/check-work/work";
@@ -11,22 +12,7 @@ import type { AskHost } from "./ask-state";
 
 /** Longer than the server ever waits for the AI (40 seconds), so a dead connection ends and can be tried again. */
 const MOST_MS = 55_000;
-async function post<T>(to: string, body: FormData | object): Promise<T> {
-  const form = body instanceof FormData;
-  const stop = new AbortController();
-  const late = setTimeout(() => stop.abort(), MOST_MS);
-  try {
-    const res = await fetch(to, {
-      method: "POST",
-      ...(form ? {} : { headers: { "content-type": "application/json" } }),
-      body: form ? body : JSON.stringify(body),
-      signal: stop.signal,
-    });
-    return (await res.json()) as T;
-  } finally {
-    clearTimeout(late);
-  }
-}
+const post = <T>(to: string, body: FormData | object) => send<T>(to, body, MOST_MS);
 
 export const askFrom = (from: {
   runId?: string | null;

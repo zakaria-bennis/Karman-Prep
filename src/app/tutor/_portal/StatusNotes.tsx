@@ -16,6 +16,8 @@ import t from "./tutor.module.css";
 
 const NAME = { zoom: "Zoom", fireflies: "Fireflies" } as const;
 type From = keyof typeof NAME;
+/** How writing it again ended; "left": the tutor typed or sent meanwhile, so their words stand. */
+export type Rewrite = "written" | "failed" | "left";
 
 export function StatusNotes({
   draft,
@@ -24,7 +26,7 @@ export function StatusNotes({
 }: {
   draft: Pick<StatusDraft, "bookingId" | "notes" | "zoom" | "fireflies">;
   readOnly: boolean;
-  onSaved: () => void;
+  onSaved: () => Promise<Rewrite>;
 }) {
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<{ tone: "done" | "problem"; text: string } | null>(null);
@@ -35,10 +37,17 @@ export function StatusNotes({
       ok: false as const,
       error: "That didn't work. Check the connection and try again.",
     }));
+    if (!r.ok) {
+      setBusy(false);
+      return setSaid({ tone: "problem", text: r.error });
+    }
+    setSaid({ tone: "done", text: "Writing the status from this." });
+    const end = await onSaved();
     setBusy(false);
-    if (!r.ok) return setSaid({ tone: "problem", text: r.error });
-    setSaid({ tone: "done", text: "The status is written from this now." });
-    onSaved();
+    if (end === "written") setSaid({ tone: "done", text: "The status is written from this now." });
+    else if (end === "failed")
+      setSaid({ tone: "problem", text: "The status wasn't written again. Try again." });
+    else setSaid({ tone: "done", text: "Your own words are kept." });
   };
   const notes = draft.notes;
   const ways = (["zoom", "fireflies"] as const).filter((from) => draft[from]);

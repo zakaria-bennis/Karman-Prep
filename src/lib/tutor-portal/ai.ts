@@ -8,6 +8,12 @@ import { noteClaude, withinCap } from "@/lib/ai/ledger";
 
 /** The model the score report reader uses; the same key pays for both. */
 const MODEL = "claude-opus-5-5";
+/** How long each may take. Homework only reorders what the rules chose, so it is not waited for long. The
+ *  screen waits longer than both together (src/app/tutor/_portal/ask-status.ts). */
+const PATIENCE = {
+  homework: { timeout: 20_000, maxRetries: 0 },
+  status: { timeout: 60_000, maxRetries: 1 },
+};
 
 export async function askModel(input: {
   /** What it is for, in the day's record of costs. */
@@ -20,7 +26,7 @@ export async function askModel(input: {
 }): Promise<string | null> {
   if (!process.env.ANTHROPIC_API_KEY || !(await withinCap())) return null;
   try {
-    const client = new Anthropic({ timeout: 60_000, maxRetries: 1 });
+    const client = new Anthropic(PATIENCE[input.job]);
     const res = await client.messages.create({
       model: MODEL,
       max_tokens: input.maxTokens,

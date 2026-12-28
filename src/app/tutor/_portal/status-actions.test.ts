@@ -24,7 +24,6 @@ vi.mock("@/lib/tutor-portal/access", () => ({
   userIdOf: vi.fn(),
 }));
 vi.mock("@/lib/tutor-portal/status-server", () => ({
-  buildStatusDraft: vi.fn(),
   sendStatus: vi.fn(),
 }));
 vi.mock("@/lib/supabase/queries/tokens", () => ({ consumeTokenForBooking: vi.fn() }));
@@ -49,7 +48,7 @@ import {
   tutorWriter,
   type TutorCaller,
 } from "@/lib/tutor-portal/access";
-import { buildStatusDraft, sendStatus } from "@/lib/tutor-portal/status-server";
+import { sendStatus } from "@/lib/tutor-portal/status-server";
 import { pullZoomTranscript, zoomMeeting, zoomSetup } from "@/lib/tutor-portal/zoom";
 import { actionSavePlan } from "./plan-actions";
 import {
@@ -59,7 +58,6 @@ import {
   actionUnlink,
 } from "./settings-actions";
 import {
-  actionDraftStatus,
   actionFetchTranscript,
   actionNoShow,
   actionSendStatus,
@@ -110,7 +108,6 @@ describe("refusals", () => {
     vi.mocked(tutorCaller).mockResolvedValue(null);
     vi.mocked(tutorWriter).mockResolvedValue("Sign in as a tutor to do that.");
     const results = await Promise.all([
-      actionDraftStatus({ bookingId: ID }),
       actionSendStatus(status),
       actionFetchTranscript({ bookingId: ID, from: "zoom" }),
       actionStartLink({ bookingId: ID }),
@@ -122,7 +119,6 @@ describe("refusals", () => {
       actionUnlink({ service: "mail" }),
     ]);
     for (const r of results) expect(r.ok).toBe(false);
-    expect(buildStatusDraft).not.toHaveBeenCalled();
     nothingWritten();
   });
 
@@ -145,7 +141,6 @@ describe("refusals", () => {
 
   it("refuses a session that is not this tutor's", async () => {
     const results = await Promise.all([
-      actionDraftStatus({ bookingId: ID }),
       actionSendStatus(status),
       actionFetchTranscript({ bookingId: ID, from: "zoom" }),
       actionStartLink({ bookingId: ID }),
@@ -153,7 +148,6 @@ describe("refusals", () => {
     ]);
     for (const r of results)
       expect(r).toEqual({ ok: false, error: "This session isn't one of yours." });
-    expect(buildStatusDraft).not.toHaveBeenCalled();
     nothingWritten();
   });
 
@@ -217,7 +211,6 @@ describe("refusals", () => {
     });
     vi.mocked(mayTeach).mockResolvedValue(true);
     const results = await Promise.all([
-      actionDraftStatus({ bookingId: "not-a-uuid" }),
       actionSendStatus({ ...status, text: "too short" }),
       actionSendStatus({ ...status, via: [] }),
       actionSavePlan({ studentClerkId: "s1", cohortId: ID, items: [] }),

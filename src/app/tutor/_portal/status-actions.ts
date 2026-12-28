@@ -1,6 +1,6 @@
 "use server";
 
-// After a session: the status (draft, send), the session's transcript, and Zoom's Start.
+// After a session: the status (kept, sent; its draft is written by /api/tutor/status), the session's transcript, and Zoom's Start.
 // Each action reads the tutor again, checks the session is theirs (ownsBooking), validates its
 // input with Zod, and refuses while an admin is only viewing as the tutor. Transcripts are private:
 // they are read only here, by the session's tutor, and never reach a student or parent.
@@ -11,13 +11,7 @@ import { ownsBooking, tutorCaller, tutorWriter } from "@/lib/tutor-portal/access
 import { firefliesNear } from "@/lib/tutor-portal/fireflies";
 import { groupStatuses, type StatusLists } from "@/lib/tutor-portal/status-list";
 import { unseal } from "@/lib/tutor-portal/secrets";
-import {
-  buildStatusDraft,
-  keepEdits,
-  sendStatus,
-  type Channel,
-  type StatusDraft,
-} from "@/lib/tutor-portal/status-server";
+import { keepEdits, sendStatus, type Channel } from "@/lib/tutor-portal/status-server";
 import { consumeTokenForBooking } from "@/lib/supabase/queries/tokens";
 import { pullZoomTranscript, zoomMeeting } from "@/lib/tutor-portal/zoom";
 import type { Done } from "./actions";
@@ -25,35 +19,6 @@ import type { Done } from "./actions";
 const db = () => createAdminClient() as unknown as SupabaseClient;
 const NOT_YOURS = "This session isn't one of yours.";
 const bookingId = z.string().uuid();
-
-export async function actionDraftStatus(input: {
-  bookingId: string;
-  reviewed?: number;
-  /** Write the draft again from what is known now, over the kept one. */
-  fresh?: boolean;
-}): Promise<Done<StatusDraft>> {
-  const parsed = z
-    .object({
-      bookingId,
-      reviewed: z.number().int().min(0).max(200).optional(),
-      fresh: z.boolean().optional(),
-    })
-    .safeParse(input);
-  if (!parsed.success) return { ok: false, error: "That session wasn't found." };
-  const caller = await tutorCaller();
-  if (!caller) return { ok: false, error: "Sign in as a tutor to see this." };
-  const booking = await ownsBooking(caller, parsed.data.bookingId);
-  if (!booking) return { ok: false, error: NOT_YOURS };
-  const draft = await buildStatusDraft(
-    caller,
-    parsed.data.bookingId,
-    booking,
-    parsed.data.reviewed ?? 0,
-    // an admin only viewing reads the kept draft and never replaces it
-    { fresh: !!parsed.data.fresh && !caller.readOnly }
-  );
-  return draft ? { ok: true, value: draft } : { ok: false, error: "That student wasn't found." };
-}
 
 const keepSchema = z.object({
   bookingId,

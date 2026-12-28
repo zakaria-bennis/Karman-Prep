@@ -97,6 +97,21 @@ type Kept = {
 };
 const NOT_SENT = "recap_email_sent.is.null,recap_email_sent.eq.false";
 
+type KeptState = {
+  recap_email_sent: boolean | null;
+  status_pending: Kept | null;
+  status_pending_at: string | null;
+} | null;
+
+async function readKept(bookingId: string): Promise<KeptState> {
+  const { data } = await db()
+    .from("bookings")
+    .select("recap_email_sent, status_pending, status_pending_at")
+    .eq("id", bookingId)
+    .maybeSingle();
+  return data as KeptState;
+}
+
 type Booking = { studentId: string; start: string; end: string; minutes: number };
 
 async function parentsOf(studentUserId: string) {
@@ -140,7 +155,7 @@ export async function buildStatusDraft(
       .select("mail_provider, zoom_connected_at, fireflies_key_enc")
       .eq("tutor_user_id", caller.userId)
       .maybeSingle(),
-    d.from("bookings").select("recap_email_sent, status_pending").eq("id", bookingId).maybeSingle(),
+    readKept(bookingId),
   ]);
   const s = student as {
     clerk_id: string;
@@ -156,10 +171,10 @@ export async function buildStatusDraft(
   const kept =
     ((transcriptRows.data ?? []) as { id: string; body: string; source: string }[])[0] ?? null;
   const transcript = kept?.body ?? null;
-  const st = state.data as { recap_email_sent: boolean | null; status_pending: Kept | null } | null;
+  let st = state;
   const stored = st?.status_pending ?? null;
   // the kept draft stands unless asked to write again, or a transcript has come since it was made
-  const reuse =
+  let reuse =
     !opts.fresh && stored && (stored.by === "tutor" || stored.fromTranscript || !transcript)
       ? stored
       : null;
@@ -188,7 +203,7 @@ export async function buildStatusDraft(
     open: openHomework.map((h) => h.title),
   });
   const overdue = openHomework.filter((h) => h.state === "late").length;
-  const picks = reuse
+  let picks = reuse
     ? keptPicks(candidates, reuse.picks)
     : choosePicks(candidates, overdue, await modelChoice(candidates, first, transcript));
   const input: StatusInput = {
@@ -220,11 +235,22 @@ export async function buildStatusDraft(
       fromTranscript: !!transcript,
       by: "auto",
     };
-    await d
+    // kept only over the draft it was written from: the tutor may have typed or sent meanwhile, or the
+    // transcript's own draft may have come. Then theirs stands, and is what is shown.
+    const save = d
       .from("bookings")
       .update({ status_pending: fresh, status_pending_at: new Date().toISOString() })
       .eq("id", bookingId)
       .or(NOT_SENT);
+    const was = st?.status_pending_at;
+    const { data: saved } = await (
+      was ? save.eq("status_pending_at", was) : save.is("status_pending_at", null)
+    ).select("id");
+    if (saved && saved.length === 0) {
+      st = await readKept(bookingId);
+      reuse = st?.status_pending ?? null;
+      if (reuse) picks = keptPicks(candidates, reuse.picks);
+    }
   }
   const mine = settings.data as {
     mail_provider: "google" | "microsoft" | null;

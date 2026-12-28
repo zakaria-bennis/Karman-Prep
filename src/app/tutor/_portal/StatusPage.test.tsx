@@ -9,18 +9,19 @@ const calls = vi.hoisted(() => ({
   assign: vi.fn(),
   send: vi.fn(),
   draft: vi.fn(),
+  fetch: vi.fn(),
   noShow: vi.fn(),
   keep: vi.fn(),
   order: [] as string[],
 }));
 vi.mock("./actions", () => ({ actionAssign: calls.assign }));
 vi.mock("./status-actions", () => ({
-  actionDraftStatus: calls.draft,
-  actionFetchTranscript: vi.fn(),
+  actionFetchTranscript: calls.fetch,
   actionKeepStatus: calls.keep,
   actionNoShow: calls.noShow,
   actionSendStatus: calls.send,
 }));
+vi.mock("./ask-status", () => ({ askStatus: calls.draft }));
 vi.mock("./tutorData", async (real) => ({
   ...(await real<typeof import("./tutorData")>()),
   useTutor: () => ({ readOnly: false }),
@@ -156,5 +157,62 @@ describe("the session's transcript", () => {
     expect(screen.getByRole("button", { name: "Get it from Zoom" })).toBeEnabled();
     expect(screen.queryByRole("button", { name: /Fireflies/ })).not.toBeInTheDocument();
     expect(screen.getByText("Written from the transcript")).toBeInTheDocument();
+  });
+});
+
+describe("a draft that takes long", () => {
+  const ZOOM = { ...DRAFT, zoom: true };
+  const again = { ok: true, value: { ...ZOOM, text: "Written again" } };
+  /** Opens a status, then has it written again from Zoom; answers with how to let that end. */
+  const rewriting = async () => {
+    let end: (v: unknown) => void = () => {};
+    calls.fetch.mockResolvedValue({ ok: true });
+    calls.draft
+      .mockResolvedValueOnce({ ok: true, value: ZOOM })
+      .mockImplementationOnce(() => new Promise((ok) => (end = ok)));
+    const { onSent } = await open();
+    fireEvent.click(screen.getByRole("button", { name: "Get it from Zoom" }));
+    await waitFor(() => expect(calls.draft).toHaveBeenCalledTimes(2));
+    return { onSent, end: (v: unknown) => end(v), words: screen.getByRole("textbox") };
+  };
+
+  it("says it is being written, once it is slow", async () => {
+    calls.draft.mockReturnValue(new Promise(() => {}));
+    render(<StatusPage bookingId="b1" reviewed={0} onDone={vi.fn()} />);
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    expect(await screen.findByRole("status", {}, { timeout: 4000 })).toHaveTextContent(
+      "Writing the status from the session."
+    );
+  });
+
+  it("is on the screen once written again", async () => {
+    const { end, words } = await rewriting();
+    end(again);
+    await waitFor(() => expect(words).toHaveValue("Written again"));
+    expect(screen.getByText("The status is written from this now.")).toBeInTheDocument();
+  });
+
+  it("never replaces what the tutor typed meanwhile", async () => {
+    const { end, words } = await rewriting();
+    fireEvent.change(words, { target: { value: "My own words" } });
+    end(again);
+    expect(await screen.findByText("Your own words are kept.")).toBeInTheDocument();
+    expect(words).toHaveValue("My own words");
+  });
+
+  it("does not hold up Send, and what was sent stays on the screen", async () => {
+    const { end, words, onSent } = await rewriting();
+    fireEvent.click(screen.getByRole("button", { name: "Send and set homework" }));
+    await waitFor(() => expect(onSent).toHaveBeenCalled());
+    end(again);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(words).toHaveValue(DRAFT.text);
+  });
+
+  it("leaves the words that are there when the rewrite fails", async () => {
+    const { end, words } = await rewriting();
+    end({ ok: false, error: "no" });
+    expect(await screen.findByText(/wasn't written again/)).toBeInTheDocument();
+    expect(words).toHaveValue(DRAFT.text);
   });
 });

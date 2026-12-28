@@ -27,8 +27,8 @@ import { dueFor } from "@/lib/tutor-portal/tasks";
 import type { StudentView } from "@/lib/tutor-portal/types";
 import { SKILLS72 } from "@/lib/skills/ids72";
 import { actionAssign } from "./actions";
+import { askOwnStatus } from "./ask-status";
 import { actionKeepCodeStatus, actionSendCodeStatus } from "./code-status-actions";
-import { actionOwnStatus } from "./own-session-actions";
 import { dayIn, useTutor } from "./tutorData";
 import st from "./statuses.module.css";
 import s from "./student.module.css";
@@ -163,7 +163,7 @@ export function CodeStatus({
   useEffect(() => {
     if (!asking || !held) return;
     let live = true;
-    void actionOwnStatus({ sessionId: held.id })
+    void askOwnStatus(held.id)
       .catch(() => null)
       .then((r) => {
         if (!live) return;

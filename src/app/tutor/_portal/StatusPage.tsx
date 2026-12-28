@@ -17,15 +17,11 @@ import { mailtoLink, withHomework } from "@/lib/tutor-portal/status";
 import type { StatusDraft } from "@/lib/tutor-portal/status-server";
 import { dueFor } from "@/lib/tutor-portal/tasks";
 import { actionAssign } from "./actions";
+import { askStatus } from "./ask-status";
 import { Empty, Sheet } from "./Bits";
 import { markDone } from "./doneToday";
-import {
-  actionDraftStatus,
-  actionKeepStatus,
-  actionNoShow,
-  actionSendStatus,
-} from "./status-actions";
-import { StatusNotes } from "./StatusNotes";
+import { actionKeepStatus, actionNoShow, actionSendStatus } from "./status-actions";
+import { StatusNotes, type Rewrite } from "./StatusNotes";
 import { dayIn, useTutor } from "./tutorData";
 import st from "./statuses.module.css";
 import s from "./student.module.css";
@@ -85,36 +81,54 @@ export default function StatusPage({
   // the words as last loaded or kept: an edit differing from them is kept after a pause
   const keptWords = useRef("");
 
-  /** The newest read. An answer to an earlier one never lands over what the tutor has changed. */
+  /** The newest read. An answer to an earlier one never lands over what the tutor has changed or sent. */
   const newest = useRef(0);
+  /** The first draft is taking a while. */
+  const [slow, setSlow] = useState(false);
 
+  /** Reads the draft, or has it written again. Only the first read takes the page's place when it fails:
+   *  a rewrite that fails leaves the words that are here. */
   const load = useCallback(
-    (fresh = false) => {
+    async (fresh = false): Promise<Rewrite> => {
       const mine = ++newest.current;
-      setError(null);
-      actionDraftStatus({ bookingId, reviewed, fresh })
-        .then((r) => {
-          if (mine !== newest.current) return;
-          if (!r.ok) return setError(r.error);
-          const d = r.value;
-          keptWords.current = `${d.subject}\n${d.text}`;
-          setDraft(d);
-          setText(d.text);
-          setPicks(d.picks.map((p) => p.skill));
-          setVia(
-            new Set<Channel>([
-              "portal",
-              ...(d.can.chat ? (["chat"] as const) : []),
-              ...(d.can.linked ? (["linked"] as const) : d.can.email ? (["email"] as const) : []),
-            ])
-          );
-          if (d.alreadySent) setSent(["portal"]);
-        })
-        .catch(() => mine === newest.current && setError("Check the connection and try again."));
+      if (!fresh) setError(null);
+      const r = await askStatus({ bookingId, reviewed, fresh }).catch(() => null);
+      if (mine !== newest.current) return "left";
+      if (!r?.ok) {
+        if (!fresh) setError(r?.error ?? "Check the connection and try again.");
+        return "failed";
+      }
+      const d = r.value;
+      keptWords.current = `${d.subject}\n${d.text}`;
+      setDraft(d);
+      setText(d.text);
+      setPicks(d.picks.map((p) => p.skill));
+      setVia(
+        new Set<Channel>([
+          "portal",
+          ...(d.can.chat ? (["chat"] as const) : []),
+          ...(d.can.linked ? (["linked"] as const) : d.can.email ? (["email"] as const) : []),
+        ])
+      );
+      if (d.alreadySent) setSent(["portal"]);
+      return "written";
     },
     [bookingId, reviewed]
   );
-  useEffect(() => load(), [load]);
+  useEffect(() => void load(), [load]);
+  useEffect(() => {
+    if (draft || error) return;
+    const id = window.setTimeout(() => setSlow(true), 1500);
+    return () => {
+      window.clearTimeout(id);
+      setSlow(false);
+    };
+  }, [draft, error]);
+  /** The tutor's own change: a rewrite still on its way no longer replaces it. */
+  const write = (words: string | ((was: string) => string)) => {
+    newest.current++;
+    setText(words);
+  };
 
   // keep the tutor's edits a second after they stop typing
   useEffect(() => {
@@ -136,13 +150,22 @@ export default function StatusPage({
     return (
       <section className={`${glass} ${s.panel}`}>
         <Empty title="The status didn't open" line={error}>
-          <button type="button" className={kit.go} onClick={() => load()}>
+          <button type="button" className={kit.go} onClick={() => void load()}>
             Try again
           </button>
         </Empty>
       </section>
     );
-  if (!draft) return <section className={`${glass} ${s.panel} ${st.words}`} aria-busy="true" />;
+  if (!draft)
+    return (
+      <section className={`${glass} ${s.panel} ${st.words}`} aria-busy="true">
+        {slow && (
+          <p className={s.quiet} role="status">
+            Writing the status from the session. It can take a minute.
+          </p>
+        )}
+      </section>
+    );
 
   const offered = [...draft.picks, ...draft.others];
   const shown = all ? offered : offered.filter((p, i) => i < SHOW || picks.includes(p.skill));
@@ -155,7 +178,7 @@ export default function StatusPage({
     const now = picks.includes(skill) ? picks.filter((p) => p !== skill) : [...picks, skill];
     setPicks(now);
     // the status's homework sentence always names what is ticked
-    setText((was) => withHomework(was, draft.first, now, dueOn));
+    write((was) => withHomework(was, draft.first, now, dueOn));
   };
   const toggle = (c: Channel) =>
     setVia((was) => {
@@ -170,6 +193,7 @@ export default function StatusPage({
     });
 
   const send = async (to: Channel[]) => {
+    newest.current++;
     setBusy(true);
     setSaid(null);
     if (picks.length > 0 && !set) {
@@ -282,7 +306,7 @@ export default function StatusPage({
           className={st.words}
           value={text}
           aria-label="Status"
-          onChange={(e) => setText(e.target.value)}
+          onChange={(e) => write(e.target.value)}
           maxLength={3800}
           readOnly={readOnly || !!sent}
         />
