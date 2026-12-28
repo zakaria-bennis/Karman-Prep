@@ -1,6 +1,6 @@
 /*
  * What Karman remembers about how a student thinks (founder, 2026-12-22 and 23: one tutor that remembers,
- * and what it learns changes what they practice next). A note is one short line on one of the 72 skills:
+ * and what it learns changes what they practice next). A note is one short line on one of the skills:
  *   mix-up   the wrong idea behind a miss: "uses the diameter where the radius is needed"
  *   gap      a part of the skill they do not have yet
  *   taught   it was taught in a tutoring session or a class

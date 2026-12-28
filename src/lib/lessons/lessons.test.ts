@@ -279,7 +279,7 @@ describe("lessons", () => {
 });
 
 describe("lesson coverage", () => {
-  it("only uses the 72 skills", () => {
+  it("only uses skills of the list", () => {
     const ids = new Set(SKILLS72.map((s) => s.id));
     for (const { file } of LESSONS) expect(ids.has(file), file).toBe(true);
   });

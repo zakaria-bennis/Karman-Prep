@@ -1,125 +1,32 @@
-/* A subject's skills over its half of the Library's scene (LibrarySkills.tsx). Dark glass in either mode: what is
-   behind it is the scene, not the page. */
-.inside {
-  --pane: rgb(10 14 36 / 0.66);
-  --edge: rgb(255 255 255 / 0.2);
-  /* the top bar and Full library lie on open sky: the same dark glass, frosted */
-  --ink: #fff;
-  --glass: var(--pane);
-  --glass-edge: var(--edge);
-  --lens: rgb(255 255 255 / 0.12);
-  --lens-edge: rgb(255 255 255 / 0.24);
-  --frost: blur(18px) saturate(1.5);
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  display: flex;
-  flex-direction: column;
+/* A subject's skills (LibrarySkills.tsx), on the portal's own landscape and in its own glass, light or dark
+   (library.module.css .glass). */
+.page {
+  --line-empty: color-mix(in srgb, var(--ink) 12%, transparent);
+  --line-edge: inset 0 0 0 1px color-mix(in srgb, var(--ink) 26%, transparent);
   gap: 10px;
-  /* the top bar stands where every portal page has it (shell.module.css, .crumbs) */
-  padding: max(16px, env(safe-area-inset-top)) 12px
-    calc(max(12px, env(safe-area-inset-bottom)) + 76px + 20px);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: none;
-  color: #fff;
-  touch-action: pan-y pinch-zoom;
 }
 
-.inside[data-section="rw"] {
-  --pane: rgb(66 34 52 / 0.7);
+.page .first {
+  padding: 14px 14px 14px 18px;
+  border-radius: 20px;
 }
 
-/* they come up one after another as the scene opens behind them */
-.inside > * {
-  flex: none;
-  animation: rise 0.5s var(--out) 0.28s both;
-}
-
-.inside > :nth-child(3) {
-  animation-delay: 0.33s;
-}
-
-.inside > :nth-child(4) {
-  animation-delay: 0.38s;
-}
-
-.inside > :nth-child(5) {
-  animation-delay: 0.43s;
-}
-
-.inside > :nth-child(6) {
-  animation-delay: 0.48s;
-}
-
-.inside > :nth-child(7) {
-  animation-delay: 0.53s;
-}
-
-@keyframes rise {
-  from {
-    opacity: 0;
-    transform: translateY(22px);
-  }
-}
-
-/* another domain chosen: its skills take the panel's place at once, never through an empty one */
-@keyframes swap {
-  from {
-    opacity: 0.6;
-    transform: translateY(5px);
-  }
-}
-
-.top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.top .whole {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 0 12px 0 18px;
-  border-radius: 22px;
-  background: var(--glass);
-  -webkit-backdrop-filter: var(--frost);
-  backdrop-filter: var(--frost);
-  box-shadow: inset 0 0 0 1px var(--edge);
-  font: 600 16px/1 var(--font-sans);
-}
-
-.first {
-  padding: 16px 16px 16px 20px;
-  border-radius: 24px;
-  background: var(--pane);
-  box-shadow: inset 0 0 0 1.5px rgb(255 213 106 / 0.75);
-  -webkit-backdrop-filter: blur(14px) saturate(1.5);
-  backdrop-filter: blur(14px) saturate(1.5);
-}
-
-.first > div {
+.page .domain,
+.page .beside {
   padding: 0;
-  border: 0;
+  border-radius: 20px;
 }
 
-.first b {
-  font-size: 21px;
+.page .beside {
+  padding-bottom: 6px;
 }
 
-.domain {
-  border-radius: 22px;
-  background: var(--pane);
-  box-shadow: inset 0 0 0 1px var(--edge);
-  -webkit-backdrop-filter: blur(14px) saturate(1.5);
-  backdrop-filter: blur(14px) saturate(1.5);
+.page .domain > h2,
+.page .domain {
+  font: inherit;
 }
 
-.domain .name {
+.name {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
@@ -127,7 +34,10 @@
   width: 100%;
   min-height: 58px;
   padding: 13px 16px 14px 18px;
+  border-radius: 20px;
   text-align: left;
+  /* a domain chosen comes to rest this far under the window's top */
+  scroll-margin-top: 14px;
 }
 
 .name > :last-child {
@@ -164,125 +74,83 @@
   grid-template-rows: 1fr;
 }
 
-.body ul {
+.body > div {
   min-height: 0;
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 
-.body li {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 64px;
-  padding: 7px 14px 7px 16px;
-  border-top: 1px solid rgb(255 255 255 / 0.12);
+.body > div > div {
+  border-top: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
 }
 
-.body .row {
-  flex: 1;
-  min-width: 0;
-  min-height: 44px;
-  font: 500 16px/1.25 var(--font-sans);
-  text-align: left;
-}
-
-.body .row small {
-  display: block;
-  margin-top: 2px;
-  color: rgb(255 255 255 / 0.78);
-  font: 500 14px/1.2 var(--font-sans);
-}
-
-.body .row small b {
-  margin-left: 10px;
-  color: #fff;
-  font-weight: 650;
-}
-
-/* the skill's own card, small: its metal is its level */
-.card {
-  flex: none;
-  width: 36px;
-}
-
-/* the one to start with: the same skill as at the top of the page */
-.body li[data-next] {
-  background: rgb(255 255 255 / 0.1);
-}
-
-.body li > :last-child {
-  --ink: #fff;
-  --lens-edge: rgb(255 255 255 / 0.42);
-}
-
-/* a computer: the subject and its four domains on the left, the open one's skills beside them */
+/* a computer: the four domains stay on the left, the open one's folders beside them */
 @media (min-width: 960px) {
-  .inside {
-    left: 84px;
+  .page {
+    grid-template-columns: minmax(320px, 430px) minmax(0, 760px);
+    align-items: start;
+    gap: 0 16px;
+  }
+
+  .left {
+    position: sticky;
+    top: 16px;
     display: grid;
-    grid-template-columns: minmax(340px, 430px) minmax(0, 600px);
-    grid-template-rows: auto auto auto repeat(4, auto) 1fr;
-    gap: 10px 24px;
-    padding: 16px 32px 32px 16px;
+    gap: 10px;
   }
 
-  .inside > * {
-    grid-column: 1;
-  }
-
-  .inside .domain {
-    display: contents;
-  }
-
-  .domain .name {
-    border-radius: 22px;
-    background: var(--pane);
-    box-shadow: inset 0 0 0 1px var(--edge);
-    animation: rise 0.5s var(--out) 0.42s both;
-  }
-
-  .domain[data-open] .name {
-    /* never a solid white: too jarring (founder, 2026-12-23) */
-    background: rgb(150 172 240 / 0.34);
-    box-shadow: inset 0 0 0 1px rgb(214 224 255 / 0.5);
-  }
-
-  .domain .name svg,
+  .name svg,
   .domain[data-open] .name svg {
     rotate: 0deg;
   }
 
-  .domain .body {
-    display: none;
+  .page .domain[data-open] {
+    box-shadow:
+      var(--lift),
+      inset 0 0 0 1.5px color-mix(in srgb, var(--ink) 55%, transparent),
+      inset 0 0 0 100px var(--lens);
   }
 
-  .domain[data-open] .body {
-    grid-row: 2 / -1;
-    grid-column: 2;
-    display: block;
-    align-self: start;
-    border-radius: 24px;
-    background: var(--pane);
-    box-shadow: inset 0 0 0 1px var(--edge);
-    -webkit-backdrop-filter: blur(14px) saturate(1.5);
-    backdrop-filter: blur(14px) saturate(1.5);
+  /* another domain chosen: its folders take the panel's place at once, never through an empty one */
+  .page .beside {
     animation: swap 0.2s var(--out);
   }
 
-  .inside[data-fresh] .domain[data-open] .body {
-    animation: rise 0.5s var(--out) 0.33s both;
+  .head {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    padding: 18px 20px 14px;
+    border-bottom: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
   }
 
-  .body li:first-child {
-    border-top: 0;
+  .head h3 {
+    flex: 1;
+    margin: 0;
+    font: 650 24px/1.2 var(--font-sans);
+    letter-spacing: -0.01em;
+  }
+
+  .head span {
+    font: 500 15px/1.2 var(--font-sans);
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+}
+
+@keyframes swap {
+  from {
+    opacity: 0.6;
+    transform: translateY(5px);
+  }
+}
+
+/* a low window: the left column scrolls with the rest, so its last domain is in reach */
+@media (min-width: 960px) and (max-height: 660px) {
+  .left {
+    position: static;
   }
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .name:hover b,
-  .row:hover {
+  .name:hover b {
     text-decoration: underline;
     text-decoration-thickness: 1.5px;
     text-underline-offset: 4px;
@@ -290,10 +158,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .inside > *,
-  .domain .name,
-  .inside[data-fresh] .domain[data-open] .body,
-  .domain[data-open] .body {
+  .page .beside {
     animation: none;
   }
 

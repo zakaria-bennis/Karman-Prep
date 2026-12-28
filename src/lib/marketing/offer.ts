@@ -10,6 +10,8 @@
 // live in src/lib/plans/, which reads its prices from here.
 // ============================================================
 
+import { SKILLS72 } from "@/lib/skills/ids72";
+
 export const FOUNDER = {
   name: "Zakaria Bennis",
   firstName: "Zakaria",
@@ -46,9 +48,9 @@ export const QUESTION_BANK = {
   claimedMinimum: 10000,
   /** Where the bank is headed — only say "growing to", never "has". */
   targetCount: "10,000+",
-  /** The portal's skills (SKILLS72 in src/lib/skills/ids72.ts; founder, 2026-11-15). Every page that
-   *  names a skill count reads it here (founder, 2026-11-29). */
-  skills: 72,
+  /** How many skills the portal teaches, from the list itself. Every page that names a skill count reads
+   *  it here (founder, 2026-11-29). */
+  skills: SKILLS72.length,
   difficultyLevels: 7,
   /** What each self-study plan holds (founder, 2026-11-13): Free draws from a fixed set of 5,000 at levels 1
    *  to 6 (quiz_questions.practice_plan, marked 2026-11-22, never an exam question); Pro has every practice

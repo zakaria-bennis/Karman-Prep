@@ -1,4 +1,4 @@
-// ?skill=<one of the 72> is the address of that skill's page in the Library: the full-length exam's Reinforce links
+// ?skill=<one of the skills> is the address of that skill's page in the Library: the full-length exam's Reinforce links
 // land here (founder, 2026-11-22 round 2), and so do a card, an email, a reload and Back. The portal opens on it: until
 // 2026-12-26 the Library's front page was drawn first and the skill only once the page's code had come, seconds later
 // on a slow phone, and a link from inside the portal lost the skill again.
@@ -25,7 +25,7 @@ const find = (asked: string | null): Found | undefined => {
 /** Whether an address names a skill's page. */
 export const namesSkill = (asked: string | null) => find(asked) !== undefined;
 
-/** The skill an address names, or null: none, or none of the 72. */
+/** The skill an address names, or null: none, or none of the skills. */
 export function skillLinked(asked: string | null, skills: Record<Found["section"], Domain[]>) {
   const found = find(asked);
   return found

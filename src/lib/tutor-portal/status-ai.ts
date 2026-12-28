@@ -7,6 +7,7 @@
 // facts or the notes (`holds`). Otherwise, or with no key, the draft written from the facts stands.
 import "server-only";
 import { askModel } from "./ai";
+import { skill72IdOfName } from "@/lib/bank/skills72";
 import { METHODS } from "./methods";
 import { draftStatus, skillTitle, wrapStatus, type Status, type StatusInput } from "./status";
 import { holds } from "./status-check";
@@ -60,7 +61,7 @@ export function factLines(i: StatusInput): string {
     i.reviewed > 0 && `Missed questions gone back through together: ${i.reviewed}`,
     ...i.covered.map(
       (c) =>
-        `Taught in this session: ${skillTitle(c)}. How we usually teach it: ${METHODS[c] ?? "not said"}`
+        `Taught in this session: ${skillTitle(c)}. How we usually teach it: ${METHODS[skill72IdOfName(c) ?? ""] ?? "not said"}`
     ),
   ];
   return lines.filter(Boolean).join("\n");

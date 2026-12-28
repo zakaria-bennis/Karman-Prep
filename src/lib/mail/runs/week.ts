@@ -65,7 +65,11 @@ async function read(db: Run["db"], now: Date, p: Person): Promise<WeekFacts> {
   }));
   const score = history.at(-1)?.score ?? null;
   const before = history.filter((h) => h.at < from).at(-1)?.score ?? null;
-  const levelOf = new Map(levels.map((l) => [skill72(l.skill_id)?.name ?? "", l.level]));
+  const levelOf = new Map<string, number>();
+  for (const l of levels) {
+    const name = skill72(l.skill_id)?.name ?? "";
+    levelOf.set(name, Math.max(l.level, levelOf.get(name) ?? 0));
+  }
   const missed = sessions.filter((s) => s.status === "no_show").length;
   return {
     minutes: howLong(Math.round((act?.secondsSince ?? 0) / 60)) || "0 minutes",

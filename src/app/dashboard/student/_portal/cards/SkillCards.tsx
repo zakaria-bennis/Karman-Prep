@@ -133,7 +133,12 @@ function Subject({
   }, [at, flat, close, still]);
 
   // the 2D cards are fetched while the ring is looked at, so the switch shows them at once
-  const pictures = skills.map((s) => cardPicture(cardId(s.name) ?? "", s.level)).join(" ");
+  const pictures = skills
+    .flatMap((s) => {
+      const id = cardId(s.name);
+      return id ? [cardPicture(id, s.level)] : [];
+    })
+    .join(" ");
   useEffect(() => {
     if (flat) return;
     const t = window.setTimeout(() => {

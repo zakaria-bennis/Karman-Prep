@@ -119,7 +119,7 @@ describe("student answer reads past 1,000 rows", () => {
 describe("a run's level before it finishes (data audit, 2026-12-04)", () => {
   it("leaves the finishing run's own answers out of the bridge", async () => {
     // a student whose only answers are in the run that is finishing now: four right answers in one
-    // catalog skill. Read as they stand, the bridge already gives some 72-skill a level for them, and
+    // catalog skill. Read as they stand, the bridge already gives some Library skill a level for them, and
     // the run's move would then be counted on top (a first Daily 10 went Not started to Understanding)
     m.tables.quiz_run_responses = Array.from({ length: 4 }, (_, i) => ({
       run_id: "run-now",
@@ -155,11 +155,10 @@ describe("a run's level before it finishes (data audit, 2026-12-04)", () => {
   });
 
   it("3 right in a row earn Bronze whichever of the skill's corners they fall in (2026-12-25)", () => {
-    const name = Object.keys(BRIDGE).find((k) => BRIDGE[k].length >= 3)!;
-    const id = SKILLS72.find((s) => s.name === name)!.id;
+    const id = Object.keys(BRIDGE).find((k) => BRIDGE[k].length >= 3)!;
     const row = (marks: string) =>
       [...marks].map((mark, i) => ({
-        subSkillId: BRIDGE[name][i % 3],
+        subSkillId: BRIDGE[id][i % 3],
         correct: mark !== "0",
         hint: mark === "h",
         at: at(i),

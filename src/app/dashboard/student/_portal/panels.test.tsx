@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-// Before the screen is known (rail null: the server's page), the Library, Rewards and Settings draw every
+// Before the screen is known (rail null: the server's page), Rewards and Settings draw every
 // panel, marked, with the phone's pager, so CSS can show the right ones at any width (panels.ts). Once
 // it is known they draw one form only, as before. jsdom applies no media queries, so this checks what is
-// drawn and marked; first-paint.spec.ts checks what a real browser shows.
+// drawn and marked; first-paint.spec.ts checks what a real browser shows. A side of the
+// Library has no pages to choose from: it is one page, in the order each screen reads it.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 
@@ -61,25 +62,39 @@ describe("Library", () => {
   const draw = (rail: boolean | null) =>
     render(<Library rail={rail} section="Math" taught={false} pro={false} onDomain={() => {}} />);
 
-  it("draws every panel and the pager while the screen is not known; a phone shows Skills", () => {
-    draw(null);
-    expect(pager()).not.toBeNull();
-    expect(region("Where your skills stand")).toHaveAttribute("data-on");
-    expect(region("Today stand-in").parentElement).not.toHaveAttribute("data-on");
-    expect(region("Modes stand-in").parentElement).not.toHaveAttribute("data-on");
-    expect(region("Domains")).toHaveAttribute("data-on");
-    // where the skills stand, today, the modes, the domains
-    expect(marks()).toEqual([true, false, false, true]);
+  const order = () =>
+    screen
+      .getAllByRole("region")
+      .map((r) => r.getAttribute("aria-label"))
+      .filter((name) => name !== null);
+
+  it("is one page with nothing to filter, on any screen", () => {
+    for (const rail of [null, true, false]) {
+      draw(rail);
+      expect(screen.queryByRole("group")).toBeNull();
+      expect(order()).toHaveLength(4);
+      cleanup();
+    }
   });
 
-  it("draws one form once the screen is known", () => {
-    draw(true);
-    expect(pager()).toBeNull();
-    expect(region("Modes stand-in")).toBeTruthy();
-    cleanup();
+  it("a phone reads the progress first, then the six ways, the four domains and today's tasks", () => {
     draw(false);
-    expect(pager()).not.toBeNull();
-    expect(screen.queryByRole("region", { name: "Modes stand-in" })).toBeNull();
+    expect(order()).toEqual([
+      "Where your skills stand",
+      "Modes stand-in",
+      "Domains",
+      "Today stand-in",
+    ]);
+    // each domain has a ring that says how far it is
+    expect(screen.getByRole("button", { name: /25% of the way to Platinum/ })).toBeTruthy();
+    cleanup();
+    draw(true);
+    expect(order()).toEqual([
+      "Where your skills stand",
+      "Today stand-in",
+      "Modes stand-in",
+      "Domains",
+    ]);
   });
 });
 

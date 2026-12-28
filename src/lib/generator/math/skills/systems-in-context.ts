@@ -21,7 +21,7 @@ import {
 } from "./_systems-common";
 import { whichSystem, wordSolve } from "./_systems-ctx-words";
 
-const SKILL = "m-systems-in-context";
+const SKILL = "m-number-of-solutions";
 
 type Count = "0" | "1" | "2" | "inf";
 const COUNT_TEXT: Record<Count, string> = {

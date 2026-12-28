@@ -297,7 +297,8 @@ function plate(f, name, domain) {
   if (s < 74) {
     const q = name.split(" ");
     let best = 1e9;
-    for (let i = 1; i < q.length; i++) {
+    const colon = q.findIndex((w) => w.endsWith(":")) + 1; // a name with a colon breaks after it
+    for (let i = colon || 1; i < (colon ? colon + 1 : q.length); i++) {
       const L = [q.slice(0, i).join(" "), q.slice(i).join(" ")],
         m = Math.max(...L.map((t) => wide(t, 78)));
       if (m < best) {
@@ -1231,16 +1232,14 @@ function temple(f) {
 }
 const SKILLS = {
   circle: {
-    name: "Circle theorems",
-    domain: "Geometry and Trigonometry",
+    skill: "m-circles",
     art: circle,
     c: [520, 588],
   },
-  quad: { name: "Quadratic graphs", domain: "Advanced Math", art: parabola, c: [520, 964] },
-  trans: { name: "Transitions", domain: "Expression of Ideas", art: bridge, c: [520, 560] },
+  quad: { skill: "m-graphs-of-quadratics", art: parabola, c: [520, 964] },
+  trans: { skill: "rw-transitions-adding-on", art: bridge, c: [520, 560] },
   detail: {
-    name: "Supporting details",
-    domain: "Information and Ideas",
+    skill: "rw-key-details",
     art: temple,
     c: [520, 330],
   },
@@ -1251,7 +1250,7 @@ function makeFace(skill, rank, fam) {
   seed = 1 + [...skill].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 99991, 7);
   const f = new Face();
   frame(f, rank);
-  s.art(f);
+  s.art(f, rank);
   plate(f, s.name, s.domain);
   if (fam === "A") {
     const g = new Face();

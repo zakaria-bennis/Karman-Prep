@@ -2,12 +2,13 @@ import type { Lesson } from "../types";
 
 const lesson: Lesson = {
   id: "m-exponents-and-radicals",
-  spot: "Powers, roots or fractional exponents in the question or the choices, usually with the words which expression is equivalent and a range like $x > 0$.",
+  spot: "Powers, roots, fractional exponents or fractions with $x$ on the bottom, usually with the words which expression is equivalent and a range like $x > 0$.",
   rules: [
     "$x^a \\cdot x^b = x^{a + b}$",
     "$\\frac{x^a}{x^b} = x^{a - b}$",
     "$(x^a)^b = x^{ab}$",
     "$x^{\\frac{m}{n}} = \\sqrt[n]{x^m}$",
+    "Fractions: cancel factors, never terms",
   ],
   figure: {
     kind: "tape",
@@ -29,6 +30,7 @@ const lesson: Lesson = {
       "Rewrite every root as a fractional exponent, so each factor is a power of the same base.",
       "Multiply: add exponents. Divide: subtract. Power of a power: multiply.",
       "Handle the numbers in front on their own, and raise them to any outside power too.",
+      "Fractions with letters? Factor first. Cancel only what multiplies the whole top and the whole bottom, and add tops only over the same bottom.",
       "Write the result in the form the choices use.",
     ],
   },
@@ -54,12 +56,34 @@ const lesson: Lesson = {
       text: "For $x \\ne 0$, simplify $\\frac{(3x^2)^3}{9x^4}$.",
       choices: ["$3x$", "$\\frac{x^2}{3}$", "$3x^{10}$", "$3x^2$"],
       right: 3,
-      why: "The cube reaches both factors: $(3x^2)^3 = 27x^6$. Then $\\frac{27}{9} = 3$ and $x^{6 - 4} = x^2$, so the answer is $3x^2$. $\\frac{x^2}{3}$ is the **Power skips the number** trap: it cubes the $x^2$ but not the 3.",
+      why: "The cube reaches both factors: $(3x^2)^3 = 27x^6$. Then $\\frac{27}{9} = 3$ and $x^{6 - 4} = x^2$, so the answer is $3x^2$. $\\frac{x^2}{3}$ cubes the $x^2$ but not the 3. An outside power reaches every factor inside.",
       twin: {
         text: "For $x \\ne 0$, simplify $\\frac{(2x^4)^3}{4x^7}$.",
         choices: ["$\\frac{x^5}{2}$", "$2x^5$", "$2$", "$2x^{19}$"],
         right: 1,
-        why: "The cube reaches both factors: $(2x^4)^3 = 8x^{12}$. Then $\\frac{8}{4} = 2$ and $x^{12 - 7} = x^5$, so the answer is $2x^5$. $\\frac{x^5}{2}$ is the **Power skips the number** trap.",
+        why: "The cube reaches both factors: $(2x^4)^3 = 8x^{12}$. Then $\\frac{8}{4} = 2$ and $x^{12 - 7} = x^5$, so the answer is $2x^5$. $\\frac{x^5}{2}$ cubes the $x^4$ but not the 2. An outside power reaches every factor inside.",
+      },
+    },
+    {
+      text: "For $x > 3$, which expression is equivalent to $\\frac{5}{x - 3} - \\frac{2}{x + 3}$?",
+      choices: [
+        "$\\frac{3x + 9}{x^2 - 9}$",
+        "$\\frac{3}{x^2 - 9}$",
+        "$\\frac{3x + 21}{x^2 - 9}$",
+        "$\\frac{7x + 9}{x^2 - 9}$",
+      ],
+      right: 2,
+      why: "The common bottom is $(x - 3)(x + 3) = x^2 - 9$. The top is $5(x + 3) - 2(x - 3) = 5x + 15 - 2x + 6 = 3x + 21$. $\\frac{3x + 9}{x^2 - 9}$ subtracts the 6 instead of adding it: the minus must reach the $-3$ too. $\\frac{3}{x^2 - 9}$ subtracts the tops without matching the bottoms. $\\frac{7x + 9}{x^2 - 9}$ adds the two fractions.",
+      twin: {
+        text: "For $x > 1$, which expression is equivalent to $\\frac{6}{x - 1} - \\frac{4}{x + 1}$?",
+        choices: [
+          "$\\frac{2x + 10}{x^2 - 1}$",
+          "$\\frac{2x + 2}{x^2 - 1}$",
+          "$\\frac{2}{x^2 - 1}$",
+          "$\\frac{10x + 2}{x^2 - 1}$",
+        ],
+        right: 0,
+        why: "The common bottom is $(x - 1)(x + 1) = x^2 - 1$. The top is $6(x + 1) - 4(x - 1) = 6x + 6 - 4x + 4 = 2x + 10$. $\\frac{2x + 2}{x^2 - 1}$ subtracts the 4 instead of adding it: the minus must reach the $-1$ too. $\\frac{2}{x^2 - 1}$ subtracts the tops without matching the bottoms. $\\frac{10x + 2}{x^2 - 1}$ adds the two fractions.",
       },
     },
   ],
@@ -69,12 +93,12 @@ const lesson: Lesson = {
       text: "$x^2 \\cdot x^3$ is $x^5$, not $x^6$. Multiply exponents only for a power of a power, like $(x^2)^3$.",
     },
     {
-      name: "Power skips the number",
-      text: "An outside power reaches every factor inside. $(2x^3)^4$ is $16x^{12}$, not $2x^{12}$.",
-    },
-    {
       name: "Flipped fraction exponent",
       text: "In $x^{\\frac{m}{n}}$, the bottom $n$ is the root. $x^{\\frac{2}{3}}$ is $\\sqrt[3]{x^2}$, not $\\sqrt{x^3}$.",
+    },
+    {
+      name: "Canceling terms",
+      text: "Only factors cancel. In $\\frac{x + 6}{6}$, the 6 is added, not multiplied, so the 6 does not cancel, and the answer is not $x$. Factor first, then cancel.",
     },
   ],
   tip: {
@@ -90,10 +114,15 @@ const lesson: Lesson = {
   },
   quiz: [
     {
-      text: "For $x \\ne 0$, which expression is equivalent to $\\frac{(3x^2)^3}{9x^4}$?",
-      choices: ["$\\frac{x^2}{3}$", "$x^2$", "$3x^2$", "$3x$"],
-      right: 2,
-      why: "Raise every factor inside to the 3rd power: $(3x^2)^3 = 27x^6$. Divide the numbers, $\\frac{27}{9} = 3$, and subtract the exponents, $x^{6 - 4} = x^2$. The result is $3x^2$. The tempting $\\frac{x^2}{3}$ leaves the 3 uncubed, the power skips the number trap. $x^2$ multiplies 3 by 3 instead of cubing it. $3x$ adds the exponents in $(x^2)^3$ to get $x^5$.",
+      text: "Priya simplifies $\\frac{2x + 8}{2}$ and gets $x + 8$. What went wrong?",
+      choices: [
+        "She should cancel the 8 with the 2 instead, to get $2x + 4$.",
+        "She canceled a term, not a factor. Factoring first gives $\\frac{2(x + 4)}{2} = x + 4$.",
+        "The bottom 2 cannot cancel at all, so nothing simplifies.",
+        "She should multiply by the flip of 2 to get $4x + 16$.",
+      ],
+      right: 1,
+      why: "Factor the top before canceling. $2x + 8 = 2(x + 4)$, so the 2 cancels with the whole top: $x + 4$. Priya divided only the $2x$ by 2, the **Canceling terms** trap, and left the 8 untouched. Dividing only the 8 makes the same mistake with the other term. The 2 can cancel once it is a factor of the whole top. Multiplying by 2 doubles the expression instead of dividing it.",
       subject: "math",
     },
     {

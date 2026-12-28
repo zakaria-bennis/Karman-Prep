@@ -12,7 +12,7 @@
 // What moves a skill up is said under its cards (founder, 2026-12-23). No timer, difficulty or
 // calculator switch: skill sets are untimed, their difficulty adjusts itself, and the calculator is
 // always there. A signed-in student plays for real over this page (play/PlayLayer.tsx): Start is
-// eight questions on this one of the 72 skills, Time trial and Review mistakes too; the design page
+// eight questions on this one of the skills, Time trial and Review mistakes too; the design page
 // plays eight made-up questions.
 import kit from "@/components/portal-kit/kit.module.css";
 import gsap from "gsap";

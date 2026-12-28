@@ -12,25 +12,27 @@ const [only = "", device = "", base = "http://localhost:3000"] = process.argv.sl
 const OUT = "public/site/tutors";
 mkdirSync(OUT, { recursive: true });
 
-const TUTOR = "/dev/tutor-tour?sample=1";
-/** place: which of the portal's places it stands in (src/lib/places/places.ts); past the last, the first. */
+// always the same afternoon, so a retake at midnight shows no session at 11 PM
+const NOW = "2026-12-22T14:30:00-08:00";
+const TUTOR = `/dev/tutor-tour?sample=1&now=${Date.parse(NOW)}`;
+/** place: the landscape it stands in, by the name of its folder in public/places. */
 const SHOTS = {
-  students: { path: `${TUTOR}&page=students`, place: 4 },
+  students: { path: `${TUTOR}&page=students`, place: "golden-steppe" },
   // the page ends with its buttons: My notes, further down, is left out of the picture
-  prepare: { path: `${TUTOR}&student=sample-0`, place: 1, below: "section:has(#mine)" },
+  prepare: { path: `${TUTOR}&student=sample-0`, place: "fjord", below: "section:has(#mine)" },
   session: {
     path: `${TUTOR}&student=sample-0&session=review`,
-    place: 2,
+    place: "island-lake",
     press: ["Show answer"],
   },
   parents: {
     path: `${TUTOR}&after=1&student=sample-0&view=statuses`,
-    place: 3,
+    place: "lake",
     // from the form's own top, on the narrowest phone: it stands in the hero, where its words are read
     phone: { width: 320, height: 701 },
     top: "section:has(> header > #write)",
   },
-  progress: { path: "/dev/shell?real=0&page=progress", place: 0, press: ["2 months"] },
+  progress: { path: "/dev/shell?real=0&page=progress", place: "blue-ridges", press: ["2 months"] },
 };
 const SIZES = {
   // the MacBook's own screen shape (MacFrame.tsx)
@@ -64,15 +66,9 @@ for (const [size, view] of Object.entries(SIZES)) {
       timezoneId: "America/Los_Angeles",
     });
     await ctx.addCookies([{ name: "karman_replay_consent", value: "no", url: base }]);
-    // the attribute the portal's boot script sets (src/lib/themes/portal-mode.ts)
-    await ctx.addInitScript((place) => {
-      const set = () => document.documentElement?.setAttribute("data-kp-place", String(place));
-      new MutationObserver((_, o) => (set(), document.body && o.disconnect())).observe(document, {
-        childList: true,
-        subtree: true,
-      });
-    }, shot.place);
     const page = await ctx.newPage();
+    // it starts there and runs on, so numbers that count up reach their end
+    await page.clock.install({ time: new Date(NOW) });
     // the strip along an iPhone's foot that its home bar has to itself
     if (size === "phone")
       await (
@@ -80,6 +76,14 @@ for (const [size, view] of Object.entries(SIZES)) {
       ).send("Emulation.setSafeAreaInsetsOverride", { insets: { bottom: 16, bottomMax: 16 } });
     await page.goto(base + shot.path, { waitUntil: "domcontentloaded" });
     await page.addStyleTag({ content: HIDE });
+    // the portal picks its landscape by the day (src/lib/places/today.ts); here each picture has its own
+    await page.evaluate((name) => {
+      for (const still of ["day", "night", "day-phone", "night-phone"])
+        document.documentElement.style.setProperty(
+          `--still-${still}`,
+          `url(/places/${name}/still-${still}.webp)`
+        );
+    }, shot.place);
     await page.waitForTimeout(6000);
     // the predicted score has counted up to its number
     if (shot.counts)

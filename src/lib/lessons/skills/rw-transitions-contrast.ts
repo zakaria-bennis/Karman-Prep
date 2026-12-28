@@ -65,7 +65,7 @@ const lesson: Lesson = {
     },
     {
       name: "The wrong turn",
-      text: "By contrast compares two different things. Nevertheless keeps going despite a problem. When two choices both turn, ask which kind of turn the text makes.",
+      text: "By contrast sets two facts side by side and shows how they differ. Nevertheless keeps going despite a problem. When two choices both turn, ask which kind of turn the text makes.",
     },
     {
       name: "Look-alike choices",
@@ -84,11 +84,11 @@ const lesson: Lesson = {
   quiz: [
     {
       passage:
-        "A honeybee can sting only once, because its barbed stinger tears away from its body. ______ a bumblebee can sting many times without harming itself.",
+        "A honeybee can sting a person only once, because its barbed stinger tears away from its body. ______ a bumblebee can sting a person many times without harming itself.",
       text: "Which choice completes the text with the most logical transition?",
       choices: ["For example,", "In contrast,", "Therefore,", "Additionally,"],
       right: 1,
-      why: "Honeybees sting once; bumblebees sting many times. Two different animals are compared as opposites, so In contrast fits. Therefore claims one fact causes the other, and Additionally and For example go the same way.",
+      why: "A honeybee stings a person once; a bumblebee can do it many times. Two different animals are compared as opposites, so In contrast fits. Therefore claims one fact causes the other, and Additionally and For example go the same way.",
       subject: "reading",
     },
     {
@@ -113,9 +113,9 @@ const lesson: Lesson = {
       passage:
         "Sharks have survived in Earth's oceans for more than 400 million years, outlasting the dinosaurs. ______ many shark species are now among the most threatened animals in the sea.",
       text: "Which choice completes the text with the most logical transition?",
-      choices: ["By contrast,", "Even so,", "In other words,", "Accordingly,"],
+      choices: ["Instead,", "Even so,", "In other words,", "Accordingly,"],
       right: 1,
-      why: "The first sentence grants that sharks are great survivors; the second says they are threatened anyway. That grant-then-push turn is Even so. By contrast would compare two different things, but both sentences are about sharks.",
+      why: "The first sentence grants that sharks are great survivors; the second says they are threatened anyway. That grant-then-push turn is Even so. Instead turns too, but instead means one thing took the place of another, and the danger today does not replace the long past. Accordingly would make the long survival the reason for the threat.",
       subject: "reading",
     },
     {

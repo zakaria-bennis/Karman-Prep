@@ -1,26 +1,27 @@
 import type { LessonChecks } from "./types";
 
-// Solved blind by a second writer.
+// Solved blind from the questions alone.
 const checks: LessonChecks = {
   quiz: [
-    // y - 4 = 3(x + 2)
-    (x) => 3 * (x + 2) + 4,
-    { text: "Set $y = 0$ and solve for $x$." },
-    // 5y = -2x + 10 gives y = -2/5 x + 2
-    { text: "before getting $y$ alone" },
-    // y = 0: x = 6 only for x + 2y = 6 (2x + y = 6 gives 3; y = x + 6 gives -6; y = 6x gives 0)
-    { text: "x + 2y = 6" },
-    // x/5 + y/(-3) = 1, times 15
-    { text: "3x - 5y = 15" },
+    // up 5: add 5 to the output
+    (x) => 4 * x - 9 + 5,
+    // every point of the x-axis has y = 0
+    { index: 2 },
+    // y = -(2/5)x + 2: negative slope, y-intercept 2
+    { index: 0 },
+    // 6 + 2(0) = 6; the others cross at x = -6, 3 and 0
+    { index: 1 },
+    // 6k - 3(0) = 24
+    24 / 6,
   ],
-  // check-ins, worked out blind from the questions alone: [check-in, twin] per example
   tries: [
+    // y = 0 in each
     [
       [24 / 3, 0],
       [30 / 2, 0],
     ],
-    // point-slope: y = m(x - x1) + y1
-    [(x: number) => 3 * (x - 2) - 1, (x: number) => -4 * (x + 1) + 6],
+    // right 4: x becomes x - 4; left 3: x becomes x + 3
+    [(x) => 3 * (x - 4) - 2, (x) => -2 * (x + 3) + 1],
   ],
 };
 

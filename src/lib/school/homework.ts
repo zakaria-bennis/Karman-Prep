@@ -9,7 +9,7 @@ import "server-only";
  * open work too. The item shape matches the tutor-affiliate session's HomeworkItem (kind,
  * targetId, title, dueOn, status), so the Homework tab can list both side by side.
  *
- * Skill practice is one of the 72 skills the student portal uses (2026-11-29; src/lib/school/
+ * Skill practice is one of the skills the student portal uses (2026-11-29; src/lib/school/
  * skills72.ts): it opens that skill's page in the Library and is done when the student finished a
  * skill set on it after it was assigned. Older rows hold a sub-skill id and read as the one of the
  * 72 the bridge files it under, so they keep working before and after their migration.
@@ -41,7 +41,7 @@ export interface SchoolHomeworkItem {
   classId: string;
   className: string;
   kind: SchoolHomeworkKind;
-  /** One of the 72 skills (an old sub-skill id on rows not yet migrated), a SAT Domain id, or null
+  /** One of the skills (an old sub-skill id on rows not yet migrated), a SAT Domain id, or null
    *  for a full-length test. */
   targetId: string | null;
   title: string;
@@ -96,7 +96,7 @@ export const isFor = (a: Pick<AssignmentRow, "student_user_ids">, userId: string
   !a.student_user_ids || a.student_user_ids.includes(userId);
 
 export interface FinishedPractice {
-  /** The skill (a skill set's scope, one of the 72 or an old sub-skill) or the Domain (Domain quiz)
+  /** The skill (a skill set's scope, one of the skills or an old sub-skill) or the Domain (Domain quiz)
    *  that was finished; "" for a full-length exam. */
   skill_id: string;
   completed_at: string | null;

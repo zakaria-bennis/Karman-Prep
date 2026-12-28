@@ -1,5 +1,5 @@
 /*
- * The made-up samples, one for each of the 72 skills, made ready for a screen: every graph's points worked
+ * The made-up samples, one for each of the skills, made ready for a screen: every graph's points worked
  * out (scripts/figures/sample-functions.ts) and the plain text written from the parts.
  *   npx tsx scripts/bank/samples/fill.ts <folder of samples> <out.json, or a folder for one file a skill>
  */

@@ -2,12 +2,12 @@ import type { Lesson } from "../types";
 
 const lesson: Lesson = {
   id: "m-linear-inequalities",
-  spot: "The signs $<$, $>$, $\\le$ or $\\ge$, a shaded region or a ray on a number line, or words like at least, at most and no more than.",
+  spot: "The signs $<$, $>$, $\\le$ or $\\ge$ with no story: solve for $x$, a shaded region, a table of values, or which point is a solution.",
   rules: [
     "Times or divided by a negative: flip",
     "$<$ or $>$: open dot, dashed line",
     "$\\le$ or $\\ge$: closed dot, solid line",
-    "At least: $\\ge$. At most: $\\le$",
+    "System: both have to be true",
   ],
   figure: {
     kind: "plane",
@@ -119,10 +119,10 @@ const lesson: Lesson = {
       subject: "math",
     },
     {
-      text: "A delivery van can carry at most 1,500 pounds. The driver weighs 170 pounds, and each box weighs 40 pounds. What is the greatest number of boxes the van can carry with the driver on board?",
-      choices: ["$33$", "$34$", "$37$", "$41$"],
-      right: 0,
-      why: "At most means $\\le$: $170 + 40b \\le 1500$. Subtract 170 to get $40b \\le 1330$, so $b \\le 33.25$. Boxes come whole, so the greatest is 33. Test it: $170 + 1320 = 1490 \\le 1500$. The tempting 34 rounds up, but $170 + 1360 = 1530$ is over the limit. 37 forgets the driver: $1500 \\div 40 = 37.5$. 41 adds the driver's weight instead of subtracting it.",
+      text: "The point $(2, k)$ is a solution to the system $y > 3x - 5$ and $x + 2y \\le 14$. Which of the following could be the value of $k$?",
+      choices: ["$1$", "$12$", "$6$", "$7$"],
+      right: 2,
+      why: "Put in $x = 2$ and $y = k$. The first gives $k > 1$. The second gives $2 + 2k \\le 14$, so $2k \\le 12$ and $k \\le 6$. Of the choices, only 6 is greater than 1 and at most 6. The 1 is the edge included or not trap: $1 > 1$ is false. 7 leaves out the $x$, from $2k \\le 14$. 12 leaves out the 2 in front of $y$, from $2 + k \\le 14$.",
       subject: "math",
     },
   ],

@@ -42,7 +42,7 @@ it("keeps the still picture when the scene's code does not arrive", async () => 
   // the page's own landscape, which waits for the scene to be made, is let go
   await whenMade(() => false);
   fireEvent.click(screen.getByRole("button", { name: "Full library, Math" }));
-  expect(pick).toHaveBeenCalledWith("Math");
+  expect(pick).toHaveBeenCalledWith("Math", false);
   unmount();
   expect(behind("page")).toBe(false);
 });
