@@ -1,5 +1,5 @@
 // The Private tutoring page, in the home page's world. Four screens:
-//   1 The student's own schedule with their tutor: the real Schedule page, on a MacBook and an iPhone
+//   1 The headline and one line, simple and light, with the calendar right under them
 //   2 Booking: the student books their own sessions, on the portal's own booking calendar, which books one by
 //     itself and can then be used
 //   3 The two packages, the same size: Private 10 in black, Private 20 in blue with its badges; under
@@ -12,8 +12,6 @@ import { Arrow } from "@/components/site/parts";
 import { ROUTES } from "@/components/site/routes";
 import { GUARANTEE } from "@/lib/marketing/offer";
 import { list, pairs, section } from "@/lib/marketing/site-copy";
-import MacFrame from "@/components/site/MacFrame";
-import PhoneFrame, { PhoneStatus } from "@/components/site/PhoneFrame";
 import BookingPane from "./BookingPane";
 import { callWords } from "./call-words";
 import CallForm from "./CallForm";
@@ -33,22 +31,6 @@ export default function PrivateSections({ today, sat }: { today: string; sat: st
           <div className="pg-say">
             <h1 id="top-h">{top.headline}</h1>
             <p className="lede">{top.text}</p>
-          </div>
-          <div className="pv-screens">
-            <MacFrame>
-              <img src="/site/private/schedule-desk.webp" alt={top.alt} width={1240} height={802} />
-            </MacFrame>
-            <PhoneFrame>
-              <div className="scr-host">
-                <PhoneStatus />
-                <img
-                  src="/site/private/schedule-phone.webp"
-                  alt={top["phone alt"]}
-                  width={375}
-                  height={822}
-                />
-              </div>
-            </PhoneFrame>
           </div>
         </div>
       </section>
