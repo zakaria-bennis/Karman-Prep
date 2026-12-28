@@ -18,7 +18,7 @@
 // Words: _steps/shared.ts. Styles: intake.css.
 // ============================================================
 
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { startTransition, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import {
   recommendPlan,
   type Recommendation,
@@ -301,10 +301,13 @@ export default function OnboardingClient({
         error: RESERVE.errors.server,
       }));
       if ("error" in result) {
-        setBad(result.error);
-        setPicking(false);
-        // they are not a parent here: neither card is chosen, and the student's can still be tapped
-        setRole(null);
+        // shown as the wait ends, not a moment before it: a tap in between was lost
+        startTransition(() => {
+          setBad(result.error);
+          setPicking(false);
+          // they are not a parent here: neither card is chosen, and the student's can still be tapped
+          setRole(null);
+        });
         return;
       }
       // a parent now: the same questions follow, asked about their student
