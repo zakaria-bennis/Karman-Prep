@@ -45,6 +45,7 @@
 
 /* ---- the toast ---- */
 .toast {
+  composes: toast from "../../../components/portal-kit/toast.module.css";
   position: fixed;
   z-index: 30;
   left: 50%;
@@ -52,11 +53,8 @@
   translate: -50% 0;
   padding: 12px 18px;
   border-radius: 22px;
-  background: var(--ink);
-  color: var(--on-ink, #fff);
   font-size: 15px;
   font-weight: 600;
-  box-shadow: var(--lift);
 }
 
 @media (min-width: 960px) and (hover: hover) {

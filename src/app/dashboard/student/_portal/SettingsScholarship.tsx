@@ -12,6 +12,7 @@ import { claimLine, type ScholarshipClaim } from "@/lib/portal/settings-rules";
 import { usePortalData } from "./portalData";
 import { Group, Row, Say } from "./settingsControls";
 import kit from "@/components/portal-kit/kit.module.css";
+import list from "@/components/portal-kit/select.module.css";
 import styles from "./settings.module.css";
 
 const MAX_MB = 10;
@@ -69,7 +70,7 @@ function Upload({
         ) : (
           <label className={styles.field}>
             <span>Cohort</span>
-            <select name="cohortId" required>
+            <select className={list.select} name="cohortId" required>
               {cohorts.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}

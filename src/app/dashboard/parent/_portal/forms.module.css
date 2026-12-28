@@ -198,6 +198,7 @@
 
 /* ---- the small note that says a thing was saved or sent ---- */
 .note {
+  composes: toast from "../../../../components/portal-kit/toast.module.css";
   position: fixed;
   z-index: 30;
   left: 50%;
@@ -208,10 +209,7 @@
   max-width: min(calc(100vw - 32px), 440px);
   padding: 12px 18px;
   border-radius: 16px;
-  background: var(--ink);
-  color: var(--on-ink);
   font-weight: 600;
-  box-shadow: var(--lift);
 }
 
 @media (min-width: 960px) and (hover: hover) {
@@ -240,6 +238,7 @@
      the browser reads last */
   .account.account.account {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--pad);
     align-items: start;
   }
 }

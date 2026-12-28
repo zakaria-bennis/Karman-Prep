@@ -630,20 +630,9 @@ button.row {
   color: var(--soft);
 }
 
-/* the arrow is drawn here, with its own room at the end: the browser's lay over a long name */
-.select.select {
-  padding-right: 36px;
-  appearance: none;
-  -webkit-appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231d1a17' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6.500 9.500l5.500 5.500l5.500 -5.500'/%3E%3C/svg%3E");
-  background-position: right 10px center;
-  background-repeat: no-repeat;
-  background-size: 20px;
-  text-overflow: ellipsis;
-}
-
-:global([data-kp-mode="dark"]) .select.select {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fffdf8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6.500 9.500l5.500 5.500l5.500 -5.500'/%3E%3C/svg%3E");
+/* the arrow is the portals' own (portal-kit/select.module.css) */
+.select {
+  composes: select from "../../../components/portal-kit/select.module.css";
 }
 
 .select option {
