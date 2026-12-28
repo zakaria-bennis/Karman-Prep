@@ -191,3 +191,58 @@ it("goes to the graph a step draws on, not the choice, when only one of them fit
 it("goes to the choice in a step that draws nothing new", () => {
   expect(graph(500, 3)).toEqual([330]);
 });
+
+it("stays at the table of the passage when the choices are a pane of their own on the same page", () => {
+  vi.useFakeTimers();
+  const place: Record<string, [number, number, number, number]> = {
+    page: [0, 0, 390, 400],
+    late: [100, 100, 100, 40],
+    choice: [0, 700, 390, 60],
+    table: [0, 60, 390, 100],
+  };
+  vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+    return new DOMRect(...(place[this.id] ?? [0, 0, 390, 1400]));
+  });
+  const ui = () => (
+    <div id="page" data-quiz-scroll="">
+      <div>
+        <div data-ink-figure="">
+          <table id="table">
+            <tbody>
+              <tr>
+                <th>Blue</th>
+                <td>80</td>
+                <td id="late">31</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <MarkLayer />
+      </div>
+      <div>
+        <div id="choice" data-ink-choice="C">
+          <span data-choice-words="">x</span>
+          <span data-choice-marks="" />
+        </div>
+        <MarkLayer />
+      </div>
+    </div>
+  );
+  shown.explained = about(first);
+  const view = render(ui());
+  const page = document.getElementById("page")!;
+  const moves: number[] = [];
+  page.scrollBy = ((o: ScrollToOptions) => void moves.push(o.top!)) as typeof page.scrollBy;
+  act(() => void vi.advanceTimersByTime(2000));
+  const go = (now: object) => {
+    moves.length = 0;
+    shown.explained = about(now);
+    view.rerender(ui());
+    act(() => void vi.advanceTimersByTime(2000));
+    return [...moves];
+  };
+  // the table is in sight and the choice too far down to join it
+  expect(go(step({ late: 1, pick: "bad" }, "In the late winter it had 31 days."))).toEqual([]);
+  // a step about the choice alone still goes there
+  expect(go(step({ pick: "good" }, "Choice C is correct."))).toEqual([530]);
+});
