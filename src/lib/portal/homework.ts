@@ -31,7 +31,8 @@ export interface RealHomework {
     time: string;
     at: number;
     joinUrl: string | null;
-    /** An outside tutor's own session, drawn on the student's own clock: how long it is. */
+    /** A session one to one, booked or an outside tutor's own, drawn on the student's own clock: how long
+     *  it is. A class has none. */
     minutes?: number;
   }[];
   dailyDone: boolean;
@@ -149,6 +150,9 @@ const timeFormat = new Intl.DateTimeFormat("en-US", {
   timeZone: "America/Chicago",
 });
 
+const minutesOf = ({ start, end }: { start: string; end: string }) =>
+  Math.round((Date.parse(end) - Date.parse(start)) / 60_000);
+
 /** An outside tutor's sessions with this student, as Homework shows them (tutor_own_sessions). */
 export const sessionsOf = (
   own: readonly { start: string; end: string; join: string | null }[],
@@ -159,7 +163,7 @@ export const sessionsOf = (
     time: timeFormat.format(new Date(s.start)),
     at: Date.parse(s.start),
     joinUrl: s.join,
-    minutes: Math.round((Date.parse(s.end) - Date.parse(s.start)) / 60_000),
+    minutes: minutesOf(s),
   }));
 
 /** What Homework reads for itself. Never rejects: a part that fails is told in `failed`. Started as soon
@@ -230,6 +234,8 @@ export function homeworkOf(
       time: timeFormat.format(new Date(b.start)),
       at: Date.parse(b.start),
       joinUrl: b.joinUrl ?? null,
+      // a Private student's hour is a session, never a class
+      ...(b.kind === "private" ? { minutes: minutesOf(b) } : {}),
     }))
     .sort((a, b) => a.at - b.at);
   // a cohort's nine weeks end on its SAT
