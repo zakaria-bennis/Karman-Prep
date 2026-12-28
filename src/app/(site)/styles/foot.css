@@ -50,6 +50,19 @@
   max-width: 1040px;
   margin: 0 auto;
 }
+/* a little more dusk behind the links at night, with no edge: the evening sky and its lit snow are bright there */
+.ks[data-mode="dark"] .ft-cols {
+  position: relative;
+}
+.ks[data-mode="dark"] .ft-cols::before {
+  --dusk: rgb(32 12 40 / 0.5);
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -70px calc(50% - 50vw) -56px;
+  pointer-events: none;
+  background: linear-gradient(transparent, var(--dusk) 30%, var(--dusk) 76%, transparent);
+}
 .ks .ft .col {
   display: grid;
   align-content: start;
@@ -227,23 +240,10 @@
   .ks .ft .col a {
     min-height: 34px;
   }
-  /* on a phone the links reach down to the brightest of the evening sky: a little more dusk behind them, with
-     no edge */
-  .ks[data-mode="dark"] .ft-cols {
-    position: relative;
-  }
+  /* on a phone the links reach down to the brightest of the evening sky, and start on its darkest */
   .ks[data-mode="dark"] .ft-cols::before {
-    content: "";
-    position: absolute;
-    z-index: -1;
-    inset: 30% calc(var(--gutter) * -1) -70px;
-    pointer-events: none;
-    background: linear-gradient(
-      transparent,
-      rgb(38 14 44 / 0.34) 38%,
-      rgb(38 14 44 / 0.34) 72%,
-      transparent
-    );
+    inset: 30% calc(50% - 50vw) -70px;
+    --dusk: rgb(38 14 44 / 0.36);
   }
   /* the word's reflection has the water to itself, then the last lines */
   .ks .ft .ft-base {
