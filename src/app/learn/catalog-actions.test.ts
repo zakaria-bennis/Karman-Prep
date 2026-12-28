@@ -13,11 +13,7 @@ vi.mock("@/lib/plans", () => ({
 vi.mock("@/lib/supabase/queries/catalog-question-pool", () => ({
   fetchCatalogQuestionPool: mocks.pool,
 }));
-import {
-  actionCatalogPracticePool,
-  actionCatalogPracticePreview,
-  actionCatalogAssignmentPool,
-} from "./catalog-actions";
+import { actionCatalogPracticePreview, actionCatalogAssignmentPool } from "./catalog-actions";
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.auth.mockResolvedValue({ userId: "synthetic-student" });
@@ -27,14 +23,14 @@ beforeEach(() => {
 });
 describe("canonical practice and assignment pool boundaries", () => {
   it("exposes answer-free student question payloads and an honest empty pool", async () => {
-    const questions = await actionCatalogPracticePool({ skillId: catalogSkillId });
+    const { questions } = await actionCatalogPracticePreview({ skillId: catalogSkillId });
     expect(questions[0].question_text).toBe("What is x if x + 2 = 5?");
     expect(questions[0]).not.toHaveProperty("correct_answer");
     expect(questions[0]).not.toHaveProperty("explanation_text");
     expect(questions[0]).not.toHaveProperty("reviewed_numeric_answers");
     expect(questions[0]).not.toHaveProperty("raw_model_response");
     mocks.pool.mockResolvedValue([]);
-    expect(await actionCatalogPracticePool({ skillId: catalogSkillId })).toEqual([]);
+    expect((await actionCatalogPracticePreview({ skillId: catalogSkillId })).questions).toEqual([]);
   });
   it("previews the first few questions and the count, then a page from any position", async () => {
     const pool = Array.from({ length: 25 }, (_, n) =>
@@ -58,12 +54,12 @@ describe("canonical practice and assignment pool boundaries", () => {
   it("denies parent/tutor/signed-out practice calls before reading questions", async () => {
     for (const role of ["parent", "tutor", null]) {
       mocks.role.mockResolvedValue(role);
-      await expect(actionCatalogPracticePool({ skillId: catalogSkillId })).rejects.toThrow(
+      await expect(actionCatalogPracticePreview({ skillId: catalogSkillId })).rejects.toThrow(
         /Student access/
       );
     }
     mocks.auth.mockResolvedValue({ userId: null });
-    await expect(actionCatalogPracticePool({ skillId: catalogSkillId })).rejects.toThrow(
+    await expect(actionCatalogPracticePreview({ skillId: catalogSkillId })).rejects.toThrow(
       /Student access/
     );
     expect(mocks.pool).not.toHaveBeenCalled();

@@ -27,6 +27,9 @@ export const FREEZES = [
 /** Runs graded a whole section at a time (grading "end"): their answers arrive in one piece. */
 export const SECTION_GRADED = ["time-trial", "diagnostic"] as const;
 
+/** Time trials finished in an hour. The shortest round takes a person about a quarter of an hour. */
+export const TRIAL_PACE = { windowMs: 60 * 60_000, finished: 12 } as const;
+
 export class PaceError extends Error {
   constructor() {
     super("Too fast to be reading");
@@ -79,6 +82,48 @@ export async function assertStartPace(studentId: string, now = Date.now()): Prom
   if (error || count === null) return;
   if (overPace(count, PACE.starts)) {
     console.warn("[pace] starts refused", { studentId, count });
+    throw new PaceError();
+  }
+}
+
+/** Refuses to grade another time trial once this student has finished more in the last hour than a
+ *  person could sit. Asked when a round is handed in, the moment its answers are shown; the answers of
+ *  a refused round stay as they were kept. */
+export async function assertTrialPace(studentId: string, now = Date.now()): Promise<void> {
+  const { count, error } = await db()
+    .from("quiz_runs")
+    .select("id", { count: "exact", head: true })
+    .eq("student_id", studentId)
+    .eq("kind", "time-trial")
+    .gte("completed_at", new Date(now - TRIAL_PACE.windowMs).toISOString());
+  if (error || count === null) return;
+  if (overPace(count, TRIAL_PACE.finished)) {
+    console.warn("[pace] time trial refused", { studentId, count });
+    throw new PaceError();
+  }
+}
+
+/** The same limits for the earlier practice screens, which keep their answers in tables of their own. */
+export async function assertOlderAnswerPace(
+  table: "catalog_practice_responses" | "question_responses",
+  studentId: string,
+  now = Date.now()
+): Promise<void> {
+  const steps = [{ windowMs: PACE.windowMs, answers: PACE.answers }, ...FREEZES];
+  // the newest answers, as many as the longest step allows, in one read
+  const { data, error } = await db()
+    .from(table)
+    .select("answered_at")
+    .eq("student_id", studentId)
+    .gte("answered_at", new Date(now - Math.max(...steps.map((s) => s.windowMs))).toISOString())
+    .order("answered_at", { ascending: false })
+    .limit(Math.max(...steps.map((s) => s.answers)));
+  if (error || !data) return;
+  const times = (data as { answered_at: string }[]).map((r) => Date.parse(r.answered_at));
+  for (const step of steps) {
+    const count = times.filter((at) => at >= now - step.windowMs).length;
+    if (!overPace(count, step.answers)) continue;
+    console.warn("[pace] answers refused", { studentId, table, count });
     throw new PaceError();
   }
 }
