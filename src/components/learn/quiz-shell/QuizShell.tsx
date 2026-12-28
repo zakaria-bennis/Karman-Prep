@@ -479,6 +479,7 @@ export function QuizShell(props: QuizShellProps) {
                         <Timer
                           clock={mode.clock}
                           startedAtMs={startedAt}
+                          heldAt={props.clockHeldAt}
                           accommodation={props.accommodation}
                           onExpire={() => props.onFinish?.("time")}
                         />
