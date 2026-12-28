@@ -968,6 +968,16 @@
     white-space: nowrap;
   }
 
+  /* closed, a row runs on under the rail's edge (its name waits there), so a kept tap lights the icon's box */
+  .nav:not([data-open]) .item[aria-busy="true"] {
+    background: none;
+  }
+
+  .nav:not([data-open]) .item[aria-busy="true"] .art {
+    border-radius: var(--r-lens);
+    background: color-mix(in srgb, currentColor 14%, transparent);
+  }
+
   /* the icon's box is a square --cell: closed, the rail is that square with --pad all round */
   .art,
   .who .face {
