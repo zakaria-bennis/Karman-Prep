@@ -179,8 +179,9 @@
     position: sticky;
     z-index: 1;
     bottom: -16px;
-    margin: 0 -20px -16px;
-    padding: 12px 20px calc(12px + env(safe-area-inset-bottom, 0px));
+    /* one short of the sheet's sides, so its edge runs on past the button */
+    margin: 0 -19px -16px;
+    padding: 12px 19px calc(12px + env(safe-area-inset-bottom, 0px));
     background: var(--sheet);
   }
 }
