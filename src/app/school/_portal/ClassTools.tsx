@@ -10,6 +10,7 @@ import { Ask } from "./Ask";
 import { ON_SKY, QUIET } from "./btn";
 import Sheet from "./Sheet";
 import s from "./school.module.css";
+import list from "@/components/portal-kit/select.module.css";
 
 /** Copies, and says so on itself; where copying is not allowed, it says to select it instead. */
 export function CopyButton({ text, label }: { text: string; label: string }) {
@@ -100,7 +101,7 @@ function TeacherPick({
     <label className={s.field}>
       <span>Teacher</span>
       <select
-        className={s.input}
+        className={`${s.input} ${list.select}`}
         value={teacherUserId ?? ""}
         disabled={act.pending}
         onChange={(e) =>

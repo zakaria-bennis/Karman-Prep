@@ -198,7 +198,7 @@ export async function loadAdmittedBank(
 
 /**
  * Up to `perGroup` admitted questions of each group, in ONE database round trip (public.catalog_pool_rows,
- * catalog-pool-rows.ts): a 72-skill's tagged questions (kind "tag72") or a catalog skill's (kind
+ * catalog-pool-rows.ts): a Library skill's tagged questions (kind "tag72") or a catalog skill's (kind
  * "catalog"), from a window that starts at a random place and wraps round, never-answered by
  * `options.student` first and spread over the difficulty levels. The database applies the pool
  * reader's filters; every row is then checked here as every pool is (poolsFromRows, admitRead,

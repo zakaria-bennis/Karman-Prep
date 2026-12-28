@@ -99,6 +99,35 @@ export function titleOf(pathname: string): string {
   return ADMIN_MENU.find((m) => m.place === place)?.label ?? "Today";
 }
 
+/** One thing opened from a page: what it is, in the bar. */
+const ONE: Array<[RegExp, string]> = [
+  [/^\/admin\/people\/[^/]+$/, "Person"],
+  [/^\/admin\/cohorts\/[^/]+$/, "Class"],
+  [/^\/admin\/bank\/(?!review$|reports$|remixes$)[^/]+$/, "Question"],
+  [/^\/admin\/applications\/[^/]+$/, "Application"],
+];
+
+/** Pages opened from another page that is not itself on the menu. */
+const UNDER: Array<[RegExp, { label: string; href: string }]> = [
+  [/^\/admin\/applications\/[^/]+$/, { label: "Applications", href: "/admin/applications" }],
+  [
+    /^\/admin\/questions\/inspect\/[^/]+$/,
+    { label: "Inspector", href: "/admin/questions/inspect" },
+  ],
+  [/^\/admin\/questions\/preview\/rapid$/, { label: "Preview", href: "/admin/questions/preview" }],
+  [/^\/admin\/questions\/rejected$/, { label: "Review", href: "/admin/questions/review" }],
+  [/^\/admin\/pdf-pipeline\/jobs\/[^/]+$/, { label: "Imports", href: "/admin/pdf-pipeline/jobs" }],
+];
+
+/** The way back from a page inside a place, and the page's own name; null on a place itself. */
+export function wayBack(pathname: string): { label: string; href: string; name: string } | null {
+  const place = ADMIN_MENU.find((m) => m.place === placeOf(pathname));
+  if (!place || pathname === place.href) return null;
+  const up = UNDER.find(([p]) => p.test(pathname))?.[1] ?? place;
+  const name = ONE.find(([p]) => p.test(pathname))?.[1] ?? titleOf(pathname);
+  return { label: up.label, href: up.href, name };
+}
+
 /** The older question-pipeline and operations tools, kept as they were (their own workbench look,
  *  inside a pane of glass) until each is rebuilt. */
 // a lesson's own page is still one; the list of lessons is not

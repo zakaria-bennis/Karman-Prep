@@ -375,6 +375,13 @@
   transform: translateX(-50%);
 }
 
+/* pressed, today's own dot makes room for the ring round the square */
+.day[data-today][aria-pressed="true"]::after {
+  bottom: 18%;
+  width: 4px;
+  height: 4px;
+}
+
 /* the two days that matter: the SAT in ruby and the day 30 days before it in gold, the colors of the
    countdown badge. A ring of metal drawn just inside the square's edge, lighter where the light
    catches it, so it never lies over the squares around it. */

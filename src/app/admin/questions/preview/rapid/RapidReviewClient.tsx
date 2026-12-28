@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
 import { Eye, EyeOff, ChevronLeft, ChevronRight, Sun, Moon } from "lucide-react";
 import type { QuizQuestionWithChoices, StudentQuizQuestion } from "@/types/quiz";
 import type { QuizState } from "@/contexts/QuizContext";
@@ -107,12 +106,6 @@ export default function RapidReviewClient({ questions }: { questions: QuizQuesti
         .rapid-preview-light .source-function-math .katex-html span { color: #242321; }
       `}</style>
       <header className="flex flex-wrap items-center gap-3 border-b border-[color:var(--line)] bg-[color:var(--card)] px-5 py-4">
-        <Link
-          href="/admin/questions/preview"
-          className="mr-auto text-sm font-semibold text-[color:var(--ink)] hover:text-[color:var(--accent-text)] active:text-[color:var(--accent-text)]"
-        >
-          ← Full question preview
-        </Link>
         <label className="flex items-center gap-2 text-xs text-[color:var(--mute)]">
           Status
           <select

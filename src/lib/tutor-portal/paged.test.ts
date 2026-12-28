@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { allPages, chunks, dayIn, PAGE } from "./paged";
+import { allPages, chunks, dayIn, needed, PAGE } from "./paged";
 
 describe("allPages", () => {
   const table = Array.from({ length: 2350 }, (_, i) => i);
@@ -30,6 +30,28 @@ describe("allPages", () => {
       from === 0 ? read(from, to) : Promise.resolve({ data: null, error: { message: "x" } })
     );
     expect(got).toHaveLength(PAGE);
+  });
+
+  it("throws there instead when the whole list is needed", async () => {
+    const got = allPages<number>(
+      (from, to) =>
+        from === 0 ? read(from, to) : Promise.resolve({ data: null, error: { message: "x" } }),
+      { strict: true }
+    );
+    await expect(got).rejects.toThrow();
+  });
+});
+
+describe("needed", () => {
+  it("asks once more when a read fails, and throws when it fails again", async () => {
+    let left = 1;
+    const read = () =>
+      Promise.resolve(
+        left-- > 0 ? { data: null, error: { message: "x" } } : { data: [1], error: null }
+      );
+    expect(await needed(read)).toEqual([1]);
+    left = 2;
+    await expect(needed(read)).rejects.toEqual({ message: "x" });
   });
 });
 

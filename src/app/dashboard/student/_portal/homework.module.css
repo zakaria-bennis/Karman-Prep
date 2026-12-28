@@ -26,7 +26,7 @@
   --kind: var(--mixed);
 }
 
-/* ---- the streak: the page's top corner, across from its name and as tall. The flame's coal, the number and
+/* ---- the streak: the page's top corner, across from its name, level with it and as tall (34px). The flame's coal, the number and
    the words all stand on one line; the row sits a little low in its glass, as the flame rises above it ---- */
 .homework .streak {
   position: absolute;
@@ -34,22 +34,23 @@
   bottom: calc(100% + 16px);
   display: grid;
   align-items: center;
-  height: 56px;
+  height: 34px;
   margin: 0;
-  padding: 0 20px 0 16px;
-  border-radius: 14px;
-  font-size: 16px;
+  padding: 0 14px 0 10px;
+  border-radius: 11px;
+  --flame: 0.8;
+  font-size: 15px;
   font-weight: 600;
   line-height: 1.2;
   white-space: nowrap;
 }
 
 .streak > span {
-  translate: 0 3px;
+  translate: 0 2px;
 }
 
 .homework .streak b {
-  font-size: 20px;
+  font-size: 17px;
   font-weight: 700;
   font-variant-numeric: tabular-nums lining-nums;
 }
@@ -402,6 +403,11 @@
   font-size: 17px;
   font-weight: 700;
   line-height: 1.2;
+}
+
+/* the time is never split over two lines */
+.classButton b span {
+  white-space: nowrap;
 }
 
 .classButton em {
@@ -992,18 +998,7 @@
 
   .homework .streak {
     bottom: calc(100% + 20px);
-    height: 44px;
-    padding: 0 14px 0 12px;
     font-size: 14px;
-    --flame: 0.8;
-  }
-
-  .homework .streak b {
-    font-size: 17px;
-  }
-
-  .streak > span {
-    translate: 0 2px;
   }
 
   .ring {

@@ -6,9 +6,16 @@ import "server-only";
 import { aiOn } from "@/lib/ai/switches";
 import { getPlan } from "@/lib/plans";
 import { askAboutQuestion, type AskResult } from "@/lib/question-ask/ask";
+import { takeAsk } from "@/lib/question-ask/limit";
 import { MAX_ASK, type AskInput } from "@/lib/question-ask/model";
 import { speech, type Speech } from "./cloudflare";
-import { aloud, monthlySeconds, secondsForEveryone, spokenSeconds } from "./settings";
+import {
+  UNANSWERED_A_DAY,
+  aloud,
+  monthlySeconds,
+  secondsForEveryone,
+  spokenSeconds,
+} from "./settings";
 import { keepReply, takeReply, takeTurn } from "./turns";
 
 export type TalkResult =
@@ -44,17 +51,24 @@ export async function talk(
   const most = { student: monthlySeconds(plan), everyone: secondsForEveryone(process.env) };
   const turn = await takeTurn(studentId, sound.seconds, most);
   if (!turn.ok) return { ok: false, why: turn.why === "limit" ? "minutes" : "error" };
+  // the day's recordings with no answer are counted too: this one is, until it has its answer
+  const tried = await takeAsk(`talk:${studentId}`, UNANSWERED_A_DAY);
+  if (!tried.ok) {
+    await turn.giveBack();
+    return { ok: false, why: "error" };
+  }
 
   const heard = (await s.hear(sound.wav))?.slice(0, MAX_ASK) ?? null;
   if (heard === null || NOTHING.test(heard)) {
-    await turn.giveBack();
+    await turn.unanswered();
     return { ok: false, why: heard === null ? "error" : "quiet" };
   }
   const answer = await ask(studentId, { ...input, question: heard });
   if (!answer.ok) {
-    await turn.giveBack();
+    await turn.unanswered();
     return answer;
   }
+  await tried.giveBack();
   const seconds = Math.ceil(sound.seconds) + spokenSeconds(answer.reply);
   const kept = await keepReply(turn.id, answer.reply.slice(0, 1200), Math.min(600, seconds));
   return { ...answer, heard, say: kept ? turn.id : null };

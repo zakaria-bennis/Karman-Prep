@@ -47,7 +47,7 @@ async function signIn(page: Page) {
 }
 
 /** A Math Endless run from the Library on its first question with answer choices, opened at a
- *  phone's width (the Library's Practice page is a pager tab only there, the path every quiz spec
+ *  phone's width (the path every quiz spec
  *  takes), then shown at `size`. */
 async function startQuiz(page: Page, size: { width: number; height: number }) {
   await signIn(page);
@@ -55,7 +55,6 @@ async function startQuiz(page: Page, size: { width: number; height: number }) {
   await page.goto("/dashboard/student?page=library&night=0");
   const way = { timeout: 30_000 };
   await page.locator("[data-ready]").getByRole("button", { name: "Full library, Math" }).click(way);
-  await page.getByRole("button", { name: "Practice", exact: true }).click(way);
   await page
     .getByRole("button", { name: /^Endless/ })
     .first()

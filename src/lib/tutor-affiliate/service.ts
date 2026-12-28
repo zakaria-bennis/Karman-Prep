@@ -15,6 +15,7 @@ import {
   type SeatSummary,
 } from "./rules";
 import {
+  AffiliateRefusal,
   CodeTakenError,
   SeatLimitReachedError,
   StudentAlreadyLinkedError,
@@ -69,40 +70,77 @@ export type RedeemResult =
   | { ok: false; reason: "tutor_inactive" | "full" | "removed_by_tutor"; tutorName: string }
   | { ok: false; reason: "linked_elsewhere"; tutorName: string; currentTutorName: string };
 
+type Refused = Extract<RedeemResult, { ok: false }>;
+type Checked =
+  | { state: "refused"; result: Refused }
+  | { state: "already"; tutorName: string }
+  | {
+      state: "open";
+      tutorName: string;
+      student: AffiliateUser;
+      affiliate: AffiliateRecord;
+      codeId: string;
+      /** The other tutor's group the student is in now. */
+      existing: AffiliateLink | null;
+    };
+
+/** Whether this student could join with this code. It reads and changes nothing. */
+async function checkCode(
+  deps: AffiliateDeps,
+  input: { studentClerkId: string; rawCode: string }
+): Promise<Checked> {
+  const { store } = deps;
+  const no = (result: Refused): Checked => ({ state: "refused", result });
+  const code = normalizeAffiliateCode(input.rawCode);
+  if (!code) return no({ ok: false, reason: "invalid_code" });
+
+  const student = await store.userByClerkId(input.studentClerkId);
+  if (!student) return no({ ok: false, reason: "no_account" });
+  if (student.role !== "student") return no({ ok: false, reason: "not_student" });
+
+  const codeRow = await store.liveCodeByValue(code);
+  if (!codeRow) return no({ ok: false, reason: "invalid_code" });
+  const affiliate = await store.affiliateById(codeRow.affiliateId);
+  if (!affiliate) return no({ ok: false, reason: "invalid_code" });
+  const tutorName = await tutorNameFor(store, affiliate);
+
+  if ((await accessFor(deps, affiliate)) !== "active")
+    return no({ ok: false, reason: "tutor_inactive", tutorName });
+
+  const existing = await store.liveLinkForStudent(student.id);
+  if (existing?.affiliateId === affiliate.id) return { state: "already", tutorName };
+  if (await store.tutorRemovedStudentFromCode(student.id, codeRow.id))
+    return no({ ok: false, reason: "removed_by_tutor", tutorName });
+  // Check the cap before touching any existing link, so a student never
+  // leaves one tutor for a group that turns out to be full.
+  const live = await store.liveLinksForAffiliate(affiliate.id);
+  if (live.length >= affiliate.seatLimit) return no({ ok: false, reason: "full", tutorName });
+
+  return { state: "open", tutorName, student, affiliate, codeId: codeRow.id, existing };
+}
+
+/** What a tutor's link asks before anyone joins: whose group it is, that the student is in it
+ *  already, or null when the code can't be used as it is (Settings says why). */
+export async function viewAffiliateCode(
+  deps: AffiliateDeps,
+  input: { studentClerkId: string; rawCode: string }
+): Promise<{ state: "open" | "already"; tutorName: string } | null> {
+  const found = await checkCode(deps, input);
+  if (found.state === "refused" || (found.state === "open" && found.existing)) return null;
+  return { state: found.state, tutorName: found.tutorName };
+}
+
 export async function redeemAffiliateCode(
   deps: AffiliateDeps,
   input: { studentClerkId: string; rawCode: string; switchTutor?: boolean },
   now: Date = new Date()
 ): Promise<RedeemResult> {
   const { store } = deps;
-  const code = normalizeAffiliateCode(input.rawCode);
-  if (!code) return { ok: false, reason: "invalid_code" };
-
-  const student = await store.userByClerkId(input.studentClerkId);
-  if (!student) return { ok: false, reason: "no_account" };
-  if (student.role !== "student") return { ok: false, reason: "not_student" };
-
-  const codeRow = await store.liveCodeByValue(code);
-  if (!codeRow) return { ok: false, reason: "invalid_code" };
-  const affiliate = await store.affiliateById(codeRow.affiliateId);
-  if (!affiliate) return { ok: false, reason: "invalid_code" };
-  const tutorName = await tutorNameFor(store, affiliate);
-
-  if ((await accessFor(deps, affiliate)) !== "active") {
-    return { ok: false, reason: "tutor_inactive", tutorName };
-  }
-
-  const existing = await store.liveLinkForStudent(student.id);
-  if (existing?.affiliateId === affiliate.id) {
-    return { ok: true, status: "already_joined", tutorName };
-  }
-  if (await store.tutorRemovedStudentFromCode(student.id, codeRow.id)) {
-    return { ok: false, reason: "removed_by_tutor", tutorName };
-  }
-  // Check the cap before touching any existing link, so a student never
-  // leaves one tutor for a group that turns out to be full.
-  const live = await store.liveLinksForAffiliate(affiliate.id);
-  if (live.length >= affiliate.seatLimit) return { ok: false, reason: "full", tutorName };
+  const found = await checkCode(deps, input);
+  if (found.state === "refused") return found.result;
+  const { tutorName } = found;
+  if (found.state === "already") return { ok: true, status: "already_joined", tutorName };
+  const { student, affiliate, codeId, existing } = found;
 
   let status: "joined" | "switched" = "joined";
   if (existing) {
@@ -119,7 +157,7 @@ export async function redeemAffiliateCode(
   try {
     link = await store.insertLink({
       affiliateId: affiliate.id,
-      codeId: codeRow.id,
+      codeId,
       studentUserId: student.id,
       at: now.toISOString(),
     });
@@ -296,7 +334,7 @@ async function issueCode(
       if (!(error instanceof CodeTakenError)) throw error;
     }
   }
-  throw new Error("Couldn't make a new code. Please try again.");
+  throw new AffiliateRefusal("Couldn't make a new code. Please try again.");
 }
 
 export async function regenerateAffiliateCode(
@@ -307,9 +345,9 @@ export async function regenerateAffiliateCode(
 ): Promise<string> {
   const tutor = await deps.store.userByClerkId(input.tutorClerkId);
   const affiliate = tutor ? await deps.store.affiliateByTutor(tutor.id) : null;
-  if (!affiliate) throw new Error("You don't have the tutor plan yet.");
+  if (!affiliate) throw new AffiliateRefusal("You don't have the tutor plan yet.");
   if (!affiliateCapabilities(await accessFor(deps, affiliate)).has("regenerate_code")) {
-    throw new Error("Your plan is not active, so the code can't change.");
+    throw new AffiliateRefusal("Your plan is not active, so the code can't change.");
   }
   return issueCode(deps.store, affiliate.id, now, randomBytes);
 }

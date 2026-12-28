@@ -29,8 +29,10 @@ export interface AccessCode {
 
 export interface AccessCodeDeps {
   codeByHash(hash: string): Promise<AccessCode | null>;
-  /** Accounts that already hold a grant from this code (revoked ones too). */
-  usersOf(codeId: string): Promise<string[]>;
+  /** Accounts that hold or held a grant from this code, first come first; `ended` when it was taken back. */
+  usersOf(codeId: string): Promise<{ userId: string; ended: boolean }[]>;
+  /** Takes back this account's grant from the code. */
+  takeBack(codeId: string, userId: string): Promise<void>;
   grant(input: GrantPlanInput): Promise<GrantResult>;
 }
 
@@ -55,8 +57,10 @@ export async function redeemAccessCode(
   )
     return { ok: false, reason: "unknown" };
   const users = await deps.usersOf(found.id);
-  if (!users.includes(input.userId) && users.length >= found.maxUses)
-    return { ok: false, reason: "used-up" };
+  const mine = users.find((u) => u.userId === input.userId);
+  // the founder ended it: typing the code again does not bring it back
+  if (mine?.ended) return { ok: false, reason: "unknown" };
+  if (!mine && users.length >= found.maxUses) return { ok: false, reason: "used-up" };
   const expiresAt =
     found.grantDays === null ? undefined : new Date(now.getTime() + found.grantDays * DAY);
   const { grant } = await deps.grant({
@@ -66,5 +70,14 @@ export async function redeemAccessCode(
     sourceRef: `code:${found.id}`,
     expiresAt,
   });
+  // several accounts can pass the count above at the same moment: counted again now that each is
+  // written, only the first ones in keep theirs
+  if (!mine) {
+    const place = (await deps.usersOf(found.id)).findIndex((u) => u.userId === input.userId);
+    if (place >= found.maxUses) {
+      await deps.takeBack(found.id, input.userId);
+      return { ok: false, reason: "used-up" };
+    }
+  }
   return { ok: true, planId: found.planId, endsAt: grant.expiresAt };
 }

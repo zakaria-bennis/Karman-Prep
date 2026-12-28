@@ -12,6 +12,7 @@ import {
 import { actionResumeRun } from "@/app/learn/quiz-run-actions";
 import { actionOpenRemix } from "@/app/learn/remix-actions";
 import { NOTHING_TO_REVIEW } from "@/lib/play/nothing-to-review";
+import { clockOffset } from "@/lib/quiz/server-clock";
 import type { RemixToPlay } from "@/lib/remix/remix";
 import type { RunView } from "@/lib/assembler/run-types";
 import { actionStartReviewSet } from "@/lib/portal/review-set-actions";
@@ -44,13 +45,6 @@ export type Failed = {
 };
 
 export type Opening = Promise<Opened | Failed>;
-
-/** How far the server's clock is ahead of this device's, from the server's own "now" sent with the
- *  view (0 when it sent none). Read the moment the view arrives. */
-export function clockOffset(view: Pick<RunView, "serverNow">, now = Date.now()): number {
-  const server = view.serverNow ? Date.parse(view.serverNow) : NaN;
-  return Number.isFinite(server) ? server - now : 0;
-}
 
 /** A start's answer, whichever way it was asked for (an action, or ahead of the press: warm.ts). */
 export type StartAnswer =
@@ -128,6 +122,24 @@ export async function openActivity(
     case "demo":
       return { kind: "local", questions: request.questions, title: request.title };
   }
+}
+
+/** Try again on a time trial or a review that failed on screen (what it sent did not get through): the
+ *  same run as the server has it, finished when that had arrived after all, never a new one in its place.
+ *  A trial's clock keeps its first start, also when the server never heard of it (PlayLayer
+ *  beginOnServer). */
+export async function reopenRun(
+  played: Extract<Opened, { kind: "run" }>,
+  request: PlayRequest
+): Opening {
+  const r = await actionResumeRun({ runId: played.view.id });
+  if (!r.ok) return r.gone ? openActivity(request) : { error: r.error, limit: r.limit };
+  let view: RunView = r.value;
+  if (view.trial?.waiting) {
+    const { waiting: _, ...trial } = view.trial;
+    view = { ...view, trial, startedAt: played.view.startedAt };
+  }
+  return { kind: "run", view, seed: played.seed, chances: 0, offset: clockOffset(view) };
 }
 
 /** Reopens the activity this tab had open before a reload (resume.ts), straight onto its question:

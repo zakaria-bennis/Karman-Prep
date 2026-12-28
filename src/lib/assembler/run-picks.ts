@@ -76,6 +76,18 @@ export async function loadPicks(runId: string): Promise<Picks> {
   );
 }
 
+/** Whether an answer is kept for this run. A read that fails throws: a round must not be set aside for it. */
+export async function answersKept(runId: string): Promise<boolean> {
+  const { data, error } = await db()
+    .from("quiz_run_picks")
+    .select("question_id")
+    .eq("run_id", runId)
+    .not("answer", "is", null)
+    .limit(1);
+  if (error) throw new Error("Saved run could not be loaded");
+  return !!data?.length;
+}
+
 /** A run's view as it is opened or resumed: a timed section under way comes with the answers kept so
  *  far. */
 export async function openView(

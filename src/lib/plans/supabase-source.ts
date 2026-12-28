@@ -69,20 +69,21 @@ const COHORT_TIER = "small_group";
 /**
  * Where answers are recorded: skill practice (catalog_practice_*), the earlier
  * node quizzes (quiz_attempts / question_responses) and the quiz runs
- * (quiz_runs / quiz_run_responses). Among runs only the Daily 10, practice
- * sets and Domain quizzes count: the free full-length test, the diagnostic and
- * the Daily Challenge do not use up the 50 questions.
+ * (quiz_runs / quiz_run_responses). Among runs the Daily 10, practice
+ * sets, Domain quizzes and time trials count: the free full-length test, the diagnostic and
+ * the Daily Challenge do not use up the 50 questions. A finished time trial counts every question in
+ * it, answered or left blank: the round's end shows the answer and explanation of each one.
  */
-export const COUNTED_RUN_KINDS = ["daily-ten", "practice-set", "domain-quiz"] as const;
-const ANSWER_TABLES: readonly {
-  parent: string;
-  answers: string;
-  key: string;
-  kinds?: readonly string[];
-}[] = [
-  { parent: "catalog_practice_sessions", answers: "catalog_practice_responses", key: "session_id" },
-  { parent: "quiz_attempts", answers: "question_responses", key: "attempt_id" },
-  { parent: "quiz_runs", answers: "quiz_run_responses", key: "run_id", kinds: COUNTED_RUN_KINDS },
+export const COUNTED_RUN_KINDS = [
+  "daily-ten",
+  "practice-set",
+  "domain-quiz",
+  "time-trial",
+] as const;
+const ANSWER_TABLES: readonly { answers: string; kinds?: readonly string[] }[] = [
+  { answers: "catalog_practice_responses" },
+  { answers: "question_responses" },
+  { answers: "quiz_run_responses", kinds: COUNTED_RUN_KINDS },
 ];
 
 type Page = PromiseLike<{ data: unknown; error: unknown }>;
@@ -203,41 +204,26 @@ export function supabasePlanDataSource(
     },
     async answeredQuestionCount(userId) {
       const questionIds = new Set<string>();
-      // the three kinds of answer are read at the same time, and each one's answers in chunks at
-      // the same time (they were read one after another; speed pass, 2026-12-03)
+      // the three kinds of answer at the same time, each by the answer's own student (it was the
+      // quizzes first, then their answers: speed round, 2026-12-27)
       const read = await Promise.all(
-        ANSWER_TABLES.map(async (table) => {
-          const parents = await readAll(
-            idRow,
+        ANSWER_TABLES.map(({ answers, kinds }) =>
+          readAll(
+            answerRow,
             (from, to) => {
-              const query = db.from(table.parent).select("id").eq("student_id", userId);
-              return (table.kinds ? query.in("kind", [...table.kinds]) : query)
+              const query = db
+                .from(answers)
+                .select(kinds ? "question_id, quiz_runs!inner(kind)" : "question_id")
+                .eq("student_id", userId);
+              return (kinds ? query.in("quiz_runs.kind", [...kinds]) : query)
                 .order("id", { ascending: true })
                 .range(from, to);
             },
             "Answered questions"
-          );
-          const parts: string[][] = [];
-          for (let i = 0; i < parents.length; i += 100)
-            parts.push(parents.slice(i, i + 100).map((row) => row.id));
-          return Promise.all(
-            parts.map((ids) =>
-              readAll(
-                answerRow,
-                (from, to) =>
-                  db
-                    .from(table.answers)
-                    .select("question_id")
-                    .in(table.key, ids)
-                    .order("id", { ascending: true })
-                    .range(from, to),
-                "Answered questions"
-              )
-            )
-          );
-        })
+          )
+        )
       );
-      for (const answers of read.flat(2)) questionIds.add(answers.question_id);
+      for (const answers of read.flat()) questionIds.add(answers.question_id);
       // The Daily Challenge is not read here: it is free on every plan and never uses up Free's 100
       // (founder, 2026-11-23; the welcome says "100 questions, 1 full-length exam and the daily
       // challenge"). The walk of 2026-12-01 found its two answers taking the count from 100 to 98.

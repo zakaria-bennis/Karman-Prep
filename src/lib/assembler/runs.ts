@@ -23,6 +23,8 @@ import {
   skillsInDomain,
 } from "./bank";
 import { DIAGNOSTIC_BLUEPRINT, assembleDiagnostic, assembleDomainQuiz, routeHarder } from "./forms";
+import { inHandInTurn } from "./hand-in-turn";
+import { assertTrialPace } from "./pace-guard";
 import { assertNotProOnly, assertQuestionsLeft } from "./plan-gate";
 import { COUNTED_RUN_KINDS } from "@/lib/plans";
 import { practiceSetPool } from "./set-pool";
@@ -35,6 +37,7 @@ import {
   insertResponses,
   insertResponsesReturning,
   insertRun,
+  insertRunOnce,
   latestRunOfKind,
   loadResponses,
   updateRun,
@@ -47,6 +50,7 @@ import { answersToGrade, loadPicks, openView } from "./run-picks";
 import { sourceInRun } from "./variant-source";
 import { topUpEndless } from "@/lib/play/server/generated";
 import { pool72, sampleTagged } from "@/lib/play/server/pool72";
+import type { Allowed } from "@/lib/play/server/student-id";
 import { SKILLS72 } from "@/lib/skills/ids72";
 import {
   buildView,
@@ -80,17 +84,22 @@ export { openDailyTen, openDailyTenRun } from "./daily-ten-run";
  * A practice set (PRACTICE_SET_SIZE questions) in one sub-skill (or a whole catalog skill), adaptive within the
  * set. Resumes an open one. A sub-skill serves only its own questions (src/lib/subskills/).
  */
-export async function startPracticeSet(clerkId: string, setId: string): Promise<RunView> {
+export async function startPracticeSet(
+  clerkId: string,
+  setId: string,
+  allowed?: Allowed
+): Promise<RunView> {
   const id = z.string().min(1).max(200).parse(setId);
   const sub = getSubSkill(id);
   const skill = catalogSkill(sub?.skillId ?? id);
   if (!skill) throw new Error("Practice session is unavailable");
   const scope = sub?.id ?? skill.id;
   const split = subSkillsOfSkill(skill.id).length > 1;
-  const openRead = findOpenRun(clerkId, "practice-set", scope);
+  const openRead = early(findOpenRun(clerkId, "practice-set", scope));
   const accessRead = early(assertQuestionsLeft(clerkId));
   const levelsRead = early(loadStoredLevels(clerkId));
   const heard = early(answeredInRuns(clerkId));
+  await allowed;
   const open = await openRead;
   if (open) return view(open);
   const access = await accessRead;
@@ -149,65 +158,78 @@ export async function startPracticeSet(clerkId: string, setId: string): Promise<
     snapshots: pool.map((id) => bank.snapshots.get(id)!),
     sequence: [],
     items,
+    ready: (draft) => withNext(draft, [], history),
   });
-  return serveNext(run, [], history);
+  return buildView(run, []);
 }
 
 /** What the student answered before (answeredInRuns), when the caller has read it or is reading it. */
 export type KnownHistory = Map<string, string> | Promise<Map<string, string>>;
 
-/** Appends the next adaptive question to the set when the last one is answered. `history`: the
- *  student's earlier answers, when the caller already read them (or is reading them), so they are not
- *  read again (speed pass, 2026-12-03). */
-export async function serveNext(
+/** The run with its next adaptive question added, when the last one is answered; the same run otherwise.
+ *  Saves nothing. `history`: the student's earlier answers, when the caller already read them (or is
+ *  reading them), so they are not read again (speed pass, 2026-12-03). */
+export async function withNext(
+  run: RunRecord,
+  responses: RunResponse[],
+  history?: KnownHistory
+): Promise<RunRecord> {
+  const answered = new Set(responses.map((r) => r.questionId));
+  const adaptive = run.form.adaptive;
+  if (!adaptive || !run.sequence.every((id) => answered.has(id))) return run;
+  const before = history ? await history : await answeredInRuns(run.studentId);
+  const familiesOf = (r: RunRecord) =>
+    new Map(r.snapshots.map((s) => [s.binding.questionId, familyOf(s)]));
+  // endless mode picks its own way (src/lib/play)
+  const endless = run.form.play?.mode === "endless";
+  let now = run;
+  // endless: a Math skill running low gets one more question, made on demand
+  if (endless && !playOver(run, responses))
+    now = await topUpEndless(run, responses, familiesOf(run)).catch(() => run);
+  const families = familiesOf(now);
+  // a run that is over gets nothing more
+  const next = endless
+    ? playOver(now, responses)
+      ? null
+      : nextEndless(now, responses, families, before)
+    : nextAdaptive(now, responses, before, families);
+  if (next) return { ...now, sequence: [...now.sequence, next] };
+  if (!now.sequence.length) return now;
+  // The pool ran dry before ten: the set ends with what was answered.
+  return {
+    ...now,
+    form: { ...now.form, adaptive: { ...adaptive, size: now.sequence.length } },
+  };
+}
+
+/** The run's page with its next question served (withNext), which is saved, in one write. */
+async function serveNext(
   run: RunRecord,
   responses: RunResponse[],
   history?: KnownHistory
 ): Promise<RunView> {
-  const answered = new Set(responses.map((r) => r.questionId));
-  const adaptive = run.form.adaptive;
-  if (adaptive && run.sequence.every((id) => answered.has(id))) {
-    let families = new Map(run.snapshots.map((s) => [s.binding.questionId, familyOf(s)]));
-    const before = history ? await history : await answeredInRuns(run.studentId);
-    // endless: a Math skill running low gets one more question, made on demand
-    if (run.form.play?.mode === "endless" && !playOver(run, responses)) {
-      const was = run;
-      run = await topUpEndless(run, responses, families).catch(() => was);
-      if (run !== was)
-        families = new Map(run.snapshots.map((s) => [s.binding.questionId, familyOf(s)]));
-    }
-    // endless mode picks its own way (src/lib/play); a run that is over gets nothing more
-    const next =
-      run.form.play?.mode === "endless"
-        ? playOver(run, responses)
-          ? null
-          : nextEndless(run, responses, families, before)
-        : nextAdaptive(run, responses, before, families);
-    if (next) {
-      run = { ...run, sequence: [...run.sequence, next] };
-      await updateRun(run.id, run.studentId, { sequence: run.sequence });
-    } else if (run.sequence.length) {
-      // The pool ran dry before ten: the set ends with what was answered.
-      run = {
-        ...run,
-        form: {
-          ...run.form,
-          adaptive: { ...adaptive, size: run.sequence.length },
-        },
-      };
-      await updateRun(run.id, run.studentId, { form: run.form });
-    }
-  }
-  return buildView(run, responses);
+  const now = await withNext(run, responses, history);
+  if (now !== run)
+    await updateRun(run.id, run.studentId, {
+      ...(now.sequence !== run.sequence ? { sequence: now.sequence } : {}),
+      ...(now.form !== run.form ? { form: now.form } : {}),
+      ...(now.snapshots !== run.snapshots ? { snapshots: now.snapshots } : {}),
+    });
+  return buildView(now, responses);
 }
 
 /** About 12 questions across one Domain's skills. Resumes an open one. */
-export async function startDomainQuiz(clerkId: string, domainId: string): Promise<RunView> {
+export async function startDomainQuiz(
+  clerkId: string,
+  domainId: string,
+  allowed?: Allowed
+): Promise<RunView> {
   const domain = SKILL_DOMAINS.find((d) => d.id === z.string().max(60).parse(domainId));
   if (!domain) throw new Error("Practice session is unavailable");
-  const openRead = findOpenRun(clerkId, "domain-quiz", domain.id);
+  const openRead = early(findOpenRun(clerkId, "domain-quiz", domain.id));
   const accessRead = early(assertQuestionsLeft(clerkId));
   const heard = early(answeredInRuns(clerkId));
+  await allowed;
   const open = await openRead;
   if (open) return view(open);
   const access = await accessRead;
@@ -244,7 +266,8 @@ export async function startDomainQuiz(clerkId: string, domainId: string): Promis
       },
     ],
   };
-  return view(
+  // its key is new, so the run is made here and has no answers to read
+  return buildView(
     await insertRun({
       studentId: clerkId,
       kind: "domain-quiz",
@@ -254,16 +277,20 @@ export async function startDomainQuiz(clerkId: string, domainId: string): Promis
       snapshots: ids.map((id) => bank.snapshots.get(id)!),
       sequence: ids,
       items: bank.items,
-    })
+    }),
+    []
   );
 }
 
 /** The diagnostic, drawn from the bank: one timed module per section. Resumes or shows its report. */
-/** How many questions of each of the 72 skills the level check chooses from. */
+/** How many questions of each of the skills the level check chooses from. */
 const DIAGNOSTIC_SAMPLE_PER_SKILL = 5;
 
-export async function startDiagnostic(clerkId: string): Promise<RunView> {
-  const latest = await latestRunOfKind(clerkId, "diagnostic");
+export async function startDiagnostic(clerkId: string, allowed?: Allowed): Promise<RunView> {
+  const latestRead = early(latestRunOfKind(clerkId, "diagnostic"));
+  // before the next line, which can use up a retake
+  await allowed;
+  const latest = await latestRead;
   const runKey = await nextDiagnosticRun(clerkId, latest);
   if (!runKey) return view(latest!);
   const seed = `${clerkId}:${runKey}`;
@@ -272,7 +299,7 @@ export async function startDiagnostic(clerkId: string): Promise<RunView> {
   // whole section took 3 to 8.5 s against the live database and was cancelled at its 8 s limit, so
   // the check never started; this way took 0.4 to 2.6 s and then 1.0 to 1.6 s (timed 2026-12-21,
   // four runs, from a laptop).
-  // A cold first request can lose some of the 72 small reads, which left too few questions and showed
+  // A cold first request can lose some of the skills small reads, which left too few questions and showed
   // the student an error that a second press cleared (founder, 2026-12-21: "I don't want to face this
   // screen ever"). So a short draw is made again here, up to three times, before anything is said.
   const draw = async () => {
@@ -323,29 +350,29 @@ export async function startDiagnostic(clerkId: string): Promise<RunView> {
   if (!drawn) throw failed ?? new Error("No distinct approved questions are available");
   const { sampled, bank, parts, ids } = drawn;
   if (ids.length < 20) throw new Error("No distinct approved questions are available");
-  return view(
-    await insertRun({
-      studentId: clerkId,
-      kind: "diagnostic",
-      runKey,
-      scope: null,
-      form: {
-        title: "Level check",
-        grading: "end",
-        sections: timedSections(parts, false),
-        ...(sampled
-          ? {
-              skills72: Object.fromEntries(
-                ids.flatMap((id) => (sampled.has(id) ? [[id, sampled.get(id)!]] : []))
-              ),
-            }
-          : {}),
-      },
-      snapshots: ids.map((id) => bank.snapshots.get(id)!),
-      sequence: [],
-      items: bank.items,
-    })
-  );
+  const { run, made } = await insertRunOnce({
+    studentId: clerkId,
+    kind: "diagnostic",
+    runKey,
+    scope: null,
+    form: {
+      title: "Level check",
+      grading: "end",
+      sections: timedSections(parts, false),
+      ...(sampled
+        ? {
+            skills72: Object.fromEntries(
+              ids.flatMap((id) => (sampled.has(id) ? [[id, sampled.get(id)!]] : []))
+            ),
+          }
+        : {}),
+    },
+    snapshots: ids.map((id) => bank.snapshots.get(id)!),
+    sequence: [],
+    items: bank.items,
+  });
+  // a check made now has no answers yet; one another tab made a moment ago may
+  return made ? buildView(run, []) : view(run);
 }
 
 export async function resumeRun(clerkId: string, runId: string): Promise<RunView> {
@@ -372,20 +399,25 @@ export const answerSchema = z
  *  Speed pass, 2026-12-03: the reads an answer needs (the run, its answers, the plan's count, the
  *  levels, and for an adaptive run the student's earlier answers) are made at the same time, the
  *  saved answer comes back from its own write, and nothing is read twice. */
-export async function answerQuestion(clerkId: string, raw: z.input<typeof answerSchema>) {
+export async function answerQuestion(
+  clerkId: string,
+  raw: z.input<typeof answerSchema>,
+  allowed?: Allowed
+) {
   const input = answerSchema.parse(raw);
-  const quiet = <T>(read: Promise<T>) => (read.catch(() => undefined), read);
-  const runRead = getOwnedRun(input.runId, clerkId);
+  // First, for it reads twice over and a Worker has six requests open at once. Every instant run is a
+  // counted kind (COUNTED_RUN_KINDS); waited on only where it was before.
+  const accessRead = early(assertQuestionsLeft(clerkId));
+  const runRead = early(getOwnedRun(input.runId, clerkId));
   // the answers of a run that turns out not to be this student's are never looked at
-  const responsesRead = quiet(loadResponses(input.runId));
-  const levelsRead = quiet(loadStoredLevels(clerkId));
-  // every instant run is a counted kind (COUNTED_RUN_KINDS); waited on only where it was before
-  const accessRead = quiet(assertQuestionsLeft(clerkId));
+  const responsesRead = early(loadResponses(input.runId));
+  const levelsRead = early(loadStoredLevels(clerkId));
+  await allowed;
   const run = await runRead;
   if (!run || run.form.grading !== "instant") throw new Error("Practice session is unavailable");
   // an adaptive run picks its next question from what the student has not answered before
   const historyRead =
-    run.form.adaptive && !run.completedAt ? quiet(answeredInRuns(clerkId)) : undefined;
+    run.form.adaptive && !run.completedAt ? early(answeredInRuns(clerkId)) : undefined;
   const responses = await responsesRead;
   const snapshots = snapshotMap(run);
   const existing = responses.find((r) => r.questionId === input.questionId);
@@ -422,7 +454,7 @@ export async function answerQuestion(clerkId: string, raw: z.input<typeof answer
   const before = levels.get(levelKey) ?? NOT_STARTED;
   const now = new Date();
   // Domain quizzes move levels by the quiz rule when they finish; sets and the Daily 10 by runs.
-  // A portal run moves the 72 skills' levels when it finishes (src/lib/play), not answer by answer.
+  // A portal run moves the skills' levels when it finishes (src/lib/play), not answer by answer.
   const moved =
     run.kind === "domain-quiz" || run.form.play
       ? null
@@ -503,7 +535,20 @@ export async function submitSection(
   raw: z.input<typeof sectionSchema>
 ): Promise<RunView> {
   const input = sectionSchema.parse(raw);
-  let run = await getOwnedRun(input.runId, clerkId);
+  const run = await getOwnedRun(input.runId, clerkId);
+  // a time trial is read again in its turn, as the round before it left things
+  return run?.kind === "time-trial"
+    ? inHandInTurn(clerkId, async () =>
+        gradeSection(clerkId, input, await getOwnedRun(run.id, clerkId))
+      )
+    : gradeSection(clerkId, input, run);
+}
+
+async function gradeSection(
+  clerkId: string,
+  input: z.output<typeof sectionSchema>,
+  run: RunRecord | null
+): Promise<RunView> {
   // a time trial set aside as abandoned (time-trial-run.ts, abandonStaleTrial) is over: a second tab
   // still holding it is refused outright, with no round recorded and no coins
   if (!run || run.form.grading !== "end" || setAside(run))
@@ -516,6 +561,9 @@ export async function submitSection(
     return viewAfterFinish(await finishIfDue(run, responses), responses);
   const firstOpen = run.form.sections.findIndex((_, i) => !isSectionDone(run!, i, answered));
   if (firstOpen !== index) throw new Error("Question is not next in this session");
+  // a time trial is graded while the plan has questions left, at a pace a person could sit
+  if (run.kind === "time-trial")
+    await Promise.all([assertQuestionsLeft(clerkId), assertTrialPace(clerkId)]);
   const snapshots = snapshotMap(run);
   const now = new Date().toISOString();
   const ids = sectionQuestionIds(run, index);

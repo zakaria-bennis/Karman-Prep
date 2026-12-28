@@ -5,6 +5,8 @@
 //   node scripts/dev/motion-sheet.mjs --out strip.jpg [--url /?paint-in=1] [--sel "#m-10"]
 //        [--hover ".seg button"] [--click ".seg button:nth-child(2)"] [--ms 3000] [--every 200]
 //        [--width 1440] [--height 900] [--scheme light|dark] [--cols 5] [--settle 800]
+//        [--as dev_seed_student_pro]   on a test site: as this seeded student
+//        [--first Skip]                a button to press before time 0 (the tour, a question)
 //
 // --sel scrolls that element to the middle of the screen and crops every frame to it. --hover and --click
 // happen at time 0, so the strip shows the response. --settle waits before time 0 (for a load to finish).
@@ -28,7 +30,11 @@ const settle = +arg("settle", 800);
 
 const browser = await chromium.launch(process.env.PW_BUNDLED ? {} : { channel: "chrome" });
 const page = await (
-  await browser.newContext({ viewport: { width, height }, colorScheme: arg("scheme", "light") })
+  await browser.newContext({
+    viewport: { width, height },
+    colorScheme: arg("scheme", "light"),
+    ...(arg("as") && { extraHTTPHeaders: { "x-dev-as": arg("as") } }),
+  })
 ).newPage();
 await page.addInitScript(() => {
   /* keep the developer badge and the consent bar out of the picture */
@@ -41,6 +47,13 @@ await page.goto(base + url, { waitUntil: "load" });
 if (sel)
   await page.evaluate((s) => document.querySelector(s)?.scrollIntoView({ block: "center" }), sel);
 await page.waitForTimeout(settle);
+if (arg("first")) {
+  await page
+    .getByRole("button", { name: arg("first"), exact: true })
+    .first()
+    .click();
+  await page.waitForTimeout(1200);
+}
 const clip = sel
   ? await page
       .locator(sel)

@@ -1,5 +1,5 @@
 /*
- * m-rational-expressions: simplifying, adding and dividing fractions with variables. Item
+ * The fractions half of m-exponents-and-radicals: simplifying, adding and dividing fractions with variables. Item
  * models after the bank's questions for this skill: cancelling a common factor, a value that a
  * rational expression always equals, adding and subtracting fractions with variable
  * denominators (including the bank's pi form), and rearranging formulas with fractions and
@@ -14,7 +14,7 @@ import type { Answer, Draft, Format, Template } from "../core/types";
 import { MPoly, exprAns, factored, numSlip, sameExpr, valueOf } from "./_advexpr-poly";
 import { SOLVE_FOR } from "./_advexpr-formulas";
 
-const SKILL = "m-rational-expressions";
+const SKILL = "m-exponents-and-radicals";
 type Part = Omit<Draft, "format">;
 type Fn = (v: Readonly<Record<string, number>>) => number;
 const frac = (top: string, bottom: string) => `\\frac{${top}}{${bottom}}`;

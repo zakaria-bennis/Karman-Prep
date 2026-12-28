@@ -1,25 +1,24 @@
 import type { LessonChecks } from "./types";
 
-// Solved blind by a second writer.
+// Solved blind from the questions alone.
 const checks: LessonChecks = {
   quiz: [
-    // times 6: 3x + 2(x + 4) = 48, so 5x = 40
-    (48 - 8) / (3 + 2),
-    // the least common multiple of 5 and 3
-    { text: "Multiply both sides by 15." },
-    // -2(x - 3) is -2x + 6, not -2x - 6
-    { text: "Line 1" },
-    // the messy fractions are where graphing both sides pays off
-    { text: "\\frac{3x - 2}{7}" },
-    // 3(x - 4) = 2(x + 1): 3x - 12 = 2x + 2, x = 14, so x - 4 is
-    (2 + 12) / (3 - 2) - 4,
+    // times 6: 3x + 2(x + 4) = 48
+    (48 - 2 * 4) / (3 + 2),
+    // 15 is a multiple of both 5 and 3, and both sides get the same factor
+    { index: 2 },
+    // -2 times -3 is +6, so line 1 should read 7 - 2x + 6 = 5
+    { index: 0 },
+    // 9x + 21 is 1.5 times 6x + 14
+    (9 / 6) * 38,
+    // with u = x - 4: 3u / 2 = u + 5, so u / 2 = 5
+    (4 + 1) / (3 / 2 - 1),
   ],
-  // check-ins, worked out blind from the questions alone: [check-in, twin] per example
   tries: [
-    // 6x - 6 - 2x - 6 = 8 and 3x + 12 - 5x + 10 = 6
+    // 4x - 12 = 8; -2x + 22 = 6
     [(8 + 6 + 6) / (6 - 2), (6 - 12 - 10) / (3 - 5)],
     // times 4: 2x + x + 3 = 24; times 6: 2x + x + 3 = 30
-    [(24 - 3) / 3, (30 - 3) / 3],
+    [(4 * 6 - 3) / (2 + 1), (6 * 5 - 3) / (2 + 1)],
   ],
 };
 

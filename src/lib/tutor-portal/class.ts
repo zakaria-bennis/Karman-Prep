@@ -10,8 +10,9 @@ import { classFindings, names, type ClassFinding, type SkillFinding } from "./fi
 import { classMembersFindings } from "./findings-server";
 import { finishedAt } from "./homework-done";
 import { attendanceOf, glance, people } from "./load";
-import { allPages } from "./paged";
+import { allPages, needed } from "./paged";
 import type { RosterStudent } from "./types";
+import { personalZoomLinks } from "./zoom-links";
 
 /** Homework set for the class: one row for each thing set on one day, with who has done it. */
 export interface ClassWork {
@@ -65,33 +66,39 @@ export async function loadClassView(
   nowMs = Date.now()
 ): Promise<ClassView | null> {
   const d = db();
-  const { data: cohort } = await d
-    .from("cohorts")
-    .select("id, name, status")
-    .eq("id", cohortId)
-    .maybeSingle();
+  const [cohort] = await needed<{ id: string; name: string; status: string }>(() =>
+    d.from("cohorts").select("id, name, status").eq("id", cohortId).limit(1)
+  );
   if (!cohort) return null;
   const [members, sessions, needs] = await Promise.all([
-    rows<{ user_id: string }>(
+    needed<{ user_id: string }>(() =>
       d.from("cohort_members").select("user_id").eq("cohort_id", cohortId).is("left_at", null)
     ),
-    rows<{
+    needed<{
       id: string;
+      tutor_id: string | null;
       scheduled_start: string;
       scheduled_end: string;
       status: string;
       zoom_join_url: string | null;
-    }>(
+    }>(() =>
       d
         .from("sessions")
-        .select("id, scheduled_start, scheduled_end, status, zoom_join_url")
+        .select("id, tutor_id, scheduled_start, scheduled_end, status, zoom_join_url")
         .eq("cohort_id", cohortId)
         .neq("status", "cancelled")
         .order("scheduled_start")
     ),
     classMembersFindings(cohortId).catch(() => []),
   ]);
-  const marks = await attendanceOf(sessions.map((s) => s.id));
+  const [marks, links] = await Promise.all([
+    attendanceOf(sessions.map((s) => s.id)),
+    // a class with no meeting of its own opens on its tutor's own Zoom link, as on the first screen
+    personalZoomLinks(
+      d,
+      sessions.map((s) => s.tutor_id)
+    ).catch(() => new Map<string, string>()),
+  ]);
   const absent = new Map<string, number>();
   const present = new Map<string, number>();
   for (const m of marks) {
@@ -145,11 +152,10 @@ export async function loadClassView(
       .eq("cohort_id", cohortId)
       .limit(1)
   );
-  const c = cohort as { id: string; name: string; status: string };
   return {
-    id: c.id,
-    name: c.name,
-    status: c.status,
+    id: cohort.id,
+    name: cohort.name,
+    status: cohort.status,
     members: roster.map((r) => ({
       ...r,
       absent: absent.get(r.id) ?? 0,
@@ -161,7 +167,7 @@ export async function loadClassView(
       start: s.scheduled_start,
       end: s.scheduled_end,
       status: s.status,
-      joinUrl: s.zoom_join_url,
+      joinUrl: s.zoom_join_url ?? links.get(s.tutor_id ?? "") ?? null,
       marks: Object.fromEntries(
         marks.filter((m) => m.session_id === s.id).map((m) => [m.student_user_id, m.present])
       ),

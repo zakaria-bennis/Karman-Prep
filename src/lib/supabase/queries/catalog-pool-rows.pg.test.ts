@@ -201,7 +201,7 @@ describe.skipIf(!target)("public.catalog_pool_rows on Postgres", () => {
       }),
     ],
     [
-      "sampled 72-skills, wrapping round",
+      "sampled Library skills, wrapping round",
       () => ({
         p_groups: tag72().map((id) => ({ id, kind: "tag72" })),
         p_per_group: 3,
@@ -211,9 +211,9 @@ describe.skipIf(!target)("public.catalog_pool_rows on Postgres", () => {
         p_student: STUDENT,
       }),
     ],
-    ["whole 72-skills", () => ({ p_groups: tag72().map((id) => ({ id, kind: "tag72" })) })],
+    ["whole Library skills", () => ({ p_groups: tag72().map((id) => ({ id, kind: "tag72" })) })],
     ...STARTS.map((from): [string, () => Row] => [
-      `a sampled catalog skill and 72-skills, no student, from ${from.slice(0, 8)}`,
+      `a sampled catalog skill and Library skills, no student, from ${from.slice(0, 8)}`,
       () => ({
         p_groups: [
           { id: MATH.id, kind: "catalog" },

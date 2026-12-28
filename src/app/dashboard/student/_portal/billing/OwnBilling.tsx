@@ -28,6 +28,8 @@ import {
   OTHER_PAYS,
   PARENT_PAYS,
   planPrice,
+  yearPlanPaid,
+  yearPlanUnpaid,
   type BillingView,
   type CancelReason,
 } from "@/lib/portal/billing-model";
@@ -38,7 +40,7 @@ import type { CardSaved } from "@/lib/portal/billing-actions";
 import { CardForm } from "./CardForm";
 import { Note, Reasons } from "./CancelBits";
 import own from "./billing.module.css";
-import { WORDS, dayOf } from "./words";
+import { WORDS, dayOf, money } from "./words";
 
 const SLIDE = { type: "spring", stiffness: 460, damping: 36, mass: 1 } as const;
 
@@ -50,6 +52,7 @@ const STAND_IN: BillingView = {
   status: "active",
   renewsOn: "2027-01-04T12:00:00Z",
   endsOn: null,
+  paidThrough: null,
   card: { brand: "visa", last4: "4242", expMonth: 8, expYear: 2028 },
   receipts: [],
   trouble: false,
@@ -65,6 +68,7 @@ export function OwnBilling({
   real,
   dark,
   fallback,
+  extra,
 }: {
   /** The connected student whose plan it is, in the parent portal; unset on the student's own. */
   child?: string;
@@ -72,6 +76,8 @@ export function OwnBilling({
   dark: boolean;
   /** The plain Plan card: shown while the billing loads, and when there is none to show. */
   fallback: ReactNode;
+  /** The way on that belongs to the sentence above the page (a class not running): on the Plan card, as on `fallback`. */
+  extra?: ReactNode;
 }) {
   const still = useStill();
   const [view, setView] = useState<BillingView | null>(real ? null : STAND_IN);
@@ -112,6 +118,8 @@ export function OwnBilling({
 
   // the last day of paid time: the set end, else the day the next payment would be taken
   const day = dayOf(view.endsOn ?? view.renewsOn ?? new Date().toISOString());
+  // a 12-month plan whose one payment failed: no paid time, and canceling ends it at once
+  const unpaidYear = yearPlanUnpaid({ status: view.status, billing_term: view.term });
   const open = (next: typeof step) => {
     moved.current = true;
     setSaid(null);
@@ -123,7 +131,7 @@ export function OwnBilling({
     open("page");
   };
 
-  /** Ends the plan at the close of its paid time. One tap at a time: the button waits. */
+  /** Ends the plan at the close of its paid time, or at once when none was paid for. One tap at a time: the button waits. */
   const cancel = async () => {
     if (inFlight.current) return;
     if (!reason) return setSaid({ tone: "problem", text: WORDS.pickFirst });
@@ -134,12 +142,24 @@ export function OwnBilling({
         ? await actionCancelPlan({ reason, ...(note.trim() ? { note } : {}), ...as }).catch(
             () => null
           )
-        : { ok: true as const, endsOn: view.renewsOn };
+        : { ok: true as const, endsOn: view.renewsOn, ended: false };
       if (!r?.ok) return setSaid({ tone: "problem", text: r?.error ?? WORDS.failed });
       const ends = r.endsOn ?? view.renewsOn;
-      setView({ ...view, renewsOn: null, endsOn: ends });
+      setView({
+        ...view,
+        renewsOn: null,
+        endsOn: ends,
+        ...(r.ended
+          ? { status: "canceled", dueCents: null, dueInvoice: null }
+          : unpaidYear // paid in the meantime: the 12 months run, and nothing is owed
+            ? { status: "active", dueCents: null, dueInvoice: null, paidThrough: ends }
+            : {}),
+      });
       back();
-      setSaid({ tone: "done", text: WORDS.doneCancel(ends ? dayOf(ends) : day) });
+      setSaid({
+        tone: "done",
+        text: r.ended ? WORDS.doneEnded : WORDS.doneCancel(ends ? dayOf(ends) : day),
+      });
     } finally {
       inFlight.current = false;
       setBusy(false);
@@ -168,10 +188,14 @@ export function OwnBilling({
   /** A card was saved: show what Stripe says now, and what happened to any payment owed. */
   const afterSave = (saved: CardSaved) => {
     const owed = saved.owed;
+    const status = owed ? "past_due" : saved.due === "paid" ? "active" : view.status;
     setView({
       ...view,
       card: saved.card ?? view.card,
-      status: owed ? "past_due" : saved.due === "paid" ? "active" : view.status,
+      status,
+      paidThrough: yearPlanPaid({ status, billing_term: view.term })
+        ? (view.endsOn ?? view.renewsOn)
+        : null,
       dueCents: owed?.cents ?? null,
       dueInvoice: owed?.invoiceId ?? null,
     });
@@ -212,18 +236,24 @@ export function OwnBilling({
   const card = view.card;
   const live = view.status !== "canceled";
 
-  // the 12-month plan has no next payment: the row names the last day paid for
-  const nextName = view.term === "year" ? WORDS.paidThrough : WORDS.next;
+  // the 12-month plan has no next payment: once paid, the row names the last day paid for; until then,
+  // what is owed
+  const dates = unpaidYear ? (
+    <Row name={WORDS.due} value={view.dueCents ? money(view.dueCents) : undefined} />
+  ) : view.paidThrough ? (
+    <Row name={WORDS.paidThrough} value={dayOf(view.paidThrough)} />
+  ) : (
+    <Row name={WORDS.next} value={view.renewsOn ? dayOf(view.renewsOn) : undefined} />
+  );
+  // set to end by the family, so it can be kept
+  const ending = view.paidThrough || unpaidYear ? null : view.endsOn;
   // someone else pays: the plan and its dates, and who to ask. No price, card, receipts or changes
   if (!view.payer)
     return (
       <Group title={WORDS.plan}>
         <Row name={PLAN_NAMES[view.planId]} />
-        {view.endsOn ? (
-          <Row name={WORDS.endsShort} value={dayOf(view.endsOn)} />
-        ) : (
-          <Row name={nextName} value={view.renewsOn ? dayOf(view.renewsOn) : undefined} />
-        )}
+        {ending ? <Row name={WORDS.endsShort} value={dayOf(ending)} /> : dates}
+        {extra}
         <Say tone="note">{child ? OTHER_PAYS : PARENT_PAYS}</Say>
       </Group>
     );
@@ -243,7 +273,13 @@ export function OwnBilling({
           <Group>
             <div className={own.sad}>
               <h2 className={own.serif}>{WORDS.sadTitle}</h2>
-              <p>{view.dueCents ? WORDS.sadLineOwing(day, view.dueCents) : WORDS.sadLine(day)}</p>
+              <p>
+                {unpaidYear
+                  ? WORDS.sadLineUnpaid
+                  : view.dueCents
+                    ? WORDS.sadLineOwing(day, view.dueCents)
+                    : WORDS.sadLine(day)}
+              </p>
             </div>
           </Group>
           <Group title={WORDS.why}>
@@ -277,10 +313,10 @@ export function OwnBilling({
         >
           <Group title={WORDS.plan}>
             <Row name={PLAN_NAMES[view.planId]} note={view.price ?? undefined} />
-            {view.endsOn ? (
+            {ending ? (
               <Row
                 name={WORDS.endsShort}
-                value={dayOf(view.endsOn)}
+                value={dayOf(ending)}
                 below={
                   live ? (
                     <div className={own.keepBox}>
@@ -290,6 +326,7 @@ export function OwnBilling({
                         className={kit.go}
                         disabled={busy}
                         aria-busy={busy || undefined}
+                        data-now
                         onClick={() => void keep()}
                       >
                         {WORDS.keep}
@@ -299,8 +336,9 @@ export function OwnBilling({
                 }
               />
             ) : (
-              <Row name={nextName} value={view.renewsOn ? dayOf(view.renewsOn) : undefined} />
+              dates
             )}
+            {extra}
           </Group>
           {view.status === "past_due" && <Say tone="problem">{WORDS.pastDue}</Say>}
           {view.trouble && <Say tone="problem">{WORDS.trouble}</Say>}
@@ -365,7 +403,7 @@ export function OwnBilling({
             </Group>
           )}
 
-          {live && !view.endsOn && (
+          {live && (unpaidYear || !view.endsOn) && (
             <Group>
               <Row name={WORDS.cancelRow}>
                 <button type="button" className={kit.quiet} onClick={() => open("cancel")}>

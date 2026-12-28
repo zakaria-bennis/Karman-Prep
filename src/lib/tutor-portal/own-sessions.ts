@@ -77,27 +77,25 @@ export async function ownSessions(
       .limit(1000),
     personalZoomLinks(d, [tutorUserId]).catch(() => new Map<string, string>()),
   ]);
-  if (error || !data) return [];
+  if (error) throw error;
   const link = links.get(tutorUserId) ?? null;
   return (data as Row[]).map((r) => ofRow(r, link));
 }
 
-/** What a student has coming with the tutor whose code they are on, for their own calendar. */
+/** What a student has coming, as the portal reads it with the account (portal/student-rows.ts). */
+export type OwnSessionRow = Pick<
+  Row,
+  "id" | "tutor_user_id" | "starts_at" | "minutes" | "join_url"
+>;
+export const OWN_SESSION_COLUMNS = "id, tutor_user_id, starts_at, minutes, join_url";
+
+/** Those of the tutor whose code the student is on, for their own calendar. */
 export async function ownSessionsOfStudent(
   studentUserId: string,
-  fromIso: string
+  rows: readonly OwnSessionRow[]
 ): Promise<{ id: string; start: string; end: string; join: string | null; tutorId: string }[]> {
-  const d = db();
-  const { data } = await d
-    .from("tutor_own_sessions")
-    .select(COLUMNS)
-    .eq("student_user_id", studentUserId)
-    .is("canceled_at", null)
-    .gte("starts_at", fromIso)
-    .order("starts_at")
-    .limit(20);
-  const rows = (data ?? []) as Row[];
   if (rows.length === 0) return [];
+  const d = db();
   // a student who left the code no longer has that tutor's sessions
   const { data: on } = await d
     .from("tutor_affiliate_redemptions")

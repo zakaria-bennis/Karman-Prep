@@ -73,6 +73,7 @@ export async function loadLinks(): Promise<DailyEmailLink[]> {
           // "Your student" whole, never its first word
           firstName: student.first_name || student.last_name || name,
           name,
+          timeZone: student.time_zone,
         },
       },
     ];
@@ -88,7 +89,7 @@ export async function loadDailyEmail(
   const ctx = await studentContextFor(student.clerkId);
   if (!ctx) throw new Error("the student could not be read");
   const [data, moves, { report }] = await Promise.all([
-    loadPortalData(ctx),
+    loadPortalData(ctx, undefined, { sittings: "none" }),
     readMoves(untypedAdmin(), student.clerkId),
     loadDailyReport(parentUserId, student, undefined, now),
   ]);

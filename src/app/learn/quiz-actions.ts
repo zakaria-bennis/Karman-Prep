@@ -6,9 +6,11 @@
 // ============================================================
 
 import { safeAuth } from "@/lib/auth/dev-auth";
-import { assertQuestionsLeft } from "@/lib/assembler/plan-gate";
+import { assertOlderAnswerPace } from "@/lib/assembler/pace-guard";
+import { assertQuestionsLeft, loadQuizAccess, type QuizAccess } from "@/lib/assembler/plan-gate";
 import { withPlanLimit, type PlanLimitResult } from "@/lib/assembler/plan-limit";
 import { awardForAnswer } from "@/lib/quiz/points";
+import { fetchUserRole } from "@/lib/supabase/queries/admin";
 import { revalidatePath } from "next/cache";
 import {
   fetchQuestionsForNode,
@@ -43,6 +45,31 @@ import {
   watchPercentageSchema,
 } from "./quiz-action-schemas";
 
+async function studentId(): Promise<string> {
+  const { userId } = await safeAuth();
+  if (!userId || !["student", "admin"].includes((await fetchUserRole(userId)) ?? ""))
+    throw new Error("Student access required");
+  return userId;
+}
+
+type LessonQuestion = Awaited<ReturnType<typeof fetchQuestionsForNode>>[number];
+
+/** The lesson's questions the student's plan opens, by the rule every other quiz follows. One they have
+ *  already answered stays, so an attempt begun on a wider plan can still be read and finished. */
+function openOnPlan(
+  questions: LessonQuestion[],
+  access: Pick<QuizAccess, "maxDifficulty" | "practiceSet">,
+  responses: readonly { question_id: string }[]
+): LessonQuestion[] {
+  const answered = new Set(responses.map((r) => r.question_id));
+  return questions.filter(
+    (q) =>
+      answered.has(q.id) ||
+      ((q.difficulty_level ?? 1) <= access.maxDifficulty &&
+        (!access.practiceSet || (q as { practice_plan?: boolean | null }).practice_plan === true))
+  );
+}
+
 export async function actionStartQuiz(
   nodeId: string,
   resumeAttemptId?: string
@@ -52,8 +79,7 @@ export async function actionStartQuiz(
   responses: QuestionResponse[];
   reviews: Record<string, StudentQuizReview>;
 }> {
-  const { userId } = await safeAuth();
-  if (!userId) throw new Error("Not authenticated");
+  const userId = await studentId();
 
   nodeId = quizNodeIdSchema.parse(nodeId);
   if (resumeAttemptId) {
@@ -63,14 +89,22 @@ export async function actionStartQuiz(
       throw new Error("Quiz attempt is unavailable");
     }
   }
-  const questions = await fetchQuestionsForNode(nodeId);
-  if (questions.length === 0) throw new Error("This node has no questions yet.");
+  const [every, access] = await Promise.all([
+    fetchQuestionsForNode(nodeId),
+    loadQuizAccess(userId),
+  ]);
+  if (!resumeAttemptId && openOnPlan(every, access, []).length === 0)
+    throw new Error("This node has no questions yet.");
+  if (every.length === 0) throw new Error("This node has no questions yet.");
 
   const attempt = await createQuizAttempt(userId, nodeId);
   if (resumeAttemptId && attempt.id !== resumeAttemptId) {
     throw new Error("The saved quiz is no longer available to resume");
   }
   const responses = await fetchResponsesForAttempt(attempt.id);
+  // a set not begun yet opens only while the plan has questions left; one in progress can be resumed
+  if (!responses.length) await assertQuestionsLeft(userId);
+  const questions = openOnPlan(every, access, responses);
   const availableIds = new Set(questions.map((q) => q.id));
   if (responses.some((response) => !availableIds.has(response.question_id))) {
     throw new Error(
@@ -113,19 +147,25 @@ async function recordResponse(input: {
   student_answer: string;
   response_time_seconds: number;
 }): Promise<StudentQuizReview | CloseAnswer> {
-  const { userId } = await safeAuth();
-  if (!userId) throw new Error("Not authenticated");
+  const userId = await studentId();
   input = recordQuizResponseSchema.parse(input);
   const attempt = await fetchQuizAttemptForStudent(input.attempt_id, userId);
   if (!attempt) throw new Error("Quiz attempt is unavailable");
-  const questions = await fetchQuestionsForNode(attempt.node_id);
+  const [every, access, responses] = await Promise.all([
+    fetchQuestionsForNode(attempt.node_id),
+    loadQuizAccess(userId),
+    fetchResponsesForAttempt(input.attempt_id),
+  ]);
+  const questions = openOnPlan(every, access, responses);
   const question = questions.find((q) => q.id === input.question_id);
   if (!question) throw new Error("Question is not in the approved node pool");
-  const responses = await fetchResponsesForAttempt(input.attempt_id);
   if (!responses.some((response) => response.question_id === input.question_id)) {
     const plan = prepareQuizSession(questions, responses);
     if (plan.next?.id !== input.question_id) throw new Error("Question is not next in this quiz");
-    await assertQuestionsLeft(userId);
+    await Promise.all([
+      assertQuestionsLeft(userId),
+      assertOlderAnswerPace("question_responses", userId),
+    ]);
     // right, but not as the SAT takes it: nothing is kept, and the student types it again
     if (isCloseAnswer(input.student_answer, question)) return CLOSE;
   }
@@ -157,8 +197,7 @@ export async function actionCompleteQuiz(input: {
   /** The skill's band before this set, for the level-up card. */
   bandBefore: ConfidenceBand | null;
 }> {
-  const { userId } = await safeAuth();
-  if (!userId) throw new Error("Not authenticated");
+  const userId = await studentId();
 
   input = completeQuizSchema.parse(input);
   if (input.subject !== (input.nodeId.startsWith("ma-") ? "math" : "reading"))
@@ -173,10 +212,12 @@ export async function actionCompleteQuiz(input: {
     revalidatePath(`/learn/${input.subject}`);
     return { ...completed, bandBefore: completed.confidenceBand };
   }
-  const [questions, responses] = await Promise.all([
+  const [every, access, responses] = await Promise.all([
     fetchQuestionsForNode(input.nodeId),
+    loadQuizAccess(userId),
     fetchResponsesForAttempt(input.attemptId),
   ]);
+  const questions = openOnPlan(every, access, responses);
   const plan = prepareQuizSession(questions, responses);
   if (plan.targetLength === 0 || plan.responses.length < plan.targetLength) {
     throw new Error("Quiz is not complete yet");

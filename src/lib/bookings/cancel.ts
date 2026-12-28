@@ -90,9 +90,7 @@ export async function carryOutCancel(
 const alreadyGone = (err: unknown) =>
   err instanceof CalAdapterError &&
   err.statusCode === 400 &&
-  JSON.stringify(err.body ?? "")
-    .toLowerCase()
-    .includes("already");
+  /already (been )?cancell?ed/.test(JSON.stringify(err.body ?? "").toLowerCase());
 
 /** What the site decided about the cancel Cal is reporting, or null when it decided nothing (the
  *  session was canceled on Cal itself). Throws when it cannot be read, so Cal sends its message again. */

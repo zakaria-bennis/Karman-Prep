@@ -46,6 +46,11 @@ export function examOrder(forms: readonly number[]): number[] {
   );
 }
 
+/** The next exam to take: the first, in the order they are taken, that has not been finished. Null when
+ *  every one has. */
+export const nextExam = (finished: readonly number[]): number | null =>
+  examOrder([PLACEMENT_FORM, ...EASIEST_FIRST]).find((form) => !finished.includes(form)) ?? null;
+
 export type ExamLevel = "easy" | "medium" | "hard";
 export const LEVEL_NAME: Record<ExamLevel, string> = {
   easy: "Easy",
@@ -69,7 +74,8 @@ export function examName(form: number, short = false): string {
   return short ? `Exam ${shownNumber(form)}` : `Full-length exam ${shownNumber(form)}`;
 }
 
-/** The name of an exam taken on a day in Progress. A count of exams taken is not an exam's number:
- *  without the form (an exam from before the forms) it is only "Full-length exam". */
-export const takenExamName = (form: number | undefined): string =>
-  form === undefined ? "Full-length exam" : examName(form);
+/** An exam's name where which one it is may not be known. A count of exams taken is not an exam's
+ *  number: without the form (an exam from before the forms, or a plan that did not load) it is only
+ *  "Full-length exam", or "Exam" where there is little room. */
+export const maybeExamName = (form: number | null | undefined, short = false): string =>
+  form == null ? (short ? "Exam" : "Full-length exam") : examName(form, short);

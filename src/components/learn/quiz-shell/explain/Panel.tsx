@@ -4,7 +4,7 @@
 // talks about lights up (MarkLayer). Math opens on the calculator, which types by itself; the work by hand
 // is a tap away. "Try one like it" and the tutor stay in reach under it.
 import { motion } from "framer-motion";
-import { Fragment, useCallback, useMemo, useRef, type ReactNode } from "react";
+import { Fragment, useMemo, type ReactNode } from "react";
 import {
   coloredBits,
   type Guide,
@@ -451,23 +451,12 @@ function Solve({ e }: { e: Explained }) {
 
 /** The calculator typing the answer by itself, and lighting the phrase of the question each line is from. */
 function Keys({ e }: { e: Explained }) {
-  const { reduced } = useShellMotion();
-  const box = useRef<HTMLDivElement>(null);
-  const { setLine } = e;
-  const onLine = useCallback(
-    (typed: number) => {
-      setLine(typed);
-      // on a phone the second line is typed below the panel's edge, so the panel follows it
-      if (typed === 2 && window.matchMedia?.("(max-width: 700px)").matches)
-        box.current?.scrollIntoView?.({ block: "end", behavior: reduced ? "auto" : "smooth" });
-    },
-    [setLine, reduced]
-  );
   return (
-    <div ref={box} className={styles.keys} data-sums={onlySums(e.guide.calculator) || undefined}>
+    <div className={styles.keys} data-sums={onlySums(e.guide.calculator) || undefined}>
       <CalculatorWalk
         lines={e.guide.calculator}
-        onLine={onLine}
+        reason={(e.about !== null && e.guide.wrong[e.about]?.say) || undefined}
+        onLine={e.setLine}
         onAsked={e.follow}
         words={(text) => <Said>{text}</Said>}
       />

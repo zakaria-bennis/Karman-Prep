@@ -13,7 +13,6 @@ export interface AdminWorkshop extends WorkshopFacts {
   id: string | null;
   /** The Sunday's own key; null for one the founder added. */
   key: string | null;
-  kind: "workshop" | "office_hours";
   title: string;
   hostName: string | null;
   people: Array<{ id: string; name: string; at: string }>;
@@ -27,7 +26,6 @@ export interface WorkshopsData {
 
 type EventRow = {
   id: string;
-  kind: "workshop" | "office_hours";
   title: string;
   host_user_id: string | null;
   starts_at: string;
@@ -44,9 +42,9 @@ type Name = {
   email: string | null;
 };
 const COLUMNS =
-  "id, kind, title, host_user_id, starts_at, ends_at, join_url, recording_url, cancelled_at, series_key";
+  "id, title, host_user_id, starts_at, ends_at, join_url, recording_url, cancelled_at, series_key";
 
-/** Who can host: admins, and tutors who teach for Karman (a school's own staff are tutors too). */
+/** Who can teach one: admins, and tutors who teach for Karman (a school's own staff are tutors too). */
 export async function hostsList(): Promise<Array<{ id: string; name: string }>> {
   const db = adb();
   const [people, staff] = await Promise.all([
@@ -71,10 +69,17 @@ export async function loadWorkshops(now = Date.now()): Promise<WorkshopsData | n
   const db = adb();
   const nowIso = new Date(now).toISOString();
   const [ahead, past, hosts] = await Promise.all([
-    db.from("live_events").select(COLUMNS).gt("ends_at", nowIso).order("starts_at").limit(60),
     db
       .from("live_events")
       .select(COLUMNS)
+      .eq("kind", "workshop")
+      .gt("ends_at", nowIso)
+      .order("starts_at")
+      .limit(60),
+    db
+      .from("live_events")
+      .select(COLUMNS)
+      .eq("kind", "workshop")
       .lte("ends_at", nowIso)
       .order("starts_at", { ascending: false })
       .limit(30),
@@ -111,7 +116,6 @@ export async function loadWorkshops(now = Date.now()): Promise<WorkshopsData | n
   const drawn = (e: EventRow): AdminWorkshop => ({
     id: e.id,
     key: e.series_key,
-    kind: e.kind,
     title: e.title,
     startsAt: e.starts_at,
     endsAt: e.ends_at,
@@ -131,7 +135,6 @@ export async function loadWorkshops(now = Date.now()): Promise<WorkshopsData | n
       list.push({
         id: null,
         key: w.key,
-        kind: "workshop",
         title: w.title,
         startsAt: w.startsAt,
         endsAt: w.endsAt,
@@ -146,7 +149,7 @@ export async function loadWorkshops(now = Date.now()): Promise<WorkshopsData | n
   return { ahead: list, past: ((past.data ?? []) as EventRow[]).map(drawn), hosts };
 }
 
-/** The workshops of the next two weeks that cannot run yet: no host, or no link. */
+/** The workshops of the next two weeks that cannot run yet: no teacher, or no link. */
 export async function workshopsToSet(
   now = Date.now()
 ): Promise<{ list: AdminWorkshop[]; hosts: WorkshopsData["hosts"] }> {

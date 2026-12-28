@@ -1,8 +1,8 @@
 "use server";
 
 /*
- * The Pro guarantee's two acts: a student sends their claim (the final score report they uploaded,
- * and money back or more months), and an admin pays or refuses it with the reason recorded. The
+ * The Pro guarantee's two acts: a student sends their claim (the final score report they uploaded),
+ * and an admin approves or refuses it with the reason recorded. The
  * upload itself is the score report route (/api/score-report), shared with the Cohort and Private.
  */
 import { revalidatePath } from "next/cache";
@@ -39,7 +39,7 @@ export async function actionSendProClaim(
 
 export async function actionDecideProClaim(
   input: unknown
-): Promise<{ ok: boolean; error?: string }> {
+): Promise<{ ok: boolean; error?: string; untold?: boolean }> {
   const parsed = decisionSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "Check the form: a refusal needs its reason." };
   const admin = await adminOrNull();

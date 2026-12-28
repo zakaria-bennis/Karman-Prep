@@ -66,10 +66,24 @@
 
 /* the way out: a small round X, so the bright button is the one that is seen */
 .frame .leave {
-  justify-content: center;
   flex: none;
+  display: grid;
+  place-items: center;
   width: 44px;
+  height: 44px;
   padding: 0;
+  border-radius: 50%;
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--frost);
+  backdrop-filter: var(--frost);
+  box-shadow:
+    var(--lift),
+    inset 0 0 0 1px var(--glass-edge);
+  transition: transform 0.2s var(--out);
+}
+
+.frame .leave:active {
+  transform: scale(0.94);
 }
 
 .top {
@@ -130,7 +144,6 @@
   transform: scale(0.94);
 }
 
-/* ---- the character's body: the face inside follows moods.css ---- */
 .mood {
   display: inline-block;
   transform-origin: 50% 90%;

@@ -111,7 +111,7 @@
 /* pressed with a thumb: 44 tall, but it takes no more room in the line than its words */
 .facts .change {
   min-height: 44px;
-  margin: -13px 0;
+  margin: -13px -6px;
   padding: 0 6px;
   border-radius: 10px;
   font-size: 13px;
@@ -500,7 +500,7 @@
   font-weight: 600;
 }
 
-/* ---- the 72 skills ---- */
+/* ---- the skills ---- */
 .domains {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));

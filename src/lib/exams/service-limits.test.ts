@@ -11,6 +11,7 @@ const store = vi.hoisted(() => ({
   completePicks: vi.fn(),
   studentFacts: vi.fn(),
   loadForm: vi.fn(),
+  formBuiltAt: vi.fn(),
   insertSitting: vi.fn(),
   findSitting: vi.fn(),
 }));
@@ -60,6 +61,8 @@ const finished = (n: number) =>
 beforeEach(() => {
   vi.clearAllMocks();
   store.openPicks.mockResolvedValue([]);
+  store.findSitting.mockResolvedValue(null);
+  store.formBuiltAt.mockResolvedValue("2026-11-01T10:00:00Z");
   store.formNumbers.mockResolvedValue(FORMS);
   store.studentFacts.mockResolvedValue({
     userId: "user-1",

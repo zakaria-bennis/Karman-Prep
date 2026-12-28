@@ -74,9 +74,6 @@ export default async function QuestionReviewPage({ searchParams }: PageProps) {
           <Link className="wb-btn" href="/admin/questions/rejected">
             Rejected ({rejectedCount})
           </Link>
-          <Link className="wb-btn" href="/admin/curriculum">
-            Back to admin
-          </Link>
         </>
       }
     >

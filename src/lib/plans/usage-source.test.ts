@@ -62,33 +62,23 @@ const ME = "user_me";
 const OTHER = "user_other";
 
 const TABLES: Record<string, Row[]> = {
-  catalog_practice_sessions: [{ id: "s1", student_id: ME }],
   catalog_practice_responses: [
-    { id: "cr1", session_id: "s1", question_id: "q1" },
-    { id: "cr2", session_id: "s1", question_id: "q2" },
+    { id: "cr1", student_id: ME, session_id: "s1", question_id: "q1" },
+    { id: "cr2", student_id: ME, session_id: "s1", question_id: "q2" },
   ],
-  quiz_attempts: [{ id: "a1", student_id: ME }],
   question_responses: [
-    { id: "qr1", attempt_id: "a1", question_id: "q2" },
-    { id: "qr2", attempt_id: "a1", question_id: "q3" },
+    { id: "qr1", student_id: ME, attempt_id: "a1", question_id: "q2" },
+    { id: "qr2", student_id: ME, attempt_id: "a1", question_id: "q3" },
   ],
-  quiz_runs: [
-    { id: "r1", student_id: ME, kind: "daily-ten", completed_at: "2026-11-08T10:00:00Z" },
-    { id: "r2", student_id: ME, kind: "practice-set", completed_at: null },
-    { id: "r3", student_id: ME, kind: "domain-quiz", completed_at: null },
-    { id: "r4", student_id: ME, kind: "full-test", completed_at: "2026-11-07T10:00:00Z" },
-    { id: "r5", student_id: ME, kind: "full-test", completed_at: null },
-    { id: "r6", student_id: ME, kind: "diagnostic", completed_at: "2026-11-06T10:00:00Z" },
-    { id: "r7", student_id: OTHER, kind: "practice-set", completed_at: null },
-  ],
+  // each answer carries its quiz's kind, as the joined row does
   quiz_run_responses: [
-    { id: "rr1", run_id: "r1", question_id: "q4" },
-    { id: "rr2", run_id: "r2", question_id: "q5" },
-    { id: "rr3", run_id: "r3", question_id: "q1" },
-    { id: "rr4", run_id: "r4", question_id: "q6" },
-    { id: "rr5", run_id: "r5", question_id: "q7" },
-    { id: "rr6", run_id: "r6", question_id: "q8" },
-    { id: "rr7", run_id: "r7", question_id: "q9" },
+    { id: "rr1", student_id: ME, "quiz_runs.kind": "daily-ten", question_id: "q4" },
+    { id: "rr2", student_id: ME, "quiz_runs.kind": "practice-set", question_id: "q5" },
+    { id: "rr3", student_id: ME, "quiz_runs.kind": "domain-quiz", question_id: "q1" },
+    { id: "rr4", student_id: ME, "quiz_runs.kind": "full-test", question_id: "q6" },
+    { id: "rr5", student_id: ME, "quiz_runs.kind": "full-test", question_id: "q7" },
+    { id: "rr6", student_id: ME, "quiz_runs.kind": "diagnostic", question_id: "q8" },
+    { id: "rr7", student_id: OTHER, "quiz_runs.kind": "practice-set", question_id: "q9" },
   ],
   daily_challenge_answers: [
     { day: "2026-11-08", student_id: ME, question_id: "q10" },
@@ -111,10 +101,9 @@ describe("Free plan usage from the database", () => {
     expect(other).toBe(1);
     const onlyTests = supabasePlanDataSource(
       fakeClient({
-        quiz_runs: TABLES.quiz_runs.filter(
-          (r) => r.kind === "full-test" || r.kind === "diagnostic"
+        quiz_run_responses: TABLES.quiz_run_responses.filter((r) =>
+          ["full-test", "diagnostic"].includes(r["quiz_runs.kind"] as string)
         ),
-        quiz_run_responses: TABLES.quiz_run_responses,
       })
     );
     expect(await onlyTests.answeredQuestionCount(ME)).toBe(0);

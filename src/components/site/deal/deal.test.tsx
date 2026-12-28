@@ -99,38 +99,70 @@ describe("the guarantee page", () => {
   const html = renderToStaticMarkup(<GuaranteeSections />);
   const words = text(html);
 
-  it("keeps every line of sections 51 to 56 word for word", () => {
-    for (const n of [51, 52, 53, 55, 56]) expect(words).toContain(section(n).headline);
-    expect(words).toContain(section(55).sides);
-    expect(words).toContain(section(51).text);
-    for (const [a, b] of [
-      ...pairs(section(52).high),
-      ...pairs(section(53).rows),
-      ...pairs(section(55).points),
-      ...pairs(section(56).steps),
-    ]) {
-      expect(words).toContain(a);
-      expect(words).toContain(b);
-    }
-    for (const n of [53, 56]) expect(words).toContain(section(n).note);
-    expect(words).toContain(section(56).proof);
-    for (const x of G.proof) expect(words).toContain(x);
-    expect(words).not.toMatch(/does the work|do the work/);
-    for (const x of [...list(section(8)["we do"]), ...list(section(8)["you do"])]) {
-      expect(words).toContain(x);
-    }
-    expect(words).not.toMatch(/undefined|NaN|video explanations/);
+  it("shows every line of its sections word for word", () => {
+    const said = [
+      section(51).headline,
+      section(51).text,
+      section(53).headline,
+      section(53).note,
+      section(53).beside,
+      section(55).sides,
+      section(55).headline,
+      section(55).text,
+      section(56).headline,
+      section(56).note,
+      section(56).proof,
+      ...list(section(55).message),
+      ...list(section(8)["we do"]),
+      ...list(section(8)["you do"]),
+      ...G.proof,
+      ...[section(52).high, section(53).rows, section(55).points, section(56).steps]
+        .flatMap(pairs)
+        .flatMap(([a, b]) => [a, ...b.split(" = ")]),
+    ];
+    for (const line of said) expect(words).toContain(line);
+    expect(words).not.toMatch(/undefined|NaN|video explanations|promise/i);
     expect(html.match(/<h1/g)).toHaveLength(1);
   });
 
-  it("lists the points from offer.ts, one line per band of starting scores", () => {
+  it("lists the points of all three plans from offer.ts, one line per band of starting scores", () => {
     const rows = pointRows();
     expect(rows).toHaveLength(G.bands.length);
-    rows.forEach(([label, cohort, priv], i) => {
-      expect(cohort).toBe(`+${G.bands[i].cohort}`);
-      expect(priv).toBe(`+${G.bands[i].private}`);
-      expect(words).toContain(label);
+    rows.forEach(({ from, points }, i) => {
+      expect(points.slice(0, 2)).toEqual([`+${G.bands[i].cohort}`, `+${G.bands[i].private}`]);
+      expect(words).toContain(from);
     });
+    // Pro's own two bands, then nothing
+    expect(rows.map((r) => r.points[2])).toEqual(["+100", "+50", "+50", null]);
     expect(section(52).high).toContain(`${G.noGuaranteeFrom} or higher`);
+  });
+
+  it("gives Pro a free month and never money back", () => {
+    const pro = [section(51)["pro text"], section(53).beside, section(53)["pro row"]];
+    for (const line of pro) {
+      expect(line).toMatch(/one free month/i);
+      expect(line).not.toMatch(/money|refund/i);
+    }
+  });
+
+  it("names everything a private student does, as the Terms do", () => {
+    const steps = section(56).steps;
+    const ours = steps.slice(steps.indexOf("On private tutoring"));
+    // offer.ts, GUARANTEE.private.requirements: sessions, tests, practice, the SAT
+    expect(G.private.requirements).toHaveLength(4);
+    expect(ours).toContain("attend every session");
+    expect(ours).toContain("full-length practice test each week");
+    expect(ours).toContain(`${G.practicePct}% of the weekly practice`);
+    expect(ours).toContain(`within ${G.private.satWithinDays} days of the last session`);
+  });
+
+  it("acts out one picture for every step", () => {
+    expect(pairs(section(56).steps)).toHaveLength(3);
+    expect(pairs(section(56)["pro steps"])).toHaveLength(5);
+  });
+
+  it("puts no period after a title and asks for a plan only at the end", () => {
+    for (const n of [51, 53, 55, 56]) expect(section(n).headline).not.toMatch(/\.$/);
+    expect(html.indexOf('class="btn')).toBeGreaterThan(html.indexOf('id="claim"'));
   });
 });

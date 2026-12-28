@@ -2,6 +2,7 @@
 // started nearest a session. The key is stored only encrypted (./secrets.ts); with nowhere safe to
 // keep it, the tutor types it in each time and it is used for that one fetch and not kept.
 import "server-only";
+import { giveUp } from "@/lib/integrations/outside";
 
 const ENDPOINT = "https://api.fireflies.ai/graphql";
 /** A meeting counts as this session's if it started within this of the session's start. */
@@ -16,6 +17,7 @@ type Found = {
 export async function firefliesNear(apiKey: string, startIso: string): Promise<string | null> {
   const start = Date.parse(startIso);
   const res = await fetch(ENDPOINT, {
+    signal: giveUp(30_000),
     method: "POST",
     headers: { authorization: `Bearer ${apiKey}`, "content-type": "application/json" },
     body: JSON.stringify({

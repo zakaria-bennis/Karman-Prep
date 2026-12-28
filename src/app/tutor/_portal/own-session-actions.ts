@@ -1,7 +1,7 @@
 "use server";
 
-// An outside tutor's own sessions (AddSession.tsx, Schedule.tsx): set, canceled, and each one's status
-// written once from Zoom's transcript. Each action reads the tutor again and touches only their own sessions
+// An outside tutor's own sessions (AddSession.tsx, Schedule.tsx): set and canceled. Each one's status is
+// written by POST /api/tutor/status. Each action reads the tutor again and touches only their own sessions
 // with students on their code (src/lib/tutor-portal/own-sessions.ts).
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -10,7 +10,6 @@ import { tutorWriter } from "@/lib/tutor-portal/access";
 import { codeStudent } from "@/lib/tutor-portal/code-student";
 import { addOwnSessions, cancelOwnSession } from "@/lib/tutor-portal/own-sessions";
 import { weeksUntil } from "@/lib/tutor-portal/own-session-days";
-import { writeOwnStatus } from "@/lib/tutor-portal/own-status";
 import type { Done } from "./actions";
 
 const DAY = 86_400_000;
@@ -50,14 +49,4 @@ export async function actionCancelOwnSession(raw: z.infer<typeof one>): Promise<
     return { ok: false, error: "That session wasn't found." };
   revalidatePath("/tutor");
   return { ok: true, value: undefined };
-}
-
-/** The session's status from Zoom's transcript, written the first time it is asked for. Null: no
- *  transcript yet, so the draft stands. */
-export async function actionOwnStatus(raw: z.infer<typeof one>): Promise<Done<string | null>> {
-  const parsed = one.safeParse(raw);
-  const caller = await tutorWriter();
-  if (typeof caller === "string") return { ok: false, error: caller };
-  if (!parsed.success || caller.kind !== "affiliate") return { ok: true, value: null };
-  return { ok: true, value: await writeOwnStatus(caller, parsed.data.sessionId).catch(() => null) };
 }

@@ -1,0 +1,669 @@
+/* How the seven pictures move (WayArt.tsx), once a card is on screen. How they are drawn and how they rest is in
+   ways.css. */
+.ks .ways li.on .g1-tick .g-tick {
+  animation: g-draw 5s var(--out) infinite;
+  animation-delay: inherit;
+}
+.ks .ways li.on .g1-tick {
+  animation: g-hold 5s infinite;
+}
+.ks .ways li.on .g1-mark {
+  animation: g1-mark 5s var(--spring) infinite;
+}
+.ks .ways li.on .g1-rung {
+  animation: g1-rung 5s var(--out) infinite;
+}
+.ks .ways li.on .g1-up {
+  animation: g1-up 5s var(--out) infinite;
+}
+@keyframes g-hold {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes g-draw {
+  0% {
+    stroke-dashoffset: 1;
+  }
+  7%,
+  84% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  92%,
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+@keyframes g1-mark {
+  0%,
+  44% {
+    transform: none;
+  }
+  56%,
+  90% {
+    transform: translateY(-34px);
+  }
+  97%,
+  100% {
+    transform: none;
+  }
+}
+@keyframes g1-rung {
+  0%,
+  50% {
+    opacity: 0;
+  }
+  58%,
+  90% {
+    opacity: 1;
+  }
+  97%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes g1-up {
+  0%,
+  46% {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  58%,
+  88% {
+    opacity: 1;
+    transform: none;
+  }
+  96%,
+  100% {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+.ks .ways li.on .g2-strike {
+  animation: g-draw 6s var(--out) 0.5s infinite backwards;
+}
+.ks .ways li.on .g2-right {
+  animation: g2-right 6s var(--out) infinite;
+}
+.ks .ways li.on .g2-rightletter {
+  animation: g2-letter 6s var(--out) infinite;
+}
+.ks .ways li.on .g2-badge {
+  animation: g-pop 6s var(--spring) infinite backwards;
+}
+.ks .ways li.on :is(.g2-write, .g2-note) {
+  animation: g-draw 6s var(--out) infinite backwards;
+}
+.ks .ways li.on .g2-note {
+  animation-delay: 3.6s;
+}
+@keyframes g2-right {
+  0%,
+  15% {
+    fill: var(--p);
+  }
+  21%,
+  90% {
+    fill: var(--a);
+  }
+  97%,
+  100% {
+    fill: var(--p);
+  }
+}
+@keyframes g2-letter {
+  0%,
+  15% {
+    fill: var(--i);
+  }
+  21%,
+  90% {
+    fill: #fff;
+  }
+  97%,
+  100% {
+    fill: var(--i);
+  }
+}
+@keyframes g-pop {
+  0% {
+    transform: scale(0);
+  }
+  6% {
+    transform: scale(1.25);
+  }
+  10%,
+  84% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  92%,
+  100% {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+/* the ten are answered one after another; the one that was missed comes down onto the line at Today and is
+   pushed along it to each day it comes back, never leaving it */
+.ks .ways li.on .g3-ten {
+  animation: g-pop 10s var(--out) infinite backwards;
+}
+.ks .ways li.on .g3-token {
+  animation: g3-token 10s linear infinite;
+}
+.ks .ways li.on .g3-cross {
+  animation: g3-cross 10s var(--out) infinite;
+}
+.ks .ways li.on .g3-right {
+  animation: g3-right 10s linear infinite;
+}
+.ks .ways li.on .g3-road {
+  animation: g3-road 10s linear infinite;
+}
+@keyframes g3-token {
+  0%,
+  16% {
+    transform: translate(114px, 53px);
+    opacity: 1;
+    animation-timing-function: cubic-bezier(0.5, 0, 0.2, 1);
+  }
+  25%,
+  31% {
+    transform: translate(40px, 144px);
+    animation-timing-function: cubic-bezier(0.45, 0, 0.25, 1);
+  }
+  40%,
+  46% {
+    transform: translate(108px, 144px);
+    animation-timing-function: cubic-bezier(0.45, 0, 0.25, 1);
+  }
+  56%,
+  62% {
+    transform: translate(190px, 144px);
+    animation-timing-function: cubic-bezier(0.45, 0, 0.25, 1);
+  }
+  73%,
+  92% {
+    transform: translate(284px, 144px);
+    opacity: 1;
+  }
+  96% {
+    transform: translate(284px, 144px);
+    opacity: 0;
+  }
+  96.01% {
+    transform: translate(114px, 53px);
+    opacity: 0;
+  }
+  100% {
+    transform: translate(114px, 53px);
+    opacity: 1;
+  }
+}
+@keyframes g3-road {
+  0%,
+  31% {
+    stroke-dashoffset: 1;
+    animation-timing-function: cubic-bezier(0.45, 0, 0.25, 1);
+  }
+  40%,
+  46% {
+    stroke-dashoffset: 0.721;
+    animation-timing-function: cubic-bezier(0.45, 0, 0.25, 1);
+  }
+  56%,
+  62% {
+    stroke-dashoffset: 0.385;
+    animation-timing-function: cubic-bezier(0.45, 0, 0.25, 1);
+  }
+  73%,
+  92% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  96% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+  96.01%,
+  100% {
+    stroke-dashoffset: 1;
+    opacity: 0;
+  }
+}
+/* missed: the cross shows when its turn comes and goes once the card is back on the line */
+@keyframes g3-cross {
+  0%,
+  5% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  8%,
+  34% {
+    opacity: 1;
+    transform: none;
+  }
+  38%,
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+/* answered right each time it comes back */
+@keyframes g3-right {
+  0%,
+  39% {
+    opacity: 0;
+    transform: scale(0.3);
+    animation-timing-function: cubic-bezier(0.2, 1.4, 0.4, 1);
+  }
+  42.5%,
+  46% {
+    opacity: 1;
+    transform: none;
+  }
+  49%,
+  55% {
+    opacity: 0;
+    transform: scale(0.3);
+    animation-timing-function: cubic-bezier(0.2, 1.4, 0.4, 1);
+  }
+  58.5%,
+  62% {
+    opacity: 1;
+    transform: none;
+  }
+  65%,
+  72% {
+    opacity: 0;
+    transform: scale(0.3);
+    animation-timing-function: cubic-bezier(0.2, 1.4, 0.4, 1);
+  }
+  75.5%,
+  93% {
+    opacity: 1;
+    transform: none;
+  }
+  97%,
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+.ks .ways li.on .g4-cup {
+  animation: g4-cup 3.6s ease-in-out infinite;
+}
+.ks .ways li.on .g4-cup .g-shine {
+  animation: g4-shine 3.6s ease-in-out infinite;
+}
+@keyframes g4-shine {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+.ks .ways li.on .g4-bar {
+  animation: g4-bar 5s var(--out) infinite;
+}
+.ks .ways li.on .g4-bar2 {
+  animation: g4-bar2 5s var(--out) infinite;
+}
+.ks .ways li.on .g4-slip {
+  animation: g4-slip 5s var(--out) infinite;
+}
+@keyframes g4-cup {
+  50% {
+    transform: translateY(-4px);
+  }
+}
+@keyframes g4-bar {
+  0%,
+  6% {
+    transform: scaleX(0);
+  }
+  26%,
+  90% {
+    transform: scaleX(0.7);
+  }
+  98%,
+  100% {
+    transform: scaleX(0);
+  }
+}
+@keyframes g4-bar2 {
+  0%,
+  16% {
+    transform: scaleX(0);
+  }
+  36%,
+  90% {
+    transform: scaleX(0.3);
+  }
+  98%,
+  100% {
+    transform: scaleX(0);
+  }
+}
+@keyframes g4-slip {
+  0%,
+  40% {
+    fill: var(--p);
+  }
+  48%,
+  90% {
+    fill: var(--a);
+  }
+  98%,
+  100% {
+    fill: var(--p);
+  }
+}
+/* three rounds, one a level: each lasts as long as its share of the SAT's own time (100, 90 and 80%), so the
+   hand's turns get quicker. The ring is the time left in a round, and the two bars are a whole section's
+   minutes at that pace (WayArt.tsx) */
+.ks .ways li.on .g5-arc {
+  animation: g5-arc 16s linear infinite;
+}
+.ks .ways li.on .g5-hand {
+  animation: g5-hand 16s linear infinite;
+}
+.ks .ways li.on .g5-time {
+  animation: g5-time 16s linear infinite;
+}
+.ks .ways li.on .g5-min {
+  animation: 16s steps(1) infinite;
+}
+.ks .ways li.on .g5-m0 {
+  animation-name: g5-m0;
+}
+.ks .ways li.on .g5-m1 {
+  animation-name: g5-m1;
+}
+.ks .ways li.on .g5-m2 {
+  animation-name: g5-m2;
+}
+@keyframes g5-hand {
+  37.04% {
+    transform: rotate(1080deg);
+  }
+  70.37% {
+    transform: rotate(2160deg);
+  }
+  100% {
+    transform: rotate(3240deg);
+  }
+}
+@keyframes g5-arc {
+  0% {
+    stroke-dashoffset: 0;
+  }
+  37.03% {
+    stroke-dashoffset: -1;
+  }
+  37.04% {
+    stroke-dashoffset: 0;
+  }
+  70.36% {
+    stroke-dashoffset: -1;
+  }
+  70.37% {
+    stroke-dashoffset: 0;
+  }
+  100% {
+    stroke-dashoffset: -1;
+  }
+}
+@keyframes g5-time {
+  0%,
+  35% {
+    transform: none;
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  40%,
+  68% {
+    transform: scaleX(0.9);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  73%,
+  97% {
+    transform: scaleX(0.8);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes g5-m0 {
+  0% {
+    opacity: 1;
+  }
+  37.04%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes g5-m1 {
+  0% {
+    opacity: 0;
+  }
+  37.04% {
+    opacity: 1;
+  }
+  70.37%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes g5-m2 {
+  0% {
+    opacity: 0;
+  }
+  70.37%,
+  100% {
+    opacity: 1;
+  }
+}
+/* the watch leans into its run and shakes a little more each round; streaks rush past it */
+.ks .ways li.on .g5-race {
+  animation: g5-race 16s ease-in infinite;
+}
+.ks .ways li.on .g5-streak {
+  animation:
+    g5-streak 0.5s linear infinite,
+    g5-heat 16s ease-in infinite;
+}
+@keyframes g5-race {
+  0%,
+  8% {
+    transform: translateX(-6px) rotate(0deg);
+  }
+  96% {
+    transform: translateX(8px) rotate(9deg);
+  }
+  100% {
+    transform: translateX(-6px) rotate(0deg);
+  }
+}
+@keyframes g5-streak {
+  from {
+    translate: 40px 0;
+  }
+  to {
+    translate: -230px 0;
+  }
+}
+@keyframes g5-heat {
+  0%,
+  6% {
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.35;
+  }
+  96% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+/* the flames stream off the back of the watch: barely there at first, long and fierce by the last round */
+.ks .ways li.on .g5-fire {
+  animation: g5-fire 16s ease-in infinite;
+}
+.ks .ways li.on .g-flame {
+  animation: g5-flick 0.22s ease-in-out infinite alternate;
+}
+.ks .ways li.on .g-flame2 {
+  animation-duration: 0.17s;
+}
+.ks .ways li.on .g-flame3 {
+  animation-duration: 0.13s;
+}
+.ks .ways li.on .g5-ember {
+  animation: g5-ember 0.7s linear infinite;
+}
+@keyframes g5-fire {
+  0%,
+  4% {
+    transform: scale(0.15, 0.5);
+    opacity: 0;
+  }
+  14% {
+    transform: scale(0.4, 0.7);
+    opacity: 0.9;
+  }
+  98.5% {
+    transform: scale(1.3, 1.14);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1.3, 1.14);
+    opacity: 0;
+  }
+}
+@keyframes g5-flick {
+  from {
+    transform: scale(0.9, 0.94) skewY(-3deg);
+  }
+  to {
+    transform: scale(1.08, 1.05) skewY(3deg);
+  }
+}
+@keyframes g5-ember {
+  from {
+    translate: 30px 0;
+    opacity: 1;
+  }
+  to {
+    translate: -20px -10px;
+    opacity: 0;
+  }
+}
+.ks .ways li.on .g6-bubble {
+  animation: g-pop 6s var(--spring) infinite backwards;
+}
+.ks .ways li.on .g6-go {
+  animation: g6-go 1.4s ease-in-out infinite;
+}
+.ks .ways li.on .g6-ring {
+  animation: g6-ring 6s var(--out) infinite;
+}
+.ks .ways li.on .g6-bar {
+  animation: g6-bar 6s var(--out) infinite backwards;
+}
+@keyframes g6-go {
+  50% {
+    transform: translateX(5px);
+  }
+}
+@keyframes g6-ring {
+  0%,
+  30% {
+    stroke-dashoffset: 1;
+  }
+  55%,
+  90% {
+    stroke-dashoffset: 0.22;
+  }
+  98%,
+  100% {
+    stroke-dashoffset: 1;
+  }
+}
+@keyframes g6-bar {
+  0%,
+  34% {
+    transform: scaleX(0);
+  }
+  58%,
+  90% {
+    transform: scaleX(0.8);
+  }
+  98%,
+  100% {
+    transform: scaleX(0);
+  }
+}
+.ks .ways li.on .g7-step {
+  animation: g7-step 7.2s var(--out) infinite backwards;
+}
+.ks .ways li.on .g7-under {
+  animation: g-draw 7.2s var(--out) infinite backwards;
+}
+@keyframes g7-step {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  7%,
+  80% {
+    opacity: 1;
+    transform: none;
+  }
+  90%,
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+.ks .ways li.on .g7-turn {
+  animation: g7-turn 7.2s steps(1) infinite;
+}
+@keyframes g7-turn {
+  0% {
+    transform: translate(0, 0);
+  }
+  16.6% {
+    transform: translate(48px, 0);
+  }
+  33.3% {
+    transform: translate(0, 46px);
+  }
+  50% {
+    transform: translate(48px, 46px);
+  }
+  66.6% {
+    transform: translate(0, 92px);
+  }
+  83.3% {
+    transform: translate(48px, 92px);
+  }
+}
+
+.ks.still-motion .ways * {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ks .ways * {
+    animation: none !important;
+  }
+}

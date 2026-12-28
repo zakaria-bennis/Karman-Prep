@@ -31,7 +31,7 @@ describe("module blueprint", () => {
     }
   );
 
-  it("names only real Reading and Writing skills among the 72, each in one block", () => {
+  it("names only real Reading and Writing skills, each in one block", () => {
     const rw = new Set(
       SKILLS72.filter((s) => s.section === "Reading and Writing").map((s) => s.id)
     );
@@ -45,7 +45,7 @@ describe("module blueprint", () => {
         seen.add(t.id);
       }
     }
-    // Every Reading and Writing skill among the 72 has a block.
+    // Every Reading and Writing skill has a block.
     expect(seen).toEqual(rw);
   });
 
@@ -60,7 +60,7 @@ describe("module blueprint", () => {
     }
   });
 
-  it("places a question by its 72-skill tag before its catalog skill", () => {
+  it("places a question by its Library skill tag before its catalog skill", () => {
     const spec = moduleSpec("reading", "module1");
     const item = {
       id: "q-1",

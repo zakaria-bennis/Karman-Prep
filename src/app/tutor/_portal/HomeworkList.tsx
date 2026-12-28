@@ -61,6 +61,7 @@ export function HomeworkList({
                 type="button"
                 className={t.x}
                 aria-label={`Take back ${r.title}`}
+                data-now
                 title="Take back"
                 disabled={busy === r.id}
                 onClick={async () => {

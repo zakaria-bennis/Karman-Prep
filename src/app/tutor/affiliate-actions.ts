@@ -14,6 +14,7 @@ import {
   cancelHomeworkSchema,
   removeStudentSchema,
 } from "@/lib/tutor-affiliate/schemas";
+import { AffiliateRefusal } from "@/lib/tutor-affiliate/types";
 import { regenerateAffiliateCode } from "@/lib/tutor-affiliate/service";
 import { tutorStripeCustomerId } from "@/lib/tutor-affiliate/plan-bridge";
 import { stripe } from "@/lib/integrations/stripe/client";
@@ -25,11 +26,11 @@ import {
 
 export type ActionResult = { ok: true; message?: string } | { ok: false; error: string };
 
+/** Only a sentence written for the tutor is repeated to them; anything else is logged. */
 function failure(error: unknown): ActionResult {
-  return {
-    ok: false,
-    error: error instanceof Error ? error.message : "Something went wrong. Please try again.",
-  };
+  if (error instanceof AffiliateRefusal) return { ok: false, error: error.message };
+  console.error("[tutor/affiliate]", error);
+  return { ok: false, error: "That didn't go through. Try again in a minute." };
 }
 
 export async function regenerateCodeAction(): Promise<ActionResult> {

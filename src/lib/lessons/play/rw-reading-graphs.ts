@@ -1,6 +1,17 @@
 import type { Figure } from "../figures";
 import type { Part } from "../steps";
 
+const libraries: Figure = {
+  kind: "data",
+  chart: "table",
+  head: ["Library", "2022", "2024"],
+  rows: [
+    ["Central", "41,000", "38,000"],
+    ["Eastside", "12,000", "19,000"],
+    ["Riverside", "9,000", "15,000"],
+  ],
+};
+
 const birds: Figure = {
   kind: "data",
   chart: "line",
@@ -44,28 +55,93 @@ const ponds: Figure = {
 
 const parts: Part[] = [
   {
-    id: "rw-reading-graphs-axes",
-    title: "Claim, then axes",
+    id: "rw-reading-graphs-claim",
+    title: "Claim first, then the figures",
     steps: [
       {
-        do: "choose",
-        say: "First match each line to **its name**.",
-        ask: "How many birds came to Feeder A in week 1?",
-        figure: birds,
-        options: ["$12$", "$20$", "$24$"],
-        right: 0,
-        no: [
-          null,
-          "That is where Feeder B starts. Check the names of the lines.",
-          "That is where Feeder A ends, in week 4.",
-        ],
-        why: "The right line, at the right week.",
+        do: "tap",
+        say: "Do not start with the table or the graph. Start with **the claim**.",
+        ask: "This claim has two parts. Tap the one about Central.",
+        text: "From 2022 to 2024, / both smaller branches became busier, / {even though the Central library lost visitors.}",
+        no: "Which piece names Central?",
+        why: "Two things to prove: the small ones went up, and Central went down.",
       },
       {
         do: "choose",
-        say: "Then compare the exact points **the claim names**.",
+        say: "Before you look, say what the figures **must show**.",
+        ask: "Both smaller branches became busier, even though Central lost visitors.",
+        options: [
+          "All three numbers go up.",
+          "Central has the highest number.",
+          "Two numbers go up, and Central's goes down.",
+        ],
+        right: 2,
+        no: [
+          "Central lost visitors, so Central's number has to fall.",
+          "The claim is about gaining and losing visitors, not about who has the most.",
+          null,
+        ],
+        why: "Now you know exactly which figures would prove the claim.",
+      },
+      {
+        do: "sort",
+        say: "Every one of these is **true**. That is not enough.",
+        ask: "Does it help to prove that both small branches got busier?",
+        bins: ["Helps", "Does not"],
+        cards: [
+          {
+            text: "Riverside rose from 9,000 to 15,000.",
+            bin: 0,
+            no: "Riverside is a small branch, and it got busier.",
+          },
+          {
+            text: "Central had the most visits in 2022.",
+            bin: 1,
+            no: "True, but it says nothing about getting busier.",
+          },
+          {
+            text: "Eastside rose from 12,000 to 19,000.",
+            bin: 0,
+            no: "Eastside is a small branch, and it got busier.",
+          },
+          {
+            text: "In 2024, Riverside had fewer visits than Eastside.",
+            bin: 1,
+            no: "True, but it compares the two. It does not show either one growing.",
+          },
+        ],
+        why: "Ask of each fact: if this were all I knew, would it show the claim?",
+      },
+      {
+        do: "choose",
+        say: "The best choice proves **every part**.",
+        ask: "Both small branches got busier, while Central lost visitors.",
+        figure: libraries,
+        options: [
+          "Eastside rose from 12,000 to 19,000.",
+          "Eastside and Riverside both rose, while Central fell from 41,000 to 38,000.",
+          "Central had more visits than the other two together.",
+        ],
+        right: 1,
+        no: [
+          "That is one small branch. Where are the other one and Central?",
+          null,
+          "True, but it shows no one gaining or losing.",
+        ],
+        why: "Both small ones and Central. Nothing in the claim is left out.",
+      },
+    ],
+  },
+  {
+    id: "rw-reading-graphs-axes",
+    title: "The points the claim names",
+    steps: [
+      {
+        do: "choose",
+        say: "On a graph, compare the exact points **the claim names**.",
         text: "Feeder A started with fewer birds than Feeder B but ended with more.",
         ask: "Which weeks do you need?",
+        figure: birds,
         options: ["Weeks 1 and 4", "Weeks 2 and 3", "Only week 4"],
         right: 0,
         no: [
@@ -74,37 +150,6 @@ const parts: Part[] = [
           "That shows how it ended. You need the start as well.",
         ],
         why: "Started is week 1. Ended is week 4. The middle does not matter.",
-      },
-    ],
-  },
-  {
-    id: "rw-reading-graphs-why",
-    title: "A graph never says why",
-    steps: [
-      {
-        do: "sort",
-        say: "A graph shows **what** happened. Not why, and not what comes next.",
-        ask: "Can this graph show it?",
-        bins: ["It can", "It cannot"],
-        cards: [
-          {
-            text: "Feeder A went from 12 birds to 24.",
-            bin: 0,
-            no: "Both numbers are on the graph.",
-          },
-          {
-            text: "Birds like seed better than suet.",
-            bin: 1,
-            no: "That is a reason. The graph only counts birds.",
-          },
-          {
-            text: "By week 4, Feeder A was ahead.",
-            bin: 0,
-            no: "24 against 14: it is on the graph.",
-          },
-          { text: "Next month, Feeder B will be empty.", bin: 1, no: "The graph stops at week 4." },
-        ],
-        why: "If it says because or will, the graph cannot back it up.",
       },
       {
         do: "choose",
@@ -127,23 +172,65 @@ const parts: Part[] = [
     ],
   },
   {
-    id: "rw-reading-graphs-bars-dots",
-    title: "Bars and dots",
+    id: "rw-reading-graphs-weaken",
+    title: "When the question says weaken",
     steps: [
       {
         do: "choose",
-        say: "With bars, the key tells you **whose bar** is whose.",
-        ask: "How many teens came on Friday?",
-        figure: visits,
-        options: ["$45$", "$40$", "$60$"],
+        say: "To **weaken** a claim, find the figures that go against the claim.",
+        text: "A student claims that both feeders lost birds from week 1 to week 4.",
+        ask: "Which data weaken the student's claim?",
+        figure: birds,
+        options: [
+          "Feeder B fell from 20 birds to 14.",
+          "Feeder A rose from 12 birds to 24.",
+          "In week 2, Feeder B had 19 birds.",
+        ],
         right: 1,
         no: [
-          "That is the adults' bar on Friday. Match the color to the key.",
+          "Feeder B did lose birds, so that fits the claim.",
           null,
-          "That is the teens' bar, but on Saturday.",
+          "One week cannot show a loss or a gain.",
         ],
-        why: "The right color, over the right day.",
+        why: "The claim says both feeders. One feeder that gained birds goes against the claim.",
       },
+    ],
+  },
+  {
+    id: "rw-reading-graphs-why",
+    title: "A graph never says why",
+    steps: [
+      {
+        do: "sort",
+        say: "A graph shows **what** happened. Not why, and not what comes next.",
+        ask: "Feeder A went from 12 birds to 24, and Feeder B from 20 to 14. Can the graph show it?",
+        bins: ["It can", "It cannot"],
+        cards: [
+          {
+            text: "Feeder A doubled its number of birds.",
+            bin: 0,
+            no: "From 12 to 24 is twice as many, and both numbers are on the graph.",
+          },
+          {
+            text: "Birds like seed better than suet.",
+            bin: 1,
+            no: "That is a reason. The graph only counts birds.",
+          },
+          {
+            text: "By week 4, Feeder A was ahead.",
+            bin: 0,
+            no: "24 against 14: it is on the graph.",
+          },
+          { text: "Next month, Feeder B will be empty.", bin: 1, no: "The graph stops at week 4." },
+        ],
+        why: "If it says because or will, the graph cannot back it up.",
+      },
+    ],
+  },
+  {
+    id: "rw-reading-graphs-bars-dots",
+    title: "Only, most and tend to",
+    steps: [
       {
         do: "choose",
         say: "Words like **only** and **most** reach past one bar.",

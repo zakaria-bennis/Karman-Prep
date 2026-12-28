@@ -18,18 +18,20 @@ export const isLastQuestion = (
 
 export function PrimaryAction({
   checking,
+  submitting = false,
   unit = "section",
   grading,
   graded,
   answer,
   holding,
   last,
-  finishLabel = "Finish",
   onSubmitSection,
   onSubmit,
   onNext,
 }: {
   checking: boolean;
+  /** The section is on its way to the server: Submit says it is working and ignores presses. */
+  submitting?: boolean;
   /** What is being submitted: a section, an exam's module, a time trial's round. */
   unit?: "section" | "module" | "round";
   grading: "instant" | "end" | "locked";
@@ -38,7 +40,6 @@ export function PrimaryAction({
   answer: string | null;
   holding: boolean;
   last: boolean;
-  finishLabel?: string;
   onSubmitSection(): void;
   /** A host that grades on the server hands back its promise, and the button waits on it. */
   onSubmit(answer: string): void | false | null | Promise<void>;
@@ -55,7 +56,14 @@ export function PrimaryAction({
   };
   if (checking)
     return (
-      <button type="button" className={styles.primary} onClick={onSubmitSection}>
+      <button
+        type="button"
+        className={styles.primary}
+        aria-disabled={submitting || undefined}
+        data-busy={submitting || undefined}
+        aria-busy={submitting || undefined}
+        onClick={() => !submitting && onSubmitSection()}
+      >
         Submit {unit}
         <ChevronIcon />
       </button>
@@ -85,7 +93,7 @@ export function PrimaryAction({
       aria-disabled={holding || undefined}
       onClick={() => !holding && onNext()}
     >
-      {last ? (grading === "end" ? "Review" : finishLabel) : "Next"}
+      {last ? (grading === "end" ? "Review" : "Finish") : "Next"}
       <ChevronIcon />
     </button>
   );

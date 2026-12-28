@@ -23,7 +23,9 @@ const sitting = (id: string, at: string, reading: number, math: number) => ({
 const run = (kind: string, at: string, total: number) => ({
   kind,
   completed_at: at,
-  result: { right: 50, total: 90, predicted: { total, reading: total / 2, math: total / 2 } },
+  right: 50,
+  total: 90,
+  predicted: { total, reading: total / 2, math: total / 2 },
 });
 const none: ScoreRows = { runs: [], sittings: [], diagnostics: [] };
 const of = (rows: Partial<ScoreRows>) => predictionOf(scoredExams({ ...none, ...rows }), NOW);

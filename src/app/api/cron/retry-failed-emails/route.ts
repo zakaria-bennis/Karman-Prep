@@ -33,7 +33,7 @@ import {
   sendBookingConfirmation,
   sendBookingReschedule,
 } from "@/lib/integrations/resend/booking-emails";
-import { updateBooking } from "@/lib/supabase/queries/bookings";
+import { findBookingById, updateBooking } from "@/lib/supabase/queries/bookings";
 import { withCronInstrumentation } from "@/lib/observability/cron";
 import { fromOurCron } from "@/lib/security/cron-secret";
 import { runDailyParentEmailsNow } from "@/lib/parent/daily-email-cron";
@@ -75,6 +75,14 @@ export const POST = withCronInstrumentation("retry-failed-emails", async (req: R
   return NextResponse.json(counts);
 });
 
+/** Whether the session an email names is still booked at the time it gives. One canceled or moved while
+ *  the email waited is not told of: the cancel or the move has an email of its own, so this one is done. */
+async function stillBookedAt(bookingId: string | null, start: Date): Promise<boolean> {
+  if (!bookingId) return true;
+  const booking = await findBookingById(bookingId);
+  return booking?.status === "scheduled" && Date.parse(booking.scheduled_start) === start.getTime();
+}
+
 async function retryFailedEmails() {
   const pending = await listPendingFailedEmails(BATCH_SIZE);
   if (pending.length === 0) return { processed: 0, succeeded: 0, failed: 0, gaveUp: 0 };
@@ -90,6 +98,7 @@ async function retryFailedEmails() {
           const args = deserializeEmailArgs(row.payload, ["start", "end"]) as unknown as Parameters<
             typeof sendBookingConfirmation
           >[0];
+          if (!(await stillBookedAt(row.booking_id, args.start))) break;
           await sendBookingConfirmation(args);
           if (row.booking_id) {
             await updateBooking(row.booking_id, { confirmation_email_sent: true });
@@ -112,6 +121,7 @@ async function retryFailedEmails() {
             "end",
             "oldStart",
           ]) as unknown as Parameters<typeof sendBookingReschedule>[0];
+          if (!(await stillBookedAt(row.booking_id, args.start))) break;
           await sendBookingReschedule(args);
           // No *_email_sent flag on bookings for reschedule — the
           // webhook's start-time freshness check handles dedupe.

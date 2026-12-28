@@ -1,0 +1,122 @@
+// A student's sessions, classes and workshops when a read fails: the Schedule says it didn't load, never "Nothing
+// booked", every hour free or "Matching you with a tutor", and a missing class is told on Homework. And the Join link
+// of a session with no meeting of its own: the tutor's personal one, as the tutor and the parent have it.
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { MADE_UP, memoryStudent } from "@/test/memory-student";
+import { taughtStudent } from "@/test/memory-student-taught";
+import { memorySupabase } from "@/test/memory-supabase";
+
+const state = vi.hoisted(() => ({ db: null as unknown as { client: unknown } }));
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/integrations/stripe/client", () => ({ stripe: {} }));
+vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => state.db.client }));
+vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined }) }));
+
+import { studentContextFor } from "@/lib/student/context";
+import { loadPortalData } from "./load";
+
+const now = Date.now();
+const iso = (hours: number) => new Date(now + hours * 3_600_000).toISOString();
+const LINK = "https://zoom.example/my/room";
+
+/** A Private or a Cohort student with something booked, a workshop saved, and a tutor with a Zoom link of their own. */
+function student(plan: "private-10" | "cohort") {
+  const base =
+    plan === "cohort" ? taughtStudent("cohort", now) : memoryStudent({ nowMs: now, plan });
+  const tutor = plan === "cohort" ? (base.tutor_assignments[0].tutor_user_id as string) : "tutor-1";
+  const slot = {
+    tutor_id: tutor,
+    scheduled_start: iso(5),
+    scheduled_end: iso(6),
+    status: "scheduled",
+    zoom_join_url: null,
+  };
+  return {
+    ...base,
+    users:
+      plan === "cohort"
+        ? base.users
+        : [...base.users, { id: tutor, clerk_id: "c_tutor", role: "tutor", first_name: "Tutor" }],
+    tutor_assignments: [
+      { id: "a1", student_user_id: MADE_UP.userId, tutor_user_id: tutor, ended_at: null },
+    ],
+    tutor_settings: [{ tutor_user_id: tutor, zoom_link: LINK }],
+    bookings:
+      plan === "cohort"
+        ? []
+        : [
+            {
+              ...slot,
+              id: "b1",
+              student_id: MADE_UP.userId,
+              plan_tier: "private",
+              reschedule_count: 0,
+              credit_forfeited: false,
+              created_at: iso(-50),
+            },
+          ],
+    sessions:
+      plan === "cohort" ? [{ ...slot, id: "s1", cohort_id: base.cohorts[0].id as string }] : [],
+    live_events: [
+      {
+        id: "w1",
+        kind: "workshop",
+        title: "Mental math",
+        host_user_id: null,
+        starts_at: iso(48),
+        ends_at: iso(49),
+        join_url: null,
+        cancelled_at: null,
+      },
+    ],
+    live_event_rsvps: [{ event_id: "w1", user_id: MADE_UP.userId }],
+  };
+}
+
+async function open(plan: "private-10" | "cohort", down: string | null = null, times = Infinity) {
+  let failed = 0;
+  state.db = memorySupabase(student(plan), {
+    fails: (table) => table === down && failed++ < times,
+  });
+  const ctx = (await studentContextFor(MADE_UP.clerkId))!;
+  return loadPortalData(ctx, undefined, { sittings: "none" });
+}
+
+beforeEach(() => void vi.spyOn(console, "error").mockImplementation(() => undefined));
+afterEach(() => void vi.restoreAllMocks());
+
+it("a Private session with no meeting of its own joins on the tutor's own link, on Homework too", async () => {
+  const data = await open("private-10");
+  expect(data.schedule?.account.sessions[0].joinUrl).toBe(LINK);
+  expect(data.schedule?.tutor?.clerkId).toBe("c_tutor");
+  expect(data.homework?.classes[0].joinUrl).toBe(LINK);
+  expect(data.homework?.failed).toBe(false);
+  expect(data.unread).toBeUndefined();
+});
+
+it("a class with no meeting of its own does too", async () => {
+  expect((await open("cohort")).homework?.classes[0].joinUrl).toBe(LINK);
+});
+
+it.each(["bookings", "tutor_assignments"])(
+  "the Schedule is not drawn from a failed read of %s",
+  async (table) => {
+    const data = await open("private-10", table);
+    expect(data.schedule).toBeNull();
+    expect(data.unread).toContain("schedule");
+    // and the rest of the page still opens
+    expect(data.workshops).toHaveLength(1);
+  }
+);
+
+it("a class that could not be read is told on Homework, and the workshops still show", async () => {
+  const data = await open("cohort", "sessions");
+  expect(data.homework?.failed).toBe(true);
+  expect(data.unread).toContain("homework");
+  expect(data.workshops[0].saved).toBe(true);
+});
+
+it("a saved spot is read once more when it fails, and is never told as not saved", async () => {
+  expect((await open("cohort", "live_event_rsvps", 1)).workshops[0].saved).toBe(true);
+  expect((await open("cohort", "live_event_rsvps")).workshops[0].saved).toBeNull();
+});

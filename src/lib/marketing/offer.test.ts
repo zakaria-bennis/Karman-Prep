@@ -6,6 +6,7 @@ import {
   guaranteedGain,
   guaranteeMax,
   QUESTION_BANK,
+  TERMS_EFFECTIVE,
 } from "./offer";
 
 describe("the tiered guarantee", () => {
@@ -61,5 +62,12 @@ describe("the tiered guarantee", () => {
 describe("the skill count", () => {
   it("is the portal's list of skills", () => {
     expect(QUESTION_BANK.skills).toBe(SKILLS72.length);
+  });
+});
+
+describe("the Terms' own date", () => {
+  it("is the day the free month replaced money back on Pro, not an earlier one", () => {
+    // kept on every payment as the version the buyer agreed to (stripe/client.ts)
+    expect(Date.parse(TERMS_EFFECTIVE)).toBeGreaterThanOrEqual(Date.parse("December 28, 2026"));
   });
 });

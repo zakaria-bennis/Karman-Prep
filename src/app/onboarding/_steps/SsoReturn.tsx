@@ -8,6 +8,7 @@ import { LEVEL_CHECK } from "@/components/level-check/ahead";
 import { useSsoReturn } from "@/components/auth/use-sso-return";
 import { Guide } from "./Guide";
 import { ReadyStep } from "./ReadyStep";
+import { StepFrame } from "./StepFrame";
 import { ACCOUNT_SAVED, FINDER, GO_NEXT } from "./shared";
 
 /** Should nothing answer at all (no connection), the plan-finder is opened again after this long, with
@@ -60,12 +61,10 @@ export function SsoReturn() {
     document.dispatchEvent(new CustomEvent("karman:fly", { detail: 1 }));
   }, []);
   return (
-    <div className="ob">
-      <div className="ob-in">
-        {made ? <ReadyStep /> : <Guide say={FINDER.account.returning} />}
-        {/* where Clerk draws its bot check, should it ever be switched on */}
-        <div id="clerk-captcha" />
-      </div>
-    </div>
+    <StepFrame>
+      {made ? <ReadyStep /> : <Guide say={FINDER.account.returning} />}
+      {/* where Clerk draws its bot check, should it ever be switched on */}
+      <div id="clerk-captcha" />
+    </StepFrame>
   );
 }

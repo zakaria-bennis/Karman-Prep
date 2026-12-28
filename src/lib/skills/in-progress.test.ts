@@ -6,8 +6,8 @@ import { SKILLS72 } from "./ids72";
 import { level72, tried72 } from "./level72";
 
 const NOW = Date.parse("2026-12-25T18:00:00Z");
-const skill = SKILLS72.find((s) => (BRIDGE[s.name] ?? []).length > 0)!;
-const sub = BRIDGE[skill.name][0];
+const skill = SKILLS72.find((s) => (BRIDGE[s.id] ?? []).length > 0)!;
+const sub = BRIDGE[skill.id][0];
 
 /** Where the skill stands after these answers ("1" right, "0" wrong), one a minute, with no level saved. */
 const after = (pattern: string) => {

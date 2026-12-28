@@ -3,6 +3,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import shell from "@/app/dashboard/student/_portal/shell.module.css";
 import { outOf } from "@/components/portal-kit/format";
+import { PageBar } from "@/components/portal-kit/PageBar";
 import { Way } from "./Way";
 import s from "./school.module.css";
 
@@ -18,17 +19,7 @@ export function Head({
   return (
     <header className={s.head}>
       {back ? (
-        <div className={shell.where}>
-          <Way href={back.href} className={shell.whereBack} label={`Back to ${back.label}`}>
-            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-              <path d="M14.500 6.500L9 12l5.500 5.500" />
-            </svg>
-          </Way>
-          <div className={shell.whereText}>
-            <small>{back.label}</small>
-            <h1 className={shell.title}>{title}</h1>
-          </div>
-        </div>
+        <PageBar from={back.label} href={back.href} via={Way} name={title} whole />
       ) : (
         <h1 className={shell.title}>{title}</h1>
       )}

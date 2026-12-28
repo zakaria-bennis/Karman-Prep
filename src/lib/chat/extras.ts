@@ -122,6 +122,43 @@ export async function pairOf(
   return { ok: true, ...taught };
 }
 
+/** Which of these people this person reviews in chat, and so is shown a message of theirs that was
+ *  stopped or is held: a tutor their own students, in a class or in Private; an admin everyone; anyone
+ *  else nobody. A tutor who has left has no tutor's role, and reviews nobody. */
+export async function reviewedBy(
+  caller: { id: string; role: string | null },
+  others: string[]
+): Promise<Set<string>> {
+  if (caller.role === "admin") return new Set(others);
+  if (caller.role !== "tutor" || others.length === 0) return new Set();
+  const supa = createAdminClient();
+  const [own, taught] = await Promise.all([
+    supa
+      .from("tutor_assignments")
+      .select("student_user_id")
+      .eq("tutor_user_id", caller.id)
+      .is("ended_at", null)
+      .in("student_user_id", others),
+    supa.from("cohorts").select("id").eq("tutor_user_id", caller.id),
+  ]);
+  if (own.error) throw own.error;
+  if (taught.error) throw taught.error;
+  const classes = (taught.data ?? []).map((c) => c.id);
+  const members = classes.length
+    ? await supa
+        .from("cohort_members")
+        .select("user_id")
+        .in("cohort_id", classes)
+        .is("left_at", null)
+        .in("user_id", others)
+    : { data: [], error: null };
+  if (members.error) throw members.error;
+  return new Set([
+    ...(own.data ?? []).map((r) => r.student_user_id),
+    ...(members.data ?? []).map((r) => r.user_id),
+  ]);
+}
+
 /** How long after the last sign of someone they still count as here, and as typing. */
 export const HERE_MS = 90_000;
 export const TYPING_MS = 7_000;

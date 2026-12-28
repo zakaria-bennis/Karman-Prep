@@ -12,8 +12,11 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { safeAuth as auth } from "@/lib/auth/dev-auth";
+import { reviewedBy } from "@/lib/chat/extras";
 import { createAdminClient } from "@/lib/supabase/server";
+import { fetchUserIdAndRole } from "@/lib/supabase/queries/admin";
 import { getUserUuidByClerkId } from "@/lib/supabase/queries/bookings";
+import type { ModerationStatus } from "@/lib/supabase/queries/chat";
 import { readDmBodySchema } from "../../schemas";
 
 export async function POST(req: NextRequest) {
@@ -29,18 +32,25 @@ export async function POST(req: NextRequest) {
   }
   const body = parsed.data;
 
-  const callerUuid = await getUserUuidByClerkId(userId);
-  const otherUuid = await getUserUuidByClerkId(body.withClerkId);
-  if (!callerUuid || !otherUuid) {
+  const [caller, otherUuid] = await Promise.all([
+    fetchUserIdAndRole(userId),
+    getUserUuidByClerkId(body.withClerkId),
+  ]);
+  if (!caller || !otherUuid) {
     return NextResponse.json({ error: "User profile not found" }, { status: 404 });
   }
 
+  // one held for review has not been shown to them: it stays unread, and arrives as new once let through
+  const shown: ModerationStatus[] = (await reviewedBy(caller, [otherUuid])).has(otherUuid)
+    ? ["approved", "pending", "flagged", "rejected"]
+    : ["approved", "pending"];
   const supa = createAdminClient();
   const { error, count } = await supa
     .from("direct_messages")
     .update({ read_at: new Date().toISOString() }, { count: "exact" })
     .eq("sender_id", otherUuid)
-    .eq("recipient_id", callerUuid)
+    .eq("recipient_id", caller.id)
+    .in("moderation_status", shown)
     .is("read_at", null);
 
   if (error) {

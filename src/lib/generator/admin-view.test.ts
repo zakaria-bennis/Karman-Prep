@@ -13,6 +13,12 @@ vi.mock("server-only", () => ({}));
 vi.mock("@/lib/auth/admin-guard", () => ({
   adminOrNull: async () => (admin.is ? { id: "user_invented_admin" } : null),
 }));
+vi.mock("@/lib/auth/dev-auth", () => ({
+  safeAuth: async () => ({ userId: "user_invented_admin" }),
+}));
+vi.mock("@/lib/student/account", () => ({
+  accountRow: async () => ({ role: admin.is ? "admin" : "student" }),
+}));
 vi.mock("@/lib/supabase/server", () => ({
   createAdminClient: () => ({
     from: () => ({

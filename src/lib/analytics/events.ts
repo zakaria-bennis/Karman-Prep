@@ -15,7 +15,6 @@ export {
   ANALYTICS_RETENTION_MONTHS,
   MAX_BATCH,
   MAX_BODY_BYTES,
-  SESSION_EVENTS_PER_MINUTE,
   featureOf,
   normalizePath,
   surfaceOf,

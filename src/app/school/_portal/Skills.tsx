@@ -1,6 +1,6 @@
 "use client";
 /*
- * The class on the 72 skills, as the students' own Library colors them: a square for each skill, at the
+ * The class on the skills, as the students' own Library colors them: a square for each skill, at the
  * level most of the class is at (classLevel.ts), a line of them for each Domain. A Domain opens in
  * place to its skills, the weakest first, each with how many are still learning it and one press to
  * assign it.

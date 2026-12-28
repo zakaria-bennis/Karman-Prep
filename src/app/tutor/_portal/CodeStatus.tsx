@@ -28,7 +28,7 @@ import type { StudentView } from "@/lib/tutor-portal/types";
 import { SKILLS72 } from "@/lib/skills/ids72";
 import { actionAssign } from "./actions";
 import { actionKeepCodeStatus, actionSendCodeStatus } from "./code-status-actions";
-import { actionOwnStatus } from "./own-session-actions";
+import { askOwnStatus } from "./askStatus";
 import { dayIn, useTutor } from "./tutorData";
 import st from "./statuses.module.css";
 import s from "./student.module.css";
@@ -163,7 +163,7 @@ export function CodeStatus({
   useEffect(() => {
     if (!asking || !held) return;
     let live = true;
-    void actionOwnStatus({ sessionId: held.id })
+    void askOwnStatus({ sessionId: held.id })
       .catch(() => null)
       .then((r) => {
         if (!live) return;
@@ -201,6 +201,8 @@ export function CodeStatus({
 
   const send = async () => {
     if (!draft) return;
+    // what is on the screen is what goes: a transcript that comes later changes nothing
+    setAsking(false);
     setBusy(true);
     if (await assign()) {
       const r = await actionSendCodeStatus({
@@ -220,6 +222,7 @@ export function CodeStatus({
 
   const byHand = async (how: "copy" | "mail") => {
     if (!draft) return;
+    setAsking(false);
     setBusy(true);
     if (await assign()) {
       const went =

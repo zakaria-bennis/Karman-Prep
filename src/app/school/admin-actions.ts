@@ -187,13 +187,14 @@ export async function handClass(input: z.input<typeof handSchema>): Promise<Resu
 export async function startRenewal(): Promise<Result> {
   const ctx = await adminContext();
   if (typeof ctx === "string") return fail(ctx);
-  let url: string;
+  let url: string | null;
   try {
     url = await renewalCheckoutUrl(ctx);
   } catch (error) {
     console.error("[school] renewal checkout failed", error);
     return fail("Stripe could not open checkout. Try again in a minute.");
   }
+  if (!url) return fail("Your renewal is already set up. Reload this page to see it.");
   redirect(url);
 }
 

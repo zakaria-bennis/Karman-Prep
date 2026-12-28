@@ -28,7 +28,7 @@ const TOUR: readonly Stop[] = [
   {
     id: "library",
     title: LABEL.library,
-    say: "Practice every SAT skill here, then take a full-length exam when you're ready.",
+    say: "Practice every SAT skill here, then take a full‑length exam when you're ready.",
     target: menuItem("library"),
     missing: "center",
   },

@@ -18,7 +18,9 @@ vi.mock("@/lib/supabase/server", async () => {
   const db = memorySupabase({}).client;
   return { createAdminClient: () => db };
 });
-vi.mock("@/lib/play/server/student-id", () => ({ studentId: async () => "synthetic_a" }));
+vi.mock("@/lib/play/server/student-id", () => ({
+  starting: async () => ({ id: "synthetic_a", allowed: Promise.resolve() }),
+}));
 vi.mock("@/lib/student/skill-levels-server", async (real) => ({
   ...(await real<typeof import("@/lib/student/skill-levels-server")>()),
   startAnswerReads: m.started,

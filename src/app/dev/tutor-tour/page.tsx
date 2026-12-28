@@ -25,6 +25,8 @@ const Params = z.object({
   tour: z.enum(["new", "offered", "done"]).default("new"),
   sample: z.literal("1").optional(),
   after: z.literal("1").optional(),
+  // the moment the made-up roster stands at, for pictures (scripts/dev/tutor-page-shots.mjs)
+  now: z.coerce.number().int().positive().optional(),
 });
 
 export default async function TutorTourDevPage({
@@ -35,7 +37,7 @@ export default async function TutorTourDevPage({
   if (process.env.NODE_ENV === "production") notFound();
   const p = Params.safeParse(await searchParams);
   if (!p.success) notFound();
-  if (p.data.sample) return <SamplePortal now={Date.now()} after={!!p.data.after} />;
+  if (p.data.sample) return <SamplePortal now={p.data.now ?? Date.now()} after={!!p.data.after} />;
   const staff = p.data.kind === "staff";
   const data: TutorData = {
     kind: p.data.kind,

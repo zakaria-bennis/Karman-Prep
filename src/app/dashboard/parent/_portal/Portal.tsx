@@ -21,8 +21,10 @@ import {
 } from "react";
 import "@/components/portal/portal.css";
 import "@/components/portal/portal-lit.css";
+import { EarlyTaps } from "@/components/portal-kit/EarlyTaps";
 import PortalPlace from "@/components/portal/PortalPlace";
 import { portalFontVars } from "@/components/portal/fonts";
+import { PageBar } from "@/components/portal-kit/PageBar";
 import shell from "@/app/dashboard/student/_portal/shell.module.css";
 import { AccountMenu } from "@/app/dashboard/student/_portal/More";
 import { useKeptMode, useRailNow } from "@/app/dashboard/student/_portal/useShellEffects";
@@ -86,7 +88,10 @@ export default function Portal({
   // on a desktop the profile at the foot of the rail opens Account, so the rail has no row for it
   const formOf = (form: NavForm) => {
     const items = form === "rail" ? railOf(child).filter((p) => p !== "account") : barOf(child);
-    return { items, at: items.indexOf(page) };
+    // a page the menu has no place for (a day, a taught family's Guarantee on a phone) is opened from
+    // Home, so Home stays lit; the rail's Account is the profile at its foot
+    const under = items.includes(page) || page === "account" ? page : "home";
+    return { items, at: items.indexOf(under) };
   };
   // the form the scripts drive: the rail, also while the screen is not known
   const { items, at } = formOf(railNow === false ? "bar" : "rail");
@@ -242,6 +247,7 @@ export default function Portal({
         style={{ "--frost-k": 0.7 } as CSSProperties}
       >
         <KeptModeScript />
+        <EarlyTaps />
         <PortalPlace />
 
         <motion.nav
@@ -278,7 +284,7 @@ export default function Portal({
                     <motion.button
                       type="button"
                       className={shell.item}
-                      aria-current={item === page ? "page" : undefined}
+                      aria-current={item === page ? "page" : item === items[at] || undefined}
                       aria-label={
                         item === "account"
                           ? `${who}, account`
@@ -292,7 +298,7 @@ export default function Portal({
                     >
                       <motion.span
                         className={shell.art}
-                        animate={{ scale: item === page ? 1.12 : 1 }}
+                        animate={{ scale: item === items[at] ? 1.12 : 1 }}
                         transition={still ? STILL : POP}
                       >
                         {item === "account" ? (
@@ -354,20 +360,12 @@ export default function Portal({
           <div className={`${shell.crumbs} ${styles.crumbs}`}>
             {child && page === "home" ? (
               <ChildSwitch onPick={pickChild} />
+            ) : child && page === "day" ? (
+              <PageBar from="Home" onBack={() => go("home")} name={LABEL.day} />
             ) : (
-              <>
-                {page === "day" && (
-                  <button type="button" className={shell.back} onClick={() => go("home")}>
-                    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-                      <path d="M14.500 6.500L9 12l5.500 5.500" />
-                    </svg>
-                    Home
-                  </button>
-                )}
-                <h1 className={shell.title} key={page}>
-                  {child || page === "account" ? LABEL[page] : "Welcome"}
-                </h1>
-              </>
+              <h1 className={shell.title} key={page}>
+                {child || page === "account" ? LABEL[page] : "Welcome"}
+              </h1>
             )}
             {child && page !== "home" && data.children.length > 1 && (
               <span className={styles.whose}>{child.firstName}</span>

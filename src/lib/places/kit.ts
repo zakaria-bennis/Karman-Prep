@@ -72,14 +72,38 @@ export function makeRenderer(
 /** True where the browser only pretends to have a graphics card and draws on the main processor instead (an
  *  old computer, a remote desktop): seconds a picture. The browser's own switch for this
  *  (failIfMajorPerformanceCaveat) lets Chrome's imitation through (measured 2026-12-23), so ask its name. */
-function imitation(renderer: WebGLRenderer): boolean {
+export function imitation(renderer: WebGLRenderer): boolean {
   const gl = renderer.getContext();
   const names = gl.getExtension("WEBGL_debug_renderer_info");
   const name = String(gl.getParameter(names ? names.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
   return /swiftshader|llvmpipe|softpipe|software|basic render/i.test(name);
 }
 
-export async function picture(src: string): Promise<HTMLImageElement> {
+/** A picture ready for a texture. */
+export type Picture = ImageBitmap | HTMLImageElement;
+
+/** The file of each picture that was unpacked off the page, for a graphics card that asks again (texture). */
+const files = new WeakMap<Picture, Blob>();
+
+/** Fetches a picture and unpacks it away from the page. (Unpacked as the graphics card took it, the four large ones of
+ *  a place held a slow phone for 0.7 s on every page; 2026-12-26.) */
+export async function picture(src: string): Promise<Picture> {
+  if (typeof createImageBitmap === "function") {
+    const got = await fetch(src);
+    if (!got.ok) throw new Error(`${src} is missing`);
+    const file = await got.blob();
+    try {
+      // its numbers as they are written: nothing is multiplied by the alpha, or turned into the screen's colours
+      const bitmap = await createImageBitmap(file, {
+        premultiplyAlpha: "none",
+        colorSpaceConversion: "none",
+      });
+      files.set(bitmap, file);
+      return bitmap;
+    } catch {
+      // a browser that cannot: the ordinary way
+    }
+  }
   const img = new Image();
   img.src = src;
   await img.decode();
@@ -87,8 +111,21 @@ export async function picture(src: string): Promise<HTMLImageElement> {
 }
 
 /** A picture as plain numbers for a shader, not as colours to convert. */
-export function texture(img: HTMLImageElement, repeats = false): Texture {
-  const t = new Texture(img);
+export function texture(img: Picture, repeats = false): Texture {
+  const t = new Texture(img as HTMLImageElement);
+  const file = files.get(img);
+  if (file)
+    // on the card, the unpacked picture has no more use, and is a phone's memory. The file itself stays: a card that was
+    // taken away and given back asks for everything again
+    t.onUpdate = () => {
+      t.onUpdate = null;
+      const again = new Image();
+      const url = URL.createObjectURL(file);
+      again.src = url;
+      t.image = again;
+      t.addEventListener("dispose", () => URL.revokeObjectURL(url));
+      (img as ImageBitmap).close();
+    };
   t.flipY = false;
   t.colorSpace = NoColorSpace;
   t.wrapS = t.wrapT = repeats ? RepeatWrapping : ClampToEdgeWrapping;

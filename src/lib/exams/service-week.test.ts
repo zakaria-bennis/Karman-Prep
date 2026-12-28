@@ -93,7 +93,14 @@ beforeEach(() => {
     items: whole(),
   }));
   store.formBuiltAt.mockResolvedValue("2026-12-06T10:00:00Z");
-  store.insertSitting.mockResolvedValue("sitting-new");
+  store.insertSitting.mockImplementation(async (made) => ({
+    id: "sitting-new",
+    studentId: made.studentId,
+    form: made.form,
+    plan: made.plan,
+    completedAt: null,
+    result: null,
+  }));
   store.findSitting.mockResolvedValue(null);
   questions.unservableIds.mockResolvedValue([]);
 });

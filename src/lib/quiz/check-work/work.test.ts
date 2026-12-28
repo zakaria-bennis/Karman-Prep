@@ -8,11 +8,13 @@ const h = vi.hoisted(() => ({
   take: vi.fn(),
   alert: vi.fn(async () => {}),
   on: true,
+  room: true,
   keep: vi.fn(async (..._: unknown[]) => {}),
   takeBack: vi.fn(async (..._: unknown[]) => {}),
 }));
 vi.mock("@/lib/ai/switches", () => ({ aiOn: async () => h.on }));
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/ai/ledger", () => ({ withinCap: async () => h.room }));
 vi.mock("@/lib/question-ask/ask", () => ({
   answeredBy: async () => h.given,
   skillAndStudent: async () => ({ skillId: "m-linear-equations-one-variable", userId: "u" }),
@@ -23,7 +25,7 @@ vi.mock("@/lib/student-memory/store", () => ({
   takeBack: h.takeBack,
 }));
 vi.mock("@/lib/question-ask/limit", () => ({
-  takeAsk: async (...a: unknown[]) => {
+  takePaid: async (...a: unknown[]) => {
     h.take(...a);
     return h.taken;
   },
@@ -137,7 +139,12 @@ describe("checkStudentWork", () => {
     const giveBack = vi.fn();
     h.taken = { ok: true, left: 1, giveBack };
     expect(await checkStudentWork("s", work, async () => null)).toMatchObject({ unread: "error" });
-    expect(giveBack).toHaveBeenCalledOnce();
+    // past the day's spending: trying again would not help, and it is not counted either
+    h.room = false;
+    const rests = await checkStudentWork("s", work, async () => null);
+    h.room = true;
+    expect(rests).toMatchObject({ unread: "away", found: { pieces: [{ is: "right" }] } });
+    expect(giveBack).toHaveBeenCalledTimes(2);
     expect(h.take).toHaveBeenLastCalledWith("work:s", expect.any(Number));
   });
 

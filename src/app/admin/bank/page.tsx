@@ -13,7 +13,6 @@ import {
   loadBankCounts,
   shortfall,
 } from "@/lib/admin/portal/bank";
-import { skill72 } from "@/lib/skills/ids72";
 import SearchBox from "../_portal/SearchBox";
 import BankTabs from "./BankTabs";
 import {
@@ -32,6 +31,7 @@ import {
   ui,
 } from "../_portal/ui";
 import t from "./bank.module.css";
+import { SKILLS72, skill72 } from "@/lib/skills/ids72";
 
 export const metadata: Metadata = { title: "Questions | Karman admin" };
 export const dynamic = "force-dynamic";
@@ -102,9 +102,9 @@ export default async function BankPage({
           />
           <Figure
             label="Skills at 210"
-            value={outOf(atTarget, 72)}
+            value={outOf(atTarget, SKILLS72.length)}
             note={`${allLevels} with 30 at every level`}
-            tone={atTarget === 72 ? "good" : undefined}
+            tone={atTarget === SKILLS72.length ? "good" : undefined}
           />
           <Figure label="Still needed" value={show(needed)} note="To reach 30 at every level" />
           <Figure

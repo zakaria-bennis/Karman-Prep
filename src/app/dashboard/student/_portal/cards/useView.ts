@@ -20,6 +20,20 @@ const listen = (changed: () => void) => {
   return () => void heard.delete(changed);
 };
 
+const SHORT = "(max-height: 480px)";
+const onShort = (changed: () => void) => {
+  const m = window.matchMedia?.(SHORT);
+  m?.addEventListener("change", changed);
+  return () => m?.removeEventListener("change", changed);
+};
+/** The screen is too low for the ring, as a phone on its side is. */
+export const useShort = () =>
+  useSyncExternalStore(
+    onShort,
+    () => window.matchMedia?.(SHORT).matches ?? false,
+    () => false
+  );
+
 export function useView(): [View, (view: View) => void] {
   const view = useSyncExternalStore(listen, read, () => "3D" as const);
   const set = useCallback((to: View) => {

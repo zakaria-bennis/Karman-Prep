@@ -2,21 +2,18 @@ import type { LessonChecks } from "./types";
 
 const { PI } = Math;
 
+// Solved blind from the questions alone.
 const checks: LessonChecks = {
   quiz: [
-    15 + 11 + 6 + 5 + (15 - 6) + (11 - 5),
-    { text: "List the outside edges" },
-    // 10 + 10 + 4 + half of 2 * pi * 2: the covered 4 cm side is not on the outside
-    { text: "Lena counted the side the half circle covers" },
-    { text: "How much carpet is needed to cover a rectangular floor?" },
-    // a corner square cut keeps the outline's length: 2 * (18 + 10)
-    18 + 10 + (18 - 4) + 4 + 4 + (10 - 4),
+    15 + 11 + 6 + 5 + (15 - 6) + (11 - 5), // the two unnamed walls are 9 and 6
+    { index: 0 }, // the 6-meter sides are inside the shape, not on its edge
+    { index: 2 }, // 10 + 4 + 10 and a half circle of radius 2: 24 + 2pi
+    { text: "carpet" }, // covering is area; the other three go around
+    18 + 10 + (18 - 4) + (10 - 4) + 4 + 4, // the cut swaps two 4s for two 4s
   ],
-  // check-ins, worked out blind from the questions alone: [check-in, twin] per example
   tries: [
-    // rectangle plus half a circle on its top side; an L's fence equals its bounding rectangle's
-    [12 * 7 + (PI * 6 ** 2) / 2, 4 * 9 + (PI * 2 ** 2) / 2],
-    [2 * (10 + 8), 2 * (14 + 10)],
+    [12 * 7 + (PI * (12 / 2) ** 2) / 2, 4 * 9 + (PI * (4 / 2) ** 2) / 2],
+    [10 + 8 + 4 + 3 + (10 - 4) + (8 - 3), 14 + 10 + 6 + 5 + (14 - 6) + (10 - 5)],
   ],
 };
 

@@ -7,6 +7,7 @@ import "server-only";
  *
  * The answer is made with what is remembered of the student, and what it notices is remembered in turn.
  */
+import { withinCap } from "@/lib/ai/ledger";
 import { aiOn } from "@/lib/ai/switches";
 import { getPlan } from "@/lib/plans";
 import { getOwnedRun, loadResponses } from "@/lib/assembler/run-store";
@@ -21,7 +22,7 @@ import { keepNotes, userIdOf } from "@/lib/student-memory/store";
 import { createAdminClient } from "@/lib/supabase/server";
 import { remixReview } from "@/lib/remix/review";
 import { remixStore } from "@/lib/remix/store";
-import { takeAsk } from "./limit";
+import { takePaid } from "./limit";
 import { askMessages, dailyAsks, questionBrief, type AskInput } from "./model";
 import { doubted, rightThingsOn } from "./doubts";
 import { answerAsk, type AskTutor } from "./tutor";
@@ -114,7 +115,7 @@ async function memoryOf(studentId: string, input: AskInput, given: Given) {
 }
 
 export const tellTeam = (studentId: string) =>
-  alertUrgent([
+  alertUrgent(studentId, [
     "A student wrote something in the ask bar under a practice question that may mean they are in danger.",
     "",
     `Student account: ${studentId}`,
@@ -135,7 +136,7 @@ export async function askAboutQuestion(
   const plan = await getPlan(studentId)
     .then((p) => p.planId)
     .catch(() => "free" as const);
-  const taken = await takeAsk(studentId, dailyAsks(plan));
+  const taken = await takePaid(studentId, dailyAsks(plan));
   if (!taken.ok) {
     // out of questions for the day, or a count that could not be read, is no answer to words like these
     if (!soundsInDanger(input.question)) return { ok: false, why: taken.why };
@@ -162,7 +163,8 @@ export async function askAboutQuestion(
     (soundsInDanger(input.question) ? { reply: DANGER_REPLY, urgent: true, noticed: null } : null);
   if (!answer) {
     await taken.giveBack();
-    return { ok: false, why: "error" };
+    // past the day's spending, trying again would not help
+    return { ok: false, why: (await withinCap()) ? "error" : "off" };
   }
   if (answer.urgent) await tellTeam(studentId);
   const note = answer.noticed && !answer.urgent ? cleanNote(answer.noticed.note) : null;

@@ -111,7 +111,7 @@ export const unreadyNote = (value: string): string | null =>
   parseExactAnswer(value)
     ? null
     : (standingNote(value) ??
-      (/\/-?0*(?:\.0*)?$/.test(value.trim()) && /\/-?[0.]/.test(value) ? ZERO_BELOW : UNFINISHED));
+      (/\/-?(?:0+\.?0*|\.0+)$/.test(value.trim()) ? ZERO_BELOW : UNFINISHED));
 
 /** Practice, an answer that is right but not as the SAT takes it: said in place of a grade. */
 export function closeNote(value: string): string {

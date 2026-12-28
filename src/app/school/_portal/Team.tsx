@@ -16,6 +16,7 @@ import { useCalm } from "./useCalm";
 import { Way } from "./Way";
 import p from "./people.module.css";
 import s from "./school.module.css";
+import list from "@/components/portal-kit/select.module.css";
 
 export interface TeamMember {
   userId: string;
@@ -247,7 +248,7 @@ export function HandOn({
         {name}
       </Way>
       <select
-        className={s.input}
+        className={`${s.input} ${list.select}`}
         aria-label={`Teacher for ${name}`}
         value=""
         aria-busy={act.pending || undefined}

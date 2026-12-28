@@ -2,12 +2,13 @@ import type { Lesson } from "../types";
 
 const lesson: Lesson = {
   id: "m-lines-and-angles",
-  spot: "Two lines marked parallel with a third line crossing both, angles written like $(3x + 10)^\\circ$, or the words vertical, supplementary or transversal.",
+  spot: "Two parallel lines with a third line crossing both, or a triangle or another shape with some of its angles given and one missing.",
   rules: [
-    "Acute and acute: equal",
-    "Obtuse and obtuse: equal",
+    "Parallel lines: acute = acute",
     "Acute + obtuse $= 180^\\circ$",
     "Vertical angles: equal",
+    "Triangle: $A + B + C = 180^\\circ$",
+    "$n$ sides: $(n - 2) \\cdot 180^\\circ$",
   ],
   figure: {
     kind: "angles",
@@ -16,12 +17,13 @@ const lesson: Lesson = {
     highlight: [2, 6],
   },
   strategy: {
-    name: "Acute or obtuse",
+    name: "Equal, or a sum",
     steps: [
-      "Call each angle in the question acute or obtuse.",
-      "Two of the same kind are equal: set them equal.",
-      "One of each kind adds to $180^\\circ$: set the sum to 180.",
-      "Solve for $x$, then answer what the question asks for.",
+      "Parallel lines: two acute angles are equal, and two obtuse angles are equal. One of each adds to $180^\\circ$.",
+      "Any two lines that cross: angles across from each other are equal, and angles side by side add to $180^\\circ$.",
+      "Triangle: the three angles add to $180^\\circ$. Equal sides are across from equal angles.",
+      "More sides: the angles add to $(n - 2) \\cdot 180^\\circ$.",
+      "Write the equation and solve for $x$. Then answer what the question asks for.",
     ],
   },
   tries: [
@@ -38,15 +40,27 @@ const lesson: Lesson = {
       },
     },
     {
-      text: "Two parallel lines are cut by a transversal. An obtuse angle measures $(6x - 10)^\\circ$ and an acute angle measures $(2x + 30)^\\circ$. What is the measure of the obtuse angle?",
-      choices: ["$20^\\circ$", "$70^\\circ$", "$50^\\circ$", "$110^\\circ$"],
-      right: 3,
-      why: "An acute and an obtuse angle add to 180°: $8x + 20 = 180$, so $x = 20$. The obtuse angle is $6(20) - 10 = 110$. 50° comes from setting them equal, the **Equal or supplementary** trap.",
+      text: "In triangle $ABC$, sides $AB$ and $AC$ have the same length. Angle $A$ measures $(4x)^\\circ$ and angle $B$ measures $(2x + 10)^\\circ$. What is the measure of angle $A$?",
+      choices: ["$20^\\circ$", "$80^\\circ$", "$50^\\circ$", "$100^\\circ$"],
+      right: 1,
+      why: "$AB = AC$, so angles $B$ and $C$ are equal. The three angles add to 180°: $4x + 2(2x + 10) = 180$, so $8x + 20 = 180$ and $x = 20$. Angle $A$ is $4(20) = 80$. 20 is the **Answering with x** trap. 50° is angle $B$. 100° is the outside angle at $A$.",
       twin: {
-        text: "Two parallel lines are cut by a transversal. An obtuse angle measures $(5x + 5)^\\circ$ and an acute angle measures $(x + 25)^\\circ$. What is the measure of the obtuse angle?",
-        choices: ["$25^\\circ$", "$130^\\circ$", "$50^\\circ$", "$30^\\circ$"],
-        right: 1,
-        why: "An acute and an obtuse angle add to 180°: $6x + 30 = 180$, so $x = 25$. The obtuse angle is $5(25) + 5 = 130$. 30° comes from setting them equal, the **Equal or supplementary** trap.",
+        text: "In triangle $PQR$, sides $PQ$ and $PR$ have the same length. Angle $P$ measures $(3x + 12)^\\circ$ and angle $Q$ measures $(x + 24)^\\circ$. What is the measure of angle $P$?",
+        choices: ["$48^\\circ$", "$24^\\circ$", "$96^\\circ$", "$84^\\circ$"],
+        right: 3,
+        why: "$PQ = PR$, so angles $Q$ and $R$ are equal. The three angles add to 180°: $3x + 12 + 2(x + 24) = 180$, so $5x + 60 = 180$ and $x = 24$. Angle $P$ is $3(24) + 12 = 84$. 24 is the **Answering with x** trap. 48° is angle $Q$. 96° is the outside angle at $P$.",
+      },
+    },
+    {
+      text: "Four of the angles in a shape with 5 sides measure $100^\\circ$, $110^\\circ$, $120^\\circ$ and $95^\\circ$. What is the measure of the fifth angle?",
+      choices: ["$115^\\circ$", "$72^\\circ$", "$108^\\circ$", "$295^\\circ$"],
+      right: 0,
+      why: "A shape with 5 sides splits into $5 - 2 = 3$ triangles, so its angles add to $3 \\cdot 180 = 540$. The four given angles add to 425, and $540 - 425 = 115$. 108° divides 540 by 5, but these angles are not all equal. 295° uses 4 triangles, and 72° divides 360 by 5.",
+      twin: {
+        text: "Five of the angles in a shape with 6 sides measure $130^\\circ$, $125^\\circ$, $100^\\circ$, $140^\\circ$ and $95^\\circ$. What is the measure of the sixth angle?",
+        choices: ["$60^\\circ$", "$120^\\circ$", "$130^\\circ$", "$310^\\circ$"],
+        right: 2,
+        why: "A shape with 6 sides splits into $6 - 2 = 4$ triangles, so its angles add to $4 \\cdot 180 = 720$. The five given angles add to 590, and $720 - 590 = 130$. 120° divides 720 by 6, but these angles are not all equal. 310° uses 5 triangles, and 60° divides 360 by 6.",
       },
     },
   ],
@@ -60,8 +74,8 @@ const lesson: Lesson = {
       text: "Most questions ask for an angle, not $x$. After you solve, put $x$ back in. The value of $x$ is almost always one of the wrong choices.",
     },
     {
-      name: "Only when parallel",
-      text: "Acute-equals-acute works only when the lines are parallel. Vertical angles and angles on a straight line work for any lines.",
+      name: "The wrong equal pair",
+      text: "When two sides of a triangle are equal, the equal angles are across from those two sides. The angle between the two equal sides is the odd one.",
     },
   ],
   tip: {
@@ -77,6 +91,13 @@ const lesson: Lesson = {
   },
   quiz: [
     {
+      text: "One acute angle of a right triangle measures $37^\\circ$. What is the measure of the other acute angle?",
+      choices: ["$37^\\circ$", "$53^\\circ$", "$63^\\circ$", "$143^\\circ$"],
+      right: 1,
+      why: "The three angles add to 180°, and the right angle takes 90° of that sum. The two acute angles share the other 90°: $90 - 37 = 53$. The tempting 143° is $180 - 37$, which forgets the right angle. 63° is a subtraction slip. 37° would mean that the two acute angles are equal, and then each one is 45°.",
+      subject: "math",
+    },
+    {
       text: "Two parallel lines are cut by a transversal. One acute angle measures $(2x + 6)^\\circ$ and one obtuse angle measures $(4x + 18)^\\circ$. What is the measure of the obtuse angle?",
       choices: ["$26^\\circ$", "$58^\\circ$", "$104^\\circ$", "$122^\\circ$"],
       right: 3,
@@ -84,15 +105,10 @@ const lesson: Lesson = {
       subject: "math",
     },
     {
-      text: "Two parallel lines are cut by a transversal. Two of the obtuse angles formed measure $(7x - 4)^\\circ$ and $(5x + 30)^\\circ$. What should you do first to find $x$?",
-      choices: [
-        "Set the two expressions equal to each other.",
-        "Add the two expressions and set the sum equal to 180.",
-        "Add the two expressions and set the sum equal to 360.",
-        "Set each expression equal to 90.",
-      ],
+      text: "Two sides of a triangle have lengths of 6 and 11. Which length could NOT be the length of the third side?",
+      choices: ["$5$", "$6$", "$12$", "$16$"],
       right: 0,
-      why: "Both angles are obtuse, and two of the same kind are equal: $7x - 4 = 5x + 30$, so $x = 17$ and each angle is 115°. Adding to 180 is the **Equal or supplementary** trap: that sum is for one acute and one obtuse angle. 360 is the sum around a whole point. 90 is a right angle, and these angles are obtuse.",
+      why: "The third side must be longer than the difference, $11 - 6 = 5$, and shorter than the sum, $11 + 6 = 17$. A side of exactly 5 does not work: $5 + 6 = 11$, so the two short sides lie flat along the long side. 6, 12 and 16 are all between 5 and 17. The tempting 16 is less than 17, so a triangle is still possible.",
       subject: "math",
     },
     {
@@ -108,22 +124,10 @@ const lesson: Lesson = {
       subject: "math",
     },
     {
-      text: "In which situation must angle $A$ and angle $B$ be equal?",
-      choices: [
-        "They are both acute angles where a transversal crosses two lines that are not parallel.",
-        "They sit side by side and together form a straight line.",
-        "Angle $A$ is acute and angle $B$ is obtuse where a transversal crosses two parallel lines.",
-        "They are across from each other where two lines cross.",
-      ],
+      text: "In triangle $ABC$, side $BC$ is extended past $C$ to point $D$. Angle $A$ measures $(3x - 4)^\\circ$, angle $B$ measures $(2x + 10)^\\circ$ and angle $ACD$ measures $126^\\circ$. What is the measure of angle $A$?",
+      choices: ["$24^\\circ$", "$54^\\circ$", "$58^\\circ$", "$68^\\circ$"],
       right: 3,
-      why: "Angles across from each other where two lines cross are vertical angles, and vertical angles are always equal, for any lines. The tempting acute pair is the **Only when parallel** trap: without parallel lines, acute angles need not match. Side-by-side angles on a line add to 180°. An acute and an obtuse angle add to 180° too.",
-      subject: "math",
-    },
-    {
-      text: "Lines $\\ell$ and $m$ are parallel and are cut by a transversal. At line $\\ell$, one angle measures $(5k - 12)^\\circ$. At line $m$, an angle that is not equal to it measures $(3k + 32)^\\circ$. What is the measure of the smaller of these two angles?",
-      choices: ["$20^\\circ$", "$88^\\circ$", "$92^\\circ$", "$98^\\circ$"],
-      right: 1,
-      why: "The angles are not equal, so one is acute and one is obtuse, and they add to 180°: $8k + 20 = 180$, so $k = 20$. The angles are $5(20) - 12 = 88$ and $3(20) + 32 = 92$, and the smaller is 88°. 20° is the **Answering with x** trap. 92° is the larger angle. 98° comes from setting them equal, the **Equal or supplementary** trap.",
+      why: "Angle $ACD$ is an outside angle, so it equals the two far inside angles added together: $3x - 4 + 2x + 10 = 126$. Then $5x + 6 = 126$, so $x = 24$ and angle $A$ is $3(24) - 4 = 68$. 24° is the **Answering with x** trap. 58° is angle $B$. 54° is the inside angle at $C$, $180 - 126$.",
       subject: "math",
     },
   ],

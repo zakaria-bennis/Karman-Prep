@@ -2,8 +2,13 @@ import type { Lesson } from "../types";
 
 const lesson: Lesson = {
   id: "rw-inferring-from-findings",
-  spot: "A text describes a study: what researchers did and what they found. It ends in a blank, and the question asks which choice most logically completes the text.",
-  rules: ["Measured what? In whom? Found what?", "A link is not a cause", "Suggests, not proves"],
+  spot: "A short text ends in a blank, often after This suggests that or Therefore, and the blank is what the facts add up to.",
+  rules: [
+    "Fact + fact = the blank",
+    "Must be true beats might be true",
+    "A link is not a cause",
+    "New case: put it inside the finding",
+  ],
   figure: {
     kind: "passage",
     text: "In a survey of 120 parks in one city, parks with more trees had fewer litter complaints. But the parks with more trees also had more trash cans. So the survey shows a link, but not whether the trees or the trash cans made the difference.",
@@ -15,15 +20,41 @@ const lesson: Lesson = {
     ],
   },
   strategy: {
-    name: "Shrink to the finding",
+    name: "Add up, then stop",
     steps: [
-      "Note what was measured, in whom, and what was found.",
-      "Ask what the result shows and what it does not.",
-      "Predict the narrowest claim the result supports.",
-      "Cross out choices that stretch to new groups, turn a link into a cause, or claim proof.",
+      "Put each fact into plain words, and mark the words that turn the text, such as however.",
+      "Finish the sentence yourself: what do the facts add up to?",
+      "Pick the choice that says the same and goes no further than the facts.",
+      "If the text brings in a new case, find the general finding and put the new case inside it.",
     ],
   },
   tries: [
+    {
+      text: "Which choice most logically completes the text?",
+      passage:
+        "Many people believe that cats cannot be trained to follow commands. In one study, however, shelter cats learned to sit and to come when called after just two weeks of short daily lessons with treats. This suggests that ______",
+      choices: [
+        "cats learn commands faster than dogs do.",
+        "cats can never learn more than two commands.",
+        "only shelter cats can be trained.",
+        "cats may be more trainable than many people believe.",
+      ],
+      right: 3,
+      why: "The study shows cats learning commands, which goes against the old belief, so the careful conclusion is that cats may be more trainable than people think. Nothing compares cats with dogs, the **Possible but unsupported** trap.",
+      twin: {
+        text: "Which choice most logically completes the text?",
+        passage:
+          "Many people think that teenagers learn best late at night, when the house is quiet. In one study, however, students who studied in the early evening remembered more the next day than students who studied after 11 p.m. This suggests that ______",
+        choices: [
+          "studying late at night may not be the best choice for teenagers.",
+          "teenagers should never study after dinner.",
+          "teenagers remember more when they study with music.",
+          "the quiet of late night helps teenagers remember more.",
+        ],
+        right: 0,
+        why: 'Early-evening studiers remembered more than late-night studiers, which goes against the old belief, so the careful conclusion is that late night may not be best. "Never after dinner" goes too far, the **Overreach** trap, and the last choice says the opposite of what the study found.',
+      },
+    },
     {
       text: "Which choice most logically completes the text?",
       passage:
@@ -53,54 +84,68 @@ const lesson: Lesson = {
     {
       text: "Which choice most logically completes the text?",
       passage:
-        "Researchers gave a new plant food to 30 tomato plants in a greenhouse. Over six weeks, those plants grew more fruit than 30 tomato plants given plain water. The researchers concluded that the new plant food ______",
+        "Psychologists have found that people judge a task as harder when its instructions are printed in letters that are difficult to read, even though the task itself does not change. A recipe website plans to test this finding. Half of its visitors will see a soup recipe in clear, plain letters, and the other half will see the same recipe in thin, curly letters that are difficult to read. If the finding holds for recipes, visitors who see the curly letters will likely ______",
       choices: [
-        "will help every kind of plant grow more fruit.",
-        "works better than every other plant food sold today.",
-        "may help tomato plants in a greenhouse grow more fruit.",
-        "will work just as well on farms in any weather.",
+        "cook the soup more quickly than the other visitors do.",
+        "expect the soup to be harder to make than the other visitors do.",
+        "decide that the soup tastes worse than other soups.",
+        "find the recipe easier to follow than the other visitors do.",
       ],
-      right: 2,
-      why: "The test used only tomato plants in a greenhouse for six weeks, so the safe conclusion stays inside those limits. Every kind of plant goes past what was tested, the **Overreach** trap, and farms in any weather ignore the greenhouse, the **Missed limit** trap.",
+      right: 1,
+      why: "The general finding: letters that are difficult to read make a task seem harder. The new case: curly letters, and the task of making soup. So those visitors will expect the soup to be harder to make. Easier to follow turns the finding around. Cooking time and taste are not part of the finding, the **Possible but unsupported** trap.",
       twin: {
         text: "Which choice most logically completes the text?",
         passage:
-          "A school tested a new reading app with 25 third graders for one month. Those students read faster at the end of the month than 25 third graders who did not use the app. The school concluded that the app ______",
+          "Researchers have found that shoppers who are given a short deadline tend to compare fewer products before they buy. An online shoe store will use this finding in an experiment. For one week, half of its customers will see a sale that ends in an hour, and the other half will see the same sale with no end time. If the finding holds for this store, customers who see the sale that ends in an hour will likely ______",
         choices: [
-          "may help third graders read faster, at least over a short time.",
-          "will help students of every age read faster.",
-          "is the best reading tool ever made.",
-          "will keep working for years after students stop using it.",
+          "look at more pairs of shoes before buying than the other customers do.",
+          "return their shoes more often than the other customers do.",
+          "pay a higher price for their shoes than the other customers do.",
+          "look at fewer pairs of shoes before buying than the other customers do.",
         ],
-        right: 0,
-        why: "The app was tested only on third graders for one month, so the careful conclusion stays inside those limits. Every age goes past the group tested, the **Overreach** trap, and years later ignores the one-month limit, the **Missed limit** trap.",
+        right: 3,
+        why: "The general finding: a short deadline means fewer products compared. The new case: a sale that ends in an hour is a short deadline, and the products are shoes. So those customers will look at fewer pairs. More pairs turns the finding around. Returns and prices are not part of the finding, the **Possible but unsupported** trap.",
       },
     },
   ],
   traps: [
     {
+      name: "Overreach",
+      text: "The choice stretches from some to all, from mice to people, or from one week to forever. Hold every choice to who was studied and what was measured.",
+    },
+    {
       name: "Cause from a link",
       text: "Two things go together, so the choice says one causes the other. Look for a second difference between the groups that could explain the result.",
     },
     {
-      name: "Overreach",
-      text: "The choice stretches from some to all, from mice to people, or from one city to everywhere. Circle the group in the text and hold every choice to it.",
-    },
-    {
-      name: "Missed limit",
-      text: "The choice ignores a small word such as only, in mice, for one week or compared with a plain cream. Those words fence in what the study can claim.",
+      name: "Possible but unsupported",
+      text: "The choice sounds reasonable in real life, but nothing in the text gives a reason for it. If you need an outside fact to defend the choice, cross it out.",
     },
   ],
   tip: {
     kind: "reading",
-    title: "Circle who and what",
+    title: "Finish the sentence first",
     steps: [
-      "Circle who was studied: 40 mice, 150 students, parks in one city.",
-      "Underline what was measured, and for how long.",
-      "For each choice, ask: does it stay inside that group and that measure?",
+      "Cover the choices. Say the facts in one line: because of this and this, ______.",
+      "Fill the blank with the smallest claim that fits.",
+      "Hold each choice to one test: if the text is true, must this be true too?",
     ],
   },
   quiz: [
+    {
+      passage:
+        "A museum's paintings began to fade. Staff listed three possible causes: sunlight from a new window, heat from the lights, or damp air. They covered the window, and the fading went on. They measured the air and found it dry. This suggests that the fading is most likely caused by ______",
+      text: "Which choice most logically completes the text?",
+      choices: [
+        "sunlight from the new window.",
+        "damp air in the gallery.",
+        "heat from the lights.",
+        "the age of the paint.",
+      ],
+      right: 2,
+      why: "Rule causes out until one is left. Covering the window did not stop the fading, so sunlight is out. The air was dry, so damp air is out. Heat from the lights is the cause left standing. The age of the paint is the possible but unsupported trap: the text never raises it. Sunlight and damp air go against what the staff's tests showed.",
+      subject: "reading",
+    },
     {
       passage:
         "Researchers fed 30 young honeybees sugar water mixed with a plant extract for two weeks. In a maze test, these bees found the food station faster than bees fed plain sugar water. The researchers concluded that the extract ______",
@@ -112,47 +157,35 @@ const lesson: Lesson = {
         "may help young honeybees find food in a maze.",
       ],
       right: 3,
-      why: "Shrink the claim to the finding. Measured: time to find food in a maze. Group: 30 young honeybees. Found: the extract bees were faster. So the extract may help young honeybees find food in a maze. All insects and people are overreach, since the study tested neither. Better than any other bee food is a missed limit: the extract was compared only with plain sugar water.",
+      why: "Shrink the claim to the finding. Measured: time to find food in a maze. Group: 30 young honeybees. Found: the extract bees were faster. So the extract may help young honeybees find food in a maze. All insects and people go past the group that was tested, and better than any other food goes past plain sugar water, the only food in the comparison: the **Overreach** trap.",
       subject: "reading",
     },
     {
       passage:
-        "In a study of 80 office workers, those who sat near windows reported fewer headaches than those who sat in the middle of the room. The workers near windows also had newer computer screens. Therefore, the study ______",
-      text: "Before you look at the choices, what should you do first?",
+        "Studies of several languages suggest that people remember a word better when they have said the word aloud than when they have only read it silently. In a language class, one group of students read a list of 30 Portuguese words silently, and a second group read the same list aloud. The next day, the teacher tested both groups. If the class follows the pattern of the earlier studies, the second group ______",
+      text: "Which choice most logically completes the text?",
       choices: [
-        "Note what was measured, in whom, and any second difference between the groups.",
-        "Decide whether sunlight is good for health, based on what you already know.",
-        "Pick the choice that explains why windows prevent headaches.",
-        "Find the choice that covers the most people.",
+        "will have remembered more of the words than the first group.",
+        "will have needed more time to read the list than the first group.",
+        "will have remembered all 30 of the words.",
+        "will have remembered fewer of the words than the first group.",
       ],
       right: 0,
-      why: "Start with the study itself: 80 office workers, headaches measured, window seats reported fewer. Then spot the second difference, the newer screens. That limit tells you the study cannot say which one helped. Explaining why windows prevent headaches assumes a cause from a link. Using what you know about sunlight brings in outside facts the text does not give. Hunting for the widest choice leads straight to overreach.",
+      why: "The general finding: saying a word aloud helps people remember the word. The second group read aloud, so the second group should remember more. All 30 words goes past the finding, which says better, not perfectly: the **Overreach** trap. Reading time is possible but unsupported, since the finding is about memory. Fewer words turns the finding around.",
       subject: "reading",
     },
     {
       passage:
-        "A study followed 1,000 teenagers in one state for a year. Teens who played a musical instrument had higher grades, on average, than teens who did not. The study did not look at how much time each teen spent on homework.",
-      text: "A student concludes that playing an instrument raised these teens' grades. Which trap did the student fall into?",
+        "Archaeologists studying a village abandoned about 900 years ago first assumed that a long drought drove its people away. But soil layers from that time show normal rainfall, and the village's storage pits still held large amounts of grain. Meanwhile, a new village with the same style of pottery appeared about 20 kilometers away in the same years. These findings suggest that the villagers ______",
+      text: "Which choice most logically completes the text?",
       choices: [
-        "Overreach: the claim covers teens the study never looked at.",
-        "Missed limit: the claim stretches past the one year of the study.",
-        "Cause from a link: the study found only that music and grades went together.",
-        "Opposite: the teens with instruments actually had lower grades.",
-      ],
-      right: 2,
-      why: "The study found that players had higher grades, which is a link. The student says playing raised the grades, which is a cause. That is cause from a link: homework time, or something else, could explain both. Overreach does not fit, because the claim stays with these teens. The one-year length is a real limit, but the claim does not stretch past it. And it is not the opposite, since players did have higher grades.",
-      subject: "reading",
-    },
-    {
-      text: "Which task asks you to keep a conclusion inside the limits of the research?",
-      choices: [
-        "A text names three causes and rules out two; you pick the ending that names the one left.",
-        "A text reports what a study measured and found; you pick the ending that says what it means.",
-        "A text states a claim; you pick the finding that would most strongly support it.",
-        "A table lists results; you pick the choice that uses its data to finish an example.",
+        "died out after their crops failed during the drought.",
+        "most likely moved to a nearby site for some reason other than drought.",
+        "were forced out by a rival group that took over the village.",
+        "proved that droughts never caused villages to be abandoned.",
       ],
       right: 1,
-      why: "When a text reports a study and ends in a blank about what the result means, you shrink the claim to what was measured, in whom. Ruling out two of three causes is a logic chain with no study limits to check. Picking a finding that would support a claim runs the other way: you choose the evidence, not the conclusion. Using a table's data to finish an example is a data question.",
+      why: "Chain the facts. Normal rainfall and full grain pits rule out drought and hunger. A new village with the same pottery appeared nearby at the same time. Add them up: the people likely moved there, and drought was not the reason. A rival group is possible but unsupported, since the text never mentions one. Dying out in a drought goes against the soil and the grain. Proving that droughts never cause villages to be abandoned stretches one village to all of them: the **Overreach** trap.",
       subject: "reading",
     },
     {

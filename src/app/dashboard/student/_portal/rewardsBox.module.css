@@ -86,10 +86,11 @@
   }
 }
 
-/* pressed, it is thrown about harder still for a moment before it gives */
+/* pressed, it is thrown about harder still for a moment before it gives, and goes on (back and
+   forth through the same throw) for as long as its prize is still being fetched */
 .boxHold[data-shaking] {
   transform-origin: 50% 90%;
-  animation: about 0.52s cubic-bezier(0.3, 0, 0.4, 1);
+  animation: about 0.52s cubic-bezier(0.3, 0, 0.4, 1) infinite alternate;
 }
 
 @keyframes about {

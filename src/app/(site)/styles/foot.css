@@ -2,18 +2,20 @@
    sky, and below them Karman's name rises in solid letters out of a half-frozen lake. The lake and the word are
    the valley's own (SiteValley, lib/valley/lake). This keeps the word's room: the bottom edge of .ft-lake is
    where its letters meet the water, and the picture moves to fit it. No veil and no box: the words are dark by
-   day and cream at dusk, straight on the sky. */
+   day and cream at dusk, straight on the sky.
+   The whole of it is seen at once at the bottom of a page, on a computer and on a phone (founder, 2026-12-27):
+   it is as tall as what is in it, never padded out to a screen. */
 .ks .ft {
   --ft-ink: #1d1b1c;
   --ft-glow: 0 0 10px rgb(236 244 252 / 0.75), 0 0 22px rgb(236 244 252 / 0.75);
+  --ft-h: 1vh;
   position: relative;
   z-index: 1;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto 1fr calc(25.7 * var(--ft-h) - 24px);
-  --ft-h: 1vh;
-  min-height: calc(100 * var(--ft-h));
-  padding: 52px var(--gutter) 24px;
+  /* the links; the word and a breath of sky over it; the water with its reflection, and the last line on it */
+  grid-template-rows: auto calc(25 * var(--ft-h)) calc(25.7 * var(--ft-h) - 24px);
+  padding: 26px var(--gutter) 24px;
   color: var(--ft-ink);
 }
 @supports (height: 1svh) {
@@ -39,34 +41,54 @@
   opacity: 0;
   pointer-events: none;
 }
-.ks .ft nav {
+.ks .ft-cols {
   display: grid;
   grid-template-columns: repeat(4, auto);
   justify-content: space-between;
-  gap: 26px clamp(24px, 4vw, 60px);
+  gap: 24px clamp(24px, 4vw, 60px);
   width: 100%;
-  max-width: 940px;
+  max-width: 1040px;
   margin: 0 auto;
+}
+/* a little more dusk behind the links at night, with no edge: the evening sky and its lit snow are bright there */
+.ks[data-mode="dark"] .ft-cols {
+  position: relative;
+}
+.ks[data-mode="dark"] .ft-cols::before {
+  --dusk: rgb(32 12 40 / 0.5);
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -70px calc(50% - 50vw) -56px;
+  pointer-events: none;
+  background: linear-gradient(transparent, var(--dusk) 30%, var(--dusk) 76%, transparent);
 }
 .ks .ft .col {
   display: grid;
   align-content: start;
   justify-items: start;
 }
+/* a heading names its list and opens nothing: the storybook face, larger than the links under it, with a short
+   rule of its own */
 .ks .ft .col .h {
-  margin: 0 0 4px;
-  font-size: 16px;
-  font-weight: 700;
+  margin: 0 0 6px;
+  padding-bottom: 6px;
+  border-bottom: 1.5px solid color-mix(in srgb, currentColor 42%, transparent);
+  font-family: var(--font-young-serif), Georgia, serif;
+  font-size: 22px;
+  font-weight: 400;
+  line-height: 1.2;
+  cursor: default;
 }
-.ks .ft :is(.col .h, .col a, .motion, .ft-fine) {
+.ks .ft :is(.col .h, .col a, .ft-legal a, .motion, .ft-fine) {
   text-shadow: var(--ft-glow);
 }
 .ks .ft .col a {
   display: flex;
   align-items: center;
-  min-height: 34px;
+  min-height: 31px;
   color: inherit;
-  font-size: 17px;
+  font-size: 16px;
   font-weight: 600;
   text-decoration: none;
   /* a line slides in under the words */
@@ -80,7 +102,6 @@
   display: grid;
   align-items: end;
   justify-items: center;
-  min-height: 210px;
   pointer-events: none;
 }
 /* the drawn logo waits out of sight for the solid one: it shows where the lake cannot be drawn, or when the page's
@@ -90,6 +111,10 @@
   height: auto;
   opacity: 0;
   animation: ft-word 0.6s 9s forwards;
+}
+/* its letters are lit from inside, as the solid ones are (SitePage.tsx has the filter); the fox is not */
+.ks .ft .ft-lake .k-logo > g:first-of-type {
+  filter: url("#ft-lit");
 }
 .ks[data-lake] .ft .ft-lake .k-logo {
   animation: none;
@@ -106,9 +131,22 @@
   align-self: end;
   display: flex;
   align-items: center;
-  gap: 10px 26px;
+  gap: 10px 24px;
   /* clear of the light and dark switch pinned in the corner (film.css) */
   padding-right: 58px;
+}
+.ks .ft-legal {
+  display: flex;
+  gap: 4px 18px;
+}
+.ks .ft-legal a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
 }
 .ks .ft .ft-social {
   display: flex;
@@ -145,7 +183,7 @@
 }
 /* the trademark line, in fine print at the very bottom of every page */
 .ks .ft .ft-fine {
-  max-width: 62ch;
+  max-width: 58ch;
   margin: 0 0 0 auto;
   font-size: 13px;
   font-weight: 600;
@@ -157,53 +195,74 @@
   .ks .ft .col a:hover {
     background-size: 100% 1.5px;
   }
+  .ks .ft-legal a:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
   .ks .ft .ft-social a:hover {
     background: color-mix(in srgb, var(--ft-ink) 26%, transparent);
     transform: translateY(-3px);
   }
 }
-@media (pointer: coarse) {
-  .ks .ft .col a {
-    min-height: 44px;
+@media (max-width: 1100px) {
+  .ks .ft .ft-base {
+    flex-wrap: wrap;
+  }
+  .ks .ft .ft-fine {
+    margin: 0;
+    text-align: left;
   }
 }
 @media (max-width: 760px) {
   .ks .ft {
-    grid-template-rows: auto minmax(150px, 1fr) auto;
-    padding-top: 40px;
+    /* the word is as wide as the phone, so its room and its reflection go by the width: a taller phone gets no
+       more empty water (founder, 2026-12-28) */
+    grid-template-rows: auto 27vw auto;
+    padding-top: 20px;
+    padding-bottom: 16px;
   }
-  .ks .ft nav {
+  .ks .ft-cols {
+    /* the longest list beside the next longest, so neither leaves a hole */
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto auto;
+    grid-auto-flow: column;
+    gap: 14px 24px;
   }
-  /* on a phone the links reach down to the brightest of the evening sky: a little more dusk behind them, with
-     no edge */
-  .ks[data-mode="dark"] .ft nav {
-    position: relative;
+  .ks .ft .col {
+    justify-items: stretch;
   }
-  .ks[data-mode="dark"] .ft nav::before {
-    content: "";
-    position: absolute;
-    z-index: -1;
-    inset: 30% calc(var(--gutter) * -1) -70px;
-    pointer-events: none;
-    background: linear-gradient(
-      transparent,
-      rgb(38 14 44 / 0.34) 38%,
-      rgb(38 14 44 / 0.34) 72%,
-      transparent
-    );
+  .ks .ft .col .h {
+    margin-bottom: 2px;
+    padding-bottom: 4px;
+    font-size: 20px;
   }
-  .ks .ft .ft-lake {
-    min-height: 0;
+  .ks .ft .col a {
+    min-height: 34px;
   }
+  /* on a phone the links reach down to the brightest of the evening sky, and start on its darkest */
+  .ks[data-mode="dark"] .ft-cols::before {
+    inset: 30% calc(50% - 50vw) -70px;
+    --dusk: rgb(38 14 44 / 0.36);
+  }
+  /* the word's reflection has the water to itself, then the last lines */
   .ks .ft .ft-base {
-    flex-wrap: wrap;
-    padding: 118px 0 0;
+    gap: 0 18px;
+    padding: 19vw 0 0;
+  }
+  /* the icons themselves start on the page's edge, not the room to press around them */
+  .ks .ft .ft-social {
+    gap: 2px;
+    margin-left: -11px;
+  }
+  .ks .ft .ft-social a {
+    background: none;
+  }
+  .ks .ft-legal a {
+    min-height: 40px;
   }
   .ks .ft .ft-fine {
-    margin: 0;
     padding-right: 58px;
-    text-align: left;
+    font-size: 12px;
   }
 }
 

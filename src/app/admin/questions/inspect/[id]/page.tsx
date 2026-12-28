@@ -14,9 +14,8 @@
 // ============================================================
 
 import { notFound } from "next/navigation";
-import Link from "next/link";
 import type { Metadata } from "next";
-import { ChevronRight, Microscope } from "lucide-react";
+import { Microscope } from "lucide-react";
 import { selectQuestionForInspection } from "@/lib/supabase/queries/quiz/findings";
 import { selectQuestionHistory } from "@/lib/supabase/queries/quiz/history";
 import { selectSourceLineageForQuestion } from "@/lib/supabase/queries/quiz/source-lineage";
@@ -43,12 +42,6 @@ export default async function InspectorDetailPage({ params }: PageProps) {
   return (
     <div className="mx-auto max-w-7xl px-5 py-8">
       <div className="mb-6">
-        <Link
-          href="/admin/questions/inspect"
-          className="mb-3 inline-flex items-center gap-1 text-xs text-[color:var(--mute)] hover:text-[color:var(--ink)] active:text-[color:var(--ink)]"
-        >
-          <ChevronRight className="h-3 w-3 rotate-180" /> Back to inspector
-        </Link>
         <h1 className="flex items-center gap-2 text-2xl font-bold text-[color:var(--ink)]">
           <Microscope className="h-5 w-5 text-[color:var(--accent-text)]" /> Question inspector
         </h1>

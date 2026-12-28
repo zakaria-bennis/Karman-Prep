@@ -105,6 +105,35 @@ describe("talking", () => {
     expect(screen.getByRole("button", { name: "Stop Karman talking" })).toBeInTheDocument();
   });
 
+  it("says so when the recording could not be used, and when the AI rests", async () => {
+    show();
+    vi.stubGlobal("OfflineAudioContext", class {});
+    await press("Ask out loud");
+    await press("Send");
+    expect(host).not.toHaveBeenCalled();
+    expect(screen.getByRole("alert").textContent).toMatch(/didn.t catch that/);
+    vi.stubGlobal("OfflineAudioContext", Offline);
+    host.mockResolvedValueOnce({ ok: false, why: "off" });
+    await press("Ask out loud");
+    await press("Send");
+    expect(screen.getByRole("alert").textContent).toMatch(/can.t answer right now/);
+  });
+
+  it("keeps typed words that got no answer, and says whether trying again helps", async () => {
+    show();
+    const type = () => {
+      fireEvent.change(screen.getByRole("textbox"), { target: { value: "Why 6?" } });
+      return press("Ask");
+    };
+    host.mockResolvedValueOnce({ ok: false, why: "off" });
+    await type();
+    expect(screen.getByRole("alert").textContent).toMatch(/Try again later/);
+    expect(screen.getByRole("textbox")).toHaveValue("Why 6?");
+    host.mockRejectedValueOnce(new Error("offline"));
+    await type();
+    expect(screen.getByRole("alert").textContent).toMatch(/did not go through/);
+  });
+
   it("sends nothing on Escape, and closes the microphone", async () => {
     show();
     await press("Ask out loud");

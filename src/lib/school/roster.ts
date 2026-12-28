@@ -1,7 +1,7 @@
 import "server-only";
 /*
  * Everything the school portal shows about its classes, read once per page: each class's seated
- * students with their levels on the 72 skills (the levels they see in their own portal), their last
+ * students with their levels on the skills (the levels they see in their own portal), their last
  * seven days, the skill they are stuck on, their group, which homework they finished, their exams and
  * the last nudge; and each class's homework with how many finished. One read of practice serves every
  * class on the page, so a student in two classes is read once. No question reaches here: what a class
@@ -47,7 +47,7 @@ export interface RosterStudent {
   firstName: string;
   joinedAt: string;
   domains: Domain72Levels[];
-  /** 0 to 100: the way to Platinum across the 72. */
+  /** 0 to 100: the way to Platinum across all the skills. */
   percent: number;
   week: Week;
   stuck: Stuck | null;
@@ -107,7 +107,7 @@ type Saved72Row = { student_id: string; skill_id: string; level: number; at_risk
 
 type SavedLevel = { level: number; atRisk: boolean };
 
-/** The saved 72-skill levels, by student Clerk id, then by skill id. */
+/** The saved Library skill levels, by student Clerk id, then by skill id. */
 export function savedLevelsBy(rows: readonly Saved72Row[]): Map<string, Map<string, SavedLevel>> {
   const out = new Map<string, Map<string, SavedLevel>>();
   for (const r of rows) {
@@ -147,7 +147,7 @@ export async function loadClasses(
     joined_at: string;
     student: UserRow | UserRow[] | null;
   };
-  const [seatRows, assignRes] = await Promise.all([
+  const [seatRows, assignmentRows] = await Promise.all([
     readAll<SeatRow>((from, to) =>
       supabase
         .from("school_seats")
@@ -161,14 +161,17 @@ export async function loadClasses(
         .order("id", { ascending: true })
         .range(from, to)
     ),
-    supabase
-      .from("school_assignments")
-      .select(ASSIGNMENT_COLUMNS)
-      .in("class_id", ids)
-      .is("cancelled_at", null)
-      .order("due_on", { ascending: true }),
+    readAll<AssignmentRow>((from, to) =>
+      supabase
+        .from("school_assignments")
+        .select(ASSIGNMENT_COLUMNS)
+        .in("class_id", ids)
+        .is("cancelled_at", null)
+        .order("due_on", { ascending: true })
+        .order("id", { ascending: true })
+        .range(from, to)
+    ),
   ]);
-  if (assignRes.error) throw assignRes.error;
   const seats = seatRows.flatMap((s) => {
     const u = Array.isArray(s.student) ? s.student[0] : s.student;
     return u ? [{ seatId: s.id, classId: s.class_id, joinedAt: s.joined_at, user: u }] : [];
@@ -215,15 +218,21 @@ export async function loadClasses(
         : [],
       // the older scored tests, and diagnostics: they count in the score as they do on Progress
       clerkIds.length
-        ? readAll<ScoredRun>((from, to) =>
-            supabase
-              .from("quiz_runs")
-              .select("student_id, kind, completed_at, result")
-              .in("student_id", clerkIds)
-              .in("kind", SCORED_KINDS)
-              .not("completed_at", "is", null)
-              .order("id", { ascending: true })
-              .range(from, to)
+        ? readAll<ScoredRun>(
+            (from, to) =>
+              supabase
+                .from("quiz_runs")
+                .select(
+                  "student_id, kind, completed_at, total:result->total, right:result->right, predicted:result->predicted"
+                )
+                .in("student_id", clerkIds)
+                .in("kind", SCORED_KINDS)
+                .not("completed_at", "is", null)
+                .order("id", { ascending: true })
+                .range(from, to) as unknown as PromiseLike<{
+                data: ScoredRun[] | null;
+                error: { message: string } | null;
+              }>
           )
         : [],
       userIds.length
@@ -248,23 +257,17 @@ export async function loadClasses(
               .range(from, to)
           ).catch(() => [])
         : [],
-      // the 72 skills' saved levels (student_skill72_levels), read first, as the student's portal does
-      // (up to 72 rows a student: counted first, then the pages side by side)
+      // the skills' saved levels (student_skill72_levels), read first, as the student's portal does
+      // (a row for each skill and student: the first page with the count, then the others side by side)
       clerkIds.length
-        ? readAllCounted<Saved72Row>(
-            () =>
-              supabase
-                .from("student_skill72_levels")
-                .select("student_id", { count: "exact", head: true })
-                .in("student_id", clerkIds),
-            (from, to) =>
-              supabase
-                .from("student_skill72_levels")
-                .select("student_id, skill_id, level, at_risk")
-                .in("student_id", clerkIds)
-                .order("student_id", { ascending: true })
-                .order("skill_id", { ascending: true })
-                .range(from, to)
+        ? readAllCounted<Saved72Row>((from, to, count) =>
+            supabase
+              .from("student_skill72_levels")
+              .select("student_id, skill_id, level, at_risk", count)
+              .in("student_id", clerkIds)
+              .order("student_id", { ascending: true })
+              .order("skill_id", { ascending: true })
+              .range(from, to)
           ).catch(() => [])
         : [],
     ]);
@@ -340,9 +343,8 @@ export async function loadClasses(
     });
   }
 
-  const rows = (assignRes.data ?? []) as AssignmentRow[];
   const views = classes.map((cls) => {
-    const mine = rows.filter((a) => a.class_id === cls.id);
+    const mine = assignmentRows.filter((a) => a.class_id === cls.id);
     const students: RosterStudent[] = seats
       .filter((s) => s.classId === cls.id)
       .map((s) => {

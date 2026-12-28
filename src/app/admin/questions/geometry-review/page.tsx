@@ -55,9 +55,6 @@ export default async function GeometryReviewPage({
           <Link className="wb-btn" href="/admin/questions/chart-review">
             Chart review
           </Link>
-          <Link className="wb-btn" href="/admin/curriculum">
-            Back to admin
-          </Link>
         </>
       }
     >

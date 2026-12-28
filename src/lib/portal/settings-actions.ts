@@ -27,15 +27,9 @@ import {
   describeTest,
   type TestType,
 } from "@/components/student-portal/settings/test-dates";
-import {
-  mergePrefs,
-  ownChoices,
-  ownStudent,
-  portalDb,
-  viewedStudent,
-  type Failure,
-} from "./own-student";
-import { isPhotoUrl, prefsPatchSchema } from "./prefs";
+import { mergePrefs, ownStudent, portalDb, viewedStudent, type Failure } from "./own-student";
+import { isPhotoUrl } from "./prefs";
+import { prefsPatchSchema } from "./prefs-patch";
 import { emptySchema, nameSchema } from "./settings-schemas";
 import { storeTimeZone } from "@/lib/exams/store";
 import { STUDY_CHOICE_KEY, studyChoiceSchema } from "./study-choice";
@@ -49,7 +43,7 @@ const prefsSchema = z.object({ patch: prefsPatchSchema }).strict();
 export async function actionSavePrefs(input: unknown): Promise<{ ok: true } | Failure> {
   const parsed = prefsSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "That choice could not be saved." };
-  const who = await ownChoices();
+  const who = await ownStudent({ adminToo: true });
   if (!who.ok) return who;
   return mergePrefs(who.student.id, parsed.data.patch);
 }

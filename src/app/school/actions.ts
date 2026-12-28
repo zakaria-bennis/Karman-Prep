@@ -133,7 +133,7 @@ export async function newJoinCode(input: { classId: string }): Promise<Result> {
 
 const assignSchema = z
   .object({
-    classIds: z.array(uuid).min(1, "Pick a class.").max(20),
+    classIds: z.array(uuid).min(1, "Pick a class.").max(200, "Pick fewer classes."),
     kind: z.enum(SCHOOL_HOMEWORK_KINDS),
     targetId: z.string().trim().max(120).nullable(),
     dueOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Pick a due date."),
@@ -166,7 +166,7 @@ export async function assignWork(input: z.input<typeof assignSchema>): Promise<R
   const { classIds, kind, dueOn } = parsed.data;
   const targetId = kind === "full_length_test" ? null : parsed.data.targetId || null;
   const title = homeworkTitle(kind, targetId);
-  if (!title) return fail(kind === "domain_quiz" ? "Pick a Domain." : "Pick one of the 72 skills.");
+  if (!title) return fail(kind === "domain_quiz" ? "Pick a Domain." : "Pick a skill.");
   const due = Date.parse(`${dueOn}T23:59:59Z`);
   if (!Number.isFinite(due) || due < Date.now() - DAY_MS || due > Date.now() + 366 * DAY_MS)
     return fail("Pick a due date in the coming year.");

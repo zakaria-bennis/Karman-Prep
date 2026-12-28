@@ -3,7 +3,7 @@
 // showing through it and through the pill, crosses from the sun to the moon. The sun grows and goes
 // black, its rays catch fire and are drawn in, it stands a moment in total eclipse with one last flash at the edge,
 // and comes out as the crescent.
-// This is only the drawing: one number, --sky (0 day, 1 night), moves in CSS and every part is drawn from it
+// This is only the drawing: one number, --switch-sky (0 day, 1 night), moves in CSS and every part is drawn from it
 // (sunMoonSwitch.module.css). So it stands right before any script runs, and a press half way turns it round.
 // The website's own script works it there (ShellBehaviour.tsx); in the portals, SkySwitch does.
 import type { ButtonHTMLAttributes } from "react";

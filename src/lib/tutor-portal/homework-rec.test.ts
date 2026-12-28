@@ -51,7 +51,7 @@ describe("homeworkCandidates", () => {
     ]);
   });
 
-  it("never sets a skill twice, one with open homework, or one outside the 72", () => {
+  it("never sets a skill twice, one with open homework, or one outside the list", () => {
     const c = homeworkCandidates({
       taught: ["Linear functions", "Made up skill", "Central ideas"],
       week: answers("Central ideas", 0, 4),

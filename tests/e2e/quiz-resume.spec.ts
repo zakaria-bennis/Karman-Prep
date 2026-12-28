@@ -64,7 +64,6 @@ test("a reload reopens the quiz on its question with the picked answer; after Ex
   await page.goto("/dashboard/student?page=library");
   // a tap before React takes the Library over is lost (run 48227086722): wait for the hero's mark
   await page.locator("[data-ready]").getByRole("button", { name: "Full library, Math" }).click();
-  await page.getByRole("button", { name: "Practice", exact: true }).click();
   await page
     .getByRole("button", { name: /^Endless/ })
     .first()
@@ -119,6 +118,7 @@ test("a reload reopens the quiz on its question with the picked answer; after Ex
   await expect(page.locator("html")).toHaveAttribute("data-resume-looked", "none", {
     timeout: 60_000,
   });
-  await expect(page.locator("[data-ready]").first()).toBeVisible();
+  // the Library's place is in the address: the student is back on Math, where the quiz was started
+  await expect(page.getByRole("heading", { level: 1, name: "Math", exact: true })).toBeVisible();
   await expect(page.locator("[data-quiz-shell]")).toHaveCount(0);
 });

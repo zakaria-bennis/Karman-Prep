@@ -1,5 +1,4 @@
 import DailyChallenge from "@/components/learn/DailyChallenge";
-import LiveLearning from "@/components/learn/LiveLearning";
 import DailyLearningHub from "@/components/learn/daily/DailyLearningHub";
 import DailyWordLab from "@/components/vocabulary/DailyWordLab";
 import Flashcards from "@/components/vocabulary/Flashcards";
@@ -19,7 +18,6 @@ export default async function DailyPracticePage() {
       challenge={<DailyChallenge math={math} reading={reading} />}
       vocabulary={<DailyWordLab />}
       wordParts={<Flashcards />}
-      liveLearning={<LiveLearning asOf={asOf.toISOString()} />}
     />
   );
 }

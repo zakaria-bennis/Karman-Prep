@@ -1,0 +1,66 @@
+/* The head of a domain's page (Library.tsx, DomainPage): how far it is, and the two ways to practice all of it. */
+.summary {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  padding: calc(var(--pad) * 2);
+}
+
+.summary [role="img"] {
+  --wide: 108px;
+  --thick: 10px;
+}
+
+.summary [role="img"] b {
+  font-size: 22px;
+  line-height: 1.1;
+}
+
+.count {
+  display: grid;
+  gap: 4px;
+}
+
+.count b {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+/* the two ways, side by side */
+.both {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 4px;
+}
+
+/* a phone or a tablet: the domain's ring is in the row of four above (DomainPick.tsx) */
+@media not ((min-width: 960px) and (hover: hover)) {
+  .summary {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    padding: 16px 20px 8px;
+  }
+
+  .summary [role="img"] {
+    display: none;
+  }
+
+  .count {
+    grid-template-columns: 1fr auto;
+    align-items: baseline;
+  }
+
+  .both {
+    margin: 0 -8px;
+  }
+}
+
+/* a computer compares the domains on the subject's own page */
+@media (min-width: 960px) and (hover: hover) {
+  .pick {
+    display: none;
+  }
+}
