@@ -121,6 +121,18 @@ describe("the next date moves on", () => {
     });
   });
 
+  it("turns a date once listed a week off into the real one, shown once and saved", async () => {
+    m.saved = "2027-03-13";
+    m.rows = [{ test_date: "2027-03-13" }, { test_date: "2027-03-06" }];
+    const r = await rollNextSatDate("user_kid", "u1", DEC_1);
+    expect(r).toEqual({ chosen: ["2027-03-06"], next: "2027-03-06" });
+    expect(m.saveSatDate).toHaveBeenCalledWith("user_kid", {
+      testType: "sat",
+      testDate: "2027-03-06",
+      source: "student",
+    });
+  });
+
   it("changes nothing while the saved date is still ahead", async () => {
     m.saved = "2027-03-06";
     m.rows = [{ test_date: "2027-03-06" }, { test_date: "2027-05-01" }];
