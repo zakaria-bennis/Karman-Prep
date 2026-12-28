@@ -573,6 +573,8 @@ export default function PayStage(p: PayStageProps) {
 
       <section className="co-pay" aria-label={p.title}>
         {ready ? null : <i className="co-wait" role="status" aria-label={W.loading} />}
+        {/* above every way to pay: the one-tap buttons finish the purchase on their own */}
+        {p.info ? <p className="co-info">{p.info}</p> : null}
         <div className="co-fast" data-off={oneTap ? undefined : ""}>
           <div className="co-express" ref={express} />
           <p className="co-or">
@@ -625,7 +627,6 @@ export default function PayStage(p: PayStageProps) {
               {p.notice}
             </p>
           ) : null}
-          {p.info ? <p className="co-info">{p.info}</p> : null}
           <div className="co-fields" ref={fields} />
         </div>
 
