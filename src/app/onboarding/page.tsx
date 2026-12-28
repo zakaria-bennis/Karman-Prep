@@ -22,7 +22,7 @@ import { ROUTES } from "@/components/site/routes";
 import { litFonts } from "@/components/site/home/fonts";
 import OnboardingClient from "./OnboardingClient";
 import { IntakeWaiting } from "./IntakeWaiting";
-import { callWords } from "@/components/site/private/PrivateSections";
+import { callWords } from "@/components/site/private/call-words";
 import { section } from "@/lib/marketing/site-copy";
 import { reserveProfile } from "@/lib/reserve/buyer";
 import { everyPlanData } from "@/components/site/deal/pricing-data";

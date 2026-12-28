@@ -17,7 +17,6 @@ import SlotPicker, {
   fmtTime,
   sayTime,
   longDay,
-  openHours,
   useCentralHour,
   useDays,
   type SlotWords,
@@ -115,7 +114,7 @@ export default function CallForm({
   const days = useDays(today);
   const nowHour = useCentralHour();
   // open on tomorrow: today's hours are only known once the page is up, and may all be gone
-  const first = days.slice(1).find((d) => openHours(d, "calls").length) ?? days[1];
+  const first = days[1];
   const [day, setDay] = useState(first);
   const [hour, setHour] = useState<number | null>(null);
   const [errors, setErrors] = useState<Partial<Record<string, string>>>({});
@@ -278,7 +277,6 @@ export default function CallForm({
       <div className="cf-when">
         <SlotPicker
           days={days}
-          kind="calls"
           day={day}
           hour={hour}
           onDay={(d) => {

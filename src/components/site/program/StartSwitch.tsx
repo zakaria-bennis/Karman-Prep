@@ -1,7 +1,7 @@
 "use client";
 
-// The promise, by starting score: a sliding switch of score bands and the points promised for the one
-// picked, counted up to. With `from`, it also shows the score the promise leads to (the opening uses that).
+// The guarantee, by starting score: a sliding switch of score bands and the points guaranteed for the one
+// picked, counted up to.
 // Everything it shows comes in as props, so the site's facts and words stay on the server.
 import { useEffect, useRef, useState } from "react";
 
@@ -39,27 +39,27 @@ function Ticker({ value, prefix = "" }: { value: number; prefix?: string }) {
   );
 }
 
-export default function ProgramPromise({
+export default function StartSwitch({
   ask,
   bands,
   gains,
-  promise,
+  points,
   highTitle,
   high,
 }: {
   ask: string;
   /** One label per band; the last is the "and up" band. */
   bands: string[];
-  /** Points promised for each band but the last. */
+  /** Points guaranteed for each band but the last. */
   gains: number[];
-  promise: string;
+  points: string;
   highTitle: string;
   high: string;
 }) {
   const [at, setAt] = useState(0);
   const gain = gains[at];
   return (
-    <div className="pg-promise">
+    <div className="pg-switch">
       <p className="pg-asking">{ask}</p>
       <div
         className="pg-seg"
@@ -88,7 +88,7 @@ export default function ProgramPromise({
         ) : (
           <>
             <Ticker value={gain} prefix="+" />
-            <span>{promise}</span>
+            <span>{points}</span>
           </>
         )}
       </p>

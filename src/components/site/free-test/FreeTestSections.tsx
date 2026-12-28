@@ -18,7 +18,8 @@ const Go = ({ test = "full" }: { test?: Test }) => (
       ] as const
     ).map(([when, href]) => (
       <a
-        className={`btn ${test === "full" ? "" : "alt"}${when}`}
+        className={`btn ${when}`}
+        data-second={test === "short" || undefined}
         href={href}
         key={when}
         data-track={test === "full" ? "free-test-start" : "level-check-start"}

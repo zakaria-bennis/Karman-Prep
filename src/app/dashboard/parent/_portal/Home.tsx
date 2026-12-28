@@ -22,6 +22,7 @@ import { attentionOf } from "./attention";
 import { Empty, More, Piece, dayWord, timeOf } from "./bits";
 import { useChild, useParent } from "./context";
 import { StateMark, levelsOf } from "./figures";
+import { TOP } from "@/components/portal-kit/levels";
 import { guaranteeState } from "./Guarantee";
 import { inDays, nextUp, type Upcoming } from "./nextUp";
 import { StudyTime } from "./StudyTime";
@@ -72,7 +73,7 @@ function Figures() {
     ? short(dateOf(student, Math.min(...student.exams.map((e) => e.day))))
     : "";
   const gained = score.now !== null && score.first !== null ? score.now - score.first : null;
-  const proficient = levelsOf(child)[3];
+  const proficient = levelsOf(child)[TOP];
   const lately = raisedLately(child.raised, student.today ?? "", 7).length;
   const guarantee = guaranteeState(child);
   if (child.failed.includes("progress")) return <DidntLoad />;
