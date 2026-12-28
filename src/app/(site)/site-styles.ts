@@ -26,6 +26,7 @@ import "./styles/deal.css";
 import "./styles/guarantee.css";
 import "./styles/free-test.css";
 import "./styles/search.css";
+import "./styles/search-plan.css";
 import "./styles/guide.css";
 import "./styles/state.css";
 import "./styles/state-pays.css";

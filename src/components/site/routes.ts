@@ -61,6 +61,7 @@ export const HELD_PAGES: readonly string[] = [
   "/sat-prep/italy/it",
   "/sat-prep/vietnam",
   "/sat-prep/vietnam/vi",
+  "/sat-prep/united-kingdom",
 ];
 /** True wherever a held page must answer not found: everywhere but the developer's own server
  *  (`npm run dev:next`), where it opens so that it can be looked at before the yes. */
@@ -91,11 +92,12 @@ export const SAT_PREP_PAGES = (
     "/sat-prep/italy/it",
     "/sat-prep/vietnam",
     "/sat-prep/vietnam/vi",
+    "/sat-prep/united-kingdom",
   ] as const
 ).filter(notHeld);
 
-/** The admissions guides under them (lib/marketing/search/guides, whose test keeps this list the same). Italy and
- *  Vietnam have none. */
+/** The admissions guides under them (lib/marketing/search/guides, whose test keeps this list the same). Italy,
+ *  Vietnam and the United Kingdom have none. */
 export const GUIDE_PAGES = [
   "/sat-prep/india/us-universities",
   "/sat-prep/india/hi/us-universities",

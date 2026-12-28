@@ -21,6 +21,53 @@ export type Rule = {
   now?: { text: string; until: string };
 };
 
+/** How a test day sits beside a student's own exams. */
+export type Fit = "clear" | "tight" | "clash";
+
+/** A test center, and the test days College Board listed it for. */
+export type Center = { name: string; days: readonly string[] };
+
+/** The test day that misses a student's own exams, and where it can be sat: a picture of the exam season with
+ *  the SAT's days on it, for a country whose pupils sit different public exams at different times (the United
+ *  Kingdom). Every word is here, with {day}, {when} and {n} where the page puts a date or a count in. */
+export type ExamPlan = {
+  headline: string;
+  text: string;
+  /** The way here from the top of the page. */
+  door: string;
+  ask: string;
+  /** The months the picture draws: the first day of the first, the last day of the last. */
+  season: readonly [from: string, to: string];
+  fits: Readonly<Record<Fit, string>>;
+  paths: readonly {
+    id: string;
+    label: string;
+    /** The weeks the exams take, and what the picture's key calls them. */
+    exams?: { key: string; from: string; to: string };
+    /** Said in the key's place, where there is no exam season to draw. */
+    free?: string;
+    /** Each test day: how it fits, and why. */
+    days: Readonly<Record<string, readonly [Fit, string]>>;
+    /** The day to sit, best first: the first one still open for registration is shown. */
+    picks: readonly { day: string; text: string }[];
+    /** Said once none of those is open any more. */
+    after: string;
+  }[];
+  sit: string;
+  by: string;
+  weeks: string;
+  planFor: string;
+  centers: {
+    headline: string;
+    text: string;
+    column: string;
+    listed: string;
+    none: string;
+    regions: readonly { name: string; list: readonly Center[] }[];
+    gaps: string;
+  };
+};
+
 export type CountryPage = {
   /** Title and description for a search result: at most 60 and 170 characters. */
   title: string;
@@ -34,6 +81,8 @@ export type CountryPage = {
     how: string;
     programs: readonly Program[];
   };
+  /** The test day that misses the visitor's own exams, straight after the scores, where a country has one. */
+  plan?: ExamPlan;
   /** What universities do with a score, in their own words. */
   use?: { headline: string; list: readonly Rule[]; ask?: string };
   /** Money a student from here can get, beside the two award tables every page has. Empty where no official

@@ -47,9 +47,9 @@ describe("the country pages", () => {
     expect(countryAt("atlantis")).toBeUndefined();
   });
 
-  // Italy and Vietnam, since 2026-12-27: built, and not yet seen by the founder
+  // Italy, Vietnam and the United Kingdom, since 2026-12-27: built, and not yet seen by the founder
   it("a country that waits for a yes is on no list, and its address is not found", () => {
-    expect(HELD.map((c) => c.slug)).toEqual(["italy", "vietnam"]);
+    expect(HELD.map((c) => c.slug)).toEqual(["italy", "vietnam", "united-kingdom"]);
     const held = PAGES.filter((p) => HELD.includes(p.c));
     // every address it has is named, so none of its languages slips through
     expect(HELD_PAGES.filter((at) => at.startsWith(`${ROUTES.satPrep}/`)).sort()).toEqual(
@@ -87,9 +87,10 @@ describe("the country pages", () => {
   it.each(PAGES)(
     "$at gives a source for every rule, and scores the SAT can give",
     ({ c, page }) => {
-      // Italy has one scholarship set by SAT score and Vietnam none: no other official page was found (their research
-      // files), and the page then shows fewer rather than one nobody confirmed
-      const found = { italy: 1, vietnam: 0 }[c.slug];
+      // Italy has one scholarship set by SAT score and Vietnam none; the United Kingdom has the Sutton Trust's free
+      // program and no award set by a score. No other official page was found (their research files), and the page
+      // then shows fewer rather than one nobody confirmed
+      const found = { italy: 1, vietnam: 0, "united-kingdom": 1 }[c.slug];
       if (found === undefined) expect(page.money.length).toBeGreaterThan(1);
       else expect(page.money).toHaveLength(found);
       for (const r of rulesOf(page)) expect(r.url, r.name).toMatch(/^https?:\/\//);
@@ -181,9 +182,78 @@ describe("the country pages", () => {
     expect(languagesOf(countryAt("kenya")!)).toBeUndefined();
   });
 
-  // the founder's own rule, 2026-12-25: every country but Kenya, where school is in English
-  it("are each in a second language, but Kenya's", () => {
-    expect(BUILT_COUNTRIES.filter((c) => !otherLangOf(c)).map((c) => c.slug)).toEqual(["kenya"]);
+  // the founder's own rule, 2026-12-25: every country but Kenya, where school is in English. So it is in the
+  // United Kingdom.
+  it("are each in a second language, where school is not in English", () => {
+    expect(BUILT_COUNTRIES.filter((c) => !otherLangOf(c)).map((c) => c.slug)).toEqual([
+      "kenya",
+      "united-kingdom",
+    ]);
+    expect(languagesOf(BUILT_COUNTRIES.find((c) => c.slug === "united-kingdom")!)).toBeUndefined();
+  });
+
+  // The United Kingdom's page (2026-12-27). Its scores are for one kind of applicant, and each counts only beside
+  // AP exams: the page has to say both wherever a number stands.
+  describe("the United Kingdom", () => {
+    const uk = BUILT_COUNTRIES.find((c) => c.slug === "united-kingdom")!.en;
+    const plan = uk.plan!;
+    const days = SAT_TESTS.map((t) => t.day);
+
+    it("says whose scores these are, and that each counts only beside AP exams", () => {
+      expect(uk.home!.how).toMatch(/for applicants with U\.S\. qualifications/);
+      expect(uk.home!.how).toMatch(/counts only together with the AP scores/);
+      expect(uk.home!.how).toMatch(/makes your offer on those grades/);
+      for (const p of uk.home!.programs) expect(p.note, p.at).toMatch(/\bAP\b/);
+      // Oxford's entry for the United States could not be read: no Oxford number, from memory or anywhere else
+      expect(text({ ...uk, questions: [] })).not.toMatch(/Oxford.{0,80}\b1[0-6]\d0\b/);
+      // St Andrews reads a score only from those who send one, and the page never turns that into a demand
+      expect(text(uk)).not.toMatch(/St Andrews (requires|asks for|needs)/);
+      // the year is named where the university names one, and nowhere else
+      for (const p of uk.home!.programs)
+        expect(p.note, p.at).toMatch(
+          /Cambridge|UCL/.test(p.at)
+            ? /for 2027 entry/
+            : /St Andrews/.test(p.at)
+              ? /September 2027 and September 2028/
+              : /names no entry year/
+        );
+    });
+
+    it("gives every way through the exams a word on every test day, and a day to sit", () => {
+      for (const path of plan.paths) {
+        expect(Object.keys(path.days).sort(), path.id).toEqual(days);
+        expect(path.picks.length, path.id).toBeGreaterThan(0);
+        for (const pick of path.picks) {
+          expect(days, path.id).toContain(pick.day);
+          // never a day that falls inside the visitor's own exams
+          expect(path.days[pick.day][0], `${path.id} ${pick.day}`).not.toBe("clash");
+        }
+        // a band is drawn inside the season, and a day inside the band is never called clear
+        if (!path.exams) expect(path.free, path.id).toBeTruthy();
+        else {
+          expect(path.exams.from >= plan.season[0] && path.exams.to <= plan.season[1]).toBe(true);
+          for (const day of days)
+            if (day >= path.exams.from && day <= path.exams.to)
+              expect(path.days[day][0], `${path.id} ${day}`).toBe("clash");
+        }
+      }
+      for (const day of days) expect(day >= plan.season[0] && day <= plan.season[1]).toBe(true);
+    });
+
+    it("counts the centers it names, date by date, as its sentences do", () => {
+      const all = plan.centers.regions.flatMap((r) => r.list);
+      const on = (day: string) => all.filter((c) => c.days.includes(day)).length;
+      expect(days.map(on)).toEqual([24, 23, 17]);
+      expect(new Set(all.map((c) => c.name)).size).toBe(all.length);
+      for (const c of all) for (const day of c.days) expect(days).toContain(day);
+      expect(plan.centers.text).toMatch(/24 centers for March 6, 23 for May 1 and 17 for June 5/);
+      expect(uk.taking.centers).toMatch(/24 test centers.*23 for May and 17 for June/);
+      // what the page says of the north of England and of Scotland is what the table shows
+      const region = (name: string) => plan.centers.regions.find((r) => r.name === name)!.list;
+      expect(region("North of England").filter((c) => c.days.includes(days[1]))).toEqual([]);
+      expect(region("Scotland").map((c) => c.days.length)).toEqual([3, 2, 1]);
+      expect(region("Scotland").filter((c) => c.days.includes(days[2]))).toHaveLength(1);
+    });
   });
 
   it.each(PAGES.filter((p) => p.lang !== "en"))(
