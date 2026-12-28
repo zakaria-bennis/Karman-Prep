@@ -51,6 +51,7 @@ import { GET as readDms, POST as sendDm } from "./dm/route";
 import { POST as markRead } from "./dm/read/route";
 import { GET as threads } from "./dm/threads/route";
 import { GET as me } from "./me/route";
+import { isStudentInCohort } from "@/lib/supabase/queries/chat";
 
 const M = (n: number) => `00000000-0000-4000-8000-00000000000${n}`;
 const dm = (n: number, from: string, to: string, over: Record<string, unknown> = {}) => ({
@@ -229,6 +230,53 @@ describe("a tutor who has left", () => {
     expect(await (await me()).json()).toMatchObject({ tutor: null });
     t.tables.users.find((u) => u.id === "own")!.role = "tutor";
     expect(await (await me()).json()).toMatchObject({ tutor: { clerkId: "c_own" } });
+  });
+});
+
+describe("the class chat follows the Cohort purchase", () => {
+  const paid = (revoked_at: string | null, over: Record<string, unknown> = {}) => ({
+    id: M(1),
+    user_id: "c_maya",
+    plan_id: "cohort",
+    source: "purchase",
+    source_ref: "cs_1",
+    sponsor_user_id: null,
+    starts_at: "2026-12-01T00:00:00Z",
+    expires_at: null,
+    revoked_at,
+    created_at: "2026-12-01T00:00:00Z",
+    ...over,
+  });
+  const classes = async () => {
+    t.as = "c_maya";
+    return ((await (await me()).json()) as { classes: unknown[]; tutor: unknown }).classes.length;
+  };
+
+  it("is there with a standing purchase, and gone while it is paused; the tutor stays", async () => {
+    t.tables.plan_grants = [paid(null)];
+    expect(await classes()).toBe(1);
+    expect(await isStudentInCohort("maya", "class", "c_maya")).toBe(true);
+    t.tables.plan_grants = [paid("2026-12-20T00:00:00Z")];
+    expect(await classes()).toBe(0);
+    expect(await isStudentInCohort("maya", "class", "c_maya")).toBe(false);
+    expect(await (await members()).json()).toEqual({ peers: [] });
+    expect(await (await me()).json()).toMatchObject({ tutor: { clerkId: "c_tutor" } });
+    // paid again
+    t.tables.plan_grants = [paid(null)];
+    expect(await classes()).toBe(1);
+  });
+
+  it("is there for a student placed with no purchase", async () => {
+    t.tables.plan_grants = [];
+    expect(await classes()).toBe(1);
+  });
+
+  it("a seat that cannot be read is a failure, not an open chat", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    t.down = "plan_grants";
+    t.as = "c_maya";
+    expect((await me()).status).toBe(500);
+    expect(await isStudentInCohort("maya", "class", "c_maya")).toBe(false);
   });
 });
 

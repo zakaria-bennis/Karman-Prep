@@ -102,6 +102,8 @@ const LOOK_MS = 30_000;
 export function useSpot(workshop: Workshop) {
   const [pressed, setIn] = useState<boolean | null>(null);
   const inIt = pressed ?? workshop.saved;
+  // the link comes with a saved spot: on the page, or in the answer to the press that saved it
+  const [given, setGiven] = useState<string | null>(null);
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), LOOK_MS);
@@ -112,7 +114,7 @@ export function useSpot(workshop: Workshop) {
   const [said, setSaid] = useState<string | null>(null);
   // a saved workshop can be joined from half an hour before until it ends
   const linkAt = (ms: number) =>
-    inIt && joinOpen(workshop.start, workshop.end, ms) ? workshop.joinUrl : null;
+    inIt && joinOpen(workshop.start, workshop.end, ms) ? (workshop.joinUrl ?? given) : null;
   const join = linkAt(now);
   const press = () => {
     // one press at a time: a second press while the first is saving would race it
@@ -130,7 +132,10 @@ export function useSpot(workshop: Workshop) {
     setBusy(true);
     void actionSetEventSpot({ eventId: workshop.id, save: !inIt })
       .then((r) => {
-        if (r.ok) return setIn(r.saved);
+        if (r.ok) {
+          setGiven(r.joinUrl);
+          return setIn(r.saved);
+        }
         setIn(inIt);
         setSaid(r.message);
       })

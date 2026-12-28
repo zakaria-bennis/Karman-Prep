@@ -6,18 +6,28 @@
 //   10, a full-length exam, the challenge question, a time trial or a run of endless mode.
 //   The question shown for a past answer is one of eight samples, one for each domain: the bank's
 //   own questions take their place once the Mistake Log reads real answers.
-import { canReview, missedSince } from "@/lib/portal/still-missed";
+import { canReview, missedSince, type Filed, type Ledger } from "@/lib/portal/still-missed";
 import type { QuestionFigure } from "@/lib/figures/question-figure";
 import type { StudentQuizReview } from "@/types/quiz";
 import { everySkill, type Found } from "./progressBreakdowns";
 import type { DayLog, Student } from "./progressData";
 import { SECTIONS, type Section, type Skill } from "./skills72";
 
-export type Mode = "skill" | "daily" | "exam" | "challenge" | "trial" | "endless" | "review";
+export type Mode =
+  | "skill"
+  | "daily"
+  | "exam"
+  // the 22 questions a student starts with: timed and scored, but not a full-length exam
+  | "check"
+  | "challenge"
+  | "trial"
+  | "endless"
+  | "review";
 export const MODES: Record<Mode, string> = {
   skill: "Skill set",
   daily: "Daily 10",
   exam: "Full-length exam",
+  check: "Level check",
   challenge: "Challenge question",
   trial: "Time trial",
   endless: "Endless mode",
@@ -176,10 +186,12 @@ export type RealSitting = Omit<Session, "asked" | "right" | "seconds"> & {
 };
 
 /** A real student's sittings, newest first, in the page's own shape. `skills` are the student's own
- *  (useSkills), so each skill shows their real level, not the design page's stand-in. */
+ *  (useSkills), so each skill shows their real level, not the design page's stand-in. `mistakes`: whether a
+ *  miss is fixed comes from there, since the review that fixed it may not be among these sittings. */
 export function fromReal(
   sittings: readonly RealSitting[],
-  skills?: Record<Section, { name: string; skills: Skill[] }[]>
+  skills?: Record<Section, { name: string; skills: Skill[] }[]>,
+  mistakes?: Ledger
 ): Session[] {
   const found: Found[] = skills
     ? SECTIONS.flatMap((section) =>
@@ -189,7 +201,11 @@ export function fromReal(
       )
     : everySkill;
   const byName = new Map(found.map((f) => [f.skill.name, f]));
-  const missed = missedSince(sittings);
+  const missed = mistakes ? null : missedSince(sittings);
+  const left = new Set(mistakes?.left.map((m) => m.id));
+  const gone = new Set(mistakes?.gone);
+  const isFixed = (id: string) =>
+    missed ? missed.get(id)?.fixed : gone.has(id) ? undefined : !left.has(id);
   return sittings.map((s) => {
     // an answer whose skill this page's list does not hold (a page open since before the list changed)
     // is left out, never filed under some other skill
@@ -207,7 +223,7 @@ export function fromReal(
               found: place,
               ...(s.seed ? { seed: s.seed } : {}),
               ...(!q.right && q.questionId && canReview(s.id)
-                ? { fixed: missed.get(q.questionId)?.fixed }
+                ? { fixed: isFixed(q.questionId) }
                 : {}),
             },
           ]
@@ -373,11 +389,20 @@ export const fits = (q: Asked, sift: Sift) =>
     sift.domains.includes(q.found.domain) ||
     sift.skills.includes(q.found.skill.name));
 
+/** The same menus over a mistake known only by its skill and its activities (Ledger). */
+export const fitsFiled = ({ skill, modes }: Filed, sift: Sift) =>
+  (!sift.modes.length || modes.some((m) => sift.modes.includes(m))) &&
+  ((!sift.domains.length && !sift.skills.length) ||
+    sift.skills.includes(skill) ||
+    sift.domains.includes(DOMAIN_OF.get(skill) ?? ""));
+const DOMAIN_OF = new Map(everySkill.map((f) => [f.skill.name, f.domain]));
+
 /** The activities as a filter names them. */
 export const MODES_MANY: Record<Mode, string> = {
   skill: "Skill sets",
   daily: "Daily 10",
   exam: "Full-length exams",
+  check: "Level check",
   challenge: "Challenge questions",
   trial: "Time trials",
   endless: "Endless mode",

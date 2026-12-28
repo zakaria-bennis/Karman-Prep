@@ -10,7 +10,9 @@
  * - New skills: skills the student has not tried yet, so the Daily 10 widens over time.
  * Each question's difficulty follows the skill's level, inside the plan's pool (core 1 to 5,
  * mastery 1 to 7). Questions never answered come first, then the least recently answered.
- * No two questions share a family.
+ * No two questions share a family, and no two ask the same Library skill while another skill has a
+ * question to give: several catalog skills feed one Library skill, so the catalog skill alone does
+ * not keep them apart.
  */
 import { stableHash } from "@/lib/catalog-practice/picker";
 import type { SkillLevel } from "@/lib/levels/rules";
@@ -32,6 +34,8 @@ export type DailyCandidate = {
   family: string;
   /** Last time this student answered it, if ever. */
   answeredAt: string | null;
+  /** The Library skill it counts for, when known. */
+  library?: string;
 };
 
 export const DAILY_TEN_PER_SECTION = 5;
@@ -94,13 +98,16 @@ function pickQuestion(
   candidates: readonly DailyCandidate[],
   target: number,
   maxDifficulty: number,
-  usedFamilies: Set<string>,
+  usedFamilies: ReadonlySet<string>,
+  /** Library skills already asked: never one more. */
+  usedLibrary: ReadonlySet<string>,
   seed: string
 ): DailyCandidate | null {
   let best: DailyCandidate | null = null;
   let bestKey: number[] | null = null;
   for (const c of candidates) {
     if (c.difficulty > maxDifficulty || usedFamilies.has(c.family)) continue;
+    if (c.library && usedLibrary.has(c.library)) continue;
     // Never answered first, then nearest the target, then least recently answered, then seeded.
     const key = [
       c.answeredAt ? 1 : 0,
@@ -130,27 +137,36 @@ export function selectDailyTen(input: {
   seed: string;
 }): DailyPick[] {
   const used = new Set<string>();
+  const library = new Set<string>();
   const picks: DailyPick[] = [];
   for (const section of ["reading", "math"] as const) {
     let count = 0;
-    for (const slot of rankSkills(
+    const slots = rankSkills(
       input.skills.filter((s) => s.section === section),
       input.now,
       `${input.seed}:${section}`
-    )) {
-      if (count >= DAILY_TEN_PER_SECTION) break;
+    );
+    const filled = new Set<Slot>();
+    const fill = (slot: Slot, asked: ReadonlySet<string>) => {
+      if (count >= DAILY_TEN_PER_SECTION || filled.has(slot)) return;
       const question = pickQuestion(
         input.candidates.get(slot.skill.skillId) ?? [],
         targetDifficulty(slot.skill.level, input.maxDifficulty),
         input.maxDifficulty,
         used,
+        asked,
         input.seed
       );
-      if (!question) continue;
+      if (!question) return;
+      filled.add(slot);
       used.add(question.family);
+      if (question.library) library.add(question.library);
       picks.push({ questionId: question.questionId, skillId: slot.skill.skillId, why: slot.why });
       count++;
-    }
+    };
+    for (const slot of slots) fill(slot, library);
+    // a Library skill is asked twice only when the section would be short without it
+    for (const slot of slots) fill(slot, new Set());
   }
   return picks;
 }

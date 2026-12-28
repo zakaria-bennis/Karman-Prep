@@ -69,6 +69,7 @@ import {
   type SpendResult,
 } from "@/lib/portal/reward-actions";
 import { randomPrize } from "@/lib/portal/box-prize";
+import { boughtKey, daysToNext, waitWords } from "@/lib/portal/pass-wait";
 import { MULTIPLIER_CAP, MULTIPLIER_STEP } from "@/lib/coins/multiplier";
 import { useStill } from "@/lib/painting/useStill";
 import { giveBack, heldNow, keepHeld, type Held } from "./rewardsHeld";
@@ -177,8 +178,7 @@ export default function Rewards({
         say(NOT_SAVED);
       });
   };
-  /** How many of each pass are held. One may be bought in each pass's own stretch of time and up to
-   *  three kept; on this page, where no time passes, that is one of each (nothing is saved yet). */
+  /** How many of each pass are held, and when the last was bought (pass-wait.ts). */
   const [held, setHeld] = useState<Record<string, number>>(start?.passes ?? {});
   useEffect(() => {
     if (real) keepHeld(real, { coins, owned, passes: held });
@@ -260,7 +260,11 @@ export default function Rewards({
     : multiplierFor(streak + 1);
   const buy = (pass: Pass) => {
     setCoins(coins - pass.price);
-    setHeld({ ...held, [pass.name]: (held[pass.name] ?? 0) + 1 });
+    setHeld({
+      ...held,
+      [pass.name]: (held[pass.name] ?? 0) + 1,
+      ...(pass.everyDays && { [boughtKey(pass.name)]: Date.now() }),
+    });
     if (real)
       spendReal(
         () => actionBuyPass({ name: pass.name }),
@@ -483,6 +487,10 @@ export default function Rewards({
               <ul>
                 {PASSES.map((pass) => {
                   const mine = held[pass.name] ?? 0;
+                  const wait = pass.everyDays
+                    ? daysToNext(pass.name, pass.everyDays, held, Date.now())
+                    : 0;
+                  const full = !!pass.bank && mine >= pass.bank;
                   return (
                     <li key={pass.name} className={styles.pass}>
                       <PassIcon kind={pass.icon} />
@@ -497,14 +505,14 @@ export default function Rewards({
                           type="button"
                           className={styles.price}
                           data-now
-                          disabled={(mine > 0 && !!pass.next) || coins < pass.price}
+                          disabled={wait > 0 || full || coins < pass.price}
                           aria-label={`Buy ${pass.name} for ${pass.price} coins`}
                           onClick={() => buy(pass)}
                         >
                           <Coin size={20} />
                           {count(pass.price)}
                         </button>
-                        <small>{mine > 0 && pass.next ? `Next ${pass.next}` : pass.limit}</small>
+                        <small>{wait > 0 ? `Next ${waitWords(wait)}` : pass.limit}</small>
                         <small>
                           {mine > 0
                             ? `You have ${mine}${pass.bank ? ` of ${pass.bank}` : ""}`

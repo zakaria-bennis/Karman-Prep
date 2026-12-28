@@ -32,7 +32,9 @@ function Waits({ of }: { of: Student }) {
 function Soon() {
   const soon = useSittingsSoon();
   if (soon === "failed") return <p>did not load</p>;
-  return <p>{soon ? `soon ${soon.length}` : soon === null ? "on their way" : "no student"}</p>;
+  return (
+    <p>{soon ? `soon ${soon.sittings.length}` : soon === null ? "on their way" : "no student"}</p>
+  );
 }
 
 const show = (data: PortalData | null, child: React.ReactNode) =>

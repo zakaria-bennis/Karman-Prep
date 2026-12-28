@@ -9,6 +9,7 @@ vi.mock("@/lib/plans", () => ({ getPlan: async () => ({ planIds: [] }) }));
 vi.mock("@/lib/progress-glance/server", () => ({ loadScoreHistory: vi.fn() }));
 vi.mock("@/lib/school/homework", () => ({ listSchoolHomeworkForStudent: vi.fn() }));
 vi.mock("@/lib/student/skill-levels-server", () => ({
+  LEVEL_RUN_KINDS: [],
   loadRunAnswers: vi.fn(),
   loadSkillAnswers: vi.fn(),
 }));

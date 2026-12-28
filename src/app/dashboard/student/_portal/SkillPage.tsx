@@ -39,7 +39,7 @@ import { useLessons } from "./lesson/lessonStore";
 import { useJustRight } from "./justDone";
 import { usePortalData, useSittingsSoon, useToday } from "./portalData";
 import { addDays } from "@/lib/dates/calendar-days";
-import { stillMissed } from "@/lib/portal/still-missed";
+import { ledgerOf, stillMissed } from "@/lib/portal/still-missed";
 import styles from "./skill.module.css";
 import skeleton from "./tabSkeleton.module.css";
 
@@ -106,7 +106,8 @@ function useSkillFacts(name: string) {
       ...reviewOf({ left: TO_REVIEW, fixed: 0 }),
     };
   const failed = soon === "failed";
-  const sittings = failed ? [] : (soon ?? []);
+  const sittings = failed ? [] : (soon?.sittings ?? []);
+  const mistakes = failed ? undefined : soon?.mistakes;
   const mine = sittings.find((s) => s.mode === "skill" && s.asked.some((q) => q.skill === name));
   const work = real.homework?.work.find(
     (w) => w.state !== "done" && w.from >= 0 && w.name.includes(name)
@@ -117,11 +118,19 @@ function useSkillFacts(name: string) {
     last: (mine?.asked ?? []).filter((q) => q.skill === name).map((q) => (q.right ? 1 : 0)),
     lastWhen: mine ? daysAgo(real.student.days - mine.day) : "",
     due: work ? dueWord(work.from, today) : null,
-    ...reviewOf(stillMissed(sittings, name, right)),
+    ...reviewOf(
+      mistakes
+        ? countOf(ledgerOf(mistakes, (m) => m.skill === name, right))
+        : stillMissed(sittings, name, right)
+    ),
     // not read is not none: the set itself is asked for again at the press
     ...(failed ? { toReview: null, reviewSays: "Didn't load" } : {}),
   };
 }
+const countOf = ({ left, fixed }: { left: string[]; fixed: number }) => ({
+  left: left.length,
+  fixed,
+});
 /** How many mistakes are left to put right, and how the button says it. */
 const reviewOf = ({ left, fixed }: { left: number; fixed: number }) => ({
   toReview: left,

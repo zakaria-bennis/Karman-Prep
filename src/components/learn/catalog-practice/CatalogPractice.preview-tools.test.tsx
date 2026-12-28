@@ -101,6 +101,15 @@ it("ships the first few and fetches the rest once, as the student browses to the
   expect(screen.getByRole("button", { name: "Next preview" })).toBeDisabled();
   expect(preview).toHaveBeenCalledOnce();
 });
+it("ends at the last preview that is open, with the skill's whole count", async () => {
+  await show(Promise.resolve({ questions: questions.slice(0, 3), total: 5, from: 0, open: 3 }));
+  expect(await screen.findByText("5 reviewed questions available")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Next preview" }));
+  fireEvent.click(screen.getByRole("button", { name: "Next preview" }));
+  await expectCurrent(2);
+  expect(screen.getByRole("button", { name: "Next preview" })).toBeDisabled();
+  expect(preview).not.toHaveBeenCalled();
+});
 it("says so when a later preview cannot be fetched", async () => {
   preview.mockRejectedValue(new Error("private-database-detail"));
   await show(slice([0], 2));

@@ -15,6 +15,7 @@
 // No time or pace is shown for a skill set. With less motion asked for, nothing moves.
 import gsap from "gsap";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { flushSync } from "react-dom";
 import { confetti } from "@/components/quiz-flows/stage-motion";
 import { prefersStill } from "@/lib/painting/motion";
 import { STRONG_LEVEL } from "@/lib/play/mastery";
@@ -29,6 +30,7 @@ import { Compass } from "./Compass";
 import type { EndActions, EndView } from "./end-view";
 import { EndCharacter, Frame, Go, Others, ringColor, toneOf, useCoins } from "./endParts";
 import { Intro, type IntroKind } from "./intro/Intro";
+import { takeCard } from "./intro/introKit";
 import { unfold } from "./intro/unfold";
 import { CardChange } from "./CardChange";
 import { ResultWord } from "./ResultWord";
@@ -225,6 +227,8 @@ export function ActivityEnd({
   const foot = useRef<HTMLElement>(null);
   const transition = intro?.card && !prefersStill() ? intro : null;
   const [begun, setBegun] = useState(!transition);
+  /** The transition has the quiz's picture. Until then the quiz itself stays in sight, not this page. */
+  const [taken, setTaken] = useState(!transition);
   const [shown, setShown] = useState(false);
   const [home, setHome] = useState(false);
   /** The answers light up one after another, after the cards' scene when there is one (founder, 2026-12-25);
@@ -359,6 +363,7 @@ export function ActivityEnd({
       wallet={view.wallet}
       onDone={actions.done}
       noWorld={noWorld}
+      waiting={!taken}
     >
       {burst}
       {transition?.card && (
@@ -366,7 +371,11 @@ export function ActivityEnd({
           kind={transition.kind}
           card={transition.card}
           target={ringSvg}
-          onTaken={() => undefined}
+          onTaken={() => {
+            // at once: the quiz goes in the same picture as its copy appears
+            flushSync(() => setTaken(true));
+            if (transition.card) takeCard(transition.card);
+          }}
           onLanded={() => setBegun(true)}
           onGone={() => onGone?.()}
         />

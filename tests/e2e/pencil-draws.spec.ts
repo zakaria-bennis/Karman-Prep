@@ -67,7 +67,8 @@ async function startQuiz(page: Page, size: { width: number; height: number }) {
   await page.addStyleTag({ content: "nextjs-portal { visibility: hidden !important; }" });
   // a typed-answer question first: answer it and go on (two at most; three misses end a run)
   for (let i = 0; i < 2 && (await radios(page).count()) === 0; i++) {
-    await page.locator("#quiz-numeric-answer").fill("7");
+    // the answered question may still be fading out beside the new one
+    await page.locator("#quiz-numeric-answer:not([readonly])").fill("7");
     await page.getByRole("button", { name: "Submit" }).click();
     await page.getByRole("button", { name: /^Next/ }).click();
     await expect(stem(page)).toBeVisible();

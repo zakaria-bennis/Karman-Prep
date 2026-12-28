@@ -26,6 +26,7 @@ import { DIAGNOSTIC_BLUEPRINT, assembleDiagnostic, assembleDomainQuiz, routeHard
 import { inHandInTurn } from "./hand-in-turn";
 import { assertTrialPace } from "./pace-guard";
 import { assertNotProOnly, assertQuestionsLeft } from "./plan-gate";
+import { idsThatFit, saveInTurn } from "./plan-room";
 import { COUNTED_RUN_KINDS } from "@/lib/plans";
 import { practiceSetPool } from "./set-pool";
 import { finishTimeTrial } from "./time-trial-run";
@@ -435,7 +436,9 @@ export async function answerQuestion(
   if (run.completedAt || next !== input.questionId)
     throw new Error("Question is not next in this session");
   // Full-length tests and the diagnostic sit outside Free's 50 questions.
-  if ((COUNTED_RUN_KINDS as readonly string[]).includes(run.kind)) await accessRead;
+  const access = (COUNTED_RUN_KINDS as readonly string[]).includes(run.kind)
+    ? await accessRead
+    : null;
   // nothing is kept: the student types it again
   if (isCloseTo(input.answer, snap)) return CLOSE;
   const correct = gradeAgainst(input.answer, snap);
@@ -474,9 +477,9 @@ export async function answerQuestion(
     levelAfter: moved ? moved.state.level : effective(before, now).level,
   };
   // the row as saved comes back from the write; none when another tab saved this question first
-  const written = (await insertResponsesReturning(run.id, [response])).find(
-    (r) => r.questionId === input.questionId
-  );
+  const written = (
+    await saveInTurn(clerkId, access, () => insertResponsesReturning(run.id, [response]))
+  ).find((r) => r.questionId === input.questionId);
   const saved =
     written ?? (await loadResponses(run.id)).find((r) => r.questionId === input.questionId)!;
   if (saved.answeredAt !== response.answeredAt && saved.studentAnswer !== response.studentAnswer) {
@@ -562,13 +565,33 @@ async function gradeSection(
   const firstOpen = run.form.sections.findIndex((_, i) => !isSectionDone(run!, i, answered));
   if (firstOpen !== index) throw new Error("Question is not next in this session");
   // a time trial is graded while the plan has questions left, at a pace a person could sit
-  if (run.kind === "time-trial")
-    await Promise.all([assertQuestionsLeft(clerkId), assertTrialPace(clerkId)]);
+  const access =
+    run.kind === "time-trial"
+      ? (await Promise.all([assertQuestionsLeft(clerkId), assertTrialPace(clerkId)]))[0]
+      : null;
   const snapshots = snapshotMap(run);
   const now = new Date().toISOString();
-  const ids = sectionQuestionIds(run, index);
-  const per = Math.round(input.seconds / Math.max(1, ids.length));
-  const answers = answersToGrade(ids, input, picks);
+  const asked = sectionQuestionIds(run, index);
+  const per = Math.round(input.seconds / Math.max(1, asked.length));
+  const answers = answersToGrade(asked, input, picks);
+  // A round opened when the plan had more questions left is graded on those that still fit, the ones the
+  // student answered first; the round then holds only these. Saved before the answers are, so a hand in
+  // sent again grades the same ones.
+  const fit =
+    access &&
+    (await idsThatFit(
+      clerkId,
+      access,
+      asked.filter((id) => !answered.has(id)).sort((a, b) => +!answers[a] - +!answers[b])
+    ));
+  const ids = fit ? asked.filter((id) => answered.has(id) || fit.has(id)) : asked;
+  if (ids.length < asked.length) {
+    const sections = run.form.sections.map((s, i) =>
+      i === index ? { ...s, questionIds: ids } : s
+    );
+    run = { ...run, form: { ...run.form, sections } };
+    await updateRun(run.id, clerkId, { form: run.form });
+  }
   const rows: RunResponse[] = ids
     .filter((id) => !answered.has(id))
     .map((id, i) => {

@@ -6,6 +6,7 @@ import { centralDay } from "@/lib/dates/test-day";
 import { addDayKey, addDays, dayStart } from "@/lib/dates/calendar-days";
 import type { Mended } from "@/lib/exams/held";
 import { streaks } from "@/lib/student/streak";
+import type { Ledger } from "@/lib/portal/still-missed";
 import type { RealSitting } from "./mistakeLogData";
 import { SKILLS72 } from "@/lib/skills/ids72";
 
@@ -50,6 +51,8 @@ export type Student = {
   log?: readonly DayLog[];
   /** A real student's sittings for the Mistake Log, newest first. */
   sittings?: readonly RealSitting[];
+  /** Every mistake there is, whichever sittings are here: only on the student's own pages. */
+  mistakes?: Ledger;
 };
 
 /** Questions to answer before a full-length exam is suggested. It is a suggestion, not a gate

@@ -144,9 +144,9 @@ export type BankFailureAction =
   | "nothing";
 
 /**
- * A bank payment that failed after Stripe accepted it. Pro is on the moment a bank
- * payment is accepted (founder, 2026-11-28), so they end; a package or a cohort seat is only given
- * when the money arrives, so there is nothing to take back.
+ * A bank payment that failed after Stripe accepted it. A new Pro plan is no longer paid from a bank
+ * (founder, 2026-12-28); one that was, ends. A package or a cohort seat is only given when the money
+ * arrives, so there is nothing to take back.
  */
 export function bankFailureRule(mode: "subscription" | "payment"): BankFailureAction {
   return mode === "subscription" ? "end-subscription" : "nothing";

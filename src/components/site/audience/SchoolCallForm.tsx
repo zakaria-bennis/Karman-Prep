@@ -26,12 +26,14 @@ const STEP_TITLES = ["About your school", "How to reach you"];
 const ID = "call";
 
 /** Brings the top of this part of the card out from under the site's bar, or up from below the screen. How far
- *  the bar reaches is its scroll margin (school-call.css). Already in view, nothing moves. */
+ *  the bar and its fade reach is its scroll margin (school-call.css). Already in view, nothing moves. It moves at
+ *  once: the site scrolls smoothly, and a place measured while the page still moves is the wrong one. */
 const inView = (el: Element | null | undefined) => {
   if (!el) return;
   const { top } = el.getBoundingClientRect();
   const bar = parseFloat(getComputedStyle(el).scrollMarginTop) || 0;
-  if (top < bar || top > innerHeight - 80) el.scrollIntoView?.({ block: "start" });
+  if (top < bar || top > innerHeight - 80)
+    el.scrollIntoView?.({ block: "start", behavior: "instant" });
 };
 
 export default function SchoolCallForm({
@@ -59,7 +61,7 @@ export default function SchoolCallForm({
   /** The cursor in a field, with the field's name in view above it. */
   const focus = (k: string) => {
     const el = document.getElementById(`${ID}-${k}`);
-    el?.focus();
+    el?.focus({ preventScroll: true });
     inView(el?.closest(".k-field"));
   };
 

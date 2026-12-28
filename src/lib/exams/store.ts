@@ -404,36 +404,20 @@ export async function storeTimeZone(clerkId: string, zone: string): Promise<stri
   return safe;
 }
 
-/** Other full-length results that feed the predicted score: old full-length tests and diagnostics. */
-export async function otherScoredExams(clerkId: string, userId: string | null) {
-  const [{ data: runs }, { data: diagnostics }] = await Promise.all([
-    db()
-      .from("quiz_runs")
-      .select("kind, completed_at, result")
-      .eq("student_id", clerkId)
-      .in("kind", ["full-test", "diagnostic"])
-      .not("completed_at", "is", null)
-      .limit(200),
-    userId
-      ? db()
-          .from("diagnostic_results")
-          .select("taken_at, score_range_low, score_range_high")
-          .eq("user_id", userId)
-          .limit(100)
-      : Promise.resolve({ data: [] }),
-  ]);
-  return {
-    runs: (runs ?? []) as {
-      kind: string;
-      completed_at: string;
-      result: { predicted?: { total: number; reading: number; math: number } } | null;
-    }[],
-    diagnostics: (diagnostics ?? []) as {
-      taken_at: string;
-      score_range_low: number;
-      score_range_high: number;
-    }[],
-  };
+/** The older full-length tests, taken as quiz runs, which feed the predicted score too. */
+export async function olderFullTests(clerkId: string) {
+  const { data } = await db()
+    .from("quiz_runs")
+    .select("kind, completed_at, result")
+    .eq("student_id", clerkId)
+    .eq("kind", "full-test")
+    .not("completed_at", "is", null)
+    .limit(200);
+  return (data ?? []) as {
+    kind: string;
+    completed_at: string;
+    result: { predicted?: { total: number; reading: number; math: number } } | null;
+  }[];
 }
 
 /** Each question's skill among the skills (question_skills72, written by the Bank stream). */

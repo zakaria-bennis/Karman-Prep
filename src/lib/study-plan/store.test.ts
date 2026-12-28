@@ -91,6 +91,7 @@ const load = (
         study_plans: rows.study_plans?.[0] ?? null,
         study_plan_days: rows.study_plan_days ?? [],
         student_notes: [],
+        lesson_progress: rows.lesson_progress ?? [],
       } as Awaited<PlanReads["account"]>),
       runs: Promise.resolve((rows.quiz_runs ?? []) as PlanRunRow[]),
       answers: loadPlanAnswers(db, "c", planSince(NOW), {
@@ -245,6 +246,40 @@ describe("the plan on the account", () => {
     writes = [];
     await load();
     expect(writes.some((w) => w.how === "update")).toBe(false);
+  });
+
+  describe("a lesson finished just past midnight", () => {
+    const day = "2026-12-29";
+    const lesson = {
+      id: `lesson:m-circles:${day}`,
+      type: "lesson",
+      skillId: "m-circles",
+      why: "Something new",
+      since: day,
+    };
+    const today = async () =>
+      (await load()).work
+        .filter((w) => w.from === 0)
+        .map((w) => `${w.task!.type}:${w.task!.skillId}:${w.state}`);
+
+    it("is not on the new day's list again", async () => {
+      rows = { study_plan_days: [{ day, tasks: [lesson] }] };
+      expect(await today()).toContain("lesson:m-circles:todo");
+      const late = { ...lesson, done: true, doneOn: "2026-12-30" };
+      rows = { study_plan_days: [{ day, tasks: [late] }] };
+      expect((await today()).filter((t) => t.startsWith("lesson:m-circles"))).toEqual([]);
+    });
+
+    it("is ticked on the new day's list when it was the new day's own", async () => {
+      rows = {
+        study_plan_days: [{ day, tasks: [lesson] }],
+        lesson_progress: [{ lesson_id: "m-circles", done_at: "2026-12-30T06:06:00Z" }],
+      };
+      expect(await today()).toContain("lesson:m-circles:done");
+      // finished before midnight, it says nothing about the new day
+      rows.lesson_progress = [{ lesson_id: "m-circles", done_at: "2026-12-30T05:50:00Z" }];
+      expect(await today()).toContain("lesson:m-circles:todo");
+    });
   });
 
   it("writes nothing for a parent looking on", async () => {

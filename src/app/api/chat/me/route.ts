@@ -10,6 +10,7 @@ import { NextResponse } from "next/server";
 import { safeAuth as auth } from "@/lib/auth/dev-auth";
 import { channelUnread, isHere, shortName, tutorOf } from "@/lib/chat/extras";
 import { ensureClassChats } from "@/lib/chat/provisioning";
+import { hasClassSeat } from "@/lib/plans/class-seat";
 import { getStanding } from "@/lib/chat/standing";
 import { isAfterHours } from "@/lib/chat-assistant/model";
 import { getUserUuidByClerkId } from "@/lib/supabase/queries/bookings";
@@ -26,7 +27,7 @@ export async function GET() {
   if (!selfUuid) return NextResponse.json({ error: "User profile not found" }, { status: 404 });
 
   const supa = createAdminClient();
-  const [{ data: membership, error: membershipError }, standing, mine] = await Promise.all([
+  const [{ data: member, error: membershipError }, standing, mine, seat] = await Promise.all([
     supa
       .from("cohort_members")
       .select("cohort_id")
@@ -37,11 +38,14 @@ export async function GET() {
       .maybeSingle(),
     getStanding(selfUuid),
     tutorOf(selfUuid, { strict: true }).catch(() => "unread" as const),
+    hasClassSeat(userId).catch(() => "unread" as const),
   ]);
 
   // a class or a tutor that could not be read is a failure, never "no class" (the page then says it
   // didn't load rather than "No chats yet"; sweep, 2026-12-09)
-  if (membershipError || mine === "unread") return notRead();
+  if (membershipError || mine === "unread" || seat === "unread") return notRead();
+  // their class, while it is open to them
+  const membership = seat ? member : null;
   // A student has their one class; a tutor has every class they teach. A tutor who has left is still
   // named on their old classes and students: they have neither.
   const teaches = !membership?.cohort_id && (await stillTeaches(selfUuid));
