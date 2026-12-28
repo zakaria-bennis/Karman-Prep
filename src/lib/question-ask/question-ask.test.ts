@@ -221,7 +221,8 @@ describe("the switch and the day's limit", () => {
     const rests = await askAboutQuestion("s", input, async () => null);
     spending.room = true;
     expect(rests).toEqual({ ok: false, why: "off" });
-    expect(m.rows.filter((r) => r.student_id === "s")).toHaveLength(0);
+    // given back to the student; that they were tried is still counted
+    expect(m.rows.every((r) => r.student_id === "tried:s")).toBe(true);
   });
 });
 
