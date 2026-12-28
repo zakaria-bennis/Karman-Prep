@@ -64,7 +64,7 @@ describe("the booking screen", () => {
     });
     expect(fetch).not.toHaveBeenCalled();
     show();
-    expect(screen.getByText("Daniel is setting up their calendar.")).toBeInTheDocument();
+    expect(screen.getByText("Daniel’s calendar isn’t open yet.")).toBeInTheDocument();
     expect(fetch).toHaveBeenCalledWith("/api/bookings/setup-needed", { method: "POST" });
   });
 
