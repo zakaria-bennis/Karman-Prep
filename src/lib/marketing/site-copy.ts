@@ -56,6 +56,7 @@ import {
   formatPrice as $,
 } from "./offer";
 import { BOOKING } from "@/lib/bookings/rules";
+import { sectionMinutes } from "@/lib/student/time-trial";
 import { comesBack } from "@/lib/play/reviews";
 import { withLiveWords } from "@/lib/live-words/request";
 import { numberWord as w, NumberWord as W } from "./number-words";
@@ -115,11 +116,10 @@ feature title: Every mistake, one by one.
 feature text: In private tutoring, your student's tutor opens the test they just took and works through each question they missed until the method makes sense.
 
 ## 6 How we teach
-headline: Seven ways we raise your score.
-ways: Skill practice = Practice one skill at a time, for all ${QB.skills} skills on the SAT. A streak of right answers moves a skill up a level. | Explanations = Graphics, step-by-step Desmos walkthroughs, a new question to try it again, and an AI tutor that answers whatever is still unclear. | The Daily 10 = Ten questions a day, from the skills you miss most. | The Challenge = Two hard questions a day. It's prep in small bites, and small steps are proven to get people to put in more time. | Time trials = Bring your pace down to the speed the SAT needs, without losing accuracy. | Full-length practice tests = Timed like the real exam and scored like it as well, minus the Saturday morning panic. | Live teaching = Classes of ${w(CLASS)} and private one-on-one, with a tutor who understands your weaknesses before saying hello.
+headline: Seven ways we raise your score
+ways: Skill practice = Practice one skill at a time, for all ${QB.skills} skills on the SAT. A streak of right answers moves a skill up a level. | Explanations = Graphics, step-by-step Desmos walkthroughs, a new question to try it again, and an AI tutor that answers whatever is still unclear. | The Daily 10 = Ten questions a day, from the skills you miss most. | The Challenge = Two hard questions a day. Small steps are proven to get people to put in more time. | Time trials = Reading and Writing in ${sectionMinutes("reading", 1)} minutes, then ${sectionMinutes("reading", 2)}, then ${sectionMinutes("reading", 3)}, for as long as your accuracy holds. | Full-length practice tests = Timed like the real exam and scored like it as well, minus the Saturday morning panic. | Live teaching = Classes of ${w(CLASS)} and private one-on-one, with a tutor who understands your weaknesses before saying hello.
 research link: See the research behind it
-test link: Take a free SAT practice test
-art words: Today | ${BACK.join(" | ")} | 3 in a row | Got it right | Got it wrong | Most common slip | Level | Accuracy | Score | Reading and Writing | Math | Your turn
+art words: Today | ${BACK.join(" | ")} | 3 in a row | Got it right | Got it wrong | Common slip | min | Score | Reading and Writing | Math | Your turn
 
 ## 8 Guarantee
 headline: The score goes up, or we pay you back.
@@ -139,22 +139,22 @@ claim: Within ${G.claimDays} days of the test, upload the College Board score re
 link: The guarantee, in full
 
 ## 9 Universities
-headline: We're twelve for twelve.
+headline: We're twelve for twelve
 text: The top 12 universities in the country have one thing in common: a Karman student on campus. Plenty of the schools right behind them do too.
 link: See average SAT scores by college
 
 ## 10 Your number
-headline: ${UP_TO.private}, or your money back.
-text: Go to class, take the practice tests and keep up with your weekly practice. If your score doesn't go up by the points we guaranteed, you get your money back.
+headline: ${UP_TO.private}, or your money back
+text: Go to class, take the practice tests and keep up with your weekly practice. If your score doesn't go up as much as your planned guarantee, you get your money back.
 stamp unit: points
 stamp ring: or your money back
-example: Say we guarantee you +${G.bands[0].private} points.
-outcomes: Up ${G.bands[0].private} points or more = You got what you came for. | Up ${G.bands[0].private / 2} to ${G.bands[0].private - 10} points = You get half of your money back. | Up less than ${G.bands[0].private / 2} points = You get all of your money back.
+outcomes: Up ${G.bands[0].private} points or more = You got what you came for. | Up ${G.bands[0].private / 2} to ${G.bands[0].private - 10} points = You get half of your money back. Our tutors eat instant noodles. | Up less than ${G.bands[0].private / 2} points = You get all of your money back. Our tutors think about what they did.
 link: The guarantee, in full
 
 ## 12 Tutors
-headline: Our tutors are overqualified. They're PhD students, medical students and professors.
-credentials: PhD students = Research by day. Your algebra by night. | Medical students = He got through the MCAT. The SAT doesn't scare him. | Published writers = Edited by professionals. He fixes a comma splice in his sleep. | Peer-reviewed researchers = Published in her own field. | Professors = Teaching is already the day job.
+headline: Every one of us has mastered the SAT
+text: We're PhD students, medical students and professors, and we've brought several students to a 1500. We care about your results, and we'll take you as far as you can go.
+credentials: PhD students = Doing original research in their own field. | Medical students = He mastered the MCAT. Now he teaches the SAT. | Published writers = His work is edited by professionals. | Peer-reviewed researchers = Published in her own field. | Professors = Teaches at the college level.
 
 ## 13 Ask
 headline: FAQ
@@ -395,11 +395,11 @@ text: Your student gets ${FREE.questionLimit} practice questions and a full-leng
 button: Get your study plan
 
 ## 66 About: who is behind Karman
-headline: Karman started with one tutor.
+headline: Karman started with one tutor
 text: {name} taught more than ${TR.studentsTutored.replace("+", "")} students one-on-one for the SAT. They gained ${TR.averageGain} points on average.
 team: Karman is that teaching, now with a team behind it.
 source: ${TR.sourceLabel}
-credentials: Medical students = He got through the MCAT. The SAT doesn't scare him. | Published writers = Edited by professionals. He fixes a comma splice in his sleep. | Peer-reviewed researchers = Published in her own field. | Professors = Teaching is already the day job.
+credentials: Medical students = He mastered the MCAT. Now he teaches the SAT. | Published writers = His work is edited by professionals. | Peer-reviewed researchers = Published in her own field. | Professors = Teaches at the college level.
 
 ## 71 FAQ
 next start: The week of {start}.

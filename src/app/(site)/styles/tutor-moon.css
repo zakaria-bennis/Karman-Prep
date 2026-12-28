@@ -63,8 +63,6 @@
     border: 4px solid var(--cream);
     border-radius: 50%;
     object-fit: cover;
-    object-position: 50% 22%;
-    background: var(--soft);
   }
   /* down into the mist first, then the next one up out of it */
   .ks .mo-face[data-at="gone"] {
