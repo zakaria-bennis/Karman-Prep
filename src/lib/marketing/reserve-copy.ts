@@ -243,7 +243,11 @@ export const RESERVE = {
       mineText: "Your account opens the full platform today, with this seat attached.",
       /** Held with the deposit, the seat opens later (founder, 2026-12-28). {opens} is "on February 15, two
        *  weeks before the first class", or "two weeks before the first class" with no date yet. */
-      mineTextLater: `This seat is attached to your account. Start on the ${FREE_PLAN.name} plan today, and everything in ${PRO_PLAN.name} opens {opens}.`,
+      mineTextLater: {
+        free: `This seat is attached to your account. Start on the ${FREE_PLAN.name} plan today, and everything in ${PRO_PLAN.name} opens {opens}.`,
+        pro: `This seat is attached to your account. It has everything in ${PRO_PLAN.name} today, and your Cohort opens {opens}.`,
+        unknown: `This seat is attached to your account. Everything in ${PRO_PLAN.name} opens {opens}.`,
+      },
       shareText: "Here's your link to set up your Karman account. It only works once:",
       parentTitle: "Your parent portal",
       parentText:
@@ -260,11 +264,13 @@ export const RESERVE = {
           "We place {name} with others at the same score, at an hour from the times you picked, and send the schedule.",
         ],
       ] as [string, string][],
-      /** In place of the first step, for a seat held with the deposit. */
-      stepLater: [
-        "Today",
-        `{name}'s account starts on the ${FREE_PLAN.name} plan. Everything in ${PRO_PLAN.name} opens {opens}.`,
-      ] as [string, string],
+      /** In place of the first step, for a seat held with the deposit: by the plan the student has now
+       *  (reserve/ends-line.ts seatStudentPlan). */
+      stepLater: {
+        free: `{name}'s account starts on the ${FREE_PLAN.name} plan. Everything in ${PRO_PLAN.name} opens {opens}.`,
+        pro: `{name}'s account has everything in ${PRO_PLAN.name} today. The Cohort opens {opens}.`,
+        unknown: `{name}'s account can start today. Everything in ${PRO_PLAN.name} opens {opens}.`,
+      },
       help: "Questions? Email hello@karmanprep.com. A person answers.",
     },
   },

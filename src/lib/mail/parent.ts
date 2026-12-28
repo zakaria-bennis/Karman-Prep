@@ -4,7 +4,7 @@
  * student or the parent, and never says more than we know. Pure.
  */
 import { LEVEL_NAMES, TOP_LEVEL } from "@/lib/play/mastery";
-import { FREE_PLAN, PRO_PLAN } from "@/lib/marketing/offer";
+import { PRO_PLAN } from "@/lib/marketing/offer";
 import { ASK, capital, type Mail } from "./mail";
 import type { EmailRow } from "./look";
 import type { Session } from "./student";
@@ -90,9 +90,7 @@ export const accountReady = (p: {
   body: [
     `The seat is on it. ${p.student} decides who sees their progress, so there's one step left, and it's theirs.`,
     ...(p.opens
-      ? [
-          `${p.student} can start on the ${FREE_PLAN.name} plan today. Everything in ${PRO_PLAN.name} opens ${p.opens}.`,
-        ]
+      ? [`${p.student} can start today. Everything in ${PRO_PLAN.name} opens ${p.opens}.`]
       : []),
     {
       steps: [

@@ -5,6 +5,7 @@ import RegistrationFlight from "@/components/site/reserve/RegistrationFlight";
 import { redirect } from "next/navigation";
 import { ROUTES } from "@/components/site/routes";
 import { reserveBuyer } from "@/lib/reserve/buyer";
+import { seatStudentPlan } from "@/lib/reserve/ends-line";
 import { buyerOf, findReservation } from "@/lib/reserve/service";
 import { seatPlacementDue } from "@/lib/exams/placement-due";
 import { centralDay } from "@/lib/dates/test-day";
@@ -59,6 +60,7 @@ export default async function ReserveWelcomePage({
           }}
           due={seatPlacementDue(seat.program_id, seat.paid_at, today)?.due ?? null}
           opens={opening.open ? null : opensWhen(opening.at)}
+          has={opening.open ? "unknown" : await seatStudentPlan(seat, me?.clerkId ?? null)}
         />
       </SitePage>
     );

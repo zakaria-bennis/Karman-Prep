@@ -17,8 +17,10 @@ import "server-only";
 import { depositLine } from "@/lib/checkout/deposit-line";
 import { endsOnPaymentLine } from "@/lib/checkout/package-rules";
 import { plainName } from "@/lib/marketing/lead-rules";
+import { getPlan } from "@/lib/plans";
 import { createAdminClient } from "@/lib/supabase/server";
 import type { Reservation } from "./service";
+import type { StudentHas } from "./types";
 
 type Seat = Pick<
   Reservation,
@@ -57,6 +59,28 @@ export function ifPlanLine(firstName: string | null): string {
   return name
     ? `If ${name} already has a Pro plan, it ends when ${name} opens their own link. Any time left on it isn't refunded.`
     : "If your student already has a Pro plan, it ends when they open their own link. Any time left on it isn't refunded.";
+}
+
+/** The plan the seat's student has today, for the page after a deposit. Told only to the account that
+ *  reserved it: a student about their own, a parent about a connected student. Everyone else, and a plan
+ *  that cannot be read, is "unknown". */
+export async function seatStudentPlan(
+  seat: Pick<Seat, "filled_by" | "student_first_name" | "details">,
+  viewer: string | null
+): Promise<StudentHas> {
+  if (!viewer || seat.details?.buyer !== viewer) return "unknown";
+  try {
+    const student =
+      seat.filled_by === "student"
+        ? viewer
+        : await childNamed(viewer, seat.student_first_name?.trim() ?? "");
+    if (!student) return "unknown";
+    const plan = await getPlan(student, undefined, undefined, {});
+    return plan.planId === "free" ? "free" : "pro";
+  } catch (e) {
+    console.error("[reserve] the student's plan could not be read", e);
+    return "unknown";
+  }
 }
 
 /** Null only for a student paying in full whose own plans show none would end (or cannot be read: the payment

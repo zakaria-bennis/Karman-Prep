@@ -7,6 +7,7 @@ const s = vi.hoisted(() => ({
   fail: false,
   /** no plan bills for the student */
   none: false,
+  plan: "free",
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/checkout/package-rules", () => ({
@@ -17,7 +18,7 @@ vi.mock("@/lib/checkout/package-rules", () => ({
     return s.none ? null : `line for ${args[0]}`;
   },
 }));
-vi.mock("@/lib/plans", () => ({ getPlan: vi.fn() }));
+vi.mock("@/lib/plans", () => ({ getPlan: async () => ({ planId: s.plan }) }));
 vi.mock("@/lib/supabase/server", () => ({
   createAdminClient: () => ({
     from: (table: string) => {
@@ -36,7 +37,7 @@ vi.mock("@/lib/supabase/server", () => ({
   }),
 }));
 
-const { seatEndsLine } = await import("./ends-line");
+const { seatEndsLine, seatStudentPlan } = await import("./ends-line");
 
 const seat = (over: Record<string, unknown> = {}) =>
   ({
@@ -51,6 +52,7 @@ beforeEach(() => {
   s.children = [{ clerk_id: "user_ava", first_name: "Ava" }];
   s.fail = false;
   s.none = false;
+  s.plan = "free";
 });
 
 const IF_AVA =
@@ -75,6 +77,25 @@ describe("a seat held with the deposit (founder, 2026-12-28)", () => {
     expect(await seatEndsLine(seat(deposit))).toBe(
       `${OPENS} If Ava already has a Pro plan, it stays on until then and ends that day. Any time left on it isn't refunded.`
     );
+  });
+});
+
+describe("the plan the student has, after the deposit", () => {
+  const own = seat({ filled_by: "student", details: { buyer: "user_kid" } });
+
+  it("is told to a student, and to a parent about their connected student", async () => {
+    expect(await seatStudentPlan(own, "user_kid")).toBe("free");
+    s.plan = "pro";
+    expect(await seatStudentPlan(own, "user_kid")).toBe("pro");
+    expect(await seatStudentPlan(seat(), "user_parent")).toBe("pro");
+  });
+
+  it("is not guessed for a student who is not connected, nor told to anyone else", async () => {
+    s.plan = "pro";
+    expect(await seatStudentPlan(own, null)).toBe("unknown");
+    expect(await seatStudentPlan(own, "user_other")).toBe("unknown");
+    s.children = [];
+    expect(await seatStudentPlan(seat(), "user_parent")).toBe("unknown");
   });
 });
 

@@ -20,6 +20,7 @@ import { track } from "@/lib/analytics/client";
 import { okScore } from "@/lib/marketing/lead-rules";
 import { readKnown } from "@/lib/onboarding/known";
 import { RESERVE } from "@/lib/marketing/reserve-copy";
+import type { StudentHas } from "@/lib/reserve/types";
 import { CLASS_TIMES, HARDEST } from "@/lib/reserve/schemas";
 import EntryStep from "@/components/score-report/EntryStep";
 import { fillFor } from "@/components/score-report/ScoreReportUpload";
@@ -44,6 +45,7 @@ export default function RegistrationFlight({
   known: fromSeat,
   due = null,
   opens = null,
+  has = "unknown",
 }: {
   token: string;
   /** Opens the parent portal for this seat (the parents' own link). */
@@ -65,11 +67,13 @@ export default function RegistrationFlight({
   /** When a seat held with the deposit opens, in words ("on February 15, two weeks before the first
    *  class"); null when it is open today. */
   opens?: string | null;
+  /** The plan the student has until then, when it can be told. */
+  has?: StudentHas;
 }) {
-  const mineText = opens ? W.last.mineTextLater.replace("{opens}", opens) : W.last.mineText;
+  const mineText = opens ? W.last.mineTextLater[has].replace("{opens}", opens) : W.last.mineText;
   const after: [string, string][] = opens
     ? [
-        [W.last.stepLater[0], W.last.stepLater[1].replace("{opens}", opens)],
+        [W.last.steps[0][0], W.last.stepLater[has].replace("{opens}", opens)],
         ...W.last.steps.slice(1),
       ]
     : W.last.steps;
