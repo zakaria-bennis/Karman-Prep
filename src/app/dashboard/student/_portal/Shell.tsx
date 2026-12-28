@@ -49,7 +49,7 @@ import { StudentNav, navForm } from "./StudentNav";
 import type { StudentKey } from "./Progress";
 import { useSkillLink, type Found } from "./skillLink";
 import type { StatKey } from "./progressStats";
-import { LEVELS as LEVEL_NAMES } from "./skills72";
+import { STANDINGS } from "@/lib/play/mastery";
 import type { OpenSkill } from "./SkillPage";
 import { PLANS, menuOf, type Page, type Plan } from "./plans";
 import { DemoSwitches } from "./DemoSwitches";
@@ -168,12 +168,10 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
   /* which way the next page slides: 1 going deeper, -1 coming back */
   const dir = useRef(1);
   useEscapeStat(inStat, dir, () => setStat(null));
-  // `domain` holds a domain's name or, from the key beside the ring, a level's name
+  // `domain` holds a domain's name or, from the key beside the ring, where a skill stands
   const openDomain = section && domain ? skills[section].find((d) => d.name === domain) : undefined;
   const openLevel =
-    section && domain && !openDomain
-      ? LEVEL_NAMES.indexOf(domain as (typeof LEVEL_NAMES)[number])
-      : -1;
+    section && domain && !openDomain ? STANDINGS.find((name) => name === domain) : undefined;
   /* the tab pressed while its page is still loading (go): the bar shows it at once, and the page
      follows when it is ready */
   const [aim, setAim] = useState<Page | null>(null);

@@ -10,6 +10,7 @@ import { QuizWorld } from "@/components/learn/quiz-shell/QuizWorld";
 import { CoinBurst } from "@/components/quiz-flows/CoinBurst";
 import type { Feeling } from "@/components/portal/karman/Karman";
 import { prefersStill } from "@/lib/painting/motion";
+import { actsItself } from "../accessories";
 import { Buddy } from "../HomeworkBuddy";
 import { useEquipped } from "../equipped";
 import lib from "../library.module.css";
@@ -203,17 +204,17 @@ const FEELS: Record<Tone, Feeling> = {
   tough: "okay",
 };
 
-/** The student's character at the end of a set. Karman acts his feeling (components/portal/karman); each of the
- *  others changes its face and moves its body (Mood). */
+/** The student's character at the end of a set. Karman and the animals drawn as their own act what they feel
+ *  about the result; each of the others changes its face and moves its body (Mood). */
 export function EndCharacter({ tone, start }: { tone: Tone; start?: boolean }) {
   const { face } = useEquipped();
-  if (face !== "fox")
+  if (!actsItself(face))
     return (
       <Mood tone={tone} start={start}>
         <Buddy size={104} cheer={0} />
       </Mood>
     );
-  // with nothing to wait for, he lets the score count up first
+  // with nothing to wait for, it lets the score count up first
   return (
     <span className={p.mood}>
       <Buddy

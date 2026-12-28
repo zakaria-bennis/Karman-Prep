@@ -146,6 +146,11 @@
   }
 }
 
+/* with no character on it (the Day view, whose ring has it) the words stand in from the edge themselves */
+.examWords:first-of-type {
+  padding-left: 14px;
+}
+
 .examFox {
   flex: none;
   transform-origin: 50% 100%;
@@ -239,20 +244,15 @@
   margin-left: auto;
 }
 
-/* while the character is at the fire (flame/FreeDay.tsx) its circle stands empty, and the exam's own is out of sight:
-   there is only ever one of it. The same while a window over the page has Karman in it. */
+/* while the character is at the fire (flame/FreeDay.tsx) its circle stands empty: there is only ever one of it. The
+   same while a window over the page has Karman in it. */
 .homework[data-away] .buddy,
 :global(html:has([aria-modal="true"] svg[data-feeling])) .homework .buddy {
   visibility: hidden;
 }
 
-.examFox {
-  transition: opacity 0.4s;
-}
-
-.homework[data-away] .examFox,
 :global(html:has([aria-modal="true"] svg[data-feeling])) .homework .examFox {
-  opacity: 0;
+  visibility: hidden;
 }
 
 /* ---- the left: the ring, the week, the next class ---- */

@@ -1,10 +1,12 @@
 // The characters' faces, drawn here in code on the fox's own grid and in the fox's manner: flat
 // facets, a lighter left side and a darker right, the same dark eyes with a point of light, a little
-// blush. The fox itself is the approved mark (Fox.tsx). The other fifteen are drawings for the
-// founder to judge (2026-11-16). All are seen from the front, so anything worn sits the same way on
-// each (accessories.tsx). A heron, a crane and a phoenix were tried and he did not like them: they
-// are now the frog, the koala and the tiger.
+// blush. The fox itself is the approved mark (Fox.tsx). The founder wants each of the others drawn as an animal of its
+// own (2026-12-25): those that are stand in components/portal/animals, and leave this file as they go there, one at a
+// time. All are seen from the front, so anything worn sits the same way on each (accessories.tsx). A heron, a crane and a
+// phoenix were tried and he did not like them: they are now the frog, the koala and the tiger.
 import type { ReactNode } from "react";
+import { AnimalArt } from "@/components/portal/animals/AnimalArt";
+import { ANIMALS } from "@/components/portal/animals/animals";
 import { Fox } from "@/components/portal/Fox";
 
 export type FaceKind =
@@ -84,68 +86,7 @@ const Smile = ({ y = -6 }: { y?: number }) => (
   />
 );
 
-const FACES: Record<Exclude<FaceKind, "fox">, ReactNode> = {
-  // ear tufts set wide apart, two great pale discs round the eyes, and a small beak
-  owl: (
-    <>
-      <path d="M-36 -48L-44 -78L-14 -58Z" fill="#6f5238" />
-      <path d="M36 -48L44 -78L14 -58Z" fill="#5c4330" />
-      <path d="M-38 -52L0 -62L0 10L-28 3L-42 -24Z" fill="#a8845e" />
-      <path d="M38 -52L0 -62L0 10L28 3L42 -24Z" fill="#8a6a4a" />
-      <circle cx="-17" cy="-27" r="18" fill="#f6ead6" />
-      <circle cx="17" cy="-27" r="18" fill="#ecdcc2" />
-      <path d="M-8 -52L0 -40L8 -52L0 -58Z" fill="#6f5238" />
-      <Eyes x={17} y={-27} r={8} />
-      <path d="M-6 -15L6 -15L0 -3Z" fill="#e3a21a" />
-      <path d="M0 -15L6 -15L0 -3Z" fill="#c4860d" />
-      <path d="M-12 2L-6 6L0 2L6 6L12 2" stroke="#6f5238" strokeWidth="1.800" fill="none" />
-    </>
-  ),
-  // two tall ears, a pale muzzle and two front teeth
-  rabbit: (
-    <>
-      <path d="M-26 -48L-32 -108L-12 -102L-8 -54Z" fill="#ece5da" />
-      <path d="M-23 -56L-27 -98L-16 -95L-13 -58Z" fill="#f2b9b1" />
-      <path d="M26 -48L32 -108L12 -102L8 -54Z" fill="#d5cbbc" />
-      <path d="M23 -56L27 -98L16 -95L13 -58Z" fill="#e3a59d" />
-      <path d="M-34 -48L0 -58L0 10L-24 4L-38 -22Z" fill="#ece5da" />
-      <path d="M34 -48L0 -58L0 10L24 4L38 -22Z" fill="#d5cbbc" />
-      <path d="M-14 -14L0 -20L14 -14L10 3L0 7L-10 3Z" fill="#fffaf2" />
-      <Eyes />
-      <Blush />
-      <path d="M-4 -14L4 -14L0 -9Z" fill="#d98a8a" />
-      <path d="M0 -9V-5" stroke={INK} strokeWidth="1.600" strokeLinecap="round" />
-      <path d="M-3.500 -5H3.500V1H-3.500Z" fill="#fff" stroke="#cfc5b6" strokeWidth="0.800" />
-      <path d="M0 -5V1" stroke="#cfc5b6" strokeWidth="0.800" />
-    </>
-  ),
-  // small antlers, ears out to the sides, pale spots on the brow and a dark nose
-  deer: (
-    <>
-      <path
-        d="M-15 -56L-21 -86L-15 -98M-20 -76L-32 -86M15 -56L21 -86L15 -98M20 -76L32 -86"
-        stroke="#7a5a3a"
-        strokeWidth="4.500"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        fill="none"
-      />
-      <path d="M-32 -46L-58 -60L-40 -30Z" fill="#b07840" />
-      <path d="M-37 -44L-52 -53L-42 -36Z" fill="#f3c9a8" />
-      <path d="M32 -46L58 -60L40 -30Z" fill="#96622f" />
-      <path d="M37 -44L52 -53L42 -36Z" fill="#e0b08a" />
-      <path d="M-30 -52L0 -60L0 10L-16 4L-34 -28Z" fill="#c98f5a" />
-      <path d="M30 -52L0 -60L0 10L16 4L34 -28Z" fill="#b07840" />
-      <path d="M-12 -12L0 -18L12 -12L8 4L0 8L-8 4Z" fill="#fff3e0" />
-      <circle cx="-9" cy="-46" r="2.200" fill="#fff3e0" />
-      <circle cx="0" cy="-50" r="2.200" fill="#fff3e0" />
-      <circle cx="9" cy="-46" r="2.200" fill="#fff3e0" />
-      <Eyes x={16} y={-30} />
-      <Blush x={25} y={-17} />
-      <path d="M-6 -11L6 -11L0 -4Z" fill="#3a2a1c" />
-      <Smile y={-1} />
-    </>
-  ),
+const FACES: Record<Exclude<FaceKind, "fox" | "owl" | "frog" | "rabbit" | "deer">, ReactNode> = {
   // round ears, a wide head and a pale muzzle
   bear: (
     <>
@@ -248,29 +189,7 @@ const FACES: Record<Exclude<FaceKind, "fox">, ReactNode> = {
       <path d="M-6 8H6L0 16Z" fill="#d9a25a" />
     </>
   ),
-  // two great eyes set on top of a wide green head, and a wide smile
-  frog: (
-    <>
-      <path d="M-44 -34L0 -42L0 12L-26 8L-46 -10Z" fill="#7cc46a" />
-      <path d="M44 -34L0 -42L0 12L26 8L46 -10Z" fill="#5fa851" />
-      <circle cx="-21" cy="-46" r="16" fill="#7cc46a" />
-      <circle cx="21" cy="-46" r="16" fill="#5fa851" />
-      <circle cx="-21" cy="-46" r="11" fill="#fbf9ee" />
-      <circle cx="21" cy="-46" r="11" fill="#f0eddc" />
-      <Eyes x={21} y={-46} r={6} />
-      <path d="M-30 -8L0 -2L30 -8L24 6L0 12L-24 6Z" fill="#d9eeb8" />
-      <Blush x={33} y={-18} />
-      <circle cx="-5" cy="-24" r="1.600" fill="#3d7a35" />
-      <circle cx="5" cy="-24" r="1.600" fill="#3d7a35" />
-      <path
-        d="M-26 -10Q0 4 26 -10"
-        stroke="#2f5f2a"
-        strokeWidth="2.200"
-        fill="none"
-        strokeLinecap="round"
-      />
-    </>
-  ),
+
   // a white face with two dark stripes running down through the eyes
   badger: (
     <>
@@ -441,8 +360,12 @@ const FACES: Record<Exclude<FaceKind, "fox">, ReactNode> = {
   ),
 };
 
+const NOTHING = {};
+
 export function Face({ kind, size }: { kind: FaceKind; size: number }) {
   if (kind === "fox") return <Fox size={size} />;
+  const animal = ANIMALS[kind];
+  if (animal) return <AnimalArt animal={animal} size={size} solids={NOTHING} flats={NOTHING} />;
   return (
     <svg
       viewBox="-60 -112 120 128"
@@ -451,7 +374,7 @@ export function Face({ kind, size }: { kind: FaceKind; size: number }) {
       aria-hidden="true"
       focusable="false"
     >
-      {FACES[kind]}
+      {FACES[kind as keyof typeof FACES]}
     </svg>
   );
 }

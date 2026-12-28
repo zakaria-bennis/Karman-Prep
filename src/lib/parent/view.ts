@@ -80,8 +80,9 @@ export interface ChildView {
   student: Student;
   /** Today's work and the week so far (today.ts), as the student's own Today page has it. */
   day: DayView;
-  /** Skills at each level (from Not started to Platinum), by section. */
-  skills: { section: "Reading and Writing" | "Math"; levels: number[] }[];
+  /** Skills at each level (from Not started to Platinum), by section; `begun`, how many of those at level 0 are in
+   *  progress. */
+  skills: { section: "Reading and Writing" | "Math"; levels: number[]; begun: number }[];
   /** The skills that became Platinum and still are, newest first, with the day each did. */
   raised: Raised[];
   /** How many skills were Platinum at the end of each day of the student's log, today last. */

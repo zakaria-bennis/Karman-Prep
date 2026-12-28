@@ -5,6 +5,7 @@
 import { CAROLINA as F, CAROLINA_PAGE as W } from "@/lib/marketing/search/states/south-carolina";
 import { Answers, Opening, Part, TestButton } from "../search/pieces";
 import { CarolinaPays, CarolinaSchools, CarolinaScore } from "./CarolinaPays";
+import OtherStates from "./OtherStates";
 import { RISE_ID } from "./StateWorld";
 
 export default function SouthCarolina() {
@@ -76,6 +77,7 @@ export default function SouthCarolina() {
             </a>
           ))}
         </p>
+        <OtherStates here={F.slug} />
       </Part>
 
       <div id={RISE_ID} className="st-rise" />

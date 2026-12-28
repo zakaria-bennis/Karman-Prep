@@ -5,7 +5,7 @@
 // src/data/curriculum/approved-skill-taxonomy.json (39 skills); it is not changed here, and no question
 // has been retagged. Each skill says what it tests, so the founder can check the cut.
 
-import { LEVEL_NAMES, TOP_LEVEL } from "@/lib/play/mastery";
+import { LEVEL_NAMES, STANDINGS, TOP_LEVEL, type Standing } from "@/lib/play/mastery";
 
 /** A skill's level is the metal of its card: Not started, Bronze, Silver, Gold, Platinum. */
 export const LEVELS = LEVEL_NAMES;
@@ -15,10 +15,9 @@ export const TOP_DOWN = LEVELS.map((_, i) => TOP - i);
 export const SECTIONS = ["Reading and Writing", "Math"] as const;
 export type Section = (typeof SECTIONS)[number];
 
-export interface Skill {
+export interface Skill extends Standing {
   name: string;
   tests: string;
-  level: number;
   /** How many questions the Library holds for this skill. A stand-in until the bank is tagged to the 72. */
   questions: number;
 }
@@ -185,8 +184,16 @@ const RAW: Raw = {
 const standIn = (d: number, s: number) =>
   [3, 2, 4, 1, 0, 2, 3, 1, 2, 0, 3, 1][(d * 5 + s * 3) % 12];
 
+/** Every place a skill can stand, the best first, each with the level its card shows: Not started and In progress are
+ *  both the gray card. */
+export const PLACES = STANDINGS.map((name, i) => ({
+  name,
+  at: i,
+  level: Math.max(0, i - 1),
+})).reverse();
+
 /** A student's own level and question count for each of the 72, by name. */
-export type SkillFacts = Readonly<Record<string, { level: number; questions: number }>>;
+export type SkillFacts = Readonly<Record<string, Standing & { questions: number }>>;
 
 /** The 72 in their domains, with the student's levels when given, otherwise the stand-ins. */
 export function buildSkills(facts?: SkillFacts): Record<Section, Domain[]> {
@@ -199,6 +206,8 @@ export function buildSkills(facts?: SkillFacts): Record<Section, Domain[]> {
           name: skill,
           tests,
           level: facts ? (facts[skill]?.level ?? 0) : standIn(d + k * 4, s),
+          tried: facts?.[skill]?.tried ?? false,
+          atRisk: facts?.[skill]?.atRisk ?? false,
           questions: facts
             ? (facts[skill]?.questions ?? 0)
             : 96 + ((d * 37 + s * 53 + k * 11) % 58),
