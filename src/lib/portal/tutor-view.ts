@@ -70,7 +70,7 @@ export function weakestSkills(
     const level = levels[skill]?.level ?? 0;
     const all = t.rAll + t.eAll;
     const right = t.rRight + t.eRight;
-    if ((level === 1 || level === 2) && all >= 8 && pct(right, all) < 70)
+    if (level <= 2 && all >= 8 && pct(right, all) < 70)
       stalled.push({
         skill,
         reason: "Stalled",

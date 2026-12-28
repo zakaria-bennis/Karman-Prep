@@ -13,6 +13,7 @@ import { guideAt, guideLanguages, guidePath } from "@/lib/marketing/search/guide
 import { sharePicture } from "@/lib/marketing/search/share";
 import { FOUNDER_SHOWN } from "@/lib/marketing/tutors";
 import Guide from "./Guide";
+import { SpokenLanguage } from "./pieces";
 
 type Props = { params: Promise<{ country: string }> };
 
@@ -62,6 +63,7 @@ export async function GuideRoute({ params, lang }: Props & { lang: string }) {
   };
   return (
     <SitePage kind="lit" next="guide" className={litFonts}>
+      <SpokenLanguage lang={lang} />
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(article)} />
       <Guide guide={guide} country={country} lang={lang} today={centralDay()} />
     </SitePage>

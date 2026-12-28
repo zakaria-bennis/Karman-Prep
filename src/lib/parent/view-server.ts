@@ -296,7 +296,8 @@ async function loadChild(
     skills: NAMES_BY_SECTION.map(({ section, names }) => {
       const levels = LEVEL_NAMES.map(() => 0);
       for (const n of names) levels[clampLevel72(data.skills[n]?.level ?? 0)]++;
-      return { section, levels };
+      const begun = names.filter((n) => data.skills[n]?.tried && !data.skills[n].level).length;
+      return { section, levels, begun };
     }),
     raised: raised(moves, (name) => data.skills[name]?.level),
     proficient: proficientEachDay(moves, proficientNow, today, s.days + 1),

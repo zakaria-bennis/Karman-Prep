@@ -1,8 +1,9 @@
 "use client";
 
-// Too few coins for what is on the page (founder, 2026-12-23: "Earn them: Daily 10"): in place of a button that
-// does nothing, the way to earn the rest. The Daily 10 while it is still to do; then whatever else today still
-// has, which Today opens; then Endless mode. The coins are counted again as soon as it is finished.
+// Too few coins for what is on the page: in place of a button that does nothing, the way to earn the rest.
+// The Daily 10 while it is still to do; then whatever else today still has, which Today opens; then Endless
+// mode. The coins are counted again as soon as it is finished. The button's words are the founder's own
+// (2026-12-25), never to be changed; a screen reader also hears what it starts.
 import { useRouter } from "next/navigation";
 import kit from "@/components/portal-kit/kit.module.css";
 import { isLocked } from "@/lib/portal/locks";
@@ -13,6 +14,8 @@ import { usePortalData } from "./portalData";
 import { demoOf } from "./play/requestOf";
 import { usePlay } from "./play/usePlay";
 import { StartArrow } from "./StartArrow";
+
+const WORDS = "You're broke, go study";
 
 export function EarnCoins() {
   const data = usePortalData();
@@ -40,8 +43,13 @@ export function EarnCoins() {
   };
   return (
     <>
-      <button type="button" className={`${kit.go} ${kit.start}`} onClick={start}>
-        Earn them: {task?.name ?? "Endless mode"}
+      <button
+        type="button"
+        className={`${kit.go} ${kit.start}`}
+        aria-label={`${WORDS}. Starts ${task ? `your ${task.name}` : "Endless mode"}.`}
+        onClick={start}
+      >
+        {WORDS}
         <StartArrow />
       </button>
       {layer}
