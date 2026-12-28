@@ -24,7 +24,7 @@ import { tellDuplicatePayment } from "./duplicate";
 import { alertCohortOverPrivate, endPlansForSeat } from "@/lib/checkout/package-rules";
 import { formatPrice } from "@/lib/marketing/offer";
 import { bankFailed, notAtStripe } from "@/lib/billing/rules";
-import { alertGivenBack, checkoutWentBack } from "@/lib/billing/given-back";
+import { seatWentBack } from "@/lib/billing/given-back";
 import { createAdminClient } from "@/lib/supabase/server";
 import {
   appUrl,
@@ -658,10 +658,8 @@ export async function claimReservation(
   };
   if (r.clerk_user_id && r.clerk_user_id !== clerkUserId) return "taken";
   // the plan is written only while the seat's payment stands
-  if (paid && (await checkoutWentBack(r.stripe_checkout_session_id))) {
-    await alertGivenBack(r.stripe_checkout_session_id!, "a reserved Cohort seat");
+  if (paid && (await seatWentBack(r.stripe_checkout_session_id)))
     return r.clerk_user_id ? "yours" : "unpaid";
-  }
   if (r.clerk_user_id) {
     // the seat was claimed but writing its plan failed (the webhook logs and moves on): opening the
     // link again writes it. Safe to repeat: one grant per checkout, and a refunded one stays revoked.
