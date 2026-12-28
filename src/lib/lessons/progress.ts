@@ -4,25 +4,28 @@ import "server-only";
  * other rows (portal/student-rows.ts) and written after every step (progress-actions.ts).
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { LessonProgress } from "./place";
+import { currentSkillId } from "@/lib/skills/ids72";
+import { merged, type LessonProgress } from "./place";
 
 type Row = { lesson_id: string; place: string | null; parts: string[]; done_at: string | null };
 export type LessonRow = Row & { updated_at: string };
 export const LESSON_COLUMNS = "lesson_id, place, parts, done_at, updated_at";
 
-/** Every lesson the student has opened. Pure. */
+/** Every lesson the student has opened. One finished under a skill that has ended is finished under the skill that
+ *  carries on for it; the place left in it is not kept, for that lesson's steps are gone. Pure. */
 export const lessonProgressOf = (rows: readonly LessonRow[]): Record<string, LessonProgress> =>
-  Object.fromEntries(
-    rows.map((r) => [
-      r.lesson_id,
-      {
-        place: r.place,
+  rows.reduce<Record<string, LessonProgress>>((all, r) => {
+    const id = currentSkillId(r.lesson_id);
+    const ended = id !== r.lesson_id;
+    return merged(all, {
+      [id]: {
+        place: ended ? null : r.place,
         parts: r.parts,
         done: r.done_at !== null,
-        at: Date.parse(r.updated_at),
+        at: ended ? 0 : Date.parse(r.updated_at),
       },
-    ])
-  );
+    });
+  }, {});
 
 /** Keeps a place. Parts only ever add up, and a finished lesson stays finished. */
 export async function keepLessonProgress(
