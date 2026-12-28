@@ -232,11 +232,15 @@ async function startEndless(page: Page) {
   else await ready.getByRole("button", { name: /^Math/ }).first().click();
   // main's page of a subject was three on a phone, with the ways to practice on the second
   const practice = page.getByRole("button", { name: "Practice", exact: true });
+  const endless = page.getByRole("button", { name: /^Endless/ }).first();
+  // whichever of the two this page has, once it has opened: asked at once, main's was never seen
+  await expect
+    .poll(async () => (await practice.isVisible()) || (await endless.isVisible()), {
+      timeout: 60_000,
+    })
+    .toBe(true);
   if (await practice.isVisible()) await practice.click();
-  await page
-    .getByRole("button", { name: /^Endless/ })
-    .first()
-    .click();
+  await endless.click();
   const start = page.getByRole("button", { name: /^Start endless/ }).first();
   await expect(start).toBeVisible({ timeout: 60_000 });
   await page.setViewportSize({ width: 1440, height: 900 });
