@@ -12,7 +12,7 @@
 // What moves a skill up is said under its cards (founder, 2026-12-23). No timer, difficulty or
 // calculator switch: skill sets are untimed, their difficulty adjusts itself, and the calculator is
 // always there. A signed-in student plays for real over this page (play/PlayLayer.tsx): Start is
-// eight questions on this one of the 72 skills, Time trial and Review mistakes too; the design page
+// eight questions on this one of the skills, Time trial and Review mistakes too; the design page
 // plays eight made-up questions.
 import kit from "@/components/portal-kit/kit.module.css";
 import gsap from "gsap";
@@ -36,10 +36,11 @@ import { LessonFilm } from "./lesson/LessonFilm";
 import { useSkillFilm } from "./lesson/useSkillFilm";
 import { SkillLesson } from "./SkillLesson";
 import { useLessons } from "./lesson/lessonStore";
-import { usePortalData, useToday } from "./portalData";
+import { usePortalData, useSittingsSoon, useToday } from "./portalData";
 import { addDays } from "@/lib/dates/calendar-days";
 import { stillMissed } from "@/lib/portal/still-missed";
 import styles from "./skill.module.css";
+import skeleton from "./tabSkeleton.module.css";
 
 export interface OpenSkill {
   name: string;
@@ -91,23 +92,32 @@ function Trail({ skill: { name: skill, ...stand } }: { skill: OpenSkill }) {
 function useSkillFacts(name: string) {
   const real = usePortalData();
   const today = useToday();
+  // the student's past sittings follow the first screen (portalData.tsx)
+  const soon = useSittingsSoon();
   if (!real)
     return {
+      waiting: false,
+      failed: false,
       last: LAST,
       lastWhen: LAST_WHEN,
       due: DUE as string | null,
       ...reviewOf({ left: TO_REVIEW, fixed: 0 }),
     };
-  const sittings = real.student.sittings ?? [];
+  const failed = soon === "failed";
+  const sittings = failed ? [] : (soon ?? []);
   const mine = sittings.find((s) => s.mode === "skill" && s.asked.some((q) => q.skill === name));
   const work = real.homework?.work.find(
     (w) => w.state !== "done" && w.from >= 0 && w.name.includes(name)
   );
   return {
+    waiting: soon === null,
+    failed,
     last: (mine?.asked ?? []).filter((q) => q.skill === name).map((q) => (q.right ? 1 : 0)),
     lastWhen: mine ? daysAgo(real.student.days - mine.day) : "",
     due: work ? dueWord(work.from, today) : null,
     ...reviewOf(stillMissed(sittings, name)),
+    // not read is not none: the set itself is asked for again at the press
+    ...(failed ? { toReview: null, reviewSays: "Didn't load" } : {}),
   };
 }
 /** How many mistakes are left to put right, and how the button says it. */
@@ -125,13 +135,22 @@ const dueWord = (from: number, today: Date) =>
       ? "tomorrow"
       : addDays(today, from).toLocaleDateString("en-US", { weekday: "long" });
 
-export default function SkillPage({ skill }: { skill: OpenSkill }) {
+export default function SkillPage({
+  skill,
+  drawn = false,
+}: {
+  skill: OpenSkill;
+  /** The server drew it: it is on the screen already, so it does not come in again. */
+  drawn?: boolean;
+}) {
   const page = useRef<HTMLDivElement>(null);
   const startRef = useRef<HTMLButtonElement>(null);
   const level = clampLevel72(skill.level);
   const data = usePortalData();
   const real = data !== null;
   const {
+    waiting,
+    failed,
     last: LAST,
     lastWhen: LAST_WHEN,
     due: DUE,
@@ -166,7 +185,7 @@ export default function SkillPage({ skill }: { skill: OpenSkill }) {
   // another, the last set's dots, then Start
   useLayoutEffect(() => {
     const el = page.current;
-    if (!el || prefersStill()) return;
+    if (!el || drawn || prefersStill()) return;
     const ctx = gsap.context(() => {
       gsap.fromTo(
         "[data-rise]",
@@ -206,6 +225,8 @@ export default function SkillPage({ skill }: { skill: OpenSkill }) {
       );
     }, el);
     return () => ctx.revert();
+    // once for each skill: `drawn` ends the moment the page is alive, and nothing rises then
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [skill.name]);
 
   return (
@@ -239,7 +260,13 @@ export default function SkillPage({ skill }: { skill: OpenSkill }) {
         <div className={styles.facts} data-rise>
           <div className={styles.last}>
             <small>Last set</small>
-            {LAST.length === 0 ? (
+            {waiting ? (
+              <b aria-busy="true">
+                <i className={skeleton.bar} style={{ width: 96, height: 16 }} />
+              </b>
+            ) : failed ? (
+              <b>Didn&rsquo;t load</b>
+            ) : LAST.length === 0 ? (
               <b>None yet</b>
             ) : (
               <>
@@ -331,7 +358,15 @@ export default function SkillPage({ skill }: { skill: OpenSkill }) {
             )}
             <b>
               {name}
-              {note && <small>{note}</small>}
+              {note && (
+                <small>
+                  {waiting && icon === "review" ? (
+                    <span className={skeleton.bar} style={{ width: 64, height: 12 }} />
+                  ) : (
+                    note
+                  )}
+                </small>
+              )}
             </b>
             <svg
               className={styles.chev}

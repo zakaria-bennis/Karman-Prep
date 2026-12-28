@@ -9,7 +9,6 @@
 // generated questions; then the bank's own questions are all there is.
 import "server-only";
 import type { CatalogDeliverySnapshot } from "@/lib/catalog-practice/delivery-contract";
-import { updateRun } from "@/lib/assembler/run-store";
 import type { RunRecord, RunResponse } from "@/lib/assembler/run-types";
 import { variantSourcesOf } from "@/lib/assembler/variant-family";
 import { nextGeneratedQuestion } from "@/lib/generator/serve";
@@ -56,7 +55,7 @@ function aim(run: RunRecord, responses: readonly RunResponse[]): number {
 }
 
 /** An open endless run with one more Math question in it when a Math skill in the run is running
- *  low, the lowest first; the run as it was otherwise. Saved before the next question is chosen. */
+ *  low, the lowest first; the run as it was otherwise. Saved with the next question (runs.ts). */
 export async function topUpEndless(
   run: RunRecord,
   responses: readonly RunResponse[],
@@ -84,7 +83,7 @@ export async function topUpEndless(
   if (!low) return run;
   const [made] = await makeMath(low[0], aim(run, responses), false, 1);
   if (!made || run.snapshots.some((s) => s.binding.questionId === made.item.id)) return run;
-  const next: RunRecord = {
+  return {
     ...run,
     snapshots: [...run.snapshots, made.snapshot],
     form: {
@@ -97,6 +96,4 @@ export async function topUpEndless(
       sources: variantSourcesOf([made.item], [made.item.id], run.form.sources),
     },
   };
-  await updateRun(run.id, run.studentId, { snapshots: next.snapshots, form: next.form });
-  return next;
 }

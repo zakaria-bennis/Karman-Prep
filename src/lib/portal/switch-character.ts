@@ -18,7 +18,9 @@ export async function characterIsUnlocked(
   if (face === "fox" || row.unlocked.includes(face)) return true;
   const ctx = await studentContextFor(clerkId);
   if (!ctx) return false;
-  const data = await loadPortalData(ctx, startPortalReads(clerkId, Date.now(), true));
+  const data = await loadPortalData(ctx, startPortalReads(clerkId, Date.now(), true), {
+    sittings: "none",
+  });
   await keepMet(clerkId, data);
   const asked = crewOf(data, row.face).find((c) => c.face === face);
   return !!asked && isUnlocked(asked);

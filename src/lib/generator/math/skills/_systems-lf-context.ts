@@ -75,7 +75,7 @@ const LESSONS = [
 
 export const contextBuild: Template = {
   id: "lin-fn.context-build",
-  skill: "m-linear-functions",
+  skill: "m-equations-from-words",
   label: "Write the linear function for a situation",
   difficulty: [3, 7],
   formats: ["mc"],

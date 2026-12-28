@@ -5,7 +5,7 @@ import "server-only";
  * 2026-11-29.md), generated questions per skill, the founder's review progress on them, and the
  * questions students reported.
  */
-import { SKILLS72, skill72, type Section72 } from "@/lib/skills/ids72";
+import { SKILLS72, currentSkillId, endedInto, skill72, type Section72 } from "@/lib/skills/ids72";
 import { readAll } from "@/lib/db/read-all";
 import { adb, rows } from "./db";
 
@@ -125,7 +125,7 @@ async function countsWith(origin: OriginCount[]): Promise<SkillCount[]> {
     ])
   );
   for (const t of tagged) {
-    const s = by.get(t.skill_id);
+    const s = by.get(currentSkillId(t.skill_id));
     const q = t.quiz_questions;
     if (!s || !q) continue;
     if (q.pool === "practice") {
@@ -135,11 +135,11 @@ async function countsWith(origin: OriginCount[]): Promise<SkillCount[]> {
     } else s.exams += 1;
   }
   for (const o of origin) {
-    const s = by.get(o.skill_id);
+    const s = by.get(currentSkillId(o.skill_id));
     if (s && o.origin === "generated") s.generated += o.questions;
   }
   for (const r of reviews) {
-    const s = r.skill_id ? by.get(r.skill_id) : undefined;
+    const s = r.skill_id ? by.get(currentSkillId(r.skill_id)) : undefined;
     if (!s) continue;
     s.reviewed += 1;
     if (r.verdict === "approved") s.approved += 1;
@@ -210,38 +210,56 @@ export async function loadReports(): Promise<Reported[] | null> {
 
 export const BATCH = 20;
 
+/** The tags a skill's questions carry: its own, and those of the skills that ended in it. */
+const tagsFor = (skillId: string) => {
+  const id = currentSkillId(skillId);
+  return [id, ...endedInto(id)];
+};
+
+/** As many question ids as one read's address holds. */
+const IDS_A_READ = 100;
+
+/** Which of these questions have a decision, whatever skill they were filed under when it was made. Throws when that
+ *  cannot be read. */
+async function decidedAmong(questionIds: readonly string[]): Promise<Set<string>> {
+  const parts: string[][] = [];
+  for (let i = 0; i < questionIds.length; i += IDS_A_READ)
+    parts.push(questionIds.slice(i, i + IDS_A_READ));
+  const got = await Promise.all(
+    parts.map((ids) =>
+      readAll<{ question_id: string }>((f, t) =>
+        adb()
+          .from("generated_question_reviews")
+          .select("question_id")
+          .in("question_id", ids)
+          .order("question_id")
+          .range(f, t)
+      )
+    )
+  );
+  return new Set(got.flat().map((r) => r.question_id));
+}
+
 /** The next generated questions in a skill (and level) that the founder has not reviewed yet. */
 export async function nextToReview(skillId: string, level: number | null): Promise<string[]> {
   if (!skill72(skillId)) return [];
   const db = adb();
-  // every decision in the skill, past the 1,000-row cap; if they cannot be read, offer nothing rather
-  // than bring back questions already decided (review finding B4)
-  let decided: Array<{ question_id: string }>;
-  try {
-    decided = await readAll<{ question_id: string }>((f, t) =>
-      db
-        .from("generated_question_reviews")
-        .select("question_id")
-        .eq("skill_id", skillId)
-        .order("question_id")
-        .range(f, t)
-    );
-  } catch {
-    return [];
-  }
-  const done = new Set(decided.map((r) => r.question_id));
   const out: string[] = [];
   for (let from = 0; from < 40_000 && out.length < BATCH; from += 500) {
     let q = db
       .from("question_skills72")
       .select("question_id, quiz_questions!inner(id, created_at, difficulty_level)")
-      .eq("skill_id", skillId)
+      .in("skill_id", tagsFor(skillId))
       .eq("quiz_questions.origin", "generated")
       .eq("quiz_questions.is_live", true)
       .order("question_id")
       .range(from, from + 499);
     if (level) q = q.eq("quiz_questions.difficulty_level", level);
     const page = await rows<{ question_id: string }>(q);
+    // decided by question, not by the skill kept with the decision: a question that has moved to another skill is not
+    // asked about again. If the decisions cannot be read, offer nothing rather than bring one back (finding B4)
+    const done = await decidedAmong(page.map((r) => r.question_id)).catch(() => null);
+    if (!done) return [];
     for (const r of page)
       if (!done.has(r.question_id) && out.length < BATCH) out.push(r.question_id);
     if (page.length < 500) break;
@@ -257,7 +275,7 @@ export async function generatedByLevel(skillId: string): Promise<number[]> {
       db
         .from("question_skills72")
         .select("question_id, quiz_questions!inner(id)", { count: "exact", head: true })
-        .eq("skill_id", skillId)
+        .in("skill_id", tagsFor(skillId))
         .eq("quiz_questions.origin", "generated")
         .eq("quiz_questions.is_live", true)
         .eq("quiz_questions.difficulty_level", l)

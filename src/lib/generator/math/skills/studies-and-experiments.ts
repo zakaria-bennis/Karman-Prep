@@ -1,5 +1,5 @@
 /*
- * m-studies-and-experiments: when a result can be generalized or can show a cause. Item models
+ * The studies half of m-samples-and-margin-of-error: when a result can be generalized or can show a cause. Item models
  * after the bank's own questions for this skill: which conclusion a study's design supports; the
  * design feature that allows (or the change that would allow) a cause or a generalization; and
  * the largest population a survey's results reach. Each study is built from parts (who was
@@ -10,7 +10,7 @@
 import { prose, statement, stmtSlip } from "./_data-common";
 import type { Answer, Draft, Slip, Template } from "../core/types";
 
-const SKILL = "m-studies-and-experiments";
+const SKILL = "m-samples-and-margin-of-error";
 
 interface StudyCtx {
   subjects: string;

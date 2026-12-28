@@ -1,0 +1,101 @@
+/* "Leave your level check?" (LeaveDialog.tsx): one piece of the quiz's own glass in the middle of the
+   screen, a little above the center: of the room left over, two parts are above it and three below. It
+   stands over the question screen, whose colors are --quiz-*, and over the break between sections, whose
+   frame names the same colors --ink, --pane and --go (quiz-flows/frame.module.css). */
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  display: grid;
+  grid-template-rows: 2fr auto 3fr;
+  justify-items: center;
+  padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+  background: color-mix(in srgb, var(--quiz-bg, var(--sky)) 62%, transparent);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+.box {
+  grid-row: 2;
+  width: min(100%, 420px);
+  display: grid;
+  gap: 10px;
+  padding: 30px 28px 20px;
+  border-radius: 26px;
+  background: var(--quiz-sheet, var(--pane));
+  -webkit-backdrop-filter: var(--quiz-frost, var(--frost));
+  backdrop-filter: var(--quiz-frost, var(--frost));
+  box-shadow: 0 24px 60px -24px rgb(0 0 0 / 0.6);
+  color: var(--quiz-text, var(--ink));
+  text-align: center;
+  text-wrap: balance;
+}
+.title {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 750;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+.text {
+  margin: 0;
+  color: var(--quiz-text-muted, var(--soft));
+  font-size: 1.0625rem;
+  line-height: 1.45;
+}
+.go {
+  display: grid;
+  gap: 2px;
+  margin-top: 12px;
+}
+.go button {
+  min-height: 52px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 1.0625rem;
+  font-weight: 650;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    filter 200ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.go .stay {
+  background: var(--quiz-go, var(--go));
+  color: var(--quiz-on-go, var(--on-go));
+}
+.go .leave {
+  min-height: 48px;
+}
+.go .leave:disabled {
+  opacity: 0.5;
+  cursor: progress;
+}
+.go button:active {
+  transform: scale(0.97);
+}
+.go button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+.go .stay:focus-visible {
+  outline-color: var(--quiz-text, var(--ink));
+}
+@media (hover: hover) and (pointer: fine) {
+  .go .stay:hover {
+    filter: brightness(1.08);
+  }
+  .go .leave:not(:disabled):hover {
+    background: color-mix(in srgb, var(--quiz-text, var(--ink)) 9%, transparent);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .go button:active {
+    transform: none;
+  }
+}

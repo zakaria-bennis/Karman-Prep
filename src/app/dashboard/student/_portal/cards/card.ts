@@ -1,4 +1,4 @@
-// What a skill card is (founder, 2026-12-24): one engraved metal card for each of the 72 skills, whose metal is the
+// What a skill card is (founder, 2026-12-24): one engraved metal card for each skill, whose metal is the
 // skill's level. The pictures and the 3D engine are built by scripts/art/skill-cards into public/skill-cards.
 import { RUN_TO_REACH } from "@/lib/play/mastery";
 import { SKILLS72 } from "@/lib/skills/ids72";
@@ -6,11 +6,13 @@ import { LEVELS } from "../skills72";
 
 const IDS = new Map(SKILLS72.map((s) => [s.name, s.id]));
 
-/** The skill's id by its name: what its card is filed under. */
-export const cardId = (skill: string) => IDS.get(skill) ?? null;
+/** The skill's id by its name: what its card is filed under. Null for a name that is no skill. */
+export const cardId = (skill: string): string | null => IDS.get(skill) ?? null;
 
 export const CARD_FILES = "/skill-cards/";
-export const cardPicture = (id: string, level: number) => `${CARD_FILES}${id}-${level}.webp`;
+/** The picture of a card, or of the cards' back. */
+export const cardPicture = (id: string | null, level: number) =>
+  `${CARD_FILES}${id ?? "back"}-${level}.webp`;
 
 /** What earns each metal, in a few words. */
 export const EARNED_BY = RUN_TO_REACH.map((run) => (run ? `${run} in a row` : ""));

@@ -5,38 +5,32 @@ const mock = vi.hoisted(() => ({
   effective: vi.fn(),
   user: vi.fn(),
   plan: vi.fn(),
-  settings: vi.fn(),
+  guard: vi.fn(async () => false),
+  parts: vi.fn(async () => new Set<string>()),
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/auth/dev-auth", () => ({ safeAuth: mock.auth }));
 vi.mock("@/lib/supabase/queries/admin", () => ({ resolveEffectiveClerkId: mock.effective }));
 vi.mock("@/lib/supabase/server", () => ({
   createAdminClient: () => ({
-    from: (table: string) => ({
-      select: () => ({
-        eq: () => ({ maybeSingle: table === "student_settings" ? mock.settings : mock.user }),
-      }),
-    }),
+    from: () => ({ select: () => ({ eq: () => ({ maybeSingle: mock.user }) }) }),
   }),
 }));
 vi.mock("@/lib/plans/resolve", () => ({ getPlan: mock.plan }));
+vi.mock("@/lib/plans/request-source", () => ({ requestPlanSource: () => undefined }));
+vi.mock("@/lib/student/homework", () => ({ taughtRows: async () => null }));
 vi.mock("@/lib/auth/ensure-user", () => ({ ensureUserRow: vi.fn() }));
-vi.mock("@/lib/integrity/guard-off", () => ({ quizGuardOff: async () => false }));
+vi.mock("@/lib/integrity/guard-off", () => ({ quizGuardOff: mock.guard }));
+vi.mock("@/lib/ai/switches", () => ({ partsFor: mock.parts }));
 vi.mock("next/navigation", () => ({
   redirect: (path: string) => {
     throw new Error(`redirect:${path}`);
   },
 }));
 import ViewAsBanner from "@/components/admin/ViewAsBanner";
-import { AskBarOn } from "@/components/learn/quiz-shell/explain/ask-state";
-import { QuizGuardOff } from "@/components/learn/quiz-shell/guard-off";
-import { RemixOn } from "@/components/learn/remix/remix-on";
+import { QuizTold } from "./_portal/QuizTold";
 import { StudentModeScript } from "./_portal/StudentModeScript";
 import StudentDashboardLayout from "./layout";
-
-/** What costs money per use is off here, as on any server that has not switched it on. */
-const told = (type: unknown, children: unknown) =>
-  expect.objectContaining({ type, props: expect.objectContaining({ on: false, children }) });
 
 /** Let in: the page, under the admin's "viewing as" notice (drawn only while an admin views as someone). */
 const LETS_IN = {
@@ -44,13 +38,10 @@ const LETS_IN = {
     children: [
       expect.objectContaining({ type: StudentModeScript }),
       expect.objectContaining({ type: ViewAsBanner }),
-      // the page, inside the quiz's screenshot guard switch (guarded unless the server lets it off)
+      // the page, with what its quizzes are told, which nothing waits for
       expect.objectContaining({
-        type: QuizGuardOff,
-        props: expect.objectContaining({
-          off: false,
-          children: told(AskBarOn, told(RemixOn, "student")),
-        }),
+        type: QuizTold,
+        props: expect.objectContaining({ told: expect.any(Promise), children: "student" }),
       }),
     ],
   },
@@ -61,7 +52,6 @@ beforeEach(() => {
   mock.user.mockResolvedValue({
     data: { id: "u1", role: "student", onboarding_completed_at: "2026-10-06" },
   });
-  mock.settings.mockResolvedValue({ data: null });
   mock.plan.mockResolvedValue({ planId: "cohort", sources: [{ kind: "purchase" }] });
 });
 describe("student portal boundary", () => {
@@ -100,6 +90,13 @@ describe("student portal boundary", () => {
   });
 });
 
+/** The account's row as the database gives it, with its settings row. */
+const withPrefs = (prefs: Record<string, unknown>) => ({
+  data: {
+    ...{ id: "u1", role: "student", onboarding_completed_at: "2026-10-06" },
+    student_settings: { prefs, welcomed_at: null },
+  },
+});
 /** the light or dark the layout puts on the page before the loading frame paints */
 const modeOf = async () => {
   const out = (await StudentDashboardLayout({ children: "student" })) as {
@@ -110,33 +107,24 @@ const modeOf = async () => {
 };
 describe("the student's light or dark, ahead of the loading frame", () => {
   it("takes a light choice kept only in the account (a new device, nothing in this browser)", async () => {
-    mock.settings.mockResolvedValue({ data: { prefs: { theme: "light" }, welcomed_at: null } });
+    mock.user.mockResolvedValue(withPrefs({ theme: "light" }));
     expect(await modeOf()).toBe(false);
   });
   it("takes a dark choice from the account", async () => {
-    mock.settings.mockResolvedValue({ data: { prefs: { theme: "dark" }, welcomed_at: null } });
+    mock.user.mockResolvedValue(withPrefs({ theme: "dark" }));
     expect(await modeOf()).toBe(true);
   });
   it("is dark when the account keeps no choice, as the portal is", async () => {
     expect(await modeOf()).toBe(true);
   });
-  it("is dark when the settings cannot be read, as the portal is", async () => {
-    mock.settings.mockRejectedValue(new Error("down"));
-    expect(await modeOf()).toBe(true);
-  });
-  it("starts the settings read beside the account read, not after it", async () => {
-    let answer: (v: unknown) => void = () => {};
-    mock.settings.mockClear();
-    mock.user.mockReturnValue(new Promise((r) => (answer = r)));
-    const out = StudentDashboardLayout({ children: "student" });
-    await new Promise((r) => setTimeout(r, 0));
-    expect(mock.settings).toHaveBeenCalled();
-    answer({ data: { id: "u1", role: "student", onboarding_completed_at: "2026-10-06" } });
-    await expect(out).resolves.toMatchObject(LETS_IN);
+  it("waits for nothing the quizzes are told, so the loading frame shows with the account", async () => {
+    mock.guard.mockReturnValueOnce(new Promise(() => {}));
+    mock.parts.mockReturnValueOnce(new Promise(() => {}));
+    await expect(StudentDashboardLayout({ children: "student" })).resolves.toMatchObject(LETS_IN);
   });
   it("follows the student's account while an admin views as them", async () => {
     mock.effective.mockResolvedValue({ clerkId: "synthetic", isImpersonating: true });
-    mock.settings.mockResolvedValue({ data: { prefs: { theme: "light" }, welcomed_at: null } });
+    mock.user.mockResolvedValue(withPrefs({ theme: "light" }));
     expect(await modeOf()).toBe(false);
   });
 });

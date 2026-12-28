@@ -15,9 +15,19 @@
   }
 }
 
+/* thirteen rows are the longest rail there is: on a short screen they draw closer, so the rail never runs
+   into the account circle under it (176px: the rail's own edges and gaps, and the circle's glass) */
 @media (min-width: 960px) and (hover: hover) {
-  .main {
-    max-width: 1320px;
+  .rail > ul {
+    --cell: min(48px, max(34px, calc((100dvh - 176px) / var(--rows))));
+  }
+
+  .rail.rail[data-rail] > ul::before {
+    width: 72px;
+  }
+
+  .rail.rail :is(a, button) > span:first-child {
+    width: 48px;
   }
 }
 
@@ -26,22 +36,18 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--pad);
-  padding-top: max(12px, env(safe-area-inset-top));
-}
-
-@media (min-width: 960px) and (hover: hover) {
-  .top {
-    padding-top: 16px;
-  }
+  /* the same height as every portal's top line (shell.module.css, .crumbs) */
+  padding-top: max(16px, env(safe-area-inset-top));
 }
 
 .find {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  height: 44px;
-  padding: 0 16px;
-  border-radius: 22px;
+  position: relative;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 11px;
   background: var(--glass);
   -webkit-backdrop-filter: var(--frost);
   backdrop-filter: var(--frost);
@@ -51,6 +57,12 @@
   font-size: 15px;
   font-weight: 600;
   transition: transform 0.3s var(--out);
+}
+
+.find::after {
+  content: "";
+  position: absolute;
+  inset: -5px 0;
 }
 
 .find:active {

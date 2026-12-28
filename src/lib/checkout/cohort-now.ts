@@ -92,8 +92,24 @@ async function refunded(sourceRef: string): Promise<boolean> {
 /** True while the student is on the Cohort (see the top of this file). Throws when something cannot be
  *  read, so a package is never sold to a seat by mistake and the webhook retries. */
 export async function holdsCohort(studentClerkId: string, now = new Date()): Promise<boolean> {
+  return onCohort(studentClerkId, now, false);
+}
+
+/** True while a Cohort seat the student paid for still counts: as holdsCohort, but a place the founder
+ *  gave by hand (a class, a free plan) is not a purchase. A placed student who has not paid yet may
+ *  still pay for the seat; one who has is not sold it twice. */
+export async function boughtCohort(studentClerkId: string, now = new Date()): Promise<boolean> {
+  return onCohort(studentClerkId, now, true);
+}
+
+async function onCohort(studentClerkId: string, now: Date, paidFor: boolean): Promise<boolean> {
   const plan = await getPlan(studentClerkId, undefined, undefined, PAID_ONLY);
-  if (plan.planIds.includes("cohort")) return true;
+  if (
+    paidFor
+      ? plan.sources.some((s) => s.planId === "cohort" && s.kind === "purchase")
+      : plan.planIds.includes("cohort")
+  )
+    return true;
   // the calendar day in Central, the one clock for dates (src/lib/dates/test-day.ts)
   const today = centralDay(now);
   const db = createAdminClient();
@@ -146,6 +162,7 @@ export async function holdsCohort(studentClerkId: string, now = new Date()): Pro
         return true; // paused, still on it
     }
   }
+  if (paidFor) return false;
   const members = must(
     (await db
       .from("cohort_members")

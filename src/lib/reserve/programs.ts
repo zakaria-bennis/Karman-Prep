@@ -2,7 +2,7 @@
 // registration has closed is no longer offered. Dates and ids: offer.ts. The clock: src/lib/dates.
 import { pageExpiry } from "@/lib/checkout/sale-window";
 import { endOfCentralDay } from "@/lib/dates/test-day";
-import { MARCH_PROGRAM, NEXT_PROGRAMS } from "@/lib/marketing/offer";
+import { MARCH_PROGRAM, NEXT_PROGRAMS, NOT_RUNNING } from "@/lib/marketing/offer";
 
 export interface OpenProgram {
   id: string;
@@ -38,7 +38,7 @@ export function satLabel(day: string): string {
 export const closeDayOf = (startDate: string) =>
   new Date(Date.parse(`${startDate}T12:00:00Z`) - 7 * DAY).toISOString().slice(0, 10);
 
-/** Every cohort in offer.ts, open or not, in order. */
+/** Every cohort in offer.ts, open or not, running or not, in order. */
 export function allPrograms(): OpenProgram[] {
   return [MARCH_PROGRAM, ...NEXT_PROGRAMS].map((p) => ({
     id: p.id,
@@ -51,10 +51,16 @@ export function allPrograms(): OpenProgram[] {
   }));
 }
 
+/** Whether a seat's class is one that will not run (offer.ts): nothing more is charged for it, and no
+ *  email names its first day. */
+export const notRunning = (programId: string | null | undefined): boolean =>
+  !!programId && NOT_RUNNING.includes(programId);
+
 /** The cohorts for the next three SATs (founder, 2026-11-14) whose registration is still open: through
  *  the close day, until midnight Central (founder, 2026-12-08). */
 export function openPrograms(now: Date): OpenProgram[] {
   return allPrograms()
+    .filter((p) => !notRunning(p.id))
     .filter((p) => now.getTime() < endOfCentralDay(p.closeDay).getTime())
     .slice(0, 3);
 }

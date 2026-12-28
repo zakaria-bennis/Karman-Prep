@@ -112,6 +112,7 @@ import { GET as calStart } from "@/app/api/cal/oauth/start/route";
 import { POST as calDisconnect } from "@/app/api/cal/oauth/disconnect/route";
 import { GET as calCallback } from "@/app/api/cal/oauth/callback/route";
 import { NextRequest } from "next/server";
+import { AffiliateRefusal } from "@/lib/tutor-affiliate/types";
 import {
   assignHomeworkAction,
   cancelHomeworkAction,
@@ -188,6 +189,23 @@ describe("the affiliate actions", () => {
     expect(aff.regenerate).not.toHaveBeenCalled();
     expect(aff.customer).not.toHaveBeenCalled();
     expect(aff.portal).not.toHaveBeenCalled();
+  });
+
+  it("repeat a sentence written for the tutor, and no other error's words", async () => {
+    aff.regenerate.mockRejectedValueOnce(
+      new AffiliateRefusal("You don't have the tutor plan yet.")
+    );
+    expect(await regenerateCodeAction()).toEqual({
+      ok: false,
+      error: "You don't have the tutor plan yet.",
+    });
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    aff.regenerate.mockRejectedValueOnce(new Error('relation "affiliate_codes" does not exist'));
+    const fixed = { ok: false, error: "That didn't go through. Try again in a minute." };
+    expect(await regenerateCodeAction()).toEqual(fixed);
+    // nor what the check on the input says of it
+    expect(await removeStudentAction({ studentUserId: "not-an-id" })).toEqual(fixed);
+    expect(logged).toHaveBeenCalledTimes(2);
   });
 
   it("still work for an affiliate tutor as themself", async () => {

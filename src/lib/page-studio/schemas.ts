@@ -1,6 +1,7 @@
 // Runtime checks for every Page Studio server action (src/app/studio/actions.ts).
 import { z } from "zod";
 import { pageById } from "./inventory";
+import { isSitePath, ONE_LINE } from "./site-path";
 
 export const NOTE_KINDS = ["copy", "comment"] as const;
 export const NOTE_CATEGORIES = ["copy", "visual", "functional", "other"] as const;
@@ -23,10 +24,13 @@ export type Viewport = (typeof VIEWPORTS)[number];
 const id = z.string().uuid();
 const text = (max: number) => z.string().max(max);
 
+/** One line of plain words (who the page was seen as): no line break, backtick or angle bracket. */
+const oneLine = (max: number) => z.string().max(max).regex(ONE_LINE, "One line of plain words");
+
 const noteFields = z.object({
   pageKey: z.string().refine((k) => Boolean(pageById(k)), "Unknown page"),
-  pagePath: z.string().min(1).max(1000).startsWith("/"),
-  persona: text(120),
+  pagePath: z.string().min(1).max(1000).refine(isSitePath, "An address on this site"),
+  persona: oneLine(120),
   viewport: z.enum(VIEWPORTS),
   kind: z.enum(NOTE_KINDS),
   category: z.enum(NOTE_CATEGORIES),

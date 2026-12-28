@@ -2,23 +2,13 @@ import type { Part } from "../steps";
 
 const parts: Part[] = [
   {
-    id: "m-triangles-angles",
-    title: "The three angles add to 180",
+    id: "m-triangles-match",
+    title: "Same angles, same shape",
     steps: [
-      {
-        do: "fill",
-        say: "Know two angles, and you know the third.",
-        text: "$50^\\circ + 60^\\circ +$ [] $= 180^\\circ$",
-        at: {},
-        tiles: ["$60^\\circ$", "$70^\\circ$", "$110^\\circ$"],
-        right: 1,
-        no: ["$50 + 60 + 60$ is only 170.", null, "110 is the first two together."],
-        why: "$180 - 110 = 70$.",
-      },
       {
         do: "choose",
         say: "The same angles make the **same shape**, only bigger or smaller.",
-        ask: "Each side of this one doubled. What happened to its angles?",
+        ask: "Each side of this triangle doubled. What happened to its angles?",
         figure: {
           kind: "triangle",
           angles: [50, 60, 70],
@@ -33,6 +23,34 @@ const parts: Part[] = [
           "Then they would add to 90. They always add to 180.",
         ],
         why: "The sides grow, the angles do not. That is what similar means.",
+      },
+      {
+        do: "choose",
+        say: "**Two** pairs of equal angles are enough. The third pair then matches too.",
+        text: "One triangle has angles of $50^\\circ$ and $60^\\circ$. Another has angles of $50^\\circ$ and $70^\\circ$.",
+        ask: "Are the two triangles similar?",
+        options: ["Yes", "No", "Not enough is known"],
+        right: 0,
+        no: [
+          null,
+          "Find the third angle of each triangle before you compare.",
+          "Two angles give you the third, because all three add to 180.",
+        ],
+        why: "The missing angles are 70 and 60. Both triangles have angles of 50, 60 and 70.",
+      },
+      {
+        do: "fill",
+        say: "The order of the **letters** tells you which corners match.",
+        ask: "$PQR$ is similar to $XYZ$. The sides of $XYZ$ are 3 times as long. Angle $Q$ is $48^\\circ$.",
+        text: "Angle $Y$ is []",
+        tiles: ["$16^\\circ$", "$48^\\circ$", "$144^\\circ$"],
+        right: 1,
+        no: [
+          "Only the sides change. Angles stay the same.",
+          null,
+          "Only the sides become 3 times as long. Angles stay the same.",
+        ],
+        why: "$Q$ and $Y$ are both the second letter, so those angles match, and matching angles are equal.",
       },
     ],
   },
@@ -94,6 +112,131 @@ const parts: Part[] = [
           },
         ],
         why: "Three times as big, so $BC$ is 15.",
+      },
+      {
+        do: "work",
+        say: "Two lines that cross between **parallel** sides also make similar triangles.",
+        text: "$AB$ is parallel to $DE$. $AE$ and $BD$ cross at $C$. $AC = 4$, $CE = 7$ and $AB = 8$. What is $DE$?",
+        lines: [
+          {
+            say: "Which corner matches $A$?",
+            show: "$E$",
+            wrong: ["$D$"],
+            no: [
+              "$A$ and $E$ are the two ends of one line between parallel sides, so those angles are equal.",
+            ],
+          },
+          {
+            say: "How much bigger is triangle $EDC$?",
+            show: "$\\frac{7}{4} = 1.75$",
+            wrong: ["$7 - 4 = 3$"],
+            no: ["Similar sides multiply. They do not grow by the same amount."],
+          },
+          {
+            say: "Do the same to $AB$",
+            show: "$1.75 \\cdot 8 = 14$",
+            wrong: ["$8 + 3 = 11$"],
+            no: ["That adds 3. Multiply by 1.75."],
+          },
+        ],
+        why: "$AC$ matches $EC$, and $AB$ matches $ED$. Both grow by the same factor.",
+      },
+    ],
+  },
+  {
+    id: "m-triangles-prove",
+    title: "What proves similar or congruent",
+    steps: [
+      {
+        do: "sort",
+        say: "**Similar** means the same shape.",
+        ask: "Is this enough to prove that two triangles are similar?",
+        bins: ["Enough", "Not enough"],
+        cards: [
+          {
+            text: "two pairs of equal angles",
+            bin: 0,
+            no: "The third angles then match too, because all three add to 180.",
+          },
+          {
+            text: "one pair of equal angles",
+            bin: 1,
+            no: "The other two angles can still be different.",
+          },
+          {
+            text: "all three pairs of sides in the same ratio",
+            bin: 0,
+            no: "Three sides fix the shape of a triangle.",
+          },
+          {
+            text: "two pairs of sides in the same ratio",
+            bin: 1,
+            no: "The angle between those two sides can still open or close.",
+          },
+          {
+            text: "two pairs of sides in the same ratio, and equal angles between them",
+            bin: 0,
+            no: "The angle between the two sides holds them in place.",
+          },
+        ],
+        why: "Two angles, three ratios, or two ratios with the equal angle between them.",
+      },
+      {
+        do: "sort",
+        say: "**Congruent** means the same shape and the same size.",
+        ask: "Is this enough to prove that two triangles are congruent?",
+        bins: ["Enough", "Not enough"],
+        cards: [
+          {
+            text: "three pairs of equal sides",
+            bin: 0,
+            no: "Three sides can make only one triangle.",
+          },
+          {
+            text: "three pairs of equal angles",
+            bin: 1,
+            no: "The same angles come in every size. That proves only similar.",
+          },
+          {
+            text: "two pairs of equal sides, and equal angles between them",
+            bin: 0,
+            no: "The angle between the two sides fixes the third side.",
+          },
+          {
+            text: "two pairs of equal angles and one pair of equal matching sides",
+            bin: 0,
+            no: "The angles fix the shape, and the side fixes the size.",
+          },
+        ],
+        why: "The same angles alone prove only similar. For congruent, at least one pair of sides has to be equal.",
+      },
+      {
+        do: "choose",
+        say: "With two sides and an angle, the angle has to be **between** the two sides.",
+        text: "$AB = DE = 7$, and angles $A$ and $D$ are both $40^\\circ$.",
+        ask: "Which fact proves that $ABC$ and $DEF$ are congruent?",
+        options: ["$BC = EF$", "$AC = DF$", "Angles $B$ and $C$ are equal"],
+        right: 1,
+        no: [
+          "Angle $A$ is not between $AB$ and $BC$, so two different triangles can fit.",
+          null,
+          "That is about triangle $ABC$ only. It says nothing about $DEF$.",
+        ],
+        why: "Angle $A$ is between $AB$ and $AC$, and angle $D$ is between $DE$ and $DF$.",
+      },
+      {
+        do: "fill",
+        say: "In congruent triangles, matching sides and matching angles are **equal**.",
+        ask: "$ABC$ and $DEF$ are congruent. Angle $A$ is $35^\\circ$ and angle $B$ is $90^\\circ$.",
+        text: "Angle $F$ is []",
+        tiles: ["$35^\\circ$", "$55^\\circ$", "$90^\\circ$"],
+        right: 1,
+        no: [
+          "That is angle $D$, which matches $A$.",
+          null,
+          "That is angle $E$, which matches $B$.",
+        ],
+        why: "$F$ matches $C$, and angle $C$ is $180 - 90 - 35 = 55$.",
       },
     ],
   },

@@ -1,6 +1,7 @@
 // ============================================================
 // Onboarding tutor matching for Private students, called from
-// /api/onboarding/submit after the questionnaire:
+// /api/onboarding/submit after the questionnaire (only tutors who can be
+// booked; with none, the founder is told and pairs them by hand):
 //   1. load-balance: fewest active tutor_assignments first
 //   2. availability filter: overlap of days and times if both set
 //   3. random tiebreak among the lowest-load candidates that pass
@@ -42,7 +43,10 @@ export async function assignTutorOneToOne(
   const { data: tutorRows, error: tErr } = await supabase
     .from("users")
     .select("id, available_days, available_times")
-    .eq("role", "tutor");
+    .eq("role", "tutor")
+    // only one the student can book: a calendar connected and an event to book on it
+    .not("cal_connected_at", "is", null)
+    .not("cal_event_type_id", "is", null);
   if (tErr) throw tErr;
   const tutors = (tutorRows ?? []) as TutorRow[];
   if (tutors.length === 0) return null;

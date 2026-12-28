@@ -7,7 +7,7 @@
 import { standingOf } from "@/lib/play/mastery";
 import { useCallback, useEffect, useRef, useState } from "react";
 import kit from "@/components/portal-kit/kit.module.css";
-import { cover } from "@/lib/flight/hold";
+import { PageBar } from "@/components/portal-kit/PageBar";
 import { useStill } from "@/lib/painting/useStill";
 import type { NextSet } from "@/lib/skills/next-set";
 import { setMinutes } from "@/lib/study-plan/minutes";
@@ -47,8 +47,6 @@ export default function SkillCards({ asked, ...rest }: CardsProps) {
       SECTIONS.find((s) => all[s].some((d) => d.skills.some((k) => k.name === asked))) ??
       SECTIONS[0]
   );
-  // the landscape behind holds still, so the cards have the whole of the graphics to themselves
-  useEffect(() => cover(), []);
   return (
     <>
       <Subject
@@ -135,7 +133,12 @@ function Subject({
   }, [at, flat, close, still]);
 
   // the 2D cards are fetched while the ring is looked at, so the switch shows them at once
-  const pictures = skills.map((s) => cardPicture(cardId(s.name) ?? "", s.level)).join(" ");
+  const pictures = skills
+    .flatMap((s) => {
+      const id = cardId(s.name);
+      return id ? [cardPicture(id, s.level)] : [];
+    })
+    .join(" ");
   useEffect(() => {
     if (flat) return;
     const t = window.setTimeout(() => {
@@ -220,13 +223,15 @@ function Subject({
       {!flat && <div ref={host} className={styles.canvas} aria-hidden="true" />}
 
       <header className={styles.top}>
-        <button ref={back} type="button" className={styles.back} onClick={away}>
-          <Chevron />
-          {close ? "Skill cards" : "Rewards"}
-        </button>
+        <PageBar
+          from={close ? "Skill cards" : "Rewards"}
+          name={close ? undefined : "Skill cards"}
+          as="h2"
+          onBack={away}
+          backRef={back}
+        />
         {!close && (
           <>
-            <h2 className={styles.title}>Skill cards</h2>
             <div className={styles.sections} role="group" aria-label="Subject">
               {SECTIONS.map((s) => (
                 <button

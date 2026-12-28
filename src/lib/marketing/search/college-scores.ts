@@ -78,7 +78,7 @@ export const COLLEGE_SCORES = {
     score >= average
       ? `You're at or above the average at ${name}, which is ${average}.`
       : `The average at ${name} is ${average}. That's ${goalFor(average, score)! - score} points to go.`,
-  none: `That college isn't on this list. Check the spelling, or read "Why isn't my college here?" below.`,
+  none: "That college isn't on this list. Check the spelling. We list colleges with 12,000 students or more, and smaller ones that admit 35% of applicants or fewer.",
   elsewhere: (state: string) => `No match in ${state}. Choose "Every state" to see the rest.`,
   absent: {
     unread: (name) =>
@@ -93,33 +93,18 @@ export const COLLEGE_SCORES = {
       : n === all
         ? "Your score is at or above the average at every college shown."
         : `Your score is at or above the average at ${n} of the ${all} colleges shown.`,
-  read: {
-    headline: "How to read these scores",
-    items: [
-      [
-        "Is the average the score I need?",
-        "No. It's an average, so it isn't a cutoff: some admitted students scored below it. A score at or above it is a good target.",
-      ],
-      [
-        "When does my score help the most?",
-        "When it's at or above the college's average. Each college sets its own rule for the SAT, and it can change from year to year, so read its admissions page before you apply.",
-      ],
-      [
-        "Why isn't my college here?",
-        "This list has colleges with 12,000 students or more, and colleges with 4,000 or more that admit 35% of applicants or fewer. Some have no average in College Scorecard, such as Arizona State and Caltech. The University of California doesn't consider SAT scores when it decides who to admit, so it isn't here either.",
-      ],
-      [
-        "Where do the numbers come from?",
-        "The U.S. Department of Education's College Scorecard. We read them on November 28, 2026.",
-      ],
-    ],
-  },
+  /** The pages about one state, and the list of countries: small, at the side of the free test. */
   states: "What a score is worth in",
-  abroad: "Are you outside the U.S.? Check your score in your own country",
-  sourceLink: ["See College Scorecard", "https://collegescorecard.ed.gov"],
+  abroad: "SAT scores outside the U.S.",
+  more: "More about scores",
+  source: [
+    "These are averages of admitted students, not cutoffs, from the U.S. Department of Education's",
+    "College Scorecard",
+  ],
+  sourceAt: "https://collegescorecard.ed.gov",
   test: {
     headline: "Don't have a score yet?",
-    text: "Take one full-length practice test free. You'll get a score out of 1600 and the skills that cost you the most points.",
+    text: "Take one full-length practice test free. You'll see your true score and the skills that cost you the most points.",
   },
   button: "Take a free practice test",
 } as const;

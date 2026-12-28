@@ -3,11 +3,12 @@
 // a skill set, the Daily 10, endless mode and a review grade each answer as it is given; a time trial
 // grades its module when it is submitted or its time runs out. When the run is finished it hands the
 // finished run to the player (PlayLayer.tsx), which carries the quiz into the ending.
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { QuizShell } from "@/components/learn/quiz-shell/QuizShell";
 import { modeFor } from "@/lib/quiz/mode";
 import { isClose } from "@/lib/quiz-session";
 import { keepAnswers, type KeptAnswers } from "@/lib/quiz/kept-answers";
+import { clockOffset as offsetOf, useClockWatch } from "@/lib/quiz/server-clock";
 import { isFinishing } from "@/lib/quiz/until-finished";
 import {
   clearWorkspaces,
@@ -260,6 +261,9 @@ function InstantPlay({
 /** An endless run's scope starts "endless:" (src/lib/play/server/play-runs.ts). */
 export const isEndless = (view: Pick<RunView, "scope">) => !!view.scope?.startsWith("endless:");
 
+/** Less than this left is the end of the time. */
+const EARLY_MS = 2_000;
+
 function TimedPlay({
   view,
   seed,
@@ -293,18 +297,29 @@ function TimedPlay({
   }, [answers]);
   // a time trial's clock is the server's: the round started when the server made it (a trial is
   // one round), read on this device's clock through the offset measured as the run arrived, so a
-  // reload never gives back time and a device clock that is off never takes any
-  const [startedAt] = useState(() => {
-    const start = Date.parse(view.startedAt);
-    return Number.isFinite(start) ? start - clockOffset : Date.now();
+  // reload never gives back time and a device clock that is off never takes any. A clock set during
+  // the round is noticed, and the offset measured again
+  const [start] = useState(() => {
+    const at = Date.parse(view.startedAt);
+    return Number.isFinite(at) ? at : Date.now() + clockOffset;
   });
+  const [clock, setClock] = useState({ offset: clockOffset });
+  const reread = useCallback(async () => {
+    const r = await actionResumeRun({ runId: view.id });
+    if (!r.ok) return null;
+    const offset = offsetOf(r.value);
+    answers.setOffset(offset);
+    setClock({ offset });
+    return offset;
+  }, [view.id, answers]);
+  const clockMoved = useClockWatch(clock, reread);
   // each question's own time: the clock runs for whichever question is on screen
   const spent = useRef<Record<string, number>>({});
-  const shownAt = useRef(Date.now());
+  const shownAt = useRef(performance.now());
   const busy = useRef(false);
   const leave = () => {
     const id = section.questions[index]?.id;
-    const now = Date.now();
+    const now = performance.now();
     if (id) spent.current[id] = (spent.current[id] ?? 0) + (now - shownAt.current);
     shownAt.current = now;
   };
@@ -314,6 +329,15 @@ function TimedPlay({
 
   async function finish(timeUp: boolean) {
     if (busy.current) return;
+    let offset = clock.offset;
+    // 0:00 on a clock that has just been set is no end of the round: the server says what is left
+    if (timeUp && clockMoved()) {
+      busy.current = true;
+      offset = (await reread().catch(() => null)) ?? offset;
+      busy.current = false;
+      const left = start + (section.seconds ?? 0) * 1000 - (Date.now() + offset);
+      if (left > EARLY_MS) return;
+    }
     const picked = answers.answers();
     // time ran out with nothing answered (left open, then reopened after its limit): no blank round
     // is saved; the quiz closes, and the next Start sets the round aside and begins a new one
@@ -326,7 +350,7 @@ function TimedPlay({
         sectionKey: section.key,
         answers: picked,
         given: answers.given(),
-        seconds: Math.min(86400, Math.round((Date.now() - startedAt) / 1000)),
+        seconds: Math.min(86400, Math.max(0, Math.round((Date.now() + offset - start) / 1000))),
         times: Object.fromEntries(
           Object.entries(spent.current).map(([id, ms]) => [
             id,
@@ -352,7 +376,7 @@ function TimedPlay({
       questions={section.questions}
       total={section.total}
       attemptKey={attemptKey}
-      startedAtMs={startedAt}
+      startedAtMs={start - clock.offset}
       onSignals={(signals: NoteSignals) => {
         void actionNoteAnswerSignals(signals);
         for (const item of signals.items) onWorked?.(item.questionId, item.activeMs);

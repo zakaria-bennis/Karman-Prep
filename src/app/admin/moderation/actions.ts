@@ -8,6 +8,7 @@
 import { z } from "zod";
 import { AdminRequiredError, requireAdmin, type AdminUser } from "@/lib/auth/admin-guard";
 import { logAdmin } from "@/lib/admin/portal/activity";
+import { mustOpen, SLACK_LINK_SECONDS } from "@/lib/chat/pictures";
 import { liftPause } from "@/lib/chat/standing";
 import { postMessage } from "@/lib/integrations/slack";
 import {
@@ -68,11 +69,15 @@ export async function letThrough(input: unknown): Promise<ModerationResult> {
     if (v.kind === "chat" && "channel_id" in row) {
       const channel = await findChatChannelById(row.channel_id);
       if (!channel) throw new Refused("Its class chat was not found.");
+      const imageUrls = await mustOpen(row.media_urls ?? [], SLACK_LINK_SECONDS).catch((err) => {
+        console.error("[admin/moderation] its picture could not be opened:", err);
+        throw new Refused("Its picture could not be opened. Try again in a minute.");
+      });
       const sent = await postMessage({
         channelId: channel.slack_channel_id,
         displayName: row.display_name_override ?? "Karman",
         content: row.content ?? "",
-        imageUrls: row.media_urls,
+        imageUrls,
       }).catch((err) => {
         console.error("[admin/moderation] could not deliver:", err);
         throw new Refused("The class chat did not take it. Try again in a minute.");

@@ -166,7 +166,7 @@ export async function assignWork(input: z.input<typeof assignSchema>): Promise<R
   const { classIds, kind, dueOn } = parsed.data;
   const targetId = kind === "full_length_test" ? null : parsed.data.targetId || null;
   const title = homeworkTitle(kind, targetId);
-  if (!title) return fail(kind === "domain_quiz" ? "Pick a Domain." : "Pick one of the 72 skills.");
+  if (!title) return fail(kind === "domain_quiz" ? "Pick a Domain." : "Pick a skill.");
   const due = Date.parse(`${dueOn}T23:59:59Z`);
   if (!Number.isFinite(due) || due < Date.now() - DAY_MS || due > Date.now() + 366 * DAY_MS)
     return fail("Pick a due date in the coming year.");

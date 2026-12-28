@@ -2,8 +2,12 @@ import type { Lesson } from "../types";
 
 const lesson: Lesson = {
   id: "m-slope-and-rate-of-change",
-  spot: "Two points, a table, or a story where something changes at a constant rate, and words like slope, rate, per or each.",
-  rules: ["$m = \\frac{y_2 - y_1}{x_2 - x_1}$", "Falling line: $m < 0$", "Units: $y$ per $x$"],
+  spot: "Two points, a table, a graph, an equation or a story, and the question asks for the slope, the rate of change or the average speed.",
+  rules: [
+    "$m = \\frac{y_2 - y_1}{x_2 - x_1}$",
+    "Falling line: $m < 0$",
+    "Average speed: total distance over total time",
+  ],
   figure: {
     kind: "plane",
     x: [-1, 6],
@@ -71,9 +75,9 @@ const lesson: Lesson = {
     steps: [
       "With two points, type the slope as one fraction, with parentheses on top and bottom.",
       "With a table, add a table and type the $x$-values in $x_1$ and the $y$-values in $y_1$.",
-      "On a new line, type y1 ~ mx1 + b. Read $m$, the slope, and $b$, the start, under the line.",
+      "Press Add Regression on the table and pick Linear Regression. The number shown for $m$ is the slope.",
     ],
-    type: ["(22-34)/(6-2)", "y1~mx1+b"],
+    type: ["(22-34)/(6-2)"],
     note: "With two clean points, one line of arithmetic by hand is faster. The fit helps when a table has three or more rows or messy decimals.",
   },
   quiz: [
@@ -109,22 +113,17 @@ const lesson: Lesson = {
       subject: "math",
     },
     {
-      text: "A taxi ride of $m$ miles costs $C = 2.5m + 3$ dollars. What does 2.5 mean in this equation?",
-      choices: [
-        "The cost, in dollars, before any miles are driven",
-        "The cost, in dollars, of a 1-mile ride",
-        "The extra cost, in dollars, for each mile",
-        "The number of miles you can ride for 1 dollar",
-      ],
+      text: "In the $xy$-plane, what is the slope of the graph of $3x + 4y = 20$?",
+      choices: ["$3$", "$\\frac{3}{4}$", "$-\\frac{3}{4}$", "$-\\frac{4}{3}$"],
       right: 2,
-      why: "The slope is the change in output for each one unit of input. Each extra mile adds 2.5 dollars, so 2.5 is the cost per mile. The cost before any miles is the start, 3 dollars. A 1-mile ride costs $2.5 + 3 = 5.5$ dollars, not 2.5. Miles per dollar is the Upside-down slope, $\\frac{1}{2.5} = 0.4$.",
+      why: "The slope shows once $y$ is alone. Subtract $3x$: $4y = -3x + 20$. Divide every term by 4: $y = -\\frac{3}{4}x + 5$. The number in front of $x$ is $-\\frac{3}{4}$. The 3 is in front of $x$ too early, before $y$ is alone. $\\frac{3}{4}$ is the **Lost the sign** trap. $-\\frac{4}{3}$ is the **Upside-down slope** trap.",
       subject: "math",
     },
     {
-      text: "An oven cools at a constant rate. At 4 minutes it is 380 degrees, at 10 minutes it is 314 degrees, and at 18 minutes it is 226 degrees. What was the oven's temperature at 0 minutes?",
-      choices: ["$336$", "$380$", "$424$", "$446$"],
-      right: 2,
-      why: "Find the rate first: $\\frac{314 - 380}{10 - 4} = \\frac{-66}{6} = -11$ degrees per minute. Going back 4 minutes from 380 adds $4 \\cdot 11 = 44$ degrees, so the answer is 424. The tempting 336 is the **Lost the sign** trap: it subtracts 44, as if the oven were warming up. 380 is the reading at 4 minutes, not 0. 446 adds the whole 66-degree drop instead of 4 minutes of it.",
+      text: "Leila rides her bike 12 miles in the first hour. Then she rides 21 miles in the next 2 hours. What is her average speed, in miles per hour, for the whole ride?",
+      choices: ["$10.5$", "$11$", "$11.25$", "$16.5$"],
+      right: 1,
+      why: "Average speed is the total distance over the total time: $\\frac{12 + 21}{1 + 2} = \\frac{33}{3} = 11$. The tempting 11.25 is halfway between the two speeds, 12 and 10.5, but she rode at 10.5 for twice as long. 10.5 is the speed of the second part only. 16.5 divides 33 by 2, the hours of the second part, and forgets the first hour.",
       subject: "math",
     },
   ],

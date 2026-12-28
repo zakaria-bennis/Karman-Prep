@@ -8,7 +8,7 @@
  * last day is day `windowDays`.
  */
 import { z } from "zod";
-import { GUARANTEE, PRO_GUARANTEE, proGuaranteedGain } from "@/lib/marketing/offer";
+import { GUARANTEE, PRO_GUARANTEE, proGuaranteedGain, proRulesFor } from "@/lib/marketing/offer";
 
 const DAY = 86_400_000;
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -44,22 +44,22 @@ export interface ProFacts {
   today: string;
 }
 
-export const REMEDIES = ["refund", "pro-months"] as const;
-export type Remedy = (typeof REMEDIES)[number];
 export const CLAIM_STATUSES = ["submitted", "paid", "refused"] as const;
 export type ClaimStatus = (typeof CLAIM_STATUSES)[number];
+
+export const REMEDIES = ["refund", "pro-months"] as const;
+export type Remedy = (typeof REMEDIES)[number];
 
 export interface ProClaim {
   id: string;
   status: ClaimStatus;
-  remedy: Remedy;
   finalScore: number;
   sentAt: string;
   decidedAt: string | null;
   /** The reason an admin recorded, shown to the family when refused. */
   reason: string | null;
-  /** Dollars refunded, for a paid refund. */
-  amount: number | null;
+  /** What it gives. "refund" only for a student who started under the earlier rules. */
+  remedy?: Remedy;
 }
 
 export type ItemKey = "pro" | "daily" | "exams";
@@ -106,6 +106,8 @@ export interface Standing {
   proEndedDay: string | null;
   items: Item[];
   claim: ProClaim | null;
+  /** The days began under the earlier rules (offer.ts PRO_GUARANTEE_EARLIER), which they keep. */
+  earlier?: boolean;
 }
 
 const EMPTY_ITEMS: Item[] = [
@@ -143,6 +145,7 @@ export function standingOf(
   claim: ProClaim | null = null
 ): Standing {
   const { lastDay } = windowOf(start.startDay);
+  const rules = proRulesFor(start.startDay);
   const satBy = start.proEndedDay
     ? addDays(start.proEndedDay, PRO_GUARANTEE.satAfterProDays)
     : null;
@@ -167,15 +170,15 @@ export function standingOf(
     },
     {
       key: "daily",
-      count: Math.min(daily, PRO_GUARANTEE.dailyTenDays),
-      of: PRO_GUARANTEE.dailyTenDays,
-      done: daily >= PRO_GUARANTEE.dailyTenDays,
+      count: Math.min(daily, rules.dailyTenDays),
+      of: rules.dailyTenDays,
+      done: daily >= rules.dailyTenDays,
     },
     {
       key: "exams",
-      count: Math.min(exams, PRO_GUARANTEE.fullExams),
-      of: PRO_GUARANTEE.fullExams,
-      done: exams >= PRO_GUARANTEE.fullExams,
+      count: Math.min(exams, rules.fullExams),
+      of: rules.fullExams,
+      done: exams >= rules.fullExams,
     },
   ];
   const over = facts.today > lastDay;
@@ -205,6 +208,7 @@ export function standingOf(
     proEndedDay: start.proEndedDay,
     items,
     claim,
+    earlier: rules.earlier,
   };
 }
 
@@ -230,7 +234,7 @@ export type ClaimRefusal =
   | "kept"
   | "claimed";
 
-/** Whether this final report is owed the remedy. `owed: true` means every rule is met and the
+/** Whether this final report is owed the free Pro. `owed: true` means every rule is met and the
  *  target was missed; otherwise why not. Nothing else is weighed. */
 export function claimOf(
   standing: Standing,
@@ -259,23 +263,18 @@ export function claimOf(
   return { owed: true, gained };
 }
 
-/** The student's claim: the final report they sent and what they choose. */
-export const claimSchema = z
-  .object({ reportId: z.string().uuid(), remedy: z.enum(REMEDIES) })
-  .strict();
+/** The student's claim: the final report they sent. */
+export const claimSchema = z.object({ reportId: z.string().uuid() }).strict();
 
-/** An admin's decision on a claim. A refusal always carries its reason. A refund sent through
- *  Stripe carries `confirmed`, the dollars the admin saw and agreed to; one made by hand carries
- *  its amount in dollars and the Stripe refund it was paid with. */
+/** An admin's decision on a claim. A refusal always carries its reason. */
 export const decisionSchema = z.discriminatedUnion("decision", [
   z
     .object({
       id: z.string().uuid(),
       decision: z.literal("paid"),
-      amount: z.number().finite().positive().optional(),
-      confirmed: z.number().finite().positive().optional(),
-      reference: z.string().trim().max(200).optional(),
       reason: z.string().trim().max(1000).optional(),
+      /** Which of the two the family chose, for a student who started under the earlier rules. */
+      remedy: z.enum(REMEDIES).optional(),
     })
     .strict(),
   z

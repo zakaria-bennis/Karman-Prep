@@ -1,5 +1,5 @@
-// Where each place behind the portal comes from, for the Picture credits page (/credits). A place cannot join
-// the rotation (today.ts) without a line here. The full list of what each is made of is beside its pictures,
+// Where each place behind the portal comes from, for the names at the end of the Terms page
+// (components/site/company/NeededCredits.tsx). A place cannot join the rotation (today.ts) without a line here. The full list of what each is made of is beside its pictures,
 // in public/places/<name>/CREDITS.md; the names each survey asks for are in SURVEYS.
 import type { PLACE_NAMES } from "./today";
 

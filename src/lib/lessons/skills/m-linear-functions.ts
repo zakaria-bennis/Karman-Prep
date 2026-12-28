@@ -2,8 +2,12 @@ import type { Lesson } from "../types";
 
 const lesson: Lesson = {
   id: "m-linear-functions",
-  spot: "Function notation like $f(x) = 3x + 2$, $f(5)$ or $f(k) = 20$, often with a story and the words best interpretation.",
-  rules: ["$f(\\text{input}) = \\text{output}$", "$m$: change per one unit", "$b$: value at 0"],
+  spot: "A finished rule such as $f(x) = 3x + 2$ or $y = 4x - 7$, often with a story, and a question about $f(5)$ or about the $x$ that makes $f(x) = 20$.",
+  rules: [
+    "$f(\\text{input}) = \\text{output}$",
+    "$f(x)$ is another way to write $y$",
+    "$f(3) = 11$: the point $(3, 11)$",
+  ],
   figure: {
     kind: "machine",
     rule: "$f(x) = 3x + 2$",
@@ -58,8 +62,8 @@ const lesson: Lesson = {
       text: "Put a negative input in parentheses. For $g(x) = -3x + 10$, $g(-4)$ is $-3(-4) + 10 = 22$, not $-3 - 4 + 10 = 3$.",
     },
     {
-      name: "Rate or start",
-      text: "In $L(t) = 120 - 4t$, the 4 is the change for each minute, and 120 is the value at $t = 0$. Questions about meaning often offer both.",
+      name: "Adding it outside",
+      text: "If $f(x) = 4x + 1$, then $f(x + 3)$ is $4(x + 3) + 1$, which is $4x + 13$. The answer is not $4x + 1 + 3$. The whole input goes where $x$ was.",
     },
   ],
   tip: {
@@ -118,15 +122,10 @@ const lesson: Lesson = {
       subject: "math",
     },
     {
-      text: "The function $L(t) = 120 - 4t$ gives the water level, in centimeters, in a tank $t$ minutes after a pump starts draining it. What is the best interpretation of 4 in this context?",
-      choices: [
-        "The water level, in centimeters, when the pump starts",
-        "The number of minutes until the tank is empty",
-        "The water level, in centimeters, after 1 minute",
-        "The drop in water level, in centimeters, each minute",
-      ],
+      text: "For $f(x) = 5x - 2$, which expression is equal to $f(x + 3)$?",
+      choices: ["$5x + 1$", "$5x + 17$", "$8x - 2$", "$5x + 13$"],
       right: 3,
-      why: "The number that multiplies $t$ is the rate: the change in output for each one unit of input. Each minute takes 4 centimeters off the level, so 4 is the drop per minute. The tempting level at the start is the **Rate or start** trap: that is 120. The tank is empty when $120 - 4t = 0$, at 30 minutes. After 1 minute the level is $L(1) = 116$.",
+      why: "The whole input, $x + 3$, goes in for $x$: $5(x + 3) - 2 = 5x + 15 - 2 = 5x + 13$. The tempting $5x + 1$ is the **Adding it outside** trap: it is $f(x) + 3$. $5x + 17$ adds the 2 instead of subtracting it. $8x - 2$ adds the 3 to the 5, but the 5 multiplies the input and never changes.",
       subject: "math",
     },
   ],

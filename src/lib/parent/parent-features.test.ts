@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { changeLabel, noteTimeline, sendMessageInput, weekStats } from "./messages-model";
 import {
   isAlertTick,
@@ -7,6 +7,11 @@ import {
   type AlertDeps,
   type AlertLink,
 } from "./alerts-run";
+
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/auth/dev-auth", () => ({ safeAuth: vi.fn() }));
+vi.mock("@/lib/school/db", () => ({ untypedAdmin: vi.fn() }));
+import { homeworkGlance } from "./server";
 
 const ID = "00000000-0000-4000-8000-000000000001";
 const ans = (at: string, correct: boolean, skillId = "s1") =>
@@ -75,6 +80,30 @@ describe("parent alerts", () => {
     expect(all.map((a) => a.kind)).toEqual(["late_homework", "missed_session"]);
     expect(pickAlerts(link, facts, { lateHomework: false, missedSession: false }, now)).toEqual([]);
     expect(isAlertTick(new Date("2026-11-12T15:30:00Z"))).toBe(false);
+  });
+
+  it("homework due today is not late while it is still today where the student is", () => {
+    // 8 pm on November 12 in Chicago, already November 13 in UTC
+    const evening = new Date("2026-11-13T02:00:00Z");
+    const due = { title: "Algebra set", dueOn: "2026-11-12" };
+    const prefs = { lateHomework: true, missedSession: false };
+    const alerts = (timeZone: string | null, at: Date) =>
+      pickAlerts(
+        { ...link, student: { ...link.student, timeZone } },
+        { lateHomework: [due], missedSessions: [] },
+        prefs,
+        at
+      ).length;
+    expect(alerts("America/Chicago", evening)).toBe(0);
+    expect(alerts(null, evening)).toBe(0);
+    // over in Nairobi, and over in Chicago after midnight there
+    expect(alerts("Africa/Nairobi", evening)).toBe(1);
+    expect(alerts("America/Chicago", new Date("2026-11-13T06:30:00Z"))).toBe(1);
+
+    const glance = (timeZone: string | null, at: Date) =>
+      homeworkGlance([{ ...due, done: false }], at, timeZone);
+    expect(glance("America/Chicago", evening)).toMatchObject({ late: 0, dueThisWeek: 1 });
+    expect(glance("Africa/Nairobi", evening)).toMatchObject({ late: 1, dueThisWeek: 0 });
   });
 
   it("is a dry run that writes and sends nothing unless PARENT_ALERTS=on", async () => {

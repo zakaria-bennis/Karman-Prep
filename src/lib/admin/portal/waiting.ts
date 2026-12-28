@@ -37,7 +37,7 @@ export interface Waiting {
   proClaims: number | null;
   /** Remixes a student reported, taken out and not looked at. */
   remixes: number | null;
-  /** Workshops of the next two weeks with no host or no link. */
+  /** Workshops of the next two weeks with no teacher or no link. */
   workshops: number | null;
   /** The tutor's answers a student said look wrong, not decided. */
   answers: number | null;

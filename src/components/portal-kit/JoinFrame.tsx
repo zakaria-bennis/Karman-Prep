@@ -7,6 +7,7 @@
 import "@/components/portal/portal.css";
 import "@/components/portal/portal-lit.css";
 import type { ReactNode } from "react";
+import { EarlyTaps } from "@/components/portal-kit/EarlyTaps";
 import PortalPlace from "@/components/portal/PortalPlace";
 import { portalFontVars } from "@/components/portal/fonts";
 import shell from "@/app/dashboard/student/_portal/shell.module.css";
@@ -25,6 +26,7 @@ export function LinkFrame({ children }: { children: ReactNode }) {
       suppressHydrationWarning
     >
       <KeptModeScript />
+      <EarlyTaps />
       <PortalPlace />
       {children}
     </div>

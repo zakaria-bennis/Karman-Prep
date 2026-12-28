@@ -42,6 +42,7 @@ export function NudgeButton({
       <button
         type="button"
         className={BTN[tone]}
+        data-now
         disabled={done || !all.length}
         aria-busy={act.pending || undefined}
         onClick={() =>

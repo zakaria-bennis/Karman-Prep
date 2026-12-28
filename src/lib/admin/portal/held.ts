@@ -9,6 +9,7 @@ import {
   searchFlaggedMessages,
   type ModerationStatus,
 } from "@/lib/supabase/queries/chat";
+import { openPictures } from "@/lib/chat/pictures";
 import { adb, fullName, rows } from "./db";
 
 export interface HeldMessage {
@@ -47,7 +48,7 @@ export async function loadHeld(kept: boolean, q?: string): Promise<HeldMessage[]
     ]),
   ];
   const rooms = [...new Set(chat.map((m) => m.channel_id))];
-  const [users, channels, warned] = await Promise.all([
+  const [users, channels, warned, open] = await Promise.all([
     people.length
       ? rows<Name>(db.from("users").select("id, first_name, last_name, email").in("id", people))
       : [],
@@ -65,6 +66,7 @@ export async function loadHeld(kept: boolean, q?: string): Promise<HeldMessage[]
             .in("target_student_id", people)
         )
       : [],
+    openPictures([...chat, ...dm]),
   ]);
   const name = new Map(users.map((u) => [u.id, fullName(u)]));
   const sender = (id: string) => ({
@@ -79,7 +81,7 @@ export async function loadHeld(kept: boolean, q?: string): Promise<HeldMessage[]
       kind: "chat" as const,
       id: m.id,
       said: m.content ?? "",
-      pictures: m.media_urls ?? [],
+      pictures: open(m.media_urls),
       why: why(m),
       at: m.created_at,
       sender: sender(m.sender_id),
@@ -89,7 +91,7 @@ export async function loadHeld(kept: boolean, q?: string): Promise<HeldMessage[]
       kind: "dm" as const,
       id: m.id,
       said: m.content ?? "",
-      pictures: m.media_urls ?? [],
+      pictures: open(m.media_urls),
       why: why(m),
       at: m.created_at,
       sender: sender(m.sender_id),

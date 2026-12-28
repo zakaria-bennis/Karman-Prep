@@ -35,8 +35,9 @@ export async function rememberCharacters(clerkId: string) {
     import("./load"),
   ]);
   const ctx = await studentContextFor(clerkId);
-  if (ctx)
-    await keepMet(clerkId, await loadPortalData(ctx, startPortalReads(clerkId, Date.now(), true)));
+  if (!ctx) return;
+  const early = startPortalReads(clerkId, Date.now(), true);
+  await keepMet(clerkId, await loadPortalData(ctx, early, { sittings: "none" }));
 }
 
 /** The same, behind the answer the student is waiting for. */

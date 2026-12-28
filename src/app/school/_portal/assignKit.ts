@@ -13,7 +13,7 @@ export interface DomainList {
 export interface AssignStudent {
   seatId: string;
   name: string;
-  /** Their level (0 to 3) on each of the 72, a digit each, in the domains' order. */
+  /** Their level (0 to 3) on each of the skills, a digit each, in the domains' order. */
   levels: string;
 }
 

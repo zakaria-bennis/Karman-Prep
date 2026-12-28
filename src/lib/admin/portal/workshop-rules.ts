@@ -69,8 +69,8 @@ export function needOf(w: WorkshopFacts, now: number): WorkshopNeed {
 
 export const NEED_WORDS: Record<WorkshopNeed, string> = {
   off: "Called off",
-  both: "No host or link",
-  host: "No host",
+  both: "No teacher or link",
+  host: "No teacher",
   link: "No link",
   ready: "Ready",
   live: "On now",

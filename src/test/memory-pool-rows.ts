@@ -52,7 +52,7 @@ export function memoryPoolRows(tables: () => Tables) {
 
     const questions = new Map((t.quiz_questions ?? []).map((q) => [q.id as string, q]));
     const keys = t.answer_key_entries ?? [];
-    // the tables' indexes: key rows by question and by either tag, tags by 72-skill
+    // the tables' indexes: key rows by question and by either tag, tags by Library skill
     const keysOf = new Map<string, Row[]>();
     const taggedWith = new Map<string, string[]>();
     for (const k of keys) {

@@ -11,12 +11,13 @@
 //              pours out of the open box, and the prize pops out and hangs over it. The open box
 //              shows its inside. (He asked for elements of Crossy Road's opening; this is built from
 //              what I know of it, not from watching it again.)
-// The prize is one of the 100 things to wear (accessories.tsx); once all are won, none can be
-// opened. It is shown on the fox and is never put on for the student: they choose "Keep for later" or
-// "Wear it".
+// The prize is one of the 100 things to wear (accessories.tsx), a new one by chance every time;
+// once all are won, none can be opened. The box shakes until the prize is known (a real student's
+// is picked and kept on the server), so it never shows a thing that was not given. It is shown on
+// the fox and is never put on for the student: they choose "Keep for later" or "Wear it".
 import { Coin } from "@/components/portal/Coin";
 import { AnimatePresence, motion } from "framer-motion";
-import { useEffect, useState, type CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
 import { Dressed, type Accessory, type Outfit } from "./accessories";
 import kit from "@/components/portal-kit/kit.module.css";
 import styles from "./rewards.module.css";
@@ -220,8 +221,9 @@ export default function MysteryBox({
   outfit: Outfit;
   /** How many things to wear are still to be won. */
   left: number;
-  /** Takes the price, and says which prize came out. */
-  onOpen: () => Accessory;
+  /** Takes the price, and answers with the prize that came out once it is kept; null when the box
+   *  could not be opened (the reason is said by the page, and nothing was spent). */
+  onOpen: () => Promise<Accessory | null>;
   onWear: (prize: Accessory) => void;
   onWardrobe: () => void;
   owned: number;
@@ -234,17 +236,18 @@ export default function MysteryBox({
   const [prize, setPrize] = useState<Accessory | null>(null);
   // the price is taken at once: what is short is said only once the box has given its prize
   const short = coins < BOX_PRICE && stage !== "shaking";
-  useEffect(() => {
-    if (stage !== "shaking") return;
-    // a moment of shaking before it gives: the wait is half of the pleasure
-    const done = setTimeout(
-      () => {
-        setStage("open");
-      },
-      still ? 0 : 520
-    );
-    return () => clearTimeout(done);
-  }, [stage, still]);
+  /** Pressed: it shakes until its prize is known, and for a moment at least (the wait is half of
+   *  the pleasure), then gives. A box that could not be opened closes again with nothing shown. */
+  const shake = () => {
+    if (stage !== "closed") return;
+    setStage("shaking");
+    const moment = new Promise<void>((done) => setTimeout(done, still ? 0 : 520));
+    const won = onOpen().catch(() => null);
+    void Promise.all([won, moment]).then(([prize]) => {
+      if (prize) setPrize(prize);
+      setStage(prize ? "open" : "closed");
+    });
+  };
 
   const open = stage === "open";
   return (
@@ -284,7 +287,7 @@ export default function MysteryBox({
         <motion.div
           className={box.boxHold}
           data-idle={stage === "closed" || undefined}
-          data-shaking={stage === "shaking" || undefined}
+          data-shaking={(stage === "shaking" && !still) || undefined}
           animate={open ? { y: 34, scale: 0.86 } : { y: 0, scale: 1 }}
           transition={still ? { duration: 0 } : { type: "spring", stiffness: 300, damping: 22 }}
         >
@@ -424,11 +427,9 @@ export default function MysteryBox({
                 <button
                   type="button"
                   className={`${kit.go} ${styles.open}`}
+                  data-now
                   disabled={stage === "shaking"}
-                  onClick={() => {
-                    setPrize(onOpen());
-                    setStage("shaking");
-                  }}
+                  onClick={shake}
                 >
                   Open
                   <Coin size={22} />

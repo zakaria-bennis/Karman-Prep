@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ingest, type IngestRequest } from "./ingest";
-import { SessionRateLimiter } from "./rate-limit";
-import { normalizePath, surfaceOf } from "./shared";
+import { EventLimiter } from "./rate-limit";
+import { EVENTS_PER_MINUTE, normalizePath, surfaceOf } from "./shared";
 
 const NOW = Date.UTC(2026, 10, 12, 18);
 const A = "11111111-1111-4111-8111-111111111111";
@@ -18,11 +18,12 @@ const ev = (name: string, path: string, props?: Record<string, unknown>) => ({
   ...(props ? { props } : {}),
 });
 
-function run(over: Partial<IngestRequest>, limiter = new SessionRateLimiter(120)) {
+function run(over: Partial<IngestRequest>, limiter = new EventLimiter()) {
   return ingest(
     {
       body: body([ev("page_view", "/pricing")]),
       userId: null,
+      address: "203.0.113.7",
       consentCookie: "yes",
       region: { country: "US", region: "TX" },
       dnt: null,
@@ -149,12 +150,26 @@ describe("consent gate", () => {
 });
 
 describe("rate limit", () => {
-  it("caps one visit's events per minute", () => {
-    const limiter = new SessionRateLimiter(30);
-    const batch = body(Array.from({ length: 25 }, () => ev("page_view", "/")));
-    expect(run({ body: batch }, limiter).rows).toHaveLength(25);
-    expect(run({ body: batch }, limiter).rows).toHaveLength(5);
-    expect(run({ body: batch }, limiter).rows).toHaveLength(0);
-    expect(limiter.take(S, 10, NOW + 61_000)).toBe(10);
+  const batch = (visit: number) =>
+    body(
+      Array.from({ length: 25 }, () => ev("page_view", "/")),
+      { sessionId: `22222222-2222-4222-8222-${String(visit).padStart(12, "0")}` }
+    );
+  const kept = (times: number, over: Partial<IngestRequest>, limiter: EventLimiter) =>
+    Array.from({ length: times }, (_, i) => run({ body: batch(i), ...over }, limiter).rows.length)
+      // however many visits the browser says it is
+      .reduce((a, b) => a + b, 0);
+
+  it("caps a signed-in person's events per minute, whatever visit they claim", () => {
+    const limiter = new EventLimiter();
+    expect(kept(10, { userId: "user_1" }, limiter)).toBe(EVENTS_PER_MINUTE.person);
+    expect(kept(1, { userId: "user_2" }, limiter)).toBe(25);
+    expect(limiter.take("person:user_1", 10, EVENTS_PER_MINUTE.person, NOW + 61_000)).toBe(10);
+  });
+
+  it("caps an address, high enough for a classroom", () => {
+    const limiter = new EventLimiter();
+    expect(kept(60, {}, limiter)).toBe(EVENTS_PER_MINUTE.address);
+    expect(kept(1, { address: "203.0.113.8" }, limiter)).toBe(25);
   });
 });

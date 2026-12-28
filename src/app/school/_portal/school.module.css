@@ -93,7 +93,7 @@
 /* ---- the page ---- */
 /* what a page's panels reach down to on a desktop: the window, less the title and the edge */
 .main {
-  --reach: calc(var(--win-h, 100dvh) - 104px);
+  --reach: calc(var(--win-h, 100dvh) - 108px);
 }
 
 .turn,
@@ -135,19 +135,15 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
-  min-height: 56px;
-  padding-top: 16px;
+  padding-top: max(16px, env(safe-area-inset-top));
 }
 
+/* 34 tall in a line of 44, the height of a button beside it: the name stands at the same height on
+   every page, with actions or without */
 .head > :first-child {
+  margin-block: 5px;
   max-width: 100%;
   min-width: 0;
-}
-
-/* a class is named by its teacher, up to 80 letters: the name takes more lines, inside its own glass */
-.frame .head h1 {
-  overflow-wrap: anywhere;
-  white-space: normal;
 }
 
 .head .actions {

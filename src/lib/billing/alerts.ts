@@ -3,12 +3,12 @@
 // Stripe webhook can both see the same payment, and Stripe may send an event twice; so every alert
 // first claims its key (the checkout, invoice or refund it is about) in `webhook_events`, whose unique
 // (source, external_event_id) index lets only the first claim through. The address is the configured
-// admin one (tellFounder). Never throws: a failed alert must not fail a payment. Server only.
+// admin one. A send that fails keeps its record, unsent: the hourly job tries it again
+// (sendWaitingAlerts). alertOnce never throws: a failed alert must not fail a payment. Server only.
 // ============================================================
 
 import { createAdminClient } from "@/lib/supabase/server";
 import { captured } from "@/lib/mail/capture";
-import { tellFounder } from "@/lib/reserve/notify";
 import { FROM, resend } from "@/lib/integrations/resend/client";
 import type { AlertText, Buyer } from "./alert-text";
 
@@ -53,8 +53,7 @@ export async function releaseClaim(key: string, source: string = SOURCE): Promis
 /** Sends one alert, once per key. */
 export async function alertOnce(key: string, kind: string, text: AlertText): Promise<void> {
   try {
-    if (!(await claimOnce(key, kind, text))) return;
-    await tellFounder(text.subject, text.lines);
+    await alertUntilSent(key, kind, text);
   } catch (e) {
     console.error("[billing] alert failed", e);
   }
@@ -74,8 +73,7 @@ export async function alertGrouped(
 ): Promise<void> {
   try {
     if (!(await claimOnce(key, kind, text, source))) return;
-    if (!(await claimOnce(group, `${kind}-email`, undefined, GROUP_SOURCE))) return;
-    await tellFounder(text.subject, text.lines);
+    await sendUntilSent(GROUP_SOURCE, group, `${kind}-email`, text, founder());
   } catch (e) {
     console.error("[billing] alert failed", e);
   }
@@ -135,7 +133,7 @@ async function sendUntilSent(
     .eq("external_event_id", key)
     .eq("processed", false)
     .or(`processed_at.is.null,processed_at.lt.${stale}`)
-    .select("id");
+    .select("raw_payload");
   if (claimError) throw new Error(`the alert could not be claimed: ${claimError.message}`);
   if (!claimed?.length) {
     // sent already: done. Another caller is sending it now: not done until that send lands, so this
@@ -150,6 +148,10 @@ async function sendUntilSent(
     if ((row as { processed?: boolean } | null)?.processed) return;
     throw new Error("the alert is being sent by another caller; not sent yet");
   }
+  // the words kept with the record, so a second try is the same email to the letter, and the provider
+  // drops it if the first one did go out (its idempotency key, below)
+  const kept = claimed[0].raw_payload as Partial<AlertText> | null;
+  const { subject, lines } = kept?.subject && kept.lines ? (kept as AlertText) : text;
   const release = () =>
     db
       .from("webhook_events")
@@ -159,20 +161,16 @@ async function sendUntilSent(
       .eq("processed", false);
   try {
     if (
-      !(await captured(
-        text.subject,
-        text.lines,
-        source === SOURCE ? undefined : (to ?? undefined)
-      ).catch(() => false))
+      !(await captured(subject, lines, source === SOURCE ? undefined : (to ?? undefined)).catch(
+        () => false
+      ))
     ) {
       // with no address set up there is no one to email: the record on Today is the alert
       if (to && process.env.RESEND_API_KEY) {
-        const sent = await resend.emails.send({
-          from: FROM,
-          to,
-          subject: text.subject,
-          text: text.lines.join("\n"),
-        });
+        const sent = await resend.emails.send(
+          { from: FROM, to, subject, text: lines.join("\n") },
+          { idempotencyKey: `${source}:${key}` }
+        );
         const failed = (sent as { error?: { message?: string } | null })?.error;
         if (failed) throw new Error(`the alert email failed: ${failed.message ?? "unknown"}`);
       }
@@ -189,8 +187,48 @@ async function sendUntilSent(
   if (doneError) throw new Error(`the alert was sent but not marked sent: ${doneError.message}`);
 }
 
+const founder = () => process.env.ADMIN_NOTIFICATION_EMAIL ?? null;
+
 export async function alertUntilSent(key: string, kind: string, text: AlertText): Promise<void> {
-  return sendUntilSent(SOURCE, key, kind, text, process.env.ADMIN_NOTIFICATION_EMAIL ?? null);
+  return sendUntilSent(SOURCE, key, kind, text, founder());
+}
+
+/** How far back a founder's alert that was not sent is still worth sending. */
+const WAITING_MS = 3 * 86_400_000;
+
+/** Every founder's alert whose email failed is tried again (the hourly job). Never throws. */
+export async function sendWaitingAlerts(now: Date = new Date()): Promise<number> {
+  try {
+    const { data, error } = await createAdminClient()
+      .from("webhook_events")
+      .select("source, external_event_id, event_type, raw_payload")
+      .in("source", [SOURCE, GROUP_SOURCE])
+      .eq("processed", false)
+      .gte("received_at", new Date(now.getTime() - WAITING_MS).toISOString())
+      .limit(50);
+    if (error) throw new Error(error.message);
+    let sent = 0;
+    for (const row of data ?? []) {
+      if (!row.external_event_id) continue;
+      const text = row.raw_payload as unknown as AlertText;
+      try {
+        await sendUntilSent(
+          row.source,
+          row.external_event_id,
+          row.event_type ?? "alert",
+          text,
+          founder()
+        );
+        sent += 1;
+      } catch (e) {
+        console.error("[billing] a waiting alert was not sent", e);
+      }
+    }
+    return sent;
+  } catch (e) {
+    console.error("[billing] the waiting alerts were not read", e);
+    return 0;
+  }
 }
 
 /** The same, to a buyer (a refund they must hear of). Kept apart from the founder's alerts on Today. */

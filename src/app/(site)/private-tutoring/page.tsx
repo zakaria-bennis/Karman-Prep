@@ -3,7 +3,8 @@ import { litFonts } from "@/components/site/home/fonts";
 import { pageMeta } from "@/components/site/meta";
 import PrivateSections from "@/components/site/private/PrivateSections";
 import { ROUTES } from "@/components/site/routes";
-import { formatPrice, PRIVATE_PACKAGES } from "@/lib/marketing/offer";
+import { formatPrice, MARCH_PROGRAM, PRIVATE_PACKAGES } from "@/lib/marketing/offer";
+import { openPrograms } from "@/lib/reserve/programs";
 import { centralDay } from "@/lib/dates/test-day";
 import { liveWords } from "@/lib/live-words/load";
 
@@ -25,7 +26,10 @@ export default async function PrivatePage() {
   const today = centralDay();
   return (
     <SitePage kind="lit" next="private" className={litFonts}>
-      <PrivateSections today={today} />
+      <PrivateSections
+        today={today}
+        sat={openPrograms(new Date())[0]?.satDate ?? MARCH_PROGRAM.satDate}
+      />
     </SitePage>
   );
 }

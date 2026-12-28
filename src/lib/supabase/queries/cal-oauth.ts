@@ -7,6 +7,7 @@
 // Clerk id. Caller is responsible for resolving that.
 // ============================================================
 
+import { seal, unseal } from "@/lib/tutor-portal/secrets";
 import { createAdminClient } from "@/lib/supabase/server";
 import {
   refreshAccessToken,
@@ -43,6 +44,17 @@ export async function getCalConnectionStatus(tutorUserId: string): Promise<CalCo
   };
 }
 
+/** A Cal.com token as it is kept: encrypted with the server's TUTOR_SECRETS_KEY, like a tutor's Zoom
+ *  and mail tokens (src/lib/tutor-portal/secrets.ts), so the users table, its backups and anyone
+ *  reading a row hold nothing that opens a tutor's calendar (2026-12-27). With no key configured it
+ *  is kept as before, so connecting a calendar never fails for want of the key. */
+const kept = (token: string): string => seal(token) ?? token;
+
+/** The token back. One saved before 2026-12-27 is plain and reads as it is; an encrypted one that
+ *  does not open (the key changed) reads as none, and the tutor is asked to connect again. */
+const opened = (stored: string | null | undefined): string | null =>
+  !stored ? null : stored.startsWith("v1.") ? unseal(stored) : stored;
+
 /** Persist a fresh OAuth token pair (and an optional auto-matched
  *  event-type) on the tutor. Called from the OAuth callback. */
 export async function storeCalConnection(args: {
@@ -54,8 +66,8 @@ export async function storeCalConnection(args: {
   const { error } = await supabase
     .from("users")
     .update({
-      cal_oauth_access_token: args.tokens.accessToken,
-      cal_oauth_refresh_token: args.tokens.refreshToken,
+      cal_oauth_access_token: kept(args.tokens.accessToken),
+      cal_oauth_refresh_token: kept(args.tokens.refreshToken),
       cal_oauth_expires_at: args.tokens.expiresAt.toISOString(),
       cal_connected_at: new Date().toISOString(),
       cal_event_type_id: args.pickedEventType?.id ?? null,
@@ -117,20 +129,22 @@ export async function getValidCalAccessToken(tutorUserId: string): Promise<strin
     .eq("id", tutorUserId)
     .maybeSingle();
   if (error || !data) return null;
-  if (!data.cal_oauth_access_token || !data.cal_oauth_refresh_token) return null;
+  const accessToken = opened(data.cal_oauth_access_token);
+  const refreshToken = opened(data.cal_oauth_refresh_token);
+  if (!accessToken || !refreshToken) return null;
 
   const expiresAt = data.cal_oauth_expires_at ? new Date(data.cal_oauth_expires_at) : null;
   const stillValid = expiresAt !== null && expiresAt.getTime() - Date.now() > 60_000;
-  if (stillValid) return data.cal_oauth_access_token;
+  if (stillValid) return accessToken;
 
   // Refresh lazily.
   try {
-    const fresh = await refreshAccessToken(data.cal_oauth_refresh_token);
+    const fresh = await refreshAccessToken(refreshToken);
     const { error: updErr } = await supabase
       .from("users")
       .update({
-        cal_oauth_access_token: fresh.accessToken,
-        cal_oauth_refresh_token: fresh.refreshToken,
+        cal_oauth_access_token: kept(fresh.accessToken),
+        cal_oauth_refresh_token: kept(fresh.refreshToken),
         cal_oauth_expires_at: fresh.expiresAt.toISOString(),
       })
       .eq("id", tutorUserId);

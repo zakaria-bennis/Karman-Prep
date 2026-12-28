@@ -10,8 +10,8 @@ import { summarisePoints, type PointAward } from "@/lib/student/skill-points";
 import { dayKey } from "@/lib/student/streak";
 import { challengeDaysOf, multiplierPath } from "@/lib/coins/multiplier";
 import { challengeDayKey } from "@/lib/daily-challenge/selection";
-import { readAll } from "@/lib/db/read-all";
-import { runOf, sourceOf } from "./coin-sources";
+import { readAllCounted } from "@/lib/db/read-all";
+import { sourceOf } from "./coin-sources";
 
 export interface RealRewards {
   coins: number;
@@ -45,25 +45,33 @@ export type RewardRow = {
 
 type AwardRow = { award_key: string; skill_id: string | null; points: number; created_at: string };
 
+/** A finished exam's coins. */
+type ExamCoins = { id: string; coins: number; started_at: string; completed_at: string | null };
+
 /** Every coin the student has earned, a page at a time. */
-export async function loadAwards(db: SupabaseClient, clerkId: string): Promise<PointAward[]> {
+export async function loadAwards(
+  db: SupabaseClient,
+  clerkId: string,
+  /** The student's exams, where the caller reads them anyway. */
+  examCoins: Promise<readonly ExamCoins[]> = loadExamCoins(db, clerkId)
+): Promise<PointAward[]> {
   // the three kinds of award at once, not one after another (speed pass, 2026-12-03)
   const [points, play, exams] = await Promise.all([
     loadPointAwards(db, clerkId),
     loadPlayAwards(db, clerkId),
-    loadExamAwards(db, clerkId),
+    examCoins,
   ]);
-  return [...points, ...play, ...exams];
+  return [...points, ...play, ...examAwards(exams)];
 }
 
 /** The practice answers' point awards (student_point_awards), every row a page at a time. A page
  *  that fails, or more than 50,000 rows, throws: these once stopped quietly at 20 pages or at a
  *  failed page and kept the part read, a balance short with no sign (data audit review, 2026-12-04). */
 async function loadPointAwards(db: SupabaseClient, clerkId: string): Promise<PointAward[]> {
-  const rows = await readAll<AwardRow>((from, to) =>
+  const rows = await readAllCounted<AwardRow>((from, to, count) =>
     db
       .from("student_point_awards")
-      .select("award_key, skill_id, points, created_at")
+      .select("award_key, skill_id, points, created_at", count)
       .eq("student_id", clerkId)
       .order("award_key", { ascending: true })
       .range(from, to)
@@ -79,15 +87,15 @@ async function loadPointAwards(db: SupabaseClient, clerkId: string): Promise<Poi
 /** The coins each finished activity banked (student_coin_awards, migration 20261122040000), keyed
  *  by where they came from ("play:<source>:<run>"). Throws as loadPointAwards does. */
 async function loadPlayAwards(db: SupabaseClient, clerkId: string): Promise<PointAward[]> {
-  const rows = await readAll<{
+  const rows = await readAllCounted<{
     award_key: string;
     source: string;
     coins: number;
     created_at: string;
-  }>((from, to) =>
+  }>((from, to, count) =>
     db
       .from("student_coin_awards")
-      .select("award_key, source, coins, created_at")
+      .select("award_key, source, coins, created_at", count)
       .eq("student_id", clerkId)
       .order("award_key", { ascending: true })
       .range(from, to)
@@ -100,28 +108,28 @@ async function loadPlayAwards(db: SupabaseClient, clerkId: string): Promise<Poin
   }));
 }
 
-/** The exams' coins, paid by improvement over the last exam (Exams stream, exam_sittings.coins). */
-async function loadExamAwards(db: SupabaseClient, clerkId: string): Promise<PointAward[]> {
+/** The exams that paid coins, by improvement over the last exam (exam_sittings.coins). Throws as
+ *  loadPointAwards does: read as none, they once left the balance short with no sign. */
+async function loadExamCoins(db: SupabaseClient, clerkId: string): Promise<ExamCoins[]> {
   const { data, error } = await db
     .from("exam_sittings")
     .select("id, coins, started_at, completed_at")
     .eq("student_id", clerkId)
     .gt("coins", 0)
-    .limit(1000)
-    .then(
-      (r) => r,
-      () => ({ data: null, error: true })
-    );
-  if (error || !data) return [];
-  return (
-    data as { id: string; coins: number; started_at: string; completed_at: string | null }[]
-  ).map((r) => ({
-    awardKey: `exam:${r.id}`,
-    skillId: null,
-    points: r.coins,
-    createdAt: r.completed_at ?? r.started_at,
-  }));
+    .limit(1000);
+  if (error) throw error;
+  return (data ?? []) as ExamCoins[];
 }
+
+const examAwards = (exams: readonly ExamCoins[]): PointAward[] =>
+  exams
+    .filter((r) => r.coins > 0)
+    .map((r) => ({
+      awardKey: `exam:${r.id}`,
+      skillId: null,
+      points: r.coins,
+      createdAt: r.completed_at ?? r.started_at,
+    }));
 
 /** The student's row. Throws when it cannot be read: only no row, with no error, is a new student.
  *  (Reading a failure as "nothing yet" once let the next write erase everything they had.) */
@@ -161,54 +169,48 @@ export async function loadOldBoxes(db: SupabaseClient, clerkId: string): Promise
 export const earnedOf = (awards: readonly PointAward[], nowMs: number) =>
   summarisePoints(awards, nowMs).total;
 
-/** The kinds of the runs this week's coins came from, a batch at a time. */
-async function runKinds(db: SupabaseClient, ids: (string | null)[]): Promise<Map<string, string>> {
-  const unique = [...new Set(ids.filter((id): id is string => !!id && /^[0-9a-f-]{36}$/.test(id)))];
-  const out = new Map<string, string>();
-  for (let i = 0; i < unique.length; i += 200) {
-    const { data } = await db
-      .from("quiz_runs")
-      .select("id, kind")
-      .in("id", unique.slice(i, i + 200))
-      .then(
-        (r) => r,
-        () => ({ data: null })
-      );
-    for (const r of (data ?? []) as { id: string; kind: string }[]) out.set(r.id, r.kind);
-  }
-  return out;
+const balanceOf = (earned: number, boxes: number, row: RewardRow) =>
+  Math.max(0, earned - boxes - row.spent);
+
+/** What the student holds this moment: their coins, things and passes. Throws when any part of it
+ *  cannot be read, so a balance is never worked out from half of it. */
+export async function loadHeld(db: SupabaseClient, clerkId: string, nowMs: number) {
+  const [awards, row, boxes] = await Promise.all([
+    loadAwards(db, clerkId),
+    loadRewardRow(db, clerkId),
+    loadOldBoxes(db, clerkId),
+  ]);
+  return {
+    coins: balanceOf(earnedOf(awards, nowMs), boxes, row),
+    owned: row.owned,
+    passes: row.passes,
+  };
+}
+
+/** What the rewards share with the rest of the portal's reads (student-rows.ts). Each may fail: the
+ *  part it is for is then empty. */
+export interface RewardSources {
+  exams: Promise<readonly ExamCoins[]>;
+  runs: Promise<readonly { id: string; kind: string }[]>;
+  challenges: Promise<readonly { day: string; is_correct: boolean }[]>;
+  saves: Promise<readonly { day: string }[]>;
 }
 
 export async function loadRewards(
   db: SupabaseClient,
   clerkId: string,
-  nowMs: number
+  nowMs: number,
+  { exams, runs, challenges, saves }: RewardSources
 ): Promise<RealRewards> {
   // the page still draws when the student's things cannot be read, with no coins to spend (and
   // nothing is written from it); never with a balance worked out from part of the awards
-  const [earned, read, boxes, answers, saved] = await Promise.all([
-    loadAwards(db, clerkId).catch(() => null),
+  const [earned, read, boxes, answers, saved, ran] = await Promise.all([
+    loadAwards(db, clerkId, exams).catch(() => null),
     loadRewardRow(db, clerkId).catch(() => null),
     loadOldBoxes(db, clerkId).catch(() => null),
-    // every answer, a page at a time (one read stops at 1,000 rows; data audit, 2026-12-04)
-    readAll<{ day: string; is_correct: boolean }>((from, to) =>
-      db
-        .from("daily_challenge_answers")
-        .select("day, is_correct")
-        .eq("student_id", clerkId)
-        .order("day")
-        .order("subject")
-        .range(from, to)
-    ).catch(() => []),
-    db
-      .from("student_streak_saves")
-      .select("day")
-      .eq("student_id", clerkId)
-      .limit(1000)
-      .then(
-        (r) => ((r.data ?? []) as { day: string }[]).map((d) => d.day),
-        () => [] as string[]
-      ),
+    challenges.catch(() => []),
+    saves.catch(() => []),
+    runs.catch(() => []),
   ]);
   const row = read ?? { spent: 0, owned: [], passes: {}, face: "fox", unlocked: [], outfit: {} };
   const awards = earned ?? [];
@@ -216,10 +218,7 @@ export async function loadRewards(
   const week = new Map<string, number>();
   const byDay = new Map<string, number>();
   const seen = new Set<string>();
-  const kinds = await runKinds(
-    db,
-    awards.filter((a) => Date.parse(a.createdAt) >= weekAgo).map((a) => runOf(a.awardKey))
-  );
+  const kinds = new Map(ran.map((r) => [r.id, r.kind]));
   for (const a of awards) {
     if (seen.has(a.awardKey)) continue;
     seen.add(a.awardKey);
@@ -231,7 +230,7 @@ export async function loadRewards(
   }
   const lifetime = earnedOf(awards, nowMs);
   return {
-    coins: earned && read && boxes !== null ? Math.max(0, lifetime - boxes - row.spent) : 0,
+    coins: earned && read && boxes !== null ? balanceOf(lifetime, boxes, row) : 0,
     failed: !earned || !read || boxes === null,
     lifetime,
     today: byDay.get(dayKey(nowMs)) ?? 0,
@@ -242,6 +241,10 @@ export async function loadRewards(
     face: row.face,
     unlocked: row.unlocked,
     outfit: row.outfit,
-    multiplier: multiplierPath(challengeDaysOf(answers), challengeDayKey(new Date(nowMs)), saved),
+    multiplier: multiplierPath(
+      challengeDaysOf(answers),
+      challengeDayKey(new Date(nowMs)),
+      saved.map((s) => s.day)
+    ),
   };
 }

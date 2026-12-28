@@ -75,6 +75,13 @@
   --go: var(--brand-go-dark);
 }
 
+/* on a phone the card is as wide as the bar under it, not a narrower one pushed to a side */
+@media (max-width: 599px) {
+  .card {
+    width: calc(100vw - 24px);
+  }
+}
+
 .card[data-ready] {
   visibility: visible;
   animation: arrive 0.2s var(--out, ease-out) both;

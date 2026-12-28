@@ -16,6 +16,11 @@
   padding-top: 4px;
 }
 
+/* under the choice of All, Stuck, Quiet: clear of it */
+:not(li) + .list > .group:first-child {
+  padding-top: 12px;
+}
+
 .one {
   border-radius: var(--r-lens);
   transition: background var(--t-ui) var(--out);

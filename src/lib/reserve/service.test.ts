@@ -51,6 +51,7 @@ import { fakeDb } from "@/lib/parent/fake-db.testkit";
 import { claimsToAnswer, claimsWaiting, confirmInvite, declineInvite } from "@/lib/parent/invites";
 import { claimReservation, joinAsParent, settleReservation } from "./service";
 import { allPrograms } from "./programs";
+import { NOT_RUNNING } from "@/lib/marketing/offer";
 
 const SEAT = "11111111-1111-4111-8111-111111111111";
 const CLAIM = "22222222-2222-4222-8222-222222222222";
@@ -120,6 +121,18 @@ describe("a parent pays for the seat", () => {
     // Stripe's message arriving a second time changes nothing
     expect(await pay()).toBe("already");
     expect(welcomeFamily).toHaveBeenCalledOnce();
+  });
+
+  it("in a class that does not run: the founder is told, and the family is not welcomed to it", async () => {
+    seat().program_id = NOT_RUNNING[0];
+    expect(await pay()).toBe("paid");
+    expect(welcomeFamily).not.toHaveBeenCalled();
+    expect(tellFounder).toHaveBeenCalledOnce();
+    expect(tellFounder).toHaveBeenCalledWith(
+      expect.stringContaining("a class that does not run"),
+      expect.arrayContaining([expect.stringContaining("No installments were scheduled")]),
+      "dad@example.com"
+    );
   });
 
   it("a second checkout paid for the same seat is a duplicate the founder is told to refund", async () => {
@@ -270,7 +283,7 @@ describe("a student pays for their own seat", () => {
 
 describe("a seat paid from a bank once its SAT day has begun (review of PR 477, 2026-12-08)", () => {
   const LATE = "Late: landed on or after the SAT date.";
-  const program = allPrograms()[0];
+  const program = allPrograms().find((p) => !NOT_RUNNING.includes(p.id))!;
   /** The founder's sale lines for a bank payment that landed at `at` (seconds). */
   async function linesFor(at: number) {
     start("parent", "c-dad");

@@ -9,6 +9,11 @@
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
   X-Content-Type-Options: nosniff
 
+# The globe on /sat-prep (public/globe, src/lib/globe)
+/globe/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+  X-Content-Type-Options: nosniff
+
 # The valley behind the marketing site (public/valley, src/lib/valley)
 /valley/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800

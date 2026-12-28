@@ -149,56 +149,64 @@ export async function startPracticeSet(clerkId: string, setId: string): Promise<
     snapshots: pool.map((id) => bank.snapshots.get(id)!),
     sequence: [],
     items,
+    ready: (draft) => withNext(draft, [], history),
   });
-  return serveNext(run, [], history);
+  return buildView(run, []);
 }
 
 /** What the student answered before (answeredInRuns), when the caller has read it or is reading it. */
 export type KnownHistory = Map<string, string> | Promise<Map<string, string>>;
 
-/** Appends the next adaptive question to the set when the last one is answered. `history`: the
- *  student's earlier answers, when the caller already read them (or is reading them), so they are not
- *  read again (speed pass, 2026-12-03). */
-export async function serveNext(
+/** The run with its next adaptive question added, when the last one is answered; the same run otherwise.
+ *  Saves nothing. `history`: the student's earlier answers, when the caller already read them (or is
+ *  reading them), so they are not read again (speed pass, 2026-12-03). */
+export async function withNext(
+  run: RunRecord,
+  responses: RunResponse[],
+  history?: KnownHistory
+): Promise<RunRecord> {
+  const answered = new Set(responses.map((r) => r.questionId));
+  const adaptive = run.form.adaptive;
+  if (!adaptive || !run.sequence.every((id) => answered.has(id))) return run;
+  const before = history ? await history : await answeredInRuns(run.studentId);
+  const familiesOf = (r: RunRecord) =>
+    new Map(r.snapshots.map((s) => [s.binding.questionId, familyOf(s)]));
+  // endless mode picks its own way (src/lib/play)
+  const endless = run.form.play?.mode === "endless";
+  let now = run;
+  // endless: a Math skill running low gets one more question, made on demand
+  if (endless && !playOver(run, responses))
+    now = await topUpEndless(run, responses, familiesOf(run)).catch(() => run);
+  const families = familiesOf(now);
+  // a run that is over gets nothing more
+  const next = endless
+    ? playOver(now, responses)
+      ? null
+      : nextEndless(now, responses, families, before)
+    : nextAdaptive(now, responses, before, families);
+  if (next) return { ...now, sequence: [...now.sequence, next] };
+  if (!now.sequence.length) return now;
+  // The pool ran dry before ten: the set ends with what was answered.
+  return {
+    ...now,
+    form: { ...now.form, adaptive: { ...adaptive, size: now.sequence.length } },
+  };
+}
+
+/** The run's page with its next question served (withNext), which is saved, in one write. */
+async function serveNext(
   run: RunRecord,
   responses: RunResponse[],
   history?: KnownHistory
 ): Promise<RunView> {
-  const answered = new Set(responses.map((r) => r.questionId));
-  const adaptive = run.form.adaptive;
-  if (adaptive && run.sequence.every((id) => answered.has(id))) {
-    let families = new Map(run.snapshots.map((s) => [s.binding.questionId, familyOf(s)]));
-    const before = history ? await history : await answeredInRuns(run.studentId);
-    // endless: a Math skill running low gets one more question, made on demand
-    if (run.form.play?.mode === "endless" && !playOver(run, responses)) {
-      const was = run;
-      run = await topUpEndless(run, responses, families).catch(() => was);
-      if (run !== was)
-        families = new Map(run.snapshots.map((s) => [s.binding.questionId, familyOf(s)]));
-    }
-    // endless mode picks its own way (src/lib/play); a run that is over gets nothing more
-    const next =
-      run.form.play?.mode === "endless"
-        ? playOver(run, responses)
-          ? null
-          : nextEndless(run, responses, families, before)
-        : nextAdaptive(run, responses, before, families);
-    if (next) {
-      run = { ...run, sequence: [...run.sequence, next] };
-      await updateRun(run.id, run.studentId, { sequence: run.sequence });
-    } else if (run.sequence.length) {
-      // The pool ran dry before ten: the set ends with what was answered.
-      run = {
-        ...run,
-        form: {
-          ...run.form,
-          adaptive: { ...adaptive, size: run.sequence.length },
-        },
-      };
-      await updateRun(run.id, run.studentId, { form: run.form });
-    }
-  }
-  return buildView(run, responses);
+  const now = await withNext(run, responses, history);
+  if (now !== run)
+    await updateRun(run.id, run.studentId, {
+      ...(now.sequence !== run.sequence ? { sequence: now.sequence } : {}),
+      ...(now.form !== run.form ? { form: now.form } : {}),
+      ...(now.snapshots !== run.snapshots ? { snapshots: now.snapshots } : {}),
+    });
+  return buildView(now, responses);
 }
 
 /** About 12 questions across one Domain's skills. Resumes an open one. */
@@ -259,7 +267,7 @@ export async function startDomainQuiz(clerkId: string, domainId: string): Promis
 }
 
 /** The diagnostic, drawn from the bank: one timed module per section. Resumes or shows its report. */
-/** How many questions of each of the 72 skills the level check chooses from. */
+/** How many questions of each of the skills the level check chooses from. */
 const DIAGNOSTIC_SAMPLE_PER_SKILL = 5;
 
 export async function startDiagnostic(clerkId: string): Promise<RunView> {
@@ -272,7 +280,7 @@ export async function startDiagnostic(clerkId: string): Promise<RunView> {
   // whole section took 3 to 8.5 s against the live database and was cancelled at its 8 s limit, so
   // the check never started; this way took 0.4 to 2.6 s and then 1.0 to 1.6 s (timed 2026-12-21,
   // four runs, from a laptop).
-  // A cold first request can lose some of the 72 small reads, which left too few questions and showed
+  // A cold first request can lose some of the skills small reads, which left too few questions and showed
   // the student an error that a second press cleared (founder, 2026-12-21: "I don't want to face this
   // screen ever"). So a short draw is made again here, up to three times, before anything is said.
   const draw = async () => {
@@ -422,7 +430,7 @@ export async function answerQuestion(clerkId: string, raw: z.input<typeof answer
   const before = levels.get(levelKey) ?? NOT_STARTED;
   const now = new Date();
   // Domain quizzes move levels by the quiz rule when they finish; sets and the Daily 10 by runs.
-  // A portal run moves the 72 skills' levels when it finishes (src/lib/play), not answer by answer.
+  // A portal run moves the skills' levels when it finishes (src/lib/play), not answer by answer.
   const moved =
     run.kind === "domain-quiz" || run.form.play
       ? null

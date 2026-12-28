@@ -79,7 +79,13 @@ const rows: Row[] = [
     "first-class",
     "Two days before their first class",
     "mail/runs/student.ts",
-    student.firstClass({ first: "Maya", tutor: "Theo", session: at, size: 6, url: URL }),
+    student.firstClass({
+      first: "Maya",
+      tutor: "Theo",
+      session: { ...at, day: "Monday, March 1" },
+      size: 6,
+      url: URL,
+    }),
   ],
   [
     "student",
@@ -287,6 +293,30 @@ const rows: Row[] = [
   ],
   [
     "student",
+    "People and plan",
+    "claim-approved",
+    "Their Pro guarantee claim is approved",
+    "pro-guarantee/tell.ts",
+    student.claimApproved({
+      first: "Maya",
+      gives: "You get one free month of Pro on us, from Friday, January 8.",
+      url: URL,
+    }),
+  ],
+  [
+    "student",
+    "People and plan",
+    "claim-refused",
+    "Their Pro guarantee claim is refused",
+    "pro-guarantee/tell.ts",
+    student.claimRefused({
+      first: "Maya",
+      reason: "The name on the score report is not yours.",
+      url: URL,
+    }),
+  ],
+  [
+    "student",
     "Sessions",
     "reminder",
     "The afternoon before a session",
@@ -311,7 +341,7 @@ const rows: Row[] = [
     "reserve/notify.ts",
     parent.seatReserved({
       student: "Maya",
-      what: "9-week Cohort for the March 6 SAT, from the week of January 4",
+      what: "9-week Cohort for the May 1 SAT, from the week of March 1",
       reference: "A1B2C3D4",
       paid: "$95 deposit",
       later: "3 payments of $300, every two weeks",
@@ -557,7 +587,7 @@ const rows: Row[] = [
     "refunded",
     "A refund is sent",
     "mail/billing.ts",
-    parent.refunded({ amount: "$995", what: "the January cohort", days: "5 to 10 business days" }),
+    parent.refunded({ amount: "$995", what: "the March cohort", days: "5 to 10 business days" }),
   ],
   ...TUTOR_ROWS,
 ];

@@ -1,6 +1,6 @@
 /*
  * One class: who is stuck, and how the class is doing. The students down the left, whoever needs the
- * teacher first, each opening in place; on the right the class on the 72 skills, and its homework. The
+ * teacher first, each opening in place; on the right the class on the skills, and its homework. The
  * code, the report, the name and the teacher are in Settings.
  */
 import type { Metadata } from "next";

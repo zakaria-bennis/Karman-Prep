@@ -54,6 +54,27 @@ export async function setGradedShown(on: boolean, by: string): Promise<void> {
     console.error("[generated switch] the Daily 10 cache could not be refilled", refill.message);
 }
 
+/** The run that filed the bank's questions under the 79 skills (scripts/bank/move-skills/plan.ts), and the
+ *  day the item models began to name them: a generated question filed before it and not by that run is
+ *  still under the skill list of its day. */
+const SORTED_RUN = "skills-79";
+const SORTED_FROM = "2026-12-26T00:00:00Z";
+
+/** True while a graded generated question is still filed under the older skill list: released, it would
+ *  reach students as the wrong skill. */
+export async function gradedUnsorted(): Promise<boolean> {
+  const { data, error } = await db()
+    .from("question_skills72")
+    .select("question_id, quiz_questions!inner(release_tier)")
+    .eq("decided_by", "generator")
+    .neq("run", SORTED_RUN)
+    .lt("tagged_at", SORTED_FROM)
+    .eq("quiz_questions.release_tier", "graded")
+    .limit(1);
+  if (error) throw new Error("The generated questions' skills could not be read");
+  return (data ?? []).length > 0;
+}
+
 /** Graded generated questions that reach students while the switch is on: live, ready, in practice. */
 export async function gradedReadyCount(): Promise<number> {
   const { count, error } = await db()

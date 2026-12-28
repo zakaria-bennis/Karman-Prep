@@ -136,12 +136,11 @@ const audit = () => {
       await main.getByRole("button", { name: "Geometry and Trigonometry" }).click(); await check("Mistake Log / skills menu, a domain open", true);
       await main.getByRole("menuitemcheckbox", { name: "Circle equations" }).click(); await p.keyboard.press("Escape");
       await lens("Bookmarks"); await check("Mistake Log / nothing here", true);
-      // the Library on a phone: a section's three pages, a domain and a skill. These lists scroll down
+      // the Library on a phone: a section, a domain and a skill. These lists scroll down
       // by nature, so only spills, cut-off text and overlaps are looked for.
       await p.getByRole("navigation").getByRole("button", { name: "Library" }).click(); await p.waitForTimeout(1300);
-      await main.getByRole("button", { name: /Math/ }).first().click(); await p.waitForTimeout(1300);
-      for (const pg of ["Skills", "Today", "Practice"]) { await main.locator("[aria-label=Page]").getByRole("button", { name: pg, exact: true }).click(); await check(`Library / Math ${pg}`, true); }
-      await main.locator("[aria-label=Page]").getByRole("button", { name: "Skills", exact: true }).click(); await p.waitForTimeout(300);
+      await main.getByRole("button", { name: "Full library, Math" }).click(); await p.waitForTimeout(2300);
+      await check("Library / Math", true);
       await main.getByRole("button", { name: /Algebra/ }).first().click(); await p.waitForTimeout(800); await check("Library / a domain", true);
       // Rewards: its four pages, a box opened, and the wardrobe
       await p.getByRole("navigation").getByRole("button", { name: "Rewards" }).click(); await p.waitForTimeout(900);

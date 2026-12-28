@@ -52,3 +52,16 @@ export const typingPlace = {
   channel: (channelId: string) => `channel:${channelId}`,
   dm: (otherUuid: string) => `dm:${otherUuid}`,
 };
+
+/** Whether a viewer may know a message exists at all. One that was stopped ("rejected") or is waiting
+ *  for review ("flagged") exists only for its sender and for whoever reviews it (the class's tutor, an
+ *  admin). Anyone else gets no row: not a placeholder under the sender's name, and not the reason it
+ *  was stopped, which for a message about self-harm is the crisis-line text (found 2026-12-27). */
+export function mayKnowOf(
+  message: { sender_id: string; moderation_status: string },
+  viewer: { viewerId: string; reviews: boolean }
+): boolean {
+  if (message.moderation_status !== "rejected" && message.moderation_status !== "flagged")
+    return true;
+  return viewer.reviews || message.sender_id === viewer.viewerId;
+}

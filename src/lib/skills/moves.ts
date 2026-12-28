@@ -6,7 +6,7 @@
 import { addDayKey, dayStart, daysBetween } from "@/lib/dates/calendar-days";
 import { TOP_LEVEL } from "@/lib/play/mastery";
 import { dayKey } from "@/lib/student/streak";
-import { skill72 } from "./ids72";
+import { currentSkillId, skill72 } from "./ids72";
 
 type Move = { skillId?: string | null; from?: number | null; to?: number | null };
 /** A finished run, as far as its level moves go. */
@@ -26,7 +26,7 @@ const flat = (runs: readonly MoveRun[]) =>
   runs.flatMap((r) =>
     [...(r.level ? [r.level] : []), ...(r.moves ?? [])].flatMap((m) =>
       m.skillId && typeof m.from === "number" && typeof m.to === "number" && m.from !== m.to
-        ? [{ skillId: m.skillId, from: m.from, to: m.to, at: r.completed_at }]
+        ? [{ skillId: currentSkillId(m.skillId), from: m.from, to: m.to, at: r.completed_at }]
         : []
     )
   );

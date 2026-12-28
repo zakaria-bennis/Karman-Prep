@@ -20,6 +20,7 @@
 // "We" is the tutor and the student. Every time is in the family's time zone. The draft never invents:
 // it uses only what the portal knows (./status-facts.ts), and with a key configured the same facts are
 // written out by a model held to them (./status-ai.ts).
+import { skill72IdOfName } from "@/lib/bank/skills72";
 import { SKILLS72 } from "@/lib/skills/ids72";
 import { METHODS } from "./methods";
 import type { StatusFacts } from "./status-facts";
@@ -224,7 +225,7 @@ function taught(i: StatusInput, section: "Math" | "Reading and Writing", first: 
   const weak = new Map(i.facts.weak.map((w) => [w.skill, w]));
   const out = skills.map((skill, n) => {
     const name = skillTitle(skill);
-    const how = METHODS[skill];
+    const how = METHODS[skill72IdOfName(skill) ?? ""];
     const said =
       n === 0
         ? `In ${section}, we ${first ? "covered" : "reviewed"} ${name}, ${how}.`
@@ -311,7 +312,7 @@ export function draftStatus(i: StatusInput): Status {
   return wrapStatus(i, paragraphs.join("\n\n"));
 }
 
-/** The 72 skills a transcript or notes name, in the order first named. A cheap, private reading
+/** The skills a transcript or notes name, in the order first named. A cheap, private reading
  *  that needs no AI: it only matches the skills' own names. */
 export function skillsNamed(transcript: string, max = 4): string[] {
   const text = transcript.toLowerCase();

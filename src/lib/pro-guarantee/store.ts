@@ -14,8 +14,10 @@ import "server-only";
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { centralDay } from "@/lib/dates/test-day";
-import { GUARANTEE, PRO_GUARANTEE } from "@/lib/marketing/offer";
+import { GUARANTEE, PRO_GUARANTEE, proRulesFor } from "@/lib/marketing/offer";
+import { twice } from "@/lib/db/twice";
 import { getPlan, grantPlan } from "@/lib/plans";
+import { requestPlanSource } from "@/lib/plans/request-source";
 import { dailyTenDays } from "@/lib/student/daily-ten";
 import { createAdminClient } from "@/lib/supabase/server";
 import {
@@ -31,19 +33,40 @@ import {
   type Remedy,
   type Standing,
 } from "./rules";
+import { PRO_EARLIER_CLAIM, saysMonths } from "./words";
 
 /** The tables are newer than the generated types. */
 const db = () => createAdminClient() as unknown as SupabaseClient;
 
-/** True when the student's own plan is Pro and a subscription pays for it. */
-export async function onPaidPro(clerkId: string, now: Date = new Date()): Promise<boolean> {
-  const plan = await getPlan(clerkId, undefined, now).catch(() => null);
-  return (
-    !!plan &&
-    plan.planId === PRO_GUARANTEE.planId &&
-    plan.sources.some((s) => s.kind === "subscription" && s.planId === PRO_GUARANTEE.planId)
-  );
+/** Whether the student's own plan is Pro and a subscription pays for it; null when the plan could not be
+ *  read, on two tries: that is never "not paid", which ends a guarantee for good. */
+async function paidPro(clerkId: string, now: Date): Promise<boolean | null> {
+  try {
+    const plan = await twice(() => getPlan(clerkId, requestPlanSource(), now));
+    return (
+      plan.planId === PRO_GUARANTEE.planId &&
+      plan.sources.some((s) => s.kind === "subscription" && s.planId === PRO_GUARANTEE.planId)
+    );
+  } catch (e) {
+    console.error("[pro-guarantee] plan not read:", e instanceof Error ? e.message : e);
+    return null;
+  }
 }
+
+/** When the Pro they pay for now runs out, or `now` when they pay for none. Throws when it cannot be read. */
+async function paidThrough(clerkId: string, now: Date): Promise<Date> {
+  const plan = await twice(() => getPlan(clerkId, requestPlanSource(), now));
+  const ends = plan.sources.flatMap((s) =>
+    s.kind === "subscription" && s.planId === PRO_GUARANTEE.planId && s.endsAt
+      ? [Date.parse(s.endsAt)]
+      : []
+  );
+  return new Date(Math.max(now.getTime(), ...ends));
+}
+
+/** True when it was read that they do. */
+export const onPaidPro = async (clerkId: string, now: Date = new Date()): Promise<boolean> =>
+  (await paidPro(clerkId, now)) === true;
 
 interface StartRow {
   id: string;
@@ -64,13 +87,15 @@ const startOf = (r: StartRow): ProStart => ({
   proEndedDay: r.pro_ended_day,
 });
 
+/** Their live start. Throws when it cannot be read: nothing is saved or ended on a guess. */
 async function liveStart(clerkId: string): Promise<StartRow | null> {
-  const { data } = await db()
+  const { data, error } = await db()
     .from("pro_guarantees")
     .select(START_COLUMNS)
     .eq("student_clerk_id", clerkId)
     .is("voided_at", null)
     .maybeSingle();
+  if (error) throw new Error(error.message);
   return (data as StartRow | null) ?? null;
 }
 
@@ -82,37 +107,65 @@ export async function hasProStart(clerkId: string): Promise<boolean> {
 interface ClaimRow {
   id: string;
   status: ProClaim["status"];
-  remedy: Remedy;
   final_score: number;
   created_at: string;
   decided_at: string | null;
   reason: string | null;
-  amount_cents: number | null;
+  remedy: Remedy;
 }
-const CLAIM_COLUMNS =
-  "id, status, remedy, final_score, created_at, decided_at, reason, amount_cents";
+const CLAIM_COLUMNS = "id, status, final_score, created_at, decided_at, reason, remedy";
+/** What a claim gives when it is sent, as the table stores it: free Pro. "refund" is kept for a student who
+ *  started under the earlier rules (offer.ts PRO_GUARANTEE_EARLIER): the family says which, and the
+ *  admin records it with the decision. */
+const REMEDY: Remedy = "pro-months";
 const claimFrom = (r: ClaimRow): ProClaim => ({
   id: r.id,
   status: r.status,
-  remedy: r.remedy,
   finalScore: r.final_score,
   sentAt: r.created_at,
   decidedAt: r.decided_at,
   reason: r.reason,
-  amount: r.amount_cents === null ? null : r.amount_cents / 100,
+  remedy: r.remedy,
 });
 
-/** The student's claim that stands (waiting or paid), else their latest refused one. */
+/** The student's claim that stands (waiting or paid), else their latest refused one. Throws as well. */
 async function claimFor(clerkId: string): Promise<ProClaim | null> {
-  const { data } = await db()
+  const { data, error } = await db()
     .from("pro_guarantee_claims")
     .select(CLAIM_COLUMNS)
     .eq("student_clerk_id", clerkId)
     .order("created_at", { ascending: false })
-    .limit(5);
-  const rows = (data ?? []) as ClaimRow[];
+    .limit(CLAIMS_MOST);
+  if (error) throw new Error(error.message);
+  return standingClaim((data ?? []) as ClaimRow[]);
+}
+
+const CLAIMS_MOST = 5;
+/** `rows` newest first. */
+function standingClaim(rows: readonly ClaimRow[]): ProClaim | null {
   const row = rows.find((r) => r.status !== "refused") ?? rows[0];
   return row ? claimFrom(row) : null;
+}
+
+/** The live start and the claim in one read: a claim always names the start it was made on. */
+async function startAndClaim(
+  clerkId: string
+): Promise<{ row: StartRow | null; claim: ProClaim | null }> {
+  const { data, error } = await db()
+    .from("pro_guarantees")
+    .select(`${START_COLUMNS}, voided_at, pro_guarantee_claims(${CLAIM_COLUMNS})`)
+    .eq("student_clerk_id", clerkId)
+    .limit(20);
+  if (error) throw new Error(error.message);
+  type Read = StartRow & { voided_at: string | null; pro_guarantee_claims: ClaimRow[] | null };
+  const starts = (data ?? []) as unknown as Read[];
+  const claims = starts
+    .flatMap((s) => s.pro_guarantee_claims ?? [])
+    .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+  return {
+    row: starts.find((s) => s.voided_at === null) ?? null,
+    claim: standingClaim(claims.slice(0, CLAIMS_MOST)),
+  };
 }
 
 interface ReportRow {
@@ -203,7 +256,8 @@ export async function markProLapse(clerkId: string, now: Date = new Date()): Pro
     const row = await liveStart(clerkId);
     const today = centralDay(now);
     if (!row || row.lapsed_day || row.pro_ended_day) return false;
-    if (await onPaidPro(clerkId, now)) return false;
+    // still paid, or not known: a gap not marked here is noticed when the page is next read
+    if ((await paidPro(clerkId, now)) !== false) return false;
     // inside the days it is a gap; after them it is only the day Pro ended
     const column = today > windowOf(row.start_day).lastDay ? "pro_ended_day" : "lapsed_day";
     const { data } = await db()
@@ -241,6 +295,10 @@ export interface ProGuaranteeView {
   finalReport: { id: string; total: number | null; testDate: string | null } | null;
   /** Why the newest final report is not owed anything, when it is not; null when owed or none. */
   finalWhy: ClaimRefusal | null;
+  /** Whether they still pay for Pro could not be read: shown as it last stood, and no claim is taken. */
+  planUnread?: boolean;
+  /** Their Daily 10s or exams could not be read: the counts are not known, and no claim is judged on them. */
+  workUnread?: boolean;
 }
 
 const NOT_COVERED: ProGuaranteeView = {
@@ -256,32 +314,36 @@ const shown = (r: ReportRow) => ({
   testDate: r.corrected_at ? r.student_test_date : r.read_test_date,
 });
 
+/** The days of these finished exams. */
+export const daysOfExams = (exams: readonly { completed_at: string }[]) =>
+  exams.map((s) => centralDay(new Date(s.completed_at)));
+
 async function examDays(clerkId: string): Promise<string[]> {
-  const { data } = await db()
+  const { data, error } = await db()
     .from("exam_sittings")
     .select("completed_at")
     .eq("student_id", clerkId)
     .not("completed_at", "is", null);
-  return ((data ?? []) as { completed_at: string }[]).map((s) =>
-    centralDay(new Date(s.completed_at))
-  );
+  if (error) throw new Error(error.message);
+  return daysOfExams((data ?? []) as { completed_at: string }[]);
 }
 
 /**
  * Where a student stands, read fresh. Also the one place a gap is noticed: inside the window, a
- * student found not paying for Pro gets today saved as lapsed_day. Never throws: what cannot be
- * read shows as not covered.
+ * student found not paying for Pro gets today saved as lapsed_day. A plan that could not be read saves
+ * nothing. Never throws: what cannot be read shows as not covered.
  */
 export async function loadProGuarantee(
   clerkId: string,
-  now: Date = new Date()
+  now: Date = new Date(),
+  /** The days of the student's finished Daily 10s and exams, where the caller reads them anyway. */
+  worked?: { daily: Promise<readonly string[]>; exams: Promise<readonly string[]> }
 ): Promise<ProGuaranteeView> {
   try {
     const today = centralDay(now);
-    const [paid, row, claim, reports] = await Promise.all([
-      onPaidPro(clerkId, now),
-      liveStart(clerkId),
-      claimFor(clerkId),
+    const [paid, { row, claim }, reports] = await Promise.all([
+      paidPro(clerkId, now),
+      startAndClaim(clerkId),
       db()
         .from("score_reports")
         .select(REPORT_COLUMNS)
@@ -309,7 +371,7 @@ export async function loadProGuarantee(
     }
     let start = startOf(row);
     const { lastDay } = windowOf(start.startDay);
-    if (!paid && !start.lapsedDay && today <= lastDay) {
+    if (paid === false && !start.lapsedDay && today <= lastDay) {
       await db()
         .from("pro_guarantees")
         .update({ lapsed_day: today })
@@ -317,7 +379,7 @@ export async function loadProGuarantee(
         .is("lapsed_day", null);
       start = { ...start, lapsedDay: today };
     }
-    if (!paid && !start.lapsedDay && !start.proEndedDay && today > lastDay) {
+    if (paid === false && !start.lapsedDay && !start.proEndedDay && today > lastDay) {
       await db()
         .from("pro_guarantees")
         .update({ pro_ended_day: today })
@@ -325,7 +387,11 @@ export async function loadProGuarantee(
         .is("pro_ended_day", null);
       start = { ...start, proEndedDay: today };
     }
-    const [daily, exams] = await Promise.all([dailyTenDays(clerkId), examDays(clerkId)]);
+    const done = await Promise.all([
+      worked?.daily ?? dailyTenDays(clerkId),
+      worked?.exams ?? examDays(clerkId),
+    ]).catch(() => null);
+    const [daily, exams] = done ?? [[], []];
     const standing = standingOf(
       start,
       { dailyTenDays: daily, examDays: exams, today },
@@ -345,6 +411,8 @@ export async function loadProGuarantee(
       standing: claim?.status === "refused" ? { ...standing, claim } : standing,
       finalReport: final ? shown(final) : null,
       finalWhy: verdict && !verdict.owed ? verdict.why : null,
+      ...(paid === null ? { planUnread: true } : {}),
+      ...(done === null ? { workUnread: true } : {}),
     };
   } catch (e) {
     console.error("[pro-guarantee] could not be read:", e instanceof Error ? e.message : e);
@@ -357,11 +425,13 @@ export type SendClaimResult = { ok: true } | { ok: false; why: ClaimRefusal | "r
 /** The student's claim: saved only when the rules say it is owed. */
 export async function sendClaim(
   clerkId: string,
-  input: { reportId: string; remedy: Remedy },
+  input: { reportId: string },
   now: Date = new Date()
 ): Promise<SendClaimResult> {
   const view = await loadProGuarantee(clerkId, now);
-  const row = await liveStart(clerkId);
+  // a claim is judged only once it is known that Pro was paid for all along, and what was finished
+  const row = await liveStart(clerkId).catch(() => undefined);
+  if (view.planUnread || view.workUnread || row === undefined) return { ok: false, why: "save" };
   if (!view.covered || !row) return { ok: false, why: "no-target" };
   const { data } = await db()
     .from("score_reports")
@@ -388,7 +458,7 @@ export async function sendClaim(
       student_clerk_id: clerkId,
       final_report_id: report.id,
       final_score: shown(report).total,
-      remedy: input.remedy,
+      remedy: REMEDY,
       standing: { ...standing, claim: undefined, gained: verdict.gained },
     });
   if (error) return { ok: false, why: error.code === "23505" ? "claimed" : "save" };
@@ -407,6 +477,8 @@ export interface ClaimForAdmin extends ProClaim {
   /** The counts as they stood when the claim was sent. */
   items: Standing["items"];
   target: number | null;
+  /** The Pro they pay for now: the day it is paid through, and whether it then charges again. */
+  paid: { through: string; renews: boolean } | null;
 }
 
 export async function adminClaims(): Promise<ClaimForAdmin[]> {
@@ -429,9 +501,37 @@ export async function adminClaims(): Promise<ClaimForAdmin[]> {
   };
   const rows = (data ?? []) as unknown as Full[];
   const ids = [...new Set(rows.map((r) => r.student_clerk_id))];
-  const users = ids.length
-    ? await db().from("users").select("clerk_id, first_name, last_name, email").in("clerk_id", ids)
-    : { data: [] };
+  const [users, plans] = ids.length
+    ? await Promise.all([
+        db().from("users").select("clerk_id, first_name, last_name, email").in("clerk_id", ids),
+        db()
+          .from("subscriptions")
+          .select("user_id, billing_term, current_period_end, cancel_at_period_end")
+          .eq("plan_id", PRO_GUARANTEE.planId)
+          .in("status", ["active", "trialing", "past_due"])
+          .in("user_id", ids)
+          .gt("current_period_end", new Date().toISOString())
+          .order("current_period_end"),
+      ])
+    : [{ data: [] }, { data: [] }];
+  // the latest one stands, when there are two
+  const paid = new Map(
+    (
+      (plans.data ?? []) as {
+        user_id: string;
+        billing_term: string;
+        current_period_end: string;
+        cancel_at_period_end: boolean;
+      }[]
+    ).map((s) => [
+      s.user_id,
+      {
+        through: s.current_period_end,
+        // the 12-month plan is one payment
+        renews: s.billing_term !== "year" && !s.cancel_at_period_end,
+      },
+    ])
+  );
   const who = new Map(
     (
       (users.data ?? []) as {
@@ -457,115 +557,96 @@ export async function adminClaims(): Promise<ClaimForAdmin[]> {
         startReportId: r.pro_guarantees?.start_report_id ?? "",
         items: r.standing?.items ?? [],
         target: r.standing?.target ?? null,
+        paid: paid.get(r.student_clerk_id) ?? null,
       };
     })
     .sort((a, b) => order[a.status] - order[b.status]);
 }
 
 /**
- * An admin pays or refuses a waiting claim; the reason is recorded. Paying "more months of Pro"
- * grants them here, from today. Paying a refund sends the money back through Stripe (pay.ts): what
- * Stripe says was paid for Pro in the 90 days, and only the figure the admin confirmed. Only when Stripe has nothing to read
- * does the admin enter the amount and the refund made by hand.
+ * An admin approves or refuses a waiting claim; the reason is recorded, and the student is told by email
+ * (`untold` when that did not go out). Approving grants the free Pro
+ * here, from the day the Pro they already paid for ends (today, when none is running): a free month beside
+ * paid time would be worth nothing. No money moves: a student who started under the earlier rules may have chosen their
+ * payments back, which the admin refunds in Stripe by hand, so for them the choice must be said.
  */
 export async function decideClaim(
   d: Decision,
   adminClerkId: string,
   now: Date = new Date()
-): Promise<{ ok: boolean; error?: string }> {
+): Promise<{ ok: boolean; error?: string; untold?: boolean }> {
   const { data } = await db()
     .from("pro_guarantee_claims")
-    .select("id, status, remedy, student_clerk_id, pro_guarantees ( start_day )")
+    .select("id, status, student_clerk_id, pro_guarantees ( start_day )")
     .eq("id", d.id)
     .maybeSingle();
   const claim = data as unknown as {
     id: string;
     status: string;
-    remedy: Remedy;
     student_clerk_id: string;
     pro_guarantees: { start_day: string } | null;
   } | null;
   if (!claim) return { ok: false, error: "That claim was not found." };
   if (claim.status !== "submitted") return { ok: false, error: "That claim is already decided." };
-  let refund: { cents: number; reference: string } | null = null;
-  if (d.decision === "paid" && claim.remedy === "refund") {
-    if (d.amount !== undefined && d.reference) {
-      refund = { cents: Math.round(d.amount * 100), reference: d.reference };
-    } else {
-      // Stripe first, the save second: a failed save is pressed again and finds the same refunds
-      try {
-        // loaded here: Stripe's client is not needed to read a standing
-        const { refundClaim } = await import("./pay");
-        if (d.confirmed === undefined) return { ok: false, error: "Confirm the amount first." };
-        const sent = await refundClaim(
-          {
-            id: claim.id,
-            studentClerkId: claim.student_clerk_id,
-            startDay: claim.pro_guarantees?.start_day ?? "",
-          },
-          Math.round(d.confirmed * 100)
-        );
-        if (sent === "changed")
-          return {
-            ok: false,
-            error: "Stripe now shows a different amount. Nothing was sent. Reload and look again.",
-          };
-        refund = sent;
-      } catch (e) {
-        console.error(
-          "[pro-guarantee] refund failed:",
-          e instanceof Error ? e.message : e,
-          (e as { detail?: unknown }).detail ?? ""
-        );
-        return {
-          ok: false,
-          error: "Stripe did not make the refund. Nothing was changed. Try again.",
-        };
-      }
-      if (!refund)
-        return {
-          ok: false,
-          error: "Stripe shows no Pro payment to refund. Refund by hand, then enter the amount.",
-        };
+  const startDay = claim.pro_guarantees?.start_day;
+  if (d.decision === "paid" && !startDay)
+    return { ok: false, error: "The start of this guarantee did not load. Try again." };
+  const rules = startDay ? proRulesFor(startDay) : null;
+  const remedy = d.decision === "paid" ? d.remedy : undefined;
+  if (d.decision === "paid" && rules?.earlier && !remedy)
+    return { ok: false, error: "They started under the earlier rules: say which they chose." };
+  if (remedy === "refund" && !rules?.earlier)
+    return { ok: false, error: "Only a student from the earlier rules may choose money back." };
+  const gives = d.decision === "paid" && rules && remedy !== "refund" ? rules.freeProMonths : 0;
+  let from = now;
+  if (gives) {
+    try {
+      from = await paidThrough(claim.student_clerk_id, now);
+    } catch (e) {
+      console.error("[pro-guarantee] plan not read:", e instanceof Error ? e.message : e);
+      return { ok: false, error: "Their plan did not load, so nothing was changed. Try again." };
     }
   }
   const { data: saved, error } = await db()
     .from("pro_guarantee_claims")
     .update({
       status: d.decision,
+      ...(remedy ? { remedy } : {}),
       reason: d.reason || null,
       decided_by: adminClerkId,
       decided_at: now.toISOString(),
-      ...(refund ? { amount_cents: refund.cents, reference: refund.reference.slice(0, 200) } : {}),
     })
     .eq("id", d.id)
     .eq("status", "submitted")
     .select("id");
-  if (error || !saved?.length)
-    return {
-      ok: false,
-      error: refund
-        ? "The refund went through, but it was not saved here. Press it again."
-        : "That didn't save. Try again.",
-    };
-  if (d.decision === "paid" && claim.remedy === "pro-months") {
-    const today = centralDay(now);
+  if (error || !saved?.length) return { ok: false, error: "That didn't save. Try again." };
+  if (gives) {
     try {
       await grantPlan({
         userId: claim.student_clerk_id,
         planId: "pro",
         source: "admin",
         sourceRef: `pro-guarantee:${claim.id}`,
-        startsAt: now.toISOString(),
-        expiresAt: `${addDays(today, PRO_GUARANTEE.freeProMonths * 31)}T12:00:00.000Z`,
+        startsAt: from.toISOString(),
+        expiresAt: `${addDays(centralDay(from), gives * 31)}T12:00:00.000Z`,
       });
     } catch (e) {
-      console.error("[pro-guarantee] months not granted:", e instanceof Error ? e.message : e);
+      console.error("[pro-guarantee] free Pro not granted:", e instanceof Error ? e.message : e);
       return {
         ok: false,
-        error: "Marked paid, but the free months were not added. Add them by hand.",
+        error:
+          "Approved, but the free Pro was not added and no email went out. Add it by hand and write to them.",
       };
     }
   }
-  return { ok: true };
+  // loaded here, not with the portal, which reads this file on every load
+  const { tellClaimAnswer } = await import("./tell");
+  const told = await tellClaimAnswer(
+    claim.id,
+    claim.student_clerk_id,
+    d.decision === "refused"
+      ? { reason: d.reason }
+      : { gives: gives ? saysMonths(gives, centralDay(from)) : PRO_EARLIER_CLAIM.back }
+  );
+  return told ? { ok: true } : { ok: true, untold: true };
 }

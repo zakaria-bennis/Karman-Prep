@@ -16,6 +16,7 @@ import {
   acceptsAnswers,
   closeModule,
   endTime,
+  hasTimeLeft,
   moduleOf,
   newPlan,
   routeModule2,
@@ -480,8 +481,16 @@ export async function startExam(input: {
   form: number;
   access: Access;
   timeZone: string | null;
+  /** Whose tutor's pick is ticked off, should the exam found running have run out of time. */
+  userId?: string | null;
   now: Date;
-}): Promise<SittingView> {
+}): Promise<{ view: SittingView; finishedNow: boolean }> {
+  // Start pressed again, or on another device: the exam that is running, on the clock it has
+  const running = await findSitting(input.studentId, input.form);
+  if (running && !running.completedAt) {
+    const moved = await advance(running, input.now, input.userId ?? null);
+    return { view: await viewOf(moved.sitting, input.now), finishedNow: moved.finishedNow };
+  }
   const { facts, opensWith } = await checkStart(
     input.studentId,
     input.form,
@@ -528,7 +537,7 @@ export async function startExam(input: {
   }
   const sitting = await findSitting(input.studentId, input.form);
   if (!sitting) throw new ExamError("This exam could not be started", "state");
-  return viewOf(sitting, input.now);
+  return { view: await viewOf(sitting, input.now), finishedNow: false };
 }
 
 // ---------------------------------------------------------------------------------------------------
@@ -575,13 +584,15 @@ export async function saveAnswers(input: {
   return { saved: out.saved };
 }
 
-/** Saves the last answers, ends the module now, grades it and moves on. */
+/** Saves the last answers, ends the module now, grades it and moves on. `timeUp`: the screen's clock
+ *  ran out, not the student's choice; a module that still has time then stays open. */
 export async function submitModule(input: {
   studentId: string;
   userId: string | null;
   sittingId: string;
   module: ModuleKey;
   answers: readonly ExamAnswerInput[];
+  timeUp?: boolean;
   now: Date;
 }) {
   const sitting = await owned(input.studentId, input.sittingId);
@@ -591,11 +602,9 @@ export async function submitModule(input: {
   // read again: if another tab closed this module meanwhile, advance does not grade it again, so
   // that grading stands and nothing is laid over it
   const fresh = (await sittingById(sitting.id)) ?? sitting;
-  const moved = await advance(fresh, input.now, input.userId, {
-    key: input.module,
-    at: input.now,
-    latest,
-  });
+  const submitted = { key: input.module, at: input.now, latest };
+  const open = input.timeUp && hasTimeLeft(part, input.now);
+  const moved = await advance(fresh, input.now, input.userId, open ? undefined : submitted);
   return { view: await viewOf(moved.sitting, input.now), finishedNow: moved.finishedNow };
 }
 

@@ -46,6 +46,7 @@ import { RunProgress } from "./RunProgress";
 import { SecondChance } from "./SecondChance";
 import { LevelUpCard } from "./LevelUpCard";
 import { useQuizLayout } from "./use-quiz-layout";
+import { useShellMotion } from "./motion";
 import { useShellState } from "./use-shell-state";
 import { useShortcuts } from "./use-shortcuts";
 import { KEYS_SLOT_ID } from "./NumericEntry";
@@ -55,7 +56,13 @@ import { useTypedNote } from "./use-typed-note";
 import { shownWorkspace, useShuffle } from "./use-shuffle";
 import { traceMark, useGuard, type GuardEvent } from "./use-guard";
 import { useQuizGuardOff } from "./guard-off";
-import { useBarHeight, useEscape, useMissHold, useNotice } from "./use-shell-effects";
+import {
+  useBarHeight,
+  useEscape,
+  useExplanationTurn,
+  useMissHold,
+  useNotice,
+} from "./use-shell-effects";
 import { MathFractions } from "../math-fractions-context";
 
 export type { QuizShellProps } from "./quiz-shell-props";
@@ -181,11 +188,23 @@ export function QuizShell(props: QuizShellProps) {
   }, [index]);
   const instant = mode.grading === "instant";
   // A miss graded in front of the student (not one opened again later) holds Next for three
-  // seconds while the button fills, a nudge toward the explanation (founder, 2026-11-17). The
-  // calculator, if it is open, steps aside so the explanation has the room.
+  // seconds while the button fills, a nudge toward the explanation (founder, 2026-11-17).
   const qid = q?.id;
   const missed = instant && !!review && !review.isCorrect;
-  const holding = useMissHold(qid, !!review, missed, () => setCalcOpen(false));
+  const holding = useMissHold(qid, !!review, missed);
+  // The explanation is never under the answers (founder, 2026-11-17). Once a question is graded
+  // it has a page of its own: at the right on a wide screen; on a phone or a tablet it comes up
+  // from the bottom and the question draws up into the top half, each scrolling on its own. An
+  // open calculator slides away first (use-shell-effects.ts).
+  const explained = instant && !!review;
+  const { reduced } = useShellMotion();
+  const asideTurn = useExplanationTurn({
+    qid,
+    explained,
+    calculatorOpen: calcOpen,
+    reduced,
+    closeCalculator: () => setCalcOpen(false),
+  });
 
   /** A pick comes in as the letter shown; it is kept and handed on as the question's own. */
   const answerWith = (value: string | null) => {
@@ -228,7 +247,7 @@ export function QuizShell(props: QuizShellProps) {
   useEscape({
     active: s.pencilOn || s.highlighterOn || calcOpen,
     calculatorOpen: calcOpen,
-    blocked: !!dialog,
+    blocked: !!dialog || !!props.asking,
     putAway: () => {
       s.setPencilOn(false);
       s.setHighlighterOn(false);
@@ -246,7 +265,8 @@ export function QuizShell(props: QuizShellProps) {
     props.onFinish?.();
   };
   const canNext = !!q && (mode.grading !== "instant" || !!review);
-  const exit = () => (mode.grading === "end" ? setDialog("exit") : props.onExit?.());
+  const exit = () =>
+    mode.grading === "end" && props.asking === undefined ? setDialog("exit") : props.onExit?.();
 
   useShortcuts({
     pick: (letter) => {
@@ -311,11 +331,6 @@ export function QuizShell(props: QuizShellProps) {
     chance.isPutRight
   );
   const math = q.subject === "math";
-  // The explanation is never under the answers (founder, 2026-11-17). Once a question is graded
-  // it has a page of its own: at the right on a wide screen; on a phone or a tablet it comes up
-  // from the bottom and the question draws up into the top half, each scrolling on its own.
-  const explained = instant && !!review;
-  const missAside = explained;
   // Send to tutor closes the explanation, for a tutored student only (founder, 2026-12-18). Sent,
   // the question is also bookmarked; undone, it stays bookmarked.
   const tutorAsk =
@@ -372,7 +387,6 @@ export function QuizShell(props: QuizShellProps) {
       answer={answer}
       holding={holding}
       last={isLastQuestion(index, total, props.endless)}
-      finishLabel={props.finishLabel}
       onSubmitSection={() => props.onFinish?.()}
       onSubmit={(picked) => submit(q.id, picked)}
       onNext={goNext}
@@ -478,7 +492,7 @@ export function QuizShell(props: QuizShellProps) {
                       questionKey={q.id}
                       direction={direction}
                       aside={
-                        missAside && review ? (
+                        asideTurn && review ? (
                           <ExplainedProvider value={explanation}>
                             <Explanation
                               q={q}
@@ -657,6 +671,7 @@ export function QuizShell(props: QuizShellProps) {
                 leaving={props.exiting}
                 onLeave={() => props.onExit?.()}
               />
+              {props.asking}
             </div>
           </CrossModeContext.Provider>
         </AnnotationContext.Provider>

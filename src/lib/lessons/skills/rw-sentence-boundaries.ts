@@ -5,10 +5,10 @@ const ASK =
 
 const lesson: Lesson = {
   id: "rw-sentence-boundaries",
-  spot: "The choices are the same words with a different mark at one spot: a period, a semicolon, a comma, a comma plus and, or no mark at all.",
+  spot: "The choices are the same words with a different mark at one spot: a period, a semicolon, a colon, a comma, a comma plus and, or no mark at all. Sometimes the choice is between a period and a question mark.",
   rules: [
-    "Period: Full. Full.",
-    "Semicolon: Full; full.",
+    "Period or semicolon: Full. Full.",
+    "Colon: Full: full that explains.",
     "Comma plus and, but or so",
     "Never a comma alone",
   ],
@@ -25,7 +25,7 @@ const lesson: Lesson = {
     steps: [
       "See what changes across the choices: here, the mark.",
       "Cover the mark and read each side alone.",
-      "Both sides full: use a period, a semicolon, or a comma plus and, but or so.",
+      "Both sides full: use a period, a semicolon, or a comma plus and, but or so. A colon works when the second side explains the first.",
       "One side not full: no period or semicolon there.",
     ],
   },
@@ -41,9 +41,9 @@ const lesson: Lesson = {
         text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
         passage:
           "The library added a new reading room last ______ it already fills up with students every afternoon.",
-        choices: ["spring;", "spring,", "spring", "spring, however"],
+        choices: ["spring;", "spring,", "spring", "spring, also"],
         right: 0,
-        why: '"The library added a new reading room last spring" and "it already fills up with students every afternoon" are both full sentences, so a semicolon joins them. A comma alone is the **Comma splice** trap, and however cannot join two sentences either, the **Adverb splice** trap.',
+        why: '"The library added a new reading room last spring" and "it already fills up with students every afternoon" are both full sentences, so a semicolon joins them. A comma alone is the **Comma splice** trap, and also is not a joining word, so a comma before also is still a splice, the **Adverb splice** trap.',
       },
     },
     {
@@ -70,7 +70,7 @@ const lesson: Lesson = {
     },
     {
       name: "Adverb splice",
-      text: "Words such as however, therefore, then and in fact do not join sentences. Between two full sentences, they need a period or semicolon before them.",
+      text: "Words such as then, also and therefore do not join sentences. When one of them starts the second of two full sentences, a period or a semicolon goes before the word.",
     },
     {
       name: "Pause trap",
@@ -84,7 +84,7 @@ const lesson: Lesson = {
       "Put your finger on the mark and read the left side as if it ended there.",
       "Then read the right side as if it started a new sentence.",
       "If both sound complete, you need a period, a semicolon, or a comma plus and, but or so.",
-      "Words such as however and then do not count as joining words.",
+      "Words such as then and also do not count as joining words.",
     ],
   },
   quiz: [
@@ -113,25 +113,25 @@ const lesson: Lesson = {
     },
     {
       passage:
-        "Ticket sales for the school play were slow in the first ______ word spread about the funny second act, and the last two shows sold out.",
-      text: "Ana filled the blank with week, however, and wrote no other marks. Why is her choice wrong?",
+        "Some sea turtles swim for thirty years before they return to the beach where they hatched. Biologists have long wondered ______",
+      text: ASK,
       choices: [
-        "However should never begin the second part of a sentence.",
-        "The right side is not a full sentence, so it needs no mark at all.",
-        "However is not a joining word, so the comma before it leaves two full sentences spliced.",
-        "The comma after however should be removed, since however never takes a comma.",
+        "how do the turtles find the beach?",
+        "how the turtles find the beach?",
+        "how do the turtles find the beach.",
+        "how the turtles find the beach.",
       ],
-      right: 2,
-      why: "Both sides are full sentences: ticket sales were slow in the first week, and word spread about the funny second act. However adds meaning but cannot join them, so a comma before it is the **Adverb splice** trap. The fix is week; however, with a semicolon. However can start a clause, so that rule is false. The right side has a subject and verb, word spread, so it is full. And however does take a comma after it.",
+      right: 3,
+      why: "The main part is Biologists have long wondered. Those words tell you something and ask you nothing, so the sentence ends with a period. Inside a sentence that tells, the subject comes before the verb: how the turtles find the beach. The order how do the turtles find belongs to a direct question, so both choices with do are wrong. How the turtles find the beach with a question mark has the right order and the wrong mark.",
       subject: "reading",
     },
     {
       passage:
-        "Although the new footbridge over the river was finished in ______ it did not open to walkers and cyclists until the following spring, after workers had painted the railings.",
+        "The night guard finally learned why the museum's alarm rang every evening at ______ a moth kept flying past the motion sensor.",
       text: ASK,
-      choices: ["May;", "May.", "May", "May,"],
-      right: 3,
-      why: "Test each side. The right side, it did not open until the following spring, can stand alone, but the left side starts with Although, so it cannot. Since one side is short, no semicolon or period: a period would leave the Although part as a fragment. A comma ends the opening Although part, so May with a comma fits. The tempting semicolon looks right only if you skip the test. With no mark, the two parts blur together.",
+      choices: ["nine,", "nine:", "nine, then", "nine"],
+      right: 1,
+      why: "Test each side. The night guard finally learned why the alarm rang can stand alone, and so can a moth kept flying past the motion sensor. The second sentence gives the reason the guard learned, so a colon fits between the two. The comma alone is a Comma splice. Then is not a joining word, so the comma before then is an **Adverb splice**. With no mark, the two sentences run together.",
       subject: "reading",
     },
     {

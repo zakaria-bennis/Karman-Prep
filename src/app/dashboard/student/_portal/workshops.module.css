@@ -116,6 +116,22 @@
   font: 400 22px/1.15 var(--font-serif);
 }
 
+/* who teaches it: the tutor's photo, where the site has one, and first name */
+.teacher.teacher {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.teacher img {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
 .row em {
   justify-self: start;
   margin-top: 4px;
@@ -160,16 +176,6 @@ a.join {
   background: var(--brand-go);
   color: var(--brand-on-go);
   text-decoration: none;
-}
-
-/* office hours: nothing to save, so a quiet word until they open */
-.row .drop {
-  flex: none;
-  padding: 0 6px;
-  font-size: 14px;
-  font-weight: 600;
-  opacity: 0.8;
-  white-space: nowrap;
 }
 
 .join svg,
@@ -239,8 +245,9 @@ a.join {
     flex-wrap: wrap;
   }
 
+  /* the words take the whole width beside the date (52 and the gap of 14), and the button stands under them */
   .row p {
-    flex-basis: 0;
+    flex-basis: calc(100% - 66px);
   }
 
   .row .join {

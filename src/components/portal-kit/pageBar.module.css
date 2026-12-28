@@ -1,0 +1,119 @@
+/*
+ * The one top bar (PageBar.tsx): one line, 34 px tall. Its glass is the glass of the place it stands in: a
+ * portal names it --glass, an activity's stage --pane, so the bar reads whichever is there. Nothing here sets
+ * a color of its own. A page with no way back has its name on the same glass (.title in shell.module.css).
+ * (The -webkit- line of a backdrop filter comes first: the other way round the build drops both.)
+ */
+.bar {
+  --bar-edge: var(--glass-edge, var(--edge));
+  display: flex;
+  align-items: center;
+  justify-self: start;
+  width: fit-content;
+  max-width: 100%;
+  height: 34px;
+  border-radius: 11px;
+  background: var(--glass, var(--pane));
+  -webkit-backdrop-filter: var(--frost);
+  backdrop-filter: var(--frost);
+  box-shadow: inset 0 0 0 1px var(--bar-edge);
+  color: var(--ink);
+  font: 650 16px/34px var(--font-sans, inherit);
+}
+
+.bar .back {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  height: 34px;
+  padding: 0 14px 0 8px;
+  border: 0;
+  border-radius: 11px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background var(--t-ui, 0.2s) var(--out);
+}
+
+/* the press is a full finger tall and reaches past the glass, whatever the bar's height */
+.back::after {
+  content: "";
+  position: absolute;
+  inset: -5px 0 -5px -8px;
+}
+
+/* with this page's name after it, the page above is the quieter word */
+.back:not(:last-child) {
+  padding-right: 0;
+  color: color-mix(in srgb, var(--ink) 78%, transparent);
+  font-weight: 550;
+}
+
+.back svg {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform var(--t-ui, 0.2s) var(--out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .bar .back:hover {
+    color: var(--ink);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  :global(:root:not([data-kp-still])) .back:hover svg {
+    transform: translateX(-2px);
+  }
+}
+
+.bar .back:active {
+  background: color-mix(in srgb, var(--ink) 14%, transparent);
+}
+
+/* a long name ends in "…" at the glass's edge, never past it */
+.bar .name {
+  min-width: 0;
+  margin: 0;
+  padding: 0 14px 0 4px;
+  overflow: hidden;
+  font: inherit;
+  letter-spacing: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bar .name[data-after] {
+  padding-left: 0;
+}
+
+/* the stroke between the two is drawn, not read out */
+.bar .name[data-after]::before {
+  content: "/" / "";
+  margin: 0 7px;
+  opacity: 0.55;
+  font-weight: 550;
+}
+
+/* while the screen is not known both bars are drawn, and the screen's own width shows one (Heading.tsx) */
+@media not ((min-width: 960px) and (hover: hover)) {
+  .bar[data-only="desk"] {
+    display: none;
+  }
+}
+
+@media (min-width: 960px) and (hover: hover) {
+  .bar[data-only="phone"] {
+    display: none;
+  }
+}

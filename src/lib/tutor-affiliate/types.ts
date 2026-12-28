@@ -54,6 +54,9 @@ export interface AffiliateLink {
   studentNoticeSeenAt: string | null;
 }
 
+/** Something the tutor may not do, in words written for them: the only errors a screen repeats. */
+export class AffiliateRefusal extends Error {}
+
 /** The database refused a link because the tutor's seats are full. */
 export class SeatLimitReachedError extends Error {
   constructor() {

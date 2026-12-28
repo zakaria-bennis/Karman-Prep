@@ -1,4 +1,5 @@
-/* One part a card, in its level's blue (LevelLine.tsx). A card not started is an empty part. It stands on a dark ground. */
+/* One part a card, in its level's blue (LevelLine.tsx). A card not started is an empty part. On a dark ground;
+   a page of the portal's own glass, light or dark, gives --line-empty and --line-edge. */
 .line {
   display: flex;
   gap: 3px;
@@ -9,7 +10,8 @@
 .line i {
   flex: 1;
   border-radius: 2px;
-  background: rgb(255 255 255 / 0.18);
+  background: var(--line-empty, rgb(255 255 255 / 0.18));
+  box-shadow: var(--line-edge, none);
 }
 
 .line [data-level="1"] {

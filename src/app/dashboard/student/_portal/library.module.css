@@ -165,10 +165,13 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* ---- the lead: where your skills stand, and today's two tasks ---- */
-.lead {
+/* ---- one side: where your skills stand, today's two tasks, the ways to practice, the domains ---- */
+.subject > :empty {
+  display: none;
+}
+
+.day {
   display: grid;
-  gap: var(--pad);
 }
 
 .standing {
@@ -180,12 +183,14 @@
 }
 
 .ring {
+  --wide: 148px;
+  --thick: 12px;
   position: relative;
   display: grid;
   place-items: center;
   flex: none;
-  width: 148px;
-  height: 148px;
+  width: var(--wide);
+  height: var(--wide);
   border-radius: 50%;
   box-shadow: 0 0 0 1px var(--sq-edge);
 }
@@ -196,11 +201,19 @@
   inset: 0;
   border-radius: 50%;
   -webkit-mask:
-    radial-gradient(farthest-side, transparent calc(100% - 13px), #000 calc(100% - 12px)),
+    radial-gradient(
+      farthest-side,
+      transparent calc(100% - var(--thick) - 1px),
+      #000 calc(100% - var(--thick))
+    ),
     conic-gradient(#000 calc(var(--sweep) * 360deg), transparent 0);
   -webkit-mask-composite: source-in;
   mask:
-    radial-gradient(farthest-side, transparent calc(100% - 13px), #000 calc(100% - 12px)),
+    radial-gradient(
+      farthest-side,
+      transparent calc(100% - var(--thick) - 1px),
+      #000 calc(100% - var(--thick))
+    ),
     conic-gradient(#000 calc(var(--sweep) * 360deg), transparent 0);
   mask-composite: intersect;
 }
@@ -209,7 +222,7 @@
 .ring::after {
   content: "";
   position: absolute;
-  inset: 12px;
+  inset: var(--thick);
   border-radius: 50%;
   box-shadow: 0 0 0 1px var(--sq-edge);
 }
@@ -317,6 +330,31 @@
   font-weight: 600;
 }
 
+/* a domain's ring and the word after its count are the phone's; a computer has its band and its column */
+.domain .ring,
+.tally > span {
+  display: none;
+}
+
+.domain .ring,
+.summary .ring {
+  --wide: 108px;
+  --thick: 10px;
+}
+
+.ring > span {
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  font: 500 12px/1.2 var(--font-sans);
+}
+
+.domain .ring b,
+.summary .ring b {
+  font-size: 22px;
+  line-height: 1.1;
+}
+
 .library .go {
   fill: none;
   stroke: currentColor;
@@ -351,21 +389,24 @@
 /* ---- one domain ---- */
 .summary {
   display: grid;
-  gap: 14px;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
   padding: calc(var(--pad) * 2);
 }
 
-/* in a row, each number sits right beside its level */
-.summary .key {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px 28px;
+/* the two ways to practice the whole domain, side by side */
+.both {
+  display: grid;
+  grid-template-columns: auto auto;
+  grid-column: 1 / -1;
+  gap: 4px;
+  margin: 0 calc(var(--pad) * -1) calc(var(--pad) * -1);
 }
 
-.summary .key li > * {
-  grid-template-columns: auto auto auto;
-  gap: 8px;
-  width: auto;
+.library .folders {
+  padding: 0 0 6px;
+  overflow: hidden;
 }
 
 .lede {
@@ -384,21 +425,15 @@
 }
 
 .count {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  font-weight: 500;
+  display: grid;
+  gap: 4px;
 }
 
 .count b {
-  font-size: 28px;
+  font-size: 20px;
   font-weight: 600;
-  line-height: 1.1;
+  line-height: 1.2;
   font-variant-numeric: tabular-nums;
-}
-
-.count .bank {
-  margin-left: auto;
 }
 
 .skill {
@@ -474,11 +509,24 @@
     inset 0 0 0 1px var(--lens-edge);
 }
 
-/* ---- with room: the lead in two pieces ---- */
+/* ---- with room: today beside where the skills stand, and a domain's two ways beside its count ---- */
 @media (min-width: 960px) and (hover: hover) {
-  .lead {
+  .subject {
     grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-    align-items: stretch;
+  }
+
+  .ways,
+  .domains {
+    grid-column: 1 / -1;
+  }
+
+  .summary {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .both {
+    grid-column: auto;
+    margin: 0;
   }
 
   .standing {
@@ -517,49 +565,89 @@
   }
 }
 
-/* a narrow phone: a domain's band drops under its name, and a skill row drops its question count */
-@media (max-width: 599px) {
-  /* All and the six places a skill can stand are too many for one row: the first three share it, wide enough
-     for "Not started" on the smallest phone, and the four metals have the second */
-  .levels {
-    display: grid;
-    grid-template-columns: repeat(12, minmax(0, 1fr));
-    justify-self: stretch;
+/* a phone or a tablet: the domains two by two, or in one row, each a piece of glass with its ring (founder, 2026-12-27) */
+@media not ((min-width: 960px) and (hover: hover)) {
+  /* the order the page draws once it knows the screen (Library.tsx) */
+  .day {
+    order: 1;
   }
 
-  .levels button {
-    grid-column: span 3;
+  .library .domains {
+    display: block;
     padding: 0;
-    font-size: 13px;
+    background: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+    /* a fade kept on the list would leave its tiles' glass clear */
+    animation: none;
   }
 
-  .levels button:nth-child(-n + 3) {
-    grid-column: span 4;
+  .domains h2,
+  .domain .grow,
+  .domain .name small,
+  .domain .go {
+    display: none;
   }
 
-  .summary .key {
+  .domains ul {
     display: grid;
-    grid-template-rows: repeat(3, auto);
-    grid-auto-flow: column;
-    gap: 0 20px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--pad);
   }
 
-  .summary .key li > * {
-    grid-template-columns: auto 1fr auto;
-    width: 100%;
+  .domains li {
+    display: grid;
   }
 
-  .domain {
-    grid-template-columns: 1fr auto auto;
-    gap: 8px 12px;
-    padding: 12px var(--pad);
+  .domain .ring,
+  .tally > span {
+    display: revert;
   }
 
-  .domain .grow {
-    grid-column: 1 / -1;
-    grid-row: 2;
+  .domain .ring {
+    display: grid;
   }
 
+  .library .domain,
+  .library .domain[data-first] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr auto;
+    justify-items: center;
+    gap: 10px;
+    padding: 16px 8px 14px;
+    border-radius: var(--r-piece);
+    text-align: center;
+    background: var(--glass);
+    -webkit-backdrop-filter: var(--frost);
+    backdrop-filter: var(--frost);
+    box-shadow:
+      var(--lift),
+      inset 0 0 0 1px var(--glass-edge),
+      inset 0 1px 0 1px var(--glass-shine);
+  }
+
+  .domain .name {
+    align-content: center;
+    font-size: 16px;
+    text-wrap: balance;
+  }
+
+  .domain .tally,
+  .domain .tally b {
+    font-size: 13px;
+    font-weight: 500;
+  }
+}
+
+@media (min-width: 700px) and (max-width: 959px), (min-width: 700px) and (hover: none) {
+  .domains ul {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* a narrow phone: a skill row drops its question count */
+@media (max-width: 599px) {
   .skill {
     grid-template-columns: 1fr auto auto;
   }

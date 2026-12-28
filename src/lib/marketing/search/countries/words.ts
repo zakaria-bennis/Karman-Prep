@@ -110,7 +110,7 @@ const EN = {
   questions: "Questions",
   start: {
     headline: "Find your starting score",
-    text: "Take one full-length practice test free, online, in English like the SAT. You'll see your score out of 1600 and the skills that cost you the most points.",
+    text: "Take one full-length practice test free, online, in English like the SAT. You'll see your true score and the skills that cost you the most points.",
   },
   checked: "Checked on December 24, 2026.",
   find: "Search for a test center",

@@ -104,6 +104,98 @@ const parts: Part[] = [
       },
     ],
   },
+  {
+    id: "m-volume-and-surface-area-cover",
+    title: "Surface area: add every face",
+    steps: [
+      {
+        do: "choose",
+        say: "Peel the label off a can and lay the label flat. The label is a **rectangle**.",
+        ask: "One side is the height, 10. How long is the side that went around the can?",
+        figure: { kind: "solid", shape: "cylinder", labels: { r: "3", h: "10" } },
+        options: ["$3\\pi$", "$6\\pi$", "$9\\pi$"],
+        right: 1,
+        no: [
+          "The distance around a circle is $2\\pi r$, with the 2.",
+          null,
+          "That is $\\pi r^2$, the area of the lid.",
+        ],
+        why: "The label goes once around the circle: $2\\pi(3) = 6\\pi$.",
+      },
+      {
+        do: "work",
+        say: "A can has three pieces: the side, the top and the bottom.",
+        text: "A closed can has a radius of 3 and a height of 10. What is its surface area?",
+        figure: { kind: "solid", shape: "cylinder", labels: { r: "3", h: "10" } },
+        lines: [
+          {
+            say: "The side, laid flat",
+            show: "$2\\pi(3)(10) = 60\\pi$",
+            wrong: ["$\\pi(3)^2(10) = 90\\pi$"],
+            no: ["That is the volume. The side is the distance around times the height."],
+          },
+          {
+            say: "The top and the bottom",
+            show: "$2 \\cdot \\pi(3)^2 = 18\\pi$",
+            wrong: ["$\\pi(3)^2 = 9\\pi$"],
+            no: ["That is the top only. A closed can has a bottom too."],
+          },
+          {
+            say: "All three pieces",
+            show: "$60\\pi + 18\\pi = 78\\pi$",
+          },
+        ],
+        why: "In one line: $2\\pi rh + 2\\pi r^2$. An open cup has only one circle.",
+      },
+      {
+        do: "work",
+        say: "A box has 6 faces, in **3 pairs**.",
+        text: "A box is 5 long, 4 wide and 3 tall. What is its surface area?",
+        figure: { kind: "solid", shape: "prism", labels: { l: "5", w: "4", h: "3" } },
+        lines: [
+          {
+            say: "One face of each pair",
+            show: "$5 \\cdot 4 + 5 \\cdot 3 + 4 \\cdot 3 = 47$",
+            wrong: ["$5 \\cdot 4 \\cdot 3 = 60$"],
+            no: ["That is how much the box holds. Add the areas of the faces."],
+          },
+          {
+            say: "Each face has a twin",
+            show: "$2 \\cdot 47 = 94$",
+            wrong: ["$6 \\cdot 47 = 282$"],
+            no: ["The 47 already covers three faces. Only their three twins are missing."],
+          },
+        ],
+        why: "The top matches the bottom, the front matches the back, and the left matches the right.",
+      },
+      {
+        do: "work",
+        say: "Know the volume? Find a **length** first. Then cover the faces.",
+        text: "A cube has a volume of 64. What is its surface area?",
+        lines: [
+          {
+            say: "One edge",
+            show: "$\\sqrt[3]{64} = 4$",
+            wrong: ["$\\sqrt{64} = 8$"],
+            no: ["The volume is edge times edge times edge, so take the cube root."],
+          },
+          {
+            say: "One face",
+            show: "$4^2 = 16$",
+            wrong: ["$4 \\cdot 3 = 12$"],
+            no: ["A face is a square: 4 times 4."],
+          },
+          {
+            say: "All the faces",
+            show: "$6 \\cdot 16 = 96$",
+            wrong: ["$4 \\cdot 16 = 64$"],
+            no: ["Count the top and the bottom too. A cube has 6 faces."],
+          },
+        ],
+        why: "6 equal faces of 16 make 96.",
+      },
+    ],
+  },
 ];
 
 export default parts;

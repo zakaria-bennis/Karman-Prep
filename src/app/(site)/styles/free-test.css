@@ -1,12 +1,9 @@
-/* The free practice test page (components/site/free-test). The question looks as the quiz does, since the
-   quiz opens from it: the same two panes of glass, the same rows for the answers. */
+/* The free practice test page (components/site/free-test): the two tests on two cards of glass, then what is
+   in the test, a sample report, and what to know. */
 .ks .fpt {
   --ft-soft: #4b4552;
   --ft-pane: rgb(255 251 244 / 0.8);
   --ft-tray: rgb(29 26 34 / 0.06);
-  --ft-wash: rgb(255 255 255 / 0.34);
-  --ft-right: #0b6b43;
-  --ft-wrong: #a3231c;
   --ink: #1d1a22;
   color: var(--ink);
 }
@@ -14,9 +11,6 @@
   --ft-soft: #d3cddb;
   --ft-pane: rgb(18 20 42 / 0.72);
   --ft-tray: rgb(255 255 255 / 0.09);
-  --ft-wash: rgb(255 250 243 / 0.07);
-  --ft-right: #7fe0b0;
-  --ft-wrong: #ffaaa2;
   --ink: #f3eee6;
 }
 .ks .fpt > :not(.mist) {
@@ -51,9 +45,6 @@
   line-height: 1.08;
   text-align: center;
 }
-.ks .fpt-open h1 span {
-  display: block;
-}
 .ks .fpt .fpt-link {
   display: inline-flex;
   align-items: center;
@@ -66,137 +57,88 @@
   justify-content: center;
 }
 
-/* the question */
-.ks .ftq {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
-  gap: 14px;
-  width: 100%;
-}
-.ks .ftq-p {
-  padding: 26px 28px;
-  text-align: left;
-}
-.ks .ftq-fig {
-  display: grid;
-  place-items: center;
-}
-.ks .ftq table {
-  width: min(340px, 100%);
-  border-collapse: separate;
-  border-spacing: 0;
-  overflow: hidden;
-  border: 1.5px solid color-mix(in srgb, var(--ink) 62%, transparent);
-  border-radius: 12px;
-  font-variant-numeric: lining-nums tabular-nums;
-}
-.ks .ftq :is(th, td) {
-  height: 52px;
-  padding: 0 14px;
-  font-size: 19px;
+/* the two tests: a picture over the words, and beside them on a phone, so both are on the first screen.
+   The whole card is its button's link */
+.ks .fpt .fpt-lede {
+  max-width: 40em;
+  margin-top: calc(-0.4 * clamp(14px, 3svh, 32px));
+  font-size: clamp(17px, 1.45vw, 20px);
   font-weight: 500;
+  line-height: 1.45;
   text-align: center;
+  text-wrap: balance;
 }
-.ks .ftq tbody td {
-  border-top: 1.5px solid color-mix(in srgb, var(--ink) 40%, transparent);
-}
-.ks .ftq :is(th, td) + :is(th, td) {
-  border-left: 1.5px solid color-mix(in srgb, var(--ink) 40%, transparent);
-}
-.ks .ftm {
-  font-family: KaTeX_Main, "STIX Two Text", "Times New Roman", serif;
-  font-size: 1.08em;
-  white-space: nowrap;
-}
-.ks .ftm i {
-  font-family: KaTeX_Math, "STIX Two Text", "Times New Roman", serif;
-  font-style: italic;
-}
-.ks .ftq-no {
-  display: inline-grid;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  border-radius: 8px;
-  background: var(--ink);
-  color: #fffaf3;
-  font-size: 17px;
-  font-weight: 750;
-}
-.ks[data-mode="dark"] .ftq-no {
-  color: #17151c;
-}
-.ks .ftq-stem {
-  max-width: none;
-  margin: 14px 0 18px;
-  font-size: 18px;
-  font-weight: 500;
-  line-height: 1.55;
-}
-.ks .ftq ol {
+.ks .ftc-two {
   display: grid;
-  gap: 10px;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+  width: min(880px, 100%);
 }
-.ks .ftq ol button {
-  display: flex;
-  align-items: center;
-  gap: 16px;
+.ks .ftc {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  padding: 10px;
+  text-align: center;
+  transition: translate 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.ks .ftc img {
+  display: block;
   width: 100%;
-  min-height: 56px;
-  padding: 8px 16px;
-  border: 1.5px solid color-mix(in srgb, var(--ink) 38%, transparent);
+  height: clamp(130px, 30svh, 270px);
   border-radius: 16px;
-  background: var(--ft-wash);
-  font-size: 19px;
-  text-align: left;
-  transition:
-    scale 120ms ease-out,
-    border-color 160ms ease-out,
-    background-color 160ms ease-out;
+  object-fit: cover;
 }
-.ks .ftq ol button > i {
+.ks .ftc > div {
   display: grid;
-  flex: none;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border: 1.5px solid color-mix(in srgb, var(--ink) 55%, transparent);
-  border-radius: 50%;
-  font-size: 14px;
-  font-style: normal;
+  grid-template-rows: auto 1fr auto;
+  gap: 6px;
+  padding: 18px 14px 14px;
+}
+.ks .ftc h2 {
+  max-width: none;
+  font-size: clamp(25px, 2.1vw, 30px);
+  line-height: 1.1;
+}
+.ks .ftc p {
+  display: grid;
+  gap: 2px;
+  align-content: start;
+  font-size: 16.5px;
+  font-weight: 500;
+  line-height: 1.4;
+  text-wrap: balance;
+}
+.ks .ftc p b {
   font-weight: 700;
 }
-.ks .ftq ol button:active {
-  scale: 0.985;
+.ks .ftc .fpt-go {
+  margin-top: 10px;
 }
-.ks .ftq ol button[data-on] {
-  border-color: var(--ink);
-  background: color-mix(in srgb, var(--ink) 14%, transparent);
+.ks.lit .ftc .btn {
+  position: static;
+  min-height: 56px;
 }
-.ks .ftq ol button[data-mark="right"] {
-  border-color: var(--ft-right);
-  background: color-mix(in srgb, var(--ft-right) 18%, transparent);
+.ks .ftc .btn::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 24px;
 }
-.ks .ftq ol button[data-mark="wrong"] {
-  border-color: var(--ft-wrong);
-  background: color-mix(in srgb, var(--ft-wrong) 18%, transparent);
+.ks.lit .ftc .btn .go {
+  color: inherit;
+}
+/* the second choice is quieter: the yellow button is the test itself */
+.ks.lit .ftc .btn[data-second],
+.ks.lit[data-mode="dark"] .ftc .btn[data-second] {
+  background: color-mix(in srgb, var(--ink) 13%, transparent);
+  color: var(--ink);
+  box-shadow: none;
 }
 @media (hover: hover) and (pointer: fine) {
-  .ks .ftq ol button:not([data-mark]):hover {
-    border-color: var(--ink);
+  .ks .ftc:hover {
+    translate: 0 -3px;
   }
-}
-.ks .ftq-again {
-  min-height: 44px;
-  margin-top: 10px;
-  font-weight: 650;
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-.ks .ftq-failed {
-  margin-top: 12px;
-  font-weight: 600;
-  color: var(--ft-wrong);
 }
 
 /* the sections under it */
@@ -393,19 +335,9 @@
 }
 
 @media (max-width: 900px) {
-  .ks .ftq,
   .ks .fpt-side,
   .ks .ftp {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .ks .ftq {
-    gap: 8px;
-  }
-  .ks .ftq-p {
-    padding: 18px;
-  }
-  .ks .ftq :is(th, td) {
-    height: 42px;
   }
   .ks .ftp-rest {
     max-width: none;
@@ -418,6 +350,60 @@
   .ks .ftk {
     grid-template-columns: minmax(0, 1fr);
     padding: 24px;
+  }
+}
+@media (max-width: 640px) {
+  .ks .fpt-open {
+    gap: 16px;
+  }
+  .ks .fpt-open h1 {
+    font-size: 31px;
+  }
+  .ks .ftc-two {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .ks .ftc {
+    grid-template: 1fr / 112px minmax(0, 1fr);
+    padding: 8px;
+    text-align: left;
+  }
+  .ks .ftc img {
+    height: 100%;
+    min-height: 132px;
+  }
+  .ks .ftc > div {
+    padding: 8px 6px 6px 14px;
+  }
+  .ks .ftc h2 {
+    font-size: 22px;
+  }
+  .ks .ftc p {
+    font-size: 15px;
+    text-wrap: balance;
+  }
+  .ks .ftc .fpt-go {
+    margin-top: 6px;
+  }
+  .ks.lit .ftc .btn {
+    justify-content: center;
+    width: 100%;
+    min-height: 46px;
+    padding-inline: 10px;
+    font-size: 16px;
+    white-space: nowrap;
+  }
+  .ks.lit .ftc .btn .go {
+    display: none;
+  }
+}
+/* the smallest phones: both tests still whole on the first screen (the questions answer the rest below) */
+@media (max-width: 640px) and (max-height: 600px) {
+  .ks .ftc p span {
+    display: none;
+  }
+  .ks .ftc img {
+    min-height: 112px;
   }
 }
 @media (max-width: 560px) {
@@ -445,33 +431,9 @@
   .ks .fpt-open h1 {
     font-size: 42px;
   }
-  .ks .ftq-p {
-    padding: 16px 24px;
-  }
-  .ks .ftq-stem {
-    margin: 8px 0 10px;
-    font-size: 17px;
-    line-height: 1.45;
-  }
-  .ks .ftq ol {
-    gap: 7px;
-  }
-  .ks .ftq ol button {
-    min-height: 46px;
-    padding: 4px 14px;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ks .ftq ol button {
+  .ks .ftc {
     transition: none;
   }
-}
-
-/* while the quiz is open the page steps aside and only the valley stays behind it (FreeQuiz.tsx) */
-html[data-free-quiz] {
-  overflow: hidden;
-}
-html[data-free-quiz] .ks > :not([data-backdrop]),
-html[data-free-quiz] :is(.consent-choice, .kc) {
-  visibility: hidden !important;
 }

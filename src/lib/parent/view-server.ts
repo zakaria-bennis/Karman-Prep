@@ -43,6 +43,7 @@ import { payPath, payToken } from "@/lib/checkout/pay-link";
 import { offersPro } from "@/lib/portal/locks";
 import { dayView, type DayView } from "./today";
 import { LEVEL_NAMES, TOP_LEVEL, clampLevel72 } from "@/lib/play/mastery";
+import { maybeExamName } from "@/lib/exams/placement";
 import { SKILLS72 } from "@/lib/skills/ids72";
 import { proficientEachDay, raised } from "@/lib/skills/moves";
 import { readMoves } from "@/lib/skills/moves-server";
@@ -199,6 +200,7 @@ async function loadChild(
     quiet(readMoves(db, child.clerkId), [], "level moves", lost("raised")),
   ]);
   if (data.unread?.includes("progress")) failed.add("progress");
+  if (data.proGuarantee?.workUnread) failed.add("guarantee");
   const official = isPromisePlan(data.planId as PlanId)
     ? await quiet(loadOfficialStart(db, child.clerkId), UNKNOWN_START, "official start")
     : NO_START;
@@ -303,7 +305,7 @@ async function loadChild(
     proficient: proficientEachDay(moves, proficientNow, today, s.days + 1),
     working: working.map((name) => ({ name, means: MEANS.get(name) ?? "" })),
     exam: data.homework?.plan?.examDue
-      ? { due: data.homework.plan.examDue, number: data.homework.plan.examNumber }
+      ? { due: data.homework.plan.examDue, name: maybeExamName(data.homework.plan.examForm) }
       : null,
     look: { face: data.rewards.face, outfit: data.rewards.outfit },
     upcoming,

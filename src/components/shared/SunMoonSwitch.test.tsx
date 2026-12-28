@@ -23,3 +23,11 @@ it("stands still when motion is reduced, by the device or in Settings", () => {
   );
   expect(css).toMatch(/\[data-kp-still\]\) [^{]*\{\s*transition: none !important;/);
 });
+
+it("keeps its glass over the page under a pointer: no filter goes round the lens", () => {
+  // a filter on a box cuts the backdrop-filter inside it off from the page behind
+  const css = readFileSync("src/components/shared/sunMoonSwitch.module.css", "utf8");
+  for (const [, selector] of css.matchAll(/([^{}]+)\{[^{}]*[^-]filter:/g))
+    expect(selector).not.toMatch(/\.(knob|switch)\s*$/);
+  expect(css).toMatch(/\.lens \{\s*-webkit-backdrop-filter/);
+});

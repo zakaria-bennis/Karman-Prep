@@ -1,6 +1,6 @@
 /*
  * Pacing in the exam debrief (founder, 2026-11-22 round 2): each question marked too fast, on pace or too
- * slow against the time a question of its kind takes. Expected time is per skill (the 72) and longer for
+ * slow against the time a question of its kind takes. Expected time is per skill and longer for
  * harder questions. It starts from the seeds below (a module's average is 71 seconds a question in Reading
  * and Writing and 95 in Math) and is learned from real students: once 30 answers on a skill and difficulty
  * band are in, their median replaces the seed (exam_pace_norms, written after each finished exam). Pure.
@@ -31,6 +31,12 @@ const SKILL_SECONDS: Record<string, number> = {
   "m-percentages": 80,
   "m-ratios-and-proportions": 80,
   "m-units-and-conversions": 80,
+  // reading one number off a model, or one value off a graph, is quicker than its domain's average
+  "m-meaning-linear": 60,
+  "m-meaning-nonlinear": 70,
+  "m-function-graphs": 70,
+  "m-rearranging-formulas": 75,
+  "m-absolute-value": 80,
 };
 
 export type Band = "easy" | "medium" | "hard";

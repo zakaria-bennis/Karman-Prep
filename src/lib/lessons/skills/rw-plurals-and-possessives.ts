@@ -2,12 +2,12 @@ import type { Lesson } from "../types";
 
 const lesson: Lesson = {
   id: "rw-plurals-and-possessives",
-  spot: "The choices are the same word with the apostrophe in different places, or with no apostrophe at all.",
+  spot: "The choices are the same word with the apostrophe in different places or with no apostrophe, or a set such as its and it's, or their, they're and there.",
   rules: [
     "More than one: farmers",
     "One owner: farmer's",
     "Many owners: farmers'",
-    "its = belonging to it; it's = it is",
+    "Owns: its, their, whose. Two words: it's, they're, who's",
   ],
   figure: {
     kind: "words",
@@ -124,15 +124,12 @@ const lesson: Lesson = {
       subject: "reading",
     },
     {
-      text: "In which sentence does the blank need an apostrophe after the s, as in owners'?",
-      choices: [
-        "The ______ of the three shops met to plan a street fair.",
-        "All three ______ shops will stay open late for the street fair.",
-        "Only one ______ shop will sell lemonade at the street fair.",
-        "The three ______ agreed to close early on the day of the street fair.",
-      ],
-      right: 1,
-      why: "Look for an owned thing, then count the owners. In the sentence about all three shops, the shops belong to three owners, so it needs owners'. In the sentence about one shop, there is a single owner, so it needs owner's; owners' there is the **Wrong number of owners** trap. In the other two sentences, the word after the blank is of or agreed, so nothing is owned and the plain plural owners fits.",
+      passage:
+        "The two robots that clean the museum's floors at night never bump into a statue. Cameras on ______ sides show the robots every object in the room, even in the dark.",
+      text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
+      choices: ["their", "they're", "theirs", "there"],
+      right: 0,
+      why: "Look at the word after the blank: sides. The sides belong to the robots, so the blank needs the word that owns, their. Say they're in full: cameras on they are sides. That makes no sense. There names a place. Theirs also shows an owner, but no noun can follow theirs, and here the noun sides comes next.",
       subject: "reading",
     },
     {

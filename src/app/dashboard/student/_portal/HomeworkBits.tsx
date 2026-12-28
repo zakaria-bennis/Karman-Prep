@@ -21,7 +21,7 @@ import { usePortalData } from "./portalData";
 import type { Begun } from "@/lib/portal/begun";
 import type { RealWork } from "@/lib/portal/homework";
 import { openTrialOffer } from "./trial/offerStore";
-import { fullLengthTest } from "@/lib/student/quiz-routes";
+import { FULL_LENGTH_TESTS } from "@/lib/student/quiz-routes";
 import { about } from "@/lib/study-plan/summary";
 
 /** A piece of work: tinted glass on the pane, the sort's picture, its name and how much, and a
@@ -280,7 +280,7 @@ export function ExamBanner({
   opens,
   closes,
   now,
-  number,
+  name: [name, short],
   open: forced,
   due,
   character,
@@ -293,8 +293,8 @@ export function ExamBanner({
   opens: number;
   /** The end of the exam's week. */
   closes: number;
-  /** Which of the nine weekly exams it is. */
-  number: number;
+  /** Which exam it is: its name, and its name where there is little room. */
+  name: readonly [string, string];
   now: number;
   open: boolean;
 }) {
@@ -339,8 +339,8 @@ export function ExamBanner({
       {/* a phone has room for the short name only */}
       <div className={styles.examWords}>
         <h2>
-          <span className={styles.long}>Full-length exam</span>
-          <span className={styles.short}>Exam</span> {number}
+          <span className={styles.long}>{name}</span>
+          <span className={styles.short}>{short}</span>
         </h2>
         {early && <ExamDue due={due} now={now} />}
       </div>
@@ -350,7 +350,7 @@ export function ExamBanner({
           type="button"
           className={`${kit.quiet} ${styles.early}`}
           onClick={() => {
-            if (real) window.location.assign(fullLengthTest(number).path);
+            if (real) window.location.assign(FULL_LENGTH_TESTS.path);
           }}
         >
           Start anyway
@@ -364,8 +364,7 @@ export function ExamBanner({
             type="button"
             className={kit.go}
             onClick={() => {
-              // a real student goes to the week's form; the four forms take turns
-              if (real) window.location.assign(fullLengthTest(((number - 1) % 4) + 1).path);
+              if (real) window.location.assign(FULL_LENGTH_TESTS.path);
             }}
           >
             Start exam

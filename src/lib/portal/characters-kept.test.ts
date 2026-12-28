@@ -46,7 +46,14 @@ const has = async (face: string, now = "fox") =>
 
 beforeEach(() => {
   kept.asked = [];
-  kept.tables = { student_skill72_levels: gold(3), portal_rewards: [], quiz_runs: [] };
+  const none = { diagnostic_results: [], lesson_progress: [], study_plans: null };
+  const lists = { study_plan_days: [], student_notes: [], tutor_own_sessions: [] };
+  kept.tables = {
+    users: [{ clerk_id: ME, goal_sat_score: null, ...none, ...lists }],
+    student_skill72_levels: gold(3),
+    portal_rewards: [],
+    quiz_runs: [],
+  };
   kept.db = memorySupabase(kept.tables, {
     rpc: {
       // as the database does it (20261226064218_characters_kept.sql): it can only add
@@ -96,7 +103,7 @@ describe("an unlocked character", () => {
   });
 });
 
-describe("the challenges only the portal's own student is read for", () => {
+describe("the challenges nothing else on the portal counts", () => {
   const day = (d: number, right: number) => ({
     id: `d${d}`,
     student_id: ME,
@@ -138,10 +145,6 @@ describe("the challenges only the portal's own student is read for", () => {
     });
     await keepMet(ME, await load());
     expect(kept.asked[0].p_faces).toEqual(["deer", "otter", "lynx"]);
-  });
-
-  it("are none in a parent's view, which writes nothing either", async () => {
-    expect((await load(false)).challenges.dailyRow).toBe(0);
   });
 });
 

@@ -13,7 +13,7 @@ vi.mock("@/components/learn/quiz-shell/QuizShell", () => ({
   QuizShell: (p: {
     onSelectAnswer(id: string, a: string): void;
     onExit(): void;
-    onFinish(): void;
+    onFinish(reason?: "time"): void;
     onSignals(s: { items: object[] }): void;
     exiting?: boolean;
   }) => (
@@ -26,6 +26,9 @@ vi.mock("@/components/learn/quiz-shell/QuizShell", () => ({
       </button>
       <button type="button" onClick={() => p.onFinish()}>
         submit
+      </button>
+      <button type="button" onClick={() => p.onFinish("time")}>
+        time runs out
       </button>
       <button type="button" onClick={() => p.onSignals({ items: [SIGNALS] })}>
         signals
@@ -61,7 +64,8 @@ const view = {
 
 const show = (
   onSave: (a: { questionId: string; answer: string | null }[]) => Promise<void>,
-  onSubmit = vi.fn()
+  onSubmit = vi.fn(),
+  onClockMoved = vi.fn(async () => undefined)
 ) =>
   render(
     <ExamModule
@@ -70,6 +74,7 @@ const show = (
       serverNow={new Date().toISOString()}
       onSave={onSave}
       onSubmit={onSubmit}
+      onClockMoved={onClockMoved}
     />
   );
 const tick = () => act(async () => void (await vi.advanceTimersByTimeAsync(15_000)));
@@ -206,6 +211,7 @@ describe("the exam's autosave", () => {
       serverNow: new Date().toISOString(),
       onSave,
       onSubmit,
+      onClockMoved: async () => undefined,
     };
     const savedA = () => ({
       [QID]: { answer: "A", seconds: 5, changes: 1, flagged: false },
@@ -253,6 +259,7 @@ describe("a reload when another device was used (reliability A9)", () => {
         }
         onSave={onSave}
         onSubmit={vi.fn()}
+        onClockMoved={vi.fn()}
       />
     );
     return onSave;
@@ -286,6 +293,7 @@ describe("a reload when another device was used (reliability A9)", () => {
         module={view}
         onSave={onSave}
         onSubmit={vi.fn()}
+        onClockMoved={vi.fn()}
       />
     );
     fireEvent.click(screen.getByText("pick"));
@@ -293,5 +301,134 @@ describe("a reload when another device was used (reliability A9)", () => {
     expect(onSave.mock.calls[0][0]).toEqual([
       expect.objectContaining({ answer: "B", answeredAt: "2026-12-12T15:12:00.000Z" }),
     ]);
+  });
+});
+
+describe("a submit that does not get through", () => {
+  const KEY = `${SITTING}:rw1`;
+  const wait = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
+  const kept = () => {
+    saveWorkspaces(KEY, { [QID]: { ...emptyWorkspace(), answer: "B" } });
+  };
+
+  it("at the end of the time it is sent again until it arrives, with the same answers", async () => {
+    const onSubmit = vi
+      .fn()
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValue(undefined);
+    show(vi.fn().mockResolvedValue(undefined), onSubmit);
+    fireEvent.click(screen.getByText("pick"));
+    kept();
+    fireEvent.click(screen.getByText("time runs out"));
+    await flush();
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    // the answers stay with this tab, and the module stays covered: nothing can be changed now
+    expect(loadWorkspaces(KEY)[QID]?.answer).toBe("B");
+    expect(screen.getByRole("status").textContent).toBe("Saving your answers…");
+    await wait(5_000);
+    await wait(5_000);
+    expect(onSubmit).toHaveBeenCalledTimes(3);
+    expect(onSubmit.mock.calls[2][0]).toEqual([
+      expect.objectContaining({ questionId: QID, answer: "B" }),
+    ]);
+    expect(screen.queryByRole("status")).toBeNull();
+    await wait(30_000);
+    expect(onSubmit).toHaveBeenCalledTimes(3);
+  });
+
+  it("the time running out during a submit that then fails sends it again too", async () => {
+    let fail!: (e: Error) => void;
+    const onSubmit = vi
+      .fn()
+      .mockImplementationOnce(() => new Promise((_, no) => (fail = no)))
+      .mockResolvedValue(undefined);
+    show(vi.fn().mockResolvedValue(undefined), onSubmit);
+    fireEvent.click(screen.getByText("submit"));
+    await flush();
+    fireEvent.click(screen.getByText("time runs out"));
+    await act(async () => fail(new Error("offline")));
+    await wait(5_000);
+    expect(onSubmit).toHaveBeenCalledTimes(2);
+  });
+
+  it("before the time is up it gives the screen back, with the answers still kept", async () => {
+    const onSubmit = vi.fn().mockRejectedValue(new Error("offline"));
+    show(vi.fn().mockResolvedValue(undefined), onSubmit);
+    kept();
+    fireEvent.click(screen.getByText("submit"));
+    await wait(20_000);
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(loadWorkspaces(KEY)[QID]?.answer).toBe("B");
+  });
+
+  it("stops once the module has left the screen", async () => {
+    const onSubmit = vi.fn().mockRejectedValue(new Error("offline"));
+    const shown = show(vi.fn(), onSubmit);
+    fireEvent.click(screen.getByText("time runs out"));
+    await flush();
+    shown.unmount();
+    await wait(30_000);
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("the device's clock set during a module", () => {
+  const seconds = (n: number) =>
+    act(async () => void (await vi.advanceTimersByTimeAsync(n * 1000)));
+
+  it("asks the server for its clock again, once for each time it is set", async () => {
+    const onClockMoved = vi.fn(async () => undefined);
+    show(vi.fn().mockResolvedValue(undefined), vi.fn(), onClockMoved);
+    await seconds(60);
+    expect(onClockMoved).not.toHaveBeenCalled();
+    vi.setSystemTime(Date.now() - 1_800_000);
+    await seconds(1);
+    expect(onClockMoved).toHaveBeenCalledTimes(1);
+  });
+
+  it("set back, an answer changed after it still counts as the later one", async () => {
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    const start = Date.now();
+    vi.setSystemTime(start);
+    const saved = new Date(start - 1000).toISOString();
+    render(
+      <ExamModule
+        sittingId={SITTING}
+        module={
+          {
+            ...(view as object),
+            saved: {
+              [QID]: { answer: "A", seconds: 5, changes: 1, flagged: false, answeredAt: saved },
+            },
+          } as never
+        }
+        serverNow={new Date(start).toISOString()}
+        onSave={onSave}
+        onSubmit={vi.fn()}
+        onClockMoved={vi.fn(async () => undefined)}
+      />
+    );
+    vi.setSystemTime(start - 1_800_000);
+    fireEvent.click(screen.getByText("pick"));
+    await tick();
+    const at = onSave.mock.calls[0][0][0].answeredAt as string;
+    expect(Date.parse(at)).toBeGreaterThan(Date.parse(saved));
+  });
+
+  it("0:00 while the server still has time gives the module back, its answers kept", async () => {
+    const onSubmit = vi.fn().mockResolvedValue("open");
+    show(vi.fn().mockResolvedValue(undefined), onSubmit);
+    saveWorkspaces(`${SITTING}:rw1`, { [QID]: { ...emptyWorkspace(), answer: "B" } });
+    fireEvent.click(screen.getByText("time runs out"));
+    await seconds(20);
+    expect(onSubmit).toHaveBeenCalledExactlyOnceWith(expect.anything(), true);
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(loadWorkspaces(`${SITTING}:rw1`)[QID]?.answer).toBe("B");
+    // Submit pressed by the student says so
+    fireEvent.click(screen.getByText("submit"));
+    await flush();
+    expect(onSubmit).toHaveBeenLastCalledWith(expect.anything(), false);
   });
 });

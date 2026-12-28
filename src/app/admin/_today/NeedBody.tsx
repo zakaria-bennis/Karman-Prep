@@ -8,7 +8,6 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Say } from "@/app/dashboard/student/_portal/settingsControls";
 import { kit } from "@/components/portal-kit/kit";
 import type { Fact, Need } from "@/lib/admin/portal/needs-types";
-import { PRO_GUARANTEE } from "@/lib/marketing/offer";
 import { formatPhone } from "@/lib/marketing/lead-rules";
 import { op, useLeave } from "../_portal/opens";
 import ui from "../_portal/admin.module.css";
@@ -331,7 +330,7 @@ function ClaimBody({ need, onGone }: { need: Of<"claim">; onGone: Done }) {
 }
 
 function ProBody({ need }: { need: Of<"pro"> }) {
-  // the refund is read from Stripe, so it is asked for only once the row is opened
+  // read again once the row is opened: another admin may have decided it
   const [claim, setClaim] = useState<ProClaimToDecide | null | "reading">("reading");
   useEffect(() => {
     let on = true;
@@ -349,13 +348,7 @@ function ProBody({ need }: { need: Of<"pro"> }) {
       {claim === "reading" ? (
         <div className={op.wait} role="status" aria-label="Loading" />
       ) : claim ? (
-        <ProClaimDecision
-          id={claim.id}
-          who={claim.who}
-          remedy={claim.remedy}
-          months={PRO_GUARANTEE.freeProMonths}
-          auto={claim.auto}
-        />
+        <ProClaimDecision id={claim.id} who={claim.who} />
       ) : (
         <Say tone="problem">
           This claim didn&rsquo;t load. <Link href={need.page}>Open it in Claims</Link>.

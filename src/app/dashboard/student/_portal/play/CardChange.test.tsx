@@ -17,7 +17,7 @@ const { CardChange } = await import("./CardChange");
 
 const done = vi.fn();
 const UP: Move = { skill: "Percentages", from: 1, to: 2 };
-const DOWN: Move = { skill: "Radians", from: 3, to: 2 };
+const DOWN: Move = { skill: "Probability", from: 3, to: 2 };
 const show = (moves: Move[]) => render(<CardChange moves={moves} after={1} onDone={done} />);
 const open = () => act(async () => void (await vi.advanceTimersByTimeAsync(1100)));
 /** The name under the one card on the screen, and the pictures it turns between. */
@@ -40,9 +40,9 @@ afterEach(() => {
 it("shows one card at a time, the ones that dropped first", async () => {
   const { container } = show([UP, DOWN]);
   await open();
-  expect(name(container)?.textContent).toBe("Radians");
+  expect(name(container)?.textContent).toBe("Probability");
   expect(pictures(container)).toHaveLength(2);
-  expect(pictures(container)[0]).toMatch(/radian.*-3\.webp/);
+  expect(pictures(container)[0]).toMatch(/probability.*-3\.webp/);
   fireEvent.click(screen.getByRole("dialog"));
   expect(pictures(container)).toHaveLength(2);
   expect(pictures(container)[0]).toMatch(/percent.*-1\.webp/);
@@ -57,13 +57,13 @@ it("turns the skill's name from the old metal to the new with the card, and neve
   expect(b.style.getPropertyValue("--turned")).not.toBe("100%");
   await run(2);
   expect(b.style.getPropertyValue("--turned")).toBe("100%");
-  expect(container.querySelector("[aria-hidden]")?.textContent).toBe("Radians");
+  expect(container.querySelector("[aria-hidden]")?.textContent).toBe("Probability");
 });
 
 it("tells a screen reader which way each went, and how to win a level back", () => {
   show([UP, DOWN]);
   expect(screen.getAllByRole("listitem", { hidden: true }).map((li) => li.textContent)).toEqual([
-    "Radians: down to Silver. 5 right in a row in a set brings Gold back.",
+    "Probability: down to Silver. 5 right in a row in a set brings Gold back.",
     "Percentages: up to Silver.",
   ]);
 });

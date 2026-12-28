@@ -10,17 +10,19 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState, useTransition } from "react";
 import ScoreReportUpload from "@/components/score-report/ScoreReportUpload";
+import { PRO_GUARANTEE as P } from "@/lib/marketing/offer";
 import { actionSendProClaim } from "@/lib/pro-guarantee/actions";
-import type { Item, Remedy, Standing } from "@/lib/pro-guarantee/rules";
+import type { Item, Standing } from "@/lib/pro-guarantee/rules";
 import type { ProGuaranteeView } from "@/lib/pro-guarantee/store";
-import { PRO_WORDS as W, sayDay } from "@/lib/pro-guarantee/words";
+import { PRO_EARLIER_CLAIM as EARLIER, PRO_WORDS as W, sayDay } from "@/lib/pro-guarantee/words";
+import DidntLoad from "./DidntLoad";
 import { GuaranteeAd } from "./GuaranteeAds";
 import { adStart } from "./guaranteeAdScore";
 import { GuaranteeRings } from "./GuaranteeLooks";
 import { usePortalData } from "./portalData";
 import { sellsGuarantee } from "./settingsFolders";
 import { designSatDates } from "./settingsStore";
-import { Group, Pick, Row, Say } from "./settingsControls";
+import { Group, Row, Say } from "./settingsControls";
 import kit from "@/components/portal-kit/kit.module.css";
 import styles from "./guarantee.module.css";
 
@@ -40,7 +42,11 @@ const WORKING: Standing = {
   daysLeft: 43,
   satBy: null,
   proEndedDay: null,
-  items: [item("pro", 47, 90), item("daily", 41, 60), item("exams", 5, 8)],
+  items: [
+    item("pro", 47, P.windowDays),
+    item("daily", 41, P.dailyTenDays),
+    item("exams", 5, P.fullExams),
+  ],
   claim: null,
 };
 const STAND_INS: Record<string, ProGuaranteeView> = {
@@ -57,7 +63,11 @@ const STAND_INS: Record<string, ProGuaranteeView> = {
       ...WORKING,
       phase: "ready",
       daysLeft: 0,
-      items: [item("pro", 90, 90), item("daily", 60, 60), item("exams", 8, 8)],
+      items: [
+        item("pro", P.windowDays, P.windowDays),
+        item("daily", P.dailyTenDays, P.dailyTenDays),
+        item("exams", P.fullExams, P.fullExams),
+      ],
     },
     finalReport: { id: "stand-in", total: 1230, testDate: "2027-05-01" },
     finalWhy: null,
@@ -70,7 +80,6 @@ const fill = (text: string, values: Record<string, string | number>) =>
 function Claim({ view, real }: { view: ProGuaranteeView; real: boolean }) {
   const router = useRouter();
   const s = view.standing;
-  const [remedy, setRemedy] = useState<Remedy | null>(null);
   const [problem, setProblem] = useState("");
   const [sent, setSent] = useState(false);
   const [busy, go] = useTransition();
@@ -82,9 +91,9 @@ function Claim({ view, real }: { view: ProGuaranteeView; real: boolean }) {
         ? W.claim.submitted
         : claim.status === "refused"
           ? fill(W.claim.refused, { reason: claim.reason ?? "" })
-          : claim.remedy === "refund"
-            ? W.claim.paidRefund
-            : W.claim.paidMonths;
+          : s.earlier
+            ? EARLIER.paid[claim.remedy ?? "pro-months"]
+            : W.claim.paid;
     return (
       <Group title={W.claim.title}>
         <Say tone={claim?.status === "refused" ? "problem" : "done"}>{text}</Say>
@@ -112,35 +121,16 @@ function Claim({ view, real }: { view: ProGuaranteeView; real: boolean }) {
       {report && view.finalWhy && <Say>{W.why[view.finalWhy]}</Say>}
       {owed && (
         <div className={styles.block}>
-          <p className={styles.note}>{W.claim.owed}</p>
-          <Pick<Remedy>
-            label={W.claim.title}
-            value={remedy}
-            onChange={(v) => setRemedy(v)}
-            options={[
-              {
-                value: "refund",
-                label: W.claim.refund,
-                extra: <small>{W.claim.refundNote}</small>,
-              },
-              {
-                value: "pro-months",
-                label: W.claim.months,
-                extra: <small>{W.claim.monthsNote}</small>,
-              },
-            ]}
-          />
+          <p className={styles.note}>{s.earlier ? EARLIER.owed : W.claim.owed}</p>
           <button
             type="button"
             className={`${kit.go} ${styles.send}`}
-            disabled={!remedy || busy}
+            disabled={busy}
             onClick={() =>
               go(async () => {
                 setProblem("");
                 if (!real) return setSent(true);
-                const r = await actionSendProClaim({ reportId: report.id, remedy }).catch(
-                  () => null
-                );
+                const r = await actionSendProClaim({ reportId: report.id }).catch(() => null);
                 if (r?.ok) {
                   setSent(true);
                   router.refresh();
@@ -168,6 +158,8 @@ export function Guarantee() {
   if (real ? sellsGuarantee(data) : params.get("gstate") === "sell")
     return <GuaranteeAd start={adStart(data)} satDates={real ? data.satDates : designSatDates()} />;
   if (!view) return null;
+  // the counts were not read: said so, never drawn as nothing finished
+  if (view.workUnread) return <DidntLoad />;
   const s = view.standing;
   if (s.phase === "no-start" || s.phase === "review")
     return (

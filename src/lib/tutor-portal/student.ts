@@ -11,6 +11,7 @@ import { between } from "@/lib/portal/progress";
 import type { TutorCaller } from "./access";
 import { ownSessions, writesFromZoom } from "./own-sessions";
 import { loadExamMisses } from "./exam-misses";
+import { finishedSets } from "./finished-sets";
 import { finishedAt } from "./homework-done";
 import { examGlance, startPlan, type PlanItem } from "./brief";
 import { loadFindings } from "./findings-server";
@@ -140,15 +141,7 @@ export async function loadStudentView(
         .order("created_at", { ascending: false })
         .limit(60)
     ),
-    rows<{ scope: string | null; completed_at: string | null }>(
-      d
-        .from("quiz_runs")
-        .select("scope, completed_at")
-        .eq("student_id", clerkId)
-        .like("scope", "set72:%")
-        .not("completed_at", "is", null)
-        .limit(500)
-    ),
+    finishedSets(d, [clerkId]),
     rows<{ body: string; created_at: string }>(
       // an affiliate tutor sees only their own notes, never a Karman tutor's to the parents
       (caller.kind === "affiliate"

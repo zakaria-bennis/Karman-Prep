@@ -3,17 +3,16 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
   KEEP_MS,
-  firstLook,
   forget,
   dayOf,
   loadLocal,
   putBack,
   recall,
   remember,
-  resetFirstLook,
   saveLocal,
   take,
 } from "./resume";
+import { firstLook, resetFirstLook } from "./resumeLook";
 
 const daily = { kind: "daily" } as const;
 const run = { kind: "run", runId: "8d7f0c1e-0000-4000-8000-000000000001", seed: "s" } as const;

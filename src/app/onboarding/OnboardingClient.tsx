@@ -44,7 +44,9 @@ import { ParentPicture, StudentPicture } from "@/components/site/reserve/RolePic
 import { takeOver } from "@/lib/onboarding/from-page";
 import { keepKnown, readKnown } from "@/lib/onboarding/known";
 import { Guide } from "./_steps/Guide";
-import { Options, Progress, ScoreWheel } from "./_steps/Parts";
+import { Options, Progress } from "./_steps/Parts";
+import { ScoreWheel } from "./_steps/ScoreWheel";
+import { StepFrame } from "./_steps/StepFrame";
 import { AccountStep } from "./_steps/AccountStep";
 import { LEVEL_CHECK, useLevelCheckAhead } from "@/components/level-check/ahead";
 import { ReadyStep } from "./_steps/ReadyStep";
@@ -455,48 +457,82 @@ export default function OnboardingClient({
   );
 
   return (
-    <div className="ob">
-      {/* no bars and no Back at the welcome, nor once the plan is on screen */}
-      {at === "hello" || isLast || landing || made ? null : (
-        <Progress
-          total={QUESTIONS.length}
-          at={progressAt}
-          onBack={back}
-          canBack={step > 0 && !parentBusy}
-        />
-      )}
-      <div className="ob-in">
-        {landing ? (
-          <Guide say={FINDER.account.done} />
-        ) : made ? (
-          <ReadyStep />
-        ) : account ? (
-          <AccountStep
-            onSigned={account === LEVEL_CHECK ? () => setMade(true) : undefined}
-            forPlan={account !== LEVEL_CHECK}
+    <StepFrame
+      // no bars and no Back at the welcome, nor once the plan is on screen
+      progress={
+        at === "hello" || isLast || landing || made ? null : (
+          <Progress
             total={QUESTIONS.length}
-            onBack={() => {
-              setDir(-1);
-              setAccount(null);
-            }}
+            at={progressAt}
+            onBack={back}
+            canBack={step > 0 && !parentBusy}
           />
-        ) : (
-          <>
-            {moment ? null : <Guide say={said[at]} />}
-            <form
-              key={at}
-              ref={card}
-              className="rs-start"
-              style={{ "--guide-from": `${dir * 22}px` } as React.CSSProperties}
-              noValidate
-              onSubmit={(e) => {
-                e.preventDefault();
-                next();
-              }}
-            >
-              {moment ? (
-                <Guide say={said[at]} big>
-                  {askWho ? (
+        )
+      }
+    >
+      {landing ? (
+        <Guide say={FINDER.account.done} />
+      ) : made ? (
+        <ReadyStep />
+      ) : account ? (
+        <AccountStep
+          onSigned={account === LEVEL_CHECK ? () => setMade(true) : undefined}
+          forPlan={account !== LEVEL_CHECK}
+          total={QUESTIONS.length}
+          onBack={() => {
+            setDir(-1);
+            setAccount(null);
+          }}
+        />
+      ) : (
+        <>
+          {moment ? null : <Guide say={said[at]} />}
+          <form
+            key={at}
+            ref={card}
+            className="rs-start"
+            style={{ "--guide-from": `${dir * 22}px` } as React.CSSProperties}
+            noValidate
+            onSubmit={(e) => {
+              e.preventDefault();
+              next();
+            }}
+          >
+            {moment ? (
+              <Guide say={said[at]} big>
+                {askWho ? (
+                  <div className="ob-roles" role="radiogroup" aria-label={W.role.headline}>
+                    {(["student", "parent"] as const).map((r) => (
+                      <button
+                        type="button"
+                        role="radio"
+                        aria-checked={lit && role === r}
+                        key={r}
+                        onClick={() => {
+                          if (picking || parentBusy) return;
+                          setRole(r);
+                          setSure(true);
+                          setChose(true);
+                          setBad("");
+                          setPicking(true);
+                          const to = STEPS.indexOf("month");
+                          // the tap is the answer: the first question follows by itself
+                          window.setTimeout(() => (r === "parent" ? beParent(to) : move(to)), 200);
+                        }}
+                      >
+                        {r === "parent" ? <ParentPicture /> : <StudentPicture />}
+                        <b>{W.role[r][0]}</b>
+                        <span>{W.role[r][1]}</span>
+                      </button>
+                    ))}
+                  </div>
+                ) : null}
+              </Guide>
+            ) : (
+              <div className="ob-card rs-start">
+                {at === "role" && (
+                  <>
+                    <h1>{W.role.headline}</h1>
                     <div className="ob-roles" role="radiogroup" aria-label={W.role.headline}>
                       {(["student", "parent"] as const).map((r) => (
                         <button
@@ -504,20 +540,7 @@ export default function OnboardingClient({
                           role="radio"
                           aria-checked={lit && role === r}
                           key={r}
-                          onClick={() => {
-                            if (picking || parentBusy) return;
-                            setRole(r);
-                            setSure(true);
-                            setChose(true);
-                            setBad("");
-                            setPicking(true);
-                            const to = STEPS.indexOf("month");
-                            // the tap is the answer: the first question follows by itself
-                            window.setTimeout(
-                              () => (r === "parent" ? beParent(to) : move(to)),
-                              200
-                            );
-                          }}
+                          onClick={() => pick(() => setRole(r), r === "parent")}
                         >
                           {r === "parent" ? <ParentPicture /> : <StudentPicture />}
                           <b>{W.role[r][0]}</b>
@@ -525,151 +548,128 @@ export default function OnboardingClient({
                         </button>
                       ))}
                     </div>
-                  ) : null}
-                </Guide>
-              ) : (
-                <div className="ob-card rs-start">
-                  {at === "role" && (
-                    <>
-                      <h1>{W.role.headline}</h1>
-                      <div className="ob-roles" role="radiogroup" aria-label={W.role.headline}>
-                        {(["student", "parent"] as const).map((r) => (
-                          <button
-                            type="button"
-                            role="radio"
-                            aria-checked={lit && role === r}
-                            key={r}
-                            onClick={() => pick(() => setRole(r), r === "parent")}
-                          >
-                            {r === "parent" ? <ParentPicture /> : <StudentPicture />}
-                            <b>{W.role[r][0]}</b>
-                            <span>{W.role[r][1]}</span>
-                          </button>
-                        ))}
-                      </div>
-                    </>
-                  )}
-                  {at === "month" && (
-                    <>
-                      <h1>{W.month.headline}</h1>
-                      <Options
-                        row
-                        label={W.month.headline}
-                        options={[...months, [NOT_SURE, W.month.notSure]]}
-                        value={lit ? satDate || null : null}
-                        onChange={(v) => pick(() => setSatDate(v))}
-                      />
-                    </>
-                  )}
-                  {at === "score" && (
-                    <>
-                      <h1>{W.score.headline}</h1>
-                      <ScoreWheel
-                        label={W.score.field}
-                        value={score}
-                        start={1000}
-                        onChange={(v) => {
-                          setScore(v);
-                          // a score chosen on the wheel takes back an earlier "not yet"
-                          if (noScore && v !== score) setNoScore(false);
-                        }}
-                      />
-                      {/* no score yet: a tap is the answer, and the flow moves on (2026-12-21) */}
-                      <button
-                        type="button"
-                        className="ob-skip"
-                        aria-pressed={noScore}
-                        onClick={() => pick(() => setNoScore(true))}
-                      >
-                        {W.score.none}
-                      </button>
-                    </>
-                  )}
-                  {at === "goal" && (
-                    <>
-                      <h1>{W.goal.headline}</h1>
-                      <ScoreWheel
-                        label={W.goal.field}
-                        value={goal}
-                        min={floor}
-                        start={goalStart(noScore || !okScore(score, 400) ? null : Number(score))}
-                        onChange={setGoal}
-                      />
-                    </>
-                  )}
-                  {at === "time" && (
-                    <>
-                      <h1>{W.time.headline}</h1>
-                      <Options
-                        label={W.time.headline}
-                        options={W.time.options}
-                        value={lit ? hours : null}
-                        onChange={(v) => pick(() => setHours(v))}
-                      />
-                    </>
-                  )}
-                  {at === "study" && (
-                    <>
-                      <h1>{W.study.headline}</h1>
-                      <Options
-                        label={W.study.headline}
-                        options={pairs(W.study.options)}
-                        value={lit ? study : null}
-                        onChange={(v) => pick(() => setStudy(v))}
-                      />
-                    </>
-                  )}
-                  {at === "miss" && (
-                    <>
-                      <h1>{W.miss.headline}</h1>
-                      <Options
-                        label={W.miss.headline}
-                        options={pairs(W.miss.options)}
-                        value={lit ? miss : null}
-                        onChange={(v) => pick(() => setMiss(v))}
-                      />
-                    </>
-                  )}
-                  {at === "prior" && (
-                    <>
-                      <h1>{W.prior.headline}</h1>
-                      <Options
-                        label={W.prior.headline}
-                        options={pairs(W.prior.options)}
-                        value={lit ? prior : null}
-                        onChange={(v) => pick(() => setPrior(v))}
-                      />
-                    </>
-                  )}
-                  {isLast && recommendation ? (
-                    <RecommendationStep
-                      recommendation={recommendation}
-                      onContinue={continueTo}
-                      submitting={submitting || ahead.busy}
-                      parent={role === "parent"}
-                      signedIn={signedIn}
-                      call={call}
+                  </>
+                )}
+                {at === "month" && (
+                  <>
+                    <h1>{W.month.headline}</h1>
+                    <Options
+                      row
+                      label={W.month.headline}
+                      options={[...months, [NOT_SURE, W.month.notSure]]}
+                      value={lit ? satDate || null : null}
+                      onChange={(v) => pick(() => setSatDate(v))}
                     />
-                  ) : null}
-                  {bad ? (
-                    <p className="rs-msg" role="alert">
-                      {bad}
-                    </p>
-                  ) : null}
-                  {/* the button is part of the glass, centred under the answer (founder, 2026-11-25). A
+                  </>
+                )}
+                {at === "score" && (
+                  <>
+                    <h1>{W.score.headline}</h1>
+                    <ScoreWheel
+                      label={W.score.field}
+                      value={score}
+                      start={1000}
+                      onChange={(v) => {
+                        setScore(v);
+                        // a score chosen on the wheel takes back an earlier "not yet"
+                        if (noScore && v !== score) setNoScore(false);
+                      }}
+                    />
+                    {/* no score yet: a tap is the answer, and the flow moves on (2026-12-21) */}
+                    <button
+                      type="button"
+                      className="ob-skip"
+                      aria-pressed={noScore}
+                      onClick={() => pick(() => setNoScore(true))}
+                    >
+                      {W.score.none}
+                    </button>
+                  </>
+                )}
+                {at === "goal" && (
+                  <>
+                    <h1>{W.goal.headline}</h1>
+                    <ScoreWheel
+                      label={W.goal.field}
+                      value={goal}
+                      min={floor}
+                      start={goalStart(noScore || !okScore(score, 400) ? null : Number(score))}
+                      onChange={setGoal}
+                    />
+                  </>
+                )}
+                {at === "time" && (
+                  <>
+                    <h1>{W.time.headline}</h1>
+                    <Options
+                      label={W.time.headline}
+                      options={W.time.options}
+                      value={lit ? hours : null}
+                      onChange={(v) => pick(() => setHours(v))}
+                    />
+                  </>
+                )}
+                {at === "study" && (
+                  <>
+                    <h1>{W.study.headline}</h1>
+                    <Options
+                      label={W.study.headline}
+                      options={pairs(W.study.options)}
+                      value={lit ? study : null}
+                      onChange={(v) => pick(() => setStudy(v))}
+                    />
+                  </>
+                )}
+                {at === "miss" && (
+                  <>
+                    <h1>{W.miss.headline}</h1>
+                    <Options
+                      label={W.miss.headline}
+                      options={pairs(W.miss.options)}
+                      value={lit ? miss : null}
+                      onChange={(v) => pick(() => setMiss(v))}
+                    />
+                  </>
+                )}
+                {at === "prior" && (
+                  <>
+                    <h1>{W.prior.headline}</h1>
+                    <Options
+                      label={W.prior.headline}
+                      options={pairs(W.prior.options)}
+                      value={lit ? prior : null}
+                      onChange={(v) => pick(() => setPrior(v))}
+                    />
+                  </>
+                )}
+                {isLast && recommendation ? (
+                  <RecommendationStep
+                    recommendation={recommendation}
+                    onContinue={continueTo}
+                    submitting={submitting || ahead.busy}
+                    parent={role === "parent"}
+                    signedIn={signedIn}
+                    call={call}
+                  />
+                ) : null}
+                {bad ? (
+                  <p className="rs-msg" role="alert">
+                    {bad}
+                  </p>
+                ) : null}
+                {/* the button is part of the glass, centred under the answer (founder, 2026-11-25). A
                   choice never has one: the tap is the answer. It shows there only while the parent
                   account is being made */}
-                  {!isLast && !(CHOICES.includes(at) && !parentBusy) ? (
-                    <div className="ob-go">{go}</div>
-                  ) : null}
-                </div>
-              )}
-              {/* the opening has no card, so its button stands alone under the fox */}
-              {moment && !isLast && !askWho ? <div className="ob-go">{go}</div> : null}
-            </form>
-          </>
-        )}
-      </div>
-    </div>
+                {!isLast && !(CHOICES.includes(at) && !parentBusy) ? (
+                  <div className="ob-go">{go}</div>
+                ) : null}
+              </div>
+            )}
+            {/* the opening has no card, so its button stands alone under the fox */}
+            {moment && !isLast && !askWho ? <div className="ob-go">{go}</div> : null}
+          </form>
+        </>
+      )}
+    </StepFrame>
   );
 }

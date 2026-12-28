@@ -1,7 +1,7 @@
 /*
  * What the characters' challenges ask for and nothing else on the portal counts: time trials, Daily 10s in a row, a
  * whole Daily 10 right, the longest run in Endless mode, missed questions answered again, and days at the top multiplier. Pure;
- * the runs come from challenge-reads.ts, the answers and the multiplier from what the portal reads anyway.
+ * the runs, their answers and the multiplier are what the portal reads anyway (student-rows.ts).
  */
 import { TASK_QUESTIONS } from "@/lib/student/streak";
 

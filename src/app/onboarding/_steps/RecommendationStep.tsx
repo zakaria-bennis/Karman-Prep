@@ -98,8 +98,10 @@ export function RecommendationStep({
           />
         </label>
       ) : null}
-      <p className="ob-also">
-        {W.fits} <b>{plan.name}</b>.{" "}
+      <div className="ob-also">
+        <p>
+          {W.fits} <b>{plan.name}</b>.
+        </p>
         <button
           type="button"
           className="ob-quiet"
@@ -110,8 +112,6 @@ export function RecommendationStep({
         >
           {plan.action}
         </button>
-      </p>
-      <p className="ob-ways">
         <button
           type="button"
           className="ob-quiet"
@@ -136,7 +136,7 @@ export function RecommendationStep({
             {W.call}
           </button>
         )}
-      </p>
+      </div>
       <EveryPlan
         plans={call.plans}
         owned={call.owned}
