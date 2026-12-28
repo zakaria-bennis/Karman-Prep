@@ -225,6 +225,12 @@
   animation: sweep 0.7s var(--out) both;
 }
 
+/* at nothing its round end would still show as a dot */
+.ringFill[data-none] {
+  stroke-linecap: butt;
+  filter: none;
+}
+
 .ring[data-tone="late"] .ringFill {
   stroke: var(--down);
   filter: none;
