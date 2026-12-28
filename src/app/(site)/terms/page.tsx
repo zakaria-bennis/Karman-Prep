@@ -23,7 +23,6 @@ import {
   PRIVATE_PACKAGES,
   PRO_PLAN,
   PRO_TRIAL,
-  SCHOOL_PLAN,
   TUTOR_AFFILIATE_PLAN as TA,
   TERMS_EFFECTIVE,
 } from "@/lib/marketing/offer";
@@ -57,12 +56,12 @@ const SECTIONS = [
     title: "2. Plans & Billing",
     content: null,
     list: [
-      `Karman's plans: ${FREE_PLAN.name} (${FREE_PLAN.questionLimit} practice questions in total and one full-length practice test, no card); ${PRO_PLAN.name}, ${$(PRO_PLAN.monthly)} a month, ${$(PRO_PLAN.threeMonths)} every 3 months, or ${$(PRO_PLAN.year)} for 12 months; the ${MP.planName}, ${$(MP.price)}; ${P10.name}, ${P10.hours} hours for ${$(P10.price)}; ${P20.name}, ${P20.hours} hours for ${$(P20.price)}; ${SCHOOL_PLAN.name}, ${$(SCHOOL_PLAN.pricePerStudentPerYear)} per student a year, the first year free; ${TA.name}, ${$(TA.monthly)} a month per tutor. A first ${PRO_PLAN.name} plan starts with a ${PRO_TRIAL.days}-day free trial. Each card or payment account gets one free trial; if it already had one, the first payment is taken on the first day. Unless it is cancelled before the trial ends, the plan is then charged at the price shown at checkout.`,
+      `Karman's plans: ${FREE_PLAN.name} (${FREE_PLAN.questionLimit} practice questions in total and one full-length practice test, no card); ${PRO_PLAN.name}, ${$(PRO_PLAN.monthly)} a month, ${$(PRO_PLAN.threeMonths)} every 3 months, or ${$(PRO_PLAN.year)} for 12 months; the ${MP.planName}, ${$(MP.price)}; ${P10.name}, ${P10.hours} hours for ${$(P10.price)}; ${P20.name}, ${P20.hours} hours for ${$(P20.price)}; school licenses, at a price agreed with each school; ${TA.name}, ${$(TA.monthly)} a month per tutor. A first ${PRO_PLAN.name} plan starts with a ${PRO_TRIAL.days}-day free trial. Each card or payment account gets one free trial; if it already had one, the first payment is taken on the first day. Unless it is cancelled before the trial ends, the plan is then charged at the price shown at checkout.`,
       "The amount and the charge date are shown at checkout before you pay.",
       `The monthly and 3-month ${PRO_PLAN.name} plans renew until cancelled. ${PLAN_RENEWAL} The 12-month ${PRO_PLAN.name} plan is one payment for twelve months and does not renew. The ${MP.planName} and the private packages are one-time payments and do not renew.`,
       `A school license or a tutor's code gives each student ${GIVEN_PRO.name}. ${GIVEN_PRO.without}`,
       `The ${MP.planName} is paid in full, or with a ${$(MP.depositAmount)} refundable deposit and ${MP.installments.count} payments of ${$(MP.installments.amount)}. The deposit is part of the ${$(MP.price)}, not extra. A seat paid in full opens everything in ${PRO_PLAN.name} right away. A seat held with the deposit opens it ${DEPOSIT_OPENS.before}, or as soon as the full price is paid. A ${PRO_PLAN.name} plan the student already has stays on until the seat opens, then ends, and the time left on it is not refunded. Private packages are paid in full before the first session. They open everything in ${PRO_PLAN.name} until the student's SAT, and for longer while any hours are left. The student can move that date later once; after that, ${PRO_PLAN.name} goes on until a later date only if their tutor or Karman agrees.`,
-      `A school license gives every enrolled student ${GIVEN_PRO.name} on an account of their own. It is not a shared pool of questions or seats. The first year is free; after that the school is invoiced ${$(SCHOOL_PLAN.pricePerStudentPerYear)} per student a year.`,
+      `A school license gives every enrolled student ${GIVEN_PRO.name} on an account of their own. It is not a shared pool of questions or seats. The price is agreed with each school before its students start.`,
       `A ${TA.name} subscription comes with one code. Up to ${TA.maxStudents} students who redeem it get ${GIVEN_PRO.name} free while the tutor's subscription is active; when it ends, those students move to the ${FREE_PLAN.name} plan unless they buy a plan of their own. The tutor can see each redeemed student's progress, assign work, manage the roster and remove a student. A student can leave a tutor's roster at any time.`,
       "All prices are in USD and inclusive of applicable taxes where required.",
       "We reserve the right to change pricing with 30 days' advance notice by email. Continued use after the notice period constitutes acceptance of the new price.",

@@ -15,7 +15,6 @@ import {
   PRIVATE_PACKAGES,
   PRO_PLAN,
   PRO_TRIAL,
-  SCHOOL_PLAN,
   TUTOR_AFFILIATE_PLAN as TA,
 } from "@/lib/marketing/offer";
 
@@ -117,8 +116,7 @@ export default function RefundsPage() {
         <section id="schools">
           <h2>{CONTENTS[3].title}</h2>
           <p>
-            The first year is free. After that, a school is billed{" "}
-            {$(SCHOOL_PLAN.pricePerStudentPerYear)} per student a year, and every student gets{" "}
+            The price is agreed with each school before its students start. Every student gets{" "}
             {GIVEN_PRO.name} on an account of their own.
           </p>
         </section>
