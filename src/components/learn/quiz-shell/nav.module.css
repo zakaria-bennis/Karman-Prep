@@ -300,6 +300,13 @@
     padding: 0 8px 0 7px;
   }
 }
+/* 320 px, and a 393 px phone at Safari's 125% page zoom (314 px): with Math's five tools there is no room for the
+   stopwatch beside the time and for Exit whole, so the time stands alone; put away, it is the stopwatch again */
+@media (max-width: 339px) {
+  .clock:not([data-hidden]) .face {
+    display: none;
+  }
+}
 @media (hover: hover) and (pointer: fine) {
   .clock:hover {
     background: color-mix(in srgb, var(--quiz-text) 14%, transparent);
