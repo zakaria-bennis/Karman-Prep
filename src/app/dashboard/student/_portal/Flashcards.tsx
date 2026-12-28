@@ -41,6 +41,7 @@ import { CardPile, PILE_COPY, type PileHandle } from "./CardPile";
 import { useReturns } from "./cardReturns";
 import { ChooseFirst } from "./ChooseFirst";
 import lib from "./library.module.css";
+import end from "./flashcardsEnd.module.css";
 import styles from "./flashcards.module.css";
 
 /** Every word on this screen but the cards' own. */
@@ -358,7 +359,7 @@ export function FlashcardsPage({
 
         {!pile &&
           (alone && account === "failed" ? (
-            <div className={styles.over} role="alert">
+            <div className={end.over} role="alert">
               <h2>{COPY.failed}</h2>
               <button
                 type="button"
@@ -384,7 +385,7 @@ export function FlashcardsPage({
         )}
 
         {ended && (
-          <div className={styles.over}>
+          <div className={end.over}>
             <h2 ref={title} tabIndex={-1}>
               {!pile.all.length
                 ? COPY.none
@@ -395,7 +396,7 @@ export function FlashcardsPage({
                     : COPY.over}
             </h2>
             {missed.length > 0 && (
-              <div className={styles.soon}>
+              <div className={end.soon}>
                 <p>{COPY.backOn(day)}</p>
                 <ul>
                   {missed.slice(0, NAMED).map((id) => (
@@ -407,7 +408,7 @@ export function FlashcardsPage({
                 </ul>
               </div>
             )}
-            <div className={styles.ways}>
+            <div className={end.ways}>
               {more ? (
                 <button
                   type="button"
@@ -441,7 +442,7 @@ export function FlashcardsPage({
               )}
             </div>
             {!only && pack && pack.of > 1 && (
-              <div className={styles.others} role="group" aria-label={COPY.other}>
+              <div className={end.others} role="group" aria-label={COPY.other}>
                 <p>{COPY.other}</p>
                 {packsIn(pack.deck).map((p) => (
                   <button
