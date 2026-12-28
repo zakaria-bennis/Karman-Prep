@@ -46,13 +46,27 @@ export function useStudent(key: StudentKey): Student {
   return data?.student ?? STUDENTS[key];
 }
 
+const safe = new WeakMap<Promise<SittingsRead>, Promise<SittingsRead>>();
+/** The sittings, and a page cut off before they came as sittings that could not be read: the log says it didn't load,
+ *  where a rejection would put the error page over the whole portal. One promise for each, as `use` needs. */
+const caught = (later: Promise<SittingsRead>) => {
+  // a new promise around it: what the server streams is React's own, and its `then` returns nothing
+  const made =
+    safe.get(later) ??
+    new Promise<SittingsRead>((done) =>
+      later.then(done, () => done({ sittings: [], failed: true }))
+    );
+  safe.set(later, made);
+  return made;
+};
+
 /** The signed-in student's past sittings, which follow the first screen (PortalData.sittingsLater).
  *  Waits for them: the screen that calls this stands as its Suspense fallback until they are in, so call
  *  it only under one (the Mistake Log, under the tabs' own in ShellPage). Null where the sittings came
  *  with the student (a parent's or tutor's view) and on the design page. */
 export function useSittingsRead(): SittingsRead | null {
   const later = useContext(Ctx)?.sittingsLater;
-  return later ? use(later) : null;
+  return later ? use(caught(later)) : null;
 }
 
 /** `student` with their past sittings, for a screen that reads `student.sittings` (the Mistake Log).
@@ -61,7 +75,7 @@ export function useSittingsRead(): SittingsRead | null {
 export function useStudentWithSittings(student: Student): Student {
   const data = useContext(Ctx);
   const read = !student.sittings && data?.student === student && data.sittingsLater;
-  const got = read ? use(read) : null;
+  const got = read ? use(caught(read)) : null;
   return useMemo(() => (got ? { ...student, sittings: got.sittings } : student), [student, got]);
 }
 

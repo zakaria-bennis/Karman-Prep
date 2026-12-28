@@ -17,8 +17,9 @@ import { NO_LAG, type Animal, type Feeling } from "./kinds";
 import { lasts, poseAt } from "./play";
 
 const FEELINGS = Object.keys(ACTS) as Feeling[];
-const KINDS = Object.keys(ANIMALS) as FaceKind[];
-const of = (kind: FaceKind) => ANIMALS[kind] as Animal;
+type Kind = Exclude<FaceKind, "fox">;
+const KINDS = Object.keys(ANIMALS) as Kind[];
+const of = (kind: Kind) => ANIMALS[kind];
 
 let clock = 0;
 let frames: FrameRequestCallback[] = [];

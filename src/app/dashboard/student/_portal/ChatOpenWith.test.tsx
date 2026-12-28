@@ -107,6 +107,16 @@ describe("Chat opened on one person's chat", () => {
     expect(screen.getByText("Open: Ana")).toBeInTheDocument();
   });
 
+  // The tutor's Chat is drawn once with the design page's sample chats, before it empties them
+  it("a sample chat drawn before the real ones came does not leave the right side empty", async () => {
+    list(thread("class", "class", "Sample class"));
+    tutorChat(true);
+    expect(await screen.findByText("Open: Sample class")).toBeInTheDocument();
+    list();
+    list(thread("dm-a", "dm", "Ana"));
+    expect(await screen.findByText("Open: Ana")).toBeInTheDocument();
+  });
+
   it("on a phone nothing opens by itself", async () => {
     list(thread("class-c1", "class", "Class A"));
     tutorChat(false);

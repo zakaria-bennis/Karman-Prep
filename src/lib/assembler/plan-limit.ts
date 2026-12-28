@@ -11,7 +11,23 @@ export const FREE_QUESTIONS_MESSAGE = `You have used the Free plan's ${FREE_PLAN
  *  which is Pro's (founder, 2026-11-29). The client shows the Pro lock instead of an empty set. */
 export const HARDEST_MESSAGE = "The questions left here are level 7, which comes with Pro.";
 
+/** Free has questions left, but fewer than a time trial asks. */
+export const fewQuestionsMessage = (left: number, needed: number) =>
+  `You have ${left} free ${left === 1 ? "question" : "questions"} left, and a time trial needs at least ${needed}. You can still use ${left === 1 ? "it" : "them"} in a practice set.`;
+export const isFewQuestions = (text: string) => /^You have \d+ free questions? left/.test(text);
+
 export class PlanLimitError extends Error {}
+
+/** A new time trial needs `needed` questions left on a limited plan; with fewer, the student is told how
+ *  many they have. */
+export function assertEnoughForTrial(
+  { questionsLeft }: { questionsLeft: number | null },
+  needed: number
+): void {
+  if (questionsLeft === 0) throw new PlanLimitError(FREE_QUESTIONS_MESSAGE);
+  if (questionsLeft !== null && questionsLeft < needed)
+    throw new PlanLimitError(fewQuestionsMessage(questionsLeft, needed));
+}
 
 export type PlanLimitResult = { planLimit: true; message: string };
 

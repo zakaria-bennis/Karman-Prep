@@ -185,8 +185,8 @@ describe("refusals", () => {
     for (const gone of ["cancelled", "no_show"]) {
       vi.mocked(ownsBooking).mockResolvedValue({
         studentId: ID,
-        start: "2026-11-01T00:00:00Z",
-        end: "2026-11-01T01:00:00Z",
+        start: new Date(Date.now() - 7_200_000).toISOString(),
+        end: new Date(Date.now() - 3_600_000).toISOString(),
         minutes: 60,
         status: gone,
       });
@@ -210,8 +210,8 @@ describe("refusals", () => {
   it("refuses bad input before anything else", async () => {
     vi.mocked(ownsBooking).mockResolvedValue({
       studentId: ID,
-      start: "2026-11-01T00:00:00Z",
-      end: "2026-11-01T01:00:00Z",
+      start: new Date(Date.now() - 7_200_000).toISOString(),
+      end: new Date(Date.now() - 3_600_000).toISOString(),
       minutes: 60,
       status: "completed",
     });
@@ -243,8 +243,8 @@ describe("refusals", () => {
 describe("transcripts", () => {
   const mine = {
     studentId: ID,
-    start: "2026-11-01T00:00:00Z",
-    end: "2026-11-01T01:00:00Z",
+    start: new Date(Date.now() - 7_200_000).toISOString(),
+    end: new Date(Date.now() - 3_600_000).toISOString(),
     minutes: 60,
     status: "completed",
   };
@@ -279,8 +279,8 @@ describe("the send paths", () => {
   it("sends a status on the chosen channels for a session that is the tutor's", async () => {
     vi.mocked(ownsBooking).mockResolvedValue({
       studentId: ID,
-      start: "2026-11-01T00:00:00Z",
-      end: "2026-11-01T01:00:00Z",
+      start: new Date(Date.now() - 7_200_000).toISOString(),
+      end: new Date(Date.now() - 3_600_000).toISOString(),
       minutes: 60,
       status: "completed",
     });
@@ -298,8 +298,8 @@ describe("the send paths", () => {
   it("opens the tutor's own Zoom link when the session has no meeting", async () => {
     vi.mocked(ownsBooking).mockResolvedValue({
       studentId: ID,
-      start: "2026-11-01T00:00:00Z",
-      end: "2026-11-01T01:00:00Z",
+      start: new Date(Date.now() - 7_200_000).toISOString(),
+      end: new Date(Date.now() - 3_600_000).toISOString(),
       minutes: 60,
       status: "completed",
     });

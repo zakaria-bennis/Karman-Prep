@@ -98,7 +98,7 @@ export async function answerInTutorChat(args: {
 
   // before the answer is kept: a chat that cannot be written to must not cost the alert
   if (answer.urgent && !args.told)
-    await alertUrgent([
+    await alertUrgent(args.studentUuid, [
       `${first(args.studentUuid) ?? "A student"} wrote to their tutor after hours, and the assistant judged that a person should be told at once.`,
       "",
       "Open the student's chat with their tutor to read it. The message is not copied here.",

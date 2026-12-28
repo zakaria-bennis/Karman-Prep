@@ -22,7 +22,7 @@ import { CardPic } from "./CardPic";
 import { LevelLine } from "./LevelLine";
 import { startRing, type Ring, type RingCard } from "./ring";
 import { ShareCards } from "./ShareCards";
-import { useView } from "./useView";
+import { useShort, useView } from "./useView";
 import styles from "./skillCards.module.css";
 
 const held = (skills: Skill[]) => skills.filter((s) => s.level > 0).length;
@@ -47,6 +47,8 @@ export default function SkillCards({ asked, ...rest }: CardsProps) {
       SECTIONS.find((s) => all[s].some((d) => d.skills.some((k) => k.name === asked))) ??
       SECTIONS[0]
   );
+  // the card it was opened on opens once: the other subject and back again shows every card
+  const [wanted, setWanted] = useState(asked);
   return (
     <>
       <Subject
@@ -54,9 +56,12 @@ export default function SkillCards({ asked, ...rest }: CardsProps) {
         section={section}
         domains={all[section]}
         next={next[section]}
-        asked={asked}
+        asked={wanted}
         onStart={start}
-        onSection={setSection}
+        onSection={(to) => {
+          setWanted(undefined);
+          setSection(to);
+        }}
         {...rest}
       />
       {layer}
@@ -105,7 +110,11 @@ function Subject({
   const [view, setView] = useView();
   /** This browser cannot draw the ring: the 2D cards are the only ones. */
   const [flatOnly, setFlatOnly] = useState(false);
-  const flat = flatOnly || view === "2D";
+  /** How many times the device has taken the ring's drawing away: it is drawn anew once, then the 2D cards stand in. */
+  const [lost, setLost] = useState(0);
+  // a phone on its side leaves a ring no room
+  const only2D = useShort() || flatOnly || lost > 1;
+  const flat = only2D || view === "2D";
 
   const host = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
@@ -120,7 +129,14 @@ function Subject({
 
   const line = useRef<HTMLElement>(null);
 
-  useEffect(() => back.current?.focus({ preventScroll: true }), []);
+  // a card opened or put back takes the button that was pressed with it: the keys go on from the way back
+  useEffect(() => back.current?.focus({ preventScroll: true }), [close]);
+
+  // a card put back leaves the 2D list where it was
+  const down = useRef(0);
+  const sheet = useCallback((el: HTMLDivElement | null) => {
+    if (el) el.scrollTop = down.current;
+  }, []);
 
   // on a phone the domains are one line that slides: the open one is brought into it
   useEffect(() => {
@@ -167,6 +183,7 @@ function Subject({
       still,
       onFront: setFront,
       onPick: (i) => setClose(now.current.domain.skills[i]?.name ?? null),
+      onLost: () => setLost((n) => n + 1),
     }).then(
       (made) => {
         if (gone) return made.dispose();
@@ -183,7 +200,7 @@ function Subject({
       ring.current?.dispose();
       ring.current = null;
     };
-  }, [flat, still]);
+  }, [flat, still, lost]);
 
   // a set finished meanwhile changes a card's metal where it stands
   const metals = domain.skills.map((s) => s.level).join("");
@@ -212,6 +229,8 @@ function Subject({
       data-view={flat ? "2D" : "3D"}
       data-close={close ? "" : undefined}
       data-covers
+      // a press on the ring keeps the keys here
+      tabIndex={-1}
       onKeyDown={(e) => {
         if (sharing) return;
         if (e.key === "Escape") away();
@@ -245,7 +264,7 @@ function Subject({
               ))}
             </div>
             <div className={styles.tools}>
-              {!flatOnly && (
+              {!only2D && (
                 <div className={styles.switch} role="group" aria-label="See the cards in">
                   <i aria-hidden="true" />
                   {(["3D", "2D"] as const).map((v) => (
@@ -288,7 +307,11 @@ function Subject({
           onShare={closeSkill.level > 0 ? () => setSharing(closeSkill.name) : undefined}
         />
       ) : flat ? (
-        <div className={styles.sheet}>
+        <div
+          ref={sheet}
+          className={styles.sheet}
+          onScroll={(e) => (down.current = e.currentTarget.scrollTop)}
+        >
           {domains.map((d) => (
             <section key={d.name} className={styles.set}>
               <h3>

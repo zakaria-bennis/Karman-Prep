@@ -45,7 +45,7 @@ import { canSelfBook, getActiveSubscription, insertBooking } from "@/lib/supabas
 import { assignTokenToBooking } from "@/lib/supabase/queries/tokens";
 import { BOOKING, checkBook, isPack, lengthOf, refusal, zoneOr } from "@/lib/bookings/rules";
 import { dropLock, loadStudentBookings, othersOf, ownTutor, takeLock } from "@/lib/bookings/state";
-import { calSays, refuse, say, SAY } from "../replies";
+import { calSays, refuse, say, SAY, shownBooking } from "../replies";
 import { createBookingBodySchema } from "../schemas";
 
 /** Anti-abuse fix #4: cap booking creates per student per 24h.
@@ -231,7 +231,7 @@ export async function POST(req: NextRequest) {
       console.error("[api/bookings/create] confirmation email failed:", err);
     }
 
-    return NextResponse.json({ booking: row }, { status: 201 });
+    return NextResponse.json({ booking: shownBooking(row) }, { status: 201 });
   } catch (err) {
     console.error("[api/bookings/create] failed:", err);
     return say(500, SAY.broke);

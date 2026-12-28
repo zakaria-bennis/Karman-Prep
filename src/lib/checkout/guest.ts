@@ -12,6 +12,7 @@
 // Stripe shows no unclaimed guest payment. Server only.
 // ============================================================
 
+import { alertGivenBack, moneyWentBack } from "@/lib/billing/given-back";
 import {
   alertCohortOverPrivate,
   endClaimedPlan,
@@ -133,6 +134,12 @@ export async function claimGuestPurchase(
   } else {
     const planId = meta.planId as (typeof ONE_TIME_PLAN_IDS)[number];
     const pack = planId === "private-10" || planId === "private-20";
+    // granted only while its payment stands (given-back.ts); asked first, so the founder is
+    // never told to refund one already refunded
+    if (await moneyWentBack(session.payment_intent)) {
+      await alertGivenBack(session.id, planId);
+      return "missing";
+    }
     // never hours on a Cohort seat (founder, 2026-12-02): the founder is told, to refund it
     if (pack && (await holdsCohort(userId))) {
       // the outcome stands even when the email fails: its record is written first and shows on the

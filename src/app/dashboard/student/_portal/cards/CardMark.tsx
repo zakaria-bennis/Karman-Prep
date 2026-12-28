@@ -13,7 +13,7 @@ export function CardMark({
 }: {
   /** 0 Not started, 1 Bronze, 2 Silver, 3 Gold, 4 Platinum. */
   level: number;
-  /** At level 0: In progress. */
+  /** At level 0: In progress, the outline partly filled. */
   tried?: boolean;
   atRisk?: boolean;
   /** Its height. */
@@ -28,6 +28,7 @@ export function CardMark({
       className={styles.mark}
       data-level={at}
       data-risk={(atRisk && at > 1) || undefined}
+      data-tried={(tried && at === 0) || undefined}
       style={{ height: size }}
       role={label ? "img" : undefined}
       aria-label={name}

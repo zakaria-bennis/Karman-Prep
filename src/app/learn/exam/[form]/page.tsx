@@ -9,6 +9,7 @@ import { everyPlanData } from "@/components/site/deal/pricing-data";
 import { examAccess } from "@/lib/exams/access";
 import { learnLater } from "@/lib/exams/learn-later";
 import { ExamError, sittingState, startInfo } from "@/lib/exams/service";
+import { PlayViewer } from "@/app/dashboard/student/_portal/play/playViewer";
 import { ExamFlow } from "@/components/learn/exam/ExamFlow";
 import { createAdminClient } from "@/lib/supabase/server";
 import { loadOfficialStart } from "@/lib/guarantee/official-start";
@@ -63,11 +64,20 @@ export default async function ExamPage({ params }: { params: Promise<{ form: str
   });
   // opening the page is the usual way an exam left until its time ran out is found to have ended
   if (state) learnLater(form, state.finishedNow);
-  if (state) return <ExamFlow form={form} start={null} initial={state.view} student={student} />;
+  if (state)
+    return (
+      <PlayViewer who={userId}>
+        <ExamFlow form={form} start={null} initial={state.view} student={student} />
+      </PlayViewer>
+    );
   const info = await startInfo(userId, form, access, now, accountId).catch((error: unknown) => {
     if (error instanceof ExamError) return null;
     throw error;
   });
   if (!info) redirect("/learn/tests");
-  return <ExamFlow form={form} start={info} initial={null} student={student} />;
+  return (
+    <PlayViewer who={userId}>
+      <ExamFlow form={form} start={info} initial={null} student={student} />
+    </PlayViewer>
+  );
 }

@@ -21,7 +21,7 @@ import { prefersStill } from "@/lib/painting/motion";
 import { actionBeginTrial } from "@/app/learn/play-actions";
 import { actionResumeRun } from "@/app/learn/quiz-run-actions";
 import type { RunView } from "@/lib/assembler/run-types";
-import { HARDEST_MESSAGE } from "@/lib/assembler/plan-limit";
+import { HARDEST_MESSAGE, isFewQuestions } from "@/lib/assembler/plan-limit";
 import type { Begun } from "@/lib/portal/begun";
 import { offersPro } from "@/lib/portal/locks";
 import { skill72 } from "@/lib/skills/ids72";
@@ -32,6 +32,7 @@ import { keepsStreak } from "@/lib/student/streak";
 import { knowOf } from "../knowOf";
 import { useNextTask } from "../nextTask";
 import { usePortalData } from "../portalData";
+import { usePlayViewer } from "./playViewer";
 import { TRIAL_WORDS } from "../trial/words";
 import { askUpgrade } from "../upgradeStore";
 import { ActivityEnd } from "./ActivityEnd";
@@ -329,7 +330,7 @@ export function PlayLayer({
   // the activity on screen is kept for this tab, so a reload (Safari killing the page, a pull to
   // refresh) brings the student back to it; it is let go at its ending, on closing, or on leaving
   const keptFor = playing ? phase.opened : null;
-  const viewer = portal?.viewer;
+  const viewer = usePlayViewer();
   useEffect(() => {
     if (!keptFor || !viewer) return;
     const reopen = reopenOf(request, keptFor);
@@ -415,7 +416,7 @@ export function PlayLayer({
   /** The plan's limit was met: the free trial opens over the page this was started from. */
   const upgrade = (text: string) => {
     close();
-    askUpgrade(text === HARDEST_MESSAGE ? "hardest" : "questions");
+    askUpgrade(text === HARDEST_MESSAGE ? "hardest" : isFewQuestions(text) ? "plan" : "questions");
   };
 
   /** The skill to work on after this one, in its section. */

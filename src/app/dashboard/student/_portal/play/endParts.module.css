@@ -144,7 +144,6 @@
   transform: scale(0.94);
 }
 
-/* ---- the character's body: the face inside follows moods.css ---- */
 .mood {
   display: inline-block;
   transform-origin: 50% 90%;

@@ -33,6 +33,9 @@ export interface SkillAnswer extends LevelAnswer {
   subSkillId: string;
   seconds: number;
   sessionId: string;
+  /** A quiz run's answer also says which question it was and its place in the run. */
+  questionId?: string;
+  ordinal?: number;
 }
 
 type ResponseRow = {
@@ -102,6 +105,7 @@ export type RunAnswerRow = {
   used_hint: boolean;
   answered_at: string;
   response_time_seconds: number;
+  ordinal: number;
 } & WithQuestionOrigin;
 
 /**
@@ -120,7 +124,7 @@ export async function loadRunAnswers(clerkId: string): Promise<SkillAnswer[]> {
     db
       .from("quiz_run_responses")
       .select(
-        `run_id, question_id, skill_id, is_correct, used_hint, answered_at, response_time_seconds, quiz_runs!inner(kind), ${QUESTION_ORIGIN}`,
+        `run_id, question_id, skill_id, is_correct, used_hint, answered_at, response_time_seconds, ordinal, quiz_runs!inner(kind), ${QUESTION_ORIGIN}`,
         count
       )
       .eq("student_id", clerkId)
@@ -141,6 +145,8 @@ export const runAnswersOf = (rows: readonly RunAnswerRow[]): SkillAnswer[] =>
     hint: r.used_hint,
     at: r.answered_at,
     seconds: r.response_time_seconds,
+    questionId: r.question_id,
+    ordinal: r.ordinal,
   }));
 
 /** Levels by sub-skill id. Sub-skills with no answers are absent (read them as 0). */

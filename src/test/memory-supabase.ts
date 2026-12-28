@@ -199,6 +199,10 @@ function embedIn(item: string) {
     }
   );
 }
+/** Columns that are unique together, as in the migrations: a second insert is refused. */
+const UNIQUE: Record<string, string[]> = {
+  webhook_events: ["source", "external_event_id"],
+};
 
 /** One select item ("col", "alias:col->a->>b"): its name and value. */
 function column(row: Row, item: string): [string, unknown] {
@@ -415,11 +419,17 @@ export function memorySupabase(tables: Tables, options: MemoryOptions = {}) {
         return rows(join.table).some((r) => r[join.remote] === row[join.local]);
       });
 
-    function run(): { data: unknown; error: { message: string } | null; count?: number | null } {
+    function run(): {
+      data: unknown;
+      error: { message: string; code?: string } | null;
+      count?: number | null;
+    } {
       const all = rows(table);
       if (action === "insert" || action === "upsert") {
         const list = (Array.isArray(payload) ? payload : [payload]) as Row[];
-        const keys = writeOptions.onConflict?.split(",").map((k) => k.trim());
+        const keys =
+          writeOptions.onConflict?.split(",").map((k) => k.trim()) ??
+          (action === "insert" ? UNIQUE[table] : undefined);
         const written: Row[] = [];
         for (const input of list) {
           const existing = keys
@@ -428,7 +438,8 @@ export function memorySupabase(tables: Tables, options: MemoryOptions = {}) {
               ? all.find((r) => r.id === input.id)
               : undefined;
           if (existing) {
-            if (action === "insert") return { data: null, error: { message: "duplicate key" } };
+            if (action === "insert")
+              return { data: null, error: { message: "duplicate key", code: "23505" } };
             if (writeOptions.ignoreDuplicates) continue;
             Object.assign(existing, input);
             written.push(existing);
@@ -560,6 +571,7 @@ export function memorySupabase(tables: Tables, options: MemoryOptions = {}) {
       },
       /** Only for the types. */
       overrideTypes: () => chain,
+      abortSignal: () => chain,
       single() {
         single = "one";
         return chain;

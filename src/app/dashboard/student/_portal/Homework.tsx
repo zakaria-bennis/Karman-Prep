@@ -22,7 +22,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { FaceKind } from "./characters";
 import { setEquipped } from "./equipped";
-import { ExamBanner, Item, wearing } from "./HomeworkBits";
+import { Chevron, ExamBanner, Item, wearing } from "./HomeworkBits";
 import { HomeworkList } from "./HomeworkList";
 import { HomeworkReinforce } from "./HomeworkReinforce";
 import { Buddy, ClassButton, Ticker } from "./HomeworkBuddy";
@@ -36,6 +36,7 @@ import {
   CHALLENGE,
   CHALLENGE_MINUTES,
   DAILY_MINUTES,
+  held,
   minutesOf,
   stepTo,
   tasksLeft,
@@ -65,7 +66,7 @@ import { LevelCheckLeft, MoreEndless, NextWorkshop } from "./TodayParts";
 import plan from "./todayParts.module.css";
 import { demoOf } from "./play/requestOf";
 import { useWarm } from "./play/warm";
-import { maybeExamName } from "@/lib/exams/placement";
+import { maybeExamName, PLACEMENT_FORM } from "@/lib/exams/placement";
 import { isLocked } from "@/lib/portal/locks";
 import { useBegun } from "./useBegun";
 import { planTaskDoneAction } from "@/lib/study-plan/actions";
@@ -84,23 +85,10 @@ const FlashcardsPage = dynamic(() => import("./Flashcards").then((m) => m.Flashc
 const DONE = { kind: "mixed", sort: "skill", state: "done" } as const;
 const short = (day: HomeworkDay) =>
   day.date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
-const tally = (day: HomeworkDay) => ({
-  all: day.work.length,
-  done: day.work.filter((w) => w.state === "done").length,
+const tally = (work: Work[]) => ({
+  all: work.length,
+  done: work.filter((w) => w.state === "done").length,
 });
-
-const Chevron = ({ back = false }: { back?: boolean }) => (
-  <svg
-    viewBox="0 0 24 24"
-    width="20"
-    height="20"
-    fill="none"
-    stroke="currentColor"
-    aria-hidden="true"
-  >
-    <path d={back ? "M14.500 6.500L9 12l5.500 5.500" : "M9.500 6.500L15 12l-5.500 5.500"} />
-  </svg>
-);
 
 export default function Homework({
   examOpen,
@@ -342,16 +330,18 @@ export default function Homework({
       addDays(today, 1));
   const examOpens = week === 0 && heldToday ? freeDay.getTime() : weekStart;
   // on a study plan the Daily 10 and the Challenge are two of the day's things
-  const things = planned && day.from === 0 ? 2 : 0;
-  const count = tally(day);
+  const dailyLeft = !dailyDone && !out;
+  const things = planned && day.from === 0 ? (dailyDone || dailyLeft ? 2 : 1) : 0;
+  const mine = day.from === 0 ? day.work.filter((w) => !held(w, out)) : day.work;
+  const count = tally(mine);
   const all = count.all + things;
   const done = count.done + (things ? (dailyDone ? 1 : 0) + (challenge === "done" ? 1 : 0) : 0);
   const left = all - done;
   // the day's work is done and it is late: Karman is ready for bed
   const sleepy = useLate(now) && day.from === 0 && all > 0 && left === 0;
   const leftToday =
-    todaysWork.filter((w) => w.state !== "done").length +
-    (dailyDone ? 0 : 1) +
+    todaysWork.filter((w) => w.state !== "done" && !held(w, out)).length +
+    (dailyLeft ? 1 : 0) +
     (challenge === "done" ? 0 : 1);
   /* the exam the plan has them take, and the day it is due */
   const due = planned
@@ -373,8 +363,10 @@ export default function Homework({
   useWarm(
     real
       ? [
-          ...(dailyDone ? [] : [{ kind: "daily" } as const]),
-          ...todaysWork.filter((w) => w.state !== "done").flatMap((w) => startOf(w, true) ?? []),
+          ...(dailyLeft ? [{ kind: "daily" } as const] : []),
+          ...todaysWork
+            .filter((w) => w.state !== "done" && !held(w, out))
+            .flatMap((w) => startOf(w, true) ?? []),
         ].slice(0, 2)
       : null
   );
@@ -388,12 +380,10 @@ export default function Homework({
   }, [at, whole]);
   // the words under the character: what is left, about how long it will take, and the class
   const daily = things
-    ? (dailyDone ? 0 : DAILY_MINUTES) + (challenge === "done" ? 0 : CHALLENGE_MINUTES)
+    ? (dailyLeft ? DAILY_MINUTES : 0) + (challenge === "done" ? 0 : CHALLENGE_MINUTES)
     : 0;
   // with no piece that says how long it takes, the line is left out: it once read "About NaN minutes"
-  const minutes = day.work
-    .filter((w) => w.state !== "done")
-    .reduce((n, w) => n + minutesOf(w), daily);
+  const minutes = mine.filter((w) => w.state !== "done").reduce((n, w) => n + minutesOf(w), daily);
   /* the streak, in the page's top corner whatever day is shown: any one task keeps it */
   const run = useStreak();
   const kept = data
@@ -412,20 +402,25 @@ export default function Homework({
         ? [day.from < 0 ? "Nothing missed" : "All done", "Nice work"]
         : [
             // a teacher's work can wait on Today while it is due later: it is to do, not left today
-            `${left} ${day.from < 0 ? "missed" : day.from === 0 && !day.work.some((w) => w.waits && w.state !== "done") ? "left today" : "to do"}`,
+            `${left} ${day.from < 0 ? "missed" : day.from === 0 && !mine.some((w) => w.waits && w.state !== "done") ? "left today" : "to do"}`,
             ...(minutes > 0 ? [`About ${Math.max(5, Math.round(minutes / 5) * 5)} minutes`] : []),
             ...(day.class ? [`${day.session ? "Session" : "Class"} at ${day.class}`] : []),
           ];
   // on a study plan the exam waits under the day's tasks until the day it is due: at the top, its Start was
   // the first button a student met, and it opens more than two hours of testing (founder, 2026-12-23)
   const examLast = planned && !!due && now < due.getTime();
-  const exam = due !== null && (
+  // a real week's exam is done once they finished one in it; a past week without one has no banner
+  const took = data?.student.exams.some(({ day: d, form }) => {
+    const ago = d - data.student.days;
+    return form !== PLACEMENT_FORM && ago >= days[0].from && ago <= days[6].from;
+  });
+  const exam = due !== null && (planned || !real || took || week >= 0) && (
     <ExamBanner
       opens={planned ? 0 : examOpens}
-      closes={planned ? Infinity : addDays(days[6].date, 1).getTime()}
+      closes={planned ? Infinity : took ? 0 : addDays(days[6].date, 1).getTime()}
       now={now}
       name={
-        planned
+        planned || real
           ? [maybeExamName(real?.plan?.examForm), maybeExamName(real?.plan?.examForm, true)]
           : [`Full-length exam ${weekNow + week}`, `Exam ${weekNow + week}`]
       }
@@ -675,13 +670,14 @@ export default function Homework({
                   : []
               }
               daily={day.from === 0 && !dailyDone}
+              out={out}
               onDaily={() => start(DAILY)}
               onStart={start}
             />
           </div>
         )}
       </section>
-      {planned && !whole && day.from === 0 && left === 0 && (
+      {planned && !whole && day.from === 0 && left === 0 && !out && (
         <MoreEndless
           quiet={!!ahead}
           onPlay={(section) => play({ kind: "endless", scope: { kind: "section", section } })}

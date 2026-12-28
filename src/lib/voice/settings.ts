@@ -35,6 +35,9 @@ export const secondsForEveryone = (env: Record<string, string | undefined>): num
   return (own ? said : EVERYONE_MINUTES) * 60;
 };
 
+/** Recordings in a day that came to no answer (nothing heard, or no questions left), for one student. */
+export const UNANSWERED_A_DAY = 20;
+
 /** How long a reply takes to read out, about. */
 export const spokenSeconds = (text: string): number => Math.ceil(text.length / 15);
 

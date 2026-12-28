@@ -12,6 +12,7 @@ vi.mock("next/dynamic", () => ({
     return null;
   },
 }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("./openActivity", () => ({ openActivity: start }));
 const auth = vi.hoisted(() => ({
   isLoaded: true,

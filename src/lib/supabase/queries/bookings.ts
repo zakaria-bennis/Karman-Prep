@@ -36,6 +36,8 @@ export interface BookingRow {
   reschedule_count: number;
   rescheduled_from: string | null;
   confirmation_email_sent: boolean;
+  /** The session's status went out, which is what makes it payable. */
+  recap_email_sent?: boolean | null;
   cancellation_email_sent: boolean;
   /** What the family asked to work on, and their line to the tutor. */
   work_on: string[];

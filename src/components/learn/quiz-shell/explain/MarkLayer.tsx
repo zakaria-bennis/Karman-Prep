@@ -21,7 +21,7 @@ import {
   type Box,
 } from "./lit-places";
 import styles from "./marks.module.css";
-import { onlyMarksDiffer, slanted } from "./choice-words";
+import { onlyMarksDiffer } from "./choice-words";
 import { MeaningButtons } from "./Meanings";
 import { moveWord } from "./moved-word";
 import { whenMoved } from "./when-moved";
@@ -49,7 +49,8 @@ type Name = {
 const EASE = [0.16, 1, 0.3, 1] as const;
 
 /** Two names on one line never run into each other: the second moves right a little, and where that is not
- *  enough it goes under its word. */
+ *  enough it goes under its word. Where that place is taken too, by the name of the next line or by another one
+ *  that has moved, it is left out: two names over each other cannot be read. */
 export function apart(names: readonly Name[], room: number): Name[] {
   const wide = (n: Name) => n.text.length * 7 + 6;
   const out: Name[] = [];
@@ -64,7 +65,16 @@ export function apart(names: readonly Name[], room: number): Name[] {
     const fits = moved - n.left < 30 && moved + wide(n) < room;
     out.push(hit && !fits ? { ...n, foot: true } : { ...n, left: moved });
   }
-  return out;
+  // the heights are those of marks.module.css: a name is 13 px high and stands 14 px over or 27 px under the top
+  const high = (n: Name) => n.top + (n.foot ? 27 : -14);
+  const start = (n: Name) => Math.min(n.left, room - wide(n));
+  const cross = (a: Name, b: Name) =>
+    Math.abs(high(a) - high(b)) < 13 &&
+    start(a) < start(b) + wide(b) &&
+    start(b) < start(a) + wide(a);
+  return out.filter(
+    (n, i) => !n.foot || !out.some((o, k) => o !== n && (!o.foot || k < i) && cross(n, o))
+  );
 }
 
 /** Words that step back: drawn by the browser itself, on the letters, where it can. The color is worked out
@@ -241,13 +251,6 @@ export function MarkLayer() {
           key={`${m.id}-${tone}-${i}`}
           data-lit={m.id}
           data-tone={tone}
-          data-struck={
-            tone === "no" && !!m.host && !marksOnly
-              ? slanted(m.ranges.map(String).join(""))
-                ? "slant"
-                : ""
-              : undefined
-          }
           className={bar ? styles.bar : m.cell ? styles.cell : styles.words}
           style={
             m.cell ? b : { left: b.left - 2, top: b.top, width: b.width + 4, height: b.height }

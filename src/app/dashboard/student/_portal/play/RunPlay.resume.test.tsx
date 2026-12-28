@@ -4,6 +4,7 @@
 // never takes any, and a round whose time ran out with nothing answered is never saved as a blank
 // round. A skill set keeps its Second chance and an answer's feedback across the reload. The quiz
 // screen itself is stood in for, so what the run hands it can be read.
+import type { ReactElement } from "react";
 import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -16,6 +17,8 @@ type ShellProps = {
   onNavigate(i: number): void;
   onSubmit?(id: string, answer: string): Promise<void>;
   onSelectAnswer?(id: string, answer: string | null): void;
+  submitting?: boolean;
+  feedback?: ReactElement<{ text: string | null }>;
 };
 const shell = vi.hoisted(() => ({ props: null as unknown as ShellProps }));
 vi.mock("@/components/learn/quiz-shell/QuizShell", () => ({
@@ -34,7 +37,6 @@ vi.mock("@/app/learn/quiz-run-actions", () => ({
   actionAnswerRunQuestion: runs.answer,
   actionNoteAnswerSignals: vi.fn(),
   actionResumeRun: runs.resume,
-  actionSubmitRunSection: runs.submit,
 }));
 vi.mock("@/app/learn/saved-question-actions", () => ({
   actionFlagForTutor: vi.fn(),
@@ -49,6 +51,15 @@ vi.mock("@/app/learn/play-actions", () => ({ actionUseSecondChance: runs.chance 
 vi.mock("./useGenerated", () => ({ takeNew: () => [], useGenerated: () => ({}) }));
 
 const { RunPlay } = await import("./RunPlay");
+const { NOT_SENT } = await import("@/components/learn/quiz-shell/QuizAlert");
+const { SEND_AGAIN_MS, SUBMIT_GIVES_UP_MS } = await import("@/lib/quiz/hand-in");
+
+/** The round is handed in over its own address (hand-in.ts); every other request is let through. */
+const net = vi.fn(async (url: string, init: RequestInit) =>
+  url === "/api/play/section"
+    ? new Response(JSON.stringify(await runs.submit(JSON.parse(init.body as string), init.signal)))
+    : new Response("{}")
+);
 
 const runId = "8d7f0c1e-0000-4000-8000-000000000001";
 const q = (id: string) => ({ id, subject: "math" }) as never;
@@ -108,8 +119,13 @@ const handlers = () => ({
 beforeEach(() => {
   sessionStorage.clear();
   vi.clearAllMocks();
+  runs.submit.mockReset();
+  vi.stubGlobal("fetch", net);
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 describe("a time trial's clock", () => {
   it("counts down from the server's start, read through the device's offset", () => {
@@ -178,15 +194,8 @@ describe("a time trial on a device whose clock is set during the round", () => {
   beforeEach(() => {
     vi.useFakeTimers();
     vi.setSystemTime(NOW);
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => new Response("{}"))
-    );
   });
-  afterEach(() => {
-    vi.useRealTimers();
-    vi.unstubAllGlobals();
-  });
+  afterEach(() => void vi.useRealTimers());
 
   it("set forward: 0:00 is not the end of the round, and the time that is left comes back", async () => {
     render(<RunPlay view={trial(STARTED)} seed="s" {...handlers()} />);
@@ -223,10 +232,6 @@ describe("a time trial on a device whose clock is set during the round", () => {
 });
 
 describe("a time trial's answers (reliability A10)", () => {
-  const net = vi.fn(async (_url: string, _init: RequestInit) => new Response("{}"));
-  beforeEach(() => vi.stubGlobal("fetch", net));
-  afterEach(() => vi.unstubAllGlobals());
-
   it("each is saved on the server as it is given, and nothing waits for it", async () => {
     render(<RunPlay view={trial(new Date().toISOString())} seed="s" {...handlers()} />);
     await act(async () => shell.props.onSelectAnswer!("q1", "B"));
@@ -253,6 +258,129 @@ describe("a time trial's answers (reliability A10)", () => {
       answers: { q1: "C" },
       given: { q1: at },
     });
+  });
+});
+
+describe("a time trial's round that does not get through", () => {
+  const silent = () => new Promise<never>(() => {});
+  const pass = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
+  const said = () => shell.props.feedback?.props.text ?? null;
+  const open = async (h = handlers(), secondsAgo = 0) => {
+    const startedAt = new Date(Date.now() - secondsAgo * 1000).toISOString();
+    render(<RunPlay view={trial(startedAt)} seed="s" {...h} />);
+    await act(async () => shell.props.onSelectAnswer!("q1", "B"));
+    return h;
+  };
+  beforeEach(() => void vi.useFakeTimers());
+  afterEach(() => void vi.useRealTimers());
+
+  it("gives up after its limit, says so in the round, and Submit sends the same answers again", async () => {
+    runs.submit.mockImplementation(silent);
+    const h = await open();
+    await act(async () => shell.props.onFinish());
+    expect(shell.props.submitting).toBe(true);
+    await pass(SUBMIT_GIVES_UP_MS - 1);
+    expect(said()).toBeNull();
+    await pass(1);
+    expect(said()).toBe(NOT_SENT);
+    expect(shell.props.submitting).toBe(false);
+    // the one that never answered is ended
+    expect((runs.submit.mock.calls[0][1] as AbortSignal).aborted).toBe(true);
+    expect(h.onError).not.toHaveBeenCalled();
+    runs.submit.mockImplementation(async () => ({ ok: true, value: { completedAt: "x" } }));
+    await act(async () => shell.props.onFinish());
+    expect(runs.submit).toHaveBeenCalledTimes(2);
+    expect(runs.submit.mock.calls[1][0].answers).toEqual({ q1: "B" });
+    expect(said()).toBeNull();
+    expect(h.onFinished).toHaveBeenCalledOnce();
+  });
+
+  it("the line goes once the student moves on, with every answer still there", async () => {
+    runs.submit.mockRejectedValue(new TypeError("Failed to fetch"));
+    await open();
+    await act(async () => shell.props.onFinish());
+    expect(said()).toBe(NOT_SENT);
+    // with time left it is theirs to send again
+    await pass(SEND_AGAIN_MS * 3);
+    expect(runs.submit).toHaveBeenCalledOnce();
+    await act(async () => shell.props.onNavigate(1));
+    expect(said()).toBeNull();
+  });
+
+  it("time up: it is sent again by itself until it arrives", async () => {
+    runs.submit.mockRejectedValue(new TypeError("Failed to fetch"));
+    const h = await open(handlers(), 600);
+    await act(async () => shell.props.onFinish("time"));
+    expect(said()).toBe(NOT_SENT);
+    await pass(SEND_AGAIN_MS);
+    expect(runs.submit).toHaveBeenCalledTimes(2);
+    runs.submit.mockResolvedValue({ ok: true, value: { completedAt: "x" } });
+    await pass(SEND_AGAIN_MS);
+    expect(runs.submit).toHaveBeenCalledTimes(3);
+    expect(runs.submit.mock.calls[2][0].answers).toEqual({ q1: "B" });
+    expect(h.onFinished).toHaveBeenCalledOnce();
+  });
+
+  it("the clock running out while one is on its way: that one is sent again too", async () => {
+    runs.submit.mockImplementation(silent);
+    await open();
+    await act(async () => shell.props.onFinish());
+    await act(async () => shell.props.onFinish("time"));
+    await pass(SUBMIT_GIVES_UP_MS + SEND_AGAIN_MS);
+    expect(runs.submit).toHaveBeenCalledTimes(2);
+  });
+
+  it("sent again with the answers as they stood when the clock ran out", async () => {
+    runs.submit.mockImplementation(silent);
+    const h = await open();
+    await act(async () => shell.props.onFinish());
+    await act(async () => shell.props.onSelectAnswer!("q1", "C"));
+    await act(async () => shell.props.onFinish("time"));
+    await act(async () => shell.props.onSelectAnswer!("q1", "D"));
+    runs.submit.mockResolvedValue({ ok: true, value: { completedAt: "x" } });
+    await pass(SUBMIT_GIVES_UP_MS + SEND_AGAIN_MS);
+    expect(runs.submit.mock.calls.map(([sent]) => sent.answers)).toEqual([
+      { q1: "B" },
+      { q1: "C" },
+    ]);
+    expect(h.onFinished).toHaveBeenCalledOnce();
+  });
+
+  it("time up: something that failed is asked again, and a refusal is handed on", async () => {
+    runs.submit.mockResolvedValue({ ok: false, error: "Not finished.", passing: true });
+    const h = await open(handlers(), 600);
+    await act(async () => shell.props.onFinish("time"));
+    await pass(SEND_AGAIN_MS);
+    expect(runs.submit).toHaveBeenCalledTimes(2);
+    expect(h.onError).not.toHaveBeenCalled();
+    runs.submit.mockResolvedValue({ ok: false, error: "No more.", limit: true });
+    await pass(SEND_AGAIN_MS * 3);
+    expect(runs.submit).toHaveBeenCalledTimes(3);
+    expect(h.onError).toHaveBeenCalledExactlyOnceWith("No more.", true);
+  });
+
+  it("with time left, something that failed is said at once", async () => {
+    runs.submit.mockResolvedValue({ ok: false, error: "Not finished.", passing: true });
+    const h = await open();
+    await act(async () => shell.props.onFinish());
+    expect(h.onError).toHaveBeenCalledExactlyOnceWith("Not finished.", undefined);
+  });
+
+  it("left, it is not sent again", async () => {
+    runs.submit.mockRejectedValue(new TypeError("Failed to fetch"));
+    await open(handlers(), 600);
+    await act(async () => shell.props.onFinish("time"));
+    cleanup();
+    await pass(SEND_AGAIN_MS * 3);
+    expect(runs.submit).toHaveBeenCalledOnce();
+  });
+
+  it("what Karman answers is handed on: the plan's limit, not a lost connection", async () => {
+    runs.submit.mockResolvedValue({ ok: false, error: "No more.", limit: true });
+    const h = await open();
+    await act(async () => shell.props.onFinish());
+    expect(h.onError).toHaveBeenCalledExactlyOnceWith("No more.", true);
+    expect(said()).toBeNull();
   });
 });
 

@@ -11,6 +11,7 @@ const m = vi.hoisted(() => ({
   held: vi.fn(),
   buyPass: vi.fn(),
   wear: vi.fn(async (_input: unknown) => ({ ok: true })),
+  switchTo: vi.fn(),
   say: vi.fn(),
   won: [] as (Accessory | null)[],
 }));
@@ -22,6 +23,7 @@ vi.mock("@/lib/portal/reward-actions", () => ({
   actionHeld: m.held,
   actionBuyTint: vi.fn(),
   actionWear: m.wear,
+  actionSwitchCharacter: m.switchTo,
 }));
 vi.mock("./say", () => ({ say: m.say }));
 vi.mock("./RewardsBox", () => ({
@@ -52,7 +54,10 @@ vi.mock("./cards/SkillCards", () => ({ default: () => null }));
 vi.mock("./RewardsGlass", () => ({ default: () => null }));
 vi.mock("./Wardrobe", () => ({ default: () => null }));
 vi.mock("./EarnCoins", () => ({ EarnCoins: () => null }));
-vi.mock("./characterProgress", () => ({ withProgress: (c: unknown) => c }));
+vi.mock("./characterProgress", async () => {
+  const { CHARACTERS } = await import("./rewardsData");
+  return { crewOf: () => CHARACTERS.map((c) => ({ ...c, done: c.of })), isUnlocked: () => true };
+});
 vi.mock("./portalData", () => ({
   usePortalData: () => m.data,
   useSkills: () => ({}),
@@ -60,6 +65,7 @@ vi.mock("./portalData", () => ({
   useBestStreak: () => 5,
 }));
 
+import { getEquipped, setEquipped } from "./equipped";
 import Rewards from "./Rewards";
 import { BOX_PRICE, PASSES, UNSURE } from "./rewardsData";
 
@@ -222,7 +228,7 @@ describe("what the character has on", () => {
     wearHat();
     expect(m.wear).not.toHaveBeenCalled();
     act(() => void vi.advanceTimersByTime(600));
-    expect(m.wear).toHaveBeenCalledExactlyOnceWith({ face: "fox", outfit: { head: "11" } });
+    expect(m.wear).toHaveBeenCalledExactlyOnceWith({ outfit: { head: "11" } });
   });
 
   it("is still kept when Rewards is left before that moment is up", () => {
@@ -230,7 +236,7 @@ describe("what the character has on", () => {
     wearHat();
     // another tab of the portal opens at once
     page.unmount();
-    expect(m.wear).toHaveBeenCalledExactlyOnceWith({ face: "fox", outfit: { head: "11" } });
+    expect(m.wear).toHaveBeenCalledExactlyOnceWith({ outfit: { head: "11" } });
     act(() => void vi.runAllTimers());
     expect(m.wear).toHaveBeenCalledTimes(1);
   });
@@ -240,5 +246,44 @@ describe("what the character has on", () => {
     act(() => void vi.runAllTimers());
     page.unmount();
     expect(m.wear).not.toHaveBeenCalled();
+  });
+});
+
+describe("switching to another character", () => {
+  const pick = async (name: string) => {
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${name}, `) }));
+    await act(async () =>
+      fireEvent.click(screen.getByRole("button", { name: `Switch to ${name}` }))
+    );
+  };
+  beforeEach(() => setEquipped({ face: "fox", outfit: {} }));
+
+  it("puts the one before back when it could not be kept", async () => {
+    m.switchTo.mockResolvedValue({ ok: false });
+    draw();
+    await pick("Juniper");
+    expect(getEquipped().face).toBe("fox");
+    expect(m.say).toHaveBeenCalledOnce();
+  });
+
+  it("goes back to the last one kept when two in a row fail", async () => {
+    const fail: ((r: { ok: boolean }) => void)[] = [];
+    m.switchTo.mockImplementation(() => new Promise((done) => fail.push(done)));
+    draw();
+    await pick("Juniper");
+    await pick("Clover");
+    await act(async () => fail.forEach((f) => f({ ok: false })));
+    expect(getEquipped().face).toBe("fox");
+  });
+
+  it("leaves a later pick alone when an earlier one fails", async () => {
+    let fail = (_: { ok: boolean }) => {};
+    m.switchTo.mockReturnValueOnce(new Promise((done) => (fail = done)));
+    m.switchTo.mockResolvedValueOnce({ ok: true });
+    draw();
+    await pick("Juniper");
+    await pick("Clover");
+    await act(async () => fail({ ok: false }));
+    expect(getEquipped().face).toBe("rabbit");
   });
 });

@@ -15,6 +15,7 @@ import { safeAuth as auth } from "@/lib/auth/dev-auth";
 import { PICTURE_LINK_SECONDS } from "@/lib/chat/media";
 import { createAdminClient } from "@/lib/supabase/server";
 import { withinLimit } from "@/lib/security/rate-limit";
+import { cleanPicture } from "@/lib/uploads/clean-picture";
 import { bytesAreType } from "@/lib/uploads/image-bytes";
 
 const MAX_BYTES = 5 * 1024 * 1024;
@@ -76,9 +77,20 @@ export async function POST(req: NextRequest) {
       { status: 400 }
     );
   }
+  const picture = cleanPicture(buffer);
+  if (!picture.ok)
+    return NextResponse.json(
+      {
+        error:
+          picture.why === "moving"
+            ? "Moving pictures can't be sent here. Send a photo that holds still."
+            : "That photo couldn't be read. Try taking a screenshot of it and sending that.",
+      },
+      { status: 400 }
+    );
 
   const supa = createAdminClient();
-  const { error: upErr } = await supa.storage.from("chat-media").upload(objectPath, buffer, {
+  const { error: upErr } = await supa.storage.from("chat-media").upload(objectPath, picture.bytes, {
     contentType: file.type,
     upsert: false,
   });

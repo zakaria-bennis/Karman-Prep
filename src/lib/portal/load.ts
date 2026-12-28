@@ -46,6 +46,7 @@ import { loadStudyPlan, planSince } from "@/lib/study-plan/store";
 import { lessonProgressOf } from "@/lib/lessons/progress";
 import { planExams } from "@/lib/study-plan/student";
 import { readSittings, type DrawSittings } from "./mistakes";
+import { countsOf } from "./challenge-counts";
 import { loadRewards } from "./rewards";
 import { owesCoins, payUnpaidRunCoins } from "@/lib/play/server/unpaid-coins";
 import { generatedAdminView, type GeneratedAdminView } from "@/lib/generator/admin";
@@ -257,7 +258,13 @@ export function startPortalReads(
     ),
     stored: quiet(loadStoredLevels(clerkId, nowMs)),
     // the skills' levels the skill set and Daily 10 rules saved (src/lib/play/mastery.ts)
-    saved72: quiet(readStored72Read(clerkId)),
+    saved72: quiet(
+      readStored72Read(clerkId).then((saved) => {
+        // worked out from answers alone, a level can read higher than the one kept: nothing is unlocked on it
+        if (!saved) lost();
+        return saved;
+      })
+    ),
     // Today only marks the Daily 10 done or not: none when they could not be read (`runs` tells it)
     daily: dailyDays(rows).catch(() => []),
     runs: listed(rows.runs.then(finishedRuns), "quizzes"),
@@ -467,6 +474,8 @@ export async function loadPortalData(
     examCounted.answered
   );
   const kept = await early.kept;
+  // the ones still open too: what the characters' challenges count is counted as it is answered
+  const allRuns = await rows.runs.catch(() => []);
   const student = buildStudent({
     nowMs,
     kept: kept ?? [],
@@ -611,6 +620,7 @@ export async function loadPortalData(
     freeDay: kept && !settings?.prefs?.[FREE_DAY_SHOWN] ? freeDayOf(kept, today) : null,
     schedule,
     rewards,
+    challenges: countsOf(allRuns, runAnswers, rewards.multiplier.held),
     generatedAdmin,
     reinforce: lastReinforce(examSittings),
     entry,

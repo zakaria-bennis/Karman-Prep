@@ -176,6 +176,43 @@ describe("the chat keeps steady through a failed read (sweep W9, 2026-12-09)", (
     chat.account(null);
   });
 
+  it("knows the class's tutor by their account", async () => {
+    const said = (id: string, from_tutor: boolean) => ({
+      id,
+      content: id,
+      media_urls: [],
+      created_at: `2026-12-09T12:00:0${from_tutor ? 1 : 2}Z`,
+      moderation_status: "approved",
+      display_name: "Invented T.",
+      is_self: false,
+      message_type: "cohort_message",
+      from_tutor,
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        if (url === "/api/chat/me")
+          return reply({
+            selfUuid: "self-t",
+            classes: [{ id: "c9", name: "Invented class" }],
+            tutor: { clerkId: "user_tutor_t", name: "Invented T.", here: false },
+          });
+        if (url === "/api/chat/cohort-members")
+          return reply({ peers: [{ clerkId: "user_tutor_t", displayName: "Invented T." }] });
+        if (url.startsWith("/api/chat/messages?"))
+          return reply({ messages: [said("one", true), said("two", false)] });
+        if (url === "/api/chat/dm/threads") return reply({ threads: [] });
+        return reply({});
+      })
+    );
+    chat.account("user_t");
+    const stop = await connectLive();
+    const msgs = store.get().threads.find((t) => t.kind === "class")?.msgs ?? [];
+    expect(msgs.map((m) => m.from)).toEqual(["user_tutor_t", "name:Invented T."]);
+    if (typeof stop === "function") stop();
+    chat.account(null);
+  });
+
   it("shows a private chat's last line as the student's own when they sent it", async () => {
     vi.stubGlobal(
       "fetch",
