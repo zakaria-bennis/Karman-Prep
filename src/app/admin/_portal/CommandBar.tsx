@@ -217,7 +217,7 @@ export default function CommandBar({
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
                 onKeyDown={key}
-                placeholder="A name, an email, a school, a page"
+                placeholder="Name, school or page"
                 aria-label="Find"
                 aria-controls="admin-find-list"
                 aria-activedescendant={choices[at] ? `find-${choices[at].key}` : undefined}
