@@ -64,6 +64,23 @@ export const MADE: Record<string, Made> = {
     skin: "stone",
     scale: 1.3,
   },
+  /** The cloaks of the two climbers and the two readers. */
+  scarlet: {
+    defines: { GOLD: "" },
+    base: V(0.92, 0.36, 0.17),
+    deep: V(0.3, 0.07, 0.03),
+    rough: [0.46, 0.6],
+    bump: 0,
+    grain: 4,
+  },
+  silk: {
+    defines: { GOLD: "" },
+    base: V(1.0, 0.66, 0.22),
+    deep: V(0.42, 0.19, 0.045),
+    rough: [0.46, 0.6],
+    bump: 0,
+    grain: 4,
+  },
   /** Something printed: a page of a book. */
   picture: { defines: { PICTURE: "" }, base: V(1, 1, 1), rough: [0.5, 0.5], bump: 0, grain: 1 },
   bark: { defines: { BARK: "" }, base: V(1, 1, 1), rough: [0.82, 0.9], bump: 0.9, grain: 60 },
