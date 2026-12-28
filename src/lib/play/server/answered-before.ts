@@ -12,17 +12,19 @@ const db = () => createAdminClient() as unknown as SupabaseClient;
 
 type Earlier = { question_id: string; is_correct: boolean; answered_at: string };
 
-/** Every answer the student gave these questions in other runs, or null when they could not be read. `until`: only
- *  answers up to then, for a run paid after it finished. */
+/** Every answer the student gave these questions in other runs, or null when they could not be read. `review`: a
+ *  review of mistakes may hold a question missed in the Daily Challenge, and that answer is an earlier one too.
+ *  `until`: only answers up to then, for a run paid after it finished. */
 async function earlierAnswers(
   clerkId: string,
   runId: string,
   questionIds: readonly string[],
+  review: boolean,
   until?: string
 ): Promise<Earlier[] | null> {
   if (!questionIds.length) return [];
   // every earlier answer, a page at a time (one read stops at 1,000 rows: read-all.ts)
-  return readAll<Earlier>((from, to) => {
+  const quizzes = readAll<Earlier>((from, to) => {
     const answers = db()
       .from("quiz_run_responses")
       .select("question_id, run_id, is_correct, answered_at")
@@ -32,10 +34,27 @@ async function earlierAnswers(
     return (until ? answers.lte("answered_at", until) : answers)
       .order("id", { ascending: true })
       .range(from, to);
-  }).catch((e: unknown) => {
-    console.error("[play] repeats not read", (e as Error)?.message);
-    return null;
   });
+  const challenges = review
+    ? readAll<Earlier>((from, to) => {
+        const answers = db()
+          .from("daily_challenge_answers")
+          .select("question_id, is_correct, answered_at")
+          .eq("student_id", clerkId)
+          .in("question_id", questionIds as string[]);
+        return (until ? answers.lte("answered_at", until) : answers)
+          .order("day", { ascending: true })
+          .order("subject", { ascending: true })
+          .range(from, to);
+      })
+    : [];
+  return Promise.all([quizzes, challenges]).then(
+    (rows) => rows.flat(),
+    (e: unknown) => {
+      console.error("[play] repeats not read", (e as Error)?.message);
+      return null;
+    }
+  );
 }
 
 function timesOf(rows: readonly Earlier[]): Map<string, number> {
@@ -50,9 +69,10 @@ export async function answeredBefore(
   clerkId: string,
   runId: string,
   questionIds: readonly string[],
+  review: boolean,
   until?: string
 ): Promise<Map<string, number> | null> {
-  const rows = await earlierAnswers(clerkId, runId, questionIds, until);
+  const rows = await earlierAnswers(clerkId, runId, questionIds, review, until);
   return rows && timesOf(rows);
 }
 
@@ -75,17 +95,17 @@ async function missedInExams(clerkId: string, questionIds: readonly string[]): P
   ).map((r) => ({ ...r, answered_at: r.exam_sittings.completed_at }));
 }
 
-/** `answeredBefore`, and for each question whose last answer before this run was a miss, when that was. `exams`: the
- *  run may hold an exam's questions (a review of mistakes; no other run can). */
+/** `answeredBefore`, and for each question whose last answer before this run was a miss, when that was. `review`: a
+ *  review of mistakes may hold an exam's questions and the Challenge's (no other run is asked about them). */
 export async function historyBefore(
   clerkId: string,
   runId: string,
   questionIds: readonly string[],
-  exams: boolean
+  review: boolean
 ): Promise<{ times: Map<string, number> | null; missedAt: Map<string, string> }> {
   const [rows, sat] = await Promise.all([
-    earlierAnswers(clerkId, runId, questionIds),
-    exams && questionIds.length ? missedInExams(clerkId, questionIds) : [],
+    earlierAnswers(clerkId, runId, questionIds, review),
+    review && questionIds.length ? missedInExams(clerkId, questionIds) : [],
   ]);
   const missedAt = new Map<string, string>();
   // with the quizzes unread, the last answer is not known

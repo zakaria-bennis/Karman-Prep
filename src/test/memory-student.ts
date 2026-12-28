@@ -296,6 +296,7 @@ export function memoryStudent({
         subject,
         student_id: clerkId,
         question_id: uuid(1, d),
+        student_answer: "B",
         is_correct: d % 3 !== 0,
         answered_at: iso(d, 5),
         active_ms: d % 6 === 0 ? null : 42_000,

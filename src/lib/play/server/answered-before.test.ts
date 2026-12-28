@@ -86,6 +86,26 @@ describe("the last answer before a run", () => {
     expect((await before(false)).missedAt.size).toBe(0);
   });
 
+  it("counts a missed Challenge question in a review: its day, and one time answered", async () => {
+    t.tables.daily_challenge_answers = [
+      {
+        day: "2026-12-01",
+        subject: "math",
+        student_id: "student",
+        question_id: qid(1),
+        is_correct: false,
+        answered_at: at(3),
+      },
+    ];
+    const review = await before();
+    expect([...review.missedAt]).toEqual([[qid(1), at(3)]]);
+    expect(review.times?.get(qid(1))).toBe(1);
+    // any other run pays as it always has
+    const set = await before(false);
+    expect(set.missedAt.size).toBe(0);
+    expect(set.times?.get(qid(1))).toBeUndefined();
+  });
+
   it("says nothing of an exam still being taken", async () => {
     t.tables.exam_responses = [examAnswer(5, false, "exam-open")];
     expect((await before()).missedAt.size).toBe(0);

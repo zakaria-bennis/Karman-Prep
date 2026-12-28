@@ -44,7 +44,7 @@ vi.mock("@/lib/student-memory/store", () => ({
 vi.mock("@/lib/study-plan/answers", () => ({
   loadPlanAnswers: async () => {
     if (!m.answers) throw new Error("down");
-    return { answers: m.answers, toReview: [] };
+    return { answers: m.answers, toReview: [], mistakesLeft: false };
   },
 }));
 vi.mock("@/lib/school/db", () => ({ untypedAdmin: () => db }));

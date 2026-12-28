@@ -63,6 +63,19 @@ export type ExamRow = {
   exam_sittings: OneOf<{ completed_at: string }>;
   quiz_questions?: (Asked & { difficulty_level: number | null }) | null;
 };
+/** Which question a Challenge answer was given to, with what files it under its skill. */
+export const CHALLENGE_QUESTION =
+  "question_id, quiz_questions(origin, checks:generator->checks, question_skills72(skill_id))";
+export type ChallengeAnswerRow = {
+  question_id: string;
+  is_correct: boolean;
+  answered_at: string;
+  quiz_questions?: {
+    origin?: string | null;
+    checks?: unknown;
+    question_skills72: OneOf<{ skill_id: string }>;
+  } | null;
+};
 type Signals = {
   run_id: string;
   question_id: string;
@@ -95,8 +108,11 @@ export function pathOf(kept: ExamPath): Path {
 export interface PlanAnswers {
   /** Newest first. */
   answers: PlanAnswer[];
-  /** The skills with a quiz question missed and not put right since. */
+  /** The skills with a quiz or Challenge question missed and not put right since. */
   toReview: string[];
+  /** Any mistake at all still to put right, an exam's too and however old: what a review of everything asks
+   *  (play/server/missed.ts). */
+  mistakesLeft: boolean;
 }
 
 /** The student's quiz and exam answers where the caller reads them anyway (portal/student-rows.ts):
@@ -104,6 +120,8 @@ export interface PlanAnswers {
 interface AnswerRows {
   quiz: Promise<readonly QuizRow[]>;
   exam: Promise<readonly ExamRow[]>;
+  /** Only for the mistakes still to put right: who reads the answers alone leaves them out. */
+  challenge?: Promise<readonly ChallengeAnswerRow[]>;
 }
 
 /** The plan's own read of them, the last weeks' only. */
@@ -165,7 +183,7 @@ export async function loadPlanAnswers(
 ): Promise<PlanAnswers> {
   const extras = readExtras(db, clerkId, since);
   extras.catch(() => undefined);
-  const [quiz, exam] = await Promise.all([rows.quiz, rows.exam]);
+  const [quiz, exam, challenge] = await Promise.all([rows.quiz, rows.exam, rows.challenge ?? []]);
   const from = Date.parse(since);
   const finishedAt = (r: ExamRow) => one(r.exam_sittings)?.completed_at ?? "";
   const quizRows = quiz
@@ -185,6 +203,7 @@ export async function loadPlanAnswers(
         a.position - b.position
     )
     .slice(0, MOST);
+  const challengeRows = challenge.filter((r) => Date.parse(r.answered_at) >= from);
   const question = new Map<string, Asked & { difficulty_level?: number | null }>();
   for (const r of [...quizRows, ...examRows])
     if (r.quiz_questions)
@@ -198,8 +217,20 @@ export async function loadPlanAnswers(
         sourceId: sourceOfAnswer(r),
       })),
       ...examRows.map((r) => ({ questionId: r.question_id, catalogSkillId: "" })),
+      // one a quiz asked too is filed there, by its catalog skill
+      ...challengeRows
+        .filter((r) => !question.has(r.question_id))
+        .map((r) => ({
+          questionId: r.question_id,
+          catalogSkillId: "",
+          sourceId: sourceOfAnswer(r),
+        })),
     ],
-    new Map([...question].map(([id, q]) => [id, one(q.question_skills72)?.skill_id ?? null]))
+    new Map(
+      [...challengeRows.map((r) => [r.question_id, r.quiz_questions] as const), ...question].map(
+        ([id, q]) => [id, one(q?.question_skills72)?.skill_id ?? null]
+      )
+    )
   );
   const [skillOf, [signals, norms, remixes]] = await Promise.all([skills, extras]);
   // the page's own notes are extra: without them an answer is only right or wrong, and how long it took
@@ -319,11 +350,30 @@ export async function loadPlanAnswers(
   // newest first, so the first time a question is met is how it stands now
   const seen = new Set<string>();
   const toReview = new Set<string>();
-  for (const r of quizRows) {
+  for (const r of [...quizRows, ...challengeRows].sort(
+    (a, b) => Date.parse(b.answered_at) - Date.parse(a.answered_at)
+  )) {
     if (seen.has(r.question_id)) continue;
     seen.add(r.question_id);
     const skill = skillOf.get(r.question_id);
     if (!r.is_correct && skill) toReview.add(skill.id);
   }
-  return { answers: kept, toReview: [...toReview] };
+  const mistakesLeft = anyLeft([
+    ...[...quiz, ...challenge].map((r) => ({ ...r, at: r.answered_at })),
+    ...exam.filter((r) => r.is_correct !== null).map((r) => ({ ...r, at: finishedAt(r) })),
+  ]);
+  return { answers: kept, toReview: [...toReview], mistakesLeft };
+}
+
+/** Whether any question's latest answer was wrong. */
+function anyLeft(
+  answers: readonly { question_id: string; is_correct: boolean | null; at: string }[]
+): boolean {
+  const last = new Map<string, { at: number; ok: boolean }>();
+  for (const a of answers) {
+    const at = Date.parse(a.at);
+    const known = last.get(a.question_id);
+    if (!known || at > known.at) last.set(a.question_id, { at, ok: a.is_correct === true });
+  }
+  return [...last.values()].some((a) => !a.ok);
 }

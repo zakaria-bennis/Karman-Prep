@@ -1,5 +1,5 @@
 // The questions still to put right. Pure. It follows the review's own rule
-// (src/lib/play/server/missed.ts): a question counts while its last answer, in a quiz or a finished exam, was wrong.
+// (src/lib/play/server/missed.ts): a question counts while its last answer, in a quiz, a finished exam or the Challenge, was wrong.
 type Asked = { questionId?: string; skill: string; right: boolean };
 type Sitting = { id: string; asked: readonly Asked[] };
 
