@@ -69,11 +69,16 @@ const COHORT_TIER = "small_group";
 /**
  * Where answers are recorded: skill practice (catalog_practice_*), the earlier
  * node quizzes (quiz_attempts / question_responses) and the quiz runs
- * (quiz_runs / quiz_run_responses). Among runs only the Daily 10, practice
- * sets and Domain quizzes count: the free full-length test, the diagnostic and
+ * (quiz_runs / quiz_run_responses). Among runs the Daily 10, practice
+ * sets, Domain quizzes and time trials count: the free full-length test, the diagnostic and
  * the Daily Challenge do not use up the 50 questions.
  */
-export const COUNTED_RUN_KINDS = ["daily-ten", "practice-set", "domain-quiz"] as const;
+export const COUNTED_RUN_KINDS = [
+  "daily-ten",
+  "practice-set",
+  "domain-quiz",
+  "time-trial",
+] as const;
 const ANSWER_TABLES: readonly {
   parent: string;
   answers: string;

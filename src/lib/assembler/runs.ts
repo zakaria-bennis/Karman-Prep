@@ -23,6 +23,7 @@ import {
   skillsInDomain,
 } from "./bank";
 import { DIAGNOSTIC_BLUEPRINT, assembleDiagnostic, assembleDomainQuiz, routeHarder } from "./forms";
+import { assertTrialPace } from "./pace-guard";
 import { assertNotProOnly, assertQuestionsLeft } from "./plan-gate";
 import { COUNTED_RUN_KINDS } from "@/lib/plans";
 import { practiceSetPool } from "./set-pool";
@@ -516,6 +517,9 @@ export async function submitSection(
     return viewAfterFinish(await finishIfDue(run, responses), responses);
   const firstOpen = run.form.sections.findIndex((_, i) => !isSectionDone(run!, i, answered));
   if (firstOpen !== index) throw new Error("Question is not next in this session");
+  // a time trial is graded while the plan has questions left, at a pace a person could sit
+  if (run.kind === "time-trial")
+    await Promise.all([assertQuestionsLeft(clerkId), assertTrialPace(clerkId)]);
   const snapshots = snapshotMap(run);
   const now = new Date().toISOString();
   const ids = sectionQuestionIds(run, index);

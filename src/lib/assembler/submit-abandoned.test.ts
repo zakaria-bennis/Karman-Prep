@@ -62,6 +62,7 @@ vi.mock("./plan-gate", () => ({
   assertQuestionsLeft: async () => ({ questionsLeft: null, maxDifficulty: 7 }),
   assertNotProOnly: () => undefined,
 }));
+vi.mock("./pace-guard", () => ({ assertTrialPace: async () => undefined }));
 vi.mock("@/lib/play/server/play-runs", () => ({ nextEndless: () => null, playOver: () => false }));
 vi.mock("@/lib/play/server/plan-play", () => ({ planPlay: async () => undefined }));
 vi.mock("@/lib/play/server/generated", () => ({ topUpEndless: async (r: unknown) => r }));
