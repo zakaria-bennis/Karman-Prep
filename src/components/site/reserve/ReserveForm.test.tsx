@@ -224,3 +224,24 @@ describe("a name", () => {
     expect(first().value).toBe("Jos\u00E9");
   });
 });
+
+describe("a student account whose first name a seat cannot hold", () => {
+  const nameField = (firstName: string) => {
+    render(
+      <ReserveForm
+        programs={openPrograms(NOW)}
+        me={{ who: "student", firstName, fullName: firstName, satDate: "" }}
+        open={{ ...open, student: "" }}
+      />
+    );
+    return document.querySelector('input[name="student"]');
+  };
+
+  it("is asked for the name, where every step used to be refused", () => {
+    expect(nameField("Maya2")).not.toBeNull();
+  });
+
+  it("is not asked when only the apostrophe is an iPhone's", () => {
+    expect(nameField("D\u2019Andre")).toBeNull();
+  });
+});

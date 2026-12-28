@@ -98,6 +98,10 @@ export interface ReserveMe {
   /** The SAT the account is taking, YYYY-MM-DD, or "". */
   satDate: string;
 }
+/** The account's first name when a seat can hold it. One it cannot (a digit in it) would be refused at every
+ *  step with nothing on the page to put right, so then the form asks. */
+const knownName = (me: ReserveMe): string => (okName(me.firstName) ? me.firstName : "");
+
 /** The account's unfinished reservation, carried on with. */
 export interface ReserveOpen {
   id: string;
@@ -122,10 +126,10 @@ function opening(programs: OpenProgram[], me: ReserveMe, open: ReserveOpen | nul
       ? open.program
       : (theirs?.id ?? "");
   // the account's own name is the student's for a student, the parent's for a parent
-  const student = open?.student || (role === "student" ? me.firstName : "");
+  const student = open?.student || (role === "student" ? knownName(me) : "");
   const skip = {
     who: Boolean(role),
-    student: role === "student" && Boolean(me.firstName),
+    student: role === "student" && Boolean(knownName(me)),
     date: Boolean(program),
   };
   const answered: Record<(typeof STEPS)[number], boolean> = {
@@ -424,10 +428,10 @@ export default function ReserveForm({
                 track("form_step", { form: "reserve", step: "who", kind: "choice", value: k });
                 // a parent's email is their account's; a student whose account has a name is not
                 // asked for it
-                const skipName = k === "student" && Boolean(me.firstName);
+                const skipName = k === "student" && Boolean(knownName(me));
                 setV((old) => ({
                   ...old,
-                  student: skipName ? me.firstName : old.student,
+                  student: skipName ? knownName(me) : old.student,
                   name: old.name || (k === "parent" ? me.fullName : ""),
                 }));
                 setSkip((old) => ({ ...old, student: skipName }));
