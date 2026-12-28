@@ -49,6 +49,7 @@ jobs:
           n=$(get .name)
           python "dev/$(get .scene)" "$(get .light)" "out/$n.exr" "$(get .w)" "$(get .h)" "$(get .samples)" > "out/$n.log" 2>&1 || { tail -30 "out/$n.log"; exit 1; }
           tail -4 "out/$n.log"
+          [ -f "out/$n.png" ] && exit 0
           python dev/places/peek.py "out/$n.exr" "out/$n.jpg" 1 $([ "$(get .light)" = day ] && echo 1 || echo 0)
           [ "$(get '.exr // false')" = true ] || rm "out/$n.exr"
       - uses: actions/upload-artifact@v4

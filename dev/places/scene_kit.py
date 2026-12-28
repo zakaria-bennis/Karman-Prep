@@ -119,7 +119,7 @@ def sky(asset, sun_left, sun_high, sun_power, sun_colour, strength=0.9):
     scene.collection.objects.link(o)
 
 
-def render(out, width, height, samples, eye, pitch, half, clear=False):
+def render(out, width, height, samples, eye, pitch, half, clear=False, last=None):
     """`pitch` in degrees (below level is negative), `half` the half-width of the view in degrees. `clear`: leave the
     sky out of the picture (it still lights the land and shows in the water), for plate.py to lay real stars there."""
     scene = bpy.context.scene
@@ -147,4 +147,6 @@ def render(out, width, height, samples, eye, pitch, half, clear=False):
     s.media_type = "MULTI_LAYER_IMAGE"
     s.file_format, s.color_depth = "OPEN_EXR_MULTILAYER", "16"
     scene.render.filepath = os.path.abspath(out)
+    if last:
+        last(scene)
     bpy.ops.render.render(write_still=True)

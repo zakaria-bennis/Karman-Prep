@@ -58,8 +58,10 @@ def land(x, y):
     return rough + bank * (y < 220) + dip + np.minimum(climb, 17 + 0.02 * y) + 7 * np.exp(-(((y - 430) / 170) ** 2)) * np.sin(x / 80 + 1.9)
 
 
+ONLY = os.environ.get("ONLY")  # the number of one tree, to be drawn alone on nothing, for the page to set where it likes
 clay = woods.surface("red_laterite_soil_stones", 1.9, 0.95, 1.15, (1.0, 0.72, 0.55), bump=0.025)
-woods.ground(land, clay, "red_laterite_soil_stones", 1.9, 0.045, far=800, spread=1.0)
+if ONLY is None:
+    woods.ground(land, clay, "red_laterite_soil_stones", 1.9, 0.045, far=800, spread=1.0)
 
 # ---- the trees
 bark = woods.surface("japanese_zelkova_bark", 0.55, 0.42, 0.75, (1, 0.84, 0.74), bump=0.02, uv=True, own=0.25)
@@ -210,12 +212,26 @@ def in_leaf(r, k, laden):
 
 
 r = np.random.default_rng(12)
-kinds = [peach(k) for k in range(8)]
+kinds = [peach(k) if ONLY is None or k == int(ONLY) else None for k in range(8)]
 if season == "blossom":
     shoots, share = [in_blossom(r, k) for k in range(16)], [1] * 16
 else:
     shoots, share = [in_leaf(r, k, (0, 0, 0, 1, 0, 2, 0, 0, 1, 0, 0, 0, 3, 0, 0, 1)[k]) for k in range(16)], [1] * 16
 print("shoots", [len(o.data.polygons) for o in shoots[:4]], "faces", flush=True)
+
+if ONLY is not None:
+    wood, p, d, s = kinds[int(ONLY)]
+    turn = given("TURN", 0)
+    c, q = math.cos(turn), math.sin(turn)
+    spin = np.array([[c, q, 0], [-q, c, 0], [0, 0, 1]])
+    woods.put(wood, 0, 14, 0, turn)
+    flowers.grown("shoots", shoots, p @ spin + [0, 14, 0], d @ spin, s, np.random.default_rng(31))
+    kit.sky("kloppenheim_06_puresky", 60, 34, 0.0, (1, 1, 1), 1.0)
+    woods.lamp(60, 34, 9, (1, 0.88, 0.72), 0.5)
+    fit = lambda scene, *_: (setattr(scene.render, "filepath", os.path.abspath(out)[:-4] + ".png"), setattr(scene.render.image_settings, "media_type", "IMAGE"), setattr(scene.render.image_settings, "file_format", "PNG"), setattr(scene.render.image_settings, "color_mode", "RGBA"), setattr(scene.view_settings, "view_transform", "AgX"), setattr(scene.view_settings, "look", "AgX - Medium High Contrast"))  # noqa: E731
+    woods.steady()
+    kit.render(out, width, height, samples, 1.75, 0.0, 11.5, clear=True, last=fit)
+    sys.exit(0)
 
 r = np.random.default_rng(31)
 rows, near = [], []
