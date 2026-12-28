@@ -54,5 +54,11 @@ jobs:
           cache: npm
       - run: npm install --no-audit --no-fund
       - run: npm run cf:build
+      # Cloudflare refuses a Worker over 63.9 MiB (65,433 KiB); this one stops the change before it is merged
+      - name: The upload fits
+        run: |
+          npx wrangler deploy --dry-run --outdir /tmp/upload | tee /tmp/upload.txt
+          size=$(sed -n 's/.*Total Upload: \([0-9]*\).*/\1/p' /tmp/upload.txt)
+          test -n "$size" && test "$size" -lt 62000
       - run: node scripts/build/check-worker-pages.mjs open
       - run: node scripts/build/check-worker-pages.mjs locked

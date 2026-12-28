@@ -5,7 +5,7 @@ import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { EarlyTaps } from "@/components/portal-kit/EarlyTaps";
-import { EARLY_TAPS_BOOT, WAIT_MS } from "./early-taps";
+import { EARLY_TAPS_BOOT, LATE_MS, LATE_WORDS, WAIT_MS } from "./early-taps";
 
 vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
 const pressed = vi.fn();
@@ -167,5 +167,18 @@ it("admin keeps no taps: most of its buttons approve, send or refund at once", (
 });
 
 it("stays small, for it travels with every portal page", () => {
-  expect(EARLY_TAPS_BOOT.length).toBeLessThan(1500);
+  // 1500 until it also had to notice that the page's code will never come (2026-12-28)
+  expect(EARLY_TAPS_BOOT.length).toBeLessThan(3400);
+});
+
+it("says so and offers Try again when the code is slow to come, and takes that back once it has", () => {
+  arrive();
+  button("Start").click();
+  vi.advanceTimersByTime(LATE_MS - 100);
+  expect(document.querySelector("[data-kp-late]")).toBeNull();
+  vi.advanceTimersByTime(200);
+  expect(document.querySelector("[data-kp-late]")).toHaveTextContent(LATE_WORDS);
+  expect(button("Try again")).toBeTruthy();
+  window.__kpTaps!.live();
+  expect(document.querySelector("[data-kp-late]")).toBeNull();
 });

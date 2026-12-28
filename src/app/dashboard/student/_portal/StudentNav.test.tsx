@@ -32,7 +32,11 @@ const nav = (
     plan = "practice",
     away = [],
     turned = false,
+    want = "library",
+    still = true,
   }: Partial<{
+    want: "library" | "mistakes" | "account";
+    still: boolean;
     plan: "practice" | "cohort";
     away: ("mistakes" | "rewards")[];
     turned: boolean;
@@ -45,9 +49,9 @@ const nav = (
       away={away}
       turned={turned}
       setTurned={() => {}}
-      want="library"
+      want={want}
       tucked={false}
-      still
+      still={still}
       go={() => {}}
       open={false}
       setOpen={() => {}}
@@ -120,5 +124,24 @@ describe("StudentNav", () => {
     const { more } = at(true);
     expect(more.style.width).toBe("90px");
     expect(more.style.transform).toMatch(/^(none|translateX\(0px\))$/);
+  });
+
+  // the rail's lens is one square on its row, placed by CSS alone, so the browser slides it by itself
+  // while the next page's scripts are busy; run by script it stopped between two icons
+  it("slides the rail's one lens to its row by CSS, and moves it at once with reduced motion", () => {
+    const lens = (want: "library" | "mistakes" | "account", still = false) => {
+      const root = nav(true, { plan: "cohort", want, still });
+      const glass = root.querySelectorAll<HTMLElement>("ul > li:not([data-item])");
+      expect(glass).toHaveLength(1);
+      cleanup();
+      return glass[0];
+    };
+    expect(lens("library").style.transform).toBe("translateY(calc(1 * (var(--cell) + 4px)))");
+    expect(lens("mistakes").style.transform).toBe("translateY(calc(4 * (var(--cell) + 4px)))");
+    expect(lens("library").style.width).toBe("100%");
+    expect(lens("library").hasAttribute("data-glide")).toBe(true);
+    expect(lens("library", true).hasAttribute("data-glide")).toBe(false);
+    // Account has no picture on the rail: nothing is lit
+    expect(lens("account").hasAttribute("data-off")).toBe(true);
   });
 });

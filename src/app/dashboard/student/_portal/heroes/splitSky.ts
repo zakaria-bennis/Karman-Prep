@@ -59,7 +59,7 @@ export function build(
     uS: { value: 0 },
     uN: { value: normal },
     uSurge: { value: 0 },
-    uFade: { value: stage.still ? 1 : 0 },
+    uFade: { value: 1 },
   };
   const uniforms = {
     ...shared,
@@ -67,9 +67,9 @@ export function build(
     uHalf: { value: new THREE.Vector2(1, 1) },
     uFocus: { value: new THREE.Vector2() },
     uShoot: { value: new THREE.Vector4(0, 0, 0, 0) },
-    uLine: { value: stage.still ? 1 : 0 },
+    uLine: { value: 1 },
     uPx: { value: 0.01 },
-    uReveal: { value: stage.still ? 1 : 0 },
+    uReveal: { value: 1 },
   };
   /** A sheet over the whole stage, at the depth the halves are measured at. */
   const sheet = (
@@ -104,13 +104,8 @@ export function build(
   });
 
   // ---- the Reading and Writing half ----
-  // the seam comes up first, then the two skies open out from it, then the stars come up
-  if (!stage.still)
-    gsap
-      .timeline()
-      .to(uniforms.uLine, { value: 1, duration: 0.22, ease: "power2.out" })
-      .to(uniforms.uReveal, { value: 1, duration: 0.6, ease: "power3.out" }, 0.12)
-      .to(shared.uFade, { value: 1, duration: 0.45, ease: "power1.out" }, 0.35);
+  // It opens whole, exactly as the still picture under it (LibraryHero.tsx): the student sees one picture that comes
+  // alive, never one that arrives in parts (founder, 2026-12-28)
   const book = buildBook(stage, reading, options.pages, options.press);
   stage.stations[0].add(book.root);
   const observatory = buildObservatory(stage, night);
@@ -192,7 +187,8 @@ export function build(
       focus: [uniforms.uFocus.value.x / halfH, uniforms.uFocus.value.y / halfH] as [number, number],
       half: halfH,
     };
-    const now = stage.still ? 4 : t;
+    // the still is the scene at 4 seconds: the live one goes on from there
+    const now = stage.still ? 4 : 4 + t;
     if (all || turn) land.land(now, view);
     if (all || !turn) land.sky(now, view);
     if (!leaving) {
@@ -221,6 +217,7 @@ export function build(
   };
 
   return {
+    whole: Promise.all([book.here, observatory.here]),
     dispose: () => land.dispose(),
     hover(side) {
       book.lively(side === 0);

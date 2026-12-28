@@ -43,7 +43,7 @@ export async function closeClerkUser(clerkId: string): Promise<void> {
       .from("subscriptions")
       .select("plan_id, stripe_subscription_id, cancel_at_period_end")
       .eq("user_id", clerkId)
-      .in("status", ["active", "trialing", "past_due", "unpaid"]),
+      .in("status", ["active", "trialing", "past_due", "paused", "unpaid"]),
   ]);
   if (userError ?? error) throw new Error(`clerk delete: ${(userError ?? error)!.message}`);
   // deleted from Admin, which does all of this itself

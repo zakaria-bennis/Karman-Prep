@@ -10,19 +10,18 @@
  */
 import { cover, onZoom, zoomed } from "@/lib/flight/hold";
 import { Sharpness, type Pace } from "@/lib/flight/sharpness";
+import { skyTurn } from "@/lib/themes/sky-turn";
 import {
   STOPS,
   WORKS,
   apart,
   begun,
-  clamp,
   follow,
   landed,
   landing,
   lid,
   risen,
   rising,
-  smooth,
   stand,
   type Room,
 } from "./plan";
@@ -48,7 +47,6 @@ export interface WalkOptions {
 /** The light is already worked out, so a phone can draw the lettering crisply. */
 const PHONE: Pace = { start: 900_000, max: 1_500_000, min: 560_000, slowMs: 13, fastMs: 6 };
 const DESK: Pace = { start: 2_600_000, max: 3_600_000, min: 900_000, slowMs: 26, fastMs: 9 };
-const TURN_MS = 1200;
 /** Farther than this in one go is a jump. */
 const JUMP = 2.4;
 const DIP_MS = 200;
@@ -328,8 +326,8 @@ export class Walk {
         });
     }
     if (this.turn) {
-      const t = clamp((now - this.turn.at) / TURN_MS);
-      this.day = this.turn.from + (this.turn.to - this.turn.from) * smooth(t);
+      const t = skyTurn(now - this.turn.at);
+      this.day = this.turn.from + (this.turn.to - this.turn.from) * t;
       if (t >= 1) {
         this.museum?.forget(this.turn.to ? "dusk" : "day");
         this.turn = null;

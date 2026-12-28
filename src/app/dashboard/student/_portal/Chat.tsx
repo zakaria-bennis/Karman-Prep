@@ -89,7 +89,7 @@ function Row({
             aria-hidden="true"
           >
             {classFaces().map((who) => (
-              <Face key={who} who={who} size={28} />
+              <Face key={who} who={who} size={24} />
             ))}
           </span>
         ) : (

@@ -9,7 +9,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ACCESSORIES, Dressed, type Outfit } from "./accessories";
 import { useEquipped } from "./equipped";
 import { KINDS, SORTS, type Work } from "./homeworkData";
-import { calm, cut, stir, two } from "./homeworkMotion";
+import { calm, cut, stir, two, useClock } from "./homeworkMotion";
 import { Shore } from "./HomeworkShore";
 import { BIG, LeadStart, TIME } from "./LeadStart";
 import { DAILY_MINUTES } from "./nextTask";
@@ -204,30 +204,25 @@ export function DailyTen({
       ],
       stagger: { each: 0.09 },
     });
-    // embers drift up through the card and wink out, each on a path of its own
-    const embers = gsap.utils.toArray<HTMLElement>(ref.current.querySelectorAll("[data-ember]"));
-    const rises = embers.map((el, n) =>
-      gsap.fromTo(
-        el,
-        { x: 0, y: 0, opacity: 0, scale: 0.6 },
-        {
-          keyframes: [
-            { opacity: 1, scale: 1, duration: 0.5 },
-            { opacity: 0, scale: 0.4, duration: 1.6 },
-          ],
-          x: () => gsap.utils.random(-26, 26),
-          y: () => gsap.utils.random(-70, -40),
-          duration: 2.1,
-          ease: "sine.out",
-          repeat: -1,
-          repeatRefresh: true,
-          delay: n * 0.37,
-        }
-      )
-    );
+    // embers drift up through the card and wink out, each on a path of its own. The browser moves them by itself:
+    // moved from here on every picture, they had it restyle the page each time (2026-12-28)
+    const rises = [...ref.current.querySelectorAll<HTMLElement>("[data-ember]")].map((el, n) => {
+      const x = gsap.utils.random(-26, 26);
+      const y = gsap.utils.random(-70, -40);
+      const at = (k: number, scale: number) => `translate(${x * k}px, ${y * k}px) scale(${scale})`;
+      return el.animate?.(
+        [
+          { transform: at(0, 0.6), opacity: 0 },
+          { transform: at(0.37, 1), opacity: 1, offset: 0.24 },
+          { transform: at(0.83, 0.68), opacity: 0.45, offset: 0.65 },
+          { transform: at(1, 0.4), opacity: 0 },
+        ],
+        { duration: 2100, delay: n * 370, iterations: Infinity }
+      );
+    });
     return () => {
       wave.kill();
-      rises.forEach((r) => r.kill());
+      rises.forEach((r) => r?.cancel());
     };
   }, [out]);
   const begin = begun ? "Keep going with the Daily 10" : "Start the Daily 10";
@@ -303,7 +298,6 @@ function Clock({ ms }: { ms: number }) {
 export function ExamBanner({
   opens,
   closes,
-  now,
   name: [name, short],
   open: forced,
   due,
@@ -319,9 +313,9 @@ export function ExamBanner({
   closes: number;
   /** Which exam it is: its name, and its name where there is little room. */
   name: readonly [string, string];
-  now: number;
   open: boolean;
 }) {
+  const now = useClock();
   const { face, outfit } = useEquipped();
   const real = usePortalData() !== null;
   const early = due !== undefined && now < due.getTime();

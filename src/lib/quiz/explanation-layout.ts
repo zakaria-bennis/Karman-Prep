@@ -52,12 +52,30 @@ function letterOf(answer: string): string | undefined {
   return /^\(?([A-D])\)?(?=$|[\s,.:)])/.exec(bare)?.[1];
 }
 
-/** Tidies what a copy from a web page leaves behind: empty "$$$$" lines and runs of blank lines. */
+const DOUBLED = /["“]\s?“|“\s?["“]|["”]\s?”|”\s?["”]|""/;
+
+/** Words quoted with the marks of the quote around them and their own ("““Let me go,” she said”") keep one
+ *  mark at each end. A line without a doubled mark is left as it is. */
+export function oneQuoteMark(line: string): string {
+  if (!DOUBLED.test(line)) return line;
+  return (
+    line
+      // straight marks take their side first, so a pair never closes with the other kind
+      .replace(/(^|[\s([—“])"(?=\S)/g, "$1“")
+      .replace(/"/g, "”")
+      .replace(/“(?:\s?“)+/g, "“")
+      .replace(/”(?:\s?”)+/g, "”")
+  );
+}
+
+/** Tidies what a copy from a web page leaves behind: empty "$$$$" lines and runs of blank lines, and quote
+ *  marks written twice. */
 function tidy(text: string): string {
   return text
     .replace(/\r\n?/g, "\n")
     .split("\n")
     .filter((l) => l.trim() !== "$$$$" && l.trim() !== "$$")
+    .map(oneQuoteMark)
     .join("\n")
     .replace(/\n{3,}/g, "\n\n")
     .trim();

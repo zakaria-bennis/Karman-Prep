@@ -20,7 +20,7 @@
     "test:visual:mobile": "playwright test --project=mobile-chrome --project=mobile-safari",
     "test:visual:regression": "playwright test tests/visual/regression.spec.ts --project=visual",
     "test:visual:regression:update": "playwright test tests/visual/regression.spec.ts --project=visual --update-snapshots",
-    "cf:build": "opennextjs-cloudflare build && node scripts/build/patch-cf-worker.mjs",
+    "cf:build": "NODE_OPTIONS=--max-old-space-size=6144 opennextjs-cloudflare build && node scripts/build/patch-cf-worker.mjs",
     "cf:build:release": "node scripts/build/check-release-env.mjs && npm run cf:build",
     "cf:preview": "opennextjs-cloudflare preview",
     "cf:deploy": "opennextjs-cloudflare deploy",

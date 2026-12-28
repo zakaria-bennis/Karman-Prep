@@ -461,7 +461,12 @@ export function QuizShell(props: QuizShellProps) {
                           className={styles.exit}
                           disabled={props.exiting}
                           aria-busy={props.exiting || undefined}
-                          onClick={exit}
+                          // Safari does not focus a pressed button, and the window that asks gives
+                          // the keyboard back to what had it: Exit, so Enter asks again
+                          onClick={(e) => {
+                            e.currentTarget.focus({ preventScroll: true });
+                            exit();
+                          }}
                         />
                       )
                     }
@@ -616,7 +621,7 @@ export function QuizShell(props: QuizShellProps) {
                         onDone={() => props.onLevelUpDone?.()}
                       />
                     )}
-                    {toolTip && (
+                    {s.highlighterOn && toolTip && (
                       <p role="status" className={styles.saveNotice} data-tone="hint">
                         {toolTip}
                       </p>

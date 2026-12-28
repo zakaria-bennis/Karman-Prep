@@ -7,6 +7,7 @@
 // stand-ins.
 import { useClerk, useUser } from "@clerk/nextjs";
 import { useRef, useState } from "react";
+import { openAccountWindow } from "@/lib/accountWindow";
 import { actionSaveName, actionSyncPhoto } from "@/lib/portal/settings-actions";
 import { usePortalData } from "./portalData";
 import { Group, Row, Say, Seg } from "./settingsControls";
@@ -175,7 +176,11 @@ function SignIn() {
         <Row key={way.name} name={way.name} note={way.note} />
       ))}
       <div className={styles.pair}>
-        <button type="button" className={kit.quiet} onClick={() => user && clerk.openUserProfile()}>
+        <button
+          type="button"
+          className={kit.quiet}
+          onClick={() => user && openAccountWindow(clerk)}
+        >
           Manage
         </button>
       </div>

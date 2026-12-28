@@ -34,7 +34,13 @@ export const TUTOR_ROWS: Row[] = [
     "tutor-card-failed",
     "Their card is declined",
     "mail/billing.ts",
-    tutor.tutorCardFailed({ amount: "$199", retry: "on Friday", students: 12, url: URL }),
+    tutor.tutorCardFailed({
+      amount: "$199",
+      retry: "on Friday",
+      until: "January 4",
+      students: 12,
+      url: URL,
+    }),
   ],
   [
     "tutor",

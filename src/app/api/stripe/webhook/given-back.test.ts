@@ -22,6 +22,7 @@ vi.mock("@sentry/nextjs", () => ({
 vi.mock("@/lib/integrations/stripe/client", () => ({
   stripe: {
     webhooks: { constructEventAsync: async () => m.event },
+    disputes: { list: async () => ({ data: [{ status: "needs_response" }] }) },
     paymentIntents: { retrieve: m.retrieve },
   },
 }));

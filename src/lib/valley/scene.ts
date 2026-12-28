@@ -123,6 +123,8 @@ export class ValleyScene {
   /** How much of the lake has come, since it was ready. */
   private come = 0;
   private uniforms;
+  /** The graphics card would not take one of the shaders: what it paints is missing, and shows black. */
+  private refused = false;
 
   private constructor(
     private renderer: WebGLRenderer,
@@ -144,6 +146,10 @@ export class ValleyScene {
       uWord: { value: new Vector4() },
     };
     this.uniforms = uniforms;
+    renderer.debug.onShaderError = (gl, program) => {
+      this.refused = true;
+      console.error("[valley] shader:", gl.getProgramInfoLog(program));
+    };
     this.land = landMesh(heights, small);
     const ground = new Mesh(
       this.land.geometry,
@@ -271,6 +277,11 @@ export class ValleyScene {
     }
     this.dome.position.copy(this.camera.position);
     this.renderer.render(this.scene, this.camera);
+  }
+
+  /** True when the last picture is not one to show: the canvas is lost, or a part of it could not be painted. */
+  blank(): boolean {
+    return this.refused || this.renderer.getContext().isContextLost();
   }
 
   /** What lies behind the camera is not drawn. */

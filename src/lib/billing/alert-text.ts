@@ -149,6 +149,101 @@ export function refundText(input: {
   };
 }
 
+/** What a dispute did to the account: a bank that only asked, or asked and closed it, a pause, taken back for
+ *  good, one Cohort installment lost (the seat stays paused), given back, or nothing (no plan came from the
+ *  payment). */
+export type DisputeEffect =
+  | "asked"
+  | "closed"
+  | "held"
+  | "lost"
+  | "installment-lost"
+  | "over"
+  | "nothing";
+
+const DISPUTE_EFFECT: Record<DisputeEffect, string> = {
+  asked: "The bank has only asked about it, and has taken no money. Nothing was paused.",
+  closed: "The bank only asked about it. Nothing was paused.",
+  held: "What it paid for is paused until the bank decides. It comes back by itself if the bank sides with Karman.",
+  lost: "What it paid for has been taken back, as after a full refund.",
+  "installment-lost":
+    "The Cohort stays paused, and does not come back by itself. To give it back, add it by hand in Admin.",
+  over: "What was paused for it is back on.",
+  nothing: "Nothing on the account was changed. If this payment is for a plan, change it in Admin.",
+};
+
+/** A payment disputed at the payer's bank: asked about or opened, with the day to answer by, or settled. */
+export function disputeText(input: {
+  /** Null when the payment is none of ours. */
+  what: string | null;
+  cents: number;
+  stage: "asked" | "held" | "lost" | "over";
+  /** Settled for Karman (one that is over can also have been refunded before it began). */
+  won: boolean;
+  effect: DisputeEffect;
+  /** The deposit or an installment of a Cohort paid in installments. */
+  installments: boolean;
+  /** Private sessions still booked, each as a day and a time. */
+  booked: string[];
+  /** Stripe's word for why: "fraudulent", "product_not_received". */
+  reason: string;
+  /** Unix seconds. */
+  dueBy: number | null;
+  /** Stripe's id for the payment, to find it by. */
+  charge: string;
+  buyer: Buyer;
+}): AlertText {
+  const { stage, effect } = input;
+  const amount = money(input.cents);
+  const paid = `${amount} payment${input.what ? ` for ${input.what}` : ""}`;
+  const settled = stage === "lost" || stage === "over";
+  const by =
+    !settled && input.dueBy
+      ? new Date(input.dueBy * 1000).toLocaleDateString("en-US", {
+          timeZone: "America/Chicago",
+          month: "long",
+          day: "numeric",
+        })
+      : null;
+  const subject =
+    stage === "lost" ? "Dispute LOST" : stage === "over" ? "Dispute settled" : "Payment DISPUTED";
+  const first = {
+    asked: `The payer's bank is asking about the ${paid}. The reason given: ${input.reason.replaceAll("_", " ")}.`,
+    held: `The payer asked their bank to take back the ${paid}. The reason given: ${input.reason.replaceAll("_", " ")}.`,
+    lost: `The bank gave the ${paid} back to the payer.`,
+    over: `The dispute of the ${paid} is over${input.won ? ", and the money stays with Karman" : ". Stripe says where the money is"}.`,
+  }[stage];
+  return {
+    subject: `${subject}: ${amount}, ${who(input.buyer)}${by ? `, answer by ${by}` : ""}`,
+    lines: [
+      first,
+      ...(settled
+        ? []
+        : [
+            by
+              ? `Answer it in Stripe by ${by}. With no answer, the bank gives the money back.`
+              : "Stripe names no day to answer by. Look at it there.",
+          ]),
+      DISPUTE_EFFECT[effect],
+      ...(input.installments && (effect === "held" || effect === "installment-lost")
+        ? [
+            "Stripe still charges the installments to come while it is paused. Stop them in Stripe if you mean to.",
+          ]
+        : []),
+      `Find ${input.charge} in Stripe.`,
+      ...(input.booked.length
+        ? [
+            "",
+            "These sessions are still booked. Nothing was canceled. Ask the tutor to cancel any that should not happen:",
+            ...input.booked,
+          ]
+        : []),
+      "",
+      ...about(input.buyer),
+    ],
+  };
+}
+
 /** A bank payment that failed after Stripe accepted it. */
 export function bankFailedText(input: {
   what: string;

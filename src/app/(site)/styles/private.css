@@ -94,7 +94,6 @@
 }
 @keyframes pv-in {
   from {
-    opacity: 0;
     transform: translateY(12px);
   }
 }
@@ -299,7 +298,6 @@
 }
 @keyframes sp-in {
   from {
-    opacity: 0;
     translate: 0 10px;
   }
 }

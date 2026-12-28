@@ -157,7 +157,7 @@ export function WordlinePage() {
       if (!answer || over) return;
       if (key === "enter") {
         if (draft.length < length) {
-          setNote(`${length} letters`);
+          setNote(`The word has ${length} letters`);
           setShake((n) => n + 1);
           buzz();
           return;

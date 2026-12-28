@@ -41,7 +41,7 @@
 }
 
 .drop[data-busy] {
-  cursor: progress;
+  cursor: default;
 }
 
 .drop:has(.file:focus-visible) {
@@ -110,7 +110,7 @@
 }
 
 .pick:disabled {
-  cursor: progress;
+  cursor: default;
   opacity: 0.75;
 }
 

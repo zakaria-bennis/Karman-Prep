@@ -70,7 +70,7 @@ const refuse = (said: CheckoutNotice, back: string) => ({
 
 /** Subscription statuses that still hold a plan. A second renewing plan
  *  would bill twice, so those users change plan in the Stripe portal. */
-const LIVE_STATUSES = new Set(["active", "trialing", "past_due", "incomplete"]);
+const LIVE_STATUSES = new Set(["active", "trialing", "past_due", "paused", "incomplete"]);
 
 /** `url`: Stripe's page, or a path on this site (the plan payment page). `redirect`: the page (a path
  *  on this site) that answers a refusal better than Billing does. GET /checkout/start sends the

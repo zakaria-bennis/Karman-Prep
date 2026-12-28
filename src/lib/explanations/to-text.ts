@@ -4,13 +4,15 @@
  * the ask bar reads it, a search finds it, and a screen that does not know the parts still shows it.
  */
 import type { StudentQuizQuestion } from "@/types/quiz";
+import { oneQuoteMark } from "@/lib/quiz/explanation-layout";
 import type { StructuredExplanation } from "./schema";
 
 const ended = (s: string) => (/[.!?…”"’)]$/.test(s.trim()) ? s.trim() : `${s.trim()}.`);
 const named = (choice: string, math: boolean) => {
   const t = choice.trim();
   if (math) return /\\\(|\$/.test(t) || !/[\\^=]/.test(t) ? t : `\\(${t}\\)`;
-  return `“${t.length > 60 ? `${t.slice(0, 60).replace(/\s+\S*$/, "")}…` : t}”`;
+  // a choice that is itself a quotation keeps its own marks: never two at an end
+  return oneQuoteMark(`“${t.length > 60 ? `${t.slice(0, 60).replace(/\s+\S*$/, "")}…` : t}”`);
 };
 
 export function explanationText(

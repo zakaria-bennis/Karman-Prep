@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { CLIMB } from "@/lib/marketing/climb";
 import { scoreOf } from "@/lib/parent/view";
-import { section } from "@/lib/marketing/site-copy";
 import { EVENING_DAYS, wyattView } from "./wyatt";
 
 // The parent portal pictured on the SAT program page is a made-up student's, but every number on it must be
-// one the real portal could show, and the page's own words must name the numbers in the pictures.
+// one the real portal could show, and they are the climb on the page's own graph.
 describe("Wyatt, the student in the program page's pictures", () => {
   const evenings = EVENING_DAYS.map((d) => wyattView(d).child!);
 
@@ -23,9 +23,9 @@ describe("Wyatt, the student in the program page's pictures", () => {
   });
 
   it("shows the scores the page names", () => {
-    const named = section(23)
-      .weeks.split("|")
-      .map((row) => Number(row.split("=")[1]));
-    expect(evenings.map((c) => scoreOf(c.student).now)).toEqual(named);
+    const { scores, end } = CLIMB;
+    expect(evenings.map((c) => scoreOf(c.student).now)).toEqual([scores[1], scores[5], end]);
+    expect(scores.at(-1)).toBe(end);
+    expect(evenings[0].student.exams[0].score).toBe(CLIMB.start);
   });
 });

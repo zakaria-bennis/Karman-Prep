@@ -13,7 +13,7 @@
 
 import { NextResponse } from "next/server";
 import { safeAuth as auth } from "@/lib/auth/dev-auth";
-import { peerNames, reviewedBy } from "@/lib/chat/extras";
+import { chatsKept, peerNames, reviewedBy } from "@/lib/chat/extras";
 import { mayKnowOf } from "@/lib/chat/shared";
 import { createAdminClient } from "@/lib/supabase/server";
 import { fetchUserIdAndRole } from "@/lib/supabase/queries/admin";
@@ -52,15 +52,18 @@ export async function GET() {
 
   const supa = createAdminClient();
 
-  const { data: rows, error } = await supa
-    .from("direct_messages")
-    .select(
-      "id, sender_id, recipient_id, content, media_urls, read_at, created_at, moderation_status"
-    )
-    .or(`sender_id.eq.${callerUuid},recipient_id.eq.${callerUuid}`)
-    .neq("moderation_status", "rejected")
-    .order("created_at", { ascending: false })
-    .limit(500);
+  const [{ data: rows, error }, isKept] = await Promise.all([
+    supa
+      .from("direct_messages")
+      .select(
+        "id, sender_id, recipient_id, cohort_id, content, media_urls, read_at, created_at, moderation_status"
+      )
+      .or(`sender_id.eq.${callerUuid},recipient_id.eq.${callerUuid}`)
+      .neq("moderation_status", "rejected")
+      .order("created_at", { ascending: false })
+      .limit(500),
+    chatsKept(caller),
+  ]);
 
   if (error) {
     console.error("[api/chat/dm/threads] query failed:", error);
@@ -71,6 +74,7 @@ export async function GET() {
     id: string;
     sender_id: string;
     recipient_id: string;
+    cohort_id: string | null;
     content: string | null;
     media_urls: string[] | null;
     read_at: string | null;
@@ -80,7 +84,7 @@ export async function GET() {
 
   // A message held for review is for its sender and its reviewer only: anyone else gets no chat because
   // of it, and no unread mark (src/lib/chat/shared.ts mayKnowOf).
-  const found = (rows as Row[] | null) ?? [];
+  const found = ((rows as Row[] | null) ?? []).filter(isKept);
   const reviewed = await reviewedBy(caller, [
     ...new Set(
       found

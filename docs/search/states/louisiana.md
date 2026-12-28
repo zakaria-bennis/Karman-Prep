@@ -1,7 +1,7 @@
 # Louisiana: sources
 
-Read on December 25 and 27, 2026. No page is built: the first one, a scene with a slider, was held and then deleted when the
-founder chose articles. The article is written, and he sees it before it is built.
+Read on December 25, 27 and 28, 2026. The founder said "Build Louisiana" on December 28, saw the page the same day, and
+said yes to it going live.
 
 ## The idea
 
@@ -78,7 +78,7 @@ still says 1030, 1130, 1260 and 1390 (and 920 for TOPS Tech). It names the March
 and says the highest score **must** be used, even one from May or June.
 
 So a late score can pay less than the award a student already has. At LSU, over four years, for a 3.5 GPA (from
-`termsOf` in `louisiana-tops.ts`):
+the semester amounts above):
 
 | Award by March | Pays    | Performance in June | Honors in June | Excellence in June |
 | -------------- | ------- | ------------------- | -------------- | ------------------ |
@@ -104,3 +104,9 @@ Settled on December 27, 2026:
 - The higher scores in Q-3 (ACT 23, 26, 30) are for graduates of high schools outside Louisiana. Not for this page.
 - LSU rounds its yearly totals down: $7,462, $7,862, $8,262, $12,000. The article uses LSU's own.
 - LSU counts best sections for admission. TOPS never does.
+- Read once more on December 28, 2026: the state's score page still says 1030, 1130, 1260 and 1390.
+
+## The picture behind it
+
+A salt marsh on the coast early in the morning: a channel through cordgrass, the sky in the water, oaks on the old shore
+ridge. Drawn from Poly Haven scans (CC0) with `prototypes/state-articles/louisiana/drawing/`. Nothing in it moves.

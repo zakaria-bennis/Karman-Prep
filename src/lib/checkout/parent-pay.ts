@@ -19,7 +19,7 @@ import { confirmPlanPaid } from "./plan-pay";
 import { payPath, payToken, readPayToken } from "./pay-link";
 
 /** A subscription in one of these states is still the student's plan: a second would bill twice. */
-const LIVE = new Set(["active", "trialing", "past_due", "incomplete"]);
+const LIVE = new Set(["active", "trialing", "past_due", "paused", "incomplete"]);
 
 export interface PayStudent {
   id: string;

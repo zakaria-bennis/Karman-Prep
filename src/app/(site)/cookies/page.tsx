@@ -61,11 +61,14 @@ function Table({ rows }: { rows: [string, string][] }) {
   );
 }
 
+/** The day these words last changed. Change it with them. */
+const UPDATED = "December 24, 2026";
+
 /** The parts of the page, for the contents card (each is a section's heading below). */
 const CONTENTS: LegalPart[] = [
-  { id: "cookies", title: "Cookies" },
-  { id: "storage", title: "Browser storage" },
-  { id: "choices", title: "Your choices" },
+  { id: "cookies", title: "1. Cookies" },
+  { id: "storage", title: "2. Browser storage" },
+  { id: "choices", title: "3. Your choices" },
 ];
 
 export default function CookiesPage() {
@@ -75,6 +78,7 @@ export default function CookiesPage() {
         title="Cookie Policy"
         intro={
           <>
+            <p>Updated {UPDATED}.</p>
             <p>
               karmanprep.com uses a few cookies and small notes in your browser&apos;s own storage.
               None are for advertising, and nothing is shared with outside analytics or advertising
@@ -85,7 +89,7 @@ export default function CookiesPage() {
         contents={CONTENTS}
       >
         <section id="cookies">
-          <h2>Cookies</h2>
+          <h2>{CONTENTS[0].title}</h2>
           <Table rows={COOKIES} />
           <p>
             Our payment pages use a form from Stripe. On those pages Stripe sets its own cookies on
@@ -95,7 +99,7 @@ export default function CookiesPage() {
         </section>
 
         <section id="storage">
-          <h2>Browser storage</h2>
+          <h2>{CONTENTS[1].title}</h2>
           <p>
             These stay on your device. Only the two visit ids are ever sent to Karman, with the
             visit records they label.
@@ -104,7 +108,7 @@ export default function CookiesPage() {
         </section>
 
         <section id="choices">
-          <h2>Your choices</h2>
+          <h2>{CONTENTS[2].title}</h2>
           <p>
             Clearing your browser&apos;s site data removes all of them. Removing the sign-in cookies
             signs you out. Counting visits and session recording stay off on the website unless you

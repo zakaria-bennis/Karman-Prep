@@ -55,9 +55,16 @@ const VALLEY_FIRST = (
  *  valley's colour stood empty meanwhile (tester's report, 2026-12-26). Only then is a second photograph fetched. */
 const VALLEY_BOOT = `try{var k=document.getElementById("ks").dataset.mode,d=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";if(k!==d){var l=document.createElement("link");l.rel="preload";l.as="image";l.fetchPriority="high";l.href="/valley/still-"+(k==="light"?"day":"dusk")+(matchMedia("(orientation: portrait)").matches?"-tall":"")+".webp";document.head.appendChild(l)}}catch(e){}`;
 
+/** The server draws the switch as "on" (dark), because the page is dark without scripts. This sets what it says to a
+ *  screen reader to the mode the page really opened in, before the page's own script has loaded; ShellBehaviour
+ *  keeps it from then on. */
+const SWITCH_BOOT = `try{document.currentScript.previousElementSibling.setAttribute("aria-checked",String(document.getElementById("ks").dataset.mode==="dark"))}catch(e){}`;
+
 /** The theme follows the device (founder, 8 November, replacing the dark default); the switch remembers a
- *  visitor's own choice, which then wins. Runs before paint. Without scripts the page stays dark. */
-const THEME_BOOT = `try{var m=localStorage.getItem("karman-site-theme");if(m!=="dark"&&m!=="light")m=window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.getElementById("ks").dataset.mode=m}catch(e){}try{if(/[?&]type=impact(&|$)/.test(location.search))document.getElementById("ks").dataset.type="impact"}catch(e){}`;
+ *  visitor's own choice, which then wins. Runs before paint. Without scripts the page stays dark. Where the browser
+ *  keeps nothing (storage blocked), reading the choice fails: the page still follows the device, where it used to
+ *  stay dark whatever the device said (theme-switch.spec.ts). */
+const THEME_BOOT = `(function(){var m;try{m=localStorage.getItem("karman-site-theme")}catch(e){}try{if(m!=="dark"&&m!=="light")m=window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.getElementById("ks").dataset.mode=m}catch(e){}})();try{if(/[?&]type=impact(&|$)/.test(location.search))document.getElementById("ks").dataset.type="impact"}catch(e){}`;
 
 /** Someone already signed in is a client, not a prospect (founder, 2026-11-14): the header offers their
  *  portal in place of "Sign in" and "Get started". Clerk keeps a small readable cookie that says a session
@@ -116,7 +123,12 @@ const SOCIAL_MARK: Record<keyof typeof SOCIALS, ReactNode> = {
 
 /** The light and dark switch, in the bottom right corner of every page. ShellBehaviour presses it. */
 function ThemeButton() {
-  return <SunMoonSwitch className="theme" aria-label={SITE["dark mode"]} />;
+  return (
+    <>
+      <SunMoonSwitch className="theme" aria-label={SITE["dark mode"]} suppressHydrationWarning />
+      <script dangerouslySetInnerHTML={{ __html: SWITCH_BOOT }} />
+    </>
+  );
 }
 
 const MENU: [string, string][] = [

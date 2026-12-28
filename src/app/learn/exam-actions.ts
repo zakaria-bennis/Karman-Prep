@@ -3,7 +3,7 @@
 /*
  * Server actions for the full-length exams (src/lib/exams/service.ts does the work). Every input is checked
  * with Zod; the student is the signed-in student (or an admin trying it on their own account). The test
- * switch that lifts the limits on starting works only for an admin or in development.
+ * switch that lifts the limits on starting works only for an admin.
  */
 import { examPathSchema } from "@/lib/quiz/signals";
 import { cookies } from "next/headers";
@@ -89,7 +89,9 @@ export async function actionExamList(input: {
     const id = await student();
     const zone = zoneSchema.parse(input.timeZone);
     if (zone) await storeTimeZone(id, zone);
-    const list = await examList(id, await examAccess(id), new Date());
+    const list = await examList(id, await examAccess(id), new Date(), (form) =>
+      learnLater(form, true)
+    );
     return { ...list, fix: list.hold?.why === "week" ? await examToFix(id, list.exams) : null };
   });
 }
@@ -185,7 +187,7 @@ export async function actionExamEndBreak(input: {
   });
 }
 
-/** Admin or development only: start an exam past the week's count or on a class day (a cookie on
+/** Admin only: start an exam past the week's count or on a class day (a cookie on
  *  this browser). */
 export async function actionExamTestSwitch(input: {
   on: boolean;
@@ -206,7 +208,7 @@ export async function actionExamTestSwitch(input: {
   });
 }
 
-/** Admin or development only: delete your own sitting of an exam so you can take it again. */
+/** Admin only: delete your own sitting of an exam so you can take it again. */
 export async function actionExamReset(input: { form: number }): Promise<ExamActionResult<boolean>> {
   return wrap(async () => {
     const id = await student();

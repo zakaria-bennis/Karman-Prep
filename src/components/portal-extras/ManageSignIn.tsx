@@ -6,6 +6,7 @@
  * previewing someone else's account.
  */
 import { useClerk } from "@clerk/nextjs";
+import { openAccountWindow } from "@/lib/accountWindow";
 import s from "@/components/student-portal/settings/settings.module.css";
 
 export default function ManageSignIn({ locked = false }: { locked?: boolean }) {
@@ -15,7 +16,7 @@ export default function ManageSignIn({ locked = false }: { locked?: boolean }) {
       type="button"
       className={s.button}
       disabled={locked}
-      onClick={() => clerk.openUserProfile()}
+      onClick={() => openAccountWindow(clerk)}
     >
       Change name, email or password
     </button>

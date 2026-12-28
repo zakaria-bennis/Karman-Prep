@@ -46,7 +46,7 @@
   cursor: default;
 }
 .chance[data-state="busy"] {
-  cursor: progress;
+  cursor: default;
 }
 /* spent: a green tint comes into the glass */
 .chance[data-state="done"] {

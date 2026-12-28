@@ -3,10 +3,7 @@
 // code may still be loading (sub-second starts, 2026-12-04).
 import {
   actionChallengeToday,
-  actionStartEndless,
   actionStartReview,
-  actionStartSkillSet,
-  actionStartTrial,
   type ChallengeToday,
 } from "@/app/learn/play-actions";
 import { actionResumeRun } from "@/app/learn/quiz-run-actions";
@@ -17,7 +14,8 @@ import type { RemixToPlay } from "@/lib/remix/remix";
 import type { RunView } from "@/lib/assembler/run-types";
 import { actionStartReviewSet } from "@/lib/portal/review-set-actions";
 import { takeDailyMix } from "./dailyMix";
-import { takeWarm } from "./warm";
+import { postStart } from "./postStart";
+import { aheadOf, takeWarm } from "./warm";
 import type { LocalQuestion } from "./LocalPlay";
 import type { Kept } from "./resume";
 import type { PlayRequest } from "./usePlay";
@@ -58,7 +56,7 @@ export async function runOpened(start: Promise<StartAnswer>): Opening {
   return { kind: "run", view, seed: r.value.seed, chances: 0, offset: clockOffset(view) };
 }
 
-/** Calls the request's start action. A skill set's second chances are not asked here: actions run
+/** Asks for the request's start. A skill set's second chances are not asked here: actions run
  *  one at a time, so asking with the start kept the first question waiting a whole round trip more;
  *  the layer asks once the run is on screen. */
 export async function openActivity(
@@ -68,17 +66,19 @@ export async function openActivity(
 ): Opening {
   const fail = (r: { error: string; limit?: boolean }) => ({ error: r.error, limit: r.limit });
   const run = runOpened;
+  const orNothing = (r: Opened | Failed) =>
+    "error" in r && r.error === NOTHING_TO_REVIEW ? { ...r, done: true } : r;
   // made ready before it was pressed; one that failed is asked for again here
   const ahead = await takeWarm(request, who)?.catch(() => null);
   if (ahead && !("error" in ahead)) return ahead;
+  // not an action where there is a choice: those run one at a time, so behind a start that never answered
+  // Try again, and then the quiz's own Submit, would wait for ever
+  const asked = aheadOf(request);
+  if (asked) return run(postStart(asked) as Promise<StartAnswer>).then(orNothing);
   switch (request.kind) {
-    case "set":
-      return run(actionStartSkillSet({ skillId: request.skillId, aim: request.aim }));
     case "daily":
       // the start page's read of today's ten, when it made one (dailyMix.ts)
       return run(takeDailyMix(who));
-    case "endless":
-      return run(actionStartEndless({ scope: request.scope }));
     case "review":
       if (request.setId) return run(actionStartReviewSet({ setId: request.setId }));
       return run(
@@ -87,10 +87,7 @@ export async function openActivity(
           questionIds: request.questionIds,
           exam: request.exam,
         })
-      ).then((r) => ("error" in r && r.error === NOTHING_TO_REVIEW ? { ...r, done: true } : r));
-    case "trial":
-      // its clock waits for the placard's Start
-      return run(actionStartTrial({ scope: request.scope, wait: true }));
+      ).then(orNothing);
     case "challenge": {
       const r = await actionChallengeToday();
       if (!r.ok) return fail(r);
@@ -122,6 +119,7 @@ export async function openActivity(
     case "demo":
       return { kind: "local", questions: request.questions, title: request.title };
   }
+  throw new Error(`${request.kind}: asked for above`);
 }
 
 /** Try again on a time trial or a review that failed on screen (what it sent did not get through): the
