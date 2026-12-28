@@ -11,17 +11,10 @@ import { difficultyRangeFor, getPlan, usesPracticeSet } from "@/lib/plans";
 import { timedStart, timedStep } from "@/lib/perf/start-timing";
 import { previewSlice, type CatalogPreviewPage } from "@/lib/catalog-practice/preview";
 
-/** Read-only pool preview. Starting/saving a canonical attempt is a separate scoped lane.
- *  The student's plan decides the pool on the server (src/lib/plans): a core plan (Free)
- *  sees the fixed set, levels 1 to 6, and never level 7, even for a skill with nothing below it (founder, 2026-11-29); Pro and up see
- *  every question. */
-export async function actionCatalogPracticePool(input: unknown) {
-  return (await practicePool(input)).map(toStudentQuizQuestion);
-}
-
 /** The practice page's preview, a few questions at a time (src/lib/catalog-practice/preview.ts):
- *  the questions from position `from` and the pool's size. Same access and plan rules as
- *  `actionCatalogPracticePool`; only the questions sent are turned into student payloads. */
+ *  the questions from position `from` and the pool's size. The student's plan decides the pool on the server (src/lib/plans): a core plan (Free)
+ *  sees the fixed set, levels 1 to 6, and never level 7, even for a skill with nothing below it (founder, 2026-11-29); Pro and up see
+ *  every question. Only the questions sent are turned into student payloads. */
 export async function actionCatalogPracticePreview(
   input: unknown,
   from: unknown = 0

@@ -4,6 +4,7 @@ const stripe = vi.hoisted(() => ({
   checkout: { sessions: { retrieve: vi.fn(), update: vi.fn() } },
   subscriptions: { update: vi.fn() },
   customers: { update: vi.fn() },
+  paymentIntents: { retrieve: vi.fn() },
 }));
 const upsert = vi.hoisted(() => vi.fn());
 const usersWithEmail = vi.hoisted(() => ({ rows: [] as { id: string }[] }));
@@ -133,6 +134,31 @@ describe("finishing a purchase paid before having an account", () => {
     expect(await claimGuestPurchase(ID, "user_2")).toBe("taken");
     expect(upsert).not.toHaveBeenCalled();
     expect(stripe.subscriptions.update).not.toHaveBeenCalled();
+  });
+
+  it("grants a one-payment plan only while its payment stands", async () => {
+    stripe.checkout.sessions.retrieve.mockResolvedValue(
+      paid({
+        metadata: { guest: "1", planId: "cohort", term: "once" },
+        subscription: null,
+        payment_intent: "pi_1",
+      })
+    );
+    for (const charge of [
+      { refunded: true, disputed: false },
+      { refunded: false, disputed: true },
+    ]) {
+      stripe.paymentIntents.retrieve.mockResolvedValueOnce({ latest_charge: charge });
+      expect(await claimGuestPurchase(ID, "user_1")).toBe("missing");
+    }
+    expect(recordPurchaseGrant).not.toHaveBeenCalled();
+    expect(stripe.checkout.sessions.update).not.toHaveBeenCalled();
+    // a partial refund keeps the purchase
+    stripe.paymentIntents.retrieve.mockResolvedValueOnce({
+      latest_charge: { refunded: false, disputed: false, amount_refunded: 100 },
+    });
+    expect(await claimGuestPurchase(ID, "user_1")).toBe("ok");
+    expect(recordPurchaseGrant).toHaveBeenCalledTimes(1);
   });
 
   it("grants a one-payment plan by its checkout", async () => {

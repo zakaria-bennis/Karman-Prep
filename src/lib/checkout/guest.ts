@@ -12,6 +12,7 @@
 // Stripe shows no unclaimed guest payment. Server only.
 // ============================================================
 
+import { alertGivenBack, moneyWentBack } from "@/lib/billing/given-back";
 import {
   alertCohortOverPrivate,
   endClaimedPlan,
@@ -146,6 +147,11 @@ export async function claimGuestPurchase(
         ],
       }).catch((e) => console.error("[guest] cohort alert", e));
       return "cohort";
+    }
+    // granted only while its payment stands (given-back.ts)
+    if (await moneyWentBack(session.payment_intent)) {
+      await alertGivenBack(session.id, planId);
+      return "missing";
     }
     await recordPurchaseGrant({ userId, planId, checkoutSessionId: session.id });
     // the Cohort on top of Private hours: the founder is told (recorded first; never blocks the claim)

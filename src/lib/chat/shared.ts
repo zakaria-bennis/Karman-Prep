@@ -43,9 +43,11 @@ export const sharedQuestionSchema = z.object({
 });
 export type SharedQuestion = z.infer<typeof sharedQuestionSchema>;
 
-/** The question's words, as the check reads them along with the message. */
+/** The question's words, as the check reads them along with the message: all that a reader is shown. */
 export const questionText = (q: SharedQuestion): string =>
-  ["[A practice question sent with this message]", q.prompt, ...q.choices].join("\n");
+  ["[A practice question sent with this message]", q.skill, q.from, q.prompt, ...q.choices]
+    .filter(Boolean)
+    .join("\n");
 
 /** Where someone is typing: a class's channel, or a private chat with one person. */
 export const typingPlace = {

@@ -14,7 +14,6 @@ const m = vi.hoisted(() => ({
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/assembler/plan-gate", () => ({
-  PlanLimitError: class extends Error {},
   loadQuizAccess: async () => ({ questionsLeft: null, maxDifficulty: 7, practiceSet: false }),
 }));
 vi.mock("@/lib/assembler/run-store", () => ({

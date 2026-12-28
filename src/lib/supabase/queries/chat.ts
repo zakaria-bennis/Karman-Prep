@@ -151,6 +151,17 @@ export async function isTutorOfChannel(tutorUuid: string, channelId: string): Pr
   return tj?.cohorts?.tutor_user_id === tutorUuid && (await stillTeaches(tutorUuid));
 }
 
+/** The class's tutor now, or null (none yet, or the class could not be read). */
+export async function classTutorOf(cohortId: string): Promise<string | null> {
+  const { data, error } = await createAdminClient()
+    .from("cohorts")
+    .select("tutor_user_id")
+    .eq("id", cohortId)
+    .maybeSingle();
+  if (error) console.error("[chat] the class's tutor could not be read:", error.message);
+  return data?.tutor_user_id ?? null;
+}
+
 /** Whether this person is a tutor (or admin) today. A class or a student can still name a tutor who has
  *  left: they lose the students' chats the moment their role changes. */
 export async function stillTeaches(userUuid: string): Promise<boolean> {
