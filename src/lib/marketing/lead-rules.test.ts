@@ -71,7 +71,7 @@ describe("an apostrophe or a hyphen in a name, however it was typed", () => {
       school: "Lakeview High",
       role: "Counselor",
       students: "250 to 500",
-      start: "Just exploring",
+      start: "Next semester",
       name: typed,
       email: "dana@lakeview.org",
     };

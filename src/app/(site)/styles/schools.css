@@ -1,0 +1,298 @@
+/* The Schools page (SchoolsSections.tsx): a teacher's Today on a MacBook, or on a phone on a phone; one class
+   of the school portal (ClassView.tsx); what each of them gets. The glass is the portals' own: flat and tinted.
+   The call form is school-call.css, the map partner-map.css. One rule to a line; never run Prettier on this. */
+
+.ks .sc-in {
+  --glass: rgb(255 251 244 / 0.56);
+  --lens: rgb(255 255 255 / 0.5);
+  --edge: rgb(29 26 34 / 0.12);
+  --soft: #3f3a47;
+  width: min(1320px, 100%);
+  display: grid;
+  gap: clamp(20px, 2.6vw, 36px);
+  justify-items: start;
+}
+.ks.lit[data-mode="dark"] .sc-in {
+  --glass: rgb(14 16 38 / 0.6);
+  --lens: rgb(255 255 255 / 0.1);
+  --edge: rgb(255 250 243 / 0.16);
+  --soft: #d6cfc2;
+}
+.ks.lit .sc-in > h2 {
+  max-width: none;
+}
+.ks .sc-under {
+  width: 100%;
+  display: grid;
+  gap: 16px;
+}
+.ks .sc-under p {
+  margin: 0;
+}
+
+/* ---------- the opening's picture: the laptop, and on a phone the phone ---------- */
+.ks .sc-set {
+  width: 100%;
+}
+.ks .sc-set .iphone {
+  display: none;
+}
+.ks .sc-set .scr-host {
+  display: block;
+  position: relative;
+  color: #fff;
+}
+.ks .sc-set .scr-host img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+.ks.ks .sc-set .home {
+  background: rgba(255, 255, 255, 0.8);
+}
+@media (min-width: 961px) {
+  .ks .au-hero .pg-two:has(.sc-set) {
+    grid-template-columns: minmax(0, 0.68fr) minmax(0, 1.32fr);
+    column-gap: 56px;
+    width: min(1560px, 100%);
+  }
+  .ks.lit .au-hero .pg-two:has(.sc-set) h1 {
+    font-size: clamp(36px, 3.9vw, 64px);
+  }
+}
+@media (max-width: 640px) {
+  .ks .sc-set {
+    display: grid;
+    justify-items: center;
+  }
+  .ks .sc-set .mac {
+    display: none;
+  }
+  .ks .sc-set .iphone {
+    --pw: min(300px, 78vw);
+    display: block;
+  }
+}
+
+/* ---------- one class of the portal (ClassView.tsx) ---------- */
+.ks .cv {
+  width: 100%;
+  display: grid;
+  gap: clamp(16px, 1.8vw, 24px);
+  padding: clamp(16px, 2.2vw, 30px);
+  border-radius: 26px;
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(15px) saturate(1.4);
+  backdrop-filter: blur(15px) saturate(1.4);
+  box-shadow: 0 26px 50px -32px rgb(10 12 34 / 0.7);
+  color: var(--ink);
+}
+.ks.lit[data-mode="dark"] .cv {
+  color: var(--cream);
+}
+.ks .cv-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+}
+.ks .cv-top > b {
+  font-size: 18px;
+  font-weight: 600;
+}
+.ks .cv-tray {
+  display: flex;
+  padding: 4px;
+  border-radius: 16px;
+  background: var(--lens);
+}
+.ks .cv-tray button {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 0.3s var(--out),
+    transform 0.16s var(--out);
+}
+.ks .cv-tray button:active {
+  transform: scale(0.97);
+}
+.ks .cv-tray button[aria-pressed="true"] {
+  background: rgb(255 255 255 / 0.75);
+}
+.ks.lit[data-mode="dark"] .cv-tray button[aria-pressed="true"] {
+  background: rgb(255 255 255 / 0.18);
+}
+.ks .cv-tray button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+.ks .cv-said {
+  display: grid;
+  gap: 8px;
+}
+.ks.lit .cv-said h3 {
+  margin: 0;
+  max-width: none;
+  font-family: var(--font-young-serif), Georgia, serif;
+  font-weight: 400;
+  font-size: clamp(30px, 3.4vw, 50px);
+  line-height: 1.08;
+  letter-spacing: -0.01em;
+}
+.ks .cv-said p {
+  font-size: clamp(16px, 1.35vw, 19px);
+  font-weight: 500;
+}
+/* room for the tallest answer, so the page under it stays where it is */
+.ks .cv-groups {
+  display: grid;
+  align-content: start;
+  gap: 22px 28px;
+}
+.ks .cv-groups section {
+  min-width: 0;
+}
+.ks .cv-groups h4 {
+  margin: 0 0 10px;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.ks .cv-groups h4 span {
+  margin-left: 4px;
+  font-weight: 500;
+  color: var(--soft);
+}
+.ks .cv-groups ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+.ks .cv-groups li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+  min-height: 46px;
+  padding: 6px 14px;
+  border-radius: 12px;
+  background: var(--lens);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.2;
+}
+.ks .cv-groups li b {
+  flex: none;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+@media (min-width: 961px) {
+  .ks .cv-groups {
+    grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+    min-height: 249px;
+  }
+  .ks .cv-groups section {
+    grid-column: span var(--wide);
+  }
+  .ks .cv-groups ul {
+    grid-template-rows: repeat(4, auto);
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+  }
+}
+@media (max-width: 960px) {
+  .ks .cv-groups ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ks .cv-groups[data-by="skills"] ul {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 640px) {
+  .ks .cv-tray {
+    width: 100%;
+  }
+  .ks .cv-tray button {
+    flex: 1 1 auto;
+    padding: 0 4px;
+    font-size: 15px;
+  }
+  .ks .cv-groups li {
+    padding: 6px 10px;
+    font-size: 15px;
+  }
+  .ks .cv-groups:not([data-by="skills"]) li {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 2px;
+    min-height: 52px;
+  }
+  .ks .cv-groups[data-by="homework"] li {
+    min-height: 44px;
+  }
+  .ks .cv-groups li b {
+    font-size: 13.5px;
+  }
+}
+
+/* ---------- what each of them gets: three columns on the valley, no boxes ---------- */
+.ks .sc-gets {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(28px, 4vw, 64px);
+  padding-bottom: 12px;
+}
+.ks.lit .sc-gets h3 {
+  margin: 0 0 18px;
+  font-family: var(--font-young-serif), Georgia, serif;
+  font-weight: 400;
+  font-size: clamp(24px, 2.1vw, 31px);
+  line-height: 1.15;
+}
+.ks .sc-gets ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 16px;
+}
+.ks .sc-gets li {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: 12px;
+  font-size: clamp(17px, 1.35vw, 19.5px);
+  font-weight: 600;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+.ks .sc-gets svg {
+  width: 20px;
+  height: 20px;
+  margin-top: 0.2em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+@media (max-width: 860px) {
+  .ks .sc-gets {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 36px;
+  }
+}

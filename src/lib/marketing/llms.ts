@@ -14,7 +14,6 @@ import {
   PRO_NO_TARGET_FROM,
   PRO_PLAN,
   QUESTION_BANK,
-  SCHOOL_PLAN,
   TRACK_RECORD,
   TUTOR_AFFILIATE_PLAN,
 } from "@/lib/marketing/offer";
@@ -66,7 +65,7 @@ ${COUNTRIES.map((c) => `- [The SAT in ${c.name}](${at(pathOf(c))})${also(otherLa
 
 ## For schools and tutors
 
-- [Schools](${at(ROUTES.schools)}): the first year is free, then ${formatPrice(SCHOOL_PLAN.pricePerStudentPerYear)} per student a year.
+- [Schools](${at(ROUTES.schools)}): SAT practice for every student, and a portal that shows teachers what to teach and who needs help. Book a call to talk about your school.
 - [Independent SAT tutors](${at(ROUTES.tutors)}): ${formatPrice(TUTOR_AFFILIATE_PLAN.monthly)} a month for up to ${TUTOR_AFFILIATE_PLAN.maxStudents} students.
 - [Teach at Karman](${at(ROUTES.teach)})
 

@@ -57,6 +57,8 @@ function placeDots(): Dot[] {
   });
 }
 const DOTS = placeDots();
+/** A state's place in the wave that colors them, west to east. */
+const west = (code: string) => DOTS.find((d) => d.state === code)?.wave ?? 0;
 const TOUR = [...DOTS].sort((a, b) => a.turn - b.turn);
 
 /** Where the map flies for a state: around its districts, or the whole state when it has one. */
@@ -166,7 +168,7 @@ export default function PartnerMap({ w }: { /** site-copy.ts section 105 */ w: C
   return (
     <section className="sect pg-sect" id="partners" aria-labelledby="partners-h">
       <div className="mist" aria-hidden="true" />
-      <div className="pg-in rv pm">
+      <div className="pg-in sc-in rv pm">
         <div className="pg-say pm-say">
           <h2 id="partners-h">
             <CountUp>{PARTNER_TOTAL}</CountUp> {w.headline}
@@ -175,7 +177,7 @@ export default function PartnerMap({ w }: { /** site-copy.ts section 105 */ w: C
         </div>
         <div
           ref={card}
-          className="au-report pm-card"
+          className="pm-card"
           data-zoom={state ? "" : undefined}
           onPointerEnter={() => {
             setBusy(true);
@@ -213,6 +215,7 @@ export default function PartnerMap({ w }: { /** site-copy.ts section 105 */ w: C
                     data-on={on ? "" : undefined}
                     data-here={code === state ? "" : undefined}
                     data-lit={lit?.state === code && !state ? "" : undefined}
+                    style={on ? ({ "--w": west(code) } as CSSProperties) : undefined}
                     onClick={on && code !== state ? () => open(code) : undefined}
                   />
                 );
@@ -346,6 +349,7 @@ export default function PartnerMap({ w }: { /** site-copy.ts section 105 */ w: C
                         <button
                           type="button"
                           className="pm-row"
+                          data-state={d.state}
                           data-on={pin === d.name ? "" : undefined}
                           aria-pressed={pin === d.name}
                           onPointerEnter={() => setHover(d.name)}
@@ -369,24 +373,17 @@ export default function PartnerMap({ w }: { /** site-copy.ts section 105 */ w: C
                   </p>
                   <ul className="pm-states">
                     {STATES.map((s, i) => (
-                      <li
-                        key={s.code}
-                        style={
-                          {
-                            "--v": s.districts.length / STATES[0].districts.length,
-                            "--i": i,
-                          } as CSSProperties
-                        }
-                      >
+                      <li key={s.code} style={{ "--i": i } as CSSProperties}>
                         <button
                           type="button"
                           className="pm-row"
+                          data-state={s.code}
                           data-on={lit?.state === s.code ? "" : undefined}
                           onClick={() => open(s.code)}
                         >
+                          <i aria-hidden="true" />
                           <span>{s.name}</span>
                           <b className="num">{s.districts.length}</b>
-                          <i aria-hidden="true" />
                         </button>
                       </li>
                     ))}

@@ -20,6 +20,7 @@ import "./styles/program.css";
 import "./styles/audience.css";
 import "./styles/portals.css";
 import "./styles/program-page.css";
+import "./styles/schools.css";
 import "./styles/school-call.css";
 import "./styles/partner-map.css";
 import "./styles/company.css";

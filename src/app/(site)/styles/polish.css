@@ -63,7 +63,7 @@
 }
 /* the night cards: the lifted blue, a hairline of light at the top edge, and a soft shadow */
 .ks.lit[data-mode="dark"]
-  :is(.pg-start, .pg-bill, .pd-stack article, .pg-terms, .co-card, .au-report, .au-form) {
+  :is(.pg-start, .pg-bill, .pd-stack article, .pg-terms, .co-card, .au-form) {
   background: linear-gradient(180deg, rgb(33, 37, 66), var(--card-night) 46%);
   box-shadow:
     inset 0 1px 0 rgba(232, 225, 212, 0.1),
@@ -162,7 +162,7 @@
 }
 /* only cards with nothing to press drift, so a button never moves under a finger (or a test's click) */
 .ks
-  :is(.pg-bill, .gua-cards li, .co-card, .au-report):not(
+  :is(.pg-bill, .gua-cards li, .co-card):not(
     :has(a, button, input, select, textarea, label)
   ) {
   animation: ks-drift 7s ease-in-out infinite;
@@ -225,14 +225,14 @@
   z-index: 1;
 }
 @media (prefers-reduced-motion: reduce) {
-  .ks :is(.pg-bill, .gua-cards li, .co-card, .au-report) {
+  .ks :is(.pg-bill, .gua-cards li, .co-card) {
     animation: none;
   }
   .ks :is(.pg-bill, .gua-cards)::before {
     animation: none;
   }
 }
-.ks.still-motion :is(.pg-bill, .gua-cards li, .co-card, .au-report) {
+.ks.still-motion :is(.pg-bill, .gua-cards li, .co-card) {
   animation: none;
 }
 .ks.still-motion :is(.pg-bill, .gua-cards, .pl)::before {

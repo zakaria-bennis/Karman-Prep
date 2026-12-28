@@ -2,8 +2,8 @@
 
 // The Schools page's "book a call" card (founder, 2026-11-12), in place of the old school-license email.
 // Two short steps, the easy answers first: 1, the school (its name, your role, how many students, when);
-// 2, how to reach you. The progress bar says where you are; the reasons to trust it sit at the top of the
-// card. Checks follow LeadFormCard: a field is checked when you leave it (empty fields aren't scolded on
+// 2, how to reach you. The progress bar says where you are. The school's name completes itself from the
+// federal lists (SchoolField.tsx). Checks follow LeadFormCard: a field is checked when you leave it (empty fields aren't scolded on
 // the way past) and clears the moment it's fixed; the button never blocks, a second press waits for the
 // first; every send says what happened. The server (school-call-actions.ts) checks it all again and sends
 // nothing: someone at Karman reads the request and calls back.
@@ -21,6 +21,7 @@ import {
 import { SITE } from "@/lib/marketing/site-copy";
 import { busy } from "../live/kit";
 import { Arrow, Icon } from "../parts";
+import SchoolField from "./SchoolField";
 
 const STEP_TITLES = ["About your school", "How to reach you"];
 const ID = "call";
@@ -36,16 +37,7 @@ const inView = (el: Element | null | undefined) => {
     el.scrollIntoView?.({ block: "start", behavior: "instant" });
 };
 
-export default function SchoolCallForm({
-  heading,
-  text,
-  proof,
-}: {
-  heading: string;
-  text: string;
-  /** The reasons to trust it, short: a count, the free year, how fast we reply. */
-  proof: string[];
-}) {
+export default function SchoolCallForm({ heading, text }: { heading: string; text: string }) {
   const ref = useRef<HTMLFormElement>(null);
   const card = useRef<HTMLDivElement>(null);
   const [step, setStep] = useState(0);
@@ -136,7 +128,7 @@ export default function SchoolCallForm({
     ? `Thanks${done.name ? `, ${done.name}` : ""}. Your call is requested.`
     : "";
   const doneText = done
-    ? `We'll write to ${done.email} within one school day to find a time that suits you. Nothing to pay, and nothing else to fill in.`
+    ? `We'll write to ${done.email} within one school day to find a time that suits you. There is nothing else to fill in.`
     : "";
 
   // once sent: the confirmation takes focus, and the card, much shorter now, comes back into view
@@ -204,14 +196,6 @@ export default function SchoolCallForm({
         <>
           <h3 className="i-formh">{heading}</h3>
           <p className="au-call-lede">{text}</p>
-          <ul className="au-proof">
-            {proof.map((p) => (
-              <li key={p}>
-                <Icon name="check" />
-                {p}
-              </li>
-            ))}
-          </ul>
           <span className="au-bar" aria-hidden="true">
             <i data-on="" />
             <i data-on={step > 0 ? "" : undefined} />
@@ -227,12 +211,12 @@ export default function SchoolCallForm({
                     {field(
                       "school",
                       "School name",
-                      <input
-                        {...typed("school")}
-                        type="text"
-                        autoComplete="organization"
-                        autoCapitalize="words"
+                      <SchoolField
+                        {...base("school")}
                         maxLength={120}
+                        onSettled={(v, left) =>
+                          left ? v && check("school", v) : errors.school && check("school", v)
+                        }
                       />
                     )}
                     <div className="k-pair">
@@ -330,9 +314,7 @@ export default function SchoolCallForm({
             </div>
             <div className="au-go">
               <button className="btn" type="submit">
-                <span className="lb">
-                  {step === 0 ? "Next: how to reach you" : "Book the call"}
-                </span>
+                <span className="lb">{step === 0 ? "Next" : "Book the call"}</span>
                 <span className="go">
                   <Arrow />
                 </span>
@@ -343,11 +325,9 @@ export default function SchoolCallForm({
                 </button>
               ) : null}
             </div>
-            <p className="help">
-              {step === 0
-                ? "Two short steps, under a minute."
-                : "We use this only to set up the call. No mailing list."}
-            </p>
+            {step > 0 ? (
+              <p className="help">We use this only to set up the call. No mailing list.</p>
+            ) : null}
           </form>
         </>
       )}
