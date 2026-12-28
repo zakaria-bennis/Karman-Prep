@@ -753,6 +753,14 @@
   justify-content: center;
   container-type: inline-size;
 }
+/* beside the open calculator the bar is half as wide: the dots take the room there is, and no more, so
+   the count never runs into Hint */
+.wide[data-calc] .navSlot:has([data-run]) {
+  display: flex;
+  flex: 1 1 0;
+  justify-content: center;
+  container-type: inline-size;
+}
 .compact .bottomBar:has([data-run]) > .barButton {
   flex: none;
   gap: 0;
@@ -834,6 +842,9 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
+  /* where scrollbars always show: a thin one in the quiz's ink with no track, by day and by night */
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--quiz-text) 34%, transparent) transparent;
 }
 /* The page of glass: at least as tall as its scroll, drawn behind its pane(s) a --pane-gap in
    from every edge. The panes stay full size over it, so the pencil also writes in the margin of
