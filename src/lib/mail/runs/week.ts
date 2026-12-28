@@ -63,7 +63,12 @@ async function read(db: Run["db"], now: Date, p: Person): Promise<WeekFacts> {
   // the portal's own predicted score: none before two full-length exams, and never the level check's
   const exams = scores.get(p.clerk_id) ?? [];
   const score = predictionOf(exams, now.getTime()).now;
-  const before = predictionOf(exams, Date.parse(from)).now;
+  // to the moment, not the day: an exam finished after last Sunday's email is this week's news
+  const start = Date.parse(from);
+  const before = predictionOf(
+    exams.filter((e) => Date.parse(e.at) < start),
+    start
+  ).now;
   const levelOf = new Map<string, number>();
   for (const l of levels) {
     const name = skill72(l.skill_id)?.name ?? "";
