@@ -1,6 +1,8 @@
 "use client";
-// One question the class missed, as the students saw it: its figure and words, each choice with who
-// picked it, the right one marked, and why it is right.
+// One question, as the students saw it: its figure and words, each choice with who picked it, the right
+// one marked, and why it is right. On the homework's own page the picks are names; where the question is
+// opened to teach with, they are counts; on the board there are none, and the answer waits.
+import type { ReactNode } from "react";
 import FigureChoices from "@/components/learn/figures/FigureChoices";
 import MathText from "@/components/learn/MathText";
 import { MathFractions } from "@/components/learn/math-fractions-context";
@@ -19,17 +21,41 @@ function Names({ who }: { who: readonly string[] }) {
   return <span className={r.names}>{who.join(", ")}</span>;
 }
 
+const students = (n: number) => `${n} ${n === 1 ? "student" : "students"}`;
+
 export function Question({
   q,
   nameOf,
+  same = null,
+  asking = false,
+  board = false,
+  children,
 }: {
   q: ReviewQuestion;
-  nameOf: ReadonlyMap<string, string>;
+  /** Each student's name by seat; without it the picks are counted, not named. */
+  nameOf?: ReadonlyMap<string, string>;
+  /** The wrong choice many picked, from 0. */
+  same?: number | null;
+  /** Nothing gives the answer away: no right choice, no picks, no reason. */
+  asking?: boolean;
+  /** On the board, where the teacher says why. */
+  board?: boolean;
+  /** What can be done with it, before the reason. */
+  children?: ReactNode;
 }) {
   const { sample, math } = q;
   const drawn = useDrawnChoices(sample.figure);
-  const who = (pick: (m: ReviewQuestion["missed"][number]) => boolean) =>
-    q.missed.filter(pick).map((m) => nameOf.get(m.seatId) ?? "A student");
+  const who = (pick: (m: ReviewQuestion["missed"][number]) => boolean): string[] => {
+    const them = asking ? [] : q.missed.filter(pick);
+    if (nameOf) return them.map((m) => nameOf.get(m.seatId) ?? "A student");
+    return them.length ? [students(them.length)] : [];
+  };
+  const right = q.asked - q.missed.length;
+  /** Beside a choice: who picked it, and in words that it is the right one where nobody is named. */
+  const beside = (i: number): string[] =>
+    asking || nameOf || i !== sample.answer
+      ? who((m) => m.picked === i)
+      : ["Right answer", ...(right > 0 ? [students(right)] : [])];
   // typed answers: each wrong one with who typed it
   const typed = [...new Set(q.missed.map((m) => m.given.trim()))];
   return (
@@ -41,11 +67,11 @@ export function Question({
         </div>
         {sample.typed ? (
           <ol className={r.choices}>
-            <li data-right="true">
+            <li data-right={!asking || undefined}>
               <i>=</i>
-              <span>{sample.typed.correct}</span>
+              <span>{asking ? "Students type the answer" : sample.typed.correct}</span>
             </li>
-            {typed.map((given) => (
+            {(asking ? [] : typed).map((given) => (
               <li key={given}>
                 <i>=</i>
                 <span>{given || "No answer"}</span>
@@ -58,14 +84,14 @@ export function Question({
             <FigureChoices
               choices={drawn.choices}
               selected={null}
-              submitted
-              correctLetter={drawn.choices[sample.answer]?.letter}
+              submitted={!asking}
+              correctLetter={asking ? undefined : drawn.choices[sample.answer]?.letter}
               serializedFunctionLines={math}
               className={r.figures}
             />
             <ul className={r.picks}>
               {drawn.choices.map((c, i) => {
-                const names = who((m) => m.picked === i);
+                const names = beside(i);
                 return names.length ? (
                   <li key={c.letter}>
                     <b>{c.letter}</b>
@@ -80,7 +106,11 @@ export function Question({
             {sample.choices.map((choice, i) => {
               const table = drawn.choices[i]?.choice_table_data;
               return (
-                <li key={i} data-right={i === sample.answer || undefined}>
+                <li
+                  key={i}
+                  data-right={(!asking && i === sample.answer) || undefined}
+                  data-same={i === same || undefined}
+                >
                   <i>{LETTERS[i]}</i>
                   <span>
                     {table ? (
@@ -93,13 +123,14 @@ export function Question({
                       <MathText text={choice} serializedFunctionLines={math} />
                     )}
                   </span>
-                  <Names who={who((m) => m.picked === i)} />
+                  <Names who={beside(i)} />
                 </li>
               );
             })}
           </ol>
         )}
-        {sample.why && (
+        {children}
+        {sample.why && !asking && !board && (
           <div className={r.why}>
             <ExplanationFigure spec={sample.whyFigure} />
             <MathText text={raisePowers(sample.why)} />
