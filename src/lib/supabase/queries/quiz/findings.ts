@@ -7,6 +7,8 @@
 // + per-question detail pages.
 // ============================================================
 
+import { cache } from "react";
+import { pageAt } from "@/lib/admin/question-list";
 import { readAll } from "@/lib/db/read-all";
 import { createAdminClient } from "@/lib/supabase/server";
 import type { QuizQuestionWithChoices } from "@/types/quiz";
@@ -71,101 +73,167 @@ function chunkIds(ids: string[]): string[][] {
   return chunks;
 }
 
+type FindingRow = {
+  question_id: string;
+  source: FindingSource;
+  severity: FindingSeverity;
+  category: string;
+  code: string;
+};
+
+/** Findings, read in pages: one read hands back 1,000 at most. */
+const readFindings = (withResolved: boolean) =>
+  readAll<FindingRow>((from, to) => {
+    const q = createAdminClient()
+      .from("question_findings")
+      .select("question_id, source, severity, category, code");
+    return (withResolved ? q : q.is("resolved_at", null)).order("id").range(from, to);
+  });
+
+/** Every open finding, read once for the whole Inspector page: its list, its numbers and its filters. */
+const openFindings = cache(() => readFindings(false));
+
+const idsOf = (rows: Array<{ question_id: string }>) => [
+  ...new Set(rows.map((r) => r.question_id)),
+];
+
+interface QuestionFacts {
+  id: string;
+  source_pdf: string | null;
+  source_page: number | null;
+  domain: string | null;
+  concept_slug: string | null;
+  import_status: string | null;
+  is_live: boolean | null;
+}
+
+/** Where these questions come from, without their text, a few ids at a time (they travel in the address) and
+ *  a few reads at once. `words` keeps only the questions whose text holds them. */
+async function questionFacts(ids: string[], words?: string): Promise<QuestionFacts[]> {
+  const db = createAdminClient();
+  const chunks = chunkIds(ids);
+  const out: QuestionFacts[] = [];
+  for (let i = 0; i < chunks.length; i += 6) {
+    const read = await Promise.all(
+      chunks.slice(i, i + 6).map((some) => {
+        const q = db
+          .from("quiz_questions")
+          .select("id, source_pdf, source_page, domain, concept_slug, import_status, is_live")
+          .in("id", some);
+        return words ? q.ilike("question_text", `%${words}%`) : q;
+      })
+    );
+    for (const { data, error } of read) {
+      if (error) throw error;
+      out.push(...(data ?? []));
+    }
+  }
+  return out;
+}
+
+const openQuestions = cache(async () => questionFacts(idsOf(await openFindings())));
+
+/** The ids of every question of one file. */
+const idsOfFile = cache(async (file: string) => {
+  const rows = await readAll<{ id: string }>((from, to) =>
+    createAdminClient()
+      .from("quiz_questions")
+      .select("id")
+      .eq("source_pdf", file)
+      .order("id")
+      .range(from, to)
+  );
+  return new Set(rows.map((r) => r.id));
+});
+
+export interface InspectorPage {
+  rows: InspectorRow[];
+  /** Every question that matches, on all pages. */
+  total: number;
+  page: number;
+  pages: number;
+}
+
 /** The worklist — one row per question that has at least one finding
  *  matching the filter. Sorted by worst severity descending, then
- *  total count descending. Used by /admin/questions/inspect. */
+ *  total count descending, one page at a time with the true count.
+ *  Used by /admin/questions/inspect. */
 export async function selectInspectorWorklist(
-  filter: InspectorFilter = {}
-): Promise<InspectorRow[]> {
-  const supabase = createAdminClient();
-
-  // Build the findings filter
-  let fq = supabase.from("question_findings").select("question_id, severity, category, source");
-  if (!filter.include_resolved) fq = fq.is("resolved_at", null);
-  if (filter.severity) fq = fq.eq("severity", filter.severity);
-  if (filter.source) fq = fq.eq("source", filter.source);
-  if (filter.category) fq = fq.eq("category", filter.category);
-
-  const { data: findings, error } = await fq;
-  if (error) throw error;
+  filter: InspectorFilter,
+  wanted: number
+): Promise<InspectorPage> {
+  const all = await (filter.include_resolved ? readFindings(true) : openFindings());
+  const findings = all.filter(
+    (f) =>
+      (!filter.severity || f.severity === filter.severity) &&
+      (!filter.source || f.source === filter.source) &&
+      (!filter.category || f.category === filter.category)
+  );
 
   // Aggregate per question_id
   const agg = new Map<
     string,
     { blocking: number; warning: number; notice: number; latest: string }
   >();
-  for (const f of findings ?? []) {
-    if (!agg.has(f.question_id)) {
-      agg.set(f.question_id, { blocking: 0, warning: 0, notice: 0, latest: f.category });
-    }
-    const a = agg.get(f.question_id)!;
+  for (const f of findings) {
+    const a = agg.get(f.question_id) ?? { blocking: 0, warning: 0, notice: 0, latest: "" };
     if (f.severity === "BLOCKING") a.blocking++;
     else if (f.severity === "WARNING") a.warning++;
     else a.notice++;
     a.latest = f.category;
+    agg.set(f.question_id, a);
   }
 
-  if (agg.size === 0) return [];
+  const facts =
+    filter.q || filter.include_resolved
+      ? await questionFacts([...agg.keys()], filter.q)
+      : await openQuestions();
+  const sorted = facts
+    .filter(
+      (q) =>
+        agg.has(q.id) &&
+        (!filter.source_pdf || q.source_pdf === filter.source_pdf) &&
+        (!filter.domain || q.domain === filter.domain)
+    )
+    .map((q) => {
+      const a = agg.get(q.id)!;
+      const worst: FindingSeverity =
+        a.blocking > 0 ? "BLOCKING" : a.warning > 0 ? "WARNING" : "NOTICE";
+      return { q, a, worst, total: a.blocking + a.warning + a.notice };
+    })
+    // the id last, so that no question shows on two pages
+    .sort(
+      (x, y) =>
+        SEVERITY_RANK[y.worst] - SEVERITY_RANK[x.worst] ||
+        y.total - x.total ||
+        (x.q.id < y.q.id ? -1 : 1)
+    );
 
-  // Pull matching quiz_questions. Chunk the ID filter so large
-  // finding backlogs do not produce request URLs over Undici's
-  // header/request limits in local dev or Cloudflare.
-  const questions: Array<{
-    id: string;
-    source_pdf: string | null;
-    source_page: number | null;
-    domain: string | null;
-    concept_slug: string | null;
-    import_status: string | null;
-    is_live: boolean | null;
-    question_text: string;
-  }> = [];
-  for (const idChunk of chunkIds([...agg.keys()])) {
-    let qq = supabase
-      .from("quiz_questions")
-      .select(
-        "id, source_pdf, source_page, domain, concept_slug, import_status, is_live, question_text"
-      )
-      .in("id", idChunk);
-    if (filter.source_pdf) qq = qq.eq("source_pdf", filter.source_pdf);
-    if (filter.domain) qq = qq.eq("domain", filter.domain);
-    if (filter.q) qq = qq.ilike("question_text", `%${filter.q}%`);
-
-    const { data: qData, error: qerr } = await qq;
-    if (qerr) throw qerr;
-    questions.push(...(qData ?? []));
-  }
-
-  const rows: InspectorRow[] = (questions ?? []).map((q) => {
-    const a = agg.get(q.id)!;
-    const worst: FindingSeverity =
-      a.blocking > 0 ? "BLOCKING" : a.warning > 0 ? "WARNING" : "NOTICE";
-    return {
-      question_id: q.id,
-      source_pdf: q.source_pdf,
-      source_page: q.source_page,
-      domain: q.domain,
-      concept_slug: q.concept_slug,
-      import_status: q.import_status,
-      is_live: q.is_live,
-      question_text: q.question_text,
-      blocking_count: a.blocking,
-      warning_count: a.warning,
-      notice_count: a.notice,
-      total_count: a.blocking + a.warning + a.notice,
-      worst_severity: worst,
-      latest_category: a.latest,
-    };
-  });
-
-  rows.sort((a, b) => {
-    const sa = SEVERITY_RANK[a.worst_severity];
-    const sb = SEVERITY_RANK[b.worst_severity];
-    if (sa !== sb) return sb - sa;
-    return b.total_count - a.total_count;
-  });
-
-  return rows;
+  const { page, pages, from, to } = pageAt(sorted.length, wanted);
+  const shown = sorted.slice(from, to + 1);
+  if (shown.length === 0) return { rows: [], total: 0, page, pages };
+  // the words of this page's questions only
+  const { data, error } = await createAdminClient()
+    .from("quiz_questions")
+    .select("id, question_text")
+    .in(
+      "id",
+      shown.map((r) => r.q.id)
+    );
+  if (error) throw error;
+  const text = new Map((data ?? []).map((r) => [r.id, r.question_text]));
+  const rows = shown.map(({ q: { id, ...q }, a, worst, total }) => ({
+    question_id: id,
+    ...q,
+    question_text: text.get(id) ?? "",
+    blocking_count: a.blocking,
+    warning_count: a.warning,
+    notice_count: a.notice,
+    total_count: total,
+    worst_severity: worst,
+    latest_category: a.latest,
+  }));
+  return { rows, total: sorted.length, page, pages };
 }
 
 /** All findings for a single question, ordered by severity desc.
@@ -197,39 +265,11 @@ export interface InspectorSummary {
 export async function selectInspectorSummary(
   opts: { sourcePdf?: string } = {}
 ): Promise<InspectorSummary> {
-  const supabase = createAdminClient();
-
-  // When scoped, look up the question ids for that source_pdf first
-  // and `.in()` the findings query. Same pattern as selectRecentActivity.
-  let qidsFilter: string[] | null = null;
-  if (opts.sourcePdf) {
-    const { data: qs, error: qErr } = await supabase
-      .from("quiz_questions")
-      .select("id")
-      .eq("source_pdf", opts.sourcePdf);
-    if (qErr) throw qErr;
-    qidsFilter = (qs ?? []).map((q) => q.id);
-    if (qidsFilter.length === 0) {
-      return {
-        total_findings: 0,
-        questions_with_findings: 0,
-        blocking: 0,
-        warning: 0,
-        notice: 0,
-        unique_codes: 0,
-      };
-    }
-  }
-
-  let q = supabase
-    .from("question_findings")
-    .select("question_id, severity, code")
-    .is("resolved_at", null);
-  if (qidsFilter) q = q.in("question_id", qidsFilter);
-
-  const { data, error } = await q;
-  if (error) throw error;
-  const rows = data ?? [];
+  const [open, inFile] = await Promise.all([
+    openFindings(),
+    opts.sourcePdf ? idsOfFile(opts.sourcePdf) : null,
+  ]);
+  const rows = inFile ? open.filter((f) => inFile.has(f.question_id)) : open;
   const qids = new Set<string>();
   const codes = new Set<string>();
   let blocking = 0,
@@ -277,65 +317,34 @@ export async function selectRecentActivity(
   hours: number,
   opts: { sourcePdf?: string } = {}
 ): Promise<RecentActivity> {
-  const supabase = createAdminClient();
   const since = new Date(Date.now() - hours * 3600 * 1000).toISOString();
-
-  // When scoped to a single source_pdf, we first need to know which
-  // question_ids belong to that PDF; the findings table doesn't carry
-  // source_pdf directly (it's on quiz_questions).
-  let qidsFilter: string[] | null = null;
-  if (opts.sourcePdf) {
-    const { data: qs, error: qErr } = await supabase
-      .from("quiz_questions")
-      .select("id")
-      .eq("source_pdf", opts.sourcePdf);
-    if (qErr) throw qErr;
-    qidsFilter = (qs ?? []).map((q) => q.id);
-    // If no questions match the source_pdf, return an empty snapshot
-    // — saves two roundtrips that would return nothing anyway.
-    if (qidsFilter.length === 0) {
-      return {
-        hours,
-        new_findings: 0,
-        new_blocking: 0,
-        new_warning: 0,
-        new_notice: 0,
-        resolved_findings: 0,
-        net_change: 0,
-      };
-    }
-  }
-
-  // Two parallel queries — much cheaper than fetching every finding
-  // and filtering in app code.
-  let createdQ = supabase.from("question_findings").select("severity").gte("created_at", since);
-  let resolvedQ = supabase.from("question_findings").select("id").gte("resolved_at", since);
-  if (qidsFilter) {
-    createdQ = createdQ.in("question_id", qidsFilter);
-    resolvedQ = resolvedQ.in("question_id", qidsFilter);
-  }
-  const [createdRes, resolvedRes] = await Promise.all([createdQ, resolvedQ]);
-  if (createdRes.error) throw createdRes.error;
-  if (resolvedRes.error) throw resolvedRes.error;
-
-  let blocking = 0,
-    warning = 0,
-    notice = 0;
-  for (const f of createdRes.data ?? []) {
-    if (f.severity === "BLOCKING") blocking++;
-    else if (f.severity === "WARNING") warning++;
-    else notice++;
-  }
-  const newTotal = (createdRes.data ?? []).length;
-  const resolvedTotal = (resolvedRes.data ?? []).length;
+  const read = (column: "created_at" | "resolved_at") =>
+    readAll<{ question_id: string; severity: FindingSeverity }>((from, to) =>
+      createAdminClient()
+        .from("question_findings")
+        .select("question_id, severity")
+        .gte(column, since)
+        .order("id")
+        .range(from, to)
+    );
+  // the findings table does not carry the file: it is on the question
+  const [created, resolved, inFile] = await Promise.all([
+    read("created_at"),
+    read("resolved_at"),
+    opts.sourcePdf ? idsOfFile(opts.sourcePdf) : null,
+  ]);
+  const here = (f: { question_id: string }) => !inFile || inFile.has(f.question_id);
+  const fresh = created.filter(here);
+  const done = resolved.filter(here).length;
+  const of = (severity: FindingSeverity) => fresh.filter((f) => f.severity === severity).length;
   return {
     hours,
-    new_findings: newTotal,
-    new_blocking: blocking,
-    new_warning: warning,
-    new_notice: notice,
-    resolved_findings: resolvedTotal,
-    net_change: newTotal - resolvedTotal,
+    new_findings: fresh.length,
+    new_blocking: of("BLOCKING"),
+    new_warning: of("WARNING"),
+    new_notice: of("NOTICE"),
+    resolved_findings: done,
+    net_change: fresh.length - done,
   };
 }
 
@@ -419,26 +428,14 @@ export async function selectQualityDashboardData(): Promise<QualityDashboardData
       .range(from, to)
   );
 
-  // 2. The file and domain of each question with an open finding, a few ids at a time (they travel in
-  //    the address), and how many questions there are in all, counted without reading them.
-  const qids = [...new Set(allFindings.filter((f) => !f.resolved_at).map((f) => f.question_id))];
-  const chunks: string[][] = [];
-  for (let i = 0; i < qids.length; i += 200) chunks.push(qids.slice(i, i + 200));
-  const [read, counted] = await Promise.all([
-    Promise.all(
-      chunks.map((ids) =>
-        supabase.from("quiz_questions").select("id, source_pdf, domain").in("id", ids)
-      )
-    ),
+  // 2. The file and domain of each question with an open finding, and how many questions there are in
+  //    all, counted without reading them.
+  const [facts, counted] = await Promise.all([
+    questionFacts(idsOf(allFindings.filter((f) => !f.resolved_at))),
     supabase.from("quiz_questions").select("id", { count: "exact", head: true }),
   ]);
-  const failed = counted.error ?? read.find((r) => r.error)?.error;
-  if (failed) throw failed;
-  const qById = new Map(
-    read
-      .flatMap((r) => r.data ?? [])
-      .map((q) => [q.id, { source_pdf: q.source_pdf, domain: q.domain }])
-  );
+  if (counted.error) throw counted.error;
+  const qById = new Map(facts.map((q) => [q.id, { source_pdf: q.source_pdf, domain: q.domain }]));
 
   // ── Aggregate ──
   let open = 0,
@@ -576,27 +573,9 @@ export async function selectInspectorFilterOptions(): Promise<{
   source_pdfs: string[];
   categories: string[];
 }> {
-  const supabase = createAdminClient();
-  const [pdfs, cats] = await Promise.all([
-    supabase
-      .from("question_findings")
-      .select("question_id")
-      .is("resolved_at", null)
-      .then(async ({ data }) => {
-        if (!data?.length) return [];
-        const ids = [...new Set(data.map((d) => d.question_id))];
-        const { data: qs } = await supabase
-          .from("quiz_questions")
-          .select("source_pdf")
-          .in("id", ids)
-          .not("source_pdf", "is", null);
-        return [...new Set((qs ?? []).map((q) => q.source_pdf as string))].sort();
-      }),
-    supabase
-      .from("question_findings")
-      .select("category")
-      .is("resolved_at", null)
-      .then(({ data }) => [...new Set((data ?? []).map((d) => d.category))].sort()),
-  ]);
-  return { source_pdfs: pdfs, categories: cats };
+  const [open, questions] = await Promise.all([openFindings(), openQuestions()]);
+  return {
+    source_pdfs: [...new Set(questions.flatMap((q) => q.source_pdf ?? []))].sort(),
+    categories: [...new Set(open.map((f) => f.category))].sort(),
+  };
 }

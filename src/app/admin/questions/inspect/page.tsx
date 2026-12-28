@@ -23,6 +23,8 @@ import {
   selectInspectorFilterOptions,
   selectRecentActivity,
 } from "@/lib/supabase/queries/quiz/findings";
+import { pageNumber } from "@/lib/admin/question-list";
+import { Pager } from "../Pager";
 import InspectorClient from "./InspectorClient";
 import { adminPage } from "@/lib/admin/portal/guard";
 
@@ -37,6 +39,7 @@ interface PageProps {
     domain?: string;
     q?: string;
     include_resolved?: string;
+    page?: string;
     /** When redirected from the detail page after Accept Live, this
      *  is the id of the just-accepted question so we can show a
      *  "✓ accepted" banner. */
@@ -70,13 +73,23 @@ export default async function InspectorPage({ searchParams }: PageProps) {
   // pattern Linear / Notion use when you filter by a project: every
   // count in the chrome reflects the current scope, not the whole bank.
   const scopeOpts = filter.source_pdf ? { sourcePdf: filter.source_pdf } : undefined;
-  const [rows, summary, filterOpts, activity24h, activity7d] = await Promise.all([
-    selectInspectorWorklist(filter),
+  const [list, summary, filterOpts, activity24h, activity7d] = await Promise.all([
+    selectInspectorWorklist(filter, pageNumber(params.page)),
     selectInspectorSummary(scopeOpts),
     selectInspectorFilterOptions(),
     selectRecentActivity(24, scopeOpts),
     selectRecentActivity(168, scopeOpts),
   ]);
+
+  const hrefOf = (to: number) => {
+    const q = new URLSearchParams();
+    for (const key of ["severity", "source", "category", "source_pdf", "domain", "q"] as const)
+      if (filter[key]) q.set(key, filter[key]);
+    if (filter.include_resolved) q.set("include_resolved", "true");
+    q.set("page", String(to));
+    return `/admin/questions/inspect?${q}`;
+  };
+  const pager = <Pager page={list.page} pages={list.pages} total={list.total} href={hrefOf} />;
 
   const hasActivity =
     activity24h.new_findings > 0 ||
@@ -147,12 +160,17 @@ export default async function InspectorPage({ searchParams }: PageProps) {
         </div>
       )}
 
+      {pager}
       <InspectorClient
-        rows={rows}
+        // another filter or page starts with nothing ticked: a bulk action must never take a question that is
+        // not on the screen
+        key={hrefOf(list.page)}
+        rows={list.rows}
         filterOptions={filterOpts}
         activeFilters={filter}
         summary={summary}
       />
+      {pager}
     </WbPage>
   );
 }

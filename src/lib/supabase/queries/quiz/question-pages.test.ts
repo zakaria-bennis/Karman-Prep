@@ -19,6 +19,8 @@ vi.mock("@/lib/supabase/server", () => ({
         eq: (c: string, v: unknown) => keep((r) => r[c] === v),
         is: (c: string, v: unknown) => keep((r) => (r[c] ?? null) === v),
         not: (c: string) => keep((r) => (r[c] ?? null) !== null),
+        gte: (c: string, v: string) => keep((r) => String(r[c] ?? "") >= v),
+        ilike: (c: string, v: string) => keep((r) => String(r[c]).includes(v.slice(1, -1))),
         gt: (c: string, v: string) => keep((r) => String(r[c]) > v),
         in: (c: string, v: unknown[]) => keep((r) => v.includes(r[c])),
         or: () => keep((r) => (r.import_status ?? "ok") === "ok"),
@@ -49,7 +51,13 @@ vi.mock("@/lib/supabase/server", () => ({
 import { selectQuestionPage } from "./question-pages";
 import { countNeedingReview, selectBankQuestions, selectQuestionsNeedingReview } from "./review";
 import { fetchSourcePdfList } from "./source-pdfs";
-import { selectQualityDashboardData } from "./findings";
+import {
+  selectInspectorFilterOptions,
+  selectInspectorSummary,
+  selectInspectorWorklist,
+  selectQualityDashboardData,
+  selectRecentActivity,
+} from "./findings";
 
 const pad = (n: number) => String(n).padStart(5, "0");
 beforeEach(() => {
@@ -63,6 +71,8 @@ beforeEach(() => {
       node_id: null,
       source_pdf: n < 2300 ? "big.pdf" : n < 2500 ? "small.pdf" : null,
       source_page: 1,
+      domain: "algebra",
+      question_text: `Made up ${pad(n)}`,
       archived_at: n >= 2540 ? "2026-01-01" : null,
       created_at: "2026-01-01",
     })),
@@ -74,6 +84,7 @@ beforeEach(() => {
       category: "c",
       code: "X",
       resolved_at: null,
+      created_at: new Date().toISOString(),
     })),
   };
 });
@@ -136,4 +147,34 @@ it("the dashboard counts every question and every finding", async () => {
   const data = await selectQualityDashboardData();
   expect(data.totals).toMatchObject({ total_findings: 1200, questions_clean: 1350 });
   expect(data.by_source_pdf[0]).toMatchObject({ open: 1200, total_questions: 2300 });
+});
+
+describe("the inspector", () => {
+  it("counts every finding, and lists its questions a page at a time", async () => {
+    const list = await selectInspectorWorklist({}, 12);
+    expect(list).toMatchObject({ total: 1200, page: 12, pages: 12 });
+    expect(list.rows).toHaveLength(100);
+    expect(list.rows[0].question_text).toBe(`Made up ${list.rows[0].question_id}`);
+    const before = await selectInspectorWorklist({}, 11);
+    expect(new Set([...list.rows, ...before.rows].map((r) => r.question_id)).size).toBe(200);
+    expect(await selectInspectorSummary({ sourcePdf: "big.pdf" })).toMatchObject({
+      total_findings: 1200,
+      questions_with_findings: 1200,
+      warning: 1200,
+    });
+    expect(await selectRecentActivity(24)).toMatchObject({ new_findings: 1200, net_change: 1200 });
+    expect(await selectInspectorFilterOptions()).toEqual({
+      source_pdfs: ["big.pdf"],
+      categories: ["c"],
+    });
+  });
+
+  it("keeps to its filters", async () => {
+    const total = async (filter: Parameters<typeof selectInspectorWorklist>[0]) =>
+      (await selectInspectorWorklist(filter, 1)).total;
+    expect(await total({ severity: "BLOCKING" })).toBe(0);
+    expect(await total({ source_pdf: "small.pdf" })).toBe(0);
+    expect(await total({ q: "up 0119" })).toBe(10);
+    expect(await total({ include_resolved: true, domain: "algebra" })).toBe(1200);
+  });
 });
