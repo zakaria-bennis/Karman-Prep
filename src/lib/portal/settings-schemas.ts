@@ -4,6 +4,7 @@
  * actions, so the schemas live here.)
  */
 import { z } from "zod";
+import { plainName } from "@/lib/marketing/lead-rules";
 import { JOIN_CODE_PATTERN, normalizeJoinCode } from "@/lib/school/terms";
 
 /** A name as a person writes it: letters, spaces, apostrophes, hyphens, accents. No markup. */
@@ -11,7 +12,8 @@ const namePart = (max: number) =>
   z
     .string()
     .trim()
-    .max(max, "That name is too long.")
+    .transform(plainName)
+    .pipe(z.string().max(max, "That name is too long."))
     .refine((v) => !/[<>\p{Cc}]/u.test(v), "Use letters only.");
 
 export const nameSchema = z

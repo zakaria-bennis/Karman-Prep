@@ -10,6 +10,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { affiliateAccess } from "@/lib/tutor-affiliate/rules";
+import { plainName } from "@/lib/marketing/lead-rules";
 import { createAdminClient } from "@/lib/supabase/server";
 
 export const PLAN_IDS = [
@@ -273,9 +274,9 @@ export function isMissingTable(error: { code?: string | null } | null | undefine
 }
 
 export function matchesQuery(q: string, fields: Array<string | null | undefined>): boolean {
-  const needle = q.trim().toLowerCase();
+  const needle = plainName(q).trim().toLowerCase();
   if (!needle) return true;
-  return fields.some((f) => !!f && f.toLowerCase().includes(needle));
+  return fields.some((f) => !!f && plainName(f).toLowerCase().includes(needle));
 }
 
 export function personName(u: Pick<AdminUserRow, "firstName" | "lastName" | "email">): string {

@@ -38,6 +38,8 @@
 .ks .askbar {
   position: relative;
   display: grid;
+  /* never wider than its place, however long a word or a link in it */
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   width: 100%;
   font-family:

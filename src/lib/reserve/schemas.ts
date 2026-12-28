@@ -1,18 +1,10 @@
 // What the Reserve a seat form sends at each step, checked the same way in the browser and on the server.
 import { z } from "zod";
-import { okEmail, okName, okPhone, okScore } from "@/lib/marketing/lead-rules";
+import { okEmail, okName, okPhone, okScore, savedName } from "@/lib/marketing/lead-rules";
 import { COHORT_PAYMENT_OPTIONS } from "@/lib/integrations/stripe/cohort-installments";
 
 const name = (max: number) =>
-  z
-    .string()
-    .transform((v) =>
-      v
-        .replace(/[\p{C}]/gu, " ")
-        .replace(/\s+/g, " ")
-        .trim()
-    )
-    .pipe(z.string().min(1).max(max).refine(okName));
+  z.string().transform(savedName).pipe(z.string().min(1).max(max).refine(okName));
 
 /** The email step. The lead is saved here, so an unfinished reservation can be followed up. */
 export const emailSchema = z.object({

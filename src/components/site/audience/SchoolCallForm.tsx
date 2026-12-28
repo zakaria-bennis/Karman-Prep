@@ -19,11 +19,20 @@ import {
   type CallField,
 } from "@/lib/marketing/school-call";
 import { SITE } from "@/lib/marketing/site-copy";
-import { busy, toast } from "../live/kit";
+import { busy } from "../live/kit";
 import { Arrow, Icon } from "../parts";
 
 const STEP_TITLES = ["About your school", "How to reach you"];
 const ID = "call";
+
+/** Brings the top of this part of the card out from under the site's bar, or up from below the screen. How far
+ *  the bar reaches is its scroll margin (school-call.css). Already in view, nothing moves. */
+const inView = (el: Element | null | undefined) => {
+  if (!el) return;
+  const { top } = el.getBoundingClientRect();
+  const bar = parseFloat(getComputedStyle(el).scrollMarginTop) || 0;
+  if (top < bar || top > innerHeight - 80) el.scrollIntoView?.({ block: "start" });
+};
 
 export default function SchoolCallForm({
   heading,
@@ -47,7 +56,12 @@ export default function SchoolCallForm({
 
   const value = (k: string) => (ref.current ? String(new FormData(ref.current).get(k) ?? "") : "");
   const check = (k: CallField, v: string) => setErrors((e) => ({ ...e, [k]: CALL_RULES[k](v) }));
-  const focus = (k: string) => document.getElementById(`${ID}-${k}`)?.focus();
+  /** The cursor in a field, with the field's name in view above it. */
+  const focus = (k: string) => {
+    const el = document.getElementById(`${ID}-${k}`);
+    el?.focus();
+    inView(el?.closest(".k-field"));
+  };
 
   /** Checks one step's fields; focuses the first that needs fixing. True when all are fine. */
   function checkStep(n: number): boolean {
@@ -67,7 +81,11 @@ export default function SchoolCallForm({
 
   // a step change moves focus once it has painted (never on the first paint: the page shouldn't jump)
   useEffect(() => {
-    if (want.current) focus(want.current);
+    if (!want.current) return;
+    focus(want.current);
+    // the step's own first line ("Step 2 of 2") shows too
+    if (want.current === CALL_STEPS[step][0])
+      inView(card.current?.querySelector(".au-step:not([hidden])"));
     want.current = null;
   }, [step]);
 
@@ -119,13 +137,12 @@ export default function SchoolCallForm({
     ? `We'll write to ${done.email} within one school day to find a time that suits you. Nothing to pay, and nothing else to fill in.`
     : "";
 
-  // once sent: the confirmation takes focus, and a message appears only if the card is off screen
+  // once sent: the confirmation takes focus, and the card, much shorter now, comes back into view
   useEffect(() => {
     if (!done) return;
-    card.current?.querySelector<HTMLElement>(".k-done")?.focus();
-    const r = card.current?.getBoundingClientRect();
-    if (r && (r.bottom < 80 || r.top > innerHeight - 80)) toast(doneTitle, doneText);
-  }, [done, doneTitle, doneText]);
+    card.current?.querySelector<HTMLElement>(".k-done")?.focus({ preventScroll: true });
+    inView(card.current);
+  }, [done]);
 
   const describedBy = (k: string) => (errors[k] ? `${ID}-${k}-msg` : undefined);
   const msg = (k: string) =>

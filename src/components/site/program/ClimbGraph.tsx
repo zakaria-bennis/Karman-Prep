@@ -70,7 +70,12 @@ export default function ClimbGraph({
       { threshold: 0.35 }
     );
     io.observe(el);
-    if (still) return () => io.disconnect();
+    if (still) {
+      // with less motion it stands finished at once. Set here, not while drawing: the server cannot know, and a
+      // graph only the browser drew made React throw the page's first drawing away
+      setSeen(true);
+      return () => io.disconnect();
+    }
     // the walk, a test at a time, once the line has drawn; then a long rest on the last one
     let n = -2;
     const t = setInterval(() => {
@@ -110,7 +115,7 @@ export default function ClimbGraph({
           <p className="pgm-test">{test ? w.test.replace("{n}", String(test)) : " "}</p>
         </div>
         <div className="kpw-graph">
-          {(seen || still) && (
+          {seen && (
             <Graph
               student={student}
               from={0}

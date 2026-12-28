@@ -5,7 +5,7 @@ import type { CountryWords } from "./words";
 
 export const UR: CountryWords = {
   yours: "آپ کا SAT اسکور",
-  wrong: "SAT کا اسکور 400 سے 1600 تک ہوتا ہے۔",
+  wrong: "SAT کا اسکور 400 سے 1600 تک ہوتا ہے اور 10، 10 پوائنٹس سے بڑھتا ہے۔",
   noScore: "میرے پاس ابھی کوئی اسکور نہیں",
   plan: "اپنا اسٹڈی پلان بنائیں",
   portal: "اپنے پورٹل پر جائیں",

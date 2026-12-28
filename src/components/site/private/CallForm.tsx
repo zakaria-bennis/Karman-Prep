@@ -10,7 +10,8 @@ import { track } from "@/lib/analytics/client";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { submitLead } from "@/app/(site)/lead-actions";
 import { Arrow } from "@/components/site/parts";
-import { cleanName, formatPhone, okEmail, okName, okPhone } from "@/lib/marketing/lead-rules";
+import { formatPhone, okEmail, okName, okPhone } from "@/lib/marketing/lead-rules";
+import { tidyName } from "@/lib/marketing/typed-name";
 import FoxCheer, { Confetti } from "./FoxCheer";
 import SlotPicker, {
   dayKey,
@@ -74,6 +75,37 @@ const INPUT: Record<Field, Record<string, string | number>> = {
 // first name, last name, email, then the phone with its reason (founder, 2026-11-14)
 const FIELDS: Field[] = ["first", "last", "email", "phone"];
 
+/** What is typed and picked, kept in this tab until it is sent, so a reload does not empty the form (the same
+ *  way as the application to teach, ApplyForm.tsx). */
+const KEEP = "karman-call";
+interface Kept {
+  answers?: Partial<Record<Field, string>>;
+  /** The day picked (dayKey) and its Central hour. */
+  day?: string;
+  hour?: number | null;
+}
+const kept = (): Kept => {
+  try {
+    return (JSON.parse(sessionStorage.getItem(KEEP) ?? "null") as Kept | null) ?? {};
+  } catch {
+    return {};
+  }
+};
+const keep = (more: Kept) => {
+  try {
+    sessionStorage.setItem(KEEP, JSON.stringify({ ...kept(), ...more }));
+  } catch {
+    /* storage refused: the answers simply aren't kept */
+  }
+};
+const forget = () => {
+  try {
+    sessionStorage.removeItem(KEEP);
+  } catch {
+    /* nothing was kept */
+  }
+};
+
 /** The moment a Central-Time hour on a date happens, daylight saving included. */
 function centralInstant(d: Date, h: number): Date {
   const noon = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 12));
@@ -131,6 +163,25 @@ export default function CallForm({
     track("form_step", { form: "call", step: "book", kind: "view" });
     setLocal(true);
   }, []);
+  // what they had typed and picked before a reload, put back
+  useEffect(() => {
+    const was = kept();
+    for (const k of FIELDS) {
+      const field = form.current?.elements.namedItem(k) as HTMLInputElement | null;
+      if (field && was.answers?.[k]) field.value = was.answers[k];
+    }
+    const then = days.find((d) => dayKey(d) === was.day);
+    if (!then) return;
+    setDay(then);
+    setHour(was.hour ?? null);
+    // once, as the form opens
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const keepAnswers = () => {
+    if (!form.current) return;
+    const typed = new FormData(form.current);
+    keep({ answers: Object.fromEntries(FIELDS.map((k) => [k, String(typed.get(k) ?? "")])) });
+  };
   useEffect(() => {
     if (done) doneBox.current?.focus();
   }, [done]);
@@ -206,6 +257,7 @@ export default function CallForm({
       return setBanner(w.errors.server);
     }
     track("form_step", { form: "call", step: "book", kind: "next" });
+    forget();
     setDone(true);
   }
 
@@ -238,7 +290,7 @@ export default function CallForm({
     );
 
   return (
-    <form className="cf" id="call" noValidate ref={form} onSubmit={onSubmit}>
+    <form className="cf" id="call" noValidate ref={form} onSubmit={onSubmit} onChange={keepAnswers}>
       <div className="cf-fields">
         {FIELDS.map((k) => (
           <div className="cf-field" key={k}>
@@ -258,9 +310,12 @@ export default function CallForm({
                 }}
                 onChange={(e) => {
                   if (k === "phone") e.target.value = formatPhone(e.target.value);
-                  if (k === "first" || k === "last") e.target.value = cleanName(e.target.value);
+                  if (k === "first" || k === "last") tidyName(e.target, e.nativeEvent);
                   // a message goes the moment its field is put right; none appears while typing
                   if (errors[k] && OK[k](e.target.value)) check(k, e.target.value);
+                }}
+                onCompositionEnd={(e) => {
+                  if (k === "first" || k === "last") tidyName(e.currentTarget);
                 }}
                 {...INPUT[k]}
               />
@@ -282,9 +337,11 @@ export default function CallForm({
           onDay={(d) => {
             setDay(d);
             setHour(null);
+            keep({ day: dayKey(d), hour: null });
           }}
           onHour={(h) => {
             setHour(h);
+            keep({ day: dayKey(day), hour: h });
             setErrors((e) => ({ ...e, slot: "" }));
           }}
           w={w}
