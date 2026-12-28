@@ -45,6 +45,7 @@ vi.mock("@/components/learn/quiz-shell/QuizShell", () => ({
 import { keepAnswerTime } from "@/lib/quiz/answer-times";
 import { emptyWorkspace, loadWorkspaces, saveWorkspaces } from "@/lib/quiz/workspace";
 import { ExamModule } from "./ExamModule";
+import { SubmitRefused } from "./send-submit";
 
 const QID = "00000000-0000-4000-8000-000000000001";
 const SIGNALS = {
@@ -414,6 +415,14 @@ describe("a submit that does not get through", () => {
     expect(onSubmit).toHaveBeenCalledTimes(2);
     expect(onSubmit.mock.calls[1][0]).toEqual([expect.objectContaining({ answer: "B" })]);
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("one the server answered but did not take says the server's own words, not the connection's", async () => {
+    const said = "That did not go through. Your saved answers are safe. Try again.";
+    show(vi.fn(), vi.fn().mockRejectedValue(new SubmitRefused(said)));
+    fireEvent.click(screen.getByText("submit"));
+    await flush();
+    expect(screen.getByRole("alert").textContent).toBe(said);
   });
 
   it("one that never answers once the time is up is sent again by itself", async () => {

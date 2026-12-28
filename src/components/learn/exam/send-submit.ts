@@ -4,6 +4,9 @@
 import type { ExamActionResult } from "@/app/learn/exam-actions";
 import type { SittingView } from "@/lib/exams/service";
 
+/** Karman answered and did not take the submit; the message is its own sentence, for the student. */
+export class SubmitRefused extends Error {}
+
 export async function sendSubmit(
   body: { sittingId: string; module: string; answers: unknown; timeUp: boolean },
   signal: AbortSignal

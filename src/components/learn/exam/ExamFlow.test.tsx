@@ -16,7 +16,10 @@ const submit = vi.hoisted(() => ({
 }));
 const sendSubmit = vi.hoisted(() => vi.fn());
 vi.mock("@/app/learn/exam-actions", () => actions);
-vi.mock("./send-submit", () => ({ sendSubmit }));
+vi.mock("./send-submit", async (real) => ({
+  ...(await real<typeof import("./send-submit")>()),
+  sendSubmit,
+}));
 vi.mock("@/app/dashboard/student/_portal/play/intro/Intro", () => ({ Intro: () => null }));
 vi.mock("@/app/dashboard/student/_portal/play/intro/introKit", () => ({ takeCard: vi.fn() }));
 vi.mock("@/app/dashboard/student/_portal/play/usePlay", () => ({
@@ -45,6 +48,7 @@ vi.mock("./ExamModule", () => ({
 }));
 
 import { ExamFlow } from "./ExamFlow";
+import { SubmitRefused } from "./send-submit";
 
 const { signal } = new AbortController();
 
@@ -134,7 +138,7 @@ describe("a module's submit the server did not take", () => {
     show(moduleAt(OPENED));
     sendSubmit.mockResolvedValue(refused);
     actions.actionExamState.mockResolvedValue({ ok: true, value: moduleAt(LATER) });
-    await act(async () => expect(submit.run()).rejects.toThrow());
+    await act(async () => expect(submit.run()).rejects.toEqual(new SubmitRefused(refused.error)));
     expect(screen.getByText(`module rw1 read at ${LATER}`)).toBeTruthy();
   });
 
@@ -142,7 +146,14 @@ describe("a module's submit the server did not take", () => {
     show(moduleAt(OPENED));
     sendSubmit.mockResolvedValue(refused);
     actions.actionExamState.mockResolvedValue(refused);
-    await act(async () => expect(submit.run()).rejects.toThrow());
+    await act(async () => expect(submit.run()).rejects.toEqual(new SubmitRefused(refused.error)));
+  });
+
+  it("tells it the server's words when the connection drops right after them", async () => {
+    show(moduleAt(OPENED));
+    sendSubmit.mockResolvedValue(refused);
+    actions.actionExamState.mockRejectedValue(new Error("offline"));
+    await act(async () => expect(submit.run()).rejects.toEqual(new SubmitRefused(refused.error)));
   });
 
   it("moves on when the server had closed the module", async () => {

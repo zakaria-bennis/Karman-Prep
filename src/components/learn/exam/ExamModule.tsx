@@ -18,6 +18,7 @@ import { clearWorkspaces } from "@/lib/quiz/workspace";
 import { examPathOf, type ExamPath } from "@/lib/quiz/signals";
 import type { ModuleView } from "@/lib/exams/service";
 import { EXIT_NOTICE } from "./exit-notice";
+import { SubmitRefused } from "./send-submit";
 import s from "./exam.module.css";
 
 type Entry = {
@@ -97,8 +98,8 @@ export function ExamModule({
     }
   }, [place, index]);
   const [submitting, setSubmitting] = useState(false);
-  // the last Submit did not get through: said where it was pressed, until the student moves on
-  const [notSent, setNotSent] = useState(false);
+  // why the last Submit did not go through: said where it was pressed, until the student moves on
+  const [notSent, setNotSent] = useState<string | null>(null);
   // pinched bigger: the veil beside the quiz screen goes solid too (exam.module.css)
   const pinched = usePinched();
   const entries = useRef<Record<string, Entry>>({});
@@ -257,7 +258,7 @@ export function ExamModule({
     if (sending.current) return;
     sending.current = true;
     setSubmitting(true);
-    setNotSent(false);
+    setNotSent(null);
     while (onScreen.current) {
       const sent = new AbortController();
       try {
@@ -280,10 +281,10 @@ export function ExamModule({
         clearWorkspaces(attemptKey);
         clearAnswerTimes(attemptKey);
         break;
-      } catch {
+      } catch (e) {
         dirty.current = true;
         if (!timeUp.current) {
-          setNotSent(true);
+          setNotSent(e instanceof SubmitRefused ? e.message : NOT_SENT);
           break;
         }
         await new Promise((done) => setTimeout(done, SEND_AGAIN_MS));
@@ -309,10 +310,10 @@ export function ExamModule({
         startedAtMs={startedAtMs}
         hasCalculator={module.section === "math"}
         onNavigate={(to) => {
-          setNotSent(false);
+          setNotSent(null);
           setIndex(to);
         }}
-        feedback={<QuizAlert text={notSent ? NOT_SENT : null} />}
+        feedback={<QuizAlert text={notSent} />}
         onSelectAnswer={(id, answer) => {
           const e = entries.current[id];
           if (!e) return;
