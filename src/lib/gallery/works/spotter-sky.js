@@ -144,9 +144,7 @@ void main() {
     vec2 o = (q - vec2(x + 0.0025 * sin(uTime * 11.0 + i), y + 0.012)) * vec2(1.0, 0.62); float e = length(o);
     c += on_ * fl * (1.0 - uDay) * (vec3(1.0, 0.62, 0.24) * 3.4 * exp(-e * e / 0.00010) + vec3(1.0, 0.36, 0.07) * (0.50 * exp(-e * 34.0) + 0.13 * exp(-e * 10.0)));
   }
-  float front = mix(uSpan.x - 0.12, uSpan.y + 0.55, uWake), up_ = vBay.y + (rough3(vBay * 5.0) - 0.5) * 0.30, seam_ = front - up_;
   vec2 in2 = vec2(1.0 - abs(vTone.x * 2.0 - 1.0), 1.0 - abs(vTone.y * 2.0 - 1.0));
   c *= mix(0.55, 1.0, smoothstep(0.0, 0.05, min(in2.x, in2.y)));
-  c += step(0.0005, uWake) * step(uWake, 0.9995) * exp(-max(seam_, 0.0) * 22.0) * vec3(1.0, 0.62, 0.24) * 0.8;
-  give(c, smoothstep(front + 0.03, front - 0.03, up_));
+  give(c, 1.0);
 }`;

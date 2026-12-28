@@ -13,7 +13,6 @@ export const RESEARCH = copyWithFills`
 headline: The research behind how we teach
 text: Eight studies, and what each one changed about how we teach.
 button: Get your study plan
-second button: See the studies
 rail: The studies
 jump: Jump to a study
 before: The study before
@@ -59,7 +58,6 @@ read link: Read the study
 
 ## 84 Research: a week
 headline: What that looks like in a week
-short: Your week
 study label: The study behind it:
 studies label: The studies behind it:
 every day: The Challenge = Two hard questions = steps | The Daily 10 = Ten questions: your hardest skills, skills due for review, and new ones = mixed, spacing

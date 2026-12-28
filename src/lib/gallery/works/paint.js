@@ -43,11 +43,10 @@ varying float vLimb;
 uniform vec2 uChar; /* how black the fire has left it, how much still glows */
 #endif
 varying vec4 vTone;
-uniform float uWake, uTrail, uDim;
+uniform float uTrail, uDim;
 #ifdef WILD
 uniform vec4 uRime[2], uSoak[2], uBurnt[2]; /* where on the rock, how far, how much: frost, water, soot */
 #endif
-uniform vec2 uSpan;
 uniform float uGone, uDay, uRaw, uTime, uBump, uGrain, uScale, uWater, uEmber;
 uniform vec3 uEyeAt, uLamp, uBase, uDeep, uSpec;
 uniform vec2 uRough;
@@ -168,7 +167,7 @@ void main() {
   if (uGone > 0.0 && lump(vRest * 60.0) < uGone * 1.05) discard;
 #ifdef THROUGH
   /* only what the frame lets us see; and only once the painting itself is there */
-  if (vDeep > 0.0 && (abs(vBay.x + 0.006) > 1.035 || abs(vBay.y - 2.057) > 0.9375 || vBay.y > mix(uSpan.x - 0.12, uSpan.y + 0.55, uWake))) discard;
+  if (vDeep > 0.0 && (abs(vBay.x + 0.006) > 1.035 || abs(vBay.y - 2.057) > 0.9375)) discard;
 #endif
   vec3 v = normalize(uEyeAt - vAt), n = normalize(vN);
   if (dot(n, v) < -0.25) n = -n;
@@ -349,18 +348,6 @@ void main() {
     base = mix(base, ash_, black_ * 0.965); metal *= 1.0 - 0.93 * black_; r = mix(r, 0.80, black_); soft *= 1.0 - black_;
     coal_ += exp(-pow((reach_ - n_ - 0.02) / 0.045, 2.0)) * step(0.01, uChar.x) + black_ * 0.70 * pow(1.0 - abs(rough3(vRest * 15.0 + 4.0) * 2.0 - 1.0), 38.0); }
 #endif
-  float seam = 0.0, asleep = 0.0;
-#ifdef SLEEP
-  /* asleep it is all one cold stone; the light climbs through it and leaves it as it really is */
-  float front = mix(uSpan.x - 0.12, uSpan.y + 0.12, uWake), up_ = vBay.y + (rough3(vBay * 8.0) - 0.5) * 0.20;
-  float under = front - up_;
-  asleep = smoothstep(front - 0.012, front + 0.012, up_);
-  seam = step(0.0005, uWake) * step(uWake, 0.9995) * (exp(-under * under / 0.0006) * 1.5 + step(0.0, under) * exp(-under * 7.0) * 0.40);
-  vec3 dull = vec3(0.43, 0.405, 0.37) * (0.72 + 0.5 * wear) * mix(0.42, 1.0, smoothstep(0.1, 0.85, dent * 0.6 + ao * 0.5));
-  base = mix(base, dull, asleep);
-  metal *= 1.0 - asleep;
-  r = mix(r, 0.93, asleep);
-#endif
   r = clamp(r, 0.09, 1.0);
   vec3 plain_ = base * (1.0 - metal);
   f0 = mix(f0, base, metal);
@@ -401,7 +388,7 @@ void main() {
   /* skin stretched so thin that light comes through it, red as an ear against the sun */
   { float vein_ = pow(1.0 - abs(rough3(vRest * vec3(9.0, 9.0, 16.0)) * 2.0 - 1.0), 8.0);
     float bone_ = 1.0 - vTone.z; bone_ *= bone_;
-    vec3 thru_ = mix(vec3(0.34, 0.060, 0.024), vec3(0.62, 0.25, 0.085), smoothstep(0.35, 0.75, rough3(vRest * 3.2 + 5.0))) * (1.0 - 0.45 * vein_) * (1.0 - asleep) * mix(0.30, 1.0, smoothstep(0.15, 0.85, dent)) * bone_;
+    vec3 thru_ = mix(vec3(0.34, 0.060, 0.024), vec3(0.62, 0.25, 0.085), smoothstep(0.35, 0.75, rough3(vRest * 3.2 + 5.0))) * (1.0 - 0.45 * vein_) * mix(0.30, 1.0, smoothstep(0.15, 0.85, dent)) * bone_;
     /* the hall's lamp behind it as well */
     c += thru_ * key * shut * max(0.0, -dot(m, l)) * 0.16;
     vec3 s_ = uPaneAt - vBay; float ds = dot(s_, s_) + 0.25; s_ /= sqrt(ds);
@@ -431,7 +418,6 @@ void main() {
   c += g * (plain_ / 3.1416 * mix(0.5, 1.0, ao) + f0 * pow(max(dot(reflect(-v, m), to), 0.0), mix(26.0, 5.0, r)) * 0.55 + f0 * 0.10 * ao);
   g = glowOn2(vAt, m);
   c += g * (plain_ / 3.1416 * mix(0.5, 1.0, ao) + f0 * pow(max(dot(reflect(-v, m), normalize(uGlowAt2 - vAt)), 0.0), mix(26.0, 5.0, r)) * 0.55 + f0 * 0.10 * ao);
-  c += seam * vec3(1.0, 0.55, 0.16) * mix(1.7, 1.25, uDay);
 #ifdef CHAR
   c += coal_ * uChar.y * (0.55 + 0.45 * sin(uTime * 7.0 + rough3(vRest * 9.0) * 30.0)) * vec3(1.0, 0.26, 0.035) * mix(1.5, 1.1, uDay);
 #endif
@@ -448,11 +434,6 @@ void main() {
     c = mix(c, own_, smoothstep(0.0, 1.6, vDeep));
   }
 #endif
-#ifdef SLEEP
-  float lively = 1.0 - asleep;
-#else
-  float lively = 1.0;
-#endif
 #ifdef ROCK
   if (uTrail > 0.0) {
     /* the way he has come keeps a little of the light */
@@ -468,7 +449,7 @@ void main() {
   float vein_ = pow(1.0 - abs(rough3(vRest * vec3(34.0, 13.0, 34.0)) * 2.0 - 1.0), 7.0);
   c += uPulse.y * wave_ * (vein_ * 1.5 + 0.9 * furrow * old_ + 0.10 * (1.0 - uDay)) * vec3(1.0, 0.50, 0.10) * mix(1.5, 0.70, uDay);
 #endif
-  if (uEmber > 0.0) c += lively * uEmber * vec3(1.0, 0.40, 0.055) * mix(0.25, 1.0, smoothstep(0.2, 0.9, dent)) * (0.12 + 0.95 * pow(nv, 2.2)) * (0.72 + 0.56 * rough3(vRest * 9.0)) * (1.0 - 0.96 * smoothstep(0.1, 0.5, vTone.z));
+  if (uEmber > 0.0) c += uEmber * vec3(1.0, 0.40, 0.055) * mix(0.25, 1.0, smoothstep(0.2, 0.9, dent)) * (0.12 + 0.95 * pow(nv, 2.2)) * (0.72 + 0.56 * rough3(vRest * 9.0)) * (1.0 - 0.96 * smoothstep(0.1, 0.5, vTone.z));
   if (wet > 0.5) {
     vec3 deep = mix(vec3(0.012, 0.030, 0.036), vec3(0.040, 0.098, 0.100), uDay) * (0.45 + 0.75 * smoothstep(0.35, 1.13, vAt.y));
     float glow = 1.0 / (dot(vAt - uGlowAt, vAt - uGlowAt) * 9.0 + 0.35);

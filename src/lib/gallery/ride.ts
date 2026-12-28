@@ -3,14 +3,14 @@
  * the page that shows only below the page's lower end; the page is moved up by exactly as much as that end has risen, so
  * the two are one thing to the eye: a floor, the thick edge of a ceiling, and the hall under it.
  */
-import { HOME } from "./plan";
+import type { Lift } from "./lift";
 import { Walk } from "./walk";
 
 export class Ride {
   private box = document.createElement("div");
   private canvas = this.box.appendChild(document.createElement("canvas"));
   private walk: Walk;
-  private page: HTMLElement[] = [];
+  private above: Lift | null = null;
   private stop = 0;
   /** What the visitor will see when they stand, and the screen and hour it was taken for. */
   private seen = { of: "", url: "" };
@@ -24,8 +24,7 @@ export class Ride {
     ks.append(this.box);
     this.walk = new Walk(this.canvas, {
       below: true,
-      whole: true,
-      scrolled: () => HOME + this.stop,
+      goal: () => this.stop,
       room: () => [0.12, 0.44],
       night: () => ks.dataset.mode === "dark",
       onReady,
@@ -51,7 +50,9 @@ export class Ride {
   private lift = (edge: number) => {
     this.box.style.clipPath = `inset(${(edge * 100).toFixed(3)}% 0 0 0)`;
     const up = ((edge - 1) * this.box.clientHeight).toFixed(1);
-    for (const el of this.page) el.style.translate = `0 ${up}px`;
+    if (!this.above) return;
+    for (const el of this.above.page) el.style.translate = `0 ${up}px`;
+    this.above.bare();
   };
 
   /** Takes the picture ahead of the fall, so that nothing has to wait for it at the end. */
@@ -62,31 +63,20 @@ export class Ride {
     return this.seen.url;
   }
 
-  /** Drops the visitor in at a stop of the walk. Done as they come to stand, with a picture of what they see. */
-  async fall(stop: number): Promise<string> {
+  /** Drops the visitor in at a stop of the walk, from under a page that has begun to rise. Done as they come to stand, with
+   *  a picture of what they see. */
+  async fall(stop: number, above: Lift): Promise<string> {
     this.stop = stop;
-    this.page = [...this.ks.children].filter(
-      (el): el is HTMLElement =>
-        el instanceof HTMLElement && !el.matches(".way, script, style, noscript, link")
-    );
-    /* what comes into view below as the page goes up stays out of the picture: it ends at the screen's edge */
-    const { bottom } = this.box.getBoundingClientRect();
-    for (const el of this.page) {
-      const more = el.getBoundingClientRect().bottom - bottom;
-      if (more > 0) el.style.clipPath = `inset(-200vh -100vw ${more.toFixed(1)}px)`;
-    }
-    /* one frame for the graphics card to take the page up as a whole */
-    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-    await this.walk.land();
+    this.above = above;
+    /* the picture for the page that carries on is taken while the compositor moves this one */
+    this.look();
+    await this.walk.land(above.hand());
     return this.look();
   }
 
   dispose() {
     this.walk.dispose();
-    for (const el of this.page) {
-      el.style.removeProperty("translate");
-      el.style.removeProperty("clip-path");
-    }
+    this.above = null;
     /* Safari keeps a canvas's memory until its size is nothing */
     this.canvas.width = this.canvas.height = 0;
     this.box.remove();

@@ -52,12 +52,15 @@ export function makeRenderer(
   soft: boolean,
   /** True for a picture that lets what is behind the canvas through (lib/states). */
   clear = false,
-  smoothEdges = !small
+  smoothEdges = !small,
+  /** True for a scene seen through windows (lib/gallery/works/stage.ts). */
+  stencil = false
 ): WebGLRenderer {
   const renderer = new WebGLRenderer({
     canvas,
     antialias: smoothEdges,
     alpha: clear,
+    stencil,
     powerPreference: "high-performance",
   });
   if (!soft && imitation(renderer)) {
