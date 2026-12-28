@@ -60,6 +60,12 @@ describe("the student's past sittings, which follow the first screen", () => {
     expect(await screen.findByText("failed 0")).toBeTruthy();
   });
 
+  it("a page cut off before they came is told too, not thrown at the whole portal", async () => {
+    const later = Promise.reject<SittingsRead>(new Error("Connection closed."));
+    await act(async () => void show(dataWith(later), <Waits of={student} />));
+    expect(await screen.findByText("failed 0")).toBeTruthy();
+  });
+
   it("a student who came with their sittings (a parent's or tutor's view) waits for nothing", async () => {
     const own = { ...student, sittings: [SITTING] };
     await act(async () => void show(dataWith(undefined, own), <Waits of={own} />));

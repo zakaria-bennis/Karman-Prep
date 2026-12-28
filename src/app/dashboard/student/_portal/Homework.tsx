@@ -65,7 +65,7 @@ import { LevelCheckLeft, MoreEndless, NextWorkshop } from "./TodayParts";
 import plan from "./todayParts.module.css";
 import { demoOf } from "./play/requestOf";
 import { useWarm } from "./play/warm";
-import { maybeExamName } from "@/lib/exams/placement";
+import { maybeExamName, PLACEMENT_FORM } from "@/lib/exams/placement";
 import { isLocked } from "@/lib/portal/locks";
 import { useBegun } from "./useBegun";
 import { planTaskDoneAction } from "@/lib/study-plan/actions";
@@ -419,13 +419,18 @@ export default function Homework({
   // on a study plan the exam waits under the day's tasks until the day it is due: at the top, its Start was
   // the first button a student met, and it opens more than two hours of testing (founder, 2026-12-23)
   const examLast = planned && !!due && now < due.getTime();
-  const exam = due !== null && (
+  // a real week's exam is done once they finished one in it; a past week without one has no banner
+  const took = data?.student.exams.some(({ day: d, form }) => {
+    const ago = d - data.student.days;
+    return form !== PLACEMENT_FORM && ago >= days[0].from && ago <= days[6].from;
+  });
+  const exam = due !== null && (planned || !real || took || week >= 0) && (
     <ExamBanner
       opens={planned ? 0 : examOpens}
-      closes={planned ? Infinity : addDays(days[6].date, 1).getTime()}
+      closes={planned ? Infinity : took ? 0 : addDays(days[6].date, 1).getTime()}
       now={now}
       name={
-        planned
+        planned || real
           ? [maybeExamName(real?.plan?.examForm), maybeExamName(real?.plan?.examForm, true)]
           : [`Full-length exam ${weekNow + week}`, `Exam ${weekNow + week}`]
       }

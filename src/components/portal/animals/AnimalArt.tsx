@@ -107,6 +107,8 @@ export function AnimalArt({
   const ease = flats.head || flats.eyes || flats.side ? 0.4 : 1;
   const worn = useRef({ solids, ease, has });
   const again = useRef<(() => void) | null>(null);
+  /** React has drawn it at rest, and nothing has moved it since. */
+  const asDrawn = useRef(true);
   // a thing put on in the middle of an act goes on the head as it is held now
   useLayoutEffect(() => {
     worn.current = { solids, ease, has };
@@ -138,6 +140,7 @@ export function AnimalArt({
       return p;
     };
     const show = () => {
+      asDrawn.current = false;
       const p = pose();
       p.yaw *= worn.current.ease;
       p.pitch *= worn.current.ease;
@@ -181,7 +184,8 @@ export function AnimalArt({
       },
     });
     again.current = show;
-    show();
+    // a wardrobe opens with up to 100 of them: one at rest is already drawn as it should be
+    if (feeling || !asDrawn.current) show();
     if (end) wake();
     return () => {
       cancelAnimationFrame(frame);

@@ -159,6 +159,7 @@ export default function Rewards({
     []
   );
   /** Another character they have unlocked comes along instead: shown at once, put back if it is not kept. */
+  const kept = useRef(me);
   const switchTo = (face: FaceKind) => {
     setEquipped({ face });
     if (!real) return;
@@ -166,8 +167,12 @@ export default function Rewards({
       .then((r) => r.ok)
       .catch(() => false)
       .then((ok) => {
-        if (ok) return;
-        setEquipped({ face: me });
+        if (ok) {
+          kept.current = face;
+          return;
+        }
+        // one more may have been picked while this was on its way: that one stays
+        if (getEquipped().face === face) setEquipped({ face: kept.current });
         say(NOT_SAVED);
       });
   };

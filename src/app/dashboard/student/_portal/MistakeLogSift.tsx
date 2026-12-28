@@ -9,6 +9,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { MODES_MANY, type Mode, type Sift } from "./mistakeLogData";
 import styles from "./mistakeLog.module.css";
+import { usePortalData } from "./portalData";
 import { SECTIONS, SKILLS } from "./skills72";
 
 const flip = <T,>(list: T[], item: T) =>
@@ -103,7 +104,9 @@ export function Sifts({ sift, onSift }: { sift: Sift; onSift: (next: Sift) => vo
     </div>
   );
 
-  const modes = Object.keys(MODES_MANY) as Mode[];
+  const real = usePortalData() !== null;
+  // a real student's Challenge answers are kept apart and are not in the log, so it is not offered as a filter
+  const modes = (Object.keys(MODES_MANY) as Mode[]).filter((m) => !real || m !== "challenge");
   return (
     <div ref={root} className={styles.sift} role="group" aria-label="Narrow the log">
       {menu(

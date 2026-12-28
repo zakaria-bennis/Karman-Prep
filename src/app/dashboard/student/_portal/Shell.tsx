@@ -69,6 +69,7 @@ import { preloadTabs } from "./lazyTabs";
 import { useAccountMenu, useEscapeStat, useMode, useRailNow } from "./useShellEffects";
 import { useGlassTint } from "./glassStore";
 import { setEquipped } from "./equipped";
+import { useNewDay } from "./useNewDay";
 import type { FaceKind } from "./characters";
 
 import { useStill } from "@/lib/painting/useStill";
@@ -81,6 +82,7 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
   const still = useStill();
   /* a signed-in student: their own plan, and no demo switches */
   const real = usePortalData();
+  useNewDay(real?.student.today);
   const who = real ? real.name || real.email || "You" : "Maya Okafor";
   // a real student's character wears what they last chose, on every page
   useState(() => {

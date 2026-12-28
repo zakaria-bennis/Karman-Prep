@@ -5,12 +5,14 @@
 // Start calls the activity's start action itself, at once (openActivity.ts), so the questions are on
 // their way even while the layer's code is still loading (sub-second starts, 2026-12-04).
 import dynamic from "next/dynamic";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { speedStart } from "@/lib/analytics/speed";
 import type { PlayScope, TrialScope } from "@/lib/play/types";
 import { skill72 } from "@/lib/skills/ids72";
 import { useLessonPlayer } from "../lesson/useLessonPlayer";
+import { Say } from "../settingsControls";
 import type { EndActions } from "./end-view";
 import type { LocalQuestion } from "./LocalPlay";
 import { openActivity, type Opening } from "./openActivity";
@@ -117,11 +119,14 @@ export function usePlay(
   };
   // a tough set's next step is its skill's lesson, opened over the page the set was started from
   const lesson = useLessonPlayer();
+  const router = useRouter();
   const skillId = now && "skillId" in now.request ? now.request.skillId : undefined;
   const toLesson =
     skillId && skill72(skillId)
       ? () => {
           shut(true);
+          // the page under the lesson shows what the set changed
+          router.refresh();
           void lesson.open(skillId);
         }
       : undefined;
@@ -144,6 +149,9 @@ export function usePlay(
     <>
       {quiz}
       {lesson.layer}
+      {lesson.failed && (
+        <Say tone="problem">The lesson didn&rsquo;t load. Try again in a moment.</Say>
+      )}
     </>
   );
   return {

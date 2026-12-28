@@ -125,6 +125,7 @@ const student = (
     challengeDone: over.dailyDone ?? false,
     kept: over.kept === undefined ? !!over.dailyDone : over.kept,
   },
+  student: { days: 20, exams: [] },
   planId: "pro",
   access: { questionsLeft: null as number | null },
   homework: {
@@ -231,7 +232,10 @@ describe("Today", () => {
     );
     show();
     fireEvent.click(screen.getByRole("button", { name: "Start Transitions" }));
-    expect(await screen.findByRole("button", { name: /for example Turn over/ })).toBeTruthy();
+    // the flashcards are fetched when they are opened, which a busy computer takes its time over
+    expect(
+      await screen.findByRole("button", { name: /for example Turn over/ }, { timeout: 4000 })
+    ).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Prefixes" })).toBeNull();
     for (let i = 0; i < 19; i++) fireEvent.click(screen.getByRole("button", { name: "Got it" }));
     expect(opened).not.toHaveBeenCalled();
