@@ -29,6 +29,7 @@ uniform vec2 uGap;         // the engraving: degrees from line to line, and how 
 uniform float uTime;
 uniform vec3 uGo;          // the site's button color
 uniform float uGlow[${PLACES}];
+uniform float uFallen;     // how far down the flight is, from 0 to 1
 uniform float uPicked;     // one of them is being looked at: the others step back
 
 /** The band: a bright edge, and a tail below it. */
@@ -98,12 +99,14 @@ void main() {
 
   /* on the very edge the land would run together into white */
   float near = land(front) * mix(0.4, 1.0, smoothstep(0.05, 0.5, dot(front, -dir)));
-  float far = land(back);
+  float far = land(back) * (1.0 - smoothstep(0.1, 0.5, uFallen));
 
   /* the glass: darker toward its middle by day, and lit a little from above */
   float facing = max(0.0, dot(front, -dir));
   float fresnel = pow(1.0 - facing, 3.0);
   float glass = mix(mix(0.52, 0.42, facing), mix(0.74, 0.66, facing), uDay);
+  /* on the way down it closes, so the page behind it is gone before the next one opens */
+  glass = mix(glass, 0.98, smoothstep(0.1, 0.55, uFallen));
   float tone = mix(0.035, 0.085, uDay) + 0.05 * smoothstep(-0.2, 1.0, dot(front, normalize(vec3(-0.5, 0.75, 0.45))));
 
   float light = near * (1.0 + 0.9 * band(front.y)) + far * 0.2 * (1.0 + band(back.y));
