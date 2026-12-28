@@ -70,6 +70,9 @@ const AGAIN_MOST = 60_000;
 /** Words not saved yet, by student. They outlive the student's page, so coming back finds them, and while
  *  there are any the browser asks before the tab is closed or reloaded. */
 const unsaved = new Map<string, string>();
+/** Which copy of a student's notes sends their words: the newest. The one on a page left behind goes on
+ *  trying until its words are saved or the page is opened again. */
+const keeper = new Map<string, object>();
 const askFirst = (e: BeforeUnloadEvent) => e.preventDefault();
 function hold(id: string, body: string | null) {
   if (body === null) unsaved.delete(id);
@@ -89,15 +92,16 @@ export function MyNotes({ v }: { v: Pick<StudentView, "clerkId" | "first" | "myN
   const sending = useRef<string | null>(null);
   const timer = useRef(0);
   const wait = useRef(AGAIN_AFTER);
-  const here = useRef(true);
+  const me = useRef({});
   const save = useRef(async () => {});
   useEffect(() => {
     const soon = (after: number) => {
       window.clearTimeout(timer.current);
-      if (here.current) timer.current = window.setTimeout(() => void save.current(), after);
+      timer.current = window.setTimeout(() => void save.current(), after);
     };
     save.current = async () => {
       window.clearTimeout(timer.current);
+      if (keeper.get(id) !== me.current) return;
       const body = typed.current;
       if (readOnly || body === sending.current) return;
       if (body === saved.current && sending.current === null) return hold(id, null);
@@ -123,18 +127,23 @@ export function MyNotes({ v }: { v: Pick<StudentView, "clerkId" | "first" | "myN
     };
   }, [id, readOnly]);
   useEffect(() => {
-    here.current = true;
-    const back = () => void save.current();
+    const self = me.current;
+    let left = false;
+    keeper.set(id, self);
+    const back = () => {
+      if (left && (keeper.get(id) !== self || !unsaved.has(id)))
+        window.removeEventListener("online", back);
+      else void save.current();
+    };
     // words kept from an earlier visit to this page are sent now
     back();
     window.addEventListener("online", back);
     return () => {
-      window.removeEventListener("online", back);
-      here.current = false;
-      // leaving the page saves what is still waiting
+      // leaving the page saves what is still waiting, and goes on trying while the connection is gone
+      left = true;
       back();
     };
-  }, []);
+  }, [id]);
   return (
     <section className={`${glass} ${s.panel} ${s.notes}`} aria-labelledby="mine">
       <header>

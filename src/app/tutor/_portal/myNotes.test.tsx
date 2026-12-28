@@ -108,3 +108,31 @@ it("saves the newest words when more is typed while a save is on its way", async
   expect(h.save).toHaveBeenCalledTimes(2);
   expect(screen.getByRole("status")).toHaveTextContent("Saved");
 });
+
+it("goes on trying after the tutor has left the page, and never over newer words", async () => {
+  offline();
+  const { unmount } = render(<MyNotes v={v("g")} />);
+  type("New");
+  await pass(1000);
+  unmount();
+  await pass(0);
+  h.save.mockClear();
+  online();
+  await act(async () => void window.dispatchEvent(new Event("online")));
+  expect(h.save).toHaveBeenCalledExactlyOnceWith({ studentClerkId: "g", body: "New" });
+  expect(asks()).toBe(false);
+
+  offline();
+  const again = render(<MyNotes v={v("h")} />);
+  type("Older");
+  await pass(1000);
+  again.unmount();
+  await pass(0);
+  render(<MyNotes v={v("h")} />);
+  type("Newer");
+  online();
+  h.save.mockClear();
+  await act(async () => void window.dispatchEvent(new Event("online")));
+  await pass(120_000);
+  expect(h.save.mock.calls.map(([sent]) => sent.body)).toEqual(["Newer"]);
+});
