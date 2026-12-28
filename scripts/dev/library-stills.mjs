@@ -1,6 +1,6 @@
 // Takes the Library scene's still pictures: what the page ends on where the scene itself cannot be drawn (no graphics
-// card, or its download failed: LibraryHero.tsx). For each shape the scene is laid out in, both halves, and each half as
-// it fills the screen. Run it again after any change to the scene (heroes/), beside a dev server signed in as a student.
+// card, or its download failed: LibraryHero.tsx). One for each shape the scene is laid out in. Run it again after any
+// change to the scene (heroes/), beside a dev server signed in as a student.
 //   node scripts/dev/library-stills.mjs http://localhost:3400
 import { mkdirSync, statSync } from "node:fs";
 import { chromium } from "playwright-core";
@@ -33,34 +33,21 @@ for (const [name, width, height, by] of [
   await page.locator("[data-ready]:has(> [data-covered])").waitFor({ timeout: 120_000 });
   await page.waitForTimeout(3000);
   await page.keyboard.press("Escape");
-  for (const [end, open] of [
-    ["", null],
-    ["-reading", "Reading and Writing skills"],
-    ["-math", "Math skills"],
-  ]) {
-    if (open) await page.getByRole("button", { name: open, exact: true }).click();
-    // only the scene: no name, no signs, no lists, no menu
-    const bare = await page.addStyleTag({
-      content: `body * { visibility: hidden !important } [data-ready] canvas { visibility: visible !important }`,
-    });
-    await page.waitForTimeout(2000);
-    const shot = await page.screenshot();
-    await bare.evaluate((style) => style.remove());
-    if (open)
-      await page
-        .getByRole("button", { name: /^(Back to )?Library/ })
-        .first()
-        .click();
-    const { channels } = await sharp(shot).stats();
-    if (Math.max(...channels.map((c) => c.stdev)) < 3)
-      throw new Error(`the ${name}${end} scene drew nothing`);
-    const to = `public/library/still/${name}${end}.webp`;
-    await sharp(shot)
-      .resize(Math.round(width * by), Math.round(height * by), { fit: "fill" })
-      .webp({ quality: 80, smartSubsample: true, effort: 6 })
-      .toFile(to);
-    console.log(to, Math.round(statSync(to).size / 1000), "KB");
-  }
+  // only the scene: no name, no signs, no menu
+  await page.addStyleTag({
+    content: `body * { visibility: hidden !important } [data-ready] canvas { visibility: visible !important }`,
+  });
+  await page.waitForTimeout(2000);
+  const shot = await page.screenshot();
+  const { channels } = await sharp(shot).stats();
+  if (Math.max(...channels.map((c) => c.stdev)) < 3)
+    throw new Error(`the ${name} scene drew nothing`);
+  const to = `public/library/still/${name}.webp`;
+  await sharp(shot)
+    .resize(Math.round(width * by), Math.round(height * by), { fit: "fill" })
+    .webp({ quality: 80, smartSubsample: true, effort: 6 })
+    .toFile(to);
+  console.log(to, Math.round(statSync(to).size / 1000), "KB");
   await page.close();
 }
 await browser.close();

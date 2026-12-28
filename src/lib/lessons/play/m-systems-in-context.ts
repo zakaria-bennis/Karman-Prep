@@ -60,7 +60,7 @@ const parts: Part[] = [
   },
   {
     id: "m-systems-in-context-solve",
-    title: "Solve it, or line it up",
+    title: "Solve, then answer for the right group",
     steps: [
       {
         do: "work",
@@ -92,16 +92,30 @@ const parts: Part[] = [
       },
       {
         do: "choose",
-        say: "**No solution** means the $x$ and $y$ parts match, but the numbers do not.",
-        ask: "Which one goes with $3x + 2y = 7$ to give no solution?",
-        options: ["$6x + 4y = 14$", "$6x + 4y = 10$", "$6x + 2y = 7$"],
+        say: "The last line of the story says which amount to give.",
+        text: "The truck sold 50 tacos and 30 bowls. How many **more** tacos than bowls did it sell?",
+        options: ["$50$", "$20$", "$80$"],
         right: 1,
         no: [
-          "Halve it: $3x + 2y = 7$. Everything matches, so it is the same line.",
+          "50 is all the tacos. The question asks how many more than the bowls.",
           null,
-          "The $x$ parts do not match when the $y$ parts do, so the lines cross.",
+          "80 is all the meals together.",
         ],
-        why: "Halve it: $3x + 2y = 5$. The same left side cannot be 7 and 5 at once.",
+        why: "$50 - 30 = 20$. The 50 is waiting among the choices, so read to the end.",
+      },
+      {
+        do: "fill",
+        say: "Some stories compare the two groups instead of adding them.",
+        text: "There are 3 times as many adults, $a$, as children, $c$: $a =$ []",
+        at: { a: 30, c: 10 },
+        tiles: ["$\\frac{c}{3}$", "$c + 3$", "$3c$"],
+        right: 2,
+        no: [
+          "With 30 children this gives 10 adults. There should be more adults.",
+          "That is 3 more adults, not 3 times as many.",
+          null,
+        ],
+        why: "Test with 10 children: $3 \\cdot 10 = 30$ adults. The 3 multiplies the smaller group.",
       },
     ],
   },

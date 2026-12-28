@@ -35,7 +35,7 @@ affiliate plan ($199 a month for up to 40 students). The Cohort and both
 Private packages carry the guarantee, and Pro carries a smaller one of its own
 (founder, 2026-12-19; `PRO_GUARANTEE` in `offer.ts`: an official SAT score report
 starts 90 days, the portal counts the Daily 10 days and full-length exams, and a
-missed target returns the Pro payments or three more months; not yet read by a
+missed target gives one free month of Pro to try again, never money back (founder, 2026-12-27); not yet read by a
 lawyer). A school license or a tutor's code gives each student Pro without the extras (founder,
 2026-12-22, in place of the old Practice plan; `GIVEN_PRO` in `offer.ts`): every question and all 20
 exams, without the live workshops, the parent portal or the guarantee. Free carries no guarantee either. The taught guarantee is tiered by starting score (founder,
@@ -76,7 +76,7 @@ student's SAT date.
 
 ## Capabilities and Constraints
 
-Live today (wired to data): practice across the portal's 72 skills
+Live today (wired to data): practice across every skill of the portal's list
 (`src/lib/skills/ids72.ts`), with a lesson for each;
 the Daily 10 spaced review; the daily Challenge; endless mode, flashcards and
 Word Line; 20 full-length exams plus the placement exam; the Mistake Log;

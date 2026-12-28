@@ -1724,43 +1724,37 @@ function gears(f) {
   }
 }
 Object.assign(SKILLS, {
-  slope: { name: "Slope and rate of change", domain: "Algebra", art: slope, c: [798, 916] },
+  slope: { skill: "m-slope-and-rate-of-change", art: slope, c: [798, 916] },
   percent: {
-    name: "Percentages",
-    domain: "Problem-Solving and Data Analysis",
+    skill: "m-percentages",
     art: percent,
     c: [520, 588],
   },
   volume: {
-    name: "Volume and surface area",
-    domain: "Geometry and Trigonometry",
+    skill: "m-volume-and-surface-area",
     art: volume,
     c: [470, 520],
   },
   trig: {
-    name: "Right triangle trigonometry",
-    domain: "Geometry and Trigonometry",
+    skill: "m-trigonometric-ratios",
     art: lighthouse,
     c: [742, 270],
   },
-  expo: { name: "Exponential functions", domain: "Advanced Math", art: doubling, c: [442, 1010] },
-  words: { name: "Meaning of a word", domain: "Craft and Structure", art: lens, c: [498, 486] },
+  expo: { skill: "m-exponential-functions", art: doubling, c: [442, 1010] },
+  words: { skill: "rw-meaning-in-context", art: lens, c: [498, 486] },
   infer: {
-    name: "Completing an argument",
-    domain: "Information and Ideas",
+    skill: "rw-completing-an-argument",
     art: keystone,
     c: [520, 744],
   },
-  struct: { name: "Text structure", domain: "Craft and Structure", art: nautilus, c: [408, 512] },
+  struct: { skill: "rw-text-structure", art: nautilus, c: [408, 512] },
   bounds: {
-    name: "Boundaries: sentences",
-    domain: "Standard English Conventions",
+    skill: "rw-sentence-boundaries",
     art: gate,
     c: [520, 778],
   },
   agree: {
-    name: "Subject-verb agreement",
-    domain: "Standard English Conventions",
+    skill: "rw-subject-verb-agreement",
     art: gears,
     c: [372, 706],
   },

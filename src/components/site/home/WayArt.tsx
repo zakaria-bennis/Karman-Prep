@@ -1,10 +1,12 @@
 // The seven pictures for "Seven ways we make a skill stick" (founder, 2026-11-11: detailed objects and
 // real moving diagrams, specific to each method, no people, one accent colour each). Drawn in code. Each
-// is a 320 by 220 scene; the motion is in painted.css (g1 to g7) and plays while the card is on screen.
+// is a 320 by 220 scene; the motion is in ways-motion.css (g1 to g7) and plays while the card is on screen.
 // Every label is passed in from site-copy.ts. No numbers are shown except ones that are true for every
-// student: three in a row, the days a missed skill comes back, and a time trial's three levels.
+// student: three in a row, the days a missed skill comes back, and a whole section's minutes at each pace of a
+// time trial (lib/student/time-trial.ts).
 import type { CSSProperties, ReactNode } from "react";
 import { list } from "@/lib/marketing/site-copy";
+import { sectionMinutes, TRIAL_LEVELS } from "@/lib/student/time-trial";
 
 export interface ArtWords {
   today: string;
@@ -15,8 +17,7 @@ export interface ArtWords {
   right: string;
   wrong: string;
   slip: string;
-  pace: string;
-  accuracy: string;
+  minutes: string;
   score: string;
   reading: string;
   math: string;
@@ -25,22 +26,8 @@ export interface ArtWords {
 
 /** The pictures' labels, from the "art words" line of site-copy section 6, in their order there. */
 export function artWords(line: string | undefined): ArtWords {
-  const [
-    today,
-    back1,
-    back2,
-    back3,
-    row,
-    right,
-    wrong,
-    slip,
-    pace,
-    accuracy,
-    score,
-    reading,
-    math,
-    turn,
-  ] = list(line);
+  const [today, back1, back2, back3, row, right, wrong, slip, minutes, score, reading, math, turn] =
+    list(line);
   return {
     today,
     back1,
@@ -50,8 +37,7 @@ export function artWords(line: string | undefined): ArtWords {
     right,
     wrong,
     slip,
-    pace,
-    accuracy,
+    minutes,
     score,
     reading,
     math,
@@ -67,6 +53,14 @@ const Tick = ({ x, y, s = 1 }: { x: number; y: number; s?: number }) => (
     d={`M${x - 5 * s} ${y}l${4 * s} ${4 * s} ${7 * s} ${-8 * s}`}
   />
 );
+
+/** Where the ten cards of the Daily 10 stand, and which of them was missed. */
+const TEN = (i: number) => 30 + i * 28;
+const MISSED = 3;
+
+/** The picture's own frame: the two that name the SAT's sections are wider, so the names can be read. */
+export const wayBox = (k: number) =>
+  k === 4 ? "2 0 376 220" : k === 5 ? "8 0 368 220" : "0 0 320 220";
 
 export function wayArt(k: number, w: ArtWords): ReactNode {
   switch (k) {
@@ -166,56 +160,54 @@ export function wayArt(k: number, w: ArtWords): ReactNode {
           <path className="g-accline g2-note" pathLength={1} d="M276 114v58" />
         </>
       );
-    /* 3. The Daily 10: today's ten, and a missed question coming back on the days it really does (comesBack, lib/play/reviews.ts) */
+    /* 3. The Daily 10: today's ten, and the one that was missed coming back on the days it really does
+       (comesBack, lib/play/reviews.ts). The card stands on the line the whole way. */
     case 2:
       return (
         <>
-          {Array.from({ length: 10 }, (_, i) => (
-            <g key={i}>
-              <rect className="g-card" x={36 + i * 25.4} y="26" width="19" height="24" rx="5" />
+          {Array.from({ length: 10 }, (_, i) =>
+            i === MISSED ? (
               <rect
-                className="g-acc g3-ten"
-                style={at(i * 0.16)}
-                x={36 + i * 25.4}
-                y="26"
-                width="19"
-                height="24"
+                key={i}
+                className="g3-gap"
+                x={TEN(i) - 11}
+                y="24"
+                width="22"
+                height="29"
                 rx="5"
               />
-            </g>
-          ))}
-          <path className="g-line" d="M34 150h256" />
+            ) : (
+              <g key={i}>
+                <rect className="g-card" x={TEN(i) - 11} y="24" width="22" height="29" rx="5" />
+                <g className="g3-ten" style={at(0.15 + i * 0.13)}>
+                  <rect className="g-acc" x={TEN(i) - 11} y="24" width="22" height="29" rx="5" />
+                  <path className="g-cut" d={`M${TEN(i) - 5} 39l3.500 3.500 6.500-7.500`} />
+                </g>
+              </g>
+            )
+          )}
+          <path className="g-line" d="M22 146h280" />
+          <path className="g3-road" pathLength={1} d="M40 146H284" />
           {[
-            [50, w.today],
-            [110, w.back1],
-            [186, w.back2],
-            [274, w.back3],
-          ].map(([x, label], i) => (
+            [40, w.today],
+            [108, w.back1],
+            [190, w.back2],
+            [284, w.back3],
+          ].map(([x, label]) => (
             <g key={label}>
-              <path className="g-thin" d={`M${x} 143v14`} />
-              <circle className="g-card" cx={x} cy="150" r="9" />
-              <circle
-                className="g-acc g3-stop"
-                style={at([0.2, 1.96, 3.3, 4.6][i])}
-                cx={x}
-                cy="150"
-                r="9"
-              />
-              <text className="g-label" x={x} y="182">
+              <path className="g-line" d={`M${x} 146v11`} />
+              <text className="g-label" x={x} y="180">
                 {label}
               </text>
             </g>
           ))}
-          <path
-            className="g-dash"
-            d="M50 132Q80 86 110 132M110 132Q148 78 186 132M186 132Q230 70 274 132"
-          />
           <g className="g3-token">
-            <rect className="g-drop" x="-11" y="-36" width="26" height="32" rx="6" />
-            <rect className="g-card" x="-14" y="-40" width="26" height="32" rx="6" />
-            <rect className="g-shade" x="-9" y="-34" width="16" height="4" rx="2" />
-            <rect className="g-shade" x="-9" y="-27" width="11" height="4" rx="2" />
-            <circle className="g-acc" cx="5" cy="-15" r="5" />
+            <rect className="g-card" x="-11" y="-29" width="22" height="29" rx="5" />
+            <path className="g3-x g3-cross" d="M-4.500 -19l9 9M4.500 -19l-9 9" />
+            <g className="g3-right">
+              <rect className="g-acc" x="-11" y="-29" width="22" height="29" rx="5" />
+              <path className="g-cut" d="M-5 -14l3.500 3.500 6.500-7.500" />
+            </g>
           </g>
         </>
       );
@@ -238,15 +230,6 @@ export function wayArt(k: number, w: ArtWords): ReactNode {
             <rect className="g-ink" x="44" y="160" width="76" height="22" rx="5" />
             <rect className="g-shine2" x="52" y="166" width="60" height="4" rx="2" />
           </g>
-          <path
-            className="g-acc g4-spark"
-            d="M132 30l2.5 7 7 2.5-7 2.5-2.5 7-2.5-7-7-2.5 7-2.500z"
-          />
-          <path
-            className="g-acc g4-spark"
-            style={at(0.8)}
-            d="M34 34l1.8 5 5 1.8-5 1.8-1.8 5-1.8-5-5-1.8 5-1.800z"
-          />
           <rect className="g-card" x="164" y="26" width="134" height="170" rx="12" />
           <text className="g-small" x="176" y="50">
             {w.right}
@@ -278,8 +261,8 @@ export function wayArt(k: number, w: ArtWords): ReactNode {
           ))}
         </>
       );
-    /* 5. Time trials: the watch races to the right. Each round gives less time, so the hand comes round
-       sooner, the watch leans further into it, and the flames streaming off its back grow. */
+    /* 5. Time trials: the watch races, and a whole section takes less time each round, so the hand comes
+       round sooner, the watch leans further into it, and the flames streaming off its back grow. */
     case 4:
       return (
         <>
@@ -352,20 +335,21 @@ export function wayArt(k: number, w: ArtWords): ReactNode {
             </g>
             <circle className="g-acc g-edge" cx="118" cy="116" r="6" />
           </g>
-          <rect className="g-card" x="212" y="40" width="94" height="74" rx="12" />
-          <text className="g-small" x="259" y="60" textAnchor="middle">
-            {w.pace}
-          </text>
-          {Array.from({ length: 11 }, (_, n) => (
-            <text key={n} className={`g-big g5-pace g5-p${n}`} x="259" y="98">
-              {Math.floor(n / 4) + 1}
-            </text>
+          <rect className="g-card" x="208" y="30" width="164" height="156" rx="12" />
+          {(["reading", "math"] as const).map((part, i) => (
+            <g key={part} transform={`translate(220 ${i * 72})`}>
+              <text className="g-small" x="0" y="54">
+                {w[part]}
+              </text>
+              <rect className="g-shade" x="0" y="63" width="140" height="12" rx="6" />
+              <rect className="g-acc g5-time" x="0" y="63" width="140" height="12" rx="6" />
+              {Array.from({ length: TRIAL_LEVELS }, (_, n) => (
+                <text key={n} className={`g5-min g5-m${n}`} x="140" y="96">
+                  {sectionMinutes(part, n + 1)} {w.minutes}
+                </text>
+              ))}
+            </g>
           ))}
-          <text className="g-small" x="212" y="146">
-            {w.accuracy}
-          </text>
-          <rect className="g-shade" x="212" y="154" width="94" height="14" rx="7" />
-          <rect className="g-acc g5-acc" x="212" y="154" width="80" height="14" rx="7" />
         </>
       );
     /* 6. Full-length practice tests: the booklet, and the score report it turns into */
@@ -390,31 +374,30 @@ export function wayArt(k: number, w: ArtWords): ReactNode {
             />
           ))}
           <path className="g-accline g6-go" d="M160 110h18M170 100l10 10-10 10" />
-          <rect className="g-drop" x="196" y="30" width="106" height="170" rx="12" />
-          <rect className="g-card" x="192" y="24" width="106" height="170" rx="12" />
-          <circle className="g-ringsoft" cx="245" cy="74" r="30" />
-          <circle className="g-arc g6-ring" pathLength={1} cx="245" cy="74" r="30" />
-          <text className="g-small" x="245" y="78" textAnchor="middle">
+          <rect className="g-drop" x="198" y="28" width="164" height="170" rx="12" />
+          <rect className="g-card" x="194" y="22" width="164" height="170" rx="12" />
+          <circle className="g-ringsoft" cx="276" cy="68" r="31" />
+          <circle className="g-arc g6-ring" pathLength={1} cx="276" cy="68" r="31" />
+          <text className="g-small" x="276" y="73" textAnchor="middle">
             {w.score}
           </text>
-          <text className="g-tiny" x="204" y="128">
-            {w.reading}
-          </text>
-          <rect className="g-shade" x="204" y="134" width="82" height="10" rx="5" />
-          <rect className="g-acc g6-bar" x="204" y="134" width="82" height="10" rx="5" />
-          <text className="g-tiny" x="204" y="166">
-            {w.math}
-          </text>
-          <rect className="g-shade" x="204" y="172" width="82" height="10" rx="5" />
-          <rect
-            className="g-acc g6-bar"
-            style={at(0.5)}
-            x="204"
-            y="172"
-            width="82"
-            height="10"
-            rx="5"
-          />
+          {[w.reading, w.math].map((part, i) => (
+            <g key={part} transform={`translate(206 ${128 + i * 36})`}>
+              <text className="g-small" x="0" y="0">
+                {part}
+              </text>
+              <rect className="g-shade" x="0" y="7" width="140" height="10" rx="5" />
+              <rect
+                className="g-acc g6-bar"
+                style={at(i * 0.5)}
+                x="0"
+                y="7"
+                width="140"
+                height="10"
+                rx="5"
+              />
+            </g>
+          ))}
         </>
       );
     /* 7. Live teaching: six seats, one board, and the turn passing from seat to seat */
@@ -463,7 +446,7 @@ export function wayArt(k: number, w: ArtWords): ReactNode {
           <path className="g-dot" d="M85 178l6-3v8l-6-3z" />
           <rect className="g-barbox" x="108" y="173" width="14" height="11" rx="2" />
           <path className="g-barline" d="M115 181v-5M112.5 178l2.5-2.5 2.5 2.5" />
-          <text className="g-bartext" x="160" y="183">
+          <text className="g-bartext" x="172" y="184">
             {w.turn}
           </text>
           <rect className="g-leave" x="252" y="172" width="30" height="14" rx="7" />

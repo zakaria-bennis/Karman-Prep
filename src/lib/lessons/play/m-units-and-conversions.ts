@@ -100,6 +100,71 @@ const parts: Part[] = [
       },
     ],
   },
+  {
+    id: "m-units-and-conversions-power",
+    title: "Square units, cubic units and density",
+    steps: [
+      {
+        do: "choose",
+        say: "**Cubic** units convert three times: length, width and height.",
+        ask: "1 yard is 3 feet. How many cubic feet are in 1 cubic yard?",
+        options: ["$3$", "$9$", "$27$"],
+        right: 2,
+        no: [
+          "That converts only the length.",
+          "That is 1 square yard, the floor of the block. The block is also 3 feet tall.",
+          null,
+        ],
+        why: "3 feet by 3 feet by 3 feet: $3^3 = 27$.",
+      },
+      {
+        do: "work",
+        say: "From the small square unit to the big square unit, **divide**.",
+        text: "A rug covers 2,160 square inches. How many square feet does the rug cover?",
+        lines: [
+          {
+            say: "Square inches in 1 square foot",
+            show: "$12 \\cdot 12 = 144$",
+            wrong: ["$12 + 12 = 24$"],
+            no: ["A square foot is 12 rows of 12 square inches, so multiply."],
+          },
+          {
+            say: "Square feet in the rug",
+            show: "$\\frac{2160}{144} = 15$",
+            wrong: ["$\\frac{2160}{12} = 180$", "$2160 \\cdot 144 = 311{,}040$"],
+            no: [
+              "That converts only one side. Square units convert twice.",
+              "A square foot is bigger than a square inch, so the rug has fewer of them.",
+            ],
+          },
+        ],
+        why: "15 square feet. Bigger units, so a smaller number.",
+      },
+      {
+        do: "work",
+        say: "**Mass** is density times volume. The volume units cancel.",
+        text: "A wooden cube has edges of 4 centimeters and a density of 0.5 grams per cubic centimeter. What is its mass?",
+        figure: { kind: "solid", shape: "cube", labels: { s: "4" } },
+        lines: [
+          {
+            say: "The volume",
+            show: "$4^3 = 64$",
+            wrong: ["$4 \\cdot 3 = 12$"],
+            no: ["Multiply length, width and height: 4 times 4 times 4."],
+          },
+          {
+            say: "The mass",
+            show: "$0.5 \\cdot 64 = 32$",
+            wrong: ["$\\frac{64}{0.5} = 128$"],
+            no: [
+              "Dividing does not cancel the cubic centimeters. Multiply grams per cubic centimeter by cubic centimeters.",
+            ],
+          },
+        ],
+        why: "32 grams: each of the 64 cubic centimeters has a mass of half a gram.",
+      },
+    ],
+  },
 ];
 
 export default parts;

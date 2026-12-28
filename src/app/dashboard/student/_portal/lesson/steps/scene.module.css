@@ -191,7 +191,7 @@
 }
 
 .tag[data-tone="mean"] {
-  fill: var(--gold);
+  fill: var(--key);
 }
 
 .ray {

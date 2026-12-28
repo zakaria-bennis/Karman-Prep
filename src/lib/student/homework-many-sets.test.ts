@@ -1,4 +1,4 @@
-// Homework on one of the 72 skills ticks itself off for a student with a very long history. The
+// Homework on one of the skills ticks itself off for a student with a very long history. The
 // database gives at most 1,000 rows a read. Invented ids only.
 import { expect, it, vi } from "vitest";
 

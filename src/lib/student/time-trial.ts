@@ -64,6 +64,10 @@ export const TRIAL_LEVELS = Math.round((TRIAL_START - TRIAL_FLOOR) / TRIAL_STEP)
 export const trialLevel = (multiplier: number) =>
   Math.min(TRIAL_LEVELS, Math.max(1, Math.round((TRIAL_START - multiplier) / TRIAL_STEP) + 1));
 
+/** The minutes a whole section of the SAT takes (its two modules) at a level's pace. */
+export const sectionMinutes = (section: TrialSection, level: number) =>
+  Math.round((2 * TRIAL_MODULE[section].seconds * (TRIAL_START - (level - 1) * TRIAL_STEP)) / 60);
+
 /** "68%" for the screen. */
 export const formatPercent = (share: number) => `${Math.round(share * 100)}%`;
 
@@ -90,7 +94,7 @@ export type BaselineAnswer = {
   section: TrialSection;
   correct: boolean;
   at: string | number;
-  /** One of the 72 skills, where it was looked up. */
+  /** One of the skills, where it was looked up. */
   skill72?: string;
 };
 

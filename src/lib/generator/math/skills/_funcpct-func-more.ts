@@ -29,7 +29,7 @@ type Move = "shift" | "negY" | "negX" | "scaleY" | "scaleX";
 
 export const transform: Template = {
   id: "func.transform",
-  skill: SKILL,
+  skill: "m-function-graphs",
   label: "Transformations: where a point moves, and the rule of a shifted graph",
   difficulty: [3, 6],
   formats: ["mc"],

@@ -1,23 +1,12 @@
 import type { LessonChecks } from "./types";
 
-// Solved blind by a second reader: the goal's key words, then the choice whose main point meets them.
+// Solved blind by a second reader (2026-12-25), who saw the questions and choices only.
 const checks: LessonChecks = {
-  quiz: [
-    // "generalization about seeds that travel by wind": D names the group, the others give cases
-    { index: 3 },
-    // the first step is to mark the goal's verb and its point
-    { index: 1 },
-    // the fast building sits in a "which" clause; the main clause is about the length
-    { index: 2 },
-    // "one example ... uses its light to hunt": the anglerfish lure draws prey
-    { index: 0 },
-    // "explain why ... frozen mountain": B gives the reason (frozen rock keeps seeds cold)
-    { index: 1 },
-  ],
-  // check-ins, solved blind: [check-in, twin] per example
+  quiz: [{ index: 2 }, { index: 1 }, { index: 2 }, { index: 0 }, { index: 3 }],
   tries: [
     [{ index: 3 }, { index: 0 }],
-    [{ index: 2 }, { index: 3 }],
+    [{ index: 1 }, { index: 3 }],
+    [{ index: 1 }, { index: 2 }],
   ],
 };
 

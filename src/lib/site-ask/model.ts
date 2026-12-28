@@ -242,7 +242,12 @@ const COUNTED: [RegExp, (given: string) => Set<number>][] = [
       `\\b${NUM}\\s+(?:free\\s+(?:weeks?|months?)|(?:weeks?|months?)\\s+(?:\\w+\\s+){0,2}(?:free|on us)\\b)`,
       "gi"
     ),
-    (g) => knownNumbers(g, "", "\\s+(?:weeks?|months?)\\s+(?:\\w+\\s+){0,2}free"),
+    (g) =>
+      knownNumbers(
+        g,
+        "",
+        "\\s+(?:free\\s+(?:weeks?|months?)|(?:weeks?|months?)\\s+(?:\\w+\\s+){0,2}free)"
+      ),
   ],
 ];
 

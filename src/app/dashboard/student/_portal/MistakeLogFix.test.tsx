@@ -9,7 +9,7 @@ afterEach(cleanup);
 const asked = (questionId: string, right: boolean) => ({
   id: `${questionId}-${right}`,
   questionId,
-  skill: "Circle theorems",
+  skill: "Circles and radians",
   right,
   seconds: 60,
   picked: 0,

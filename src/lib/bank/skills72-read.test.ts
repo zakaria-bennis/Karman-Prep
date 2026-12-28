@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { SKILLS72 } from "@/lib/skills/ids72";
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/server", () => ({
@@ -67,7 +68,7 @@ function slowDb() {
   return { db: { from } as unknown as SupabaseClient, select };
 }
 
-describe("72-skill counts kept between pages", () => {
+describe("Library skill counts kept between pages", () => {
   it("keeps the counts in the shared cache, so a fresh server reads them without the database", async () => {
     const cache = sharedCacheStub();
     const first = dbWith(VIEW_ROWS);
@@ -93,6 +94,28 @@ describe("72-skill counts kept between pages", () => {
     expect(later.select).toHaveBeenCalledTimes(1);
   });
 
+  it("reads again after a minute while a skill of the list still has no question", async () => {
+    vi.useFakeTimers({ now: Date.parse("2026-12-31T12:00:00Z") });
+    try {
+      const cells = [{ level: 3, generated: false, practice_plan: true, questions: 1 }];
+      const whole = SKILLS72.map((s) => ({ skill_id: s.id, cells }));
+      for (const [rows, again] of [
+        [whole.slice(1), true],
+        [whole, false],
+      ] as const) {
+        forgetKeptCounts();
+        const first = dbWith(rows);
+        await loadSkill72Reach(first.db);
+        await vi.advanceTimersByTimeAsync(2 * 60_000);
+        const later = dbWith(rows);
+        await loadSkill72Reach(later.db);
+        expect(later.select.mock.calls.length > 0).toBe(again);
+      }
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("starts one read behind the page, not one for every page that asks while it runs", async () => {
     const start = Date.now();
     const clock = vi.spyOn(Date, "now").mockReturnValue(start);
@@ -115,7 +138,7 @@ describe("72-skill counts kept between pages", () => {
   });
 });
 
-describe("72-skill counts read", () => {
+describe("Library skill counts read", () => {
   it("spreads the view's one row per skill back into one row per level and set", () => {
     const rows = spreadReachRows([...VIEW_ROWS, { skill_id: "m-empty", cells: null }]);
     expect(rows).toHaveLength(4);
@@ -137,7 +160,7 @@ describe("72-skill counts read", () => {
     });
     expect(from).toHaveBeenCalledWith("skill72_reachable_counts");
     expect(select).toHaveBeenCalledWith("skill_id, cells");
-    expect(counts?.get("Circle theorems")).toBe(10);
+    expect(counts?.get("Circles and radians")).toBe(10);
     // read, but nothing in the Practice set: missing from the map, not a failure
     expect(counts?.has("Central ideas")).toBe(false);
   });
@@ -157,14 +180,14 @@ describe("Library question count", () => {
 
   it("shows the reachable count when the read worked", () => {
     expect(
-      libraryQuestionCount(new Map([["Circle theorems", 10]]), "Circle theorems", fallback)
+      libraryQuestionCount(new Map([["Circles and radians", 10]]), "Circles and radians", fallback)
     ).toBe(10);
   });
 
   it("shows 0, not the old static count, when the read worked and nothing is reachable", () => {
     fallback.mockClear();
     expect(
-      libraryQuestionCount(new Map([["Circle theorems", 10]]), "Central ideas", fallback)
+      libraryQuestionCount(new Map([["Circles and radians", 10]]), "Central ideas", fallback)
     ).toBe(0);
     expect(fallback).not.toHaveBeenCalled();
   });

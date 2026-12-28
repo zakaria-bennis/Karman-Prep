@@ -2,7 +2,7 @@
  * Builds full-length test panels the way the digital SAT is built: for each section, one Module 1
  * and two Module 2s (easier and harder). Every module follows the measured order and mix of question
  * types (module-blueprint.ts): its count of each block is drawn inside the real range, so exams differ
- * from each other as real ones do, and always add up to the module size. Inside a block, the 72-skill
+ * from each other as real ones do, and always add up to the module size. Inside a block, the Library skill
  * types (Math: the catalog skills) keep their real proportions, the difficulty mix matches the real
  * module kind, and 2 unscored trial questions sit inside blocks like any other question.
  *
@@ -66,7 +66,7 @@ export type ModuleTarget = { mix: readonly number[]; lowest?: number };
 const seeded = (seed: string, id: string) => stableHash(`${seed}:${id}`);
 const rating = (item: EngineItem) => Math.max(1, Math.min(7, Math.round(item.difficulty)));
 
-/** The sub-type a question counts toward inside its block: its 72-skill type where the block lists
+/** The sub-type a question counts toward inside its block: its Library skill type where the block lists
  *  types, otherwise its catalog skill. */
 function subType(block: BlockSpec, item: EngineItem): string {
   if (block.types) return block.types.some((t) => t.id === item.type) ? item.type! : item.skillId;

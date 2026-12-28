@@ -1,7 +1,7 @@
 /*
  * Server only. The portal's activities on the quiz-run machinery (src/lib/assembler/runs.ts): a skill
- * set on one of the 72 skills, endless mode, reviewing mistakes, and what happens when one of them
- * (or a Daily 10) finishes: the 72 skills' levels, the coins, the endless run's best.
+ * set on one of the skills, endless mode, reviewing mistakes, and what happens when one of them
+ * (or a Daily 10) finishes: the skills' levels, the coins, the endless run's best.
  * Grading, saving answers and the answer key stay in runs.ts; nothing here sees a key before an answer.
  */
 import "server-only";
@@ -12,6 +12,7 @@ import { oneOfEachVariantFamily } from "@/lib/assembler/variant-family";
 import { assertNotProOnly, assertQuestionsLeft } from "@/lib/assembler/plan-gate";
 import { examName } from "@/lib/exams/placement";
 import { loadExamQuestions } from "@/lib/exams/questions";
+import { reinforceOfToday } from "@/lib/exams/reinforce";
 import type { ExamResult } from "@/lib/exams/result";
 import { findSitting } from "@/lib/exams/store";
 import { SET_POOL_LIMIT, practiceSetPool } from "@/lib/assembler/set-pool";
@@ -27,7 +28,7 @@ import { buildView, lexLess } from "@/lib/assembler/run-view";
 import { stableHash } from "@/lib/catalog-practice/picker";
 import { targetDifficulty } from "@/lib/daily-ten/select";
 import { aimed } from "@/lib/play/mastery";
-import { SKILLS72, skill72, type Section72 } from "@/lib/skills/ids72";
+import { SKILLS72, endedInto, skill72, type Section72 } from "@/lib/skills/ids72";
 import type { PlayScope } from "../types";
 import { loadLevels72 } from "./levels72";
 import { pool72, skills72Of } from "./pool72";
@@ -95,8 +96,8 @@ async function untouched(open: RunRecord, other = false): Promise<boolean> {
 }
 
 /**
- * A skill set of 8 on one of the 72 skills, adaptive within the set (up one difficulty after a right
- * answer, down one after a miss). Resumes the open one. The 72-skill's level moves when it finishes.
+ * A skill set of 8 on one of the skills, adaptive within the set (up one difficulty after a right
+ * answer, down one after a miss). Resumes the open one. The Library skill's level moves when it finishes.
  */
 export async function startSkillSet(
   clerkId: string,
@@ -364,7 +365,7 @@ export function nextEndless(
 }
 
 /**
- * A review of mistakes: the student's misses on one 72-skill (from the skill's page), or the
+ * A review of mistakes: the student's misses on one Library skill (from the skill's page), or the
  * questions picked in the Mistake Log. Up to ten, newest first, graded as they go. `exam`: what they missed
  * in that finished full-length exam, the skill that cost the most points first (founder, 2026-12-24).
  */
@@ -461,6 +462,12 @@ export async function startReview(
   return buildView(run, []);
 }
 
+/** An endless scope, and the same one under any skill that ended in it: a best run stays the best. */
+const scopesBefore = (scope: string): string[] => {
+  const [, id] = scope.match(/^endless:skill:(.+)$/) ?? [];
+  return id ? [id, ...endedInto(id)].map((x) => `endless:skill:${x}`) : [scope];
+};
+
 /** An exam's misses in the order its results list the skills: by the points each skill cost. A question
  *  whose skill the results do not list (an unscored trial question) comes last. */
 function costliestFirst(
@@ -468,7 +475,7 @@ function costliestFirst(
   misses: readonly Missed[],
   skillOf: (m: Missed) => string | undefined
 ): Missed[] {
-  const listed = result?.reinforce ?? [];
+  const listed = reinforceOfToday(result?.reinforce ?? []);
   const place = new Map(listed.map((s, i) => [s.skillId, i]));
   const of = (m: Missed) => place.get(skillOf(m) ?? "") ?? listed.length;
   return [...misses].sort((a, b) => of(a) - of(b));
@@ -497,7 +504,7 @@ async function bestRunOn(
     .select("id, result, completed_at")
     .eq("student_id", clerkId)
     .eq("kind", "practice-set")
-    .eq("scope", scope)
+    .in("scope", scopesBefore(scope))
     .not("completed_at", "is", null)
     .limit(500)
     .then(

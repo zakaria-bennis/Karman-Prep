@@ -44,7 +44,7 @@ export function memoryStudent({
     new Date(nowMs - daysAgo * DAY - 3 * 3_600_000 + minutes * 60_000).toISOString();
   const today = dayKey(nowMs);
 
-  // a bank of 700 questions over the 72 skills; one in twenty is a variant of the one before it
+  // a bank of 700 questions over all the skills; one in twenty is a variant of the one before it
   const quiz_questions: Row[] = [];
   const answer_choices: Row[] = [];
   const question_skills72: Row[] = [];

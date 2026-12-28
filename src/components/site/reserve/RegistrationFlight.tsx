@@ -11,7 +11,9 @@
 // seat-entry.css.
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { Guide } from "@/app/onboarding/_steps/Guide";
-import { Progress, ScoreWheel } from "@/app/onboarding/_steps/Parts";
+import { Progress } from "@/app/onboarding/_steps/Parts";
+import { ScoreWheel } from "@/app/onboarding/_steps/ScoreWheel";
+import { StepFrame } from "@/app/onboarding/_steps/StepFrame";
 import { RESERVE_STEPS, reserveBaseAt, reserveDriftAt } from "@/app/onboarding/_steps/shared";
 import { saveStart } from "@/app/(site)/reserve/actions";
 import { track } from "@/lib/analytics/client";
@@ -413,59 +415,61 @@ export default function RegistrationFlight({
   );
 
   return (
-    <div className="ob" data-entry={at === "entry" || undefined}>
-      {at === "entry" || at === "hello" ? null : (
-        <Progress
-          total={asked.length}
-          at={asked.indexOf(at) + 1 || asked.indexOf("goal") + 2}
-          onBack={back}
-          canBack={step > 0 && !busy}
-        />
-      )}
-      <div className="ob-in">
-        {moment ? null : <Guide say={said[at]} />}
+    <StepFrame
+      long={at === "entry"}
+      progress={
+        at === "entry" || at === "hello" ? null : (
+          <Progress
+            total={asked.length}
+            at={asked.indexOf(at) + 1 || asked.indexOf("goal") + 2}
+            onBack={back}
+            canBack={step > 0 && !busy}
+          />
+        )
+      }
+    >
+      {moment ? null : <Guide say={said[at]} />}
 
-        <form
-          key={at}
-          ref={card}
-          className="rs-start"
-          style={{ "--guide-from": `${dir * 22}px` } as React.CSSProperties}
-          noValidate
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (!busy && at !== "entry") next();
-          }}
-        >
-          {moment ? (
-            <Guide say={said[at]} big />
-          ) : (
-            <div className="ob-card rs-start">
-              {body[at]}
-              {bad ? (
-                <p className="rs-msg" role="alert">
-                  {bad}
-                </p>
-              ) : null}
-              {/* the button is part of the glass, centred; a question answered by one tap has none */}
-              {at === "hardest" ? null : <div className="ob-go">{goButton}</div>}
-            </div>
-          )}
-          {at === "entry" ? last : moment ? <div className="ob-go">{goButton}</div> : null}
-          {/* the scores were filled in from what was said before: one tap puts them right */}
-          {at === "gap" && known ? (
-            <button
-              type="button"
-              className="ob-quiet ob-fix"
-              onClick={() => {
-                setKnown(false);
-                go(STEPS.indexOf("score"));
-              }}
-            >
-              {W.fixScores}
-            </button>
-          ) : null}
-        </form>
-      </div>
-    </div>
+      <form
+        key={at}
+        ref={card}
+        className="rs-start"
+        style={{ "--guide-from": `${dir * 22}px` } as React.CSSProperties}
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!busy && at !== "entry") next();
+        }}
+      >
+        {moment ? (
+          <Guide say={said[at]} big />
+        ) : (
+          <div className="ob-card rs-start">
+            {body[at]}
+            {bad ? (
+              <p className="rs-msg" role="alert">
+                {bad}
+              </p>
+            ) : null}
+            {/* the button is part of the glass, centred; a question answered by one tap has none */}
+            {at === "hardest" ? null : <div className="ob-go">{goButton}</div>}
+          </div>
+        )}
+        {at === "entry" ? last : moment ? <div className="ob-go">{goButton}</div> : null}
+        {/* the scores were filled in from what was said before: one tap puts them right */}
+        {at === "gap" && known ? (
+          <button
+            type="button"
+            className="ob-quiet ob-fix"
+            onClick={() => {
+              setKnown(false);
+              go(STEPS.indexOf("score"));
+            }}
+          >
+            {W.fixScores}
+          </button>
+        ) : null}
+      </form>
+    </StepFrame>
   );
 }

@@ -41,7 +41,7 @@ it("opens a subject while the scene is still being built, and puts away what was
   await waitFor(() => expect(scene.takePages).toHaveBeenCalled());
   expect(document.querySelector("picture")).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Full library, Math" }));
-  expect(pick).toHaveBeenCalledWith("Math");
+  expect(pick).toHaveBeenCalledWith("Math", false);
   unmount();
   expect(scene.build).not.toHaveBeenCalled();
   expect(dispose).toHaveBeenCalledOnce();
@@ -75,19 +75,14 @@ it("with no graphics card it ends on a sharp still, uncovered, and every choice 
   expect(picture.dataset.here).toBeUndefined();
   fireEvent.load(picture);
   expect(picture.dataset.here).toBe("true");
-  // an open subject has its own, as the scene moves its book or its observatory out of the lists' way
-  fireEvent.click(screen.getByRole("button", { name: "Math skills" }));
-  expect(stills()).toHaveLength(2);
-  expect(files(stills()[1])[0]).toBe("/library/still/wide-math.webp");
   // every one of them is there, and light enough for a phone's or a laptop's connection
-  for (const shape of ["wide", "tablet", "phone"])
-    for (const half of ["", "-reading", "-math"]) {
-      const file = `public/library/still/${shape}${half}.webp`;
-      expect(existsSync(file), file).toBe(true);
-      expect(statSync(file).size, file).toBeLessThan(shape === "phone" ? 150_000 : 350_000);
-    }
+  for (const shape of ["wide", "tablet", "phone"]) {
+    const file = `public/library/still/${shape}.webp`;
+    expect(existsSync(file), file).toBe(true);
+    expect(statSync(file).size, file).toBeLessThan(shape === "phone" ? 150_000 : 350_000);
+  }
   fireEvent.click(screen.getByRole("button", { name: "Full library, Math" }));
-  expect(pick).toHaveBeenCalledWith("Math");
+  expect(pick).toHaveBeenCalledWith("Math", false);
   unmount();
   card.none = false;
 });

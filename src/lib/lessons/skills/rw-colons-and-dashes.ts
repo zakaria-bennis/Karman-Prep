@@ -5,11 +5,12 @@ const STEM =
 
 const lesson: Lesson = {
   id: "rw-colons-and-dashes",
-  spot: "The choices differ in the mark before a list or an explanation, and at least one choice has a colon.",
+  spot: "The choices differ in the mark before a list or an explanation, or in the marks between the items of a list.",
   rules: [
-    "Full sentence, then a colon",
+    "Full sentence, then a colon or one dash",
     "No colon after such as or are",
-    "Semicolon: full sentence on both sides",
+    "Plain items: commas",
+    "Commas inside items: semicolons",
   ],
   figure: {
     kind: "sentence",
@@ -20,45 +21,61 @@ const lesson: Lesson = {
     joints: [{ after: 0, mark: ":", ok: true }],
   },
   strategy: {
-    name: "Full sentence first",
+    name: "Before or between",
     steps: [
-      "Cover everything after the mark.",
-      "Read what is left. Could it stand alone as a sentence?",
-      "Yes, and a list, example or explanation follows? Use a colon.",
-      "No, or it ends in such as, including or a verb? No colon.",
+      "Find the blank: does the blank stand before a list or an explanation, or between two items?",
+      "Before: read only the words in front of the blank. A full sentence takes a colon or one dash. Words that stop at such as, including or a verb take no mark.",
+      "Between: look for a mark already printed between two other items, and use the same mark.",
+      "No mark printed? Use semicolons if an item has a comma of its own, and commas if no item has one.",
     ],
   },
   tries: [
     {
-      text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
+      text: STEM,
       passage:
         "For the camping trip, each scout had to pack three ______ a flashlight, a sleeping bag, and a water bottle. The leaders checked every pack before the bus left.",
       choices: ["items;", "items", "items, such as:", "items:"],
       right: 3,
-      why: '"Each scout had to pack three items" is a full sentence, and the list that follows spells out the items, so a colon fits. A semicolon must join two full sentences, the **Semicolon before a list** trap, and "such as:" puts the colon in the middle of a phrase, the **Colon too soon** trap.',
+      why: '"Each scout had to pack three items" is a full sentence, and the list that follows spells out the items, so a colon fits. A semicolon cannot open a list, the **Semicolon before a list** trap, and "such as:" puts the colon in the middle of a phrase, the **Colon too soon** trap.',
       twin: {
-        text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
+        text: STEM,
         passage:
           "The bakery's new menu features two seasonal ______ pumpkin bread and apple pie. Both sell out by noon most days.",
         choices: ["treats:", "treats;", "treats, like:", "treats"],
         right: 0,
-        why: '"The bakery\'s new menu features two seasonal treats" is a full sentence, and the two treats follow, so a colon fits. A semicolon needs a full sentence after it, the **Semicolon before a list** trap, and "like:" puts the colon too soon, the **Colon too soon** trap.',
+        why: '"The bakery\'s new menu features two seasonal treats" is a full sentence, and the two treats follow, so a colon fits. A semicolon cannot open a list, the **Semicolon before a list** trap, and "like:" puts the colon too soon, the **Colon too soon** trap.',
       },
     },
     {
-      text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
+      text: STEM,
       passage:
-        "The main reason the game was delayed ______ lightning had been seen near the stadium. Fans waited in the parking lot for over an hour.",
-      choices: ["was: that", "was, that", "was that", "was; that"],
+        "Volunteers at the river cleanup filled eleven bags with plastic ______ fishing line, and old tires. A local artist plans to turn the tires into planters.",
+      choices: ["bottles;", "bottles:", "bottles,", "bottles"],
       right: 2,
-      why: "The verb was leads straight into what it names, so nothing goes between was and that. A colon right after a verb is the **Colon too soon** trap, and a comma or semicolon there breaks the sentence for no reason.",
+      why: "The bags held three kinds of trash: plastic bottles, fishing line, and old tires. A comma already stands after line, and no item has a comma of its own, so a comma goes after bottles too. A semicolon does not match the comma after line, the **Mixed marks** trap. A colon would leave the words before the colon with only one of the three items. No mark runs bottles into fishing line.",
       twin: {
-        text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
+        text: STEM,
         passage:
-          "The best part of the class trip, most students agreed, ______ they got to watch a real rocket launch.",
-        choices: ["was that", "was: that", "was; that", "was, that"],
+          "The school garden now grows cherry ______ green beans, and three kinds of squash. Students sell the vegetables at a Friday market.",
+        choices: ["tomatoes,", "tomatoes:", "tomatoes", "tomatoes;"],
         right: 0,
-        why: "The verb was leads straight into what the best part was, so no mark goes between was and that. A colon after a verb is the **Colon too soon** trap.",
+        why: "The garden grows three crops: cherry tomatoes, green beans, and squash. A comma already stands after beans, and no item has a comma of its own, so a comma goes after tomatoes too. A semicolon does not match the comma after beans, the **Mixed marks** trap. No mark runs tomatoes into green beans.",
+      },
+    },
+    {
+      text: STEM,
+      passage:
+        "The tour visits three cities: Austin, which is known for ______ Denver, which sits near the mountains; and Seattle, which is famous for its coffee.",
+      choices: ["music;", "music,", "music", "music:"],
+      right: 0,
+      why: "Each city comes with a comma and a description, so semicolons separate the items. The semicolon after mountains shows the pattern. A comma after music would not match that semicolon, the **Mixed marks** trap. The colon after cities has already opened the list.",
+      twin: {
+        text: STEM,
+        passage:
+          "The club elected three officers: Ana, who will lead ______ Ben, who will keep the records; and Chloe, who will manage the money.",
+        choices: ["meetings,", "meetings", "meetings;", "meetings:"],
+        right: 2,
+        why: "Each officer comes with a comma and a description, so semicolons separate the items, as the semicolon after records shows. A comma after meetings is the **Mixed marks** trap.",
       },
     },
   ],
@@ -69,32 +86,24 @@ const lesson: Lesson = {
     },
     {
       name: "Semicolon before a list",
-      text: "A semicolon joins two full sentences. A list is not a full sentence, so a list never follows a semicolon.",
+      text: "A semicolon cannot open a list. A semicolon stands between two full sentences, or between items that have commas of their own.",
     },
     {
-      name: "Half pair of dashes",
-      text: "A dash that opens an extra detail in the middle of a sentence needs a second dash to close it, never a comma.",
+      name: "Mixed marks",
+      text: "A comma between two items when a semicolon stands between two others, or the other way around. One list keeps one mark between its items.",
     },
   ],
   tip: {
     kind: "reading",
-    title: "Cover and test",
+    title: "Cover, then box",
     steps: [
-      "Put your hand over everything after the colon.",
-      "Read the words that are left out loud. Do they make a complete thought?",
-      "If they leave you waiting, as in The kit has or The tools include, the colon must go.",
+      "For a mark before a list, cover everything after the blank. Do the words that are left make a complete sentence?",
+      "If they leave you waiting, as in The kit has or The tools include, no colon goes there.",
+      "For a mark inside a list, picture a box around each item, from its first word to its last.",
+      "Make the marks between the boxes match.",
     ],
   },
   quiz: [
-    {
-      passage:
-        "The three cities on the band's summer tour ______ Austin, and Nashville. The band plans to play two shows in each city and record one of them for a live album.",
-      text: STEM,
-      choices: ["are: Denver,", "are; Denver,", "are Denver,", "are, Denver,"],
-      right: 2,
-      why: "Cover what follows and read: The three cities on the band's summer tour are. That stops at the verb, so it is not a full sentence and cannot take a colon. The colon is the **Colon too soon** trap. The semicolon needs a full sentence on both sides, and the comma splits the verb, are, from the cities it names.",
-      subject: "reading",
-    },
     {
       passage:
         "The festival's food tents serve dishes from around the <u>world</u> spicy noodles from Thailand, tamales from Mexico, and fresh flatbread from Ethiopia. The lines grow longest around noon.",
@@ -106,7 +115,7 @@ const lesson: Lesson = {
         "Whether the words after the mark could stand alone as a full sentence",
       ],
       right: 0,
-      why: "The first test for any colon is the words before it. Here, The festival's food tents serve dishes from around the world can stand alone, so a colon works before the list. Checking the words after the mark looks at the wrong side: a list after a colon never stands alone. The number of items does not matter, and a pause when reading aloud is not a rule.",
+      why: "The first test for any colon is the words before the colon. Here, The festival's food tents serve dishes from around the world can stand alone, so a colon works before the list. The words after a colon do not have to stand alone. The number of items does not matter, since one item is enough. A pause when reading aloud is not a rule.",
       subject: "reading",
     },
     {
@@ -120,30 +129,39 @@ const lesson: Lesson = {
         "A colon cannot come right after such as, so it should be removed.",
       ],
       right: 3,
-      why: "Cover what follows the colon: Many desert animals stay underground during the hottest hours, such as. That leaves you waiting, so this is the **Colon too soon** trap. Take the colon out. A colon before such as would also leave such as dangling. A semicolon is the **Semicolon before a list** trap. The comma after tortoises is correct: it comes before the last item.",
+      why: "Cover what follows the colon: Many desert animals stay underground during the hottest hours, such as. Those words leave you waiting, so the writer fell for the **Colon too soon** trap. Take the colon out. Moving the colon in front of such as would still leave a second colon after such as. A semicolon is the **Semicolon before a list** trap. The comma after tortoises is correct: a comma comes before the last item.",
       subject: "reading",
     },
     {
       passage:
-        "The bridge was closed for one reason: inspectors had found a crack in its main steel beam. For a week, all traffic was sent through the old tunnel instead.",
-      text: "Which choice could replace the colon without breaking a rule or changing the meaning?",
-      choices: [
-        "A comma",
-        "A single dash",
-        "No mark at all",
-        "The word because followed by a colon",
-      ],
-      right: 1,
-      why: "The words before the colon are a full sentence, and the words after explain the reason. A single dash can do a colon's job here. A comma would join two full sentences on its own, which is a comma splice. No mark runs them together. Because followed by a colon is the **Colon too soon** trap: the words before the colon would end in because.",
-      subject: "reading",
-    },
-    {
-      passage:
-        "Every first-year student in the nursing program must complete the ______ writing seminar, a lab science, and a course in public speaking. Most students finish all three before the end of their first spring.",
+        "Workers digging a new subway tunnel uncovered a single object from the Roman ______ a bronze lamp shaped like a sleeping dog. The lamp is now on display in the station above.",
       text: STEM,
-      choices: ["following: a", "following; a", "following, a", "following a"],
-      right: 0,
-      why: "Cover the list and read: Every first-year student in the nursing program must complete the following. That is a full sentence, so a colon can introduce the list. The words the following feel unfinished, but they finish the sentence. The semicolon is the **Semicolon before a list** trap. A comma cannot introduce a list after a full sentence, and no mark runs the list straight into the sentence.",
+      choices: ["city;", "city:", "city", "city. It was:"],
+      right: 1,
+      why: "Read the words before the blank: Workers digging a new subway tunnel uncovered a single object from the Roman city. That is a full sentence, and a bronze lamp names the object, so a colon fits. One item is enough after a colon. The semicolon is the **Semicolon before a list** trap, because a bronze lamp cannot stand alone. No mark runs the city into the lamp. It was stops at a verb, so a colon there is the **Colon too soon** trap.",
+      subject: "reading",
+    },
+    {
+      passage:
+        "The bike race passes through Lyon, France; Turin, Italy, and Geneva, Switzerland. Riders cover more than 200 miles of steep mountain roads in just four days.",
+      text: "A student wrote the first sentence above. What is wrong with its punctuation?",
+      choices: [
+        "A semicolon belongs after Lyon instead of after France.",
+        "The semicolon after France should be a comma, to match the rest.",
+        "A semicolon belongs after Italy, since the items have commas inside them.",
+        "A colon belongs after through, since a list follows it.",
+      ],
+      right: 2,
+      why: "Each item is a city and a country, with a comma inside. So semicolons must split the items, and the comma after Italy is the **Mixed marks** trap. Changing the semicolon after France to a comma would leave six names split by commas, and no one could tell where items end. A semicolon after Lyon would split a city from its country. A colon after through is the **Colon too soon** trap.",
+      subject: "reading",
+    },
+    {
+      passage:
+        "The panel included three speakers: Rana Malik, a pilot who has flown cargo planes across the Arctic; Joel Okafor, an engineer who designs electric ______ Lucia Ferro, a doctor who treats patients in remote mountain towns.",
+      text: STEM,
+      choices: ["engines, and", "engines and", "engines; and,", "engines; and"],
+      right: 3,
+      why: "Each item is a name plus a description, with a comma inside. A semicolon splits the first two items, so a semicolon must come before the last item too, followed by and with no mark after and. A comma after engines is the **Mixed marks** trap. No mark at all runs Okafor's description into Ferro's name. A comma after and splits the word and from the item that and joins to the list.",
       subject: "reading",
     },
   ],

@@ -143,6 +143,8 @@ const nextConfig = {
   async redirects() {
     return [
       { source: "/plans", destination: "/pricing", permanent: true },
+      // The picture credits page is gone (founder, 2026-12-27): the names that must be given are at the end of the Terms.
+      { source: "/credits", destination: "/terms", permanent: true },
       // The public calculator page is down until it is reworked (founder, 2026-11-25). The calculator
       // itself stays inside the quiz.
       { source: "/calculator", destination: "/", permanent: false },

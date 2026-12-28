@@ -7,7 +7,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { addDayKey } from "@/lib/dates/calendar-days";
 import { untypedAdmin } from "@/lib/school/db";
 import { dayKey } from "@/lib/student/streak";
-import { SKILLS72 } from "@/lib/skills/ids72";
+import { currentSkillId, SKILLS72 } from "@/lib/skills/ids72";
 import { knownAs, NOTE_DAYS, type NoteKind, type NoteSource, type StudentNote } from "./notes";
 
 const MOST = 200;
@@ -37,7 +37,7 @@ type Kept = StudentNote & { seenIn: string[] };
 
 const ofRow = (r: NoteRow): Kept => ({
   id: r.id,
-  skillId: r.skill_id,
+  skillId: currentSkillId(r.skill_id),
   kind: r.kind,
   note: r.note,
   source: r.source,
@@ -60,7 +60,7 @@ async function rowsOf(db: SupabaseClient, userId: string, now: number): Promise<
 
 /** Rows read with the account's others (portal/student-rows.ts), newest first, as notes. Pure. */
 export const notesOf = (rows: readonly NoteRow[]): StudentNote[] =>
-  rows.filter((r) => REAL.has(r.skill_id)).map(ofRow);
+  rows.map(ofRow).filter((n) => REAL.has(n.skillId));
 
 /** A student's notes of the last weeks, newest first; none when they could not be read. */
 export async function readNotes(
@@ -185,6 +185,8 @@ export async function taughtIn(
     .eq("kind", "taught")
     .contains("seen_in", [transcriptId]);
   if (error) return [];
-  const ids = new Set(((data ?? []) as { skill_id: string }[]).map((r) => r.skill_id));
+  const ids = new Set(
+    ((data ?? []) as { skill_id: string }[]).map((r) => currentSkillId(r.skill_id))
+  );
   return SKILLS72.filter((s) => ids.has(s.id)).map((s) => s.name);
 }
