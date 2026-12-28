@@ -24,6 +24,7 @@ import type {
   RunResult,
   RunView,
 } from "@/lib/assembler/run-types";
+import { insertOneStart } from "@/lib/assembler/one-start";
 import { buildView, lexLess } from "@/lib/assembler/run-view";
 import { stableHash } from "@/lib/catalog-practice/picker";
 import { targetDifficulty } from "@/lib/daily-ten/select";
@@ -181,18 +182,21 @@ export async function startSkillSet(
     },
     play: { mode: "set", skillId: skill.id, ...(aim ? { aim } : {}) },
   };
-  const run = await insertRun({
-    studentId: clerkId,
-    kind: "practice-set",
-    runKey: `practice-set:${scope}:${crypto.randomUUID()}`,
-    scope,
-    form,
-    snapshots: frozen.map((id) => pool.snapshots.get(id)!),
-    sequence: [],
-    items: pool.items,
-    ready: (draft) => withNext(draft, [], history),
-  });
-  return buildView(run, []);
+  const { run, made } = await insertOneStart(
+    {
+      studentId: clerkId,
+      kind: "practice-set",
+      scope,
+      form,
+      snapshots: frozen.map((id) => pool.snapshots.get(id)!),
+      sequence: [],
+      items: pool.items,
+      ready: (draft) => withNext(draft, [], history),
+    },
+    `practice-set:${scope}${aim ? `:${aim}` : ""}`,
+    { open, answered: history }
+  );
+  return made ? buildView(run, []) : view(run);
 }
 
 /**
@@ -289,18 +293,21 @@ export async function startEndless(
       practiceSet: access.practiceSet,
     },
   };
-  const run = await insertRun({
-    studentId: clerkId,
-    kind: "practice-set",
-    runKey: `practice-set:${key}:${crypto.randomUUID()}`,
-    scope: key,
-    form,
-    snapshots: frozen.map((id) => pool.snapshots.get(id)!),
-    sequence: [],
-    items: pool.items,
-    ready: (draft) => withNext(draft, [], history),
-  });
-  return buildView(run, []);
+  const { run, made } = await insertOneStart(
+    {
+      studentId: clerkId,
+      kind: "practice-set",
+      scope: key,
+      form,
+      snapshots: frozen.map((id) => pool.snapshots.get(id)!),
+      sequence: [],
+      items: pool.items,
+      ready: (draft) => withNext(draft, [], history),
+    },
+    `practice-set:${key}`,
+    { open, answered: history }
+  );
+  return made ? buildView(run, []) : view(run);
 }
 
 /** Misses so far in a run. */

@@ -40,10 +40,10 @@ import {
   answeredInRuns,
   findOpenRun,
   getOwnedRun,
-  insertRun,
   latestFinishedRun,
   loadResponses,
 } from "./run-store";
+import { insertOneStart } from "./one-start";
 import type { RunRecord, RunResponse, RunView } from "./run-types";
 import { answersKept, openView } from "./run-picks";
 import { buildView, sectionQuestionIds } from "./run-view";
@@ -276,37 +276,40 @@ export async function startTimeTrial(
   if (ids.length < MIN_TRIAL_QUESTIONS)
     throw new Error("No distinct approved questions are available");
   const title = `${trialSectionTitle(section)}, round ${standing.round}`;
-  const run = await insertRun({
-    studentId: clerkId,
-    kind: "time-trial",
-    runKey: `time-trial:${section}:${crypto.randomUUID()}`,
-    scope: section,
-    form: {
-      title: "Time trial",
-      grading: "end",
-      trial: standing,
-      ...(wait ? { waiting: true as const } : {}),
-      // the portal's coins and ending (src/lib/play)
-      play: {
-        mode: "trial",
-        scope: { kind: "section", section: section === "math" ? "Math" : "Reading and Writing" },
-      },
-      sections: [
-        {
-          key: section === "reading" ? "rw1" : "m1",
-          title,
-          subject: section,
-          // A shorter round (Free plan's last questions, a thin bank) keeps the per-question pace.
-          seconds: trialSeconds(section, standing.multiplier, ids.length),
-          questionIds: ids,
+  const { run, made } = await insertOneStart(
+    {
+      studentId: clerkId,
+      kind: "time-trial",
+      scope: section,
+      form: {
+        title: "Time trial",
+        grading: "end",
+        trial: standing,
+        ...(wait ? { waiting: true as const } : {}),
+        // the portal's coins and ending (src/lib/play)
+        play: {
+          mode: "trial",
+          scope: { kind: "section", section: section === "math" ? "Math" : "Reading and Writing" },
         },
-      ],
+        sections: [
+          {
+            key: section === "reading" ? "rw1" : "m1",
+            title,
+            subject: section,
+            // A shorter round (Free plan's last questions, a thin bank) keeps the per-question pace.
+            seconds: trialSeconds(section, standing.multiplier, ids.length),
+            questionIds: ids,
+          },
+        ],
+      },
+      snapshots: ids.map((id) => bank.snapshots.get(id)!),
+      items: bank.items,
+      sequence: [],
     },
-    snapshots: ids.map((id) => bank.snapshots.get(id)!),
-    items: bank.items,
-    sequence: [],
-  });
-  return buildView(run, []);
+    `time-trial:${section}`,
+    { open, answered: history }
+  );
+  return made ? buildView(run, []) : openView(run, await loadResponses(run.id));
 }
 
 /** Pure: the round's result from the finished run's answers and the time it took. */

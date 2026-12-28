@@ -11,10 +11,10 @@ import { assertEnoughForTrial } from "@/lib/assembler/plan-limit";
 import {
   answeredInRuns,
   findOpenRun,
-  insertRun,
   latestFinishedRun,
   loadResponses,
 } from "@/lib/assembler/run-store";
+import { insertOneStart } from "@/lib/assembler/one-start";
 import { openView } from "@/lib/assembler/run-picks";
 import type { RunView } from "@/lib/assembler/run-types";
 import { buildView } from "@/lib/assembler/run-view";
@@ -215,34 +215,37 @@ export async function startTrial(
     throw new Error("No distinct approved questions are available");
   const ids = picked.map((i) => i.id);
   const name = trialName(scope);
-  const run = await insertRun({
-    studentId: clerkId,
-    kind: "time-trial",
-    runKey: `time-trial:${key}:${crypto.randomUUID()}`,
-    scope: key,
-    form: {
-      title: "Time trial",
-      grading: "end",
-      trial: start,
-      ...(wait ? { waiting: true as const } : {}),
-      play: {
-        mode: "trial",
-        scope,
-        skills: Object.fromEntries(picked.map((i) => [i.id, { s: i.skill72, d: i.domain72 }])),
-      },
-      sections: [
-        {
-          key: section === "reading" ? "rw1" : "m1",
-          title: `${name}, round ${start.round}`,
-          subject: section,
-          seconds: trialSeconds(section, start.multiplier, ids.length),
-          questionIds: ids,
+  const { run, made } = await insertOneStart(
+    {
+      studentId: clerkId,
+      kind: "time-trial",
+      scope: key,
+      form: {
+        title: "Time trial",
+        grading: "end",
+        trial: start,
+        ...(wait ? { waiting: true as const } : {}),
+        play: {
+          mode: "trial",
+          scope,
+          skills: Object.fromEntries(picked.map((i) => [i.id, { s: i.skill72, d: i.domain72 }])),
         },
-      ],
+        sections: [
+          {
+            key: section === "reading" ? "rw1" : "m1",
+            title: `${name}, round ${start.round}`,
+            subject: section,
+            seconds: trialSeconds(section, start.multiplier, ids.length),
+            questionIds: ids,
+          },
+        ],
+      },
+      snapshots: ids.map((id) => pool.snapshots.get(id)!),
+      items: picked,
+      sequence: [],
     },
-    snapshots: ids.map((id) => pool.snapshots.get(id)!),
-    items: picked,
-    sequence: [],
-  });
-  return buildView(run, []);
+    `time-trial:${key}`,
+    { open, answered: history }
+  );
+  return made ? buildView(run, []) : openView(run, await loadResponses(run.id));
 }
