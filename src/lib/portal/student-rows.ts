@@ -129,8 +129,48 @@ async function accountRows(db: SupabaseClient, clerkId: string, nowMs: number) {
   return { ...row, study_plans: Array.isArray(plan) ? (plan[0] ?? null) : plan } as AccountRows;
 }
 
-export function startStudentRows(db: SupabaseClient, clerkId: string, nowMs: number) {
+export function startStudentRows(
+  db: SupabaseClient,
+  clerkId: string,
+  nowMs: number,
+  /** The student's own load: exams left until their time ran out are ended first (exams/end-left.ts), and
+   *  whether any was is answered. Without it nothing is written, and an unfinished exam is simply not there. */
+  endLeft?: (unfinished: { id: string; started_at: string }[]) => Promise<boolean>
+) {
+  const sittings = () =>
+    answered<(Omit<ExamSitting, "completed_at"> & { completed_at: string | null })[]>(
+      db
+        .from("exam_sittings")
+        .select(`id, form, started_at, completed_at, coins, result, ${EXAM_ENDED}`)
+        .eq("student_id", clerkId)
+        .limit(200)
+    );
+  const firstRead = sittings();
+  const examsEnded = firstRead.then((all) => {
+    const open = all.filter((s) => s.completed_at === null);
+    return open.length && endLeft ? endLeft(open) : false;
+  });
+  const examAnswers = () =>
+    readAllCounted<ExamRow>(
+      (from, to, count) =>
+        db
+          .from("exam_responses")
+          .select(EXAM_ANSWER, count)
+          .eq("student_id", clerkId)
+          .not("exam_sittings.completed_at", "is", null)
+          .order("sitting_id", { ascending: true })
+          .order("question_id", { ascending: true })
+          .range(from, to) as unknown as PromiseLike<{
+          data: ExamRow[] | null;
+          error: { message: string } | null;
+          count: number | null;
+        }>
+    );
+  const answersRead = quiet(examAnswers());
+  const anyEnded = examsEnded.catch(() => false);
   return {
+    /** An exam was ended by this load: what was read beside it (a tutor's choice of it) is read again. */
+    examsEnded: anyEnded,
     account: quiet(accountRows(db, clerkId, nowMs)),
     runs: quiet(
       twice(() =>
@@ -167,33 +207,12 @@ export function startStudentRows(db: SupabaseClient, clerkId: string, nowMs: num
       )
     ),
     exams: quiet(
-      answered<ExamSitting[]>(
-        db
-          .from("exam_sittings")
-          .select(`id, form, started_at, completed_at, coins, result, ${EXAM_ENDED}`)
-          .eq("student_id", clerkId)
-          .not("completed_at", "is", null)
-          .limit(200)
-      )
+      examsEnded
+        .then((again) => (again ? sittings() : firstRead))
+        .then((all) => all.filter((s): s is ExamSitting => s.completed_at !== null))
     ),
     // every question of those exams, answered or left blank
-    examAnswers: quiet(
-      readAllCounted<ExamRow>(
-        (from, to, count) =>
-          db
-            .from("exam_responses")
-            .select(EXAM_ANSWER, count)
-            .eq("student_id", clerkId)
-            .not("exam_sittings.completed_at", "is", null)
-            .order("sitting_id", { ascending: true })
-            .order("question_id", { ascending: true })
-            .range(from, to) as unknown as PromiseLike<{
-            data: ExamRow[] | null;
-            error: { message: string } | null;
-            count: number | null;
-          }>
-      )
-    ),
+    examAnswers: quiet(anyEnded.then((again) => (again ? examAnswers() : answersRead))),
     challenges: quiet(
       readAllCounted<ChallengeRow & ChallengeAnswerRow & { subject: string }>(
         (from, to, count) =>
