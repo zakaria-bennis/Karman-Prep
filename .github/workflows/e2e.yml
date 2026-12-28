@@ -92,7 +92,16 @@ jobs:
         # `supabase start` boots Postgres + the API stack and applies
         # supabase/migrations/ in order. The first start pulls Docker
         # images (~60s); subsequent CI runs reuse the Docker cache.
-        run: supabase start --workdir .
+        # The stack's ports sit in the range Linux hands out at random, so another program on the
+        # runner can hold one ("address already in use", 2026-12-24): they are kept free, and a
+        # start that fails is tried once more. A broken migration fails both times.
+        run: |
+          sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+          supabase start --workdir . || {
+            supabase stop --no-backup --workdir . || true
+            sleep 15
+            supabase start --workdir .
+          }
 
       - name: Export Supabase URL + keys to runner env
         # `supabase status -o json` returns API_URL / ANON_KEY /

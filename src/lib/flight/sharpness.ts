@@ -8,7 +8,7 @@
 
 /** Where the pixel count starts, how far it may go either way, and how long one picture may take (slower than
  *  slowMs: fewer pixels; quicker than fastMs: more). */
-interface Pace {
+export interface Pace {
   start: number;
   max: number;
   min: number;
@@ -43,9 +43,10 @@ export class Sharpness {
   private fast = 0;
   private pictures = 0;
 
-  constructor() {
+  /** A scene that costs less than a landscape may give a device more. */
+  constructor(phone: Pace = PHONE, desk: Pace = DESK) {
     this.small = matchMedia("(pointer: coarse)").matches || Math.min(innerWidth, innerHeight) < 700;
-    this.pace = this.small ? PHONE : DESK;
+    this.pace = this.small ? phone : desk;
     this.soft = softAsked();
     this.budget = this.soft ? this.pace.min : this.pace.start;
   }
