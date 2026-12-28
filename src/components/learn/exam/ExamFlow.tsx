@@ -119,6 +119,22 @@ export function ExamFlow({
     if (r.ok && r.value) setView(r.value);
   }, [form]);
 
+  /** Goes on to where the exam is now, through the transition when it is over. */
+  const moveTo = (next: SittingView) => {
+    const card = document.querySelector<HTMLElement>("[data-quiz-shell]");
+    if (next.stage === "done" && card && !prefersStill()) {
+      setLeaving({ card, view: next });
+      setShards(card);
+    } else setView(next);
+  };
+  /** Reads the exam again and goes on with it. True when this module is no longer the open one. */
+  const isIn = async (key: string): Promise<boolean> => {
+    const again = await actionExamState({ form }).catch(() => null);
+    if (!again?.ok || !again.value) return false;
+    moveTo(again.value);
+    return !(again.value.stage === "module" && again.value.module.key === key);
+  };
+
   // read once, as the page opens
   useEffect(() => {
     if (opened.has(page) && initial?.stage !== "done") refresh();
@@ -190,27 +206,19 @@ export function ExamFlow({
             }
           }}
           onClockMoved={reread}
+          onAsk={() => isIn(view.module.key)}
           onSubmit={async (answers, timeUp, signal) => {
             const res = await sendSubmit(
               { sittingId: view.sittingId, module: view.module.key, answers, timeUp },
               signal
             );
             if (res.ok) {
-              const card = document.querySelector<HTMLElement>("[data-quiz-shell]");
-              if (res.value.stage === "done" && card && !prefersStill()) {
-                setLeaving({ card, view: res.value });
-                setShards(card);
-              } else setView(res.value);
+              moveTo(res.value);
               if (res.value.stage === "module" && res.value.module.key === view.module.key)
                 return "open";
-            } else {
-              const again = await actionExamState({ form }).catch(() => null);
-              if (again?.ok && again.value) setView(again.value);
+            } else if (!(await isIn(view.module.key)))
               // thrown while the module is still open, so it keeps its answers and can be sent again
-              const now = again?.ok ? again.value : view;
-              if (now?.stage === "module" && now.module.key === view.module.key)
-                throw new SubmitRefused(res.error);
-            }
+              throw new SubmitRefused(res.error);
           }}
         />
       </>

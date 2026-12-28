@@ -2,6 +2,7 @@
 // unreachable when the week's three exams are used or a class or session is today
 // (src/lib/exams/start-rule.ts), unless the admin test switch opens it; an exam already started
 // always opens, since it keeps its own time.
+import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { loadQuizAccess } from "@/lib/assembler/plan-gate";
@@ -13,11 +14,22 @@ import { PlayViewer } from "@/app/dashboard/student/_portal/play/playViewer";
 import { ExamFlow } from "@/components/learn/exam/ExamFlow";
 import { createAdminClient } from "@/lib/supabase/server";
 import { loadOfficialStart } from "@/lib/guarantee/official-start";
-import { examPath, formOfShown, isPlacement, ledBackPath } from "@/lib/exams/placement";
+import { examName, examPath, formOfShown, isPlacement, ledBackPath } from "@/lib/exams/placement";
 import { ledBackWords } from "@/lib/exams/running";
 import { daysUntil } from "@/lib/dates/test-day";
 
 export const dynamic = "force-dynamic";
+
+/** The exam by the name the exam list gives it. */
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ form: string }>;
+}): Promise<Metadata> {
+  const shown = Number((await params).form);
+  const real = Number.isInteger(shown) && shown >= 1 && shown <= 99;
+  return { title: real ? examName(formOfShown(shown)) : "Full-length exam" };
+}
 
 export default async function ExamPage({
   params,

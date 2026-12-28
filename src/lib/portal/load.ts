@@ -39,6 +39,7 @@ import { daysOfExams, loadProGuarantee } from "@/lib/pro-guarantee/store";
 import { examTakenAt, keptDaysOf } from "@/lib/student/kept-days";
 import { FREE_DAY_SHOWN, dayKey, freeDayOf } from "@/lib/student/streak";
 import { ownSessionsOfStudent } from "@/lib/tutor-portal/own-sessions";
+import { examOpensAt } from "./exam-hold";
 import { homeworkOf, homeworkReads, sessionsOf, workshopOf } from "./homework";
 import { loadPlanAnswers, type QuizRow } from "@/lib/study-plan/answers";
 import { loadStudyPlan, planSince } from "@/lib/study-plan/store";
@@ -85,6 +86,8 @@ const proficientOf = (levels: ReadonlyMap<string, SkillLevel>) =>
 
 /** How long the page waits for a run's unpaid coins to be banked before it reads the balance. */
 export const PAY_WAIT_MS = 1500;
+/** How long the page waits for an exam left until its time ran out to be scored. */
+export const END_EXAM_WAIT_MS = 6000;
 /** How long the page waits for an admin's question counts (the Library's admin view). */
 export const ADMIN_COUNTS_WAIT_MS = 2500;
 
@@ -230,7 +233,22 @@ export function startPortalReads(
   const db = createAdminClient() as unknown as SupabaseClient;
   const today = dayKey(nowMs);
   // each table once, shared by everything below (student-rows.ts)
-  const rows = startStudentRows(db, clerkId, nowMs);
+  const rows = startStudentRows(
+    db,
+    clerkId,
+    nowMs,
+    own
+      ? (left) =>
+          within(
+            // loaded only when there is one: the exam's grading is large
+            import("@/lib/exams/end-left").then((m) =>
+              m.endLeftExams(clerkId, left, new Date(nowMs))
+            ),
+            END_EXAM_WAIT_MS,
+            false
+          )
+      : undefined
+  );
   let byAccount: AccountReads | undefined;
   let past: Promise<DrawSittings> | undefined;
   // Progress and the Schedule, when a read failed: the page says it didn't load, never "0 of 2 taken"
@@ -373,7 +391,13 @@ export async function loadPortalData(
   // what needs more of the context starts now, alongside the reads above
   const calendarRead = Promise.resolve(ctx.showCalendar ? byAccount.calendar : null);
   // what a teacher or tutor set; a Practice-menu student without one may still have it (below)
-  const taughtWork = plan !== "practice" || ctx.hasTutor ? homeworkReads(db, ctx, nowMs) : null;
+  const taughtWork =
+    plan !== "practice" || ctx.hasTutor
+      ? homeworkReads(db, ctx, nowMs).then(async (read) =>
+          // ending an exam ticks off the tutor's choice of it
+          (await rows.examsEnded) ? homeworkReads(db, ctx, nowMs) : read
+        )
+      : null;
   // the sessions an outside tutor set with them; a Cohort or Private student's are on the calendar
   const ownSessionsRead =
     plan === "practice"
@@ -576,6 +600,7 @@ export async function loadPortalData(
   const homework = setWork && {
     ...setWork,
     failed: bookedUnread || setWork.failed,
+    examOpens: await examOpensAt(ctx.clerkId, rows.sittings, nowMs),
     classes: [...setWork.classes, ...sessionsOf(ownSessions, today)].sort((a, b) => a.at - b.at),
   };
   const dayOf = (at: string) => student.days - between(dayKey(at), today);
