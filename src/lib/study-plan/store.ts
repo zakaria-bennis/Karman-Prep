@@ -20,6 +20,7 @@ import {
   type StoredDay,
 } from "./engine";
 import { readStudyChoice } from "@/lib/portal/study-choice";
+import { countCardsBack } from "@/lib/vocabulary/returns-store";
 import { nextExam } from "@/lib/exams/placement";
 import { currentSkillId, skill72 } from "@/lib/skills/ids72";
 import { notesOf, type NoteRow } from "@/lib/student-memory/store";
@@ -181,7 +182,9 @@ export async function loadStudyPlan(
     const focus = focusOn(today, student, earlier, plan?.focus ?? null);
     let now = stored.find((d) => d.day === today);
     if (!now) {
-      now = { day: today, tasks: buildDay({ day: today, student, history: earlier, focus }) };
+      const cardsBack = await countCardsBack(db, input.clerkId, today);
+      const made = { ...student, cardsBack };
+      now = { day: today, tasks: buildDay({ day: today, student: made, history: earlier, focus }) };
       if (input.own) now.tasks = await keep(db, userId, startedOn, now);
     }
     if (input.own && focus && focus.week !== plan?.focus?.week) {

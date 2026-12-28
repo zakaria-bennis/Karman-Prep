@@ -69,7 +69,7 @@ import { maybeExamName } from "@/lib/exams/placement";
 import { isLocked } from "@/lib/portal/locks";
 import { useBegun } from "./useBegun";
 import { planTaskDoneAction } from "@/lib/study-plan/actions";
-import { deckPack, type DeckPack } from "@/lib/vocabulary/packs";
+import { isPackId } from "@/lib/vocabulary/packs";
 import styles from "./homework.module.css";
 import lib from "./library.module.css";
 import type { Trail } from "./MistakeLog";
@@ -227,8 +227,8 @@ export default function Homework({
     );
   });
   const [cheer, setCheer] = useState(0);
-  /** The pack of flashcards that is open, and the plan's task it does. */
-  const [cards, setCards] = useState<{ pack: DeckPack; id: string; taskId: string } | null>(null);
+  /** The flashcards that are open (packs.ts), and the plan's task it does. */
+  const [cards, setCards] = useState<{ pack: string; id: string; taskId: string } | null>(null);
   const closeCards = () => {
     setCards(null);
     onTrail(null);
@@ -246,10 +246,9 @@ export default function Homework({
     const piece = pieceOf(id);
     const task = piece?.task;
     if (task?.type === "cards") {
-      const pack = deckPack(task.skillId);
-      if (!pack) return;
-      setCards({ pack, id, taskId: task.id });
-      onTrail({ name: pack.label, back: "Today", go: closeCards });
+      if (!isPackId(task.skillId)) return;
+      setCards({ pack: task.skillId, id, taskId: task.id });
+      onTrail({ name: piece?.name ?? "", back: "Today", go: closeCards });
       return window.scrollTo({ top: 0 });
     }
     // its trial, set or review starts over the page
@@ -296,7 +295,7 @@ export default function Homework({
     start(asked);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [asked]);
-  /** The pack's last card came up: it is done, on the account first. */
+  /** The pile is empty: it is done, on the account first. */
   const cardsSeen = async () => {
     if (!cards) return;
     if (real) {

@@ -302,6 +302,16 @@ describe("the plan's flashcards", () => {
     expect(run(2, [a])[1]).toBe(b);
     expect(run(1).filter(Boolean)).toHaveLength(1);
   });
+  it("are the ones that are back once there are ten, in a new pack's place", () => {
+    const first = { day: DAY, tasks: build({ size: 2 }).map((t) => ({ ...t, done: true })) };
+    const second = (cardsBack: number) => {
+      const day = addDayKey(DAY, 1);
+      return build({ size: 2, cardsBack }, [first], day);
+    };
+    expect(second(9).find((t) => t.type === "cards")?.skillId).toBe("transitions-1");
+    expect(second(10).filter((t) => t.type === "cards")).toMatchObject([{ skillId: "back" }]);
+    expect(second(10)).toHaveLength(second(9).length);
+  });
 });
 
 describe("the exam that is due", () => {

@@ -1,8 +1,40 @@
 /*
- * The flashcards (Flashcards.tsx), on the Library's glass (library.module.css). One column, like Quizlet's:
- * the set picker, one big card (a lens on the glass, lit from
- * above, turned over in 3D), then Back, the count and Next. On a computer it fits the screen.
+ * The flashcards (Flashcards.tsx), on the Library's glass (library.module.css). One column: the set picker, the
+ * pile, then Not yet, what is left and Got it. On a computer it fits the screen.
+ *
+ * Color (founder, 2026-12-27: "some color in there tastefully"): each kind of card has its own deep color, the
+ * same by day and by night, with white text on it. All of them are in the list below and nowhere else.
  */
+.stage [data-tone] {
+  --tone-1: #4a5596;
+  --tone-2: #2f3869;
+}
+.stage [data-tone="prefix"] {
+  --tone-1: #24707a;
+  --tone-2: #17474f;
+}
+.stage [data-tone="root"] {
+  --tone-1: #556b38;
+  --tone-2: #364624;
+}
+.stage [data-tone="word"] {
+  --tone-1: #8a5262;
+  --tone-2: #57313d;
+}
+/* a transition turned over: its class */
+.stage [data-tone="continuing"] {
+  --tone-1: #2f6ca3;
+  --tone-2: #1e456b;
+}
+.stage [data-tone="contrast"] {
+  --tone-1: #86508a;
+  --tone-2: #56305f;
+}
+.stage [data-tone="cause"] {
+  --tone-1: #96592f;
+  --tone-2: #60371c;
+}
+
 .page {
   align-content: start;
   /* the card's turned-away face reaches a few pixels past the page in 3D: never a sideways scroll */
@@ -48,6 +80,12 @@
   transition:
     background-color 0.2s var(--out),
     opacity 0.2s var(--out);
+}
+
+.decks small {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
 }
 
 .decks button[aria-pressed="true"] {
@@ -119,54 +157,107 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* the one just done */
 .others button[aria-current] {
-  box-shadow: inset 0 0 0 2px var(--go);
+  background: var(--lens);
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
 }
 
-/* ---- the card ---- */
-.card {
+/* ---- the pile ---- */
+.pile {
+  --lift: 0;
+  --right: 0;
+  --left: 0;
   position: relative;
   display: grid;
   min-height: 340px;
+  /* room for the edges of the two cards under the top one */
+  margin-bottom: 26px;
+  isolation: isolate;
+}
+
+.card,
+.under {
+  grid-area: 1 / 1;
+  min-width: 0;
+  color: #fff;
+  text-align: center;
+}
+
+.card {
+  position: relative;
+  z-index: 3;
+  display: grid;
   padding: 0;
   perspective: 1600px;
-  text-align: center;
-  /* a sideways swipe changes the card; scrolling and pinch zoom stay the browser's (and a quick second
-     tap turns the card back rather than zooming) */
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  /* a sideways swipe answers the card; scrolling and pinch zoom stay the browser's */
   touch-action: pan-y pinch-zoom;
-  animation: arrive 0.32s var(--out) both;
+  transition: transform 0.42s cubic-bezier(0.3, 1.35, 0.5, 1);
 }
 
-.card[data-from="back"] {
-  animation-name: arrive-back;
+.card[data-drag] {
+  cursor: grabbing;
+  transition: none;
 }
 
-@keyframes arrive {
+.pile .card:not(.gone) {
+  animation: rise 0.32s var(--out);
+}
+
+@keyframes rise {
   from {
-    opacity: 0;
-    transform: translateX(28px);
+    transform: translateY(14px) scale(0.955);
   }
 }
 
-@keyframes arrive-back {
-  from {
-    opacity: 0;
-    transform: translateX(-28px);
-  }
-}
-
-.face {
-  grid-area: 1 / 1;
+.under {
+  z-index: 2;
   display: grid;
   place-items: center;
   padding: 32px 28px;
   border-radius: 22px;
-  background:
-    linear-gradient(to bottom, rgb(255 255 255 / 0.14), rgb(255 255 255 / 0) 55%), var(--lens);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.32),
-    inset 0 0 0 1px var(--lens-edge),
-    0 18px 36px -20px rgb(24 28 58 / 0.55);
+  background: linear-gradient(168deg, var(--tone-1), var(--tone-2));
+  filter: brightness(0.82);
+  transform-origin: 50% 100%;
+  transform: translateY(calc(14px * (1 - var(--lift)))) scale(calc(0.955 + 0.045 * var(--lift)));
+  transition: transform 0.36s var(--out);
+}
+
+.under[data-at="2"] {
+  z-index: 1;
+  filter: brightness(0.66);
+  transform: translateY(calc(26px - 12px * var(--lift))) scale(calc(0.91 + 0.045 * var(--lift)));
+}
+
+/* its words come up as the card over it leaves */
+.under > * {
+  opacity: var(--lift);
+}
+
+.card[data-away],
+.under[data-away] {
+  visibility: hidden;
+}
+
+.gone {
+  z-index: 20;
+  pointer-events: none;
+  transition: none;
+}
+
+.face {
+  grid-area: 1 / 1;
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  padding: 32px 28px;
+  border-radius: 22px;
+  background: linear-gradient(168deg, var(--tone-1), var(--tone-2));
+  box-shadow: 0 18px 36px -20px rgb(24 28 58 / 0.55);
   -webkit-backface-visibility: hidden;
   backface-visibility: hidden;
   transition: transform 0.55s cubic-bezier(0.3, 1.2, 0.45, 1);
@@ -184,32 +275,93 @@
   transform: rotateY(0deg);
 }
 
-/* reduced motion: no turn and no slide, the faces swap in place softly */
-.card[data-still] {
-  animation-name: fade;
+/* which answer letting go gives */
+.tag {
+  position: absolute;
+  top: 20px;
+  z-index: 1;
+  padding: 8px 16px;
+  border-radius: 20px;
+  background: rgb(0 0 0 / 0.42);
+  font-size: 18px;
+  font-weight: 750;
+  pointer-events: none;
 }
 
-@keyframes fade {
-  from {
-    opacity: 0;
-  }
+.tagGot {
+  left: 20px;
+  opacity: var(--right);
 }
 
-.card[data-still] .face {
+.tagNot {
+  right: 20px;
+  opacity: var(--left);
+}
+
+/* reduced motion: no turn and no flight, the faces swap in place softly */
+.pile[data-still] :is(.card, .under) {
+  animation: none;
+  transition: none;
+}
+
+:is(.pile, .card)[data-still] .face {
   transform: none;
   transition: opacity 0.2s ease;
 }
 
-.card[data-still] .back {
+:is(.pile, .card)[data-still] .back {
   opacity: 0;
 }
 
-.card[data-still][data-flipped] .face {
+:is(.pile[data-still] .card, .card[data-still])[data-flipped] .face {
   opacity: 0;
 }
 
-.card[data-still][data-flipped] .back {
+:is(.pile[data-still] .card, .card[data-still])[data-flipped] .back {
   opacity: 1;
+}
+
+/* a line over the word: back today, or the class already chosen */
+.note {
+  position: absolute;
+  top: 24px;
+  left: 0;
+  right: 0;
+  font-size: 17px;
+  font-weight: 650;
+}
+
+/* ---- the cards that will be back, at a pack's end ---- */
+.soon {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+}
+
+.soon p {
+  font-size: 18px;
+  font-weight: 650;
+}
+
+.soon ul {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  max-width: 620px;
+}
+
+.soon li {
+  padding: 8px 16px;
+  border-radius: 20px;
+  background: var(--hover);
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.soon li[data-more] {
+  padding-inline: 4px;
+  background: none;
 }
 
 .card p {
@@ -243,7 +395,7 @@
 .cue {
   font-size: 24px;
   font-weight: 800;
-  color: var(--ok);
+  color: #fff;
 }
 
 .meaning {
@@ -266,12 +418,12 @@
 .type span {
   padding: 8px 18px;
   border-radius: 22px;
-  box-shadow: inset 0 0 0 1px var(--lens-edge);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.3);
   font-weight: 600;
 }
 
 .type b {
-  background: var(--hover);
+  background: rgb(255 255 255 / 0.18);
   font-weight: 750;
 }
 
@@ -279,7 +431,6 @@
   font-size: 18px;
   font-weight: 500;
   line-height: 1.45;
-  opacity: 0.85;
   text-wrap: pretty;
 }
 
@@ -299,7 +450,7 @@
 .quiet {
   font-size: 14px;
   font-weight: 600;
-  opacity: 0.65;
+  opacity: 0.88;
 }
 
 /* a word's parts: one row each, the kind small on the left */
@@ -320,13 +471,13 @@
   gap: 10px;
   padding: 8px 12px;
   border-radius: 12px;
-  background: var(--hover);
+  background: rgb(255 255 255 / 0.12);
 }
 
 .parts small {
   font-size: 13px;
   font-weight: 650;
-  opacity: 0.7;
+  opacity: 0.88;
 }
 
 .parts b {
@@ -336,15 +487,14 @@
 
 .parts span {
   font-weight: 500;
-  opacity: 0.85;
 }
 
 .parts li[data-none] span {
   grid-column: 2 / -1;
-  opacity: 0.55;
+  opacity: 0.85;
 }
 
-/* ---- Back, the count, Next ---- */
+/* ---- Not yet, what is left, Got it ---- */
 .nav {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
@@ -397,12 +547,48 @@
   stroke-linejoin: round;
 }
 
-.step:disabled {
-  cursor: default;
-  opacity: 0.4;
+.step[data-hidden] {
+  visibility: hidden;
 }
 
-/* the portal clears every button's fill (shell.module.css); Next takes the one green back */
+/* letting the card go now presses this one */
+.step[data-lit] {
+  background: var(--lens) !important;
+  transform: scale(1.05);
+}
+
+.step {
+  transition: transform 0.2s var(--out);
+}
+
+.mid {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.undo {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 22px;
+}
+
+.undo svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.undo:disabled {
+  cursor: default;
+  opacity: 0.35;
+}
+
+/* the portal clears every button's fill (shell.module.css); the way on takes the one yellow back */
 .page .forward {
   background: var(--go) !important;
   color: var(--on-go);
@@ -416,13 +602,13 @@
     align-content: stretch;
   }
 
-  .card {
+  .pile {
     min-height: 0;
   }
 }
 
 @media (max-width: 959px), (hover: none) {
-  .card {
+  .pile {
     min-height: 380px;
   }
 }
@@ -444,8 +630,12 @@
     font-size: 14px;
   }
 
-  .card {
+  .pile {
     min-height: 320px;
+  }
+
+  .count {
+    min-width: 0;
   }
 
   .face {
@@ -469,24 +659,21 @@
   }
 }
 
-/* the narrowest phones: the arrows alone say Back and Next */
+/* the narrowest phones */
 @media (max-width: 360px) {
-  .step:not(.again) span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
+  .step {
+    padding: 0 10px;
+    font-size: 15px !important;
   }
 
-  .step:not(.again) {
-    width: 54px;
-    padding: 0;
+  .step svg {
+    display: none;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .decks button {
+  .decks button,
+  .step {
     transition: none;
   }
 }
