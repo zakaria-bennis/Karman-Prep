@@ -21,9 +21,10 @@ import { loadCachedDailyBank } from "./daily-ten-cache";
 import type { Section } from "./forms";
 import { assertQuestionsLeft } from "./plan-gate";
 import { masteryBySkill } from "./mastery-by-skill";
-import { answeredInRuns, findRunByKey, insertRun, loadResponses } from "./run-store";
+import { answeredInRuns, findRunByKey, insertRunOnce, loadResponses } from "./run-store";
 import type { RunForm, RunRecord, RunView } from "./run-types";
 import { loadReviewPool, pickReviews } from "@/lib/play/server/reviews";
+import type { Allowed } from "@/lib/play/server/student-id";
 import { variantGroup } from "./variant-family";
 import { REVIEWS_MAX, withReviews } from "@/lib/play/reviews";
 import { buildView } from "./run-view";
@@ -36,8 +37,8 @@ async function view(run: RunRecord): Promise<RunView> {
 const early = <T>(read: Promise<T>): Promise<T> => (read.catch(() => undefined), read);
 
 /** Today's Daily 10: the same ten all day (saved), kept for the streak once finished. */
-export async function openDailyTen(clerkId: string): Promise<RunView> {
-  return (await openDailyTenRun(clerkId)).view;
+export async function openDailyTen(clerkId: string, allowed?: Allowed): Promise<RunView> {
+  return (await openDailyTenRun(clerkId, undefined, allowed)).view;
 }
 
 /** Today's Daily 10 as `openDailyTen` gives it, with its saved run, so a caller that needs the run
@@ -47,14 +48,15 @@ export async function openDailyTenRun(
   /** The student's answer reads, when the caller reads them too (startAnswerReads): read once.
    *  Without them they start only once no ten is saved for today (data audit review, 2026-12-04:
    *  every revisit read every answer for nothing). */
-  reads?: AnswerReads
+  reads?: AnswerReads,
+  allowed?: Allowed
 ): Promise<{ view: RunView; run: RunRecord }> {
   const now = new Date();
   const day = dailyTenDay(now);
   const runKey = `daily-ten:${day}`;
   // a new day's ten needs the plan, the levels and the answers: read beside today's saved run
   // (speed pass, 2026-12-03); the saved run still wins, and the plan's limit is met only after it
-  const savedRead = findRunByKey(clerkId, runKey);
+  const savedRead = early(findRunByKey(clerkId, runKey));
   const accessRead = early(assertQuestionsLeft(clerkId));
   // the levels the old flows saved, and every answer: a portal student's practice reaches the
   // ranking only through their answers (answer-states.ts)
@@ -91,6 +93,7 @@ export async function openDailyTenRun(
       historyRead,
     ])
   );
+  await allowed;
   const saved = await savedRead;
   if (saved) return { view: await view(saved), run: saved };
   const access = await accessRead;
@@ -224,7 +227,7 @@ export async function openDailyTenRun(
       },
     ],
   };
-  const run = await insertRun({
+  const { run, made } = await insertRunOnce({
     studentId: clerkId,
     kind: "daily-ten",
     runKey,
@@ -234,5 +237,6 @@ export async function openDailyTenRun(
     sequence: ids,
     items: [...bank.items, ...reviews.map((r) => r.item)],
   });
-  return { view: await view(run), run };
+  // a ten made now has no answers yet; one another tab made a moment ago may
+  return { view: made ? buildView(run, []) : await view(run), run };
 }
