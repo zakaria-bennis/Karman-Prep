@@ -170,8 +170,10 @@ export async function connectLive(
   };
   /** When the student last wrote to the tutor after hours: the assistant is writing back. */
   let assistantSince = 0;
-  /** The newest message of each private chat when it was last fetched. */
+  /** Where each private chat stood when it was last fetched: its newest message, and how many are unread. The count
+   *  tells of a message let through after a review: it is older than the newest one, which stays the same. */
   const stamps = new Map<string, string>();
+  const stampOf = (e?: ThreadEntry) => (e ? `${e.lastMessageAt} ${e.unreadCount}` : "");
   /** Class messages already counted, so a new one from someone else adds to the unread mark. */
   const seen = new Set<string>();
   const unread: Record<string, number> = {};
@@ -356,9 +358,9 @@ export async function connectLive(
     begun = true;
     const seenNow = threads.find((t) => t.id === openId);
     if (seenNow?.peerId) {
-      // only when something new was written: one held for review stays unread, and would be told on every read
+      // only when something new came: one the server leaves unread would be told on every read
       const entry = entries.find((e) => e.otherClerkId === seenNow.peerId);
-      readNow = !!entry?.unreadCount && stamps.get(seenNow.id) !== entry.lastMessageAt;
+      readNow = !!entry?.unreadCount && stamps.get(seenNow.id) !== stampOf(entry);
     }
     if (seenNow && readNow && !stopped && !gone()) remote.read(seenNow);
 
@@ -369,7 +371,7 @@ export async function connectLive(
         // "Loading" (a Private student has no other chat to go to)
         .filter((t) => t.peerId && (t.loaded || t.id === openId))
         .filter((t) => {
-          const stamp = entries.find((e) => e.otherClerkId === t.peerId)?.lastMessageAt ?? "";
+          const stamp = stampOf(entries.find((e) => e.otherClerkId === t.peerId));
           const changed = stamps.get(t.id) !== stamp;
           stamps.set(t.id, stamp);
           return changed || t.id === openId;

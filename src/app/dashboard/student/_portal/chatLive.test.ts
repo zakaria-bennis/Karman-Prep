@@ -409,6 +409,7 @@ describe("what is written while a chat is open", () => {
     const told: string[] = [];
     let n = 1;
     let unreadCount = 0;
+    let newest = 1;
     vi.stubGlobal(
       "fetch",
       vi.fn(async (url: string) => {
@@ -438,7 +439,7 @@ describe("what is written while a chat is open", () => {
                 otherClerkId: "user_ana",
                 displayName: "Ana D.",
                 lastMessagePreview: "Hello",
-                lastMessageAt: `2026-12-20T10:0${n}:00Z`,
+                lastMessageAt: `2026-12-20T10:0${newest}:00Z`,
                 unreadCount,
               },
             ],
@@ -455,8 +456,14 @@ describe("what is written while a chat is open", () => {
       told,
       leave,
       poll,
+      /** A message held for review is let through: older than the newest one. */
+      letThrough: () => {
+        unreadCount += 1;
+        return poll();
+      },
       write: () => {
         n += 1;
+        newest += 1;
         unreadCount += 1;
         return poll();
       },
@@ -482,6 +489,17 @@ describe("what is written while a chat is open", () => {
     expect(told).toEqual([url]);
     await write();
     expect(told).toEqual([url, url]);
+    end();
+  });
+
+  it("a private chat: one let through after a newer one is marked read too, once", async () => {
+    const { told, letThrough, poll, end } = await open("dm-user_ana");
+    await poll();
+    expect(told).toEqual([]);
+    await letThrough();
+    expect(told).toEqual(["/api/chat/dm/read"]);
+    await poll();
+    expect(told).toEqual(["/api/chat/dm/read"]);
     end();
   });
 
