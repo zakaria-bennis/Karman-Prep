@@ -49,7 +49,7 @@ export const PRO_CARD_LINE = `Up to +${PRO_MAX_GAIN} points, or ${PRO_FREE} of P
 export const PRO_STEPS = [
   {
     title: "Send the starting score",
-    text: `Upload an official SAT score report from the last ${GUARANTEE.baselineMonths} months in the portal. The guarantee runs for ${G.windowDays} days, and the day you upload it is day 1.`,
+    text: `Upload an official SAT score report from the last ${GUARANTEE.baselineMonths} months in the portal. The guarantee runs for ${G.windowDays} days, and day 1 is the day we accept it, usually the day you upload it.`,
   },
   {
     title: "Stay on Pro",

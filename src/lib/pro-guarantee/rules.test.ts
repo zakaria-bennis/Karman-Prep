@@ -52,6 +52,12 @@ describe("the Pro targets", () => {
     expect(proGuaranteedGain(PRO_NO_TARGET_FROM - 10)).toBe(PRO_GUARANTEE.bands[1].gain);
   });
 
+  it("begin on the same day in the steps and in the Terms", () => {
+    // a report we could not read starts the days when an admin accepts it (store.ts lockStartFromReport)
+    expect(PRO_REQUIREMENTS[0]).toContain("the day we accept it");
+    expect(PRO_TERMS.content).toContain("beginning the day we accept that report");
+  });
+
   it("stay below the Cohort's at every starting score", () => {
     for (let s = 400; s < GUARANTEE.noGuaranteeFrom; s += 10) {
       const pro = proGuaranteedGain(s);
@@ -207,6 +213,6 @@ describe("the words", () => {
   });
 
   it("say what the days are before saying when they start", () => {
-    expect(PRO_REQUIREMENTS[0]).toMatch(/runs for 90 days, and the day you upload it is day 1/);
+    expect(PRO_REQUIREMENTS[0]).toMatch(/runs for 90 days, and day 1 is the day we accept it/);
   });
 });
