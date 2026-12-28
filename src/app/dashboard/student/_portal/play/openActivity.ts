@@ -124,10 +124,11 @@ export async function openActivity(
   }
 }
 
-/** Try again on a time trial that failed on screen (its submit did not get through): the same round as
- *  the server has it, finished when the submit had arrived after all, never a new one in its place. Its
- *  clock keeps its first start, also when the server never heard of it (PlayLayer beginOnServer). */
-export async function reopenTrial(
+/** Try again on a time trial or a review that failed on screen (what it sent did not get through): the
+ *  same run as the server has it, finished when that had arrived after all, never a new one in its place.
+ *  A trial's clock keeps its first start, also when the server never heard of it (PlayLayer
+ *  beginOnServer). */
+export async function reopenRun(
   played: Extract<Opened, { kind: "run" }>,
   request: PlayRequest
 ): Opening {

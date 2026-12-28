@@ -29,6 +29,13 @@ export const minutesOf = (w: Work) =>
 export const DAILY_MINUTES = 13;
 export const CHALLENGE_MINUTES = 4;
 
+/** Free's questions are used up and this piece asks some. */
+export const asksOut = (w: Work, out: boolean) =>
+  out && ["set", "review", "trial"].includes(w.task?.type ?? "");
+/** Still to do, but the student's plan does not open it: listed with its way on, never counted as left. */
+export const held = (w: Work, out: boolean) =>
+  w.state !== "done" && (!!w.task?.locked || asksOut(w, out));
+
 export function tasksLeft({
   dailyDone,
   challengeDone,
@@ -45,14 +52,13 @@ export function tasksLeft({
   /** False on the design page, where every piece starts. */
   real?: boolean;
 }): Task[] {
-  const asks = (w: Work) => ["set", "review", "trial"].includes(w.task?.type ?? "");
   const starts = (w: Work) => !real || !!(w.task || w.review || w.href);
   return [
     ...(challengeDone ? [] : [{ id: CHALLENGE, name: "Challenge", minutes: CHALLENGE_MINUTES }]),
     ...(dailyDone || out ? [] : [{ id: DAILY, name: "Daily 10", minutes: DAILY_MINUTES }]),
     ...work
       .filter((w) => w.state === "todo" || w.state === "missing")
-      .filter((w) => starts(w) && !w.task?.locked && !(out && asks(w)))
+      .filter((w) => starts(w) && !held(w, out))
       .map((w) => ({ id: w.id, name: w.name, minutes: minutesOf(w) })),
   ];
 }

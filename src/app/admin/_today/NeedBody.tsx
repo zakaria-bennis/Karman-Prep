@@ -558,7 +558,9 @@ function ChatBody({ need, onGone }: { need: Of<"chat">; onGone: Done }) {
   const it = { kind: need.from, id: need.messageId };
   return (
     <>
-      <p className={op.quote}>{need.said || "No words, only a picture."}</p>
+      <p className={op.quote} style={{ whiteSpace: "pre-line" }}>
+        {need.said || "No words, only a picture."}
+      </p>
       {need.why && <Facts facts={[["Held because", need.why]]} />}
       <div className={op.buttons}>
         <button

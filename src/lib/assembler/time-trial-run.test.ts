@@ -49,10 +49,7 @@ vi.mock("@/lib/play/server/pool72", () => ({
   skills72Of: m.skills72Of,
 }));
 vi.mock("@/lib/play/server/run-result", () => ({ changeRunResult: m.changeRunResult }));
-vi.mock("./plan-gate", async () => {
-  class PlanLimitError extends Error {}
-  return { PlanLimitError, loadQuizAccess: m.loadQuizAccess };
-});
+vi.mock("./plan-gate", () => ({ loadQuizAccess: m.loadQuizAccess }));
 // The view is the run machinery's own (tested with it); here it echoes the record.
 vi.mock("./run-view", async (actual) => ({
   ...(await actual<typeof import("./run-view")>()),
@@ -92,7 +89,7 @@ vi.mock("@/lib/supabase/server", () => ({
 }));
 
 import { CATALOG_SKILLS } from "@/data/curriculum/skill-catalog";
-import { PlanLimitError } from "./plan-gate";
+import { PlanLimitError } from "./plan-limit";
 import { TRIAL_GRACE_MS } from "@/lib/student/time-trial";
 import {
   abandonStaleTrial,

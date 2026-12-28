@@ -32,6 +32,7 @@ import { scopesBefore } from "../scopes-before";
 import { SKILLS72, skill72, type Section72 } from "@/lib/skills/ids72";
 import type { PlayScope } from "../types";
 import { loadLevels72 } from "./levels72";
+import type { Allowed } from "./student-id";
 import { pool72, skills72Of } from "./pool72";
 import { ENDLESS_POOL, endlessShare } from "./endless-share";
 import { makeMath } from "./generated";
@@ -63,10 +64,6 @@ type WithNext = (
   responses: RunResponse[],
   history: Map<string, string>
 ) => Promise<RunRecord>;
-
-/** What may still refuse the student (their role, their pace), asked beside the start's own reads. It is
- *  waited for before anything is written or shown. */
-export type Allowed = Promise<unknown>;
 
 /** Skills a scope draws from. */
 export function skillsOf(scope: PlayScope) {

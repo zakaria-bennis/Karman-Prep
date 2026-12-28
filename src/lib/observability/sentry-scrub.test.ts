@@ -92,6 +92,8 @@ describe("addresses that are themselves a key", () => {
   const PATHS = [
     `/join/student/${SECRET}`,
     `/join/parent/${SECRET}`,
+    `/join/pay/${SECRET}`,
+    `/api/lessons/film/${SECRET}`,
     `/api/calendar/feed/${SECRET}.ics`,
   ];
 

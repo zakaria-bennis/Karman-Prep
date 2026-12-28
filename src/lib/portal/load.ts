@@ -12,8 +12,6 @@ import { showsCalendar } from "@/lib/student/plan-gate";
 import { loadCalendar } from "@/components/student-portal/calendar/load";
 import { challengeDayKey } from "@/lib/daily-challenge/selection";
 import { DAILY_TENS_MOST, daysOfDailyTens, doneToday } from "@/lib/student/daily-ten";
-import { predictedFromRange } from "@/lib/student/progress";
-import { mendedOf } from "@/lib/exams/held";
 import type { ExamResult } from "@/lib/exams/result";
 import { scoredResult } from "@/lib/exams/scored-result";
 import {
@@ -39,7 +37,7 @@ import type { PortalData, SittingsRead, Unread } from "./data";
 import { portalPlanOf } from "./plan";
 import { loadEntry } from "@/lib/score-reports/entry";
 import { daysOfExams, loadProGuarantee } from "@/lib/pro-guarantee/store";
-import { keptDaysOf } from "@/lib/student/kept-days";
+import { examTakenAt, keptDaysOf } from "@/lib/student/kept-days";
 import { FREE_DAY_SHOWN, dayKey, freeDayOf } from "@/lib/student/streak";
 import { ownSessionsOfStudent } from "@/lib/tutor-portal/own-sessions";
 import { homeworkOf, homeworkReads, sessionsOf, workshopOf } from "./homework";
@@ -48,13 +46,15 @@ import { loadStudyPlan, planSince } from "@/lib/study-plan/store";
 import { lessonProgressOf } from "@/lib/lessons/progress";
 import { planExams } from "@/lib/study-plan/student";
 import { readSittings, type DrawSittings } from "./mistakes";
+import { countsOf } from "./challenge-counts";
 import { loadRewards } from "./rewards";
 import { owesCoins, payUnpaidRunCoins } from "@/lib/play/server/unpaid-coins";
 import { generatedAdminView, type GeneratedAdminView } from "@/lib/generator/admin";
 import { orNone, quiet, rows as rowsOf } from "./safe-reads";
 import { finishedRuns, startStudentRows, type StudentRows } from "./student-rows";
 import { loadSchedule } from "./schedule";
-import { between, buildStudent, type ProgressInput } from "./progress";
+import { scoredExams } from "./predicted";
+import { between, buildStudent } from "./progress";
 import { challengeCounted, challengeDaysCentral, examAnswersCounted } from "./progress-counted";
 import { bridgedLevel, bridgedQuestions } from "./skill-bridge";
 import { readStored72Read } from "@/lib/play/server/levels72";
@@ -76,9 +76,6 @@ const ID_OF = new Map(SKILLS72.map((s) => [s.name, s.id]));
  *  reached); today's count is read from the levels shown (`proficientNow`). */
 const proficientOf = (levels: ReadonlyMap<string, SkillLevel>) =>
   SKILLS72.filter((s) => bridgedLevel(s.id, levels) === TOP_LEVEL).length;
-
-/** The runs whose saved result holds a predicted score. */
-const SCORED_KINDS = ["full-test", "diagnostic"];
 
 /** How long the page waits for a run's unpaid coins to be banked before it reads the balance. */
 export const PAY_WAIT_MS = 1500;
@@ -186,7 +183,7 @@ async function keptDays(rows: StudentRows): Promise<string[] | null> {
       runs: finishedRuns(runs),
       challenges,
       times: [
-        ...exams.map((x) => x.completed_at),
+        ...exams.map(examTakenAt),
         ...practice.map((s) => s.completed_at),
         ...account.lesson_progress.map((l) => l.done_at),
       ],
@@ -229,7 +226,7 @@ export function startPortalReads(
   const rows = startStudentRows(db, clerkId, nowMs);
   let byAccount: AccountReads | undefined;
   let past: Promise<DrawSittings> | undefined;
-  // a Progress read that failed: the page says it didn't load, never "0 of 2 taken"
+  // Progress and the Schedule, when a read failed: the page says it didn't load, never "0 of 2 taken"
   const unread = new Set<Unread>();
   const lost = () => unread.add("progress");
   const listed = <T>(read: Promise<T[]>, what: string) => orNone(read, [], what, lost);
@@ -261,7 +258,13 @@ export function startPortalReads(
     ),
     stored: quiet(loadStoredLevels(clerkId, nowMs)),
     // the skills' levels the skill set and Daily 10 rules saved (src/lib/play/mastery.ts)
-    saved72: quiet(readStored72Read(clerkId)),
+    saved72: quiet(
+      readStored72Read(clerkId).then((saved) => {
+        // worked out from answers alone, a level can read higher than the one kept: nothing is unlocked on it
+        if (!saved) lost();
+        return saved;
+      })
+    ),
     // Today only marks the Daily 10 done or not: none when they could not be read (`runs` tells it)
     daily: dailyDays(rows).catch(() => []),
     runs: listed(rows.runs.then(finishedRuns), "quizzes"),
@@ -369,7 +372,12 @@ export async function loadPortalData(
       : Promise.resolve([]);
   const scheduleRead =
     plan === "private"
-      ? quiet(calendarRead.then((calendar) => loadSchedule(db, ctx, calendar, nowMs)))
+      ? orNone(
+          calendarRead.then((calendar) => loadSchedule(db, ctx, calendar, nowMs)),
+          null,
+          "the schedule",
+          () => early.unread.add("schedule")
+        )
       : null;
   // a taught plan's way in: the score report, or the placement exam. Once the Cohort or Private plan
   // has ended, the report that claims the guarantee still goes in while the claim window is open
@@ -460,51 +468,14 @@ export async function loadPortalData(
     ])
   );
 
-  // A diagnostic taken as a quiz run also writes a diagnostic_results row at the same moment; keep only
-  // the run, which has the real section scores (the old row has only a score range).
-  const diagnosticRuns = new Set(
-    runs.filter((r) => r.kind === "diagnostic").map((r) => Date.parse(r.completed_at))
-  );
   const examCounted = examAnswersCounted(examAnswers, examSittings);
-  const exams: ProgressInput["exams"][number][] = [
-    ...runs
-      .filter((r) => SCORED_KINDS.includes(r.kind) && r.predicted)
-      .map((r) => ({
-        at: r.completed_at,
-        total: r.predicted!.total,
-        rw: r.predicted!.reading,
-        math: r.predicted!.math,
-        right: r.right ?? undefined,
-        asked: r.total ?? undefined,
-      })),
-    // a result missing a section reads as not yet scored, never a failed page (scored-result.ts)
-    ...examSittings.flatMap((x) => {
-      // a sitting whose answers are read counts them one by one (examCounted), not as a total
-      const own = examCounted.answered.has(x.id);
-      const r = scoredResult(x.result, { form: x.form, at: x.completed_at, where: "portal" });
-      return r
-        ? [
-            {
-              at: x.completed_at,
-              total: r.total,
-              rw: r.reading.score,
-              math: r.math.score,
-              ...(own ? {} : { right: r.reading.right + r.math.right }),
-              ...(own ? {} : { asked: r.reading.scored + r.math.scored }),
-              form: x.form,
-              mended: mendedOf(r.held),
-            },
-          ]
-        : [];
-    }),
-    ...(account?.diagnostic_results ?? [])
-      .filter((d) => !diagnosticRuns.has(Date.parse(d.taken_at)))
-      .map((d) => ({
-        at: d.taken_at,
-        total: predictedFromRange(d.score_range_low, d.score_range_high),
-      })),
-  ];
+  const exams = scoredExams(
+    { runs, sittings: examSittings, diagnostics: account?.diagnostic_results ?? [] },
+    examCounted.answered
+  );
   const kept = await early.kept;
+  // the ones still open too: what the characters' challenges count is counted as it is answered
+  const allRuns = await rows.runs.catch(() => []);
   const student = buildStudent({
     nowMs,
     kept: kept ?? [],
@@ -586,8 +557,12 @@ export async function loadPortalData(
       entryRead,
       byAccount.proGuarantee,
     ]);
+  // a class or session that could not be read is missing from the page, which then says so
+  const bookedUnread =
+    plan !== "practice" && ctx.showCalendar && (!calendar || calendar.unread.booked);
   const homework = setWork && {
     ...setWork,
+    failed: bookedUnread || setWork.failed,
     classes: [...setWork.classes, ...sessionsOf(ownSessions, today)].sort((a, b) => a.at - b.at),
   };
   const dayOf = (at: string) => student.days - between(dayKey(at), today);
@@ -645,6 +620,7 @@ export async function loadPortalData(
     freeDay: kept && !settings?.prefs?.[FREE_DAY_SHOWN] ? freeDayOf(kept, today) : null,
     schedule,
     rewards,
+    challenges: countsOf(allRuns, runAnswers, rewards.multiplier.held),
     generatedAdmin,
     reinforce: lastReinforce(examSittings),
     entry,
@@ -660,12 +636,12 @@ export async function loadPortalData(
 
 /** The parts whose read failed, for the screens to say so (absent when all were read). */
 function unreadOf(
-  progress: ReadonlySet<Unread>,
+  told: ReadonlySet<Unread>,
   mistakes: boolean,
   rewards: boolean | undefined,
   homework: boolean | undefined
 ): { unread?: Unread[] } {
-  const all: Unread[] = [...progress];
+  const all: Unread[] = [...told];
   if (mistakes) all.push("mistakes");
   if (rewards) all.push("rewards");
   if (homework) all.push("homework");

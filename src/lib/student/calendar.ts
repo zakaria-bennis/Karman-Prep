@@ -47,7 +47,8 @@ export interface Workshop {
   end: string;
   teacher: Teacher | null;
   joinUrl: string | null;
-  saved: boolean;
+  /** Whether their spot is kept; null when that could not be read. */
+  saved: boolean | null;
 }
 
 /** Join opens this many minutes before a session starts, and stays until it ends. */

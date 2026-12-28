@@ -85,7 +85,7 @@ parent, tutor, school and admin portals; Stripe checkout.
 
 Pro and Free land on **Today**, their study plan (founder, 2026-12-22; `src/lib/study-plan/`): the one
 Daily 10, the Challenge and two or three plan tasks, five things a day at most, up to eight when work
-carries over. Every other day one of them is a pack of flashcards. Each day's list is rebuilt from what the student did and missed. The Daily 10 and the
+carries over. Every other day one of them is a pack of flashcards, or the cards that are back once there are ten: a card answered Not yet returns 2, 5 and 12 days later. Each day's list is rebuilt from what the student did and missed. The Daily 10 and the
 full-length exam that is due never drop, because the Pro guarantee counts them. On Free the plan's tasks
 are open for its first three days.
 
@@ -136,6 +136,16 @@ Existing portal data plumbing is kept; redesign replaces the look and flows.
     stands in solid letters, and the water ripples under the pointer (founder, 2026-12-24;
     `src/lib/valley/lake/`): ice on the banks only, growing out of their snow, and small broken
     pieces in the middle. Whatever is added to the valley is painted by the valley's own light.
+    The Research page is a museum the visitor walks through (founder, 2026-12-24: photorealistic,
+    "very easy to scroll", and there so that people "actually read the research"): a round hall without
+    an end, "highly ornate, patterned, and beautiful": ivory damask, pale carved oak and gold in light
+    mode, deep teal damask and walnut in dark mode. Its light is worked out once (`scripts/dev/museum/`)
+    and drawn live (`src/lib/gallery/`). Beside each study stands a sculpture (`src/lib/gallery/works/`), asleep
+    as cold stone until the visitor comes: gold light climbs it, then it moves. It shows the idea, not the
+    numbers, and the words never name it. Scrolling stays free: a sculpture slows it a little and nothing
+    ever holds it.
+    The logo goes back to the page the visitor came from. Its words are ordinary text, and the page
+    reads without the hall.
     The guided forms (the sign-up questions, the reserve welcome) fly the same valley
     one answer at a time (founder, 2026-12-19: no break from the home page). The home
     page opens on the logo falling over the valley and flying to the menu while the

@@ -57,6 +57,7 @@ vi.mock("@/lib/integrations/stripe/installment-schedule", () => ({
   scheduleCohortInstallments: m.schedule,
 }));
 vi.mock("@/lib/billing/stripe-events", () => m.billing);
+vi.mock("@/lib/billing/year-plan", () => ({ endYearPlan: async () => {} }));
 vi.mock("@/lib/billing/two-pro", () => ({ alertSecondPro: m.secondPro }));
 vi.mock("@/lib/billing/installments-ended", () => ({ onInstallmentsChange: m.installments }));
 vi.mock("@/lib/checkout/package-rules", () => ({
@@ -692,7 +693,6 @@ describe("review of PR 406 (2026-12-17)", () => {
     expect(m.billing.alertCheckoutSale).toHaveBeenCalledTimes(1);
   });
 });
-
 it("refuses every event while the signing secret is not set", async () => {
   vi.stubEnv("STRIPE_WEBHOOK_SECRET", "");
   expect((await POST(request())).status).toBe(400);

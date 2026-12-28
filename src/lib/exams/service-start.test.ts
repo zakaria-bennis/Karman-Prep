@@ -74,7 +74,15 @@ beforeEach(() => {
   });
   store.loadForm.mockResolvedValue({ form: E(1), level: "standard", items: whole() });
   store.formBuiltAt.mockResolvedValue("2026-12-06T10:00:00Z");
-  store.insertSitting.mockResolvedValue("sitting-1");
+  store.insertSitting.mockImplementation(async (made) => ({
+    id: "sitting-1",
+    studentId: made.studentId,
+    form: made.form,
+    plan: made.plan,
+    completedAt: null,
+    result: null,
+  }));
+  questions.loadExamQuestions.mockResolvedValue(new Map());
   store.findSitting.mockResolvedValue(null);
   questions.unservableIds.mockResolvedValue([]);
 });
@@ -114,7 +122,8 @@ describe("starting an exam", () => {
   });
 
   it("starts a whole exam with every question live, once", async () => {
-    await start().catch(() => undefined);
+    const { view } = await start();
+    expect(view).toMatchObject({ stage: "module", sittingId: "sitting-1", module: { key: "rw1" } });
     expect(store.insertSitting).toHaveBeenCalledTimes(1);
     expect(store.insertSitting.mock.calls[0][0].testSwitch).toBe(false);
     expect(store.deleteSitting).not.toHaveBeenCalled();

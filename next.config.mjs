@@ -214,6 +214,13 @@ const nextConfig = {
         destination: "/dashboard/student?page=library",
         permanent: false,
       },
+      // and so are their single lessons, which were never written: each page only said "coming soon",
+      // beside a button that marked it mastered (their page is still in src/app/learn/[subject])
+      {
+        source: "/learn/:subject(math|reading)/:nodeId",
+        destination: "/dashboard/student?page=library",
+        permanent: false,
+      },
       { source: "/free-diagnostic", destination: "/auth/sign-up", permanent: false },
       { source: "/diagnostic", destination: "/learn/diagnostic", permanent: true },
       { source: "/blog", destination: "/", permanent: true },

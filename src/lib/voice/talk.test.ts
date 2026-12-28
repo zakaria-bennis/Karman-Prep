@@ -10,12 +10,30 @@ type Row = {
   seconds: number;
   reply: string | null;
 };
-const m = vi.hoisted(() => ({ plan: "pro", rows: [] as unknown[], down: false, on: true }));
+const m = vi.hoisted(() => ({
+  plan: "pro",
+  rows: [] as unknown[],
+  tried: [] as string[],
+  down: false,
+  on: true,
+}));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/ai/switches", () => ({ aiOn: async () => m.on }));
 vi.mock("@opennextjs/cloudflare", () => ({ getCloudflareContext: vi.fn() }));
 vi.mock("@/lib/plans", () => ({ getPlan: async () => ({ planId: m.plan }) }));
 vi.mock("@/lib/question-ask/ask", () => ({ askAboutQuestion: vi.fn() }));
+/** The day's recordings that have no answer (question-ask/limit.ts has its own tests). */
+vi.mock("@/lib/question-ask/limit", () => ({
+  takeAsk: async (who: string, most: number) => {
+    if (m.tried.filter((t) => t === who).length >= most) return { ok: false, why: "limit" };
+    m.tried.push(who);
+    return {
+      ok: true,
+      left: 0,
+      giveBack: async () => void m.tried.splice(m.tried.indexOf(who), 1),
+    };
+  },
+}));
 vi.mock("@/lib/school/db", () => ({ untypedAdmin: () => db }));
 
 /** Just enough of the table: rows filtered as asked, then read, changed or deleted. */
@@ -66,7 +84,8 @@ const db = {
 } as unknown as SupabaseClient;
 
 import { sayReply, talk } from "./talk";
-import { dropOldTurns, takeTurn } from "./turns";
+import { UNANSWERED_A_DAY } from "./settings";
+import { UNANSWERED, dropOldTurns, takeTurn } from "./turns";
 
 const about = { runId: "r", questionId: "q", how: "ask" as const, earlier: [] };
 const sound = { wav: new Uint8Array(10), seconds: 9.2 };
@@ -75,12 +94,14 @@ const speech = {
   say: vi.fn(async () => new ReadableStream()),
 };
 const ask = vi.fn(async () => ({ ok: true as const, reply: "x".repeat(150), left: 5 }));
+const ofStudent = () => rows().filter((r) => r.student_id === "s");
 const go = () => talk("s", about, sound, { speech, ask });
 
 beforeEach(() => {
   m.plan = "pro";
   m.on = true;
   m.rows = [];
+  m.tried = [];
   m.down = false;
   speech.hear.mockResolvedValue("Why is it the radius?");
   vi.spyOn(console, "error").mockImplementation(() => {});
@@ -113,13 +134,34 @@ describe("a spoken turn", () => {
     speech.hear.mockResolvedValue(null);
     expect(await go()).toEqual({ ok: false, why: "error" });
     expect(ask).not.toHaveBeenCalled();
-    expect(rows()).toHaveLength(0);
+    expect(ofStudent()).toHaveLength(0);
   });
 
   it("gives the minutes back when the tutor had no answer", async () => {
     ask.mockResolvedValueOnce({ ok: false, why: "limit" } as never);
     expect(await go()).toEqual({ ok: false, why: "limit" });
-    expect(rows()).toHaveLength(0);
+    expect(ofStudent()).toHaveLength(0);
+  });
+
+  it("stays in the day's count for everyone when it got no answer, under no student's name", async () => {
+    speech.hear.mockResolvedValue("");
+    await go();
+    expect(rows()).toMatchObject([{ student_id: UNANSWERED, seconds: 10 }]);
+    // a minute for everyone holds six of these
+    vi.stubEnv("VOICE_MOST_MINUTES", "1");
+    for (let i = 0; i < 5; i++) expect(await go()).toEqual({ ok: false, why: "quiet" });
+    expect(await go()).toEqual({ ok: false, why: "minutes" });
+    expect(speech.hear).toHaveBeenCalledTimes(6);
+  });
+
+  it("is heard so many times a day without an answer, and an answered one is not among them", async () => {
+    for (let i = 0; i < UNANSWERED_A_DAY + 5; i++) expect((await go()).ok).toBe(true);
+    ask.mockResolvedValue({ ok: false, why: "limit" } as never);
+    speech.hear.mockClear();
+    for (let i = 0; i < UNANSWERED_A_DAY + 5; i++) await go();
+    expect(speech.hear).toHaveBeenCalledTimes(UNANSWERED_A_DAY);
+    expect(await go()).toEqual({ ok: false, why: "error" });
+    ask.mockResolvedValue({ ok: true, reply: "x".repeat(150), left: 5 });
   });
 });
 

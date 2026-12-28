@@ -1,6 +1,7 @@
 // A plan that could not be read is not a plan that ended: nothing is saved on it, for `lapsed_day` ends a paying
 // student's guarantee for good. Invented student (src/test/memory-student.ts, whose Pro is paid, 50 days in).
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { GUARANTEE } from "@/lib/marketing/offer";
 import { memoryStudent } from "@/test/memory-student";
 import { memorySupabase } from "@/test/memory-supabase";
 
@@ -25,6 +26,26 @@ function open(table: string, times: number, change: (t: ReturnType<typeof memory
   return { start: () => db.tables.pro_guarantees[0], writes: () => db.stats.writes };
 }
 const same = () => undefined;
+
+/** The client as it is while a page is drawn: React answers a read asked again, word for word, with the
+ *  first one's answer, unless it carries its own signal. */
+function asWhileDrawing(client: { from(table: string): object }) {
+  const first = new Map<string, Promise<unknown>>();
+  const listen = (query: object, said: string): object =>
+    new Proxy(query, {
+      get(target, name: string) {
+        const call = Reflect.get(target, name) as (...args: unknown[]) => unknown;
+        if (name !== "then")
+          return (...args: unknown[]) =>
+            listen(call(...args) as object, `${said}.${name}(${JSON.stringify(args)})`);
+        if (/insert|update|abortSignal/.test(said)) return call.bind(target);
+        if (!first.has(said)) first.set(said, Promise.resolve(target));
+        const answer = first.get(said)!;
+        return answer.then.bind(answer);
+      },
+    });
+  return { ...client, from: (table: string) => listen(client.from(table), table) };
+}
 const ended = (t: ReturnType<typeof memoryStudent>) =>
   void (t.subscriptions[0].status = "canceled");
 
@@ -106,4 +127,51 @@ it("no second start is saved when the first one, or a claim, could not be read",
     await lockStartFromReport(report, { now }).catch(() => "none");
     expect(writes()).toEqual([]);
   }
+});
+
+describe("Pro is paid and no start is saved", () => {
+  const day = (daysAgo: number) =>
+    new Date(now.getTime() - daysAgo * DAY).toISOString().slice(0, 10);
+  const TOO_OLD = GUARANTEE.baselineMonths * 31 + 10;
+  /** The student's one starting report, changed, with no start saved from it. */
+  const sent = (report: Record<string, unknown>) =>
+    open("none", 0, (t) => {
+      t.pro_guarantees.length = 0;
+      Object.assign(t.score_reports[0], report);
+    });
+  const phase = async () => (await loadProGuarantee(ME, now)).standing.phase;
+
+  it("a report from an SAT too long ago does not wait for good: another can be sent", async () => {
+    for (const review_verdict of [null, "real"]) {
+      const { writes } = sent({ read_test_date: day(TOO_OLD), review_verdict });
+      expect(await phase()).toBe("no-start");
+      expect(writes()).toEqual([]);
+    }
+  });
+
+  it("one nobody has read yet is still in review", async () => {
+    sent({ read_total: null, read_test_date: null, review_verdict: null });
+    expect(await phase()).toBe("review");
+  });
+
+  it("one that counts, sent before Pro was bought, starts the guarantee", async () => {
+    const { start } = sent({ read_test_date: day(70), review_verdict: null });
+    expect((await loadProGuarantee(ME, now)).standing.phase).not.toMatch(/no-start|review/);
+    expect(start()).toMatchObject({ start_score: 1100, student_clerk_id: ME });
+  });
+
+  it("and shows as started on that very visit", async () => {
+    sent({ read_test_date: day(70), review_verdict: null });
+    state.client = asWhileDrawing(state.client as { from(table: string): object });
+    expect((await loadProGuarantee(ME, now)).standing.phase).not.toMatch(/no-start|review/);
+  });
+
+  it("nothing starts for a student who does not pay for Pro", async () => {
+    const { writes } = open("none", 0, (t) => {
+      t.pro_guarantees.length = 0;
+      ended(t);
+    });
+    await loadProGuarantee(ME, now);
+    expect(writes()).toEqual([]);
+  });
 });

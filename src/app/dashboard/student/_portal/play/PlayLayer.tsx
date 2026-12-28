@@ -18,10 +18,10 @@ import { portalFontVars } from "@/components/portal/fonts";
 import { speedEnd, speedStart } from "@/lib/analytics/speed";
 import { SLOW_WAIT_MS, failedToReach, isOnline, useBrowserOnline } from "@/lib/connection/online";
 import { prefersStill } from "@/lib/painting/motion";
-import { actionBeginTrial, actionFinishStrategy } from "@/app/learn/play-actions";
+import { actionBeginTrial } from "@/app/learn/play-actions";
 import { actionResumeRun } from "@/app/learn/quiz-run-actions";
 import type { RunView } from "@/lib/assembler/run-types";
-import { HARDEST_MESSAGE } from "@/lib/assembler/plan-limit";
+import { HARDEST_MESSAGE, isFewQuestions } from "@/lib/assembler/plan-limit";
 import type { Begun } from "@/lib/portal/begun";
 import { offersPro } from "@/lib/portal/locks";
 import { skill72 } from "@/lib/skills/ids72";
@@ -32,21 +32,25 @@ import { keepsStreak } from "@/lib/student/streak";
 import { knowOf } from "../knowOf";
 import { useNextTask } from "../nextTask";
 import { usePortalData } from "../portalData";
+import { usePlayViewer } from "./playViewer";
 import { TRIAL_WORDS } from "../trial/words";
 import { askUpgrade } from "../upgradeStore";
 import { ActivityEnd } from "./ActivityEnd";
 import { ChallengeLook, ChallengePlay } from "./ChallengePlay";
 import { useClerkWho, waitsForClerk } from "./useClerkWho";
 import type { StudentQuizQuestion, StudentQuizReview } from "@/types/quiz";
+import { endActions } from "./end-actions";
 import { endFromRun } from "./end-from-run";
 import { localEnd } from "./local-end";
 import { holdFocus } from "./hold-focus";
 import type { EndActions, EndView } from "./end-view";
+import { NOT_SENT } from "@/components/learn/quiz-shell/QuizAlert";
 import { RemixPlay } from "@/components/learn/remix/RemixPlay";
 import { LocalPlay } from "./LocalPlay";
-import { openActivity, reopenActivity, reopenTrial } from "./openActivity";
+import { openActivity, reopenActivity, reopenRun } from "./openActivity";
 import type { Opened, Opening } from "./openActivity";
 import { forget, putBack, remember, type Kept, type Reopen } from "./resume";
+import { bankStrategy } from "./strategy-coins";
 import { placardOf, PlacardOver } from "./Placard";
 import { RunPlay } from "./RunPlay";
 import type { PlayRequest } from "./usePlay";
@@ -60,7 +64,15 @@ function unreached(): Phase {
 type Phase =
   | { at: "opening" }
   // `net`: the connection was gone when it failed, so it opens again by itself once it is back
-  | { at: "error"; text: string; limit?: boolean; done?: boolean; net?: boolean }
+  // `again`: what Try again does, when it is not opening the activity again
+  | {
+      at: "error";
+      text: string;
+      limit?: boolean;
+      done?: boolean;
+      net?: boolean;
+      again?: () => void;
+    }
   | { at: "playing"; opened: Opened }
   | { at: "ending"; opened: Opened; end: EndView }
   | { at: "ended"; end: EndView };
@@ -140,12 +152,10 @@ export function PlayLayer({
   // a run's finish still being saved: the quiz stays, under a spinner, until it is
   const [waiting, setWaiting] = useState(false);
   const alive = useRef(true);
-  useEffect(
-    () => () => {
-      alive.current = false;
-    },
-    []
-  );
+  useEffect(() => {
+    alive.current = true;
+    return () => void (alive.current = false);
+  }, []);
   /** The finished run's misses, for "Review mistakes". */
   const [missed, setMissed] = useState<string[]>([]);
   // the challenge, as graded, for its ending's look-only Review; open while `looking`
@@ -163,7 +173,7 @@ export function PlayLayer({
   const reopening = useRef(resume ?? null);
   // put back for the next load (it could not be reached): leaving must not let it go
   const keepOnLeave = useRef(false);
-  // the time trial on screen when it failed: Try again goes back to it, never to a new round
+  // the time trial or review on screen when it failed: Try again goes back to it, never to a new one
   const failed = useRef<Extract<Opened, { kind: "run" }> | null>(null);
   // the first question of a reopened activity is simply there: nothing settles in
   const still = useRef(!!resume);
@@ -211,7 +221,7 @@ export function PlayLayer({
     (kept
       ? reopenActivity(kept)
       : failed.current
-        ? reopenTrial(failed.current, request)
+        ? reopenRun(failed.current, request)
         : (early ?? openActivity(request, who.current))
     )
       .then((r) => {
@@ -320,7 +330,7 @@ export function PlayLayer({
   // the activity on screen is kept for this tab, so a reload (Safari killing the page, a pull to
   // refresh) brings the student back to it; it is let go at its ending, on closing, or on leaving
   const keptFor = playing ? phase.opened : null;
-  const viewer = portal?.viewer;
+  const viewer = usePlayViewer();
   useEffect(() => {
     if (!keptFor || !viewer) return;
     const reopen = reopenOf(request, keptFor);
@@ -349,6 +359,41 @@ export function PlayLayer({
     });
   };
 
+  /** A lesson's strategy quiz is over: its coins, then its ending. Out of reach, Try again asks for them
+   *  again with the same answers; refused, the ending comes without them. */
+  const banking = useRef(false);
+  const finishStrategy = async (
+    opened: Opened,
+    end: EndView,
+    asked: Parameters<typeof bankStrategy>[0]
+  ) => {
+    if (banking.current) return;
+    banking.current = true;
+    setWaiting(true);
+    const paid = await bankStrategy(asked);
+    banking.current = false;
+    if (!alive.current) return;
+    setWaiting(false);
+    if (paid)
+      return finish(
+        opened,
+        paid === "refused"
+          ? end
+          : {
+              ...end,
+              coins: paid.coins,
+              coinLines: paid.lines,
+              wallet: paid.walletBefore,
+              multiplier: paid.multiplier,
+            }
+      );
+    const again = () => {
+      setPhase({ at: "playing", opened });
+      void finishStrategy(opened, end, asked);
+    };
+    setPhase({ at: "error", text: NOT_SENT, again });
+  };
+
   const finished = phase.at === "ending" || phase.at === "ended";
   // how far into the activity asked for they are, and whether it reached its ending: a review of its
   // mistakes left half way does not undo that
@@ -371,7 +416,7 @@ export function PlayLayer({
   /** The plan's limit was met: the free trial opens over the page this was started from. */
   const upgrade = (text: string) => {
     close();
-    askUpgrade(text === HARDEST_MESSAGE ? "hardest" : "questions");
+    askUpgrade(text === HARDEST_MESSAGE ? "hardest" : isFewQuestions(text) ? "plan" : "questions");
   };
 
   /** The skill to work on after this one, in its section. */
@@ -439,7 +484,7 @@ export function PlayLayer({
         }}
         onExit={close}
         onError={(text, limit) => {
-          if (request.kind === "trial") failed.current = opened;
+          if (request.kind === "trial" || request.kind === "review") failed.current = opened;
           error(text, limit);
         }}
       />
@@ -501,22 +546,16 @@ export function PlayLayer({
         playKey={opened.key}
         onProgress={progress}
         onExit={close}
-        onFinished={async (right, answers) => {
+        onFinished={(right, answers) => {
           const end = localEnd(request, right, wallet);
-          if (request.kind === "strategy") {
-            // the server grades the answers against the lesson's own quiz (play-actions.ts)
-            const r = await actionFinishStrategy({ skillId: request.skillId, answers }).catch(
-              () => null
-            );
-            if (r?.ok)
-              Object.assign(end, {
-                coins: r.value.coins,
-                coinLines: r.value.lines,
-                wallet: r.value.walletBefore,
-                multiplier: r.value.multiplier,
-              });
-          }
-          finish(opened, end);
+          if (request.kind === "strategy")
+            void finishStrategy(opened, end, {
+              skillId: request.skillId,
+              answers,
+              // a browser too old for it asks without
+              ask: crypto.randomUUID?.(),
+            });
+          else finish(opened, end);
         }}
       />
     );
@@ -576,7 +615,11 @@ export function PlayLayer({
                 </a>
               )
             ) : (
-              <button type="button" className={styles.go} onClick={() => setAttempt((n) => n + 1)}>
+              <button
+                type="button"
+                className={styles.go}
+                onClick={phase.again ?? (() => setAttempt((n) => n + 1))}
+              >
                 Try again
               </button>
             )}
@@ -641,40 +684,4 @@ export function PlayLayer({
       )}
     </div>
   );
-}
-
-/** Which of the ending's buttons an activity has, and what each does. */
-function endActions(
-  request: PlayRequest,
-  can: Omit<EndActions, "done" | "review" | "practice"> & {
-    done(): void;
-    again(): void;
-    review(): void;
-    practice(skillId: string, skill: string): void;
-  }
-): EndActions {
-  const skill =
-    request.kind === "set" || request.kind === "strategy"
-      ? { id: request.skillId, name: request.skill }
-      : request.kind === "review" && request.skillId
-        ? { id: request.skillId, name: skill72(request.skillId)?.name ?? "" }
-        : null;
-  const again = ["set", "endless", "trial", "review"].includes(request.kind)
-    ? can.again
-    : undefined;
-  const review = ["set", "daily", "endless", "trial", "challenge"].includes(request.kind)
-    ? can.review
-    : undefined;
-  return {
-    done: can.done,
-    again,
-    review,
-    lesson: can.lesson,
-    next: can.next,
-    nextSkill: can.nextSkill,
-    practice:
-      skill && (request.kind === "strategy" || request.kind === "review")
-        ? () => can.practice(skill.id, skill.name)
-        : undefined,
-  };
 }

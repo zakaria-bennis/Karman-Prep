@@ -1,15 +1,18 @@
 /*
  * The class board, for a projector: the join code, or the homework and tests that are out, filling with
  * names as students finish (Board.tsx). It opens on what fits the moment: a test someone is taking,
- * else what the link asked for, else the code. No menu; "Close" goes back to the class.
+ * else what the link asked for, else the code. A link from Today shows one question to teach with
+ * (BoardQuestion.tsx) and nothing else. No menu; "Close" goes back.
  */
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { classForMember, requireSchoolContext } from "@/lib/school/access";
+import { questionForBoard } from "@/lib/school/lesson-question";
 import { dueWords } from "@/lib/school/piece";
 import { qr, qrPath } from "@/lib/school/qr";
 import { loadClasses, type ClassAssignment } from "@/lib/school/roster";
 import { Board, type BoardPiece } from "../../_portal/Board";
+import { BoardQuestion } from "../../_portal/BoardQuestion";
 import BoardFrame from "../../_portal/BoardFrame";
 import { boardNames, testBoard } from "../../_portal/board-rows";
 import { today as dayToday } from "../../_portal/dates";
@@ -27,15 +30,25 @@ export default async function BoardPage({
   searchParams,
 }: {
   params: Promise<{ classId: string }>;
-  searchParams: Promise<{ show?: string }>;
+  searchParams: Promise<{ show?: string; question?: string; from?: string }>;
 }) {
   const ctx = await requireSchoolContext();
-  const [{ classId }, { show }] = await Promise.all([params, searchParams]);
+  const [{ classId }, { show, question, from }] = await Promise.all([params, searchParams]);
   if (!isUuid(classId)) notFound();
   const cls = await classForMember(ctx, classId);
   if (!cls) notFound();
   const now = new Date();
   const view = (await loadClasses(ctx.school.id, [cls], now)).classes[0];
+  if (question) {
+    if (!isUuid(question) || (from && !isUuid(from))) notFound();
+    const q = await questionForBoard(view, question, from ?? null);
+    if (!q) notFound();
+    return (
+      <BoardFrame back="/school">
+        <BoardQuestion name={cls.name} q={q} />
+      </BoardFrame>
+    );
+  }
   const today = dayToday(now);
   const names = boardNames(view.students.map((p) => p.name));
   const nameOf = new Map(view.students.map((p, i) => [p.seatId, names[i]]));

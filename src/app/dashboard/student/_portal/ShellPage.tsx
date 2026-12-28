@@ -235,7 +235,10 @@ export const ShellPage = memo(function ShellPage({
                   ? `skill ${skill.name}`
                   : folders
                     ? `skills ${section}`
-                    : (domain ?? section)
+                    : openDomain
+                      ? // one page for all of a subject's domains: switching between them slides nothing
+                        `domain ${section}`
+                      : (domain ?? section)
             }
             custom={dir.current}
             variants={SLIDE_OVER}
@@ -278,6 +281,7 @@ export const ShellPage = memo(function ShellPage({
               <DomainPage
                 section={section}
                 domain={openDomain}
+                onDomain={setDomain}
                 onOpen={(next) => {
                   dir.current = 1;
                   setSkill(next);
@@ -341,13 +345,15 @@ export const ShellPage = memo(function ShellPage({
         )}
         {page === "homework" && !welcome && !entering && mounted && (
           <Homework
+            // yesterday's ticks are not today's
+            key={real?.student.today}
             examOpen={examOpen}
             tours={tours}
             onTrail={setTrail}
             planned={menu.today === true}
           />
         )}
-        {page === "schedule" && plan === "private" && <Schedule onGo={go} />}
+        {page === "schedule" && plan === "private" && !unread && <Schedule onGo={go} />}
         {page === "rewards" && !unread && (
           <Rewards rail={railNow} onTrail={setTrail} onSkill={openSkill} />
         )}

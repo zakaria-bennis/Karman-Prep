@@ -10,6 +10,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { actionExamList, actionExamReset, actionExamTestSwitch } from "@/app/learn/exam-actions";
+import { ResumeIfKept } from "@/app/dashboard/student/_portal/play/ResumeIfKept";
 import { usePlay } from "@/app/dashboard/student/_portal/play/usePlay";
 import kit from "@/components/portal-kit/kit.module.css";
 import { Go } from "@/components/quiz-flows/FlowStage";
@@ -112,13 +113,14 @@ export function ExamList({
   }, []);
 
   // the last exam's mistakes open over the page; however that was left, what is still to fix is read again
-  const { layer, play } = usePlay(undefined, () => {
+  const recount = () => {
     if (!fixed)
       actionExamList({ timeZone: browserZone() }).then(
         (r) => r.ok && setData(r.value),
         () => undefined
       );
-  });
+  };
+  const { layer, play } = usePlay(undefined, recount);
 
   useEffect(() => {
     if (!fixed) void load();
@@ -342,6 +344,7 @@ export function ExamList({
 
       {weekly && <ExamIntro tutored={tutored} />}
       {layer}
+      {!fixed && <ResumeIfKept examOnly onClosed={recount} />}
     </div>
   );
 }

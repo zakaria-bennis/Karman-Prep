@@ -43,7 +43,8 @@ describe("Heading", () => {
     const desk = container.querySelector('[data-only="desk"]');
     expect(phone?.textContent).toBe("Account");
     expect(phone?.parentElement).toBe(container);
-    expect(desk?.querySelector("small")?.textContent).toBe("Account");
+    // one line: the way back says where it leads, then this page's own name (PageBar.tsx)
+    expect(desk?.querySelector("button")?.textContent).toBe("Account");
     expect(desk?.querySelector("h1")?.textContent).toBe("Profile");
     expect(desk?.querySelector("button")?.getAttribute("aria-label")).toBe("Back to Account");
     expect(desk?.parentElement).toBe(container);

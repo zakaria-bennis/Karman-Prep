@@ -304,13 +304,15 @@
   }
 }
 
-/* beside the menu the two columns meet 42px right of the screen's middle, where the seam is */
+/* beside the menu the two columns meet 42px right of the screen's middle, where the seam is. Hovering a half leans the
+   seam by 5% of the way across, and it swings a little past that (splitSky.ts): the sign keeps 40px clear of it even
+   then (founder, 2026-12-27: nothing covers the line while it shifts) */
 @media (min-width: 960px) and (hover: hover) and (min-aspect-ratio: 19 / 20) {
   .half[data-side="0"] {
     padding: 0 70px 20px 20px;
   }
 
   .half[data-side="1"] {
-    padding: 0 24px 20px max(var(--win-h, 100dvh) * 0.0805 + 12px, 120px);
+    padding: 0 24px 20px max(var(--win-h, 100dvh) * 0.0853 + 2.96vw, 120px);
   }
 }

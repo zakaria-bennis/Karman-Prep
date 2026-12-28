@@ -36,6 +36,8 @@ describe("a question sent with a message", () => {
   it("gives the check every word of it", () => {
     const text = questionText(question);
     expect(text).toContain(question.prompt);
+    expect(text).toContain(question.skill);
+    expect(text).toContain(question.from);
     for (const choice of question.choices) expect(text).toContain(choice);
   });
 

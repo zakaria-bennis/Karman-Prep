@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-vi.mock("@/app/learn/question-ask-actions", () => ({ actionAskAboutQuestion: vi.fn() }));
-vi.mock("@/app/learn/check-work-actions", () => ({ actionCheckWork: vi.fn() }));
+vi.mock("@/app/learn/question-ask-actions", () => ({ actionAnswerLooksWrong: vi.fn() }));
 vi.mock("./play/usePlay", () => ({ usePlay: () => ({ layer: null, play: vi.fn() }) }));
 import { runOf } from "./MistakeLogMore";
 

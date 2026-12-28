@@ -88,13 +88,17 @@ const startOf = (r: StartRow): ProStart => ({
 });
 
 /** Their live start. Throws when it cannot be read: nothing is saved or ended on a guess. */
-async function liveStart(clerkId: string): Promise<StartRow | null> {
-  const { data, error } = await db()
+async function liveStart(clerkId: string, again = false): Promise<StartRow | null> {
+  const ask = db()
     .from("pro_guarantees")
     .select(START_COLUMNS)
     .eq("student_clerk_id", clerkId)
-    .is("voided_at", null)
-    .maybeSingle();
+    .is("voided_at", null);
+  // while a page is drawn, the same read asked twice is answered from the first one. A read with its own
+  // signal really goes out: needed after a save
+  const { data, error } = await (
+    again ? ask.abortSignal(new AbortController().signal) : ask
+  ).maybeSingle();
   if (error) throw new Error(error.message);
   return (data as StartRow | null) ?? null;
 }
@@ -246,6 +250,21 @@ export async function lockStartFromReport(
   return "locked";
 }
 
+/** A student on paid Pro with no start may have sent a report that counts before they paid for Pro (on
+ *  another plan, say): the newest one starts the guarantee now, while its SAT is still recent enough. */
+async function startFromEarlier(
+  clerkId: string,
+  reports: readonly ReportRow[],
+  now: Date
+): Promise<StartRow | null> {
+  const oldest = monthsBefore(centralDay(now), GUARANTEE.baselineMonths);
+  const report = reports.find((r) => reportCountsAsStart(r) && r.read_test_date! >= oldest);
+  if (!report) return null;
+  await lockStartFromReport(report.id, { now });
+  // read back, whoever saved it
+  return liveStart(clerkId, true);
+}
+
 /**
  * The Stripe webhook's word that a Pro plan ended: inside the 90 days, with no other paid Pro plan
  * standing, today is saved as the gap. The same mark loadProGuarantee makes when the page is read;
@@ -341,7 +360,7 @@ export async function loadProGuarantee(
 ): Promise<ProGuaranteeView> {
   try {
     const today = centralDay(now);
-    const [paid, { row, claim }, reports] = await Promise.all([
+    const [paid, saved, reports] = await Promise.all([
       paidPro(clerkId, now),
       startAndClaim(clerkId),
       db()
@@ -352,13 +371,18 @@ export async function loadProGuarantee(
         .limit(20)
         .then((r) => (r.data ?? []) as ReportRow[]),
     ]);
+    const { claim } = saved;
+    const row =
+      saved.row ?? (paid && !claim ? await startFromEarlier(clerkId, reports, now) : null);
     if (!row) {
       if (!paid)
         return claim
           ? { ...NOT_COVERED, covered: true, standing: { ...NO_STANDING, phase: "claimed", claim } }
           : NOT_COVERED;
-      // a starting report was sent and no start is saved: it waits for our check
-      const waiting = reports.some((r) => r.kind === "before" && r.review_verdict !== "fake");
+      // the newest starting report waits for our check only while nobody has read it. One that was
+      // read and does not count (an SAT too long ago, say) never will: the student can send another
+      const newest = reports.find((r) => r.kind === "before" && r.review_verdict !== "fake");
+      const waiting = !!newest && newest.read_total === null && newest.review_verdict === null;
       return {
         ...NOT_COVERED,
         covered: true,

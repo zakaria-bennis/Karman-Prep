@@ -21,7 +21,9 @@ import { hasNoRowByDesign, subscriptionRow } from "@/lib/integrations/stripe/sub
 import { createAdminClient } from "@/lib/supabase/server";
 import { welcomeStudent } from "@/lib/billing/welcome";
 import { alertSecondPro } from "@/lib/billing/two-pro";
+import { endYearPlan } from "@/lib/billing/year-plan";
 import { LIVE_SUBSCRIPTION_STATUSES } from "@/lib/billing/subscription-pick";
+import { alertGivenBack, moneyWentBack } from "@/lib/billing/given-back";
 import { recordPurchaseGrant } from "@/lib/plans";
 import {
   alertCohortOverPrivate,
@@ -129,6 +131,10 @@ export const POST = withWebhookInstrumentation(
             if (parsed.row.plan_id !== "tutor-affiliate")
               await welcomeStudent(parsed.userId, sub.id);
           }
+          // the 12-month plan is one payment: it ends with its 12 months. After the save, so a refusal
+          // from Stripe (it throws, and this event comes again) never holds up the plan itself; the end
+          // is saved by the `updated` event this change sends
+          await endYearPlan(sub, parsed.row.billing_term);
           // a student and a parent can each pay for the same Pro: the founder is told. Last, so an
           // alert that cannot be sent (it throws, and this event comes again) holds up nothing above
           if (
@@ -212,6 +218,11 @@ export const POST = withWebhookInstrumentation(
           // A cohort seat reserved from the marketing site, before the student has an account
           // (src/lib/reserve): settled by its reservation, not by a user.
           if (session.metadata?.reservationId) {
+            // settled, and its installments made, only while its payment stands (given-back.ts)
+            if (await moneyWentBack(session.payment_intent)) {
+              await alertGivenBack(session.id, "a reserved Cohort seat");
+              break;
+            }
             const outcome = await settleReservation(session, bank, landedAt);
             console.log(`[webhook] reservation ${session.metadata.reservationId}: ${outcome}`);
             // "already" too: the payment page marks the seat paid the moment the card goes through,
@@ -239,6 +250,12 @@ export const POST = withWebhookInstrumentation(
             break;
           }
           const pack = meta.data.planId === "private-10" || meta.data.planId === "private-20";
+          // granted only while its payment stands (given-back.ts); asked first, so the founder is
+          // never told to refund one already refunded
+          if (await moneyWentBack(session.payment_intent)) {
+            await alertGivenBack(session.id, meta.data.planId);
+            break;
+          }
           // never hours on a Cohort seat (founder, 2026-12-02): the founder is told, to refund it
           if (pack && (await holdsCohort(meta.data.userId))) {
             await alertCohortPackage(session);

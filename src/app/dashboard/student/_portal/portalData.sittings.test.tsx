@@ -60,6 +60,28 @@ describe("the student's past sittings, which follow the first screen", () => {
     expect(await screen.findByText("failed 0")).toBeTruthy();
   });
 
+  it("a page cut off before they came is told too, not thrown at the whole portal", async () => {
+    const later = Promise.reject<SittingsRead>(new Error("Connection closed."));
+    await act(async () => void show(dataWith(later), <Waits of={student} />));
+    expect(await screen.findByText("failed 0")).toBeTruthy();
+  });
+
+  it("what the server streams is React's own promise, whose `then` returns nothing: the log still opens", async () => {
+    const streamed = (from: Promise<SittingsRead>) =>
+      ({
+        then(done: (read: SittingsRead) => void, fail: (e: unknown) => void) {
+          void from.then(done, fail);
+        },
+      }) as unknown as Promise<SittingsRead>;
+    const came = streamed(Promise.resolve({ sittings: [SITTING], failed: false }));
+    await act(async () => void show(dataWith(came), <Waits of={student} />));
+    expect(await screen.findByText("read 1")).toBeTruthy();
+    cleanup();
+    const cut = streamed(Promise.reject(new Error("Connection closed.")));
+    await act(async () => void show(dataWith(cut), <Waits of={student} />));
+    expect(await screen.findByText("failed 0")).toBeTruthy();
+  });
+
   it("a student who came with their sittings (a parent's or tutor's view) waits for nothing", async () => {
     const own = { ...student, sittings: [SITTING] };
     await act(async () => void show(dataWith(undefined, own), <Waits of={own} />));

@@ -109,7 +109,11 @@ vi.mock("./lazyTabs", () => {
     Schedule: none,
     MistakeLog: none,
     Settings: none,
-    Progress: none,
+    Progress: ({ stat, onStat }: { stat: string | null; onStat: (s: string) => void }) => (
+      <section aria-label={stat ? `number ${stat}` : "progress"}>
+        <button onClick={() => onStat("time")}>Open time</button>
+      </section>
+    ),
     Rewards: none,
     SkillPage: ({ skill, drawn }: { skill: { name: string; level: number }; drawn?: boolean }) => {
       if (code.coming) use(code.coming);
@@ -289,6 +293,61 @@ describe("Back in the student portal", () => {
     await back();
     expect(shown()).toBe("Central ideas");
     expect(count.hero).toBe(0);
+  });
+
+  describe("a number's own page in Progress", () => {
+    const region = (name: string) => screen.queryByRole("region", { name });
+    const popped = () => new Promise((r) => window.addEventListener("popstate", r, { once: true }));
+    const openTime = async () => {
+      window.history.replaceState(null, "", "/dashboard/student?demo=0");
+      render(<Portal data={null} />);
+      await act(async () => void fireEvent.click(tab("Progress")));
+      const steps = window.history.length;
+      await act(async () => void fireEvent.click(tab("Open time")));
+      expect(region("number time")).not.toBeNull();
+      expect(window.history.length).toBe(steps + 1);
+      return steps + 1;
+    };
+
+    it("Back closes it and stays in Progress, and forward opens it again", async () => {
+      await openTime();
+      await back();
+      expect(region("progress")).not.toBeNull();
+      expect(current()).toBe("Progress");
+      await act(async () => {
+        const moved = popped();
+        window.history.forward();
+        await moved;
+      });
+      expect(region("number time")).not.toBeNull();
+    });
+
+    it.each([
+      ["the way back on the page", () => fireEvent.click(tab("Back to Progress"))],
+      ["Escape", () => fireEvent.keyDown(window, { key: "Escape" })],
+    ])("%s takes the same step back, so the next Back leaves Progress", async (_, close) => {
+      const most = await openTime();
+      await act(async () => {
+        const moved = popped();
+        close();
+        await moved;
+      });
+      expect(region("progress")).not.toBeNull();
+      expect(window.history.length).toBe(most);
+      await back();
+      expect(current()).not.toBe("Progress");
+    });
+
+    it("another tab, then Back, comes back to the number that was open", async () => {
+      await openTime();
+      await act(async () => void fireEvent.click(tab("Library")));
+      expect(current()).toBe("Library");
+      await back();
+      expect(current()).toBe("Progress");
+      expect(region("number time")).not.toBeNull();
+      await back();
+      expect(region("progress")).not.toBeNull();
+    });
   });
 
   describe("in the Library", () => {

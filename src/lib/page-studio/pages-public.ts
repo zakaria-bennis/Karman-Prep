@@ -62,12 +62,7 @@ export const PUBLIC_PAGES: readonly StudioPage[] = [
     "/sat-scores/west-virginia",
     "/sat-scores/west-virginia"
   ),
-  site(
-    "sat-scores-georgia",
-    "What a score is worth in Georgia",
-    "/sat-scores/georgia",
-    "/sat-scores/georgia"
-  ),
+  site("sat-scores-georgia", "SAT scores in Georgia", "/sat-scores/georgia", "/sat-scores/georgia"),
   site("sat-prep", "SAT prep outside the U.S.", "/sat-prep", "/sat-prep"),
   site(
     "sat-prep-country",
@@ -393,6 +388,7 @@ export const PUBLIC_PAGES: readonly StudioPage[] = [
     file: "src/app/learn/[subject]/[nodeId]/page.tsx",
     as: "student",
     samples: { nodeId: "rwNode" },
+    redirects: "Library",
   },
   {
     id: "quiz.history",

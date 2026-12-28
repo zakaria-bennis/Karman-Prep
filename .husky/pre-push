@@ -1,4 +1,5 @@
-# Pre-push: full typecheck before pushing.
-# Slower than the per-file lint-staged hook (~30 sec) but catches
-# cross-file type breakage before it lands in CI.
+# Pre-push. GitHub type-checks every pull request to `main` (CI, "TypeScript"), and nothing is published
+# unless that is green. On the founder's Mac (16 GB) the same check here made every session wait, so
+# where ~/.config/husky/checks-on-github exists it is left to GitHub. Everywhere else it runs first.
+[ -f "$HOME/.config/husky/checks-on-github" ] && exit 0
 npx tsc --noEmit

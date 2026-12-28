@@ -30,8 +30,10 @@ import {
 import { rowsFor, saveOpen } from "./answers";
 import { gradedAnswers, gradeModule } from "./grading";
 import { leftToFix } from "./left-to-fix";
-import { loadExamQuestions, unservableIds, type ExamQuestion } from "./questions";
+import { questionReader, type ReadQuestions } from "./question-reader";
+import { unservableIds, type ExamQuestion } from "./questions";
 import { MODULE_SHAPE } from "@/lib/sat-engine/blueprint";
+import { rememberSoon } from "@/lib/portal/characters-kept";
 import { dayKey } from "@/lib/student/streak";
 import { readNotes } from "@/lib/student-memory/store";
 import { heldSkills } from "./held";
@@ -129,6 +131,9 @@ export type Access = {
   limit: number | null;
 };
 
+/** A read started before it is known to be needed: a failure surfaces only when it is awaited. */
+const early = <T>(read: Promise<T>): Promise<T> => (read.catch(() => undefined), read);
+
 // ---------------------------------------------------------------------------------------------------
 // Moving the sitting on
 
@@ -168,13 +173,20 @@ async function history(sitting: SittingRecord, userId: string | null) {
   };
 }
 
-async function finish(sitting: SittingRecord, plan: SittingPlan, userId: string | null, now: Date) {
-  const answers = await gradedAnswers(sitting, plan, MODULE_ORDER);
+async function finish(
+  sitting: SittingRecord,
+  plan: SittingPlan,
+  userId: string | null,
+  now: Date,
+  read: ReadQuestions
+) {
+  const answers = await gradedAnswers(sitting, plan, MODULE_ORDER, read);
   const route = (key: "rw2" | "m2") =>
     moduleOf(plan, key).kind === "harder" ? "harder" : "easier";
-  const [{ earlier, previousTotal, lastAt }, notes] = await Promise.all([
+  const [{ earlier, previousTotal, lastAt }, notes, norms] = await Promise.all([
     history(sitting, userId),
     userId ? readNotes(userId) : [],
+    paceNorms(),
   ]);
   const result = buildResult({
     form: sitting.form,
@@ -186,13 +198,15 @@ async function finish(sitting: SittingRecord, plan: SittingPlan, userId: string 
     previousTotal,
     earlier,
     completedAt: now,
-    norms: await paceNorms(),
+    norms,
   });
   const held = heldSkills(answers, notes, lastAt && dayKey(lastAt));
   if (held.length) result.held = held;
   await completeSitting(sitting.id, result, result.coins);
   // a tutor's choice of this exam is homework: it ticks itself off here
   await completePicks(userId, sitting.form, now);
+  // an exam can meet a character's challenge, and the next score could undo it
+  rememberSoon(sitting.studentId);
   return result;
 }
 
@@ -205,21 +219,22 @@ export async function advance(
   sitting: SittingRecord,
   now: Date,
   userId: string | null,
-  submitted?: { key: ModuleKey; at: Date; latest?: readonly ResponseRow[] }
+  submitted?: { key: ModuleKey; at: Date; latest?: readonly ResponseRow[] },
+  read: ReadQuestions = questionReader()
 ): Promise<{ sitting: SittingRecord; finishedNow: boolean }> {
   let plan = sitting.plan;
   let changed = false;
   for (let step = 0; step < 12; step++) {
     const stage = stageOf(plan, now);
     if (stage.stage === "module" && submitted && stage.module.key === submitted.key) {
-      await gradeModule(sitting, stage.module, submitted.latest);
+      await gradeModule(sitting, stage.module, read, submitted.latest);
       plan = closeModule(plan, stage.module.key, endTime(stage.module, submitted.at));
       submitted = undefined;
       changed = true;
       continue;
     }
     if (stage.stage === "close") {
-      await gradeModule(sitting, stage.module);
+      await gradeModule(sitting, stage.module, read);
       plan = closeModule(plan, stage.module.key, stage.at);
       changed = true;
       continue;
@@ -227,7 +242,7 @@ export async function advance(
     if (stage.stage === "route") {
       const key = stage.module.key as "rw2" | "m2";
       const module1 = key === "rw2" ? "rw1" : "m1";
-      const answers = await gradedAnswers(sitting, plan, [module1]);
+      const answers = await gradedAnswers(sitting, plan, [module1], read);
       // A plan keeps both Module 2s from its start; only an older plan reads the stored exam.
       const form = plan.module2 ? null : await loadForm(sitting.form);
       if (!plan.module2 && !form) throw new ExamError("This exam is not available", "missing");
@@ -255,7 +270,7 @@ export async function advance(
   let current: SittingRecord = { ...sitting, plan };
   let finishedNow = false;
   if (stageOf(plan, now).stage === "done" && !sitting.completedAt) {
-    const result = await finish(current, plan, userId, now);
+    const result = await finish(current, plan, userId, now, read);
     current = { ...current, result, coins: result.coins, completedAt: result.completedAt };
     finishedNow = true;
   }
@@ -268,11 +283,13 @@ export async function advance(
 async function moduleView(
   sitting: SittingRecord,
   part: PlannedModule,
-  deadline: Date
+  deadline: Date,
+  read: ReadQuestions,
+  made: boolean
 ): Promise<ModuleView> {
   const [questions, responses] = await Promise.all([
-    loadExamQuestions(part.questionIds),
-    readResponses(sitting.id),
+    read(part.questionIds),
+    made ? [] : readResponses(sitting.id),
   ]);
   const info = MODULE_INFO[part.key];
   const saved: ModuleView["saved"] = {};
@@ -300,7 +317,13 @@ async function moduleView(
   };
 }
 
-export async function viewOf(sitting: SittingRecord, now: Date): Promise<SittingView> {
+export async function viewOf(
+  sitting: SittingRecord,
+  now: Date,
+  read: ReadQuestions = questionReader(),
+  /** The sitting was made by this request: it has no answers to read. */
+  made = false
+): Promise<SittingView> {
   const base = { sittingId: sitting.id, form: sitting.form, serverNow: now.toISOString() };
   if (sitting.result) {
     // a result missing a section never reaches the ending (ExamEnding reads both sections): the
@@ -320,7 +343,7 @@ export async function viewOf(sitting: SittingRecord, now: Date): Promise<Sitting
     return {
       stage: "module",
       ...base,
-      module: await moduleView(sitting, stage.module, stage.deadline),
+      module: await moduleView(sitting, stage.module, stage.deadline, read, made),
     };
   throw new ExamError("This exam could not be loaded. Reload the page.", "state");
 }
@@ -419,19 +442,31 @@ export type StartInfo = {
   modules: { key: ModuleKey; title: string; questions: number; minutes: number }[];
 };
 
-/** Whether a new exam can be started now, and how; throws ExamError when it cannot. */
-async function checkStart(studentId: string, form: number, access: Access, now: Date) {
-  const [forms, sittings, facts] = await Promise.all([
+/** What a start is decided from, read together: the exams, the student's sittings and facts, and, when
+ *  the caller knows their account's id, their tutor's choice (waited for only once nothing else refuses). */
+const startReads = (studentId: string, userId: string | null) =>
+  Promise.all([
     formNumbers().then(examOrder),
     sittingsOf(studentId),
     studentFacts(studentId),
+    { userId, picks: early(openPicks(userId)) },
   ]);
+
+/** Whether a new exam can be started now, and how; throws ExamError when it cannot. */
+async function checkStart(
+  reads: ReturnType<typeof startReads>,
+  form: number,
+  access: Access,
+  now: Date
+) {
+  const [forms, sittings, facts, chosen] = await reads;
   if (!forms.includes(form)) throw new ExamError("This exam is not available", "missing");
   if (sittings.some((s) => s.form === form))
     throw new ExamError("This exam was already started", "state");
   const started = sittings.map((s) => s.form);
   // the usual order, unless the student's tutor chose another exam (tutor-pick.ts)
-  const next = nextExam(forms, started, tutorPick(await openPicks(facts.userId), forms, started));
+  const picks = await (chosen.userId === facts.userId ? chosen.picks : openPicks(facts.userId));
+  const next = nextExam(forms, started, tutorPick(picks, forms, started));
   if (form !== next)
     throw new ExamError(
       `Exams go in order. Your next one is ${next === null ? "none" : examName(next, true)}.`,
@@ -450,10 +485,14 @@ export async function startInfo(
   studentId: string,
   form: number,
   access: Access,
-  now: Date
+  now: Date,
+  /** The student's account id, when the caller has it. */
+  userId: string | null = null
 ): Promise<StartInfo> {
-  const { facts, week, opensWith } = await checkStart(studentId, form, access, now);
-  const stored = await loadForm(form);
+  const storedRead = early(loadForm(form));
+  const reads = startReads(studentId, userId);
+  const { facts, week, opensWith } = await checkStart(reads, form, access, now);
+  const stored = await storedRead;
   if (!stored) throw new ExamError("This exam is not available", "missing");
   return {
     form,
@@ -483,20 +522,22 @@ export async function startExam(input: {
   now: Date;
 }): Promise<{ view: SittingView; finishedNow: boolean }> {
   // Start pressed again, or on another device: the exam that is running, on the clock it has
-  const running = await findSitting(input.studentId, input.form);
-  if (running && !running.completedAt) {
-    const moved = await advance(running, input.now, input.userId ?? null);
-    return { view: await viewOf(moved.sitting, input.now), finishedNow: moved.finishedNow };
-  }
-  const { facts, opensWith } = await checkStart(
-    input.studentId,
-    input.form,
-    input.access,
-    input.now
-  );
+  const runningRead = early(findSitting(input.studentId, input.form));
+  // what a new start needs is read beside it
+  const reads = early(startReads(input.studentId, input.userId ?? null));
   // The exam as built when this start began; a rebuild in between is caught below.
-  const builtAt = await formBuiltAt(input.form);
-  const stored = await loadForm(input.form);
+  const builtRead = early(formBuiltAt(input.form));
+  const running = await runningRead;
+  const read = questionReader();
+  if (running && !running.completedAt) {
+    const moved = await advance(running, input.now, input.userId ?? null, undefined, read);
+    return { view: await viewOf(moved.sitting, input.now, read), finishedNow: moved.finishedNow };
+  }
+  // its questions only once that is known, so a rebuild after it never goes unseen
+  const storedRead = early(builtRead.then(() => loadForm(input.form)));
+  const { facts, opensWith } = await checkStart(reads, input.form, input.access, input.now);
+  const builtAt = await builtRead;
+  const stored = await storedRead;
   if (!stored || !builtAt) throw new ExamError("This exam is not available", "missing");
   // Every module whole and every question still in the bank: never a short module.
   const modules = (["reading", "math"] as const).flatMap((section) =>
@@ -507,10 +548,6 @@ export async function startExam(input: {
   );
   if (modules.some((m) => m.ids.length !== MODULE_SHAPE[m.section].size))
     throw new ExamError("This exam is not available", "missing");
-  if ((await unservableIds(modules.flatMap((m) => m.ids))).length)
-    throw new ExamError("This exam is not available", "missing");
-  const rebuilt = async () => (await formBuiltAt(input.form)) !== builtAt;
-  if (await rebuilt()) throw new ExamError("This exam could not be started", "state");
   const plan = newPlan({
     form: input.form,
     level: stored.level,
@@ -518,8 +555,14 @@ export async function startExam(input: {
     accommodation: facts.accommodation,
     startedAt: input.now,
   });
+  // the first module's questions are read beside the checks, and shown only once the sitting is saved
+  early(read(plan.modules[0].questionIds));
+  if ((await unservableIds(modules.flatMap((m) => m.ids))).length)
+    throw new ExamError("This exam is not available", "missing");
+  const rebuilt = async () => (await formBuiltAt(input.form)) !== builtAt;
+  if (await rebuilt()) throw new ExamError("This exam could not be started", "state");
   const zone = facts.timeZone ?? validTimeZone(input.timeZone) ?? FALLBACK_TIME_ZONE;
-  const id = await insertSitting({
+  const sitting = await insertSitting({
     studentId: input.studentId,
     form: input.form,
     timeZone: zone,
@@ -529,12 +572,10 @@ export async function startExam(input: {
   // A rebuild that committed between the read above and this start: the sitting would run on the old
   // questions, so it is taken back (it then counts for nothing) and the student starts again.
   if (await rebuilt()) {
-    await deleteSitting(id);
+    await deleteSitting(sitting.id);
     throw new ExamError("This exam could not be started", "state");
   }
-  const sitting = await findSitting(input.studentId, input.form);
-  if (!sitting) throw new ExamError("This exam could not be started", "state");
-  return { view: await viewOf(sitting, input.now), finishedNow: false };
+  return { view: await viewOf(sitting, input.now, read, true), finishedNow: false };
 }
 
 // ---------------------------------------------------------------------------------------------------
@@ -555,8 +596,9 @@ export async function sittingState(
 ) {
   const sitting = await findSitting(studentId, form);
   if (!sitting) return null;
-  const moved = await advance(sitting, now, userId);
-  return { view: await viewOf(moved.sitting, now), finishedNow: moved.finishedNow };
+  const read = questionReader();
+  const moved = await advance(sitting, now, userId, undefined, read);
+  return { view: await viewOf(moved.sitting, now, read), finishedNow: moved.finishedNow };
 }
 
 /** Saves answers for the module that is running; refused once its time (and grace) is over. */
@@ -594,6 +636,11 @@ export async function submitModule(input: {
 }) {
   const sitting = await owned(input.studentId, input.sittingId);
   const part = moduleOf(sitting.plan, input.module);
+  // the questions it is graded by are read while its answers are saved: this module's, or every one's
+  // when the exam ends with it
+  const read = questionReader();
+  const last = input.module === "m2";
+  early(read(last ? sitting.plan.modules.flatMap((m) => m.questionIds) : part.questionIds));
   const latest = acceptsAnswers(part, input.now) ? rowsFor(part, input.answers, input.now) : [];
   if (latest.length) await saveOpen(sitting, part, latest, input.now);
   // read again: if another tab closed this module meanwhile, advance does not grade it again, so
@@ -601,8 +648,8 @@ export async function submitModule(input: {
   const fresh = (await sittingById(sitting.id)) ?? sitting;
   const submitted = { key: input.module, at: input.now, latest };
   const open = input.timeUp && hasTimeLeft(part, input.now);
-  const moved = await advance(fresh, input.now, input.userId, open ? undefined : submitted);
-  return { view: await viewOf(moved.sitting, input.now), finishedNow: moved.finishedNow };
+  const moved = await advance(fresh, input.now, input.userId, open ? undefined : submitted, read);
+  return { view: await viewOf(moved.sitting, input.now, read), finishedNow: moved.finishedNow };
 }
 
 /** Ends the break early: Math starts now. */

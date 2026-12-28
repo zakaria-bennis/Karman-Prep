@@ -42,7 +42,7 @@ export interface PaidProps {
   ended?: string | null;
   /** A plan that began with free days: nothing was charged, and when the first payment comes. */
   note?: string | null;
-  /** Said instead of the welcome: no hours could be added (a Cohort seat; notices.ts). */
+  /** Said instead of the welcome: no hours were added (notices.ts). */
   instead?: string | null;
   /** A package paid after its SAT day began: a plain receipt (what, paid today, where the details
    *  went) in place of the welcome, saying nothing about hours, which count once the next SAT date is

@@ -29,10 +29,12 @@ import {
 } from "@/lib/student/time-trial";
 import { SKILLS72 } from "@/lib/skills/ids72";
 import { pool72, skills72Of } from "@/lib/play/server/pool72";
+import type { Allowed } from "@/lib/play/server/student-id";
 import { changeRunResult } from "@/lib/play/server/run-result";
 import { assembleTrialModule } from "./forms";
 import { QUESTION_ORIGIN, sourceOfAnswer, type WithQuestionOrigin } from "./variant-source";
-import { PlanLimitError, loadQuizAccess } from "./plan-gate";
+import { loadQuizAccess } from "./plan-gate";
+import { assertEnoughForTrial } from "./plan-limit";
 import {
   abandonOpenRun,
   answeredInRuns,
@@ -140,12 +142,13 @@ async function filedSkills(
 
 /** Each section's next round, for the start screen. */
 export async function loadTrialStatus(clerkId: string): Promise<TrialStatus[]> {
-  const answers = await loadBaselineAnswers(clerkId);
+  const answersRead = loadBaselineAnswers(clerkId);
   return Promise.all(
     (["reading", "math"] as const).map(async (section) => {
-      const [open, finished] = await Promise.all([
+      const [open, finished, answers] = await Promise.all([
         findOpenRun(clerkId, "time-trial", section),
         latestFinishedRun(clerkId, "time-trial", section),
+        answersRead,
       ]);
       const last = roundOf(finished);
       // a round whose time is up is set aside on Start: the next one is shown
@@ -218,17 +221,19 @@ export async function startTimeTrial(
   clerkId: string,
   rawSection: string,
   /** Made ready behind its placard: the clock waits for Start (beginTrial). */
-  wait = false
+  wait = false,
+  allowed?: Allowed
 ): Promise<RunView> {
   const section = trialSectionSchema.parse(rawSection);
   // what does not wait on the plan is read beside the open run (speed pass, 2026-12-03); the open
   // run still wins, and the plan's limit is met only after it
   const early = <T>(read: Promise<T>): Promise<T> => (read.catch(() => undefined), read);
-  const openRead = findOpenRun(clerkId, "time-trial", section);
+  const openRead = early(findOpenRun(clerkId, "time-trial", section));
   const accessRead = early(loadQuizAccess(clerkId));
   const heard = early(answeredInRuns(clerkId));
   const finishedRead = early(latestFinishedRun(clerkId, "time-trial", section));
   const answersRead = early(loadBaselineAnswers(clerkId));
+  await allowed;
   const open = await openRead;
   // the questions of a round just set aside count as seen for the next one (founder's orchestrator,
   // 2026-12-09): they come after never-answered ones, but a small pool still fills the round
@@ -240,8 +245,7 @@ export async function startTimeTrial(
     looked = setAside;
   }
   const access = await accessRead;
-  if (access.questionsLeft === 0)
-    throw new PlanLimitError("You have used the Free plan's 50 questions.");
+  assertEnoughForTrial(access, MIN_TRIAL_QUESTIONS);
   const [finished, history, bank, answers] = await Promise.all([
     finishedRead,
     heard,

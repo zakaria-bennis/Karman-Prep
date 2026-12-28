@@ -4,9 +4,11 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { LeaveDialog } from "@/components/learn/quiz-shell/LeaveDialog";
+import { NOT_SENT, QuizAlert } from "@/components/learn/quiz-shell/QuizAlert";
 import { QuizShell } from "@/components/learn/quiz-shell/QuizShell";
 import { modeFor } from "@/lib/quiz/mode";
 import { isClose } from "@/lib/quiz-session";
+import { handIn, type HandedIn } from "@/lib/quiz/hand-in";
 import { keepAnswers, type KeptAnswers } from "@/lib/quiz/kept-answers";
 import { isFinishing, untilFinished } from "@/lib/quiz/until-finished";
 import { clearWorkspaces } from "@/lib/quiz/workspace";
@@ -21,7 +23,6 @@ import {
   actionAnswerRunQuestion,
   actionNoteAnswerSignals,
   actionResumeRun,
-  actionSubmitRunSection,
   type RunActionResult,
 } from "@/app/learn/quiz-run-actions";
 import type { RunReview, RunView } from "@/lib/assembler/run-types";
@@ -87,7 +88,7 @@ export function RunPlayer({
       }
       return result.value;
     } catch {
-      setError({ text: "We could not reach Karman. Check your connection and try again." });
+      setError({ text: NOT_SENT });
       return null;
     } finally {
       busy.current = false;
@@ -133,7 +134,7 @@ export function RunPlayer({
     ).then((done) => {
       if (!live) return;
       if (done) setRun(done);
-      else setError({ text: "We could not reach Karman. Check your connection and try again." });
+      else setError({ text: NOT_SENT });
     });
     return () => {
       live = false;
@@ -216,6 +217,7 @@ export function RunPlayer({
       run={run}
       setRun={setRun}
       call={call}
+      pending={pending}
       error={error?.text ?? null}
       exitHref={exitHref}
       user={user}
@@ -237,14 +239,6 @@ function useStudentState(ids: string) {
       .catch(() => undefined);
   }, [ids]);
   return student;
-}
-
-function errorBox(text: string | null) {
-  return text ? (
-    <p role="alert" className="mt-4 rounded-xl border border-error p-4 text-sm leading-relaxed">
-      {text}
-    </p>
-  ) : null;
 }
 
 function InstantRun({
@@ -355,11 +349,8 @@ function InstantRun({
         actionReportProblem({ questionId: id, nodeId: run.scope ?? run.kind, note })
       }
       feedback={
-        <>
-          {/* No news during a quiz: nothing about levels is said until it is over (founder,
-              2026-11-17). */}
-          {errorBox(error)}
-        </>
+        // No news during a quiz: nothing about levels is said until it is over (founder, 2026-11-17).
+        <QuizAlert text={error} />
       }
     />
   );
@@ -369,6 +360,7 @@ function TimedRun({
   run,
   setRun,
   call,
+  pending,
   error,
   exitHref,
   user,
@@ -376,6 +368,8 @@ function TimedRun({
   run: RunView;
   setRun(view: RunView): void;
   call: Caller;
+  /** A call is on its way. */
+  pending: boolean;
   error: string | null;
   exitHref: string;
   user: ShellUser;
@@ -432,17 +426,38 @@ function TimedRun({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [section.key]);
 
-  function finish() {
+  // the section whose clock ran out: it is sent until it arrives (hand-in.ts)
+  const over = useRef<string | null>(null);
+  // what is handed in: the section as it stood at Submit, then as it stood when the clock ran out
+  const handed = useRef<HandedIn | null>(null);
+  const onScreen = useRef(true);
+  useEffect(() => {
+    onScreen.current = true;
+    return () => void (onScreen.current = false);
+  }, []);
+  // time is up and it did not get through: said while it is sent again
+  const [missed, setMissed] = useState(false);
+
+  function finish(timeUp: boolean) {
+    if (pending && !timeUp) return;
+    const asItStands: HandedIn = {
+      runId: run.id,
+      sectionKey: section.key,
+      answers: answers.answers(),
+      given: answers.given(),
+      seconds: Math.min(86400, Math.round((Date.now() - startedAt.current) / 1000)),
+    };
+    handed.current = asItStands;
+    if (timeUp) over.current = section.key;
     void call(() =>
-      actionSubmitRunSection({
-        runId: run.id,
-        sectionKey: section.key,
-        answers: answers.answers(),
-        given: answers.given(),
-        seconds: Math.min(86400, Math.round((Date.now() - startedAt.current) / 1000)),
+      handIn(() => handed.current ?? asItStands, {
+        timeUp: () => over.current === section.key,
+        here: () => onScreen.current,
+        onMissed: () => setMissed(true),
       })
     ).then((view) => {
       if (!view) return;
+      setMissed(false);
       clearWorkspaces(attemptKey);
       answers.forget();
       setRun(view);
@@ -481,7 +496,7 @@ function TimedRun({
       hasCalculator={section.subject === "math"}
       onNavigate={setIndex}
       onSelectAnswer={(id, answer) => answers.pick(id, answer)}
-      onFinish={() => finish()}
+      onFinish={(why) => finish(why === "time")}
       onExit={guarded ? guard.ask : () => router.push(exitHref)}
       asking={guarded ? asking : undefined}
       onToggleBookmark={(id, on) => actionSetBookmark({ questionId: id, on })}
@@ -492,7 +507,8 @@ function TimedRun({
       onReportProblem={(id, note) =>
         actionReportProblem({ questionId: id, nodeId: run.kind, note })
       }
-      feedback={errorBox(error)}
+      submitting={pending}
+      feedback={<QuizAlert text={error ?? (missed ? NOT_SENT : null)} />}
     />
   );
 }

@@ -97,7 +97,9 @@ for (const [size, use] of [
         await check(page, errors, path, heading);
       }
       await openPerson(page);
-      await check(page, errors, "a person", "People");
+      // one person's page has its own name, with the way back to the list before it
+      await check(page, errors, "a person", "Person");
+      await expect(page.getByRole("link", { name: "Back to People" })).toBeVisible();
     });
   });
 }

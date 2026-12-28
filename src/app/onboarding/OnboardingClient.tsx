@@ -18,7 +18,7 @@
 // Words: _steps/shared.ts. Styles: intake.css.
 // ============================================================
 
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { startTransition, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import {
   recommendPlan,
   type Recommendation,
@@ -301,8 +301,13 @@ export default function OnboardingClient({
         error: RESERVE.errors.server,
       }));
       if ("error" in result) {
-        setBad(result.error);
-        setPicking(false);
+        // shown as the wait ends, not a moment before it: a tap in between was lost
+        startTransition(() => {
+          setBad(result.error);
+          setPicking(false);
+          // they are not a parent here: neither card is chosen, and the student's can still be tapped
+          setRole(null);
+        });
         return;
       }
       // a parent now: the same questions follow, asked about their student
@@ -456,6 +461,12 @@ export default function OnboardingClient({
     </button>
   );
 
+  const problem = bad ? (
+    <p className="rs-msg" role="alert">
+      {bad}
+    </p>
+  ) : null;
+
   return (
     <StepFrame
       // no bars and no Back at the welcome, nor once the plan is on screen
@@ -527,6 +538,7 @@ export default function OnboardingClient({
                     ))}
                   </div>
                 ) : null}
+                {problem}
               </Guide>
             ) : (
               <div className="ob-card rs-start">
@@ -652,11 +664,7 @@ export default function OnboardingClient({
                     call={call}
                   />
                 ) : null}
-                {bad ? (
-                  <p className="rs-msg" role="alert">
-                    {bad}
-                  </p>
-                ) : null}
+                {problem}
                 {/* the button is part of the glass, centred under the answer (founder, 2026-11-25). A
                   choice never has one: the tap is the answer. It shows there only while the parent
                   account is being made */}

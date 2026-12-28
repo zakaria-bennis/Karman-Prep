@@ -136,10 +136,13 @@ export function PlanPane({ plan, onGo, dark }: PaneProps) {
   // on the card's glass (it reads on any sky), only with that sentence. Every other notice keeps its
   // place below.
   const cohortEnded = said === CHECKOUT_NOTICES["cohort-ended"];
+  // a class that will not run: said in the same place, with the way to the next one
+  const notRunning = said === CHECKOUT_NOTICES["cohort-not-running"];
+  const saidFirst = cohortEnded || notRunning;
 
-  const planCard = (
-    <Group title="Plan">
-      <Row name={PLAN_NAMES[planId]} note={line ?? undefined} />
+  // on whichever card shows the plan: the one below, or a renewing plan's own billing page
+  const wayOn = saidFirst && (
+    <>
       {cohortEnded && (
         <Row name="Talk to us first">
           <Link className={kit.quiet} href="/call">
@@ -147,6 +150,20 @@ export function PlanPane({ plan, onGo, dark }: PaneProps) {
           </Link>
         </Row>
       )}
+      {notRunning && (
+        <Row name="Next class">
+          <Link className={kit.quiet} href="/reserve">
+            Reserve a seat
+          </Link>
+        </Row>
+      )}
+    </>
+  );
+
+  const planCard = (
+    <Group title="Plan">
+      <Row name={PLAN_NAMES[planId]} note={line ?? undefined} />
+      {wayOn}
       {left !== null && (
         <Row name={`${hoursText(left)} ${left === 1 ? "hour" : "hours"} left`}>
           <button type="button" className={kit.go} onClick={() => onGo("schedule")}>
@@ -163,11 +180,11 @@ export function PlanPane({ plan, onGo, dark }: PaneProps) {
       {state?.testAccount !== undefined && (
         <TestAccounts now={state.testAccount} accounts={state.testAccounts ?? []} />
       )}
-      {cohortEnded && <Say tone="problem">{said}</Say>}
+      {saidFirst && <Say tone="problem">{said}</Say>}
       {state?.renewing ? (
         // Karman's own billing page holds the plan, its next payment, card, receipts and cancel;
         // the Plan card stands in while it loads, or if Stripe's side cannot be read
-        <OwnBilling real={!!real} dark={dark} fallback={planCard} />
+        <OwnBilling real={!!real} dark={dark} fallback={planCard} extra={wayOn} />
       ) : (
         planCard
       )}
@@ -252,7 +269,7 @@ export function PlanPane({ plan, onGo, dark }: PaneProps) {
         (!!state.receipts?.length || planId.startsWith("private")) && (
           <Say tone="note">{CHECKOUT_NOTICES[state.hoursNotice]}</Say>
         )}
-      {said && !cohortEnded && <Say tone="problem">{said}</Say>}
+      {said && !saidFirst && <Say tone="problem">{said}</Say>}
 
       {/* nothing to bill and no receipt to ask for on the Free plan */}
       {state && (state.hasBilling || planId !== "free" || !!state.receipts?.length) && (

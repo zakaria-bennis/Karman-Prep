@@ -1,5 +1,13 @@
 import { beforeEach, expect, it, vi } from "vitest";
-const m = vi.hoisted(() => ({ send: vi.fn(), success: vi.fn(), retry: vi.fn(), booking: vi.fn() }));
+const m = vi.hoisted(() => ({
+  send: vi.fn(),
+  success: vi.fn(),
+  retry: vi.fn(),
+  booking: vi.fn(),
+  kind: "booking_confirmation",
+  /** The session as it is now. */
+  now: { status: "scheduled", scheduled_start: "2026-11-01T10:00:00+00:00" },
+}));
 vi.mock("@/lib/integrations/resend/client", () => ({
   FROM: "fixture@example.invalid",
   resend: { emails: { send: m.send } },
@@ -8,7 +16,7 @@ vi.mock("@/lib/integrations/resend/email-queue", () => ({
   listPendingFailedEmails: async () => [
     {
       id: "fixture-email",
-      kind: "booking_confirmation",
+      kind: m.kind,
       attempts: 1,
       booking_id: "fixture-booking",
       payload: {
@@ -28,9 +36,13 @@ vi.mock("@/lib/integrations/resend/email-queue", () => ({
     ...args,
     start: new Date("2026-11-01T10:00:00Z"),
     end: new Date("2026-11-01T11:00:00Z"),
+    oldStart: new Date("2026-10-30T10:00:00Z"),
   }),
 }));
-vi.mock("@/lib/supabase/queries/bookings", () => ({ updateBooking: m.booking }));
+vi.mock("@/lib/supabase/queries/bookings", () => ({
+  updateBooking: m.booking,
+  findBookingById: async () => m.now,
+}));
 vi.mock("@/lib/parent/daily-email-cron", () => ({ runDailyParentEmailsNow: async () => null }));
 vi.mock("@/lib/student-email/cron", () => ({ runStudentEmailsNow: async () => null }));
 vi.mock("@/lib/parent/alerts-cron", () => ({ runParentAlertsNow: async () => null }));
@@ -48,6 +60,8 @@ const request = () =>
   });
 beforeEach(() => {
   vi.clearAllMocks();
+  m.kind = "booking_confirmation";
+  m.now = { status: "scheduled", scheduled_start: "2026-11-01T10:00:00+00:00" };
   vi.stubEnv("CRON_SECRET", "synthetic-secret");
   vi.stubEnv("RESEND_API_KEY", "made-up");
   m.success.mockResolvedValue(undefined);
@@ -72,6 +86,29 @@ it("marks a provider-accepted email successful", async () => {
   expect(await (await POST(request())).json()).toMatchObject({ succeeded: 1, failed: 0 });
   expect(m.booking).toHaveBeenCalledWith("fixture-booking", { confirmation_email_sent: true });
   expect(m.success).toHaveBeenCalledWith("fixture-email");
+});
+it.each(["booking_confirmation", "booking_reschedule"])(
+  "a waiting %s is dropped once its session was canceled or moved",
+  async (kind) => {
+    m.kind = kind;
+    const scheduled_start = m.now.scheduled_start;
+    for (const now of [
+      { status: "cancelled", scheduled_start },
+      { status: "scheduled", scheduled_start: "2026-11-02T10:00:00+00:00" },
+    ]) {
+      m.now = now;
+      await POST(request());
+    }
+    expect(m.send).not.toHaveBeenCalled();
+    expect(m.booking).not.toHaveBeenCalled();
+    expect(m.success).toHaveBeenCalledTimes(2);
+  }
+);
+it("a waiting reschedule still true is sent", async () => {
+  m.kind = "booking_reschedule";
+  m.send.mockResolvedValue({ data: { id: "accepted-fixture" }, error: null });
+  await POST(request());
+  expect(m.send).toHaveBeenCalled();
 });
 it("does not report success when the queue success update rejects", async () => {
   m.send.mockResolvedValue({ data: { id: "accepted-fixture" }, error: null });

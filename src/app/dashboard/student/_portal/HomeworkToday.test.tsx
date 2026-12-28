@@ -96,6 +96,7 @@ vi.mock("@/lib/painting/useStill", () => ({ useStill: () => true }));
 
 import Homework from "./Homework";
 import { startAtHome } from "./nextTask";
+import { closeUpgrade, useUpgrade } from "./upgradeStore";
 import { closeTrialOffer, useTrialOffer } from "./trial/offerStore";
 import { markTourDone, restartTour } from "./tour/tourStore";
 import type { TaskType } from "@/lib/study-plan/engine";
@@ -125,6 +126,7 @@ const student = (
     challengeDone: over.dailyDone ?? false,
     kept: over.kept === undefined ? !!over.dailyDone : over.kept,
   },
+  student: { days: 20, exams: [] },
   planId: "pro",
   access: { questionsLeft: null as number | null },
   homework: {
@@ -223,7 +225,7 @@ describe("Today", () => {
     });
   });
 
-  it("opens the plan's pack alone, and keeps it as done at its last card", async () => {
+  it("opens the plan's pack alone, and keeps it as done once its pile is empty", async () => {
     localStorage.clear();
     data = student();
     (data as ReturnType<typeof student>).homework.work.push(
@@ -231,11 +233,14 @@ describe("Today", () => {
     );
     show();
     fireEvent.click(screen.getByRole("button", { name: "Start Transitions" }));
-    expect(await screen.findByRole("button", { name: /for example Turn over/ })).toBeTruthy();
+    // the flashcards are fetched when they are opened, which a busy computer takes its time over
+    expect(
+      await screen.findByRole("button", { name: /for example Turn over/ }, { timeout: 4000 })
+    ).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Prefixes" })).toBeNull();
-    for (let i = 0; i < 18; i++) fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    for (let i = 0; i < 19; i++) fireEvent.click(screen.getByRole("button", { name: "Got it" }));
     expect(opened).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    fireEvent.click(screen.getByRole("button", { name: "Got it" }));
     expect(opened).toHaveBeenCalledExactlyOnceWith({ taskId: `cards:transitions-1:${TODAY}` });
     await waitFor(() => expect(refresh).toHaveBeenCalled());
     // its last button goes on to what is next on the day
@@ -502,6 +507,43 @@ describe("Today", () => {
     fireEvent.click(screen.getByRole("button", { name: "Unlock Percentages" }));
     expect(screen.getByText("lock")).toBeTruthy();
     act(() => closeTrialOffer());
+  });
+
+  it("counts only what a Free student out of questions can do, with Upgrade on the rest", () => {
+    data = student();
+    (data as ReturnType<typeof student>).access.questionsLeft = 0;
+    show();
+    // the Challenge and the lesson; the Daily 10 and the set ask questions
+    expect(screen.getByLabelText("2 left today")).toBeTruthy();
+    expect(warm).toHaveBeenLastCalledWith([]);
+    expect(screen.queryByRole("button", { name: /^Start (the Daily|Percentages)/ })).toBeNull();
+    const Why = () => <output>{useUpgrade() ?? "shut"}</output>;
+    render(<Why />);
+    for (const name of ["the Daily 10", "Percentages"]) {
+      fireEvent.click(screen.getByRole("button", { name: `Upgrade for ${name}` }));
+      expect(screen.getByText("questions")).toBeTruthy();
+      act(() => closeUpgrade());
+    }
+    expect(play).not.toHaveBeenCalled();
+    // the Challenge done, the one bright Start is the lesson's
+    fireEvent.click(screen.getByText("Challenge big"));
+    fireEvent.click(screen.getByRole("button", { name: "answer both" }));
+    expect(screen.getByLabelText("1 left today")).toBeTruthy();
+    expect(openLesson).toHaveBeenCalled();
+    act(() => lessonClosed("rw-main-idea", false));
+    expect(screen.getByRole("button", { name: "Start Central ideas" }).className).toContain(kit.go);
+  });
+
+  it("is done for the day when all that is left waits behind a plan, and offers no Endless then", () => {
+    data = student({ locked: true });
+    const d = data as ReturnType<typeof student>;
+    d.access.questionsLeft = 0;
+    d.today.challengeDone = d.homework.challengeDone = true;
+    show();
+    expect(screen.queryByLabelText(/left today/)).toBeNull();
+    expect(screen.getByText(/All done/)).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "Want more?" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Upgrade for the Daily 10" })).toBeTruthy();
   });
 
   it("shows when the exam is due, never locked, and no banner when none is", () => {

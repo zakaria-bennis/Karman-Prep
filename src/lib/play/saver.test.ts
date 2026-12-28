@@ -20,9 +20,15 @@ describe("dayToSave", () => {
     ).toBeNull();
   });
 
-  it("offers nothing when yesterday or today counts already", () => {
+  it("offers nothing when yesterday counts already", () => {
     expect(dayToSave(["2026-11-20", "2026-11-21"], T)).toBeNull();
-    expect(dayToSave(["2026-11-20", T], T)).toBeNull();
+    expect(dayToSave(["2026-11-20", "2026-11-21", T], T)).toBeNull();
+  });
+
+  it("still offers yesterday once a task is finished today, when it was not free", () => {
+    const kept = ["2026-11-16", "2026-11-17", "2026-11-19", "2026-11-20", T];
+    expect(dayToSave(kept, T)).toBe("2026-11-21");
+    expect(dayToSave(["2026-11-19", "2026-11-20", T], T)).toBeNull();
   });
 
   it("offers yesterday when the day before it was the free one", () => {

@@ -21,8 +21,12 @@ type Props = { searchParams?: Promise<{ section?: string; again?: string }> };
 /** Time trials: pick a section, then one module against the clock at the student's pace. */
 export default async function TimeTrialPage({ searchParams }: Props) {
   const { section, again } = query.parse((await searchParams) ?? {});
-  const { clerkId, user } = await loadFlowUser();
-  const status = await loadTrialStatus(clerkId);
+  let statusRead: ReturnType<typeof loadTrialStatus> | undefined;
+  const { clerkId, user } = await loadFlowUser((id) => {
+    statusRead = loadTrialStatus(id);
+    statusRead.catch(() => undefined);
+  });
+  const status = await (statusRead ?? loadTrialStatus(clerkId));
   const picked = section ? status.find((s) => s.section === section) : undefined;
   if (!picked)
     return (

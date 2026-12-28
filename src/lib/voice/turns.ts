@@ -1,7 +1,8 @@
 import "server-only";
 /*
  * Each spoken turn, counted (voice_turns). A turn is written down before it is counted, so a burst sent at
- * the same moment cannot slip under the month's minutes; one over, or one that got no answer, is taken off.
+ * the same moment cannot slip under the month's minutes; one over is taken off. One that was heard and got
+ * no answer leaves the student's month, and stays in the day's count for everyone, under no student's name.
  * When the count cannot be read the turn is refused, since a voice with no limit could run up the bill. The
  * reply's text waits in the row until it has been read out once.
  */
@@ -11,6 +12,9 @@ import { readAll } from "@/lib/db/read-all";
 import { untypedAdmin } from "@/lib/school/db";
 import { dayKey } from "@/lib/student/streak";
 
+/** Whose the turns are that were heard and got no answer. */
+export const UNANSWERED = "unanswered";
+
 export type Turn =
   | {
       ok: true;
@@ -18,6 +22,8 @@ export type Turn =
       /** Seconds left this month before this turn's reply. */
       left: number;
       giveBack: () => Promise<void>;
+      /** Heard, with no answer: off the student's month, kept in the day's for everyone. */
+      unanswered: () => Promise<void>;
     }
   | { ok: false; why: "limit" | "error" };
 
@@ -41,6 +47,13 @@ export async function takeTurn(
       const { error } = await db.from("voice_turns").delete().eq("id", id);
       if (error) console.error("[voice] a turn was not given back:", error.message);
     };
+    const unanswered = async () => {
+      const { error } = await db
+        .from("voice_turns")
+        .update({ student_id: UNANSWERED })
+        .eq("id", id);
+      if (error) console.error("[voice] a turn was not given back:", error.message);
+    };
     try {
       const sum = async (of: "student" | "everyone") => {
         const rows = await readAll<{ seconds: number }>((a, b) => {
@@ -60,7 +73,7 @@ export async function takeTurn(
         await giveBack();
         return { ok: false, why: "limit" };
       }
-      return { ok: true, id, left: most.student - mine, giveBack };
+      return { ok: true, id, left: most.student - mine, giveBack, unanswered };
     } catch (error) {
       await giveBack();
       throw error;

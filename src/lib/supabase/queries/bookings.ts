@@ -36,6 +36,8 @@ export interface BookingRow {
   reschedule_count: number;
   rescheduled_from: string | null;
   confirmation_email_sent: boolean;
+  /** The session's status went out, which is what makes it payable. */
+  recap_email_sent?: boolean | null;
   cancellation_email_sent: boolean;
   /** What the family asked to work on, and their line to the tutor. */
   work_on: string[];
@@ -48,6 +50,8 @@ export interface BookingRow {
 export interface ActiveSubscription {
   /** The most generous active plan (`src/lib/plans`). */
   planId: PlanId;
+  /** Every active plan: Private hours can stand beside a more generous one (a Cohort seat). */
+  planIds: readonly PlanId[];
   /** "private" for Private 10 and 20, "small_group" for the Cohort, null otherwise. */
   tier: BookingPlanTier | null;
 }
@@ -86,7 +90,7 @@ export async function getActiveSubscription(clerkId: string): Promise<ActiveSubs
     : plan.planIds.includes("cohort")
       ? "small_group"
       : null;
-  return { planId: plan.planId, tier };
+  return { planId: plan.planId, planIds: plan.planIds, tier };
 }
 
 export async function findBookingById(id: string): Promise<BookingRow | null> {

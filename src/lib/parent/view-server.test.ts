@@ -154,6 +154,7 @@ describe("a Cohort purchase in the parent view", () => {
       homework: null,
       entry: null,
       schedule: null,
+      unread: ["schedule"],
     } as never);
     return loadParentView(ctx, ctx.children[0]!, {}, now);
   }
@@ -161,7 +162,15 @@ describe("a Cohort purchase in the parent view", () => {
   it("names every part that did not load, so a screen never says there is nothing", async () => {
     const view = await viewWithSat("2027-03-06");
     expect(view.child?.failed).toEqual(
-      expect.arrayContaining(["sessions", "notes", "messages", "chat", "parents", "raised"])
+      expect.arrayContaining([
+        "sessions",
+        "hours",
+        "notes",
+        "messages",
+        "chat",
+        "parents",
+        "raised",
+      ])
     );
     expect(view.failed).toEqual(expect.arrayContaining(["settings", "seats"]));
   });

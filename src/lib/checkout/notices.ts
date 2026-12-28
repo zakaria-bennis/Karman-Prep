@@ -19,10 +19,17 @@ export const CHECKOUT_NOTICES = {
   /** Paid, but refused afterwards (only a race can do it): no hours added, the money goes back. */
   "cohort-refund":
     "Private hours aren't offered with the Cohort, so none were added. We'll refund this payment.",
+  /** Paid, then refunded in full or disputed at the bank (billing/given-back.ts). True whether or not its hours
+   *  were ever added. */
+  "payment-returned": `This payment was refunded, or your bank is reviewing it, so this page adds no hours. Questions? Email ${CONTACT.billing}.`,
   /** Founder's words, 2026-12-08 (W2): a Cohort seat whose class has ended, or whose SAT day has
    *  begun in Central. The Plan screen shows a "Book a call" link with it (SettingsPlan.tsx). */
   "cohort-ended":
     "This cohort has ended, so this seat can no longer be purchased. Book a call and we'll find your next one.",
+  /** The link to pay for a class that will not run (offer.ts NOT_RUNNING; founder, 2026-12-27: no
+   *  deposit is taken for it). The Plan screen shows a "Reserve a seat" link with it. */
+  "cohort-not-running":
+    "This class isn't running, so its seat can't be purchased. You can reserve a seat in the next one.",
   /** Pro asked for by a student whose plan has all of it: the Cohort, a Private package or a gift. */
   "has-pro": "Your plan already includes everything in Pro, so you don't need to buy it.",
   /** The link to pay for a class, opened again by a student who already bought a Cohort seat. */

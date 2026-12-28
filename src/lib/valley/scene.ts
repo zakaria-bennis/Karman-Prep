@@ -17,6 +17,7 @@ import {
   ShaderMaterial,
   SphereGeometry,
   Vector3,
+  Vector4,
   type WebGLRenderer,
 } from "three";
 import { makeRenderer, picture, texture, type Picture } from "@/lib/places/kit";
@@ -140,6 +141,7 @@ export class ValleyScene {
       uLand: { value: texture(slopes) },
       uOpen: { value: texture(open) },
       uLake: { value: 0 },
+      uWord: { value: new Vector4() },
     };
     this.uniforms = uniforms;
     this.land = landMesh(heights, small);

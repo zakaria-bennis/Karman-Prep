@@ -41,6 +41,7 @@ function Answer({ text, fresh }: { text: string; fresh: boolean }) {
 const TROUBLE: Record<Trouble, string> = {
   quiet: "Karman didn\u2019t catch that. Try again.",
   minutes: "That\u2019s all your talking time this month. You can still type.",
+  away: "Karman can\u2019t answer right now. Try again later.",
   error: "That did not go through. Try again.",
 };
 const BLOCKED = "Karman can\u2019t hear you. Allow the microphone in your browser, then try again.";
@@ -133,15 +134,18 @@ export function AskBar({
   const { reduced } = useShellMotion();
   const id = useId();
   const end = useRef<HTMLDivElement>(null);
+  const log = useRef<HTMLDivElement>(null);
   const field = useRef<HTMLInputElement>(null);
   const spent = about.left === 0;
 
   // what is recorded goes when the student taps again, or when the turn is full
   const finish = useRef(() => {});
   const voice = useVoice(() => finish.current());
+  /** The recording could not be used. */
+  const [unheard, setUnheard] = useState(false);
   finish.current = () => {
     void voice.stop().then(async (sound) => {
-      if (!sound) return;
+      if (!sound) return setUnheard(true);
       const say = await about.talk(sound, how);
       // a reply nobody is there to hear is not made
       const reply = say && voice.here() && (await soundOf(say));
@@ -182,7 +186,19 @@ export function AskBar({
   // what was just asked, and its answer, come into sight with the bar under them
   const count = about.turns.length;
   const seen = useRef(count);
+  const opened = useRef(false);
   useEffect(() => {
+    // the talk scrolls in its own box: the last question goes to its top, so the answer under it is seen
+    const box = log.current;
+    const asked = [...(box?.querySelectorAll<HTMLElement>("[data-asked]") ?? [])].at(-1);
+    if (box && asked && (!opened.current || count > seen.current || about.asking)) {
+      const by = asked.getBoundingClientRect().top - box.getBoundingClientRect().top;
+      box.scrollTo?.({
+        top: box.scrollTop + by - 14,
+        behavior: reduced || !opened.current ? "auto" : "smooth",
+      });
+    }
+    opened.current = true;
     if (count > seen.current || about.asking)
       end.current?.scrollIntoView?.({ block: "nearest", behavior: reduced ? "auto" : "smooth" });
     seen.current = count;
@@ -193,6 +209,7 @@ export function AskBar({
     if (listening) return finish.current();
     if (!words.trim() || about.asking) return;
     voice.cancel();
+    setUnheard(false);
     about.ask(words, how);
     setWords("");
   };
@@ -203,9 +220,11 @@ export function AskBar({
       ? BLOCKED
       : about.asking || listening
         ? null
-        : about.failed
-          ? TROUBLE.error
-          : about.trouble && TROUBLE[about.trouble];
+        : about.trouble
+          ? TROUBLE[about.trouble]
+          : about.failed
+            ? TROUBLE.error
+            : unheard && TROUBLE.quiet;
   return (
     <>
       {!!stuck?.length && count === 0 && !about.asking && !spent && (
@@ -244,11 +263,17 @@ export function AskBar({
         </div>
       ))}
       {(count > 0 || about.asking) && (
-        <div className={styles.talk} role="log" aria-label="Questions about this question">
+        <div
+          ref={log}
+          className={styles.talk}
+          role="log"
+          aria-label="Questions about this question"
+        >
           {about.turns.map((t, i) => (
             <motion.p
               key={i}
               className={t.from === "student" ? styles.asked : styles.said}
+              data-asked={t.from === "student" || undefined}
               transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
               // read once, as the line arrives; where it ends up never changes, so the page being drawn
               // again in the middle cannot leave a reply unseen
@@ -372,7 +397,10 @@ export function AskBar({
                       quiet
                       busy={about.asking}
                       reduced={reduced}
-                      onClick={voice.start}
+                      onClick={() => {
+                        setUnheard(false);
+                        voice.start();
+                      }}
                     >
                       <rect x="9" y="3" width="6" height="11" rx="3" />
                       <path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" />
