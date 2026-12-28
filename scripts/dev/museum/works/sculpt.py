@@ -272,7 +272,7 @@ def skin(F, lo, size):
     return V * size + lo, N, T, np.clip(ao, 0, 1), cav
 
 
-def save(name, V, N, T, ao, cav, joints=None, weights=None, extra=None, carry=None):
+def save(name, V, N, T, ao, cav, joints=None, weights=None, extra=None, carry=None, more=None, also=None):
     parts, blob = [], b""
 
     def put(what, a, kind, size):
@@ -283,12 +283,14 @@ def save(name, V, N, T, ao, cav, joints=None, weights=None, extra=None, carry=No
 
     put("position", V, "f4", 3)
     put("normal", N, "f4", 3)
-    put("tone", np.stack([ao, cav, np.zeros_like(ao) if extra is None else extra, ao * 0], 1) * 255, "u1", 4)
+    put("tone", np.stack([ao, cav, np.zeros_like(ao) if extra is None else extra, ao * 0 if also is None else also], 1) * 255, "u1", 4)
     if joints is not None:
         put("bones", joints, "u1", 4)
         put("weights", np.round(weights * 255), "u1", 4)
     if carry is not None:
         put("carry", carry, "f4", 3)
+    for k, (x, kind, n) in (more or {}).items():
+        put(k, x, kind, n)
     put("index", T, "u4", 1)
     head = json.dumps(parts).encode()
     head += b" " * (-len(head) % 4)

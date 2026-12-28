@@ -17,6 +17,11 @@ attribute vec4 bones, weights;
 #endif
 uniform vec4 uBones[BONES];
 #endif
+#ifdef SLIM
+attribute vec3 slim;
+attribute vec4 lean; /* where the point would be if he were thin, and which way it would face */
+uniform float uFull[BONES / 3]; /* for each bone, how thin: below nought is stronger than he was cast */
+#endif
 #ifdef TUBE
 attribute vec2 along;
 varying vec2 vAlong;
@@ -95,6 +100,13 @@ void main() {
   vLeaf = vec4(u_, v_, smoothstep(0.30, 0.0, uGrow - at.w), open_);
 #else
   vTone = tone / 255.0;
+#endif
+#ifdef SLIM
+  float thin_ = 0.0;
+  for (int i = 0; i < 4; i++) thin_ += uFull[int(bones[i] + 0.5)] * weights[i] / 255.0;
+  at.xyz += slim * thin_;
+  n = normalize(mix(n, lean.xyz / 255.0 * 2.0 - 1.0, clamp(thin_, 0.0, 1.0)));
+  vTone.xy = mix(vTone.xy, max(vTone.xy, 0.62), clamp(thin_, 0.0, 1.0)); /* the furrows between the muscles go with them */
 #endif
 #ifdef SKIN
   vec4 a = vec4(0.0), b = vec4(0.0), c = vec4(0.0);

@@ -1,4 +1,5 @@
 /* How the sculptures are painted: real metal, stone, cloth and scales, lit by the hall they stand in. */
+import { CRACKS, GLOWING } from "./spotter-paint";
 import { FILM } from "../paint";
 
 /** The glow of gold: how much of it reaches a point. For the well, the shaft lets it out only at the top and the front. */
@@ -53,6 +54,15 @@ uniform vec2 uSpan;
 uniform float uGone, uDay, uRaw, uTime, uBump, uGrain, uScale, uWater, uEmber;
 uniform vec3 uEyeAt, uLamp, uBase, uDeep, uSpec;
 uniform vec2 uRough;
+#ifdef CHALK
+uniform float uChalk;
+#endif
+#ifdef SLIM
+uniform float uHair;
+#endif
+#ifdef GHOST
+uniform vec2 uGhost; /* how much of it is there, how much light it gives */
+#endif
 #ifdef WET
 uniform vec4 uWet; /* where the water fell, how far it has run, how much is left */
 uniform float uFlow;
@@ -85,6 +95,7 @@ float lump(vec3 x) {
              mix(mix(hash(i + vec3(0, 0, 1)), hash(i + vec3(1, 0, 1)), f.x), mix(hash(i + vec3(0, 1, 1)), hash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
 }
 float rough3(vec3 p) { return lump(p) * 0.6 + lump(p * 2.3 + 7.0) * 0.28 + lump(p * 5.1 + 3.0) * 0.12; }
+${CRACKS}
 vec3 bumped(vec3 n, vec3 p) {
   float e = 0.35 / uGrain;
   vec3 q = p * uGrain;
@@ -185,7 +196,11 @@ void main() {
   base = mix(uDeep, uBase, worn);
 #ifdef STEEL
   /* and rust where it was hit */
+#ifdef IRON
+  base = mix(base, vec3(0.095, 0.060, 0.040), smoothstep(0.62, 0.25, ao * 0.6 + dent * 0.4) * smoothstep(0.45, 0.70, wear) * 0.45);
+#else
   base = mix(base, vec3(0.150, 0.066, 0.030), smoothstep(0.75, 0.30, ao * 0.6 + dent * 0.4) * smoothstep(0.38, 0.66, wear) * 0.75);
+#endif
 #else
   base = mix(base, vec3(0.115, 0.20, 0.155), smoothstep(0.62, 0.28, ao) * smoothstep(0.42, 0.62, wear) * 0.55);
 #endif
@@ -210,6 +225,13 @@ void main() {
   base = uBase * mix(vec3(dot(t, vec3(0.33))), t, 0.8) * 1.9 * (0.80 + 0.36 * vTone.z);
   base *= mix(0.42, 1.0, smoothstep(0.15, 0.85, dent * 0.6 + ao * 0.5));
   r = uRough.x;
+#endif
+#ifdef MARBLE
+  vec3 t = paper(vRest, n);
+  base = uBase * mix(vec3(1.0), t * 1.25, 0.55) * mix(1.0, 0.84, uDay);
+  base *= mix(vec3(0.62, 0.50, 0.40), vec3(1.0), smoothstep(0.1, 0.8, ao * 0.55 + dent * 0.5));
+  base *= mix(vec3(0.42, 0.33, 0.27), vec3(1.0), smoothstep(0.15, 0.95, ao)); /* a carved body: the furrows are deep */
+  r = uRough.x; soft = 0.32;
 #endif
 #ifdef ROCK
   vec3 t = paper(vRest, n);
@@ -243,6 +265,11 @@ void main() {
   m = normalize(mix(m, slick, film_ * 0.85));
 #endif
 #endif
+#ifdef CRACKED
+  vec2 cut_ = uSplit.z > 0.001 ? splits(vRest) : vec2(9.0, 0.0);
+  float in_ = smoothstep(cut_.y, cut_.y * 0.55, cut_.x) * step(0.0002, cut_.y);
+  base *= mix(1.0, 0.05, in_) * (1.0 + 0.35 * smoothstep(cut_.y * 2.6, cut_.y * 1.1, cut_.x) * (1.0 - in_) * step(0.0002, cut_.y));
+#endif
 #ifdef BARK
   float furrow = smoothstep(0.62, 0.25, dent), old_ = smoothstep(0.02, 0.30, vTone.z);
   vec3 lichen = vec3(0.23, 0.25, 0.14);
@@ -255,6 +282,18 @@ void main() {
   base = texture2D(uSkin, vTone.xy * 255.0 / 250.0).rgb;
   base *= base * uBase;
   r = 0.5; ao = 1.0; dent = 1.0; m = n;
+#endif
+#ifdef SLIM
+  /* his hair is darker than his skin */
+#ifdef MARBLE
+  base *= mix(vec3(1.0, 0.90 + 0.10 * wear, 0.86 + 0.12 * wear), vec3(0.215, 0.165, 0.130), vTone.w * uHair);
+#else
+  base *= 1.0 - 0.45 * vTone.w * uHair;
+#endif
+#endif
+#ifdef CHALK
+  { float dust_ = clamp(vTone.z * uChalk * 1.5 - 0.75 * rough3(vRest * 70.0), 0.0, 1.0);
+    base = mix(base, vec3(0.80, 0.78, 0.74), dust_ * 0.92); metal *= 1.0 - dust_; r = mix(r, 0.95, dust_); }
 #endif
 #ifdef CLOTH
   /* woven: it takes a soft light along its edges */
@@ -449,6 +488,7 @@ void main() {
     deep += uGlowIs * 0.035 * glow * step(uGlowAt.y, 1.2);
     c = mix(deep, c, exp(-through * mix(vec3(1.9, 1.05, 1.0), vec3(1.6, 0.8, 0.75), uDay)));
   }
+${GLOWING}
   gl_FragColor = uRaw > 0.5 ? vec4(c, 1.0) : vec4(film(c) + (grainy(gl_FragCoord.xy) - 0.5) / 255.0, 1.0);
 }`;
 
