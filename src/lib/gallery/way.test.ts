@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { WORKS } from "./plan";
 import { WAY_BOOT, WAY_PLACE, pageAbove, startWay } from "./way";
@@ -120,6 +122,17 @@ describe("the way into the museum and back", () => {
     new Function(WAY_PLACE)();
     expect(scrollTo).toHaveBeenCalledWith({ top: 1200, behavior: "instant" });
     expect(ks.querySelector(".rv")!.className).toBe("rv on");
+  });
+
+  it("shows the landscape they left by night too, not the valley's own photograph", () => {
+    const read = (f: string) => readFileSync(join(process.cwd(), "src", f), "utf8");
+    /* classes and attributes: the photograph's rule has three, so three would leave it to the order the files load in */
+    const weight = (rule: string) => rule.match(/[.[][a-z]/g)!.length;
+    const kept = /\n(\.ks.*) \{\n {2}background-image: var\(--way-still\)/;
+    const night = /\n:global\((.*)\) \.stage \{/;
+    const mine = kept.exec(read("app/(site)/styles/way.css"))![1];
+    const its = night.exec(read("components/site/SiteValley.module.css"))![1];
+    expect(weight(mine)).toBeGreaterThan(weight(its) + 1);
   });
 
   it("never holds a page on a picture for good", () => {
