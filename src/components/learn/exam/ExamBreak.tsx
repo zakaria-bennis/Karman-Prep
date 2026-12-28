@@ -30,7 +30,8 @@ export function ExamBreak({
   const drift = useMemo(() => Date.now() - new Date(serverNow).getTime(), [serverNow]);
   useClockWatch(serverNow, onClockMoved);
   const end = new Date(endsAt).getTime() + drift;
-  const [left, setLeft] = useState(() => end - Date.now());
+  // from the two moments the server sent, so the first drawing is the same there and here
+  const [left, setLeft] = useState(() => Date.parse(endsAt) - Date.parse(serverNow));
 
   useEffect(() => {
     const timer = setInterval(() => {
