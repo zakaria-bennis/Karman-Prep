@@ -52,3 +52,9 @@
 [data-mark] {
   margin-left: -0.36em;
 }
+
+/* a variable written in a math question's words, in the letter that its math has (prose-letters.ts) */
+.math-letter {
+  font-family: KaTeX_Math, "Times New Roman", serif;
+  font-style: italic;
+}

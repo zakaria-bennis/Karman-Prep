@@ -29,6 +29,7 @@ import { keptPieces, printedMarks, UNIT_AFTER } from "@/lib/quiz/printed-marks";
 import { parseSourceItalics } from "./source-italics";
 import { splitMathText, type MathSegment } from "./math-segments";
 import { MathFractions } from "./math-fractions-context";
+import { mathLetters, proseLetters } from "./prose-letters";
 import { BlankFillContext } from "./blank-fill";
 import { blankSegments } from "./dash-blank-display";
 import { displayLineHyphens, joinAfterMath } from "./hyphen-spacing-display";
@@ -54,17 +55,35 @@ interface Props {
   wholeWords?: boolean;
 }
 
-/** Words as they are printed, with what must stay together kept on one line. */
-function printed(text: string): ReactNode {
-  const pieces = keptPieces(printedMarks(text));
-  if (pieces.length === 1) return pieces[0];
+/** The letters a math question's own math uses; null in reading, where a letter is only a letter. */
+type Letters = ReadonlySet<string> | null;
+
+/** A math question's plain variables in the math's own italic letter (prose-letters.ts). */
+function withLetters(text: string, letters: Letters): ReactNode {
+  const pieces = letters ? proseLetters(text, letters) : [text];
+  if (pieces.length === 1) return text;
   return pieces.map((piece, i) =>
     i % 2 ? (
-      <span key={i} style={{ whiteSpace: "nowrap" }}>
+      <span key={i} className="math-letter">
         {piece}
       </span>
     ) : (
       piece
+    )
+  );
+}
+
+/** Words as they are printed, with what must stay together kept on one line. */
+function printed(text: string, letters: Letters = null): ReactNode {
+  const pieces = keptPieces(printedMarks(text));
+  if (pieces.length === 1) return withLetters(pieces[0], letters);
+  return pieces.map((piece, i) =>
+    i % 2 ? (
+      <span key={i} style={{ whiteSpace: "nowrap" }}>
+        {withLetters(piece, letters)}
+      </span>
+    ) : (
+      <Fragment key={i}>{withLetters(piece, letters)}</Fragment>
     )
   );
 }
@@ -83,9 +102,14 @@ function printed(text: string): ReactNode {
  *  Width is uniform — what matters is that the blank reads as one clean line,
  *  not a string of dashes or the literal word. Text between blanks gets the
  *  dash display (hyphen runs as "—"). */
-function renderTextWithBlanks(text: string, segKey: number, treatBlankWord: boolean): ReactNode {
+function renderTextWithBlanks(
+  text: string,
+  segKey: number,
+  treatBlankWord: boolean,
+  letters: Letters
+): ReactNode {
   const segments = blankSegments(text, treatBlankWord);
-  if (segments.length === 1 && !segments[0].isBlank) return printed(segments[0].value); // hot path
+  if (segments.length === 1 && !segments[0].isBlank) return printed(segments[0].value, letters); // hot path
   return (
     <>
       {segments.map((s, i) => {
@@ -105,7 +129,7 @@ function renderTextWithBlanks(text: string, segKey: number, treatBlankWord: bool
         return (
           <Fragment key={key}>
             {after && <SpaceAfterBlank />}
-            {printed(after ? s.value.slice(1) : s.value)}
+            {printed(after ? s.value.slice(1) : s.value, letters)}
           </Fragment>
         );
       })}
@@ -257,6 +281,19 @@ export default function MathText({
       })),
     [shown, serializedFunctionLines, equationLines, fractions]
   );
+  const letters = useMemo(
+    () =>
+      fractions
+        ? mathLetters(
+            runs.flatMap((run) =>
+              run.italicRuns.flatMap((it) =>
+                it.segments.flatMap((seg) => (seg.kind === "text" ? [] : [seg.latex]))
+              )
+            )
+          )
+        : null,
+    [runs, fractions]
+  );
   // Transfer (14): the k-th rendered math segment maps to the k-th non-text segment of the
   // whole-text split, the key classifyStem uses (TR-6). A source marker inside a math delimiter
   // pair can shift later ordinals; the wrapper's run-shift guard then renders nothing.
@@ -282,7 +319,9 @@ export default function MathText({
     return segs.map((s, i) => {
       if (s.kind === "text") {
         return (
-          <span key={i}>{renderTextWithBlanks(sharedWords(segs, i).body, i, treatBlankWord)}</span>
+          <span key={i}>
+            {renderTextWithBlanks(sharedWords(segs, i).body, i, treatBlankWord, letters)}
+          </span>
         );
       }
       if (s.kind === "inline") {
