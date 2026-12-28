@@ -51,6 +51,7 @@ const STATUS: Record<string, string> = {
   active: "Active",
   trialing: "Active",
   past_due: "Payment due",
+  paused: "Paused",
   canceled: "Canceled",
   incomplete: "Waiting for payment",
 };

@@ -93,6 +93,9 @@ describe("the bank", () => {
 describe("today", () => {
   it("sorts alerts", () => {
     expect(alertKind("sale", "SALE: Pro")).toBe("sale");
+    expect(alertKind("dispute", "Payment DISPUTED: $2,495, Dana")).toBe("failed");
+    expect(alertKind("dispute", "Dispute LOST: $2,495, Dana")).toBe("failed");
+    expect(alertKind("dispute", "Dispute settled: $2,495, Dana")).toBe("installment");
     expect(alertKind("installment", "Cohort PAUSED: installment not paid")).toBe("failed");
     expect(alertKind("installment", "Cohort installment 2 of 3 paid")).toBe("installment");
     expect(alertKind("bank-failed", "Bank payment FAILED")).toBe("failed");

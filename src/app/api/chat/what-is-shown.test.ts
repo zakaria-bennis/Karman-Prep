@@ -170,6 +170,22 @@ it("a class message carries its sender's name", async () => {
   expect(t.tables.chat_messages[0].display_name_override).toBe("maya L.");
 });
 
+it.each([
+  [
+    "the class chat",
+    () => send(post({ channelId: ROOM, messageType: "cohort_message", content: "x" })),
+  ],
+  ["a private chat", () => sendDm(post({ recipientId: "c_ana", content: "x" }))],
+])("in %s the sender is not told what the check noted", async (_, go) => {
+  t.outcome = { decision: "approved_with_flag", reason: "a note for reviewers" };
+  const res = await go();
+  t.outcome = { decision: "approved" };
+  expect(res.status).toBe(201);
+  const body = (await res.json()) as { message: Record<string, unknown> };
+  expect(body.message.content).toBe("x");
+  expect(JSON.stringify(body)).not.toContain("a note for reviewers");
+});
+
 const file = (bytes: number[]) => {
   const form = new FormData();
   form.append("file", new File([new Uint8Array(bytes)], "a.png", { type: "image/png" }));
