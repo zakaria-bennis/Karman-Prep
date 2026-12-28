@@ -294,7 +294,7 @@ it("holds a Daily 10 with nothing handed in until Clerk has loaded", async () =>
   clerk.who = "user_a";
   view.rerender(<PlayLayer request={daily} onClose={() => {}} />);
   await act(async () => {});
-  expect(open).toHaveBeenCalledExactlyOnceWith(daily, "user_a");
+  expect(open).toHaveBeenCalledExactlyOnceWith(daily, "user_a", false);
   expect(screen.queryByText(/playing/)).toBeNull();
   await press("Start Daily 10");
   expect(screen.getByText("playing read here")).toBeTruthy();
@@ -305,7 +305,7 @@ it("opens every other activity at once, Clerk or not", async () => {
   const set = { kind: "set", skillId: "k", skill: "K" } as const;
   render(<PlayLayer request={set} onClose={() => {}} />);
   await act(async () => {});
-  expect(open).toHaveBeenCalledExactlyOnceWith(set, undefined);
+  expect(open).toHaveBeenCalledExactlyOnceWith(set, undefined, false);
 });
 
 describe("a run whose finish is still being saved (review of PR 411, 2026-12-06)", () => {
@@ -437,6 +437,18 @@ describe("the bad moments: a slow start and a lost connection", () => {
     expect(screen.getByText("This is taking longer than usual.")).toBeTruthy();
     await act(async () => screen.getByRole("button", { name: "Back" }).click());
     expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it("a start that never answers is asked for again at a press", async () => {
+    open.mockReturnValueOnce(new Promise(() => {}));
+    render(<PlayLayer request={set} onClose={() => {}} />);
+    await act(() => vi.advanceTimersByTimeAsync(6000));
+    open.mockReturnValue(opened("the second ask"));
+    await act(async () => screen.getByRole("button", { name: "Try again" }).click());
+    await act(async () => {});
+    expect(open).toHaveBeenCalledTimes(2);
+    expect(open.mock.lastCall?.[2]).toBe(true);
+    expect(screen.getByText("playing the second ask")).toBeTruthy();
   });
 
   it("with no connection it says so, and opens by itself once the connection is back", async () => {

@@ -12,6 +12,7 @@ import { speedStart } from "@/lib/analytics/speed";
 import type { PlayScope, TrialScope } from "@/lib/play/types";
 import { skill72 } from "@/lib/skills/ids72";
 import { useLessonPlayer } from "../lesson/useLessonPlayer";
+import { say } from "../say";
 import { Say } from "../settingsControls";
 import type { EndActions } from "./end-view";
 import type { LocalQuestion } from "./LocalPlay";
@@ -47,6 +48,9 @@ export type PlayRequest =
   | { kind: "remix"; remixId: string }
   /** The design page (no student signed in): made-up questions, a made-up ending. */
   | { kind: "demo"; title: string; questions: LocalQuestion[]; placard?: DemoPlacard };
+
+/** What the server keeps when it is left part way (a time trial too, but it says so itself). */
+const KEPT: ReadonlySet<PlayRequest["kind"]> = new Set(["set", "daily", "endless", "review"]);
 
 /** The design page's placard, with made-up numbers. */
 export type DemoPlacard = { kind: "trial" | "endless" | "daily"; name: string };
@@ -110,11 +114,15 @@ export function usePlay(
     },
     [take]
   );
+  const kind = now?.request.kind ?? "demo";
   const shut = (finished: boolean, at?: Begun) => {
     release();
     // what was made ready was for the student as they were before this
     if (finished) forgetWarm();
     setNow(null);
+    // left part way: what they answered is kept, and Start takes it up again. A time trial has said so
+    // already, in the question it asks before it lets them go.
+    if (!finished && at?.answered && KEPT.has(kind)) say("Your progress is saved.");
     onClosed?.(finished, at);
   };
   // a tough set's next step is its skill's lesson, opened over the page the set was started from

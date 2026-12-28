@@ -17,7 +17,8 @@ import type { RemixToPlay } from "@/lib/remix/remix";
 import type { RunView } from "@/lib/assembler/run-types";
 import { actionStartReviewSet } from "@/lib/portal/review-set-actions";
 import { takeDailyMix } from "./dailyMix";
-import { takeWarm } from "./warm";
+import { postStart } from "./postStart";
+import { aheadOf, takeWarm } from "./warm";
 import type { LocalQuestion } from "./LocalPlay";
 import type { Kept } from "./resume";
 import type { PlayRequest } from "./usePlay";
@@ -64,13 +65,20 @@ export async function runOpened(start: Promise<StartAnswer>): Opening {
 export async function openActivity(
   request: PlayRequest,
   /** The signed-in Clerk id the Daily 10 read is kept under (play/dailyMix.ts). */
-  who?: string | null
+  who?: string | null,
+  /** Asked again after a start that failed or never answered. */
+  again = false
 ): Opening {
   const fail = (r: { error: string; limit?: boolean }) => ({ error: r.error, limit: r.limit });
   const run = runOpened;
+  const orNothing = (r: Opened | Failed) =>
+    "error" in r && r.error === NOTHING_TO_REVIEW ? { ...r, done: true } : r;
   // made ready before it was pressed; one that failed is asked for again here
   const ahead = await takeWarm(request, who)?.catch(() => null);
   if (ahead && !("error" in ahead)) return ahead;
+  // actions run one at a time, so behind one that never answered an action would wait for ever
+  const asked = again && aheadOf(request);
+  if (asked) return run(postStart(asked) as Promise<StartAnswer>).then(orNothing);
   switch (request.kind) {
     case "set":
       return run(actionStartSkillSet({ skillId: request.skillId, aim: request.aim }));
@@ -87,7 +95,7 @@ export async function openActivity(
           questionIds: request.questionIds,
           exam: request.exam,
         })
-      ).then((r) => ("error" in r && r.error === NOTHING_TO_REVIEW ? { ...r, done: true } : r));
+      ).then(orNothing);
     case "trial":
       // its clock waits for the placard's Start
       return run(actionStartTrial({ scope: request.scope, wait: true }));
