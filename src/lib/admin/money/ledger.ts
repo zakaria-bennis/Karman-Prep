@@ -19,7 +19,7 @@
 // ============================================================
 
 import { openPrograms } from "@/lib/reserve/programs";
-import { MARCH_PROGRAM } from "@/lib/marketing/offer";
+import { FIRST_COHORT, MARCH_PROGRAM } from "@/lib/marketing/offer";
 import {
   cohortBillingAnchor,
   type CohortPayment,
@@ -132,7 +132,7 @@ export function subscriptionCharges(sub: RawSub, now: number): Charge[] {
 /** The instalment dates of a cohort seat bought on the deposit plan (deposit excluded). */
 export function installmentDates(boughtAt: number): number[] {
   // the cohort being sold that day: once January's registration closes, that is the next one
-  const starts = openPrograms(new Date(boughtAt))[0]?.startDate ?? MARCH_PROGRAM.startDate;
+  const starts = openPrograms(new Date(boughtAt))[0]?.startDate ?? FIRST_COHORT.startDate;
   const anchor = cohortBillingAnchor(new Date(boughtAt), starts);
   const first = anchor === null ? boughtAt : anchor * 1000;
   return Array.from({ length: MARCH_PROGRAM.installments.count }, (_, k) => addMonths(first, k));
