@@ -23,7 +23,7 @@ vi.mock("@/lib/portal/review-set-actions", () => ({ actionStartReviewSet: vi.fn(
 vi.mock("./dailyMix", () => ({ takeDailyMix: vi.fn() }));
 vi.mock("./readPlay", () => ({ readPlay: actions.chances }));
 
-const { openActivity, reopenActivity, reopenTrial } = await import("./openActivity");
+const { openActivity, reopenActivity, reopenRun } = await import("./openActivity");
 const view = { id: "run-1", completedAt: null, sections: [] };
 
 beforeEach(() => vi.clearAllMocks());
@@ -156,7 +156,7 @@ describe("reopening the activity a tab had open before a reload", () => {
   });
 });
 
-describe("Try again on a time trial that failed on screen", () => {
+describe("Try again on a run that failed on screen", () => {
   const request = { kind: "trial", scope: { kind: "section", section: "Math" } } as const;
   const startedAt = "2026-12-27T10:00:00.000Z";
   const played = {
@@ -170,7 +170,7 @@ describe("Try again on a time trial that failed on screen", () => {
   it("goes back to the same round, finished or not", async () => {
     const saved = { ...view, startedAt, trial: { multiplier: 1, bar: 0.7 } };
     actions.resume.mockResolvedValue({ ok: true, value: saved });
-    const again = await reopenTrial(played, request);
+    const again = await reopenRun(played, request);
     expect(actions.resume).toHaveBeenCalledWith({ runId: "run-1" });
     expect(again).toMatchObject({ kind: "run", view: saved, seed: "mine" });
   });
@@ -182,7 +182,7 @@ describe("Try again on a time trial that failed on screen", () => {
       trial: { multiplier: 1, bar: 0.7, waiting: true },
     };
     actions.resume.mockResolvedValue({ ok: true, value: waiting });
-    const again = await reopenTrial(played, request);
+    const again = await reopenRun(played, request);
     if (!("view" in again)) throw new Error("not opened");
     expect(again.view.startedAt).toBe(startedAt);
     expect(again.view.trial).toEqual({ multiplier: 1, bar: 0.7 });
@@ -190,7 +190,7 @@ describe("Try again on a time trial that failed on screen", () => {
 
   it("passes a failure on, to be tried again", async () => {
     actions.resume.mockResolvedValue({ ok: false, error: "We could not finish that." });
-    expect(await reopenTrial(played, request)).toMatchObject({
+    expect(await reopenRun(played, request)).toMatchObject({
       error: "We could not finish that.",
     });
   });

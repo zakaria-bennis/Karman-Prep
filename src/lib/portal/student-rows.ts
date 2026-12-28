@@ -14,6 +14,7 @@ import type { ExamResult } from "@/lib/exams/result";
 import type { LessonRow } from "@/lib/lessons/progress";
 import { LESSON_COLUMNS } from "@/lib/lessons/progress";
 import { NOTE_COLUMNS, notesSince, type NoteRow } from "@/lib/student-memory/store";
+import { EXAM_ENDED } from "@/lib/student/kept-days";
 import { loadPracticeRows } from "@/lib/student/skill-levels-server";
 import { EXAM_ANSWER, QUIZ_ANSWER, type ExamRow, type QuizRow } from "@/lib/study-plan/answers";
 import type { Focus, StoredDay } from "@/lib/study-plan/engine";
@@ -56,6 +57,8 @@ export type ExamSitting = {
   form: number;
   started_at: string;
   completed_at: string;
+  /** When its last module ended (kept-days.ts examTakenAt). */
+  ended_at?: string | null;
   coins: number;
   result: ExamResult | null;
 };
@@ -160,7 +163,7 @@ export function startStudentRows(db: SupabaseClient, clerkId: string, nowMs: num
       answered<ExamSitting[]>(
         db
           .from("exam_sittings")
-          .select("id, form, started_at, completed_at, coins, result")
+          .select(`id, form, started_at, completed_at, coins, result, ${EXAM_ENDED}`)
           .eq("student_id", clerkId)
           .not("completed_at", "is", null)
           .limit(200)
