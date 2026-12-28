@@ -23,14 +23,14 @@
   position: absolute;
   z-index: -1;
   inset: 0 0 -34vh;
-  background: #b9712f url("/contact/wood-day.webp") center top / cover;
+  background: #b9712f url("/site/contact/wood-day.webp") center top / cover;
   -webkit-mask-image: linear-gradient(#000 calc(100% - 34vh), transparent);
   mask-image: linear-gradient(#000 calc(100% - 34vh), transparent);
   pointer-events: none;
 }
 .ks[data-mode="dark"] .ct-wood {
   background-color: #2b2017;
-  background-image: url("/contact/wood-night.webp");
+  background-image: url("/site/contact/wood-night.webp");
 }
 /* the wash behind the menu takes the wood's color (painted.css) */
 .ks:has(.ct) {

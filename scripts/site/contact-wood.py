@@ -1,6 +1,6 @@
 """The wood behind the Contact page, out of focus the way a lens draws it: every point of light opens into a
 soft disc. Works in linear light, so sunlit leaves glow instead of turning to mud. Reads the stills of
-public/places/autumn-wood, writes public/contact/wood-day.webp and wood-night.webp.
+public/places/autumn-wood, writes public/site/contact/wood-day.webp and wood-night.webp.
 
     python3 scripts/site/contact-wood.py        (needs numpy and pillow)
 """
@@ -47,7 +47,7 @@ for name, (r, lights, start, exposure, tint, lift, top, middle) in LOOK.items():
     out = out * (1 - amount) + sun * amount
     out = np.clip(out, 0, 1) ** (1 / 2.2)
     out += np.random.default_rng(1).normal(0, 0.004, out.shape)  # a trace of grain, so no gradient bands
-    file = ROOT / f"contact/wood-{name}.webp"
+    file = ROOT / f"site/contact/wood-{name}.webp"
     file.parent.mkdir(exist_ok=True)
     Image.fromarray((np.clip(out, 0, 1) * 255).round().astype("uint8")).save(file, quality=80, method=6)
     print(file.name, file.stat().st_size)
