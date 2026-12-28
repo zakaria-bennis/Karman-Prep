@@ -233,8 +233,9 @@ async function startEndless(page: Page) {
   // main's page of a subject was three on a phone, with the ways to practice on the second
   const practice = page.getByRole("button", { name: "Practice", exact: true });
   const endless = page.getByRole("button", { name: /^Endless/ }).first();
-  // one of the two is there once the page has drawn, which is slow without a graphics card
-  await expect(practice.or(endless).first()).toBeVisible({ timeout: 60_000 });
+  // one of the two is there once the page has drawn: over a minute at a frame a second, on a runner without
+  // a graphics card
+  await expect(practice.or(endless).first()).toBeVisible({ timeout: 180_000 });
   if (await practice.isVisible()) await practice.click();
   await endless.click();
   const start = page.getByRole("button", { name: /^Start endless/ }).first();
