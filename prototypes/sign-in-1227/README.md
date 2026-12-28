@@ -28,9 +28,11 @@ the lane the first time, and you are at the door when you come back.
 
 ## The way in from the home page
 
-`film-way-in.mp4` and `strip-way-in.jpg`, for sign-in in idea 1. Press Sign in, and the view leaves from where the home page
-stands and flies down the valley to the cabin in two and a half seconds. The words and buttons are there after a third of
-a second, so nobody waits for the flight. With reduced motion it would be one still picture.
+Four short films, for ideas 1 and 2: `film-1-lane-sign-in.mp4`, `film-1-lane-sign-up.mp4`, `film-2-inside-sign-in.mp4` and
+`film-2-inside-sign-up.mp4`. `strip-way-in.jpg` shows the first one as stills. Press Sign in or Sign up, and the view leaves
+from where the home page stands and flies down the valley in two and a half seconds. Sign-in for idea 2 takes three: it
+goes up to the open door and melts into the room. The words and buttons are there after a third of a second, so nobody waits
+for the flight. With reduced motion it would be one still picture. Idea 3 has no film.
 
 ## Files
 
@@ -47,12 +49,12 @@ it reads the valley from this repository).
 ## Not checked, and good to know
 
 - **The home page's valley would change a little.** Its floor is made wider and flatter to hold the village, and the village
-  shows as small houses far down the valley. The first picture of the film shows this. The founder has to agree to it.
+  shows as small houses far down the valley. The first picture of each film shows this. The founder has to agree to it.
   If he does not, the valley can change shape during the flight instead, which has not been tried.
 - Nothing on the site has changed yet. The buttons in the pictures are the page's stand-ins, and no sign-in was tried.
 - Speed on a real computer or phone. These were drawn without a graphics card, and the village has far more detail than a
   phone could move smoothly. It has to be made much lighter, or shown as a still picture once the flight ends.
-- The film was drawn one picture at a time, so it shows the movement, not the speed of a real device.
+- The films were drawn one picture at a time, so they show the movement, not the speed of a real device.
 - On the phone sign-up of idea 1, the lane's fence passes behind the buttons. It would be moved out of the way.
 - Later steps (emailed code, wrong password, forgotten password) are not drawn. They would use the same glass.
 - After choosing email, these pictures hide Google and Microsoft until Back is pressed. Today they stay on screen.
