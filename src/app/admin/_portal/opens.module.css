@@ -105,7 +105,13 @@
 }
 
 .card[data-beside] .head.head {
+  align-items: flex-start;
   padding-right: 78px;
+}
+
+/* the arrow stays level with the switch beside it when a long name takes more lines */
+.card[data-beside] .end {
+  height: 44px;
 }
 
 .beside {
