@@ -391,6 +391,8 @@ describe("a plan that ends when a Cohort seat opens (founder, 2026-12-28)", () =
 
   it("still reads as renewing while a renewal is left, and can be canceled before it", async () => {
     stripe.subscriptions.retrieve.mockResolvedValue(marked());
+    const view = { renewsOn: PERIOD_END_ISO, cohortEndsOn: new Date(OPENS * 1000).toISOString() };
+    expect(await actionBillingDetails({})).toMatchObject({ view });
     stripe.subscriptions.update.mockResolvedValue(stripeSub({ cancel_at: PERIOD_END }));
     expect(await actionCancelPlan({ reason: "too_expensive" })).toEqual({
       ok: true,

@@ -149,6 +149,7 @@ export function OwnBilling({
         ...view,
         renewsOn: null,
         endsOn: ends,
+        cohortEndsOn: undefined,
         ...(r.ended
           ? { status: "canceled", dueCents: null, dueInvoice: null }
           : unpaidYear // paid in the meantime: the 12 months run, and nothing is owed
@@ -246,13 +247,26 @@ export function OwnBilling({
     <Row name={WORDS.next} value={view.renewsOn ? dayOf(view.renewsOn) : undefined} />
   );
   // set to end by the family, so it can be kept
-  const ending = view.paidThrough || unpaidYear ? null : view.endsOn;
+  const ending = view.paidThrough || unpaidYear || view.cohortEndsOn ? null : view.endsOn;
+  // set to end by a Cohort seat: said beside any payment still to come, and never offered to be kept
+  const rows = view.cohortEndsOn ? (
+    <>
+      {view.paidThrough || unpaidYear || view.renewsOn ? dates : null}
+      <Row
+        name={WORDS.endsShort}
+        note={WORDS.endsWithCohort(!!child, !!view.renewsOn)}
+        value={dayOf(view.cohortEndsOn)}
+      />
+    </>
+  ) : (
+    dates
+  );
   // someone else pays: the plan and its dates, and who to ask. No price, card, receipts or changes
   if (!view.payer)
     return (
       <Group title={WORDS.plan}>
         <Row name={PLAN_NAMES[view.planId]} />
-        {ending ? <Row name={WORDS.endsShort} value={dayOf(ending)} /> : dates}
+        {ending ? <Row name={WORDS.endsShort} value={dayOf(ending)} /> : rows}
         {extra}
         <Say tone="note">{child ? OTHER_PAYS : PARENT_PAYS}</Say>
       </Group>
@@ -338,7 +352,7 @@ export function OwnBilling({
                 }
               />
             ) : (
-              dates
+              rows
             )}
             {extra}
           </Group>
