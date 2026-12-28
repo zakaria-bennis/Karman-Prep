@@ -68,6 +68,7 @@ export function OwnBilling({
   real,
   dark,
   fallback,
+  extra,
 }: {
   /** The connected student whose plan it is, in the parent portal; unset on the student's own. */
   child?: string;
@@ -75,6 +76,8 @@ export function OwnBilling({
   dark: boolean;
   /** The plain Plan card: shown while the billing loads, and when there is none to show. */
   fallback: ReactNode;
+  /** The way on that belongs to the sentence above the page (a class not running): on the Plan card, as on `fallback`. */
+  extra?: ReactNode;
 }) {
   const still = useStill();
   const [view, setView] = useState<BillingView | null>(real ? null : STAND_IN);
@@ -246,6 +249,7 @@ export function OwnBilling({
       <Group title={WORDS.plan}>
         <Row name={PLAN_NAMES[view.planId]} />
         {ending ? <Row name={WORDS.endsShort} value={dayOf(ending)} /> : dates}
+        {extra}
         <Say tone="note">{child ? OTHER_PAYS : PARENT_PAYS}</Say>
       </Group>
     );
@@ -330,6 +334,7 @@ export function OwnBilling({
             ) : (
               dates
             )}
+            {extra}
           </Group>
           {view.status === "past_due" && <Say tone="problem">{WORDS.pastDue}</Say>}
           {view.trouble && <Say tone="problem">{WORDS.trouble}</Say>}

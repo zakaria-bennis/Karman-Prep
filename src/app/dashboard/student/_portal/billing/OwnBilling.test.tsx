@@ -78,6 +78,18 @@ describe("own billing page", () => {
     expect(screen.getByText("Visa ending in 4242")).toBeTruthy();
   });
 
+  it.each([true, false])(
+    "keeps the way on beside the plan once Stripe has answered (payer: %s)",
+    async (payer) => {
+      m.details.mockResolvedValue({ ok: true, view: { ...VIEW, payer } });
+      const way = <a href="/reserve">Reserve a seat</a>;
+      render(<OwnBilling real dark={false} fallback={<p>Plan card</p>} extra={way} />);
+      await screen.findByText("January 4, 2027");
+      const card = screen.getByText("Next payment").closest("section");
+      expect(card).toContainElement(screen.getByRole("link", { name: "Reserve a seat" }));
+    }
+  );
+
   it("asks for a reason, then cancels once, and Keep my plan takes it back", async () => {
     m.cancel.mockResolvedValue({ ok: true, endsOn: VIEW.renewsOn });
     m.keep.mockResolvedValue({ ok: true, renewsOn: VIEW.renewsOn });
