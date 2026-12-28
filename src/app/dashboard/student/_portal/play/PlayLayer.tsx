@@ -587,7 +587,7 @@ export function PlayLayer({
       )}
       {phase.at === "error" && !placard && <div className={styles.veil} aria-hidden="true" />}
       {phase.at === "error" && (
-        <div className={styles.wait} role="alert">
+        <div className={`${styles.wait} ${styles.said}`} role="alert">
           <p>{phase.text}</p>
           <div className={styles.row}>
             {phase.done || phase.net ? null : phase.limit ? (

@@ -8,7 +8,12 @@ import { moveSectionStart } from "@/lib/quiz/workspace";
  * through is nobody's: the clock stands still and the wait is not counted as work.
  */
 export function useUnsent(attemptKey: string) {
-  const [unsent, setUnsent] = useState<{ index: number; at: number; text: string } | null>(null);
+  const [unsent, setUnsent] = useState<{
+    index: number;
+    at: number;
+    text: string;
+    tries: number;
+  } | null>(null);
   /** The clock's start, once a wait has moved it. */
   const [startedAtMs, setStart] = useState<number>();
   return {
@@ -16,9 +21,12 @@ export function useUnsent(attemptKey: string) {
     clockHeldAt: unsent?.at,
     /** The message for the question it is about. */
     textAt: (index: number) => (unsent?.index === index ? unsent.text : null),
+    /** How often it has failed: the message comes back into sight each time. */
+    tries: unsent?.tries,
     /** When this answer was first sent. */
     sentAt: () => unsent?.at ?? Date.now(),
-    missed: (index: number, at: number, text = NOT_SENT) => setUnsent({ index, at, text }),
+    missed: (index: number, at: number, text = NOT_SENT) =>
+      setUnsent((last) => ({ index, at, text, tries: (last?.tries ?? 0) + 1 })),
     /** It got through: how long that took since the first press that failed. */
     through: () => {
       if (!unsent) return 0;
