@@ -32,7 +32,7 @@ for (const [width, height] of [
     for (const study of await studies.all()) {
       await study.scrollIntoViewIfNeeded();
       await expect(study.locator("h2")).toBeVisible();
-      await expect(study.locator(".gl-karman")).toBeVisible();
+      await expect(study.locator(".gl-say > p:not(.gl-src)")).toBeVisible();
       await expect(study.locator(".gl-src a")).toHaveAttribute("href", /^https:\/\/doi\.org\/10\./);
       const still = study.locator(".gl-still:visible");
       await expect(still).toHaveCount(1);

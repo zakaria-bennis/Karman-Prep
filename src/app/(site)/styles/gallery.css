@@ -70,17 +70,6 @@
   text-decoration: underline 1.5px;
   text-underline-offset: 4px;
 }
-.ks .gl-karman {
-  display: grid;
-  gap: 4px;
-  padding-top: clamp(12px, 1.8svh, 20px);
-  border-top: 1.5px solid color-mix(in srgb, var(--gl-ink) 26%, transparent);
-}
-.ks .gl .gl-karman h3 {
-  margin: 0;
-  font-size: clamp(16.5px, 1.25vw, 19px);
-  font-weight: 800;
-}
 .ks .gl-works {
   margin: 0;
   padding: 0;
@@ -187,7 +176,7 @@ html:has(.ks .gl[data-walk])::-webkit-scrollbar {
   width: min(54.6svh, 35.4vw);
   align-content: start;
 }
-.ks .gl[data-walk] li :is(p, .gl-karman h3) {
+.ks .gl[data-walk] li p {
   font-size: clamp(14.5px, min(1.25vw, 2.25svh), 19px);
 }
 .ks .gl[data-walk] li h2 {
@@ -376,6 +365,15 @@ html:has(.ks .gl[data-walk])::-webkit-scrollbar {
     align-content: start;
     gap: clamp(8px, 1.3svh, 16px);
   }
+  .ks .gl[data-walk] li p {
+    font-size: clamp(14.5px, 1.65svh, 20px);
+  }
+  .ks .gl[data-walk] li h2 {
+    font-size: clamp(24px, 3svh, 40px);
+  }
+  .ks .gl[data-walk] li .gl-src {
+    font-size: clamp(14px, 1.35svh, 16px);
+  }
   .ks .gl[data-walk] li .gl-pin::before {
     background: linear-gradient(
       rgb(var(--gl-veil) / 0) calc(var(--split, 45%) - 34px),
@@ -393,9 +391,6 @@ html:has(.ks .gl[data-walk])::-webkit-scrollbar {
   }
   .ks .gl[data-walk] .gl-open .gl-pin::before {
     background: linear-gradient(rgb(var(--gl-veil) / 0) 26%, rgb(var(--gl-veil) / 0.88) 58%);
-  }
-  .ks .gl[data-walk] .gl-karman {
-    padding-top: clamp(8px, 1.2svh, 16px);
   }
 }
 @media (max-width: 560px) {
@@ -420,7 +415,7 @@ html:has(.ks .gl[data-walk])::-webkit-scrollbar {
     width: 44px;
     height: 44px;
   }
-  .ks .gl[data-walk] li :is(p, .gl-karman h3) {
+  .ks .gl[data-walk] li p {
     font-size: clamp(14.5px, 1.95svh, 17px);
     line-height: 1.42;
   }
@@ -448,12 +443,9 @@ html:has(.ks .gl[data-walk])::-webkit-scrollbar {
   .ks .gl[data-walk] li h2 {
     font-size: 22px;
   }
-  .ks .gl[data-walk] li :is(p, .gl-karman h3) {
+  .ks .gl[data-walk] li p {
     font-size: 14px;
     line-height: 1.36;
-  }
-  .ks .gl[data-walk] .gl-karman {
-    padding-top: 7px;
   }
   .ks .gl[data-walk] .gl-rail {
     padding-block: 14px 6px;

@@ -24,8 +24,12 @@ describe("About, FAQ and Research", () => {
   it("gives every work in the research gallery its words and a real study", () => {
     const f = section(82);
     WORKS.forEach((k) => {
-      for (const part of ["short", "name", "found", "karman"])
+      for (const part of ["short", "name", "text"])
         expect(f[`${k} ${part}`], `${k} ${part}`).toBeTruthy();
+      // one full paragraph that still fits under the sculpture on a phone
+      const long = f[`${k} text`].split(" ").length;
+      expect(long, k).toBeGreaterThanOrEqual(70);
+      expect(long, k).toBeLessThanOrEqual(95);
       expect(f[`${k} source`]).toMatch(/, \d{4}$/);
       expect(STUDIES[k]).toMatch(/^https:\/\/doi\.org\/10\./);
     });

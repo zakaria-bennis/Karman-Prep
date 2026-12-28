@@ -1,6 +1,6 @@
 // The Research page: a museum the visitor walks through (founder, 2026-12-24: photorealistic, "very easy to scroll", and
 // there so that people "actually read the research"). Eight studies, each beside a sculpture that wakes as the
-// visitor comes to it, with what it found and what Karman does because of it.
+// visitor comes to it, in one paragraph: what it found, what that means for a student, and the part of Karman built on it.
 // Then a week at Karman, with the studies behind each part of it, and the close.
 // The words are ordinary text in the page, so they can be read, found and copied with or without the hall: without
 // scripts, with motion held still, or when the visitor asks (Gallery.tsx), the same studies stand one under another
@@ -99,7 +99,7 @@ export default function ResearchSections() {
                 ))}
                 <div className="gl-say">
                   <h2 id={`${key}-h`}>{f[`${key} name`]}</h2>
-                  <p>{f[`${key} found`]}</p>
+                  <p>{f[`${key} text`]}</p>
                   <p className="gl-src">
                     <cite>{f[`${key} source`]}</cite>{" "}
                     <a
@@ -111,10 +111,6 @@ export default function ResearchSections() {
                       {f["read link"]}
                     </a>
                   </p>
-                  <div className="gl-karman">
-                    <h3>{f["karman label"]}</h3>
-                    <p>{f[`${key} karman`]}</p>
-                  </div>
                 </div>
               </article>
             </li>
