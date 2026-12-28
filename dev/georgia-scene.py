@@ -43,8 +43,14 @@ kit.start()
 APART, STEP = 6.4, 5.4  # between two rows, and between two trees of a row
 
 
-def rows_away(x):
+WALK = os.environ.get("WALK")  # seven trees in one line across an open field, under a wide sky; how many are in fruit
+LINE = 23.0
+
+
+def rows_away(x, y=0.0):
     """Metres to the nearest row of trees; the eye stands midway between two."""
+    if WALK is not None:
+        return np.abs(np.asarray(y, float) - LINE - 0.5 * np.sin(np.asarray(x) / 9)) * np.ones_like(np.asarray(x, float))
     return np.abs((np.asarray(x, float) / APART) % 1 - 0.5) * APART
 
 
@@ -52,6 +58,10 @@ def land(x, y):
     """A dip below the eye, then a long slope the rows climb, and a low hill behind."""
     x, y = np.asarray(x, float), np.asarray(y, float)
     rough = 0.03 * np.sin(x * 1.3 + 1.5 * np.sin(y * 0.9)) * np.sin(y * 1.1 + np.sin(x * 0.7))
+    if WALK is not None:  # a low swell under the seven, then fields that fall away to far hills
+        swell = 0.55 * np.exp(-(((y - LINE) / 11) ** 2)) - 0.012 * np.maximum(y - 40, 0) + 0.10 * np.exp(-((rows_away(x, y) / 1.1) ** 2))
+        hills = np.clip((y - 330) / 260, 0, 1) ** 1.5 * (26 + 13 * np.sin(x / 130 + 0.8) + 7 * np.sin(x / 47 + 2.0))
+        return rough + swell + hills
     bank = 0.10 * np.exp(-((rows_away(x) / 1.1) ** 2))  # the soil is drawn up along each row
     dip = -1.5 * np.exp(-(((y - 34) / 20) ** 2))
     climb = 0.0034 * np.maximum(y - 34, 0) ** 1.72 * (1 + 0.10 * np.sin(x / 60 + 0.6))
@@ -213,7 +223,9 @@ def in_leaf(r, k, laden):
 
 r = np.random.default_rng(12)
 kinds = [peach(k) if ONLY is None or k == int(ONLY) else None for k in range(8)]
-if season == "blossom":
+if WALK is not None:
+    shoots, bearing = [in_blossom(r, k) for k in range(16)], [in_leaf(r, k, (0, 1, 0, 2, 0, 2, 0, 1, 1, 0, 0, 2, 3, 0, 0, 1)[k]) for k in range(16)]
+elif season == "blossom":
     shoots, share = [in_blossom(r, k) for k in range(16)], [1] * 16
 else:
     shoots, share = [in_leaf(r, k, (0, 1, 0, 2, 0, 2, 0, 1, 1, 0, 0, 2, 3, 0, 0, 1)[k]) for k in range(16)], [1] * 16
@@ -235,7 +247,7 @@ if ONLY is not None:
 
 r = np.random.default_rng(31)
 rows, near = [], []
-for row in range(-22, 22):
+for row in range(-22, 22) if WALK is None else ():
     x = (row + 0.5) * APART
     for step in range(-1, 40):
         y = 3.4 + STEP * step + (row % 2) * 0.6
@@ -243,6 +255,9 @@ for row in range(-22, 22):
         if abs(x) > y * 0.70 + 7 or gone < 0.03 or y > 205:
             continue
         rows.append((x + a, y + b, turn, size, k, thin if y < 40 else 0.62 if y < 90 else 0.42))
+if WALK is not None:
+    gap = given("GAP", 4.55)
+    rows = [((i - 3) * gap, LINE + 0.4 * math.sin(i * 2.1), (0.4, 2.2, 1.1, 4.0, 3.1, 5.2, 0.9)[i], (1.0, 0.95, 1.06, 1.0, 0.94, 1.05, 1.0)[i], i, 1.0) for i in range(7)]
 points, ways, sizes = [], [], []
 for x, y, turn, size, k, thin in rows:
     wood, p, d, s = kinds[k]
@@ -254,7 +269,12 @@ for x, y, turn, size, k, thin in rows:
     points.append(p[some] * size @ spin + [x, y, z])
     ways.append(d[some] @ spin)
     sizes.append(s[some] * size * (1 if y < 40 else 1.3 if y < 90 else 1.6))
-flowers.grown("shoots", shoots, np.concatenate(points), np.concatenate(ways), np.concatenate(sizes), r)
+if WALK is not None:
+    for name, some, picked in (("fruiting", bearing, slice(0, int(WALK))), ("flowering", shoots, slice(int(WALK), 7))):
+        if points[picked]:
+            flowers.grown(name, some, np.concatenate(points[picked]), np.concatenate(ways[picked]), np.concatenate(sizes[picked]), r)
+else:
+    flowers.grown("shoots", shoots, np.concatenate(points), np.concatenate(ways), np.concatenate(sizes), r)
 near = np.array([(a, b) for a, b, *_ in rows])
 print(len(rows), "trees,", sum(map(len, points)), "shoots", flush=True)
 
@@ -269,9 +289,9 @@ ragged = m.soft(20, 71)
 
 def turf(x, y):
     """How high the grass stands: none on the clay, ragged where it begins, low where wheels go."""
-    away = rows_away(x)
+    away = rows_away(x, y)
     edge = 1.22 + 0.42 * m.over(ragged, x, y, 7) + 0.14 * np.sin(y * 1.9 + x)
-    wheels = 0.45 * np.exp(-(((np.abs(away - APART / 2) - 0.8) / 0.26) ** 2))
+    wheels = 0.45 * np.exp(-(((np.abs(away - APART / 2) - 0.8) / 0.26) ** 2)) * (WALK is None)
     return np.clip((away - edge) / 0.45, 0, 1) * np.clip(1 + 0.25 * m.over(ragged, x + 40, y, 30) - wheels, 0.3, 1.4)
 
 
@@ -314,6 +334,8 @@ kit.rng = m.kit.rng = woods.rng = m.rng = rng = np.random.default_rng(78)  # the
 hill = [o for o in woods.every("tree_small_02", "LOD1")] or woods.every("tree_small_02", "")
 m.freshen(hill, 0.49 if summer else 0.495, 0.85, 0.6 if summer else 0.75)
 p = np.stack([rng.uniform(-520, 520, 16000), rng.uniform(214, 640, 16000)], -1)
+if WALK is not None:
+    p = np.stack([rng.uniform(-620, 620, 26000), rng.uniform(240, 760, 26000)], -1)
 p = p[np.sin(p[:, 0] / 45) + np.sin(p[:, 1] / 38 + p[:, 0] / 90) > np.where(p[:, 1] < 236, 0.1, np.where(p[:, 1] < 330, 0.9, -1.3))]
 tall = max(o.dimensions.z for o in hill)
 kit.scatter("ridge", hill, np.stack([p[:, 0], p[:, 1], land(p[:, 0], p[:, 1]) - 0.3], -1), rng.uniform(9, 19, len(p)) / tall, [1] * len(hill), 0.04)
