@@ -51,6 +51,15 @@
   gap: 16px 28px;
   margin-top: 10px;
 }
+/* on a phone "Leave" keeps its place beside the button */
+@media (max-width: 480px) {
+  .ks .gl .go-row {
+    column-gap: 16px;
+  }
+  .ks .gl .go-row .btn {
+    padding-inline: 22px;
+  }
+}
 .ks .gl-say {
   display: grid;
   align-content: center;
