@@ -13,12 +13,12 @@ import { sourceInRun } from "@/lib/assembler/variant-source";
 import { answerCoins, coinsFor, RIGHT_LABEL, type CoinActivity } from "@/lib/coins/earn";
 import { challengeDayKey } from "@/lib/daily-challenge/selection";
 import { skill72 } from "@/lib/skills/ids72";
-import { dailyMoves, setAnswersOf, setMove } from "../mastery";
+import { dailyMoves, SET_SIZE, setAnswersOf, setMove } from "../mastery";
 import type { Level72, PlayForm, PlayResult } from "../types";
 import { historyBefore } from "./answered-before";
 import { coinBalance, currentMultiplierRead, runCoinsOf, type RunBank } from "./coins";
 import { loadLevels72 } from "./levels72";
-import { bestEndless, HEARTS, SET_SIZE } from "./play-runs";
+import { bestEndless, HEARTS } from "./play-runs";
 import { skills72Of } from "./pool72";
 import { loadReviews, reviewRowsFor, type ReviewRow } from "./reviews";
 import { settleEarlierRuns } from "./unpaid-coins";
@@ -110,18 +110,20 @@ export async function planPlay(
     if (play.mode === "set" && play.skillId && ok) {
       const skill = skill72(play.skillId)!;
       const from = levels.get(skill.id) ?? 0;
-      const complete = rows.length >= (run.form.adaptive?.size ?? SET_SIZE);
+      const complete = rows.length >= SET_SIZE;
       // an answer given with the hint open does not count toward the run (mastery.ts)
       const move = setMove(from, setAnswersOf(rows, play.rescued), complete, play.aim);
       levelsUp = move.to - move.from;
       out.level = { skillId: skill.id, skill: skill.name, from: move.from, to: move.to };
-      if (complete)
+      // a shorter set in a skill with no level saved keeps the one it had: with none saved, the level is
+      // read from the answers (level72.ts), and three right in this set would still show as Bronze
+      if (complete || !was(skill.id))
         writes.levels72.push({
           skillId: skill.id,
           before: was(skill.id),
           after: {
             level: move.to,
-            sets: (was(skill.id)?.sets ?? 0) + 1,
+            sets: (was(skill.id)?.sets ?? 0) + (complete ? 1 : 0),
             atRisk: risky(skill.id) && !move.clears,
           },
         });

@@ -96,6 +96,7 @@ export interface PlanReads {
     /** Newest first. */
     study_plan_days: readonly StoredDay[];
     student_notes: readonly NoteRow[];
+    lesson_progress?: readonly { lesson_id: string; done_at: string | null }[];
   }>;
   runs: Promise<readonly PlanRunRow[]>;
   answers: Promise<PlanAnswers>;
@@ -187,7 +188,18 @@ export async function loadStudyPlan(
     if (!now) {
       const cardsBack = await countCardsBack(db, input.clerkId, today);
       const made = { ...student, cardsBack };
-      now = { day: today, tasks: buildDay({ day: today, student: made, history: earlier, focus }) };
+      // a lesson finished since midnight, before today had a list, is done on it
+      const learned = new Set(
+        (account.lesson_progress ?? [])
+          .filter((l) => l.done_at && dayKey(l.done_at) === today)
+          .map((l) => currentSkillId(l.lesson_id))
+      );
+      now = {
+        day: today,
+        tasks: buildDay({ day: today, student: made, history: earlier, focus }).map((t) =>
+          t.type === "lesson" && learned.has(t.skillId) ? { ...t, done: true } : t
+        ),
+      };
       if (input.own) now.tasks = await keep(db, userId, startedOn, now);
     }
     if (input.own && focus && focus.week !== plan?.focus?.week) {

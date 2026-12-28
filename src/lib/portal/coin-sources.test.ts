@@ -16,6 +16,7 @@ describe("sourceOf", () => {
     expect(sourceOf("play:endless:run:abc")).toBe("Endless mode");
     expect(sourceOf("play:challenge:challenge:2026-11-22")).toBe("Challenge");
     expect(sourceOf("exam:sitting-1")).toBe("Exams");
+    expect(sourceOf("run:check:q-1", () => "diagnostic")).toBe("Level check");
     expect(sourceOf("daily:2026-11-22:math")).toBe("Challenge");
   });
 

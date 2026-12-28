@@ -11,6 +11,8 @@ import type { PlanId } from "@/lib/plans/catalog";
 import type { SkillFacts } from "@/app/dashboard/student/_portal/skills72";
 import type { Student } from "@/app/dashboard/student/_portal/progressData";
 import type { RealSitting } from "@/app/dashboard/student/_portal/mistakeLogData";
+import type { Earlier } from "./mistakes";
+import type { Ledger } from "./still-missed";
 import type { RealHomework, RealWorkshop } from "./homework";
 import type { ChallengeCounts } from "./challenge-counts";
 import type { RealRewards } from "./rewards";
@@ -31,6 +33,10 @@ export type Unread = "progress" | "mistakes" | "rewards" | "homework" | "schedul
 export interface SittingsRead {
   sittings: readonly RealSitting[];
   failed: boolean;
+  /** Where the sittings before these start, for the log to ask for them; null with none. */
+  earlier?: Earlier | null;
+  /** Every mistake there is, however old: the log's and a skill page's counts. */
+  mistakes?: Ledger;
 }
 
 export interface PortalData {

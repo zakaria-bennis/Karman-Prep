@@ -121,6 +121,45 @@ describe("Daily 10 selection", () => {
     expect(picks.map((p) => p.questionId)).not.toContain("rw-a-q2");
   });
 
+  describe("two catalog skills that feed one Library skill (long run, 2026-12-28)", () => {
+    const libraryOf = (id: string, shared: readonly string[]) =>
+      shared.includes(id) ? "shared" : `own-${id}`;
+    const tenOf = (shared: readonly string[], over = skills) => {
+      const pool = new Map(
+        [...poolFor(over)].map(([id, list]) => [
+          id,
+          list.map((c) => ({ ...c, library: libraryOf(id, shared) })),
+        ])
+      );
+      const picks = selectDailyTen({
+        skills: over,
+        candidates: pool,
+        maxDifficulty: 7,
+        now,
+        seed: "s",
+      });
+      return picks.map((p) => libraryOf(p.skillId, shared));
+    };
+    const readings = skills.filter((s) => s.section === "reading").map((s) => s.skillId);
+
+    it("asks the Library skill once while another has a question", () => {
+      const ten = tenOf(readings.slice(0, 2));
+      expect(readings.length).toBeGreaterThan(5);
+      expect(ten).toHaveLength(10);
+      expect(new Set(ten).size).toBe(10);
+    });
+
+    it("asks it twice rather than give a short ten", () => {
+      const five = [
+        ...skills.filter((s) => s.section === "reading").slice(0, 5),
+        ...skills.filter((s) => s.section === "math"),
+      ];
+      const ten = tenOf(readings.slice(0, 2), five);
+      expect(ten).toHaveLength(10);
+      expect(ten.filter((id) => id === "shared")).toHaveLength(2);
+    });
+  });
+
   it("is the same all day for the same seed", () => {
     const run = () =>
       selectDailyTen({ skills, candidates: poolFor(skills), maxDifficulty: 7, now, seed: "s" });

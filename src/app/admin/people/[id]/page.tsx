@@ -169,7 +169,7 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
               <Figure
                 label="Predicted"
                 value={show(p.score.current)}
-                note={p.score.first ? `First exam ${p.score.first}` : "No test yet"}
+                note={p.score.first ? `First exam ${p.score.first}` : "No exam yet"}
               />
               <Figure label="Questions" value={show(p.answered)} note="Answered" />
               {g ? (

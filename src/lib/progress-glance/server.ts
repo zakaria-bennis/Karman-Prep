@@ -205,6 +205,8 @@ async function addQuizRuns(
           `run_id, question_id, skill_id, is_correct, used_hint, answered_at, response_time_seconds, ${QUESTION_ORIGIN}`
         )
         .in("run_id", ids.slice(i, i + 200))
+        // a question the clock ran out on is kept as a blank row: not an answer
+        .neq("student_answer", "")
         .order("id", { ascending: true })
         .range(from, to)
     );
@@ -227,7 +229,7 @@ async function addQuizRuns(
   }
 }
 
-/** The latest diagnostic ranges for each student users.id, oldest first. */
+/** The level check's estimates (not an exam, and not the predicted score) for each student users.id, oldest first. */
 export async function loadScoreHistory(
   studentUserIds: readonly string[],
   supabase: Admin = untypedAdmin()

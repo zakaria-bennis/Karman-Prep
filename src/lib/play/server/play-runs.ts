@@ -27,7 +27,7 @@ import type {
 import { buildView, lexLess } from "@/lib/assembler/run-view";
 import { stableHash } from "@/lib/catalog-practice/picker";
 import { targetDifficulty } from "@/lib/daily-ten/select";
-import { aimed } from "@/lib/play/mastery";
+import { aimed, SET_SIZE } from "@/lib/play/mastery";
 import { MAX_DIFFICULTY } from "@/lib/plans/catalog";
 import { PART_REVIEW, WHOLE_REVIEW, scopesBefore } from "../scopes-before";
 import { SKILLS72, skill72, type Section72 } from "@/lib/skills/ids72";
@@ -39,8 +39,6 @@ import { ENDLESS_POOL, endlessShare } from "./endless-share";
 import { makeMath } from "./generated";
 import { missedQuestions, type Missed } from "./missed";
 
-/** A skill set is 8 questions (founder, 2026-11-18). */
-export const SET_SIZE = 8;
 /** Endless: misses that end a run (founder, 2026-11-21: three hearts). */
 export const HEARTS = 3;
 /** Review: the most mistakes in one review. */
