@@ -113,7 +113,11 @@ export function planStateLine(state: PlanState, timeZone?: string): string | nul
       return "From your tutor";
     case "tester":
       return "Picked with the testing switch";
+    // a purchase stops at noon UTC the day after the SAT (purchase-access.ts): its last day is the SAT's
     case "purchase":
+      return state.endsAt
+        ? `Open until ${longDay(new Date(Date.parse(state.endsAt) - 86_400_000).toISOString(), timeZone)}`
+        : null;
     case "admin":
       return day ? `Ends ${day}` : null;
     default:
