@@ -13,6 +13,7 @@ import { loadStudyPlan, planSince, type PlanReads, type PlanRunRow } from "./sto
 
 type Rows = Record<string, unknown[]>;
 let rows: Rows;
+let gone: string[];
 /** An answer comes with its question. */
 type Asked = { question_id?: string };
 const withQuestion = (row: Asked) => {
@@ -24,7 +25,13 @@ let writes: { table: string; how: string; value: Record<string, unknown> }[];
 /** Answers every query with the table's rows, and keeps what is written. */
 const db = {
   from(table: string) {
-    const data = (rows[table] ?? []).map((row) => ({ ...withQuestion(row as Asked) }));
+    // the bank holds every question answered, unless a test takes one out
+    const held = [...(rows.quiz_run_responses ?? []), ...(rows.daily_challenge_answers ?? [])]
+      .map((r) => ({ id: (r as Asked).question_id }))
+      .filter((q) => !gone.includes(q.id ?? ""));
+    const data = (rows[table] ?? (table === "quiz_questions" ? held : [])).map((row) => ({
+      ...withQuestion(row as Asked),
+    }));
     let written: unknown[] | null = null;
     const q: Record<string, unknown> = {
       maybeSingle: async () => ({ data: data[0] ?? null, error: null }),
@@ -98,6 +105,7 @@ const load = (
 
 beforeEach(() => {
   rows = {};
+  gone = [];
   writes = [];
 });
 
@@ -327,6 +335,14 @@ describe("the plan on the account", () => {
       expect(await state()).toBe("done");
     });
 
+    it("does not wait for a question taken out of the bank", async () => {
+      gone = ["m-circles|8"];
+      rows.quiz_run_responses = [quiz(8)];
+      expect(await state()).toBe("done");
+      rows.quiz_run_responses.push(quiz(9));
+      expect(await state()).toBe("todo");
+    });
+
     it("waits for a missed Challenge question, and for an exam's", async () => {
       rows.quiz_run_responses = [];
       expect(await state()).toBe("done");
@@ -360,12 +376,16 @@ describe("the plan on the account", () => {
   });
 
   it("gives a skill's missed Challenge question back in that skill's review", async () => {
+    const missed = {
+      question_id: "m-circles|1",
+      is_correct: false,
+      answered_at: "2026-12-29T18:00:00Z",
+    };
+    rows.daily_challenge_answers = [missed];
     const { toReview } = await loadPlanAnswers(db, "c", "2026-11-01", {
       quiz: Promise.resolve([]),
       exam: Promise.resolve([]),
-      challenge: Promise.resolve([
-        { question_id: "m-circles|1", is_correct: false, answered_at: "2026-12-29T18:00:00Z" },
-      ]),
+      challenge: Promise.resolve([missed]),
     });
     expect(toReview).toEqual(["m-circles"]);
   });
