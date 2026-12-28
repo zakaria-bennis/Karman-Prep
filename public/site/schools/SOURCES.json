@@ -167,6 +167,18 @@
     "file": "File:Georgia Southern Eagles wordmark.svg",
     "licence": "Public domain"
   },
+  "lsu": {
+    "file": "File:LSU Athletics logo.svg",
+    "licence": "Public domain"
+  },
+  "ullafayette": {
+    "file": "File:UL Lafayette Athletics wordmark.svg",
+    "licence": "Public domain"
+  },
+  "latech": {
+    "file": "File:Louisiana Tech Athletics wordmark.svg",
+    "licence": "Public domain"
+  },
   "kennesaw": {
     "file": "File:Kennesaw State Owls logo.svg",
     "licence": "Public domain"
@@ -196,7 +208,10 @@
       "gsu",
       "augusta",
       "georgiasouthern",
-      "kennesaw"
+      "kennesaw",
+      "lsu",
+      "ullafayette",
+      "latech"
     ]
   }
 }
