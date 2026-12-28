@@ -21,6 +21,7 @@ import { hasNoRowByDesign, subscriptionRow } from "@/lib/integrations/stripe/sub
 import { createAdminClient } from "@/lib/supabase/server";
 import { welcomeStudent } from "@/lib/billing/welcome";
 import { alertSecondPro } from "@/lib/billing/two-pro";
+import { oneTrialPerCard } from "@/lib/billing/one-trial";
 import { endYearPlan } from "@/lib/billing/year-plan";
 import { LIVE_SUBSCRIPTION_STATUSES } from "@/lib/billing/subscription-pick";
 import { onDispute } from "@/lib/billing/disputes";
@@ -91,8 +92,8 @@ export const POST = withWebhookInstrumentation(
           if (await onInstallmentsChange(sent.id)) break;
           // Stripe's plan as it is now, not as this event saw it: events arrive out of order, and a
           // late older one must never put a newer plan back to an older one (review of PR 406, 2026-12-17)
-          const sub = await stripe.subscriptions.retrieve(sent.id);
-          const parsed = subscriptionRow(sub);
+          let sub = await stripe.subscriptions.retrieve(sent.id);
+          let parsed = subscriptionRow(sub);
           // No retry helps a subscription made outside our flow: acknowledge it.
           if (!parsed) break;
 
@@ -111,6 +112,11 @@ export const POST = withWebhookInstrumentation(
               break;
             }
           }
+
+          // a card has one free trial: one that had it before pays now (billing/one-trial.ts, which never
+          // throws), and the plan is saved as it then stands
+          sub = await oneTrialPerCard(sub);
+          parsed = subscriptionRow(sub) ?? parsed;
 
           // Upsert on both events: Stripe may deliver `updated` before `created`.
           const { data: saved, error: saveError } = await supabase

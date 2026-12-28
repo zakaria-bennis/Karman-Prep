@@ -16,6 +16,7 @@ import { bankFailed, notAtStripe } from "@/lib/billing/rules";
 import { alertCheckoutSale } from "@/lib/billing/stripe-events";
 import { moneyWentBack } from "@/lib/billing/given-back";
 import { alertUntilSent } from "@/lib/billing/alerts";
+import { oneTrialPerCard, trialOutcome } from "@/lib/billing/one-trial";
 import { endYearPlan } from "@/lib/billing/year-plan";
 import {
   endReplacedPlans,
@@ -45,8 +46,15 @@ export const planPayPath = (sessionId: string) => `/checkout/pay?s=${sessionId}`
 export const planPayReturnUrl = (appUrl: string) =>
   `${appUrl}/checkout/pay?s={CHECKOUT_SESSION_ID}`;
 
-/** Why a paid package adds no hours (notices.ts). */
-export type Refusal = Extract<CheckoutNotice, "cohort-refund" | "payment-returned">;
+/** Why a finished checkout gives nothing: a package that adds no hours, or a plan whose first payment was
+ *  refused (notices.ts). */
+export type Refusal = Extract<
+  CheckoutNotice,
+  "cohort-refund" | "payment-returned" | "trial-unpaid"
+>;
+
+/** A plan sold with free days: they run, or its card had them before and paid (billing/one-trial.ts). */
+type TrialSaid = "running" | "charged";
 
 export type PlanPayment =
   | {
@@ -71,6 +79,7 @@ export type PlanPayment =
       phone: string;
       /** The plan began with free days: nothing was charged. */
       trialDays?: number;
+      trial?: TrialSaid;
       /** A package that ended the student's Pro plan: the line saying so, else null. */
       ended?: string | null;
       /** A package paid after the SAT day began: the page shows a plain receipt in place of the
@@ -84,7 +93,7 @@ export type PlanPayment =
   | { state: "closed"; spec: StripePriceSpec; said: CheckoutNotice | null; back: string }
   /** Stripe could not be asked. The buyer may have just paid, so they are never sent to buy again. */
   | { state: "trouble" }
-  /** Paid, and no hours added: `said` is why (a Cohort seat, or the payment went back). */
+  /** Finished, and nothing given: `said` is why. */
   | { state: "refused"; spec: StripePriceSpec; said: Refusal };
 
 /** This account's own checkout for a student plan or a package, or null: a made-up id, somebody
@@ -93,7 +102,7 @@ export type PlanPayment =
 async function mine(userId: string, sessionId: string) {
   if (!SESSION_ID.test(sessionId)) return null;
   const session = await stripe.checkout.sessions.retrieve(sessionId, {
-    expand: ["subscription", "customer", "payment_intent"],
+    expand: ["subscription.latest_invoice", "customer", "payment_intent"],
   });
   if (session.mode === "payment") {
     const meta = purchaseMetadataSchema.safeParse(session.metadata ?? {});
@@ -126,12 +135,16 @@ const trialOf = (session: Stripe.Checkout.Session) => {
 };
 
 /** A finished checkout as the page says it: a bank payment is accepted but not yet arrived. */
-const stateOf = (session: Stripe.Checkout.Session) =>
-  session.payment_status === "unpaid" ? ("clearing" as const) : ("paid" as const);
+const stateOf = (session: Stripe.Checkout.Session, done?: Recorded) =>
+  session.payment_status === "unpaid" || (done?.ok && done.clearing)
+    ? ("clearing" as const)
+    : ("paid" as const);
 
 /** What recording a finished checkout came to: written (with the line naming any plan a package
  *  ended, and whether it was paid after the SAT day began), refused (no hours, and why), or not written. */
-type Recorded = { ok: true; ended: string | null; late?: true } | { ok: false; refused?: Refusal };
+type Recorded =
+  | { ok: true; ended: string | null; late?: true; trial?: TrialSaid; clearing?: true }
+  | { ok: false; refused?: Refusal };
 
 /** Writes the plan to the account from a finished checkout. The webhook writes the same row. The
  *  mobile number given on the page is kept on the Stripe customer, where the founder reads it (he
@@ -192,8 +205,12 @@ async function record(session: Stripe.Checkout.Session, spec: StripePriceSpec): 
       ...(late ? { late: true as const } : {}),
     };
   }
-  const sub = session.subscription;
-  const parsed = sub && typeof sub !== "string" ? subscriptionRow(sub) : null;
+  // a card has one free trial: one that had it before pays now, and the plan is written as it then stands
+  const sub =
+    session.subscription && typeof session.subscription !== "string"
+      ? await oneTrialPerCard(session.subscription)
+      : null;
+  const parsed = sub ? subscriptionRow(sub) : null;
   // the same plan still open in another tab, or behind the other list of ways, cannot be paid again
   const payer = typeof session.customer === "string" ? session.customer : session.customer?.id;
   const closing = payer ? closeOpenRenewals(payer, session.metadata?.userId ?? "") : null;
@@ -206,12 +223,20 @@ async function record(session: Stripe.Checkout.Session, spec: StripePriceSpec): 
     .upsert(parsed.row, { onConflict: "stripe_subscription_id" });
   await closing;
   // the 12-month plan never renews; a refusal here never holds up the payment (the webhook does it too)
-  if (sub && typeof sub !== "string")
+  if (sub)
     await endYearPlan(sub, parsed.row.billing_term).catch((e) =>
       console.error("[plan-pay] the 12-month plan was not set to end", e)
     );
   if (error) console.error("[plan-pay] could not record the plan", error.message);
-  return error ? { ok: false } : { ok: true, ended: null };
+  if (error) return { ok: false };
+  const trial = sub ? trialOutcome(sub) : null;
+  if (trial === "unpaid") return { ok: false, refused: "trial-unpaid" };
+  return {
+    ok: true,
+    ended: null,
+    ...(trial ? { trial: trial === "running" ? ("running" as const) : ("charged" as const) } : {}),
+    ...(trial === "clearing" ? { clearing: true as const } : {}),
+  };
 }
 
 /** A package paid for a Cohort seat (refused before payment, so only a race could do it): no hours,
@@ -232,7 +257,13 @@ export async function confirmPlanPaid(
   userId: string,
   sessionId: string
 ): Promise<
-  | { state: "paid" | "clearing"; phone: string; ended: string | null; late?: true }
+  | {
+      state: "paid" | "clearing";
+      phone: string;
+      ended: string | null;
+      late?: true;
+      trial?: TrialSaid;
+    }
   | { state: "refused"; said: Refusal }
   | false
 > {
@@ -246,9 +277,10 @@ export async function confirmPlanPaid(
     // once, whichever of this page and the webhook gets there first (billing/alerts.ts).
     await alertCheckoutSale(session);
     return {
-      state: stateOf(session),
+      state: stateOf(session, done),
       phone: phoneOf(session),
       ended: done.ended,
+      ...(done.trial ? { trial: done.trial } : {}),
       ...(done.late ? { late: true as const } : {}),
     };
   } catch (e) {
@@ -272,10 +304,11 @@ export async function planPayment(
       const done = await record(session, spec);
       if (!done.ok && done.refused) return { state: "refused", spec, said: done.refused };
       return {
-        state: stateOf(session),
+        state: stateOf(session, done),
         spec,
         phone: phoneOf(session),
         trialDays: trialOf(session),
+        ...(done.ok && done.trial ? { trial: done.trial } : {}),
         ended: done.ok ? done.ended : null,
         late: done.ok && done.late === true,
       };

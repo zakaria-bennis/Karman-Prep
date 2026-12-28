@@ -28,6 +28,12 @@ const rules = vi.hoisted(() => ({
   grantedAt: null as string | null,
 }));
 
+/** What becomes of a plan in its free days once its card is checked (billing/one-trial.ts). */
+const trials = vi.hoisted(() => ({ check: vi.fn(async (sub: unknown) => sub) }));
+vi.mock("@/lib/billing/one-trial", async (original) => ({
+  ...(await original<typeof import("@/lib/billing/one-trial")>()),
+  oneTrialPerCard: trials.check,
+}));
 const one = vi.hoisted(() => ({ openRenewal: vi.fn(), closeOpenRenewals: vi.fn() }));
 
 vi.mock("@/lib/billing/given-back", () => ({ moneyWentBack: async () => false }));
@@ -552,5 +558,57 @@ describe("a bank payment that failed", () => {
       subscription: { ...(paid().subscription as unknown as object), status: "canceled" },
     });
     expect(await planPayment("user_1", ID, APP)).toMatchObject({ state: "failed" });
+  });
+});
+
+describe("one free trial per card (founder, 2026-12-28)", () => {
+  const begun = () => {
+    const s = paid();
+    s.metadata = { ...s.metadata, trial: "3" } as typeof s.metadata;
+    return {
+      ...s,
+      payment_status: "no_payment_required",
+      subscription: { ...(s.subscription as unknown as object), status: "trialing" },
+    };
+  };
+  const after = (over: Record<string, unknown>) =>
+    trials.check.mockImplementationOnce(async (sub) => ({
+      ...(sub as object),
+      metadata: { userId: "user_1", planId: "pro", term: "month", trial_ended: "card-had-one" },
+      ...over,
+    }));
+  beforeEach(() => client.stripe.checkout.sessions.retrieve.mockResolvedValue(begun()));
+
+  it("a card's first trial begins, and nothing is said to be charged", async () => {
+    expect(await confirmPlanPaid("user_1", ID)).toMatchObject({ state: "paid", trial: "running" });
+    expect(db.upserts[0]).toMatchObject({ status: "trialing" });
+  });
+
+  it("a card that had one: the plan is written as paid, and the page says why", async () => {
+    after({ status: "active", latest_invoice: { status: "paid" } });
+    expect(await confirmPlanPaid("user_1", ID)).toMatchObject({ state: "paid", trial: "charged" });
+    expect(db.upserts[0]).toMatchObject({ status: "active" });
+    // the same when the page is opened after a way that left the site
+    after({ status: "active", latest_invoice: { status: "paid" } });
+    expect(await planPayment("user_1", ID, APP)).toMatchObject({ state: "paid", trial: "charged" });
+  });
+
+  it("from a bank, the payment is on its way", async () => {
+    after({ status: "active", latest_invoice: { status: "open" } });
+    expect(await confirmPlanPaid("user_1", ID)).toMatchObject({
+      state: "clearing",
+      trial: "charged",
+    });
+  });
+
+  it("the first payment refused: written as such, so Pro is not on, and the page says so", async () => {
+    after({ status: "past_due" });
+    expect(await confirmPlanPaid("user_1", ID)).toEqual({ state: "refused", said: "trial-unpaid" });
+    expect(db.upserts[0]).toMatchObject({ status: "past_due" });
+    after({ status: "past_due" });
+    expect(await planPayment("user_1", ID, APP)).toMatchObject({
+      state: "refused",
+      said: "trial-unpaid",
+    });
   });
 });
