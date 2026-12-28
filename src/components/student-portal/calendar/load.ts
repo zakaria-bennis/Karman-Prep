@@ -1,7 +1,7 @@
 /*
  * Reads a student's live sessions: booked 1:1s (`bookings`), cohort classes (`sessions` of the student's
  * cohorts), and the workshops coming up (`live_events` and the student's `live_event_rsvps`).
- * A source that fails to load (a table not on this database yet) shows as empty.
+ * A source that fails to load shows as empty, and `unread` says so where a student would be misled by it.
  */
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -17,6 +17,7 @@ import { accountRow } from "@/lib/student/account";
 import type { StudentContext } from "@/lib/student/context";
 import { taughtRows } from "@/lib/student/homework";
 import { canUse } from "@/lib/student/plan-gate";
+import { personalZoomLinks } from "@/lib/tutor-portal/zoom-links";
 import { teacherOf } from "@/lib/workshops/teacher";
 
 export interface BookingTutor {
@@ -36,6 +37,8 @@ export interface CalendarData {
   workshops: Workshop[];
   /** The tutor a 1:1 student books with, when the plan has 1:1s. */
   tutor: BookingTutor | null;
+  /** What could not be read: whether they have a tutor, and their sessions and classes. The rest still shows. */
+  unread: { tutor: boolean; booked: boolean };
 }
 
 type Db = ReturnType<typeof createAdminClient>;
@@ -70,21 +73,24 @@ async function namesById(db: Db, ids: (string | null)[]): Promise<Map<string, Na
   return new Map(((data ?? []) as NameRow[]).map((u) => [u.id, u]));
 }
 
+/** The student's tutor, or null while they have none. A read that fails throws: it is not a student without one. */
 async function loadTutor(db: Db, userId: string): Promise<BookingTutor | null> {
-  const { data } = await db
+  const { data, error } = await db
     .from("tutor_assignments")
     .select("tutor_user_id")
     .eq("student_user_id", userId)
     .is("ended_at", null)
     .limit(1)
     .maybeSingle();
+  if (error) throw error;
   const tutorId = (data as { tutor_user_id?: string } | null)?.tutor_user_id;
   if (!tutorId) return null;
-  const { data: t } = await db
+  const { data: t, error: unread } = await db
     .from("users")
     .select("id, clerk_id, first_name, last_name, email, cal_event_type_id")
     .eq("id", tutorId)
     .maybeSingle();
+  if (unread) throw unread;
   const row = t as
     | (NameRow & {
         clerk_id: string;
@@ -112,9 +118,12 @@ export async function loadCalendar(
   const listedFrom = new Date(nowMs - 2 * 3_600_000).toISOString();
 
   // not in anyone's way: it waits for nothing here
-  const tutorRead = canUse(ctx.plan, "live:private") ? loadTutor(db, ctx.userId) : null;
-  // awaited last, so its failure is met there
-  tutorRead?.catch(() => undefined);
+  const tutorRead = canUse(ctx.plan, "live:private")
+    ? loadTutor(db, ctx.userId).catch((e: unknown) => {
+        console.error("[student calendar] the tutor could not be read:", e);
+        return "unread" as const;
+      })
+    : null;
 
   // the account, the classes and what a teacher set are read once for the page (student/account.ts,
   // student/homework.ts), which has them by now
@@ -146,7 +155,7 @@ export async function loadCalendar(
           .gte("scheduled_start", listedFrom)
           .order("scheduled_start", { ascending: true })
           .limit(20)
-      : Promise.resolve({ data: [] }),
+      : Promise.resolve({ data: [], error: null }),
     loose
       .from("live_events")
       .select("id, title, host_user_id, starts_at, ends_at, join_url")
@@ -185,24 +194,33 @@ export async function loadCalendar(
   const classRows = (classes.data ?? []) as ClassRow[];
   const workshopRows = upcoming.error ? [] : ((upcoming.data ?? []) as WorkshopRow[]);
   if (upcoming.error) console.warn("[student calendar] workshops unavailable");
+  const bookedFailed = bookings.error ?? classes.error;
+  if (bookedFailed) console.error("[student calendar] sessions could not be read:", bookedFailed);
 
-  // Who teaches, and the spots this student saved.
-  const [names, mine] = await Promise.all([
+  const spots = () =>
+    loose
+      .from("live_event_rsvps")
+      .select("event_id")
+      .eq("user_id", ctx.userId)
+      .in(
+        "event_id",
+        workshopRows.map((w) => w.id)
+      );
+  // Who teaches, their own Zoom links (for a session with no meeting of its own, as the tutor and the parent see it),
+  // and the spots this student saved, asked once more if they fail.
+  const [names, links, mine] = await Promise.all([
     namesById(db, [
       ...bookingRows.map((b) => b.tutor_id),
       ...classRows.map((c) => c.tutor_id),
       ...workshopRows.map((w) => w.host_user_id),
     ]),
+    personalZoomLinks(
+      loose,
+      [...bookingRows, ...classRows].map((s) => s.tutor_id)
+    ).catch(() => new Map<string, string>()),
     workshopRows.length
-      ? loose
-          .from("live_event_rsvps")
-          .select("event_id")
-          .eq("user_id", ctx.userId)
-          .in(
-            "event_id",
-            workshopRows.map((w) => w.id)
-          )
-      : Promise.resolve({ data: [] }),
+      ? spots().then((r) => (r.error ? spots() : r))
+      : Promise.resolve({ data: [], error: null }),
   ]);
   const saved = new Set(((mine.data ?? []) as { event_id: string }[]).map((r) => r.event_id));
 
@@ -217,7 +235,7 @@ export async function loadCalendar(
         start: b.scheduled_start,
         end: b.scheduled_end,
         tutorName: firstName(names.get(b.tutor_id)),
-        joinUrl: b.zoom_join_url,
+        joinUrl: b.zoom_join_url ?? links.get(b.tutor_id) ?? null,
         canMove: oneToOne && !started && b.reschedule_count < 1,
         moved: b.reschedule_count >= 1,
         canCancel: !started,
@@ -232,7 +250,7 @@ export async function loadCalendar(
       start: c.scheduled_start,
       end: c.scheduled_end,
       tutorName: firstName(names.get(c.tutor_id)),
-      joinUrl: c.zoom_join_url,
+      joinUrl: c.zoom_join_url ?? links.get(c.tutor_id) ?? null,
       canMove: false,
       moved: false,
       canCancel: false,
@@ -248,14 +266,16 @@ export async function loadCalendar(
     end: w.ends_at,
     teacher: teacherOf(names.get(w.host_user_id ?? "")),
     joinUrl: w.join_url,
-    saved: saved.has(w.id),
+    saved: mine.error ? null : saved.has(w.id),
   }));
 
+  const tutor = await tutorRead;
   return {
     timeZone,
     zoneKnown: !!kept && timeZone === kept,
     booked,
     workshops,
-    tutor: await tutorRead,
+    tutor: tutor === "unread" ? null : tutor,
+    unread: { tutor: tutor === "unread", booked: !!bookedFailed },
   };
 }

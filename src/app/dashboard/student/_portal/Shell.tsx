@@ -34,7 +34,8 @@ import type { PortalData } from "@/lib/portal/data";
 import type { Unread as UnreadPart } from "@/lib/portal/data";
 
 /** The tabs replaced whole when their read failed (Homework says it inside itself: its exam banner stays). */
-const UNREAD_TABS: readonly UnreadPart[] = ["progress", "mistakes", "rewards"];
+const UNREAD_TABS: readonly UnreadPart[] = ["progress", "mistakes", "rewards", "schedule"];
+import { openHere, useBackSteps, type Open } from "./backSteps";
 import { followStudy, useStudyTrail } from "./study";
 import { tabHome } from "./tabHome";
 import { useAskedTask } from "./nextTask";
@@ -51,7 +52,7 @@ import type { StudentKey } from "./Progress";
 import { namesSkill, withLevel, type Found } from "./skillLink";
 import { settled } from "./folders/left-open";
 import { LIBRARY, PLACE_KEYS, addressOf, placeIn } from "./libraryPlace";
-import type { StatKey } from "./progressStats";
+import { STATS, type StatKey } from "./progressStats";
 import { STANDINGS } from "@/lib/play/mastery";
 import type { OpenSkill } from "./SkillPage";
 import { PLANS, menuOf, type Page, type Plan } from "./plans";
@@ -73,6 +74,9 @@ import type { FaceKind } from "./characters";
 
 import { useStill } from "@/lib/painting/useStill";
 /** Where a flick would come to rest (Apple's projection, deceleration 0.99). */
+
+/** The number a step of Progress names, if any. */
+const statOf = ([key]: Open): StatKey | null => (key && key in STATS ? (key as StatKey) : null);
 
 function Shell({ viewingAs }: { viewingAs: boolean }) {
   const q = useSearchParams();
@@ -293,6 +297,16 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
      2026-11-23: Math opened the Reading and Writing time trial left open earlier, with no way out). It runs after the
      move is written in the history above */
   useEffect(followStudy, [here]);
+  /* a number's own page in Progress is a step too, at the same address */
+  useBackSteps({
+    owner: "progress",
+    on: page === "progress",
+    open: inStat ? [stat] : [],
+    show: (open) => {
+      dir.current = open.length ? 1 : -1;
+      setStat(statOf(open));
+    },
+  });
   const address = [asked, ...PLACE_KEYS.map((k) => q.get(k))].join(" ");
   useEffect(() => {
     // read from the window: the router's copy of the address can be one step behind
@@ -308,7 +322,7 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
       setSection(place.section);
       setFolders(place.folders);
       setDomain(place.domain);
-      setStat(null);
+      setStat(at === "progress" ? statOf(openHere("progress")) : null);
     });
     if (deeper) window.scrollTo({ top: 0 });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- follows the address only

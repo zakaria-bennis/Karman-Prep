@@ -24,6 +24,7 @@ import { isExam } from "@/lib/portal/still-missed";
 import { readSatDates } from "@/lib/student/sat-dates";
 import { upcomingSatDates } from "@/lib/dates/upcoming-sat-dates";
 import type { HomeworkRow, StudentView, Track } from "./types";
+import { personalZoomLinks } from "./zoom-links";
 
 const db = () => createAdminClient() as unknown as SupabaseClient;
 /** How far back the page keeps the student's answers (the brief reads two weeks at most). */
@@ -213,13 +214,39 @@ export async function loadStudentView(
     sent: boolean;
     join: string | null;
   };
+  const lessons =
+    track === "cohort" && membership
+      ? await rows<{
+          id: string;
+          tutor_id: string | null;
+          scheduled_start: string;
+          scheduled_end: string;
+          status: string;
+          recap_email_sent: boolean | null;
+          zoom_join_url: string | null;
+        }>(
+          d
+            .from("sessions")
+            .select(
+              "id, tutor_id, scheduled_start, scheduled_end, status, recap_email_sent, zoom_join_url"
+            )
+            .eq("cohort_id", membership)
+            .neq("status", "cancelled")
+            .order("scheduled_start")
+        )
+      : null;
+  // a session with no meeting of its own opens on its tutor's own Zoom link, as on the first screen
+  const links = await personalZoomLinks(d, [
+    caller.userId,
+    ...(lessons ?? []).map((s) => s.tutor_id),
+  ]).catch(() => new Map<string, string>());
   let held: Held[] = bookings.map((b) => ({
     id: b.id,
     start: b.scheduled_start,
     end: b.scheduled_end,
     status: b.status,
     sent: !!b.recap_email_sent,
-    join: b.zoom_start_url ?? b.zoom_join_url,
+    join: b.zoom_start_url ?? b.zoom_join_url ?? links.get(caller.userId) ?? null,
   }));
   if (own)
     held = own.map((s) => ({
@@ -230,30 +257,14 @@ export async function loadStudentView(
       sent: s.sent,
       join: s.join,
     }));
-  if (track === "cohort" && membership)
-    held = (
-      await rows<{
-        id: string;
-        scheduled_start: string;
-        scheduled_end: string;
-        status: string;
-        recap_email_sent: boolean | null;
-        zoom_join_url: string | null;
-      }>(
-        d
-          .from("sessions")
-          .select("id, scheduled_start, scheduled_end, status, recap_email_sent, zoom_join_url")
-          .eq("cohort_id", membership)
-          .neq("status", "cancelled")
-          .order("scheduled_start")
-      )
-    ).map((s) => ({
+  if (lessons)
+    held = lessons.map((s) => ({
       id: s.id,
       start: s.scheduled_start,
       end: s.scheduled_end,
       status: s.status,
       sent: !!s.recap_email_sent,
-      join: s.zoom_join_url,
+      join: s.zoom_join_url ?? links.get(s.tutor_id ?? "") ?? null,
     }));
   const past = held.filter((h) => Date.parse(h.end) <= nowMs);
   const last = past.at(-1) ?? null;

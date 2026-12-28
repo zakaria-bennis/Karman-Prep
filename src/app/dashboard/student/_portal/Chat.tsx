@@ -11,6 +11,7 @@ import ChatThread, { Face, Here, gist } from "./ChatThread";
 import { classFaces, chat, meet, personOf, useChat, type Presence, type Thread } from "./chatStore";
 import { connectLive } from "./chatLive";
 import DidntLoad from "./DidntLoad";
+import { useBackSteps } from "./backSteps";
 import { TabSkeleton } from "./TabSkeleton";
 import { useClerkWho } from "./play/useClerkWho";
 import { usePortalData } from "./portalData";
@@ -180,10 +181,22 @@ export default function Chat({
     setOpenId(chat.open(wanted));
   }, [wanted, wantedName, tried]);
   // with room a chat is always open: the one chosen, or the class chat to begin with
-  const shown = alone
-    ? threads[0]
-    : threads.find((t) => t.id === (openId ?? (rail ? "class" : "")));
+  // (a tutor of several classes has several, and one with only Private students none: then the first chat)
+  const first = threads.find((t) => t.kind === "class") ?? threads[0];
+  const begin = rail && !alone && !openId && !wanted ? first : undefined;
+  // kept: another chat that comes to the top of the list does not take its place
+  const beginId = begin?.id;
+  useEffect(() => {
+    if (beginId) setOpenId(beginId);
+  }, [beginId]);
+  const shown = alone ? threads[0] : (threads.find((t) => t.id === openId) ?? begin);
   const onPhone = !rail && !alone && shown;
+  useBackSteps({
+    owner: "chat",
+    on: !rail && !alone,
+    open: openId ? [openId] : [],
+    show: ([id]) => setOpenId(id ?? null),
+  });
 
   useEffect(() => {
     onTrail(onPhone ? { name: shown.name, back: "Chat", go: () => setOpenId(null) } : null);

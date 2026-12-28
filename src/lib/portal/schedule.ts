@@ -39,20 +39,24 @@ export function sessionOf(b: BookingRecord, nowMs: number, tutorLink?: string | 
   };
 }
 
+/** Throws when a part of it could not be read. Null for a plan with no package. */
 export async function loadSchedule(
   db: SupabaseClient,
   ctx: StudentContext,
   calendar: CalendarData | null,
   nowMs: number
 ): Promise<RealSchedule | null> {
+  // told as "didn't load": without these reads it would say nothing is booked, every hour is free, or no tutor yet
+  if (!calendar || calendar.unread.tutor) throw new Error("the student's tutor could not be read");
   const pack = isPack(ctx.plan.id) ? ctx.plan.id : null;
   if (!pack) return null;
   const mine = await loadStudentBookings(
     db,
     { studentUuid: ctx.userId, clerkId: ctx.clerkId, pack },
-    nowMs
+    nowMs,
+    { strict: true }
   );
-  const t = calendar?.tutor ?? null;
+  const t = calendar.tutor;
   const tutorLink = t ? await personalZoomLinkOf(db, t.clerkId).catch(() => null) : null;
   const account: Account = {
     pack,

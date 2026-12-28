@@ -11,7 +11,7 @@ import { ownSessions } from "./own-sessions";
 import { personalZoomLinks } from "./zoom-links";
 import type { TutorCaller } from "./access";
 import { finishedAt } from "./homework-done";
-import { allPages, chunks, dayIn } from "./paged";
+import { again, allPages, chunks, dayIn, needed } from "./paged";
 import { predictedFromRange } from "@/lib/student/progress";
 import { payNeedsApproval } from "@/lib/tutor-pay/setting";
 import { payRows, type PaidSession } from "./pay";
@@ -31,7 +31,8 @@ const DAY = 86_400_000;
 type Db = SupabaseClient;
 const db = () => createAdminClient() as unknown as Db;
 
-/** A read that may fail (a table not there yet) and then counts as empty. */
+/** A read the page can do without: a failed one counts as empty. The students, classes and sessions
+ *  are `needed` (paged.ts), so the page says it didn't load. */
 async function rows<T>(q: PromiseLike<{ data: unknown; error: unknown }>): Promise<T[]> {
   try {
     const { data, error } = await q;
@@ -245,10 +246,11 @@ export async function glance(
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
+/** These people. Throws when they cannot be read. */
 export const people = (ids: string[], by: "id" | "clerk_id") =>
   ids.length === 0
     ? Promise.resolve([] as Person[])
-    : rows<Person>(
+    : needed<Person>(() =>
         db()
           .from("users")
           .select("id, clerk_id, first_name, last_name, email, sat_test_date, created_at")
@@ -271,19 +273,22 @@ async function tourState(userId: string): Promise<TutorData["tour"]> {
   }
 }
 
-/** Who was marked at these classes: every mark, however many students and weeks there are. */
+/** Who was marked at these classes: every mark, however many students and weeks there are. Throws when a
+ *  part cannot be read: with marks missing, taking attendance again would write absences over as here. */
 export const attendanceOf = async (sessionIds: readonly string[]) =>
   (
     await Promise.all(
       chunks(sessionIds).map((ids) =>
-        allPages<{ session_id: string; student_user_id: string; present: boolean }>((from, to) =>
-          db()
-            .from("class_attendance")
-            .select("session_id, student_user_id, present")
-            .in("session_id", ids)
-            .order("session_id")
-            .order("student_user_id")
-            .range(from, to)
+        allPages<{ session_id: string; student_user_id: string; present: boolean }>(
+          (from, to) =>
+            db()
+              .from("class_attendance")
+              .select("session_id, student_user_id, present")
+              .in("session_id", ids)
+              .order("session_id")
+              .order("student_user_id")
+              .range(from, to),
+          { strict: true }
         )
       )
     )
@@ -300,7 +305,7 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
     await Promise.all([
       people(scope.studentClerkIds, "clerk_id"),
       cohortIds.length
-        ? rows<{ cohort_id: string; user_id: string }>(
+        ? needed<{ cohort_id: string; user_id: string }>(() =>
             d
               .from("cohort_members")
               .select("cohort_id, user_id")
@@ -308,7 +313,7 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
               .is("left_at", null)
           )
         : Promise.resolve([]),
-      rows<{
+      needed<{
         id: string;
         student_id: string;
         scheduled_start: string;
@@ -319,7 +324,7 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
         status: string;
         recap_email_sent: boolean | null;
         session_id: string | null;
-      }>(
+      }>(() =>
         d
           .from("bookings")
           .select(
@@ -332,7 +337,7 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
           .order("scheduled_start")
       ),
       cohortIds.length
-        ? rows<{
+        ? needed<{
             id: string;
             cohort_id: string;
             scheduled_start: string;
@@ -341,7 +346,7 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
             zoom_join_url: string | null;
             status: string;
             recap_email_sent: boolean | null;
-          }>(
+          }>(() =>
             d
               .from("sessions")
               .select(
@@ -376,10 +381,13 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
 
   const cohortOf = new Map(members.map((m) => [m.user_id, m.cohort_id]));
   const classSessionIds = classSessions.map((s) => s.id);
-  const marks = await attendanceOf(classSessionIds);
-  const taken = new Set(marks.map((m) => m.session_id));
+  const marks = await attendanceOf(classSessionIds).catch((e: unknown) => {
+    console.error("[tutor portal] the attendance could not be read:", e);
+    return null;
+  });
+  const taken = new Set((marks ?? []).map((m) => m.session_id));
   const absences = new Map<string, number>();
-  for (const m of marks)
+  for (const m of marks ?? [])
     if (!m.present) absences.set(m.student_user_id, (absences.get(m.student_user_id) ?? 0) + 1);
 
   const byId = new Map(students.map((s) => [s.id, s]));
@@ -429,7 +437,8 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
         joinUrl: s.zoom_join_url ?? own ?? null,
         status: s.status,
         noteSent: !!s.recap_email_sent,
-        marked: taken.has(s.id),
+        // not known: it is not asked for, since it may have been taken
+        marked: !marks || taken.has(s.id),
       })),
   ].sort((a, b) => a.start.localeCompare(b.start));
 
@@ -595,11 +604,11 @@ async function setupOf(userId: string): Promise<TutorSetup | null> {
 
 /** An affiliate tutor: the students on their code, when they meet, the code and its seats. */
 async function loadAffiliate(caller: TutorCaller, nowMs: number): Promise<TutorData> {
-  const overview = await getAffiliateOverview(affiliateDeps, caller.clerkId).catch(() => null);
+  const overview = await again(() => getAffiliateOverview(affiliateDeps, caller.clerkId));
   const ids = overview?.students.map((s) => s.student.id) ?? [];
   const [who, own] = await Promise.all([
     people(ids, "id"),
-    ownSessions(caller.userId, ids, nowMs).catch(() => []),
+    again(() => ownSessions(caller.userId, ids, nowMs)),
   ]);
   const nextAt = new Map<string, string>();
   for (const s of own)

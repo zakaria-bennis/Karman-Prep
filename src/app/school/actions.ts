@@ -133,7 +133,7 @@ export async function newJoinCode(input: { classId: string }): Promise<Result> {
 
 const assignSchema = z
   .object({
-    classIds: z.array(uuid).min(1, "Pick a class.").max(20),
+    classIds: z.array(uuid).min(1, "Pick a class.").max(200, "Pick fewer classes."),
     kind: z.enum(SCHOOL_HOMEWORK_KINDS),
     targetId: z.string().trim().max(120).nullable(),
     dueOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Pick a due date."),

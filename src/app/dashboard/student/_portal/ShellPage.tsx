@@ -351,7 +351,7 @@ export const ShellPage = memo(function ShellPage({
             planned={menu.today === true}
           />
         )}
-        {page === "schedule" && plan === "private" && <Schedule onGo={go} />}
+        {page === "schedule" && plan === "private" && !unread && <Schedule onGo={go} />}
         {page === "rewards" && !unread && (
           <Rewards rail={railNow} onTrail={setTrail} onSkill={openSkill} />
         )}

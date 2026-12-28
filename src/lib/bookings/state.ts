@@ -86,9 +86,9 @@ type ChangeRow = {
  *  exist", and that is a real fault. */
 const missingTable = (e: { code?: string }) => e.code === "42P01" || e.code === "PGRST205";
 
-/** A read's rows. Any other failure: the Schedule page reads it as empty, but a booking, cancel or
- *  move is refused (`strict`), since an empty ledger means every hour free and the late pass unused
- *  (reliability sweep, 2026-12-09). */
+/** A read's rows. Any other failure: an email's hours read it as empty, but the Schedule page says it didn't
+ *  load, and a booking, cancel or move is refused (`strict`), since an empty ledger means every hour free and
+ *  the late pass unused (reliability sweep, 2026-12-09). */
 const rows = <T>(
   r: { data: unknown; error: { message: string; code?: string } | null },
   what: string,
@@ -121,7 +121,7 @@ export async function loadStudentBookings(
   db: SupabaseClient,
   who: { studentUuid: string; clerkId: string; pack: Pack },
   now: number,
-  /** For a decision (book, cancel, move): a failed read throws instead of reading as empty. */
+  /** For a decision (book, cancel, move) and the Schedule: a failed read throws instead of reading as empty. */
   { strict = false }: { strict?: boolean } = {}
 ): Promise<StudentBookings> {
   const nowIso = new Date(now).toISOString();

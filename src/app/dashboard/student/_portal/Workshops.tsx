@@ -10,10 +10,12 @@
 // Today shows the next one of all (TodayParts.tsx). A signed-in student sees the real ones and signs up
 // through the calendar's own action; the design page shows stand-ins.
 import { AnimatePresence, motion } from "framer-motion";
-import { useState, useSyncExternalStore } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState, useSyncExternalStore, useTransition } from "react";
 import type { Section } from "./skills72";
 import { Say } from "./settingsControls";
 import styles from "./workshops.module.css";
+import { UNREAD_WORDS } from "./DidntLoad";
 import { usePortalData } from "./portalData";
 import { actionSetEventSpot } from "@/components/student-portal/calendar/actions";
 import {
@@ -38,7 +40,8 @@ export type Workshop = {
   zone: string | null;
   /** It covers a skill this student is still working on. */
   fits: boolean;
-  saved: boolean;
+  /** Whether their spot is kept; null when that could not be read. */
+  saved: boolean | null;
   joinUrl: string | null;
   /** A real workshop: the sign-up is kept. */
   real?: boolean;
@@ -91,21 +94,36 @@ export function TaughtBy({ teacher }: { teacher: Teacher | null }) {
   );
 }
 
-/** A workshop's spot: whether it is saved, the link once it can be joined, and the press that saves it
- *  or lets it go. */
+/** How often a page left open looks whether a workshop can be joined yet. */
+const LOOK_MS = 30_000;
+
+/** A workshop's spot: whether it is saved (null when that did not load: SpotUnread), the link once it can be
+ *  joined, and the press that saves it or lets it go. */
 export function useSpot(workshop: Workshop) {
-  const [inIt, setIn] = useState(workshop.saved);
+  const [pressed, setIn] = useState<boolean | null>(null);
+  const inIt = pressed ?? workshop.saved;
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), LOOK_MS);
+    return () => window.clearInterval(timer);
+  }, []);
   const [busy, setBusy] = useState(false);
   /* what went wrong, beside the row it happened on (DESIGN.md 12: never a pop-up) */
   const [said, setSaid] = useState<string | null>(null);
   // a saved workshop can be joined from half an hour before until it ends
-  const join =
-    workshop.joinUrl && inIt && joinOpen(workshop.start, workshop.end, Date.now())
-      ? workshop.joinUrl
-      : null;
+  const linkAt = (ms: number) =>
+    inIt && joinOpen(workshop.start, workshop.end, ms) ? workshop.joinUrl : null;
+  const join = linkAt(now);
   const press = () => {
     // one press at a time: a second press while the first is saving would race it
     if (busy) return;
+    // it opened a moment ago: the press joins, and never gives up the spot
+    const link = linkAt(Date.now());
+    if (link) {
+      setNow(Date.now());
+      window.open(link, "_blank", "noopener,noreferrer");
+      return;
+    }
     setIn(!inIt);
     setSaid(null);
     if (!workshop.real) return;
@@ -126,6 +144,23 @@ export function useSpot(workshop: Workshop) {
   return { inIt, busy, said, join, press };
 }
 
+/** In place of the sign-up when it did not load whether the spot is saved. */
+export function SpotUnread({ className }: { className: string }) {
+  const router = useRouter();
+  const [busy, start] = useTransition();
+  return (
+    <button
+      type="button"
+      className={className}
+      disabled={busy}
+      aria-busy={busy || undefined}
+      onClick={() => start(() => router.refresh())}
+    >
+      Try again
+    </button>
+  );
+}
+
 function Row({ workshop, big = false }: { workshop: Workshop; big?: boolean }) {
   const { inIt, busy, said, join, press } = useSpot(workshop);
   const when = useWhen(workshop);
@@ -144,7 +179,9 @@ function Row({ workshop, big = false }: { workshop: Workshop; big?: boolean }) {
           <TaughtBy teacher={workshop.teacher} />
           {workshop.fits && <em>A skill you&rsquo;re working on</em>}
         </p>
-        {join ? (
+        {inIt === null ? (
+          <SpotUnread className={styles.join} />
+        ) : join ? (
           <a className={styles.join} href={join} target="_blank" rel="noopener noreferrer">
             Join
           </a>
@@ -176,7 +213,7 @@ function Row({ workshop, big = false }: { workshop: Workshop; big?: boolean }) {
           </button>
         )}
       </div>
-      {said && <Say tone="problem">{said}</Say>}
+      {(said || inIt === null) && <Say tone="problem">{said ?? UNREAD_WORDS}</Say>}
     </div>
   );
 }
