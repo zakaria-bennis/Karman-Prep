@@ -54,6 +54,7 @@ import { forget, putBack, remember, type Kept, type Reopen } from "./resume";
 import { bankStrategy } from "./strategy-coins";
 import { placardOf, PlacardOver } from "./Placard";
 import { RunPlay } from "./RunPlay";
+import { SET_SIZE } from "@/lib/play/mastery";
 import type { PlayRequest } from "./usePlay";
 import styles from "./play.module.css";
 
@@ -254,7 +255,7 @@ export function PlayLayer({
         setPhase({ at: "playing", opened: r });
         // a skill set's second chances, once its first question is on screen (a GET, so the first
         // answer never waits behind it: actions run one at a time)
-        if (r.kind === "run" && request.kind === "set")
+        if (r.kind === "run" && request.kind === "set" && r.view.total >= SET_SIZE)
           readPlay("second-chances")
             .then((chances) => {
               if (!live || !chances.ok) return;

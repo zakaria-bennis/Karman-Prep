@@ -97,6 +97,39 @@ describe("a skill set finishing with a paid Second chance", () => {
   });
 });
 
+describe("a skill set of fewer than 8, a Free plan's last questions", () => {
+  const finish = (size: number) =>
+    planPlay(
+      {
+        id: "run-invented",
+        studentId: "student",
+        form: { play: { mode: "set", skillId: "m-circles" }, adaptive: { size }, sections: [] },
+      } as never,
+      Array.from({ length: size }, (_, n) => ({
+        ordinal: n,
+        questionId: `invented-q${n}`,
+        difficulty: 2,
+        isCorrect: true,
+        usedHint: false,
+      })) as never,
+      {} as never
+    );
+
+  it("moves no level and counts as no set, however well it went", async () => {
+    m.loadLevels72.mockResolvedValue({ levels: new Map(), stored: new Map(), ok: true });
+    for (const size of [3, 7]) {
+      const out = await finish(size);
+      expect(out?.play.level).toMatchObject({ from: 0, to: 0 });
+      expect(out?.writes.levels72).toEqual([]);
+      // its answers are practice like any other
+      expect(out?.play.answers).toHaveLength(size);
+    }
+    const full = await finish(8);
+    expect(full?.play.level).toMatchObject({ from: 0, to: 1 });
+    expect(full?.writes.levels72).toHaveLength(1);
+  });
+});
+
 describe("a finish whose levels could not be read", () => {
   it("reads once more, then finishes with no level change and no level or set count written", async () => {
     // a failed read reads as none: a set saved from it would reset the level and the set count. The
@@ -136,25 +169,23 @@ describe("a finish whose levels could not be read", () => {
     const set = {
       id: "run-invented",
       studentId: "student",
-      form: { play: { mode: "set", skillId: "m-circles" }, adaptive: { size: 1 }, sections: [] },
+      form: { play: { mode: "set", skillId: "m-circles" }, adaptive: { size: 8 }, sections: [] },
     } as never;
-    const one = [
-      {
-        ordinal: 1,
-        sectionKey: "main",
-        questionId: "invented-q1",
-        skillId: "invented-skill",
-        difficulty: 2,
-        studentAnswer: "A",
-        isCorrect: true,
-        usedHint: false,
-        seconds: 30,
-        answeredAt: "2026-12-04T19:00:00Z",
-        levelBefore: null,
-        levelAfter: null,
-      },
-    ];
-    const planned = await planPlay(set, one as never, {} as never);
+    const eight = Array.from({ length: 8 }, (_, n) => ({
+      ordinal: n + 1,
+      sectionKey: "main",
+      questionId: `invented-q${n + 1}`,
+      skillId: "invented-skill",
+      difficulty: 2,
+      studentAnswer: "A",
+      isCorrect: true,
+      usedHint: false,
+      seconds: 30,
+      answeredAt: "2026-12-04T19:00:00Z",
+      levelBefore: null,
+      levelAfter: null,
+    }));
+    const planned = await planPlay(set, eight as never, {} as never);
     expect(planned?.writes.levels72).toEqual([
       {
         skillId: "m-circles",
