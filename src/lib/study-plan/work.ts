@@ -3,6 +3,7 @@ import { skill72 } from "@/lib/skills/ids72";
 import { addDayKey } from "@/lib/dates/calendar-days";
 import { BACK_PACK, deckPack } from "@/lib/vocabulary/packs";
 import { trialName, trialScopeOf } from "@/lib/play/trial-name";
+import type { BegunMap } from "@/lib/portal/begun";
 import { between } from "@/lib/portal/progress";
 import type { RealWork } from "@/lib/portal/homework";
 import {
@@ -110,6 +111,16 @@ export function workOfTask(
     },
   };
 }
+
+/** Today's half done sets and reviews that can still be finished when the plan's questions have run out: neither the
+ *  free trial nor the 50 questions hold them (assembler/begun-run.ts). */
+export const withBegun = (work: readonly RealWork[], begun: BegunMap): RealWork[] =>
+  work.map((w) => {
+    const { task } = w;
+    if (w.from !== 0 || (task?.type !== "set" && task?.type !== "review")) return w;
+    const finishes = begun[`${task.type}:${skill72(task.skillId)?.id ?? "log"}`]?.finishes;
+    return finishes ? { ...w, task: { ...task, locked: false, finishes } } : w;
+  });
 
 /** The days still to come, through next week's Saturday, as they stand if each day gets done. They are
  *  rebuilt every day, so they are a forecast and never saved. */
