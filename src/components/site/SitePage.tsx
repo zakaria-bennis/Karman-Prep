@@ -17,6 +17,7 @@ import { NEXT_PAGE_RULES } from "./next-page";
 import { ROUTES } from "./routes";
 import ShellBehaviour from "./ShellBehaviour";
 import SiteValley from "./SiteValley";
+import { arriveBoot } from "./arrive";
 import SiteTouches from "./SiteTouches";
 
 /** The Impact-style headline face, on trial: only pages opened with ?type=impact use it (film.css). */
@@ -183,7 +184,7 @@ export type SiteKind = "home" | "lit" | "inner";
 export default function SitePage({
   kind,
   children,
-  valley = true,
+  visit,
   bare = false,
   noTheme = false,
   drive = "scroll",
@@ -211,8 +212,8 @@ export default function SitePage({
   drive?: "scroll" | "steps";
   kind: SiteKind;
   children: ReactNode;
-  /** False when the page brings its own world in place of the valley (the sign-in pages' cabin). */
-  valley?: boolean;
+  /** The sign-in or sign-up page: the camera comes down to our cabin (SiteValley). */
+  visit?: "in" | "up";
   /** Extra classes for the page's root. A page in the filmed world passes `litFonts` here: importing
    *  those typefaces in this file would bundle the marketing site's whole font list into the student app
    *  (the build's bundle guard catches it). */
@@ -293,7 +294,7 @@ export default function SitePage({
           <Btn label={SITE["start free"]} href={ROUTES.start} />
         </div>
       )}
-      {lit && valley ? (
+      {lit ? (
         <>
           {/* a page's own world covers the valley until its end, so its picture comes first there */}
           {world ? null : (
@@ -302,7 +303,15 @@ export default function SitePage({
               <script dangerouslySetInnerHTML={{ __html: VALLEY_BOOT }} />
             </>
           )}
-          <SiteValley rest={kind !== "home" && drive !== "steps"} drive={drive} />
+          {visit ? (
+            <>
+              <script dangerouslySetInnerHTML={{ __html: arriveBoot(visit) }} />
+              <link rel="preload" as="fetch" href={`/valley/village/${visit}.bin`} crossOrigin="" />
+              <SiteValley visit={visit} />
+            </>
+          ) : (
+            <SiteValley rest={kind !== "home" && drive !== "steps"} drive={drive} />
+          )}
         </>
       ) : null}
       {world}

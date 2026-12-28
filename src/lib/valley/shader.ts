@@ -17,7 +17,7 @@ export const LEVEL = -0.3;
 /** The land the pictures cover, in the valley's own units: across, and along. */
 export const LAND = { x0: -17, x1: 17, y0: -4, y1: 64 } as const;
 
-const COMMON = /* glsl */ `
+export const COMMON = /* glsl */ `
 precision highp float;
 uniform float uTime, uDay, uBreath;
 uniform vec3 uCam;
@@ -71,6 +71,8 @@ export interface Cover {
   sun?: string;
   /** The color under the snow. */
   body?: string;
+  /** Adds light of its own to `col`, before the air between here and there. */
+  light?: string;
   /** Sets gl_FragColor from `col`. */
   end?: string;
 }
@@ -85,6 +87,8 @@ uniform sampler2D uLand, uOpen;
 uniform float uLake;
 // the footer's lit letters: the middle of the word (x, z), half its width, how brightly they shine (0 elsewhere)
 uniform vec4 uWord;
+// the village (village/): where our cabin stands (x, z), and how far the mist has lifted round it, 0 on most pages
+uniform vec3 uVillage;
 vec3 around(vec3 p, vec3 w, float s) {
   return texture2D(uNoise, p.zy * s).rgb * w.x + texture2D(uNoise, p.xz * s).rgb * w.y
     + texture2D(uNoise, p.xy * s).rgb * w.z;
@@ -96,7 +100,8 @@ float thick(vec3 p) {
   float c = texture2D(uNoise, q * 7.3 + w * 2.6 + b * .05).r;
   float d = a * .62 + b * .28 + c * .13;
   float top = -.62 + (d - .5) * 1.75 + uDay * .16;
-  return (1. - .9 * uLake) * smoothstep(.0, .55, top - p.y) * smoothstep(.22, .62, d + .16);
+  float lifted = uVillage.z * smoothstep(3.4, 1.1, length((p.xz - uVillage.xy) * vec2(.55, .24)));
+  return (1. - .9 * uLake) * (1. - .985 * lifted) * smoothstep(.0, .55, top - p.y) * smoothstep(.22, .62, d + .16);
 }
 ${on.head ?? ""}
 void main() {
@@ -154,6 +159,8 @@ void main() {
     col += body * vec3(1., .56, .17) * uWord.w * mix(1.9, .9, uDay) * (.35 + .65 * max(dot(Ns, to / sqrt(r2 + .001)), 0.))
       * exp(-r2 * 1.1) / (1. + r2 * 2.);
   }
+
+  ${on.light ?? ""}
 
   // the air: far places take the colour of the sky behind them
   vec3 sky = skyBase(normalize(vec3(V.x, max(V.y, .015), V.z)));
@@ -213,7 +220,7 @@ void main() {
 export const FLAKE_VERT = /* glsl */ `
 attribute float r;
 uniform float uTime, uPx;
-uniform vec3 uCam;
+uniform vec3 uCam, uVillage;
 varying float vA;
 void main() {
   vec3 b = vec3(7., 4., 7.), p = position * b;
@@ -224,6 +231,9 @@ void main() {
   gl_Position = projectionMatrix * m;
   gl_PointSize = uPx * (.007 + r * .009) / max(d, .2);
   vA = smoothstep(.25, .9, d) * smoothstep(3.6, 1.6, d) * (.25 + .5 * r);
+  // none falls inside our cabin
+  vec3 q = (p - vec3(uVillage.x, -.98535, uVillage.y)) * 40.;
+  if (uVillage.z > 0. && abs(q.x) < 3.4 && q.z < .2 && q.z > -5.6 && q.y < 4.6) vA = 0.;
 }
 `;
 

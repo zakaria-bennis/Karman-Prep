@@ -26,7 +26,7 @@ def picture(m,x,y,z,w,h,seed):
     f=.05
     for s in (-1,1): box(m,(x+s*(w/2+f/2),y,z),(f,h+2*f,.045),"door" if seed==9 else "board",.010,.08,grain=1)
     for s in (-1,1): box(m,(x,y+s*(h/2+f/2),z),(w,f,.045),"door" if seed==9 else "board",.010,.08)
-    n=12; A,B=np.meshgrid(np.linspace(0,1,n),np.linspace(0,1,n),indexing="ij"); P=np.stack([x+(A-.5)*w,y+(B-.5)*h,np.full_like(A,z+.006)],-1).reshape(-1,3); m.add(P,np.tile([0,0,1.],(n*n,1)),grid(n,n),"picture",np.stack([A.ravel(),B.ravel(),np.full(n*n,seed*1.)],1))
+    n=5; A,B=np.meshgrid(np.linspace(0,1,n),np.linspace(0,1,n),indexing="ij"); P=np.stack([x+(A-.5)*w,y+(B-.5)*h,np.full_like(A,z+.006)],-1).reshape(-1,3); m.add(P,np.tile([0,0,1.],(n*n,1)),grid(n,n),"picture",np.stack([A.ravel(),B.ravel(),np.full(n*n,seed*1.)],1))
     box(m,(x,y,z-.008),(w+.02,h+.02,.012),"board",.002,.3)
 def drape(m,pts,w,th,mat,sd,n=40,k=14):
     """A blanket laid over something: a strip that follows pts, w wide."""
@@ -43,7 +43,7 @@ def armchair(m):
     for s in (-1,1):
         box(m,(s*.40,.42,.0),(.17,.44,.74),"chair",.08,.05)
         for z in (-.28,.28): tube(m,(s*.32,.22,z),(s*.34,0,z*1.06),.026,"board",.05,10,0,True,.018)
-    drape(m,[(.18,.50,.40),(.18,.56,.04),(.18,.66,-.06),(.18,1.12,-.22),(.18,1.21,-.36),(.18,1.10,-.53),(.18,.62,-.50)],.36,.030,"wool",(1,0,0),60,16)
+    drape(m,[(.18,.50,.40),(.18,.56,.04),(.18,.66,-.06),(.18,1.12,-.22),(.18,1.21,-.36),(.18,1.10,-.53),(.18,.62,-.50)],.36,.030,"wool",(1,0,0),36,9)
     box(m,(-.13,.68,-.07),(.36,.34,.13),"wool",.062,.03,rotx(-.30)@rotz(.12))
 def chair(m):
     box(m,(0,.45,0),(.43,.04,.41),"board",.014,.06)
@@ -75,11 +75,11 @@ def furnish(m):
     # curtains, drawn back
     tube(m,(x0-.42,2.70,z+.27),(x1+.42,2.70,z+.27),.016,"metal",.1,12,0)
     for s,xa in ((1,x0-.36),(-1,x1+.36)):
-        nu,nv=100,44; A,B=np.meshgrid(np.linspace(0,1,nu),np.linspace(0,1,nv),indexing="ij"); tie=np.exp(-((B-.34)/.13)**2); X=xa+s*A*.40*(1-.42*tie); Y=.62+B*2.07; Z=z+.27+(.040-.018*tie)*np.sin(A*40+1.1*np.sin(B*3))+.012*np.sin(A*17+B*5); p=np.stack([X,Y,Z],-1).reshape(-1,3); fc=grid(nu,nv); n=normals(p,fc); n*=np.sign(n[:,2:3]+1e-9); m.add(p,n,fc,"cloth",np.stack([A.ravel(),B.ravel(),np.full(A.size,2.)],1)); tube(m,(xa-s*.01,1.30,z+.30),(xa+s*.25,1.30,z+.30),.022,"wool",.05,8,.1)
+        nu,nv=64,16; A,B=np.meshgrid(np.linspace(0,1,nu),np.linspace(0,1,nv),indexing="ij"); tie=np.exp(-((B-.34)/.13)**2); X=xa+s*A*.40*(1-.42*tie); Y=.62+B*2.07; Z=z+.27+(.040-.018*tie)*np.sin(A*40+1.1*np.sin(B*3))+.012*np.sin(A*17+B*5); p=np.stack([X,Y,Z],-1).reshape(-1,3); fc=grid(nu,nv); n=normals(p,fc); n*=np.sign(n[:,2:3]+1e-9); m.add(p,n,fc,"cloth",np.stack([A.ravel(),B.ravel(),np.full(A.size,2.)],1)); tube(m,(xa-s*.01,1.30,z+.30),(xa+s*.25,1.30,z+.30),.022,"wool",.05,8,.1)
     # short curtains at the front windows, lit from the room
     for wa,wb in ((-2.35,-1.2),(1.2,2.35)):
         for s,xa in ((1,wa-.06),(-1,wb+.06)):
-            nu,nv=60,20; A,B=np.meshgrid(np.linspace(0,1,nu),np.linspace(0,1,nv),indexing="ij"); p=np.stack([xa+s*A*(.27+.10*B),.86+B*1.26,-.27+.022*np.sin(A*30)],-1).reshape(-1,3); fc=grid(nu,nv); n=normals(p,fc); n*=np.sign(n[:,2:3]+1e-9); m.add(p,n,fc,"cloth",np.stack([A.ravel(),B.ravel(),np.full(A.size,2.)],1))
+            nu,nv=36,6; A,B=np.meshgrid(np.linspace(0,1,nu),np.linspace(0,1,nv),indexing="ij"); p=np.stack([xa+s*A*(.27+.10*B),.86+B*1.26,-.27+.022*np.sin(A*30)],-1).reshape(-1,3); fc=grid(nu,nv); n=normals(p,fc); n*=np.sign(n[:,2:3]+1e-9); m.add(p,n,fc,"cloth",np.stack([A.ravel(),B.ravel(),np.full(A.size,2.)],1))
     # the writing table
     ty=.76; box(m,(-.42,ty-.02,z+.60),(1.95,.045,.66),"board",.012,.05); box(m,(-.42,ty-.10,z+.60),(1.80,.11,.56),"board",.008,.08)
     box(m,(-.42,ty-.10,z+.885),(.52,.085,.012),"board",.006,.06); lathe(m,(-.42,ty-.10,z+.90),[(.002,.014),(.014,.012),(.014,-.012),(.002,-.014)],"metal",12)
@@ -90,7 +90,7 @@ def furnish(m):
     top=lying(m,-1.10,ty,z+.56,[(.34,.052,.25,.10),(.31,.040,.23,-.12),(.29,.055,.21,.16)],rg); mug(m,(-1.08,top,z+.56),1.05)
     book_row(m,-.80,-.52,ty,z+.40,0,rg,(.23,.31),.20); box(m,(-.50,ty+.09,z+.40),(.022,.18,.15),"board",.006,.06,grain=1)
     for s in (-1,1): # the notebook's two pages, a little arched
-        n=14; A,B=np.meshgrid(np.linspace(0,1,n),np.linspace(-1,1,n),indexing="ij"); X=s*A*.155; Y=.012+.016*np.sin(np.pi*np.minimum(A*1.15,1))**.8; Z=B*.115; R_=roty(.12); p=np.stack([X,Y,Z],-1).reshape(-1,3); fc=grid(n,n); nn=normals(p,fc); nn*=np.sign(nn[:,1:2]); m.add(p@R_.T+[-.16,ty,z+.76],nn@R_.T,fc,"trim",p)
+        n=8; A,B=np.meshgrid(np.linspace(0,1,n),np.linspace(-1,1,n),indexing="ij"); X=s*A*.155; Y=.012+.016*np.sin(np.pi*np.minimum(A*1.15,1))**.8; Z=B*.115; R_=roty(.12); p=np.stack([X,Y,Z],-1).reshape(-1,3); fc=grid(n,n); nn=normals(p,fc); nn*=np.sign(nn[:,1:2]); m.add(p@R_.T+[-.16,ty,z+.76],nn@R_.T,fc,"trim",p)
     box(m,(-.16,ty+.005,z+.76),(.33,.010,.245),"paper",.003,.06,roty(.12)); tube(m,(-.05,ty+.036,z+.72),(.02,ty+.036,z+.85),.0042,"ochre",.05,7,0)
     lathe(m,(.10,ty,z+.42),[(.002,.004),(.036,.004),(.040,.01),(.040,.098),(.036,.10),(.034,.02),(.002,.018)],"clay",28)
     for i in range(6): a=i*1.05; tube(m,(.10+.012*np.cos(a),ty+.02,z+.42+.012*np.sin(a)),(.10+.040*np.cos(a),ty+.17+.02*(i%3),z+.42+.036*np.sin(a)),.0042,("ochre","red","blue")[i%3],.06,7,0)
@@ -113,11 +113,11 @@ def furnish(m):
                 e=b-.05-(rg.random()*.45 if k%2 else 0); book_row(m,a+.04,e,y+.016,sx+.02,2,rg,(.20,.30),.20)
     mug(m,(sx+.02,2.158,-1.2),1.3); plant(m,(sx+.02,2.156,-3.1),.26,rg,24,.075); lying(m,sx+.02,2.158,-2.2,[(.20,.05,.27,.1),(.18,.04,.25,-.2)],rg)
     # a rug, and a lamp hung from the beam
-    n=60; A,B=np.meshgrid(np.linspace(-1,1,n),np.linspace(-1,1,n),indexing="ij"); p=np.stack([-.35+A*1.35,.052+.003*np.sin(A*9+B*7),-2.65+B*.95],-1).reshape(-1,3); m.add(p,np.tile([0,1.,0],(n*n,1)),grid(n,n),"rug",np.stack([A.ravel(),B.ravel(),np.full(n*n,1.)],1))
+    n=22; A,B=np.meshgrid(np.linspace(-1,1,n),np.linspace(-1,1,n),indexing="ij"); p=np.stack([-.35+A*1.35,.052+.003*np.sin(A*9+B*7),-2.65+B*.95],-1).reshape(-1,3); m.add(p,np.tile([0,1.,0],(n*n,1)),grid(n,n),"rug",np.stack([A.ravel(),B.ravel(),np.full(n*n,1.)],1))
     P=PEND; tube(m,(P[0],2.80,P[2]),(P[0],P[1]+.15,P[2]),.006,"metal",.1,6,0,False); lathe(m,P,[(.002,.16),(.03,.15),(.10,.09),(.19,-.04),(.185,-.045),(.095,.08),(.002,.12)],"metal",36); lathe(m,P,[(.002,.05),(.04,.03),(.052,-.015),(.036,-.055),(.002,-.066)],"lamp",20)
 def panes(PANES):
     """The glass itself, one sheet to a pane: uv across the pane, and which pane it is."""
-    m=Mesh(); n=6
+    m=Mesh(); n=2
     for i,(c,a,b,o) in enumerate(PANES):
         A,B=np.meshgrid(np.linspace(-1,1,n),np.linspace(-1,1,n),indexing="ij"); p=np.array(c)+A[...,None]*np.array(a)+B[...,None]*np.array(b); m.add(p.reshape(-1,3),np.tile(o,(n*n,1)),grid(n,n),"glass",np.stack([A.ravel()*.5+.5,B.ravel()*.5+.5,np.full(n*n,i*1.)],1))
     return m

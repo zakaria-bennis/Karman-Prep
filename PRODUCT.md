@@ -136,6 +136,11 @@ Existing portal data plumbing is kept; redesign replaces the look and flows.
     stands in solid letters, and the water ripples under the pointer (founder, 2026-12-24;
     `src/lib/valley/lake/`): ice on the banks only, growing out of their snow, and small broken
     pieces in the middle. Whatever is added to the valley is painted by the valley's own light.
+    On the valley's floor lies a small village, and the sign-in and sign-up pages come down to our
+    cabin in it (founder, 2026-12-28; `src/lib/valley/village/`, built by `scripts/dev/village/`). They
+    are two different places: signing in is coming home, in through the side window to a furnished room
+    and its writing table; signing up is arriving for the first time, at the open front door. The form
+    can be used from the first moment, and someone who has just seen the way down starts at the cabin.
     The Research page is a museum the visitor walks through (founder, 2026-12-24: photorealistic,
     "very easy to scroll", and there so that people "actually read the research"): a round hall without
     an end, "highly ornate, patterned, and beautiful": ivory damask, pale carved oak and gold in light

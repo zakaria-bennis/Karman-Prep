@@ -51,7 +51,7 @@ def roof(m):
         for z in np.arange(z1+.4,z0-.2,.72): tube(m,(s*(ex-.05),RIDGE-(ex-.05)*TAN+.04,z),(s*W*.8,RIDGE-W*.8*TAN+.04,z),.065,nr=10,res=.12)
     for x,y in ((0,RIDGE-.05),(-W+.05,WALL+.08),(W-.05,WALL+.08)): tube(m,(x,y,.1),(x,y,z0-.08),.13,nr=14)
     # the snow: one blanket over both sides, soft at the ridge, rounded and uneven at its lip
-    nx,nz=150,120; u=np.linspace(-1,1,nx); v=np.linspace(-1,1,nz); u=np.sign(u)*np.abs(u)**.72; v=np.sign(v)*np.abs(v)**.72
+    nx,nz=76,60; u=np.linspace(-1,1,nx); v=np.linspace(-1,1,nz); u=np.sign(u)*np.abs(u)**.72; v=np.sign(v)*np.abs(v)**.72
     A,B=np.meshgrid(u,v,indexing="ij"); wob=lambda q,s:.07*(2*noise(q*1.4+s,q*0+s)-1)+.03*(2*noise(q*4.1+s,q*0+s*2)-1)
     zc,zh=(z0+z1)/2,(z0-z1)/2+.07; Z=zc+B*zh; hx=ex+.08+wob(Z,3.)*1.3; X=A*hx; Z=Z+B**9*wob(X,7.)
     e=np.minimum((1-np.abs(A))*hx/np.cos(PITCH),(1-np.abs(B))*zh); q=np.clip(e/.30,0,1)
@@ -86,7 +86,7 @@ def chimney(m,cx=2.0,cz=-2.0,top=6.0,w=.92,d=.80,lo=3.0):
     box(m,(cx,y/2+lo/2,cz),(w-.12,y-lo,d-.12),"stone",.02,.2)
     box(m,(cx,top+.10,cz),(w+.22,.12,d+.22),"stone",.03,.08,wob=.01); snowcap(m,cx-w/2-.13,cx+w/2+.13,cz-d/2-.13,cz+d/2+.13,top+.15,.24,5,26,.18)
 def wreath(m,c,r=.25):
-    for i in range(520):
+    for i in range(300):
         a=R.random()*6.283; b=R.random()*6.283; q=.075*R.random()**.4; p=np.array([(r+q*np.cos(b))*np.cos(a),(r+q*np.cos(b))*np.sin(a),.05+q*.6*np.sin(b)])+c
         d=np.array([-np.sin(a),np.cos(a),0])*.8+np.array([np.cos(b)*np.cos(a),np.cos(b)*np.sin(a),.8*abs(np.sin(b))])*.7+R.normal(size=3)*.2; d/=np.linalg.norm(d)
         s=np.cross(d,[0,0,1.]); s/=np.linalg.norm(s)+1e-6; L=.055+.03*R.random(); q3=np.stack([p-s*.006,p+s*.006,p+d*L]); m.add(q3,np.tile(np.array([0,.25,1.])+d*.5,(3,1)),[[0,1,2]],"leaf",np.stack([[0,0,1.],[0,1,.5],[i,i,i]],1))
@@ -103,12 +103,12 @@ def bulbs(m):
         pts=[]
         for i in range(n*4+1):
             t=i/(n*4); x=s*ex*.97*t; sag=.05*np.sin(np.pi*((t*n/2.5)%1)); pts.append((x,RIDGE-.16-abs(x)*TAN-sag,1.02))
-        for i in range(n*4): tube(m,pts[i],pts[i+1],.007,"metal",.2,5,0,False)
+        for i in range(0,n*4,2): tube(m,pts[i],pts[i+2],.007,"metal",.2,5,0,False)
         for i in range(1,n+1):
             p=np.array(pts[i*4-2]); th=np.linspace(0,np.pi,8); lathe(m,p-[0,.045,0],np.stack([.030*np.sin(th),-.038*np.cos(th)],1),"bulb",10); BULBS.append(tuple(p-[0,.05,-.02]))
 BULBS=[]
 def cabin(open_=0.):
-    m=Mesh(); PANES.clear()
+    m=Mesh(); PANES.clear(); R.bit_generator.state=np.random.default_rng(4).bit_generator.state
     front=[(DOOR[0]-.07,DOOR[1]+.07,-1,DOOR[3]+.08)]+[(a-.08,b+.08,c-.06,d+.07) for a,b,c,d in WINS]
     n=int((WALL)/STEP)
     for i in range(n+1):

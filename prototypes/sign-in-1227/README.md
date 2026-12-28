@@ -1,8 +1,8 @@
 # Sign-in and sign-up: come inside
 
-December 28, 2026. Three ideas were drawn. The founder said the one that goes into the house "has the most potential", so this
-folder now holds only that one, redrawn with what he asked for. The first three are in this branch's history (`7c6bc379`).
-He has not yet said to build it.
+December 28, 2026. The pictures the founder approved ("Build this version"). They are now built: the pages are `src/app/auth/`,
+the village is `src/lib/valley/village/`, and its shapes and light come from `scripts/dev/village/`. The three ideas he chose
+from are in this branch's history (`7c6bc379`).
 
 - **Sign-in, "Good to see you again":** you are inside the cabin, at a writing table, looking out at the village.
 - **Sign-up, "Come on in":** you are outside, at the open front door.
@@ -22,20 +22,5 @@ He has not yet said to build it.
 ## Files
 
 `<sign-in or sign-up>-<laptop or phone>-<night or day>.jpg`, with `overview.jpg` side by side. `-email` is the step after
-"Continue with email". Laptop is 1440 by 789 and phone is 390 by 760, saved at double size. `source/` holds what drew them (copy it
-to `/tmp/karman-mock/w`; it reads the valley from this repository).
-
-## Checked
-
-- Every picture was looked at. The films were looked at as stills and scanned for flashes, not watched as motion.
-- The first step's words against the pixels behind them, in the still pictures: at least 4.5 to 1 in every one. Not measured while the view is moving.
-
-## Not checked, and good to know
-
-- **The home page's valley would change a little:** a wider, flatter floor with small village houses far off. The founder has to agree.
-- In the sign-in film the words cover part of the side window on the way in. The flight could pass further to the left.
-- The way in takes 4.7 seconds. The words and buttons are there after a third of a second. With reduced motion it is one still.
-- Nothing on the site has changed. The buttons are the page's stand-ins, and no sign-in was tried.
-- Speed on a real computer or phone. The room and village are far too detailed for a phone as drawn, and must be made much lighter.
-- Later steps (emailed code, wrong or forgotten password), tablets, and a phone with its keyboard open are not drawn.
-- After choosing email, these pictures hide Google and Microsoft until Back is pressed. Today they stay on screen.
+"Continue with email". Laptop is 1440 by 789 and phone is 390 by 760, saved at double size. The films are of the pictures, not
+of the finished pages.

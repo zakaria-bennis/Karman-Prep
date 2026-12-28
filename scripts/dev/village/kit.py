@@ -1,7 +1,7 @@
 # Small modelling kit: every part is (positions, normals, tris, material, uvw). Metres; x right, y up, z to the eye.
 import numpy as np
 R=np.random.default_rng(4)
-MAT=dict(log=0,end=1,board=2,snow=3,ice=4,stone=5,glass=6,leaf=7,berry=8,metal=9,lamp=10,room=11,cloth=12,paper=13,china=14,trim=15,door=16,bulb=17,red=18,ochre=19,blue=20,spruce=21,plaster=22,picture=23,wool=24,chair=25,rug=26,shade=27,plant=28,clay=29)
+MAT=dict(log=0,end=1,board=2,snow=3,ice=4,stone=5,glass=6,leaf=7,berry=8,metal=9,lamp=10,room=11,cloth=12,paper=13,china=14,trim=15,door=16,bulb=17,red=18,ochre=19,blue=20,spruce=21,plaster=22,picture=23,wool=24,chair=25,rug=26,shade=27,plant=28,clay=29,lane=30)
 T=np.random.default_rng(9).random((256,256))
 def noise(x,y):
     xi,yi=np.floor(x).astype(int),np.floor(y).astype(int); f,g=x-xi,y-yi
@@ -32,6 +32,7 @@ def normals(P,F):
 def frame(d):
     d=d/np.linalg.norm(d); a=np.array([0,1,0.]) if abs(d[1])<.9 else np.array([1.,0,0]); s=np.cross(d,a); s/=np.linalg.norm(s); return d,s,np.cross(s,d)
 def tube(m,a,b,r,mat="log",res=.07,nr=16,wob=.06,caps=True,r2=None,capmat="end"):
+    res=max(res*1.9,.05); nr=max(5,round(nr*.72))
     a,b=np.array(a,float),np.array(b,float); L=np.linalg.norm(b-a); d,s,t=frame(b-a); nl=max(2,int(L/res)+1); seed=R.random()*90
     u=np.linspace(0,L,nl); th=np.linspace(0,2*np.pi,nr+1); U,TH=np.meshgrid(u,th,indexing="ij"); r2=r if r2 is None else r2
     rr=(r+(r2-r)*U/L)*(1+wob*(2*noise(U*1.3+seed,np.cos(TH)*1.2+seed)-1)+wob*.35*(2*noise(U*9+seed,np.sin(TH)*4+seed*2)-1))
@@ -39,14 +40,15 @@ def tube(m,a,b,r,mat="log",res=.07,nr=16,wob=.06,caps=True,r2=None,capmat="end")
     m.add(p.reshape(-1,3),n.reshape(-1,3),f,mat,np.stack([U.ravel(),(TH/6.2832).ravel(),np.full(U.size,seed)],1))
     if caps:
         for e,sg in ((0,-1),(nl-1,1)):
-            ring=p[e]; c=a+(L if e else 0)*d; k=4; q=np.concatenate([c+(ring-c)*(i/k) for i in range(k+1)])
+            ring=p[e]; c=a+(L if e else 0)*d; k=1; q=np.concatenate([c+(ring-c)*(i/k) for i in range(k+1)])
             uv=np.concatenate([np.stack([np.full(nr+1,i/k),th/6.2832,np.full(nr+1,seed)],1) for i in range(k+1)])
             m.add(q,np.tile(d*sg,(len(q),1)),grid(k+1,nr+1),capmat,uv)
 def box(m,c,size,mat="board",b=.012,res=.12,rot=None,grain=0,wob=0.):
+    res=max(res*1.9,.09)
     c=np.array(c,float); h=np.array(size,float)/2; b=min(b,h.min()*.95); seed=R.random()*90
     ax=[]
     for k in range(3):
-        n=max(1,int(2*h[k]/res)); inner=np.linspace(-(h[k]-b),h[k]-b,n+1); ax.append(np.concatenate([[-h[k],-h[k]+b*.3],inner,[h[k]-b*.3,h[k]]]))
+        n=max(1,int(2*h[k]/res)); inner=np.linspace(-(h[k]-b),h[k]-b,n+1) if h[k]>b*1.2 else np.array([0.]); soft=b>.03; ax.append(np.concatenate([[-h[k],-h[k]+b*.3] if soft else [-h[k]],inner,[h[k]-b*.3,h[k]] if soft else [h[k]]]))
     for k in range(3):
         o=[i for i in range(3) if i!=k]
         for sg in (-1,1):
@@ -57,6 +59,7 @@ def box(m,c,size,mat="board",b=.012,res=.12,rot=None,grain=0,wob=0.):
             if rot is not None: pp=pp@rot.T; n=n@rot.T
             m.add((pp+c).reshape(-1,3),n.reshape(-1,3),grid(*A.shape),mat,u.reshape(-1,3))
 def lathe(m,c,prof,mat,nr=40,seed=None):
+    nr=max(6,round(nr*.6))
     prof=np.array(prof,float); th=np.linspace(0,2*np.pi,nr+1); P=np.stack([np.outer(prof[:,0],np.cos(th)),np.repeat(prof[:,1:2],nr+1,1),np.outer(prof[:,0],np.sin(th))],-1)+np.array(c)
     f=grid(len(prof),nr+1); p=P.reshape(-1,3); t=np.gradient(prof,axis=0); n2=np.stack([t[:,1],-t[:,0]],1)
     N=np.stack([np.outer(n2[:,0],np.cos(th)),np.repeat(n2[:,1:2],nr+1,1),np.outer(n2[:,0],np.sin(th))],-1).reshape(-1,3)
@@ -66,6 +69,7 @@ def roty(a): c,s=np.cos(a),np.sin(a); return np.array([[c,0,s],[0,1,0],[-s,0,c]]
 def rotz(a): c,s=np.cos(a),np.sin(a); return np.array([[c,-s,0],[s,c,0],[0,0,1]])
 def snowcap(m,x0,x1,z0,z1,y,th,seed=0,n=26,edge=.12):
     """A pillow of snow on something flat."""
+    n=max(5,round(n*.55))
     u=np.linspace(-1,1,n); A,B=np.meshgrid(u,u,indexing="ij"); sx=np.sign(A)*np.abs(A)**.6;sz=np.sign(B)*np.abs(B)**.6
     X=(x0+x1)/2+(x1-x0)/2*sx; Z=(z0+z1)/2+(z1-z0)/2*sz
     e=np.minimum((1-np.abs(sx))*(x1-x0)/2,(1-np.abs(sz))*(z1-z0)/2); q=np.clip(e/edge,0,1); Y=y+th*np.sqrt(1-(1-q)**2)*(.8+.4*fbm(X*2+seed,Z*2+seed))
