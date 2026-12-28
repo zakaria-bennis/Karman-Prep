@@ -138,9 +138,12 @@ function Reviewed({
     <li>
       <details onToggle={(e) => setOpen(e.currentTarget.open)}>
         <summary className={s.reviewHead}>
-          Question <Num>{number}</Num>
-          {topic ? ` · ${topic}` : ""} ·{" "}
-          {review?.isCorrect ? "Right" : review?.studentAnswer ? "Missed" : "Not answered"}
+          {/* one line of words: loose in the row, each piece was squeezed on its own ("Qu / est / ion") */}
+          <span>
+            Question <Num>{number}</Num>
+            {topic ? ` · ${topic}` : ""} ·{" "}
+            {review?.isCorrect ? "Right" : review?.studentAnswer ? "Missed" : "Not answered"}
+          </span>
         </summary>
         {open && review && <ReviewedQuestion q={q} number={number} review={review} />}
       </details>
