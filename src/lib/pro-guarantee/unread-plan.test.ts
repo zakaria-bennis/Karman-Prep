@@ -62,6 +62,25 @@ describe("while the plan cannot be read", () => {
   });
 });
 
+describe("while the finished work cannot be read", () => {
+  it.each(["quiz_runs", "exam_sittings"])(
+    "it is told, and no claim is judged (%s)",
+    async (table) => {
+      open(table, 99, same);
+      expect(await loadProGuarantee(ME, now)).toMatchObject({ covered: true, workUnread: true });
+      expect(await sendClaim(ME, { reportId: "r" }, now)).toEqual({ ok: false, why: "save" });
+    }
+  );
+
+  it("the portal's own read of it is told the same way", async () => {
+    open("none", 0, same);
+    const exams = Promise.reject(new Error("down"));
+    const view = await loadProGuarantee(ME, now, { daily: Promise.resolve([]), exams });
+    expect(view.workUnread).toBe(true);
+    expect((await loadProGuarantee(ME, now)).workUnread).toBeUndefined();
+  });
+});
+
 it("one failed read is tried again", async () => {
   open("subscriptions", 1, same);
   expect((await loadProGuarantee(ME, now)).planUnread).toBeUndefined();

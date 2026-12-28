@@ -57,7 +57,7 @@ import { loadSchedule } from "./schedule";
 import { between, buildStudent, type ProgressInput } from "./progress";
 import { challengeCounted, challengeDaysCentral, examAnswersCounted } from "./progress-counted";
 import { bridgedLevel, bridgedQuestions } from "./skill-bridge";
-import { readStored72 } from "@/lib/play/server/levels72";
+import { readStored72Read } from "@/lib/play/server/levels72";
 import { atRisk72, level72, tried72 } from "@/lib/skills/level72";
 import { TOP_LEVEL } from "@/lib/play/mastery";
 import { SKILLS72 } from "@/lib/skills/ids72";
@@ -147,8 +147,9 @@ function startAccountReads(
     // only a student whose own plan is Pro can be covered; the read never fails the portal
     proGuarantee: ["pro", "free", "practice"].includes(planId)
       ? loadProGuarantee(clerkId, new Date(nowMs), {
-          daily: dailyDays(rows),
-          exams: rows.exams.then(daysOfExams, () => []),
+          // a read that fails is told (workUnread), never counted as none
+          daily: quiet(dailyDays(rows)),
+          exams: quiet(rows.exams.then(daysOfExams)),
         }).catch(() => null)
       : null,
   };
@@ -158,17 +159,15 @@ type AccountReads = ReturnType<typeof startAccountReads>;
 
 const hasStudyPlan = (planId: string) => planId === "pro" || planId === "free";
 
-/** The days with a finished Daily 10, newest first; none when the runs could not be read. */
+/** The days with a finished Daily 10, newest first. */
 const dailyDays = (rows: StudentRows): Promise<string[]> =>
-  rows.runs.then(
-    (runs) =>
-      daysOfDailyTens(
-        finishedRuns(runs)
-          .filter((r) => r.kind === "daily-ten")
-          .sort((a, b) => Date.parse(b.started_at) - Date.parse(a.started_at))
-          .slice(0, DAILY_TENS_MOST)
-      ),
-    () => []
+  rows.runs.then((runs) =>
+    daysOfDailyTens(
+      finishedRuns(runs)
+        .filter((r) => r.kind === "daily-ten")
+        .sort((a, b) => Date.parse(b.started_at) - Date.parse(a.started_at))
+        .slice(0, DAILY_TENS_MOST)
+    )
   );
 
 /** The days that count for the streak, the same ones the Daily 10 is paid for (kept-days.ts); null when
@@ -262,8 +261,9 @@ export function startPortalReads(
     ),
     stored: quiet(loadStoredLevels(clerkId, nowMs)),
     // the skills' levels the skill set and Daily 10 rules saved (src/lib/play/mastery.ts)
-    saved72: quiet(readStored72(clerkId)),
-    daily: dailyDays(rows),
+    saved72: quiet(readStored72Read(clerkId)),
+    // Today only marks the Daily 10 done or not: none when they could not be read (`runs` tells it)
+    daily: dailyDays(rows).catch(() => []),
     runs: listed(rows.runs.then(finishedRuns), "quizzes"),
     challenges: listed(rows.challenges, "challenge answers"),
     practice: rows.practice.catch(() => []),
@@ -442,7 +442,10 @@ export async function loadPortalData(
   // the one rule the quiz reads (src/lib/skills/level72.ts): a saved level first, else the bridge.
   // This once showed only the bridge, so a level a set earned showed on its ending and not here
   // (data audit, 2026-12-04)
-  const saved72 = (await early.saved72.catch(() => undefined)) ?? new Map();
+  const levelsRead = await early.saved72.catch(() => null);
+  const saved72 = levelsRead ?? new Map();
+  // today's plan is already kept: only a day still to be built needs them
+  const levelsUnkept = !levelsRead && !account?.study_plan_days.some((d) => d.day === today);
   const skills = Object.fromEntries(
     NAMES.map((name) => [
       name,
@@ -554,8 +557,9 @@ export async function loadPortalData(
               {
                 userId: ctx.userId,
                 clerkId: ctx.clerkId,
-                // a teacher may have set their work: then no plan of ours is built and kept
-                own: early.own && !ctx.taughtUnread,
+                // a teacher may have set their work: then no plan of ours is built and kept. Nor is one built
+                // from levels that were not read: the day would keep it
+                own: early.own && !ctx.taughtUnread && levelsRead !== null,
                 free: ctx.plan.id === "free",
                 satDate: ctx.testDate ? ctx.testDate.slice(0, 10) : null,
                 levels: Object.fromEntries(NAMES.map((n) => [n, skills[n].level])),
@@ -571,7 +575,7 @@ export async function loadPortalData(
                 guarantee: byAccount.proGuarantee,
               },
               nowMs
-            ).then((made) => (ctx.taughtUnread ? { ...made, failed: true } : made))
+            ).then((made) => (ctx.taughtUnread || levelsUnkept ? { ...made, failed: true } : made))
           : null
         : (taughtWork ?? homeworkReads(db, ctx, nowMs)).then((reads) =>
             homeworkOf(reads, calendar, done, student.days, nowMs)

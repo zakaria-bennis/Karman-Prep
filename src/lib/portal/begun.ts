@@ -1,5 +1,6 @@
 // What the student started and has not finished, so a list can say "4 of 10" and a level check left
 // half way can be found again. Pure, safe on the client and the server.
+import { currentSkillId } from "@/lib/skills/ids72";
 
 /** How far into it they are. */
 export type Begun = { answered: number; total: number };
@@ -34,8 +35,9 @@ function keyOf(r: OpenRunRow, today: string): string | null {
   if (r.kind === "diagnostic") return "level-check";
   if (r.kind === "daily-ten") return r.scope === today ? "daily" : null;
   if (r.kind !== "practice-set" || !r.scope) return null;
-  if (r.scope.startsWith("set72:")) return `set:${r.scope.slice("set72:".length)}`;
-  return r.scope.startsWith("review:") ? r.scope : null;
+  if (r.scope.startsWith("set72:")) return `set:${currentSkillId(r.scope.slice("set72:".length))}`;
+  if (!r.scope.startsWith("review:")) return null;
+  return `review:${currentSkillId(r.scope.slice("review:".length))}`;
 }
 
 /** `rows` newest first: the newest open run of a kind is the one Start opens. One made ready ahead of

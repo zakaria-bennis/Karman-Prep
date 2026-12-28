@@ -1,12 +1,11 @@
-// The Private tutoring page, in the home page's world. Four screens:
-//   1 The headline and one line, simple and light, with the calendar right under them
-//   2 Booking: the student books their own sessions, on the portal's own booking calendar, which books one by
-//     itself and can then be used
-//   3 The two packages, the same size: Private 10 in black, Private 20 in blue with its badges; under
+// The Private tutoring page, in the home page's world. Three screens:
+//   1 The opening: the headline, one line and what booking is like, beside the portal's own booking calendar, which
+//     books one session by itself and can then be used. A phone has the calendar right under the headline.
+//   2 The two packages, the same size: Private 10 in black, Private 20 in blue with its badges; under
 //     them, what the student does for the guarantee (offer.ts, GUARANTEE.private.requirements; the Terms
 //     point here), the quieter link to the optional free call (each card buys its package at
 //     checkout, with no call) and the guarantee
-//   4 The free-call form: a name, a number, an email and a time
+//   3 The free-call form: a name, a number, an email and a time
 // Words: site-copy.ts sections 31, 32, 33 and 36; numbers: facts.ts.
 import { Arrow } from "@/components/site/parts";
 import { ROUTES } from "@/components/site/routes";
@@ -27,29 +26,21 @@ export default function PrivateSections({ today, sat }: { today: string; sat: st
     <>
       <section className="pg-hero pv-hero" id="top" aria-labelledby="top-h">
         <div className="mist" aria-hidden="true" />
-        <div className="pg-in">
+        <div className="pg-in pv-open">
           <div className="pg-say">
             <h1 id="top-h">{top.headline}</h1>
             <p className="lede">{top.text}</p>
           </div>
-        </div>
-      </section>
-
-      <section className="sect pg-sect pv-book" id="session" aria-labelledby="session-h">
-        <div className="mist" aria-hidden="true" />
-        <div className="pg-in pv-book-in rv">
-          <div className="pg-say">
-            <h2 id="session-h">{book.headline}</h2>
-            <ul className="pv-points">
-              {pairs(book.points).map(([k, v]) => (
-                <li key={k}>
-                  <b>{k}</b>
-                  <span>{v}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
+          <h2 id="session">{book.headline}</h2>
           <BookingPane label={book.label} sat={sat} />
+          <ul className="pv-points">
+            {pairs(book.points).map(([k, v]) => (
+              <li key={k}>
+                <b>{k}</b>
+                <span>{v}</span>
+              </li>
+            ))}
+          </ul>
         </div>
       </section>
 

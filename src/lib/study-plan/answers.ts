@@ -176,7 +176,14 @@ export async function loadPlanAnswers(
     .filter((r) => !r.trial && r.is_correct !== null && Date.parse(finishedAt(r)) >= from)
     // an exam's answers all carry the time it ended, so between them their order decides: as it was sat
     // (it was whatever order the database kept them in, which can change between two loads)
-    .sort((a, b) => a.module.localeCompare(b.module) || a.position - b.position)
+    // the newest exam comes first, so what is past the most read is the oldest exam's, never one module's
+    .sort(
+      (a, b) =>
+        Date.parse(finishedAt(b)) - Date.parse(finishedAt(a)) ||
+        a.sitting_id.localeCompare(b.sitting_id) ||
+        a.module.localeCompare(b.module) ||
+        a.position - b.position
+    )
     .slice(0, MOST);
   const question = new Map<string, Asked & { difficulty_level?: number | null }>();
   for (const r of [...quizRows, ...examRows])

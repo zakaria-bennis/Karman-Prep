@@ -10,7 +10,10 @@ import type { Domain } from "./skills72";
 export type { Found };
 
 /** The skill as its page opens it: at the student's own level, not the stand-in a found skill may carry. */
-export function withLevel(found: Found, skills: Record<Found["section"], Domain[]>): OpenSkill {
+export function withLevel(
+  found: Omit<Found, "skill"> & { skill: Omit<OpenSkill, "domain"> },
+  skills: Record<Found["section"], Domain[]>
+): OpenSkill {
   const mine = skills[found.section]
     .flatMap((d) => d.skills)
     .find((k) => k.name === found.skill.name);

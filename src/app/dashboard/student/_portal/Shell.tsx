@@ -35,7 +35,7 @@ import type { Unread as UnreadPart } from "@/lib/portal/data";
 
 /** The tabs replaced whole when their read failed (Homework says it inside itself: its exam banner stays). */
 const UNREAD_TABS: readonly UnreadPart[] = ["progress", "mistakes", "rewards"];
-import { closeStudy, useStudyTrail } from "./study";
+import { followStudy, useStudyTrail } from "./study";
 import { tabHome } from "./tabHome";
 import { useAskedTask } from "./nextTask";
 import { accountEarly } from "./Heading";
@@ -49,6 +49,7 @@ import { useSettingsEffects } from "./useSettingsEffects";
 import { StudentNav, navForm } from "./StudentNav";
 import type { StudentKey } from "./Progress";
 import { namesSkill, withLevel, type Found } from "./skillLink";
+import { settled } from "./folders/left-open";
 import { LIBRARY, PLACE_KEYS, addressOf, placeIn } from "./libraryPlace";
 import type { StatKey } from "./progressStats";
 import { STANDINGS } from "@/lib/play/mastery";
@@ -136,8 +137,16 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
   /* the address may name a place in the Library, one skill (?skill=) among them: that is what is drawn first, by the
      server too (libraryPlace.ts) */
   const [linked] = useState(() => (page === "library" ? placeIn(q, skills) : LIBRARY));
-  const [skill, setSkill] = useState<OpenSkill | null>(linked.skill);
+  const [opened, setSkill] = useState<OpenSkill | null>(linked.skill);
   const [section, setSection] = useState<Section | null>(linked.section);
+  // read from the student's skills on every load: a set raises its level while its page is open
+  const skill = useMemo(
+    () =>
+      opened && section
+        ? withLevel({ section, domain: opened.domain, skill: opened }, skills)
+        : opened,
+    [opened, section, skills]
+  );
   const [folders, setFolders] = useState(linked.folders);
   /* the student's settings: text size and the glass follow them */
   const kept = useSettings();
@@ -168,10 +177,6 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
         : (domain ?? section)
       : null;
   const study = useStudyTrail(setTrail);
-  /* the flashcards or Word Line belong to the page it was opened on: leaving that page, or
-     picking the other section, closes it (founder, 2026-11-23: Math opened the Reading and Writing
-     time trial left open earlier, with no way out) */
-  useEffect(() => closeStudy(), [page, section]);
   /* where the phone's five are taken, the Mistake Log can also be opened from Progress, and then it
      goes back there */
   const [viaProgress, setViaProgress] = useState(false);
@@ -198,6 +203,7 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
   /* a skill named on Progress or in the Mistake Log opens on its own page in the Library */
   const openSkill = useCallback(
     (found: Found) => {
+      settled(); // the skill left open earlier is not the one to come back to
       dir.current = 1;
       setPage("library");
       setSection(found.section);
@@ -231,6 +237,7 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
       // a press on the page already shown clears an aim still left from a tap a moment before
       setAim(item === page ? null : item);
       tabHome(item);
+      settled();
       startTransition(() => {
         setAim(null);
         setPage(item);
@@ -281,6 +288,10 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
     window.history.pushState({ kpFrom: was.is }, "", url);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs when the place changes, and only then
   }, [here]);
+  /* the flashcards or Word Line belong to the page it was opened on: a move to any other place closes it (founder,
+     2026-11-23: Math opened the Reading and Writing time trial left open earlier, with no way out). It runs after the
+     move is written in the history above */
+  useEffect(followStudy, [here]);
   const address = [asked, ...PLACE_KEYS.map((k) => q.get(k))].join(" ");
   useEffect(() => {
     // read from the window: the router's copy of the address can be one step behind

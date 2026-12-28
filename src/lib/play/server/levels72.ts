@@ -8,7 +8,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
 import { level72 } from "@/lib/skills/level72";
-import { SKILLS72 } from "@/lib/skills/ids72";
+import { SKILLS72, currentSkillId } from "@/lib/skills/ids72";
 import {
   loadSkillLevels,
   startAnswerReads,
@@ -17,6 +17,7 @@ import {
 } from "@/lib/student/skill-levels-server";
 import { BRIDGE } from "@/lib/portal/skill-bridge";
 import { RUN_TO_REACH, clampLevel72 } from "../mastery";
+import { withEndedRows } from "./ended-rows";
 import type { Level72 } from "../types";
 
 const db = () => createAdminClient() as unknown as SupabaseClient;
@@ -28,13 +29,9 @@ for (const s of SKILLS72)
 
 export type Stored72 = Map<string, { level: Level72; sets: number; atRisk: boolean }>;
 
-/** Only the rows: the Library skills this student has a level saved for. A failed read reads as none
- *  (for screens); anything that writes a level reads with readStored72Read. */
-export async function readStored72(clerkId: string): Promise<Stored72> {
-  return (await readStored72Read(clerkId)) ?? new Map();
-}
-
-/** The same rows, or null when they could not be read. */
+/** Only the rows: the Library skills this student has a level saved for, a row under a skill that has ended read as
+ *  one with the row of the skill that carries on for it (level72.ts has the rule). Null when they could not be
+ *  read: that is fine to show as none, and never fine to save from. */
 export async function readStored72Read(clerkId: string): Promise<Stored72 | null> {
   const out: Stored72 = new Map();
   const { data, error } = await db()
@@ -52,13 +49,26 @@ export async function readStored72Read(clerkId: string): Promise<Stored72 | null
     level: number;
     sets: number;
     at_risk: boolean | null;
-  }[])
-    out.set(r.skill_id, {
+  }[]) {
+    const id = currentSkillId(r.skill_id);
+    const row = {
       level: clampLevel72(r.level),
       sets: r.sets ?? 0,
       atRisk: r.at_risk === true,
-    });
+    };
+    const had = out.get(id);
+    out.set(id, had ? asOne(had, row) : row);
+  }
   return out;
+}
+
+type Row72 = { level: Level72; sets: number; atRisk: boolean };
+
+/** Two rows of one skill: the higher level, which is safe if either row at that level is, and the more sets. */
+function asOne(a: Row72, b: Row72): Row72 {
+  const top =
+    a.level === b.level ? { ...a, atRisk: a.atRisk && b.atRisk } : a.level > b.level ? a : b;
+  return { ...top, sets: Math.max(a.sets, b.sets) };
 }
 
 /** Every Library skill's level by id, by the one rule every screen reads (src/lib/skills/level72.ts).
@@ -126,19 +136,21 @@ export async function saveLevels72(
 ): Promise<void> {
   if (!rows.length) return;
   const now = new Date().toISOString();
+  const all = await withEndedRows(
+    db(),
+    "student_skill72_levels",
+    rows.map((r) => ({
+      student_id: clerkId,
+      skill_id: r.skillId,
+      level: r.level,
+      sets: r.sets,
+      at_risk: r.atRisk,
+      updated_at: now,
+    }))
+  );
   const { error } = await db()
     .from("student_skill72_levels")
-    .upsert(
-      rows.map((r) => ({
-        student_id: clerkId,
-        skill_id: r.skillId,
-        level: r.level,
-        sets: r.sets,
-        at_risk: r.atRisk,
-        updated_at: now,
-      })),
-      { onConflict: "student_id,skill_id" }
-    )
+    .upsert(all, { onConflict: "student_id,skill_id" })
     .then(
       (r) => r,
       (e: unknown) => ({ error: e })

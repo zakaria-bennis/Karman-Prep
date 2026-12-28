@@ -1,6 +1,8 @@
 -- Takes back 20261225200000_skills_79.sql: public.skill72_id accepts the 72 skills of
 -- 20261122010000_question_skills72.sql again. Put the questions back first
--- (scripts/bank/move-skills/run.ts --undo): this stops, changing nothing, while a row names a new skill.
+-- (scripts/bank/move-skills/run.ts --undo). Rows that name a new skill since then (questions made on demand, a level
+-- or a review earned on a new skill) stay as they are: the check is "not valid", as the way forward was, so it holds
+-- for what is written from now on and never stops this file.
 
 set local lock_timeout = '5s';
 
@@ -78,4 +80,4 @@ alter domain public.skill72_id add constraint skill72_id_check check (value in (
   'm-circles',
   'm-circle-equations',
   'm-radians'
-));
+)) not valid;

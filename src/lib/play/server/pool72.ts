@@ -15,6 +15,7 @@ import {
   loadAdmittedBank,
   loadAdmittedByIds,
   loadAdmittedGroups,
+  loadAdmittedSample,
   type LoadOptions,
 } from "@/lib/assembler/bank";
 import { sourceOf } from "@/lib/assembler/variant-family";
@@ -22,7 +23,7 @@ import type { BankItem } from "@/lib/assembler/forms";
 import type { CatalogDeliverySnapshot } from "@/lib/catalog-practice/delivery-contract";
 import { stableHash } from "@/lib/catalog-practice/picker";
 import { BRIDGE } from "@/lib/portal/skill-bridge";
-import { SKILLS72, skill72, type Skill72 } from "@/lib/skills/ids72";
+import { SKILLS72, currentSkillId, endedInto, skill72, type Skill72 } from "@/lib/skills/ids72";
 import { creditOf, subSkillOfQuestion } from "@/lib/subskills/map";
 
 const db = () => createAdminClient() as unknown as SupabaseClient;
@@ -150,7 +151,7 @@ async function filed(
   const items: Item72[] = [];
   for (const item of bank.items) {
     const tag = sourceTags.get(sourceOf(item)) ?? tagOf(item);
-    const skill = byId.get(tag ?? "");
+    const skill = byId.get(currentSkillId(tag ?? ""));
     if (skill) items.push({ ...item, skill72: skill.id, domain72: skill.domain });
   }
   return { items, snapshots: bank.snapshots };
@@ -175,23 +176,31 @@ export async function pool72(
   // one round trip for every skill's questions, only admissible ones, never-answered first
   // (sub-second starts, 2026-12-03); the sample and reads below only when it finds nothing (no tags
   // yet: the bridge decides). A failed read fails the start (PoolReadError).
+  // a question still tagged with a skill that has ended is one of the skill that carries on for it
+  const tagIds = [...new Set(skills.map((s) => s.id))].flatMap((id) => [id, ...endedInto(id)]);
   const each = Math.max(
     1,
-    Math.min(options.wanted ?? perSkill, Math.floor(POOL72_CAP / skills.length))
+    Math.min(options.wanted ?? perSkill, Math.floor(POOL72_CAP / tagIds.length))
   );
   const one = await loadAdmittedGroups(
-    skills.map((s) => ({ id: s.id, kind: "tag72" as const })),
+    tagIds.map((id) => ({ id, kind: "tag72" as const })),
     each,
     maxDifficulty,
     practiceSet,
     options
   );
-  if (one.items.length) return filed(one, byId, (item) => one.groupOf.get(item.id));
-  const tags = await sampleTagged(
-    skills.map((s) => s.id),
-    perSkill
-  );
-  if (tags) {
+  if (one.items.length)
+    return withUntagged(
+      await filed(one, byId, (item) => one.groupOf.get(item.id)),
+      skills,
+      each,
+      maxDifficulty,
+      practiceSet,
+      options
+    );
+  const sampled = await sampleTagged(tagIds, perSkill);
+  if (sampled) {
+    const tags = shared(sampled, perSkill);
     // each sampled question is checked under the catalog skill its reviewed tag names, read with
     // it (a separate read of those tags first was one more round; speed pass, 2026-12-03)
     const bank = await loadAdmittedByIds([...tags.keys()], maxDifficulty, practiceSet, options);
@@ -200,15 +209,83 @@ export async function pool72(
   // no tags yet: the bridge, from whole catalog skills
   const catalog = new Set(skills.flatMap((s) => (BRIDGE[s.id] ?? []).map(catalogOf)));
   const bank = await loadAdmittedBank([...catalog], maxDifficulty, practiceSet, undefined, options);
+  return { items: filedByBridge(bank.items, skills), snapshots: bank.snapshots };
+}
+
+/** A sample with no more than `count` of each skill, an ended one's counted with the one that carries on for it. */
+function shared(sampled: ReadonlyMap<string, string>, count: number): Map<string, string> {
+  const kept = new Map<string, number>();
+  return new Map(
+    [...sampled].filter(([, tag]) => {
+      const id = currentSkillId(tag);
+      const n = (kept.get(id) ?? 0) + 1;
+      kept.set(id, n);
+      return n <= count;
+    })
+  );
+}
+
+/** Up to this many skills, each is there because it was picked; a whole domain or section has plenty without one of
+ *  them, and is not worth another read. */
+const PICKED = 8;
+
+/** Questions filed by the bridge among these skills. */
+function filedByBridge(from: readonly BankItem[], skills: readonly Skill72[]): Item72[] {
   const items: Item72[] = [];
-  for (const item of bank.items) {
+  for (const item of from) {
     // a variant is filed where its real question is (variant-family.ts), so its family stays whole
     // a variant bridges as its real question does: that question's catalog skill (map.ts creditOf)
     const source = sourceOf(item);
     const skill = bridged72(source, creditOf(item.id, source, item.skillId).skillId, skills);
     if (skill) items.push({ ...item, skill72: skill.id, domain72: skill.domain });
   }
-  return { items, snapshots: bank.snapshots };
+  return items;
+}
+
+/** The pool, and for each asked skill the Bank has tagged nothing for yet (a new one, until the hand move) a sample by
+ *  the bridge: a run on that skill and an older one asks both. A tagged skill with nothing the student may practice
+ *  stays empty. */
+async function withUntagged(
+  pool: Pool72,
+  skills: readonly Skill72[],
+  each: number,
+  maxDifficulty: number,
+  practiceSet: boolean,
+  options: Pool72Options
+): Promise<Pool72> {
+  const has = new Set(pool.items.map((i) => i.skill72));
+  const empty = skills.filter((s) => !has.has(s.id));
+  if (!empty.length || skills.length > PICKED) return pool;
+  const tags = await sampleTagged(
+    empty.flatMap((s) => [s.id, ...endedInto(s.id)]),
+    1
+  );
+  const tagged = new Set([...(tags?.values() ?? [])].map(currentSkillId));
+  const untagged = empty.filter((s) => !tagged.has(s.id));
+  if (!untagged.length) return pool;
+  const catalog = new Set(untagged.flatMap((s) => (BRIDGE[s.id] ?? []).map(catalogOf)));
+  // a catalog skill feeds several Library skills, so more is read than is kept
+  const bank = await loadAdmittedSample(
+    [...catalog],
+    maxDifficulty,
+    practiceSet,
+    each * 4,
+    options
+  );
+  const there = new Set(pool.items.map(sourceOf));
+  const kept = new Map<string, number>();
+  const more = filedByBridge(
+    bank.items.filter((i) => !there.has(sourceOf(i))),
+    untagged
+  ).filter((i) => {
+    const n = (kept.get(i.skill72) ?? 0) + 1;
+    kept.set(i.skill72, n);
+    return n <= each;
+  });
+  return {
+    items: [...pool.items, ...more],
+    snapshots: new Map([...pool.snapshots, ...bank.snapshots]),
+  };
 }
 
 /** A question's Library skill for results (any of the skills), by its tag when there is one, else the bridge.

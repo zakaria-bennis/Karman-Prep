@@ -245,8 +245,9 @@ a.join {
     flex-wrap: wrap;
   }
 
+  /* the words take the whole width beside the date (52 and the gap of 14), and the button stands under them */
   .row p {
-    flex-basis: 0;
+    flex-basis: calc(100% - 66px);
   }
 
   .row .join {

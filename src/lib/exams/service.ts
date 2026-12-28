@@ -481,12 +481,12 @@ export async function startExam(input: {
   /** Whose tutor's pick is ticked off, should the exam found running have run out of time. */
   userId?: string | null;
   now: Date;
-}): Promise<SittingView> {
+}): Promise<{ view: SittingView; finishedNow: boolean }> {
   // Start pressed again, or on another device: the exam that is running, on the clock it has
   const running = await findSitting(input.studentId, input.form);
   if (running && !running.completedAt) {
     const moved = await advance(running, input.now, input.userId ?? null);
-    return viewOf(moved.sitting, input.now);
+    return { view: await viewOf(moved.sitting, input.now), finishedNow: moved.finishedNow };
   }
   const { facts, opensWith } = await checkStart(
     input.studentId,
@@ -534,7 +534,7 @@ export async function startExam(input: {
   }
   const sitting = await findSitting(input.studentId, input.form);
   if (!sitting) throw new ExamError("This exam could not be started", "state");
-  return viewOf(sitting, input.now);
+  return { view: await viewOf(sitting, input.now), finishedNow: false };
 }
 
 // ---------------------------------------------------------------------------------------------------

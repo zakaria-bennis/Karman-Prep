@@ -200,6 +200,7 @@ async function loadChild(
     quiet(readMoves(db, child.clerkId), [], "level moves", lost("raised")),
   ]);
   if (data.unread?.includes("progress")) failed.add("progress");
+  if (data.proGuarantee?.workUnread) failed.add("guarantee");
   const official = isPromisePlan(data.planId as PlanId)
     ? await quiet(loadOfficialStart(db, child.clerkId), UNKNOWN_START, "official start")
     : NO_START;

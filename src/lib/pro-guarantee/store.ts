@@ -297,6 +297,8 @@ export interface ProGuaranteeView {
   finalWhy: ClaimRefusal | null;
   /** Whether they still pay for Pro could not be read: shown as it last stood, and no claim is taken. */
   planUnread?: boolean;
+  /** Their Daily 10s or exams could not be read: the counts are not known, and no claim is judged on them. */
+  workUnread?: boolean;
 }
 
 const NOT_COVERED: ProGuaranteeView = {
@@ -317,11 +319,12 @@ export const daysOfExams = (exams: readonly { completed_at: string }[]) =>
   exams.map((s) => centralDay(new Date(s.completed_at)));
 
 async function examDays(clerkId: string): Promise<string[]> {
-  const { data } = await db()
+  const { data, error } = await db()
     .from("exam_sittings")
     .select("completed_at")
     .eq("student_id", clerkId)
     .not("completed_at", "is", null);
+  if (error) throw new Error(error.message);
   return daysOfExams((data ?? []) as { completed_at: string }[]);
 }
 
@@ -384,10 +387,11 @@ export async function loadProGuarantee(
         .is("pro_ended_day", null);
       start = { ...start, proEndedDay: today };
     }
-    const [daily, exams] = await Promise.all([
+    const done = await Promise.all([
       worked?.daily ?? dailyTenDays(clerkId),
       worked?.exams ?? examDays(clerkId),
-    ]);
+    ]).catch(() => null);
+    const [daily, exams] = done ?? [[], []];
     const standing = standingOf(
       start,
       { dailyTenDays: daily, examDays: exams, today },
@@ -408,6 +412,7 @@ export async function loadProGuarantee(
       finalReport: final ? shown(final) : null,
       finalWhy: verdict && !verdict.owed ? verdict.why : null,
       ...(paid === null ? { planUnread: true } : {}),
+      ...(done === null ? { workUnread: true } : {}),
     };
   } catch (e) {
     console.error("[pro-guarantee] could not be read:", e instanceof Error ? e.message : e);
@@ -424,9 +429,9 @@ export async function sendClaim(
   now: Date = new Date()
 ): Promise<SendClaimResult> {
   const view = await loadProGuarantee(clerkId, now);
-  // a claim is judged only once it is known that Pro was paid for all along
+  // a claim is judged only once it is known that Pro was paid for all along, and what was finished
   const row = await liveStart(clerkId).catch(() => undefined);
-  if (view.planUnread || row === undefined) return { ok: false, why: "save" };
+  if (view.planUnread || view.workUnread || row === undefined) return { ok: false, why: "save" };
   if (!view.covered || !row) return { ok: false, why: "no-target" };
   const { data } = await db()
     .from("score_reports")
