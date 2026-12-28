@@ -176,7 +176,7 @@ async function handle(req: NextRequest) {
   // Moderation runs alongside the auth checks: if the sender turns
   // out to be unauthorized we paid for one OpenAI call we'll discard,
   // but the typical authorized send saves ~500-2000ms of wall-clock.
-  const isAnonymous = body.isAnonymous === true && body.messageType !== "qa_answer";
+  const isAnonymous = body.isAnonymous === true && body.messageType === "qa_question";
   const checkedText = [body.content ?? "", body.question ? questionText(body.question) : ""]
     .filter(Boolean)
     .join("\n");

@@ -29,6 +29,7 @@ import {
   type ChatMessageRow,
 } from "@/lib/supabase/queries/chat";
 import { questionOf, reactionsFor, type ReactionSummary } from "@/lib/chat/extras";
+import { staffAmong } from "@/lib/chat/staff";
 import { openPictures } from "@/lib/chat/pictures";
 import { mayKnowOf, type SharedQuestion } from "@/lib/chat/shared";
 
@@ -43,6 +44,8 @@ interface PublicMessage {
   display_name: string;
   /** Only present for tutors / admins / parent-of-sender. */
   real_name?: string;
+  /** Karman's own tutor or admin wrote it, by their account and not by the name they go by. */
+  from_staff: boolean;
   content: string | null;
   media_urls: string[];
   is_anonymous: boolean;
@@ -151,7 +154,8 @@ export async function GET(req: NextRequest) {
     return true;
   });
 
-  const [reactions, open] = await Promise.all([
+  const [staff, reactions, open] = await Promise.all([
+    staffAmong(visible.map((r) => r.sender_id)),
     reactionsFor(
       "channel",
       visible.map((r) => r.id),
@@ -170,6 +174,7 @@ export async function GET(req: NextRequest) {
       parent_message_id: r.parent_message_id,
       display_name: r.display_name_override ?? "Karman",
       real_name: showRealName ? nameById.get(r.sender_id) : undefined,
+      from_staff: staff.has(r.sender_id),
       content: r.content,
       media_urls: open(r.media_urls),
       is_anonymous: r.is_anonymous,
