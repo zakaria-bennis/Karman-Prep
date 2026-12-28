@@ -9,7 +9,7 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "places"))
 import camera  # noqa: E402
 import numpy as np  # noqa: E402
-from PIL import Image  # noqa: E402
+from PIL import Image, ImageFilter  # noqa: E402
 
 path, to = sys.argv[1:3]
 more = dict(a.split("=") for a in sys.argv[3:])
@@ -27,6 +27,16 @@ air = air + np.array([0.20, 0.085, 0.055], "f4") * (1 - low) ** 3 * side ** 1.4
 rng = np.random.default_rng(7)
 far = np.where(sky | ~np.isfinite(off), 1e5, off)
 c = np.where((far > 170)[..., None], np.minimum(c, 0.05), c)  # no pale rim round the far trees
+# a leaf's edge holds some of the bright sky it was drawn against: near the sky, nothing is lighter than a dark leaf
+near = np.asarray(Image.fromarray((sky * 255).astype("u1")).filter(ImageFilter.MaxFilter(5))) > 0
+light = c @ camera.LUMA
+c = np.where((near & ~sky)[..., None], c * np.minimum(1, 0.022 / np.maximum(light, 1e-4))[..., None], c)
+# the same through the gaps inside a crown, where no whole pixel is sky: a lone bright dot above the land goes down to its neighbours
+light = c @ camera.LUMA
+seen = Image.fromarray((np.clip(light / 0.25, 0, 1) * 255).astype("u1")).filter(ImageFilter.MedianFilter(5))
+usual = np.maximum(np.asarray(seen, "f4") / 255 * 0.25, 0.012)
+dot = (light > usual * 1.8) & ~sky & (np.arange(h)[:, None] < h * 0.60)
+c = np.where(dot[..., None], c * (usual / np.maximum(light, 1e-4))[..., None], c)
 thick = (1 - np.exp(-np.maximum(far - 9, 0) / float(more.get("metres", 110))))[..., None]
 c = np.where(sky[..., None], air, np.minimum(c, 2) * (1 - thick * 0.9) + air * thick * 0.9)
 stars = np.zeros((h, w), "f4")  # small and few, fading toward the land
