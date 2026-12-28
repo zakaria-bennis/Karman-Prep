@@ -137,8 +137,16 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
   /* the address may name a place in the Library, one skill (?skill=) among them: that is what is drawn first, by the
      server too (libraryPlace.ts) */
   const [linked] = useState(() => (page === "library" ? placeIn(q, skills) : LIBRARY));
-  const [skill, setSkill] = useState<OpenSkill | null>(linked.skill);
+  const [opened, setSkill] = useState<OpenSkill | null>(linked.skill);
   const [section, setSection] = useState<Section | null>(linked.section);
+  // read from the student's skills on every load: a set raises its level while its page is open
+  const skill = useMemo(
+    () =>
+      opened && section
+        ? withLevel({ section, domain: opened.domain, skill: opened }, skills)
+        : opened,
+    [opened, section, skills]
+  );
   const [folders, setFolders] = useState(linked.folders);
   /* the student's settings: text size and the glass follow them */
   const kept = useSettings();

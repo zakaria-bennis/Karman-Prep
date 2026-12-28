@@ -53,6 +53,21 @@ vi.mock(
   () => new Proxy({}, { get: () => () => ({ className: "", variable: "" }) })
 );
 vi.mock("@/components/portal/PortalFootage", () => ({ default: () => null }));
+/* the student's levels as the page's data has them now, when a test changes them */
+const now = vi.hoisted(() => ({ set: null as unknown as (skills: object) => void }));
+vi.mock("./portalData", async (load) => {
+  const real = await load<typeof import("./portalData")>();
+  const { useState } = await import("react");
+  return {
+    ...real,
+    useSkills: () => {
+      const usual = real.useSkills();
+      const [changed, set] = useState<object | null>(null);
+      now.set = set;
+      return changed ?? usual;
+    },
+  };
+});
 vi.mock("./LibraryHero", () => ({
   default: ({ onPick }: { onPick: (section: string, folders: boolean) => void }) => {
     count.hero++;
@@ -96,10 +111,10 @@ vi.mock("./lazyTabs", () => {
     Settings: none,
     Progress: none,
     Rewards: none,
-    SkillPage: ({ skill, drawn }: { skill: { name: string }; drawn?: boolean }) => {
+    SkillPage: ({ skill, drawn }: { skill: { name: string; level: number }; drawn?: boolean }) => {
       if (code.coming) use(code.coming);
       return (
-        <section aria-label="skill" data-drawn={drawn}>
+        <section aria-label="skill" data-drawn={drawn} data-level={skill.level}>
           {skill.name}
         </section>
       );
@@ -374,6 +389,25 @@ describe("Back in the student portal", () => {
       expect(cameBack()).toBe(algebra.skills[0].name);
       await click("Progress");
       expect(cameBack()).toBeNull();
+    });
+
+    it("a skill's page shows the level a set has just raised it to", async () => {
+      await open("&page=library&subject=math&view=skills&skill=m-circles");
+      const page = () => screen.getByRole("region", { name: "skill" });
+      const before = Number(page().dataset.level);
+      const after = (before + 1) % 5;
+      await act(async () =>
+        now.set({
+          ...SKILLS,
+          Math: SKILLS.Math.map((d) => ({
+            ...d,
+            skills: d.skills.map((s) =>
+              s.name === page().textContent ? { ...s, level: after } : s
+            ),
+          })),
+        })
+      );
+      expect(page().dataset.level).toBe(String(after));
     });
 
     it("Library in the menu goes back to the opening", async () => {
