@@ -661,9 +661,8 @@ export async function claimReservation(
   const seat = r.stripe_checkout_session_id;
   if (r.clerk_user_id) {
     if (r.clerk_user_id !== clerkUserId) return "taken";
-    // claimed, but writing its plan failed: opening the link again writes it (one grant per checkout, and
-    // a refunded one stays revoked). When Stripe or the grant fails again the portal still opens; Sentry
-    // records it
+    // claimed, but writing its plan failed: opening the link again writes it (one grant per checkout, a
+    // refunded one stays revoked). A failure here still opens the portal, and Sentry records it
     try {
       if (paid && !(await seatWentBack(seat, () => seatAdded(clerkUserId, ref)))) await grant();
     } catch (e) {
