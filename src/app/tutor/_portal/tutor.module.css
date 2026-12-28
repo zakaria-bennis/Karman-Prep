@@ -50,15 +50,23 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 12px;
+  gap: 17px 12px;
   min-height: 40px;
   padding-top: max(16px, env(safe-area-inset-top));
 }
 
+/* what stands at the end of the line is taller than the page's name (34px). It is centered on the name and
+   takes no more of the line's height than the name does, so the name stands at the same place on every page */
 .headEnd {
   margin-left: auto;
   display: flex;
+  align-items: center;
   gap: 8px;
+  height: 34px;
+}
+
+.head:has(> .headEnd) {
+  margin-bottom: 8px;
 }
 
 /* ---- glass ---- */
