@@ -7,7 +7,6 @@ winter-land.py; scans from places/assets.py (Poly Haven) and, for snow and ice, 
     python scripts/dev/winter-kit.py ambient <1K|2K|4K> <id> ...       ambientCG scans into $PLACE_ASSETS/ambient/
     PLACE_STRIP=0.55,0.65[,left,right] python scripts/dev/<place>-scene.py ...     renders only that part, from the top down
     python scripts/dev/winter-kit.py water <in.exr> <mask.png>
-    python scripts/dev/winter-kit.py glow <in.exr> <out.exr> 0.25       what a lens makes of lamps by night
     python scripts/dev/winter-kit.py patch <whole.exr> <strip.exr> <out.exr> 0.55 0.65 [left right]
 """
 import glob
