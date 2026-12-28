@@ -8,16 +8,19 @@ import {
   Color,
   CubeCamera,
   DoubleSide,
+  Frustum,
   Group,
   HalfFloatType,
   LinearMipmapLinearFilter,
   Mesh,
+  Matrix4,
   MirroredRepeatWrapping,
   NearestFilter,
   PerspectiveCamera,
   PlaneGeometry,
   Scene,
   ShaderMaterial,
+  Sphere,
   TextureLoader,
   Vector2,
   Vector3,
@@ -63,6 +66,8 @@ const LAMP = new Vector3(1.5, 3.35, 4.3);
 const WAKE = 1.9;
 const REST = 1.1;
 const UP = new Vector3(0, 1, 0);
+/** An exhibit with all that flies about it, and the same in the floor. */
+const ROOM = [1.7, -1.7].map((y) => new Sphere(new Vector3(0, y, 0.9), 2.5));
 
 /** What is seen through the open roof, by the hour. */
 const SKY: Record<Hour, [number, number, number]> = {
@@ -107,6 +112,7 @@ export class Museum {
   private cast: WebGLRenderTarget;
   private shared: Uniforms;
   private bays: BayPiece[] = [];
+  private view = new Frustum();
   private paintings: Paintings | null = null;
   /** Told when something came that the hall should be drawn again for. */
   onNews = () => {};
@@ -423,6 +429,12 @@ export class Museum {
     group.rotation.y = -a;
   }
 
+  /** What is out of sight costs as much to draw as what is not. */
+  private inView(bay: Group) {
+    bay.updateMatrix();
+    return ROOM.some((s) => this.view.intersectsSphere(s.clone().applyMatrix4(bay.matrix)));
+  }
+
   draw({ pose, p, day, lean, through }: Moment) {
     const { camera, shared, renderer } = this;
     const { width, height } = renderer.domElement;
@@ -466,6 +478,9 @@ export class Museum {
       ? (0.34 * day + 0.7 * (1 - day)) * (1 - smooth((Math.abs(apart(p, nearest)) - 0.36) / 0.12))
       : 0;
     for (const w of this.works.values()) w.stage.group.visible = false;
+    this.view.setFromProjectionMatrix(
+      new Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
+    );
     this.bays.forEach((b, i) => {
       const n = from + i;
       this.place(b.group, n);
@@ -477,7 +492,7 @@ export class Museum {
       if (!w) return;
       const { group, shared: own } = w.stage;
       for (const u of SEEN) b.uniforms[u].value = own[u].value;
-      if (group.visible) return;
+      if (group.visible || !this.inView(b.group)) return;
       group.visible = true;
       this.place(group, n);
       /* the eye in the sculpture's own frame */
