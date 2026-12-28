@@ -9,6 +9,7 @@ import { createPortal } from "react-dom";
 import type { Tone } from "@/lib/explanations/guide";
 import { useShellMotion } from "../motion";
 import { useExplained } from "./explained";
+import { intoSight, type Span } from "./into-sight";
 import {
   cellOf,
   linesOf,
@@ -78,6 +79,9 @@ export function apart(names: readonly Name[], room: number): Name[] {
     (n, i) => !n.foot || !out.some((o, k) => o !== n && (!o.foot || k < i) && cross(n, o))
   );
 }
+
+/** A question's own figure, or the one an explanation draws. */
+const FIGURE = "[data-ink-figure], [data-stage]";
 
 /** Words that step back: drawn by the browser itself, on the letters, where it can. The color is worked out
  *  here, since inside a highlight "the text's own color" is not the text's. */
@@ -156,9 +160,25 @@ export function MarkLayer() {
     );
   }, [guide, q, tick, now?.fill, marksOnly]);
 
-  // a table too wide for the page slides to the numbers this step is about: those that its words say first, then
-  // the new ones, and of those the last column, since the names of the rows stay in sight at the left. The
-  // columns its words name come after them, and are what it goes to where no number is lit
+  /** The table's cells this step is about, whether they are in sight or not: those that its words say first, then
+   *  the new ones, and of those the last column. */
+  const cellsOf = (el: HTMLElement): Element[] => {
+    const tint = now?.tint ?? {};
+    const cells = Object.keys(tint).flatMap((id) => {
+      const part = guide?.parts[id];
+      const cell = q && part && "row" in part ? cellOf(el, q, part) : null;
+      return cell && part && "row" in part
+        ? [{ cell, told: saysValue(now?.say ?? "", part.value), old: tint[id] === was?.[id] }]
+        : [];
+    });
+    const column = (c: Element) => (c as HTMLTableCellElement).cellIndex;
+    cells.sort((a, b) => +b.told - +a.told || +a.old - +b.old || column(b.cell) - column(a.cell));
+    return cells.map((c) => c.cell);
+  };
+
+  // a table too wide for the page slides to the numbers this step is about (the last column of the new ones, since
+  // the names of the rows stay in sight at the left). The columns its words name come after them, and are what it
+  // goes to where no number is lit
   const ready = tick > 0;
   const slid = useRef<{ now?: typeof now; fit?: string }>({});
   useEffect(() => {
@@ -167,18 +187,9 @@ export function MarkLayer() {
     // once a step, so a student may then swipe away; and again where the table was fitted anew (a pane made
     // wider, a phone turned), which loses its place
     if (slid.current.now === now && slid.current.fit === fitOf(el)) return;
-    const tint = now.tint ?? {};
-    const cells = Object.keys(tint).flatMap((id) => {
-      const part = guide.parts[id];
-      const cell = part && "row" in part ? cellOf(el, q, part) : null;
-      return cell && "row" in part
-        ? [{ cell, told: saysValue(now.say ?? "", part.value), old: tint[id] === was?.[id] }]
-        : [];
-    });
-    const column = (c: Element) => (c as HTMLTableCellElement).cellIndex;
-    cells.sort((a, b) => +b.told - +a.told || +a.old - +b.old || column(b.cell) - column(a.cell));
+    const cells = cellsOf(el);
     letGo(el);
-    slideTo([...cells.map((c) => c.cell), ...headingsSaid(el, now.say ?? "")], !reduced);
+    slideTo([...cells, ...headingsSaid(el, now.say ?? "")], !reduced);
     slid.current = { now, fit: fitOf(el) };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- what else it reads changes with the step
   }, [now, tick]);
@@ -216,27 +227,51 @@ export function MarkLayer() {
     last.current = now;
     const page = holder.current?.closest("[data-quiz-scroll]");
     if (!page || page.querySelector('[data-ink-block="explanation"]')) return;
-    const on = lit.filter((m) => now?.tint?.[m.id]);
-    const best =
-      on.find((m) => m.cell) ??
-      on.find((m) => now?.tint?.[m.id] === "good" || now?.tint?.[m.id] === "bad") ??
-      on.find((m) => now?.tint?.[m.id] !== was?.[m.id]) ??
-      on[0];
-    const box = page.getBoundingClientRect();
-    const o = pane()?.getBoundingClientRect().top ?? 0;
-    const at = best
-      ? (best.ranges[0]?.getBoundingClientRect() ?? {
-          top: o + best.boxes[0].top,
-          bottom: o + best.boxes[0].top + best.boxes[0].height,
-        })
-      : // a step with nothing lit is one that draws on the figure
-        touched && pane()?.querySelector("[data-stage]")?.getBoundingClientRect();
-    if (!at) return;
-    if (at.top > box.top + 40 && at.bottom < box.bottom - 40) return;
-    page.scrollBy?.({
-      top: (at.top + at.bottom) / 2 - (box.top + box.bottom) / 2,
-      behavior: reduced ? "auto" : "smooth",
+    const el = pane();
+    if (!el) return;
+    const tint = now?.tint ?? {};
+    // on a phone the passage and the choices are two panes of one page: a step about the figure is the business
+    // of the pane that holds it, or the other one would take the page to its choice
+    const partOf = (id: string) => guide?.parts[id];
+    const values = Object.keys(tint).some((id) => "row" in (partOf(id) ?? {}));
+    const draws = guide?.stages?.some((s) => s.stop === (explained?.stop ?? 0) - 1);
+    if ((values || draws) && !el.querySelector(FIGURE) && page.querySelector(FIGURE)) return;
+    const on = lit.filter((m) => tint[m.id]);
+    const decides = <T extends { id: string }>(all: T[]) =>
+      all.find((m) => tint[m.id] === "good" || tint[m.id] === "bad") ??
+      all.find((m) => tint[m.id] !== was?.[m.id]) ??
+      all[0];
+    const o = el.getBoundingClientRect().top;
+    const placeOf = (m: Lit): Span =>
+      m.ranges[0]?.getBoundingClientRect() ?? {
+        top: o + m.boxes[0].top,
+        bottom: o + m.boxes[0].top + m.boxes[0].height,
+      };
+    // a cell counts also while its table has yet to slide to it: it has no light then, and the page would go to
+    // a choice instead, with the whole table out of sight. A graph's own bars and points come with their light
+    const cells = ready ? cellsOf(el).map((c): Span => c.getBoundingClientRect()) : [];
+    const numbers = cells.length ? cells : on.filter((m) => m.cell).map(placeOf);
+    const letters = Object.keys(guide?.parts ?? {}).flatMap((id) => {
+      const part = partOf(id);
+      return tint[id] && part && "in" in part && /^[A-D]$/.test(part.in)
+        ? [{ id, in: part.in }]
+        : [];
     });
+    const choice = page.querySelector(`[data-ink-choice="${decides(letters)?.in}"]`);
+    // the numbers or the drawing, and with them the choice they decide where there is room for both
+    const and = choice ? [choice.getBoundingClientRect()] : [];
+    const best = decides(on);
+    const stage = touched ? el.querySelector("[data-stage]") : null;
+    const wanted = numbers.length
+      ? [...numbers, ...and]
+      : stage && (draws || !best)
+        ? // a step that draws on the figure, or lights nothing
+          [stage.getBoundingClientRect(), ...and]
+        : best
+          ? [placeOf(best)]
+          : [];
+    const top = intoSight(page.getBoundingClientRect(), wanted);
+    if (top) page.scrollBy?.({ top, behavior: reduced ? "auto" : "smooth" });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- when what is lit changes, not each redraw
   }, [now, touched, lit.length > 0]);
 

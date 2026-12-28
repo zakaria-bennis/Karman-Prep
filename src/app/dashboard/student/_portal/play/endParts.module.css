@@ -25,14 +25,19 @@
   z-index: 0;
 }
 
+/* the quiz is still in sight under it, until the transition has its picture (intro/Intro.tsx, which shows) */
+.frame[data-waiting] {
+  visibility: hidden;
+}
+
 /* over the host's own picture (the challenge's city): it stays, moving and softly blurred, like
    behind the quiz, and whatever card the host had is out of sight */
-.frame[data-no-world] {
+.frame[data-no-world]:not([data-waiting]) {
   background: rgb(255 255 255 / 0.45);
   -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
 }
-.frame[data-no-world][data-mode="dark"] {
+.frame[data-no-world][data-mode="dark"]:not([data-waiting]) {
   background: rgb(8 10 28 / 0.35);
 }
 

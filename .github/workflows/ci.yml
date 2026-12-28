@@ -46,7 +46,10 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm install --no-audit --no-fund
+      # The whole project takes a little over 4 GB to check, which is where Node stops by itself.
       - run: npx tsc --noEmit
+        env:
+          NODE_OPTIONS: --max-old-space-size=8192
       # Reports known high or critical vulnerabilities in production dependencies. It reports only:
       # continue-on-error keeps it from failing the check until the current findings are triaged.
       - name: npm audit (report only)
