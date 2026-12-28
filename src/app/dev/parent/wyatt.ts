@@ -13,8 +13,8 @@ import type { ChildView, ParentView, SessionView } from "@/lib/parent/view";
 const JOINED = "2027-02-21";
 const SAT = "2027-05-01";
 const START = CLIMB.start;
-/** The starting test and the weekly ones: the page's own climb (lib/marketing/climb.ts), its last score the week of the
- *  SAT. */
+/** The starting test and the weekly ones: the page's own climb, score for score (lib/marketing/climb.ts), its last the
+ *  week of the SAT. */
 const TESTS: [string, number, number][] = [
   // day, Reading and Writing, Math
   ["2027-02-27", 620, 590],
@@ -24,8 +24,9 @@ const TESTS: [string, number, number][] = [
   ["2027-03-27", 660, 670],
   ["2027-04-03", 690, 710],
   ["2027-04-10", 680, 710],
-  ["2027-04-17", 720, 740],
-  ["2027-04-24", 750, 780],
+  ["2027-04-17", 710, 730],
+  ["2027-04-23", 730, 760],
+  ["2027-04-26", 750, 780],
 ];
 /** The live classes: Tuesday and Thursday evenings, 6 to 7 in the central time zone. */
 const CLASSES = Array.from({ length: 18 }, (_, i) =>
@@ -60,8 +61,8 @@ const EVENINGS: Record<
       ["Verb tense", 3],
     ],
     levels: [
-      [15, 10, 5, 3, 3],
-      [16, 10, 4, 3, 3],
+      [15, 8, 5, 3, 3],
+      [22, 10, 6, 4, 3],
     ],
   },
   "2027-04-07": {
@@ -77,8 +78,8 @@ const EVENINGS: Record<
       ["Percentages", 4],
     ],
     levels: [
-      [5, 6, 5, 7, 13],
-      [6, 5, 5, 6, 14],
+      [7, 5, 4, 7, 11],
+      [10, 6, 6, 7, 16],
     ],
   },
   "2027-04-28": {
@@ -94,8 +95,8 @@ const EVENINGS: Record<
       ["Systems of linear equations", 5],
     ],
     levels: [
-      [0, 3, 3, 5, 25],
-      [0, 2, 3, 5, 26],
+      [3, 2, 3, 4, 22],
+      [3, 3, 4, 6, 29],
     ],
   },
 };
