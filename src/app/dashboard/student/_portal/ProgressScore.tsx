@@ -15,7 +15,7 @@
 //   - Full-length exams are marked at their real scores: a small point with a ring breathing out from
 //     it. The point being looked at is gray.
 //   - Pointing at (or dragging along, or arrowing through) the line turns the number above into that
-//     day's. Nothing floats over the graph, and there is no key.
+//     day's: between two exams, the score of the last one (no other was ever given). Nothing floats over the graph, and there is no key.
 //   - A prediction needs two full-length exams. Before that the same place says what to do next.
 //   - The countdown shows only when the student has entered a test date: a dark badge inside the
 //     top right corner, with the date under it. The days and the date are written in a color that
@@ -38,6 +38,7 @@ import {
   predict,
   short,
   pointOf,
+  saidOn,
   sectionsKnown,
   type Series,
   type Student,
@@ -250,10 +251,12 @@ export function ScorePane({
     () => student.exams.filter((e) => e.day >= from).map(pointOf),
     [student, from]
   );
-  const latest = points[points.length - 1];
-  const first = points[0];
+  // the numbers said are scores that were given; between two exams the line has none (progressData.ts)
+  const said = useMemo(() => saidOn(student, points), [student, points]);
+  const latest = said[said.length - 1];
+  const first = said[0];
   // the day pointed at on the graph, if any: the number above shows that day instead of today
-  const shown = at === null ? latest : (points[at] ?? latest);
+  const shown = at === null ? latest : (said[at] ?? latest);
   const past = shown !== latest;
   const moved = shown ? shown[series] - first[series] : 0;
   const fell = latest ? latest[series] < first[series] : false;
@@ -338,8 +341,8 @@ export function ScorePane({
             // the sections are read aloud only when they are known, never a made-up split
             say={(i) =>
               sections
-                ? `${points[i].total}. Reading and Writing ${points[i].rw}, Math ${points[i].math}.`
-                : `${points[i].total}.`
+                ? `${said[i].total}. Reading and Writing ${said[i].rw}, Math ${said[i].math}.`
+                : `${said[i].total}.`
             }
             at={at}
             setAt={setAt}
