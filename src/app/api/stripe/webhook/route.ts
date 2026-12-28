@@ -224,7 +224,9 @@ export const POST = withWebhookInstrumentation(
               session.metadata.term === "installments"
             ) {
               const scheduleId = await scheduleCohortInstallments(session);
-              console.log(`[webhook] cohort instalments for ${session.id}: schedule ${scheduleId}`);
+              console.log(
+                `[webhook] cohort instalments for ${session.id}: schedule ${scheduleId ?? "none, the class does not run"}`
+              );
             }
             break;
           }
@@ -254,7 +256,9 @@ export const POST = withWebhookInstrumentation(
           // nothing below can hold them up (review of PR 406, 2026-12-17).
           if (meta.data.planId === "cohort" && session.metadata?.term === "installments") {
             const scheduleId = await scheduleCohortInstallments(session);
-            console.log(`[webhook] cohort instalments for ${session.id}: schedule ${scheduleId}`);
+            console.log(
+              `[webhook] cohort instalments for ${session.id}: schedule ${scheduleId ?? "none, the class does not run"}`
+            );
           }
           await trackServer("paid", meta.data.userId, { plan: meta.data.planId }); // funnel step
           await alertCheckoutSale(session, bank, landedAt);

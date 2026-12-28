@@ -8,13 +8,17 @@
 
 import type Stripe from "stripe";
 import { MARCH_PROGRAM } from "@/lib/marketing/offer";
+import { notRunning } from "@/lib/reserve/programs";
 import { getCheckoutPrice, stripe } from "./client";
 import { cohortBillingAnchor, cohortStartDate } from "./cohort-installments";
 import { cohortInstallmentSpecs } from "./prices";
 
+/** The schedule's id; null for a seat in a class that does not run, which is charged nothing more (the
+ *  founder is told by settleReservation, reserve/service.ts). */
 export async function scheduleCohortInstallments(
   session: Stripe.Checkout.Session
-): Promise<string> {
+): Promise<string | null> {
+  if (notRunning(session.metadata?.programId)) return null;
   const customer = typeof session.customer === "string" ? session.customer : session.customer?.id;
   const paymentIntentId =
     typeof session.payment_intent === "string"
