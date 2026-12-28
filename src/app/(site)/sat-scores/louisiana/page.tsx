@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 export const metadata = articleMeta(LOUISIANA);
 
 export default function LouisianaPage() {
-  // held until the founder has seen the built page
+  // for when it has to be held again (HELD_PAGES)
   if (waits("/sat-scores/louisiana")) notFound();
   return <StateArticlePage article={LOUISIANA} />;
 }

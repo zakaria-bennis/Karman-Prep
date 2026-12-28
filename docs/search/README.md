@@ -46,7 +46,7 @@ A state page is an article (founder, 2026-12-27: "it should read like a blog pos
 some good information"). It answers the questions a student in that state asks, with the numbers in small tables and
 each university's logo beside its name. Nothing in it slides, picks or moves.
 
-- Georgia is the first. Its shape is shared: `src/lib/marketing/search/states/article.ts` (what an article is made of),
+- Georgia was the first, then Louisiana. The shape is shared: `src/lib/marketing/search/states/article.ts` (what an article is made of),
   `src/components/site/states/StateArticle.tsx` (how it is drawn) and `src/app/(site)/styles/state-article.css`.
 - To add a state: write its article in `states/<state>.ts`, name it in `states/index.ts`, give it a page in
   `src/app/(site)/sat-scores/<state>/`, and give it its colors and pictures at the top of `state-article.css`. The
@@ -59,7 +59,7 @@ each university's logo beside its name. Nothing in it slides, picks or moves.
   score to slide. They stay until each has its article.
 - A page that waits for the founder's yes is named in `HELD_PAGES` (`src/components/site/routes.ts`). On the live site
   it is on no list and its address is not found; in a copy run on a computer it opens, so he can look at it. Held now:
-  Louisiana.
+  none.
 - Research, with every source: `states/` here. The other states' research waits there for its article.
 - New each year: the scholarship scores and amounts, each university's admitted class, and Georgia's lowest scores.
 

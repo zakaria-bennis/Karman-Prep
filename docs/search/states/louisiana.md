@@ -1,7 +1,7 @@
 # Louisiana: sources
 
-Read on December 25, 27 and 28, 2026. The founder said "Build Louisiana" on December 28; the article is built and held
-until he has seen the page (`HELD_PAGES`).
+Read on December 25, 27 and 28, 2026. The founder said "Build Louisiana" on December 28, saw the page the same day, and
+said yes to it going live.
 
 ## The idea
 

@@ -87,7 +87,7 @@ export const GUIDE_PAGES = [
 
 /** Built, but waiting for the founder's yes: on no list, and on the live site its address is not found. To hold a
  *  page, name it here and have it answer notFound() while it `waits` (states.test.ts checks both). */
-export const HELD_PAGES: readonly string[] = ["/sat-scores/louisiana"];
+export const HELD_PAGES: readonly string[] = [];
 /** A held page opens only in a copy run on a computer, where he looks at it. */
 export const waits = (page: string) =>
   process.env.NODE_ENV === "production" && HELD_PAGES.includes(page);
