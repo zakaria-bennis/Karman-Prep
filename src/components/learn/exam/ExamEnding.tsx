@@ -12,6 +12,7 @@ import { useEffect, useState } from "react";
 import { prefersStill } from "@/lib/painting/motion";
 import type { ExamResult, SectionSummary } from "@/lib/exams/result";
 import { examName } from "@/lib/exams/placement";
+import { MODULE_INFO, MODULE_ORDER } from "@/lib/exams/plan";
 import { ExamFix } from "./ExamFix";
 import { ExamNext, type ExamStudent } from "./ExamNext";
 import { Cost, Mirror } from "./Mirror";
@@ -20,14 +21,15 @@ import e from "./ending.module.css";
 
 // the number climbs for this long, and lands hard; the cards come in under it meanwhile
 const REVEAL_MS = 2600;
+const QUESTIONS = MODULE_ORDER.reduce((sum, key) => sum + MODULE_INFO[key].size, 0);
 
 /** The score flicks upward from 400, faster as it goes, and stops dead on the real number
  *  (founder, 2026-11-28: "it just slams and stops"). `landed` turns true at that moment. */
 export function useRise(target: number) {
-  const [state, setState] = useState({ value: 400, landed: false });
+  const [state, setState] = useState({ value: 400, landed: false, rising: true });
   useEffect(() => {
     if (prefersStill()) {
-      setState({ value: target, landed: false });
+      setState({ value: target, landed: false, rising: false });
       return;
     }
     let frame = 0;
@@ -37,10 +39,14 @@ export function useRise(target: number) {
       // it never slows down: still moving fast when it hits the number
       const eased = t * (0.55 + 0.45 * t);
       if (t < 1) {
-        setState({ value: Math.round((400 + (target - 400) * eased) / 10) * 10, landed: false });
+        setState({
+          value: Math.round((400 + (target - 400) * eased) / 10) * 10,
+          landed: false,
+          rising: true,
+        });
         frame = requestAnimationFrame(step);
       } else {
-        setState({ value: target, landed: true });
+        setState({ value: target, landed: true, rising: false });
       }
     };
     frame = requestAnimationFrame(step);
@@ -90,7 +96,12 @@ export function ExamEnding({
   left: number | null;
   onFix: (from: Element) => void;
 }) {
-  const { value: shown, landed } = useRise(result.total);
+  const { value: shown, landed, rising } = useRise(result.total);
+  // trial questions are asked and never scored, so the two sections count fewer than were asked
+  const counted = [result.reading, result.math]
+    .flatMap((part) => part.domains)
+    .reduce((sum, d) => sum + d.total, 0);
+  const trial = QUESTIONS - counted;
   const gain = result.improvement;
   const [all, setAll] = useState(false);
   // the result sits under a settled sky: full night in dark mode, full day in light (founder,
@@ -116,7 +127,11 @@ export function ExamEnding({
             {shown}
           </p>
           {gain !== null && (
-            <p className={`${s.change} ${gain > 0 ? s.up : ""}`}>
+            <p
+              className={`${s.change} ${e.since} ${gain > 0 ? s.up : ""}`}
+              data-wait={rising || undefined}
+              data-landed={landed || undefined}
+            >
               {gain > 0
                 ? `Up ${gain} since your last exam`
                 : gain === 0
@@ -180,6 +195,12 @@ export function ExamEnding({
         <Section name="Reading and Writing" data={result.reading} delay={550} />
         <Section name="Math" data={result.math} delay={550} />
       </div>
+      {counted > 0 && trial > 0 && (
+        <p className={e.trial}>
+          {trial} of the {QUESTIONS} questions are trial questions, and they never count toward your
+          score.
+        </p>
+      )}
 
       <ExamNext result={result} student={student} />
 
