@@ -145,7 +145,7 @@ void main() {
   vBay = vAt * uFit.w + uFit.xyz;
 #endif
   vec4 world = modelMatrix * vec4(vBay, 1.0);
-  vWorld = world.xyz;
+  vWorld = world.xyz / world.w; /* pressed into its frame, a scene has a w of its own */
   gl_Position = projectionMatrix * viewMatrix * world;
 }`;
 

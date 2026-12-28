@@ -69,7 +69,7 @@ const NOT_STUDENT_READS: { file: string; read: string; why: string }[] = [
   },
   {
     file: "src/lib/play/server/missed.ts",
-    read: "quiz_questions(origin, checks:generator->checks, question_skills72(skill_id))",
+    read: "quiz_questions(origin, checks:generator->checks, ${IN_BANK}, question_skills72(skill_id))",
     why: ORIGIN_ONLY,
   },
   {

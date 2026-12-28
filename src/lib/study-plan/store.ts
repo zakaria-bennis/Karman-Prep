@@ -22,6 +22,7 @@ import {
 import { readStudyChoice } from "@/lib/portal/study-choice";
 import { countCardsBack } from "@/lib/vocabulary/returns-store";
 import { nextExam } from "@/lib/exams/placement";
+import { WHOLE_REVIEW } from "@/lib/play/scopes-before";
 import { currentSkillId, skill72 } from "@/lib/skills/ids72";
 import { notesOf, type NoteRow } from "@/lib/student-memory/store";
 import type { PlanAnswers } from "./answers";
@@ -44,6 +45,7 @@ const LOOK_BACK_DAYS = 45;
 export type PlanRunRow = {
   completed_at: string | null;
   mode: string | null;
+  scope: string | null;
   skill: string | null;
   scope_skill: string | null;
   skills: string[] | null;
@@ -76,6 +78,7 @@ const planRuns = (rows: readonly PlanRunRow[], since: string): PlanRun[] =>
             },
           }
         : {}),
+      ...(r.scope === WHOLE_REVIEW ? { whole: true } : {}),
       rose: !!r.moved && r.moved.to > r.moved.from,
       tested: (r.tested ?? []).map((t) => ({ ...t, id: currentSkillId(t.id) })),
     }));
@@ -194,7 +197,7 @@ export async function loadStudyPlan(
     const [shown] = marked([now], runs);
     // a review whose misses were put right somewhere else has nothing left in it
     const open = (t: PlanTask) =>
-      t.skillId === ALL_MISTAKES ? read.toReview.length > 0 : read.toReview.includes(t.skillId);
+      t.skillId === ALL_MISTAKES ? read.mistakesLeft : read.toReview.includes(t.skillId);
     shown.tasks = shown.tasks.map((t) =>
       t.type === "review" && !t.done && !open(t) ? { ...t, done: true } : t
     );

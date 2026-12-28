@@ -68,11 +68,9 @@ void main() {
     land = mix(land, haze, smoothstep(0.06, 0.40, fog) * mix(0.95, 0.72, f / 4.0));
     c = mix(c, land, on_);
   }
-  float front = mix(uSpan.x - 0.12, uSpan.y + 0.55, uWake), up_ = vBay.y + (rough3(vBay * 5.0) - 0.5) * 0.30, under = front - up_;
   vec2 in_ = vec2(1.0 - abs(vTone.x * 2.0 - 1.0), 1.0 - abs(vTone.y * 2.0 - 1.0));
   c *= mix(0.55, 1.0, smoothstep(0.0, 0.05, min(in_.x, in_.y)));
-  c += step(0.0005, uWake) * step(uWake, 0.9995) * exp(-max(under, 0.0) * 22.0) * vec3(1.0, 0.62, 0.24) * 0.8;
-  give(c, smoothstep(front + 0.03, front - 0.03, up_));
+  give(c, 1.0);
 }`;
 
 /** Its far mountains, for other pictures. */

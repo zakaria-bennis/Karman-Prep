@@ -137,6 +137,12 @@ const EMBEDS: Record<string, Join> = {
     local: "id",
     remote: "question_id",
   },
+  "daily_challenge_answers.quiz_questions": {
+    table: "quiz_questions",
+    many: false,
+    local: "question_id",
+    remote: "id",
+  },
   "exam_responses.quiz_questions": {
     table: "quiz_questions",
     many: false,

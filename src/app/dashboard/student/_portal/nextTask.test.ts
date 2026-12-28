@@ -1,6 +1,7 @@
 import { expect, it, vi } from "vitest";
 import type { TaskType } from "@/lib/study-plan/engine";
 import { workOfTask } from "@/lib/study-plan/work";
+import { keyOf } from "./homeworkStart";
 import { stepTo, tasksLeft } from "./nextTask";
 
 vi.mock("server-only", () => ({}));
@@ -39,4 +40,9 @@ it("says about how long, to the nearest five minutes, and nothing when nobody kn
   expect(stepTo({ id: "a", name: "Challenge", minutes: 4 }, go)?.minutes).toBe(5);
   expect(stepTo({ id: "a", name: "A post", minutes: 0 }, go)).not.toHaveProperty("minutes");
   expect(stepTo(undefined, go)).toBeNull();
+});
+
+it("takes only the day's own review for \"Mistakes to fix\", never one exam's mistakes", () => {
+  expect(keyOf({ kind: "review" })).toBe("review:log");
+  expect(keyOf({ kind: "review", exam: 4 })).toBeNull();
 });

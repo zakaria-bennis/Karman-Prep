@@ -18,6 +18,15 @@
 .ks .way-below {
   clip-path: inset(100% 0 0 0);
 }
+/* the edge of the boards, right under the page: what shows the moment the page gives (lib/gallery/lift.ts) */
+.ks .way-edge {
+  top: 100lvh;
+  height: 8lvh;
+  background: linear-gradient(#c9b596, #8d7a5f);
+}
+.ks[data-mode="dark"] .way-edge {
+  background: linear-gradient(#33261b, #1a1411);
+}
 .ks .way-above {
   translate: 0 -101%;
   will-change: translate;
@@ -35,9 +44,10 @@
   }
 }
 
-/* pressed, and the hall is not quite ready */
-.ks[data-way="wait"] {
-  cursor: progress;
+/* a press on a way down shows before anything else happens */
+.ks a[data-pressed] {
+  scale: 0.97;
+  opacity: 0.72;
 }
 /* the page goes up as one thing */
 .ks[data-way="fall"] > :not(.way, script, style, noscript) {
@@ -70,8 +80,7 @@
 
 /* ---------- out: the hall's own words and buttons go first ---------- */
 .ks[data-way="rise"] :is(.hd, .theme, .gl-rail),
-.ks[data-way="rise"] .gl[data-walk] .gl-pin,
-.ks[data-way="rise"] .gl[data-walk] ~ .gl-week {
+.ks[data-way="rise"] .gl[data-walk] .gl-pin {
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.14s ease;
@@ -86,13 +95,12 @@
   transition: none !important;
 }
 
-/* the browser keeps the old page on the screen until the new one is painted, and then simply shows it */
+/* the old page's last picture lies under the new page until that is painted: no fade, and nothing blank between them */
 html:has(.ks:is([data-way="in"], [data-way="back"]))::view-transition-group(root),
+html:has(.ks:is([data-way="in"], [data-way="back"]))::view-transition-old(root),
 html:has(.ks:is([data-way="in"], [data-way="back"]))::view-transition-new(root) {
   animation: none;
-}
-html:has(.ks:is([data-way="in"], [data-way="back"]))::view-transition-old(root) {
-  display: none;
+  mix-blend-mode: normal;
 }
 
 /* ---------- the way out, beside the logo ---------- */

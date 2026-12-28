@@ -8,11 +8,12 @@ vi.mock("@/lib/play/server/pool72", () => ({
   skills72Of: async (asked: { questionId: string }[]) =>
     new Map(asked.map((a) => [a.questionId, { id: a.questionId.split("|")[0] }])),
 }));
-import { loadPlanAnswers, type ExamRow, type QuizRow } from "./answers";
-import { loadStudyPlan, planSince, type PlanReads } from "./store";
+import { loadPlanAnswers, type ChallengeAnswerRow, type ExamRow, type QuizRow } from "./answers";
+import { loadStudyPlan, planSince, type PlanReads, type PlanRunRow } from "./store";
 
 type Rows = Record<string, unknown[]>;
 let rows: Rows;
+let gone: string[];
 /** An answer comes with its question. */
 type Asked = { question_id?: string };
 const withQuestion = (row: Asked) => {
@@ -24,7 +25,13 @@ let writes: { table: string; how: string; value: Record<string, unknown> }[];
 /** Answers every query with the table's rows, and keeps what is written. */
 const db = {
   from(table: string) {
-    const data = (rows[table] ?? []).map((row) => ({ ...withQuestion(row as Asked) }));
+    // the bank holds every question answered, unless a test takes one out
+    const held = [...(rows.quiz_run_responses ?? []), ...(rows.daily_challenge_answers ?? [])]
+      .map((r) => ({ id: (r as Asked).question_id }))
+      .filter((q) => !gone.includes(q.id ?? ""));
+    const data = (rows[table] ?? (table === "quiz_questions" ? held : [])).map((row) => ({
+      ...withQuestion(row as Asked),
+    }));
     let written: unknown[] | null = null;
     const q: Record<string, unknown> = {
       maybeSingle: async () => ({ data: data[0] ?? null, error: null }),
@@ -85,10 +92,11 @@ const load = (
         study_plan_days: rows.study_plan_days ?? [],
         student_notes: [],
       } as Awaited<PlanReads["account"]>),
-      runs: Promise.resolve([]),
+      runs: Promise.resolve((rows.quiz_runs ?? []) as PlanRunRow[]),
       answers: loadPlanAnswers(db, "c", planSince(NOW), {
         quiz: Promise.resolve((rows.quiz_run_responses ?? []) as QuizRow[]),
         exam: Promise.resolve((rows.exam_responses ?? []) as ExamRow[]),
+        challenge: Promise.resolve((rows.daily_challenge_answers ?? []) as ChallengeAnswerRow[]),
       }),
       guarantee,
     },
@@ -97,6 +105,7 @@ const load = (
 
 beforeEach(() => {
   rows = {};
+  gone = [];
   writes = [];
 });
 
@@ -265,6 +274,120 @@ describe("the plan on the account", () => {
     expect((await load()).work.find((w) => w.from === 0)?.state).toBe("done");
     rows.quiz_run_responses = [quiz(9)];
     expect((await load()).work.find((w) => w.from === 0)?.state).toBe("todo");
+  });
+
+  describe('"Mistakes to fix"', () => {
+    const day = "2026-12-30";
+    const task = {
+      id: `review:mistakes:${day}`,
+      type: "review",
+      skillId: "mistakes",
+      why: "Go back over what you missed",
+      since: day,
+    };
+    const review = (scope: string, completed_at: string | null) => ({
+      completed_at,
+      mode: "review",
+      scope,
+      skill: null,
+      scope_skill: null,
+      skills: null,
+      trial: null,
+      moved: null,
+      tested: null,
+    });
+    const state = async () => (await load()).work.find((w) => w.from === 0)?.state;
+    beforeEach(() => {
+      rows = {
+        study_plan_days: [{ day, tasks: [task] }],
+        quiz_run_responses: [quiz(8), quiz(9)],
+      };
+    });
+
+    it("is done by the whole review, not by one mistake fixed", async () => {
+      // one of the two fixed after a set: the other is still open
+      rows.quiz_run_responses.push(
+        quiz(8, { is_correct: true, answered_at: "2026-12-30T17:00:00Z" })
+      );
+      rows.quiz_runs = [review("review:part", "2026-12-30T17:00:00Z")];
+      expect(await state()).toBe("todo");
+      rows.quiz_runs = [review("review:exam:4", "2026-12-30T17:00:00Z")];
+      expect(await state()).toBe("todo");
+      // the review left half way
+      rows.quiz_runs = [review("review:log", null)];
+      expect(await state()).toBe("todo");
+      // finished, though a question was missed again in it
+      rows.quiz_runs = [review("review:log", "2026-12-30T17:30:00Z")];
+      expect(await state()).toBe("done");
+    });
+
+    it("counts by the student's day, Central, not by the day in London", async () => {
+      // 11:30 PM on the 29th and 12:30 AM on the 30th, Central
+      rows.quiz_runs = [review("review:log", "2026-12-30T05:30:00Z")];
+      expect(await state()).toBe("todo");
+      rows.quiz_runs = [review("review:log", "2026-12-30T06:30:00Z")];
+      expect(await state()).toBe("done");
+    });
+
+    it("is done with nothing left, wherever the last one was fixed", async () => {
+      const fixed = { is_correct: true, answered_at: "2026-12-30T17:00:00Z" };
+      rows.quiz_run_responses.push(quiz(8, fixed), quiz(9, fixed));
+      expect(await state()).toBe("done");
+    });
+
+    it("does not wait for a question taken out of the bank", async () => {
+      gone = ["m-circles|8"];
+      rows.quiz_run_responses = [quiz(8)];
+      expect(await state()).toBe("done");
+      rows.quiz_run_responses.push(quiz(9));
+      expect(await state()).toBe("todo");
+    });
+
+    it("waits for a missed Challenge question, and for an exam's", async () => {
+      rows.quiz_run_responses = [];
+      expect(await state()).toBe("done");
+      rows.daily_challenge_answers = [
+        {
+          question_id: "m-circles|1",
+          is_correct: false,
+          answered_at: "2026-12-29T18:00:00Z",
+        },
+      ];
+      expect(await state()).toBe("todo");
+      rows.quiz_run_responses = [
+        quiz(1, { is_correct: true, answered_at: "2026-12-30T17:00:00Z" }),
+      ];
+      expect(await state()).toBe("done");
+      rows.exam_responses = [
+        {
+          sitting_id: "s1",
+          module: "rw1",
+          position: 1,
+          answer: "A",
+          path: null,
+          question_id: "rw-main-idea|1",
+          is_correct: false,
+          seconds: 50,
+          exam_sittings: { completed_at: "2026-12-26T18:00:00Z" },
+        },
+      ];
+      expect(await state()).toBe("todo");
+    });
+  });
+
+  it("gives a skill's missed Challenge question back in that skill's review", async () => {
+    const missed = {
+      question_id: "m-circles|1",
+      is_correct: false,
+      answered_at: "2026-12-29T18:00:00Z",
+    };
+    rows.daily_challenge_answers = [missed];
+    const { toReview } = await loadPlanAnswers(db, "c", "2026-11-01", {
+      quiz: Promise.resolve([]),
+      exam: Promise.resolve([]),
+      challenge: Promise.resolve([missed]),
+    });
+    expect(toReview).toEqual(["m-circles"]);
   });
 
   it("does not give tomorrow what was done ahead of it today", async () => {

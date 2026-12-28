@@ -2,7 +2,7 @@
 
     MUSEUM_BAKED=<folder> uv run --with numpy --with pillow --with opencv-python-headless python pack.py
 
-A mesh is one deflated file: the length of its header, the header (JSON), then its numbers. Light is kept as
+Then run plain.py, which leaves a frame only where an exhibit hangs. A mesh is one deflated file: the length of its header, the header (JSON), then its numbers. Light is kept as
 the square root of itself over LIGHT, so that eight bits are enough in the dark too.
 """
 import json

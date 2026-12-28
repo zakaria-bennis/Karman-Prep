@@ -45,9 +45,7 @@ export default async function make(stage) {
   const SA = V(...run.seeds.a.slice(0, 3)),
     SB = V(...run.seeds.a.slice(3, 6));
   stage.fit(0.0, 0.02, 0.965);
-  shared.uSpan.value.set(0.55, 3.02);
-  const fit = shared.uFit.value,
-    SLEEP = { SLEEP: "" };
+  const fit = shared.uFit.value;
   const sun = { uSunAt: { value: V(0, 2.4, -1.2) }, uSunIs: { value: V(0, 0, 0) } },
     grow = { value: 0 },
     dig = { value: 0 },
@@ -66,10 +64,10 @@ export default async function make(stage) {
   const pulseT = { value: new THREE.Vector2(0, 0) },
     pulseR = { value: new THREE.Vector2(0, 0) },
     move = { uGust: gust };
-  const wood = stage.put(tree, "bark", { own: { uGrow: grow, uPulse: pulseT, ...move }, defines: { GROW: "", ...SLEEP } });
+  const wood = stage.put(tree, "bark", { own: { uGrow: grow, uPulse: pulseT, ...move }, defines: { GROW: "" } });
   const under = stage.put(roots, "bark", {
     own: { uGrow: dig, uPulse: pulseR, uParts: parts, uPiece: { value: -1 }, uGust: { value: 0 } },
-    defines: { GROW: "", PART: "", ...SLEEP },
+    defines: { GROW: "", PART: "" },
   });
   const glow = { value: 0 },
     flash = { value: 0 },
@@ -84,7 +82,7 @@ export default async function make(stage) {
     LONG = 0.7,
     stem = new Tube(44, 8, (t) => 0.0088 * (1 - 0.62 * t)),
     pts = new Float32Array(LINKS * 3);
-  const stalk = stage.put(stem.geometry, "stem", { defines: SLEEP }),
+  const stalk = stage.put(stem.geometry, "stem"),
     dry = { value: 0 },
     NODES = 15,
     PETALS = 9;
@@ -140,7 +138,7 @@ export default async function make(stage) {
     heights = new Float32Array(N),
     m4 = new Float32Array(12);
   const cans = [run.can_a, run.can_b].map((track) => {
-    const metal = stage.put(brass, "brass", { defines: SLEEP }),
+    const metal = stage.put(brass, "brass"),
       level = { value: 0 },
       slop = { value: 0 };
     const water = [THREE.BackSide, THREE.FrontSide].map((side, i) => clear(fill, FILL, 1 + i * 0.1, { uLevel: level, uSlop: slop }, {}, side));
@@ -269,18 +267,7 @@ export default async function make(stage) {
   ].map(([g, t]) => [stage.body(g, "bronze"), t]);
 
   /* ---- the sky in the frame */
-  const pane = new THREE.PlaneGeometry(2.07, 1.875, 32, 1),
-    pos = pane.attributes.position,
-    uv = pane.attributes.uv,
-    tone = new Uint8Array(uv.count * 4).fill(255);
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i) - 0.006,
-      y = pos.getY(i) + 2.057;
-    pos.setXYZ(i, (x - fit.x) / fit.w, (y - fit.y) / fit.w, (0.007 + (x * x) / 32 - fit.z) / fit.w);
-    tone[i * 4] = uv.getX(i) * 255;
-    tone[i * 4 + 1] = uv.getY(i) * 255;
-  }
-  pane.setAttribute("tone", new THREE.BufferAttribute(tone, 4));
+  const pane = stage.pane();
   const orb = { value: V(0, 0, 0) },
     moon = { value: V(0, 0, 0) },
     days = { value: 0 },
@@ -523,9 +510,10 @@ export default async function make(stage) {
   return {
     long: END + 0.6,
     still: END - 0.4,
+    framed: { size: 0.7, x: 0, y: 1.82 },
     once: true,
     wall: 0.5,
-    play(t, day, all, wake) {
+    play(t, day, all) {
       const now = all <= END ? all : END + ((all - END) % LOOP),
         f = now * FPS;
       for (const [m, track] of who) row(track, f, m.userData.bones);
@@ -541,39 +529,34 @@ export default async function make(stage) {
         inside = smooth(e, -0.42, 0.16),
         warm = 1 - smooth(e, 0.08, 0.78),
         moony = smooth(moon.value.z, 0.0, 0.4) * (1 - inside),
-        seen = ease((wake - 0.6) / 0.35),
         hold = mix(0.5, 1, day);
       /* what falls out of the painting: the sun's own light, or the moon's, and that of the whole sky */
       const from_ = sunny > 0.001 ? orb.value : moon.value;
       shared.uPaneAt.value.set(from_.x, Math.max(1.18, from_.y), 0.02);
       shared.uPaneSun.value.set(1.0, mix(0.9, 0.5, warm), mix(0.76, 0.18, warm)).multiplyScalar(4.6 * sunny * hold);
       if (sunny <= 0.001) shared.uPaneSun.value.set(0.5, 0.7, 1.0).multiplyScalar(0.34 * moony);
-      shared.uPaneSun.value.multiplyScalar(seen);
       shared.uPaneSky.value
         .set(mix(0.62, 0.95, warm), mix(0.82, 0.52, warm), mix(1.0, 0.36, warm))
         .multiplyScalar(1.7 * inside * hold)
-        .add(at3.set(0.05, 0.075, 0.13))
-        .multiplyScalar(seen);
+        .add(at3.set(0.05, 0.075, 0.13));
       sun.uSunAt.value.set(from_.x, from_.y, -0.55);
       sun.uSunIs.value
         .set(1.0, mix(0.92, 0.55, warm), mix(0.85, 0.24, warm))
         .multiplyScalar(mix(4.0, 7.5, day) * sunny)
-        .add(at3.set(0.55, 0.72, 1.0).multiplyScalar(1.6 * moony))
-        .multiplyScalar(wake);
-      const live = ease((wake - 0.7) / 0.3),
-        la = leftA(all),
+        .add(at3.set(0.55, 0.72, 1.0).multiplyScalar(1.6 * moony));
+      const la = leftA(all),
         lb = leftB(all);
       cans[0](f, la, smooth(all, 0.8, 1.4) * (1 - smooth(all, 2.6, 3.2)) + 0.12);
       cans[1](f, lb, 0.14 + 0.5 * POURS.reduce((x, [p, q]) => x + smooth(all, p - 0.3, p) * (1 - smooth(all, q, q + 0.6)), 0));
       pour(all);
       drops.u.uClock.value = grains.u.uClock.value = all;
-      drops.u.uLive.value = grains.u.uLive.value = live;
+      drops.u.uLive.value = grains.u.uLive.value = 1;
       drops.u.uTall.value = grains.u.uTall.value = stage.tall;
       /* the flood, and how soon it is gone */
       const ran = clamp((all - T0 - 0.42) / 1.5);
       wetA.value.z = ran > 0 ? 0.04 + 1.25 * Math.pow(ran, 0.62) : -1;
-      wetA.value.w = (1 - smooth(all, 4.6, 9.8)) * live;
-      flowA.value = (1 - smooth(all, 3.0, 5.4)) * live;
+      wetA.value.w = 1 - smooth(all, 4.6, 9.8);
+      flowA.value = 1 - smooth(all, 3.0, 5.4);
       pool.value.set(0.62 * smooth(all, 2.5, 4.4) * (1 - smooth(all, 5.2, 11.5)), 1);
       puddle.visible = pool.value.x > 0.01;
       let soak = 0,
@@ -587,8 +570,8 @@ export default async function make(stage) {
         runs = 1 - smooth(all, q, q + 1.3);
       });
       wetB.value.z = soak || -1;
-      wetB.value.w = wetness * live;
-      flowB.value = runs * live;
+      wetB.value.w = wetness;
+      flowB.value = runs;
       /* the tree */
       const g = size(all),
         w = open(all);
@@ -613,23 +596,23 @@ export default async function make(stage) {
       });
       const last = smooth(all, FULL + 0.2, FULL + 1.6),
         done = smooth(all, FULL + 2.6, FULL + 4.2);
-      const stay = 2.6 * done * (1 - day) * (1 - 0.7 * inside) * live * (0.85 + 0.15 * Math.sin(all * 1.1));
-      pulseR.value.set(wave * 1.1, gold * wake * mix(1.25, 0.95, day) + stay);
-      pulseT.value.set(Math.max(0, wave - 0.35) * Math.max(g, 0.2) * 1.3, gold * wake * mix(1.1, 0.75, day) + stay * 0.22);
+      const stay = 2.6 * done * (1 - day) * (1 - 0.7 * inside) * (0.85 + 0.15 * Math.sin(all * 1.1));
+      pulseR.value.set(wave * 1.1, gold * mix(1.25, 0.95, day) + stay);
+      pulseT.value.set(Math.max(0, wave - 0.35) * Math.max(g, 0.2) * 1.3, gold * mix(1.1, 0.75, day) + stay * 0.22);
       gust.value = 0.1 + 0.5 * burst * (0.3 + 0.7 * g) + 0.38 * last * (1 - done) + 0.05 * Math.sin(all * 0.7);
-      glow.value = (1 - day) * (1 - 0.7 * inside) * (0.3 + 0.15 * gold + 1.5 * done) * live;
-      flash.value = (0.1 + 0.5 * last * (1 - done)) * mix(1.0, 0.18, day) * live;
+      glow.value = (1 - day) * (1 - 0.7 * inside) * (0.3 + 0.15 * gold + 1.5 * done);
+      flash.value = (0.1 + 0.5 * last * (1 - done)) * mix(1.0, 0.18, day);
       /* the quick one */
       const wilt = smooth(all, DROOP - 0.2, 12.2);
       dry.value = wilt * 0.98;
       quick(all, wilt);
       stalk.material.uniforms.uBase.value.set(mix(0.115, 0.215, wilt), mix(0.185, 0.145, wilt), mix(0.045, 0.06, wilt));
-      put(seedling, at3.set(SB.x, FLOOR + 0.03, SB.z), 1.0, 0.62, 0.18, gold * live * mix(0.55, 0.3, day));
+      put(seedling, at3.set(SB.x, FLOOR + 0.03, SB.z), 1.0, 0.62, 0.18, gold * mix(0.55, 0.3, day));
       shared.uGlowAt.value.set(SB.x, FLOOR + 0.02, SB.z + 0.05);
-      shared.uGlowIs.value.set(1.0, 0.58, 0.18).multiplyScalar(gold * wake * mix(0.55, 0.4, day));
+      shared.uGlowIs.value.set(1.0, 0.58, 0.18).multiplyScalar(gold * mix(0.55, 0.4, day));
       shared.uGlowAt2.value.set(0.05, 2.25, 1.35);
-      shared.uGlowIs2.value.set(0.8, 0.85, 0.36).multiplyScalar((1 - day) * (1 - 0.7 * inside) * live * (0.05 + 0.16 * done + 0.2 * last) * Math.pow(g, 1.2));
-      shared.uKey.value = mix(1, 0.62, wake);
+      shared.uGlowIs2.value.set(0.8, 0.85, 0.36).multiplyScalar((1 - day) * (1 - 0.7 * inside) * (0.05 + 0.16 * done + 0.2 * last) * Math.pow(g, 1.2));
+      shared.uKey.value = 0.62;
     },
   };
 }

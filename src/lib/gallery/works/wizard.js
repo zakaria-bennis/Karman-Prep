@@ -1,7 +1,7 @@
 /* The one-spell wizard. Two young wizards, back to back. One throws fire at ice, over and over. The other gets something different each time and has to
    choose. Then the picture behind them goes wild, the same for both: ice, fire, fog, darkness. One has a single answer. The other has four. */
 
-import { FPS, MADE, TAU, THREE, V, clamp, ease, mix, row, smooth } from "./kit";
+import { FPS, MADE, TAU, THREE, V, clamp, mix, row, smooth } from "./kit";
 import { VERT } from "./form";
 import { Drops } from "./drops";
 import { Fire } from "./fire";
@@ -95,7 +95,6 @@ export default async function make(stage) {
     SHE = V(P[2], FLOOR, P[3]),
     TA = V(P[4], FLOOR, P[5]),
     TB = V(P[6], FLOOR, P[7]);
-  shared.uSpan.value.set(0.55, 3.35);
   const m12 = (track, t, q = new Float32Array(12)) => row(track, clamp(t <= END ? t : END + ((t - END) % LOOP), 0, END + LOOP) * FPS, q);
   const on = (q, x, y, z) => V(q[0] * x + q[1] * y + q[2] * z + q[3], q[4] * x + q[5] * y + q[6] * z + q[7], q[8] * x + q[9] * y + q[10] * z + q[11]);
   /* the middle of a palm, a little off it */
@@ -130,22 +129,12 @@ export default async function make(stage) {
     [run.cloth_b, "cream"],
   ].map(([track, k], i) => {
     const c = new Cloth(track.dims[1]);
-    stage.put(c.geometry, k, { defines: { SLEEP: "" } });
+    stage.put(c.geometry, k);
     return (f, t) => c.lay(track, f, t + i);
   });
 
   /* ---- the painting */
-  const pane = new THREE.PlaneGeometry(2.07, 1.875, 32, 1),
-    pos = pane.attributes.position,
-    uv = pane.attributes.uv,
-    tone = new Uint8Array(uv.count * 4).fill(255);
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i) - 0.006;
-    pos.setXYZ(i, x, pos.getY(i) + 2.057, 0.007 + (x * x) / 32);
-    tone[i * 4] = uv.getX(i) * 255;
-    tone[i * 4 + 1] = uv.getY(i) * 255;
-  }
-  pane.setAttribute("tone", new THREE.BufferAttribute(tone, 4));
+  const pane = stage.pane();
   const dip = { value: 0 },
     orb = { value: V(-0.42, 2.58, 0) },
     shade = { value: V(-2, 2.9, 0) },
@@ -392,7 +381,7 @@ export default async function make(stage) {
   /* ---- lights */
   const halos = [stage.halo(1.5), stage.halo(1.5)],
     star = [stage.halo(0.16), stage.halo(1.15)];
-  const lamp = (slot, list, day, live) => {
+  const lamp = (slot, list, day) => {
     let w = 0;
     at.set(0, 0, 0);
     F.set(0, 0, 0);
@@ -409,9 +398,9 @@ export default async function make(stage) {
     const [A_, I_] = slot ? [shared.uGlowAt2, shared.uGlowIs2] : [shared.uGlowAt, shared.uGlowIs];
     A_.value.copy(at);
     A_.value.z += 0.06;
-    I_.value.copy(F).multiplyScalar(live * mix(1, 0.42, day));
+    I_.value.copy(F).multiplyScalar(mix(1, 0.42, day));
     halos[slot].position.copy(at);
-    halos[slot].material.uniforms.uHalo.value.copy(F).multiplyScalar(live * mix(0.115, 0.045, day));
+    halos[slot].material.uniforms.uHalo.value.copy(F).multiplyScalar(mix(0.115, 0.045, day));
   };
   const FIRE_C = [1.0, 0.42, 0.1],
     LIGHT_C = [1.0, 0.84, 0.56],
@@ -422,10 +411,9 @@ export default async function make(stage) {
     still: END - 0.3,
     once: true,
     wall: 0.85,
-    play(t, day, all, wake) {
+    play(t, day, all) {
       const now = all <= END ? all : END + ((all - END) % LOOP),
         f = now * FPS,
-        live = ease((wake - 0.7) / 0.3),
         tall = stage.tall;
       for (const [m, track] of who)
         if (track.dress) dress(m.userData.bones, track, f);
@@ -434,9 +422,9 @@ export default async function make(stage) {
       for (const x of [fire, wheel, grains, mist, dark, drops]) {
         x.u.uTall.value = tall;
         x.u.uClock.value = all;
-        x.u.uLive.value = live;
+        x.u.uLive.value = 1;
       }
-      wisps.u.uLive.value = live;
+      wisps.u.uLive.value = 1;
       burn.value.set(
         fed(all),
         smooth(all, BLAZE, BLAZE + 0.6) * 0.8,
@@ -583,7 +571,7 @@ export default async function make(stage) {
 
       /* the rings */
       wheel.u.uClock.value = LOOP + ((now * 1 + 100 * LOOP - END) % LOOP);
-      wheel.u.uLive.value = live * smooth(all, CALM + 0.1, CALM + 1.1);
+      wheel.u.uLive.value = smooth(all, CALM + 0.1, CALM + 1.1);
       wheel.mesh.visible = all > CALM;
       const wet = smooth(all, CALM + 0.2, CALM + 1.5);
       ringOf.mesh.visible = wet > 0.003;
@@ -621,7 +609,7 @@ export default async function make(stage) {
       star.forEach((h, k) => {
         h.position.copy(p);
         h.position.z += 0.01;
-        h.material.uniforms.uHalo.value.set(1.0, k ? 0.8 : 0.95, k ? 0.48 : 0.82).multiplyScalar(lit * live * (k ? mix(0.6, 0.42, day) : 2.4));
+        h.material.uniforms.uHalo.value.set(1.0, k ? 0.8 : 0.95, k ? 0.48 : 0.82).multiplyScalar(lit * (k ? mix(0.6, 0.42, day) : 2.4));
       });
 
       /* and the light of all of it, on them and on the hall */
@@ -656,8 +644,8 @@ export default async function make(stage) {
       throwing(LB, HANDS[2], MELT0, MELT1, arcMid[1]);
       LB.push([small_(all) * 1.6 * flick2, chestB, FIRE_C], [doused(all) * 2.3 * flick2, arcMid[1], FIRE_C], [lit * 1.35, p, LIGHT_C]);
       if (all > CALM) LA.push([smooth(all, CALM + 0.2, CALM + 1.2) * 1.05 * flick2, wFire(wClock).add(V(0, 0.04, 0)), FIRE_C]);
-      lamp(0, LA, day, live);
-      lamp(1, LB, day, live);
+      lamp(0, LA, day);
+      lamp(1, LB, day);
 
       /* the picture: calm, frozen, burning, blind, dark; and clear again */
       dip.value = smooth(all, POUR0 - 0.1, POUR0 + 0.12) * (1 - smooth(all, POUR1 - 0.1, POUR1 + 0.5));
@@ -673,7 +661,6 @@ export default async function make(stage) {
       const cover = clamp(1 - (Math.abs(o) * 1.127) / 0.185);
       wNight.value = cover * cover * (3 - 2 * cover);
       const night = wNight.value,
-        seen = ease((wake - 0.6) / 0.35),
         wild = Math.max(wIce.value, wFog.value) * 0.35 + wBlaze.value * 0.25;
       shared.uPaneAt.value.copy(orb.value).setZ(0.02);
       F.set(mix(0.5, 1.0, day), mix(0.68, 0.8, day), mix(1.0, 0.56, day)).multiplyScalar(
@@ -681,14 +668,13 @@ export default async function make(stage) {
       );
       F.x += wBlaze.value * mix(0.75, 1.3, day);
       F.y += wBlaze.value * mix(0.22, 0.4, day);
-      shared.uPaneSun.value.copy(F).multiplyScalar(seen);
+      shared.uPaneSun.value.copy(F);
       shared.uPaneSky.value
         .set(mix(0.1, 0.9, day), mix(0.15, 0.84, day), mix(0.27, 0.76, day))
         .multiplyScalar(mix(0.9, 1.1, day) * (1 - mix(0.7, 0.93, day) * night))
-        .add(at.set(0.4, 0.11, 0.02).multiplyScalar(wBlaze.value * mix(0.9, 1.2, day)))
-        .multiplyScalar(seen);
-      shared.uDim.value = mix(1, mix(0.17, 0.17, day), night * wake) * mix(1, 0.62, wild * wake * 1.6);
-      shared.uKey.value = mix(1, 0.6, wake);
+        .add(at.set(0.4, 0.11, 0.02).multiplyScalar(wBlaze.value * mix(0.9, 1.2, day)));
+      shared.uDim.value = mix(1, mix(0.17, 0.17, day), night) * mix(1, 0.62, wild * 1.6);
+      shared.uKey.value = 0.6;
       row(run.tip_a, f, q3);
     },
   };

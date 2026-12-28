@@ -1,16 +1,15 @@
 // The Research page: a museum the visitor walks through (founder, 2026-12-24: photorealistic, "very easy to scroll", and
-// there so that people "actually read the research"). Eight studies, each beside a sculpture that wakes as the
+// there so that people "actually read the research"). Eight studies, each beside a picture that comes to life as the
 // visitor comes to it, in one paragraph: what it found, what that means for a student, and the part of Karman built on it.
-// Then a week at Karman, with the studies behind each part of it, and the close.
+// Read as a plain page, a week at Karman and the studies behind each part of it follow, and the close.
 // The words are ordinary text in the page, so they can be read, found and copied with or without the hall: without
 // scripts, with motion held still, or when the visitor asks (Gallery.tsx), the same studies stand one under another
 // with a photograph of each sculpture.
 // Words: site-copy.ts, sections 81 to 84. Styles: gallery.css. The hall: lib/gallery.
-import type { CSSProperties } from "react";
-import { Arrow, Btn } from "@/components/site/parts";
+import { BtnLink } from "@/components/site/parts";
 import { ROUTES } from "@/components/site/routes";
 import { GALLERY_BOOT } from "@/lib/gallery/boot";
-import { LAPS, STOPS, WORKS, type WorkKey } from "@/lib/gallery/plan";
+import { WORKS, type WorkKey } from "@/lib/gallery/plan";
 import { section } from "@/lib/marketing/site-copy";
 import Gallery from "./Gallery";
 import { Close } from "./parts";
@@ -44,12 +43,7 @@ export default function ResearchSections() {
   const week = section(84);
   return (
     <>
-      <section
-        className="gl"
-        id="top"
-        style={{ "--stops": LAPS * STOPS } as CSSProperties}
-        suppressHydrationWarning
-      >
+      <section className="gl" id="top" suppressHydrationWarning>
         <script dangerouslySetInnerHTML={{ __html: GALLERY_BOOT }} />
         <Gallery
           words={{
@@ -57,7 +51,6 @@ export default function ResearchSections() {
             jump: open.jump,
             before: open.before,
             after: open.after,
-            week: week.short,
             read: open.read,
             walk: open.walk,
           }}
@@ -69,10 +62,10 @@ export default function ResearchSections() {
               <h1>{open.headline}</h1>
               <p className="lede">{open.text}</p>
               <div className="go-row">
-                <Btn label={open.button} href={ROUTES.start} />
-                <a className="more" href={`#${WORKS[0]}`}>
-                  {open["second button"]}
-                  <Arrow />
+                {/* the same for someone signed in: no way to the portal here (founder, 2026-12-28) */}
+                <BtnLink className="btn" label={open.button} href={ROUTES.start} />
+                <a className="leave more" href={ROUTES.home}>
+                  {open.leave}
                 </a>
               </div>
             </div>
@@ -145,11 +138,6 @@ export default function ResearchSections() {
               </div>
             ))}
           </dl>
-          {/* walked, the hall has no end to put this at */}
-          <div className="go-row gl-go">
-            <Btn label={close.button} href={ROUTES.start} />
-            <p>{close.text}</p>
-          </div>
         </div>
       </section>
 

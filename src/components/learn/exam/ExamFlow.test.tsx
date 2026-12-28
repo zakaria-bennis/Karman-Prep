@@ -15,6 +15,8 @@ const submit = vi.hoisted(() => ({
   run: (_timeUp?: boolean) => Promise.resolve() as Promise<unknown>,
 }));
 const sendSubmit = vi.hoisted(() => vi.fn());
+const replace = vi.hoisted(() => vi.fn());
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace }) }));
 vi.mock("@/app/learn/exam-actions", () => actions);
 vi.mock("./send-submit", async (real) => ({
   ...(await real<typeof import("./send-submit")>()),
@@ -35,7 +37,13 @@ vi.mock("@/components/quiz-flows/FlowStage", () => ({
 }));
 vi.mock("./ExamBreak", () => ({ ExamBreak: () => <p>break</p> }));
 vi.mock("./ExamEnding", () => ({ ExamEnding: () => <p>ending</p> }));
-vi.mock("./ExamStart", () => ({ ExamStart: () => <p>start page</p> }));
+vi.mock("./ExamStart", () => ({
+  ExamStart: ({ onStart, error }: { onStart(): void; error: string | null }) => (
+    <button type="button" onClick={onStart}>
+      {error ?? "start page"}
+    </button>
+  ),
+}));
 vi.mock("./ExamModule", () => ({
   ExamModule: (p: {
     serverNow: string;
@@ -80,6 +88,18 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 afterEach(cleanup);
+
+describe("Start pressed while another exam is running", () => {
+  it("takes the student back to that exam", async () => {
+    const error = "The placement exam is still running. Taking you back to it.";
+    actions.actionExamStart.mockResolvedValue({ ok: false, error, kind: "running", form: 99 });
+    show(null);
+    fireEvent.click(screen.getByText("start page"));
+    await settle();
+    expect(replace).toHaveBeenCalledWith("/learn/exam/99");
+    expect(screen.getByText(error)).toBeTruthy();
+  });
+});
 
 describe("an exam page shown again by Back", () => {
   it("opens at once the first time, with nothing read again", async () => {

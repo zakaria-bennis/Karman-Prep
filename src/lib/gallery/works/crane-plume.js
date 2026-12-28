@@ -2,7 +2,7 @@
 import { THREE, V, smooth } from "./kit";
 import { CAST, VERT } from "./form";
 import { PRE } from "./paint";
-import { DOZE } from "./can-paint";
+import { SHOW } from "./can-paint";
 import { BONES } from "./crane-bird";
 import { ARM_POINTS, armFaces } from "./crane-wing";
 
@@ -44,12 +44,9 @@ vec3 inside(vec3 c, vec3 n, vec3 v, vec3 base, vec3 thru, float ao) {
 }
 void hidden() {
   if (vBay.y < uClip) discard;
-  if (vDeep > 0.0 && (abs(vBay.x + 0.006) > 1.035 || abs(vBay.y - 2.057) > 0.9375 || vBay.y > mix(uSpan.x - 0.12, uSpan.y + 0.55, uWake))) discard;
+  if (vDeep > 0.0 && (abs(vBay.x + 0.006) > 1.035 || abs(vBay.y - 2.057) > 0.9375)) discard;
 }
 void done(vec3 c, vec3 n, vec3 v) {
-  float seam; float asleep = dozing(seam);
-  if (asleep > 0.0) c = mix(c, stone_(n, v), asleep);
-  c += seam * vec3(1.0, 0.55, 0.16) * mix(1.7, 1.25, uDay);
   gl_FragColor = uRaw > 0.5 ? vec4(c, 1.0) : vec4(film(c) + (grainy(gl_FragCoord.xy) - 0.5) / 255.0, 1.0);
 }
 const vec3 WHITE_ = vec3(0.82, 0.805, 0.775), RUST = vec3(0.150, 0.058, 0.017);
@@ -89,11 +86,11 @@ void main() {
   if (at.z < 0.15) at.z = 0.03 + 0.12 / (1.0 + (0.15 - at.z) / 0.12);
   vAt = at; vBay = at * uFit.w + uFit.xyz;
   vec4 world = modelMatrix * vec4(vBay, 1.0);
-  vWorld = world.xyz;
+  vWorld = world.xyz / world.w;
   gl_Position = projectionMatrix * viewMatrix * world;
 }`;
 const FEATHER = /* glsl */ `${PRE}
-${DOZE}
+${SHOW}
 varying vec4 vF, vK, vL;
 ${LIGHT}
 void main() {
@@ -134,7 +131,7 @@ void main() {
 
 /* skin, legs, bill, eye; and the short plumage that lies too close to be feathers one by one */
 const BODY = /* glsl */ `${PRE}
-${DOZE}
+${SHOW}
 uniform vec3 uNeckFrom, uNeckWay, uHeadAt;
 uniform float uBlink;
 ${LIGHT}
