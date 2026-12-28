@@ -69,7 +69,7 @@ export type HomeworkDay = {
   classAt?: number;
   /** A real class's meeting link (Zoom), when it has one. */
   classJoin?: string | null;
-  /** It is a session with the student's own outside tutor, not a class: how long it is, in minutes. */
+  /** It is a session one to one, not a class: how long it is, in minutes. */
   session?: number;
   work: Work[];
 };
@@ -95,7 +95,7 @@ const RW = [
   "Words in context",
   "Unnecessary punctuation",
   "Transitions",
-  "Quantitative evidence: graphs",
+  "Quantitative evidence: supporting a claim",
   "Central ideas",
   "Verb agreement",
 ];
@@ -104,8 +104,8 @@ const MATH = [
   "Percentages",
   "Quadratic graphs",
   "Unit conversion",
-  "Number of solutions to a linear equation",
-  "Operations with rational expressions",
+  "Number of solutions: linear",
+  "Radicals, exponents, and rational expressions",
   "Circle equations",
 ];
 
@@ -238,7 +238,7 @@ export function realWeek(
   return Array.from({ length: 7 }, (_, i) => {
     const date = addDays(sunday, i);
     const from = daysBetween(today, date);
-    // an outside tutor's session is on the student's own clock; a class keeps to Central, as it is run
+    // a session one to one is on the student's own clock, as on Schedule; a class keeps to Central, as it is run
     const lesson = real.classes.find((c) =>
       c.minutes ? daysBetween(today, new Date(c.at)) === from : c.from === from
     );

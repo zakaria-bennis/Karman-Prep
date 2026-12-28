@@ -266,7 +266,7 @@ export default function Book({
               {!hasTutor()
                 ? `Matching ${child ?? "you"} with a tutor`
                 : blocked
-                  ? `${upper(tutorFirst())} is setting up their calendar.`
+                  ? `${upper(tutorFirst())}\u2019s calendar isn\u2019t open yet.`
                   : known === "failed"
                     ? `${upper(tutorFirst())}\u2019s calendar didn\u2019t open. Try again in a minute.`
                     : `${upper(tutorFirst())} has no open times in the next 4 weeks.`}

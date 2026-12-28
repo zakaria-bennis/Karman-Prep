@@ -12,6 +12,7 @@ import { QuizShell } from "@/components/learn/quiz-shell/QuizShell";
 import { usePinched } from "@/components/learn/quiz-shell/use-pinched";
 import { modeFor } from "@/lib/quiz/mode";
 import { clearAnswerTimes, keepAnswerTime, settleAnswers } from "@/lib/quiz/answer-times";
+import { givenAfter, useClockWatch } from "@/lib/quiz/server-clock";
 import { clearWorkspaces } from "@/lib/quiz/workspace";
 import { examPathOf, type ExamPath } from "@/lib/quiz/signals";
 import type { ModuleView } from "@/lib/exams/service";
@@ -33,6 +34,8 @@ const SAVE_EVERY_MS = 15_000;
 /** A save that has not answered by then counts as failed, so the next tick can save (a request that
  *  never settles once stopped every autosave for the module; data audit review, 2026-12-04). */
 const SAVE_GIVES_UP_MS = 8_000;
+/** Time is up and the submit did not get through: how long before it is sent again. */
+const SEND_AGAIN_MS = 5_000;
 /** The longest Exit waits for the last save before leaving. */
 const EXIT_WAITS_MS = 3_000;
 
@@ -49,12 +52,20 @@ export function ExamModule({
   serverNow,
   onSave,
   onSubmit,
+  onClockMoved,
 }: {
   sittingId: string;
   module: ModuleView;
   serverNow: string;
   onSave(answers: (Entry & { questionId: string })[]): Promise<void>;
-  onSubmit(answers: (Entry & { questionId: string })[]): Promise<void>;
+  /** `timeUp`: the clock ran out. "open": by the server's clock there is time left, so the module
+   *  goes on. */
+  onSubmit(
+    answers: (Entry & { questionId: string })[],
+    timeUp: boolean
+  ): Promise<"open" | undefined | void>;
+  /** This device's clock was set: the server's is to be read again (a new `serverNow`). */
+  onClockMoved(): Promise<void>;
 }) {
   const router = useRouter();
   const attemptKey = `${sittingId}:${module.key}`;
@@ -87,12 +98,21 @@ export function ExamModule({
   // the save on its way, if any: one at a time, so a slow save never lands after a newer one
   const inFlight = useRef<Promise<boolean> | null>(null);
   const leaving = useRef(false);
+  // the clock ran out: the submit is sent until it arrives
+  const timeUp = useRef(false);
+  const sending = useRef(false);
+  const onScreen = useRef(true);
+  useEffect(() => {
+    onScreen.current = true;
+    return () => void (onScreen.current = false);
+  }, []);
   const [unsaved, setUnsaved] = useState(false);
   // Exit is waiting for the last save: its controls show busy (no new words)
   const [exiting, setExiting] = useState(false);
 
   // how far this device's clock is ahead of the server's
   const drift = useMemo(() => Date.now() - new Date(serverNow).getTime(), [serverNow]);
+  useClockWatch(serverNow, onClockMoved);
   // The module's start on this device's clock: the server's deadline, corrected for clock drift.
   const startedAtMs = useMemo(
     () => new Date(module.deadline).getTime() + drift - module.seconds * 1000,
@@ -221,19 +241,34 @@ export function ExamModule({
     leave();
   }
 
-  async function finish() {
-    if (submitting) return;
+  /** Submits the module. Before its time is up a failed submit gives the screen back; once it is up
+   *  the clock will not ask again, so the submit is sent until the server has it. The server alone
+   *  decides which answers were in time. */
+  async function finish(reason?: "time") {
+    if (reason === "time") timeUp.current = true;
+    if (sending.current) return;
+    sending.current = true;
     setSubmitting(true);
-    try {
-      // a save still on its way lands before the submit (it gives up after a few seconds); one that
-      // lands after the module ended is refused by the server (exams/plan.ts acceptsAnswers)
-      if (inFlight.current) await inFlight.current;
-      await onSubmit(list());
-      clearWorkspaces(attemptKey);
-      clearAnswerTimes(attemptKey);
-    } finally {
-      setSubmitting(false);
+    while (onScreen.current) {
+      try {
+        // a save still on its way lands before the submit (it gives up after a few seconds); one that
+        // lands after the module ended is refused by the server (exams/plan.ts acceptsAnswers)
+        if (inFlight.current) await inFlight.current;
+        if ((await onSubmit(list(), timeUp.current)) === "open") {
+          timeUp.current = false;
+          break;
+        }
+        clearWorkspaces(attemptKey);
+        clearAnswerTimes(attemptKey);
+        break;
+      } catch {
+        dirty.current = true;
+        if (!timeUp.current) break;
+        await new Promise((done) => setTimeout(done, SEND_AGAIN_MS));
+      }
     }
+    sending.current = false;
+    setSubmitting(false);
   }
 
   return (
@@ -257,7 +292,7 @@ export function ExamModule({
           if (!e) return;
           if (e.answer !== answer) {
             e.changes = Math.min(999, e.changes + 1);
-            e.answeredAt = new Date(Date.now() - drift).toISOString();
+            e.answeredAt = givenAfter(Date.now() - drift, e.answeredAt);
             keepAnswerTime(attemptKey, id, e.answeredAt);
           }
           e.answer = answer;
@@ -274,7 +309,7 @@ export function ExamModule({
             dirty.current = true;
           }
         }}
-        onFinish={() => void finish()}
+        onFinish={(reason) => void finish(reason)}
         exiting={exiting}
         onExit={() => void exit()}
       />

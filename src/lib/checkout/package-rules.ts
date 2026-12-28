@@ -34,7 +34,7 @@ import { alertUntilSent } from "@/lib/billing/alerts";
 import { notAtStripe } from "@/lib/billing/rules";
 import { stripeKeyMode } from "@/lib/integrations/key-mode";
 
-export { holdsCohort } from "./cohort-now";
+export { boughtCohort, holdsCohort } from "./cohort-now";
 
 /** Renewing plans a package or a Cohort seat replaces: each includes all of Pro (offer.ts).
  *  "practice" is no longer sold (2026-12-20); it stays so a subscription row from before then still

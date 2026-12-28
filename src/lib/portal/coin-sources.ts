@@ -20,8 +20,6 @@ const RUN: Record<string, string> = {
   diagnostic: "Exams",
   "time-trial": "Time trials",
 };
-/** The run an award key belongs to, if it is a run's. */
-export const runOf = (key: string) => (key.startsWith("run:") ? key.split(":")[1] || null : null);
 export function sourceOf(
   key: string,
   kindOf: (runId: string) => string | undefined = () => undefined

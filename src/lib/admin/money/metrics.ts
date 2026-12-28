@@ -253,7 +253,7 @@ export function planLadder(
 function tutorRevenue(input: RevenueInput, from: number, now: number): TutorRevenueRow[] {
   const hourlyByClerk = new Map<string, { hourly: number; boughtAt: number }>();
   for (const p of input.purchases) {
-    if (!isOneTimePlan(p.planId)) continue;
+    if (!isOneTimePlan(p.planId) || p.refundedCents !== undefined) continue;
     const plan = ONE_TIME_PLANS[p.planId];
     if (plan.hours === null) continue;
     const at = ms(p.createdAt);
@@ -411,7 +411,11 @@ export function retention(subs: RawSub[], now: number): CohortRow[] {
 /** Cohort seats: paid in full, on the deposit plan (and how far along), or not recorded. */
 export function cohortPayments(purchases: RawPurchase[], now: number): CohortPaymentsSummary {
   const seats = purchases.filter(
-    (p) => p.planId === "cohort" && Number.isFinite(ms(p.createdAt)) && ms(p.createdAt) <= now
+    (p) =>
+      p.planId === "cohort" &&
+      p.refundedCents === undefined &&
+      Number.isFinite(ms(p.createdAt)) &&
+      ms(p.createdAt) <= now
   );
   const progress = [0, 0, 0, 0];
   const upcoming = new Map<string, { at: number; count: number }>();
@@ -425,7 +429,7 @@ export function cohortPayments(purchases: RawPurchase[], now: number): CohortPay
       collected += MARCH_PROGRAM.price;
     } else if (p.payment === "installments") {
       instal += 1;
-      const dates = installmentDates(ms(p.createdAt));
+      const dates = installmentDates(ms(p.createdAt), p.programId);
       const paid = dates.filter((d) => d <= now).length;
       progress[paid] += 1;
       collected += MARCH_PROGRAM.depositAmount + paid * MARCH_PROGRAM.installments.amount;

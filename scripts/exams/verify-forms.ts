@@ -47,6 +47,13 @@ async function main() {
     `total: RW out of order ${count(reading, (c) => c.outOfOrder > 0)} of ${reading.length}; Math out of order ${count(math, (c) => c.outOfOrder > 0)} of ${math.length}; block outside range ${count(checks, (c) => c.outsideRange.length > 0)}; typed outside ${count(math, (c) => c.problems.some((p) => p.endsWith("typed answers")))}`
   );
 
+  // An exam built before the skill list grew (2026-12-25) was put in order by the skills of its day. 16 of
+  // its questions now belong to another Reading and Writing block and 27 to another Math domain, so its
+  // modules can be reported here. What a student sits has not changed, and scoring does not read the tag.
+  console.log(
+    "exams built before 2026-12-25 follow the older skill list: see the note in this file"
+  );
+
   const families = await familiesOf(stored.items.map((r) => r.question_id));
   const duplicates = duplicateProblems(stored.items, (id) => families.get(id));
   console.log(`questions or families twice: ${duplicates.length}`);

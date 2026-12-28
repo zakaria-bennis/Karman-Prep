@@ -26,8 +26,6 @@ const NOT_STUDENT_PATHS: Record<string, string> = {
   "src/lib/supabase/queries/quiz/geometry.ts": "the admin's geometry review",
   "src/lib/integrity/load.ts":
     "Possible academic dishonesty: the tutor's read of questions a student already answered; serves nothing",
-  "src/lib/study-plan/answers.ts":
-    "the study plan's read of questions the student already answered (difficulty, and whether a right first pick was changed); serves nothing",
 };
 const ORIGIN_ONLY =
   "the answered question's origin and generator checks on a history read (variant-source.ts QUESTION_ORIGIN), to file a variant's credit; serves nothing";
@@ -71,7 +69,7 @@ const NOT_STUDENT_READS: { file: string; read: string; why: string }[] = [
   },
   {
     file: "src/lib/play/server/missed.ts",
-    read: "${QUESTION_ORIGIN}",
+    read: "quiz_questions(origin, checks:generator->checks, question_skills72(skill_id))",
     why: ORIGIN_ONLY,
   },
   {

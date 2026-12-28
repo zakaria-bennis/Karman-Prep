@@ -17,7 +17,8 @@ vi.mock("@/lib/bookings/state", () => ({
   takeLock: async () => ({ until: "x" }),
   dropLock: async () => {},
 }));
-const START = new Date(Date.now() + 5 * 86_400_000).toISOString();
+const at = vi.hoisted(() => ({ start: "" }));
+const IN_DAYS = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString();
 vi.mock("@/lib/supabase/queries/bookings", () => ({
   findBookingById: async () => ({
     id: "b1",
@@ -25,7 +26,7 @@ vi.mock("@/lib/supabase/queries/bookings", () => ({
     student_id: "s1",
     tutor_id: "t1",
     plan_tier: "private",
-    scheduled_start: START,
+    scheduled_start: at.start,
   }),
   getActiveSubscription: plan,
   getUserUuidByClerkId: async (id: string) =>
@@ -39,13 +40,14 @@ const cancel = (who: string) => {
   return POST(
     new NextRequest("http://localhost/api/bookings/cancel", {
       method: "POST",
-      body: JSON.stringify({ bookingId: "b1" }),
+      body: JSON.stringify({ bookingId: "11111111-1111-4111-8111-111111111111" }),
     })
   );
 };
 
 beforeEach(() => {
   vi.clearAllMocks();
+  at.start = IN_DAYS(5);
   isParentOf.mockImplementation(async (_: unknown, parent: string) => parent === "p1");
   plan.mockResolvedValue({ planId: "private-20", tier: "private" });
   ledger.mockResolvedValue({ latePass: true });
@@ -72,6 +74,23 @@ describe("POST /api/bookings/cancel", () => {
       expect.anything(),
       expect.objectContaining({ by: "p1", byTutor: false })
     );
+  });
+
+  it("lets the family cancel a session left booked after the package was refunded", async () => {
+    plan.mockResolvedValue(null);
+    expect((await cancel("mom")).status).toBe(200);
+    // tomorrow's too: no package is left, so no late pass is asked for or spent
+    at.start = IN_DAYS(0.2);
+    expect((await cancel("kid")).status).toBe(200);
+    expect(carryOutCancel).toHaveBeenLastCalledWith(
+      expect.anything(),
+      expect.objectContaining({ late: true, usesPass: false })
+    );
+    expect(ledger).not.toHaveBeenCalled();
+    // still only the family's own, and never one that began
+    expect((await cancel("stranger")).status).toBe(403);
+    at.start = IN_DAYS(-0.01);
+    expect((await cancel("kid")).status).toBe(409);
   });
 
   it("still lets the student and the tutor", async () => {

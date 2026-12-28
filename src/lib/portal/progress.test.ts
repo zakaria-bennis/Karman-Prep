@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { activity, dateOf, predict } from "@/app/dashboard/student/_portal/progressData";
 import { buildStudent, type ProgressInput } from "./progress";
-import { takenExamName } from "@/lib/exams/placement";
+import { maybeExamName } from "@/lib/exams/placement";
 
 // noon in Central time, so the day keys are stable
 const NOW = Date.parse("2026-11-21T18:00:00Z");
@@ -110,10 +110,10 @@ describe("a real student's Progress record", () => {
     expect(activity(s)[0]).toMatchObject({ exam: 1, examForm: 99 });
     expect(activity(s)[10]).toMatchObject({ exam: 2, examForm: 4 });
     expect(s.exams.map((e) => e.form)).toEqual([99, 4]);
-    expect(takenExamName(activity(s)[0].examForm)).toBe("Placement exam");
+    expect(maybeExamName(activity(s)[0].examForm)).toBe("Placement exam");
     // stored exam 4 is shown as Exam 12 (placement.ts)
-    expect(takenExamName(activity(s)[10].examForm)).toBe("Full-length exam 12");
-    expect(takenExamName(undefined)).toBe("Full-length exam");
+    expect(maybeExamName(activity(s)[10].examForm)).toBe("Full-length exam 12");
+    expect(maybeExamName(undefined)).toBe("Full-length exam");
   });
 
   it("has no prediction with one exam", () => {

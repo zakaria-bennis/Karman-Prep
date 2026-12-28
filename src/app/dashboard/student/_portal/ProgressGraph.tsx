@@ -105,7 +105,7 @@ export function niceMarks(
   if (to <= from) to = from + step;
   const marks: number[] = [];
   for (let s = from; s <= to + step / 1000; s += step) marks.push(Math.round(s * 1000) / 1000);
-  // a ceiling that is not a round step (72 skills) still has to be the top mark: without it the top
+  // a ceiling that is not a round step (the number of skills) still has to be the top mark: without it the top
   // of the graph sat below the highest value and the line ran up out of the graph
   if (marks[marks.length - 1] < high) marks.push(to >= high ? to : high);
   return marks;

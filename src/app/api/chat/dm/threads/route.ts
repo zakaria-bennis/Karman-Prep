@@ -13,9 +13,10 @@
 
 import { NextResponse } from "next/server";
 import { safeAuth as auth } from "@/lib/auth/dev-auth";
-import { peerNames } from "@/lib/chat/extras";
+import { peerNames, reviewedBy } from "@/lib/chat/extras";
+import { mayKnowOf } from "@/lib/chat/shared";
 import { createAdminClient } from "@/lib/supabase/server";
-import { getUserUuidByClerkId } from "@/lib/supabase/queries/bookings";
+import { fetchUserIdAndRole } from "@/lib/supabase/queries/admin";
 
 interface ThreadEntry {
   /** Other party's Clerk id (used by /api/chat/dm send + read). */
@@ -45,8 +46,9 @@ export async function GET() {
   const { userId } = await auth();
   if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const callerUuid = await getUserUuidByClerkId(userId);
-  if (!callerUuid) return NextResponse.json({ error: "User profile not found" }, { status: 404 });
+  const caller = await fetchUserIdAndRole(userId);
+  if (!caller) return NextResponse.json({ error: "User profile not found" }, { status: 404 });
+  const callerUuid = caller.id;
 
   const supa = createAdminClient();
 
@@ -76,6 +78,20 @@ export async function GET() {
     moderation_status: string;
   };
 
+  // A message held for review is for its sender and its reviewer only: anyone else gets no chat because
+  // of it, and no unread mark (src/lib/chat/shared.ts mayKnowOf).
+  const found = (rows as Row[] | null) ?? [];
+  const reviewed = await reviewedBy(caller, [
+    ...new Set(
+      found
+        .filter((r) => r.moderation_status === "flagged" && r.sender_id !== callerUuid)
+        .map((r) => r.sender_id)
+    ),
+  ]);
+  const known = found.filter((r) =>
+    mayKnowOf(r, { viewerId: callerUuid, reviews: reviewed.has(r.sender_id) })
+  );
+
   // Collapse to one entry per other-party. Track unread on the fly.
   const byOther = new Map<
     string,
@@ -85,7 +101,7 @@ export async function GET() {
     }
   >();
 
-  for (const r of (rows as Row[] | null) ?? []) {
+  for (const r of known) {
     const otherUuid = r.sender_id === callerUuid ? r.recipient_id : r.sender_id;
     const existing = byOther.get(otherUuid);
     if (!existing) {

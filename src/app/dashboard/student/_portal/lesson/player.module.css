@@ -19,6 +19,7 @@
   --bad: #c9302c;
   --bad-wash: rgb(201 48 44 / 0.13);
   --warm: #b8620c;
+  --key: #0d1022; /* a word that matters: never the buttons' yellow */
   --gold: #a87a00;
   --paper: #ffffff;
   position: fixed;
@@ -52,6 +53,7 @@
   --bad: #ff8576;
   --bad-wash: rgb(255 133 118 / 0.17);
   --warm: #ffb054;
+  --key: #ffffff;
   --gold: #ffd35e;
   --paper: #14162c;
   background: rgb(9 11 26 / 0.55);
@@ -208,15 +210,15 @@
   margin: 0;
   max-width: 26em;
   font-size: 28px;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.25;
   letter-spacing: -0.01em;
   text-wrap: balance;
 }
 
 .say b {
-  color: var(--warm);
-  font-weight: 600;
+  color: var(--key);
+  font-weight: 800;
 }
 
 .ask {
@@ -494,6 +496,17 @@
     min-height: 72px;
     padding: 0 4px;
     font-size: 16px;
+  }
+
+  /* a question like the test's says its reason beside it, and has no Next until it is answered: the question
+     takes the room */
+  .foot[data-bare] .said {
+    min-height: 0;
+  }
+
+  .foot[data-bare] {
+    row-gap: 0;
+    padding-block: 0 6px;
   }
 
   .back,

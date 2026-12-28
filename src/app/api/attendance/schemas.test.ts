@@ -3,9 +3,11 @@
 import { describe, expect, it } from "vitest";
 import { attendanceOverrideBodySchema } from "./schemas";
 
+const ID = "33333333-3333-4333-8333-333333333333";
+
 describe("attendanceOverrideBodySchema", () => {
   const valid = {
-    bookingId: "booking-1",
+    bookingId: ID,
     studentClerkId: "user_clerk_abc",
     overrideValue: true,
     reason: "Student attended via phone, no Zoom join event.",
@@ -32,6 +34,12 @@ describe("attendanceOverrideBodySchema", () => {
 
   it("rejects an empty reason (we want an audit trail)", () => {
     expect(attendanceOverrideBodySchema.safeParse({ ...valid, reason: "" }).success).toBe(false);
+  });
+
+  it("rejects an id that is not a booking's, and a reason with no end", () => {
+    const refused = { bookingId: "booking-1", reason: "x".repeat(1001) };
+    for (const [k, v] of Object.entries(refused))
+      expect(attendanceOverrideBodySchema.safeParse({ ...valid, [k]: v }).success, k).toBe(false);
   });
 
   it("rejects empty bookingId", () => {

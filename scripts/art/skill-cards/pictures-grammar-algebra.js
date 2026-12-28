@@ -131,277 +131,6 @@ const ga_pine = (f, x, y, h, base) => {
   pine(f, Math.min(948 - w, Math.max(92 + w, x)), Math.min(1080, y), h, base);
 };
 
-/* ---- Linking clauses: two whole cars, and the one coupling that may join them ---- */
-function ga_link(f) {
-  seed = 13;
-  const Y = 884,
-    E = 214; // the rail's top; half the gap between the cars
-  hills(f, [
-    [
-      [
-        [60, 560],
-        [170, 520],
-        [300, 470],
-        [380, 420],
-        [440, 452],
-        [530, 350],
-        [600, 420],
-        [680, 396],
-        [780, 500],
-        [980, 540],
-      ],
-      0,
-      [
-        [
-          [380, 420],
-          [372, 480],
-          [400, 540],
-        ],
-        [
-          [530, 350],
-          [518, 430],
-          [548, 500],
-          [530, 560],
-        ],
-        [
-          [680, 396],
-          [672, 470],
-          [700, 530],
-        ],
-      ],
-    ],
-    [
-      [
-        [60, 760],
-        [360, 700],
-        [540, 716],
-        [760, 694],
-        [980, 744],
-      ],
-      0.05,
-      null,
-    ],
-  ]);
-  // the bed of the line: stones, sleepers' ends, rail
-  f.lay(
-    ga_in((c) =>
-      ga_fill(c, [
-        [60, Y + 40],
-        [980, Y + 40],
-        [980, 1130],
-        [60, 1130],
-      ])
-    ),
-    { h: 0.1, w: 14, mode: "over", base: 0.1, art: true }
-  );
-  f.lay(
-    ga_in((c) => {
-      for (let r = 0; r < 6; r++)
-        for (let x = 70 + (r % 2) * 18; x < 980; x += 38) {
-          const X = x + ran(-5, 5),
-            Z = Y + 62 + r * 31 + ran(-4, 4),
-            s = ran(13, 18);
-          ga_fill(
-            c,
-            range(6).map((i) => {
-              const a = (i / 6) * PI2 + ran(-0.25, 0.25);
-              return [X + s * 1.12 * Math.cos(a), Z + s * 0.82 * Math.sin(a)];
-            })
-          );
-        }
-    }),
-    { h: 0.15, w: 9, art: true, ink: "edge", inkW: 1.4 }
-  );
-  f.lay(
-    ga_in((c) => {
-      for (let x = 74; x < 980; x += 74) {
-        rr(c, x, Y + 26, 44, 26, 3);
-        c.fill();
-      }
-    }),
-    EDGE(0.3, 0.14, 7)
-  );
-  f.lay(ga_rect(60, Y, 920, 13), {
-    h: 0.24,
-    w: 6,
-    mode: "over",
-    base: 0.44,
-    art: true,
-    ink: "fill",
-  });
-  f.lay(ga_rect(60, Y + 18, 920, 9), { h: 0.12, w: 4, mode: "over", base: 0.36, art: true });
-  for (const s of [-1, 1]) {
-    const m = (x) => 520 + s * x,
-      R = (x, y, w, h, r = 4) => ga_rect(s > 0 ? m(x) : m(x + w), y, w, h, r);
-    // under the floor: the truck, its wheels, its springs
-    f.lay(R(E + 20, 742, 420, 52, 6), EDGE(0.12, 0.14, 8));
-    for (const x of [E + 98, E + 288]) {
-      f.lay(
-        ga_in((c) => {
-          c.beginPath();
-          c.arc(m(x), Y - 80, 80, 0, 7);
-          c.fill();
-        }),
-        EDGE(0.34, 0.2, 12)
-      );
-      f.lay(
-        ga_in((c) => {
-          c.beginPath();
-          c.arc(m(x), Y - 80, 60, 0, 7);
-          c.arc(m(x), Y - 80, 23, 7, 0, true);
-          c.fill("evenodd");
-        }),
-        { h: 0.14, w: 6, mode: "cut" }
-      );
-      f.lay(
-        ga_in((c) => {
-          for (let i = 0; i < 8; i++) {
-            const a = (i * PI2) / 8 + 0.2;
-            stroke(c, 11, [
-              [m(x), Y - 80],
-              [m(x) + 60 * Math.cos(a), Y - 80 + 60 * Math.sin(a)],
-            ]);
-          }
-        }),
-        { h: 0.16, w: 5.5, art: true }
-      );
-      f.lay(
-        ga_in((c) => {
-          c.lineWidth = 9;
-          c.beginPath();
-          c.arc(m(x), Y - 80, 71, 0, 7);
-          c.stroke();
-          c.beginPath();
-          c.arc(m(x), Y - 80, 15, 0, 7);
-          c.fill();
-        }),
-        { h: 0.14, w: 5, art: true, ink: "fill" }
-      );
-    }
-    // the car: sill, body, letter board, windows, roof
-    f.lay(R(E - 6, 690, 460, 56, 5), EDGE(0.5, 0.2, 10));
-    f.lay(
-      (c) => {
-        inField(c);
-        for (let x = E + 22; x < E + 440; x += 38) {
-          c.beginPath();
-          c.arc(m(x), 718, 7, 0, 7);
-          c.fill();
-        }
-      },
-      { h: 0.12, w: 7, art: true }
-    );
-    f.lay(R(E + 6, 282, 440, 412, 6), EDGE(0.42, 0.18, 12));
-    f.lay(
-      ga_in((c) => {
-        for (let x = E + 40; x < E + 440; x += 24)
-          stroke(c, 4, [
-            [m(x), 566],
-            [m(x), 680],
-          ]);
-        stroke(c, 5, [
-          [m(E + 14), 552],
-          [m(E + 440), 552],
-        ]);
-      }),
-      { h: 0.07, w: 2.2, mode: "cut", eng: true }
-    );
-    f.lay(
-      ga_in((c) => {
-        for (const x of [E + 34, E + 146, E + 258]) {
-          rr(c, s > 0 ? m(x) : m(x + 88), 366, 88, 162, 12);
-          c.fill();
-        }
-      }),
-      { h: 0.2, w: 7, mode: "cut", eng: true, ink: "edge" }
-    );
-    f.lay(
-      ga_in((c) => {
-        c.font = "640 58px Hanken";
-        c.textAlign = "center";
-        c.fillText("clause", m(E + 114), 343);
-      }),
-      { h: 0.16, w: 5, art: true, ink: "fill" }
-    );
-    f.lay(
-      ga_in((c) => {
-        c.beginPath();
-        c.moveTo(m(E - 14), 286);
-        c.bezierCurveTo(m(E - 10), 236, m(E + 40), 206, m(E + 130), 200);
-        c.lineTo(m(E + 460), 200);
-        c.lineTo(m(E + 460), 286);
-        c.closePath();
-        c.fill();
-      }),
-      EDGE(0.52, 0.24, 34)
-    );
-    f.lay(
-      ga_in((c) =>
-        stroke(c, 5, [
-          [m(E + 10), 268],
-          [m(E + 460), 268],
-        ])
-      ),
-      { h: 0.08, w: 2.5, mode: "cut", eng: true }
-    );
-    for (const x of [E + 124, E + 226]) f.lay(R(x, 168, 54, 36, 7), EDGE(0.4, 0.2, 11));
-    // the drawbar and its eye
-    f.lay(R(E - 58, 694, 80, 50, 6), EDGE(0.56, 0.2, 14));
-  }
-  // a slack chain below, for safety
-  const ch = range(23).map((i) => {
-    const u = i / 22;
-    return [306 + 428 * u, 764 + 84 * (1 - (2 * u - 1) ** 2)];
-  });
-  f.lay(
-    (c) => {
-      ch.forEach(([x, y], i) => {
-        const q = ch[Math.min(22, i + 1)],
-          p = ch[Math.max(0, i - 1)];
-        c.save();
-        c.translate(x, y);
-        c.rotate(Math.atan2(q[1] - p[1], q[0] - p[0]));
-        c.lineWidth = 6;
-        c.beginPath();
-        if (i % 2) {
-          c.moveTo(-12, 0);
-          c.lineTo(12, 0);
-        } else c.ellipse(0, 0, 15, 9, 0, 0, 7);
-        c.stroke();
-        c.restore();
-      });
-    },
-    { h: 0.24, w: 3.2, mode: "over", base: 0.34, art: true, ink: "fill" }
-  );
-  // the coupling itself: the comma and its conjunction, cast in one link
-  const cap = (g) => (c) => {
-    rr(c, 520 - 212 + g, 719 - 92 + g, 424 - 2 * g, 184 - 2 * g, 92 - g);
-    c.fill();
-  };
-  f.lay(cap(0), { h: 0.34, w: 22, mode: "over", base: 0.62, art: true, ink: "edge" });
-  f.lay(cap(20), { h: 0.16, w: 9, mode: "cut", eng: true, ink: "edge" });
-  f.lay(
-    (c) => {
-      for (const x of [345, 695]) {
-        c.beginPath();
-        c.arc(x, 719, 30, 0, 7);
-        c.fill();
-      }
-    },
-    { h: 0.3, w: 24, art: true, ink: "fill" }
-  );
-  f.lay(
-    (c) => {
-      c.font = "660 108px Hanken";
-      c.textAlign = "center";
-      c.letterSpacing = "-1px";
-      c.fillText("and", 554, 751);
-    },
-    { h: 0.34, w: 8, art: true, ink: "fill" }
-  );
-  f.lay(ga_comma(418, 735, 22), { h: 0.34, w: 10, art: true, ink: "fill" });
-}
-
 /* ---- Nonessential elements: lift the loop out from between its commas, and the road still runs straight through ---- */
 function ga_noness(f) {
   seed = 19;
@@ -764,294 +493,6 @@ function ga_colon(f) {
           inkW: 2,
         }
       );
-  }
-}
-
-/* ---- Items in a series: three alike, evenly spaced, a comma after each but the last ---- */
-function ga_bird(f, X, Y, s, base) {
-  const P = (ps) => ps.map(([x, y]) => [X + x * s, Y + y * s]),
-    at = (d) => (c) => {
-      c.save();
-      c.translate(X, Y);
-      c.scale(s, s);
-      d(c);
-      c.restore();
-    };
-  for (const [a, b] of [
-    [-96, 232],
-    [-40, 236],
-  ])
-    f.lay(
-      ga_in((c) =>
-        ga_fill(
-          c,
-          ga_ribbon(
-            P(
-              ga_curve([
-                [-44, -20],
-                [-52, 70],
-                [(-60 + a) / 2, 150],
-                [a, b],
-              ])
-            ),
-            (u) => s * (34 * (1 - u) ** 0.8 + 3)
-          )
-        )
-      ),
-      EDGE(base, 0.16, 9)
-    );
-  f.lay(
-    ga_in((c) =>
-      ga_fill(
-        c,
-        P([
-          [66, -262],
-          [112, -246],
-          [64, -236],
-        ])
-      )
-    ),
-    EDGE(base + 0.06, 0.18, 9)
-  );
-  f.lay(
-    ga_in((c) =>
-      ga_fill(
-        c,
-        P(
-          ga_curve(
-            [
-              [70, -252],
-              [54, -286],
-              [20, -300],
-              [-14, -286],
-              [-34, -240],
-              [-56, -170],
-              [-70, -90],
-              [-66, -14],
-              [-46, 14],
-              [-12, 6],
-              [30, -30],
-              [62, -88],
-              [76, -150],
-              [72, -206],
-            ],
-            true
-          )
-        )
-      )
-    ),
-    { h: 0.44, w: 52 * s, mode: "over", base, art: true, ink: "edge" }
-  );
-  f.lay(
-    ga_in((c) => {
-      ga_fill(
-        c,
-        P(
-          ga_curve(
-            [
-              [72, -240],
-              [46, -236],
-              [26, -212],
-              [42, -192],
-              [74, -194],
-            ],
-            true
-          )
-        )
-      );
-    }),
-    { h: 0.09, w: 6, mode: "cut", eng: true, ink: "edge" }
-  ); // its throat
-  f.lay(
-    at((c) => {
-      c.beginPath();
-      c.arc(38, -262, 8.5, 0, 7);
-      c.fill();
-    }),
-    { h: 0.2, w: 8, art: true, ink: "fill" }
-  );
-  // the folded wing: shoulder, then the long feathers
-  const wing = [
-    [14, -218],
-    [-22, -222],
-    [-52, -170],
-    [-74, -90],
-    [-84, 0],
-    [-88, 112],
-    [-60, 60],
-    [-30, -10],
-    [10, -80],
-    [30, -150],
-  ];
-  f.lay(
-    ga_in((c) => ga_fill(c, P(ga_curve(wing, true)))),
-    { h: 0.26, w: 22 * s, mode: "over", base: base + 0.34, art: true, ink: "edge" }
-  );
-  f.lay(
-    ga_in((c) => {
-      poly(c, P(ga_curve(wing, true)));
-      c.clip();
-      for (let i = 0; i < 6; i++)
-        stroke(
-          c,
-          4,
-          P(
-            ga_curve([
-              [28 - i * 15, -140 + i * 5],
-              [2 - i * 12, -60 + i * 4],
-              [-46 - i * 6, 20 + i * 8],
-              [-84, 104],
-            ])
-          )
-        );
-      for (let r = 0; r < 3; r++)
-        stroke(
-          c,
-          4,
-          P(
-            ga_curve([
-              [-60 - r * 6, -170 + r * 26],
-              [-30, -150 + r * 26],
-              [0, -164 + r * 28],
-              [34, -156 + r * 30],
-            ])
-          )
-        );
-    }),
-    { h: 0.09, w: 2.4, mode: "cut", eng: true }
-  );
-  f.lay(
-    ga_in((c) => {
-      for (const x of [4, 34])
-        for (const d of [-8, 0, 8])
-          stroke(
-            c,
-            7 * s,
-            P([
-              [x, -26],
-              [x + d * 0.4, -8],
-              [x + d, 8],
-            ])
-          );
-    }),
-    { h: 0.2, w: 4, mode: "over", base: base + 0.42, art: true, ink: "fill" }
-  );
-}
-function ga_series(f) {
-  seed = 29;
-  const Y = 566,
-    XS = [212, 512, 812];
-  hills(f, [
-    [
-      [
-        [60, 900],
-        [180, 852],
-        [330, 800],
-        [430, 846],
-        [560, 782],
-        [700, 850],
-        [820, 812],
-        [980, 872],
-      ],
-      0,
-      [
-        [
-          [330, 800],
-          [322, 850],
-          [350, 900],
-        ],
-        [
-          [560, 782],
-          [550, 840],
-          [580, 896],
-        ],
-        [
-          [820, 812],
-          [812, 860],
-        ],
-      ],
-    ],
-    [
-      [
-        [60, 986],
-        [280, 940],
-        [520, 968],
-        [760, 934],
-        [980, 972],
-      ],
-      0.08,
-      null,
-    ],
-  ]);
-  for (const [x, y, h] of [
-    [120, 1004, 130],
-    [180, 1030, 170],
-    [262, 1040, 120],
-    [716, 1010, 120],
-    [800, 1046, 180],
-    [884, 1034, 140],
-    [940, 1060, 170],
-  ])
-    ga_pine(f, x, y, h, 0.14);
-  ga_grass(f, 84, 956, 1056, 1096, 90);
-  // the wires; the birds' own is the thick one
-  f.lay(
-    ga_in((c) => {
-      for (const y of [182, 226])
-        stroke(c, 7, [
-          [50, y],
-          [1000, y],
-        ]);
-    }),
-    { h: 0.16, w: 3.5, mode: "over", base: 0.04, art: true, ink: "fill" }
-  );
-  XS.forEach((x) => ga_bird(f, x, Y, 1.06, 0.14));
-  f.lay(
-    ga_in((c) =>
-      stroke(c, 15, [
-        [50, Y + 6],
-        [1000, Y + 6],
-      ])
-    ),
-    { h: 0.3, w: 7.5, mode: "over", base: 0.42, art: true, ink: "fill" }
-  );
-  f.lay(
-    ga_in((c) => {
-      XS.forEach((x) => {
-        for (const o of [4, 36])
-          for (const d of [-9, 0, 9])
-            stroke(c, 7.5, [
-              [x + o + d, Y - 6],
-              [x + o + d, Y + 15],
-            ]);
-      });
-    }),
-    { h: 0.16, w: 3.8, mode: "over", base: 0.72, art: true }
-  );
-  // the commas, hung from the wire like its insulators
-  for (const x of [356, 656]) {
-    f.lay(
-      (c) => {
-        rr(c, x - 13, Y - 12, 26, 58, 7);
-        c.fill();
-      },
-      EDGE(0.6, 0.2, 11)
-    );
-    f.lay(
-      (c) => {
-        rr(c, x - 38, Y + 40, 76, 20, 8);
-        c.fill();
-      },
-      EDGE(0.56, 0.2, 9)
-    );
-    f.lay(ga_comma(x + 4, Y + 106, 47), {
-      h: 0.46,
-      w: 34,
-      mode: "over",
-      base: 0.5,
-      art: true,
-      ink: "fill",
-    });
   }
 }
 
@@ -1543,44 +984,26 @@ function ga_pron(f) {
   }
 }
 Object.assign(SKILLS, {
-  ga_link: {
-    name: "Linking clauses",
-    domain: "Standard English Conventions",
-    art: ga_link,
-    c: [520, 719],
-    start: [90, 890],
-  },
   ga_noness: {
-    name: "Nonessential elements",
-    domain: "Standard English Conventions",
+    skill: "rw-essential-and-extra-details",
     art: ga_noness,
     c: [316, 587],
     start: [250, 1084],
   },
   ga_colon: {
-    name: "Colons and dashes",
-    domain: "Standard English Conventions",
+    skill: "rw-colons-and-dashes",
     art: ga_colon,
     c: [520, 542],
     start: [520, 416],
   },
-  ga_series: {
-    name: "Items in a series",
-    domain: "Standard English Conventions",
-    art: ga_series,
-    c: [512, 572],
-    start: [90, 572],
-  },
   ga_unnec: {
-    name: "Unnecessary punctuation",
-    domain: "Standard English Conventions",
+    skill: "rw-unneeded-punctuation",
     art: ga_unnec,
     c: [505, 310],
     start: [505, 300],
   },
   ga_pron: {
-    name: "Pronoun-antecedent agreement",
-    domain: "Standard English Conventions",
+    skill: "rw-pronoun-agreement",
     art: ga_pron,
     c: [520, 596],
     start: [90, 596],
@@ -2674,29 +2097,25 @@ function ga_poss(f) {
 }
 Object.assign(SKILLS, {
   ga_forms: {
-    name: "Verb forms",
-    domain: "Standard English Conventions",
+    skill: "rw-verb-forms",
     art: ga_forms,
     c: [520, 940],
     start: [520, 960],
   },
   ga_tense: {
-    name: "Verb tense",
-    domain: "Standard English Conventions",
+    skill: "rw-verb-tense",
     art: ga_tense,
     c: [520, 640],
     start: [164, 620],
   },
   ga_modif: {
-    name: "Subject-modifier placement",
-    domain: "Standard English Conventions",
+    skill: "rw-modifier-placement",
     art: ga_modif,
     c: [392, 172],
     start: [392, 172],
   },
   ga_poss: {
-    name: "Plurals and possessives",
-    domain: "Standard English Conventions",
+    skill: "rw-plurals-and-possessives",
     art: ga_poss,
     c: [526, 690],
     start: [526, 690],
@@ -4271,64 +3690,55 @@ function ga_ineq(f) {
 }
 Object.assign(SKILLS, {
   ga_linone: {
-    name: "Linear equations in one variable",
-    domain: "Algebra",
+    skill: "m-solving-linear-equations",
     art: ga_linone,
     c: [520, 254],
     start: [520, 254],
   },
   ga_nsol: {
-    name: "Number of solutions to a linear equation",
-    domain: "Algebra",
+    skill: "m-number-of-solutions",
     art: ga_nsol,
     c: [520, 610],
     start: [561, 275],
   },
   ga_linword: {
-    name: "Linear equation word problems",
-    domain: "Algebra",
+    skill: "m-equations-from-words",
     art: ga_linword,
     c: [196, 764],
     start: [150, 792],
   },
   ga_lingraph: {
-    name: "Graphs of linear equations",
-    domain: "Algebra",
+    skill: "m-graphs-of-lines",
     art: ga_lingraph,
     c: [396, 386],
     start: [396, 386],
   },
   ga_parper: {
-    name: "Parallel and perpendicular lines",
-    domain: "Algebra",
+    skill: "m-parallel-and-perpendicular-lines",
     art: ga_parper,
     c: [520, 587],
     start: [348, 501],
   },
   ga_linfun: {
-    name: "Linear functions",
-    domain: "Algebra",
+    skill: "m-linear-functions",
     art: ga_linfun,
     c: [408, 600],
     start: [648, 908],
   },
   ga_sys: {
-    name: "Systems of linear equations",
-    domain: "Algebra",
+    skill: "m-solving-systems",
     art: ga_sys,
     c: [646, 404],
     start: [160, 890],
   },
   ga_sysword: {
-    name: "Systems of linear equations word problems",
-    domain: "Algebra",
+    skill: "m-systems-in-context",
     art: ga_sysword,
     c: [540, 236],
     start: [226, 1080],
   },
   ga_ineq: {
-    name: "Linear inequalities",
-    domain: "Algebra",
+    skill: "m-linear-inequalities",
     art: ga_ineq,
     c: [360, 530],
     start: [100, 658],

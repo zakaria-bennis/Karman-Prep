@@ -7,6 +7,7 @@
 // ============================================================
 
 import { FIRST_COHORT, MARCH_PROGRAM, NEXT_PROGRAMS } from "@/lib/marketing/offer";
+import { openPrograms } from "@/lib/reserve/programs";
 
 /** How a cohort seat is paid: $995 at once, or the deposit and three payments. */
 export const COHORT_PAYMENT_OPTIONS = ["full", "installments"] as const;
@@ -17,11 +18,11 @@ const DAY_SECONDS = 24 * 60 * 60;
 /**
  * The first class day (YYYY-MM-DD) of the cohort a seat was reserved in, from the checkout's
  * `programId` (offer.ts). A family that had not settled on an SAT ("undecided"), and a checkout from
- * before the id was kept, pay on the dates of the first cohort that runs.
+ * before the id was kept, pay on the dates of the first cohort still open on the day they paid.
  */
-export function cohortStartDate(programId: string | null | undefined): string {
+export function cohortStartDate(programId: string | null | undefined, paidOn = new Date()): string {
   const program = [MARCH_PROGRAM, ...NEXT_PROGRAMS].find((p) => p.id === programId);
-  return program?.startDate ?? FIRST_COHORT.startDate;
+  return (program ?? openPrograms(paidOn)[0] ?? FIRST_COHORT).startDate;
 }
 
 /**

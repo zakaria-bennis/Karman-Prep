@@ -9,7 +9,7 @@ import "server-only";
  * open work too. The item shape matches the tutor-affiliate session's HomeworkItem (kind,
  * targetId, title, dueOn, status), so the Homework tab can list both side by side.
  *
- * Skill practice is one of the 72 skills the student portal uses (2026-11-29; src/lib/school/
+ * Skill practice is one of the skills the student portal uses (2026-11-29; src/lib/school/
  * skills72.ts): it opens that skill's page in the Library and is done when the student finished a
  * skill set on it after it was assigned. Older rows hold a sub-skill id and read as the one of the
  * 72 the bridge files it under, so they keep working before and after their migration.
@@ -41,7 +41,7 @@ export interface SchoolHomeworkItem {
   classId: string;
   className: string;
   kind: SchoolHomeworkKind;
-  /** One of the 72 skills (an old sub-skill id on rows not yet migrated), a SAT Domain id, or null
+  /** One of the skills (an old sub-skill id on rows not yet migrated), a SAT Domain id, or null
    *  for a full-length test. */
   targetId: string | null;
   title: string;
@@ -96,7 +96,7 @@ export const isFor = (a: Pick<AssignmentRow, "student_user_ids">, userId: string
   !a.student_user_ids || a.student_user_ids.includes(userId);
 
 export interface FinishedPractice {
-  /** The skill (a skill set's scope, one of the 72 or an old sub-skill) or the Domain (Domain quiz)
+  /** The skill (a skill set's scope, one of the skills or an old sub-skill) or the Domain (Domain quiz)
    *  that was finished; "" for a full-length exam. */
   skill_id: string;
   completed_at: string | null;
@@ -157,26 +157,31 @@ export function completionFor(
 
 type Admin = UntypedAdmin;
 
+type SeatClass = { id: string; name: string; archived_at: string | null };
+/** A seat a student holds, with its class. */
+export type SeatRow = { class_id: string; class: SeatClass | SeatClass[] | null };
+export const SEAT_COLUMNS =
+  "class_id, class:school_classes!school_seats_class_id_fkey(id, name, archived_at)";
+
+async function seatsOf(userId: string, supabase: Admin): Promise<SeatRow[]> {
+  const { data, error } = await supabase
+    .from("school_seats")
+    .select(SEAT_COLUMNS)
+    .eq("student_user_id", userId)
+    .is("removed_at", null);
+  if (error) throw error;
+  return (data ?? []) as unknown as SeatRow[];
+}
+
 /** Open and finished school work for one student, soonest due first. */
 export async function listSchoolHomeworkForStudent(
   student: { userId: string; clerkId: string },
-  supabase: Admin = untypedAdmin()
+  supabase: Admin = untypedAdmin(),
+  /** The student's live seats, where the caller has read them. */
+  seats?: readonly SeatRow[]
 ): Promise<SchoolHomeworkItem[]> {
-  const { data: seats, error: seatError } = await supabase
-    .from("school_seats")
-    .select("class_id, class:school_classes!school_seats_class_id_fkey (id, name, archived_at)")
-    .eq("student_user_id", student.userId)
-    .is("removed_at", null);
-  if (seatError) throw seatError;
-  type SeatRow = {
-    class_id: string;
-    class:
-      | { id: string; name: string; archived_at: string | null }
-      | { id: string; name: string; archived_at: string | null }[]
-      | null;
-  };
   const classes = new Map<string, string>();
-  for (const s of (seats ?? []) as SeatRow[]) {
+  for (const s of seats ?? (await seatsOf(student.userId, supabase))) {
     const c = Array.isArray(s.class) ? s.class[0] : s.class;
     if (c && !c.archived_at) classes.set(c.id, c.name);
   }

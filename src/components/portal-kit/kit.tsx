@@ -120,6 +120,7 @@ export function Ring({
           cy="84"
           r="74"
           pathLength={1}
+          data-none={value > 0 ? undefined : ""}
           style={vars({ "--v": clamp(value) })}
         />
       </svg>

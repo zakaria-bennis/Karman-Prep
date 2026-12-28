@@ -2,7 +2,7 @@ import "server-only";
 /*
  * Where a generated variant's answers count: where its real question is filed (founder,
  * 2026-12-02: number variants keep a real question's wording). A variant is never in the sub-skill
- * map, and its 72-skill tag is the skill it was generated for, so on its own id it would credit the
+ * map, and its Library skill tag is the skill it was generated for, so on its own id it would credit the
  * skill's catch-all. Serving files it by its real question (variant-family.ts sourceOf), and so must
  * credit: levels, progress, the Mistake Log and results all ask here.
  *

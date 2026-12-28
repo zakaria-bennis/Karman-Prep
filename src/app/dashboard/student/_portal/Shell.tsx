@@ -23,6 +23,7 @@ import {
 } from "react";
 import "@/components/portal/portal.css";
 import "@/components/portal/portal-lit.css";
+import { EarlyTaps } from "@/components/portal-kit/EarlyTaps";
 import PortalPlace from "@/components/portal/PortalPlace";
 import { portalFontVars } from "@/components/portal/fonts";
 import styles from "./shell.module.css";
@@ -34,7 +35,7 @@ import type { Unread as UnreadPart } from "@/lib/portal/data";
 
 /** The tabs replaced whole when their read failed (Homework says it inside itself: its exam banner stays). */
 const UNREAD_TABS: readonly UnreadPart[] = ["progress", "mistakes", "rewards"];
-import { closeStudy, useStudyTrail } from "./study";
+import { followStudy, useStudyTrail } from "./study";
 import { tabHome } from "./tabHome";
 import { useAskedTask } from "./nextTask";
 import { accountEarly } from "./Heading";
@@ -47,13 +48,16 @@ import { speedCancel, speedEndAfterPaint, speedStart } from "@/lib/analytics/spe
 import { useSettingsEffects } from "./useSettingsEffects";
 import { StudentNav, navForm } from "./StudentNav";
 import type { StudentKey } from "./Progress";
-import { useSkillLink, type Found } from "./skillLink";
+import { namesSkill, withLevel, type Found } from "./skillLink";
+import { settled } from "./folders/left-open";
+import { LIBRARY, PLACE_KEYS, addressOf, placeIn } from "./libraryPlace";
 import type { StatKey } from "./progressStats";
 import { STANDINGS } from "@/lib/play/mastery";
 import type { OpenSkill } from "./SkillPage";
 import { PLANS, menuOf, type Page, type Plan } from "./plans";
 import { DemoSwitches } from "./DemoSwitches";
-import { useEntryAsk } from "./Entry";
+import { bringAhead } from "./bringAhead";
+import { useEntryAsk } from "./entryAsk";
 import { ShellOverlays } from "./ShellOverlays";
 import StartGuide from "./start/StartGuide";
 import Tour from "./tour/Tour";
@@ -113,7 +117,9 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
   const away = tuckedIn(planMenu);
   /* ?page= opens a tab this plan has (the quiz screens send a student back with it) */
   // only a tab this student has: anything else in the address opens their home tab
-  const pageFrom = (raw: string | null): Page => {
+  const pageFrom = (raw: string | null, skillId: string | null): Page => {
+    // a skill's own address: its page is in the Library, whatever else the address says
+    if (namesSkill(skillId)) return "library";
     // Settings is the Account page (older links say ?page=settings)
     const asked = (raw === "settings" ? "account" : raw) as Page | null;
     // a Practice-menu student's tutor homework opens from its link (?page=homework)
@@ -124,16 +130,30 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
     ];
     return asked && has.includes(asked) ? asked : planMenu.home;
   };
-  const [page, setPage] = useState<Page>(() => pageFrom(q.get("page")));
-  const [skill, setSkill] = useState<OpenSkill | null>(null);
-  const [section, setSection] = useState<Section | null>(null);
+  const skills = useSkills();
+  const asked = q.get("page");
+  const askedSkill = q.get("skill");
+  const [page, setPage] = useState<Page>(() => pageFrom(asked, askedSkill));
+  /* the address may name a place in the Library, one skill (?skill=) among them: that is what is drawn first, by the
+     server too (libraryPlace.ts) */
+  const [linked] = useState(() => (page === "library" ? placeIn(q, skills) : LIBRARY));
+  const [opened, setSkill] = useState<OpenSkill | null>(linked.skill);
+  const [section, setSection] = useState<Section | null>(linked.section);
+  // read from the student's skills on every load: a set raises its level while its page is open
+  const skill = useMemo(
+    () =>
+      opened && section
+        ? withLevel({ section, domain: opened.domain, skill: opened }, skills)
+        : opened,
+    [opened, section, skills]
+  );
+  const [folders, setFolders] = useState(linked.folders);
   /* the student's settings: text size and the glass follow them */
   const kept = useSettings();
-  const skills = useSkills();
   useSettingsEffects(kept);
   useGlassTint(kept.glass, real?.rewards.passes);
   const inSkill = page === "library" && skill !== null;
-  const [domain, setDomain] = useState<string | null>(null);
+  const [domain, setDomain] = useState<string | null>(linked.domain);
   const [student, setStudent] = useState<StudentKey>("weeks9");
   /* the number whose own page is open in Progress, if any */
   const [stat, setStat] = useState<StatKey | null>(null);
@@ -149,12 +169,14 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
     [early, folder, plan, cohort, guarantee]
   );
   const shownTrail = trail ?? named?.trail ?? null;
-  const inLib = inSkill ? skill.name : page === "library" && section ? (domain ?? section) : null;
+  const inLib = inSkill
+    ? skill.name
+    : page === "library" && section
+      ? folders
+        ? `${section} skills`
+        : (domain ?? section)
+      : null;
   const study = useStudyTrail(setTrail);
-  /* the flashcards or Word Line belong to the page it was opened on: leaving that page, or
-     picking the other section, closes it (founder, 2026-11-23: Math opened the Reading and Writing
-     time trial left open earlier, with no way out) */
-  useEffect(() => closeStudy(), [page, section]);
   /* where the phone's five are taken, the Mistake Log can also be opened from Progress, and then it
      goes back there */
   const [viaProgress, setViaProgress] = useState(false);
@@ -181,21 +203,18 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
   /* a skill named on Progress or in the Mistake Log opens on its own page in the Library */
   const openSkill = useCallback(
     (found: Found) => {
+      settled(); // the skill left open earlier is not the one to come back to
       dir.current = 1;
       setPage("library");
       setSection(found.section);
+      setFolders(false);
       setDomain(found.domain);
-      // the student's own level, not the stand-in the found skill may carry
-      const mine = skills[found.section]
-        .flatMap((d) => d.skills)
-        .find((k) => k.name === found.skill.name);
-      setSkill({ ...(mine ?? found.skill), domain: found.domain });
+      setSkill(withLevel(found, skills));
       setStat(null);
       window.scrollTo({ top: 0 });
     },
-    [skills, setPage, setSection, setDomain, setSkill, setStat]
+    [skills, setPage, setSection, setFolders, setDomain, setSkill, setStat]
   );
-  useSkillLink(q.get("skill"), openSkill);
 
   // kept in this browser only for the student's own look: never for ?night=, nor while an admin views
   // as the student (the admin's own portal and the website keep the admin's choice)
@@ -205,6 +224,7 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
   // speed: a menu tab is on screen once the browser has painted it
   useEffect(() => speedEndAfterPaint("tab_switch"), [page]);
   useEffect(preloadTabs, []);
+  useEffect(bringAhead, []);
   const go = useCallback(
     (item: Page) => {
       if (item !== page) speedStart("tab_switch");
@@ -217,17 +237,19 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
       // a press on the page already shown clears an aim still left from a tap a moment before
       setAim(item === page ? null : item);
       tabHome(item);
+      settled();
       startTransition(() => {
         setAim(null);
         setPage(item);
         setViaProgress(false);
         setSkill(null);
         setSection(null);
+        setFolders(false);
         setDomain(null);
         setStat(null);
       });
     },
-    [page, setAim, setPage, setViaProgress, setSkill, setSection, setDomain, setStat]
+    [page, setAim, setPage, setViaProgress, setSkill, setSection, setFolders, setDomain, setStat]
   );
 
   /* an ending somewhere in the portal leads on to a task of the day: the home page opens and starts it */
@@ -239,8 +261,14 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
 
   /* Back and forward (founder, 2026-12-20): each tab the student moves to is a step in the browser's
      history (?page=), so Back returns to the tab before, and leaves the portal only from the first.
-     A page change from inside a page (Progress opening the Mistake Log) is a step too. */
-  const asked = q.get("page");
+     A page change from inside a page (Progress opening the Mistake Log) is a step too, and so is each
+     place in the Library (founder, 2026-12-27; libraryPlace.ts). */
+  const here = `page=${page}${page === "library" ? `&${addressOf({ section, folders, domain, skill })}` : ""}`;
+  const said = (url: URL) => {
+    const at = pageFrom(url.searchParams.get("page"), url.searchParams.get("skill"));
+    const place = at === "library" ? placeIn(url.searchParams, skills) : LIBRARY;
+    return { at, place, is: `page=${at}${at === "library" ? `&${addressOf(place)}` : ""}` };
+  };
   const firstPage = useRef(true);
   useEffect(() => {
     if (firstPage.current) {
@@ -248,28 +276,42 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
       return;
     }
     const url = new URL(window.location.href);
-    if (pageFrom(url.searchParams.get("page")) === page) return; // came here by Back or forward
+    const was = said(url);
+    if (was.is === here) return; // came here by Back or forward
+    // the Library's own way back to the place it was opened from is the browser's Back: it adds no step
+    if (page === "library" && was.at === "library" && window.history.state?.kpFrom === here)
+      return window.history.back();
     // what belonged to the page left behind stays behind
-    for (const k of ["page", "folder", "skill", "said", "welcome"]) url.searchParams.delete(k);
-    url.searchParams.set("page", page);
-    window.history.pushState(null, "", url);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs when the page changes, and only then
-  }, [page]);
+    for (const k of ["page", "folder", "said", "welcome", ...PLACE_KEYS])
+      url.searchParams.delete(k);
+    for (const [k, v] of new URLSearchParams(here)) url.searchParams.set(k, v);
+    window.history.pushState({ kpFrom: was.is }, "", url);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs when the place changes, and only then
+  }, [here]);
+  /* the flashcards or Word Line belong to the page it was opened on: a move to any other place closes it (founder,
+     2026-11-23: Math opened the Reading and Writing time trial left open earlier, with no way out). It runs after the
+     move is written in the history above */
+  useEffect(followStudy, [here]);
+  const address = [asked, ...PLACE_KEYS.map((k) => q.get(k))].join(" ");
   useEffect(() => {
-    const back = pageFrom(asked);
-    if (back === page) return;
-    // Back or forward moved the address: show its tab, as a press on it would
-    dir.current = -1;
+    // read from the window: the router's copy of the address can be one step behind
+    const { at, place, is } = said(new URL(window.location.href));
+    if (is === here) return;
+    // Back, forward or a link moved the address: show its tab, as a press on it would, and its place in the Library
+    const deeper = is.startsWith(here) || (at === "library" && place.skill !== null);
+    dir.current = deeper ? 1 : -1;
     startTransition(() => {
-      setPage(back);
+      setPage(at);
       setViaProgress(false);
-      setSkill(null);
-      setSection(null);
-      setDomain(null);
+      setSkill(place.skill);
+      setSection(place.section);
+      setFolders(place.folders);
+      setDomain(place.domain);
       setStat(null);
     });
+    if (deeper) window.scrollTo({ top: 0 });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- follows the address only
-  }, [asked]);
+  }, [address]);
 
   const choosePlan = (next: Plan) => {
     // as go does: plan, bar and page change together once the plan's home has loaded
@@ -300,6 +342,8 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
       setSkill={setSkill}
       section={section}
       setSection={setSection}
+      folders={folders}
+      setFolders={setFolders}
       domain={domain}
       setDomain={setDomain}
       openDomain={openDomain}
@@ -341,6 +385,7 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
         { "--frost-k": frostOf(kept.clear), "--text-k": TEXT_SIZES[kept.textStep] } as CSSProperties
       }
     >
+      <EarlyTaps />
       <PortalPlace />
 
       <StudentNav

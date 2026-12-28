@@ -3,6 +3,7 @@
 // service-role client; nothing here reads keys.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { NoteStatus } from "./schemas";
+import { safeOneLine, safeSitePath } from "./site-path";
 import type { StudioMessage, StudioNote } from "./types";
 
 export const NOTE_COLUMNS =
@@ -47,8 +48,8 @@ export function toNote(r: NoteRow, messages: StudioMessage[], byHelper = false):
     byHelper,
     clientKey: r.client_key ?? null,
     pageKey: r.page_key,
-    pagePath: r.page_path,
-    persona: r.persona,
+    pagePath: safeSitePath(r.page_path),
+    persona: safeOneLine(r.persona),
     viewport: r.viewport,
     kind: r.kind,
     category: r.category,

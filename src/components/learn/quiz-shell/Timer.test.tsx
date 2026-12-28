@@ -40,6 +40,20 @@ describe("Timer", () => {
     expect(onExpire).toHaveBeenCalledTimes(1);
     expect(screen.getByRole("status").textContent).toBe("Time is up");
   });
+  it("expires again after time was given back", () => {
+    // the device's clock was set forward, and the server's clock read again
+    const onExpire = vi.fn();
+    const clock = { kind: "down", baseSeconds: 60 } as const;
+    const { rerender } = render(
+      <Timer clock={clock} startedAtMs={Date.now() - 60_000} onExpire={onExpire} />
+    );
+    expect(onExpire).toHaveBeenCalledTimes(1);
+    rerender(<Timer clock={clock} startedAtMs={Date.now() - 50_000} onExpire={onExpire} />);
+    tick(5);
+    expect(onExpire).toHaveBeenCalledTimes(1);
+    tick(10);
+    expect(onExpire).toHaveBeenCalledTimes(2);
+  });
   it("double time doubles the limit", () => {
     render(
       <Timer

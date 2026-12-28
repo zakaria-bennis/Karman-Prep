@@ -194,7 +194,7 @@ describe("a teacher's class actions refuse other classes", () => {
 });
 
 describe("bad input is refused before any write", () => {
-  it("a skill that is not one of the 72, a missing Domain, a date out of range", async () => {
+  it("a skill that is not on the list, a missing Domain, a date out of range", async () => {
     const base = { classIds: [MINE], dueOn: SOON };
     expect(
       (await actions.assignWork({ ...base, kind: "skill_practice", targetId: "nope" })).ok
@@ -326,6 +326,13 @@ describe("admin actions stay inside the school", () => {
   });
   it("sends an admin to Stripe", async () => {
     await expect(admin.startRenewal()).rejects.toThrow("NEXT_REDIRECT");
+    // unless the school has a renewal running already
+    const { renewalCheckoutUrl } = await import("@/lib/school/billing");
+    vi.mocked(renewalCheckoutUrl).mockResolvedValueOnce(null);
+    expect(await admin.startRenewal()).toEqual({
+      ok: false,
+      message: "Your renewal is already set up. Reload this page to see it.",
+    });
   });
 });
 

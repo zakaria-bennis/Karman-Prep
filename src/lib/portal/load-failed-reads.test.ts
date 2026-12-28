@@ -9,14 +9,22 @@ vi.mock("server-only", () => ({}));
 vi.mock("@/lib/integrations/stripe/client", () => ({ stripe: {} }));
 vi.mock("@/lib/supabase/server", async () => {
   const { memorySupabase } = await import("@/test/memory-supabase");
-  const db = memorySupabase({}).client;
-  return { createAdminClient: () => db };
+  const { from, rpc } = memorySupabase({}).client;
+  const ANSWERS = ["quiz_run_responses", "catalog_practice_sessions"];
+  // a failed read answers with an error, as the database's client does; it never throws
+  const failed: object = new Proxy(
+    {},
+    {
+      get: (_, name) =>
+        name === "then"
+          ? (done: (answer: unknown) => unknown) =>
+              Promise.resolve({ data: null, error: { message: "a page failed" } }).then(done)
+          : () => failed,
+    }
+  );
+  const failing = (table: string) => (ANSWERS.includes(table) ? failed : from(table));
+  return { createAdminClient: () => ({ from: failing, rpc }) };
 });
-vi.mock("@/lib/student/skill-levels-server", async (actual) => ({
-  ...(await actual<typeof import("@/lib/student/skill-levels-server")>()),
-  loadSkillAnswers: () => Promise.reject(new Error("a page failed")),
-  loadRunAnswers: () => Promise.reject(new Error("a page failed")),
-}));
 
 import { loadPortalData } from "./load";
 import { studentPlan } from "@/lib/student/plan-gate";

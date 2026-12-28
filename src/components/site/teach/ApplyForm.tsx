@@ -237,7 +237,7 @@ export default function ApplyForm({
           <span className="k-badge">
             <Icon name="check" className="draw" />
           </span>
-          <h3>Thanks{done.name ? `, ${done.name}` : ""}. Your application is in.</h3>
+          <h3>Thanks{done.name ? `, ${done.name}` : ""}, your application is in</h3>
           <p>{after}</p>
           <p>
             Your reference is <b>{done.reference}</b>. A confirmation is on its way to {done.email}.

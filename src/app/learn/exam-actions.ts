@@ -6,14 +6,13 @@
  * switch that lifts the limits on starting works only for an admin or in development.
  */
 import { examPathSchema } from "@/lib/quiz/signals";
-import { after } from "next/server";
 import { cookies } from "next/headers";
 import { TEST_COOKIE, examAccess, mayTest, userIdOf } from "@/lib/exams/access";
 import { z } from "zod";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { fetchUserRole } from "@/lib/supabase/queries/admin";
 
-import { learnPaceNorms, recalibrateForm } from "@/lib/exams/calibration";
+import { learnLater } from "@/lib/exams/learn-later";
 import {
   ExamError,
   endBreak,
@@ -58,19 +57,6 @@ async function wrap<T>(work: () => Promise<T>): Promise<ExamActionResult<T>> {
   }
 }
 
-/** Learn from this exam's answers after the student has their result (never delays it). */
-function learnLater(form: number, finishedNow: boolean) {
-  if (!finishedNow) return;
-  after(async () => {
-    try {
-      await recalibrateForm(form);
-      await learnPaceNorms();
-    } catch (error) {
-      console.error("[exams] calibration", error instanceof Error ? error.message : error);
-    }
-  });
-}
-
 const formSchema = z.number().int().min(1).max(99);
 const zoneSchema = z.string().max(64).nullable();
 const moduleSchema = z.enum(["rw1", "rw2", "m1", "m2"]);
@@ -109,13 +95,17 @@ export async function actionExamStart(input: {
     const form = formSchema.parse(input.form);
     const zone = zoneSchema.parse(input.timeZone);
     if (zone) await storeTimeZone(id, zone);
-    return startExam({
+    const out = await startExam({
       studentId: id,
       form,
       access: await examAccess(id),
       timeZone: zone,
+      userId: await userIdOf(id),
       now: new Date(),
     });
+    // Start pressed on an exam whose time had run out: this is where it was found to have ended
+    learnLater(form, out.finishedNow);
+    return out.view;
   });
 }
 
@@ -151,6 +141,8 @@ export async function actionExamSubmit(input: {
   sittingId: string;
   module: string;
   answers: unknown;
+  /** The clock on the screen ran out; the student did not press Submit. */
+  timeUp?: boolean;
 }): Promise<ExamActionResult<SittingView>> {
   return wrap(async () => {
     const id = await student();
@@ -160,6 +152,7 @@ export async function actionExamSubmit(input: {
       sittingId: z.string().uuid().parse(input.sittingId),
       module: moduleSchema.parse(input.module),
       answers: answersSchema.parse(input.answers),
+      timeUp: z.boolean().optional().parse(input.timeUp),
       now: new Date(),
     });
     learnLater(out.view.form, out.finishedNow);

@@ -417,7 +417,7 @@ button.row {
   gap: 6px;
 }
 
-/* ---- buttons: the kit's shape (44 tall, corner 22, 16/600). One main action a screen, the rest
+/* ---- buttons: the kit's shape (44 tall, corner 12, 16/600). One main action a screen, the rest
    quiet. The class is doubled because the shell resets every button inside it. ---- */
 .btn.btn {
   display: inline-flex;
@@ -427,7 +427,7 @@ button.row {
   min-height: 44px;
   padding: 0 20px;
   border: 0;
-  border-radius: 22px;
+  border-radius: 12px;
   background: transparent;
   box-shadow: inset 0 0 0 1px var(--lens-edge);
   color: var(--ink);
@@ -499,6 +499,9 @@ button.row {
 .seg {
   display: flex;
   flex-wrap: wrap;
+  /* the strip ends with its last choice, never as an empty bar across the page */
+  width: fit-content;
+  max-width: 100%;
   gap: 4px;
   padding: 4px;
   border-radius: 14px;
@@ -625,6 +628,11 @@ button.row {
 .input::placeholder,
 .textarea::placeholder {
   color: var(--soft);
+}
+
+/* the arrow is the portals' own (portal-kit/select.module.css) */
+.select {
+  composes: select from "../../../components/portal-kit/select.module.css";
 }
 
 .select option {

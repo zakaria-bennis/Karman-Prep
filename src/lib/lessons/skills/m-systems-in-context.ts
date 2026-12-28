@@ -2,12 +2,11 @@ import type { Lesson } from "../types";
 
 const lesson: Lesson = {
   id: "m-systems-in-context",
-  spot: "Two unknown amounts and two facts, such as a total count and a total cost. Or the words no solution, infinitely many solutions, or for what value of $k$.",
+  spot: "A story with two unknown amounts and two facts, such as a total count and a total cost.",
   rules: [
     "Count: $x + y = \\text{total}$",
     "Value: $ax + by = \\text{total value}$",
-    "No solution: $x$ and $y$ parts match, numbers differ",
-    "Infinitely many: everything matches",
+    "3 times as many $x$ as $y$: $x = 3y$",
   ],
   figure: {
     kind: "plane",
@@ -27,7 +26,6 @@ const lesson: Lesson = {
       "Name each unknown with a letter, and write down what it stands for.",
       "Turn each fact into an equation: one for the count, one for the value.",
       "Solve by substitution or elimination, then answer for the group asked about.",
-      "Asked about no solution or infinitely many? Line the equations up and compare their parts instead of solving.",
     ],
   },
   tries: [
@@ -44,15 +42,25 @@ const lesson: Lesson = {
       },
     },
     {
-      text: "For what value of $k$ does the system $2x + ky = 5$ and $4x + 6y = 9$ have no solution?",
-      choices: ["$6$", "$12$", "$3$", "$1.5$"],
+      text: "A parking lot holds only cars and motorcycles. There are 62 vehicles in the lot, and together they have 220 wheels. Each car has 4 wheels and each motorcycle has 2. If $c$ is the number of cars and $m$ is the number of motorcycles, which system represents this situation?",
+      choices: [
+        "$c + m = 62$ and $2c + 4m = 220$",
+        "$c + m = 220$ and $4c + 2m = 62$",
+        "$c + m = 62$ and $4c + 2m = 220$",
+        "$c + m = 62$ and $6(c + m) = 220$",
+      ],
       right: 2,
-      why: "No solution means the $x$ and $y$ parts match while the right sides differ. Halve the second equation so its $x$ term is $2x$: $2x + 3y = 4.5$. So $k = 3$, and 5 and 4.5 differ. 6 skips the halving.",
+      why: "One equation counts vehicles: $c + m = 62$. One counts wheels: $4c + 2m = 220$, because each car brings 4 and each motorcycle brings 2. $2c + 4m$ is the **Mixed-up letters** trap. $c + m = 220$ puts the wheels with the vehicles, the **Count and value mixed** trap. $6(c + m)$ gives every vehicle 6 wheels.",
       twin: {
-        text: "For what value of $k$ does the system $kx + 5y = 4$ and $9x + 15y = 6$ have no solution?",
-        choices: ["$3$", "$9$", "$27$", "$1$"],
+        text: "A school bought rulers for 2 dollars each and calculators for 15 dollars each. The school bought 36 items for a total of 189 dollars. If $r$ is the number of rulers and $k$ is the number of calculators, which system represents this situation?",
+        choices: [
+          "$r + k = 36$ and $2r + 15k = 189$",
+          "$r + k = 36$ and $15r + 2k = 189$",
+          "$r + k = 189$ and $2r + 15k = 36$",
+          "$r + k = 36$ and $17(r + k) = 189$",
+        ],
         right: 0,
-        why: "No solution means the $x$ and $y$ parts match while the right sides differ. Divide the second equation by 3 so its $y$ term is $5y$: $3x + 5y = 2$. So $k = 3$, and 4 and 2 differ. 9 skips the dividing.",
+        why: "One equation counts items: $r + k = 36$. One counts dollars: $2r + 15k = 189$, each price times its own item. $15r + 2k$ is the **Mixed-up letters** trap. $r + k = 189$ puts the dollars with the items, the **Count and value mixed** trap. $17(r + k)$ charges both prices for every item.",
       },
     },
   ],
@@ -66,8 +74,8 @@ const lesson: Lesson = {
       text: "Prices and point values go only in the value equation. The count equation adds the items: $x + y = 80$, never $6x + 9y = 80$.",
     },
     {
-      name: "Matching the numbers too",
-      text: "For no solution, the $x$ and $y$ parts match but the numbers on the right must differ. If the numbers match too, it is the same line, with infinitely many solutions.",
+      name: "Times on wrong side",
+      text: "There are 3 times as many adults as children: $a = 3c$, not $c = 3a$. Test with 10 children. There should be 30 adults.",
     },
   ],
   tip: {
@@ -79,14 +87,19 @@ const lesson: Lesson = {
       "Click the crossing and read the letter the question asks about.",
     ],
     type: ["x+y=80", "6x+9y=570"],
-    note: "The crossing is $(50, 30)$, so 50 tacos. For no solution or infinitely many, comparing the equations by hand is faster and safer than the graph.",
+    note: "The crossing is $(50, 30)$, so 50 tacos. When the question only asks which system fits the story, there is nothing to graph: match each number to its own item.",
   },
   quiz: [
     {
-      text: "For what value of $k$ does the system $2x - 5y = 4$ and $kx - 15y = 9$ have no solution?",
-      choices: ["$2$", "$3$", "$6$", "$12$"],
+      text: "A shelter has 52 cats and dogs. There are 3 times as many cats as dogs. If $c$ is the number of cats and $d$ is the number of dogs, which system represents this situation?",
+      choices: [
+        "$c + d = 52$ and $d = 3c$",
+        "$c + d = 52$ and $c = d + 3$",
+        "$c + d = 52$ and $c = 3d$",
+        "$3c + d = 52$ and $c = d$",
+      ],
       right: 2,
-      why: "No solution means the $x$ and $y$ parts match while the numbers differ. To turn $-5y$ into $-15y$, triple the first equation: $6x - 15y = 12$. So $k = 6$, and the numbers 12 and 9 differ, so the lines are parallel. 2 matches the first equation before scaling it. 3 is the scale factor, not $k$. 12 is the tripled number on the right, not the $x$ coefficient.",
+      why: "The count is $c + d = 52$. Three times as many cats as dogs means the number of dogs times 3 is the number of cats: $c = 3d$. That gives 13 dogs and 39 cats. $d = 3c$ is the **Times on wrong side** trap: it gives 3 times as many dogs. $c = d + 3$ means 3 more cats, not 3 times as many. $c = d$ makes the two groups equal.",
       subject: "math",
     },
     {
@@ -102,7 +115,7 @@ const lesson: Lesson = {
       subject: "math",
     },
     {
-      text: "A team made 30 shots worth 70 points, some worth 2 points and some worth 3 points. Lena writes $x + y = 30$ and $2x + 3y = 70$, finds $x = 20$ and $y = 10$, and says the team made 20 three-point shots. Why is she wrong?",
+      text: "A team made 30 shots worth 70 points, some worth 2 points and some worth 3 points. Lena lets $x$ count the 2-point shots and $y$ the 3-point shots. She writes $x + y = 30$ and $2x + 3y = 70$, finds $x = 20$ and $y = 10$, and says the team made 20 three-point shots. Why is she wrong?",
       choices: [
         "Her points equation should be $3x + 2y = 70$.",
         "In her equations, $x$ counts 2-point shots, so the answer is $y = 10$.",
@@ -110,19 +123,14 @@ const lesson: Lesson = {
         "The system has no solution, so no count works.",
       ],
       right: 1,
-      why: "Check what each letter stands for. In $2x + 3y = 70$, $x$ is multiplied by 2, so $x$ counts 2-point shots and $y$ counts 3-point shots. She solved correctly but answered with the wrong group, the mixed-up letters trap. Her points equation is fine for her letters. Putting point values in the count equation is the count and value mixed trap. The lines do cross, at $(20, 10)$.",
+      why: "Check what each letter stands for: $x$ counts 2-point shots and $y$ counts 3-point shots. She solved correctly but answered with the wrong group, the mixed-up letters trap. Her points equation is fine for her letters. Putting point values in the count equation is the count and value mixed trap. The lines do cross, at $(20, 10)$.",
       subject: "math",
     },
     {
-      text: "Which system has infinitely many solutions?",
-      choices: [
-        "$x + 2y = 6$ and $3x + 6y = 18$",
-        "$x + 2y = 6$ and $3x + 6y = 12$",
-        "$x + 2y = 6$ and $2x + y = 6$",
-        "$x + 2y = 6$ and $x - 2y = 6$",
-      ],
+      text: "A florist sold 30 flowers for 96 dollars in all. Roses cost 4 dollars each and tulips cost 2.50 dollars each. How many roses did the florist sell?",
+      choices: ["$14$", "$15$", "$16$", "$24$"],
       right: 0,
-      why: "Line the equations up and compare. Tripling $x + 2y = 6$ gives $3x + 6y = 18$, exactly the second equation, so both are the same line and every point on it works. $3x + 6y = 12$ matches the $x$ and $y$ parts but not the number, so those lines are parallel with no solution. $2x + y = 6$ and $x - 2y = 6$ each have a slope different from the first line, so each of those systems has exactly one solution.",
+      why: "Let $r$ be roses and $t$ tulips: $r + t = 30$ and $4r + 2.5t = 96$. Subtract 2.5 times the first: $1.5r = 96 - 75 = 21$, so $r = 14$ and $t = 16$. The tempting 16 is the number of tulips, the mixed-up letters trap. 24 divides 96 by 4, as if every flower were a rose. 15 splits the 30 flowers evenly, but that would bring in 97.50 dollars.",
       subject: "math",
     },
     {

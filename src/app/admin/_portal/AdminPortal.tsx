@@ -9,11 +9,20 @@ import { useHoverRail } from "@/components/portal-kit/useHoverRail";
 import { AnimatePresence, animate, motion, useMotionValue, useTransform } from "framer-motion";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 import "@/components/portal/portal.css";
 import "@/components/portal/portal-lit.css";
 import PortalPlace from "@/components/portal/PortalPlace";
 import { portalFontVars } from "@/components/portal/fonts";
+import { SkySwitch } from "@/components/shared/SkySwitch";
 import shell from "@/app/dashboard/student/_portal/shell.module.css";
 import { OPEN, POP, SLIDE, STILL } from "@/app/dashboard/student/_portal/shellMotion";
 import { useKeptMode, useRailNow } from "@/app/dashboard/student/_portal/useShellEffects";
@@ -23,7 +32,16 @@ import { useStill } from "@/lib/painting/useStill";
 import { cellCss, formsFor, lensAt, type NavForm } from "@/components/portal-kit/navForms";
 // the kit before anything that loads the admin styles, so they come after its glass and tokens
 import { glass, kitRoot } from "@/components/portal-kit/kit";
-import { ADMIN_MENU, PHONE_BAR, isOldTool, placeOf, titleOf, type AdminPlace } from "./nav";
+import {
+  ADMIN_MENU,
+  PHONE_BAR,
+  isOldTool,
+  placeOf,
+  titleOf,
+  wayBack,
+  type AdminPlace,
+} from "./nav";
+import { PageBar } from "@/components/portal-kit/PageBar";
 import { AdminIcon } from "./icons";
 import CommandBar from "./CommandBar";
 import ui from "./admin.module.css";
@@ -48,6 +66,7 @@ export default function AdminPortal({
   const still = useStill();
   const here = placeOf(pathname);
   const title = titleOf(pathname);
+  const up = wayBack(pathname);
   // light or dark: the one choice this browser keeps for every screen (useKeptMode)
   const [dark, chooseDark] = useKeptMode();
   // null until the screen is known: both menus are drawn meanwhile and CSS shows one (navForms.ts)
@@ -107,7 +126,12 @@ export default function AdminPortal({
     [rail, cellW, still, x, y, w]
   );
   useLayoutEffect(() => {
-    if (railNow !== null) send(at); // never slid from the rail's place to the bar's
+    if (railNow === null) return;
+    const put = () => send(at); // never slid from the rail's place to the bar's
+    put();
+    // a shorter or taller window moves the rail's rows
+    window.addEventListener("resize", put);
+    return () => window.removeEventListener("resize", put);
   }, [at, send, railNow]);
 
   /* Cmd K (or Ctrl K) opens the command bar from anywhere; Escape closes what is open */
@@ -153,9 +177,11 @@ export default function AdminPortal({
       data-admin-root=""
     >
       <KeptModeScript />
+      {/* no EarlyTaps here: the menu is links, and most of the rest approves, sends or refunds at once */}
       <PortalPlace />
       <motion.nav
-        className={shell.nav}
+        className={`${shell.nav} ${fr.rail}`}
+        style={{ "--rows": ADMIN_MENU.length } as CSSProperties}
         aria-label="Admin"
         {...hoverRail.navProps}
         transition={still ? STILL : OPEN}
@@ -321,9 +347,18 @@ export default function AdminPortal({
 
       <main className={`${shell.main} ${fr.main}`}>
         <div className={fr.top}>
-          <h1 className={shell.title} key={title}>
-            {title}
-          </h1>
+          {up ? (
+            // a tool says its own name on the page, so its bar says only where it leads
+            <PageBar
+              from={up.label}
+              href={up.href}
+              name={isOldTool(pathname) ? undefined : up.name}
+            />
+          ) : (
+            <h1 className={shell.title} key={title}>
+              {title}
+            </h1>
+          )}
           <button
             type="button"
             className={fr.find}
@@ -360,13 +395,9 @@ export default function AdminPortal({
 
 function Modes({ dark, choose }: { dark: boolean; choose: (dark: boolean) => void }) {
   return (
-    <div className={shell.look} role="group" aria-label="Day or night">
-      <button type="button" aria-pressed={!dark} onClick={() => choose(false)}>
-        Day
-      </button>
-      <button type="button" aria-pressed={dark} onClick={() => choose(true)}>
-        Night
-      </button>
+    <div className={shell.look}>
+      <span aria-hidden="true">{dark ? "Dark" : "Light"}</span>
+      <SkySwitch dark={dark} onDark={choose} />
     </div>
   );
 }

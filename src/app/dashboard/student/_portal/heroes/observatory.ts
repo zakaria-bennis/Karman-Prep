@@ -6,6 +6,7 @@
 // constellations, and signs written in light rise out of the open dome, as letters do from the book, and turn to stars.
 import { gsap } from "gsap";
 import * as THREE from "three";
+import { lightPicture } from "./lightPicture";
 import type { Stage } from "./stage";
 
 /** The pictures' size here, and places on them: from the left and from the top, 0 to 1. */
@@ -77,8 +78,8 @@ export interface Observatory {
   leave(station: THREE.Group): { tl: gsap.core.Timeline; focus: THREE.Vector2 };
 }
 
-const VERT = `varying vec2 vUv, vW;
-  void main() { vUv = uv; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xy; gl_Position = projectionMatrix * viewMatrix * w; }`;
+const VERT = `varying vec2 vUv; varying vec3 vW;
+  void main() { vUv = uv; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
 
 export function buildObservatory(stage: Stage, clip: THREE.Plane): Observatory {
   const root = new THREE.Group();
@@ -101,9 +102,9 @@ export function buildObservatory(stage: Stage, clip: THREE.Plane): Observatory {
       transparent: true,
       depthWrite: false,
       vertexShader: VERT,
-      fragmentShader: `uniform sampler2D uMoon, uLamp; uniform float uTime, uLit, uShown; uniform vec4 uClip; varying vec2 vUv, vW;
+      fragmentShader: `uniform sampler2D uMoon, uLamp; uniform float uTime, uLit, uShown; uniform vec4 uClip; varying vec2 vUv; varying vec3 vW;
         void main() {
-          if (dot(uClip.xy, vW) + uClip.w < 0.) discard;
+          if (dot(uClip.xyz, vW) + uClip.w < 0.) discard;
           float down = (1. - vUv.y) * ${(WATER + below).toFixed(4)}, deep = down - ${WATER.toFixed(4)};
           vec2 at = vec2(vUv.x, down);
           float kept = 1.;
@@ -130,18 +131,13 @@ export function buildObservatory(stage: Stage, clip: THREE.Plane): Observatory {
   building.renderOrder = 1;
   root.add(building);
 
-  const loader = new THREE.TextureLoader();
   let wanted = true;
   const pictures = ["moon", "lamp"].map((name) =>
-    loader.loadAsync(`/library/observatory-${name}.webp`)
+    lightPicture(`/library/observatory-${name}.webp`, 4)
   );
   void Promise.all(pictures).then(
     ([moon, lamp]) => {
       if (!wanted) return [moon, lamp].forEach((t) => t.dispose());
-      [moon, lamp].forEach((t) => {
-        t.colorSpace = THREE.NoColorSpace;
-        t.anisotropy = 4;
-      });
       uniforms.uMoon.value = moon;
       uniforms.uLamp.value = lamp;
       building.visible = true;
@@ -172,12 +168,12 @@ export function buildObservatory(stage: Stage, clip: THREE.Plane): Observatory {
       depthWrite: false,
       blending: THREE.AdditiveBlending,
       vertexShader: VERT,
-      fragmentShader: `uniform vec4 uClip; uniform float uShown, uBright, uTime; varying vec2 vUv, vW;
+      fragmentShader: `uniform vec4 uClip; uniform float uShown, uBright, uTime; varying vec2 vUv; varying vec3 vW;
         float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
         /* dust, drifting up through the light */
         float motes(vec2 p) { vec2 i = floor(p), f = fract(p) - .5; float h = hash(i);
           return step(.82, h) * smoothstep(.2, .0, length(f - (vec2(hash(i + 3.), hash(i + 7.)) - .5) * .5)) * (.5 + .5 * sin(uTime * (1. + h * 2.) + h * 90.)); }
-        void main() { if (dot(uClip.xy, vW) + uClip.w < 0.) discard;
+        void main() { if (dot(uClip.xyz, vW) + uClip.w < 0.) discard;
           float off = abs(vUv.x - .5) * 2., w = .17 + .3 * vUv.y;
           float a = exp(-pow(off / w, 2.) * 2.4) * .3 + exp(-pow(off / (w * .28), 2.)) * .16;
           a += exp(-pow(off / w, 2.) * 3.) * motes(vec2(vUv.x * 14. + sin(uTime * .3 + vUv.y * 9.) * .3, vUv.y * 78. - uTime * .55)) * .5;
@@ -219,7 +215,7 @@ export function buildObservatory(stage: Stage, clip: THREE.Plane): Observatory {
   stage.onFrame((t, dt) => {
     risen += dt * rush.v;
     uniforms.uTime.value = t;
-    uniforms.uClip.value.set(clip.normal.x, clip.normal.y, 0, clip.constant);
+    uniforms.uClip.value.set(clip.normal.x, clip.normal.y, clip.normal.z, clip.constant);
     beam.rotation.z = 0.26 + Math.sin(t * 0.12) * 0.035;
     signs.forEach(({ sign: s, star: far, phase, seed }) => {
       const p = (phase + risen * 0.05) % 1;

@@ -15,6 +15,8 @@ import {
   rescheduleBookingBodySchema,
 } from "./schemas";
 
+const ID = "33333333-3333-4333-8333-333333333333";
+
 describe("createBookingBodySchema", () => {
   const valid = {
     eventTypeId: 1234,
@@ -68,13 +70,13 @@ describe("createBookingBodySchema", () => {
 
 describe("cancelBookingBodySchema", () => {
   it("accepts a minimal request (bookingId only)", () => {
-    expect(cancelBookingBodySchema.safeParse({ bookingId: "booking-1" }).success).toBe(true);
+    expect(cancelBookingBodySchema.safeParse({ bookingId: ID }).success).toBe(true);
   });
 
   it("accepts a request with a reason", () => {
     expect(
       cancelBookingBodySchema.safeParse({
-        bookingId: "booking-1",
+        bookingId: ID,
         reason: "conflict",
       }).success
     ).toBe(true);
@@ -84,6 +86,16 @@ describe("cancelBookingBodySchema", () => {
     expect(cancelBookingBodySchema.safeParse({ bookingId: "" }).success).toBe(false);
   });
 
+  it("rejects an id that is not a booking's, and a reason with no end", () => {
+    expect(cancelBookingBodySchema.safeParse({ bookingId: "booking-1" }).success).toBe(false);
+    const long = { bookingId: ID, reason: "x".repeat(501) };
+    expect(cancelBookingBodySchema.safeParse(long).success).toBe(false);
+    expect(
+      rescheduleBookingBodySchema.safeParse({ ...long, newStart: "2026-06-02T16:00:00.000Z" })
+        .success
+    ).toBe(false);
+  });
+
   it("rejects missing bookingId", () => {
     expect(cancelBookingBodySchema.safeParse({}).success).toBe(false);
   });
@@ -91,7 +103,7 @@ describe("cancelBookingBodySchema", () => {
 
 describe("rescheduleBookingBodySchema", () => {
   const valid = {
-    bookingId: "booking-1",
+    bookingId: ID,
     newStart: "2026-06-02T16:00:00.000Z",
   };
 
@@ -122,6 +134,6 @@ describe("rescheduleBookingBodySchema", () => {
   });
 
   it("rejects missing newStart", () => {
-    expect(rescheduleBookingBodySchema.safeParse({ bookingId: "booking-1" }).success).toBe(false);
+    expect(rescheduleBookingBodySchema.safeParse({ bookingId: ID }).success).toBe(false);
   });
 });

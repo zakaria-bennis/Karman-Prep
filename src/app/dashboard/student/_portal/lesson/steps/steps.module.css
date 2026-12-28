@@ -194,7 +194,7 @@
 
 .ghost {
   position: absolute;
-  color: var(--gold);
+  color: var(--key);
   font-weight: 700;
 }
 
@@ -255,6 +255,16 @@
 
 .sentence[data-done] .piece:not([data-state]) {
   background: none;
+}
+
+/* found: the pieces are a sentence again, with one space between them */
+.sentence[data-done][data-tap="pieces"] .piece:not([data-state]) {
+  margin: 0;
+  padding-inline: 0;
+}
+
+.sentence[data-done][data-tap="pieces"] .piece[data-state] {
+  margin: 0 -0.16em;
 }
 
 @media (hover: hover) and (pointer: fine) {

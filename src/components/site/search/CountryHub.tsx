@@ -1,8 +1,8 @@
-// The list of country pages (/sat-prep), and what is the same in all of them. Words:
+// The country pages, on a globe and in a list (/sat-prep), and what is the same in all of them. Words:
 // lib/marketing/search/countries/words.ts.
-import { Arrow } from "@/components/site/parts";
 import { COUNTRIES, pathOf } from "@/lib/marketing/search/countries";
 import { HUB as W, WORDS } from "@/lib/marketing/search/countries/words";
+import CountryGlobe from "./CountryGlobe";
 import { Answers, Opening, Part, TestButton } from "./pieces";
 
 export default function CountryHub() {
@@ -10,21 +10,17 @@ export default function CountryHub() {
   return (
     <>
       <Opening>
-        <h1>{W.headline}</h1>
-        <p className="sp-lede">{W.lede}</p>
-        <ul className="spw-list">
-          {COUNTRIES.map((c) => (
-            <li key={c.slug}>
-              <a className="sp-glass" href={pathOf(c)}>
-                <b>
-                  {c.name}
-                  <Arrow />
-                </b>
-                <span>{c.door}</span>
-              </a>
-            </li>
-          ))}
-        </ul>
+        <CountryGlobe
+          doors={COUNTRIES.map((c) => ({
+            slug: c.slug,
+            name: c.name,
+            text: c.door,
+            href: pathOf(c),
+          }))}
+        >
+          <h1>{W.headline}</h1>
+          <p className="sp-lede">{W.lede}</p>
+        </CountryGlobe>
       </Opening>
 
       <Part id="spw-same">

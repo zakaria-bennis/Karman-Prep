@@ -3,21 +3,28 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 vi.mock("server-only", () => ({}));
-vi.mock("@/lib/exams/store", () => ({ paceNorms: async () => new Map() }));
+vi.mock("@/lib/exams/store", () => ({ keptPaceNorms: async () => new Map() }));
 vi.mock("@/lib/play/server/pool72", () => ({
   skills72Of: async (asked: { questionId: string }[]) =>
     new Map(asked.map((a) => [a.questionId, { id: a.questionId.split("|")[0] }])),
 }));
-import { loadPlanAnswers } from "./answers";
-import { loadStudyPlan } from "./store";
+import { loadPlanAnswers, type ExamRow, type QuizRow } from "./answers";
+import { loadStudyPlan, planSince, type PlanReads } from "./store";
 
 type Rows = Record<string, unknown[]>;
 let rows: Rows;
+/** An answer comes with its question. */
+type Asked = { question_id?: string };
+const withQuestion = (row: Asked) => {
+  const asked = (rows.quiz_questions ?? []) as { id: string }[];
+  const quiz_questions = asked.find((q) => q.id === row.question_id);
+  return quiz_questions ? { ...row, quiz_questions } : row;
+};
 let writes: { table: string; how: string; value: Record<string, unknown> }[];
 /** Answers every query with the table's rows, and keeps what is written. */
 const db = {
   from(table: string) {
-    const data = rows[table] ?? [];
+    const data = (rows[table] ?? []).map((row) => ({ ...withQuestion(row as Asked) }));
     let written: unknown[] | null = null;
     const q: Record<string, unknown> = {
       maybeSingle: async () => ({ data: data[0] ?? null, error: null }),
@@ -51,7 +58,11 @@ const quiz = (n: number, over: Record<string, unknown> = {}) => ({
   answered_at: `2026-12-2${n}T18:00:00Z`,
   ...over,
 });
-const load = (own = true, over: Partial<Parameters<typeof loadStudyPlan>[1]> = {}) =>
+const load = (
+  own = true,
+  over: Partial<Parameters<typeof loadStudyPlan>[1]> = {},
+  guarantee: PlanReads["guarantee"] = null
+) =>
   loadStudyPlan(
     db,
     {
@@ -66,6 +77,20 @@ const load = (own = true, over: Partial<Parameters<typeof loadStudyPlan>[1]> = {
       prefs: { studyPlan: { hours: 5, days: [1, 2, 3, 4, 6] } },
       done: { dailyDone: false, challengeDone: false },
       ...over,
+    },
+    {
+      account: Promise.resolve({
+        goal_sat_score: null,
+        study_plans: rows.study_plans?.[0] ?? null,
+        study_plan_days: rows.study_plan_days ?? [],
+        student_notes: [],
+      } as Awaited<PlanReads["account"]>),
+      runs: Promise.resolve([]),
+      answers: loadPlanAnswers(db, "c", planSince(NOW), {
+        quiz: Promise.resolve((rows.quiz_run_responses ?? []) as QuizRow[]),
+        exam: Promise.resolve((rows.exam_responses ?? []) as ExamRow[]),
+      }),
+      guarantee,
     },
     NOW
   );
@@ -165,6 +190,36 @@ describe("the answers", () => {
   });
 });
 
+describe("more exam answers than are looked at", () => {
+  it("leave out the oldest exams, never the newest one's last module", async () => {
+    const modules = ["m1", "m2", "rw1", "rw2"];
+    // twelve exams of 90 answers, an exam a day
+    const exam = Array.from({ length: 12 }, (_, d) =>
+      modules.flatMap((module) =>
+        Array.from({ length: module.startsWith("m") ? 20 : 25 }, (_, position) => ({
+          sitting_id: `s${d}`,
+          module,
+          position,
+          answer: "A",
+          path: null,
+          question_id: `${module.startsWith("m") ? "m-circles" : "rw-main-idea"}|1`,
+          is_correct: true,
+          seconds: 50,
+          exam_sittings: { completed_at: `2026-12-${String(10 + d)}T18:00:00Z` },
+        }))
+      )
+    ).flat();
+    const { answers } = await loadPlanAnswers(db, "c", "2026-11-01", {
+      quiz: Promise.resolve([]),
+      exam: Promise.resolve(exam as unknown as ExamRow[]),
+    });
+    const held = (id: string) => answers.filter((a) => a.sitting?.id === id).length;
+    expect(answers).toHaveLength(1000);
+    for (const d of [11, 10, 5, 1]) expect(held(`s${d}:rw2`)).toBe(25);
+    expect(held("s0:rw2")).toBe(0);
+  });
+});
+
 describe("the plan on the account", () => {
   it("builds today once, keeps it with the week's focus, and shows both", async () => {
     const plan = await load();
@@ -234,5 +289,64 @@ describe("the plan on the account", () => {
     expect(after.map((w) => `${w.task!.type}:${w.task!.skillId}`)).not.toContain(
       `${type}:${skillId}`
     );
+  });
+});
+
+describe("the exam on the plan", () => {
+  const sat = (form: number) => ({
+    completed_at: "2026-12-20T18:00:00Z",
+    form,
+    total: 1200,
+    reinforce: [],
+  });
+
+  it("is the first one not taken yet, not a count of the exams taken", async () => {
+    expect((await load()).plan?.examForm).toBe(99);
+    expect((await load(true, { exams: [sat(99)] })).plan?.examForm).toBe(11);
+    expect((await load(true, { exams: [sat(99), sat(11)] })).plan?.examForm).toBe(15);
+  });
+
+  it("is not named when the plan could not be loaded", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const plan = await loadStudyPlan(
+      db,
+      {
+        userId: "u",
+        clerkId: "c",
+        own: true,
+        free: false,
+        satDate: null,
+        levels: {},
+        scores: [],
+        exams: [sat(99)],
+        prefs: null,
+        done: { dailyDone: false, challengeDone: false },
+      },
+      {
+        account: Promise.reject(new Error("down")),
+        runs: Promise.resolve([]),
+        answers: Promise.resolve({} as Awaited<PlanReads["answers"]>),
+      },
+      NOW
+    );
+    expect(plan.failed).toBe(true);
+    expect(plan.plan).toMatchObject({ examDue: null, examForm: null });
+  });
+
+  it("paces the exams for a student working toward the Pro guarantee, and no one else", async () => {
+    const view = (phase: string) =>
+      Promise.resolve({
+        standing: {
+          phase,
+          startDay: "2026-12-01",
+          lastDay: "2027-02-28",
+          items: [{ key: "exams", count: 1, of: 10, done: false }],
+        },
+      } as unknown as Awaited<NonNullable<PlanReads["guarantee"]>>);
+    const taken = { exams: [{ ...sat(99), completed_at: "2026-12-26T18:00:00Z" }] };
+    // every second Saturday for anyone; the next one while ten are needed by February 28
+    expect((await load(true, taken)).plan?.examDue).toBe("2027-01-09");
+    expect((await load(true, taken, view("working"))).plan?.examDue).toBe("2027-01-02");
+    expect((await load(true, taken, view("lapsed"))).plan?.examDue).toBe("2027-01-09");
   });
 });

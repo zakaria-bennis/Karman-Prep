@@ -85,6 +85,38 @@ const parts: Part[] = [
       },
     ],
   },
+  {
+    id: "rw-evidence-from-research-explain",
+    title: "When the finding has to explain a surprise",
+    steps: [
+      {
+        do: "tap",
+        say: "Some questions ask which finding would **explain** a surprising result.",
+        ask: "Tap the surprise.",
+        text: "A lake was closed to fishing for ten years. / Scientists expected the number of trout to grow. / {At the end of the ten years, the lake held fewer trout than before.}",
+        no: "Which line goes against what the scientists expected?",
+        why: "No fishing, and still fewer trout. The right finding has to explain how both can be true.",
+      },
+      {
+        do: "choose",
+        say: "Read each finding, then ask: is the result **still surprising**?",
+        text: "A lake was closed to fishing for ten years, but at the end the lake held fewer trout than before.",
+        ask: "Which finding would explain the result?",
+        options: [
+          "Trout in the lake can live for more than ten years.",
+          "Other lakes in the region stayed open to fishing.",
+          "A larger fish that eats trout spread through the lake in those years.",
+        ],
+        right: 2,
+        no: [
+          "Long lives would leave more trout in the lake, so the result is even more surprising.",
+          "What happened in other lakes does not explain the loss in this one.",
+          null,
+        ],
+        why: "The trout were safe from people, but not from the larger fish. Nothing is surprising now.",
+      },
+    ],
+  },
 ];
 
 export default parts;

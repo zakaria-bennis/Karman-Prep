@@ -1,7 +1,7 @@
 "use server";
 
 /*
- * Saving or giving up a spot in a workshop or office hours (student Calendar).
+ * Saving or giving up a spot in a workshop.
  * The plan is checked on the server; admins previewing a student can't save spots for them.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -17,7 +17,7 @@ export type SpotResult = { ok: true; saved: boolean } | { ok: false; message: st
 
 export async function actionSetEventSpot(raw: unknown): Promise<SpotResult> {
   const parsed = spotInput.safeParse(raw);
-  if (!parsed.success) return { ok: false, message: "That event couldn’t be found." };
+  if (!parsed.success) return { ok: false, message: "That workshop couldn’t be found." };
   const { eventId, save } = parsed.data;
 
   const ctx = await loadStudentContext();
@@ -34,13 +34,14 @@ export async function actionSetEventSpot(raw: unknown): Promise<SpotResult> {
     .from("live_events")
     .select("id, ends_at, cancelled_at")
     .eq("id", eventId)
+    .eq("kind", "workshop")
     .maybeSingle();
   const row = event as {
     id: string;
     ends_at: string;
     cancelled_at: string | null;
   } | null;
-  if (error || !row) return { ok: false, message: "That event couldn’t be found." };
+  if (error || !row) return { ok: false, message: "That workshop couldn’t be found." };
   if (row.cancelled_at || Date.parse(row.ends_at) < Date.now()) {
     return { ok: false, message: "This one has ended or was called off." };
   }

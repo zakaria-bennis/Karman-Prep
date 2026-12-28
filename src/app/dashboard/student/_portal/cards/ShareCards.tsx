@@ -25,10 +25,10 @@ const load = (src: string) =>
 
 /** A card drawn large by the 3D engine; its own smaller picture where that cannot be. */
 async function drawn(engine: Promise<CardEngine> | null, sheet: HTMLCanvasElement, skill: Skill) {
-  const id = cardId(skill.name) ?? "";
+  const id = cardId(skill.name);
   try {
     const cards = await engine;
-    if (!cards || !(await cards.want(id, skill.level, true, true))) throw new Error("no 3D");
+    if (!id || !cards || !(await cards.want(id, skill.level, true, true))) throw new Error("no 3D");
     const out = document.createElement("canvas");
     out.width = 620;
     out.height = 868;

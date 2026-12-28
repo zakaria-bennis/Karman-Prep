@@ -357,8 +357,8 @@ export const workshopOff = (p: {
     `${p.title} won't happen on ${p.day}. Sorry for the change of plans.`,
     p.next
       ? `The next workshop is ${p.next}. Your spot isn't moved for you, so save one if you can make it.`
-      : "When there's a new date, it'll be on your Schedule.",
-    { button: "Open my schedule", href: p.url },
+      : "When there's a new date, it'll be in your Library.",
+    { button: "Open my Library", href: p.url },
   ],
 });
 
@@ -515,4 +515,32 @@ export const planEnded = (p: { first: string | null; plan: string; url: string }
     { button: "See what's free", href: p.url },
   ],
   foot: "Something we should have done better? Reply and tell us. A person reads it.",
+});
+
+/** The answer to a Pro guarantee claim. `gives` is what it brings, in one sentence. */
+export const claimApproved = (p: { first: string | null; gives: string; url: string }): Mail => ({
+  subject: named(p.first, "your guarantee claim is approved"),
+  peek: p.gives,
+  picture: "river-day",
+  title: "Your claim is approved",
+  body: [
+    "We checked your score report, and you did everything the guarantee asks.",
+    p.gives,
+    { button: "Open my guarantee", href: p.url },
+  ],
+  foot: ASK,
+});
+
+export const claimRefused = (p: { first: string | null; reason: string; url: string }): Mail => ({
+  subject: named(p.first, "about your guarantee claim"),
+  peek: "We checked it, and here is why it was not approved.",
+  picture: "river-night",
+  title: "Your claim was not approved",
+  body: [
+    "We checked your score report and your claim. This is the reason:",
+    { quote: p.reason, from: "Karman" },
+    "If you think we got it wrong, reply to this email and tell us.",
+    { button: "Open my guarantee", href: p.url },
+  ],
+  foot: ASK,
 });

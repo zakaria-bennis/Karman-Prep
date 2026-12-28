@@ -11,7 +11,11 @@ vi.mock("@/lib/supabase/server", async () => {
   const db = memorySupabase({}).client;
   return { createAdminClient: () => db };
 });
-vi.mock("@/lib/play/server/unpaid-coins", () => ({ payUnpaidRunCoins: pay }));
+const owes = vi.hoisted(() => ({ is: true }));
+vi.mock("@/lib/play/server/unpaid-coins", () => ({
+  payUnpaidRunCoins: pay,
+  owesCoins: () => owes.is,
+}));
 // an admin whose question counts never come
 const adminCounts = vi.hoisted(() => ({ is: true }));
 vi.mock("@/lib/generator/admin", () => ({
@@ -29,6 +33,13 @@ describe("unpaid run coins on a portal load", () => {
   it("are banked on the student's own load, before the balance is read", async () => {
     await startPortalReads("user_invented_student", Date.now(), true).rewards;
     expect(pay).toHaveBeenCalledWith("user_invented_student");
+  });
+
+  it("are not looked for again when the runs already read owe nothing", async () => {
+    owes.is = false;
+    await startPortalReads("user_invented_student", Date.now(), true).rewards;
+    expect(pay).not.toHaveBeenCalled();
+    owes.is = true;
   });
 
   it("never hold the page longer than PAY_WAIT_MS: the balance is read and the banking runs on", async () => {

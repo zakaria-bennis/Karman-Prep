@@ -104,6 +104,53 @@ const parts: Part[] = [
       },
     ],
   },
+  {
+    id: "m-graphs-of-quadratics-equation",
+    title: "Write the equation from points",
+    steps: [
+      {
+        do: "work",
+        say: "The vertex gives every number but $a$. **One more point** gives $a$.",
+        text: "A parabola has its vertex at $(3, -2)$ and passes through $(5, 10)$. What is $a$?",
+        at: { x: 5, y: 10, a: 3 },
+        lines: [
+          {
+            say: "Vertex form",
+            show: "$y = a(x - 3)^2 - 2$",
+            wrong: ["$y = a(x + 3)^2 - 2$"],
+            no: ["The sign inside turns around: a vertex at 3 gives $x - 3$."],
+          },
+          {
+            say: "Put $(5, 10)$ in",
+            show: "$10 = a(5 - 3)^2 - 2$",
+            wrong: ["$5 = a(10 - 3)^2 - 2$"],
+            no: ["In $(5, 10)$, $x$ is 5 and $y$ is 10."],
+          },
+          {
+            say: "So $12 = 4a$",
+            show: "$a = 3$",
+            wrong: ["$a = 6$"],
+            no: ["$(5 - 3)^2$ is 4, not 2."],
+          },
+        ],
+        why: "The equation is $y = 3(x - 3)^2 - 2$.",
+      },
+      {
+        do: "choose",
+        say: "Three points and no vertex? Type them in a table and press **Add Regression**.",
+        text: "A parabola passes through $(0, 5)$, $(1, 2)$ and $(3, 2)$.",
+        ask: "What do you pick from the menu?",
+        options: ["Linear Regression", "Quadratic Regression", "Exponential Regression"],
+        right: 1,
+        no: [
+          "Linear gives a straight line. A parabola is a curve with $x^2$.",
+          null,
+          "Exponential puts $x$ in the exponent. A parabola has $x^2$.",
+        ],
+        why: "The calculator shows $a = 1$, $b = -4$ and $c = 5$: $y = x^2 - 4x + 5$.",
+      },
+    ],
+  },
 ];
 
 export default parts;

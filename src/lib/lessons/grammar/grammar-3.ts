@@ -61,7 +61,7 @@ const parts: Part[] = [
   },
   {
     id: "g3-comma",
-    title: "When it comes first, a comma follows it",
+    title: "An opening clause takes a comma after it",
     steps: [
       {
         do: "place",

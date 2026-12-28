@@ -65,6 +65,7 @@ import { LevelCheckLeft, MoreEndless, NextWorkshop } from "./TodayParts";
 import plan from "./todayParts.module.css";
 import { demoOf } from "./play/requestOf";
 import { useWarm } from "./play/warm";
+import { maybeExamName } from "@/lib/exams/placement";
 import { isLocked } from "@/lib/portal/locks";
 import { useBegun } from "./useBegun";
 import { planTaskDoneAction } from "@/lib/study-plan/actions";
@@ -424,7 +425,11 @@ export default function Homework({
       opens={planned ? 0 : examOpens}
       closes={planned ? Infinity : addDays(days[6].date, 1).getTime()}
       now={now}
-      number={planned ? (real?.plan?.examNumber ?? 1) : weekNow + week}
+      name={
+        planned
+          ? [maybeExamName(real?.plan?.examForm), maybeExamName(real?.plan?.examForm, true)]
+          : [`Full-length exam ${weekNow + week}`, `Exam ${weekNow + week}`]
+      }
       open={examOpen}
       due={due}
       character={whole}

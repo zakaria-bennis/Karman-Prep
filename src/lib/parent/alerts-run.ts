@@ -12,6 +12,8 @@
  * which refuses a second claim, and send. Otherwise a dry run that logs counts and writes
  * nothing.
  */
+import { dayKeyIn, safeTimeZone } from "@/lib/daily-ten/day";
+import { addDayKey } from "@/lib/dates/calendar-days";
 import type { Mail } from "@/lib/mail/mail";
 import { lateHomework, missedSession } from "@/lib/mail/parent";
 
@@ -19,7 +21,13 @@ export interface AlertLink {
   parentUserId: string;
   parentEmail: string | null;
   parentFirstName: string | null;
-  student: { id: string; clerkId: string; firstName: string; name: string };
+  student: {
+    id: string;
+    clerkId: string;
+    firstName: string;
+    name: string;
+    timeZone?: string | null;
+  };
 }
 
 export interface AlertFacts {
@@ -80,8 +88,9 @@ export function pickAlerts(
 ): Alert[] {
   const name = link.student.firstName;
   const url = `${appUrl()}/dashboard/parent/${link.student.id}`;
-  const today = now.toISOString().slice(0, 10);
-  const oldestDue = new Date(now.getTime() - 3 * DAY_MS).toISOString().slice(0, 10);
+  // late once the due day is over where the student is, never at midnight in London
+  const today = dayKeyIn(now, safeTimeZone(link.student.timeZone));
+  const oldestDue = addDayKey(today, -3);
   const oldestMissed = new Date(now.getTime() - 2 * DAY_MS).toISOString();
   const out: Alert[] = [];
   if (prefs.lateHomework) {

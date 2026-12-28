@@ -13,6 +13,7 @@ import { ensureClassChats } from "@/lib/chat/provisioning";
 import { getStanding } from "@/lib/chat/standing";
 import { isAfterHours } from "@/lib/chat-assistant/model";
 import { getUserUuidByClerkId } from "@/lib/supabase/queries/bookings";
+import { stillTeaches } from "@/lib/supabase/queries/chat";
 import { createAdminClient } from "@/lib/supabase/server";
 
 export async function GET() {
@@ -39,15 +40,17 @@ export async function GET() {
   // load rather than "No chats yet"; sweep, 2026-12-09)
   if (membershipError)
     return NextResponse.json({ error: "Your chats could not be read." }, { status: 500 });
-  // A student has their one class; a tutor has every class they teach.
-  const { data: taught, error: taughtError } = membership?.cohort_id
-    ? { data: null, error: null }
-    : await supa.from("cohorts").select("id").eq("tutor_user_id", selfUuid);
+  // A student has their one class; a tutor has every class they teach. A tutor who has left is still
+  // named on their old classes and students: they have neither.
+  const teaches = !membership?.cohort_id && (await stillTeaches(selfUuid));
+  const { data: taught, error: taughtError } = teaches
+    ? await supa.from("cohorts").select("id").eq("tutor_user_id", selfUuid)
+    : { data: null, error: null };
   if (taughtError)
     return NextResponse.json({ error: "Your chats could not be read." }, { status: 500 });
   // a tutor: one who teaches a class, or one with Private students of their own (tutor portal,
   // 2026-11-30: a tutor with only Private students has their students' chats too)
-  const privateStudents = membership?.cohort_id
+  const privateStudents = !teaches
     ? 0
     : ((
         await supa
@@ -84,7 +87,7 @@ export async function GET() {
   }
 
   let tutor: { clerkId: string; name: string; here: boolean } | null = null;
-  if (mine) {
+  if (mine && (await stillTeaches(mine.tutorUuid))) {
     const [{ data: person }, here] = await Promise.all([
       supa
         .from("users")

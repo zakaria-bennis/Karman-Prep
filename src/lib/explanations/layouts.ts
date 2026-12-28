@@ -1,6 +1,7 @@
 // The eight ways an explanation is laid out, and which one a question gets (founder, 2026-12-22:
 // "custom explanation layouts per different type of question"). Why each looks as it does:
 // docs/superpowers/specs/2026-12-22-explanation-layouts.md. Pure and small: student screens load it.
+import { currentSkillId } from "@/lib/skills/ids72";
 import type { StudentQuizQuestion } from "@/types/quiz";
 
 export const EXPLANATION_LAYOUTS = [
@@ -44,14 +45,14 @@ const OF_SKILL: Record<string, ExplanationLayout> = {
   "rw-notes-similarities-and-differences": "notes",
   "rw-notes-presenting-a-study": "notes",
   "rw-notes-writing-for-a-goal": "notes",
+  "rw-notes-example": "notes",
   "rw-transitions-adding-on": "transition",
   "rw-transitions-contrast": "transition",
   "rw-transitions-cause-and-sequence": "transition",
   "rw-sentence-boundaries": "grammar",
-  "rw-linking-clauses": "grammar",
+  "rw-transition-placement": "grammar",
   "rw-essential-and-extra-details": "grammar",
   "rw-colons-and-dashes": "grammar",
-  "rw-lists-and-series": "grammar",
   "rw-unneeded-punctuation": "grammar",
   "rw-subject-verb-agreement": "grammar",
   "rw-pronoun-agreement": "grammar",
@@ -63,7 +64,7 @@ const OF_SKILL: Record<string, ExplanationLayout> = {
 
 export function layoutOfSkill(skill: string | null | undefined): ExplanationLayout | null {
   if (!skill) return null;
-  return OF_SKILL[skill] ?? (skill.startsWith("m-") ? "math" : null);
+  return OF_SKILL[currentSkillId(skill)] ?? (skill.startsWith("m-") ? "math" : null);
 }
 
 type Asked = Pick<

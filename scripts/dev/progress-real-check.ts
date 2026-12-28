@@ -9,6 +9,7 @@
  * as they are on the page only roughly (their time is capped the same way); the student checked on
  * 2026-12-09 had none.
  */
+import { SKILLS72 } from "@/lib/skills/ids72";
 import fs from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 import { activity, streakOf } from "@/app/dashboard/student/_portal/progressData";
@@ -154,7 +155,7 @@ async function main() {
     return [
       clock(last("time")),
       String(last("questions")),
-      `${last("skills")} of 72`,
+      `${last("skills")} of ${SKILLS72.length}`,
       `${minSec(last("pace"))} per question`,
       String(last("days")),
       String(last("exams")),

@@ -19,7 +19,6 @@
 // ============================================================
 
 import type { Metadata } from "next";
-import Link from "next/link";
 import { WbPage, WbStats } from "@/components/admin/workbench";
 import {
   selectRejectedQuestions,
@@ -41,11 +40,6 @@ export default async function RejectedQuestionsPage() {
     <WbPage
       title="Rejected questions"
       summary="Questions removed on the preview page. Restore puts one back into the bank with its original id. Permanent delete drops the snapshot for good."
-      actions={
-        <Link className="wb-btn" href="/admin/questions/review">
-          Back to review
-        </Link>
-      }
     >
       <WbStats
         items={[

@@ -1,7 +1,7 @@
 /*
  * Server only. The portal's activities on the quiz-run machinery (src/lib/assembler/runs.ts): a skill
- * set on one of the 72 skills, endless mode, reviewing mistakes, and what happens when one of them
- * (or a Daily 10) finishes: the 72 skills' levels, the coins, the endless run's best.
+ * set on one of the skills, endless mode, reviewing mistakes, and what happens when one of them
+ * (or a Daily 10) finishes: the skills' levels, the coins, the endless run's best.
  * Grading, saving answers and the answer key stay in runs.ts; nothing here sees a key before an answer.
  */
 import "server-only";
@@ -12,6 +12,8 @@ import { oneOfEachVariantFamily } from "@/lib/assembler/variant-family";
 import { assertNotProOnly, assertQuestionsLeft } from "@/lib/assembler/plan-gate";
 import { examName } from "@/lib/exams/placement";
 import { loadExamQuestions } from "@/lib/exams/questions";
+import { reinforceOfToday } from "@/lib/exams/reinforce";
+import type { ExamResult } from "@/lib/exams/result";
 import { findSitting } from "@/lib/exams/store";
 import { SET_POOL_LIMIT, practiceSetPool } from "@/lib/assembler/set-pool";
 import { answeredInRuns, findOpenRun, insertRun, loadResponses } from "@/lib/assembler/run-store";
@@ -26,6 +28,7 @@ import { buildView, lexLess } from "@/lib/assembler/run-view";
 import { stableHash } from "@/lib/catalog-practice/picker";
 import { targetDifficulty } from "@/lib/daily-ten/select";
 import { aimed } from "@/lib/play/mastery";
+import { scopesBefore } from "../scopes-before";
 import { SKILLS72, skill72, type Section72 } from "@/lib/skills/ids72";
 import type { PlayScope } from "../types";
 import { loadLevels72 } from "./levels72";
@@ -54,13 +57,16 @@ async function view(run: RunRecord): Promise<RunView> {
 /** A read started before it is known to be needed: a failure surfaces only when it is awaited. */
 const early = <T>(read: Promise<T>): Promise<T> => (read.catch(() => undefined), read);
 
-/** What `serveNext` is given (runs.ts): the run, its answers, and the student's earlier answers
- *  when the caller has read them. */
-type ServeNext = (
+/** Adds a run's first question (runs.ts withNext) before the run is saved. */
+type WithNext = (
   run: RunRecord,
   responses: RunResponse[],
-  history?: Map<string, string> | Promise<Map<string, string>>
-) => Promise<RunView>;
+  history: Map<string, string>
+) => Promise<RunRecord>;
+
+/** What may still refuse the student (their role, their pace), asked beside the start's own reads. It is
+ *  waited for before anything is written or shown. */
+export type Allowed = Promise<unknown>;
 
 /** Skills a scope draws from. */
 export function skillsOf(scope: PlayScope) {
@@ -91,25 +97,27 @@ async function untouched(open: RunRecord, other = false): Promise<boolean> {
 }
 
 /**
- * A skill set of 8 on one of the 72 skills, adaptive within the set (up one difficulty after a right
- * answer, down one after a miss). Resumes the open one. The 72-skill's level moves when it finishes.
+ * A skill set of 8 on one of the skills, adaptive within the set (up one difficulty after a right
+ * answer, down one after a miss). Resumes the open one. The Library skill's level moves when it finishes.
  */
 export async function startSkillSet(
   clerkId: string,
   skillId: string,
-  serveNext: ServeNext,
+  withNext: WithNext,
   /** The study plan's step back or push on: two levels of difficulty either way. */
-  aim?: "easier" | "harder"
+  aim?: "easier" | "harder",
+  allowed?: Allowed
 ): Promise<RunView> {
   const skill = skill72(skillId);
   if (!skill) throw new Error("Practice session is unavailable");
   const scope = `set72:${skill.id}`;
   // the open run, the plan, the levels and the student's answers are read at the same time
   // (speed pass, 2026-12-03); the open run still wins, and the plan's limit is met only after it
-  const openRead = findOpenRun(clerkId, "practice-set", scope);
+  const openRead = early(findOpenRun(clerkId, "practice-set", scopesBefore(scope)));
   const accessRead = early(assertQuestionsLeft(clerkId));
   const levelsRead = early(loadLevels72(clerkId));
   const heard = early(answeredInRuns(clerkId));
+  await allowed;
   const open = await openRead;
   if (open && !(await untouched(open, open.form.play?.aim !== aim))) return view(open);
   const access = await accessRead;
@@ -174,8 +182,9 @@ export async function startSkillSet(
     snapshots: frozen.map((id) => pool.snapshots.get(id)!),
     sequence: [],
     items: pool.items,
+    ready: (draft) => withNext(draft, [], history),
   });
-  return serveNext(run, [], history);
+  return buildView(run, []);
 }
 
 /**
@@ -185,13 +194,14 @@ export async function startSkillSet(
 export async function startEndless(
   clerkId: string,
   scope: PlayScope,
-  serveNext: ServeNext
+  withNext: WithNext,
+  allowed?: Allowed
 ): Promise<RunView> {
   const skills = skillsOf(scope);
   if (!skills.length) throw new Error("Practice session is unavailable");
   const key = `endless:${scopeKey(scope)}`;
   // as a skill set: everything the start needs at once, the open run first
-  const openRead = findOpenRun(clerkId, "practice-set", key);
+  const openRead = early(findOpenRun(clerkId, "practice-set", scopesBefore(key)));
   const accessRead = early(assertQuestionsLeft(clerkId));
   const levelsRead = early(loadLevels72(clerkId));
   const heard = early(answeredInRuns(clerkId));
@@ -201,6 +211,7 @@ export async function startEndless(
   const ids = skills.map((s) => s.id);
   const perSkill = Math.max(24, Math.ceil(ENDLESS_POOL / skills.length) * 3);
   const asked = { answered: heard, student: clerkId, wanted: endlessShare(skills.length) + 2 };
+  await allowed;
   const open = await openRead;
   if (open && !(await untouched(open))) return view(open);
   const access = await accessRead;
@@ -276,8 +287,9 @@ export async function startEndless(
     snapshots: frozen.map((id) => pool.snapshots.get(id)!),
     sequence: [],
     items: pool.items,
+    ready: (draft) => withNext(draft, [], history),
   });
-  return serveNext(run, [], history);
+  return buildView(run, []);
 }
 
 /** Misses so far in a run. */
@@ -354,26 +366,32 @@ export function nextEndless(
 }
 
 /**
- * A review of mistakes: the student's misses on one 72-skill (from the skill's page), or the
+ * A review of mistakes: the student's misses on one Library skill (from the skill's page), or the
  * questions picked in the Mistake Log. Up to ten, newest first, graded as they go. `exam`: what they missed
  * in that finished full-length exam, the skill that cost the most points first (founder, 2026-12-24).
  */
 export async function startReview(
   clerkId: string,
-  input: { skillId?: string; questionIds?: string[]; exam?: number }
+  input: { skillId?: string; questionIds?: string[]; exam?: number },
+  allowed?: Allowed
 ): Promise<RunView> {
   const { exam } = input;
   const skill = input.skillId ? skill72(input.skillId) : undefined;
   const scope = exam !== undefined ? `review:exam:${exam}` : `review:${skill?.id ?? "log"}`;
   // the open run, the misses and the plan are read at the same time (speed pass, 2026-12-03); an
   // open run still wins, and "nothing to review" still comes before the plan's limit
-  const openRead = findOpenRun(clerkId, "practice-set", scope);
+  const openRead = early(findOpenRun(clerkId, "practice-set", scopesBefore(scope)));
   const missedRead = early(missedQuestions(clerkId));
   const accessRead = early(assertQuestionsLeft(clerkId));
+  const sittingRead = early(
+    exam === undefined ? Promise.resolve(null) : findSitting(clerkId, exam)
+  );
+  await allowed;
   const open = await openRead;
   if (open && !input.questionIds?.length) return view(open);
   const missed = await missedRead;
-  const filed = await skills72Of(missed);
+  // the tags came with the misses; only a variant's real question is still looked up
+  const filed = await skills72Of(missed, new Map(missed.map((m) => [m.questionId, m.tag])));
   const asked = missed.filter((m) =>
     exam !== undefined
       ? m.exam === exam
@@ -383,7 +401,7 @@ export async function startReview(
   );
   const picked = (
     exam !== undefined && asked.length
-      ? await costliestFirst(clerkId, exam, asked, (m) => filed.get(m.questionId)?.id)
+      ? costliestFirst((await sittingRead)?.result, asked, (m) => filed.get(m.questionId)?.id)
       : asked
   ).slice(0, REVIEW_SIZE);
   if (!picked.length) throw new Error("Nothing to review");
@@ -427,34 +445,32 @@ export async function startReview(
     const s = filed.get(id);
     if (s) skills[id] = { s: s.id, d: s.domain };
   }
-  return view(
-    await insertRun({
-      studentId: clerkId,
-      kind: "practice-set",
-      runKey: `practice-set:${scope}:${crypto.randomUUID()}`,
-      scope,
-      form: {
-        title,
-        grading: "instant",
-        sections: [{ key: "main", title, subject, seconds: null, questionIds: ids }],
-        play: { mode: "review", skillId: skill?.id, skills },
-      },
-      snapshots: ids.map((id) => bank.snapshots.get(id)!),
-      sequence: ids,
-      items: bank.items,
-    })
-  );
+  const run = await insertRun({
+    studentId: clerkId,
+    kind: "practice-set",
+    runKey: `practice-set:${scope}:${crypto.randomUUID()}`,
+    scope,
+    form: {
+      title,
+      grading: "instant",
+      sections: [{ key: "main", title, subject, seconds: null, questionIds: ids }],
+      play: { mode: "review", skillId: skill?.id, skills },
+    },
+    snapshots: ids.map((id) => bank.snapshots.get(id)!),
+    sequence: ids,
+    items: bank.items,
+  });
+  return buildView(run, []);
 }
 
 /** An exam's misses in the order its results list the skills: by the points each skill cost. A question
  *  whose skill the results do not list (an unscored trial question) comes last. */
-async function costliestFirst(
-  clerkId: string,
-  exam: number,
+function costliestFirst(
+  result: ExamResult | null | undefined,
   misses: readonly Missed[],
   skillOf: (m: Missed) => string | undefined
-): Promise<Missed[]> {
-  const listed = (await findSitting(clerkId, exam))?.result?.reinforce ?? [];
+): Missed[] {
+  const listed = reinforceOfToday(result?.reinforce ?? []);
   const place = new Map(listed.map((s, i) => [s.skillId, i]));
   const of = (m: Missed) => place.get(skillOf(m) ?? "") ?? listed.length;
   return [...misses].sort((a, b) => of(a) - of(b));
@@ -483,7 +499,7 @@ async function bestRunOn(
     .select("id, result, completed_at")
     .eq("student_id", clerkId)
     .eq("kind", "practice-set")
-    .eq("scope", scope)
+    .in("scope", scopesBefore(scope))
     .not("completed_at", "is", null)
     .limit(500)
     .then(

@@ -1,15 +1,15 @@
 import { describe, expect, it, vi } from "vitest";
 
 /**
- * A generated variant is never in the sub-skill map or the 72-skill tags its real question has, so
+ * A generated variant is never in the sub-skill map or the Library skill tags its real question has, so
  * it is filed where its real question is: the family is never split between a sub-skill set and the
- * skill's catch-all, or between two 72-skills of the bridge. Question ids come from the stored map;
+ * skill's catch-all, or between two Library skills of the bridge. Question ids come from the stored map;
  * no question text is read.
  */
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/server", () => ({
   createAdminClient: () => {
-    // no 72-skill tags anywhere: pool72 takes the bridge path
+    // no Library skill tags anywhere: pool72 takes the bridge path
     const q = {
       select: () => q,
       eq: () => q,
@@ -40,7 +40,7 @@ import { subSkillOfItem, subSkillOfQuestion } from "@/lib/subskills/map";
 import { SKILLS72 } from "@/lib/skills/ids72";
 import { bridged72, pool72 } from "./pool72";
 
-/** A real question filed in a sub-skill that is not its skill's catch-all, and bridged to a 72-skill. */
+/** A real question filed in a sub-skill that is not its skill's catch-all, and bridged to a Library skill. */
 function filedReal() {
   for (const [sub, list] of Object.entries(map.subSkills as Record<string, string>)) {
     const skillId = getSubSkill(sub)?.skillId;
@@ -66,7 +66,7 @@ describe("a variant is filed where its real question is", () => {
     expect(subSkillOfItem({ id: real.id, family: "text:x" }, real.skillId)).toBe(real.sub);
   });
 
-  it("72-skill pools (the bridge): every variant lands in its real question's 72-skill", async () => {
+  it("Library skill pools (the bridge): every variant lands in its real question's Library skill", async () => {
     const real = filedReal();
     const item = (id: string, family: string) => ({
       id,

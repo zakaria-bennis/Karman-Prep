@@ -1,0 +1,60 @@
+# ============================================================
+# Speed in the three browser engines: how fast the public pages open and answer in Chromium, WebKit (the engine
+# under Safari) and Firefox, on a production build. The script is tests/evidence/speed-browsers.mjs; its numbers
+# are notices on the run. Nothing here reaches Clerk, Stripe, Resend or the live database: every key is a stand-in.
+# Off the normal path: by hand, or when the measurement itself changes on claude/speed.
+# ============================================================
+
+name: Speed in browsers
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/speed]
+    paths:
+      - "tests/evidence/speed-browsers.mjs"
+      - ".github/workflows/speed-browsers.yml"
+
+concurrency:
+  group: speed-browsers-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  measure:
+    name: ${{ matrix.browser }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit, firefox]
+    env:
+      # the same stand-ins as public-audit.yml
+      NEXT_PUBLIC_APP_URL: https://karmanprep.com
+      KP_BUILD_ID: ${{ github.sha }}
+      NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder
+      NEXT_PUBLIC_KARMAN_LAUNCHED: "true"
+      NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_live_Y2xlcmsucGxhY2Vob2xkZXIuaW52YWxpZCQ=
+      CLERK_SECRET_KEY: sk_test_placeholder
+      STRIPE_SECRET_KEY: sk_test_placeholder
+      RESEND_API_KEY: re_placeholder
+      RESEND_FROM_EMAIL: hello@karmanprep.com
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - name: Build for production
+        run: npx next build
+      - name: Measure
+        run: |
+          npx next start -p 3100 > /tmp/next-start.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf -o /dev/null http://localhost:3100/faq && break; sleep 2; done
+          node tests/evidence/speed-browsers.mjs http://localhost:3100 ${{ matrix.browser }}

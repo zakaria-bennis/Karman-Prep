@@ -4,7 +4,7 @@ import { addDayKey, dayStart } from "@/lib/dates/calendar-days";
 import type { StudyChoice } from "@/lib/portal/study-choice";
 import type { OpeningDay, Student } from "./engine";
 import { buildPlan, dateOf, defaultStudyDays, weeklyMinutes } from "./level-check-plan";
-import { exactCost } from "@/lib/exams/reinforce";
+import { exactCost, reinforceOfToday } from "@/lib/exams/reinforce";
 import type { ExamResult } from "@/lib/exams/result";
 import { TRIAL_FLOOR } from "@/lib/student/time-trial";
 import type { PlanAnswer } from "@/lib/student-profile/evidence";
@@ -22,6 +22,7 @@ export interface PlanScore {
 }
 export interface PlanExam {
   completed_at: string;
+  form: number;
   total: number | null;
   /** Points each skill's misses cost (ExamResult.reinforce). */
   reinforce: readonly { skillId: string; points: number }[];
@@ -29,15 +30,19 @@ export interface PlanExam {
 
 /** The finished exams as the plan reads them; one not yet scored has no total. */
 export const planExams = (
-  sittings: readonly { completed_at: string; result: ExamResult | null }[]
+  sittings: readonly { completed_at: string; form: number; result: ExamResult | null }[]
 ): PlanExam[] =>
-  sittings.map(({ completed_at, result }) => ({
+  sittings.map(({ completed_at, form, result }) => ({
     completed_at,
+    form,
     total:
       result?.reading?.score != null && result?.math?.score != null
         ? result.reading.score + result.math.score
         : null,
-    reinforce: (result?.reinforce ?? []).map((s) => ({ skillId: s.skillId, points: exactCost(s) })),
+    reinforce: reinforceOfToday(result?.reinforce ?? []).map((s) => ({
+      skillId: s.skillId,
+      points: exactCost(s),
+    })),
   }));
 
 /** Minutes one task takes, and the most a day gets: the same as the result page's plan. */
@@ -97,7 +102,7 @@ export function openingOf(input: {
 
 export function studentOf(input: {
   today: string;
-  /** The 72 skills' levels by name. */
+  /** The skills' levels by name. */
   levels: Readonly<Record<string, number>>;
   answers: readonly PlanAnswer[];
   toReview: readonly string[];

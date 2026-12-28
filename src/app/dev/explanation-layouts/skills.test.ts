@@ -1,4 +1,4 @@
-// One made-up question for each of the 72 skills (skills/<id>.json), each explained the way its skill is
+// One made-up question for each of the skills (skills/<id>.json), each explained the way its skill is
 // taught. They are what a new explanation is measured against, so each has to pass every rule itself.
 import { readFileSync } from "node:fs";
 import path from "node:path";

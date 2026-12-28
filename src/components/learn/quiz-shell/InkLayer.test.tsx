@@ -2,6 +2,7 @@
 // A finger writing on a phone (founder, 2026-12-10, on his iPhone: "touch when writing on mobile
 // sometimes just doesn't register, especially if I write gentler"). These strokes are fed to the
 // pencil the way iPhone Safari sends them, and each must leave a stroke.
+import { readFileSync } from "node:fs";
 import { useRef } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, render } from "@testing-library/react";
@@ -208,4 +209,9 @@ describe("squaring up", () => {
     stroke(stem, across(10, 90, 10), { pointerType: "mouse", width: 1 });
     expect(held).toHaveBeenCalled();
   });
+});
+
+it("keeps every stroke inside its pane, while the panes move too", () => {
+  const css = readFileSync("src/components/learn/quiz-shell/ink.module.css", "utf8");
+  expect(css.match(/\.layer \{[^}]*\}/)?.[0]).toContain("overflow: hidden");
 });

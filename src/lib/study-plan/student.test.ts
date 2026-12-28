@@ -66,7 +66,12 @@ it("sizes the day by the hours they gave", () => {
 });
 
 it("changes the mix when two exams in a row come out the same", () => {
-  const exam = (completed_at: string, total: number) => ({ completed_at, total, reinforce: [] });
+  const exam = (completed_at: string, total: number) => ({
+    completed_at,
+    form: 1,
+    total,
+    reinforce: [],
+  });
   const tilt = (second: number) =>
     studentOf({ ...base, exams: [exam("2026-12-01", 1100), exam("2026-12-15", second)] }).tilt;
   expect(tilt(1110)).toBe("lessons");

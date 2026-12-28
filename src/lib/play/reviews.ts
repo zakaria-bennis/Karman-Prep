@@ -1,6 +1,6 @@
 // Spaced reviews inside the Daily 10 (founder, round 2, 2026-11-22). Pure.
 //
-// Each of the 72 skills a student has practiced is next due on a day. After a right answer the gap
+// Each of the skills a student has practiced is next due on a day. After a right answer the gap
 // grows (1, 3, 7, 14, then every 30 days); a miss brings it back tomorrow. Practicing a skill that
 // is not yet due right does not push its review further out (the gap grows only when it is
 // reviewed on time), but a miss always brings it back tomorrow. Every finished portal activity

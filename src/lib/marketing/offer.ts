@@ -10,6 +10,8 @@
 // live in src/lib/plans/, which reads its prices from here.
 // ============================================================
 
+import { SKILLS72 } from "@/lib/skills/ids72";
+
 export const FOUNDER = {
   name: "Zakaria Bennis",
   firstName: "Zakaria",
@@ -46,9 +48,9 @@ export const QUESTION_BANK = {
   claimedMinimum: 10000,
   /** Where the bank is headed — only say "growing to", never "has". */
   targetCount: "10,000+",
-  /** The portal's skills (SKILLS72 in src/lib/skills/ids72.ts; founder, 2026-11-15). Every page that
-   *  names a skill count reads it here (founder, 2026-11-29). */
-  skills: 72,
+  /** How many skills the portal teaches, from the list itself. Every page that names a skill count reads
+   *  it here (founder, 2026-11-29). */
+  skills: SKILLS72.length,
   difficultyLevels: 7,
   /** What each self-study plan holds (founder, 2026-11-13): Free draws from a fixed set of 5,000 at levels 1
    *  to 6 (quiz_questions.practice_plan, marked 2026-11-22, never an exam question); Pro has every practice
@@ -515,10 +517,8 @@ export function guaranteeBandLabel(i: number): string {
  *   `satAfterProDays` days of Pro ending (founder, 2026-12-19: he does not want a student to stop,
  *   forget it all, and then claim; and a student can always stay on Pro until a test date). Its
  *   report is sent within `GUARANTEE.claimDays` days of the test.
- * - Missed target with every box ticked: the family chooses the Pro payments of those days back
- *   (what Stripe shows was paid for them and never more; no ceiling of its own, founder
- *   2026-12-19) or
- *   `freeProMonths` more months of Pro. Once per student.
+ * - Missed target with every box ticked: `freeProMonths` month of Pro free, so the student can try again
+ *   for the next SAT. Never money back (founder, 2026-12-27: "just the free month"). Once per student.
  */
 export const PRO_GUARANTEE = {
   planId: "pro",
@@ -532,14 +532,37 @@ export const PRO_GUARANTEE = {
     { upTo: 1400, gain: 50 },
   ],
   windowDays: 90,
-  dailyTenDays: 60,
-  fullExams: 8,
+  /** Raised from 60 and 8 on 2026-12-27 (founder: 75 of the days, and 10 exams). */
+  dailyTenDays: 75,
+  fullExams: 10,
   /** The SAT is taken while Pro is still active, with no gap since the start, or at most this
    *  many days after Pro ends. */
   satAfterProDays: 14,
-  freeProMonths: 3,
+  freeProMonths: 1,
   claimEmail: GUARANTEE.claimEmail,
 } as const;
+
+/**
+ * The Pro guarantee as it stood until the change of 2026-12-27: a student whose days began before `until`
+ * (Central) keeps these rules to the end, claim included. The days, targets and SAT rule did not change.
+ * What a missed target gave: the family's choice of the Pro payments for those days back, or
+ * `freeProMonths` more months of Pro.
+ */
+export const PRO_GUARANTEE_EARLIER = {
+  until: "2026-12-28",
+  dailyTenDays: 60,
+  fullExams: 8,
+  freeProMonths: 3,
+} as const;
+
+/** The counts and the free months a student's guarantee is judged by, from the day it started. */
+export function proRulesFor(startDay: string) {
+  const earlier = startDay < PRO_GUARANTEE_EARLIER.until;
+  const { dailyTenDays, fullExams, freeProMonths } = earlier
+    ? PRO_GUARANTEE_EARLIER
+    : PRO_GUARANTEE;
+  return { earlier, dailyTenDays, fullExams, freeProMonths };
+}
 
 /** Points Pro promises for a starting score, or null when there is no target. */
 export function proGuaranteedGain(start: number): number | null {
@@ -616,7 +639,7 @@ export const ENROLL_LINKS = {
 
 /** The day the Terms of Service in force took effect: said on the page, and kept on every payment
  *  (Stripe metadata `terms`) as the version the buyer agreed to. Change it with the terms. */
-export const TERMS_EFFECTIVE = "November 8, 2026";
+export const TERMS_EFFECTIVE = "December 28, 2026";
 
 /** Every value the public lead form may send as `source`. */
 export const LEAD_SOURCES = [

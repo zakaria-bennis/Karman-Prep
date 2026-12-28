@@ -109,7 +109,7 @@ He went through a page of before and after pictures. Everything not named here h
   the answers are kept, but it reopened on question 1. It opens on the first question with no answer now.
 - **Skill cards, picked over Karman's house (his word, 2026-12-24).** Both were built out as full mockups; he answered
   "Skill cards". They are in the student portal now, in place of the gem and the level-up moment.
-  - A skill's level is a metal card. All 72 have their own picture, listed in `SKILL-CARDS-2026-12-24.md`.
+  - A skill's level is a metal card. All 79 have their own picture, listed in `SKILL-CARDS-2026-12-25.md`.
   - **They do not take over the Library (his word, the same evening: "This is not like a game, right?").** The Library's
     skills are the plain list again (`LibrarySkills.tsx`), each with its small card where the gem was and its level in
     words, and a thin line on each domain for where its skills stand. Rewards has a quiet section (`RewardsCards.tsx`): how many at each

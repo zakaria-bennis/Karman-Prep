@@ -1,5 +1,5 @@
 /*
- * m-ratios-and-proportions: Ratios and proportions (Problem-Solving and Data Analysis).
+ * m-ratios-and-proportions: Ratios, rates, and proportions (Problem-Solving and Data Analysis).
  * Missing terms and proportional quantities, part-to-part counts with a total or a difference,
  * ratio expressions and rate equations, and scaling (rectangles that keep a ratio, a shrunken
  * map, linked ratios). Item models after the bank's own question types; every check redoes the

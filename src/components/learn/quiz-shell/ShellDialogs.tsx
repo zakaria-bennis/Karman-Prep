@@ -2,7 +2,7 @@
 // The pop-ups over the question screen: the question picker, the reference sheet, the keyboard
 // shortcuts and "Leave this section?". One at a time; each dims the screen behind it.
 import nav from "./nav.module.css";
-import styles from "./quiz-shell.module.css";
+import { LeaveDialog } from "./LeaveDialog";
 import { ShortcutsList } from "./MoreMenu";
 import { NavigatorDialog, NavigatorGrid, QuestionPicker, type SquareInfo } from "./Navigator";
 import { ReferenceSheet } from "./ReferenceSheet";
@@ -55,23 +55,12 @@ export function ShellDialogs({
     );
   if (dialog === "exit")
     return (
-      <NavigatorDialog compact={compact} title={`Leave this ${unit}?`} onClose={onClose}>
-        <p>The timer keeps running while you are away.</p>
-        <div className={nav.checkActions}>
-          <button type="button" className={styles.tool} onClick={onClose}>
-            Stay
-          </button>
-          <button
-            type="button"
-            className={styles.tool}
-            disabled={leaving}
-            aria-busy={leaving || undefined}
-            onClick={onLeave}
-          >
-            Leave
-          </button>
-        </div>
-      </NavigatorDialog>
+      <LeaveDialog
+        title={`Leave this ${unit}?`}
+        onStay={onClose}
+        onLeave={onLeave}
+        leaving={leaving}
+      />
     );
   return null;
 }

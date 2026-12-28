@@ -2,7 +2,7 @@
 // POST /api/track — Karman's own usage events (src/lib/analytics/client.ts sends them).
 //
 // Validated with Zod (src/lib/analytics/events.ts), at most 16 KB and 25 events a request,
-// rate-limited per visit and per address, and gated per event by src/lib/analytics/consent.ts:
+// rate-limited per person (per address when signed out), and gated per event by src/lib/analytics/consent.ts:
 // public-site events need the visitor's analytics consent and no Do Not Track / Global Privacy
 // Control signal; portal events need a signed-in user. The IP address only counts a signed-out
 // visitor's requests for the minute (src/lib/security/rate-limit.ts): it is never written down.
@@ -34,14 +34,16 @@ export async function POST(req: Request) {
 
   const h = await headers();
   const userId = await signedInUser();
-  // the visit's id comes from the browser, so on its own it holds nobody back
-  if (!userId && !(await withinLimit("track", clientIp(h)))) return NextResponse.json({ ok: true });
+  const address = clientIp(h);
+  // by the account, or by the address: never by the visit's id, which the browser makes up
+  if (!(await withinLimit("track", userId ?? address))) return NextResponse.json({ ok: true });
 
   const body = await req.text();
   const c = await cookies();
   const result = ingest({
     body,
     userId,
+    address,
     consentCookie: c.get(CONSENT_COOKIE)?.value ?? null,
     region: await getVisitorRegion(),
     dnt: h.get("dnt"),
