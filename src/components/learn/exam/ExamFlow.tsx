@@ -5,6 +5,7 @@ import { Intro } from "@/app/dashboard/student/_portal/play/intro/Intro";
 import { takeCard } from "@/app/dashboard/student/_portal/play/intro/introKit";
 import { ResumeIfKept } from "@/app/dashboard/student/_portal/play/ResumeIfKept";
 import { usePlay } from "@/app/dashboard/student/_portal/play/usePlay";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { FlowStage, Go } from "@/components/quiz-flows/FlowStage";
 import {
@@ -15,6 +16,7 @@ import {
   type ExamActionResult,
 } from "@/app/learn/exam-actions";
 import type { SittingView, StartInfo } from "@/lib/exams/service";
+import { examPath } from "@/lib/exams/placement";
 import { ExamBreak } from "./ExamBreak";
 import { ExamEnding } from "./ExamEnding";
 import type { ExamStudent } from "./ExamNext";
@@ -57,21 +59,29 @@ export function ExamFlow({
   const [shards, setShards] = useState<HTMLElement | null>(null);
   const noRing = useRef<SVGSVGElement>(null);
 
-  const take = useCallback(async (work: () => Promise<ExamActionResult<SittingView | null>>) => {
-    setBusy(true);
-    setError(null);
-    try {
-      const res = await work();
-      if (res.ok) {
-        if (res.value) setView(res.value);
-        setOld(false);
-      } else setError(res.error);
-    } catch {
-      setError("The connection dropped. Your saved answers are safe. Try again.");
-    } finally {
-      setBusy(false);
-    }
-  }, []);
+  const router = useRouter();
+  const take = useCallback(
+    async (work: () => Promise<ExamActionResult<SittingView | null>>) => {
+      setBusy(true);
+      setError(null);
+      try {
+        const res = await work();
+        if (res.ok) {
+          if (res.value) setView(res.value);
+          setOld(false);
+        } else {
+          setError(res.error);
+          // another exam is running: the student goes back to it, and never has two clocks
+          if (res.kind === "running" && res.form) router.replace(examPath(res.form));
+        }
+      } catch {
+        setError("The connection dropped. Your saved answers are safe. Try again.");
+      } finally {
+        setBusy(false);
+      }
+    },
+    [router]
+  );
 
   // the review of its mistakes opens over the results. However it was left, what is still to fix is counted
   // again; if that cannot be read now, the page stays as it was

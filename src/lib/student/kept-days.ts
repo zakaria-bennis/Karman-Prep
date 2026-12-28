@@ -42,7 +42,7 @@ function sortOf({ kind, scope }: Run): Finished {
 export type ExamEnd = { completed_at: string; ended_at?: string | null };
 export const EXAM_ENDED = "ended_at:plan->modules->3->>endedAt";
 /** When an exam was taken. One whose time ran out with its page closed is scored when it is next opened,
- *  which can be days later: it counts for the day it ended. */
+ *  which can be days later: it counts for the day it ended (since 2026-12-28 `completed_at` says so too). */
 export const examTakenAt = (x: ExamEnd) => x.ended_at ?? x.completed_at;
 
 /** The days, oldest first. Pure. */

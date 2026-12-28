@@ -6,7 +6,7 @@ import {
   closeModule,
   currentModule,
   endTime,
-  latestEnd,
+  endsAt,
   newPlan,
   routeModule2,
   sittingPlanSchema,
@@ -99,7 +99,7 @@ describe("an exam sitting's clock", () => {
     plan = closeModule(plan, "m2", at(144));
     expect(currentModule(plan)).toBeNull();
     expect(stageOf(plan, at(145)).stage).toBe("done");
-    expect(latestEnd(fresh())?.toISOString()).toBe(at(144).toISOString());
+    expect(endsAt(fresh())?.toISOString()).toBe(at(144).toISOString());
   });
 });
 

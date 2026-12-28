@@ -306,7 +306,11 @@ export async function completePicks(userId: string | null, form: number, at: Dat
   if (!userId) return 0;
   const { data, error } = await db()
     .from("tutor_homework")
-    .update({ status: "completed", completed_at: at.toISOString(), updated_at: at.toISOString() })
+    .update({
+      status: "completed",
+      completed_at: at.toISOString(),
+      updated_at: new Date().toISOString(),
+    })
     .eq("student_user_id", userId)
     .eq("status", "assigned")
     .eq("exam_form", form)
@@ -420,8 +424,9 @@ export async function otherScoredExams(clerkId: string, userId: string | null) {
   ]);
   return {
     runs: (runs ?? []) as {
+      kind: string;
       completed_at: string;
-      result: { predicted?: { total: number } } | null;
+      result: { predicted?: { total: number; reading: number; math: number } } | null;
     }[],
     diagnostics: (diagnostics ?? []) as {
       taken_at: string;

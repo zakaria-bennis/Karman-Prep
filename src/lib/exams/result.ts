@@ -12,6 +12,7 @@
 import { medianCut, routeHarder } from "@/lib/sat-engine/routing";
 import { scoreSection, toResponses, type AnsweredItem } from "@/lib/sat-engine/scoring";
 import type { EngineItem } from "@/lib/sat-engine/params";
+import { predictionOf } from "@/lib/portal/predicted";
 import { buildPacing, type PaceNorms, type Pacing } from "./pacing";
 import { MODULE_ORDER, type ExamSection, type ModuleKey } from "./plan";
 import type { HeldSkill } from "./held";
@@ -78,7 +79,7 @@ export type ExamResult = {
   previousTotal: number | null;
   improvement: number | null;
   coins: number;
-  /** The portal's predicted score (the latest exam once there are two) before and after this one. */
+  /** The predicted score as Progress shows it, without this exam and with it. */
   predicted: { before: number | null; after: number | null };
   /** Every skill with a scored miss, the costliest first (the ending shows three, then See all). */
   reinforce: ReinforceSkill[];
@@ -144,9 +145,11 @@ export function buildResult(input: {
   routes: { reading: "harder" | "easier"; math: "harder" | "easier" };
   minutes: Record<ModuleKey, number>;
   previousTotal: number | null;
-  /** Totals of earlier scored exams (any kind the portal counts), oldest first. */
-  earlier: readonly number[];
+  /** The student's other scored exams (any kind the portal counts), in any order. */
+  others: readonly { at: string; total: number }[];
+  /** When the exam ended, which can be before `now`, the moment it is scored. */
   completedAt: Date;
+  now: Date;
   /** Learned expected times (src/lib/exams/pacing.ts). */
   norms: PaceNorms;
 }): ExamResult {
@@ -162,8 +165,9 @@ export function buildResult(input: {
   );
   const total = reading.score + math.score;
   const coins = examCoins(total, input.previousTotal);
-  const before = input.earlier.length >= 2 ? input.earlier[input.earlier.length - 1] : null;
-  const after = input.earlier.length + 1 >= 2 ? total : null;
+  const completedAt = input.completedAt.toISOString();
+  // the one rule Progress reads too: two exams, one a day, the latest (src/lib/portal/predicted.ts)
+  const predicted = (exams: typeof input.others) => predictionOf(exams, input.now.getTime()).now;
   return {
     version: 1,
     form: input.form,
@@ -175,7 +179,10 @@ export function buildResult(input: {
     previousTotal: input.previousTotal,
     improvement: input.previousTotal === null ? null : total - input.previousTotal,
     coins,
-    predicted: { before, after },
+    predicted: {
+      before: predicted(input.others),
+      after: predicted([...input.others, { at: completedAt, total }]),
+    },
     reinforce: reinforceSkills(
       input.answers.map((a) => ({
         section: a.item.section,
@@ -200,6 +207,6 @@ export function buildResult(input: {
     minutes: Object.fromEntries(
       MODULE_ORDER.map((key) => [key, input.minutes[key] ?? 0])
     ) as Record<ModuleKey, number>,
-    completedAt: input.completedAt.toISOString(),
+    completedAt,
   };
 }

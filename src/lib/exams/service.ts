@@ -6,7 +6,6 @@
  */
 import type { ExamPath } from "@/lib/quiz/signals";
 import { toCatalogStudentQuestion } from "@/lib/catalog-practice/delivery-contract";
-import { predictedFromRange } from "@/lib/student/progress";
 import { scoredResult } from "./scored-result";
 import type { StudentQuizQuestion } from "@/types/quiz";
 import {
@@ -16,8 +15,8 @@ import {
   acceptsAnswers,
   closeModule,
   endTime,
+  finishedOn,
   hasTimeLeft,
-  latestEnd,
   moduleOf,
   newPlan,
   routeModule2,
@@ -38,6 +37,8 @@ import { rememberSoon } from "@/lib/portal/characters-kept";
 import { dayKey } from "@/lib/student/streak";
 import { readNotes } from "@/lib/student-memory/store";
 import { heldSkills } from "./held";
+import { examHistory } from "./history";
+import { runningExam, runningWords, stillRuns } from "./running";
 import { buildResult, chooseRoute, type ExamResult } from "./result";
 import {
   completePicks,
@@ -49,7 +50,6 @@ import {
   insertSitting,
   loadForm,
   openPicks,
-  otherScoredExams,
   readResponses,
   savePlan,
   sittingById,
@@ -71,8 +71,17 @@ export class ExamError extends Error {
   constructor(
     message: string,
     /** "week": three exams in the last 7 days. "session": a class or session is today. "limit": the
-     *  exam is beyond the plan. */
-    readonly kind: "week" | "session" | "order" | "limit" | "missing" | "late" | "state" = "state"
+     *  exam is beyond the plan. "running": another exam, `form`, still has time on its clock. */
+    readonly kind:
+      | "week"
+      | "session"
+      | "order"
+      | "limit"
+      | "missing"
+      | "late"
+      | "running"
+      | "state" = "state",
+    readonly form?: number
   ) {
     super(message);
     this.name = "ExamError";
@@ -144,36 +153,6 @@ const minutesUsed = (part: PlannedModule) =>
       10
     : 0;
 
-/** Earlier scored exams the predicted score counts, oldest first, and the last full-length total. */
-async function history(sitting: SittingRecord, userId: string | null) {
-  const [sittings, other] = await Promise.all([
-    sittingsOf(sitting.studentId),
-    otherScoredExams(sitting.studentId, userId),
-  ]);
-  // a result missing a section reads as not yet scored here too (scored-result.ts)
-  const earlierSittings = sittings.flatMap((s) => {
-    if (s.id === sitting.id || !s.completedAt) return [];
-    const r = scoredResult(s.result, { form: s.form, at: s.completedAt, where: "exam-history" });
-    return r ? [{ at: s.completedAt, total: r.total }] : [];
-  });
-  const scored = [
-    ...earlierSittings,
-    ...other.runs
-      .filter((r) => r.result?.predicted?.total)
-      .map((r) => ({ at: r.completed_at, total: r.result!.predicted!.total })),
-    ...other.diagnostics.map((d) => ({
-      at: d.taken_at,
-      total: predictedFromRange(d.score_range_low, d.score_range_high),
-    })),
-  ].sort((a, b) => a.at.localeCompare(b.at));
-  const lastExam = [...earlierSittings].sort((a, b) => b.at.localeCompare(a.at))[0];
-  return {
-    earlier: scored.map((s) => s.total),
-    previousTotal: lastExam?.total ?? null,
-    lastAt: lastExam?.at ?? null,
-  };
-}
-
 async function finish(
   sitting: SittingRecord,
   plan: SittingPlan,
@@ -184,8 +163,10 @@ async function finish(
   const answers = await gradedAnswers(sitting, plan, MODULE_ORDER, read);
   const route = (key: "rw2" | "m2") =>
     moduleOf(plan, key).kind === "harder" ? "harder" : "easier";
-  const [{ earlier, previousTotal, lastAt }, notes, norms] = await Promise.all([
-    history(sitting, userId),
+  // the exam is dated when it ended, not when it was found to have ended
+  const ended = finishedOn(plan, now);
+  const [{ others, last }, notes, norms] = await Promise.all([
+    examHistory(sitting, userId, ended),
     userId ? readNotes(userId) : [],
     paceNorms(),
   ]);
@@ -196,16 +177,17 @@ async function finish(
     minutes: Object.fromEntries(
       MODULE_ORDER.map((key) => [key, minutesUsed(moduleOf(plan, key))])
     ) as Record<ModuleKey, number>,
-    previousTotal,
-    earlier,
-    completedAt: now,
+    previousTotal: last?.total ?? null,
+    others,
+    completedAt: ended,
+    now,
     norms,
   });
-  const held = heldSkills(answers, notes, lastAt && dayKey(lastAt));
+  const held = heldSkills(answers, notes, last && dayKey(last.at));
   if (held.length) result.held = held;
   await completeSitting(sitting.id, result, result.coins);
   // a tutor's choice of this exam is homework: it ticks itself off here
-  await completePicks(userId, sitting.form, now);
+  await completePicks(userId, sitting.form, ended);
   // an exam can meet a character's challenge, and the next score could undo it
   rememberSoon(sitting.studentId);
   return result;
@@ -382,13 +364,6 @@ export type ExamList = {
   running: number | null;
 };
 
-/** Whether an exam's own clock can still be going: past its latest end it never is. */
-const stillRuns = (s: SittingRecord, now: Date) => {
-  if (s.completedAt || stageOf(s.plan, now).stage === "done") return false;
-  const end = latestEnd(s.plan);
-  return end !== null && now < end;
-};
-
 /** An exam left until its time ran out is ended here too, so the list shows its score and never says its
  *  clock is running. One that cannot be ended now stays as it is: its own page tries again. */
 async function endLeft(sitting: SittingRecord, now: Date, userId: string | null) {
@@ -411,16 +386,20 @@ export async function examList(
     sittingsOf(studentId),
     studentFacts(studentId),
   ]);
-  const ended = await Promise.all(stored.map((s) => endLeft(s, now, facts.userId)));
-  for (const { sitting, finishedNow } of ended) if (finishedNow) onEnded?.(sitting.form);
-  const sittings = ended.map((e) => e.sitting);
+  // one after another, the oldest first: each is scored against the exams before it
+  const sittings: SittingRecord[] = [];
+  for (const s of stored.toReversed()) {
+    const { sitting, finishedNow } = await endLeft(s, now, facts.userId);
+    if (finishedNow) onEnded?.(sitting.form);
+    sittings.unshift(sitting);
+  }
   const byForm = new Map(sittings.map((s) => [s.form, s]));
   const started = sittings.map((s) => s.form);
   // a tutor's choice comes ahead of the usual order (tutor-pick.ts)
   const pick = tutorPick(await openPicks(facts.userId), forms, started);
   const next = nextExam(forms, started, pick);
   const state = await startState({ form: next, sittings, facts, access, now });
-  const running = sittings.find((s) => stillRuns(s, now));
+  const running = runningExam(sittings, now);
   const onPlan = examsOnPlan(forms, access.limit);
   return {
     exams: forms.map((form) => {
@@ -479,6 +458,12 @@ const startReads = (studentId: string, userId: string | null) =>
     { userId, picks: early(openPicks(userId)) },
   ]);
 
+/** Throws, naming the exam to go back to, while one (not the sitting `except`) still has time left. */
+function noneRunning(sittings: readonly SittingRecord[], now: Date, except?: string) {
+  const running = runningExam(sittings, now, except);
+  if (running) throw new ExamError(runningWords(running.form), "running", running.form);
+}
+
 /** Whether a new exam can be started now, and how; throws ExamError when it cannot. */
 async function checkStart(
   reads: ReturnType<typeof startReads>,
@@ -490,6 +475,8 @@ async function checkStart(
   if (!forms.includes(form)) throw new ExamError("This exam is not available", "missing");
   if (sittings.some((s) => s.form === form))
     throw new ExamError("This exam was already started", "state");
+  // one exam at a time: the student goes back to the one whose clock is going
+  noneRunning(sittings, now);
   const started = sittings.map((s) => s.form);
   // the usual order, unless the student's tutor chose another exam (tutor-pick.ts)
   const picks = await (chosen.userId === facts.userId ? chosen.picks : openPicks(facts.userId));
@@ -589,20 +576,32 @@ export async function startExam(input: {
   const rebuilt = async () => (await formBuiltAt(input.form)) !== builtAt;
   if (await rebuilt()) throw new ExamError("This exam could not be started", "state");
   const zone = facts.timeZone ?? validTimeZone(input.timeZone) ?? FALLBACK_TIME_ZONE;
-  const sitting = await insertSitting({
+  const made = await insertSitting({
     studentId: input.studentId,
     form: input.form,
     timeZone: zone,
     testSwitch: opensWith === "test-switch",
     plan,
+  }).catch(async (error: unknown) => {
+    // Start pressed in two tabs at once: the other one made it, so this one goes to that exam
+    const twin = await findSitting(input.studentId, input.form);
+    if (!twin || twin.completedAt) throw error;
+    return { twin };
   });
+  if ("twin" in made) return { view: await viewOf(made.twin, input.now, read), finishedNow: false };
   // A rebuild that committed between the read above and this start: the sitting would run on the old
   // questions, so it is taken back (it then counts for nothing) and the student starts again.
-  if (await rebuilt()) {
-    await deleteSitting(sitting.id);
-    throw new ExamError("This exam could not be started", "state");
+  const [stale, all] = await Promise.all([rebuilt(), sittingsOf(input.studentId)]);
+  try {
+    if (stale) throw new ExamError("This exam could not be started", "state");
+    // Another exam started in another tab at the same moment: each looks after its own is saved, so
+    // two clocks never run (at worst neither starts, and the student presses Start again)
+    noneRunning(all, input.now, made.id);
+  } catch (error) {
+    await deleteSitting(made.id);
+    throw error;
   }
-  return { view: await viewOf(sitting, input.now, read, true), finishedNow: false };
+  return { view: await viewOf(made, input.now, read, true), finishedNow: false };
 }
 
 // ---------------------------------------------------------------------------------------------------

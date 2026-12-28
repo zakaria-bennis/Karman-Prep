@@ -181,7 +181,7 @@ export function StudentFacts({
         ) : (
           <>
             <b className={s.big}>None yet</b>
-            <p>It shows after an exam or enough practice.</p>
+            <p>It shows after two exams.</p>
           </>
         )}
       </Fact>
