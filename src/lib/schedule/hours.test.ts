@@ -19,6 +19,7 @@ const cohort = vi.hoisted(() => ({
   /** private_hour_purchases already kept for the payment */
   kept: null as { hours: number; created_at?: string } | null,
 }));
+vi.mock("@/lib/billing/given-back", () => ({ moneyWentBack: async () => false }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/checkout/package-rules", () => ({
   holdsCohort: async (clerkId: string) => cohort.ids.has(clerkId),

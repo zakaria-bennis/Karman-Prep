@@ -55,7 +55,7 @@ export function HeldList({
               id={m.id}
               i={i}
               lead={<Avatar name={m.sender.name} />}
-              title={m.said || "Only a picture"}
+              title={m.said || (m.question ? "Only a question" : "Only a picture")}
               detail={`${m.sender.name} to ${m.to}, ${when(m.at)}`}
               end={
                 m.sender.warnings > 0 ? (
@@ -102,6 +102,11 @@ function Message({
   return (
     <>
       {m.said && <p className={op.quote}>{m.said}</p>}
+      {m.question && (
+        <p className={op.quote} style={{ whiteSpace: "pre-line" }}>
+          {m.question}
+        </p>
+      )}
       {m.pictures.map((src) => (
         <a key={src} className={op.inline} href={src} target="_blank" rel="noreferrer">
           See the picture

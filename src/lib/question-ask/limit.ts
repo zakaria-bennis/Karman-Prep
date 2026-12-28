@@ -64,3 +64,23 @@ export async function dropOldAsks(db: SupabaseClient, now: Date = new Date()): P
     .lt("day", addDayKey(dayKey(now.getTime()), -2));
   if (error) throw new Error(error.message);
 }
+
+/** Calls to the model in a day for each one that counts. A photo to be turned, or an answer that failed, is
+ *  given back to the student, but it was paid for: this many times over, and the day is used up. */
+const TRIES = 3;
+
+/** takeAsk for something that costs money each time it is tried: the student is only charged for what
+ *  they got, and what was tried has a limit of its own, which is never given back. */
+export async function takePaid(
+  studentId: string,
+  most: number,
+  now: Date = new Date(),
+  db: SupabaseClient = untypedAdmin()
+): Promise<Taken> {
+  const taken = await takeAsk(studentId, most, now, db);
+  if (!taken.ok) return taken;
+  const tried = await takeAsk(`tried:${studentId}`, most * TRIES, now, db);
+  if (tried.ok) return taken;
+  await taken.giveBack();
+  return tried;
+}

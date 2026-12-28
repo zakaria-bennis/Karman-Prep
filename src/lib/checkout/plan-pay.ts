@@ -14,6 +14,7 @@ import {
 import { subscriptionRow } from "@/lib/integrations/stripe/subscription-row";
 import { bankFailed, notAtStripe } from "@/lib/billing/rules";
 import { alertCheckoutSale } from "@/lib/billing/stripe-events";
+import { moneyWentBack } from "@/lib/billing/given-back";
 import { alertUntilSent } from "@/lib/billing/alerts";
 import { endYearPlan } from "@/lib/billing/year-plan";
 import {
@@ -152,6 +153,8 @@ async function record(session: Stripe.Checkout.Session, spec: StripePriceSpec): 
         await alertCohortPackage(session).catch((e) => console.error("[plan-pay] alert", e));
         return { ok: false, refused: true };
       }
+      // refunded since, or disputed: this link never brings back what was given back
+      if (await moneyWentBack(session.payment_intent)) return { ok: false, refused: true };
       // paid after the sale ended (a race at midnight Central as the SAT day began, or a bank payment
       // landing then): kept and never refunded; the hours count toward the next SAT date once the
       // student sets it (founder, 2026-12-08), as access follows the saved date. Judged by when the

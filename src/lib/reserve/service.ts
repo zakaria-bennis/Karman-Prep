@@ -15,6 +15,7 @@
 //      their account; the paid seat is attached to it. The founder then places the student in a class
 //      by starting score (admin, cohorts).
 import type Stripe from "stripe";
+import { keepCheckout } from "./keep-checkout";
 import { createReservationCheckoutSession, stripe } from "@/lib/integrations/stripe/client";
 import { recordPurchaseGrant } from "@/lib/plans/resolve";
 import * as Sentry from "@sentry/nextjs";
@@ -210,16 +211,12 @@ export async function checkoutReservation(
       ...(sale.expiresAt ? { expiresAt: sale.expiresAt } : {}),
     });
     if (!session.client_secret) return { ok: false, error: "server" };
-    await db
-      .from(TABLE)
-      .update({
-        program_id: s.programId,
-        payment_option: s.payment,
-        stripe_customer_id: customerId,
-        stripe_checkout_session_id: session.id,
-        updated_at: new Date().toISOString(),
-      })
-      .eq("id", r.id);
+    const kept = await keepCheckout(r.id, session.id, {
+      program_id: s.programId,
+      payment_option: s.payment,
+      stripe_customer_id: customerId,
+    });
+    if (!kept) return { ok: false, error: "invalid" };
     // our own payment page, which opens this session's fields
     return { ok: true, value: { url: seatPayPath(r.id) } };
   } catch (e) {

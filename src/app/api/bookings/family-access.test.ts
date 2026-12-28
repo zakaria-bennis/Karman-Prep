@@ -168,6 +168,15 @@ describe("a press that waited for another one on the same session", () => {
     expect(rescheduleBooking).not.toHaveBeenCalled();
   });
 
+  it.each(["kid", "tutor"])("changes nothing once its status went out (%s)", async (who) => {
+    at.then = { recap_email_sent: true };
+    expect((await cancel(who)).status).toBe(409);
+    at.reads = 0;
+    expect((await move(who)).status).toBe(409);
+    expect(carryOutCancel).not.toHaveBeenCalled();
+    expect(rescheduleBooking).not.toHaveBeenCalled();
+  });
+
   it("cancels the session as it is now, at its new time and calendar entry", async () => {
     at.then = { cal_booking_uid: "cal_2", scheduled_start: IN_DAYS(9) };
     expect((await cancel("kid")).status).toBe(200);

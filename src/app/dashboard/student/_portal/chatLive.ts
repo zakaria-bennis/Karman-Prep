@@ -25,7 +25,12 @@ type Common = {
   reactions?: Reactions;
   question?: SharedQuestion | null;
 };
-type ClassMessage = Common & { display_name: string; is_self: boolean; message_type: string };
+type ClassMessage = Common & {
+  display_name: string;
+  is_self: boolean;
+  message_type: string;
+  from_staff?: boolean;
+};
 type DirectMessage = Common & {
   sender_id: string;
   read_at?: string | null;
@@ -259,9 +264,10 @@ export async function connectLive(
       );
       const who = (m: ClassMessage) => {
         if (m.is_self) return "me";
-        if (m.message_type === "announcement" && tutorId()) return tutorId()!;
+        // by the account that wrote it: a classmate who goes by the tutor's name is not the tutor
+        if ((m.from_staff || m.message_type === "announcement") && tutorId()) return tutorId()!;
         const known = byName.get(m.display_name);
-        if (known) return known;
+        if (known && known !== tutorId()) return known;
         know(`name:${m.display_name}`, m.display_name);
         return `name:${m.display_name}`;
       };
