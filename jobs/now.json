@@ -1,1 +1,1 @@
-[{"name":"first-day","scene":"orchard-scene.py","light":"day","w":960,"h":600,"samples":48},{"name":"first-night","scene":"orchard-scene.py","light":"night","w":960,"h":600,"samples":48}]
+[{"name":"first-day","scene":"orchard-scene.py","light":"day","w":960,"h":600,"samples":40},{"name":"first-night","scene":"orchard-scene.py","light":"night","w":960,"h":600,"samples":40}]
