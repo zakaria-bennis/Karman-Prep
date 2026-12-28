@@ -22,10 +22,15 @@ export function readOnce(source: PlanDataSource): PlanDataSource {
       asked.catch(() => kept.delete(key));
       return asked;
     };
+  // one read of the grants serves the plan and the class seat (class-seat.ts)
+  const every = source.everyGrant && once("grants", source.everyGrant);
   return {
     ...source,
     subscriptions: once("subscriptions", source.subscriptions),
-    grants: once("grants", source.grants),
+    grants: every
+      ? async (userId) => (await every(userId)).filter((g) => g.revokedAt === null)
+      : once("grants", source.grants),
+    ...(every ? { everyGrant: every } : {}),
     satTestDate: once("sat", source.satTestDate),
     cohortSats: once("cohort", source.cohortSats),
     testerPlan: once("tester", source.testerPlan),

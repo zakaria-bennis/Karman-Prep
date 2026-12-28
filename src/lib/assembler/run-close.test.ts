@@ -31,7 +31,7 @@ vi.mock("@/lib/levels/server", () => ({
 const points = vi.hoisted(() => ({ awardForAnswer: vi.fn(async () => 10) }));
 vi.mock("@/lib/quiz/points", () => points);
 vi.mock("./plan-gate", () => ({
-  assertQuestionsLeft: async () => ({ questionsLeft: null, maxDifficulty: 7 }),
+  assertQuestionsLeft: async () => ({ questionsLeft: null, questionLimit: null, maxDifficulty: 7 }),
   assertNotProOnly: () => undefined,
 }));
 

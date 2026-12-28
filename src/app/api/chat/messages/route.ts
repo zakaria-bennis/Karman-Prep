@@ -93,7 +93,7 @@ export async function GET(req: NextRequest) {
 
   // Wave 2: membership + tutor check depend only on callerUuid + channel.
   const [isMember, isTutor, classTutor] = await Promise.all([
-    isStudentInCohort(callerUuid, channel.cohort_id),
+    isStudentInCohort(callerUuid, channel.cohort_id, userId),
     isTutorOfChannel(callerUuid, channelId),
     classTutorOf(channel.cohort_id),
   ]);

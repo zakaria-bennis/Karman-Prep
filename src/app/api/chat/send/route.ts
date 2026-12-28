@@ -186,7 +186,7 @@ async function handle(req: NextRequest) {
   const tutorLookup = isTutorOfChannel(senderUuid, channel.id);
   const [role, isMember, isTutor, muted, clerkUser, standing, outcome] = await Promise.all([
     roleLookup,
-    isStudentInCohort(senderUuid, channel.cohort_id),
+    isStudentInCohort(senderUuid, channel.cohort_id, userId),
     tutorLookup,
     isStudentMuted(senderUuid, channel.id),
     // the name is a nicety: a sign-in service hiccup must not stop the message

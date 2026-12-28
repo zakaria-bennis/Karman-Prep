@@ -19,6 +19,7 @@ const NOT_STUDENT_PATHS: Record<string, string> = {
   "src/lib/question-bank/private-student-view.ts": "an admin's preview of a held row",
   "src/lib/question-bank/import-core.ts": "the import writes",
   "src/lib/supabase/queries/quiz/review.ts": "the admin's review queue",
+  "src/lib/supabase/queries/quiz/question-pages.ts": "the admin's Preview and Rapid lists",
   "src/lib/supabase/queries/quiz/findings.ts": "the admin's inspector",
   "src/lib/supabase/queries/quiz/rejected.ts": "the admin's rejected list",
   "src/lib/supabase/queries/quiz/source-pdfs.ts": "the admin's source list",

@@ -63,6 +63,11 @@ const EMBEDS: Record<string, Join> = {
     local: "id",
     remote: "user_id",
   },
+  "cohort_members.users": { table: "users", many: false, local: "user_id", remote: "id" },
+  "bookings.users": { table: "users", many: false, local: "tutor_id", remote: "id" },
+  "bookings.sessions": { table: "sessions", many: false, local: "session_id", remote: "id" },
+  "sessions.users": { table: "users", many: false, local: "tutor_id", remote: "id" },
+  "calendar_feed_tokens.users": { table: "users", many: false, local: "user_id", remote: "id" },
   "cohort_members.cohorts": { table: "cohorts", many: false, local: "cohort_id", remote: "id" },
   "users.study_plans": { table: "study_plans", many: false, local: "id", remote: "user_id" },
   "school_seats.school_classes": {
@@ -572,6 +577,8 @@ export function memorySupabase(tables: Tables, options: MemoryOptions = {}) {
         else limit = n;
         return chain;
       },
+      /** A type only, as in the client. */
+      returns: () => chain,
       range(a: number, b: number) {
         range = [a, b];
         return chain;

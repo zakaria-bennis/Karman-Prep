@@ -101,6 +101,20 @@ it("Join comes by itself on a page left open", () => {
   );
 });
 
+it("a spot saved on an open page joins with the link the save answered with", async () => {
+  vi.useFakeTimers({ now: Date.parse("2999-01-01T22:20:00Z") });
+  spot.mockResolvedValueOnce({ ok: true, saved: true, joinUrl: "https://zoom.example/w" });
+  t.workshops = [{ ...soon(), saved: false, joinUrl: null }];
+  render(<WorkshopBanner section="Math" />);
+  await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Sign up" })));
+  expect(screen.queryByRole("link", { name: "Join" })).toBeNull();
+  act(() => void vi.advanceTimersByTime(11 * 60_000));
+  expect(screen.getByRole("link", { name: "Join" })).toHaveAttribute(
+    "href",
+    "https://zoom.example/w"
+  );
+});
+
 it("a press the moment it opens joins, and never gives up the spot", () => {
   vi.useFakeTimers({ now: Date.parse("2999-01-01T22:29:50Z") });
   const opened = vi.spyOn(window, "open").mockReturnValue(null);

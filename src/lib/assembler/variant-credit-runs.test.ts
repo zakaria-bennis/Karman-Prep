@@ -40,7 +40,7 @@ vi.mock("@/lib/levels/server", () => ({
 }));
 vi.mock("@/lib/quiz/points", () => ({ awardForAnswer: async () => 10 }));
 vi.mock("./plan-gate", () => ({
-  assertQuestionsLeft: async () => ({ questionsLeft: null, maxDifficulty: 7 }),
+  assertQuestionsLeft: async () => ({ questionsLeft: null, questionLimit: null, maxDifficulty: 7 }),
   assertNotProOnly: () => undefined,
 }));
 vi.mock("./bank", () => ({ questionFamily: () => "text:x" }));
