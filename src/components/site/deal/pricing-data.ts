@@ -212,18 +212,21 @@ export function pricingData(now: Date): PriceProps {
         href: ROUTES.reserve,
         best: true,
         cohorts,
-        award: {
-          badge: `${$(AWARD.amount)} ${s["award badge"]}`,
-          badgeSub: s["award badge sub"],
-          name: s["award name"],
-          sub: s["award sub"].replace("{amount}", $(AWARD.amount)),
-          parts: [
-            { amount: $(AWARD.refund), label: s["award refund"] },
-            { amount: $(AWARD.meritBonus), label: s["award bonus"] },
-          ],
-          how: list(s["award how"]),
-          close: s["award close"],
-        },
+        // no cohort offers it: no badge, and no empty place where it stood
+        award: cohorts.some((c) => c.award)
+          ? {
+              badge: `${$(AWARD.amount)} ${s["award badge"]}`,
+              badgeSub: s["award badge sub"],
+              name: s["award name"],
+              sub: s["award sub"].replace("{amount}", $(AWARD.amount)),
+              parts: [
+                { amount: $(AWARD.refund), label: s["award refund"] },
+                { amount: $(AWARD.meritBonus), label: s["award bonus"] },
+              ],
+              how: list(s["award how"]),
+              close: s["award close"],
+            }
+          : undefined,
       },
       {
         id: P10.id,
