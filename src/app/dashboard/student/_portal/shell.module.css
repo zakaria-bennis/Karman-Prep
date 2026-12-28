@@ -1000,9 +1000,14 @@
 
   .who .word {
     display: grid;
+    min-width: 0;
+    padding-right: 10px;
   }
 
+  /* a long email or school ends in dots, inside the panel */
   .who small {
+    overflow: hidden;
+    text-overflow: ellipsis;
     font-size: 12px;
     font-weight: 500;
     opacity: 0.8;
