@@ -131,6 +131,7 @@ const isPublicRoute = createRouteMatcher([
   "/photo",
   "/api/photo",
   "/api/calendar/feed/(.*)",
+  "/api/lessons/film/(.*)", // the signed pass in the address opens it (src/lib/lessons/film-door.ts)
 ]);
 
 const LAUNCHED = process.env.NEXT_PUBLIC_KARMAN_LAUNCHED === "true";

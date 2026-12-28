@@ -16,10 +16,10 @@
 // plays eight made-up questions.
 import kit from "@/components/portal-kit/kit.module.css";
 import gsap from "gsap";
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { Coin } from "@/components/portal/Coin";
 import { prefersStill } from "@/lib/painting/motion";
-import { clampLevel72 } from "@/lib/play/mastery";
+import { clampLevel72, standingOf } from "@/lib/play/mastery";
 import { SKILLS72 } from "@/lib/skills/ids72";
 import { nextMetal } from "./cards/card";
 import { CardPic } from "./cards/CardPic";
@@ -32,6 +32,8 @@ import { Buddy } from "./HomeworkBuddy";
 import lib from "./library.module.css";
 import { Icon, Tile } from "./practice";
 import practice from "./practice.module.css";
+import { LessonFilm } from "./lesson/LessonFilm";
+import { useSkillFilm } from "./lesson/useSkillFilm";
 import { SkillLesson } from "./SkillLesson";
 import { useLessons } from "./lesson/lessonStore";
 import { usePortalData, useToday } from "./portalData";
@@ -42,6 +44,8 @@ import styles from "./skill.module.css";
 export interface OpenSkill {
   name: string;
   level: number;
+  tried?: boolean;
+  atRisk?: boolean;
   domain: string;
   /** What the skill tests, in a line. */
   tests?: string;
@@ -57,9 +61,10 @@ const COINS = 120;
 const DUE = "Thursday";
 const TO_REVIEW = 3;
 
-function Trail({ name: skill, level }: { name: string; level: number }) {
+function Trail({ skill: { name: skill, ...stand } }: { skill: OpenSkill }) {
+  const { level } = stand;
   return (
-    <ol className={styles.trail} aria-label={`Your level: ${LEVELS[level]}`}>
+    <ol className={styles.trail} aria-label={`Your level: ${standingOf(stand)}`}>
       {LEVELS.map(
         (name, i) =>
           i > 0 && (
@@ -71,7 +76,7 @@ function Trail({ name: skill, level }: { name: string; level: number }) {
               data-ahead={i > level || undefined}
             >
               <span className={styles.stop}>
-                <CardPic skill={skill} level={i} eager />
+                <CardPic skill={skill} level={i} atRisk={i === level && stand.atRisk} eager />
               </span>
               <small>{name}</small>
             </li>
@@ -124,7 +129,8 @@ export default function SkillPage({ skill }: { skill: OpenSkill }) {
   const page = useRef<HTMLDivElement>(null);
   const startRef = useRef<HTMLButtonElement>(null);
   const level = clampLevel72(skill.level);
-  const real = usePortalData() !== null;
+  const data = usePortalData();
+  const real = data !== null;
   const {
     last: LAST,
     lastWhen: LAST_WHEN,
@@ -136,7 +142,14 @@ export default function SkillPage({ skill }: { skill: OpenSkill }) {
   const { layer, play } = usePlay();
   // one main button on the page: the lesson, until it is done or the skill has moved
   const lessons = useLessons().all;
-  const learned = level > 0 || !skillId || lessons[skillId]?.done === true;
+  const learned = level > 0 || !!skill.tried || !skillId || lessons[skillId]?.done === true;
+  // a skill's film comes first, and the lesson under it (founder, 2026-12-25). Until it is seen, playing it
+  // is the main thing to do; a plan without films keeps the lesson as that
+  const film = useSkillFilm(skillId);
+  const [seen, setSeen] = useState<string | null>(null);
+  // (Free has none: known before the server's answer, so the main button never moves)
+  const shut = film?.open ? film.open.watch === null : data?.planId === "free";
+  const filmLeads = !learned && !!film && !shut && seen !== skillId;
   // the set this page is for is ready before Start
   useWarm(real && skillId ? [{ kind: "set", skillId, skill: skill.name }] : null);
   const start = (from: Element | null) =>
@@ -196,7 +209,7 @@ export default function SkillPage({ skill }: { skill: OpenSkill }) {
   }, [skill.name]);
 
   return (
-    <div ref={page} className={`${lib.library} ${styles.page}`}>
+    <div ref={page} className={`${lib.library} ${styles.page}`} data-film={!!film || undefined}>
       {/* where the student stands, and the one thing to do */}
       <section className={`${lib.glass} ${styles.level}`}>
         <div className={styles.hello} data-rise>
@@ -215,10 +228,11 @@ export default function SkillPage({ skill }: { skill: OpenSkill }) {
         </div>
 
         <div className={styles.stand}>
-          <Trail name={skill.name} level={level} />
+          <Trail skill={{ ...skill, level }} />
           <p>
-            {level === 0 && `${LEVELS[0]}. `}
-            {nextMetal(level)}
+            {level === 0 && `${standingOf({ level, tried: skill.tried })}. `}
+            {skill.atRisk && level > 1 && <b>At risk. </b>}
+            {nextMetal(level, skill.atRisk)}
           </p>
         </div>
 
@@ -265,8 +279,27 @@ export default function SkillPage({ skill }: { skill: OpenSkill }) {
       </section>
 
       {/* the lesson, with the strategy quiz at its end */}
-      <section className={`${lib.glass} ${styles.lesson}`} data-lead={!learned || undefined}>
-        {skillId && <SkillLesson id={skillId} name={skill.name} lead={!learned} />}
+      <section
+        className={`${lib.glass} ${styles.lesson}`}
+        data-lead={!learned || !!film || undefined}
+      >
+        {film && (
+          <LessonFilm
+            key={skillId}
+            film={film}
+            name={skill.name}
+            main={filmLeads}
+            onSeen={() => setSeen(skillId)}
+          />
+        )}
+        {skillId && (
+          <SkillLesson
+            id={skillId}
+            name={skill.name}
+            lead={!learned && !filmLeads}
+            underFilm={!!film}
+          />
+        )}
       </section>
 
       {/* other ways to practice this one skill */}

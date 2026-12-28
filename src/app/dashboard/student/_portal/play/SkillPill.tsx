@@ -10,11 +10,11 @@ import { useEffect, useRef, useState } from "react";
 import { prefersStill } from "@/lib/painting/motion";
 import { CardPic } from "../cards/CardPic";
 import { LEVELS } from "../skills72";
-import type { Level } from "./end-view";
+import type { LevelMove } from "./end-view";
 import { Rank, Sweep } from "./WaySweep";
 import s from "./skillPill.module.css";
 
-export type Move = { skill: string; from: Level; to: Level };
+export type Move = LevelMove;
 
 /** How long a skill is shown before its change, and after it, in milliseconds. */
 const BEFORE = 650;
@@ -38,6 +38,9 @@ export function SkillPill({
   const move = moves[Math.min(at, moves.length - 1)];
   const way = move.to > move.from ? "up" : move.to < move.from ? "down" : undefined;
 
+  const { risk } = move;
+  const leaning = risk === "at" ? turned : risk === "saved" && !turned;
+
   useEffect(() => {
     if (!begin) return;
     if (prefersStill()) return setTurned(true);
@@ -55,10 +58,10 @@ export function SkillPill({
     };
   }, [begin, at, before, moves.length]);
 
-  // up, the card leaps, turns once and lands; down, it sinks and rocks
+  // up, the card leaps, turns once and lands; down, it sinks and rocks; at risk, it is knocked; saved, it stands up
   useEffect(() => {
     const el = card.current;
-    if (!turned || !way || !el || prefersStill()) return;
+    if (!turned || !(way || risk) || !el || prefersStill()) return;
     const line = gsap.timeline();
     if (way === "up")
       line
@@ -67,13 +70,17 @@ export function SkillPill({
         .to(el, { y: 0, scale: 1, duration: 0.2, ease: "power2.in" }, 0.44)
         .to(el, { scaleY: 0.82, scaleX: 1.14, duration: 0.08 })
         .to(el, { scaleY: 1, scaleX: 1, duration: 0.55, ease: "elastic.out(1, 0.4)" });
+    else if (!way)
+      line
+        .to(el, { rotation: risk === "at" ? 11 : -9, duration: 0.14, ease: "power2.out" })
+        .to(el, { rotation: 0, duration: 1.1, ease: "elastic.out(1, 0.28)" });
     else
       line
         .to(el, { y: 6, scale: 0.84, rotation: 12, duration: 0.28, ease: "power2.in" })
         .to(el, { rotation: -8, duration: 0.18, ease: "sine.inOut" })
         .to(el, { y: 0, scale: 1, rotation: 0, duration: 0.6, ease: "elastic.out(1, 0.5)" });
     return () => void line.progress(1).kill();
-  }, [turned, way]);
+  }, [turned, way, risk]);
 
   const many = moves.length > 1;
   const parts = many && (
@@ -100,7 +107,7 @@ export function SkillPill({
         transition={{ duration: prefersStill() ? 0 : 0.2, ease: [0.16, 1, 0.3, 1] }}
       >
         <span className={s.card} ref={card}>
-          <CardPic skill={move.skill} level={turned ? move.to : move.from} eager />
+          <CardPic skill={move.skill} level={turned ? move.to : move.from} atRisk={leaning} eager />
         </span>
         <span className={s.words}>
           <span className={s.skill}>{move.skill}</span>
@@ -110,6 +117,9 @@ export function SkillPill({
               {turned && way && <span data-new>{LEVELS[move.to]}</span>}
             </b>
             {turned && way && <Rank way={way} />}
+            {turned && !way && risk && (
+              <span className={s.risk}>{risk === "at" ? "At risk" : "Safe again"}</span>
+            )}
           </span>
         </span>
       </motion.span>
@@ -120,7 +130,10 @@ export function SkillPill({
       <ul className="sr-only" aria-label="Skills">
         {moves.map((m) => (
           <li key={m.skill}>
-            {m.skill}: {m.from === m.to ? LEVELS[m.to] : `${LEVELS[m.from]} to ${LEVELS[m.to]}`}
+            {m.skill}:{" "}
+            {m.from === m.to
+              ? `${LEVELS[m.to]}${m.risk ? (m.risk === "at" ? ", at risk" : ", safe again") : ""}`
+              : `${LEVELS[m.from]} to ${LEVELS[m.to]}`}
           </li>
         ))}
       </ul>

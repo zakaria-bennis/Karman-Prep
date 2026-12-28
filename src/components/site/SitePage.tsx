@@ -48,6 +48,12 @@ const VALLEY_FIRST = (
   </>
 );
 
+/** The preloads above go by the device's light or dark, the only thing known before any script runs. A visitor who
+ *  picked the other one on the switch is shown the other photograph (THEME_BOOT sets the mode first), so this asks
+ *  for that one at once, at the same priority: found in the styles alone it came late on a slow connection, and the
+ *  valley's colour stood empty meanwhile (tester's report, 2026-12-26). Only then is a second photograph fetched. */
+const VALLEY_BOOT = `try{var k=document.getElementById("ks").dataset.mode,d=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";if(k!==d){var l=document.createElement("link");l.rel="preload";l.as="image";l.fetchPriority="high";l.href="/valley/still-"+(k==="light"?"day":"dusk")+(matchMedia("(orientation: portrait)").matches?"-tall":"")+".webp";document.head.appendChild(l)}}catch(e){}`;
+
 /** The theme follows the device (founder, 8 November, replacing the dark default); the switch remembers a
  *  visitor's own choice, which then wins. Runs before paint. Without scripts the page stays dark. */
 const THEME_BOOT = `try{var m=localStorage.getItem("karman-site-theme");if(m!=="dark"&&m!=="light")m=window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.getElementById("ks").dataset.mode=m}catch(e){}try{if(/[?&]type=impact(&|$)/.test(location.search))document.getElementById("ks").dataset.type="impact"}catch(e){}`;
@@ -289,6 +295,7 @@ export default function SitePage({
       {lit && valley ? (
         <>
           {VALLEY_FIRST}
+          <script dangerouslySetInnerHTML={{ __html: VALLEY_BOOT }} />
           <SiteValley rest={kind !== "home" && drive !== "steps"} drive={drive} />
         </>
       ) : null}

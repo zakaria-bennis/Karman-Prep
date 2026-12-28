@@ -11,6 +11,7 @@
 //                      explanation. There is no retry here (founder, 2026-11-15). He likes this
 //                      layout and means to build the quiz engine on it (2026-11-16).
 // The words are "correct" and "missed", never "incorrect" (founder, 2026-11-15).
+import { standOf } from "@/lib/play/mastery";
 import { motion } from "framer-motion";
 import { useMemo, type ReactNode } from "react";
 import { CardMark } from "./cards/CardMark";
@@ -41,6 +42,7 @@ import { questionOf } from "./mistakeExplained";
 import { useGenerated } from "./play/useGenerated";
 import { Check, Fixed } from "./MistakeLogFix";
 import { useStill } from "@/lib/painting/useStill";
+import { gradedNote } from "@/lib/quiz/answer-box";
 import kit from "@/components/portal-kit/kit.module.css";
 
 export const dayName = (student: Student, day: number) =>
@@ -301,7 +303,7 @@ export function SessionOverview({
           <h3>Skill</h3>
           <button type="button" className={styles.link} onClick={() => onSkill(one)}>
             <span>{one.skill.name}</span>
-            <CardMark level={one.skill.level} size={26} label />
+            <CardMark {...standOf(one.skill)} size={26} label />
             <Chevron />
           </button>
         </div>
@@ -314,7 +316,7 @@ export function SessionOverview({
                 <li key={found.skill.name}>
                   <button type="button" className={styles.link} onClick={() => onSkill(found)}>
                     <span>{found.skill.name}</span>
-                    <CardMark level={found.skill.level} size={26} label />
+                    <CardMark {...standOf(found.skill)} size={26} label />
                     <Chevron />
                   </button>
                 </li>
@@ -471,6 +473,8 @@ export function QuestionView({
 }) {
   const made = useGenerated(q.questionId ?? "");
   const { sample } = q;
+  // the math was right and only the typing cost the point (answer-box.ts)
+  const typedNote = sample.typed && gradedNote(sample.typed.given, sample.typed.correct, q.right);
   const drawn = useDrawnChoices(sample.figure);
   // a math question looks as it does in the quiz: equations whole, division stacked
   const math = q.found.section === "Math";
@@ -601,6 +605,7 @@ export function QuestionView({
               )}
             </ol>
           )}
+          {typedNote && <p className={styles.typedNote}>{typedNote}</p>}
           {drawn.grid ? (
             <FigureChoices
               choices={drawn.choices}

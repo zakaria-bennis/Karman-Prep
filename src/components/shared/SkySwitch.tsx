@@ -1,7 +1,7 @@
 "use client";
 
 // The sun and moon switch at work in a portal: the knob sets off at the press, and the page follows when the sun is
-// covered (skyTime.ts), fading over the same second as the film's.
+// covered (skyTime.ts), fading in well under a second (sky-switch.css).
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { SKY_WAIT, skyStill } from "./skyTime";

@@ -35,7 +35,11 @@ export default function CollegeList() {
     const el = box.current;
     const row = el?.querySelector<HTMLElement>(".spc-mark");
     if (!el || !row) return;
-    const top = row.offsetTop - (el.clientHeight - row.offsetHeight) / 2;
+    const middle = row.offsetTop - (el.clientHeight - row.offsetHeight) / 2;
+    // from there, the next whole row: half a row under the heading looks like a fault
+    const head = el.querySelector("thead")?.offsetHeight ?? 0;
+    const rows = [...el.querySelectorAll<HTMLElement>("tbody tr")];
+    const top = (rows.find((r) => r.offsetTop >= middle + head) ?? row).offsetTop - head;
     el.scrollTo?.({ top, behavior: opened.current && !prefersStill() ? "smooth" : "instant" });
     opened.current = true;
   }, [place, list]);

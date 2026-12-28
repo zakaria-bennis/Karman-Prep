@@ -51,6 +51,7 @@ import { SKILLS72 } from "@/lib/skills/ids72";
 import {
   buildView,
   gradeAgainst,
+  isCloseTo,
   isSectionDone,
   labelForSkill,
   nextAdaptive,
@@ -58,6 +59,7 @@ import {
   sectionQuestionIds,
   snapshotMap,
 } from "./run-view";
+import { CLOSE } from "@/lib/quiz-session";
 
 export const PRACTICE_SET_SIZE = 8;
 
@@ -402,6 +404,8 @@ export async function answerQuestion(clerkId: string, raw: z.input<typeof answer
     throw new Error("Question is not next in this session");
   // Full-length tests and the diagnostic sit outside Free's 50 questions.
   if ((COUNTED_RUN_KINDS as readonly string[]).includes(run.kind)) await accessRead;
+  // nothing is kept: the student types it again
+  if (isCloseTo(input.answer, snap)) return CLOSE;
   const correct = gradeAgainst(input.answer, snap);
   // the server's own note too: the page forgets an opened hint when it is reloaded
   const usedHint = input.usedHint || !!run.hintsTaken?.[input.questionId];

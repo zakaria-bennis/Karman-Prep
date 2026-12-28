@@ -18,6 +18,13 @@ vi.mock("@/lib/bank/skills72", () => ({ skill72IdOfName: () => "m-solving-linear
 vi.mock("@/lib/school/db", () => ({ untypedAdmin: () => ({}) }));
 
 import { answerRemix, openRemix, startRemix } from "./remix";
+import { isClose, type CloseAnswer } from "@/lib/quiz-session";
+
+/** The answer as graded: a test whose answer was handed back as close fails here. */
+function graded<T>(answer: T): Exclude<T, CloseAnswer> {
+  if (isClose(answer)) throw new Error("handed back as close");
+  return answer as Exclude<T, CloseAnswer>;
+}
 import type { GivenTry, KeptRemix, Ready, RemixStore, Try } from "./store";
 
 const Q = "11111111-1111-4111-8111-111111111111";
@@ -184,11 +191,18 @@ describe("answering one", () => {
     expect(await answerRemix("s1", R, "3/4", store)).toBeNull();
     expect(store.answer).not.toHaveBeenCalled();
   });
+  it("hands back a mixed number, and keeps nothing", async () => {
+    const store = storeWith();
+    const read = await store.read(R);
+    store.read = async () => ({ ...read!, answer: "7/2", alsoRight: ["3.5"] });
+    expect(await answerRemix("s1", R, "31/2", store)).toEqual({ close: true });
+    expect(store.answer).not.toHaveBeenCalled();
+  });
   it("marks every right form right, and keeps the first answer", async () => {
     const store = storeWith();
-    expect((await answerRemix("s1", R, "3/4", store))?.isCorrect).toBe(true);
-    expect((await answerRemix("s1", R, ".75", store))?.isCorrect).toBe(true);
-    expect((await answerRemix("s1", R, "4", store))?.isCorrect).toBe(false);
+    expect(graded(await answerRemix("s1", R, "3/4", store))?.isCorrect).toBe(true);
+    expect(graded(await answerRemix("s1", R, ".75", store))?.isCorrect).toBe(true);
+    expect(graded(await answerRemix("s1", R, "4", store))?.isCorrect).toBe(false);
     const done = storeWith({ tryOf: async () => ({ remixId: R, answer: "4", correct: false }) });
     const again = await answerRemix("s1", R, "3/4", done);
     expect(again).toMatchObject({ isCorrect: false, studentAnswer: "4" });

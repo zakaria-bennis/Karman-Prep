@@ -31,6 +31,7 @@ const fakeDb = vi.hoisted(() => () => ({
 vi.mock("@/lib/school/db", () => ({ untypedAdmin: fakeDb }));
 vi.mock("./own-student", () => ({
   ownStudent: async () => ({ ok: true, student: { id: "uuid-1", clerkId: "user_1" } }),
+  ownChoices: async () => ({ ok: true, student: { id: "uuid-1", clerkId: "user_1" } }),
   viewedStudent: vi.fn(),
   mergePrefs: vi.fn(),
   portalDb: fakeDb,

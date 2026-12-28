@@ -216,12 +216,12 @@ function childOf(key: SampleCase): ChildView {
     day: { ...day, failed: !!taught?.failed?.includes("day" satisfies ChildPart) },
     skills: never
       ? [
-          { section: "Reading and Writing", levels: [36, 0, 0, 0, 0] },
-          { section: "Math", levels: [36, 0, 0, 0, 0] },
+          { section: "Reading and Writing", levels: [36, 0, 0, 0, 0], begun: 0 },
+          { section: "Math", levels: [36, 0, 0, 0, 0], begun: 0 },
         ]
       : [
-          { section: "Reading and Writing", levels: [10, 12, 5, 4, 5] },
-          { section: "Math", levels: [14, 10, 5, 3, 4] },
+          { section: "Reading and Writing", levels: [10, 12, 5, 4, 5], begun: 4 },
+          { section: "Math", levels: [14, 10, 5, 3, 4], begun: 6 },
         ],
     raised: never
       ? []

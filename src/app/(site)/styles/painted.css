@@ -3561,7 +3561,7 @@ html.claim-go .ks .claim .fine {
 
 /* ---------- dark mode: one night. Cream words on night mist, cream buttons, and the cards stay cream like
    lit windows. Flipping the switch fades the page
-   over the same second and a half the sun takes to set (the "theming" class, ShellBehaviour.tsx). ---------- */
+   in the time the valley's light takes to turn (the "theming" class, ShellBehaviour.tsx; skyTime.ts). ---------- */
 .ks.lit[data-mode="dark"] {
   --mist: rgb(26, 17, 42);
   --line: rgba(255, 250, 243, 0.2);
@@ -3569,16 +3569,16 @@ html.claim-go .ks .claim .fine {
   color-scheme: dark;
 }
 /* The glow and the mist are colours every element inherits, so easing them restyles the whole page on every
-   frame. That is fine for the second and a half after the switch is pressed (the page is not scrolling
+   frame. That is fine for the moment after the switch is pressed (the page is not scrolling
    then), and only then: when the light changes because the visitor scrolled, the colours simply change. */
 .ks.lit.theming {
   transition:
-    --glow 1.6s linear,
-    --mist 1.3s ease,
-    color 1.3s ease !important;
+    --glow 0.65s linear,
+    --mist 0.6s ease,
+    color 0.6s ease !important;
 }
 .ks.lit.theming * {
-  transition-duration: 1.3s !important;
+  transition-duration: 0.6s !important;
 }
 /* at dusk the sunset is brightest just behind the headline's first line, so its patch reaches higher */
 @media (min-width: 1101px) {

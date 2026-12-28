@@ -61,6 +61,11 @@ const AUDIT_CASES: [string, string, number | null, string[], string[]][] = [
   ["f5387b46", "5/72", 0, ["5/72"], [".0694", "0.069"]],
 ];
 
+const valueOf = (key: string) => {
+  const [top, bottom = "1"] = key.split("/");
+  return Number(top) / Number(bottom);
+};
+
 const numericQuestion = (key: string, tolerance: number | null, set: string[]) =>
   ({
     id: "q1",
@@ -91,7 +96,11 @@ describe("SAT decimal grading for the audited questions", () => {
     const reviewed = (entry: string) => set.some((answer) => Number(answer) === Number(entry));
     for (const entry of entries) {
       const shorter = entry.slice(0, -1);
-      if (!reviewed(shorter)) expect(evaluateQuizAnswer(shorter, question), shorter).toBe(false);
+      // Three places count without the zero in front as well, if that is still within 1% of the
+      // answer (founder, Dec 25, 2026): .285 for 2/7, but not .017 for 4/225.
+      const three =
+        /^-?\.\d{3}$/.test(shorter) && Math.abs(Number(shorter) / valueOf(key) - 1) <= 0.01 + 1e-9;
+      if (!reviewed(shorter)) expect(evaluateQuizAnswer(shorter, question), shorter).toBe(three);
       const last = Number(entry.at(-1));
       const offByTwo = `${shorter}${last + 2}`;
       if (last <= 7 && !entries.includes(offByTwo) && !reviewed(offByTwo))
@@ -107,7 +116,9 @@ describe("SAT decimal grading keeps existing behaviour", () => {
     expect(evaluateQuizAnswer("2/7", question)).toBe(true);
     expect(evaluateQuizAnswer("0.28", question)).toBe(false);
     expect(evaluateQuizAnswer("0.29", question)).toBe(false);
-    expect(evaluateQuizAnswer(".285", question)).toBe(false);
+    expect(evaluateQuizAnswer(".285", question)).toBe(true);
+    expect(evaluateQuizAnswer(".28", question)).toBe(false);
+    expect(evaluateQuizAnswer(".287", question)).toBe(false);
     expect(evaluateQuizAnswer("1 2/7", question)).toBe(false);
   });
 

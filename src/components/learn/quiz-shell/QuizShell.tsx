@@ -51,6 +51,7 @@ import { useShortcuts } from "./use-shortcuts";
 import { KEYS_SLOT_ID } from "./NumericEntry";
 import { useAnswerRecord } from "./use-answer-record";
 import { useSecondChance } from "./use-second-chance";
+import { useTypedNote } from "./use-typed-note";
 import { shownWorkspace, useShuffle } from "./use-shuffle";
 import { traceMark, useGuard, type GuardEvent } from "./use-guard";
 import { useQuizGuardOff } from "./guard-off";
@@ -88,10 +89,13 @@ export function QuizShell(props: QuizShellProps) {
     missed: q?.subject === "math" && review?.isCorrect === false,
     host: props.onCheckWork,
   });
-  const submit = (id: string, picked: string) => {
-    work.remember();
-    props.onSubmit?.(id, picked);
-  };
+  const typed = useTypedNote(q, (q && s.workspaces[q.id]?.answer) || null);
+  // the host's promise goes back to the button, which says it is working until the grade is in
+  const submit = (id: string, picked: string) =>
+    typed.send(id, picked, () => {
+      work.remember();
+      return props.onSubmit?.(id, picked);
+    });
   const [dialog, setDialog] = useState<ShellDialog>(null);
   const [checking, setChecking] = useState(false);
   const [calcOpen, setCalcOpen] = useState(false);
@@ -279,7 +283,10 @@ export function QuizShell(props: QuizShellProps) {
     submit: () => {
       if (!q || checking) return;
       const picked = s.workspaces[q.id]?.answer;
-      if (mode.grading === "instant" && !review) return picked && submit(q.id, picked);
+      if (mode.grading === "instant" && !review) {
+        if (picked) void submit(q.id, picked);
+        return;
+      }
       if (canNext) goNext();
     },
     textSize: (step) => {
@@ -564,6 +571,8 @@ export function QuizShell(props: QuizShellProps) {
                             hints={hints?.open.length ? <HintCard hints={hints} /> : null}
                             missedBefore={props.missedBefore}
                             explanationAfter={props.explanationAfter}
+                            typedNote={typed.note}
+                            onTyped={typed.heard}
                             onAnswer={answerWith}
                             onCross={(letter) =>
                               s.act({ type: "toggleCross", letter: toOriginal(shuffled, letter) })

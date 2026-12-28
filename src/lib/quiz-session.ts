@@ -1,5 +1,10 @@
 import { stepDifficultyLevel } from "@/types/quiz";
-import { isSatShortenedDecimal, parseNumericAnswer } from "./numeric-answer";
+import {
+  isSatShortenedDecimal,
+  isWithinDecimalMargin,
+  nearAnswer,
+  parseNumericAnswer,
+} from "./numeric-answer";
 import type {
   QuestionResponse,
   QuizDifficultyLevel,
@@ -27,9 +32,25 @@ export function evaluateQuizAnswer(
     const correct = parseNumericAnswer(value);
     if (correct === null) return false;
     return (
-      Math.abs(answer - correct) <= tolerance + 1e-9 || isSatShortenedDecimal(studentAnswer, value)
+      Math.abs(answer - correct) <= tolerance + 1e-9 ||
+      isSatShortenedDecimal(studentAnswer, value) ||
+      isWithinDecimalMargin(studentAnswer, value)
     );
   });
+}
+
+/** In practice an answer that is right but typed too short, or as a mixed number, is not graded: the
+ *  student is told, and types it again (founder, Dec 25, 2026). An exam grades it as the SAT does. */
+export type CloseAnswer = { close: true };
+export const CLOSE: CloseAnswer = { close: true };
+export const isClose = (result: unknown): result is CloseAnswer =>
+  typeof result === "object" && result !== null && (result as CloseAnswer).close === true;
+
+export function isCloseAnswer(studentAnswer: string, question: QuizQuestionWithChoices): boolean {
+  if (question.answer_format !== "numeric_entry") return false;
+  if (evaluateQuizAnswer(studentAnswer, question)) return false;
+  const accepted = question.reviewed_numeric_answers ?? [question.correct_answer];
+  return accepted.some((value) => nearAnswer(studentAnswer, value) !== null);
 }
 
 /** Keep the first occurrence of each question; duplicate rows must not extend a quiz. */

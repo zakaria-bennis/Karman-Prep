@@ -6,6 +6,7 @@
 import { useEffect, useRef, useState } from "react";
 import { QuizShell } from "@/components/learn/quiz-shell/QuizShell";
 import { modeFor } from "@/lib/quiz/mode";
+import { isClose } from "@/lib/quiz-session";
 import type { StudentQuizQuestion, StudentQuizReview } from "@/types/quiz";
 import {
   actionAnswerChallenge,
@@ -91,8 +92,10 @@ export function ChallengePlay({
             activeMs: workedMs(),
           });
           if (!r.ok) return onError(r.error);
-          setReviews((old) => ({ ...old, [id]: r.value.review }));
-          if (r.value.done) setDone(r.value.done);
+          const graded = r.value;
+          if (isClose(graded)) return "close";
+          setReviews((old) => ({ ...old, [id]: graded.review }));
+          if (graded.done) setDone(graded.done);
         } catch {
           onError("We could not reach Karman. Check your connection and try again.");
         } finally {

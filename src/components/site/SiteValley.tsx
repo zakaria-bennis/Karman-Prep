@@ -13,7 +13,8 @@
 // reduced motion holds it still. It stops while the tab is hidden and holds its last picture while the page
 // is pinched bigger (lib/flight/hold.ts). The engine loads in its own chunk after the page is up, so the
 // words never wait for it. Behind the canvas is a photograph of the same place (SiteValley.module.css), seen
-// from the first paint, and all that is seen where a device cannot draw the valley.
+// from the first paint, all that is seen where a device cannot draw the valley, and seen again if the
+// graphics card takes the canvas back while the page is open.
 import { useEffect, useRef, useState } from "react";
 import { keepCanvas, letCanvasGo } from "@/lib/flight/gl";
 import { HELLO_AT } from "@/app/onboarding/_steps/shared";
@@ -77,6 +78,8 @@ export default function SiteValley({
             setPainted(true);
             ready();
           },
+          // the graphics card took the canvas back: the photograph behind it shows until it draws again
+          onLost: () => setPainted(false),
           rest: rest ? REST_AT : undefined,
           room,
           onLake: lake,
