@@ -43,4 +43,13 @@ describe("rejected questions", () => {
     expect(alert).not.toHaveTextContent("42P01");
     expect(a.actionHardDeleteRejectedQuestion).not.toHaveBeenCalled();
   });
+
+  it("draws the math of a rejected question", () => {
+    const { container } = render(
+      <RejectedClient
+        rows={[{ ...row, question_snapshot: { question_text: "What is $\\frac{1}{2}$ of 8?" } }]}
+      />
+    );
+    expect(container.querySelector(".katex")).not.toBeNull();
+  });
 });
