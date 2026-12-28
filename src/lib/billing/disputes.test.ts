@@ -3,6 +3,8 @@
 import type Stripe from "stripe";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+/** As long as Stripe's own checkout ids are. */
+const CS = vi.hoisted(() => `cs_test_${"a1".repeat(29)}`);
 const t = vi.hoisted(() => ({
   tables: {} as Record<string, Record<string, unknown>[]>,
   disputes: {} as Record<string, Record<string, unknown>>,
@@ -25,7 +27,7 @@ vi.mock("@/lib/integrations/stripe/client", () => ({
     disputes: { retrieve: async (id: string) => t.disputes[id] },
     charges: { retrieve: async () => t.charge },
     paymentIntents: { retrieve: async () => t.pi },
-    checkout: { sessions: { list: async () => ({ data: [{ id: "cs_1" }] }) } },
+    checkout: { sessions: { list: async () => ({ data: [{ id: CS }] }) } },
     invoicePayments: {
       list: async () => ({
         data: [
@@ -106,7 +108,7 @@ beforeEach(() => {
     plan_grants: [
       {
         ...{ id: "g1", user_id: "c_kid", plan_id: "private-20", source: "purchase" },
-        ...{ source_ref: "cs_1", revoked_at: null },
+        ...{ source_ref: CS, revoked_at: null },
       },
     ],
     seat_reservations: [],
@@ -125,6 +127,14 @@ beforeEach(() => {
 });
 
 describe("a package", () => {
+  it("is held by a record that fits the table's columns (migration 20260514002446)", async () => {
+    await dispute("dp_1", "needs_response");
+    expect(t.tables.webhook_events).toHaveLength(1);
+    const [held] = t.tables.webhook_events as { source: string; event_type: string }[];
+    expect(held.source.length).toBeLessThanOrEqual(20);
+    expect(held.event_type.length).toBeLessThanOrEqual(60);
+  });
+
   it("is paused at once, and the founder hears by when to answer and what is still booked", async () => {
     await dispute("dp_1", "needs_response");
     expect(grant().revoked_at).toBe(MARK);
@@ -156,6 +166,8 @@ describe("a package", () => {
     expect(said().lines.join("\n")).toContain("Nothing was paused");
     await dispute("dp_1", "warning_closed");
     expect(grant().revoked_at).toBeNull();
+    expect(said().lines.join("\n")).toContain("Nothing was paused");
+    expect(said().lines.join("\n")).not.toContain("back on");
   });
 
   it("never gives back what something else took", async () => {
@@ -188,13 +200,13 @@ describe("a Cohort paid in installments", () => {
     t.pi.metadata = {};
     t.installment = {
       ...{ id: "sub_inst", status: "active", metadata: {} },
-      schedule: { metadata: { planId: "cohort", userId: "c_kid", checkout_session: "cs_1" } },
+      schedule: { metadata: { planId: "cohort", userId: "c_kid", checkout_session: CS } },
     };
   });
 
   it("stays paused when another installment is paid, and comes back once the dispute is won", async () => {
     await dispute("dp_1", "needs_response");
-    expect(await setCohortPaused("cs_1", false)).toBe(0);
+    expect(await setCohortPaused(CS, false)).toBe(0);
     expect(grant().revoked_at).toBe(MARK);
     await dispute("dp_1", "won");
     expect(grant().revoked_at).toBeNull();
@@ -202,11 +214,21 @@ describe("a Cohort paid in installments", () => {
 
   it("stays paused after a won dispute while an installment is still not paid", async () => {
     await dispute("dp_1", "needs_response");
-    await setCohortPaused("cs_1", true);
+    await setCohortPaused(CS, true);
     await dispute("dp_1", "won");
     expect(grant().revoked_at).not.toBeNull();
-    expect(await setCohortPaused("cs_1", false)).toBe(1);
+    expect(await setCohortPaused(CS, false)).toBe(1);
     expect(grant().revoked_at).toBeNull();
+  });
+
+  it("a lost installment leaves the seat off, and the founder hears that Stripe still charges the rest", async () => {
+    await dispute("dp_1", "needs_response");
+    expect(said().lines.join("\n")).toContain("still charges the installments");
+    await dispute("dp_1", "lost");
+    expect(grant().revoked_at).toBe(MARK);
+    expect(t.schedules).not.toHaveBeenCalled();
+    expect(said().lines.join("\n")).toMatch(/stays paused[^]*still charges the installments/);
+    expect(said().lines.join("\n")).not.toContain("as after a full refund");
   });
 
   it("a lost deposit stops the installments still to come", async () => {

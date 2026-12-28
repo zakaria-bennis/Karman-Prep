@@ -126,7 +126,7 @@ async function settle(held: Held, payment: string, bought: Bought): Promise<bool
     default: {
       if (!bought.checkoutSession) return false;
       const gave = await grant(held, bought.checkoutSession);
-      // one lost installment leaves the seat to the founder, as a refunded one does (refundRule)
+      // one lost installment keeps the seat paused and stops no payment: the founder decides, and is told
       if (held.stage !== "lost" || bought.paidFor === "cohort-installment") return gave;
       await removeCheckoutGrant(bought.checkoutSession);
       if (bought.paidFor === "cohort-deposit")
@@ -155,6 +155,9 @@ export async function onDispute(sent: Stripe.Dispute): Promise<void> {
       !!bought &&
       (await settle({ dispute, stage, charge }, payment, bought));
     if (!changed) effect = "nothing";
+    else if (dispute.status === "warning_closed") effect = "closed";
+    else if (stage === "lost" && bought?.paidFor === "cohort-installment")
+      effect = "installment-lost";
   }
   const buyer = await buyerOf(
     bought?.buyerId ?? bought?.userId ?? null,
@@ -170,7 +173,8 @@ export async function onDispute(sent: Stripe.Dispute): Promise<void> {
       stage,
       won: dispute.status === "won" || dispute.status === "warning_closed",
       effect,
-      installments: bought?.paidFor === "cohort-deposit",
+      installments:
+        bought?.paidFor === "cohort-deposit" || bought?.paidFor === "cohort-installment",
       // the hours are off but the sessions are not: whether they happen is the founder's to decide
       booked:
         hoursOrPackage && bought?.userId && (effect === "held" || effect === "lost")

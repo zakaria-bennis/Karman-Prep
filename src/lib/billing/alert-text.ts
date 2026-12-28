@@ -149,14 +149,25 @@ export function refundText(input: {
   };
 }
 
-/** What a dispute did to the account: a bank that only asked, a pause, taken back for good, given back, or
- *  nothing (no plan came from the payment). */
-export type DisputeEffect = "asked" | "held" | "lost" | "over" | "nothing";
+/** What a dispute did to the account: a bank that only asked, or asked and closed it, a pause, taken back for
+ *  good, one Cohort installment lost (the seat stays paused), given back, or nothing (no plan came from the
+ *  payment). */
+export type DisputeEffect =
+  | "asked"
+  | "closed"
+  | "held"
+  | "lost"
+  | "installment-lost"
+  | "over"
+  | "nothing";
 
 const DISPUTE_EFFECT: Record<DisputeEffect, string> = {
   asked: "The bank has only asked about it, and has taken no money. Nothing was paused.",
+  closed: "The bank only asked about it. Nothing was paused.",
   held: "What it paid for is paused until the bank decides. It comes back by itself if the bank sides with Karman.",
   lost: "What it paid for has been taken back, as after a full refund.",
+  "installment-lost":
+    "The Cohort stays paused, and does not come back by itself. To give it back, add it by hand in Admin.",
   over: "What was paused for it is back on.",
   nothing: "Nothing on the account was changed. If this payment is for a plan, change it in Admin.",
 };
@@ -170,7 +181,7 @@ export function disputeText(input: {
   /** Settled for Karman (one that is over can also have been refunded before it began). */
   won: boolean;
   effect: DisputeEffect;
-  /** The deposit of a Cohort paid in installments. */
+  /** The deposit or an installment of a Cohort paid in installments. */
   installments: boolean;
   /** Private sessions still booked, each as a day and a time. */
   booked: string[];
@@ -214,7 +225,7 @@ export function disputeText(input: {
               : "Stripe names no day to answer by. Look at it there.",
           ]),
       DISPUTE_EFFECT[effect],
-      ...(input.installments && effect === "held"
+      ...(input.installments && (effect === "held" || effect === "installment-lost")
         ? [
             "Stripe still charges the installments to come while it is paused. Stop them in Stripe if you mean to.",
           ]
