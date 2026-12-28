@@ -199,7 +199,7 @@ def in_blossom(r, k):
     return flowers.painted(f"blossom {k}", parts, petal)
 
 
-def in_leaf(r, k, laden):
+def in_leaf(r, k, laden, plump=1.0):
     """Long leaves hanging in the heat, and on some a peach or two close against the wood."""
     path, wood = stem(r, r.normal(0, 0.42, 2))
     leaves, skins = [wood], []
@@ -214,9 +214,9 @@ def in_leaf(r, k, laden):
             leaves.append((at + way * 0.006 + v @ np.stack([np.cross(way, face), way, face]), f, c))
     for j in range(laden):
         at, a = path(r.uniform(0.25, 0.7)), r.uniform(0, 6.3)
-        v, f, c = fruit(r, r.uniform(0.072, 0.090))
+        v, f, c = fruit(r, r.uniform(0.072, 0.090) * plump)
         lean = flowers.frame(np.array([math.cos(a) * 0.5, math.sin(a) * 0.5, 1.0]), r)
-        skins.append((at + np.array([math.cos(a) * 0.026, math.sin(a) * 0.026, -0.036]) + v @ lean, f, c))
+        skins.append((at + np.array([math.cos(a) * 0.026, math.sin(a) * 0.026, -0.036]) * plump * 1.15 + v @ lean, f, c))
     whole = [flowers.painted(f"leaves {k}", leaves, green)] + ([flowers.painted(f"peaches {k}", skins, skin)] if skins else [])
     return trees.joined(f"in leaf {k}", whole)
 
@@ -224,11 +224,11 @@ def in_leaf(r, k, laden):
 r = np.random.default_rng(12)
 kinds = [peach(k) if ONLY is None or k == int(ONLY) else None for k in range(8)]
 if WALK is not None:
-    shoots, bearing = [in_blossom(r, k) for k in range(16)], [in_leaf(r, k, (0, 1, 0, 2, 0, 2, 0, 1, 1, 0, 0, 2, 3, 0, 0, 1)[k]) for k in range(16)]
+    shoots, bearing = [in_blossom(r, k) for k in range(16)], [in_leaf(r, k, (1, 2, 0, 3, 1, 2, 0, 2, 1, 3, 0, 2, 4, 1, 0, 2)[k], given("PLUMP", 1.7)) for k in range(16)]
 elif season == "blossom":
     shoots, share = [in_blossom(r, k) for k in range(16)], [1] * 16
 else:
-    shoots, share = [in_leaf(r, k, (0, 1, 0, 2, 0, 2, 0, 1, 1, 0, 0, 2, 3, 0, 0, 1)[k]) for k in range(16)], [1] * 16
+    shoots, share = [in_leaf(r, k, (1, 2, 0, 3, 1, 2, 0, 2, 1, 3, 0, 2, 4, 1, 0, 2)[k], given("PLUMP", 1.7)) for k in range(16)], [1] * 16
 print("shoots", [len(o.data.polygons) for o in shoots[:4]], "faces", flush=True)
 
 if ONLY is not None:
