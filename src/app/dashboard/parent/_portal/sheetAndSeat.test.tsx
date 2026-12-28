@@ -2,7 +2,7 @@
 // Pressed through on 2026-12-23: Tab stays inside the parent's message sheet and focus goes back when it
 // closes; the booking sheet has a way out for a screen reader; and a seat's link that could not be copied
 // is shown, so the parent is never left with a button that did nothing.
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { sampleView } from "@/app/dev/parent/samples";
 
@@ -100,6 +100,33 @@ describe("the parent's booking sheet", () => {
     expect(document.activeElement).toBe(write);
     fireEvent.click(close);
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("stays as it is while a cancel is sent, and is judged again if it is refused", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    let answer = (_: Response) => {};
+    vi.stubGlobal("fetch", (url: string) =>
+      String(url).includes("/cancel")
+        ? new Promise<Response>((done) => (answer = done))
+        : Promise.resolve(Response.json({}))
+    );
+    const onClose = vi.fn();
+    render(
+      <Ctx.Provider value={value}>
+        <BookSheet ask={{ kind: "cancel", sessionId: "s2" }} onClose={onClose} />
+      </Ctx.Provider>
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "Yes, cancel" }));
+    // sent, not answered: nothing says the session can't be changed
+    expect(screen.queryByText(/to change this session/)).toBeNull();
+    expect(screen.getByRole("button", { name: "Yes, cancel" })).toBeDisabled();
+    await act(async () => answer(Response.json({ error: "no" }, { status: 500 })));
+    expect(await screen.findByRole("button", { name: "Yes, cancel" })).toBeEnabled();
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Yes, cancel" }));
+    await act(async () => answer(Response.json({ ok: true })));
+    expect(screen.queryByText(/change this session/)).toBeNull();
+    expect(onClose).toHaveBeenCalled();
   });
 });
 
