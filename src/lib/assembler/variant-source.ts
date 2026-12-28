@@ -15,6 +15,7 @@ import "server-only";
  */
 import { inSubSkillMap } from "@/lib/subskills/map";
 import type { RunForm } from "./run-types";
+import { readsSubSkill } from "@/lib/skills/own-levels";
 import { VARIANT_PREFIX, variantFamilyOf } from "./variant-family";
 
 /** Added to a response read's select: the answered question's origin and generator checks. */
@@ -48,11 +49,19 @@ export function sourceOfAnswer(row: { question_id: string | null } & WithQuestio
   return family ? family.slice(VARIANT_PREFIX.length) : id;
 }
 
-/** The skill the answered question is tagged with, as stored; null when none is on file or none was asked for. */
-export function skillOfAnswer(row: WithQuestionOrigin): string | null {
+/** The skill the answered question is tagged with, as stored; null when none is on file or none was asked for.
+ *  A variant of a question on the map counts where that one is filed (`subSkillId`, map.ts creditOf), so its own tag says nothing
+ *  when it names a skill that does not read that sub-skill: null. */
+export function skillOfAnswer(
+  row: { question_id: string | null } & WithQuestionOrigin,
+  subSkillId: string
+): string | null {
   const joined = row.quiz_questions;
   const tag = (Array.isArray(joined) ? joined[0] : joined)?.question_skills72;
-  return (Array.isArray(tag) ? tag[0] : tag)?.skill_id ?? null;
+  const skill = (Array.isArray(tag) ? tag[0] : tag)?.skill_id ?? null;
+  const source = sourceOfAnswer(row);
+  const filed = source !== (row.question_id ?? "") && inSubSkillMap(source);
+  return skill && filed && !readsSubSkill(skill, subSkillId) ? null : skill;
 }
 
 /** The real question an answer in this run counts for, from what the run kept when it was built. */

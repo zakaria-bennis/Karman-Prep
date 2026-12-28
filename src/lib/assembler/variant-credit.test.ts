@@ -40,7 +40,8 @@ import { creditOf, inSubSkillMap, subSkillOfQuestion } from "@/lib/subskills/map
 import { SKILLS72 } from "@/lib/skills/ids72";
 import { bridged72, skills72Of } from "@/lib/play/server/pool72";
 import { variantSourcesOf } from "./variant-family";
-import { QUESTION_ORIGIN, sourceInRun, sourceOfAnswer } from "./variant-source";
+import { QUESTION_ORIGIN, skillOfAnswer, sourceInRun, sourceOfAnswer } from "./variant-source";
+import { readsSubSkill } from "@/lib/skills/own-levels";
 
 /** A real question filed in a sub-skill that is not its skill's catch-all. */
 function filedReal() {
@@ -122,6 +123,24 @@ describe("a variant's answers count where its real question is filed", () => {
     expect(
       sourceOfAnswer({ question_id: VARIANT, quiz_questions: [variantRow(real.id).quiz_questions] })
     ).toBe(real.id);
+  });
+
+  it("its own tag counts only when that skill reads the sub-skill its real question is filed in", () => {
+    const real = filedReal();
+    const reads = SKILLS72.find((k) => readsSubSkill(k.id, real.sub))!.id;
+    const other = SKILLS72.find((k) => !readsSubSkill(k.id, real.sub))!.id;
+    const tagged = (skill_id: string, id = VARIANT, source = real.id) => {
+      const row = variantRow(source);
+      return {
+        question_id: id,
+        quiz_questions: { ...row.quiz_questions, question_skills72: { skill_id } },
+      };
+    };
+    expect(skillOfAnswer(tagged(reads), real.sub)).toBe(reads);
+    expect(skillOfAnswer(tagged(other), real.sub)).toBeNull();
+    // a real question's tag is its own, and so is a variant's whose real question is not on the map
+    expect(skillOfAnswer(tagged(other, real.id), real.sub)).toBe(other);
+    expect(skillOfAnswer(tagged(other, VARIANT, "not-in-the-map"), real.sub)).toBe(other);
   });
 
   it("a real question, an original, a graded-new row or a missing join credit by its own id", () => {

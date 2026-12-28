@@ -150,11 +150,12 @@ async function addCatalogPractice(
     for (const r of responses) {
       const session = byId.get(r.session_id);
       if (!session) continue;
+      const credit = creditOf(r.question_id ?? "", sourceOfAnswer(r), session.skill_id);
       add(
         session.student_id,
         {
-          ...creditOf(r.question_id ?? "", sourceOfAnswer(r), session.skill_id),
-          skill72: skillOfAnswer(r),
+          ...credit,
+          skill72: skillOfAnswer(r, credit.subSkillId),
           correct: r.is_correct,
           at: r.answered_at,
         },
@@ -215,11 +216,12 @@ async function addQuizRuns(
     for (const r of responses) {
       const run = byId.get(r.run_id);
       if (!run) continue;
+      const credit = creditOf(r.question_id, sourceOfAnswer(r), r.skill_id);
       add(
         run.student_id,
         {
-          ...creditOf(r.question_id, sourceOfAnswer(r), r.skill_id),
-          skill72: skillOfAnswer(r),
+          ...credit,
+          skill72: skillOfAnswer(r, credit.subSkillId),
           correct: r.is_correct,
           at: r.answered_at,
           // the levels read only the flows the student's portal reads, with the hint (data audit)

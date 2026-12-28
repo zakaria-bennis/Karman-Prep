@@ -81,14 +81,17 @@ export const practiceAnswersOf = (rows: readonly PracticeRow[]): SkillAnswer[] =
     .flatMap((s) =>
       [...(s.catalog_practice_responses ?? [])]
         .sort((a, b) => (a.question_id < b.question_id ? -1 : 1))
-        .map((r) => ({
-          ...creditOf(r.question_id ?? "", sourceOfAnswer(r), s.skill_id ?? ""),
-          skill72: skillOfAnswer(r),
-          sessionId: s.id,
-          correct: r.is_correct,
-          at: r.answered_at,
-          seconds: r.response_time_seconds,
-        }))
+        .map((r) => {
+          const credit = creditOf(r.question_id ?? "", sourceOfAnswer(r), s.skill_id ?? "");
+          return {
+            ...credit,
+            skill72: skillOfAnswer(r, credit.subSkillId),
+            sessionId: s.id,
+            correct: r.is_correct,
+            at: r.answered_at,
+            seconds: r.response_time_seconds,
+          };
+        })
     )
     .filter((a) => a.skillId)
     .sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
@@ -143,17 +146,20 @@ export async function loadRunAnswers(clerkId: string): Promise<SkillAnswer[]> {
 
 /** Those rows as answers, each run as one session. Pure. */
 export const runAnswersOf = (rows: readonly RunAnswerRow[]): SkillAnswer[] =>
-  rows.map((r) => ({
-    ...creditOf(r.question_id ?? "", sourceOfAnswer(r), r.skill_id),
-    skill72: skillOfAnswer(r),
-    sessionId: r.run_id,
-    correct: r.is_correct,
-    hint: r.used_hint,
-    at: r.answered_at,
-    seconds: r.response_time_seconds,
-    questionId: r.question_id,
-    ordinal: r.ordinal,
-  }));
+  rows.map((r) => {
+    const credit = creditOf(r.question_id ?? "", sourceOfAnswer(r), r.skill_id);
+    return {
+      ...credit,
+      skill72: skillOfAnswer(r, credit.subSkillId),
+      sessionId: r.run_id,
+      correct: r.is_correct,
+      hint: r.used_hint,
+      at: r.answered_at,
+      seconds: r.response_time_seconds,
+      questionId: r.question_id,
+      ordinal: r.ordinal,
+    };
+  });
 
 /** Levels by sub-skill id. Sub-skills with no answers are absent (read them as 0). */
 export function levelsBySubSkill(

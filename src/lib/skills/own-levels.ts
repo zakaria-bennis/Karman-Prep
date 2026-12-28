@@ -32,6 +32,10 @@ const READERS = new Map<string, string[]>();
 for (const s of SKILLS72)
   for (const sub of BRIDGE[s.id] ?? []) READERS.set(sub, [...(READERS.get(sub) ?? []), s.id]);
 
+/** Whether a skill reads its level from this sub-skill. */
+export const readsSubSkill = (skillId: string, subSkillId: string) =>
+  !!READERS.get(subSkillId)?.includes(currentSkillId(skillId));
+
 /** The skills an answer counts for: its question's own, or every reader of its sub-skill when none is on file. */
 export function ownersOf(a: Pick<OwnedAnswer, "subSkillId" | "skill72">): readonly string[] {
   if (a.skill72 && isSkill72Id(a.skill72)) return [currentSkillId(a.skill72)];
