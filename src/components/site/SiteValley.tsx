@@ -19,6 +19,8 @@ import { useEffect, useRef, useState } from "react";
 import { keepCanvas, letCanvasGo } from "@/lib/flight/gl";
 import { HELLO_AT } from "@/app/onboarding/_steps/shared";
 import type { Kept } from "@/lib/gallery/way";
+import { loadAhead } from "@/lib/themes/sky-turn";
+import { afterIntro } from "./home/intro/after";
 import { motionPaused } from "./live/motion";
 import styles from "./SiteValley.module.css";
 
@@ -56,6 +58,13 @@ export default function SiteValley({
     const ready = () => {
       ks.dataset.valley = "ready";
     };
+    // it cannot: the photograph is all there is, so the switch's other one is fetched before it is pressed
+    const undrawn = () => {
+      lake(false);
+      ready();
+      const tall = matchMedia("(orientation: portrait)").matches ? "-tall" : "";
+      loadAhead(`/valley/still-${ks.dataset.mode === "light" ? "dusk" : "day"}${tall}.webp`);
+    };
     let dispose: (() => void) | null = null;
     const steps = drive === "steps";
     const room = steps ? null : ks.querySelector<HTMLElement>(".ft-lake");
@@ -68,59 +77,51 @@ export default function SiteValley({
       const p = Number(ks.dataset.flown);
       return ks.dataset.flown && Number.isFinite(p) ? p : HELLO_AT;
     };
-    void import("@/lib/valley/engine").then(
-      ({ Flight }) => {
-        if (gone) return;
-        const flight = new Flight(el, {
-          still,
-          night: () => ks.dataset.mode === "dark",
-          onReady: () => {
-            setPainted(true);
-            ready();
-          },
-          // the graphics card took the canvas back: the photograph behind it shows until it draws again
-          onLost: () => setPainted(false),
-          rest: rest ? REST_AT : undefined,
-          room,
-          onLake: lake,
-          onDown: (down) => stage.current?.style.setProperty("--veil", String(1 - down)),
-        });
-        if (steps) flight.fly(flownNow());
-        void flight.start().then((drawn) => {
-          if (drawn || gone) return;
-          lake(false);
+    void Promise.all([import("@/lib/valley/engine"), afterIntro()]).then(([{ Flight }]) => {
+      if (gone) return;
+      const flight = new Flight(el, {
+        still,
+        night: () => ks.dataset.mode === "dark",
+        onReady: () => {
+          setPainted(true);
           ready();
-        });
-        const onFly = (e: Event) => {
-          const p = (e as CustomEvent<number>).detail;
-          flight.fly(typeof p === "number" && Number.isFinite(p) ? p : flownNow());
-        };
-        if (steps) document.addEventListener("karman:fly", onFly);
-        const wake = () => {
-          mark();
-          flight.wake();
-        };
-        const mode = new MutationObserver(wake);
-        mode.observe(ks, { attributes: true, attributeFilter: ["data-mode"] });
-        document.addEventListener("karman:motion", wake);
-        /* a page that is about to be left for the museum keeps what is behind its words (lib/gallery/way.ts) */
-        const onKeep = (e: Event) => (e as CustomEvent<Kept>).detail.push(flight.picture());
-        document.addEventListener("karman:keep", onKeep);
-        reduce.addEventListener("change", wake);
-        dispose = () => {
-          mode.disconnect();
-          document.removeEventListener("karman:motion", wake);
-          document.removeEventListener("karman:keep", onKeep);
-          document.removeEventListener("karman:fly", onFly);
-          reduce.removeEventListener("change", wake);
-          flight.dispose();
-        };
-      },
-      () => {
-        lake(false);
-        ready();
-      }
-    );
+        },
+        // the graphics card took the canvas back: the photograph behind it shows until it draws again
+        onLost: () => setPainted(false),
+        rest: rest ? REST_AT : undefined,
+        room,
+        onLake: lake,
+        onDown: (down) => stage.current?.style.setProperty("--veil", String(1 - down)),
+      });
+      if (steps) flight.fly(flownNow());
+      void flight.start().then((drawn) => {
+        if (!drawn && !gone) undrawn();
+      });
+      const onFly = (e: Event) => {
+        const p = (e as CustomEvent<number>).detail;
+        flight.fly(typeof p === "number" && Number.isFinite(p) ? p : flownNow());
+      };
+      if (steps) document.addEventListener("karman:fly", onFly);
+      const wake = () => {
+        mark();
+        flight.wake();
+      };
+      const mode = new MutationObserver(wake);
+      mode.observe(ks, { attributes: true, attributeFilter: ["data-mode"] });
+      document.addEventListener("karman:motion", wake);
+      /* a page that is about to be left for the museum keeps what is behind its words (lib/gallery/way.ts) */
+      const onKeep = (e: Event) => (e as CustomEvent<Kept>).detail.push(flight.picture());
+      document.addEventListener("karman:keep", onKeep);
+      reduce.addEventListener("change", wake);
+      dispose = () => {
+        mode.disconnect();
+        document.removeEventListener("karman:motion", wake);
+        document.removeEventListener("karman:keep", onKeep);
+        document.removeEventListener("karman:fly", onFly);
+        reduce.removeEventListener("change", wake);
+        flight.dispose();
+      };
+    }, undrawn);
     return () => {
       gone = true;
       dispose?.();

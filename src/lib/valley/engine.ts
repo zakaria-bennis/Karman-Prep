@@ -13,7 +13,7 @@
  * - A guided form (the sign-up questions, the reserve welcome) flies the route itself, one answer at a time
  *   (`fly`; founder, 2026-12-19), and rests between answers.
  * - The mode is read from the page: dusk in dark mode, a winter day in light mode. When it changes, the light
- *   turns where the visitor is, in well under a second, as the page's own colours do; the page never moves.
+ *   turns where the visitor is, as quickly as the knob crosses (lib/themes/sky-turn.ts); the page never moves.
  * - It never stops moving slightly (founder, 2026-12-10), at 20 pictures a second after a minute untouched.
  * - Held still (reduced motion, or the footer's button): nothing drifts and the camera does not fly. The
  *   view steps between seven stops down the page and each change is a short fade.
@@ -25,6 +25,7 @@
  */
 import { behind, onLayers, onZoom, show, zoomed } from "@/lib/flight/hold";
 import { Sharpness } from "@/lib/flight/sharpness";
+import { skyTurn } from "@/lib/themes/sky-turn";
 import { ValleyScene, type Foot } from "./scene";
 
 export interface FlightOptions {
@@ -58,8 +59,6 @@ const REST_FRAME_MS = 1000 / 20;
 /** The camera's spring: how hard the scroll pulls it, and how much it resists. */
 const PULL = 30;
 const DRAG = 11;
-/** The light turns in the time the page's colours fade (components/shared/skyTime.ts, SKY_FADE). */
-const TURN_MS = 650;
 const STOPS = 6;
 const STILL_TIME = 40;
 /** Where on the route the home page's lake lies: the scroll flies this far, and the footer is the way down. */
@@ -70,7 +69,6 @@ const WAY_DOWN = 0.95;
 const WORD_UP = 0.38;
 /** The lake is made ready when the visitor is this many screens from the end. */
 const LAKE_AHEAD = 2.5;
-const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 
 export class Flight {
   private scene: ValleyScene | null = null;
@@ -364,7 +362,8 @@ export class Flight {
         (stop !== this.shown.p || want !== this.shown.night || foot !== this.shown.down)
       ) {
         this.down = foot;
-        if (this.shown.p < 0) {
+        /* the first picture, or only the light has changed: at once */
+        if (this.shown.p < 0 || (stop === this.shown.p && foot === this.shown.down)) {
           this.draw(stop, want, STILL_TIME);
         } else {
           this.fading = true;
@@ -387,6 +386,9 @@ export class Flight {
       return;
     }
 
+    /* the mode: the sun sets or rises from wherever it is now, starting with this picture */
+    if (!this.turn ? want !== Math.round(this.night) : want !== this.turn.to)
+      this.turn = { from: this.night, to: want, at: now };
     const idle = now - this.touched >= IDLE_MS;
     /* resting (not on the way to a form's next step): fewer pictures look the same */
     const arrived = rest !== undefined && (this.p < 0 || this.p === rest);
@@ -405,12 +407,9 @@ export class Flight {
         this.down = down;
       }
       this.glide(goal, down, dt);
-      /* the mode: the sun sets or rises from wherever it is now */
-      if (!this.turn ? want !== Math.round(this.night) : want !== this.turn.to)
-        this.turn = { from: this.night, to: want, at: now };
       if (this.turn) {
-        const t = Math.min(1, (now - this.turn.at) / TURN_MS);
-        this.night = this.turn.from + (this.turn.to - this.turn.from) * ease(t);
+        const t = skyTurn(now - this.turn.at);
+        this.night = this.turn.from + (this.turn.to - this.turn.from) * t;
         if (t >= 1) this.turn = null;
       }
       this.sharp.draw(

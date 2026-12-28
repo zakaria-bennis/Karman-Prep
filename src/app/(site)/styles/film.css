@@ -232,13 +232,6 @@
     padding-bottom: 100px;
   }
 }
-.ks.theming,
-.ks.theming * {
-  transition:
-    background-color 0.5s var(--ease),
-    color 0.5s var(--ease),
-    border-color 0.5s var(--ease) !important;
-}
 .ks .hd .menu {
   display: none;
   border: 1.5px solid currentColor;
