@@ -1,0 +1,38 @@
+{
+  "id": "louisiana-article",
+  "from": "SEO",
+  "title": "Is this the right article for Louisiana?",
+  "text": [
+    "Louisiana has the same article shape you approved for Georgia, with its own question: what SAT score do you need for TOPS, the state's scholarship?",
+    "It gives the score for each award, what each one pays at LSU, UL Lafayette and Louisiana Tech, and why the March test of senior year matters. Behind it is a quiet salt marsh. Nothing there moves.",
+    "You can scroll and read all of it. It isn't on the site yet, so its links and button do nothing."
+  ],
+  "press": [
+    { "page": "try-louisiana-article/index.html?v=1", "label": "Read it on a phone" }
+  ],
+  "choices": [
+    {
+      "label": "Yes, build this",
+      "does": "I build it as a real page and show it to you again before it goes live. Tennessee is next."
+    },
+    {
+      "label": "Close, with changes",
+      "does": "Tell me what to change in the words, the look or the order."
+    }
+  ],
+  "pick": "Yes, build this",
+  "live": false,
+  "seen": true,
+  "show": [
+    { "file": "show/laptop-1-first.jpg", "label": "Laptop, first screen" },
+    { "file": "show/laptop-2-what-it-pays.jpg", "label": "Laptop, what TOPS pays" },
+    { "file": "show/laptop-3-one-test-day.jpg", "label": "Laptop, one test day decides" },
+    { "file": "show/laptop-4-march.jpg", "label": "Laptop, why March matters" },
+    { "file": "show/laptop-5-end.jpg", "label": "Laptop, the end" },
+    { "file": "show/laptop-6-night.jpg", "label": "Laptop, at night" },
+    { "file": "show/phone-1-first.jpg", "label": "Phone, first screen" },
+    { "file": "show/phone-2-table.jpg", "label": "Phone, a table with logos" },
+    { "file": "show/phone-3-night.jpg", "label": "Phone, at night" },
+    { "file": "show/phone-4-night-table.jpg", "label": "Phone, the table at night" }
+  ]
+}
