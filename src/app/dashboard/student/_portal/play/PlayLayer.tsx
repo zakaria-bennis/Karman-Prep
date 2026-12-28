@@ -32,6 +32,7 @@ import { keepsStreak } from "@/lib/student/streak";
 import { knowOf } from "../knowOf";
 import { useNextTask } from "../nextTask";
 import { usePortalData } from "../portalData";
+import { usePlayViewer } from "./playViewer";
 import { TRIAL_WORDS } from "../trial/words";
 import { askUpgrade } from "../upgradeStore";
 import { ActivityEnd } from "./ActivityEnd";
@@ -329,7 +330,7 @@ export function PlayLayer({
   // the activity on screen is kept for this tab, so a reload (Safari killing the page, a pull to
   // refresh) brings the student back to it; it is let go at its ending, on closing, or on leaving
   const keptFor = playing ? phase.opened : null;
-  const viewer = portal?.viewer;
+  const viewer = usePlayViewer();
   useEffect(() => {
     if (!keptFor || !viewer) return;
     const reopen = reopenOf(request, keptFor);

@@ -12,6 +12,16 @@ export function anythingKept(): boolean {
   }
 }
 
+/** Whether what was left open is the review of one full-length exam's mistakes. */
+export function examReviewKept(): boolean {
+  try {
+    const kept = JSON.parse(sessionStorage.getItem(KEPT_KEY) ?? "null");
+    return kept?.request?.kind === "review" && kept.request.exam !== undefined;
+  } catch {
+    return false; // unreadable, or storage blocked
+  }
+}
+
 /** Only the first look at the portal after a load reopens anything: a page that lives on (a tab
  *  change, a refresh of its data) never pulls the student back in. */
 let lookedOnPage = false;
