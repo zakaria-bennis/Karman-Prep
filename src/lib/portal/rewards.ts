@@ -55,7 +55,7 @@ export async function loadAwards(
   const [points, play, exams] = await Promise.all([
     loadPointAwards(db, clerkId),
     loadPlayAwards(db, clerkId),
-    examCoins.catch(() => []),
+    examCoins,
   ]);
   return [...points, ...play, ...examAwards(exams)];
 }
@@ -104,20 +104,17 @@ async function loadPlayAwards(db: SupabaseClient, clerkId: string): Promise<Poin
   }));
 }
 
-/** The exams that paid coins, by improvement over the last exam (exam_sittings.coins); none when they
- *  could not be read. */
+/** The exams that paid coins, by improvement over the last exam (exam_sittings.coins). Throws as
+ *  loadPointAwards does: read as none, they once left the balance short with no sign. */
 async function loadExamCoins(db: SupabaseClient, clerkId: string): Promise<ExamCoins[]> {
   const { data, error } = await db
     .from("exam_sittings")
     .select("id, coins, started_at, completed_at")
     .eq("student_id", clerkId)
     .gt("coins", 0)
-    .limit(1000)
-    .then(
-      (r) => r,
-      () => ({ data: null, error: true })
-    );
-  return error || !data ? [] : (data as ExamCoins[]);
+    .limit(1000);
+  if (error) throw error;
+  return (data ?? []) as ExamCoins[];
 }
 
 const examAwards = (exams: readonly ExamCoins[]): PointAward[] =>

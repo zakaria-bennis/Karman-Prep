@@ -53,6 +53,21 @@ vi.mock(
   () => new Proxy({}, { get: () => () => ({ className: "", variable: "" }) })
 );
 vi.mock("@/components/portal/PortalFootage", () => ({ default: () => null }));
+/* the student's levels as the page's data has them now, when a test changes them */
+const now = vi.hoisted(() => ({ set: null as unknown as (skills: object) => void }));
+vi.mock("./portalData", async (load) => {
+  const real = await load<typeof import("./portalData")>();
+  const { useState } = await import("react");
+  return {
+    ...real,
+    useSkills: () => {
+      const usual = real.useSkills();
+      const [changed, set] = useState<object | null>(null);
+      now.set = set;
+      return changed ?? usual;
+    },
+  };
+});
 vi.mock("./LibraryHero", () => ({
   default: ({ onPick }: { onPick: (section: string, folders: boolean) => void }) => {
     count.hero++;
@@ -96,10 +111,10 @@ vi.mock("./lazyTabs", () => {
     Settings: none,
     Progress: none,
     Rewards: none,
-    SkillPage: ({ skill, drawn }: { skill: { name: string }; drawn?: boolean }) => {
+    SkillPage: ({ skill, drawn }: { skill: { name: string; level: number }; drawn?: boolean }) => {
       if (code.coming) use(code.coming);
       return (
-        <section aria-label="skill" data-drawn={drawn}>
+        <section aria-label="skill" data-drawn={drawn} data-level={skill.level}>
           {skill.name}
         </section>
       );
@@ -112,6 +127,9 @@ vi.mock("./lazyTabs", () => {
 });
 
 import Portal from "./Shell";
+import { closeStudy, openStudy } from "./study";
+import { cameBack, openedAt } from "./folders/left-open";
+import { SKILLS } from "./skills72";
 
 const RAIL = "(min-width: 960px) and (hover: hover)";
 const realMatchMedia = window.matchMedia;
@@ -335,6 +353,61 @@ describe("Back in the student portal", () => {
       await click("Back to Math");
       expect(region("Domains")).not.toBeNull();
       expect(at()).toBe("&page=library&subject=math");
+    });
+
+    it("Back closes the flashcards first, and forward opens them again", async () => {
+      await open("&page=library");
+      await click("Full library");
+      const math = at();
+      await act(async () => openStudy("flashcards", "Math"));
+      const title = () => screen.getByRole("heading", { level: 1 });
+      expect(title()).toHaveTextContent("Flashcards");
+      await back();
+      expect(title()).toHaveTextContent("Math");
+      expect(at()).toBe(math);
+      await act(async () => {
+        window.history.forward();
+        await new Promise((r) => window.addEventListener("popstate", r, { once: true }));
+      });
+      expect(title()).toHaveTextContent("Flashcards");
+      // the page's own way back is the same step
+      const moved = new Promise((r) => window.addEventListener("popstate", r, { once: true }));
+      await act(async () => closeStudy());
+      await act(async () => void (await moved));
+      expect(title()).toHaveTextContent("Math");
+      // and another tab leaves them behind
+      await act(async () => openStudy("flashcards", "Math"));
+      await click("Progress");
+      expect(title()).toHaveTextContent("Progress");
+      expect(current()).toBe("Progress");
+    });
+
+    it("a tab forgets the skill left open, so the way back never lands on it", async () => {
+      await open("&page=library&subject=math&domain=algebra");
+      const algebra = SKILLS.Math.find((d) => d.name === "Algebra")!;
+      openedAt("Math", algebra, algebra.skills[0].name);
+      expect(cameBack()).toBe(algebra.skills[0].name);
+      await click("Progress");
+      expect(cameBack()).toBeNull();
+    });
+
+    it("a skill's page shows the level a set has just raised it to", async () => {
+      await open("&page=library&subject=math&view=skills&skill=m-circles");
+      const page = () => screen.getByRole("region", { name: "skill" });
+      const before = Number(page().dataset.level);
+      const after = (before + 1) % 5;
+      await act(async () =>
+        now.set({
+          ...SKILLS,
+          Math: SKILLS.Math.map((d) => ({
+            ...d,
+            skills: d.skills.map((s) =>
+              s.name === page().textContent ? { ...s, level: after } : s
+            ),
+          })),
+        })
+      );
+      expect(page().dataset.level).toBe(String(after));
     });
 
     it("Library in the menu goes back to the opening", async () => {

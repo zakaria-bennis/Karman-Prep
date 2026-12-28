@@ -17,7 +17,7 @@ vi.mock("./coins", async (actual) => ({
 vi.mock("./unpaid-coins", () => ({ settleEarlierRuns: vi.fn(async () => false) }));
 
 const { loadReviews, reviewRowsFor, saveReviewRows } = await import("./reviews");
-const { loadLevels72, readStored72, saveLevels72 } = await import("./levels72");
+const { loadLevels72, readStored72Read, saveLevels72 } = await import("./levels72");
 const { planPlay } = await import("./plan-play");
 const { atRisk72, level72 } = await import("@/lib/skills/level72");
 
@@ -74,12 +74,20 @@ describe("a level saved under a skill that has ended", () => {
 
   it("brings its set count and its risk: the higher level, the more sets, safe if either is", async () => {
     t.tables.student_skill72_levels = [level("m-radians", 3, { at_risk: true, sets: 5 })];
-    expect((await readStored72(ME)).get("m-circles")).toEqual({ level: 3, sets: 5, atRisk: true });
+    expect((await readStored72Read(ME))!.get("m-circles")).toEqual({
+      level: 3,
+      sets: 5,
+      atRisk: true,
+    });
     t.tables.student_skill72_levels.push(level("m-circles", 1, { sets: 7 }));
-    expect((await readStored72(ME)).get("m-circles")).toEqual({ level: 3, sets: 7, atRisk: true });
-    expect(atRisk72("m-circles", await readStored72(ME))).toBe(atRisk72("m-circles", raw()));
+    expect((await readStored72Read(ME))!.get("m-circles")).toEqual({
+      level: 3,
+      sets: 7,
+      atRisk: true,
+    });
+    expect(atRisk72("m-circles", (await readStored72Read(ME))!)).toBe(atRisk72("m-circles", raw()));
     t.tables.student_skill72_levels[1].level = 3;
-    expect((await readStored72(ME)).get("m-circles")?.atRisk).toBe(false);
+    expect((await readStored72Read(ME))!.get("m-circles")?.atRisk).toBe(false);
   });
 
   it("at risk there, a right answer in the Daily 10 makes it safe", async () => {

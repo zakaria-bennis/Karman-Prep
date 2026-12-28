@@ -31,6 +31,7 @@ function Waits({ of }: { of: Student }) {
 
 function Soon() {
   const soon = useSittingsSoon();
+  if (soon === "failed") return <p>did not load</p>;
   return <p>{soon ? `soon ${soon.length}` : soon === null ? "on their way" : "no student"}</p>;
 }
 
@@ -81,7 +82,13 @@ describe("the student's past sittings, which follow the first screen", () => {
 
   it("and stops waiting when they never come (the page was cut off)", async () => {
     await act(async () => void show(dataWith(Promise.reject(new Error("cut off"))), <Soon />));
-    expect(await screen.findByText("soon 0")).toBeTruthy();
+    expect(await screen.findByText("did not load")).toBeTruthy();
+  });
+
+  it("and is told when the read failed, never that there are none", async () => {
+    const later = Promise.resolve({ sittings: [], failed: true });
+    await act(async () => void show(dataWith(later), <Soon />));
+    expect(await screen.findByText("did not load")).toBeTruthy();
   });
 
   it("and has nothing to say on the design page", async () => {

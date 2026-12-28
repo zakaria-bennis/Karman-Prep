@@ -190,6 +190,36 @@ describe("the answers", () => {
   });
 });
 
+describe("more exam answers than are looked at", () => {
+  it("leave out the oldest exams, never the newest one's last module", async () => {
+    const modules = ["m1", "m2", "rw1", "rw2"];
+    // twelve exams of 90 answers, an exam a day
+    const exam = Array.from({ length: 12 }, (_, d) =>
+      modules.flatMap((module) =>
+        Array.from({ length: module.startsWith("m") ? 20 : 25 }, (_, position) => ({
+          sitting_id: `s${d}`,
+          module,
+          position,
+          answer: "A",
+          path: null,
+          question_id: `${module.startsWith("m") ? "m-circles" : "rw-main-idea"}|1`,
+          is_correct: true,
+          seconds: 50,
+          exam_sittings: { completed_at: `2026-12-${String(10 + d)}T18:00:00Z` },
+        }))
+      )
+    ).flat();
+    const { answers } = await loadPlanAnswers(db, "c", "2026-11-01", {
+      quiz: Promise.resolve([]),
+      exam: Promise.resolve(exam as unknown as ExamRow[]),
+    });
+    const held = (id: string) => answers.filter((a) => a.sitting?.id === id).length;
+    expect(answers).toHaveLength(1000);
+    for (const d of [11, 10, 5, 1]) expect(held(`s${d}:rw2`)).toBe(25);
+    expect(held("s0:rw2")).toBe(0);
+  });
+});
+
 describe("the plan on the account", () => {
   it("builds today once, keeps it with the week's focus, and shows both", async () => {
     const plan = await load();

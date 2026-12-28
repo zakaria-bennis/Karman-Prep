@@ -134,6 +134,7 @@ export type ChildPart =
   | "chat"
   | "messages"
   | "billing"
+  | "guarantee"
   | "parents";
 
 export interface ParentView {
