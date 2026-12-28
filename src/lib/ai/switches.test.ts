@@ -68,10 +68,11 @@ describe("the AI switches", () => {
     expect(await has()).toEqual(["tutor", "voice"]);
   });
 
-  it("without a key only Check my work is there: calculator work needs none", async () => {
+  it("offers nothing without a key, a photo of paper no more than the tutor", async () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "");
     for (const p of AI_PARTS) await setSwitch(p, "everyone", "admin");
-    expect(await has()).toEqual(["work"]);
-    expect(AI_PARTS.filter((p) => hasKey({}, p))).toEqual(["work"]);
+    expect(await has()).toEqual([]);
+    expect(AI_PARTS.filter((p) => hasKey({}, p))).toEqual([]);
+    expect(AI_PARTS.filter((p) => hasKey({ ANTHROPIC_API_KEY: "k" }, p))).toEqual([...AI_PARTS]);
   });
 });
