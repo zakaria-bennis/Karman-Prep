@@ -26,7 +26,7 @@ export function useFreeDay({
   busy,
   onStart,
 }: {
-  /** The first-run tour is over: it goes first. */
+  /** Neither the first-run tour nor a quiz has the screen: it waits for both. */
   ready?: boolean;
   /** An ending elsewhere has asked for a task to start here: that comes first. */
   asked: boolean;

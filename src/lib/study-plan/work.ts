@@ -1,7 +1,7 @@
 // The study plan in the shape the Homework screen draws (homeworkData.ts). Pure, so it is tested.
 import { skill72 } from "@/lib/skills/ids72";
 import { addDayKey } from "@/lib/dates/calendar-days";
-import { deckPack } from "@/lib/vocabulary/packs";
+import { BACK_PACK, deckPack } from "@/lib/vocabulary/packs";
 import { trialName, trialScopeOf } from "@/lib/play/trial-name";
 import { between } from "@/lib/portal/progress";
 import type { RealWork } from "@/lib/portal/homework";
@@ -59,6 +59,8 @@ const MUCH = {
   set: "8 questions",
   trial: "Time trial",
   review: "Review",
+  // no number: cards that are back can join a pack
+  cards: "Flashcards",
 } as const;
 const SORT = {
   lesson: "lesson",
@@ -84,11 +86,11 @@ export function workOfTask(
     sort: SORT[task.type],
     name:
       pack?.label ??
+      (task.skillId === BACK_PACK ? "Cards to see again" : undefined) ??
       (task.type === "trial"
         ? trialName(trialScopeOf(skillsOfTask(task)))
         : (skill?.name ?? "Mistakes to fix")),
-    much:
-      task.type === "cards" ? `${pack ? pack.end - pack.start : 20} flashcards` : MUCH[task.type],
+    much: MUCH[task.type],
     // unfinished work was carried to the next day, so a past day never calls it missing
     state: task.done ? "done" : from < 0 ? "closed" : "todo",
     from,
@@ -114,7 +116,9 @@ export function forecast(input: {
   focus: Focus | null;
   count: number;
 }): StoredDay[] {
-  const { today, student } = input;
+  const { today } = input;
+  // what is back on a day to come depends on the cards answered until then
+  const student = { ...input.student, cardsBack: 0 };
   const done = (d: StoredDay) => ({ ...d, tasks: d.tasks.map((t) => ({ ...t, done: true })) });
   const history = input.days.map((d) => (d.day === today ? done(d) : d));
   const out: StoredDay[] = [];

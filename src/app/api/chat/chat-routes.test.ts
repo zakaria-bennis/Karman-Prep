@@ -6,6 +6,9 @@ const t = vi.hoisted(() => ({
   tables: {} as Record<string, Record<string, unknown>[]>,
   as: "",
   checked: vi.fn(),
+  /** The table whose reads fail. */
+  down: "",
+  made: vi.fn(async () => false),
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("next/server", async (real) => ({
@@ -14,7 +17,7 @@ vi.mock("next/server", async (real) => ({
 }));
 vi.mock("@/lib/auth/dev-auth", () => ({ safeAuth: async () => ({ userId: t.as }) }));
 vi.mock("@/lib/security/rate-limit", () => ({ withinLimit: async () => true }));
-vi.mock("@/lib/chat/provisioning", () => ({ ensureClassChats: async () => false }));
+vi.mock("@/lib/chat/provisioning", () => ({ ensureClassChats: t.made }));
 vi.mock("@/lib/chat-assistant/answer", () => ({
   answerInTutorChat: async () => {},
   assistantAnswersNow: () => false,
@@ -36,7 +39,12 @@ vi.mock("@/lib/supabase/server", async () => {
       }),
     }),
   };
-  return { createAdminClient: () => Object.assign(memorySupabase(t.tables).client, { storage }) };
+  return {
+    createAdminClient: () =>
+      Object.assign(memorySupabase(t.tables, { fails: (table) => table === t.down }).client, {
+        storage,
+      }),
+  };
 });
 import { GET as members } from "./cohort-members/route";
 import { GET as readDms, POST as sendDm } from "./dm/route";
@@ -69,6 +77,8 @@ const person = (id: string, role: string) => ({
 
 beforeEach(() => {
   t.checked.mockReset();
+  t.made.mockClear();
+  t.down = "";
   t.tables = {
     users: [
       person("maya", "student"),
@@ -197,5 +207,21 @@ describe("a tutor who has left", () => {
     expect(await (await me()).json()).toMatchObject({ tutor: null });
     t.tables.users.find((u) => u.id === "own")!.role = "tutor";
     expect(await (await me()).json()).toMatchObject({ tutor: { clerkId: "c_own" } });
+  });
+});
+
+describe("Chat's first read when a part of it fails", () => {
+  it.each([
+    ["the class chats", "maya", "chat_channels"],
+    ["a Private student's tutor", "omar", "tutor_assignments"],
+    ["a tutor's Private students", "own", "tutor_assignments"],
+  ])("%s: it says so, and never answers with no chats", async (_, who, table) => {
+    t.as = `c_${who}`;
+    expect((await me()).status).toBe(200);
+    t.made.mockClear();
+    t.down = table;
+    expect((await me()).status).toBe(500);
+    // and no second chat is made for a class that has one
+    expect(t.made).not.toHaveBeenCalled();
   });
 });

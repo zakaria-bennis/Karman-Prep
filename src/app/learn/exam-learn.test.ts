@@ -24,7 +24,7 @@ vi.mock("@/lib/exams/access", () => ({
   TEST_COOKIE: "t",
   examAccess: async () => ({ testSwitch: false, planId: "pro", limit: 20 }),
   mayTest: async () => false,
-  userIdOf: async () => null,
+  accountOf: async () => null,
 }));
 vi.mock("@/lib/assembler/plan-gate", () => ({ loadQuizAccess: async () => null }));
 vi.mock("@/lib/guarantee/official-start", () => ({ loadOfficialStart: async () => null }));

@@ -41,6 +41,7 @@ function Answer({ text, fresh }: { text: string; fresh: boolean }) {
 const TROUBLE: Record<Trouble, string> = {
   quiet: "Karman didn\u2019t catch that. Try again.",
   minutes: "That\u2019s all your talking time this month. You can still type.",
+  away: "Karman can\u2019t answer right now. Try again later.",
   error: "That did not go through. Try again.",
 };
 const BLOCKED = "Karman can\u2019t hear you. Allow the microphone in your browser, then try again.";
@@ -139,9 +140,11 @@ export function AskBar({
   // what is recorded goes when the student taps again, or when the turn is full
   const finish = useRef(() => {});
   const voice = useVoice(() => finish.current());
+  /** The recording could not be used. */
+  const [unheard, setUnheard] = useState(false);
   finish.current = () => {
     void voice.stop().then(async (sound) => {
-      if (!sound) return;
+      if (!sound) return setUnheard(true);
       const say = await about.talk(sound, how);
       // a reply nobody is there to hear is not made
       const reply = say && voice.here() && (await soundOf(say));
@@ -193,6 +196,7 @@ export function AskBar({
     if (listening) return finish.current();
     if (!words.trim() || about.asking) return;
     voice.cancel();
+    setUnheard(false);
     about.ask(words, how);
     setWords("");
   };
@@ -203,9 +207,11 @@ export function AskBar({
       ? BLOCKED
       : about.asking || listening
         ? null
-        : about.failed
-          ? TROUBLE.error
-          : about.trouble && TROUBLE[about.trouble];
+        : about.trouble
+          ? TROUBLE[about.trouble]
+          : about.failed
+            ? TROUBLE.error
+            : unheard && TROUBLE.quiet;
   return (
     <>
       {!!stuck?.length && count === 0 && !about.asking && !spent && (
@@ -372,7 +378,10 @@ export function AskBar({
                       quiet
                       busy={about.asking}
                       reduced={reduced}
-                      onClick={voice.start}
+                      onClick={() => {
+                        setUnheard(false);
+                        voice.start();
+                      }}
                     >
                       <rect x="9" y="3" width="6" height="11" rx="3" />
                       <path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" />

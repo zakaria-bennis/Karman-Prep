@@ -17,13 +17,18 @@ export async function mayTest(): Promise<boolean> {
   return (await adminOrNull()) !== null;
 }
 
-export async function userIdOf(clerkId: string): Promise<string | null> {
+/** The student's own row: its id, and the time zone kept for them. Null with no row, or when it could
+ *  not be read. */
+export async function accountOf(
+  clerkId: string
+): Promise<{ id: string; timeZone: string | null } | null> {
   const { data } = await createAdminClient()
     .from("users")
-    .select("id")
+    .select("id, time_zone")
     .eq("clerk_id", clerkId)
     .maybeSingle();
-  return (data as { id: string } | null)?.id ?? null;
+  const row = data as { id: string; time_zone: string | null } | null;
+  return row && { id: row.id, timeZone: row.time_zone };
 }
 
 /** The plan, its limit on numbered exams, and the test switch. A plan that cannot be read counts as

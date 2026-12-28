@@ -18,7 +18,8 @@
 //   The SAT    no new skills in its last week, and nothing at all in the last two days.
 import { SKILLS72, skill72, type Section72 } from "@/lib/skills/ids72";
 import { addDayKey, dayStart } from "@/lib/dates/calendar-days";
-import { packsIn, type DeckId } from "@/lib/vocabulary/packs";
+import { BACK_ALONE } from "@/lib/vocabulary/returns";
+import { BACK_PACK, packsIn, type DeckId } from "@/lib/vocabulary/packs";
 import { notKnown, type SkillNow } from "./read";
 import { MOST_NEW } from "./minutes";
 import { UNDER } from "./skill-map";
@@ -31,7 +32,7 @@ export interface PlanTask {
   /** "set:rw-main-idea:2026-12-22": the work, and the day it was first given. */
   id: string;
   type: TaskType;
-  /** The skill it is on; for cards, the pack ("transitions-1"); for a review of everything, "mistakes". */
+  /** The skill it is on; for cards, the pack ("transitions-1") or "back" for the ones that are back; for a review of everything, "mistakes". */
   skillId: string;
   aim?: Aim;
   /** A time trial's skills, one to three of one section; the first is `skillId`. */
@@ -78,6 +79,8 @@ export interface Student {
   toReview?: readonly string[];
   /** Packs of flashcards finished before the days in `history`. */
   packs?: readonly string[];
+  /** Flashcards that are back today (src/lib/vocabulary/returns.ts): enough of them take a new pack's place. */
+  cardsBack?: number;
 }
 
 /** The Daily 10 and the Challenge. */
@@ -407,7 +410,9 @@ export function buildDay(input: {
     // a pack takes one of the day's places, never the only one, and not beside one still to do
     const pack =
       before && spots > 1 && !lastPack && !carried.some((t) => t.type === "cards")
-        ? packOrder(words && !links ? "words" : "transitions").find((id) => !behind.has(id))
+        ? (student.cardsBack ?? 0) >= BACK_ALONE
+          ? BACK_PACK
+          : packOrder(words && !links ? "words" : "transitions").find((id) => !behind.has(id))
         : undefined;
     const want = pack ? spots - 1 : spots;
     // no more than half of a longer day is follow-ups, so new skills keep coming

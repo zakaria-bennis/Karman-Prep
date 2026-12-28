@@ -75,6 +75,8 @@ const requestSchema = z.discriminatedUnion("kind", [
     kind: z.literal("review"),
     skillId: id.optional(),
     questionIds: z.array(id).max(200).optional(),
+    // one finished exam's mistakes only, its number as the server takes it (play-actions.ts)
+    exam: z.number().int().min(1).max(99).optional(),
     setId: id.optional(),
   }),
   z.object({ kind: z.literal("trial"), scope: trialScopeSchema }),

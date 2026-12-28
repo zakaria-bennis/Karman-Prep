@@ -17,6 +17,15 @@ describe("PageBar", () => {
     expect(screen.getByRole("link")).toHaveTextContent("Classes");
   });
 
+  it("shows a name people made up themselves whole, never cut", () => {
+    const long = "Period 2 SAT Reading and Writing";
+    const { container } = render(<PageBar from="Classes" name={long} href="/x" whole />);
+    expect(container.querySelector("[data-page-bar]")).toHaveAttribute("data-whole");
+    expect(screen.getByRole("heading", { name: long })).toHaveTextContent(long);
+    const css = readFileSync("src/components/portal-kit/pageBar.module.css", "utf8");
+    expect(/\.bar\[data-whole\] \.name \{[^}]*white-space: normal/.test(css)).toBe(true);
+  });
+
   it("steps back inside a page, under a panel's own heading", () => {
     const back = vi.fn();
     render(<PageBar name="Math" as="h2" onBack={back} />);

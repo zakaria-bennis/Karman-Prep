@@ -223,7 +223,7 @@ describe("Today", () => {
     });
   });
 
-  it("opens the plan's pack alone, and keeps it as done at its last card", async () => {
+  it("opens the plan's pack alone, and keeps it as done once its pile is empty", async () => {
     localStorage.clear();
     data = student();
     (data as ReturnType<typeof student>).homework.work.push(
@@ -233,9 +233,9 @@ describe("Today", () => {
     fireEvent.click(screen.getByRole("button", { name: "Start Transitions" }));
     expect(await screen.findByRole("button", { name: /for example Turn over/ })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Prefixes" })).toBeNull();
-    for (let i = 0; i < 18; i++) fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    for (let i = 0; i < 19; i++) fireEvent.click(screen.getByRole("button", { name: "Got it" }));
     expect(opened).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    fireEvent.click(screen.getByRole("button", { name: "Got it" }));
     expect(opened).toHaveBeenCalledExactlyOnceWith({ taskId: `cards:transitions-1:${TODAY}` });
     await waitFor(() => expect(refresh).toHaveBeenCalled());
     // its last button goes on to what is next on the day

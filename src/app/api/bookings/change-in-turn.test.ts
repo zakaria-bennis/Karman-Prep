@@ -39,7 +39,11 @@ vi.mock("@/lib/bookings/state", () => ({
 vi.mock("@/lib/supabase/queries/bookings", () => ({
   findBookingById: async () => ({ ...m.row }),
   updateBooking: async (_: string, f: object) => ({ ...Object.assign(m.row, f) }),
-  getActiveSubscription: async () => ({ planId: "private-10", tier: "private" }),
+  getActiveSubscription: async () => ({
+    planId: "private-10",
+    planIds: ["private-10"],
+    tier: "private",
+  }),
   getUserUuidByClerkId: async (id: string) => ({ kid: "s1", tutor: "t1" })[id] ?? null,
 }));
 import { CalAdapterError } from "@/lib/integrations/cal/types";

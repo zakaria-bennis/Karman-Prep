@@ -63,6 +63,7 @@ import { activity, type Student } from "./progressData";
 import { minSecWords, timeOfDay } from "./progressStats";
 import { usePortalData, useSittingsRead, useSkills, useStudentWithSittings } from "./portalData";
 import DidntLoad from "./DidntLoad";
+import { useBackSteps } from "./backSteps";
 import { DAILY } from "./play/demo-questions";
 import { demoOf } from "./play/requestOf";
 import { isLocked } from "@/lib/portal/locks";
@@ -211,6 +212,28 @@ function MistakeLog({
     setListing(false);
     setOpenQuestion(null);
   };
+  // on a phone each level is a step of the browser's Back too
+  const steps =
+    lens !== "Sessions"
+      ? openQuestion
+        ? [`${lens}:${openQuestion}`]
+        : []
+      : [openSession, listing && "questions", listing && openQuestion].filter(
+          (x): x is string => !!x
+        );
+  useBackSteps({
+    owner: "mistakes",
+    on: !rail,
+    open: steps,
+    show: ([first = null, questions, asked = null]) => {
+      // a question opened from Missed or Bookmarks names its list
+      const from = LENSES.find((name) => first?.startsWith(`${name}:`));
+      if (first) setLens(from ?? "Sessions");
+      setOpenSession(from ? null : first);
+      setListing(!!questions);
+      setOpenQuestion(from && first ? first.slice(from.length + 1) : asked);
+    },
+  });
   const fresh = () => {
     close();
     setShown("All");

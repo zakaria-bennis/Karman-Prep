@@ -26,7 +26,7 @@ import {
 } from "@/lib/marketing/offer";
 import { pairs, section } from "@/lib/marketing/site-copy";
 import { endOfCentralDay, testDateOpen } from "@/lib/dates/test-day";
-import { allPrograms, openPrograms, satLabel } from "@/lib/reserve/programs";
+import { openPrograms, runningPrograms, satLabel } from "@/lib/reserve/programs";
 import { nextCohortAnswer, withNextCohort } from "@/lib/marketing/next-cohort";
 import { formatTestDate } from "@/components/student-portal/settings/test-dates";
 import { EXAMS_PER_WEEK } from "@/lib/exams/start-rule";
@@ -50,7 +50,7 @@ const lines = (label: string, value: unknown) => `${label}:\n${JSON.stringify(va
 /** The SATs Karman's cohorts end on that are still ahead (after today in Central), each with its
  *  year: "Sat, Mar 6, 2027". */
 export const upcomingCohortSats = (now: Date) =>
-  allPrograms()
+  runningPrograms()
     .map((p) => p.satDate)
     .filter((d) => testDateOpen(d, now))
     .map(formatTestDate);
@@ -81,7 +81,7 @@ const withYear = (words: string, day: string) =>
  *  behind is never handed over, and one whose registration has closed is marked closed, so it is
  *  never offered. Each date carries its year. */
 export function cohortsFor(now: Date) {
-  return allPrograms()
+  return runningPrograms()
     .filter((p) => testDateOpen(p.satDate, now))
     .map((p) => ({
       endsOnSat: formatTestDate(p.satDate),
