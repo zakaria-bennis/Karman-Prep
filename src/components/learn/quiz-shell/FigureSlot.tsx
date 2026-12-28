@@ -28,7 +28,7 @@ export function FigureSlot({ q, calculator }: { q: QuestionFigure; calculator: b
   const figureId = `${q.id}:figure`;
   return (
     <div ref={box} className={styles.figure} data-ink-figure={figureId}>
-      <ExplainedTable value={explained}>
+      <ExplainedTable.Provider value={explained}>
         {drawn === "table" ? (
           <QuestionTable data={q.figure_table_data!} calculator={calculator} />
         ) : drawn === "chart" ? (
@@ -49,7 +49,7 @@ export function FigureSlot({ q, calculator }: { q: QuestionFigure; calculator: b
             maxHeightClass="max-h-[28rem]"
           />
         )}
-      </ExplainedTable>
+      </ExplainedTable.Provider>
     </div>
   );
 }

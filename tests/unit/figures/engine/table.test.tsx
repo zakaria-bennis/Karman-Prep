@@ -305,9 +305,9 @@ describe("tables", () => {
     const wide = vi.spyOn(Element.prototype, "scrollWidth", "get").mockReturnValue(900);
     const text = (explained: boolean) => {
       const { container } = render(
-        <ExplainedTable value={explained}>
+        <ExplainedTable.Provider value={explained}>
           <TableView spec={oneTable(fixture(LAKES))} />
-        </ExplainedTable>
+        </ExplainedTable.Provider>
       );
       return container.querySelector("table")!.style.getPropertyValue("--table-text");
     };
