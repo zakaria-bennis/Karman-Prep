@@ -14,6 +14,7 @@ import { useLessonPlayer } from "../lesson/useLessonPlayer";
 import type { EndActions } from "./end-view";
 import type { LocalQuestion } from "./LocalPlay";
 import { openActivity, type Opening } from "./openActivity";
+import { leaveScreen, takeScreen } from "./quizUp";
 import type { Kept } from "./resume";
 import type { Begun } from "@/lib/portal/begun";
 import { useClerkWho, waitsForClerk } from "./useClerkWho";
@@ -28,11 +29,6 @@ export function preloadPlay() {
     // fetched again on the first Start
   });
 }
-
-/** The one layer open on the page, whichever player opened it: the portal's reopen after a reload
- *  (ResumePlay) and a page's own Start are two players, and a tap on the page while a reopened quiz
- *  is still loading would otherwise open a second one sharing the tab's one kept activity. */
-let holder: object | null = null;
 
 export type PlayRequest =
   /** `aim`: the study plan starts it easier or harder than the skill's level would. */
@@ -72,14 +68,8 @@ export function usePlay(
   // a second tap while an activity is already open, here or from another player, is ignored: it
   // would start a run nobody plays
   const [me] = useState(() => ({}));
-  const take = useCallback(() => {
-    if (holder) return false;
-    holder = me;
-    return true;
-  }, [me]);
-  const release = useCallback(() => {
-    if (holder === me) holder = null;
-  }, [me]);
+  const take = useCallback(() => takeScreen(me), [me]);
+  const release = useCallback(() => leaveScreen(me), [me]);
   // a page that leaves with its layer open lets the others play again
   useEffect(() => release, [release]);
   const play = useCallback(
