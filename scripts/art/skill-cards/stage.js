@@ -38,10 +38,21 @@ function feed() {
   for (const w of pool)
     if (!w.busy && queue.length) {
       w.busy = true;
+      w.on = queue[0].id;
       w.postMessage(queue.shift());
     }
 }
+/** A worker that never started (an old browser, a lost connection): what it was asked for has failed, and with the last
+ *  one gone so has everything. The cards' own pictures go on standing in. */
+function broke(w) {
+  if (gone) return;
+  pool.splice(pool.indexOf(w), 1);
+  jobs.get(w.on)?.done(false);
+  if (!pool.length) for (const job of jobs.values()) job.done(false);
+  else feed();
+}
 function ask(id, message, front) {
+  if (!pool.length) return Promise.resolve(false);
   let job = jobs.get(id);
   if (!job) {
     let done;
@@ -77,6 +88,7 @@ function heard(w, m) {
 for (let i = Math.min(4, Math.max(2, (navigator.hardwareConcurrency || 4) >> 1)); i > 0; i--) {
   const w = new Worker(base + "worker.js");
   w.onmessage = (e) => heard(w, e.data);
+  w.onerror = () => broke(w);
   w.postMessage({
     fonts: [
       ["Hanken", base + "hanken.woff2", "100 900"],

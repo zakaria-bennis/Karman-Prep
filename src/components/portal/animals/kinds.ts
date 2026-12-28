@@ -65,9 +65,13 @@ export type On = { turn: Turn; neck: Turn; yaw: number; lag: Lag; id: string; fi
 /** Makes a worn thing as a solid on the head's own points. */
 export type Make = (on: On) => Worn;
 export type Solids = Partial<Record<Slot, Make>>;
+/** Where it wears something, flat or solid: its ears make room for a hat, its lashes for glasses. */
+export type Has = Partial<Record<Slot, boolean>>;
 
 /** One picture of an animal, back to front. The spaces between are for things worn that are still flat drawings. */
 export type Drawn = {
+  /** What hangs from its head behind the things round its neck: a stag's mane. */
+  mane?: string;
   neckAt: string;
   neck: string;
   /** The shadow of the head on what is round the neck. */
@@ -96,13 +100,14 @@ export type Blow = {
 export type Animal<P extends Held = Held> = {
   rest: P;
   acts: Record<Feeling, Act<P>>;
+  /** What never shows when a feeling is held still: things that only make sense in flight. */
+  still?: Partial<P>;
   /** What sets its own loose parts swinging, how stiff they are and how soon they calm. */
   loose: { push(by: Held): number; stiff: number; calm: number }[];
   /** From back to front, after the body: its own `over`, and what is worn at each place. */
   order: (Exclude<Slot, "neck"> | "over")[];
   /** Flat things that go round the whole head, by name: they stay before its `over`, not behind it. */
   round?: string[];
-  /** `hatted`: something is on its head, flat or solid, so its ears make room. */
-  draw(p: P, lag: Lag, worn: Solids, id: string, hatted?: boolean): Drawn;
+  draw(p: P, lag: Lag, worn: Solids, id: string, has?: Has): Drawn;
   blowing(b: Blow): Partial<P>;
 };

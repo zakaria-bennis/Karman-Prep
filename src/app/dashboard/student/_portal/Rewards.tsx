@@ -26,8 +26,9 @@
 // Coins are spent only here: they appear nowhere else in the portal (founder, 2026-11-07).
 // Themes are tints of the quiz's glass (his word, 2026-11-17). Skins are off the page.
 import { motion } from "framer-motion";
+import kit from "@/components/portal-kit/kit.module.css";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { Face } from "./characters";
+import { Face, type FaceKind } from "./characters";
 import { panel } from "./panels";
 import lib from "./library.module.css";
 import styles from "./rewards.module.css";
@@ -36,7 +37,7 @@ import { ACCESSORIES, Dressed, type Accessory, type Outfit } from "./accessories
 import type { Trail } from "./MistakeLog";
 import type { Found } from "./skillLink";
 import { useBackSteps } from "./backSteps";
-import { getEquipped, setEquipped } from "./equipped";
+import { getEquipped, setEquipped, useEquipped } from "./equipped";
 import SkillCards from "./cards/SkillCards";
 import { RewardsCards } from "./RewardsCards";
 import { useTabHome } from "./tabHome";
@@ -57,12 +58,13 @@ import {
   multiplierFor,
   type Pass,
 } from "./rewardsData";
-import { useBestStreak, usePortalData, useSkills, useStreak } from "./portalData";
-import { withProgress } from "./characterProgress";
+import { useBestStreak, usePortalData, useStreak } from "./portalData";
+import { crewOf, isUnlocked } from "./characterProgress";
 import {
   actionBuyPass,
   actionHeld,
   actionOpenBox,
+  actionSwitchCharacter,
   actionWear,
   type SpendResult,
 } from "@/lib/portal/reward-actions";
@@ -76,7 +78,7 @@ import { say } from "./say";
 /** Sends what the character has on to be kept. Not kept: said once; the next change sends the whole
  *  outfit again. */
 const keepOutfit = (outfit: Outfit) =>
-  void actionWear({ face: getEquipped().face, outfit: outfit as Record<string, string> })
+  void actionWear({ outfit: outfit as Record<string, string> })
     .then((r) => r.ok)
     .catch(() => false)
     .then((ok) => ok || say(NOT_SAVED));
@@ -106,22 +108,10 @@ export default function Rewards({
   /* a signed-in student's own coins, things and passes, saved as they change */
   const data = usePortalData();
   const real = data?.rewards ?? null;
-  const skills = useSkills();
+  /** The character with the student now. */
+  const { face: me } = useEquipped();
   // a signed-in student's own progress toward each character; the design page keeps its stand-ins
-  const crew = useMemo(
-    () =>
-      data
-        ? CHARACTERS.map((c) =>
-            withProgress(c, {
-              skills,
-              exams: data.student.exams,
-              bestStreak: data.bestStreak,
-              lifetimeCoins: data.rewards.lifetime,
-            })
-          )
-        : CHARACTERS,
-    [data, skills]
-  );
+  const crew = useMemo(() => (data ? crewOf(data, me) : CHARACTERS), [data, me]);
   // what they hold now: the tab is taken down when another opens, so it is kept (rewardsHeld.ts)
   const [start] = useState(() => (real ? heldNow(real) : null));
   const [coins, setCoins] = useState(start?.coins ?? COINS);
@@ -169,6 +159,24 @@ export default function Rewards({
     },
     []
   );
+  /** Another character they have unlocked comes along instead: shown at once, put back if it is not kept. */
+  const kept = useRef(me);
+  const switchTo = (face: FaceKind) => {
+    setEquipped({ face });
+    if (!real) return;
+    void actionSwitchCharacter({ face })
+      .then((r) => r.ok)
+      .catch(() => false)
+      .then((ok) => {
+        if (ok) {
+          kept.current = face;
+          return;
+        }
+        // one more may have been picked while this was on its way: that one stays
+        if (getEquipped().face === face) setEquipped({ face: kept.current });
+        say(NOT_SAVED);
+      });
+  };
   /** How many of each pass are held. One may be bought in each pass's own stretch of time and up to
    *  three kept; on this page, where no time passes, that is one of each (nothing is saved yet). */
   const [held, setHeld] = useState<Record<string, number>>(start?.passes ?? {});
@@ -228,7 +236,13 @@ export default function Rewards({
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, [wardrobe]);
-  const [picked, setPicked] = useState(0);
+  // it opens on the one that is with them now
+  const [picked, setPicked] = useState(() =>
+    Math.max(
+      0,
+      CHARACTERS.findIndex((c) => c.face === getEquipped().face)
+    )
+  );
   const show = (name: (typeof PAGES)[number]) => rail !== false || page === name;
   const on = (...names: (typeof PAGES)[number][]) => panel(names.includes(page));
 
@@ -286,9 +300,9 @@ export default function Rewards({
   /** Puts a thing on, or takes it off if it is already on. */
   const wear = (item: Accessory) =>
     setOutfit({ ...outfit, [item.slot]: outfit[item.slot] === item.id ? undefined : item.id });
-  const unlocked = crew.filter((c) => c.done >= c.of).length;
+  const unlocked = crew.filter(isUnlocked).length;
   const chosen = crew[picked];
-  const has = chosen.done >= chosen.of;
+  const has = isUnlocked(chosen);
   const hidden = chosen.mystery && !has;
 
   if (cards)
@@ -303,9 +317,11 @@ export default function Rewards({
     return (
       <Wardrobe
         owned={owned}
-        crew={crew}
         outfit={outfit}
         onWear={wear}
+        crew={crew}
+        me={me}
+        onSwitch={switchTo}
         onUnlockAll={
           real
             ? undefined
@@ -548,7 +564,9 @@ export default function Rewards({
                 )}
               </h3>
               <p className={cast.far}>
-                {has ? (
+                {chosen.face === me ? (
+                  "Current"
+                ) : has ? (
                   "Unlocked"
                 ) : (
                   <>
@@ -558,11 +576,17 @@ export default function Rewards({
               </p>
             </div>
             <p className={cast.story}>{hidden ? "A mystery until it is yours." : chosen.story}</p>
-            <p className={cast.how}>{chosen.challenge}</p>
+            {has && chosen.face !== me ? (
+              <button type="button" className={kit.quiet} onClick={() => switchTo(chosen.face)}>
+                Switch to {chosen.name}
+              </button>
+            ) : (
+              <p className={cast.how}>{chosen.challenge}</p>
+            )}
           </div>
           <div className={cast.grid} role="group" aria-label="Characters">
             {crew.map((c, i) => {
-              const mine = c.done >= c.of;
+              const mine = isUnlocked(c);
               const secret = c.mystery && !mine;
               return (
                 <button
@@ -573,7 +597,7 @@ export default function Rewards({
                   aria-label={
                     secret
                       ? "A mystery character, locked"
-                      : `${c.name}, ${mine ? "unlocked" : "locked"}`
+                      : `${c.name}, ${c.face === me ? "current" : mine ? "unlocked" : "locked"}`
                   }
                   onClick={() => {
                     setPicked(i);
@@ -584,10 +608,11 @@ export default function Rewards({
                   <span
                     className={cast.face}
                     data-mine={mine || undefined}
+                    data-now={c.face === me || undefined}
                     style={{ "--far": Math.round((c.done / c.of) * 100) } as CSSProperties}
                   >
-                    {i === 0 ? (
-                      <Dressed face="fox" outfit={outfit} size={44} />
+                    {c.face === me ? (
+                      <Dressed face={c.face} outfit={outfit} size={44} />
                     ) : (
                       // one still to unlock is seen grayed out; the three hardest are black shapes
                       <span className={mine ? undefined : secret ? cast.shade : cast.peek}>

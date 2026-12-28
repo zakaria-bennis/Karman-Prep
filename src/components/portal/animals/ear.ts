@@ -55,7 +55,9 @@ export function leafEar(
       ri: turn(add(add(c, W, w * 0.6), face, cup)),
     });
   }
-  let svg = "";
+  // the rims first and then the cups, so that no line of a light rim shows across a dark cup
+  let svg = "",
+    cups = "";
   for (let k = 0; k < steps; k++) {
     const x = rows[k],
       y = rows[k + 1],
@@ -64,15 +66,17 @@ export function leafEar(
       const edge = last ? tip : fur,
         point = mix3(x.m, y.m, 0.55);
       svg += facet([x.l, x.m, y.m, y.l], edge) + facet([x.m, x.r, y.r, y.m], edge);
-      svg += last
+      cups += last
         ? facet([x.li, x.m, point], inner) + facet([x.m, x.ri, point], inner)
         : facet([x.li, x.m, y.m, y.li], inner) + facet([x.m, x.ri, y.ri, y.m], inner);
     } else {
+      svg += cups;
+      cups = "";
       const b = k > steps - 3 ? tip : back;
       svg += facet([x.l, x.m, y.m, y.l], b) + facet([x.m, x.r, y.r, y.m], b);
     }
   }
-  return { svg: `<g>${svg}</g>`, z: rows[steps].m[2] };
+  return { svg: `<g>${svg}${cups}</g>`, z: rows[steps].m[2] };
 }
 
 /** A round ear with a rim: `drop`: degrees it leans down and out; `turned`: 0 its cup to us, 90 to the side; `swing`: degrees it

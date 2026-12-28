@@ -26,6 +26,9 @@ export function leaveScreen(who: object) {
   if (holder === who) hold(null);
 }
 
+/** Whether a quiz is on the screen now, for something that asks once. */
+export const quizIsUp = () => holder !== null;
+
 const subscribe = (l: () => void) => {
   heard.add(l);
   const quiet = onLooked(l);

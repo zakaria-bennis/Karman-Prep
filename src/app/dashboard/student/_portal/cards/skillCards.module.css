@@ -26,6 +26,7 @@
     rgb(9 13 34 / 0.94) 84%
   );
   color: var(--ink);
+  outline: none;
   animation: come 0.22s var(--out) both;
 }
 
@@ -421,6 +422,25 @@
 
   .set h3 {
     font-size: 23px;
+  }
+}
+
+/* a tablet on its side is as wide as a computer, and still has the phone's bar at its foot, not the rail */
+@media (min-width: 960px) and (hover: none) {
+  .cards {
+    padding: 0 var(--side) calc(max(12px, env(safe-area-inset-bottom)) + 76px + 12px);
+  }
+
+  .cards[data-view="2D"]:not([data-close]) {
+    padding: 0;
+  }
+
+  .cards[data-view="2D"]:not([data-close]) .top {
+    padding: 16px var(--side) 0;
+  }
+
+  .sheet {
+    padding: 26px var(--side) calc(max(12px, env(safe-area-inset-bottom)) + 76px + 28px);
   }
 }
 
