@@ -188,14 +188,14 @@ describe("a country page", () => {
     expect(screen.getByRole("columnheader", { name: /heure d'Alger/ })).toBeInTheDocument();
   });
 
-  // Italy and Vietnam wait for the founder's yes (HELD_PAGES): built and tested, and on no list
+  // Italy, Vietnam and China wait for the founder's yes (HELD_PAGES): built and tested, and on no list
   const built = (slug: string) => BUILT_COUNTRIES.find((c) => c.slug === slug)!;
 
   it("leaves a country that waits for a yes off the list of countries", () => {
     render(<CountryHub />);
     const to = screen.getAllByRole("link").map((a) => a.getAttribute("href"));
     expect(to).toContain("/sat-prep/kenya");
-    expect(to.filter((href) => /italy|vietnam/.test(href ?? ""))).toEqual([]);
+    expect(to.filter((href) => /italy|vietnam|china/.test(href ?? ""))).toEqual([]);
   });
 
   it("calls a minimum a floor in Italy, in both languages, and switches between them", () => {
@@ -231,6 +231,116 @@ describe("a country page", () => {
     render(<CountrySections country={built("italy")} lang="en" today="2027-02-11" />);
     expect(screen.queryByText(/by February 10, 2027/)).toBeNull();
     expect(screen.getByText(/before noon on June 3, 2027/)).toBeInTheDocument();
+  });
+
+  it("opens China's page with the centers a student travels to, one test day at a time", () => {
+    render(<CountrySections country={built("china")} lang="en" today="2026-12-27" />);
+    const days = within(screen.getByRole("group", { name: "Test date" }));
+    expect(days.getAllByRole("button").map((b) => b.textContent)).toEqual([
+      "March 6",
+      "May 1",
+      "June 5",
+    ]);
+    // March 6 is open: when registration ends in Beijing, and Hong Kong's rooms beside Macau's centers
+    expect(screen.getByText("February 20, 12:59 p.m.")).toBeVisible();
+    const hongKong = within(screen.getByRole("region", { name: "Hong Kong, March 6" }));
+    expect(hongKong.getAllByRole("listitem")).toHaveLength(5);
+    const hungHom = hongKong.getByText("HKEAA Hung Hom Exam Centre").closest("li")!;
+    expect(hungHom).toHaveTextContent("4 rooms");
+    expect(hungHom).toHaveTextContent("No seat shown");
+    expect(hungHom).toHaveTextContent("Adds $24");
+    expect(hongKong.getByText("Regal Airport Hotel").closest("li")).toHaveTextContent(
+      "No seat in 1 of 2 rooms"
+    );
+    expect(hongKong.getByText(/^Every center here is on College Board's list/)).toBeVisible();
+    const macau = within(screen.getByRole("region", { name: "Macau, March 6" }));
+    expect(macau.getAllByRole("listitem")).toHaveLength(7);
+    expect(macau.getByText("Macau Fong Chong School of Taipa").closest("li")).toHaveTextContent(
+      "Seats shownNot on the $24 list"
+    );
+    expect(macau.getByText("College Board's center search, read on December 26.")).toBeVisible();
+    // another day shows its own lists, and the first one's are put away
+    fireEvent.click(days.getByRole("button", { name: "May 1" }));
+    expect(screen.queryByRole("region", { name: "Hong Kong, March 6" })).toBeNull();
+    expect(screen.getByText("April 17, 11:59 a.m.")).toBeVisible();
+    const may = within(screen.getByRole("region", { name: "Macau, May 1" }));
+    expect(may.getAllByRole("listitem")).toHaveLength(2);
+    expect(
+      may.getByText(/^No center here was on College Board's list of centers that add/)
+    ).toBeVisible();
+    expect(
+      within(screen.getByRole("region", { name: "Hong Kong, May 1" })).getByText(
+        "College Board's center search, read on October 3."
+      )
+    ).toBeVisible();
+    // the days are here, so the table of days further down is not drawn a second time
+    expect(screen.queryByRole("columnheader", { name: /Register by/ })).toBeNull();
+    // it leads to the free practice test from the trip itself, and at the end of the page
+    const tests = screen.getAllByRole("link", { name: "Take the free practice test" });
+    expect(tests.map((a) => a.getAttribute("href"))).toEqual([
+      "/free-practice-test",
+      "/free-practice-test",
+    ]);
+    // and the score is measured against the universities nearby, each number named for what it is
+    type("1450");
+    fireEvent.click(screen.getByRole("button", { name: /Medicine \(MBBS\)/ }));
+    expect(screen.getByText("HKU: 50 points to go.")).toBeInTheDocument();
+    expect(
+      screen.getByText(/^HKU prints this as 6 AP subjects at grade 5 with SAT 1500/)
+    ).toBeVisible();
+    expect(screen.getByText(/Applications for 2027 end on June 30, 2027/)).toBeInTheDocument();
+    // a test that has been given leaves, and so does the advice written before it
+    cleanup();
+    render(<CountrySections country={built("china")} lang="en" today="2027-03-07" />);
+    expect(
+      within(screen.getByRole("group", { name: "Test date" }))
+        .getAllByRole("button")
+        .map((b) => b.textContent)
+    ).toEqual(["May 1", "June 5"]);
+    expect(screen.queryByText(/^March 6 has the most rooms/)).toBeNull();
+    cleanup();
+    render(<CountrySections country={built("china")} lang="en" today="2027-07-01" />);
+    expect(screen.queryByRole("group", { name: "Test date" })).toBeNull();
+    expect(screen.queryByText(/Applications for 2027 end on June 30, 2027/)).toBeNull();
+  });
+
+  it("writes China's page in Simplified Chinese, on Beijing's clock, with the switch between the two", () => {
+    const { container } = render(
+      <CountrySections country={built("china")} lang="zh" today="2026-12-27" />
+    );
+    expect(container.firstElementChild).toHaveAttribute("lang", "zh");
+    const switchTo = within(screen.getByRole("navigation", { name: "语言" }));
+    expect(switchTo.getByRole("link", { name: "English" })).toHaveAttribute(
+      "href",
+      "/sat-prep/china"
+    );
+    expect(switchTo.getByRole("link", { name: "简体中文" })).toHaveAttribute(
+      "aria-current",
+      "page"
+    );
+    const days = within(screen.getByRole("group", { name: "考试日期" }));
+    expect(days.getAllByRole("button").map((b) => b.textContent)).toEqual([
+      "3 月 6 日",
+      "5 月 1 日",
+      "6 月 5 日",
+    ]);
+    // no comma between the day and the hour, and a clock that runs to 24
+    expect(screen.getByText("2 月 20 日 12:59")).toBeVisible();
+    fireEvent.click(days.getByRole("button", { name: "5 月 1 日" }));
+    expect(screen.getByText("4 月 17 日 上午 11:59")).toBeVisible();
+    // the centers keep the names College Board gives them
+    const hongKong = within(screen.getByRole("region", { name: "香港，5 月 1 日" }));
+    expect(hongKong.getByText("HKEAA San Po Kong Office").closest("li")).toHaveTextContent(
+      "2 个考场中 1 个无考位"
+    );
+    expect(
+      hongKong.getByText("来自 College Board 的考点搜索，查看日期：10 月 3 日。")
+    ).toBeVisible();
+    expect(screen.getByText("核对日期：2026 年 12 月 27 日。")).toBeInTheDocument();
+    expect(screen.getAllByText(/9,500 美元/).length).toBeGreaterThan(0);
+    fireEvent.change(screen.getAllByLabelText("你的 SAT 分数")[0], { target: { value: "1450" } });
+    fireEvent.click(screen.getByRole("button", { name: /MBBS/ }));
+    expect(screen.getByText("香港大学（HKU）：还差 50 分。")).toBeInTheDocument();
   });
 
   it("shows Vietnam's deadlines on Hanoi's clock, and no list of money nobody confirmed", () => {

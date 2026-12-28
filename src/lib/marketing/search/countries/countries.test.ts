@@ -5,11 +5,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { GUIDE_PAGES, HELD_PAGES, ROUTES, SITE_PAGES } from "@/components/site/routes";
 import { llmsText } from "@/lib/marketing/llms";
 import { PUBLIC_SITEMAP_PATHS } from "@/lib/marketing/public-pages";
+import { CENTER_FEE, countOf, TRIP_PLACES } from "./china-trip";
 import { BUILT_COUNTRIES, COUNTRIES, countryAt, languagesOf, otherLangOf, pathOf } from "./index";
 import { LANGUAGES, OTHER_LANGS, type Lang } from "./languages";
 import type { CountryPage } from "./types";
 import { ALABAMA, MISSISSIPPI, nextGoal, PROGRAMS } from "../programs";
-import { SAT_TESTS } from "../sat-tests";
+import { FEE_ABROAD, SAT_TESTS } from "../sat-tests";
 import { WORDS } from "./words";
 
 /** Every page that is built, the ones that wait for the founder's yes too: they are held to the same rules. */
@@ -32,6 +33,7 @@ const ITS_NAME: Record<string, string> = {
   tunisia: "Tunisie",
   italy: "Italia",
   vietnam: "Việt Nam",
+  china: "中国",
 };
 const text = (page: CountryPage) => JSON.stringify(page);
 
@@ -47,9 +49,9 @@ describe("the country pages", () => {
     expect(countryAt("atlantis")).toBeUndefined();
   });
 
-  // Italy and Vietnam, since 2026-12-27: built, and not yet seen by the founder
+  // Italy, Vietnam and China, since 2026-12-27: built, and not yet seen by the founder
   it("a country that waits for a yes is on no list, and its address is not found", () => {
-    expect(HELD.map((c) => c.slug)).toEqual(["italy", "vietnam"]);
+    expect(HELD.map((c) => c.slug)).toEqual(["italy", "vietnam", "china"]);
     const held = PAGES.filter((p) => HELD.includes(p.c));
     // every address it has is named, so none of its languages slips through
     expect(HELD_PAGES.filter((at) => at.startsWith(`${ROUTES.satPrep}/`)).sort()).toEqual(
@@ -87,11 +89,11 @@ describe("the country pages", () => {
   it.each(PAGES)(
     "$at gives a source for every rule, and scores the SAT can give",
     ({ c, page }) => {
-      // Italy has one scholarship set by SAT score and Vietnam none: no other official page was found (their research
-      // files), and the page then shows fewer rather than one nobody confirmed
-      const found = { italy: 1, vietnam: 0 }[c.slug];
-      if (found === undefined) expect(page.money.length).toBeGreaterThan(1);
-      else expect(page.money).toHaveLength(found);
+      // Italy has one scholarship set by SAT score, Vietnam and China none: no other official page was found (their
+      // research files), and the page then shows fewer rather than one nobody confirmed
+      const found: Record<string, number> = { italy: 1, vietnam: 0, china: 0 };
+      if (c.slug in found) expect(page.money).toHaveLength(found[c.slug]);
+      else expect(page.money.length).toBeGreaterThan(1);
       for (const r of rulesOf(page)) expect(r.url, r.name).toMatch(/^https?:\/\//);
       for (const p of page.home?.programs ?? []) {
         expect(p.url, p.at).toMatch(/^https:\/\//);
@@ -123,7 +125,8 @@ describe("the country pages", () => {
 
   // the founder's own rule: the page shows what a score does, never that a student can do without one
   it.each(PAGES)("$at never argues against taking the SAT", ({ page }) => {
-    expect(text(page)).not.toMatch(
+    // what the page says, not what a university named its own address (Duke Kunshan's has "optional" in it)
+    expect(text(page).replace(/https?:\/\/[^"]+/g, "")).not.toMatch(
       /not required|isn't required|n't need the SAT|n't need a SAT|optional|n't ask (you )?for the SAT|didn't find a university|let you choose|vous laissent choisir|aucune université|facultatif/i
     );
   });
@@ -162,6 +165,95 @@ describe("the country pages", () => {
     expect(all["/sat-prep/vietnam"]).toMatch(/graduation exam, expected on June 11 and 12/);
   });
 
+  // China's page is a trip: College Board lists no center on the mainland, and the page may not say more about
+  // that, or about documents, than College Board does (docs/search/china.md, "Publish with care")
+  it("says only what College Board prints about testing from the Chinese mainland", () => {
+    const china = BUILT_COUNTRIES.find((c) => c.slug === "china")!;
+    const { en } = china;
+    const all = text(en);
+    // no center is listed: never that the test is banned, closed or not allowed, and never a reason
+    expect(en.lede).toMatch(/^College Board lists no SAT test center on the Chinese mainland/);
+    expect(all).not.toMatch(/\bban(ned|s)?\b|forbid|prohibit|illegal|not allowed|suspend/i);
+    expect(en.taking.centers).toMatch(/We found no College Board page that says why/);
+    // Hong Kong and Macau are named as what they are, once, and never as another country
+    expect(en.lede).toMatch(/Hong Kong or Macau, both Special Administrative Regions of China/);
+    expect(all).not.toMatch(/another country|abroad|foreign|Taiwan|visa/i);
+    expect(text(china.zh!)).toMatch(/香港或澳门这两个中国的特别行政区/);
+    expect(text(china.zh!)).not.toMatch(/出国|出境|国外|台湾|签证/);
+    // which document a student from the mainland shows is not settled by College Board's two rules: the page asks
+    expect(en.taking.id).toMatch(
+      /^College Board prints two rules and doesn't say which one covers/
+    );
+    expect(en.taking.id).toMatch(/ask HKEAA or College Board which document/);
+    expect(en.taking.id).not.toMatch(/you (need|must|have to)|is enough|will be accepted/i);
+    // an HKU number is an expected lower boundary beside AP exams, the two 1190s are minimums, and a bar with two
+    // ends is the middle half of a class: each says which it is
+    for (const p of en.home!.programs.filter((x) => x.at === "HKU")) {
+      expect(p.note, p.name).toMatch(
+        /^HKU prints this as \d AP subjects at grade \d with SAT \d{4}/
+      );
+      expect(p.note, p.name).toContain(`SAT ${p.least}`);
+      expect(p.note, p.name).toMatch(
+        /expected lower boundary for 2027 entry.*not a guarantee of admission/
+      );
+    }
+    expect(en.home!.how).toMatch(/They are not cutoffs/);
+    expect(en.home!.programs.filter((p) => p.range).map((p) => p.at)).toEqual([
+      "Duke Kunshan",
+      "HKUST",
+    ]);
+    for (const p of en.home!.programs.filter((x) => x.least === 1190))
+      expect(p.name).toBe("Minimum to apply");
+    // none of it is a Gaokao candidate's way in, and the page says so where the numbers stand
+    for (const words of [en.home!.how, en.use!.ask!, en.school.items[1][1], en.questions[3][1]])
+      expect(words).toMatch(/Gaokao/);
+    // the Gaokao's date for 2027 was read on one region's notice: it is "expected" wherever it stands
+    for (const day of Object.keys(en.taking.clash))
+      expect(en.taking.clash[day]).toMatch(/Gaokao, expected to start on June 7/);
+    // no scholarship by SAT score was found at these universities, and no U.S. measure is described
+    expect(en.money).toEqual([]);
+  });
+
+  it("lists China's centers as counted: the sums the page prints are the lists' own", () => {
+    const china = BUILT_COUNTRIES.find((c) => c.slug === "china")!;
+    const trip = china.trip!;
+    expect(Object.keys(trip).sort()).toEqual(SAT_TESTS.map((t) => t.day));
+    const count = (day: string) => TRIP_PLACES.map((place) => countOf(trip[day][place]));
+    // Hong Kong: rooms, and how many showed no seat; Macau: centers
+    expect(count("2027-03-06")).toEqual([
+      { venues: 5, rooms: 11, full: 7, fee: 5 },
+      { venues: 7, rooms: 7, full: 1, fee: 5 },
+    ]);
+    expect(count("2027-05-01")).toEqual([
+      { venues: 2, rooms: 6, full: 1, fee: 2 },
+      { venues: 2, rooms: 2, full: 0, fee: 0 },
+    ]);
+    expect(count("2027-06-05")).toEqual([
+      { venues: 2, rooms: 2, full: 1, fee: 2 },
+      { venues: 8, rooms: 8, full: 0, fee: 5 },
+    ]);
+    // every Hong Kong center adds the fee; the three in Macau that don't are the ones the page names
+    const free = new Set(
+      Object.values(trip).flatMap((d) => d.macau.venues.filter((v) => !v.fee).map((v) => v.name))
+    );
+    expect([...free].sort()).toEqual([
+      "City University of Macau (ITTC)",
+      "Macau Fong Chong School of Taipa",
+      "Pui Ching Middle School",
+    ]);
+    for (const name of free) expect(china.en.taking.pay).toContain(name.replace(" (ITTC)", ""));
+    for (const lang of ["en", "zh"] as const) {
+      const page = china[lang]!;
+      expect(page.trip!.feeAll).toContain(String(FEE_ABROAD + CENTER_FEE));
+      expect(page.trip!.fee).toContain(String(CENTER_FEE));
+      expect(page.taking.best.text).toMatch(
+        /\b11\b.*\b7\b.*\b26\b.*\b7\b.*\b11\b.*\b6\b.*\b7\b|11.*7.*26.*11.*7.*7.*6/
+      );
+    }
+    for (const list of Object.values(trip).flatMap((d) => Object.values(d)))
+      expect(list.read).toMatch(/^2026-1[02]-\d\d$/);
+  });
+
   it("never leaves a deadline in a sentence that stays after it", () => {
     for (const { page, at } of PAGES)
       for (const r of rulesOf(page)) {
@@ -192,6 +284,7 @@ describe("the country pages", () => {
       const facts = (p: CountryPage) => ({
         rules: rulesOf(p).map((r) => [r.url, r.now?.until]),
         programs: p.home?.programs.map((x) => [x.url, x.range, x.least, x.cut, x.average]),
+        trip: Object.keys(p.trip ?? {}).length,
         school: p.school.items.length,
         until: p.taking.best.until,
         cities: p.taking.cities.length,
@@ -199,7 +292,8 @@ describe("the country pages", () => {
         help: p.help.link[1],
       });
       expect(facts(page)).toEqual(facts(c.en));
-      // Italian and Vietnamese write 9.500, and a clock that runs to 24; Vietnamese names a month by its number
+      // Italian and Vietnamese write 9.500, and a clock that runs to 24; Vietnamese and Chinese name a month by its
+      // number
       const asEnglish = (s: string) =>
         lang === "it" || lang === "vi"
           ? s
@@ -207,7 +301,9 @@ describe("the country pages", () => {
               .replace("alle 15:00", "alle 3:00")
               .replace("17 giờ", "5 giờ")
               .replace(/tháng \d+/g, "tháng")
-          : s;
+          : lang === "zh"
+            ? s.replace(/\d+ 月/g, "月")
+            : s;
       // 9,000 and 9 000 are one number, and 2025-26 and 2025-2026 one year
       const numbers = (s: string) =>
         (
@@ -220,7 +316,8 @@ describe("the country pages", () => {
           .join();
       const said = (p: CountryPage) => [
         ...rulesOf(p).flatMap((r) => [`${r.name} ${r.rule}`, r.now?.text ?? ""]),
-        ...(p.home?.programs.map((x) => x.note ?? "") ?? []),
+        ...(p.home?.programs.map((x) => `${x.name} ${x.note ?? ""}`) ?? []),
+        ...Object.values(p.trip ?? {}).map((x) => (typeof x === "string" ? x : "")),
         ...p.school.items.map((i) => i.join(" ")),
         ...Object.keys(p.taking.clash).map((d) => p.taking.clash[d]),
         p.home?.how ?? "",

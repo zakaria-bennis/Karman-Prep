@@ -8,6 +8,7 @@ import { HI } from "./words.hi";
 import { IT } from "./words.it";
 import { UR } from "./words.ur";
 import { VI } from "./words.vi";
+import { ZH } from "./words.zh";
 import { finished, type Lang } from "./languages";
 
 const dollars = (n: number) => `${n.toLocaleString("fr-FR").replace(/\s/g, "\u00a0")}\u00a0$`;
@@ -245,6 +246,7 @@ const WRITTEN: Record<Lang, typeof EN> = {
   ar: AR,
   it: IT,
   vi: VI,
+  zh: ZH,
 };
 export const WORDS = Object.fromEntries(
   Object.entries(WRITTEN).map(([lang, words]) => [lang, finished(lang as Lang, words)])

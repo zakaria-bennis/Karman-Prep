@@ -1,6 +1,7 @@
 // Every country page, in the order the list of them shows. The addresses the sitemap and the middleware read
 // are in components/site/routes.ts; countries.test.ts keeps the two the same.
 import { HELD_PAGES } from "@/components/site/routes";
+import { CHINA } from "./china";
 import { INDIA, KENYA } from "./india-kenya";
 import { ITALY } from "./italy";
 import { ALGERIA, EGYPT, MOROCCO, TUNISIA } from "./north-africa";
@@ -30,6 +31,7 @@ export const BUILT_COUNTRIES: readonly Country[] = [
   KENYA,
   ITALY,
   VIETNAM,
+  CHINA,
 ].map(inEachLanguage);
 
 /** The ones a visitor can open: every list of countries is made from this one. */
