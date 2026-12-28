@@ -88,7 +88,7 @@ These pages name no plan and no price. The plan-finder they lead to does. For th
   it a second time line by line against the English, and a fresh second reader compared them on December 27, 2026
   (15 wording changes in Italian, 11 in Vietnamese, no number or date). Both readers were machines.
 - Nobody who speaks Korean has read South Korea's page. One reader wrote it and went over every line a second time
-  against the English; no fresh second reader had compared it when it was committed. Both readings were a machine's.
+  against the English; a fresh second reader then compared it on December 27, 2026 (15 wording changes, no number or date). Both readings were a machine's.
 - South Korea's page has no score at home at all: no Korean university's page that was read prints one. It is rules
   and deadlines (who each SAT route is for, the code, the deadline), and its first screen says so. Every deadline on
   it is from a guide for 2027 entry, and most have passed: the guides for 2028 are due about May to August 2027.
