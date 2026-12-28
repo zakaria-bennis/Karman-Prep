@@ -7,6 +7,7 @@ const m = vi.hoisted(() => ({
   saved: [{ id: "c" }] as { id: string }[],
   updates: [] as Record<string, unknown>[],
   grants: [] as Record<string, unknown>[],
+  plan: [] as { kind: string; planId: string; endsAt: string }[] | "down",
   admin: null as { clerkId: string } | null,
   userId: null as string | null,
   impersonating: false,
@@ -33,7 +34,10 @@ vi.mock("@/lib/supabase/server", () => ({
   }),
 }));
 vi.mock("@/lib/plans", () => ({
-  getPlan: vi.fn(),
+  getPlan: async () => {
+    if (m.plan === "down") throw new Error("down");
+    return { planId: "pro", sources: m.plan };
+  },
   grantPlan: async (g: Record<string, unknown>) => void m.grants.push(g),
 }));
 vi.mock("@/lib/student/daily-ten", () => ({ dailyTenDays: vi.fn() }));
@@ -67,6 +71,7 @@ beforeEach(() => {
     saved: [{ id: ID }],
     updates: [],
     grants: [],
+    plan: [],
     admin: { clerkId: "user_admin" },
     userId: "user_student",
     impersonating: false,
@@ -75,7 +80,23 @@ beforeEach(() => {
 });
 
 describe("an admin decides a Pro claim", () => {
-  it("adds one free month of Pro from today, and moves no money", async () => {
+  it("starts the free month when the Pro they paid for ends", async () => {
+    m.plan = [{ kind: "subscription", planId: "pro", endsAt: "2027-06-01T15:00:00.000Z" }];
+    expect(await store.decideClaim(PAID, "user_admin", NOW)).toEqual({ ok: true });
+    expect(m.grants[0]).toMatchObject({
+      startsAt: "2027-06-01T15:00:00.000Z",
+      expiresAt: "2027-07-02T12:00:00.000Z",
+    });
+  });
+
+  it("decides nothing when their plan cannot be read", async () => {
+    m.plan = "down";
+    expect((await store.decideClaim(PAID, "user_admin", NOW)).ok).toBe(false);
+    expect(m.updates).toEqual([]);
+    expect(m.grants).toEqual([]);
+  });
+
+  it("with no Pro running, adds one free month from today, and moves no money", async () => {
     expect(await store.decideClaim(PAID, "user_admin", NOW)).toEqual({ ok: true });
     expect(m.updates[0]).toMatchObject({ status: "paid", decided_by: "user_admin" });
     expect(m.updates[0]).not.toHaveProperty("amount_cents");

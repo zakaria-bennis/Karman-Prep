@@ -243,6 +243,7 @@ export default async function ClaimsPage({
                           id={c.id}
                           who={c.studentName ?? c.email ?? "this student"}
                           earlier={proRulesFor(c.startDay).earlier}
+                          paid={c.paid && { ...c.paid, through: day(c.paid.through) }}
                         />
                       </li>
                     )}

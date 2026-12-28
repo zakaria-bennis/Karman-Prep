@@ -82,7 +82,7 @@ export const PRO_EARLIER_CLAIM = {
   owed: `Your score missed the target and every box is ticked. You started under our earlier rules, so you choose: your Pro payments for those ${G.windowDays} days back, or ${EARLIER.freeProMonths} more months of Pro free. Send your claim, and we will ask which one you want.`,
   paid: {
     refund: `Approved. Your Pro payments for those ${G.windowDays} days go back to the way you paid.`,
-    "pro-months": `Approved. Your account has ${EARLIER.freeProMonths} more months of Pro on us. Good luck on the next SAT.`,
+    "pro-months": `Approved. Your account has ${EARLIER.freeProMonths} more months of Pro on us, starting when the Pro you paid for ends. Good luck on the next SAT.`,
   } satisfies Record<Remedy, string>,
 } as const;
 
@@ -144,7 +144,7 @@ export const PRO_WORDS = {
     send: "Send claim",
     sending: "Sending",
     submitted: "Claim received. We check the score report and answer by email.",
-    paid: `Approved. Your account has ${PRO_FREE} of Pro on us. Good luck on the next SAT.`,
+    paid: `Approved. Your account has ${PRO_FREE} of Pro on us, starting when the Pro you paid for ends. Good luck on the next SAT.`,
     refused: "Not approved: {reason}",
     errors: {
       signin: "Sign in again to send your claim.",

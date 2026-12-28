@@ -15,12 +15,15 @@ export default function ProClaimDecision({
   id,
   who,
   earlier = false,
+  paid = null,
 }: {
   id: string;
   /** The student's name, for the confirmation. */
   who: string;
   /** They started under the earlier rules: the family chooses money back or the free months. */
   earlier?: boolean;
+  /** The Pro they pay for now: the day it is paid through, in words, and whether it then renews. */
+  paid?: { through: string; renews: boolean } | null;
 }) {
   const { run, pending, said } = useAction();
   const [reason, setReason] = useState("");
@@ -67,15 +70,21 @@ export default function ProClaimDecision({
             <p>
               {who} started before {sayDay(EARLIER.until)}, so the earlier rules stand: they choose
               their Pro payments for those days back, or {EARLIER.freeProMonths} free months. Ask
-              them first. A refund is made by you, in Stripe; this only records it. The free months
-              start today.
+              them first. A refund is made by you, in Stripe; this only records it.
             </p>
           ) : (
             <p>
-              Give {who} {PRO_FREE} of Pro? It starts today. If their Pro still renews, move its
-              next payment in Stripe too, or the free time runs while they pay.
+              Give {who} {PRO_FREE} of Pro?
             </p>
           )}
+          <p>
+            {paid
+              ? `Their Pro is paid through ${paid.through}, so the free time starts then.`
+              : "They pay for no Pro now, so the free time starts today."}
+            {paid?.renews
+              ? ` It renews that day: move that payment in Stripe to ${earlier ? `${EARLIER.freeProMonths} months` : "a month"} later, or they pay for the free time.`
+              : ""}
+          </p>
           <span className={ui.actions}>
             {(earlier
               ? ([
