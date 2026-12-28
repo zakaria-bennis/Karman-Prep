@@ -4,8 +4,8 @@ Read on December 27, 2026, on each university's own page. No page is built yet: 
 
 ## The idea
 
-Most of Texas's public universities print a promise: with this class rank and this SAT score, you are in. No other state
-we cover does that. So the page answers "What SAT score gets me in automatically?".
+Several of Texas's public universities print a guarantee: with this class rank and this SAT score, you are in. No
+other state we cover does that. So the page answers "What SAT score gets me in automatically?".
 
 ## Automatic admission
 
@@ -13,10 +13,12 @@ The state's rule: a Texas student in the top 10% of the class is admitted to any
 
 - **UT Austin**: [top 5%](https://admissions.utexas.edu/apply/review-decision-process/) for summer and fall 2027. Everybody
   sends a score: [SAT, ACT or CLT](https://admissions.utexas.edu/apply/freshman/). Early action October 15, regular
-  December 1; scores have to arrive by the deadline. Automatic admission is to the university, not to a major.
+  December 1; scores have to arrive by the deadline. Automatic admission is to the university, not to a major, and the
+  SAT is part of how the major is decided, by the university's catalog.
 - **Texas A&M**: [top 10%](https://admissions.tamu.edu/apply/freshman/index.html), then a full review. Scores are optional
   for fall 2027. **It intends to ask for the SAT or ACT again from spring and fall 2028**; the Regents still have to
-  approve it, and the final rule comes by the end of June 2027. Deadline December 1.
+  approve it, and the final rule comes by the end of June 2027. Deadline December 1. It uses the highest score from
+  [one test date](https://catalog.tamu.edu/undergraduate/general-information/admission/), not the best sections.
 - UT Dallas: [top 10%](https://enroll.utdallas.edu/freshman/criteria/), then a full review. No score printed, except 1320
   for home-schooled students.
 
@@ -77,3 +79,9 @@ by itself. Scores have to be under five years old.
 
 - That a score isn't needed. Where a cell has no minimum, say "No minimum", as the universities do.
 - That the SAT is required at a university that says it is optional.
+
+## Logos
+
+All from Wikimedia Commons, public domain: "Texas Tech Athletics logo.svg", "Texas State Athletics wordmark.svg", "UTSA
+Roadrunners logo.svg", "University of Texas at Arlington logo.svg" (the A alone), "Houston Cougars primary logo.svg",
+"Texas A&M University logo.svg". **"UTA logo.svg" there is the Utah Transit Authority**, not the university.
