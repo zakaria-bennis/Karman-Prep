@@ -1,0 +1,88 @@
+# ============================================================
+# Page trace: what holds a page still, from CI only (tests/evidence/page-trace.mjs).
+#
+# Builds this branch for production against a fresh local Supabase stack with the seeded test accounts,
+# and opens the pages named below once each in Chromium: the stretches the page could not answer, which
+# canvas asked for 3D drawing, and the code that used the most processor time. Everything is printed to
+# the job's log. The runner has no graphics card, so this is the page as an old computer or a remote
+# desktop draws it.
+#
+# As in page-speed.yml, the test accounts are let into this runner's throwaway copy only; the repository's
+# two files keep refusing them on a production build. Nothing here deploys, and nothing reaches Clerk,
+# Stripe or Resend.
+# ============================================================
+
+name: Page trace
+
+on:
+  workflow_dispatch:
+    inputs:
+      pages:
+        description: "Names from tests/evidence/pages.mjs, with commas between them"
+        required: false
+  pull_request:
+    paths:
+      - "tests/evidence/page-trace.mjs"
+      - ".github/workflows/page-trace.yml"
+
+concurrency:
+  group: page-trace-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  trace:
+    name: Page trace
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      NEXT_PUBLIC_APP_URL: http://localhost:3000
+      NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_test_cGxhY2Vob2xkZXIuY2xlcmsuYWNjb3VudHMuZGV2JA
+      CLERK_SECRET_KEY: sk_test_placeholder
+      STRIPE_SECRET_KEY: sk_test_placeholder
+      RESEND_API_KEY: re_placeholder
+      RESEND_FROM_EMAIL: hello@karmanprep.com
+      DEV_IMPERSONATE_CLERK_ID: dev_seed_student_mid
+      TRACE_PAGES: "${{ inputs.pages || 'Student: Progress,Student: Mistake Log,Student: Rewards,Student: Account,Student: new account,Parent: home,Student: Today' }}"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.122.0
+
+      - run: npm install --no-audit --no-fund
+
+      - name: Start Supabase stack
+        run: supabase start --workdir .
+
+      - name: Export Supabase URL + keys to runner env
+        run: |
+          STATUS=$(supabase status -o json)
+          echo "NEXT_PUBLIC_SUPABASE_URL=$(echo "$STATUS" | jq -r .API_URL)" >> $GITHUB_ENV
+          echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$(echo "$STATUS" | jq -r .ANON_KEY)" >> $GITHUB_ENV
+          echo "SUPABASE_SERVICE_ROLE_KEY=$(echo "$STATUS" | jq -r .SERVICE_ROLE_KEY)" >> $GITHUB_ENV
+
+      - name: Seed dev fixtures
+        run: npm run seed:dev
+
+      - name: Install Playwright's Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Let the test accounts into this throwaway copy
+        run: |
+          sed -i 's/process.env.NODE_ENV !== "production" \&\&/true \&\&/' src/middleware.ts src/lib/auth/dev-auth.ts
+          test "$(git diff --name-only -- src/middleware.ts src/lib/auth/dev-auth.ts | wc -l)" = 2
+
+      - name: Build for production
+        run: npx next build
+
+      - name: What holds each page
+        run: |
+          npx next start -p 3100 > /tmp/next-start.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf -o /dev/null http://localhost:3100/ && break; sleep 2; done
+          node tests/evidence/page-trace.mjs http://localhost:3100 "$TRACE_PAGES"
