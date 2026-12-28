@@ -1,0 +1,62 @@
+name: Draw
+on:
+  push:
+    branches: [claude/georgia-orchard-draw]
+    paths: [jobs/now.json]
+permissions:
+  contents: read
+concurrency:
+  group: draw
+  cancel-in-progress: false
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    outputs:
+      jobs: ${{ steps.read.outputs.jobs }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: read
+        run: echo "jobs=$(jq -c . jobs/now.json)" >> "$GITHUB_OUTPUT"
+  draw:
+    needs: list
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        job: ${{ fromJson(needs.list.outputs.jobs) }}
+    env:
+      PLACE_ASSETS: ${{ github.workspace }}/assets
+      PLACE_KEPT: ${{ github.workspace }}/kept
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - run: pip install -q -r requirements.txt && sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 libsm6 libgl1 libegl1 >/dev/null
+      - uses: actions/cache@v4
+        with:
+          path: assets
+          key: assets-${{ hashFiles('assets.sh') }}
+      - run: bash assets.sh
+      - name: Draw
+        env:
+          JOB: ${{ toJson(matrix.job) }}
+        run: |
+          mkdir -p out kept
+          get() { jq -r "$1" <<<"$JOB"; }
+          while IFS= read -r line; do [ -n "$line" ] && export "$line"; done < <(get '(.env // {}) | to_entries[] | "\(.key)=\(.value)"')
+          n=$(get .name)
+          python "dev/$(get .scene)" "$(get .light)" "out/$n.exr" "$(get .w)" "$(get .h)" "$(get .samples)" > "out/$n.log" 2>&1 || { tail -30 "out/$n.log"; exit 1; }
+          tail -4 "out/$n.log"
+          python dev/places/peek.py "out/$n.exr" "out/$n.jpg" 1 $([ "$(get .light)" = day ] && echo 1 || echo 0)
+          [ "$(get '.exr // false')" = true ] || rm "out/$n.exr"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.job.name }}
+          path: out
+          retention-days: 7
