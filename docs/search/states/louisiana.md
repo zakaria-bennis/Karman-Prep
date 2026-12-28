@@ -66,3 +66,42 @@ What a semester pays:
 
 Tulane prints no range: its admitted students who send a score have "over a 1450"
 ([page](https://admission.tulane.edu/apply/getting-into-tulane)). Left out: it asks no one for a score.
+
+## The next page: pick your test day
+
+The founder said yes to this idea on December 27, 2026 (panel question `state-page-kinds`): a student picks a test day
+and sees what it does to TOPS. It comes after Georgia, and he sees its first screen before anything is built. The page
+above, held since December 25, gives way to it.
+
+Read again on December 27, 2026: [LOSFA's score page](https://losfa.laregents.edu/going-to-college/act-sat-clt-information/)
+still says 1030, 1130, 1260 and 1390 (and 920 for TOPS Tech). It names the March SAT as the last one that pays in full,
+and says the highest score **must** be used, even one from May or June.
+
+So a late score can pay less than the award a student already has. At LSU, over four years, for a 3.5 GPA (from
+`termsOf` in `louisiana-tops.ts`):
+
+| Award by March | Pays    | Performance in June | Honors in June | Excellence in June |
+| -------------- | ------- | ------------------- | -------------- | ------------------ |
+| None yet       | $0      | $27,520             | $28,920        | $42,000            |
+| Opportunity    | $29,852 | $27,520             | $28,920        | $42,000            |
+| Performance    | $31,452 |                     | $28,920        | $42,000            |
+| Honors         | $33,052 |                     |                | $42,000            |
+| Excellence     | $48,000 |                     |                |                    |
+
+At UL Lafayette and Louisiana Tech too, Excellence is the late jump that pays clearly more. Opportunity to Honors in
+June is close to even at UL Lafayette ($96 more), and $1,035 less at Louisiana Tech.
+
+What the page says with it: March 6 is the day to be ready for. After it, a first award is still worth earning, and
+with an award already, 1390 is the score to aim for. Never "skip the SAT".
+
+Draft words, not seen by the founder:
+
+- Title: "Pick your SAT day in Louisiana"
+- Two controls: "Your award so far" (none yet, Opportunity, Performance, Honors) and "The score you're aiming for".
+- Three days: "March 6: pays all 8 semesters", "May 1: pays 7 semesters", "June 5: pays 7 semesters".
+- The answer, for Performance and a 1390 on May 1: "$42,000 at LSU, $10,548 more than you have now".
+- The answer, for Performance and a 1260 on May 1: "$28,920 at LSU. Aim for 1390: it pays $42,000".
+- Button: "Get your study plan"
+
+To settle before it is built: the class of 2028 (its April ACT date is not in these sources), and when the March 6
+registration closes. After March 6 the page must open on the next day that still helps, never on a passed date.
