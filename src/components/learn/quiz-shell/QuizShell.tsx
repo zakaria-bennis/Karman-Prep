@@ -45,7 +45,7 @@ import { SendToTutor } from "./SendToTutor";
 import { RunProgress } from "./RunProgress";
 import { SecondChance } from "./SecondChance";
 import { LevelUpCard } from "./LevelUpCard";
-import { useQuizLayout } from "./use-quiz-layout";
+import { useQuizLayout, useUnmeasured } from "./use-quiz-layout";
 import { useShellMotion } from "./motion";
 import { useShellState } from "./use-shell-state";
 import { useShortcuts } from "./use-shortcuts";
@@ -78,6 +78,7 @@ export function QuizShell(props: QuizShellProps) {
     props.reviews
   );
   const layout = useQuizLayout();
+  const unmeasured = useUnmeasured();
   const q = questions[index];
   const total = props.total ?? questions.length;
   const review = q ? reviews[q.id] : undefined;
@@ -422,6 +423,7 @@ export function QuizShell(props: QuizShellProps) {
             <div
               data-quiz-shell
               data-layout={layout}
+              data-unmeasured={unmeasured || undefined}
               data-drawing={s.drawing || undefined}
               data-pencil={s.pencilOn || undefined}
               data-highlighter={s.highlighterOn || undefined}

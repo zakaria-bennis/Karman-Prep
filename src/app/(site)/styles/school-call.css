@@ -8,10 +8,13 @@
   align-self: start;
 }
 /* clear of the site's bar when the form brings itself into view (SchoolCallForm.tsx) */
-.ks .au-call,
+.ks .au-call {
+  scroll-margin-top: 96px;
+}
+/* the fade under the bar still pales words down to here */
 .ks .au-call .au-step,
 .ks .au-call .k-field {
-  scroll-margin-top: 96px;
+  scroll-margin-top: 152px;
 }
 .ks.lit .au-call .i-formh {
   margin: 0;

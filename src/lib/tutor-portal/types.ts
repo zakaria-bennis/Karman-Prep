@@ -163,6 +163,11 @@ export interface StudentView {
    *  draws it, however long ago it was. A flag whose question is gone has none. */
   flagged: {
     flag: FlaggedQuestion;
+    /** Where they last answered it. Null: no answer of theirs was found. */
+    from: Pick<
+      import("@/app/dashboard/student/_portal/mistakeLogData").Asked,
+      "mode" | "sessionName" | "number"
+    > | null;
     question:
       | import("@/app/dashboard/student/_portal/mistakeLogData").RealSitting["asked"][number]
       | null;

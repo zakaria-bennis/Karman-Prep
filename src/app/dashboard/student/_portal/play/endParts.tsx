@@ -51,6 +51,7 @@ export function Frame({
   wallet,
   onDone,
   noWorld,
+  waiting,
   children,
 }: {
   title: string;
@@ -59,6 +60,8 @@ export function Frame({
   onDone: () => void;
   /** The host's own picture stays behind (the challenge's city): no landscape of its own. */
   noWorld?: boolean;
+  /** The quiz is still in sight: this page is there, unseen, and leaves the live place with the quiz. */
+  waiting?: boolean;
   children: ReactNode;
 }) {
   // the ending lies on the page's body, outside the portal's frame, so it takes the student's light or
@@ -73,8 +76,9 @@ export function Frame({
       className={`kp-shell ${portalFontVars} ${shell.shell} ${p.frame}`}
       data-mode={mode}
       data-no-world={noWorld || undefined}
+      data-waiting={waiting || undefined}
     >
-      {!noWorld && <QuizWorld />}
+      {!noWorld && !waiting && <QuizWorld />}
       <div className={`${lib.library} ${p.page}`}>
         <header className={p.top}>
           <button type="button" className={p.leave} aria-label="Done" onClick={onDone}>
