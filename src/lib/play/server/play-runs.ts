@@ -28,7 +28,8 @@ import { buildView, lexLess } from "@/lib/assembler/run-view";
 import { stableHash } from "@/lib/catalog-practice/picker";
 import { targetDifficulty } from "@/lib/daily-ten/select";
 import { aimed } from "@/lib/play/mastery";
-import { SKILLS72, endedInto, skill72, type Section72 } from "@/lib/skills/ids72";
+import { scopesBefore } from "../scopes-before";
+import { SKILLS72, skill72, type Section72 } from "@/lib/skills/ids72";
 import type { PlayScope } from "../types";
 import { loadLevels72 } from "./levels72";
 import { pool72, skills72Of } from "./pool72";
@@ -112,7 +113,7 @@ export async function startSkillSet(
   const scope = `set72:${skill.id}`;
   // the open run, the plan, the levels and the student's answers are read at the same time
   // (speed pass, 2026-12-03); the open run still wins, and the plan's limit is met only after it
-  const openRead = early(findOpenRun(clerkId, "practice-set", scope));
+  const openRead = early(findOpenRun(clerkId, "practice-set", scopesBefore(scope)));
   const accessRead = early(assertQuestionsLeft(clerkId));
   const levelsRead = early(loadLevels72(clerkId));
   const heard = early(answeredInRuns(clerkId));
@@ -200,7 +201,7 @@ export async function startEndless(
   if (!skills.length) throw new Error("Practice session is unavailable");
   const key = `endless:${scopeKey(scope)}`;
   // as a skill set: everything the start needs at once, the open run first
-  const openRead = early(findOpenRun(clerkId, "practice-set", key));
+  const openRead = early(findOpenRun(clerkId, "practice-set", scopesBefore(key)));
   const accessRead = early(assertQuestionsLeft(clerkId));
   const levelsRead = early(loadLevels72(clerkId));
   const heard = early(answeredInRuns(clerkId));
@@ -379,7 +380,7 @@ export async function startReview(
   const scope = exam !== undefined ? `review:exam:${exam}` : `review:${skill?.id ?? "log"}`;
   // the open run, the misses and the plan are read at the same time (speed pass, 2026-12-03); an
   // open run still wins, and "nothing to review" still comes before the plan's limit
-  const openRead = early(findOpenRun(clerkId, "practice-set", scope));
+  const openRead = early(findOpenRun(clerkId, "practice-set", scopesBefore(scope)));
   const missedRead = early(missedQuestions(clerkId));
   const accessRead = early(assertQuestionsLeft(clerkId));
   const sittingRead = early(
@@ -461,12 +462,6 @@ export async function startReview(
   });
   return buildView(run, []);
 }
-
-/** An endless scope, and the same one under any skill that ended in it: a best run stays the best. */
-const scopesBefore = (scope: string): string[] => {
-  const [, id] = scope.match(/^endless:skill:(.+)$/) ?? [];
-  return id ? [id, ...endedInto(id)].map((x) => `endless:skill:${x}`) : [scope];
-};
 
 /** An exam's misses in the order its results list the skills: by the points each skill cost. A question
  *  whose skill the results do not list (an unscored trial question) comes last. */
