@@ -44,13 +44,15 @@ jobs:
           JOB: ${{ toJson(matrix.job) }}
         run: |
           set -o pipefail
+          sudo fallocate -l 14G /mnt/more && sudo chmod 600 /mnt/more && sudo mkswap -q /mnt/more && sudo swapon /mnt/more
+          (while sleep 20; do free -m | awk 'NR==2{a=$3} NR==3{print "memory", a, "MB, overflow", $3, "MB"}'; done) &
           mkdir -p out kept
           get() { jq -r "$1" <<<"$JOB"; }
           while IFS= read -r line; do [ -n "$line" ] && export "$line"; done < <(get '(.env // {}) | to_entries[] | "\(.key)=\(.value)"')
           n=$(get .name)
           python "dev/$(get .scene)" "$(get .light)" "out/$n.exr" "$(get .w)" "$(get .h)" "$(get .samples)" 2>&1 | grep --line-buffered -v "^Info: \|Sample [0-9]*[1-9]/" | tee "out/$n.log"
           [ -f "out/$n.png" ] && exit 0
-          python dev/places/peek.py "out/$n.exr" "out/$n.jpg" 1 $([ "$(get .light)" = day ] && echo 1 || echo 0)
+          python dev/quiet.py "out/$n.exr" "out/$n.jpg"
           [ "$(get '.exr // false')" = true ] || rm "out/$n.exr"
       - uses: actions/upload-artifact@v4
         if: always()
