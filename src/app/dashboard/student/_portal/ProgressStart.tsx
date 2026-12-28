@@ -12,15 +12,12 @@
 // On a phone the two sit one over the other and the page does not scroll.
 import lib from "./library.module.css";
 import { GoButton, Tile } from "./practice";
-import { usePortalData } from "./portalData";
 import { useDailyTen } from "./useDailyTen";
 import { BEFORE_EXAM } from "./progressData";
 import styles from "./progressStart.module.css";
 
 export default function ProgressStart({ free }: { free: boolean }) {
-  const real = usePortalData();
-  const gate = real && { planId: real.planId, access: real.access };
-  const daily = useDailyTen(gate);
+  const daily = useDailyTen();
   const steps = [
     {
       name: "First answers",

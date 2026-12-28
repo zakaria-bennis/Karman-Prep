@@ -9,11 +9,17 @@ import { about } from "@/lib/study-plan/summary";
 import type { Work } from "./homeworkData";
 import { DAILY, keyOf, startOf } from "./homeworkStart";
 import { usePortalData } from "./portalData";
+import type { PortalData } from "@/lib/portal/data";
 import type { NextStep } from "./play/end-view";
 import type { PlayRequest } from "./play/usePlay";
 
 /** The Challenge, among the ids of the day's work. */
 export const CHALLENGE = "challenge";
+
+/** Whether the Daily 10 is locked: Free's questions are used up and today's is not begun. A half done one can be
+ *  finished (assembler/begun-run.ts). */
+export const dailyLocked = (data: Pick<PortalData, "planId" | "access" | "begun">) =>
+  isLocked("questions", data.planId, data.access) && !data.begun?.daily;
 
 export type Task = { id: string; name: string; minutes: number };
 

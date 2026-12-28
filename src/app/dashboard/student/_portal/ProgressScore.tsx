@@ -111,8 +111,7 @@ function Waiting({
 }) {
   const taken = student.exams.length;
   const real = usePortalData();
-  const gate = real && { planId: real.planId, access: real.access };
-  const daily = useDailyTen(gate);
+  const daily = useDailyTen();
   // the list of full-length exams knows which one is next and what the plan still opens
   const exams = () => real && window.location.assign("/learn/tests");
   if (free)
