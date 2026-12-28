@@ -120,7 +120,7 @@ describe("a second child, while the first child's bank payment is still on its w
     payment_status: "unpaid",
     payment_intent: { status: "processing" },
   };
-  beforeEach(() => at(MARCH_ENDS - 48 * H));
+  beforeEach(() => at(FIRST_ENDS - 48 * H));
 
   it("gets a reservation of its own, and the first keeps its seat until the money lands", async () => {
     m.retrieve.mockResolvedValue(sending);
@@ -139,7 +139,7 @@ describe("a second child, while the first child's bank payment is still on its w
     m.retrieve.mockResolvedValue(sending);
     expect(await saveDetails(names, KID)).toEqual({ ok: false, error: "invalid" });
     expect(
-      await checkoutReservation({ reservationId: SEAT, programId: MARCH, payment: "full" }, KID)
+      await checkoutReservation({ reservationId: SEAT, programId: FIRST, payment: "full" }, KID)
     ).toEqual({ ok: false, error: "invalid" });
     expect(m.create).not.toHaveBeenCalled();
     expect(rows()[0]).toMatchObject({
@@ -262,7 +262,7 @@ describe("the payment page after registration closes", () => {
   it("brings a parent who came by their own link back by it, and nobody else", async () => {
     const parent = "33333333-3333-4333-8333-333333333333";
     m.retrieve.mockResolvedValue(bankBounced);
-    at(MARCH_ENDS - 10 * H);
+    at(FIRST_ENDS - 10 * H);
     await paymentFor(SEAT, "", parent);
     for (const [args] of m.create.mock.calls)
       expect(args.returnUrl).toBe(

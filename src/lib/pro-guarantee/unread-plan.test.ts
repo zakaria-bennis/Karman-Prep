@@ -56,7 +56,7 @@ describe("while the plan cannot be read", () => {
 
   it("no claim is taken", async () => {
     const { writes } = open("subscriptions", 99, same);
-    const sent = await sendClaim(ME, { reportId: "r", remedy: "refund" }, now);
+    const sent = await sendClaim(ME, { reportId: "r" }, now);
     expect(sent).toEqual({ ok: false, why: "save" });
     expect(writes()).toEqual([]);
   });
