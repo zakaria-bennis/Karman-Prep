@@ -43,6 +43,20 @@ case "$out" in */${broken || "none"}-out) exit 1;; esac
   return { status, stdout };
 }
 
+it.skipIf(!existsSync("/bin/zsh"))(
+  "refuses students given one by one, which it would leave out",
+  () => {
+    const { status, stdout } = spawnSync(
+      "scripts/dev/portal-same/run.sh",
+      ["HEAD", path.join(work, "never"), "", "ada", "bob"],
+      { encoding: "utf8", env: { ...process.env, PATH: "/usr/bin:/bin" } }
+    );
+    expect(status).toBe(1);
+    expect(stdout).toContain("[id,id,id]");
+    expect(existsSync(path.join(work, "never"))).toBe(false);
+  }
+);
+
 // it is a script for the Mac, whose shell is zsh
 it.skipIf(!existsSync("/bin/zsh"))(
   "tells every way in which two loaders were not the same",

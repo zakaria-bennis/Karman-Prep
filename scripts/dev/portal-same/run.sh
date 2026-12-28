@@ -3,9 +3,10 @@
 # with the code of an older commit and with this folder's, at one moment, and compares everything: the answer,
 # what was written and the errors logged. Ends with 1 when anything differs, a run breaks off, or the two did
 # not cover the same students.
-#   scripts/dev/portal-same/run.sh <commit> <working folder> [env file of a local database] [clerk ids]
+#   scripts/dev/portal-same/run.sh <commit> <working folder> [env file of a local database] [clerk ids, with commas]
 set -e
-[[ $# -ge 2 ]] || { echo "run.sh <commit> <working folder> [env file] [ids]"; exit 1; }
+# ids given one by one would be left out, and nobody told: they are one list
+[[ $# -ge 2 && $# -le 4 ]] || { echo "run.sh <commit> <working folder> [env file] [id,id,id]"; exit 1; }
 here=${0:A:h:h:h:h}; old=$2/old
 rm -rf $2/old $2/old-out $2/new-out; mkdir -p $old
 git -C $here archive $1 src scripts package.json tsconfig.json | tar -x -C $old
