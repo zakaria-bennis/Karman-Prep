@@ -26,8 +26,8 @@ vi.mock("./client", () => ({
 }));
 vi.mock("./prices", () => ({ cohortInstallmentSpecs: () => ({ installment: {} }) }));
 vi.mock("./cohort-installments", () => ({
-  cohortBillingAnchor: () => null,
-  cohortStartDate: () => null,
+  cohortBillingAnchor: (_now: Date, start: string) => Date.parse(start) / 1000,
+  cohortStartDate: () => "2027-03-01",
 }));
 
 import { NOT_RUNNING } from "@/lib/marketing/offer";
@@ -50,6 +50,15 @@ it("makes the schedule once; the same checkout again gets the same schedule back
   const again = await scheduleCohortInstallments(session);
   expect(again).toBe(first);
   expect(s.create).toHaveBeenCalledOnce();
+});
+
+it("starts on the first day of the student's own class, when the checkout names it", async () => {
+  const placed = {
+    ...(session as object),
+    metadata: { userId: "u1", term: "installments", class_start: "2027-04-05" },
+  } as never;
+  await scheduleCohortInstallments(placed);
+  expect(s.create.mock.calls[0][0]).toMatchObject({ start_date: Date.parse("2027-04-05") / 1000 });
 });
 
 it("schedules nothing for a class that does not run", async () => {

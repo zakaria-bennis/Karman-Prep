@@ -50,8 +50,10 @@ export async function scheduleCohortInstallments(
       customer,
       // the family's own cohort: a May or June seat is not charged on the March cohort's dates
       start_date:
-        cohortBillingAnchor(new Date(), cohortStartDate(session.metadata?.programId, paidOn)) ??
-        "now",
+        cohortBillingAnchor(
+          new Date(),
+          session.metadata?.class_start || cohortStartDate(session.metadata?.programId, paidOn)
+        ) ?? "now",
       end_behavior: "cancel",
       default_settings: { default_payment_method: paymentMethod },
       phases: [
