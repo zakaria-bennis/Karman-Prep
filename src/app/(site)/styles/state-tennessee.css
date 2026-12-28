@@ -1,0 +1,405 @@
+/* Tennessee's page (components/site/states/Tennessee.tsx): the bald's own colors, and a calendar of senior year
+   with one line for each award, drawn for as long as it takes a new score. What all the state pages share is in
+   state.css and state-pays.css. */
+
+.ks .st-tennessee .sp {
+  --sp-soft: #3c4658;
+  --sp-pane: rgb(251 250 247 / 0.9);
+  --st-sea: rgb(196 92 14 / 0.12);
+  --st-edge: #a8480a;
+  --st-next: #2d5596;
+  --tn-flame: #e2660f;
+  --tn-flame-2: #f6a623;
+  --tn-rail: rgb(40 60 100 / 0.14);
+  --tn-shut: #8b93a6;
+}
+.ks[data-mode="dark"] .st-tennessee .sp {
+  --sp-soft: #c6cde0;
+  --sp-pane: rgb(11 16 36 / 0.84);
+  --st-sea: rgb(255 170 80 / 0.16);
+  --st-edge: #ffbe7a;
+  --st-next: #a9c2ff;
+  --tn-flame: #ff9a3d;
+  --tn-flame-2: #ffd27a;
+  --tn-rail: rgb(170 190 255 / 0.18);
+  --tn-shut: #6a7391;
+}
+.ks:has(.st-tennessee):not([data-above]) {
+  --wash: #dbe2ea;
+}
+.ks .st-tennessee {
+  --haze: #eaeeed;
+}
+.ks[data-mode="dark"] .st-tennessee {
+  --haze: #0a1126;
+}
+.ks[data-mode="dark"]:has(.st-tennessee):not([data-above]) {
+  --wash: #0a1126;
+}
+
+.ks .tn-windows {
+  --gutter: 372px;
+  width: 100%;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.ks .tn-windows .tn-you {
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+  gap: 22px 48px;
+  padding-bottom: 18px;
+}
+.ks .tn-windows .tn-you .st-class label {
+  flex: 0 1 120px;
+}
+.ks .tn-windows input:focus-visible {
+  outline: 2.5px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* how many are on, and the next one */
+.ks .tn-sum {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 6px 36px;
+  align-items: center;
+  margin: 0 32px;
+  padding: 16px 0 18px;
+  border-top: 1px solid var(--sp-line);
+}
+.ks .tn-count {
+  font-size: 17.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.ks .tn-count b {
+  margin-inline-end: 4px;
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.ks .tn-sum > p:last-child {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+/* ---- the year ---- */
+.ks .tn-year {
+  padding: 0 32px;
+}
+.ks .tn-axis {
+  display: grid;
+  grid-template-columns: var(--gutter) minmax(0, 1fr);
+  align-items: end;
+  padding-bottom: 30px;
+  color: var(--sp-soft);
+  font-size: 14.5px;
+  font-weight: 650;
+}
+.ks .tn-axis > b {
+  font-weight: 750;
+}
+.ks .tn-months {
+  position: relative;
+}
+.ks .tn-months ol {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ks .tn-months li {
+  padding: 0 0 5px 5px;
+  border-inline-start: 1.5px solid var(--tn-rail);
+}
+/* today: a mark on the months, and a line down through every award */
+.ks .tn-now {
+  position: absolute;
+  inset: 100% auto auto var(--now);
+  display: flex;
+  align-items: center;
+  height: 26px;
+  color: var(--ink);
+  font-size: 14.5px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+.ks .tn-now i {
+  width: 11px;
+  height: 11px;
+  margin: 0 7px 0 -5.5px;
+  border-radius: 50%;
+  background: var(--ink);
+}
+.ks .tn-year[data-junior] .tn-now i {
+  margin-inline-start: 0;
+  border-radius: 0;
+  background: none;
+  border: 6px solid transparent;
+  border-inline-end-color: var(--ink);
+  border-inline-start-width: 0;
+}
+
+.ks .tn-year ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ks .tn-year ul > li {
+  display: grid;
+  grid-template-columns: 34px calc(var(--gutter) - 34px) minmax(0, 1fr);
+  column-gap: 0;
+  align-items: start;
+  padding: 14px 0 13px;
+  border-top: 1px solid var(--sp-line);
+}
+/* the lamp: lit when the score has reached the award */
+.ks .tn-lamp {
+  grid-area: 1 / 1 / span 2;
+  width: 20px;
+  height: 20px;
+  margin-top: 3px;
+  border: 2px dashed var(--st-next);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--st-next) 12%, transparent);
+}
+.ks .tn-year li[data-on] .tn-lamp {
+  border: 0;
+  background: radial-gradient(
+    circle at 42% 38%,
+    #fff6d8 0 16%,
+    var(--tn-flame-2) 42%,
+    var(--tn-flame) 100%
+  );
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--tn-flame-2) 30%, transparent),
+    0 0 16px 3px color-mix(in srgb, var(--tn-flame) 55%, transparent);
+}
+.ks .tn-year li[data-shut]:not([data-on]) .tn-lamp {
+  border: 2px solid var(--tn-shut);
+  background: none;
+}
+.ks .tn-what {
+  grid-area: 1 / 2;
+  display: grid;
+  padding-inline-end: 28px;
+}
+.ks .st .tn-what > a {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  min-height: 44px;
+  margin: -11px 0;
+  color: var(--sp-soft);
+  font-size: 15px;
+  font-weight: 700;
+}
+.ks .tn-what > b {
+  font-size: 19px;
+  font-weight: 780;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+.ks .tn-what > small {
+  margin-top: 3px;
+  color: var(--sp-soft);
+  font-size: 14.5px;
+  font-weight: 550;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+.ks .tn-says {
+  grid-area: 2 / 2;
+  margin-top: 6px;
+  padding-inline-end: 28px;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+.ks .tn-year li:not([data-on]) .tn-says {
+  color: var(--st-next);
+}
+.ks .tn-year li[data-shut]:not([data-on]) .tn-says {
+  color: var(--sp-soft);
+  font-weight: 600;
+}
+/* the award's line across the year: as long as it still takes a new score */
+.ks .tn-track {
+  grid-area: 1 / 3;
+  position: relative;
+  height: 56px;
+  margin-top: 6px;
+  /* the months' own lines, carried down */
+  background: repeating-linear-gradient(
+    to right,
+    var(--tn-rail) 0 1.5px,
+    transparent 1.5px calc(100% / 12)
+  );
+}
+.ks .tn-track > i {
+  position: absolute;
+  inset: 4px auto auto 0;
+  box-sizing: border-box;
+  width: var(--reach);
+  height: 20px;
+  border: 2px dashed var(--st-next);
+  border-radius: 4px 11px 11px 4px;
+  background: color-mix(in srgb, var(--st-next) 13%, transparent);
+}
+.ks .tn-year li[data-on] .tn-track > i {
+  border: 0;
+  background: linear-gradient(to right, var(--tn-flame-2), var(--tn-flame));
+}
+.ks .tn-year li[data-shut] .tn-track > i {
+  border: 0;
+  background: repeating-linear-gradient(
+    -55deg,
+    var(--tn-shut) 0 3px,
+    color-mix(in srgb, var(--tn-shut) 35%, transparent) 3px 7px
+  );
+}
+/* the day it ends, written at its end */
+.ks .tn-track > span {
+  position: absolute;
+  z-index: 1;
+  inset: 30px auto auto min(var(--reach), calc(100% - 14em));
+  padding: 1px 6px 2px 0;
+  border-radius: 6px;
+  background: var(--sp-pane);
+  color: var(--ink);
+  font-size: 14.5px;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+  transform: translateX(-2px);
+}
+.ks .tn-year li[data-late] .tn-track > span {
+  inset-inline: auto calc(100% - var(--reach));
+  padding: 1px 0 2px 6px;
+  transform: none;
+}
+/* today's line, through each award */
+.ks .tn-track::after {
+  content: "";
+  position: absolute;
+  inset: -8px auto 0 var(--now);
+  border-inline-start: 2px dotted var(--ink);
+  opacity: 0.6;
+}
+.ks .tn-year[data-junior] .tn-track::after {
+  display: none;
+}
+.ks .tn-rule {
+  grid-area: 2 / 3;
+  margin-top: 6px;
+  color: var(--sp-soft);
+  font-size: 14.5px;
+  font-weight: 550;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+.ks .tn-note {
+  margin: 0 32px;
+  padding: 16px 0 10px;
+  border-top: 1px solid var(--sp-line);
+  color: var(--sp-soft);
+  font-size: 15px;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+.ks .st .tn-windows .spa-row {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 44px;
+  margin: 0 32px 14px;
+  font-size: 16px;
+  font-weight: 750;
+}
+.ks .tn-windows .spa-row svg {
+  width: 17px;
+  height: 17px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ks:not(.still-motion) .tn-lamp {
+    transition:
+      background 0.3s,
+      box-shadow 0.4s;
+  }
+}
+
+@media (max-width: 1000px) {
+  .ks .tn-windows {
+    --gutter: 300px;
+  }
+}
+/* narrow: each award's line runs under its words, the whole width */
+@media (max-width: 820px) {
+  .ks .tn-windows {
+    --gutter: 0px;
+  }
+  .ks .tn-windows .tn-you {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ks .tn-sum {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ks .tn-axis {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ks .tn-axis > b {
+    padding-bottom: 6px;
+  }
+  .ks .tn-year ul > li {
+    grid-template-columns: 34px minmax(0, 1fr);
+  }
+  .ks .tn-what,
+  .ks .tn-says {
+    padding-inline-end: 0;
+  }
+  .ks .tn-lamp {
+    grid-area: 1 / 1;
+  }
+  .ks .tn-track {
+    grid-area: 3 / 1 / auto / -1;
+    margin-top: 14px;
+  }
+  .ks .tn-rule {
+    grid-area: 4 / 1 / auto / -1;
+  }
+}
+@media (max-width: 640px) {
+  .ks .tn-sum {
+    margin: 0 20px;
+  }
+  .ks .tn-year {
+    padding: 0 20px;
+  }
+  .ks .tn-months li {
+    padding-inline-start: 2px;
+    font-size: 12.5px;
+    letter-spacing: -0.02em;
+  }
+  .ks .tn-note {
+    margin: 0 20px;
+  }
+  .ks .st .tn-windows .spa-row {
+    margin: 0 20px 12px;
+  }
+}
+
+/* a heading that stands by itself on the meadow gets the same soft haze behind it as the paragraphs do */
+.ks .st-tennessee h2#st-rules {
+  position: relative;
+}
+.ks .st-tennessee h2#st-rules::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -22px -34px;
+  border-radius: 60px;
+  background: color-mix(in srgb, var(--haze) 92%, transparent);
+  filter: blur(22px);
+}

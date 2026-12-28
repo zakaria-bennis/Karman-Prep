@@ -54,9 +54,12 @@ opening onto Karman's own valley, where the free practice test is.
   university takes with that GPA.
   In Texas it is a row of doors, one for each of seven universities: the visitor gives a class rank and a score, and
   a door stands open where the university's own rule admits them for sure. A shut one says how many points are left.
+  In Tennessee it is a calendar of senior year: one line for each of eight awards, drawn for as long as it still
+  takes a new score. The visitor's score lights the ones it has reached, and the rest say how many points are left
+  and the day they stop counting.
 - A page that waits for the founder's yes is named in `HELD_PAGES` (`src/components/site/routes.ts`) and answers
-  `notFound()`: it is on no list, and its address is not found. Held now: `/sat-scores/texas` (built December 27,
-  2026; the founder has not seen it). A held page opens only on the developer's own server, `npm run dev:next`, at
+  `notFound()`: it is on no list, and its address is not found. Held now: `/sat-scores/texas` and
+  `/sat-scores/tennessee` (both built December 27, 2026; the founder has not seen either). A held page opens only on the developer's own server, `npm run dev:next`, at
   its own address, so that it can be looked at (`heldFromVisitors` in `routes.ts`).
 - Facts and words: `src/lib/marketing/search/states/`. Research, with every source: `states/` here.
 - The scene: `src/lib/states/<state>/`. The engine that all of them share: `src/lib/states/engine.ts`.
