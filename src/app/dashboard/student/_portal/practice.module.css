@@ -12,10 +12,9 @@
 }
 
 /* the two of the day share the whole panel, each a piece of its own with its picture on top (founder, 2026-12-27) */
-.today {
-  grid-template-rows: auto;
-  grid-auto-rows: auto;
+.today.today {
   align-content: stretch;
+  padding: var(--pad);
 }
 
 .today ul {

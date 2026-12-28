@@ -21,8 +21,8 @@ describe("a skills folder's motion", () => {
       expect(at[0].x).toBe(33);
       at.slice(1).forEach((p, i) => expect(p.x - at[i].x).toBe(11.5));
       expect(new Set(at.map((p) => p.y)).size).toBe(1);
-      // the stack's own room, and the name begins 14 after it
-      expect(at[n - 1].x + Z.small / 2).toBeLessThanOrEqual(Z.pad + Z.small + (n - 1) * 11.5);
+      // the name begins 14 after the stack at rest
+      expect(at[n - 1].x + Z.small / 2).toBeLessThan(Z.pad + Z.small + (n - 1) * 8 + 14);
     }
   });
 
