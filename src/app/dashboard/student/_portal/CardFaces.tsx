@@ -7,18 +7,6 @@ const KIND = { prefix: "Prefix", root: "Root", suffix: "Suffix" } as const;
 const NO_PREFIX = "None";
 const NO_ROOT = "No clear root";
 
-/** The color of a card's face (flashcards.module.css): its set's; a transition turned over takes its class's.
- *  The front never gives the class away. */
-export function toneOf(card: Flashcard, back = false): string {
-  if (card.deck !== "transition") return card.deck;
-  if (!back) return "transition";
-  return card.group === "Contrast"
-    ? "contrast"
-    : card.group === "Continuing"
-      ? "continuing"
-      : "cause";
-}
-
 /** An example word with the part's letters in bold, where they show. */
 function Example({ word, part }: { word: string; part: string }) {
   const bare = part.replace(/-/g, "");

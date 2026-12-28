@@ -247,6 +247,9 @@ export const HUB = {
     "SAT scores by program, scholarships that pay by score, and test dates set against your own national exams, for eight countries in Africa and South Asia.",
   headline: "SAT prep outside the United States",
   lede: "Pick your country to see real SAT scores by program, what a score is worth in scholarships, and which test date fits your exams.",
+  countries: "Countries",
+  states: "U.S. states",
+  globe: "A globe with the countries and states Karman works in. The arrow keys turn it.",
   same: {
     headline: "The same in every country",
     items: [

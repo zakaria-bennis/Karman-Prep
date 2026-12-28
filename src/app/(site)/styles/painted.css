@@ -1637,14 +1637,16 @@ html.claim-go .ks .claim .fine {
   height: 100%;
   object-fit: cover;
 }
-/* every tutor stands in front of the same sky, a soft piece of our own valley: the photos are cut out, so only
-   what is behind each person is ours (founder, 2026-12-27: "the backgrounds on the pictures unified"). Also on
-   the phone's moonrise (tutor-moon.css) and the About page (about-who.css). */
+/* every tutor stands in front of the same plain frosted glass, light by day and dark by night: the photos are cut
+   out, so only what is behind each person is ours (founder, 2026-12-28: "a solid, frosted color over the original
+   background"). Also on the phone's moonrise (tutor-moon.css) and the About page (about-who.css). */
 .ks :is(.arc-dot, .mo-face img, .aw img) {
-  background: #b9d3e6 url("/site/tutors/people/sky-day.webp") center / cover;
+  background: rgb(214 226 241 / 0.78);
+  -webkit-backdrop-filter: blur(20px) saturate(1.4);
+  backdrop-filter: blur(20px) saturate(1.4);
 }
 .ks[data-mode="dark"] :is(.arc-dot, .mo-face img, .aw img) {
-  background: #7a70a8 url("/site/tutors/people/sky-dusk.webp") center / cover;
+  background: rgb(56 50 88 / 0.8);
 }
 .ks .arc-title {
   position: absolute;
