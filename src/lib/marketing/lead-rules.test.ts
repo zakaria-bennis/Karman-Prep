@@ -34,6 +34,10 @@ const TYPED: [string, string][] = [
   ["N\u2019Diaye D\u2019Souza", "N'Diaye D'Souza"],
   ["\u2019t Hooft", "'t Hooft"],
   ["Ng\u2019ang\u2019a", "Ng'ang'a"],
+  [
+    "\u05D2\u05F3\u05D5\u05E8\u05D2\u05F3 \u05D1\u05DF\u05BE\u05D3\u05D5\u05D3",
+    "\u05D2'\u05D5\u05E8\u05D2' \u05D1\u05DF-\u05D3\u05D5\u05D3",
+  ],
   ["Zo\u00EB de la Cruz", "Zo\u00EB de la Cruz"],
   ["Jose\u0301 Nu\u0303ez", "Jose\u0301 Nu\u0303ez"],
 ];

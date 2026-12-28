@@ -19,6 +19,13 @@ export const STATES: readonly string[] = [...new Set(COLLEGES.map((c) => c.state
 /** The SAT's own ends, and its step: scores move in tens. */
 export const SCORE = { min: 400, max: 1600, step: 10, start: 1200 } as const;
 
+/** The digits of what was typed, as 0 to 9: an Arabic, Urdu, Hindi or Bengali keyboard types its own. */
+export const scoreDigits = (typed: string): string =>
+  typed
+    .replace(/[\u0660-\u0669\u06F0-\u06F9]/g, (c) => String(c.charCodeAt(0) & 15))
+    .replace(/[\u0966-\u096F\u09E6-\u09EF]/g, (c) => String((c.charCodeAt(0) & 15) - 6))
+    .replace(/\D/g, "");
+
 /** What someone typed, as a score the SAT can give, or null while it is not one yet. */
 export function readScore(typed: string): number | null {
   if (!/^\d{3,4}$/.test(typed.trim())) return null;

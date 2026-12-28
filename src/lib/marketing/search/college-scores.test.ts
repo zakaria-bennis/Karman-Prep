@@ -7,6 +7,7 @@ import {
   goalFor,
   placeOf,
   readScore,
+  scoreDigits,
   searchNote,
   startsScore,
 } from "./college-scores";
@@ -24,6 +25,14 @@ describe("the college scores page", () => {
     expect(["", "12", "390", "1610", "abc", "12.5", "-900"].map(readScore)).toEqual(
       Array(7).fill(null)
     );
+  });
+
+  it("reads the digits an Arabic, Urdu, Hindi or Bengali keyboard types", () => {
+    for (const typed of ["\u0661\u0662\u0669\u0660", "\u06F1\u06F2\u06F9\u06F0"])
+      expect(scoreDigits(typed)).toBe("1290");
+    for (const typed of ["\u0967\u0968\u096F\u0966", "\u09E7\u09E8\u09EF\u09E6"])
+      expect(scoreDigits(typed)).toBe("1290");
+    expect(scoreDigits("1,290 pts")).toBe("1290");
   });
 
   it("knows a score still being typed from one that cannot be", () => {

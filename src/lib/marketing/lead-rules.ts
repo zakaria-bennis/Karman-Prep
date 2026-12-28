@@ -44,12 +44,12 @@ export function okSlot(v: string): boolean {
 }
 
 /** A name with its apostrophes and hyphens as the plain ' and -. An iPhone types O’Neil with a curly one,
- *  and text pasted from elsewhere brings other hyphens: each is turned into the plain sign, never dropped, so
- *  one name is always written, saved and searched one way. */
+ *  text pasted from elsewhere brings other hyphens, and Hebrew and Armenian have signs of their own: each is
+ *  turned into the plain sign, never dropped, so one name is always written, saved and searched one way. */
 export function plainName(v: string): string {
   return v
-    .replace(/[\u2018\u2019\u201A\u201B\u2032\u2035\u00B4\u0060\uA78B\uA78C\uFF07]/g, "'")
-    .replace(/[\u2010-\u2015\u2212\uFE58\uFE63\uFF0D]/g, "-");
+    .replace(/[\u2018\u2019\u201A\u201B\u2032\u2035\u00B4\u0060\uA78B\uA78C\uFF07\u05F3]/g, "'")
+    .replace(/[\u2010-\u2015\u2212\uFE58\uFE63\uFF0D\u05BE\u058A]/g, "-");
 }
 
 /** A name the server was sent, ready to save: plain signs, on one line, with no invisible characters. */

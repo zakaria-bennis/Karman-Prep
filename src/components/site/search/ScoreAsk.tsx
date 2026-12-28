@@ -6,7 +6,7 @@ import { useEffect, useId, useSyncExternalStore, type ReactNode } from "react";
 import { Arrow } from "@/components/site/parts";
 import { ROUTES } from "@/components/site/routes";
 import { track } from "@/lib/analytics/client";
-import { readScore, SCORE, startsScore } from "@/lib/marketing/search/college-scores";
+import { readScore, SCORE, scoreDigits, startsScore } from "@/lib/marketing/search/college-scores";
 import { handOver } from "@/lib/onboarding/from-page";
 import { readKnown } from "@/lib/onboarding/known";
 
@@ -60,7 +60,7 @@ export function useScore() {
     fixed,
     wrong: readScore(typed) === null && !startsScore(typed),
     settle,
-    type: (value: string) => hold(value.replace(/\D/g, "")),
+    type: (value: string) => hold(scoreDigits(value)),
   };
 }
 
