@@ -61,7 +61,7 @@ import { dailyAsks } from "@/lib/question-ask/model";
 import { POST as ask } from "./route";
 import { POST as work } from "../work/route";
 
-const send = async (post: typeof ask, body: object) =>
+const send = async (post: (req: Request) => Promise<Response>, body: object) =>
   (
     await post(
       new Request("https://karmanprep.com/api/play/ask", {
