@@ -97,7 +97,7 @@ def peach(k):
                 way = unit(d * r.uniform(0.5, 0.9) + side * r.uniform(0.7, 1.1) + away * r.uniform(0.1, 0.5) + [0, 0, r.uniform(-0.25, 0.35)])
                 limb(at, way, long * (1.12 - 0.6 * share) * r.uniform(0.38, 0.62), wide * (1 - 0.65 * share) * r.uniform(0.45, 0.62), level + 1)
             if level > 1 or share > 0.45:
-                for _ in range(r.poisson(step * (11 if level == 3 else 8))):
+                for _ in range(r.poisson(step * (4.6 if level == 3 else 3.6))):
                     a = r.uniform(0, math.tau)
                     round_ = np.cross(d, unit(r.normal(0, 1, 3)))
                     way = unit(d * r.uniform(0.2, 0.9) + round_ * 0.75 + away * 0.25 + [0, 0, r.uniform(0.0, 0.75)])
@@ -301,7 +301,10 @@ if not summer:
         x, y = m.places(start, end, wide, HALF, wide)
         ok = (turf(x, y) > 0.5) & (rng.uniform(size=len(x)) < 0.10)
         m.spread(f"dandelion {lod}", [m.patch("dandelion", [(m.plants("dandelion_01", "_[abc]_LOD" + str(lod)), gold, 6 * thin, 0.9, 1.5, 0.5)], wide, 0.14, k, True) for k in range(2)], x[ok], y[ok], land, 1.0, wide=wide * 0.7)
-    under = lambda x, y: np.clip(1.15 * np.exp(-(np.hypot(x[:, None] - near[None, :, 0], y[:, None] - near[None, :, 1]).min(1) / 2.2) ** 4) + 0.03, 0, 1)  # noqa: E731
+    from scipy.spatial import cKDTree
+
+    feet = cKDTree(near)
+    under = lambda x, y: np.clip(1.15 * np.exp(-((feet.query(np.stack([x, y], -1))[0] / 2.2) ** 4)) + 0.03, 0, 1)  # noqa: E731
     fallen = flowers.shed(np.random.default_rng(5), 0.75)
     for deep in (-0.012, -0.03):
         woods.strew("petals", fallen, land, 150000, (-22, 22, 1.3, 34), (0.8, 1.25), None, under, deep, 0.7)
@@ -321,6 +324,7 @@ else:
     left, high = given("SUN_LEFT", 46), given("SUN_HIGH", 24)
     kit.sky("kloppenheim_06_puresky", left, high, 0.0, (1, 1, 1), 1.0)
     woods.lamp(left, high, given("SUN", 55), (1, 0.84, 0.64), 0.5)
+print("built, using", round(__import__("resource").getrusage(__import__("resource").RUSAGE_SELF).ru_maxrss / 1e6, 1), "GB at most", flush=True)
 woods.corner()
 woods.steady()
 kit.render(out, width, height, samples, EYE, PITCH, HALF)
