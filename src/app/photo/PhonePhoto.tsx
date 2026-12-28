@@ -20,6 +20,8 @@ const send = async (code: string, picture?: string): Promise<PhoneSaid> => {
 export function PhonePhoto() {
   const [said, setSaid] = useState<PhoneSaid | null>(null);
   const [busy, setBusy] = useState(false);
+  /** The photo never arrived: nothing is wrong with it. */
+  const [lost, setLost] = useState(false);
   const code = useRef("");
   const file = useRef<HTMLInputElement>(null);
 
@@ -41,13 +43,17 @@ export function PhonePhoto() {
   const take = async (taken: File | undefined) => {
     if (!taken) return;
     setBusy(true);
+    setLost(false);
     const picture = await jpegOfFile(taken);
     const now = picture
       ? await sendUpright(
           picture,
           (p) => send(code.current, p),
           (s) => s.top
-        ).catch((): PhoneSaid => ({ state: "again" }))
+        ).catch((): PhoneSaid => {
+          setLost(true);
+          return { state: "again" };
+        })
       : ({ state: "again" } as const);
     setSaid(now);
     setBusy(false);
@@ -79,7 +85,7 @@ export function PhonePhoto() {
         {busy
           ? "Reading your photo"
           : again
-            ? PHOTO_WORDS[state === "again" ? "error" : "blank"]
+            ? PHOTO_WORDS[lost ? "lost" : state === "again" ? "error" : "blank"]
             : "Fit your work for this question in the photo."}
       </p>
       <input

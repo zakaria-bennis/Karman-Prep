@@ -362,4 +362,14 @@ describe("a check that does not go through", () => {
     });
     expect(came).toBe("away");
   });
+
+  it("never blames the photo when it did not arrive", async () => {
+    const work = hook(async () => Promise.reject(new Error("offline")));
+    let came = "";
+    await act(async () => {
+      came = await work.current.photo.send("data:image/jpeg;base64,AAAA");
+    });
+    expect(came).toBe("lost");
+    expect(work.current.state).toBe("idle");
+  });
 });
