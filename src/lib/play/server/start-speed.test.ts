@@ -124,23 +124,25 @@ vi.mock("react", async (real) => ({
  *  5 and 306 KB. The speed round (2026-12-27) let what does not wait for another leave with it; with
  *  SPEED_LATENCY_MS=150, a Free student's start went from 0.92 to 0.78 s for a skill set, 1.10 to 0.77 s
  *  for endless on a skill, 1.13 to 0.89 s on a section, 1.11 to 0.77 s for a review. */
+// An answer on Free makes five more since 2026-12-28: its turn taken and given back, and the count's three
+// tables read in it (src/lib/assembler/plan-room.ts). A plan without a limit makes none of them.
 const LIMITS: Record<string, { requests: number; kb?: number }> = {
   "endless start: Math section": { requests: 15, kb: 1300 },
-  "endless answer to next (section)": { requests: 15 },
+  "endless answer to next (section)": { requests: 20 },
   "endless start: Algebra domain": { requests: 15, kb: 800 },
   "endless start: one skill": { requests: 15, kb: 150 },
   "skill set start": { requests: 15, kb: 150 },
-  "skill set answer to next": { requests: 15 },
+  "skill set answer to next": { requests: 20 },
   "time trial start: Algebra domain": { requests: 14, kb: 700 },
   "Daily 10 start": { requests: 20, kb: 1500 },
-  "Daily 10 answer to next": { requests: 13 },
+  "Daily 10 answer to next": { requests: 18 },
   "daily challenge (first of the day)": { requests: 10, kb: 450 },
   // since 2026-12-24 also what was missed in full-length exams, since 2026-12-28 in the Daily Challenge (read
   // beside the others, so no longer a wait)
   "review of mistakes start": { requests: 13, kb: 100 },
   "practice page preview": { requests: 5, kb: 300 },
   "skill practice start": { requests: 12, kb: 330 },
-  "skill practice answer": { requests: 11, kb: 300 },
+  "skill practice answer": { requests: 16, kb: 300 },
   "skill practice resume (a reload)": { requests: 11, kb: 300 },
 };
 

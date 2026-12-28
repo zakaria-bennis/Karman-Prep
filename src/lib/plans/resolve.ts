@@ -40,7 +40,7 @@ import type {
 import { supabasePlanDataSource } from "./supabase-source";
 
 export * from "./plan-data";
-export { COUNTED_RUN_KINDS, supabasePlanDataSource } from "./supabase-source";
+export { COUNTED_RUN_KINDS, countedQuestionIds, supabasePlanDataSource } from "./supabase-source";
 
 // ---------- Rules (pure) ----------
 

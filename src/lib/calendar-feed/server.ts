@@ -9,6 +9,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
+import { CLASS_BOOKING, hasClassSeat } from "@/lib/plans/class-seat";
 import { createAdminClient } from "@/lib/supabase/server";
 import { resolveCalendarTimeZone } from "@/lib/learn/zone-day";
 import { buildIcsCalendar } from "./ics";
@@ -134,17 +135,18 @@ async function loadStudentRows(
     .lte("due_at", to)
     .limit(MAX_ROWS_PER_SOURCE);
 
-  const [bookings, memberships, practice] = await Promise.all([
+  const [bookings, memberships, practice, seat] = await Promise.all([
     bookingsQuery,
     membershipQuery,
     practiceQuery,
+    hasClassSeat(student.clerk_id),
   ]);
   if (bookings.error) throw bookings.error;
   if (memberships.error) throw memberships.error;
   if (practice.error) throw practice.error;
 
   const cohortNames = new Map<string, string>();
-  for (const row of memberships.data ?? []) {
+  for (const row of seat ? (memberships.data ?? []) : []) {
     const cohort = (Array.isArray(row.cohort) ? row.cohort[0] : row.cohort) as {
       name?: string;
     } | null;
@@ -189,16 +191,18 @@ async function loadStudentRows(
     studentId: student.id,
     studentLabel,
     timeZone: resolveCalendarTimeZone(student.time_zone),
-    bookings: (bookings.data ?? []).map(
-      (row): FeedBookingRow => ({
-        id: row.id,
-        plan_tier: row.plan_tier,
-        scheduled_start: row.scheduled_start,
-        scheduled_end: row.scheduled_end,
-        zoom_join_url: row.zoom_join_url,
-        tutor_name: firstName(row.tutor),
-      })
-    ),
+    bookings: (bookings.data ?? [])
+      .filter((row) => seat || row.plan_tier !== CLASS_BOOKING)
+      .map(
+        (row): FeedBookingRow => ({
+          id: row.id,
+          plan_tier: row.plan_tier,
+          scheduled_start: row.scheduled_start,
+          scheduled_end: row.scheduled_end,
+          zoom_join_url: row.zoom_join_url,
+          tutor_name: firstName(row.tutor),
+        })
+      ),
     homework,
     practice: practiceRows.map((row) => ({
       id: row.id,

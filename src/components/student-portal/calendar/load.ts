@@ -13,6 +13,7 @@ import {
   type BookedSession,
   type Workshop,
 } from "@/lib/student/calendar";
+import { CLASS_BOOKING, hasClassSeat } from "@/lib/plans/class-seat";
 import { accountRow } from "@/lib/student/account";
 import type { StudentContext } from "@/lib/student/context";
 import { taughtRows } from "@/lib/student/homework";
@@ -190,11 +191,20 @@ export async function loadCalendar(
     ends_at: string;
     join_url: string | null;
   };
-  const bookingRows = (bookings.data ?? []) as BookingRow[];
+  // a class can be on a student's own bookings too: it is shown while their class is open to them
+  let seatUnread: unknown = null;
+  const allBookings = (bookings.data ?? []) as BookingRow[];
+  const classOpen =
+    !allBookings.some((b) => b.plan_tier === CLASS_BOOKING) ||
+    (await hasClassSeat(ctx.clerkId).catch((e: unknown) => {
+      seatUnread = e;
+      return false;
+    }));
+  const bookingRows = allBookings.filter((b) => classOpen || b.plan_tier !== CLASS_BOOKING);
   const classRows = (classes.data ?? []) as ClassRow[];
   const workshopRows = upcoming.error ? [] : ((upcoming.data ?? []) as WorkshopRow[]);
   if (upcoming.error) console.warn("[student calendar] workshops unavailable");
-  const bookedFailed = bookings.error ?? classes.error;
+  const bookedFailed = bookings.error ?? classes.error ?? seatUnread;
   if (bookedFailed) console.error("[student calendar] sessions could not be read:", bookedFailed);
 
   const spots = () =>
@@ -259,13 +269,14 @@ export async function loadCalendar(
     })),
   ].sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
 
+  // the link comes with a saved spot; saving one on an open page answers with it (actions.ts)
   const workshops: Workshop[] = workshopRows.map((w) => ({
     id: w.id,
     title: w.title,
     start: w.starts_at,
     end: w.ends_at,
     teacher: teacherOf(names.get(w.host_user_id ?? "")),
-    joinUrl: w.join_url,
+    joinUrl: !mine.error && saved.has(w.id) ? w.join_url : null,
     saved: mine.error ? null : saved.has(w.id),
   }));
 

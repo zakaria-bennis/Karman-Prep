@@ -78,6 +78,7 @@ export {
   canManageStudent,
   resolvePlan,
   COUNTED_RUN_KINDS,
+  countedQuestionIds,
   supabasePlanDataSource,
   PlanGrantError,
   GRANT_SOURCES,

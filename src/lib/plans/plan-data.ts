@@ -46,6 +46,8 @@ export interface PlanDataSource {
   subscriptions(userIds: readonly string[]): Promise<SubscriptionRecord[]>;
   /** The user's unrevoked grants. */
   grants(userId: string): Promise<PlanGrant[]>;
+  /** Every grant the user was given, the revoked ones too (class-seat.ts). */
+  everyGrant?(userId: string): Promise<PlanGrant[]>;
   /** Unrevoked tutor-affiliate grants this tutor pays for. */
   sponsoredGrants(sponsorUserId: string): Promise<PlanGrant[]>;
   /** Insert unless (source, sourceRef, userId) exists; returns the stored row either way. */
