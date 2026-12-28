@@ -235,9 +235,11 @@ form.bar:focus {
   font-weight: 500;
 }
 /* one quiet line under the bar: the answers are automated */
-.note {
+.note.note {
+  width: fit-content;
   margin: 6px 0 0;
-  padding: 0 18px;
+  padding: 3px 12px;
+  border-radius: 999px;
   color: var(--quiz-text-muted);
   font-size: 0.8125em;
   line-height: 1.35;
@@ -257,7 +259,9 @@ form.bar:focus {
 }
 .problem.problem {
   width: fit-content;
-  margin: 0 0 8px 18px;
+  margin: 0 0 8px;
+  padding: 5px 12px;
+  border-radius: 999px;
 }
 .srOnly {
   position: absolute;

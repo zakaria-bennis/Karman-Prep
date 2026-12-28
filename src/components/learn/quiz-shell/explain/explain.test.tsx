@@ -511,6 +511,28 @@ describe("this looks wrong", () => {
     await waitFor(() => expect(onAsk.looksWrong).toHaveBeenCalledTimes(2));
   });
 
+  it("brings the newest question to the top of the talk, so its answer is seen", async () => {
+    const to = vi.fn();
+    const real = Element.prototype.scrollTo;
+    Element.prototype.scrollTo = to as typeof real;
+    // each question lies 200 further down
+    const rects = vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (
+      this: Element
+    ) {
+      const at = [...document.querySelectorAll("[data-asked]")].indexOf(this);
+      return { top: at < 0 ? 100 : 100 + (at + 1) * 200 } as DOMRect;
+    });
+    try {
+      show("word", { onAsk: host(true) });
+      await ask("Why 12?");
+      await ask("And why not 6?");
+      expect(to.mock.calls.at(-1)![0]).toMatchObject({ top: 400 - 14 });
+    } finally {
+      rects.mockRestore();
+      Element.prototype.scrollTo = real;
+    }
+  });
+
   it("is not under an answer to a student in danger", async () => {
     show("word", { onAsk: host(true, true) });
     await ask("Words");

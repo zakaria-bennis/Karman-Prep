@@ -127,6 +127,16 @@ const WORK: Judged[] = [
 ];
 
 describe("Your work", () => {
+  it("says one thing about a try that did not go through, not the one before it too", () => {
+    const before = done([], { unread: "error" });
+    show({ done: before });
+    expect(screen.getByText(/couldn't read your writing/)).toBeInTheDocument();
+    cleanup();
+    show({ state: "failed", done: before });
+    expect(screen.getByText(/couldn't be checked/)).toBeInTheDocument();
+    expect(screen.queryByText(/couldn't read your writing/)).toBeNull();
+  });
+
   it("is one button until it is asked for", () => {
     const w = show({ state: "idle" });
     fireEvent.click(screen.getByRole("button", { name: "Check my work" }));
