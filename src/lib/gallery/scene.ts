@@ -314,12 +314,12 @@ export class Museum {
     return m;
   }
 
-  has = (key: WorkKey) => !MAKERS[key] || this.works.has(key);
+  has = (key: WorkKey) => this.works.has(key);
 
   /** Brings an exhibit in, asleep. */
   async hang(key: WorkKey) {
-    const make = await MAKERS[key]?.();
-    if (!make || this.gone.signal.aborted) return;
+    const make = await MAKERS[key]();
+    if (this.gone.signal.aborted) return;
     const { renderer, shared } = this;
     const stage = new Stage({
       small: this.small,

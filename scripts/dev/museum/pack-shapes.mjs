@@ -4,6 +4,7 @@
  * Reads what works/*.py made (<name>.bin: a header and plain numbers) and writes public/gallery/works/<name>.bin, and
  * <name>-s.bin for phones: fewer faces where nobody can see it, whole numbers instead of fractions, each kept as its step
  * from the one before, low bytes together and high bytes together, then deflated. src/lib/gallery/works/shapes.ts reads it.
+ * (meshoptimizer comes with @types/three.)
  */
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";

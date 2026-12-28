@@ -22,10 +22,6 @@ attribute vec3 slim;
 attribute vec4 lean; /* where the point would be if he were thin, and which way it would face */
 uniform float uFull[BONES / 3]; /* for each bone, how thin: below nought is stronger than he was cast */
 #endif
-#ifdef TUBE
-attribute vec2 along;
-varying vec2 vAlong;
-#endif
 #if defined(GROW) || defined(LEAF)
 /* the wind: the higher and the farther out, the more it gives; a branch and its leaves give alike */
 uniform float uGrow, uTime, uGust;
@@ -119,9 +115,6 @@ void main() {
   a /= all_; b /= all_; c /= all_;
   at = vec4(dot(a, at), dot(b, at), dot(c, at), 1.0);
   n = vec3(dot(a.xyz, n), dot(b.xyz, n), dot(c.xyz, n));
-#endif
-#ifdef TUBE
-  vAlong = along;
 #endif
 #ifdef GROW
   float thick_ = pow(clamp((uGrow - heart.w) / max(1.0 - heart.w, 0.001), 0.0, 1.0), 0.85), dies_ = tone.w / 255.0;

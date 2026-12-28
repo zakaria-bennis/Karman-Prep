@@ -7,7 +7,7 @@ import type { Exhibit, Stage } from "./stage";
 
 type Make = (stage: Stage) => Promise<Exhibit>;
 
-export const MAKERS: Partial<Record<WorkKey, () => Promise<{ default: Make }>>> = {
+export const MAKERS: Record<WorkKey, () => Promise<{ default: Make }>> = {
   retrieval: () => import("./book"),
   mixed: () => import("./wizard"),
   steps: () => import("./stairs"),

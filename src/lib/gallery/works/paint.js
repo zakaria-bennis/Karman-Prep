@@ -43,9 +43,6 @@ varying float vLimb;
 uniform vec2 uChar; /* how black the fire has left it, how much still glows */
 #endif
 varying vec4 vTone;
-#ifdef TUBE
-varying vec2 vAlong;
-#endif
 uniform float uWake, uTrail, uDim;
 #ifdef WILD
 uniform vec4 uRime[2], uSoak[2], uBurnt[2]; /* where on the rock, how far, how much: frost, water, soot */
@@ -174,11 +171,6 @@ void main() {
   if (vDeep > 0.0 && (abs(vBay.x + 0.006) > 1.035 || abs(vBay.y - 2.057) > 0.9375 || vBay.y > mix(uSpan.x - 0.12, uSpan.y + 0.55, uWake))) discard;
 #endif
   vec3 v = normalize(uEyeAt - vAt), n = normalize(vN);
-#ifdef TUBE
-  /* three strands laid round each other */
-  float tw = sin(vAlong.x * 6.2832 * 3.0 + vAlong.y * 420.0);
-  n = normalize(n + vec3(0.0, 0.9, 0.0) * cos(vAlong.x * 6.2832 * 3.0 + vAlong.y * 420.0) * 0.55);
-#endif
   if (dot(n, v) < -0.25) n = -n;
   float ao = vTone.x, dent = vTone.y, wear = rough3(vRest * 6.0 + 2.0);
 #ifdef EYES
@@ -304,9 +296,6 @@ void main() {
   base *= mix(0.30, 1.12, smoothstep(0.10, 0.90, dent * 0.6 + ao * 0.5)) * (0.86 + 0.28 * rough3(vRest * vec3(160.0, 60.0, 160.0)));
   { float gold_ = smoothstep(0.30, 0.70, vTone.z), thread_ = 0.55 + 0.45 * sin((vRest.x + vRest.y + vRest.z) * 1500.0);
     base = mix(base, vec3(0.88, 0.55, 0.17) * mix(0.55, 1.0, dent) * mix(0.8, 1.05, thread_), gold_); metal = 0.80 * gold_; r = mix(r, 0.40, gold_); soft *= 1.0 - gold_; }
-#endif
-#ifdef TUBE
-  base *= 0.62 + 0.38 * tw + 0.25 * (lump(vRest * 160.0) - 0.5);
 #endif
 #ifdef WOOD
   /* carved from one log: rings that show as long grain along it, darker in the cuts, worn pale where it is held and hit */
@@ -439,11 +428,9 @@ void main() {
   /* the gold's own light */
   vec3 g = glowOn(vAt, m);
   vec3 to = normalize(uGlowAt - vAt);
-#ifndef SELF
   c += g * (plain_ / 3.1416 * mix(0.5, 1.0, ao) + f0 * pow(max(dot(reflect(-v, m), to), 0.0), mix(26.0, 5.0, r)) * 0.55 + f0 * 0.10 * ao);
   g = glowOn2(vAt, m);
   c += g * (plain_ / 3.1416 * mix(0.5, 1.0, ao) + f0 * pow(max(dot(reflect(-v, m), normalize(uGlowAt2 - vAt)), 0.0), mix(26.0, 5.0, r)) * 0.55 + f0 * 0.10 * ao);
-#endif
   c += seam * vec3(1.0, 0.55, 0.16) * mix(1.7, 1.25, uDay);
 #ifdef CHAR
   c += coal_ * uChar.y * (0.55 + 0.45 * sin(uTime * 7.0 + rough3(vRest * 9.0) * 30.0)) * vec3(1.0, 0.26, 0.035) * mix(1.5, 1.1, uDay);
