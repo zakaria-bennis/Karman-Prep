@@ -455,6 +455,7 @@ function Keys({ e }: { e: Explained }) {
     <div className={styles.keys} data-sums={onlySums(e.guide.calculator) || undefined}>
       <CalculatorWalk
         lines={e.guide.calculator}
+        reason={(e.about !== null && e.guide.wrong[e.about]?.say) || undefined}
         onLine={e.setLine}
         onAsked={e.follow}
         words={(text) => <Said>{text}</Said>}

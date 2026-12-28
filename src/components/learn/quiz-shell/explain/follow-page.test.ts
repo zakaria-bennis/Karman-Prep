@@ -88,6 +88,41 @@ describe("the page around the calculator", () => {
     stop();
   });
 
+  it("still follows after a small move up that left the calculator whole in sight", () => {
+    const { frame, at, moves, hand } = phone(700);
+    const stop = watchHand(frame, hand);
+    followPage(frame, hand, false);
+    vi.advanceTimersByTime(8000);
+    // the browser tells of the wheel first, and only then moves the page
+    document.body.dispatchEvent(new Event("wheel", { bubbles: true }));
+    at.up = 205;
+    frame.closest("[style]")!.dispatchEvent(new Event("scroll"));
+    expect(hand.away).toBe(false);
+    at.low = 790; // a longer reason on the next line
+    followPage(frame, hand, false);
+    vi.advanceTimersByTime(8000);
+    expect(moves.map((m) => m.top)).toEqual([210, 95]);
+    stop();
+  });
+
+  it("comes down again when the phone is turned", () => {
+    const turned = new EventTarget();
+    vi.stubGlobal("matchMedia", () => turned);
+    const { frame, at, moves, hand } = phone(480);
+    const stop = followPage(frame, hand, false);
+    vi.advanceTimersByTime(20_000);
+    at.low = 700;
+    turned.dispatchEvent(new Event("change"));
+    vi.advanceTimersByTime(1000);
+    expect(moves.map((m) => m.top)).toEqual([210]);
+    stop();
+    at.low = 900;
+    turned.dispatchEvent(new Event("change"));
+    vi.advanceTimersByTime(1000);
+    expect(moves).toHaveLength(1);
+    vi.unstubAllGlobals();
+  });
+
   it("is not moved by a walk among other questions that nobody looks at", () => {
     vi.stubGlobal("matchMedia", () => ({ matches: true }));
     const { frame, at, moves, hand } = phone(900, 'data-flow=""');
