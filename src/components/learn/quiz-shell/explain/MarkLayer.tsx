@@ -80,6 +80,9 @@ export function apart(names: readonly Name[], room: number): Name[] {
   );
 }
 
+/** A question's own figure, or the one an explanation draws. */
+const FIGURE = "[data-ink-figure], [data-stage]";
+
 /** Words that step back: drawn by the browser itself, on the letters, where it can. The color is worked out
  *  here, since inside a highlight "the text's own color" is not the text's. */
 function useGray(ranges: Range[], pane: () => HTMLElement | null) {
@@ -226,10 +229,17 @@ export function MarkLayer() {
     if (!page || page.querySelector('[data-ink-block="explanation"]')) return;
     const el = pane();
     if (!el) return;
-    const on = lit.filter((m) => now?.tint?.[m.id]);
-    const decides = (all: Lit[]) =>
-      all.find((m) => now?.tint?.[m.id] === "good" || now?.tint?.[m.id] === "bad") ??
-      all.find((m) => now?.tint?.[m.id] !== was?.[m.id]) ??
+    const tint = now?.tint ?? {};
+    // on a phone the passage and the choices are two panes of one page: a step about the figure is the business
+    // of the pane that holds it, or the other one would take the page to its choice
+    const partOf = (id: string) => guide?.parts[id];
+    const values = Object.keys(tint).some((id) => "row" in (partOf(id) ?? {}));
+    const draws = guide?.stages?.some((s) => s.stop === (explained?.stop ?? 0) - 1);
+    if ((values || draws) && !el.querySelector(FIGURE) && page.querySelector(FIGURE)) return;
+    const on = lit.filter((m) => tint[m.id]);
+    const decides = <T extends { id: string }>(all: T[]) =>
+      all.find((m) => tint[m.id] === "good" || tint[m.id] === "bad") ??
+      all.find((m) => tint[m.id] !== was?.[m.id]) ??
       all[0];
     const o = el.getBoundingClientRect().top;
     const placeOf = (m: Lit): Span =>
@@ -238,18 +248,25 @@ export function MarkLayer() {
         bottom: o + m.boxes[0].top + m.boxes[0].height,
       };
     // a cell counts also while its table has yet to slide to it: it has no light then, and the page would go to
-    // a choice instead, with the whole table out of sight
-    const cells = ready ? cellsOf(el) : [];
-    const best = on.find((m) => m.cell) ?? decides(on);
-    const choice = decides(on.filter((m) => m.host))?.host?.closest("[data-ink-choice]");
+    // a choice instead, with the whole table out of sight. A graph's own bars and points come with their light
+    const cells = ready ? cellsOf(el).map((c): Span => c.getBoundingClientRect()) : [];
+    const numbers = cells.length ? cells : on.filter((m) => m.cell).map(placeOf);
+    const letters = Object.keys(guide?.parts ?? {}).flatMap((id) => {
+      const part = partOf(id);
+      return tint[id] && part && "in" in part && /^[A-D]$/.test(part.in)
+        ? [{ id, in: part.in }]
+        : [];
+    });
+    const choice = page.querySelector(`[data-ink-choice="${decides(letters)?.in}"]`);
+    // the numbers or the drawing, and with them the choice they decide where there is room for both
+    const and = choice ? [choice.getBoundingClientRect()] : [];
+    const best = decides(on);
     const stage = touched ? el.querySelector("[data-stage]") : null;
-    const draws = explained?.guide.stages?.some((s) => s.stop === explained.stop - 1);
-    const wanted = cells.length
-      ? // the numbers, and with them the choice they decide where there is room for both
-        [...cells, ...(choice ? [choice] : [])].map((c) => c.getBoundingClientRect())
+    const wanted = numbers.length
+      ? [...numbers, ...and]
       : stage && (draws || !best)
-        ? // a step that draws on the figure, or lights nothing: the drawing, and what is lit where both fit
-          [stage.getBoundingClientRect(), ...(best ? [placeOf(best)] : [])]
+        ? // a step that draws on the figure, or lights nothing
+          [stage.getBoundingClientRect(), ...and]
         : best
           ? [placeOf(best)]
           : [];
