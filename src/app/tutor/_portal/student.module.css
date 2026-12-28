@@ -111,7 +111,7 @@
 /* pressed with a thumb: 44 tall, but it takes no more room in the line than its words */
 .facts .change {
   min-height: 44px;
-  margin: -13px 0;
+  margin: -13px -6px;
   padding: 0 6px;
   border-radius: 10px;
   font-size: 13px;
