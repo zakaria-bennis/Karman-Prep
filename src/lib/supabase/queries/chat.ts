@@ -4,7 +4,7 @@
 // before calling these.
 // ============================================================
 
-import { hasClassSeat } from "@/lib/plans/class-seat";
+import { closedClassSeats, hasClassSeat } from "@/lib/plans/class-seat";
 import { createAdminClient } from "@/lib/supabase/server";
 import type { SharedQuestion } from "@/lib/chat/shared";
 
@@ -200,7 +200,7 @@ export async function isStudentMuted(studentUuid: string, channelId: string): Pr
   return (count ?? 0) > 0;
 }
 
-/** Both users in the same active cohort? Returns the cohort id if yes. */
+/** Both users in the same active cohort, and is the class open to both? Returns the cohort id if yes. */
 export async function findSharedCohort(
   userUuidA: string,
   userUuidB: string
@@ -221,7 +221,19 @@ export async function findSharedCohort(
     .in("cohort_id", aCohorts)
     .is("left_at", null)
     .limit(1);
-  return shared && shared.length > 0 ? (shared[0].cohort_id as string) : null;
+  if (!shared || shared.length === 0) return null;
+  const { data: people, error } = await supabase
+    .from("users")
+    .select("clerk_id")
+    .in("id", [userUuidA, userUuidB]);
+  try {
+    if (error) throw error;
+    const closed = await closedClassSeats((people ?? []).map((p) => p.clerk_id as string));
+    return closed.size === 0 ? (shared[0].cohort_id as string) : null;
+  } catch (e) {
+    console.error("[chat] the class seats could not be read:", e);
+    return null;
+  }
 }
 
 // ─────────────────────────────────────────────────────────────
