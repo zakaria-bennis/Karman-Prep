@@ -1,7 +1,8 @@
 "use client";
 
 // The flashcards, opened from the Library and from the study plan. One pile on the Library's glass
-// (founder, 2026-12-27: "Cards that come back" and "Choose first", and some color):
+// (founder, 2026-12-27: "Cards that come back" and "Choose first", and a place on
+// every card):
 //   Top     one picker of four sets: Prefixes, Roots, Vocabulary, Transitions
 //           (src/lib/vocabulary/flashcards.ts), with how many of its cards are back today. A set is cut into
 //           packs of twenty, with nothing about packs on screen until one is done (founder, 2026-12-22).
