@@ -803,10 +803,9 @@
   }
 }
 
-/* glass arrives: it rises a little and settles (DESIGN.md 11: 220ms, no blur) */
+/* glass arrives: it rises a little and settles (DESIGN.md 11: 220ms, no blur), readable from the first frame */
 @keyframes settle {
   from {
-    opacity: 0;
     transform: translateY(6px);
   }
 }
