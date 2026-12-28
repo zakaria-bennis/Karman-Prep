@@ -17,6 +17,8 @@ import type { Done } from "./actions";
 
 /** Statuses a tutor may send in a day. */
 const SENT_A_DAY = 40;
+/** Saved addresses a tutor may change in a day. A student's first one is not a change. */
+const CHANGED_A_DAY = 5;
 
 const studentClerkId = z.string().min(1).max(64);
 const text = z.string().trim().min(1).max(3800);
@@ -82,6 +84,24 @@ export async function actionSendCodeStatus(raw: z.infer<typeof sendInput>): Prom
   const taken = await takeAsk(`status-sent:${caller.clerkId}`, SENT_A_DAY);
   if (!taken.ok)
     return { ok: false, error: "It couldn't be sent just now. Open it in your own email instead." };
+  const { data: saved, error: unread } = await db()
+    .from("tutor_affiliate_redemptions")
+    .select("parent_email")
+    .eq("student_user_id", studentUserId)
+    .is("removed_at", null)
+    .maybeSingle();
+  const had = (saved as { parent_email: string | null } | null)?.parent_email;
+  const change =
+    had && had !== email ? takeAsk(`status-address:${caller.clerkId}`, CHANGED_A_DAY) : null;
+  if (unread || (change && !(await change).ok)) {
+    await taken.giveBack();
+    return {
+      ok: false,
+      error: unread
+        ? "It couldn't be sent just now. Open it in your own email instead."
+        : "You've changed a lot of addresses today. Open it in your own email instead.",
+    };
+  }
   await db()
     .from("tutor_affiliate_redemptions")
     .update({ parent_email: email })
