@@ -601,7 +601,6 @@
     padding: 0 8px;
     font-size: 14px;
   }
-  /* beside the title on one line, down to a phone of 375 */
   .tray[data-tray="ways"] button {
     padding: 0 6px;
   }
@@ -613,6 +612,15 @@
   }
   .parts[data-math] .part {
     gap: 6px;
+  }
+}
+/* the title and its switch still share one line on a phone of 375 */
+@media (max-width: 380px) {
+  .head h4 {
+    font-size: 19px;
+  }
+  .tray[data-tray="ways"] button {
+    padding: 0 4px;
   }
 }
 @media (max-width: 700px) {
