@@ -19,7 +19,7 @@ import { payForSeat } from "@/app/(site)/reserve/actions";
 import { RESERVE } from "@/lib/marketing/reserve-copy";
 import { openPrograms } from "@/lib/reserve/programs";
 
-const NOW = new Date("2026-12-10T18:00:00Z"); // the March 2027 cohort is open
+const NOW = new Date("2026-12-10T18:00:00Z"); // the May 2027 cohort is open
 const open = {
   id: "11111111-1111-4111-8111-111111111111",
   who: "student" as const,
@@ -53,9 +53,9 @@ afterEach(() => {
 });
 
 describe("the SAT already saved on the account", () => {
-  it("the March 2027 SAT itself places the student in the March 2027 cohort: no date question", () => {
-    expect(openPrograms(NOW).map((p) => p.satDate)).toContain("2027-03-06");
-    expect(firstStep("2027-03-06")).toBe("pay");
+  it("the May 2027 SAT itself places the student in the May 2027 cohort: no date question", () => {
+    expect(openPrograms(NOW).map((p) => p.satDate)).toContain("2027-05-01");
+    expect(firstStep("2027-05-01")).toBe("pay");
   });
 
   it("a passed March 2026 SAT places no one: the date question is asked", () => {
@@ -69,16 +69,16 @@ describe("the SAT already saved on the account", () => {
 
 describe("the cohort above the ways to pay", () => {
   it("is named by its SAT and its start week, as on Pricing", () => {
-    // the March SAT's cohort starts in January, so "the March cohort" read as a March start
+    // the May SAT's cohort starts in March, so "the May cohort" would read as a May start
     const { container } = render(
       <ReserveForm
         programs={openPrograms(NOW)}
-        me={{ who: "student", firstName: "Maya", fullName: "Maya Doe", satDate: "2027-03-06" }}
+        me={{ who: "student", firstName: "Maya", fullName: "Maya Doe", satDate: "2027-05-01" }}
         open={open}
       />
     );
     expect(container.querySelector(".rs-chosen")?.textContent).toContain(
-      "The March 6 SAT. Classes start the week of January 4."
+      "The May 1 SAT. Classes start the week of March 1."
     );
   });
 });
@@ -90,7 +90,7 @@ describe("a save that never reaches the server", () => {
     render(
       <ReserveForm
         programs={openPrograms(NOW)}
-        me={{ who: "student", firstName: "Maya", fullName: "Maya Doe", satDate: "2027-03-06" }}
+        me={{ who: "student", firstName: "Maya", fullName: "Maya Doe", satDate: "2027-05-01" }}
         open={open}
       />
     );
@@ -118,10 +118,9 @@ describe("the choices from a keyboard", () => {
   it("walks the SATs with the arrows, and goes on only when one is confirmed", async () => {
     firstStep("");
     arrowTo(program()[0], program()[1]);
-    arrowTo(program()[1], program()[2]);
     await wait(350);
-    expect(program()[2].checked).toBe(true); // still the same question
-    fireEvent.submit(program()[2].form!); // Enter
+    expect(program()[1].checked).toBe(true); // still the same question
+    fireEvent.submit(program()[1].form!); // Enter
     expect(screen.getByRole("heading").textContent).toBe(RESERVE.pay.headline);
     expect(screen.getByText(/The June 5 SAT\. Classes start the week of April 5\./)).toBeTruthy();
   });
@@ -129,7 +128,7 @@ describe("the choices from a keyboard", () => {
   it("never opens the payment page from an arrow key", async () => {
     vi.mocked(payForSeat).mockClear();
     vi.mocked(payForSeat).mockResolvedValue({ ok: false, error: "server" });
-    firstStep("2027-03-06");
+    firstStep("2027-05-01");
     arrowTo(pay()[0], pay()[1]);
     await wait(300);
     expect(payForSeat).not.toHaveBeenCalled();

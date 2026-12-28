@@ -71,11 +71,12 @@ opening onto Karman's own valley, where the free practice test is.
   `notFound()`: it is on no list, and its address is not found. A country is held by naming every address it has
   there; its routes then answer `notFound()` by themselves, except under `next dev`, where a held country opens
   so that it can be looked at. A held state page opens only on the developer's own server too, `npm run dev:next`,
-  at its own address (`heldFromVisitors` in `routes.ts`). All were built on 2026-12-27 and the founder has not
-  seen any of them. **Held now:**
-  - five states: `/sat-scores/texas`, `/sat-scores/tennessee`, `/sat-scores/louisiana`, `/sat-scores/kentucky`
+  at its own address (`heldFromVisitors` in `routes.ts`). **Held now:**
+  - Georgia, `/sat-scores/georgia`, whose scene and page are being made again (founder, 2026-12-27);
+  - five states built by Claude Duet on 2026-12-27, which the founder has not seen: `/sat-scores/texas`, `/sat-scores/tennessee`, `/sat-scores/louisiana`, `/sat-scores/kentucky`
     and `/sat-scores/alabama`;
-  - Italy, Vietnam, the United Kingdom, Turkey, China and South Korea: `/sat-prep/italy`, `/sat-prep/italy/it`,
+  - six countries built the same day, not seen either: Italy, Vietnam, the United Kingdom, Turkey, China and
+    South Korea: `/sat-prep/italy`, `/sat-prep/italy/it`,
     `/sat-prep/vietnam`, `/sat-prep/vietnam/vi`, `/sat-prep/united-kingdom`, `/sat-prep/turkey`,
     `/sat-prep/turkey/tr`, `/sat-prep/china`, `/sat-prep/china/zh`, `/sat-prep/south-korea`,
     `/sat-prep/south-korea/ko`.

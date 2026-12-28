@@ -52,6 +52,8 @@ export const FOUNDER_PAGE = `${ROUTES.about}#who`;
  *  every address it has: the country's routes answer notFound() for them by themselves (countries/index.ts, and
  *  countries.test.ts checks). Every page here waits since 2026-12-27: the founder has not seen any of them. */
 export const HELD_PAGES: readonly string[] = [
+  // its scene and page are being made again (founder, 2026-12-27)
+  "/sat-scores/georgia",
   "/sat-scores/texas",
   "/sat-scores/tennessee",
   "/sat-scores/louisiana",

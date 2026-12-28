@@ -121,3 +121,9 @@ describe("what is said once an answer is sent", () => {
       expect(gradedNote(typed, "14/19", right)).toBeNull();
   });
 });
+
+it("says plainly that a fraction cannot stand over zero", () => {
+  expect(unreadyNote("1/0")).toBe("A fraction cannot have 0 on the bottom.");
+  expect(unreadyNote("1/")).toBe("This is not a number yet. Finish it, then submit.");
+  expect(unreadyNote("1/20")).toBeNull();
+});

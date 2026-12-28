@@ -21,12 +21,12 @@
 }
 .ks.pv.theming {
   transition:
-    --glow 1.6s linear,
-    --mist 1.3s ease,
-    --pv-paper 1.3s ease,
-    --pv-shade 1.3s ease,
-    --pv-edge 1.3s ease,
-    color 1.3s ease !important;
+    --glow 0.65s linear,
+    --mist 0.6s ease,
+    --pv-paper 0.6s ease,
+    --pv-shade 0.6s ease,
+    --pv-edge 0.6s ease,
+    color 0.6s ease !important;
 }
 
 .ks.pv {
