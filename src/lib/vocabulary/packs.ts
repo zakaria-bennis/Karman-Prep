@@ -57,3 +57,8 @@ const BY_ID = new Map(ALL.map((p) => [p.id, p]));
 
 export const deckPack = (id: string) => BY_ID.get(id);
 export const packsIn = (deck: DeckId) => ALL.filter((p) => p.deck === deck);
+
+/** In place of a pack's id: the cards that are back, from every set (returns.ts). */
+export const BACK_PACK = "back";
+/** Whether the study plan may name it: a pack, or the cards that are back. */
+export const isPackId = (id: string) => id === BACK_PACK || BY_ID.has(id);

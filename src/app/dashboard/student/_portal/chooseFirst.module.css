@@ -1,0 +1,116 @@
+/* Choose first (ChooseFirst.tsx): the card and what to choose from; the card's own faces are in
+   flashcards.module.css. */
+.ask {
+  display: grid;
+  grid-template-rows: minmax(200px, 1fr) auto;
+  gap: 16px;
+  min-height: 0;
+}
+
+.asked {
+  cursor: default;
+  animation: arrive 0.32s var(--out) both;
+}
+
+.asked[data-still] {
+  animation-name: fade;
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+.picks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  animation: fade 0.24s ease both;
+}
+
+.picks[data-n="3"],
+.picks[data-n="6"] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.pick {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 60px;
+  padding: 10px 16px;
+  border-radius: 16px;
+  background: var(--hover) !important;
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
+  font-size: 17px !important;
+  font-weight: 650 !important;
+  line-height: 1.25;
+  text-align: center;
+  text-wrap: balance;
+  transition:
+    background-color 0.2s var(--out),
+    opacity 0.2s var(--out);
+}
+
+.pick[data-is="right"] {
+  background: #1f7a58 !important;
+  color: #fff !important;
+}
+
+.pick[data-is="wrong"] {
+  background: #a5463f !important;
+  color: #fff !important;
+}
+
+.pick[data-is="off"] {
+  opacity: 0.5;
+}
+
+.pick svg {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.heard {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+@media (max-width: 520px) {
+  .picks[data-n="3"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .picks[data-n="6"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .pick {
+    min-height: 52px;
+    padding: 8px 10px;
+    font-size: 16px !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pick {
+    transition: none;
+  }
+}
