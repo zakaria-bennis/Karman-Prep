@@ -31,6 +31,7 @@ describe("the cookie card", () => {
     "/join/parent/abc",
     "/tutors/welcome",
     "/coming-soon",
+    "/dev/onboarding",
     "/dev/registration",
     "/onboarding",
     "/checkout/pay",

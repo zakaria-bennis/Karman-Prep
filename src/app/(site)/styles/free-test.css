@@ -61,7 +61,7 @@
    The whole card is its button's link */
 .ks .fpt .fpt-lede {
   max-width: 40em;
-  margin-top: calc(-0.5 * clamp(14px, 2.6svh, 28px));
+  margin-top: calc(-0.4 * clamp(14px, 3svh, 32px));
   font-size: clamp(17px, 1.45vw, 20px);
   font-weight: 500;
   line-height: 1.45;
@@ -125,9 +125,13 @@
   inset: 0;
   border-radius: 24px;
 }
+.ks.lit .ftc .btn .go {
+  color: inherit;
+}
 /* the second choice is quieter: the yellow button is the test itself */
-.ks.lit .fpt .btn.alt {
-  background: color-mix(in srgb, var(--ink) 11%, transparent);
+.ks.lit .ftc .btn[data-second],
+.ks.lit[data-mode="dark"] .ftc .btn[data-second] {
+  background: color-mix(in srgb, var(--ink) 13%, transparent);
   color: var(--ink);
   box-shadow: none;
 }
@@ -349,9 +353,15 @@
   }
 }
 @media (max-width: 640px) {
+  .ks .fpt-open {
+    gap: 16px;
+  }
+  .ks .fpt-open h1 {
+    font-size: 31px;
+  }
   .ks .ftc-two {
     grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
+    gap: 10px;
   }
   .ks .ftc {
     grid-template: 1fr / 112px minmax(0, 1fr);
@@ -360,7 +370,7 @@
   }
   .ks .ftc img {
     height: 100%;
-    min-height: 150px;
+    min-height: 132px;
   }
   .ks .ftc > div {
     padding: 8px 6px 6px 14px;
@@ -370,16 +380,30 @@
   }
   .ks .ftc p {
     font-size: 15px;
-    text-wrap: wrap;
+    text-wrap: balance;
   }
   .ks .ftc .fpt-go {
-    justify-content: start;
+    margin-top: 6px;
   }
   .ks.lit .ftc .btn {
+    justify-content: center;
     width: 100%;
-    min-height: 48px;
-    padding-inline: 14px;
+    min-height: 46px;
+    padding-inline: 10px;
     font-size: 16px;
+    white-space: nowrap;
+  }
+  .ks.lit .ftc .btn .go {
+    display: none;
+  }
+}
+/* the smallest phones: both tests still whole on the first screen (the questions answer the rest below) */
+@media (max-width: 640px) and (max-height: 600px) {
+  .ks .ftc p span {
+    display: none;
+  }
+  .ks .ftc img {
+    min-height: 112px;
   }
 }
 @media (max-width: 560px) {
