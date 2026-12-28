@@ -71,7 +71,14 @@ export class Ride {
     /* the picture for the page that carries on is taken while the compositor moves this one */
     this.look();
     await this.walk.land(above.hand());
-    return this.look();
+    const hall = this.look();
+    /* a drawing on the graphics card is gone the moment this page is left, and its place showed white before the museum was
+       painted: the browser holds a plain picture of the same hall */
+    const still = new Image();
+    still.src = hall;
+    await still.decode().catch(() => {});
+    this.box.append(still);
+    return hall;
   }
 
   dispose() {
