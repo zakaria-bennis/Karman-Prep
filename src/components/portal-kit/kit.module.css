@@ -42,6 +42,15 @@
   min-height: 28px;
 }
 
+/* why its button did not work goes on a line of its own, so the title and the button keep their places */
+.panelHead:has(> [role="alert"]) {
+  flex-wrap: wrap;
+}
+
+.panelHead > [role="alert"] {
+  flex: 1 0 100%;
+}
+
 .panelHead h2 {
   margin: 0;
   font-size: 20px;
@@ -192,6 +201,8 @@
 }
 
 .ring > svg {
+  /* the arc's glow reaches past the drawing: clipped, it showed the drawing's square corners */
+  overflow: visible;
   position: absolute;
   inset: 0;
   width: 100%;

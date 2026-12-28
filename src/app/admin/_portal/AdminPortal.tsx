@@ -9,11 +9,20 @@ import { useHoverRail } from "@/components/portal-kit/useHoverRail";
 import { AnimatePresence, animate, motion, useMotionValue, useTransform } from "framer-motion";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 import "@/components/portal/portal.css";
 import "@/components/portal/portal-lit.css";
 import PortalPlace from "@/components/portal/PortalPlace";
 import { portalFontVars } from "@/components/portal/fonts";
+import { SkySwitch } from "@/components/shared/SkySwitch";
 import shell from "@/app/dashboard/student/_portal/shell.module.css";
 import { OPEN, POP, SLIDE, STILL } from "@/app/dashboard/student/_portal/shellMotion";
 import { useKeptMode, useRailNow } from "@/app/dashboard/student/_portal/useShellEffects";
@@ -117,7 +126,12 @@ export default function AdminPortal({
     [rail, cellW, still, x, y, w]
   );
   useLayoutEffect(() => {
-    if (railNow !== null) send(at); // never slid from the rail's place to the bar's
+    if (railNow === null) return;
+    const put = () => send(at); // never slid from the rail's place to the bar's
+    put();
+    // a shorter or taller window moves the rail's rows
+    window.addEventListener("resize", put);
+    return () => window.removeEventListener("resize", put);
   }, [at, send, railNow]);
 
   /* Cmd K (or Ctrl K) opens the command bar from anywhere; Escape closes what is open */
@@ -166,7 +180,8 @@ export default function AdminPortal({
       {/* no EarlyTaps here: the menu is links, and most of the rest approves, sends or refunds at once */}
       <PortalPlace />
       <motion.nav
-        className={shell.nav}
+        className={`${shell.nav} ${fr.rail}`}
+        style={{ "--rows": ADMIN_MENU.length } as CSSProperties}
         aria-label="Admin"
         {...hoverRail.navProps}
         transition={still ? STILL : OPEN}
@@ -380,13 +395,9 @@ export default function AdminPortal({
 
 function Modes({ dark, choose }: { dark: boolean; choose: (dark: boolean) => void }) {
   return (
-    <div className={shell.look} role="group" aria-label="Day or night">
-      <button type="button" aria-pressed={!dark} onClick={() => choose(false)}>
-        Day
-      </button>
-      <button type="button" aria-pressed={dark} onClick={() => choose(true)}>
-        Night
-      </button>
+    <div className={shell.look}>
+      <span aria-hidden="true">{dark ? "Dark" : "Light"}</span>
+      <SkySwitch dark={dark} onDark={choose} />
     </div>
   );
 }

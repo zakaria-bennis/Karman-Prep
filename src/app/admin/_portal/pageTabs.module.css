@@ -26,3 +26,11 @@
     padding: 0 10px;
   }
 }
+
+/* Money's five all fit across a phone, none cut at the edge */
+@media (max-width: 420px) {
+  .tabs a {
+    padding: 0 7px;
+    font-size: 15px;
+  }
+}

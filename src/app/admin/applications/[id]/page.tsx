@@ -20,7 +20,7 @@ export default async function ApplicationPage({ params }: { params: Promise<{ id
   const [video, resume] = await Promise.all([fileLink(id, "video"), fileLink(id, "resume")]);
   return (
     <div className={ui.stack}>
-      <Pane title={a.name} more={["/admin/applications", "All applications"]}>
+      <Pane title={a.name}>
         <Facts
           items={[
             { label: "Now", value: a.occupation ?? "Not answered" },

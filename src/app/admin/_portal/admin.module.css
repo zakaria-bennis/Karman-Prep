@@ -417,7 +417,7 @@ button.row {
   gap: 6px;
 }
 
-/* ---- buttons: the kit's shape (44 tall, corner 22, 16/600). One main action a screen, the rest
+/* ---- buttons: the kit's shape (44 tall, corner 12, 16/600). One main action a screen, the rest
    quiet. The class is doubled because the shell resets every button inside it. ---- */
 .btn.btn {
   display: inline-flex;
@@ -427,7 +427,7 @@ button.row {
   min-height: 44px;
   padding: 0 20px;
   border: 0;
-  border-radius: 22px;
+  border-radius: 12px;
   background: transparent;
   box-shadow: inset 0 0 0 1px var(--lens-edge);
   color: var(--ink);
@@ -499,6 +499,9 @@ button.row {
 .seg {
   display: flex;
   flex-wrap: wrap;
+  /* the strip ends with its last choice, never as an empty bar across the page */
+  width: fit-content;
+  max-width: 100%;
   gap: 4px;
   padding: 4px;
   border-radius: 14px;
@@ -625,6 +628,22 @@ button.row {
 .input::placeholder,
 .textarea::placeholder {
   color: var(--soft);
+}
+
+/* the arrow is drawn here, with its own room at the end: the browser's lay over a long name */
+.select.select {
+  padding-right: 36px;
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231d1a17' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6.500 9.500l5.500 5.500l5.500 -5.500'/%3E%3C/svg%3E");
+  background-position: right 10px center;
+  background-repeat: no-repeat;
+  background-size: 20px;
+  text-overflow: ellipsis;
+}
+
+:global([data-kp-mode="dark"]) .select.select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fffdf8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6.500 9.500l5.500 5.500l5.500 -5.500'/%3E%3C/svg%3E");
 }
 
 .select option {

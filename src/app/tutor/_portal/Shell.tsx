@@ -328,7 +328,7 @@ function Shell({ data }: { data: TutorData }) {
                     >
                       {item === "account" ? (
                         <span className={styles.mine}>
-                          <Initial name={data.first} />
+                          <Initial name={data.name} />
                         </span>
                       ) : (
                         <Mark name={item} />
@@ -359,7 +359,7 @@ function Shell({ data }: { data: TutorData }) {
         >
           <span className={styles.face} aria-hidden="true">
             <b>
-              <Initial name={data.first} />
+              <Initial name={data.name} />
             </b>
           </span>
           <span className={styles.word}>

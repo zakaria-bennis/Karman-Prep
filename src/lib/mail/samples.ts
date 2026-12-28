@@ -79,7 +79,13 @@ const rows: Row[] = [
     "first-class",
     "Two days before their first class",
     "mail/runs/student.ts",
-    student.firstClass({ first: "Maya", tutor: "Theo", session: at, size: 6, url: URL }),
+    student.firstClass({
+      first: "Maya",
+      tutor: "Theo",
+      session: { ...at, day: "Monday, March 1" },
+      size: 6,
+      url: URL,
+    }),
   ],
   [
     "student",
