@@ -158,7 +158,7 @@ export function YourWork({ work, explained }: { work: WorkCheck; explained: bool
         setAdding(false);
       }}
     >
-      <div className={panel.row}>
+      <div className={`${panel.row} ${styles.head}`}>
         <h5>Your work</h5>
         <div className={styles.buttons}>
           {button}
@@ -178,12 +178,13 @@ export function YourWork({ work, explained }: { work: WorkCheck; explained: bool
         }}
       />
       {adding && <AddPhoto photo={work.photo} busy={busy} onTaken={() => setAdding(false)} />}
-      <div role="status">
-        {said && <p className={styles.said}>{said}</p>}
+      <div role="status" className={styles.told}>
+        {said && <p>{said}</p>}
         {state === "away" && <p>{PHOTO_WORDS.away}</p>}
         {state === "failed" && <p>Your work couldn&apos;t be checked. Please try again.</p>}
         {done?.urgent && <p>{done.urgent}</p>}
-        {done?.unread && <p>{UNREAD[done.unread]}</p>}
+        {/* one line of trouble at a time: the newest try's */}
+        {done?.unread && state !== "away" && state !== "failed" && <p>{UNREAD[done.unread]}</p>}
         {whole && (
           <p>
             <MathText text={whole} />

@@ -173,6 +173,14 @@ describe("Your work", () => {
     expect(screen.getByRole("button", { name: "Check my work" })).toBeTruthy();
   });
 
+  it("tells one trouble at a time, the newest", () => {
+    show({ state: "away", done: done([], { unread: "away" }) });
+    expect(screen.getAllByText(/Try again later/)).toHaveLength(1);
+    cleanup();
+    show({ state: "failed", done: done([], { unread: "error" }) });
+    expect(screen.queryByText(/couldn't read your writing/)).not.toBeInTheDocument();
+  });
+
   it("the wrong point on a graph; a day used up; danger before anything else", () => {
     const read = "the x-coordinate of the vertex";
     const asked = "the y-coordinate of the vertex";
