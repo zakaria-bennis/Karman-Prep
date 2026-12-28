@@ -143,22 +143,27 @@ export default function AssignSheet({
       }
     );
 
-  const skillRow = (id: string, name: string, small?: string) => (
-    <li key={id}>
-      <button
-        type="button"
-        className={a.skill}
-        aria-pressed={skill === id}
-        onClick={() => setSkill(id)}
-      >
-        <CardMark level={levelOf(everyone, places.get(id) ?? 0)} size={26} />
-        <span>
-          {name}
-          {small && <small>{small}</small>}
-        </span>
-      </button>
-    </li>
-  );
+  // The class's card stands at the row's end, and only once it is earned: an empty card in front of
+  // the name read as a checkbox left unticked, on the chosen row too.
+  const skillRow = (id: string, name: string, small?: string) => {
+    const level = levelOf(everyone, places.get(id) ?? 0);
+    return (
+      <li key={id}>
+        <button
+          type="button"
+          className={a.skill}
+          aria-pressed={skill === id}
+          onClick={() => setSkill(id)}
+        >
+          <span>
+            {name}
+            {small && <small>{small}</small>}
+          </span>
+          {level > 0 && <CardMark level={level} size={26} />}
+        </button>
+      </li>
+    );
+  };
 
   return (
     <Sheet open={open} onClose={onClose} title="Assign" wide>
