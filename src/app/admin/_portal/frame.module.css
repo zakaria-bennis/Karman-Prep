@@ -34,9 +34,10 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  height: 44px;
-  padding: 0 16px;
-  border-radius: 22px;
+  position: relative;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 11px;
   background: var(--glass);
   -webkit-backdrop-filter: var(--frost);
   backdrop-filter: var(--frost);
@@ -46,6 +47,12 @@
   font-size: 15px;
   font-weight: 600;
   transition: transform 0.3s var(--out);
+}
+
+.find::after {
+  content: "";
+  position: absolute;
+  inset: -5px 0;
 }
 
 .find:active {

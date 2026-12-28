@@ -690,22 +690,19 @@
   zoom: var(--text-k, 1);
 }
 
+/* a page with nothing above it: its name alone, on the same glass as the bar (portal-kit/pageBar.module.css) */
 .title {
-  margin: 0;
-  padding: 0 4px;
   justify-self: start;
-  padding: 10px 16px;
-  border-radius: 14px;
+  max-width: 100%;
+  margin: 0;
+  padding: 0 14px;
+  border-radius: 11px;
   background: var(--glass);
   -webkit-backdrop-filter: var(--frost);
   backdrop-filter: var(--frost);
-  box-shadow:
-    var(--lift),
-    inset 0 0 0 1px var(--glass-edge);
+  box-shadow: inset 0 0 0 1px var(--glass-edge);
   color: var(--ink);
-  /* plain and readable on any sky (founder, 2026-11-19: no white serif titles on the landscape) */
-  font: 700 20px/1.2 var(--font-sans);
-  animation: arrive 0.28s var(--out) both;
+  font: 650 16px/34px var(--font-sans);
 }
 
 /* a way onward beside the page's name (Progress to the Mistake Log): a small piece of glass */
@@ -713,17 +710,22 @@
   display: flex;
   align-items: center;
   gap: 4px;
+  position: relative;
   justify-self: start;
-  height: 44px;
-  padding: 0 16px 0 8px;
-  border-radius: 22px;
+  height: 34px;
+  padding: 0 14px 0 8px;
+  border-radius: 11px;
   background: var(--glass);
   -webkit-backdrop-filter: var(--frost);
   backdrop-filter: var(--frost);
-  box-shadow:
-    var(--lift),
-    inset 0 0 0 1px var(--glass-edge);
+  box-shadow: inset 0 0 0 1px var(--glass-edge);
   transition: transform 0.2s var(--out);
+}
+
+.forth::after {
+  content: "";
+  position: absolute;
+  inset: -5px 0;
 }
 
 .shell .forth {
@@ -794,13 +796,6 @@
 @media (hover: hover) and (pointer: fine) {
   .forth:hover svg {
     transform: translateX(3px);
-  }
-}
-
-@keyframes arrive {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
   }
 }
 
@@ -1107,10 +1102,6 @@
     padding: 0 16px 16px calc(12px + 72px + 16px);
   }
 
-  .title {
-    font-size: 30px;
-  }
-
   .shell[data-mode="dark"] .nav:not([data-open]) {
     --glass: rgb(14 16 34 / 0.54);
     --frost: blur(calc(22px * var(--frost-k))) saturate(1.5) brightness(0.9);
@@ -1180,7 +1171,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .nav,
-  .title,
   .badge {
     animation: none;
   }
