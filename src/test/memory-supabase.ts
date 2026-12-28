@@ -560,6 +560,7 @@ export function memorySupabase(tables: Tables, options: MemoryOptions = {}) {
       },
       /** Only for the types. */
       overrideTypes: () => chain,
+      abortSignal: () => chain,
       single() {
         single = "one";
         return chain;
