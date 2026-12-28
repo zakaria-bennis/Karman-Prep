@@ -7,6 +7,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { CalendarData } from "@/components/student-portal/calendar/load";
+import type { Teacher, Workshop } from "@/lib/student/calendar";
 import type { StudentContext } from "@/lib/student/context";
 import { loadStudentHomework, type StudentHomeworkItem } from "@/lib/student/homework";
 import { dayKey } from "@/lib/student/streak";
@@ -249,24 +250,13 @@ export function homeworkOf(
   };
 }
 
-/** A workshop from the calendar, as the Library shows it: its side, its day, and whether it covers a
- *  skill the student is still working on. */
+/** A workshop, as Today and the Library show it: its sides, and whether it covers a skill the student is
+ *  still working on. `zone` is the account's time zone, null when it has none. */
 export function workshopOf(
-  e: {
-    id: string;
-    kind: "workshop" | "office_hours";
-    title: string;
-    start: string;
-    end: string;
-    saved: boolean;
-    joinUrl: string | null;
-  },
+  e: Workshop,
   working: readonly string[],
-  timeZone: string
+  zone: string | null
 ): RealWorkshop {
-  const at = new Date(e.start);
-  const part = (o: Intl.DateTimeFormatOptions) =>
-    new Intl.DateTimeFormat("en-US", { ...o, timeZone }).format(at);
   const kind = kindOf({ title: e.title, href: null });
   const words = e.title.toLowerCase();
   return {
@@ -278,12 +268,10 @@ export function workshopOf(
           ? ["Reading and Writing"]
           : ["Reading and Writing", "Math"],
     topic: e.title,
-    day: part({ weekday: "short" }),
-    date: Number(part({ day: "numeric" })),
-    time: part({ hour: "numeric", minute: "2-digit" }),
+    teacher: e.teacher,
+    zone,
     fits: working.some((n) => words.includes(n.toLowerCase())),
     saved: e.saved,
-    kind: e.kind,
     start: e.start,
     end: e.end,
     // only a secure link is ever offered to join
@@ -295,13 +283,11 @@ export type RealWorkshop = {
   id: string;
   sections: ("Reading and Writing" | "Math")[];
   topic: string;
-  day: string;
-  date: number;
-  time: string;
+  teacher: Teacher | null;
+  /** The student's time zone; null when the account has none, and the screen asks the device. */
+  zone: string | null;
   fits: boolean;
   saved: boolean;
-  /** Office hours are open to Pro, Cohort and Private, with no spot to save. */
-  kind: "workshop" | "office_hours";
   start: string;
   end: string;
   /** Opens to join from half an hour before until it ends (joinOpen). */

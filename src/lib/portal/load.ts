@@ -600,9 +600,9 @@ export async function loadPortalData(
             return { sittings: [], failed: true };
           });
   const working = NAMES.filter((n) => skills[n].tried && skills[n].level <= 2);
-  const workshops = (calendar?.events ?? [])
-    // workshops, and the office hours those plans may drop in on
-    .map((e) => workshopOf(e, working, calendar?.timeZone ?? "America/Chicago"));
+  const workshops = (calendar?.workshops ?? []).map((w) =>
+    workshopOf(w, working, calendar?.zoneKnown ? calendar.timeZone : null)
+  );
 
   return {
     viewer: ctx.clerkId,

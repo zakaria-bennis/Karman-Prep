@@ -7,16 +7,19 @@ import { claimOnce, releaseClaim } from "@/lib/billing/alerts";
 import { sendMail } from "@/lib/mail/send";
 import { workshopOff } from "@/lib/mail/student";
 import { appUrl } from "@/lib/reserve/notify";
+import { safeTimeZone } from "@/lib/student/calendar";
 
-const dayOf = (iso: string) =>
+/** Its day where the student is. */
+const dayOf = (iso: string, zone: string | null) =>
   new Date(iso).toLocaleDateString("en-US", {
-    timeZone: "America/Chicago",
+    timeZone: safeTimeZone(zone),
     weekday: "long",
     month: "long",
     day: "numeric",
   });
 
 const SOURCE = "workshop-email";
+type User = { id: string; email: string | null; time_zone: string | null };
 type Event = { title: string; starts_at: string; cancelled_at: string | null };
 
 export async function tellCalledOff(eventId: string): Promise<number> {
@@ -32,6 +35,7 @@ export async function tellCalledOff(eventId: string): Promise<number> {
       db
         .from("live_events")
         .select("starts_at")
+        .eq("kind", "workshop")
         .is("cancelled_at", null)
         .neq("id", eventId)
         .gt("starts_at", new Date().toISOString())
@@ -49,19 +53,19 @@ export async function tellCalledOff(eventId: string): Promise<number> {
     for (let i = 0; i < ids.length; i += 200) {
       const { data, error } = await db
         .from("users")
-        .select("id, email")
+        .select("id, email, time_zone")
         .in("id", ids.slice(i, i + 200));
       if (error) throw new Error(error.message);
-      for (const u of (data ?? []) as { id: string; email: string | null }[]) {
+      for (const u of (data ?? []) as User[]) {
         if (!u.email) continue;
         // the moment it was called off is in the key: called off, put back and off again, they hear again
         const key = `workshop-off:${eventId}:${e.cancelled_at}:${u.id}`;
         if (!(await claimOnce(key, "workshop-off", undefined, SOURCE))) continue;
         const mail = workshopOff({
           title: e.title,
-          day: dayOf(e.starts_at),
-          next: after ? dayOf(after) : null,
-          url: `${appUrl()}/dashboard/student?page=schedule`,
+          day: dayOf(e.starts_at, u.time_zone),
+          next: after ? dayOf(after, u.time_zone) : null,
+          url: `${appUrl()}/dashboard/student?page=library`,
         });
         const ok = await sendMail(u.email, mail, { once: key }).catch((err) => {
           console.error("[workshops] a called-off email was not sent", err);
