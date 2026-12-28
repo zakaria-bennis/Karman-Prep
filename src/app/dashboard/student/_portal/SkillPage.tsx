@@ -97,22 +97,27 @@ function useSkillFacts(name: string) {
   if (!real)
     return {
       waiting: false,
+      failed: false,
       last: LAST,
       lastWhen: LAST_WHEN,
       due: DUE as string | null,
       ...reviewOf({ left: TO_REVIEW, fixed: 0 }),
     };
-  const sittings = soon ?? [];
+  const failed = soon === "failed";
+  const sittings = failed ? [] : (soon ?? []);
   const mine = sittings.find((s) => s.mode === "skill" && s.asked.some((q) => q.skill === name));
   const work = real.homework?.work.find(
     (w) => w.state !== "done" && w.from >= 0 && w.name.includes(name)
   );
   return {
     waiting: soon === null,
+    failed,
     last: (mine?.asked ?? []).filter((q) => q.skill === name).map((q) => (q.right ? 1 : 0)),
     lastWhen: mine ? daysAgo(real.student.days - mine.day) : "",
     due: work ? dueWord(work.from, today) : null,
     ...reviewOf(stillMissed(sittings, name)),
+    // not read is not none: the set itself is asked for again at the press
+    ...(failed ? { toReview: null, reviewSays: "Didn't load" } : {}),
   };
 }
 /** How many mistakes are left to put right, and how the button says it. */
@@ -145,6 +150,7 @@ export default function SkillPage({
   const real = data !== null;
   const {
     waiting,
+    failed,
     last: LAST,
     lastWhen: LAST_WHEN,
     due: DUE,
@@ -258,6 +264,8 @@ export default function SkillPage({
               <b aria-busy="true">
                 <i className={skeleton.bar} style={{ width: 96, height: 16 }} />
               </b>
+            ) : failed ? (
+              <b>Didn&rsquo;t load</b>
             ) : LAST.length === 0 ? (
               <b>None yet</b>
             ) : (

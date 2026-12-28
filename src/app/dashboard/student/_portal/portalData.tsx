@@ -67,8 +67,9 @@ export function useStudentWithSittings(student: Student): Student {
 
 /** The same sittings without waiting, for a screen with no fallback of its own (a skill's page, the
  *  question picker in Messages): null until they are in, so the screen says it is loading and never
- *  "none yet", then all of them. Undefined on the design page. */
-export function useSittingsSoon(): SittingsRead["sittings"] | null | undefined {
+ *  "none yet", then all of them. "failed" when they could not be read: the screen says that, never "none"
+ *  either. Undefined on the design page. */
+export function useSittingsSoon(): SittingsRead["sittings"] | "failed" | null | undefined {
   const data = useContext(Ctx);
   const later = data?.sittingsLater;
   const [got, setGot] = useState<{ from: Promise<SittingsRead>; read: SittingsRead } | null>(null);
@@ -79,7 +80,7 @@ export function useSittingsSoon(): SittingsRead["sittings"] | null | undefined {
       (read) => {
         if (on) setGot({ from: later, read });
       },
-      // the page was cut off before they came: none, rather than waiting for good
+      // the page was cut off before they came: told, rather than waiting for good
       () => {
         if (on) setGot({ from: later, read: { sittings: [], failed: true } });
       }
@@ -91,7 +92,8 @@ export function useSittingsSoon(): SittingsRead["sittings"] | null | undefined {
   if (!data) return undefined;
   if (data.student.sittings) return data.student.sittings;
   if (!later) return undefined;
-  return got?.from === later ? got.read.sittings : null;
+  if (got?.from !== later) return null;
+  return got.read.failed ? "failed" : got.read.sittings;
 }
 
 /** Today, from midnight: the signed-in student's day as the server read it for this request (Central),
