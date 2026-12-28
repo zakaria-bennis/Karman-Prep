@@ -10,7 +10,6 @@ import { z } from "zod";
 import { AdminRequiredError, requireAdmin, type AdminUser } from "@/lib/auth/admin-guard";
 import { SETTLED, logAdmin, unsettle } from "@/lib/admin/portal/activity";
 import { adminClaims } from "@/lib/pro-guarantee/store";
-import { refundForAdmin, type RefundForAdmin } from "@/lib/pro-guarantee/pay";
 import { actionReviewReport } from "@/lib/score-reports/actions";
 import { failedFor, saidFor } from "@/lib/score-reports/review-words";
 import { decideAnswer } from "./ai/actions";
@@ -162,12 +161,9 @@ export async function unsettleNeed(raw: unknown): Promise<SettleResult> {
 export interface ProClaimToDecide {
   id: string;
   who: string;
-  remedy: "refund" | "pro-months";
-  /** What Stripe says a refund sends back; null when it is entered by hand. */
-  auto: RefundForAdmin | null;
 }
 
-/** A guarantee claim with its refund read from Stripe, asked for only when he opens the row. */
+/** A guarantee claim that still waits, asked for only when he opens the row. */
 export async function proClaimToDecide(raw: unknown): Promise<ProClaimToDecide | null> {
   const v = z.object({ claimId: uuid }).safeParse(raw);
   if (!v.success) return null;
@@ -178,8 +174,6 @@ export async function proClaimToDecide(raw: unknown): Promise<ProClaimToDecide |
     return {
       id: claim.id,
       who: claim.studentName ?? claim.email ?? "this student",
-      remedy: claim.remedy,
-      auto: claim.remedy === "refund" ? await refundForAdmin(claim) : null,
     };
   } catch (err) {
     if (!(err instanceof AdminRequiredError)) console.error("[admin] claim:", err);

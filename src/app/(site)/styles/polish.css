@@ -42,9 +42,6 @@
   --ink: var(--cream-night);
   --solid: var(--cream-night);
 }
-.ks.lit[data-mode="dark"] .ways {
-  --i: var(--cream-night);
-}
 .ks.lit[data-mode="dark"] .chat-a {
   color: var(--cream-night);
 }

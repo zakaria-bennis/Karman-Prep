@@ -109,12 +109,12 @@ export default function Lanterns({ schools }: { schools: School[] }) {
 
     const paint = () => {
       for (const b of bodies) {
-        if (b.out) {
-          b.el.style.opacity = "0";
-          continue;
-        }
-        const fade = Math.min(1, (H - b.y) / EDGE, (b.y + b.h * 0.6) / EDGE);
+        const fade = b.out ? 0 : Math.min(1, (H - b.y) / EDGE, (b.y + b.h * 0.6) / EDGE);
         b.el.style.opacity = Math.max(0, fade).toFixed(3);
+        /* one that can't be seen can't be touched either: a lantern waiting its turn rests above the list,
+           right over the link to the colleges, and used to take its clicks (founder, 2026-12-27) */
+        b.el.style.visibility = fade > 0.15 ? "visible" : "hidden";
+        if (b.out) continue;
         b.el.style.transform = `translate3d(${b.x.toFixed(1)}px, ${b.y.toFixed(1)}px, 0)`;
       }
     };

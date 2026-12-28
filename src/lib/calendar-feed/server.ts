@@ -10,7 +10,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
-import { resolveCalendarTimeZone } from "@/lib/learn/week-calendar";
+import { resolveCalendarTimeZone } from "@/lib/learn/zone-day";
 import { buildIcsCalendar } from "./ics";
 import {
   sortFeedEvents,

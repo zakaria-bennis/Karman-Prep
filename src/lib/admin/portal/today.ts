@@ -61,6 +61,7 @@ export async function loadNextUp(now = Date.now()): Promise<NextUp[]> {
       db
         .from("live_events")
         .select("title, starts_at")
+        .eq("kind", "workshop")
         .is("cancelled_at", null)
         .gte("starts_at", from)
         .order("starts_at")

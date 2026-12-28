@@ -23,6 +23,7 @@ export function StageFrame({
   title,
   children,
   side,
+  over,
 }: {
   /** The way out, at the top left, named for where it goes ("Library"). */
   back: { href: string; label: string };
@@ -31,6 +32,8 @@ export function StageFrame({
   children: ReactNode;
   /** A second column: beside the first on a wide screen, under it on a phone or a tablet. */
   side?: ReactNode;
+  /** A question asked over the whole screen (LeaveDialog.tsx). */
+  over?: ReactNode;
 }) {
   // Settings, Reduce motion marks the root as the portal does, so the frame's own movement and
   // the old parts' count-ups hold still on a page opened straight from a link
@@ -55,6 +58,7 @@ export function StageFrame({
         <div className={f.column}>{children}</div>
         {side && <div className={f.column}>{side}</div>}
       </div>
+      {over}
     </div>
   );
 }

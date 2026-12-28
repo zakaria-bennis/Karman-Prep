@@ -1,10 +1,11 @@
 /* The last step of the seat's questions (RegistrationFlight.tsx): the way in (the score report or the
    placement exam, EntryStep) and the cards that follow it. The frame and its colour tokens are
    intake.css's. */
-.ks .ob[data-entry] {
-  align-content: start;
-  padding-top: 76px;
-  padding-bottom: 60px;
+.ks .ob[data-entry]::before {
+  flex: 0 0 76px;
+}
+.ks .ob[data-entry]::after {
+  min-height: 60px;
 }
 .ks .ob-cards {
   display: grid;

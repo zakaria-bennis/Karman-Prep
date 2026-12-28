@@ -30,6 +30,11 @@
     align-content: stretch;
   }
 
+  /* the numbers alone fill the column: a second, empty row would end them one gap above the panel beside */
+  .beside:has(> :only-child) {
+    grid-template-rows: 1fr;
+  }
+
   .beside:has(> .tutor:last-child:not(:first-child)) {
     grid-template-rows: auto 1fr;
   }

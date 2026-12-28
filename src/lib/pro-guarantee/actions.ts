@@ -1,8 +1,8 @@
 "use server";
 
 /*
- * The Pro guarantee's two acts: a student sends their claim (the final score report they uploaded,
- * and money back or more months), and an admin pays or refuses it with the reason recorded. The
+ * The Pro guarantee's two acts: a student sends their claim (the final score report they uploaded),
+ * and an admin approves or refuses it with the reason recorded. The
  * upload itself is the score report route (/api/score-report), shared with the Cohort and Private.
  */
 import { revalidatePath } from "next/cache";

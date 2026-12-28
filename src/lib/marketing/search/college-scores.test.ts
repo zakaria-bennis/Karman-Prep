@@ -101,8 +101,6 @@ describe("the college scores page", () => {
     expect(searchNote("Williams", "")).toMatch(/fewer than 4,000 students/);
     expect(searchNote("harvard", "TX")).toMatch(/No match in TX/);
     expect(searchNote("hogwarts", "")).toBe(COLLEGE_SCORES.none);
-    // the answer it points to is on the page
-    expect(COLLEGE_SCORES.none).toContain(COLLEGE_SCORES.read.items[2][0]);
     for (const typed of ["", "u", "UW Madison"]) expect(searchNote(typed, "")).toBeNull();
     for (const { name, typed } of ABSENT)
       for (const t of typed) expect(searchNote(t, ""), t).toMatch(new RegExp(`^${name}`));
@@ -112,6 +110,6 @@ describe("the college scores page", () => {
   });
 
   it("says plainly that an average is not a cutoff", () => {
-    expect(COLLEGE_SCORES.read.items[0][1]).toMatch(/isn't a cutoff/);
+    expect(COLLEGE_SCORES.source[0]).toMatch(/averages of admitted students, not cutoffs/);
   });
 });

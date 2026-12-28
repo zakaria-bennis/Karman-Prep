@@ -30,7 +30,6 @@ import {
   type Decision,
   type ProClaim,
   type ProStart,
-  type Remedy,
   type Standing,
 } from "./rules";
 
@@ -95,24 +94,22 @@ export async function hasProStart(clerkId: string): Promise<boolean> {
 interface ClaimRow {
   id: string;
   status: ProClaim["status"];
-  remedy: Remedy;
   final_score: number;
   created_at: string;
   decided_at: string | null;
   reason: string | null;
-  amount_cents: number | null;
 }
-const CLAIM_COLUMNS =
-  "id, status, remedy, final_score, created_at, decided_at, reason, amount_cents";
+const CLAIM_COLUMNS = "id, status, final_score, created_at, decided_at, reason";
+/** What every claim gives, as the table stores it: free Pro. The column also allows "refund", from when
+ *  a family could choose their money back (until 2026-12-27); nothing writes that any more. */
+const REMEDY = "pro-months";
 const claimFrom = (r: ClaimRow): ProClaim => ({
   id: r.id,
   status: r.status,
-  remedy: r.remedy,
   finalScore: r.final_score,
   sentAt: r.created_at,
   decidedAt: r.decided_at,
   reason: r.reason,
-  amount: r.amount_cents === null ? null : r.amount_cents / 100,
 });
 
 /** The student's claim that stands (waiting or paid), else their latest refused one. Throws as well. */
@@ -407,7 +404,7 @@ export type SendClaimResult = { ok: true } | { ok: false; why: ClaimRefusal | "r
 /** The student's claim: saved only when the rules say it is owed. */
 export async function sendClaim(
   clerkId: string,
-  input: { reportId: string; remedy: Remedy },
+  input: { reportId: string },
   now: Date = new Date()
 ): Promise<SendClaimResult> {
   const view = await loadProGuarantee(clerkId, now);
@@ -440,7 +437,7 @@ export async function sendClaim(
       student_clerk_id: clerkId,
       final_report_id: report.id,
       final_score: shown(report).total,
-      remedy: input.remedy,
+      remedy: REMEDY,
       standing: { ...standing, claim: undefined, gained: verdict.gained },
     });
   if (error) return { ok: false, why: error.code === "23505" ? "claimed" : "save" };
@@ -515,10 +512,8 @@ export async function adminClaims(): Promise<ClaimForAdmin[]> {
 }
 
 /**
- * An admin pays or refuses a waiting claim; the reason is recorded. Paying "more months of Pro"
- * grants them here, from today. Paying a refund sends the money back through Stripe (pay.ts): what
- * Stripe says was paid for Pro in the 90 days, and only the figure the admin confirmed. Only when Stripe has nothing to read
- * does the admin enter the amount and the refund made by hand.
+ * An admin approves or refuses a waiting claim; the reason is recorded. Approving grants the free Pro
+ * here, from today. No money moves.
  */
 export async function decideClaim(
   d: Decision,
@@ -527,60 +522,16 @@ export async function decideClaim(
 ): Promise<{ ok: boolean; error?: string }> {
   const { data } = await db()
     .from("pro_guarantee_claims")
-    .select("id, status, remedy, student_clerk_id, pro_guarantees ( start_day )")
+    .select("id, status, student_clerk_id")
     .eq("id", d.id)
     .maybeSingle();
   const claim = data as unknown as {
     id: string;
     status: string;
-    remedy: Remedy;
     student_clerk_id: string;
-    pro_guarantees: { start_day: string } | null;
   } | null;
   if (!claim) return { ok: false, error: "That claim was not found." };
   if (claim.status !== "submitted") return { ok: false, error: "That claim is already decided." };
-  let refund: { cents: number; reference: string } | null = null;
-  if (d.decision === "paid" && claim.remedy === "refund") {
-    if (d.amount !== undefined && d.reference) {
-      refund = { cents: Math.round(d.amount * 100), reference: d.reference };
-    } else {
-      // Stripe first, the save second: a failed save is pressed again and finds the same refunds
-      try {
-        // loaded here: Stripe's client is not needed to read a standing
-        const { refundClaim } = await import("./pay");
-        if (d.confirmed === undefined) return { ok: false, error: "Confirm the amount first." };
-        const sent = await refundClaim(
-          {
-            id: claim.id,
-            studentClerkId: claim.student_clerk_id,
-            startDay: claim.pro_guarantees?.start_day ?? "",
-          },
-          Math.round(d.confirmed * 100)
-        );
-        if (sent === "changed")
-          return {
-            ok: false,
-            error: "Stripe now shows a different amount. Nothing was sent. Reload and look again.",
-          };
-        refund = sent;
-      } catch (e) {
-        console.error(
-          "[pro-guarantee] refund failed:",
-          e instanceof Error ? e.message : e,
-          (e as { detail?: unknown }).detail ?? ""
-        );
-        return {
-          ok: false,
-          error: "Stripe did not make the refund. Nothing was changed. Try again.",
-        };
-      }
-      if (!refund)
-        return {
-          ok: false,
-          error: "Stripe shows no Pro payment to refund. Refund by hand, then enter the amount.",
-        };
-    }
-  }
   const { data: saved, error } = await db()
     .from("pro_guarantee_claims")
     .update({
@@ -588,19 +539,12 @@ export async function decideClaim(
       reason: d.reason || null,
       decided_by: adminClerkId,
       decided_at: now.toISOString(),
-      ...(refund ? { amount_cents: refund.cents, reference: refund.reference.slice(0, 200) } : {}),
     })
     .eq("id", d.id)
     .eq("status", "submitted")
     .select("id");
-  if (error || !saved?.length)
-    return {
-      ok: false,
-      error: refund
-        ? "The refund went through, but it was not saved here. Press it again."
-        : "That didn't save. Try again.",
-    };
-  if (d.decision === "paid" && claim.remedy === "pro-months") {
+  if (error || !saved?.length) return { ok: false, error: "That didn't save. Try again." };
+  if (d.decision === "paid") {
     const today = centralDay(now);
     try {
       await grantPlan({
@@ -612,10 +556,10 @@ export async function decideClaim(
         expiresAt: `${addDays(today, PRO_GUARANTEE.freeProMonths * 31)}T12:00:00.000Z`,
       });
     } catch (e) {
-      console.error("[pro-guarantee] months not granted:", e instanceof Error ? e.message : e);
+      console.error("[pro-guarantee] free Pro not granted:", e instanceof Error ? e.message : e);
       return {
         ok: false,
-        error: "Marked paid, but the free months were not added. Add them by hand.",
+        error: "Approved, but the free Pro was not added. Add it by hand.",
       };
     }
   }

@@ -16,6 +16,15 @@ import {
   type ProFacts,
   type ProStart,
 } from "./rules";
+import {
+  PRO_CARD_LINE,
+  PRO_FREE,
+  PRO_ONE_LINE,
+  PRO_REMEDY,
+  PRO_REQUIREMENTS,
+  PRO_TERMS,
+  PRO_WORDS,
+} from "./words";
 
 const START_DAY = "2027-01-04";
 const start = (over: Partial<ProStart> = {}): ProStart => ({
@@ -35,7 +44,7 @@ const worked = (today: string): ProFacts => ({
 });
 
 describe("the Pro targets", () => {
-  it("promise what offer.ts says, and nothing from the high start", () => {
+  it("are what offer.ts says, and nothing from the high start", () => {
     expect(proGuaranteedGain(900)).toBe(PRO_GUARANTEE.bands[0].gain);
     expect(proGuaranteedGain(PRO_GUARANTEE.bands[0].upTo)).toBe(PRO_GUARANTEE.bands[0].gain);
     expect(proGuaranteedGain(PRO_GUARANTEE.bands[0].upTo + 10)).toBe(PRO_GUARANTEE.bands[1].gain);
@@ -160,12 +169,10 @@ describe("claimOf", () => {
     const claimed = standingOf(start(), worked(lastDay), {
       id: "c1",
       status: "paid",
-      remedy: "refund",
       finalScore: 1150,
       sentAt: "2027-04-20T00:00:00Z",
       decidedAt: null,
       reason: null,
-      amount: 149,
     });
     expect(claimed.phase).toBe("claimed");
     expect(claimOf(claimed, report())).toMatchObject({ owed: false, why: "claimed" });
@@ -174,24 +181,32 @@ describe("claimOf", () => {
 
 describe("the schemas", () => {
   const id = "3f0e0a52-6f0b-4c53-9d0c-0d5c2e1f7a11";
-  it("take only a known remedy", () => {
-    expect(claimSchema.safeParse({ reportId: id, remedy: "refund" }).success).toBe(true);
-    expect(claimSchema.safeParse({ reportId: id, remedy: "cash" }).success).toBe(false);
-    expect(claimSchema.safeParse({ reportId: id, remedy: "refund", x: 1 }).success).toBe(false);
+  it("take a claim with its report, and never a choice of money", () => {
+    expect(claimSchema.safeParse({ reportId: id }).success).toBe(true);
+    expect(claimSchema.safeParse({ reportId: id, remedy: "refund" }).success).toBe(false);
   });
 
-  it("need a reason to refuse, and a real amount", () => {
+  it("need a reason to refuse, and take no amount", () => {
     expect(decisionSchema.safeParse({ id, decision: "refused", reason: "" }).success).toBe(false);
     expect(
       decisionSchema.safeParse({ id, decision: "refused", reason: "SAT taken too early" }).success
     ).toBe(true);
-    expect(
-      decisionSchema.safeParse({ id, decision: "paid", amount: 0, reference: "re_1" }).success
-    ).toBe(false);
-    // no ceiling of its own: a Cohort-sized refund is a valid amount
-    expect(
-      decisionSchema.safeParse({ id, decision: "paid", amount: 995, reference: "re_1" }).success
-    ).toBe(true);
-    expect(decisionSchema.safeParse({ id, decision: "paid", confirmed: 276 }).success).toBe(true);
+    expect(decisionSchema.safeParse({ id, decision: "paid" }).success).toBe(true);
+    expect(decisionSchema.safeParse({ id, decision: "paid", amount: 199 }).success).toBe(false);
+  });
+});
+
+describe("the words", () => {
+  it("offer a free month on Pro, and never money back or a promise", () => {
+    const { claim, ...rest } = PRO_WORDS;
+    const all = JSON.stringify([
+      ...[PRO_CARD_LINE, PRO_REMEDY, PRO_ONE_LINE, PRO_REQUIREMENTS, PRO_TERMS, rest, claim],
+    ]);
+    expect(all).toContain(PRO_FREE);
+    expect(all).not.toMatch(/money back|payments (come )?back|promis/i);
+  });
+
+  it("say what the days are before saying when they start", () => {
+    expect(PRO_REQUIREMENTS[0]).toMatch(/runs for 90 days, and the day you upload it is day 1/);
   });
 });

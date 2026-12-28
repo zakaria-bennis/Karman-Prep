@@ -246,6 +246,20 @@
   padding-bottom: 10px;
 }
 
+/* the names over the two lists keep off the line above them */
+.account .selects {
+  padding-top: 10px;
+}
+
+/* a sentence or a full-width button on a group's own glass keeps off its edges */
+.account p.small {
+  padding-block: 12px;
+}
+
+.account .fill {
+  margin-block: 6px 12px;
+}
+
 .account [role="radiogroup"] {
   min-width: 156px;
 }

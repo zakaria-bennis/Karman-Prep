@@ -11,6 +11,8 @@ import "./styles/kit.css";
 import "./styles/screens.css";
 import "./styles/home.css";
 import "./styles/painted.css";
+import "./styles/ways.css";
+import "./styles/ways-motion.css";
 import "./styles/tutor-moon.css";
 import "./styles/foot.css";
 import "./styles/edge.css";

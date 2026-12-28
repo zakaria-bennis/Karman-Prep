@@ -357,8 +357,8 @@ export const workshopOff = (p: {
     `${p.title} won't happen on ${p.day}. Sorry for the change of plans.`,
     p.next
       ? `The next workshop is ${p.next}. Your spot isn't moved for you, so save one if you can make it.`
-      : "When there's a new date, it'll be on your Schedule.",
-    { button: "Open my schedule", href: p.url },
+      : "When there's a new date, it'll be in your Library.",
+    { button: "Open my Library", href: p.url },
   ],
 });
 

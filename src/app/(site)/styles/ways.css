@@ -1,0 +1,415 @@
+/* ---------- 5. how: seven ways, each with a detailed picture that moves (Ways.tsx, WayArt.tsx). Ink and
+   cream with one accent colour per method. Laid out as a wall of tiles, the everyday methods largest (founder's pick, 2026-11-11). Each card is tinted glass and each picture stands in
+   front of a soft piece of Karman's own valley (public/site/ways, from the valley's still). A card is not a
+   button: it doesn't lift under the pointer (founder, 2026-12-27). ---------- */
+/* the title is one line everywhere (founder, 2026-12-27) */
+.ks .how h2 {
+  max-width: none;
+  white-space: nowrap;
+  font-size: min(5.6vw, 7.8svh, 58px);
+}
+.ks .ways {
+  --i: #1d1a22;
+  --p: #fffaf3;
+  --pane: rgb(255 251 244 / 0.8);
+  --land: url("/site/ways/valley-day.webp");
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 14px;
+}
+.ks .ways li {
+  --a: #4f9a6c;
+  position: relative;
+  grid-column: span 3;
+  min-width: 0;
+  display: grid;
+  align-content: start;
+  gap: 3px;
+  padding: 10px 10px 16px;
+  border-radius: 22px;
+  background: var(--pane);
+  -webkit-backdrop-filter: blur(20px) saturate(1.4);
+  backdrop-filter: blur(20px) saturate(1.4);
+  color: var(--i);
+}
+.ks .ways li:nth-child(2) {
+  --a: #4a7fc0;
+}
+.ks .ways li:nth-child(3) {
+  --a: #d2932b;
+}
+.ks .ways li:nth-child(4) {
+  --a: #d8664a;
+}
+.ks .ways li:nth-child(5) {
+  --a: #7b67bd;
+}
+.ks .ways li:nth-child(6) {
+  --a: #2f9aa0;
+}
+.ks .ways li:nth-child(7) {
+  --a: #c5628b;
+}
+.ks .ways li:nth-child(1) {
+  grid-column: span 5;
+}
+.ks .ways li:nth-child(2) {
+  grid-column: span 4;
+}
+.ks .ways li.rv {
+  transform: translateY(46px) scale(0.95);
+  transition:
+    opacity 0.5s var(--out),
+    transform 0.85s var(--spring);
+}
+.ks .ways li.rv.on {
+  transform: none;
+}
+.ks .way-art {
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--land) var(--at, 0% 10%) / auto 195%;
+}
+/* the seven windows look out on seven places of the same valley */
+.ks .ways li:nth-child(2) .way-art {
+  --at: 46% 12%;
+}
+.ks .ways li:nth-child(3) .way-art {
+  --at: 96% 6%;
+}
+.ks .ways li:nth-child(4) .way-art {
+  --at: 30% 40%;
+}
+.ks .ways li:nth-child(5) .way-art {
+  --at: 74% 26%;
+}
+.ks .ways li:nth-child(6) .way-art {
+  --at: 50% 66%;
+}
+.ks .ways li:nth-child(7) .way-art {
+  --at: 100% 52%;
+}
+.ks .way-art svg {
+  display: block;
+  width: 100%;
+  height: clamp(118px, 17.4svh, 156px);
+}
+.ks .ways b {
+  padding: 8px 8px 0;
+  font-size: clamp(18px, 1.5vw, 21px);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+.ks .ways span {
+  padding: 0 8px;
+  font-size: 14.5px;
+  line-height: 1.38;
+  color: color-mix(in srgb, var(--i) 86%, transparent);
+}
+@media (max-width: 640px) {
+  .ks .how h2 {
+    font-size: 5.6vw;
+  }
+}
+@media (max-width: 1000px) {
+  .ks .ways li,
+  .ks .ways li:nth-child(n) {
+    grid-column: span 6;
+  }
+}
+@media (max-width: 640px) {
+  .ks .ways li,
+  .ks .ways li:nth-child(n) {
+    grid-column: span 12;
+  }
+  .ks .way-art svg {
+    height: 178px;
+  }
+}
+/* the pictures' parts */
+.ks .ways svg text {
+  font-family: var(--font-hanken), system-ui, sans-serif;
+  fill: var(--i);
+}
+.ks .ways .g-ink,
+.ks .ways .g-inktop {
+  fill: var(--i);
+}
+.ks .ways .g-acc {
+  fill: var(--a);
+}
+.ks .ways .g-none {
+  fill: none;
+}
+.ks .ways .g-edge {
+  stroke: var(--i);
+  stroke-width: 2.5;
+}
+.ks .ways :is(.g-card, .g-chip) {
+  fill: var(--p);
+  stroke: var(--i);
+  stroke-width: 2.5;
+}
+.ks .ways .g-chip {
+  stroke-width: 2;
+}
+.ks .ways :is(.g-shade, .g-seat) {
+  fill: color-mix(in srgb, var(--i) 13%, transparent);
+}
+.ks .ways .g-drop {
+  fill: color-mix(in srgb, var(--i) 16%, transparent);
+}
+.ks .ways .g-shadeacc {
+  fill: color-mix(in srgb, var(--i) 24%, transparent);
+}
+.ks .ways .g-shadearc {
+  fill: color-mix(in srgb, var(--i) 7%, transparent);
+}
+.ks .ways .g-inkbar,
+.ks .ways .g-seatdot {
+  fill: color-mix(in srgb, var(--i) 42%, transparent);
+}
+.ks .ways .g-dot {
+  fill: var(--p);
+}
+.ks .ways .g-shine2 {
+  fill: color-mix(in srgb, var(--p) 28%, transparent);
+}
+.ks .ways .g-board {
+  fill: color-mix(in srgb, var(--a) 12%, var(--p));
+  stroke: var(--i);
+  stroke-width: 2;
+}
+.ks
+  .ways
+  :is(
+    .g-line,
+    .g-thin,
+    .g-tick,
+    .g-cut,
+    .g-shine,
+    .g-accline,
+    .g-arc,
+    .g-ringthin,
+    .g-ringsoft,
+    .g-turn
+  ) {
+  fill: none;
+  stroke: var(--i);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ks .ways .g-thin,
+.ks .ways .g-ringthin {
+  stroke-width: 2.4;
+}
+.ks .ways .g-tick,
+.ks .ways .g-accline {
+  stroke: var(--a);
+  stroke-width: 5;
+}
+.ks .ways .g-cut {
+  stroke: #fff;
+  stroke-width: 3.6;
+}
+.ks .ways .g-shine {
+  stroke: rgba(255, 255, 255, 0.7);
+  stroke-width: 3;
+}
+.ks .ways .g-arc {
+  stroke: var(--a);
+  stroke-width: 10;
+  stroke-dasharray: 1;
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  transform: rotate(-90deg);
+}
+.ks .ways .g-ringsoft {
+  stroke: color-mix(in srgb, var(--i) 13%, transparent);
+  stroke-width: 10;
+}
+.ks .ways .g-turn {
+  stroke: var(--a);
+  stroke-width: 4.5;
+}
+.ks .ways .g-num {
+  font-size: 14px;
+  font-weight: 800;
+  opacity: 0.6;
+}
+.ks .ways .g-label {
+  font-size: 16px;
+  font-weight: 800;
+  text-anchor: middle;
+}
+.ks .ways .g-small {
+  font-size: 15px;
+  font-weight: 700;
+}
+.ks .ways .g-letter {
+  font-size: 13px;
+  font-weight: 800;
+  text-anchor: middle;
+}
+.ks .ways .g-badge {
+  font-size: 11.5px;
+  font-weight: 800;
+  text-anchor: middle;
+  fill: #fff;
+}
+.ks .ways :is(.g-tick, .g2-strike, .g2-write, .g2-note, .g7-under) {
+  stroke-dasharray: 1;
+}
+.ks .ways .g-math {
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  text-anchor: middle;
+}
+.ks .ways .g-mathacc {
+  fill: var(--a);
+  font-size: 20px;
+}
+.ks .ways .g-barline {
+  fill: none;
+  stroke: var(--p);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ks .ways .g-barbox {
+  fill: none;
+  stroke: var(--p);
+  stroke-width: 1.8;
+}
+.ks .ways .g-bartext {
+  fill: var(--p);
+  font-size: 14px;
+  font-weight: 800;
+  text-anchor: middle;
+}
+.ks .ways .g-leave {
+  fill: #d8523f;
+}
+.ks .ways .g-flame {
+  fill: #ee5a24;
+  transform-box: fill-box;
+  transform-origin: 100% 50%;
+}
+.ks .ways .g-flame2 {
+  fill: #f7a531;
+}
+.ks .ways .g-flame3 {
+  fill: #ffe27a;
+}
+.ks .ways .g5-fire {
+  transform-box: fill-box;
+  transform-origin: 100% 50%;
+  opacity: 0;
+}
+.ks .ways .g5-race {
+  transform-box: fill-box;
+  transform-origin: 60% 90%;
+}
+.ks .ways .g5-streak {
+  opacity: 0;
+}
+.ks
+  .ways
+  :is(
+    .g1-box,
+    .g2-badge,
+    .g3-ten,
+    .g3-right,
+    .g3-cross,
+    .g4-cup,
+    .g4-bar,
+    .g4-bar2,
+    .g5-time,
+    .g6-bubble,
+    .g6-bar
+  ) {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+.ks .ways :is(.g4-bar, .g4-bar2, .g5-time, .g6-bar) {
+  transform-origin: 0 50%;
+}
+.ks .ways .g3-road {
+  fill: none;
+  stroke: var(--a);
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+}
+.ks .ways .g3-gap {
+  fill: color-mix(in srgb, var(--p) 45%, transparent);
+  stroke: var(--i);
+  stroke-width: 1.8;
+  stroke-dasharray: 3 4;
+}
+.ks .ways .g3-x {
+  fill: none;
+  stroke: var(--i);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+/* how each picture rests when nothing may move: finished */
+.ks .ways .g1-mark {
+  transform: translateY(-34px);
+}
+.ks .ways .g2-right,
+.ks .ways .g4-slip {
+  fill: var(--a);
+}
+.ks .ways .g2-rightletter {
+  fill: #fff;
+}
+.ks .ways .g3-token {
+  transform: translate(284px, 144px);
+}
+.ks .ways .g3-cross {
+  opacity: 0;
+}
+.ks .ways .g4-bar {
+  transform: scaleX(0.7);
+}
+.ks .ways .g4-bar2 {
+  transform: scaleX(0.3);
+}
+.ks .ways .g5-min {
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  text-anchor: end;
+  font-variant-numeric: tabular-nums;
+  opacity: 0;
+}
+.ks .ways .g5-m2 {
+  opacity: 1;
+}
+.ks .ways .g5-time {
+  transform: scaleX(0.8);
+}
+.ks .ways .g5-arc {
+  stroke-dashoffset: 0.4;
+}
+.ks .ways .g6-ring {
+  stroke-dashoffset: 0.22;
+}
+.ks .ways .g6-bar {
+  transform: scaleX(0.8);
+}
+.ks .ways .g7-turn {
+  transform: translate(48px, 46px);
+}
+/* the night: the same windows at dusk, on dark glass, with cream drawings */
+.ks.lit[data-mode="dark"] .ways {
+  --i: var(--cream-night);
+  --p: #1d1a22;
+  --pane: rgb(20 19 38 / 0.74);
+  --land: url("/site/ways/valley-dusk.webp");
+}
