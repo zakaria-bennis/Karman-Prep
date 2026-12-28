@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { readFileSync } from "node:fs";
 import { act } from "react";
-import { hydrateRoot } from "react-dom/client";
+import { createRoot, hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { EarlyTaps } from "@/components/portal-kit/EarlyTaps";
@@ -35,6 +35,7 @@ const button = (name: string) =>
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => {
   window.__kpTaps?.live();
+  delete window.__kpAwake; // the next test is a new page
   vi.useRealTimers();
   pressed.mockClear();
 });
@@ -59,6 +60,19 @@ it("counts only the last tap", async () => {
   expect(button("Start")).not.toHaveAttribute("aria-busy");
   await act(async () => void hydrateRoot(main, <Page />));
   expect(pressed.mock.calls).toEqual([["skills"]]);
+});
+
+it("never starts once the page is awake: the server's drawing can come after the page drew itself", async () => {
+  const root = document.createElement("main");
+  document.body.replaceChildren(root);
+  const app = createRoot(root);
+  await act(async () => app.render(<Page />));
+  window.eval(EARLY_TAPS_BOOT);
+  expect(window.__kpTaps).toBeUndefined();
+  act(() => button("Skills").click());
+  expect(pressed.mock.calls).toEqual([["skills"]]);
+  expect(button("Skills")).not.toHaveAttribute("aria-busy");
+  act(() => app.unmount());
 });
 
 it("lets a link work by itself", () => {
