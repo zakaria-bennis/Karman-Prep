@@ -35,6 +35,7 @@ import cast from "./rewardsCast.module.css";
 import { ACCESSORIES, Dressed, type Accessory, type Outfit } from "./accessories";
 import type { Trail } from "./MistakeLog";
 import type { Found } from "./skillLink";
+import { useBackSteps } from "./backSteps";
 import { getEquipped, setEquipped } from "./equipped";
 import SkillCards from "./cards/SkillCards";
 import { RewardsCards } from "./RewardsCards";
@@ -207,6 +208,13 @@ export default function Rewards({
         recheck();
       });
   const [wardrobe, setWardrobe] = useState(false);
+  // a step of the browser's Back too: Back, or a swipe on a phone, leaves it for Rewards
+  useBackSteps({
+    owner: "rewards",
+    on: true,
+    open: wardrobe ? ["wardrobe"] : [],
+    show: ([open]) => setWardrobe(!!open),
+  });
   // the wardrobe is a screen of its own: the page's title names it and its back pill leaves it
   useEffect(() => {
     onTrail(wardrobe ? { name: "Wardrobe", back: "Rewards", go: () => setWardrobe(false) } : null);

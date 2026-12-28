@@ -29,8 +29,12 @@ vi.mock("./ChatThread", () => ({
   Here: () => null,
   gist: () => "",
 }));
+vi.mock("@/lib/portal/reward-actions", () => ({}));
+vi.mock("./cards/SkillCards", () => ({ default: () => null }));
+vi.mock("./RewardsCards", () => ({ RewardsCards: () => null }));
 import Chat from "./Chat";
 import MistakeLog from "./MistakeLog";
+import Rewards from "./Rewards";
 import Settings from "./Settings";
 import { openHere, useBackSteps } from "./backSteps";
 
@@ -262,4 +266,25 @@ it("a chat on a phone: Back returns to the list", async () => {
   await back();
   expect(screen.queryByText("Open: Class chat")).toBeNull();
   expect(screen.getByRole("region", { name: "Chats" })).toBeTruthy();
+});
+
+it.each([
+  ["a phone", false],
+  ["a computer", true],
+])("Rewards on %s: Back closes the Wardrobe, and Escape leaves no step behind", async (_, rail) => {
+  render(<Rewards rail={rail} onTrail={() => {}} onSkill={() => {}} />);
+  const things = () => screen.queryByRole("region", { name: "Things to wear" });
+  if (!rail) await press("Box");
+  await press("Wardrobe");
+  expect(things()).toBeTruthy();
+  expect(window.history.length).toBe(first + 1);
+  await back();
+  expect(things()).toBeNull();
+  expect(window.location.pathname).toBe("/dashboard/student");
+  // back where it was opened from
+  await press("Wardrobe");
+  await move(() => fireEvent.keyDown(window, { key: "Escape" }));
+  expect(things()).toBeNull();
+  await back();
+  expect(window.location.pathname).toBe("/before");
 });
