@@ -149,6 +149,65 @@ export function refundText(input: {
   };
 }
 
+/** A payment disputed at the payer's bank: opened, with the day to answer by, or settled. */
+export function disputeText(input: {
+  /** Null when the payment does not say (a renewal). */
+  what: string | null;
+  cents: number;
+  /** Stripe's status for the dispute. */
+  status: string;
+  closed: boolean;
+  /** Stripe's word for why: "fraudulent", "product_not_received". */
+  reason: string;
+  /** Unix seconds. */
+  dueBy: number | null;
+  /** Stripe's id for the payment, to find it by. */
+  charge: string;
+  buyer: Buyer;
+}): AlertText {
+  const amount = money(input.cents);
+  const paid = `${amount} payment${input.what ? ` for ${input.what}` : ""}`;
+  const find = `Find ${input.charge} in Stripe.`;
+  if (input.closed) {
+    const lost = input.status === "lost";
+    const kept = input.status === "won" || input.status === "warning_closed";
+    return {
+      subject: `Dispute ${lost ? "LOST" : "settled"}: ${amount}, ${who(input.buyer)}`,
+      lines: [
+        lost
+          ? `The bank gave the ${paid} back to the payer.`
+          : `The dispute of the ${paid} is over${kept ? ", and the money stays with Karman" : ". Stripe says where the money is"}.`,
+        lost
+          ? "Nothing on the account was changed. To take the plan or the hours back, do it in Admin."
+          : "Nothing on the account was changed.",
+        find,
+        "",
+        ...about(input.buyer),
+      ],
+    };
+  }
+  const by = input.dueBy
+    ? new Date(input.dueBy * 1000).toLocaleDateString("en-US", {
+        timeZone: "America/Chicago",
+        month: "long",
+        day: "numeric",
+      })
+    : null;
+  return {
+    subject: `Payment DISPUTED: ${amount}, ${who(input.buyer)}${by ? `, answer by ${by}` : ""}`,
+    lines: [
+      `The payer asked their bank to take back the ${paid}. The reason given: ${input.reason.replaceAll("_", " ")}.`,
+      by
+        ? `Answer it in Stripe by ${by}. With no answer, the bank gives the money back.`
+        : "Stripe names no day to answer by. Look at it there.",
+      "Nothing on the account was changed: the plan and any sessions are still on. Change them in Admin if you mean to.",
+      find,
+      "",
+      ...about(input.buyer),
+    ],
+  };
+}
+
 /** A bank payment that failed after Stripe accepted it. */
 export function bankFailedText(input: {
   what: string;
