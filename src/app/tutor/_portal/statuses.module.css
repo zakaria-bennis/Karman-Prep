@@ -91,6 +91,74 @@ textarea.words:focus-visible {
   font-weight: 600;
 }
 
+/* homework: a whole row to press, ticked in its section's color */
+.part .homework {
+  display: grid;
+  gap: 8px;
+}
+
+.part .homework button {
+  --kind: var(--rw);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 60px;
+  padding: 10px 16px;
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
+  text-align: left;
+  transition: background 0.2s var(--out);
+}
+
+.part .homework button[data-kind="math"] {
+  --kind: var(--math);
+}
+
+.part .homework button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--kind) 38%, transparent);
+}
+
+.part .homework button:disabled:not([aria-pressed="true"]) {
+  opacity: 0.55;
+}
+
+.homework i {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  box-shadow: inset 0 0 0 1.5px currentColor;
+}
+
+.homework svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.homework span {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.homework b {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.homework small {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
 /* where it goes: their portal always, the rest one press each */
 .via {
   display: flex;

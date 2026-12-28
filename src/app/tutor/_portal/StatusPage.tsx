@@ -72,6 +72,14 @@ export default function StatusPage({
   /** Homework set from here: never set twice when Send is pressed again after an error. */
   const [set, setSet] = useState(false);
   const [sent, setSent] = useState<Channel[] | null>(null);
+  /** Sent from here just now: the word of it stands over a long status, so it is brought into sight. */
+  const [told, setTold] = useState(false);
+  const word = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!told) return;
+    const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    word.current?.scrollIntoView?.({ block: "center", behavior: still ? "auto" : "smooth" });
+  }, [told]);
   const [absent, setAbsent] = useState<"ask" | "saved" | null>(null);
   const [said, setSaid] = useState<{ tone: "done" | "problem"; text: string } | null>(null);
   const problem = (words: string) => setSaid({ tone: "problem", text: words });
@@ -210,6 +218,7 @@ export default function StatusPage({
     if (!r?.ok) return problem(r?.error ?? "That didn't send. Check the connection.");
     gone.current = true;
     setSent(r.value);
+    setTold(true);
     markDone({ id: `status ${bookingId}`, kind: "status", name: `Status for ${draft.first}` });
     onSent?.();
   };
@@ -273,7 +282,7 @@ export default function StatusPage({
   return (
     <div className={st.stack}>
       {sent && (
-        <section className={`${glass} ${s.panel} ${st.gone}`} role="status">
+        <section ref={word} className={`${glass} ${s.panel} ${st.gone}`} role="status">
           {tick}
           <h2>{draft.first}&apos;s parents have it</h2>
           <p>
@@ -313,7 +322,7 @@ export default function StatusPage({
             {offered.length > 0 && (
               <div className={st.part}>
                 <h3>Homework, due {dayIn(`${dueOn}T12:00:00`)}</h3>
-                <ul className={s.picks}>
+                <ul className={st.homework}>
                   {shown.map((p) => {
                     const on = picks.includes(p.skill);
                     return (

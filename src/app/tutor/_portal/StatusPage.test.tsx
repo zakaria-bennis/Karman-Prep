@@ -81,6 +81,22 @@ describe("sending a status", () => {
     );
   });
 
+  it("brings the word that it went into sight, over a long status", async () => {
+    const real = Element.prototype.scrollIntoView;
+    const shown: Element[] = [];
+    Element.prototype.scrollIntoView = function () {
+      shown.push(this);
+    };
+    try {
+      const { button } = await open();
+      fireEvent.click(button);
+      await screen.findByText("Ana's parents have it");
+      await waitFor(() => expect(shown.at(-1)).toHaveTextContent("Ana's parents have it"));
+    } finally {
+      Element.prototype.scrollIntoView = real;
+    }
+  });
+
   it("sends nothing when the homework was not set, and says so", async () => {
     calls.assign.mockResolvedValue({ ok: false, error: "The homework wasn't saved. Try again." });
     const { button } = await open();
