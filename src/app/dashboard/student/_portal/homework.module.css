@@ -147,6 +147,40 @@
   }
 }
 
+/* an exam's own scene (exam-scenes/): the picture is darker by night and paler by day behind the words already, so
+   a lighter shade is enough, in the picture's own cold light */
+.exam[data-scene]::after {
+  background: linear-gradient(90deg, rgb(4 8 22 / 0.5), rgb(4 8 22 / 0.42) 24%, transparent 52%);
+}
+
+:global([data-kp-mode="light"]) .exam[data-scene] {
+  color: #10203c;
+}
+
+:global([data-kp-mode="light"]) .exam[data-scene]::after {
+  background: linear-gradient(
+    90deg,
+    rgb(238 244 252 / 0.76),
+    rgb(238 244 252 / 0.7) 26%,
+    rgb(238 244 252 / 0) 54%
+  );
+}
+
+@media (max-width: 959px) {
+  .exam[data-scene]::after {
+    background: linear-gradient(90deg, rgb(4 8 22 / 0.5), rgb(4 8 22 / 0.4) 32%, transparent 60%);
+  }
+
+  :global([data-kp-mode="light"]) .exam[data-scene]::after {
+    background: linear-gradient(
+      90deg,
+      rgb(238 244 252 / 0.76),
+      rgb(238 244 252 / 0.7) 32%,
+      rgb(238 244 252 / 0) 56%
+    );
+  }
+}
+
 /* with no character on it (the Day view, whose ring has it) the words stand in from the edge themselves */
 .examWords:first-of-type {
   padding-left: 14px;
@@ -196,6 +230,17 @@
   min-height: 60px;
   margin-left: auto;
   font-size: 18px;
+}
+
+/* bright lights can move behind it in a scene */
+.homework .exam[data-scene] .early.early {
+  --kit-quiet-rest: rgb(6 10 28 / 0.52);
+  --kit-quiet-hover: rgb(6 10 28 / 0.66);
+}
+
+:global([data-kp-mode="light"]) .homework .exam[data-scene] .early.early {
+  --kit-quiet-rest: rgb(255 248 240 / 0.42);
+  --kit-quiet-hover: rgb(255 248 240 / 0.62);
 }
 
 :global([data-kp-mode="light"]) .homework .exam .early.early {
