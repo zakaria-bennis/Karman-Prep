@@ -109,7 +109,8 @@ export default function TutorArc({
         const first = i < n;
         /* in the stack every photo of the first set shows; on the wheel only those above the horizon */
         const onWheel = Math.min(1, Math.max(0, (up + 0.02) / 0.34));
-        const opacity = first ? Math.max(onWheel, 1 - fan) : onWheel * fan;
+        /* the second set stays away until the fan is open: half way, both would be in sight and a face shows twice */
+        const opacity = first ? Math.max(onWheel, 1 - fan) : fan === 1 ? onWheel : 0;
         const x = W * 0.5 + R * Math.cos(a) + (first ? (1 - fan) * i * 9 : 0);
         const y = H - R * up - (first ? (1 - fan) * i * 6 : 0) - (1 - fan) * H * 0.12;
         const scale = 0.74 + 0.46 * Math.max(0, up) ** 1.4;

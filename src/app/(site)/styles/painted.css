@@ -1000,6 +1000,9 @@ html.claim-go .ks .claim .fine {
   fill: var(--ink);
   font-family: var(--font-hanken), system-ui, sans-serif;
   font-weight: 800;
+  /* drawn at its own size: Chrome otherwise sets the letters for the size the stamp falls from, and they stayed
+     tiny and off to one side once it had landed (2026-12-28) */
+  text-rendering: geometricPrecision;
 }
 .ks .gua-stamp .ring {
   font-size: 15.5px;
@@ -1036,7 +1039,8 @@ html.claim-go .ks .claim .fine {
 @keyframes gua-stamp {
   0% {
     opacity: 0;
-    transform: rotate(-34deg) scale(5.2);
+    /* from close above the page, so it never passes over the words beside it */
+    transform: rotate(-26deg) scale(1.7);
     animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.4);
   }
   14% {
@@ -1059,7 +1063,7 @@ html.claim-go .ks .claim .fine {
   }
   to {
     opacity: 0;
-    transform: scale(2.3);
+    transform: scale(1.5);
   }
 }
 .ks .offer.hit h2 {

@@ -273,13 +273,10 @@
   }
 }
 @keyframes pz-drop {
+  /* a short drop, readable all the way: it stays clear of the switch above it */
   from {
-    opacity: 0;
-    translate: 0 -70px;
-    rotate: -2deg;
-  }
-  60% {
-    opacity: 1;
+    translate: 0 -14px;
+    rotate: -0.6deg;
   }
 }
 /* the guarantee, beside its shield, at the top of the card */
