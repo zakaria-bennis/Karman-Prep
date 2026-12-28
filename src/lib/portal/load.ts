@@ -40,6 +40,7 @@ import { daysOfExams, loadProGuarantee } from "@/lib/pro-guarantee/store";
 import { examTakenAt, keptDaysOf } from "@/lib/student/kept-days";
 import { FREE_DAY_SHOWN, dayKey, freeDayOf } from "@/lib/student/streak";
 import { ownSessionsOfStudent } from "@/lib/tutor-portal/own-sessions";
+import { examOpensAt } from "./exam-hold";
 import { homeworkOf, homeworkReads, sessionsOf, workshopOf } from "./homework";
 import { loadPlanAnswers, type QuizRow } from "@/lib/study-plan/answers";
 import { loadStudyPlan, planSince } from "@/lib/study-plan/store";
@@ -599,6 +600,7 @@ export async function loadPortalData(
   const homework = setWork && {
     ...setWork,
     failed: bookedUnread || setWork.failed,
+    examOpens: await examOpensAt(ctx.clerkId, rows.sittings, nowMs),
     classes: [...setWork.classes, ...sessionsOf(ownSessions, today)].sort((a, b) => a.at - b.at),
   };
   const dayOf = (at: string) => student.days - between(dayKey(at), today);

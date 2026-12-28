@@ -425,6 +425,7 @@ export default function Homework({
       }
       open={examOpen}
       due={due}
+      hold={real?.examOpens}
       character={whole}
     />
   );

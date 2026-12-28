@@ -166,6 +166,7 @@ export function startStudentRows(
           count: number | null;
         }>
     );
+  const read = quiet(examsEnded.then((again) => (again ? sittings() : firstRead)));
   const answersRead = quiet(examAnswers());
   const anyEnded = examsEnded.catch(() => false);
   return {
@@ -206,11 +207,9 @@ export function startStudentRows(
           }>
       )
     ),
-    exams: quiet(
-      examsEnded
-        .then((again) => (again ? sittings() : firstRead))
-        .then((all) => all.filter((s): s is ExamSitting => s.completed_at !== null))
-    ),
+    /** Every exam started, one still open too. */
+    sittings: read,
+    exams: quiet(read.then((all) => all.filter((s): s is ExamSitting => s.completed_at !== null))),
     // every question of those exams, answered or left blank
     examAnswers: quiet(anyEnded.then((again) => (again ? examAnswers() : answersRead))),
     challenges: quiet(
