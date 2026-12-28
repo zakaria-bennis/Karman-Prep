@@ -23,6 +23,7 @@ import { youngSerif } from "@/components/site/home/fonts";
 import { useSendLink } from "@/components/parent/useSendStudentLink";
 import { ROUTES } from "@/components/site/routes";
 import { PRO_PLAN, PRO_TERMS } from "@/lib/marketing/offer";
+import { seatWaitsLine } from "@/lib/plans/opening-words";
 import { payLinkAction } from "@/lib/checkout/pay-link-action";
 import { useStill } from "@/lib/painting/useStill";
 import styles from "./trial.module.css";
@@ -73,6 +74,7 @@ export default function TrialOffer({
   open,
   why,
   hadPlan = false,
+  cohortOpens,
   onClose,
 }: {
   open: boolean;
@@ -80,6 +82,8 @@ export default function TrialOffer({
   why?: { title: string; say: string } | null;
   /** They have had a plan before: Pro is paid from today, and no trial is named. */
   hadPlan?: boolean;
+  /** They hold a Cohort seat that has not opened yet: the day it does, and no offer of another. */
+  cohortOpens?: { at: string | null };
   onClose: () => void;
 }) {
   const still = useStill();
@@ -162,6 +166,7 @@ export default function TrialOffer({
               {why?.title || (hadPlan ? PRO_WORDS : W).title}
             </h2>
             {why?.say ? <p className={styles.say}>{why.say}</p> : null}
+            {cohortOpens ? <p className={styles.say}>{seatWaitsLine(cohortOpens.at)}</p> : null}
             <div
               className={`kp-plans ${styles.card} ${hanken.variable} ${youngSerif.variable} ${fraunces.variable}`}
             >
@@ -180,9 +185,11 @@ export default function TrialOffer({
               {hadPlan ? payLine(term) : chargeLine(term, now)}
             </p>
             <AskParent text={(hadPlan ? PRO_WORDS : W).parentText} />
-            <a className={styles.more} href={ROUTES.pricing}>
-              {W.more}
-            </a>
+            {cohortOpens ? null : (
+              <a className={styles.more} href={ROUTES.pricing}>
+                {W.more}
+              </a>
+            )}
             <button type="button" className={styles.later} onClick={onClose}>
               {W.later}
             </button>

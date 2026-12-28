@@ -136,6 +136,8 @@ export type Access = {
   testSwitch: boolean;
   /** The student's plan, for the upgrade words when an exam is beyond it. */
   planId: PlanId;
+  /** A Cohort seat that has not opened yet, and when it does: said where a larger plan is offered. */
+  cohortOpens?: { at: string | null };
   /** Numbered exams the plan opens (Free 0, Practice 5, Pro 20; the placement exam is outside it);
    *  null when every one. See plan-exams.ts. */
   limit: number | null;

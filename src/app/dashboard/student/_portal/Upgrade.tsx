@@ -30,6 +30,7 @@ export default function Upgrade() {
         open={open}
         why={words}
         hadPlan={real?.hadPlan}
+        cohortOpens={real?.cohortOpens}
         onClose={() => {
           closeUpgrade();
           closeTrialOffer();
