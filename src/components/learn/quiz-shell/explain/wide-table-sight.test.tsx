@@ -27,6 +27,10 @@ vi.stubGlobal(
   }
 );
 Range.prototype.getClientRects = () => [new DOMRect(0, 0, 60, 20)] as unknown as DOMRectList;
+// the choice's own words, where the choice stands
+Range.prototype.getBoundingClientRect = function () {
+  return this.startContainer.parentElement!.closest("[data-ink-choice]")!.getBoundingClientRect();
+};
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
