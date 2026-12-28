@@ -6,14 +6,22 @@
 import styles from "./trial.module.css";
 import { openTrialOffer } from "./offerStore";
 import { seatWaitsLine } from "@/lib/plans/opening-words";
-import { TRIAL_WORDS as W } from "./words";
+import { PRO_WORDS, TRIAL_WORDS as W } from "./words";
 
-export default function TrialBar({ cohortOpens }: { cohortOpens?: { at: string | null } }) {
+export default function TrialBar({
+  cohortOpens,
+  hadPlan,
+}: {
+  cohortOpens?: { at: string | null };
+  /** They have had a plan before, so there is no free trial to offer (start-checkout.ts). */
+  hadPlan?: boolean;
+}) {
+  const say = hadPlan ? PRO_WORDS : W;
   return (
-    <aside className={styles.bar} aria-label={W.title}>
-      <p>{cohortOpens ? `${seatWaitsLine(cohortOpens.at)} ${W.barWaiting}` : W.bar}</p>
+    <aside className={styles.bar} aria-label={say.title}>
+      <p>{cohortOpens ? `${seatWaitsLine(cohortOpens.at)} ${W.barWaiting}` : say.bar}</p>
       <button type="button" onClick={() => openTrialOffer("bar")}>
-        {W.barGo}
+        {say.barGo}
       </button>
     </aside>
   );

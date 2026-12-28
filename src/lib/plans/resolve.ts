@@ -180,6 +180,7 @@ export function resolvePlan(input: {
     ...(waiting.length && !planIds.includes("cohort")
       ? { cohortOpens: { at: waiting.filter((at) => at !== null).sort()[0] ?? null } }
       : {}),
+    ...(subscriptions.some((s) => s.userId === userId) ? { hadPlan: true as const } : {}),
   };
 }
 

@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { CHECKOUT_NOTICES } from "@/lib/checkout/notices";
 import { ONE_TRIAL_RULE, PRO_PLAN, PRO_TRIAL, formatPrice } from "@/lib/marketing/offer";
-import { ONE_TRIAL, TRIAL_WORDS, chargeDay, chargeLine, trialSteps } from "./words";
+import {
+  ONE_TRIAL,
+  PRO_WORDS,
+  TRIAL_WORDS,
+  chargeDay,
+  chargeLine,
+  payLine,
+  trialSteps,
+} from "./words";
 
 const NOW = new Date("2026-12-20T18:00:00Z");
 
@@ -30,6 +38,16 @@ describe("the free-trial offer's words", () => {
     // a trial can start with Cash App too: every line about an earlier one covers it
     for (const line of [...Object.values(ONE_TRIAL), CHECKOUT_NOTICES["trial-unpaid"]])
       expect(line).toMatch(/card or payment account already had a free trial/);
+  });
+
+  it("says what is paid today to a student who has had a plan before", () => {
+    const price = formatPrice(PRO_PLAN.threeMonths);
+    expect(payLine("quarter")).toBe(
+      `${price} today, then ${price} every 3 months. Cancel any time.`
+    );
+    expect(payLine("year")).toContain("today, for 12 months. It doesn't renew.");
+    const all = [...Object.values(PRO_WORDS), payLine("month"), payLine("quarter")].join(" ");
+    expect(all).not.toMatch(/trial|free|\$0/i);
   });
 
   it("never mentions a card where the trial is offered", () => {

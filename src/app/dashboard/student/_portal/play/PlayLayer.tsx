@@ -34,7 +34,7 @@ import { knowOf } from "../knowOf";
 import { useNextTask } from "../nextTask";
 import { usePortalData } from "../portalData";
 import { usePlayViewer } from "./playViewer";
-import { TRIAL_WORDS } from "../trial/words";
+import { PRO_WORDS, TRIAL_WORDS } from "../trial/words";
 import { askUpgrade } from "../upgradeStore";
 import { ActivityEnd } from "./ActivityEnd";
 import { ChallengeLook, ChallengePlay } from "./ChallengePlay";
@@ -623,7 +623,7 @@ export function PlayLayer({
             {phase.done || phase.net ? null : phase.limit ? (
               portal && offersPro(portal.planId) ? (
                 <button type="button" className={styles.go} onClick={() => upgrade(phase.text)}>
-                  {TRIAL_WORDS.go}
+                  {portal.hadPlan ? PRO_WORDS.barGo : TRIAL_WORDS.go}
                 </button>
               ) : (
                 <a className={styles.go} href="/billing">

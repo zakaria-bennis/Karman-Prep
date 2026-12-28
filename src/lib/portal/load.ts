@@ -601,6 +601,7 @@ export async function loadPortalData(
     plan,
     planId: ctx.plan.id,
     ...(ctx.cohortOpens ? { cohortOpens: ctx.cohortOpens } : {}),
+    ...(ctx.hadPlan ? { hadPlan: ctx.hadPlan } : {}),
     access,
     email: ctx.email,
     satDates: upcomingSatDates(

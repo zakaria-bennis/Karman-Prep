@@ -38,6 +38,8 @@ export interface StudentContext {
   planFromTester?: boolean;
   /** A Cohort seat held with the deposit that has not opened yet, and when it does (getPlan). */
   cohortOpens?: { at: string | null };
+  /** The account has had a subscription before (getPlan): no free trial is offered to it. */
+  hadPlan?: true;
   /** Open tutor homework, for the tab badge. */
   homeworkOpen: number;
   /** A tutor, cohort or school teacher can assign this student work. */
@@ -144,6 +146,7 @@ export async function studentContextFor(
     plan,
     planFromTester: resolved ? isTesterPlan(resolved) : false,
     ...(resolved?.cohortOpens ? { cohortOpens: resolved.cohortOpens } : {}),
+    ...(resolved?.hadPlan ? { hadPlan: resolved.hadPlan } : {}),
     homeworkOpen,
     hasTutor: inCohort || taught.tutors.length > 0 || inSchool || homeworkOpen > 0,
     ...(resolved?.cohortOpens &&

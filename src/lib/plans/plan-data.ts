@@ -109,6 +109,9 @@ export interface ResolvedPlan extends PlanAccess {
    *  has no day yet). It counts as a seat everywhere one is sold or refused, and opens nothing. Absent
    *  once the Cohort is open, and for everyone else. */
   cohortOpens?: { at: string | null };
+  /** The account has had a subscription, whatever became of it: its free trial is behind it, and Pro is
+   *  paid from the first day (start-checkout.ts). Absent for an account that never had one. */
+  hadPlan?: true;
 }
 
 export interface GrantResult {

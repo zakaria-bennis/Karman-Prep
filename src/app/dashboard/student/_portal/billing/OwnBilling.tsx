@@ -311,6 +311,8 @@ export function OwnBilling({
           animate={{ x: 0 }}
           transition={still ? { duration: 0 } : SLIDE}
         >
+          {/* first: someone who pressed for Pro and landed here learns why at once */}
+          {view.status === "past_due" && <Say tone="problem">{WORDS.pastDue}</Say>}
           <Group title={WORDS.plan}>
             <Row name={PLAN_NAMES[view.planId]} note={view.price ?? undefined} />
             {ending ? (
@@ -340,7 +342,6 @@ export function OwnBilling({
             )}
             {extra}
           </Group>
-          {view.status === "past_due" && <Say tone="problem">{WORDS.pastDue}</Say>}
           {view.status === "paused" && <Say tone="problem">{WORDS.paused}</Say>}
           {view.trouble && <Say tone="problem">{WORDS.trouble}</Say>}
           {said && <Say tone={said.tone}>{said.text}</Say>}

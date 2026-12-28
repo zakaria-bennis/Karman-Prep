@@ -39,6 +39,14 @@ export function thenLine(term: ProTerm, now: Date, timeZone?: string): string {
 export const chargeLine = (term: ProTerm, now: Date, timeZone?: string): string =>
   `$0 today. ${thenLine(term, now, timeZone)}`;
 
+/** Under the terms for a student who has had a plan before: no free days, so what is paid today. */
+export function payLine(term: ProTerm): string {
+  const t = PRO_TERMS.find((x) => x.term === term) ?? PRO_TERMS[0];
+  const price = formatPrice(t.price);
+  if (!t.renews) return `${price} today, for 12 months. It doesn't renew.`;
+  return `${price} today, then ${price} ${t.months === 1 ? "a month" : `every ${t.months} months`}. ${PLAN_RENEWAL}`;
+}
+
 /** On the screen after the payment page, once the free days have begun. */
 export function startedLine(term: ProTerm, now: Date, timeZone?: string): string {
   const t = PRO_TERMS.find((x) => x.term === term) ?? PRO_TERMS[0];
@@ -95,4 +103,12 @@ export const TRIAL_WORDS = {
   /** After the day a Cohort seat opens, on the same bar. */
   barWaiting: `Want ${PRO_PLAN.name} before then?`,
   barGo: "Start free trial",
+} as const;
+
+/** The same offer to a student who has had a plan before: Pro at its price, and no trial named. */
+export const PRO_WORDS = {
+  title: `Everything in ${PRO_PLAN.name}`,
+  bar: `Unlock all of Karman with ${PRO_PLAN.name}.`,
+  barGo: `See ${PRO_PLAN.name}`,
+  parentText: `Can you pay for Karman ${PRO_PLAN.name} for me?`,
 } as const;
