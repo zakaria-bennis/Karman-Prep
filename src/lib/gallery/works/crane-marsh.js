@@ -3,7 +3,7 @@ import { THREE, V } from "./kit";
 import { VERT } from "./form";
 import { PRE } from "./paint";
 import { HEAD } from "./soft";
-import { DOZE } from "./can-paint";
+import { SHOW } from "./can-paint";
 import { POND } from "./crane-flock";
 
 const MARSH = /* glsl */ `${HEAD}
@@ -117,26 +117,14 @@ void main() {
     stem = mix(stem, mix(vec3(0.016, 0.010, 0.007), vec3(0.16, 0.080, 0.035), uDay), head_);
     c = mix(c, mix(stem, haze, 0.16 - 0.08 * f), g.x);
   }
-  float front = mix(uSpan.x - 0.12, uSpan.y + 0.55, uWake), up_ = vBay.y + (rough3(vBay * 5.0) - 0.5) * 0.30, under = front - up_;
   vec2 in_ = vec2(1.0 - abs(vTone.x * 2.0 - 1.0), 1.0 - abs(vTone.y * 2.0 - 1.0));
   c *= mix(0.55, 1.0, smoothstep(0.0, 0.05, min(in_.x, in_.y)));
-  c += step(0.0005, uWake) * step(uWake, 0.9995) * exp(-max(under, 0.0) * 22.0) * vec3(1.0, 0.62, 0.24) * 0.8;
-  give(c, smoothstep(front + 0.03, front - 0.03, up_));
+  give(c, 1.0);
 }`;
 
 /** The painting. */
 export function painting(stage, orb, few) {
-  const pane = new THREE.PlaneGeometry(2.07, 1.875, 32, 1),
-    pos = pane.attributes.position,
-    uv = pane.attributes.uv,
-    tone = new Uint8Array(uv.count * 4).fill(255);
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i) - 0.006;
-    pos.setXYZ(i, x, pos.getY(i) + 2.057, 0.007 + (x * x) / 32);
-    tone[i * 4] = uv.getX(i) * 255;
-    tone[i * 4 + 1] = uv.getY(i) * 255;
-  }
-  pane.setAttribute("tone", new THREE.BufferAttribute(tone, 4));
+  const pane = stage.pane();
   const m = new THREE.Mesh(
     pane,
     new THREE.ShaderMaterial({
@@ -166,7 +154,7 @@ export function painting(stage, orb, few) {
 
 const RINGS = 18;
 const WATER = /* glsl */ `${PRE}
-${DOZE}
+${SHOW}
 uniform sampler2D uRefl;
 uniform vec2 uRes;
 uniform float uHas;
@@ -213,8 +201,7 @@ void main() {
   float thick = 1.0 - exp(-deep * mix(46.0, 30.0, uDay) / nv * 0.35);
   c += mix(vec3(0.0050, 0.0060, 0.0060), vec3(0.055, 0.058, 0.040), uDay) * (1.0 - f) * thick;
   f *= smoothstep(0.0, 0.004, deep); c *= smoothstep(0.0, 0.004, deep);
-  float a = 1.0 - (1.0 - thick) * (1.0 - f), seam, asleep = dozing(seam);
-  c *= 1.0 - asleep; a *= 1.0 - asleep;
+  float a = 1.0 - (1.0 - thick) * (1.0 - f);
   gl_FragColor = uRaw > 0.5 ? vec4(c, a) : vec4(clamp(film(c / max(a, 1e-3)) + (grainy(gl_FragCoord.xy) - 0.5) / 255.0, 0.0, 1.0) * a, a);
 }`;
 
@@ -255,7 +242,7 @@ export function pond(stage, g, clip, few) {
   m.onBeforeRender = (renderer, scene, camera) => {
     if (busy) return;
     /* the floor's own mirror goes without */
-    if (stage.group.matrixWorld.determinant() < 0 || shared.uWake.value < 0.02) {
+    if (stage.group.matrixWorld.determinant() < 0) {
       has.value = 0;
       return;
     }

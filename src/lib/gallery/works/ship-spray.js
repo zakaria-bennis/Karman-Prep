@@ -119,7 +119,7 @@ void main() {
   vec3 o = uFrom + vec3(-0.30 * u, 0.0, 0.03 + s * (0.03 + 0.13 * u)), w = vec3(0.16 - 0.62 * u, (0.55 + 1.75 * pow(arch, 0.8)) * (1.0 - 0.10 * sin(u * 31.0)), s * (0.16 + 0.34 * u) + 0.10);
   vec3 p = o + w * t; p.y -= ${(G / 2).toFixed(2)} * t * t; p.x += 0.02 * sin(u * 23.0 + t * 6.0);
   vAt = vRest = vBay = p; vN = normalize(vec3(-0.2, 0.3, s)); vTone = vec4(u, v, t, step(v * 0.34, uNow));
-  vec4 a = modelMatrix * vec4(p, 1.0); vWorld = a.xyz; gl_Position = projectionMatrix * viewMatrix * a;
+  vec4 a = modelMatrix * vec4(p, 1.0); vWorld = a.xyz / a.w; gl_Position = projectionMatrix * viewMatrix * a;
 }`;
 const CROWN_FRAG = /* glsl */ `${PRE}
 ${AIR}

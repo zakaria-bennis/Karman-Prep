@@ -3,11 +3,11 @@ import { describe, expect, it } from "vitest";
 import {
   BAY,
   FLOOR_ABOVE,
-  HOME,
   STOPS,
-  WEEK,
   WORKS,
   apart,
+  begun,
+  follow,
   landed,
   landing,
   lap,
@@ -17,7 +17,6 @@ import {
   rising,
   spoken,
   stand,
-  walked,
   type Pose,
   type Room,
 } from "./plan";
@@ -28,33 +27,40 @@ const SCREENS = [390 / 664, 390 / 844, 820 / 1180, 1024 / 900, 1440 / 900, 2560 
 describe("the round hall", () => {
   it("has no end: every lap is the same", () => {
     for (const aspect of SCREENS)
-      for (const p of [0, 0.4, 3, 7.7, 9.5]) {
+      for (const p of [0, 0.4, 3, 7.7, 8.5]) {
         const a = stand(p, aspect, ROOM);
         const b = stand(p + 3 * STOPS, aspect, ROOM);
         expect(b.turn - a.turn).toBeCloseTo(3 * STOPS * BAY, 9);
         expect(b.yaw).toBeCloseTo(a.yaw, 9);
         expect(b.tall).toBeCloseTo(a.tall, 9);
       }
-    expect(lap(-1)).toBe(WEEK);
-    expect(HOME % STOPS).toBe(0);
+    expect(lap(STOPS)).toBe(0);
   });
 
-  it("goes to a stop the short way round", () => {
-    expect(apart(9.5, 0)).toBeCloseTo(-0.5);
-    expect(nearest(HOME, WEEK)).toBe(HOME - 1);
-    expect(nearest(HOME + 9.2, 1)).toBe(HOME + 11);
-    expect(nearest(HOME + 3.4, 3)).toBe(HOME + 3);
+  it("goes to a stop the short way round, and never to before the opening", () => {
+    expect(apart(8.5, 0)).toBeCloseTo(-0.5);
+    expect(nearest(STOPS, 8)).toBe(STOPS + 8);
+    expect(nearest(STOPS + 8.2, 1)).toBe(2 * STOPS + 1);
+    expect(nearest(STOPS + 3.4, 3)).toBe(STOPS + 3);
+    expect(nearest(0, 8)).toBe(8);
   });
 
-  it("always follows the scroll: never held, never moving by itself, only a little slower at a work", () => {
-    let last = walked(-0.01);
-    for (let s = 0; s < STOPS; s += 0.01) {
-      const pace = (walked(s) - last) / 0.01;
-      expect(pace).toBeGreaterThan(0.38);
-      expect(pace).toBeLessThan(1.62);
-      last = walked(s);
+  it("makes a step in about a second, softly, at any frame rate, and never past the exhibit", () => {
+    for (const dt of [1 / 120, 1 / 60, 1 / 24]) {
+      let [p, v, t] = [2, 0, 0];
+      let near = 0;
+      while (p !== 3 && t < 4) {
+        const was = p;
+        [p, v] = follow(p, v, 3, dt);
+        t += dt;
+        expect(p).toBeGreaterThanOrEqual(was);
+        expect(p).toBeLessThanOrEqual(3);
+        if (!near && p > 2.9) near = t;
+      }
+      expect(near).toBeGreaterThan(0.7);
+      expect(near).toBeLessThan(1);
+      expect(t).toBeLessThan(2.6);
     }
-    for (let k = 0; k <= STOPS; k++) expect(walked(k)).toBeCloseTo(k, 9);
   });
 
   it("never jumps, never turns fast and always looks ahead or at the wall", () => {
@@ -82,7 +88,7 @@ describe("the round hall", () => {
 
 describe("through the ceiling", () => {
   const everywhere = (check: (pose: Pose) => void) => {
-    for (const aspect of SCREENS) for (const p of [0, 1, 3.4, 7, 9]) check(stand(p, aspect, ROOM));
+    for (const aspect of SCREENS) for (const p of [0, 1, 3.4, 7, 8]) check(stand(p, aspect, ROOM));
   };
 
   it("begins with the page filling the picture, and it is gone before the visitor is under the ceiling", () => {
@@ -92,6 +98,13 @@ describe("through the ceiling", () => {
       expect(landing(0, pose).y).toBeGreaterThan(FLOOR_ABOVE);
       expect(lid({ ...pose, y: 4.02 })).toBe(0);
       expect(lid(pose)).toBe(0);
+    });
+  });
+
+  it("takes over from a page that has begun to rise, wherever it is", () => {
+    everywhere((pose) => {
+      for (const up of [0, 0.02, 0.06])
+        expect(lid(landing(begun(up, pose), pose))).toBeCloseTo(1 - up, 6);
     });
   });
 

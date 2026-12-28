@@ -1,7 +1,7 @@
 /* The wizards' lake and sky, their ice, flames and water. */
 import { PRE } from "./paint";
 import { FILM, HEAD, LUMP } from "./soft";
-import { DOZE, WATERY } from "./can-paint";
+import { SHOW, WATERY } from "./can-paint";
 import { RIDGES } from "./dragon-paint";
 
 /* What the frame opens on: a lake in the mountains, with a wood on its shore. It freezes, it burns, it fills with fog, and its sun goes out. */
@@ -103,11 +103,9 @@ void main() {
   c = mix(c, mix(vec3(0.085, 0.110, 0.155), vec3(0.74, 0.77, 0.80), uDay) * (0.62 + 0.75 * bank) * mix(1.0, 0.045, out_), fog_ * 0.94);
   /* in the end it is the clearest it has ever been */
   c *= 1.0 + 0.14 * uWonder;
-  float front = mix(uSpan.x - 0.12, uSpan.y + 0.55, uWake), up_ = vBay.y + (rough3(vBay * 5.0) - 0.5) * 0.30, seam_ = front - up_;
   vec2 in_ = vec2(1.0 - abs(vTone.x * 2.0 - 1.0), 1.0 - abs(vTone.y * 2.0 - 1.0));
   c *= mix(0.55, 1.0, smoothstep(0.0, 0.05, min(in_.x, in_.y)));
-  c += step(0.0005, uWake) * step(uWake, 0.9995) * exp(-max(seam_, 0.0) * 22.0) * vec3(1.0, 0.62, 0.24) * 0.8;
-  give(c, smoothstep(front + 0.03, front - 0.03, up_));
+  give(c, 1.0);
 }`;
 
 /* Ice that grows out of the rock, one blade after the other, and goes back to water: thinner, rounder, lower. */
@@ -129,12 +127,12 @@ void main() {
   vAt = p; vRest = heart.xyz * 3.0 + axis.xyz * s + ring.xyz;
   vN = normalize(mix(flat_, normalize(ring.xyz + 1e-5) + y_ * s * 0.8, 0.12 + 0.75 * m));
   vBay = p * uFit.w + uFit.xyz;
-  vec4 w = modelMatrix * vec4(vBay, 1.0); vWorld = w.xyz;
+  vec4 w = modelMatrix * vec4(vBay, 1.0); vWorld = w.xyz / w.w;
   vTone = vec4(s, m, axis.w, k);
   gl_Position = projectionMatrix * viewMatrix * w;
 }`;
 export const ICE_FRAG = /* glsl */ `${PRE}
-${DOZE}
+${SHOW}
 ${WATERY}
 uniform float uBack;
 void main() {
@@ -167,9 +165,7 @@ void main() {
   if (uPaneSky.z > 0.0) { vec3 t_ = uPaneAt - vBay; float d_ = dot(t_, t_) + 0.25; t_ /= sqrt(d_);
     c += uPaneSun / d_ * (0.10 + 0.9 * pow(max(dot(in_, t_), 0.0), 3.0) + 0.45 * inner) * vec3(0.72, 0.90, 1.0) * 0.34 + uPaneSky * vec3(0.55, 0.80, 0.95) * 0.07; }
   c += (glowOn(vAt, n) + glowOn2(vAt, n)) * (0.10 + 0.22 * inner + 0.20 * rime) + (glowOn(vAt, -n) + glowOn2(vAt, -n)) * (0.11 + 0.25 * inner);
-  float seam_, doze = dozing(seam_);
-  c = mix(c, stone_(n, v), doze) + seam_ * vec3(1.0, 0.55, 0.16) * 1.4;
-  show(c, mix(mix(0.72 + 0.28 * f, 0.58, melt * 0.6) * smoothstep(0.0, 0.05, 1.0 - melt), 1.0, doze));
+  show(c, mix(0.72 + 0.28 * f, 0.58, melt * 0.6) * smoothstep(0.0, 0.05, 1.0 - melt));
 }`;
 
 /* Fire that stands on the ground: tongues that split, lean and tear off at the top. Each one is a card that faces us. */
@@ -215,7 +211,7 @@ void main() {
 
 /* Water on the move: clear in the middle, bright along its edges, drawn out in threads the way it runs, and white where it tears. */
 export const STREAM = /* glsl */ `${PRE}
-${DOZE}
+${SHOW}
 ${WATERY}
 uniform vec4 uFit;
 uniform float uFoot;

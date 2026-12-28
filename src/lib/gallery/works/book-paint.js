@@ -109,14 +109,10 @@ void main() {
   float close_ = uGlows.x * exp(-dot(p - uSunA.xy, p - uSunA.xy) * 5.0) + uGlows.y * exp(-dot(p - uSunB.xy, p - uSunB.xy) * 3.6);
   vec3 noon = mix(dull, fair, clamp(lit_ * 1.9, 0.0, 1.0)) + lit_ * vec3(0.34, 0.21, 0.07);
   noon += close_ * vec3(1.0, 0.72, 0.36) * (0.45 + cloud * (0.35 + 1.5 * side));
-  float front = mix(uSpan.x - 0.12, uSpan.y + 0.55, uWake), up_ = vBay.y + (rough3(vBay * 5.0) - 0.5) * 0.30;
   vec2 edge = vec2(1.0 - abs(vTone.x * 2.0 - 1.0), 1.0 - abs(vTone.y * 2.0 - 1.0));
   float shade = mix(0.55, 1.0, smoothstep(0.0, 0.05, min(edge.x, edge.y)));
   vec3 c = mix(night, noon, uDay) * shade;
-  float under = front - up_;
-  c += step(0.0005, uWake) * step(uWake, 0.9995) * exp(-max(under, 0.0) * 22.0) * vec3(1.0, 0.62, 0.24) * 0.8;
-  float seen = smoothstep(front + 0.03, front - 0.03, up_);
   vec3 shown = uRaw > 0.5 ? c : film(c);
   shown = max(mix(vec3(dot(shown, vec3(0.25, 0.60, 0.15))), shown, mix(1.45, 1.30, uDay)), 0.0);
-  gl_FragColor = vec4((clamp(shown, 0.0, 1.0) + (grainy(gl_FragCoord.xy) - 0.5) / 255.0) * seen, seen);
+  gl_FragColor = vec4(clamp(shown, 0.0, 1.0) + (grainy(gl_FragCoord.xy) - 0.5) / 255.0, 1.0);
 }`;

@@ -3,10 +3,21 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { WORKS } from "./plan";
 import { WAY_BOOT, WAY_PLACE, pageAbove, startWay } from "./way";
 
-const fall = vi.fn(async () => "data:hall");
+const fall = vi.fn(async (..._: unknown[]) => "data:hall");
 const dispose = vi.fn();
 let drawn = true;
 vi.mock("./ride", () => ({ Ride: { ready: async () => (drawn ? { fall, dispose } : null) } }));
+
+/* the page's own movement is the browser's: here it only has to begin before the hall is asked for */
+const lifted = vi.fn();
+vi.mock("./lift", () => ({
+  Lift: class {
+    constructor(ks: HTMLElement) {
+      lifted(ks);
+    }
+    dispose() {}
+  },
+}));
 
 const page = (path: string) => {
   history.replaceState(null, "", path);
@@ -37,6 +48,7 @@ describe("the way into the museum and back", () => {
     localStorage.clear();
     fall.mockClear();
     dispose.mockClear();
+    lifted.mockClear();
     vi.stubGlobal("matchMedia", () => ({ matches: still }));
     vi.stubGlobal("scrollTo", vi.fn());
     vi.stubGlobal("scrollBy", vi.fn());
@@ -131,10 +143,14 @@ describe("the way into the museum and back", () => {
     expect(ks.dataset.way).toBeUndefined();
     still = false;
     expect(press(ks)).toBe(true);
+    /* it answers before anything has loaded, and a second press changes nothing */
+    expect(lifted).toHaveBeenCalledTimes(1);
     expect(press(ks)).toBe(true);
-    await vi.advanceTimersByTimeAsync(10);
+    expect(lifted).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(40);
     expect(ks.dataset.way).toBe("fall");
-    expect(fall.mock.calls).toEqual([[WORKS.indexOf("mixed") + 1]]);
+    expect(fall).toHaveBeenCalledTimes(1);
+    expect(fall.mock.calls[0]).toEqual([WORKS.indexOf("mixed") + 1, expect.anything()]);
     expect(sessionStorage.getItem("karman-way-hall")).toBe("data:hall");
     /* kept by the browser for the way back: as it was before the press */
     dispatchEvent(new Event("pagehide"));
@@ -146,7 +162,7 @@ describe("the way into the museum and back", () => {
     const ks = page("/about");
     startWay(ks, ac.signal);
     press(ks);
-    await vi.advanceTimersByTimeAsync(10);
+    await vi.advanceTimersByTimeAsync(40);
     expect(fall).not.toHaveBeenCalled();
     expect(sessionStorage.getItem("karman-way")).toBeNull();
   });
@@ -155,7 +171,7 @@ describe("the way into the museum and back", () => {
     let ks = page("/about");
     startWay(ks, ac.signal);
     press(ks);
-    await vi.advanceTimersByTimeAsync(10);
+    await vi.advanceTimersByTimeAsync(40);
     ks = page("/research");
     const frame = pageAbove(ks, true).querySelector("iframe")!;
     expect(frame.srcdoc).toContain("The research");
