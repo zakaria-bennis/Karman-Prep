@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { fireEvent, render, screen } from "@testing-library/react";
 import { existsSync } from "node:fs";
-import { Activity } from "react";
+import * as React from "react";
 import { beforeEach, expect, it, vi } from "vitest";
 
 const m = vi.hoisted(() => ({ push: vi.fn(), prefetch: vi.fn(), go: vi.fn(), track: vi.fn() }));
@@ -22,6 +22,11 @@ vi.mock("../_steps/Guide", () => ({
   ),
 }));
 import { FirstTest } from "./FirstTest";
+
+// React 19 has it; the project's React types are those of 18
+const { Activity } = React as typeof React & {
+  Activity: React.ComponentType<{ mode: "visible" | "hidden"; children?: React.ReactNode }>;
+};
 
 beforeEach(() => {
   vi.clearAllMocks();
