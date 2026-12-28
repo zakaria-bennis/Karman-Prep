@@ -311,6 +311,9 @@ void main() {
   vec3 g = texture2D(uGlow, vUv).rgb;
   // light adds up toward full and never clips to a hard shape
   float a = (1. - exp(-dot(g, mix(vec3(1.5, 1.7, 1.5), vec3(1.9, 2.0, 1.4), uDay)))) * uLit * mix(.86, .94, uDay);
+  // gone before the picture's own edge
+  vec2 e = smoothstep(vec2(0.), vec2(.24, .30), min(vUv, 1. - vUv));
+  a *= e.x * e.y;
   vec3 far = mix(vec3(1., .55, .30), vec3(1., .91, .68), uDay);
   vec3 near = mix(vec3(1., .86, .58), vec3(1., .97, .84), uDay);
   vec3 c = mix(far, near, smoothstep(.10, .60, a));
