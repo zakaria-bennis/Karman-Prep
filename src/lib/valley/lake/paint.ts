@@ -195,7 +195,7 @@ void main() {
   vec2 by = vec2(max(abs(vP.x - uWord.x) - uWord.z, 0.) * 1.6, vP.z - uWord.y);
   by.y *= by.y < 0. ? 4. : 1.;
   col += vec3(1., .58, .20) * uWord.w * ${SHINE.toFixed(2)} * exp(-dot(by, by) * 1.6)
-    * (mix(.11, .07, uDay) + 1.6 * min(length(n), .2));
+    * (mix(.26, .12, uDay) + 2.6 * min(length(n), .2));
   col = mix(col, mix(vec3(.84, .55, .38), vec3(.80, .89, .96), uDay), smoothstep(11., 27., d));
   gl_FragColor = vec4(col, uLake);
 }
@@ -297,11 +297,12 @@ void main() {
   ${
     part === "fox"
       ? ""
-      : `float heart = smoothstep(.52, .97, texture2D(uStrokes, vOn).r) * front;
-  vec3 glass = mix(vec3(.80, .36, .07), vec3(.95, .58, .15), max(front, smoothstep(-23., 23., vL.z) * .7));
-  glass = mix(glass, uInk * 1.03, smoothstep(.0, .42, heart));
-  glass = mix(glass, vec3(1., .91, .62), smoothstep(.25, 1., heart) * ${(0.86 * Math.min(1.1, SHINE)).toFixed(2)});
-  c = mix(c, glass * (1. + gr * .05), uWord.w * ${Math.min(0.95, 0.92 * SHINE).toFixed(2)});`
+      : `float deep = texture2D(uStrokes, vOn).r;
+  float side = smoothstep(-23., 23., vL.z);
+  vec3 glass = mix(vec3(.84, .40, .07), vec3(1., .66, .20), max(front, side * side));
+  glass = mix(glass, vec3(1., .77, .32), smoothstep(.50, .66, deep) * front);
+  glass = mix(glass, vec3(1., .95, .70), smoothstep(.60, .86, deep) * front * ${(0.92 * SHINE).toFixed(2)});
+  c = mix(c, glass * (1. + gr * .04), uWord.w * ${(0.6 + 0.36 * SHINE).toFixed(2)});`
   }
   ${
     part === "behind the fox"
@@ -330,7 +331,7 @@ uniform float uDay;
 uniform vec4 uWord;
 void main() {
   float g = smoothstep(0., .55, texture2D(uStrokes, vUv).g);
-  float a = g * g * uWord.w * mix(.62, .50, uDay) * ${SHINE.toFixed(2)};
+  float a = g * g * uWord.w * mix(.80, .62, uDay) * ${SHINE.toFixed(2)};
   gl_FragColor = vec4(mix(vec3(1., .66, .26), vec3(1., .80, .42), uDay) * a, a * mix(.40, .85, uDay));
 }
 `;

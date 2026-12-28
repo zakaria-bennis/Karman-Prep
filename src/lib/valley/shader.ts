@@ -151,7 +151,7 @@ void main() {
   if (uWord.w > 0.) {
     vec3 to = vec3(clamp(vP.x, uWord.x - uWord.z, uWord.x + uWord.z), (${LEVEL}) + .22, uWord.y) - vP;
     float r2 = dot(to, to);
-    col += body * vec3(1., .56, .17) * uWord.w * mix(.62, .40, uDay) * (.35 + .65 * max(dot(Ns, to / sqrt(r2 + .001)), 0.))
+    col += body * vec3(1., .56, .17) * uWord.w * mix(1.9, .9, uDay) * (.35 + .65 * max(dot(Ns, to / sqrt(r2 + .001)), 0.))
       * exp(-r2 * 1.1) / (1. + r2 * 2.);
   }
 

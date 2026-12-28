@@ -208,7 +208,7 @@ function strokes(): Texture {
       }
     for (const [color, blur] of [
       ["#f00", 15],
-      ["#0f0", 20],
+      ["#0f0", 26],
     ] as const) {
       g.shadowColor = color;
       g.shadowBlur = blur * DOTS;
