@@ -283,7 +283,7 @@ describe("a student pays for their own seat", () => {
 
 describe("a seat paid from a bank once its SAT day has begun (review of PR 477, 2026-12-08)", () => {
   const LATE = "Late: landed on or after the SAT date.";
-  const program = allPrograms()[0];
+  const program = allPrograms().find((p) => !NOT_RUNNING.includes(p.id))!;
   /** The founder's sale lines for a bank payment that landed at `at` (seconds). */
   async function linesFor(at: number) {
     start("parent", "c-dad");
