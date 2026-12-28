@@ -1,13 +1,22 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import type { InkOp, InkStroke } from "@/lib/quiz/ink/types";
 import type { Judged } from "@/lib/quiz/check-work/pieces";
 import { sendUpright, shownPart } from "./photo";
 import { erasedOf, layoutOf } from "./picture";
 import { fromTyped, toTyped } from "@/lib/quiz/check-work/typed-line";
 import { YourWork } from "./YourWork";
-import type { WorkCheck, WorkDone } from "./work-state";
+import { AskBarOn } from "../explain/ask-state";
+import { useWorkCheck, type WorkCheck, type WorkDone, type WorkHost } from "./work-state";
 
 afterEach(() => {
   cleanup();
@@ -154,6 +163,16 @@ describe("Your work", () => {
     expect(screen.getAllByRole("listitem")[3].querySelector("button")).toBeNull();
   });
 
+  it("does not ask to try again while the AI rests, and the check is still there for later", () => {
+    const off = show({ state: "away" });
+    expect(off.text()).toContain("Try again later.");
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Check my work" })).toBeTruthy();
+    cleanup();
+    show({ done: done([], { unread: "away" }) });
+    expect(screen.getByRole("button", { name: "Check my work" })).toBeTruthy();
+  });
+
   it("the wrong point on a graph; a day used up; danger before anything else", () => {
     const read = "the x-coordinate of the vertex";
     const asked = "the y-coordinate of the vertex";
@@ -217,7 +236,7 @@ describe("a photo of paper", () => {
     add();
     fireEvent.click(screen.getByRole("button", { name: "Use this camera" }));
     expect(await screen.findByText(/couldn.t find a camera/)).toBeTruthy();
-    expect(screen.getByText("The code didn't load")).toBeTruthy();
+    expect(await screen.findByText("The code didn't load")).toBeTruthy();
   });
 
   it("follows the phone, and shows what was found by itself", async () => {
@@ -288,5 +307,49 @@ describe("a photo of paper", () => {
       w: 1600,
       h: 1000,
     });
+  });
+});
+
+describe("a check that does not go through", () => {
+  const hook = (check: WorkHost["check"]) =>
+    renderHook(
+      () =>
+        useWorkCheck({
+          questionId: "q",
+          attemptKey: "a",
+          ws: undefined,
+          missed: true,
+          host: { check, openCode: async () => null, lookAt: async () => ({ state: "gone" }) },
+        }).check!,
+      {
+        wrapper: ({ children }) => (
+          <AskBarOn on work>
+            {children}
+          </AskBarOn>
+        ),
+      }
+    ).result;
+
+  it("tries lines put right again as they are, and never reads the writing anew for them", async () => {
+    const check = vi.fn<WorkHost["check"]>().mockRejectedValueOnce(new Error("offline"));
+    check.mockResolvedValueOnce(done([]));
+    const work = hook(check);
+    const pieces = [{ math: "4x=28", from: "writing" as const }];
+    await act(async () => work.current.correct(pieces));
+    expect(work.current).toMatchObject({ state: "failed", wrote: true });
+    await act(async () => work.current.check());
+    expect(check.mock.calls.map(([, sent]) => sent.pieces)).toEqual([pieces, pieces]);
+    expect(work.current).toMatchObject({ state: "done", wrote: false });
+  });
+
+  it("knows a check that is switched off from one that failed, for a photo too", async () => {
+    const work = hook(async () => ({ ok: false, why: "off" }));
+    await act(async () => work.current.check());
+    expect(work.current.state).toBe("away");
+    let came = "";
+    await act(async () => {
+      came = await work.current.photo.send("data:image/jpeg;base64,AAAA");
+    });
+    expect(came).toBe("away");
   });
 });

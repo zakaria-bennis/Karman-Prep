@@ -1,11 +1,11 @@
 /*
  * How a skills folder moves (founder, 2026-12-25: the cards behind slide out sideways, "just enough to give some
  * feedback that this is clickable"). One folder has two springs: `open` (0 closed, 1 open) and `slide` (0 at rest,
- * 1 slid out). Where every card, every row and the folder's edge stand is worked out from those two numbers alone, so
+ * 1 slid out). Where every card, every name and the folder's edge stand is worked out from those two numbers alone, so
  * opening and closing run the same path, and either can turn round at any moment without a jump.
  *
- * The sizes are in skillFolders.module.css, as custom properties on the list of folders. The rows are measured, so a
- * long name on a narrow phone moves the cards with it.
+ * The stack's sizes are in skillShelves.module.css, as custom properties on the list of folders. The shelf is measured:
+ * each card is drawn as large as its place there, and stands smaller in the stack.
  */
 export interface Spring {
   x: number;
@@ -51,62 +51,70 @@ const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const part = (t: number, a: number, b: number) => Math.min(1, Math.max(0, (t - a) / (b - a)));
 
 export interface Sizes {
-  /** A card in the stack, and the same card in its row. */
-  card: number;
+  /** How wide a card is in the stack. */
   small: number;
   pad: number;
   /** From one card to the next, at rest and slid out, and how far the stack lifts. */
   rest: number;
   out: number;
   lift: number;
-  /** How far the folder's name goes when the cards have left. */
-  shift: number;
+}
+
+/** A card's place on the shelf: its middle, from the folder's top left corner, and its width. */
+export interface Spot {
+  x: number;
+  y: number;
+  wide: number;
 }
 
 export interface Place {
   x: number;
   y: number;
   scale: number;
-  /** How far this card's row shows. */
-  row: number;
+  /** How far its name and its Start show. */
+  words: number;
 }
 
-/** Where each card stands: `rows` are the middles of the rows, from the folder's top edge. */
+/** Where each card stands, between the stack and its place on the shelf. */
 export function places(
   open: number,
   slide: number,
   head: number,
-  rows: readonly number[],
+  spots: readonly Spot[],
   z: Sizes
 ): Place[] {
   const out = slide * (1 - part(open, 0, 0.35));
   const step = mix(z.rest, z.out, out);
-  return rows.map((middle, i) => {
+  return spots.map((spot, i) => {
     // the card in front leaves first; the ones behind are dealt out from under it
-    const gone = part(open, i * 0.07, 1 - (rows.length - 1 - i) * 0.03);
+    const gone = part(open, i * 0.07, 1 - (spots.length - 1 - i) * 0.03);
     return {
-      x: mix(z.pad + z.card / 2 + i * step, z.pad + z.small / 2, gone),
-      y: mix(head / 2 - z.lift * out, middle, gone),
-      scale: mix(1, z.small / z.card, gone),
-      row: part(gone, 0.62, 1),
+      x: mix(z.pad + z.small / 2 + i * step, spot.x, gone),
+      y: mix(head / 2 - z.lift * out, spot.y, gone),
+      scale: mix(z.small / spot.wide, 1, gone),
+      words: part(gone, 0.62, 1),
     };
   });
 }
 
 interface Folder {
+  el: HTMLElement;
+  slot: HTMLElement;
   head: HTMLElement;
   body: HTMLElement;
   list: HTMLElement;
   title: HTMLElement;
   chevron: HTMLElement;
-  words: HTMLElement[];
   cards: HTMLElement[];
   fades: HTMLElement[][];
   open: Spring;
   slide: Spring;
   tall: number;
   headTall: number;
-  rows: number[];
+  spots: Spot[];
+  places: HTMLElement[];
+  /** How far the folder's name goes when the cards have left. */
+  shift: number;
 }
 
 export interface Folders {
@@ -125,62 +133,75 @@ export function runFolders(host: HTMLElement, { still }: { still: boolean }): Fo
     const one = (name: string) => all(el, name)[0];
     const from = one("head").getAttribute("aria-expanded") === "true" ? 1 : 0;
     return {
+      el,
+      slot: one("slot"),
       head: one("head"),
       body: one("body"),
       list: one("list"),
       title: one("title"),
       chevron: one("chevron"),
-      words: all(el, "word"),
       cards: all(el, "card"),
-      fades: all(el, "row").map((row) => all(row, "fade")),
+      fades: all(el, "cell").map((cell) => all(cell, "fade")),
+      places: all(el, "place"),
       open: spring(from),
       slide: spring(0),
       tall: 0,
       headTall: 0,
-      rows: [],
+      spots: [],
+      shift: 0,
     };
   });
   let sizes: Sizes;
+
+  /* Settings, Text size draws the page larger or smaller than the window it scrolls in */
+  const larger = () => host.getBoundingClientRect().width / host.offsetWidth || 1;
 
   const measure = () => {
     const css = getComputedStyle(host);
     const px = (name: string) => parseFloat(css.getPropertyValue(name)) || 0;
     sizes = {
-      card: px("--card"),
       small: px("--small"),
       pad: px("--pad"),
       rest: px("--rest"),
       out: px("--out-step"),
       lift: px("--lift"),
-      shift: px("--slot") + px("--gap"),
     };
     for (const f of folders) {
       f.headTall = f.head.offsetHeight;
       f.tall = f.list.offsetHeight;
-      f.rows = ([...f.list.children] as HTMLElement[]).map(
-        (row) => f.headTall + row.offsetTop + row.offsetHeight / 2
-      );
+      f.shift = f.slot.offsetWidth + px("--gap");
+      const from = f.el.getBoundingClientRect();
+      const k = larger();
+      f.spots = f.places.map((place, i) => {
+        const at = place.getBoundingClientRect();
+        // nothing is laid out yet (a hidden page): the card keeps the stack's size
+        const wide = place.offsetWidth || sizes.small;
+        f.cards[i].style.width = `${wide}px`;
+        return {
+          x: (at.left - from.left) / k + wide / 2,
+          y: (at.top - from.top) / k + wide * 0.7,
+          wide,
+        };
+      });
     }
   };
 
   const draw = (f: Folder) => {
     const p = f.open.x;
     f.body.style.height = `${f.tall * p}px`;
-    places(p, f.slide.x, f.headTall, f.rows, sizes).forEach((at, i) => {
-      const x = at.x - sizes.card / 2;
-      const y = at.y - sizes.card * 0.7;
+    places(p, f.slide.x, f.headTall, f.spots, sizes).forEach((at, i) => {
+      const x = at.x - f.spots[i].wide / 2;
+      const y = at.y - f.spots[i].wide * 0.7;
       f.cards[i].style.transform = `translate3d(${x}px,${y}px,0) scale(${at.scale})`;
       for (const el of f.fades[i]) {
-        el.style.opacity = `${at.row}`;
-        el.style.transform = at.row < 1 ? `translateY(${(1 - at.row) * -8}px)` : "";
+        el.style.opacity = `${at.words}`;
+        el.style.transform = at.words < 1 ? `translateY(${(1 - at.words) * -8}px)` : "";
       }
     });
     // the name takes the place the cards leave, once they are out of its way
     const go = part(p, 0.4, 1);
-    f.title.style.transform = `translateX(${-sizes.shift * go * go * (3 - 2 * go)}px)`;
-    f.chevron.style.transform = `rotate(${p * 180}deg)`;
-    f.words[0].style.opacity = `${1 - part(p, 0.1, 0.5)}`;
-    f.words[1].style.opacity = `${part(p, 0.5, 0.9)}`;
+    f.title.style.transform = `translateX(${-f.shift * go * go * (3 - 2 * go)}px)`;
+    f.chevron.style.transform = `rotate(${p * 90}deg)`;
   };
 
   /* a folder that opens past the bottom edge takes the page with it, and back again when it is turned round */
@@ -214,9 +235,6 @@ export function runFolders(host: HTMLElement, { still }: { still: boolean }): Fo
     f.slide.set(to, to ? 0.26 : 0.46);
     run();
   };
-
-  /* Settings, Text size draws the page larger or smaller than the window it scrolls in */
-  const larger = () => host.getBoundingClientRect().width / host.offsetWidth || 1;
 
   /* a page that gets shorter would slide down under the mouse and put it on another folder: it keeps its length
      until the reader scrolls */

@@ -1,165 +1,175 @@
-/* Today: the week down the left, who needs the teacher in the middle, the homework that is out on the
-   right. The student's Today, one column more. */
-.today {
+/* Today: the one thing to teach (Teach.tsx), large, and beside it the two short lists (NeedsYou.tsx),
+   on the school portal's own glass. */
+.today,
+.side {
   display: grid;
   align-items: start;
-  gap: var(--pad);
-}
-
-.side.side {
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
   gap: 16px;
+  min-width: 0;
 }
 
-/* every heading on one line across the panels, button or not */
-.today header {
-  min-height: 44px;
-}
-
-/* each class, with how many of it practiced */
-.classes {
-  grid-column: 1 / -1;
+/* ---- what to teach: the one large thing on the page ---- */
+.lesson {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: 12px;
+  padding: 12px 0 4px;
 }
 
-/* a phone goes straight to who needs them: the classes are one press away in the bar */
-@media (max-width: 719px) {
-  .side .classes {
-    display: none;
-  }
+.lesson h3 {
+  max-width: 16ch;
+  font: 400 clamp(34px, 4.4vw, 60px) / 1.08 var(--font-serif);
+  letter-spacing: -0.01em;
+  text-wrap: balance;
 }
 
-.classes .class {
+.lesson p {
+  max-width: 42ch;
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.lesson .miss {
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.pick.pick {
+  justify-self: start;
+  width: auto;
+  max-width: 100%;
+}
+
+/* ---- the students and the homework: the same quiet rows ---- */
+.rows {
+  display: grid;
+  gap: 4px;
+}
+
+.rows > li:not(:has(> .work)),
+.rows .work {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 12px;
-  min-height: 44px;
+  min-height: 60px;
+}
+
+.rows > li:not(:has(> .work)) {
+  flex-wrap: wrap;
+}
+
+.rows li > :nth-child(2),
+.work > :nth-child(2) {
+  flex: 1 1 0;
+}
+
+/* why a nudge did not go stands under its row */
+.rows li > [role="alert"] {
+  flex: 1 0 100%;
+}
+
+.rows .work {
   margin: 0 -8px;
   padding: 0 8px;
   border-radius: var(--r-lens);
-  font-size: 16px;
-  font-weight: 500;
   transition: background var(--t-ui) var(--out);
 }
 
-.class span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.class small {
-  flex: none;
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
+.work[data-going] {
+  background: var(--hover);
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .classes .class:hover {
+  .rows .work:hover {
     background: var(--hover);
   }
 }
 
-/* the next thing to assign */
-.next {
-  grid-column: 1 / -1;
-  display: grid;
-  justify-items: start;
-  gap: 4px;
-  padding: 16px;
-  border-radius: var(--r-lens);
-  background: var(--hover);
-  box-shadow: inset 0 0 0 1px var(--lens-edge);
+.done {
+  flex: none;
+  font-size: 16px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
 }
 
-.next small,
-.next span {
-  color: var(--soft);
-  font-size: 13px;
+/* pink for Reading and Writing, blue for Math, green for both, as on the student's own homework */
+.sort {
+  --kind: #22c36b;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--kind) 40%, transparent);
+}
+
+.work[data-kind="rw"] .sort {
+  --kind: #ff3d9a;
+}
+
+.work[data-kind="math"] .sort {
+  --kind: #2f8bff;
+}
+
+/* ---- the question, one press away ---- */
+.question > div {
+  padding: 0;
+}
+
+.question a {
+  justify-self: start;
+}
+
+.wait {
+  min-height: 160px;
+  font-size: 16px;
   font-weight: 500;
 }
 
-.next b {
-  font-size: 16px;
-  font-weight: 600;
-  line-height: 1.25;
-}
-
-.next button {
-  margin-top: 8px;
-}
-
-@media (max-width: 959px) {
-  .side > :first-child {
-    width: 132px;
-    height: 132px;
+@media (max-width: 719px) {
+  .lesson p {
+    font-size: 16px;
   }
 
-  .side > :first-child b {
-    font-size: 34px;
+  .lesson .miss {
+    font-size: 20px;
   }
 
-  .next button {
+  .done > span {
+    display: none;
+  }
+
+  .acts,
+  .acts > *,
+  .question a {
     width: 100%;
   }
 }
 
 @media (min-width: 960px) and (hover: hover) {
   .today {
-    grid-template-columns: 300px minmax(0, 1.25fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1.35fr) minmax(400px, 1fr);
   }
 
-  .side.side {
-    display: flex;
-    flex-direction: column;
-    gap: 24px;
-    max-height: max(var(--reach), 560px);
-    padding: 24px;
-  }
-
-  /* many classes scroll in the room between the week and what to assign next */
-  .side .classes {
-    flex: 0 1 auto;
-    min-height: 88px;
-    margin: 0 -8px;
-    padding: 0 8px;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    scrollbar-width: none;
-  }
-
-  .side > ul,
-  .side > .next {
-    width: 100%;
-  }
-
-  .side > .classes {
-    width: auto;
-    align-self: stretch;
+  .lesson {
+    padding: 24px 0 16px;
   }
 }
 
-/* a narrow laptop: the week goes across the top, the two lists under it */
-@media (min-width: 960px) and (max-width: 1199px) and (hover: hover) {
-  .today {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .side.side {
-    display: grid;
-    grid-column: 1 / -1;
-    grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr);
-    gap: 24px;
-  }
-
-  .classes.classes {
+/* the smallest phones: the names need the arrow's room */
+@media (max-width: 359px) {
+  .done + svg {
     display: none;
-  }
-
-  .next {
-    grid-column: auto;
   }
 }

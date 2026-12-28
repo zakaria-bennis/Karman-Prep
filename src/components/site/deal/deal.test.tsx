@@ -44,6 +44,7 @@ describe("the pricing page", () => {
     expect(open).toHaveLength(2);
     // the scholarship goes with the class of March 1 (founder, 2026-12-27)
     expect(open.map((c) => c.award)).toEqual([true, false]);
+    expect(JSON.stringify(pricingData(new Date("2026-12-27T18:00:00Z")))).not.toMatch(/January/);
     expect(later).toHaveLength(1);
     expect(later[0].award).toBe(false);
     // once that class closes, the badge leaves no empty place

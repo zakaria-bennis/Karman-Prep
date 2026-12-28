@@ -24,6 +24,9 @@ export type PageBarProps = {
   /** A portal's own kind of link (the school portal's Way). */
   via?: ComponentType<To>;
   backRef?: Ref<HTMLButtonElement>;
+  /** The name is never cut: it goes on in a second line, and further when it must. For names people make up
+   *  themselves, where two cut short could read the same ("Period 2 SAT..."). */
+  whole?: boolean;
   /** Which screen shows it while the phone's bar and the desktop's are both drawn (Heading.tsx). */
   only?: "phone" | "desk";
 };
@@ -42,6 +45,7 @@ export function PageBar({
   onBack,
   via: To = Plain,
   backRef,
+  whole,
   only,
 }: PageBarProps) {
   const inside = (
@@ -54,7 +58,7 @@ export function PageBar({
   );
   const label = from ? `Back to ${from}` : "Back";
   return (
-    <div className={s.bar} data-page-bar data-only={only}>
+    <div className={s.bar} data-page-bar data-only={only} data-whole={whole || undefined}>
       {href ? (
         <To href={href} className={s.back} label={label}>
           {inside}

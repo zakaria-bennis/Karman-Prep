@@ -11,6 +11,14 @@ import type { PracticeAnswer } from "@/lib/progress-glance/levels";
 import type { SkillLevel } from "@/components/portal/skill-levels";
 import { readAll, readAllCounted } from "@/lib/db/read-all";
 import { loadPracticeActivity, type PracticeActivity } from "@/lib/progress-glance/server";
+import type { ExamResult } from "@/lib/exams/result";
+import {
+  predictionOf,
+  SCORED_KINDS,
+  scoredExams,
+  type Prediction,
+  type ScoreRows,
+} from "@/lib/portal/predicted";
 import { levelsBySubSkill, withStored } from "@/lib/student/skill-levels-server";
 import { untypedAdmin } from "@/lib/school/db";
 import type { ClassRecord } from "./access";
@@ -49,6 +57,8 @@ export interface RosterStudent {
    *  sent only to others is not in it. */
   done: Record<string, string | null>;
   exams: ExamSitting[];
+  /** Their predicted score, by the rule of their own Progress page. */
+  score: Prediction;
   nudgedAt: string | null;
 }
 
@@ -73,12 +83,16 @@ export interface SchoolRead {
 
 const DAY = 86_400_000;
 
+type ScoredRun = ScoreRows["runs"][number] & { student_id: string };
+type Diagnostic = ScoreRows["diagnostics"][number] & { user_id: string };
 type Run = { student_id: string; kind: string; scope: string | null; completed_at: string };
 type Exam = {
+  id: string;
   student_id: string;
+  form: number;
   started_at: string;
   completed_at: string | null;
-  result: { total?: unknown } | null;
+  result: ExamResult | null;
 };
 
 type UserRow = {
@@ -166,67 +180,97 @@ export async function loadClasses(
   const clerkIds = [...people.values()].map((u) => u.clerk_id);
   const userIds = [...people.keys()];
   // every read pages past Supabase's 1,000-row stop (readAll), so a big class is never cut short
-  const [activity, finishedRows, runRows, examRows, nudges, saved72] = await Promise.all([
-    loadPracticeActivity(clerkIds, new Date(now.getTime() - 7 * DAY), supabase),
-    clerkIds.length
-      ? readAll<FinishedPractice & { student_id: string }>((from, to) =>
-          supabase
-            .from("catalog_practice_sessions")
-            .select("student_id, skill_id, completed_at")
-            .in("student_id", clerkIds)
-            .not("completed_at", "is", null)
-            .order("id", { ascending: true })
-            .range(from, to)
-        )
-      : [],
-    clerkIds.length
-      ? readAll<Run>((from, to) =>
-          supabase
-            .from("quiz_runs")
-            .select("student_id, kind, scope, completed_at")
-            .in("student_id", clerkIds)
-            .in("kind", ["practice-set", "domain-quiz"])
-            .not("completed_at", "is", null)
-            .order("id", { ascending: true })
-            .range(from, to)
-        )
-      : [],
-    clerkIds.length
-      ? readAll<Exam>((from, to) =>
-          supabase
-            .from("exam_sittings")
-            .select("student_id, started_at, completed_at, result")
-            .in("student_id", clerkIds)
-            .order("id", { ascending: true })
-            .range(from, to)
-        )
-      : [],
-    userIds.length
-      ? readAll<{ student_user_id: string; created_at: string }>((from, to) =>
-          supabase
-            .from("school_nudges")
-            .select("student_user_id, created_at")
-            .eq("school_id", schoolId)
-            .in("student_user_id", userIds)
-            .gte("created_at", new Date(now.getTime() - 14 * DAY).toISOString())
-            .order("id", { ascending: true })
-            .range(from, to)
-        ).catch(() => [])
-      : [],
-    // the skills' saved levels (student_skill72_levels), read first, as the student's portal does
-    // (a row for each skill and student: the first page with the count, then the others side by side)
-    clerkIds.length
-      ? readAllCounted<Saved72Row>((from, to, count) =>
-          supabase
-            .from("student_skill72_levels")
-            .select("student_id, skill_id, level, at_risk", count)
-            .in("student_id", clerkIds)
-            .order("student_id", { ascending: true })
-            .order("skill_id", { ascending: true })
-            .range(from, to)
-        ).catch(() => [])
-      : [],
-  ]);
+  const [activity, finishedRows, runRows, examRows, scoredRows, diagnostics, nudges, saved72] =
+    await Promise.all([
+      loadPracticeActivity(clerkIds, new Date(now.getTime() - 7 * DAY), supabase),
+      clerkIds.length
+        ? readAll<FinishedPractice & { student_id: string }>((from, to) =>
+            supabase
+              .from("catalog_practice_sessions")
+              .select("student_id, skill_id, completed_at")
+              .in("student_id", clerkIds)
+              .not("completed_at", "is", null)
+              .order("id", { ascending: true })
+              .range(from, to)
+          )
+        : [],
+      clerkIds.length
+        ? readAll<Run>((from, to) =>
+            supabase
+              .from("quiz_runs")
+              .select("student_id, kind, scope, completed_at")
+              .in("student_id", clerkIds)
+              .in("kind", ["practice-set", "domain-quiz"])
+              .not("completed_at", "is", null)
+              .order("id", { ascending: true })
+              .range(from, to)
+          )
+        : [],
+      clerkIds.length
+        ? readAll<Exam>((from, to) =>
+            supabase
+              .from("exam_sittings")
+              .select("id, student_id, form, started_at, completed_at, result")
+              .in("student_id", clerkIds)
+              .order("id", { ascending: true })
+              .range(from, to)
+          )
+        : [],
+      // the older scored tests, and diagnostics: they count in the score as they do on Progress
+      clerkIds.length
+        ? readAll<ScoredRun>(
+            (from, to) =>
+              supabase
+                .from("quiz_runs")
+                .select(
+                  "student_id, kind, completed_at, total:result->total, right:result->right, predicted:result->predicted"
+                )
+                .in("student_id", clerkIds)
+                .in("kind", SCORED_KINDS)
+                .not("completed_at", "is", null)
+                .order("id", { ascending: true })
+                .range(from, to) as unknown as PromiseLike<{
+                data: ScoredRun[] | null;
+                error: { message: string } | null;
+              }>
+          )
+        : [],
+      userIds.length
+        ? readAll<Diagnostic>((from, to) =>
+            supabase
+              .from("diagnostic_results")
+              .select("user_id, taken_at, score_range_low, score_range_high")
+              .in("user_id", userIds)
+              .order("id", { ascending: true })
+              .range(from, to)
+          )
+        : [],
+      userIds.length
+        ? readAll<{ student_user_id: string; created_at: string }>((from, to) =>
+            supabase
+              .from("school_nudges")
+              .select("student_user_id, created_at")
+              .eq("school_id", schoolId)
+              .in("student_user_id", userIds)
+              .gte("created_at", new Date(now.getTime() - 14 * DAY).toISOString())
+              .order("id", { ascending: true })
+              .range(from, to)
+          ).catch(() => [])
+        : [],
+      // the skills' saved levels (student_skill72_levels), read first, as the student's portal does
+      // (a row for each skill and student: the first page with the count, then the others side by side)
+      clerkIds.length
+        ? readAllCounted<Saved72Row>((from, to, count) =>
+            supabase
+              .from("student_skill72_levels")
+              .select("student_id, skill_id, level, at_risk", count)
+              .in("student_id", clerkIds)
+              .order("student_id", { ascending: true })
+              .order("skill_id", { ascending: true })
+              .range(from, to)
+          ).catch(() => [])
+        : [],
+    ]);
   const savedBy = savedLevelsBy(saved72);
   // the nudges table is new (20261130100000): read without it until it is applied (the catch above)
 
@@ -279,6 +323,22 @@ export async function loadClasses(
       stuck: stuckOn(act?.answers ?? [], now),
       lastPracticedAt: act?.lastPracticedAt ?? null,
       exams: (examsBy.get(u.clerk_id) ?? []).sort((a, b) => a.startedAt.localeCompare(b.startedAt)),
+      score: predictionOf(
+        scoredExams(
+          {
+            runs: scoredRows.filter((r) => r.student_id === u.clerk_id),
+            sittings: examRows.flatMap((x) =>
+              x.student_id === u.clerk_id && x.completed_at
+                ? [{ ...x, completed_at: x.completed_at }]
+                : []
+            ),
+            diagnostics: diagnostics.filter((d) => d.user_id === u.id),
+          },
+          undefined,
+          "school"
+        ),
+        now.getTime()
+      ),
       nudgedAt: nudgedBy.get(u.id) ?? null,
     });
   }

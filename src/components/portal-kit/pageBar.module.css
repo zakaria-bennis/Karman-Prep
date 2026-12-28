@@ -105,6 +105,36 @@
   font-weight: 550;
 }
 
+/* a name that is never cut: one line is as tall as ever, and a longer one goes on under itself, clear of the
+   stroke, which stays beside the first line */
+.bar[data-whole] {
+  align-items: flex-start;
+  height: auto;
+  min-height: 34px;
+}
+
+.bar[data-whole] .name {
+  padding-block: 7px;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  line-height: 20px;
+  text-wrap: balance;
+  white-space: normal;
+}
+
+.bar[data-whole] .name[data-after] {
+  padding-left: 20px;
+  text-indent: -20px;
+}
+
+.bar[data-whole] .name[data-after]::before {
+  display: inline-block;
+  width: 20px;
+  margin: 0;
+  text-align: center;
+  text-indent: 0;
+}
+
 /* while the screen is not known both bars are drawn, and the screen's own width shows one (Heading.tsx) */
 @media not ((min-width: 960px) and (hover: hover)) {
   .bar[data-only="desk"] {

@@ -1,6 +1,6 @@
 "use server";
 /* A lesson on the study plan counts as done once the student finishes it, and a pack of flashcards once its
- * last card is reached: neither keeps a run of its own. Everything else on the plan is done when its run is
+ * pile is empty: neither keeps a run of its own. Everything else on the plan is done when its run is
  * finished (work.ts). Work done ahead of its day is said here too, whatever it is, to join today's list. */
 import { z } from "zod";
 import { safeAuth } from "@/lib/auth/dev-auth";
@@ -9,7 +9,7 @@ import { resolveEffectiveClerkId } from "@/lib/supabase/queries/admin";
 import { dayKey } from "@/lib/student/streak";
 import { addDayKey } from "@/lib/dates/calendar-days";
 import { skill72 } from "@/lib/skills/ids72";
-import { deckPack } from "@/lib/vocabulary/packs";
+import { isPackId } from "@/lib/vocabulary/packs";
 import { ALL_MISTAKES, type TaskType } from "./engine";
 import { finishAhead, finishPlanTask } from "./finish";
 
@@ -23,7 +23,7 @@ const input = z.object({
 const DAYS_AHEAD = 13;
 
 const known = (type: TaskType, id: string) =>
-  type === "cards" ? !!deckPack(id) : !!skill72(id) || (type === "review" && id === ALL_MISTAKES);
+  type === "cards" ? isPackId(id) : !!skill72(id) || (type === "review" && id === ALL_MISTAKES);
 
 export async function planTaskDoneAction(raw: unknown): Promise<{ ok: boolean }> {
   const parsed = input.safeParse(raw);

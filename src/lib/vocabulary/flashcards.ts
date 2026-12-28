@@ -7,7 +7,7 @@
 // /learn/daily is src/components/vocabulary/Flashcards.tsx).
 import { HARD_WORDS } from "@/data/vocabulary/hard-words";
 import { PARTS, findWord, usesOf, type PartKind, type VocabWord, type WordPart } from "./word-list";
-import type { DeckId } from "./packs";
+import { DECKS, type DeckId } from "./packs";
 import { TRANSITION_TYPES, transitions, type Transition } from "./transitions";
 
 /** One line of a word's breakdown on the back of its card. */
@@ -143,4 +143,15 @@ export function deckCards(deck: DeckId): Flashcard[] {
       return wordCard(word);
     });
   return PARTS[deck === "prefixes" ? "prefix" : "root"].map(partCard);
+}
+
+let byId: Map<string, { card: Flashcard; deck: DeckId }> | undefined;
+/** A card and its set, by the card's id; nothing for a card that has left the lists. */
+export function cardById(id: string): { card: Flashcard; deck: DeckId } | undefined {
+  byId ??= new Map(
+    DECKS.flatMap(({ id: deck }) =>
+      deckCards(deck).map((card) => [card.id, { card, deck }] as const)
+    )
+  );
+  return byId.get(id);
 }

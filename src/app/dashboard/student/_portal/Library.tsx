@@ -4,8 +4,8 @@
 // 2026-11-15: "we can have subpages. We'll just focus on the domains first"):
 //   Library      the side as a whole: a ring of where the skills stand, today's two tasks, the ways to
 //                practice, and the four domains to compare. Choosing a domain opens it.
-//   DomainPage   one domain: how far it is, a time trial or Endless on all of it, its skills in folders
-//                (founder, 2026-12-27) and, for grammar, the ten grammar lessons.
+//   DomainPage   one domain: how far it is, a time trial or Endless on all of it, its skills on
+//                shelves (founder, 2026-12-27) and, for grammar, the ten grammar lessons.
 // On a phone the first page is his order of 2026-12-27: the main progress, the six ways to practice each
 // under its icon, the four domains two by two, each in its own ring, and today's two tasks.
 // A level is one of four shades of blue in both modes (its card alone is metal), and every mark has a
@@ -15,54 +15,34 @@ import { placeName, standOf, standingCounts } from "@/lib/play/mastery";
 import { useEffect, useRef, type ReactNode } from "react";
 import { CardMark } from "./cards/CardMark";
 import { CardPic } from "./cards/CardPic";
+import { DomainPick } from "./DomainPick";
+import { climb, far, platinum, ringPaint, tally } from "./domainStanding";
+import page from "./domainPage.module.css";
 import styles from "./library.module.css";
 import { GRAMMAR_DOMAIN } from "@/lib/lessons/grammar";
 import { GrammarLessons } from "./GrammarLessons";
 import { openedAt } from "./folders/left-open";
-import { SkillFolders } from "./folders/SkillFolders";
+import { SkillShelves } from "./folders/SkillShelves";
 import { useCameBack } from "./LibrarySkills";
 import { EndlessButton, Modes, Today, TrialButton } from "./practice";
 import { WorkshopBanner } from "./Workshops";
 import type { OpenSkill } from "./SkillPage";
-import {
-  LEVELS,
-  PLACES,
-  SECTIONS,
-  TOP,
-  TOP_DOWN,
-  type Domain,
-  type Section,
-  type Skill,
-} from "./skills72";
+import { PLACES, SECTIONS, TOP, TOP_DOWN, type Domain, type Section, type Skill } from "./skills72";
 import { useOriginCount, useSkills } from "./portalData";
 import { buzz } from "./buzz";
 import { useNextSets } from "./useNextSets";
 import { useStill } from "@/lib/painting/useStill";
 import { ringOf } from "@/components/portal-kit/levels";
 
-// the ring is drawn in the portals' shared kit; the Library hands it on as before
-export { ringOf };
-
 export { SECTIONS, type Section };
 
-/** How many skills sit at each level, from Not started to Platinum. */
-export const tally = (skills: Skill[]) =>
-  LEVELS.map((_, level) => skills.filter((s) => s.level === level).length);
 const share = (skills: Skill[]) => ((tally(skills)[TOP] / skills.length) * 100).toFixed(1);
-
-/** How far a domain has climbed, of 1: every skill counts for its level (none 0, Bronze 1, up to Platinum 4).
- *  An average, so a domain of twelve skills compares with one of six. */
-const climb = (d: Domain) => d.skills.reduce((n, sk) => n + sk.level, 0) / (d.skills.length * TOP);
-
-const platinum = (d: Domain) => `${tally(d.skills)[TOP]} of ${d.skills.length} Platinum`;
-
-const far = (d: Domain) => `${Math.round(climb(d) * 100)}%`;
 
 /** A domain's own ring: its skills cut by level, and how far it has climbed. */
 function DomainRing({ domain }: { domain: Domain }) {
   return (
     <span className={styles.ring} role="img" aria-label={`${far(domain)} of the way to Platinum`}>
-      <i data-ring style={{ background: ringOf(tally(domain.skills)) }} />
+      <i data-ring style={{ background: ringPaint(domain) }} />
       <span>
         <b>{far(domain)}</b>
         to Platinum
@@ -108,7 +88,7 @@ function Key({ skills, onLevel }: { skills: Skill[]; onLevel?: (standing: string
           <>
             {/* the level's own small card: a blue square beside the word Gold "looks weird" (founder, 2026-12-24) */}
             <CardMark level={level} tried={tried} size={20} />
-            {name}
+            <span>{name}</span>
             <b>{counts[at]}</b>
           </>
         );
@@ -275,49 +255,62 @@ export default function Library({
   );
 }
 
-/** One domain: where it stands, the two ways to practice all of it, and its skills in folders. */
+/** One domain: where it stands, the two ways to practice all of it, and its skills on shelves. On a phone the subject's
+ *  other domains stay on top, one press away. */
 export function DomainPage({
   section,
   domain,
+  onDomain,
   onOpen,
 }: {
   section: Section;
   domain: Domain;
+  onDomain: (domain: string) => void;
   onOpen: (skill: OpenSkill) => void;
 }) {
   const still = useStill();
   const box = useRef<HTMLDivElement>(null);
   const { start, layer } = useNextSets();
   useCameBack(box);
+  const four = useSkills()[section];
   const questions = domain.skills.reduce((n, s) => n + s.questions, 0);
   return (
     <>
       <div ref={box} className={styles.library}>
-        <section className={`${styles.glass} ${styles.summary}`} aria-label="Where it stands">
+        <div className={page.pick}>
+          <DomainPick
+            domains={four}
+            open={domain.name}
+            onPick={(name) => {
+              buzz(8);
+              onDomain(name);
+            }}
+          />
+        </div>
+        <section className={`${styles.glass} ${page.summary}`} aria-label="Where it stands">
           <DomainRing domain={domain} />
-          <p className={styles.count}>
+          <p className={page.count}>
             <b>{platinum(domain)}</b>
             <span className={styles.bank}>{questions.toLocaleString("en-US")} questions</span>
           </p>
-          <div className={styles.both}>
+          <div className={page.both}>
             <TrialButton kind="domain" name={domain.name} />
             <EndlessButton kind="domain" name={domain.name} />
           </div>
         </section>
 
-        <section className={`${styles.glass} ${styles.folders}`} aria-label="Skills">
-          <SkillFolders
-            domain={domain}
-            still={still}
-            shut
-            onStart={start}
-            onSkill={(skill) => {
-              openedAt(section, domain, skill.name);
-              buzz(8);
-              onOpen({ ...skill, domain: domain.name });
-            }}
-          />
-        </section>
+        <SkillShelves
+          key={domain.name}
+          domain={domain}
+          still={still}
+          shut
+          onStart={start}
+          onSkill={(skill) => {
+            openedAt(section, domain, skill.name);
+            buzz(8);
+            onOpen({ ...skill, domain: domain.name });
+          }}
+        />
 
         {domain.name === GRAMMAR_DOMAIN && <GrammarLessons />}
       </div>

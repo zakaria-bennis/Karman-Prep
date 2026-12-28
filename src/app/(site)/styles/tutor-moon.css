@@ -42,14 +42,15 @@
     height: var(--face);
     transform: translate3d(-26px, 268px, 0);
   }
-  /* the glow round the face */
+  /* the glow round the face, and none behind it: there the frosted glass has the page's own mountains behind it */
   .ks .mo-face::before {
     content: "";
     position: absolute;
     inset: -88px;
     background: radial-gradient(
       closest-side,
-      rgba(var(--halo), 0.74) 50%,
+      transparent 52%,
+      rgba(var(--halo), 0.74) 53%,
       rgba(var(--halo), 0.24) 72%,
       rgba(var(--halo), 0)
     );
