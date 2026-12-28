@@ -19,6 +19,7 @@ const m = vi.hoisted(() => ({
   endPlans: vi.fn(),
   /** Stripe's plan as it is now, when it differs from what the event carried. */
   fresh: null as null | Record<string, unknown>,
+  stripeUpdate: vi.fn(async () => ({})),
   overPrivate: vi.fn(async () => {}),
   cohortAlert: vi.fn(async () => {}),
   billing: {
@@ -40,7 +41,7 @@ vi.mock("@sentry/nextjs", () => ({
 vi.mock("@/lib/integrations/stripe/client", () => ({
   stripe: {
     webhooks: { constructEventAsync: async () => m.event },
-    subscriptions: { retrieve: async () => m.fresh ?? m.event.data.object },
+    subscriptions: { retrieve: async () => m.fresh ?? m.event.data.object, update: m.stripeUpdate },
     refunds: { list: async () => ({ data: [{ id: "re_fixture", amount: 100, created: 1 }] }) },
   },
 }));
@@ -188,6 +189,46 @@ it.each(events.filter((e) => e !== "customer.subscription.deleted"))(
     expect((await POST(request())).status).toBe(500);
   }
 );
+describe("Pro for 12 months, one payment that does not renew", () => {
+  const year = (over: Record<string, unknown> = {}) => ({
+    ...subscription(
+      { userId: "synthetic", planId: "pro", term: "month" },
+      { plan_id: "pro", term: "year" }
+    ),
+    ...over,
+  });
+  const send = async (type: string, sub: unknown) => {
+    setEvent(type, sub);
+    return (await POST(request())).status;
+  };
+
+  it("is set to end with its 12 months, bought so or changed to it later, once saved", async () => {
+    expect(await send("customer.subscription.updated", year())).toBe(200);
+    expect(m.stripeUpdate).toHaveBeenCalledExactlyOnceWith("sub_fixture", {
+      cancel_at_period_end: true,
+    });
+    expect(m.writes).toHaveBeenCalled();
+  });
+
+  it("a free trial is never cut short: the end is set once the 12 months are paid for", async () => {
+    await send("customer.subscription.created", year({ status: "trialing" }));
+    expect(m.stripeUpdate).not.toHaveBeenCalled();
+    await send("customer.subscription.updated", year());
+    expect(m.stripeUpdate).toHaveBeenCalledOnce();
+  });
+
+  it("a plan that already ends, and one that renews, are left alone", async () => {
+    await send("customer.subscription.updated", year({ cancel_at_period_end: true }));
+    await send("customer.subscription.updated", year({ cancel_at: PERIOD_END }));
+    await send("customer.subscription.updated", subscription());
+    expect(m.stripeUpdate).not.toHaveBeenCalled();
+  });
+
+  it("asks Stripe to send the event again when the end was refused", async () => {
+    m.stripeUpdate.mockRejectedValueOnce(new Error("Synthetic Stripe outage"));
+    expect(await send("customer.subscription.updated", year())).toBe(500);
+  });
+});
 describe("a subscription that ends", () => {
   it("tells the person whose plan it was, once its row says so", async () => {
     const sub = subscription();

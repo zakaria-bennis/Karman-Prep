@@ -50,6 +50,7 @@ const STAND_IN: BillingView = {
   status: "active",
   renewsOn: "2027-01-04T12:00:00Z",
   endsOn: null,
+  paidThrough: null,
   card: { brand: "visa", last4: "4242", expMonth: 8, expYear: 2028 },
   receipts: [],
   trouble: false,
@@ -212,18 +213,20 @@ export function OwnBilling({
   const card = view.card;
   const live = view.status !== "canceled";
 
-  // the 12-month plan has no next payment: the row names the last day paid for
-  const nextName = view.term === "year" ? WORDS.paidThrough : WORDS.next;
+  // the 12-month plan has no next payment: once paid, the row names the last day paid for
+  const dates = view.paidThrough ? (
+    <Row name={WORDS.paidThrough} value={dayOf(view.paidThrough)} />
+  ) : (
+    <Row name={WORDS.next} value={view.renewsOn ? dayOf(view.renewsOn) : undefined} />
+  );
+  // set to end by the family, so it can be kept
+  const ending = view.paidThrough ? null : view.endsOn;
   // someone else pays: the plan and its dates, and who to ask. No price, card, receipts or changes
   if (!view.payer)
     return (
       <Group title={WORDS.plan}>
         <Row name={PLAN_NAMES[view.planId]} />
-        {view.endsOn ? (
-          <Row name={WORDS.endsShort} value={dayOf(view.endsOn)} />
-        ) : (
-          <Row name={nextName} value={view.renewsOn ? dayOf(view.renewsOn) : undefined} />
-        )}
+        {ending ? <Row name={WORDS.endsShort} value={dayOf(ending)} /> : dates}
         <Say tone="note">{child ? OTHER_PAYS : PARENT_PAYS}</Say>
       </Group>
     );
@@ -277,10 +280,10 @@ export function OwnBilling({
         >
           <Group title={WORDS.plan}>
             <Row name={PLAN_NAMES[view.planId]} note={view.price ?? undefined} />
-            {view.endsOn ? (
+            {ending ? (
               <Row
                 name={WORDS.endsShort}
-                value={dayOf(view.endsOn)}
+                value={dayOf(ending)}
                 below={
                   live ? (
                     <div className={own.keepBox}>
@@ -300,7 +303,7 @@ export function OwnBilling({
                 }
               />
             ) : (
-              <Row name={nextName} value={view.renewsOn ? dayOf(view.renewsOn) : undefined} />
+              dates
             )}
           </Group>
           {view.status === "past_due" && <Say tone="problem">{WORDS.pastDue}</Say>}

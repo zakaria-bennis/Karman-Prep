@@ -44,6 +44,7 @@ import {
   cardSavedSchema,
   childSchema,
   endsAt,
+  yearPlanRunning,
   type BillingCard,
   type BillingReceipt,
   type BillingView,
@@ -258,6 +259,9 @@ export async function actionKeepPlan(
     const row = saved && live ? stateOf(saved, live) : saved;
     if (!row || !LIVE.has(row.status))
       return { ok: false, error: "This plan has already ended. Pick a plan to start again." };
+    // the 12-month plan's end is its last paid day, not a cancel: clearing it would charge a second year
+    if (yearPlanRunning(row))
+      return { ok: false, error: "This plan is one payment for 12 months, so it doesn't renew." };
     if (!endsAt(row)) return { ok: true, renewsOn: row.current_period_end };
     let renews = row.current_period_end;
     if (isDev(row.stripe_subscription_id) || !live) {

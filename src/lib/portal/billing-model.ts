@@ -110,6 +110,8 @@ export interface BillingView {
   renewsOn: string | null;
   /** The last day of paid time, once the plan is set to end. */
   endsOn: string | null;
+  /** The last day of a 12-month plan that is running (yearPlanRunning); null for any other. */
+  paidThrough: string | null;
   card: BillingCard | null;
   receipts: BillingReceipt[];
   /** Stripe could not be read: the card and receipts are missing, not empty. */
@@ -129,6 +131,12 @@ export interface CancelState {
   cancel_at_period_end: boolean | null;
   cancel_at: string | null;
 }
+
+/** The 12-month plan while its 12 months run: one payment, already asked for, that never renews (PRO_TERMS
+ *  in offer.ts). Its end is the last day paid for, never a cancel to undo. In its free days it is still to
+ *  be paid, and can be canceled and kept like any other. */
+export const yearPlanRunning = (row: { status: string; billing_term: string }): boolean =>
+  row.billing_term === "year" && (row.status === "active" || row.status === "past_due");
 
 /** The day a renewing plan stops, or null while it renews. Stripe's set time wins over the flag. */
 export function endsAt(row: CancelState): string | null {
@@ -163,6 +171,7 @@ export function billingView(
     status: row.status,
     renewsOn: ends ? null : row.current_period_end,
     endsOn: ends,
+    paidThrough: yearPlanRunning(row) ? (ends ?? row.current_period_end) : null,
     card: stripeSide.card,
     receipts: stripeSide.receipts,
     trouble: stripeSide.trouble ?? false,
