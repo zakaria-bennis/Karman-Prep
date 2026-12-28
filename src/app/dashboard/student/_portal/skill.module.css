@@ -245,6 +245,16 @@
     grid-column: 2;
   }
 
+  /* both sides end on one line (founder, 2026-12-28): the shorter one takes up the difference between its rows,
+     never as an empty strip at its foot */
+  .more {
+    align-content: space-between;
+  }
+
+  .page[data-film] .lesson {
+    grid-template-rows: auto 1fr;
+  }
+
   /* with a row of the lesson open, the short list stays short instead of stretching beside it */
   .page:has(.lesson [aria-expanded="true"]) .more {
     align-self: start;

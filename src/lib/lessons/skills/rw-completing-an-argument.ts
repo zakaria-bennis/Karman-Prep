@@ -122,15 +122,6 @@ const lesson: Lesson = {
       text: "The choice is on the same topic, but the statement would be just as likely without that fact.",
     },
   ],
-  tip: {
-    kind: "reading",
-    title: "Read across the because",
-    steps: [
-      "Read the statement, then because, then the choice, as one sentence.",
-      "Ask: does the choice answer why?",
-      "If two choices are left, take the one without which the statement would no longer make sense.",
-    ],
-  },
   quiz: [
     {
       passage:
