@@ -122,13 +122,8 @@ export function PlanPane({ plan, onGo, dark }: PaneProps) {
   };
 
   const planId = state?.planId ?? real?.planId ?? STAND_IN[plan].planId;
-  const left = real
-    ? real.schedule
-      ? hours(real.schedule.account).left
-      : null
-    : plan === "private"
-      ? 12
-      : null;
+  const ledger = real?.schedule ? hours(real.schedule.account) : null;
+  const left = real ? (ledger?.left ?? null) : plan === "private" ? 12 : null;
   // a student already paying for Pro is never offered it again
   const canUpgrade = !!state && !state.renewing && offersPro(planId);
   const offer = choice && canUpgrade ? choice : null;
@@ -167,7 +162,11 @@ export function PlanPane({ plan, onGo, dark }: PaneProps) {
       <Row name={PLAN_NAMES[planId]} note={line ?? undefined} />
       {wayOn}
       {left !== null && (
-        <Row name={`${hoursText(left)} ${left === 1 ? "hour" : "hours"} left`}>
+        // booked hours are off "left" but still to be held, and they keep the plan open too
+        <Row
+          name={`${hoursText(left)} ${left === 1 ? "hour" : "hours"} left`}
+          note={ledger?.booked ? `${hoursText(ledger.booked)} booked` : undefined}
+        >
           <button type="button" className={kit.go} onClick={() => onGo("schedule")}>
             Add hours
           </button>

@@ -171,7 +171,7 @@ function Plan() {
       {child.hours && (
         <Row
           name="Hours left"
-          note={`${Math.round(child.hours.left * 2) / 2} of ${Math.round(child.hours.total * 2) / 2}`}
+          note={`${Math.round(child.hours.left * 2) / 2} of ${Math.round(child.hours.total * 2) / 2}${child.hours.booked ? `, ${Math.round(child.hours.booked * 2) / 2} booked` : ""}`}
         />
       )}
       {/* a student on the Cohort now, or whose SAT date has passed, is not offered Private hours (the

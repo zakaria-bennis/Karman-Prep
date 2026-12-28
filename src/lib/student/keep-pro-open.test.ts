@@ -144,20 +144,20 @@ describe("the words", () => {
       "Your new date is saved. Pro was open until May 1. Karman can open it again."
     );
     expect(proUntilLine({ ...base, hours: true })).toBe(
-      "Your new date is saved. Pro stays open until May 1, and for as long as you have hours left. Your tutor or Karman can keep it going after that."
+      "Your new date is saved. Pro stays open until May 1, and for as long as you have hours booked or left to book. Your tutor or Karman can keep it going after that."
     );
     expect(proUntilLine({ ...base, hours: true, over: true })).toBe(
-      "Your new date is saved. Pro stays open for as long as you have hours left. Your tutor or Karman can keep it going after that."
+      "Your new date is saved. Pro stays open for as long as you have hours booked or left to book. Your tutor or Karman can keep it going after that."
     );
   });
   it("tell the tutor and the admin the same, hours left included", () => {
     expect(proUntilNote(base)).toBe("Pro stays open until May 1");
     expect(proUntilNote({ ...base, over: true })).toBe("Pro was open until May 1");
     expect(proUntilNote({ ...base, hours: true })).toBe(
-      "Pro stays open until May 1, and while they have hours left"
+      "Pro stays open until May 1, and while they have hours booked or left"
     );
     expect(proUntilNote({ ...base, hours: true, over: true })).toBe(
-      "Pro stays open while they have hours left"
+      "Pro stays open while they have hours booked or left"
     );
   });
 });

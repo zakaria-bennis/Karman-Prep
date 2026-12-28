@@ -15,7 +15,7 @@ export interface ProUntil {
   until: string;
   /** That day is over. */
   over: boolean;
-  /** Some of their Private hours are left, which keep Pro open by themselves. */
+  /** Some of their Private hours are not held yet, booked or not, which keep Pro open by themselves. */
   hours: boolean;
 }
 
@@ -24,7 +24,7 @@ export function proUntilLine(p: ProUntil & { tutor: boolean }): string {
   const who = p.tutor ? "Your tutor or Karman" : "Karman";
   const day = satDay(p.until);
   if (p.hours)
-    return `Your new date is saved. Pro stays open ${p.over ? "" : `until ${day}, and `}for as long as you have hours left. ${who} can keep it going after that.`;
+    return `Your new date is saved. Pro stays open ${p.over ? "" : `until ${day}, and `}for as long as you have hours booked or left to book. ${who} can keep it going after that.`;
   return p.over
     ? `Your new date is saved. Pro was open until ${day}. ${who} can open it again.`
     : `Your new date is saved. Pro stays open until ${day}. ${who} can keep it going.`;
@@ -38,7 +38,7 @@ export function proUntilNote(p: ProUntil): string {
   const day = satDay(p.until);
   if (p.hours)
     return p.over
-      ? "Pro stays open while they have hours left"
-      : `Pro stays open until ${day}, and while they have hours left`;
+      ? "Pro stays open while they have hours booked or left"
+      : `Pro stays open until ${day}, and while they have hours booked or left`;
   return `Pro ${p.over ? "was" : "stays"} open until ${day}`;
 }
