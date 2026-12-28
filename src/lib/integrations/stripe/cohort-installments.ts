@@ -6,7 +6,7 @@
 // ending by itself (installment-schedule.ts). Test mode tonight.
 // ============================================================
 
-import { MARCH_PROGRAM, NEXT_PROGRAMS } from "@/lib/marketing/offer";
+import { FIRST_COHORT, MARCH_PROGRAM, NEXT_PROGRAMS } from "@/lib/marketing/offer";
 
 /** How a cohort seat is paid: $995 at once, or the deposit and three payments. */
 export const COHORT_PAYMENT_OPTIONS = ["full", "installments"] as const;
@@ -17,11 +17,11 @@ const DAY_SECONDS = 24 * 60 * 60;
 /**
  * The first class day (YYYY-MM-DD) of the cohort a seat was reserved in, from the checkout's
  * `programId` (offer.ts). A family that had not settled on an SAT ("undecided"), and a checkout from
- * before the id was kept, pay on the first cohort's dates.
+ * before the id was kept, pay on the dates of the first cohort that runs.
  */
 export function cohortStartDate(programId: string | null | undefined): string {
   const program = [MARCH_PROGRAM, ...NEXT_PROGRAMS].find((p) => p.id === programId);
-  return program?.startDate ?? MARCH_PROGRAM.startDate;
+  return program?.startDate ?? FIRST_COHORT.startDate;
 }
 
 /**
@@ -31,7 +31,7 @@ export function cohortStartDate(programId: string | null | undefined): string {
  */
 export function cohortBillingAnchor(
   now: Date = new Date(),
-  startDate: string = MARCH_PROGRAM.startDate
+  startDate: string = FIRST_COHORT.startDate
 ): number | null {
   const start = Date.parse(`${startDate}T12:00:00Z`);
   if (Number.isNaN(start)) return null;
