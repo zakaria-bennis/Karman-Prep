@@ -149,7 +149,11 @@ export function OwnBilling({
         ...view,
         renewsOn: null,
         endsOn: ends,
-        ...(r.ended ? { status: "canceled", dueCents: null, dueInvoice: null } : {}),
+        ...(r.ended
+          ? { status: "canceled", dueCents: null, dueInvoice: null }
+          : unpaidYear // paid in the meantime: the 12 months run, and nothing is owed
+            ? { status: "active", dueCents: null, dueInvoice: null, paidThrough: ends }
+            : {}),
       });
       back();
       setSaid({

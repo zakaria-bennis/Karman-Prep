@@ -235,6 +235,26 @@ describe("own billing page", () => {
     expect(screen.queryByText("Cancel plan")).toBeNull();
   });
 
+  it("the 12-month payment arrives while the family cancels: nothing is owed any more", async () => {
+    m.details.mockResolvedValue({
+      ok: true,
+      view: {
+        ...{ ...VIEW, term: "year", price: "$399 for 12 months", status: "past_due" },
+        ...{ renewsOn: null, endsOn: "2028-01-04T12:00:00Z" },
+        ...{ dueCents: 39900, dueInvoice: "in_open" },
+      },
+    });
+    m.cancel.mockResolvedValue({ ok: true, endsOn: "2028-01-04T12:00:00Z" });
+    show();
+    fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
+    fireEvent.click(screen.getByText("It costs too much"));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel my plan" }));
+    expect(await screen.findByText("Done. Your plan ends on January 4, 2028.")).toBeTruthy();
+    expect(screen.getByText("Paid through")).toBeTruthy();
+    expect(screen.queryByText("Payment due")).toBeNull();
+    expect(screen.queryByText(/last payment didn't go through/)).toBeNull();
+  });
+
   it("says what is owed when the 12-month payment failed, never paid through, and can be stopped at once", async () => {
     m.details.mockResolvedValue({
       ok: true,
