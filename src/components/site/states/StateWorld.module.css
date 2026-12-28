@@ -119,6 +119,22 @@
     background-image: url("/states/tennessee-night-tall.webp");
   }
 }
+.louisiana::before {
+  background-color: #f1e3cf;
+  background-image: url("/states/louisiana-day.webp");
+}
+:global(.ks[data-mode="dark"]) .louisiana::before {
+  background-color: #0b1530;
+  background-image: url("/states/louisiana-night.webp");
+}
+@media (orientation: portrait) {
+  .louisiana::before {
+    background-image: url("/states/louisiana-day-tall.webp");
+  }
+  :global(.ks[data-mode="dark"]) .louisiana::before {
+    background-image: url("/states/louisiana-night-tall.webp");
+  }
+}
 .canvas {
   position: absolute;
   inset: 0;

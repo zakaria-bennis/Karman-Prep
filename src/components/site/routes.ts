@@ -88,7 +88,11 @@ export const GUIDE_PAGES = [
 
 /** Built, but waiting for the founder's yes: on no list, and its address is not found. To hold a page, name it here
  *  and have it answer notFound() (states.test.ts checks both). */
-export const HELD_PAGES: readonly string[] = ["/sat-scores/texas", "/sat-scores/tennessee"];
+export const HELD_PAGES: readonly string[] = [
+  "/sat-scores/texas",
+  "/sat-scores/tennessee",
+  "/sat-scores/louisiana",
+];
 /** True wherever a held page must answer not found: everywhere but the developer's own server
  *  (`npm run dev:next`), where it opens so that it can be looked at before the yes. */
 export const heldFromVisitors = (page: string) =>
@@ -103,6 +107,7 @@ export const STATE_PAGES = (
     "/sat-scores/georgia",
     "/sat-scores/texas",
     "/sat-scores/tennessee",
+    "/sat-scores/louisiana",
   ] as const
 ).filter((page) => !HELD_PAGES.includes(page));
 

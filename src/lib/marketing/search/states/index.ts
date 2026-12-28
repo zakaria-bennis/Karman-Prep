@@ -5,6 +5,7 @@ import { FLORIDA, FLORIDA_CARD, FLORIDA_PAGE } from "./florida";
 import { CAROLINA, CAROLINA_CARD, CAROLINA_PAGE } from "./south-carolina";
 import { GEORGIA, GEORGIA_CARD, GEORGIA_PAGE } from "./georgia";
 import { TENNESSEE, TENNESSEE_CARD, TENNESSEE_PAGE } from "./tennessee";
+import { LOUISIANA, LOUISIANA_CARD, LOUISIANA_PAGE } from "./louisiana";
 import { TEXAS, TEXAS_CARD, TEXAS_PAGE } from "./texas";
 import type { StateFacts } from "./types";
 import { WEST_VIRGINIA, WEST_VIRGINIA_CARD, WEST_VIRGINIA_PAGE } from "./west-virginia";
@@ -60,6 +61,13 @@ export const BUILT_STATES: readonly StateEntry[] = [
     holds:
       "the SAT scores that start the HOPE Scholarship, the General Assembly Merit Scholarship, guaranteed admission and the Volunteer Scholarship at UT Knoxville, and merit scholarships at Memphis, Middle Tennessee, Tennessee Tech and East Tennessee State, what each pays a year, the last day each one counts a new score, and which of them add best sections from different test days",
     card: TENNESSEE_CARD,
+  },
+  {
+    facts: LOUISIANA,
+    headline: LOUISIANA_PAGE.headline,
+    holds:
+      "the SAT score Louisiana's student aid office prints for each of the five TOPS awards and the core GPA each asks for, the last SAT that counts in full for the class of 2027 and what a later score costs, what the same score pays at Louisiana Tech and UL Lafayette, and LSU's SAT range",
+    card: LOUISIANA_CARD,
   },
 ];
 export const statePath = (slug: string) => `/sat-scores/${slug}`;

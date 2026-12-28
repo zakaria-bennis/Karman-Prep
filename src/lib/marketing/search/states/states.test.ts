@@ -7,6 +7,7 @@ import { llmsText } from "@/lib/marketing/llms";
 import { PUBLIC_SITEMAP_PATHS } from "@/lib/marketing/public-pages";
 import { FLORIDA, FLORIDA_PAGE } from "./florida";
 import { GEORGIA_PAGE } from "./georgia";
+import { LOUISIANA_PAGE } from "./louisiana";
 import { CAROLINA_PAGE } from "./south-carolina";
 import { TENNESSEE_PAGE } from "./tennessee";
 import { TEXAS_PAGE } from "./texas";
@@ -96,6 +97,7 @@ it("a page's words are only words: the server cannot hand a function to the visi
     GEORGIA_PAGE,
     TEXAS_PAGE,
     TENNESSEE_PAGE,
+    LOUISIANA_PAGE,
   ])
     expect(JSON.parse(JSON.stringify(words))).toEqual(words);
 });

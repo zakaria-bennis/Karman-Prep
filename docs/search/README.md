@@ -57,9 +57,11 @@ opening onto Karman's own valley, where the free practice test is.
   In Tennessee it is a calendar of senior year: one line for each of eight awards, drawn for as long as it still
   takes a new score. The visitor's score lights the ones it has reached, and the rest say how many points are left
   and the day they stop counting.
+  In Louisiana it is a flight of five steps, one for each TOPS award: the visitor gives a score, a core GPA and when
+  the score will come, a flag stands on the step they have reached, and a row of eight semesters loses one when the
+  score comes after the March SAT.
 - A page that waits for the founder's yes is named in `HELD_PAGES` (`src/components/site/routes.ts`) and answers
-  `notFound()`: it is on no list, and its address is not found. Held now: `/sat-scores/texas` and
-  `/sat-scores/tennessee` (both built December 27, 2026; the founder has not seen either). A held page opens only on the developer's own server, `npm run dev:next`, at
+  `notFound()`: it is on no list, and its address is not found. Held now: `/sat-scores/texas`, `/sat-scores/tennessee` and `/sat-scores/louisiana` (all built December 27, 2026; the founder has not seen any of them). A held page opens only on the developer's own server, `npm run dev:next`, at
   its own address, so that it can be looked at (`heldFromVisitors` in `routes.ts`).
 - Facts and words: `src/lib/marketing/search/states/`. Research, with every source: `states/` here.
 - The scene: `src/lib/states/<state>/`. The engine that all of them share: `src/lib/states/engine.ts`.
