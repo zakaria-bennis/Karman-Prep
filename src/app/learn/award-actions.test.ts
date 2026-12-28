@@ -140,6 +140,22 @@ describe("the strategy quiz's coins", () => {
     });
     expect(coins()).toEqual([]);
   });
+  it("go by the Central day, as the streak does", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      const paidAt = async (time: string) => {
+        vi.setSystemTime(new Date(time));
+        return (await strategy(["A", "B"])).coins > 0;
+      };
+      // 5:50 PM and 6:10 PM on December 14, either side of midnight UTC: one day
+      expect(await paidAt("2026-12-14T23:50:00Z")).toBe(true);
+      expect(await paidAt("2026-12-15T00:10:00Z")).toBe(false);
+      // 5 PM on December 15, the same UTC date: a new day
+      expect(await paidAt("2026-12-15T23:00:00Z")).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
   it("once a skill a day per student, and two students are both paid", async () => {
     expect((await strategy(["A", "B"])).coins).toBeGreaterThan(0);
     expect((await strategy(["A", "B"])).coins).toBe(0);

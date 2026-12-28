@@ -13,6 +13,7 @@ import { PaceError, assertStartPace } from "@/lib/assembler/pace-guard";
 import { beginTrial } from "@/lib/assembler/time-trial-run";
 import { openDailyTenRun, withNext } from "@/lib/assembler/runs";
 import { startAnswerReads } from "@/lib/student/skill-levels-server";
+import { dayKey } from "@/lib/student/streak";
 import type { RunView } from "@/lib/assembler/run-types";
 import { loadDailySlot, reviewDailyAnswer } from "@/lib/daily-challenge/server";
 import { CLOSE } from "@/lib/quiz-session";
@@ -492,7 +493,8 @@ export async function actionFinishStrategy(input: { skillId: string; answers: (s
       multiplier: multiplierRead ?? 1,
     });
     const multiplier = multiplierRead ?? 1;
-    const day = new Date().toISOString().slice(0, 10);
+    // the Central day, as the streak and the Daily 10 count it
+    const day = dayKey(new Date());
     const { key, oldKey } = strategyCoinKey(id, parsed.skillId, day);
     // the multiplier or the earlier days unread: nothing banked now, so the key stays free and
     // taking the quiz again today banks what it is worth (data audit review, 2026-12-05)
