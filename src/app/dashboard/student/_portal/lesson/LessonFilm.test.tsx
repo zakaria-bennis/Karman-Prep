@@ -234,6 +234,19 @@ describe("LessonFilm", () => {
     expect(paused).toBe(true);
   });
 
+  it("opens the iPhone's own player again for a student who has come back to it", () => {
+    touch = true;
+    const enter = vi.fn();
+    show();
+    Object.assign(video(), { webkitEnterFullscreen: enter });
+    play();
+    video().currentTime = 35;
+    fireEvent.timeUpdate(video());
+    fireEvent.popState(window);
+    fireEvent.click(screen.getByRole("button", { name: "Full screen" }));
+    expect(enter).toHaveBeenCalledTimes(1);
+  });
+
   it("does not begin again when a new pass comes after the student has left", () => {
     const { rerender } = show();
     play();

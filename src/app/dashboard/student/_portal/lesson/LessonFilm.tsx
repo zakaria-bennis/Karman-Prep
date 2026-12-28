@@ -94,6 +94,7 @@ export function LessonFilm({
     const v = video.current;
     if (!v) return;
     if (document.fullscreenElement) return void document.exitFullscreen();
+    left.current = false;
     if (!begun) start();
     if (!window.matchMedia("(pointer: coarse)").matches)
       return void frame.current?.requestFullscreen?.().catch(ignore);
