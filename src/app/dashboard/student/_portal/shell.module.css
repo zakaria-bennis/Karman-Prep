@@ -678,6 +678,8 @@
   position: relative;
   z-index: 1;
   display: grid;
+  /* never wider than the screen, however long the name in the bar */
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: 20px;
   /* Text size draws the pages larger, and a browser then counts 100dvh that much larger too, so a card
