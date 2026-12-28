@@ -42,28 +42,26 @@ The score and the goal go to the plan-finder in the browser's own storage, never
 
 ## The state pages
 
-Each state gets its own scene, by day and by night, and its own page (founder, 2026-12-25: "make sure that they
-are really unique to each state"). The text comes first and the scene stays calm behind it. Every page ends by
-opening onto Karman's own valley, where the free practice test is.
+A state page is an article (founder, 2026-12-27: "it should read like a blog post, just informing students and giving
+some good information"). It answers the questions a student in that state asks, with the numbers in small tables and
+each university's logo beside its name. Nothing in it slides, picks or moves.
 
-- Every graphic answers one question, at a glance, on a phone as on a laptop, and each mark has its name beside it
-  (founder, 2026-12-25). In Florida the visitor's score is the water: the universities it reaches are under it.
-  In South Carolina it is money: four bars, one a year, with what the next score would add in outline.
-  In West Virginia it is one year's bill at WVU: what the state pays of it, what WVU pays, and what is left.
-  In Georgia it is the Freshman Index, the one number the state makes from a GPA and a score, and the score each
-  university takes with that GPA.
-  In Louisiana it is the TOPS award in payments: eight pelicans, one a semester, and the last one only an outline when
-  the score comes in May or June.
-- A page that waits for the founder's yes is named in `HELD_PAGES` (`src/components/site/routes.ts`) and answers
-  `notFound()`: it is on no list, and its address is not found. Held now: Georgia, whose
-  scene and page are being made again (founder, 2026-12-27), and Louisiana, which waits for a page of its own kind.
-- Facts and words: `src/lib/marketing/search/states/`. Research, with every source: `states/` here.
-- The scene: `src/lib/states/<state>/`. The engine that all of them share: `src/lib/states/engine.ts`.
-- `public/states/<state>-*.webp` are pictures of the scene itself, shown until it is drawn and where a device
-  can't draw it. Take them again when the scene changes: in a browser's console, `__world(0, 0, 0)` holds the
-  day's first moment and `__world(0, 0, 1)` the night's.
-- New each year: the scholarship scores (Florida posts them every August) and each university's admitted class
-  (July to September). When the class of 2027 has graduated, move both classes on by one year.
+- Georgia is the first. Its shape is shared: `src/lib/marketing/search/states/article.ts` (what an article is made of),
+  `src/components/site/states/StateArticle.tsx` (how it is drawn) and `src/app/(site)/styles/state-article.css`.
+- To add a state: write its article in `states/<state>.ts`, name it in `states/index.ts`, give it a page in
+  `src/app/(site)/sat-scores/<state>/`, and give it its colors and pictures at the top of `state-article.css`. The
+  questions, words and picture are its own, never another state's with the names changed.
+- Behind it is one quiet picture of that state, standing still: "something nice to look at, but not too distracting
+  from the actual text". Four files in `public/states/`: day and night, wide and tall. It fades at the end of the
+  article, and the page closes in Karman's valley.
+- SAT dates come from the site's own list (`nextDates`), so none is ever in the past. Never type one.
+- Florida, South Carolina and West Virginia are still the older kind of page: a live scene (`src/lib/states/`) with a
+  score to slide. They stay until each has its article.
+- A page that waits for the founder's yes is named in `HELD_PAGES` (`src/components/site/routes.ts`). On the live site
+  it is on no list and its address is not found; in a copy run on a computer it opens, so he can look at it. Held now:
+  Georgia.
+- Research, with every source: `states/` here. The other states' research waits there for its article.
+- New each year: the scholarship scores and amounts, each university's admitted class, and Georgia's lowest scores.
 
 ## Before anything is sold abroad
 

@@ -3,8 +3,8 @@ import { HELD_PAGES } from "@/components/site/routes";
 import type { ShareCard } from "../share";
 import { FLORIDA, FLORIDA_CARD, FLORIDA_PAGE } from "./florida";
 import { CAROLINA, CAROLINA_CARD, CAROLINA_PAGE } from "./south-carolina";
-import { GEORGIA, GEORGIA_CARD, GEORGIA_PAGE } from "./georgia";
-import { LOUISIANA, LOUISIANA_CARD, LOUISIANA_PAGE } from "./louisiana";
+import type { StateArticle } from "./article";
+import { GEORGIA, GEORGIA_CARD } from "./georgia";
 import type { StateFacts } from "./types";
 import { WEST_VIRGINIA, WEST_VIRGINIA_CARD, WEST_VIRGINIA_PAGE } from "./west-virginia";
 
@@ -41,19 +41,14 @@ export const BUILT_STATES: readonly StateEntry[] = [
   },
   {
     facts: GEORGIA,
-    headline: GEORGIA_PAGE.headline,
+    headline: GEORGIA.headline,
     holds:
-      "how the Freshman Index adds a GPA and an SAT score, the score needed with each GPA at Georgia State, Augusta, Kennesaw State and Georgia Southern, SAT ranges at UGA, Georgia Tech and Georgia College, and what the Zell Miller Scholarship asks for",
+      "SAT ranges and GPAs at UGA, Georgia Tech and Georgia College, the lowest SAT score, GPA and Freshman Index at Kennesaw State, Georgia State, Augusta and Georgia Southern, how a GPA changes the score a student needs, and what the HOPE and Zell Miller scholarships ask for and pay",
     card: GEORGIA_CARD,
   },
-  {
-    facts: LOUISIANA,
-    headline: LOUISIANA_PAGE.headline,
-    holds:
-      "the scores for the four TOPS awards, what each pays over four years at LSU, UL Lafayette and Louisiana Tech, what a score from May or June costs, and the scholarships that UL Lafayette, Louisiana Tech and LSU New Orleans give by score",
-    card: LOUISIANA_CARD,
-  },
 ];
+/** The ones written as an article (article.ts). */
+export const ARTICLES: readonly StateArticle[] = [GEORGIA];
 export const statePath = (slug: string) => `/sat-scores/${slug}`;
 /** The line that leads on from a state (components/site/states/OtherStates.tsx). */
 export const MORE_STATES = {

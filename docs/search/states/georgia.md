@@ -1,9 +1,8 @@
 # Georgia: sources
 
-Read on December 25, 2026. The page is `/sat-scores/georgia`: its words are in `georgia.ts`, the index in
-`georgia-index.ts` (`src/lib/marketing/search/states/`). Held since December 27, 2026. That day
-the founder decided its next form: an article that reads like a blog post, with a calm orchard behind it that has no
-function, and the universities' logos where they fit. No sliders and no calculator.
+Read on December 25, 2026; the scholarship amounts and every link again on December 27. The page is
+`/sat-scores/georgia`, an article: its words are in `src/lib/marketing/search/states/georgia.ts`. The founder approved the
+article that day ("Yes, build this"). It is held (`HELD_PAGES` in `routes.ts`) until he says it may go live.
 
 ## The idea
 

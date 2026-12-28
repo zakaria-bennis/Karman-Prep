@@ -4,7 +4,7 @@ import { SCORE } from "@/lib/marketing/search/college-scores";
 import type { useScore } from "../search/ScoreAsk";
 
 /** One number, large, with a slider beside it. */
-export function Slide({
+function Slide({
   id,
   label,
   says,

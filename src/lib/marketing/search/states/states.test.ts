@@ -6,17 +6,15 @@ import { HELD_PAGES, SITE_PAGES, STATE_PAGES } from "@/components/site/routes";
 import { llmsText } from "@/lib/marketing/llms";
 import { PUBLIC_SITEMAP_PATHS } from "@/lib/marketing/public-pages";
 import { FLORIDA, FLORIDA_PAGE } from "./florida";
-import { GEORGIA_PAGE } from "./georgia";
-import { LOUISIANA_PAGE } from "./louisiana";
 import { CAROLINA_PAGE } from "./south-carolina";
 import { WEST_VIRGINIA_PAGE } from "./west-virginia";
-import { BUILT_STATES, STATES, statePath } from "./index";
+import { ARTICLES, BUILT_STATES, STATES, statePath } from "./index";
 import { reach, says, standing } from "./measure";
 import type { ClassOf } from "./types";
 
 const YEARS: readonly ClassOf[] = [2027, 2028];
 
-it("every state is listed, and has its scene's still pictures", () => {
+it("every state is listed, and has its pictures, by day and by night, for both shapes of screen", () => {
   expect([...STATE_PAGES]).toEqual(STATES.map((s) => statePath(s.facts.slug)));
   for (const { facts } of BUILT_STATES)
     for (const hour of ["day", "night", "day-tall", "night-tall"])
@@ -87,13 +85,7 @@ describe("Florida", () => {
 
 it("a page's words are only words: the server cannot hand a function to the visitor's browser", () => {
   // one that tried stopped the whole site from building (2026-12-25)
-  for (const words of [
-    FLORIDA_PAGE,
-    CAROLINA_PAGE,
-    WEST_VIRGINIA_PAGE,
-    GEORGIA_PAGE,
-    LOUISIANA_PAGE,
-  ])
+  for (const words of [FLORIDA_PAGE, CAROLINA_PAGE, WEST_VIRGINIA_PAGE, ...ARTICLES])
     expect(JSON.parse(JSON.stringify(words))).toEqual(words);
 });
 
