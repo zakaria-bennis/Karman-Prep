@@ -53,7 +53,7 @@ export async function loadFlagged(
     const questions = new Map(
       ((bank.data ?? []) as unknown as QuizQuestionWithChoices[]).map((q) => [q.id, q])
     );
-    const given = (answers.data ?? []) as {
+    const given = (answers.data ?? []) as unknown as {
       question_id: string;
       student_answer: string | null;
       is_correct: boolean;
