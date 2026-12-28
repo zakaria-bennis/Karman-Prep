@@ -6,7 +6,7 @@
 // their way even while the layer's code is still loading (sub-second starts, 2026-12-04).
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { speedStart } from "@/lib/analytics/speed";
 import type { PlayScope, TrialScope } from "@/lib/play/types";
@@ -89,9 +89,22 @@ export function usePlay(
     if (me.open) takeScreen(me);
     return () => leaveScreen(me);
   }, [me]);
+  // the button it was opened from gets the keyboard back when it closes, whatever its start card did
+  const opener = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    const to = opener.current;
+    if (now || !to) return;
+    opener.current = null;
+    if (to.isConnected && document.activeElement === document.body)
+      to.focus({ preventScroll: true });
+  }, [now]);
   const play = useCallback(
     (request: PlayRequest, from?: Element | null) => {
       if (!take()) return;
+      // Safari does not focus a pressed button, so there it is the one handed in
+      const had = document.activeElement;
+      const by = had && had !== document.body ? had : from;
+      opener.current = by instanceof HTMLElement ? by : null;
       let starting: Opening | undefined;
       if (clerk.ready || !waitsForClerk(request.kind)) {
         speedStart("quiz_start");
