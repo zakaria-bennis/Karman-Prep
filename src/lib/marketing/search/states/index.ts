@@ -6,6 +6,7 @@ import { CAROLINA, CAROLINA_CARD, CAROLINA_PAGE } from "./south-carolina";
 import { GEORGIA, GEORGIA_CARD, GEORGIA_PAGE } from "./georgia";
 import { TENNESSEE, TENNESSEE_CARD, TENNESSEE_PAGE } from "./tennessee";
 import { LOUISIANA, LOUISIANA_CARD, LOUISIANA_PAGE } from "./louisiana";
+import { KENTUCKY, KENTUCKY_CARD, KENTUCKY_PAGE } from "./kentucky";
 import { TEXAS, TEXAS_CARD, TEXAS_PAGE } from "./texas";
 import type { StateFacts } from "./types";
 import { WEST_VIRGINIA, WEST_VIRGINIA_CARD, WEST_VIRGINIA_PAGE } from "./west-virginia";
@@ -68,6 +69,13 @@ export const BUILT_STATES: readonly StateEntry[] = [
     holds:
       "the SAT score Louisiana's student aid office prints for each of the five TOPS awards and the core GPA each asks for, the last SAT that counts in full for the class of 2027 and what a later score costs, what the same score pays at Louisiana Tech and UL Lafayette, and LSU's SAT range",
     card: LOUISIANA_CARD,
+  },
+  {
+    facts: KENTUCKY,
+    headline: KENTUCKY_PAGE.headline,
+    holds:
+      "the SAT score that counts as each ACT point in Kentucky's KEES scholarship, what each one adds to a year of college, which of an SAT and an ACT score the state uses, what grades add, the scores UK, EKU and WKU pay more for, and the scores that count as ready for credit classes",
+    card: KENTUCKY_CARD,
   },
 ];
 export const statePath = (slug: string) => `/sat-scores/${slug}`;
