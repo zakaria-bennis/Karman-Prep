@@ -44,7 +44,7 @@ import {
 } from "@/lib/chat/extras";
 import { isOwnPicture } from "@/lib/chat/media";
 import { mustOpen, openPictures } from "@/lib/chat/pictures";
-import { mayKnowOf, questionText, type SharedQuestion } from "@/lib/chat/shared";
+import { mayKnowOf, questionText, type SharedQuestion, sentRow } from "@/lib/chat/shared";
 import { alertChatDanger } from "@/lib/chat-assistant/alert";
 import { answerInTutorChat, assistantAnswersNow } from "@/lib/chat-assistant/answer";
 import { withinLimit } from "@/lib/security/rate-limit";
@@ -249,7 +249,7 @@ export async function POST(req: NextRequest) {
       rejection_message: null,
       client_msg_id: clientMsgId,
     });
-    return NextResponse.json({ message: row, pendingReview: true }, { status: 201 });
+    return NextResponse.json({ message: sentRow(row), pendingReview: true }, { status: 201 });
   }
 
   const row = await insertOrFindExistingDm({
@@ -286,7 +286,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  return NextResponse.json({ message: row }, { status: 201 });
+  return NextResponse.json({ message: sentRow(row) }, { status: 201 });
 }
 
 const DEFAULT_LIMIT = 30;
