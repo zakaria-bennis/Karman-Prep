@@ -337,7 +337,7 @@ export function Calendar({
         {monthDays.length > 0 && (
           <>
             <b>{practiced}</b> of {monthDays.length} {monthDays.length === 1 ? "day" : "days"}{" "}
-            practiced
+            practiced in {month.toLocaleDateString("en-US", { month: "long" })}
           </>
         )}
       </p>
