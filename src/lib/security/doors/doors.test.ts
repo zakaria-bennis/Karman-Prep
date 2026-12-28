@@ -19,7 +19,6 @@ const OPEN: Record<string, string> = {
   "src/app/(site)/teach/actions.ts#applicationUpload": "the application's own signed token",
   "src/app/(site)/teach/actions.ts#sendApplication": "the application's own signed token",
   "src/app/(site)/reserve/actions.ts#seatPaid": "the reservation's id with its Stripe session's",
-  "src/app/admin/_portal/search-actions.ts#cleanQuery": "changes a string, reads nothing",
   "src/app/api/admin/pdf-pipeline/dispatch/route.ts#POST": "retired: always refuses",
   "src/app/api/admin/pdf-pipeline/init-upload/route.ts#POST": "retired: always refuses",
   "src/app/api/ask/route.ts#POST": "the home page's question bar, limited by address",
@@ -49,7 +48,6 @@ const OPEN: Record<string, string> = {
 /** Doors that take input and do not run it through a schema, and how they check it instead. */
 const BY_HAND: Record<string, string> = {
   "src/app/(site)/reserve/parent/route.ts#GET": "a token, looked up as it is",
-  "src/app/admin/_portal/search-actions.ts#cleanQuery": "changes a string, reads nothing",
   "src/app/api/admin/pdf-pipeline/dispatch/route.ts#POST": "retired: always refuses",
   "src/app/api/admin/pdf-pipeline/init-upload/route.ts#POST": "retired: always refuses",
   "src/app/api/admin/pdf-pipeline/jobs/[id]/route.ts#GET": "an admin's, one id looked up",
