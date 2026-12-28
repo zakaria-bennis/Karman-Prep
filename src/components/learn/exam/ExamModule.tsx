@@ -40,6 +40,8 @@ const SAVE_EVERY_MS = 15_000;
 const SAVE_GIVES_UP_MS = 8_000;
 /** The longest Exit waits for the last save before leaving. */
 const EXIT_WAITS_MS = 3_000;
+/** The longest it is asked whether a module whose answer was lost is in. */
+const ASK_GIVES_UP_MS = 8_000;
 
 export function ExamModule({
   sittingId,
@@ -48,6 +50,7 @@ export function ExamModule({
   notice,
   onSave,
   onSubmit,
+  onAsk,
   onClockMoved,
 }: {
   sittingId: string;
@@ -63,6 +66,8 @@ export function ExamModule({
     timeUp: boolean,
     signal: AbortSignal
   ): Promise<"open" | undefined | void>;
+  /** A submit's answer was lost: true when the module is in after all, and the screen moves on. */
+  onAsk(): Promise<boolean>;
   /** This device's clock was set: the server's is to be read again (a new `serverNow`). */
   onClockMoved(): Promise<void>;
 }) {
@@ -258,6 +263,13 @@ export function ExamModule({
     leave();
   }
 
+  /** The module is in: nothing of it is kept on this device any more. */
+  const forget = () => {
+    clearWorkspaces(attemptKey);
+    clearAnswerTimes(attemptKey);
+    clearMarks(attemptKey);
+  };
+
   /** Submits the module. Before its time is up a failed submit gives the screen back; once it is up
    *  the clock will not ask again, so the submit is sent until the server has it. The server alone
    *  decides which answers were in time. */
@@ -286,12 +298,18 @@ export function ExamModule({
           timeUp.current = false;
           break;
         }
-        clearWorkspaces(attemptKey);
-        clearAnswerTimes(attemptKey);
-        clearMarks(attemptKey);
+        forget();
         break;
       } catch (e) {
         dirty.current = true;
+        // only the answer may have been lost: the server is asked before the student is told it failed
+        const lost = !timeUp.current && !(e instanceof SubmitRefused);
+        const asked = () => onAsk().catch(() => false);
+        if (lost && (await within(asked(), ASK_GIVES_UP_MS, false))) {
+          forget();
+          break;
+        }
+        // read again: the time can run out while it is asked
         if (!timeUp.current) {
           setNotSent(e instanceof SubmitRefused ? e.message : NOT_SENT);
           break;

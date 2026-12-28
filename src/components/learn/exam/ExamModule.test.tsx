@@ -83,7 +83,8 @@ const view = {
 const show = (
   onSave: (a: { questionId: string; answer: string | null }[]) => Promise<void>,
   onSubmit = vi.fn(),
-  onClockMoved = vi.fn(async () => undefined)
+  onClockMoved = vi.fn(async () => undefined),
+  onAsk = vi.fn(async () => false)
 ) =>
   render(
     <ExamModule
@@ -92,6 +93,7 @@ const show = (
       serverNow={new Date().toISOString()}
       onSave={onSave}
       onSubmit={onSubmit}
+      onAsk={onAsk}
       onClockMoved={onClockMoved}
     />
   );
@@ -251,6 +253,7 @@ describe("the exam's autosave", () => {
       serverNow: new Date().toISOString(),
       onSave,
       onSubmit,
+      onAsk: async () => false,
       onClockMoved: async () => undefined,
     };
     const savedA = () => ({
@@ -299,6 +302,7 @@ describe("a reload when another device was used (reliability A9)", () => {
         }
         onSave={onSave}
         onSubmit={vi.fn()}
+        onAsk={async () => false}
         onClockMoved={vi.fn()}
       />
     );
@@ -333,6 +337,7 @@ describe("a reload when another device was used (reliability A9)", () => {
         module={view}
         onSave={onSave}
         onSubmit={vi.fn()}
+        onAsk={async () => false}
         onClockMoved={vi.fn()}
       />
     );
@@ -429,6 +434,29 @@ describe("a submit that does not get through", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
+  it("one whose answer was lost, but which is in, never says it failed", async () => {
+    const onSubmit = vi.fn().mockRejectedValue(new TypeError("Failed to fetch"));
+    const onAsk = vi.fn(async () => true);
+    show(vi.fn().mockResolvedValue(undefined), onSubmit, undefined, onAsk);
+    kept();
+    fireEvent.click(screen.getByText("submit"));
+    await wait(20_000);
+    expect(onAsk).toHaveBeenCalledOnce();
+    expect(screen.queryByRole("alert")).toBeNull();
+    // it is in, so nothing of it is kept here
+    expect(loadWorkspaces(KEY)[QID]).toBeUndefined();
+  });
+
+  it("says it failed when nobody answers the question either", async () => {
+    const onAsk = vi.fn(() => new Promise<boolean>(() => undefined));
+    show(vi.fn(), vi.fn().mockRejectedValue(new Error("offline")), undefined, onAsk);
+    fireEvent.click(screen.getByText("submit"));
+    await wait(7_000);
+    expect(screen.getByRole("status").textContent).toBe("Saving your answers…");
+    await wait(1_000);
+    expect(screen.getByRole("alert").textContent).toContain("We could not reach Karman.");
+  });
+
   it("one the server answered but did not take says the server's own words, not the connection's", async () => {
     const said = "That did not go through. Your saved answers are safe. Try again.";
     show(vi.fn(), vi.fn().mockRejectedValue(new SubmitRefused(said)));
@@ -493,6 +521,7 @@ describe("the device's clock set during a module", () => {
         serverNow={new Date(start).toISOString()}
         onSave={onSave}
         onSubmit={vi.fn()}
+        onAsk={async () => false}
         onClockMoved={vi.fn(async () => undefined)}
       />
     );
@@ -535,6 +564,7 @@ describe("a bookmark and a reload", () => {
         serverNow={new Date().toISOString()}
         onSave={onSave}
         onSubmit={vi.fn()}
+        onAsk={async () => false}
         onClockMoved={vi.fn(async () => undefined)}
       />
     );
