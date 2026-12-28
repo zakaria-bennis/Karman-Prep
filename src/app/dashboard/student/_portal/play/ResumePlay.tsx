@@ -6,14 +6,14 @@
 // the connection comes back; meanwhile the page's own "You're offline" notice has said why.
 import { useEffect, useRef } from "react";
 import { useBrowserOnline } from "@/lib/connection/online";
-import { usePortalData } from "../portalData";
+import { usePlayViewer } from "./playViewer";
 import { putBack, take, waitingToReopen } from "./resume";
 import { firstLook, sayLooked } from "./resumeLook";
 import { usePlay } from "./usePlay";
 
-export function ResumePlay() {
-  const { layer, reopen } = usePlay();
-  const viewer = usePortalData()?.viewer;
+export function ResumePlay({ onClosed }: { onClosed?: () => void }) {
+  const { layer, reopen } = usePlay(undefined, onClosed);
+  const viewer = usePlayViewer();
   /** Open it now, unless another layer holds the screen (then it stays kept). */
   const open = (who: string) => {
     // taken, not just read: cleared until the activity is on screen again, so a reopen that

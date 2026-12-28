@@ -26,6 +26,26 @@ function open(table: string, times: number, change: (t: ReturnType<typeof memory
   return { start: () => db.tables.pro_guarantees[0], writes: () => db.stats.writes };
 }
 const same = () => undefined;
+
+/** The client as it is while a page is drawn: React answers a read asked again, word for word, with the
+ *  first one's answer, unless it carries its own signal. */
+function asWhileDrawing(client: { from(table: string): object }) {
+  const first = new Map<string, Promise<unknown>>();
+  const listen = (query: object, said: string): object =>
+    new Proxy(query, {
+      get(target, name: string) {
+        const call = Reflect.get(target, name) as (...args: unknown[]) => unknown;
+        if (name !== "then")
+          return (...args: unknown[]) =>
+            listen(call(...args) as object, `${said}.${name}(${JSON.stringify(args)})`);
+        if (/insert|update|abortSignal/.test(said)) return call.bind(target);
+        if (!first.has(said)) first.set(said, Promise.resolve(target));
+        const answer = first.get(said)!;
+        return answer.then.bind(answer);
+      },
+    });
+  return { ...client, from: (table: string) => listen(client.from(table), table) };
+}
 const ended = (t: ReturnType<typeof memoryStudent>) =>
   void (t.subscriptions[0].status = "canceled");
 
@@ -138,6 +158,12 @@ describe("Pro is paid and no start is saved", () => {
     const { start } = sent({ read_test_date: day(70), review_verdict: null });
     expect((await loadProGuarantee(ME, now)).standing.phase).not.toMatch(/no-start|review/);
     expect(start()).toMatchObject({ start_score: 1100, student_clerk_id: ME });
+  });
+
+  it("and shows as started on that very visit", async () => {
+    sent({ read_test_date: day(70), review_verdict: null });
+    state.client = asWhileDrawing(state.client as { from(table: string): object });
+    expect((await loadProGuarantee(ME, now)).standing.phase).not.toMatch(/no-start|review/);
   });
 
   it("nothing starts for a student who does not pay for Pro", async () => {

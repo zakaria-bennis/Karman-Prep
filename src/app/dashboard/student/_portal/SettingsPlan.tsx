@@ -140,9 +140,9 @@ export function PlanPane({ plan, onGo, dark }: PaneProps) {
   const notRunning = said === CHECKOUT_NOTICES["cohort-not-running"];
   const saidFirst = cohortEnded || notRunning;
 
-  const planCard = (
-    <Group title="Plan">
-      <Row name={PLAN_NAMES[planId]} note={line ?? undefined} />
+  // on whichever card shows the plan: the one below, or a renewing plan's own billing page
+  const wayOn = saidFirst && (
+    <>
       {cohortEnded && (
         <Row name="Talk to us first">
           <Link className={kit.quiet} href="/call">
@@ -157,6 +157,13 @@ export function PlanPane({ plan, onGo, dark }: PaneProps) {
           </Link>
         </Row>
       )}
+    </>
+  );
+
+  const planCard = (
+    <Group title="Plan">
+      <Row name={PLAN_NAMES[planId]} note={line ?? undefined} />
+      {wayOn}
       {left !== null && (
         <Row name={`${hoursText(left)} ${left === 1 ? "hour" : "hours"} left`}>
           <button type="button" className={kit.go} onClick={() => onGo("schedule")}>
@@ -177,7 +184,7 @@ export function PlanPane({ plan, onGo, dark }: PaneProps) {
       {state?.renewing ? (
         // Karman's own billing page holds the plan, its next payment, card, receipts and cancel;
         // the Plan card stands in while it loads, or if Stripe's side cannot be read
-        <OwnBilling real={!!real} dark={dark} fallback={planCard} />
+        <OwnBilling real={!!real} dark={dark} fallback={planCard} extra={wayOn} />
       ) : (
         planCard
       )}

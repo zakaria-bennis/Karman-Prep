@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 // What is open inside a page is a step of the browser's Back (an iPhone's swipe is the same): the Mistake Log and a
 // Settings folder on a phone, and a chat. The page's own way back takes that same step, and leaves none behind.
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { StrictMode, useState } from "react";
+import { flushSync } from "react-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { RealSitting } from "./mistakeLogData";
 import type { Student } from "./progressData";
@@ -129,6 +130,34 @@ it("a refresh that writes the step anew leaves no extra step", async () => {
   expect(at()).toBe("closed");
   await back();
   expect(window.location.pathname).toBe("/before");
+});
+
+it("Back closes it at the first press, also when the router draws the page again before this hears of it", async () => {
+  // as Next.js does: its own listener is there first, and the page is drawn again before the next one runs
+  let draw = () => {};
+  const router = () => flushSync(() => draw());
+  window.addEventListener("popstate", router);
+  function Routed() {
+    const [, again] = useState(0);
+    draw = () => again((n) => n + 1);
+    return <Levels />;
+  }
+  render(<Routed />);
+  await press("Deeper");
+  await back();
+  expect(at()).toBe("closed");
+  expect(kept()).toEqual([]);
+  await forward();
+  expect(at()).toBe("1");
+  window.removeEventListener("popstate", router);
+});
+
+it("a refresh while something is open leaves the step saying so", async () => {
+  const { rerender } = render(<Levels />);
+  await press("Deeper");
+  window.history.replaceState({}, "");
+  rerender(<Levels />);
+  await waitFor(() => expect(kept()).toEqual(["1"]));
 });
 
 it("on a computer, where it opens beside the page, it is no step", async () => {

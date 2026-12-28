@@ -3,6 +3,7 @@
 // (src/lib/exams/service.ts); this screen shows whatever stage it is in and moves on with it.
 import { Intro } from "@/app/dashboard/student/_portal/play/intro/Intro";
 import { takeCard } from "@/app/dashboard/student/_portal/play/intro/introKit";
+import { ResumeIfKept } from "@/app/dashboard/student/_portal/play/ResumeIfKept";
 import { usePlay } from "@/app/dashboard/student/_portal/play/usePlay";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { FlowStage, Go } from "@/components/quiz-flows/FlowStage";
@@ -74,12 +75,13 @@ export function ExamFlow({
 
   // the review of its mistakes opens over the results. However it was left, what is still to fix is counted
   // again; if that cannot be read now, the page stays as it was
-  const { layer, play } = usePlay(undefined, () => {
+  const recount = () => {
     actionExamState({ form }).then(
       (r) => r.ok && r.value && setView(r.value),
       () => undefined
     );
-  });
+  };
+  const { layer, play } = usePlay(undefined, recount);
 
   const refresh = useCallback(() => void take(() => actionExamState({ form })), [form, take]);
 
@@ -196,6 +198,7 @@ export function ExamFlow({
         />
       )}
       {layer}
+      {view?.stage === "done" && <ResumeIfKept examOnly onClosed={recount} />}
       {!view && start && (
         <ExamStart
           info={start}
