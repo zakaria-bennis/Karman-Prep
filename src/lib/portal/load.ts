@@ -147,8 +147,9 @@ function startAccountReads(
     // only a student whose own plan is Pro can be covered; the read never fails the portal
     proGuarantee: ["pro", "free", "practice"].includes(planId)
       ? loadProGuarantee(clerkId, new Date(nowMs), {
-          daily: dailyDays(rows),
-          exams: rows.exams.then(daysOfExams, () => []),
+          // a read that fails is told (workUnread), never counted as none
+          daily: quiet(dailyDays(rows)),
+          exams: quiet(rows.exams.then(daysOfExams)),
         }).catch(() => null)
       : null,
   };
@@ -158,17 +159,15 @@ type AccountReads = ReturnType<typeof startAccountReads>;
 
 const hasStudyPlan = (planId: string) => planId === "pro" || planId === "free";
 
-/** The days with a finished Daily 10, newest first; none when the runs could not be read. */
+/** The days with a finished Daily 10, newest first. */
 const dailyDays = (rows: StudentRows): Promise<string[]> =>
-  rows.runs.then(
-    (runs) =>
-      daysOfDailyTens(
-        finishedRuns(runs)
-          .filter((r) => r.kind === "daily-ten")
-          .sort((a, b) => Date.parse(b.started_at) - Date.parse(a.started_at))
-          .slice(0, DAILY_TENS_MOST)
-      ),
-    () => []
+  rows.runs.then((runs) =>
+    daysOfDailyTens(
+      finishedRuns(runs)
+        .filter((r) => r.kind === "daily-ten")
+        .sort((a, b) => Date.parse(b.started_at) - Date.parse(a.started_at))
+        .slice(0, DAILY_TENS_MOST)
+    )
   );
 
 /** The days that count for the streak, the same ones the Daily 10 is paid for (kept-days.ts); null when
@@ -263,7 +262,8 @@ export function startPortalReads(
     stored: quiet(loadStoredLevels(clerkId, nowMs)),
     // the skills' levels the skill set and Daily 10 rules saved (src/lib/play/mastery.ts)
     saved72: quiet(readStored72(clerkId)),
-    daily: dailyDays(rows),
+    // Today only marks the Daily 10 done or not: none when they could not be read (`runs` tells it)
+    daily: dailyDays(rows).catch(() => []),
     runs: listed(rows.runs.then(finishedRuns), "quizzes"),
     challenges: listed(rows.challenges, "challenge answers"),
     practice: rows.practice.catch(() => []),

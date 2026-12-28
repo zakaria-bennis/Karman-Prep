@@ -26,22 +26,20 @@ export function daysOfDailyTens(runs: readonly Finished[]): string[] {
 /** The most Daily 10s that are looked back on. */
 export const DAILY_TENS_MOST = 400;
 
-/** The days (YYYY-MM-DD) with a finished Daily 10, newest first. */
+/** The days (YYYY-MM-DD) with a finished Daily 10, newest first. Throws when they cannot be read: that is
+ *  never "none", which a guarantee would be refused on. */
 export async function dailyTenDays(clerkId: string): Promise<string[]> {
-  try {
-    const db = createAdminClient() as unknown as SupabaseClient;
-    const { data, error } = await db
-      .from("quiz_runs")
-      .select("run_key, completed_at")
-      .eq("student_id", clerkId)
-      .eq("kind", "daily-ten")
-      .not("completed_at", "is", null)
-      .order("started_at", { ascending: false })
-      .limit(DAILY_TENS_MOST);
-    return error || !data ? [] : daysOfDailyTens(data as Finished[]);
-  } catch {
-    return [];
-  }
+  const db = createAdminClient() as unknown as SupabaseClient;
+  const { data, error } = await db
+    .from("quiz_runs")
+    .select("run_key, completed_at")
+    .eq("student_id", clerkId)
+    .eq("kind", "daily-ten")
+    .not("completed_at", "is", null)
+    .order("started_at", { ascending: false })
+    .limit(DAILY_TENS_MOST);
+  if (error) throw new Error(error.message);
+  return daysOfDailyTens((data ?? []) as Finished[]);
 }
 
 export function doneToday(days: readonly string[], nowMs = Date.now()): boolean {

@@ -15,6 +15,7 @@ import { actionSendProClaim } from "@/lib/pro-guarantee/actions";
 import type { Item, Standing } from "@/lib/pro-guarantee/rules";
 import type { ProGuaranteeView } from "@/lib/pro-guarantee/store";
 import { PRO_WORDS as W, sayDay } from "@/lib/pro-guarantee/words";
+import DidntLoad from "./DidntLoad";
 import { GuaranteeAd } from "./GuaranteeAds";
 import { adStart } from "./guaranteeAdScore";
 import { GuaranteeRings } from "./GuaranteeLooks";
@@ -155,6 +156,8 @@ export function Guarantee() {
   if (real ? sellsGuarantee(data) : params.get("gstate") === "sell")
     return <GuaranteeAd start={adStart(data)} satDates={real ? data.satDates : designSatDates()} />;
   if (!view) return null;
+  // the counts were not read: said so, never drawn as nothing finished
+  if (view.workUnread) return <DidntLoad />;
   const s = view.standing;
   if (s.phase === "no-start" || s.phase === "review")
     return (
