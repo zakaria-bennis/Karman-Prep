@@ -72,8 +72,9 @@ export function watchHand(frame: HTMLElement, hand: Hand): () => void {
     if (!page) return;
     const top = topOf(page);
     if (byHand && page === seen) {
-      if (top < last - 1) hand.away = true;
-      else if (under(frame, page) <= 1) hand.away = false;
+      // a small move that leaves the calculator whole in sight is no way up from it
+      if (under(frame, page) <= 1) hand.away = false;
+      else if (top < last - 1) hand.away = true;
     }
     [seen, last] = [page, top];
   };
@@ -105,13 +106,14 @@ export function watchHand(frame: HTMLElement, hand: Hand): () => void {
 
 /**
  * Brings the calculator into sight for the line that has begun, and again when a longer reason or a slow
- * computer has pushed it down since. It never starts while a glide or the student's hand is moving the
+ * computer has pushed it down since, or the phone has been turned. It never starts while a glide or the student's hand is moving the
  * page, and never brings back a student who has scrolled up. Returns a stop.
  */
 export function followPage(frame: HTMLElement, hand: Hand, reduced: boolean): () => void {
   let stood: number | null = null;
   let looks = 0;
   let timer = 0;
+  const upright = window.matchMedia?.("(orientation: portrait)");
   const look = () => {
     const page = pageAround(frame);
     if (page) {
@@ -123,7 +125,16 @@ export function followPage(frame: HTMLElement, hand: Hand, reduced: boolean): ()
     }
     if (++looks < 24) timer = window.setTimeout(look, 250);
   };
-  // the new reason takes its place first
-  timer = window.setTimeout(look, 240);
-  return () => window.clearTimeout(timer);
+  // the new reason takes its place first, and a phone that is turned lays the page out anew
+  const begin = () => {
+    window.clearTimeout(timer);
+    [stood, looks] = [null, 0];
+    timer = window.setTimeout(look, 240);
+  };
+  begin();
+  upright?.addEventListener?.("change", begin);
+  return () => {
+    window.clearTimeout(timer);
+    upright?.removeEventListener?.("change", begin);
+  };
 }

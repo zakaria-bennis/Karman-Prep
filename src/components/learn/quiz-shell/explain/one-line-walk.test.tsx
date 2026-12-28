@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, render } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import type { GuideLine } from "@/lib/explanations/guide";
 import { CalculatorWalk } from "./CalculatorWalk";
@@ -30,8 +30,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-/** Plays a walk whose calculator starts 300 below the edge of a phone's sheet; says where it ends. */
-function play(lines: GuideLine[]) {
+/** Opens a walk whose calculator ends 300 below the edge of a phone's sheet. */
+function open(lines: GuideLine[], reason?: string) {
   vi.useFakeTimers({ now: 10_000 });
   let up = 0;
   const box = (top: number, bottom: number) => ({ top, bottom }) as DOMRect;
@@ -43,7 +43,7 @@ function play(lines: GuideLine[]) {
   const { container } = render(
     <div id="sheet" style={{ overflowY: "auto" }}>
       <div data-explanation-panel="">
-        <CalculatorWalk lines={lines} />
+        <CalculatorWalk lines={lines} reason={reason} />
       </div>
     </div>
   );
@@ -52,15 +52,49 @@ function play(lines: GuideLine[]) {
   Object.defineProperty(sheet, "scrollHeight", { value: 900 });
   Object.defineProperty(sheet, "scrollTop", { get: () => up });
   sheet.scrollBy = ((o: ScrollToOptions) => void (up += o.top ?? 0)) as typeof sheet.scrollBy;
-  for (let i = 0; i < 60; i++) act(() => void vi.advanceTimersByTime(250));
-  return 800 - up;
+  return {
+    /** Lets time pass; says where the calculator ends then. */
+    after(ms: number) {
+      for (let i = 0; i < ms / 250; i++) act(() => void vi.advanceTimersByTime(250));
+      return 800 - up;
+    },
+    scrollTo: (to: number) => void (up = to),
+    // its one line typed, the button offers it again
+    begun: () => !!screen.queryByRole("button", { name: "Watch again" }),
+  };
 }
+const play = (lines: GuideLine[]) => open(lines).after(15_000);
 
 it("ends with the calculator in sight on a phone, however few lines it has", () => {
   const line = (n: number): GuideLine => ({ line: `${n}+1`, why: "Add 1." });
   expect(play([line(1)])).toBeLessThanOrEqual(500);
   cleanup();
   expect(play([line(1), line(2)])).toBeLessThanOrEqual(500);
+});
+
+it("leaves the reason above it in sight for as long as it takes to read", () => {
+  const forty = Array(40).fill("word").join(" "); // 10.6 seconds at the walk's own reading speed
+  const walk = open([{ line: "1+1", why: "Add 1." }], forty);
+  expect(walk.after(10_250)).toBe(800);
+  expect(walk.begun()).toBe(false);
+  expect(walk.after(3000)).toBeLessThanOrEqual(500);
+  expect(walk.begun()).toBe(true);
+});
+
+it("starts at once for a student who comes down to the calculator, or presses for it", () => {
+  const forty = Array(40).fill("word").join(" ");
+  const walk = open([{ line: "1+1", why: "Add 1." }], forty);
+  walk.after(2000);
+  expect(walk.begun()).toBe(false);
+  walk.scrollTo(310);
+  walk.after(500);
+  expect(walk.begun()).toBe(true);
+  // watched again, from a page scrolled away from it: the reason has been read
+  walk.scrollTo(0);
+  fireEvent.click(screen.getByRole("button", { name: "Watch again" }));
+  expect(walk.begun()).toBe(false);
+  walk.after(1000);
+  expect(walk.begun()).toBe(true);
 });
 
 it("starts just below the edge of the sheet it scrolls in, not only once it is seen", () => {
