@@ -3,6 +3,7 @@
 // Domain quizzes grade each answer; full-length tests and the diagnostic grade each timed section.
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { LeaveDialog } from "@/components/learn/quiz-shell/LeaveDialog";
 import { QuizShell } from "@/components/learn/quiz-shell/QuizShell";
 import { modeFor } from "@/lib/quiz/mode";
 import { isClose } from "@/lib/quiz-session";
@@ -28,6 +29,7 @@ import type { LevelChange } from "./LevelBanner";
 import { FlowFrame, Message } from "./FlowFrame";
 import { UpgradePrompt } from "./UpgradePrompt";
 import { RunEnd } from "./RunEnd";
+import { useLeaveGuard } from "./use-leave-guard";
 import { useRunHints } from "./use-run-hints";
 import type { ShellUser } from "./types";
 
@@ -410,6 +412,19 @@ function TimedRun({
   const startedAt = useRef(Date.now());
   const student = useStudentState(section.questions.map((q) => q.id).join(","));
   const onBreak = section.breakBefore && breakDone !== section.key && sectionIndex > 0;
+  // the level check asks before every way out; the other timed runs ask at their Exit button
+  const guarded = run.kind === "diagnostic";
+  const guard = useLeaveGuard(guarded, exitHref);
+  const asking = guard.asking ? (
+    <LeaveDialog
+      title="Leave your level check?"
+      text={
+        onBreak ? `Your answers are saved. ${section.title} starts when you come back.` : undefined
+      }
+      onStay={guard.stay}
+      onLeave={guard.leave}
+    />
+  ) : null;
 
   useEffect(() => {
     setIndex(opensAt());
@@ -436,7 +451,7 @@ function TimedRun({
 
   if (onBreak)
     return (
-      <FlowFrame user={user} title={run.title}>
+      <FlowFrame user={user} title={run.title} over={asking}>
         <Message
           title={run.kind === "diagnostic" ? "Halfway to your score" : "Take a break"}
           text={
@@ -467,7 +482,8 @@ function TimedRun({
       onNavigate={setIndex}
       onSelectAnswer={(id, answer) => answers.pick(id, answer)}
       onFinish={() => finish()}
-      onExit={() => router.push(exitHref)}
+      onExit={guarded ? guard.ask : () => router.push(exitHref)}
+      asking={guarded ? asking : undefined}
       onToggleBookmark={(id, on) => actionSetBookmark({ questionId: id, on })}
       onRemoveTutorFlag={(id) => actionRemoveTutorFlag({ questionId: id })}
       onFlagForTutor={(id, note) =>

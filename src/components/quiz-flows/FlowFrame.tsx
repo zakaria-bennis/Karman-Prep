@@ -17,15 +17,18 @@ export function FlowFrame({
   title,
   children,
   side,
+  over,
 }: {
   /** The student. The old painted shell showed their name and menu; this frame needs none. */
   user: ShellUser;
   title?: string;
   children: ReactNode;
   side?: ReactNode;
+  /** A question asked over the whole screen (LeaveDialog.tsx). */
+  over?: ReactNode;
 }) {
   return (
-    <StageFrame back={LIBRARY} title={title} side={side}>
+    <StageFrame back={LIBRARY} title={title} side={side} over={over}>
       {children}
     </StageFrame>
   );
