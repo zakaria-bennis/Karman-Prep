@@ -1019,6 +1019,12 @@
       transform 0.16s var(--out);
   }
 
+  /* closed, the name of the page you are on is gone too: it is the brightest name on the phone's bar, and
+     that rule used to leave it on the closed rail as a gray smear beside its icon */
+  .nav:not([data-open]) .item .word {
+    opacity: 0;
+  }
+
   .nav[data-open] .word {
     opacity: 1;
     filter: none;
