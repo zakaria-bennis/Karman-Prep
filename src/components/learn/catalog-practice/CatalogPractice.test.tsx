@@ -32,6 +32,10 @@ vi.mock("@/app/learn/saved-question-actions", () => ({
   actionFlagForTutor: vi.fn(),
   actionReportProblem: vi.fn(),
 }));
+/** The question's words, whose variables are drawn in letters of their own (prose-letters.ts). */
+const theQuestion = (_: string, el: Element | null) =>
+  el?.textContent === question.question_text &&
+  ![...el.children].some((c) => c.textContent === question.question_text);
 const choiceA = () => screen.getAllByRole("radio")[0];
 const result = () => screen.getByRole("status", { name: "Answer result" });
 vi.mock("next/link", () => ({
@@ -95,7 +99,7 @@ describe("canonical student practice", () => {
     mount();
     expect(mocks.start).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Start practice" }));
-    await screen.findByText(question.question_text);
+    await screen.findByText(theQuestion);
     expect(mocks.start).toHaveBeenCalledWith({ skillId: skill.id, assignmentId: undefined });
     // in the address bar for a reload, without a server round trip (router.replace re-rendered the page)
     expect(window.location.pathname + window.location.search).toBe(
@@ -229,7 +233,7 @@ describe("canonical student practice", () => {
     mocks.start.mockResolvedValue(session({ skillId: "other-skill" }));
     fireEvent.click(screen.getByRole("button", { name: "Start practice" }));
     await screen.findByText(/These questions have changed/);
-    expect(screen.queryByText(question.question_text)).toBeNull();
+    expect(screen.queryByText(theQuestion)).toBeNull();
   });
   it("uses the student state that comes with the session instead of asking again", async () => {
     mocks.start.mockResolvedValue({
@@ -238,7 +242,7 @@ describe("canonical student practice", () => {
     });
     mount();
     fireEvent.click(screen.getByRole("button", { name: "Start practice" }));
-    await screen.findByText(question.question_text);
+    await screen.findByText(theQuestion);
     expect(mocks.studentState).not.toHaveBeenCalled();
   });
   it("asks for the student state when the session came without it", async () => {

@@ -1050,8 +1050,13 @@
   }
 
   /* pointed at, an item lights its name (its icon moves too); the square stays the current page's own */
-  .nav[data-open] :is(.item:not([aria-current="page"]), .who):not(:hover, :focus-visible) > .word {
+  .nav[data-open] :is(.item:not([aria-current="page"]), .who):not(:focus-visible) > .word {
     opacity: 0.78;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .nav[data-open] :is(.item:not([aria-current="page"]), .who):hover > .word {
+      opacity: 1;
+    }
   }
 
   /* Closed, the rail is two pieces of glass with the scenery between them, unblurred: a pill that hugs
