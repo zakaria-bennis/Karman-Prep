@@ -200,11 +200,15 @@
     translate: none;
   }
 
-  /* the longer sentence (a Cohort seat that waits to open) goes there too, on two lines */
+  /* the longer sentence (a Cohort seat that waits to open) stands on two lines: in the middle, clear of the
+     streak in the page's right corner, and at the right of a page inside another, clear of its way back */
   .bar[data-long] {
+    max-width: 580px;
+  }
+
+  :global(.kp-shell):has(> main [data-page-bar]) > .bar[data-long] {
     left: auto;
     right: 16px;
-    max-width: 580px;
     translate: none;
   }
 }
