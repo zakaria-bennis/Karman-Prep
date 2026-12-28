@@ -110,10 +110,11 @@
   /* 16px at the least: smaller, and an iPhone zooms the page in on the bar */
   font-size: max(16px, 1em);
 }
-/* the bar draws the one ring. The portal's own, a square inside the round bar, is set by two rules that
-   outrank any here (portal.css, portal-lit.css) */
+/* the bar draws the one ring. The portal's own, a square inside the round bar, is an outline on some pages
+   and a shadow on others, by rules that outrank any here (portal.css, portal-lit.css) */
 .bar input:focus-visible {
   outline: none !important;
+  box-shadow: none !important;
 }
 .bar input::placeholder {
   color: var(--quiz-text-muted);
