@@ -16,7 +16,7 @@ it("keeps a plain link to every open page in the page itself, before the globe i
 });
 
 it("names a state whose page is not up, and links nowhere for it", () => {
-  const waiting = STATE_DOORS.filter((d) => !("href" in d));
+  const waiting = STATE_DOORS.filter((d) => !d.href);
   for (const d of waiting) {
     expect(html).toContain(`<b>${d.name}</b></button>`);
     expect(html).not.toContain(statePath(d.slug));

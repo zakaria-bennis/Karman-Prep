@@ -166,6 +166,16 @@
   will-change: transform;
 }
 
+/* the engraving goes quiet behind the words */
+.name::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -10px -26px -6px;
+  border-radius: 50%;
+  background: rgb(10 10 13 / 0.72);
+  filter: blur(14px);
+}
 .name b {
   font-family: var(--font-young-serif), Georgia, serif;
   font-size: clamp(24px, 2.3vw, 34px);
@@ -216,7 +226,8 @@
   .globe {
     order: 1;
     width: min(100% + 24px, 46svh, 560px);
-    margin: 4px auto 6px;
+    /* room under it for the rings it stands on */
+    margin: 4px auto 36px;
   }
   .list {
     order: 2;
@@ -230,7 +241,15 @@
 /* side by side on the globe's own row, a phone has room for the names alone */
 @media (max-width: 480px) {
   .list {
+    grid-template-columns: 1fr 1.16fr;
     padding: 12px 6px 8px;
+  }
+  :global(.ks .sp) .list :is(h2, a, button) {
+    padding-inline: 11px;
+  }
+  .list b {
+    font-size: 18px;
+    white-space: nowrap;
   }
   .name span {
     display: none;
