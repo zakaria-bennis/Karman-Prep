@@ -49,10 +49,11 @@
     text-decoration-color: var(--a, var(--cobalt));
   }
 }
-/* the contents: numbered entries that arrive one after another, two columns when there are many */
+/* the contents: numbered entries, two columns when there are many. The card settles as the page opens and is
+   readable from the first frame */
 .ks .lg-index {
   gap: 10px;
-  animation: pg-rise 0.9s var(--spring) 0.2s both;
+  animation: lg-sheet 0.6s var(--ease) both;
 }
 .ks .lg-index > p {
   margin: 0;
@@ -69,10 +70,6 @@
 }
 .ks .lg-index ol:has(li:nth-child(9)) {
   grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-.ks .lg-index li {
-  animation: pd-cap 0.5s var(--out) both;
-  animation-delay: calc(0.45s + var(--k) * 0.05s);
 }
 .ks .lg-index a {
   display: grid;
@@ -133,7 +130,7 @@
   width: min(880px, 100%);
   gap: 0;
   padding: clamp(24px, 4vw, 56px) clamp(20px, 4.4vw, 60px);
-  animation: lg-sheet 0.8s var(--ease) 0.15s both;
+  animation: lg-sheet 0.6s var(--ease) both;
 }
 .ks .legal h2 {
   margin: 34px 0 10px;
@@ -272,19 +269,14 @@
 }
 @keyframes lg-sheet {
   from {
-    opacity: 0;
-    transform: translateY(36px) scale(0.985);
-  }
-  to {
-    opacity: 1;
-    transform: none;
+    transform: translateY(12px);
   }
 }
-.ks.still-motion :is(.legal, .lg-index, .lg-index li) {
+.ks.still-motion :is(.legal, .lg-index) {
   animation: none !important;
 }
 @media (prefers-reduced-motion: reduce) {
-  .ks :is(.legal, .lg-index, .lg-index li) {
+  .ks :is(.legal, .lg-index) {
     animation: none !important;
   }
   .ks .lg-index a::before {
