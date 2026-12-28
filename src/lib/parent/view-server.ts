@@ -442,7 +442,7 @@ export function chatLines(rows: readonly unknown[], studentUserId: string, tutor
         id: r.id,
         mine,
         who: mine ? "" : r.from_assistant ? "Karman assistant" : tutor,
-        text: r.question ? null : words,
+        text: r.question && words ? `Shared a question: ${words}` : words,
         extra: r.question ? "question" : r.media_urls?.length && !words ? "photo" : null,
         at: r.created_at,
       };
