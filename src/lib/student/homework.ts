@@ -197,12 +197,12 @@ export const taughtRows = cache(async (clerkId: string): Promise<TaughtRows> => 
     }));
   // work a class's tutor set goes with the class, unless they are the student's own tutor too
   const ofClass = new Set(open ? [] : classes.map(classTutor));
-  for (const t of tutors) ofClass.delete(str(t.tutor_user_id));
+  for (const t of tutors) ofClass.delete(str(t.tutor_user_id) ?? "");
   return {
     cohorts: open ? classes : [],
     tutors,
     seats: held("school_seats") as unknown as SeatRow[],
-    tutorWork: held("tutor_homework").filter((w) => !ofClass.has(str(w.assigned_by_user_id))),
+    tutorWork: held("tutor_homework").filter((w) => !ofClass.has(str(w.assigned_by_user_id) ?? "")),
     catalogWork,
     trials,
     failed,
