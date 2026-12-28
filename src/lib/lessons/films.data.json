@@ -74,6 +74,11 @@
     "stamp": "ecd75806",
     "seconds": 244
   },
+  "m-meaning-nonlinear": {
+    "film": "38z9qo7h",
+    "stamp": "e48fca1c",
+    "seconds": 325
+  },
   "m-parallel-and-perpendicular-lines": {
     "film": "q12j5o0h",
     "stamp": "db8e53b9",
@@ -164,10 +169,25 @@
     "stamp": "4c9c6db5",
     "seconds": 417
   },
+  "rw-evidence-from-research": {
+    "film": "stws0rqi",
+    "stamp": "5f0a5cf7",
+    "seconds": 418
+  },
+  "rw-function-of-a-sentence": {
+    "film": "raoqpatu",
+    "stamp": "02d9ed05",
+    "seconds": 431
+  },
   "rw-inferring-from-findings": {
     "film": "ihk6kkgr",
     "stamp": "2385e967",
     "seconds": 420
+  },
+  "rw-key-details": {
+    "film": "2s8wuek7",
+    "stamp": "0f12a29e",
+    "seconds": 439
   },
   "rw-main-idea": {
     "film": "snzd4ekz",
@@ -204,6 +224,11 @@
     "stamp": "0a3bade5",
     "seconds": 357
   },
+  "rw-text-structure": {
+    "film": "0b3hapqd",
+    "stamp": "bf4e5a50",
+    "seconds": 431
+  },
   "rw-transition-placement": {
     "film": "qt7kg6vi",
     "stamp": "e98395a1",
@@ -218,5 +243,10 @@
     "film": "abybc5jb",
     "stamp": "bf6ca82f",
     "seconds": 430
+  },
+  "rw-verb-forms": {
+    "film": "f3ji636t",
+    "stamp": "d09e4cf0",
+    "seconds": 434
   }
 }
