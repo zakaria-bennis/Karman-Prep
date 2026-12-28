@@ -1,35 +1,35 @@
 import { describe, expect, it } from "vitest";
 import { places, spring, type Sizes } from "./motion";
 
-// the computer's sizes (skillFolders.module.css)
-const Z: Sizes = { card: 53, small: 41, pad: 20, rest: 9, out: 16, lift: 2, shift: 130 };
-const HEAD = 94;
-const rows = (n: number) => Array.from({ length: n }, (_, i) => HEAD + 35 + i * 70);
+// a phone's sizes (skillShelves.module.css)
+const Z: Sizes = { small: 34, pad: 16, rest: 8, out: 11.5, lift: 2 };
+const HEAD = 70;
+const spots = (n: number) =>
+  Array.from({ length: n }, (_, i) => ({ x: 70 + i * 120, y: 160, wide: 100 }));
 
 describe("a skills folder's motion", () => {
   it("at rest stands upright, the front card in its place and the others looking out to its right", () => {
-    const at = places(0, 0, HEAD, rows(4), Z);
-    expect(at.map((p) => p.x)).toEqual([46.5, 55.5, 64.5, 73.5]);
-    expect(new Set(at.map((p) => p.y))).toEqual(new Set([47]));
-    expect(at.every((p) => p.scale === 1 && p.row === 0)).toBe(true);
+    const at = places(0, 0, HEAD, spots(4), Z);
+    expect(at.map((p) => p.x)).toEqual([33, 41, 49, 57]);
+    expect(new Set(at.map((p) => p.y))).toEqual(new Set([35]));
+    expect(at.every((p) => p.scale === 0.34 && p.words === 0)).toBe(true);
   });
 
   it("slides the cards behind out sideways by the same step in every folder, clear of the name", () => {
     for (const n of [2, 3, 4]) {
-      const at = places(0, 1, HEAD, rows(n), Z);
-      expect(at[0].x).toBe(46.5);
-      at.slice(1).forEach((p, i) => expect(p.x - at[i].x).toBe(16));
+      const at = places(0, 1, HEAD, spots(n), Z);
+      expect(at[0].x).toBe(33);
+      at.slice(1).forEach((p, i) => expect(p.x - at[i].x).toBe(11.5));
       expect(new Set(at.map((p) => p.y)).size).toBe(1);
-      // the stack's own room ends at 132, the name begins at 150
-      expect(at[n - 1].x + Z.card / 2).toBeLessThan(132);
+      // the stack's own room, and the name begins 14 after it
+      expect(at[n - 1].x + Z.small / 2).toBeLessThanOrEqual(Z.pad + Z.small + (n - 1) * 11.5);
     }
   });
 
-  it("opens with each card in its own row, and does not slide while open", () => {
-    const at = places(1, 1, HEAD, rows(3), Z);
-    expect(at.map((p) => p.y)).toEqual(rows(3));
-    expect(at.every((p) => p.x === 40.5 && p.row === 1)).toBe(true);
-    expect(at[0].scale).toBeCloseTo(41 / 53);
+  it("opens with each card large in its own place, and does not slide while open", () => {
+    const at = places(1, 1, HEAD, spots(3), Z);
+    expect(at.map((p) => [p.x, p.y])).toEqual(spots(3).map((s) => [s.x, s.y]));
+    expect(at.every((p) => p.scale === 1 && p.words === 1)).toBe(true);
   });
 
   it("settles without going past, and turns round from where it is", () => {
