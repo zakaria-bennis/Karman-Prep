@@ -99,6 +99,7 @@ export const STATE_PAGES = (
     "/sat-scores/south-carolina",
     "/sat-scores/west-virginia",
     "/sat-scores/georgia",
+    "/sat-scores/louisiana",
   ] as const
 ).filter((page) => !HELD_PAGES.includes(page));
 

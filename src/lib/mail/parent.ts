@@ -406,6 +406,8 @@ export const cardFailed = (p: {
   what: string;
   amount: string;
   retry: string | null;
+  /** The plan is off until this is paid, though the card is tried again. */
+  off?: boolean;
   url: string;
 }): Mail => ({
   subject: `Your card was declined for ${p.student}'s ${p.what}`,
@@ -415,7 +417,9 @@ export const cardFailed = (p: {
   body: [
     `Your bank said no to ${p.amount} for ${p.student}'s ${p.what}. It's usually an expired card.`,
     p.retry
-      ? `Nothing changes for ${p.student}. We'll try again ${p.retry}.`
+      ? p.off
+        ? `${p.student}'s plan is paused until it's paid. Their work is all still there. We'll try again ${p.retry}.`
+        : `Nothing changes for ${p.student}. We'll try again ${p.retry}.`
       : `${p.student}'s plan is paused until it's paid. Their work is all still there.`,
     { button: "Update my card", href: p.url },
   ],

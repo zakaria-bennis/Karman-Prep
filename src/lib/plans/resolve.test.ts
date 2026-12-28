@@ -57,13 +57,30 @@ describe("getPlan", () => {
     }
   });
 
-  it("keeps a past_due subscription until its period ends", async () => {
-    expect((await planOf({ subscriptions: [sub(STUDENT, "pro", "past_due", 3)] })).planId).toBe(
-      "pro"
+  it("ends Pro as soon as its renewal fails, whatever Stripe says the period is, and brings it back once paid", async () => {
+    expect((await planOf({ subscriptions: [sub(STUDENT, "pro", "past_due", 25)] })).planId).toBe(
+      "free"
     );
     expect((await planOf({ subscriptions: [sub(STUDENT, "pro", "past_due", -1)] })).planId).toBe(
       "free"
     );
+    expect((await planOf({ subscriptions: [sub(STUDENT, "pro", "active", 25)] })).planId).toBe(
+      "pro"
+    );
+  });
+
+  it("keeps a tutor's students on their plan for three days after the tutor's payment fails", async () => {
+    // a month not paid for that ends in 30 days began yesterday, or a little before
+    for (const [ends, planId] of [
+      [30, "practice"],
+      [25, "free"],
+    ] as const) {
+      const plan = await planOf({
+        subscriptions: [sub(TUTOR, "tutor-affiliate", "past_due", ends)],
+        grants: [grant(STUDENT, "practice", "tutor-affiliate")],
+      });
+      expect(plan.planId).toBe(planId);
+    }
   });
 
   it("ignores an active subscription with an unknown plan id, with a warning", async () => {
@@ -91,7 +108,7 @@ describe("getPlan", () => {
 
   it.each([
     ["canceled", [sub(TUTOR, "tutor-affiliate", "canceled")]],
-    ["past_due after the period", [sub(TUTOR, "tutor-affiliate", "past_due", -2)]],
+    ["a payment that failed over three days ago", [sub(TUTOR, "tutor-affiliate", "past_due", 20)]],
     ["a different plan", [sub(TUTOR, "pro")]],
     ["no subscription", []],
   ])("drops an affiliate grant when the tutor has %s", async (_label, subscriptions) => {

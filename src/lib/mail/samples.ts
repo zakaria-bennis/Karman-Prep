@@ -281,7 +281,7 @@ const rows: Row[] = [
     "card-failed",
     "Their card is declined",
     "mail/billing.ts",
-    student.cardFailed({ plan: "Pro", amount: "$99", retry: "on Friday", url: URL }),
+    student.cardFailed({ plan: "Pro", amount: "$99", retry: "on Friday", off: true, url: URL }),
   ],
   [
     "student",

@@ -48,9 +48,13 @@ export async function partsFor(
 export const aiOn = async (part: AiPart, clerkId: string): Promise<boolean> =>
   (await partsFor(clerkId)).has(part);
 
+/** On for every student, not only for staff trying it. */
+export const everyoneHas = async (part: AiPart, db?: () => SupabaseClient): Promise<boolean> =>
+  partsOf((await readSwitches(db)) ?? ALL_OFF, false, process.env).has(part);
+
 /** Reading transcripts, which is nobody's in particular. */
-export const sessionsRead = async (db?: () => SupabaseClient): Promise<boolean> =>
-  partsOf((await readSwitches(db)) ?? ALL_OFF, false, process.env).has("session");
+export const sessionsRead = (db?: () => SupabaseClient): Promise<boolean> =>
+  everyoneHas("session", db);
 
 /** The caller has checked that it is an admin. */
 export async function setSwitch(

@@ -28,6 +28,8 @@ import { pairs, section } from "@/lib/marketing/site-copy";
 import { endOfCentralDay, testDateOpen } from "@/lib/dates/test-day";
 import { openPrograms, runningPrograms, satLabel } from "@/lib/reserve/programs";
 import { nextCohortAnswer, withNextCohort } from "@/lib/marketing/next-cohort";
+import { upcomingSatDates } from "@/lib/dates/upcoming-sat-dates";
+import { dailyAsks } from "@/lib/question-ask/model";
 import { formatTestDate } from "@/components/student-portal/settings/test-dates";
 import { EXAMS_PER_WEEK } from "@/lib/exams/start-rule";
 
@@ -47,13 +49,13 @@ export const PORTAL_FACTS = [
 
 const lines = (label: string, value: unknown) => `${label}:\n${JSON.stringify(value, null, 1)}`;
 
-/** The SATs Karman's cohorts end on that are still ahead (after today in Central), each with its
- *  year: "Sat, Mar 6, 2027". */
-export const upcomingCohortSats = (now: Date) =>
-  runningPrograms()
-    .map((p) => p.satDate)
-    .filter((d) => testDateOpen(d, now))
-    .map(formatTestDate);
+/** The next SATs College Board gives, whether or not one of our classes ends on them (after today in
+ *  Central), each with its year: "Sat, Mar 6, 2027". The later ones it may still move. */
+const NEXT_SATS = 3;
+const nextSats = (now: Date) => upcomingSatDates([], now).slice(0, NEXT_SATS).map(formatTestDate);
+
+/** What the AI tutor does, said only while every student has it. */
+export const TUTOR_FACT = `Once a student has answered a question, they can ask Karman's AI tutor about it under the explanation: ${dailyAsks("pro")} questions a day on Pro, the cohort and private tutoring, and ${dailyAsks("free")} a day on Free or with an account from a school or a tutor's code. It is automated, not a person, and it is never there during an exam.`;
 
 /** One cohort's own dates: the rest of MARCH_PROGRAM is what every cohort shares. */
 const DATED = new Set([
@@ -94,7 +96,7 @@ export function cohortsFor(now: Date) {
 }
 
 /** Everything the assistant may answer from, as one text. */
-export function karmanFacts(now = new Date()): string {
+export function karmanFacts(now = new Date(), tutorOn = false): string {
   const faq = section(71);
   const nextCohort = nextCohortAnswer(openPrograms(now), { closes: true });
   const answered = ["money", "promise", "classes", "start"]
@@ -102,12 +104,12 @@ export function karmanFacts(now = new Date()): string {
     .map(([q, a]) => `Q: ${q}\nA: ${a}`)
     .join("\n\n");
   return [
-    "HOW THE PORTAL WORKS\n" + PORTAL_FACTS,
+    "HOW THE PORTAL WORKS\n" + PORTAL_FACTS + (tutorOn ? `\n${TUTOR_FACT}` : ""),
     "QUESTIONS PARENTS ASK, WITH KARMAN'S OWN ANSWERS\n" + answered,
     "THE OFFER, AS DATA (prices are in US dollars)",
     lines("Cohort program (every cohort)", COHORT_TERMS),
     lines("Cohorts", cohortsFor(now)),
-    lines("Upcoming SAT dates", upcomingCohortSats(now)),
+    lines("The next SAT dates, for anyone", nextSats(now)),
     lines("Private tutoring packages", PRIVATE_PACKAGES),
     lines("Private tutoring includes", PRIVATE_INCLUDES),
     lines("Free plan", FREE_PLAN),

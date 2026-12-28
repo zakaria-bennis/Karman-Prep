@@ -8,10 +8,11 @@ import { adb, DAY, fullName, rows } from "./db";
 export type AlertKind = "sale" | "refund" | "failed" | "installment";
 
 /** What kind of thing an alert is: a failed installment or bank payment, and a purchase whose payment
- *  went back, read as failed. */
+ *  went back or is disputed, read as failed. */
 export function alertKind(type: string, subject: string): AlertKind {
   if (type === "sale") return "sale";
   if (type === "refund") return "refund";
+  if (type === "dispute") return /settled/.test(subject) ? "installment" : "failed";
   if (type === "bank-failed" || type === "given-back" || /fail|paused/i.test(subject))
     return "failed";
   return "installment";

@@ -17,7 +17,7 @@ export interface Found {
 const input = z.object({ q: z.string().trim().min(1).max(80) });
 
 /** Commas and parentheses would break PostgREST's or() filter; percent and underscore are wildcards. */
-export async function cleanQuery(q: string): Promise<string> {
+function cleanQuery(q: string): string {
   return q.replace(/[,()%_*\\]/g, " ").trim();
 }
 
@@ -32,7 +32,7 @@ export async function findEverything(
     if (err instanceof AdminRequiredError) return { ok: false, error: "Only admins can search." };
     throw err;
   }
-  const q = await cleanQuery(v.data.q);
+  const q = cleanQuery(v.data.q);
   if (!q) return { ok: true, found: [] };
   const db = adb();
   const words = q.split(/\s+/).filter(Boolean);

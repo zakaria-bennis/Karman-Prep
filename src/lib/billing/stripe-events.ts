@@ -13,6 +13,7 @@ import { MARCH_PROGRAM, PRIVATE_PACKAGES, PRO_PLAN } from "@/lib/marketing/offer
 import { termLabel } from "@/lib/integrations/stripe/prices";
 import { createAdminClient } from "@/lib/supabase/server";
 import { HOURS_KIND } from "@/lib/schedule/hours-shared";
+import { heldBy } from "./holds";
 import * as mails from "@/lib/mail/billing";
 import { appUrl } from "@/lib/reserve/notify";
 import { hoursStillPaid } from "@/lib/bookings/rules";
@@ -160,8 +161,20 @@ async function parentTokenOf(reservationId: string): Promise<string | null> {
 }
 
 /** Pauses (revoked_at set) or resumes (cleared) the Cohort grant the deposit gave. Nothing is deleted.
- *  Returns how many grants changed. */
+ *  Returns how many grants changed. While a payment for it is disputed it stays off either way, and what is
+ *  written says who gives it back: the dispute once settled (its own mark), or the next paid installment. */
 export async function setCohortPaused(deposit: string, paused: boolean): Promise<number> {
+  const held = await heldBy(deposit);
+  if (held) {
+    const { error } = await createAdminClient()
+      .from("plan_grants")
+      .update({ revoked_at: paused ? new Date().toISOString() : held })
+      .eq("source", "purchase")
+      .eq("plan_id", "cohort")
+      .eq("source_ref", deposit);
+    if (error) throw error;
+    return 0;
+  }
   const q = createAdminClient()
     .from("plan_grants")
     .update({ revoked_at: paused ? new Date().toISOString() : null })
@@ -234,7 +247,7 @@ export async function onUpcomingInvoice(invoice: Stripe.Invoice) {
 // ---------- refunds ----------
 
 /** Ends a renewing plan now: cancelled in Stripe (no more payments) and on its row at once. */
-async function endSubscription(subscriptionId: string) {
+export async function endSubscription(subscriptionId: string) {
   const sub = await stripe.subscriptions.retrieve(subscriptionId);
   if (sub.status !== "canceled" && sub.status !== "incomplete_expired")
     await stripe.subscriptions.cancel(subscriptionId);
@@ -248,7 +261,7 @@ async function endSubscription(subscriptionId: string) {
 
 /** Takes back what one checkout gave: its grant, and a reserved seat not yet claimed. False when it gave
  *  nothing: a second payment for a seat or a package that another checkout paid for. */
-async function removeCheckoutGrant(checkoutSessionId: string): Promise<boolean> {
+export async function removeCheckoutGrant(checkoutSessionId: string): Promise<boolean> {
   const db = createAdminClient();
   const { error } = await db
     .from("plan_grants")
@@ -283,7 +296,7 @@ async function removeCheckoutGrant(checkoutSessionId: string): Promise<boolean> 
 
 /** The student's Private sessions still to come, in Central. Throws when they cannot be read, so the
  *  webhook is retried and the founder's alert never leaves them out. */
-async function sessionsBooked(clerkId: string): Promise<string[]> {
+export async function sessionsBooked(clerkId: string): Promise<string[]> {
   const db = createAdminClient();
   const { data: user, error: userError } = await db
     .from("users")
@@ -316,7 +329,7 @@ async function sessionsBooked(clerkId: string): Promise<string[]> {
 }
 
 /** Cancels the installments still to come after a refunded deposit. */
-async function stopInstallments(customerId: string | null, depositSession: string) {
+export async function stopInstallments(customerId: string | null, depositSession: string) {
   if (!customerId) return;
   const { data } = await stripe.subscriptionSchedules.list({ customer: customerId, limit: 20 });
   for (const s of data) {
@@ -347,50 +360,80 @@ async function parentOf(
   return (await parentPayer(student, plan, appUrl()))?.email ?? null;
 }
 
+/** What one payment bought, as a refund or a dispute of it needs to know. */
+export interface Bought {
+  paidFor: PaidFor | "hours";
+  /** In the founder's words: "Private 20", "a Cohort installment". */
+  what: string;
+  planId: string;
+  userId: string | null;
+  /** The parent who paid for a student's package. */
+  buyerId: string | null;
+  reservationId: string | null;
+  /** A renewing payment's plan in Stripe. */
+  subscriptionId: string | null;
+  /** The checkout that gave the plan: for a Cohort installment, its deposit's. */
+  checkoutSession: string | null;
+}
+
+/** Null for a payment that is none of ours. */
+export async function boughtWith(pi: Stripe.PaymentIntent): Promise<Bought | null> {
+  const meta = pi.metadata ?? {};
+  const base = {
+    userId: meta.userId ?? null,
+    buyerId: meta.buyerId ?? null,
+    reservationId: meta.reservationId ?? null,
+    subscriptionId: null,
+    checkoutSession: null,
+  };
+  if (meta.kind === HOURS_KIND)
+    return { ...base, paidFor: "hours", what: "Private hours", planId: "" };
+  if (meta.planId) {
+    // one payment: a package or a cohort seat (the deposit, or in full)
+    const deposit = meta.planId === "cohort" && meta.term === "installments";
+    const { data } = await stripe.checkout.sessions.list({ payment_intent: pi.id, limit: 1 });
+    return {
+      ...base,
+      paidFor: meta.planId === "cohort" ? (deposit ? "cohort-deposit" : "cohort") : "package",
+      what: planLabel(meta.planId, meta.term),
+      planId: meta.planId,
+      checkoutSession: data[0]?.id ?? null,
+    };
+  }
+  // a renewing payment: Pro, or a cohort installment
+  const { data } = await stripe.invoicePayments.list({
+    payment: { type: "payment_intent", payment_intent: pi.id },
+    limit: 1,
+    expand: ["data.invoice"],
+  });
+  const invoice = data[0]?.invoice;
+  const inv = invoice && typeof invoice !== "string" && !invoice.deleted ? invoice : null;
+  const subscriptionId = idOf(inv?.parent?.subscription_details?.subscription);
+  if (!subscriptionId) return null;
+  const about = inv?.parent?.subscription_details?.metadata;
+  const installment = await installmentPlan(subscriptionId);
+  return {
+    ...base,
+    paidFor: installment ? "cohort-installment" : "subscription",
+    what: installment
+      ? `a ${MARCH_PROGRAM.planName} installment`
+      : planLabel(about?.planId ?? "", about?.term),
+    planId: installment ? "cohort" : (about?.planId ?? ""),
+    userId: base.userId ?? installment?.userId ?? about?.userId ?? null,
+    subscriptionId,
+    checkoutSession: installment?.deposit ?? null,
+  };
+}
+
 /** A charge was refunded, in full or in part: the plan is taken back or kept (refundRule), and the
  *  founder is told either way. */
 export async function onRefund(charge: Stripe.Charge, before = 0) {
   const piId = idOf(charge.payment_intent);
   if (!piId) return;
-  const pi = await stripe.paymentIntents.retrieve(piId);
-  const meta = pi.metadata ?? {};
-  if (meta.kind === HOURS_KIND) return onHoursRefund(charge, piId, meta.userId ?? null, before);
-  let paidFor: PaidFor;
-  let what: string;
-  let planId = meta.planId ?? "";
-  let userId: string | null = meta.userId ?? null;
-  let subscriptionId: string | null = null;
-  let checkoutSession: string | null = null;
-  if (meta.planId) {
-    // one payment: a package or a cohort seat (the deposit, or in full)
-    const deposit = meta.planId === "cohort" && meta.term === "installments";
-    paidFor = meta.planId === "cohort" ? (deposit ? "cohort-deposit" : "cohort") : "package";
-    what = planLabel(meta.planId, meta.term);
-    const { data } = await stripe.checkout.sessions.list({ payment_intent: piId, limit: 1 });
-    checkoutSession = data[0]?.id ?? null;
-  } else {
-    // a renewing payment: Pro, or a cohort installment
-    const { data } = await stripe.invoicePayments.list({
-      payment: { type: "payment_intent", payment_intent: piId },
-      limit: 1,
-      expand: ["data.invoice"],
-    });
-    const invoice = data[0]?.invoice;
-    const inv = invoice && typeof invoice !== "string" && !invoice.deleted ? invoice : null;
-    subscriptionId = idOf(inv?.parent?.subscription_details?.subscription);
-    if (!subscriptionId) return;
-    const installment = await installmentPlan(subscriptionId);
-    paidFor = installment ? "cohort-installment" : "subscription";
-    userId =
-      userId ?? installment?.userId ?? inv?.parent?.subscription_details?.metadata?.userId ?? null;
-    planId = installment ? "cohort" : (inv?.parent?.subscription_details?.metadata?.planId ?? "");
-    what = installment
-      ? `a ${MARCH_PROGRAM.planName} installment`
-      : planLabel(
-          inv?.parent?.subscription_details?.metadata?.planId ?? "",
-          inv?.parent?.subscription_details?.metadata?.term
-        );
-  }
+  const bought = await boughtWith(await stripe.paymentIntents.retrieve(piId));
+  if (!bought) return;
+  const { paidFor, what, planId, userId, subscriptionId, checkoutSession } = bought;
+  if (paidFor === "hours") return onHoursRefund(charge, piId, userId, before);
   const action = refundRule({ paidFor, amount: charge.amount, refunded: charge.amount_refunded });
   if (action === "end-subscription" && subscriptionId) await endSubscription(subscriptionId);
   const gaveNothing =
@@ -404,12 +447,12 @@ export async function onRefund(charge: Stripe.Charge, before = 0) {
     paidFor === "subscription" && userId && subscriptionId
       ? await parentOf(userId, { customerId: idOf(charge.customer), subscriptionId })
       : null;
-  const buyer: Buyer = meta.reservationId
-    ? await payerOf({ userId: null, reservationId: meta.reservationId }, null)
+  const buyer: Buyer = bought.reservationId
+    ? await payerOf({ userId: null, reservationId: bought.reservationId }, null)
     : parent
       ? { name: charge.billing_details?.name ?? null, email: parent, phone, role: "parent" }
       : // the parent who paid, when a parent bought a package for a student
-        await buyerOf(meta.buyerId ?? userId, phone);
+        await buyerOf(bought.buyerId ?? userId, phone);
   await alertOnce(
     `refund:${charge.id}:${charge.amount_refunded}`,
     "refund",

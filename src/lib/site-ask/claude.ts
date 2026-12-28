@@ -5,6 +5,7 @@ import "server-only";
  */
 import Anthropic from "@anthropic-ai/sdk";
 import { noteClaude } from "@/lib/ai/ledger";
+import { everyoneHas } from "@/lib/ai/switches";
 import { karmanFacts } from "@/lib/chat-assistant/facts";
 import {
   SITE_ASK_MODEL,
@@ -57,7 +58,7 @@ export async function answerVisitor(
   ask: AskSite = askClaude
 ): Promise<string | null> {
   try {
-    const facts = karmanFacts();
+    const facts = karmanFacts(new Date(), await everyoneHas("tutor"));
     const system = buildSiteAskPrompt(facts);
     const reply = await ask(system, buildMessages(body));
     if (!reply) return null;

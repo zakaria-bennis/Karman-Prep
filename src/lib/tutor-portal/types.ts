@@ -95,7 +95,7 @@ export interface AffiliateSeats {
   active: boolean;
   /** The plan's Stripe status (active, trialing, past_due, canceled), or null with no plan. */
   status: string | null;
-  /** When the plan renews or ends (ISO), if known. */
+  /** When the plan renews or ends (ISO), if known; after a failed payment, the day it stops unless paid. */
   renews: string | null;
   /** The plan and seats could not be read: nothing here is known, so no "no plan" either. */
   unread?: boolean;

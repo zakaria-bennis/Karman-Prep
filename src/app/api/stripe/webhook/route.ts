@@ -23,6 +23,7 @@ import { welcomeStudent } from "@/lib/billing/welcome";
 import { alertSecondPro } from "@/lib/billing/two-pro";
 import { endYearPlan } from "@/lib/billing/year-plan";
 import { LIVE_SUBSCRIPTION_STATUSES } from "@/lib/billing/subscription-pick";
+import { onDispute } from "@/lib/billing/disputes";
 import { alertGivenBack, moneyWentBack } from "@/lib/billing/given-back";
 import { recordPurchaseGrant } from "@/lib/plans";
 import {
@@ -401,6 +402,14 @@ export const POST = withWebhookInstrumentation(
           // a full refund takes the plan back; the founder is told either way (billing/rules.ts)
           const was = event.data.previous_attributes as { amount_refunded?: number } | undefined;
           await onRefund(charge, was?.amount_refunded ?? 0);
+          break;
+        }
+
+        // ---- A payment disputed at the payer's bank: opened, the money taken out, settled ----
+        case "charge.dispute.created":
+        case "charge.dispute.funds_withdrawn":
+        case "charge.dispute.closed": {
+          await onDispute(event.data.object as Stripe.Dispute);
           break;
         }
 
