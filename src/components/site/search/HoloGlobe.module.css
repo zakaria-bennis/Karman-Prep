@@ -171,10 +171,10 @@
   content: "";
   position: absolute;
   z-index: -1;
-  inset: -10px -26px -6px;
+  inset: -6px -14px -2px;
   border-radius: 50%;
-  background: rgb(10 10 13 / 0.72);
-  filter: blur(14px);
+  background: rgb(10 10 13 / 0.5);
+  filter: blur(12px);
 }
 .name b {
   font-family: var(--font-young-serif), Georgia, serif;

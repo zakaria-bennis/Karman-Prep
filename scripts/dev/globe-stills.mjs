@@ -25,7 +25,7 @@ for (const [name, scheme] of [
   const url = await page.evaluate(() => window.__globe());
   await sharp(Buffer.from(url.split(",")[1], "base64"))
     .resize(1000)
-    .webp({ quality: 62, alphaQuality: 70 })
+    .webp({ quality: 62, alphaQuality: 100 })
     .toFile(`public/globe/still-${name}.webp`);
   await page.close();
 }

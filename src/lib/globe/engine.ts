@@ -304,7 +304,11 @@ export class Globe {
     );
 
     let from: { x: number; y: number; far: number; at: number } | null = null;
+    /* what the ball itself chose: leaving the ball lets go of that, never of a name in the list, whose own word may
+       come a moment earlier */
+    let mine: Slug | null = null;
     const point = (slug: Slug | null) => {
+      mine = slug;
       if (slug === this.wanted) return;
       this.look(slug);
       this.o.onPoint(slug);
@@ -326,7 +330,7 @@ export class Globe {
         if (this.dive) return;
         if (!from) {
           if (e.pointerType === "mouse") {
-            const slug = this.under(e, 0);
+            const slug = this.under(e, 1);
             el.toggleAttribute("data-on", Boolean(slug));
             point(slug);
           }
@@ -358,13 +362,21 @@ export class Globe {
       this.held = false;
       this.touched = performance.now();
       el.removeAttribute("data-held");
-      const slug = pressed && this.under(e, e.pointerType === "mouse" ? 0 : 3);
+      const slug = pressed && this.under(e, e.pointerType === "mouse" ? 1 : 3);
       if (slug) this.o.onChoose(slug);
       this.wake();
     };
     el.addEventListener("pointerup", up, opt);
     el.addEventListener("pointercancel", up, opt);
-    el.addEventListener("pointerleave", () => !from && point(null), opt);
+    el.addEventListener(
+      "pointerleave",
+      () => {
+        if (from) return;
+        el.removeAttribute("data-on");
+        if (mine && mine === this.wanted) point(null);
+      },
+      opt
+    );
   }
 
   /** The place under the pointer. */
