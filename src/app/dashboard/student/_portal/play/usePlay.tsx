@@ -67,11 +67,22 @@ export function usePlay(
   const clerk = useClerkWho();
   // a second tap while an activity is already open, here or from another player, is ignored: it
   // would start a run nobody plays
-  const [me] = useState(() => ({}));
-  const take = useCallback(() => takeScreen(me), [me]);
-  const release = useCallback(() => leaveScreen(me), [me]);
+  const [me] = useState(() => ({ open: false }));
+  const take = useCallback(() => {
+    const took = takeScreen(me);
+    if (took) me.open = true;
+    return took;
+  }, [me]);
+  const release = useCallback(() => {
+    me.open = false;
+    leaveScreen(me);
+  }, [me]);
   // a page that leaves with its layer open lets the others play again
-  useEffect(() => release, [release]);
+  // (React may take an effect down and put it back with the layer still open: it holds the screen again)
+  useEffect(() => {
+    if (me.open) takeScreen(me);
+    return () => leaveScreen(me);
+  }, [me]);
   const play = useCallback(
     (request: PlayRequest, from?: Element | null) => {
       if (!take()) return;
