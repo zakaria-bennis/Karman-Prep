@@ -164,7 +164,6 @@ export function QuizShell(props: QuizShellProps) {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q?.id, props.loading]);
-  /** Bumped by "?" to open the shortcuts list in the More menu. */
   // The host's server start time wins; otherwise the first start this session (survives reloads).
   // Nothing is recorded while the host is still loading (its attempt key is not real yet).
   const startedAt = useMemo(
@@ -280,10 +279,11 @@ export function QuizShell(props: QuizShellProps) {
 
   useShortcuts({
     pick: (letter) => {
-      if (!q || q.answer_format !== "multiple_choice" || checking) return;
-      if (!q.answer_choices.some((c) => c.letter === letter)) return;
-      if (s.workspaces[q.id]?.crossedOut.includes(toOriginal(shuffled, letter))) return;
-      answerWith(letter);
+      if (q?.answer_format !== "multiple_choice" || checking || locked) return false;
+      if (!q.answer_choices.some((c) => c.letter === letter)) return false;
+      if (!s.workspaces[q.id]?.crossedOut.includes(toOriginal(shuffled, letter)))
+        answerWith(letter);
+      return true;
     },
     bookmark: toggleBookmark,
     pencil: togglePencil,
