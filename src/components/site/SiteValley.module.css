@@ -30,10 +30,11 @@
   height: 100%;
   display: block;
   opacity: 0;
-  transition: opacity 0.9s ease;
 }
+/* it fades in, and goes at once: a canvas the graphics card took back is black, and never seen leaving */
 .stage[data-painted] .canvas {
   opacity: 1;
+  transition: opacity 0.9s ease;
 }
 /* held still: each step down the page is a short fade (engine.ts sets data-swap) */
 .stage[data-painted] .canvas[data-swap] {

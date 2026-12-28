@@ -78,6 +78,24 @@ section.special {
 .mine .number[data-state="landed"] {
   animation: slam 0.95s both;
 }
+/* the number swells well past its own line as it lands, so what stands under it comes in once the number is
+   back to size */
+.mine .since[data-wait] {
+  opacity: 0;
+}
+.mine .since[data-landed] {
+  animation: since 0.4s 0.95s both;
+}
+@keyframes since {
+  from {
+    opacity: 0;
+  }
+}
+.trial {
+  margin: 0;
+  color: var(--soft);
+  font-size: 14px;
+}
 @keyframes slam {
   0% {
     transform: scale(1.1);

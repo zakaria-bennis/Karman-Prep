@@ -105,7 +105,7 @@ export default function Homework({
   onTrail: (trail: Trail | null) => void;
 }) {
   const router = useRouter();
-  const now = useClock();
+  const now = useClock(10_000);
   const today = useToday();
   /** The last day that can be stepped to: next week's Saturday. */
   const LAST = 13 - today.getDay();
@@ -418,7 +418,6 @@ export default function Homework({
     <ExamBanner
       opens={planned ? 0 : examOpens}
       closes={planned ? Infinity : took ? 0 : addDays(days[6].date, 1).getTime()}
-      now={now}
       name={
         planned || real
           ? [maybeExamName(real?.plan?.examForm), maybeExamName(real?.plan?.examForm, true)]
@@ -517,7 +516,7 @@ export default function Homework({
 
           {/* the next class: a button with a clock counting down to it; on a study plan, the workshop */}
           {next && (!planned || next.session) ? (
-            <ClassButton day={next} now={now} />
+            <ClassButton day={next} />
           ) : (
             planned && <NextWorkshop where="side" />
           )}

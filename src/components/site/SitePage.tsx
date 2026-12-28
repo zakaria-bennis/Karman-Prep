@@ -58,6 +58,8 @@ const VALLEY_BOOT = `try{var k=document.getElementById("ks").dataset.mode,d=matc
 /** The theme follows the device (founder, 8 November, replacing the dark default); the switch remembers a
  *  visitor's own choice, which then wins. Runs before paint. Without scripts the page stays dark. */
 const THEME_BOOT = `try{var m=localStorage.getItem("karman-site-theme");if(m!=="dark"&&m!=="light")m=window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.getElementById("ks").dataset.mode=m}catch(e){}try{if(/[?&]type=impact(&|$)/.test(location.search))document.getElementById("ks").dataset.type="impact"}catch(e){}`;
+/** What a screen reader hears of the switch is right from the first moment too, not only once the page's scripts are in. */
+const SWITCH_BOOT = `document.currentScript.previousElementSibling.setAttribute("aria-checked",String(document.getElementById("ks").dataset.mode==="dark"))`;
 
 /** Someone already signed in is a client, not a prospect (founder, 2026-11-14): the header offers their
  *  portal in place of "Sign in" and "Get started". Clerk keeps a small readable cookie that says a session
@@ -116,7 +118,12 @@ const SOCIAL_MARK: Record<keyof typeof SOCIALS, ReactNode> = {
 
 /** The light and dark switch, in the bottom right corner of every page. ShellBehaviour presses it. */
 function ThemeButton() {
-  return <SunMoonSwitch className="theme" aria-label={SITE["dark mode"]} />;
+  return (
+    <>
+      <SunMoonSwitch className="theme" aria-label={SITE["dark mode"]} suppressHydrationWarning />
+      <script dangerouslySetInnerHTML={{ __html: SWITCH_BOOT }} />
+    </>
+  );
 }
 
 const MENU: [string, string][] = [

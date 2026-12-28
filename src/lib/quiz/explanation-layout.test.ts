@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { boxedAnswer, layoutExplanation } from "./explanation-layout";
+import { boxedAnswer, layoutExplanation, oneQuoteMark } from "./explanation-layout";
 
 describe("layoutExplanation: the bank's house shape", () => {
   const bank = [
@@ -113,6 +113,29 @@ describe("layoutExplanation: the four-part shape", () => {
       kind: "para",
       text: "1) Subtract 3 from both sides.",
     });
+  });
+});
+
+describe("quote marks written twice", () => {
+  it("keeps one at each end, straight or curly", () => {
+    expect(oneQuoteMark("• ““The lamp burns low,” she wrote.”: a wish")).toBe(
+      "• “The lamp burns low,” she wrote.”: a wish"
+    );
+    expect(oneQuoteMark('"“The barn is empty.”" is about winter')).toBe(
+      "“The barn is empty.” is about winter"
+    );
+    expect(oneQuoteMark('It calls the key "dark and "sad.""')).toBe(
+      "It calls the key “dark and “sad.”"
+    );
+  });
+  it("leaves a line without them alone", () => {
+    const line = 'The board is 12" long, and “long” is "one" word.';
+    expect(oneQuoteMark(line)).toBe(line);
+  });
+  it("is what an explanation is laid out from", () => {
+    expect(layoutExplanation("The answer is ““Hold on,” he said.”")).toEqual([
+      { kind: "answer", text: "“Hold on,” he said.”", letter: undefined },
+    ]);
   });
 });
 

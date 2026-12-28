@@ -659,7 +659,7 @@
 .go.go[aria-busy="true"],
 .quiet.quiet[aria-busy="true"] {
   color: transparent;
-  cursor: progress;
+  cursor: default;
 }
 
 .go[aria-busy="true"]::after,

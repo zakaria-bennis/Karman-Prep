@@ -87,6 +87,7 @@ export function createDomLayout(pane: HTMLElement): AnchorLayout {
   const origin = () => pane.getBoundingClientRect();
   const find = (selector: string) => pane.querySelector(selector);
   return {
+    width: pane.offsetWidth,
     figure(id) {
       const svg = find(`[data-ink-figure="${CSS.escape(id)}"] svg`) as SVGSVGElement | null;
       const vb = svg?.viewBox?.baseVal;

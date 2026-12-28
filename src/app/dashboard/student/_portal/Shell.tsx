@@ -13,7 +13,6 @@
 import { useSearchParams } from "next/navigation";
 import {
   Suspense,
-  startTransition,
   useCallback,
   useEffect,
   useMemo,
@@ -70,7 +69,9 @@ import { preloadTabs } from "./lazyTabs";
 import { useAccountMenu, useEscapeStat, useMode, useRailNow } from "./useShellEffects";
 import { useGlassTint } from "./glassStore";
 import { setEquipped } from "./equipped";
+import { watchStrain } from "@/lib/flight/strain";
 import { useNewDay } from "./useNewDay";
+import { useSureMove } from "./useSureMove";
 import type { FaceKind } from "./characters";
 
 import { useStill } from "@/lib/painting/useStill";
@@ -232,6 +233,8 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
   useEffect(() => speedEndAfterPaint("tab_switch"), [page]);
   useEffect(preloadTabs, []);
   useEffect(bringAhead, []);
+  useEffect(watchStrain, []);
+  const move = useSureMove();
   const go = useCallback(
     (item: Page) => {
       if (item !== page) speedStart("tab_switch");
@@ -245,7 +248,7 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
       setAim(item === page ? null : item);
       tabHome(item);
       settled();
-      startTransition(() => {
+      move(() => {
         setAim(null);
         setPage(item);
         setViaProgress(false);
@@ -256,7 +259,18 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
         setStat(null);
       });
     },
-    [page, setAim, setPage, setViaProgress, setSkill, setSection, setFolders, setDomain, setStat]
+    [
+      page,
+      move,
+      setAim,
+      setPage,
+      setViaProgress,
+      setSkill,
+      setSection,
+      setFolders,
+      setDomain,
+      setStat,
+    ]
   );
 
   /* an ending somewhere in the portal leads on to a task of the day: the home page opens and starts it */
@@ -317,7 +331,7 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
     // Back, forward or a link moved the address: show its tab, as a press on it would, and its place in the Library
     const deeper = is.startsWith(here) || (at === "library" && place.skill !== null);
     dir.current = deeper ? 1 : -1;
-    startTransition(() => {
+    move(() => {
       setPage(at);
       setViaProgress(false);
       setSkill(place.skill);
@@ -332,7 +346,7 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
 
   const choosePlan = (next: Plan) => {
     // as go does: plan, bar and page change together once the plan's home has loaded
-    startTransition(() => {
+    move(() => {
       setPlan(next);
       setTurned(false);
       setPage(menuOf(next, real?.school ?? false, planned).home);

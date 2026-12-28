@@ -45,7 +45,10 @@ export function Spans({
             <motion.span
               layoutId={id}
               className={lib.lens}
-              transition={still ? { duration: 0 } : { type: "spring", stiffness: 520, damping: 34 }}
+              // quick and with no swing past its place: it is there by the time the graph has changed
+              transition={
+                still ? { duration: 0 } : { type: "spring", stiffness: 1100, damping: 62 }
+              }
             />
           )}
           {/* the short name is what is shown everywhere, so up to eight fit any pane; the full

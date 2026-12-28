@@ -411,7 +411,7 @@ function MistakeLog({
                             </span>
                             <span className={styles.wide}>{took(s.seconds)}</span>
                             <span className={styles.wide}>
-                              {s.asked.length > 1 && minSecWords(s.seconds / s.asked.length)}
+                              {minSecWords(s.seconds / s.asked.length)}
                             </span>
                             <Chevron />
                           </button>
