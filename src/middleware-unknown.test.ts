@@ -152,6 +152,8 @@ it("keeps every folder of pages under the backstop except the marketing ones", a
     "reserve",
     // the country pages themselves skip Clerk; an address under them with no page goes through it to a 404
     "sat-prep",
+    // while one of its pages is held (HELD_PAGES)
+    "sat-scores",
     "school",
     "studio",
     "tutor",

@@ -9,6 +9,8 @@ import { cleanup, render, screen } from "@testing-library/react";
 // the Guarantee advertisement names the plans in the website's lettering; no font files in a test
 vi.mock("@/components/site/display-font", () => ({ fraunces: { variable: "" } }));
 vi.mock("server-only", () => ({}));
+// the server's own work, which a browser never loads
+vi.mock("@/lib/portal/reward-actions", () => ({}));
 vi.mock("@clerk/nextjs", () => ({ useClerk: () => ({}), useUser: () => ({ user: null }) }));
 vi.mock("./RewardsBox", () => ({
   default: () => <section aria-label="Box stand-in" />,

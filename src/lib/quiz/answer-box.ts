@@ -26,6 +26,7 @@ const MIXED_NOTE = "Enter a mixed number as one fraction or as a decimal.";
 const COMMA_NOTE = "Leave out commas. A decimal needs a point.";
 const OTHER_NOTE = "Enter only a number, a fraction or a decimal.";
 const LONG_NOTE = "A long decimal can stop here.";
+const ZERO_BELOW = "A fraction cannot have 0 on the bottom.";
 const UNFINISHED = "This is not a number yet. Finish it, then submit.";
 
 const SPACE_NOTE = `Leave out spaces. ${MIXED_NOTE}`;
@@ -107,7 +108,10 @@ export const isCutPiece = ({ value, rest }: Pick<Typed, "value" | "rest">): bool
 
 /** Why an answer cannot be sent yet, or null when it reads as a number. */
 export const unreadyNote = (value: string): string | null =>
-  parseExactAnswer(value) ? null : (standingNote(value) ?? UNFINISHED);
+  parseExactAnswer(value)
+    ? null
+    : (standingNote(value) ??
+      (/\/-?0*(?:\.0*)?$/.test(value.trim()) && /\/-?[0.]/.test(value) ? ZERO_BELOW : UNFINISHED));
 
 /** Practice, an answer that is right but not as the SAT takes it: said in place of a grade. */
 export function closeNote(value: string): string {

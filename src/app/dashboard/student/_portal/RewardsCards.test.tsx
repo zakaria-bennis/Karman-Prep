@@ -6,6 +6,8 @@ import { beforeEach, expect, it, vi } from "vitest";
 import type { PortalData } from "@/lib/portal/data";
 
 vi.mock("server-only", () => ({}));
+// the server's own work, which a browser never loads
+vi.mock("@/lib/portal/reward-actions", () => ({}));
 const play = vi.fn();
 vi.mock("./play/usePlay", () => ({ usePlay: () => ({ layer: null, play }) }));
 vi.mock("@/lib/painting/useStill", () => ({ useStill: () => true }));
