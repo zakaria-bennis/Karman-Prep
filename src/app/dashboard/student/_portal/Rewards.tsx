@@ -228,7 +228,13 @@ export default function Rewards({
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, [wardrobe]);
-  const [picked, setPicked] = useState(0);
+  // it opens on the one that is with them now
+  const [picked, setPicked] = useState(() =>
+    Math.max(
+      0,
+      CHARACTERS.findIndex((c) => c.face === getEquipped().face)
+    )
+  );
   const show = (name: (typeof PAGES)[number]) => rail !== false || page === name;
   const on = (...names: (typeof PAGES)[number][]) => panel(names.includes(page));
 
