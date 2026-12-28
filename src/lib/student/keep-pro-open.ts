@@ -8,7 +8,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { endKeptPlans } from "@/lib/checkout/package-rules";
 import { centralDay } from "@/lib/dates/test-day";
-import { accessDateOf, waitingDate } from "@/lib/plans/access-date";
+import { accessDateOf, moveLeft, waitingDate } from "@/lib/plans/access-date";
 import { cohortSatFor, NO_COHORT_SATS } from "@/lib/plans/cohort-sat";
 import type { ProUntil } from "@/lib/plans/keep-pro-words";
 import type { PlanDataSource } from "@/lib/plans/plan-data";
@@ -93,6 +93,29 @@ export async function dateAskWithHours(
     ? await Promise.resolve(source.privateHoursLeft?.(clerkId) ?? false).catch(() => true)
     : false;
   return { ...ask, hours };
+}
+
+/** For a student with Private hours: whether their one move to a later SAT date is still theirs. Null for
+ *  everyone else, with no date yet, and while something else keeps Pro open for them. */
+export async function ownMoveLeft(
+  clerkId: string,
+  now: Date = new Date(),
+  from: PlanDataSource = supabasePlanDataSource()
+): Promise<boolean | null> {
+  const source = readOnce(from);
+  const held = (await source.grants(clerkId)).filter(
+    (g) => g.source === "purchase" && PRIVATE.includes(g.planId) && isGrantCurrent(g, now)
+  );
+  if (!held.length) return null;
+  const [saved, moves, plan] = await Promise.all([
+    source.satTestDate(clerkId),
+    source.satDateMoves?.(clerkId) ?? [],
+    getPlan(clerkId, source, now, PAID_ONLY),
+  ]);
+  if (plan.sources.some((s) => s.kind !== "purchase" && s.planId !== "practice")) return null;
+  // one package that would follow the next date is enough
+  const each = held.map((g) => moveLeft({ saved, moves, since: g.startsAt }, now));
+  return each.includes(null) ? null : each.includes(true);
 }
 
 export interface StudentAsk extends DateAsk {

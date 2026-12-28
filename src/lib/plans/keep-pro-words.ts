@@ -30,6 +30,13 @@ export function proUntilLine(p: ProUntil & { tutor: boolean }): string {
     : `Your new date is saved. Pro stays open until ${day}. ${who} can keep it going.`;
 }
 
+/** Said to a student with Private hours before they move a date: one move is theirs, a later one is asked
+ *  about. `left`: that one move has not been made. */
+export const moveRuleLine = (left: boolean): string =>
+  left
+    ? "You can move to a later SAT date once and Pro goes on until it. After that, your tutor or Karman has to agree."
+    : "You've moved to a later SAT date once. If you move again, your tutor or Karman has to agree for Pro to go on until it.";
+
 /** The button a tutor or an admin presses. */
 export const KEEP_PRO = "Keep Pro open";
 

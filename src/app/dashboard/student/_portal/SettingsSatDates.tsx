@@ -21,7 +21,7 @@ export function SatDates() {
   const real = usePortalData();
   const [chosen, setChosen] = useState<string[]>(() => (s.testDate ? [s.testDate] : []));
   const [said, setSaid] = useState<Said>(null);
-  // Pro does not follow the new date yet: how long it stays open, and who can keep it going
+  // how Pro follows the dates: the one move that is theirs, or how long it stays open and who can keep it going
   const [pro, setPro] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   // a second tap before the screen redraws still finds the first save under way
@@ -92,7 +92,7 @@ export function SatDates() {
           );
         })}
       </div>
-      {pro && <Say tone="done">{pro}</Say>}
+      {pro && <Say tone="note">{pro}</Say>}
       {said && <Say tone={said.tone}>{said.text}</Say>}
     </Group>
   );

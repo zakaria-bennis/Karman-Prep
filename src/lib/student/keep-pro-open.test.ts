@@ -1,7 +1,7 @@
 // Who waits for a yes to a later SAT date, and the yes. Invented rows only.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { memorySupabase } from "@/test/memory-supabase";
-import { proUntilLine, proUntilNote } from "@/lib/plans/keep-pro-words";
+import { moveRuleLine, proUntilLine, proUntilNote } from "@/lib/plans/keep-pro-words";
 
 const m = vi.hoisted(() => ({
   db: null as unknown as { client: unknown },
@@ -12,7 +12,7 @@ vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => m.db.client }
 vi.mock("@/lib/checkout/package-rules", () => ({ endKeptPlans: m.end }));
 
 import { supabasePlanDataSource } from "@/lib/plans/supabase-source";
-import { dateAskOf, dateAsks, keepProOpen, dateAskWithHours } from "./keep-pro-open";
+import { dateAskOf, dateAsks, keepProOpen, dateAskWithHours, ownMoveLeft } from "./keep-pro-open";
 
 const NOW = "2027-02-01T18:00:00Z";
 const [MAR, MAY, JUN] = ["2027-03-06", "2027-05-01", "2027-06-05"];
@@ -131,6 +131,23 @@ describe("the SAT dates waiting for a yes", () => {
   it("the student's own line knows about their hours", async () => {
     expect(await dateAskWithHours("ava")).toMatchObject({ until: MAY, hours: expect.any(Boolean) });
     expect(await dateAskWithHours("ben")).toBeNull();
+  });
+});
+
+describe("the one move a Private student makes alone", () => {
+  it("is theirs until they make it, and is said only with a package and a date", async () => {
+    // ben moved once; ava twice; cal's package was taken back
+    expect(await ownMoveLeft("ben")).toBe(false);
+    expect(await ownMoveLeft("ava")).toBe(false);
+    expect(await ownMoveLeft("cal")).toBeNull();
+    rows.sat_date_moves = [];
+    expect(await ownMoveLeft("ben")).toBe(true);
+    rows.users[1].sat_test_date = null;
+    expect(await ownMoveLeft("ben")).toBeNull();
+  });
+  it("is told in plain words", () => {
+    expect(moveRuleLine(true)).toContain("once");
+    expect(moveRuleLine(false)).toContain("your tutor or Karman has to agree");
   });
 });
 

@@ -13,23 +13,28 @@ import {
   rollNextSatDate,
   saveSatDates,
 } from "@/lib/student/sat-dates";
-import { proUntilLine } from "@/lib/plans/keep-pro-words";
-import { dateAskWithHours } from "@/lib/student/keep-pro-open";
+import { moveRuleLine, proUntilLine } from "@/lib/plans/keep-pro-words";
+import { dateAskWithHours, ownMoveLeft } from "@/lib/student/keep-pro-open";
 import { ownStudent, viewedStudent, type Failure } from "./own-student";
 import { emptySchema } from "./settings-schemas";
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const datesSchema = z.object({ dates: z.array(z.string().regex(DAY)).max(MAX_SAT_DATES) }).strict();
 
-/** The dates as saved, and one line when Pro does not follow the new one yet (keep-pro-open.ts). */
+/** The dates as saved, and one line on how Pro follows them (keep-pro-open.ts). */
 type Dates = { ok: true; chosen: string[]; next: string | null; pro: string | null };
 
 const proLine = async (clerkId: string): Promise<string | null> => {
-  const ask = await dateAskWithHours(clerkId).catch((e: unknown) => {
+  try {
+    // a later date that waits for a yes; else, for Private, the rule before the next move
+    const ask = await dateAskWithHours(clerkId);
+    if (ask) return proUntilLine(ask);
+    const left = await ownMoveLeft(clerkId);
+    return left === null ? null : moveRuleLine(left);
+  } catch (e) {
     console.error("[sat-dates] how long Pro stays open was not read:", e);
     return null;
-  });
-  return ask && proUntilLine(ask);
+  }
 };
 
 /** The dates the student holds (today's test day included) and which is next. Moves "next" on

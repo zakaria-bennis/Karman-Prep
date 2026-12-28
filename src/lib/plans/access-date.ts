@@ -71,6 +71,15 @@ export function accessDateOf(input: {
   return { day, waiting: saved !== null && day !== null && saved > day ? saved : null };
 }
 
+/** Whether the student's one move to a later date is still theirs to make: null while they have no date yet
+ *  (the first one saved is no move). Asked by trying a date past every other. */
+export function moveLeft(input: Parameters<typeof accessDateOf>[0], now: Date): boolean | null {
+  if (accessDateOf(input).day === null) return null;
+  const [saved, at] = ["9999-12-31", now.toISOString()];
+  const next = { from: input.saved, to: saved, agreed: false, at };
+  return accessDateOf({ ...input, saved, moves: [...input.moves, next] }).waiting === null;
+}
+
 /** The date still waiting for a yes, while it is today or ahead; else null. */
 export const waitingDate = (access: AccessDate, now: Date | number): string | null =>
   savedTestDate(access.waiting, now);
