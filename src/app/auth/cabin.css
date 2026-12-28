@@ -19,7 +19,7 @@
   --pill: linear-gradient(rgb(255 255 255 / 0.13), rgb(255 255 255 / 0.05)), rgb(30 20 52 / 0.46);
   --pill-edge: rgb(255 246 236 / 0.34);
   --under: 0 14px 30px -20px rgb(10 6 24 / 0.7);
-  --glow: 0 1px 2px rgb(14 8 30 / 0.55), 0 2px 22px rgb(14 8 30 / 0.6);
+  --word-glow: 0 1px 2px rgb(14 8 30 / 0.55), 0 2px 22px rgb(14 8 30 / 0.6);
   --alarm: #ffd6cf;
   --met: #7fd9a2;
   --go: #fab444;
@@ -38,7 +38,7 @@
   --shade: 226 236 250;
   --pill: linear-gradient(rgb(255 255 255 / 0.2), rgb(255 255 255 / 0.04)), rgb(166 192 230 / 0.44);
   --pill-edge: rgb(255 255 255 / 0.62);
-  --glow: 0 0 22px rgb(240 246 255 / 0.85);
+  --word-glow: 0 0 22px rgb(240 246 255 / 0.85);
   --alarm: #7f1409;
   --met: #1f7a48;
 }
@@ -49,7 +49,7 @@
   --shade: 32 16 8;
   --pill: linear-gradient(rgb(255 255 255 / 0.14), rgb(255 255 255 / 0.06)), rgb(44 23 14 / 0.68);
   --pill-edge: rgb(255 240 222 / 0.4);
-  --glow: 0 1px 2px rgb(40 20 8 / 0.55), 0 2px 18px rgb(40 20 8 / 0.6);
+  --word-glow: 0 1px 2px rgb(40 20 8 / 0.55), 0 2px 18px rgb(40 20 8 / 0.6);
 }
 /* shade from the side of the screen the words are on: no box, no edge. One for outdoors and one for the room, so
    they can fade into each other */
@@ -120,7 +120,7 @@
   text-wrap: balance;
   text-align: center;
   color: var(--words);
-  text-shadow: var(--glow);
+  text-shadow: var(--word-glow);
 }
 /* arriving for the first time: a large hello, as on the home page */
 .ks.lit .cb[data-page="up"] .cb-hello {
@@ -222,7 +222,7 @@
   color: var(--words);
   font-size: 14.5px;
   font-weight: 600;
-  text-shadow: var(--glow);
+  text-shadow: var(--word-glow);
 }
 .ks .cb .cl-header {
   text-align: center;
@@ -248,7 +248,7 @@
     .cl-alternativeMethodsBlockButton
   ) {
   color: var(--words);
-  text-shadow: var(--glow);
+  text-shadow: var(--word-glow);
 }
 .ks .cb .cl-formFieldLabel {
   font-size: 14.5px;
@@ -370,7 +370,7 @@
   color: var(--words);
   font-size: 15px;
   font-weight: 600;
-  text-shadow: var(--glow);
+  text-shadow: var(--word-glow);
 }
 .ks .cb .cb-back svg {
   width: 16px;
@@ -521,7 +521,7 @@
   margin-top: 6px;
   color: var(--alarm);
   font-weight: 600;
-  text-shadow: var(--glow);
+  text-shadow: var(--word-glow);
 }
 /* the focus ring (DESIGN.md, section 10), in the page's own ink. The fields are ringed
    inside their own pill instead (cabin-fields.css), so they are not ringed twice */
@@ -553,10 +553,12 @@
 /* it did not come (CabinStage.tsx, `late`) */
 .ks .cb .cb-late:not(:empty) {
   display: grid;
+  align-self: start;
+  align-content: start;
   gap: 16px;
   text-align: center;
   font-weight: 600;
-  text-shadow: var(--glow);
+  text-shadow: var(--word-glow);
 }
 .ks .cb .cb-again {
   min-height: 56px;
@@ -575,7 +577,7 @@
   font-weight: 600;
   text-align: center;
   color: var(--words);
-  text-shadow: var(--glow);
+  text-shadow: var(--word-glow);
   animation: cb-rise 0.3s var(--out) both;
 }
 .ks .cb-foot a {
@@ -650,8 +652,8 @@
     background: linear-gradient(
       180deg,
       rgb(var(--shade) / 0.76),
-      rgb(var(--shade) / 0.68) calc(84px + 2.3 * var(--hello)),
-      transparent calc(150px + 2.6 * var(--hello)),
+      rgb(var(--shade) / 0.68) calc(108px + 2.7 * var(--hello)),
+      transparent calc(165px + 3 * var(--hello)),
       transparent 40%,
       rgb(var(--shade) / 0.58) 60%,
       rgb(var(--shade) / 0.6) 80%
@@ -667,10 +669,10 @@
     background: linear-gradient(
       180deg,
       rgb(var(--shade) / 0.76),
-      rgb(var(--shade) / 0.68) calc(84px + 2.3 * var(--hello)),
-      transparent calc(150px + 2.6 * var(--hello)),
-      rgb(var(--shade) / 0.35) 37%,
-      rgb(var(--shade) / 0.8) 42%,
+      rgb(var(--shade) / 0.68) calc(108px + 2.7 * var(--hello)),
+      transparent calc(165px + 3 * var(--hello)),
+      rgb(var(--shade) / 0.35) max(37%, calc(166px + 3 * var(--hello))),
+      rgb(var(--shade) / 0.8) max(42%, calc(200px + 3 * var(--hello))),
       rgb(var(--shade) / 0.74) 62%,
       rgb(var(--shade) / 0.64)
     );
@@ -691,6 +693,11 @@
 @media (max-width: 759px) and (max-height: 640px) {
   .ks .cb {
     --hello: 24px;
+  }
+  /* and there is no room for a clear picture between it and a later step's words */
+  .ks .cb:has(.cl-card:not(.cl-signIn-start, .cl-signUp-start))::before,
+  .ks .cb:has(.cl-card:not(.cl-signIn-start, .cl-signUp-start))::after {
+    background: rgb(var(--shade) / 0.72);
   }
 }
 
