@@ -451,7 +451,12 @@ export async function startReview(
       .filter((id) => bank.snapshots.has(id))
       .map((id) => ({ id, family: familyOf.get(id) ?? "" }))
   ).map((m) => m.id);
-  if (ready && ids.length <= ready.sequence.length) return buildView(ready, []);
+  // a full one stays; a shorter one must hold every mistake left, not only as many
+  if (
+    ready &&
+    (ready.sequence.length >= REVIEW_SIZE || ids.every((id) => ready.sequence.includes(id)))
+  )
+    return buildView(ready, []);
   if (!ids.length) throw new Error("Nothing to review");
   const subject = bank.items.find((i) => i.id === ids[0])?.section ?? "reading";
   const title = exam !== undefined ? examName(exam) : (skill?.name ?? "Mistakes");

@@ -112,6 +112,18 @@ describe("the whole review", () => {
     expect(await startReview("student", {})).toMatchObject({ id: "new" });
     m.open = opened(misses(7).map((q) => q.questionId));
     expect(await startReview("student", {})).toMatchObject({ id: "open" });
+    // as many, but one of them was fixed since and a newer mistake is not in it
+    m.open = opened(["fixed", ...misses(6).map((q) => q.questionId)]);
+    expect(await startReview("student", {})).toMatchObject({ id: "new" });
+    expect(m.inserted?.sequence).toContain("q6");
+    // ten is all a review holds
+    m.missed = misses(12);
+    m.open = opened(
+      misses(12)
+        .slice(2)
+        .map((q) => q.questionId)
+    );
+    expect(await startReview("student", {})).toMatchObject({ id: "open" });
   });
 });
 
