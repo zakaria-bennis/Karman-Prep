@@ -122,7 +122,11 @@ export function ExamFlow({
   useEffect(() => {
     if (opened.has(page) && initial?.stage !== "done") refresh();
     opened.add(page);
-    if (ledBack) window.history.replaceState(null, "", window.location.pathname);
+    if (!ledBack) return;
+    // a moment later: Next's router listens to replaceState only once the whole page's effects have run, and
+    // before that it would lose its own history state and put `back` in the address again
+    const plain = setTimeout(() => window.history.replaceState(null, "", window.location.pathname));
+    return () => clearTimeout(plain);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const beside = !!why && !old && view?.stage === "module";

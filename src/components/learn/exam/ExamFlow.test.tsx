@@ -129,7 +129,9 @@ describe("Start pressed while another exam is running", () => {
     window.history.replaceState(null, "", "/learn/exam/2?back=1");
     show(moduleAt(OPENED), words);
     expect(notice()).toBe(words);
-    // a reload has a plain address, so it says nothing
+    // a reload has a plain address, so it says nothing; left alone until the router listens (after the effects)
+    expect(window.location.search).toBe("?back=1");
+    await act(async () => vi.advanceTimersByTimeAsync(0));
     expect(window.location.pathname + window.location.search).toBe("/learn/exam/2");
     await act(async () => vi.advanceTimersByTimeAsync(5000));
     expect(notice()).toBe(words);

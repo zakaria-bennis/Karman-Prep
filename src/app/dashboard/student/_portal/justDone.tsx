@@ -23,8 +23,8 @@ type Done = {
   streak?: number;
   daily?: boolean;
   challenge?: boolean;
-  /** Questions answered right in it. */
-  right: string[];
+  /** Its questions, by id, and whether each was answered right: the last answer counts. */
+  right: Record<string, boolean>;
 };
 
 const NONE: ReadonlySet<string> = new Set();
@@ -62,7 +62,7 @@ export function JustDone({
         const before = was?.read === data ? was.done : null;
         return {
           read: data,
-          done: { ...before, ...done, right: [...(before?.right ?? []), ...done.right] },
+          done: { ...before, ...done, right: { ...before?.right, ...done.right } },
         };
       });
     },
@@ -70,7 +70,10 @@ export function JustDone({
   );
   const done = since && since.read === data ? since.done : null;
   const now = useMemo(() => (data && done ? after(data, done) : data), [data, done]);
-  const right = useMemo(() => (done?.right.length ? new Set(done.right) : NONE), [done]);
+  const right = useMemo(() => {
+    const ids = Object.entries(done?.right ?? {}).flatMap(([id, ok]) => (ok ? [id] : []));
+    return ids.length ? new Set(ids) : NONE;
+  }, [done]);
   return (
     <Tell.Provider value={tell}>
       <Right.Provider value={right}>{children(now)}</Right.Provider>
@@ -82,7 +85,7 @@ export function JustDone({
 export const useJustRight = () => useContext(Right);
 
 /** For the player: notes what each ending says, and tells the page as the player leaves the screen, in the same
- *  frame. Returns what notes a graded activity's right answers. */
+ *  frame. Returns what notes a graded activity's answers. */
 export function useNoteDone(end: EndView | null) {
   const tell = useContext(Tell);
   const latest = useRef(tell);
@@ -92,7 +95,7 @@ export function useNoteDone(end: EndView | null) {
   const note = useRef<Done | null>(null);
   const add = useCallback((more: Partial<Done>) => {
     const was = note.current;
-    note.current = { ...was, ...more, right: [...(was?.right ?? []), ...(more.right ?? [])] };
+    note.current = { ...was, ...more, right: { ...was?.right, ...more.right } };
   }, []);
   useEffect(() => {
     if (!end) return;
@@ -111,7 +114,9 @@ export function useNoteDone(end: EndView | null) {
   );
   return useCallback(
     (reviews: Record<string, { isCorrect: boolean }>) =>
-      add({ right: Object.keys(reviews).filter((id) => reviews[id].isCorrect) }),
+      add({
+        right: Object.fromEntries(Object.entries(reviews).map(([id, r]) => [id, r.isCorrect])),
+      }),
     [add]
   );
 }

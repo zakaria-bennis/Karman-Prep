@@ -48,6 +48,7 @@ export function RunPlayer({
   lessonHref = null,
   againHref,
   title,
+  shuffleSeed,
 }: {
   user: ShellUser;
   /** The heading on loading and error screens. */
@@ -66,6 +67,9 @@ export function RunPlayer({
   exitHref: string;
   lessonHref?: string | null;
   againHref?: string;
+  /** Orders the choices as the portal's player does (play/RunPlay.tsx), for the runs the portal also plays: the
+   *  Mistake Log shows those under the shuffled letters, wherever they were answered. */
+  shuffleSeed?: string;
 }) {
   const [run, setRun] = useState<RunView | null>(initial);
   const [error, setError] = useState<{ text: string; limit?: boolean } | null>(null);
@@ -211,6 +215,7 @@ export function RunPlayer({
       call={call}
       error={error?.text ?? null}
       exitHref={exitHref}
+      shuffleSeed={shuffleSeed}
     />
   ) : (
     <TimedRun
@@ -221,6 +226,7 @@ export function RunPlayer({
       error={error?.text ?? null}
       exitHref={exitHref}
       user={user}
+      shuffleSeed={shuffleSeed}
     />
   );
 }
@@ -248,6 +254,7 @@ function InstantRun({
   call,
   error,
   exitHref,
+  shuffleSeed,
 }: {
   run: RunView;
   onChange(change: LevelChange): void;
@@ -255,6 +262,7 @@ function InstantRun({
   call: Caller;
   error: string | null;
   exitHref: string;
+  shuffleSeed?: string;
 }) {
   const router = useRouter();
   const section = run.sections[0];
@@ -331,6 +339,7 @@ function InstantRun({
       reviews={reviews}
       saved={student.saved}
       hasCalculator={subject === "math"}
+      shuffleSeed={shuffleSeed}
       onHint={hints.take}
       hintsOpen={shown.hints}
       onNavigate={(i) => {
@@ -364,6 +373,7 @@ function TimedRun({
   error,
   exitHref,
   user,
+  shuffleSeed,
 }: {
   run: RunView;
   setRun(view: RunView): void;
@@ -373,6 +383,7 @@ function TimedRun({
   error: string | null;
   exitHref: string;
   user: ShellUser;
+  shuffleSeed?: string;
 }) {
   const router = useRouter();
   const sectionIndex = run.current ?? 0;
@@ -494,6 +505,7 @@ function TimedRun({
       reviews={{}}
       saved={student.saved}
       hasCalculator={section.subject === "math"}
+      shuffleSeed={shuffleSeed}
       onNavigate={setIndex}
       onSelectAnswer={(id, answer) => answers.pick(id, answer)}
       onFinish={(why) => finish(why === "time")}

@@ -5,6 +5,7 @@ import { TimeTrialFlow } from "@/components/quiz-flows/Flows";
 import { TrialPicker } from "@/components/quiz-flows/TrialPicker";
 import { loadFlowUser } from "@/components/quiz-flows/load-user";
 import { loadTrialStatus, trialSectionSchema } from "@/lib/assembler/time-trial-run";
+import { seedOf } from "@/lib/play/server/shuffle-seed";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Time trial" };
@@ -43,6 +44,7 @@ export default async function TimeTrialPage({ searchParams }: Props) {
       start={picked.start}
       resumable={picked.open}
       exitHref={EXIT}
+      shuffleSeed={seedOf(clerkId)}
     />
   );
 }

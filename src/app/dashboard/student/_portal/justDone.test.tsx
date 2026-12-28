@@ -64,6 +64,11 @@ it("keeps the page as it was under the ending, right as the player leaves, and t
   shown.rerender(portal(data, <Player end={{ activity: "daily" } as EndView} reviews={{}} />));
   shown.rerender(portal(data));
   expect(says()).toEqual({ ...now, dailyDone: true });
+  // missed again since: to fix again
+  shown.rerender(portal(data, <Player end={null} reviews={{ a: false }} />));
+  screen.getByRole("button").click();
+  shown.rerender(portal(data));
+  expect(says().right).toEqual([]);
   // the read that followed has the last word
   shown.rerender(portal(read({ streak: 4, bestStreak: 9 })));
   expect(says()).toEqual({ ...OLD, streak: 4, best: 9 });
