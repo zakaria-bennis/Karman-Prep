@@ -27,12 +27,13 @@ function phone(low: number, panel = "") {
   page.scrollBy = ((o: ScrollToOptions) => {
     moves.push(o);
     at.up += o.top ?? 0;
+    page.dispatchEvent(new Event("scroll"));
   }) as typeof page.scrollBy;
   const hand: Hand = { at: -Infinity, away: false };
-  /** The student's own scroll. */
+  /** The student's own scroll; a browser moves the page before it tells of the hand. */
   const scrollTo = (up: number) => {
-    page.dispatchEvent(new Event("touchmove", { bubbles: true }));
     at.up = up;
+    page.dispatchEvent(new Event("touchmove", { bubbles: true }));
     page.dispatchEvent(new Event("scroll"));
   };
   return { frame, at, moves, hand, scrollTo };

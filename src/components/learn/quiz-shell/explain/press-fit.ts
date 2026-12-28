@@ -93,7 +93,8 @@ export function pressPoint(
   return stop;
 }
 
-function scrollerOf(el: HTMLElement): HTMLElement | null {
+/** The list, pane or sheet this scrolls in; null where only the window scrolls. */
+export function scrollerOf(el: HTMLElement): HTMLElement | null {
   let list = el.parentElement;
   while (list && !/auto|scroll/.test(getComputedStyle(list).overflowY)) list = list.parentElement;
   return list;

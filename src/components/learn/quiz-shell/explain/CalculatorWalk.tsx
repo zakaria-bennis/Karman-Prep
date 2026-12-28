@@ -20,7 +20,7 @@ import shell from "../quiz-shell.module.css";
 import styles from "./explain.module.css";
 import { followPage, outOfSight, watchHand, type Hand } from "./follow-page";
 import { keystrokes } from "./keystrokes";
-import { fitRow, keepRow, pressFit, pressPoint } from "./press-fit";
+import { fitRow, keepRow, pressFit, pressPoint, scrollerOf } from "./press-fit";
 
 type Handle = Parameters<CalculatorLoaderProps["onHandle"]>[0];
 const quiet = () => {};
@@ -82,7 +82,9 @@ export function CalculatorWalk({
         if (seen[seen.length - 1].isIntersecting) setNear(true);
         else leaving = window.setTimeout(() => setNear(false), 400);
       },
-      { rootMargin: "400px" }
+      // the pane or sheet it scrolls in: measured from the window, a calculator just below the edge of a
+      // sheet would count as far away, and a long reason above it would keep it from ever starting
+      { root: scrollerOf(frame), rootMargin: "400px" }
     );
     io.observe(frame);
     return () => {

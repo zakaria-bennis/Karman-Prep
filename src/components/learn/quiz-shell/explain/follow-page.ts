@@ -61,28 +61,36 @@ export function outOfSight(frame: HTMLElement): boolean {
 
 /** Notes in `hand` what the student does to the page; returns a stop. */
 export function watchHand(frame: HTMLElement, hand: Hand): () => void {
-  let last: number | null = null;
+  // past its end a phone lets the page spring back: that is no way up
+  const topOf = (page: HTMLElement) =>
+    Math.min(page.scrollTop, page.scrollHeight - page.clientHeight);
+  let seen = pageAround(frame);
+  let last = seen ? topOf(seen) : 0;
+  /** Where the page is now, and whether the hand has brought it there. */
+  const note = (byHand: boolean) => {
+    const page = pageAround(frame);
+    if (!page) return;
+    const top = topOf(page);
+    if (byHand && page === seen) {
+      if (top < last - 1) hand.away = true;
+      else if (under(frame, page) <= 1) hand.away = false;
+    }
+    [seen, last] = [page, top];
+  };
+  // a browser may have moved the page before it tells of the hand
   const touched = () => {
     hand.at = performance.now();
-    last ??= pageAround(frame)?.scrollTop ?? null;
+    note(true);
   };
   // the page's own scroll bar
   const pressed = (e: Event) => {
     if (e.target === pageAround(frame)) touched();
   };
   const scrolled = (e: Event) => {
-    const page = pageAround(frame);
-    if (!page || (e.target !== page && e.target !== document)) return;
-    if (performance.now() - hand.at > REST) {
-      last = null;
-      return;
-    }
-    hand.at = performance.now();
-    // past its end a phone lets the page spring back: that is no way up
-    const top = Math.min(page.scrollTop, page.scrollHeight - page.clientHeight);
-    if (last !== null && top < last - 1) hand.away = true;
-    else if (under(frame, page) <= 1) hand.away = false;
-    last = top;
+    if (e.target !== document && e.target !== pageAround(frame)) return;
+    const byHand = performance.now() - hand.at <= REST;
+    if (byHand) hand.at = performance.now();
+    note(byHand);
   };
   const how = { passive: true, capture: true };
   for (const type of HANDS) document.addEventListener(type, touched, how);

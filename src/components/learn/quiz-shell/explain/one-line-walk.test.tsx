@@ -27,6 +27,7 @@ afterEach(() => {
   cleanup();
   vi.useRealTimers();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 /** Plays a walk whose calculator starts 300 below the edge of a phone's sheet; says where it ends. */
@@ -60,4 +61,19 @@ it("ends with the calculator in sight on a phone, however few lines it has", () 
   expect(play([line(1)])).toBeLessThanOrEqual(500);
   cleanup();
   expect(play([line(1), line(2)])).toBeLessThanOrEqual(500);
+});
+
+it("starts just below the edge of the sheet it scrolls in, not only once it is seen", () => {
+  const made: IntersectionObserverInit[] = [];
+  class Observer {
+    constructor(_: unknown, options: IntersectionObserverInit) {
+      made.push(options);
+    }
+    observe() {}
+    disconnect() {}
+  }
+  vi.stubGlobal("IntersectionObserver", Observer);
+  play([{ line: "1+1", why: "Add 1." }]);
+  expect((made.at(-1)?.root as HTMLElement).id).toBe("sheet");
+  expect(made.at(-1)?.rootMargin).toBe("400px");
 });
