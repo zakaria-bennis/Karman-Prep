@@ -340,6 +340,10 @@ p = p[np.sin(p[:, 0] / 45) + np.sin(p[:, 1] / 38 + p[:, 0] / 90) > np.where(p[:,
 tall = max(o.dimensions.z for o in hill)
 kit.scatter("ridge", hill, np.stack([p[:, 0], p[:, 1], land(p[:, 0], p[:, 1]) - 0.3], -1), rng.uniform(9, 19, len(p)) / tall, [1] * len(hill), 0.04)
 
+for word in filter(None, os.environ.get("WITHOUT", "").split(",")):  # to find out what costs so much
+    for o in [o for o in bpy.context.scene.collection.objects if o.name.startswith(word)]:
+        bpy.context.scene.collection.objects.unlink(o)
+        print("without", o.name, flush=True)
 if light == "night":
     woods.evening((0.10, 0.11, 0.24), (0.46, 0.22, 0.26), (given("SUN_LEFT", 14), 2, 62, (0.62, 0.24, 0.16)))
 else:

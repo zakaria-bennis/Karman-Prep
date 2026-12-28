@@ -23,8 +23,13 @@ off = np.where(sky | ~np.isfinite(off), 1e5, off)
 c = np.maximum(camera.develop(c), 0)
 c = c * (0.20 * expose / np.median(c[~sky] @ camera.LUMA))
 high = np.linspace(1, 0, h)[:, None]
+# the sky is brighter than the land, as the eye sees it, its clouds soft and its blue clean
+over = c[sky] @ camera.LUMA if sky.any() else np.ones(1)
+level = 0.62 * float(more.get("sky", 1)) / np.median(over)
+deep = np.array([0.40, 0.60, 0.86], "f4") * (0.55 + 0.45 * high[..., None]) + np.array([0.55, 0.32, 0.12], "f4") * (1 - high[..., None]) ** 2
+c = np.where(sky[..., None], (c * level) ** 0.55 * 0.62 ** 0.45 * 0.60 + deep * 0.86, c)
 thick = 1 - np.exp(-np.maximum(off - 9, 0) / metres)
-thick = np.where(sky, 0.30 + 0.62 * np.exp(-(np.maximum(high - 0.5, 0) / 0.20)), thick * 0.92)[..., None]
+thick = np.where(sky, 0.06 + 0.80 * np.exp(-(np.maximum(high - float(more.get("low", 0.5)), 0) / 0.17)), thick * 0.92)[..., None]
 side = np.linspace(1, 0, w)[None, :, None] ** 1.5  # the sun stands on the left
 air = np.array([0.80, 0.80, 0.80], "f4") * (1 - side) + np.array([1.05, 0.90, 0.74], "f4") * side
 c = np.minimum(c, 3) * (1 - thick) + air * thick
