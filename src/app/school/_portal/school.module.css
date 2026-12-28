@@ -162,7 +162,8 @@
     inset 0 0 0 1px var(--glass-edge);
 }
 
-/* a class's settings: a word, and on a phone its picture, beside the class's name */
+/* a class's settings: a word, and on a phone its picture, beside the class's name; Assign goes to its plus only
+   beside a long one */
 .gear svg {
   display: none;
   fill: none;
@@ -182,6 +183,23 @@
   }
 
   .gear span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+/* where the name and the buttons share one line (classGroups.module.css); on a smaller phone Assign has a line
+   of its own, and its word */
+@media (min-width: 375px) and (max-width: 719px) {
+  .frame .plus {
+    width: 44px;
+    padding: 0;
+  }
+
+  .plus span {
     position: absolute;
     width: 1px;
     height: 1px;

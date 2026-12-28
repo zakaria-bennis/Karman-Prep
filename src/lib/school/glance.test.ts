@@ -17,6 +17,7 @@ import {
   type GlanceStudent,
 } from "./glance";
 import type { Level72 } from "@/lib/play/types";
+import { skill72 } from "@/lib/skills/ids72";
 import { DOMAINS72, type Domain72Levels } from "./skills72";
 
 const student = (name: string, over: Partial<GlanceStudent> = {}): GlanceStudent => ({
@@ -198,6 +199,44 @@ describe("skills", () => {
     expect(new Set(areasOf([{ domains: tried }]).map((a) => a.strength))).toEqual(
       new Set(["weak"])
     );
+  });
+
+  it("a skill nobody has answered yet is not held against the area, and one that one student tried is", () => {
+    // the last skill of every area is new: nobody has a level on it
+    const last = (i: number, j: number) => j === DOMAINS72[i].skills.length - 1;
+    const strong = { domains: levels((i, j) => (last(i, j) ? 0 : 3)) };
+    const [area] = areasOf([strong, strong]);
+    expect(area).toMatchObject({ share: 100, strength: "strong" });
+    expect(area.skills.map((k) => k.strength)).toContain("early");
+    const tried = {
+      domains: strong.domains.map((d) => ({
+        ...d,
+        skills: d.skills.map((k, j) => ({ ...k, tried: j === d.skills.length - 1 })),
+      })),
+    };
+    expect(areasOf([strong, tried])[0].share).toBeLessThan(100);
+  });
+
+  it("an area does not weaken on the day a strong skill is split", () => {
+    const level = (id: string) => (skill72(id)?.domain === "Advanced Math" ? 3 : 1) as Level72;
+    // saved before the move: nothing yet under the skills the new list added
+    const added = new Set([
+      "m-rearranging-formulas",
+      "m-absolute-value",
+      "m-how-many-quadratic",
+      "m-exponential-values",
+      "m-meaning-nonlinear",
+      "m-function-graphs",
+    ]);
+    const before = DOMAINS72.map((d) => ({
+      ...d,
+      skills: d.skills.map((k) => ({
+        ...k,
+        level: added.has(k.id) ? (0 as Level72) : level(k.id),
+      })),
+    }));
+    const math = areasOf([{ domains: before }]).find((a) => a.name === "Advanced Math");
+    expect(math).toMatchObject({ share: 100, strength: "strong" });
   });
 
   it("say every area when all are alike, and no strongest among equals", () => {

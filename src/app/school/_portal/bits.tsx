@@ -19,7 +19,7 @@ export function Head({
   return (
     <header className={s.head}>
       {back ? (
-        <PageBar from={back.label} href={back.href} via={Way} name={title} />
+        <PageBar from={back.label} href={back.href} via={Way} name={title} whole />
       ) : (
         <h1 className={shell.title}>{title}</h1>
       )}
