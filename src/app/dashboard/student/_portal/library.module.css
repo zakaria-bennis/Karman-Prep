@@ -338,13 +338,21 @@
 
 .domain .ring,
 .summary .ring {
-  --wide: 96px;
+  --wide: 108px;
   --thick: 10px;
+}
+
+.ring > span {
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  font: 500 12px/1.2 var(--font-sans);
 }
 
 .domain .ring b,
 .summary .ring b {
-  font-size: 21px;
+  font-size: 22px;
+  line-height: 1.1;
 }
 
 .library .go {
@@ -387,21 +395,17 @@
   padding: calc(var(--pad) * 2);
 }
 
-.summary .ring {
-  --wide: 84px;
-}
-
 /* the two ways to practice the whole domain, side by side */
 .both {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: auto auto;
   grid-column: 1 / -1;
   gap: 4px;
   margin: 0 calc(var(--pad) * -1) calc(var(--pad) * -1);
 }
 
 .library .folders {
-  padding: 0;
+  padding: 0 0 6px;
   overflow: hidden;
 }
 
@@ -575,6 +579,8 @@
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
     box-shadow: none;
+    /* a fade kept on the list would leave its tiles' glass clear */
+    animation: none;
   }
 
   .domains h2,
@@ -603,8 +609,8 @@
     display: grid;
   }
 
-  .domain,
-  .domain[data-first] {
+  .library .domain,
+  .library .domain[data-first] {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto 1fr auto;
     justify-items: center;

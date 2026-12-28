@@ -1,7 +1,7 @@
 /*
  * The Library's first screen: a stage that fills the screen, the scene drawn on it (heroes/splitSky.ts), and over
- * each half a glass sign: the subject and its progress, the set to do next with Start, and under it the ways to its
- * skills and its full library. The half itself is a button too, for the full library. The page's own scene shows through the glass.
+ * each half a small glass sign and nothing else (founder, 2026-12-27): the subject, the set to do next with its one
+ * Start, and under it the ways to its skills and its full library. The half itself is a button too, for the full library. The page's own scene shows through the glass.
  * Tall stage (phone): the two halves are stacked. Wide stage (desktop): they stand side by side.
  */
 .hero {
@@ -107,31 +107,10 @@
   background: rgb(10 14 36 / 0.36);
 }
 
-/* the subject and its progress */
-.words {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px 10px;
-}
-
 .name {
   margin: 0;
   font: 700 20px/1.15 var(--font-sans);
   letter-spacing: -0.015em;
-}
-
-.meta {
-  margin: 0;
-  font-size: 13px;
-  font-weight: 500;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-
-.meta b {
-  font-weight: 700;
 }
 
 /* the other two ways in: its skills by domain, and everything it has */
@@ -145,40 +124,6 @@
   --ink: #fff;
   --lens-edge: rgb(255 255 255 / 0.42);
   padding: 0 8px;
-}
-
-/* where the skills stand: one line cut by level, that fills */
-.band {
-  display: flex;
-  flex: 1 0 100%;
-  height: 7px;
-  overflow: hidden;
-  border-radius: 3.5px;
-  background: rgb(255 255 255 / 0.26);
-  transform-origin: 0 50%;
-  animation: fill 1.2s var(--out) 0.5s both;
-}
-
-.band [data-level="4"] {
-  background: var(--level-platinum);
-}
-
-.band [data-level="3"] {
-  background: var(--level-gold);
-}
-
-.band [data-level="2"] {
-  background: var(--level-silver);
-}
-
-.band [data-level="1"] {
-  background: var(--level-bronze);
-}
-
-@keyframes fill {
-  from {
-    transform: scaleX(0);
-  }
 }
 
 /* On a phone (founder, 2026-12-08): Safari's own bar, at the foot or the top of the screen, covered signs that sat
@@ -238,24 +183,15 @@
   .name {
     font-size: 18px;
   }
-
-  .words {
-    gap: 6px 8px;
-  }
 }
 
-/* Shorter still (an iPhone SE or mini in Safari): the two other ways in stand beside the subject's name, and its
-   count waits on its skills page, so the lower sign keeps clear of the seam. */
+/* Shorter still (an iPhone SE or mini in Safari): the two other ways in stand beside the subject's name, so
+   the lower sign keeps clear of the seam. */
 @media (max-width: 699px) and (orientation: portrait) and (max-height: 655px) {
   .plaque {
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     padding: 8px 10px 10px 16px;
-  }
-
-  .meta,
-  .band {
-    display: none;
   }
 
   .name {
@@ -277,7 +213,6 @@
 
   .plaque > :nth-child(2) {
     grid-column: 1 / -1;
-    padding-top: 8px;
   }
 }
 
@@ -350,15 +285,5 @@
 
   .name {
     font-size: 28px;
-  }
-
-  .meta {
-    font-size: 15px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .band i {
-    animation: none;
   }
 }

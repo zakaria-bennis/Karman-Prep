@@ -86,9 +86,7 @@ describe("Library", () => {
       "Today stand-in",
     ]);
     // each domain has a ring that says how far it is
-    expect(
-      screen.getByRole("img", { name: "25% of the way to Platinum", hidden: true })
-    ).toBeTruthy();
+    expect(screen.getByRole("button", { name: /25% of the way to Platinum/ })).toBeTruthy();
     cleanup();
     draw(true);
     expect(order()).toEqual([

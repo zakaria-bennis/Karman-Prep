@@ -11,15 +11,14 @@
   border-radius: 20px;
 }
 
-.first > div {
-  padding: 0;
-  border: 0;
-}
-
 .page .domain,
 .page .beside {
   padding: 0;
   border-radius: 20px;
+}
+
+.page .beside {
+  padding-bottom: 6px;
 }
 
 .page .domain > h2,
@@ -106,7 +105,7 @@
   .page .domain[data-open] {
     box-shadow:
       var(--lift),
-      inset 0 0 0 1px var(--glass-edge),
+      inset 0 0 0 1.5px color-mix(in srgb, var(--ink) 55%, transparent),
       inset 0 0 0 100px var(--lens);
   }
 

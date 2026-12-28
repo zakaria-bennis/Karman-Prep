@@ -13,8 +13,6 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  padding-top: 12px;
-  border-top: 1px solid color-mix(in srgb, currentColor 20%, transparent);
 }
 
 .next .skill {
@@ -43,10 +41,6 @@
 }
 
 @media (min-width: 960px) {
-  .next {
-    padding-top: 16px;
-  }
-
   .skill b {
     font-size: 19px;
   }

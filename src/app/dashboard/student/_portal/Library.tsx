@@ -56,13 +56,17 @@ const climb = (d: Domain) => d.skills.reduce((n, sk) => n + sk.level, 0) / (d.sk
 
 const platinum = (d: Domain) => `${tally(d.skills)[TOP]} of ${d.skills.length} Platinum`;
 
+const far = (d: Domain) => `${Math.round(climb(d) * 100)}%`;
+
 /** A domain's own ring: its skills cut by level, and how far it has climbed. */
 function DomainRing({ domain }: { domain: Domain }) {
-  const far = `${Math.round(climb(domain) * 100)}%`;
   return (
-    <span className={styles.ring} role="img" aria-label={`${far} of the way to Platinum`}>
+    <span className={styles.ring} role="img" aria-label={`${far(domain)} of the way to Platinum`}>
       <i data-ring style={{ background: ringOf(tally(domain.skills)) }} />
-      <b>{far}</b>
+      <span>
+        <b>{far(domain)}</b>
+        to Platinum
+      </span>
     </span>
   );
 }
@@ -227,6 +231,7 @@ export default function Library({
                 type="button"
                 className={styles.domain}
                 data-first={first || undefined}
+                aria-label={`${domain.name}, ${far(domain)} of the way to Platinum, ${platinum(domain)}${first ? ", weakest domain" : ""}`}
                 onClick={() => {
                   buzz(8);
                   onDomain(domain.name);

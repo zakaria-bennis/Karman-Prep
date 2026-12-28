@@ -458,8 +458,19 @@
     padding: 20px var(--pad) var(--pad);
   }
 
-  .modes .modesHead {
+  .modes h2 {
     padding: 0 var(--pad);
+  }
+
+  /* the workshops wait under the six */
+  .modes .modesHead {
+    display: contents;
+  }
+
+  .modesHead > :not(h2) {
+    order: 1;
+    justify-self: center;
+    margin-top: 4px;
   }
 
   .modes ul {

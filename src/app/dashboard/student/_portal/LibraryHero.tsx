@@ -26,7 +26,6 @@ import { useNextSets } from "./useNextSets";
 import { NextUp } from "./LibrarySign";
 import { openedAt, settled } from "./folders/left-open";
 import type { OpenSkill } from "./SkillPage";
-import { TOP, TOP_DOWN } from "./skills72";
 import { buzz } from "./buzz";
 import { useSeamDrag } from "./seamDrag";
 import { useStill } from "@/lib/painting/useStill";
@@ -194,8 +193,6 @@ export default function LibraryHero({
         <div className={styles.picks}>
           {SECTIONS.map((section, i) => {
             const side = i as Side;
-            const counts = tally(DOMAINS[section].flatMap((d) => d.skills));
-            const total = counts.reduce((a, b) => a + b, 0);
             return (
               <div
                 key={section}
@@ -216,18 +213,7 @@ export default function LibraryHero({
                   }}
                 />
                 <div className={styles.plaque}>
-                  <div className={styles.words}>
-                    <h2 className={styles.name}>{section}</h2>
-                    <p className={styles.meta}>
-                      <b>{counts[TOP]}</b> of {total} <span>Platinum</span>
-                    </p>
-                    {/* where its skills stand, cut by level, the best first */}
-                    <span className={styles.band} aria-hidden="true">
-                      {TOP_DOWN.map((level) => (
-                        <i key={level} data-level={level} style={{ flexGrow: counts[level] }} />
-                      ))}
-                    </span>
-                  </div>
+                  <h2 className={styles.name}>{section}</h2>
                   <NextUp
                     next={next[section]}
                     onStart={(from) => start(next[section], from)}
