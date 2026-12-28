@@ -50,7 +50,14 @@ import { actionDecideProClaim, actionSendProClaim } from "./actions";
 import * as store from "./store";
 
 const ID = "00000000-0000-4000-8000-0000000000c1";
-const waiting = { id: ID, status: "submitted", student_clerk_id: "user_student" };
+const waiting = {
+  id: ID,
+  status: "submitted",
+  student_clerk_id: "user_student",
+  pro_guarantees: { start_day: "2026-12-28" },
+};
+/** Their days began before the rules changed (offer.ts PRO_GUARANTEE_EARLIER). */
+const earlier = { ...waiting, pro_guarantees: { start_day: "2026-12-27" } };
 const NOW = new Date("2026-12-19T18:00:00Z");
 const PAID = { id: ID, decision: "paid" } as const;
 
@@ -81,6 +88,29 @@ describe("an admin decides a Pro claim", () => {
         expiresAt: "2027-01-19T12:00:00.000Z",
       }),
     ]);
+  });
+
+  it("keeps an earlier starter on the earlier rules: they choose, and it must be said", async () => {
+    m.claim = earlier;
+    expect((await store.decideClaim(PAID, "user_admin", NOW)).ok).toBe(false);
+    expect(m.updates).toEqual([]);
+    // three months, not one
+    expect(await store.decideClaim({ ...PAID, remedy: "pro-months" }, "a", NOW)).toEqual({
+      ok: true,
+    });
+    expect(m.grants[0]).toMatchObject({ expiresAt: "2027-03-22T12:00:00.000Z" });
+    // money back: recorded, and refunded by hand in Stripe
+    m.grants = [];
+    expect(await store.decideClaim({ ...PAID, remedy: "refund" }, "a", NOW)).toEqual({ ok: true });
+    expect(m.updates.at(-1)).toMatchObject({ status: "paid", remedy: "refund" });
+    expect(m.grants).toEqual([]);
+  });
+
+  it("gives no money back to a student from today's rules, and decides nothing it cannot read", async () => {
+    expect((await store.decideClaim({ ...PAID, remedy: "refund" }, "a", NOW)).ok).toBe(false);
+    m.claim = { ...waiting, pro_guarantees: null };
+    expect((await store.decideClaim(PAID, "a", NOW)).ok).toBe(false);
+    expect(m.updates).toEqual([]);
   });
 
   it("adds nothing when the approval was not saved", async () => {

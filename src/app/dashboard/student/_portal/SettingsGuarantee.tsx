@@ -14,7 +14,7 @@ import { PRO_GUARANTEE as P } from "@/lib/marketing/offer";
 import { actionSendProClaim } from "@/lib/pro-guarantee/actions";
 import type { Item, Standing } from "@/lib/pro-guarantee/rules";
 import type { ProGuaranteeView } from "@/lib/pro-guarantee/store";
-import { PRO_WORDS as W, sayDay } from "@/lib/pro-guarantee/words";
+import { PRO_EARLIER_CLAIM as EARLIER, PRO_WORDS as W, sayDay } from "@/lib/pro-guarantee/words";
 import { GuaranteeAd } from "./GuaranteeAds";
 import { adStart } from "./guaranteeAdScore";
 import { GuaranteeRings } from "./GuaranteeLooks";
@@ -90,7 +90,9 @@ function Claim({ view, real }: { view: ProGuaranteeView; real: boolean }) {
         ? W.claim.submitted
         : claim.status === "refused"
           ? fill(W.claim.refused, { reason: claim.reason ?? "" })
-          : W.claim.paid;
+          : s.earlier
+            ? EARLIER.paid[claim.remedy ?? "pro-months"]
+            : W.claim.paid;
     return (
       <Group title={W.claim.title}>
         <Say tone={claim?.status === "refused" ? "problem" : "done"}>{text}</Say>
@@ -118,7 +120,7 @@ function Claim({ view, real }: { view: ProGuaranteeView; real: boolean }) {
       {report && view.finalWhy && <Say>{W.why[view.finalWhy]}</Say>}
       {owed && (
         <div className={styles.block}>
-          <p className={styles.note}>{W.claim.owed}</p>
+          <p className={styles.note}>{s.earlier ? EARLIER.owed : W.claim.owed}</p>
           <button
             type="button"
             className={`${kit.go} ${styles.send}`}

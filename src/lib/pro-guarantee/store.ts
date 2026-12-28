@@ -14,7 +14,7 @@ import "server-only";
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { centralDay } from "@/lib/dates/test-day";
-import { GUARANTEE, PRO_GUARANTEE } from "@/lib/marketing/offer";
+import { GUARANTEE, PRO_GUARANTEE, proRulesFor } from "@/lib/marketing/offer";
 import { twice } from "@/lib/db/twice";
 import { getPlan, grantPlan } from "@/lib/plans";
 import { requestPlanSource } from "@/lib/plans/request-source";
@@ -30,6 +30,7 @@ import {
   type Decision,
   type ProClaim,
   type ProStart,
+  type Remedy,
   type Standing,
 } from "./rules";
 
@@ -98,11 +99,13 @@ interface ClaimRow {
   created_at: string;
   decided_at: string | null;
   reason: string | null;
+  remedy: Remedy;
 }
-const CLAIM_COLUMNS = "id, status, final_score, created_at, decided_at, reason";
-/** What every claim gives, as the table stores it: free Pro. The column also allows "refund", from when
- *  a family could choose their money back (until 2026-12-27); nothing writes that any more. */
-const REMEDY = "pro-months";
+const CLAIM_COLUMNS = "id, status, final_score, created_at, decided_at, reason, remedy";
+/** What a claim gives when it is sent, as the table stores it: free Pro. "refund" is kept for a student who
+ *  started under the earlier rules (offer.ts PRO_GUARANTEE_EARLIER): the family says which, and the
+ *  admin records it with the decision. */
+const REMEDY: Remedy = "pro-months";
 const claimFrom = (r: ClaimRow): ProClaim => ({
   id: r.id,
   status: r.status,
@@ -110,6 +113,7 @@ const claimFrom = (r: ClaimRow): ProClaim => ({
   sentAt: r.created_at,
   decidedAt: r.decided_at,
   reason: r.reason,
+  remedy: r.remedy,
 });
 
 /** The student's claim that stands (waiting or paid), else their latest refused one. Throws as well. */
@@ -513,7 +517,8 @@ export async function adminClaims(): Promise<ClaimForAdmin[]> {
 
 /**
  * An admin approves or refuses a waiting claim; the reason is recorded. Approving grants the free Pro
- * here, from today. No money moves.
+ * here, from today. No money moves: a student who started under the earlier rules may have chosen their
+ * payments back, which the admin refunds in Stripe by hand, so for them the choice must be said.
  */
 export async function decideClaim(
   d: Decision,
@@ -522,20 +527,31 @@ export async function decideClaim(
 ): Promise<{ ok: boolean; error?: string }> {
   const { data } = await db()
     .from("pro_guarantee_claims")
-    .select("id, status, student_clerk_id")
+    .select("id, status, student_clerk_id, pro_guarantees ( start_day )")
     .eq("id", d.id)
     .maybeSingle();
   const claim = data as unknown as {
     id: string;
     status: string;
     student_clerk_id: string;
+    pro_guarantees: { start_day: string } | null;
   } | null;
   if (!claim) return { ok: false, error: "That claim was not found." };
   if (claim.status !== "submitted") return { ok: false, error: "That claim is already decided." };
+  const startDay = claim.pro_guarantees?.start_day;
+  if (d.decision === "paid" && !startDay)
+    return { ok: false, error: "The start of this guarantee did not load. Try again." };
+  const rules = startDay ? proRulesFor(startDay) : null;
+  const remedy = d.decision === "paid" ? d.remedy : undefined;
+  if (d.decision === "paid" && rules?.earlier && !remedy)
+    return { ok: false, error: "They started under the earlier rules: say which they chose." };
+  if (remedy === "refund" && !rules?.earlier)
+    return { ok: false, error: "Only a student from the earlier rules may choose money back." };
   const { data: saved, error } = await db()
     .from("pro_guarantee_claims")
     .update({
       status: d.decision,
+      ...(remedy ? { remedy } : {}),
       reason: d.reason || null,
       decided_by: adminClerkId,
       decided_at: now.toISOString(),
@@ -544,7 +560,7 @@ export async function decideClaim(
     .eq("status", "submitted")
     .select("id");
   if (error || !saved?.length) return { ok: false, error: "That didn't save. Try again." };
-  if (d.decision === "paid") {
+  if (d.decision === "paid" && rules && remedy !== "refund") {
     const today = centralDay(now);
     try {
       await grantPlan({
@@ -553,7 +569,7 @@ export async function decideClaim(
         source: "admin",
         sourceRef: `pro-guarantee:${claim.id}`,
         startsAt: now.toISOString(),
-        expiresAt: `${addDays(today, PRO_GUARANTEE.freeProMonths * 31)}T12:00:00.000Z`,
+        expiresAt: `${addDays(today, rules.freeProMonths * 31)}T12:00:00.000Z`,
       });
     } catch (e) {
       console.error("[pro-guarantee] free Pro not granted:", e instanceof Error ? e.message : e);

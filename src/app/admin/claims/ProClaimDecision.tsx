@@ -5,27 +5,33 @@
 // that names the family. A refusal always carries its reason, which the family sees.
 import { useState } from "react";
 import { actionDecideProClaim } from "@/lib/pro-guarantee/actions";
-import { PRO_FREE } from "@/lib/pro-guarantee/words";
+import { PRO_GUARANTEE_EARLIER as EARLIER } from "@/lib/marketing/offer";
+import type { Remedy } from "@/lib/pro-guarantee/rules";
+import { PRO_FREE, sayDay } from "@/lib/pro-guarantee/words";
 import { Sheet, Toast, useAction } from "../_portal/client";
 import ui from "../_portal/admin.module.css";
 
 export default function ProClaimDecision({
   id,
   who,
+  earlier = false,
 }: {
   id: string;
   /** The student's name, for the confirmation. */
   who: string;
+  /** They started under the earlier rules: the family chooses money back or the free months. */
+  earlier?: boolean;
 }) {
   const { run, pending, said } = useAction();
   const [reason, setReason] = useState("");
   const [asking, setAsking] = useState(false);
-  const decide = (decision: "paid" | "refused", message: string) =>
+  const decide = (decision: "paid" | "refused", message: string, remedy?: Remedy) =>
     run(async () => {
       const r = await actionDecideProClaim({
         id,
         decision,
         ...(reason.trim() ? { reason } : {}),
+        ...(remedy ? { remedy } : {}),
       });
       return r.ok ? { ok: true, message } : { ok: false, error: r.error ?? "That didn't save." };
     });
@@ -57,21 +63,43 @@ export default function ProClaimDecision({
       </span>
       <Sheet open={asking} close={() => setAsking(false)} title="Confirm">
         <div className={ui.stack}>
-          <p>
-            Give {who} {PRO_FREE} of Pro? It starts today. If their Pro still renews, move its next
-            payment in Stripe too, or the free time runs while they pay.
-          </p>
+          {earlier ? (
+            <p>
+              {who} started before {sayDay(EARLIER.until)}, so the earlier rules stand: they choose
+              their Pro payments for those days back, or {EARLIER.freeProMonths} free months. Ask
+              them first. A refund is made by you, in Stripe; this only records it. The free months
+              start today.
+            </p>
+          ) : (
+            <p>
+              Give {who} {PRO_FREE} of Pro? It starts today. If their Pro still renews, move its
+              next payment in Stripe too, or the free time runs while they pay.
+            </p>
+          )}
           <span className={ui.actions}>
-            <button
-              type="button"
-              className={ui.btn}
-              onClick={() => {
-                setAsking(false);
-                decide("paid", `Approved: ${PRO_FREE} of Pro added.`);
-              }}
-            >
-              Yes, add it
-            </button>
+            {(earlier
+              ? ([
+                  [
+                    "pro-months",
+                    `They chose ${EARLIER.freeProMonths} months`,
+                    "Approved: free Pro added.",
+                  ],
+                  ["refund", "They chose money back", "Approved. Make the refund in Stripe."],
+                ] as const)
+              : ([[undefined, "Yes, add it", `Approved: ${PRO_FREE} of Pro added.`]] as const)
+            ).map(([remedy, label, message]) => (
+              <button
+                key={label}
+                type="button"
+                className={ui.btn}
+                onClick={() => {
+                  setAsking(false);
+                  decide("paid", message, remedy);
+                }}
+              >
+                {label}
+              </button>
+            ))}
             <button
               type="button"
               className={ui.btn}

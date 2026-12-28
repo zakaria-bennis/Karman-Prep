@@ -6,11 +6,12 @@
 import {
   GUARANTEE,
   PRO_GUARANTEE,
+  PRO_GUARANTEE_EARLIER as EARLIER,
   PRO_NO_TARGET_FROM,
   PRO_PLAN,
   proGuaranteeBandLabel,
 } from "@/lib/marketing/offer";
-import type { ClaimRefusal, ItemKey, Phase } from "./rules";
+import type { ClaimRefusal, ItemKey, Phase, Remedy } from "./rules";
 
 const G = PRO_GUARANTEE;
 
@@ -74,6 +75,16 @@ export const PRO_REQUIREMENTS = PRO_STEPS.map((s) => s.text);
 
 /** What a missed target gives. */
 export const PRO_REMEDY = `If the score doesn't go up as much as the planned guarantee, you get ${PRO_FREE} of Pro on us, to try again for the next SAT.`;
+
+/** The claim's words for a student who started under the earlier rules, which they keep: the family chooses
+ *  (offer.ts, PRO_GUARANTEE_EARLIER). */
+export const PRO_EARLIER_CLAIM = {
+  owed: `Your score missed the target and every box is ticked. You started under our earlier rules, so you choose: your Pro payments for those ${G.windowDays} days back, or ${EARLIER.freeProMonths} more months of Pro free. Send your claim, and we will ask which one you want.`,
+  paid: {
+    refund: `Approved. Your Pro payments for those ${G.windowDays} days go back to the way you paid.`,
+    "pro-months": `Approved. Your account has ${EARLIER.freeProMonths} more months of Pro on us. Good luck on the next SAT.`,
+  } satisfies Record<Remedy, string>,
+} as const;
 
 /** One line for a plan card or a FAQ answer. */
 export const PRO_ONE_LINE = `Pro carries a score guarantee on the official SAT: ${PRO_TARGETS}.`;

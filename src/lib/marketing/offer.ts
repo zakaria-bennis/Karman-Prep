@@ -542,6 +542,28 @@ export const PRO_GUARANTEE = {
   claimEmail: GUARANTEE.claimEmail,
 } as const;
 
+/**
+ * The Pro guarantee as it stood until the change of 2026-12-27: a student whose days began before `until`
+ * (Central) keeps these rules to the end, claim included. The days, targets and SAT rule did not change.
+ * What a missed target gave: the family's choice of the Pro payments for those days back, or
+ * `freeProMonths` more months of Pro.
+ */
+export const PRO_GUARANTEE_EARLIER = {
+  until: "2026-12-28",
+  dailyTenDays: 60,
+  fullExams: 8,
+  freeProMonths: 3,
+} as const;
+
+/** The counts and the free months a student's guarantee is judged by, from the day it started. */
+export function proRulesFor(startDay: string) {
+  const earlier = startDay < PRO_GUARANTEE_EARLIER.until;
+  const { dailyTenDays, fullExams, freeProMonths } = earlier
+    ? PRO_GUARANTEE_EARLIER
+    : PRO_GUARANTEE;
+  return { earlier, dailyTenDays, fullExams, freeProMonths };
+}
+
 /** Points Pro promises for a starting score, or null when there is no target. */
 export function proGuaranteedGain(start: number): number | null {
   return PRO_GUARANTEE.bands.find((b) => start <= b.upTo)?.gain ?? null;

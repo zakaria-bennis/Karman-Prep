@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   GUARANTEE,
   PRO_GUARANTEE,
+  PRO_GUARANTEE_EARLIER,
   PRO_NO_TARGET_FROM,
   guaranteedGain,
   proGuaranteedGain,
@@ -18,6 +19,7 @@ import {
 } from "./rules";
 import {
   PRO_CARD_LINE,
+  PRO_EARLIER_CLAIM,
   PRO_FREE,
   PRO_ONE_LINE,
   PRO_REMEDY,
@@ -41,6 +43,34 @@ const worked = (today: string): ProFacts => ({
   dailyTenDays: days(PRO_GUARANTEE.dailyTenDays),
   examDays: days(PRO_GUARANTEE.fullExams, addDays(START_DAY, 7)),
   today,
+});
+
+describe("a student who started before the rules changed", () => {
+  const { until, dailyTenDays, fullExams } = PRO_GUARANTEE_EARLIER;
+  const before = addDays(until, -1);
+  /** The earlier counts, met exactly, on the last day. */
+  const facts = (from: string): ProFacts => ({
+    dailyTenDays: days(dailyTenDays, from),
+    examDays: days(fullExams, from),
+    today: windowOf(from).lastDay,
+  });
+
+  it("is judged by the rules they started with, to the end", () => {
+    const s = standingOf(start({ startDay: before }), facts(before));
+    expect(s).toMatchObject({ phase: "ready", earlier: true });
+    expect(s.items.map((i) => i.of)).toEqual([PRO_GUARANTEE.windowDays, 60, 8]);
+  });
+
+  it("the same work from the day of the change on is not enough", () => {
+    const s = standingOf(start({ startDay: until }), facts(until));
+    expect(s).toMatchObject({ phase: "working", earlier: false });
+    expect(s.items.map((i) => i.of)).toEqual([PRO_GUARANTEE.windowDays, 75, 10]);
+  });
+
+  it("is told both things they may choose", () => {
+    expect(PRO_EARLIER_CLAIM.owed).toMatch(/payments for those 90 days back, or 3 more months/);
+    expect(JSON.stringify(PRO_EARLIER_CLAIM)).not.toMatch(/promis/i);
+  });
 });
 
 describe("the Pro targets", () => {
