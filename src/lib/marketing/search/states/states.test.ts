@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { HELD_PAGES, SITE_PAGES, STATE_PAGES } from "@/components/site/routes";
 import { llmsText } from "@/lib/marketing/llms";
 import { PUBLIC_SITEMAP_PATHS } from "@/lib/marketing/public-pages";
+import { ALABAMA_PAGE } from "./alabama";
 import { FLORIDA, FLORIDA_PAGE } from "./florida";
 import { GEORGIA_PAGE } from "./georgia";
 import { KENTUCKY_PAGE } from "./kentucky";
@@ -43,10 +44,11 @@ it.each(BUILT_STATES)("$facts.name: every source is an official page", ({ facts 
   // the ones that end otherwise are the states' own: Florida's student aid office, West Virginia's Higher
   // Education Policy Commission, which runs cfwv.com, Georgia's Student Finance Commission, Tennessee's
   // Student Assistance Corporation, whose College for TN site holds the HOPE rules, Kentucky's Higher
-  // Education Assistance Authority (kheaa.com), and the Kentucky Department of Education's own bulletins
+  // Education Assistance Authority (kheaa.com), the Kentucky Department of Education's own bulletins, and
+  // Alabama's Department of Education, at alabamaachieves.org
   for (const [, url] of facts.sources)
     expect(url).toMatch(
-      /^https:\/\/(([^/]+\.)?(gov|edu|floridastudentfinancialaidsg\.org|cfwv\.com|gafutures\.org|gsfc\.org|collegefortn\.org|kheaa\.com)\/|content\.govdelivery\.com\/accounts\/KYDE\/)/
+      /^https:\/\/(([^/]+\.)?(gov|edu|floridastudentfinancialaidsg\.org|cfwv\.com|gafutures\.org|gsfc\.org|collegefortn\.org|kheaa\.com|alabamaachieves\.org)\/|content\.govdelivery\.com\/accounts\/KYDE\/)/
     );
 });
 
@@ -101,6 +103,7 @@ it("a page's words are only words: the server cannot hand a function to the visi
     TENNESSEE_PAGE,
     LOUISIANA_PAGE,
     KENTUCKY_PAGE,
+    ALABAMA_PAGE,
   ])
     expect(JSON.parse(JSON.stringify(words))).toEqual(words);
 });

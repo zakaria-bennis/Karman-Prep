@@ -93,6 +93,7 @@ export const HELD_PAGES: readonly string[] = [
   "/sat-scores/tennessee",
   "/sat-scores/louisiana",
   "/sat-scores/kentucky",
+  "/sat-scores/alabama",
 ];
 /** True wherever a held page must answer not found: everywhere but the developer's own server
  *  (`npm run dev:next`), where it opens so that it can be looked at before the yes. */
@@ -110,6 +111,7 @@ export const STATE_PAGES = (
     "/sat-scores/tennessee",
     "/sat-scores/louisiana",
     "/sat-scores/kentucky",
+    "/sat-scores/alabama",
   ] as const
 ).filter((page) => !HELD_PAGES.includes(page));
 

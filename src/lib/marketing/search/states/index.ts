@@ -1,6 +1,7 @@
 /** The states with a page (/sat-scores/<state>). */
 import { HELD_PAGES } from "@/components/site/routes";
 import type { ShareCard } from "../share";
+import { ALABAMA, ALABAMA_CARD, ALABAMA_PAGE } from "./alabama";
 import { FLORIDA, FLORIDA_CARD, FLORIDA_PAGE } from "./florida";
 import { CAROLINA, CAROLINA_CARD, CAROLINA_PAGE } from "./south-carolina";
 import { GEORGIA, GEORGIA_CARD, GEORGIA_PAGE } from "./georgia";
@@ -76,6 +77,13 @@ export const BUILT_STATES: readonly StateEntry[] = [
     holds:
       "the SAT score that counts as each ACT point in Kentucky's KEES scholarship, what each one adds to a year of college, which of an SAT and an ACT score the state uses, what grades add, the scores UK, EKU and WKU pay more for, and the scores that count as ready for credit classes",
     card: KENTUCKY_CARD,
+  },
+  {
+    facts: ALABAMA,
+    headline: ALABAMA_PAGE.headline,
+    holds:
+      "the scholarship the University of Alabama, UAB, Auburn and UAH each print for Alabama residents by SAT score and GPA, which of them read one test day and which read the superscore, the points to each next award, and the dates each one still takes a new score",
+    card: ALABAMA_CARD,
   },
 ];
 export const statePath = (slug: string) => `/sat-scores/${slug}`;
