@@ -105,7 +105,9 @@ describe("LessonFilm", () => {
     const enter = vi.fn();
     Object.assign(video(), { webkitEnterFullscreen: enter });
     const track = { mode: "", addEventListener() {}, removeEventListener() {} };
-    Object.defineProperty(video(), "textTracks", { value: [track] });
+    Object.defineProperty(video(), "textTracks", {
+      value: Object.assign([track], { addEventListener() {}, removeEventListener() {} }),
+    });
     fireEvent.click(screen.getByRole("button", { name: "Full screen" }));
     // it may only open once the film is under way
     fireEvent.loadedMetadata(video());
@@ -124,6 +126,38 @@ describe("LessonFilm", () => {
     // the student's own Pause is left alone
     fireEvent.click(screen.getByRole("button", { name: "Pause" }));
     expect(paused).toBe(true);
+  });
+
+  it("keeps the captions out of the picture when Safari turns them on by itself", () => {
+    touch = true;
+    const track = { mode: "", addEventListener() {}, removeEventListener() {} };
+    const heard: (() => void)[] = [];
+    const tracks = Object.assign([track], {
+      addEventListener: (_: string, f: () => void) => heard.push(f),
+      removeEventListener: (_: string, f: () => void) => heard.splice(heard.indexOf(f), 1),
+    });
+    vi.spyOn(HTMLMediaElement.prototype, "textTracks", "get").mockReturnValue(
+      tracks as unknown as TextTrackList
+    );
+    const changes = () => act(() => [...heard].forEach((f) => f()));
+    show();
+    play();
+    expect(track.mode).toBe("hidden");
+    track.mode = "showing";
+    changes();
+    expect(track.mode).toBe("hidden");
+    // the phone's own player takes them along: they stay on while it opens, and in it
+    Object.assign(video(), { webkitEnterFullscreen: vi.fn() });
+    fireEvent.click(screen.getByRole("button", { name: "Full screen" }));
+    fireEvent.timeUpdate(video());
+    changes();
+    expect(track.mode).toBe("showing");
+    fireEvent(video(), new Event("webkitbeginfullscreen"));
+    changes();
+    expect(track.mode).toBe("showing");
+    fireEvent(video(), new Event("webkitendfullscreen"));
+    expect(track.mode).toBe("hidden");
+    expect(heard).toHaveLength(1);
   });
 
   it("lies over the page while it plays on a phone turned sideways, until it is closed", () => {
