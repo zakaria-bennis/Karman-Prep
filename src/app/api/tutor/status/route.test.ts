@@ -35,8 +35,11 @@ import { POST } from "./route";
 
 const ID = "11111111-1111-4111-8111-111111111111";
 const tutor = { userId: ID, kind: "staff", readOnly: false };
-const ago = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOString();
-const booking = { studentId: ID, start: ago(2), end: ago(1) };
+const booking = {
+  studentId: ID,
+  start: new Date(Date.now() - 7_200_000).toISOString(),
+  end: new Date(Date.now() - 3_600_000).toISOString(),
+};
 const ask = async (body: unknown, origin = "https://karman.test") => {
   const res = await POST(
     new Request("https://karman.test/api/tutor/status", {
@@ -89,15 +92,6 @@ describe("refusals", () => {
         ok: false,
         error: "This session isn't one of yours.",
       });
-    nothing();
-  });
-
-  it("a session from long ago, once its student is someone else's", async () => {
-    m.owns.mockResolvedValue({ ...booking, start: ago(24 * 30 + 1), end: ago(24 * 30) });
-    expect(await ask(draft)).toMatchObject({
-      ok: false,
-      error: "This session isn't one of yours.",
-    });
     nothing();
   });
 

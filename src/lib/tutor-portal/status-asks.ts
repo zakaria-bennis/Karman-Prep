@@ -9,10 +9,10 @@ import type { Done } from "@/app/tutor/_portal/actions";
 import { createAdminClient } from "@/lib/supabase/server";
 import { ownsBooking, tutorCaller, tutorWriter } from "./access";
 import { firefliesNear } from "./fireflies";
-import { mineToReport } from "./mine-to-report";
 import { writeOwnStatus } from "./own-status";
 import { unseal } from "./secrets";
 import { buildStatusDraft, type StatusDraft } from "./status-server";
+import { mineToReport } from "./to-report";
 import { pullZoomTranscript } from "./zoom";
 
 const db = () => createAdminClient() as unknown as SupabaseClient;

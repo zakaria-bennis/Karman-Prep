@@ -8,7 +8,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import { ownsBooking, tutorCaller, tutorWriter } from "@/lib/tutor-portal/access";
-import { mineToReport } from "@/lib/tutor-portal/mine-to-report";
+import { mineToReport } from "@/lib/tutor-portal/to-report";
 import { groupStatuses, type StatusLists } from "@/lib/tutor-portal/status-list";
 import { keepEdits, sendStatus, type Channel } from "@/lib/tutor-portal/status-server";
 import { consumeTokenForBooking } from "@/lib/supabase/queries/tokens";

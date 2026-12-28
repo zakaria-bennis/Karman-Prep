@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fitRow, keepRow, pressPoint, sizeToFit } from "./press-fit";
+import { fitRow, keepRow, pressFit, pressPoint, sizeToFit } from "./press-fit";
 
 describe("a typed line too long for its row", () => {
   it("is written smaller by as much as it is too wide, and never tiny", () => {
@@ -98,6 +98,73 @@ describe("the line in use stays in sight", () => {
     at.up = 124;
     vi.advanceTimersByTime(1000);
     expect(moves).toEqual([124]);
+    stop();
+  });
+});
+
+describe("the result of a line stays in sight", () => {
+  beforeEach(() => void vi.useFakeTimers());
+  afterEach(() => {
+    vi.useRealTimers();
+    document.body.innerHTML = "";
+  });
+
+  /** A list 100 high with one row, whose parts stand at these heights in it. */
+  const listOf = (high: number, parts: Record<string, [number, number]>) => {
+    const frame = document.createElement("div");
+    frame.innerHTML = `<div style="overflow-y:auto"><div data-row-id="a"></div></div>`;
+    document.body.append(frame);
+    const list = frame.firstElementChild as HTMLElement;
+    const row = list.firstElementChild as HTMLElement;
+    let up = 0;
+    const place = (el: Element, top: number, bottom: number) => {
+      el.getBoundingClientRect = () => ({ top: top - up, bottom: bottom - up }) as DOMRect;
+    };
+    const add = () => {
+      for (const [name, [top, bottom]] of Object.entries(parts)) {
+        const el = document.createElement("i");
+        el.className = name;
+        row.append(el);
+        place(el, top, bottom);
+      }
+    };
+    list.getBoundingClientRect = () => ({ top: 0, bottom: 100 }) as DOMRect;
+    place(row, 0, high);
+    Object.defineProperty(list, "scrollTop", { get: () => up });
+    list.scrollBy = ((o: ScrollToOptions) => void (up += o.top ?? 0)) as typeof list.scrollBy;
+    return { frame, row, add, up: () => up };
+  };
+
+  it("shows the value of a line that is taller than the list", () => {
+    const { frame, add, up } = listOf(150, { "kc-row-value": [120, 150] });
+    add();
+    keepRow(frame, "a", true)();
+    expect(up()).toBe(54);
+  });
+
+  it("shows the numbers of a typed regression before its statistics", () => {
+    const { frame, add, up } = listOf(180, { "kc-regression-params": [70, 110] });
+    add();
+    keepRow(frame, "a", true)();
+    expect(up()).toBe(14);
+  });
+
+  it("shows the equation of a table's curve, also when it comes late", () => {
+    const { frame, row, add, up } = listOf(430, {
+      "kc-tr-equation": [250, 280],
+      "kc-regression-params": [285, 340],
+    });
+    row.insertAdjacentHTML(
+      "beforeend",
+      `<b aria-label="Add Regression"></b><span class="kc-tr-model"><button></button></span>
+       <b role="option" aria-label="Linear Regression"></b>`
+    );
+    const stop = pressFit(frame, "Linear Regression", { reduced: true, ring: "r" });
+    vi.advanceTimersByTime(900);
+    expect(up()).toBe(0);
+    add();
+    vi.advanceTimersByTime(600);
+    expect(up()).toBe(244);
     stop();
   });
 });

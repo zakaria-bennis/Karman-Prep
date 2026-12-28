@@ -1,5 +1,4 @@
-// Whose status a session's is: asked by the status page's presses (status-actions.ts) and by the draft
-// that POST /api/tutor/status writes (status-asks.ts). Server only, as access.ts is.
+// Whose status a session's is to write. Used by the tutor's actions and by POST /api/tutor/status.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
 import { mayTeach, ownsBooking, type TutorCaller } from "./access";

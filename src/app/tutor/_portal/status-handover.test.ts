@@ -32,8 +32,8 @@ vi.mock("@/lib/tutor-portal/status-server", () => ({
 }));
 vi.mock("@/lib/supabase/queries/tokens", () => ({ consumeTokenForBooking: vi.fn() }));
 vi.mock("@/lib/tutor-portal/zoom", () => ({ pullZoomTranscript: vi.fn(), zoomMeeting: vi.fn() }));
-vi.mock("@/lib/tutor-portal/own-sessions", () => ({ markOwnStatusSent: vi.fn() }));
 vi.mock("@/lib/tutor-portal/own-status", () => ({ writeOwnStatus: vi.fn() }));
+vi.mock("@/lib/tutor-portal/own-sessions", () => ({ markOwnStatusSent: vi.fn() }));
 vi.mock("@/lib/question-ask/limit", () => ({
   takeAsk: async () => ({ ok: true, left: 1, giveBack: async () => {} }),
 }));
