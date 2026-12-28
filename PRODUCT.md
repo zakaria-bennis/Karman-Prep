@@ -141,9 +141,11 @@ Existing portal data plumbing is kept; redesign replaces the look and flows.
     mode, deep teal damask and walnut in dark mode. Its light is worked out once (`scripts/dev/museum/`)
     and drawn live (`src/lib/gallery/`). Beside each study hangs a still in a frame, which comes out of it as
     real, moving life when the visitor arrives (`src/lib/gallery/works/`). It shows the idea, not the numbers,
-    and the words never name it. Each scroll or swipe goes on to the next exhibit and only forward; between
-    the exhibits the walls are plain; after the last one the visitor is back at the opening, with the site's
-    main button and "Leave" beside it (founder, 2026-12-28). A press on a link to it answers at once.
+    and the words never name it. Each scroll or swipe goes one exhibit
+    on or back; at the opening, back does nothing. Between the exhibits the walls are plain. One large "Leave" stands in
+    the bottom left corner all the way through, and nothing else lies over the hall but the light and dark switch: no bar,
+    no list. Past the last exhibit the visitor rises out of the hall, to the page they came from, or to the home page
+    (founder, 2026-12-28). A press on a link to it answers at once.
     The logo goes back to the page the visitor came from. Its words are ordinary text, and the page
     reads without the hall.
     The guided forms (the sign-up questions, the reserve welcome) fly the same valley
