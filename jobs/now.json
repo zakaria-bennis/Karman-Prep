@@ -1,1 +1,1 @@
-[{"name": "night2", "scene": "georgia-scene.py", "light": "night", "w": 1600, "h": 1000, "samples": 56, "exr": true, "limit": 5400, "env": {"SEASON": "blossom", "SUN_LEFT": "50", "SUN_HIGH": "22", "PITCH": "6.5", "HALF": "33"}}]
+[{"name": "tx-try", "scene": "texas-scene.py", "light": "day", "w": 1120, "h": 700, "samples": 48, "exr": true, "limit": 3600, "env": {"PITCH": "5"}}, {"name": "tx-try-phone", "scene": "texas-scene.py", "light": "day", "w": 560, "h": 1200, "samples": 48, "exr": true, "limit": 3600, "env": {"PITCH": "9", "HALF": "17"}}]
