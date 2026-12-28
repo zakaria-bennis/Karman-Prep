@@ -167,7 +167,7 @@ m.spread("pasture", [m.patch("pasture", mixes(2, 0.12, 2.2), 11, seed=k) for k i
 
 # ---- limestone that comes through the grass, few
 pale = m.stones("namaqualand_boulder_03") + m.stones("namaqualand_boulder_05")
-woods.grade("namaqualand_boulder", 1.5, 0.35, (1.0, 0.97, 0.90))
+woods.grade("namaqualand_boulder", 0.72, 0.45, (1.0, 0.97, 0.90))
 spots = [(-6.4, 15.5, 1.5), (-5.2, 16.6, 0.8), (8.6, 21, 1.9), (10.1, 22.4, 1.0), (-15, 34, 2.4), (21, 46, 2.7), (3.5, 58, 1.8), (-30, 72, 3.0)]
 at = np.array([(x - SHIFT, y, float(land(x - SHIFT, y)) - 0.16 * s) for x, y, s in spots])
 kit.scatter("limestone", pale, at, np.array([s for *_, s in spots]), [1] * len(pale), 0.08)
@@ -179,9 +179,9 @@ stand = [(-21, 40, 2.2, 0), (-37, 58, 2.3, 1), (25, 50, 2.3, 0), (43, 74, 2.4, 1
 # a scanned tree is thinner than an old live oak: three of them, turned, from one foot make its round dark crown
 for kind in (0, 1):
     mine = [(x - SHIFT, y, q * w) for x, y, q, k in stand if k == kind for w in (1.0, 0.94, 0.88)]
-    p = np.array([(x + (i % 3 - 1) * 0.35, y + (i % 3 == 1) * 0.3, float(land(x, y)) - 0.15) for i, (x, y, _) in enumerate(mine)])
+    p = np.array([(x + (i % 3 - 1) * 0.12, y + (i % 3 == 1) * 0.1, float(land(x, y)) - 0.15) for i, (x, y, _) in enumerate(mine)])
     o = kit.scatter(f"oaks {kind}", [oaks[kind]], p, np.array([q for *_, q in mine]), [1], 0.02)
-    size = np.array([(q * 1.45, q * 1.40, q * 0.92) for *_, q in mine])
+    size = np.array([(q * 1.30, q * 1.28, q * 0.94) for *_, q in mine])
     o.data.attributes["size"].data.foreach_set("vector", size.astype("f4").ravel())
     turn = np.array([(0.0, 0.0, 1.7 * (i // 3) + (i % 3) * 2.1) for i in range(len(mine))])
     o.data.attributes["turn"].data.foreach_set("vector", turn.astype("f4").ravel())
