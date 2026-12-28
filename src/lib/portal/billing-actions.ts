@@ -36,15 +36,25 @@ import type Stripe from "stripe";
 import { stripe } from "@/lib/integrations/stripe/client";
 import { portalDb, type Failure } from "./own-student";
 import { billingFor, notPayer, pays } from "./billing-payer";
-import { LIVE, isDev, iso, liveSub, planRow, stateOf, type Row } from "./billing-stripe";
 import {
-  STRIPE_FEEDBACK,
+  LIVE,
+  endUnpaidYear,
+  isDev,
+  iso,
+  liveSub,
+  planRow,
+  stateOf,
+  whyCanceled,
+  type Row,
+} from "./billing-stripe";
+import {
   billingView,
   cancelInputSchema,
   cardSavedSchema,
   childSchema,
   endsAt,
   yearPlanRunning,
+  yearPlanUnpaid,
   type BillingCard,
   type BillingReceipt,
   type BillingView,
@@ -177,10 +187,11 @@ async function payersPlan(
 }
 
 /** Ends the plan at the close of its paid time and keeps the reason. Nothing is charged again; the
- *  plan stays open until `endsOn`, and can be kept until then. */
+ *  plan stays open until `endsOn`, and can be kept until then. A 12-month plan whose one payment failed
+ *  has no paid time: it ends at once (`ended`), and so does the payment. */
 export async function actionCancelPlan(
   input: unknown
-): Promise<{ ok: true; endsOn: string | null } | Failure> {
+): Promise<{ ok: true; endsOn: string | null; ended?: boolean } | Failure> {
   const parsed = cancelInputSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "Pick a reason first." };
   try {
@@ -195,11 +206,14 @@ export async function actionCancelPlan(
     const row = saved && live ? stateOf(saved, live) : saved;
     if (!row || !LIVE.has(row.status))
       return { ok: false, error: "There's no plan to cancel on this account." };
-    if (endsAt(row)) return { ok: true, endsOn: endsAt(row) };
+    const unpaid = yearPlanUnpaid(row);
+    if (!unpaid && endsAt(row)) return { ok: true, endsOn: endsAt(row) };
     let ends: string | null;
-    if (isDev(row.stripe_subscription_id)) {
-      if (process.env.NODE_ENV === "production")
-        return { ok: false, error: "That plan can't be changed here." };
+    if (isDev(row.stripe_subscription_id) && process.env.NODE_ENV === "production")
+      return { ok: false, error: "That plan can't be changed here." };
+    if (unpaid) {
+      ends = await endUnpaidYear(row, parsed.data.reason, parsed.data.note);
+    } else if (isDev(row.stripe_subscription_id)) {
       const dev = { ...row, cancel_at_period_end: true };
       const { error } = await portalDb()
         .from("subscriptions")
@@ -211,10 +225,7 @@ export async function actionCancelPlan(
     } else {
       const sub = await stripe.subscriptions.update(row.stripe_subscription_id, {
         cancel_at_period_end: true,
-        cancellation_details: {
-          feedback: STRIPE_FEEDBACK[parsed.data.reason],
-          ...(parsed.data.note ? { comment: parsed.data.note } : {}),
-        },
+        cancellation_details: whyCanceled(parsed.data.reason, parsed.data.note),
       });
       await saveCancelState(row, sub);
       ends =
@@ -234,7 +245,7 @@ export async function actionCancelPlan(
       });
     // the plan is already set to end: a lost reason is logged, never shown as a failed cancel
     if (reasonError) console.error("[billing] cancel reason not saved:", reasonError.message);
-    return { ok: true, endsOn: ends };
+    return { ok: true, endsOn: ends, ...(unpaid ? { ended: true } : {}) };
   } catch (e) {
     console.error("[billing] cancel failed:", e instanceof Error ? e.message : e);
     return { ok: false, error: "That didn't go through, and your plan hasn't changed. Try again." };

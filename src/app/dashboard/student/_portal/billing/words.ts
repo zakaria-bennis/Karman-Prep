@@ -48,6 +48,7 @@ export const WORDS = {
   next: "Next payment",
   /** The 12-month plan is one payment that does not renew: its day is the last one paid for. */
   paidThrough: "Paid through",
+  due: "Payment due",
   card: "Card",
   cardName: (brand: string, last4: string) => `${BRANDS[brand] ?? "Card"} ending in ${last4}`,
   expires: (month: number, year: number) => `Expires ${MONTHS[month - 1]} ${year}`,
@@ -65,6 +66,8 @@ export const WORDS = {
   /** A plan whose last payment failed: that payment is still owed, so "never again" would be untrue. */
   sadLineOwing: (day: string, cents: number) =>
     `Your plan stays on until ${day}. Your last payment of ${money(cents)} didn't go through and is still owed. You won't be charged for any time after that.`,
+  /** A 12-month plan whose one payment failed: canceling ends the plan and that payment at once. */
+  sadLineUnpaid: "Your plan ends now, and we won't try your last payment again.",
   why: "Why are you leaving?",
   note: "Anything else? (optional)",
   keep: "Keep my plan",
@@ -74,6 +77,7 @@ export const WORDS = {
   endsShort: "Plan ends",
   endsLine: (day: string) => `Changed your mind? Keep it and it renews on ${day}.`,
   doneCancel: (day: string) => `Done. Your plan ends on ${day}.`,
+  doneEnded: "Done. Your plan has ended.",
   doneKeep: (day: string) => `Kept. Your plan renews on ${day}.`,
 
   saveCard: "Save card",

@@ -97,13 +97,13 @@ export const longDay = (iso: string, timeZone?: string) =>
   });
 
 /** The plan's state in a few words, or null when there is nothing to say (Free). A Stripe plan says
- *  "paid through" and not "renews": a cancellation waiting for the period's end is not stored. */
+ *  "paid through" and not "renews": a cancellation waiting for the period's end is not stored. A failed
+ *  payment names no day: Stripe has already moved the period past the last one paid for. */
 export function planStateLine(state: PlanState, timeZone?: string): string | null {
   const day = state.endsAt ? longDay(state.endsAt, timeZone) : null;
   switch (state.source) {
     case "subscription":
-      if (state.status === "past_due")
-        return day ? `Payment due, paid through ${day}` : "Payment due";
+      if (state.status === "past_due") return "Payment due";
       return day ? `Paid through ${day}` : "Active";
     case "school":
       return day ? `From your school until ${day}` : "From your school";

@@ -223,6 +223,32 @@ describe("own billing page", () => {
     expect(screen.queryByText("Cancel plan")).toBeNull();
   });
 
+  it("says what is owed when the 12-month payment failed, never paid through, and can be stopped at once", async () => {
+    m.details.mockResolvedValue({
+      ok: true,
+      view: {
+        ...{ ...VIEW, term: "year", price: "$399 for 12 months", status: "past_due" },
+        ...{ renewsOn: null, endsOn: "2028-01-04T12:00:00Z" },
+        ...{ dueCents: 39900, dueInvoice: "in_open" },
+      },
+    });
+    m.cancel.mockResolvedValue({ ok: true, endsOn: VIEW.renewsOn, ended: true });
+    show();
+    expect(await screen.findByText("Payment due")).toBeTruthy();
+    expect(screen.getByText("$399")).toBeTruthy();
+    for (const gone of ["Paid through", "Plan ends", "Keep my plan", "January 4, 2028"])
+      expect(screen.queryByText(gone)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(
+      screen.getByText("Your plan ends now, and we won't try your last payment again.")
+    ).toBeTruthy();
+    fireEvent.click(screen.getByText("It costs too much"));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel my plan" }));
+    expect(await screen.findByText("Done. Your plan has ended.")).toBeTruthy();
+    for (const gone of ["Payment due", "Keep my plan", "Cancel plan"])
+      expect(screen.queryByText(gone)).toBeNull();
+  });
+
   it("offers no change of plan: Pro is the one plan, and its term is chosen at purchase", async () => {
     show();
     await screen.findByText("January 4, 2027");
