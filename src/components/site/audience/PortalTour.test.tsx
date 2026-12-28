@@ -17,7 +17,10 @@ beforeAll(() => {
 
 const rows = pairs(section(113).rows);
 const alts = list(section(142).screens);
-const draw = () => render(<PortalTour rows={rows} alts={alts} label="Points" />).container;
+const { written, homework, send, tools } = section(142);
+const notes = { written, homework, send, tools };
+const draw = () =>
+  render(<PortalTour rows={rows} alts={alts} notes={notes} label="Points" />).container;
 const chosen = () => screen.getByRole("tab", { selected: true }).querySelector("b")?.textContent;
 const clock = (c: HTMLElement) => c.querySelector(".pt-clock");
 /** The clock ends: the event under both of its names, since jsdom has React listen for the old one. */
@@ -54,6 +57,18 @@ describe("PortalTour", () => {
     expect(
       [...c.querySelectorAll(".pt-desk .mac-screen img")].map((i) => i.getAttribute("alt"))
     ).toEqual(alts.map((a, i) => (i === 2 ? a : "")));
+  });
+
+  it("says on the update that it is written and the homework picked, and names the tools on the quiz", () => {
+    const c = draw();
+    const laid = (part: string) =>
+      [...c.querySelectorAll(`${part} .au-note`)].map((n) => n.textContent);
+    expect(laid(".pt-desk")).toEqual([]);
+    fireEvent.click(screen.getByRole("tab", { name: new RegExp(rows[1][0]) }));
+    expect(laid(".pt-desk")).toEqual([tools]);
+    fireEvent.click(screen.getByRole("tab", { name: new RegExp(rows[2][0]) }));
+    expect(laid(".pt-desk")).toEqual([written, homework, send]);
+    expect(laid(".pt-phone")).toEqual([written, send]);
   });
 
   it("moves with the arrow keys, round the ends", () => {

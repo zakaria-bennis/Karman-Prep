@@ -19,18 +19,21 @@ const TUTOR = `/dev/tutor-tour?sample=1&now=${Date.parse(NOW)}`;
 const SHOTS = {
   students: { path: `${TUTOR}&page=students`, place: "golden-steppe" },
   // the page ends with its buttons: My notes, further down, is left out of the picture
-  prepare: { path: `${TUTOR}&student=sample-0`, place: "fjord", below: "section:has(#mine)" },
-  session: {
-    path: `${TUTOR}&student=sample-0&session=review`,
-    place: "island-lake",
-    press: ["Show answer"],
+  prepare: {
+    path: `${TUTOR}&student=sample-0`,
+    place: "fjord",
+    below: "section:has(#mine)",
+    counts: "1430",
   },
+  // the student's quiz, where the tools are: two words highlighted, and the shift drawn on the graph
+  session: { path: "/dev/tutor-tour?quiz=1", place: "island-lake", work: true },
   parents: {
     path: `${TUTOR}&after=1&student=sample-0&view=statuses`,
     place: "lake",
-    // from the form's own top, on the narrowest phone: it stands in the hero, where its words are read
+    below: "section:has(#notes)",
+    // from the parents' address down, on the narrowest phone: it stands in the hero, where its words are read
     phone: { width: 320, height: 701 },
-    top: "section:has(> header > #write)",
+    top: "section:has(> header > #write) label:has(input[type=email])",
   },
   progress: { path: "/dev/shell?real=0&page=progress", place: "blue-ridges", press: ["2 months"] },
 };
@@ -47,6 +50,91 @@ const SIZES = {
 };
 const HIDE = `nextjs-portal, [aria-label="Demo switches"] { display: none !important }
   *, *::before, *::after { caret-color: transparent !important }`;
+
+/** Works the question as two people would: the highlighter over "minimum value", then the pencil on the graph,
+ *  an arrow up from the lowest point (2, -3) to (2, 2) and "+5" beside it. */
+async function work(page) {
+  await page.getByRole("button", { name: "Highlight" }).click();
+  await page.evaluate(() => {
+    const walk = document.createTreeWalker(
+      document.querySelector("[data-quiz-shell]"),
+      NodeFilter.SHOW_TEXT
+    );
+    const words = "minimum value";
+    while (walk.nextNode()) {
+      const from = walk.currentNode.data.indexOf(words);
+      if (from < 0) continue;
+      const range = document.createRange();
+      range.setStart(walk.currentNode, from);
+      range.setEnd(walk.currentNode, from + words.length);
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      walk.currentNode.parentElement.dispatchEvent(
+        new PointerEvent("pointerup", { bubbles: true })
+      );
+      return;
+    }
+  });
+  await page.waitForTimeout(1200);
+  await page.getByRole("button", { name: "Pencil", exact: true }).click();
+  await page.waitForTimeout(900);
+  await page.getByRole("radio", { name: "Red" }).click();
+  // the graph's own corners: x and y both run from -4 to 8
+  const box = await page.evaluate(() => {
+    const curve = [...document.querySelectorAll("[data-quiz-shell] svg")].sort(
+      (a, b) => b.getBoundingClientRect().width - a.getBoundingClientRect().width
+    )[0];
+    const lines = [...curve.querySelectorAll("line, path")]
+      .map((el) => el.getBoundingClientRect())
+      .filter((r) => r.width > 200 || r.height > 200);
+    return {
+      left: Math.min(...lines.map((r) => r.left)),
+      right: Math.max(...lines.map((r) => r.right)),
+      top: Math.min(...lines.map((r) => r.top)),
+      bottom: Math.max(...lines.map((r) => r.bottom)),
+    };
+  });
+  const at = ([x, y]) => [
+    box.left + ((x + 4) / 12) * (box.right - box.left),
+    box.bottom - ((y + 4) / 12) * (box.bottom - box.top),
+  ];
+  for (const stroke of [
+    [
+      [2, -2.8],
+      [2.02, -1],
+      [1.98, 0.6],
+      [2, 1.9],
+    ],
+    [
+      [1.6, 1.3],
+      [2, 2],
+      [2.4, 1.3],
+    ],
+    [
+      [2.55, 0.9],
+      [3.05, 0.9],
+    ],
+    [
+      [2.8, 1.25],
+      [2.8, 0.55],
+    ],
+    [
+      [3.75, 1.4],
+      [3.32, 1.4],
+      [3.28, 0.98],
+      [3.6, 1],
+      [3.75, 0.72],
+      [3.6, 0.45],
+      [3.25, 0.5],
+    ],
+  ]) {
+    await page.mouse.move(...at(stroke[0]));
+    await page.mouse.down();
+    for (const p of stroke.slice(1)) await page.mouse.move(...at(p), { steps: 6 });
+    await page.mouse.up();
+    await page.waitForTimeout(700);
+  }
+}
 
 /** The height of the iPhone frame's Dynamic Island and the air round it, in the page's own pixels. */
 const INSET = 46;
@@ -73,7 +161,10 @@ for (const [size, view] of Object.entries(SIZES)) {
     if (size === "phone")
       await (
         await ctx.newCDPSession(page)
-      ).send("Emulation.setSafeAreaInsetsOverride", { insets: { bottom: 16, bottomMax: 16 } });
+      ).send("Emulation.setSafeAreaInsetsOverride", {
+        // the quiz keeps clear of the Dynamic Island by itself; the portal's pages are moved down below
+        insets: { bottom: 16, bottomMax: 16, ...(shot.work && { top: INSET, topMax: INSET }) },
+      });
     await page.goto(base + shot.path, { waitUntil: "domcontentloaded" });
     await page.addStyleTag({ content: HIDE });
     // the portal picks its landscape by the day (src/lib/places/today.ts); here each picture has its own
@@ -85,6 +176,10 @@ for (const [size, view] of Object.entries(SIZES)) {
         );
     }, shot.place);
     await page.waitForTimeout(6000);
+    // the calendar in the menu has read its date
+    await page.waitForFunction(() =>
+      [...document.querySelectorAll("svg text[data-move=pop]")].every((t) => t.textContent)
+    );
     // the predicted score has counted up to its number
     if (shot.counts)
       await page.waitForFunction(
@@ -99,11 +194,13 @@ for (const [size, view] of Object.entries(SIZES)) {
         .getByRole("button", { name: press, includeHidden: true })
         .first()
         .dispatchEvent("click");
+    if (shot.work) await work(page);
     // a phone's captures stand in the iPhone frame, so the page starts under its Dynamic Island
     const inset = size === "phone" ? INSET : 0;
-    if (inset) await page.addStyleTag({ content: `main { padding-top: ${inset}px !important }` });
+    if (inset && !shot.work)
+      await page.addStyleTag({ content: `main { padding-top: ${inset}px !important }` });
     if (!inset && shot.below)
-      await page.addStyleTag({ content: `${shot.below} { display: none !important }` });
+      await page.addStyleTag({ content: `${shot.below} { visibility: hidden !important }` });
     if (shot.top)
       await page.evaluate(
         ([sel, gap]) => {
@@ -120,7 +217,7 @@ for (const [size, view] of Object.entries(SIZES)) {
       );
     await page.waitForTimeout(1600);
     // and the page ends behind the bar at the foot, so no edge of a panel shows under it
-    if (size === "phone")
+    if (size === "phone" && !shot.work)
       await page.evaluate(() => {
         for (const el of document.querySelectorAll("main section")) {
           const { top, bottom } = el.getBoundingClientRect();

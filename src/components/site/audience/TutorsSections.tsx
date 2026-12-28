@@ -1,6 +1,6 @@
 // The For tutors page (founder, 2026-11-11: every page in the home page's world). It sells the Tutor
 // affiliate plan to independent tutors. Three screens on a desktop, in the SAT Program page's language:
-// 1, the offer beside the portal on a MacBook, with the email to the parents on a phone at its foot; 2, the five things a tutor asks for (founder,
+// 1, the offer beside the portal on a MacBook, with the update to the parents, already written, on a phone at its foot; 2, the five things a tutor asks for (founder,
 // 2026-12-22), each with its own real screen of the portal (PortalTour); 3, what the students get beside
 // the close. The screens are the portal itself over made-up students (scripts/dev/tutor-page-shots.mjs).
 // Every price comes from offer.ts; words from site-copy.ts sections 111 to 114, 142 and 144.
@@ -9,7 +9,7 @@ import MacFrame from "@/components/site/MacFrame";
 import PhoneFrame, { PhoneStatus } from "@/components/site/PhoneFrame";
 import { ROUTES } from "@/components/site/routes";
 import { list, pairs, section } from "@/lib/marketing/site-copy";
-import { TickCard } from "./bits";
+import { Check, Note } from "./Note";
 import PortalTour from "./PortalTour";
 
 export default function TutorsSections({ start }: { start: string }) {
@@ -50,18 +50,22 @@ export default function TutorsSections({ start }: { start: string }) {
                 decoding="async"
               />
             </MacFrame>
-            <PhoneFrame>
-              <div className="scr-host">
-                <PhoneStatus />
-                <img
-                  src="/site/tutors/parents-phone.webp"
-                  alt={onPhone}
-                  width={320}
-                  height={701}
-                  decoding="async"
-                />
-              </div>
-            </PhoneFrame>
+            <div className="au-noted">
+              <PhoneFrame>
+                <div className="scr-host">
+                  <PhoneStatus />
+                  <img
+                    src="/site/tutors/parents-phone.webp"
+                    alt={onPhone}
+                    width={320}
+                    height={701}
+                    decoding="async"
+                  />
+                </div>
+              </PhoneFrame>
+              <Note at="letter">{screens.written}</Note>
+              <Note at="send">{screens.send}</Note>
+            </div>
           </div>
         </div>
       </section>
@@ -74,6 +78,12 @@ export default function TutorsSections({ start }: { start: string }) {
           <PortalTour
             rows={pairs(yours.rows)}
             alts={list(screens.screens)}
+            notes={{
+              written: screens.written,
+              homework: screens.homework,
+              send: screens.send,
+              tools: screens.tools,
+            }}
             label={yours.headline}
           />
           <p className="au-under">
@@ -92,7 +102,14 @@ export default function TutorsSections({ start }: { start: string }) {
         <div className="pg-in pg-two rv">
           <div className="pg-say">
             <h2 id="start-h">{theirs.headline}</h2>
-            <TickCard rows={pairs(theirs.rows)} />
+            <ul className="pg-terms au-points">
+              {list(theirs.points).map((point) => (
+                <li key={point}>
+                  <Check />
+                  {point}
+                </li>
+              ))}
+            </ul>
             <p className="pg-small">{theirs.note}</p>
           </div>
           <div className="pg-say">
