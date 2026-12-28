@@ -10,9 +10,10 @@ import { LEVEL_CHECK } from "@/lib/student/quiz-routes";
 import { cut } from "./homeworkMotion";
 import { LeadStart } from "./LeadStart";
 import { useLessKnown } from "./lessKnown";
+import { UNREAD_WORDS } from "./DidntLoad";
 import { Say } from "./settingsControls";
 import type { Section } from "./skills72";
-import { TaughtBy, useSpot, useWhen, useWorkshops, type Workshop } from "./Workshops";
+import { SpotUnread, TaughtBy, useSpot, useWhen, useWorkshops, type Workshop } from "./Workshops";
 
 /** The next workshop: its topic, its day and time, who teaches it, and the way in. Drawn twice, once for each screen
  *  size, because on a phone it sits below the day's tasks; CSS shows one. */
@@ -38,7 +39,9 @@ function Spot({ workshop }: { workshop: Workshop }) {
       <b>{workshop.topic}</b>
       <span>{when.full}</span>
       <TaughtBy teacher={workshop.teacher} />
-      {join ? (
+      {inIt === null ? (
+        <SpotUnread className={kit.quiet} />
+      ) : join ? (
         <a className={kit.go} href={join} target="_blank" rel="noopener noreferrer">
           Join
         </a>
@@ -53,7 +56,7 @@ function Spot({ workshop }: { workshop: Workshop }) {
           {inIt ? "You're in" : "Register"}
         </button>
       )}
-      {said && <Say tone="problem">{said}</Say>}
+      {(said || inIt === null) && <Say tone="problem">{said ?? UNREAD_WORDS}</Say>}
     </>
   );
 }

@@ -34,7 +34,7 @@ import type { PortalData } from "@/lib/portal/data";
 import type { Unread as UnreadPart } from "@/lib/portal/data";
 
 /** The tabs replaced whole when their read failed (Homework says it inside itself: its exam banner stays). */
-const UNREAD_TABS: readonly UnreadPart[] = ["progress", "mistakes", "rewards"];
+const UNREAD_TABS: readonly UnreadPart[] = ["progress", "mistakes", "rewards", "schedule"];
 import { openHere, useBackSteps, type Open } from "./backSteps";
 import { followStudy, useStudyTrail } from "./study";
 import { tabHome } from "./tabHome";

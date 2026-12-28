@@ -293,7 +293,8 @@ export type RealWorkshop = {
   /** The student's time zone; null when the account has none, and the screen asks the device. */
   zone: string | null;
   fits: boolean;
-  saved: boolean;
+  /** Whether their spot is kept; null when that could not be read. */
+  saved: boolean | null;
   start: string;
   end: string;
   /** Opens to join from half an hour before until it ends (joinOpen). */

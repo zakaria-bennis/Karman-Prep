@@ -130,6 +130,7 @@ export type ChildPart =
   | "day"
   | "raised"
   | "sessions"
+  | "hours"
   | "notes"
   | "chat"
   | "messages"
