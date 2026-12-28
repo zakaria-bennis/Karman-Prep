@@ -27,7 +27,8 @@ import { activeSeconds } from "@/lib/student/progress";
 import { skillOfSubSkill } from "./skill-bridge";
 import { skill72 } from "@/lib/skills/ids72";
 import { loadSkill72OfQuestions } from "@/lib/bank/skills72-read";
-import { sampleOf } from "./mistake-sample";
+import { seedOf } from "@/lib/play/server/shuffle-seed";
+import { letterIndex, sampleOf } from "./mistake-sample";
 import { isExam } from "./still-missed";
 
 export const MAX_QUESTIONS = 600;
@@ -80,6 +81,8 @@ type Sitting = {
   answers: Answer[];
   catalogSkill: string | null;
   score?: number;
+  /** What its choices were shuffled by. An exam and the older sets show a question's own order. */
+  seed?: string;
 };
 
 const minutesOf = (iso: string) => {
@@ -205,6 +208,8 @@ export async function readSittings(db: SupabaseClient, clerkId: string): Promise
   ]);
   const marks = new Map(saved.map((s) => [s.question_id, s.source]));
 
+  const seed = seedOf(clerkId);
+
   const all: Sitting[] = [
     ...catalog.map((c) => ({
       id: `c:${c.id}`,
@@ -226,6 +231,8 @@ export async function readSittings(db: SupabaseClient, clerkId: string): Promise
         answers: r.quiz_run_responses ?? [],
         catalogSkill: null,
         score: r.result?.predicted?.total,
+        // the portal's own runs carry `play`, and its player shuffles them (play/RunPlay.tsx)
+        seed: r.form?.play ? seed : undefined,
       })),
     ...exams.map((x) => ({
       id: `e:${x.id}`,
@@ -244,7 +251,7 @@ export async function readSittings(db: SupabaseClient, clerkId: string): Promise
       catalogSkill: null,
       score: x.total ?? undefined,
     })),
-    ...challengeSittings(challenges),
+    ...challengeSittings(challenges).map((s) => ({ ...s, seed })),
   ]
     .filter((s) => s.answers.length > 0)
     .sort((a, b) => Date.parse(b.startedAt) - Date.parse(a.startedAt));
@@ -341,7 +348,7 @@ function drawSittings(
         skill72(skillOfSubSkill(creditOf(a.question_id, source, catalogSkill).subSkillId) ?? "")
           ?.name;
       if (!skill) continue;
-      const sample = sampleOf(snap, a.student_answer);
+      const sample = sampleOf(snap, a.student_answer, s.seed);
       const mark = marks.get(a.question_id);
       asked.push({
         id: `${s.id}:${a.ordinal}`,
@@ -353,7 +360,7 @@ function drawSittings(
         picked: sample.typed
           ? -1
           : sample.choices.length
-            ? letterIndex(snap, a.student_answer)
+            ? letterIndex(snap, a.student_answer, s.seed)
             : -1,
         sample,
         bookmarked: mark !== undefined,
@@ -376,6 +383,7 @@ function drawSittings(
       name,
       at: minutesOf(s.startedAt),
       score: s.score,
+      ...(s.seed ? { seed: s.seed } : {}),
       asked,
     });
   }
@@ -398,9 +406,4 @@ export function fromBank(q: QuizQuestionWithChoices): CatalogDeliverySnapshot {
       desmos_strategy: q.desmos_strategy,
     },
   } as unknown as CatalogDeliverySnapshot;
-}
-
-export function letterIndex(snap: CatalogDeliverySnapshot, given: string): number {
-  const letters = [...(snap.student.answer_choices ?? [])].map((c) => c.letter).sort();
-  return letters.indexOf(given.trim().toUpperCase() as (typeof letters)[number]);
 }

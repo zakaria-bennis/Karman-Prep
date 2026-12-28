@@ -126,6 +126,8 @@ export type Asked = {
   questionId?: string;
   /** Its session kept the question as it was asked, which asking about it or for one like it needs. */
   kept?: boolean;
+  /** What its choices were shuffled by, so an answer about it names the letters on the screen. */
+  seed?: string;
   /** Its place in its session, counted from 1. */
   number: number;
   /** A full-length exam's question: its module and its place there, as the exam numbers it. */
@@ -162,11 +164,13 @@ export type Session = {
   at: number;
   /** A full-length exam's score. */
   score?: number;
+  /** What its questions' choices were shuffled by, when they were (lib/quiz/shuffle.ts). */
+  seed?: string;
 };
 
 /** A real sitting as the server sends it: plain data, each answer filed under its skill by name. */
 export type RealSitting = Omit<Session, "asked" | "right" | "seconds"> & {
-  asked: (Omit<Asked, "found" | "session" | "sessionName" | "day" | "mode" | "number"> & {
+  asked: (Omit<Asked, "found" | "session" | "sessionName" | "day" | "mode" | "number" | "seed"> & {
     skill: string;
   })[];
 };
@@ -201,6 +205,7 @@ export function fromReal(
               session: s.id,
               sessionName: s.name,
               found: place,
+              ...(s.seed ? { seed: s.seed } : {}),
               ...(!q.right && q.questionId && canReview(s.id)
                 ? { fixed: missed.get(q.questionId)?.fixed }
                 : {}),
@@ -216,6 +221,17 @@ export function fromReal(
     };
   });
 }
+
+/** The sessions with the questions answered right since they were read (justDone.tsx): fixed. */
+export const putRight = (sessions: Session[], right: ReadonlySet<string>): Session[] =>
+  right.size
+    ? sessions.map((s) => ({
+        ...s,
+        asked: s.asked.map((q) =>
+          q.fixed === false && q.questionId && right.has(q.questionId) ? { ...q, fixed: true } : q
+        ),
+      }))
+    : sessions;
 
 /** The same "random" number every time for the same day and purpose. */
 const noise = (a: number, b: number, c = 0) => {

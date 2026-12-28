@@ -25,7 +25,7 @@ export function useMistakeMore(q: Asked | null | undefined): {
   const remixOn = useRemixOn();
   const runId = q?.kept ? runOf(q.id) : null;
   const questionId = runId ? q?.questionId : undefined;
-  const ask = useAskAbout(questionId, askFrom({ runId }));
+  const ask = useAskAbout(questionId, askFrom({ runId, seed: q?.seed }));
   return {
     ask,
     after:

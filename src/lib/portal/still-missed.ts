@@ -28,12 +28,13 @@ export function missedSince(
   return missed;
 }
 
-/** One skill's: how many are left, and how many are fixed. */
+/** One skill's: how many are left, and how many are fixed. `since`: answered right after `sittings` was read. */
 export function stillMissed(
   sittings: readonly Sitting[],
-  skill: string
+  skill: string,
+  since: ReadonlySet<string> = new Set()
 ): { left: number; fixed: number } {
-  const mine = [...missedSince(sittings).values()].filter((m) => m.skill === skill);
-  const fixed = mine.filter((m) => m.fixed).length;
+  const mine = [...missedSince(sittings)].filter(([, m]) => m.skill === skill);
+  const fixed = mine.filter(([id, m]) => m.fixed || since.has(id)).length;
   return { left: mine.length - fixed, fixed };
 }

@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { TIME_TRIAL } from "@/lib/student/quiz-routes";
 
 const m = vi.hoisted(() => ({ status: vi.fn(), user: vi.fn() }));
+vi.mock("server-only", () => ({}));
 vi.mock("@/components/quiz-flows/load-user", () => ({ loadFlowUser: m.user }));
 vi.mock("@/lib/assembler/time-trial-run", async () => {
   const { z } = await import("zod");

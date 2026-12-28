@@ -17,6 +17,11 @@ export function stillRuns(s: SittingRecord, now: Date): boolean {
 export const runningExam = (sittings: readonly SittingRecord[], now: Date, except?: string) =>
   sittings.find((s) => s.id !== except && stillRuns(s, now)) ?? null;
 
+const stillRunning = (form: number) =>
+  `${isPlacement(form) ? "The placement exam" : examName(form, true)} is still running.`;
+
 /** What a student who starts another one reads as they are taken back to it. */
-export const runningWords = (form: number) =>
-  `${isPlacement(form) ? "The placement exam" : examName(form, true)} is still running. Taking you back to it.`;
+export const runningWords = (form: number) => `${stillRunning(form)} Taking you back to it.`;
+
+/** And what they read once they are there (ledBackPath, placement.ts). */
+export const ledBackWords = (form: number) => `${stillRunning(form)} You are back in it.`;

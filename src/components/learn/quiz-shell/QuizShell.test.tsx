@@ -44,6 +44,16 @@ const setup = (over: Partial<QuizShellProps> = {}) => {
 beforeEach(() => sessionStorage.clear());
 afterEach(() => vi.useRealTimers());
 
+it("says a calm word on a strip of its own, outside the question and its answers", () => {
+  const { again } = setup({ notice: "Exam 2 is still running. You are back in it." });
+  const said = screen.getByText(/still running/);
+  expect(said.getAttribute("role")).toBe("status");
+  expect(said.dataset.tone).toBe("hint");
+  expect(said.parentElement!.contains(screen.getAllByRole("radio")[0])).toBe(false);
+  again({ notice: null });
+  expect(screen.queryByText(/still running/)).toBeNull();
+});
+
 describe("crossing out the answer that was picked", () => {
   const letters = math.q.answer_choices.map((c) => c.letter);
   // a seed that moves the choices, so the letter shown is not the question's own

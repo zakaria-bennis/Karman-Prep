@@ -13,12 +13,19 @@ import { PlayViewer } from "@/app/dashboard/student/_portal/play/playViewer";
 import { ExamFlow } from "@/components/learn/exam/ExamFlow";
 import { createAdminClient } from "@/lib/supabase/server";
 import { loadOfficialStart } from "@/lib/guarantee/official-start";
-import { examPath, formOfShown, isPlacement } from "@/lib/exams/placement";
+import { examPath, formOfShown, isPlacement, ledBackPath } from "@/lib/exams/placement";
+import { ledBackWords } from "@/lib/exams/running";
 import { daysUntil } from "@/lib/dates/test-day";
 
 export const dynamic = "force-dynamic";
 
-export default async function ExamPage({ params }: { params: Promise<{ form: string }> }) {
+export default async function ExamPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ form: string }>;
+  searchParams?: Promise<{ back?: string | string[] }>;
+}) {
   // the address carries the number shown (Exam 1 is the easiest); `form` is the stored exam behind it
   const shown = Number((await params).form);
   if (!Number.isInteger(shown) || shown < 1 || shown > 99) notFound();
@@ -67,13 +74,19 @@ export default async function ExamPage({ params }: { params: Promise<{ form: str
   if (state)
     return (
       <PlayViewer who={userId}>
-        <ExamFlow form={form} start={null} initial={state.view} student={student} />
+        <ExamFlow
+          form={form}
+          start={null}
+          initial={state.view}
+          student={student}
+          ledBack={(await searchParams)?.back === "1" ? ledBackWords(form) : null}
+        />
       </PlayViewer>
     );
   const info = await startInfo(userId, form, access, now, accountId).catch((error: unknown) => {
     // another exam is running: back to it, on the clock it has
     if (error instanceof ExamError && error.kind === "running" && error.form)
-      redirect(examPath(error.form));
+      redirect(ledBackPath(error.form));
     if (error instanceof ExamError) return null;
     throw error;
   });

@@ -26,6 +26,7 @@ vi.mock("@/components/learn/quiz-shell/QuizShell", () => ({
   QuizShell: (p: {
     questions: { id: string }[];
     index: number;
+    shuffleSeed?: string;
     submitting?: boolean;
     feedback?: React.ReactNode;
     onSelectAnswer(id: string, answer: string | null): void;
@@ -33,6 +34,7 @@ vi.mock("@/components/learn/quiz-shell/QuizShell", () => ({
   }) => (
     <>
       <p>{`question screen ${p.questions[p.index]?.id}`}</p>
+      <p data-testid="seed">{p.shuffleSeed}</p>
       <button type="button" onClick={() => p.onSelectAnswer(p.questions[0].id, null)}>
         clear the first
       </button>
@@ -276,3 +278,15 @@ describe("a level check's section handed in", () => {
     expect(screen.getByRole("alert").textContent).toBe("Already answered in another tab.");
   });
 });
+
+it.each(["instant", "end"] as const)(
+  "graded %s, the choices are ordered as the Mistake Log will show them, only when asked",
+  (grading) => {
+    const open = full({ grading, finishing: undefined, current: 0, answered: 0 });
+    const shown = render(<RunPlayer {...player(open).props} shuffleSeed="a-student" />);
+    expect(screen.getByTestId("seed").textContent).toBe("a-student");
+    shown.unmount();
+    render(player(open));
+    expect(screen.getByTestId("seed").textContent).toBe("");
+  }
+);

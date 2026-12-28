@@ -51,6 +51,8 @@
 @media (max-width: 560px) {
   .actions > :first-child {
     flex: 1 1 100%;
+    justify-content: center;
+    text-align: center;
   }
   .actions > :not(:first-child) {
     flex: 1 1 auto;

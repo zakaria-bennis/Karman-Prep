@@ -14,7 +14,6 @@ import {
   linesOf,
   rangesOf,
   saysValue,
-  slideTo,
   swatchOf,
   valueBoxes,
   withMarks,
@@ -24,6 +23,7 @@ import styles from "./marks.module.css";
 import { onlyMarksDiffer } from "./choice-words";
 import { MeaningButtons } from "./Meanings";
 import { moveWord } from "./moved-word";
+import { fitOf, headingsSaid, letGo, slideTo } from "./wide-table";
 import { whenMoved } from "./when-moved";
 
 type Lit = {
@@ -32,6 +32,8 @@ type Lit = {
   cell: boolean;
   ranges: Range[];
   boxes: Box[];
+  /** The table's own cell. */
+  at?: Element | null;
   /** A bar's square in the legend. */
   swatch?: ReturnType<typeof swatchOf>;
 };
@@ -140,6 +142,7 @@ export function MarkLayer() {
               cell: true,
               ranges: [],
               boxes: valueBoxes(el, q, part),
+              at: cellOf(el, q, part),
               swatch: swatchOf(el, q, part),
             };
           const ranges = rangesOf(el, part, marksOnly);
@@ -154,12 +157,17 @@ export function MarkLayer() {
   }, [guide, q, tick, now?.fill, marksOnly]);
 
   // a table too wide for the page slides to the numbers this step is about: those that its words say first, then
-  // the new ones, and of those the last column, since the names of the rows stay in sight at the left
+  // the new ones, and of those the last column, since the names of the rows stay in sight at the left. The
+  // columns its words name come after them, and are what it goes to where no number is lit
   const ready = tick > 0;
+  const slid = useRef<{ now?: typeof now; fit?: string }>({});
   useEffect(() => {
     const el = pane();
-    if (!el || !ready || !guide || !q || !now?.tint) return;
-    const tint = now.tint;
+    if (!el || !ready || !guide || !q || !now) return;
+    // once a step, so a student may then swipe away; and again where the table was fitted anew (a pane made
+    // wider, a phone turned), which loses its place
+    if (slid.current.now === now && slid.current.fit === fitOf(el)) return;
+    const tint = now.tint ?? {};
     const cells = Object.keys(tint).flatMap((id) => {
       const part = guide.parts[id];
       const cell = part && "row" in part ? cellOf(el, q, part) : null;
@@ -169,12 +177,11 @@ export function MarkLayer() {
     });
     const column = (c: Element) => (c as HTMLTableCellElement).cellIndex;
     cells.sort((a, b) => +b.told - +a.told || +a.old - +b.old || column(b.cell) - column(a.cell));
-    slideTo(
-      cells.map((c) => c.cell),
-      !reduced
-    );
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- once a step: a student may then swipe away
-  }, [now, ready]);
+    letGo(el);
+    slideTo([...cells.map((c) => c.cell), ...headingsSaid(el, now.say ?? "")], !reduced);
+    slid.current = { now, fit: fitOf(el) };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- what else it reads changes with the step
+  }, [now, tick]);
 
   // a transition is read at the front of its own sentence, or the text without it
   useEffect(() => {
@@ -273,6 +280,14 @@ export function MarkLayer() {
     el.dataset.barsLit = "";
     return () => void delete el.dataset.barsLit;
   }, [bars]);
+  // a column held beside the names of the rows covers what passes under it, the light too, so it is lit itself
+  useLayoutEffect(() => {
+    const held = on.flatMap(({ m, tone }) =>
+      m.at instanceof HTMLElement && m.at.dataset.held !== undefined ? [{ cell: m.at, tone }] : []
+    );
+    for (const { cell, tone } of held) cell.dataset.heldTone = String(tone);
+    return () => held.forEach(({ cell }) => delete cell.dataset.heldTone);
+  });
   // the legend's square takes the color of its bars
   const squares = on.flatMap(({ m, tone }) => {
     const { swatch } = m;

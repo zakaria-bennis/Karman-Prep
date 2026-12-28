@@ -19,17 +19,27 @@
   position: absolute;
   background: color-mix(in srgb, var(--tint) 32%, transparent);
 }
-:is(.words, .cell, .bar)[data-tone="1"] {
+:is(.words, .cell, .bar)[data-tone="1"],
+:global([data-held-tone="1"]) {
   --tint: var(--part-1, #2f8bff);
 }
-:is(.words, .cell, .bar)[data-tone="2"] {
+:is(.words, .cell, .bar)[data-tone="2"],
+:global([data-held-tone="2"]) {
   --tint: var(--part-2, #9b5cff);
 }
-:is(.words, .cell, .bar)[data-tone="3"] {
+:is(.words, .cell, .bar)[data-tone="3"],
+:global([data-held-tone="3"]) {
   --tint: var(--part-3, #00a7b5);
 }
-:is(.words, .cell, .bar):is([data-tone="no"], [data-tone="bad"]) {
+:is(.words, .cell, .bar):is([data-tone="no"], [data-tone="bad"]),
+:global([data-held-tone]:is([data-held-tone="no"], [data-held-tone="bad"])) {
   --tint: var(--quiz-wrong);
+}
+/* a lit cell of a column held beside the names of the rows (wide-table.ts), over its own ground */
+:global([data-held-tone]) {
+  background-image: linear-gradient(
+    color-mix(in srgb, var(--tint, var(--quiz-correct)) 32%, transparent) 0 100%
+  );
 }
 .words {
   border-radius: 6px;

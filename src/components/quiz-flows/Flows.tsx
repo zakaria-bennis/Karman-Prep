@@ -26,12 +26,13 @@ import { RunPlayer } from "./RunPlayer";
 import { SetStart } from "./SetScreens";
 import type { ShellUser } from "./types";
 
-export function DailyTenFlow({ user }: { user: ShellUser }) {
+export function DailyTenFlow({ user, shuffleSeed }: { user: ShellUser; shuffleSeed: string }) {
   return (
     <RunPlayer
       user={user}
       title="Daily 10"
       open={actionOpenDailyTen}
+      shuffleSeed={shuffleSeed}
       exitHref="/dashboard/student"
     />
   );
@@ -124,12 +125,14 @@ export function TimeTrialFlow({
   start,
   resumable,
   exitHref,
+  shuffleSeed,
 }: {
   user: ShellUser;
   section: TrialSection;
   start: TrialStart;
   resumable: boolean;
   exitHref: string;
+  shuffleSeed: string;
 }) {
   const open = useCallback(() => actionStartTimeTrial({ section }), [section]);
   const name = trialSectionTitle(section);
@@ -138,6 +141,7 @@ export function TimeTrialFlow({
       user={user}
       title="Time trial"
       open={open}
+      shuffleSeed={shuffleSeed}
       exitHref={exitHref}
       againHref={`/learn/time-trial?section=${section}&again=${Date.now()}`}
       intro={

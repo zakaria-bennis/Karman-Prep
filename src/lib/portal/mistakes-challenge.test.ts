@@ -16,6 +16,7 @@ vi.mock("@/lib/bank/skills72-read", () => ({
     new Map(ids.map((id) => [id, SKILL.name])),
 }));
 
+import { seedOf } from "@/lib/play/server/shuffle-seed";
 import { readSittings } from "./mistakes";
 
 const qid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -83,6 +84,35 @@ describe("the Challenge in the Mistake Log", () => {
     expect(log[1].asked[1]).toMatchObject({ skill: SKILL.name, seconds: 42, picked: 1 });
     // the one still open today is nowhere in what the page is sent
     expect(JSON.stringify(log)).not.toContain(qid(5));
+  });
+
+  it("shuffles as the quiz did, and leaves the runs of the older pages in their own order", async () => {
+    tables.quiz_runs = [{ play: { mode: "set" } }, {}].map((form, n) => ({
+      id: `r${n}`,
+      student_id: "student",
+      kind: "practice-set",
+      form,
+      answered_snapshots: [],
+      started_at: "2026-12-03T20:00:00Z",
+    }));
+    tables.quiz_run_responses = ["r0", "r1"].map((run_id) => ({
+      run_id,
+      question_id: qid(1),
+      skill_id: "",
+      student_answer: "A",
+      is_correct: true,
+      response_time_seconds: 30,
+      answered_at: "2026-12-03T20:01:00Z",
+      ordinal: 0,
+    }));
+    const seeds = Object.fromEntries((await read()).map((s) => [s.id, s.seed]));
+    const seed = seedOf("student");
+    expect(seeds).toEqual({
+      "r:r0": seed,
+      "r:r1": undefined,
+      "d:2026-12-03": seed,
+      "d:2026-12-02": seed,
+    });
   });
 
   it("counts a miss in Fix mistakes until a review has it right", async () => {
