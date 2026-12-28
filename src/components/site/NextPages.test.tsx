@@ -31,8 +31,13 @@ describe("where to go next", () => {
       expect(readFileSync(`src/components/site/search/${from}-route.tsx`, "utf8")).toContain(
         `next="${from}"`
       );
+    // a state's article takes it from the frame that every article shares
+    const article = readFileSync("src/components/site/states/state-article-page.tsx", "utf8");
+    expect(article).toContain('next="state"');
     for (const route of STATE_PAGES)
-      expect(readFileSync(`src/app/(site)${route}/page.tsx`, "utf8")).toContain('next="state"');
+      expect(readFileSync(`src/app/(site)${route}/page.tsx`, "utf8"), route).toMatch(
+        /next="state"|<StateArticlePage /
+      );
     for (const route of SITE_PAGES) {
       if (FROM_ADDRESS.includes(route)) continue;
       if (route === ROUTES.home || route === ROUTES.reserve) continue;
