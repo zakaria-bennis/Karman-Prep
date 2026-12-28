@@ -63,9 +63,9 @@ export const WORDS = {
 
   sadTitle: "We're sad to see you go",
   sadLine: (day: string) => `Your plan stays on until ${day}, and you won't be charged again.`,
-  /** A plan whose last payment failed: that payment is still owed, so "never again" would be untrue. */
+  /** A plan whose last payment failed: it is off until that is paid, and the payment is still owed. */
   sadLineOwing: (day: string, cents: number) =>
-    `Your plan stays on until ${day}. Your last payment of ${money(cents)} didn't go through and is still owed. You won't be charged for any time after that.`,
+    `Your plan is paused, because your last payment of ${money(cents)} didn't go through. It is still owed for the time until ${day}. You won't be charged for any time after that.`,
   /** A 12-month plan whose one payment failed: canceling ends the plan and that payment at once. */
   sadLineUnpaid: "Your plan ends now, and we won't try your last payment again.",
   why: "Why are you leaving?",
@@ -101,7 +101,8 @@ export const WORDS = {
 
   /** Stripe could not be read: the plan still shows, and nothing is changed. */
   trouble: "Your card and receipts didn't load. Try again in a moment.",
-  pastDue: "Your last payment didn't go through. Change your card to keep your plan.",
+  pastDue:
+    "Your last payment didn't go through. Your plan is paused until you change your card and pay.",
   noReceipts: "No receipts yet.",
   failed: "That didn't go through, and your plan hasn't changed. Try again.",
 } as const;

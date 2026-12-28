@@ -173,7 +173,7 @@ it("a class message carries its sender's name", async () => {
 const file = (bytes: number[]) => {
   const form = new FormData();
   form.append("file", new File([new Uint8Array(bytes)], "a.png", { type: "image/png" }));
-  return { formData: async () => form } as unknown as NextRequest;
+  return { headers: new Headers(), formData: async () => form } as unknown as NextRequest;
 };
 const PNG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 it("a moving picture is refused, and nothing is stored", async () => {

@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const m = vi.hoisted(() => ({
   writer: vi.fn(),
   rights: vi.fn(),
-  last: null as { body: string } | null,
+  last: null as { body?: string; parent_email?: string } | null,
   insert: vi.fn(),
   update: vi.fn(),
   mail: vi.fn(),
@@ -40,7 +40,7 @@ vi.mock("@/lib/supabase/server", () => ({
         maybeSingle: async () => ({ data: m.last }),
         insert: m.insert,
         update: (row: unknown) => (m.update(row), q),
-        is: async () => ({ error: null }),
+        is: () => Object.assign(Promise.resolve({ error: null }), { maybeSingle: q.maybeSingle }),
         delete: () => (m.cleared(), q),
       };
       return q;
@@ -154,6 +154,28 @@ describe("sending a status", () => {
     expect((await mail()).ok).toBe(false);
     expect(m.insert).not.toHaveBeenCalled();
     expect(m.marked).not.toHaveBeenCalled();
+    expect(m.giveBack).toHaveBeenCalledOnce();
+  });
+
+  it("counts a changed address, and not a first one or the same one", async () => {
+    const counted = () => m.take.mock.calls.filter(([k]) => k === "status-address:c-priya").length;
+    expect((await mail()).ok).toBe(true);
+    m.last = { parent_email: "parent@example.com" };
+    expect((await mail()).ok).toBe(true);
+    expect(counted()).toBe(0);
+    m.last = { parent_email: "other@example.com" };
+    expect((await mail()).ok).toBe(true);
+    expect(counted()).toBe(1);
+    m.mail.mockClear();
+    m.update.mockClear();
+    m.take.mockImplementation(async (key: string) =>
+      key.startsWith("status-address:")
+        ? { ok: false, why: "limit" }
+        : { ok: true, left: 1, giveBack: m.giveBack }
+    );
+    expect((await mail()).ok).toBe(false);
+    expect(m.mail).not.toHaveBeenCalled();
+    expect(m.update).not.toHaveBeenCalled();
     expect(m.giveBack).toHaveBeenCalledOnce();
   });
 

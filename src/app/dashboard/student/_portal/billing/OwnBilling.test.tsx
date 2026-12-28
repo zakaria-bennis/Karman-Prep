@@ -167,7 +167,9 @@ describe("own billing page", () => {
     fireEvent.click(screen.getByRole("button", { name: "Never mind" }));
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(
-      screen.getByText(/Your last payment of \$199 didn't go through and is still owed/)
+      screen.getByText(
+        /paused, because your last payment of \$199 didn't go through. It is still owed/
+      )
     ).toBeTruthy();
     expect(screen.queryByText(/you won't be charged again/)).toBeNull();
   });
