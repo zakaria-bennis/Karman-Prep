@@ -17,3 +17,9 @@ it("leads from each state to every other one that is open, and to the college li
     cleanup();
   }
 });
+
+it("has a space after each name, so the line can break and never runs off a phone", () => {
+  render(<OtherStates here="none" />);
+  for (const { facts } of STATES)
+    expect(screen.getByRole("link", { name: facts.name }).nextSibling?.textContent).toBe(" ");
+});
