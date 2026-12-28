@@ -1,0 +1,24 @@
+diff --git a/dev/quiet.py b/dev/quiet.py
+index 1651692b..6ac647be 100644
+--- a/dev/quiet.py
++++ b/dev/quiet.py
+@@ -1,7 +1,7 @@
+ """Develops a drawing to stand behind words: early haze that thickens with distance, light held back, color true but not
+ loud. What is near keeps its depth; the middle, where the rows meet the sky, grows pale and calm.
+ 
+-    python dev/quiet.py <in.exr> <out.jpg> [metres=150] [expose=1] [color=1.0]
++    python dev/quiet.py <in.exr> <out.jpg> [metres=150] [expose=1] [color=1.0] [water=1]
+ """
+ import os
+ import sys
+@@ -23,6 +23,10 @@ off = np.where(sky | ~np.isfinite(off), 1e5, off)
+ c = np.maximum(camera.develop(c), 0)
+ c = c * (0.20 * expose / np.median(c[~sky] @ camera.LUMA))
+ high = np.linspace(1, 0, h)[:, None]
++if "water" in more:  # still water at height 0 holds a sky that is made brighter below, so it is made brighter with it
++    wet = (np.abs(where[..., 2]) < 0.004) & ~sky & (off < 9e4)
++    gain = 1 + (float(more["water"]) - 1) * np.exp(-off[wet] / 70)[:, None]  # far off it is bright by itself
++    c[wet] = c[wet] * gain * np.array([0.93, 1.0, 1.10], "f4")
+ # the sky is brighter than the land, as the eye sees it, its clouds soft and its blue clean
+ over = c[sky] @ camera.LUMA if sky.any() else np.ones(1)
+ level = 0.62 * float(more.get("sky", 1)) / np.median(over)
