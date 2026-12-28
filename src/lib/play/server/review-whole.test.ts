@@ -125,6 +125,15 @@ describe("the whole review", () => {
     );
     expect(await startReview("student", {})).toMatchObject({ id: "open" });
   });
+
+  it("made ready and then fixed from the Mistake Log, never comes back in place of newer mistakes", async () => {
+    m.open = opened(Array.from({ length: 10 }, (_, i) => `fixed${i}`));
+    m.missed = misses(3);
+    expect(await startReview("student", {})).toMatchObject({ id: "new" });
+    expect(m.inserted?.sequence).toEqual(["q0", "q1", "q2"]);
+    m.missed = [];
+    await expect(startReview("student", {})).rejects.toThrow("Nothing to review");
+  });
 });
 
 it("asks a missed Challenge question at its own level on every plan, and nothing else above the plan's", async () => {

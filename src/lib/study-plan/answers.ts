@@ -8,6 +8,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { sourceOfAnswer } from "@/lib/assembler/variant-source";
 import { expectedSeconds } from "@/lib/exams/pacing";
 import { keptPaceNorms } from "@/lib/exams/store";
+import { servableOnly } from "@/lib/generator/gate";
+import { IN_BANK, inBank, type BankState } from "@/lib/play/in-bank";
 import { skills72Of } from "@/lib/play/server/pool72";
 import { currentSkillId, skill72 } from "@/lib/skills/ids72";
 import { dayKey } from "@/lib/student/streak";
@@ -232,7 +234,19 @@ export async function loadPlanAnswers(
       )
     )
   );
-  const [skillOf, [signals, norms, remixes]] = await Promise.all([skills, extras]);
+  const left = missesLeft([
+    ...[...quiz, ...challenge].map((r) => ({ ...r, at: r.answered_at })),
+    ...exam.filter((r) => r.is_correct !== null).map((r) => ({ ...r, at: finishedAt(r) })),
+  ]);
+  // an exam's own questions can always be reviewed. Only the portal, which reads the Challenge, asks what is left
+  const sat = new Set(exam.map((r) => r.question_id));
+  const bank = rows.challenge
+    ? outOfBank(
+        db,
+        left.filter((id) => !sat.has(id))
+      )
+    : new Set<string>();
+  const [skillOf, [signals, norms, remixes], gone] = await Promise.all([skills, extras, bank]);
   // the page's own notes are extra: without them an answer is only right or wrong, and how long it took
   const noted = new Map(
     ((signals.data ?? []) as Signals[]).map((n) => [`${n.run_id}|${n.question_id}`, n])
@@ -356,24 +370,47 @@ export async function loadPlanAnswers(
     if (seen.has(r.question_id)) continue;
     seen.add(r.question_id);
     const skill = skillOf.get(r.question_id);
-    if (!r.is_correct && skill) toReview.add(skill.id);
+    if (!r.is_correct && skill && !gone.has(r.question_id)) toReview.add(skill.id);
   }
-  const mistakesLeft = anyLeft([
-    ...[...quiz, ...challenge].map((r) => ({ ...r, at: r.answered_at })),
-    ...exam.filter((r) => r.is_correct !== null).map((r) => ({ ...r, at: finishedAt(r) })),
-  ]);
-  return { answers: kept, toReview: [...toReview], mistakesLeft };
+  return { answers: kept, toReview: [...toReview], mistakesLeft: left.some((id) => !gone.has(id)) };
 }
 
-/** Whether any question's latest answer was wrong. */
-function anyLeft(
+/** The questions whose latest answer was wrong, newest first. */
+function missesLeft(
   answers: readonly { question_id: string; is_correct: boolean | null; at: string }[]
-): boolean {
+): string[] {
   const last = new Map<string, { at: number; ok: boolean }>();
   for (const a of answers) {
     const at = Date.parse(a.at);
     const known = last.get(a.question_id);
     if (!known || at > known.at) last.set(a.question_id, { at, ok: a.is_correct === true });
   }
-  return [...last.values()].some((a) => !a.ok);
+  return [...last]
+    .filter(([, a]) => !a.ok)
+    .sort(([, a], [, b]) => b.at - a.at)
+    .map(([id]) => id);
+}
+
+/** The read below; the client's own type is too deep for `servableOnly`. */
+interface BankRead extends PromiseLike<{
+  data: ({ id: string } & BankState)[] | null;
+  error: unknown;
+}> {
+  eq(column: string, value: boolean): BankRead;
+}
+
+/** The most of them looked up: past that, some are surely still there. */
+const LOOKED_UP = 100;
+
+/** Of these, newest first, the ones no longer in the bank: a review cannot bring them back, so no task may wait
+ *  for them. None when it could not be read. */
+async function outOfBank(db: SupabaseClient, ids: readonly string[]): Promise<Set<string>> {
+  const asked = ids.slice(0, LOOKED_UP);
+  if (!asked.length) return new Set();
+  const { data, error } = await servableOnly(
+    db.from("quiz_questions").select(`id, ${IN_BANK}`).in("id", asked) as unknown as BankRead
+  );
+  if (error) return new Set();
+  const there = new Set((data ?? []).filter(inBank).map((q) => q.id));
+  return new Set(asked.filter((id) => !there.has(id)));
 }

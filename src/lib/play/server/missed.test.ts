@@ -140,6 +140,21 @@ describe("missed questions", () => {
     ]);
   });
 
+  it("a miss taken out of the bank since is not asked again, but an exam's own still is", async () => {
+    const hidden = { origin: "real", publish_status: "needs_human_review" };
+    t.tables.quiz_questions = [
+      { id: qid(1), ...hidden },
+      { id: qid(2), origin: "real", is_live: false },
+      { id: qid(3), origin: "real", is_live: true, publish_status: "publish_ready" },
+      { id: qid(5), ...hidden },
+    ];
+    t.tables.quiz_run_responses = [answer(1, false, 1), answer(3, false, 2), answer(5, false, 20)];
+    t.tables.daily_challenge_answers = [challengeAnswer(2, false, 5)];
+    t.tables.exam_responses = [examAnswer(5, false)];
+    const missed = await missedQuestions("student");
+    expect(missed.map((m) => m.questionId)).toEqual([qid(5), qid(3)]);
+  });
+
   it("a quiz's miss answered right in a later Challenge is put right", async () => {
     t.tables.quiz_run_responses = [answer(1, false, 1)];
     t.tables.daily_challenge_answers = [challengeAnswer(1, true, 5)];

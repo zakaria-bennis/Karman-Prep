@@ -412,7 +412,6 @@ export async function startReview(
       ? costliestFirst((await sittingRead)?.result, asked, (m) => filed.get(m.questionId)?.id)
       : asked
   ).slice(0, REVIEW_SIZE);
-  if (ready && !picked.length) return buildView(ready, []);
   if (!picked.length) throw new Error("Nothing to review");
   const part = scope === WHOLE_REVIEW && picked.length < Math.min(REVIEW_SIZE, missed.length);
   const keptAs = part ? PART_REVIEW : scope;
@@ -451,9 +450,10 @@ export async function startReview(
       .filter((id) => bank.snapshots.has(id))
       .map((id) => ({ id, family: familyOf.get(id) ?? "" }))
   ).map((m) => m.id);
-  // a full one stays; a shorter one must hold every mistake left, not only as many
+  // it stays while all it asks is still to put right, and it is full or holds every mistake left
+  const left = new Set(missed.map((m) => m.questionId));
   if (
-    ready &&
+    ready?.sequence.every((id) => left.has(id)) &&
     (ready.sequence.length >= REVIEW_SIZE || ids.every((id) => ready.sequence.includes(id)))
   )
     return buildView(ready, []);
