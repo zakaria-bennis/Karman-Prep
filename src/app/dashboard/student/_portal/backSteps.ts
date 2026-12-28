@@ -89,8 +89,16 @@ export function useBackSteps({
       page.current = pageHere();
       at.current = openHere(owner);
       leaving.current = false;
-    } else if (on && !leaving.current && !same(openHere(owner), at.current))
-      window.history.replaceState(marked(owner, at.current), "");
+      return;
+    }
+    if (!on || leaving.current || same(openHere(owner), at.current)) return;
+    // A refresh wrote the step anew: say again what is open. Not at once: on Back the router draws the page before
+    // `moved` above hears of it, and the step just reached would be written over, so that the first Back did nothing.
+    const later = setTimeout(() => {
+      if (pageHere() === page.current && !leaving.current && !same(openHere(owner), at.current))
+        window.history.replaceState(marked(owner, at.current), "");
+    });
+    return () => clearTimeout(later);
   });
   useEffect(() => {
     if (seen.current === key) return; // open since the page was: the address's own, not a step
