@@ -13,4 +13,5 @@ export const MAKERS: Partial<Record<WorkKey, () => Promise<{ default: Make }>>> 
   steps: () => import("./stairs"),
   spacing: () => import("./can"),
   review: () => import("./dragon"),
+  tutoring: () => import("./cranes"),
 };

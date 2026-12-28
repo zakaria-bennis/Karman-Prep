@@ -10,6 +10,7 @@ faces, and a film of its bones or parts, 30 pictures a second. Nothing here is d
 | The stairway to the moon   | `steps`     | `moon.py`, `clouds.py`   |
 | Two gardeners and a tree   | `spacing`   | `water.py`, `tree.py`    |
 | Two knights and a dragon   | `review`    | `dragon.py`, `knight.py` |
+| Three cranes over a marsh  | `tutoring`  | `cranes.py`              |
 
 `sculpt.py`, `leap.py` (bodies and how they move) and `scarf.py` (cloth) are shared. `sky.py` makes the clouds one
 falls through on the way in.

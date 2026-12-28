@@ -89,6 +89,7 @@ export class Stage {
   readonly shared: Uniforms;
   readonly dust: Uniforms;
   private pictures: Texture[] = [];
+  private kept: { dispose(): void }[] = [];
 
   constructor(private around: Surroundings) {
     this.small = around.small;
@@ -119,6 +120,12 @@ export class Stage {
     this.pictures.push(t);
     return t;
   };
+
+  /** Something else to let go of with the sculpture. */
+  keep<T extends { dispose(): void }>(thing: T): T {
+    this.kept.push(thing);
+    return thing;
+  }
 
   private material(kind: string | Made, own: Uniforms = {}, defines: Record<string, unknown> = {}) {
     const k = typeof kind === "string" ? MADE[kind] : kind;
@@ -266,6 +273,6 @@ export class Stage {
     };
     this.group.traverse(drop);
     this.casters.traverse(drop);
-    for (const t of this.pictures) t.dispose();
+    for (const t of [...this.pictures, ...this.kept]) t.dispose();
   }
 }
