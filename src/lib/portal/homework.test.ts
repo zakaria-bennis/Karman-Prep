@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 
 import type { StudentHomeworkItem } from "@/lib/student/homework-model";
-import type { CalendarData } from "@/lib/student/calendar";
+import type { CalendarData } from "@/components/student-portal/calendar/load";
 import { homeworkOf, sessionsOf, waitingToday, workOf } from "./homework";
 
 const item = (over: Partial<StudentHomeworkItem>): StudentHomeworkItem => ({
