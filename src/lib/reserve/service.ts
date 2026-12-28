@@ -656,21 +656,21 @@ export async function claimReservation(
     const { pauseIfUnpaid } = await import("@/lib/billing/installments-ended");
     await pauseIfUnpaid(ref, r.stripe_customer_id);
   };
-  if (r.clerk_user_id && r.clerk_user_id !== clerkUserId) return "taken";
   // the plan is written only while the seat's payment stands
-  if (paid && (await seatWentBack(r.stripe_checkout_session_id)))
-    return r.clerk_user_id ? "yours" : "unpaid";
+  const seat = r.stripe_checkout_session_id;
   if (r.clerk_user_id) {
-    // the seat was claimed but writing its plan failed (the webhook logs and moves on): opening the
-    // link again writes it. Safe to repeat: one grant per checkout, and a refunded one stays revoked.
-    // a grant that fails again still goes on to the portal; Sentry records it
-    if (paid)
-      await grant().catch((e) =>
-        Sentry.captureException(e, { tags: { area: "reserve-claim" }, extra: { id: r.id } })
-      );
+    if (r.clerk_user_id !== clerkUserId) return "taken";
+    // claimed, but writing its plan failed: opening the link again writes it (one grant per checkout, and
+    // a refunded one stays revoked). When Stripe or the grant fails again the portal still opens; Sentry
+    // records it
+    try {
+      if (paid && !(await seatWentBack(seat))) await grant();
+    } catch (e) {
+      Sentry.captureException(e, { tags: { area: "reserve-claim" }, extra: { id: r.id } });
+    }
     return "yours";
   }
-  if (!paid) return "unpaid";
+  if (!paid || (await seatWentBack(seat))) return "unpaid";
   const { data } = await createAdminClient()
     .from(TABLE)
     .update({ clerk_user_id: clerkUserId, claimed_at: new Date().toISOString() })
