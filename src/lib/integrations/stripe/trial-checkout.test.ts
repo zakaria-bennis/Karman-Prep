@@ -68,8 +68,25 @@ it("the student's checkout, on our page", async () => {
   expect(sent().subscription_data.metadata).not.toHaveProperty("trial_rule");
 });
 
-it("lists the card and Cash App for a plan with free days", async () => {
+it("free days start with a card or Cash App, never with Link, on every checkout", async () => {
   const open = { customerId: "cus_1", spec, userId: "someone", returnUrl: "https://a.test" };
+  const hidden = { wallet_options: { link: { display: "never" } } };
   await createPlanPaySession({ ...open, trialDays: 3 });
-  expect(sent().payment_method_types).toEqual(["card", "cashapp"]);
+  expect(sent()).toMatchObject({ payment_method_types: ["card", "cashapp"], ...hidden });
+  m.create.mockClear();
+  await createPlanPaySession({ ...open, trialDays: 3, tap: true });
+  expect(sent()).toMatchObject({ payment_method_types: ["card"], ...hidden });
+  m.create.mockClear();
+  const page = {
+    spec,
+    userId: "someone",
+    successUrl: "https://a.test",
+    cancelUrl: "https://a.test",
+  };
+  await createCheckoutSession({ ...page, trialDays: 3 });
+  expect(sent()).toMatchObject({ payment_method_types: ["card", "cashapp"], ...hidden });
+  // a plan paid from the first day keeps Link
+  m.create.mockClear();
+  await createCheckoutSession({ ...page, trialDays: 0 });
+  expect(sent().payment_method_types).toEqual(["card", "link"]);
 });

@@ -223,6 +223,7 @@ export async function createCheckoutSession({
       // the way to pay is kept and nothing is charged until the free days are up
       ...(trialDays
         ? {
+            ...trialMethods(await payWays()),
             metadata: { ...metadata, trial: String(trialDays) },
             ...said([ONE_TRIAL_RULE, notice].filter(Boolean).join(" ")),
           }
@@ -339,17 +340,26 @@ export async function createReservationCheckoutSession({
 
 /** What one of the page's two checkouts offers (see createReservationCheckoutSession), and that both
  *  take the mobile number: asked on our page above the list, or given by the wallet in one tap. */
-async function offered(tap: boolean, ways: PayWay[]) {
+async function offered(tap: boolean, ways: PayWay[], trial = false) {
   return {
     phone_number_collection: { enabled: true },
-    ...(tap
-      ? { payment_method_types: [...CARD_METHODS] }
-      : {
-          payment_method_types: ["card" as const, ...ways],
-          wallet_options: { link: { display: "never" as const } },
-        }),
+    ...(trial
+      ? trialMethods(tap ? [] : ways)
+      : tap
+        ? { payment_method_types: [...CARD_METHODS] }
+        : {
+            payment_method_types: ["card" as const, ...ways],
+            wallet_options: { link: { display: "never" as const } },
+          }),
   };
 }
+
+/** How free days are started: a card (Apple Pay and Google Pay carry one) or Cash App. Never Link: Stripe
+ *  tells its accounts apart by email only, so a new email would be a new trial (billing/one-trial.ts). */
+const trialMethods = (ways: PayWay[]) => ({
+  payment_method_types: ["card" as const, ...ways.filter((w) => TRIAL_WAYS.has(w))],
+  wallet_options: { link: { display: "never" as const } },
+});
 
 /**
  * Checkout for a student's plan paid on our own page (/checkout/pay), the way a cohort seat is
@@ -417,7 +427,7 @@ export async function createPlanPaySession({
       ...(trial ? { trial: String(trial) } : {}),
     },
     ...expiry(expiresAt),
-    ...(await offered(tap, ways)),
+    ...(await offered(tap, ways, trial > 0)),
   };
   if (renews)
     return stripe.checkout.sessions.create({
