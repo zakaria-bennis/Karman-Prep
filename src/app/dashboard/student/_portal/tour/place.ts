@@ -36,8 +36,16 @@ export function holeFor(
 
 /** The card's top left corner: beside the spotlight, on the side with the most room that holds the
  *  whole card; in the middle of the window when there is no spotlight or no side has room. It is
- *  always `edge` inside the window, so it never causes sideways scroll. */
-export function placeCard(hole: Box | null, card: Size, view: Size, gap = 14, edge = 12): Point {
+ *  always `edge` inside the window, so it never causes sideways scroll. The page's `name`, at the top
+ *  of the page, stays readable: a card that would lie on it stands under it instead. */
+export function placeCard(
+  hole: Box | null,
+  card: Size,
+  view: Size,
+  name: Box | null = null,
+  gap = 14,
+  edge = 12
+): Point {
   const maxX = view.w - card.w - edge;
   const maxY = view.h - card.h - edge;
   const center = {
@@ -64,5 +72,8 @@ export function placeCard(hole: Box | null, card: Size, view: Size, gap = 14, ed
     },
   ];
   const best = sides.filter((s) => s.room >= s.need).sort((a, b) => b.room - a.room)[0];
-  return best ? { x: best.x, y: best.y } : center;
+  const at = best ? { x: best.x, y: best.y } : center;
+  const under = name ? name.y + name.h + edge : 0;
+  const covers = name !== null && at.x < name.x + name.w && at.x + card.w > name.x && at.y < under;
+  return covers && under <= maxY ? { x: at.x, y: under } : at;
 }

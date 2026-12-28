@@ -247,6 +247,12 @@ describe("where the card goes", () => {
     const hole = holeFor({ left: 24, top: 76, width: 140, height: 48 }, { w: 1440, h: 789 }, rail);
     expect(hole.x + hole.w).toBe(84);
   });
+  it("stands under the page's name, never on it", () => {
+    const view = { w: 1280, h: 700 };
+    const hole = holeFor({ left: 24, top: 76, width: 48, height: 48 }, view);
+    const name = { x: 100, y: 16, w: 80, h: 34 };
+    expect(placeCard(hole, { w: 340, h: 284 }, view, name).y).toBeGreaterThanOrEqual(50 + 8);
+  });
   it("goes to the middle with no target, and never off the screen", () => {
     expect(placeCard(null, cardSize, { w: 1000, h: 800 })).toEqual({ x: 330, y: 310 });
     const tiny = placeCard(null, cardSize, { w: 320, h: 150 });

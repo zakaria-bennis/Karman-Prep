@@ -28,6 +28,16 @@ export { restartTour } from "./tourStore";
 /** How long the portal has to settle (its menu rises in) before the first stop. */
 export const START_DELAY = 400;
 
+/** Where the page says its own name, at the top of the page. */
+function pageName(): Box | null {
+  for (const el of document.querySelectorAll<HTMLElement>("main h1, main [data-page-bar]")) {
+    const r = el.getBoundingClientRect();
+    if (r.width > 1 && r.height > 1 && r.top >= 0 && r.top < 80)
+      return { x: r.left, y: r.top, w: r.width, h: r.height };
+  }
+  return null;
+}
+
 const view = () => ({
   w: document.documentElement.clientWidth || window.innerWidth,
   h: window.innerHeight,
@@ -109,7 +119,7 @@ export default function Tour({
         ? holeFor(el.getBoundingClientRect(), v, el.closest("nav")?.getBoundingClientRect())
         : null;
       const size = { w: card.current?.offsetWidth ?? 0, h: card.current?.offsetHeight ?? 0 };
-      const at = placeCard(hole, size, v);
+      const at = placeCard(hole, size, v, pageName());
       const glide = step && placed.current;
       placed.current = true;
       setSpot((was) =>
