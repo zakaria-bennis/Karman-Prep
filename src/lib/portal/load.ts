@@ -37,7 +37,7 @@ import type { PortalData, SittingsRead, Unread } from "./data";
 import { portalPlanOf } from "./plan";
 import { loadEntry } from "@/lib/score-reports/entry";
 import { daysOfExams, loadProGuarantee } from "@/lib/pro-guarantee/store";
-import { keptDaysOf } from "@/lib/student/kept-days";
+import { examTakenAt, keptDaysOf } from "@/lib/student/kept-days";
 import { FREE_DAY_SHOWN, dayKey, freeDayOf } from "@/lib/student/streak";
 import { ownSessionsOfStudent } from "@/lib/tutor-portal/own-sessions";
 import { homeworkOf, homeworkReads, sessionsOf, workshopOf } from "./homework";
@@ -182,7 +182,7 @@ async function keptDays(rows: StudentRows): Promise<string[] | null> {
       runs: finishedRuns(runs),
       challenges,
       times: [
-        ...exams.map((x) => x.completed_at),
+        ...exams.map(examTakenAt),
         ...practice.map((s) => s.completed_at),
         ...account.lesson_progress.map((l) => l.done_at),
       ],
