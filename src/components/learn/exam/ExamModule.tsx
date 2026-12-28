@@ -44,6 +44,7 @@ export function ExamModule({
   sittingId,
   module,
   serverNow,
+  notice,
   onSave,
   onSubmit,
   onClockMoved,
@@ -51,6 +52,8 @@ export function ExamModule({
   sittingId: string;
   module: ModuleView;
   serverNow: string;
+  /** A calm word beside the question: why the student was led here. */
+  notice?: string | null;
   onSave(answers: (Entry & { questionId: string })[]): Promise<void>;
   /** `timeUp`: the clock ran out. "open": by the server's clock there is time left, so the module
    *  goes on. `signal` ends one that has taken too long. */
@@ -302,6 +305,7 @@ export function ExamModule({
           setIndex(to);
         }}
         feedback={<QuizAlert text={notSent} />}
+        notice={notice}
         onSelectAnswer={(id, answer) => {
           const e = entries.current[id];
           if (!e) return;

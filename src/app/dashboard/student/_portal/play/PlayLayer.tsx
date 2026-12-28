@@ -29,6 +29,7 @@ import { isFinishing, untilFinished } from "@/lib/quiz/until-finished";
 import { readPlay } from "./readPlay";
 import { workOn } from "@/lib/skills/work-on";
 import { keepsStreak } from "@/lib/student/streak";
+import { useNoteDone } from "../justDone";
 import { knowOf } from "../knowOf";
 import { useNextTask } from "../nextTask";
 import { usePortalData } from "../portalData";
@@ -397,7 +398,10 @@ export function PlayLayer({
     setPhase({ at: "error", text: NOT_SENT, again });
   };
 
-  const finished = phase.at === "ending" || phase.at === "ended";
+  const end = phase.at === "ending" || phase.at === "ended" ? phase.end : null;
+  const finished = !!end;
+  // the page under this says at once what the ending said (justDone.tsx)
+  const noteRight = useNoteDone(end);
   // how far into the activity asked for they are, and whether it reached its ending: a review of its
   // mistakes left half way does not undo that
   const at = useRef<Begun | undefined>(undefined);
@@ -460,6 +464,7 @@ export function PlayLayer({
       : null;
   if (opened?.kind === "run") {
     const ended = (view: RunView) => {
+      noteRight(view.reviews);
       setMissed(
         Object.values(view.reviews)
           .filter((r) => !r.isCorrect)
@@ -503,6 +508,7 @@ export function PlayLayer({
         onFinished={({ answers, done, results, reviews }) => {
           // Review on the challenge's ending looks over both questions, right or not, including
           // one answered on an earlier visit today
+          noteRight(reviews);
           setGraded({
             questions: opened.today.questions
               .filter((q) => reviews[q.question.id])
@@ -564,7 +570,6 @@ export function PlayLayer({
       />
     );
 
-  const end = phase.at === "ending" || phase.at === "ended" ? phase.end : null;
   return (
     <div
       ref={root}

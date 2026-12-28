@@ -35,23 +35,40 @@ vi.mock("@/components/quiz-flows/FlowStage", () => ({
     </button>
   ),
 }));
-vi.mock("./ExamBreak", () => ({ ExamBreak: () => <p>break</p> }));
+vi.mock("./ExamBreak", () => ({
+  ExamBreak: (p: { notice: string | null }) => <p>{`break, ${p.notice}`}</p>,
+}));
 vi.mock("./ExamEnding", () => ({ ExamEnding: () => <p>ending</p> }));
 vi.mock("./ExamStart", () => ({
-  ExamStart: ({ onStart, error }: { onStart(): void; error: string | null }) => (
-    <button type="button" onClick={onStart}>
-      {error ?? "start page"}
-    </button>
+  ExamStart: (p: {
+    onStart(): void;
+    busy: boolean;
+    error: string | null;
+    leading: string | null;
+  }) => (
+    <>
+      <button type="button" onClick={p.onStart} disabled={p.busy}>
+        start page
+      </button>
+      <p data-testid="error">{p.error}</p>
+      <p data-testid="leading">{p.leading}</p>
+    </>
   ),
 }));
 vi.mock("./ExamModule", () => ({
   ExamModule: (p: {
     serverNow: string;
     module: { key: string };
+    notice: string | null;
     onSubmit(answers: object[], timeUp: boolean, signal: AbortSignal): Promise<unknown>;
   }) => {
     submit.run = (timeUp = false) => p.onSubmit([], timeUp, signal);
-    return <p>{`module ${p.module.key} read at ${p.serverNow}`}</p>;
+    return (
+      <>
+        <p>{`module ${p.module.key} read at ${p.serverNow}`}</p>
+        <p data-testid="notice">{p.notice}</p>
+      </>
+    );
   },
 }));
 
@@ -72,13 +89,14 @@ const moduleAt = (serverNow: string, key = "rw1") =>
   }) as unknown as SittingView;
 const OPENED = "2026-12-12T15:00:00.000Z";
 const LATER = "2026-12-12T15:20:00.000Z";
-const show = (initial: SittingView | null) =>
+const show = (initial: SittingView | null, ledBack?: string) =>
   render(
     <ExamFlow
       form={n}
       start={initial ? null : ({} as StartInfo)}
       initial={initial}
       student={{} as never}
+      ledBack={ledBack}
     />
   );
 const settle = () => act(async () => {});
@@ -96,8 +114,50 @@ describe("Start pressed while another exam is running", () => {
     show(null);
     fireEvent.click(screen.getByText("start page"));
     await settle();
-    expect(replace).toHaveBeenCalledWith("/learn/exam/99");
-    expect(screen.getByText(error)).toBeTruthy();
+    expect(replace).toHaveBeenCalledWith("/learn/exam/99?back=1");
+    // calm words, not a failure, and Start cannot be pressed again on the way
+    expect(screen.getByTestId("leading").textContent).toBe(error);
+    expect(screen.getByTestId("error").textContent).toBe("");
+    expect(screen.getByText("start page").hasAttribute("disabled")).toBe(true);
+  });
+
+  const words = "Exam 2 is still running. You are back in it.";
+  const notice = () => screen.getByTestId("notice").textContent;
+
+  it("says why where they land, long enough to read, and takes it off the address", async () => {
+    vi.useFakeTimers();
+    window.history.replaceState(null, "", "/learn/exam/2?back=1");
+    show(moduleAt(OPENED), words);
+    expect(notice()).toBe(words);
+    // a reload has a plain address, so it says nothing; left alone until the router listens (after the effects)
+    expect(window.location.search).toBe("?back=1");
+    await act(async () => vi.advanceTimersByTimeAsync(0));
+    expect(window.location.pathname + window.location.search).toBe("/learn/exam/2");
+    await act(async () => vi.advanceTimersByTimeAsync(5000));
+    expect(notice()).toBe(words);
+    await act(async () => vi.advanceTimersByTimeAsync(5000));
+    expect(notice()).toBe("");
+    vi.useRealTimers();
+  });
+
+  it("says it on the break too, and never again when Back shows the page once more", async () => {
+    const pause = { ...moduleAt(OPENED), stage: "break" } as unknown as SittingView;
+    show(pause, words).unmount();
+    actions.actionExamState.mockResolvedValue({ ok: true, value: pause });
+    show(pause, words);
+    await settle();
+    expect(screen.getByText("break, null")).toBeTruthy();
+    cleanup();
+    n += 100;
+    show({ ...pause, sittingId: `sitting-${n}` } as SittingView, words);
+    expect(screen.getByText(`break, ${words}`)).toBeTruthy();
+  });
+
+  it("is gone once the module it was said in is over", async () => {
+    show(moduleAt(OPENED), words);
+    sendSubmit.mockResolvedValue({ ok: true, value: moduleAt(LATER, "rw2") });
+    await act(async () => void (await submit.run()));
+    expect(notice()).toBe("");
   });
 });
 

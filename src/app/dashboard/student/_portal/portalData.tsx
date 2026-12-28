@@ -17,6 +17,7 @@ import { centralDay } from "@/lib/dates/test-day";
 import { dayStart } from "@/lib/dates/calendar-days";
 import { STUDENTS, type Student, type StudentKey } from "./progressData";
 import { STREAK } from "./rewardsData";
+import { JustDone } from "./justDone";
 
 const Ctx = createContext<PortalData | null>(null);
 
@@ -27,7 +28,10 @@ export function PortalDataProvider({
   data: PortalData | null;
   children: ReactNode;
 }) {
-  return <Ctx.Provider value={data}>{children}</Ctx.Provider>;
+  // what an ending has just said counts at once, until the read that follows it is in
+  return (
+    <JustDone data={data}>{(now) => <Ctx.Provider value={now}>{children}</Ctx.Provider>}</JustDone>
+  );
 }
 
 /** The student's data, or null on the design page. */

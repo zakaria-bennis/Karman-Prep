@@ -36,6 +36,7 @@ import { LessonFilm } from "./lesson/LessonFilm";
 import { useSkillFilm } from "./lesson/useSkillFilm";
 import { SkillLesson } from "./SkillLesson";
 import { useLessons } from "./lesson/lessonStore";
+import { useJustRight } from "./justDone";
 import { usePortalData, useSittingsSoon, useToday } from "./portalData";
 import { addDays } from "@/lib/dates/calendar-days";
 import { stillMissed } from "@/lib/portal/still-missed";
@@ -94,6 +95,7 @@ function useSkillFacts(name: string) {
   const today = useToday();
   // the student's past sittings follow the first screen (portalData.tsx)
   const soon = useSittingsSoon();
+  const right = useJustRight();
   if (!real)
     return {
       waiting: false,
@@ -115,7 +117,7 @@ function useSkillFacts(name: string) {
     last: (mine?.asked ?? []).filter((q) => q.skill === name).map((q) => (q.right ? 1 : 0)),
     lastWhen: mine ? daysAgo(real.student.days - mine.day) : "",
     due: work ? dueWord(work.from, today) : null,
-    ...reviewOf(stillMissed(sittings, name)),
+    ...reviewOf(stillMissed(sittings, name, right)),
     // not read is not none: the set itself is asked for again at the press
     ...(failed ? { toReview: null, reviewSays: "Didn't load" } : {}),
   };

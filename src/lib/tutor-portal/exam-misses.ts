@@ -8,8 +8,8 @@ import type { RealSitting } from "@/app/dashboard/student/_portal/mistakeLogData
 import { loadSkill72OfQuestions } from "@/lib/bank/skills72-read";
 import { examName } from "@/lib/exams/placement";
 import { servableOnly } from "@/lib/generator/gate";
-import { sampleOf } from "@/lib/portal/mistake-sample";
-import { fromBank, letterIndex } from "@/lib/portal/mistakes";
+import { letterIndex, sampleOf } from "@/lib/portal/mistake-sample";
+import { fromBank } from "@/lib/portal/mistakes";
 import type { QuizQuestionWithChoices } from "@/types/quiz";
 
 /** The last two exams are enough for a session. */
