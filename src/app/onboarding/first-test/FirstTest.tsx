@@ -47,8 +47,9 @@ export function FirstTest() {
     track("form_step", { form: "free_test", step: "first-test", kind: "view" });
     router.prefetch(examPath(PLACEMENT_FORM));
     if (!chosen) return;
-    // Back from the test lands on the choice here, and never opens the test again
-    window.history.replaceState(null, "", FIRST_TEST);
+    // Back from the test lands on the choice here, and never opens the test again. The entry keeps its own
+    // state: with null, the router saved the test's page under this address, and Back showed that instead.
+    window.history.replaceState(window.history.state, "", FIRST_TEST);
     pick(chosen);
     // on arrival only
     // eslint-disable-next-line react-hooks/exhaustive-deps
