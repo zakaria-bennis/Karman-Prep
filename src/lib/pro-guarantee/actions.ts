@@ -39,7 +39,7 @@ export async function actionSendProClaim(
 
 export async function actionDecideProClaim(
   input: unknown
-): Promise<{ ok: boolean; error?: string }> {
+): Promise<{ ok: boolean; error?: string; untold?: boolean }> {
   const parsed = decisionSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "Check the form: a refusal needs its reason." };
   const admin = await adminOrNull();

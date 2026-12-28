@@ -76,13 +76,20 @@ export const PRO_REQUIREMENTS = PRO_STEPS.map((s) => s.text);
 /** What a missed target gives. */
 export const PRO_REMEDY = `If the score doesn't go up as much as the planned guarantee, you get ${PRO_FREE} of Pro on us, to try again for the next SAT.`;
 
+/** What an approved claim brings, for the email that says so: "You get one free month of Pro on us, from
+ *  January 8, 2027." */
+export const saysMonths = (months: number, day: string) =>
+  `You get ${months === 1 ? "one free month" : `${months} free months`} of Pro on us, from ${sayDay(day)}.`;
+
 /** The claim's words for a student who started under the earlier rules, which they keep: the family chooses
  *  (offer.ts, PRO_GUARANTEE_EARLIER). */
 export const PRO_EARLIER_CLAIM = {
   owed: `Your score missed the target and every box is ticked. You started under our earlier rules, so you choose: your Pro payments for those ${G.windowDays} days back, or ${EARLIER.freeProMonths} more months of Pro free. Send your claim, and we will ask which one you want.`,
+  /** The email's sentence for a family that chose its payments back. */
+  back: `Your Pro payments for those ${G.windowDays} days go back to the way you paid.`,
   paid: {
     refund: `Approved. Your Pro payments for those ${G.windowDays} days go back to the way you paid.`,
-    "pro-months": `Approved. Your account has ${EARLIER.freeProMonths} more months of Pro on us, starting when the Pro you paid for ends. Good luck on the next SAT.`,
+    "pro-months": `Approved. Your account has ${EARLIER.freeProMonths} more months of Pro on us, after any Pro you already paid for. Good luck on the next SAT.`,
   } satisfies Record<Remedy, string>,
 } as const;
 
@@ -144,7 +151,7 @@ export const PRO_WORDS = {
     send: "Send claim",
     sending: "Sending",
     submitted: "Claim received. We check the score report and answer by email.",
-    paid: `Approved. Your account has ${PRO_FREE} of Pro on us, starting when the Pro you paid for ends. Good luck on the next SAT.`,
+    paid: `Approved. Your account has ${PRO_FREE} of Pro on us, after any Pro you already paid for. Good luck on the next SAT.`,
     refused: "Not approved: {reason}",
     errors: {
       signin: "Sign in again to send your claim.",

@@ -33,6 +33,7 @@ import {
   type Remedy,
   type Standing,
 } from "./rules";
+import { PRO_EARLIER_CLAIM, saysMonths } from "./words";
 
 /** The tables are newer than the generated types. */
 const db = () => createAdminClient() as unknown as SupabaseClient;
@@ -558,7 +559,8 @@ export async function adminClaims(): Promise<ClaimForAdmin[]> {
 }
 
 /**
- * An admin approves or refuses a waiting claim; the reason is recorded. Approving grants the free Pro
+ * An admin approves or refuses a waiting claim; the reason is recorded, and the student is told by email
+ * (`untold` when that did not go out). Approving grants the free Pro
  * here, from the day the Pro they already paid for ends (today, when none is running): a free month beside
  * paid time would be worth nothing. No money moves: a student who started under the earlier rules may have chosen their
  * payments back, which the admin refunds in Stripe by hand, so for them the choice must be said.
@@ -567,7 +569,7 @@ export async function decideClaim(
   d: Decision,
   adminClerkId: string,
   now: Date = new Date()
-): Promise<{ ok: boolean; error?: string }> {
+): Promise<{ ok: boolean; error?: string; untold?: boolean }> {
   const { data } = await db()
     .from("pro_guarantee_claims")
     .select("id, status, student_clerk_id, pro_guarantees ( start_day )")
@@ -627,9 +629,19 @@ export async function decideClaim(
       console.error("[pro-guarantee] free Pro not granted:", e instanceof Error ? e.message : e);
       return {
         ok: false,
-        error: "Approved, but the free Pro was not added. Add it by hand.",
+        error:
+          "Approved, but the free Pro was not added and no email went out. Add it by hand and write to them.",
       };
     }
   }
-  return { ok: true };
+  // loaded here, not with the portal, which reads this file on every load
+  const { tellClaimAnswer } = await import("./tell");
+  const told = await tellClaimAnswer(
+    claim.id,
+    claim.student_clerk_id,
+    d.decision === "refused"
+      ? { reason: d.reason }
+      : { gives: gives ? saysMonths(gives, centralDay(from)) : PRO_EARLIER_CLAIM.back }
+  );
+  return told ? { ok: true } : { ok: true, untold: true };
 }

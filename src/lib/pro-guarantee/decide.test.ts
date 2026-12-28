@@ -8,6 +8,7 @@ const m = vi.hoisted(() => ({
   updates: [] as Record<string, unknown>[],
   grants: [] as Record<string, unknown>[],
   plan: [] as { kind: string; planId: string; endsAt: string }[] | "down",
+  mail: [] as { to: string; text: string }[] | "down",
   admin: null as { clerkId: string } | null,
   userId: null as string | null,
   impersonating: false,
@@ -18,7 +19,7 @@ vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({
   createAdminClient: () => ({
-    from: () => {
+    from: (table: string) => {
       const q = {
         update: (v: Record<string, unknown>) => {
           m.updates.push(v);
@@ -26,7 +27,9 @@ vi.mock("@/lib/supabase/server", () => ({
         },
         select: () => q,
         eq: () => q,
-        maybeSingle: async () => ({ data: m.claim }),
+        maybeSingle: async () => ({
+          data: table === "users" ? { email: "maya@example.com", first_name: "Maya" } : m.claim,
+        }),
         then: (ok: (v: unknown) => unknown) => ok({ data: m.saved, error: null }),
       };
       return q;
@@ -40,6 +43,14 @@ vi.mock("@/lib/plans", () => ({
   },
   grantPlan: async (g: Record<string, unknown>) => void m.grants.push(g),
 }));
+vi.mock("@/lib/reserve/notify", () => ({ appUrl: () => "https://karman.test" }));
+vi.mock("@/lib/mail/send", () => ({
+  sendMail: async (to: string, mail: Mail) => {
+    if (m.mail === "down") throw new Error("down");
+    m.mail.push({ to, text: JSON.stringify(mail) });
+    return true;
+  },
+}));
 vi.mock("@/lib/student/daily-ten", () => ({ dailyTenDays: vi.fn() }));
 vi.mock("@/lib/auth/admin-guard", () => ({ adminOrNull: async () => m.admin }));
 vi.mock("@/lib/auth/dev-auth", () => ({ safeAuth: async () => ({ userId: m.userId }) }));
@@ -52,6 +63,7 @@ vi.mock("@/lib/supabase/queries/admin", () => ({
 
 import { actionDecideProClaim, actionSendProClaim } from "./actions";
 import * as store from "./store";
+import type { Mail } from "@/lib/mail/mail";
 
 const ID = "00000000-0000-4000-8000-0000000000c1";
 const waiting = {
@@ -72,6 +84,7 @@ beforeEach(() => {
     updates: [],
     grants: [],
     plan: [],
+    mail: [],
     admin: { clerkId: "user_admin" },
     userId: "user_student",
     impersonating: false,
@@ -151,6 +164,29 @@ describe("an admin decides a Pro claim", () => {
       reason: "The final report is not yours.",
     });
     expect(m.grants).toEqual([]);
+  });
+
+  it("emails the student the answer: what it brings, or the reason", async () => {
+    await store.decideClaim(PAID, "a", NOW);
+    await store.decideClaim(
+      { id: ID, decision: "refused", reason: "The report is not yours." },
+      "a",
+      NOW
+    );
+    const mail = m.mail as { to: string; text: string }[];
+    expect(mail.map((x) => x.to)).toEqual(["maya@example.com", "maya@example.com"]);
+    expect(mail[0].text).toContain("one free month of Pro on us, from December 19, 2026");
+    expect(mail[1].text).toContain("The report is not yours.");
+    // nothing goes out for a decision that was not saved
+    m.saved = [];
+    await store.decideClaim(PAID, "a", NOW);
+    expect(m.mail).toHaveLength(2);
+  });
+
+  it("keeps the decision when the email fails, and says so", async () => {
+    m.mail = "down";
+    expect(await store.decideClaim(PAID, "a", NOW)).toEqual({ ok: true, untold: true });
+    expect(m.grants).toHaveLength(1);
   });
 
   it("will not decide a claim twice, or one that is not there", async () => {

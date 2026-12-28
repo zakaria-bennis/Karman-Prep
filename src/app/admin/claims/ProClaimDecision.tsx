@@ -36,12 +36,15 @@ export default function ProClaimDecision({
         ...(reason.trim() ? { reason } : {}),
         ...(remedy ? { remedy } : {}),
       });
-      return r.ok ? { ok: true, message } : { ok: false, error: r.error ?? "That didn't save." };
+      const told = r.untold ? "The email did not go out: write to them." : "They were emailed.";
+      return r.ok
+        ? { ok: true, message: `${message} ${told}` }
+        : { ok: false, error: r.error ?? "That didn't save." };
     });
   return (
     <div className={ui.stack}>
       <label className={ui.field}>
-        <span>Reason (needed to refuse; the family sees it)</span>
+        <span>Reason (needed to refuse; it is emailed to the student)</span>
         <textarea
           className={ui.textarea}
           rows={2}
