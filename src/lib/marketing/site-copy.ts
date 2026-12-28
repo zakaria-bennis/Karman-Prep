@@ -621,7 +621,6 @@ contact link: Contact
 terms link: Terms of Service
 privacy link: Privacy Policy
 cookies link: Cookie Policy
-credits link: Picture credits
 refunds link: Refund Policy
 email: ${CONTACT.general}
 footer programs: Programs

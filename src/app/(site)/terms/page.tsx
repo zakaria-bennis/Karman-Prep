@@ -5,6 +5,7 @@
 import { PRO_TERMS } from "@/lib/pro-guarantee/words";
 import SitePage from "@/components/site/SitePage";
 import LegalFrame from "@/components/site/company/LegalFrame";
+import NeededCredits from "@/components/site/company/NeededCredits";
 import { litFonts } from "@/components/site/home/fonts";
 import { pageMeta } from "@/components/site/meta";
 import { ROUTES } from "@/components/site/routes";
@@ -170,6 +171,7 @@ export default function TermsPage() {
           <a href="/refunds">Refund Policy</a>
           <a href="/guarantee">Score Guarantee</a>
         </div>
+        <NeededCredits />
       </LegalFrame>
     </SitePage>
   );

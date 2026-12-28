@@ -32,6 +32,17 @@
   text-underline-offset: 4px;
   overflow-wrap: anywhere;
 }
+/* the names a licence asks for (NeededCredits.tsx): the last and smallest words on the Terms */
+.ks .legal .lg-credits {
+  margin-top: 28px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  opacity: 0.78;
+}
+.ks .legal .lg-credits a {
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+}
 @media (hover: hover) and (pointer: fine) {
   .ks .lg-intro a:hover,
   .ks .legal a:hover {

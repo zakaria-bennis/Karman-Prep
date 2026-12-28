@@ -165,16 +165,14 @@ const FOOTER: [string, [string, string][]][] = [
       [ROUTES.signIn, "sign in link"],
     ],
   ],
-  [
-    "footer legal",
-    [
-      [ROUTES.terms, "footer terms"],
-      [ROUTES.privacy, "footer privacy"],
-      [ROUTES.refunds, "footer refunds"],
-      [ROUTES.cookies, "footer cookies"],
-      [ROUTES.credits, "credits link"],
-    ],
-  ],
+];
+
+/** The rules, on one small line at the very bottom. */
+const LEGAL: [string, string][] = [
+  [ROUTES.terms, "footer terms"],
+  [ROUTES.privacy, "footer privacy"],
+  [ROUTES.refunds, "footer refunds"],
+  [ROUTES.cookies, "footer cookies"],
 ];
 
 /** "home" and "lit" are the filmed world (the home page and the pages rebuilt in its style); the others are
@@ -298,7 +296,7 @@ export default function SitePage({
       {noTheme ? null : <ThemeButton />}
       {bare ? null : (
         <footer className="ft">
-          <nav aria-label="Footer">
+          <nav className="ft-cols" aria-label="Footer">
             {FOOTER.map(([h, links], i) => (
               <div className="col rv" key={h} style={{ "--d": `${i * 0.12}s` } as CSSProperties}>
                 <p className="h">{SITE[h]}</p>
@@ -328,6 +326,13 @@ export default function SitePage({
                 {SITE.pause}
               </button>
             ) : null}
+            <nav className="ft-legal" aria-label={SITE["footer legal"]}>
+              {LEGAL.map(([href, t]) => (
+                <a key={t} href={href}>
+                  {SITE[t]}
+                </a>
+              ))}
+            </nav>
             <p className="ft-fine">{SITE["sat note"]}</p>
           </div>
         </footer>

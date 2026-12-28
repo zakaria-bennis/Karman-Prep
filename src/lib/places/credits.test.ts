@@ -1,5 +1,5 @@
-// A survey that asks to be named is named: whatever a place's own credit file says it needs, the Picture
-// credits page says too.
+// A survey that asks to be named is named: whatever a place's own credit file says it needs, the end of
+// the Terms page says too.
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { PLACE_CREDITS, SURVEYS } from "./credits";

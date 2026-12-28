@@ -103,7 +103,6 @@ const isPublicRoute = createRouteMatcher([
   "/terms",
   "/refunds",
   "/cookies",
-  "/credits",
   "/preview/home", // the next home page, hidden for the founder to judge (2026-12-04)
   // old marketing addresses, redirected in next.config.mjs
   "/free-diagnostic",
