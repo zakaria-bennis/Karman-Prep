@@ -44,12 +44,6 @@
 .reason {
   min-height: 3.1em;
 }
-/* the right arrow key, under the reason of the first line that needs it (leave-key.ts) */
-.note {
-  display: block;
-  margin-top: 4px;
-  font-weight: 600;
-}
 
 .calculator {
   /* the graph, the bar and one whole line that holds a fraction, with its value: when the words above are

@@ -20,7 +20,6 @@ import shell from "../quiz-shell.module.css";
 import styles from "./explain.module.css";
 import { followPage, outOfSight, watchHand, type Hand } from "./follow-page";
 import { keystrokes } from "./keystrokes";
-import { leaveNote } from "./leave-key";
 import { fitRow, keepRow, pressFit, pressPoint, scrollerOf } from "./press-fit";
 
 type Handle = Parameters<CalculatorLoaderProps["onHandle"]>[0];
@@ -261,16 +260,12 @@ export function CalculatorWalk({
   useEffect(() => {
     if (!handle || !at || at === lines.length) return;
     const last = lines[at - 1];
-    const read = Math.max(
-      shownFor(last, slideFrom(lines, at - 1).length),
-      readFor(`${last.why} ${leaveNote(lines, at - 1) ?? ""}`)
-    );
+    const read = Math.max(shownFor(last, slideFrom(lines, at - 1).length), readFor(last.why));
     const timer = window.setTimeout(() => setAt((n) => n + 1), read);
     return () => window.clearTimeout(timer);
   }, [handle, at, lines]);
 
   const why = at === 0 ? null : lines[at - 1].why;
-  const note = at === 0 ? null : leaveNote(lines, at - 1);
   return (
     <div className={styles.calculator} data-auto="">
       <div className={styles.reason} aria-live="polite">
@@ -283,7 +278,6 @@ export function CalculatorWalk({
             transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
           >
             {why ? (words?.(why) ?? <MathText text={why} />) : ""}
-            {note && <span className={styles.note}>{note}</span>}
           </motion.p>
         </AnimatePresence>
       </div>
