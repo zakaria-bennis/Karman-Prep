@@ -19,6 +19,10 @@
   --lens: rgb(255 255 255 / 0.24);
   --lens-edge: rgb(255 255 255 / 0.55);
   --lens-shade: 0 4px 12px -6px rgb(24 28 58 / 0.3);
+  /* the desktop rail's lens: a flat tint with a clean edge and no shadow, one look on the closed rail's
+     thin glass and the open rail's thick one (white glass could hardly be seen on the open rail by day) */
+  --rail-lens: rgb(29 26 34 / 0.1);
+  --rail-edge: rgb(29 26 34 / 0.1);
   --hover: rgb(255 255 255 / 0.13);
   --halo: rgb(255 250 240 / 0.85);
   --on-ink: #fffdf8;
@@ -49,6 +53,8 @@
   --lens: rgb(255 255 255 / 0.11);
   --lens-edge: rgb(255 255 255 / 0.24);
   --lens-shade: 0 4px 12px -6px rgb(0 0 0 / 0.5);
+  --rail-lens: rgb(255 250 240 / 0.15);
+  --rail-edge: rgb(255 250 240 / 0.16);
   --hover: rgb(255 255 255 / 0.06);
   --halo: rgb(8 10 24 / 0.8);
   --on-ink: #171a2a;
@@ -126,8 +132,7 @@
   animation: settle var(--t-enter, 0.22s) var(--out) both;
 }
 
-.who,
-.under {
+.who {
   display: none;
 }
 
@@ -156,6 +161,15 @@
 
 .lens[data-off] {
   opacity: 0;
+}
+
+/* on the desktop rail (StudentNav.tsx) it slides straight up or down to the pressed item: one move, quick,
+   that stops where it lands */
+.lens[data-glide] {
+  will-change: transform;
+  transition:
+    transform 0.25s cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 0.2s var(--out);
 }
 
 .item {
@@ -920,6 +934,9 @@
     overflow: hidden;
     --glass: rgb(255 251 244 / 0.54);
     --frost: blur(calc(22px * var(--frost-k))) saturate(1.7) brightness(1.06);
+    --lens: var(--rail-lens);
+    --lens-edge: var(--rail-edge);
+    --lens-shade: 0 0 #0000;
   }
 
   /* rows and profile are all one --cell tall, so the top and the bottom of the rail match */
@@ -934,16 +951,6 @@
 
   .items li[data-item] {
     position: static;
-  }
-
-  .under {
-    display: block;
-    position: absolute;
-    inset: 0 0 auto 0;
-    height: var(--cell);
-    border-radius: var(--r-lens);
-    background: var(--hover);
-    pointer-events: none;
   }
 
   .item,
@@ -978,12 +985,6 @@
 
   .who[aria-expanded="true"] {
     background: var(--hover);
-  }
-
-  @media (pointer: fine) {
-    .who:hover {
-      background: var(--hover);
-    }
   }
 
   .face {
@@ -1047,6 +1048,11 @@
     transform: none;
     transition-duration: 0.32s;
     transition-delay: 0.05s;
+  }
+
+  /* pointed at, an item lights its name (its icon moves too); the square stays the current page's own */
+  .nav[data-open] :is(.item:not([aria-current="page"]), .who):not(:hover, :focus-visible) > .word {
+    opacity: 0.78;
   }
 
   /* Closed, the rail is two pieces of glass with the scenery between them, unblurred: a pill that hugs
@@ -1196,6 +1202,7 @@
     --glass: rgb(251 246 238 / 0.97);
     --glass-edge: var(--ink);
     --lens-edge: var(--ink);
+    --rail-edge: var(--ink);
   }
 
   .shell[data-mode="dark"] {
@@ -1217,6 +1224,7 @@
 
   .forth,
   .forth svg,
+  .lens[data-glide],
   .row {
     transition: none;
   }

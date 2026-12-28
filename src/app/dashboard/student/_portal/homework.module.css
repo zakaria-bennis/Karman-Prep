@@ -586,13 +586,17 @@
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 2px 10px;
-  min-width: 150px;
+  /* the day and its date stand in the middle, as far from one arrow as from the other. The room is the
+     longest day's ("Wednesday Sep 30"), so the arrows stay under the pointer from day to day */
+  justify-content: center;
+  gap: 2px 8px;
+  min-width: 190px;
   padding: 0 6px;
+  white-space: nowrap;
 }
 
 .main h2 small {
-  font-size: 13px;
+  font-size: 16px;
   font-weight: 500;
   opacity: 0.8;
 }
