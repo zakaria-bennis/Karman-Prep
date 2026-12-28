@@ -52,9 +52,10 @@ export default async function make(stage) {
   const sh = stage.shared,
     fleet = voyage();
   sh.uSpan.value.set(0.1, 3.2);
-  const land = new Float32Array(shore.land.a.length);
-  land.set(shore.land.a);
-  const shoreMap = new THREE.DataTexture(land, shore.land.dims[1], shore.land.dims[0], THREE.RedFormat, THREE.FloatType);
+  /* half floats: an iPhone cannot smooth between full ones */
+  const land = Uint16Array.from(shore.land.a, THREE.DataUtils.toHalfFloat);
+  const shoreMap = new THREE.DataTexture(land, shore.land.dims[1], shore.land.dims[0], THREE.RedFormat, THREE.HalfFloatType);
+  shoreMap.unpackAlignment = 2;
   stage.keep(shoreMap);
   shoreMap.minFilter = shoreMap.magFilter = THREE.LinearFilter;
   shoreMap.needsUpdate = true;

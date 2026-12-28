@@ -195,12 +195,13 @@ export default function Gallery({ words, names }: { words: Words; names: string[
       );
       says.forEach((s, i) => s.style.setProperty("--need", `${needs[i].toFixed(0)}px`));
       const need = Math.max(...needs);
-      const tall = pins[0].offsetHeight;
+      /* Safari can call a page it has just opened taller than what shows of it */
+      const tall = Math.min(pins[0].offsetHeight, innerHeight);
       const wide = c.clientWidth / c.clientHeight;
       let fits = need <= tall - 2 * RAIL;
       if (stacked(wide)) {
         const low = Math.min(0.6 * tall, tall - RAIL - need);
-        fits = low - BAR >= 140;
+        fits = low - BAR >= 120;
         el.style.setProperty("--split", `${low.toFixed(0)}px`);
         room.current = [BAR / c.clientHeight, (low - 14) / c.clientHeight];
       }
@@ -212,7 +213,10 @@ export default function Gallery({ words, names }: { words: Words; names: string[
       return false;
     };
     if (!fit()) return letGo();
-    void document.fonts.ready.then(() => c.isConnected && fit());
+    /* again when the font arrives, or a phone's browser changes the height of its screen */
+    const sized = new ResizeObserver(() => c.isConnected && fit());
+    [...pins, ...el.querySelectorAll("li .gl-say > *")].forEach((e) => sized.observe(e));
+    addEventListener("resize", fit);
     const speak = (p: number) => {
       pins.forEach((pin, k) => {
         const on = spoken(k, p);
@@ -340,7 +344,6 @@ export default function Gallery({ words, names }: { words: Words; names: string[
       above = null;
       walk.settle();
     };
-    addEventListener("resize", fit);
     document.addEventListener("click", onLink);
     addEventListener("pagehide", onHide);
     addEventListener("scroll", rest, { passive: true });
@@ -365,6 +368,7 @@ export default function Gallery({ words, names }: { words: Words; names: string[
       rise.current = null;
       cancelAnimationFrame(glide);
       clearTimeout(idle);
+      sized.disconnect();
       removeEventListener("resize", fit);
       document.removeEventListener("click", onLink);
       removeEventListener("pagehide", onHide);
