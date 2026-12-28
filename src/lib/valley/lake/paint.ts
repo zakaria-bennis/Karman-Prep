@@ -7,8 +7,8 @@ import { LEVEL, landFrag } from "../shader";
 
 const L = `(${LEVEL})`;
 
-/** How strongly the letters shine: 1 is a paper lantern, less is softer. */
-export const SHINE = 1;
+/** How strongly the letters shine, 0 to 1 (founder, 2026-12-28: the softer of two). */
+export const SHINE = 0.55;
 
 /** Most touches on the water at once. */
 export const TOUCHES = 14;

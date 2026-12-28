@@ -318,10 +318,10 @@ export default function SitePage({
               <filter id="ft-lit" colorInterpolationFilters="sRGB">
                 <feMorphology in="SourceAlpha" operator="erode" radius="7" />
                 <feGaussianBlur stdDeviation="3.6" result="heart" />
-                <feFlood floodColor="#ffe9a4" />
+                <feFlood floodColor="#ffe9a4" floodOpacity="0.55" />
                 <feComposite in2="heart" operator="in" result="light" />
                 <feGaussianBlur in="SourceAlpha" stdDeviation="4" result="near" />
-                <feFlood floodColor="#ffb04a" floodOpacity="0.6" />
+                <feFlood floodColor="#ffb04a" floodOpacity="0.33" />
                 <feComposite in2="near" operator="in" result="edge" />
                 <feMerge>
                   <feMergeNode in="edge" />
