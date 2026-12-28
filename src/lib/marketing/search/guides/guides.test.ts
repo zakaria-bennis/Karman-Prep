@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { GUIDE_PAGES } from "@/components/site/routes";
 import { countryAt } from "../countries";
 import { CHANCES, rateOf } from "./chances";
-import { keepTogether, numbersLeftToRight, type Lang } from "../countries/languages";
+import { keepTogether, numbersLeftToRight, type GuideLang } from "../countries/languages";
 import { GUIDES, guideAt, guidePath, TRANSLATED } from "./index";
 import type { GuideWords } from "./types";
 
@@ -20,7 +20,7 @@ const lines = (g: GuideWords): string[] =>
   );
 
 /** "These numbers come from the universities' own yearly reports", in each language. */
-const REPORTS: Record<Lang, RegExp> = {
+const REPORTS: Record<GuideLang, RegExp> = {
   en: /universities' own yearly reports/,
   fr: /rapports annuels des universités elles-mêmes/,
   bn: /বিশ্ববিদ্যালয়গুলোর নিজেদের বার্ষিক প্রতিবেদন/,

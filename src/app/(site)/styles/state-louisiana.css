@@ -1,0 +1,414 @@
+/* Louisiana's page (components/site/states/Louisiana.tsx): the marsh's own colors, a flight of five steps with
+   the visitor's flag on one of them, a row of semesters, and what two universities add. What all the state pages
+   share is in state.css and state-pays.css. */
+
+.ks .st-louisiana .sp {
+  --sp-soft: #47503f;
+  --sp-pane: rgb(254 251 244 / 0.9);
+  --st-sea: rgb(46 122 96 / 0.16);
+  --st-edge: #1f6b55;
+  --st-next: #1f6b55;
+  --la-tread: #b9a274;
+  --la-step: rgb(185 162 116 / 0.13);
+  --la-off: #b4543a;
+}
+.ks[data-mode="dark"] .st-louisiana .sp {
+  --sp-soft: #c9d3cf;
+  --sp-pane: rgb(10 20 40 / 0.84);
+  --st-sea: rgb(120 214 178 / 0.2);
+  --st-edge: #9fe3c6;
+  --st-next: #9fe3c6;
+  --la-tread: #8c7b58;
+  --la-step: rgb(200 180 135 / 0.1);
+  --la-off: #ff9c80;
+}
+.ks:has(.st-louisiana):not([data-above]) {
+  --wash: #f0e3cf;
+}
+.ks .st-louisiana {
+  --haze: #f6ecdc;
+}
+.ks[data-mode="dark"] .st-louisiana {
+  --haze: #0b1530;
+}
+.ks[data-mode="dark"]:has(.st-louisiana):not([data-above]) {
+  --wash: #0b1530;
+}
+
+/* the heading that stands alone over the lit end of the pier gets the same soft ground as the others */
+.ks .st-louisiana #st-rules {
+  position: relative;
+}
+.ks .st-louisiana #st-rules::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -18px -30px;
+  border-radius: 60px;
+  background: color-mix(in srgb, var(--haze) 90%, transparent);
+  filter: blur(22px);
+}
+
+/* the date the page opens with */
+.ks .la-clock {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 30em;
+  padding: 9px 16px 9px 12px;
+  border-radius: 14px;
+  background: var(--sp-pane);
+  font-size: 16.5px;
+  font-weight: 650;
+  line-height: 1.35;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+/* a calendar leaf */
+.ks .la-clock::before {
+  content: "";
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border: 2.5px solid var(--st-edge);
+  border-top-width: 6px;
+  border-radius: 5px;
+}
+
+/* ---- the steps ---- */
+.ks .la-tops .st-gets {
+  grid-area: 1 / 2 / span 2;
+}
+.ks .la-tops .st-total b {
+  margin-inline-start: 4px;
+}
+.ks .la-seniors {
+  padding-inline-start: 14px;
+  border-inline-start: 3px solid var(--st-edge);
+  font-size: 16px;
+  font-weight: 550;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.ks .la-note {
+  padding: 0 32px 28px;
+  color: var(--sp-soft);
+  font-size: 15px;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+.ks .la-tops .la-note {
+  align-self: end;
+}
+.ks .la-stairs {
+  --unit: 8.5cqw;
+  container-type: inline-size;
+  /* room over the top step for the flag */
+  margin: 42px 0 16px;
+}
+.ks .la-stairs ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ks .la-stairs li {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 12px;
+  align-items: baseline;
+  margin-inline-start: calc(var(--up) * var(--unit));
+  padding: 9px 14px 11px;
+  border-top: 3px solid var(--la-tread);
+  border-inline-start: 3px solid var(--la-tread);
+  background: var(--la-step);
+  color: var(--sp-soft);
+}
+.ks .st .la-stairs li > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  color: inherit;
+  font-size: 18px;
+  font-weight: 750;
+}
+.ks .la-stairs li > b {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+}
+.ks .la-stairs li > b small {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.ks .la-stairs li > :is(span, em) {
+  grid-column: 1 / -1;
+  font-size: 15px;
+  font-weight: 550;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+.ks .la-stairs li > em {
+  margin-top: 3px;
+  font-style: normal;
+  font-weight: 700;
+}
+/* the steps already climbed, and the one the visitor stands on */
+.ks .la-stairs li[data-under] {
+  background: color-mix(in srgb, var(--st-sea) 45%, var(--la-step));
+}
+.ks .la-stairs li[data-there] {
+  border-color: var(--st-edge);
+  background: var(--st-sea);
+  color: var(--ink);
+}
+.ks .la-stairs li[data-there] + li {
+  border-top-color: var(--st-edge);
+}
+/* the next one, in outline */
+.ks .la-stairs li[data-next] {
+  border-style: dashed;
+  border-color: var(--st-next);
+  background: color-mix(in srgb, var(--st-next) 7%, transparent);
+}
+.ks .la-stairs li[data-next] > em {
+  color: var(--st-edge);
+}
+.ks .la-ground {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 0 14px 0 calc(var(--unit) + 14px);
+  border-top: 3px solid var(--la-tread);
+  color: var(--sp-soft);
+  font-size: 15px;
+  font-weight: 650;
+}
+.ks .la-ground[data-there] {
+  border-top-color: var(--st-edge);
+  color: var(--ink);
+}
+/* the visitor's flag, standing on the open end of a step */
+.ks .la-flag {
+  position: absolute;
+  inset: auto auto 100% 0;
+  display: grid;
+  justify-items: center;
+  width: var(--unit);
+  margin-inline-start: -3px;
+  padding-bottom: 3px;
+  font-style: normal;
+}
+.ks .la-flag b {
+  padding: 4px 6px;
+  border-radius: 7px;
+  background: var(--st-edge);
+  color: var(--sp-pane);
+  font-size: 12.5px;
+  font-weight: 800;
+  line-height: 1;
+}
+.ks[data-mode="dark"] .la-flag b {
+  color: #0b1530;
+}
+.ks .la-flag::after {
+  content: "";
+  width: 3px;
+  height: 11px;
+  background: var(--st-edge);
+}
+
+/* the semesters, one box each */
+.ks .la-when {
+  display: grid;
+  gap: 14px;
+}
+.ks .la-terms {
+  font-size: 17px;
+  font-weight: 550;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.ks .la-terms > span {
+  display: flex;
+  gap: 5px;
+  margin-bottom: 8px;
+}
+.ks .la-terms i {
+  position: relative;
+  flex: 0 1 30px;
+  height: 16px;
+  border-radius: 4px;
+  background: var(--st-edge);
+}
+.ks .la-terms i[data-off] {
+  border: 2px dashed var(--la-off);
+  background: none;
+}
+.ks .la-terms[data-late] b {
+  color: var(--la-off);
+}
+.ks .la-terms b {
+  font-weight: 800;
+}
+.ks .st .la-unsure {
+  margin-top: 8px;
+  padding-inline-start: 14px;
+  border-inline-start: 3px solid var(--la-off);
+  font-size: 15.5px;
+}
+.ks .st .la-tops .st-gets > p + p {
+  margin-top: 6px;
+}
+.ks .st .la-tops .spa-row {
+  margin-top: 12px;
+}
+
+/* ---- what two universities add ---- */
+.ks .la-adds {
+  width: 100%;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.ks .la-adds .st-you {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 22px 40px;
+  padding-bottom: 20px;
+}
+.ks .la-adds input:focus-visible {
+  outline: 2.5px solid var(--ink);
+  outline-offset: 2px;
+}
+.ks .la-adds .st-you .st-class label {
+  flex: 0 1 auto;
+}
+.ks .la-adds ul {
+  margin: 0 32px;
+  padding: 0;
+  list-style: none;
+}
+.ks .la-adds li {
+  display: grid;
+  grid-template-columns: 9.5em 11.5em minmax(0, 1fr);
+  gap: 2px 24px;
+  align-items: baseline;
+  padding: 14px 0 16px;
+  border-top: 1px solid var(--sp-line);
+  color: var(--sp-soft);
+}
+.ks .st .la-adds li > a {
+  display: inline-flex;
+  align-items: center;
+  grid-row: 1 / span 2;
+  align-self: center;
+  min-height: 44px;
+  font-size: 18px;
+  font-weight: 750;
+}
+.ks .la-adds li > b {
+  grid-row: 1 / span 2;
+  align-self: center;
+  font-size: 27px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+}
+.ks .la-adds li > b small {
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: 0;
+}
+.ks .la-adds li > span {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.ks .la-adds li > em {
+  grid-column: 3;
+  font-size: 15.5px;
+  font-style: normal;
+  font-weight: 550;
+  line-height: 1.4;
+}
+.ks .la-adds li[data-there] {
+  color: var(--ink);
+}
+.ks .la-adds li[data-there] > b {
+  color: var(--st-edge);
+}
+.ks .la-adds .la-note {
+  padding: 16px 32px 8px;
+  border-top: 1px solid var(--sp-line);
+  margin-top: 0;
+}
+.ks .st .la-adds .spa-row {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 44px;
+  margin: 0 32px 14px;
+  font-size: 16px;
+  font-weight: 750;
+}
+.ks .la-adds .spa-row svg {
+  width: 17px;
+  height: 17px;
+}
+
+@media (max-width: 900px) {
+  .ks .la-tops .st-gets {
+    grid-area: auto;
+  }
+  .ks .la-adds li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .ks .st .la-adds li > a,
+  .ks .la-adds li > b {
+    grid-row: 1;
+  }
+  .ks .la-adds li > :is(span, em) {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 640px) {
+  .ks .la-clock {
+    font-size: 15.5px;
+  }
+  .ks .la-note,
+  .ks .la-adds .la-note {
+    padding-inline: 20px;
+  }
+  .ks .la-tops .la-note {
+    padding-bottom: 22px;
+  }
+  .ks .la-stairs {
+    --unit: 9cqw;
+  }
+  /* a narrow step: its name over its score */
+  .ks .la-stairs li {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 7px 10px 10px;
+  }
+  .ks .la-stairs li > b {
+    font-size: 20px;
+  }
+  .ks .la-stairs li > :is(span, em) {
+    font-size: 14.5px;
+  }
+  .ks .la-ground {
+    padding-inline-start: calc(var(--unit) + 10px);
+  }
+  .ks .la-adds .st-you {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ks .la-adds ul {
+    margin: 0 20px;
+  }
+  .ks .la-adds li > b {
+    font-size: 24px;
+  }
+  .ks .st .la-adds .spa-row {
+    margin: 0 20px 12px;
+  }
+}

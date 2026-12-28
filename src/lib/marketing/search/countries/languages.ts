@@ -1,7 +1,13 @@
 // The languages the country pages and the guides are written in: English, and for each country but Kenya the one
 // its students study in (founder, 2026-12-25). Every page opens in English, with a switch at its top.
-export type Lang = "en" | "fr" | "bn" | "ur" | "hi" | "ar";
+export type Lang = "en" | "fr" | "bn" | "ur" | "hi" | "ar" | "it" | "vi" | "tr" | "zh" | "ko";
 export type OtherLang = Exclude<Lang, "en">;
+/** Italy, Vietnam, Turkey, China and South Korea have a page and no admissions guide, so nothing of a guide is
+ *  written in Italian, Vietnamese, Turkish, Chinese or Korean. When one is, take its language out of here and the
+ *  compiler names every table to fill in. */
+export type GuideLang = Exclude<Lang, "it" | "vi" | "tr" | "zh" | "ko">;
+export const isGuideLang = (lang: Lang): lang is GuideLang =>
+  lang !== "it" && lang !== "vi" && lang !== "tr" && lang !== "zh" && lang !== "ko";
 
 type Language = {
   /** Its own name for itself, on the switch. */
@@ -13,8 +19,14 @@ type Language = {
   locale: string;
   /** Written from right to left. */
   rtl?: true;
-  /** A morning hour on a clock. Every College Board deadline ends in the morning in these countries. */
+  /** A morning hour on a clock. Every College Board deadline ends in the morning in these countries, but in
+   *  China, where it ends just after noon and the clock runs to 24. */
   morning: (time: string) => string;
+  /** What stands between a day and its hour, where it isn't a comma and a space (Chinese, Korean). */
+  dayThen?: string;
+  /** An hour after noon, where the language does not write a clock to 24. In Korea every College Board deadline
+   *  ends in the early afternoon. */
+  afternoon?: (time: string) => string;
 };
 
 export const LANGUAGES: Record<Lang, Language> = {
@@ -61,6 +73,48 @@ export const LANGUAGES: Record<Lang, Language> = {
     locale: "ar-EG-u-nu-latn",
     rtl: true,
     morning: (t) => `${t} صباحًا`,
+  },
+  it: {
+    name: "Italiano",
+    english: "Italian",
+    label: "Lingua",
+    locale: "it-IT",
+    morning: (t) => `ore ${t}`,
+  },
+  vi: {
+    name: "Tiếng Việt",
+    english: "Vietnamese",
+    label: "Ngôn ngữ",
+    locale: "vi-VN",
+    morning: (t) => `${t} sáng`,
+  },
+  tr: {
+    name: "Türkçe",
+    english: "Turkish",
+    label: "Dil",
+    locale: "tr-TR",
+    // "saat 07.59": two digits and a point, as Turkish writes a clock
+    morning: (t) => `saat ${t.padStart(5, "0").replace(":", ".")}`,
+  },
+  // Simplified Chinese, as the mainland writes it. Hong Kong and Macau read traditional characters: that would
+  // be another page (docs/search/china.md).
+  zh: {
+    name: "简体中文",
+    english: "Chinese",
+    label: "语言",
+    locale: "zh-CN",
+    morning: (t) => `上午 ${t}`,
+    dayThen: " ",
+  },
+  ko: {
+    name: "한국어",
+    english: "Korean",
+    label: "언어",
+    locale: "ko-KR",
+    // "2월 20일 오후 1:59": no comma between the day and the hour
+    morning: (t) => `오전 ${t}`,
+    afternoon: (t) => `오후 ${t}`,
+    dayThen: " ",
   },
 };
 

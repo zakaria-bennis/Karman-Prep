@@ -15,7 +15,7 @@ import * as statesModule from "../../src/lib/marketing/search/states";
 const whole = <T extends object>(m: T): T => ("default" in m ? (m.default as T) : m);
 const { logoSvg, LOGO_TONES } = whole(brandModule);
 const { countryCard, guideCard, stateCard, shareFile } = whole(shareModule);
-const { COUNTRIES } = whole(countriesModule);
+const { BUILT_COUNTRIES } = whole(countriesModule);
 const { LANGUAGES } = whole(languagesModule);
 const { BUILT_STATES } = whole(statesModule);
 type Lang = keyof typeof LANGUAGES;
@@ -38,7 +38,15 @@ const LETTERS: Partial<Record<Lang, string>> = {
   hi: '"Kohinoor Devanagari"',
   ar: "system-ui",
   ur: '"Noto Nastaliq Urdu"',
+  zh: '"PingFang SC","Noto Sans SC","Microsoft YaHei"',
+  // drawn on Linux in Pretendard; on a Mac it comes out in Apple SD Gothic Neo
+  ko: '"Apple SD Gothic Neo",Pretendard,"Noto Sans KR","Malgun Gothic"',
 };
+/** Vietnamese is written in our alphabet with marks our faces lack: set in ours, a word would come out in two
+ *  faces, so its whole picture is in the system's (search.css does the same on the page). Turkish is the same:
+ *  ğ, ş, ı and İ are not in the part of our faces the site carries. */
+const SYSTEM = 'Inter,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial';
+const WHOLE: Partial<Record<Lang, string>> = { vi: SYSTEM, tr: SYSTEM };
 const CSS = `
 ${font("Young", "young-serif-latin-400-normal.woff2")}
 ${font("Hanken", "hanken-grotesk-latin-wght-normal.woff2")}
@@ -52,6 +60,7 @@ body{width:1200px;height:630px;overflow:hidden;position:relative;color:#1d1a22;b
 h1{font-weight:400;margin-top:34px;letter-spacing:-.02em;line-height:1.05;text-wrap:balance}
 .other h1{font-weight:700;letter-spacing:0;line-height:1.3}
 .ur h1{line-height:1.9;margin-top:40px}
+.ko{word-break:keep-all}
 .note{margin-top:auto;font-weight:600;line-height:1.32;text-wrap:balance}
 .other .note{line-height:1.5}
 .ur .note{line-height:2}
@@ -74,8 +83,13 @@ h1{font-weight:400;margin-top:34px;letter-spacing:-.02em;line-height:1.05;text-w
 const escape = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
 /** A state's picture stands in its own scene, a country's in the valley. */
 function html(kind: Kind, lang: Lang, card: Card, land = "valley/still-day.webp"): string {
-  const letters = LETTERS[lang];
-  const words = letters ? `Hanken,${letters},sans-serif` : "Hanken,sans-serif";
+  const own = WHOLE[lang];
+  const letters = own ?? LETTERS[lang];
+  const words = own
+    ? `${own},sans-serif`
+    : letters
+      ? `Hanken,${letters},sans-serif`
+      : "Hanken,sans-serif";
   const heading = letters ? words : "Young,serif";
   return `<style>${CSS}body{font-family:${words}}h1{font-family:${heading}}</style>
 <body class="${kind} ${lang} ${letters ? "other" : ""}" lang="${lang}" dir="${LANGUAGES[lang].rtl ? "rtl" : "ltr"}">
@@ -134,7 +148,7 @@ async function draw(kind: Kind, slug: string, lang: Lang, card: Card, land?: str
   drawn.add(name);
   console.log(name);
 }
-for (const { slug } of COUNTRIES)
+for (const { slug } of BUILT_COUNTRIES)
   for (const lang of Object.keys(LANGUAGES) as Lang[])
     for (const kind of ["country", "guide"] as const) {
       const card = (kind === "guide" ? guideCard : countryCard)(slug, lang);

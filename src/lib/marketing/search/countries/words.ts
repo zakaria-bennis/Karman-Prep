@@ -5,7 +5,12 @@ import { FEE_ABROAD, FEES_ABROAD } from "../sat-tests";
 import { AR } from "./words.ar";
 import { BN } from "./words.bn";
 import { HI } from "./words.hi";
+import { IT } from "./words.it";
+import { TR } from "./words.tr";
+import { KO } from "./words.ko";
 import { UR } from "./words.ur";
+import { VI } from "./words.vi";
+import { ZH } from "./words.zh";
 import { finished, type Lang } from "./languages";
 
 const dollars = (n: number) => `${n.toLocaleString("fr-FR").replace(/\s/g, "\u00a0")}\u00a0$`;
@@ -234,7 +239,19 @@ const FR: typeof EN = {
   find: "Chercher un centre d'examen",
 };
 
-const WRITTEN: Record<Lang, typeof EN> = { en: EN, fr: FR, bn: BN, ur: UR, hi: HI, ar: AR };
+const WRITTEN: Record<Lang, typeof EN> = {
+  en: EN,
+  fr: FR,
+  bn: BN,
+  ur: UR,
+  hi: HI,
+  ar: AR,
+  it: IT,
+  vi: VI,
+  tr: TR,
+  zh: ZH,
+  ko: KO,
+};
 export const WORDS = Object.fromEntries(
   Object.entries(WRITTEN).map(([lang, words]) => [lang, finished(lang as Lang, words)])
 ) as typeof WRITTEN;

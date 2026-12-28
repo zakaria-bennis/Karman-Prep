@@ -5,9 +5,14 @@ import { describe, expect, it } from "vitest";
 import { HELD_PAGES, SITE_PAGES, STATE_PAGES } from "@/components/site/routes";
 import { llmsText } from "@/lib/marketing/llms";
 import { PUBLIC_SITEMAP_PATHS } from "@/lib/marketing/public-pages";
+import { ALABAMA_PAGE } from "./alabama";
 import { FLORIDA, FLORIDA_PAGE } from "./florida";
 import { GEORGIA_PAGE } from "./georgia";
+import { KENTUCKY_PAGE } from "./kentucky";
+import { LOUISIANA_PAGE } from "./louisiana";
 import { CAROLINA_PAGE } from "./south-carolina";
+import { TENNESSEE_PAGE } from "./tennessee";
+import { TEXAS_PAGE } from "./texas";
 import { WEST_VIRGINIA_PAGE } from "./west-virginia";
 import { BUILT_STATES, STATES, statePath } from "./index";
 import { reach, says, standing } from "./measure";
@@ -25,7 +30,8 @@ it("every state is listed, and has its scene's still pictures", () => {
 });
 
 it("a page that waits for a yes is on no list, and its address is not found", () => {
-  for (const at of HELD_PAGES) {
+  // a country that waits is checked in countries/countries.test.ts: its page is drawn from the address
+  for (const at of HELD_PAGES.filter((page) => page.startsWith("/sat-scores/"))) {
     expect(SITE_PAGES as readonly string[]).not.toContain(at);
     expect(PUBLIC_SITEMAP_PATHS as readonly string[]).not.toContain(at);
     expect(llmsText(new Date("2026-12-25"))).not.toContain(at);
@@ -37,10 +43,13 @@ it("a page that waits for a yes is on no list, and its address is not found", ()
 it.each(BUILT_STATES)("$facts.name: every source is an official page", ({ facts }) => {
   expect(facts.sources.length).toBeGreaterThan(0);
   // the ones that end otherwise are the states' own: Florida's student aid office, West Virginia's Higher
-  // Education Policy Commission, which runs cfwv.com, and Georgia's Student Finance Commission
+  // Education Policy Commission, which runs cfwv.com, Georgia's Student Finance Commission, Tennessee's
+  // Student Assistance Corporation, whose College for TN site holds the HOPE rules, Kentucky's Higher
+  // Education Assistance Authority (kheaa.com), the Kentucky Department of Education's own bulletins, and
+  // Alabama's Department of Education, at alabamaachieves.org
   for (const [, url] of facts.sources)
     expect(url).toMatch(
-      /^https:\/\/([^/]+\.)?(gov|edu|floridastudentfinancialaidsg\.org|cfwv\.com|gafutures\.org|gsfc\.org)\//
+      /^https:\/\/(([^/]+\.)?(gov|edu|floridastudentfinancialaidsg\.org|cfwv\.com|gafutures\.org|gsfc\.org|collegefortn\.org|kheaa\.com|alabamaachieves\.org)\/|content\.govdelivery\.com\/accounts\/KYDE\/)/
     );
 });
 
@@ -86,7 +95,17 @@ describe("Florida", () => {
 
 it("a page's words are only words: the server cannot hand a function to the visitor's browser", () => {
   // one that tried stopped the whole site from building (2026-12-25)
-  for (const words of [FLORIDA_PAGE, CAROLINA_PAGE, WEST_VIRGINIA_PAGE, GEORGIA_PAGE])
+  for (const words of [
+    FLORIDA_PAGE,
+    CAROLINA_PAGE,
+    WEST_VIRGINIA_PAGE,
+    GEORGIA_PAGE,
+    TEXAS_PAGE,
+    TENNESSEE_PAGE,
+    LOUISIANA_PAGE,
+    KENTUCKY_PAGE,
+    ALABAMA_PAGE,
+  ])
     expect(JSON.parse(JSON.stringify(words))).toEqual(words);
 });
 
