@@ -5,6 +5,8 @@ import "server-only";
  * free-until date, so nothing is charged before then. Returning from Checkout, the session is
  * read back from Stripe and recorded on the school. Later changes go through Stripe's portal.
  */
+import type Stripe from "stripe";
+import { LIVE_SUBSCRIPTION_STATUSES } from "@/lib/billing/subscription-pick";
 import { stripe } from "@/lib/integrations/stripe/client";
 import {
   appUrl,
@@ -39,9 +41,18 @@ async function schoolCustomer(ctx: SchoolContext): Promise<string> {
   return id;
 }
 
-/** A Stripe Checkout link that sets up the yearly renewal. */
-export async function renewalCheckoutUrl(ctx: SchoolContext): Promise<string> {
+/** A Stripe Checkout link that sets up the yearly renewal; null when the school has one running, so it
+ *  is never billed twice. Asked of Stripe, which knows one just paid for before our record does. */
+export async function renewalCheckoutUrl(ctx: SchoolContext): Promise<string | null> {
   const customer = await schoolCustomer(ctx);
+  const { data: running } = await stripe.subscriptions.list({ customer, limit: 100 });
+  if (
+    running.some(
+      (sub) =>
+        sub.metadata?.school_id === ctx.school.id && LIVE_SUBSCRIPTION_STATUSES.has(sub.status)
+    )
+  )
+    return null;
   const students = Math.max(1, await schoolStudentCount(ctx.school.id));
   const trialEnd = trialEndFor(ctx.school.freeUntil);
   const session = await stripe.checkout.sessions.create({
@@ -70,22 +81,24 @@ export async function renewalCheckoutUrl(ctx: SchoolContext): Promise<string> {
   return session.url;
 }
 
-/** Records a finished renewal checkout. Returns false if the session is not this school's. */
+/** Records a finished renewal checkout. Returns false if the session is not this school's, or if the
+ *  renewal it made has ended since (an old address opened again after it was canceled). */
 export async function recordRenewal(
   ctx: SchoolContext,
   checkoutSessionId: string
 ): Promise<boolean> {
-  const session = await stripe.checkout.sessions.retrieve(checkoutSessionId);
+  const session = await stripe.checkout.sessions.retrieve(checkoutSessionId, {
+    expand: ["subscription"],
+  });
   if (session.metadata?.school_id !== ctx.school.id || session.status !== "complete") return false;
-  const subscriptionId =
-    typeof session.subscription === "string"
-      ? session.subscription
-      : (session.subscription?.id ?? null);
+  const sub = session.subscription as Stripe.Subscription | null;
+  if (!sub || !LIVE_SUBSCRIPTION_STATUSES.has(sub.status)) return false;
   const { error } = await untypedAdmin()
     .from("schools")
     .update({
-      stripe_subscription_id: subscriptionId,
-      billing_status: "renewal_set",
+      stripe_subscription_id: sub.id,
+      // a school whose free year is over pays at once: its renewal is active, not waiting
+      billing_status: sub.status === "trialing" ? "renewal_set" : sub.status,
       updated_at: new Date().toISOString(),
     })
     .eq("id", ctx.school.id);

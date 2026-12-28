@@ -11,6 +11,8 @@
 //   · with the pass spent it is refused: the session stays booked and
 //     counts as used (the page tells the student to message the tutor,
 //     who can still cancel it at no cost).
+//   · with no package any more (it was refunded) a session still booked can always be canceled:
+//     there are no hours to give back and no late pass to spend.
 // A tutor's cancel never costs the student: the hours always go back.
 // Every allowed cancel returns the session's token, if it holds one.
 //
@@ -30,9 +32,9 @@ import {
 } from "@/lib/supabase/queries/bookings";
 import { carryOutCancel } from "@/lib/bookings/cancel";
 import { clerkIdOf, isParentOf } from "@/lib/bookings/family";
-import { checkCancel, isPack, refusal, type Pack } from "@/lib/bookings/rules";
+import { checkCancel, isPack, type Pack } from "@/lib/bookings/rules";
 import { dropLock, loadStudentBookings, takeLock, type BookingLock } from "@/lib/bookings/state";
-import { already, calSays, refuse, say, SAY } from "../replies";
+import { already, calSays, refuse, say, SAY, shownBooking } from "../replies";
 import { cancelBookingBodySchema } from "../schemas";
 
 export async function POST(req: NextRequest) {
@@ -43,37 +45,45 @@ export async function POST(req: NextRequest) {
   if (!parsed.success) return say(400, SAY.body, { issues: parsed.error.issues });
   const body = parsed.data;
 
-  const booking = await findBookingById(body.bookingId);
-  if (!booking) return say(404, SAY.notFound);
-  if (booking.status !== "scheduled") return already(booking.status);
+  const found = await findBookingById(body.bookingId);
+  if (!found) return say(404, SAY.notFound);
+  if (found.status !== "scheduled") return already(found.status);
 
   // Ownership: only the student, their parent or the tutor on the booking may cancel.
   const db = createAdminClient() as unknown as SupabaseClient;
   const callerUuid = await getUserUuidByClerkId(userId);
   if (!callerUuid) return say(403, SAY.forbidden);
-  const byTutor = callerUuid === booking.tutor_id;
-  const byStudent = callerUuid === booking.student_id;
-  if (!byTutor && !byStudent && !(await isParentOf(db, callerUuid, booking.student_id)))
+  const byTutor = callerUuid === found.tutor_id;
+  const byStudent = callerUuid === found.student_id;
+  if (!byTutor && !byStudent && !(await isParentOf(db, callerUuid, found.student_id)))
     return say(403, SAY.forbidden);
   // the plan and the hours are the student's, whoever is asking
-  const clerkId = byTutor || byStudent ? userId : await clerkIdOf(db, booking.student_id);
+  const clerkId = byTutor || byStudent ? userId : await clerkIdOf(db, found.student_id);
   if (!clerkId) return say(404, SAY.account);
-  const start = Date.parse(booking.scheduled_start);
 
   let pack: Pack | null = null;
-  let lock: BookingLock | null = null;
   if (!byTutor) {
-    if (booking.plan_tier !== "private") return say(403, SAY.tutorOnly);
+    if (found.plan_tier !== "private") return say(403, SAY.tutorOnly);
     const sub = await getActiveSubscription(clerkId);
-    pack = sub && isPack(sub.planId) ? sub.planId : null;
-    if (!pack) return refuse(refusal("plan"));
-    const taken = await takeLock(db, booking.student_id);
-    if (taken === "error") return say(500, SAY.broke);
-    if (taken === "busy") return say(429, SAY.busy);
-    lock = taken;
+    // the hours held, though another plan (a Cohort seat) may stand above them
+    pack = sub?.planIds.find(isPack) ?? null;
   }
+  // whoever changes it, one change at a time
+  const studentId = found.student_id;
+  const taken = await takeLock(db, studentId);
+  if (taken === "error") return say(500, SAY.broke);
+  if (taken === "busy") return say(429, SAY.busy);
+  const lock: BookingLock = taken;
 
   try {
+    // read again under the lock: a press that waited for it must not act on the session as it was
+    // before the other one moved or canceled it
+    const booking = await findBookingById(body.bookingId);
+    if (!booking) return say(404, SAY.notFound);
+    if (booking.status !== "scheduled") return already(booking.status);
+    // held, and on its way to being paid: its hour is used
+    if (booking.recap_email_sent) return say(409, SAY.reported);
+    const start = Date.parse(booking.scheduled_start);
     const now = Date.now();
     const latePass = pack
       ? (
@@ -81,7 +91,7 @@ export async function POST(req: NextRequest) {
             strict: true,
           })
         ).latePass
-      : false;
+      : true;
     const verdict = checkCancel({ start, now, byTutor, latePass });
     if (!verdict.ok) return refuse(verdict);
 
@@ -92,18 +102,18 @@ export async function POST(req: NextRequest) {
       by: callerUuid,
       byTutor,
       late: verdict.late,
-      usesPass: verdict.usesPass,
+      usesPass: pack !== null && verdict.usesPass,
       reason: body.reason,
     });
     if (!done.ok) {
       console.error("[api/bookings/cancel] cal error:", String(done.calendar));
       return calSays(done.calendar, "cancel");
     }
-    return NextResponse.json({ booking: done.booking });
+    return NextResponse.json({ booking: shownBooking(done.booking) });
   } catch (err) {
     console.error("[api/bookings/cancel] failed:", err);
     return say(500, SAY.broke);
   } finally {
-    if (lock) await dropLock(db, booking.student_id, lock);
+    await dropLock(db, studentId, lock);
   }
 }

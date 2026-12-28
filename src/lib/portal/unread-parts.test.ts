@@ -15,8 +15,8 @@ vi.mock("@/lib/student/homework", () => ({
 vi.mock("./review-sets", () => ({ studentSets: async () => [] }));
 
 import { readSittings } from "./mistakes";
-import { loadRewards } from "./rewards";
-import { loadHomework } from "./homework";
+import { loadHeld, loadRewards } from "./rewards";
+import { homeworkReads } from "./homework";
 import type { StudentContext } from "@/lib/student/context";
 
 /** A database where every read answers with an error (the network or the server is down). */
@@ -72,8 +72,26 @@ describe("the Mistake Log's reads", () => {
 
 describe("the Rewards read", () => {
   it("says it failed when the database is down, rather than 0 coins", async () => {
-    const r = await loadRewards(down(), "user_invented_student", Date.now());
+    const failed = Promise.reject(new Error("down"));
+    const r = await loadRewards(down(), "user_invented_student", Date.now(), {
+      ...{ exams: failed, runs: failed, challenges: failed, saves: failed },
+    });
     expect(r.failed).toBe(true);
+  });
+
+  it("says it failed when only the exams' coins cannot be read, never a balance short of them", async () => {
+    const none = Promise.resolve([]);
+    const r = await loadRewards(empty(), "user_invented_student", Date.now(), {
+      ...{ exams: Promise.reject(new Error("down")), runs: none, challenges: none, saves: none },
+    });
+    expect(r.failed).toBe(true);
+    // the balance read again after a purchase's lost answer is refused the same way
+    await expect(
+      loadHeld(oneDown("exam_sittings"), "user_invented_student", Date.now())
+    ).rejects.toBeTruthy();
+    await expect(loadHeld(empty(), "user_invented_student", Date.now())).resolves.toMatchObject({
+      coins: 0,
+    });
   });
 });
 
@@ -84,17 +102,16 @@ describe("the Homework read", () => {
     hasTutor: true,
     plan: { id: "private" },
   } as unknown as StudentContext;
-  const done = { dailyDone: false, challengeDone: false };
 
   it("says it failed when the tutor's work could not be read, rather than Nothing due", async () => {
     work.fail = true;
-    const h = await loadHomework(empty(), ctx, null, done, 3, Date.now());
+    const h = await homeworkReads(empty(), ctx, Date.now());
     expect(h.failed).toBe(true);
-    expect(h.work).toEqual([]);
+    expect(h.items).toEqual([]);
   });
 
   it("does not, when there is simply no work", async () => {
     work.fail = false;
-    expect((await loadHomework(empty(), ctx, null, done, 3, Date.now())).failed).toBe(false);
+    expect((await homeworkReads(empty(), ctx, Date.now())).failed).toBe(false);
   });
 });

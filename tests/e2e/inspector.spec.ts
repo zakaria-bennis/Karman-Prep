@@ -29,10 +29,10 @@ test.describe("admin Inspector", () => {
     // Heading is the canonical mount signal.
     await expect(page.getByRole("heading", { name: "Inspector", exact: true })).toBeVisible();
 
-    // Back-to-admin link is always present in the chrome.
-    const backLink = page.getByRole("link", { name: /Back to admin/i });
+    // the bar's way back leads to the menu place the tool belongs to
+    const backLink = page.getByRole("link", { name: "Back to Questions" });
     await expect(backLink).toBeVisible();
-    await expect(backLink).toHaveAttribute("href", "/admin/curriculum");
+    await expect(backLink).toHaveAttribute("href", "/admin/bank");
 
     // The summary line under the heading mentions findings totals.
     // The exact numbers vary by environment so we match the static

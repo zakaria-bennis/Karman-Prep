@@ -1,5 +1,5 @@
 /*
- * m-functions-and-transformations: Functions and transformations (Advanced Math). Function
+ * m-functions-and-transformations: Function rules (Advanced Math). Function
  * notation and evaluation (including solving for an input), composition from formulas or a
  * table, reading values from a graph, and (in _funcpct-func-more.ts) transformations of points
  * and formulas and finding a constant from a zero. Every check recomputes from the definition

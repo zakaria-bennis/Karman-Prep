@@ -1,0 +1,23 @@
+/* the top bar's glass on the Learn pages' plain ground, dark or light (LearnLayout.tsx) */
+.top {
+  --ink: #f6f1e7;
+  --glass: rgb(30 33 52 / 0.72);
+  --glass-edge: rgb(255 255 255 / 0.16);
+  --lens: rgb(255 255 255 / 0.11);
+  --lens-edge: rgb(255 255 255 / 0.24);
+  --frost: blur(20px) saturate(1.5);
+  --out: cubic-bezier(0.16, 1, 0.3, 1);
+  position: sticky;
+  z-index: 40;
+  top: 0;
+  width: fit-content;
+  padding: max(16px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-left)) 6px;
+}
+
+:global(html:not(.dark)) .top {
+  --ink: #1b1a24;
+  --glass: rgb(255 255 255 / 0.78);
+  --glass-edge: rgb(24 22 40 / 0.12);
+  --lens: rgb(24 22 40 / 0.05);
+  --lens-edge: rgb(24 22 40 / 0.12);
+}

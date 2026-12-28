@@ -116,7 +116,8 @@ export async function buildStatusDraft(
   bookingId: string,
   booking: Booking,
   reviewed: number,
-  opts: { fresh?: boolean } = {}
+  /** `kept`: what is kept now stands, whoever wrote it. */
+  opts: { fresh?: boolean; kept?: boolean } = {}
 ): Promise<StatusDraft | null> {
   const d = db();
   // a session that ended on the tutor's connected Zoom: fetch its transcript first
@@ -140,7 +141,11 @@ export async function buildStatusDraft(
       .select("mail_provider, zoom_connected_at, fireflies_key_enc")
       .eq("tutor_user_id", caller.userId)
       .maybeSingle(),
-    d.from("bookings").select("recap_email_sent, status_pending").eq("id", bookingId).maybeSingle(),
+    d
+      .from("bookings")
+      .select("recap_email_sent, status_pending, status_pending_at")
+      .eq("id", bookingId)
+      .maybeSingle(),
   ]);
   const s = student as {
     clerk_id: string;
@@ -156,11 +161,16 @@ export async function buildStatusDraft(
   const kept =
     ((transcriptRows.data ?? []) as { id: string; body: string; source: string }[])[0] ?? null;
   const transcript = kept?.body ?? null;
-  const st = state.data as { recap_email_sent: boolean | null; status_pending: Kept | null } | null;
+  const st = state.data as {
+    recap_email_sent: boolean | null;
+    status_pending: Kept | null;
+    status_pending_at: string | null;
+  } | null;
   const stored = st?.status_pending ?? null;
   // the kept draft stands unless asked to write again, or a transcript has come since it was made
   const reuse =
-    !opts.fresh && stored && (stored.by === "tutor" || stored.fromTranscript || !transcript)
+    stored &&
+    (opts.kept || (!opts.fresh && (stored.by === "tutor" || stored.fromTranscript || !transcript)))
       ? stored
       : null;
 
@@ -220,11 +230,19 @@ export async function buildStatusDraft(
       fromTranscript: !!transcript,
       by: "auto",
     };
-    await d
+    // written over what was kept when this began, and nothing newer: the tutor may have typed meanwhile
+    const save = d
       .from("bookings")
       .update({ status_pending: fresh, status_pending_at: new Date().toISOString() })
       .eq("id", bookingId)
       .or(NOT_SENT);
+    const { data: saved, error } = await (
+      st?.status_pending_at
+        ? save.eq("status_pending_at", st.status_pending_at)
+        : save.is("status_pending_at", null)
+    ).select("id");
+    if (!error && saved?.length === 0 && !opts.kept)
+      return buildStatusDraft(caller, bookingId, booking, reviewed, { kept: true });
   }
   const mine = settings.data as {
     mail_provider: "google" | "microsoft" | null;
@@ -339,6 +357,7 @@ async function modelChoice(
     job: "homework",
     maxTokens: 2000,
     effort: "low",
+    timeoutMs: 25_000,
     system: [
       `Choose up to three homework practice sets for ${first}, an SAT student, after a tutoring session.`,
       "Choose only from the numbered list. Prefer what was taught and is still being missed.",

@@ -44,9 +44,6 @@ export default async function AdminJobsPage() {
       <Link className="wb-btn" href="/admin/questions/import">
         Upload a PDF
       </Link>
-      <Link className="wb-btn" href="/admin/curriculum">
-        Back to admin
-      </Link>
     </>
   );
 

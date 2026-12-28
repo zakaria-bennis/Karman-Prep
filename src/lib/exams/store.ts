@@ -3,6 +3,7 @@
  * every answer with its time (migration 20261122030000_exams.sql). Service role; every caller has already
  * checked who the student is.
  */
+import { keptFor } from "@/lib/cache/kept";
 import type { ExamPath } from "@/lib/quiz/signals";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -141,6 +142,7 @@ export async function sittingsOf(studentId: string): Promise<SittingRecord[]> {
   return ((data ?? []) as SittingRow[]).map(toSitting);
 }
 
+/** Starts a sitting and gives it back as saved. */
 export async function insertSitting(input: {
   studentId: string;
   form: number;
@@ -148,7 +150,7 @@ export async function insertSitting(input: {
   /** Started by the admin or development test switch, past the limits. */
   testSwitch: boolean;
   plan: SittingPlan;
-}): Promise<string> {
+}): Promise<SittingRecord> {
   const { data, error } = await db()
     .from("exam_sittings")
     .insert({
@@ -159,13 +161,13 @@ export async function insertSitting(input: {
       started_at: input.plan.modules[0].startedAt,
       plan: input.plan,
     })
-    .select("id")
+    .select(SITTING_COLUMNS)
     .single();
   if (error) {
     if (error.code === "23505") throw new Error("Exam already started");
     throw new Error("Exam could not be started");
   }
-  return (data as { id: string }).id;
+  return toSitting(data as SittingRow);
 }
 
 /** Saves a new plan only if nobody saved another since `from` was read. False when someone did. */
@@ -429,7 +431,7 @@ export async function otherScoredExams(clerkId: string, userId: string | null) {
   };
 }
 
-/** Each question's skill among the 72 (question_skills72, written by the Bank stream). */
+/** Each question's skill among the skills (question_skills72, written by the Bank stream). */
 export async function skill72Tags(ids: readonly string[]): Promise<Map<string, string>> {
   const out = new Map<string, string>();
   for (let i = 0; i < ids.length; i += 200) {
@@ -444,17 +446,22 @@ export async function skill72Tags(ids: readonly string[]): Promise<Map<string, s
   return out;
 }
 
-/** Learned expected times by `${skillId}|${band}` (exam_pace_norms); empty until enough answers. */
-export async function paceNorms(): Promise<Map<string, number>> {
+type PaceNorm = { skill_id: string; band: string; median_seconds: number };
+async function readPaceNorms(): Promise<PaceNorm[]> {
   const { data, error } = await db()
     .from("exam_pace_norms")
     .select("skill_id, band, median_seconds")
     .limit(1000);
-  if (error) return new Map();
-  return new Map(
-    ((data ?? []) as { skill_id: string; band: string; median_seconds: number }[]).map((r) => [
-      `${r.skill_id}|${r.band}`,
-      r.median_seconds,
-    ])
-  );
+  if (error) throw error;
+  return (data ?? []) as PaceNorm[];
 }
+const normsOf = (rows: readonly PaceNorm[]) =>
+  new Map(rows.map((r) => [`${r.skill_id}|${r.band}`, r.median_seconds]));
+
+/** Learned expected times by `${skillId}|${band}` (exam_pace_norms); empty until enough answers. */
+export const paceNorms = (): Promise<Map<string, number>> =>
+  readPaceNorms().then(normsOf, () => new Map());
+
+/** The same, at most ten minutes old: for a page that only tells a slow answer from a usual one. */
+export const keptPaceNorms = (): Promise<Map<string, number>> =>
+  keptFor(10 * 60_000, "exam-pace-norms", readPaceNorms).then(normsOf, () => new Map());

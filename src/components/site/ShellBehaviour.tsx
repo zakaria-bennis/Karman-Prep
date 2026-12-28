@@ -87,7 +87,8 @@ export default function ShellBehaviour() {
       heading = next === now ? null : next;
       paintTheme();
       if (!heading) return;
-      if (skyStill()) change();
+      // motion held still, by the device or by the footer's button: the page changes at the press
+      if (skyStill() || motionPaused()) change();
       else turn = window.setTimeout(change, SKY_WAIT[next]);
     };
     offs.push(() => {

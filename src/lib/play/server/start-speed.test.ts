@@ -121,23 +121,25 @@ vi.mock("react", async (real) => ({
  *  time trial 49, an answer in skill practice 13 requests and about 1,000 KB. Before the one-read
  *  pool (public.catalog_pool_rows, 2026-12-04): endless on the
  *  Math section 95 requests and 4,382 KB, the Daily 10 61 and 5,436 KB, the practice page's preview
- *  5 and 306 KB. */
+ *  5 and 306 KB. The speed round (2026-12-27) let what does not wait for another leave with it; with
+ *  SPEED_LATENCY_MS=150, a Free student's start went from 0.92 to 0.78 s for a skill set, 1.10 to 0.77 s
+ *  for endless on a skill, 1.13 to 0.89 s on a section, 1.11 to 0.77 s for a review. */
 const LIMITS: Record<string, { requests: number; kb?: number }> = {
-  "endless start: Math section": { requests: 18, kb: 1300 },
-  "endless answer to next (section)": { requests: 17 },
-  "endless start: Algebra domain": { requests: 20, kb: 800 },
-  "endless start: one skill": { requests: 20, kb: 150 },
-  "skill set start": { requests: 18, kb: 150 },
-  "skill set answer to next": { requests: 17 },
-  "time trial start: Algebra domain": { requests: 16, kb: 700 },
-  "Daily 10 start": { requests: 22, kb: 1500 },
-  "Daily 10 answer to next": { requests: 14 },
+  "endless start: Math section": { requests: 15, kb: 1300 },
+  "endless answer to next (section)": { requests: 15 },
+  "endless start: Algebra domain": { requests: 15, kb: 800 },
+  "endless start: one skill": { requests: 15, kb: 150 },
+  "skill set start": { requests: 15, kb: 150 },
+  "skill set answer to next": { requests: 15 },
+  "time trial start: Algebra domain": { requests: 14, kb: 700 },
+  "Daily 10 start": { requests: 20, kb: 1500 },
+  "Daily 10 answer to next": { requests: 13 },
   "daily challenge (first of the day)": { requests: 10, kb: 450 },
-  // one more since 2026-12-24, beside the others: what was missed in full-length exams
-  "review of mistakes start": { requests: 15, kb: 100 },
+  // since 2026-12-24 also what was missed in full-length exams
+  "review of mistakes start": { requests: 12, kb: 100 },
   "practice page preview": { requests: 5, kb: 300 },
   "skill practice start": { requests: 12, kb: 330 },
-  "skill practice answer": { requests: 14, kb: 300 },
+  "skill practice answer": { requests: 11, kb: 300 },
   "skill practice resume (a reload)": { requests: 11, kb: 300 },
 };
 

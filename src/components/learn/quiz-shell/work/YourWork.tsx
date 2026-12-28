@@ -53,6 +53,7 @@ function wholeOf({ found, read, unread }: WorkDone, more: boolean): string | nul
 
 const UNREAD = {
   limit: PHOTO_WORDS.limit,
+  away: PHOTO_WORDS.away,
   error: "We couldn't read your writing this time.",
   blank: "We couldn't read any math in your writing.",
 } as const;
@@ -70,7 +71,8 @@ export function YourWork({ work, explained }: { work: WorkCheck; explained: bool
   /** A phone's photo is on its way: its own button says so. */
   const [sending, setSending] = useState(false);
   const file = useRef<HTMLInputElement>(null);
-  const button = work.wrote && !adding && (!done || again) && (
+  const away = state === "away" || done?.unread === "away";
+  const button = work.wrote && !adding && (!done || again || away) && (
     <button
       type="button"
       className={styles.check}
@@ -178,9 +180,11 @@ export function YourWork({ work, explained }: { work: WorkCheck; explained: bool
       {adding && <AddPhoto photo={work.photo} busy={busy} onTaken={() => setAdding(false)} />}
       <div role="status">
         {said && <p className={styles.said}>{said}</p>}
+        {state === "away" && <p>{PHOTO_WORDS.away}</p>}
         {state === "failed" && <p>Your work couldn&apos;t be checked. Please try again.</p>}
         {done?.urgent && <p>{done.urgent}</p>}
-        {done?.unread && <p>{UNREAD[done.unread]}</p>}
+        {/* only of the last try: one that did not go through says so itself */}
+        {state === "done" && done?.unread && <p>{UNREAD[done.unread]}</p>}
         {whole && (
           <p>
             <MathText text={whole} />

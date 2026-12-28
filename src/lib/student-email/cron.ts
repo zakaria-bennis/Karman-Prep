@@ -18,7 +18,7 @@ import { runStudentEmails, type StudentEmailDeps, type StudentEmailResult } from
 type User = { clerk_id: string; email: string | null; time_zone: string | null };
 type Id = { student_user_id: string };
 
-const deps: StudentEmailDeps = {
+export const studentEmailDeps: StudentEmailDeps = {
   async waiting(now) {
     const db = untypedAdmin();
     const today = dayKey(now.getTime());
@@ -71,10 +71,12 @@ const deps: StudentEmailDeps = {
   },
   async read(student, now) {
     const ctx = await studentContextFor(student.clerkId);
-    // only a student with their own plan: a class's or a tutor's homework is not this email's
+    // only a student with their own plan: a class's or a tutor's homework is not this email's, and when
+    // it cannot be read whether they have one, nothing is sent
+    if (ctx?.taughtUnread) throw new Error("who teaches this student could not be read");
     if (!ctx || ctx.hasTutor) return "plan";
     const [data, runs] = await Promise.all([
-      loadPortalData(ctx),
+      loadPortalData(ctx, undefined, { sittings: "none" }),
       readMoves(untypedAdmin(), student.clerkId),
     ]);
     return studentEmail(data, dayKey(now.getTime()), runs);
@@ -111,7 +113,7 @@ export async function runStudentEmailsNow(
   now: Date = new Date()
 ): Promise<StudentEmailResult | null> {
   try {
-    return await runStudentEmails(deps, now);
+    return await runStudentEmails(studentEmailDeps, now);
   } catch (error) {
     console.error("[student-email] run failed", error);
     return null;

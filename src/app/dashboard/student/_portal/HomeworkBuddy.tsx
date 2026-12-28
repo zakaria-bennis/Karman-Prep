@@ -13,7 +13,7 @@
 import gsap from "gsap";
 import { useEffect, useRef, useState } from "react";
 import { animalIn } from "@/components/portal/animals/AnimalArt";
-import { Dressed, actsItself, type Acting } from "./accessories";
+import { Dressed, type Acting } from "./accessories";
 import { useEquipped, type Equipped } from "./equipped";
 import { CLASS, type HomeworkDay } from "./homeworkData";
 import { calm, cut, two } from "./homeworkMotion";
@@ -36,8 +36,7 @@ export function Buddy({
 } & Acting) {
   const mine = useEquipped();
   const { face, outfit } = look ?? mine;
-  // one that shows its feelings itself does so; any other cheers with its whole body instead
-  const acts = actsItself(face) && !!acting.feeling;
+  const acts = !!acting.feeling;
   const lean = useRef<HTMLSpanElement>(null);
   const body = useRef<HTMLButtonElement>(null);
   const burst = useRef<HTMLSpanElement>(null);
@@ -286,9 +285,10 @@ export function ClassButton({ day, now }: { day: HomeworkDay; now: number }) {
         <small>{live ? `${day.session ? "Session" : "Class"} is live` : `Next ${word}`}</small>
         <b>
           {day.from === 0 ? "Today" : day.date.toLocaleDateString("en-US", { weekday: "long" })},{" "}
-          {day.class}
+          <span>{day.class}</span>
         </b>
-        <em aria-live="polite" suppressHydrationWarning>
+        {/* read out when a press says something, never every second of the count */}
+        <em aria-live={going ? "polite" : "off"} suppressHydrationWarning>
           {going === "open"
             ? "Opening Zoom"
             : going === "none"

@@ -4,6 +4,7 @@
 // background, and one that fails is sent again. Nothing comes back: no answer is graded or shown until
 // the section is submitted.
 import { clearAnswerTimes, keepAnswerTime, settleAnswers, type TimedAnswer } from "./answer-times";
+import { givenAfter } from "./server-clock";
 
 const AGAIN_MS = 5_000;
 
@@ -42,7 +43,8 @@ export function keepAnswers({
   offset?: number;
   send?: (answers: SentAnswer[]) => Promise<boolean>;
 }) {
-  const now = () => new Date(Date.now() + offset).toISOString();
+  let ahead = offset;
+  const now = (before?: string) => givenAfter(Date.now() + ahead, before);
   const held = new Map<string, { answer: string | null; at: string }>();
   let waiting = new Map<string, SentAnswer>();
   let sending = false;
@@ -73,13 +75,15 @@ export function keepAnswers({
     pick(questionId: string, answer: string | null) {
       const value = answer || null;
       if ((held.get(questionId)?.answer ?? null) === value) return;
-      const at = now();
+      const at = now(held.get(questionId)?.at);
       held.set(questionId, { answer: value, at });
       keepAnswerTime(attemptKey, questionId, at);
       waiting.set(questionId, { questionId, answer: value, at });
       void flush();
     },
     flush: () => void flush(),
+    /** The server's clock was read again: this device's own had been set. */
+    setOffset: (offset: number) => void (ahead = offset),
     /** Nothing more is sent again (the section was submitted, or left). */
     stop: () => clearTimeout(timer),
     /** The answers as they stand, for the submit. */

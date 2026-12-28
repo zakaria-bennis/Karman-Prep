@@ -12,12 +12,12 @@
 import { NextResponse } from "next/server";
 import { sweepEndedInstallments } from "@/lib/billing/installments-ended";
 import { withCronInstrumentation } from "@/lib/observability/cron";
+import { fromOurCron } from "@/lib/security/cron-secret";
 
 export const runtime = "nodejs";
 
 export const POST = withCronInstrumentation("pause-ended-installments", async (req: Request) => {
-  const expected = `Bearer ${process.env.CRON_SECRET ?? ""}`;
-  if (!process.env.CRON_SECRET || req.headers.get("authorization") !== expected) {
+  if (!fromOurCron(req)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   return NextResponse.json({ installmentPlansRead: await sweepEndedInstallments() });

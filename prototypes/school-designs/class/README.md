@@ -14,6 +14,8 @@ student stands by name in a group. Practice, Homework and Skills move the same n
 - A student with one exam has no score yet ("1 of 2 exams taken"). A class without scores opens on Practice.
 - **An area** is strong from 65% of the way to Gold on its skills, weak under 35%, coming along between. Until half
   of its skill levels are started it says "Too early to say", not "Weak".
+  A skill nobody there has answered yet is left out of the count, so a skill new to the list never makes an area look
+  weaker.
   A skill is started once a student has tried it: Bronze takes three right in a row, and a class that
   tries and does not get there is weak, not early.
 - **The predicted score** is the student's own: teacher and student read it by one rule (`src/lib/portal/predicted.ts`),

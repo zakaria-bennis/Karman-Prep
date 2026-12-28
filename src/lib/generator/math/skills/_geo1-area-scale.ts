@@ -8,7 +8,7 @@ import { num } from "../core/tex";
 import type { Format, Template } from "../core/types";
 import { numSlip, pn, RECT_PAIRS, UNITS, coreDraft, type Core, type Rng } from "./_geo1-common";
 
-const SKILL = "m-area-and-perimeter";
+const SKILL = "m-scaling-shapes";
 
 // ---------------------------------------------------------------- scaling
 

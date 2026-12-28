@@ -32,7 +32,7 @@ vi.mock("@/lib/score-reports/entry", () => ({
 
 import { loadPortalData } from "./load";
 import { studentPlan } from "@/lib/student/plan-gate";
-import { useEntryAsk } from "@/app/dashboard/student/_portal/Entry";
+import { useEntryAsk } from "@/app/dashboard/student/_portal/entryAsk";
 
 const ctx = (plan: Parameters<typeof studentPlan>[0]) => ({
   clerkId: "user_invented_student",

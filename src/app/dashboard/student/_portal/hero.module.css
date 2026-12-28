@@ -1,7 +1,7 @@
 /*
  * The Library's first screen: a stage that fills the screen, the scene drawn on it (heroes/splitSky.ts), and over
- * each half a glass sign: the subject and its progress, which open its skills, and the set to do next with Start.
- * The half itself is a button too, for the subject's whole library. The page's own scene shows through the glass.
+ * each half a small glass sign and nothing else (founder, 2026-12-27): the subject, the set to do next with its one
+ * Start, and under it the ways to its skills and its full library. The half itself is a button too, for the full library. The page's own scene shows through the glass.
  * Tall stage (phone): the two halves are stacked. Wide stage (desktop): they stand side by side.
  */
 .hero {
@@ -16,11 +16,6 @@
   touch-action: pan-y pinch-zoom; /* two fingers still zoom the page */
 }
 
-/* until its scene is drawn the hero is see-through, and the page held under it takes the taps */
-.hero:not([data-ready]) {
-  pointer-events: none;
-}
-
 .canvas {
   position: absolute;
   inset: 0;
@@ -33,28 +28,17 @@
   opacity: 1;
 }
 
-/* the name and the two signs come up with the scene, not before it */
+/* the name and the two signs are there from the start, over the first picture (firstSky.module.css); the live scene
+   comes up behind them */
 .heading,
 .plaque {
-  opacity: 0;
-}
-
-.hero[data-ready] .heading,
-.hero[data-ready] .plaque {
-  opacity: 1;
   transition: opacity 0.4s var(--out) 0.3s;
 }
 
-/* a subject is open, or chosen: the signs give way to it */
-.hero[data-ready][data-inside] :is(.heading, .plaque),
-.hero[data-ready][data-leaving] :is(.heading, .plaque) {
+/* a half is chosen, or the seam is dragged: the signs give way, so the seam never runs behind one */
+.hero:is([data-leaving], [data-dragging]) :is(.heading, .plaque) {
   opacity: 0;
   transition: opacity 0.3s var(--out);
-}
-
-.hero[data-leaving] > :last-child:not(.picks) {
-  opacity: 0;
-  transition: opacity 0.35s var(--out);
 }
 
 /* the page's name is part of the scene, on the evening sky */
@@ -69,12 +53,6 @@
   letter-spacing: -0.02em;
   text-shadow: 0 0 24px rgb(255 240 220 / 0.8);
   pointer-events: none;
-}
-
-/* no WebGL: the portal's own dark film is what shows, so the name is pale on it */
-:global([data-kp-mode="dark"]) .hero[data-plain] .heading {
-  color: #f6f1e7;
-  text-shadow: none;
 }
 
 .picks {
@@ -129,31 +107,10 @@
   background: rgb(10 14 36 / 0.36);
 }
 
-/* the subject and its progress */
-.words {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px 10px;
-}
-
 .name {
   margin: 0;
   font: 700 20px/1.15 var(--font-sans);
   letter-spacing: -0.015em;
-}
-
-.meta {
-  margin: 0;
-  font-size: 13px;
-  font-weight: 500;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-
-.meta b {
-  font-weight: 700;
 }
 
 /* the other two ways in: its skills by domain, and everything it has */
@@ -167,40 +124,6 @@
   --ink: #fff;
   --lens-edge: rgb(255 255 255 / 0.42);
   padding: 0 8px;
-}
-
-/* where the skills stand: one line cut by level, that fills */
-.band {
-  display: flex;
-  flex: 1 0 100%;
-  height: 7px;
-  overflow: hidden;
-  border-radius: 3.5px;
-  background: rgb(255 255 255 / 0.26);
-  transform-origin: 0 50%;
-  animation: fill 1.2s var(--out) 0.5s both;
-}
-
-.band [data-level="4"] {
-  background: var(--level-platinum);
-}
-
-.band [data-level="3"] {
-  background: var(--level-gold);
-}
-
-.band [data-level="2"] {
-  background: var(--level-silver);
-}
-
-.band [data-level="1"] {
-  background: var(--level-bronze);
-}
-
-@keyframes fill {
-  from {
-    transform: scaleX(0);
-  }
 }
 
 /* On a phone (founder, 2026-12-08): Safari's own bar, at the foot or the top of the screen, covered signs that sat
@@ -233,12 +156,6 @@
     /* clear of the portal's bar */
     padding-bottom: calc(max(12px, env(safe-area-inset-bottom)) + 76px + 14px);
   }
-
-  /* no WebGL: the stage is the plain night above, so the heading is pale */
-  .hero[data-plain] .heading {
-    color: #f6f1e7;
-    text-shadow: none;
-  }
 }
 
 /* A short phone screen (an iPhone SE in Safari leaves about 550px): the signs tighten, so each still
@@ -266,24 +183,20 @@
   .name {
     font-size: 18px;
   }
-
-  .words {
-    gap: 6px 8px;
-  }
 }
 
-/* Shorter still (an iPhone SE or mini in Safari): the two other ways in stand beside the subject's name, and its
-   count waits on its skills page, so the lower sign keeps clear of the seam. */
+/* Shorter still (an iPhone SE or mini in Safari): the two other ways in stand beside the subject's name, so
+   the lower sign keeps clear of the seam. */
 @media (max-width: 699px) and (orientation: portrait) and (max-height: 655px) {
-  .plaque {
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    padding: 8px 10px 10px 16px;
+  .half[data-side="1"] {
+    padding-bottom: calc(max(12px, env(safe-area-inset-bottom)) + 76px + 4px);
   }
 
-  .meta,
-  .band {
-    display: none;
+  .plaque {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px 8px;
+    align-items: center;
+    padding: 6px 10px 8px 16px;
   }
 
   .name {
@@ -305,7 +218,6 @@
 
   .plaque > :nth-child(2) {
     grid-column: 1 / -1;
-    padding-top: 8px;
   }
 }
 
@@ -347,11 +259,27 @@
   }
 }
 
+/* The scene stands side by side (heroes/stage.ts: wider than 0.95 of its height), so the signs do too. The seam leans:
+   at the foot of the screen it is 8.05% of the screen's height right of the middle, and at the middle it is in the
+   middle (splitSky.ts: normal 0.987, 0.159). Each sign keeps to its own side of it. */
+@media (min-width: 700px) and (min-aspect-ratio: 19 / 20) {
+  .picks {
+    grid-template-rows: 1fr;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .half[data-side="0"] {
+    padding: 0 28px 12px 16px;
+  }
+
+  .half[data-side="1"] {
+    padding: 0 16px 12px calc(var(--win-h, 100dvh) * 0.0805 + 28px);
+  }
+}
+
 @media (min-width: 960px) and (hover: hover) {
   .picks {
     inset: 0 0 0 84px;
-    grid-template-rows: 1fr;
-    grid-template-columns: 1fr 1fr;
   }
 
   .heading {
@@ -360,13 +288,8 @@
     font-size: 52px;
   }
 
-  /* on a desktop both signs sit at the foot of their halves, each well clear of the seam */
   .half {
-    padding: 0 20px 20px;
-  }
-
-  .half[data-side="1"] {
-    padding: 0 24px 20px 120px;
+    padding: 0 20px 60px;
   }
 
   .plaque {
@@ -379,14 +302,17 @@
   .name {
     font-size: 28px;
   }
-
-  .meta {
-    font-size: 15px;
-  }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .band i {
-    animation: none;
+/* beside the menu the two columns meet 42px right of the screen's middle, where the seam is. Hovering a half leans the
+   seam by 5% of the way across, and it swings a little past that (splitSky.ts): the sign keeps 40px clear of it even
+   then (founder, 2026-12-27: nothing covers the line while it shifts) */
+@media (min-width: 960px) and (hover: hover) and (min-aspect-ratio: 19 / 20) {
+  .half[data-side="0"] {
+    padding: 0 70px 20px 20px;
+  }
+
+  .half[data-side="1"] {
+    padding: 0 24px 20px max(var(--win-h, 100dvh) * 0.0853 + 2.96vw, 120px);
   }
 }

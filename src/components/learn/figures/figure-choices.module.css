@@ -38,18 +38,10 @@
   left: 0.625rem;
 }
 
-/* A crossed-out figure: dimmed, with one diagonal rule across it (line-through does not
-   reach SVG). */
+/* A crossed-out figure turns gray like every crossed-out choice, with no line through it
+   (founder, 2026-12-27). */
 .crossed {
   position: relative;
-  opacity: 0.5;
-}
-.crossed .figure {
-  background: linear-gradient(
-    to top right,
-    transparent calc(50% - 1px),
-    currentColor calc(50% - 1px),
-    currentColor calc(50% + 1px),
-    transparent calc(50% + 1px)
-  );
+  opacity: 0.38;
+  filter: grayscale(1);
 }

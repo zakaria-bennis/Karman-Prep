@@ -58,7 +58,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   min-height: 100dvh;
-  padding: calc(max(16px, env(safe-area-inset-top)) + 60px) max(12px, env(safe-area-inset-right))
+  padding: calc(max(16px, env(safe-area-inset-top)) + 68px) max(12px, env(safe-area-inset-right))
     max(24px, calc(env(safe-area-inset-bottom) + 12px)) max(12px, env(safe-area-inset-left));
   overflow-x: clip;
   background: var(--sky);
@@ -138,8 +138,6 @@
 }
 
 /* ---- the glass: the way back, the name, and every piece of the content ---- */
-.back,
-.title,
 .column > :not(:has(:global(.kp-card))),
 .frame :global(.kp-card) {
   background: var(--pane);
@@ -151,34 +149,13 @@
     inset 0 1px 0 var(--shine);
 }
 
-.back {
+/* the one top bar (portal-kit/PageBar.tsx) */
+.top {
   position: absolute;
   z-index: 2;
   top: max(16px, env(safe-area-inset-top));
   left: max(12px, env(safe-area-inset-left));
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  height: 44px;
-  padding: 0 18px 0 10px;
-  border-radius: 22px;
-  color: var(--ink);
-  font-weight: 650;
-  text-decoration: none;
-  transition: transform 0.2s var(--out);
-}
-
-.back svg {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  transition: transform 0.3s cubic-bezier(0.3, 1.5, 0.45, 1);
-}
-
-.back:active {
-  transform: scale(0.96);
+  max-width: calc(100% - 24px);
 }
 
 /* short content sits in the middle of the sky; long content starts under the way back */
@@ -196,18 +173,6 @@
   gap: 12px;
   align-content: start;
   min-width: 0;
-}
-
-.title {
-  justify-self: start;
-  max-width: 100%;
-  margin: 0;
-  padding: 10px 16px 11px;
-  border-radius: 16px;
-  font: 700 20px/1.2 var(--font-sans);
-  letter-spacing: -0.01em;
-  overflow-wrap: anywhere;
-  animation: rise 0.42s var(--out) backwards;
 }
 
 .column > :not(:has(:global(.kp-card))),
@@ -395,10 +360,6 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .back:hover svg {
-    transform: translateX(-2px);
-  }
-
   .frame :global(.kp-cta):not(:disabled):hover {
     transform: translateY(-2px);
     filter: brightness(1.06);
@@ -624,12 +585,6 @@
     gap: 14px;
   }
 
-  .title {
-    padding: 11px 18px 12px;
-    border-radius: 18px;
-    font-size: 24px;
-  }
-
   .column > :not(:has(:global(.kp-card))),
   .frame :global(.kp-card) {
     padding: 24px;
@@ -678,10 +633,6 @@
     column-gap: 16px;
     align-items: start;
     width: min(100%, 1120px);
-  }
-
-  .body[data-side] > .title {
-    grid-column: 1 / -1;
   }
 
   .message h2,

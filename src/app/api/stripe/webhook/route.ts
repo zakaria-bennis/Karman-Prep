@@ -20,6 +20,9 @@ import { chargeMetadataSchema, purchaseMetadataSchema } from "@/lib/integrations
 import { hasNoRowByDesign, subscriptionRow } from "@/lib/integrations/stripe/subscription-row";
 import { createAdminClient } from "@/lib/supabase/server";
 import { welcomeStudent } from "@/lib/billing/welcome";
+import { alertSecondPro } from "@/lib/billing/two-pro";
+import { endYearPlan } from "@/lib/billing/year-plan";
+import { LIVE_SUBSCRIPTION_STATUSES } from "@/lib/billing/subscription-pick";
 import { alertGivenBack, moneyWentBack } from "@/lib/billing/given-back";
 import { recordPurchaseGrant } from "@/lib/plans";
 import {
@@ -51,10 +54,13 @@ async function parseWebhookEvent(req: Request): Promise<Stripe.Event> {
   const sig = req.headers.get("stripe-signature");
 
   if (!sig) throw new Error("Missing stripe-signature header");
+  // closed when the secret is not set: a signature is never checked against an empty key
+  const secret = process.env.STRIPE_WEBHOOK_SECRET;
+  if (!secret) throw new Error("STRIPE_WEBHOOK_SECRET is not set");
 
   // constructEventAsync uses Web Crypto under the hood — required on
   // Cloudflare Workers (no Node crypto module). Works in Node too.
-  return stripe.webhooks.constructEventAsync(body, sig, process.env.STRIPE_WEBHOOK_SECRET!);
+  return stripe.webhooks.constructEventAsync(body, sig, secret);
 }
 
 export const POST = withWebhookInstrumentation(
@@ -125,6 +131,17 @@ export const POST = withWebhookInstrumentation(
             if (parsed.row.plan_id !== "tutor-affiliate")
               await welcomeStudent(parsed.userId, sub.id);
           }
+          // the 12-month plan is one payment: it ends with its 12 months. After the save, so a refusal
+          // from Stripe (it throws, and this event comes again) never holds up the plan itself; the end
+          // is saved by the `updated` event this change sends
+          await endYearPlan(sub, parsed.row.billing_term);
+          // a student and a parent can each pay for the same Pro: the founder is told. Last, so an
+          // alert that cannot be sent (it throws, and this event comes again) holds up nothing above
+          if (
+            parsed.row.plan_id === PRO_GUARANTEE.planId &&
+            LIVE_SUBSCRIPTION_STATUSES.has(sub.status)
+          )
+            await alertSecondPro(parsed.userId, sub.id);
           break;
         }
 
@@ -218,7 +235,9 @@ export const POST = withWebhookInstrumentation(
               session.metadata.term === "installments"
             ) {
               const scheduleId = await scheduleCohortInstallments(session);
-              console.log(`[webhook] cohort instalments for ${session.id}: schedule ${scheduleId}`);
+              console.log(
+                `[webhook] cohort instalments for ${session.id}: schedule ${scheduleId ?? "none, the class does not run"}`
+              );
             }
             break;
           }
@@ -231,14 +250,15 @@ export const POST = withWebhookInstrumentation(
             break;
           }
           const pack = meta.data.planId === "private-10" || meta.data.planId === "private-20";
+          // granted only while its payment stands (given-back.ts); asked first, so the founder is
+          // never told to refund one already refunded
+          if (await moneyWentBack(session.payment_intent)) {
+            await alertGivenBack(session.id, meta.data.planId);
+            break;
+          }
           // never hours on a Cohort seat (founder, 2026-12-02): the founder is told, to refund it
           if (pack && (await holdsCohort(meta.data.userId))) {
             await alertCohortPackage(session);
-            break;
-          }
-          // granted only while its payment stands (given-back.ts)
-          if (await moneyWentBack(session.payment_intent)) {
-            await alertGivenBack(session.id, meta.data.planId);
             break;
           }
           // a package paid after its sale ended (a race at midnight Central, or a bank payment that
@@ -253,7 +273,9 @@ export const POST = withWebhookInstrumentation(
           // nothing below can hold them up (review of PR 406, 2026-12-17).
           if (meta.data.planId === "cohort" && session.metadata?.term === "installments") {
             const scheduleId = await scheduleCohortInstallments(session);
-            console.log(`[webhook] cohort instalments for ${session.id}: schedule ${scheduleId}`);
+            console.log(
+              `[webhook] cohort instalments for ${session.id}: schedule ${scheduleId ?? "none, the class does not run"}`
+            );
           }
           await trackServer("paid", meta.data.userId, { plan: meta.data.planId }); // funnel step
           await alertCheckoutSale(session, bank, landedAt);
@@ -329,9 +351,14 @@ export const POST = withWebhookInstrumentation(
           const userId = chargeMetadataSchema.safeParse(charge.metadata).data?.userId ?? null;
           const subscriptionId = (charge as unknown as { subscription?: string }).subscription;
 
-          // A charge can carry multiple refunds; iterate just in case.
-          const refundsList = (charge.refunds?.data ?? []) as Stripe.Refund[];
+          // Asked of Stripe: a charge no longer carries its refunds (Stripe API 2022-11-15). There can
+          // be several, and one that failed or was called off sent no money back.
+          const { data: refundsList } = await stripe.refunds.list({
+            charge: charge.id,
+            limit: 100,
+          });
           for (const r of refundsList) {
+            if (r.status === "failed" || r.status === "canceled") continue;
             // Resolve the parent subscription in our DB (if any).
             let subDbId: string | null = null;
             if (subscriptionId) {

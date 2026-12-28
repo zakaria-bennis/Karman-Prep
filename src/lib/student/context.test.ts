@@ -15,6 +15,7 @@ vi.mock("./account", () => ({
 }));
 const plan = vi.hoisted(() => ({ read: vi.fn() }));
 vi.mock("@/lib/plans", () => ({ getPlan: plan.read }));
+vi.mock("@/lib/plans/request-source", () => ({ requestPlanSource: () => undefined }));
 vi.mock("@/lib/plans/tester", () => ({ isTesterPlan: () => false }));
 // teachers and open homework are held until the test lets them go
 const hold = vi.hoisted(() => {
@@ -27,7 +28,13 @@ const hold = vi.hoisted(() => {
     },
   };
 });
-vi.mock("./homework", () => ({ countOpenHomework: async () => (await hold.gate.promise, 0) }));
+vi.mock("./homework", () => ({
+  countOpenHomework: async () => (await hold.gate.promise, 0),
+  taughtRows: async () => (
+    await hold.gate.promise,
+    { cohorts: [], tutors: [], seats: [], tutorWork: [], catalogWork: [], trials: [] }
+  ),
+}));
 vi.mock("@/lib/supabase/server", () => {
   const query = () => {
     const q: Record<string, unknown> = {};

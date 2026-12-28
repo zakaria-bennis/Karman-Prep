@@ -33,23 +33,31 @@ export function AssignButton({
   tone = "go",
   label = "Assign",
   hears,
+  small,
 }: {
   start?: AssignStart;
   tone?: BtnTone;
   label?: string;
   /** What a screen reader hears when the label alone is not enough. */
   hears?: string;
+  /** On a phone only its plus, to leave the line to a long name beside it. */
+  small?: boolean;
 }) {
   const open = useContext(Room);
   if (!open) return null;
   return (
-    <button type="button" className={BTN[tone]} aria-label={hears} onClick={() => open(start)}>
+    <button
+      type="button"
+      className={small ? `${BTN[tone]} ${s.plus}` : BTN[tone]}
+      aria-label={hears}
+      onClick={() => open(start)}
+    >
       {tone === "go" && label === "Assign" && (
         <svg className={s.ico} viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
           <path d="M12 5v14M5 12h14" />
         </svg>
       )}
-      {label}
+      {small ? <span>{label}</span> : label}
     </button>
   );
 }

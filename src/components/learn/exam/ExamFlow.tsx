@@ -3,15 +3,15 @@
 // (src/lib/exams/service.ts); this screen shows whatever stage it is in and moves on with it.
 import { Intro } from "@/app/dashboard/student/_portal/play/intro/Intro";
 import { takeCard } from "@/app/dashboard/student/_portal/play/intro/introKit";
+import { ResumeIfKept } from "@/app/dashboard/student/_portal/play/ResumeIfKept";
 import { usePlay } from "@/app/dashboard/student/_portal/play/usePlay";
-import { useCallback, useRef, useState } from "react";
-import { FlowStage } from "@/components/quiz-flows/FlowStage";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { FlowStage, Go } from "@/components/quiz-flows/FlowStage";
 import {
   actionExamEndBreak,
   actionExamSave,
   actionExamStart,
   actionExamState,
-  actionExamSubmit,
   type ExamActionResult,
 } from "@/app/learn/exam-actions";
 import type { SittingView, StartInfo } from "@/lib/exams/service";
@@ -22,9 +22,14 @@ import { ExamModule } from "./ExamModule";
 import { ExamStart } from "./ExamStart";
 import { browserZone } from "./format";
 import { saveOutcome } from "./save-outcome";
+import { SubmitRefused, sendSubmit } from "./send-submit";
 import s from "./exam.module.css";
 
 const BACK = { href: "/learn/tests", label: "Exams" };
+
+/** The pages this tab has opened. The browser's Back shows a page again as it was first drawn, with
+ *  the exam and the clock of that moment, so one opened before is read again before it is used. */
+const opened = new Set<string>();
 
 export function ExamFlow({
   form,
@@ -38,6 +43,9 @@ export function ExamFlow({
   /** What the ending needs to know beside the exam: the goal, the weeks left, the plan. */
   student: ExamStudent;
 }) {
+  const page = initial ? `${initial.sittingId}:${initial.serverNow}` : `start:${form}`;
+  // an old module or break: nothing of it is shown until the exam has been read again
+  const [old, setOld] = useState(() => !!initial && initial.stage !== "done" && opened.has(page));
   const [view, setView] = useState<SittingView | null>(initial);
   const [busy, setBusy] = useState(false);
   // a save the checks refuse is logged once, not on every tick
@@ -56,6 +64,7 @@ export function ExamFlow({
       const res = await work();
       if (res.ok) {
         if (res.value) setView(res.value);
+        setOld(false);
       } else setError(res.error);
     } catch {
       setError("The connection dropped. Your saved answers are safe. Try again.");
@@ -66,14 +75,28 @@ export function ExamFlow({
 
   // the review of its mistakes opens over the results. However it was left, what is still to fix is counted
   // again; if that cannot be read now, the page stays as it was
-  const { layer, play } = usePlay(undefined, () => {
+  const recount = () => {
     actionExamState({ form }).then(
       (r) => r.ok && r.value && setView(r.value),
       () => undefined
     );
-  });
+  };
+  const { layer, play } = usePlay(undefined, recount);
 
   const refresh = useCallback(() => void take(() => actionExamState({ form })), [form, take]);
+
+  // the device's clock was set during a module or the break: the server's is read again
+  const reread = useCallback(async () => {
+    const r = await actionExamState({ form });
+    if (r.ok && r.value) setView(r.value);
+  }, [form]);
+
+  // read once, as the page opens
+  useEffect(() => {
+    if (opened.has(page) && initial?.stage !== "done") refresh();
+    opened.add(page);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const intro = shards ? (
     <Intro
@@ -88,6 +111,18 @@ export function ExamFlow({
       onGone={() => setShards(null)}
     />
   ) : null;
+
+  if (old)
+    return (
+      <FlowStage back={BACK}>
+        <section className={`${s.pane} ${s.narrow} ${s.center}`}>
+          <p className={error ? s.error : s.lead} role={error ? "alert" : "status"}>
+            {error ?? "One moment."}
+          </p>
+          {error && <Go onClick={refresh}>Try again</Go>}
+        </section>
+      </FlowStage>
+    );
 
   if (view?.stage === "module")
     return (
@@ -114,21 +149,27 @@ export function ExamFlow({
               console.error("[exam] autosave refused by the checks; not sent again:", res);
             }
           }}
-          onSubmit={async (answers) => {
-            const res = await actionExamSubmit({
-              sittingId: view.sittingId,
-              module: view.module.key,
-              answers,
-            });
+          onClockMoved={reread}
+          onSubmit={async (answers, timeUp, signal) => {
+            const res = await sendSubmit(
+              { sittingId: view.sittingId, module: view.module.key, answers, timeUp },
+              signal
+            );
             if (res.ok) {
               const card = document.querySelector<HTMLElement>("[data-quiz-shell]");
               if (res.value.stage === "done" && card) {
                 setLeaving({ card, view: res.value });
                 setShards(card);
               } else setView(res.value);
+              if (res.value.stage === "module" && res.value.module.key === view.module.key)
+                return "open";
             } else {
-              const again = await actionExamState({ form });
-              if (again.ok && again.value) setView(again.value);
+              const again = await actionExamState({ form }).catch(() => null);
+              if (again?.ok && again.value) setView(again.value);
+              // thrown while the module is still open, so it keeps its answers and can be sent again
+              const now = again?.ok ? again.value : view;
+              if (now?.stage === "module" && now.module.key === view.module.key)
+                throw new SubmitRefused(res.error);
             }
           }}
         />
@@ -145,6 +186,7 @@ export function ExamFlow({
           busy={busy}
           onResume={() => void take(() => actionExamEndBreak({ sittingId: view.sittingId }))}
           onOver={refresh}
+          onClockMoved={reread}
         />
       )}
       {view?.stage === "done" && (
@@ -156,6 +198,7 @@ export function ExamFlow({
         />
       )}
       {layer}
+      {view?.stage === "done" && <ResumeIfKept examOnly onClosed={recount} />}
       {!view && start && (
         <ExamStart
           info={start}

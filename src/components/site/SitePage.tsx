@@ -13,6 +13,7 @@ import AccountSpot from "./AccountSpot";
 import { hanken } from "./hanken-font";
 import { Btn } from "./parts";
 import NextPages, { type NextFrom } from "./NextPages";
+import { NEXT_PAGE_RULES } from "./next-page";
 import { ROUTES } from "./routes";
 import ShellBehaviour from "./ShellBehaviour";
 import SiteValley from "./SiteValley";
@@ -165,16 +166,14 @@ const FOOTER: [string, [string, string][]][] = [
       [ROUTES.signIn, "sign in link"],
     ],
   ],
-  [
-    "footer legal",
-    [
-      [ROUTES.terms, "footer terms"],
-      [ROUTES.privacy, "footer privacy"],
-      [ROUTES.refunds, "footer refunds"],
-      [ROUTES.cookies, "footer cookies"],
-      [ROUTES.credits, "credits link"],
-    ],
-  ],
+];
+
+/** The rules, on one small line at the very bottom. */
+const LEGAL: [string, string][] = [
+  [ROUTES.terms, "footer terms"],
+  [ROUTES.privacy, "footer privacy"],
+  [ROUTES.refunds, "footer refunds"],
+  [ROUTES.cookies, "footer cookies"],
 ];
 
 /** "home" and "lit" are the filmed world (the home page and the pages rebuilt in its style); the others are
@@ -233,6 +232,8 @@ export default function SitePage({
       <script dangerouslySetInnerHTML={{ __html: TEXT_SIZE_BOOT }} />
       <script dangerouslySetInnerHTML={{ __html: WAY_BOOT }} />
       <script dangerouslySetInnerHTML={{ __html: REVEAL_FAILSAFE }} />
+      {/* the next page is fetched while its link is pointed at (next-page.ts) */}
+      <script type="speculationrules" dangerouslySetInnerHTML={{ __html: NEXT_PAGE_RULES }} />
       {opening}
       <noscript>
         <style>{NO_SCRIPT_REVEAL}</style>
@@ -294,8 +295,13 @@ export default function SitePage({
       )}
       {lit && valley ? (
         <>
-          {VALLEY_FIRST}
-          <script dangerouslySetInnerHTML={{ __html: VALLEY_BOOT }} />
+          {/* a page's own world covers the valley until its end, so its picture comes first there */}
+          {world ? null : (
+            <>
+              {VALLEY_FIRST}
+              <script dangerouslySetInnerHTML={{ __html: VALLEY_BOOT }} />
+            </>
+          )}
           <SiteValley rest={kind !== "home" && drive !== "steps"} drive={drive} />
         </>
       ) : null}
@@ -308,7 +314,7 @@ export default function SitePage({
       {noTheme ? null : <ThemeButton />}
       {bare ? null : (
         <footer className="ft">
-          <nav aria-label="Footer">
+          <nav className="ft-cols" aria-label="Footer">
             {FOOTER.map(([h, links], i) => (
               <div className="col rv" key={h} style={{ "--d": `${i * 0.12}s` } as CSSProperties}>
                 <p className="h">{SITE[h]}</p>
@@ -324,6 +330,24 @@ export default function SitePage({
               lake cannot be drawn */}
           <div className="ft-lake">
             <KarmanLogo tone="site" />
+            {/* its letters are lit from inside, like the solid ones: a bright heart in each stroke and a tight
+                edge of light around it (foot.css) */}
+            <svg width="0" height="0" aria-hidden="true" focusable="false">
+              <filter id="ft-lit" colorInterpolationFilters="sRGB">
+                <feMorphology in="SourceAlpha" operator="erode" radius="7" />
+                <feGaussianBlur stdDeviation="3.6" result="heart" />
+                <feFlood floodColor="#ffe9a4" floodOpacity="0.55" />
+                <feComposite in2="heart" operator="in" result="light" />
+                <feGaussianBlur in="SourceAlpha" stdDeviation="4" result="near" />
+                <feFlood floodColor="#ffb04a" floodOpacity="0.33" />
+                <feComposite in2="near" operator="in" result="edge" />
+                <feMerge>
+                  <feMergeNode in="edge" />
+                  <feMergeNode in="SourceGraphic" />
+                  <feMergeNode in="light" />
+                </feMerge>
+              </filter>
+            </svg>
           </div>
           <div className="ft-base">
             <span className="ft-social">
@@ -338,6 +362,13 @@ export default function SitePage({
                 {SITE.pause}
               </button>
             ) : null}
+            <nav className="ft-legal" aria-label={SITE["footer legal"]}>
+              {LEGAL.map(([href, t]) => (
+                <a key={t} href={href}>
+                  {SITE[t]}
+                </a>
+              ))}
+            </nav>
             <p className="ft-fine">{SITE["sat note"]}</p>
           </div>
         </footer>

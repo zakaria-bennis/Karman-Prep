@@ -114,10 +114,11 @@ export function resolveReportDay(
 
 const CATALOG_LABEL = new Map(CATALOG_SKILLS.map((s) => [s.id, s.label]));
 
-/** Every sub-skill that one of the portal's 72 skills alone reads, by that skill's name. */
+/** Every sub-skill that one of the portal's skills alone reads, by that skill's name. */
 const PORTAL_NAME = new Map<string, string | null>();
-for (const [name, subs] of Object.entries(BRIDGE))
-  for (const sub of subs) PORTAL_NAME.set(sub, PORTAL_NAME.has(sub) ? null : name);
+for (const [id, subs] of Object.entries(BRIDGE))
+  for (const sub of subs)
+    PORTAL_NAME.set(sub, PORTAL_NAME.has(sub) ? null : (skill72(id)?.name ?? null));
 
 /** The name the rest of the portal has for it, so a parent never meets two names for one skill. */
 export const skillName = (subSkillId: string, skillId: string): string =>

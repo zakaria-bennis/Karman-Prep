@@ -2,8 +2,13 @@ import type { Lesson } from "../types";
 
 const lesson: Lesson = {
   id: "rw-key-details",
-  spot: "The question starts with According to the text, or asks Based on the text, what is true about something.",
-  rules: ["The answer is in the text", "Same meaning, new words", "Check the who and the what"],
+  spot: "The question starts with According to the text or Based on the text, or asks what the text most strongly suggests about someone or something.",
+  rules: [
+    "States: point to the line",
+    "Suggests: one small step from the line",
+    "Same meaning, new words",
+    "Check the who and the what",
+  ],
   figure: {
     kind: "passage",
     text: "When a small museum added free evening hours on Thursdays, visits by families rose by half. Weekend visits stayed about the same, and the gift shop sold more postcards than ever.",
@@ -17,7 +22,7 @@ const lesson: Lesson = {
     steps: [
       "Note exactly what the question asks about: a person, a cause, a result or a time.",
       "Find the sentence in the text about that thing.",
-      "Say that sentence in your own words.",
+      "Say that sentence in your own words. If the question says suggests, ask what must follow from the sentence.",
       "Pick the choice that means the same. Check its subject and verb against the text.",
     ],
   },
@@ -74,6 +79,32 @@ const lesson: Lesson = {
         why: "The text says the town turned the old main street into a park. The gas station and diner closed rather than opened, so that choice mixes up the details, the **Mash-up** trap.",
       },
     },
+    {
+      text: "What does the text most strongly suggest about the clockmaker?",
+      passage:
+        "Nils Aune repaired clocks in the town of Verdal for forty years. He kept a notebook in which he wrote down every clock that he repaired, with the name of its owner and the price of the work. The notebook lists more than 6,000 clocks. Beside about 900 of them, in place of a price, Aune wrote only the words “next time.” No later page shows that any of those owners ever paid.",
+      choices: [
+        "He raised his prices several times in forty years.",
+        "He was better known than any other clockmaker in the region.",
+        "He repaired some clocks without ever being paid for the work.",
+        "He often forgot which clocks he had already repaired.",
+      ],
+      right: 2,
+      why: "No line says that Aune worked for free, but two lines together make that follow: next time stands where a price should be, and no later page shows a payment. The text gives no prices to compare and names no other clockmaker, the **Outside fact** trap. Aune wrote down every repair, so nothing suggests that he forgot any.",
+      twin: {
+        text: "What does the text most strongly suggest about the seabird?",
+        passage:
+          "Each spring, one kind of petrel digs its burrows on a small island and lays a single egg there. For years, scientists checked the island during the day and saw only a few of the birds. Then they set up a camera that films in the dark. In one night, the camera counted more than 2,000 petrels landing on the island. By sunrise, all but a handful had gone into their burrows or back out to sea.",
+        choices: [
+          "The bird lays more eggs in some years than in others.",
+          "The bird is most active on the island at night.",
+          "The bird has begun to leave the island for a larger one.",
+          "The bird can see better in the dark than other seabirds can.",
+        ],
+        right: 1,
+        why: "No line says when the bird is most active, but two lines together make the answer follow: more than 2,000 birds landed in one night, and at sunrise almost all of them were out of sight. The text gives one egg each spring, never mentions a larger island, and compares the petrel with no other seabird, so the other choices fall into the **Outside fact** trap.",
+      },
+    },
   ],
   traps: [
     {
@@ -86,7 +117,7 @@ const lesson: Lesson = {
     },
     {
       name: "Outside fact",
-      text: "The choice may be true in real life, but the text does not say it. If you cannot point to the line, cross it off.",
+      text: "The choice may be true in real life, but no line of the text says so or makes it follow. If you cannot point to the line, cross the choice off.",
     },
   ],
   tip: {
@@ -129,30 +160,30 @@ const lesson: Lesson = {
     },
     {
       passage:
-        "A team of students tested two kinds of soil. Bean plants grown in soil mixed with compost grew taller than bean plants grown in plain soil, but the plain-soil plants produced more pods.",
-      text: "A question asks which plants produced more pods. A student chose the plants in compost soil. What mistake did the student make?",
+        "A mine opened beside the village of Kell in 1902. A map drawn in 1911 shows a school, a church, a store and forty houses in the village. The mine closed in 1915. A second map, drawn in 1931 at the same scale, shows the church and four houses.",
+      text: "What does the text most strongly suggest about Kell?",
       choices: [
-        "The student used a fact from outside the text.",
-        "The student joined details from two different experiments.",
-        "The student swapped the groups: compost plants grew taller, but plain-soil plants made more pods.",
-        "The student counted the pods on the wrong day.",
+        "Its church was built before the mine opened.",
+        "Its houses were too old to be repaired.",
+        "Most of its people had left by 1931.",
+        "Its mine opened again after 1931.",
       ],
       right: 2,
-      why: "This is the word match trap. Compost is in the text, but the line says the compost plants grew taller, while the plain-soil plants produced more pods. The student swapped who did what. The choice did not come from outside the text, there is only one experiment, and the text never mentions days.",
+      why: "No line says that people left, but two lines together make that follow: forty houses in 1911, and only four in 1931. The church is on both maps, but the text never says when the church was built. The age of the houses and a new start for the mine are never mentioned either. All three are the **Outside fact** trap.",
       subject: "reading",
     },
     {
       passage:
-        "After a spring flood covered the valley, farmers found a layer of fine mud on their fields. That summer, their corn grew taller than it had in years.",
-      text: "Four questions could be asked about this text. Which one can be answered by finding one line and putting it in your own words?",
+        "For most of the year, the village of Ostby has 300 people. In the last week of June, the village bakery orders ten times its usual amount of flour, the school gym is filled with beds, and farmers rent out their fields for tents. By the second week of July, the beds are back in storage.",
+      text: "A question asks: What does the text most strongly suggest about Ostby? A student chose the answer that many visitors come to the village for a short time around the end of June. Is the student right?",
       choices: [
-        "Which choice best states the main idea of the text?",
-        "Which finding, if true, would most directly support the farmers' claim?",
-        "Which choice most logically completes the text?",
-        "Based on the text, what did the farmers find after the flood?",
+        "No, because the text never uses the word visitors.",
+        "Yes, because the text says how many visitors come to Ostby each summer.",
+        "No, because the beds in the gym are for the village's own students.",
+        "Yes, because the extra flour, the beds and the tents all point to many visitors.",
       ],
       right: 3,
-      why: "What the farmers found after the flood is a key detail question: one line answers it, a layer of fine mud. The main idea question needs the point of the whole text, not one line. The finding question asks what would support a claim, which is evidence from research. Completing the text asks you to infer something the text does not state.",
+      why: "The question says suggests, so no line has to say the answer. Ten times the flour, a gym full of beds and fields of tents only make sense if many more people than 300 are in Ostby, and the beds are put away again in July. The text gives no number of visitors. That the word visitors is missing does not matter, since the lines make the answer follow. Beds for the village's own students would be an **Outside fact**.",
       subject: "reading",
     },
     {

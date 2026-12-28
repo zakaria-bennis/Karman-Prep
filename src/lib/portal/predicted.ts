@@ -35,11 +35,10 @@ export interface ScoreRows {
   runs: readonly {
     kind: string;
     completed_at: string;
-    result: {
-      right?: number;
-      total?: number;
-      predicted?: { total: number; reading: number; math: number };
-    } | null;
+    /** How many were asked and right, and the predicted score, where its kind gives one. */
+    total: number | null;
+    right: number | null;
+    predicted: { total: number; reading: number; math: number } | null;
   }[];
   /** Finished sittings of the full-length exams. */
   sittings: readonly {
@@ -64,14 +63,14 @@ export function scoredExams(
   );
   return [
     ...runs
-      .filter((r) => SCORED_KINDS.includes(r.kind) && r.result?.predicted)
+      .filter((r) => SCORED_KINDS.includes(r.kind) && r.predicted)
       .map((r) => ({
         at: r.completed_at,
-        total: r.result!.predicted!.total,
-        rw: r.result!.predicted!.reading,
-        math: r.result!.predicted!.math,
-        right: r.result!.right,
-        asked: r.result!.total,
+        total: r.predicted!.total,
+        rw: r.predicted!.reading,
+        math: r.predicted!.math,
+        right: r.right ?? undefined,
+        asked: r.total ?? undefined,
       })),
     // a result missing a section reads as not yet scored, never a failed page (scored-result.ts)
     ...sittings.flatMap((x) => {

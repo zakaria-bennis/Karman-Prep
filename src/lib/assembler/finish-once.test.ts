@@ -71,12 +71,15 @@ vi.mock("react", async (real) => ({
 
 beforeAll(() => {
   let made = 0;
-  vi.spyOn(crypto, "randomUUID").mockImplementation(() =>
+  vi.spyOn(crypto, "randomUUID").mockImplementation(() => {
+    const stack = new Error().stack ?? "";
     // a finish's claim token is not part of what is compared, and must not move the ids after it
-    new Error().stack?.includes("finish-claim")
-      ? "0c1a1m00-0000-4000-8000-000000000000"
-      : (`80000000-0000-4000-8000-${String(++made).padStart(12, "0")}` as `${string}-${string}-${string}-${string}-${string}`)
-  );
+    if (stack.includes("finish-claim")) return "0c1a1m00-0000-4000-8000-000000000000";
+    // a run's id was the database's to give when the snapshot was recorded, and its questions are drawn
+    // by it: the same id here, so the same questions (run-store.ts insertRun, 2026-12-27)
+    if (stack.includes("insertRun")) return db.nextId() as ReturnType<typeof crypto.randomUUID>;
+    return `80000000-0000-4000-8000-${String(++made).padStart(12, "0")}`;
+  });
   vi.spyOn(console, "error").mockImplementation(() => {});
   vi.spyOn(console, "warn").mockImplementation(() => {});
 });
@@ -329,7 +332,7 @@ const resume = async (runId: string) =>
 
 /** What a finish counted, in a form that does not depend on which questions were served (some
  *  kinds pick them at random, so a second run of the same kind gets others): every row count, each
- *  coin award by key, each 72-skill's level and sets. The coins awarded must equal the run's own
+ *  coin award by key, each Library skill's level and sets. The coins awarded must equal the run's own
  *  coin total. */
 function counted(view: RunView) {
   expect(view.completedAt).toBeTruthy();

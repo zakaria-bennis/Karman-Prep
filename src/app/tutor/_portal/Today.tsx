@@ -134,6 +134,7 @@ function Row({
             className={first ? kit.go : kit.quiet}
             disabled={busy}
             aria-label={`${word}: ${name}`}
+            data-now={task.kind === "homework" || undefined}
             onClick={onDo}
           >
             {word}

@@ -6,11 +6,16 @@
 import katex from "katex";
 import "katex/dist/katex.min.css";
 import { Fragment, useMemo, type ReactNode } from "react";
+import { signedBars } from "@/components/learn/stretch-parens";
 import { runsOf, type Run } from "./words";
 import styles from "./lessonText.module.css";
 
+/** A sign that ends the math, before a blank to fill, stands clear of the number before it. */
+const clearEnd = (tex: string) => tex.replace(/(\S)\s*(\\cdot|\\times|\\div|[+-])\s*$/, "$1\\:$2");
+
 function tex(value: string, display: boolean): string {
-  return katex.renderToString(display ? `\\displaystyle ${value}` : value, {
+  const line = clearEnd(signedBars(value));
+  return katex.renderToString(display ? `\\displaystyle ${line}` : line, {
     throwOnError: false,
     output: "htmlAndMathml",
   });

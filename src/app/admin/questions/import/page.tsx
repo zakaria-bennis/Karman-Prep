@@ -21,11 +21,6 @@ export default async function QuestionImportPage() {
           <Link href="/admin/questions/review">the review page</Link>.
         </>
       }
-      actions={
-        <Link className="wb-btn" href="/admin/curriculum">
-          Back to admin
-        </Link>
-      }
     >
       <PdfPipelineUploadClient />
       <BankImportClient />

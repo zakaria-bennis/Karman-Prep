@@ -7,11 +7,13 @@ import { centralDay } from "@/lib/dates/test-day";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { COHORT_SCHOLARSHIP, formatPrice } from "@/lib/marketing/offer";
-import { actionScholarship, actionSubmitScholarship } from "@/lib/portal/scholarship-actions";
+import { actionScholarship } from "@/lib/portal/scholarship-actions";
+import type { ActionResult } from "@/lib/scholarship/service";
 import { claimLine, type ScholarshipClaim } from "@/lib/portal/settings-rules";
 import { usePortalData } from "./portalData";
 import { Group, Row, Say } from "./settingsControls";
 import kit from "@/components/portal-kit/kit.module.css";
+import list from "@/components/portal-kit/select.module.css";
 import styles from "./settings.module.css";
 
 const MAX_MB = 10;
@@ -42,7 +44,10 @@ function Upload({
       return setSaid({ tone: "problem", text: `The file is larger than ${MAX_MB} MB.` });
     if (!real) return setSaid({ tone: "done", text: "Uploaded. We'll check it and email you." });
     setBusy(true);
-    const r = await actionSubmitScholarship(data).catch(() => null);
+    // its own request, never a server action: those wait for each other (api/scholarship/route.ts)
+    const r = await fetch("/api/scholarship", { method: "POST", body: data })
+      .then((res) => res.json() as Promise<ActionResult>)
+      .catch(() => null);
     setBusy(false);
     if (!r || !r.ok)
       return setSaid({
@@ -69,7 +74,7 @@ function Upload({
         ) : (
           <label className={styles.field}>
             <span>Cohort</span>
-            <select name="cohortId" required>
+            <select className={list.select} name="cohortId" required>
               {cohorts.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}

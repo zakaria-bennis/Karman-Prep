@@ -22,7 +22,7 @@
 import { cache } from "react";
 import { cookies } from "next/headers";
 import { createAdminClient } from "@/lib/supabase/server";
-import { AccountReadError, readAccount } from "@/lib/auth/account-read";
+import { readAccount } from "@/lib/auth/account-read";
 
 export type AppRole = "student" | "tutor" | "admin" | "parent" | "affiliate_tutor";
 
@@ -165,18 +165,17 @@ export function chooseEffectiveClerkId(input: {
 }
 
 export async function resolveEffectiveClerkId(realClerkId: string): Promise<EffectiveUser> {
-  const realRole = await fetchUserRole(realClerkId).catch(async (error: unknown) => {
-    if (!(error instanceof AccountReadError)) throw error;
-    // With a "view as" cookie (only admins carry one) the failure stands: the error screen, or the
-    // action's own refusal. Treated as themselves, an admin pressing a control on a page drawn while
-    // viewing as a student would write to their own account instead of being refused (PR 514 review).
-    if ((await cookies()).get(IMPERSONATE_USER_COOKIE)?.value) throw error;
-    // Without one nobody is viewing as anyone, whatever their role: the visitor is themselves and the
-    // page's own reads decide, as before 2026-12-09, so this function's 29 callers do not start throwing.
-    return null;
-  });
-  // Fast-path: non-admin callers can't impersonate, skip cookie + DB hop. The one exception is a
-  // Page Studio helper with a "view as" cookie, checked only when that cookie is there.
+  // Without the "view as" cookie (only admins and Page Studio helpers carry one) nobody is viewing as
+  // anyone, whatever their role, so nothing is read: this once cost every page its first round trip
+  // (speed round, 2026-12-27).
+  const targetUserId = await viewedUserId();
+  if (!targetUserId)
+    return chooseEffectiveClerkId({ realClerkId, realRole: null, targetUserId, target: null });
+
+  // With it, a role that could not be read is an error: the error screen, or the action's own refusal.
+  // Treated as themselves, an admin pressing a control on a page drawn while viewing as a student would
+  // write to their own account instead of being refused (PR 514 review).
+  const realRole = await fetchUserRole(realClerkId);
   if (realRole !== "admin") {
     const lens = await helperLens(realClerkId);
     return chooseEffectiveClerkId({
@@ -186,12 +185,6 @@ export async function resolveEffectiveClerkId(realClerkId: string): Promise<Effe
       target: lens?.target ?? null,
       helper: Boolean(lens),
     });
-  }
-
-  const cookieStore = await cookies();
-  const targetUserId = cookieStore.get(IMPERSONATE_USER_COOKIE)?.value;
-  if (!targetUserId) {
-    return chooseEffectiveClerkId({ realClerkId, realRole, targetUserId: undefined, target: null });
   }
 
   const supabase = createAdminClient();
@@ -209,6 +202,15 @@ export async function resolveEffectiveClerkId(realClerkId: string): Promise<Effe
   });
 }
 
+/** The account the "view as" cookie names (users.id); undefined without one, or outside a request. */
+async function viewedUserId(): Promise<string | undefined> {
+  try {
+    return (await cookies()).get(IMPERSONATE_USER_COOKIE)?.value;
+  } catch {
+    return undefined;
+  }
+}
+
 /** The sample accounts' clerk ids (scripts/seed-dev.mjs): the only accounts a helper may view as. */
 const SAMPLE_PREFIX = "dev_seed_";
 
@@ -224,12 +226,7 @@ async function helperLens(clerkId: string): Promise<{
   targetUserId: string;
   target: { clerk_id: string; role: string };
 } | null> {
-  let targetUserId: string | undefined;
-  try {
-    targetUserId = (await cookies()).get(IMPERSONATE_USER_COOKIE)?.value;
-  } catch {
-    return null; // outside a request (a script): nobody is viewing as anyone
-  }
+  const targetUserId = await viewedUserId();
   if (!targetUserId) return null;
   const { isActiveHelper } = await import("@/lib/page-studio/access");
   if (!(await isActiveHelper(clerkId))) return null;

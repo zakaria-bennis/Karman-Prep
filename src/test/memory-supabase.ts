@@ -17,6 +17,8 @@ export type MemoryStats = {
   byTable: Record<string, number>;
   /** Each request: when it started (ms after the reset), its table and its size, in order. */
   trace: { at: number; table: string; kb: number }[];
+  /** Each write in order, as "insert table" and what was written. */
+  writes: { to: string; what: unknown }[];
 };
 
 export type MemoryOptions = {
@@ -30,10 +32,51 @@ export type MemoryOptions = {
   maxRows?: number;
   /** Database functions by name: each answers from its arguments. */
   rpc?: Record<string, (args: Record<string, unknown>) => unknown>;
+  /** Asked before each select: true, and it answers with a network's error. */
+  fails?: (table: string, columns: string) => boolean;
 };
 
 /** One embed in a select ("answer_choices(*)", "quiz_runs!inner(student_id)"): how it joins. */
-const EMBEDS: Record<string, { table: string; many: boolean; local: string; remote: string }> = {
+type Join = { table: string; many: boolean; local: string; remote: string };
+/** What is kept under an account's own id, by the column that holds it. */
+const OF_USER: Record<string, string> = {
+  diagnostic_results: "user_id",
+  lesson_progress: "user_id",
+  study_plan_days: "user_id",
+  cohort_members: "user_id",
+  student_notes: "student_user_id",
+  tutor_own_sessions: "student_user_id",
+  tutor_assignments: "student_user_id",
+  tutor_homework: "student_user_id",
+  school_seats: "student_user_id",
+};
+const EMBEDS: Record<string, Join> = {
+  ...Object.fromEntries(
+    Object.entries(OF_USER).map(([table, remote]) => [
+      `users.${table}`,
+      { table, many: true, local: "id", remote },
+    ])
+  ),
+  "users.student_settings": {
+    table: "student_settings",
+    many: false,
+    local: "id",
+    remote: "user_id",
+  },
+  "cohort_members.cohorts": { table: "cohorts", many: false, local: "cohort_id", remote: "id" },
+  "users.study_plans": { table: "study_plans", many: false, local: "id", remote: "user_id" },
+  "school_seats.school_classes": {
+    table: "school_classes",
+    many: false,
+    local: "class_id",
+    remote: "id",
+  },
+  "pro_guarantees.pro_guarantee_claims": {
+    table: "pro_guarantee_claims",
+    many: true,
+    local: "id",
+    remote: "guarantee_id",
+  },
   "quiz_questions.answer_choices": {
     table: "answer_choices",
     many: true,
@@ -88,6 +131,43 @@ const EMBEDS: Record<string, { table: string; many: boolean; local: string; remo
     local: "student_id",
     remote: "student_id",
   },
+  "quiz_questions.question_skills72": {
+    table: "question_skills72",
+    many: false,
+    local: "id",
+    remote: "question_id",
+  },
+  "exam_responses.quiz_questions": {
+    table: "quiz_questions",
+    many: false,
+    local: "question_id",
+    remote: "id",
+  },
+  "quiz_runs.quiz_run_responses": {
+    table: "quiz_run_responses",
+    many: true,
+    local: "id",
+    remote: "run_id",
+  },
+  "quiz_runs.quiz_run_picks": {
+    table: "quiz_run_picks",
+    many: true,
+    local: "id",
+    remote: "run_id",
+  },
+  "catalog_practice_sessions.catalog_practice_responses": {
+    table: "catalog_practice_responses",
+    many: true,
+    local: "id",
+    remote: "session_id",
+  },
+  "question_remix_tries.question_remixes": {
+    table: "question_remixes",
+    many: false,
+    local: "remix_id",
+    remote: "id",
+  },
+  "student_settings.users": { table: "users", many: false, local: "user_id", remote: "id" },
   "lesson_progress.users": { table: "users", many: false, local: "user_id", remote: "id" },
   "study_plan_days.users": { table: "users", many: false, local: "user_id", remote: "id" },
   "integrity_dismissals.users": {
@@ -107,6 +187,18 @@ const OWNER: Record<string, string> = {
   question_responses: "quiz_attempts",
 };
 
+/** An embed in a select, "alias:table!key!inner(columns)"; null for a plain column. */
+function embedIn(item: string) {
+  const m = item.match(/^(?:([a-z_0-9]+):)?([a-z_0-9]+)((?:![a-z_0-9]+)*)\((.*)\)$/);
+  return (
+    m && {
+      name: m[1] ?? m[2],
+      table: m[2],
+      inner: m[3].split("!").includes("inner"),
+      columns: m[4],
+    }
+  );
+}
 /** Columns that are unique together, as in the migrations: a second insert is refused. */
 const UNIQUE: Record<string, string[]> = {
   webhook_events: ["source", "external_event_id"],
@@ -157,8 +249,42 @@ function compare(a: unknown, b: unknown): number {
   return (a as number | string) < (b as number | string) ? -1 : 1;
 }
 
+/** What a filter asks of a value. */
+function passing(op: string, value: unknown): (v: unknown) => boolean {
+  const some = (test: (v: unknown) => boolean) => (v: unknown) => v != null && test(v);
+  switch (op) {
+    case "eq":
+      return (v) => v === value;
+    case "neq":
+      return (v) => v !== value;
+    case "in":
+      return (v) => (value as unknown[]).includes(v);
+    case "gte":
+      return some((v) => compare(v, value) >= 0);
+    case "gt":
+      return some((v) => compare(v, value) > 0);
+    case "lte":
+      return some((v) => compare(v, value) <= 0);
+    case "lt":
+      return some((v) => compare(v, value) < 0);
+    case "is":
+      return (v) => (v ?? null) === value;
+    case "like": {
+      const pattern = new RegExp(
+        `^${String(value)
+          .split("%")
+          .map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+          .join(".*")}$`
+      );
+      return (v) => pattern.test(String(v ?? ""));
+    }
+    default:
+      throw new Error(`memory supabase: no filter ${op}`);
+  }
+}
+
 export function memorySupabase(tables: Tables, options: MemoryOptions = {}) {
-  const stats: MemoryStats = { requests: 0, bytes: 0, sent: 0, byTable: {}, trace: [] };
+  const stats: MemoryStats = { requests: 0, bytes: 0, sent: 0, byTable: {}, trace: [], writes: [] };
   let zero = performance.now();
   const { latencyMs = 0, perKbMs = 0, slots = Infinity, maxRows = 1000 } = options;
   let busy = 0;
@@ -173,15 +299,55 @@ export function memorySupabase(tables: Tables, options: MemoryOptions = {}) {
   };
   const rows = (table: string) => (tables[table] ??= []);
   let ids = 0;
-  const newId = () => {
-    ids++;
-    return `00000000-0000-4000-8000-${String(ids).padStart(12, "0")}`;
-  };
+  const idOf = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+  const newId = () => idOf(++ids);
+
+  /** The columns asked for of a row; a join may hold another. `narrow` picks and orders the joined rows
+   *  of the first joins. */
+  function shaped(
+    table: string,
+    row: Row,
+    columns: string,
+    narrow: (joined: string, rows: Row[]) => Row[] = (_, all) => all
+  ): Row {
+    const out: Row = {};
+    for (const item of splitTop(columns)) {
+      const embed = embedIn(item);
+      if (item === "*") Object.assign(out, row);
+      else if (embed) {
+        const join = joinOf(table, embed.table);
+        const match = narrow(
+          embed.table,
+          rows(join.table).filter((r) => r[join.remote] === row[join.local])
+        ).map((r) => shaped(join.table, r, embed.columns));
+        out[embed.name] = join.many ? match : (match[0] ?? null);
+      } else {
+        const [name, value] =
+          item === "student_id" ? [item, ownerOf(table, row)] : column(row, item);
+        out[name] = value;
+      }
+    }
+    return out;
+  }
+  function joinOf(table: string, joined: string): Join {
+    const join = EMBEDS[`${table}.${joined}`];
+    if (!join) throw new Error(`memory supabase: no join ${table}.${joined}`);
+    return join;
+  }
+  /** Whose row it is, from its quiz or exam where the row does not say (OWNER). */
+  function ownerOf(table: string, row: Row): unknown {
+    if (row.student_id !== undefined || !OWNER[table]) return row.student_id ?? null;
+    const join = joinOf(table, OWNER[table]);
+    return rows(join.table).find((r) => r[join.remote] === row[join.local])?.student_id;
+  }
 
   function from(table: string) {
-    type Filter = (row: Row) => boolean;
-    const filters: Filter[] = [];
+    /** Passes a row, read by column. */
+    type Filter = (at: (column: string) => unknown) => boolean;
+    const filters: { of: string; passes: Filter }[] = [];
     const orders: { column: string; ascending: boolean }[] = [];
+    /** Orders and limits of a joined table (`referencedTable`). */
+    const joined: Record<string, { orders: typeof orders; limit?: number }> = {};
     let columns = "*";
     let action: "select" | "insert" | "update" | "upsert" | "delete" = "select";
     let payload: unknown = null;
@@ -193,86 +359,65 @@ export function memorySupabase(tables: Tables, options: MemoryOptions = {}) {
     let range: [number, number] | null = null;
     let single: "one" | "maybe" | null = null;
 
-    const embedOf = (name: string) => EMBEDS[`${table}.${name.split("!")[0]}`];
-    /** "quiz_runs.student_id" filters on an embed; anything else on the row itself. */
-    const read = (row: Row, column: string) => {
+    /** The embed a filter's column is in ("quiz_runs.student_id"), or "" for the row itself. */
+    const embedOf = (column: string) => {
       const dot = column.indexOf(".");
-      if (dot > 0 && !column.includes("->") && embedOf(column.slice(0, dot))) {
-        const embed = embedOf(column.slice(0, dot))!;
-        const other = rows(embed.table).find((r) => r[embed.remote] === row[embed.local]);
-        return other ? other[column.slice(dot + 1)] : undefined;
+      const name = dot > 0 && !column.includes("->") ? column.slice(0, dot) : "";
+      return EMBEDS[`${table}.${name}`] ? name : "";
+    };
+    const read = (row: Row, column: string): unknown => {
+      const name = embedOf(column);
+      if (name) {
+        const join = joinOf(table, name);
+        const other = rows(join.table).find((r) => r[join.remote] === row[join.local]);
+        return other ? other[column.slice(name.length + 1)] : undefined;
       }
-      if (column === "student_id" && row.student_id === undefined && OWNER[table]) {
-        const embed = embedOf(OWNER[table])!;
-        return rows(embed.table).find((r) => r[embed.remote] === row[embed.local])?.student_id;
-      }
-      return valueAt(row, column);
+      return column === "student_id" ? ownerOf(table, row) : valueAt(row, column);
     };
     const cond = (column: string, op: string, value: unknown): Filter => {
-      switch (op) {
-        case "eq":
-          return (r) => read(r, column) === value;
-        case "neq":
-          return (r) => read(r, column) !== value;
-        case "in":
-          return (r) => (value as unknown[]).includes(read(r, column));
-        case "gte":
-          return (r) => compare(read(r, column), value) >= 0 && read(r, column) != null;
-        case "gt":
-          return (r) => compare(read(r, column), value) > 0 && read(r, column) != null;
-        case "lte":
-          return (r) => compare(read(r, column), value) <= 0 && read(r, column) != null;
-        case "lt":
-          return (r) => compare(read(r, column), value) < 0 && read(r, column) != null;
-        case "is":
-          return (r) => (read(r, column) ?? null) === value;
-        case "like": {
-          const pattern = new RegExp(
-            `^${String(value)
-              .split("%")
-              .map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
-              .join(".*")}$`
-          );
-          return (r) => pattern.test(String(read(r, column) ?? ""));
-        }
-        default:
-          throw new Error(`memory supabase: no filter ${op}`);
-      }
+      const test = passing(op, value);
+      return (at) => test(at(column));
+    };
+    const keep = (column: string, passes: Filter) => {
+      filters.push({ of: embedOf(column), passes });
+      return chain;
     };
 
-    function shape(row: Row): Row {
-      const out: Row = {};
-      for (const item of splitTop(columns)) {
-        if (item === "*") {
-          Object.assign(out, row);
-          continue;
-        }
-        const embed = item.match(/^([a-z_0-9]+)(!inner)?\((.*)\)$/);
-        if (embed) {
-          const join = embedOf(embed[1])!;
-          const match = rows(join.table).filter((r) => r[join.remote] === row[join.local]);
-          const pick = (r: Row) =>
-            embed[3].trim() === "*"
-              ? { ...r }
-              : Object.fromEntries(splitTop(embed[3]).map((c) => column(r, c)));
-          out[embed[1]] = join.many ? match.map(pick) : match[0] ? pick(match[0]) : null;
-          continue;
-        }
-        const [name, value] = item === "student_id" ? [item, read(row, item)] : column(row, item);
-        out[name] = value;
-      }
-      return out;
-    }
+    /** The embeds asked for without `!inner`: a filter on one of them picks its rows, not the parent. */
+    const outer = () =>
+      new Set(
+        splitTop(columns).flatMap((item) => {
+          const embed = embedIn(item);
+          return embed && !embed.inner ? [embed.table] : [];
+        })
+      );
+    const sorted = (list: Row[], by: typeof orders, at: (row: Row, column: string) => unknown) =>
+      [...by]
+        .reverse()
+        .reduce(
+          (all, o) =>
+            [...all].sort(
+              (a, b) => compare(at(a, o.column), at(b, o.column)) * (o.ascending ? 1 : -1)
+            ),
+          list
+        );
+    const shape = (row: Row) =>
+      shaped(table, row, columns, (name, list) => {
+        const own = outer().has(name) ? filters.filter((f) => f.of === name) : [];
+        const kept = list.filter((r) =>
+          own.every((f) => f.passes((c) => valueAt(r, c.slice(name.length + 1))))
+        );
+        const ask = joined[name];
+        return sorted(kept, ask?.orders ?? [], valueAt).slice(0, ask?.limit ?? maxRows);
+      });
 
-    function inner(row: Row) {
-      for (const item of splitTop(columns)) {
-        const embed = item.match(/^([a-z_0-9]+)!inner\(/);
-        if (!embed) continue;
-        const join = embedOf(embed[1])!;
-        if (!rows(join.table).some((r) => r[join.remote] === row[join.local])) return false;
-      }
-      return true;
-    }
+    const inner = (row: Row) =>
+      splitTop(columns).every((item) => {
+        const embed = embedIn(item);
+        if (!embed?.inner) return true;
+        const join = joinOf(table, embed.table);
+        return rows(join.table).some((r) => r[join.remote] === row[join.local]);
+      });
 
     function run(): {
       data: unknown;
@@ -315,25 +460,24 @@ export function memorySupabase(tables: Tables, options: MemoryOptions = {}) {
         const data = written.map(shape);
         return { data: single ? (data[0] ?? null) : data, error: null };
       }
-      let picked = all.filter((r) => filters.every((f) => f(r)) && inner(r));
+      const aside = outer();
+      const own = filters.filter((f) => !aside.has(f.of));
+      let found = all.filter((r) => own.every((f) => f.passes((c) => read(r, c))) && inner(r));
       if (action === "update") {
-        for (const r of picked) Object.assign(r, payload);
-        return { data: returning ? picked.map(shape) : null, error: null };
+        for (const r of found) Object.assign(r, payload);
+        return { data: returning ? found.map(shape) : null, error: null };
       }
       if (action === "delete") {
-        tables[table] = all.filter((r) => !picked.includes(r));
+        tables[table] = all.filter((r) => !found.includes(r));
         return { data: null, error: null };
       }
-      for (const o of [...orders].reverse())
-        picked = [...picked].sort(
-          (a, b) => compare(read(a, o.column), read(b, o.column)) * (o.ascending ? 1 : -1)
-        );
-      const total = picked.length;
-      if (range) picked = picked.slice(range[0], range[1] + 1);
-      if (limit !== null) picked = picked.slice(0, limit);
-      picked = picked.slice(0, maxRows);
+      found = sorted(found, orders, read);
+      const total = found.length;
+      if (range) found = found.slice(range[0], range[1] + 1);
+      if (limit !== null) found = found.slice(0, limit);
+      found = found.slice(0, maxRows);
       if (head) return { data: null, error: null, count: count ? total : null };
-      const data = picked.map(shape);
+      const data = found.map(shape);
       if (single === "one")
         return data.length === 1
           ? { data: data[0], error: null }
@@ -346,7 +490,9 @@ export function memorySupabase(tables: Tables, options: MemoryOptions = {}) {
     }
 
     const chain = {
-      select(cols = "*", opts: { count?: string; head?: boolean } = {}) {
+      select(asked = "*", opts: { count?: string; head?: boolean } = {}) {
+        // spaces mean nothing in a select, as in the real client
+        const cols = asked.replace(/\s/g, "");
         if (action === "select") {
           columns = cols;
           count = !!opts.count;
@@ -377,44 +523,55 @@ export function memorySupabase(tables: Tables, options: MemoryOptions = {}) {
         action = "delete";
         return chain;
       },
-      eq: (c: string, v: unknown) => (filters.push(cond(c, "eq", v)), chain),
-      neq: (c: string, v: unknown) => (filters.push(cond(c, "neq", v)), chain),
-      in: (c: string, v: unknown[]) => (filters.push(cond(c, "in", v)), chain),
-      gte: (c: string, v: unknown) => (filters.push(cond(c, "gte", v)), chain),
-      gt: (c: string, v: unknown) => (filters.push(cond(c, "gt", v)), chain),
-      lte: (c: string, v: unknown) => (filters.push(cond(c, "lte", v)), chain),
-      lt: (c: string, v: unknown) => (filters.push(cond(c, "lt", v)), chain),
-      is: (c: string, v: unknown) => (filters.push(cond(c, "is", v)), chain),
-      like: (c: string, v: unknown) => (filters.push(cond(c, "like", v)), chain),
-      filter: (c: string, op: string, v: unknown) => (filters.push(cond(c, op, v)), chain),
+      eq: (c: string, v: unknown) => keep(c, cond(c, "eq", v)),
+      neq: (c: string, v: unknown) => keep(c, cond(c, "neq", v)),
+      in: (c: string, v: unknown[]) => keep(c, cond(c, "in", v)),
+      gte: (c: string, v: unknown) => keep(c, cond(c, "gte", v)),
+      gt: (c: string, v: unknown) => keep(c, cond(c, "gt", v)),
+      lte: (c: string, v: unknown) => keep(c, cond(c, "lte", v)),
+      lt: (c: string, v: unknown) => keep(c, cond(c, "lt", v)),
+      is: (c: string, v: unknown) => keep(c, cond(c, "is", v)),
+      like: (c: string, v: unknown) => keep(c, cond(c, "like", v)),
+      filter: (c: string, op: string, v: unknown) => keep(c, cond(c, op, v)),
       not(c: string, op: string, v: unknown) {
-        const f = cond(c, op, v);
-        filters.push((r) => !f(r));
-        return chain;
+        const passes = cond(c, op, v);
+        return keep(c, (at) => !passes(at));
       },
-      /** "a.eq.x,b.eq.y": any of them. */
+      /** "a.eq.x,and(b.eq.y,c.eq.z)": any of them. */
       or(text: string) {
-        const any = splitTop(text).map((part) => {
+        const one = (part: string): Filter => {
+          if (part.startsWith("and(")) {
+            const all = splitTop(part.slice(4, -1)).map(one);
+            return (at) => all.every((passes) => passes(at));
+          }
           const dot = part.indexOf(".");
           const rest = part.slice(dot + 1);
           const op = rest.slice(0, rest.indexOf("."));
           return cond(part.slice(0, dot), op, rest.slice(op.length + 1));
-        });
-        filters.push((r) => any.some((f) => f(r)));
+        };
+        const any = splitTop(text).map(one);
+        filters.push({ of: "", passes: (at) => any.some((passes) => passes(at)) });
         return chain;
       },
-      order(column: string, opts: { ascending?: boolean } = {}) {
-        orders.push({ column, ascending: opts.ascending !== false });
+      order(column: string, opts: { ascending?: boolean; referencedTable?: string } = {}) {
+        const list = opts.referencedTable
+          ? (joined[opts.referencedTable] ??= { orders: [] }).orders
+          : orders;
+        list.push({ column, ascending: opts.ascending !== false });
         return chain;
       },
-      limit(n: number) {
-        limit = n;
+      limit(n: number, opts: { referencedTable?: string } = {}) {
+        if (opts.referencedTable) (joined[opts.referencedTable] ??= { orders: [] }).limit = n;
+        else limit = n;
         return chain;
       },
       range(a: number, b: number) {
         range = [a, b];
         return chain;
       },
+      /** Only for the types. */
+      overrideTypes: () => chain,
+      abortSignal: () => chain,
       single() {
         single = "one";
         return chain;
@@ -429,7 +586,11 @@ export function memorySupabase(tables: Tables, options: MemoryOptions = {}) {
           try {
             stats.requests++;
             stats.byTable[table] = (stats.byTable[table] ?? 0) + 1;
-            const result = run();
+            const down = action === "select" && options.fails?.(table, columns);
+            if (action !== "select") stats.writes.push({ to: `${action} ${table}`, what: payload });
+            const result = down
+              ? { data: null, error: { message: "TypeError: fetch failed" }, count: null }
+              : run();
             if (payload !== null) stats.sent += JSON.stringify(payload).length;
             const size = JSON.stringify(result.data ?? null).length;
             stats.bytes += size;
@@ -488,12 +649,15 @@ export function memorySupabase(tables: Tables, options: MemoryOptions = {}) {
     client: { from, rpc },
     stats,
     tables,
+    /** The id the next new row would be given; asking does not use it up. */
+    nextId: () => idOf(ids + 1),
     reset() {
       stats.requests = 0;
       stats.bytes = 0;
       stats.sent = 0;
       stats.byTable = {};
       stats.trace = [];
+      stats.writes = [];
       zero = performance.now();
     },
   };

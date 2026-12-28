@@ -1,0 +1,119 @@
+# ============================================================
+# Page speed: how fast every page and portal opens, before and after a change, from CI only.
+#
+# One job builds two copies for production (`next build`, `next start`) and serves both on the one runner:
+#   before  the branch this pull request goes into
+#   after   this branch
+# against one fresh local Supabase stack with the seeded test accounts. Then every page in
+# tests/evidence/pages.mjs is weighed (page-weight.mjs, no browser) and timed (page-speed.mjs, Chromium),
+# the two copies visited in turn so a slower or faster runner cannot pass for a change. The numbers go to
+# the `page-speed` artifact and, a line a page, to the job's log.
+#
+# The portals need a signed-in account. The test accounts (DEV_IMPERSONATE_CLERK_ID) are refused on a
+# production build, and must stay refused. So this job, in its own two throwaway copies only, lets them in
+# before it builds. The copies are measured and thrown away: nothing here deploys, and nothing reaches
+# Clerk, Stripe or Resend.
+# ============================================================
+
+name: Page speed
+
+# By hand only: it measures, it does not decide, and it held a publish up for up to 110 minutes.
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: page-speed-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  evidence:
+    name: Page speed
+    runs-on: ubuntu-24.04
+    timeout-minutes: 110
+    env:
+      # the same placeholders as home-load.yml and portal-evidence.yml
+      NEXT_PUBLIC_APP_URL: http://localhost:3000
+      NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_test_cGxhY2Vob2xkZXIuY2xlcmsuYWNjb3VudHMuZGV2JA
+      CLERK_SECRET_KEY: sk_test_placeholder
+      STRIPE_SECRET_KEY: sk_test_placeholder
+      RESEND_API_KEY: re_placeholder
+      RESEND_FROM_EMAIL: hello@karmanprep.com
+      DEV_IMPERSONATE_CLERK_ID: dev_seed_student_mid
+      BEFORE: origin/main
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.122.0
+
+      - run: npm install --no-audit --no-fund
+
+      - name: A second copy, of the branch this goes into (before)
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/before" "$BEFORE"
+          cd "$RUNNER_TEMP/before"
+          git log -1 --format='before: %h %s'
+          npm install --no-audit --no-fund
+
+      - name: Start Supabase stack
+        run: supabase start --workdir .
+
+      - name: Export Supabase URL + keys to runner env
+        run: |
+          STATUS=$(supabase status -o json)
+          echo "NEXT_PUBLIC_SUPABASE_URL=$(echo "$STATUS" | jq -r .API_URL)" >> $GITHUB_ENV
+          echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$(echo "$STATUS" | jq -r .ANON_KEY)" >> $GITHUB_ENV
+          echo "SUPABASE_SERVICE_ROLE_KEY=$(echo "$STATUS" | jq -r .SERVICE_ROLE_KEY)" >> $GITHUB_ENV
+
+      - name: Seed dev fixtures
+        run: npm run seed:dev
+
+      - name: Install Playwright's Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Let the test accounts into the two throwaway copies
+        # Only here, only in this runner's copies, which are measured and thrown away. The two files stay as
+        # they are in the repository: a production build refuses the test accounts.
+        run: |
+          for copy in . "$RUNNER_TEMP/before"; do
+            ( cd "$copy"
+              sed -i 's/process.env.NODE_ENV !== "production" \&\&/true \&\&/' src/middleware.ts src/lib/auth/dev-auth.ts
+              test "$(git diff --name-only -- src/middleware.ts src/lib/auth/dev-auth.ts | wc -l)" = 2 )
+          done
+
+      - name: Build both for production
+        run: |
+          npx next build
+          cd "$RUNNER_TEMP/before" && npx next build
+
+      - name: Every page, weighed and timed
+        run: |
+          mkdir -p page-speed
+          ( cd "$RUNNER_TEMP/before" && npx next start -p 3100 > /tmp/next-start-before.log 2>&1 & )
+          npx next start -p 3101 > /tmp/next-start-after.log 2>&1 &
+          for port in 3100 3101; do
+            for i in $(seq 1 60); do curl -sf -o /dev/null http://localhost:$port/ && break; sleep 2; done
+          done
+          node tests/evidence/page-weight.mjs http://localhost:3100 page-speed/page-weight-before.json before
+          node tests/evidence/page-weight.mjs http://localhost:3101 page-speed/page-weight-after.json after
+          node tests/evidence/page-speed.mjs page-speed/page-speed.json before=http://localhost:3100 after=http://localhost:3101
+
+      - name: Upload the numbers
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: page-speed
+          path: |
+            page-speed/
+            /tmp/next-start-before.log
+            /tmp/next-start-after.log
+          if-no-files-found: warn
+          retention-days: 14

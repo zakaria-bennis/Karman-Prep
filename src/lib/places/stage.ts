@@ -6,7 +6,7 @@
  * It never shows a spinner or a blank: the backdrop's own still picture (places.css) is the place's first moment,
  * and it stays wherever the place cannot be drawn: reduced motion, data saver, no graphics card, no network.
  */
-import { onZoom, zoomed } from "@/lib/flight/hold";
+import { behind, onLayers, onZoom, show, whenMade, zoomed } from "@/lib/flight/hold";
 import { Sharpness } from "@/lib/flight/sharpness";
 import { MOTION_EVENT, prefersStill } from "@/lib/painting/motion";
 import type { Place } from "./kit";
@@ -61,6 +61,8 @@ class Stage {
   /** Seconds the place has been moving; it stops while the page is hidden, so nothing leaps on return. */
   private time = 0;
   private day = dayNow();
+  /** It has been covered since it was last drawn. */
+  private under = false;
   private turn: { from: number; to: number; at: number } | null = null;
   private lean: [number, number] = [0, 0];
   private pointer: [number, number] = [0, 0];
@@ -77,6 +79,7 @@ class Stage {
     matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", wake, { signal });
     document.addEventListener("visibilitychange", returned, { signal });
     onZoom(wake, signal);
+    signal.addEventListener("abort", onLayers(wake));
     for (const type of ["pointerdown", "keydown", "scroll", "resize"] as const)
       addEventListener(type, wake, { passive: true, signal });
     addEventListener(
@@ -113,6 +116,9 @@ class Stage {
     // a browser without 3D keeps the still, and need not fetch what it cannot draw
     if (typeof WebGL2RenderingContext === "undefined") return;
     const at = Number(root().getAttribute(PLACE_ATTR)) || 0;
+    // under the Library's sky nobody sees it: the sky is made first
+    await whenMade(() => !covered());
+    if (this.gone.signal.aborted) return;
     try {
       const { load } = await PLACES[at % PLACES.length].load();
       if (this.gone.signal.aborted) return;
@@ -137,6 +143,11 @@ class Stage {
     if (!this.place || this.gone.signal.aborted || document.hidden || prefersStill()) return;
     // pinched bigger: hold the last picture (lib/flight/hold.ts)
     if (this.on && zoomed()) return;
+    // something fills the screen in front of it (the Library's sky): nobody sees it move
+    if (this.on && covered()) {
+      this.under = true;
+      return;
+    }
     this.raf = requestAnimationFrame(this.frame);
     if (!this.el.isConnected) return;
     const every = now - this.touched >= IDLE_MS && !this.turn ? IDLE_FRAME_MS : FRAME_MS;
@@ -145,9 +156,10 @@ class Stage {
     this.last = now;
     this.time += dt;
     const want = dayNow();
-    if (!this.on) this.day = want;
+    if (!this.on || this.under) this.day = want;
     else if (want !== (this.turn ? this.turn.to : this.day))
       this.turn = { from: this.day, to: want, at: now };
+    this.under = false;
     if (this.turn) {
       const t = Math.min(1, (now - this.turn.at) / TURN_MS);
       this.day = this.turn.from + (this.turn.to - this.turn.from) * ease(t);
@@ -203,11 +215,16 @@ function returned() {
   } else stage?.wake();
 }
 const hosts: HTMLElement[] = [];
+/** In a quiz over the portal the place is in front, and what the portal has open under it holds still. */
+let inFront = () => {};
+const covered = () => behind(hosts.length > 1 ? "front" : "page");
 let parkTimer: ReturnType<typeof setTimeout> | null = null;
 
 /** Puts the place in the backdrop mounted last. */
 function adopt() {
   const host = hosts.at(-1);
+  inFront();
+  inFront = hosts.length > 1 ? show(hosts, "front") : () => {};
   if (!host) return;
   if (parkTimer) clearTimeout(parkTimer);
   parkTimer = null;

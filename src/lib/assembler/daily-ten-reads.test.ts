@@ -28,7 +28,7 @@ vi.mock("./run-store", () => ({
   findRunByKey: vi.fn(async () => m.saved),
   loadResponses: vi.fn(async () => []),
   answeredInRuns: vi.fn(async () => new Map()),
-  insertRun: m2.insertRun,
+  insertRunOnce: async (input: unknown) => ({ run: await m2.insertRun(input), made: true }),
 }));
 vi.mock("./run-view", () => ({ buildView: (run: { id: string }) => ({ runId: run.id }) }));
 vi.mock("./plan-gate", () => ({ assertQuestionsLeft: vi.fn(async () => ({})) }));

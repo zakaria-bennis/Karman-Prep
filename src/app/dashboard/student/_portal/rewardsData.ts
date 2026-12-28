@@ -23,9 +23,13 @@
 //   where it can, as he asked: the owl reads, the hedgehog counts, the squirrel saves coins).
 import type { FaceKind } from "./characters";
 import type { PassKind } from "./RewardsPassIcon";
+import { SKILLS72 } from "@/lib/skills/ids72";
 
 // 100,000 while he tests the page (his ask, 2026-11-16); a real student starts at none.
 export const COINS = 100000;
+/** Said when the answer to a spend was lost on its way: the coins may or may not have been spent, so
+ *  it never says that none were. */
+export const UNSURE = "We couldn't confirm that. Check your coins before you try again.";
 /** Days in a row with the challenge question answered. */
 export const STREAK = 6;
 export const TOP = 5;
@@ -243,7 +247,7 @@ export const CHARACTERS: Character[] = [
     name: "Barley",
     kind: "Badger",
     story: "Shows up. Every. Single. Day.",
-    challenge: "Hold the 5x multiplier for 30 days",
+    challenge: "Hold the 3x multiplier for 30 days",
     done: 0,
     of: 30,
     face: "badger",
@@ -253,9 +257,9 @@ export const CHARACTERS: Character[] = [
     name: "Saffron",
     kind: "Red panda",
     story: "Calm at the very top of the tree.",
-    challenge: "Bring all 72 skills to Gold",
+    challenge: `Bring all ${SKILLS72.length} skills to Gold`,
     done: 25,
-    of: 72,
+    of: SKILLS72.length,
     face: "redpanda",
     mystery: true,
   },

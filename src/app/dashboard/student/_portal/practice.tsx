@@ -354,10 +354,16 @@ export function Icon({ name, size = 24 }: { name: IconName; size?: number }) {
 }
 
 /** An icon on its tile, in its own colour. */
-export function Tile({ name }: { name: IconName }) {
+export function Tile({
+  name,
+  size = name === "trial" ? 44 : 28,
+}: {
+  name: IconName;
+  size?: number;
+}) {
   return (
     <span className={styles.tile}>
-      <Icon name={name} size={name === "trial" ? 44 : 28} />
+      <Icon name={name} size={size} />
     </span>
   );
 }
@@ -409,7 +415,7 @@ function FreeLeft({ left }: { left: number }) {
   );
 }
 
-/** Today's two tasks. Each shows Start until it is done; then it rests, ticked. */
+/** Today's two tasks, side by side, filling the panel. Each shows Start until it is done; then it rests, ticked. */
 export function Today() {
   /* a signed-in student's own day: what is already done, and Start plays it over the page */
   const real = usePortalData();
@@ -445,13 +451,13 @@ export function Today() {
       {real?.access.questionsLeft != null && <FreeLeft left={real.access.questionsLeft} />}
       <ul>
         {TASKS.map((task) => (
-          <li key={task.key} className={styles.task}>
+          <li key={task.key} className={styles.task} data-done={done[task.key] || undefined}>
             {done[task.key] ? (
               <span className={styles.tile} data-done>
-                <Icon name="check" size={28} />
+                <Icon name="check" size={48} />
               </span>
             ) : (
-              <Tile name={task.icon} />
+              <Tile name={task.icon} size={52} />
             )}
             <span className={styles.taskWords}>
               <b>{task.name}</b>

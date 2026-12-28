@@ -9,59 +9,28 @@
   display: grid;
   place-items: center;
   padding: 16px;
-  color: #10182b;
+  --ink: #10182b;
+  --pane: rgb(255 255 255 / 0.5);
+  --edge: rgb(255 255 255 / 0.6);
+  --tray: rgb(29 26 34 / 0.09);
+  --frost: blur(16px);
+  --out: cubic-bezier(0.16, 1, 0.3, 1);
+  color: var(--ink);
   font-family: var(--font-hanken, system-ui);
 }
 
 :global(html[data-kp-mode="dark"]) .page {
-  color: #eef2fb;
+  --ink: #eef2fb;
+  --pane: rgb(22 30 48 / 0.6);
+  --edge: rgb(255 255 255 / 0.16);
+  --tray: rgb(255 255 255 / 0.09);
 }
 
-.back {
+.top {
   position: absolute;
-  top: 16px;
-  left: 16px;
+  top: max(16px, env(safe-area-inset-top));
+  left: max(12px, env(safe-area-inset-left));
   z-index: 2;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 0 16px 0 10px;
-  border: 0;
-  border-radius: 22px;
-  -webkit-backdrop-filter: blur(16px);
-  backdrop-filter: blur(16px);
-  background: rgb(255 255 255 / 0.5);
-  color: inherit;
-  font: 650 15px/1 var(--font-hanken, system-ui);
-  cursor: pointer;
-}
-
-:global(html[data-kp-mode="dark"]) .back {
-  background: rgb(22 30 48 / 0.6);
-}
-
-/* pressed, the glass takes a step of the label color (a press that shows without movement, so under reduced
-   motion too): it darkens in light mode, and lightens in dark mode, where the label is cream */
-.back:active {
-  background: color-mix(in srgb, currentColor 14%, rgb(255 255 255 / 0.5));
-}
-
-:global([data-kp-mode="dark"]) .back:focus-visible {
-  outline-color: var(--focus-ink, var(--ink, #f6f1e8));
-}
-
-:global(html[data-kp-mode="dark"]) .back:active {
-  background: color-mix(in srgb, currentColor 14%, rgb(22 30 48 / 0.6));
-}
-
-/* the keyboard ring: the same color chain as Start beside it (kit.module.css, where --kit-ink is
-   var(--ink, ...)), and not the site's gold one */
-.back:focus-visible {
-  outline: var(--ring-w) solid var(--focus-ink, var(--ink, #1d1a17));
-  outline-offset: var(--ring-gap);
-  --tw-ring-offset-shadow: 0 0 #0000;
-  --tw-ring-shadow: 0 0 #0000;
 }
 
 .card {

@@ -17,10 +17,7 @@ vi.mock("@/lib/integrations/stripe/client", () => ({
   createReservationCheckoutSession: m.create,
   stripe: { checkout: { sessions: { retrieve: m.retrieve } }, customers: { create: m.customer } },
 }));
-vi.mock("@/lib/billing/given-back", () => ({
-  checkoutWentBack: async () => false,
-  alertGivenBack: async () => {},
-}));
+vi.mock("@/lib/billing/given-back", () => ({ seatWentBack: async () => false }));
 vi.mock("@/lib/plans/resolve", () => ({ recordPurchaseGrant: m.grant }));
 vi.mock("@/lib/checkout/package-rules", () => ({
   alertCohortOverPrivate: vi.fn(async () => {}),
@@ -42,7 +39,15 @@ vi.mock("./notify", () => ({
 }));
 
 import { fakeDb } from "@/lib/parent/fake-db.testkit";
-import { checkoutReservation, claimReservation, paymentFor, saveDetails } from "./service";
+import {
+  checkoutReservation,
+  claimReservation,
+  openReservation,
+  paymentFor,
+  saveDetails,
+  settleReservation,
+  startReservation,
+} from "./service";
 
 const SEAT = "11111111-1111-4111-8111-111111111111";
 const CLAIM = "22222222-2222-4222-8222-222222222222";
@@ -95,9 +100,74 @@ beforeEach(() => {
     status: "open",
     client_secret: "secret_new",
   });
+  m.retrieve.mockResolvedValue(open);
   start();
 });
 afterEach(() => vi.useRealTimers());
+
+describe("a second child, while the first child's bank payment is still on its way", () => {
+  const KID = { clerkId: "c-kid", email: "dad@example.com" };
+  const rows = () => m.tables.seat_reservations;
+  const names = {
+    reservationId: SEAT,
+    parentName: "Sam Doe",
+    studentFirst: "Leo",
+    phone: "(512) 555-0142",
+  };
+  const again = () => startReservation({ filledBy: "student", email: "dad@example.com" }, KID);
+  const sending = {
+    id: "cs_test_first1",
+    status: "complete",
+    payment_status: "unpaid",
+    payment_intent: { status: "processing" },
+  };
+  beforeEach(() => at(FIRST_ENDS - 48 * H));
+
+  it("gets a reservation of its own, and the first keeps its seat until the money lands", async () => {
+    m.retrieve.mockResolvedValue(sending);
+    expect(await openReservation("c-kid")).toBeNull();
+    const second = await again();
+    expect(second).toMatchObject({ ok: true });
+    expect(rows()).toHaveLength(2);
+    expect(second.ok && second.value.id).not.toBe(SEAT);
+    expect(
+      await settleReservation({ ...sending, metadata: { reservationId: SEAT } } as never)
+    ).toBe("paid");
+    expect(rows()[0]).toMatchObject({ student_first_name: "Maya", status: "paid" });
+  });
+
+  it("neither the names nor the payment of the first can be changed", async () => {
+    m.retrieve.mockResolvedValue(sending);
+    expect(await saveDetails(names, KID)).toEqual({ ok: false, error: "invalid" });
+    expect(
+      await checkoutReservation({ reservationId: SEAT, programId: FIRST, payment: "full" }, KID)
+    ).toEqual({ ok: false, error: "invalid" });
+    expect(m.create).not.toHaveBeenCalled();
+    expect(rows()[0]).toMatchObject({
+      student_first_name: "Maya",
+      stripe_checkout_session_id: "cs_test_first1",
+    });
+  });
+
+  it("a failed bank payment, or a checkout never paid, is carried on with as before", async () => {
+    for (const session of [bankBounced, open]) {
+      m.retrieve.mockResolvedValue(session);
+      expect(await openReservation("c-kid")).toMatchObject({ id: SEAT });
+      expect(await again()).toEqual({ ok: true, value: { id: SEAT } });
+      expect(await saveDetails(names, KID)).toMatchObject({ ok: true });
+    }
+    expect(rows()).toHaveLength(1);
+  });
+
+  it("changes nothing when Stripe cannot be asked", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    m.retrieve.mockRejectedValue(new Error("no answer"));
+    expect(await saveDetails(names, KID)).toEqual({ ok: false, error: "server" });
+    expect(await again()).toMatchObject({ ok: true });
+    expect(rows()).toHaveLength(2);
+    expect(rows()[0]).toMatchObject({ student_first_name: "Maya" });
+  });
+});
 
 describe("the first payment for a seat", () => {
   const seat = (programId: string) => ({ reservationId: SEAT, programId, payment: "full" });
@@ -188,6 +258,21 @@ describe("the payment page after registration closes", () => {
     for (const [args] of m.create.mock.calls)
       expect(args).toMatchObject({ expiresAt: FIRST_ENDS / 1000 });
     expect(m.create.mock.calls[1][0]).toMatchObject({ tap: true });
+  });
+
+  it("brings a parent who came by their own link back by it, and nobody else", async () => {
+    const parent = "33333333-3333-4333-8333-333333333333";
+    m.retrieve.mockResolvedValue(bankBounced);
+    at(FIRST_ENDS - 10 * H);
+    await paymentFor(SEAT, "", parent);
+    for (const [args] of m.create.mock.calls)
+      expect(args.returnUrl).toBe(
+        `https://karman.test/reserve/pay?id=${SEAT}&p=${parent}&s={CHECKOUT_SESSION_ID}`
+      );
+    m.create.mockClear();
+    await paymentFor(SEAT, "", "a-guess");
+    for (const [args] of m.create.mock.calls) expect(args.returnUrl).not.toContain("&p=");
+    expect(m.create).toHaveBeenCalled();
   });
 });
 

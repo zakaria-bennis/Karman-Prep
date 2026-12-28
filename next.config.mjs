@@ -143,6 +143,8 @@ const nextConfig = {
   async redirects() {
     return [
       { source: "/plans", destination: "/pricing", permanent: true },
+      // The picture credits page is gone (founder, 2026-12-27): the names that must be given are at the end of the Terms.
+      { source: "/credits", destination: "/terms", permanent: true },
       // The public calculator page is down until it is reworked (founder, 2026-11-25). The calculator
       // itself stays inside the quiz.
       { source: "/calculator", destination: "/", permanent: false },
@@ -209,6 +211,13 @@ const nextConfig = {
       { source: "/learn/math", destination: "/dashboard/student?page=library", permanent: false },
       {
         source: "/learn/reading",
+        destination: "/dashboard/student?page=library",
+        permanent: false,
+      },
+      // and so are their single lessons, which were never written: each page only said "coming soon",
+      // beside a button that marked it mastered (their page is still in src/app/learn/[subject])
+      {
+        source: "/learn/:subject(math|reading)/:nodeId",
         destination: "/dashboard/student?page=library",
         permanent: false,
       },

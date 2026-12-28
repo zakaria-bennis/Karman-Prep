@@ -100,7 +100,8 @@ describe("a run", () => {
     coming: vi.fn(async () => [maya(), parent]),
     claim: vi.fn(async (r: Reminder) => r.coming),
     send: vi.fn(async () => {}),
-    mark: vi.fn(async () => {}),
+    markSent: vi.fn(async (_: Reminder) => {}),
+    release: vi.fn(async (_: Reminder) => {}),
     log: vi.fn(),
     ...over,
   });
@@ -121,16 +122,22 @@ describe("a run", () => {
 
   it("carries on past one that failed, and nothing about anyone goes in the log", async () => {
     const send = vi.fn(async () => {}).mockRejectedValueOnce(new Error("down"));
-    const marks: string[] = [];
     const logged: unknown[] = [];
     const d = made({
       send,
-      mark: async (_, status) => void marks.push(status),
       log: (...line) => void logged.push(line),
     });
     expect(await runReminders(d, NOW, ON)).toMatchObject({ sent: 1, failed: 1 });
-    expect(marks).toEqual(["failed", "sent"]);
+    // the refused one is given back, for the next hour; the other is kept as sent
+    expect(vi.mocked(d.release).mock.calls.map(([r]) => r.userId)).toEqual(["maya"]);
+    expect(vi.mocked(d.markSent).mock.calls.map(([r]) => r.userId)).toEqual(["parent"]);
     expect(logged).toHaveLength(2);
     expect(JSON.stringify(logged)).not.toMatch(/maya|Sam/i);
+  });
+
+  it("never gives back one that went out, even when it cannot be marked sent", async () => {
+    const d = made({ markSent: vi.fn(async () => Promise.reject(new Error("down"))) });
+    expect(await runReminders(d, NOW, ON)).toMatchObject({ sent: 2, failed: 0 });
+    expect(d.release).not.toHaveBeenCalled();
   });
 });

@@ -5,15 +5,18 @@
 // Start calls the activity's start action itself, at once (openActivity.ts), so the questions are on
 // their way even while the layer's code is still loading (sub-second starts, 2026-12-04).
 import dynamic from "next/dynamic";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { speedStart } from "@/lib/analytics/speed";
 import type { PlayScope, TrialScope } from "@/lib/play/types";
 import { skill72 } from "@/lib/skills/ids72";
 import { useLessonPlayer } from "../lesson/useLessonPlayer";
+import { Say } from "../settingsControls";
 import type { EndActions } from "./end-view";
 import type { LocalQuestion } from "./LocalPlay";
 import { openActivity, type Opening } from "./openActivity";
+import { leaveScreen, takeScreen } from "./quizUp";
 import type { Kept } from "./resume";
 import type { Begun } from "@/lib/portal/begun";
 import { useClerkWho, waitsForClerk } from "./useClerkWho";
@@ -28,11 +31,6 @@ export function preloadPlay() {
     // fetched again on the first Start
   });
 }
-
-/** The one layer open on the page, whichever player opened it: the portal's reopen after a reload
- *  (ResumePlay) and a page's own Start are two players, and a tap on the page while a reopened quiz
- *  is still loading would otherwise open a second one sharing the tab's one kept activity. */
-let holder: object | null = null;
 
 export type PlayRequest =
   /** `aim`: the study plan starts it easier or harder than the skill's level would. */
@@ -71,17 +69,22 @@ export function usePlay(
   const clerk = useClerkWho();
   // a second tap while an activity is already open, here or from another player, is ignored: it
   // would start a run nobody plays
-  const [me] = useState(() => ({}));
+  const [me] = useState(() => ({ open: false }));
   const take = useCallback(() => {
-    if (holder) return false;
-    holder = me;
-    return true;
+    const took = takeScreen(me);
+    if (took) me.open = true;
+    return took;
   }, [me]);
   const release = useCallback(() => {
-    if (holder === me) holder = null;
+    me.open = false;
+    leaveScreen(me);
   }, [me]);
   // a page that leaves with its layer open lets the others play again
-  useEffect(() => release, [release]);
+  // (React may take an effect down and put it back with the layer still open: it holds the screen again)
+  useEffect(() => {
+    if (me.open) takeScreen(me);
+    return () => leaveScreen(me);
+  }, [me]);
   const play = useCallback(
     (request: PlayRequest, from?: Element | null) => {
       if (!take()) return;
@@ -116,11 +119,14 @@ export function usePlay(
   };
   // a tough set's next step is its skill's lesson, opened over the page the set was started from
   const lesson = useLessonPlayer();
+  const router = useRouter();
   const skillId = now && "skillId" in now.request ? now.request.skillId : undefined;
   const toLesson =
     skillId && skill72(skillId)
       ? () => {
           shut(true);
+          // the page under the lesson shows what the set changed
+          router.refresh();
           void lesson.open(skillId);
         }
       : undefined;
@@ -143,6 +149,9 @@ export function usePlay(
     <>
       {quiz}
       {lesson.layer}
+      {lesson.failed && (
+        <Say tone="problem">The lesson didn&rsquo;t load. Try again in a moment.</Say>
+      )}
     </>
   );
   return {

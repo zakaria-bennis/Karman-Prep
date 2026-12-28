@@ -10,6 +10,8 @@
 //     charge on the day bought, or for a Cohort seat on the
 //     instalment plan, the deposit and each $300 payment on its
 //     date (cohort-installments.ts sets the dates).
+//     A purchase refunded in full stays, at what was given back:
+//     the sale on its day, the refund on its own.
 //   · refunds: subtracted on the day issued.
 // These are the amounts Stripe should have charged, not a read
 // of Stripe itself: a declined renewal that later recovered, a
@@ -18,10 +20,11 @@
 // Prices come from ./_economics (which reads offer.ts).
 // ============================================================
 
-import { openPrograms } from "@/lib/reserve/programs";
-import { FIRST_COHORT, MARCH_PROGRAM } from "@/lib/marketing/offer";
+import { notRunning } from "@/lib/reserve/programs";
+import { MARCH_PROGRAM } from "@/lib/marketing/offer";
 import {
   cohortBillingAnchor,
+  cohortStartDate,
   type CohortPayment,
 } from "@/lib/integrations/stripe/cohort-installments";
 import {
@@ -58,6 +61,10 @@ export interface RawPurchase {
   expiresAt: string | null;
   /** Cohort only: paid at once or by deposit and instalments. Null when not recorded. */
   payment: CohortPayment | null;
+  /** Cohort only: the class the seat is in (offer.ts), when its reservation says so. */
+  programId?: string | null;
+  /** Refunded in full and taken back: what it had cost, in cents. `expiresAt` is then the day it ended. */
+  refundedCents?: number;
 }
 
 export interface RawRefund {
@@ -129,13 +136,16 @@ export function subscriptionCharges(sub: RawSub, now: number): Charge[] {
   return out;
 }
 
-/** The instalment dates of a cohort seat bought on the deposit plan (deposit excluded). */
-export function installmentDates(boughtAt: number): number[] {
-  // the cohort being sold that day: once January's registration closes, that is the next one
-  const starts = openPrograms(new Date(boughtAt))[0]?.startDate ?? FIRST_COHORT.startDate;
-  const anchor = cohortBillingAnchor(new Date(boughtAt), starts);
+/** The instalment dates of a cohort seat bought on the deposit plan (deposit excluded), on the same rule
+ *  as Stripe's schedule (installment-schedule.ts): from the seat's own class, two weeks apart, and none
+ *  for a class that does not run. */
+export function installmentDates(boughtAt: number, programId?: string | null): number[] {
+  if (notRunning(programId)) return [];
+  const bought = new Date(boughtAt);
+  const anchor = cohortBillingAnchor(bought, cohortStartDate(programId, bought));
   const first = anchor === null ? boughtAt : anchor * 1000;
-  return Array.from({ length: MARCH_PROGRAM.installments.count }, (_, k) => addMonths(first, k));
+  const { count, everyWeeks } = MARCH_PROGRAM.installments;
+  return Array.from({ length: count }, (_, k) => first + k * everyWeeks * 7 * 86_400_000);
 }
 
 /** What a one-time purchase has paid up to `now`. */
@@ -145,9 +155,11 @@ export function purchaseCharges(p: RawPurchase, now: number): Charge[] {
   if (!Number.isFinite(at) || at > now) return [];
   const family = familyOf(p.planId) as Family;
   const base = { planId: p.planId, family, userId: p.userId };
+  if (p.refundedCents !== undefined)
+    return [{ ...base, at, amount: p.refundedCents / 100, kind: "one_time" }];
   if (p.planId === "cohort" && p.payment === "installments") {
     const out: Charge[] = [{ ...base, at, amount: MARCH_PROGRAM.depositAmount, kind: "deposit" }];
-    for (const due of installmentDates(at)) {
+    for (const due of installmentDates(at, p.programId)) {
       if (due <= now) {
         out.push({
           ...base,

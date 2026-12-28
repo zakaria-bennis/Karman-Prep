@@ -10,6 +10,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { studentId } from "@/lib/play/server/student-id";
 import { askInput } from "@/lib/question-ask/model";
+import { fromOurPage } from "@/lib/security/our-page";
 import { withinLimit } from "@/lib/security/rate-limit";
 import { MOST_BYTES, wavSeconds } from "@/lib/voice/settings";
 import { sayReply, talk, type TalkResult } from "@/lib/voice/talk";
@@ -23,15 +24,8 @@ const answer = (body: TalkResult, status = 200) =>
 const nothing = (status: number) => new NextResponse(null, { status, headers: HEADERS });
 const about = askInput.omit({ question: true });
 
-/** Each turn costs money, so only our own pages may ask (a form on another site sends its cookies too). */
-function ours(req: Request): boolean {
-  const from = req.headers.get("origin");
-  const host = req.headers.get("host") ?? new URL(req.url).host;
-  return !from || from.replace(/^https?:\/\//, "") === host;
-}
-
 export async function POST(req: Request) {
-  if (!ours(req)) return answer({ ok: false, why: "error" }, 403);
+  if (!fromOurPage(req)) return answer({ ok: false, why: "error" }, 403);
   // a sound larger than one turn is refused before it is read
   if (Number(req.headers.get("content-length") ?? 0) > MOST_BYTES + 20_000)
     return answer({ ok: false, why: "error" }, 413);
@@ -67,7 +61,7 @@ export async function POST(req: Request) {
 }
 
 export async function PUT(req: Request) {
-  if (!ours(req)) return nothing(403);
+  if (!fromOurPage(req)) return nothing(403);
   const id = z.object({ say: z.string().uuid() }).safeParse(await req.json().catch(() => null));
   if (!id.success) return nothing(400);
   try {

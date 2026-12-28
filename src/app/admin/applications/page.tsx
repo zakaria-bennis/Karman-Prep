@@ -39,7 +39,7 @@ export default async function ApplicationsPage({
   const now = Date.now();
   return (
     <div className={ui.stack}>
-      <Pane title="Applications" more={["/admin/people", "People"]}>
+      <Pane title="Applications">
         <nav className={ui.seg} aria-label="Where they stand">
           {STATUSES.map((s) => (
             <Link

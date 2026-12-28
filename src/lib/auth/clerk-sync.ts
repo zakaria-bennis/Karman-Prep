@@ -26,7 +26,9 @@ export async function syncClerkUser(clerkId: string): Promise<void> {
       ...(clerk.firstName ? { first_name: clerk.firstName } : {}),
       ...(clerk.lastName ? { last_name: clerk.lastName } : {}),
     })
-    .eq("clerk_id", clerkId);
+    .eq("clerk_id", clerkId)
+    // someone whose record was erased stays erased, even while their sign-in still stands
+    .is("erased_at", null);
   if (error) throw new Error(`clerk sync: ${error.message}`);
 }
 

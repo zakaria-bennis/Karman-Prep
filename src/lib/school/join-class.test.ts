@@ -7,6 +7,7 @@ vi.mock("server-only", () => ({}));
 const grant = vi.hoisted(() => vi.fn(async () => "granted"));
 const sync = vi.hoisted(() => vi.fn(async () => {}));
 vi.mock("./plan-bridge", () => ({ grantSchoolPractice: grant }));
+vi.mock("@/lib/reserve/notify", () => ({ later: (work: () => unknown) => work() }));
 vi.mock("./seat-sync", () => ({ syncSeatsQuietly: sync }));
 
 const db = vi.hoisted(() => ({
@@ -17,6 +18,7 @@ const db = vi.hoisted(() => ({
     archived_at: null,
     school: { name: "Lakeview" },
   } as Record<string, unknown> | null,
+  unread: null as { message: string } | null,
   seat: { data: "seated" as unknown, error: null as { message: string } | null },
   calls: [] as { name: string; args: unknown }[],
 }));
@@ -26,7 +28,8 @@ vi.mock("./db", () => ({
       const q: Record<string, unknown> = {};
       q.select = () => q;
       q.eq = () => q;
-      q.maybeSingle = async () => ({ data: db.cls, error: null });
+      q.maybeSingle = async () =>
+        db.unread ? { data: null, error: db.unread } : { data: db.cls, error: null };
       return q;
     },
     rpc: async (name: string, args: unknown) => (db.calls.push({ name, args }), db.seat),
@@ -44,6 +47,7 @@ beforeEach(() => {
     archived_at: null,
     school: { name: "Lakeview" },
   };
+  db.unread = null;
   db.seat = { data: "seated", error: null };
   db.calls.length = 0;
   grant.mockClear();
@@ -61,6 +65,16 @@ describe("joining a class", () => {
     ]);
     expect(sync).toHaveBeenCalledWith("s1");
     expect(grant).toHaveBeenCalledWith({ studentClerkId: "clerk_u1", schoolId: "s1" });
+  });
+
+  it("a class that could not be read is not a wrong code", async () => {
+    vi.spyOn(console, "error").mockImplementationOnce(() => undefined);
+    db.unread = { message: "fetch failed" };
+    expect(await joinSchoolClass(STUDENT, "LKV3PQ")).toEqual({
+      ok: false,
+      error: "We couldn't add you just now. Try again in a moment.",
+    });
+    expect(db.calls).toEqual([]);
   });
 
   it("refuses a class closed between reading it and seating the student", async () => {

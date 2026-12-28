@@ -34,7 +34,6 @@ import { CardChange } from "./CardChange";
 import { ResultWord } from "./ResultWord";
 import { SkillPill, type Move } from "./SkillPill";
 import { dayOf, ThenNow } from "./ThenNow";
-import "./moods.css";
 import p from "./endParts.module.css";
 import o from "./activityEnd.module.css";
 

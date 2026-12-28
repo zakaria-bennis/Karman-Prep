@@ -10,9 +10,7 @@ import { QuizWorld } from "@/components/learn/quiz-shell/QuizWorld";
 import { CoinBurst } from "@/components/quiz-flows/CoinBurst";
 import type { Feeling } from "@/components/portal/karman/Karman";
 import { prefersStill } from "@/lib/painting/motion";
-import { actsItself } from "../accessories";
 import { Buddy } from "../HomeworkBuddy";
-import { useEquipped } from "../equipped";
 import lib from "../library.module.css";
 import shell from "../shell.module.css";
 import p from "./endParts.module.css";
@@ -79,12 +77,7 @@ export function Frame({
       {!noWorld && <QuizWorld />}
       <div className={`${lib.library} ${p.page}`}>
         <header className={p.top}>
-          <button
-            type="button"
-            className={`${shell.back} ${p.leave}`}
-            aria-label="Done"
-            onClick={onDone}
-          >
+          <button type="button" className={p.leave} aria-label="Done" onClick={onDone}>
             <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
               <path
                 d="M7 7l10 10M17 7L7 17"
@@ -159,44 +152,7 @@ function setCorner(el: HTMLElement | null, n: number) {
   if (b) b.textContent = String(n);
 }
 
-/** The faces a result goes through, in order, with when each starts (seconds after the screen). */
-const FACES: Record<Tone, [number, string][]> = {
-  perfect: [
-    [1.4, "wow"],
-    [2.2, "happy"],
-  ],
-  strong: [
-    [1.5, "wow"],
-    [2.2, "happy"],
-  ],
-  middle: [
-    [1.6, "calm"],
-    [3.4, "determined"],
-  ],
-  tough: [
-    [1.6, "worried"],
-    [3.6, "determined"],
-  ],
-};
-/** The same, from the moment the character is home in its pane (the singularity's ending): a good
- *  set is celebrated at once. */
-const SOON: Record<Tone, [number, string][]> = {
-  perfect: [
-    [0, "wow"],
-    [0.25, "happy"],
-  ],
-  strong: [
-    [0, "wow"],
-    [0.25, "happy"],
-  ],
-  middle: [[0.2, "determined"]],
-  tough: [
-    [0.1, "worried"],
-    [1.6, "determined"],
-  ],
-};
-
-/** What Karman feels about a result. */
+/** What a character feels about a result. */
 const FEELS: Record<Tone, Feeling> = {
   perfect: "joy",
   strong: "proud",
@@ -204,16 +160,8 @@ const FEELS: Record<Tone, Feeling> = {
   tough: "okay",
 };
 
-/** The student's character at the end of a set. Karman and the animals drawn as their own act what they feel
- *  about the result; each of the others changes its face and moves its body (Mood). */
+/** The student's character at the end of a set, acting what it feels about the result. */
 export function EndCharacter({ tone, start }: { tone: Tone; start?: boolean }) {
-  const { face } = useEquipped();
-  if (!actsItself(face))
-    return (
-      <Mood tone={tone} start={start}>
-        <Buddy size={104} cheer={0} />
-      </Mood>
-    );
   // with nothing to wait for, it lets the score count up first
   return (
     <span className={p.mood}>
@@ -224,75 +172,6 @@ export function EndCharacter({ tone, start }: { tone: Tone; start?: boolean }) {
         start={start}
         wait={start === undefined ? 1.5 : 0.1}
       />
-    </span>
-  );
-}
-
-/** The student's character (`children`, the dressed one) with a face for the result and a body
- *  that moves with it: a hop and a spin for a great set, a nod for a middling one, a slump and then
- *  a firm nod for a tough one. */
-function Mood({
-  tone,
-  start,
-  children,
-}: {
-  tone: Tone;
-  /** When given, the faces wait for it and then come at once (SOON); otherwise they play on their
-   *  own clock from the start (FACES). */
-  start?: boolean;
-  children: ReactNode;
-}) {
-  const body = useRef<HTMLSpanElement>(null);
-  const [mood, setMood] = useState("calm");
-  useEffect(() => {
-    if (start === false) return;
-    const faces = start === undefined ? FACES[tone] : SOON[tone];
-    const timers = faces.map(([at, face]) =>
-      window.setTimeout(() => setMood(face), (prefersStill() ? 0 : at) * 1000)
-    );
-    return () => timers.forEach(window.clearTimeout);
-  }, [tone, start]);
-  useEffect(() => {
-    const el = body.current;
-    if (!el || prefersStill()) return;
-    const line = gsap.timeline();
-    if (mood === "wow")
-      line.fromTo(
-        el,
-        { scale: 1 },
-        { scale: 1.16, duration: 0.18, yoyo: true, repeat: 1, ease: "power2.out" }
-      );
-    if (mood === "happy")
-      line
-        .to(el, { y: -26, scaleY: 1.08, scaleX: 0.94, duration: 0.26, ease: "power2.out" })
-        .to(el, { rotation: 360, duration: 0.5, ease: "power2.inOut" }, 0.05)
-        .to(el, { y: 0, scaleY: 0.88, scaleX: 1.1, duration: 0.2, ease: "power2.in" })
-        .to(el, { scaleY: 1, scaleX: 1, duration: 0.5, ease: "elastic.out(1, 0.4)" })
-        .set(el, { rotation: 0 })
-        .to(el, {
-          y: -8,
-          duration: 0.5,
-          ease: "sine.inOut",
-          repeat: -1,
-          yoyo: true,
-          repeatDelay: 0.6,
-        });
-    if (mood === "worried")
-      line
-        .to(el, { y: 8, scaleY: 0.94, duration: 0.5, ease: "power2.out" })
-        .to(el, { rotation: -5, duration: 0.25, ease: "sine.inOut", yoyo: true, repeat: 3 })
-        .to(el, { rotation: 0, duration: 0.2 });
-    if (mood === "determined")
-      line
-        .to(el, { y: 0, scaleY: 1, rotation: 0, duration: 0.3, ease: "power2.out" })
-        .to(el, { y: 6, duration: 0.14, ease: "power2.in", yoyo: true, repeat: 3 });
-    if (mood === "calm")
-      line.to(el, { y: -5, duration: 1.2, ease: "sine.inOut", repeat: -1, yoyo: true });
-    return () => void line.kill();
-  }, [mood]);
-  return (
-    <span className={p.mood} ref={body} data-mood={mood}>
-      {children}
     </span>
   );
 }

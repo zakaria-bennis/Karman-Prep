@@ -8,7 +8,7 @@
 import { subSkillTitle } from "@/lib/subskills/taxonomy";
 import { CATALOG_SKILLS, SKILL_DOMAINS } from "@/data/curriculum/skill-catalog";
 import { removeAffiliateStudent, resolveAffiliateManagement } from "./service";
-import type { AffiliateDeps } from "./types";
+import { AffiliateRefusal, type AffiliateDeps } from "./types";
 
 export const HOMEWORK_KINDS = ["skill_practice", "domain_quiz", "full_length_test"] as const;
 export type HomeworkKind = (typeof HOMEWORK_KINDS)[number];
@@ -104,15 +104,15 @@ export async function assignHomework(
     studentClerkId: input.studentClerkId,
   });
   if (!rights.allowed || !rights.capabilities.has("assign") || !rights.student) {
-    throw new Error("You can't assign work to this student right now.");
+    throw new AffiliateRefusal("You can't assign work to this student right now.");
   }
   const target = homeworkTarget(input.kind, input.targetId);
-  if (!target) throw new Error("Pick a skill, a Domain or a full-length test.");
+  if (!target) throw new AffiliateRefusal("Pick a skill, a Domain or a full-length test.");
   const dateProblem = dueDateProblem(input.dueOn, now);
-  if (dateProblem) throw new Error(dateProblem);
+  if (dateProblem) throw new AffiliateRefusal(dateProblem);
 
   const actor = await deps.store.userByClerkId(input.actorClerkId);
-  if (!actor) throw new Error("You can't assign work to this student right now.");
+  if (!actor) throw new AffiliateRefusal("You can't assign work to this student right now.");
   const note = input.note?.trim() ? input.note.trim().slice(0, 500) : null;
 
   return deps.homework.insert({
@@ -137,7 +137,7 @@ export async function cancelHomework(
     deps.homework.byId(input.homeworkId),
   ]);
   if (!actor || !item || (item.assignedByUserId !== actor.id && actor.role !== "admin")) {
-    throw new Error("That homework is not yours to cancel.");
+    throw new AffiliateRefusal("That homework is not yours to cancel.");
   }
   if (item.status === "assigned") await deps.homework.cancel(item.id, now.toISOString());
   return { studentUserId: item.studentUserId };

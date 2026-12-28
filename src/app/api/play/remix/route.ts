@@ -10,6 +10,7 @@ import { NextResponse } from "next/server";
 import { studentId } from "@/lib/play/server/student-id";
 import { startRemix } from "@/lib/remix/remix";
 import { remixInput, type RemixReply } from "@/lib/remix/settings";
+import { fromOurPage } from "@/lib/security/our-page";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 600;
@@ -20,10 +21,7 @@ const answer = (body: RemixReply, status = 200) =>
   NextResponse.json(body, { status, headers: HEADERS });
 
 export async function POST(req: Request) {
-  // making one costs money, so only our own pages may ask (a form on another site sends its cookies too)
-  const from = req.headers.get("origin");
-  const host = req.headers.get("host") ?? new URL(req.url).host;
-  if (from && from.replace(/^https?:\/\//, "") !== host) return answer({ state: "error" }, 403);
+  if (!fromOurPage(req)) return answer({ state: "error" }, 403);
   const asked = remixInput.safeParse(await req.json().catch(() => null));
   if (!asked.success) return answer({ state: "error" }, 400);
 

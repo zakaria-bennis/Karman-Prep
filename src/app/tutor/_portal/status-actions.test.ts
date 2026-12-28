@@ -1,4 +1,5 @@
-// Every refusal of the status, transcript, Zoom, plan and settings actions: signed out, an admin
+// Every refusal of the status, Zoom, plan and settings actions (the draft and the transcript are
+// api/tutor/status/route.test.ts): signed out, an admin
 // only viewing as the tutor, a session or student that is not this tutor's, and bad input. Nothing
 // is written in any of these cases.
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -24,14 +25,12 @@ vi.mock("@/lib/tutor-portal/access", () => ({
   userIdOf: vi.fn(),
 }));
 vi.mock("@/lib/tutor-portal/status-server", () => ({
-  buildStatusDraft: vi.fn(),
   sendStatus: vi.fn(),
 }));
 vi.mock("@/lib/supabase/queries/tokens", () => ({ consumeTokenForBooking: vi.fn() }));
 vi.mock("@/lib/tutor-portal/links", () => ({ linkReady: () => false, zoomOpenTo: () => false }));
 vi.mock("@/lib/tutor-portal/zoom", () => ({
   zoomMeeting: vi.fn(),
-  pullZoomTranscript: vi.fn(),
   zoomSetup: vi.fn(),
 }));
 vi.mock("@/lib/tutor-portal/fireflies", () => ({ firefliesNear: vi.fn() }));
@@ -49,8 +48,8 @@ import {
   tutorWriter,
   type TutorCaller,
 } from "@/lib/tutor-portal/access";
-import { buildStatusDraft, sendStatus } from "@/lib/tutor-portal/status-server";
-import { pullZoomTranscript, zoomMeeting, zoomSetup } from "@/lib/tutor-portal/zoom";
+import { sendStatus } from "@/lib/tutor-portal/status-server";
+import { zoomMeeting, zoomSetup } from "@/lib/tutor-portal/zoom";
 import { actionSavePlan } from "./plan-actions";
 import {
   actionSaveFirefliesKey,
@@ -58,13 +57,7 @@ import {
   actionTutorLinks,
   actionUnlink,
 } from "./settings-actions";
-import {
-  actionDraftStatus,
-  actionFetchTranscript,
-  actionNoShow,
-  actionSendStatus,
-  actionStartLink,
-} from "./status-actions";
+import { actionNoShow, actionSendStatus, actionStartLink } from "./status-actions";
 
 const ID = "11111111-1111-4111-8111-111111111111";
 const tutor: TutorCaller = {
@@ -92,7 +85,6 @@ const nothingWritten = () => {
   expect(writes.upsert).not.toHaveBeenCalled();
   expect(sendStatus).not.toHaveBeenCalled();
   expect(zoomMeeting).not.toHaveBeenCalled();
-  expect(pullZoomTranscript).not.toHaveBeenCalled();
   expect(zoomSetup).not.toHaveBeenCalled();
 };
 
@@ -110,9 +102,7 @@ describe("refusals", () => {
     vi.mocked(tutorCaller).mockResolvedValue(null);
     vi.mocked(tutorWriter).mockResolvedValue("Sign in as a tutor to do that.");
     const results = await Promise.all([
-      actionDraftStatus({ bookingId: ID }),
       actionSendStatus(status),
-      actionFetchTranscript({ bookingId: ID, from: "zoom" }),
       actionStartLink({ bookingId: ID }),
       actionSavePlan(plan),
       actionNoShow({ bookingId: ID, undo: false }),
@@ -122,7 +112,6 @@ describe("refusals", () => {
       actionUnlink({ service: "mail" }),
     ]);
     for (const r of results) expect(r.ok).toBe(false);
-    expect(buildStatusDraft).not.toHaveBeenCalled();
     nothingWritten();
   });
 
@@ -132,7 +121,6 @@ describe("refusals", () => {
     );
     const results = await Promise.all([
       actionSendStatus(status),
-      actionFetchTranscript({ bookingId: ID, from: "fireflies" }),
       actionSavePlan(plan),
       actionNoShow({ bookingId: ID, undo: false }),
       actionSaveZoomLink({ link: "https://zoom.us/j/123" }),
@@ -145,15 +133,12 @@ describe("refusals", () => {
 
   it("refuses a session that is not this tutor's", async () => {
     const results = await Promise.all([
-      actionDraftStatus({ bookingId: ID }),
       actionSendStatus(status),
-      actionFetchTranscript({ bookingId: ID, from: "zoom" }),
       actionStartLink({ bookingId: ID }),
       actionNoShow({ bookingId: ID, undo: false }),
     ]);
     for (const r of results)
       expect(r).toEqual({ ok: false, error: "This session isn't one of yours." });
-    expect(buildStatusDraft).not.toHaveBeenCalled();
     nothingWritten();
   });
 
@@ -185,8 +170,8 @@ describe("refusals", () => {
     for (const gone of ["cancelled", "no_show"]) {
       vi.mocked(ownsBooking).mockResolvedValue({
         studentId: ID,
-        start: "2026-11-01T00:00:00Z",
-        end: "2026-11-01T01:00:00Z",
+        start: new Date(Date.now() - 7_200_000).toISOString(),
+        end: new Date(Date.now() - 3_600_000).toISOString(),
         minutes: 60,
         status: gone,
       });
@@ -210,14 +195,13 @@ describe("refusals", () => {
   it("refuses bad input before anything else", async () => {
     vi.mocked(ownsBooking).mockResolvedValue({
       studentId: ID,
-      start: "2026-11-01T00:00:00Z",
-      end: "2026-11-01T01:00:00Z",
+      start: new Date(Date.now() - 7_200_000).toISOString(),
+      end: new Date(Date.now() - 3_600_000).toISOString(),
       minutes: 60,
       status: "completed",
     });
     vi.mocked(mayTeach).mockResolvedValue(true);
     const results = await Promise.all([
-      actionDraftStatus({ bookingId: "not-a-uuid" }),
       actionSendStatus({ ...status, text: "too short" }),
       actionSendStatus({ ...status, via: [] }),
       actionSavePlan({ studentClerkId: "s1", cohortId: ID, items: [] }),
@@ -240,34 +224,7 @@ describe("refusals", () => {
   });
 });
 
-describe("transcripts", () => {
-  const mine = {
-    studentId: ID,
-    start: "2026-11-01T00:00:00Z",
-    end: "2026-11-01T01:00:00Z",
-    minutes: 60,
-    status: "completed",
-  };
-
-  it("fetches from the tutor's own Zoom only for the tutor's own session", async () => {
-    vi.mocked(ownsBooking).mockResolvedValue(mine);
-    vi.mocked(pullZoomTranscript).mockResolvedValue(false);
-    expect(await actionFetchTranscript({ bookingId: ID, from: "zoom" })).toEqual({
-      ok: false,
-      error: "No transcript was found for this session yet.",
-    });
-    expect(pullZoomTranscript).toHaveBeenCalledWith(ID, ID, mine);
-  });
-
-  it("asks for a Fireflies key when none is saved, and fetches nothing", async () => {
-    vi.mocked(ownsBooking).mockResolvedValue(mine);
-    expect(await actionFetchTranscript({ bookingId: ID, from: "fireflies" })).toEqual({
-      ok: false,
-      error: "Add your Fireflies key in Account first.",
-    });
-    expect(writes.insert).not.toHaveBeenCalled();
-  });
-
+describe("Zoom's set-up check", () => {
   it("checks no Zoom settings while Karman's Zoom app isn't registered", async () => {
     const r = await actionTutorLinks();
     expect(r.ok && r.value.zoom.setup.map((l) => l.state)).toEqual(Array(6).fill("unknown"));
@@ -279,8 +236,8 @@ describe("the send paths", () => {
   it("sends a status on the chosen channels for a session that is the tutor's", async () => {
     vi.mocked(ownsBooking).mockResolvedValue({
       studentId: ID,
-      start: "2026-11-01T00:00:00Z",
-      end: "2026-11-01T01:00:00Z",
+      start: new Date(Date.now() - 7_200_000).toISOString(),
+      end: new Date(Date.now() - 3_600_000).toISOString(),
       minutes: 60,
       status: "completed",
     });
@@ -298,8 +255,8 @@ describe("the send paths", () => {
   it("opens the tutor's own Zoom link when the session has no meeting", async () => {
     vi.mocked(ownsBooking).mockResolvedValue({
       studentId: ID,
-      start: "2026-11-01T00:00:00Z",
-      end: "2026-11-01T01:00:00Z",
+      start: new Date(Date.now() - 7_200_000).toISOString(),
+      end: new Date(Date.now() - 3_600_000).toISOString(),
       minutes: 60,
       status: "completed",
     });

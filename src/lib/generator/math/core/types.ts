@@ -79,7 +79,7 @@ export interface Draft {
 export interface Template {
   /** Unique and stable forever: questions point at it. "lin-eq.two-step". */
   id: string;
-  /** The 72-skill id (src/lib/skills/ids72.ts), always an "m-" id. */
+  /** The Library skill id (src/lib/skills/ids72.ts), always an "m-" id. */
   skill: string;
   /** What the template makes, for the admin and the docs. */
   label: string;

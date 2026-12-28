@@ -131,6 +131,11 @@ export async function recordHoursPayment(intent: Stripe.PaymentIntent): Promise<
     .maybeSingle();
   if (keptError) throw new Error(`the purchase could not be read: ${keptError.message}`);
   if (kept) return `${(kept as { hours: number }).hours} hours`;
+  // asked first, so a payment already refunded is never said to be waiting for its refund
+  if (await moneyWentBack(intent)) {
+    await alertGivenBack(intent.id, `${paid.hours} Private ${paid.hours === 1 ? "hour" : "hours"}`);
+    return REFUNDED;
+  }
   // never hours on a Cohort seat (founder, 2026-12-02): refused before payment, so only a race can
   // get here; the founder is told, to refund it (throws until told, so the webhook retries)
   if (await holdsCohort(clerkId)) {
@@ -151,10 +156,6 @@ export async function recordHoursPayment(intent: Stripe.PaymentIntent): Promise<
         lines: [CHECKOUT_NOTICES["cohort-refund"]],
       }).catch((e) => console.error("[schedule/hours] buyer refund email", e));
     return REFUSED_COHORT;
-  }
-  if (await moneyWentBack(intent)) {
-    await alertGivenBack(intent.id, `${paid.hours} Private ${paid.hours === 1 ? "hour" : "hours"}`);
-    return REFUNDED;
   }
   // hours paid after the sale ended (midnight Central as the SAT day began) are kept like any others
   // and never refunded, and count at once: hours never end with an SAT (founder, 2026-12-17)

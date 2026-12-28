@@ -10,7 +10,7 @@ const CLASS = MP.paidSeats;
 
 export const RESEARCH = copyWithFills`
 ## 81 Research: the gallery
-headline: The research behind how we teach.
+headline: The research behind how we teach
 text: Eight studies, and what each one changed about how we teach.
 button: Get your study plan
 second button: See the studies
@@ -58,7 +58,7 @@ ai source: Bastani and colleagues, PNAS, 2025
 read link: Read the study
 
 ## 84 Research: a week
-headline: What that looks like in a week.
+headline: What that looks like in a week
 short: Your week
 study label: The study behind it:
 studies label: The studies behind it:
@@ -67,7 +67,7 @@ every week: Live teaching, in the Cohort or private tutoring = Classes of up to 
 along the way: Full-length practice tests = Timed and scored like the real exam = review, retrieval | The study plan = A few skills to work on each week, chosen from how you're doing = steps
 
 ## 83 Research: close
-headline: Try it before you pay.
+headline: Try it before you pay
 text: The free plan has ${FREE.questionLimit} practice questions and a full-length practice test.
 button: Get your study plan
 `;

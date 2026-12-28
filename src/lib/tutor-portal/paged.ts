@@ -1,9 +1,11 @@
-// Two small helpers the tutor portal's reads share (overnight review, 2026-11-30):
+// Small helpers the tutor portal's reads share (overnight review, 2026-11-30):
 //   allPages   the database hands back at most 1,000 rows per read (supabase/config.toml), and asking
 //              for more does not lift it, so a long list is read a page at a time until a short
 //              page comes back. A failed read is asked once more, since a list cut short tells a tutor
 //              something false (a student who practiced today read as "Quiet"); then it counts as
-//              the end.
+//              the end, or with `strict` throws, where a short list would be written back.
+//   needed     one list the page cannot do without: asked once more when it fails, then it throws, so
+//              a failed read is never told as "No students yet".
 //   dayIn      today's date in a time zone ("YYYY-MM-DD"), so "due today" and "late" follow the
 //              tutor's own clock, not London's.
 // Pure, so it is unit-tested (paged.test.ts).
@@ -12,7 +14,7 @@ export const PAGE = 1000;
 
 export async function allPages<T>(
   page: (from: number, to: number) => PromiseLike<{ data: unknown; error: unknown }>,
-  max = 50_000
+  { max = 50_000, strict = false }: { max?: number; strict?: boolean } = {}
 ): Promise<T[]> {
   const out: T[] = [];
   const read = async (from: number) => {
@@ -25,11 +27,31 @@ export async function allPages<T>(
   };
   for (let from = 0; from < max; from += PAGE) {
     const got = (await read(from)) ?? (await read(from));
+    if (!got && strict) throw new Error("a list could not be read to its end");
     if (!got) break;
     out.push(...got);
     if (got.length < PAGE) break;
   }
   return out;
+}
+
+export async function needed<T>(
+  read: () => PromiseLike<{ data: unknown; error: unknown }>
+): Promise<T[]> {
+  return again(async () => {
+    const { data, error } = await read();
+    if (error) throw error;
+    return (data ?? []) as T[];
+  });
+}
+
+/** Does it once more when it fails; the second failure is thrown. */
+export async function again<T>(job: () => Promise<T>): Promise<T> {
+  try {
+    return await job();
+  } catch {
+    return job();
+  }
 }
 
 /** Splits a long list of ids so each read's address stays short. 300 ids made an address the database

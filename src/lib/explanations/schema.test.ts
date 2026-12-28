@@ -149,7 +149,7 @@ describe("findQuote", () => {
 });
 
 describe("the layout a question gets", () => {
-  it("has one for every one of the 72 skills", () => {
+  it("has one for every skill", () => {
     for (const s of SKILLS72) {
       const layout = layoutOfSkill(s.id);
       expect(layout, s.id).not.toBeNull();

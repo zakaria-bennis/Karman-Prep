@@ -1,5 +1,6 @@
 // The cards of one domain standing in a ring, and one of them seen close: how they move, and how a finger, a mouse
 // and the keys turn them. The engine (engine.ts) draws; SkillCards.tsx puts the words round them.
+import { behind } from "@/lib/flight/hold";
 import { createCards, type CardEngine } from "./engine";
 
 export type RingCard = { id: string; level: number };
@@ -29,6 +30,7 @@ export async function startRing({
   still,
   onFront,
   onPick,
+  onLost,
 }: {
   /** The canvas fills this. */
   host: HTMLElement;
@@ -40,6 +42,8 @@ export async function startRing({
   onFront: (index: number) => void;
   /** The front card was pressed. */
   onPick: (index: number) => void;
+  /** The device took the drawing away, as a phone does to a page left behind: nothing here can draw again. */
+  onLost: () => void;
 }): Promise<Ring> {
   const canvas = document.createElement("canvas");
   canvas.style.cssText = "display:block;width:100%;height:100%;touch-action:pan-y";
@@ -215,7 +219,8 @@ export async function startRing({
     turn = requestAnimationFrame(frame);
     const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
     last = now;
-    if (document.hidden) return;
+    // a quiz started from here lies over it
+    if (document.hidden || behind("cover")) return;
     move(dt);
     // at rest it only shimmers, at half the pace; held still, it is not drawn again
     if (now - awake > 1200 && (still || now - drawn < 40)) return;
@@ -241,6 +246,7 @@ export async function startRing({
     passive = true
   ) => canvas.addEventListener(type, fn, { signal: off.signal, passive });
 
+  canvas.addEventListener("webglcontextlost", onLost, { signal: off.signal });
   on("pointerdown", (e) => {
     canvas.setPointerCapture(e.pointerId);
     trail = [[e.timeStamp, e.clientX]];

@@ -17,13 +17,6 @@ export async function moneyWentBack(
   return !!charge && typeof charge !== "string" && (charge.refunded || charge.disputed);
 }
 
-/** The same, for the payment behind a checkout. */
-export async function checkoutWentBack(checkoutId: string | null): Promise<boolean> {
-  if (!checkoutId) return false; // a seat paid another way
-  const { payment_intent } = await stripe.checkout.sessions.retrieve(checkoutId);
-  return moneyWentBack(payment_intent);
-}
-
 /** The founder hears, once per payment, that what it bought was not added, and what to do if the money
  *  comes back. Never throws: the record is written first and shows on Today even when its email fails. */
 export async function alertGivenBack(payment: string, what: string): Promise<void> {
@@ -34,4 +27,17 @@ export async function alertGivenBack(payment: string, what: string): Promise<voi
       `Find ${payment} in Stripe. If a dispute is settled in your favor, add the purchase by hand in Admin.`,
     ],
   }).catch((e) => console.error("[billing] given-back alert", e));
+}
+
+/** The same, for a reserved Cohort seat by its checkout, as its link is opened. The founder hears of one
+ *  whose payment went back, unless `added` says the account was given the seat's plan. */
+export async function seatWentBack(
+  checkoutId: string | null,
+  added: () => Promise<boolean> = async () => false
+): Promise<boolean> {
+  if (!checkoutId) return false; // a seat paid another way
+  const { payment_intent } = await stripe.checkout.sessions.retrieve(checkoutId);
+  const back = await moneyWentBack(payment_intent);
+  if (back && !(await added())) await alertGivenBack(checkoutId, "a reserved Cohort seat");
+  return back;
 }

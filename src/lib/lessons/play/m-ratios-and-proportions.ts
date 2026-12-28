@@ -71,6 +71,28 @@ const parts: Part[] = [
       },
       {
         do: "work",
+        say: "A **map scale** is a ratio too: inches on the map over real miles.",
+        text: "On a map, 2 inches stand for 25 miles. Two towns are 7 inches apart on the map. How many miles apart are the towns?",
+        at: { x: 87.5 },
+        lines: [
+          {
+            say: "Map inches on top, miles below",
+            show: "$\\frac{2}{25} = \\frac{7}{x}$",
+            wrong: ["$\\frac{2}{25} = \\frac{x}{7}$"],
+            no: ["The 7 is inches on the map, so the 7 goes on top."],
+          },
+          { say: "Multiply across", show: "$2x = 175$" },
+          {
+            say: "Divide by 2",
+            show: "$x = 87.5$",
+            wrong: ["$x = 30$"],
+            no: ["That adds 5 to both numbers. Ratios grow by multiplying."],
+          },
+        ],
+        why: "7 inches is 3.5 times 2 inches, and 87.5 miles is 3.5 times 25 miles.",
+      },
+      {
+        do: "work",
         say: "Know the total? Find what **one part** is worth.",
         text: "35 students, 4 juniors for every 3 seniors. How many juniors?",
         lines: [

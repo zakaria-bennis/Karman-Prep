@@ -5,7 +5,6 @@ const mocks = vi.hoisted(() => ({
   palette: null as unknown,
   signIn: vi.fn(),
   signUp: vi.fn(),
-  userButton: vi.fn(),
 }));
 vi.mock("@clerk/nextjs", () => ({
   SignIn: (props: unknown) => {
@@ -16,14 +15,10 @@ vi.mock("@clerk/nextjs", () => ({
     mocks.signUp(props);
     return null;
   },
-  UserButton: (props: unknown) => {
-    mocks.userButton(props);
-    return null;
-  },
 }));
 vi.mock("./ThemeProvider", () => ({ useTheme: () => ({ palette: mocks.palette }) }));
 import { SITE_THEMES } from "@/lib/themes/palettes";
-import { ThemedSignIn, ThemedSignUp, ThemedUserButton } from "./ThemedClerkWidgets";
+import { ThemedSignIn, ThemedSignUp } from "./ThemedClerkWidgets";
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.palette = SITE_THEMES.find((t) => t.id === "paper")!;
@@ -55,26 +50,6 @@ describe("account theme at supported Clerk widget boundaries", () => {
       path: "/auth/sign-up",
       signInUrl: "/auth/sign-in",
       appearance: { baseTheme: undefined, variables: { colorInputText: "#18283c" } },
-    });
-  });
-  it("preserves explicit avatar and profile customization when applying the account palette", () => {
-    render(
-      <ThemedUserButton
-        appearance={{ elements: { userButtonAvatarBox: "w-7 h-7" } }}
-        userProfileProps={{ appearance: { elements: { card: "custom-card" } } }}
-      />
-    );
-    expect(mocks.userButton.mock.lastCall?.[0]).toMatchObject({
-      appearance: {
-        elements: { userButtonAvatarBox: "w-7 h-7" },
-        variables: { colorText: "#18283c" },
-      },
-      userProfileProps: {
-        appearance: {
-          elements: { card: "custom-card" },
-          variables: { colorBackground: "#f5f7fa" },
-        },
-      },
     });
   });
 });

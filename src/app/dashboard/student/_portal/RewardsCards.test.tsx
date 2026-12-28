@@ -4,8 +4,11 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 import type { PortalData } from "@/lib/portal/data";
+import { SKILLS72 } from "@/lib/skills/ids72";
 
 vi.mock("server-only", () => ({}));
+// the server's own work, which a browser never loads
+vi.mock("@/lib/portal/reward-actions", () => ({}));
 const play = vi.fn();
 vi.mock("./play/usePlay", () => ({ usePlay: () => ({ layer: null, play }) }));
 vi.mock("@/lib/painting/useStill", () => ({ useStill: () => true }));
@@ -13,6 +16,7 @@ vi.mock("./cards/ring", () => ({ startRing: () => Promise.reject(new Error("no 3
 vi.mock("./RewardsBox", () => ({ default: () => null, Coin: () => null }));
 vi.mock("./RewardsGlass", () => ({ default: () => null }));
 
+const { NO_COUNTS } = await import("@/lib/portal/challenge-counts");
 const { default: Rewards } = await import("./Rewards");
 const { PortalDataProvider } = await import("./portalData");
 const { tabHome } = await import("./tabHome");
@@ -32,8 +36,10 @@ const show = (skills: Record<string, { level: number }>) => {
       lifetime: 0,
       today: 0,
       bestDay: 0,
-      multiplier: { now: 1, top: 1 },
+      multiplier: { now: 1, top: 1, held: 0 },
+      unlocked: [],
     },
+    challenges: NO_COUNTS,
   } as unknown as PortalData;
   render(
     <PortalDataProvider data={data}>
@@ -53,23 +59,38 @@ beforeEach(() => {
 });
 
 it("counts the cards at each metal and shows the best ones first", () => {
-  show({ Percentages: { level: 2 }, "Circle theorems": { level: 4 }, Radians: { level: 1 } });
+  show({
+    Percentages: { level: 2 },
+    "Circles and radians": { level: 4 },
+    Probability: { level: 1 },
+  });
   const counts = section().getAllByRole("list")[0];
   expect(
     within(counts)
       .getAllByRole("listitem")
       .map((li) => li.textContent)
-  ).toEqual(["Platinum1", "Gold0", "Silver1", "Bronze1", "In progress0", "Not started69"]);
+  ).toEqual([
+    "Platinum1",
+    "Gold0",
+    "Silver1",
+    "Bronze1",
+    "In progress0",
+    `Not started${SKILLS72.length - 3}`,
+  ]);
   const best = section().getByRole("list", { name: "Your cards, best first" });
   expect(
     within(best)
       .getAllByRole("button")
       .map((b) => b.getAttribute("aria-label"))
-  ).toEqual(["Circle theorems, Platinum", "Percentages, Silver", "Radians, Bronze"]);
+  ).toEqual(["Circles and radians, Platinum", "Percentages, Silver", "Probability, Bronze"]);
 });
 
 it("turns the carousel by the arrow keys, one Tab stop for all of it", () => {
-  show({ Percentages: { level: 2 }, "Circle theorems": { level: 4 }, Radians: { level: 1 } });
+  show({
+    Percentages: { level: 2 },
+    "Circles and radians": { level: 4 },
+    Probability: { level: 1 },
+  });
   const front = () => {
     const stops = within(section().getByRole("list", { name: "Your cards, best first" }))
       .getAllByRole("button")
@@ -79,10 +100,10 @@ it("turns the carousel by the arrow keys, one Tab stop for all of it", () => {
   };
   expect(front()).toHaveAccessibleName("Percentages, Silver");
   fireEvent.keyDown(front(), { key: "ArrowRight" });
-  expect(front()).toHaveAccessibleName("Radians, Bronze");
+  expect(front()).toHaveAccessibleName("Probability, Bronze");
   expect(front()).toHaveFocus();
   fireEvent.keyDown(front(), { key: "ArrowRight" });
-  expect(front()).toHaveAccessibleName("Radians, Bronze");
+  expect(front()).toHaveAccessibleName("Probability, Bronze");
 });
 
 it("tells a new student how the first card is earned", () => {
@@ -102,10 +123,10 @@ it("opens every card on the whole screen, one card close, its set, its skill, an
   expect(openSkill).toHaveBeenCalledWith(
     expect.objectContaining({ section: "Math", skill: expect.objectContaining({ level: 3 }) })
   );
-  fireEvent.click(screen.getByRole("button", { name: "Skill cards" }));
+  fireEvent.click(screen.getByRole("button", { name: "Back to Skill cards" }));
   fireEvent.click(screen.getByRole("button", { name: "Reading and Writing" }));
   expect(await screen.findByRole("button", { name: /^Supporting details/ })).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "Rewards" }));
+  fireEvent.click(screen.getByRole("button", { name: "Back to Rewards" }));
   // and Rewards in the menu closes them too
   fireEvent.click(section().getByRole("button", { name: "Open gallery" }));
   expect(screen.queryByRole("region", { name: "Skill cards" })).toBeNull();

@@ -18,6 +18,7 @@ import {
   TRACK_RECORD,
   TUTOR_AFFILIATE_PLAN,
 } from "@/lib/marketing/offer";
+import { PRO_FREE } from "@/lib/pro-guarantee/words";
 import { siteOrigin } from "@/lib/marketing/public-pages";
 import { COLLEGE_COUNT } from "@/lib/marketing/search/college-scores";
 import { COUNTRIES, otherLangOf, pathOf } from "@/lib/marketing/search/countries";
@@ -49,7 +50,7 @@ export function llmsText(now: Date): string {
 
 - [Every rule of the guarantee](${at(ROUTES.guarantee)}). The points depend on the starting score: up to +${guaranteeMax("private")} on Private 20, up to +${guaranteeMax("cohort")} on the live classes and Private 10, and up to +${PRO_GUARANTEE.bands[0].gain} on ${PRO_PLAN.name}. From a starting score of ${GUARANTEE.noGuaranteeFrom} there is no points target.
 - On the live classes and private tutoring, a student who does the required work and falls short gets half or all of the price back, or the next cohort or more sessions free. The family chooses.
-- On ${PRO_PLAN.name}, the family chooses the payments of those ${PRO_GUARANTEE.windowDays} days back or ${PRO_GUARANTEE.freeProMonths} more months free. ${PRO_PLAN.name} has no points target from a starting score of ${PRO_NO_TARGET_FROM}.
+- On ${PRO_PLAN.name}, a student who does the required work and falls short gets ${PRO_FREE}, to try again for the next SAT. There is no money back. ${PRO_PLAN.name} has no points target from a starting score of ${PRO_NO_TARGET_FROM}.
 
 ## Results
 

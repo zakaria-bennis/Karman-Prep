@@ -8,11 +8,18 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { appUrl } from "@/lib/billing-portal/stripe";
-import { paidPath, payStudent, payerPortalUrl, startParentPay } from "@/lib/checkout/parent-pay";
+import {
+  paidPath,
+  parentPaid,
+  payStudent,
+  payerPortalUrl,
+  startParentPay,
+} from "@/lib/checkout/parent-pay";
 import { billingTermSchema } from "@/lib/integrations/stripe/schemas";
 import { becomeParent } from "@/lib/parent/account";
 import { askToConnect } from "@/lib/parent/invites";
 import { untypedAdmin } from "@/lib/school/db";
+import { actionIp, withinLimit } from "@/lib/security/rate-limit";
 import { resolveEffectiveClerkId } from "@/lib/supabase/queries/admin";
 
 const token = z.string().max(80);
@@ -30,6 +37,9 @@ export async function startPayAction(_was: PayProblem, form: FormData): Promise<
     .object({ token, term: billingTermSchema })
     .safeParse({ token: form.get("token"), term: form.get("term") });
   if (!input.success) return NOT_OPENED;
+  // each press makes a checkout at Stripe, and the page needs no account: one visitor cannot open a
+  // stream of them
+  if (!(await withinLimit("form", await actionIp()))) return NOT_OPENED;
   let url: string;
   try {
     // signed in or not, the parent's own email is filled in only when it is known
@@ -68,6 +78,8 @@ export async function openCardAction(_was: PayProblem, form: FormData): Promise<
     .object({ token, paid: checkoutId })
     .safeParse({ token: form.get("token"), paid: form.get("paid") });
   if (!input.success) return { say: "That didn't open. Try again in a minute." };
+  if (!(await withinLimit("form", await actionIp())))
+    return { say: "That didn't open. Try again in a minute." };
   let url: string | null;
   try {
     url = await payerPortalUrl(input.data.token, input.data.paid);
@@ -95,6 +107,10 @@ export async function followAction(form: FormData): Promise<void> {
   if (!student) redirect("/dashboard/parent");
   // the student's own account never becomes a parent's
   if (student.clerkId === clerkId) redirect(`${back}&error=role`);
+  // only for a checkout that was finished for this student (a bank payment may still be on its way): the
+  // paid page says what happened, and lets a real payer check again when Stripe did not answer
+  const done = await parentPaid(student, input.data.paid);
+  if (!done || done.state === "refused") redirect(back);
   const parent = await becomeParent(clerkId);
   if (!parent.ok) redirect(`${back}&error=role`);
   await askToConnect(student.id, parent.userId);

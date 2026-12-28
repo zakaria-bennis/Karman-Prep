@@ -13,7 +13,11 @@ import { ensureClassChats } from "@/lib/chat/provisioning";
 import { getStanding } from "@/lib/chat/standing";
 import { isAfterHours } from "@/lib/chat-assistant/model";
 import { getUserUuidByClerkId } from "@/lib/supabase/queries/bookings";
+import { stillTeaches } from "@/lib/supabase/queries/chat";
 import { createAdminClient } from "@/lib/supabase/server";
+
+const notRead = () =>
+  NextResponse.json({ error: "Your chats could not be read." }, { status: 500 });
 
 export async function GET() {
   const { userId } = await auth();
@@ -32,31 +36,30 @@ export async function GET() {
       .limit(1)
       .maybeSingle(),
     getStanding(selfUuid),
-    tutorOf(selfUuid),
+    tutorOf(selfUuid, { strict: true }).catch(() => "unread" as const),
   ]);
 
-  // a class that could not be read is a failure, never "no class" (the page then says it didn't
-  // load rather than "No chats yet"; sweep, 2026-12-09)
-  if (membershipError)
-    return NextResponse.json({ error: "Your chats could not be read." }, { status: 500 });
-  // A student has their one class; a tutor has every class they teach.
-  const { data: taught, error: taughtError } = membership?.cohort_id
-    ? { data: null, error: null }
-    : await supa.from("cohorts").select("id").eq("tutor_user_id", selfUuid);
-  if (taughtError)
-    return NextResponse.json({ error: "Your chats could not be read." }, { status: 500 });
+  // a class or a tutor that could not be read is a failure, never "no class" (the page then says it
+  // didn't load rather than "No chats yet"; sweep, 2026-12-09)
+  if (membershipError || mine === "unread") return notRead();
+  // A student has their one class; a tutor has every class they teach. A tutor who has left is still
+  // named on their old classes and students: they have neither.
+  const teaches = !membership?.cohort_id && (await stillTeaches(selfUuid));
+  const { data: taught, error: taughtError } = teaches
+    ? await supa.from("cohorts").select("id").eq("tutor_user_id", selfUuid)
+    : { data: null, error: null };
+  if (taughtError) return notRead();
   // a tutor: one who teaches a class, or one with Private students of their own (tutor portal,
   // 2026-11-30: a tutor with only Private students has their students' chats too)
-  const privateStudents = membership?.cohort_id
-    ? 0
-    : ((
-        await supa
-          .from("tutor_assignments")
-          .select("id", { count: "exact", head: true })
-          .eq("tutor_user_id", selfUuid)
-          .is("ended_at", null)
-      ).count ?? 0);
-  const staff = (taught ?? []).length > 0 || privateStudents > 0;
+  const { count: privateStudents, error: privateError } = teaches
+    ? await supa
+        .from("tutor_assignments")
+        .select("id", { count: "exact", head: true })
+        .eq("tutor_user_id", selfUuid)
+        .is("ended_at", null)
+    : { count: 0, error: null };
+  if (privateError) return notRead();
+  const staff = (taught ?? []).length > 0 || (privateStudents ?? 0) > 0;
   const cohortIds = membership?.cohort_id
     ? [membership.cohort_id]
     : (taught ?? []).map((c) => c.id);
@@ -70,7 +73,9 @@ export async function GET() {
         .in("cohort_id", cohortIds)
         .eq("channel_type", "cohort_chat")
         .order("display_name");
-    let { data: channels } = await read();
+    let { data: channels, error } = await read();
+    // before any chat is made: a failed read is not a class without one
+    if (error) return notRead();
     // a class without its chat yet gets it now, then is read again
     if (
       await ensureClassChats(
@@ -78,14 +83,15 @@ export async function GET() {
         (channels ?? []).map((c) => c.cohort_id)
       )
     )
-      ({ data: channels } = await read());
+      ({ data: channels, error } = await read());
+    if (error) return notRead();
     classes = (channels ?? []).map((c) => ({ id: c.id, name: c.display_name }));
     if (!staff && classes[0]) unread = await channelUnread(selfUuid, classes[0].id);
   }
 
   let tutor: { clerkId: string; name: string; here: boolean } | null = null;
-  if (mine) {
-    const [{ data: person }, here] = await Promise.all([
+  if (mine && (await stillTeaches(mine.tutorUuid))) {
+    const [{ data: person, error }, here] = await Promise.all([
       supa
         .from("users")
         .select("clerk_id, first_name, last_name, email")
@@ -93,6 +99,7 @@ export async function GET() {
         .maybeSingle(),
       isHere(mine.tutorUuid),
     ]);
+    if (error) return notRead();
     if (person?.clerk_id) tutor = { clerkId: person.clerk_id, name: shortName(person), here };
   }
 

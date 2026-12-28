@@ -334,16 +334,17 @@ const hasCutPoint = (() => {
 it.skipIf(!hasCutPoint)(
   "TH-2 palettes.ts and the site tokens in globals.css are unchanged since the cut point 08c8c76",
   () => {
-    expect(() =>
-      execFileSync("git", [
-        "diff",
-        "--quiet",
-        "08c8c76",
-        "--",
-        "src/lib/themes/palettes.ts",
-        "src/app/globals.css",
-      ])
-    ).not.toThrow();
+    // the values themselves: a rule that sets no token (what light a scrollbar is in) may change around them
+    const tokens = (css: string) =>
+      [...css.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/(--[\w-]+)\s*:\s*([^;}]+)/g)].map(
+        (m) => `${m[1]}: ${m[2].replace(/\s+/g, " ").trim()}`
+      );
+    for (const file of ["src/lib/themes/palettes.ts", "src/app/globals.css"]) {
+      const was = execFileSync("git", ["show", `08c8c76:${file}`], { encoding: "utf8" });
+      const is = readFileSync(file, "utf8");
+      if (file.endsWith(".ts")) expect(is, file).toBe(was);
+      else expect(tokens(is), file).toEqual(tokens(was));
+    }
   }
 );
 
