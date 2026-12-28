@@ -68,8 +68,8 @@ it("the student's checkout, on our page", async () => {
   expect(sent().subscription_data.metadata).not.toHaveProperty("trial_rule");
 });
 
-it("lists the card, a bank account and Cash App for a plan with free days", async () => {
+it("lists the card and Cash App for a plan with free days", async () => {
   const open = { customerId: "cus_1", spec, userId: "someone", returnUrl: "https://a.test" };
   await createPlanPaySession({ ...open, trialDays: 3 });
-  expect(sent().payment_method_types).toEqual(["card", "us_bank_account", "cashapp"]);
+  expect(sent().payment_method_types).toEqual(["card", "cashapp"]);
 });

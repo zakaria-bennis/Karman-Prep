@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   assignment: vi.fn(),
   pool: vi.fn(),
 }));
+vi.mock("server-only", () => ({}));
 vi.mock("@/lib/auth/dev-auth", () => ({ safeAuth: async () => ({ userId: mocks.userId }) }));
 vi.mock("@/lib/supabase/queries/admin", () => ({ fetchUserRole: async () => mocks.role }));
 vi.mock("@/lib/supabase/queries/catalog-question-pool", () => ({

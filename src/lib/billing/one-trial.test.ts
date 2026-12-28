@@ -190,7 +190,7 @@ it("reads the steady id of every way a trial can start with", () => {
   expect(of({ type: "cashapp", cashapp: { buyer_id: "buyer" } })).toBe("cashapp:buyer");
   expect(of({ type: "link", link: { email: " Pat@Example.com " } })).toBe("link:pat@example.com");
   expect(of(card(null))).toBeNull();
-  // the same id under another way, or another secret, is another card
+  // each way to pay has its own coded form
   expect(cardHash("card:x", "s")).not.toBe(cardHash("cashapp:x", "s"));
   expect(cardHash("card:x", "s")).not.toBe(cardHash("card:x", "t"));
 });

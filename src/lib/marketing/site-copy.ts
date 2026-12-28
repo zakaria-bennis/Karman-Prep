@@ -221,7 +221,7 @@ link: The guarantee, in full
 colleges link: Average SAT scores by college
 
 ## 27 Program: close
-bonus: Reserve now, and your student gets ${PRO.name} and a personal prep plan to use before class begins.
+bonus: ${PRO.name} opens two weeks before class, or right away when you pay in full. A personal prep plan comes with it.
 plan: Prep plan
 later: Can't start in {month}? The next cohorts start the weeks of {starts}.
 later one: Can't start in {month}? The next cohort starts the week of {start}.

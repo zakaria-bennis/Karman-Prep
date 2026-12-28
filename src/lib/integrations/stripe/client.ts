@@ -356,7 +356,7 @@ async function offered(tap: boolean, ways: PayWay[]) {
  * (founder, 2026-11-26): a renewing plan (Pro), or a private package bought without a call
  * (Private 10, Private 20; founder, 2026-11-28). Stripe's fields go inside our page, so the session is
  * made in ui_mode "elements". The page opens two, as a seat's does: the list of ways (for a renewing
- * plan every way that can renew; Affirm cannot), and `tap` for the one-tap buttons. Whichever is paid
+ * plan the ways in NOT_FOR_RENEWING are left out), and `tap` for the one-tap buttons. Whichever is paid
  * settles it; the same metadata goes on the subscription or the payment, so the webhook knows whose
  * it is. A card used for a package is kept on file, so a family adding hours later pays in one press
  * (founder, 2026-11-17).
@@ -402,7 +402,7 @@ export async function createPlanPaySession({
   const renews = spec.intervalMonths !== null;
   const trial = renews && trialDays ? trialDays : 0;
   const ways = (await payWays()).filter(
-    (w) => (!renews || !ONE_PAYMENT_ONLY.has(w)) && (!trial || TRIAL_WAYS.has(w))
+    (w) => (!renews || !NOT_FOR_RENEWING.has(w)) && (!trial || TRIAL_WAYS.has(w))
   );
   const shared = {
     customer: customerId,
@@ -442,10 +442,12 @@ export async function createPlanPaySession({
 /** The other ways to pay, beside the card and Link, in the order the payment page lists them. */
 export const PAY_WAYS = ["us_bank_account", "klarna", "affirm", "cashapp", "amazon_pay"] as const;
 export type PayWay = (typeof PAY_WAYS)[number];
-/** Ways that take one payment and cannot renew a plan (Stripe refuses them in a subscription). */
-const ONE_PAYMENT_ONLY = new Set<PayWay>(["affirm"]);
+/** Ways a renewing plan (Pro) is not paid with: Affirm takes one payment only (Stripe refuses it in a
+ *  subscription), and a bank payment is for the Cohort and Private, which start when the money
+ *  arrives (founder, 2026-12-28). */
+const NOT_FOR_RENEWING = new Set<PayWay>(["affirm", "us_bank_account"]);
 /** Ways listed beside the card for a plan that starts with free days. */
-const TRIAL_WAYS = new Set<PayWay>(["us_bank_account", "cashapp"]);
+const TRIAL_WAYS = new Set<PayWay>(["cashapp"]);
 
 let waysKept: { at: number; ways: PayWay[] } | null = null;
 /**

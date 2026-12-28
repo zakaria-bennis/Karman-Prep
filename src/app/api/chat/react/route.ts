@@ -43,7 +43,7 @@ async function handle(req: NextRequest) {
     if (!channel) return NextResponse.json({ error: "Message not found" }, { status: 404 });
     const [role, isMember, isTutor] = await Promise.all([
       fetchUserRole(userId),
-      isStudentInCohort(callerUuid, channel.cohort_id),
+      isStudentInCohort(callerUuid, channel.cohort_id, userId),
       isTutorOfChannel(callerUuid, channel.id),
     ]);
     if (!isMember && !isTutor && role !== "admin")

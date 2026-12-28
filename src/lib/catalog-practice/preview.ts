@@ -17,6 +17,8 @@ export type CatalogPreviewPage = {
   questions: StudentQuizQuestion[];
   total: number;
   from: number;
+  /** How many of them, from the first, may be browsed; absent when all may. */
+  open?: number;
   error?: string;
 };
 
