@@ -14,6 +14,7 @@
 // With motion turned off it paints one still moment. Without a graphics card it shows nothing and
 // the banner keeps its plain sky behind.
 import { useEffect, useRef } from "react";
+import { onStrain, strained } from "@/lib/flight/strain";
 import { calm } from "./homeworkMotion";
 import styles from "./homework.module.css";
 
@@ -197,7 +198,12 @@ export function Shore({ day }: { day: boolean }) {
     const light = gl.getUniformLocation(program, "u_day");
     canvas.dataset.painted = "";
 
+    /* The size is read when it changes, never as it paints: asked for on every picture, it made the browser lay the
+       whole page out again each time, and on a busy computer that alone filled the page's one thread (2026-12-28). */
+    let sized = false;
     const fit = () => {
+      if (sized) return;
+      sized = true;
       const scale = Math.min(window.devicePixelRatio || 1, 2);
       const w = Math.max(1, Math.round(canvas.clientWidth * scale));
       const h = Math.max(1, Math.round(canvas.clientHeight * scale));
@@ -206,22 +212,27 @@ export function Shore({ day }: { day: boolean }) {
         canvas.height = h;
       }
       gl.viewport(0, 0, w, h);
+      gl.uniform2f(res, w, h);
     };
     // the light eases between night and day when the page's mode is switched; it opens in the page's own, never on a
     // night sea behind the day's dark words
     let shown: number | null = null;
     let frame = 0;
     let seen = true;
+    let last = 0;
     const began = performance.now();
     const paint = (now: number) => {
+      // sixty a second at most: a faster screen gains nothing here and pays double
+      if (now - last < 12) return void (frame = requestAnimationFrame(paint));
+      last = now;
       fit();
       const to = mode.current ? 1 : 0;
       shown = shown === null || calm() ? to : shown + (to - shown) * 0.08;
-      gl.uniform2f(res, canvas.width, canvas.height);
       gl.uniform1f(time, calm() ? 2.4 : (now - began) / 1000 + 2.4);
       gl.uniform1f(light, shown);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-      if (!calm() && seen && !document.hidden) frame = requestAnimationFrame(paint);
+      // under strain it holds still, but for the picture a wake asks for (lib/flight/strain.ts)
+      if (!calm() && seen && !document.hidden && !strained()) frame = requestAnimationFrame(paint);
       else frame = 0;
     };
     const wake = () => {
@@ -233,16 +244,21 @@ export function Shore({ day }: { day: boolean }) {
       if (seen) wake();
     });
     watch.observe(canvas);
-    const sized = new ResizeObserver(wake);
-    sized.observe(canvas);
+    const sizes = new ResizeObserver(() => {
+      sized = false;
+      wake();
+    });
+    sizes.observe(canvas);
     document.addEventListener("visibilitychange", wake);
-    const stir = window.setInterval(wake, 400);
+    const stir = window.setInterval(() => !strained() && wake(), 400);
+    const eased = onStrain(wake);
     wake();
     return () => {
       cancelAnimationFrame(frame);
       window.clearInterval(stir);
+      eased();
       watch.disconnect();
-      sized.disconnect();
+      sizes.disconnect();
       document.removeEventListener("visibilitychange", wake);
     };
   }, []);

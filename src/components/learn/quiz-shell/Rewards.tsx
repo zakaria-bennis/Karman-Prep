@@ -82,7 +82,8 @@ export function ProgressDots({
         animate={
           s === "correct" && !reduced
             ? { scale: [1, 1.5, 1], opacity: 1 }
-            : { scale: 1, opacity: 1 }
+            : // not open yet: faint, set here because this wins over the stylesheet
+              { scale: 1, opacity: s === "locked" ? 0.4 : 1 }
         }
         transition={{ duration: 0.45, ease: "easeOut" }}
       >

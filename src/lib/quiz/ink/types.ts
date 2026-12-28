@@ -19,6 +19,8 @@ export type InkStroke = {
   points: InkPoint[];
   shape?: Shape;
   keep?: boolean;
+  /** How wide the pane was when it was drawn, so a narrower one can fit it (placeOf). */
+  wide?: number;
 };
 export type InkDocument = { strokes: InkStroke[] };
 

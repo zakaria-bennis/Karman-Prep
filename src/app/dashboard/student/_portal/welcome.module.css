@@ -203,7 +203,7 @@
 }
 
 .card .go:disabled {
-  cursor: progress;
+  cursor: default;
 }
 
 /* a phone: six months in two rows of three, and everything a size smaller so the glass never fills the screen */

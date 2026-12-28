@@ -222,7 +222,7 @@ export function PlayLayer({
       ? reopenActivity(kept)
       : failed.current
         ? reopenRun(failed.current, request)
-        : (early ?? openActivity(request, who.current, attempt > 0))
+        : (early ?? openActivity(request, who.current))
     )
       .then((r) => {
         if (!live) return;

@@ -17,6 +17,7 @@ import {
   closeModule,
   endTime,
   hasTimeLeft,
+  latestEnd,
   moduleOf,
   newPlan,
   routeModule2,
@@ -122,7 +123,7 @@ export type SittingView =
     };
 
 export type Access = {
-  /** The test switch is on and this caller may use it (an admin, or development). */
+  /** The test switch is on and this caller may use it (an admin). */
   testSwitch: boolean;
   /** The student's plan, for the upgrade words when an exam is beyond it. */
   planId: PlanId;
@@ -381,19 +382,45 @@ export type ExamList = {
   running: number | null;
 };
 
-export async function examList(studentId: string, access: Access, now: Date): Promise<ExamList> {
-  const [forms, sittings, facts] = await Promise.all([
+/** Whether an exam's own clock can still be going: past its latest end it never is. */
+const stillRuns = (s: SittingRecord, now: Date) => {
+  if (s.completedAt || stageOf(s.plan, now).stage === "done") return false;
+  const end = latestEnd(s.plan);
+  return end !== null && now < end;
+};
+
+/** An exam left until its time ran out is ended here too, so the list shows its score and never says its
+ *  clock is running. One that cannot be ended now stays as it is: its own page tries again. */
+async function endLeft(sitting: SittingRecord, now: Date, userId: string | null) {
+  if (sitting.completedAt || stillRuns(sitting, now)) return { sitting, finishedNow: false };
+  return advance(sitting, now, userId).catch((error: unknown) => {
+    console.error("[exams] an exam out of time could not be ended", error);
+    return { sitting, finishedNow: false };
+  });
+}
+
+export async function examList(
+  studentId: string,
+  access: Access,
+  now: Date,
+  /** Told of each exam this read found to have ended. */
+  onEnded?: (form: number) => void
+): Promise<ExamList> {
+  const [forms, stored, facts] = await Promise.all([
     formNumbers().then(examOrder),
     sittingsOf(studentId),
     studentFacts(studentId),
   ]);
+  const ended = await Promise.all(stored.map((s) => endLeft(s, now, facts.userId)));
+  for (const { sitting, finishedNow } of ended) if (finishedNow) onEnded?.(sitting.form);
+  const sittings = ended.map((e) => e.sitting);
   const byForm = new Map(sittings.map((s) => [s.form, s]));
   const started = sittings.map((s) => s.form);
   // a tutor's choice comes ahead of the usual order (tutor-pick.ts)
   const pick = tutorPick(await openPicks(facts.userId), forms, started);
   const next = nextExam(forms, started, pick);
   const state = await startState({ form: next, sittings, facts, access, now });
-  const running = sittings.find((s) => !s.completedAt && stageOf(s.plan, now).stage !== "done");
+  const running = sittings.find((s) => stillRuns(s, now));
   const onPlan = examsOnPlan(forms, access.limit);
   return {
     exams: forms.map((form) => {

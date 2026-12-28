@@ -8,6 +8,7 @@
 import { useEffect, useRef } from "react";
 import { SkyNote } from "@/components/lost/SkyNote";
 import { useOnline } from "@/lib/connection/online";
+import { isSkewError } from "@/lib/deploy/skew";
 import { useSkewReload } from "@/lib/deploy/useSkewReload";
 
 const OFFLINE_TITLE = "You're offline.";
@@ -40,7 +41,11 @@ export default function AppError({
       title={online ? "Something went wrong on our side." : OFFLINE_TITLE}
       text={online ? "The page didn't load. Try again, or come back in a minute." : OFFLINE_TEXT}
     >
-      <button type="button" onClick={() => retry()}>
+      {/* code that would not load is only asked for again by a page loaded again */}
+      <button
+        type="button"
+        onClick={() => (isSkewError(error) ? window.location.reload() : retry())}
+      >
         Try again
       </button>
       {/* with no connection the home page would only fail too, so it waits */}
