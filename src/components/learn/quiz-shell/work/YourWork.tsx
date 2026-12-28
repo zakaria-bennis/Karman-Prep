@@ -158,7 +158,7 @@ export function YourWork({ work, explained }: { work: WorkCheck; explained: bool
         setAdding(false);
       }}
     >
-      <div className={panel.row}>
+      <div className={`${panel.row} ${styles.head}`}>
         <h5>Your work</h5>
         <div className={styles.buttons}>
           {button}
