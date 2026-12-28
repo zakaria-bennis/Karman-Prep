@@ -28,6 +28,15 @@ describe("the old Learn addresses", () => {
     }
   });
 
+  it("open the Library from a single lesson too, and from nothing else under /learn", async () => {
+    const lesson = (await redirects()).find((r) => r.source.includes(":nodeId"));
+    expect(lesson).toEqual({
+      source: "/learn/:subject(math|reading)/:nodeId",
+      destination: LIBRARY,
+      permanent: false,
+    });
+  });
+
   it("have no page of their own left behind, while the rest of /learn stays", () => {
     const app = path.join(process.cwd(), "src/app/learn");
     expect(fs.existsSync(path.join(app, "page.tsx"))).toBe(false);
