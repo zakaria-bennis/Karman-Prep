@@ -57,6 +57,13 @@ vi.mock("@/lib/play/server/reviews", () => ({
   loadReviewPool: vi.fn(async () => []),
   pickReviews: vi.fn(async () => []),
 }));
+const library = vi.hoisted(() => ({ of: (id: string) => id }));
+vi.mock("@/lib/play/server/pool72", () => ({
+  skills72Of: vi.fn(
+    async (list: { questionId: string; catalogSkillId: string }[]) =>
+      new Map(list.map((q) => [q.questionId, { id: library.of(q.catalogSkillId) }]))
+  ),
+}));
 
 import { openDailyTenRun } from "./daily-ten-run";
 
@@ -103,6 +110,30 @@ describe("the Daily 10's start", () => {
       expect.stringContaining("could not be read"),
       "a page failed"
     );
+    quiet.mockRestore();
+  });
+
+  it("never asks one Library skill twice while others are open", async () => {
+    m.saved = null;
+    m2.insertRun.mockReset();
+    m2.insertRun.mockImplementation(async (r: { runKey: string }) => ({ id: "run-new", ...r }));
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    // the catalog skills of each section feed Library skills in pairs
+    const at = new Map(CATALOG_SKILLS.map((k, i) => [k.id as string, i]));
+    library.of = (id) => `${id.slice(0, 2)}-${Math.floor(at.get(id)! / 2)}`;
+    const skillOf = new Map(items.map((it) => [it.id, library.of(it.skillId)]));
+    for (const student of ["a", "b", "c", "d", "e", "f"])
+      await openDailyTenRun(student, {
+        practice: Promise.resolve([]),
+        runs: Promise.resolve([]),
+        saved: Promise.resolve(new Map()),
+      });
+    for (const [run] of m2.insertRun.mock.calls) {
+      const ids = (run as { form: { sections: { questionIds: string[] }[] } }).form.sections[0]
+        .questionIds;
+      expect(new Set(ids.map((id) => skillOf.get(id))).size).toBe(10);
+    }
+    library.of = (id) => id;
     quiet.mockRestore();
   });
 

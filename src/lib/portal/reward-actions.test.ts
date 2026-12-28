@@ -46,6 +46,10 @@ vi.mock("@/lib/supabase/server", () => ({
         gt: () => q,
         range: async () => ({ data: [], error: null }),
         limit: async () => ({ data: [], error: null }),
+        // the mark of when a pass was bought (its own test: buy-saver.test.ts)
+        update: () => ({
+          eq: () => ({ eq: () => ({ select: async () => ({ data: [{}], error: null }) }) }),
+        }),
         upsert: async (row: Record<string, unknown>) => (m.wears.push(row), { error: null }),
         maybeSingle: async () =>
           m.readFails

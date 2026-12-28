@@ -10,6 +10,7 @@ import {
   REVIEW_MINUTES,
   taskMinutes,
 } from "./minutes";
+import { SET_SIZE } from "@/lib/play/mastery";
 import { BREAK_SECONDS, MODULE_INFO } from "@/lib/exams/plan";
 
 const MATH = "m-circles";
@@ -18,7 +19,7 @@ const READING = "rw-main-idea";
 describe("minutes", () => {
   it("holds the sizes the quizzes really have", () => {
     const runs = readFileSync("src/lib/play/server/play-runs.ts", "utf8");
-    expect(runs).toContain(`export const SET_SIZE = ${QUESTIONS.set};`);
+    expect(QUESTIONS.set).toBe(SET_SIZE);
     expect(runs).toContain(`const REVIEW_SIZE = ${QUESTIONS.review};`);
   });
 

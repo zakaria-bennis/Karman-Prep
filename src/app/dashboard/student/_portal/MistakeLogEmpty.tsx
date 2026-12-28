@@ -16,6 +16,7 @@ export function LogEmpty({
   lens,
   sifted,
   last,
+  earlier,
   onEverything,
   onLast,
   children,
@@ -25,19 +26,23 @@ export function LogEmpty({
   sifted: boolean;
   /** The newest sitting, when there is one. */
   last?: Session;
+  /** There is earlier work, not sent yet: it is not said that there is nothing. */
+  earlier?: boolean;
   onEverything: () => void;
   /** Opens the newest sitting's questions. */
   onLast: () => void;
   /** The button that starts the Daily 10, where it stands under the words. */
   children?: ReactNode;
 }) {
-  const words = sifted
-    ? "Nothing here"
-    : lens === "Bookmarks"
-      ? "No bookmarks yet"
-      : lens === "Missed"
-        ? "No mistakes yet"
-        : "Nothing yet";
+  const words = earlier
+    ? "Nothing in your latest work"
+    : sifted
+      ? "Nothing here"
+      : lens === "Bookmarks"
+        ? "No bookmarks yet"
+        : lens === "Missed"
+          ? "No mistakes yet"
+          : "Nothing yet";
   return (
     <div className={styles.none}>
       <h2>{words}</h2>
@@ -47,7 +52,7 @@ export function LogEmpty({
         </button>
       ) : (
         <>
-          {lens === "Bookmarks" && <p>Bookmark a question to keep it here.</p>}
+          {lens === "Bookmarks" && !earlier && <p>Bookmark a question to keep it here.</p>}
           {lens === "Bookmarks" && last && (
             <button type="button" className={`${kit.quiet} ${styles.more}`} onClick={onLast}>
               Bookmark one from your last {last.mode === "exam" ? "exam" : "set"}

@@ -3,7 +3,7 @@
 //
 // Skill sets: every skill starts at Not started and moves up one level at a time. Within one skill set
 // of 8 questions, a run of right answers in a row moves it up: 3 in a row to Bronze, 4 to
-// Silver, 5 to Gold, 6 to Platinum. One level a set, and only a set finished in full counts. An answer
+// Silver, 5 to Gold, 6 to Platinum. One level a set, and only a set of all 8, finished, counts. An answer
 // put right with a Second chance counts as right; an answer given with a hint does not.
 //
 // Bronze is always earned (founder, 2026-12-25: "Yes, earn Bronze"): a skill that was tried and has no 3 in a row yet
@@ -16,6 +16,9 @@
 // that skill comes up in a Daily 10 takes it down one, never below Bronze. A right answer clears the warning, and so
 // does a set with the run that earns the level again. One change a skill a Daily 10.
 import type { Level72 } from "./types";
+
+/** Questions in a full skill set (founder, 2026-11-18). A shorter one (a Free plan's last questions) is practice: it moves no level. */
+export const SET_SIZE = 8;
 
 /** Right answers in a row, within one set, that reach each level (index = the level reached). */
 export const RUN_TO_REACH: readonly number[] = [0, 3, 4, 5, 6];

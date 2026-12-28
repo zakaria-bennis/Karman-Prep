@@ -17,7 +17,7 @@ const PLAY: Record<string, string> = {
 const RUN: Record<string, string> = {
   "daily-ten": "Daily 10",
   "full-test": "Exams",
-  diagnostic: "Exams",
+  diagnostic: "Level check",
   "time-trial": "Time trials",
 };
 export function sourceOf(

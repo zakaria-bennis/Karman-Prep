@@ -28,14 +28,13 @@ const run = (kind: string, at: string, total: number) => ({
   completed_at: at,
   result: { total: 90, right: 50, predicted: { total, reading: total / 2, math: total / 2 } },
 });
-type Took = { exams?: object[]; runs?: object[]; ranges?: ScoreRows["diagnostics"] };
+type Took = { exams?: object[]; runs?: object[] };
 
 /** What the list shows for a student who took these. */
-async function listed({ exams = [], runs = [], ranges = [] }: Took) {
+async function listed({ exams = [], runs = [] }: Took) {
   db.client = memorySupabase({
     exam_sittings: exams.map((x) => ({ ...x, student_id: "clerk-1" })),
     quiz_runs: runs.map((x) => ({ ...x, student_id: "clerk-1" })),
-    diagnostic_results: ranges.map((x, i) => ({ id: `d${i}`, user_id: "user-1", ...x })),
     quiz_run_responses: [],
     tutor_homework: [],
     flagged_questions: [],
@@ -60,7 +59,6 @@ async function listed({ exams = [], runs = [], ranges = [] }: Took) {
     scoredExams({
       sittings: exams as ScoreRows["sittings"],
       runs: (runs as ReturnType<typeof run>[]).map((r) => ({ ...r, ...r.result })),
-      diagnostics: ranges,
     }),
     NOW
   ).now;
@@ -69,7 +67,6 @@ async function listed({ exams = [], runs = [], ranges = [] }: Took) {
 }
 
 const FIRST = exam("2026-12-01T18:00:00Z", 1000, 99);
-const range = { taken_at: "2026-09-01T15:00:00Z", score_range_low: 900, score_range_high: 1000 };
 
 describe("the predicted score in the tutor's list", () => {
   it("is none after one exam, then the latest", async () => {
@@ -81,9 +78,10 @@ describe("the predicted score in the tutor's list", () => {
     expect(await listed({ exams: [FIRST, exam("2026-12-01T22:00:00Z", 1100)] })).toBeNull();
   });
 
-  it("counts a diagnostic or an older test as Progress does, however long ago", async () => {
-    expect(await listed({ ranges: [range] })).toBeNull();
-    expect(await listed({ ranges: [range], exams: [FIRST] })).toBe(1000);
+  it("never counts the level check, and an older full test however long ago", async () => {
+    const check = run("diagnostic", "2026-09-01T15:00:00Z", 950);
+    expect(await listed({ runs: [check] })).toBeNull();
+    expect(await listed({ runs: [check], exams: [FIRST] })).toBeNull();
     const old = run("full-test", "2026-08-01T15:00:00Z", 980);
     expect(await listed({ runs: [old] })).toBeNull();
     expect(await listed({ runs: [old], exams: [FIRST] })).toBe(1000);

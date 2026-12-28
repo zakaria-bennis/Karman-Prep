@@ -16,7 +16,11 @@ import type { RunView } from "@/lib/assembler/run-types";
 import { loadDailySlot, reviewDailyAnswer } from "@/lib/daily-challenge/server";
 import { CLOSE } from "@/lib/quiz-session";
 import { spendStreakSaver } from "@/lib/play/server/saver";
-import { challengeDayKey } from "@/lib/daily-challenge/selection";
+import {
+  CHALLENGE_CLOSED,
+  CHALLENGE_REPLACED,
+  challengeDayKey,
+} from "@/lib/daily-challenge/selection";
 import {
   challengeAnswersOf,
   challengeCrowd,
@@ -69,6 +73,9 @@ const SAY: Record<string, string> = {
   "Your streak saver was not used. Try again.": "Your streak saver was not used. Try again.",
   "You have no streak savers left.": "No Streak savers left.",
   "You already answered this one today.": "You already answered this one today.",
+  // the error screen's Try again opens the Challenge anew (PlayLayer askAgain), so these lead there
+  [CHALLENGE_CLOSED]: "This Challenge has closed. A new one is ready.",
+  [CHALLENGE_REPLACED]: "This question was just replaced. A new one is ready.",
   "Question is not next in this session":
     "This question was already answered in another tab. Reload to continue.",
 };

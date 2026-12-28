@@ -12,13 +12,8 @@ import type { SkillLevel } from "@/components/portal/skill-levels";
 import { readAll, readAllCounted } from "@/lib/db/read-all";
 import { loadPracticeActivity, type PracticeActivity } from "@/lib/progress-glance/server";
 import type { ExamResult } from "@/lib/exams/result";
-import {
-  predictionOf,
-  SCORED_KINDS,
-  scoredExams,
-  type Prediction,
-  type ScoreRows,
-} from "@/lib/portal/predicted";
+import { predictionOf, scoredExams, type Prediction } from "@/lib/portal/predicted";
+import { olderTests } from "@/lib/portal/exam-scores";
 import { levelsBySubSkill, withStored } from "@/lib/student/skill-levels-server";
 import { untypedAdmin } from "@/lib/school/db";
 import type { ClassRecord } from "./access";
@@ -83,8 +78,6 @@ export interface SchoolRead {
 
 const DAY = 86_400_000;
 
-type ScoredRun = ScoreRows["runs"][number] & { student_id: string };
-type Diagnostic = ScoreRows["diagnostics"][number] & { user_id: string };
 type Run = { student_id: string; kind: string; scope: string | null; completed_at: string };
 type Exam = {
   id: string;
@@ -180,8 +173,8 @@ export async function loadClasses(
   const clerkIds = [...people.values()].map((u) => u.clerk_id);
   const userIds = [...people.keys()];
   // every read pages past Supabase's 1,000-row stop (readAll), so a big class is never cut short
-  const [activity, finishedRows, runRows, examRows, scoredRows, diagnostics, nudges, saved72] =
-    await Promise.all([
+  const [activity, finishedRows, runRows, examRows, olderRows, nudges, saved72] = await Promise.all(
+    [
       loadPracticeActivity(clerkIds, new Date(now.getTime() - 7 * DAY), supabase),
       clerkIds.length
         ? readAll<FinishedPractice & { student_id: string }>((from, to) =>
@@ -216,35 +209,8 @@ export async function loadClasses(
               .range(from, to)
           )
         : [],
-      // the older scored tests, and diagnostics: they count in the score as they do on Progress
-      clerkIds.length
-        ? readAll<ScoredRun>(
-            (from, to) =>
-              supabase
-                .from("quiz_runs")
-                .select(
-                  "student_id, kind, completed_at, total:result->total, right:result->right, predicted:result->predicted"
-                )
-                .in("student_id", clerkIds)
-                .in("kind", SCORED_KINDS)
-                .not("completed_at", "is", null)
-                .order("id", { ascending: true })
-                .range(from, to) as unknown as PromiseLike<{
-                data: ScoredRun[] | null;
-                error: { message: string } | null;
-              }>
-          )
-        : [],
-      userIds.length
-        ? readAll<Diagnostic>((from, to) =>
-            supabase
-              .from("diagnostic_results")
-              .select("user_id, taken_at, score_range_low, score_range_high")
-              .in("user_id", userIds)
-              .order("id", { ascending: true })
-              .range(from, to)
-          )
-        : [],
+      // the older full tests count in the score as they do on Progress
+      clerkIds.length ? olderTests(supabase, clerkIds) : [],
       userIds.length
         ? readAll<{ student_user_id: string; created_at: string }>((from, to) =>
             supabase
@@ -270,7 +236,8 @@ export async function loadClasses(
               .range(from, to)
           ).catch(() => [])
         : [],
-    ]);
+    ]
+  );
   const savedBy = savedLevelsBy(saved72);
   // the nudges table is new (20261130100000): read without it until it is applied (the catch above)
 
@@ -326,13 +293,12 @@ export async function loadClasses(
       score: predictionOf(
         scoredExams(
           {
-            runs: scoredRows.filter((r) => r.student_id === u.clerk_id),
+            runs: olderRows.filter((r) => r.student_id === u.clerk_id),
             sittings: examRows.flatMap((x) =>
               x.student_id === u.clerk_id && x.completed_at
                 ? [{ ...x, completed_at: x.completed_at }]
                 : []
             ),
-            diagnostics: diagnostics.filter((d) => d.user_id === u.id),
           },
           undefined,
           "school"
