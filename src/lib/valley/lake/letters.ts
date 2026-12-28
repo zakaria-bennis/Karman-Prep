@@ -7,11 +7,14 @@ import {
   BufferAttribute,
   BufferGeometry,
   CanvasTexture,
+  CustomBlending,
   ExtrudeGeometry,
   Group,
   LinearMipmapLinearFilter,
   Mesh,
   NoColorSpace,
+  OneFactor,
+  OneMinusSrcAlphaFactor,
   PlaneGeometry,
   ShaderMaterial,
   Shape,
@@ -24,7 +27,7 @@ import {
 import { LOGO_TONES, LOGO_VIEWBOX, logoMarkup } from "@/lib/brand/logo";
 import { OUTLINES } from "./letters-outline";
 import { BEVEL, DEPTH } from "./letters-size";
-import { FACE_FRAG, FACE_VERT, LETTER_VERT, letterFrag } from "./paint";
+import { FACE_FRAG, FACE_VERT, GLOW_FRAG, LETTER_VERT, letterFrag } from "./paint";
 
 type Uniforms = Record<string, IUniform>;
 type Point = [number, number];
@@ -172,6 +175,52 @@ function shadow(): Texture {
   return t;
 }
 
+/** The air the letters' light fills around the word, and how many dots of its picture to a unit of the logo. */
+const AIR = 190;
+const DOTS = 0.6;
+const GLOW = { w: WORD.width + 2 * AIR, h: 164 + 2 * AIR } as const;
+
+/** The light around the letters, as a picture: their own outlines, spread a little (red), more (green) and far
+ *  (blue). */
+function glow(): Texture {
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(GLOW.w * DOTS);
+  canvas.height = Math.round(GLOW.h * DOTS);
+  const g = canvas.getContext("2d");
+  if (g) {
+    g.fillStyle = "#000";
+    g.fillRect(0, 0, canvas.width, canvas.height);
+    g.globalCompositeOperation = "lighter";
+    /* only the spread light lands on the picture (Safari has no blur filter for a canvas) */
+    const away = canvas.width * 2;
+    g.shadowOffsetX = away;
+    const shapes = new Path2D();
+    const at = (x: number, y: number) =>
+      [(x - WORD.middle + GLOW.w / 2) * DOTS - away, (GLOW.h - AIR - y) * DOTS] as const;
+    for (const { x, rings } of OUTLINES)
+      for (const ring of rings) {
+        readRing(ring).forEach(([px, py], i) => {
+          if (i) shapes.lineTo(...at(x + px, py));
+          else shapes.moveTo(...at(x + px, py));
+        });
+        shapes.closePath();
+      }
+    for (const [color, blur, times] of [
+      ["#f00", 26, 1],
+      ["#0f0", 84, 2],
+      ["#00f", 210, 3],
+    ] as const) {
+      g.shadowColor = color;
+      g.shadowBlur = blur * DOTS;
+      g.fillStyle = color;
+      for (let i = 0; i < times; i++) g.fill(shapes, "evenodd");
+    }
+  }
+  const t = new CanvasTexture(canvas);
+  t.colorSpace = NoColorSpace;
+  return t;
+}
+
 export interface Word {
   group: Group;
   /** The six letters, left to right, and the middle of each. */
@@ -179,6 +228,8 @@ export interface Word {
   /** The fox's head: it turns and blinks. */
   fox: Group;
   blink(shut: boolean): void;
+  /** How bright the light around the letters is, 0 to 1. */
+  light(much: number): void;
   dispose(): void;
 }
 
@@ -247,6 +298,25 @@ export async function makeWord(uniforms: Uniforms, small: boolean): Promise<Word
   fox.position.set(FOX_AT.x, FOX_AT.y, DEPTH / 2 + 27);
   letters[1].part.add(fox);
 
+  const halo = { ...uniforms, uGlow: { value: glow() }, uLit: { value: 0 } };
+  const light = new Mesh(
+    new PlaneGeometry(GLOW.w, GLOW.h),
+    new ShaderMaterial({
+      uniforms: halo,
+      vertexShader: FACE_VERT,
+      fragmentShader: GLOW_FRAG,
+      transparent: true,
+      depthWrite: false,
+      blending: CustomBlending,
+      blendSrc: OneFactor,
+      blendDst: OneMinusSrcAlphaFactor,
+    })
+  );
+  /* right behind the letters, and over the lake */
+  light.position.set(WORD.middle, GLOW.h / 2 - AIR, -DEPTH / 2 - 4);
+  light.renderOrder = 3;
+  group.add(light);
+
   return {
     group,
     letters,
@@ -254,6 +324,10 @@ export async function makeWord(uniforms: Uniforms, small: boolean): Promise<Word
     blink: (closed) => {
       front.uFace.value = closed ? shut : open;
     },
-    dispose: () => [open, shut, dark].forEach((t) => t.dispose()),
+    light: (much) => {
+      halo.uLit.value = much;
+      light.visible = much > 0;
+    },
+    dispose: () => [open, shut, dark, halo.uGlow.value].forEach((t) => t.dispose()),
   };
 }
