@@ -94,6 +94,20 @@ describe("a declined card", () => {
     expect(sent()[0].text).toMatch(/paused until it's paid[^]*try again on January 8/);
     expect(sent()[0].text).not.toContain("Nothing changes");
   });
+  it("tells an outside tutor the day their plan stops, or that it has", async () => {
+    t.rows.subscriptions = { user_id: "clerk_1", plan_id: "tutor-affiliate" };
+    const due = Date.UTC(2027, 0, 5, 18);
+    vi.useFakeTimers({ toFake: ["Date"], now: due + 3_600_000 });
+    await renewalDeclined(invoice({ created: due / 1000 }), "sub_1");
+    expect(sent()[0]).toMatchObject({ id: "tutor/tutor-card-failed", to: "maya@example.com" });
+    expect(sent()[0].text).toContain("Everything still works until January 8.");
+    t.post.mockClear();
+    vi.setSystemTime(due + 4 * 86_400_000);
+    await renewalDeclined(invoice({ created: due / 1000 }), "sub_1");
+    vi.useRealTimers();
+    expect(sent()[0].text).toContain("Your plan is paused");
+    expect(sent()[0].text).not.toContain("still works");
+  });
   it("says nothing of a first payment, or of the last try", async () => {
     await renewalDeclined(invoice({ billing_reason: "subscription_create" }), "sub_1");
     await renewalDeclined(invoice({ next_payment_attempt: null }), "sub_1");

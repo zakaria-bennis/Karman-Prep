@@ -16,12 +16,33 @@ export const AFFILIATE_SEAT_LIMIT: number = TUTOR_AFFILIATE_PLAN.maxStudents;
 /** "active": the code grants Practice. "lapsed": students are on Free. */
 export type AffiliateAccess = "active" | "lapsed";
 
+/** Days a tutor's plan, and their students' Pro, stay on after a renewal fails (founder, 2026-12-28). */
+export const TUTOR_GRACE_DAYS = 3;
+
 /**
- * The tutor's $199 subscription lives in the pricing work's
- * `subscriptions` table (plan "tutor-affiliate"). Same rule as
- * isSubscriptionActive in src/lib/plans/resolve.ts, so a tutor's page and
- * their students' access always agree: active and trialing count, and a
- * failed payment (past_due) still counts until the paid period ends.
+ * When a tutor plan whose renewal failed stops. Stripe has already moved the period on to the month that
+ * was not paid for, so the payment was due where that month began: a month before its end. A month that ends
+ * on its last day may have begun on the last day of the one before, so it is counted from there.
+ */
+export function tutorGraceEndsAt(currentPeriodEnd: string | null): string | null {
+  const end = currentPeriodEnd === null ? NaN : Date.parse(currentPeriodEnd);
+  if (Number.isNaN(end)) return null;
+  const due = new Date(end);
+  const day = due.getUTCDate();
+  const lastOf = (monthsOn: number) =>
+    new Date(Date.UTC(due.getUTCFullYear(), due.getUTCMonth() + monthsOn, 0)).getUTCDate();
+  const before = lastOf(0);
+  const start = day === lastOf(1) ? before : Math.min(day, before);
+  due.setUTCMonth(due.getUTCMonth() - 1, start);
+  due.setUTCDate(due.getUTCDate() + TUTOR_GRACE_DAYS);
+  return due.toISOString();
+}
+
+/**
+ * The tutor's $199 subscription lives in the pricing work's `subscriptions` table (plan
+ * "tutor-affiliate"). The one rule for a tutor's page, their students' access (src/lib/plans/resolve.ts)
+ * and the admin's lists: active and trialing count, and a failed payment (past_due) counts for
+ * TUTOR_GRACE_DAYS more.
  */
 export function affiliateAccess(
   subscription: { status: string; currentPeriodEnd: string | null } | null,
@@ -29,14 +50,9 @@ export function affiliateAccess(
 ): AffiliateAccess {
   if (!subscription) return "lapsed";
   if (subscription.status === "active" || subscription.status === "trialing") return "active";
-  if (
-    subscription.status === "past_due" &&
-    subscription.currentPeriodEnd !== null &&
-    Date.parse(subscription.currentPeriodEnd) > now.getTime()
-  ) {
-    return "active";
-  }
-  return "lapsed";
+  if (subscription.status !== "past_due") return "lapsed";
+  const until = tutorGraceEndsAt(subscription.currentPeriodEnd);
+  return until !== null && Date.parse(until) > now.getTime() ? "active" : "lapsed";
 }
 
 /**

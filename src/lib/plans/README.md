@@ -56,8 +56,8 @@ rules (`./access`, `./catalog`) are safe anywhere.
 ## Where access comes from
 
 - `public.subscriptions` (Stripe): pro, tutor-affiliate. Active and trialing
-  count; past_due ends Pro at once, and counts until `current_period_end` for
-  tutor-affiliate. Pro's `billing_term` is
+  count; past_due ends Pro at once, and tutor-affiliate after 3 days
+  (`tutorGraceEndsAt` in `src/lib/tutor-affiliate/rules.ts`). Pro's `billing_term` is
   `month`, `quarter` or `year`; `year` is one payment for 12 months that does not
   renew. `practice` is not sold (founder, 2026-12-20): it comes only from a grant
   (a school seat, a tutor's code, an admin), and a `practice` subscription row

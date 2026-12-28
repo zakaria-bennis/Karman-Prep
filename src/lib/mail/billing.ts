@@ -12,6 +12,7 @@ import { settingsHref } from "@/lib/portal/settings-rules";
 import { appUrl } from "@/lib/reserve/notify";
 import { untypedAdmin } from "@/lib/school/db";
 import { money, type Buyer } from "@/lib/billing/alert-text";
+import { TUTOR_GRACE_DAYS } from "@/lib/tutor-affiliate/rules";
 import * as parent from "./parent";
 import { mailsOn, post } from "./post";
 import * as student from "./student";
@@ -189,10 +190,13 @@ export const renewalDeclined = (invoice: Stripe.Invoice, subId: string) =>
     if (sub.plan_id === TUTOR_PLAN) {
       const students = await studentsOf(who.id);
       const url = page ?? `${appUrl()}/tutor?page=account`;
+      // the invoice is made the day the payment falls due
+      const stops = invoice.created + TUTOR_GRACE_DAYS * 86_400;
+      const until = stops * 1000 > Date.now() ? day(stops) : null;
       await send(
         "tutor/tutor-card-failed",
         who.email,
-        tutor.tutorCardFailed({ amount, retry, students, url })
+        tutor.tutorCardFailed({ amount, retry, until, students, url })
       );
       return;
     }

@@ -9,6 +9,7 @@
 // ============================================================
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { affiliateAccess } from "@/lib/tutor-affiliate/rules";
 import { createAdminClient } from "@/lib/supabase/server";
 
 export const PLAN_IDS = [
@@ -181,18 +182,13 @@ export function mapUser(row: Row): AdminUserRow {
 }
 
 /** The rule of isSubscriptionActive (src/lib/plans/resolve.ts): a failed renewal ends Pro at once, and an
- *  outside tutor's own plan when its period does. */
+ *  outside tutor's own plan a few days after. */
 export function isSubscriptionLive(
   sub: Pick<SubscriptionInfo, "planId" | "status" | "currentPeriodEnd">,
   now: Date
 ): boolean {
-  if (sub.status === "active" || sub.status === "trialing") return true;
-  return (
-    sub.status === "past_due" &&
-    sub.planId === "tutor-affiliate" &&
-    sub.currentPeriodEnd !== null &&
-    Date.parse(sub.currentPeriodEnd) > now.getTime()
-  );
+  if (sub.planId === "tutor-affiliate") return affiliateAccess(sub, now) === "active";
+  return sub.status === "active" || sub.status === "trialing";
 }
 
 /** Started, not expired, not revoked. A tutor-affiliate grant also needs a live sponsor. */
