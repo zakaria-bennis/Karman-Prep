@@ -74,6 +74,12 @@ export const PUBLIC_PAGES: readonly StudioPage[] = [
     "/sat-scores/texas",
     "/sat-scores/texas"
   ),
+  site(
+    "sat-scores-kentucky",
+    "What KEES pays for a score in Kentucky",
+    "/sat-scores/kentucky",
+    "/sat-scores/kentucky"
+  ),
   site("sat-prep", "SAT prep outside the U.S.", "/sat-prep", "/sat-prep"),
   site(
     "sat-prep-country",

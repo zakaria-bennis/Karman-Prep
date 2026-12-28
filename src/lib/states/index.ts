@@ -8,6 +8,7 @@ const SCENES = {
   "south-carolina": () => import("./south-carolina/scene").then((m) => m.SouthCarolinaScene),
   "west-virginia": () => import("./west-virginia/scene").then((m) => m.WestVirginiaScene),
   georgia: () => import("./georgia/scene").then((m) => m.GeorgiaScene),
+  kentucky: () => import("./kentucky/scene").then((m) => m.KentuckyScene),
   texas: () => import("./texas/scene").then((m) => m.TexasScene),
 } satisfies Record<
   string,

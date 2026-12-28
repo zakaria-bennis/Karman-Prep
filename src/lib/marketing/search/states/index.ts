@@ -4,6 +4,7 @@ import type { ShareCard } from "../share";
 import { FLORIDA, FLORIDA_CARD, FLORIDA_PAGE } from "./florida";
 import { CAROLINA, CAROLINA_CARD, CAROLINA_PAGE } from "./south-carolina";
 import { GEORGIA, GEORGIA_CARD, GEORGIA_PAGE } from "./georgia";
+import { KENTUCKY, KENTUCKY_CARD, KENTUCKY_PAGE } from "./kentucky";
 import { TEXAS, TEXAS_CARD, TEXAS_PAGE } from "./texas";
 import type { StateFacts } from "./types";
 import { WEST_VIRGINIA, WEST_VIRGINIA_CARD, WEST_VIRGINIA_PAGE } from "./west-virginia";
@@ -52,6 +53,13 @@ export const BUILT_STATES: readonly StateEntry[] = [
     holds:
       "which of seven Texas public universities admit a student for sure by class rank and SAT score, the score Texas Tech, Texas State, Houston and North Texas print for each rank, what Texas Tech's merit award pays by score and GPA, and the scores that exempt a student from the TSI Assessment",
     card: TEXAS_CARD,
+  },
+  {
+    facts: KENTUCKY,
+    headline: KENTUCKY_PAGE.headline,
+    holds:
+      "the SAT score that counts as each ACT point in Kentucky's KEES scholarship, what each one adds to a year of college, which of an SAT and an ACT score the state uses, what grades add, the scores UK, EKU and WKU pay more for, and the scores that count as ready for credit classes",
+    card: KENTUCKY_CARD,
   },
 ];
 export const statePath = (slug: string) => `/sat-scores/${slug}`;

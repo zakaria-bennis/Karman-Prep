@@ -54,15 +54,21 @@ opening onto Karman's own valley, where the free practice test is.
   university takes with that GPA.
   In Texas it is a row of doors, one for each of seven universities: the visitor gives a class rank and a score, and
   a door stands open where the university's own rule admits them for sure. A shut one says how many points are left.
+  In Kentucky it is a wooden ruler with two edges: SAT points along one, the ACT point the state counts each stretch
+  as along the other, and under each notch what KEES adds to a year of college. The visitor's SAT and ACT both stand
+  on it, and the higher one is lit.
 - A page that waits for the founder's yes is named in `HELD_PAGES` (`src/components/site/routes.ts`) and answers
-  `notFound()`: it is on no list, and its address is not found. Held now: `/sat-scores/texas` (built December 27,
-  2026; the founder has not seen it). A held page opens only on the developer's own server, `npm run dev:next`, at
+  `notFound()`: it is on no list, and its address is not found. Held now: `/sat-scores/texas` and
+  `/sat-scores/kentucky` (both built December 27, 2026; the founder has not seen them). A held page opens only on the developer's own server, `npm run dev:next`, at
   its own address, so that it can be looked at (`heldFromVisitors` in `routes.ts`).
 - Facts and words: `src/lib/marketing/search/states/`. Research, with every source: `states/` here.
 - The scene: `src/lib/states/<state>/`. The engine that all of them share: `src/lib/states/engine.ts`.
 - `public/states/<state>-*.webp` are pictures of the scene itself, shown until it is drawn and where a device
   can't draw it. Take them again when the scene changes: in a browser's console, `__world(0, 0, 0)` holds the
   day's first moment and `__world(0, 0, 1)` the night's.
+- Kentucky's table prints 22 beside an SAT of 1080 and 21 beside 1070 and 1090 (11 KAR 15:090, Section 7(4), read
+  three times through the reader on December 27, 2026). The page counts 1080 as 21 and says so at that score. Open
+  the regulation by hand, and ask KHEAA, before the page is shown.
 - New each year: the scholarship scores (Florida posts them every August) and each university's admitted class
   (July to September). When the class of 2027 has graduated, move both classes on by one year.
 
