@@ -125,6 +125,9 @@ describe("what is said once an answer is sent", () => {
 it("says plainly that a fraction cannot stand over zero", () => {
   for (const zero of ["1/0", "1/0.", "1/.0", "1/00", "1/0.0", "-1/-0"])
     expect(unreadyNote(zero), zero).toBe("A fraction cannot have 0 on the bottom.");
+  // said as it is typed, before Submit
+  expect(keys("1/0").note).toBe("A fraction cannot have 0 on the bottom.");
+  expect(keys("99").note).toBeNull();
   // still being typed: 1/.5 is on its way
   for (const begun of ["1/", "1/.", "1/-"])
     expect(unreadyNote(begun), begun).toBe("This is not a number yet. Finish it, then submit.");
