@@ -76,6 +76,10 @@
   line-height: 1.36;
   text-wrap: pretty;
 }
+/* by night the snow and the mist behind these are pale in places */
+.ks.lit[data-mode="dark"] .pgm-kit li {
+  text-shadow: 0 0 3px rgb(18 14 38 / 0.75), 0 1px 12px rgb(18 14 38 / 0.8);
+}
 @media (min-width: 961px) {
   .ks .pgm-in-two {
     grid-template-rows: auto auto;

@@ -234,7 +234,7 @@ later one: Can't start in {month}? The next cohort starts the week of {start}.
 
 ## 31 Private: opening
 headline: One tutor, one study plan, up to ${guaranteeMax("private")} points higher
-text: The study plan finds the skills worth the most points, and their tutor teaches from it.
+text: The study plan finds what your student needs next, and their tutor teaches it one-on-one.
 
 ## 32 Private: booking
 headline: Your student picks the hour, and the plan sets the lesson

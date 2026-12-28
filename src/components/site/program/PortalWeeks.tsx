@@ -96,7 +96,7 @@ export default function PortalWeeks({
       : w.past.replace("{n}", String(score - target));
 
   return (
-    <div className="pgm-portal" ref={box}>
+    <div className="pgm-portal">
       <div className="pgm-told">
         <h2 id="portal-h">{title}</h2>
         <ul className="pgm-sees">
@@ -110,7 +110,7 @@ export default function PortalWeeks({
           ))}
         </ul>
       </div>
-      <div className="pgm-shown">
+      <div className="pgm-shown" ref={box}>
         <div className="pgm-screens">
           <MacFrame>{shots("desk")}</MacFrame>
           <PhoneFrame>
