@@ -64,6 +64,8 @@ export const HELD_PAGES: readonly string[] = [
   "/sat-prep/united-kingdom",
   "/sat-prep/turkey",
   "/sat-prep/turkey/tr",
+  "/sat-prep/china",
+  "/sat-prep/china/zh",
 ];
 /** True wherever a held page must answer not found: everywhere but the developer's own server
  *  (`npm run dev:next`), where it opens so that it can be looked at before the yes. */
@@ -97,11 +99,13 @@ export const SAT_PREP_PAGES = (
     "/sat-prep/united-kingdom",
     "/sat-prep/turkey",
     "/sat-prep/turkey/tr",
+    "/sat-prep/china",
+    "/sat-prep/china/zh",
   ] as const
 ).filter(notHeld);
 
 /** The admissions guides under them (lib/marketing/search/guides, whose test keeps this list the same). Italy,
- *  Vietnam, the United Kingdom and Turkey have none. */
+ *  Vietnam, the United Kingdom, Turkey and China have none. */
 export const GUIDE_PAGES = [
   "/sat-prep/india/us-universities",
   "/sat-prep/india/hi/us-universities",

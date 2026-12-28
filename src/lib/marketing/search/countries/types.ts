@@ -5,6 +5,7 @@
 // 2026-12-24).
 
 import type { Program } from "../programs";
+import type { Trip, TripPlace } from "./china-trip";
 import type { OtherLang } from "./languages";
 
 export type { Lang, OtherLang } from "./languages";
@@ -90,6 +91,39 @@ export type CountryPage = {
     /** Whose rule it is, and the page that prints it. */
     source: { text: string; link: Link };
   };
+  /** Where the seats are, when a student has to travel to take the test (China: College Board lists no center
+   *  on the mainland, so the page opens with every center in Hong Kong and Macau, date by date). The lists are
+   *  the country's `trip`; these are the words around them. `{day}`, `{full}` and `{rooms}` are filled in. */
+  trip?: {
+    headline: string;
+    text: string;
+    /** What the row of test days is called. */
+    pick: string;
+    places: Record<TripPlace, string>;
+    /** What is counted under a place's name. */
+    venues: string;
+    rooms: string;
+    full: string;
+    /** What a venue's seat mark says: all of its rooms, none, or "No seat in {full} of {rooms} rooms". */
+    seats: string;
+    noSeat: string;
+    someSeats: string;
+    /** "{rooms} rooms", beside a venue with more than one. */
+    roomsAt: string;
+    /** Whether a venue is on College Board's list of centers that add a fee. */
+    fee: string;
+    noFee: string;
+    /** What that comes to in a place: every venue on the list, some, or none. */
+    feeAll: string;
+    feeSome: string;
+    feeNone: string;
+    /** "College Board's center search, read on {day}." */
+    read: string;
+    /** How far to trust a seat mark. */
+    after: string;
+    /** Why to find a score before booking, beside the way to the free practice test. */
+    act: string;
+  };
   /** The first list in the score picker: programs at home, or the ones students from here go to. */
   home?: {
     label: string;
@@ -142,6 +176,8 @@ export type Country = {
   door: string;
   /** Test days with no center here on the day we checked. */
   without?: readonly string[];
+  /** Every center a student from here travels to, by test day (China). Its words are each page's `trip`. */
+  trip?: Trip;
   en: CountryPage;
   /** The same page in the language students there study in. */
 } & Partial<Record<OtherLang, CountryPage>>;

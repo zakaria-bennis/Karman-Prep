@@ -258,6 +258,34 @@ const COUNTRY_CARDS: Record<string, { rows: readonly Row[]; note: Words }> = {
       tr: "Yurt dışından öğrenci kabulünde asgari SAT toplam puanı. Bir alt sınırdır, taban puan değil",
     },
   },
+  // HKU's highest and lowest numbers and the one most programs carry. Each stands beside a set of AP exams on
+  // HKU's page, and is an expected lower boundary: the note says so.
+  china: {
+    rows: [
+      {
+        at: "HKU",
+        name: "International Business and Global Management",
+        as: { en: "HKU", zh: "香港大学" },
+        about: { en: "International Business", zh: "国际商业及环球管理" },
+      },
+      {
+        at: "HKU",
+        name: "Medicine (MBBS)",
+        as: { en: "HKU", zh: "香港大学" },
+        about: { en: "Medicine (MBBS)", zh: "医学（MBBS）" },
+      },
+      {
+        at: "HKU",
+        name: "Arts; Architectural Studies; Nursing",
+        as: { en: "HKU", zh: "香港大学" },
+        about: { en: "Arts, Architecture, Nursing", zh: "文学、建筑学、护理学" },
+      },
+    ],
+    note: {
+      en: "The SAT score HKU prints beside AP exams for 2027. An expected lower boundary, not a cutoff",
+      zh: "HKU 为 2027 年入学列在 AP 成绩旁的 SAT 分数。是预期下限，不是录取分数线",
+    },
+  },
 };
 
 /** One that is hard to get into, one in the middle, one that admits many: a guide's table has all of them. */

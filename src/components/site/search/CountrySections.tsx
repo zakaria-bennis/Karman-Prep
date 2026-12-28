@@ -1,6 +1,8 @@
 // A country page (/sat-prep/<country>, and its other language). 1: a score against real programs, those at
-// home first; where the way in at home is not every student's (Turkey), the page asks whose it is before that.
-// Where the country has one, the test day that misses the visitor's own exams comes next (the United Kingdom).
+// home first; where the way in at home is not every student's (Turkey), the page asks whose it is before that;
+// where students travel to take the test (China), the centers they travel to come before that, one test day at a
+// time, in place of the table of days further down. Where the country has one, the test day that misses the
+// visitor's own exams comes next (the United Kingdom).
 // 2: what universities there do with it. 3: what it is worth in scholarships. 4: from the
 // visitor's own school system to the SAT, or how a score reaches the universities at home. 5: taking it
 // there: each test day against the national exams, centers, paying, ID. 6: questions, and the free practice
@@ -21,6 +23,7 @@ import ByRoute from "./ByRoute";
 import { Answers, LanguageSwitch, Opening, Part, Rules, TestButton } from "./pieces";
 import ExamPlan from "./ExamPlan";
 import Programs from "./Programs";
+import Trip from "./Trip";
 import Worth from "./Worth";
 
 export default function CountrySections({
@@ -37,6 +40,7 @@ export default function CountrySections({
   const tests = testsFrom(today);
   const guide = guideAt(country.slug, lang);
   const { taking, use } = page;
+  const trip = country.trip && page.trip ? { lists: country.trip, words: page.trip } : null;
   const by = W.registerBy((lang !== "en" && country.cityIn) || country.city);
   const hasDate = (t: SatTest) =>
     !country.without?.includes(t.day) && stageOf(t, today) !== "closed";
@@ -57,6 +61,25 @@ export default function CountrySections({
           <a className="sp-glass spw-other spx-door" href="#spw-plan">
             {page.plan.door}
           </a>
+        ) : null}
+        {trip ? (
+          <Trip
+            {...trip}
+            days={tests.map((t) => ({
+              day: t.day,
+              name: dayIn(lang, t.day),
+              closes: closes(t),
+              clash: taking.clash[t.day],
+              read: Object.fromEntries(
+                Object.entries(trip.lists[t.day]).map(([place, list]) => [
+                  place,
+                  dayIn(lang, list.read),
+                ])
+              ),
+            }))}
+            labels={{ by, clash: W.clash, find: W.find, test: W.test, comma: W.comma }}
+            best={today <= taking.best.until ? taking.best.text : null}
+          />
         ) : null}
         {page.who ? (
           <ByRoute slug={country.slug} lang={lang} who={page.who} home={page.home} today={today} />
@@ -110,7 +133,8 @@ export default function CountrySections({
 
       <Part id="spw-taking" lang={lang}>
         <h2 id="spw-taking">{taking.headline}</h2>
-        {tests.length ? (
+        {/* where the page opens with the centers by test day, the days are there */}
+        {tests.length && !trip ? (
           <div className="sp-glass spw-when">
             <table>
               <thead>
