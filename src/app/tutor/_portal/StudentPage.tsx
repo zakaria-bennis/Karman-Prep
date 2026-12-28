@@ -195,7 +195,7 @@ function PlanView({
             </button>
           )}
         </TeachList>
-        <MyNotes v={v} />
+        <MyNotes key={v.clerkId} v={v} />
       </div>
       <div>
         <LastExam exam={v.exam} />
