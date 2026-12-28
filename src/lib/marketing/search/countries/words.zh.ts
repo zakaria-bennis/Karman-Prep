@@ -33,7 +33,7 @@ export const ZH: CountryWords = {
     "Information Sciences": "信息科学",
     "Computer Science": "计算机科学",
     "Computing and Information": "计算与信息",
-    "Computing and Data Science": "计算机与数据科学",
+    "Computing and Data Science": "计算与数据科学",
     "SAT admission": "凭 SAT 录取",
     "Grainger Engineering": "工程（Grainger）",
     Engineering: "工程",
@@ -63,7 +63,7 @@ export const ZH: CountryWords = {
           ? `录取分数线 ${p.cut}`
           : `平均 ${p.average}`,
   also: {
-    aub: "这是提前择优录取的最低分：10 月 31 日前申请，最晚用 10 月的 SAT 成绩。常规录取没有公布最低分。如果你持美式高中文凭，就申请大一（freshman），那里提前录取的最低分是 1100。学校取你各部分的最高分，不同考试日的也可以。",
+    aub: "这是提前择优录取的最低分：10 月 31 日前申请，最晚用 10 月的 SAT 成绩。常规录取没有公布最低分。如果你持美式高中文凭，就申请大一（freshman），那里提前录取的最低分是 1100。学校接受拼分：各部分取你不同考试日中的最高分。",
     bocconi: "每个部分至少 520 分，且来自同一次考试。数学与人工智能专业要求 Math 部分 600 分。",
     kfupm: "1350 分必须来自同一次考试。你还要通过学校自己的数学考试，而且 1350 分并不保证有名额。",
     ap3: "这适用于以 AP 考试成绩申请的学生：这个分数，再加三门 5 分的 AP。学校把它称为预期下限。",
@@ -91,9 +91,9 @@ export const ZH: CountryWords = {
     n
       ? `你的分数已达到这 ${all} 项中的 ${n} 项。${gap ? `下一项还差 ${gap} 分。` : ""}点选一项，把它设为你的目标。`
       : `最接近的一项还差 ${gap} 分。点选一项，把它设为你的目标。`,
-  how: "每条横条是一个专业所录取学生中分数居中的那一半：四分之一的学生低于它，四分之一高于它。大学只统计提交了成绩的学生。没有右端的横条，从大学公布的最低分开始。点选一项，看它适用于谁。",
+  how: "每个横条是一个专业所录取学生中分数居中的那一半：四分之一的学生低于它，四分之一高于它。大学只统计提交了成绩的学生。没有右端的横条，从大学公布的最低分开始。点选一项，看它适用于谁。",
   howAid:
-    "这些大学表示，无论学生来自哪个国家，都会满足每位录取学生的全部经济需求。每条横条是提交了成绩的学生中分数居中的那一半。每所大学自行核算你的需求，截止日期也各不相同。Brown 只资助在申请入学时就同时申请资助的学生。",
+    "这些大学表示，无论学生来自哪个国家，都会满足每位被录取学生的全部经济需求。每个横条是提交了成绩的学生中分数居中的那一半。每所大学自行核算你的需求，截止日期也各不相同。Brown 只资助在申请入学时就同时申请资助的学生。",
 
   worth: "你的分数值多少奖学金",
   worthText:
@@ -113,8 +113,8 @@ export const ZH: CountryWords = {
 
   where: "考点",
   cost: "费用与付款",
-  costText: `SAT 的费用是 ${FEE_ABROAD} 美元：报名费 ${FEES_ABROAD.register} 美元，加上在美国境外考试的 ${FEES_ABROAD.abroad} 美元。逾期报名另加 ${FEES_ABROAD.late} 美元。College Board 公布的这些费用适用到 2027 年 6 月。`,
-  id: "考试当天带什么",
+  costText: `在这里考 SAT 的费用是 ${FEE_ABROAD} 美元：报名费 ${FEES_ABROAD.register} 美元，加上在美国境外考试的 ${FEES_ABROAD.abroad} 美元。逾期报名另加 ${FEES_ABROAD.late} 美元。College Board 公布的这些费用适用到 2027 年 6 月。`,
+  id: "要带什么",
   testDay: "SAT",
   registerBy: (city) => `报名截止（${city}时间）`,
   clash: "同一时期还有什么",

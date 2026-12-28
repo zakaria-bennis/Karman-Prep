@@ -50,7 +50,7 @@ export const CHINA_ZH: CountryPage = {
   },
   home: {
     label: "香港与内地",
-    how: "HKU 的数字是它 2027 年招生手册里所说的“预期下限”（expected lower boundary）：一个 SAT 分数，和一组 AP 考试成绩列在一起，针对持美式高中文凭的学生。它们不是录取分数线。两端都有界的横条，是一届学生中分数居中的那一半，HKUST 和 Duke Kunshan 各有一条。两个 1190 是申请的最低分。参加高考的学生申请这些大学走的是另一条途径，这里的数字都不适用于那条途径。",
+    how: "HKU 的数字是它 2027 年招生手册里所说的“预期下限”（expected lower boundary）：一个 SAT 分数，和一组 AP 考试成绩列在一起，针对持美式高中文凭的学生。它们不是录取分数线。左右两端都有的横条，是一届学生中分数居中的那一半，HKUST 和 Duke Kunshan 各有一条。两个 1190 是申请的最低分。参加高考的学生申请这些大学走的是另一条途径，这里的数字都不适用于那条途径。",
     programs: [
       {
         at: "香港大学（HKU）",
@@ -103,7 +103,7 @@ export const CHINA_ZH: CountryPage = {
       },
       {
         at: "香港大学（HKU）",
-        name: "理学；计算机与数据科学",
+        name: "理学；计算与数据科学",
         least: 1400,
         note: `HKU 列出的组合是：3 门 AP 达到 5 分并加 SAT 1400，或 3 门 AP 达到 5 分、另加 2 门达到 4 分。${BOUNDARY}`,
         url: HKU,
@@ -126,7 +126,7 @@ export const CHINA_ZH: CountryPage = {
         at: "香港科技大学（HKUST）",
         name: "2026 年入学新生中居中的一半",
         range: [1480, 1540],
-        note: "HKUST 把它列为 2026 年入学新生的中间 50% 分数区间，是全校的数字，不分专业。页面没有说明这些学生是获录取的还是已入读的。",
+        note: "HKUST 把它列为 2026 年入学新生的中间 50% 分数区间，是全校的数字，不分专业。页面没有说明这些学生是被录取的还是实际入学的。",
         url: HKUST,
       },
       {
@@ -150,7 +150,7 @@ export const CHINA_ZH: CountryPage = {
     list: [
       {
         name: "香港大学（HKU）",
-        rule: "对 2027 年入学、以 AP 成绩申请的学生，它的规定是至少 3 门 AP，再加 SAT 或另外 2 门 AP。AP English Language and Composition、Research 和 Seminar 不计入。它为每个专业公布了一个预期下限，称这些分数对入读该专业具有竞争力，并说明高于它并不保证录取。往年获录取的学生中，SAT 最高分是 1600。",
+        rule: "对 2027 年入学、以 AP 成绩申请的学生，它的规定是至少 3 门 AP，再加 SAT 或另外 2 门 AP。AP English Language and Composition、Research 和 Seminar 不计入。它为每个专业公布了一个预期下限，称这些分数对入学具有竞争力，并说明高于它并不保证录取。往年录取的学生中，SAT 最高分是 1600。",
         url: HKU,
       },
       {
@@ -191,7 +191,7 @@ export const CHINA_ZH: CountryPage = {
       ],
       [
         "HKU 不计入的科目",
-        "AP English Language and Composition、AP Research 和 AP Seminar 不计入它要求的 AP 门数。提交 ACT 成绩的学生，可按相当的成绩水平获得考虑。",
+        "AP English Language and Composition、AP Research 和 AP Seminar 不计入它要求的 AP 门数。提交 ACT 成绩的学生，学校可以参照同等水平的成绩来考虑。",
       ],
     ],
   },
@@ -213,12 +213,12 @@ export const CHINA_ZH: CountryPage = {
       "澳门：3 月 6 日 7 个考点，5 月 1 日 2 个，6 月 5 日 8 个",
     ],
     pay: "College Board 名单上的每个香港考点，以及澳门的大多数考点，都加收 24 美元的考点费，合计 135 美元。City University of Macau、Macau Fong Chong School of Taipa 和 Pui Ching Middle School 在我们查看时不在加收名单上。College Board 说，最新情况请联系考点。费用以美元收取。我们没有找到说明如何从内地刷卡支付这笔费用的官方页面，所以报名前请先向你的银行确认。",
-    id: "College Board 有两条规定，却没有说明从内地来的学生适用哪一条。到本国（地区）以外考试的学生，必须出示有效护照。在香港的 HKEAA 考点，只接受有效的、由政府签发的带照片证件，学生证不行。它的证件页面没有专门针对澳门的规定。订行程之前，请向 HKEAA 或 College Board 问清他们接受你的哪种证件：护照，还是港澳通行证。",
+    id: "College Board 有两条规定，却没有说明从内地来的学生适用哪一条。到本国以外考试的学生，必须出示有效护照。在香港的 HKEAA 考点，只接受有效的、由政府签发的带照片证件，学生证不行。它的证件页面没有专门针对澳门的规定。订行程之前，请向 HKEAA 或 College Board 问清他们接受你的哪种证件：护照，还是港澳通行证。",
   },
   questions: [
     [
       "在中国内地能考 SAT 吗？",
-      "我们查看时，College Board 的考点搜索在 2027 年 3 月 6 日、5 月 1 日和 6 月 5 日都没有列出那里的考点。它的页面没有说明原因，我们也没有找到成文的规定，所以做计划之前请自己再搜索一次。学生会去香港或澳门考试，3 月 6 日那里列出了 11 个考场和 7 个考点。",
+      "我们查看时，College Board 的考点搜索在 2027 年 3 月 6 日、5 月 1 日和 6 月 5 日都没有列出那里的考点。它的页面没有说明原因，我们也没有找到成文的规定，所以做计划之前请自己再搜索一次。学生会去香港或澳门考试，College Board 在那里为 3 月 6 日列出了 11 个考场和 7 个考点。",
     ],
     [
       "去香港还是去澳门？",
@@ -226,7 +226,7 @@ export const CHINA_ZH: CountryPage = {
     ],
     [
       "1500 分够上 HKU 吗？",
-      "1500 是 HKU 为 2027 年入学在医学、法学和 BBA 等专业旁边列出的数字，每个都配有一组 AP 考试成绩。HKU 把它称为预期下限，也就是它认为有竞争力的分数，并说明高于它并不保证录取。往年获录取的学生中，SAT 最高分是 1600。",
+      "1500 是 HKU 为 2027 年入学在医学、法学和 BBA 等专业旁边列出的数字，每个都配有一组 AP 考试成绩。HKU 把它称为预期下限，也就是它认为有竞争力的分数，并说明高于它并不保证录取。往年录取的学生中，SAT 最高分是 1600。",
     ],
     [
       "我要参加高考，这些数字适用于我吗？",

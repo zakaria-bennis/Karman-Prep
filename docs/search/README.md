@@ -91,7 +91,7 @@ These pages name no plan and no price. The plan-finder they lead to does. For th
 - Italy, Vietnam and China have no admissions guide. Their research holds no money rules, embassy pages or visa
   facts read at the source, and a thin guide was not written. For China the visa pages could not be read at all.
 - Nobody who speaks Chinese has read China's page. It was written by one reader, who then went over it a second time
-  line by line against the English. A fresh second reader has still to compare it. The names of HKU's programs in
+  line by line against the English. A fresh second reader then compared it on December 27, 2026 (about 12 wording changes, no number or date); both readers were machines. The names of HKU's programs in
   Chinese are our own wording, not checked against HKU's Chinese pages.
 - China's page is written for the mainland, in simplified characters. Students in Hong Kong and Macau read
   traditional ones: that would be another page and another decision. Nothing on it is about Taiwan.
