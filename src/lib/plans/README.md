@@ -140,6 +140,15 @@ The quiz flows read this through `src/lib/assembler/plan-gate.ts`.
     newer seat, and a move to a later class extends it. The date the student
     saves neither extends it nor cuts it short. Only when none is known does the
     saved date rule, as before.
+  - A Cohort seat held with the deposit opens two weeks before its first class
+    (founder, 2026-12-28), at the start of that day in Central: the class the
+    student is in, else the cohort they paid for (`cohort-opening.ts`). It is
+    worked out on each read, so a class that moves moves it. Paid in full, or
+    inside those two weeks, it is open at once. Until then `getPlan` leaves the
+    Cohort out and says when it opens (`cohortOpens`); a Pro plan, a trial or
+    Private hours go on meanwhile (`checkout/pro-until-cohort.ts`). Only deposits
+    sold on these terms have a row (`cohort-deposits.ts`); every earlier seat is
+    open from the start.
   - Private 10 and Private 20 never end with an SAT while any of their hours
     are not yet held (founder, 2026-12-17: "they're going to get what they paid
     for"): unbooked, or booked for a session still to come. Once every hour is

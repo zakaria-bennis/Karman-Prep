@@ -7,6 +7,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { GRANT_PLAN_IDS } from "./catalog";
 import { GRANT_SOURCES, type PlanDataSource, type PlanGrant } from "./plan-data";
 import { SAT_DATE_PATTERN } from "./purchase-access";
+import { depositSeats } from "./cohort-deposits";
 import { cohortSatsOf } from "./cohort-sat";
 import { TESTER_PLAN_IDS, mayUseTesterSwitch } from "./tester";
 
@@ -303,6 +304,7 @@ export function supabasePlanDataSource(
         ],
       });
     },
+    depositSeats: (userId, sourceRefs) => depositSeats(db, userId, sourceRefs),
     async privateHoursLeft(userId) {
       // the same count the Schedule and the booking endpoints use (bookings/state.ts); a failed read
       // throws, and getPlan then keeps the package open

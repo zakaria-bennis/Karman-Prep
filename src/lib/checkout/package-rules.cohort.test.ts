@@ -106,6 +106,41 @@ describe("a paid Cohort seat ends the renewing plan", () => {
   });
 });
 
+describe("a seat held with the deposit, not open yet (founder, 2026-12-28)", () => {
+  const AT = "2027-02-15T06:00:00.000Z";
+  beforeEach(() => {
+    m.planIds = ["pro"];
+    m.cohortOpens = { at: AT };
+    m.deposits = [
+      { checkout_session_id: "cs_seat", program_id: "p", paid_at: "2026-12-29T00:00:00.000Z" },
+    ];
+  });
+
+  it("keeps Pro on until the seat opens, and tells the founder of no problem", async () => {
+    expect(await endReplacedPlans(STUDENT, SEAT)).toEqual([]);
+    expect(m.cancel).not.toHaveBeenCalled();
+    expect(m.alert).not.toHaveBeenCalled();
+    expect(m.update).toHaveBeenCalledWith(
+      "sub_pro",
+      expect.objectContaining({ cancel_at: Date.parse(AT) / 1000, proration_behavior: "none" })
+    );
+  });
+
+  it("ends a plan still running once the seat is open, one bought since included", async () => {
+    await endReplacedPlans(STUDENT, SEAT);
+    m.subs.push(pro("sub_later"));
+    m.stripeSubs.sub_later = {
+      status: "active",
+      created: 2000,
+      metadata: { ends_with_cohort: "cs_seat" },
+    };
+    m.cohortOpens = undefined;
+    m.planIds = ["cohort", "pro"];
+    await endKeptPlans(STUDENT);
+    expect(m.cancel.mock.calls.map(([id]) => id).sort()).toEqual(["sub_later", "sub_pro"]);
+  });
+});
+
 describe("a reserved seat claimed by an account that pays for Pro", () => {
   it("ends the plan with the seat's own checkout", async () => {
     await endPlansForSeat(STUDENT, "cs_seat");

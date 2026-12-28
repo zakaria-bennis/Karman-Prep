@@ -100,13 +100,15 @@ export default async function StudentDashboardLayout({ children }: { children: R
   // No row yet (first-time visitor before sync-user fires) — let
   // the page handle that case (it'll likely redirect to /onboarding).
   // Free and Pro students go straight in (founder, 2026-11-13). Only a student on a taught plan
-  // (the cohort or private tutoring) is asked for the questionnaire first.
+  // (the cohort or private tutoring) is asked for the questionnaire first: a class is formed from it, so a
+  // Cohort seat that has not opened yet counts too.
   if (user && user.onboarding_completed_at === null) {
     const plan = await getPlan(userId, requestPlanSource());
     // A plan picked with the testing switch has no payment behind it, so no questionnaire either
     // (it would place the tester in a real class or with a real tutor).
-    if (!isTesterPlan(plan) && (TAUGHT_PLANS as readonly string[]).includes(plan.planId))
-      redirect("/onboarding/questionnaire");
+    const taught =
+      (TAUGHT_PLANS as readonly string[]).includes(plan.planId) || Boolean(plan.cohortOpens);
+    if (!isTesterPlan(plan) && taught) redirect("/onboarding/questionnaire");
   }
 
   // the admin's "view as" notice: a real admin may also look with the role cookie alone

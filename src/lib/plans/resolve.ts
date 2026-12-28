@@ -17,6 +17,7 @@ import {
   mergeEntitlements,
   type SubscriptionPlanId,
 } from "./catalog";
+import { openingOf, type DepositSeats } from "./cohort-opening";
 import { cohortSatFor, NO_COHORT_SATS, type CohortSats } from "./cohort-sat";
 import { isPurchaseAccessOpen, purchaseAccessEndsAt } from "./purchase-access";
 import {
@@ -97,12 +98,16 @@ export function resolvePlan(input: {
   /** True when some of the student's Private hours are not yet held (unbooked, or booked for a
    *  session still to come): their packages then outlast the SAT. Absent or false: the SAT rule. */
   privateHoursLeft?: boolean;
+  /** The Cohort deposits that open two weeks before the first class (cohort-opening.ts); absent when
+   *  there are none. */
+  depositSeats?: DepositSeats;
   now?: Date;
 }): ResolvedPlan {
   const { userId, subscriptions, grants, satTestDate } = input;
   const cohortSats = input.cohortSats ?? NO_COHORT_SATS;
   const now = input.now ?? new Date();
   const sources: PlanSource[] = [];
+  const waiting: (string | null)[] = [];
   for (const sub of subscriptions) {
     if (sub.userId !== userId || !isSubscriptionActive(sub, now)) continue;
     if (!isSubscriptionPlanId(sub.planId)) {
@@ -135,6 +140,14 @@ export function resolvePlan(input: {
     const satOver = purchase && !isPurchaseAccessOpen(satDay, now);
     const forHours = satOver && isPrivatePlan(grant.planId) && input.privateHoursLeft === true;
     if (satOver && !forHours) continue;
+    // a Cohort seat held with the deposit opens two weeks before its first class (founder, 2026-12-28)
+    if (purchase && grant.planId === "cohort" && grant.sourceRef) {
+      const opening = openingOf(input.depositSeats?.[grant.sourceRef], now);
+      if (!opening.open) {
+        waiting.push(opening.at);
+        continue;
+      }
+    }
     sources.push({
       kind: grant.source,
       planId: grant.planId,
@@ -154,6 +167,10 @@ export function resolvePlan(input: {
     planIds: planIds.length ? planIds : ["free"],
     entitlements: mergeEntitlements(planIds),
     sources,
+    // the nearest day known; none once a Cohort is open
+    ...(waiting.length && !planIds.includes("cohort")
+      ? { cohortOpens: { at: waiting.filter((at) => at !== null).sort()[0] ?? null } }
+      : {}),
   };
 }
 
@@ -268,10 +285,11 @@ export async function getPlan(
     .filter((grant) => grant.source === "purchase" && grant.planId === "cohort")
     .map((grant) => grant.sourceRef)
     .filter((ref): ref is string => !!ref);
-  const [sponsors, satTestDate, cohortSats] = await Promise.all([
+  const [sponsors, satTestDate, cohortSats, depositSeats] = await Promise.all([
     sponsorIds.size ? source.subscriptions([...sponsorIds]) : [],
     current.some((grant) => grant.source === "purchase") ? source.satTestDate(id) : null,
     cohortRefs.length ? source.cohortSats(id, cohortRefs) : NO_COHORT_SATS,
+    cohortRefs.length ? source.depositSeats?.(id, cohortRefs) : undefined,
   ]);
   // asked only once a Private package's SAT is over: whether its hours outlast it
   const privateHoursLeft =
@@ -286,6 +304,7 @@ export async function getPlan(
     satTestDate,
     cohortSats,
     privateHoursLeft,
+    depositSeats,
     now,
   });
 }

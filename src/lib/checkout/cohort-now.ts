@@ -5,7 +5,7 @@ import "server-only";
  * function, so the offer and the refusal always agree.
  *
  * On the Cohort now:
- * - the Cohort plan is in force (getPlan);
+ * - the Cohort plan is in force (getPlan), or held with the deposit and not open yet (cohortOpens);
  * - or paused for a failed installment: a purchased Cohort grant revoked by the pause
  *   (billing/stripe-events.ts setCohortPaused) and not refunded, while the purchase would still count
  *   (until the Cohort's own SAT, cohort-sat.ts, or the SAT date on the profile when that is not
@@ -104,6 +104,7 @@ export async function boughtCohort(studentClerkId: string, now = new Date()): Pr
 
 async function onCohort(studentClerkId: string, now: Date, paidFor: boolean): Promise<boolean> {
   const plan = await getPlan(studentClerkId, undefined, undefined, PAID_ONLY);
+  if (plan.cohortOpens) return true;
   if (
     paidFor
       ? plan.sources.some((s) => s.planId === "cohort" && s.kind === "purchase")

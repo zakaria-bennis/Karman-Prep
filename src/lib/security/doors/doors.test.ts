@@ -61,7 +61,6 @@ const BY_HAND: Record<string, string> = {
   "src/app/api/chat/upload/route.ts#POST": "size, type and first bytes",
   "src/app/api/cron/cohort-setup-reminder/route.ts#POST": "reads only the secret",
   "src/app/api/cron/ingest-csv-inbox/route.ts#POST": "reads only the secret",
-  "src/app/api/cron/pause-ended-installments/route.ts#POST": "reads only the secret",
   "src/app/api/cron/trial-reminders/route.ts#POST": "reads only the secret",
   "src/app/api/email/stop/route.ts#GET": "the signature covers what is read",
   "src/app/api/email/stop/route.ts#POST": "the signature covers what is read",

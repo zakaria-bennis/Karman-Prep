@@ -1,0 +1,175 @@
+// A Pro plan beside a Cohort seat held with the deposit (founder, 2026-12-28): it goes on until the seat
+// opens and ends there, so nobody is without Pro and nobody pays for both.
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/integrations/stripe/client", async () =>
+  (await import("./package-rules.fake")).stripeModule()
+);
+vi.mock("@/lib/billing/alerts", async () => (await import("./package-rules.fake")).alertsModule());
+vi.mock("@/lib/plans", async () => (await import("./package-rules.fake")).plansModule());
+vi.mock("@/lib/supabase/server", async () =>
+  (await import("./package-rules.fake")).supabaseModule()
+);
+vi.mock("./cohort-now", () => ({ holdsCohort: vi.fn(), holdsCohortCached: vi.fn() }));
+
+import { depositLine, proBesideSeatLine } from "./deposit-line";
+import { freeProOf, sweepDeposits, syncProWithCohort } from "./pro-until-cohort";
+import { STUDENT, m, pro, resetFake } from "./package-rules.fake";
+import { NEXT_PROGRAMS } from "@/lib/marketing/offer";
+
+const AT = "2027-02-15T06:00:00.000Z";
+const S = Date.parse(AT) / 1000;
+const PAID_AT = "2026-12-29T00:00:00.000Z";
+const MARK = { ends_with_cohort: "cs_seat" };
+const [MAY] = NEXT_PROGRAMS;
+
+beforeEach(() => {
+  resetFake();
+  m.grants = [
+    {
+      user_id: STUDENT,
+      plan_id: "cohort",
+      source: "purchase",
+      source_ref: "cs_seat",
+      revoked_at: null,
+    },
+  ];
+  m.deposits = [
+    {
+      checkout_session_id: "cs_seat",
+      program_id: MAY.id,
+      paid_at: PAID_AT,
+      paid_in_full_at: null,
+    },
+  ];
+  m.planIds = ["pro"];
+  m.cohortOpens = { at: AT };
+});
+
+describe("keeping a Pro plan in step with the seat", () => {
+  it("sets its end to the opening, with no credit, once", async () => {
+    await syncProWithCohort(STUDENT);
+    expect(m.update).toHaveBeenCalledWith("sub_pro", {
+      cancel_at: S,
+      proration_behavior: "none",
+      metadata: MARK,
+    });
+    await syncProWithCohort(STUDENT);
+    expect(m.update).toHaveBeenCalledTimes(1);
+    expect(m.retrieve).toHaveBeenCalledTimes(1);
+    expect(m.cancel).not.toHaveBeenCalled();
+  });
+
+  it("does the same for a trial", async () => {
+    m.subs = [pro("sub_pro", "trialing")];
+    m.stripeSubs.sub_pro = { status: "trialing", created: 500 };
+    await syncProWithCohort(STUDENT);
+    expect(m.stripeSubs.sub_pro?.cancel_at).toBe(S);
+  });
+
+  it("moves the end when the class moves", async () => {
+    await syncProWithCohort(STUDENT);
+    m.cohortOpens = { at: "2027-03-22T05:00:00.000Z" };
+    await syncProWithCohort(STUDENT);
+    expect(m.stripeSubs.sub_pro?.cancel_at).toBe(Date.parse("2027-03-22T05:00:00.000Z") / 1000);
+  });
+
+  it("lets it renew again when the class has no day, or the deposit was given back", async () => {
+    await syncProWithCohort(STUDENT);
+    m.cohortOpens = { at: null };
+    await syncProWithCohort(STUDENT);
+    expect(m.stripeSubs.sub_pro?.cancel_at).toBeNull();
+    m.cohortOpens = { at: AT };
+    await syncProWithCohort(STUDENT);
+    m.cohortOpens = undefined;
+    m.grants[0].revoked_at = PAID_AT;
+    await freeProOf("cs_seat");
+    expect(m.stripeSubs.sub_pro?.cancel_at).toBeNull();
+  });
+
+  it("leaves a plan its payer already set to end", async () => {
+    m.stripeSubs.sub_pro = { status: "active", created: 500, cancel_at_period_end: true };
+    await syncProWithCohort(STUDENT);
+    m.stripeSubs.sub_pro = { status: "active", created: 500, cancel_at: 5 };
+    await syncProWithCohort(STUDENT);
+    expect(m.update).not.toHaveBeenCalled();
+  });
+
+  it("leaves a 12-month plan bought after the deposit, and ends one bought before", async () => {
+    m.subs = [{ ...pro(), billing_term: "year" }];
+    m.stripeSubs.sub_pro = { status: "active", created: Date.parse(PAID_AT) / 1000 + 5 };
+    await syncProWithCohort(STUDENT);
+    expect(m.update).not.toHaveBeenCalled();
+    m.stripeSubs.sub_pro = { status: "active", created: 500 };
+    await syncProWithCohort(STUDENT);
+    expect(m.update).toHaveBeenCalledTimes(1);
+  });
+
+  it("does nothing for a seat that is open, or one not on these terms", async () => {
+    m.planIds = ["cohort", "pro"];
+    m.cohortOpens = undefined;
+    await syncProWithCohort(STUDENT);
+    m.deposits = [];
+    m.planIds = ["pro"];
+    await syncProWithCohort(STUDENT);
+    expect(m.retrieve).not.toHaveBeenCalled();
+  });
+
+  it("never throws: the founder hears when an end could not be set", async () => {
+    m.update.mockRejectedValueOnce(new Error("Synthetic Stripe failure"));
+    await expect(syncProWithCohort(STUDENT)).resolves.toBeUndefined();
+    expect(m.alert).toHaveBeenCalledTimes(1);
+  });
+
+  it("looks at every recent deposit's student each day", async () => {
+    expect(await sweepDeposits(new Date("2027-01-10T00:00:00.000Z"))).toBe(1);
+    expect(m.stripeSubs.sub_pro?.cancel_at).toBe(S);
+    expect(await sweepDeposits(new Date("2028-01-10T00:00:00.000Z"))).toBe(0);
+  });
+});
+
+describe("said before paying", () => {
+  const now = new Date(PAID_AT);
+
+  it("a deposit names the day Pro opens, and keeps a plan until then", async () => {
+    const day = "Everything in Pro opens on February 15, two weeks before the first class.";
+    expect(await depositLine({ programId: MAY.id, student: STUDENT, now })).toBe(
+      `${day} Pay in full and it opens right away. Your Pro plan stays on until then and ends that day. Any time left on it isn't refunded.`
+    );
+    m.subs = [];
+    expect(await depositLine({ programId: MAY.id, student: STUDENT, now })).toBe(
+      `${day} Pay in full and it opens right away.`
+    );
+  });
+
+  it("a parent hears the same conditional words whatever the student's plans", async () => {
+    m.subs = [];
+    const line = await depositLine({
+      programId: "undecided",
+      student: null,
+      name: "Ava",
+      unsure: true,
+      now,
+    });
+    expect(line).toBe(
+      "Everything in Pro opens two weeks before the first class. Pay in full and it opens right away. If Ava already has a Pro plan, it stays on until then and ends that day. Any time left on it isn't refunded."
+    );
+  });
+
+  it("says nothing of a wait once the class starts within two weeks", async () => {
+    const late = new Date("2027-02-20T12:00:00.000Z");
+    expect(await depositLine({ programId: MAY.id, student: STUDENT, now: late })).toBeNull();
+  });
+
+  it("Pro bought while the seat waits: the day it ends, or that 12 months keep running", async () => {
+    expect(await proBesideSeatLine(STUDENT, "month")).toBe(
+      "Your Cohort opens on February 15, two weeks before the first class, and it includes everything in Pro. This plan ends that day, so you won't be billed for it again. Any time left on it isn't refunded."
+    );
+    expect(await proBesideSeatLine(STUDENT, "year", "Ava")).toContain(
+      "keeps running for its 12 months"
+    );
+    m.cohortOpens = undefined;
+    expect(await proBesideSeatLine(STUDENT, "month")).toBeNull();
+  });
+});

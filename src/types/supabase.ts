@@ -798,6 +798,33 @@ export type Database = {
           },
         ];
       };
+      cohort_deposits: {
+        Row: {
+          checkout_session_id: string;
+          cohort_id: string | null;
+          paid_at: string;
+          paid_in_full_at: string | null;
+          program_id: string | null;
+          start_day: string | null;
+        };
+        Insert: {
+          checkout_session_id: string;
+          cohort_id?: string | null;
+          paid_at?: string;
+          paid_in_full_at?: string | null;
+          program_id?: string | null;
+          start_day?: string | null;
+        };
+        Update: {
+          checkout_session_id?: string;
+          cohort_id?: string | null;
+          paid_at?: string;
+          paid_in_full_at?: string | null;
+          program_id?: string | null;
+          start_day?: string | null;
+        };
+        Relationships: [];
+      };
       cohort_members: {
         Row: {
           cohort_id: string;

@@ -91,5 +91,7 @@ export const TRIAL_WORDS = {
   more: "Want a tutor? See Cohort and Private",
   /** The bar across the portal for a student on the free plan. */
   bar: `Unlock all of Karman with a ${PRO_TRIAL.days}-day free trial.`,
+  /** After the day a Cohort seat opens, on the same bar. */
+  barWaiting: `Want ${PRO_PLAN.name} before then?`,
   barGo: "Start free trial",
 } as const;

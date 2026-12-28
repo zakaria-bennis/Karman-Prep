@@ -5,6 +5,7 @@ import { litFonts } from "@/components/site/home/fonts";
 import { pageMeta } from "@/components/site/meta";
 import { ROUTES } from "@/components/site/routes";
 import {
+  DEPOSIT_OPENS,
   CONTACT,
   formatPrice as $,
   GUARANTEE as G,
@@ -85,6 +86,12 @@ export default function RefundsPage() {
             {MP.installments.count} payments of {$(MP.installments.amount)}. The deposit is part of
             the {$(MP.price)}, not extra, and it is refunded in full if you cancel before the first
             class.
+          </p>
+          <p>
+            A seat paid in full opens everything in {PRO_PLAN.name} right away. A seat held with the
+            deposit opens it {DEPOSIT_OPENS.before}, or as soon as the full {$(MP.price)} is paid. A{" "}
+            {PRO_PLAN.name} plan the student already has stays on until the seat opens, then ends.
+            The time left on it is not refunded.
           </p>
           <p>
             After classes start, the guarantee decides any refund: half or all of the price back, or

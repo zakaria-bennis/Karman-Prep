@@ -1,0 +1,160 @@
+// When a Cohort seat opens (founder, 2026-12-28): held with the deposit, two weeks before the first class,
+// at the start of that day in Central; paid in full, at once.
+import { describe, expect, it } from "vitest";
+import { DEPOSIT_OPENS, NEXT_PROGRAMS, NOT_RUNNING } from "@/lib/marketing/offer";
+import {
+  openingDay,
+  openingOf,
+  opensOn,
+  programStartDay,
+  seatClassOf,
+  seatStartDay,
+  type SeatClass,
+} from "./cohort-opening";
+import { DAY, NOW, STUDENT, at, fakeSource, grant, sub } from "./resolve.fake";
+import { getPlan } from "./resolve";
+
+const [MAY, JUNE] = NEXT_PROGRAMS;
+const PAID_AT = "2026-12-29T18:00:00.000Z";
+const klass = (over: Partial<SeatClass> = {}): SeatClass => ({
+  id: "class-1",
+  satDate: MAY.satDate,
+  joinedAt: "2027-01-10T18:00:00.000Z",
+  firstSession: null,
+  ...over,
+});
+const sold = (programId: string | null, startDay: string | null = null) => ({
+  programId,
+  startDay,
+});
+
+describe("the opening day", () => {
+  it("is two weeks before the first class, at midnight Central", () => {
+    expect(DEPOSIT_OPENS.daysBefore).toBe(14);
+    expect(opensOn("2027-03-01")?.toISOString()).toBe("2027-02-15T06:00:00.000Z");
+    // the clocks have changed by April
+    expect(opensOn("2027-04-05")?.toISOString()).toBe("2027-03-22T05:00:00.000Z");
+    expect(openingDay("2027-02-15T06:00:00.000Z")).toBe("February 15");
+  });
+
+  it("opens on that moment, not a second before", () => {
+    const seat = { paidInFull: false, startDay: "2027-03-01" };
+    expect(openingOf(seat, new Date("2027-02-15T05:59:59.000Z"))).toEqual({
+      open: false,
+      at: "2027-02-15T06:00:00.000Z",
+    });
+    expect(openingOf(seat, new Date("2027-02-15T06:00:00.000Z"))).toEqual({ open: true });
+  });
+
+  it("is at once when paid in full, inside the two weeks, or for a seat with other terms", () => {
+    const now = new Date("2027-02-20T12:00:00.000Z");
+    expect(openingOf({ paidInFull: true, startDay: null }, now)).toEqual({ open: true });
+    expect(openingOf({ paidInFull: false, startDay: "2027-03-01" }, now)).toEqual({ open: true });
+    expect(openingOf(undefined, now)).toEqual({ open: true });
+  });
+
+  it("is not known while no class is settled", () => {
+    const now = new Date(PAID_AT);
+    expect(openingOf({ paidInFull: false, startDay: null }, now)).toEqual({
+      open: false,
+      at: null,
+    });
+    expect(programStartDay("undecided")).toBeNull();
+    expect(programStartDay(NOT_RUNNING[0], "2027-01-04")).toBeNull();
+    // a cohort the site no longer lists keeps the day it was sold with
+    expect(programStartDay("cohort-gone", "2027-01-11")).toBe("2027-01-11");
+  });
+});
+
+describe("the class a seat follows", () => {
+  const deposit = { programId: MAY.id as string, cohortId: null, paidAt: PAID_AT };
+
+  it("is the one the student was placed in, the latest when moved", () => {
+    const moved = klass({ id: "b", satDate: JUNE.satDate, joinedAt: "2027-02-01T00:00:00.000Z" });
+    expect(seatClassOf(deposit, [klass(), moved])?.id).toBe("b");
+    expect(seatStartDay(sold(MAY.id), moved)).toBe(JUNE.startDate);
+  });
+
+  it("is never an earlier cohort's class still on the account", () => {
+    const old = klass({ satDate: "2026-12-05", joinedAt: "2026-10-01T00:00:00.000Z" });
+    expect(seatClassOf(deposit, [old])).toBeNull();
+    expect(seatStartDay(sold(MAY.id), null)).toBe(MAY.startDate);
+  });
+
+  it("counts the class it was bought for, placed before paying", () => {
+    const before = klass({ id: "c", satDate: null, joinedAt: "2026-12-01T00:00:00.000Z" });
+    expect(seatClassOf({ ...deposit, cohortId: "c" }, [before])?.id).toBe("c");
+    // a class with no date of its own keeps the cohort's
+    expect(seatStartDay(sold(MAY.id), before)).toBe(MAY.startDate);
+  });
+
+  it("keeps the week's day for a first class inside that week, and follows one that moved", () => {
+    const first = (firstSession: string) => seatStartDay(sold(MAY.id), klass({ firstSession }));
+    expect(first("2027-03-03T23:00:00.000Z")).toBe("2027-03-01");
+    expect(first("2027-03-15T23:00:00.000Z")).toBe("2027-03-15");
+    expect(first("2027-02-22T23:00:00.000Z")).toBe("2027-02-22");
+  });
+
+  it("takes a seat with no date from its class", () => {
+    expect(seatStartDay(sold("undecided"), klass())).toBe(MAY.startDate);
+  });
+});
+
+describe("the student's plan", () => {
+  const seat = grant(STUDENT, "cohort", "purchase", { sourceRef: "cs_deposit" });
+  const planWith = (init: Parameters<typeof fakeSource>[0], startDay: string | null, now = NOW) =>
+    getPlan(
+      STUDENT,
+      {
+        ...fakeSource(init).source,
+        depositSeats: async () => ({ cs_deposit: { paidInFull: false, startDay } }),
+      },
+      now
+    );
+  const day = (days: number) => at(days).slice(0, 10);
+
+  it("is Free, with the opening day, before the seat opens", async () => {
+    const plan = await planWith({ grants: [seat] }, day(40));
+    expect(plan.planId).toBe("free");
+    expect(plan.sources).toEqual([]);
+    expect(plan.cohortOpens?.at).toBe(opensOn(day(40))?.toISOString());
+  });
+
+  it("is the Cohort once it opens", async () => {
+    const later = new Date(NOW.getTime() + 27 * DAY);
+    const plan = await planWith({ grants: [seat] }, day(40), later);
+    expect(plan.planId).toBe("cohort");
+    expect(plan.cohortOpens).toBeUndefined();
+  });
+
+  it("stays the plan they already have meanwhile", async () => {
+    const pro = await planWith({ grants: [seat], subscriptions: [sub(STUDENT, "pro")] }, null);
+    expect(pro.planId).toBe("pro");
+    expect(pro.cohortOpens).toEqual({ at: null });
+    const trial = await planWith(
+      { grants: [seat], subscriptions: [sub(STUDENT, "pro", "trialing", 2)] },
+      day(40)
+    );
+    expect(trial.planId).toBe("pro");
+    const hours = grant(STUDENT, "private-10", "purchase");
+    expect((await planWith({ grants: [seat, hours] }, day(40))).planIds).toEqual(["private-10"]);
+  });
+
+  it("is the Cohort at once for a seat that is not on these terms", async () => {
+    const { source } = fakeSource({ grants: [seat] });
+    expect((await getPlan(STUDENT, source, NOW)).planId).toBe("cohort");
+    const none = { ...source, depositSeats: async () => ({}) };
+    expect((await getPlan(STUDENT, none, NOW)).planId).toBe("cohort");
+  });
+
+  it("is not opened when the deposit cannot be read", async () => {
+    const { source } = fakeSource({ grants: [seat] });
+    const down = {
+      ...source,
+      depositSeats: async () => {
+        throw new Error("down");
+      },
+    };
+    await expect(getPlan(STUDENT, down, NOW)).rejects.toThrow("down");
+  });
+});

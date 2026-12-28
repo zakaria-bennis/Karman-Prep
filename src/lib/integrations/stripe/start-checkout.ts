@@ -38,6 +38,7 @@ import {
 import { getPlan } from "@/lib/plans";
 import { offersPro } from "@/lib/portal/locks";
 import { packageSaleEnds, pageExpiry, saleDatePassed } from "@/lib/checkout/sale-window";
+import { depositLine } from "@/lib/checkout/deposit-line";
 import { cohortEnded } from "@/lib/checkout/cohort-ended";
 import { centralDay, testDateOpen } from "@/lib/dates/test-day";
 import { allPrograms, notRunning } from "@/lib/reserve/programs";
@@ -325,8 +326,13 @@ export async function startCheckout(userId: string, input: unknown): Promise<Sta
   }
   if (already?.url) return { ok: true, url: already.url };
   // a Cohort seat ends a Pro plan the student pays for: said before they pay. A failed
-  // read says nothing rather than stop the payment (the plan still ends once it is paid)
-  const notice = await endsOnPaymentLine(student, plan).catch(() => null);
+  // read says nothing rather than stop the payment (the plan still ends once it is paid). A deposit
+  // whose seat opens later says the day instead, and that the plan stays on until then
+  const later =
+    plan === "cohort" && parsed.data.payment === "installments"
+      ? await depositLine({ programId, student })
+      : null;
+  const notice = later ?? (await endsOnPaymentLine(student, plan).catch(() => null));
   const session = await createCheckoutSession({
     customerId,
     spec,

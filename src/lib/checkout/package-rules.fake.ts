@@ -3,6 +3,14 @@
 // see the same rows.
 import { vi } from "vitest";
 
+type FakeSub = {
+  status: string;
+  created: number;
+  cancel_at?: number | null;
+  cancel_at_period_end?: boolean;
+  metadata?: Record<string, string>;
+};
+
 /** A small stand-in for the tables package-rules reads and writes. */
 export const m = {
   subs: [] as {
@@ -10,7 +18,13 @@ export const m = {
     stripe_subscription_id: string;
     plan_id: string;
     status: string;
+    billing_term?: string;
+    cancel_at?: string | null;
   }[],
+  /** cohort_deposits: seats that open two weeks before their first class */
+  deposits: [] as Record<string, unknown>[],
+  /** What getPlan says of a seat that has not opened yet */
+  cohortOpens: undefined as { at: string | null } | undefined,
   grants: [] as {
     user_id: string;
     plan_id: string;
@@ -24,7 +38,7 @@ export const m = {
   events: [] as { source: string; external_event_id: string }[],
   updates: [] as { id: string; status: string }[],
   /** Stripe's side: each subscription's status and when it started (seconds) */
-  stripeSubs: {} as Record<string, { status: string; created: number } | undefined>,
+  stripeSubs: {} as Record<string, FakeSub | undefined>,
   charge: { refunded: false, amount_refunded: 0, disputed: false } as {
     refunded: boolean;
     amount_refunded: number;
@@ -40,6 +54,7 @@ export const m = {
   hours: [] as { user_id: string; hours: number }[],
   retrieve: vi.fn(),
   cancel: vi.fn(),
+  update: vi.fn(),
   piUpdate: vi.fn(async () => ({})),
   /** What the payment's receipt says before a plan is ended ("Karman Cohort, deposit"). */
   piDescription: null as string | null,
@@ -52,6 +67,7 @@ export function table(name: string) {
     ({
       subscriptions: m.subs,
       plan_grants: m.grants,
+      cohort_deposits: m.deposits,
       cohort_members: m.members,
       seat_reservations: m.seats,
       users: m.users,
@@ -75,6 +91,10 @@ export function table(name: string) {
       where.push((r) => (r[col] ?? null) === v);
       return q;
     },
+    gte: (col: string, v: unknown) => {
+      where.push((r) => String(r[col]) >= String(v));
+      return q;
+    },
     limit: () => q,
     order: () => q,
     maybeSingle: async () => ({ data: rows()[0] ?? null, error: null }),
@@ -96,8 +116,11 @@ export function table(name: string) {
     },
     then: (done: (v: unknown) => unknown) => {
       if (update) {
-        for (const r of rows())
-          m.updates.push({ id: String(r.stripe_subscription_id), status: String(update.status) });
+        for (const r of rows()) {
+          if ("cancel_at" in update) r.cancel_at = update.cancel_at;
+          if ("status" in update)
+            m.updates.push({ id: String(r.stripe_subscription_id), status: String(update.status) });
+        }
         return done({ error: null });
       }
       return done({ data: rows(), error: null });
@@ -109,7 +132,7 @@ export function table(name: string) {
 /** The modules package-rules talks to, as stand-ins over the rows above. */
 export const stripeModule = () => ({
   stripe: {
-    subscriptions: { retrieve: m.retrieve, cancel: m.cancel, list: m.list },
+    subscriptions: { retrieve: m.retrieve, cancel: m.cancel, update: m.update, list: m.list },
     checkout: { sessions: { retrieve: m.sessionRetrieve } },
     paymentIntents: {
       retrieve: async () => ({
@@ -124,7 +147,7 @@ export const alertsModule = () => ({ alertUntilSent: m.alert });
 export const plansModule = () => ({
   getPlan: async () => {
     if (m.planFails) throw new Error("Synthetic plan read failure");
-    return { planIds: m.planIds };
+    return { planIds: m.planIds, ...(m.cohortOpens ? { cohortOpens: m.cohortOpens } : {}) };
   },
 });
 export const supabaseModule = () => ({ createAdminClient: () => ({ from: table }) });
@@ -153,6 +176,8 @@ export function resetFake() {
       revoked_at: null,
     },
   ];
+  m.deposits = [];
+  m.cohortOpens = undefined;
   m.members = [];
   m.seats = [];
   m.users = [{ id: "uuid-1", clerk_id: STUDENT, sat_test_date: null, first_name: "Ava" }];
@@ -174,6 +199,12 @@ export function resetFake() {
     const s = m.stripeSubs[id];
     if (!s)
       throw Object.assign(new Error(`No such subscription: '${id}'`), { code: "resource_missing" });
+    return { id, ...s };
+  });
+  m.update.mockImplementation(async (id: string, p: Record<string, unknown>) => {
+    const s = m.stripeSubs[id]!;
+    if ("cancel_at" in p) s.cancel_at = p.cancel_at === "" ? null : (p.cancel_at as number);
+    s.metadata = { ...s.metadata, ...(p.metadata as Record<string, string> | undefined) };
     return { id, ...s };
   });
   m.cancel.mockImplementation(async (id: string) => {

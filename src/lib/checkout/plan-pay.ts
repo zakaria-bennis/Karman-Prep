@@ -27,6 +27,8 @@ import {
   packageSaleEndsFor,
   paidInTime,
 } from "@/lib/checkout/package-rules";
+import { PRO_PLAN } from "@/lib/marketing/offer";
+import { proBesideSeatLine } from "@/lib/checkout/deposit-line";
 import { closeOpenRenewals, openRenewal } from "@/lib/checkout/one-checkout";
 import { recordPurchaseGrant } from "@/lib/plans";
 import { pageExpiry, saleDatePassed } from "@/lib/checkout/sale-window";
@@ -387,11 +389,11 @@ export async function planPayment(
     const student = session.metadata?.userId ?? userId;
     const byParent = student !== userId;
     const name = byParent ? await firstNameOf(student).catch(() => null) : null;
-    const ends = await endsOnPaymentLine(
-      student,
-      spec.planId,
-      byParent ? (name ?? "Your student") : null
-    ).catch(() => null);
+    const payerSays = byParent ? (name ?? "Your student") : null;
+    // Pro beside a Cohort seat that has not opened yet ends the day the seat opens (deposit-line.ts)
+    const ends =
+      (await endsOnPaymentLine(student, spec.planId, payerSays).catch(() => null)) ??
+      (spec.planId === PRO_PLAN.id ? await proBesideSeatLine(student, spec.term, payerSays) : null);
     return {
       state: "open",
       clientSecret: session.client_secret,

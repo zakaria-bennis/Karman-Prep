@@ -19,6 +19,8 @@ const rules = vi.hoisted(() => ({
   ended: [] as string[],
   /** what the page says before paying about a plan the package ends */
   ends: null as string | null,
+  /** what it says of Pro bought beside a Cohort seat that has not opened yet */
+  beside: null as string | null,
   order: [] as string[],
   endReplacedPlans: vi.fn(),
   alert: vi.fn(async () => {}),
@@ -40,6 +42,7 @@ vi.mock("@/lib/billing/given-back", () => ({ moneyWentBack: async () => false })
 vi.mock("@/lib/integrations/stripe/client", () => client);
 vi.mock("@/lib/checkout/one-checkout", () => one);
 vi.mock("@/lib/plans", () => grants);
+vi.mock("@/lib/checkout/deposit-line", () => ({ proBesideSeatLine: async () => rules.beside }));
 vi.mock("@/lib/billing/stripe-events", () => ({ alertCheckoutSale: async () => {} }));
 vi.mock("@/lib/billing/alerts", () => ({ alertUntilSent: rules.alert }));
 vi.mock("@/lib/checkout/package-rules", () => ({
@@ -167,6 +170,12 @@ describe("the plan payment page", () => {
     });
     rules.ends = null;
     expect(await planPayment("user_1", ID, APP)).toMatchObject({ state: "open", ends: null });
+  });
+
+  it("says before paying for Pro that it ends when a waiting Cohort seat opens", async () => {
+    rules.beside = "This plan ends that day.";
+    expect(await planPayment("user_1", ID, APP)).toMatchObject({ ends: rules.beside });
+    rules.beside = null;
   });
 
   it("the one-tap checkout sends the buyer's Stripe receipt, as the card checkout does", async () => {

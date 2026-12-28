@@ -171,6 +171,13 @@ export const NOT_RUNNING: readonly string[] = [MARCH_PROGRAM.id];
 /** The first cohort that runs: the dates for a family that has not settled on one. */
 export const FIRST_COHORT = NEXT_PROGRAMS[0];
 
+/** When a Cohort seat opens everything in Pro (founder, 2026-12-28: "Two weeks before class. ... Paid in
+ *  full still opens at once"): held with the deposit, this many days before the first class. */
+export const DEPOSIT_OPENS = {
+  daysBefore: 14,
+  before: "two weeks before the first class",
+} as const;
+
 /** The free strategy call before private tutoring, and the fit call before a program seat. */
 export const CALL_MINUTES = 20;
 

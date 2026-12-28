@@ -6,6 +6,7 @@ import Stripe from "stripe";
 import { PLAN_NAMES } from "@/lib/student/plan-gate";
 import { ONE_TRIAL_RULE, TERMS_EFFECTIVE } from "@/lib/marketing/offer";
 import { type CohortPayment } from "./cohort-installments";
+import { DEPOSIT_TERMS } from "@/lib/plans/cohort-opening";
 import { TRIAL_RULE } from "./schemas";
 import {
   cohortInstallmentSpecs,
@@ -175,6 +176,7 @@ export async function createCheckoutSession({
       userId,
       planId: spec.planId,
       term: "installments",
+      ...DEPOSIT_TERMS,
       ...cohort,
       ...(programId ? { programId } : {}),
     };
@@ -296,6 +298,7 @@ export async function createReservationCheckoutSession({
     reservationId,
     planId: "cohort",
     term: payment,
+    ...(payment === "installments" ? DEPOSIT_TERMS : {}),
     programId,
     ...(tap ? { way: "tap" } : {}),
   };
