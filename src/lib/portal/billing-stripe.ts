@@ -6,6 +6,7 @@
 import "server-only";
 import type Stripe from "stripe";
 import { stripe } from "@/lib/integrations/stripe/client";
+import { statusOf } from "@/lib/integrations/stripe/subscription-row";
 import { pickSubscription } from "@/lib/billing/subscription-pick";
 import { portalDb } from "./own-student";
 import { RENEWING_PLAN_ID, STRIPE_FEEDBACK, type CancelReason } from "./billing-model";
@@ -25,7 +26,8 @@ export interface Row {
   cancel_at: string | null;
 }
 
-export const LIVE = new Set(["active", "trialing", "past_due"]);
+/** "paused": a payment is disputed at the bank (billing/disputes.ts). The plan can still be canceled. */
+export const LIVE = new Set(["active", "trialing", "past_due", "paused"]);
 export const isDev = (id: string) => id.startsWith("sub_dev") || id.startsWith("cus_dev");
 export const iso = (s: number | null | undefined) => (s ? new Date(s * 1000).toISOString() : null);
 
@@ -46,7 +48,7 @@ export async function planRow(clerkId: string): Promise<Row | null> {
 export function stateOf(row: Row, sub: Stripe.Subscription): Row {
   return {
     ...row,
-    status: sub.status,
+    status: statusOf(sub),
     cancel_at_period_end: sub.cancel_at_period_end ?? false,
     cancel_at: iso(sub.cancel_at),
     // a plan that ended before its period did ends on that day

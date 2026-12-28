@@ -14,7 +14,11 @@ export async function moneyWentBack(
   const { latest_charge: charge } = await stripe.paymentIntents.retrieve(id, {
     expand: ["latest_charge"],
   });
-  return !!charge && typeof charge !== "string" && (charge.refunded || charge.disputed);
+  if (!charge || typeof charge === "string") return false;
+  if (charge.refunded || !charge.disputed) return charge.refunded;
+  // Stripe goes on calling a charge disputed after Karman won: only an open or lost one took the money
+  const { data } = await stripe.disputes.list({ payment_intent: id, limit: 20 });
+  return data.some((d) => ["needs_response", "under_review", "lost"].includes(d.status));
 }
 
 /** The founder hears, once per payment, that what it bought was not added, and what to do if the money

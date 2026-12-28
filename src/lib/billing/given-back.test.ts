@@ -3,11 +3,13 @@ import { beforeEach, expect, it, vi } from "vitest";
 const m = vi.hoisted(() => ({
   charge: { refunded: false, disputed: false } as Record<string, unknown>,
   alert: vi.fn(async (_key: string, _kind: string, _text: unknown) => undefined),
+  disputes: [{ status: "needs_response" }],
   session: vi.fn(async (_id: string) => ({ payment_intent: "pi_1" })),
 }));
 vi.mock("@/lib/integrations/stripe/client", () => ({
   stripe: {
     checkout: { sessions: { retrieve: m.session } },
+    disputes: { list: async () => ({ data: m.disputes }) },
     paymentIntents: { retrieve: async () => ({ latest_charge: m.charge }) },
   },
 }));
@@ -38,6 +40,17 @@ it.each([{ refunded: true }, { disputed: true }])("one that went back: %o", asyn
   vi.spyOn(console, "error").mockImplementation(() => {});
   m.alert.mockRejectedValueOnce(new Error("made-up failure"));
   expect(await seatWentBack("cs_1")).toBe(true);
+});
+
+it("a dispute Karman won, or a bank's question, took no money", async () => {
+  m.charge = { refunded: false, disputed: true };
+  for (const status of ["won", "warning_closed", "warning_needs_response"]) {
+    m.disputes = [{ status }];
+    expect(await seatWentBack("cs_1")).toBe(false);
+  }
+  m.disputes = [{ status: "won" }, { status: "lost" }];
+  expect(await seatWentBack("cs_1")).toBe(true);
+  m.disputes = [{ status: "needs_response" }];
 });
 
 it("a seat already added to the account is never said to be not added", async () => {

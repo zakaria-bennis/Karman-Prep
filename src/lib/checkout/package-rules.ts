@@ -51,7 +51,7 @@ export const replacesRenewing = (planId: string) =>
 /** Stripe statuses that bill no more. */
 const ENDED = new Set(["canceled", "incomplete_expired"]);
 /** Our records' statuses of a plan that bills, or will once its first payment lands. */
-const BILLING = ["active", "trialing", "past_due", "unpaid", "incomplete"];
+const BILLING = ["active", "trialing", "past_due", "paused", "unpaid", "incomplete"];
 /** An environment without SITE_PASSWORD: getPlan reads only what was paid or granted. */
 const PAID_ONLY = {} as const;
 /** The record that a checkout's cancel has run (webhook_events, unique per source and key). */

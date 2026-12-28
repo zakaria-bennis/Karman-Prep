@@ -67,3 +67,11 @@ export function mayKnowOf(
     return true;
   return viewer.reviews || message.sender_id === viewer.viewerId;
 }
+
+/** A message as its sender gets it back: without what the check noted for the reviewers. */
+export function sentRow<T extends object>(row: T): Omit<T, "ai_flag_reason" | "keyword_flagged"> {
+  const kept: Partial<T> & { ai_flag_reason?: unknown; keyword_flagged?: unknown } = { ...row };
+  delete kept.ai_flag_reason;
+  delete kept.keyword_flagged;
+  return kept as Omit<T, "ai_flag_reason" | "keyword_flagged">;
+}

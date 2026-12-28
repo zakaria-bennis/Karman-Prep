@@ -6,6 +6,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
 import { fetchTutorScope } from "@/lib/supabase/queries/tutor";
 import { affiliateDeps } from "@/lib/tutor-affiliate/server";
+import { tutorGraceEndsAt } from "@/lib/tutor-affiliate/rules";
 import { getAffiliateOverview } from "@/lib/tutor-affiliate/service";
 import { ownSessions } from "./own-sessions";
 import { personalZoomLinks } from "./zoom-links";
@@ -655,7 +656,10 @@ async function loadAffiliate(caller: TutorCaller, nowMs: number): Promise<TutorD
           limit: overview.seats.limit,
           active: overview.access === "active",
           status: overview.subscription?.status ?? null,
-          renews: overview.subscription?.currentPeriodEnd ?? null,
+          renews:
+            overview.subscription?.status === "past_due"
+              ? tutorGraceEndsAt(overview.subscription.currentPeriodEnd)
+              : (overview.subscription?.currentPeriodEnd ?? null),
         }
       : { code: null, used: 0, limit: 0, active: false, status: null, renews: null, unread: true },
     tour: await tourState(caller.userId),
