@@ -30,12 +30,13 @@
   --edge: #584a35;
 }
 
+/* a card on its way out leaves by the screen's edge, and never makes a sideways scroll */
+:global(html):has(.page) {
+  overflow-x: clip;
+}
+
 .page {
   align-content: start;
-  /* a card on its way out leaves by the screen's edge, and never makes a sideways scroll */
-  margin-inline: calc(var(--pad) * -1);
-  padding-inline: var(--pad);
-  overflow-x: clip;
 }
 
 .stage {
@@ -130,6 +131,12 @@
   transition: transform 0.42s cubic-bezier(0.3, 1.35, 0.5, 1);
 }
 
+/* held, it stays as bright as it was (touch.css dims what is pressed) */
+.stage .card:active {
+  filter: none;
+  opacity: 1;
+}
+
 .card[data-drag] {
   cursor: grabbing;
   transition: none;
@@ -163,12 +170,12 @@
   transform: translateY(calc(26px - 12px * var(--lift))) scale(calc(0.91 + 0.045 * var(--lift)));
 }
 
-/* at rest only its edge shows, in one color; its place comes up with its words as the card over it leaves */
+/* its edge is one color, lighter than the place, so the pile shows at rest; it goes as the card rises */
 .under::before {
   content: "";
   position: absolute;
   inset: 0;
-  background: var(--edge);
+  background: linear-gradient(to top, var(--edge) 28px, transparent 72px);
   opacity: calc(1 - var(--lift));
 }
 
