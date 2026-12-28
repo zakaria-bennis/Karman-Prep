@@ -14,6 +14,7 @@ import { animate, motion, useMotionValue, useTransform } from "framer-motion";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   Suspense,
+  startTransition,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -158,7 +159,12 @@ function Shell({ data }: { data: TutorData }) {
       if (to.reviewed) next.set("reviewed", String(to.reviewed));
       if (q.get("night") === "0") next.set("night", "0");
       const s = next.toString();
-      router.push(s ? `${path}?${s}` : path, { scroll: false });
+      const url = s ? `${path}?${s}` : path;
+      // the page opens at the press, from what is already here, and is read afresh behind it: a push
+      // through the router waited for the server first, and on a slow line the menu seemed dead
+      if (url !== `${window.location.pathname}${window.location.search}`)
+        window.history.pushState(null, "", url);
+      startTransition(() => router.refresh());
       window.scrollTo({ top: 0 });
     },
     [router, q, menu.home, path]
@@ -340,7 +346,7 @@ function Shell({ data }: { data: TutorData }) {
                       )}
                     </motion.span>
                     <span className={styles.word} data-word>
-                      {item === "account" ? "You" : LABEL[item]}
+                      {LABEL[item]}
                     </span>
                   </motion.button>
                 </motion.li>
