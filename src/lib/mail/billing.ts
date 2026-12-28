@@ -211,6 +211,7 @@ export const renewalDeclined = (invoice: Stripe.Invoice, subId: string) =>
           what: PRO_PLAN.name,
           amount,
           retry,
+          off: true,
           url: page ?? payer.manageUrl,
         }),
         false
@@ -223,6 +224,7 @@ export const renewalDeclined = (invoice: Stripe.Invoice, subId: string) =>
           plan: PRO_PLAN.name,
           amount,
           retry,
+          off: true,
           url: page ?? `${appUrl()}${settingsHref("plan")}`,
         })
       );

@@ -84,11 +84,15 @@ describe("a declined card", () => {
   it("writes about Pro to whoever pays for it", async () => {
     await renewalDeclined(invoice(), "sub_1");
     expect(sent()[0]).toMatchObject({ id: "student/card-failed", to: "maya@example.com" });
+    // Pro is off from the first decline, though the card is tried again
+    expect(sent()[0].text).toMatch(/paused until it's paid[^]*try again on January 8/);
     t.post.mockClear();
     t.payer = { email: "dana@example.com", manageUrl: "https://x.y/manage" };
     await renewalDeclined(invoice(), "sub_1");
     expect(sent()).toHaveLength(1);
     expect(sent()[0]).toMatchObject({ id: "parent/card-failed", to: "dana@example.com" });
+    expect(sent()[0].text).toMatch(/paused until it's paid[^]*try again on January 8/);
+    expect(sent()[0].text).not.toContain("Nothing changes");
   });
   it("says nothing of a first payment, or of the last try", async () => {
     await renewalDeclined(invoice({ billing_reason: "subscription_create" }), "sub_1");

@@ -46,11 +46,13 @@ export { COUNTED_RUN_KINDS, supabasePlanDataSource } from "./supabase-source";
 const isSubscriptionPlanId = (value: string | null): value is SubscriptionPlanId =>
   (SUBSCRIPTION_PLAN_IDS as readonly (string | null)[]).includes(value);
 
-/** active and trialing count; past_due counts until current_period_end. */
+/** active and trialing count. A renewal that failed (past_due) ends Pro at once (founder, 2026-12-28) and
+ *  comes back when it is paid; an outside tutor's own plan counts until current_period_end. */
 export function isSubscriptionActive(sub: SubscriptionRecord, now: Date): boolean {
   if (sub.status === "active" || sub.status === "trialing") return true;
   return (
     sub.status === "past_due" &&
+    sub.planId === "tutor-affiliate" &&
     sub.currentPeriodEnd !== null &&
     Date.parse(sub.currentPeriodEnd) > now.getTime()
   );

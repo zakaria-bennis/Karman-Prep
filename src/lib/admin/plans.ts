@@ -180,14 +180,16 @@ export function mapUser(row: Row): AdminUserRow {
   };
 }
 
-/** Active and trialing count; past_due counts until current_period_end. */
+/** The rule of isSubscriptionActive (src/lib/plans/resolve.ts): a failed renewal ends Pro at once, and an
+ *  outside tutor's own plan when its period does. */
 export function isSubscriptionLive(
-  sub: Pick<SubscriptionInfo, "status" | "currentPeriodEnd">,
+  sub: Pick<SubscriptionInfo, "planId" | "status" | "currentPeriodEnd">,
   now: Date
 ): boolean {
   if (sub.status === "active" || sub.status === "trialing") return true;
   return (
     sub.status === "past_due" &&
+    sub.planId === "tutor-affiliate" &&
     sub.currentPeriodEnd !== null &&
     Date.parse(sub.currentPeriodEnd) > now.getTime()
   );

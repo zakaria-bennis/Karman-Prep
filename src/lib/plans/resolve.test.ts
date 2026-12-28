@@ -57,13 +57,24 @@ describe("getPlan", () => {
     }
   });
 
-  it("keeps a past_due subscription until its period ends", async () => {
-    expect((await planOf({ subscriptions: [sub(STUDENT, "pro", "past_due", 3)] })).planId).toBe(
-      "pro"
+  it("ends Pro as soon as its renewal fails, whatever Stripe says the period is, and brings it back once paid", async () => {
+    expect((await planOf({ subscriptions: [sub(STUDENT, "pro", "past_due", 25)] })).planId).toBe(
+      "free"
     );
     expect((await planOf({ subscriptions: [sub(STUDENT, "pro", "past_due", -1)] })).planId).toBe(
       "free"
     );
+    expect((await planOf({ subscriptions: [sub(STUDENT, "pro", "active", 25)] })).planId).toBe(
+      "pro"
+    );
+  });
+
+  it("keeps a tutor's students on their plan until the tutor's own period ends", async () => {
+    const plan = await planOf({
+      subscriptions: [sub(TUTOR, "tutor-affiliate", "past_due", 3)],
+      grants: [grant(STUDENT, "practice", "tutor-affiliate")],
+    });
+    expect(plan.planId).toBe("practice");
   });
 
   it("ignores an active subscription with an unknown plan id, with a warning", async () => {
