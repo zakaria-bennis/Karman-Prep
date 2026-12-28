@@ -196,6 +196,83 @@
     width: min(100%, 460px);
   }
 }
+/* one self-study plan, on a computer: it lies across the page instead of standing in a narrow column (founder,
+   2026-12-27). The name, the term, the price and the button on the left; what is in it, and the guarantee, on the
+   right. The slide-over keeps the column. */
+@media (min-width: 901px) {
+  :is(.ks, .kp-plans) .pz[data-side="self"]:not([data-in]) .pz-cards {
+    width: min(100%, 1140px);
+  }
+  :is(.ks, .kp-plans) .pz[data-side="self"]:not([data-in]) .pz-card {
+    display: grid;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    grid-template-rows: repeat(4, auto) 1fr;
+    grid-template-areas:
+      "name list"
+      "term list"
+      "price list"
+      "go list"
+      "fits promise";
+    gap: 18px clamp(36px, 4.4vw, 68px);
+    align-items: center;
+    padding: clamp(30px, 3vw, 44px);
+  }
+  :is(.ks, .kp-plans) .pz[data-side="self"]:not([data-in]) .pz-card::before {
+    content: "";
+    position: absolute;
+    left: calc(40% + 4px);
+    top: 44px;
+    bottom: 44px;
+    width: 1px;
+    background: color-mix(in srgb, currentColor 18%, transparent);
+  }
+  :is(.ks, .kp-plans) .pz[data-side="self"]:not([data-in]) .pz-head {
+    grid-area: name;
+  }
+  :is(.ks, .kp-plans) .pz[data-side="self"]:not([data-in]) .pz-head h2 {
+    font-size: clamp(38px, 3.4vw, 50px);
+  }
+  :is(.ks, .kp-plans) .pz[data-side="self"]:not([data-in]) .pz-term {
+    grid-area: term;
+  }
+  :is(.ks, .kp-plans) .pz[data-side="self"]:not([data-in]) .pz-term button {
+    min-height: 46px;
+    font-size: 15.5px;
+  }
+  :is(.ks, .kp-plans) .pz[data-side="self"]:not([data-in]) .pz-card > [aria-live] {
+    grid-area: price;
+    min-height: 122px;
+    align-content: center;
+  }
+  :is(.ks, .kp-plans) .pz[data-side="self"]:not([data-in]) .pz-price .num {
+    font-size: clamp(60px, 5.4vw, 80px);
+  }
+  :is(.ks, .kp-plans) .pz[data-side="self"]:not([data-in]) :is(.pz-go, .pz-yours) {
+    grid-area: go;
+  }
+  :is(.ks, .kp-plans) .pz[data-side="self"]:not([data-in]) .pz-fits {
+    grid-area: fits;
+    justify-self: start;
+  }
+  :is(.ks, .kp-plans) .pz[data-side="self"]:not([data-in]) .pz-promise {
+    grid-area: promise;
+    align-self: end;
+  }
+  :is(.ks, .kp-plans) .pz[data-side="self"]:not([data-in]) .pz-list {
+    grid-area: list;
+    align-self: stretch;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-content: center;
+    gap: 22px 30px;
+    margin: 0;
+    padding: 0;
+  }
+  :is(.ks, .kp-plans) .pz[data-side="self"]:not([data-in]) .pz-list li {
+    grid-template-columns: 18px minmax(0, 1fr);
+    font-size: 17px;
+  }
+}
 @keyframes pz-drop {
   from {
     opacity: 0;

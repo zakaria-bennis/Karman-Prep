@@ -1,6 +1,7 @@
 // The Private tutoring page, in the home page's world. Four screens:
-//   1 One line, arriving word by word, and the button
-//   2 Booking: the student books their own sessions, beside a booking demo that plays once and can be used
+//   1 The student's own schedule with their tutor: the real Schedule page, on a MacBook and an iPhone
+//   2 Booking: the student books their own sessions, on the portal's own booking calendar, which books one by
+//     itself and can then be used
 //   3 The two packages, the same size: Private 10 in black, Private 20 in blue with its badges; under
 //     them, what the student does for the guarantee (offer.ts, GUARANTEE.private.requirements; the Terms
 //     point here), the quieter link to the optional free call (each card buys its package at
@@ -11,11 +12,12 @@ import { Arrow } from "@/components/site/parts";
 import { ROUTES } from "@/components/site/routes";
 import { GUARANTEE } from "@/lib/marketing/offer";
 import { list, pairs, section, SITE } from "@/lib/marketing/site-copy";
-import HeroLab from "@/components/site/hero/HeroLab";
+import MacFrame from "@/components/site/MacFrame";
+import PhoneFrame, { PhoneStatus } from "@/components/site/PhoneFrame";
+import BookingPane from "./BookingPane";
 import CallForm, { type CallWords } from "./CallForm";
 import { PRIVATE_FACTS as F } from "./facts";
 import PlanPicker from "./PlanPicker";
-import SessionDemo from "./SessionDemo";
 
 /** The day-and-time picker's words. */
 function slotWords() {
@@ -59,15 +61,33 @@ export default function PrivateSections({ today }: { today: string }) {
   const book = section(32);
   const packs = section(33);
   const close = section(36);
-  const slot = slotWords();
   return (
     <>
-      <HeroLab
-        page="private"
-        headline={top.headline}
-        primary={{ label: top.button, href: "#packages" }}
-        secondary={{ label: top["second button"], href: "#call" }}
-      />
+      <section className="pg-hero pv-hero" id="top" aria-labelledby="top-h">
+        <div className="mist" aria-hidden="true" />
+        <div className="pg-in">
+          <div className="pg-say">
+            <h1 id="top-h">{top.headline}</h1>
+            <p className="lede">{top.text}</p>
+          </div>
+          <div className="pv-screens">
+            <MacFrame>
+              <img src="/site/private/schedule-desk.webp" alt={top.alt} width={1240} height={802} />
+            </MacFrame>
+            <PhoneFrame>
+              <div className="scr-host">
+                <PhoneStatus />
+                <img
+                  src="/site/private/schedule-phone.webp"
+                  alt={top["phone alt"]}
+                  width={375}
+                  height={822}
+                />
+              </div>
+            </PhoneFrame>
+          </div>
+        </div>
+      </section>
 
       <section className="sect pg-sect pv-book" id="session" aria-labelledby="session-h">
         <div className="mist" aria-hidden="true" />
@@ -83,7 +103,7 @@ export default function PrivateSections({ today }: { today: string }) {
               ))}
             </ul>
           </div>
-          <SessionDemo today={today} w={{ ...slot, confirm: book.confirm, booked: book.booked }} />
+          <BookingPane label={book.label} />
         </div>
       </section>
 

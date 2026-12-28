@@ -1,54 +1,92 @@
 /* The Private tutoring page, in the home page's world (.lit). It shares the Program page's frame (program.css:
    .pg-hero, .pg-sect, .pg-in, .pg-two, .pg-say, .pg-close). One rule to a line; never run Prettier on this. */
-.ks :is(.pv-hero, .pv-book, .pv-packs, .pv-close) {
+.ks :is(.pv-book, .pv-packs, .pv-close) {
   --a: #2449b8;
 }
-.ks.lit[data-mode="dark"] :is(.pv-hero, .pv-book, .pv-packs, .pv-close) {
+.ks.lit[data-mode="dark"] :is(.pv-book, .pv-packs, .pv-close) {
   --a: #8fb0ff;
 }
 
-/* ---------- 1. one line, arriving word by word, and the button ---------- */
+/* ---------- 1. the real Schedule page beside the promise of it: words, then the screens ---------- */
 .ks .pv-hero .pg-in {
-  justify-items: center;
-  text-align: center;
-  gap: clamp(22px, 3vw, 40px);
-}
-.ks.lit .pv-hero h1 {
-  font-size: clamp(38px, 5.4vw, 88px);
-  line-height: 1.06;
-  max-width: 15em;
-  text-align: center;
-}
-.ks .pv-hero h1 span {
-  display: inline-block;
-  white-space: pre;
-  animation: pv-word 0.9s var(--spring) both;
-  animation-delay: calc(0.1s + var(--i) * 0.06s);
-}
-.ks .pv-hero h1 span[data-num] {
-  color: var(--a);
-}
-@keyframes pv-word {
-  from {
-    opacity: 0;
-    translate: 0 0.6em;
-    rotate: 4deg;
-  }
-}
-.ks .pv-hero .pg-close {
-  justify-items: center;
-  animation: pg-rise 0.9s var(--spring) 0.9s both;
-}
-.ks .pv-hero .go-row {
-  justify-content: center;
-}
-.ks .pv-hero .more {
-  min-height: 44px;
-  display: inline-flex;
+  width: min(1440px, 100%);
+  grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr);
+  gap: clamp(28px, 3.6vw, 60px);
   align-items: center;
 }
+.ks .pv-hero .pg-say {
+  gap: clamp(14px, 2.4svh, 24px);
+  animation: pv-in 0.6s var(--out) both;
+}
+.ks.lit .pv-hero h1 {
+  margin: 0;
+  font-size: clamp(34px, min(3.7vw, 7svh), 62px);
+  line-height: 1.08;
+  text-wrap: balance;
+}
+.ks .pv-screens {
+  --pw: clamp(120px, min(14.5vw, 33svh), 228px);
+  display: grid;
+  width: 100%;
+  animation: pv-in 0.6s 0.1s var(--out) both;
+}
+@keyframes pv-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+.ks .pv-screens > * {
+  grid-area: 1 / 1;
+}
+.ks .pv-screens .mac {
+  align-self: start;
+  width: calc(100% - var(--pw) * 0.34);
+}
+.ks .pv-screens .iphone {
+  --pw: inherit;
+  justify-self: end;
+  align-self: end;
+  margin-top: 15%;
+}
+.ks .pv-screens .scr-host {
+  position: relative;
+  color: #fff;
+}
+.ks .pv-screens .scr-host img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+.ks.ks .pv-screens .home {
+  background: rgba(255, 255, 255, 0.8);
+}
+@media (max-width: 960px) {
+  .ks .pv-hero .pg-in {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ks .pv-screens {
+    justify-self: center;
+    width: min(100%, 720px);
+  }
+}
+/* on a phone the iPhone stands alone, large enough to read */
+@media (max-width: 620px) {
+  .ks .pv-screens .mac {
+    display: none;
+  }
+  .ks .pv-screens {
+    --pw: min(74vw, 300px);
+  }
+  .ks .pv-screens .iphone {
+    justify-self: center;
+    margin-top: 0;
+  }
+}
 
-/* ---------- the day-and-time picker, shared by the demo and the call form ---------- */
+/* ---------- the day-and-time picker, in the call form ---------- */
 .ks .sp {
   --chip: color-mix(in srgb, currentColor 7%, transparent);
   --on: var(--a);
@@ -233,8 +271,7 @@
 .ks .sp :is(.sp-days, .sp-times) button:active {
   scale: 0.94;
 }
-.ks .sp button:focus-visible,
-.ks .bk button:focus-visible {
+.ks .sp button:focus-visible {
   outline: var(--ring-w) solid var(--a);
   outline-offset: var(--ring-gap);
 }
@@ -291,7 +328,7 @@
 /* the fox celebrating (.fxc) and the confetti (.cft): plan-world.css (components/site/deal), shared with
    the plan cards */
 
-/* ---------- 2. booking: the student books their own sessions, beside the demo ---------- */
+/* ---------- 2. booking: the portal's own calendar (BookingPane.tsx), on the site's glass ---------- */
 .ks .pv-book {
   overflow: clip;
 }
@@ -318,68 +355,10 @@
   line-height: 1.42;
   max-width: 28em;
 }
-.ks .bkw {
-  position: relative;
-  justify-self: center;
-  width: min(100%, 440px);
-  display: grid;
-  gap: 12px;
-}
-.ks .bk {
-  position: relative;
-  min-height: 448px;
-  display: grid;
-  gap: 14px;
-  align-content: start;
-  padding: 24px 22px 22px;
-  border-radius: 34px;
-  background: linear-gradient(170deg, #fffdf8, #f7efe1);
-  color: var(--ink);
-  box-shadow:
-    0 34px 60px -34px rgba(29, 26, 34, 0.8),
-    0 0 0 1px rgba(29, 26, 34, 0.06);
-}
-.ks .bk:has(.bk-done) {
-  align-content: center;
-}
-.ks .bk-when {
-  margin: 4px 0 0;
-  min-height: 22px;
-  font-size: 16.5px;
-  font-weight: 600;
-  text-align: center;
-}
-.ks .bk-go {
-  position: relative;
-  min-height: 58px;
-  border-radius: 999px;
-  background: var(--a);
-  color: #fff;
-  font-size: 17px;
-  font-weight: 600;
-  box-shadow: 0 16px 26px -16px var(--a);
-  transition:
-    opacity 0.25s,
-    scale 0.35s var(--spring);
-}
-.ks .bk-go:disabled {
-  opacity: 0.3;
-  box-shadow: none;
-}
-.ks .bk-go:not(:disabled):active {
-  scale: 0.97;
-}
 .ks .cf-done {
   position: relative;
 }
-.ks .bk-done {
-  display: grid;
-  justify-items: center;
-  gap: 10px;
-  padding: 10px 0;
-  text-align: center;
-}
-.ks :is(.bk-done, .cf-done) h3 {
+.ks .cf-done h3 {
   margin: 6px 0 0;
   font-family: var(--font-young-serif), Georgia, serif;
   font-weight: 400;
@@ -387,7 +366,7 @@
   line-height: 1.1;
   animation: pg-rise 0.6s var(--spring) 0.35s both;
 }
-.ks :is(.bk-done, .cf-done) p {
+.ks .cf-done p {
   margin: 0;
   font-size: 17px;
   font-weight: 600;
@@ -398,58 +377,69 @@
   margin-top: 14px;
   animation: pg-rise 0.6s var(--spring) 0.6s both;
 }
-.ks .bk-hold {
-  width: 120px;
-  height: 5px;
-  margin-top: 14px;
-  border-radius: 3px;
-  background: color-mix(in srgb, currentColor 10%, transparent);
-  overflow: hidden;
-}
-.ks .bk-hold::after {
-  content: "";
-  display: block;
-  height: 100%;
-  border-radius: 3px;
-  background: var(--a);
-  transform-origin: left;
-  animation: bk-hold 3s linear both;
-}
-@keyframes bk-hold {
-  from {
-    scale: 1 1;
-  }
-  to {
-    scale: 0 1;
-  }
-}
-.ks.lit[data-mode="dark"] .bk {
-  background: var(--card-night);
-  color: var(--cream);
-  box-shadow:
-    inset 0 0 0 1px rgba(255, 250, 243, 0.14),
-    0 26px 50px -32px rgba(0, 0, 0, 0.9);
-}
-.ks.lit[data-mode="dark"] :is(.bk, .cf) .sp {
+.ks.lit[data-mode="dark"] .cf .sp {
   --on-ink: #17151c;
 }
-.ks.lit[data-mode="dark"] .bk-go {
-  color: #17151c;
-}
 
-/* the times bounce in */
-.ks .bk .sp-times button {
-  animation-name: bk-bounce;
-  animation-duration: 0.6s;
+
+/* the colors the portal's calendar reads (shell.module.css), by day and by night */
+.ks .pv-cal {
+  --ink: #1d1a22;
+  --on-ink: #fffdf8;
+  --lens: rgb(255 255 255 / 0.4);
+  --lens-edge: rgb(255 255 255 / 0.72);
+  --hover: rgb(255 255 255 / 0.2);
+  --go: var(--brand-go-light, #ffd95c);
+  --on-go: var(--brand-on-go, #1d1a22);
+  --font-serif: var(--font-young-serif), Georgia, serif;
+  --font-sans: var(--font-hanken), system-ui, sans-serif;
+  position: relative;
+  justify-self: end;
+  width: min(100%, 780px);
+  min-height: 560px;
+  padding: clamp(16px, 1.9vw, 28px);
+  overflow: hidden;
+  border-radius: 30px;
+  background: rgb(255 251 244 / 0.62);
+  -webkit-backdrop-filter: blur(20px) saturate(1.6);
+  backdrop-filter: blur(20px) saturate(1.6);
+  color: var(--ink);
+  font: 600 15px/1.3 var(--font-sans);
+  text-align: left;
+  /* the celebration, a whole screen in the portal, fills this card here */
+  transform: translateZ(0);
 }
-@keyframes bk-bounce {
-  0% {
-    opacity: 0;
-    scale: 0.5;
-  }
-  60% {
-    scale: 1.08;
-  }
+.ks.lit[data-mode="dark"] .pv-cal {
+  --ink: #f6f1e7;
+  --on-ink: #171a2a;
+  --lens: rgb(255 255 255 / 0.13);
+  --lens-edge: rgb(255 255 255 / 0.26);
+  --hover: rgb(255 255 255 / 0.07);
+  --go: var(--brand-go-dark, #ffd95c);
+  background: rgb(14 16 34 / 0.66);
+}
+.ks .pv-cal :is(h2, h3, p, ul, ol) {
+  margin: 0;
+}
+.ks .pv-cal :is(ul, ol) {
+  padding: 0;
+  list-style: none;
+}
+.ks .pv-cal :where(button) {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.ks .pv-cal button:disabled {
+  cursor: default;
+}
+.ks .pv-cal :focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
 }
 
 /* ---------- 3. two plans, the same size: black and blue, both shimmering ---------- */

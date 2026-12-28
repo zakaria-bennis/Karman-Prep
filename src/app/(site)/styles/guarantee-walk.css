@@ -1,0 +1,392 @@
+/* How to claim the guarantee, acted out by Karman (guarantee/ClaimWalk.tsx, scenes.tsx).
+   On a computer one large picture stands beside the steps and changes with them; on a phone every step has its
+   own picture above its words. Each scene plays when its step has its turn (data-on) and rests finished.
+   One rule to a line; never run Prettier on this. */
+
+.ks .gw-top {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 24px;
+}
+.ks .gq-switch {
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 4px;
+  padding: 5px;
+  border-radius: 999px;
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(22px) saturate(1.6);
+  backdrop-filter: blur(22px) saturate(1.6);
+}
+.ks .gq-switch button {
+  min-height: 46px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 16.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.25s var(--out),
+    color 0.25s var(--out),
+    transform 0.16s var(--out);
+}
+.ks .gq-switch button:active {
+  transform: scale(0.97);
+}
+.ks .gq-switch button[aria-pressed="true"] {
+  background: var(--a);
+  color: var(--on-a);
+}
+
+.ks .gw {
+  --stage: min(54%, calc((100svh - 290px) * 4 / 3));
+  position: relative;
+  list-style: none;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: var(--stage) minmax(0, 1fr);
+  align-content: center;
+  align-items: center;
+  gap: 4px clamp(20px, 2.4vw, 36px);
+  text-align: left;
+  animation: gq-in 0.5s var(--out) both;
+}
+/* the picture's own room, on the left: the steps share its height, however few they are */
+.ks .gw::before {
+  content: "";
+  grid-area: 1 / 1 / span var(--n) / 1;
+  aspect-ratio: 4 / 3;
+}
+.ks .gw-card {
+  grid-column: 2;
+}
+.ks .gw-pic {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: var(--stage);
+  aspect-ratio: 4 / 3;
+  transform: translateY(-50%);
+  overflow: hidden;
+  border-radius: 30px;
+  isolation: isolate;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.45s var(--out),
+    visibility 0s 0.45s;
+}
+.ks .gw-card[data-here] .gw-pic,
+.ks .gw:not(:has([data-here])) .gw-card:first-child .gw-pic {
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity 0.45s var(--out),
+    visibility 0s;
+}
+.ks .gw-pic img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.ks .gw-prop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.ks .gw-prop text {
+  font-family: var(--font-young-serif), Georgia, serif;
+}
+/* Karman, behind what is drawn in front of him */
+.ks .gw-fox {
+  position: absolute;
+  left: var(--x);
+  bottom: var(--foot);
+  width: 34%;
+  margin-left: -17%;
+  opacity: 0;
+  transform: translateY(78%);
+  transition:
+    transform 0.2s cubic-bezier(0.5, 0, 0.75, 0.4),
+    opacity 0.08s linear 0.13s;
+}
+.ks .gw-fox svg {
+  width: 100% !important;
+}
+.ks .gw-fox[data-out] {
+  opacity: 1;
+  transform: none;
+  transition:
+    transform 0.62s var(--spring) 0.12s,
+    opacity 0.08s linear 0.12s;
+}
+.ks .gw-say {
+  position: relative;
+  padding: clamp(7px, 1.2svh, 13px) clamp(14px, 1.4vw, 20px);
+  border-radius: 22px;
+  transition: background-color 0.3s var(--out);
+}
+.ks .gw-say h3 {
+  margin: 0;
+  font-family: var(--font-young-serif), Georgia, serif;
+  font-weight: 400;
+  font-size: clamp(20px, 1.75vw, 25px);
+  line-height: 1.2;
+}
+.ks .gw-say h3 button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+/* the whole step can be pressed */
+.ks .gw-say h3 button::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 22px;
+}
+.ks .gw-say h3 button:focus-visible {
+  outline: 0;
+}
+.ks .gw-say h3 button:focus-visible::after {
+  outline: var(--ring-w) solid var(--a);
+}
+.ks .gw-say p {
+  margin: 4px 0 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+@media (min-width: 901px) {
+  .ks .gw-card[data-here] .gw-say {
+    background: var(--glass);
+    -webkit-backdrop-filter: blur(22px) saturate(1.6);
+    backdrop-filter: blur(22px) saturate(1.6);
+  }
+}
+@media (max-width: 900px) {
+  .ks .gw {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .ks .gw-card {
+    grid-column: 1;
+  }
+  .ks .gw::before {
+    display: none;
+  }
+  .ks .gw-card {
+    overflow: hidden;
+    border-radius: 28px;
+    background: var(--glass);
+    -webkit-backdrop-filter: blur(22px) saturate(1.6);
+    backdrop-filter: blur(22px) saturate(1.6);
+  }
+  .ks .gw-pic {
+    position: relative;
+    top: 0;
+    width: 100%;
+    transform: none;
+    border-radius: 0;
+    opacity: 1;
+    visibility: visible;
+  }
+  .ks .gw-say {
+    padding: 16px 18px 20px;
+  }
+}
+@media (min-width: 641px) and (max-width: 900px) {
+  .ks .gw-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+  }
+}
+@media (max-width: 480px) {
+  .ks .gw-top {
+    justify-content: center;
+  }
+  .ks .gq-switch button {
+    padding: 0 16px;
+  }
+}
+
+/* ---------- the scenes' motion ---------- */
+.ks .gw-prop :is(.gw-pop, .gw-day, .gw-tick, .gw-up) {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.ks .gw-flag {
+  transform-origin: 252px 159px;
+}
+.ks .gw-chalk {
+  stroke-dasharray: 1;
+}
+/* at rest, and with less motion: the pencil lies by the last answer, the count is done, the score has come */
+.ks .gw-pencil {
+  transform: translate(190px, 186px);
+}
+.ks .gw-count {
+  transform: translateY(-200px);
+}
+.ks .gw-test {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ks .gw:not([data-still]) .gw-card:not([data-on]) :is(.gw-pop, .gw-day, .gw-tick, .gw-up, .gw-chalk, .gw-book, .gw-choose, .gw-score) {
+    opacity: 0;
+  }
+  .ks .gw:not([data-still]) .gw-card:not([data-on]) .gw-flag {
+    transform: rotate(-90deg);
+  }
+  .ks .gw:not([data-still]) .gw-card:not([data-on]) .gw-count {
+    transform: none;
+  }
+  .ks .gw:not([data-still]) .gw-card:not([data-on]) .gw-test {
+    opacity: 1;
+  }
+  .ks .gw:not([data-still]) .gw-card[data-on] {
+    & .gw-letter {
+      animation: gw-post 1.25s cubic-bezier(0.6, 0, 0.3, 1) 0.45s both;
+    }
+    & .gw-flag {
+      animation: gw-flag 0.6s cubic-bezier(0.34, 1.5, 0.5, 1) 1.55s both;
+    }
+    & .gw-pop {
+      animation: gw-pop 0.5s cubic-bezier(0.34, 1.5, 0.5, 1) calc(var(--at) + 0.35s) both;
+    }
+    & :is(.gw-day, .gw-tick) {
+      animation: gw-pop 0.34s cubic-bezier(0.34, 1.5, 0.5, 1) var(--at) both;
+    }
+    & .gw-pencil {
+      animation: gw-write 2.1s linear 0.35s both;
+    }
+    & .gw-count {
+      animation: gw-count 1.9s cubic-bezier(0.4, 0, 0.2, 1) 0.6s both;
+    }
+    & .gw-book {
+      animation: gw-drop 0.42s linear var(--at) both;
+    }
+    & .gw-choose {
+      animation: gw-fade 0.2s linear var(--at) both;
+    }
+    & .gw-test {
+      animation: gw-gone 0.3s linear 1.7s both;
+    }
+    & .gw-score {
+      animation: gw-fade 0.35s linear 1.7s both;
+    }
+    & .gw-up {
+      animation: gw-pop 0.5s cubic-bezier(0.34, 1.5, 0.5, 1) 2.3s both;
+    }
+    & .gw-chalk {
+      animation:
+        gw-draw 0.55s cubic-bezier(0.4, 0, 0.2, 1) var(--at) both,
+        gw-fade 0.01s linear var(--at) both;
+    }
+  }
+}
+@keyframes gw-post {
+  0% {
+    transform: translate(-150px, -46px) rotate(-9deg);
+  }
+  55% {
+    transform: translate(-14px, 0);
+  }
+  100% {
+    transform: translate(112px, 0);
+  }
+}
+@keyframes gw-flag {
+  from {
+    transform: rotate(-90deg);
+  }
+}
+@keyframes gw-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+@keyframes gw-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes gw-gone {
+  from {
+    opacity: 1;
+  }
+}
+@keyframes gw-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@keyframes gw-count {
+  from {
+    transform: none;
+  }
+}
+@keyframes gw-drop {
+  0% {
+    opacity: 0;
+    transform: translateY(-120px);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6);
+  }
+  20% {
+    opacity: 1;
+  }
+  70% {
+    transform: none;
+    animation-timing-function: ease-out;
+  }
+  84% {
+    transform: translateY(-3px);
+    animation-timing-function: ease-in;
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+/* along the first five answers, back, and along the next five */
+@keyframes gw-write {
+  0% {
+    transform: translate(62px, 132px);
+  }
+  7% {
+    transform: translate(70px, 158px);
+  }
+  41% {
+    transform: translate(184px, 153px);
+  }
+  48% {
+    transform: translate(70px, 178px);
+  }
+  56% {
+    transform: translate(71px, 185px);
+  }
+  90% {
+    transform: translate(186px, 180px);
+  }
+}

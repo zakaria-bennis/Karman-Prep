@@ -88,14 +88,14 @@ describe("which pages can change live", () => {
 });
 
 describe("matching a clicked text to its slot", () => {
-  it("finds a plain headline, a button, a list item and a side of a pair", () => {
+  it("finds a plain headline, a line under one, a list item and a side of a pair", () => {
     expect(find("/", HEAD)).toMatchObject({
       ok: true,
       slot: { section: 12, label: "headline", item: -1, part: -1 },
     });
-    expect(find("/private-tutoring", "See our packages")).toMatchObject({
+    expect(find("/private-tutoring", WRITTEN_COPY.sections[31].text)).toMatchObject({
       ok: true,
-      slot: { section: 31, label: "button" },
+      slot: { section: 31, label: "text" },
     });
     expect(find("/pricing", "A handwritten explanation for every question")).toMatchObject({
       ok: true,

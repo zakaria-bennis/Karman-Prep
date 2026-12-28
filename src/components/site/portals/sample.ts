@@ -1,9 +1,7 @@
 // The made-up students the website's portal pieces are drawn from (founder, 2026-12-17: the pictures
 // are part of the page, not pasted screenshots, and show many students). Every name and number here is
-// invented and the same on every visit. They follow the portals' own rules: a day log as the student
-// portal keeps it (progressData.ts), the parent's practice line (studyLine.ts) and the school's "Quiet"
-// (needOf in lib/school/insights.ts).
-import type { DayLog, Student } from "@/app/dashboard/student/_portal/progressData";
+// invented and the same on every visit. They follow the portals' own rules: this time last week (studyLine.ts) and
+// the school's "Quiet" (needOf in lib/school/insights.ts).
 
 /** The same "random" number every time for the same place and purpose. */
 const noise = (n: number, k: number) => {
@@ -23,67 +21,6 @@ const SKILLS: [string, number][] = [
   ["Verb tense", 2],
   ["Systems of linear equations", 1],
 ];
-
-/** One day of practice: questions, right answers and what it was made of follow the minutes (an
- *  answer counts its own time, two minutes at most, so a question is a minute or so). */
-function dayOf(day: number, minutes: number, byNow?: number): DayLog {
-  const questions = minutes ? Math.max(4, Math.round(minutes * (0.72 + noise(day, 11) * 0.22))) : 0;
-  return {
-    day,
-    questions,
-    correct: Math.round(questions * (0.64 + noise(day, 12) * 0.24)),
-    minutes,
-    byNow: byNow ?? Math.round(minutes * (0.45 + noise(day, 13) * 0.3)),
-    daily10: questions >= 10 && noise(day, 14) > 0.2,
-    exam: 0,
-    pace: minutes ? 70 : 0,
-    sets: minutes > 25 ? Math.floor(minutes / 25) : 0,
-    fives: 0,
-    challenge: minutes > 0 && noise(day, 15) > 0.55,
-  };
-}
-
-/** The parent's sample student: forty days, most with 25 to 60 minutes and a rest day now and then;
- *  this week a little ahead of last week at this time of day, with a day off in it. Today is under
- *  way: its minutes are the ones so far. */
-export function parentStudent(): Student {
-  const WEEK = [48, 0, 57, 66, 52, 74, 31];
-  const log = Array.from({ length: 40 }, (_, day) => {
-    const m =
-      day >= 33 ? WEEK[day - 33] : noise(day, 7) < 0.16 ? 0 : Math.round(22 + noise(day, 8) * 38);
-    return dayOf(day, m, day === 39 ? m : undefined);
-  });
-  return { label: "Website sample", days: 39, exams: [], now: 0, testIn: 61, log };
-}
-
-export interface SkillRow {
-  skill: string;
-  level: number;
-  right: number;
-  of: number;
-}
-
-/** What one day's questions were spent on, as the parent's Day page lists them: the skill, its
- *  level, right of asked. The rows add up to the day's questions and right answers. */
-export function skillsOn(l: DayLog): SkillRow[] {
-  if (!l.questions) return [];
-  const parts = l.questions >= 18 ? 3 : l.questions >= 8 ? 2 : 1;
-  const rows: SkillRow[] = [];
-  let leftQ = l.questions;
-  let leftR = l.correct;
-  for (let i = 0; i < parts; i++) {
-    const [skill, level] = SKILLS[(l.day * 3 + i * 5) % SKILLS.length];
-    const last = i === parts - 1;
-    const of = last ? leftQ : Math.round(l.questions / parts);
-    const right = last ? leftR : Math.min(of, leftR, Math.round((l.correct / l.questions) * of));
-    rows.push({ skill, level, right, of });
-    leftQ -= of;
-    leftR -= right;
-  }
-  return rows;
-}
-
-/* ---------- a roster ---------- */
 
 const FIRST = [
   "Amara",

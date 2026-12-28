@@ -21,10 +21,9 @@ vi.mock("@/components/site/SitePage", () => ({
 vi.mock("@/components/site/home/fonts", () => ({ litFonts: "" }));
 vi.mock("@/components/site/display-font", () => ({ fraunces: { variable: "" } }));
 // the drawn pieces have nothing to do with dates
-vi.mock("@/components/site/hero/HeroLab", () => ({ default: () => null }));
-vi.mock("@/components/site/program/ScoreClimb", () => ({ default: () => null }));
-vi.mock("@/components/site/portals/ParentLine", () => ({ default: () => null }));
-vi.mock("@/components/site/program/ProgramPromise", () => ({ default: () => null }));
+vi.mock("@/components/site/program/ClimbGraph", () => ({ default: () => null }));
+vi.mock("@/components/site/program/PortalWeeks", () => ({ default: () => null }));
+vi.mock("@/components/site/program/StartSwitch", () => ({ default: () => null }));
 import ProgramPage from "./page";
 import ReservePage from "../reserve/page";
 import { faqItems } from "@/components/site/company/FaqSections";
@@ -40,7 +39,7 @@ async function visit(at: string) {
   const ld = JSON.parse(
     html.match(/<script type="application\/ld\+json">([^<]*)<\/script>/)?.[1] ?? "null"
   );
-  const clock = [...html.matchAll(/<b class="num">(\d+)<\/b>/g)].map((m) => Number(m[1]));
+  const clock = [...html.matchAll(/<b>(\d+)<\/b>/g)].map((m) => Number(m[1]));
   return { html: html.replaceAll("&#x27;", "'"), ld, clock };
 }
 

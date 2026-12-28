@@ -1,5 +1,5 @@
 /* The portals, as pieces of glass on the valley (founder, 2026-12-17, mockup 1 "Every student at a glance").
-   components/site/portals: ParentLine.tsx on /program, Roster.tsx on /schools and /for-tutors. The glass is
+   components/site/portals: Roster.tsx on /schools and /for-tutors. The glass is
    the portals' own material, flat and tinted: no edge, outline or glow on any piece. The green and red are
    the portals' (progress.module.css .score), so the line reads the same here as at home. */
 .ks .kpw {
@@ -73,12 +73,7 @@
   color: var(--sp-ink2);
 }
 
-/* ---------- the parent's line (ParentLine.tsx) ---------- */
-.ks .kpw-parent {
-  display: grid;
-  gap: 12px;
-  container-type: inline-size;
-}
+/* ---------- the parent's line (program/ClimbGraph.tsx) ---------- */
 .ks .kpw-score {
   display: flex;
   flex-direction: column;
@@ -118,46 +113,18 @@
   color: var(--down);
 }
 /* two lines that are always there, so nothing under them moves when a day is pointed at */
-.ks .kpw-facts {
-  display: grid;
-  min-height: 40px;
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 20px;
-}
-.ks .kpw-facts span:last-child {
-  color: var(--sp-ink2);
-  font-weight: 500;
-}
-.ks .kpw-spans {
-  display: flex;
-  align-self: center;
-  gap: 2px;
-  margin-top: 4px;
-  padding: 3px;
-  border-radius: 14px;
-  background: var(--sp-hover);
-}
-.ks .kpw-spans button,
+
 .ks .kpw-figs button {
   transition:
     background-color 0.2s var(--sp-out),
     transform 0.16s var(--sp-out);
 }
-.ks .kpw-spans button {
-  min-width: 52px;
-  min-height: 44px;
-  padding: 0 12px;
-  border-radius: 11px;
-  font-size: 15px;
-  font-weight: 650;
-}
-.ks .kpw-spans button[aria-pressed="true"],
+
 .ks .kpw-figs button[aria-pressed="true"] {
   background: var(--sp-lens);
   box-shadow: 0 4px 12px -6px rgb(24 28 58 / 0.3);
 }
-.ks .kpw-spans button:active,
+
 .ks .kpw-figs button:active {
   transform: scale(0.97);
 }
@@ -167,100 +134,8 @@
 }
 
 /* the day: three figures, right of asked, and the skills, always three rows tall */
-.ks .kpw-day {
-  display: grid;
-  align-content: start;
-  gap: 10px;
-  padding: 18px 18px 16px;
-}
-.ks .kpw-day .kpw-sample {
-  margin-top: 4px;
-  font-size: 13px;
-}
-.ks .kpw-day h4 {
-  font-size: 18px;
-  font-weight: 650;
-}
-.ks .kpw-stats {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-}
-.ks .kpw-stats li {
-  display: grid;
-  gap: 2px;
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: var(--sp-hover);
-}
-.ks .kpw .kpw-stats b {
-  font:
-    400 26px/1.1 var(--font-young-serif),
-    Georgia,
-    serif;
-}
-.ks .kpw-stats span,
-.ks .kpw-meter-say {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--sp-ink2);
-}
-.ks .kpw-meter {
-  --v: 0;
-  position: relative;
-  height: 8px;
-  border-radius: 99px;
-  background: var(--down);
-  overflow: hidden;
-}
-.ks .kpw-meter[data-none] {
-  visibility: hidden;
-}
-.ks .kpw-meter i {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: var(--up);
-  transform: scaleX(var(--v));
-  transform-origin: left;
-  transition: transform 0.45s var(--sp-out);
-}
-.ks .kpw-rows li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  min-height: 42px;
-  font-size: 14px;
-  font-weight: 600;
-}
-.ks .kpw-rows li + li {
-  box-shadow: 0 -1px 0 var(--sp-hover);
-}
-.ks .kpw-rows span {
-  display: grid;
-  min-width: 0;
-}
-.ks .kpw-rows small {
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--sp-ink2);
-}
-.ks .kpw-rows b {
-  flex: none;
-  font-weight: 600;
-}
 
 /* side by side once there is room for both: the day sits a little lower, a piece laid beside */
-@container (min-width: 760px) {
-  .ks .kpw-parent {
-    grid-template-columns: minmax(0, 1fr) 320px;
-    align-items: start;
-  }
-  .ks .kpw-day {
-    margin-top: 72px;
-  }
-}
 
 /* ---------- every student (Roster.tsx) ---------- */
 .ks .kpw-roster {
@@ -447,7 +322,7 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .ks .kpw-spans button:hover,
+  
   .ks .kpw-figs button:hover {
     background: var(--sp-hover);
   }
@@ -462,9 +337,6 @@
   }
   .ks .kpw-graph {
     min-height: 210px;
-  }
-  .ks .kpw-day {
-    padding: 14px;
   }
   .ks .kpw-figs {
     gap: 4px;
@@ -521,12 +393,6 @@
     animation: none;
   }
   .ks .kpw-tile {
-    transition: none;
-  }
-  .ks .kpw-meter[data-none] {
-    visibility: hidden;
-  }
-  .ks .kpw-meter i {
     transition: none;
   }
 }
