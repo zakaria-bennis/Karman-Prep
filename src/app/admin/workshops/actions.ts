@@ -1,6 +1,6 @@
 "use server";
 
-// Workshops: change one (topic, host, Zoom link), add an extra one, call one off, put it back, and
+// Workshops: change one (topic, who teaches it, Zoom link), add an extra one, call one off, put it back, and
 // paste the recording afterwards. Zod first, then the real admin role; each change writes one line to
 // the founder's log (admin_activity). Only live_events is written. Calling one off emails the students who saved a
 // spot (lib/workshops/called-off.ts); nothing else here emails anyone.
@@ -54,7 +54,7 @@ const link = z
     if (!found) ctx.addIssue({ code: "custom", message: "That does not look like a link." });
     return found;
   });
-const host = z.string().uuid("Pick a host.").nullable();
+const teacher = z.string().uuid("Choose who teaches it.");
 /** A workshop that is on the calendar, or a coming Sunday the daily job has not written yet. */
 const which = z.union([
   z.object({ id: z.string().uuid() }),
@@ -92,6 +92,7 @@ async function find(w: z.infer<typeof which>): Promise<Found> {
   const { data, error } = await db
     .from("live_events")
     .select("id, title, starts_at, ends_at")
+    .eq("kind", "workshop")
     .eq("key" in w ? "series_key" : "id", "key" in w ? w.key : w.id)
     .maybeSingle();
   if (error) throw new Error(error.message);
@@ -101,7 +102,7 @@ async function find(w: z.infer<typeof which>): Promise<Found> {
 
 async function mustHost(id: string | null) {
   if (id && !(await hostsList()).some((h) => h.id === id))
-    throw new Refused("Only a tutor or an admin can host.");
+    throw new Refused("Only a tutor or an admin can teach one.");
 }
 
 async function change(id: string, to: Record<string, unknown>) {
@@ -112,9 +113,9 @@ async function change(id: string, to: Record<string, unknown>) {
   if (error) throw new Error(error.message);
 }
 
-const saveInput = z.object({ which, title: topic, hostId: host, joinUrl: link });
+const saveInput = z.object({ which, title: topic, hostId: teacher.nullable(), joinUrl: link });
 
-/** The topic, who hosts, and the Zoom link. */
+/** The topic, who teaches it, and the Zoom link. */
 export async function saveWorkshop(input: unknown): Promise<WorkshopResult> {
   return run(saveInput, input, async (v, admin) => {
     await mustHost(v.hostId);
@@ -135,11 +136,11 @@ const addInput = z.object({
   day: z.iso.date("Pick the day."),
   time: z.string().regex(/^\d{2}:\d{2}$/, "Pick the time."),
   minutes: z.number().int().min(15, "At least 15 minutes.").max(240, "At most 4 hours."),
-  hostId: host,
+  hostId: teacher,
   joinUrl: link,
 });
 
-/** An extra workshop, on any day. Its time is Central, like the Sundays'. */
+/** An extra workshop, on any day, with whoever teaches it. Its time is Central, like the Sundays'. */
 export async function addWorkshop(input: unknown): Promise<WorkshopResult> {
   return run(addInput, input, async (v, admin) => {
     await mustHost(v.hostId);
@@ -194,7 +195,7 @@ export async function callOffWorkshop(input: unknown): Promise<WorkshopResult> {
 
 const recordingInput = z.object({ id: z.string().uuid(), recordingUrl: link });
 
-/** The recording, once it is over: it shows on the calendar of students whose plan has workshops. */
+/** The recording, once it is over. It is kept here: no student screen shows recordings yet. */
 export async function saveRecording(input: unknown): Promise<WorkshopResult> {
   return run(recordingInput, input, async (v, admin) => {
     const w = await find({ id: v.id });
@@ -206,6 +207,6 @@ export async function saveRecording(input: unknown): Promise<WorkshopResult> {
       `workshop:${w.id}`,
       `${v.recordingUrl ? "Recording added to" : "Recording taken off"} ${w.title}, ${dayWords(w.starts_at)}`
     );
-    return v.recordingUrl ? "Students can watch it now." : "Recording taken off.";
+    return v.recordingUrl ? "The recording is saved." : "Recording taken off.";
   });
 }

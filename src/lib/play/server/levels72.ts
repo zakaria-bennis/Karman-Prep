@@ -1,5 +1,5 @@
 /*
- * Server only. Each student's level on each of the 72 skills (student_skill72_levels, migration
+ * Server only. Each student's level on each of the skills (student_skill72_levels, migration
  * 20261122040000). A skill with a row reads it; a skill without one reads the old sub-skill levels
  * through the bridge (src/lib/portal/skill-bridge.ts), so nothing a student earned before is lost.
  * A table not there yet reads as no rows, and a failed write is logged, never thrown into a quiz.
@@ -21,14 +21,14 @@ import type { Level72 } from "../types";
 
 const db = () => createAdminClient() as unknown as SupabaseClient;
 
-/** The 72-skills that read a sub-skill (a few are shared by two). */
+/** The skills that read a sub-skill (a few are shared by two). */
 const SKILLS_OF = new Map<string, string[]>();
 for (const s of SKILLS72)
-  for (const sub of BRIDGE[s.name] ?? []) SKILLS_OF.set(sub, [...(SKILLS_OF.get(sub) ?? []), s.id]);
+  for (const sub of BRIDGE[s.id] ?? []) SKILLS_OF.set(sub, [...(SKILLS_OF.get(sub) ?? []), s.id]);
 
 export type Stored72 = Map<string, { level: Level72; sets: number; atRisk: boolean }>;
 
-/** Only the rows: the 72-skills this student has a level saved for. A failed read reads as none
+/** Only the rows: the Library skills this student has a level saved for. A failed read reads as none
  *  (for screens); anything that writes a level reads with readStored72Read. */
 export async function readStored72(clerkId: string): Promise<Stored72> {
   return (await readStored72Read(clerkId)) ?? new Map();
@@ -61,7 +61,7 @@ export async function readStored72Read(clerkId: string): Promise<Stored72 | null
   return out;
 }
 
-/** Every 72-skill's level by id, by the one rule every screen reads (src/lib/skills/level72.ts).
+/** Every Library skill's level by id, by the one rule every screen reads (src/lib/skills/level72.ts).
  *  `exceptRun`: the level before that run. A run finishing reads levels after its answers are saved,
  *  and the bridge would count them (data audit, 2026-12-04: a first Daily 10 took untouched skills
  *  from Not started to Understanding, one level from the bridge and one from the move). `ok`: both
@@ -117,7 +117,7 @@ export function threeInARow(
   return earned;
 }
 
-/** Saves levels (and, for a finished skill set, one more set) for some 72-skills. Throws when the
+/** Saves levels (and, for a finished skill set, one more set) for some Library skills. Throws when the
  *  write fails, so a run's finish is applied again later (finish-run.ts) and a Second chance is
  *  finished later (second-chance.ts), never half saved without a trace. */
 export async function saveLevels72(
@@ -143,5 +143,5 @@ export async function saveLevels72(
       (r) => r,
       (e: unknown) => ({ error: e })
     );
-  if (error) throw new Error("72-skill levels not saved");
+  if (error) throw new Error("Library skill levels not saved");
 }

@@ -425,6 +425,7 @@ export default function MysteryBox({
                 <button
                   type="button"
                   className={`${kit.go} ${styles.open}`}
+                  data-now
                   disabled={stage === "shaking"}
                   onClick={shake}
                 >

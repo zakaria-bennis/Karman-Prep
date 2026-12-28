@@ -37,6 +37,8 @@ vi.mock("next/navigation", () => {
   };
 });
 vi.mock("server-only", () => ({}));
+/* nothing slides here: a page is there as soon as it is asked for */
+vi.mock("@/lib/painting/useStill", () => ({ useStill: () => true }));
 vi.mock("@clerk/nextjs", () => ({
   useAuth: () => ({ isLoaded: true, isSignedIn: false, userId: null }),
   useUser: () => ({ isLoaded: true, isSignedIn: false, user: null }),
@@ -52,10 +54,25 @@ vi.mock(
 );
 vi.mock("@/components/portal/PortalFootage", () => ({ default: () => null }));
 vi.mock("./LibraryHero", () => ({
-  default: () => {
+  default: ({ onPick }: { onPick: (section: string, folders: boolean) => void }) => {
     count.hero++;
-    return <section aria-label="hero" />;
+    return (
+      <section aria-label="hero">
+        <button onClick={() => onPick("Math", true)}>Skills</button>
+        <button onClick={() => onPick("Math", false)}>Full library</button>
+      </section>
+    );
   },
+}));
+vi.mock("./LibrarySkills", () => ({
+  useCameBack: () => {},
+  LibrarySkills: ({ section, onSkill }: { section: string; onSkill: (s: object) => void }) => (
+    <section aria-label="skills">
+      <button onClick={() => onSkill({ name: "Percentages", level: 0, domain: section })}>
+        Percentages
+      </button>
+    </section>
+  ),
 }));
 vi.mock("./HomeworkChallenge", async (load) => ({
   ...(await load<object>()),
@@ -254,5 +271,77 @@ describe("Back in the student portal", () => {
     await back();
     expect(shown()).toBe("Central ideas");
     expect(count.hero).toBe(0);
+  });
+
+  describe("in the Library", () => {
+    const region = (name: string) => screen.queryByRole("region", { name });
+    const at = () => window.location.search.replace("?demo=0", "");
+    const open = async (address: string) => {
+      window.history.replaceState(null, "", `/dashboard/student?demo=0${address}`);
+      let ui!: ReturnType<typeof render>;
+      await act(async () => void (ui = render(<Portal data={null} />)));
+      return ui;
+    };
+    const click = async (name: string | RegExp) => {
+      await act(async () => void fireEvent.click(screen.getByRole("button", { name })));
+    };
+
+    it("Skills is a page of its own: Back returns to the opening, and a skill to its folders", async () => {
+      await open("&page=library");
+      await click("Skills");
+      expect(region("hero")).toBeNull();
+      expect(region("skills")).not.toBeNull();
+      expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Math skills");
+      expect(at()).toBe("&page=library&subject=math&view=skills");
+      const steps = window.history.length;
+      await click("Percentages");
+      expect(shown()).toBe("Percentages");
+      expect(window.history.length).toBe(steps + 1);
+      await back();
+      expect(shown()).toBeUndefined();
+      expect(region("skills")).not.toBeNull();
+      await back();
+      expect(region("hero")).not.toBeNull();
+      expect(at()).toBe("&page=library");
+    });
+
+    it("the page's own way back takes the same steps as the browser's, and adds none", async () => {
+      await open("&page=library");
+      await click("Skills");
+      await click("Percentages");
+      const most = window.history.length;
+      for (const [name, where] of [
+        ["Back to Skills", "skills"],
+        ["Back to Library", "hero"],
+      ]) {
+        const moved = new Promise((r) => window.addEventListener("popstate", r, { once: true }));
+        await click(name);
+        await act(async () => void (await moved));
+        expect(region(where)).not.toBeNull();
+      }
+      expect(at()).toBe("&page=library");
+      expect(window.history.length).toBe(most);
+    });
+
+    it("an address opens its page at once, and its way back is there", async () => {
+      const first = await open("&page=library&subject=math&view=skills");
+      expect(region("skills")).not.toBeNull();
+      await click("Back to Library");
+      expect(region("hero")).not.toBeNull();
+      expect(at()).toBe("&page=library");
+      first.unmount();
+      await open("&page=library&subject=math&domain=algebra");
+      expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Algebra");
+      await click("Back to Math");
+      expect(region("Domains")).not.toBeNull();
+      expect(at()).toBe("&page=library&subject=math");
+    });
+
+    it("Library in the menu goes back to the opening", async () => {
+      await open("&page=library&subject=math");
+      expect(region("hero")).toBeNull();
+      await click("Library");
+      expect(region("hero")).not.toBeNull();
+    });
   });
 });

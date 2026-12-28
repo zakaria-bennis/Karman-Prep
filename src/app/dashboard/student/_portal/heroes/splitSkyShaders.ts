@@ -1,28 +1,45 @@
-// The shaders of the split sky (splitSky.ts) that lie over its land (valleyLand.ts): the seam's light and the odd
-// shooting star, the vector lines and the stars.
+// The shaders of the split sky (splitSky.ts) that lie over its land (valleyLand.ts): the odd shooting star, the seam's
+// light, the vector lines and the stars.
 
-export const SEAM = /* glsl */ `
-  precision highp float;
+/* chosen: both go with the land as that opens like an iris */
+const IRIS = /* glsl */ `
   uniform float uS, uOpen;
   uniform vec2 uN, uHalf, uFocus;
-  uniform float uLine;   // the seam forms along its length
-  uniform vec4 uShoot;   // where it starts (xy), how far along it is (z), how bright (w)
   varying vec2 vP;
+  float here() {
+    float edge = uOpen * (length(uHalf) * 2.0 + 1.6) - 0.8;
+    return uOpen <= 0.0 ? 1.0 : smoothstep(edge - 1.6, edge, length(vP - uFocus));
+  }
+`;
 
+export const SHOOTING = /* glsl */ `
+  precision highp float;
+  uniform vec4 uShoot;   // where it starts (xy), how far along it is (z), how bright (w)
+  ${IRIS}
   void main() {
-    float d = dot(uN, vP) - uS;
-    float along = dot(vP, vec2(-uN.y, uN.x)) / length(uHalf);
-    float drawn = step(along, uLine * 2.4 - 1.2);
-    vec3 col = drawn * (vec3(1.0, 0.86, 0.62) * exp(-abs(d) * 22.0) * 0.8 + vec3(1.0, 0.93, 0.78) * exp(-abs(d) * 170.0) * 0.6);
     vec2 dir = normalize(vec2(-0.99, -0.13));                       // across the sky, barely falling
     vec2 pa = vP - (uShoot.xy + dir * uShoot.z * uHalf.x * 1.7);
     float hh = clamp(dot(pa, -dir) / 1.1, 0.0, 1.0);
     float streak = exp(-length(pa + dir * hh * 1.1) * 70.0) * (1.0 - hh);
-    col += step(0.0, d) * vec3(1.0, 0.96, 0.86) * streak * uShoot.w * sin(3.1416 * uShoot.z) * 2.2;
-    // chosen: it goes with the land as that opens like an iris
-    float edge = uOpen * (length(uHalf) * 2.0 + 1.6) - 0.8;
-    col *= uOpen <= 0.0 ? 1.0 : smoothstep(edge - 1.6, edge, length(vP - uFocus));
-    gl_FragColor = vec4(col, 0.0);                                  // light only: it adds to what is under it
+    vec3 col = step(uS, dot(uN, vP)) * vec3(1.0, 0.96, 0.86) * streak * uShoot.w * sin(3.1416 * uShoot.z) * 2.2;
+    gl_FragColor = vec4(col * here(), 0.0);                         // light only: it adds to what is under it
+  }
+`;
+
+/* The seam, drawn after everything else in the scene, so nothing of either country can cover any part of it (founder,
+   2026-12-27: "being cut off by the environment"). Its middle is a line of its own color and not only light: light
+   added to the bright evening sky or to a lit page is white on white, and the line seemed to stop there. */
+export const SEAM = /* glsl */ `
+  precision highp float;
+  uniform float uLine;   // how far it has come up: whole from the first moment, never drawn along its length
+  uniform float uPx;     // one point of the screen, in the stage's own units
+  ${IRIS}
+  void main() {
+    float d = abs(dot(uN, vP) - uS);
+    float core = smoothstep(2.2 * uPx, 1.0 * uPx, d);
+    vec3 glow = vec3(1.0, 0.86, 0.62) * exp(-d * 22.0) * 0.8;
+    float a = uLine * here();
+    gl_FragColor = vec4((glow * (1.0 - core) + vec3(1.0, 0.95, 0.8) * core) * a, core * a);
   }
 `;
 

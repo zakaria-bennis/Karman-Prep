@@ -6,11 +6,14 @@ import { SKILLS72 } from "@/lib/skills/ids72";
 import { LEVELS } from "../skills72";
 import { cardId, cardPicture, EARNED_BY, nextMetal } from "./card";
 
-it("has a picture for each of the 72 skills in each metal", () => {
-  const missing = SKILLS72.flatMap((s) =>
-    LEVELS.map((_, level) => cardPicture(cardId(s.name) ?? "none", level))
-  ).filter((file) => !existsSync(join(process.cwd(), "public", file)));
+it("has a picture for every skill in every metal, and the cards' back", () => {
+  const missing = [...SKILLS72.map((s) => s.id), null].flatMap((id) =>
+    LEVELS.map((_, level) => cardPicture(id, level)).filter(
+      (file) => !existsSync(join(process.cwd(), "public", file))
+    )
+  );
   expect(missing).toEqual([]);
+  for (const s of SKILLS72) expect(cardId(s.name)).toBe(s.id);
 });
 
 it("says what earns the next metal, as the level rule has it", () => {

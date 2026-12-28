@@ -1,27 +1,23 @@
 /*
- * Reads everything the student Calendar shows: booked 1:1s (`bookings`), cohort classes
- * (`sessions` of the student's cohorts), workshops and office hours (`live_events` and the
- * student's `live_event_rsvps`), recordings, and test due dates for the month grid.
+ * Reads a student's live sessions: booked 1:1s (`bookings`), cohort classes (`sessions` of the student's
+ * cohorts), and the workshops coming up (`live_events` and the student's `live_event_rsvps`).
  * A source that fails to load (a table not on this database yet) shows as empty.
  */
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
 import {
-  dayIn,
+  WORKSHOPS_SHOWN,
   insideChangeWindow,
-  mark,
-  minutesBetween,
   safeTimeZone,
   type BookedSession,
-  type LiveEvent,
-  type MarkKind,
-  type Recording,
+  type Workshop,
 } from "@/lib/student/calendar";
 import { accountRow } from "@/lib/student/account";
 import type { StudentContext } from "@/lib/student/context";
 import { taughtRows } from "@/lib/student/homework";
 import { canUse } from "@/lib/student/plan-gate";
+import { teacherOf } from "@/lib/workshops/teacher";
 
 export interface BookingTutor {
   clerkId: string;
@@ -32,10 +28,12 @@ export interface BookingTutor {
 
 export interface CalendarData {
   timeZone: string;
+  /** False when the account has no time zone yet, and `timeZone` is only the usual one: the screen then
+   *  goes by the student's own device. */
+  zoneKnown: boolean;
   booked: BookedSession[];
-  events: LiveEvent[];
-  recordings: Recording[];
-  marks: Map<string, Set<MarkKind>>;
+  /** The next ones, soonest first, at most five. */
+  workshops: Workshop[];
   /** The tutor a 1:1 student books with, when the plan has 1:1s. */
   tutor: BookingTutor | null;
 }
@@ -124,10 +122,11 @@ export async function loadCalendar(
     accountRow(ctx.clerkId).catch(() => null),
     taughtRows(ctx.clerkId),
   ]);
-  const timeZone = safeTimeZone((me as { time_zone?: string | null } | null)?.time_zone);
+  const kept = (me as { time_zone?: string | null } | null)?.time_zone;
+  const timeZone = safeTimeZone(kept);
   const cohortIds = taught.cohorts.map((m) => m.cohort_id as string);
 
-  const [bookings, classes, pastClasses, upcomingEvents, pastEvents] = await Promise.all([
+  const [bookings, classes, upcoming] = await Promise.all([
     db
       .from("bookings")
       .select(
@@ -148,30 +147,14 @@ export async function loadCalendar(
           .order("scheduled_start", { ascending: true })
           .limit(20)
       : Promise.resolve({ data: [] }),
-    cohortIds.length
-      ? db
-          .from("sessions")
-          .select("id, scheduled_start, scheduled_end, zoom_recording_url")
-          .in("cohort_id", cohortIds)
-          .lt("scheduled_start", nowIso)
-          .not("zoom_recording_url", "is", null)
-          .order("scheduled_start", { ascending: false })
-          .limit(6)
-      : Promise.resolve({ data: [] }),
     loose
       .from("live_events")
-      .select("id, kind, title, host_user_id, starts_at, ends_at, join_url, capacity")
+      .select("id, title, host_user_id, starts_at, ends_at, join_url")
+      .eq("kind", "workshop")
       .is("cancelled_at", null)
       .gte("ends_at", nowIso)
       .order("starts_at", { ascending: true })
-      .limit(8),
-    loose
-      .from("live_events")
-      .select("id, title, starts_at, ends_at, recording_url")
-      .lt("starts_at", nowIso)
-      .not("recording_url", "is", null)
-      .order("starts_at", { ascending: false })
-      .limit(6),
+      .limit(WORKSHOPS_SHOWN),
   ]);
 
   type BookingRow = {
@@ -190,46 +173,38 @@ export async function loadCalendar(
     scheduled_end: string;
     zoom_join_url: string | null;
   };
-  type EventRow = {
+  type WorkshopRow = {
     id: string;
-    kind: "workshop" | "office_hours";
     title: string;
     host_user_id: string | null;
     starts_at: string;
     ends_at: string;
     join_url: string | null;
-    capacity: number | null;
   };
   const bookingRows = (bookings.data ?? []) as BookingRow[];
   const classRows = (classes.data ?? []) as ClassRow[];
-  const eventRows = upcomingEvents.error ? [] : ((upcomingEvents.data ?? []) as EventRow[]);
-  if (upcomingEvents.error) console.warn("[student calendar] live events unavailable");
+  const workshopRows = upcoming.error ? [] : ((upcoming.data ?? []) as WorkshopRow[]);
+  if (upcoming.error) console.warn("[student calendar] workshops unavailable");
 
-  // Who teaches and hosts, the spots this student saved, and which capped events are already full.
-  const eventIds = eventRows.map((e) => e.id);
-  const capped = eventRows.filter((e) => e.capacity !== null).map((e) => e.id);
-  const [names, mine, cappedRsvps] = await Promise.all([
+  // Who teaches, and the spots this student saved.
+  const [names, mine] = await Promise.all([
     namesById(db, [
       ...bookingRows.map((b) => b.tutor_id),
       ...classRows.map((c) => c.tutor_id),
-      ...eventRows.map((e) => e.host_user_id),
+      ...workshopRows.map((w) => w.host_user_id),
     ]),
-    eventIds.length
+    workshopRows.length
       ? loose
           .from("live_event_rsvps")
           .select("event_id")
           .eq("user_id", ctx.userId)
-          .in("event_id", eventIds)
-      : Promise.resolve({ data: [] }),
-    capped.length
-      ? loose.from("live_event_rsvps").select("event_id").in("event_id", capped)
+          .in(
+            "event_id",
+            workshopRows.map((w) => w.id)
+          )
       : Promise.resolve({ data: [] }),
   ]);
   const saved = new Set(((mine.data ?? []) as { event_id: string }[]).map((r) => r.event_id));
-  const taken = new Map<string, number>();
-  for (const r of (cappedRsvps.data ?? []) as { event_id: string }[]) {
-    taken.set(r.event_id, (taken.get(r.event_id) ?? 0) + 1);
-  }
 
   const booked: BookedSession[] = [
     ...bookingRows.map((b) => {
@@ -266,59 +241,21 @@ export async function loadCalendar(
     })),
   ].sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
 
-  const events: LiveEvent[] = eventRows.map((e) => ({
-    id: e.id,
-    kind: e.kind,
-    title: e.title,
-    start: e.starts_at,
-    end: e.ends_at,
-    hostName: firstName(names.get(e.host_user_id ?? "")),
-    joinUrl: e.join_url,
-    saved: saved.has(e.id),
-    full: e.capacity !== null && (taken.get(e.id) ?? 0) >= e.capacity && !saved.has(e.id),
+  const workshops: Workshop[] = workshopRows.map((w) => ({
+    id: w.id,
+    title: w.title,
+    start: w.starts_at,
+    end: w.ends_at,
+    teacher: teacherOf(names.get(w.host_user_id ?? "")),
+    joinUrl: w.join_url,
+    saved: saved.has(w.id),
   }));
 
-  type PastClass = {
-    id: string;
-    scheduled_start: string;
-    scheduled_end: string;
-    zoom_recording_url: string;
+  return {
+    timeZone,
+    zoneKnown: !!kept && timeZone === kept,
+    booked,
+    workshops,
+    tutor: await tutorRead,
   };
-  type PastEvent = {
-    id: string;
-    title: string;
-    starts_at: string;
-    ends_at: string;
-    recording_url: string;
-  };
-  const recordings: Recording[] = [
-    ...((pastClasses.data ?? []) as PastClass[]).map((s) => ({
-      id: s.id,
-      title: "Live class",
-      start: s.scheduled_start,
-      minutes: minutesBetween(s.scheduled_start, s.scheduled_end),
-      url: s.zoom_recording_url,
-    })),
-    ...(pastEvents.error ? [] : ((pastEvents.data ?? []) as PastEvent[])).map((e) => ({
-      id: e.id,
-      title: e.title,
-      start: e.starts_at,
-      minutes: minutesBetween(e.starts_at, e.ends_at),
-      url: e.recording_url,
-    })),
-  ]
-    .sort((a, b) => Date.parse(b.start) - Date.parse(a.start))
-    .slice(0, 5);
-
-  const marks = new Map<string, Set<MarkKind>>();
-  for (const s of booked) mark(marks, dayIn(s.start, timeZone), "session");
-  for (const e of events) mark(marks, dayIn(e.start, timeZone), "event");
-  for (const t of taught.trials)
-    if (t.kind === "full_length" && t.completed_at === null)
-      mark(marks, t.scheduled_for as string, "test");
-  for (const t of taught.tutorWork)
-    if (t.kind === "full_length_test" && t.status === "assigned")
-      mark(marks, t.due_on as string, "test");
-
-  return { timeZone, booked, events, recordings, marks, tutor: await tutorRead };
 }

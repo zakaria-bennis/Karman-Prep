@@ -1,6 +1,7 @@
-// What the student portal's loader answers, whole, as one JSON file per student: run.sh writes them with
-// the old code and with the new, and compares. Two kinds of student: the made-up ones of a local database
-// (read only: any write is stopped here and listed in the file), and memory-student.ts's.
+// What the student portal's loader answers, whole, as one JSON file per student, and beside it (.did.json)
+// what it wrote and which errors it logged: run.sh makes them with the old code and with the new, and
+// compares. Two kinds of student: the made-up ones of a local database (read only: any write is stopped
+// here), and memory-student.ts's, two of them taught (memory-student-taught.ts).
 //   PORTAL_SAME_OUT  the folder the files go in
 //   PORTAL_SAME_NOW  the moment both loads are drawn at, in ms
 //   PORTAL_SAME_WHO  the local database's students, by clerk id, comma separated (none: memory only)
@@ -8,6 +9,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 import { beforeAll, expect, it, vi } from "vitest";
 import { memoryStudent } from "@/test/memory-student";
+import { taughtStudent } from "@/test/memory-student-taught";
 import { memorySupabase } from "@/test/memory-supabase";
 
 const out = process.env.PORTAL_SAME_OUT!;
@@ -65,7 +67,17 @@ const kept = Object.values(
 );
 const forgetKept = () => Promise.all(kept.map(async (load) => (await load()).forgetKept()));
 
-type Stats = { calls: number; asked: string[]; writes: string[] };
+/** `reset`: forgets what was asked and written so far. */
+type Stats = { calls: number; asked: string[]; writes: string[]; reset: () => void };
+const statsOf = (): Stats => {
+  const stats: Stats = {
+    calls: 0,
+    asked: [],
+    writes: [],
+    reset: () => Object.assign(stats, { calls: 0, asked: [], writes: [] }),
+  };
+  return stats;
+};
 async function dump(name: string, clerkId: string, own: boolean, stats: Stats) {
   state.clerkId = clerkId;
   const said: string[] = [];
@@ -75,9 +87,7 @@ async function dump(name: string, clerkId: string, own: boolean, stats: Stats) {
   for (const later of [false, true]) {
     for (const forget of state.forget) forget();
     await forgetKept();
-    stats.calls = 0;
-    stats.asked = [];
-    stats.writes = [];
+    stats.reset();
     said.length = 0;
     const early = startPortalReads(clerkId, now, own);
     const ctx = await studentContextFor(clerkId, !own, early.onAccount);
@@ -97,8 +107,13 @@ async function dump(name: string, clerkId: string, own: boolean, stats: Stats) {
       JSON.stringify(plain({ ctx, data: whole }), null, 1)
     );
     writeFileSync(
+      `${out}/${name}${later ? ".later" : ""}.did.json`,
+      JSON.stringify({ writes: [...stats.writes].sort(), said: said.sort() }, null, 1)
+    );
+    // how it was asked may well differ: for a reader, not compared
+    writeFileSync(
       `${out}/${name}${later ? ".later" : ""}.notes`,
-      JSON.stringify({ calls, asked, writes: stats.writes.sort(), said }, null, 1)
+      JSON.stringify({ calls, asked }, null, 1)
     );
   }
   error.mockRestore();
@@ -112,7 +127,7 @@ beforeAll(() => {
 it.each(who)("the local database's %s", async (clerkId) => {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
   if (!/^http:\/\/127\.0\.0\.1:/.test(url)) throw new Error("only a database on this computer");
-  const stats: Stats = { calls: 0, asked: [], writes: [] };
+  const stats = statsOf();
   state.client = createClient(url, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
     auth: { autoRefreshToken: false, persistSession: false },
     global: {
@@ -148,11 +163,28 @@ const SHAPES = PLANS.flatMap((plan) =>
     { tag: "new", days: 0 },
   ].map(({ tag, ...rest }) => ({ name: `memory-${plan}-${tag}`, plan, ...rest }))
 );
-it.each(SHAPES)("$name", async ({ name, ...shape }) => {
+/** One made-up student, as they see it themselves and as an admin or a parent does. */
+async function inMemory(name: string, tables: () => ReturnType<typeof memoryStudent>) {
   for (const own of [true, false]) {
-    const db = memorySupabase(memoryStudent({ nowMs: now, ...shape }), { latencyMs: 1, slots: 6 });
+    const db = memorySupabase(tables(), { latencyMs: 1, slots: 6 });
     state.client = db.client;
-    const stats: Stats = { calls: 0, asked: [], writes: [] };
-    await dump(own ? name : `${name}.viewed`, "user_invented_busy", own, stats);
+    await dump(own ? name : `${name}.viewed`, "user_invented_busy", own, {
+      get calls() {
+        return db.stats.requests;
+      },
+      get asked() {
+        return db.stats.trace.map((t) => t.table);
+      },
+      get writes() {
+        return db.stats.writes.map((w) => `${w.to} ${JSON.stringify(plain(w.what))}`);
+      },
+      reset: db.reset,
+    });
   }
-});
+}
+it.each(SHAPES)("$name", ({ name, ...shape }) =>
+  inMemory(name, () => memoryStudent({ nowMs: now, ...shape }))
+);
+it.each(["cohort", "school"] as const)("taught, %s", (by) =>
+  inMemory(`memory-taught-${by}`, () => taughtStudent(by, now))
+);

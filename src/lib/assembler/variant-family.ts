@@ -61,7 +61,7 @@ export function variantGroup(item: { id: string; family: string }): string {
 }
 
 /** The question a variant's place is judged by: its real question for a variant (its sub-skill and
- *  72-skill are the real one's, so the family is never split across scopes), else itself. */
+ *  Library skill are the real one's, so the family is never split across scopes), else itself. */
 export function sourceOf(item: { id: string; family: string }): string {
   return item.family.startsWith(VARIANT_PREFIX)
     ? item.family.slice(VARIANT_PREFIX.length)

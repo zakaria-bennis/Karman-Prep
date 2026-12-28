@@ -115,7 +115,7 @@
   border-radius: 50%;
   background: color-mix(in srgb, var(--tone) 16%, var(--lens));
   box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tone) 55%, transparent);
-  color: var(--tone);
+  color: var(--word);
 }
 
 /* stacked, the second text is below the first, so the arrows turn to point down */
@@ -124,7 +124,7 @@
 }
 
 .relWord {
-  color: var(--tone);
+  color: var(--word);
   font-size: 12px;
   font-weight: 700;
 }
@@ -217,7 +217,7 @@
   box-shadow:
     inset 0 0 0 1.5px color-mix(in srgb, var(--tone) 62%, transparent),
     0 3px 8px -5px rgb(24 28 58 / 0.45);
-  color: var(--tone);
+  color: var(--word);
   font-size: 13px;
   font-weight: 750;
   letter-spacing: 0.005em;
@@ -275,7 +275,7 @@
 }
 
 .after b {
-  color: var(--tone);
+  color: var(--word);
 }
 
 /* ---- a sentence in blocks, with its joints and an arc between two blocks ---- */
@@ -322,7 +322,7 @@
 
 .role {
   justify-self: center;
-  color: var(--tone);
+  color: var(--word);
   font-size: 11px;
   font-weight: 700;
   line-height: 1.2;
@@ -344,7 +344,7 @@
   border: 1.5px solid color-mix(in srgb, var(--tone) 55%, transparent);
   border-radius: 7px;
   background: color-mix(in srgb, var(--tone) 16%, transparent);
-  color: var(--tone);
+  color: var(--word);
   font-weight: 800;
 }
 
@@ -389,7 +389,7 @@
 }
 
 .linkLabel {
-  fill: var(--tone);
+  fill: var(--word);
   font-size: 12px;
   font-weight: 700;
 }

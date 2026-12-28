@@ -45,6 +45,9 @@ export interface StudentContext {
   /** In a cohort, so Messages has a group chat to open. */
   hasChat: boolean;
   showCalendar: boolean;
+  /** Who teaches them, or what was set for them, could not be read: `hasTutor` and the rest above may be
+   *  wrong, so nothing is decided or saved from their being false. */
+  taughtUnread?: boolean;
 }
 
 /** The student's account id and plan: known before the rest of the context (teachers, open
@@ -140,5 +143,6 @@ export async function studentContextFor(
     inSchool,
     hasChat: inCohort,
     showCalendar: showsCalendar(plan),
+    ...(taught.failed ? { taughtUnread: true } : {}),
   };
 }

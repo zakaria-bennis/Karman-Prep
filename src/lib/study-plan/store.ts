@@ -20,7 +20,7 @@ import {
 } from "./engine";
 import { readStudyChoice } from "@/lib/portal/study-choice";
 import { nextExam } from "@/lib/exams/placement";
-import { skill72 } from "@/lib/skills/ids72";
+import { currentSkillId, skill72 } from "@/lib/skills/ids72";
 import { notesOf, type NoteRow } from "@/lib/student-memory/store";
 import type { PlanAnswers } from "./answers";
 import {
@@ -49,6 +49,8 @@ export type PlanRunRow = {
   tested: { id: string; right: number; total: number }[] | null;
 };
 
+const idOf = (id: string | null) => (id ? currentSkillId(id) : null);
+
 /** The runs finished since `since`, newest first. */
 const planRuns = (rows: readonly PlanRunRow[], since: string): PlanRun[] =>
   rows
@@ -61,18 +63,18 @@ const planRuns = (rows: readonly PlanRunRow[], since: string): PlanRun[] =>
     .map((r) => ({
       day: dayKey(r.completed_at),
       mode: r.mode,
-      skillId: r.skill ?? r.scope_skill,
+      skillId: idOf(r.skill ?? r.scope_skill),
       ...(r.trial && (r.skills ?? r.scope_skill)
         ? {
             trial: {
-              skills: r.skills ?? [r.scope_skill!],
+              skills: (r.skills ?? [r.scope_skill!]).map(currentSkillId),
               multiplier: r.trial.multiplier,
               held: r.trial.held,
             },
           }
         : {}),
       rose: !!r.moved && r.moved.to > r.moved.from,
-      tested: r.tested ?? [],
+      tested: (r.tested ?? []).map((t) => ({ ...t, id: currentSkillId(t.id) })),
     }));
 
 /** When the plan's look back begins. */
@@ -102,7 +104,7 @@ export async function loadStudyPlan(
     own: boolean;
     free: boolean;
     satDate: string | null;
-    /** The 72 skills' levels by name (PortalData.skills). */
+    /** The skills' levels by name (PortalData.skills). */
     levels: Readonly<Record<string, number>>;
     /** Every score there is, the level check's too, and the full-length exams finished. */
     scores: readonly PlanScore[];
@@ -127,7 +129,16 @@ export async function loadStudyPlan(
       .filter((d) => d.day <= today)
       .slice(0, 600)
       // the plan's first version gave Endless mode as a task; it is an extra now
-      .map((d) => ({ ...d, tasks: d.tasks.filter((t) => (t.type as string) !== "endless") }))
+      .map((d) => ({
+        ...d,
+        tasks: d.tasks
+          .filter((t) => (t.type as string) !== "endless")
+          .map((t) => ({
+            ...t,
+            skillId: currentSkillId(t.skillId),
+            ...(t.skills ? { skills: t.skills.map(currentSkillId) } : {}),
+          })),
+      }))
       .reverse();
     const stored = all.filter((d) => d.day >= since);
     const choice = readStudyChoice(input.prefs);

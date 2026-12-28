@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { readFileSync } from "node:fs";
 import { act } from "react";
 import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
@@ -88,6 +89,81 @@ it("presses again while a part of the page is still waiting for its own code", (
   waiting = false;
   vi.advanceTimersByTime(1000);
   expect(pressed.mock.calls).toEqual([["heard"]]);
+});
+
+/** A page whose own part still waits for its code, with a tap on Start being made again and again. */
+const retrying = () => {
+  const main = arrive();
+  button("Start").click();
+  const part = { waiting: true };
+  main.addEventListener("click", (e) => part.waiting && e.stopPropagation(), true);
+  button("Start").addEventListener("click", () => pressed("start"));
+  // a hand's own event cannot be made here (`isTrusted` is the browser's to set), so what listens is kept
+  const heard = new Map<string, EventListener>();
+  const add = vi.spyOn(window, "addEventListener");
+  window.__kpTaps!.live();
+  for (const [type, listener] of add.mock.calls) heard.set(type, listener as EventListener);
+  add.mockRestore();
+  vi.advanceTimersByTime(300);
+  return { part, byHand: (type: string) => heard.get(type)!({ type, isTrusted: true } as Event) };
+};
+
+it.each(["pointerdown", "click", "keydown"])(
+  "lets the tap go when the student does something else first (%s)",
+  (type) => {
+    const { part, byHand } = retrying();
+    byHand(type);
+    part.waiting = false;
+    vi.advanceTimersByTime(WAIT_MS);
+    expect(pressed).not.toHaveBeenCalled();
+  }
+);
+
+it("is not put off by its own presses, or a script's", () => {
+  const { part } = retrying();
+  window.dispatchEvent(new Event("pointerdown"));
+  part.waiting = false;
+  vi.advanceTimersByTime(200);
+  expect(pressed.mock.calls).toEqual([["start"]]);
+});
+
+it("never presses, later and by itself, a button that acts at once", () => {
+  const main = arrive();
+  button("Skills").setAttribute("data-now", "");
+  button("Start").click();
+  const heard = vi.fn();
+  main.addEventListener("click", heard);
+  button("Skills").click();
+  // the tap goes its usual way, and the one kept before it is not the last one any more
+  expect(heard).toHaveBeenCalledTimes(1);
+  expect(button("Skills")).not.toHaveAttribute("aria-busy");
+  expect(button("Start")).not.toHaveAttribute("aria-busy");
+  window.__kpTaps!.live();
+  vi.advanceTimersByTime(1000);
+  expect(heard).toHaveBeenCalledTimes(1);
+});
+
+// The buttons that act at once and are in the page as the server sends it, by what each does.
+it.each([
+  ["tutor/_portal/Pay.tsx", "payOut()", "pays the tutor out"],
+  ["tutor/_portal/Today.tsx", "onClick={onDo}", "assigns homework"],
+  ["tutor/_portal/HomeworkList.tsx", "actionCancelHomework(", "takes homework back"],
+  ["school/_portal/Nudge.tsx", "nudgeStudents(", "messages students"],
+  ["dashboard/parent/_portal/Account.tsx", "cancelStudentInviteAction(", "ends an invite"],
+  ["dashboard/parent/_portal/Account.tsx", "void send()", "makes an invite"],
+  ["dashboard/student/_portal/Rewards.tsx", "buy(pass)", "spends coins"],
+  ["dashboard/student/_portal/RewardsGlass.tsx", "press(t.id)", "spends coins"],
+  ["dashboard/student/_portal/RewardsBox.tsx", "onClick={shake}", "spends coins"],
+  ["dashboard/student/_portal/billing/OwnBilling.tsx", "void keep()", "starts a plan again"],
+])("%s: the button that calls %s is marked, since it %s", (file, call) => {
+  const code = readFileSync(`src/app/${file}`, "utf8");
+  const at = code.lastIndexOf(call);
+  expect(at).toBeGreaterThan(0);
+  expect(code.slice(code.lastIndexOf("<button", at), at)).toContain("data-now");
+});
+
+it("admin keeps no taps: most of its buttons approve, send or refund at once", () => {
+  expect(readFileSync("src/app/admin/_portal/AdminPortal.tsx", "utf8")).not.toContain("<EarlyTaps");
 });
 
 it("stays small, for it travels with every portal page", () => {

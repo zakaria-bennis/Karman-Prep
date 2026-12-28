@@ -313,7 +313,7 @@ export default function Rewards({
           student sees what they hold as they choose what to buy. Scrolled, it is smaller and has
           no glass, so it covers less of what they are reading (founder, 2026-12-18) */}
       <p className={styles.purse} data-scrolled={scrolled || undefined} aria-label="Coins held">
-        <Coin size={rail === true ? 28 : 24} />
+        <Coin size={22} />
         <b>{count(coins)}</b>
       </p>
       {rail !== true && (
@@ -466,6 +466,7 @@ export default function Rewards({
                         <button
                           type="button"
                           className={styles.price}
+                          data-now
                           disabled={(mine > 0 && !!pass.next) || coins < pass.price}
                           aria-label={`Buy ${pass.name} for ${pass.price} coins`}
                           onClick={() => buy(pass)}

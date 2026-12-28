@@ -69,13 +69,13 @@ import { upcomingSatDates } from "@/lib/dates/upcoming-sat-dates";
 
 const NAMES = SECTIONS.flatMap((s) => SKILLS[s].flatMap((d) => d.skills.map((k) => k.name)));
 
-/** Each of the 72 by its name, to its id (saved levels are kept by id). */
+/** Each skill by its name, to its id (saved levels are kept by id). */
 const ID_OF = new Map(SKILLS72.map((s) => [s.name, s.id]));
 
 /** Platinum skills on a past day, from the answers up to then (no saved level says when it was
  *  reached); today's count is read from the levels shown (`proficientNow`). */
 const proficientOf = (levels: ReadonlyMap<string, SkillLevel>) =>
-  NAMES.filter((name) => bridgedLevel(name, levels) === TOP_LEVEL).length;
+  SKILLS72.filter((s) => bridgedLevel(s.id, levels) === TOP_LEVEL).length;
 
 /** The runs whose saved result holds a predicted score. */
 const SCORED_KINDS = ["full-test", "diagnostic"];
@@ -261,7 +261,7 @@ export function startPortalReads(
       "run answers"
     ),
     stored: quiet(loadStoredLevels(clerkId, nowMs)),
-    // the 72 skills' levels the skill set and Daily 10 rules saved (src/lib/play/mastery.ts)
+    // the skills' levels the skill set and Daily 10 rules saved (src/lib/play/mastery.ts)
     saved72: quiet(readStored72(clerkId)),
     daily: dailyDays(rows),
     runs: listed(rows.runs.then(finishedRuns), "quizzes"),
@@ -427,7 +427,7 @@ export async function loadPortalData(
     early.examAnswers,
     early.reach,
   ]);
-  // the questions this student can reach behind each of the 72, from the bank's real tags: never a
+  // the questions this student can reach behind each of the skills, from the bank's real tags: never a
   // generated one the gate refuses, and on a core plan only the fixed set at levels 1 to 6
   const practiceSet = usesPracticeSet(ctx.plan);
   const tagged = reach
@@ -451,7 +451,7 @@ export async function loadPortalData(
         tried: tried72(ID_OF.get(name) ?? "", saved72, levels),
         atRisk: atRisk72(ID_OF.get(name) ?? "", saved72),
         questions: libraryQuestionCount(tagged, name, () =>
-          bridgedQuestions(name, subSkillQuestionCount)
+          bridgedQuestions(ID_OF.get(name) ?? "", subSkillQuestionCount)
         ),
       },
     ])
@@ -545,7 +545,8 @@ export async function loadPortalData(
       // a Practice-menu student with a teacher or tutor (school seat, tutor code) has homework too
       plan === "practice" &&
       !ctx.hasTutor &&
-      (ownSessions.length === 0 || hasStudyPlan(ctx.plan.id))
+      (ownSessions.length === 0 || hasStudyPlan(ctx.plan.id)) &&
+      (byAccount.planAnswers || !ctx.taughtUnread)
         ? // a school seat or a tutor's code has no study plan
           byAccount.planAnswers
           ? loadStudyPlan(
@@ -553,7 +554,8 @@ export async function loadPortalData(
               {
                 userId: ctx.userId,
                 clerkId: ctx.clerkId,
-                own: early.own,
+                // a teacher may have set their work: then no plan of ours is built and kept
+                own: early.own && !ctx.taughtUnread,
                 free: ctx.plan.id === "free",
                 satDate: ctx.testDate ? ctx.testDate.slice(0, 10) : null,
                 levels: Object.fromEntries(NAMES.map((n) => [n, skills[n].level])),
@@ -568,7 +570,7 @@ export async function loadPortalData(
                 answers: byAccount.planAnswers,
               },
               nowMs
-            )
+            ).then((made) => (ctx.taughtUnread ? { ...made, failed: true } : made))
           : null
         : (taughtWork ?? homeworkReads(db, ctx, nowMs)).then((reads) =>
             homeworkOf(reads, calendar, done, student.days, nowMs)
@@ -589,17 +591,18 @@ export async function loadPortalData(
   const later: Promise<SittingsRead> | undefined =
     want !== "later"
       ? undefined
-      : early.sittings().then(
-          (draw) => ({ sittings: draw(dayOf), failed: draw.failed }),
-          (e: unknown) => {
+      : early
+          .sittings()
+          .then((draw) => ({ sittings: draw(dayOf), failed: draw.failed }))
+          // drawing them can fail as well as reading them
+          .catch((e: unknown) => {
             console.error("[portal] the sittings could not be read:", e);
             return { sittings: [], failed: true };
-          }
-        );
+          });
   const working = NAMES.filter((n) => skills[n].tried && skills[n].level <= 2);
-  const workshops = (calendar?.events ?? [])
-    // workshops, and the office hours those plans may drop in on
-    .map((e) => workshopOf(e, working, calendar?.timeZone ?? "America/Chicago"));
+  const workshops = (calendar?.workshops ?? []).map((w) =>
+    workshopOf(w, working, calendar?.zoneKnown ? calendar.timeZone : null)
+  );
 
   return {
     viewer: ctx.clerkId,
@@ -614,12 +617,14 @@ export async function loadPortalData(
     prefs: settings?.prefs ?? {},
     welcomed: Boolean(settings?.welcomed_at),
     // waiting for a class (a Cohort student the founder has not placed) or for a tutor
-    placementPending: placementPending({
-      planId: ctx.plan.id,
-      fromTester: ctx.planFromTester,
-      placementFailureAt: ctx.placementFailureAt,
-      hasTutor: ctx.hasTutor,
-    }),
+    placementPending:
+      !ctx.taughtUnread &&
+      placementPending({
+        planId: ctx.plan.id,
+        fromTester: ctx.planFromTester,
+        placementFailureAt: ctx.placementFailureAt,
+        hasTutor: ctx.hasTutor,
+      }),
     firstName: ctx.firstName,
     name: [ctx.firstName, ctx.lastName].filter(Boolean).join(" ") || ctx.firstName || "",
     today: { ...done, kept: kept && kept.includes(today) },

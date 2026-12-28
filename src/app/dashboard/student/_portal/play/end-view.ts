@@ -8,7 +8,7 @@
 import type { Level72 } from "@/lib/play/types";
 
 export type Activity =
-  | "set" // a skill set: 8 questions on one of the 72 skills
+  | "set" // a skill set: 8 questions on one of the skills
   | "daily" // the Daily 10
   | "endless" // endless mode: three hearts, as long as it lasts
   | "trial" // a time trial (skill, domain or section)

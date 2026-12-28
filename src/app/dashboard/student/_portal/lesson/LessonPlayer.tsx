@@ -154,7 +154,7 @@ function Card({
           </>
         )}
       </motion.div>
-      <footer className={s.foot}>
+      <footer className={s.foot} data-bare={(step.do === "try" && !open) || undefined}>
         <p className={s.said} data-tone={said?.tone} role="status">
           <AnimatePresence mode="popLayout" initial={false}>
             {said && (

@@ -108,7 +108,13 @@ export default function Pay({ onGo }: { onGo: Go }) {
               Set up payouts
             </button>
           ) : readOnly ? null : ready > 0 ? (
-            <button type="button" className={kit.go} disabled={busy} onClick={() => void payOut()}>
+            <button
+              type="button"
+              className={kit.go}
+              data-now
+              disabled={busy}
+              onClick={() => void payOut()}
+            >
               {busy ? "Paying out" : "Pay out"}
             </button>
           ) : owed[0]?.bookingId ? (

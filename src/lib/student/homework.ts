@@ -26,6 +26,7 @@ import { SEAT_COLUMNS, listSchoolHomeworkForStudent, type SeatRow } from "@/lib/
 import { PIECE_QUESTIONS } from "@/lib/school/piece";
 import { createAdminClient } from "@/lib/supabase/server";
 import { readAll } from "@/lib/db/read-all";
+import { twice } from "@/lib/db/twice";
 import { assignedSetHref, practiceHref } from "./course";
 import { finishedSets } from "@/lib/tutor-portal/finished-sets";
 import { finishedAt, isSkill72Target, skill72Href } from "@/lib/tutor-portal/homework-done";
@@ -69,9 +70,9 @@ function missingTable(error: { code?: string; message?: string } | null): boolea
   );
 }
 
-async function rows(
-  query: PromiseLike<{ data: unknown; error: { code?: string; message?: string } | null }>
-): Promise<Row[]> {
+type Read = PromiseLike<{ data: unknown; error: { code?: string; message?: string } | null }>;
+
+async function rows(query: Read): Promise<Row[]> {
   const { data, error } = await query;
   if (error) {
     if (!missingTable(error)) console.error("[homework] read failed:", error.code ?? error.message);
@@ -79,6 +80,15 @@ async function rows(
   }
   return (data ?? []) as Row[];
 }
+
+/** Rows that say who teaches a student or what was set for them: tried twice, and thrown when they cannot
+ *  be read, for no rows would say that nobody does. A table that is not there yet has none. */
+const sure = (query: () => Read): Promise<Row[]> =>
+  twice(async () => {
+    const { data, error } = await query();
+    if (error && !missingTable(error)) throw new Error(error.message ?? error.code);
+    return (data ?? []) as Row[];
+  });
 
 const skillLabel = (id: string | null) => CATALOG_SKILLS.find((s) => s.id === id)?.label ?? null;
 
@@ -111,6 +121,8 @@ export interface StudentHomework {
   items: StudentHomeworkItem[];
   /** Typical active seconds per question for this student. */
   paceSeconds: number;
+  /** What was set for them could not all be read: some of it may be missing here. */
+  failed: boolean;
 }
 
 /** Who teaches a student and what was set for them. */
@@ -122,16 +134,26 @@ export interface TaughtRows {
   tutorWork: readonly Row[];
   catalogWork: readonly Row[];
   trials: readonly Row[];
+  /** Some of it could not be read, on two tries: a student with nothing here may still be taught. */
+  failed: boolean;
 }
 
 const TAUGHT = `cohort_members(cohort_id), tutor_assignments!tutor_assignments_student_user_id_fkey(id), school_seats!school_seats_student_user_id_fkey(${SEAT_COLUMNS}), tutor_homework!tutor_homework_student_user_id_fkey(id, assigned_by_user_id, kind, target_id, title, note, due_on, status, completed_at, created_at)`;
 
 /** Those rows, found by the Clerk id, so a page load reads them beside the account and not after it, and
- *  once (speed round, 2026-12-27: they were eight reads in two waits). What cannot be read is none. */
+ *  once (speed round, 2026-12-27: they were eight reads in two waits). What cannot be read is none, and
+ *  said so (`failed`). */
 export const taughtRows = cache(async (clerkId: string): Promise<TaughtRows> => {
   const client = db();
+  let failed = false;
+  const orNone = (query: () => Read) =>
+    sure(query).catch((error: unknown) => {
+      failed = true;
+      console.error("[homework] read failed:", error instanceof Error ? error.message : error);
+      return [] as Row[];
+    });
   const [people, catalogWork, trials] = await Promise.all([
-    rows(
+    orNone(() =>
       client
         .from("users")
         .select(TAUGHT)
@@ -143,7 +165,7 @@ export const taughtRows = cache(async (clerkId: string): Promise<TaughtRows> => 
         .limit(300, { referencedTable: "tutor_homework" })
         .limit(1)
     ),
-    rows(
+    orNone(() =>
       client
         .from("catalog_assignments")
         .select("id, educator_clerk_id, catalog_skill_id, title, due_at, created_at")
@@ -151,7 +173,7 @@ export const taughtRows = cache(async (clerkId: string): Promise<TaughtRows> => 
         .eq("status", "active")
         .limit(300)
     ),
-    rows(
+    orNone(() =>
       client
         .from("student_assignments")
         .select("id, kind, section, title, scheduled_for, unlocked_at, completed_at, created_by")
@@ -167,6 +189,7 @@ export const taughtRows = cache(async (clerkId: string): Promise<TaughtRows> => 
     tutorWork: held("tutor_homework"),
     catalogWork,
     trials,
+    failed,
   };
 });
 
@@ -195,6 +218,7 @@ export async function loadStudentHomework(
 
   const taught = await (options.taught ?? taughtRows(ids.clerkId));
   const { tutorWork: tutorRows, catalogWork: catalogRows, trials: trialRows } = taught;
+  let failed = taught.failed;
   // a school student's teacher assignments; a school read failure never hides the rest
   const schoolRead = listSchoolHomeworkForStudent(ids, client, taught.seats).catch(
     (error: unknown) => {
@@ -202,6 +226,7 @@ export async function loadStudentHomework(
         "[homework] school read failed:",
         error instanceof Error ? error.message : error
       );
+      failed = true;
       return [];
     }
   );
@@ -211,7 +236,7 @@ export async function loadStudentHomework(
   const trialIds = trialRows.map((r) => r.id as string);
   const [cohortRows, itemRows, runRows, sessionRows, everyoneRows] = await Promise.all([
     once("cohort_homework", cohortIds, () =>
-      rows(
+      sure(() =>
         client
           .from("cohort_homework")
           .select("id, title, body, due_at, created_by_user_id")
@@ -221,7 +246,11 @@ export async function loadStudentHomework(
           )
           .limit(100)
       )
-    ),
+    ).catch((error: unknown) => {
+      console.error("[homework] read failed:", error instanceof Error ? error.message : error);
+      failed = true;
+      return [] as Row[];
+    }),
     catalogIds.length
       ? rows(
           client
@@ -334,7 +363,7 @@ export async function loadStudentHomework(
   const items: StudentHomeworkItem[] = [];
   const schoolItems = await schoolRead;
 
-  // Tutor homework on one of the 72 is done once its skill set is finished (tutor portal, 2026-11-30).
+  // Tutor homework on one of the skills is done once its skill set is finished (tutor portal, 2026-11-30).
   const sets72 = tutorRows.some((r) => isSkill72Target(str(r.target_id)))
     ? await finishedSets(client, [ids.clerkId])
     : [];
@@ -528,7 +557,7 @@ export async function loadStudentHomework(
       .map((r) => Math.min(PAUSE_CAP_SECONDS, Number(r.response_time_seconds) || 0))
       .filter((s) => s >= RUSHED_MEDIAN_SECONDS)
   );
-  return { items, paceSeconds: blendedPace(own, everyone) };
+  return { items, paceSeconds: blendedPace(own, everyone), failed };
 }
 
 /** Open homework (not done, not waiting on the tutor), for the tab badge. */

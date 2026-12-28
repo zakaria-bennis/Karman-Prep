@@ -1,7 +1,7 @@
 "use client";
 
 // The coordinate plane (PlaneFigure): lines, parabolas, exponential curves, polynomials from their
-// zeros, circles, points, segments and shaded half-planes, drawn to scale in the window the lesson
+// zeros, circles, points, segments, squares and shaded half-planes, drawn to scale in the window the lesson
 // gives, one after another.
 import { useId, type ReactElement } from "react";
 import type { PlaneFigure, PlaneItem, Tone } from "@/lib/lessons/figures";
@@ -238,6 +238,22 @@ export function PlaneFig({ fig, clear = false }: { fig: PlaneFigure; clear?: boo
         </g>
       );
     }
+    if ("square" in item) {
+      const [x, y, side] = item.square;
+      const t = tone(item.tone, "blue");
+      const d = `M${f2(X(x))} ${f2(Y(y))}H${f2(X(x + side))}V${f2(Y(y + side))}H${f2(X(x))}Z`;
+      const top: [P, P] = [
+        [X(x), Y(y + side)],
+        [X(x + side), Y(y + side)],
+      ];
+      return (
+        <g key={k}>
+          <path d={d} className={`${s.area} ${t}`} data-pop data-at={at} />
+          <path d={d} className={`${s.line} ${t}`} data-draw data-at={at} />
+          {label({ along: between(...top), live: top[0] }, item.label, t)}
+        </g>
+      );
+    }
     if ("segment" in item) {
       const [ax1, ay1, ax2, ay2] = item.segment;
       const t = tone(item.tone, "gold");
@@ -248,7 +264,7 @@ export function PlaneFig({ fig, clear = false }: { fig: PlaneFigure; clear?: boo
             y1={f2(Y(ay1))}
             x2={f2(X(ax2))}
             y2={f2(Y(ay2))}
-            className={`${s.line} ${t} ${s.dashed}`}
+            className={`${s.line} ${t} ${item.solid ? "" : s.dashed}`}
             data-draw
             data-at={at}
           />

@@ -94,7 +94,7 @@ export type BaselineAnswer = {
   section: TrialSection;
   correct: boolean;
   at: string | number;
-  /** One of the 72 skills, where it was looked up. */
+  /** One of the skills, where it was looked up. */
   skill72?: string;
 };
 

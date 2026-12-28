@@ -1,123 +1,108 @@
 /*
- * The one top bar (PageBar.tsx). Its glass is the glass of the place it stands in: a portal names it --glass,
- * an activity's stage --pane, so the bar reads whichever is there. Nothing here sets a color of its own.
+ * The one top bar (PageBar.tsx): one line, 34 px tall. Its glass is the glass of the place it stands in: a
+ * portal names it --glass, an activity's stage --pane, so the bar reads whichever is there. Nothing here sets
+ * a color of its own. A page with no way back has its name on the same glass (.title in shell.module.css).
  * (The -webkit- line of a backdrop filter comes first: the other way round the build drops both.)
  */
 .bar {
   --bar-edge: var(--glass-edge, var(--edge));
   display: flex;
   align-items: center;
-  gap: 12px;
   justify-self: start;
   width: fit-content;
   max-width: 100%;
-  min-height: 56px;
-  padding: 6px 20px 6px 6px;
-  border-radius: 28px;
+  height: 34px;
+  border-radius: 11px;
   background: var(--glass, var(--pane));
   -webkit-backdrop-filter: var(--frost);
   backdrop-filter: var(--frost);
-  box-shadow:
-    var(--lift, 0 18px 44px -18px rgb(10 12 30 / 0.55)),
-    inset 0 0 0 1px var(--bar-edge);
+  box-shadow: inset 0 0 0 1px var(--bar-edge);
   color: var(--ink);
-  font-family: var(--font-sans, inherit);
-  animation: arrive 0.28s var(--out) both;
-}
-
-@keyframes arrive {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
+  font: 650 16px/34px var(--font-sans, inherit);
 }
 
 .bar .back {
+  position: relative;
   display: flex;
   flex: none;
   align-items: center;
-  gap: 12px;
-  min-width: 0;
-  padding: 0;
+  gap: 5px;
+  max-width: 100%;
+  height: 34px;
+  padding: 0 14px 0 8px;
   border: 0;
-  border-radius: 22px;
+  border-radius: 11px;
   background: none;
   color: inherit;
+  font: inherit;
   text-decoration: none;
+  white-space: nowrap;
   cursor: pointer;
+  transition: background var(--t-ui, 0.2s) var(--out);
 }
 
-/* the whole bar is the way back: its press reaches the glass's edge */
-.bar[data-alone] {
-  padding: 0;
+/* the press is a full finger tall and reaches past the glass, whatever the bar's height */
+.back::after {
+  content: "";
+  position: absolute;
+  inset: -5px 0 -5px -8px;
 }
 
-.bar[data-alone] .back {
-  flex: 1;
-  padding: 6px 20px 6px 6px;
-  border-radius: 28px;
+/* with this page's name after it, the page above is the quieter word */
+.back:not(:last-child) {
+  padding-right: 0;
+  color: color-mix(in srgb, var(--ink) 78%, transparent);
+  font-weight: 550;
 }
 
-.round {
+.back svg {
   flex: none;
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background: var(--lens, var(--tray));
-  box-shadow: inset 0 0 0 1px var(--lens-edge, var(--bar-edge));
-  transition:
-    transform var(--t-press, 0.16s) var(--out),
-    background var(--t-ui, 0.2s) var(--out);
-}
-
-.round svg {
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.8;
+  stroke-width: 2.1;
   stroke-linecap: round;
   stroke-linejoin: round;
-  transition: transform var(--t-ui, 0.2s) var(--bounce, cubic-bezier(0.3, 1.6, 0.45, 1));
+  transition: transform var(--t-ui, 0.2s) var(--out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .bar .back:hover {
+    color: var(--ink);
+  }
 }
 
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  :global(:root:not([data-kp-still])) .back:hover .round svg {
+  :global(:root:not([data-kp-still])) .back:hover svg {
     transform: translateX(-2px);
   }
 }
 
-/* pressed, it also darkens a step: the sign of a press that stays under reduced motion */
-.back:active .round {
-  background: color-mix(in srgb, var(--ink) 16%, transparent);
-  transform: scale(0.92);
+.bar .back:active {
+  background: color-mix(in srgb, var(--ink) 14%, transparent);
 }
 
-.words {
-  display: grid;
-  /* a long name ends in "…" at the glass's edge, never past it */
-  grid-template-columns: minmax(0, 1fr);
-  gap: 1px;
-  min-width: 0;
-}
-
-.words small {
-  color: color-mix(in srgb, var(--ink) 72%, transparent);
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1.2;
-}
-
+/* a long name ends in "…" at the glass's edge, never past it */
 .bar .name {
-  max-width: 100%;
+  min-width: 0;
   margin: 0;
+  padding: 0 14px 0 4px;
   overflow: hidden;
-  font-size: 18px;
-  font-weight: 700;
-  line-height: 1.2;
-  letter-spacing: -0.01em;
+  font: inherit;
+  letter-spacing: 0;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.bar .name[data-after] {
+  padding-left: 0;
+}
+
+/* the stroke between the two is drawn, not read out */
+.bar .name[data-after]::before {
+  content: "/" / "";
+  margin: 0 7px;
+  opacity: 0.55;
+  font-weight: 550;
 }
 
 /* while the screen is not known both bars are drawn, and the screen's own width shows one (Heading.tsx) */
@@ -131,28 +116,4 @@
   .bar[data-only="phone"] {
     display: none;
   }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .bar {
-    animation: none;
-  }
-
-  .round,
-  .round svg {
-    transition: none;
-  }
-
-  .back:active .round {
-    transform: none;
-  }
-}
-
-/* the same for Settings, Reduce motion (data-kp-still) */
-:global(:root[data-kp-still]) .bar {
-  animation: none;
-}
-
-:global(:root[data-kp-still]) .back:active .round {
-  transform: none;
 }

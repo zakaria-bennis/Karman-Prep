@@ -32,7 +32,7 @@
   z-index: 70;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  padding: calc(max(16px, env(safe-area-inset-top)) + 68px) 12px 12px;
+  padding: calc(max(16px, env(safe-area-inset-top)) + 48px) 12px 12px;
   overflow: hidden auto;
   /* a control focused with the keyboard is scrolled clear of the edge, so its ring (2px at 3px) is
      never cut off */

@@ -11,13 +11,18 @@ import { pool72, type Item72 } from "./pool72";
 import { addDayKey } from "@/lib/dates/calendar-days";
 import { notedSkills } from "@/lib/student-memory/notes";
 import { readNotes, userIdOf } from "@/lib/student-memory/store";
+import { currentSkillId } from "@/lib/skills/ids72";
 import { dayKey } from "@/lib/student/streak";
 import { inTakenGroup, variantGroup } from "@/lib/assembler/variant-family";
 
 const db = () => createAdminClient() as unknown as SupabaseClient;
 
 type Row = { skill_id: string; step: number; due_on: string };
-const stateOf = (r: Row): ReviewState => ({ skillId: r.skill_id, step: r.step, dueOn: r.due_on });
+const stateOf = (r: Row): ReviewState => ({
+  skillId: currentSkillId(r.skill_id),
+  step: r.step,
+  dueOn: r.due_on,
+});
 
 /** Every skill's review for this student. */
 export async function loadReviews(clerkId: string): Promise<ReviewState[]> {
@@ -31,7 +36,23 @@ export async function loadReviews(clerkId: string): Promise<ReviewState[]> {
       () => ({ data: null, error: true })
     );
   if (error || !data) return [];
-  return (data as Row[]).map(stateOf);
+  // a review saved under a skill that has ended is the review of the one that carries on for it: of two,
+  // the one due first, at the lower step
+  const by = new Map<string, ReviewState>();
+  for (const r of (data as Row[]).map(stateOf)) {
+    const had = by.get(r.skillId);
+    by.set(
+      r.skillId,
+      had
+        ? {
+            ...r,
+            step: Math.min(r.step, had.step),
+            dueOn: r.dueOn < had.dueOn ? r.dueOn : had.dueOn,
+          }
+        : r
+    );
+  }
+  return [...by.values()];
 }
 
 /** A skill's place on its review schedule after an activity, as an absolute row, and the place it

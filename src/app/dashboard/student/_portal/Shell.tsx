@@ -48,7 +48,8 @@ import { speedCancel, speedEndAfterPaint, speedStart } from "@/lib/analytics/spe
 import { useSettingsEffects } from "./useSettingsEffects";
 import { StudentNav, navForm } from "./StudentNav";
 import type { StudentKey } from "./Progress";
-import { namesSkill, skillLinked, withLevel, type Found } from "./skillLink";
+import { namesSkill, withLevel, type Found } from "./skillLink";
+import { LIBRARY, PLACE_KEYS, addressOf, placeIn } from "./libraryPlace";
 import type { StatKey } from "./progressStats";
 import { STANDINGS } from "@/lib/play/mastery";
 import type { OpenSkill } from "./SkillPage";
@@ -131,17 +132,19 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
   const skills = useSkills();
   const asked = q.get("page");
   const askedSkill = q.get("skill");
-  /* the address may name one skill (?skill=): its page is what is drawn first, by the server too */
-  const [linked] = useState(() => skillLinked(askedSkill, skills));
   const [page, setPage] = useState<Page>(() => pageFrom(asked, askedSkill));
-  const [skill, setSkill] = useState<OpenSkill | null>(linked?.skill ?? null);
-  const [section, setSection] = useState<Section | null>(linked?.section ?? null);
+  /* the address may name a place in the Library, one skill (?skill=) among them: that is what is drawn first, by the
+     server too (libraryPlace.ts) */
+  const [linked] = useState(() => (page === "library" ? placeIn(q, skills) : LIBRARY));
+  const [skill, setSkill] = useState<OpenSkill | null>(linked.skill);
+  const [section, setSection] = useState<Section | null>(linked.section);
+  const [folders, setFolders] = useState(linked.folders);
   /* the student's settings: text size and the glass follow them */
   const kept = useSettings();
   useSettingsEffects(kept);
   useGlassTint(kept.glass, real?.rewards.passes);
   const inSkill = page === "library" && skill !== null;
-  const [domain, setDomain] = useState<string | null>(linked?.domain ?? null);
+  const [domain, setDomain] = useState<string | null>(linked.domain);
   const [student, setStudent] = useState<StudentKey>("weeks9");
   /* the number whose own page is open in Progress, if any */
   const [stat, setStat] = useState<StatKey | null>(null);
@@ -157,7 +160,13 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
     [early, folder, plan, cohort, guarantee]
   );
   const shownTrail = trail ?? named?.trail ?? null;
-  const inLib = inSkill ? skill.name : page === "library" && section ? (domain ?? section) : null;
+  const inLib = inSkill
+    ? skill.name
+    : page === "library" && section
+      ? folders
+        ? `${section} skills`
+        : (domain ?? section)
+      : null;
   const study = useStudyTrail(setTrail);
   /* the flashcards or Word Line belong to the page it was opened on: leaving that page, or
      picking the other section, closes it (founder, 2026-11-23: Math opened the Reading and Writing
@@ -192,12 +201,13 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
       dir.current = 1;
       setPage("library");
       setSection(found.section);
+      setFolders(false);
       setDomain(found.domain);
       setSkill(withLevel(found, skills));
       setStat(null);
       window.scrollTo({ top: 0 });
     },
-    [skills, setPage, setSection, setDomain, setSkill, setStat]
+    [skills, setPage, setSection, setFolders, setDomain, setSkill, setStat]
   );
 
   // kept in this browser only for the student's own look: never for ?night=, nor while an admin views
@@ -227,11 +237,12 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
         setViaProgress(false);
         setSkill(null);
         setSection(null);
+        setFolders(false);
         setDomain(null);
         setStat(null);
       });
     },
-    [page, setAim, setPage, setViaProgress, setSkill, setSection, setDomain, setStat]
+    [page, setAim, setPage, setViaProgress, setSkill, setSection, setFolders, setDomain, setStat]
   );
 
   /* an ending somewhere in the portal leads on to a task of the day: the home page opens and starts it */
@@ -243,7 +254,14 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
 
   /* Back and forward (founder, 2026-12-20): each tab the student moves to is a step in the browser's
      history (?page=), so Back returns to the tab before, and leaves the portal only from the first.
-     A page change from inside a page (Progress opening the Mistake Log) is a step too. */
+     A page change from inside a page (Progress opening the Mistake Log) is a step too, and so is each
+     place in the Library (founder, 2026-12-27; libraryPlace.ts). */
+  const here = `page=${page}${page === "library" ? `&${addressOf({ section, folders, domain, skill })}` : ""}`;
+  const said = (url: URL) => {
+    const at = pageFrom(url.searchParams.get("page"), url.searchParams.get("skill"));
+    const place = at === "library" ? placeIn(url.searchParams, skills) : LIBRARY;
+    return { at, place, is: `page=${at}${at === "library" ? `&${addressOf(place)}` : ""}` };
+  };
   const firstPage = useRef(true);
   useEffect(() => {
     if (firstPage.current) {
@@ -251,33 +269,38 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
       return;
     }
     const url = new URL(window.location.href);
-    const { searchParams: to } = url;
-    if (pageFrom(to.get("page"), to.get("skill")) === page) return; // came here by Back or forward
+    const was = said(url);
+    if (was.is === here) return; // came here by Back or forward
+    // the Library's own way back to the place it was opened from is the browser's Back: it adds no step
+    if (page === "library" && was.at === "library" && window.history.state?.kpFrom === here)
+      return window.history.back();
     // what belonged to the page left behind stays behind
-    for (const k of ["page", "folder", "skill", "said", "welcome"]) url.searchParams.delete(k);
-    url.searchParams.set("page", page);
-    window.history.pushState(null, "", url);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs when the page changes, and only then
-  }, [page]);
-  const shownSkill = useRef(askedSkill);
+    for (const k of ["page", "folder", "said", "welcome", ...PLACE_KEYS])
+      url.searchParams.delete(k);
+    for (const [k, v] of new URLSearchParams(here)) url.searchParams.set(k, v);
+    window.history.pushState({ kpFrom: was.is }, "", url);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs when the place changes, and only then
+  }, [here]);
+  const address = [asked, ...PLACE_KEYS.map((k) => q.get(k))].join(" ");
   useEffect(() => {
-    const back = pageFrom(asked, askedSkill);
-    const link = askedSkill === shownSkill.current ? null : skillLinked(askedSkill, skills);
-    shownSkill.current = askedSkill;
-    if (back === page && !link) return;
-    // Back, forward or a link moved the address: show its tab, as a press on it would, and its skill if it names one
-    dir.current = link ? 1 : -1;
+    // read from the window: the router's copy of the address can be one step behind
+    const { at, place, is } = said(new URL(window.location.href));
+    if (is === here) return;
+    // Back, forward or a link moved the address: show its tab, as a press on it would, and its place in the Library
+    const deeper = is.startsWith(here) || (at === "library" && place.skill !== null);
+    dir.current = deeper ? 1 : -1;
     startTransition(() => {
-      setPage(back);
+      setPage(at);
       setViaProgress(false);
-      setSkill(link?.skill ?? null);
-      setSection(link?.section ?? null);
-      setDomain(link?.domain ?? null);
+      setSkill(place.skill);
+      setSection(place.section);
+      setFolders(place.folders);
+      setDomain(place.domain);
       setStat(null);
     });
-    if (link) window.scrollTo({ top: 0 });
+    if (deeper) window.scrollTo({ top: 0 });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- follows the address only
-  }, [asked, askedSkill]);
+  }, [address]);
 
   const choosePlan = (next: Plan) => {
     // as go does: plan, bar and page change together once the plan's home has loaded
@@ -308,6 +331,8 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
       setSkill={setSkill}
       section={section}
       setSection={setSection}
+      folders={folders}
+      setFolders={setFolders}
       domain={domain}
       setDomain={setDomain}
       openDomain={openDomain}
