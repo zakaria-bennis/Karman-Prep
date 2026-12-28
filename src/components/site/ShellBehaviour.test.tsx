@@ -46,3 +46,15 @@ it("changes the page in the press itself, and a second press turns it straight b
   expect(knob.getAttribute("aria-checked")).toBe("false");
   expect(localStorage.getItem("karman-site-theme")).toBe("light");
 });
+
+it("a page brought back by the browser takes the choice made on the page after it", () => {
+  const ks = page();
+  localStorage.setItem("karman-site-theme", "dark");
+  const show = (persisted: boolean) =>
+    window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted }));
+  show(false);
+  expect(ks.dataset.mode).toBe("light");
+  show(true);
+  expect(ks.dataset.mode).toBe("dark");
+  expect(screen.getByText("Dark mode").getAttribute("aria-checked")).toBe("true");
+});
