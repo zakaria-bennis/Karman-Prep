@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { RESERVE } from "@/lib/marketing/reserve-copy";
 
 const m = vi.hoisted(() => ({ loadStripe: vi.fn() }));
-vi.mock("@stripe/stripe-js", () => ({ loadStripe: m.loadStripe }));
+vi.mock("@stripe/stripe-js/pure", () => ({ loadStripe: m.loadStripe }));
 vi.mock("@/lib/analytics/client", () => ({ track: vi.fn() }));
 vi.mock("./Paid", () => ({ default: () => null }));
 import PayStage, { type PayStageProps } from "./PayStage";

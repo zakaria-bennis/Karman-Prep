@@ -43,7 +43,7 @@ const element = (kind: string) => ({
 /** What the card confirm answers: a status, or a throw (the network). */
 let cardAnswer: () => Promise<unknown> = async () => ({ paymentIntent: { status: "succeeded" } });
 const walletConfirm = vi.fn(async () => ({ paymentIntent: { status: "succeeded" } }));
-vi.mock("@stripe/stripe-js", () => ({
+vi.mock("@stripe/stripe-js/pure", () => ({
   loadStripe: async () => ({
     elements: () => ({ create: element, fetchUpdates: () => updates(), submit: async () => ({}) }),
     confirmCardPayment: async () => (confirmed(), cardAnswer()),

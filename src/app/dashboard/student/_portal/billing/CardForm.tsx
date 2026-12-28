@@ -7,7 +7,9 @@
  * (src/lib/portal/billing-actions.ts). Nothing is charged, except on a plan whose last payment
  * failed: there the button says "Save and pay $X now", and the server pays that open payment.
  */
-import { loadStripe, type Stripe, type StripeElements } from "@stripe/stripe-js";
+// from /pure: Stripe's own script is fetched when a payment is opened, not by every page that carries this file
+import { loadStripe } from "@stripe/stripe-js/pure";
+import type { Stripe, StripeElements } from "@stripe/stripe-js";
 import { useEffect, useRef, useState } from "react";
 import { actionCardSaved, actionCardSetup } from "@/lib/portal/billing-actions";
 import type { CardSaved, Owed } from "@/lib/portal/billing-actions";

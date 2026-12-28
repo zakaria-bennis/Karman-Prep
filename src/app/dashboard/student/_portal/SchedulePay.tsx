@@ -16,7 +16,9 @@ import { useAuth } from "@clerk/nextjs";
 import gsap from "gsap";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { loadStripe, type Stripe, type StripeElements } from "@stripe/stripe-js";
+// from /pure: Stripe's own script is fetched when a payment is opened, not by every page that carries this file
+import { loadStripe } from "@stripe/stripe-js/pure";
+import type { Stripe, StripeElements } from "@stripe/stripe-js";
 import {
   HOURS_MAX,
   dollars,

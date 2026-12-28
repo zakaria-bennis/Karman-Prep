@@ -42,7 +42,7 @@ jobs:
       RESEND_API_KEY: re_placeholder
       RESEND_FROM_EMAIL: hello@karmanprep.com
       DEV_IMPERSONATE_CLERK_ID: dev_seed_student_mid
-      TRACE_PAGES: "${{ inputs.pages || 'Student: Progress,Student: Mistake Log,Student: Rewards,Student: Account,Student: new account,Parent: home,Student: Today' }}"
+      TRACE_PAGES: "${{ inputs.pages || 'Student: Progress,Student: Mistake Log,Student: Rewards,Student: Account,Student: new account,Parent: home,Student: Today,Tutor: home,Home,Pricing' }}"
     steps:
       - uses: actions/checkout@v4
 

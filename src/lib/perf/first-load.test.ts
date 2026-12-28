@@ -4,7 +4,7 @@
 // and 9.7 s before the first tap was answered on a slow phone. Without them: 454 KB and 7.5 s.
 //
 // This follows the static imports from a page's client entry; import() and "use server" files stop it.
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import ts from "typescript";
 import { expect, it } from "vitest";
@@ -86,6 +86,21 @@ const LATER = [
   /\/marketing\/site-copy\./,
   /\/components\/site\/deal\//,
 ];
+
+/* Importing "@stripe/stripe-js" fetches Stripe's script at once, on whatever page carries the file. It was on every
+   page of the student portal, and on a computer with no graphics card it held each of them for 5 to 11 seconds
+   (Page trace on 33abd700, 2026-12-28). "@stripe/stripe-js/pure" fetches it when a payment is opened. */
+it("no file fetches Stripe's script just by being loaded", () => {
+  const files = (readdirSync(SRC, { recursive: true }) as string[])
+    .filter((f) => /\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f))
+    .map((f) => join(SRC, f));
+  expect(files.length).toBeGreaterThan(1000);
+  expect(
+    files.filter((f) => imports(f).includes("@stripe/stripe-js")).map((f) => f.replace(SRC, ""))
+  ).toEqual([]);
+  // and the payments still have their way in
+  expect(files.filter((f) => imports(f).includes("@stripe/stripe-js/pure")).length).toBe(3);
+});
 
 it("the student portal opens without the code of what is not on its first screen", () => {
   const seen = brought("app/dashboard/student/_portal/Shell.tsx");

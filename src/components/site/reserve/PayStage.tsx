@@ -17,7 +17,8 @@
 // Words: reserve-copy.ts (payPage). Styles: styles/pay.css.
 import { CHECKOUT_NOTICES, type CheckoutNotice } from "@/lib/checkout/notices";
 import { useEffect, useRef, useState } from "react";
-import { loadStripe } from "@stripe/stripe-js";
+// from /pure: Stripe's own script is fetched when a payment is opened, not by every page that carries this file
+import { loadStripe } from "@stripe/stripe-js/pure";
 import type { Appearance, StripeCheckoutElementsSdk } from "@stripe/stripe-js";
 import { track } from "@/lib/analytics/client";
 import { dialPhone, formatPhone, okPhone, showPhone } from "@/lib/marketing/lead-rules";
