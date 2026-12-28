@@ -8,6 +8,7 @@ import {
   placeOf,
   readScore,
   searchNote,
+  startsScore,
 } from "./college-scores";
 import { ABSENT, SHORT_NAMES } from "./college-names";
 
@@ -23,6 +24,13 @@ describe("the college scores page", () => {
     expect(["", "12", "390", "1610", "abc", "12.5", "-900"].map(readScore)).toEqual(
       Array(7).fill(null)
     );
+  });
+
+  it("knows a score still being typed from one that cannot be", () => {
+    for (const on of ["", "1", "12", "128", "160", "4", "45"])
+      expect(startsScore(on), on).toBe(true);
+    for (const off of ["0", "2", "39", "399", "161", "17", "1610"])
+      expect(startsScore(off), off).toBe(false);
   });
 
   it("finds a college by part of its name, in one state or all", () => {

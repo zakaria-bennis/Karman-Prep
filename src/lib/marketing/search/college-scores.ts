@@ -26,6 +26,10 @@ export function readScore(typed: string): number | null {
   return n < SCORE.min || n > SCORE.max ? null : Math.round(n / SCORE.step) * SCORE.step;
 }
 
+/** Whether what is typed so far could still become a score, so nothing is said of it yet: "1", "12", "128". */
+export const startsScore = (typed: string): boolean =>
+  /^(?:|[4-9]\d?|1(?:[0-5]\d?|60?)?)$/.test(typed.trim());
+
 const NAMES = new Map(COLLEGES.map((c) => [c.id, wordsOf(`${c.name} ${SHORT_NAMES[c.id] ?? ""}`)]));
 
 /** The colleges a search means: each word typed starts a word of the name, or of a short name students use. */
@@ -63,7 +67,7 @@ export const COLLEGE_SCORES = {
   headline: "What SAT score do you need for your college?",
   text: `Type your score to see where it falls among ${COLLEGE_COUNT} colleges.`,
   yours: "Your SAT score",
-  wrong: `SAT scores run from ${SCORE.min} to ${SCORE.max}.`,
+  wrong: `SAT scores run from ${SCORE.min} to ${SCORE.max}, in steps of ${SCORE.step}.`,
   search: "Find a college",
   state: "State",
   everyState: "Every state",

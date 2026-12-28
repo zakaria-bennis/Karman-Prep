@@ -12,7 +12,7 @@ const dollars = (n: number) => `${n.toLocaleString("fr-FR").replace(/\s/g, "\u00
 
 const EN = {
   yours: "Your SAT score",
-  wrong: "SAT scores run from 400 to 1600.",
+  wrong: "SAT scores run from 400 to 1600, in steps of 10.",
   noScore: "I don't have a score yet",
   plan: "Get your study plan",
   portal: "Go to my portal",
@@ -118,7 +118,7 @@ const EN = {
 
 const FR: typeof EN = {
   yours: "Votre score au SAT",
-  wrong: "Les scores du SAT vont de 400 à 1600.",
+  wrong: "Les scores du SAT vont de 400 à 1600, de 10 en 10.",
   noScore: "Je n'ai pas encore de score",
   plan: "Mon plan d'étude",
   portal: "Aller à mon espace",
