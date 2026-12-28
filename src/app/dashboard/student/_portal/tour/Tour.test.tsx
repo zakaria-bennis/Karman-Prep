@@ -54,14 +54,16 @@ describe("the first-run tour", () => {
     restartTour();
     m.offer = null;
     m.openTrialOffer.mockClear();
-    // jsdom lays nothing out: give every menu button a place on the screen
+    // jsdom lays nothing out: give the menu and its buttons a place on the screen
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (
       this: HTMLElement
     ) {
       const on = this.closest("nav") !== null && this.tagName === "BUTTON";
       const box = on
         ? { left: 12, top: 100, width: 48, height: 48 }
-        : { left: 0, top: 0, width: 0, height: 0 };
+        : this.tagName === "NAV"
+          ? { left: 0, top: 0, width: 72, height: 700 }
+          : { left: 0, top: 0, width: 0, height: 0 };
       return {
         ...box,
         x: box.left,
@@ -86,7 +88,7 @@ describe("the first-run tour", () => {
     expect(title()).toBe("Library");
     expect(screen.getByText("Step 1 of 5")).toBeTruthy();
     expect(spotlight().dataset.centered).toBeUndefined();
-    expect(spotlight().style.width).toBe("60px");
+    expect(spotlight().style.width).toBe("52px");
     for (const next of ["Progress", "Mistake Log", "Rewards", "Free trial"]) {
       press(WORDS.next);
       expect(title()).toBe(next);
@@ -239,6 +241,11 @@ describe("where the card goes", () => {
     const at = placeCard(hole, cardSize, view);
     expect(at.x).toBeGreaterThanOrEqual(hole.x + hole.w);
     expect(at.y).toBeGreaterThanOrEqual(12);
+  });
+  it("ends at the closed rail's edge, though the row under it is wider", () => {
+    const rail = { left: 12, top: 12, right: 84, bottom: 777 };
+    const hole = holeFor({ left: 24, top: 76, width: 140, height: 48 }, { w: 1440, h: 789 }, rail);
+    expect(hole.x + hole.w).toBe(84);
   });
   it("goes to the middle with no target, and never off the screen", () => {
     expect(placeCard(null, cardSize, { w: 1000, h: 800 })).toEqual({ x: 330, y: 310 });

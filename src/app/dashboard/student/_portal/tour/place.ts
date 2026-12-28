@@ -18,16 +18,19 @@ export interface Point {
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), Math.max(lo, hi));
 
-/** The spotlight around a target: a little air on each side, never past the window's edge. */
+/** The spotlight around a target: a hair of air on each side, so it never reaches the item beside it. It ends
+ *  at the menu's own edge (`within`): the closed rail cuts its rows off, and a row is wider than the rail. */
 export function holeFor(
   r: { left: number; top: number; width: number; height: number },
   view: Size,
-  pad = 6
+  within?: { left: number; top: number; right: number; bottom: number },
+  pad = 2
 ): Box {
-  const x = Math.max(0, r.left - pad);
-  const y = Math.max(0, r.top - pad);
-  const right = Math.min(view.w, r.left + r.width + pad);
-  const bottom = Math.min(view.h, r.top + r.height + pad);
+  const edge = within ?? { left: 0, top: 0, right: view.w, bottom: view.h };
+  const x = Math.max(0, edge.left, r.left - pad);
+  const y = Math.max(0, edge.top, r.top - pad);
+  const right = Math.min(view.w, edge.right, r.left + r.width + pad);
+  const bottom = Math.min(view.h, edge.bottom, r.top + r.height + pad);
   return { x, y, w: Math.max(0, right - x), h: Math.max(0, bottom - y) };
 }
 

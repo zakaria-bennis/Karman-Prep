@@ -105,7 +105,9 @@ export default function Tour({
       if (!stop) return;
       const el = find(stop);
       const v = view();
-      const hole = el ? holeFor(el.getBoundingClientRect(), v) : null;
+      const hole = el
+        ? holeFor(el.getBoundingClientRect(), v, el.closest("nav")?.getBoundingClientRect())
+        : null;
       const size = { w: card.current?.offsetWidth ?? 0, h: card.current?.offsetHeight ?? 0 };
       const at = placeCard(hole, size, v);
       const glide = step && placed.current;
