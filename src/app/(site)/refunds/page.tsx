@@ -30,14 +30,17 @@ const bonus = G.private.packages;
 const halfOf = (price: number) =>
   `$${(price / 2).toLocaleString("en-US", { minimumFractionDigits: 2 })}`;
 
+/** The day these words last changed. Change it with them. */
+const UPDATED = "December 27, 2026";
+
 /** The parts of the page, for the contents card (each is a section's heading below). */
 const CONTENTS: LegalPart[] = [
-  { id: "plans", title: PRO_PLAN.name },
-  { id: "cohort", title: `The ${MP.planName}` },
-  { id: "private", title: "Private tutoring" },
-  { id: "schools", title: "School licenses" },
-  { id: "tutor-plan", title: TA.name },
-  { id: "earlier", title: "Previously purchased plans" },
+  { id: "plans", title: `1. ${PRO_PLAN.name}` },
+  { id: "cohort", title: `2. The ${MP.planName}` },
+  { id: "private", title: "3. Private tutoring" },
+  { id: "schools", title: "4. School licenses" },
+  { id: "tutor-plan", title: `5. ${TA.name}` },
+  { id: "earlier", title: "6. Previously purchased plans" },
 ];
 
 export default function RefundsPage() {
@@ -47,6 +50,7 @@ export default function RefundsPage() {
         title="Refund and cancellation information"
         intro={
           <>
+            <p>Updated {UPDATED}.</p>
             <p>
               For billing questions, write to{" "}
               <a href={`mailto:${CONTACT.billing}`}>{CONTACT.billing}</a>. Your purchase-time terms
@@ -57,7 +61,7 @@ export default function RefundsPage() {
         contents={CONTENTS}
       >
         <section id="plans">
-          <h2>{PRO_PLAN.name}</h2>
+          <h2>{CONTENTS[0].title}</h2>
           <p>
             {PRO_PLAN.name} is {$(PRO_PLAN.monthly)} a month, {$(PRO_PLAN.threeMonths)} every 3
             months, or {$(PRO_PLAN.year)} for 12 months. The monthly and 3-month plans renew until
@@ -74,7 +78,7 @@ export default function RefundsPage() {
         </section>
 
         <section id="cohort">
-          <h2>The {MP.planName}</h2>
+          <h2>{CONTENTS[1].title}</h2>
           <p>
             The cohort is {$(MP.price)}, paid in full or with a {$(MP.depositAmount)} deposit and{" "}
             {MP.installments.count} payments of {$(MP.installments.amount)}. The deposit is part of
@@ -89,7 +93,7 @@ export default function RefundsPage() {
         </section>
 
         <section id="private">
-          <h2>Private tutoring</h2>
+          <h2>{CONTENTS[2].title}</h2>
           <p>
             {P10.name} ({P10.hours} hours, {$(P10.price)}) and {P20.name} ({P20.hours} hours,{" "}
             {$(P20.price)}) are paid before the first session. Both carry the guarantee: if every
@@ -103,7 +107,7 @@ export default function RefundsPage() {
         </section>
 
         <section id="schools">
-          <h2>School licenses</h2>
+          <h2>{CONTENTS[3].title}</h2>
           <p>
             The first year is free. After that, a school is billed{" "}
             {$(SCHOOL_PLAN.pricePerStudentPerYear)} per student a year, and every student gets{" "}
@@ -112,7 +116,7 @@ export default function RefundsPage() {
         </section>
 
         <section id="tutor-plan">
-          <h2>{TA.name}</h2>
+          <h2>{CONTENTS[4].title}</h2>
           <p>
             {$(TA.monthly)} a month per tutor. Cancel any time from Billing; the plan runs to the
             end of the month you paid for, and then your students&apos; free {GIVEN_PRO.name} plans
@@ -121,7 +125,7 @@ export default function RefundsPage() {
         </section>
 
         <section id="earlier">
-          <h2>Previously purchased plans</h2>
+          <h2>{CONTENTS[5].title}</h2>
           <p>
             These terms do not replace or reduce terms attached to an earlier purchase. If your
             confirmation or account shows different terms, contact billing so the purchase record
