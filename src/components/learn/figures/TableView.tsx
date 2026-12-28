@@ -130,6 +130,10 @@ function useTitleWidth(room: boolean, pair: boolean) {
       // rather than pushing the second table under the first.
       const content = pair && whole >= TABLE_PAIR_MIN ? (whole - TABLE_PAIR_GAP) / 2 : whole;
       const next = Math.max(0, Math.floor(content - 2 - 16 - (room ? 40 : 16)));
+      // Set at once, before the table is fitted in this same pass: a title still on one line would make
+      // every table look too wide for a phone.
+      const line = figureRef.current?.querySelector<HTMLElement>("[data-table-title]");
+      if (line) line.style.maxWidth = `${next}px`;
       setMax((m) => (m === next ? m : next));
     };
     measure();
