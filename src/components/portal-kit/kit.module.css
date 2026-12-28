@@ -201,6 +201,8 @@
 }
 
 .ring > svg {
+  /* the arc's glow reaches past the drawing: clipped, it showed the drawing's square corners */
+  overflow: visible;
   position: absolute;
   inset: 0;
   width: 100%;
