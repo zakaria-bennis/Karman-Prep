@@ -131,10 +131,9 @@ export default function Settings({
           key={shown}
           className={styles.pane}
           {...panel(open !== null)}
-          initial={
-            still || rail === null ? false : { x: rail ? 0 : 36, y: rail ? 8 : 0, opacity: 0 }
-          }
-          animate={{ x: 0, y: 0, opacity: 1 }}
+          /* it slides a little into place, readable from the first frame */
+          initial={still || rail === null ? false : { x: rail ? 0 : 36, y: rail ? 8 : 0 }}
+          animate={{ x: 0, y: 0 }}
           transition={still ? { duration: 0 } : IN}
         >
           {rail === false && unsavedSay}

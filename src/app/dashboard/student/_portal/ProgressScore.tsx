@@ -6,7 +6,8 @@
 //   - Pressing a section swaps the graph (and the large number) to that section; pressing it again, or
 //     Total, goes back.
 //   - The ticker is a signed number and its span in one weight and one color, like a stock app:
-//     "+150 all time", "−30 past 7 days". Green up, red down. It is not a sentence.
+//     "+150 all time", "−30 past 7 days". Green up, red down. It is not a sentence. A score that has
+//     not moved says "No change past 7 days": a bare 0 read as a score of nothing.
 //   - Spans: 7 days, 2 weeks, 1 month, 3 months, 6 months, 1 year, all time. A span appears only once
 //     the student has studied that long. The line and its fill turn red when the score fell over it.
 //   - The line starts at the first exam, never before it: no part of the graph is empty.
@@ -285,8 +286,8 @@ export function ScorePane({
             <p className={styles.total}>{shown[series]}</p>
             {/* the ticker: how far it has moved over the span, with a sign, green up and red down */}
             <p className={styles.ticker} data-way={moved > 0 ? "up" : moved < 0 ? "down" : "flat"}>
-              {moved > 0 ? "+" : moved < 0 ? "−" : ""}
-              {Math.abs(moved)} {past ? since : span.said}
+              {moved > 0 ? `+${moved}` : moved < 0 ? `−${-moved}` : "No change"}{" "}
+              {past ? since : span.said}
             </p>
             {/* its place is always kept, so sliding across an exam never moves what is below */}
             <p className={styles.examNote} aria-live="polite">

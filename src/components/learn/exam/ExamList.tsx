@@ -6,7 +6,7 @@
 // are left and, when one is held back, when it opens; with the three used up its button brings back what the
 // last exam cost (item 59; founder, 2026-12-25). Under it, one card for each exam taken: the score with Reading and Math under it. The exams beyond the plan
 // (Pro has 20; src/lib/exams/plan-exams.ts) are one row that opens the upgrade prompt.
-// The logo's yellow is the only accent. For an admin or development there is a test switch.
+// The logo's yellow is the only accent. For an admin there is a test switch.
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { actionExamList, actionExamReset, actionExamTestSwitch } from "@/app/learn/exam-actions";

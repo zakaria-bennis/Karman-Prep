@@ -45,6 +45,18 @@ describe("the desktop rail", () => {
     expect(isOpen()).toBe(true);
   });
 
+  it("stays closed when it comes up under a pointer that is not moving (a quiz was left)", () => {
+    render(<Rail />);
+    const at = { clientX: 40, clientY: 30 };
+    fireEvent.pointerDown(document.body, at);
+    fireEvent.pointerEnter(nav(), at);
+    act(() => void vi.advanceTimersByTime(500));
+    expect(isOpen()).toBe(false);
+    fireEvent.pointerMove(nav(), { clientX: 41, clientY: 30 });
+    act(() => void vi.advanceTimersByTime(200));
+    expect(isOpen()).toBe(true);
+  });
+
   it("waits a moment before closing, so crossing its edge by a pixel does not snap it shut", () => {
     render(<Rail />);
     fireEvent.pointerEnter(nav());

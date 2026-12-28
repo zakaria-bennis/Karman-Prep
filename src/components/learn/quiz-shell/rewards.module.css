@@ -58,9 +58,6 @@
   background: var(--quiz-wrong);
   box-shadow: 0 0 10px 1px color-mix(in srgb, var(--quiz-wrong) 60%, transparent);
 }
-.dot[data-state="locked"] {
-  opacity: 0.4;
-}
 /* the ring that goes out from a dot just got right */
 .burst {
   position: absolute;
@@ -93,6 +90,37 @@
   .count:hover {
     background: color-mix(in srgb, var(--quiz-text) 8%, transparent);
   }
+}
+/* Beside the open calculator the bar is half as wide, and its slot knows its own width
+   (quiz-shell.module.css): the dots draw closer, and where they would still run under Hint the count
+   stands alone. The count is a child too, so the tenth child is there from nine dots on. */
+@container (max-width: 400px) {
+  [data-layout="wide"] .dots:not([data-endless]):has(> :nth-child(10)) {
+    --dot: 16px;
+    gap: 4px;
+  }
+}
+@container (max-width: 345px) {
+  [data-layout="wide"] .dots:not([data-endless]) {
+    --dot: 16px;
+    gap: 4px;
+    padding: 0;
+  }
+}
+@container (max-width: 315px) {
+  [data-layout="wide"] .dots:not([data-endless]):has(> :nth-child(10)) {
+    --dot: 13px;
+    gap: 3px;
+  }
+}
+@container (max-width: 260px) {
+  [data-layout="wide"] .dots:not([data-endless]) > .dot {
+    display: none;
+  }
+}
+[data-layout="wide"] .dots:not([data-endless]) > .dot {
+  width: var(--dot, 22px);
+  height: var(--dot, 22px);
 }
 /* Phones: smaller dots, and the count gives way so Back and Next keep their room. */
 [data-layout="compact"] .dots {

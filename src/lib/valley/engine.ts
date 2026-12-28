@@ -21,7 +21,8 @@
  *   while the page is pinched bigger (lib/flight/hold.ts).
  * - Until it is drawn, and where a device has no graphics card to draw it, the page shows a photograph of it
  *   from the first place (public/valley/still-*, SiteValley.module.css). If the graphics card takes the canvas
- *   back while the page is open (a lost context), the photograph shows again until the valley can be drawn.
+ *   back while the page is open (a lost context), or will not take a shader, the photograph shows until the
+ *   valley can be drawn.
  */
 import { behind, onLayers, onZoom, show, zoomed } from "@/lib/flight/hold";
 import { Sharpness } from "@/lib/flight/sharpness";
@@ -129,17 +130,7 @@ export class Flight {
     signal.addEventListener("abort", onLayers(touch));
     /* a lost canvas is empty (some browsers paint it black): say so, so the photograph shows, and draw
        from nothing once it is given back */
-    this.canvas.addEventListener(
-      "webglcontextlost",
-      () => {
-        this.lost = true;
-        this.ready = false;
-        this.fading = false;
-        this.canvas.removeAttribute("data-swap");
-        this.o.onLost?.();
-      },
-      { signal }
-    );
+    this.canvas.addEventListener("webglcontextlost", this.empty, { signal });
     this.canvas.addEventListener(
       "webglcontextrestored",
       () => {
@@ -196,6 +187,15 @@ export class Flight {
     this.flown = Math.min(1, Math.max(0, p));
     this.wake();
   }
+
+  /** The canvas has no picture to show: the photograph stands in for it, until the canvas is given back. */
+  private empty = () => {
+    this.lost = true;
+    this.ready = false;
+    this.fading = false;
+    this.canvas.removeAttribute("data-swap");
+    this.o.onLost?.();
+  };
 
   /** Something changed (the mode, the still button, the page): look again. */
   wake() {
@@ -293,6 +293,8 @@ export class Flight {
     this.size();
     const foot = this.foot(down, time, dt);
     this.scene.draw({ time, p, day: 1 - night, lean: this.lean, foot });
+    /* lost while it was still loading, or a shader refused: an unpainted canvas is black, never shown */
+    if (this.scene.blank()) return this.empty();
     if (this.shown.down !== down) this.o.onDown?.(down);
     this.shown = { p, night, down, left: this.end().left };
     if (!this.ready) {
