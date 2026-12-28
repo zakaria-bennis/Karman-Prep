@@ -188,10 +188,15 @@
 /* Shorter still (an iPhone SE or mini in Safari): the two other ways in stand beside the subject's name, so
    the lower sign keeps clear of the seam. */
 @media (max-width: 699px) and (orientation: portrait) and (max-height: 655px) {
+  .half[data-side="1"] {
+    padding-bottom: calc(max(12px, env(safe-area-inset-bottom)) + 76px + 4px);
+  }
+
   .plaque {
     grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px 8px;
     align-items: center;
-    padding: 8px 10px 10px 16px;
+    padding: 6px 10px 8px 16px;
   }
 
   .name {
