@@ -9,12 +9,16 @@ import {
   searchFlaggedMessages,
   type ModerationStatus,
 } from "@/lib/supabase/queries/chat";
+import { questionOf } from "@/lib/chat/extras";
+import { questionText } from "@/lib/chat/shared";
 import { adb, fullName, rows } from "./db";
 
 export interface HeldMessage {
   kind: "chat" | "dm";
   id: string;
   said: string;
+  /** The question sent with it, in full: letting the message through shows it to the others. */
+  question: string | null;
   pictures: string[];
   why: string | null;
   at: string;
@@ -72,6 +76,10 @@ export async function loadHeld(kept: boolean, q?: string): Promise<HeldMessage[]
     name: name.get(id) ?? "Someone",
     warnings: warned.filter((w) => w.target_student_id === id).length,
   });
+  const asked = (m: object) => {
+    const q = questionOf((m as { question?: unknown }).question);
+    return q && questionText(q);
+  };
   const why = (m: { ai_flag_reason: string | null; keyword_flagged: boolean }) =>
     m.ai_flag_reason ?? (m.keyword_flagged ? "A word on the list" : null);
   return [
@@ -79,6 +87,7 @@ export async function loadHeld(kept: boolean, q?: string): Promise<HeldMessage[]
       kind: "chat" as const,
       id: m.id,
       said: m.content ?? "",
+      question: asked(m),
       pictures: m.media_urls ?? [],
       why: why(m),
       at: m.created_at,
@@ -89,6 +98,7 @@ export async function loadHeld(kept: boolean, q?: string): Promise<HeldMessage[]
       kind: "dm" as const,
       id: m.id,
       said: m.content ?? "",
+      question: asked(m),
       pictures: m.media_urls ?? [],
       why: why(m),
       at: m.created_at,
