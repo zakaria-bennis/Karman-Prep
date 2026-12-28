@@ -7,14 +7,22 @@ import { BREAK_MINUTES, hours, TEST_MINUTES, TEST_QUESTIONS } from "@/lib/free-t
 export const FREE_TEST = {
   title: "Free SAT practice test, full length | Karman Prep",
   description: `Take a free full-length digital SAT practice test online: ${TEST_QUESTIONS} questions, timed like the SAT, with your score and the skills that cost you points.`,
-  headline: ["Take a free SAT practice test.", "Try one hard question first."],
-  question: "Question 1",
-  choices: "Your answer",
-  button: "Take the full test",
-  again: "See the explanation again",
-  failed: "The question didn't open. Check your connection and tap your answer again.",
-  quiz: {
-    finish: "Take the full test",
+  headline: "Take a free SAT practice test",
+  text: "You'll see your true score and the skills that cost you the most points.",
+  /** The two ways to begin, on two cards (founder, 2026-12-27). */
+  tests: {
+    full: {
+      name: "SAT practice test",
+      time: hours(TEST_MINUTES),
+      what: `${TEST_QUESTIONS} questions, timed like the SAT`,
+      button: "Take the practice test",
+    },
+    short: {
+      name: "Level check",
+      time: "About 30 minutes",
+      what: "22 questions, an estimated score and a study plan",
+      button: "Take the level check",
+    },
   },
   parts: {
     headline: "What's in the test",
@@ -29,7 +37,7 @@ export const FREE_TEST = {
   },
   report: {
     headline: "What you see after",
-    text: "Your score out of 1600, how you did in each part of the SAT, and the skills that cost you the most points.",
+    text: "A score for each section, how you did in each part of the SAT, and how many points each skill is costing you.",
     label: "Sample report",
     fix: "Skills to work on",
     colleges: "See the average SAT score at 168 colleges",
@@ -58,7 +66,7 @@ export const FREE_TEST = {
       ],
       [
         "What if I only have 30 minutes?",
-        "Take the level check instead. It has 22 questions, and it gives you an estimated score and a study plan. You can choose it before you start.",
+        "Take the level check instead. It has 22 questions, and it gives you an estimated score and a study plan.",
       ],
     ] as [string, string][],
   },
@@ -68,5 +76,7 @@ export const FREE_TEST = {
     full: ["The full test", hours(TEST_MINUTES), "More accurate than the level check"],
     short: ["The level check", "About 30 minutes", "A quick estimate and your study plan"],
     busy: "One moment",
+    /** Said while the one already chosen on the free test page opens. */
+    opening: { full: "Opening your practice test", short: "Opening your level check" },
   },
 } as const;
