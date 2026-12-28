@@ -18,6 +18,7 @@ import {
 import type { SittingView, StartInfo } from "@/lib/exams/service";
 import { ledBackPath } from "@/lib/exams/placement";
 import { ExamBreak } from "./ExamBreak";
+import { prefersStill } from "@/lib/painting/motion";
 import { ExamEnding } from "./ExamEnding";
 import type { ExamStudent } from "./ExamNext";
 import { ExamModule } from "./ExamModule";
@@ -196,7 +197,7 @@ export function ExamFlow({
             );
             if (res.ok) {
               const card = document.querySelector<HTMLElement>("[data-quiz-shell]");
-              if (res.value.stage === "done" && card) {
+              if (res.value.stage === "done" && card && !prefersStill()) {
                 setLeaving({ card, view: res.value });
                 setShards(card);
               } else setView(res.value);
@@ -215,40 +216,43 @@ export function ExamFlow({
       </>
     );
 
+  // the transition has the place it had over the module: moved, it would play a second time over the result
   return (
-    <FlowStage back={BACK}>
+    <>
       {intro}
-      {view?.stage === "break" && (
-        <ExamBreak
-          endsAt={view.endsAt}
-          serverNow={view.serverNow}
-          notice={why}
-          busy={busy}
-          onResume={() => void take(() => actionExamEndBreak({ sittingId: view.sittingId }))}
-          onOver={refresh}
-          onClockMoved={reread}
-        />
-      )}
-      {view?.stage === "done" && (
-        <ExamEnding
-          result={view.result}
-          student={student}
-          left={view.left}
-          onFix={(from) => play({ kind: "review", exam: view.form }, from)}
-        />
-      )}
-      {layer}
-      {view?.stage === "done" && <ResumeIfKept examOnly onClosed={recount} />}
-      {!view && start && (
-        <ExamStart
-          info={start}
-          busy={busy}
-          error={error}
-          leading={leading}
-          onStart={() => void take(() => actionExamStart({ form, timeZone: browserZone() }))}
-        />
-      )}
-      {error && view && <p className={`${s.pane} ${s.narrow} ${s.error}`}>{error}</p>}
-    </FlowStage>
+      <FlowStage back={BACK}>
+        {view?.stage === "break" && (
+          <ExamBreak
+            endsAt={view.endsAt}
+            serverNow={view.serverNow}
+            notice={why}
+            busy={busy}
+            onResume={() => void take(() => actionExamEndBreak({ sittingId: view.sittingId }))}
+            onOver={refresh}
+            onClockMoved={reread}
+          />
+        )}
+        {view?.stage === "done" && (
+          <ExamEnding
+            result={view.result}
+            student={student}
+            left={view.left}
+            onFix={(from) => play({ kind: "review", exam: view.form }, from)}
+          />
+        )}
+        {layer}
+        {view?.stage === "done" && <ResumeIfKept examOnly onClosed={recount} />}
+        {!view && start && (
+          <ExamStart
+            info={start}
+            busy={busy}
+            error={error}
+            leading={leading}
+            onStart={() => void take(() => actionExamStart({ form, timeZone: browserZone() }))}
+          />
+        )}
+        {error && view && <p className={`${s.pane} ${s.narrow} ${s.error}`}>{error}</p>}
+      </FlowStage>
+    </>
   );
 }

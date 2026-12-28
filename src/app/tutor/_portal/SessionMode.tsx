@@ -133,11 +133,11 @@ function Teach({
     );
     return view.flagged
       .filter((f) => !answered.includes(f.flag.id))
-      .map(({ flag, question }) => {
+      .map(({ flag, from, question }) => {
         const q = question && sitting?.asked.find((x) => x.id === question.id);
         return {
           flag,
-          q: q ? { ...q, skill: q.found.skill.name, domain: q.found.domain } : null,
+          q: q ? { ...q, ...from, skill: q.found.skill.name, domain: q.found.domain } : null,
         };
       });
   }, [view, answered]);

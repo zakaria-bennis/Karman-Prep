@@ -22,7 +22,19 @@ vi.mock("./send-submit", async (real) => ({
   ...(await real<typeof import("./send-submit")>()),
   sendSubmit,
 }));
-vi.mock("@/app/dashboard/student/_portal/play/intro/Intro", () => ({ Intro: () => null }));
+const still = vi.hoisted(() => ({ on: false }));
+vi.mock("@/lib/painting/motion", () => ({ prefersStill: () => still.on }));
+const intro = vi.hoisted(() => ({ began: 0, landed: () => {}, gone: () => {} }));
+vi.mock("@/app/dashboard/student/_portal/play/intro/Intro", async () => {
+  const { useEffect } = await import("react");
+  return {
+    Intro: (p: { onLanded(): void; onGone(): void }) => {
+      Object.assign(intro, { landed: p.onLanded, gone: p.onGone });
+      useEffect(() => void intro.began++, []);
+      return <i data-testid="intro" />;
+    },
+  };
+});
 vi.mock("@/app/dashboard/student/_portal/play/intro/introKit", () => ({ takeCard: vi.fn() }));
 vi.mock("@/app/dashboard/student/_portal/play/usePlay", () => ({
   usePlay: () => ({ layer: null, play: vi.fn() }),
@@ -256,4 +268,33 @@ describe("0:00 on a device whose clock was set", () => {
     );
     expect(screen.getByText(`module rw1 read at ${LATER}`)).toBeTruthy();
   });
+});
+
+it("the transition to the result plays once: it goes on over the result, and is gone when it says so", async () => {
+  show(moduleAt(OPENED, "m2"));
+  const card = document.body.appendChild(document.createElement("div"));
+  card.dataset.quizShell = "";
+  sendSubmit.mockResolvedValue({ ok: true, value: { ...moduleAt(LATER), stage: "done" } });
+  await act(async () => void (await submit.run()));
+  card.remove();
+  expect(screen.getByText(/^module m2/)).toBeTruthy();
+  act(() => intro.landed());
+  expect(screen.getByText("ending")).toBeTruthy();
+  expect(screen.getByTestId("intro")).toBeTruthy();
+  expect(intro.began).toBe(1);
+  act(() => intro.gone());
+  expect(screen.queryByTestId("intro")).toBeNull();
+});
+
+it("goes straight to the result where less motion is asked for", async () => {
+  still.on = true;
+  show(moduleAt(OPENED, "m2"));
+  const card = document.body.appendChild(document.createElement("div"));
+  card.dataset.quizShell = "";
+  sendSubmit.mockResolvedValue({ ok: true, value: { ...moduleAt(LATER), stage: "done" } });
+  await act(async () => void (await submit.run()));
+  card.remove();
+  still.on = false;
+  expect(screen.getByText("ending")).toBeTruthy();
+  expect(screen.queryByTestId("intro")).toBeNull();
 });

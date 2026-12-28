@@ -1,0 +1,20 @@
+/* A quiz's page as the server drew it, before the screen is measured (use-quiz-layout.ts). Where the layout it was
+   drawn in is not this screen's (a computer's window made narrow, an iPad held upright, which says it is a Mac), the
+   question and what is on the bars wait out of sight: never two columns squeezed onto a phone. The widths are those
+   of layoutForWidth. */
+@media (max-width: 699.98px) {
+  [data-unmeasured]:not([data-layout="compact"]) :is([data-quiz-split-frame], [data-quiz-bar] *) {
+    visibility: hidden;
+  }
+}
+@media (min-width: 700px) and (max-width: 959.98px),
+  (min-width: 960px) and (max-width: 1099.98px) and (orientation: portrait) {
+  [data-unmeasured]:not([data-layout="medium"]) :is([data-quiz-split-frame], [data-quiz-bar] *) {
+    visibility: hidden;
+  }
+}
+@media (min-width: 1100px), (min-width: 960px) and (orientation: landscape) {
+  [data-unmeasured]:not([data-layout="wide"]) :is([data-quiz-split-frame], [data-quiz-bar] *) {
+    visibility: hidden;
+  }
+}
