@@ -5,7 +5,7 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { memoryBank } from "@/test/memory-bank";
 import { memorySupabase } from "@/test/memory-supabase";
 import { SLOTS, TRIP_MS, stagesOf } from "@/test/stages";
-import { PLACEMENT_FORM } from "@/lib/exams/placement";
+import { PLACEMENT_FORM, formOfShown } from "@/lib/exams/placement";
 import type { SittingView } from "@/lib/exams/service";
 
 vi.mock("server-only", () => ({}));
@@ -179,6 +179,25 @@ describe("the trips a full-length exam waits for", { timeout: 120_000 }, () => {
       });
     expect(db.stats.writes.slice(before)).toEqual([]);
     expect(db.tables.exam_responses).toEqual([]);
+  });
+
+  it("another exam's page and its Start lead back to the one that is running", async () => {
+    const other = formOfShown(1);
+    db.tables.exam_forms.push({ form: other, level: "standard", built_at: "2026-12-01T10:00:00Z" });
+    try {
+      viewOf((await stagesOf(start)).value);
+      const open = () => ExamPage({ params: Promise.resolve({ form: "1" }) });
+      await expect(stagesOf(open)).rejects.toThrow(`sent to /learn/exam/${PLACEMENT_FORM}`);
+      const began = () => actionExamStart({ form: other, timeZone: null });
+      expect((await stagesOf(began)).value).toMatchObject({
+        ok: false,
+        kind: "running",
+        form: PLACEMENT_FORM,
+      });
+      expect(db.tables.exam_sittings).toHaveLength(1);
+    } finally {
+      db.tables.exam_forms.pop();
+    }
   });
 
   it("a first Start, which also keeps the student's time zone", async () => {

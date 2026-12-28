@@ -232,10 +232,31 @@ export function startAfterBreak(plan: SittingPlan, now: Date): SittingPlan {
   return next;
 }
 
-/** The latest moment the whole exam can end, from its first start. */
-export function latestEnd(plan: SittingPlan): Date | null {
-  const start = plan.modules[0].startedAt;
-  if (!start) return null;
-  const seconds = plan.modules.reduce((sum, m) => sum + m.seconds, 0) + BREAK_SECONDS;
-  return new Date(ms(start) + seconds * 1000);
+/**
+ * When the exam ends if the student does nothing more: each part left takes its full time, and Math waits
+ * for the break to run out. Once the last part has ended, the moment it ended.
+ */
+export function endsAt(plan: SittingPlan): Date | null {
+  let end: number | null = null;
+  for (const m of plan.modules) {
+    if (m.endedAt) {
+      end = ms(m.endedAt);
+      continue;
+    }
+    let start: number | null = end;
+    if (m.startedAt) start = ms(m.startedAt);
+    else if (m.key === "m1" && plan.breakEndsAt) start = ms(plan.breakEndsAt);
+    else if (m.key === "m1" && end !== null) start = end + BREAK_SECONDS * 1000;
+    if (start === null) return null;
+    end = start + m.seconds * 1000;
+  }
+  return end === null ? null : new Date(end);
+}
+
+/** The moment a finished exam ended: when its last part was handed in or its time ran out, which can be
+ *  days before anyone opens it again. Never after `now`, and never before the exam began. */
+export function finishedOn(plan: SittingPlan, now: Date): Date {
+  const start = plan.modules[0]?.startedAt;
+  const ended = Math.max(endsAt(plan)?.getTime() ?? now.getTime(), start ? ms(start) : 0);
+  return new Date(Math.min(ended, now.getTime()));
 }

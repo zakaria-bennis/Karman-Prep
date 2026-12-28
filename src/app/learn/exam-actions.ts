@@ -28,7 +28,8 @@ import { deleteSitting, findSitting, storeTimeZone } from "@/lib/exams/store";
 
 export type ExamActionResult<T> =
   | { ok: true; value: T }
-  | { ok: false; error: string; kind?: string };
+  /** `form`: with kind "running", the exam to go back to. */
+  | { ok: false; error: string; kind?: string; form?: number };
 
 /** The student, and what `beside` reads for them while their role is checked. It must only read: someone
  *  who is not a student is refused here, before anything read is used. */
@@ -48,8 +49,9 @@ const student = async (): Promise<string> => (await studentWith(async () => unde
 
 const DID_NOT_GO_THROUGH = "That did not go through. Your saved answers are safe. Try again.";
 
-function failure(error: unknown): { ok: false; error: string; kind?: string } {
-  if (error instanceof ExamError) return { ok: false, error: error.message, kind: error.kind };
+function failure(error: unknown): Extract<ExamActionResult<never>, { ok: false }> {
+  if (error instanceof ExamError)
+    return { ok: false, error: error.message, kind: error.kind, form: error.form };
   console.error("[exams]", error instanceof Error ? error.message : error);
   // input the checks refuse will be refused again: marked, so the screen stops sending it (data
   // audit review, 2026-12-04; it was retried every 15 seconds without end). Same words as before.

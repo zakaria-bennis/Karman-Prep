@@ -71,6 +71,9 @@ export default async function ExamPage({ params }: { params: Promise<{ form: str
       </PlayViewer>
     );
   const info = await startInfo(userId, form, access, now, accountId).catch((error: unknown) => {
+    // another exam is running: back to it, on the clock it has
+    if (error instanceof ExamError && error.kind === "running" && error.form)
+      redirect(examPath(error.form));
     if (error instanceof ExamError) return null;
     throw error;
   });
