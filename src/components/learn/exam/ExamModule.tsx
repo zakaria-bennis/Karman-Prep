@@ -15,6 +15,7 @@ import { modeFor } from "@/lib/quiz/mode";
 import { clearAnswerTimes, keepAnswerTime, settleAnswers } from "@/lib/quiz/answer-times";
 import { SEND_AGAIN_MS, SUBMIT_GIVES_UP_MS, within } from "@/lib/quiz/hand-in";
 import { givenAfter, useClockWatch } from "@/lib/quiz/server-clock";
+import { clearMarks, keepMark, keptMarks, marksSaved } from "@/lib/quiz/kept-marks";
 import { clearWorkspaces } from "@/lib/quiz/workspace";
 import { examPathOf, type ExamPath } from "@/lib/quiz/signals";
 import type { ModuleView } from "@/lib/exams/service";
@@ -166,16 +167,28 @@ export function ExamModule({
     }
   }, [attemptKey, module.questions, module.saved]);
 
-  // what this module already had bookmarked when it opened (the server keeps it as "flagged")
-  const bookmarked = useMemo(
-    () =>
-      Object.fromEntries(
-        module.questions
-          .filter((q) => module.saved[q.id]?.flagged)
-          .map((q) => [q.id, "bookmark" as const])
-      ),
-    [module.questions, module.saved]
-  );
+  // What this module already had bookmarked when it opened: the server's copy ("flagged"), then what this
+  // tab has not saved yet. Read after the first drawing, like the place above, and once: from then on the
+  // quiz screen keeps the marks itself.
+  const [bookmarked, setBookmarked] = useState<Record<string, "bookmark">>();
+  useEffect(() => {
+    for (const [id, on] of Object.entries(keptMarks(attemptKey))) {
+      const e = entries.current[id];
+      if (!e || e.flagged === on) continue;
+      e.flagged = on;
+      dirty.current = true;
+    }
+    const marked = Object.entries(entries.current).filter(([, e]) => e.flagged);
+    setBookmarked(Object.fromEntries(marked.map(([id]) => [id, "bookmark" as const])));
+  }, [attemptKey]);
+  /** On at once in this tab and with the next save, not only once the question is left. */
+  const setMark = (id: string, on: boolean) => {
+    const e = entries.current[id];
+    if (!e) return;
+    e.flagged = on;
+    dirty.current = true;
+    keepMark(attemptKey, id, on);
+  };
 
   const list = () =>
     Object.entries(entries.current).map(([questionId, e]) => ({ questionId, ...e }));
@@ -186,8 +199,12 @@ export function ExamModule({
   function save(): Promise<boolean> {
     if (inFlight.current) return inFlight.current;
     dirty.current = false;
-    const sent = onSave(list()).then(
-      () => true,
+    const answers = list();
+    const sent = onSave(answers).then(
+      () => {
+        marksSaved(attemptKey, answers);
+        return true;
+      },
       () => false
     );
     const run = within(sent, SAVE_GIVES_UP_MS, false)
@@ -271,6 +288,7 @@ export function ExamModule({
         }
         clearWorkspaces(attemptKey);
         clearAnswerTimes(attemptKey);
+        clearMarks(attemptKey);
         break;
       } catch (e) {
         dirty.current = true;
@@ -297,7 +315,14 @@ export function ExamModule({
         unit="module"
         reviews={{}}
         saved={bookmarked}
-        onToggleBookmark={(id, on) => actionSetBookmark({ questionId: id, on })}
+        onToggleBookmark={(id, on) => {
+          setMark(id, on);
+          return actionSetBookmark({ questionId: id, on }).catch((e: unknown) => {
+            // the quiz screen takes it back and says so
+            setMark(id, !on);
+            throw e;
+          });
+        }}
         startedAtMs={startedAtMs}
         hasCalculator={module.section === "math"}
         onNavigate={(to) => {

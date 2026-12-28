@@ -17,8 +17,17 @@ vi.mock("@/components/learn/quiz-shell/QuizShell", () => ({
     onSignals(s: { items: object[] }): void;
     exiting?: boolean;
     feedback?: React.ReactNode;
+    saved?: Record<string, string>;
+    onToggleBookmark(id: string, on: boolean): Promise<unknown>;
   }) => (
     <div>
+      <p data-testid="marks">{Object.keys(p.saved ?? {}).length}</p>
+      <button type="button" onClick={() => void p.onToggleBookmark(QID, true).catch(() => {})}>
+        mark
+      </button>
+      <button type="button" onClick={() => void p.onToggleBookmark(QID, false).catch(() => {})}>
+        unmark
+      </button>
       <button type="button" onClick={() => p.onSelectAnswer(QID, "B")}>
         pick
       </button>
@@ -41,6 +50,9 @@ vi.mock("@/components/learn/quiz-shell/QuizShell", () => ({
     </div>
   ),
 }));
+
+const setBookmark = vi.hoisted(() => vi.fn(async (_: { on: boolean }) => ({})));
+vi.mock("@/app/learn/saved-question-actions", () => ({ actionSetBookmark: setBookmark }));
 
 import { keepAnswerTime } from "@/lib/quiz/answer-times";
 import { emptyWorkspace, loadWorkspaces, saveWorkspaces } from "@/lib/quiz/workspace";
@@ -508,5 +520,60 @@ describe("the device's clock set during a module", () => {
     fireEvent.click(screen.getByText("submit"));
     await flush();
     expect(onSubmit).toHaveBeenLastCalledWith(expect.anything(), false, expect.any(AbortSignal));
+  });
+});
+
+describe("a bookmark and a reload", () => {
+  const marks = () => screen.getByTestId("marks").textContent;
+  const open = (onSave = vi.fn().mockResolvedValue(undefined), flagged = false) => {
+    cleanup();
+    const saved = { [QID]: { answer: null, flagged, seconds: 0, changes: 0, answeredAt: null } };
+    render(
+      <ExamModule
+        sittingId={SITTING}
+        module={{ ...(view as object), saved } as never}
+        serverNow={new Date().toISOString()}
+        onSave={onSave}
+        onSubmit={vi.fn()}
+        onClockMoved={vi.fn(async () => undefined)}
+      />
+    );
+    return onSave;
+  };
+
+  it("set, and reloaded before the exam's save: still there, and then saved", async () => {
+    open();
+    fireEvent.click(screen.getByText("mark"));
+    await flush();
+    const onSave = open();
+    await flush();
+    expect(marks()).toBe("1");
+    await tick();
+    expect(onSave.mock.calls[0][0]).toEqual([expect.objectContaining({ flagged: true })]);
+    // saved: another device may take it off now, and this tab does not put it back
+    open();
+    await flush();
+    expect(marks()).toBe("0");
+  });
+
+  it("taken off, and reloaded before the save: stays off", async () => {
+    open(undefined, true);
+    await flush();
+    expect(marks()).toBe("1");
+    fireEvent.click(screen.getByText("unmark"));
+    await flush();
+    open(undefined, true);
+    await flush();
+    expect(marks()).toBe("0");
+  });
+
+  it("one the Library refused is not kept", async () => {
+    setBookmark.mockRejectedValueOnce(new Error("offline"));
+    open();
+    fireEvent.click(screen.getByText("mark"));
+    await flush();
+    open();
+    await flush();
+    expect(marks()).toBe("0");
   });
 });
