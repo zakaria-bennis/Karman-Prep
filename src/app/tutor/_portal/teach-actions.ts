@@ -7,6 +7,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import { MAX_SAT_DATES, saveSatDates } from "@/lib/student/sat-dates";
+import { keepProOpen } from "@/lib/student/keep-pro-open";
 import { leadsClass, mayTeach, tutorWriter, userIdOf } from "@/lib/tutor-portal/access";
 import type { Done } from "./actions";
 
@@ -101,6 +102,25 @@ export async function actionSaveStudentDates(
             ? `Pick up to ${MAX_SAT_DATES} dates.`
             : "That didn't save. Try again.",
   };
+}
+
+const keepSchema = z.object({
+  studentClerkId: clerkId,
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+});
+
+/** Keeps Pro open until the SAT date the student has now, which moved more than once: the student's own
+ *  Karman tutor agrees to it, or an admin. An outside tutor does not. */
+export async function actionKeepPro(input: z.infer<typeof keepSchema>): Promise<Done> {
+  const parsed = keepSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "That date wasn't found." };
+  const caller = await tutorWriter();
+  if (typeof caller === "string") return { ok: false, error: caller };
+  const { studentClerkId, date } = parsed.data;
+  if (caller.role === "affiliate_tutor" || !(await mayTeach(caller, studentClerkId)))
+    return { ok: false, error: NOT_YOURS };
+  const kept = await keepProOpen({ clerkId: studentClerkId, date, by: caller.userId });
+  return kept.ok ? { ok: true, value: undefined } : kept;
 }
 
 const noteSchema = z.object({ studentClerkId: clerkId, body: z.string().max(4000) });

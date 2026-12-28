@@ -32,6 +32,7 @@ import {
   dailyEmailTimeLabel,
   timeZoneLabel,
 } from "@/lib/parent/daily-email-schedule";
+import { childWaitsLine } from "@/lib/plans/opening-words";
 import { MAX_PARENTS } from "@/lib/parent/view";
 import { openBillingAction, saveAlertsAction, saveDailyEmailAction } from "../actions";
 import { cancelStudentInviteAction, disconnectStudentAction } from "../invite-actions";
@@ -165,6 +166,7 @@ function Plan() {
     data.children.some((c) => c.id === child.id && c.hours === "sat-date") && !data.parent.isAdmin;
   const extras = (
     <>
+      {child.cohortOpens && <Row name="Cohort" note={childWaitsLine(child.cohortOpens.at)} />}
       {child.guaranteed && <Row name="Score guarantee" note="Included" />}
       {child.hours && (
         <Row
@@ -199,7 +201,7 @@ function Plan() {
     );
   // the payer: Karman's own Plan card names the plan, so it is not said twice; the hours and
   // Private packages follow it
-  const more = child.guaranteed || !!child.hours || satPassed || hoursOpen;
+  const more = !!child.cohortOpens || child.guaranteed || !!child.hours || satPassed || hoursOpen;
   return (
     <>
       <OwnBilling

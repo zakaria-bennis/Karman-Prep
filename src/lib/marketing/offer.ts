@@ -171,6 +171,13 @@ export const NOT_RUNNING: readonly string[] = [MARCH_PROGRAM.id];
 /** The first cohort that runs: the dates for a family that has not settled on one. */
 export const FIRST_COHORT = NEXT_PROGRAMS[0];
 
+/** When a Cohort seat opens everything in Pro (founder, 2026-12-28: "Two weeks before class. ... Paid in
+ *  full still opens at once"): held with the deposit, this many days before the first class. */
+export const DEPOSIT_OPENS = {
+  daysBefore: 14,
+  before: "two weeks before the first class",
+} as const;
+
 /** The free strategy call before private tutoring, and the fit call before a program seat. */
 export const CALL_MINUTES = 20;
 
@@ -282,6 +289,10 @@ export const PRO_DEFAULT_TERM: ProTerm = "quarter";
  *  The selling pages never mention a card either way; the payment page states the amount and the
  *  day it is charged. */
 export const PRO_TRIAL = { days: 3 } as const;
+/** One free trial per card (founder, 2026-12-28; billing/one-trial.ts). Said before the button wherever Pro
+ *  is paid for, and in the terms. */
+export const ONE_TRIAL_RULE =
+  "Each card or payment account gets one free trial. If yours already had one, your first payment is today.";
 
 /** The launch price (founder, 2026-12-20): the 3-month term is sold under its regular price until
  *  the day of the March SAT, and the regular price is shown crossed out beside it until then. The

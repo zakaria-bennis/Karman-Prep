@@ -406,8 +406,10 @@ export async function loadPortalData(
     plan !== "cohort"
       ? quiet(getClaimState(ctx.clerkId, requestPlanSource(), new Date(nowMs)).catch(() => null))
       : null;
+  // a Cohort seat that has not opened yet takes its starting score already, as an open one does
+  const entryPlan = plan === "practice" && ctx.cohortOpens ? "cohort" : plan;
   const entryRead =
-    plan === "practice"
+    entryPlan === "practice"
       ? (claimRead?.then((claim) =>
           claim?.plan
             ? entryOf(claim.plan === "cohort" ? "cohort" : "private")
@@ -417,7 +419,7 @@ export async function loadPortalData(
                 .catch(() => null)
             : null
         ) ?? null)
-      : quiet(entryOf(plan));
+      : quiet(entryOf(entryPlan));
 
   const [
     answers,
@@ -591,6 +593,7 @@ export async function loadPortalData(
     viewer: ctx.clerkId,
     plan,
     planId: ctx.plan.id,
+    ...(ctx.cohortOpens ? { cohortOpens: ctx.cohortOpens } : {}),
     access,
     email: ctx.email,
     satDates: upcomingSatDates(

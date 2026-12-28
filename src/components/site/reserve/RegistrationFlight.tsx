@@ -43,6 +43,7 @@ export default function RegistrationFlight({
   mine = false,
   known: fromSeat,
   due = null,
+  opens = null,
 }: {
   token: string;
   /** Opens the parent portal for this seat (the parents' own link). */
@@ -61,7 +62,17 @@ export default function RegistrationFlight({
   known?: { score: string; goal: string };
   /** The day the placement exam is due ("YYYY-MM-DD"), when the seat's cohort is chosen. */
   due?: string | null;
+  /** When a seat held with the deposit opens, in words ("on February 15, two weeks before the first
+   *  class"); null when it is open today. */
+  opens?: string | null;
 }) {
+  const mineText = opens ? W.last.mineTextLater.replace("{opens}", opens) : W.last.mineText;
+  const after: [string, string][] = opens
+    ? [
+        [W.last.stepLater[0], W.last.stepLater[1].replace("{opens}", opens)],
+        ...W.last.steps.slice(1),
+      ]
+    : W.last.steps;
   const [step, setStep] = useState(registered ? STEPS.length - 1 : 0);
   const [dir, setDir] = useState<1 | -1>(1);
   const [score, setScore] = useState("");
@@ -343,7 +354,7 @@ export default function RegistrationFlight({
           // the student reserved with their own account: the seat is already on it
           <>
             <h2>{W.last.mineTitle}</h2>
-            <p>{W.last.mineText}</p>
+            <p>{mineText}</p>
             <a className="btn" href="/dashboard/student?welcome=1" suppressHydrationWarning>
               <span className="lb">{W.last.mineOpen}</span>
             </a>
@@ -359,7 +370,7 @@ export default function RegistrationFlight({
         ) : filledBy === "student" ? (
           <>
             <h2>{W.last.mineTitle}</h2>
-            <p>{W.last.mineText}</p>
+            <p>{mineText}</p>
             <a className="btn" href={claim} suppressHydrationWarning>
               <span className="lb">{W.last.mine}</span>
             </a>
@@ -394,7 +405,7 @@ export default function RegistrationFlight({
       <section className="ob-card ob-after">
         <h2>{W.last.then}</h2>
         <ol>
-          {W.last.steps.map(([when, what]) => (
+          {after.map(([when, what]) => (
             <li key={when}>
               <b>{when}</b>
               <span>{say(what)}</span>

@@ -384,6 +384,32 @@ describe("keeping the plan after all", () => {
   });
 });
 
+describe("a plan that ends when a Cohort seat opens (founder, 2026-12-28)", () => {
+  const OPENS = PERIOD_END + 40 * 86_400;
+  const marked = (over: Record<string, unknown> = {}) =>
+    stripeSub({ cancel_at: OPENS, metadata: { ends_with_cohort: "cs_seat" }, ...over });
+
+  it("still reads as renewing while a renewal is left, and can be canceled before it", async () => {
+    stripe.subscriptions.retrieve.mockResolvedValue(marked());
+    stripe.subscriptions.update.mockResolvedValue(stripeSub({ cancel_at: PERIOD_END }));
+    expect(await actionCancelPlan({ reason: "too_expensive" })).toEqual({
+      ok: true,
+      endsOn: PERIOD_END_ISO,
+    });
+    expect(stripe.subscriptions.update).toHaveBeenCalledWith(
+      "sub_real",
+      expect.objectContaining({ cancel_at: PERIOD_END, metadata: { ends_with_cohort: "" } })
+    );
+  });
+
+  it("reads as ending in its last period, and is not kept past the opening", async () => {
+    stripe.subscriptions.retrieve.mockResolvedValue(marked({ cancel_at: PERIOD_END }));
+    const kept = await actionKeepPlan({});
+    expect(kept).toEqual({ ok: false, error: expect.stringContaining("your Cohort opens") });
+    expect(stripe.subscriptions.update).not.toHaveBeenCalled();
+  });
+});
+
 describe("a new card", () => {
   const intent = (over: Record<string, unknown> = {}) => ({
     status: "succeeded",

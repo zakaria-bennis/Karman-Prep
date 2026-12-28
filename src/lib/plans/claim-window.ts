@@ -40,7 +40,8 @@ export function isClaimOpen(satDay: string | null, now: Date): boolean {
 
 /**
  * The taught plan whose guarantee claim is still open, or null: a current (not revoked) Cohort or
- * Private purchase, its SAT day as the plan reads it (the Cohort's own SAT, else the saved date), and
+ * Private purchase, its SAT day (the Cohort's own SAT, else the date on the account, which is the test the
+ * student takes, whichever date their access follows: access-date.ts), and
  * the claim window after that day not yet over. The Cohort first when there are several.
  */
 export function claimPlanOf(input: {

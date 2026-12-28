@@ -5,6 +5,7 @@ import { litFonts } from "@/components/site/home/fonts";
 import { pageMeta } from "@/components/site/meta";
 import { ROUTES } from "@/components/site/routes";
 import {
+  DEPOSIT_OPENS,
   CONTACT,
   formatPrice as $,
   GUARANTEE as G,
@@ -31,7 +32,7 @@ const halfOf = (price: number) =>
   `$${(price / 2).toLocaleString("en-US", { minimumFractionDigits: 2 })}`;
 
 /** The day these words last changed. Change it with them. */
-const UPDATED = "December 27, 2026";
+const UPDATED = "December 28, 2026";
 
 /** The parts of the page, for the contents card (each is a section's heading below). */
 const CONTENTS: LegalPart[] = [
@@ -68,7 +69,8 @@ export default function RefundsPage() {
             cancelled. {PLAN_RENEWAL} The 12-month plan is one payment for twelve months and does
             not renew. The time you have already paid for is not refunded. Your first{" "}
             {PRO_PLAN.name} plan starts with a {PRO_TRIAL.days}-day free trial. Cancel before it
-            ends and you pay nothing.
+            ends and you pay nothing. Each card or payment account gets one free trial. If yours
+            already had one, your first payment is taken on the first day.
           </p>
           <p>
             {PRO_PLAN.name} carries a score guarantee. {PRO_REMEDY}{" "}
@@ -84,6 +86,12 @@ export default function RefundsPage() {
             {MP.installments.count} payments of {$(MP.installments.amount)}. The deposit is part of
             the {$(MP.price)}, not extra, and it is refunded in full if you cancel before the first
             class.
+          </p>
+          <p>
+            A seat paid in full opens everything in {PRO_PLAN.name} right away. A seat held with the
+            deposit opens it {DEPOSIT_OPENS.before}, or as soon as the full {$(MP.price)} is paid. A{" "}
+            {PRO_PLAN.name} plan the student already has stays on until the seat opens, then ends.
+            The time left on it is not refunded.
           </p>
           <p>
             After classes start, the guarantee decides any refund: half or all of the price back, or

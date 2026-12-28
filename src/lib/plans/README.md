@@ -67,7 +67,8 @@ rules (`./access`, `./catalog`) are safe anywhere.
   when started, not expired and not revoked. A tutor-affiliate grant also needs
   its tutor's `tutor-affiliate` subscription to be active. A purchase grant also
   needs its SAT day not to be over yet: the Cohort's own SAT (`cohort-sat.ts`),
-  or for Private hours the student's SAT date (`users.sat_test_date`).
+  or for Private hours the date `access-date.ts` works out from the ones the
+  student saved.
 - A user can hold several. Access is the union, and `plan.planId` is the most
   generous: free < practice (= school and affiliate students) < pro (= cohort,
   private, tutor-affiliate).
@@ -138,10 +139,31 @@ The quiz flows read this through `src/lib/assembler/plan-gate.ts`.
     SAT dates of the student's Cohort classes and of the programs their paid
     seats are for (`cohort-sat.ts`). So an old, finished class never cuts short a
     newer seat, and a move to a later class extends it. The date the student
-    saves neither extends it nor cuts it short. Only when none is known does the
-    saved date rule, as before.
+    saves neither extends it nor cuts it short. Only when none is known does it
+    follow the student's dates, as Private hours do.
+  - A Cohort seat held with the deposit opens two weeks before its first class
+    (founder, 2026-12-28), at the start of that day in Central: the class the
+    student is in, else the cohort they paid for (`cohort-opening.ts`). It is
+    worked out on each read, so a class that moves before then moves it. The
+    moment is kept (`cohort_deposits.opens_at`), and a seat that has opened
+    stays open even if its class moves after. Paid in full, or
+    inside those two weeks, it is open at once. Until then `getPlan` leaves the
+    Cohort out and says when it opens (`cohortOpens`); a Pro plan, a trial or
+    Private hours go on meanwhile (`checkout/pro-until-cohort.ts`). Only deposits
+    sold on these terms have a row (`cohort-deposits.ts`); every earlier seat is
+    open from the start.
   - Private 10 and Private 20 never end with an SAT while any of their hours
     are not yet held (founder, 2026-12-17: "they're going to get what they paid
     for"): unbooked, or booked for a session still to come. Once every hour is
-    held, they end with the student's saved SAT date, as before. With no date,
+    held, they end with the student's SAT date, by the next rule. With no date,
     access stays open. A revoked package still ends.
+  - Which of the student's dates that is (founder, 2026-12-28: "One move, then
+    ask us"): the one they had when they bought, or the first saved after it,
+    then one move to a later date. A later one after that is saved and used
+    everywhere else at once, but access keeps its date until the student's own
+    tutor or an admin agrees (`access-date.ts`). An earlier date is always free
+    and takes nothing back. Every change goes through `student/save-sat-date.ts`
+    into `public.sat_date_moves`; a student with no row there keeps the date they
+    have as their first. The yes is `student/keep-pro-open.ts`: on Today for the
+    tutor and for the admin. The guarantee's claim window still follows the date
+    on the account (`claim-window.ts`): it is about the test they take.

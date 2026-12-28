@@ -14,6 +14,7 @@ import { termLabel } from "@/lib/integrations/stripe/prices";
 import { createAdminClient } from "@/lib/supabase/server";
 import { HOURS_KIND } from "@/lib/schedule/hours-shared";
 import { heldBy } from "./holds";
+import { markPaidInFull } from "@/lib/plans/cohort-deposits";
 import * as mails from "@/lib/mail/billing";
 import { appUrl } from "@/lib/reserve/notify";
 import { hoursStillPaid } from "@/lib/bookings/rules";
@@ -206,6 +207,9 @@ export async function onInstallmentInvoice(invoice: Stripe.Invoice, paid: boolea
     const { endedEarly } = await import("./installments-ended");
     const resumed = !(await endedEarly(plan)) && (await setCohortPaused(plan.deposit, false)) > 0;
     const { data: invoices } = await stripe.invoices.list({ subscription: subId, status: "paid" });
+    // the whole price is in: a seat not open yet opens now (plans/cohort-opening.ts)
+    if (invoices.filter((i) => i.amount_paid > 0).length >= MARCH_PROGRAM.installments.count)
+      await markPaidInFull(plan.deposit);
     await alertOnce(
       `installment-paid:${invoice.id}`,
       "installment",
@@ -276,6 +280,8 @@ export async function removeCheckoutGrant(checkoutSessionId: string): Promise<bo
     .eq("stripe_checkout_session_id", checkoutSessionId)
     .in("status", ["paid", "placed"]);
   if (seatError) throw seatError;
+  // a Pro plan set to end when this seat opened renews again; loaded only here: it leads back to this file
+  await (await import("@/lib/checkout/pro-until-cohort")).freeProOf(checkoutSessionId);
   // whether it ever gave anything, not whether this run changed it: Stripe can send a refund twice
   const [grants, seats] = await Promise.all([
     db

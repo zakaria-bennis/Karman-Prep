@@ -29,6 +29,8 @@ export interface TrialRow {
   billing_term: string | null;
   current_period_end: string | null;
   cancel_at_period_end: boolean | null;
+  /** An end set for a day: the day a Cohort seat opens (checkout/pro-until-cohort.ts). */
+  cancel_at?: string | null;
 }
 
 export interface TrialFacts {
@@ -45,6 +47,8 @@ export interface TrialFacts {
 export function reminderFor(row: TrialRow, now: Date, firstName: string | null): TrialFacts | null {
   if (!row.current_period_end || row.cancel_at_period_end) return null;
   const ends = new Date(row.current_period_end).getTime();
+  // it ends with its free days, so nothing is charged
+  if (row.cancel_at && new Date(row.cancel_at).getTime() <= ends) return null;
   if (!(ends > now.getTime() && ends <= now.getTime() + REMIND_BEFORE_HOURS * HOUR)) return null;
   const term = PRO_TERMS.find((t) => t.term === row.billing_term);
   if (!term) return null;
@@ -67,7 +71,7 @@ export async function sendTrialReminders(now: Date = new Date()): Promise<number
   const { data: rows, error } = await db
     .from("subscriptions")
     .select(
-      "user_id, stripe_subscription_id, stripe_customer_id, billing_term, current_period_end, cancel_at_period_end"
+      "user_id, stripe_subscription_id, stripe_customer_id, billing_term, current_period_end, cancel_at_period_end, cancel_at"
     )
     .eq("status", "trialing")
     .eq("plan_id", PRO_PLAN.id)

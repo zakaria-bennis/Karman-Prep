@@ -21,6 +21,7 @@ import { findStripePrice, priceLabel, type BillingTerm } from "@/lib/integration
 import { DEFAULT_TERM, TERM_CHOICES, checkoutHref, offersPro } from "@/lib/portal/locks";
 import { actionPlanState } from "@/lib/portal/settings-plan-actions";
 import { planStateLine, readChoice, type PlanState } from "@/lib/portal/settings-rules";
+import { seatWaitsLine } from "@/lib/plans/opening-words";
 import { PLAN_NAMES } from "@/lib/student/plan-gate";
 import { CHECKOUT_NOTICES, noticeOf } from "@/lib/checkout/notices";
 import type { Plan } from "./plans";
@@ -141,8 +142,9 @@ export function PlanPane({ plan, onGo, dark }: PaneProps) {
   const saidFirst = cohortEnded || notRunning;
 
   // on whichever card shows the plan: the one below, or a renewing plan's own billing page
-  const wayOn = saidFirst && (
+  const wayOn = (saidFirst || state?.cohortOpens) && (
     <>
+      {state?.cohortOpens && <Row name="Cohort" note={seatWaitsLine(state.cohortOpens.at)} />}
       {cohortEnded && (
         <Row name="Talk to us first">
           <Link className={kit.quiet} href="/call">

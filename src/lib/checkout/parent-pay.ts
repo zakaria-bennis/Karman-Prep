@@ -15,6 +15,7 @@ import { customerPortalUrl, isPlaceholderCustomer } from "@/lib/billing-portal/s
 import { createCheckoutSession, stripe } from "@/lib/integrations/stripe/client";
 import { findStripePrice } from "@/lib/integrations/stripe/prices";
 import { trackServer } from "@/lib/analytics/server";
+import { proBesideSeatLine } from "./deposit-line";
 import { confirmPlanPaid } from "./plan-pay";
 import { payPath, payToken, readPayToken } from "./pay-link";
 
@@ -79,6 +80,8 @@ export async function startParentPay(
     spec,
     userId: student.clerkId,
     trialDays: student.trialDays,
+    // the student holds a Cohort seat that has not opened yet: the day it does, and this plan's end
+    notice: await proBesideSeatLine(student.clerkId, term, student.firstName),
     successUrl: `${page}?paid={CHECKOUT_SESSION_ID}`,
     cancelUrl: page,
   });

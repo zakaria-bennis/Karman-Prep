@@ -71,6 +71,8 @@ export interface ChildView {
   name: string;
   planId: PlanId;
   planName: string;
+  /** A Cohort seat that has not opened yet, and when it does (null: its class has no day yet). */
+  cohortOpens?: { at: string | null };
   /** Cohort or Private: the guarantee and the tracker apply. */
   guaranteed: boolean;
   /** Private: Schedule and hours. */

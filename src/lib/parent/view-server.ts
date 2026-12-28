@@ -291,6 +291,7 @@ async function loadChild(
     name: child.name,
     planId,
     planName: PLAN_NAMES[planId] ?? "Free",
+    ...(data.cohortOpens ? { cohortOpens: data.cohortOpens } : {}),
     guaranteed,
     private: planId === "private-10" || planId === "private-20",
     testDate: data.testDate,

@@ -3,7 +3,9 @@
 
 import type { PlanId } from "@/lib/marketing/offer";
 import type { PlanAccess } from "./access";
+import type { SatDateMove } from "./access-date";
 import type { GrantPlanId, PlanEntitlements } from "./catalog";
+import type { DepositSeats } from "./cohort-opening";
 import type { CohortSats } from "./cohort-sat";
 import type { TesterPlanId } from "./tester";
 
@@ -60,10 +62,16 @@ export interface PlanDataSource {
   answeredQuestionCount(userId: string): Promise<number>;
   /** The user's `users.sat_test_date` (YYYY-MM-DD), or null when none is set. */
   satTestDate(userId: string): Promise<string | null>;
+  /** Every change of that date and each yes to a later one, oldest first (access-date.ts). Absent on a
+   *  stand-in source: access follows the date on the account. */
+  satDateMoves?(userId: string): Promise<SatDateMove[]>;
   /** The SATs the user's Cohort could end with (cohort-sat.ts, CohortSats): their Cohort classes'
    *  SATs, and the program SAT of the paid seat behind each of these Cohort grants' `source_ref`s.
    *  Each purchase takes its own (cohortSatFor). */
   cohortSats(userId: string, sourceRefs: readonly string[]): Promise<CohortSats>;
+  /** The deposits behind these Cohort grants' `source_ref`s that open two weeks before the first class
+   *  (cohort-deposits.ts). Absent on a stand-in source: every seat is open. */
+  depositSeats?(userId: string, sourceRefs: readonly string[]): Promise<DepositSeats>;
   /** Whether any of the user's Private hours are not yet held: bought (every current package plus
    *  hours bought on the Schedule) less the sessions held, missed or forfeited. A session booked
    *  and still to come is not held. Absent on a stand-in source: the SAT rule alone. */
@@ -97,6 +105,10 @@ export interface ResolvedPlan extends PlanAccess {
   entitlements: PlanEntitlements;
   /** The active sources, most generous first. */
   sources: PlanSource[];
+  /** A Cohort seat held with the deposit that has not opened yet, and the moment it does (null: its class
+   *  has no day yet). It counts as a seat everywhere one is sold or refused, and opens nothing. Absent
+   *  once the Cohort is open, and for everyone else. */
+  cohortOpens?: { at: string | null };
 }
 
 export interface GrantResult {
