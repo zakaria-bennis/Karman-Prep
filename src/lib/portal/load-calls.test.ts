@@ -85,7 +85,8 @@ beforeEach(() => {
 });
 
 describe("the calls behind the portal's first screen", () => {
-  it("stay few, and few of them wait for another", async () => {
+  // tried again for the two times at its end, which a very busy computer can miss; the counts never change
+  it("stay few, and few of them wait for another", { retry: 2, timeout: 30_000 }, async () => {
     const { data, frameMs, calls, ms, kb } = await openPortal(busy(), "none");
     // the student is really drawn: nothing below is quick because it failed
     expect(data.unread).toBeUndefined();
@@ -98,7 +99,7 @@ describe("the calls behind the portal's first screen", () => {
     // the loading frame waits for one round trip, the account's; both with room for a busy computer
     expect(frameMs).toBeLessThan(2 * LATENCY);
     expect(ms).toBeLessThan(12 * LATENCY);
-  }, 30_000);
+  });
 
   it("do not hold the past sittings, which follow the page, or are not read for an email", async () => {
     const page = await openPortal(busy(), "later");

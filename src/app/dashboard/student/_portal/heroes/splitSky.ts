@@ -15,7 +15,10 @@ import { seamCut } from "./seamCut";
 import type { Press } from "./press";
 import type { Hero, Side, Stage } from "./stage";
 import { valleyScene } from "./valleyScene";
-import { SEAM } from "./splitSkyShaders";
+import { SEAM, SHOOTING } from "./splitSkyShaders";
+
+/** Later than anything else in the scene (the lights of the book and the observatory are at 10). */
+export const SEAM_ORDER = 100;
 
 /** The book's pages, before the rest is built on them. */
 export const takePages = (press: Press, stage: Stage) =>
@@ -65,27 +68,43 @@ export function build(
     uFocus: { value: new THREE.Vector2() },
     uShoot: { value: new THREE.Vector4(0, 0, 0, 0) },
     uLine: { value: stage.still ? 1 : 0 },
+    uPx: { value: 0.01 },
     uReveal: { value: stage.still ? 1 : 0 },
   };
-  const sky = new THREE.Mesh(
-    new THREE.PlaneGeometry(2, 2),
-    new THREE.ShaderMaterial({
-      uniforms,
-      // not "transparent": three.js would then draw it after the book and paint over it
-      blending: THREE.NoBlending,
-      depthWrite: false,
-      depthTest: false,
-      vertexShader: `uniform vec2 uHalf; varying vec2 vP;
+  /** A sheet over the whole stage, at the depth the halves are measured at. */
+  const sheet = (
+    order: number,
+    fragmentShader: string,
+    blend: Partial<THREE.ShaderMaterialParameters>
+  ) => {
+    const mesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(2, 2),
+      new THREE.ShaderMaterial({
+        uniforms,
+        depthWrite: false,
+        depthTest: false,
+        vertexShader: `uniform vec2 uHalf; varying vec2 vP;
         void main() { vP = position.xy * uHalf; gl_Position = projectionMatrix * modelViewMatrix * vec4(vP, 0.0, 1.0); }`,
-      fragmentShader: SEAM,
-    })
-  );
-  sky.frustumCulled = false;
-  sky.renderOrder = -10;
-  scene.add(sky);
+        fragmentShader,
+        ...blend,
+      })
+    );
+    mesh.frustumCulled = false;
+    mesh.renderOrder = order;
+    scene.add(mesh);
+  };
+  // the shooting star is under everything. Not "transparent": three.js would then draw it after the book, over it
+  sheet(-10, SHOOTING, { blending: THREE.NoBlending });
+  // the seam is over everything: the book, the observatory, their lights, the birds and the stars
+  sheet(SEAM_ORDER, SEAM, {
+    transparent: true,
+    blending: THREE.CustomBlending,
+    blendSrc: THREE.OneFactor,
+    blendDst: THREE.OneMinusSrcAlphaFactor,
+  });
 
   // ---- the Reading and Writing half ----
-  // the seam is drawn first, then the two skies open out from it, then the stars come up
+  // the seam comes up first, then the two skies open out from it, then the stars come up
   if (!stage.still)
     gsap
       .timeline()
@@ -132,6 +151,7 @@ export function build(
     observatory.root.scale.setScalar(l.portrait ? 1.46 : 1);
     state.range = Math.abs(normal.x) * l.halfW + Math.abs(normal.y) * l.halfH;
     uniforms.uHalf.value.set(l.halfW, l.halfH);
+    uniforms.uPx.value = (2 * l.halfH) / l.height;
   });
 
   /* where each half's own view is centred: the middle of its half, moving over as it fills the stage (heights of half
@@ -188,13 +208,17 @@ export function build(
   });
 
   let dragging = false;
-  const lean = (side: Side | null) =>
-    gsap.to(state, {
-      s: side === null ? 0 : (side === 0 ? 0.05 : -0.05) * state.range,
-      duration: 1.1,
-      ease: "elastic.out(1, 0.7)",
+  // stacked, the signs stand close to the seam: there it does not lean or swing past its place, so it never runs
+  // behind one
+  const lean = (side: Side | null) => {
+    const { portrait } = stage.layout;
+    return gsap.to(state, {
+      s: side === null || portrait ? 0 : (side === 0 ? 0.05 : -0.05) * state.range,
+      duration: portrait ? 0.5 : 1.1,
+      ease: portrait ? "power3.out" : "elastic.out(1, 0.7)",
       overwrite: true,
     });
+  };
 
   return {
     dispose: () => land.dispose(),

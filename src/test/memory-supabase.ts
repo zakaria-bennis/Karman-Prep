@@ -17,6 +17,8 @@ export type MemoryStats = {
   byTable: Record<string, number>;
   /** Each request: when it started (ms after the reset), its table and its size, in order. */
   trace: { at: number; table: string; kb: number }[];
+  /** Each write in order, as "insert table" and what was written. */
+  writes: { to: string; what: unknown }[];
 };
 
 export type MemoryOptions = {
@@ -30,6 +32,8 @@ export type MemoryOptions = {
   maxRows?: number;
   /** Database functions by name: each answers from its arguments. */
   rpc?: Record<string, (args: Record<string, unknown>) => unknown>;
+  /** Asked before each select: true, and it answers with a network's error. */
+  fails?: (table: string, columns: string) => boolean;
 };
 
 /** One embed in a select ("answer_choices(*)", "quiz_runs!inner(student_id)"): how it joins. */
@@ -59,6 +63,7 @@ const EMBEDS: Record<string, Join> = {
     local: "id",
     remote: "user_id",
   },
+  "cohort_members.cohorts": { table: "cohorts", many: false, local: "cohort_id", remote: "id" },
   "users.study_plans": { table: "study_plans", many: false, local: "id", remote: "user_id" },
   "school_seats.school_classes": {
     table: "school_classes",
@@ -275,7 +280,7 @@ function passing(op: string, value: unknown): (v: unknown) => boolean {
 }
 
 export function memorySupabase(tables: Tables, options: MemoryOptions = {}) {
-  const stats: MemoryStats = { requests: 0, bytes: 0, sent: 0, byTable: {}, trace: [] };
+  const stats: MemoryStats = { requests: 0, bytes: 0, sent: 0, byTable: {}, trace: [], writes: [] };
   let zero = performance.now();
   const { latencyMs = 0, perKbMs = 0, slots = Infinity, maxRows = 1000 } = options;
   let busy = 0;
@@ -474,7 +479,9 @@ export function memorySupabase(tables: Tables, options: MemoryOptions = {}) {
     }
 
     const chain = {
-      select(cols = "*", opts: { count?: string; head?: boolean } = {}) {
+      select(asked = "*", opts: { count?: string; head?: boolean } = {}) {
+        // spaces mean nothing in a select, as in the real client
+        const cols = asked.replace(/\s/g, "");
         if (action === "select") {
           columns = cols;
           count = !!opts.count;
@@ -551,6 +558,8 @@ export function memorySupabase(tables: Tables, options: MemoryOptions = {}) {
         range = [a, b];
         return chain;
       },
+      /** Only for the types. */
+      overrideTypes: () => chain,
       single() {
         single = "one";
         return chain;
@@ -565,7 +574,11 @@ export function memorySupabase(tables: Tables, options: MemoryOptions = {}) {
           try {
             stats.requests++;
             stats.byTable[table] = (stats.byTable[table] ?? 0) + 1;
-            const result = run();
+            const down = action === "select" && options.fails?.(table, columns);
+            if (action !== "select") stats.writes.push({ to: `${action} ${table}`, what: payload });
+            const result = down
+              ? { data: null, error: { message: "TypeError: fetch failed" }, count: null }
+              : run();
             if (payload !== null) stats.sent += JSON.stringify(payload).length;
             const size = JSON.stringify(result.data ?? null).length;
             stats.bytes += size;
@@ -632,6 +645,7 @@ export function memorySupabase(tables: Tables, options: MemoryOptions = {}) {
       stats.sent = 0;
       stats.byTable = {};
       stats.trace = [];
+      stats.writes = [];
       zero = performance.now();
     },
   };

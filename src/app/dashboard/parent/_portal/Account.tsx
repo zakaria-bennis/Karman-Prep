@@ -291,6 +291,7 @@ function Students() {
           <button
             type="button"
             className={kit.quiet}
+            data-now
             disabled={busy}
             onClick={() =>
               start(async () => {
@@ -310,6 +311,7 @@ function Students() {
           type="button"
           className={many ? kit.quiet : kit.go}
           aria-busy={state.kind === "busy" || undefined}
+          data-now
           disabled={state.kind === "busy"}
           onClick={() => void send().then(refresh)}
         >

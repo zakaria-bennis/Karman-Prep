@@ -290,6 +290,7 @@ export function OwnBilling({
                         className={kit.go}
                         disabled={busy}
                         aria-busy={busy || undefined}
+                        data-now
                         onClick={() => void keep()}
                       >
                         {WORDS.keep}

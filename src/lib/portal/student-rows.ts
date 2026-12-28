@@ -4,10 +4,12 @@ import "server-only";
  * read ten times for one page, the exams five). Everything here is found by the student's Clerk id, so it
  * all leaves at once, before the account or the plan is known; load.ts and what it calls (the streak, the
  * coins, the study plan, the guarantee) only pick out their part. Each read throws when it fails: whoever
- * uses it says what a failure means there. Lists that can pass the database's 1,000 rows are paged.
+ * uses it says what a failure means there. The account and the quizzes, which several parts of the page are
+ * worked out from, are tried twice. Lists that can pass the database's 1,000 rows are paged.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { readAll, readAllCounted } from "@/lib/db/read-all";
+import { twice } from "@/lib/db/twice";
 import type { ExamResult } from "@/lib/exams/result";
 import type { LessonRow } from "@/lib/lessons/progress";
 import { LESSON_COLUMNS } from "@/lib/lessons/progress";
@@ -89,23 +91,27 @@ async function answered<T>(q: PromiseLike<{ data: unknown; error: unknown }>): P
 
 async function accountRows(db: SupabaseClient, clerkId: string, nowMs: number) {
   const of = (referencedTable: string) => ({ referencedTable });
-  const { data, error } = await db
-    .from("users")
-    .select(ACCOUNT)
-    .eq("clerk_id", clerkId)
-    .limit(100, of("diagnostic_results"))
-    .limit(1000, of("lesson_progress"))
-    .order("day", { ascending: false, ...of("study_plan_days") })
-    .limit(1000, of("study_plan_days"))
-    .gte("student_notes.last_on", notesSince(nowMs))
-    .order("last_on", { ascending: false, ...of("student_notes") })
-    .limit(200, of("student_notes"))
-    .is("tutor_own_sessions.canceled_at", null)
-    .gte("tutor_own_sessions.starts_at", new Date(nowMs - STILL_ON_MS).toISOString())
-    .order("starts_at", of("tutor_own_sessions"))
-    .limit(20, of("tutor_own_sessions"))
-    .maybeSingle();
-  if (error) throw error;
+  const read = async () => {
+    const { data, error } = await db
+      .from("users")
+      .select(ACCOUNT)
+      .eq("clerk_id", clerkId)
+      .limit(100, of("diagnostic_results"))
+      .limit(1000, of("lesson_progress"))
+      .order("day", { ascending: false, ...of("study_plan_days") })
+      .limit(1000, of("study_plan_days"))
+      .gte("student_notes.last_on", notesSince(nowMs))
+      .order("last_on", { ascending: false, ...of("student_notes") })
+      .limit(200, of("student_notes"))
+      .is("tutor_own_sessions.canceled_at", null)
+      .gte("tutor_own_sessions.starts_at", new Date(nowMs - STILL_ON_MS).toISOString())
+      .order("starts_at", of("tutor_own_sessions"))
+      .limit(20, of("tutor_own_sessions"))
+      .maybeSingle();
+    if (error) throw error;
+    return data;
+  };
+  const data = await twice(read);
   if (!data) throw new Error("No account");
   const row = data as unknown as AccountRows;
   const plan = row.study_plans as unknown;
@@ -117,18 +123,20 @@ export function startStudentRows(db: SupabaseClient, clerkId: string, nowMs: num
   return {
     account: quiet(accountRows(db, clerkId, nowMs)),
     runs: quiet(
-      readAllCounted<RunRow>(
-        (from, to, count) =>
-          db
-            .from("quiz_runs")
-            .select(RUN_COLUMNS, count)
-            .eq("student_id", clerkId)
-            .order("id", { ascending: true })
-            .range(from, to) as unknown as PromiseLike<{
-            data: RunRow[] | null;
-            error: { message: string } | null;
-            count: number | null;
-          }>
+      twice(() =>
+        readAllCounted<RunRow>(
+          (from, to, count) =>
+            db
+              .from("quiz_runs")
+              .select(RUN_COLUMNS, count)
+              .eq("student_id", clerkId)
+              .order("id", { ascending: true })
+              .range(from, to) as unknown as PromiseLike<{
+              data: RunRow[] | null;
+              error: { message: string } | null;
+              count: number | null;
+            }>
+        )
       )
     ),
     // every answer of every quiz, oldest first

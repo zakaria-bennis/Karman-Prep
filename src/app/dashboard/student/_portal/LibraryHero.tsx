@@ -11,7 +11,8 @@
 // Reduced motion holds the scene still and skips the exit.
 // The scene takes a moment to build, so the page never waits for it: its name and its signs stand on a small still
 // picture of the same scene from the first paint (firstSky.module.css), every choice works there, and the live scene
-// opens over it. A browser that cannot draw WebGL, or has no graphics card for it, keeps the still picture.
+// opens over it. A browser that cannot draw WebGL, or has no graphics card for it, ends on a sharp still of the whole
+// scene instead, fetched only then.
 import { useEffect, useRef, useState } from "react";
 import { loadMotion, loadPress, loadScene, loadStage } from "./heroes/load";
 import type { Hero, Side, Stage } from "./heroes/stage";
@@ -32,6 +33,28 @@ import { useStill } from "@/lib/painting/useStill";
 import { cover, make } from "@/lib/flight/hold";
 import { breathe } from "@/lib/perf/breathe";
 
+/** The scene at rest, in the three shapes it is laid out in (scripts/dev/library-stills.mjs). It comes in over what is
+ *  there once it has all arrived. */
+function SharpStill() {
+  const [here, setHere] = useState(false);
+  const of = (shape: string) => `/library/still/${shape}.webp`;
+  return (
+    <picture>
+      <source media="(min-aspect-ratio: 19/20)" srcSet={of("wide")} />
+      <source media="(min-width: 700px)" srcSet={of("tablet")} />
+      <img
+        className={firstSky.sharp}
+        src={of("phone")}
+        alt=""
+        decoding="async"
+        draggable={false}
+        data-here={here || undefined}
+        onLoad={() => setHere(true)}
+      />
+    </picture>
+  );
+}
+
 export default function LibraryHero({
   onPick,
   onSkill,
@@ -51,6 +74,8 @@ export default function LibraryHero({
   /* nothing more is coming: the live scene stands, or the still picture stays */
   const [ready, setReady] = useState<"scene" | "still" | null>(null);
   const [leavingNow, setLeavingNow] = useState(false);
+  /* the seam follows a finger: the signs make way, so it never runs behind one */
+  const [dragging, setDragging] = useState(false);
   /* from the first paint this page fills the screen: the portal's landscape under it holds still (hold.ts) */
   const uncover = useRef(() => {});
   // the halves again: the folders no longer wait for a skill's way back
@@ -72,25 +97,26 @@ export default function LibraryHero({
     leaving.current = false;
     uncover.current = cover();
     const made = make();
+    let failed = false;
     let stop = () => {};
     (async () => {
       // the book's print takes longest: it is under way while the rest arrives
       const printing = loadPress().then(({ startPress }) => {
         const press = startPress();
         stop = press.stop;
-        if (gone) stop();
+        if (gone || failed) stop();
         return press;
       });
-      const [{ createStage }, { gsap }, scene, press] = await Promise.all([
-        loadStage(),
-        loadMotion(),
-        loadScene(),
-        printing,
-        // the name and the signs are on screen before the building starts
-        breathe(),
-      ]);
-      if (gone) return;
       try {
+        const [{ createStage }, { gsap }, scene, press] = await Promise.all([
+          loadStage(),
+          loadMotion(),
+          loadScene(),
+          printing,
+          // the name and the signs are on screen before the building starts
+          breathe(),
+        ]);
+        if (gone) return;
         // in pieces, so a tap is answered between them
         const built = (stage = createStage(box, still));
         await breathe();
@@ -111,9 +137,10 @@ export default function LibraryHero({
         live.current = { hero: hero!, stage: built, run: (fn) => all.add(fn) };
         setReady("scene");
       } catch {
-        // a browser that cannot draw WebGL, or only without a graphics card (heroes/stage.ts): choosing opens the
-        // subject at once (choose() with no scene)
+        // its code or its pictures did not arrive, or a browser that cannot draw WebGL, or only without a graphics
+        // card (heroes/stage.ts): choosing opens the subject at once (choose() with no scene)
         if (gone) return;
+        failed = true;
         stop();
         drop();
         setReady("still");
@@ -165,6 +192,7 @@ export default function LibraryHero({
     return {
       drag: (at, back) => {
         let side = null as Side | null;
+        setDragging(at !== null);
         now.run(() => {
           side = drag(at, back);
         });
@@ -179,6 +207,7 @@ export default function LibraryHero({
       <div
         className={styles.hero}
         data-leaving={leavingNow || undefined}
+        data-dragging={dragging || undefined}
         data-ready={ready ?? undefined}
         {...seam.handlers}
       >
@@ -187,7 +216,9 @@ export default function LibraryHero({
           data-covered={ready === "scene" || undefined}
           data-gone={leavingNow || undefined}
           aria-hidden="true"
-        />
+        >
+          {ready === "still" && <SharpStill />}
+        </div>
         <div ref={host} className={styles.canvas} aria-hidden="true" />
         <h1 className={styles.heading}>Library</h1>
         <div className={styles.picks}>

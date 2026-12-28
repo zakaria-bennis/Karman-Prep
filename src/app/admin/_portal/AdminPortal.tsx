@@ -12,7 +12,6 @@ import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import "@/components/portal/portal.css";
 import "@/components/portal/portal-lit.css";
-import { EarlyTaps } from "@/components/portal-kit/EarlyTaps";
 import PortalPlace from "@/components/portal/PortalPlace";
 import { portalFontVars } from "@/components/portal/fonts";
 import shell from "@/app/dashboard/student/_portal/shell.module.css";
@@ -164,7 +163,7 @@ export default function AdminPortal({
       data-admin-root=""
     >
       <KeptModeScript />
-      <EarlyTaps />
+      {/* no EarlyTaps here: the menu is links, and most of the rest approves, sends or refunds at once */}
       <PortalPlace />
       <motion.nav
         className={shell.nav}

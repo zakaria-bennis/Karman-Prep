@@ -45,17 +45,7 @@ async function visit(at: string) {
 }
 
 describe("the Program page names the cohort still open", () => {
-  it("before December 28 closes: the January cohort, with both later ones", async () => {
-    const { html, ld, clock } = await visit("2026-12-09T18:00:00Z");
-    expect(html).toContain("Classes start the week of January 4.");
-    expect(html).toContain(
-      "Can't start in January? The next cohorts start the weeks of March 1 and April 5."
-    );
-    expect(clock[0]).toBe(19); // 19 days to the end of December 28, Central
-    expect(ld.hasCourseInstance.startDate).toBe("2027-01-04");
-  });
-
-  it("on December 29: no clock at zero and no January, the March 1 cohort instead", async () => {
+  it("in December: no January, the March 1 cohort", async () => {
     const { html, ld, clock } = await visit("2026-12-29T18:00:00Z");
     expect(html).not.toContain("January 4");
     expect(html).toContain("Classes start the week of March 1.");
@@ -108,17 +98,16 @@ it("names the same cohort as Reserve, Pricing, the home page, the FAQ and the as
   mocks.open.mockResolvedValue(null);
   for (const at of [
     "2026-12-09T18:00:00Z",
-    "2026-12-29T05:59:00Z", // the last minute of December 28, Central
-    "2026-12-29T06:00:00Z", // the first of December 29
-    "2027-02-23T18:00:00Z",
+    "2027-02-23T05:59:00Z", // the last minute of February 22, Central
+    "2027-02-23T06:00:00Z", // the first of February 23
   ]) {
     const { html } = await visit(at);
     mocks.reserveForm.mockClear();
     renderToStaticMarkup(await ReservePage());
     const sold = mocks.reserveForm.mock.calls[0][0].programs[0];
-    const week = sold.starts.replace(/, \d{4}$/, ""); // "the week of January 4"
+    const week = sold.starts.replace(/, \d{4}$/, ""); // "the week of March 1"
     expect(html).toContain(`Classes start ${week}.`);
-    const first = `The ${week.replace(/^the /, "")}.`; // "The week of January 4."
+    const first = `The ${week.replace(/^the /, "")}.`; // "The week of March 1."
     const faq = faqItems(new Date()).find(([q]) => q === "When does the next cohort start?")?.[1];
     expect(faq?.startsWith(first)).toBe(true);
     expect(karmanFacts(new Date())).toContain(`A: ${first}`);

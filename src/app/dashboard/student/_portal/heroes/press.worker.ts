@@ -4,9 +4,11 @@ import { drawCover } from "./coverArt";
 import { drawPage, PAGE } from "./pageArt";
 import type { Job, Printed } from "./press";
 
+// Drawn in plain memory (willReadFrequently), never on the graphics card: a picture kept there by this thread is lost
+// when the thread ends, and Chrome then showed the page it was on black (2026-12-27).
 const paper = (w: number, h: number) => {
   const c = new OffscreenCanvas(w, h);
-  return { c, g: c.getContext("2d")! };
+  return { c, g: c.getContext("2d", { willReadFrequently: true })! };
 };
 
 function turned(c: OffscreenCanvas): ImageBitmap {

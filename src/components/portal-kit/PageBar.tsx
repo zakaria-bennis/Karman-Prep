@@ -1,7 +1,7 @@
 // The one top bar of every page inside another, in every portal and on every activity's start and end screen:
-// one piece of glass with a round way back, the page it leads to in small words, and this page's own name
-// under them (founder, 2026-11-19; one bar everywhere, 2026-12-27). A page with nothing above it has its
-// name alone, and no bar.
+// one short line of glass that says where you are, "Library / Math" (founder, 2026-12-27: he chose it of three;
+// the bar before it stood too tall). The arrow and the page above it are the way back; this page's own name
+// follows. A page with nothing above it has its name alone, and no bar.
 //
 // `name` left out: the screen says its own name further down, so the bar names only where it leads.
 // It works on the server and in the browser; the colors are those of the place it stands in.
@@ -44,20 +44,17 @@ export function PageBar({
   backRef,
   only,
 }: PageBarProps) {
-  // the whole bar leads back while it says nothing else; with a name, the round button does
   const inside = (
     <>
-      <span className={s.round}>
-        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-          <path d="M14.5 6.5L9 12l5.5 5.5" />
-        </svg>
-      </span>
-      {!name && <span className={s.name}>{from ?? "Back"}</span>}
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+        <path d="M14.5 6.5L9 12l5.5 5.5" />
+      </svg>
+      {(from || !name) && <span>{from ?? "Back"}</span>}
     </>
   );
   const label = from ? `Back to ${from}` : "Back";
   return (
-    <div className={s.bar} data-page-bar data-only={only} data-alone={name ? undefined : ""}>
+    <div className={s.bar} data-page-bar data-only={only}>
       {href ? (
         <To href={href} className={s.back} label={label}>
           {inside}
@@ -68,12 +65,9 @@ export function PageBar({
         </button>
       )}
       {name && (
-        <div className={s.words}>
-          {from && <small>{from}</small>}
-          <Name className={s.name} key={name}>
-            {name}
-          </Name>
-        </div>
+        <Name className={s.name} title={name} data-after={from ? "" : undefined} key={name}>
+          {name}
+        </Name>
       )}
     </div>
   );

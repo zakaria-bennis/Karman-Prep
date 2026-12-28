@@ -13,6 +13,8 @@ describe("PageBar", () => {
       "/school/classes"
     );
     expect(screen.getByRole("heading", { level: 1, name: "Period 3" })).toBeInTheDocument();
+    // one line, "Classes / Period 3": the page above is part of the way back
+    expect(screen.getByRole("link")).toHaveTextContent("Classes");
   });
 
   it("steps back inside a page, under a panel's own heading", () => {
@@ -27,7 +29,7 @@ describe("PageBar", () => {
     const { container } = render(<PageBar from="Library" href="/x" />);
     expect(screen.getByRole("link", { name: "Back to Library" })).toHaveTextContent("Library");
     expect(screen.queryByRole("heading")).toBeNull();
-    expect(container.querySelector("[data-alone]")).not.toBeNull();
+    expect(container.querySelector("[data-page-bar]")!.children).toHaveLength(1);
   });
 });
 

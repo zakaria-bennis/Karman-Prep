@@ -35,8 +35,8 @@
   transition: opacity 0.4s var(--out) 0.3s;
 }
 
-/* a half is chosen: the signs give way */
-.hero[data-leaving] :is(.heading, .plaque) {
+/* a half is chosen, or the seam is dragged: the signs give way, so the seam never runs behind one */
+.hero:is([data-leaving], [data-dragging]) :is(.heading, .plaque) {
   opacity: 0;
   transition: opacity 0.3s var(--out);
 }
@@ -254,11 +254,27 @@
   }
 }
 
+/* The scene stands side by side (heroes/stage.ts: wider than 0.95 of its height), so the signs do too. The seam leans:
+   at the foot of the screen it is 8.05% of the screen's height right of the middle, and at the middle it is in the
+   middle (splitSky.ts: normal 0.987, 0.159). Each sign keeps to its own side of it. */
+@media (min-width: 700px) and (min-aspect-ratio: 19 / 20) {
+  .picks {
+    grid-template-rows: 1fr;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .half[data-side="0"] {
+    padding: 0 28px 12px 16px;
+  }
+
+  .half[data-side="1"] {
+    padding: 0 16px 12px calc(var(--win-h, 100dvh) * 0.0805 + 28px);
+  }
+}
+
 @media (min-width: 960px) and (hover: hover) {
   .picks {
     inset: 0 0 0 84px;
-    grid-template-rows: 1fr;
-    grid-template-columns: 1fr 1fr;
   }
 
   .heading {
@@ -267,13 +283,8 @@
     font-size: 52px;
   }
 
-  /* on a desktop both signs sit at the foot of their halves, each well clear of the seam */
   .half {
-    padding: 0 20px 20px;
-  }
-
-  .half[data-side="1"] {
-    padding: 0 24px 20px 120px;
+    padding: 0 20px 60px;
   }
 
   .plaque {
@@ -285,5 +296,16 @@
 
   .name {
     font-size: 28px;
+  }
+}
+
+/* beside the menu the two columns meet 42px right of the screen's middle, where the seam is */
+@media (min-width: 960px) and (hover: hover) and (min-aspect-ratio: 19 / 20) {
+  .half[data-side="0"] {
+    padding: 0 70px 20px 20px;
+  }
+
+  .half[data-side="1"] {
+    padding: 0 24px 20px max(var(--win-h, 100dvh) * 0.0805 + 12px, 120px);
   }
 }
