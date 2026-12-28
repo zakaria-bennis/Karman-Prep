@@ -34,6 +34,13 @@ export function FirstTest() {
   };
   const opened = useRef(false);
   useEffect(() => {
+    // Back from the test can bring this page back as it was left, on "Opening your practice test". The
+    // address no longer names a test by then, so it asks which one.
+    if (chosen && !isTest(new URLSearchParams(window.location.search).get("test"))) {
+      setChosen(null);
+      setPicked(null);
+      return;
+    }
     if (opened.current) return;
     opened.current = true;
     track("signup");
