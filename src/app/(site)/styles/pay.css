@@ -572,6 +572,11 @@
   color: #fff8ea;
   text-shadow: 0 2px 22px rgb(6 10 34 / 0.8);
 }
+/* by day the landscape behind it is pale: the page's own dark ink, on a soft light */
+.ks.lit:not([data-mode="dark"]) .pw {
+  color: inherit;
+  text-shadow: 0 0 16px rgb(255 253 248 / 0.9), 0 0 4px rgb(255 253 248 / 0.7);
+}
 .ks .pw-fox {
   animation:
     pw-jump 0.9s cubic-bezier(0.3, 1.6, 0.5, 1) both,
