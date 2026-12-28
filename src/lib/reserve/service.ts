@@ -210,7 +210,7 @@ export async function checkoutReservation(
       ...(sale.expiresAt ? { expiresAt: sale.expiresAt } : {}),
     });
     if (!session.client_secret) return { ok: false, error: "server" };
-    await db
+    const { data: kept, error } = await db
       .from(TABLE)
       .update({
         program_id: s.programId,
@@ -219,7 +219,15 @@ export async function checkoutReservation(
         stripe_checkout_session_id: session.id,
         updated_at: new Date().toISOString(),
       })
-      .eq("id", r.id);
+      .eq("id", r.id)
+      // paid in another tab while this one was opening: the seat keeps the checkout that paid for it
+      .eq("status", "started")
+      .select("id");
+    if (error) throw error;
+    if (!kept?.length) {
+      await stripe.checkout.sessions.expire(session.id).catch(() => null);
+      return { ok: false, error: "invalid" };
+    }
     // our own payment page, which opens this session's fields
     return { ok: true, value: { url: seatPayPath(r.id) } };
   } catch (e) {
