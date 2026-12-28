@@ -1,11 +1,13 @@
 // The languages the country pages and the guides are written in: English, and for each country but Kenya the one
 // its students study in (founder, 2026-12-25). Every page opens in English, with a switch at its top.
-export type Lang = "en" | "fr" | "bn" | "ur" | "hi" | "ar" | "it" | "vi";
+export type Lang = "en" | "fr" | "bn" | "ur" | "hi" | "ar" | "it" | "vi" | "ko";
 export type OtherLang = Exclude<Lang, "en">;
-/** Italy and Vietnam have a page and no admissions guide, so nothing of a guide is written in Italian or
- *  Vietnamese. When one is, take its language out of here and the compiler names every table to fill in. */
-export type GuideLang = Exclude<Lang, "it" | "vi">;
-export const isGuideLang = (lang: Lang): lang is GuideLang => lang !== "it" && lang !== "vi";
+/** Italy, Vietnam and South Korea have a page and no admissions guide, so nothing of a guide is written in
+ *  Italian, Vietnamese or Korean. When one is, take its language out of here and the compiler names every table
+ *  to fill in. */
+export type GuideLang = Exclude<Lang, "it" | "vi" | "ko">;
+export const isGuideLang = (lang: Lang): lang is GuideLang =>
+  lang !== "it" && lang !== "vi" && lang !== "ko";
 
 type Language = {
   /** Its own name for itself, on the switch. */
@@ -19,6 +21,11 @@ type Language = {
   rtl?: true;
   /** A morning hour on a clock. Every College Board deadline ends in the morning in these countries. */
   morning: (time: string) => string;
+  /** An hour after noon, where the language does not write a clock to 24. In Korea every College Board deadline
+   *  ends in the early afternoon. */
+  afternoon?: (time: string) => string;
+  /** Between the day and the hour, where it is not a comma. */
+  joins?: string;
 };
 
 export const LANGUAGES: Record<Lang, Language> = {
@@ -79,6 +86,16 @@ export const LANGUAGES: Record<Lang, Language> = {
     label: "Ngôn ngữ",
     locale: "vi-VN",
     morning: (t) => `${t} sáng`,
+  },
+  ko: {
+    name: "한국어",
+    english: "Korean",
+    label: "언어",
+    locale: "ko-KR",
+    // "2월 20일 오후 1:59": no comma between the day and the hour
+    morning: (t) => `오전 ${t}`,
+    afternoon: (t) => `오후 ${t}`,
+    joins: " ",
   },
 };
 

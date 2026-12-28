@@ -15,7 +15,7 @@ it. It is a choice of what to talk about, not a claim: the pages never say a sco
 | `/sat-prep`                                      | Picks a country                                                                                                                      | A country page                          |
 | `/sat-prep/<country>`                            | Measures a score against real programs, sees what it's worth in scholarships, and picks the test date that misses the national exams | The plan-finder, or the free test       |
 | `/sat-prep/<country>/<language>`                 | The same page in the language students there study in                                                                                | The same                                |
-| `/sat-prep/<country>/us-universities`            | Reads how to get into a U.S. university from that country (not for Italy or Vietnam)                                                 | The free test                           |
+| `/sat-prep/<country>/us-universities`            | Reads how to get into a U.S. university from that country (not for Italy, Vietnam or South Korea)                                    | The free test                           |
 | `/sat-prep/<country>/<language>/us-universities` | The same guide in that language                                                                                                      | The same                                |
 | `/free-practice-test`                            | Answers one hard question                                                                                                            | Sign-up, then the full or 30-minute one |
 
@@ -55,9 +55,9 @@ opening onto Karman's own valley, where the free practice test is.
 - A page that waits for the founder's yes is named in `HELD_PAGES` (`src/components/site/routes.ts`) and answers
   `notFound()`: it is on no list, and its address is not found. A country is held by naming every address it has
   there; its routes then answer `notFound()` by themselves, except under `next dev`, where a held country opens
-  so that it can be looked at. **Held now: Italy and Vietnam** (`/sat-prep/italy`, `/sat-prep/italy/it`,
-  `/sat-prep/vietnam`, `/sat-prep/vietnam/vi`), built on 2026-12-27 and not yet seen by the founder. To open them
-  to visitors: take the four addresses out of `HELD_PAGES`, then name the two countries where the site counts
+  so that it can be looked at. **Held now: Italy, Vietnam and South Korea** (`/sat-prep/italy`, `/sat-prep/italy/it`,
+  `/sat-prep/vietnam`, `/sat-prep/vietnam/vi`, `/sat-prep/south-korea`, `/sat-prep/south-korea/ko`), built on
+  2026-12-27 and not yet seen by the founder. To open them to visitors: take a country's addresses out of `HELD_PAGES`, then name the two countries where the site counts
   them by hand ("eight countries" in `HUB` in `countries/words.ts`, and the list of countries in `llms.ts`).
 - Facts and words: `src/lib/marketing/search/states/`. Research, with every source: `states/` here.
 - The scene: `src/lib/states/<state>/`. The engine that all of them share: `src/lib/states/engine.ts`.
@@ -87,7 +87,13 @@ These pages name no plan and no price. The plan-finder they lead to does. For th
 - Nobody who speaks Italian or Vietnamese has read these pages. Each was written by one reader, who then went over
   it a second time line by line against the English, and a fresh second reader compared them on December 27, 2026
   (15 wording changes in Italian, 11 in Vietnamese, no number or date). Both readers were machines.
-- Italy and Vietnam have no admissions guide. Their research holds no money rules, embassy pages or visa facts read
+- Nobody who speaks Korean has read South Korea's page. One reader wrote it and went over every line a second time
+  against the English; a fresh second reader then compared it on December 27, 2026 (15 wording changes, no number or date). Both readings were a machine's.
+- South Korea's page has no score at home at all: no Korean university's page that was read prints one. It is rules
+  and deadlines (who each SAT route is for, the code, the deadline), and its first screen says so. Every deadline on
+  it is from a guide for 2027 entry, and most have passed: the guides for 2028 are due about May to August 2027.
+  "The last SAT before it" for Yonsei is arithmetic from last year's date, and the page says so.
+- Italy, Vietnam and South Korea have no admissions guide. Their research holds no money rules, embassy pages or visa facts read
   at the source, and a thin guide was not written.
 - Italy's and Vietnam's pages give minimums only: no university there prints the scores of the students it admitted,
   on any page we found. Politecnico di Torino's 1400 and Cattolica's 1120 are twice a minimum set by section, and say
@@ -112,6 +118,7 @@ every page opens in English. The switch is `LanguageSwitch` in `components/site/
 | India                     | Class 12 in 2024: [39.3% Hindi, 38.6% English](https://www.legacyias.com/hindi-english-top-choice-as-medium-of-instruction-for-class-10-12-exams/), second-hand                                                           | Hindi (`hi`)      |
 | Pakistan                  | Boards examine in both English and Urdu; no count was found                                                                                                                                                               | Urdu (`ur`)       |
 | Italy (held)              | Italian: [only one subject is taught in a foreign language](https://eurydice.eacea.ec.europa.eu/eurypedia/italy/teaching-and-learning-general-upper-secondary-education), from the fifth year. Not the founder's word yet | Italian (`it`)    |
+| South Korea (held)        | Korean. No official page on the language of teaching was read: the CSAT and the national curriculum are in Korean. Not the founder's word yet                                                                             | Korean (`ko`)     |
 | Vietnam (held)            | Vietnamese, by the [Education Law, article 11](https://datafiles.chinhphu.vn/cpp/files/vbpq/2026/3/72-vbhn-vpqh.pdf). Not the founder's word yet                                                                          | Vietnamese (`vi`) |
 
 The founder's word is every country but Kenya. For languages nobody in his house reads (French, Arabic, Hindi)
@@ -130,6 +137,9 @@ he left the checking to us. Adding or changing a language:
   reader's own face. Italian needs nothing.
 - Italian and Vietnamese write 9.500 and 17,50, a clock to 24, and Vietnamese a month by its number. The test that
   compares numbers reads them as the English ones (`countries.test.ts`, `asEnglish`).
+- Korean is set in the reader's own face too, beside ours for SAT and the digits, and breaks a line only between
+  words (`search-goes.css`, `word-break: keep-all`). It writes a month by its number, and a College Board deadline
+  ends there in the early afternoon: "2월 20일 오후 1:59" (`afternoon` in `languages.ts`).
 - A language with a page and no guide is left out of `GuideLang` (`languages.ts`): the day a guide is written in
   it, take it out of there and the compiler names each table of guide words to fill in.
 
@@ -160,6 +170,29 @@ notes above it:
 - **Bocconi's** full waivers, **UEH**, **UEL**, **VinUniversity** and **Fulbright University Vietnam** are left off.
 - New each year: every number on both pages. Bologna's calls for 2027/28, FTU's and VNU-IS's rules for 2027, and
   NEU's and HUST's conversion tables were not out. Read them, and the May list of Italian centers, before opening.
+
+## South Korea: where the score is going (2026-12-27)
+
+The founder's word that day: build the new countries "the same way, but there needs to be some variation", giving
+students real value and leading into the main funnel. South Korea's page cannot be a score bar, because no Korean
+university prints a score. What is particular there is that the SAT is first a test for universities abroad, and at
+home counts on a few routes that each have their own rule on who may apply. So the page opens on a question, "Where is
+your SAT score going?" (`ScoreGoes.tsx`, `goes` in the country's file): five destinations, and for each one who it is
+for, what the SAT counts as, the code, the deadline, and every coming test day marked as before that deadline or after
+it, with the CSAT's own day among them. The score picker for programs abroad, the study plan and the free practice test
+follow as on every country page.
+
+- One reader opened each source again on December 27, 2026 (`south-korea.md` and `south-korea-local.md`, "Second
+  reading"). Every number held. Left off: Yonsei's guide date, KAIST's scholarship amount, the seat flags, SUNY Korea,
+  Ghent, Seoul National University, and "free" for EducationUSA's advising, which its page does not say.
+- A mark on a test day says only that the day comes before a deadline: College Board's dates page gives no day for
+  the scores. The fall 2027 days are the ones College Board calls anticipated, and the page calls each one expected.
+- Never let a score look like the door of a Korean citizen schooled in Korea: the routes at Yonsei, Korea University
+  and KAIST are for Koreans schooled abroad or for foreign citizens (`countries.test.ts` holds the page to it).
+- Its share pictures show three numbers the page says in a sentence (510, 32, $135), not scores from a list
+  (`FACT_CARDS` in `share.ts`). They were drawn on Linux, the Korean one in Pretendard.
+- New each year: every guide (Yonsei's about the end of May, Korea University's in August, KAIST's in the fall), the
+  CSAT's date, the list of centers that add $24, and the centers for each date.
 
 ## The admissions guides (2026-12-24)
 

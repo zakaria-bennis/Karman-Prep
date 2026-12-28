@@ -1,5 +1,6 @@
 // A country page (/sat-prep/<country>, and its other language). 1: a score against real programs, those at
-// home first. 2: what universities there do with it. 3: what it is worth in scholarships. 4: from the
+// home first; where the SAT is first a test for universities abroad (South Korea), the page asks where the score
+// is going before that. 2: what universities there do with it. 3: what it is worth in scholarships. 4: from the
 // visitor's own school system to the SAT, or how a score reaches the universities at home. 5: taking it
 // there: each test day against the national exams, centers, paying, ID. 6: questions, and the free practice
 // test. Facts and words: lib/marketing/search/countries.
@@ -17,6 +18,7 @@ import {
 } from "@/lib/marketing/search/sat-tests";
 import { Answers, LanguageSwitch, Opening, Part, Rules, TestButton } from "./pieces";
 import Programs from "./Programs";
+import ScoreGoes from "./ScoreGoes";
 import Worth from "./Worth";
 
 export default function CountrySections({
@@ -49,6 +51,7 @@ export default function CountrySections({
         <LanguageSwitch lang={lang} at={languagesOf(country)} />
         <h1>{page.headline}</h1>
         <p className="sp-lede">{page.lede}</p>
+        {page.goes ? <ScoreGoes lang={lang} goes={page.goes} today={today} /> : null}
         <Programs slug={country.slug} lang={lang} home={page.home} today={today} />
         {guide ? (
           <a className="sp-glass spw-other" href={guidePath(country.slug, lang)}>

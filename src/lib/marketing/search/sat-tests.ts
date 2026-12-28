@@ -66,7 +66,9 @@ export function deadlineIn(lang: Lang, zone: string, day: string): string {
     .split(":");
   const h = Number(hour);
   const time = `${h % 12 || 12}:${minute}`;
-  const comma = LANGUAGES[lang].rtl ? "،" : ",";
-  if (h < 12) return `${date}${comma} ${LANGUAGES[lang].morning(time)}`;
-  return lang === "en" ? `${date}, ${time} p.m.` : `${date}${comma} ${h}:${minute}`;
+  const { rtl, joins, morning, afternoon } = LANGUAGES[lang];
+  const then = joins ?? (rtl ? "، " : ", ");
+  if (h < 12) return `${date}${then}${morning(time)}`;
+  if (afternoon) return `${date}${then}${afternoon(time)}`;
+  return lang === "en" ? `${date}, ${time} p.m.` : `${date}${then}${h}:${minute}`;
 }

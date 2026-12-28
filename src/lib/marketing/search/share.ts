@@ -67,6 +67,38 @@ const LEAST: Words = {
   ar: "الحد الأدنى لدرجة SAT كما تنشره كل جهة",
 };
 
+/** A row that is not a score in a list: a number the page says in a sentence, looked up there (`said` must be on
+ *  the English page, or no picture is drawn). South Korea's only: no Korean university prints an SAT score. */
+type Fact = { said: RegExp; score: string; as: Words; about: Words };
+const FACT_CARDS: Record<string, { rows: readonly Fact[]; note: Words }> = {
+  "south-korea": {
+    rows: [
+      {
+        said: /Reading and Writing score of 510 or higher is one of the proofs of English/,
+        score: "510",
+        as: { en: "Utah Asia Campus", ko: "유타대 아시아캠퍼스" },
+        about: { en: "Reading and Writing, as proof of English", ko: "읽기·쓰기, 영어 능력 증빙" },
+      },
+      {
+        said: /listed 32 test centers in South Korea for March 2027/,
+        score: "32",
+        as: { en: "Test centers", ko: "시험장" },
+        about: { en: "Listed for March 2027", ko: "2027년 3월 시험 기준" },
+      },
+      {
+        said: /At 5 centers the SAT costs \$135/,
+        score: "$135",
+        as: { en: "At 5 of them", ko: "그중 5곳" },
+        about: { en: "The fee, $24 more", ko: "응시료, 24달러 더" },
+      },
+    ],
+    note: {
+      en: "No Korean university prints an SAT score to get in. These are numbers a student in Korea does meet",
+      ko: "한국 대학은 합격 SAT 점수를 공개하지 않아요. 한국에서 SAT를 볼 때 실제로 만나는 숫자예요",
+    },
+  },
+};
+
 const COUNTRY_CARDS: Record<string, { rows: readonly Row[]; note: Words }> = {
   india: {
     rows: [
@@ -238,6 +270,18 @@ export function countryCard(slug: string, lang: Lang): ShareCard | undefined {
   // a page that waits for the founder's yes has its picture ready too
   const country = BUILT_COUNTRIES.find((c) => c.slug === slug);
   const page = country?.[lang];
+  const facts = FACT_CARDS[slug];
+  if (country && page && facts) {
+    const all = JSON.stringify(country.en);
+    return {
+      title: page.headline,
+      note: facts.note[lang] ?? facts.note.en,
+      rows: facts.rows.map((r) => {
+        if (!r.said.test(all)) throw new Error(`${slug}: the page no longer says ${r.said}`);
+        return { name: r.as[lang] ?? r.as.en, about: r.about[lang] ?? r.about.en, score: r.score };
+      }),
+    };
+  }
   const card = COUNTRY_CARDS[slug];
   if (!country || !page || !card) return undefined;
   return {
