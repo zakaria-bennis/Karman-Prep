@@ -18,6 +18,7 @@ import crypto from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { alertOnce } from "@/lib/billing/alerts";
 import { decidedCancel } from "@/lib/bookings/cancel";
+import { lockHeld } from "@/lib/bookings/state";
 import { emailBooked, emailMoved, fullName, loadBookingPeople } from "@/lib/bookings/emails";
 import { createAdminClient } from "@/lib/supabase/server";
 import {
@@ -265,6 +266,20 @@ async function handle(req: Request): Promise<Response> {
               }
             : {}),
         };
+        // moved on Cal itself, where Karman's rule on late changes is not asked: the founder is told. A
+        // move made on our site was allowed by the rule, and holds the student's lock until it is saved.
+        if (
+          isFreshChange &&
+          isWithinCancellationWindow(booking.scheduled_start) &&
+          !(await lockHeld(createAdminClient() as unknown as SupabaseClient, booking.student_id))
+        )
+          await alertOnce(`cal-late-move:${uid}`, "late-move", {
+            subject: `Late move on Cal.com: ${studentFullName} with ${tutorName}`,
+            lines: [
+              `The session of ${booking.scheduled_start} was moved on Cal.com with less than 24 hours to go, to ${newStart.toISOString()}.`,
+              "Cal.com did not say who moved it. It did not use the student's one late change.",
+            ],
+          });
         if (isFreshChange || booking.cal_booking_uid !== uid)
           await updateBooking(booking.id, change);
         const from = isFreshChange ? booking.scheduled_start : booking.rescheduled_from;

@@ -276,6 +276,22 @@ export async function takeLock(
   return data ? { until } : "busy";
 }
 
+/** Whether a change made on our site is under way for this student. */
+export async function lockHeld(
+  db: SupabaseClient,
+  studentUuid: string,
+  now = Date.now()
+): Promise<boolean> {
+  const { data, error } = await db
+    .from("users")
+    .select("booking_lock_until")
+    .eq("id", studentUuid)
+    .maybeSingle();
+  if (error) throw new Error(`a booking lock could not be read: ${error.message}`);
+  const until = (data as { booking_lock_until: string | null } | null)?.booking_lock_until;
+  return !!until && Date.parse(until) > now;
+}
+
 /** Lets go of this lock, and never of one another change has taken since. */
 export async function dropLock(
   db: SupabaseClient,

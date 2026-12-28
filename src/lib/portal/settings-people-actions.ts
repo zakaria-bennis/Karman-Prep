@@ -11,7 +11,7 @@ import {
   type StudentAffiliateStatus,
 } from "@/lib/tutor-affiliate/service";
 import { joinSchoolClass, type JoinClassResult } from "@/lib/school/join-class";
-import { TOO_MANY_TRIES, withinLimit } from "@/lib/security/rate-limit";
+import { tryCode } from "@/lib/security/code-tries";
 import { ownStudent, portalDb, viewedStudent, type Failure } from "./own-student";
 import { classCodeSchema, emptySchema } from "./settings-schemas";
 
@@ -79,10 +79,11 @@ export async function actionJoinClass(input: unknown): Promise<JoinClassResult> 
     };
   const who = await ownStudent();
   if (!who.ok) return who;
-  if (!(await withinLimit("form", who.student.clerkId)))
-    return { ok: false, error: TOO_MANY_TRIES };
   try {
-    return await joinSchoolClass(who.student, parsed.data.code);
+    const r = await tryCode(who.student.clerkId, () =>
+      joinSchoolClass(who.student, parsed.data.code)
+    );
+    return "refused" in r ? { ok: false, error: r.refused } : r;
   } catch (e) {
     console.error("[settings] class join failed:", e instanceof Error ? e.message : e);
     return { ok: false, error: "We couldn't add you just now. Try again in a moment." };
