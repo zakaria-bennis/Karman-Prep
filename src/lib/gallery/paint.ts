@@ -63,6 +63,16 @@ vec3 film(vec3 c) {
 float grainy(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 `;
 
+/** The lower side of the floor above: plain wood in its own shade. */
+export const UNDER_VERT = /* glsl */ `
+void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
+`;
+export const UNDER_FRAG = /* glsl */ `
+precision highp float;
+uniform float uDay;
+void main() { gl_FragColor = vec4(mix(vec3(0.150, 0.075, 0.042), vec3(0.560, 0.468, 0.350), uDay), 1.0); }
+`;
+
 export const FRAG = /* glsl */ `
 precision highp float;
 uniform float uDay, uRaw;

@@ -26,7 +26,7 @@ import {
 import { makeRenderer } from "@/lib/places/kit";
 import { sheet, solid, track, type Solid, type Track } from "./files";
 import { Paintings } from "./paintings";
-import { CAST_FRAG, FRAG, INK_FRAG, INK_VERT, VERT } from "./paint";
+import { CAST_FRAG, FRAG, INK_FRAG, INK_VERT, UNDER_FRAG, UNDER_VERT, VERT } from "./paint";
 import {
   BAY,
   FLOOR_ABOVE,
@@ -217,6 +217,18 @@ export class Museum {
       }
       top -= hi - lo;
     }
+    /* and its lower side, as deep as the board above it stands out */
+    const under = new Mesh(
+      new PlaneGeometry(9 * RADIUS * BAY, 0.075).rotateX(Math.PI / 2).translate(0, top, 0.0075),
+      new ShaderMaterial({
+        uniforms: this.shared,
+        vertexShader: UNDER_VERT,
+        fragmentShader: UNDER_FRAG,
+        side: DoubleSide,
+      })
+    );
+    under.frustumCulled = false;
+    this.slab.add(under);
     await this.renderer.compileAsync(this.scene, this.camera);
   }
 
