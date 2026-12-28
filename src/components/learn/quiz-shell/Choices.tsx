@@ -210,7 +210,7 @@ export function Choices({
                       {selected && (
                         <motion.span
                           className={styles.badgeFill}
-                          initial={reduced ? { opacity: 0 } : { scale: 0 }}
+                          initial={reduced ? { opacity: 0 } : { scale: 0.8 }}
                           animate={reduced ? { opacity: 1 } : { scale: 1 }}
                           exit={reduced ? { opacity: 0 } : { scale: 0 }}
                           transition={BOUNCE}
@@ -294,7 +294,7 @@ export function Choices({
                   {selected && (
                     <motion.span
                       className={styles.badgeFill}
-                      initial={reduced ? { opacity: 0 } : { scale: 0 }}
+                      initial={reduced ? { opacity: 0 } : { scale: 0.8 }}
                       animate={reduced ? { opacity: 1 } : { scale: 1 }}
                       exit={reduced ? { opacity: 0 } : { scale: 0 }}
                       transition={BOUNCE}
