@@ -44,6 +44,7 @@ describe("the pricing page", () => {
     expect(open).toHaveLength(2);
     // the scholarship was the January cohort's offer: it waits for the founder's word
     expect(open.some((c) => c.award)).toBe(false);
+    expect(pricingData(new Date("2026-12-27T18:00:00Z")).tutor[0].award).toBeUndefined();
     expect(later).toHaveLength(1);
     expect(later[0].award).toBe(false);
   });
