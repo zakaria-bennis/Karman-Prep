@@ -282,6 +282,26 @@ void main() {
 }
 `;
 
+/** The light around the letters (founder, 2026-12-28: "I kind of wish the letters actually had a glow to them"):
+ *  a bright edge, a soft body and a wide breath of it, each its own channel of the picture letters.ts makes. By day
+ *  it is the white of sun on snow, warm at the letters; at dusk it is the last amber of the sky. */
+export const GLOW_FRAG = /* glsl */ `
+precision highp float;
+varying vec3 vP;
+varying vec2 vUv;
+uniform sampler2D uGlow;
+uniform float uDay, uLit;
+void main() {
+  vec3 g = texture2D(uGlow, vUv).rgb;
+  float a = clamp(g.r * mix(.42, .50, uDay) + g.g * mix(.46, .52, uDay) + g.b * mix(.40, .46, uDay), 0., 1.) * uLit;
+  vec3 far = mix(vec3(.98, .56, .36), vec3(1., .965, .90), uDay);
+  vec3 near = mix(vec3(1., .84, .58), vec3(1., .99, .95), uDay);
+  vec3 c = mix(far, near, smoothstep(.15, .85, g.g));
+  // added to what is behind it at night, laid over it by day, when the sky is already bright
+  gl_FragColor = vec4(c * a, a * mix(.45, .92, uDay));
+}
+`;
+
 /** The fox's face: the logo's own drawing, laid on untouched. */
 export const FACE_FRAG = /* glsl */ `
 precision highp float;

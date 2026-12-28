@@ -402,6 +402,9 @@ export class Lake {
   private letters({ time, dt, up }: LakeMoment) {
     if (!dt) this.risen = up ? RISEN : 0;
     else this.risen = clamp(this.risen + (up ? dt : -dt * 2.6), 0, RISEN);
+    /* their light comes on as they stand up out of the water, then breathes very slowly */
+    const lit = clamp((this.risen / RISEN - 0.35) / 0.65);
+    this.word.light(lit * lit * (3 - 2 * lit) * (dt ? 1 + 0.05 * Math.sin(time * 0.7) : 1));
     const unit = this.word.group.scale.x;
     this.word.letters.forEach(({ part, middle }, i) => {
       const r = clamp((this.risen - i * NEXT) / RISE);
