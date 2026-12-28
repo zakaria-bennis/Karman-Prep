@@ -15,6 +15,8 @@ declare global {
   interface Window {
     /** There until the code has come: it answers the tap that was kept, and later taps go their usual way. */
     __kpTaps?: { live: () => void };
+    /** The page's code runs (EarlyTaps.tsx): from then on this script never starts. */
+    __kpAwake?: true;
   }
 }
 
@@ -30,11 +32,14 @@ export const LATE_WORDS = "This page is taking longer than usual.";
      the page would ever run to notice, so this does. It asks which build the server runs and loads the page again
      when that is another one, once a minute at most and never over typed words: the rules, and the note of the last
      time, are lib/deploy/skew.ts's.
+   - awake: on a slow load the page's code can draw the portal itself before the server's drawing of it arrives, with
+     this script inside. Started then, it kept every press and nobody ever came to answer them: the menu lit Library
+     and stayed on Homework until a reload (founder, 2026-12-28).
    - tap: React must not answer it as well, should it wake between the tap and `live`, so nobody else hears it.
    - live: a part of the page still waiting for its own code swallows a press, so it is made again until it is heard,
      or until the student does anything else (`isTrusted`: a finger, a mouse or a key, not our own press). */
 export const EARLY_TAPS_BOOT = `(function(){try{
-if(window.__kpTaps)return;
+if(window.__kpTaps||window.__kpAwake)return;
 var wait=${WAIT_MS},kept=null,timer=0,late=0,note=null,asked=0,mine=${JSON.stringify(process.env.KP_BUILD_ID ?? "")};
 function again(){try{
 if(navigator.onLine===false||[].some.call(document.querySelectorAll("input,textarea"),function(i){return /^(text|email|search|tel|url|number|password|textarea)$/.test(i.type)&&i.value}))return;
