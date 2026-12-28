@@ -113,6 +113,8 @@ vi.mock("./lazyTabs", () => {
 
 import Portal from "./Shell";
 import { closeStudy, openStudy } from "./study";
+import { cameBack, openedAt } from "./folders/left-open";
+import { SKILLS } from "./skills72";
 
 const RAIL = "(min-width: 960px) and (hover: hover)";
 const realMatchMedia = window.matchMedia;
@@ -363,6 +365,15 @@ describe("Back in the student portal", () => {
       await click("Progress");
       expect(title()).toHaveTextContent("Progress");
       expect(current()).toBe("Progress");
+    });
+
+    it("a tab forgets the skill left open, so the way back never lands on it", async () => {
+      await open("&page=library&subject=math&domain=algebra");
+      const algebra = SKILLS.Math.find((d) => d.name === "Algebra")!;
+      openedAt("Math", algebra, algebra.skills[0].name);
+      expect(cameBack()).toBe(algebra.skills[0].name);
+      await click("Progress");
+      expect(cameBack()).toBeNull();
     });
 
     it("Library in the menu goes back to the opening", async () => {

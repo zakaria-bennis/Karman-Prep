@@ -49,6 +49,7 @@ import { useSettingsEffects } from "./useSettingsEffects";
 import { StudentNav, navForm } from "./StudentNav";
 import type { StudentKey } from "./Progress";
 import { namesSkill, withLevel, type Found } from "./skillLink";
+import { settled } from "./folders/left-open";
 import { LIBRARY, PLACE_KEYS, addressOf, placeIn } from "./libraryPlace";
 import type { StatKey } from "./progressStats";
 import { STANDINGS } from "@/lib/play/mastery";
@@ -194,6 +195,7 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
   /* a skill named on Progress or in the Mistake Log opens on its own page in the Library */
   const openSkill = useCallback(
     (found: Found) => {
+      settled(); // the skill left open earlier is not the one to come back to
       dir.current = 1;
       setPage("library");
       setSection(found.section);
@@ -227,6 +229,7 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
       // a press on the page already shown clears an aim still left from a tap a moment before
       setAim(item === page ? null : item);
       tabHome(item);
+      settled();
       startTransition(() => {
         setAim(null);
         setPage(item);
