@@ -183,7 +183,8 @@ export function YourWork({ work, explained }: { work: WorkCheck; explained: bool
         {state === "away" && <p>{PHOTO_WORDS.away}</p>}
         {state === "failed" && <p>Your work couldn&apos;t be checked. Please try again.</p>}
         {done?.urgent && <p>{done.urgent}</p>}
-        {done?.unread && <p>{UNREAD[done.unread]}</p>}
+        {/* only of the last try: one that did not go through says so itself */}
+        {state === "done" && done?.unread && <p>{UNREAD[done.unread]}</p>}
         {whole && (
           <p>
             <MathText text={whole} />

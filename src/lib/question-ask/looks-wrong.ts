@@ -7,6 +7,7 @@ import "server-only";
 import { z } from "zod";
 import { aiOn } from "@/lib/ai/switches";
 import { soundsInDanger } from "@/lib/moderation/danger";
+import { later } from "@/lib/reserve/notify";
 import { withinLimit } from "@/lib/security/rate-limit";
 import { answeredBy, skillAndStudent, tellTeam } from "./ask";
 import { keepDoubt } from "./doubts";
@@ -34,7 +35,8 @@ export async function answerLooksWrong(
   if (!given || !(await withinLimit("form", studentId))) return false;
   // words like these are never kept: a person is told at once
   if (soundsInDanger(input.asked)) {
-    await tellTeam(studentId);
+    // the email goes once this has answered: it is a server action, and the next Submit waits for it
+    await later(() => tellTeam(studentId));
     return true;
   }
   const { skillId, userId } = await skillAndStudent(studentId, given);

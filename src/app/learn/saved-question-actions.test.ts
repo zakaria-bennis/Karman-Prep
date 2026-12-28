@@ -9,6 +9,9 @@ const db = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/security/rate-limit", () => ({ withinLimit: db.withinLimit }));
 vi.mock("server-only", () => ({}));
+// emails go after the answer (next/server after); in a test they are held until asked for
+const after = vi.hoisted(() => [] as (() => unknown)[]);
+vi.mock("next/server", () => ({ after: (work: () => unknown) => void after.push(work) }));
 vi.mock("@/lib/quiz/report-alert", () => ({ alertQuizReport: db.alert }));
 vi.mock("@/lib/auth/dev-auth", () => ({ safeAuth: async () => ({ userId: "user_student" }) }));
 vi.mock("@/lib/supabase/queries/quiz/saved", () => ({
@@ -48,6 +51,9 @@ describe("bookmarks", () => {
   it("tells the founder of the saved report by its row, question and note (the alert keeps only the reason)", async () => {
     db.flagQuestion.mockResolvedValueOnce("flag_1");
     await actionReportProblem({ questionId: Q, nodeId: "ma-03", note: "Typo or wording: a typo" });
+    // the student's next Submit waits for this action, so the email does not go inside it
+    expect(db.alert).not.toHaveBeenCalled();
+    await after.pop()!();
     expect(db.alert).toHaveBeenCalledWith({
       id: "flag_1",
       questionId: Q,
@@ -103,6 +109,9 @@ describe("report a problem", () => {
   it("tells the founder of the saved report by its row, question and note (the alert keeps only the reason)", async () => {
     db.flagQuestion.mockResolvedValueOnce("flag_1");
     await actionReportProblem({ questionId: Q, nodeId: "ma-03", note: "Typo or wording: a typo" });
+    // the student's next Submit waits for this action, so the email does not go inside it
+    expect(db.alert).not.toHaveBeenCalled();
+    await after.pop()!();
     expect(db.alert).toHaveBeenCalledWith({
       id: "flag_1",
       questionId: Q,

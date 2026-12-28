@@ -134,6 +134,7 @@ export function AskBar({
   const { reduced } = useShellMotion();
   const id = useId();
   const end = useRef<HTMLDivElement>(null);
+  const log = useRef<HTMLDivElement>(null);
   const field = useRef<HTMLInputElement>(null);
   const spent = about.left === 0;
 
@@ -185,7 +186,19 @@ export function AskBar({
   // what was just asked, and its answer, come into sight with the bar under them
   const count = about.turns.length;
   const seen = useRef(count);
+  const opened = useRef(false);
   useEffect(() => {
+    // the talk scrolls in its own box: the last question goes to its top, so the answer under it is seen
+    const box = log.current;
+    const asked = [...(box?.querySelectorAll<HTMLElement>("[data-asked]") ?? [])].at(-1);
+    if (box && asked && (!opened.current || count > seen.current || about.asking)) {
+      const by = asked.getBoundingClientRect().top - box.getBoundingClientRect().top;
+      box.scrollTo?.({
+        top: box.scrollTop + by - 14,
+        behavior: reduced || !opened.current ? "auto" : "smooth",
+      });
+    }
+    opened.current = true;
     if (count > seen.current || about.asking)
       end.current?.scrollIntoView?.({ block: "nearest", behavior: reduced ? "auto" : "smooth" });
     seen.current = count;
@@ -250,11 +263,17 @@ export function AskBar({
         </div>
       ))}
       {(count > 0 || about.asking) && (
-        <div className={styles.talk} role="log" aria-label="Questions about this question">
+        <div
+          ref={log}
+          className={styles.talk}
+          role="log"
+          aria-label="Questions about this question"
+        >
           {about.turns.map((t, i) => (
             <motion.p
               key={i}
               className={t.from === "student" ? styles.asked : styles.said}
+              data-asked={t.from === "student" || undefined}
               transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
               // read once, as the line arrives; where it ends up never changes, so the page being drawn
               // again in the middle cannot leave a reply unseen

@@ -56,11 +56,22 @@ let sitting: string | null = null;
 let madeForm = false;
 let challengeDay: string | null = null;
 
+/** How long a minute ago is here: a minute, and less in the first minutes of a Central day, so the exam that
+ *  began six of them ago never began yesterday (a run at 12:03 a.m. counted two days practiced, 2026-12-28). */
+function minuteAt(now: number) {
+  const [h, m, s] = new Date(now)
+    .toLocaleTimeString("en-GB", { timeZone: "America/Chicago" })
+    .split(":")
+    .map(Number);
+  return Math.min(60_000, (((h * 60 + m) * 60 + s) * 1000) / 7);
+}
+
 /** Exam: three answered (40 s, 50 s and 30 s, two right) and one left blank. Challenge: two answers,
  *  20 s and 40 s, one right. All within the last few minutes, so one Central day whatever the hour. */
 async function seed() {
   const now = Date.now();
   const iso = (msAgo: number) => new Date(now - msAgo).toISOString();
+  const minute = minuteAt(now);
   const aMonthAgo = iso(30 * 86_400_000);
   // the student, shaped like the seed's own Pro student (scripts/seed-dev.mjs) and welcomed already,
   // so the portal opens on its pages
@@ -129,8 +140,8 @@ async function seed() {
         form: FORM,
         time_zone: "America/Chicago",
         opened_by: "window",
-        started_at: iso(6 * 60_000),
-        completed_at: iso(4 * 60_000),
+        started_at: iso(6 * minute),
+        completed_at: iso(4 * minute),
         plan: {},
         result: {
           version: 1,
@@ -147,7 +158,7 @@ async function seed() {
           reinforce: [],
           pacing: { domains: [], modules: [] },
           minutes: { rw1: 1, rw2: 0, m1: 1, m2: 0 },
-          completedAt: iso(4 * 60_000),
+          completedAt: iso(4 * minute),
         },
       }),
     })
@@ -188,7 +199,7 @@ async function seed() {
         question_id: FIXTURES[i],
         student_answer: "A",
         is_correct: i === 0,
-        answered_at: iso((2 - i) * 60_000),
+        answered_at: iso((2 - i) * minute),
         active_ms: (i + 1) * 20_000,
       }))
     ),

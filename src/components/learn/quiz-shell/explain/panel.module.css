@@ -469,7 +469,8 @@
     var(--lift),
     inset 0 0 0 1px var(--lens-edge);
 }
-.stack:not([data-flow]) .tutor > :not([role]) > :is(form, button) {
+/* the small lines too: they stand on the painting, and are read against glass like everything else */
+.stack:not([data-flow]) .tutor > :not([role]) > :is(form, button, p) {
   background: var(--glass);
   -webkit-backdrop-filter: var(--quiz-frost, blur(14px));
   backdrop-filter: var(--quiz-frost, blur(14px));
