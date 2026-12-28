@@ -11,6 +11,8 @@ import { listClaimsForAdmin } from "@/lib/scholarship/queries";
 import { listFamilies } from "@/lib/parent/messages";
 import { adminClaims } from "@/lib/pro-guarantee/store";
 import { PRO_FREE } from "@/lib/pro-guarantee/words";
+import { proUntilNote, satDay } from "@/lib/plans/keep-pro-words";
+import { dateAsks } from "@/lib/student/keep-pro-open";
 import { settledAt } from "./activity";
 import { listClasses } from "./classes";
 import { doubtedAnswers } from "./ai";
@@ -244,6 +246,20 @@ async function seats(now: number): Promise<Need[]> {
   });
 }
 
+/** Students whose SAT date moved again, so Pro waits for his yes or their tutor's. */
+async function dates(now: number): Promise<Need[]> {
+  return (await dateAsks(undefined, new Date(now))).map((a) => ({
+    kind: "date",
+    id: `date:${a.userId}:${a.date}`,
+    title: a.name,
+    detail: `Moved the SAT to ${satDay(a.date)}. ${proUntilNote(a)}`,
+    at: a.at,
+    late: a.over,
+    userId: a.userId,
+    date: a.date,
+  }));
+}
+
 async function workshops(now: number): Promise<Need[]> {
   const { list, hosts } = await workshopsToSet(now);
   return list.map((w) => ({
@@ -342,6 +358,7 @@ export async function loadNeeds(now = Date.now()): Promise<Needs> {
     ["Score reports", scores()],
     ["Guarantee starts", starts()],
     ["Seats", seats(now)],
+    ["SAT dates", dates(now)],
     ["Workshops", workshops(now)],
     ["AI answers", doubtedAnswers()],
     ["Reported questions", questions()],

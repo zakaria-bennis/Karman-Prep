@@ -16,11 +16,12 @@ import "server-only";
  *   SAT is opened. No new infrastructure.
  *
  * Which date decides when a plan ends (2026-12-16):
- * - Cohort: its own SAT (cohort-sat.ts, cohortSatFor), never the student's dates; the saved date only
- *   when the Cohort's own SAT is not known.
+ * - Cohort: its own SAT (cohort-sat.ts, cohortSatFor), never the student's dates; their dates only
+ *   when the Cohort's own SAT is not known, by the rule for Private hours.
  * - Private hours: never end with an SAT while any of their hours are not yet held (founder,
  *   2026-12-17: "they're going to get what they paid for"; plans/resolve.ts). Once every hour is held,
- *   the package ends when the saved next date's SAT day is over (purchase-access.ts).
+ *   the package ends when the SAT day its access follows is over: the first next date, one later one,
+ *   and any later one agreed to (founder, 2026-12-28; plans/access-date.ts).
  */
 import {
   centralDay,

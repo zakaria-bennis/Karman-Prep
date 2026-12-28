@@ -83,6 +83,39 @@ describe("Private hours outlast the SAT while any are not yet held", () => {
     expect((await getPlan(STUDENT, source, AFTER)).planId).toBe("free");
   });
 
+  // founder, 2026-12-28: "One move, then ask us"
+  describe("when the student's date moved more than once", () => {
+    const moved = (agreed = false) => ({
+      grants: [pack("private-10", { startsAt: "2026-09-01T00:00:00Z" })],
+      satTestDate: "2027-03-06",
+      moves: [
+        { from: "2026-11-07", to: "2026-12-05", agreed: false, at: "2026-10-01T00:00:00Z" },
+        { from: "2026-12-05", to: "2027-03-06", agreed, at: "2026-11-20T00:00:00Z" },
+      ],
+    });
+
+    it("the package ends with the date after the one move, and goes on once agreed to", async () => {
+      const waits = fakeSource({ ...moved(), hoursLeft: false }).source;
+      expect((await getPlan(STUDENT, waits, new Date("2026-12-04T12:00:00Z"))).planId).toBe(
+        "private-10"
+      );
+      expect((await getPlan(STUDENT, waits, AFTER)).planId).toBe("free");
+      const agreed = fakeSource({ ...moved(true), hoursLeft: false }).source;
+      expect((await getPlan(STUDENT, agreed, AFTER)).planId).toBe("private-10");
+    });
+
+    it("hours left keep it open all the same", async () => {
+      const { source } = fakeSource({ ...moved(), hoursLeft: true });
+      expect((await getPlan(STUDENT, source, AFTER)).planId).toBe("private-10");
+    });
+
+    it("a Cohort seat with no class yet follows the same date", async () => {
+      const seat = grant(STUDENT, "cohort", "purchase", { startsAt: "2026-09-01T00:00:00Z" });
+      const { source } = fakeSource({ ...moved(), grants: [seat] });
+      expect((await getPlan(STUDENT, source, AFTER)).planId).toBe("free");
+    });
+  });
+
   it("asks about the hours only once the SAT is over", async () => {
     const { source } = fakeSource({ grants: [pack()], satTestDate: "2027-03-13", hoursLeft: true });
     const asked = vi.spyOn(source, "privateHoursLeft" as never);

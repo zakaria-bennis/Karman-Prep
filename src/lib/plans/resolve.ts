@@ -17,6 +17,7 @@ import {
   mergeEntitlements,
   type SubscriptionPlanId,
 } from "./catalog";
+import { accessDateOf, type SatDateMove } from "./access-date";
 import { openingOf, type DepositSeats } from "./cohort-opening";
 import { cohortSatFor, NO_COHORT_SATS, type CohortSats } from "./cohort-sat";
 import { isPurchaseAccessOpen, purchaseAccessEndsAt } from "./purchase-access";
@@ -78,7 +79,8 @@ const earlier = (a: string | null, b: string | null) =>
  * rows plus their affiliate sponsors' rows; the rest are ignored. A purchase
  * grant also counts only until its SAT day is over (purchase-access.ts): for a
  * Cohort, its own cohort's SAT when one is known that had not come when it was
- * bought (cohort-sat.ts, cohortSatFor), otherwise the user's saved SAT date.
+ * bought (cohort-sat.ts, cohortSatFor), otherwise the date its access follows from the ones
+ * the user saved: the first, one later date, and any later one agreed to (access-date.ts).
  *
  * Except Private hours: they never end with an SAT while any of them are not yet
  * held (founder, 2026-12-17: "we should never just take out users' hours just
@@ -92,6 +94,8 @@ export function resolvePlan(input: {
   grants: readonly PlanGrant[];
   /** The user's `sat_test_date` (YYYY-MM-DD); null when none is set. */
   satTestDate: string | null;
+  /** Every change of that date (access-date.ts); absent when nothing is recorded. */
+  satDateMoves?: readonly SatDateMove[];
   /** The SATs the user's Cohort could end with (cohort-sat.ts, CohortSats); absent when none is
    *  known. Each Cohort purchase takes its own (cohortSatFor). */
   cohortSats?: CohortSats;
@@ -136,7 +140,12 @@ export function resolvePlan(input: {
     // the Cohort ends with its own SAT, whatever date the student saves (founder, 2026-12-09): its own
     // seat's, and a class's still on sale when it was bought (an earlier cohort never dates it)
     const satDay =
-      (grant.planId === "cohort" ? cohortSatFor(cohortSats, grant) : null) ?? satTestDate;
+      (grant.planId === "cohort" ? cohortSatFor(cohortSats, grant) : null) ??
+      accessDateOf({
+        saved: satTestDate,
+        moves: input.satDateMoves ?? [],
+        since: grant.startsAt,
+      }).day;
     const satOver = purchase && !isPurchaseAccessOpen(satDay, now);
     const forHours = satOver && isPrivatePlan(grant.planId) && input.privateHoursLeft === true;
     if (satOver && !forHours) continue;
@@ -285,23 +294,31 @@ export async function getPlan(
     .filter((grant) => grant.source === "purchase" && grant.planId === "cohort")
     .map((grant) => grant.sourceRef)
     .filter((ref): ref is string => !!ref);
-  const [sponsors, satTestDate, cohortSats, depositSeats] = await Promise.all([
+  const purchases = current.filter((grant) => grant.source === "purchase");
+  const [sponsors, satTestDate, satDateMoves, cohortSats, depositSeats] = await Promise.all([
     sponsorIds.size ? source.subscriptions([...sponsorIds]) : [],
-    current.some((grant) => grant.source === "purchase") ? source.satTestDate(id) : null,
+    purchases.length ? source.satTestDate(id) : null,
+    purchases.length ? source.satDateMoves?.(id) : undefined,
     cohortRefs.length ? source.cohortSats(id, cohortRefs) : NO_COHORT_SATS,
     cohortRefs.length ? source.depositSeats?.(id, cohortRefs) : undefined,
   ]);
   // asked only once a Private package's SAT is over: whether its hours outlast it
-  const privateHoursLeft =
-    current.some((g) => g.source === "purchase" && isPrivatePlan(g.planId)) &&
-    !isPurchaseAccessOpen(satTestDate, now)
-      ? await hoursLeftOf(id, source)
-      : undefined;
+  const privateHoursLeft = purchases.some(
+    (g) =>
+      isPrivatePlan(g.planId) &&
+      !isPurchaseAccessOpen(
+        accessDateOf({ saved: satTestDate, moves: satDateMoves ?? [], since: g.startsAt }).day,
+        now
+      )
+  )
+    ? await hoursLeftOf(id, source)
+    : undefined;
   return resolvePlan({
     userId: id,
     subscriptions: [...own, ...sponsors],
     grants,
     satTestDate,
+    satDateMoves,
     cohortSats,
     privateHoursLeft,
     depositSeats,
@@ -409,8 +426,8 @@ export async function grantPlan(
 /**
  * The Stripe webhook's call after a one-time payment (cohort, private-10,
  * private-20). Idempotent on the checkout session id. `getPlan` keeps it open
- * until its SAT day is over: the Cohort's own SAT, or the student's saved date
- * for Private hours.
+ * until its SAT day is over: the Cohort's own SAT, or for Private hours the date
+ * their access follows (access-date.ts).
  *
  * A Private package never ends with an SAT while any of its hours are not yet
  * held (resolvePlan).

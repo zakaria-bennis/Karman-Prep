@@ -3,6 +3,7 @@
 
 import type { PlanId } from "@/lib/marketing/offer";
 import type { PlanAccess } from "./access";
+import type { SatDateMove } from "./access-date";
 import type { GrantPlanId, PlanEntitlements } from "./catalog";
 import type { DepositSeats } from "./cohort-opening";
 import type { CohortSats } from "./cohort-sat";
@@ -59,6 +60,9 @@ export interface PlanDataSource {
   answeredQuestionCount(userId: string): Promise<number>;
   /** The user's `users.sat_test_date` (YYYY-MM-DD), or null when none is set. */
   satTestDate(userId: string): Promise<string | null>;
+  /** Every change of that date and each yes to a later one, oldest first (access-date.ts). Absent on a
+   *  stand-in source: access follows the date on the account. */
+  satDateMoves?(userId: string): Promise<SatDateMove[]>;
   /** The SATs the user's Cohort could end with (cohort-sat.ts, CohortSats): their Cohort classes'
    *  SATs, and the program SAT of the paid seat behind each of these Cohort grants' `source_ref`s.
    *  Each purchase takes its own (cohortSatFor). */

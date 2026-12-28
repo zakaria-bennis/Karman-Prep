@@ -116,6 +116,15 @@ describe("today's tasks", () => {
     });
   });
 
+  it("asks once for each student whose Pro waits for a yes to a later SAT date", () => {
+    const ask = { studentId: "theo", date: "2027-06-05", until: "2027-05-01", over: false };
+    const theo = student("theo", { homeworkOpen: 1 });
+    const data = { ...empty, students: [theo], proAsks: [ask, { ...ask, studentId: "gone" }] };
+    expect(tasksOf(data, NOW, none)).toEqual([
+      { kind: "pro", id: "pro theo 2027-06-05", student: theo, ask },
+    ]);
+  });
+
   it("leaves out a message or a flag from someone no longer on the roster", () => {
     const data = {
       ...empty,

@@ -27,6 +27,7 @@ export function readOnce(source: PlanDataSource): PlanDataSource {
     subscriptions: once("subscriptions", source.subscriptions),
     grants: once("grants", source.grants),
     satTestDate: once("sat", source.satTestDate),
+    ...(source.satDateMoves ? { satDateMoves: once("moves", source.satDateMoves) } : {}),
     cohortSats: once("cohort", source.cohortSats),
     testerPlan: once("tester", source.testerPlan),
     ...(source.depositSeats ? { depositSeats: once("deposits", source.depositSeats) } : {}),

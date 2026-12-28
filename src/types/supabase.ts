@@ -2488,6 +2488,33 @@ export type Database = {
         };
         Relationships: [];
       };
+      sat_date_moves: {
+        Row: {
+          agreed_by: string | null;
+          from_date: string | null;
+          id: number;
+          saved_at: string;
+          student_id: string;
+          to_date: string | null;
+        };
+        Insert: {
+          agreed_by?: string | null;
+          from_date?: string | null;
+          id?: never;
+          saved_at?: string;
+          student_id: string;
+          to_date?: string | null;
+        };
+        Update: {
+          agreed_by?: string | null;
+          from_date?: string | null;
+          id?: never;
+          saved_at?: string;
+          student_id?: string;
+          to_date?: string | null;
+        };
+        Relationships: [];
+      };
       sat_dates: {
         Row: {
           imported_at: string;

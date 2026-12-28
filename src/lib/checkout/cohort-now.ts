@@ -30,6 +30,7 @@ import "server-only";
  */
 import { getPlan, supabasePlanDataSource } from "@/lib/plans";
 import { cohortSatFor, NO_COHORT_SATS } from "@/lib/plans/cohort-sat";
+import { accessDateOf } from "@/lib/plans/access-date";
 import { isPurchaseAccessOpen } from "@/lib/plans/purchase-access";
 import { createAdminClient } from "@/lib/supabase/server";
 import { stripe } from "@/lib/integrations/stripe/client";
@@ -150,15 +151,19 @@ async function onCohort(studentClerkId: string, now: Date, paidFor: boolean): Pr
     return false;
   }
   if (revokedRows.length) {
-    // each paused Cohort ends with its own SAT, like the plan (cohort-sat.ts, cohortSatFor); the saved
-    // date only when no cohort SAT of its own is known
+    // each paused Cohort ends with its own SAT, like the plan (cohort-sat.ts, cohortSatFor); the date
+    // access follows (access-date.ts) only when no cohort SAT of its own is known
     const refs = revokedRows.map((g) => g.source_ref).filter((r): r is string => !!r);
-    const sats = refs.length
-      ? await supabasePlanDataSource().cohortSats(studentClerkId, refs)
-      : NO_COHORT_SATS;
+    const source = supabasePlanDataSource();
+    const [sats, moves] = await Promise.all([
+      refs.length ? source.cohortSats(studentClerkId, refs) : NO_COHORT_SATS,
+      source.satDateMoves?.(studentClerkId) ?? [],
+    ]);
     const saved = me.sat_test_date ? me.sat_test_date.slice(0, 10) : null;
     for (const g of revokedRows) {
-      const sat = cohortSatFor(sats, { startsAt: g.starts_at, sourceRef: g.source_ref }) ?? saved;
+      const sat =
+        cohortSatFor(sats, { startsAt: g.starts_at, sourceRef: g.source_ref }) ??
+        accessDateOf({ saved, moves, since: g.starts_at }).day;
       if (isPurchaseAccessOpen(sat, now) && g.source_ref && !(await refunded(g.source_ref)))
         return true; // paused, still on it
     }

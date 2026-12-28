@@ -80,6 +80,18 @@ export interface UnreadChat {
   at: string;
 }
 
+/** A student whose SAT date moved past the one their Pro follows, waiting for this tutor's yes
+ *  (src/lib/student/keep-pro-open.ts). Dates are YYYY-MM-DD. */
+export interface ProAsk {
+  /** users.id */
+  studentId: string;
+  /** Their SAT date now. */
+  date: string;
+  /** The date Pro stays open until, and whether that day is over. */
+  until: string;
+  over: boolean;
+}
+
 /** What a Karman tutor sets up once. False: still to do. */
 export interface TutorSetup {
   /** Cal.com connected, and the event students book chosen. */
@@ -114,6 +126,8 @@ export interface TutorData {
   flags: FlaggedQuestion[];
   /** Newest first; Karman tutors only (an affiliate tutor has no Chat). */
   unread: UnreadChat[];
+  /** Karman tutors only: absent for an outside tutor. */
+  proAsks?: ProAsk[];
   /** Null when it does not apply, or could not be read: nothing is then asked for on a guess. */
   setup: TutorSetup | null;
   /** Staff only. */
