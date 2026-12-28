@@ -134,6 +134,7 @@ def render(out, width, height, samples, eye, pitch, half, clear=False, last=None
     lens.clip_end = 60000
     scene.render.engine = "CYCLES"
     c = scene.cycles
+    c.debug_use_compact_bvh, c.debug_use_spatial_splits = True, False  # sorting so many leaves takes twice the memory else
     c.samples, c.use_adaptive_sampling, c.adaptive_threshold, c.use_denoising = samples, True, 0.008, True
     # camera.py gives the grain of rock and grass back; the denoiser alone leaves them looking painted
     scene.view_layers[0].cycles.denoising_store_passes = True

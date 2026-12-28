@@ -44,7 +44,7 @@ jobs:
           JOB: ${{ toJson(matrix.job) }}
         run: |
           set -o pipefail
-          sudo fallocate -l 14G /mnt/more && sudo chmod 600 /mnt/more && sudo mkswap -q /mnt/more && sudo swapon /mnt/more
+          df -h / /mnt | cat; (sudo fallocate -l 44G /mnt/more || sudo fallocate -l 24G /mnt/more) && sudo chmod 600 /mnt/more && sudo mkswap -q /mnt/more && sudo swapon /mnt/more
           (while sleep 10; do free -m | awk 'NR==2{a=$3} NR==3{print "memory", a, "MB, overflow", $3, "MB"}'; done) &
           mkdir -p out kept
           get() { jq -r "$1" <<<"$JOB"; }

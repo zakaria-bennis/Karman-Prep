@@ -40,7 +40,7 @@ light, out, width, height, samples = sys.argv[1], sys.argv[2], *map(int, sys.arg
 season = os.environ.get("SEASON", "blossom")
 EYE, PITCH, HALF = given("EYE", 1.9), given("PITCH", 3.5), given("HALF", 31)
 kit.start()
-APART, STEP = 6.4, 5.4  # between two rows, and between two trees of a row
+APART, STEP = 7.0, 5.4  # between two rows, and between two trees of a row
 
 
 WALK = os.environ.get("WALK")  # seven trees in one line across an open field, under a wide sky; how many are in fruit
@@ -252,12 +252,12 @@ for row in range(-22, 22) if WALK is None else ():
     for step in range(-1, 40):
         y = 3.4 + STEP * step + (row % 2) * 0.6
         a, b, turn, size, k, gone, thin = r.normal(0, 0.12), r.normal(0, 0.18), r.uniform(0, 6), r.uniform(0.88, 1.12), int(r.integers(8)), r.uniform(), r.uniform(0.85, 1.0)
-        if abs(x) > y * 0.70 + 7 or gone < 0.03 or y > 205:
+        if abs(x) > y * 0.70 + 7 or gone < 0.03 or y > 205 or (y < 6.5 and abs(x) < 5):  # nothing across the middle
             continue
         rows.append((x + a, y + b, turn, size, k, thin if y < 40 else 0.62 if y < 90 else 0.42))
 if WALK is not None:
     gap = given("GAP", 4.55)
-    rows = [((i - 3) * gap, LINE + 0.4 * math.sin(i * 2.1), (0.4, 2.2, 1.1, 4.0, 3.1, 5.2, 0.9)[i], (1.0, 0.95, 1.06, 1.0, 0.94, 1.05, 1.0)[i], i, 1.0) for i in range(7)]
+    rows = [((i - 3) * gap + given("SHIFT", 0), LINE + 0.4 * math.sin(i * 2.1), (0.4, 2.2, 1.1, 4.0, 3.1, 5.2, 0.9)[i], (1.0, 0.95, 1.06, 1.0, 0.94, 1.05, 1.0)[i], i, 1.0) for i in range(7)]
 points, ways, sizes = [], [], []
 for x, y, turn, size, k, thin in rows:
     wood, p, d, s = kinds[k]
