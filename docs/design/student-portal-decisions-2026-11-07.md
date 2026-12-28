@@ -7,7 +7,7 @@ disagree. Nothing visual here is final until he approves the mockup for it.
 
 - **Five tabs:** Today, Homework, Library, Calendar, Progress. A tab only shows when the student's
   plan uses it.
-  - Calendar shows for anyone who can book something: 1:1s, workshops or office hours.
+  - Calendar shows for anyone who can book something: 1:1s or workshops.
   - The Calendar tab has an icon with a short label.
 - **Each tab has one purpose, so the student knows why they're opening it.**
   - **Today:** a quick check-in on what to get done today.
@@ -132,7 +132,7 @@ shapes and type. Nothing should read as a copy of Khan.
 ## Calendar
 
 - Booked sessions, with move or cancel.
-- Booking a 1:1, or a spot in a workshop or office hours.
+- Booking a 1:1, or a spot in a workshop.
 - Recordings of past sessions.
 
 ## Warmth and feel

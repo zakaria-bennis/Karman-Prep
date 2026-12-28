@@ -99,6 +99,7 @@ export async function loadDays(now = Date.now()): Promise<AdminDay[]> {
       db
         .from("live_events")
         .select("id, title, starts_at")
+        .eq("kind", "workshop")
         .is("cancelled_at", null)
         .gte("starts_at", since)
         .lte("starts_at", new Date(now + DAY).toISOString())

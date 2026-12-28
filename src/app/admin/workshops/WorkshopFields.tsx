@@ -1,6 +1,6 @@
 "use client";
 
-// A workshop's topic, host and Zoom link, and Save: on the Workshops page and in Today's list. Save
+// A workshop's topic, who teaches it and its Zoom link, and Save: on the Workshops page and in Today's list. Save
 // lights up once something changed. A pasted Zoom invitation is fine: the link is taken out of it.
 import { useEffect, useState } from "react";
 import { Say } from "@/app/dashboard/student/_portal/settingsControls";
@@ -22,7 +22,7 @@ export function HostField({
 }) {
   return (
     <label className={ui.field}>
-      <span>Host</span>
+      <span>Taught by</span>
       <select className={ui.select} value={value} onChange={(e) => onChange(e.target.value)}>
         <option value="">Nobody yet</option>
         {hosts.map((h) => (
@@ -49,7 +49,7 @@ export default function WorkshopFields({
   hostId: string | null;
   joinUrl: string | null;
   hosts: Host[];
-  /** Told whether it now has both a host and a link. */
+  /** Told whether it now has both a teacher and a link. */
   onSaved?: (ready: boolean) => void;
   /** Other buttons beside Save. */
   children?: React.ReactNode;

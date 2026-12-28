@@ -12,12 +12,12 @@ import { LeadStart } from "./LeadStart";
 import { useLessKnown } from "./lessKnown";
 import { Say } from "./settingsControls";
 import type { Section } from "./skills72";
-import { useSpot, useWorkshops } from "./Workshops";
+import { TaughtBy, useSpot, useWhen, useWorkshops, type Workshop } from "./Workshops";
 
-/** The next workshop: its name, its day and time, and the way in. Drawn twice, once for each screen
+/** The next workshop: its topic, its day and time, who teaches it, and the way in. Drawn twice, once for each screen
  *  size, because on a phone it sits below the day's tasks; CSS shows one. */
 export function NextWorkshop({ where }: { where: "side" | "foot" }) {
-  const next = useWorkshops().find((w) => w.kind !== "office_hours");
+  const next = useWorkshops()[0];
   return (
     <section
       className={where === "foot" ? `${lib.glass} ${styles.workshop}` : styles.workshop}
@@ -30,14 +30,14 @@ export function NextWorkshop({ where }: { where: "side" | "foot" }) {
   );
 }
 
-function Spot({ workshop }: { workshop: ReturnType<typeof useWorkshops>[number] }) {
+function Spot({ workshop }: { workshop: Workshop }) {
   const { inIt, busy, said, join, press } = useSpot(workshop);
+  const when = useWhen(workshop);
   return (
     <>
       <b>{workshop.topic}</b>
-      <span>
-        {workshop.day}, {workshop.time}
-      </span>
+      <span>{when.full}</span>
+      <TaughtBy teacher={workshop.teacher} />
       {join ? (
         <a className={kit.go} href={join} target="_blank" rel="noopener noreferrer">
           Join

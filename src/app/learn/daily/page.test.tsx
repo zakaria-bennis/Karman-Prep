@@ -6,9 +6,6 @@ vi.mock("@/lib/daily-challenge/server", () => ({ loadDailySlot: m.load }));
 vi.mock("@/components/learn/DailyChallenge", () => ({
   default: () => <div>Daily question slots</div>,
 }));
-vi.mock("@/components/learn/LiveLearning", () => ({
-  default: () => <div>Unscheduled live learning</div>,
-}));
 vi.mock("@/components/vocabulary/DailyWordLab", () => ({ default: () => <div>Word puzzle</div> }));
 vi.mock("@/components/vocabulary/Flashcards", () => ({
   default: () => <div>Flashcards</div>,
@@ -27,12 +24,7 @@ it("loads both daily slots using one day and mounts the committed features", asy
   expect(m.load.mock.calls[0]).toHaveLength(2);
   expect(m.load.mock.calls[0][1]).toBe(m.load.mock.calls[1][1]);
   expect(screen.getByRole("heading", { level: 1, name: "Daily practice" })).toBeInTheDocument();
-  for (const text of [
-    "Daily question slots",
-    "Word puzzle",
-    "Flashcards",
-    "Unscheduled live learning",
-  ])
+  for (const text of ["Daily question slots", "Word puzzle", "Flashcards"])
     expect(screen.getByText(text)).toBeInTheDocument();
   expect(screen.getByRole("navigation", { name: "Daily practice sections" })).toBeInTheDocument();
 });
