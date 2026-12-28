@@ -119,7 +119,9 @@ export function candidatesOf(
 /** The ids to read: the picker's ten, and a spare for each, which is the picker's choice again with
  *  the ten taken out (so the next best in the same skill). The picker ranks never-answered first, so a
  *  spare is a fresh question whenever the skill's cached window still holds one; a fresh question
- *  outside the window (8 a level) is not seen, and the spare may then be one the student answered. */
+ *  outside the window (8 a level) is not seen, and the spare may then be one the student answered.
+ *  One more from each skill the ten passed over, so a ten whose questions turn out to ask one Library
+ *  skill twice has another skill to go to (daily-ten/select.ts). */
 export function idsToRead(
   bySkill: ReadonlyMap<string, readonly CacheCandidate[]>,
   select: Select
@@ -130,9 +132,11 @@ export function idsToRead(
     [...bySkill].map(([skill, list]) => [skill, list.filter((c) => !taken.has(c.questionId))])
   );
   const spares = select(rest);
+  const picked = new Set(picks.map((p) => p.skillId));
+  const others = select(new Map([...bySkill].filter(([skill]) => !picked.has(skill))));
   const out = new Map<string, string[]>();
-  for (const p of [...picks, ...spares])
-    out.set(p.skillId, [...(out.get(p.skillId) ?? []), p.questionId]);
+  for (const p of [...picks, ...spares, ...others])
+    out.set(p.skillId, [...new Set([...(out.get(p.skillId) ?? []), p.questionId])]);
   return out;
 }
 
