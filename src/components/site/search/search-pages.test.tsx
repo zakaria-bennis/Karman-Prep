@@ -188,14 +188,14 @@ describe("a country page", () => {
     expect(screen.getByRole("columnheader", { name: /heure d'Alger/ })).toBeInTheDocument();
   });
 
-  // Italy and Vietnam wait for the founder's yes (HELD_PAGES): built and tested, and on no list
+  // Italy, Vietnam and South Korea wait for the founder's yes (HELD_PAGES): built and tested, and on no list
   const built = (slug: string) => BUILT_COUNTRIES.find((c) => c.slug === slug)!;
 
   it("leaves a country that waits for a yes off the list of countries", () => {
     render(<CountryHub />);
     const to = screen.getAllByRole("link").map((a) => a.getAttribute("href"));
     expect(to).toContain("/sat-prep/kenya");
-    expect(to.filter((href) => /italy|vietnam/.test(href ?? ""))).toEqual([]);
+    expect(to.filter((href) => /italy|vietnam|korea/.test(href ?? ""))).toEqual([]);
   });
 
   it("calls a minimum a floor in Italy, in both languages, and switches between them", () => {
@@ -250,5 +250,114 @@ describe("a country page", () => {
       "Six days before the graduation exam, expected on June 11 and 12."
     );
     expect(screen.getByText("Checked on December 27, 2026.")).toBeInTheDocument();
+  });
+
+  it("asks where the score is going in South Korea, and marks each test day against that deadline", () => {
+    const { container } = render(
+      <CountrySections country={built("south-korea")} lang="en" today="2026-12-27" />
+    );
+    const ask = within(screen.getByRole("group", { name: "Where is your SAT score going?" }));
+    const sheet = () => container.querySelector<HTMLElement>(".spg-sheet:not([hidden])")!;
+    const marks = () =>
+      [...sheet().querySelectorAll(".spg-days li")].map(
+        (li) =>
+          `${li.querySelector("b")!.textContent} ${li.getAttribute("data-mark") ?? li.getAttribute("data-kind")}`
+      );
+    // it opens on the university abroad: every test day in order, the CSAT's day among them
+    expect(ask.getByRole("button", { name: "A university abroad" })).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+    expect(marks()).toEqual([
+      "Mar 6 before",
+      "May 1 before",
+      "Jun 5 before",
+      "Aug 28 before",
+      "Sep 18 before",
+      "Oct 9 before",
+      "Nov 6 after",
+      "Nov 18 exam",
+      "Dec 4 after",
+    ]);
+    expect(within(sheet()).getAllByText("expected")).toHaveLength(5);
+    expect(within(sheet()).getByText("CSAT (수능)")).toBeVisible();
+    // a Korean schooled abroad: June 5 is the last before last year's date, and the page says whose arithmetic it is
+    fireEvent.click(ask.getByRole("button", { name: "Yonsei, as a Korean schooled abroad" }));
+    expect(marks().filter((m) => m.endsWith("before"))).toEqual([
+      "Mar 6 before",
+      "May 1 before",
+      "Jun 5 before",
+    ]);
+    expect(within(sheet()).getByText(/not Yonsei's rule/)).toBeVisible();
+    expect(within(sheet()).getByText("9893")).toBeVisible();
+    // from a high school in Korea: no day is marked, no code is given, and no score is called a way in
+    fireEvent.click(
+      ask.getByRole("button", { name: "A Korean university, from a high school in Korea" })
+    );
+    expect(marks().filter((m) => /before|after/.test(m))).toEqual([]);
+    expect(within(sheet()).queryByText("Where to send it")).toBeNull();
+    expect(sheet().querySelector(".spg-key")).toBeNull();
+    expect(
+      within(sheet()).getByText(/No score on this page opens Yonsei, Korea University or KAIST/)
+    ).toBeVisible();
+    // every answer is in the page as it arrives, for a search engine
+    expect(container.querySelectorAll(".spg-sheet")).toHaveLength(5);
+    // no list of scores at home: the picker opens on the programs abroad, and still leads to the plan
+    expect(
+      within(screen.getByRole("group", { name: "What do you want to study?" }))
+        .getAllByRole("button", { pressed: true })
+        .map((b) => b.textContent)
+    ).toEqual(["Computing"]);
+    expect(screen.getByRole("link", { name: "Get your study plan" })).toHaveAttribute(
+      "href",
+      "/onboarding"
+    );
+    expect(screen.getByRole("link", { name: "Take the free practice test" })).toBeVisible();
+    expect(screen.queryByRole("heading", { name: "More money to know about" })).toBeNull();
+    // a deadline leaves the day after it, and a test that has been given leaves the row of days
+    fireEvent.click(ask.getByRole("button", { name: "A U.S. campus in Songdo" }));
+    expect(within(sheet()).getByText(/until April 1, 2027/)).toBeVisible();
+    cleanup();
+    const later = render(
+      <CountrySections country={built("south-korea")} lang="en" today="2027-04-02" />
+    );
+    fireEvent.click(screen.getByRole("button", { name: "A U.S. campus in Songdo" }));
+    const then = later.container.querySelector<HTMLElement>(".spg-sheet:not([hidden])")!;
+    expect(within(then).queryByText(/until April 1, 2027/)).toBeNull();
+    expect(within(then).getByText(/printed no dates for 2028 when we checked/)).toBeVisible();
+    expect(then.querySelector(".spg-days li b")!.textContent).toBe("May 1");
+    // none of the days left is before a deadline that has passed
+    expect(then.querySelectorAll('.spg-key li[data-mark="before"]')).toHaveLength(0);
+  });
+
+  it("writes South Korea's page in Korean, on Seoul's clock, with the switch between the two", () => {
+    const { container } = render(
+      <CountrySections country={built("south-korea")} lang="ko" today="2026-12-27" />
+    );
+    expect(container.firstElementChild).toHaveAttribute("lang", "ko");
+    const switchTo = within(screen.getByRole("navigation", { name: "언어" }));
+    expect(switchTo.getByRole("link", { name: "English" })).toHaveAttribute(
+      "href",
+      "/sat-prep/south-korea"
+    );
+    expect(switchTo.getByRole("link", { name: "한국어" })).toHaveAttribute("aria-current", "page");
+    // a College Board deadline ends in the early afternoon in Seoul
+    expect(screen.getByRole("columnheader", { name: /서울 시간/ })).toBeInTheDocument();
+    expect(screen.getByRole("row", { name: /^3월 6일/ })).toHaveTextContent("2월 20일 오후 1:59");
+    expect(screen.getByRole("row", { name: /^5월 1일/ })).toHaveTextContent("4월 17일 오후 12:59");
+    const sheet = () => container.querySelector<HTMLElement>(".spg-sheet:not([hidden])")!;
+    fireEvent.click(screen.getByRole("button", { name: "국내 고교에서 국내 대학으로" }));
+    expect(
+      within(sheet()).getByText(/연세대·고려대·KAIST의 문을 열어 주지는 않아요/)
+    ).toBeVisible();
+    expect(within(sheet()).getByText("수능")).toBeVisible();
+    expect(sheet().querySelector(".spg-days li b")!.textContent).toBe("3월 6일");
+    expect(screen.getByText("2026년 12월 27일에 확인했어요.")).toBeInTheDocument();
+    expect(screen.getAllByText(/9,500달러/).length).toBeGreaterThan(0);
+    cleanup();
+    render(<CountrySections country={built("south-korea")} lang="en" today="2026-12-27" />);
+    expect(screen.getByRole("row", { name: /^March 6/ })).toHaveTextContent(
+      "February 20, 1:59 p.m."
+    );
   });
 });
