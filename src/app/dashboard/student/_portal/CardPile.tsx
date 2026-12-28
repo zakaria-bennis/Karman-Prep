@@ -5,7 +5,7 @@
 // What an answer means is the page's (Flashcards.tsx); this only shows it and asks for it.
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type Ref } from "react";
 import { cardById, type Flashcard } from "@/lib/vocabulary/flashcards";
-import { Back, Front, toneOf } from "./CardFaces";
+import { Back, Front } from "./CardFaces";
 import styles from "./flashcards.module.css";
 
 export const PILE_COPY = {
@@ -204,7 +204,7 @@ export function CardPile({
               className={styles.under}
               data-at={i}
               data-away={away ? "" : undefined}
-              data-tone={toneOf(card)}
+              data-place={card.deck}
               aria-hidden="true"
             >
               <Front card={card} />
@@ -297,7 +297,7 @@ export function Faces({
       <span
         id={named ? "flashcard-front" : undefined}
         className={styles.face}
-        data-tone={toneOf(card)}
+        data-place={card.deck}
         aria-hidden={flipped}
       >
         <Front card={card} note={note} />
@@ -305,7 +305,7 @@ export function Faces({
       <span
         id={named ? "flashcard-back" : undefined}
         className={`${styles.face} ${styles.back}`}
-        data-tone={toneOf(card, true)}
+        data-place={card.deck}
         aria-hidden={!flipped}
       >
         <Back card={card} />

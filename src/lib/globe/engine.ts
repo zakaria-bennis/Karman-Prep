@@ -125,6 +125,7 @@ export class Globe {
     uTime: { value: 0 },
     uGo: { value: new Color() },
     uGlow: { value: this.glow },
+    uFallen: { value: 0 },
     uPicked: { value: 0 },
     uRelief: { value: null as ReturnType<typeof texture> | null },
   };
@@ -479,6 +480,7 @@ export class Globe {
     u.uCenter.value.set(x * k, h - y * k);
     u.uSize.value.set(w, h);
     u.uScale.value = k;
+    u.uFallen.value = this.fallen;
     u.uPicked.value = Math.max(...this.glow);
     u.uGo.value.setStyle(this.o.go(), LinearSRGBColorSpace);
     /* the engraving stays as fine to the eye as the ball comes nearer: every other line fades in */
@@ -506,7 +508,7 @@ export class Globe {
     const vy = ey * Math.cos(p) - ez * Math.sin(p);
     const vz = ez * Math.cos(p) + ey * Math.sin(p);
     const f = this.focal() / (this.dist - vz);
-    this.o.onName({ x: x + ex * f, y: y - vy * f, seen: clamp((vz - 0.4) / 0.3, 0, 1) });
+    this.o.onName({ x: x + ex * f, y: y - vy * f, seen: clamp((vz - 0.55) / 0.25, 0, 1) });
   }
 
   private frame = (now: number) => {

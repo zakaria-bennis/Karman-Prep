@@ -7,7 +7,6 @@
 import { useEffect, useRef, useState } from "react";
 import { CLASSES, meaningsFor, typesFor } from "@/lib/vocabulary/choose";
 import { cardById, type Flashcard } from "@/lib/vocabulary/flashcards";
-import { toneOf } from "./CardFaces";
 import { Faces } from "./CardPile";
 import own from "./chooseFirst.module.css";
 import styles from "./flashcards.module.css";
@@ -101,8 +100,11 @@ export function ChooseFirst({
 
   // the choice that was pressed is gone: a keyboard goes on from what comes next
   useEffect(() => {
-    if (shown) nextEl.current?.focus({ preventScroll: true });
-  }, [shown]);
+    if (!shown) return;
+    nextEl.current?.focus({ preventScroll: true });
+    // on a short phone it is under the menu
+    nextEl.current?.scrollIntoView?.({ block: "nearest", behavior: still ? "auto" : "smooth" });
+  }, [shown, still]);
   useEffect(() => {
     if (turn + ask) picksEl.current?.querySelector("button")?.focus({ preventScroll: true });
   }, [turn, ask]);
@@ -156,7 +158,6 @@ export function ChooseFirst({
                 type="button"
                 className={own.pick}
                 data-is={is}
-                data-tone={toneOf(card)}
                 aria-disabled={picked !== null}
                 onClick={() => pick(c)}
               >

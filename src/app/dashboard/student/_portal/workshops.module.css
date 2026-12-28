@@ -96,6 +96,20 @@
   font-variant-numeric: lining-nums;
 }
 
+/* at night the page is dark glass and the number light (founder, 2026-12-28: "black on white ... should kind of be
+   the opposite"); its band is a deeper red, so the month still reads */
+[data-mode="dark"] .date {
+  background: rgb(14 16 34 / 0.62);
+  color: var(--ink);
+  box-shadow:
+    0 0 0 1px var(--lens-edge),
+    0 6px 14px -8px rgb(0 0 0 / 0.5);
+}
+
+[data-mode="dark"] .date small {
+  background: #b8383f;
+}
+
 .row p {
   display: grid;
   gap: 2px;

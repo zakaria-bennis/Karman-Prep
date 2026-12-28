@@ -44,7 +44,7 @@ import {
 } from "./nextTask";
 import { Numeral } from "@/components/portal-kit/Numeral";
 import { arrive, finish, useClock, useLate } from "./homeworkMotion";
-import { useTourOver } from "./tour/tourStore";
+import { useScreenClear } from "./tour/tourStore";
 import {
   CLASS,
   WEEK_NOW,
@@ -277,11 +277,11 @@ export default function Homework({
   // the challenge comes up by itself the first time Today is opened each day (remembered in this browser)
   // (the day a missed one was free for the first time, that is shown instead, and the challenge waits on its card).
   // A new student's tour goes before all of it.
-  const clear = useTourOver(tours);
+  const clear = useScreenClear(tours);
   const free = useFreeDay({
     ready: clear,
     asked: !!asked,
-    busy: !!playing || !!cards || challenge === "go",
+    busy: !clear || !!playing || !!cards || challenge === "go",
     onStart: tasks.some((t) => t.id === DAILY) ? () => start(DAILY) : undefined,
   });
   useEffect(() => {
