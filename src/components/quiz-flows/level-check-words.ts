@@ -11,7 +11,7 @@ export const LEVEL_CHECK_WORDS = {
   reinforce: "Reinforce",
   press: "Reinforce",
   offerLabel: `Free for ${PRO_TRIAL.days} days`,
-  offerTitle: "Your plan is ready. Start it free.",
+  offerTitle: "Start your plan free",
   trial: "Start my free trial",
   parent: "Ask a parent",
   parentSent: "Sent to your parent.",
@@ -19,7 +19,18 @@ export const LEVEL_CHECK_WORDS = {
   portal: "Go to my portal",
   library: "Practice in the Library",
   review: "Review every question",
+  right: "Right",
+  missed: "Missed",
+  blank: "Not answered",
+  previous: "Previous",
+  next: "Next",
 } as const;
+
+/** A section's count over its tiles: "9 right, 3 missed". */
+export function countsLine(right: number, total: number): string {
+  if (right === total) return `All ${total} right`;
+  return `${right} right, ${total - right} missed`;
+}
 
 const real = (goal: number | null): goal is number => !!goal && goal >= 400 && goal <= 1600;
 
@@ -82,8 +93,8 @@ export function foxSays(weak: readonly SkillMove[]): string[] {
 /** What the trial opens, said from their own plan. */
 export function offerText(plan: { days: number; exams: number } | null): string {
   const opens = plan
-    ? `all ${plan.days} study days and ${plan.exams === 1 ? "the full-length exam" : `${plan.exams} full-length exams`} in your plan`
-    : "every question and every full-length exam";
+    ? `all ${plan.days} study days and ${plan.exams === 1 ? "the full\u2011length exam" : `${plan.exams} full\u2011length exams`} in your plan`
+    : "every question and every full\u2011length exam";
   return `${PRO_PLAN.name} opens ${opens}. You pay $0 today.`;
 }
 

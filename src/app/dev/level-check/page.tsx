@@ -45,8 +45,15 @@ const MATH72 = SKILLS72.filter((x) => x.section === "Math")
   .filter((_, i) => i % 6 === 0)
   .map((x) => x.id);
 
-const asked = (subject: "reading" | "math") =>
-  SAMPLE_KEYS.filter((key) => LAYOUT_SAMPLES[key].subject === subject);
+/** The invented questions of one subject, gone round until there are as many as the level check asks. */
+const asked = (subject: "reading" | "math", total: number) => {
+  const keys = SAMPLE_KEYS.filter((key) => LAYOUT_SAMPLES[key].subject === subject);
+  return Array.from({ length: total }, (_, i) => {
+    const sample = LAYOUT_SAMPLES[keys[i % keys.length]];
+    const q = sampleQuestion(keys[i % keys.length], sample);
+    return { sample, q: { ...q, id: `${q.id}-${i}` } };
+  });
+};
 
 function fixture(score: number): RunView {
   // the two halves split the total, Math a little ahead; right answers follow each half's score
@@ -99,16 +106,18 @@ function fixture(score: number): RunView {
       breakBefore: false,
       done: true,
       topics: {},
-      questions: asked(x.subject).map((key) => sampleQuestion(key, LAYOUT_SAMPLES[key])),
+      questions: asked(x.subject, x.total).map(({ q }) => q),
     })),
     current: null,
     reviews: Object.fromEntries(
-      SAMPLE_KEYS.map((key, i) => {
-        const sample = LAYOUT_SAMPLES[key];
-        const questionId = sampleQuestion(key, sample).id;
-        const review = sampleReview(sample, { parts: true, right: i % 3 === 0 });
-        return [questionId, { ...review, questionId }];
-      })
+      sections.flatMap((x) =>
+        asked(x.subject, x.total).map(({ sample, q }, i) => {
+          // the misses are spread over the section, as many as its count says
+          const right =
+            Math.floor(((i + 1) * x.right) / x.total) > Math.floor((i * x.right) / x.total);
+          return [q.id, { ...sampleReview(sample, { parts: true, right }), questionId: q.id }];
+        })
+      )
     ),
     answered: 22,
     total: 22,
