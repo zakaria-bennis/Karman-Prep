@@ -193,7 +193,7 @@ void main() {
   col += mix(vec3(.74, .40, .34), vec3(.5), uDay) * clamp((n.x * .9 - n.y * .7) * inb, -.14, .42) * .80;
   // the lit letters shine on the water in front of them, more where it is ruffled
   vec2 by = vec2(max(abs(vP.x - uWord.x) - uWord.z, 0.) * 1.6, vP.z - uWord.y);
-  by.y *= by.y < 0. ? 4. : 1.;
+  by.y *= by.y < 0. ? 12. : 1.;
   col += vec3(1., .58, .20) * uWord.w * ${SHINE.toFixed(2)} * exp(-dot(by, by) * 1.6)
     * (mix(.26, .12, uDay) + 2.6 * min(length(n), .2));
   col = mix(col, mix(vec3(.84, .55, .38), vec3(.80, .89, .96), uDay), smoothstep(11., 27., d));
@@ -301,7 +301,7 @@ void main() {
   float side = smoothstep(-23., 23., vL.z);
   vec3 glass = mix(vec3(.84, .40, .07), vec3(1., .66, .20), max(front, side * side));
   glass = mix(glass, vec3(1., .77, .32), smoothstep(.50, .66, deep) * front);
-  glass = mix(glass, vec3(1., .95, .70), smoothstep(.60, .86, deep) * front * ${(0.92 * SHINE).toFixed(2)});
+  glass = mix(glass, vec3(1., .96, .74), smoothstep(.55, .79, deep) * front * ${(0.94 * SHINE).toFixed(2)});
   c = mix(c, glass * (1. + gr * .04), uWord.w * ${(0.6 + 0.36 * SHINE).toFixed(2)});`
   }
   ${
