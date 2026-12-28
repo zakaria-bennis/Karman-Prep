@@ -85,6 +85,19 @@ export default function ShellBehaviour() {
       },
       { signal }
     );
+    // Back can bring this page as it was left (the browser's page cache), with the choice it had then: read the kept
+    // one again, since the page after it may have changed it
+    on("pageshow", (e) => {
+      if (!(e as PageTransitionEvent).persisted) return;
+      try {
+        const kept = localStorage.getItem("karman-site-theme");
+        if ((kept !== "dark" && kept !== "light") || kept === ks.dataset.mode) return;
+        ks.dataset.mode = kept;
+        paintTheme();
+      } catch {
+        /* no storage: the page stays as it was left */
+      }
+    });
 
     /* ---------- the footer's still button (home only): holds the painting and the films still, remembered ---------- */
     const motion = ks.querySelector<HTMLButtonElement>(".motion");
