@@ -39,7 +39,7 @@ const SECTIONS = [
         items: [
           "Diagnostic assessment answers and scores",
           "Practice quiz responses and concept progress",
-          "What you write, type or say when you ask for help with a question",
+          "What you write, type, say or photograph when you ask for help with a question",
           "Short notes on the skills you are working on, drawn from your practice, your questions and your sessions",
           "Session attendance and scheduling history",
           "Login timestamps and session duration",
@@ -138,7 +138,7 @@ const SECTIONS = [
       {
         service: "AI providers",
         purpose:
-          "AI: help us answer questions, check work, review messages and prepare updates, using what students, families and tutors send us",
+          "AI: help us answer questions, check work, write new practice questions, turn speech into text and back, review messages and prepare updates. They are sent what visitors, students, families and tutors write to us, and the practice answers and skill notes that go with a student's question",
         link: null,
       },
     ],
