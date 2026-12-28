@@ -225,8 +225,6 @@ later one: Can't start in {month}? The next cohort starts the week of {start}.
 ## 31 Private: opening
 headline: Up to ${guaranteeMax("private")} points higher, with a tutor who works around your week
 text: One tutor, one-on-one, at the hours your student picks. Every session, recording and note stays in one place.
-alt: The student portal's Schedule page: the next session with the tutor, the hours left and the sessions already booked.
-phone alt: The same Schedule page on a phone.
 
 ## 32 Private: booking
 headline: Your student books their own sessions

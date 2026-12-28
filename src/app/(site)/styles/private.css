@@ -7,82 +7,33 @@
   --a: #8fb0ff;
 }
 
-/* ---------- 1. the real Schedule page beside the promise of it: words, then the screens ---------- */
-.ks .pv-hero .pg-in {
-  width: min(1440px, 100%);
-  grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr);
-  gap: clamp(28px, 3.6vw, 60px);
-  align-items: center;
+/* ---------- 1. the headline and one line; the calendar follows on the same screen ---------- */
+.ks .pg-hero.pv-hero {
+  min-height: 0;
+  padding-bottom: 0;
 }
 .ks .pv-hero .pg-say {
-  gap: clamp(14px, 2.4svh, 24px);
+  justify-items: center;
+  text-align: center;
+  gap: 14px;
   animation: pv-in 0.6s var(--out) both;
 }
 .ks.lit .pv-hero h1 {
   margin: 0;
-  font-size: clamp(34px, min(3.7vw, 7svh), 62px);
-  line-height: 1.08;
+  max-width: 19em;
+  font-size: clamp(34px, min(3.9vw, 7svh), 60px);
+  line-height: 1.1;
+  text-align: center;
   text-wrap: balance;
 }
-.ks .pv-screens {
-  --pw: clamp(120px, min(14.5vw, 33svh), 228px);
-  display: grid;
-  width: 100%;
-  animation: pv-in 0.6s 0.1s var(--out) both;
+.ks .pg-sect.pv-book {
+  min-height: 0;
+  padding-top: clamp(28px, 5svh, 48px);
 }
 @keyframes pv-in {
   from {
     opacity: 0;
     transform: translateY(12px);
-  }
-}
-.ks .pv-screens > * {
-  grid-area: 1 / 1;
-}
-.ks .pv-screens .mac {
-  align-self: start;
-  width: calc(100% - var(--pw) * 0.34);
-}
-.ks .pv-screens .iphone {
-  --pw: inherit;
-  justify-self: end;
-  align-self: end;
-  margin-top: 15%;
-}
-.ks .pv-screens .scr-host {
-  position: relative;
-  color: #fff;
-}
-.ks .pv-screens .scr-host img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: top;
-}
-.ks.ks .pv-screens .home {
-  background: rgba(255, 255, 255, 0.8);
-}
-@media (max-width: 960px) {
-  .ks .pv-hero .pg-in {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .ks .pv-screens {
-    justify-self: center;
-    width: min(100%, 720px);
-  }
-}
-/* on a phone the iPhone stands alone, large enough to read */
-@media (max-width: 620px) {
-  .ks .pv-screens .mac {
-    display: none;
-  }
-  .ks .pv-screens {
-    --pw: min(74vw, 300px);
-  }
-  .ks .pv-screens .iphone {
-    justify-self: center;
-    margin-top: 0;
   }
 }
 
