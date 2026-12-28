@@ -97,25 +97,49 @@ def grow(name, level, load, *a):
     """Firs in their skirts and pines of every age, and here and there a dead one."""
     if level < 2:
         trees = [*GROWN[level], *PINES, *t.snags(1)]
-        return t.grow(name, trees, [1.4] * 10 + [0.2] * len(PINES) + [0.5] * 2, land, EYE, *a, wood, HALF)
+        return t.grow(name, trees, [1.4] * 10 + [0.0] * len(PINES) + [0.5] * 2, land, EYE, *a, wood, HALF)
     if level not in KINDS:  # from afar a forest is a closed dark cover, its snow in the light on the crowns only
-        KINDS[level] = mixed(0.50 if fine == 1 else 0.3, 900, 0.16, 1.5) + browned(0.45 if fine == 1 else 0.3, 77) + t.wild(t.firs(2, 0.7, ("pine",)), 2) + t.snags(2)
+        KINDS[level] = mixed(0.50 if fine == 1 else 0.3, 900, 0.10, 1.5) + browned(0.45 if fine == 1 else 0.3, 77) + t.wild(t.firs(2, -0.05, ("pine",)), 3) + t.snags(2)
     trees = KINDS[level]
     n = len(trees) - 2
     t.grow(name, trees, [1.3] * 10 + [0.75, 0.6] + [0.30] * (n - 12) + [0.03 * n] * 2, land, EYE, *a, wood, HALF)
 
 
 grow("near", 0, 1.2, 62, 130, 6.4, 0.7, 2.5)
-grow("middle", 1, 1.1, 130, 520, 5.2, 0.5, 2.8)
 HIGH = 90  # above this it is the rim: wind-cut, slow trees, close together, none much over twelve metres
 forest = wood
-wood = lambda x, y, z: forest(x, y, z) * (z < HIGH)  # noqa: E731
-grow("far", 2, 1.0, 520, 3000, 4.3, 0.5, 2.8)
-grow("farther", 2, 1.0, 3000, 7000, 6.4, 0.9, 2.7)
-# the old giants, a head taller than the rest, one here and one there
-grow("giants", 2, 1.0, 420, 3200, 24, 1.9, 2.9)
-wood = lambda x, y, z: np.clip(forest(x, y, z) * 1.5, 0, 0.95) * (z >= HIGH)  # noqa: E731
-grow("rim", 2, 1.0, 420, 7000, 4.6, 0.25, 0.95)
+# From here on one sees a wood, not trees: stands of an age, each with its own edge. Old ones forty metres tall in groves, a grown
+# wood between them, thickets of young ones where the two meet, places where all have died, gaps that hold snow. Dark firs on the
+# valley floor, lighter pines on the dry slope; and where the sun has not been, whole crowns still lie under snow.
+shoots = 0.5 if fine == 1 else 0.3
+FIR, WHITE_ = mixed(shoots, 900, 0.0, 1.5), mixed(shoots, 1300, 0.75, 1.5)[:7]
+PINE, DEAD = t.wild(t.firs(2, -0.3, ("pine",)), 3), t.snags(2) + browned(shoots * 0.9, 77)
+fields = [w.soft((512, 512), sizes, seed) for sizes, seed in (((11, 4), 31), ((9, 5, 2), 32), ((7, 3), 33), ((5, 2), 34))]
+field = lambda k, x, y, wide: w.map_coordinates(fields[k], [(y / wide + 77 * k) % 512, (x / wide + 31 * k) % 512], order=1, mode="grid-wrap")  # noqa: E731
+
+
+def stands_of(name, trees, weights, start, end, apart, low, high, where):
+    t.grow(name, trees, weights, land, EYE, start, end, apart, low, high, lambda x, y, z: forest(x, y, z) * (z < HIGH) * where(x, y, z) * (field(3, x, y, 7.0) > -0.95), HALF)
+
+
+old = lambda x, y: np.clip((field(0, x, y, 11.0) - 0.30) / 0.10, 0, 1)  # noqa: E731
+rim_ = lambda x, y: np.exp(-(((field(0, x, y, 11.0) - 0.20) / 0.16) ** 2))  # noqa: E731
+died = lambda x, y: np.clip((field(2, x, y, 9.0) - 1.05) / 0.2, 0, 1)  # noqa: E731
+floor_ = lambda x, y: np.clip((22 - t.slope(land, x, y, 40)) / 8, 0, 1)  # noqa: E731
+shade = lambda x, y: np.clip((x / y - 0.05) / 0.10, 0, 1) * np.clip(0.34 + 0.40 * field(1, x, y, 13.0), 0, 0.8)  # noqa: E731
+FIRS, PINES_ = [1.0] * len(FIR), [1.0] * len(PINE)
+for part, start, end, k in (("middle", 130, 900, 1.0), ("far", 900, 3000, 1.15), ("farther", 3000, 7000, 1.6)):
+    for kind, trees, weights, share in (
+        ("fir", FIR, FIRS, lambda x, y: np.maximum(0.30 + 0.70 * floor_(x, y), np.clip((490 - y) / 160, 0, 1)) * (1 - shade(x, y))),
+        ("pine", PINE, PINES_, lambda x, y: (0.72 * (1 - floor_(x, y)) + 0.10) * np.clip((y - 330) / 160, 0, 1)),
+        ("white", WHITE_, [1.0] * len(WHITE_), shade),
+    ):
+        stands_of(f"{part} old {kind}", trees, weights, start, end, 7.0 * k, 2.0, 3.3, lambda x, y, z, share=share: old(x, y) * share(x, y) * (1 - died(x, y)))
+        stands_of(f"{part} grown {kind}", trees, weights, start, end, 4.9 * k, 0.9, 1.9, lambda x, y, z, share=share: (1 - old(x, y)) * share(x, y) * (1 - died(x, y)))
+        stands_of(f"{part} young {kind}", trees, weights, start, end, 3.6 * k, 0.4, 0.9, lambda x, y, z, share=share: 0.55 * rim_(x, y) * share(x, y))
+    stands_of(f"{part} dead", DEAD, [1.0, 1.0, 0.7, 0.7], start, end, 6.0 * k, 0.9, 2.3, lambda x, y, z: 0.015 + 0.75 * died(x, y))
+wood = lambda x, y, z: np.clip(forest(x, y, z) * 1.2 - 0.12, 0, 0.8) * (z >= HIGH)  # noqa: E731
+grow("rim", 2, 1.0, 420, 7000, 4.6, 0.2, 0.7)
 wood = forest
 
 # ---- the thrown ones: grey trunks lying in the openings, half snowed in
@@ -126,18 +150,6 @@ for _ in range(90):
     x = r.uniform(-0.5, 0.5) * y
     if 0.02 < float(wood(np.array([x]), np.array([y]), 0)[0]) < 0.6:
         w.stand(fallen[int(r.integers(0, len(fallen)))], x, y, float(land(np.array([x]), np.array([y]))[0]) + 0.3, r.uniform(0.6, 1.3), r.uniform(0, 6.3), (r.uniform(1.35, 1.6), 0.0))
-
-# ---- the tall ones that stand right below us, dark, their tops nearly as high as we are
-for x, y, k, size in ((-31, 50, 1, 2.9), (-23, 58, 3, 2.55), (-37, 66, 7, 3.0), (33, 60, 4, 2.7), (27, 74, 9, 2.75), (41, 78, 0, 3.0), (-15, 80, 6, 2.3)):
-    w.stand(GROWN[0][k], x, y, float(land(np.array([x]), np.array([y]))[0]) - 0.5, size, r.uniform(0, 6.3))
-
-# ---- and close by, to the right, two old pines and a dead one, so near that one sees every bough: (x, y, degrees under the horizon of its top)
-for k, x, y, under in ((0, 17.5, 40, 5.0), (1, 25.5, 47, 8.5), (-1, 13.0, 45, 10.5)):
-    tree = PINES[k % len(PINES)] if k >= 0 else fallen[0]
-    foot = float(land(np.array([x]), np.array([y]))[0]) - 0.4
-    top = max(v.co.z for v in tree.data.vertices)
-    w.stand(tree, x, y, foot, (EYE - y * np.tan(np.radians(under)) - foot) / top, r.uniform(0, 6.3))
-    print("CLOSE", x, y, round(EYE - foot, 1), round(top, 1))
 
 # ---- round us on the knoll: brush and boulders that still look out
 brush = [t.bare_tree(k, tall, n, 0.75, 0.7, hang) for k, tall, n, hang in ((61, 1.8, 9, 0.0), (62, 1.1, 13, 0.1), (63, 2.6, 6, 0.1))]
