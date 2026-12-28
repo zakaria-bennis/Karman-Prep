@@ -27,7 +27,7 @@ import {
 import { LOGO_TONES, LOGO_VIEWBOX, logoMarkup } from "@/lib/brand/logo";
 import { OUTLINES } from "./letters-outline";
 import { BEVEL, DEPTH } from "./letters-size";
-import { FACE_FRAG, FACE_VERT, GLOW_FRAG, LETTER_VERT, letterFrag } from "./paint";
+import { FACE_FRAG, FACE_VERT, GLOW_FRAG, GLOW_VERT, LETTER_VERT, letterFrag } from "./paint";
 
 type Uniforms = Record<string, IUniform>;
 type Point = [number, number];
@@ -299,11 +299,17 @@ export async function makeWord(uniforms: Uniforms, small: boolean): Promise<Word
   letters[1].part.add(fox);
 
   const halo = { ...uniforms, uGlow: { value: glow() }, uLit: { value: 0 } };
+  const sheet = new PlaneGeometry(GLOW.w, GLOW.h, 1, 2);
+  /* its middle row lies on the water's edge, where the light turns onto the water */
+  for (const i of [2, 3]) {
+    sheet.getAttribute("position").setY(i, AIR - GLOW.h / 2);
+    sheet.getAttribute("uv").setY(i, AIR / GLOW.h);
+  }
   const light = new Mesh(
-    new PlaneGeometry(GLOW.w, GLOW.h),
+    sheet,
     new ShaderMaterial({
       uniforms: halo,
-      vertexShader: FACE_VERT,
+      vertexShader: GLOW_VERT,
       fragmentShader: GLOW_FRAG,
       transparent: true,
       depthWrite: false,
