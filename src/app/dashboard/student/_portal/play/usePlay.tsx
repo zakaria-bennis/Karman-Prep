@@ -21,16 +21,27 @@ import { leaveScreen, takeScreen } from "./quizUp";
 import type { Kept } from "./resume";
 import type { Begun } from "@/lib/portal/begun";
 import { useClerkWho, waitsForClerk } from "./useClerkWho";
+import { PlayWait, PlayWaitBack } from "../LazyWait";
 import { forgetWarm } from "./warm";
 
 const load = () => import("./PlayLayer");
-const LazyPlayLayer = dynamic(() => load().then((m) => m.PlayLayer), { ssr: false });
+type Layer = typeof import("./PlayLayer").PlayLayer;
+/** The player, once its code is here: opened by itself then, with no wait at all (a lazy one is held back 0.3 s by
+ *  React even when its code has long arrived). */
+let ready: Layer | null = null;
+const LazyPlayLayer = dynamic(() => load().then((m) => m.PlayLayer), {
+  ssr: false,
+  loading: PlayWait,
+});
 
 /** Fetches the player's code ahead of the first Start. Safe to call more than once. */
 export function preloadPlay() {
-  load().catch(() => {
-    // fetched again on the first Start
-  });
+  load().then(
+    (m) => (ready = m.PlayLayer),
+    () => {
+      // fetched again on the first Start
+    }
+  );
 }
 
 export type PlayRequest =
@@ -67,6 +78,8 @@ export function usePlay(
     from: DOMRect | null;
     starting?: Opening;
     resume?: Kept;
+    /** Which of the two opened it, the same till it closes. */
+    Layer: Layer | typeof LazyPlayLayer;
   } | null>(null);
   // the Daily 10's read is kept under the signed-in id: it starts here only once Clerk knows who
   // that is (or the wait is over); otherwise the layer opens it when it does
@@ -100,7 +113,12 @@ export function usePlay(
         // the layer reports a failure; an unhandled rejection here would only be noise
         starting.catch(() => undefined);
       }
-      setNow({ request, from: from?.getBoundingClientRect() ?? null, starting });
+      setNow({
+        request,
+        from: from?.getBoundingClientRect() ?? null,
+        starting,
+        Layer: ready ?? LazyPlayLayer,
+      });
     },
     [clerk.ready, clerk.who, take]
   );
@@ -109,7 +127,7 @@ export function usePlay(
   const reopen = useCallback(
     (kept: Kept) => {
       if (!take()) return false;
-      setNow({ request: kept.request, from: null, resume: kept });
+      setNow({ request: kept.request, from: null, resume: kept, Layer: ready ?? LazyPlayLayer });
       return true;
     },
     [take]
@@ -141,15 +159,17 @@ export function usePlay(
   // on the page's body, so no moving or clipped parent (a sliding skill page) holds it in
   const quiz = now
     ? createPortal(
-        <LazyPlayLayer
-          key={JSON.stringify(now.request)}
-          request={now.request}
-          from={now.from}
-          starting={now.starting}
-          resume={now.resume}
-          actions={{ lesson: toLesson, ...actions }}
-          onClose={shut}
-        />,
+        <PlayWaitBack.Provider value={() => shut(false)}>
+          <now.Layer
+            key={JSON.stringify(now.request)}
+            request={now.request}
+            from={now.from}
+            starting={now.starting}
+            resume={now.resume}
+            actions={{ lesson: toLesson, ...actions }}
+            onClose={shut}
+          />
+        </PlayWaitBack.Provider>,
         document.body
       )
     : null;
