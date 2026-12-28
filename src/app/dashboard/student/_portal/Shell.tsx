@@ -35,7 +35,7 @@ import type { Unread as UnreadPart } from "@/lib/portal/data";
 
 /** The tabs replaced whole when their read failed (Homework says it inside itself: its exam banner stays). */
 const UNREAD_TABS: readonly UnreadPart[] = ["progress", "mistakes", "rewards"];
-import { closeStudy, useStudyTrail } from "./study";
+import { followStudy, useStudyTrail } from "./study";
 import { tabHome } from "./tabHome";
 import { useAskedTask } from "./nextTask";
 import { accountEarly } from "./Heading";
@@ -168,10 +168,6 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
         : (domain ?? section)
       : null;
   const study = useStudyTrail(setTrail);
-  /* the flashcards or Word Line belong to the page it was opened on: leaving that page, or
-     picking the other section, closes it (founder, 2026-11-23: Math opened the Reading and Writing
-     time trial left open earlier, with no way out) */
-  useEffect(() => closeStudy(), [page, section]);
   /* where the phone's five are taken, the Mistake Log can also be opened from Progress, and then it
      goes back there */
   const [viaProgress, setViaProgress] = useState(false);
@@ -281,6 +277,10 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
     window.history.pushState({ kpFrom: was.is }, "", url);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs when the place changes, and only then
   }, [here]);
+  /* the flashcards or Word Line belong to the page it was opened on: a move to any other place closes it (founder,
+     2026-11-23: Math opened the Reading and Writing time trial left open earlier, with no way out). It runs after the
+     move is written in the history above */
+  useEffect(followStudy, [here]);
   const address = [asked, ...PLACE_KEYS.map((k) => q.get(k))].join(" ");
   useEffect(() => {
     // read from the window: the router's copy of the address can be one step behind

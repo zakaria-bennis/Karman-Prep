@@ -112,6 +112,7 @@ vi.mock("./lazyTabs", () => {
 });
 
 import Portal from "./Shell";
+import { closeStudy, openStudy } from "./study";
 
 const RAIL = "(min-width: 960px) and (hover: hover)";
 const realMatchMedia = window.matchMedia;
@@ -335,6 +336,33 @@ describe("Back in the student portal", () => {
       await click("Back to Math");
       expect(region("Domains")).not.toBeNull();
       expect(at()).toBe("&page=library&subject=math");
+    });
+
+    it("Back closes the flashcards first, and forward opens them again", async () => {
+      await open("&page=library");
+      await click("Full library");
+      const math = at();
+      await act(async () => openStudy("flashcards", "Math"));
+      const title = () => screen.getByRole("heading", { level: 1 });
+      expect(title()).toHaveTextContent("Flashcards");
+      await back();
+      expect(title()).toHaveTextContent("Math");
+      expect(at()).toBe(math);
+      await act(async () => {
+        window.history.forward();
+        await new Promise((r) => window.addEventListener("popstate", r, { once: true }));
+      });
+      expect(title()).toHaveTextContent("Flashcards");
+      // the page's own way back is the same step
+      const moved = new Promise((r) => window.addEventListener("popstate", r, { once: true }));
+      await act(async () => closeStudy());
+      await act(async () => void (await moved));
+      expect(title()).toHaveTextContent("Math");
+      // and another tab leaves them behind
+      await act(async () => openStudy("flashcards", "Math"));
+      await click("Progress");
+      expect(title()).toHaveTextContent("Progress");
+      expect(current()).toBe("Progress");
     });
 
     it("Library in the menu goes back to the opening", async () => {
