@@ -1,7 +1,7 @@
 # Small modelling kit: every part is (positions, normals, tris, material, uvw). Metres; x right, y up, z to the eye.
 import numpy as np
 R=np.random.default_rng(4)
-MAT=dict(log=0,end=1,board=2,snow=3,ice=4,stone=5,glass=6,leaf=7,berry=8,metal=9,lamp=10,room=11,cloth=12,paper=13,china=14,trim=15,door=16,bulb=17,red=18,ochre=19,blue=20,spruce=21,plaster=22)
+MAT=dict(log=0,end=1,board=2,snow=3,ice=4,stone=5,glass=6,leaf=7,berry=8,metal=9,lamp=10,room=11,cloth=12,paper=13,china=14,trim=15,door=16,bulb=17,red=18,ochre=19,blue=20,spruce=21,plaster=22,picture=23,wool=24,chair=25,rug=26,shade=27,plant=28,clay=29)
 T=np.random.default_rng(9).random((256,256))
 def noise(x,y):
     xi,yi=np.floor(x).astype(int),np.floor(y).astype(int); f,g=x-xi,y-yi

@@ -1,61 +1,41 @@
-# Sign-in and sign-up: pictures to choose from
+# Sign-in and sign-up: come inside
 
-December 28, 2026. The cabin stays, and now it is one house in a faraway village. The village stands where one would
-really be: on the wide, flat floor of the home page's own valley, along a lane, with fences, a small schoolhouse,
-spruce woods where the slopes begin, and the mountains standing back. It takes the valley's own light, by day and by night.
+December 28, 2026. Three ideas were drawn. The founder said the one that goes into the house "has the most potential", so this
+folder now holds only that one, redrawn with what he asked for. The first three are in this branch's history (`7c6bc379`).
+He has not yet said to build it.
 
-## What the founder asked for on the way
+- **Sign-in, "Good to see you again":** you are inside the cabin, at a writing table, looking out at the village.
+- **Sign-up, "Come on in":** you are outside, at the open front door.
 
-- "Brighten up the house a little bit... friendly and approachable": honey-colored logs, cream window frames, a red door
-  with a wreath, two lanterns, a string of small lights and warm windows.
-- "A faraway village that's more on flatter ground", in place of "a random soul house on the lake". The lake idea is gone.
-  This also replaces the older rule against villages.
+## What he asked for, and what was done
 
-## The three ideas
-
-1. **On the lane (recommended).** Sign-in is at our cabin's front door with the neighbors behind it; sign-up is on the
-   lane outside, with the whole village ahead.
-2. **Come inside.** Sign-in is inside the cabin, looking out of the window at the village; sign-up is at the open door.
-3. **The whole village.** Sign-in looks over the roofs from the hillside; sign-up sees the village from far down the valley.
-
-In every idea sign-in has a smaller, centered greeting with its words on the right; sign-up has a large greeting on the
-left, like the home page. On a phone both are centered.
-
-## Recommendation
-
-Idea 1. The cabin is close and friendly, the village makes sense around it, and the two pages tell one story: you walk up
-the lane the first time, and you are at the door when you come back.
-
-## The way in from the home page
-
-Four short films, for ideas 1 and 2: `film-1-lane-sign-in.mp4`, `film-1-lane-sign-up.mp4`, `film-2-inside-sign-in.mp4` and
-`film-2-inside-sign-up.mp4`. `strip-way-in.jpg` shows the first one as stills. Press Sign in or Sign up, and the view leaves
-from where the home page stands and flies down the valley in two and a half seconds. Sign-in for idea 2 takes three: it
-goes up to the open door and melts into the room. The words and buttons are there after a third of a second, so nobody waits
-for the flight. With reduced motion it would be one still picture. Idea 3 has no film.
+- **A fence that is really connected:** two unbroken fences, one each side of the lane. Three rails run through every post and
+  lap the next. Where a house needs a way in there is a closed gate, never a gap.
+- **A road down the middle, partly under snow:** packed snow between the fences, with wheel tracks where the ground shows.
+- **In through a side window:** `film-sign-in.mp4`. One unbroken move from the home page's view: over the lane, round the cabin,
+  through one pane, then a turn to face the big window. `film-sign-up.mp4` is the way to the front door.
+- **A furnished room:** writing table, chair, armchair and blanket, shelves of books, chest, rug, curtains, a picture on the wall.
+- **Things at their real size:** the lamp is 56 cm tall and the books 23 to 31 cm, beside a window 2.7 m wide.
+- **Glass you can see:** a soft sheen, a faint reflection of the lamp, frost in the corners.
+- **Birds in the distance:** a small flock crosses the sky once you are inside.
 
 ## Files
 
-`<idea>-<sign-in or sign-up>-<laptop or phone>-<night or day>.jpg`. Laptop is 1440 by 789 and phone is 390 by 760, both saved
-at double size. The pictures of idea 1 that end in `-email` show the step after "Continue with email". `overview-*.jpg` puts
-them side by side. `source/` holds what drew them, to build from once an idea is picked (copy it to `/tmp/karman-mock/w`;
-it reads the valley from this repository).
+`<sign-in or sign-up>-<laptop or phone>-<night or day>.jpg`, with `overview.jpg` side by side. `-email` is the step after
+"Continue with email". Laptop is 1440 by 789 and phone is 390 by 760, saved at double size. `source/` holds what drew them (copy it
+to `/tmp/karman-mock/w`; it reads the valley from this repository).
 
 ## Checked
 
-- Every picture was looked at.
-- The first step's words against the real pixels behind them: at least 4.5 to 1 in every picture (in idea 1 the lowest is 5.5).
+- Every picture was looked at. The films were looked at as stills and scanned for flashes, not watched as motion.
+- The first step's words against the pixels behind them, in the still pictures: at least 4.5 to 1 in every one. Not measured while the view is moving.
 
 ## Not checked, and good to know
 
-- **The home page's valley would change a little.** Its floor is made wider and flatter to hold the village, and the village
-  shows as small houses far down the valley. The first picture of each film shows this. The founder has to agree to it.
-  If he does not, the valley can change shape during the flight instead, which has not been tried.
-- Nothing on the site has changed yet. The buttons in the pictures are the page's stand-ins, and no sign-in was tried.
-- Speed on a real computer or phone. These were drawn without a graphics card, and the village has far more detail than a
-  phone could move smoothly. It has to be made much lighter, or shown as a still picture once the flight ends.
-- The films were drawn one picture at a time, so they show the movement, not the speed of a real device.
-- On the phone sign-up of idea 1, the lane's fence passes behind the buttons. It would be moved out of the way.
-- Later steps (emailed code, wrong password, forgotten password) are not drawn. They would use the same glass.
+- **The home page's valley would change a little:** a wider, flatter floor with small village houses far off. The founder has to agree.
+- In the sign-in film the words cover part of the side window on the way in. The flight could pass further to the left.
+- The way in takes 4.7 seconds. The words and buttons are there after a third of a second. With reduced motion it is one still.
+- Nothing on the site has changed. The buttons are the page's stand-ins, and no sign-in was tried.
+- Speed on a real computer or phone. The room and village are far too detailed for a phone as drawn, and must be made much lighter.
+- Later steps (emailed code, wrong or forgotten password), tablets, and a phone with its keyboard open are not drawn.
 - After choosing email, these pictures hide Google and Microsoft until Back is pressed. Today they stay on screen.
-- Tablets, and a phone with its keyboard open.

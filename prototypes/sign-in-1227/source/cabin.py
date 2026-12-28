@@ -3,7 +3,9 @@ from kit import *
 W,D,WALL=3.25,5.4,2.72; PITCH=np.radians(39); TAN=np.tan(PITCH); RIDGE=WALL+W*TAN
 LR=.152; STEP=.272
 DOOR=(-.52,.52,0,2.08); WINS=[(-2.35,-1.2,.95,2.0),(1.2,2.35,.95,2.0)]
-SIDEWIN=(-3.4,-2.2,.95,1.95) # z range on both long walls
+SIDEWIN=(-3.25,-1.65,.88,2.02) # z range on the long wall by the lane: the way in goes through its right-hand lower pane
+BACK=(-1.95,.75,.90,2.55) # the big window in the back wall, looking up the lane
+PANES=[] # every pane of real glass: centre, half across, half up, outward
 def ground(x,z):
     """Metres over the clearing's own level: drifts against the walls, a trodden way to the door."""
     dx=np.maximum(np.abs(x)-W,0); dz=np.maximum(np.maximum(z,-D-z),0); d=np.hypot(dx,dz)
@@ -19,7 +21,7 @@ def runs(lo,hi,y,cuts):
         if y0-.06<y<y1+.06:
             seg=[s for l,h in seg for s in ((l,min(h,a)),(max(l,b),h)) if s[1]-s[0]>.12]
     return seg
-def window(m,c,w,h,axis,sg,seed):
+def window(m,c,w,h,axis,sg,seed,bar=.06):
     """Frame, bars, sill with snow, and the lit pane set back. axis 0: faces z; 1: faces x."""
     def put(dx,dy,dz,sx,sy,sz,mat="trim",b=.012,g=0,**k):
         if axis==0: box(m,(c[0]+dx,c[1]+dy,c[2]+dz*sg),(sx,sy,sz),mat,b,grain=g,**k)
@@ -27,13 +29,15 @@ def window(m,c,w,h,axis,sg,seed):
     f=.11
     for s in (-1,1): put(s*(w/2+f/2-.01),0,.16,f,h+2*f,.10,g=1)
     put(0,h/2+f/2,.17,w+2*f+.08,f,.12); put(0,-h/2-f/2,.19,w+2*f+.12,.08,.2)
-    put(0,0,.07,.045,h,.05,g=1); put(0,.06,.07,w,.045,.05)
+    put(0,0,.07,.045,h,.05,g=1); put(0,bar,.07,w,.045,.05)
     for s in (-1,1): put(s*(w/2-.02),0,.06,.05,h,.06,g=1)
     put(0,h/2-.02,.06,w,.05,.06); put(0,-h/2+.02,.06,w,.05,.06)
-    n=14; u=np.linspace(-.5,.5,n); A,B=np.meshgrid(u,u,indexing="ij"); z=np.full_like(A,.02*sg)
-    P=np.stack([c[0]+A*w,c[1]+B*h,c[2]+z],-1) if axis==0 else np.stack([c[0]+z,c[1]+B*h,c[2]+A*w],-1)
-    N=np.zeros_like(P); N[...,2 if axis==0 else 0]=sg
-    m.add(P.reshape(-1,3),N.reshape(-1,3),grid(n,n),"glass",np.stack([A.ravel()+.5,B.ravel()+.5,np.full(A.size,seed)],1))
+    for s in (-1,1): put(s*(w/2+.02),0,-.03,.05,h+.06,.26,g=1); put(s*(w/2+f/2),0,-.20,f,h+2*f,.05,g=1)
+    put(0,h/2+.02,-.03,w+.06,.05,.26); put(0,h/2+f/2,-.20,w+2*f+.06,f,.06); put(0,-h/2-.02,-.03,w+.06,.05,.26); put(0,-h/2-f/2,-.24,w+2*f+.1,.06,.16)
+    for a in (-1,1):
+        for y0,y1 in ((-h/2,bar),(bar,h/2)):
+            q=(c[0]+a*w/4,c[1]+(y0+y1)/2,c[2]+.065*sg) if axis==0 else (c[0]+.065*sg,c[1]+(y0+y1)/2,c[2]+a*w/4)
+            PANES.append((q,(w/4,0,0) if axis==0 else (0,0,w/4),(0,(y1-y0)/2,0),(0,0,sg) if axis==0 else (sg,0,0)))
     # snow on the sill
     if axis==0: snowcap(m,c[0]-w/2-.13,c[0]+w/2+.13,min(c[2]+.09*sg,c[2]+.31*sg),max(c[2]+.09*sg,c[2]+.31*sg),c[1]-h/2-f/2+.035,.09,seed,18,.07)
     else: snowcap(m,min(c[0]+.09*sg,c[0]+.31*sg),max(c[0]+.09*sg,c[0]+.31*sg),c[2]-w/2-.13,c[2]+w/2+.13,c[1]-h/2-f/2+.035,.09,seed,18,.07)
@@ -65,7 +69,9 @@ def roof(m):
         for t_ in R.random(26):
             x=s*ex*(.12+.9*t_); y=RIDGE+.10-abs(x)*TAN; L=.07+.34*R.random()**2.2; tube(m,(x,y,z0+.03+.03*R.random()),(x,y-L,z0+.04),.004+.055*L**.6,"ice",.03,8,.12,False,.002)
         for z in z1+(z0-z1)*R.random(26):
-            L=.08+.40*R.random()**2; y=RIDGE-ex*TAN+.06; tube(m,(s*(ex+.02),y,z),(s*(ex+.02),y-L,z),.004+.055*L**.6,"ice",.03,8,.12,False,.002)
+            L=.08+.40*R.random()**2; y=RIDGE-ex*TAN+.06
+            if s>0 and SIDEWIN[0]-.3<z<SIDEWIN[1]+.3: L*=.3
+            tube(m,(s*(ex+.02),y,z),(s*(ex+.02),y-L,z),.004+.055*L**.6,"ice",.03,8,.12,False,.002)
 def chimney(m,cx=2.0,cz=-2.0,top=6.0,w=.92,d=.80,lo=3.0):
     y=lo; k=0
     while y<top:
@@ -102,15 +108,16 @@ def bulbs(m):
             p=np.array(pts[i*4-2]); th=np.linspace(0,np.pi,8); lathe(m,p-[0,.045,0],np.stack([.030*np.sin(th),-.038*np.cos(th)],1),"bulb",10); BULBS.append(tuple(p-[0,.05,-.02]))
 BULBS=[]
 def cabin(open_=0.):
-    m=Mesh()
+    m=Mesh(); PANES.clear()
     front=[(DOOR[0]-.07,DOOR[1]+.07,-1,DOOR[3]+.08)]+[(a-.08,b+.08,c-.06,d+.07) for a,b,c,d in WINS]
     n=int((WALL)/STEP)
     for i in range(n+1):
         y=.10+i*STEP; out=.30
         for a,b in runs(-W-out,W+out,y,front): tube(m,(a,y,0),(b,y,0),LR)
-        tube(m,(-W-out,y,-D),(W+out,y,-D),LR,res=.16,nr=10)
+        
+        for a,b in runs(-W-out,W+out,y,[(BACK[0]-.05,BACK[1]+.05,BACK[2]-.02,BACK[3]+.02)]): tube(m,(a,y,-D),(b,y,-D),LR,res=.05,nr=22)
         for s in (-1,1):
-            for a,b in runs(-D-out,out,y+STEP/2,[(SIDEWIN[0]-.08,SIDEWIN[1]+.08,SIDEWIN[2]-.06,SIDEWIN[3]+.07)]): tube(m,(s*W,y+STEP/2-.0,a),(s*W,y+STEP/2,b),LR)
+            for a,b in runs(-D-out,out,y+STEP/2,[(SIDEWIN[0]-.08,SIDEWIN[1]+.08,SIDEWIN[2]-.06,SIDEWIN[3]+.07)] if s>0 else []): tube(m,(s*W,y+STEP/2-.0,a),(s*W,y+STEP/2,b),LR)
     y=.10+(n+1)*STEP
     while y<RIDGE-.2:
         h=(RIDGE-y)/TAN-.02
@@ -122,7 +129,7 @@ def cabin(open_=0.):
             box(m,((x0+x1)/2,(y0+y1)/2,-.03),(x1-x0,y1-y0,.10),"board",.01,.2)
     box(m,(0,(DOOR[3]+WALL+.3)/2+.03,-.03),(1.2,WALL+.3-DOOR[3]-.02,.10),"board",.01,.2)
     for a,b,c,d in WINS: window(m,((a+b)/2,(c+d)/2,.02),b-a,d-c,0,1,a)
-    for s in (-1,1): window(m,(s*(W+.02),(SIDEWIN[2]+SIDEWIN[3])/2,(SIDEWIN[0]+SIDEWIN[1])/2),SIDEWIN[1]-SIDEWIN[0],SIDEWIN[3]-SIDEWIN[2],1,s,s*7.)
+    window(m,(W+.02,(SIDEWIN[2]+SIDEWIN[3])/2,(SIDEWIN[0]+SIDEWIN[1])/2),SIDEWIN[1]-SIDEWIN[0],SIDEWIN[3]-SIDEWIN[2],1,1,7.,.20)
     # door: frame, planks, bands, handle, wreath
     for s in (-1,1): box(m,(s*(DOOR[1]+.06),DOOR[3]/2+.02,.14),(.13,DOOR[3]+.16,.16),"trim",grain=1)
     box(m,(0,DOOR[3]+.07,.15),(1.42,.14,.2),"trim"); box(m,(0,.03,.2),(1.2,.08,.34))
@@ -142,106 +149,8 @@ def cabin(open_=0.):
         for i in range(c_): 
             rr=.105+.02*R.random(); tube(m,(W+.75+.225*(i+r_*.5)+.01*R.random(),.14+.195*r_,.30+.05*R.random()),(W+.75+.225*(i+r_*.5),.14+.195*r_,-.32),rr,"log",.05,12,.08)
     snowcap(m,W+.95,W+2.0,-.36,.34,.80,.17,3,24,.2)
-    if open_: room(m)
+    from inside import furnish; furnish(m)
     return m
-def room(m):
-    """What is seen through the open door: a warm room with a table, a shelf of books, a rug."""
-    x,z1=W-.2,-D+.2
-    box(m,(0,.02,(z1)/2-.1),(2*x,.05,-z1),"room",.01,.16,grain=2)
-    for i in range(10): tube(m,(-x,.15+i*STEP,z1),(x,.15+i*STEP,z1),.145,"room",.12,12)
-    box(m,(0,WALL+.12,z1/2),(2*x,.08,-z1),"room",.01,.3,grain=2)
-    for k,y in enumerate((1.05,1.50,1.95)):
-        box(m,(-.02,y,z1+.32),(1.5,.04,.26),"board",.006); a=-.70
-        while a<.62:
-            w=.025+.035*R.random(); h=.2+.10*R.random()
-            if R.random()<.12: a+=.09; continue
-            box(m,(a+w/2,y+.02+h/2,z1+.34),(w-.003,h,.17),"paper",.006,.1); a+=w
-    box(m,(.25,.74,-2.9),(1.25,.05,.75),"board",.012); 
-    for a in (-.32,.82):
-        for b in (-3.2,-2.6): box(m,(a,.37,b),(.07,.72,.07),"board",.01,grain=1)
-    lathe(m,(.55,.77,-2.9),[(.09,0),(.09,.015),(.02,.03),(.018,.24)],"metal",24); lathe(m,(.55,.98,-2.9),[(.17,0),(.105,.2)],"lamp",32)
-    box(m,(-.02,.79,-2.86),(.24,.035,.17),"paper",.006,rot=roty(.3)); box(m,(-.03,.82,-2.86),(.22,.028,.16),"paper",.006,rot=roty(-.1))
-    box(m,(0,.055,-1.5),(1.5,.02,1.9),"cloth",.008,.08)
 EMIT=[ # centre, half u, half v, normal, strength
  ((-1.775,1.475,.12),(.55,0,0),(0,.5,0),(0,0,1),1.),((1.775,1.475,.12),(.55,0,0),(0,.5,0),(0,0,1),1.),
- ((-W-.12,1.45,-2.8),(0,0,.58),(0,.48,0),(-1,0,0),1.),((W+.12,1.45,-2.8),(0,0,.58),(0,.48,0),(1,0,0),1.)]
-def ground_lake(x,z):
-    """The same clearing on a shore: it runs down into the water in front and at both sides."""
-    from numpy import clip
-    s=lambda t:t*t*(3-2*t); edge=5.6+1.1*(fbm(x*.35+9,x*0+2,3)-.5)*2-.0020*x*x*1.4
-    f=s(clip((z-edge+1.6)/4.2,0,1)); sx=s(clip((np.abs(x+.4+.5*np.sin(z*.6))-6.6)/4.5,0,1)); return ground(x,z)*(1-f)-1.55*np.maximum(f,sx)-.12*f
-def ice_edge(m): pass
-def bridge():
-    m=Mesh(); y=.02; z=1.25; w=1.5
-    while z<46:
-        l=.19+.03*R.random(); box(m,(.0+.03*(R.random()-.5),y-.03+.012*R.random(),z+l/2),(w+.08*R.random(),.055,l-.018),"board",.012,.12,rot=roty(.02*(R.random()-.5)),grain=0); z+=l
-    for s in (-1,1):
-        tube(m,(s*.62,y-.16,1.1),(s*.62,y-.16,46),.085,res=.5,nr=8)
-        # snow left along both sides where nobody walks
-        nz=700; zz=np.linspace(1.3,46,nz); xx=np.linspace(0,1,12); A,B=np.meshgrid(xx,zz,indexing="ij"); wd=.17+.20*fbm(B*.9+s*4,B*0+2,3); X=s*(w/2+.03-A*wd); q=np.clip(np.minimum(A,1-A)*2,0,1); H=.10*np.sqrt(1-(1-q)**2)*(.5+1.0*fbm(B*1.3+s*9,A*1.5+1))
-        p=np.stack([X,y+H,B],-1).reshape(-1,3); f=grid(12,nz); n=normals(p,f); n*=np.sign(n[:,1:2]+1e-9); m.add(p,n,f,"snow",p)
-    k=0
-    for z in np.arange(4.4,46,4.2):
-        for s in (-1,1):
-            tube(m,(s*.80,-1.4,z),(s*.80,1.02,z),.065,res=.12,nr=12); snowcap(m,s*.80-.075,s*.80+.075,z-.075,z+.075,1.02,.09,k,14,.07)
-            if (k//2)%2==0 and s==(1 if k%8<4 else -1):
-                pass
-            k+=1
-        s=1 if int(round((z-4.4)/4.2))%2 else -1
-        c=np.array([s*.80,.80,z]); LAMPS.append((c[0]-s*.19,c[1]-.02,z+.0)); lantern_side(m,c,s)
-    for s in (-1,1):
-        zs=np.arange(4.4,46,4.2)
-        for a,b in zip(zs[:-1],zs[1:]):
-            t=np.linspace(0,1,9); pts=np.stack([np.full(9,s*.80),.93-.16*4*t*(1-t),a+(b-a)*t],1)
-            for i in range(8): tube(m,pts[i],pts[i+1],.014,"cloth" if False else "board",.3,6,.05,False)
-    return m
-LAMPS=[]
-def lantern_side(m,c,s):
-    box(m,c+[-s*.12,.14,0],(.2,.022,.022),"metal",.004); q=c+np.array([-s*.19,-.02,0])
-    lathe(m,q+[0,.10,0],[(.002,.07),(.024,.055),(.075,0),(.075,-.01),(.002,-.01)],"metal",16); lathe(m,q,[(.002,-.105),(.065,-.105),(.065,-.09),(.002,-.088)],"metal",16)
-    for a in range(4): box(m,q+[.05*np.cos(a*1.571+.785),0,.05*np.sin(a*1.571+.785)],(.008,.19,.008),"metal",.002)
-    lathe(m,q,[(.040,-.085),(.043,0),(.038,.085)],"lamp",12)
-WX0,WX1,WY0,WY1=-2.05,1.15,.98,2.80
-def inside():
-    """The wall with the big window, from inside. The eye stands at z>0 and looks out toward -z."""
-    m=Mesh(); lr=.158; st=.284; y=.06-.284*24
-    while y<3.6:
-        for a,b in runs(-6,8,y,[(WX0-.05,WX1+.05,WY0-.02,WY1+.02)]): tube(m,(a,y,0),(b,y,0),lr,res=.05,nr=22)
-        y+=st
-    for a,b,c,d in ((-6,WX0-.02,-7.,3.7),(WX1+.02,8,-7.,3.7),(WX0-.1,WX1+.1,-7.,WY0-.04),(WX0-.1,WX1+.1,WY1+.04,3.7)): box(m,((a+b)/2,(c+d)/2,-.05),(b-a,d-c,.12),"board",.01,.25)
-    f=.13
-    for x in (WX0-f/2+.02,WX1+f/2-.02): box(m,(x,(WY0+WY1)/2,.13),(f,WY1-WY0+.1,.12),grain=1,res=.06)
-    box(m,((WX0+WX1)/2,WY1+f/2,.15),(WX1-WX0+.44,f+.03,.15),res=.06)
-    # reveal, then the sash and its bars
-    for x in (WX0+.0,WX1-.0): box(m,(x,(WY0+WY1)/2,-.03),(.05,WY1-WY0,.24),grain=1,res=.06)
-    box(m,((WX0+WX1)/2,WY1,-.03),(WX1-WX0,.05,.24),res=.06)
-    w=WX1-WX0
-    for i in (0,1,2,3): 
-        x=WX0+w*i/3; t=.075 if i in (0,3) else .05; box(m,(x+(.03 if i==0 else -.03 if i==3 else 0),(WY0+WY1)/2,-.10),(t,WY1-WY0,.05),grain=1,res=.06)
-    for y in (WY0+.03,WY0+(WY1-WY0)*.62,WY1-.03): box(m,((WX0+WX1)/2,y,-.10),(w,.05 if y>WY0+.1 else .07,.05),res=.06)
-    box(m,((WX0+WX1)/2,WY0-.035,.17),(w+.5,.07,.62),res=.05,b=.02)
-    # snow piled against the glass outside
-    for i in range(3): snowcap(m,WX0+w*i/3-.02,WX0+w*(i+1)/3+.02,-.42,-.13,WY0-.02,.15+.07*(i!=1),i*3.,26,.12)
-    sy=WY0
-    # books lying down, a mug on them, books standing, the lamp
-    bx=-1.45
-    for i,(bw,bh,bd) in enumerate(((.33,.045,.24),(.30,.036,.22),(.27,.05,.20))):
-        yy=sy+sum((.045,.036,.05)[:i])+bh/2+.001; box(m,(bx,yy,.22),(bw,bh-.012,bd),"trim",.004,.04,rot=roty((.14,-.10,.22)[i])); 
-        for q in (-1,1): box(m,(bx,yy+q*(bh/2-.003),.22),(bw+.012,.006,bd+.012),"paper",.002,.04,rot=roty((.14,-.10,.22)[i]))
-    c=(bx+.02,sy+.133,.21); lathe(m,c,[(.002,.004),(.034,.004),(.043,.012),(.046,.05),(.046,.098),(.043,.100),(.040,.097),(.039,.05),(.036,.02),(.002,.018)],"china",48)
-    th=np.linspace(-1.35,1.35,14)
-    for a,b in zip(th[:-1],th[1:]): tube(m,(c[0]+.044+.032*np.cos(a),c[1]+.052+.032*np.sin(a),c[2]),(c[0]+.044+.032*np.cos(b),c[1]+.052+.032*np.sin(b),c[2]),.0065,"china",.02,10,0,False)
-    x=.38
-    for i,(t,h,d) in enumerate(((.042,.25,.18),(.030,.22,.16),(.050,.27,.19),(.036,.24,.17),(.028,.21,.15))): box(m,(x+t/2,sy+h/2+.002,.18),(t-.002,h,d),"paper",.005,.05,grain=1); x+=t
-    box(m,(x+.055,sy+.115,.18),(.036,.24,.17),"paper",.005,.05,rot=rotz(.30),grain=1)
-    L=np.array(LAMP_IN); lathe(m,(L[0],sy,L[2]),[(.002,.0),(.085,.0),(.088,.012),(.05,.026),(.016,.04),(.014,.10),(.024,.13),(.014,.16),(.012,.25),(.002,.25)],"metal",40)
-    lathe(m,(L[0],sy+.23,L[2]),[(.135,.0),(.128,.05),(.085,.19),(.083,.19),(.126,.05),(.133,.0)],"lamp",56)
-    # a curtain drawn to the left
-    nu,nv=130,50; A,B=np.meshgrid(np.linspace(0,1,nu),np.linspace(0,1,nv),indexing="ij"); gather=.70+.30*np.abs(B-.40)**1.2*1.4; X=WX0-.52+A*.62*gather; Y=.62+B*2.42; amp=.05*(.6+.6*B); Z=.31+amp*np.sin(A*46+1.2*np.sin(B*3))+.02*np.sin(A*21+B*5)
-    p=np.stack([X,Y,Z],-1).reshape(-1,3); f=grid(nu,nv); n=normals(p,f); n*=np.sign(n[:,2:3]+1e-9); m.add(p,n,f,"cloth",np.stack([A.ravel(),B.ravel(),np.full(A.size,2.)],1))
-    tube(m,(WX0-.75,3.07,.31),(WX1+.5,3.07,.31),.022,"metal",.1,14,0); 
-    # ceiling beams
-    for x in (-3.4,.0,3.4): box(m,(x,3.42,2.),(.26,.26,5.),"board",.03,.15,grain=2,wob=.01)
-    box(m,(1,3.60,2.),(14,.06,5.),"board",.01,.3,grain=2)
-    return m
-LAMP_IN=(.93,1.30,.24)
+ ((W+.12,1.45,-2.45),(0,0,.75),(0,.52,0),(1,0,0),1.),((-.5,1.7,-D-.2),(1.2,0,0),(0,.72,0),(0,0,-1),.8)]

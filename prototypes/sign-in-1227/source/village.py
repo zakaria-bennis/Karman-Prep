@@ -5,14 +5,17 @@ from cabin import *; import cabin as C; from bake import *; import land as Ld
 SC=1/40.; SX,SY,SZ=.10,11.,-.98
 mid=lambda y:.9*np.sin(y*.16+.4)
 sm=lambda t:np.clip(t,0,1)**2*(3-2*np.clip(t,0,1))
-def lane(z): return 11+9*np.sin((z+20)*.0125)+3.*np.sin(z*.041+1)-.03*z
+def lane(z): return 11+9*np.sin((z+20)*.0125)+3.*np.sin(z*.041+1)-.03*z-7*sm((-z-10)/50.)
 def flatmask(wx,wy):
     off=np.abs(wx-mid(wy)-.15*np.sin(wy*.9))/(1.+.10*np.sin(wy*1.7+1)); w=2.35
     return (1-sm((off-w)/1.9))*sm((wy-1.2)/3.2)*(1-sm((wy-21)/6.))
 def floor_(wx,wy):
     x=wx-mid(wy); return SZ+.055*np.clip(np.abs(x)/2.3,0,2)**2+.012*(wy-SY)*.35+.05*(fbm(wx*1.1+5,wy*1.1+9,3)-.5)
+def knoll(wx,wy):
+    """Our cabin stands on a low rise, so its window looks over the lane and the roofs."""
+    return -3.4*SC*sm((np.hypot((wx-SX)/SC,(SY-wy)/SC+2.5)-7.5)/20.)
 def field():
-    xs=Ld.X0+(np.arange(512)+.5)/512*34; ys=Ld.Y0+(np.arange(1024)+.5)/1024*68; X,Y=np.meshgrid(xs,ys); m=flatmask(X,Y); H=Ld.Z*(1-m)+floor_(X,Y)*m; return H,m
+    xs=Ld.X0+(np.arange(512)+.5)/512*34; ys=Ld.Y0+(np.arange(1024)+.5)/1024*68; X,Y=np.meshgrid(xs,ys); m=flatmask(X,Y); H=Ld.Z*(1-m)+(floor_(X,Y)+knoll(X,Y))*m; return H,m
 H,MK=field()
 def ht(x,z,A=None):
     """Height in metres over our cabin's level, at a place in metres."""
@@ -27,7 +30,7 @@ def plan():
     kinds=[("log",3.1,5.2,2.6),("red",3.4,7.5,3.0),("plaster",3.2,6.2,3.2),("log",3.6,6.4,2.7),("ochre",3.0,6.0,2.9),("blue",3.2,6.6,3.0)]
     while z>-250:
         for s in (-1,1):
-            if s==1 and z>-40: continue
+            if z>(-40 if s==1 else -62): continue # nothing stands between our window and the lane
             zz=z+r.uniform(-7,7)-(9 if s>0 else 0); set_=r.uniform(12,18); x=lane(zz)+s*set_; kd=kinds[(k*5+int(s>0)*2)%6]; k+=1
             HOUSES.append((x,zz,-s*np.pi/2*r.uniform(.42,.88),*kd[1:],kd[0],k))
             if r.random()<.42: HOUSES.append((x+s*r.uniform(22,34),zz-r.uniform(6,16),-s*np.pi/2*r.uniform(.4,1.1),2.6,4.6,2.3,"log" if r.random()<.5 else "red",k+50))
@@ -92,7 +95,7 @@ def house(x,z,yaw,w,d,wall,mat,seed):
 def blend_ground(x,z):
     """Drifts at our own cabin, a trodden lane, snow against the other houses."""
     g=ground(x,z)*np.exp(-(np.hypot(x,z+2)/34)**4)
-    ld=np.abs(x-lane(z)); on=sm((2.9-ld)/.9); bank=np.exp(-((ld-3.3)/.55)**2)*(.22+.25*fbm(x*.5+z*.1,z*.5,3)); g=g*(1-on)-.10*on+bank*(1-np.exp(-((z-13)/3.2)**2))
+    ld=np.abs(x-lane(z)); on=sm((2.9-ld)/.7); bank=np.exp(-((ld-3.3)/.55)**2)*(.26+.30*fbm(x*.5+z*.1,z*.5,3)); g=g*(1-on)-.20*on+bank
     for hx,hz,yaw,w,d,wall,mat,sd in HOUSES:
         near=(np.abs(x-hx)<16)&(np.abs(z-hz)<18)
         if not near.any(): continue
@@ -126,13 +129,26 @@ def woods():
         pts.append((x,z)); spruce(far,x,hh-.2,z,rg.uniform(7,14.5),False,rg)
     for x,z,hh in ((-9.5,-7.5,9.5),(-13.5,-3.,7.2),(-8.,-14.,11.5),(-17,-11,10.),(8.2,-10.5,6.2),(26,-7,10.5),(31,-12,8.5)): spruce(near,x,float(ht(np.array([x]),np.array([z]))[0])-BASE-.15,z,hh,True,rg)
     print("trees",len(pts)); return near,far
+OFF=4.9 # the fences stand this far from the middle of the lane, one on each side
 def fences(m):
-    rg=np.random.default_rng(3)
-    for s,za,zb in ((-1,-14,-250),(1,-30,-250),(1,26,120),(-1,30,120)):
-        zs=np.arange(za,zb,-3. if zb<za else 3.); pt=[(lane(z)+s*6.2,z) for z in zs]; y=ht(np.array([p[0] for p in pt]),np.array(zs))-BASE
-        gate=[any(abs(z-h[1])<4 and (h[0]-lane(z))*s>0 for h in HOUSES) for z in zs]
-        for i,(p,yy) in enumerate(zip(pt,y)):
-            box(m,(p[0],yy+.45,p[1]),(.12,1.35,.12),"board",.01,.7,grain=1); snowcap(m,p[0]-.09,p[0]+.09,p[1]-.09,p[1]+.09,yy+1.12,.1,i,6,.08)
-            if i and not gate[i]:
-                a=pt[i-1]
-                for h in (.5,.92): tube(m,(a[0],y[i-1]+h,a[1]),(p[0],yy+h,p[1]),.045,"board",1.5,6,.05,False)
+    """Two unbroken fences, one each side of the lane. Three rails a bay; each rail runs through its post and laps the next.
+    Where a house needs a way in there is a closed gate between two stout posts, never a gap."""
+    rg=np.random.default_rng(3); up=np.array([0,1.,0])
+    for s in (-1,1):
+        zs=np.arange(120,-250,-2.6); x=lane(zs)+s*OFF; y=ht(x,zs)-BASE; P=np.stack([x,y,zs],1); n=len(P); gate=np.zeros(n,bool)
+        for h in HOUSES[:-1]:
+            if (h[0]-lane(h[1]))*s>0 and abs(h[0]-lane(h[1]))<20: gate[1+int(np.argmin(np.abs((zs[1:]+zs[:-1])/2-h[1])))]=True
+        for i in range(n):
+            stout=gate[i] or (i+1<n and gate[i+1]); w=.20 if stout else .15; t=1.38 if stout else 1.22; near=abs(zs[i])<45
+            box(m,(x[i],y[i]+t/2-.25,zs[i]),(w,t+.5,w),"board",.015,.25 if near else .9,roty(rg.uniform(-.12,.12)),grain=1); snowcap(m,x[i]-w*.62,x[i]+w*.62,zs[i]-w*.62,zs[i]+w*.62,y[i]+t,.11,i,8,.08)
+            if not i: continue
+            a,b=P[i-1],P[i]; d=(b-a)/np.linalg.norm(b-a); side=np.cross(d,up); side/=np.linalg.norm(side); res=.4 if near else 1.4
+            if gate[i]:
+                a2,b2=a+d*.14,b-d*.14
+                for hh in (.34,.62,.90,1.16): tube(m,a2+up*hh,b2+up*hh,.034,"board",res,8,.05)
+                for e in (a2+d*.03,b2-d*.03): box(m,e+up*.75,(.07,.98,.07),"board",.008,.4,grain=1)
+                tube(m,a2+up*.34,b2+up*1.16,.030,"board",res,8,.05); continue
+            for j,hh in enumerate((.32,.66,1.00)):
+                o=side*(.030 if (i+j)%2 else -.030); q=rg.uniform(-.02,.02,2); r0,r1=a+o+up*(hh+q[0])-d*.17,b+o+up*(hh+q[1])+d*.17
+                tube(m,r0,r1,.050,"board",res,9,.12); 
+                if j==2: tube(m,r0+up*.045+d*.2,r1+up*.045-d*.2,.040,"snow",res,8,.35)

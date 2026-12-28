@@ -11,8 +11,8 @@
 .ks .cb-in{position:absolute!important;width:390px!important;top:50%;translate:0 -47%;gap:16px!important;margin:0!important}
 .ks .cb[data-side=right] .cb-in{right:104px}
 .ks .cb[data-side=left] .cb-in{left:76px;width:430px!important}
-.ks .cb[data-side=right]{--wash:linear-gradient(270deg,rgb(var(--shade)/.76),rgb(var(--shade)/.62) 30%,transparent 60%)}
-.ks .cb[data-side=left]{--wash:linear-gradient(90deg,rgb(var(--shade)/.62),rgb(var(--shade)/.42) 32%,transparent 58%)}
+.ks .cb[data-side=right]{--wash:linear-gradient(270deg,rgb(var(--shade)/.76),rgb(var(--shade)/.62) 27%,transparent 43%)}
+.ks .cb[data-side=left]{--wash:linear-gradient(90deg,rgb(var(--shade)/.62),rgb(var(--shade)/.54) 30%,transparent 56%)}
 .ks.lit .cb .cb-hello{font-family:var(--font-young-serif),Georgia,serif!important;font-style:normal!important;font-weight:400!important;color:var(--ink2)!important;text-shadow:var(--sh)!important;min-height:0!important;letter-spacing:-.01em;font-size:38px!important;line-height:1.14!important;margin:0 0 10px!important;text-align:center}
 .ks.lit .cb[data-side=left] .cb-hello{text-align:left;font-size:56px!important;line-height:1.06!important;margin-bottom:16px!important}
 .ks .cb-caret{display:none!important}
