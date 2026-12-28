@@ -136,13 +136,18 @@ export async function countedQuestionIds(
 export function supabasePlanDataSource(
   db: SupabaseClient = createAdminClient() as unknown as SupabaseClient
 ): PlanDataSource {
-  const grantsWhere = (column: "user_id" | "sponsor_user_id", value: string, what: string) =>
+  const grantsWhere = (
+    column: "user_id" | "sponsor_user_id",
+    value: string,
+    what: string,
+    revokedToo = false
+  ) =>
     readAll(
       grantRowSchema,
       (from, to) => {
         const query = db.from("plan_grants").select(GRANT_COLUMNS).eq(column, value);
-        return (column === "sponsor_user_id" ? query.eq("source", "tutor-affiliate") : query)
-          .is("revoked_at", null)
+        const ours = column === "sponsor_user_id" ? query.eq("source", "tutor-affiliate") : query;
+        return (revokedToo ? ours : ours.is("revoked_at", null))
           .order("id", { ascending: true })
           .range(from, to);
       },
@@ -172,6 +177,7 @@ export function supabasePlanDataSource(
       }));
     },
     grants: (userId) => grantsWhere("user_id", userId, "Plan grants"),
+    everyGrant: (userId) => grantsWhere("user_id", userId, "Plan grants", true),
     sponsoredGrants: (sponsorUserId) =>
       grantsWhere("sponsor_user_id", sponsorUserId, "Sponsored grants"),
     async insertGrant(grant) {

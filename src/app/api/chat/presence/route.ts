@@ -23,13 +23,14 @@ type Place = { channelId: string } | { withClerkId: string };
 /** A place the caller may be in, as the key others are looked up by; null when they may not. */
 async function resolve(
   place: Place,
-  callerUuid: string
+  callerUuid: string,
+  clerkId: string
 ): Promise<{ mine: string; theirs: string } | null> {
   if ("channelId" in place) {
     const channel = await findChatChannelById(place.channelId);
     if (!channel) return null;
     const [isMember, isTutor] = await Promise.all([
-      isStudentInCohort(callerUuid, channel.cohort_id),
+      isStudentInCohort(callerUuid, channel.cohort_id, clerkId),
       isTutorOfChannel(callerUuid, channel.id),
     ]);
     if (!isMember && !isTutor) return null;
@@ -51,8 +52,8 @@ export async function POST(req: NextRequest) {
   if (!callerUuid) return NextResponse.json({ error: "User profile not found" }, { status: 404 });
 
   const [typing, watch] = await Promise.all([
-    parsed.data.typing ? resolve(parsed.data.typing, callerUuid) : null,
-    parsed.data.watch ? resolve(parsed.data.watch, callerUuid) : null,
+    parsed.data.typing ? resolve(parsed.data.typing, callerUuid, userId) : null,
+    parsed.data.watch ? resolve(parsed.data.watch, callerUuid, userId) : null,
   ]);
   await markPresence(callerUuid, typing?.mine ?? null);
 

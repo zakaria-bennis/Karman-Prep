@@ -4,6 +4,7 @@
 // before calling these.
 // ============================================================
 
+import { hasClassSeat } from "@/lib/plans/class-seat";
 import { createAdminClient } from "@/lib/supabase/server";
 import type { SharedQuestion } from "@/lib/chat/shared";
 
@@ -119,7 +120,8 @@ export async function insertChatChannel(input: InsertChatChannelInput): Promise<
   return data as ChatChannelRow;
 }
 
-/** Is the user (UUID) an active member of the given cohort?
+/** Is the user (UUID, and the same person's Clerk id) an active member of the given cohort, with the
+ *  class open to them (plans/class-seat.ts)? A seat that cannot be read answers no.
  *
  *  Callers in chat routes typically already have the `channel` object
  *  (and therefore `channel.cohort_id`) from `findChatChannelById`, so
@@ -127,15 +129,25 @@ export async function insertChatChannel(input: InsertChatChannelInput): Promise<
  *  channel lookup. Net effect: one DB round-trip per call (down from
  *  two), which is real wall-clock latency on every chat send / message
  *  fetch since this check sits on the hot path. */
-export async function isStudentInCohort(studentUuid: string, cohortId: string): Promise<boolean> {
+export async function isStudentInCohort(
+  studentUuid: string,
+  cohortId: string,
+  clerkId: string
+): Promise<boolean> {
   const supabase = createAdminClient();
-  const { count } = await supabase
-    .from("cohort_members")
-    .select("user_id", { count: "exact", head: true })
-    .eq("cohort_id", cohortId)
-    .eq("user_id", studentUuid)
-    .is("left_at", null);
-  return (count ?? 0) > 0;
+  const [{ count }, seat] = await Promise.all([
+    supabase
+      .from("cohort_members")
+      .select("user_id", { count: "exact", head: true })
+      .eq("cohort_id", cohortId)
+      .eq("user_id", studentUuid)
+      .is("left_at", null),
+    hasClassSeat(clerkId).catch((error: unknown) => {
+      console.error("[chat] the class seat could not be read:", error);
+      return false;
+    }),
+  ]);
+  return seat && (count ?? 0) > 0;
 }
 
 /** Is the user the tutor of the channel's cohort? */

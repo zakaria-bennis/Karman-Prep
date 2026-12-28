@@ -17,6 +17,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { fetchUserRole } from "@/lib/supabase/queries/admin";
+import { closedClassSeats } from "@/lib/plans/class-seat";
 import { createAdminClient } from "@/lib/supabase/server";
 import {
   insertBooking,
@@ -37,6 +38,7 @@ interface CohortRow {
 
 interface UserMini {
   id: string;
+  clerk_id?: string;
   email: string;
   first_name: string | null;
   last_name: string | null;
@@ -119,7 +121,7 @@ export async function POST(req: NextRequest) {
 
   const { data: studentRows, error: sErr } = await supa
     .from("users")
-    .select("id, email, first_name, last_name")
+    .select("id, clerk_id, email, first_name, last_name")
     .in("id", memberIds);
   if (sErr) {
     console.error("[sessions/push] student lookup error:", sErr);
@@ -127,6 +129,16 @@ export async function POST(req: NextRequest) {
   }
   const studentsById = new Map<string, UserMini>();
   for (const s of (studentRows ?? []) as UserMini[]) studentsById.set(s.id, s);
+
+  // every member gets the session on their record, so a paused student who pays has it; the email with the
+  // Join link goes to those whose class is open now
+  const closed = await closedClassSeats(
+    ((studentRows ?? []) as UserMini[]).flatMap((s) => s.clerk_id ?? [])
+  ).catch((err: unknown) => {
+    console.error("[sessions/push] class seats lookup error:", err);
+    return null;
+  });
+  if (!closed) return NextResponse.json({ error: "Student lookup failed" }, { status: 500 });
 
   const { data: parentLinks } = await supa
     .from("parent_student_links")
@@ -192,7 +204,8 @@ export async function POST(req: NextRequest) {
     const results = await Promise.allSettled(
       chunk.map(async (booking) => {
         const student = studentsById.get(booking.student_id);
-        if (!student) return;
+        if (!student) return false;
+        if (student.clerk_id && closed.has(student.clerk_id)) return false;
         const parentIds = parentIdsByStudent.get(booking.student_id) ?? [];
         const parentEmails = parentIds
           .map((id) => parentEmailById.get(id))
@@ -210,10 +223,11 @@ export async function POST(req: NextRequest) {
           meetingUrl: body.zoomJoinUrl,
           timeZone: tz,
         });
+        return true;
       })
     );
     for (const r of results) {
-      if (r.status === "fulfilled") emailsQueued += 1;
+      if (r.status === "fulfilled") emailsQueued += r.value ? 1 : 0;
       else {
         emailsFailed += 1;
         console.error("[sessions/push] email send failed:", r.reason);
