@@ -17,6 +17,7 @@ import { CHECKOUT_NOTICES, noticeOf } from "@/lib/checkout/notices";
 import { useSearchParams } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Pill, kit } from "@/components/portal-kit/kit";
+import list from "@/components/portal-kit/select.module.css";
 import { UNREAD_WORDS } from "@/app/dashboard/student/_portal/DidntLoad";
 import { SkySwitch } from "@/components/shared/SkySwitch";
 import { Group, Row, Say, Toggle } from "@/app/dashboard/student/_portal/settingsControls";
@@ -410,6 +411,7 @@ function Updates() {
               <label>
                 <span>Time</span>
                 <select
+                  className={list.select}
                   value={time}
                   onChange={(e) => {
                     setTime(e.target.value);
@@ -427,6 +429,7 @@ function Updates() {
               <label>
                 <span>Time zone</span>
                 <select
+                  className={list.select}
                   value={zone}
                   onChange={(e) => {
                     setZone(e.target.value);
