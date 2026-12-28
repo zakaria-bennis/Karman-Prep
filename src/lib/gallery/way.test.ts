@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { WORKS } from "./plan";
 import { WAY_BOOT, WAY_PLACE, pageAbove, startWay } from "./way";
 
 const fall = vi.fn(async () => "data:hall");
@@ -133,7 +134,7 @@ describe("the way into the museum and back", () => {
     expect(press(ks)).toBe(true);
     await vi.advanceTimersByTimeAsync(10);
     expect(ks.dataset.way).toBe("fall");
-    expect(fall.mock.calls).toEqual([[4]]);
+    expect(fall.mock.calls).toEqual([[WORKS.indexOf("mixed") + 1]]);
     expect(sessionStorage.getItem("karman-way-hall")).toBe("data:hall");
     /* kept by the browser for the way back: as it was before the press */
     dispatchEvent(new Event("pagehide"));

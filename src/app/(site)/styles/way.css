@@ -118,6 +118,15 @@ html:has(.ks:is([data-way="in"], [data-way="back"]))::view-transition-old(root) 
   stroke-linejoin: round;
   transition: translate 0.3s var(--out);
 }
+/* the narrowest phones: the word is enough */
+@media (max-width: 380px) {
+  .ks .hd .leave {
+    margin-left: 4px;
+  }
+  .ks .hd .leave svg {
+    display: none;
+  }
+}
 @media (hover: hover) and (pointer: fine) {
   .ks .hd .leave:hover svg {
     translate: 0 -4px;

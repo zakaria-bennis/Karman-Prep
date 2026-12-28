@@ -47,8 +47,7 @@ export interface WalkOptions {
 }
 
 /** The light is already worked out, so a phone can draw the lettering crisply. */
-const PHONE: Pace = { start: 900_000, max: 1_500_000, min: 220_000, slowMs: 8, fastMs: 3.5 };
-/** Someone stands still before a sculpture: it had better be sharp, at 30 pictures a second if need be. */
+const PHONE: Pace = { start: 900_000, max: 1_500_000, min: 320_000, slowMs: 13, fastMs: 6 };
 const DESK: Pace = { start: 2_600_000, max: 3_600_000, min: 1_300_000, slowMs: 26, fastMs: 9 };
 /** How quickly the walk catches up with the scroll: most of the way in a tenth of a second. */
 const FOLLOW = 15;

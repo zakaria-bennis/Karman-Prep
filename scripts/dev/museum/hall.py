@@ -18,7 +18,7 @@ from ornament import CROWN, MAPS, PANEL, RAIL, SKIRTING, cove, cut, drawn
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "../../.."))
-SCANS = os.environ.get("MUSEUM_SCANS", "/Users/zakariabennis/Karman-Prep-ops/gallery-1224/assets")
+SCANS = os.environ["MUSEUM_SCANS"]
 R, WIDE, TALL, STEP = 16.0, 7.0, 4.3, 5.0 / 16.0
 EYE = 1.55
 

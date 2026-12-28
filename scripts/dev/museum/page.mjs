@@ -50,7 +50,7 @@ const bare = (page) =>
   page.addStyleTag({ content: ".hd,.gl-pin,.gl-week,.gl-rail,.theme,.kc{display:none!important}" });
 
 /** Draws one exact moment, once everything in it has loaded. */
-async function hold(page, p, mode, seconds = 99, room) {
+async function hold(page, p, mode, seconds = p ? undefined : 0, room) {
   const draw = () =>
     page.evaluate((a) => window.__walk(...a), [p, mode === "day" ? 1 : 0, seconds, room]);
   const end = Date.now() + 25_000;
@@ -63,8 +63,8 @@ if (what === "look" || what === "page") {
   const page = await visit(mode, size);
   if (what === "look") await bare(page);
   for (const s of stops) {
-    const [p, sec = "99"] = s.split("@");
-    await hold(page, Number(p), mode, Number(sec));
+    const [p, sec] = s.split("@");
+    await hold(page, Number(p), mode, sec && Number(sec));
     await page.waitForTimeout(what === "page" ? 250 : 0);
     const path = `${out}/${what}-${mode}-${size.split("x")[0]}-${s}.jpg`;
     await page.screenshot({ path, quality: 92, type: "jpeg" });
@@ -89,7 +89,7 @@ if (what === "stills") {
     let page = await visit(mode, "960x960");
     await bare(page);
     for (const [i, key] of keys.entries()) {
-      await hold(page, i + 1, mode, 99, [0.02, 0.98]);
+      await hold(page, i + 1, mode, undefined, [0.02, 0.98]);
       await shoot(page, `still-${key}-${mode}`, 80);
     }
     await page.context().close();

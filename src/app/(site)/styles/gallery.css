@@ -246,7 +246,8 @@ html:has(.ks .gl[data-walk])::-webkit-scrollbar {
   align-items: center;
   justify-content: center;
   gap: 4px;
-  padding: 26px max(76px, var(--gutter)) 16px;
+  /* the light and dark switch stands at its right end */
+  padding: 26px max(128px, var(--gutter)) 16px;
 }
 .ks .gl-rail::before {
   content: "";
@@ -354,7 +355,7 @@ html:has(.ks .gl[data-walk])::-webkit-scrollbar {
     background: color-mix(in srgb, var(--gl-ink) 18%, transparent);
   }
 }
-@media (max-width: 1240px) {
+@media (max-width: 1320px) {
   .ks .gl-rail ol {
     display: none;
   }
@@ -400,8 +401,24 @@ html:has(.ks .gl[data-walk])::-webkit-scrollbar {
 @media (max-width: 560px) {
   .ks .gl[data-walk] .gl-rail {
     justify-content: flex-start;
-    gap: 8px;
-    padding: 22px 76px 14px var(--gutter);
+    gap: 6px;
+    padding: 22px 128px 14px var(--gutter);
+  }
+  .ks .gl-pick {
+    flex: 1;
+    min-width: 0;
+  }
+  .ks .gl-pick select {
+    width: 100%;
+    padding: 0 24px 0 12px;
+    text-overflow: ellipsis;
+  }
+  .ks .gl-pick svg {
+    right: 7px;
+  }
+  .ks .gl-rail > button:not(.gl-read) {
+    width: 44px;
+    height: 44px;
   }
   .ks .gl[data-walk] li :is(p, .gl-karman h3) {
     font-size: clamp(14.5px, 1.95svh, 17px);
