@@ -42,6 +42,9 @@ export interface StudentContext {
   homeworkOpen: number;
   /** A tutor, cohort or school teacher can assign this student work. */
   hasTutor: boolean;
+  /** On Free or Pro, taught only by the class of a Cohort seat that has not opened yet: their own study
+   *  plan goes on until it does, with anything the class sets beside it. */
+  ownPlan?: boolean;
   /** Seated in a school class (a teacher can set work), so the menu has Homework. */
   inSchool: boolean;
   /** In a cohort, so Messages has a group chat to open. */
@@ -143,6 +146,14 @@ export async function studentContextFor(
     ...(resolved?.cohortOpens ? { cohortOpens: resolved.cohortOpens } : {}),
     homeworkOpen,
     hasTutor: inCohort || taught.tutors.length > 0 || inSchool || homeworkOpen > 0,
+    ...(resolved?.cohortOpens &&
+    (plan.id === "free" || plan.id === "pro") &&
+    inCohort &&
+    !taught.failed &&
+    !taught.tutors.length &&
+    !inSchool
+      ? { ownPlan: true }
+      : {}),
     inSchool,
     hasChat: inCohort,
     showCalendar: showsCalendar(plan),

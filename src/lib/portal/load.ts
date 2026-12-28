@@ -532,7 +532,7 @@ export async function loadPortalData(
       want === "now" ? early.sittings() : null,
       // a Practice-menu student with a teacher or tutor (school seat, tutor code) has homework too
       plan === "practice" &&
-      !ctx.hasTutor &&
+      (!ctx.hasTutor || ctx.ownPlan) &&
       (ownSessions.length === 0 || hasStudyPlan(ctx.plan.id)) &&
       (byAccount.planAnswers || !ctx.taughtUnread)
         ? // a school seat or a tutor's code has no study plan
@@ -561,7 +561,14 @@ export async function loadPortalData(
                 guarantee: byAccount.proGuarantee,
               },
               nowMs
-            ).then((made) => (ctx.taughtUnread || levelsUnkept ? { ...made, failed: true } : made))
+            ).then(async (made) => {
+              const set = taughtWork && homeworkOf(await taughtWork, null, done, 0, nowMs);
+              return {
+                ...made,
+                work: [...made.work, ...(set?.work ?? [])],
+                ...(set?.failed || ctx.taughtUnread || levelsUnkept ? { failed: true } : {}),
+              };
+            })
           : null
         : (taughtWork ?? homeworkReads(db, ctx, nowMs)).then((reads) =>
             homeworkOf(reads, calendar, done, student.days, nowMs)
