@@ -88,7 +88,10 @@ export default function Portal({
   // on a desktop the profile at the foot of the rail opens Account, so the rail has no row for it
   const formOf = (form: NavForm) => {
     const items = form === "rail" ? railOf(child).filter((p) => p !== "account") : barOf(child);
-    return { items, at: items.indexOf(page) };
+    // a page the menu has no place for (a day, a taught family's Guarantee on a phone) is opened from
+    // Home, so Home stays lit; the rail's Account is the profile at its foot
+    const under = items.includes(page) || page === "account" ? page : "home";
+    return { items, at: items.indexOf(under) };
   };
   // the form the scripts drive: the rail, also while the screen is not known
   const { items, at } = formOf(railNow === false ? "bar" : "rail");
@@ -281,7 +284,7 @@ export default function Portal({
                     <motion.button
                       type="button"
                       className={shell.item}
-                      aria-current={item === page ? "page" : undefined}
+                      aria-current={item === page ? "page" : item === items[at] || undefined}
                       aria-label={
                         item === "account"
                           ? `${who}, account`
@@ -295,7 +298,7 @@ export default function Portal({
                     >
                       <motion.span
                         className={shell.art}
-                        animate={{ scale: item === page ? 1.12 : 1 }}
+                        animate={{ scale: item === items[at] ? 1.12 : 1 }}
                         transition={still ? STILL : POP}
                       >
                         {item === "account" ? (
