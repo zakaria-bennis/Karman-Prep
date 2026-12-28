@@ -71,6 +71,22 @@
     background-image: url("/states/west-virginia-night-tall.webp");
   }
 }
+.georgia::before {
+  background-color: #f3dfd0;
+  background-image: url("/states/georgia-day.webp");
+}
+:global(.ks[data-mode="dark"]) .georgia::before {
+  background-color: #131329;
+  background-image: url("/states/georgia-night.webp");
+}
+@media (orientation: portrait) {
+  .georgia::before {
+    background-image: url("/states/georgia-day-tall.webp");
+  }
+  :global(.ks[data-mode="dark"]) .georgia::before {
+    background-image: url("/states/georgia-night-tall.webp");
+  }
+}
 .canvas {
   position: absolute;
   inset: 0;

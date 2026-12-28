@@ -11,7 +11,8 @@
  * that grades one question at a time (the Daily 10 and practice sets). A wrong answer or a
  * hint breaks it. Each level needs its own run: the run starts again at 0 after a level-up.
  * Wrong answers never take a level away; only decay does (DECAY_WEEKS without practice drops
- * one level, never below New).
+ * one level, never below Learning: that is Bronze to the student, and what 3 right in a row earned is
+ * not taken back for time away (2026-12-25)).
  *
  * The level names, colours and run lengths come from `SKILL_LEVELS` in
  * `src/components/portal/skill-levels.ts`; this file only applies them. Pure: no database.
@@ -47,12 +48,15 @@ export function runToNext(level: SkillLevel): number | null {
   return SKILL_LEVELS[level + 1].run;
 }
 
-/** Levels lost to decay by `now`: one per DECAY_WEEKS since the last answer, never below New. */
+/** The lowest level time away can bring a skill down to. */
+const DECAY_FLOOR = 2;
+
+/** Levels lost to decay by `now`: one per DECAY_WEEKS since the last answer, never below Learning. */
 export function decaySteps(state: LevelState, now: Date): number {
-  if (state.level <= 1 || !state.lastPracticedAt) return 0;
+  if (state.level <= DECAY_FLOOR || !state.lastPracticedAt) return 0;
   const idle = now.getTime() - Date.parse(state.lastPracticedAt);
   if (!Number.isFinite(idle) || idle < DECAY_MS) return 0;
-  return Math.min(state.level - 1, Math.floor(idle / DECAY_MS));
+  return Math.min(state.level - DECAY_FLOOR, Math.floor(idle / DECAY_MS));
 }
 
 /** The state as it stands at `now`, after decay. A decayed skill starts its run again. */
@@ -62,9 +66,9 @@ export function effective(state: LevelState, now: Date): LevelState {
   return { ...state, level: clampLevel(state.level - steps), run: 0 };
 }
 
-/** When the skill next loses a level to decay, or null when it cannot (New or below). */
+/** When the skill next loses a level to decay, or null when it cannot (Learning or below). */
 export function nextDecayAt(state: LevelState): string | null {
-  if (state.level <= 1 || !state.lastPracticedAt) return null;
+  if (state.level <= DECAY_FLOOR || !state.lastPracticedAt) return null;
   return new Date(Date.parse(state.lastPracticedAt) + DECAY_MS).toISOString();
 }
 

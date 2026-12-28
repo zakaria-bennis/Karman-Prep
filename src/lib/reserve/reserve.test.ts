@@ -1,24 +1,31 @@
 import { describe, expect, it } from "vitest";
-import { MARCH_PROGRAM, NEXT_PROGRAMS } from "@/lib/marketing/offer";
-import { allPrograms, openPrograms } from "./programs";
+import { FIRST_COHORT, MARCH_PROGRAM, NEXT_PROGRAMS } from "@/lib/marketing/offer";
+import { allPrograms, openPrograms, seatSale } from "./programs";
 import { STATIC_SAT_DATES } from "@/lib/sat-dates-static";
 import { detailsSchema, emailSchema, registrationSchema, seatSchema } from "./schemas";
 
 describe("the cohorts a family can reserve", () => {
-  it("offers the cohorts for the next three SATs, each until a week before its first class", () => {
+  it("offers the cohorts that run, each until a week before its first class", () => {
     const nov = openPrograms(new Date("2026-11-13T18:00:00Z"));
-    expect(nov.map((p) => p.id)).toEqual([MARCH_PROGRAM.id, ...NEXT_PROGRAMS.map((p) => p.id)]);
-    expect(nov.map((p) => p.month)).toEqual(["March", "May", "June"]);
+    expect(nov.map((p) => p.id)).toEqual(NEXT_PROGRAMS.map((p) => p.id));
+    expect(nov.map((p) => p.month)).toEqual(["May", "June"]);
     expect(openPrograms(new Date("2028-01-01T18:00:00Z"))).toEqual([]);
   });
 
   it("keeps registration open through the close day, until midnight Central", () => {
     const ids = (iso: string) => openPrograms(new Date(iso)).map((p) => p.id);
-    expect(MARCH_PROGRAM.enrollmentClosesLabel).toBe("December 28, 2026");
-    expect(ids("2026-12-27T18:00:00Z")).toContain(MARCH_PROGRAM.id); // Dec 27, noon CST
-    expect(ids("2026-12-29T05:30:00Z")).toContain(MARCH_PROGRAM.id); // Dec 28, 23:30 CST (Dec 29 in UTC)
-    expect(ids("2026-12-29T06:30:00Z")).not.toContain(MARCH_PROGRAM.id); // Dec 29, 00:30 CST
-    expect(ids("2027-01-02T18:00:00Z")).not.toContain(MARCH_PROGRAM.id); // long closed
+    expect(FIRST_COHORT.enrollmentClosesLabel).toBe("February 22");
+    expect(ids("2027-02-22T18:00:00Z")).toContain(FIRST_COHORT.id); // Feb 22, noon CST
+    expect(ids("2027-02-23T05:30:00Z")).toContain(FIRST_COHORT.id); // Feb 22, 23:30 CST (Feb 23 in UTC)
+    expect(ids("2027-02-23T06:30:00Z")).not.toContain(FIRST_COHORT.id); // Feb 23, 00:30 CST
+  });
+
+  it("never sells the class of January 4: it does not run (founder, 2026-12-27)", () => {
+    for (const day of ["2026-11-13", "2026-12-27", "2026-12-28"])
+      expect(openPrograms(new Date(`${day}T18:00:00Z`)).map((p) => p.id)).not.toContain(
+        MARCH_PROGRAM.id
+      );
+    expect(seatSale(MARCH_PROGRAM.id, new Date("2026-12-27T18:00:00Z"))).toEqual({ open: false });
   });
 
   it("names each cohort by its SAT in the same words as before, from a real College Board date", () => {

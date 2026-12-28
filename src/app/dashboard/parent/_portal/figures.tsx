@@ -50,7 +50,7 @@ export function SkillRing({ child }: { child: ChildView }) {
         <b>{levels[TOP]}</b>
         Platinum
       </LevelRing>
-      <LevelKey counts={levels} />
+      <LevelKey counts={levels} begun={child.skills.reduce((n, s) => n + s.begun, 0)} />
     </div>
   );
 }

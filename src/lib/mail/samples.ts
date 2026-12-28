@@ -311,7 +311,7 @@ const rows: Row[] = [
     "reserve/notify.ts",
     parent.seatReserved({
       student: "Maya",
-      what: "9-week Cohort for the March 6 SAT, from the week of January 4",
+      what: "9-week Cohort for the May 1 SAT, from the week of March 1",
       reference: "A1B2C3D4",
       paid: "$95 deposit",
       later: "3 payments of $300, every two weeks",
@@ -557,7 +557,7 @@ const rows: Row[] = [
     "refunded",
     "A refund is sent",
     "mail/billing.ts",
-    parent.refunded({ amount: "$995", what: "the January cohort", days: "5 to 10 business days" }),
+    parent.refunded({ amount: "$995", what: "the March cohort", days: "5 to 10 business days" }),
   ],
   ...TUTOR_ROWS,
 ];

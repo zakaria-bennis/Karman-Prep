@@ -12,9 +12,8 @@ import { outOf, signed } from "@/components/portal-kit/format";
 import { round10 } from "@/app/dashboard/student/_portal/progressData";
 import { STRONG_LEVEL } from "@/lib/play/mastery";
 import type { Prediction } from "@/lib/portal/predicted";
-import { classMap } from "./insights";
 import type { ClassAssignment } from "./roster";
-import type { Domain72Levels } from "./skills72";
+import { DOMAINS72, type Domain72Levels } from "./skills72";
 
 export type By = "score" | "practice" | "homework" | "skills";
 
@@ -66,13 +65,17 @@ export interface Glance {
   work: { title: string; due: string } | null;
 }
 
+type Stand = { level: number; tried?: boolean };
+
 /** Half of the skills must be started, by the student or across the class, before an area or a skill is
  *  called anything: what nobody has tried yet is not weak. */
-function standing(id: string, name: string, levels: readonly number[]): Standing {
-  const n = levels.length;
-  const toGold = levels.reduce((sum, l) => sum + Math.min(l, STRONG_LEVEL), 0);
+function standing(id: string, name: string, stands: readonly Stand[]): Standing {
+  const n = stands.length;
+  const toGold = stands.reduce((sum, s) => sum + Math.min(s.level, STRONG_LEVEL), 0);
   const share = n ? Math.round((toGold / (n * STRONG_LEVEL)) * 100) : 0;
-  const early = levels.filter((l) => l > 0).length * 2 < n || !n;
+  // tried and not yet Bronze is started: the first metal takes three right in a row, and a student who
+  // cannot get there is the one a teacher is looking for
+  const early = stands.filter((s) => s.level > 0 || s.tried).length * 2 < n || !n;
   return {
     id,
     name,
@@ -83,19 +86,22 @@ function standing(id: string, name: string, levels: readonly number[]): Standing
 
 /** The areas of a class, or of one student, each with its skills. */
 export function areasOf(students: readonly { domains: readonly Domain72Levels[] }[]): Area[] {
-  return classMap(students).map((d) => {
+  return DOMAINS72.map((d) => {
     const each = d.skills.map((k) => ({
       k,
-      levels: k.counts.flatMap((n, level) => Array<number>(n).fill(level)),
+      stands: students.map(
+        (s): Stand =>
+          s.domains.find((x) => x.id === d.id)?.skills.find((x) => x.id === k.id) ?? { level: 0 }
+      ),
     }));
     return {
       ...standing(
         d.id,
         d.label,
-        each.flatMap((x) => x.levels)
+        each.flatMap((x) => x.stands)
       ),
       skills: each
-        .map(({ k, levels }) => standing(k.id, k.name, levels))
+        .map(({ k, stands }) => standing(k.id, k.name, stands))
         .sort((a, b) => a.share - b.share),
     };
   });

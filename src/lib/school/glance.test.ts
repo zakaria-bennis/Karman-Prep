@@ -190,6 +190,16 @@ describe("skills", () => {
     expect(endsOf(areas)).toBeNull();
   });
 
+  it("a skill that was tried and never reached Bronze is weak, not too early to say", () => {
+    const tried = levels(() => 0).map((d) => ({
+      ...d,
+      skills: d.skills.map((k) => ({ ...k, tried: true })),
+    }));
+    expect(new Set(areasOf([{ domains: tried }]).map((a) => a.strength))).toEqual(
+      new Set(["weak"])
+    );
+  });
+
   it("say every area when all are alike, and no strongest among equals", () => {
     const all = (level: Level72) => areasOf([{ domains: levels(() => level) }]);
     expect(said(glance([], { areas: all(3) }), "skills").head).toBe(

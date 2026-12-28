@@ -100,14 +100,16 @@ describe("the school roster and the student's portal read one level", () => {
 
   it("the saved levels go to the student they belong to", () => {
     const by = savedLevelsBy([
-      { student_id: "synthetic_a", skill_id: "m-percentages", level: 2 },
-      { student_id: "synthetic_b", skill_id: "m-percentages", level: 0 },
-      { student_id: "synthetic_a", skill_id: "m-ratios", level: 3 },
+      { student_id: "synthetic_a", skill_id: "m-percentages", level: 2, at_risk: false },
+      { student_id: "synthetic_b", skill_id: "m-percentages", level: 0, at_risk: false },
+      { student_id: "synthetic_a", skill_id: "m-ratios", level: 3, at_risk: true },
     ]);
     expect(Object.fromEntries(by.get("synthetic_a")!)).toEqual({
-      "m-percentages": 2,
-      "m-ratios": 3,
+      "m-percentages": { level: 2, atRisk: false },
+      "m-ratios": { level: 3, atRisk: true },
     });
-    expect(Object.fromEntries(by.get("synthetic_b")!)).toEqual({ "m-percentages": 0 });
+    expect(Object.fromEntries(by.get("synthetic_b")!)).toEqual({
+      "m-percentages": { level: 0, atRisk: false },
+    });
   });
 });

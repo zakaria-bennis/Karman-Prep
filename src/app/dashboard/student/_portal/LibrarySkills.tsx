@@ -4,13 +4,14 @@
 // Start (founder, 2026-12-24: easy to navigate, and clear at a glance where you stand; the cards in full are in Rewards). It lies over that half of the
 // scene, which fills the screen behind it. On a phone a domain folds open in place; on a computer its skills stand
 // beside the four.
+import { standingOf } from "@/lib/play/mastery";
 import { useEffect, useRef, useState } from "react";
 import kit from "@/components/portal-kit/kit.module.css";
 import type { NextSet } from "@/lib/skills/next-set";
 import { CardPic } from "./cards/CardPic";
 import { LevelLine } from "./cards/LevelLine";
 import { Chevron, NextUp } from "./LibrarySign";
-import { LEVELS, TOP, type Domain, type Section, type Skill } from "./skills72";
+import { TOP, type Domain, type Section, type Skill } from "./skills72";
 import styles from "./librarySkills.module.css";
 
 const WIDE = 960;
@@ -113,12 +114,12 @@ export function LibrarySkills({
                 {d.skills.map((s) => (
                   <li key={s.name} data-next={s.name === next.name || undefined}>
                     <span className={styles.card}>
-                      <CardPic skill={s.name} level={s.level} />
+                      <CardPic skill={s.name} level={s.level} atRisk={s.atRisk} />
                     </span>
                     <button type="button" className={styles.row} onClick={() => onSkill(s, d.name)}>
                       {s.name}
                       <small>
-                        {LEVELS[s.level]}
+                        {standingOf(s)}
                         {s.name === next.name && <b>Start here</b>}
                       </small>
                     </button>
