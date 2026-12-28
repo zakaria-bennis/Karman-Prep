@@ -1,7 +1,7 @@
 /* The home page's intro (HomeIntro.tsx): the logo falls over the valley and flies to the menu. Everything
-   moves by transform. The classes on <html> come from boot.ts: intro-on (playing), intro-out (the hand-off),
-   intro-landed, intro-skip. Without them, and without scripts, it is never shown.
-   The clock, in seconds: the letters fall from 0, one every 0.045; the fox from 0.23; he lands at 0.62 and
+   moves by transform. The classes on <html> come from boot.ts: intro-on (the cover),
+   intro-go (playing), intro-out (the hand-off), intro-landed, intro-skip. Without them, and without scripts, it is never shown.
+   The clock, in seconds from intro-go: the letters fall from 0, one every 0.045; the fox from 0.23; he lands at 0.62 and
    the word feels it; ears at 0.68; the flight leaves at 1.15 (INTRO_FLY_AT). */
 .veil {
   display: none;
@@ -28,17 +28,12 @@
 /* ---------- the logo: the site's own, big; boot.ts places it (--ki-top) and flies it to
    the header's logo, measured as it leaves ---------- */
 .fly {
+  --logo-w: min(78vw, 620px);
   position: absolute;
   left: calc(50% - min(39vw, 310px));
   top: var(--ki-top, 37%);
-  width: min(78vw, 620px);
   transform-origin: 0 0;
   pointer-events: none;
-}
-.fly :global(.k-logo) {
-  width: 100%;
-  height: auto;
-  overflow: visible;
 }
 /* landed: the header's own logo is in its place, in the same frame (INTRO_PAGE_STYLE in boot.ts) */
 :global(html.intro-landed) .fly {
@@ -49,54 +44,60 @@
   opacity: 0;
   transition: opacity 0.5s var(--out);
 }
-/* each letter falls from above the screen (--ki-far, set by boot.ts in the drawing's units), lands soft,
+/* until they fall, the letters and the fox wait above the screen */
+:global(html.intro-on:not(.intro-go)) .fly > :global([data-part]) {
+  transform: translateY(var(--ki-far));
+}
+/* each letter falls from above the screen (--ki-far, set by boot.ts), lands soft,
    hops once, a little, and settles on the one straight line; the fox lands on the a and the whole word feels it */
-:global(html.intro-on) .fly :global([data-part="k"]) {
-  --k: -8px;
+:global(html.intro-go) .fly :global([data-part="k"]) {
+  --k: calc(-8 * var(--u));
   animation:
     drop 0.7s both,
     knock 0.42s 0.64s forwards;
 }
-:global(html.intro-on) .fly :global([data-part="a1"]),
-:global(html.intro-on) .fly :global([data-part="bowl"]) {
+:global(html.intro-go) .fly :global([data-part="a1"]) {
   animation:
     drop 0.7s 0.045s both,
     squash 0.38s 0.62s forwards;
 }
-:global(html.intro-on) .fly :global([data-part="r"]) {
-  --k: -8px;
+:global(html.intro-go) .fly :global([data-part="bowl"]) {
+  animation:
+    drop 0.7s 0.045s both,
+    squash 0.38s 0.62s forwards,
+    pop 0.1s 0.56s both;
+}
+:global(html.intro-go) .fly :global([data-part="r"]) {
+  --k: calc(-8 * var(--u));
   animation:
     drop 0.7s 0.09s both,
     knock 0.42s 0.64s forwards;
 }
-:global(html.intro-on) .fly :global([data-part="m"]) {
-  --k: -6px;
+:global(html.intro-go) .fly :global([data-part="m"]) {
+  --k: calc(-6 * var(--u));
   animation:
     drop 0.7s 0.135s both,
     knock 0.42s 0.67s forwards;
 }
-:global(html.intro-on) .fly :global([data-part="a2"]) {
-  --k: -5px;
+:global(html.intro-go) .fly :global([data-part="a2"]) {
+  --k: calc(-5 * var(--u));
   animation:
     drop 0.7s 0.18s both,
     knock 0.42s 0.7s forwards;
 }
-:global(html.intro-on) .fly :global([data-part="n"]) {
-  --k: -4px;
+:global(html.intro-go) .fly :global([data-part="n"]) {
+  --k: calc(-4 * var(--u));
   animation:
     drop 0.7s 0.225s both,
     knock 0.42s 0.73s forwards;
 }
-:global(html.intro-on) .fly :global([data-part="bowl"] > g) {
-  animation: pop 0.1s 0.56s both;
-}
-:global(html.intro-on) .fly :global([data-part="fox"]) {
+:global(html.intro-go) .fly :global([data-part="fox"]) {
   animation: foxdrop 0.75s 0.23s both;
 }
-:global(html.intro-on) .fly :global([data-part="ear1"]) {
+:global(html.intro-go) .fly :global([data-part="ear1"]) {
   animation: flick1 0.42s 0.68s both;
 }
-:global(html.intro-on) .fly :global([data-part="ear2"]) {
+:global(html.intro-go) .fly :global([data-part="ear2"]) {
   animation: flick2 0.42s 0.71s both;
 }
 @keyframes drop {
@@ -113,7 +114,7 @@
     animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1);
   }
   74% {
-    transform: translateY(-10px) scale(0.98, 1.02);
+    transform: translateY(calc(-10 * var(--u))) scale(0.98, 1.02);
     animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.5);
   }
   88% {
@@ -134,15 +135,15 @@
     animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1);
   }
   62% {
-    transform: translateY(3px) scale(1.06, 0.92);
+    transform: translateY(calc(3 * var(--u))) scale(1.06, 0.92);
     animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1);
   }
   78% {
-    transform: translateY(-8px) rotate(-2deg) scale(0.99, 1.02);
+    transform: translateY(calc(-8 * var(--u))) rotate(-2deg) scale(0.99, 1.02);
     animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.5);
   }
   90% {
-    transform: translateY(2px) scale(1.04, 0.96);
+    transform: translateY(calc(2 * var(--u))) scale(1.04, 0.96);
     animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
   }
   100% {
