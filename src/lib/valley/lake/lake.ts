@@ -309,7 +309,8 @@ export class Lake {
       m.renderOrder = 1.2 + i * 0.1;
       this.group.add(m);
     });
-    this.hidden = [water, shelf, loose, v.snow];
+    /* the letters' light is drawn on the water itself, so it is not in the reflection too */
+    this.hidden = [water, shelf, loose, v.snow, word.halo];
     word.letters.forEach(({ part }) => {
       part.visible = false;
     });

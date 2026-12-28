@@ -309,10 +309,11 @@ uniform sampler2D uGlow;
 uniform float uDay, uLit;
 void main() {
   vec3 g = texture2D(uGlow, vUv).rgb;
-  float a = clamp(g.r * mix(.50, .62, uDay) + g.g * mix(.46, .50, uDay) + g.b * mix(.34, .30, uDay), 0., 1.) * uLit;
-  vec3 far = mix(vec3(.98, .56, .36), vec3(1., .94, .78), uDay);
-  vec3 near = mix(vec3(1., .84, .58), vec3(1., .955, .80), uDay);
-  vec3 c = mix(far, near, smoothstep(.15, .85, g.g));
+  // light adds up toward full and never clips to a hard shape
+  float a = (1. - exp(-dot(g, mix(vec3(1.5, 1.7, 1.5), vec3(1.9, 2.0, 1.4), uDay)))) * uLit * mix(.86, .94, uDay);
+  vec3 far = mix(vec3(1., .55, .30), vec3(1., .91, .68), uDay);
+  vec3 near = mix(vec3(1., .86, .58), vec3(1., .97, .84), uDay);
+  vec3 c = mix(far, near, smoothstep(.10, .60, a));
   // added to what is behind it at night, laid over it by day, when the sky is already bright
   gl_FragColor = vec4(c * a, a * mix(.45, .92, uDay));
 }

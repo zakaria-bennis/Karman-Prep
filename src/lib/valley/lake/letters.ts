@@ -228,7 +228,8 @@ export interface Word {
   /** The fox's head: it turns and blinks. */
   fox: Group;
   blink(shut: boolean): void;
-  /** How bright the light around the letters is, 0 to 1. */
+  /** The light around the letters, and how bright it is, 0 to 1. */
+  halo: Mesh;
   light(much: number): void;
   dispose(): void;
 }
@@ -330,9 +331,9 @@ export async function makeWord(uniforms: Uniforms, small: boolean): Promise<Word
     blink: (closed) => {
       front.uFace.value = closed ? shut : open;
     },
+    halo: light,
     light: (much) => {
       halo.uLit.value = much;
-      light.visible = much > 0;
     },
     dispose: () => [open, shut, dark, halo.uGlow.value].forEach((t) => t.dispose()),
   };
