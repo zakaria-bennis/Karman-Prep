@@ -1,467 +1,521 @@
-// The painted cards of "How to claim it": what stands in front of Karman in each step. Every one is drawn in code
-// on a 320 by 240 stage, over one of the site's own painted photographs (public/site/guarantee, cropped from
-// public/scenes), and Karman himself (the site's Fox) looks out from behind it. A scene plays once when its card
-// has its turn (data-on, guarantee-walk.css) and rests as its last picture; with less motion it is drawn finished.
+// The pictures of "How to claim it": one for every step of every plan, all in one room. A desk, somebody at it, and
+// a panel with what is counted. The people are in people.tsx. Drawn in code on a 320 by 240 stage in two sheets:
+// the figure behind, which never moves, and in front of it what does (guarantee-walk.css). A scene plays once when
+// its step has its turn (data-on) and rests as its last picture; with less motion it is drawn finished.
 import { useId, type CSSProperties, type ReactNode } from "react";
-import type { Feeling } from "@/components/portal/karman/Karman";
+import { LINE } from "@/components/site/people";
+import {
+  Face,
+  Forearm,
+  LiftedArm,
+  OtherForearm,
+  RaisedArm,
+  Seated,
+  thin,
+  Thumb,
+  type Mate,
+  type Pose,
+  type Who,
+} from "./people";
 
 const at = (s: number) => ({ "--at": `${s}s` }) as CSSProperties;
-const useIds = () => {
-  const id = useId().replace(/[^\w-]/g, "");
-  return (name: string) => `${id}${name}`;
-};
 
-/** The colors every scene shares: wood, paper and screen, each with its own light. */
-function Paints({ id }: { id: (name: string) => string }) {
+/** The desk along the foot of the picture. */
+const Desk = () => (
+  <>
+    <path d="M-2 192h324v50H-2z" className="gw-desk" />
+    <path d="M-2 192h324" {...thin} />
+    <path d="M14 226q50-3 96 0M210 232q44-3 84 0" {...thin} opacity="0.250" />
+  </>
+);
+
+/** The panel beside the figure, and its title. */
+function Panel({ title, children }: { title: string; children: ReactNode }) {
   return (
     <>
-      <linearGradient id={id("wood")} x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stopColor="#d9a066" />
-        <stop offset="0.18" stopColor="#bd8047" />
-        <stop offset="1" stopColor="#7d4b23" />
-      </linearGradient>
-      <linearGradient id={id("post")} x1="0" x2="1">
-        <stop offset="0" stopColor="#8a5629" />
-        <stop offset="0.4" stopColor="#c98d52" />
-        <stop offset="1" stopColor="#6f411d" />
-      </linearGradient>
-      <linearGradient id={id("paper")} x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0" stopColor="#fffdf7" />
-        <stop offset="1" stopColor="#ecdfc8" />
-      </linearGradient>
+      <rect x="172" y="28" width="136" height="148" rx="12" className="gw-panel" />
+      <text x="184" y="48" fontSize="13">
+        {title}
+      </text>
+      {children}
     </>
   );
 }
 
-/** A desk's edge along the foot of the picture. */
-const Desk = ({ id }: { id: (name: string) => string }) => (
-  <g>
-    <path d="M0 196h320v44H0z" fill={`url(#${id("wood")})`} />
-    <path d="M0 196h320v7H0z" fill="#e8b67c" />
-    <g fill="none" stroke="#6f411d" strokeWidth="1.300" opacity="0.5" strokeLinecap="round">
-      <path d="M10 214q60-5 118 1t96-2M150 228q50-5 100 0t66-2M20 232q36-4 70 0" />
+const Tick = ({ x, y, r = 7, s }: { x: number; y: number; r?: number; s: number }) => (
+  <g transform={`translate(${x} ${y}) scale(${r / 7})`}>
+    <g className="gw-pop" style={at(s)}>
+      <circle r="7" className="gw-blue" />
+      <path
+        d="M-3.200.300l2.300 2.400 4.200-4.900"
+        fill="none"
+        className="gw-on"
+        strokeWidth="1.900"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </g>
   </g>
 );
 
-/** 1. The score report goes into the letterbox, the flag goes up, and day 1 is painted on its side. */
-function Send({ day, start }: { day: string; start: number }) {
-  const id = useIds();
+/** A score report: College Board's one page, with the total on it. */
+function Report({ score, label, up }: { score: number; label?: string; up?: string }) {
   return (
     <>
-      <defs>
-        <Paints id={id} />
-        <linearGradient id={id("tin")} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#8fb4f7" />
-          <stop offset="0.24" stopColor="#4f7fe0" />
-          <stop offset="0.8" stopColor="#2b54b8" />
-          <stop offset="1" stopColor="#1f3f91" />
-        </linearGradient>
-        {/* the letter shows until it is inside: left of the box, or within its mouth */}
-        <clipPath id={id("in")}>
-          <path d="M0 0h119v240H0zM98 204v-52a21 34 0 0 1 42 0v52z" />
-        </clipPath>
-      </defs>
-      <path d="M186 200h22v44h-22z" fill={`url(#${id("post")})`} />
-      <path d="M176 196h42v9h-42z" fill="#6f411d" />
-      <path d="M119 118h132a21 34 0 0 1 21 34v52H119z" fill={`url(#${id("tin")})`} />
-      <path
-        d="M119 124h130a18 28 0 0 1 16 16"
-        fill="none"
-        stroke="#d3e2ff"
-        strokeWidth="3"
-        opacity="0.7"
-      />
-      <path d="M98 204v-52a21 34 0 0 1 42 0v52z" fill="#122152" />
-      <path d="M104 200v-46a15 27 0 0 1 30 0v46z" fill="#0b1536" />
-      <g clipPath={`url(#${id("in")})`}>
-        <g className="gw-letter">
-          <g transform="rotate(-4 78 164)">
-            <rect
-              x="34"
-              y="136"
-              width="98"
-              height="58"
-              rx="4"
-              fill="#a9946f"
-              opacity="0.5"
-              transform="translate(2 3)"
-            />
-            <rect x="34" y="136" width="98" height="58" rx="4" fill={`url(#${id("paper")})`} />
-            <rect x="34" y="136" width="98" height="9" rx="4" fill="#2f55c9" />
-            <text x="42" y="172" fontSize="25" fill="#1d2a55">
-              {start}
-            </text>
-            <path
-              d="M42 181h46M42 187h34"
-              stroke="#b9ab90"
-              strokeWidth="2.600"
-              strokeLinecap="round"
-            />
-          </g>
-        </g>
-      </g>
-      <path d="M98 204v-52a21 34 0 0 1 42 0v52" fill="none" stroke="#1b3478" strokeWidth="5" />
-      <path d="M96 203h46l-14 13H78z" fill="#3a66cc" />
-      <path d="M96 203h46" stroke="#a9c4fa" strokeWidth="2" />
-      <text
-        className="gw-pop"
-        style={at(1.5)}
-        x="194"
-        y="179"
-        textAnchor="middle"
-        fontSize="28"
-        fill="#fff7e6"
-      >
-        {day}
+      <rect width="84" height="104" rx="4" className="gw-sheet" />
+      <path d="M0 4a4 4 0 0 1 4-4h76a4 4 0 0 1 4 4v10H0z" className="gw-blue" />
+      <text x="42" y={label ? 32 : 40} textAnchor="middle" fontSize="11.500">
+        {label}
       </text>
-      <g className="gw-flag">
-        <path d="M252 158v-46" stroke="#7d1f16" strokeWidth="5" strokeLinecap="round" />
-        <path d="M252 108h30l-7 9 7 9h-30z" fill="#e4492f" />
-        <path d="M252 108h30l-2.500 3.300H252z" fill="#ff8a6b" />
-      </g>
-      <circle cx="252" cy="159" r="5" fill="#f1d9a6" />
-    </>
-  );
-}
-
-/** 2. A calendar of every day of the guarantee, filling in one after another without a gap. */
-function Days({ days }: { days: number }) {
-  const id = useIds();
-  const across = 18;
-  const greens = ["#86d0ac", "#4db78d", "#2f9c73", "#1b7d5a"];
-  return (
-    <>
-      <defs>
-        <Paints id={id} />
-      </defs>
-      <path d="M62 196h14v46H62zM244 196h14v46h-14z" fill={`url(#${id("post")})`} />
-      <rect x="32" y="100" width="256" height="112" rx="9" fill={`url(#${id("wood")})`} />
-      <rect x="32" y="100" width="256" height="5" rx="2.500" fill="#f0c48e" />
-      <rect x="41" y="110" width="238" height="93" rx="4" fill="#8d7857" opacity="0.6" />
-      <rect x="41" y="108" width="238" height="93" rx="4" fill={`url(#${id("paper")})`} />
-      <text x="160" y="129" textAnchor="middle" fontSize="19" fill="#23304f">
-        {days} days
+      <text x="42" y={label ? 62 : 52} textAnchor="middle" fontSize="29">
+        {score}
       </text>
-      {Array.from({ length: days }, (_, i) => {
-        const place = { x: 53 + (i % across) * 12, y: 137 + Math.floor(i / across) * 12 };
-        return (
-          <g key={i}>
-            <rect {...place} width="9.600" height="9.600" rx="2.400" fill="#dccdb0" />
-            <rect
-              {...place}
-              width="9.600"
-              height="9.600"
-              rx="2.400"
-              className="gw-day"
-              style={at(0.5 + i * 0.02)}
-              fill={greens[(i * 5 + Math.floor(i / 7)) % greens.length]}
-            />
-          </g>
-        );
-      })}
-    </>
-  );
-}
-
-/** 3. Ten answers ticked in the notebook, and the count of the days it was done. */
-function Ten({ days, of }: { days: number; of: string }) {
-  const id = useIds();
-  const steps = [1, 0.18, 0.38, 0.6, 0.82, 1].map((k, i) => (i ? Math.round(days * k) : 1));
-  return (
-    <>
-      <defs>
-        <Paints id={id} />
-        <clipPath id={id("count")}>
-          <rect x="226" y="146" width="66" height="31" />
-        </clipPath>
-      </defs>
-      <Desk id={id} />
-      <g transform="rotate(-2.500 126 160)">
-        <rect x="38" y="112" width="172" height="96" rx="7" fill="#1f3f91" />
-        <rect x="42" y="108" width="166" height="96" rx="5" fill="#b9a57f" />
-        <rect x="42" y="106" width="166" height="96" rx="5" fill={`url(#${id("paper")})`} />
-        <path d="M54 146h142M54 172h142M54 194h142" stroke="#c7d3ea" strokeWidth="1.400" />
-        <text x="58" y="131" fontSize="18" fill="#23304f">
-          Daily 10
-        </text>
-        <g transform="translate(182 123)">
-          <circle r="7.500" fill="#ffb21f" />
-          {Array.from({ length: 8 }, (_, i) => (
-            <path
-              key={i}
-              d="M0-10.500v-3.500"
-              stroke="#ffb21f"
-              strokeWidth="2.800"
-              strokeLinecap="round"
-              transform={`rotate(${i * 45})`}
-            />
-          ))}
-        </g>
-        {Array.from({ length: 10 }, (_, i) => (
-          <g key={i} transform={`translate(${69 + (i % 5) * 28} ${154 + Math.floor(i / 5) * 27})`}>
-            <circle r="9.500" fill="#fffdf7" stroke="#8fa3cc" strokeWidth="1.800" />
-            <g className="gw-tick" style={at(0.5 + i * 0.17)}>
-              <circle r="10" fill="#2f9c73" />
-              <path
-                d="M-4.600.4l3.300 3.400 6-7"
-                fill="none"
-                stroke="#fff"
-                strokeWidth="2.800"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </g>
-          </g>
-        ))}
-      </g>
-      <g className="gw-pencil">
-        <path d="M0 0l5-12 6 4z" fill="#f3d7a8" />
-        <path d="M0 0l2-5 2.600 1.700z" fill="#2b2b38" />
-        <path d="M5-12l34-50 6 4-34 50z" fill="#f5b433" />
-        <path d="M7.600-10.300l34-50 3.400 2.300-34 50z" fill="#d38f16" />
-        <path d="M39-62l4-6 6 4-4 6z" fill="#e8788a" />
-      </g>
-      {/* a block calendar: the days the Daily 10 was finished */}
-      <rect x="222" y="122" width="74" height="78" rx="7" fill="#7d4b23" opacity="0.45" />
-      <rect x="222" y="118" width="74" height="78" rx="7" fill={`url(#${id("paper")})`} />
-      <path d="M229 118h60a7 7 0 0 1 7 7v15h-74v-15a7 7 0 0 1 7-7z" fill="#e4603f" />
-      <path d="M240 113v11M278 113v11" stroke="#d6d9e4" strokeWidth="4" strokeLinecap="round" />
-      <g clipPath={`url(#${id("count")})`}>
-        <g className="gw-count">
-          {steps.map((n, i) => (
-            <text key={i} x="259" y={176 + i * 40} textAnchor="middle" fontSize="33" fill="#23304f">
-              {n}
-            </text>
-          ))}
-        </g>
-      </g>
-      <text x="259" y="190" textAnchor="middle" fontSize="11.500" fill="#4c5672">
-        {of}
-      </text>
-    </>
-  );
-}
-
-/** 4. Ten exam booklets land on the pile, one by one, late in the evening. */
-function Exams({ count }: { count: number }) {
-  const id = useIds();
-  const covers = ["#2f55c9", "#e4603f", "#2f9c73", "#f0a92c", "#6b57c9"];
-  return (
-    <>
-      <defs>
-        <Paints id={id} />
-        <linearGradient id={id("light")} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#ffe2a0" stopOpacity="0.42" />
-          <stop offset="1" stopColor="#ffd27a" stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      <Desk id={id} />
-      <path d="M232 118l-52 80h112l-26-80z" fill={`url(#${id("light")})`} />
-      <g fill="none" stroke="#303a5e" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M296 192v-62l-34-32" />
-      </g>
-      <circle cx="296" cy="130" r="5.500" fill="#4a5686" />
-      <path d="M274 194q22-10 44 0v4h-44z" fill="#303a5e" />
-      <path d="M255 86l18 12-6 24q-22-1-40-13z" fill="#e4603f" />
-      <path d="M255 86l5 3-27 22-6-2z" fill="#ff9a78" />
-      <path d="M227 109q18 12 40 13-6 6-16 4-16-4-24-17z" fill="#fff0c4" />
-      {Array.from({ length: count }, (_, i) => {
-        const x = 24 + [0, 5, -3, 4, 1, -4, 6, 0, -2, 3][i % 10];
-        const y = 186.5 - i * 10.2;
-        const n = i + 1;
-        return (
-          <g key={i} className="gw-book" style={at(0.35 + i * 0.2)}>
-            <rect x={x + 3} y={y + 1.6} width="106" height="7.400" fill="#fff7e6" />
-            <path
-              d={`M${x + 8} ${y + 4}h100M${x + 8} ${y + 6.5}h100`}
-              stroke="#cdbd9d"
-              strokeWidth="0.800"
-            />
-            <rect x={x} y={y} width="112" height="2.200" rx="1" fill={covers[i % 5]} />
-            <rect x={x} y={y + 8} width="112" height="2" rx="1" fill={covers[i % 5]} />
-            <path d={`M${x + 1} ${y}h15v10h-15q-3-5 0-10z`} fill={covers[i % 5]} />
-            <text x={x + 8.5} y={y + 8.2} textAnchor="middle" fontSize="8.500" fill="#fff">
-              {n}
-            </text>
-          </g>
-        );
-      })}
-    </>
-  );
-}
-
-/** 5. Test day: a question answered on the laptop, then the new score with its report ready to send. */
-function Sat({ label, end }: { label: string; end: number }) {
-  const id = useIds();
-  return (
-    <>
-      <defs>
-        <Paints id={id} />
-        <linearGradient id={id("lid")} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#dfe3ee" />
-          <stop offset="1" stopColor="#9ba3b8" />
-        </linearGradient>
-      </defs>
-      <Desk id={id} />
-      <rect x="126" y="86" width="172" height="112" rx="9" fill={`url(#${id("lid")})`} />
-      <rect x="131" y="91" width="162" height="102" rx="5" fill="#141a33" />
-      <rect x="135" y="95" width="154" height="94" rx="3" fill="#fffdf7" />
-      <g className="gw-test">
-        <path d="M135 95h154v14H135z" fill="#2f55c9" />
-        <rect x="196" y="99" width="32" height="6" rx="3" fill="#fff" opacity="0.9" />
-        <g stroke="#c3bba8" strokeWidth="3.200" strokeLinecap="round">
-          <path d="M143 120h58M143 129h54M143 138h60M143 147h48M143 156h57M143 165h40" />
-        </g>
-        <path d="M209 114v68" stroke="#dcd3c0" strokeWidth="1.500" />
-        {[0, 1, 2, 3].map((i) => (
-          <g key={i} transform={`translate(217 ${115 + i * 17})`}>
-            <rect width="64" height="13" rx="4" fill="none" stroke="#a7adbf" strokeWidth="1.500" />
-            <circle cx="8" cy="6.500" r="3" fill="none" stroke="#a7adbf" strokeWidth="1.400" />
-            <path d="M16 6.500h34" stroke="#c3bba8" strokeWidth="2.600" strokeLinecap="round" />
-          </g>
-        ))}
-        <g className="gw-choose" style={at(0.9)}>
-          <rect
-            x="217"
-            y="149"
-            width="64"
-            height="13"
-            rx="4"
-            fill="#dbe6ff"
-            stroke="#2f55c9"
-            strokeWidth="2"
-          />
-          <circle cx="225" cy="155.500" r="3.400" fill="#2f55c9" />
-          <path d="M233 155.500h34" stroke="#2f55c9" strokeWidth="2.600" strokeLinecap="round" />
-        </g>
-      </g>
-      <g className="gw-score">
-        <rect x="135" y="95" width="154" height="94" rx="3" fill="#fffdf7" />
-        <text x="212" y="118" textAnchor="middle" fontSize="13" fill="#4c5672">
-          {label}
-        </text>
-        <text x="212" y="153" textAnchor="middle" fontSize="38" fill="#1d2a55">
-          {end}
-        </text>
-        <g className="gw-up">
-          <rect x="176" y="163" width="72" height="19" rx="9.500" fill="#f5b433" />
-          <path
-            d="M212 178v-10.500M207.500 171.500l4.500-4.500 4.500 4.500"
-            fill="none"
-            stroke="#2b2216"
-            strokeWidth="2.600"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </g>
-      </g>
-      <path d="M108 198h208l-8 9H116z" fill="#c4cad9" />
-      <path d="M108 198h208v2.500H108z" fill="#eef0f6" />
-      <path d="M192 198h40l-3 4h-34z" fill="#8d95ab" />
-    </>
-  );
-}
-
-/** The Cohort's and Private's middle step: the three things that are counted, drawn on the class board. */
-function Board({ rows }: { rows: readonly { name: string; value: string; share: number }[] }) {
-  const id = useIds();
-  return (
-    <>
-      <defs>
-        <Paints id={id} />
-      </defs>
-      <path d="M70 200l-14 44h12l14-44zM250 200l14 44h-12l-14-44z" fill={`url(#${id("post")})`} />
-      <rect x="30" y="96" width="260" height="118" rx="8" fill={`url(#${id("wood")})`} />
-      <rect x="30" y="96" width="260" height="4" rx="2" fill="#f0c48e" />
-      <rect x="39" y="105" width="242" height="98" rx="3" fill="#24443c" />
-      <path
-        d="M46 196q60-10 120-2t108-6"
-        stroke="#fff"
-        strokeWidth="9"
-        opacity="0.05"
-        fill="none"
-      />
-      {rows.map((r, i) => (
-        <g key={r.name} transform={`translate(52 ${123 + i * 30})`}>
-          <text fontSize="12.500" fill="#f3efe2">
-            {r.name}
+      {up ? (
+        <g className="gw-pop" style={at(1.9)}>
+          <rect x="17" y="74" width="50" height="19" rx="9.500" className="gw-blue" />
+          <text x="42" y="88" textAnchor="middle" fontSize="12.500" className="gw-on-text">
+            {up}
           </text>
-          <text
-            x="216"
-            fontSize="12.500"
-            textAnchor="end"
-            fill="#ffd77f"
-            className="gw-pop"
-            style={at(0.9 + i * 0.6)}
-          >
-            {r.value}
-          </text>
-          <path d="M1 9h214" stroke="#fff" strokeWidth="5" strokeLinecap="round" opacity="0.16" />
-          <path
-            d={`M1 9h${Math.round(214 * r.share)}`}
-            pathLength={1}
-            className="gw-chalk"
-            style={at(0.45 + i * 0.6)}
-            stroke={["#a8d5ff", "#ffc9d6", "#c4ecb9"][i]}
-            strokeWidth="5"
-            strokeLinecap="round"
-            fill="none"
-          />
         </g>
-      ))}
-      <rect x="96" y="210" width="128" height="7" rx="3" fill="#8a5629" />
-      <path d="M116 209h18" stroke="#fff" strokeWidth="5" strokeLinecap="round" />
-      <path d="M142 209h11" stroke="#ffc9d6" strokeWidth="5" strokeLinecap="round" />
+      ) : (
+        <path d="M14 68h56M14 77h56M14 86h38" className="gw-rule" />
+      )}
     </>
   );
 }
 
-export type SceneName = "send" | "days" | "ten" | "exams" | "sat" | "class";
-
-/** Where Karman looks out from in each scene (percent of the picture), and what he feels there. */
-export const STAGE: Record<
-  SceneName,
-  { left: number; foot: number; feeling: Feeling; lasts: number }
-> = {
-  send: { left: 61, foot: 45, feeling: "hopeful", lasts: 2.9 },
-  days: { left: 50, foot: 53, feeling: "glad", lasts: 3.2 },
-  ten: { left: 40, foot: 51, feeling: "focused", lasts: 3.4 },
-  exams: { left: 61, foot: 9, feeling: "sleepy", lasts: 3.6 },
-  sat: { left: 20, foot: 9, feeling: "proud", lasts: 4.6 },
-  class: { left: 50, foot: 55, feeling: "curious", lasts: 3.6 },
-};
+export type SceneName =
+  | "send"
+  | "class"
+  | "session"
+  | "weekly"
+  | "days"
+  | "ten"
+  | "exams"
+  | "sat"
+  | "new"
+  | "result";
 
 export interface SceneWords {
-  day: string;
   /** The made-up student's first score, and the one they finish with. */
   start: number;
   end: number;
+  /** What each picture's panel is called. */
+  names: {
+    start: string;
+    day: string;
+    days: string;
+    classes: string;
+    sessions: string;
+    tests: string;
+    practice: string;
+    daily: string;
+    exams: string;
+    sat: string;
+    score: string;
+  };
+  classes: { value: string; share: number };
+  practice: { value: string; share: number };
+  /** Full-length tests of the Cohort's nine weeks. */
+  tests: number;
+  /** Pro: the days it runs, how many of them hold a Daily 10, and the exams. */
   days: number;
-  daily: number;
-  of: string;
+  dailyShare: { value: string; share: number };
   exams: number;
-  score: string;
-  board: readonly { name: string; value: string; share: number }[];
 }
 
-export function Scene({ name, words: w }: { name: SceneName; words: SceneWords }) {
-  const drawn: Record<SceneName, ReactNode> = {
-    send: <Send day={w.day} start={w.start} />,
-    days: <Days days={w.days} />,
-    ten: <Ten days={w.daily} of={w.of} />,
-    exams: <Exams count={w.exams} />,
-    sat: <Sat label={w.score} end={w.end} />,
-    class: <Board rows={w.board} />,
-  };
+/** The first report goes from the hand into the portal. Pro: the student sends it, and it is day 1. */
+function Send({ w, who }: { w: SceneWords; who: Who }) {
   return (
-    <svg
-      className="gw-prop"
-      viewBox="0 0 320 240"
-      preserveAspectRatio="xMidYMax slice"
-      aria-hidden="true"
+    <>
+      <Panel title={who === "son" ? w.names.day : w.names.start}>
+        <rect x="198" y="58" width="84" height="104" rx="5" className="gw-slot" />
+      </Panel>
+      <LiftedArm who={who} />
+      <g transform="translate(198 58)">
+        <g className="gw-hand-in">
+          <Report score={w.start} />
+        </g>
+      </g>
+      <g className="gw-let-go">
+        <Thumb />
+      </g>
+      <Tick x={282} y={162} r={10} s={2.3} />
+    </>
+  );
+}
+
+const CLASS: Mate[] = ["curls", "long", "scarf", "short", "tail"];
+
+/** The live class: the tutor over five classmates, and he raises his hand. */
+function LiveClass({ w }: { w: SceneWords }) {
+  return (
+    <>
+      <Panel title={w.names.classes}>
+        <Tile x={184} y={56} width={54} height={46} who="tutor" size={1.15} />
+        {CLASS.map((m, i) => (
+          <Tile
+            key={m}
+            x={i === 0 ? 242 : 184 + (i - 1) * 28.5}
+            y={i === 0 ? 56 : 106}
+            width={i === 0 ? 54 : 26.5}
+            height={i === 0 ? 46 : 30}
+            who={m}
+            size={i === 0 ? 1.15 : 0.7}
+          />
+        ))}
+        <Count y={157} {...w.classes} />
+      </Panel>
+      <g className="gw-raise">
+        <RaisedArm who="son" />
+      </g>
+    </>
+  );
+}
+
+/** Someone on the screen, in a window of their own. */
+function Tile({
+  x,
+  y,
+  width,
+  height,
+  who,
+  size,
+}: {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  who: Mate;
+  size: number;
+}) {
+  const id = useId().replace(/[^\w-]/g, "");
+  return (
+    <>
+      <clipPath id={id}>
+        <rect x={x} y={y} width={width} height={height} rx="5" />
+      </clipPath>
+      <g clipPath={`url(#${id})`}>
+        <rect x={x} y={y} width={width} height={height} className="gw-tile" />
+        <g transform={`translate(${x + width / 2} ${y + height * 0.47}) scale(${size})`}>
+          <Face who={who} />
+        </g>
+      </g>
+    </>
+  );
+}
+
+/** A bar that fills to its share, with its number on the same line. */
+const Count = ({
+  y,
+  value,
+  share,
+  s = 1.2,
+}: {
+  y: number;
+  value: string;
+  share: number;
+  s?: number;
+}) => (
+  <>
+    <path d={`M187 ${y}h58`} className="gw-track" />
+    <path
+      d={`M187 ${y}h${(58 * share).toFixed(1)}`}
+      pathLength={1}
+      className="gw-fill"
+      style={at(s)}
+    />
+    <text
+      x="296"
+      y={y + 4.5}
+      fontSize="12"
+      textAnchor="end"
+      className="gw-pop gw-strong"
+      style={at(s + 1)}
     >
-      {drawn[name]}
-    </svg>
+      {value}
+    </text>
+  </>
+);
+
+/** One-on-one: the tutor alone on the screen, and every session ticked. */
+function Session({ w }: { w: SceneWords }) {
+  return (
+    <>
+      <Panel title={w.names.sessions}>
+        <Tile x={184} y={56} width={112} height={82} who="tutor" size={2.1} />
+        {Array.from({ length: 5 }, (_, i) => (
+          <g key={i}>
+            <circle cx={194 + i * 23} cy="156" r="8" className="gw-slot" />
+            <Tick x={194 + i * 23} y={156} r={8} s={0.9 + i * 0.45} />
+          </g>
+        ))}
+      </Panel>
+      <g className="gw-raise">
+        <RaisedArm who="son" />
+      </g>
+    </>
+  );
+}
+
+/** The week's work: the full-length tests and the practice. */
+function Weekly({ w, counted }: { w: SceneWords; counted: boolean }) {
+  const n = counted ? w.tests : 5;
+  return (
+    <>
+      <Panel title={w.names.tests}>
+        {Array.from({ length: n }, (_, i) => {
+          const across = counted ? 5 : n;
+          const x = 184 + (i % across) * 23;
+          const y = 56 + Math.floor(i / across) * 29;
+          return (
+            <g key={i}>
+              <rect x={x} y={y} width="19" height="25" rx="2.500" className="gw-sheet" />
+              <path
+                d={`M${x + 4} ${y + 6}h11M${x + 4} ${y + 10}h8`}
+                className="gw-rule"
+                strokeWidth="1.400"
+              />
+              <Tick x={x + 13} y={y + 18} r={5} s={0.6 + i * 0.22} />
+            </g>
+          );
+        })}
+        <g transform={counted ? undefined : "translate(0 -20)"}>
+          <text x="184" y="139" fontSize="13">
+            {w.names.practice}
+          </text>
+          <Count y={157} s={2.2} {...w.practice} />
+        </g>
+      </Panel>
+      <Writing />
+    </>
+  );
+}
+
+/** He writes in his notebook. */
+const Writing = () => (
+  <>
+    <path d="M70 204h64l9 27H60z" className="gw-sheet" />
+    <path d="M72 212h32M70 219h40M68 226h30" className="gw-rule" strokeWidth="1.500" />
+    <OtherForearm who="son" />
+    <g className="gw-write">
+      <Forearm who="son" pencil />
+    </g>
+  </>
+);
+
+/** A calendar of every day of the guarantee, filling in without a gap. */
+function Days({ w }: { w: SceneWords }) {
+  return (
+    <>
+      <Panel title={w.names.days}>
+        {Array.from({ length: w.days }, (_, i) => {
+          const place = { x: 184 + (i % 10) * 11.4, y: 58 + Math.floor(i / 10) * 11.8 };
+          return (
+            <g key={i}>
+              <rect {...place} width="9.400" height="9.400" rx="2.500" className="gw-empty" />
+              <rect
+                {...place}
+                width="9.400"
+                height="9.400"
+                rx="2.500"
+                className="gw-pop gw-blue"
+                style={at(0.5 + i * 0.03)}
+              />
+            </g>
+          );
+        })}
+      </Panel>
+      <Laptop />
+    </>
+  );
+}
+
+/** His laptop, seen from behind: his hands are on its keys. */
+const Laptop = () => (
+  <>
+    <path d="M56 153a5 5 0 0 1 5-5h62a5 5 0 0 1 5 5l3 48H53z" className="gw-lid" />
+    <circle cx="92" cy="174" r="4.500" className="gw-lid-mark" />
+    <path d="M44 201h96l-3 6H47z" className="gw-lid" />
+  </>
+);
+
+/** Ten answers, ticked one by one, and the days it was done. */
+function Ten({ w }: { w: SceneWords }) {
+  return (
+    <>
+      <Panel title={w.names.daily}>
+        {Array.from({ length: 10 }, (_, i) => {
+          const [x, y] = [195 + (i % 5) * 22.5, 70 + Math.floor(i / 5) * 25];
+          return (
+            <g key={i}>
+              <circle cx={x} cy={y} r="8.500" className="gw-slot" />
+              <Tick x={x} y={y} r={8.5} s={0.5 + i * 0.2} />
+            </g>
+          );
+        })}
+        <path d="M187 134h106" className="gw-track" />
+        <path
+          d={`M187 134h${(106 * w.dailyShare.share).toFixed(1)}`}
+          pathLength={1}
+          className="gw-fill"
+          style={at(2.5)}
+        />
+        <text
+          x="240"
+          y="160"
+          fontSize="13"
+          textAnchor="middle"
+          className="gw-pop gw-strong"
+          style={at(3.3)}
+        >
+          {w.dailyShare.value}
+        </text>
+      </Panel>
+      <Writing />
+    </>
+  );
+}
+
+/** The full-length exams, finished one after another. */
+function Exams({ w }: { w: SceneWords }) {
+  return (
+    <>
+      <Panel title={w.names.exams}>
+        {Array.from({ length: w.exams }, (_, i) => {
+          const [x, y] = [184 + (i % 5) * 23, 62 + Math.floor(i / 5) * 52];
+          return (
+            <g key={i}>
+              <rect x={x} y={y} width="20" height="42" rx="3" className="gw-sheet" />
+              <text x={x + 10} y={y + 17} fontSize="12" textAnchor="middle">
+                {i + 1}
+              </text>
+              <Tick x={x + 10} y={y + 30} r={6} s={0.6 + i * 0.3} />
+            </g>
+          );
+        })}
+      </Panel>
+      <Laptop />
+    </>
+  );
+}
+
+/** Test day: a question, its four answers, and one picked. `then`: the new score follows on the same screen. */
+function Sat({ w, then }: { w: SceneWords; then: boolean }) {
+  return (
+    <>
+      <Panel title={w.names.sat}>
+        <g className={then ? "gw-first" : undefined}>
+          <path d="M186 63h106M186 72h88M186 81h98" className="gw-rule" strokeWidth="3" />
+          {[0, 1, 2, 3].map((i) => (
+            <g key={i} transform={`translate(184 ${92 + i * 19})`}>
+              <rect width="112" height="15" rx="5" className="gw-slot" />
+              <circle cx="9" cy="7.500" r="3.200" className="gw-slot" />
+              <path
+                d={`M18 7.500h${[62, 78, 54, 70][i]}`}
+                className="gw-rule"
+                strokeWidth="2.600"
+              />
+            </g>
+          ))}
+          <g className="gw-fade" style={at(1.6)}>
+            <rect x="184" y="130" width="112" height="15" rx="5" className="gw-picked" />
+            <circle cx="193" cy="137.500" r="3.400" className="gw-blue" />
+            <path d="M202 137.500h54" className="gw-picked-line" />
+          </g>
+        </g>
+        {then && (
+          <g className="gw-second">
+            <rect x="174" y="54" width="132" height="116" className="gw-cover" />
+            <g transform="translate(198 60)">
+              <Report score={w.end} label={w.names.score} up={`+${w.end - w.start}`} />
+            </g>
+          </g>
+        )}
+      </Panel>
+      <Laptop />
+    </>
+  );
+}
+
+/** The new report, held up, with his mother beside him. */
+function New({ w }: { w: SceneWords }) {
+  return (
+    <g transform="translate(34 0)">
+      <LiftedArm who="son" />
+      <g className="gw-lift">
+        <g transform="translate(160 44) rotate(4) scale(1.160)">
+          <Report score={w.end} label={w.names.score} up={`+${w.end - w.start}`} />
+        </g>
+      </g>
+      <Thumb />
+    </g>
+  );
+}
+
+/** Who sits at the desk in each picture, and what the hands do. */
+const AT_DESK: Record<SceneName, readonly { who: Who; pose: Pose; x?: number }[]> = {
+  send: [{ who: "mother", pose: "hold" }],
+  class: [{ who: "son", pose: "raise" }],
+  session: [{ who: "son", pose: "raise" }],
+  weekly: [{ who: "son", pose: "write" }],
+  days: [{ who: "son", pose: "type" }],
+  ten: [{ who: "son", pose: "write" }],
+  exams: [{ who: "son", pose: "type" }],
+  sat: [{ who: "son", pose: "type" }],
+  new: [
+    { who: "mother", pose: "watch", x: 56 },
+    { who: "son", pose: "hold", x: 126 },
+  ],
+  result: [{ who: "son", pose: "type" }],
+};
+
+/** One step's picture. `pro`: the student sends their own report; `counted`: the tests have a set number. */
+export function Scene({
+  name,
+  words: w,
+  pro,
+  counted,
+}: {
+  name: SceneName;
+  words: SceneWords;
+  pro: boolean;
+  counted: boolean;
+}) {
+  const id = useId().replace(/[^\w-]/g, "");
+  const who: Who = pro ? "son" : "mother";
+  const seated = name === "send" ? [{ who, pose: "hold" as const }] : AT_DESK[name];
+  const drawn: Record<SceneName, () => ReactNode> = {
+    send: () => <Send w={w} who={who} />,
+    class: () => <LiveClass w={w} />,
+    session: () => <Session w={w} />,
+    weekly: () => <Weekly w={w} counted={counted} />,
+    days: () => <Days w={w} />,
+    ten: () => <Ten w={w} />,
+    exams: () => <Exams w={w} />,
+    sat: () => <Sat w={w} then={false} />,
+    new: () => <New w={w} />,
+    result: () => <Sat w={w} then />,
+  };
+  const sheet = { viewBox: "0 0 320 240", preserveAspectRatio: "xMidYMax slice" };
+  return (
+    <>
+      <svg className="gw-people" {...sheet} aria-hidden="true">
+        <defs>
+          <radialGradient id={`${id}f`} cx="0.42" cy="0.38" r="0.75">
+            <stop offset="0" stopColor="#fde9d4" />
+            <stop offset="0.7" stopColor="#f8dcc0" />
+            <stop offset="1" stopColor="#eebb98" />
+          </radialGradient>
+        </defs>
+        {seated.map((p) => (
+          <Seated key={p.who} {...p} face={`url(#${id}f)`} />
+        ))}
+        <Desk />
+      </svg>
+      <svg className="gw-prop" {...sheet} stroke="none" fill={LINE} aria-hidden="true">
+        {drawn[name]()}
+      </svg>
+    </>
   );
 }

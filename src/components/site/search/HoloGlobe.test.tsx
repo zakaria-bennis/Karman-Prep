@@ -3,6 +3,7 @@ import { expect, it } from "vitest";
 import { COUNTRIES, pathOf } from "@/lib/marketing/search/countries";
 import { STATES, statePath } from "@/lib/marketing/search/states";
 import { STATE_DOORS } from "@/lib/marketing/search/states/doors";
+import { DISTRICT_DOORS, DISTRICTS } from "@/lib/marketing/search/states/districts";
 import CountryHub from "./CountryHub";
 
 const html = renderToStaticMarkup(<CountryHub />);
@@ -21,4 +22,12 @@ it("names a state whose page is not up, and links nowhere for it", () => {
     expect(html).toContain(`<b>${d.name}</b></button>`);
     expect(html).not.toContain(statePath(d.slug));
   }
+});
+
+it("gives the partner districts one line that leads to their map, and no rows of their own", () => {
+  expect(DISTRICT_DOORS).toHaveLength(13);
+  expect(html).toContain(
+    `href="${DISTRICTS.href}">65 school districts in 13 states use Karman</a>`
+  );
+  for (const d of DISTRICT_DOORS) expect(html).not.toContain(`<b>${d.name}</b>`);
 });

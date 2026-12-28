@@ -96,6 +96,8 @@ const PRIVATE_BONUS = G.private.packages;
 const PRIVATE_SESSIONS = `${w(PRIVATE_BONUS[P10.id].freeSessions)} free sessions on ${P10.name} and ${w(PRIVATE_BONUS[P20.id].freeSessions)} on ${P20.name}`;
 /** Where a family uploads a score report in the portal (src/app/dashboard/student/_portal/SettingsScores.tsx). */
 const UPLOAD_PLACE = "in the portal, under Settings, New scores";
+/** The last step of the Cohort's and Private's guarantee, the same words in both. */
+const SEND_NEW = `Within ${G.claimDays} days of the SAT, upload the new score report ${UPLOAD_PLACE}, or email it to ${G.claimEmail}.`;
 /* the home page's question bar opens on a student's real situation (founder, 2026-12-17: "slightly longer",
    "more intricate"); a swimmer is not sold fixed class times, so the honest fit is Private 10, which the student
    books alone (coordinator, 2026-12-17). Every number comes from offer.ts, and no date that can pass. */
@@ -153,7 +155,7 @@ headline: ${UP_TO.private}, or your money back
 text: Go to class, take the practice tests and keep up with your weekly practice. If your score doesn't go up as much as your plan's guarantee, you get your money back.
 stamp unit: points
 stamp ring: or your money back
-outcomes: Up ${G.bands[0].private} points or more = You got what you came for. | Up ${G.bands[0].private / 2} to ${G.bands[0].private - 10} points = You get half of your money back. Our tutors eat instant noodles. | Up less than ${G.bands[0].private / 2} points = You get all of your money back. Our tutors think about what they did.
+outcomes: Up ${G.bands[0].private} points or more = You got what you came for. | Up ${G.bands[0].private / 2} to ${G.bands[0].private - 10} points = You get half of your money back. We order the small coffee. | Up less than ${G.bands[0].private / 2} points = You get all of your money back. We make our coffee at home.
 link: The guarantee, in full
 
 ## 12 Tutors
@@ -291,7 +293,7 @@ none: No guarantee
 
 ## 53 Guarantee: if we miss
 headline: If the score falls short
-rows: Half the points or more = Half your money back = Our tutors eat instant noodles. | Less than half the points = All your money back = Our tutors think about what they did.
+rows: Half the points or more = Half your money back = We order the small coffee. | Less than half the points = All your money back = We make our coffee at home.
 note: Or choose free classes instead: the next cohort, or ${PRIVATE_SESSIONS}.
 beside: On ${PRO.name}: ${PRO_FREE} on us.
 pro row: ${PRO_FREE.charAt(0).toUpperCase()}${PRO_FREE.slice(1)} of ${PRO.name} = On us, to try again for the next SAT.
@@ -299,6 +301,8 @@ pro note: The free plan has no guarantee, and neither does ${GP.name} from a sch
 
 ## 55 Guarantee: both sides, in the open
 sides: How the guarantee works
+private we do: One-on-one sessions with the same tutor, at hours your student picks | A full practice test every week, and a session that goes through the mistakes | Homework that adapts to their weak spots | The full ${PRO.name} platform: ${QB.verifiedCount} questions with written explanations and the Daily 10 | A note to you after every session, and a parent portal that is always open
+private you do: Attend every session | Take the full-length practice test each week | Do at least ${G.practicePct}% of the weekly practice | Take the SAT within ${G.private.satWithinDays} days of the last session
 pro we do: Count your student's days on ${PRO.name}, the Daily 10 and the exams in the portal | Adaptive daily quizzes based on their weaknesses | ${W(QB.proTests)} full-length practice tests | A live workshop every week | A parent portal that is always open
 pro you do: Stay on ${PRO.name} for ${PG.windowDays} days straight | Finish the Daily 10 on at least ${PG.dailyTenDays} of those days | Take ${PG.fullExams} full-length exams in the portal | Take the SAT after the ${PG.windowDays} days
 headline: Check where the guarantee stands on any day
@@ -309,10 +313,11 @@ message: Wyatt missed a class this week. He can make it up at the next workshop,
 
 ## 56 Guarantee: claim
 headline: How to claim it
-switch: Which plan = Cohort and Private = ${PRO.name}
-steps: Send the starting score = Before the first class, upload your student's official SAT score report in the portal. No SAT yet? They take our placement exam, a full-length practice SAT in the portal. | Go to class and practice = On the cohort, your student attends at least ${G.minClassesAttended} of the ${MP.totalClasses} live classes, takes all ${w(MP.fullLengthTests)} practice tests and does ${G.practicePct}% of the weekly practice. On private tutoring, they attend every session, take the full-length practice test each week, do at least ${G.practicePct}% of the weekly practice, and take the SAT within ${G.private.satWithinDays} days of the last session. | Send the new score = Within ${G.claimDays} days of the SAT, upload the new score report ${UPLOAD_PLACE}, or email it to ${G.claimEmail}.
+switch: Which plan = Cohort = Private = ${PRO.name}
+cohort steps: Send the starting score = Before the first class, upload your student's official SAT score report in the portal. No SAT yet? They take our placement exam, a full-length practice SAT in the portal. | Go to class = Your student attends at least ${G.minClassesAttended} of the ${MP.totalClasses} live classes. One class can be made up at a workshop. | Practice every week = They take all ${w(MP.fullLengthTests)} full-length practice tests and do ${G.practicePct}% of the weekly practice. One test can be up to a week late. | Take the SAT = They take the SAT their cohort ends on. | Send the new score = ${SEND_NEW}
+private steps: Send the starting score = Before the first session, upload your student's official SAT score report in the portal. No SAT yet? They take our placement exam, a full-length practice SAT in the portal. | Go to every session = Your student attends every one-on-one session. They can move one up to ${G.private.cancelHours} hours before it starts. | Practice every week = They take the full-length practice test each week and do at least ${G.practicePct}% of the weekly practice. | Take the SAT = They take it within ${G.private.satWithinDays} days of the last session. | Send the new score = ${SEND_NEW}
 pro steps: ${PRO_CLAIM}
-scenes: Day 1 | of ${PG.windowDays} days | New score
+scenes: Starting score | Day 1 | ${PG.windowDays} days | Live classes | Every session | Practice tests | Weekly practice | Daily 10 | Practice exams | The SAT | New score
 note: The guarantee covers a student's first Karman program, paid in full or with every installment on time. A ${G.topScore} always counts as reaching the score. Nothing is taken out of a refund.
 pro note: The points are measured on the official SAT. The portal counts the days, the Daily 10 and the exams for you.
 proof: What we check, to keep it fair for every family

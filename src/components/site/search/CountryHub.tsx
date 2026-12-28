@@ -1,9 +1,9 @@
-// The countries and states Karman works in, on a globe and in a list (/sat-prep), and what is the same in every
-// country. Words:
-// lib/marketing/search/countries/words.ts.
+// The countries and states Karman works in, on a globe and in a list (/sat-prep), and how a family studies with us
+// from abroad. Words: lib/marketing/search/countries/words.ts.
 import { COUNTRIES, pathOf } from "@/lib/marketing/search/countries";
 import { HUB as W, WORDS } from "@/lib/marketing/search/countries/words";
 import { STATE_DOORS } from "@/lib/marketing/search/states/doors";
+import { DISTRICT_DOORS, DISTRICTS } from "@/lib/marketing/search/states/districts";
 import HoloGlobe from "./HoloGlobe";
 import { Answers, Opening, Part, TestButton } from "./pieces";
 
@@ -14,6 +14,8 @@ export default function CountryHub() {
       <Opening>
         <HoloGlobe
           label={W.globe}
+          unlisted={DISTRICT_DOORS}
+          line={DISTRICTS}
           groups={[
             {
               title: W.countries,
@@ -32,9 +34,9 @@ export default function CountryHub() {
         </HoloGlobe>
       </Opening>
 
-      <Part id="spw-same">
-        <h2 id="spw-same">{W.same.headline}</h2>
-        <Answers items={W.same.items} />
+      <Part id="spw-abroad">
+        <h2 id="spw-abroad">{W.abroad.headline}</h2>
+        <Answers items={W.abroad.items} />
       </Part>
 
       <Part id="spw-start">

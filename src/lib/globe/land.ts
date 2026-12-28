@@ -61,9 +61,9 @@ export function placeIn(at: Spot, reach = 0): Slug | null {
 /** The way round from one longitude to another, the short way. */
 export const round = (from: number, to: number) => ((((to - from) % 360) + 540) % 360) - 180;
 
-/** Karman's places lie in two stretches of the Earth: the American South, and Morocco to Bangladesh. */
+/** Karman's places lie in two stretches of the Earth: the United States, and Morocco to Bangladesh. */
 const STRETCHES = [
-  [-90, 16],
+  [-96, 27],
   [40, 56],
 ] as const;
 /** How fast it turns by itself with this longitude in front, in degrees a second: slowly past a stretch, quicker over

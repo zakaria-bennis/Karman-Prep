@@ -1,21 +1,16 @@
 "use client";
 
-// How to claim it, as a walk through painted cards (founder, 2026-12-27: "almost in an infographic-style
-// animation"). Karman goes from card to card and acts out each step from behind what is drawn there. There is only
-// ever one of him: he ducks out of one card and looks out of the next.
-//   On a computer one large picture stands beside the steps: he walks through them once when they come on screen, and
-// the pointer or a press on a step calls him there and plays it again. On a phone every step has its own picture and
-// he is in the one being read. With less motion the pictures are drawn finished and he only looks out.
+// How to claim it, step by step (founder, 2026-12-27: "almost in an infographic-style animation"; 2026-12-28: people
+// in place of the fox, one calm pace on every plan, quiet backgrounds). The Cohort, Private and Pro each have their
+// own steps, and each step its own picture of the student, a parent or the tutor doing it.
+//   On a computer one large picture stands beside the steps. It goes through them once when they come on screen, every
+// step as long as the others, and the pointer or a press on a step shows that one and plays it again. On a phone every
+// step has its own picture, played as it is read. With less motion the pictures are drawn finished.
 // Styles: guarantee-walk.css.
-import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { useStill } from "@/lib/painting/useStill";
-import { useChoice } from "./choice";
-import { STAGE, Scene, type SceneName, type SceneWords } from "./scenes";
-
-const Karman = dynamic(() => import("@/components/portal/karman/Karman").then((m) => m.Karman), {
-  ssr: false,
-});
+import { PlanSwitch, useChoice, type Plan } from "./choice";
+import { Scene, type SceneName, type SceneWords } from "./scenes";
 
 export interface Step {
   title: string;
@@ -24,74 +19,54 @@ export interface Step {
 }
 export interface WalkWords {
   title: string;
-  tabs: { label: string; taught: string; pro: string };
-  taught: Step[];
-  pro: Step[];
-  notes: { taught: string; pro: string };
+  tabs: { label: string; names: readonly string[] };
+  steps: Record<Plan, Step[]>;
+  notes: Record<Plan, string>;
   scene: Omit<SceneWords, "end">;
   /** The new score each plan's made-up student gets: exactly what the plan guarantees from the start. */
-  ends: { taught: number; pro: number };
+  ends: Record<Plan, number>;
 }
 
-/** How long he takes to duck out of sight, before he looks out of the next card. */
-const DUCK = 220;
+/** How long each step has its turn: its picture plays in under four seconds, and the rest is for reading. */
+const TURN_MS = 6500;
 
 export function ClaimWalk({ words: w }: { words: WalkWords }) {
-  const { plan, pick } = useChoice();
-  const pro = plan === "pro";
+  const { plan } = useChoice();
   return (
     <>
       <div className="gw-top">
         <h2 id="claim-h">{w.title}</h2>
-        <div className="gq-switch" role="group" aria-label={w.tabs.label}>
-          <button type="button" aria-pressed={!pro} onClick={() => pro && pick("group")}>
-            {w.tabs.taught}
-          </button>
-          <button type="button" aria-pressed={pro} onClick={() => pick("pro")}>
-            {w.tabs.pro}
-          </button>
-        </div>
+        <PlanSwitch {...w.tabs} />
       </div>
       <Walk
-        key={pro ? "pro" : "taught"}
-        steps={pro ? w.pro : w.taught}
-        scene={{ ...w.scene, end: pro ? w.ends.pro : w.ends.taught }}
+        key={plan}
+        plan={plan}
+        steps={w.steps[plan]}
+        scene={{ ...w.scene, end: w.ends[plan] }}
       />
-      <p className="gq-note">{pro ? w.notes.pro : w.notes.taught}</p>
+      <p className="gq-note">{w.notes[plan]}</p>
     </>
   );
 }
 
-function Walk({ steps, scene }: { steps: Step[]; scene: SceneWords }) {
+function Walk({ plan, steps, scene }: { plan: Plan; steps: Step[]; scene: SceneWords }) {
   const still = useStill();
   const box = useRef<HTMLOListElement>(null);
-  /** The card he is in, whether he is looking out, and how often each scene has been played. */
+  /** The step on now, and how often each picture has been played. */
   const [here, setHere] = useState(-1);
-  const [out, setOut] = useState(false);
   const [plays, setPlays] = useState<number[]>(() => steps.map(() => 0));
-  /** He walks on by himself until someone calls him. */
+  /** It goes on by itself until someone chooses a step. */
   const [alone, setAlone] = useState(true);
-  const moving = useRef<number>(undefined);
   const now = useRef(-1);
 
   const go = useCallback((to: number) => {
     if (now.current === to) return;
-    const first = now.current === -1;
     now.current = to;
-    window.clearTimeout(moving.current);
-    setOut(false);
-    moving.current = window.setTimeout(
-      () => {
-        setHere(to);
-        setOut(true);
-        setPlays((was) => was.map((n, i) => (i === to ? n + 1 : n)));
-      },
-      first ? 0 : DUCK
-    );
+    setHere(to);
+    setPlays((was) => was.map((n, i) => (i === to ? n + 1 : n)));
   }, []);
-  useEffect(() => () => window.clearTimeout(moving.current), []);
 
-  // the first card once the row is on screen; on a phone, whichever card crosses the middle
+  // the first step once the row is on screen; on a phone, whichever step crosses the middle
   useEffect(() => {
     const list = box.current;
     if (!list) return;
@@ -116,12 +91,12 @@ function Walk({ steps, scene }: { steps: Step[]; scene: SceneWords }) {
     return () => watch.disconnect();
   }, [go]);
 
-  // the walk: once through, then he stays with the last step
+  // once through, then it stays with the last step
   useEffect(() => {
-    if (!alone || still || here < 0 || here >= steps.length - 1 || !out) return;
-    const t = window.setTimeout(() => go(here + 1), STAGE[steps[here]!.scene].lasts * 1000);
+    if (!alone || still || here < 0 || here >= steps.length - 1) return;
+    const t = window.setTimeout(() => go(here + 1), TURN_MS);
     return () => window.clearTimeout(t);
-  }, [alone, still, here, out, steps, go]);
+  }, [alone, still, here, steps, go]);
 
   const call = (i: number) => {
     setAlone(false);
@@ -138,54 +113,41 @@ function Walk({ steps, scene }: { steps: Step[]; scene: SceneWords }) {
       style={{ "--n": steps.length } as CSSProperties}
       data-still={still || undefined}
     >
-      {steps.map((s, i) => {
-        const stage = STAGE[s.scene];
-        return (
-          <li
-            key={s.title}
-            className="gw-card"
-            data-here={i === here || undefined}
-            data-on={plays[i]! > 0 || undefined}
-            onPointerEnter={(e) => {
-              leave();
-              if (e.pointerType === "mouse") resting.current = window.setTimeout(call, 140, i);
-            }}
-            onPointerLeave={leave}
-          >
-            <div
-              className="gw-pic"
-              style={{ "--x": `${stage.left}%`, "--foot": `${stage.foot}%` } as CSSProperties}
-              aria-hidden="true"
-            >
-              <img
-                src={`/site/guarantee/${s.scene}.webp`}
-                alt=""
-                loading="lazy"
-                width={720}
-                height={540}
-              />
-              {i === here && (
-                <span className="gw-fox" data-out={out || undefined}>
-                  <Karman feeling={stage.feeling} size={120} wait={0.55} />
-                </span>
-              )}
-              <Scene key={plays[i]} name={s.scene} words={scene} />
-            </div>
-            <div className="gw-say">
-              <h3>
-                <button
-                  type="button"
-                  aria-current={i === here ? "step" : undefined}
-                  onClick={() => call(i)}
-                >
-                  {s.title}
-                </button>
-              </h3>
-              <p>{s.text}</p>
-            </div>
-          </li>
-        );
-      })}
+      {steps.map((s, i) => (
+        <li
+          key={s.title}
+          className="gw-card"
+          data-here={i === here || undefined}
+          data-on={plays[i]! > 0 || undefined}
+          onPointerEnter={(e) => {
+            leave();
+            if (e.pointerType === "mouse") resting.current = window.setTimeout(call, 140, i);
+          }}
+          onPointerLeave={leave}
+        >
+          <div className="gw-pic" aria-hidden="true">
+            <Scene
+              key={plays[i]}
+              name={s.scene}
+              words={scene}
+              pro={plan === "pro"}
+              counted={plan === "group"}
+            />
+          </div>
+          <div className="gw-say">
+            <h3>
+              <button
+                type="button"
+                aria-current={i === here ? "step" : undefined}
+                onClick={() => call(i)}
+              >
+                {s.title}
+              </button>
+            </h3>
+            <p>{s.text}</p>
+          </div>
+        </li>
+      ))}
     </ol>
   );
 }
