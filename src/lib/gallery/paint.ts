@@ -4,7 +4,7 @@
  * are added live: the hall's picture in the polished floor, the shadow of what moves, and the lines the pens draw.
  */
 
-import { UNDER } from "./plan";
+import { SLAB } from "./plan";
 
 /** Light is kept as the square root of itself over this (LIGHT in scripts/dev/museum/pack.py). */
 const LIGHT = { day: 3, dusk: 1.5 };
@@ -13,6 +13,7 @@ const LIGHT = { day: 3, dusk: 1.5 };
 export const VERT = /* glsl */ `
 attribute vec2 light;
 uniform vec3 uMid, uHalf;
+uniform float uRound;
 varying vec2 vLight;
 varying vec3 vAt, vWorld;
 #ifdef MOVES
@@ -20,10 +21,6 @@ attribute vec2 part;
 uniform highp sampler2D uPoses;
 uniform float uFrame;
 varying float vGrown;
-#ifdef GRAIN
-varying vec3 vOwn;
-varying float vKind;
-#endif
 vec3 turn(vec4 q, vec3 v) { return v + 2.0 * cross(q.xyz, cross(q.xyz, v) + q.w * v); }
 #endif
 void main() {
@@ -35,14 +32,14 @@ void main() {
   /* what is not there yet does not swell up from nothing: it waits for its frame */
   vec4 to = a.w == 0.0 || b.w == 0.0 ? a : mix(a, b, t);
   vec4 q = normalize(mix(texelFetch(uPoses, ivec2(m + 1, f), 0), texelFetch(uPoses, ivec2(m + 1, f + 1), 0), t));
-#ifdef GRAIN
-  vOwn = at;
-  vKind = part.y;
-#endif
   at = turn(q, at * to.w) + to.xyz;
   vGrown = part.y / 255.0 - mix(texelFetch(uPoses, ivec2(m + 2, f), 0).x, texelFetch(uPoses, ivec2(m + 2, f + 1), 0).x, t);
 #endif
   vAt = at;
+#ifdef SLAB
+  /* the round wall unrolled: the page above ends in a straight line */
+  at = vec3(atan(at.x, uRound - at.z) * uRound, at.y, uRound - length(vec2(at.x, uRound - at.z)));
+#endif
   vLight = light;
   vec4 world = modelMatrix * vec4(at, 1.0);
   vWorld = world.xyz;
@@ -77,18 +74,6 @@ vec3 open(vec3 c, float most) { return c * c * most; }
 #ifdef MOVES
 varying float vGrown;
 #endif
-#ifdef GRAIN
-/* what the pieces of the ceiling are made of, close up: wood along its length, plaster, copper */
-uniform sampler2D uGrain;
-varying vec3 vOwn;
-varying float vKind;
-float grain() {
-  vec2 q = vec2(vOwn.x * 0.9, vOwn.y + vOwn.z);
-  if (vKind < 1.5) return texture2D(uGrain, q.yx * vec2(1.7, 0.9)).r * 2.0;
-  if (vKind < 2.5) return texture2D(uGrain, q * 1.3).g * 2.0;
-  return vKind < 3.5 ? texture2D(uGrain, q * 0.9).b * 2.0 : 1.0;
-}
-#endif
 #ifdef HALL
 /* what the exhibit in this bay does to the light on its wall and floor */
 uniform sampler2D uShadeDay, uShadeDusk;
@@ -102,15 +87,11 @@ vec3 shade(vec3 at) {
 #endif
 #ifndef MOVES
 uniform vec3 uEye;
-/* the hole in the ceiling: where its middle is, how wide it is (0: closed), and which way the wall is */
-uniform vec4 uHole;
-/* seen from above, the roof stands where the ceiling was */
-uniform float uAbove;
-bool torn(float off) {
-  vec2 q = vWorld.xz - uHole.xy;
-  float a = atan(q.y, q.x);
-  return length(q) < uHole.z + off + 0.07 * sin(a * 7.0) + 0.05 * sin(a * 13.0 + 1.0);
-}
+/* the open ceiling round a visitor who falls in: the way they look, and how far ahead its edge is (0: closed) */
+uniform vec3 uHole;
+#ifdef SLAB
+uniform vec2 uStrip;
+#endif
 /* the lamp over the exhibit, and what moves in front of it */
 uniform highp sampler2D uCast;
 uniform mat4 uCastFrom;
@@ -141,19 +122,16 @@ float unshaded(vec3 p) {
 #ifdef FLOOR
 uniform sampler2D uMirror;
 uniform vec2 uSize;
-/* the shadow the rubble lays on the floor */
-uniform sampler2D uUnder;
-uniform float uSettled;
 #endif
 
 void main() {
 #ifdef MOVES
   if (vGrown > 0.0) discard;
 #endif
-#ifdef HALL
-  if (uHole.z > 0.0 && vAt.y > ${UNDER} && (uAbove > 0.5 || torn(0.0))) discard;
-  /* and the top of the wall, which is higher than the gutter, stays under the roof's slope */
-  if (uHole.z > 0.0 && uAbove > 0.5 && vAt.y > 3.6 + 0.27 * max(0.0, 16.3 - length(vWorld.xz))) discard;
+#ifdef SLAB
+  if (vAt.y < uStrip.x || vAt.y > uStrip.y) discard;
+#elif !defined(MOVES)
+  if (vWorld.y > ${SLAB.under} && dot(vWorld.xz - uEye.xz, uHole.xy) < uHole.z) discard;
 #endif
 #ifdef FLOOR
   /* the floor is not in its own picture */
@@ -162,27 +140,13 @@ void main() {
   vec3 c = vec3(0.0);
   if (uDay > 0.004) c += uDay * open(texture2D(uLitDay, vLight).rgb, ${LIGHT.day.toFixed(1)});
   if (uDay < 0.996) c += (1.0 - uDay) * open(texture2D(uLitDusk, vLight).rgb, ${LIGHT.dusk.toFixed(1)});
-#ifdef GRAIN
-  c *= grain();
-#endif
 #ifdef HALL
   c *= shade(vAt);
 #endif
 #ifndef MOVES
   c *= unshaded(vAt);
 #endif
-#ifdef ROOF
-  if (uHole.z > 0.0 && vAt.y > 2.0 && torn(-0.12)) discard;
-  /* its walls stand in the clouds */
-  c = mix(c, mix(vec3(0.06, 0.08, 0.16), vec3(0.95, 1.0, 1.1), uDay), smoothstep(1.0, -9.0, vAt.y));
-#endif
 #ifdef FLOOR
-  if (uSettled > 0.0) {
-    vec2 q = vWorld.xz - uHole.xy;
-    float a = uHole.w;
-    q = vec2(cos(a) * q.x + sin(a) * q.y, cos(a) * q.y - sin(a) * q.x) / 6.4 + 0.5;
-    if (all(greaterThan(q, vec2(0.0))) && all(lessThan(q, vec2(1.0)))) c *= 1.0 - uSettled * texture2D(uUnder, q).r;
-  }
   /* waxed wood: the hall stands in it, softly, and more so toward the far end */
   vec3 eye = uEye - vWorld;
   float far = length(eye), facing = eye.y / far;

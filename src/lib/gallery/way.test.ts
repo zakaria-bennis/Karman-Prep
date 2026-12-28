@@ -133,7 +133,7 @@ describe("the way into the museum and back", () => {
     expect(press(ks)).toBe(true);
     await vi.advanceTimersByTimeAsync(10);
     expect(ks.dataset.way).toBe("fall");
-    expect(fall.mock.calls).toEqual([[4, { x: 0, y: 0 }]]);
+    expect(fall.mock.calls).toEqual([[4]]);
     expect(sessionStorage.getItem("karman-way-hall")).toBe("data:hall");
     /* kept by the browser for the way back: as it was before the press */
     dispatchEvent(new Event("pagehide"));
@@ -156,10 +156,10 @@ describe("the way into the museum and back", () => {
     press(ks);
     await vi.advanceTimersByTimeAsync(10);
     ks = page("/research");
-    const frame = pageAbove(ks, true).box.querySelector("iframe")!;
+    const frame = pageAbove(ks, true).querySelector("iframe")!;
     expect(frame.srcdoc).toContain("The research");
     expect(frame.srcdoc).not.toContain("<script");
     expect(frame.getAttribute("sandbox")).toBe("allow-same-origin");
-    expect(pageAbove(ks, false).box.querySelector("iframe")).toBeNull();
+    expect(pageAbove(ks, false).querySelector("iframe")).toBeNull();
   });
 });

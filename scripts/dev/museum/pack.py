@@ -1,6 +1,6 @@
 """Makes what the page loads (public/gallery/) from what bake.py worked out.
 
-    MUSEUM_BAKED=<folder> uv run --with numpy --with pillow --with opencv-python-headless python pack.py [hall plunge 1 2 ...]
+    MUSEUM_BAKED=<folder> uv run --with numpy --with pillow --with opencv-python-headless python pack.py [hall 1 2 ...]
 
 A mesh or a track is one deflated file: the length of its header, the header (JSON), then its numbers. Light is kept as
 the square root of itself over LIGHT, so that eight bits are enough in the dark too.
@@ -117,28 +117,6 @@ def track(k, key):
     keep(key + "-track", head, step.tobytes())
 
 
-def grain():
-    """What is too fine for the light of the falling pieces: the grain of wood, plaster and copper, one in each color of a
-    picture that repeats. Half is no change."""
-    scans, n, out = os.environ["MUSEUM_SCANS"], 512, []
-
-    def even(a, far, much):
-        """Without its large patches, so that it can repeat unseen, and always as strong."""
-        k = np.fft.fftfreq(n)
-        soft = np.exp(-2 * (np.pi * far) ** 2 * (k[:, None] ** 2 + k[None] ** 2))
-        a = a - np.fft.ifft2(np.fft.fft2(a) * soft).real
-        return np.clip(0.5 + a / a.std() * much, 0, 1)
-
-    d = os.path.join(scans, "oak_veneer_01", "textures")
-    im = cv2.imread(os.path.join(d, next(f for f in sorted(os.listdir(d)) if "_diff_" in f)), 0)
-    out.append(even(cv2.resize(im, (n, n), interpolation=cv2.INTER_AREA).astype(np.float64), 30, 0.13))
-    k = np.hypot(np.fft.fftfreq(n)[:, None], np.fft.fftfreq(n)[None]) * n + 1
-    for steep, much in ((0.75, 0.10), (1.25, 0.12)):
-        out.append(even(np.fft.ifft2(np.fft.fft2(rng.normal(0, 1, (n, n))) / k**steep).real, 45, much))
-    Image.fromarray(np.round(np.stack(out, -1) * 255).astype(np.uint8)).save(os.path.join(TO, "rubble-grain.webp"), quality=78, method=6)
-    print("rubble-grain.webp", os.path.getsize(os.path.join(TO, "rubble-grain.webp")) // 1024, "KB")
-
-
 if __name__ == "__main__":
     os.makedirs(TO, exist_ok=True)
     want = sys.argv[1:] or ["hall", *map(str, range(1, 9))]
@@ -149,18 +127,6 @@ if __name__ == "__main__":
         light("far", "far", {"": 512})
         for n in ("wall", "ceiling", "floor", "far"):
             mesh(n, n)
-    if "plunge" in want:
-        # the way in through the roof (plunge.py)
-        light("roof", "roof", {"": 2048, "-s": 1024})
-        light("rim", "rim", {"": 512, "-s": 512})
-        light("rubble", "rubble", {"": 1024, "-s": 512})
-        for n in ("roof", "rim", "rubble"):
-            mesh(n, n)
-        for n in ("fall", "burst"):
-            track(n, n)
-        grain()
-        under = np.load(os.path.join(SRC, "plunge-under.npy"))
-        Image.fromarray(np.round(np.clip(under, 0, 1) * 255).astype(np.uint8)).convert("RGB").save(os.path.join(TO, "rubble-under.webp"), quality=80, method=6)
     for k, key in enumerate(KEYS, 1):
         if str(k) in want:
             light(f"still{k}", key + "-still", {"": 2048, "-s": 1024}, quality=82)

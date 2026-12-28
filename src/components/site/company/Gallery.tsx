@@ -25,7 +25,7 @@ import {
 import { ROUNDS } from "@/lib/gallery/collection";
 import { INTRO_SEEN } from "@/components/site/home/intro/boot";
 import { Walk } from "@/lib/gallery/walk";
-import { goBackUp, pageAbove, type Above } from "@/lib/gallery/way";
+import { goBackUp, pageAbove } from "@/lib/gallery/way";
 import { motionPaused } from "../live/motion";
 
 interface Words {
@@ -223,11 +223,10 @@ export default function Gallery({ words, names }: { words: Words; names: string[
     };
     /* the visitor has just landed: a picture of the hall is up until this one is the same (lib/gallery/way.ts) */
     const landed = ks.dataset.way === "in";
-    let above: Above | null = null;
+    let above: HTMLElement | null = null;
     let later = 0;
     const walk = new Walk(c, {
       whole: landed,
-      landed,
       room: () => room.current,
       night: () => ks.dataset.mode === "dark",
       scrolled: () => scrolled(el),
@@ -239,7 +238,6 @@ export default function Gallery({ words, names }: { words: Words; names: string[
           if (ks.dataset.way === "rise") return new Promise(() => {});
           above ??= pageAbove(ks, cameFromHere());
           ks.dataset.way = "rise";
-          await above.ready();
           await walk.rise();
         };
         later = window.setTimeout(() => {
@@ -247,10 +245,11 @@ export default function Gallery({ words, names }: { words: Words; names: string[
           ks.style.removeProperty("--way-still");
           /* the page above, ready before it is asked for */
           above ??= pageAbove(ks, cameFromHere());
-          void walk.burst();
         }, 1200);
       },
-      onPage: (page) => above?.show(page),
+      onLid: (edge) => {
+        if (above) above.style.translate = `0 ${((edge - 1) * above.clientHeight).toFixed(1)}px`;
+      },
       onWalk: speak,
     });
     speak(scrolled(el));
@@ -337,7 +336,7 @@ export default function Gallery({ words, names }: { words: Words; names: string[
     const onHide = () => {
       if (ks.dataset.way !== "rise") return;
       delete ks.dataset.way;
-      above?.box.remove();
+      above?.remove();
       above = null;
       walk.settle();
     };
@@ -370,7 +369,7 @@ export default function Gallery({ words, names }: { words: Words; names: string[
       document.removeEventListener("click", onLink);
       removeEventListener("pagehide", onHide);
       clearTimeout(later);
-      above?.box.remove();
+      above?.remove();
       removeEventListener("hashchange", onHash);
       removeEventListener("scroll", rest);
       removeEventListener("wheel", onWheel);
