@@ -13,6 +13,7 @@
  */
 import "server-only";
 import { endsOnPaymentLine } from "@/lib/checkout/package-rules";
+import { plainName } from "@/lib/marketing/lead-rules";
 import { createAdminClient } from "@/lib/supabase/server";
 import type { Reservation } from "./service";
 
@@ -33,10 +34,14 @@ async function childNamed(parentClerkId: string, firstName: string): Promise<str
     .eq("parent_user_id", (me as { id: string }).id);
   if (error) throw new Error("The connected students could not be read");
   type U = { clerk_id: string; first_name: string | null };
-  const want = firstName.trim().toLowerCase();
+  const same = (n: string | null) =>
+    plainName(n ?? "")
+      .trim()
+      .toLowerCase();
+  const want = same(firstName);
   const matches = ((data ?? []) as { student: U | U[] | null }[])
     .map((l) => (Array.isArray(l.student) ? l.student[0] : l.student))
-    .filter((s): s is U => !!s && s.first_name?.trim().toLowerCase() === want);
+    .filter((s): s is U => !!s && same(s.first_name) === want);
   return matches.length === 1 ? matches[0].clerk_id : null;
 }
 

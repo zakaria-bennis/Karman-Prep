@@ -202,6 +202,7 @@
 }
 .ks .kpw-tile {
   display: grid;
+  align-content: start;
   gap: 6px;
   min-width: 0;
   padding: 12px 12px 10px;
@@ -251,10 +252,10 @@
   font-size: 13px;
   font-weight: 600;
 }
+/* a skill's name is read whole: it takes a second line where the tile is narrow */
 .ks .kpw-t3 > span:first-child {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  min-width: 0;
+  line-height: 1.25;
 }
 .ks .kpw-group {
   font-size: 13px;

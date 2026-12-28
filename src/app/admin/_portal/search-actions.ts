@@ -4,6 +4,7 @@
 // email. Admin only, checked on the server; the query is validated with Zod.
 import { z } from "zod";
 import { AdminRequiredError, requireAdmin } from "@/lib/auth/admin-guard";
+import { plainName } from "@/lib/marketing/lead-rules";
 import { adb, fullName, rows } from "@/lib/admin/portal/db";
 
 export interface Found {
@@ -18,7 +19,10 @@ const input = z.object({ q: z.string().trim().min(1).max(80) });
 
 /** Commas and parentheses would break PostgREST's or() filter; percent and underscore are wildcards. */
 function cleanQuery(q: string): string {
-  return q.replace(/[,()%_*\\]/g, " ").trim();
+  // an apostrophe finds a name however it was once saved: O'Neil or O’Neil ("_" is any one character)
+  return plainName(q.replace(/[,()%_*\\]/g, " "))
+    .replace(/'/g, "_")
+    .trim();
 }
 
 export async function findEverything(

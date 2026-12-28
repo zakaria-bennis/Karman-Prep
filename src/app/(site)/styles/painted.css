@@ -1722,6 +1722,9 @@ html.claim-go .ks .claim .fine {
 .ks .chat-a {
   position: relative;
   max-width: 76%;
+  /* a long link or word breaks inside its bubble */
+  min-width: 0;
+  overflow-wrap: anywhere;
   padding: 11px 18px 12px;
   border-radius: 22px;
   font-size: clamp(17px, 1.45vw, 20px);

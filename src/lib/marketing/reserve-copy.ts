@@ -158,6 +158,7 @@ export const RESERVE = {
   errors: {
     email: "Enter an email address, like name@example.com.",
     name: "Enter a name, using letters only.",
+    noName: "The name is missing. Please add it.",
     phone: "Enter all 10 digits.",
     closed: "Registration for that date just closed. Choose another SAT date.",
     role: "This account is a student's, so it can't reserve as a parent. Choose \"I'm the student\", or sign in with your own account.",

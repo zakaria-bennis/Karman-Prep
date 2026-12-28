@@ -39,6 +39,10 @@ const STORAGE: [string, string][] = [
     "karman-apply",
     "Your answers while you fill in an application to teach, so a refresh doesn't lose them. Gone when you send it or close the tab.",
   ],
+  [
+    "karman-call",
+    "What you type and the time you pick while you book a free call, so a refresh doesn't lose them. Gone when you send it or close the tab.",
+  ],
   ["karman-motion", "Whether you paused the film on the home page."],
   [
     "karman-theme and the calculator and quiz settings",
@@ -62,7 +66,7 @@ function Table({ rows }: { rows: [string, string][] }) {
 }
 
 /** The day these words last changed. Change it with them. */
-const UPDATED = "December 24, 2026";
+const UPDATED = "December 28, 2026";
 
 /** The parts of the page, for the contents card (each is a section's heading below). */
 const CONTENTS: LegalPart[] = [

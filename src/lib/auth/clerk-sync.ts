@@ -7,6 +7,7 @@ import { alertUntilSent } from "@/lib/billing/alerts";
 import { stripe } from "@/lib/integrations/stripe/client";
 import { SUBSCRIPTION_PLAN_IDS } from "@/lib/plans/catalog";
 import { createAdminClient } from "@/lib/supabase/server";
+import { plainName } from "@/lib/marketing/lead-rules";
 import { appUrl } from "@/lib/reserve/notify";
 import { verifiedPrimaryEmail } from "./account-email";
 
@@ -23,8 +24,8 @@ export async function syncClerkUser(clerkId: string): Promise<void> {
     .from("users")
     .update({
       ...(email ? { email } : {}),
-      ...(clerk.firstName ? { first_name: clerk.firstName } : {}),
-      ...(clerk.lastName ? { last_name: clerk.lastName } : {}),
+      ...(clerk.firstName ? { first_name: plainName(clerk.firstName) } : {}),
+      ...(clerk.lastName ? { last_name: plainName(clerk.lastName) } : {}),
     })
     .eq("clerk_id", clerkId)
     // someone whose record was erased stays erased, even while their sign-in still stands

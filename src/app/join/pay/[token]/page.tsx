@@ -42,6 +42,14 @@ export default async function PayForStudentPage({
     return (
       <JoinFrame title="This link doesn’t work">
         <p className={frame.meta}>Ask your student to send it again from their account.</p>
+        <div className={frame.actions}>
+          <Link className={kit.quiet} href="/dashboard/parent">
+            Open the parent portal
+          </Link>
+          <Link className={kit.quiet} href={ROUTES.home}>
+            {SITE["not found home"]}
+          </Link>
+        </div>
       </JoinFrame>
     );
   const name = student.firstName;
