@@ -1,8 +1,9 @@
 # Georgia: sources
 
 Read on December 25, 2026. The page is `/sat-scores/georgia`: its words are in `georgia.ts`, the index in
-`georgia-index.ts` (`src/lib/marketing/search/states/`). Held since December 27, 2026: the founder
-likes the idea, and wants its scene drawn again and a page unlike the other states'.
+`georgia-index.ts` (`src/lib/marketing/search/states/`). Held since December 27, 2026. That day
+the founder decided its next form: an article that reads like a blog post, with a calm orchard behind it that has no
+function, and the universities' logos where they fit. No sliders and no calculator.
 
 ## The idea
 
@@ -73,7 +74,9 @@ The page must not sell the 1200 as a big scholarship.
 - Georgia College, [admitted for fall 2026](https://www.gcsu.edu/admissions/satact-test-information): 1110 (25th), 1270 (75th).
   Its 1196 is an average, not the middle. It keeps the best sections.
 - Georgia Tech, [enrolled in fall 2025](https://irp.gatech.edu/sites/default/files/CDS/CDS_2025-2026_FINAL_R4_03JUN2026.pdf):
-  1370 to 1530.
+  1370 to 1530, and 700 to 790 in Math. Average high school GPA 4.17 (section C12). Read again December 27, 2026.
+- UGA's admitted students for fall 2026 (the page above, read again December 27, 2026): core GPA 4.13 to 4.40, and 9 to
+  14 AP, IB or dual enrollment courses, both the middle half. Georgia College's: GPA 3.50 to 3.93.
 - Kennesaw State's 2025-26 data set was only read through a summary, so its range is not on the page.
 
 ## Still to find
