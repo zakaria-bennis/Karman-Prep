@@ -16,7 +16,7 @@ import {
   type ExamActionResult,
 } from "@/app/learn/exam-actions";
 import type { SittingView, StartInfo } from "@/lib/exams/service";
-import { examPath } from "@/lib/exams/placement";
+import { ledBackPath } from "@/lib/exams/placement";
 import { ExamBreak } from "./ExamBreak";
 import { ExamEnding } from "./ExamEnding";
 import type { ExamStudent } from "./ExamNext";
@@ -33,17 +33,26 @@ const BACK = { href: "/learn/tests", label: "Exams" };
  *  the exam and the clock of that moment, so one opened before is read again before it is used. */
 const opened = new Set<string>();
 
+/** How long a student led back to a running exam is told why, beside its question. */
+const LED_BACK_MS = 8000;
+/** The module or the break an exam is in. */
+const placeOf = (view: SittingView | null) =>
+  view?.stage === "module" ? view.module.key : view?.stage;
+
 export function ExamFlow({
   form,
   start,
   initial,
   student,
+  ledBack = null,
 }: {
   form: number;
   start: StartInfo | null;
   initial: SittingView | null;
   /** What the ending needs to know beside the exam: the goal, the weeks left, the plan. */
   student: ExamStudent;
+  /** They asked for another exam while this one runs: why they are here. */
+  ledBack?: string | null;
 }) {
   const page = initial ? `${initial.sittingId}:${initial.serverNow}` : `start:${form}`;
   // an old module or break: nothing of it is shown until the exam has been read again
@@ -53,6 +62,11 @@ export function ExamFlow({
   // a save the checks refuse is logged once, not on every tick
   const toldRefused = useRef(false);
   const [error, setError] = useState<string | null>(null);
+  // another exam is running, and the student is on the way back to it: said calmly, nothing went wrong
+  const [leading, setLeading] = useState<string | null>(null);
+  // said where they land, once: not when Back shows this page again, nor on a reload (`back` leaves the address)
+  const [told, setTold] = useState(() => (opened.has(page) ? null : ledBack));
+  const why = placeOf(view) === placeOf(initial) ? told : null;
   // The last module is submitted: its screen is pulled into a point that bursts open into the
   // result (founder, 2026-11-28: the "jump to hyperspace" the Daily 10 ends on, not the shards). Until it lands, the module stays on screen and the result waits here.
   const [leaving, setLeaving] = useState<{ card: HTMLElement; view: SittingView } | null>(null);
@@ -64,20 +78,23 @@ export function ExamFlow({
     async (work: () => Promise<ExamActionResult<SittingView | null>>) => {
       setBusy(true);
       setError(null);
+      let going = false;
       try {
         const res = await work();
         if (res.ok) {
           if (res.value) setView(res.value);
           setOld(false);
-        } else {
-          setError(res.error);
+        } else if (res.kind === "running" && res.form) {
           // another exam is running: the student goes back to it, and never has two clocks
-          if (res.kind === "running" && res.form) router.replace(examPath(res.form));
-        }
+          going = true;
+          setLeading(res.error);
+          router.replace(ledBackPath(res.form));
+        } else setError(res.error);
       } catch {
         setError("The connection dropped. Your saved answers are safe. Try again.");
       } finally {
-        setBusy(false);
+        // on the way to the other exam Start stays busy: a second press has nothing to start
+        if (!going) setBusy(false);
       }
     },
     [router]
@@ -105,8 +122,15 @@ export function ExamFlow({
   useEffect(() => {
     if (opened.has(page) && initial?.stage !== "done") refresh();
     opened.add(page);
+    if (ledBack) window.history.replaceState(null, "", window.location.pathname);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  const beside = !!why && !old && view?.stage === "module";
+  useEffect(() => {
+    if (!beside) return;
+    const timer = setTimeout(() => setTold(null), LED_BACK_MS);
+    return () => clearTimeout(timer);
+  }, [beside]);
 
   const intro = shards ? (
     <Intro
@@ -143,6 +167,7 @@ export function ExamFlow({
           sittingId={view.sittingId}
           module={view.module}
           serverNow={view.serverNow}
+          notice={why}
           onSave={async (answers) => {
             const res = await actionExamSave({
               sittingId: view.sittingId,
@@ -193,6 +218,7 @@ export function ExamFlow({
         <ExamBreak
           endsAt={view.endsAt}
           serverNow={view.serverNow}
+          notice={why}
           busy={busy}
           onResume={() => void take(() => actionExamEndBreak({ sittingId: view.sittingId }))}
           onOver={refresh}
@@ -214,6 +240,7 @@ export function ExamFlow({
           info={start}
           busy={busy}
           error={error}
+          leading={leading}
           onStart={() => void take(() => actionExamStart({ form, timeZone: browserZone() }))}
         />
       )}

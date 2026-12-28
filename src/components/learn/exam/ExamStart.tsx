@@ -37,11 +37,14 @@ export function ExamStart({
   onStart,
   busy,
   error,
+  leading,
 }: {
   info: StartInfo;
   onStart(): void;
   busy: boolean;
   error: string | null;
+  /** Another exam is running: said on the way back to it. */
+  leading?: string | null;
 }) {
   const [ready, setReady] = useState(false);
   const sheet = useRef<HTMLDialogElement>(null);
@@ -65,6 +68,11 @@ export function ExamStart({
           </p>
         </div>
         {error && <p className={s.error}>{error}</p>}
+        {leading && (
+          <p className={s.lead} role="status">
+            {leading}
+          </p>
+        )}
         <div className={s.actions}>
           <button type="button" className={s.quiet} onClick={() => setReady(false)} disabled={busy}>
             Back

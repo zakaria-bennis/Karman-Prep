@@ -621,9 +621,9 @@ export function QuizShell(props: QuizShellProps) {
                         onDone={() => props.onLevelUpDone?.()}
                       />
                     )}
-                    {s.highlighterOn && toolTip && (
+                    {((s.highlighterOn && toolTip) || props.notice) && (
                       <p role="status" className={styles.saveNotice} data-tone="hint">
-                        {toolTip}
+                        {(s.highlighterOn && toolTip) || props.notice}
                       </p>
                     )}
                     {saveNotice && (
