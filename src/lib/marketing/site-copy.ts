@@ -61,7 +61,6 @@ import {
 } from "./offer";
 import { BOOKING } from "@/lib/bookings/rules";
 import { comesBack } from "@/lib/play/reviews";
-import { sectionMinutes } from "@/lib/student/time-trial";
 import { withLiveWords } from "@/lib/live-words/request";
 import { numberWord as w, NumberWord as W } from "./number-words";
 import { copyWithFills, parseCopy, type CopySection, type ParsedCopy } from "./site-copy-format";
@@ -121,10 +120,10 @@ feature title: Every mistake, one by one
 feature text: In private tutoring, your student's tutor opens the test they just took and works through each question they missed until the method makes sense.
 
 ## 6 How we teach
-headline: Seven ways we raise your score
-ways: Skill practice = Practice one skill at a time, for all ${QB.skills} skills on the SAT. A streak of right answers moves a skill up a level. | Explanations = Graphics, step-by-step Desmos walkthroughs, a new question to try it again, and an AI tutor that answers whatever is still unclear. | The Daily 10 = Ten questions a day, from the skills you miss most. | The Challenge = Two hard questions a day. Small steps are proven to get people to put in more time. | Time trials = Reading and Writing in ${sectionMinutes("reading", 1)} minutes, then ${sectionMinutes("reading", 2)}, then ${sectionMinutes("reading", 3)}, for as long as your accuracy holds. | Full-length practice tests = Timed like the real exam and scored like it as well, minus the Saturday morning panic. | Live teaching = Classes of ${w(CLASS)} and private one-on-one, with a tutor who understands your weaknesses before saying hello.
+headline: Ten ways we raise your score
+ways: Skill practice = Practice one skill at a time, for all ${QB.skills} skills on the SAT. A streak of right answers moves a skill up a level. | Video lessons = About seven minutes on each of the ${QB.skills} skills, showing you the fastest way to solve it. | Explanations = Why the right answer is right and each wrong one is wrong, with graphics and step-by-step Desmos walkthroughs. | The Daily 10 = Ten questions a day, from the skills you miss most. | The Challenge = Two hard questions a day. Small steps are proven to get people to put in more time. | Time trials = The same section in less and less time, for as long as your accuracy holds. | Full-length practice tests = Timed like the real exam and scored like it as well, minus the Saturday morning panic. | Live teaching = Classes of ${w(CLASS)} and private one-on-one, with a tutor who understands your weaknesses before saying hello. | Help after hours = Stuck at 11 at night? Message your tutor, and our AI answers right away. Your tutor reads it in the morning. | The parent portal = Your parents see what you finished today and where your score is heading, so you stay on track and nobody has to nag.
 research link: See the research behind it
-art words: Today | ${BACK.join(" | ")} | 3 in a row | Got it right | Got it wrong | Common slip | min | Score | Reading and Writing | Math | Your turn
+art words: Today | ${BACK.join(" | ")} | 3 in a row | Got it right | Got it wrong | Common slip | Same questions | Less time | Score | Reading and Writing | Math | Your turn | 11:42 PM | Why is it C? | AI | You | Your parents
 
 ## 8 Guarantee
 headline: The score goes up, or we pay you back

@@ -137,7 +137,7 @@ export default async function HomePage() {
         <Lanterns schools={SCHOOLS} />
       </section>
 
-      {/* 3. The seven ways */}
+      {/* 3. The ten ways */}
       <section className="sect how" id="how" aria-labelledby="how-h">
         <div className="mist" aria-hidden="true" />
         <div className="inner">
