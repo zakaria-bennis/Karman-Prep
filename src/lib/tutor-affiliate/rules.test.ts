@@ -7,6 +7,7 @@ import {
   mayBuyTutorPlan,
   normalizeAffiliateCode,
   seatSummary,
+  tutorGraceEndsAt,
 } from "./rules";
 
 const NOW = new Date("2026-11-08T12:00:00.000Z");
@@ -20,13 +21,26 @@ describe("affiliate access", () => {
     expect(affiliateAccess(sub(status), NOW)).toBe("active");
   });
 
-  it("keeps access while a failed payment is inside the paid period", () => {
-    expect(affiliateAccess(sub("past_due", "2026-11-20T00:00:00.000Z"), NOW)).toBe("active");
+  // due November 8 at noon: Stripe has moved the period on to December 8
+  const UNPAID = sub("past_due", "2026-12-08T12:00:00.000Z");
+  it("keeps access for three days after a failed payment, and no longer", () => {
+    expect(affiliateAccess(UNPAID, new Date("2026-11-11T11:59:00.000Z"))).toBe("active");
+    expect(affiliateAccess(UNPAID, new Date("2026-11-11T12:00:00.000Z"))).toBe("lapsed");
+    expect(affiliateAccess(sub("past_due"), NOW)).toBe("lapsed");
+    expect(affiliateAccess(sub("past_due", "not a date"), NOW)).toBe("lapsed");
+    // paid: on again
+    expect(affiliateAccess({ ...UNPAID, status: "active" }, new Date("2026-11-20"))).toBe("active");
   });
 
-  it("lapses a failed payment once the paid period is over", () => {
-    expect(affiliateAccess(sub("past_due", "2026-11-01T00:00:00.000Z"), NOW)).toBe("lapsed");
-    expect(affiliateAccess(sub("past_due"), NOW)).toBe("lapsed");
+  it.each([
+    ["2027-01-15", "2026-12-18"],
+    ["2027-03-31", "2027-03-03"],
+    // begun January 31, or January 28: the later one, so nobody gets less than three days
+    ["2027-02-28", "2027-02-03"],
+    ["2027-03-30", "2027-03-03"],
+    ["2028-02-29", "2028-02-03"],
+  ])("a month that ends %s and was not paid for stops on %s", (end, stops) => {
+    expect(tutorGraceEndsAt(`${end}T12:00:00.000Z`)).toBe(`${stops}T12:00:00.000Z`);
   });
 
   it.each(["canceled", "unpaid", "incomplete", "incomplete_expired", "paused"])(

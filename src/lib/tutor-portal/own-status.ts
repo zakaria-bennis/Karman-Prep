@@ -6,7 +6,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
-import type { TutorCaller } from "./access";
+import { mayTeach, type TutorCaller } from "./access";
 import { codeStatusInput, coveredSkills, homeworkFor } from "./code-status";
 import { claimOwnStatus, keepOwnStatus, ownSessionById, ownTranscript } from "./own-sessions";
 import { writeStatus } from "./status-ai";
@@ -32,7 +32,9 @@ export async function writeOwnStatus(
     .eq("id", session.studentId)
     .maybeSingle();
   const clerkId = (data as { clerk_id: string | null } | null)?.clerk_id;
-  if (!clerkId || !(await claimOwnStatus(sessionId))) return null;
+  // written only while the student is on the tutor's code and the plan is on
+  if (!clerkId || !(await mayTeach(tutor, clerkId))) return null;
+  if (!(await claimOwnStatus(sessionId))) return null;
   let text: string | null = null;
   try {
     const view = await loadStudentView(tutor, clerkId);

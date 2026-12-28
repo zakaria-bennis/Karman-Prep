@@ -202,6 +202,28 @@ describe("a tutor who has left", () => {
     }
   });
 
+  it("keeps none of their students' chats, and the students keep theirs", async () => {
+    t.tables.direct_messages = [
+      dm(1, "maya", "tutor"),
+      dm(2, "omar", "own", { cohort_id: null }),
+      dm(3, "maya", "ana"),
+    ];
+    for (const [gone, student] of [
+      ["tutor", "maya"],
+      ["own", "omar"],
+    ]) {
+      expect(await listOf(gone)).toEqual([]);
+      expect(await chatOf(gone, student)).toEqual([]);
+      expect(await chatOf(student, gone)).toHaveLength(1);
+    }
+    // the student was moved to another tutor first
+    t.tables.tutor_assignments[0].ended_at = "2026-12-20";
+    expect(await chatOf("own", "omar")).toEqual([]);
+    // a classmate's chat stays after the class ends
+    for (const m of t.tables.cohort_members) m.left_at = "2026-12-27";
+    expect(await chatOf("ana", "maya")).toHaveLength(1);
+  });
+
   it("is no longer shown to their student as their tutor", async () => {
     t.as = "c_omar";
     expect(await (await me()).json()).toMatchObject({ tutor: null });

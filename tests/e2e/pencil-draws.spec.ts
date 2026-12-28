@@ -383,7 +383,14 @@ test("the pencil draws after each thing a student may do in a quiz", async ({ pa
       // a miss holds Next for three seconds while it fills (useMissHold)
       await expect(next).not.toHaveAttribute("aria-disabled", "true", { timeout: 10_000 });
       await next.click({ timeout: 15_000 });
-      await expect(stem(page)).toBeVisible({ timeout: 15_000 });
+      // Which questions a run brings is chance: two typed ones first (startQuiz misses both) and a miss
+      // here are the three that end it, and then there is no next question to draw on.
+      const ended = page.getByRole("list", { name: "0 of 3 right" });
+      await expect(stem(page).or(ended).first()).toBeVisible({ timeout: 15_000 });
+      if (await ended.isVisible()) {
+        info.annotations.push({ type: "note", description: "three misses ended the run" });
+        return;
+      }
       if ((await tool(page, "Pencil").getAttribute("aria-pressed")) !== "true")
         await tool(page, "Pencil").click();
       await draws(page, "the next question");

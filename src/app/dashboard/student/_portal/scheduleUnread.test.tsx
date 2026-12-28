@@ -49,6 +49,13 @@ beforeAll(() => {
   vi.spyOn(console, "error").mockImplementation(() => undefined);
   window.history.replaceState(null, "", "/dashboard/student?page=schedule");
   window.scrollTo = () => {};
+  // jsdom has no matchMedia; the portal asks it which of the Library's pictures this screen shows
+  window.matchMedia = ((query: string) => ({
+    matches: false,
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  })) as never;
   globalThis.ResizeObserver ??= class {
     observe() {}
     unobserve() {}

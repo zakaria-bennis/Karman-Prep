@@ -36,10 +36,11 @@ it("a page that waits for a yes is on no list, and its address is not found", ()
 it.each(BUILT_STATES)("$facts.name: every source is an official page", ({ facts }) => {
   expect(facts.sources.length).toBeGreaterThan(0);
   // the ones that end otherwise are the states' own: Florida's student aid office, West Virginia's Higher
-  // Education Policy Commission, which runs cfwv.com, and Georgia's Student Finance Commission
+  // Education Policy Commission, which runs cfwv.com, and Georgia's Student Finance Commission.
+  // Louisiana's student aid office wrote its TOPS guide; the copy to link to is on a school district's site
   for (const [, url] of facts.sources)
     expect(url).toMatch(
-      /^https:\/\/([^/]+\.)?(gov|edu|floridastudentfinancialaidsg\.org|cfwv\.com|gafutures\.org|gsfc\.org)\//
+      /^https:\/\/(([^/]+\.)?(gov|edu|floridastudentfinancialaidsg\.org|cfwv\.com|gafutures\.org|gsfc\.org)\/|resources\.finalsite\.net\/images\/.+\/TOPSGuide26-27\.pdf$)/
     );
 });
 
