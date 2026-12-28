@@ -49,6 +49,8 @@ export function LessonFilm({
   const back = useRef<{ at: number; asked: number } | null>(null);
   /** When the phone's own player last closed. */
   const out = useRef(0);
+  /** The phone's own player is about to open: the captions it takes along are left on. */
+  const opening = useRef(false);
   const [pressed, setBegun] = useState(false);
   const [ended, setEnded] = useState(false);
   const [on, setOn] = useState(false);
@@ -92,11 +94,14 @@ export function LessonFilm({
     if (!v.webkitEnterFullscreen) return void v.requestFullscreen?.().catch(ignore);
     const enter = () => {
       // Safari takes the captions along only if they are on as it opens
+      opening.current = true;
       if (words && v.textTracks[0]) v.textTracks[0].mode = "showing";
       try {
         v.webkitEnterFullscreen?.();
       } catch {
         // it plays on in the page
+        opening.current = false;
+        if (v.textTracks[0]) v.textTracks[0].mode = "hidden";
       }
     };
     // opened before its first picture, Safari's player leaves the film small, in a corner
@@ -121,6 +126,7 @@ export function LessonFilm({
     };
     const onIn = () => setAway(true);
     const onOut = () => {
+      opening.current = false;
       setAway(false);
       out.current = Date.now();
       setTimeout(() => {
@@ -140,18 +146,27 @@ export function LessonFilm({
     };
   }, []);
 
-  // the captions are read from their file and shown under the picture, except in the phone's own player
+  // the captions are read from their file and shown under the picture, except in the phone's own player.
+  // Safari also turns them on by itself once the film is under way, and they would stand in the picture too
   const captions = watch?.captions;
   useEffect(() => {
-    const track = video.current?.textTracks[0];
-    if (!track) return;
+    const tracks = video.current?.textTracks;
+    const track = tracks?.[0];
+    if (!tracks || !track) return;
     track.mode = away && words ? "showing" : "hidden";
+    const keep = () => {
+      if (!away && !opening.current && track.mode !== "hidden") track.mode = "hidden";
+    };
+    tracks.addEventListener("change", keep);
     const say = () => {
       const cue = track.activeCues?.[0] as VTTCue | undefined;
       setLine(cue ? cue.text.replace(/\s+/g, " ") : "");
     };
     track.addEventListener("cuechange", say);
-    return () => track.removeEventListener("cuechange", say);
+    return () => {
+      tracks.removeEventListener("change", keep);
+      track.removeEventListener("cuechange", say);
+    };
   }, [captions, away, words]);
 
   // a phone turned sideways: the film lies over the page, which has no room for it there. The same element
