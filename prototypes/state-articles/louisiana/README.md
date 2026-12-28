@@ -1,7 +1,7 @@
-# Louisiana as an article, to look at
+# Louisiana's article: its pictures, and how its marsh is drawn
 
-`index.html` is the whole page to scroll (`?mode=dark` for the night). It is not on the site: its links and button do nothing.
-`show/` holds the pictures for the founder. Facts and sources: `docs/search/states/louisiana.md`.
+The page is built (`src/lib/marketing/search/states/louisiana.ts`, `/sat-scores/louisiana`) and held from visitors until the
+founder's yes. `show/` holds pictures of the real page for him. Facts and sources: `docs/search/states/louisiana.md`.
 
 `drawing/marsh-scene.py` draws the marsh. It goes in `dev/` of branch `claude/georgia-orchard-draw`, with `developing.patch` laid
 over that branch's `dev/quiet.py` and `dev/dusk.py`:

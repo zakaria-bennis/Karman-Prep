@@ -59,7 +59,7 @@ each university's logo beside its name. Nothing in it slides, picks or moves.
   score to slide. They stay until each has its article.
 - A page that waits for the founder's yes is named in `HELD_PAGES` (`src/components/site/routes.ts`). On the live site
   it is on no list and its address is not found; in a copy run on a computer it opens, so he can look at it. Held now:
-  Georgia.
+  Louisiana.
 - Research, with every source: `states/` here. The other states' research waits there for its article.
 - New each year: the scholarship scores and amounts, each university's admitted class, and Georgia's lowest scores.
 
