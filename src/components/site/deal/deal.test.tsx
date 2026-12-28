@@ -5,7 +5,6 @@ import {
   GUARANTEE as G,
   MARCH_PROGRAM as MP,
   PRIVATE_PACKAGES,
-  PRO_LAUNCH,
   PRO_PLAN,
 } from "@/lib/marketing/offer";
 import { list, pairs, section } from "@/lib/marketing/site-copy";
@@ -81,17 +80,27 @@ describe("the pricing page", () => {
     expect(pro.href).toBe(quarter.href);
   });
 
-  it("crosses out the regular price through the launch's last day, Central, and not after", () => {
+  it("crosses out what the same months cost paid by the month, on the two longer terms", () => {
+    const [month, quarter, year] =
+      pricingData(new Date("2026-12-20T18:00:00Z")).self[0].terms ?? [];
+    expect(month.byMonth).toBeUndefined();
+    expect(quarter.byMonth?.price).toBe(formatPrice(PRO_PLAN.monthly * 3));
+    expect(year.byMonth?.price).toBe(formatPrice(PRO_PLAN.monthly * 12));
+    expect([quarter.byMonth?.price, year.byMonth?.price]).toEqual(["$297", "$1,188"]);
+    for (const t of [quarter, year]) {
+      expect(t.byMonth?.said).toContain(t.byMonth?.price);
+      expect(t.note).toContain(t.total);
+    }
+  });
+
+  it("names the launch price through its last day, Central, and not after", () => {
     const quarter = (iso: string) => pricingData(new Date(iso)).self[0].terms?.[1];
     const on = quarter("2027-03-07T05:30:00Z"); // March 6, 23:30 CST
-    expect(on?.was).toBe(formatPrice(PRO_LAUNCH.regularPrice));
     expect(on?.more).toBe("Launch price until March 6.");
     const off = quarter("2027-03-07T06:30:00Z"); // March 7, 00:30 CST
-    expect(off?.was).toBeUndefined();
     expect(off?.more).toBe("Cancel any time.");
-    // only the 3-month term has a launch price
-    const terms = pricingData(new Date("2026-12-20T18:00:00Z")).self[0].terms ?? [];
-    expect(terms.filter((t) => t.was)).toHaveLength(1);
+    // the crossed-out price does not depend on the launch
+    expect(off?.byMonth).toEqual(on?.byMonth);
   });
 });
 

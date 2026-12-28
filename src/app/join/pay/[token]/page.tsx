@@ -109,8 +109,8 @@ export default async function PayForStudentPage({
       includes={proForParents()}
       guarantee={{ line: PRO_CARD_LINE, remedy: PRO_REMEDY, href: ROUTES.guarantee }}
       terms={PRO_TERMS.map((t, i) => {
-        const { label, price, unit, note, was, more, tag } = card.terms![i];
-        return { term: t.term, label, price, unit, note, was, more, tag, total: t.price };
+        const { label, price, unit, note, total, byMonth, more } = card.terms![i];
+        return { term: t.term, label, price, unit, note, total, byMonth, more, due: t.price };
       })}
       trialDays={student.trialDays}
       now={now.toISOString()}

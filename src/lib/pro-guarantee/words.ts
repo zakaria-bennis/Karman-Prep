@@ -74,7 +74,7 @@ export const PRO_STEPS = [
 export const PRO_REQUIREMENTS = PRO_STEPS.map((s) => s.text);
 
 /** What a missed target gives. */
-export const PRO_REMEDY = `If the score doesn't go up as much as the planned guarantee, you get ${PRO_FREE} of Pro on us, to try again for the next SAT.`;
+export const PRO_REMEDY = `If the score doesn't go up as much as your plan's guarantee, you get ${PRO_FREE} of Pro on us, to try again for the next SAT.`;
 
 /** What an approved claim brings, for the email that says so: "You get one free month of Pro on us, from
  *  January 8, 2027." */

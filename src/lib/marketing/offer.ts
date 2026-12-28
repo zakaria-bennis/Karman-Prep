@@ -283,9 +283,13 @@ export const PRO_DEFAULT_TERM: ProTerm = "quarter";
  *  day it is charged. */
 export const PRO_TRIAL = { days: 3 } as const;
 
+/** What this many months of Pro cost paid by the month: the price crossed out beside a longer term
+ *  (founder, 2026-12-28). It is a price Karman charges. */
+export const proByTheMonth = (months: number): number => PRO_PLAN.monthly * months;
+
 /** The launch price (founder, 2026-12-20): the 3-month term is sold under its regular price until
- *  the day of the March SAT, and the regular price is shown crossed out beside it until then. The
- *  day it ends, `PRO_PLAN.threeMonths` is raised to `regularPrice` and the Stripe price with it. */
+ *  the day of the March SAT, and the card names that day. The day it ends, `PRO_PLAN.threeMonths` is
+ *  raised to `regularPrice` and the Stripe price with it, by hand. No page shows `regularPrice`. */
 export const PRO_LAUNCH = {
   term: "quarter",
   regularPrice: 249,
