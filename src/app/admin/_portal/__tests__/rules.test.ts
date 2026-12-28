@@ -68,6 +68,7 @@ describe("today", () => {
     expect(alertKind("installment", "Cohort PAUSED: installment not paid")).toBe("failed");
     expect(alertKind("installment", "Cohort installment 2 of 3 paid")).toBe("installment");
     expect(alertKind("bank-failed", "Bank payment FAILED")).toBe("failed");
+    expect(alertKind("given-back", "Not added: extra hours, refunded or disputed")).toBe("failed");
   });
   it("says where a lead came from", () => {
     expect(leadWords("private")).toBe("Asked for a call about Private");

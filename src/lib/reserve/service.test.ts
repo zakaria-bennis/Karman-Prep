@@ -221,6 +221,11 @@ describe("a parent pays for the seat", () => {
     back.checkoutWentBack.mockResolvedValueOnce(true);
     expect(await claimReservation(CLAIM, "c-kid")).toBe("yours");
     expect(recordPurchaseGrant).toHaveBeenCalledOnce();
+    // the same when Stripe cannot be asked, and Sentry hears of it
+    back.checkoutWentBack.mockRejectedValueOnce(new Error("made-up failure"));
+    expect(await claimReservation(CLAIM, "c-kid")).toBe("yours");
+    expect(recordPurchaseGrant).toHaveBeenCalledOnce();
+    expect(sentry.captureException).toHaveBeenCalledOnce();
   });
 
   it("the student's yes connects the parent", async () => {

@@ -647,15 +647,22 @@ export async function claimReservation(
       checkoutSessionId: r.stripe_checkout_session_id ?? `reservation:${r.id}`,
     });
   if (r.clerk_user_id && r.clerk_user_id !== clerkUserId) return "taken";
-  // the plan is written only while the seat's payment stands
-  if (paid && (await checkoutWentBack(r.stripe_checkout_session_id))) {
+  // the plan is written only while the payment stands; Stripe cannot be asked: only a seat already theirs opens
+  const wentBack = paid
+    ? await checkoutWentBack(r.stripe_checkout_session_id).catch((e) => {
+        if (!r.clerk_user_id) throw e;
+        Sentry.captureException(e, { tags: { area: "reserve-claim" }, extra: { id: r.id } });
+        return null;
+      })
+    : false;
+  if (wentBack === null) return "yours";
+  if (wentBack) {
     await alertGivenBack(r.stripe_checkout_session_id!, "a reserved Cohort seat");
     return r.clerk_user_id ? "yours" : "unpaid";
   }
   if (r.clerk_user_id) {
-    // the seat was claimed but writing its plan failed (the webhook logs and moves on): opening the
-    // link again writes it. Safe to repeat: one grant per checkout, and a refunded one stays revoked.
-    // a grant that fails again still goes on to the portal; Sentry records it
+    // claimed, but writing its plan failed: opening the link again writes it (one grant per checkout, and
+    // a refunded one stays revoked). A grant that fails again still opens the portal; Sentry records it
     if (paid)
       await grant().catch((e) =>
         Sentry.captureException(e, { tags: { area: "reserve-claim" }, extra: { id: r.id } })
