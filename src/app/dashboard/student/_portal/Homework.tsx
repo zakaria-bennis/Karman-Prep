@@ -427,6 +427,7 @@ export default function Homework({
       number={planned ? (real?.plan?.examNumber ?? 1) : weekNow + week}
       open={examOpen}
       due={due}
+      character={whole}
     />
   );
   const R = 74;

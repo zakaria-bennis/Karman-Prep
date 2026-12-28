@@ -1,0 +1,293 @@
+/* Georgia's page (components/site/states/Georgia.tsx): the orchard's own colors, the Freshman Index as one bar made
+   of two parts, and the score each university takes with the visitor's GPA. What all the state pages share is in
+   state.css and state-pays.css. */
+
+.ks .st-georgia .sp {
+  --sp-soft: #59453f;
+  --sp-pane: rgb(255 251 247 / 0.88);
+  --ga-grades: #4f6b38;
+  --ga-sat: #b4472f;
+  --st-sea: rgb(200 84 58 / 0.16);
+  --st-edge: #b4472f;
+}
+.ks[data-mode="dark"] .st-georgia .sp {
+  --sp-soft: #d3c4d2;
+  --sp-pane: rgb(24 19 40 / 0.84);
+  --ga-grades: #9dbd80;
+  --ga-sat: #f39a7c;
+  --st-sea: rgb(243 154 124 / 0.2);
+  --st-edge: #f7b39b;
+}
+.ks:has(.st-georgia):not([data-above]) {
+  --wash: #f3e4da;
+}
+.ks .st-georgia {
+  --haze: #f8ebe2;
+}
+.ks[data-mode="dark"] .st-georgia {
+  --haze: #131329;
+}
+.ks[data-mode="dark"]:has(.st-georgia):not([data-above]) {
+  --wash: #131329;
+}
+
+/* blossom stands right behind the words that have no glass under them */
+.ks .st-georgia :is(h1, h2, .sp-lede, .sp-say p, .sp-source) {
+  position: relative;
+}
+.ks .st-georgia .sp:not(:last-child) :is(h1, h2, .sp-lede, .sp-say p, .sp-source)::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -16px -34px;
+  border-radius: 50px;
+  background: color-mix(in srgb, var(--haze) 78%, transparent);
+  filter: blur(20px);
+}
+.ks .st-georgia {
+  position: relative;
+  isolation: isolate;
+}
+.ks .st-georgia::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 auto;
+  height: 150px;
+  background: linear-gradient(color-mix(in srgb, var(--haze) 82%, transparent) 45%, transparent);
+  pointer-events: none;
+}
+
+/* ---- the index ---- */
+.ks .ga-index .st-gets {
+  grid-area: 1 / 2 / span 2;
+}
+.ks .ga-note {
+  align-self: end;
+  padding: 0 32px 28px;
+  color: var(--sp-soft);
+  font-size: 15px;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+.ks .ga-index .st-total b {
+  margin-inline-start: 6px;
+  font-size: 40px;
+}
+.ks .ga-bar {
+  position: relative;
+  margin: 62px 0 70px;
+  padding: 0;
+}
+.ks .ga-bar > div {
+  display: flex;
+  height: 54px;
+  border-radius: 12px;
+  background: var(--sp-tray);
+  overflow: hidden;
+}
+.ks .ga-bar i.ga-grades {
+  background: var(--ga-grades);
+}
+.ks .ga-bar i.ga-sat {
+  background: var(--ga-sat);
+  border-inline-start: 2px solid var(--sp-pane);
+  box-sizing: border-box;
+}
+/* a university's mark: a line across the bar, with its number and its name at the end of the line */
+.ks .ga-bar > span {
+  position: absolute;
+  inset-block: -10px;
+  width: 0;
+  border-inline-start: 2.5px solid var(--ink);
+}
+.ks .ga-bar em {
+  position: absolute;
+  bottom: 100%;
+  inset-inline-start: -2px;
+  padding-bottom: 3px;
+  color: var(--sp-soft);
+  font-size: 15px;
+  font-style: normal;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+.ks .ga-bar b {
+  display: block;
+  font-weight: 800;
+}
+.ks .ga-bar span[data-there] em {
+  color: var(--ink);
+}
+/* the first two stand close together: one reads to the left of its line, the other under the bar */
+.ks .ga-bar > span:nth-of-type(1) em {
+  inset-inline: auto -2px;
+  text-align: end;
+}
+.ks .ga-bar > span:nth-of-type(2) em {
+  top: 100%;
+  bottom: auto;
+  padding: 3px 0 0;
+}
+.ks .ga-parts {
+  display: grid;
+  gap: 0;
+  margin: 0;
+}
+.ks .ga-parts > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 46px;
+  font-size: 17px;
+}
+.ks .ga-parts > div + div {
+  border-top: 1px solid var(--sp-line);
+}
+.ks .ga-parts dt {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  font-weight: 600;
+}
+.ks .ga-parts dt::before {
+  content: "";
+  width: 22px;
+  height: 18px;
+  border-radius: 5px;
+  background: var(--ga-grades);
+}
+.ks .ga-parts dt.ga-sat::before {
+  background: var(--ga-sat);
+}
+.ks .ga-parts dd {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 750;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ks .ga-bar i {
+    transition: width 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+}
+
+/* ---- the score each university takes ---- */
+.ks .ga-asks {
+  width: 100%;
+  padding: 24px 32px 18px;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.ks .ga-asks ul {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.ks .ga-asks li {
+  display: grid;
+  grid-template-columns: 124px 84px minmax(0, 1fr) 11em;
+  gap: 24px;
+  align-items: center;
+  min-height: 92px;
+  border-top: 1px solid var(--sp-line);
+}
+.ks .ga-asks li > div {
+  display: flex;
+  justify-content: center;
+}
+.ks .ga-asks .st-logo {
+  max-width: 112px;
+  height: auto;
+}
+.ks .ga-asks li > b {
+  font-size: 34px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+.ks .ga-asks li > p {
+  font-size: 17px;
+  font-weight: 550;
+  line-height: 1.45;
+}
+.ks .ga-asks li > span {
+  color: var(--sp-soft);
+  font-size: 16px;
+  font-weight: 650;
+  text-align: end;
+}
+.ks .ga-asks li[data-there] > span {
+  color: inherit;
+}
+.ks .ga-asks > p {
+  padding-top: 16px;
+  border-top: 1px solid var(--sp-line);
+  color: var(--sp-soft);
+  font-size: 15px;
+  line-height: 1.55;
+}
+.ks .st .ga-asks .spa-row {
+  gap: 8px;
+  align-items: center;
+  min-height: 44px;
+  font-size: 16px;
+  font-weight: 750;
+}
+.ks .ga-asks .spa-row svg {
+  width: 17px;
+  height: 17px;
+}
+.ks .ga-asks input:focus-visible {
+  outline: 2.5px solid var(--ink);
+  outline-offset: 2px;
+}
+@media (max-width: 900px) {
+  .ks .ga-index .st-gets {
+    grid-area: auto;
+  }
+}
+@media (max-width: 640px) {
+  .ks .ga-note {
+    padding: 0 20px 22px;
+  }
+  .ks .ga-bar {
+    margin: 78px 0 62px;
+  }
+  .ks .ga-bar > div {
+    height: 48px;
+  }
+  .ks .ga-bar em {
+    font-size: 14px;
+  }
+  /* room for its two names, one above the other */
+  .ks .ga-bar > span:nth-of-type(3) em {
+    width: 6.4em;
+    white-space: normal;
+  }
+  .ks .ga-asks {
+    padding: 18px 20px 14px;
+  }
+  .ks .ga-asks li {
+    grid-template-columns: 80px auto minmax(0, 1fr);
+    gap: 6px 10px;
+    padding: 14px 0;
+  }
+  .ks .ga-asks li > div {
+    grid-row: 1 / span 2;
+    justify-content: start;
+  }
+  .ks .ga-asks .st-logo {
+    max-width: 76px;
+  }
+  .ks .ga-asks li > b {
+    font-size: 30px;
+  }
+  .ks .ga-asks li > span {
+    grid-area: 1 / 3;
+    font-size: 15.5px;
+    text-wrap: balance;
+  }
+  .ks .ga-asks li > p {
+    grid-area: 2 / 2 / auto / -1;
+    font-size: 15.5px;
+  }
+}

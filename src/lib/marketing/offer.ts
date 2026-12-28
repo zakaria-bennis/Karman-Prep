@@ -161,6 +161,14 @@ export const NEXT_PROGRAMS = [
   },
 ] as const;
 
+/** Cohorts that will not run, so no page offers them and no seat in them is sold. Founder, 2026-12-27:
+ *  the class of January 4 does not run; the first is the week of March 1. Its dates stay above for the
+ *  records that name it. */
+export const NOT_RUNNING: readonly string[] = [MARCH_PROGRAM.id];
+
+/** The first cohort that runs: the dates for a family that has not settled on one. */
+export const FIRST_COHORT = NEXT_PROGRAMS[0];
+
 /** The free strategy call before private tutoring, and the fit call before a program seat. */
 export const CALL_MINUTES = 20;
 
@@ -577,6 +585,9 @@ export const COHORT_SCHOLARSHIP = {
   /** Days after approval to pay. */
   payWithinDays: 30,
 } as const;
+
+/** The cohort whose card carries the scholarship badge: the class of March 1 (founder, 2026-12-27). */
+export const SCHOLARSHIP_COHORT: string = FIRST_COHORT.id;
 
 export const CONTACT = {
   general: "hello@karmanprep.com",

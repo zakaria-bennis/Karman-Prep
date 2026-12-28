@@ -252,7 +252,9 @@ export function FlashcardsPage({
        press (which comes on key up) is held back so Space never moves to another card */
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey || typing(e)) return;
-      if (e.key === " ") {
+      // Enter turns the card too, unless it is on a button or a link, which it presses
+      const onControl = !!(e.target as HTMLElement | null)?.closest?.("button, a, [role=tab]");
+      if (e.key === " " || (e.key === "Enter" && !onControl)) {
         // at a pack's end there is no card to turn: Space presses the button it is on
         if (over) return;
         e.preventDefault();

@@ -110,7 +110,11 @@ export async function applyPlan(studentId: string, plan: FinishPlan): Promise<Ru
   const rows72 = levels72
     ? (plan.play?.levels72 ?? []).filter((l) => {
         const now = levels72.get(l.skillId) ?? null;
-        return (now?.level ?? null) === (l.before?.level ?? null) && now?.sets === l.before?.sets;
+        return (
+          (now?.level ?? null) === (l.before?.level ?? null) &&
+          now?.sets === l.before?.sets &&
+          (now?.atRisk ?? false) === (l.before?.atRisk ?? false)
+        );
       })
     : [];
   const reviewRows = reviews

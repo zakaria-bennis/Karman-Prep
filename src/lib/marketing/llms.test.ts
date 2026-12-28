@@ -15,10 +15,11 @@ describe("llms.txt", () => {
   });
 
   it("names only cohorts still open", () => {
-    expect(before).toContain(MARCH_PROGRAM.startLabel);
-    const later = llmsText(new Date("2027-01-10T18:00:00Z"));
-    expect(later).not.toContain(MARCH_PROGRAM.startLabel);
-    expect(later).toContain(NEXT_PROGRAMS[0].startLabel);
+    expect(before).toContain(NEXT_PROGRAMS[0].startLabel);
+    expect(before).not.toContain(MARCH_PROGRAM.startLabel);
+    const later = llmsText(new Date("2027-02-25T18:00:00Z"));
+    expect(later).not.toContain(NEXT_PROGRAMS[0].startLabel);
+    expect(later).toContain(NEXT_PROGRAMS[1].startLabel);
     expect(llmsText(new Date("2028-01-01T18:00:00Z"))).not.toContain("Open now");
   });
 
