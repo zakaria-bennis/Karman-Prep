@@ -41,19 +41,24 @@
 
 .stats .cells {
   display: grid;
+  /* the words are given their room first, and the small line the rest, so "per question" and "Questions
+     answered" never meet it (founder, 2026-12-28); one set of columns, so every line is as wide */
+  grid-template-columns: minmax(max-content, 1fr) minmax(32px, 104px) 20px;
   grid-auto-rows: 1fr;
-  gap: 2px;
+  gap: 2px 12px;
 }
 
 .cells li {
   display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
 }
 
 /* name over value, the ticker under them, the small line at the right */
 .stat {
   --way: var(--up);
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 104px 20px;
+  grid-template-columns: minmax(max-content, 1fr) minmax(32px, 104px) 20px;
   grid-template-rows: auto auto auto;
   align-content: center;
   align-items: center;
@@ -67,6 +72,11 @@
     transform 0.2s var(--out);
 }
 
+.cells .stat {
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+}
+
 .stat:active {
   transform: scale(0.985);
   background: var(--hover);
@@ -75,6 +85,7 @@
 .name {
   font-size: 13px;
   font-weight: 600;
+  white-space: nowrap;
   opacity: 0.8;
 }
 
@@ -120,7 +131,7 @@
 .spark {
   grid-column: 2;
   grid-row: 1 / -1;
-  width: 104px;
+  width: 100%;
   height: 36px;
   overflow: visible;
 }
@@ -518,8 +529,12 @@
 
 /* a phone: the ticker sits beside the value, so all seven fit the screen */
 @media (max-width: 599px) {
+  .stats .cells {
+    grid-template-columns: auto minmax(max-content, 1fr) minmax(24px, 104px) 20px;
+    column-gap: 10px;
+  }
+
   .stat {
-    grid-template-columns: auto minmax(0, 1fr) 104px 20px;
     grid-template-rows: auto auto;
     padding: 5px 4px 5px 8px;
   }

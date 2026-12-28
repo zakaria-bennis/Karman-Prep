@@ -4,7 +4,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import ChatThread from "./ChatThread";
-import { chat, type Thread } from "./chatStore";
+import { chat, meet, type Msg, type Thread } from "./chatStore";
 
 const thread: Thread = {
   id: "dm-user_student",
@@ -56,5 +56,48 @@ describe("a chat before it is connected", () => {
     expect(screen.queryByRole("button", { name: "Bring a question" })).toBeNull();
     rerender(page(true, "Classmate"));
     expect(screen.getByRole("button", { name: "Bring a question" })).toBeInTheDocument();
+  });
+});
+
+describe("a tutor among students (founder, 2026-12-28)", () => {
+  const said = (id: string, from: string): Msg => ({
+    id,
+    from,
+    at: Date.now(),
+    text: `Hello from ${from}`,
+    reactions: {},
+  });
+  const draw = (thread: Thread) =>
+    render(
+      <ChatThread thread={thread} presence="online" paused={false} live ready peer="Classmate" />
+    ).container;
+  const caps = (el: HTMLElement) => el.querySelectorAll("[data-tutor]").length;
+  meet("user_daniel", "Daniel", "tutor");
+  meet("user_mate", "Maya");
+
+  it("wears the cap over their own chat and beside what they write", () => {
+    const el = draw({
+      ...thread,
+      id: "tutor",
+      kind: "tutor",
+      name: "Daniel",
+      with: "user_daniel",
+      msgs: [said("1", "user_daniel")],
+    });
+    expect(caps(el)).toBe(2);
+    expect(screen.getByText("Tutor")).toBeInTheDocument();
+  });
+
+  it("is the only one with a cap in the class chat", () => {
+    const el = draw({
+      ...thread,
+      id: "class",
+      kind: "class",
+      name: "Class chat",
+      with: undefined,
+      msgs: [said("1", "user_mate"), said("2", "user_daniel")],
+    });
+    expect(caps(el.querySelector("header + div")!)).toBe(1);
+    expect(screen.getAllByText("Tutor")).toHaveLength(1);
   });
 });

@@ -7,6 +7,8 @@
 // phone's own player, the only full screen an iPhone allows; there the captions are the player's.
 // A plan without films (Free, or one that has ended) sees the still with a padlock in the button's place:
 // it says so before it is pressed, and opens the Upgrade sheet (founder, 2026-12-25: "Paid plans only").
+// It stops, sound and all, the moment the student goes to anything else: another part of the lesson, a skill
+// set, another page, Back (founder, 2026-12-28). It never starts again by itself; Play goes on from its place.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Lock } from "../practice";
 import { askUpgrade } from "../upgradeStore";
@@ -51,6 +53,8 @@ export function LessonFilm({
   const out = useRef(0);
   /** The phone's own player is about to open: the captions it takes along are left on. */
   const opening = useRef(false);
+  /** The student went to something else: nothing but their own press plays it again. */
+  const left = useRef(false);
   const [pressed, setBegun] = useState(false);
   const [ended, setEnded] = useState(false);
   const [on, setOn] = useState(false);
@@ -70,6 +74,7 @@ export function LessonFilm({
   const side = turned && begun;
 
   const start = () => {
+    left.current = false;
     setBegun(true);
     setEnded(false);
     video.current?.play().catch(ignore);
@@ -80,6 +85,7 @@ export function LessonFilm({
     const v = video.current;
     if (!v || !begun) return;
     out.current = 0;
+    left.current = false;
     if (v.paused) v.play().catch(ignore);
     else v.pause();
   };
@@ -93,6 +99,7 @@ export function LessonFilm({
       return void frame.current?.requestFullscreen?.().catch(ignore);
     if (!v.webkitEnterFullscreen) return void v.requestFullscreen?.().catch(ignore);
     const enter = () => {
+      if (left.current) return;
       // Safari takes the captions along only if they are on as it opens
       opening.current = true;
       if (words && v.textTracks[0]) v.textTracks[0].mode = "showing";
@@ -109,6 +116,32 @@ export function LessonFilm({
     else v.addEventListener("timeupdate", enter, { once: true });
   };
 
+  // gone to something else. A press anywhere outside the film is that (the lesson, the strategy, a skill set,
+  // the menu), and so is the browser's Back; the last cleanup is the page itself going away
+  useLayoutEffect(() => {
+    const v = video.current;
+    if (!v) return;
+    const leave = () => {
+      left.current = true;
+      v.pause();
+    };
+    const onPress = (e: MouseEvent) => {
+      const to = e.target as Element | null;
+      if (!to?.closest?.("a, button, [role='button']") || frame.current?.contains(to)) return;
+      leave();
+    };
+    // heard on its way down, so a press that is stopped on its way up still counts
+    document.addEventListener("click", onPress, true);
+    window.addEventListener("popstate", leave);
+    window.addEventListener("pagehide", leave);
+    return () => {
+      document.removeEventListener("click", onPress, true);
+      window.removeEventListener("popstate", leave);
+      window.removeEventListener("pagehide", leave);
+      leave();
+    };
+  }, []);
+
   // a film taken back leaves its still, not the picture it stopped on
   useEffect(() => {
     if (locked) video.current?.load();
@@ -122,7 +155,7 @@ export function LessonFilm({
     // closing its player, Safari pauses the film, a moment before or after it says so
     const onPause = () => {
       paused = Date.now();
-      if (paused - out.current < 2500 && !v.ended) v.play().catch(ignore);
+      if (paused - out.current < 2500 && !v.ended && !left.current) v.play().catch(ignore);
     };
     const onIn = () => setAway(true);
     const onOut = () => {
@@ -130,7 +163,8 @@ export function LessonFilm({
       setAway(false);
       out.current = Date.now();
       setTimeout(() => {
-        if (v.paused && !v.ended && Date.now() - paused < 1500) v.play().catch(ignore);
+        if (v.paused && !v.ended && !left.current && Date.now() - paused < 1500)
+          v.play().catch(ignore);
       }, 300);
     };
     const onChange = () => setAway(document.fullscreenElement === v);
@@ -207,10 +241,11 @@ export function LessonFilm({
     if (!back.current?.at) return;
     v.currentTime = back.current.at;
     back.current.at = 0;
-    v.play().catch(ignore);
+    if (!left.current) v.play().catch(ignore);
   };
 
   const again = () => {
+    left.current = false;
     back.current = begun ? { at, asked: 0 } : null;
     setBroken(false);
     void ask();

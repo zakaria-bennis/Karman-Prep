@@ -195,6 +195,58 @@ describe("LessonFilm", () => {
     expect(screen.getByRole("alert").textContent).toContain("didn’t load");
   });
 
+  it("stops when the student presses anything else, and waits for their own press to go on", () => {
+    show();
+    const other = document.body.appendChild(document.createElement("button"));
+    other.addEventListener("click", (e) => e.stopPropagation());
+    play();
+    expect(paused).toBe(false);
+    fireEvent.click(document.body); // the page itself is not another thing
+    expect(paused).toBe(false);
+    fireEvent.click(other);
+    expect(paused).toBe(true);
+    fireEvent.loadedMetadata(video());
+    expect(paused).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Play" }));
+    expect(paused).toBe(false);
+    other.remove();
+  });
+
+  it("stops on Back, and when its page goes away", () => {
+    const { unmount } = show();
+    play();
+    fireEvent.popState(window);
+    expect(paused).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Play" }));
+    expect(paused).toBe(false);
+    unmount();
+    expect(paused).toBe(true);
+  });
+
+  it("stays stopped when it is left just after the iPhone's own player closed", () => {
+    vi.useFakeTimers();
+    show();
+    play();
+    fireEvent(video(), new Event("webkitbeginfullscreen"));
+    fireEvent(video(), new Event("webkitendfullscreen"));
+    fireEvent.popState(window);
+    act(() => void vi.advanceTimersByTime(3000));
+    expect(paused).toBe(true);
+  });
+
+  it("does not begin again when a new pass comes after the student has left", () => {
+    const { rerender } = show();
+    play();
+    video().currentTime = 200;
+    fireEvent.error(video());
+    fireEvent.popState(window);
+    const fresh = { still: "/s.jpg", watch: { ...watch, video: "/new.mp4" } };
+    rerender(<LessonFilm film={film({ open: fresh })} name="Percentages" main onSeen={onSeen} />);
+    fireEvent.loadedMetadata(video());
+    expect(video().currentTime).toBe(200);
+    expect(paused).toBe(true);
+  });
+
   it("offers itself again at the end", () => {
     show();
     play();
