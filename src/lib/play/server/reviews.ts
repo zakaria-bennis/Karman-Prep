@@ -7,6 +7,7 @@ import { stableHash } from "@/lib/catalog-practice/picker";
 import type { CatalogDeliverySnapshot } from "@/lib/catalog-practice/delivery-contract";
 import { dueSkills, nextReview, outcomesOf, REVIEWS_MAX, type ReviewState } from "../reviews";
 import { makeMath } from "./generated";
+import { withEndedRows } from "./ended-rows";
 import { pool72, type Item72 } from "./pool72";
 import { addDayKey } from "@/lib/dates/calendar-days";
 import { notedSkills } from "@/lib/student-memory/notes";
@@ -88,17 +89,17 @@ export async function reviewRowsFor(
 export async function saveReviewRows(clerkId: string, rows: readonly ReviewRow[]): Promise<void> {
   if (!rows.length) return;
   const now = new Date().toISOString();
+  const mine = rows.map((r) => ({
+    student_id: clerkId,
+    skill_id: r.skillId,
+    step: r.step,
+    due_on: r.dueOn,
+    updated_at: now,
+  }));
+  const all = await withEndedRows(db(), "student_skill72_reviews", mine).catch(() => mine);
   await db()
     .from("student_skill72_reviews")
-    .upsert(
-      rows.map((r) => ({
-        student_id: clerkId,
-        skill_id: r.skillId,
-        step: r.step,
-        due_on: r.dueOn,
-        updated_at: now,
-      }))
-    )
+    .upsert(all, { onConflict: "student_id,skill_id" })
     .then(
       () => undefined,
       () => undefined
