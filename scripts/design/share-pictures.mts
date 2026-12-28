@@ -38,6 +38,7 @@ const LETTERS: Partial<Record<Lang, string>> = {
   hi: '"Kohinoor Devanagari"',
   ar: "system-ui",
   ur: '"Noto Nastaliq Urdu"',
+  zh: '"PingFang SC","Noto Sans SC","Microsoft YaHei"',
 };
 /** Vietnamese is written in our alphabet with marks our faces lack: set in ours, a word would come out in two
  *  faces, so its whole picture is in the system's (search.css does the same on the page). */

@@ -1,11 +1,13 @@
 // The languages the country pages and the guides are written in: English, and for each country but Kenya the one
 // its students study in (founder, 2026-12-25). Every page opens in English, with a switch at its top.
-export type Lang = "en" | "fr" | "bn" | "ur" | "hi" | "ar" | "it" | "vi";
+export type Lang = "en" | "fr" | "bn" | "ur" | "hi" | "ar" | "it" | "vi" | "zh";
 export type OtherLang = Exclude<Lang, "en">;
-/** Italy and Vietnam have a page and no admissions guide, so nothing of a guide is written in Italian or
- *  Vietnamese. When one is, take its language out of here and the compiler names every table to fill in. */
-export type GuideLang = Exclude<Lang, "it" | "vi">;
-export const isGuideLang = (lang: Lang): lang is GuideLang => lang !== "it" && lang !== "vi";
+/** Italy, Vietnam and China have a page and no admissions guide, so nothing of a guide is written in Italian,
+ *  Vietnamese or Chinese. When one is, take its language out of here and the compiler names every table to
+ *  fill in. */
+export type GuideLang = Exclude<Lang, "it" | "vi" | "zh">;
+export const isGuideLang = (lang: Lang): lang is GuideLang =>
+  lang !== "it" && lang !== "vi" && lang !== "zh";
 
 type Language = {
   /** Its own name for itself, on the switch. */
@@ -17,8 +19,11 @@ type Language = {
   locale: string;
   /** Written from right to left. */
   rtl?: true;
-  /** A morning hour on a clock. Every College Board deadline ends in the morning in these countries. */
+  /** A morning hour on a clock. Every College Board deadline ends in the morning in these countries, but in
+   *  China, where it ends just after noon and the clock runs to 24. */
   morning: (time: string) => string;
+  /** What stands between a day and its hour, where it isn't a comma and a space. */
+  dayThen?: string;
 };
 
 export const LANGUAGES: Record<Lang, Language> = {
@@ -79,6 +84,16 @@ export const LANGUAGES: Record<Lang, Language> = {
     label: "Ngôn ngữ",
     locale: "vi-VN",
     morning: (t) => `${t} sáng`,
+  },
+  // Simplified Chinese, as the mainland writes it. Hong Kong and Macau read traditional characters: that would
+  // be another page (docs/search/china.md).
+  zh: {
+    name: "简体中文",
+    english: "Chinese",
+    label: "语言",
+    locale: "zh-CN",
+    morning: (t) => `上午 ${t}`,
+    dayThen: " ",
   },
 };
 

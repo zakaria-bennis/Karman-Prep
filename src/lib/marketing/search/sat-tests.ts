@@ -46,7 +46,8 @@ export function deadlineAt(day: string): Date {
 /** "March 6" or "6 mars": a calendar day, so no time zone can move it. */
 export const dayIn = (lang: Lang, day: string) => dateIn(lang, "UTC", new Date(`${day}T12:00:00Z`));
 
-/** French writes the first of a month "1er mai", and Italian "1º maggio". */
+/** French writes the first of a month "1er mai", and Italian "1º maggio". Chinese gets the space this site
+ *  keeps between a number and a character: "3 月 6 日". */
 function dateIn(lang: Lang, zone: string, at: Date): string {
   const said = at.toLocaleDateString(LANGUAGES[lang].locale, {
     month: "long",
@@ -54,6 +55,7 @@ function dateIn(lang: Lang, zone: string, at: Date): string {
     timeZone: zone,
   });
   if (lang === "it") return said.replace(/^1 /, "1º ");
+  if (lang === "zh") return said.replace(/(\d+)/g, " $1 ").trim();
   return lang === "fr" ? said.replace(/^1 /, "1er ") : said;
 }
 
@@ -66,7 +68,8 @@ export function deadlineIn(lang: Lang, zone: string, day: string): string {
     .split(":");
   const h = Number(hour);
   const time = `${h % 12 || 12}:${minute}`;
-  const comma = LANGUAGES[lang].rtl ? "،" : ",";
-  if (h < 12) return `${date}${comma} ${LANGUAGES[lang].morning(time)}`;
-  return lang === "en" ? `${date}, ${time} p.m.` : `${date}${comma} ${h}:${minute}`;
+  // "2月20日 12:59": Chinese puts no comma between the day and the hour
+  const then = LANGUAGES[lang].dayThen ?? (LANGUAGES[lang].rtl ? "، " : ", ");
+  if (h < 12) return `${date}${then}${LANGUAGES[lang].morning(time)}`;
+  return lang === "en" ? `${date}, ${time} p.m.` : `${date}${then}${h}:${minute}`;
 }

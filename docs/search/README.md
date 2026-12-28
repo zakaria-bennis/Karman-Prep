@@ -15,7 +15,7 @@ it. It is a choice of what to talk about, not a claim: the pages never say a sco
 | `/sat-prep`                                      | Picks a country                                                                                                                      | A country page                          |
 | `/sat-prep/<country>`                            | Measures a score against real programs, sees what it's worth in scholarships, and picks the test date that misses the national exams | The plan-finder, or the free test       |
 | `/sat-prep/<country>/<language>`                 | The same page in the language students there study in                                                                                | The same                                |
-| `/sat-prep/<country>/us-universities`            | Reads how to get into a U.S. university from that country (not for Italy or Vietnam)                                                 | The free test                           |
+| `/sat-prep/<country>/us-universities`            | Reads how to get into a U.S. university from that country (not for Italy, Vietnam or China)                                          | The free test                           |
 | `/sat-prep/<country>/<language>/us-universities` | The same guide in that language                                                                                                      | The same                                |
 | `/free-practice-test`                            | Answers one hard question                                                                                                            | Sign-up, then the full or 30-minute one |
 
@@ -55,10 +55,11 @@ opening onto Karman's own valley, where the free practice test is.
 - A page that waits for the founder's yes is named in `HELD_PAGES` (`src/components/site/routes.ts`) and answers
   `notFound()`: it is on no list, and its address is not found. A country is held by naming every address it has
   there; its routes then answer `notFound()` by themselves, except under `next dev`, where a held country opens
-  so that it can be looked at. **Held now: Italy and Vietnam** (`/sat-prep/italy`, `/sat-prep/italy/it`,
-  `/sat-prep/vietnam`, `/sat-prep/vietnam/vi`), built on 2026-12-27 and not yet seen by the founder. To open them
-  to visitors: take the four addresses out of `HELD_PAGES`, then name the two countries where the site counts
-  them by hand ("eight countries" in `HUB` in `countries/words.ts`, and the list of countries in `llms.ts`).
+  so that it can be looked at. **Held now: Italy, Vietnam and China** (`/sat-prep/italy`, `/sat-prep/italy/it`,
+  `/sat-prep/vietnam`, `/sat-prep/vietnam/vi`, `/sat-prep/china`, `/sat-prep/china/zh`), built on 2026-12-27 and
+  not yet seen by the founder. To open one to visitors: take its addresses out of `HELD_PAGES`, then name the
+  country where the site counts them by hand ("eight countries" in `HUB` in `countries/words.ts`, and the list of
+  countries in `llms.ts`).
 - Facts and words: `src/lib/marketing/search/states/`. Research, with every source: `states/` here.
 - The scene: `src/lib/states/<state>/`. The engine that all of them share: `src/lib/states/engine.ts`.
 - `public/states/<state>-*.webp` are pictures of the scene itself, shown until it is drawn and where a device
@@ -87,8 +88,15 @@ These pages name no plan and no price. The plan-finder they lead to does. For th
 - Nobody who speaks Italian or Vietnamese has read these pages. Each was written by one reader, who then went over
   it a second time line by line against the English, and a fresh second reader compared them on December 27, 2026
   (15 wording changes in Italian, 11 in Vietnamese, no number or date). Both readers were machines.
-- Italy and Vietnam have no admissions guide. Their research holds no money rules, embassy pages or visa facts read
-  at the source, and a thin guide was not written.
+- Italy, Vietnam and China have no admissions guide. Their research holds no money rules, embassy pages or visa
+  facts read at the source, and a thin guide was not written. For China the visa pages could not be read at all.
+- Nobody who speaks Chinese has read China's page. It was written by one reader, who then went over it a second time
+  line by line against the English. A fresh second reader then compared it on December 27, 2026 (about 12 wording changes, no number or date); both readers were machines. The names of HKU's programs in
+  Chinese are our own wording, not checked against HKU's Chinese pages.
+- China's page is written for the mainland, in simplified characters. Students in Hong Kong and Macau read
+  traditional ones: that would be another page and another decision. Nothing on it is about Taiwan.
+- China's lists of centers are a picture of three days (October 3, December 26 and December 27, 2026), printed
+  beside each list. Seats change daily: read the lists again before the page opens, and after each test.
 - Italy's and Vietnam's pages give minimums only: no university there prints the scores of the students it admitted,
   on any page we found. Politecnico di Torino's 1400 and Cattolica's 1120 are twice a minimum set by section, and say
   so. Vietnam's page lists no scholarship of its own: none was found on an official page.
@@ -113,6 +121,7 @@ every page opens in English. The switch is `LanguageSwitch` in `components/site/
 | Pakistan                  | Boards examine in both English and Urdu; no count was found                                                                                                                                                               | Urdu (`ur`)       |
 | Italy (held)              | Italian: [only one subject is taught in a foreign language](https://eurydice.eacea.ec.europa.eu/eurypedia/italy/teaching-and-learning-general-upper-secondary-education), from the fifth year. Not the founder's word yet | Italian (`it`)    |
 | Vietnam (held)            | Vietnamese, by the [Education Law, article 11](https://datafiles.chinhphu.vn/cpp/files/vbpq/2026/3/72-vbhn-vpqh.pdf). Not the founder's word yet                                                                          | Vietnamese (`vi`) |
+| China (held)              | Chinese, in simplified characters on the mainland. No official source was read for it (`china.md`). Not the founder's word yet                                                                                            | Chinese (`zh`)    |
 
 The founder's word is every country but Kenya. For languages nobody in his house reads (French, Arabic, Hindi)
 he left the checking to us. Adding or changing a language:
@@ -130,6 +139,9 @@ he left the checking to us. Adding or changing a language:
   reader's own face. Italian needs nothing.
 - Italian and Vietnamese write 9.500 and 17,50, a clock to 24, and Vietnamese a month by its number. The test that
   compares numbers reads them as the English ones (`countries.test.ts`, `asEnglish`).
+- Chinese (`zh`) is the mainland's simplified writing, set in the reader's own face with our digits and Latin
+  letters. Its punctuation is full width, a space stands between a character and a number or a Latin word
+  ("3 月 6 日", "SAT 考试"), and a month is a number. A deadline there ends after noon, so its clock runs to 24.
 - A language with a page and no guide is left out of `GuideLang` (`languages.ts`): the day a guide is written in
   it, take it out of there and the compiler names each table of guide words to fill in.
 
@@ -160,6 +172,27 @@ notes above it:
 - **Bocconi's** full waivers, **UEH**, **UEL**, **VinUniversity** and **Fulbright University Vietnam** are left off.
 - New each year: every number on both pages. Bologna's calls for 2027/28, FTU's and VNU-IS's rules for 2027, and
   NEU's and HUST's conversion tables were not out. Read them, and the May list of Italian centers, before opening.
+
+## China: the second reading, and why its page opens differently (2026-12-27)
+
+The founder asked for the new countries to be built "the same way, but there needs to be some variation" (December
+27). China's page opens with the trip, because that is what is particular there: College Board's center search lists
+no test center on the mainland, so a student travels to Hong Kong or Macau. `Trip.tsx` shows one test day at a time:
+when registration ends in Beijing, and every center in both places with whether it showed a seat and whether it adds
+the $24 center fee. The lists are `countries/china-trip.ts`. It takes the place of the table of days further down,
+and leads to the free practice test before the score picker does.
+
+- **Say only what College Board prints.** No center is listed: the page never says the SAT is banned, and gives no
+  reason. Hong Kong and Macau are named once as Special Administrative Regions of China, and never as another
+  country. Which document a student from the mainland shows is not settled by College Board's two rules: the page
+  gives both and says to ask. `countries.test.ts` holds the page to each of these.
+- **HKU's numbers stand beside AP exams.** The second reading settled how: "4AP (Grade 5) + SAT 1500 / 6AP (Grade
+  5)". Each row's note gives its own line. `programs.ts` says "three APs at grade 5" for HKU Business on every other
+  country's page, and HKU prints four: correct it with the founder.
+- **Not for a Gaokao candidate.** CUHK says so in words, and the page repeats it wherever a number stands.
+- What else the second reading changed is at the end of `china.md` and `china-local.md`.
+- New each year: every HKU number (its booklet comes out in September), HKUST's intake range, Duke Kunshan's class,
+  the list of centers that add $24 (August), and the Gaokao's date once the ministry prints it (January).
 
 ## The admissions guides (2026-12-24)
 
@@ -196,4 +229,5 @@ three scores from its own lists (the founder's pick of three, December 25, 2026:
 is `src/lib/marketing/search/share.ts`. After a change there, or to a score a picture shows, `share.test.ts` fails
 until they are drawn again: `npx tsx scripts/design/share-pictures.mts` (on a Mac, for its Bangla, Hindi, Urdu and
 Arabic letters). Italy's and Vietnam's four were drawn on Linux, the Vietnamese one in Inter: drawn again on a Mac
-they keep their names and come out in the Mac's own face. Beirut's minimums must always say "early admission": it publishes none for regular admission.
+they keep their names and come out in the Mac's own face. China's two were drawn on Linux too, the Chinese one in
+Noto Sans SC. Beirut's minimums must always say "early admission": it publishes none for regular admission.
