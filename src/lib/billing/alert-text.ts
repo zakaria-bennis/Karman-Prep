@@ -149,14 +149,31 @@ export function refundText(input: {
   };
 }
 
-/** A payment disputed at the payer's bank: opened, with the day to answer by, or settled. */
+/** What a dispute did to the account: a bank that only asked, a pause, taken back for good, given back, or
+ *  nothing (no plan came from the payment). */
+export type DisputeEffect = "asked" | "held" | "lost" | "over" | "nothing";
+
+const DISPUTE_EFFECT: Record<DisputeEffect, string> = {
+  asked: "The bank has only asked about it, and has taken no money. Nothing was paused.",
+  held: "What it paid for is paused until the bank decides. It comes back by itself if the bank sides with Karman.",
+  lost: "What it paid for has been taken back, as after a full refund.",
+  over: "What was paused for it is back on.",
+  nothing: "Nothing on the account was changed. If this payment is for a plan, change it in Admin.",
+};
+
+/** A payment disputed at the payer's bank: asked about or opened, with the day to answer by, or settled. */
 export function disputeText(input: {
-  /** Null when the payment does not say (a renewal). */
+  /** Null when the payment is none of ours. */
   what: string | null;
   cents: number;
-  /** Stripe's status for the dispute. */
-  status: string;
-  closed: boolean;
+  stage: "asked" | "held" | "lost" | "over";
+  /** Settled for Karman (one that is over can also have been refunded before it began). */
+  won: boolean;
+  effect: DisputeEffect;
+  /** The deposit of a Cohort paid in installments. */
+  installments: boolean;
+  /** Private sessions still booked, each as a day and a time. */
+  booked: string[];
   /** Stripe's word for why: "fraudulent", "product_not_received". */
   reason: string;
   /** Unix seconds. */
@@ -165,43 +182,51 @@ export function disputeText(input: {
   charge: string;
   buyer: Buyer;
 }): AlertText {
+  const { stage, effect } = input;
   const amount = money(input.cents);
   const paid = `${amount} payment${input.what ? ` for ${input.what}` : ""}`;
-  const find = `Find ${input.charge} in Stripe.`;
-  if (input.closed) {
-    const lost = input.status === "lost";
-    const kept = input.status === "won" || input.status === "warning_closed";
-    return {
-      subject: `Dispute ${lost ? "LOST" : "settled"}: ${amount}, ${who(input.buyer)}`,
-      lines: [
-        lost
-          ? `The bank gave the ${paid} back to the payer.`
-          : `The dispute of the ${paid} is over${kept ? ", and the money stays with Karman" : ". Stripe says where the money is"}.`,
-        lost
-          ? "Nothing on the account was changed. To take the plan or the hours back, do it in Admin."
-          : "Nothing on the account was changed.",
-        find,
-        "",
-        ...about(input.buyer),
-      ],
-    };
-  }
-  const by = input.dueBy
-    ? new Date(input.dueBy * 1000).toLocaleDateString("en-US", {
-        timeZone: "America/Chicago",
-        month: "long",
-        day: "numeric",
-      })
-    : null;
+  const settled = stage === "lost" || stage === "over";
+  const by =
+    !settled && input.dueBy
+      ? new Date(input.dueBy * 1000).toLocaleDateString("en-US", {
+          timeZone: "America/Chicago",
+          month: "long",
+          day: "numeric",
+        })
+      : null;
+  const subject =
+    stage === "lost" ? "Dispute LOST" : stage === "over" ? "Dispute settled" : "Payment DISPUTED";
+  const first = {
+    asked: `The payer's bank is asking about the ${paid}. The reason given: ${input.reason.replaceAll("_", " ")}.`,
+    held: `The payer asked their bank to take back the ${paid}. The reason given: ${input.reason.replaceAll("_", " ")}.`,
+    lost: `The bank gave the ${paid} back to the payer.`,
+    over: `The dispute of the ${paid} is over${input.won ? ", and the money stays with Karman" : ". Stripe says where the money is"}.`,
+  }[stage];
   return {
-    subject: `Payment DISPUTED: ${amount}, ${who(input.buyer)}${by ? `, answer by ${by}` : ""}`,
+    subject: `${subject}: ${amount}, ${who(input.buyer)}${by ? `, answer by ${by}` : ""}`,
     lines: [
-      `The payer asked their bank to take back the ${paid}. The reason given: ${input.reason.replaceAll("_", " ")}.`,
-      by
-        ? `Answer it in Stripe by ${by}. With no answer, the bank gives the money back.`
-        : "Stripe names no day to answer by. Look at it there.",
-      "Nothing on the account was changed: the plan and any sessions are still on. Change them in Admin if you mean to.",
-      find,
+      first,
+      ...(settled
+        ? []
+        : [
+            by
+              ? `Answer it in Stripe by ${by}. With no answer, the bank gives the money back.`
+              : "Stripe names no day to answer by. Look at it there.",
+          ]),
+      DISPUTE_EFFECT[effect],
+      ...(input.installments && effect === "held"
+        ? [
+            "Stripe still charges the installments to come while it is paused. Stop them in Stripe if you mean to.",
+          ]
+        : []),
+      `Find ${input.charge} in Stripe.`,
+      ...(input.booked.length
+        ? [
+            "",
+            "These sessions are still booked. Nothing was canceled. Ask the tutor to cancel any that should not happen:",
+            ...input.booked,
+          ]
+        : []),
       "",
       ...about(input.buyer),
     ],

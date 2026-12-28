@@ -405,13 +405,11 @@ export const POST = withWebhookInstrumentation(
           break;
         }
 
-        // ---- A payment disputed at the payer's bank: opened, then settled ----
+        // ---- A payment disputed at the payer's bank: opened, the money taken out, settled ----
         case "charge.dispute.created":
+        case "charge.dispute.funds_withdrawn":
         case "charge.dispute.closed": {
-          await onDispute(
-            event.data.object as Stripe.Dispute,
-            event.type === "charge.dispute.closed"
-          );
+          await onDispute(event.data.object as Stripe.Dispute);
           break;
         }
 

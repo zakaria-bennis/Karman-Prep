@@ -1,12 +1,7 @@
-// A payment disputed at the payer's bank: the founder hears when it opens and when it is settled.
+// A dispute's messages reach the rule for them, and one that could not be handled is asked for again.
 import { beforeEach, expect, it, vi } from "vitest";
 
-const m = vi.hoisted(() => ({
-  type: "",
-  dispute: {} as Record<string, unknown>,
-  charge: {} as Record<string, unknown>,
-  alert: vi.fn(),
-}));
+const m = vi.hoisted(() => ({ type: "", onDispute: vi.fn() }));
 vi.mock("server-only", () => ({}));
 vi.mock("@sentry/nextjs", () => ({
   setTag: vi.fn(),
@@ -17,24 +12,12 @@ vi.mock("@sentry/nextjs", () => ({
 vi.mock("@/lib/integrations/stripe/client", () => ({
   stripe: {
     webhooks: {
-      constructEventAsync: async () => ({
-        type: m.type,
-        // as the event saw it: an older state
-        data: { object: { ...m.dispute, status: "needs_response" } },
-      }),
+      constructEventAsync: async () => ({ type: m.type, data: { object: { id: "dp_fixture" } } }),
     },
-    disputes: { retrieve: async () => m.dispute },
-    charges: { retrieve: async () => m.charge },
   },
 }));
-vi.mock("@/lib/billing/alerts", () => ({
-  alertUntilSent: m.alert,
-  buyerOf: async (id: string | null, phone: string | null) => ({
-    ...{ name: id ? "Dana Lee" : null, email: id ? "dana@example.com" : null },
-    ...{ phone, role: id ? "parent" : null },
-  }),
-}));
-vi.mock("@/lib/billing/stripe-events", () => ({ planLabel: () => "Private 20" }));
+vi.mock("@/lib/billing/disputes", () => ({ onDispute: m.onDispute }));
+vi.mock("@/lib/billing/stripe-events", () => ({}));
 vi.mock("@/lib/billing/given-back", () => ({}));
 vi.mock("@/lib/billing/two-pro", () => ({}));
 vi.mock("@/lib/billing/welcome", () => ({}));
@@ -60,50 +43,16 @@ const post = (type: string) => {
   );
 };
 beforeEach(() => {
-  m.alert.mockReset();
+  m.onDispute.mockReset();
   vi.stubEnv("STRIPE_WEBHOOK_SECRET", "synthetic-not-a-secret");
-  m.dispute = {
-    id: "dp_fixture",
-    charge: "ch_fixture1",
-    amount: 249500,
-    status: "needs_response",
-    reason: "product_not_received",
-    evidence_details: { due_by: Date.UTC(2027, 0, 8, 18) / 1000 },
-  };
-  m.charge = {
-    billing_details: { name: "D Lee", email: "card@example.com", phone: null },
-    payment_intent: { metadata: { planId: "private-20", userId: "kid", buyerId: "dana" } },
-  };
 });
 
-it("tells the founder of a dispute, once, with the day to answer by", async () => {
-  expect((await post("charge.dispute.created")).status).toBe(200);
-  const [key, kind, text] = m.alert.mock.calls[0];
-  expect([key, kind]).toEqual(["dispute:dp_fixture:opened", "dispute"]);
-  expect(text.subject).toBe("Payment DISPUTED: $2,495, Dana Lee, answer by January 8");
-  expect(text.lines.join("\n")).toMatch(/for Private 20[^]*product not received[^]*ch_fixture1/);
+it.each(["created", "funds_withdrawn", "closed"])("handles %s", async (what) => {
+  expect((await post(`charge.dispute.${what}`)).status).toBe(200);
+  expect(m.onDispute).toHaveBeenCalledExactlyOnceWith({ id: "dp_fixture" });
 });
 
-it("names the payer from the card when the payment names no account", async () => {
-  m.charge.payment_intent = { metadata: {} };
-  await post("charge.dispute.created");
-  expect(m.alert.mock.calls[0][2].lines).toContain("Email: card@example.com");
-});
-
-it.each([
-  ["lost", "Dispute LOST", "gave the $2,495 payment for Private 20 back"],
-  ["won", "Dispute settled", "the money stays with Karman"],
-  ["prevented", "Dispute settled", "Stripe says where the money is"],
-])("says how it ended: %s", async (status, subject, line) => {
-  m.dispute.status = status;
-  await post("charge.dispute.closed");
-  const [key, , text] = m.alert.mock.calls[0];
-  expect(key).toBe("dispute:dp_fixture:closed");
-  expect(text.subject).toContain(subject);
-  expect(text.lines.join("\n")).toContain(line);
-});
-
-it("answers 500 so Stripe sends it again when the alert did not go", async () => {
-  m.alert.mockRejectedValueOnce(new Error("Synthetic email failure"));
+it("answers 500 so Stripe sends it again when something was not kept or sent", async () => {
+  m.onDispute.mockRejectedValueOnce(new Error("Synthetic failure"));
   expect((await post("charge.dispute.created")).status).toBe(500);
 });

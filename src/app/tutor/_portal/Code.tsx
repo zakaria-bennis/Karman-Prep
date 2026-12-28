@@ -31,6 +31,8 @@ const joinLink = (code: string) => `${window.location.origin}/join/${encodeURICo
 
 function planLine(status: string | null, active: boolean, renews: string | null): string {
   if (!status) return "No tutor plan yet.";
+  if (status === "paused")
+    return "Your plan and your students' Pro are paused, because a payment is disputed at the bank.";
   const until = renews ? dayIn(renews) : null;
   if (status === "trialing") return until ? `Free trial until ${until}.` : "Free trial.";
   if (status === "past_due")

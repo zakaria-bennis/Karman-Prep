@@ -341,6 +341,7 @@ export function OwnBilling({
             {extra}
           </Group>
           {view.status === "past_due" && <Say tone="problem">{WORDS.pastDue}</Say>}
+          {view.status === "paused" && <Say tone="problem">{WORDS.paused}</Say>}
           {view.trouble && <Say tone="problem">{WORDS.trouble}</Say>}
           {said && <Say tone={said.tone}>{said.text}</Say>}
 

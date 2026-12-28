@@ -3,6 +3,15 @@
 import type Stripe from "stripe";
 import { subscriptionMetadataSchema } from "./schemas";
 
+/** Set on a Stripe subscription while a payment for it is disputed (billing/disputes.ts). */
+export const HOLD_KEY = "dispute_hold";
+
+/** The plan's status as Karman reads it: Stripe's, or "paused" while a dispute holds a running plan. */
+export const statusOf = (sub: Pick<Stripe.Subscription, "status" | "metadata">): string =>
+  sub.metadata?.[HOLD_KEY] && ["active", "trialing", "past_due"].includes(sub.status)
+    ? "paused"
+    : sub.status;
+
 /**
  * The `subscriptions` row for a Stripe subscription, or null when it was not
  * made by our Checkout (no userId) or bills a price we do not sell. The plan
@@ -29,7 +38,7 @@ export function subscriptionRow(sub: Stripe.Subscription) {
       stripe_subscription_id: sub.id,
       plan_id: meta.data.planId,
       billing_term: meta.data.term,
-      status: sub.status,
+      status: statusOf(sub),
       current_period_end: item?.current_period_end
         ? new Date(item.current_period_end * 1000).toISOString()
         : null,

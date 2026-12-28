@@ -95,6 +95,8 @@ export const WORDS = {
   dueDeclined: (cents: number) =>
     `Your card is saved, but your bank declined the ${money(cents)} payment. Try another card, or call your bank.`,
   neverMind: "Never mind",
+  paused:
+    "Your plan is paused, because a payment for it is disputed at the bank. It comes back if the bank settles it. You are not charged meanwhile.",
   cardSaved: "Card saved.",
   cardNotOpened: "The card form didn't open. Try again in a moment.",
   cardNotSaved: "That card wasn't saved. Try again.",
