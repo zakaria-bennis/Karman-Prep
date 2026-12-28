@@ -1,19 +1,7 @@
-/* Students as rows that open in place (People.tsx, StudentOpen.tsx). */
+/* The people who teach here, as rows that open in place (Team.tsx). */
 .list {
   display: grid;
   gap: 2px;
-}
-
-/* a group's name, over its students */
-.group {
-  padding: 12px 8px 4px;
-  color: var(--soft);
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.group:first-child {
-  padding-top: 4px;
 }
 
 .one {
@@ -66,67 +54,15 @@
   transform: rotate(180deg);
 }
 
-/* the last eight tries leave the name its room */
-.shows i:nth-last-child(n + 9) {
-  display: none;
-}
-
-/* opened, the row's own drawing gives way to the whole week below it */
-.shows {
-  transition: opacity var(--t-ui) var(--out);
-}
-
-.one[data-open] .shows {
-  opacity: 0;
-}
-
 .more {
   overflow: hidden;
 }
 
-/* ---- the student, opened ---- */
+/* ---- one of them, opened ---- */
 .open {
   display: grid;
   gap: 16px;
   padding: 8px 12px 16px;
-}
-
-.facts {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 16px;
-}
-
-.facts > div {
-  flex: 1 1 200px;
-}
-
-.stuck {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 16px;
-  padding: 12px;
-  border-radius: var(--r-lens);
-  background: color-mix(in srgb, var(--down) 16%, transparent);
-}
-
-.stuck > span:first-child {
-  display: grid;
-  gap: 2px;
-}
-
-.stuck b {
-  font-size: 16px;
-  font-weight: 600;
-}
-
-.stuck small {
-  font-size: 13px;
-  font-weight: 500;
 }
 
 .work {
@@ -153,35 +89,10 @@
   font-weight: 500;
 }
 
-.workRow small[data-state="late"] {
-  color: color-mix(in srgb, var(--down) var(--say), var(--ink));
-  font-weight: 600;
-}
-
-.workRow small[data-state="done"] {
-  color: color-mix(in srgb, var(--up) var(--say), var(--ink));
-  font-weight: 600;
-}
-
 @media (hover: hover) and (pointer: fine) {
   .workRow:hover {
     background: var(--hover);
   }
-}
-
-.skills {
-  display: grid;
-  gap: 12px;
-}
-
-.skills > div {
-  display: grid;
-  gap: 8px;
-}
-
-.skills small {
-  font-size: 13px;
-  font-weight: 500;
 }
 
 .does {
@@ -201,29 +112,10 @@
   order: 1;
 }
 
-/* a phone keeps the reason whole: the days are drawn only where they say more than the line does */
+/* a phone shows the whole line under a name */
 @media (max-width: 480px) {
-  .one:not([data-need="steady"]) .shows {
-    display: none;
-  }
-
-  /* the days go under the words, so the name and "Practiced 2 days ago" keep the row's whole width */
-  .list .row {
-    flex-wrap: wrap;
-  }
-
   .one .row small {
     white-space: normal;
-  }
-
-  .list .shows {
-    order: 1;
-    flex: 1 0 100%;
-    margin: -4px 0 4px 52px;
-  }
-
-  .one[data-open] .shows {
-    display: none;
   }
 }
 

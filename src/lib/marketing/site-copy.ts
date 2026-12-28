@@ -43,6 +43,7 @@ import {
   guaranteeMax,
   guaranteedGain,
   INTAKE,
+  FIRST_COHORT,
   MARCH_PROGRAM as MP,
   PLAN_RENEWAL,
   GIVEN_PRO as GP,
@@ -359,7 +360,7 @@ award name: The Summit Scholarship
 award sub: {amount} awarded to the top student of every cohort.
 award refund: Your full program, refunded
 award bonus: Extra, for your student's hard work
-award how: Send us the score report within one month of scores coming out. | Within ${SCH.payWithinDays} days of approval, the program price is refunded to the original payment method and the bonus goes to the parent who paid, by bank transfer. | Open to the ${MP.shortName}.
+award how: Send us the score report within one month of scores coming out. | Within ${SCH.payWithinDays} days of approval, the program price is refunded to the original payment method and the bonus goes to the parent who paid, by bank transfer. | Open to the class that starts ${FIRST_COHORT.startLabel}.
 award close: Close
 every: Every plan
 fits: Fits you best

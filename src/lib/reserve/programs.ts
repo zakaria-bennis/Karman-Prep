@@ -51,11 +51,13 @@ export function allPrograms(): OpenProgram[] {
   }));
 }
 
+/** Every cohort that runs, its registration open or closed. */
+export const runningPrograms = () => allPrograms().filter((p) => !NOT_RUNNING.includes(p.id));
+
 /** The cohorts for the next three SATs (founder, 2026-11-14) whose registration is still open: through
  *  the close day, until midnight Central (founder, 2026-12-08). */
 export function openPrograms(now: Date): OpenProgram[] {
-  return allPrograms()
-    .filter((p) => !NOT_RUNNING.includes(p.id))
+  return runningPrograms()
     .filter((p) => now.getTime() < endOfCentralDay(p.closeDay).getTime())
     .slice(0, 3);
 }

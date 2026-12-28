@@ -1,34 +1,24 @@
 /*
- * Today: who needs me, and what is due (founder, 2026-11-30: "look at it for 10 seconds and
- * understand"). In the student's own Today layout: the week at a glance down the left with what to
- * assign next at its foot, whoever needs the teacher in the middle, and the homework that is out on the
- * right. A student opens where they stand; nothing here needs another page to be understood.
+ * Today: what to teach, and who needs me (founder, 2026-12-26: simple, and easy to understand and use).
+ * One skill when enough of a class misses it, else that no single lesson fits; beside it at most four
+ * students and the homework that is out. The rules are src/lib/school/teach.ts; how a whole class is
+ * doing is the class's own page.
  */
 import type { Metadata } from "next";
 import { requireSchoolContext } from "@/lib/school/access";
-import { weekDays } from "@/lib/school/insights";
-import type { RosterStudent } from "@/lib/school/roster";
-import { outOf } from "@/components/portal-kit/format";
-import { DayBars, Empty, Panel, Ring } from "@/components/portal-kit/kit";
-import { AssignButton, AssignRoom } from "../_portal/AssignRoom";
+import { questionFromHomework } from "@/lib/school/lesson-question";
+import type { ClassView, SchoolRead } from "@/lib/school/roster";
+import { target72 } from "@/lib/school/skills72";
+import { isQuiet, lessonFor, needsYou, slipOf, type Lesson } from "@/lib/school/teach";
+import { Empty, Panel } from "@/components/portal-kit/kit";
+import { AssignRoom } from "../_portal/AssignRoom";
 import { JoinCard } from "../_portal/ClassTools";
+import { HomeworkOut, NeedsYou, type NeedRow, type QuietGroup } from "../_portal/NeedsYou";
 import { NewClass } from "../_portal/NewClass";
-import { NudgeButton } from "../_portal/Nudge";
-import People from "../_portal/People";
-import { Pieces } from "../_portal/Pieces";
-import { Way } from "../_portal/Way";
-import { Head, shareTone } from "../_portal/bits";
-import { letterOf, today } from "../_portal/dates";
-import {
-  assignKit,
-  canNudge,
-  cardsFor,
-  joinLink,
-  loadMine,
-  pieceOf,
-  suggestionsFor,
-  why,
-} from "../_portal/load";
+import { Teach, type TeachClass } from "../_portal/Teach";
+import { Head } from "../_portal/bits";
+import { agoIn, today } from "../_portal/dates";
+import { assignKit, canNudge, joinLink, loadMine, pieceOf } from "../_portal/load";
 import s from "../_portal/school.module.css";
 import t from "../_portal/today.module.css";
 
@@ -36,14 +26,17 @@ export const metadata: Metadata = { title: "Today" };
 
 /** Homework past its day stays on Today for a week while someone still owes it. */
 const LATE_DAYS = 7;
+/** Classes whose homework is read with the page; a school admin may see dozens, and theirs is read when
+ *  its question is opened. */
+const READ_AHEAD = 6;
 
 export default async function TodayPage() {
   const ctx = await requireSchoolContext();
   const now = new Date();
   const read = await loadMine(ctx, now);
-  const views = read.classes;
+  const views = read.classes.filter((v) => v.students.length);
 
-  if (!views.length)
+  if (!read.classes.length)
     return (
       <div className={s.page}>
         <Head title="Today" />
@@ -55,164 +48,140 @@ export default async function TodayPage() {
       </div>
     );
 
-  // a student in two of the classes is one person
-  const people = new Map<string, RosterStudent>();
-  for (const v of views)
-    for (const st of v.students) if (!people.has(st.userId)) people.set(st.userId, st);
-  const all = [...people.values()];
-
-  if (!all.length)
+  if (!views.length) {
+    const { cls } = read.classes[0];
     return (
       <div className={s.page}>
         <Head title="Today" />
-        <Panel title={views[0].cls.name} className={s.hollow}>
-          <JoinCard
-            classId={views[0].cls.id}
-            code={views[0].cls.joinCode}
-            link={joinLink(views[0].cls.joinCode)}
-          />
+        <Panel title={cls.name} className={s.hollow}>
+          <JoinCard classId={cls.id} code={cls.joinCode} link={joinLink(cls.joinCode)} />
         </Panel>
       </div>
     );
+  }
 
+  const lessons = await teachIn(views, read, now);
   const many = views.length > 1;
-  const went = all.filter((p) => p.week.answered > 0).length;
-  const days = weekDays(now);
-  const seen = new Set<string>();
-  const needs = views.flatMap((v) => {
-    const user = new Map(v.students.map((x) => [x.seatId, x.userId]));
-    return cardsFor(v, now).filter((x) => {
-      const id = user.get(x.seatId)!;
-      if (x.need === "steady" || seen.has(id)) return false;
-      seen.add(id);
-      return true;
-    });
-  });
-  // a nudge is to practice: it goes to those who have not been
-  const quiet = views
-    .map((v) => ({
-      classId: v.cls.id,
-      seatIds: v.students
-        .filter((p) => (p.need === "idle" || p.need === "new") && canNudge(p.nudgedAt, now))
-        .map((p) => p.seatId),
-    }))
-    .filter((x) => x.seatIds.length);
-  const quietCount = quiet.reduce((n, x) => n + x.seatIds.length, 0);
-
-  // one suggestion: the class with the clearest weak spot
-  const pick = views
-    .flatMap((v) =>
-      suggestionsFor(v, read, now)
-        .slice(0, 1)
-        .map((sg) => ({ v, sg }))
-    )
-    .filter((x) => x.v.students.length)
-    .sort((a, b) => b.sg.below / b.v.students.length - a.sg.below / a.v.students.length)[0];
-
-  const day = today(now);
-  const lateFrom = new Date(Date.parse(`${day}T12:00:00Z`) - LATE_DAYS * 86_400_000)
-    .toISOString()
-    .slice(0, 10);
-  const out = views
-    .flatMap((v) => v.assignments.map((a) => ({ a, v })))
-    .filter(({ a }) => (a.due_on >= day ? true : a.due_on >= lateFrom && a.done < a.of))
-    .sort((x, y) => x.a.due_on.localeCompare(y.a.due_on));
-
+  const work = outNow(views, now);
   return (
     <AssignRoom kit={assignKit(read, now)}>
       <div className={s.page}>
         <Head title="Today" />
         <div className={t.today}>
-          <Panel label="This week" className={`${t.side} ${s.now}`}>
-            <Ring
-              value={went / all.length}
-              label={`${outOf(went, all.length)} practiced this week`}
-              tone={shareTone(went / all.length)}
-            >
-              <b>
-                {went}
-                <small> of {all.length}</small>
-              </b>
-              practiced
-            </Ring>
-            <DayBars
-              label="Students who practiced on each of the last seven days"
-              bars={days.map((d, i) => ({
-                name: letterOf(d),
-                value: all.filter((p) => p.week.byDay[i] > 0).length,
-              }))}
-            />
-            {many && (
-              <ul className={t.classes}>
-                {views.map((v) => (
-                  <li key={v.cls.id}>
-                    <Way href={`/school/classes/${v.cls.id}`} className={t.class}>
-                      <span>{v.cls.name}</span>
-                      <small>
-                        {v.students.length
-                          ? outOf(
-                              v.students.filter((p) => p.week.answered > 0).length,
-                              v.students.length
-                            )
-                          : "No students yet"}
-                      </small>
-                    </Way>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {pick && (
-              <div className={t.next}>
-                <small>Assign next</small>
-                <b>{pick.sg.name}</b>
-                <span>
-                  {why(pick.sg, pick.v.students.length)}
-                  {many ? `, ${pick.v.cls.name}` : ""}
-                </span>
-                <AssignButton
-                  start={{ classId: pick.v.cls.id, skillId: pick.sg.skillId }}
-                  hears={`Assign ${pick.sg.name}`}
-                />
-              </div>
-            )}
-          </Panel>
-
-          <Panel
-            title="Needs you"
-            className={s.reach}
-            action={
-              quietCount > 0 ? (
-                <NudgeButton
-                  classId={quiet[0].classId}
-                  seatIds={quiet[0].seatIds}
-                  more={quiet.slice(1)}
-                  label={`Nudge ${quietCount} quiet ${quietCount === 1 ? "student" : "students"}`}
-                />
-              ) : undefined
-            }
-          >
-            {needs.length ? (
-              <div className={s.scroll}>
-                <People people={needs} letters={days.map(letterOf)} byClass={many} first={12} />
-              </div>
-            ) : (
-              <Empty title="Nobody, today">Everyone practiced this week and no one is stuck.</Empty>
-            )}
-          </Panel>
-
-          <Panel title="Homework" className={s.reach}>
-            {out.length ? (
-              <div className={s.scroll}>
-                <Pieces pieces={out.map(({ a, v }) => pieceOf(a, v, now, { withClass: many }))} />
-              </div>
-            ) : (
-              <Empty title="Nothing out" action={<AssignButton tone="quiet" />}>
-                What you assign shows here with who has done it.
-              </Empty>
-            )}
-          </Panel>
+          <Teach classes={lessons} first={neediest(lessons)} />
+          <div className={t.side}>
+            <NeedsYou {...needsIn(views, read, now)} />
+            <HomeworkOut pieces={work.map(({ a, v }) => pieceOf(a, v, now, { withClass: many }))} />
+          </div>
         </div>
       </div>
     </AssignRoom>
   );
+}
+
+/** Each class's lesson, with the question of its homework to teach it with. */
+async function teachIn(
+  views: readonly ClassView[],
+  read: SchoolRead,
+  now: Date
+): Promise<TeachClass[]> {
+  const day = today(now);
+  const found = views.map((v) => ({
+    v,
+    lesson: lessonFor(
+      v.students.map((p) => read.answers.get(p.userId) ?? []),
+      now
+    ),
+  }));
+  return Promise.all(
+    found.map(async ({ v, lesson }): Promise<TeachClass> => {
+      const skill = lesson.state === "teach" ? lesson : null;
+      return {
+        id: v.cls.id,
+        name: v.cls.name,
+        students: v.students.length,
+        fresh: v.students.every((p) => !p.lastPracticedAt),
+        lesson,
+        // Today still says what to teach when the homework cannot be read
+        found:
+          skill && views.length <= READ_AHEAD
+            ? await questionFromHomework(v, skill.skillId, skill.name, now).catch((e) => {
+                console.error("[school] lesson homework not read", e);
+                return null;
+              })
+            : null,
+        out:
+          (skill &&
+            v.assignments.find(
+              (a) =>
+                a.kind === "skill_practice" &&
+                !a.student_user_ids &&
+                a.due_on >= day &&
+                a.target_id &&
+                target72(a.target_id) === skill.skillId
+            )?.id) ||
+          null,
+      };
+    })
+  );
+}
+
+/** The class Today opens on: the largest share missing one skill, else one still too early to say. */
+function neediest(classes: readonly TeachClass[]): string {
+  const rank = ({ lesson, students }: { lesson: Lesson; students: number }) =>
+    lesson.state === "teach" ? lesson.miss / students : 0;
+  return [...classes].sort((a, b) => rank(b) - rank(a))[0].id;
+}
+
+function needsIn(
+  views: readonly ClassView[],
+  read: SchoolRead,
+  now: Date
+): { rows: NeedRow[]; quiet: QuietGroup | null } {
+  const { rows, together } = needsYou(
+    views.flatMap((v) =>
+      v.students.map((p) => ({
+        ...p,
+        classId: v.cls.id,
+        quiet: isQuiet(p, now),
+        slip: slipOf(read.answers.get(p.userId) ?? [], now),
+      }))
+    )
+  );
+  const free = together.filter((p) => canNudge(p.nudgedAt, now));
+  return {
+    rows: rows.map((p) => ({
+      seatId: p.seatId,
+      classId: p.classId,
+      name: p.name,
+      why: p.slip
+        ? `Slipping: ${p.slip.from}% to ${p.slip.to}% right`
+        : p.lastPracticedAt
+          ? `No practice since ${agoIn(p.lastPracticedAt, now)}`
+          : "Has not started",
+      act: p.slip ? "see" : "nudge",
+      nudged: p.nudgedAt && !canNudge(p.nudgedAt, now) ? agoIn(p.nudgedAt, now) : null,
+    })),
+    quiet: together.length
+      ? {
+          count: together.length,
+          to: [...new Set(free.map((p) => p.classId))].map((classId) => ({
+            classId,
+            seatIds: free.filter((p) => p.classId === classId).map((p) => p.seatId),
+          })),
+        }
+      : null,
+  };
+}
+
+/** The homework that is out, soonest due first, and what is up to a week late. */
+function outNow(views: readonly ClassView[], now: Date) {
+  const day = today(now);
+  const lateFrom = new Date(Date.parse(`${day}T12:00:00Z`) - LATE_DAYS * 86_400_000)
+    .toISOString()
+    .slice(0, 10);
+  return views
+    .flatMap((v) => v.assignments.map((a) => ({ a, v })))
+    .filter(({ a }) => a.due_on >= day || (a.due_on >= lateFrom && a.done < a.of))
+    .sort((x, y) => x.a.due_on.localeCompare(y.a.due_on));
 }
