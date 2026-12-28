@@ -96,8 +96,15 @@
 }
 
 .shelf .list {
-  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  grid-template-columns: repeat(var(--n), minmax(0, 340px));
   gap: 10px;
+}
+
+/* every name has the room of two lines, so Start stands level from shelf to shelf */
+.shelves .text b {
+  display: grid;
+  align-content: center;
+  min-height: 2.5em;
 }
 
 /* a shelf with more room than its cards need sets the words beside the card */
@@ -109,7 +116,8 @@
   .shelves .cell {
     display: grid;
     grid-template-columns: var(--large) minmax(0, 1fr);
-    grid-template-rows: 1fr auto 1fr;
+    grid-template-rows: minmax(0, 1fr) auto auto minmax(0, 1fr);
+    align-items: start;
     column-gap: 16px;
     justify-items: start;
     padding: 0 6px;
@@ -122,6 +130,7 @@
     grid-area: 1 / 1 / -1 / -1;
     grid-template-columns: subgrid;
     grid-template-rows: subgrid;
+    align-items: start;
     text-align: left;
   }
 
@@ -130,12 +139,13 @@
   }
 
   .shelves .text {
-    grid-area: 1 / 2;
-    justify-content: flex-end;
+    grid-area: 2 / 2;
     margin: 0;
   }
 
   .shelves .text b {
+    display: block;
+    min-height: 0;
     font-size: 16px;
   }
 
@@ -144,7 +154,7 @@
   }
 
   .shelves .go {
-    grid-area: 2 / 2;
+    grid-area: 3 / 2;
     margin-top: 12px;
   }
 }
@@ -206,10 +216,10 @@
   border-radius: 20px;
 }
 
-/* the room the stack has, slid out */
+/* the room the stack has; slid out, it reaches into the gap */
 .slot {
   flex: none;
-  width: calc(var(--small) + (var(--n) - 1) * var(--out-step));
+  width: calc(var(--small) + (var(--n) - 1) * var(--rest));
 }
 
 .title {
