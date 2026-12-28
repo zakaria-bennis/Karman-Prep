@@ -1,74 +1,84 @@
 /*
- * The globe on /sat-prep (founder, 2026-12-27: "I want the globe to spin to their country and expand, and boom, they
- * enter"). The Earth turns slowly by itself, quickly over the oceans and slowly where Karman has a page. It can be
- * turned by hand; pointing at a country, on the ball or in the list beside it, brings that country round and nearer;
- * choosing one flies down to it until it fills the screen, and the page opens.
+ * The globe on /sat-prep (founder, 2026-12-27: "a black-and-white and grayscale holographic globe that can be rotated,
+ * and the countries that I work in and the states that I work in are highlighted"). It drifts round slowly by itself,
+ * quicker over the oceans. The visitor turns it by hand or with the arrow keys, and it runs on a little when let go.
+ * Pointing at a place, on the ball or in the list beside it, brings that place round and nearer; choosing one with a page
+ * flies down to it until it fills the screen, and the page opens.
  *
- * What it looks like is in shader.ts, the countries in land.ts. It draws only while it is on the screen. While the eye
- * flies down the canvas covers the window, and the valley behind the page holds still (lib/flight/hold.ts).
+ * What it looks like is in shader.ts, its lines in lines.ts, the places in land.ts. It draws only while it is on the
+ * screen. While the eye flies down the canvas covers the window, and the valley behind the page holds still
+ * (lib/flight/hold.ts). With reduced motion nothing moves but what the visitor moves.
  */
 import {
   BufferAttribute,
   BufferGeometry,
   Camera,
-  CanvasTexture,
+  Color,
+  CustomBlending,
+  DoubleSide,
   GLSL3,
+  LinearSRGBColorSpace,
   Matrix3,
   Mesh,
-  NoColorSpace,
+  OneFactor,
+  OneMinusSrcAlphaFactor,
   RawShaderMaterial,
-  RepeatWrapping,
   Scene,
   Vector2,
-  Vector4,
   type WebGLRenderer,
 } from "three";
 import { show, zoomed } from "@/lib/flight/hold";
 import { Sharpness } from "@/lib/flight/sharpness";
 import { makeRenderer, picture, texture } from "@/lib/places/kit";
-import { COUNTRY, countryIn, sheet, SLUGS, squareOf, type Slug, type Spot } from "./land";
-import { FRAG, MARKS, VERT } from "./shader";
+import { pace, PLACE, placeIn, round, SLUGS, type Slug, type Spot } from "./land";
+import { lineShapes, placeShapes } from "./lines";
+import { BALL_FRAG, BALL_VERT, LINE_FRAG, LINE_VERT, PLACE_FRAG, PLACE_VERT } from "./shader";
 
-/** The finer picture's corner and size, in degrees (scripts/dev/globe-bake.mjs). */
-const PART = [-22, 44, 120, 58] as const;
-/** The eye's place when nothing is chosen, and when a country is pointed at, in the ball's own radius. */
+/** The eye's place when nothing is chosen, and when a place is pointed at, in the ball's own radius. */
 const AWAY = 4.6;
-const CLOSER = 3.8;
+const CLOSER = 3.75;
 /** How much of its place's half the ball fills from there. The canvas reaches past that place on every side
- *  (CountryGlobe.module.css), so the ball has room for its air, and to come closer. */
-const FILLS = 0.9 / 1.36;
+ *  (HoloGlobe.module.css), so the ball has room for its light, and to come closer. */
+const FILLS = 0.86 / 1.36;
 const FOCUS = Math.tan(Math.asin(1 / AWAY));
 /** Where it stands first: Africa and South Asia. */
 const FIRST: Spot = [54, 17];
+/** The latitude it comes back to as it drifts. */
+const LEVEL = 20;
 const DIVE_MS = 1250;
 const TURN_MS = 650;
-/** The hand's push dies away, and the globe goes on turning, about this long after it is let go. */
-const REST_MS = 1300;
+/** The hand's push dies away, and the globe goes on drifting, about this long after it is let go. */
+const REST_MS = 1800;
+/** The band of light: how long it takes to climb, and how often it does. */
+const SCAN_S = 4.2;
+const EVERY_S = 8;
+/** Engraved lines stand about this many of the page's pixels apart, near and far. */
+const LINE_GAP = 4.6;
+/** How far an arrow key turns it, in degrees a second and, with reduced motion, in one step. */
+const PUSH = 62;
+const NUDGE = 12;
 const RAD = Math.PI / 180;
 
 export interface GlobeOptions {
   night: () => boolean;
+  /** Reduced motion: it moves only as the visitor moves it. */
+  calm: () => boolean;
+  /** The site's button color now, as CSS writes it. */
+  go: () => string;
   /** The first picture is up. */
   onReady: () => void;
   /** The graphics card took the canvas back (false), or gave it back (true). */
   onUp: (up: boolean) => void;
-  /** A country on the ball is pointed at, or none. */
+  /** A place on the ball is pointed at, or none. */
   onPoint: (slug: Slug | null) => void;
-  /** A country on the ball is pressed. */
+  /** A place on the ball is pressed. */
   onChoose: (slug: Slug) => void;
-  /** Where the country being looked at stands, for its name: in the page's pixels, from the canvas's corner. */
+  /** Where the place being looked at stands, for its name: in the page's pixels, from the canvas's corner. */
   onName: (at: { x: number; y: number; seen: number } | null) => void;
 }
 
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
-const near = (from: number, to: number) => ((((to - from) % 360) + 540) % 360) - 180;
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
-
-/** How fast it turns by itself with this longitude in front, in degrees a second. */
-export function pace(lon: number): number {
-  const off = Math.max(0, Math.abs(near(40, lon)) - 62);
-  return 3 + 13 * clamp(off / 45, 0, 1);
-}
 
 export class Globe {
   private renderer: WebGLRenderer | null = null;
@@ -91,6 +101,8 @@ export class Globe {
   private wanted: Slug | null = null;
   private held = false;
   private touched = -Infinity;
+  /** How far down the flight is, from 0 to 1. */
+  private fallen = 0;
   private glow = SLUGS.map(() => 0);
   private dive: {
     at: number;
@@ -101,22 +113,20 @@ export class Globe {
   } | null = null;
   private leave = () => {};
   private uniforms = {
+    uSize: { value: new Vector2() },
     uCenter: { value: new Vector2() },
     uFocal: { value: 1 },
     uDist: { value: AWAY },
     uTurn: { value: new Matrix3() },
-    uTime: { value: 0 },
+    uScale: { value: 1 },
     uDay: { value: 1 },
-    uClear: { value: 0 },
-    uQuiet: { value: 0 },
-    uNearOn: { value: 0 },
-    uWorld: { value: null as ReturnType<typeof texture> | null },
-    uNear: { value: null as ReturnType<typeof texture> | null },
-    uClouds: { value: null as ReturnType<typeof texture> | null },
-    uMarks: { value: null as CanvasTexture | null },
-    uPart: { value: new Vector4(...PART) },
-    uBox: { value: SLUGS.map((s) => new Vector4(...squareOf(s), 0)) },
+    uScan: { value: -9 },
+    uGap: { value: new Vector2(1, 0) },
+    uTime: { value: 0 },
+    uGo: { value: new Color() },
     uGlow: { value: this.glow },
+    uPicked: { value: 0 },
+    uRelief: { value: null as ReturnType<typeof texture> | null },
   };
 
   constructor(
@@ -129,51 +139,86 @@ export class Globe {
     const { signal } = this.stop;
     const { small, soft } = this.sharp;
     try {
-      if (SLUGS.length !== MARKS) throw new Error("globe: the shader reads eight countries");
-      const [world, clouds] = await Promise.all(
-        ["world", "clouds"].map((n) => picture(`/globe/${n}.webp`))
-      );
+      const [relief, lines] = await Promise.all([
+        picture("/globe/relief.webp"),
+        fetch("/globe/lines.bin").then((r) => {
+          if (!r.ok) throw new Error(`globe: lines.bin ${r.status}`);
+          return r.arrayBuffer();
+        }),
+      ]);
       if (signal.aborted) return false;
       this.renderer = makeRenderer(this.canvas, small, soft, true, false);
-      const u = this.uniforms;
-      u.uWorld.value = texture(world, true);
-      u.uClouds.value = texture(clouds, true);
-      const marks = new CanvasTexture(sheet());
-      marks.flipY = false;
-      marks.colorSpace = NoColorSpace;
-      marks.anisotropy = 8;
-      u.uMarks.value = marks;
-      u.uNear.value = u.uWorld.value;
+      this.uniforms.uRelief.value = texture(relief, true);
+      this.build(new Int16Array(lines));
     } catch {
       this.dispose();
       return false;
     }
-    u8(this.scene, this.uniforms);
     this.day = this.o.night() ? 0 : 1;
     this.listen(signal);
     this.wake();
-    /* the finer picture waits until the first is up */
-    void picture("/globe/near.webp").then(
-      (img) => {
-        if (signal.aborted) return;
-        const t = texture(img);
-        t.wrapS = RepeatWrapping;
-        this.uniforms.uNear.value = t;
-        this.uniforms.uNearOn.value = 1;
-        this.wake();
-      },
-      () => {}
-    );
     /* for the picture scripts: one exact moment, as a file */
-    (window as unknown as { __globe?: unknown }).__globe = (day: number, lon = FIRST[0]) => {
-      Object.assign(this, { day, lon, lat: FIRST[1], dist: AWAY, time: 0 });
+    (window as unknown as { __globe?: unknown }).__globe = (lon = FIRST[0]) => {
+      Object.assign(this, { lon, lat: FIRST[1], dist: AWAY, time: SCAN_S * 0.62 });
       this.draw();
-      return this.canvas.toDataURL("image/webp", 0.88);
+      return this.canvas.toDataURL("image/webp", 0.9);
     };
     return true;
   }
 
-  /** Look at this country, or at none. */
+  /** The ball, then the lines, then the lit places over them. */
+  private build(file: Int16Array) {
+    const window = new BufferGeometry();
+    window.setAttribute(
+      "position",
+      new BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)
+    );
+    const layers = [
+      [window, BALL_VERT, BALL_FRAG],
+      [placeShapes(), PLACE_VERT, PLACE_FRAG],
+      [lineShapes(file), LINE_VERT, LINE_FRAG],
+    ] as const;
+    layers.forEach(([geometry, vertexShader, fragmentShader], i) => {
+      const mesh = new Mesh(
+        geometry,
+        new RawShaderMaterial({
+          uniforms: this.uniforms,
+          vertexShader,
+          fragmentShader,
+          glslVersion: GLSL3,
+          side: DoubleSide,
+          depthTest: false,
+          depthWrite: false,
+          transparent: true,
+          /* the colors are already multiplied by how solid they are, as the page expects */
+          premultipliedAlpha: true,
+          blending: CustomBlending,
+          blendSrc: OneFactor,
+          blendDst: OneMinusSrcAlphaFactor,
+        })
+      );
+      mesh.frustumCulled = false;
+      mesh.renderOrder = i;
+      this.scene.add(mesh);
+    });
+  }
+
+  /** Turn it by the keyboard: so many steps east and north. */
+  push(east: number, north: number) {
+    if (this.dive) return;
+    this.wanted = null;
+    if (this.o.calm()) {
+      this.lon += east * NUDGE;
+      this.lat = clamp(this.lat + north * NUDGE, -50, 62);
+    } else {
+      this.speed.lon = east * PUSH;
+      this.speed.lat = north * PUSH * 0.7;
+    }
+    this.touched = performance.now();
+    this.wake();
+  }
+
+  /** Look at this place, or at none. */
   look(slug: Slug | null) {
     if (this.dive) return;
     this.wanted = slug;
@@ -183,7 +228,7 @@ export class Globe {
 
   /** Fly down to it. `done` is called as it fills the screen. */
   enter(slug: Slug, done: () => void) {
-    if (this.dive || !this.up || this.lost) return done();
+    if (this.dive || !this.up || this.lost || this.o.calm()) return done();
     this.wanted = slug;
     this.dive = {
       at: performance.now(),
@@ -218,8 +263,7 @@ export class Globe {
     cancelAnimationFrame(this.raf);
     this.raf = 0;
     this.leave();
-    const u = this.uniforms;
-    for (const t of [u.uWorld, u.uNear, u.uClouds, u.uMarks]) t.value?.dispose();
+    this.uniforms.uRelief.value?.dispose();
     this.scene.traverse((o) => {
       if (!(o instanceof Mesh)) return;
       o.geometry.dispose();
@@ -322,7 +366,7 @@ export class Globe {
     el.addEventListener("pointerleave", () => !from && point(null), opt);
   }
 
-  /** The country under the pointer. */
+  /** The place under the pointer. */
   private under(e: PointerEvent, reach: number): Slug | null {
     const box = this.canvas.getBoundingClientRect();
     const f = this.focal();
@@ -338,8 +382,8 @@ export class Globe {
     const p = this.lat * RAD;
     const ey = vy * Math.cos(p) + vz * Math.sin(p);
     const ez = vz * Math.cos(p) - vy * Math.sin(p);
-    const lon = near(0, Math.atan2(vx, ez) / RAD + this.lon);
-    return countryIn([lon, Math.asin(clamp(ey, -1, 1)) / RAD], reach);
+    const lon = round(0, Math.atan2(vx, ez) / RAD + this.lon);
+    return placeIn([lon, Math.asin(clamp(ey, -1, 1)) / RAD], reach);
   }
 
   /** How many of the page's pixels one unit of the eye's view takes. It stays as the canvas grows for the flight. */
@@ -351,7 +395,7 @@ export class Globe {
   private spring(dt: number, lon: number, lat: number, dist: number, pull: number) {
     const s = this.speed;
     const drag = 2 * Math.sqrt(pull);
-    s.lon += (near(this.lon, lon) * pull - s.lon * drag) * dt;
+    s.lon += (round(this.lon, lon) * pull - s.lon * drag) * dt;
     s.lat += ((lat - this.lat) * pull - s.lat * drag) * dt;
     s.dist += ((dist - this.dist) * pull - s.dist * drag) * dt;
     this.lon += s.lon * dt;
@@ -364,7 +408,7 @@ export class Globe {
     if (dive) {
       const t = clamp((now - dive.at) / DIVE_MS, 0, 1);
       const [lon, lat, dist] = dive.from;
-      const { middle, size } = COUNTRY[dive.to];
+      const { middle, size } = PLACE[dive.to];
       const end = clamp(
         1 + (size * RAD * this.focal()) / (0.95 * Math.min(innerWidth, innerHeight)),
         1.08,
@@ -373,34 +417,40 @@ export class Globe {
       /* it turns first, then falls */
       const a = ease(clamp(t / 0.72, 0, 1));
       const b = ease(clamp((t - 0.12) / 0.88, 0, 1));
-      this.lon = lon + near(lon, middle[0]) * a;
+      this.lon = lon + round(lon, middle[0]) * a;
       this.lat = lat + (middle[1] - lat) * a;
       this.dist = 1 + (dist - 1) * ((end - 1) / (dist - 1)) ** b;
-      this.uniforms.uClear.value = b;
-      this.uniforms.uQuiet.value = b;
+      this.fallen = b;
       if (t >= 0.86) {
         const { done } = dive;
         dive.done = () => {};
         done();
       }
     } else {
-      this.uniforms.uClear.value = this.uniforms.uQuiet.value = 0;
-      if (this.held) this.spring(dt, this.lon, this.lat, AWAY, 30);
-      else if (wanted) this.spring(dt, ...COUNTRY[wanted].middle, CLOSER, 26);
+      this.fallen = 0;
+      if (this.o.calm()) {
+        if (wanted) [this.lon, this.lat] = PLACE[wanted].middle;
+        this.dist = wanted ? CLOSER : AWAY;
+        this.speed = { lon: 0, lat: 0, dist: 0 };
+      } else if (this.held) {
+        /* the hand alone turns it; its speed is kept for when it lets go */
+        speed.dist += ((AWAY - this.dist) * 16 - speed.dist * 8) * dt;
+        this.dist += speed.dist * dt;
+      } else if (wanted) this.spring(dt, ...PLACE[wanted].middle, CLOSER, 26);
       else {
         const since = clamp((now - this.touched) / REST_MS, 0, 1);
         const go = -pace(this.lon) * since;
-        const k = 1 - Math.exp(-dt * 2.4);
+        const k = 1 - Math.exp(-dt * 1.7);
         speed.lon += (go - speed.lon) * k;
-        speed.lat += ((FIRST[1] - this.lat) * 0.6 * since - speed.lat) * k;
+        speed.lat += ((LEVEL - this.lat) * 0.5 * since - speed.lat) * k;
         speed.dist += ((AWAY - this.dist) * 16 - speed.dist * 8) * dt;
         this.lon += speed.lon * dt;
         this.lat = clamp(this.lat + speed.lat * dt, -50, 62);
         this.dist += speed.dist * dt;
       }
     }
-    this.lon = near(0, this.lon);
-    const k = 1 - Math.exp(-dt * 9);
+    this.lon = round(0, this.lon);
+    const k = this.o.calm() ? 1 : 1 - Math.exp(-dt * 9);
     SLUGS.forEach((s, i) => (this.glow[i] += (Number(s === wanted) - this.glow[i]) * k));
     const to = this.o.night() ? 0 : 1;
     if (this.turning?.to !== to && (this.turning || this.day !== to))
@@ -422,11 +472,19 @@ export class Globe {
     let [x, y] = [canvas.clientWidth / 2, canvas.clientHeight / 2];
     if (this.dive) {
       const { box } = this.dive;
-      const go = u.uClear.value;
+      const go = this.fallen;
       x += (box.left + box.width / 2 - x) * (1 - go);
       y += (box.top + box.height / 2 - y) * (1 - go);
     }
     u.uCenter.value.set(x * k, h - y * k);
+    u.uSize.value.set(w, h);
+    u.uScale.value = k;
+    u.uPicked.value = Math.max(...this.glow);
+    u.uGo.value.setStyle(this.o.go(), LinearSRGBColorSpace);
+    /* the engraving stays as fine to the eye as the ball comes nearer: every other line fades in */
+    const level = Math.log2((LINE_GAP * (this.dist - 1)) / (this.focal() * RAD));
+    u.uGap.value.set(2 ** Math.floor(level), level - Math.floor(level));
+    u.uScan.value = this.o.calm() ? -9 : ((this.time % EVERY_S) / SCAN_S) * 2.9 - 1.25;
     u.uFocal.value = this.focal() * k;
     u.uDist.value = this.dist;
     u.uTime.value = this.time;
@@ -438,17 +496,17 @@ export class Globe {
     this.name(x, y);
   }
 
-  /** Where the name of the country in front stands: over its northern edge. */
+  /** Where the name of the place in front stands: over its northern edge. */
   private name(x: number, y: number) {
     const slug = this.wanted;
     if (!slug || this.dive) return this.o.onName(null);
-    const { middle, north } = COUNTRY[slug];
+    const { middle, north } = PLACE[slug];
     const [a, b, p] = [(middle[0] - this.lon) * RAD, (north + 0.6) * RAD, this.lat * RAD];
     const [ex, ey, ez] = [Math.cos(b) * Math.sin(a), Math.sin(b), Math.cos(b) * Math.cos(a)];
     const vy = ey * Math.cos(p) - ez * Math.sin(p);
     const vz = ez * Math.cos(p) + ey * Math.sin(p);
     const f = this.focal() / (this.dist - vz);
-    this.o.onName({ x: x + ex * f, y: y - vy * f, seen: clamp((vz - 0.45) / 0.3, 0, 1) });
+    this.o.onName({ x: x + ex * f, y: y - vy * f, seen: clamp((vz - 0.4) / 0.3, 0, 1) });
   }
 
   private frame = (now: number) => {
@@ -457,7 +515,8 @@ export class Globe {
       this.last = 0;
       return;
     }
-    this.raf = requestAnimationFrame(this.frame);
+    /* with reduced motion it draws only when something has changed, and while day turns to night */
+    if (!this.o.calm() || this.turning || !this.up) this.raf = requestAnimationFrame(this.frame);
     /* pinched bigger: it keeps its last picture (hold.ts) */
     if (this.up && zoomed() && !this.dive) return;
     const dt = this.last ? Math.min(0.05, (now - this.last) / 1000) : 0;
@@ -473,28 +532,4 @@ export class Globe {
       this.o.onReady();
     }
   };
-}
-
-/** One triangle over the whole canvas, painted by the shader. */
-function u8(scene: Scene, uniforms: Record<string, { value: unknown }>) {
-  const geometry = new BufferGeometry();
-  geometry.setAttribute(
-    "position",
-    new BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)
-  );
-  const mesh = new Mesh(
-    geometry,
-    new RawShaderMaterial({
-      uniforms,
-      vertexShader: VERT,
-      fragmentShader: FRAG,
-      glslVersion: GLSL3,
-      depthTest: false,
-      depthWrite: false,
-      premultipliedAlpha: true,
-      transparent: true,
-    })
-  );
-  mesh.frustumCulled = false;
-  scene.add(mesh);
 }

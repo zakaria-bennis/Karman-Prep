@@ -282,6 +282,43 @@ void main() {
 }
 `;
 
+/** The light around the letters (founder, 2026-12-28: "I kind of wish the letters actually had a glow to them"):
+ *  a bright edge, a soft body and a wide breath of it, each its own channel of the picture letters.ts makes. By day
+ *  it is the white of sun on snow, warm at the letters; at dusk it is the last amber of the sky. It stands behind
+ *  the letters, and what of it falls below the water's edge lies on the water in front of them: there it is drawn
+ *  where it is, but counted as near as the water, so it has no edge at the waterline. */
+export const GLOW_VERT = /* glsl */ `
+varying vec2 vUv;
+uniform vec3 uCam;
+void main() {
+  vUv = uv;
+  vec4 w = modelMatrix * vec4(position, 1.);
+  gl_Position = projectionMatrix * viewMatrix * w;
+  float top = ${L} + .02;
+  if (uCam.y > top && w.y < top) {
+    vec3 on = uCam + (w.xyz - uCam) * (uCam.y - top) / (uCam.y - w.y);
+    vec4 near = projectionMatrix * viewMatrix * vec4(on, 1.);
+    gl_Position.z = near.z / near.w * gl_Position.w;
+  }
+}
+`;
+export const GLOW_FRAG = /* glsl */ `
+precision highp float;
+varying vec2 vUv;
+uniform sampler2D uGlow;
+uniform float uDay, uLit;
+void main() {
+  vec3 g = texture2D(uGlow, vUv).rgb;
+  // light adds up toward full and never clips to a hard shape
+  float a = (1. - exp(-dot(g, mix(vec3(1.5, 1.7, 1.5), vec3(1.9, 2.0, 1.4), uDay)))) * uLit * mix(.86, .94, uDay);
+  vec3 far = mix(vec3(1., .55, .30), vec3(1., .91, .68), uDay);
+  vec3 near = mix(vec3(1., .86, .58), vec3(1., .97, .84), uDay);
+  vec3 c = mix(far, near, smoothstep(.10, .60, a));
+  // added to what is behind it at night, laid over it by day, when the sky is already bright
+  gl_FragColor = vec4(c * a, a * mix(.45, .92, uDay));
+}
+`;
+
 /** The fox's face: the logo's own drawing, laid on untouched. */
 export const FACE_FRAG = /* glsl */ `
 precision highp float;
