@@ -30,7 +30,7 @@ const URL_QUERY = /((?:\bhttps?:\/\/|\/)[^\s?#"'<>]*)\?[^\s#"'<>]*/gi;
 // invites (src/lib/parent/invite-core.ts), a calendar feed (src/lib/calendar-feed). A route's own name for
 // it ("[token]") stays readable.
 const INVITE_SECRET =
-  /(\/(?:studio\/join|join\/(?:parent|student)|api\/calendar\/feed)\/)(?!\[)[^\s/?#"'<>]+/gi;
+  /(\/(?:studio\/join|join\/(?:parent|student|pay)|api\/calendar\/feed|api\/lessons\/film)\/)(?!\[)[^\s/?#"'<>]+/gi;
 
 /** Values kept under these names are a URL's query by itself, or say who is asking. */
 const SECRET_KEYS =
