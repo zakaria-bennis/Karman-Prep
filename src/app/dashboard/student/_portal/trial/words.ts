@@ -45,12 +45,13 @@ export function startedLine(term: ProTerm, now: Date, timeZone?: string): string
   return `Nothing was charged today. Your first payment is ${formatPrice(t.price)} on ${chargeDay(now, timeZone)}.`;
 }
 
-/** One free trial per card (src/lib/billing/one-trial.ts), on the payment page. */
+/** One free trial per card or payment account (src/lib/billing/one-trial.ts), on the payment page. */
 export const ONE_TRIAL = {
   /** Right under the payment page's button. {amount} is the first payment, less any promotion code. */
-  under: "$0 today, or {amount} today if your card already had a free trial.",
+  under: "$0 today, or {amount} today if your card or payment account already had a free trial.",
   /** Once paid, in place of "nothing was charged today". */
-  charged: "Your card already had a free trial, so your plan began with its first payment.",
+  charged:
+    "Your card or payment account already had a free trial, so your plan began with its first payment.",
 } as const;
 
 /** The payment page's three steps: today, the reminder the day before the first payment

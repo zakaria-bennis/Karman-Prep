@@ -50,8 +50,8 @@ export default function PayDone({
     return (
       <JoinFrame title="The payment didn’t go through">
         <p>
-          This card already had a free trial, so the first payment was due today. {name} doesn’t
-          have Pro yet.
+          This card or payment account already had a free trial, so the first payment was due today.{" "}
+          {name} doesn’t have Pro yet.
         </p>
         <div className={frame.actions}>{card(kit.go, "Pay with another card")}</div>
         {said}

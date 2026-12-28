@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { CHECKOUT_NOTICES } from "@/lib/checkout/notices";
 import { ONE_TRIAL_RULE, PRO_PLAN, PRO_TRIAL, formatPrice } from "@/lib/marketing/offer";
 import { ONE_TRIAL, TRIAL_WORDS, chargeDay, chargeLine, trialSteps } from "./words";
 
@@ -26,6 +27,9 @@ describe("the free-trial offer's words", () => {
     expect(today.what).toContain("You pay $0.");
     expect(today.what).toContain(ONE_TRIAL_RULE);
     expect([ONE_TRIAL_RULE, ...Object.values(ONE_TRIAL)].join(" ")).not.toMatch(/[—–]|promise/i);
+    // a trial can start with Cash App too: every line about an earlier one covers it
+    for (const line of [...Object.values(ONE_TRIAL), CHECKOUT_NOTICES["trial-unpaid"]])
+      expect(line).toMatch(/card or payment account already had a free trial/);
   });
 
   it("never mentions a card where the trial is offered", () => {

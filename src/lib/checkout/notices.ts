@@ -24,7 +24,7 @@ export const CHECKOUT_NOTICES = {
   "payment-returned": `This payment was refunded, or your bank is reviewing it, so this page adds no hours. Questions? Email ${CONTACT.billing}.`,
   /** One free trial per card (billing/one-trial.ts): the card had one, and the first payment was refused. */
   "trial-unpaid":
-    "This card already had a free trial, so your first payment was due today, and it didn't go through. Pro isn't on yet. On the next page you can pay another way.",
+    "This card or payment account already had a free trial, so your first payment was due today, and it didn't go through. Pro isn't on yet. On the next page you can pay another way.",
   /** Founder's words, 2026-12-08 (W2): a Cohort seat whose class has ended, or whose SAT day has
    *  begun in Central. The Plan screen shows a "Book a call" link with it (SettingsPlan.tsx). */
   "cohort-ended":
