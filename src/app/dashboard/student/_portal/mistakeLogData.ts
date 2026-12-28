@@ -222,6 +222,17 @@ export function fromReal(
   });
 }
 
+/** The sessions with the questions answered right since they were read (justDone.tsx): fixed. */
+export const putRight = (sessions: Session[], right: ReadonlySet<string>): Session[] =>
+  right.size
+    ? sessions.map((s) => ({
+        ...s,
+        asked: s.asked.map((q) =>
+          q.fixed === false && q.questionId && right.has(q.questionId) ? { ...q, fixed: true } : q
+        ),
+      }))
+    : sessions;
+
 /** The same "random" number every time for the same day and purpose. */
 const noise = (a: number, b: number, c = 0) => {
   const v = Math.sin(a * 12.9898 + b * 78.233 + c * 37.719) * 43758.5453;

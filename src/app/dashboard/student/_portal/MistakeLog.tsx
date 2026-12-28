@@ -37,6 +37,7 @@ import {
   fromReal,
   sifted,
   sittingsOf,
+  putRight,
   toFix,
   type Asked,
   type Sift,
@@ -61,6 +62,7 @@ import {
 import type { Found } from "./progressBreakdowns";
 import { activity, type Student } from "./progressData";
 import { minSecWords, timeOfDay } from "./progressStats";
+import { useJustRight } from "./justDone";
 import { usePortalData, useSittingsRead, useSkills, useStudentWithSittings } from "./portalData";
 import DidntLoad from "./DidntLoad";
 import { useBackSteps } from "./backSteps";
@@ -119,12 +121,13 @@ function MistakeLog({
   const still = useStill();
   const skills = useSkills();
   const portal = usePortalData();
+  const right = useJustRight();
   const sessions = useMemo(
     () =>
       student.sittings
-        ? fromReal(student.sittings, skills)
+        ? putRight(fromReal(student.sittings, skills), right)
         : sittingsOf(student, activity(student)),
-    [student, skills]
+    [student, skills, right]
   );
   const [lens, setLens] = useState<Lens>("Sessions");
   const [sift, setSift] = useState<Sift>(NO_SIFT);
