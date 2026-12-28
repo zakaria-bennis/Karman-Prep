@@ -82,6 +82,17 @@
 .figure-glass .themed-question-table[data-scrolled] :is(th.sticky, thead td.sticky) {
   background: color-mix(in srgb, var(--fg-ink) 7%, var(--fg-page));
 }
+/* a column that an explanation holds beside that one (quiz-shell/explain/wide-table.ts) */
+.themed-question-table [data-held] {
+  position: sticky;
+  z-index: 1;
+}
+.figure-glass .themed-question-table td[data-held] {
+  background-color: var(--fg-page);
+}
+.figure-glass .themed-question-table th[data-held] {
+  background-color: color-mix(in srgb, var(--fg-ink) 7%, var(--fg-page));
+}
 .figure-glass .themed-question-table [data-fade] {
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);

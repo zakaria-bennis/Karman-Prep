@@ -710,6 +710,11 @@
   margin-top: 0;
   margin-bottom: 0;
 }
+/* a table still too wide beside an explanation takes in some of the pane's side room (table-fit.ts) */
+.figure[data-table-wide] {
+  width: calc(100% + 18px);
+  margin-inline: -9px;
+}
 /* two or more figures stack, each centred, with one gap between them */
 .figure[data-ink-figure] [data-figure-stack] {
   align-items: center;

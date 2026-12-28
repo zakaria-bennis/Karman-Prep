@@ -1392,6 +1392,11 @@
 .wide.split [data-quiz-pane="passage"] [data-ink-figure]:has(:global(.themed-question-table)) {
   padding-inline: 2.5%;
 }
+.wide.split
+  [data-quiz-pane="passage"]
+  [data-ink-figure][data-table-wide]:has(:global(.themed-question-table)) {
+  padding-inline: 0;
+}
 .wide.split [data-quiz-pane="passage"] [data-ink-figure] > * {
   width: 100%;
 }
