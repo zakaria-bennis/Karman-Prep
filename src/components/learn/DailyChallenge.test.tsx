@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { describe, expect, it, vi } from "vitest";
 import DailyChallenge from "./DailyChallenge";
 import type { StudentQuizQuestion } from "@/types/quiz";
+import { challengeDayKey } from "@/lib/daily-challenge/selection";
 import { loadFigureEngine } from "@/components/learn/figures/engine-loader";
 
 // The figure engine loads lazily; loaded first, every figure renders synchronously.
@@ -131,7 +132,10 @@ describe("DailyChallenge", () => {
     action.mockRejectedValueOnce(new Error("An error occurred in the Server Components render."));
     render(
       <DailyChallenge
-        math={{ state: "ready", value: { day: "2026-10-08", subject: "math", question } }}
+        math={{
+          state: "ready",
+          value: { day: challengeDayKey(new Date()), subject: "math", question },
+        }}
         reading={{ state: "empty" }}
       />
     );
@@ -140,6 +144,29 @@ describe("DailyChallenge", () => {
     fireEvent.click(screen.getByRole("button", { name: "Submit" }));
     await waitFor(() =>
       expect(screen.getByText("The answer could not be checked. Try again.")).toBeTruthy()
+    );
+    expect(screen.queryByText(/Server Components/)).toBeNull();
+    expect(screen.getAllByRole("radio")[1].getAttribute("aria-checked")).toBe("true");
+    expect((screen.getByRole("button", { name: "Submit" }) as HTMLButtonElement).disabled).toBe(
+      false
+    );
+  });
+
+  it("a question of a day that has closed says so, not to try again", async () => {
+    action.mockRejectedValueOnce(new Error("An error occurred in the Server Components render."));
+    render(
+      <DailyChallenge
+        math={{ state: "ready", value: { day: "2026-10-08", subject: "math", question } }}
+        reading={{ state: "empty" }}
+      />
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Answer the Math challenge" }));
+    fireEvent.click(screen.getAllByRole("radio")[1]);
+    fireEvent.click(screen.getByRole("button", { name: "Submit" }));
+    await waitFor(() =>
+      expect(
+        screen.getByText("This question has closed. Refresh the page for today's.")
+      ).toBeTruthy()
     );
     expect(screen.queryByText(/Server Components/)).toBeNull();
     expect(screen.getAllByRole("radio")[1].getAttribute("aria-checked")).toBe("true");

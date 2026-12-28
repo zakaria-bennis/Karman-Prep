@@ -87,6 +87,13 @@ describe("the days that count", () => {
     ).toEqual([]);
   });
 
+  it("counts a lesson finished past midnight on the day it was finished, not its list's", () => {
+    const late = { type: "lesson", done: true, doneOn: "2026-12-10" };
+    expect(keptDaysOf({ ...none, plan: [{ day: "2026-12-09", tasks: [late] }] })).toEqual([
+      "2026-12-10",
+    ]);
+  });
+
   it("dates by the Central day, and a Daily 10 by its own day", () => {
     expect(
       keptDaysOf({

@@ -43,6 +43,8 @@ export interface PlanTask {
   /** The day it was first given, YYYY-MM-DD. */
   since: string;
   done?: boolean;
+  /** The day it was finished, when that is a later one than its list's (finish.ts). */
+  doneOn?: string;
 }
 export interface StoredDay {
   day: string;

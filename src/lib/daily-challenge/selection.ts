@@ -15,6 +15,20 @@ export function challengeDayKey(asOf: Date): string {
   return dayKeyIn(asOf, CHALLENGE_TIME_ZONE);
 }
 
+/** How long past midnight a Challenge on screen still takes its answers, for its own day, as a Daily 10
+ *  finished past midnight counts for its own. A student who met the question before midnight never loses
+ *  the answer; a day is still paid once, under its own key. */
+export const CHALLENGE_GRACE_MS = 60 * 60_000;
+
+/** Whether an answer to `day`'s Challenge is still taken. */
+export const challengeTakes = (day: string, now: Date): boolean =>
+  day === challengeDayKey(now) ||
+  day === challengeDayKey(new Date(now.getTime() - CHALLENGE_GRACE_MS));
+
+/** Why an answer is refused for good: sending it again never works, the page's words say what does. */
+export const CHALLENGE_CLOSED = "This Challenge has closed.";
+export const CHALLENGE_REPLACED = "This Challenge question is no longer available.";
+
 function requireDay(day: string) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) throw new Error("Invalid challenge date");
 }

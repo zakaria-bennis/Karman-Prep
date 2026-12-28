@@ -63,9 +63,10 @@ export function dueSkills(
     .map((s) => s.skillId);
 }
 
-/** The ten with the reviews in: each review takes the place of the last question of its own
- *  section that is not a review (else the last that is not), so the two sections stay balanced. */
-export function withReviews<T extends { questionId: string; section: string }>(
+/** The ten with the reviews in: each review takes the place of the question on its own skill, so no
+ *  skill is asked twice; else of the last question of its own section that is not a review (else the
+ *  last that is not), so the two sections stay balanced. */
+export function withReviews<T extends { questionId: string; section: string; skill?: string }>(
   picks: readonly T[],
   reviews: readonly T[]
 ): T[] {
@@ -73,18 +74,11 @@ export function withReviews<T extends { questionId: string; section: string }>(
   const isReview = new Set<string>();
   for (const r of reviews) {
     if (out.some((p) => p.questionId === r.questionId)) continue;
-    let at = -1;
-    for (let i = out.length - 1; i >= 0; i--)
-      if (!isReview.has(out[i].questionId) && out[i].section === r.section) {
-        at = i;
-        break;
-      }
-    if (at < 0)
-      for (let i = out.length - 1; i >= 0; i--)
-        if (!isReview.has(out[i].questionId)) {
-          at = i;
-          break;
-        }
+    const last = (fits: (p: T) => boolean) =>
+      out.findLastIndex((p) => !isReview.has(p.questionId) && fits(p));
+    let at = r.skill ? last((p) => p.skill === r.skill) : -1;
+    if (at < 0) at = last((p) => p.section === r.section);
+    if (at < 0) at = last(() => true);
     if (at < 0) break;
     out[at] = r;
     isReview.add(r.questionId);

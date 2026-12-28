@@ -3,27 +3,33 @@ import "server-only";
  * pack of flashcards (actions.ts, src/lib/lessons/progress-actions.ts). */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { dayKey } from "@/lib/student/streak";
-import { MOST_KEPT, type PlanTask } from "./engine";
+import { MOST_KEPT, type PlanTask, type StoredDay } from "./engine";
 
-/** False when today's list holds no such task, or it could not be saved. */
+/** Marks it on today's list. Past midnight, on a page left open, today has no list yet: it is marked on the
+ *  last list there is, with the day it was finished, so the new day's list does not carry it on and the streak
+ *  counts the true day. False when that list holds no such task, or it could not be saved. */
 export async function finishPlanTask(
   db: SupabaseClient,
   userId: string,
   which: (task: PlanTask) => boolean
 ): Promise<boolean> {
-  const day = dayKey(Date.now());
+  const today = dayKey(Date.now());
   const { data } = await db
     .from("study_plan_days")
-    .select("tasks")
+    .select("day, tasks")
     .eq("user_id", userId)
-    .eq("day", day)
+    .lte("day", today)
+    .order("day", { ascending: false })
+    .limit(1)
     .maybeSingle();
-  const tasks = (data?.tasks ?? []) as PlanTask[];
+  if (!data) return false;
+  const { day, tasks } = data as StoredDay;
   if (!tasks.some(which)) return false;
   if (tasks.every((t) => !which(t) || t.done)) return true;
+  const done = { done: true, ...(day === today ? {} : { doneOn: today }) };
   const { error } = await db
     .from("study_plan_days")
-    .update({ tasks: tasks.map((t) => (which(t) ? { ...t, done: true } : t)) })
+    .update({ tasks: tasks.map((t) => (which(t) && !t.done ? { ...t, ...done } : t)) })
     .eq("user_id", userId)
     .eq("day", day);
   if (error) console.error("[study-plan] could not mark a task", error);
