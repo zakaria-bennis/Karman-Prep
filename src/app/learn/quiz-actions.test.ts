@@ -15,8 +15,12 @@ vi.mock("@/lib/auth/dev-auth", () => ({
 const role = vi.hoisted(() => ({ is: "student" as string | null }));
 vi.mock("@/lib/supabase/queries/admin", () => ({ fetchUserRole: async () => role.is }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-const gate = vi.hoisted(() => ({ assertQuestionsLeft: vi.fn(async () => undefined) }));
+const gate = vi.hoisted(() => ({
+  assertQuestionsLeft: vi.fn(async () => undefined),
+  loadQuizAccess: vi.fn(async () => ({ maxDifficulty: 7, practiceSet: false })),
+}));
 vi.mock("@/lib/assembler/plan-gate", () => gate);
+vi.mock("@/lib/assembler/pace-guard", () => ({ assertOlderAnswerPace: async () => undefined }));
 const points = vi.hoisted(() => ({ awardForAnswer: vi.fn(async () => 10) }));
 vi.mock("@/lib/quiz/points", () => points);
 vi.mock("@/lib/supabase/queries/quiz", () => ({

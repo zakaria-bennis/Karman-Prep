@@ -4,6 +4,7 @@ const stripe = vi.hoisted(() => ({
   checkout: { sessions: { retrieve: vi.fn(), update: vi.fn() } },
   subscriptions: { update: vi.fn() },
   customers: { update: vi.fn() },
+  paymentIntents: { retrieve: vi.fn() },
 }));
 const upsert = vi.hoisted(() => vi.fn());
 const usersWithEmail = vi.hoisted(() => ({ rows: [] as { id: string }[] }));
@@ -135,6 +136,31 @@ describe("finishing a purchase paid before having an account", () => {
     expect(stripe.subscriptions.update).not.toHaveBeenCalled();
   });
 
+  it("grants a one-payment plan only while its payment stands", async () => {
+    stripe.checkout.sessions.retrieve.mockResolvedValue(
+      paid({
+        metadata: { guest: "1", planId: "cohort", term: "once" },
+        subscription: null,
+        payment_intent: "pi_1",
+      })
+    );
+    for (const charge of [
+      { refunded: true, disputed: false },
+      { refunded: false, disputed: true },
+    ]) {
+      stripe.paymentIntents.retrieve.mockResolvedValueOnce({ latest_charge: charge });
+      expect(await claimGuestPurchase(ID, "user_1")).toBe("missing");
+    }
+    expect(recordPurchaseGrant).not.toHaveBeenCalled();
+    expect(stripe.checkout.sessions.update).not.toHaveBeenCalled();
+    // a partial refund keeps the purchase
+    stripe.paymentIntents.retrieve.mockResolvedValueOnce({
+      latest_charge: { refunded: false, disputed: false, amount_refunded: 100 },
+    });
+    expect(await claimGuestPurchase(ID, "user_1")).toBe("ok");
+    expect(recordPurchaseGrant).toHaveBeenCalledTimes(1);
+  });
+
   it("grants a one-payment plan by its checkout", async () => {
     stripe.checkout.sessions.retrieve.mockResolvedValue(
       paid({ metadata: { guest: "1", planId: "private-10", term: "once" }, subscription: null })
@@ -179,6 +205,24 @@ describe("finishing a purchase paid before having an account", () => {
     expect(rules.alert).toHaveBeenCalledWith(
       `cohort-package:${ID}`,
       "cohort-package",
+      expect.anything()
+    );
+    // already refunded: the founder hears that, and is not told to refund it
+    rules.alert.mockClear();
+    stripe.checkout.sessions.retrieve.mockResolvedValue(
+      paid({
+        metadata: { guest: "1", planId: "private-10", term: "once" },
+        subscription: null,
+        payment_intent: "pi_1",
+      })
+    );
+    stripe.paymentIntents.retrieve.mockResolvedValueOnce({
+      latest_charge: { refunded: true, disputed: false },
+    });
+    expect(await claimGuestPurchase(ID, "user_1")).toBe("missing");
+    expect(rules.alert).toHaveBeenCalledExactlyOnceWith(
+      `given-back:${ID}`,
+      "given-back",
       expect.anything()
     );
   });

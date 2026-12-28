@@ -7,7 +7,13 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
-import { ownsBooking, tutorCaller, tutorWriter } from "@/lib/tutor-portal/access";
+import {
+  mayTeach,
+  ownsBooking,
+  tutorCaller,
+  tutorWriter,
+  type TutorCaller,
+} from "@/lib/tutor-portal/access";
 import { firefliesNear } from "@/lib/tutor-portal/fireflies";
 import { groupStatuses, type StatusLists } from "@/lib/tutor-portal/status-list";
 import { unseal } from "@/lib/tutor-portal/secrets";
@@ -26,6 +32,24 @@ const db = () => createAdminClient() as unknown as SupabaseClient;
 const NOT_YOURS = "This session isn't one of yours.";
 const bookingId = z.string().uuid();
 
+/** How long after a session its tutor may still write its status once the student is someone else's. */
+const HANDOVER_MS = 14 * 86_400_000;
+
+/** The session, when its status is this tutor's to write: they teach the student today, or it was held
+ *  just before the student moved on. A status is written from the student's record as it is now. */
+async function mineToReport(caller: TutorCaller, id: string) {
+  const booking = await ownsBooking(caller, id);
+  if (!booking) return null;
+  if (Date.now() - Date.parse(booking.end) < HANDOVER_MS) return booking;
+  const { data } = await db()
+    .from("users")
+    .select("clerk_id")
+    .eq("id", booking.studentId)
+    .maybeSingle();
+  const student = (data as { clerk_id: string | null } | null)?.clerk_id;
+  return student && (await mayTeach(caller, student)) ? booking : null;
+}
+
 export async function actionDraftStatus(input: {
   bookingId: string;
   reviewed?: number;
@@ -42,7 +66,7 @@ export async function actionDraftStatus(input: {
   if (!parsed.success) return { ok: false, error: "That session wasn't found." };
   const caller = await tutorCaller();
   if (!caller) return { ok: false, error: "Sign in as a tutor to see this." };
-  const booking = await ownsBooking(caller, parsed.data.bookingId);
+  const booking = await mineToReport(caller, parsed.data.bookingId);
   if (!booking) return { ok: false, error: NOT_YOURS };
   const draft = await buildStatusDraft(
     caller,
@@ -68,7 +92,7 @@ export async function actionKeepStatus(input: z.infer<typeof keepSchema>): Promi
   if (!parsed.success) return { ok: false, error: "That status is too long to keep." };
   const caller = await tutorWriter();
   if (typeof caller === "string") return { ok: false, error: caller };
-  if (!(await ownsBooking(caller, parsed.data.bookingId))) return { ok: false, error: NOT_YOURS };
+  if (!(await mineToReport(caller, parsed.data.bookingId))) return { ok: false, error: NOT_YOURS };
   const { bookingId: id, ...edit } = parsed.data;
   return (await keepEdits(id, edit))
     ? { ok: true, value: undefined }
@@ -92,7 +116,7 @@ export async function actionSendStatus(
   if (!parsed.success) return { ok: false, error: "Write the status before sending." };
   const caller = await tutorWriter();
   if (typeof caller === "string") return { ok: false, error: caller };
-  const booking = await ownsBooking(caller, parsed.data.bookingId);
+  const booking = await mineToReport(caller, parsed.data.bookingId);
   if (!booking) return { ok: false, error: NOT_YOURS };
   if (Date.parse(booking.start) > Date.now())
     return { ok: false, error: "The status goes out once the session has begun." };

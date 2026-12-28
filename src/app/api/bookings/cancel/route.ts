@@ -34,7 +34,7 @@ import { carryOutCancel } from "@/lib/bookings/cancel";
 import { clerkIdOf, isParentOf } from "@/lib/bookings/family";
 import { checkCancel, isPack, type Pack } from "@/lib/bookings/rules";
 import { dropLock, loadStudentBookings, takeLock, type BookingLock } from "@/lib/bookings/state";
-import { already, calSays, refuse, say, SAY } from "../replies";
+import { already, calSays, refuse, say, SAY, shownBooking } from "../replies";
 import { cancelBookingBodySchema } from "../schemas";
 
 export async function POST(req: NextRequest) {
@@ -62,17 +62,18 @@ export async function POST(req: NextRequest) {
   if (!clerkId) return say(404, SAY.account);
 
   let pack: Pack | null = null;
-  let lock: BookingLock | null = null;
   if (!byTutor) {
     if (found.plan_tier !== "private") return say(403, SAY.tutorOnly);
     const sub = await getActiveSubscription(clerkId);
     // the hours held, though another plan (a Cohort seat) may stand above them
     pack = sub?.planIds.find(isPack) ?? null;
-    const taken = await takeLock(db, found.student_id);
-    if (taken === "error") return say(500, SAY.broke);
-    if (taken === "busy") return say(429, SAY.busy);
-    lock = taken;
   }
+  // whoever changes it, one change at a time
+  const studentId = found.student_id;
+  const taken = await takeLock(db, studentId);
+  if (taken === "error") return say(500, SAY.broke);
+  if (taken === "busy") return say(429, SAY.busy);
+  const lock: BookingLock = taken;
 
   try {
     // read again under the lock: a press that waited for it must not act on the session as it was
@@ -80,6 +81,8 @@ export async function POST(req: NextRequest) {
     const booking = await findBookingById(body.bookingId);
     if (!booking) return say(404, SAY.notFound);
     if (booking.status !== "scheduled") return already(booking.status);
+    // held, and on its way to being paid: its hour is used
+    if (booking.recap_email_sent) return say(409, SAY.reported);
     const start = Date.parse(booking.scheduled_start);
     const now = Date.now();
     const latePass = pack
@@ -106,11 +109,11 @@ export async function POST(req: NextRequest) {
       console.error("[api/bookings/cancel] cal error:", String(done.calendar));
       return calSays(done.calendar, "cancel");
     }
-    return NextResponse.json({ booking: done.booking });
+    return NextResponse.json({ booking: shownBooking(done.booking) });
   } catch (err) {
     console.error("[api/bookings/cancel] failed:", err);
     return say(500, SAY.broke);
   } finally {
-    if (lock) await dropLock(db, found.student_id, lock);
+    await dropLock(db, studentId, lock);
   }
 }

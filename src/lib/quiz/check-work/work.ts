@@ -16,7 +16,7 @@ import { guideFor } from "@/lib/explanations/guide";
 import { DANGER_REPLY } from "@/lib/moderation/danger";
 import { getPlan } from "@/lib/plans";
 import { answeredBy, skillAndStudent, type Given } from "@/lib/question-ask/ask";
-import { takeAsk } from "@/lib/question-ask/limit";
+import { takePaid } from "@/lib/question-ask/limit";
 import { dailyAsks } from "@/lib/question-ask/model";
 import { bareFigure } from "@/lib/remix/brief";
 import { cleanNote } from "@/lib/student-memory/notes";
@@ -113,7 +113,7 @@ async function readPicture(
   const plan = await getPlan(studentId)
     .then((p) => p.planId)
     .catch(() => "free" as const);
-  const taken = await takeAsk(`work:${studentId}`, dailyAsks(plan));
+  const taken = await takePaid(`work:${studentId}`, dailyAsks(plan));
   if (!taken.ok) return { ...NOTHING, unread: taken.why };
   const said = await read(question, picture).catch(() => null);
   if (!said) {
@@ -121,7 +121,7 @@ async function readPicture(
     return { ...NOTHING, unread: (await withinCap()) ? ("error" as const) : ("away" as const) };
   }
   if (said.urgent) {
-    await alertUrgent([
+    await alertUrgent(studentId, [
       "A student wrote something on a practice question that may mean they are in danger.",
       "",
       `Student account: ${studentId}`,

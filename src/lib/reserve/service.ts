@@ -15,6 +15,8 @@
 //      their account; the paid seat is attached to it. The founder then places the student in a class
 //      by starting score (admin, cohorts).
 import type Stripe from "stripe";
+import { keepCheckout } from "./keep-checkout";
+import { seatAdded } from "./seat-added";
 import { createReservationCheckoutSession, stripe } from "@/lib/integrations/stripe/client";
 import { recordPurchaseGrant } from "@/lib/plans/resolve";
 import * as Sentry from "@sentry/nextjs";
@@ -23,6 +25,7 @@ import { tellDuplicatePayment } from "./duplicate";
 import { alertCohortOverPrivate, endPlansForSeat } from "@/lib/checkout/package-rules";
 import { formatPrice } from "@/lib/marketing/offer";
 import { bankFailed, notAtStripe } from "@/lib/billing/rules";
+import { seatWentBack } from "@/lib/billing/given-back";
 import { createAdminClient } from "@/lib/supabase/server";
 import {
   appUrl,
@@ -210,16 +213,12 @@ export async function checkoutReservation(
       ...(sale.expiresAt ? { expiresAt: sale.expiresAt } : {}),
     });
     if (!session.client_secret) return { ok: false, error: "server" };
-    await db
-      .from(TABLE)
-      .update({
-        program_id: s.programId,
-        payment_option: s.payment,
-        stripe_customer_id: customerId,
-        stripe_checkout_session_id: session.id,
-        updated_at: new Date().toISOString(),
-      })
-      .eq("id", r.id);
+    const kept = await keepCheckout(r.id, session.id, {
+      program_id: s.programId,
+      payment_option: s.payment,
+      stripe_customer_id: customerId,
+    });
+    if (!kept) return { ok: false, error: "invalid" };
     // our own payment page, which opens this session's fields
     return { ok: true, value: { url: seatPayPath(r.id) } };
   } catch (e) {
@@ -658,18 +657,20 @@ export async function claimReservation(
     const { pauseIfUnpaid } = await import("@/lib/billing/installments-ended");
     await pauseIfUnpaid(ref, r.stripe_customer_id);
   };
+  // the plan is written only while the seat's payment stands
+  const seat = r.stripe_checkout_session_id;
   if (r.clerk_user_id) {
     if (r.clerk_user_id !== clerkUserId) return "taken";
-    // the seat was claimed but writing its plan failed (the webhook logs and moves on): opening the
-    // link again writes it. Safe to repeat: one grant per checkout, and a refunded one stays revoked.
-    // a grant that fails again still goes on to the portal; Sentry records it
-    if (paid)
-      await grant().catch((e) =>
-        Sentry.captureException(e, { tags: { area: "reserve-claim" }, extra: { id: r.id } })
-      );
+    // claimed, but writing its plan failed: opening the link again writes it (one grant per checkout, a
+    // refunded one stays revoked). A failure here still opens the portal, and Sentry records it
+    try {
+      if (paid && !(await seatWentBack(seat, () => seatAdded(clerkUserId, ref)))) await grant();
+    } catch (e) {
+      Sentry.captureException(e, { tags: { area: "reserve-claim" }, extra: { id: r.id } });
+    }
     return "yours";
   }
-  if (!paid) return "unpaid";
+  if (!paid || (await seatWentBack(seat))) return "unpaid";
   const { data } = await createAdminClient()
     .from(TABLE)
     .update({ clerk_user_id: clerkUserId, claimed_at: new Date().toISOString() })

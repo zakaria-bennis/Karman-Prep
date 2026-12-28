@@ -13,6 +13,7 @@ import { QuizShell } from "@/components/learn/quiz-shell/QuizShell";
 import { usePinched } from "@/components/learn/quiz-shell/use-pinched";
 import { modeFor } from "@/lib/quiz/mode";
 import { clearAnswerTimes, keepAnswerTime, settleAnswers } from "@/lib/quiz/answer-times";
+import { SEND_AGAIN_MS, SUBMIT_GIVES_UP_MS, within } from "@/lib/quiz/hand-in";
 import { givenAfter, useClockWatch } from "@/lib/quiz/server-clock";
 import { clearWorkspaces } from "@/lib/quiz/workspace";
 import { examPathOf, type ExamPath } from "@/lib/quiz/signals";
@@ -36,21 +37,8 @@ const SAVE_EVERY_MS = 15_000;
 /** A save that has not answered by then counts as failed, so the next tick can save (a request that
  *  never settles once stopped every autosave for the module; data audit review, 2026-12-04). */
 const SAVE_GIVES_UP_MS = 8_000;
-/** A submit that has not answered by then did not get through (long enough for the last module's
- *  scoring on a slow connection). Sent again it is safe: the server ends a module once and refuses
- *  answers for one that has ended. */
-const SUBMIT_GIVES_UP_MS = 25_000;
-/** Time is up and the submit did not get through: how long before it is sent again. */
-const SEND_AGAIN_MS = 5_000;
 /** The longest Exit waits for the last save before leaving. */
 const EXIT_WAITS_MS = 3_000;
-
-/** `read`, or `late` once `ms` have passed without an answer. */
-function within<T>(read: Promise<T>, ms: number, late: T): Promise<T> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const gaveUp = new Promise<T>((done) => (timer = setTimeout(() => done(late), ms)));
-  return Promise.race([read, gaveUp]).finally(() => clearTimeout(timer));
-}
 
 export function ExamModule({
   sittingId,

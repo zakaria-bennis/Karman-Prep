@@ -19,7 +19,7 @@ vi.mock("@/lib/plans", async () => ({
 vi.mock("@/lib/supabase/queries/catalog-question-pool", () => ({
   fetchCatalogQuestionPool: mocks.pool,
 }));
-import { actionCatalogPracticePool } from "./catalog-actions";
+import { actionCatalogPracticePreview } from "./catalog-actions";
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -32,12 +32,12 @@ beforeEach(() => {
 describe("a student asking for level 7", () => {
   it("gets nothing on Free when asking for level 7 only, and nothing is read", async () => {
     const scope = { skillId: catalogSkillId, minimumDifficulty: 7, maximumDifficulty: 7 };
-    expect(await actionCatalogPracticePool(scope)).toEqual([]);
+    expect((await actionCatalogPracticePreview(scope)).questions).toEqual([]);
     expect(mocks.pool).not.toHaveBeenCalled();
   });
 
   it("reads only the fixed set on Free, capped at level 6, when asking for 1 to 7", async () => {
-    await actionCatalogPracticePool({ skillId: catalogSkillId, maximumDifficulty: 7 });
+    await actionCatalogPracticePreview({ skillId: catalogSkillId, maximumDifficulty: 7 });
     expect(mocks.pool).toHaveBeenCalledTimes(1);
     const [scope, lane, options] = mocks.pool.mock.calls[0];
     expect(scope.maximumDifficulty).toBe(6);
@@ -47,13 +47,13 @@ describe("a student asking for level 7", () => {
 
   it("never falls back to a skill's level 7 rows when the set is empty", async () => {
     mocks.pool.mockResolvedValue([]);
-    expect(await actionCatalogPracticePool({ skillId: catalogSkillId })).toEqual([]);
+    expect((await actionCatalogPracticePreview({ skillId: catalogSkillId })).questions).toEqual([]);
     expect(mocks.pool).toHaveBeenCalledTimes(1);
   });
 
   it.each(["pro", "practice", "school"])("opens level 7 to %s", async (id) => {
     mocks.plan.id = id;
-    await actionCatalogPracticePool({ skillId: catalogSkillId, maximumDifficulty: 7 });
+    await actionCatalogPracticePreview({ skillId: catalogSkillId, maximumDifficulty: 7 });
     const [scope, , options] = mocks.pool.mock.calls[0];
     expect(scope.maximumDifficulty).toBe(7);
     expect(options).toEqual({ practiceSet: false });
