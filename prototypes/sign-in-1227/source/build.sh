@@ -1,0 +1,1 @@
+cd /home/user/Karman-Prep && NODE_PATH=node_modules node_modules/.bin/esbuild /tmp/karman-mock/w/mock.ts --bundle --format=iife --alias:@=./src --outfile=/tmp/karman-mock/w/mock.js --log-level=warning

@@ -1,0 +1,38 @@
+.cb-scene{display:none!important}
+.ks.cb-page{background:#1a1230 var(--pic) center/cover no-repeat fixed!important}
+.ks .cb{padding:0!important;min-height:100svh;display:block!important;
+ --ink2:#fbf4ea;--glass:linear-gradient(rgb(255 255 255/.13),rgb(255 255 255/.05)),rgb(30 20 52/.46);--edge2:rgb(255 246 236/.34);--shade:46 32 82;--sh:0 1px 2px rgb(14 8 30/.55),0 2px 22px rgb(14 8 30/.6)}
+.ks[data-mode=light] .cb{--ink2:#1d1a26;--glass:linear-gradient(rgb(255 255 255/.20),rgb(255 255 255/.04)),rgb(166 192 230/.44);--edge2:rgb(255 255 255/.62);--shade:226 236 250;--sh:0 0 22px rgb(240 246 255/.85)}
+.ks[data-mode=light] .cb[data-warm]{--ink2:#fbf4ea;--glass:linear-gradient(rgb(255 255 255/.16),rgb(255 255 255/.07)),rgb(58 32 16/.50);--edge2:rgb(255 240 222/.45);--shade:48 26 12;--sh:0 1px 2px rgb(40 20 8/.55),0 2px 18px rgb(40 20 8/.6)}
+.ks .cb[data-warm]{--glass:linear-gradient(rgb(255 255 255/.13),rgb(255 255 255/.05)),rgb(44 23 14/.52);--shade:32 16 8}
+/* shade from the side of the screen the form is on: no box, no edge */
+.ks .cb::before{content:"";position:fixed;inset:0;background:var(--wash)}
+.ks .cb-in::before{display:none!important}
+.ks .cb-in{position:absolute!important;width:390px!important;top:50%;translate:0 -47%;gap:16px!important;margin:0!important}
+.ks .cb[data-side=right] .cb-in{right:104px}
+.ks .cb[data-side=left] .cb-in{left:76px;width:430px!important}
+.ks .cb[data-side=right]{--wash:linear-gradient(270deg,rgb(var(--shade)/.76),rgb(var(--shade)/.62) 30%,transparent 60%)}
+.ks .cb[data-side=left]{--wash:linear-gradient(90deg,rgb(var(--shade)/.62),rgb(var(--shade)/.42) 32%,transparent 58%)}
+.ks.lit .cb .cb-hello{font-family:var(--font-young-serif),Georgia,serif!important;font-style:normal!important;font-weight:400!important;color:var(--ink2)!important;text-shadow:var(--sh)!important;min-height:0!important;letter-spacing:-.01em;font-size:38px!important;line-height:1.14!important;margin:0 0 10px!important;text-align:center}
+.ks.lit .cb[data-side=left] .cb-hello{text-align:left;font-size:56px!important;line-height:1.06!important;margin-bottom:16px!important}
+.ks .cb-caret{display:none!important}
+.ks .cb :is(.cl-socialButtonsBlockButton,.cb-email-pill,.cl-formFieldInput,.cb-pw){background:var(--glass)!important;-webkit-backdrop-filter:blur(18px) saturate(1.35)!important;backdrop-filter:blur(18px) saturate(1.35)!important;color:var(--ink2)!important;box-shadow:inset 0 0 0 1px var(--edge2),0 14px 30px -20px rgb(10 6 24/.7)!important;font-weight:600!important}
+.ks .cb :is(.cl-socialButtonsBlockButtonText,.cl-dividerText,.cb-foot,.cb-foot a,.cb-back,.cb-pw-i,.cl-formFieldInputShowPasswordButton){color:var(--ink2)!important;text-shadow:none!important}
+.ks .cb .cl-formFieldInput::placeholder{color:var(--ink2)!important;font-weight:600!important;opacity:.95}
+.ks .cb :is(.cl-dividerText,.cb-foot,.cb-back){text-shadow:var(--sh)!important}
+.ks .cb .cl-dividerLine{background:var(--ink2)!important;opacity:.38}
+.ks .cb-foot a{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1.5px}
+.ks .cb .cb-pw{color:var(--ink2)!important}.ks .cb .cb-pw circle{stroke:color-mix(in srgb,var(--ink2) 70%,transparent)!important}.ks .cb .cb-pw li[data-ok]{color:var(--ink2)!important}.ks .cb .cb-pw li[data-ok] circle{stroke:#7fd9a2!important}
+.ks .cb .cl-formButtonPrimary{background:var(--btn)!important;color:#241a10!important;border-radius:999px!important;min-height:56px;font-size:17px!important;font-weight:700!important;box-shadow:0 14px 28px -18px rgb(20 10 0/.7)!important;text-shadow:none!important}
+.ks .cb{--btn:#fab444}.ks[data-mode=light] .cb{--btn:#e8901c}
+nextjs-portal,[class*=cookie i],[aria-label*=cookie i]{display:none!important}
+@media (max-width:759px){
+ .ks.lit .cb .cb-hello::before,.ks.lit .cb .cb-hello::after{display:none!important}
+ .ks .cb[data-side] .cb-in{left:20px!important;right:20px!important;width:auto!important;top:88px;bottom:0;translate:none;display:block!important}
+ .ks.lit .cb .cb-hello,.ks.lit .cb[data-side=left] .cb-hello{font-size:29px!important;line-height:1.12!important;text-align:center;margin:0!important}
+ .ks .cb-form{position:absolute!important;left:0;right:0;top:var(--formtop,250px)}
+ .ks .cb-foot{position:absolute!important;left:0;right:0;top:var(--foottop,540px)}
+ .ks .cb[data-side]{--wash:linear-gradient(180deg,rgb(var(--shade)/.72),rgb(var(--shade)/.58) 19%,transparent 34%,transparent 40%,rgb(var(--shade)/.58) 60%,rgb(var(--shade)/.60) 80%)}
+}
+
+.ks .cb[data-email] :is(.cl-socialButtons,.cl-dividerRow){display:none!important}
