@@ -15,9 +15,19 @@
   }
 }
 
+/* thirteen rows are the longest rail there is: on a short screen they draw closer, so the rail never runs
+   into the account circle under it (176px: the rail's own edges and gaps, and the circle's glass) */
 @media (min-width: 960px) and (hover: hover) {
-  .main {
-    max-width: 1320px;
+  .rail > ul {
+    --cell: min(48px, max(34px, calc((100dvh - 176px) / var(--rows))));
+  }
+
+  .rail.rail[data-rail] > ul::before {
+    width: 72px;
+  }
+
+  .rail.rail :is(a, button) > span:first-child {
+    width: 48px;
   }
 }
 
