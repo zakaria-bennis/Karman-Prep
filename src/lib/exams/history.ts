@@ -4,23 +4,19 @@
  * exam finished before this one, for the improvement and the coins.
  */
 import { scoredExams, type ScoredExam } from "@/lib/portal/predicted";
-import { otherScoredExams, sittingsOf, type SittingRecord } from "./store";
+import { olderFullTests, sittingsOf, type SittingRecord } from "./store";
 
 export type ExamHistory = {
-  /** Every other exam that gave a score, of any kind, in no order. */
+  /** Every other exam that gave a score, an older test too, in no order. */
   others: ScoredExam[];
   /** The full-length exam finished last before this one ended. */
   last: { at: string; total: number } | null;
 };
 
-export async function examHistory(
-  sitting: SittingRecord,
-  userId: string | null,
-  ended: Date
-): Promise<ExamHistory> {
-  const [sittings, { runs, diagnostics }] = await Promise.all([
+export async function examHistory(sitting: SittingRecord, ended: Date): Promise<ExamHistory> {
+  const [sittings, runs] = await Promise.all([
     sittingsOf(sitting.studentId),
-    otherScoredExams(sitting.studentId, userId),
+    olderFullTests(sitting.studentId),
   ]);
   const others = scoredExams(
     {
@@ -34,7 +30,6 @@ export async function examHistory(
           ? [{ id: s.id, completed_at: s.completedAt, form: s.form, result: s.result }]
           : []
       ),
-      diagnostics,
     },
     undefined,
     "exam-history"

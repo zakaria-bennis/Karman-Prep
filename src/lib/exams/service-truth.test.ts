@@ -33,7 +33,7 @@ vi.mock("./store", async (original) => ({
   studentFacts: async () => ({ userId: "user-1", timeZone: "America/Chicago", accommodation: 1 }),
   openPicks: async () => [],
   completePicks: m.picks,
-  otherScoredExams: async () => ({ runs: m.runs, diagnostics: [] }),
+  olderFullTests: async () => m.runs,
   paceNorms: async () => new Map(),
   skill72Tags: async () => new Map(),
   readResponses: async () => [],
@@ -127,7 +127,6 @@ const progress = (now: Date) =>
   predictionOf(
     scoredExams({
       runs: [],
-      diagnostics: [],
       sittings: all().flatMap((s) =>
         s.completedAt
           ? [{ id: s.id, form: s.form, completed_at: s.completedAt, result: s.result }]

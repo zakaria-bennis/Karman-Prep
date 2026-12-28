@@ -229,7 +229,7 @@ async function addQuizRuns(
   }
 }
 
-/** The latest diagnostic ranges for each student users.id, oldest first. */
+/** The level check's estimates (not an exam, and not the predicted score) for each student users.id, oldest first. */
 export async function loadScoreHistory(
   studentUserIds: readonly string[],
   supabase: Admin = untypedAdmin()

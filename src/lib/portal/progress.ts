@@ -28,7 +28,7 @@ export interface ProgressInput {
    *  never) and every challenge answer.
    *  Their seconds are taken as given: the caller caps any that need it. */
   counted?: readonly ProgressAnswer[];
-  /** Full-length exams and diagnostics that gave a predicted score. `right` and `asked` are added to
+  /** Full-length exams that gave a score, never the level check. `right` and `asked` are added to
    *  the day only for an exam whose answers are not in `counted`. */
   exams: readonly ScoredExam[];
   /** The days that count for the streak (src/lib/student/kept-days.ts). */

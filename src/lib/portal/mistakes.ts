@@ -50,7 +50,7 @@ const KIND_MODE: Record<string, Mode> = {
   "practice-set": "skill",
   "domain-quiz": "skill",
   "full-test": "exam",
-  diagnostic: "exam",
+  diagnostic: "check",
   "time-trial": "trial",
 };
 

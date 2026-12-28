@@ -166,7 +166,7 @@ async function finish(
   // the exam is dated when it ended, not when it was found to have ended
   const ended = finishedOn(plan, now);
   const [{ others, last }, notes, norms] = await Promise.all([
-    examHistory(sitting, userId, ended),
+    examHistory(sitting, ended),
     userId ? readNotes(userId) : [],
     paceNorms(),
   ]);

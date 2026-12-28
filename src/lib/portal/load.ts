@@ -53,7 +53,7 @@ import { generatedAdminView, type GeneratedAdminView } from "@/lib/generator/adm
 import { orNone, quiet, rows as rowsOf } from "./safe-reads";
 import { finishedRuns, startStudentRows, type StudentRows } from "./student-rows";
 import { loadSchedule } from "./schedule";
-import { scoredExams } from "./predicted";
+import { levelCheckScores, scoredExams } from "./predicted";
 import { between, buildStudent } from "./progress";
 import {
   challengeCounted,
@@ -479,10 +479,7 @@ export async function loadPortalData(
   );
 
   const examCounted = examAnswersCounted(examAnswers, examSittings);
-  const exams = scoredExams(
-    { runs, sittings: examSittings, diagnostics: account?.diagnostic_results ?? [] },
-    examCounted.answered
-  );
+  const exams = scoredExams({ runs, sittings: examSittings }, examCounted.answered);
   const kept = await early.kept;
   // the ones still open too: what the characters' challenges count is counted as it is answered
   const allRuns = await rows.runs.catch(() => []);
@@ -548,7 +545,8 @@ export async function loadPortalData(
                 free: ctx.plan.id === "free",
                 satDate: ctx.testDate ? ctx.testDate.slice(0, 10) : null,
                 levels: Object.fromEntries(NAMES.map((n) => [n, skills[n].level])),
-                scores: exams,
+                // the plan starts from the level check's estimate, which is no exam
+                scores: [...exams, ...levelCheckScores(runs, account?.diagnostic_results ?? [])],
                 exams: planExams(examSittings),
                 prefs: settings?.prefs,
                 done,

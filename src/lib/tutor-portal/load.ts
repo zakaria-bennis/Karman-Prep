@@ -15,7 +15,8 @@ import { finishedAt } from "./homework-done";
 import { again, allPages, chunks, dayIn, needed } from "./paged";
 import { payNeedsApproval } from "@/lib/tutor-pay/setting";
 import { payRows, type PaidSession } from "./pay";
-import { olderScores, predictionsOf, type FinishedSitting } from "./predictions";
+import { olderTests } from "@/lib/portal/exam-scores";
+import { predictionsOf, type FinishedSitting } from "./predictions";
 import { slipOf } from "./rules";
 import type {
   FlaggedQuestion,
@@ -125,7 +126,7 @@ export async function glance(
         .order("student_id")
         .range(from, to)
     ),
-    olderScores(d, clerkIds, userIds),
+    olderTests(d, clerkIds),
   ]);
   const runOwner = new Map(runs.map((r) => [r.id, r.student_id]));
   // this week's answers only: a busy roster's sixty days are tens of thousands of rows

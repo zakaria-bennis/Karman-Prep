@@ -13,11 +13,21 @@ import { everySkill, type Found } from "./progressBreakdowns";
 import type { DayLog, Student } from "./progressData";
 import { SECTIONS, type Section, type Skill } from "./skills72";
 
-export type Mode = "skill" | "daily" | "exam" | "challenge" | "trial" | "endless" | "review";
+export type Mode =
+  | "skill"
+  | "daily"
+  | "exam"
+  // the 22 questions a student starts with: timed and scored, but not a full-length exam
+  | "check"
+  | "challenge"
+  | "trial"
+  | "endless"
+  | "review";
 export const MODES: Record<Mode, string> = {
   skill: "Skill set",
   daily: "Daily 10",
   exam: "Full-length exam",
+  check: "Level check",
   challenge: "Challenge question",
   trial: "Time trial",
   endless: "Endless mode",
@@ -378,6 +388,7 @@ export const MODES_MANY: Record<Mode, string> = {
   skill: "Skill sets",
   daily: "Daily 10",
   exam: "Full-length exams",
+  check: "Level check",
   challenge: "Challenge questions",
   trial: "Time trials",
   endless: "Endless mode",
