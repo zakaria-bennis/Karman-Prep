@@ -321,6 +321,12 @@
   font-size: 18px;
   line-height: 1.3;
 }
+/* under its words when it has no column of its own, never on the same line: "by 8." then "50(8) = 400" read
+   as 8.50 */
+.parts:not([data-math]) .math {
+  display: block;
+  margin-top: 4px;
+}
 
 /* ---- the two ways, in the portal's tray with its sliding lens ---- */
 .tray {
