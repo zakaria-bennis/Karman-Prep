@@ -24,11 +24,22 @@ const PATIENCE = 2500;
 /** With many cards each goes a little quicker, up to this many times. */
 const paceOf = (n: number) => Math.min(1.6, 1 + Math.max(0, n - 4) * 0.12);
 
+/** Under a card whose level is at risk, or safe again. */
+const riskLine = (m: Move) =>
+  m.risk === "at"
+    ? `At risk: get it right next time to keep ${LEVELS[m.to]}.`
+    : `${LEVELS[m.to]} is safe again.`;
+
 /** What a screen reader hears, for each card. */
 const told = (m: Move) =>
-  m.to > m.from
-    ? `${m.skill}: up to ${LEVELS[m.to]}.`
-    : `${m.skill}: down to ${LEVELS[m.to]}. ${RUN_TO_REACH[m.from]} right in a row in a set brings ${LEVELS[m.from]} back.`;
+  m.from === m.to
+    ? `${m.skill}: ${riskLine(m)}`
+    : m.to > m.from
+      ? `${m.skill}: up to ${LEVELS[m.to]}.`
+      : `${m.skill}: down to ${LEVELS[m.to]}. ${RUN_TO_REACH[m.from]} right in a row in a set brings ${LEVELS[m.from]} back.`;
+
+const wayOf = (m: Move) =>
+  m.to > m.from ? "up" : m.to < m.from ? "down" : m.risk === "saved" ? "saved" : "risk";
 
 type Scene = { moves: Move[]; at: number; onNext: () => void };
 
@@ -102,12 +113,12 @@ function Cards3D({
       if (gone) return;
       if (!e) return calls.current.onLate();
       void prepare.current(at + 1);
-      const of = (m: Move) => ({ id: cardId(m.skill)!, from: m.from, to: m.to });
+      const of = (m: Move) => ({ id: cardId(m.skill)!, from: m.from, to: m.to, risk: m.risk });
       const now = list.current[at];
       const change = { ...of(now), before: at > 0 ? of(list.current[at - 1]) : undefined };
       const pace = paceOf(list.current.length);
       const last = at === list.current.length - 1;
-      const { over } = e.beats[now.to > now.from ? "up" : "down"];
+      const { over } = e.beats[wayOf(now)];
       const start = performance.now();
       let passed = false;
       const frame = (time: number) => {
@@ -144,7 +155,7 @@ function CardsFlat({ moves, at, onNext }: Scene) {
     next.current = onNext;
   });
   const m = moves[at];
-  const up = m.to > m.from;
+  const way = wayOf(m);
   const last = at === moves.length - 1;
   useLayoutEffect(() => {
     const line = gsap.timeline({ onComplete: () => next.current() });
@@ -153,7 +164,18 @@ function CardsFlat({ moves, at, onNext }: Scene) {
       { xPercent: 130, rotation: -10 },
       { xPercent: 0, rotation: 0, duration: 0.3, ease: "power3.out" }
     );
-    if (up)
+    if (way === "risk" || way === "saved") {
+      const at = way === "risk";
+      line
+        .to(card.current, { rotation: at ? 13 : -4, duration: 0.16, ease: "power2.out" })
+        .to(card.current, { rotation: 0, duration: 1.2, ease: "elastic.out(1, 0.3)" })
+        .fromTo(
+          name.current,
+          { "--lit": at ? 1 : 0.74 },
+          { "--lit": at ? 0.74 : 1.1, duration: 0.6 },
+          "<"
+        );
+    } else if (way === "up")
       line
         .to(card.current, { scale: 0.93, duration: 0.24, ease: "power2.out" })
         .to(card.current, { y: -60, scale: 1.1, duration: 0.28, ease: "power2.out" })
@@ -183,11 +205,11 @@ function CardsFlat({ moves, at, onNext }: Scene) {
     line.to({}, { duration: last ? HOLD + 0.8 : 0.6 });
     line.timeScale(paceOf(moves.length));
     return () => void line.revert();
-  }, [last, moves.length, up]);
+  }, [last, moves.length, way]);
   return (
     <div className={c.flat} aria-hidden="true">
       <span className={c.turn} ref={card}>
-        <CardPic skill={m.skill} level={m.from} eager />
+        <CardPic skill={m.skill} level={m.from} atRisk={way === "risk"} eager />
         <CardPic skill={m.skill} level={m.to} eager />
       </span>
       <b ref={name} data-from={m.from} data-to={m.to} data-long={m.skill.length > 20 || undefined}>
@@ -259,6 +281,16 @@ export function CardChange({
     >
       {!flat && <Cards3D {...scene} open={open} onLate={() => setFlat(true)} />}
       {flat && open && <CardsFlat key={at} {...scene} />}
+      {open && order[at].risk && (
+        <p
+          key={order[at].skill}
+          className={c.line}
+          data-flat={flat || undefined}
+          aria-hidden="true"
+        >
+          {riskLine(order[at])}
+        </p>
+      )}
       <ul className="sr-only">
         {order.map((m) => (
           <li key={m.skill}>{told(m)}</li>

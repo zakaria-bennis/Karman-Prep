@@ -278,6 +278,12 @@
   }
 }
 
+/* under its film, the lesson is its button and its rows */
+.panel .top[data-under] {
+  grid-template-columns: minmax(0, 1fr);
+  padding: 0 0 4px;
+}
+
 @media (max-width: 520px) {
   .inside {
     padding-left: 12px;

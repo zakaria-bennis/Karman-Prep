@@ -1,6 +1,6 @@
 /*
- * A character's face for each mood (Mood in endParts.tsx sets data-mood on the wrapper), for the fifteen characters
- * other than Karman, who acts his own feelings (components/portal/karman). They all draw their eyes the same way
+ * A character's face for each mood (Mood in endParts.tsx sets data-mood on the wrapper), for the fourteen characters
+ * that are still flat drawings. Karman and the owl act their own feelings (components/portal/karman and animals). They all draw their eyes the same way
  * (characters.tsx): the open eyes (.m-lid), closed happy eyes (.m-eH), worried brows (.m-bS) and determined brows
  * (.m-bD), the last three hidden until a mood shows them. A face with the shared smile (.m-mouth) also turns it up
  * or down.

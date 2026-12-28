@@ -4,7 +4,7 @@
 // the opening's scroll cue, the phone menu, the painting's still button, the press feedback on links and
 // buttons, the one reveal, and the alive layer. It renders nothing.
 import { useEffect } from "react";
-import { SKY_WAIT, skyStill } from "@/components/shared/skyTime";
+import { SKY_FADE, SKY_WAIT, skyStill } from "@/components/shared/skyTime";
 import { SITE } from "@/lib/marketing/site-copy";
 import { startAlive } from "./live/alive";
 import { line, orb } from "./live/kit";
@@ -39,10 +39,13 @@ export default function ShellBehaviour() {
     );
 
     /* ---------- light and dark: the device's setting until the visitor picks one, then remembered ---------- */
-    // the knob sets off at the press; the page follows when the sun is covered (shared/skyTime.ts)
+    // the knob sets off at the press; the page follows a moment later (shared/skyTime.ts)
     const themes = [...ks.querySelectorAll<HTMLButtonElement>(".theme")];
     let heading: "dark" | "light" | null = null;
     let turn = 0;
+    let fade = 0;
+    // a choice made on this page counts even where the browser will not keep it (storage blocked)
+    let picked = false;
     const paintTheme = () => {
       const to = heading ?? (ks.dataset.mode === "dark" ? "dark" : "light");
       themes.forEach((b) => {
@@ -51,37 +54,50 @@ export default function ShellBehaviour() {
         else delete b.dataset.to;
       });
     };
+    /** The page takes the theme the knob is headed for. */
+    const change = () => {
+      if (!heading) return;
+      clearTimeout(turn);
+      const next = heading;
+      heading = null;
+      // one fade at a time: a second press while the page fades starts it again, and never cuts it short
+      clearTimeout(fade);
+      ks.classList.add("theming");
+      ks.dataset.mode = next;
+      paintTheme();
+      fade = window.setTimeout(() => ks.classList.remove("theming"), SKY_FADE);
+    };
     const flip = () => {
       const now = ks.dataset.mode === "dark" ? "dark" : "light";
       const next = (heading ?? now) === "dark" ? "light" : "dark";
+      picked = true;
       try {
         localStorage.setItem("karman-site-theme", next);
       } catch {
         /* the choice lasts for this page only */
       }
+      // pressed again before the page had changed: the last press wins, and the knob turns round
       clearTimeout(turn);
       heading = next === now ? null : next;
       paintTheme();
       if (!heading) return;
-      const change = () => {
-        heading = null;
-        ks.classList.add("theming");
-        ks.dataset.mode = next;
-        paintTheme();
-        /* long enough for the home page's slow fade (painted.css) */
-        setTimeout(() => ks.classList.remove("theming"), 1500);
-      };
       if (skyStill()) change();
       else turn = window.setTimeout(change, SKY_WAIT[next]);
     };
-    offs.push(() => clearTimeout(turn));
+    offs.push(() => {
+      clearTimeout(turn);
+      clearTimeout(fade);
+    });
     themes.forEach((b) => b.addEventListener("click", flip, { signal }));
     paintTheme();
+    // leaving before the page has changed: it is in the chosen theme if the visitor comes back to it
+    addEventListener("pagehide", change, { signal });
     // until the visitor picks one, the theme follows the device, live
     const device = matchMedia("(prefers-color-scheme: light)");
     device.addEventListener(
       "change",
       (e) => {
+        if (picked) return;
         let chosen: string | null = null;
         try {
           chosen = localStorage.getItem("karman-site-theme");

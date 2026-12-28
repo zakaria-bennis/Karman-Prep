@@ -100,6 +100,20 @@ describe("quiz actions", () => {
       expect.objectContaining({ is_correct: correct })
     );
   });
+  it("hands back an answer that is right but too short, and saves nothing", async () => {
+    mocks.fetchQuestionsForNode.mockResolvedValue([
+      { ...question, answer_format: "numeric_entry", correct_answer: "2/3" },
+    ]);
+    const send = {
+      attempt_id: "00000000-0000-4000-8000-000000000010",
+      question_id: question.id,
+      student_answer: "0.67",
+      response_time_seconds: 3,
+    };
+    expect(await actionRecordResponse(send)).toEqual({ close: true });
+    expect(mocks.recordQuestionResponse).not.toHaveBeenCalled();
+    expect(points.awardForAnswer).not.toHaveBeenCalled();
+  });
   it("does not regrade a historical first answer after a numeric set is reviewed", async () => {
     mocks.fetchQuestionsForNode.mockResolvedValue([
       {

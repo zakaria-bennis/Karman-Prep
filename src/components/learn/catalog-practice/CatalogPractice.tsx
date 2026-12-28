@@ -21,6 +21,7 @@ import {
 } from "@/lib/catalog-practice/student-entry";
 import MathText from "../MathText";
 import { modeFor } from "@/lib/quiz/mode";
+import { isClose } from "@/lib/quiz-session";
 import { clearWorkspaces } from "@/lib/quiz/workspace";
 import {
   actionFlagForTutor,
@@ -88,13 +89,13 @@ export default function CatalogPractice({
       .catch(() => undefined);
   }, [ids, studentKnown]);
 
-  async function run(action: () => Promise<void>) {
+  async function run<T>(action: () => Promise<T>): Promise<T | undefined> {
     if (busy.current) return;
     busy.current = true;
     setPending(true);
     setError(null);
     try {
-      await action();
+      return await action();
     } catch (cause) {
       setError(catalogPracticeError(cause));
     } finally {
@@ -147,6 +148,7 @@ export default function CatalogPractice({
         ),
       });
       if (isPlanLimit(saved)) return setLimit(saved.message);
+      if (isClose(saved)) return "close" as const;
       if (saved.questionId !== current.id) throw new Error("Practice session is unavailable");
       // Use the server's saved first response even after a retry or another open tab.
       const { session: after, ...review } = saved;

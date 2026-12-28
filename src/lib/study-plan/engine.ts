@@ -261,8 +261,8 @@ function workFor(
   if (reading === "ceiling")
     return { ...of, type: "set", aim: "harder", why: "Ready for harder ones" };
   // right so far on what little was asked: straight to a set
-  if (reading === "unknown" && s.level === 0 && !lesson)
-    return s.answered > 0 && s.missed === 0
+  if (reading === "unknown" && s.level === 0 && !lesson && !(s.answered && s.missed))
+    return s.answered > 0
       ? { ...of, type: "set", why: "See how far you can take it" }
       : { ...of, type: "lesson", why: "Something new" };
   return { ...of, type: "set", why: "Keep it moving up" };

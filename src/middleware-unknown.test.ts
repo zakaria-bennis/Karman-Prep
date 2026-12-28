@@ -152,7 +152,7 @@ it("keeps every folder of pages under the backstop except the marketing ones", a
     "reserve",
     // the country pages themselves skip Clerk; an address under them with no page goes through it to a 404
     "sat-prep",
-    // the state pages, while one of them is held back (HELD_PAGES in routes.ts): it leads to a 404 the same way
+    // while one of its pages is held (HELD_PAGES)
     "sat-scores",
     "school",
     "studio",

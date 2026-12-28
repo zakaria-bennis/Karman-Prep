@@ -55,7 +55,8 @@ opening onto Karman's own valley, where the free practice test is.
   In Louisiana it is the TOPS award in payments: eight pelicans, one a semester, and the last one only an outline when
   the score comes in May or June.
 - A page that waits for the founder's yes is named in `HELD_PAGES` (`src/components/site/routes.ts`) and answers
-  `notFound()`: it is on no list, and its address is not found. Louisiana is held now.
+  `notFound()`: it is on no list, and its address is not found. Held now: Georgia, whose
+  scene and page are being made again (founder, 2026-12-27), and Louisiana, which waits for a page of its own kind.
 - Facts and words: `src/lib/marketing/search/states/`. Research, with every source: `states/` here.
 - The scene: `src/lib/states/<state>/`. The engine that all of them share: `src/lib/states/engine.ts`.
 - `public/states/<state>-*.webp` are pictures of the scene itself, shown until it is drawn and where a device

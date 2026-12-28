@@ -937,6 +937,15 @@
   color: var(--on-mark);
 }
 
+/* under a typed answer: the math was right and only the typing cost the point */
+.typedNote {
+  max-width: 60ch;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
 .figureChoices {
   max-width: 68ch;
 }

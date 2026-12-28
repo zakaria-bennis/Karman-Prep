@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { catalogPoolInputSchema } from "@/lib/question-bank/catalog-question-scope";
-import { evaluateQuizAnswer } from "@/lib/quiz-session";
+import { CLOSE, evaluateQuizAnswer, isCloseAnswer } from "@/lib/quiz-session";
 import type { QuizQuestionWithChoices, StudentQuizReview } from "@/types/quiz";
 import {
   buildCatalogDeliverySnapshot,
@@ -87,14 +87,13 @@ function skipQuestion(questionId: string, reason: string) {
   console.error(`[catalog practice] skipped question ${questionId}: ${reason}`);
 }
 
-function grade(answer: string, snapshot: CatalogDeliverySnapshot): boolean {
-  return evaluateQuizAnswer(answer, {
+const keyed = (snapshot: CatalogDeliverySnapshot) =>
+  ({
     ...snapshot.student,
     correct_answer: snapshot.answer.correctAnswer,
     numeric_tolerance: snapshot.answer.numericTolerance,
     reviewed_numeric_answers: snapshot.answer.reviewedNumericAnswers ?? undefined,
-  } as QuizQuestionWithChoices);
-}
+  }) as QuizQuestionWithChoices;
 
 function review(snapshot: CatalogDeliverySnapshot, response: CatalogResponse): StudentQuizReview {
   return {
@@ -420,13 +419,15 @@ export function createCatalogPracticeService(deps: CatalogPracticeDependencies) 
       const snapshot = session.snapshots.find(
         (item) => item.binding.questionId === input.questionId
       )!;
+      // right, but not as the SAT takes it: nothing is kept, and the student types it again
+      if (!existing && isCloseAnswer(input.answer, keyed(snapshot))) return CLOSE;
       const response = await deps.store.recordOnce({
         sessionId: session.id,
         studentId,
         response: {
           questionId: input.questionId,
           studentAnswer: input.answer,
-          isCorrect: grade(input.answer, snapshot),
+          isCorrect: evaluateQuizAnswer(input.answer, keyed(snapshot)),
           responseTimeSeconds: input.responseTimeSeconds,
         },
       });

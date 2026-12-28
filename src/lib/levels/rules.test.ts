@@ -69,7 +69,7 @@ describe("skill levels", () => {
     ]);
   });
 
-  it(`decays one level after ${DECAY_WEEKS} weeks without practice, never below New`, () => {
+  it(`decays one level after ${DECAY_WEEKS} weeks without practice, never below Learning`, () => {
     const conquered: LevelState = {
       level: 4,
       run: 2,
@@ -79,7 +79,11 @@ describe("skill levels", () => {
     expect(effective(conquered, later(27)).level).toBe(4);
     expect(effective(conquered, later(28))).toMatchObject({ level: 3, run: 0 });
     expect(effective(conquered, later(56)).level).toBe(2);
-    expect(effective(conquered, later(400)).level).toBe(1);
+    expect(effective(conquered, later(400)).level).toBe(2);
+    // what 3 right in a row earned (Bronze) stays, however long the student is away
+    const learning: LevelState = { ...conquered, level: 2 };
+    expect(effective(learning, later(400)).level).toBe(2);
+    expect(nextDecayAt(learning)).toBeNull();
     expect(nextDecayAt(conquered)).toBe(later(28).toISOString());
     const fresh: LevelState = { ...conquered, level: 1 };
     expect(effective(fresh, later(400)).level).toBe(1);
@@ -141,12 +145,12 @@ describe("levels from saved answers (the parent, tutor and older-practice views)
     expect(lvl(answers("0111").reverse(), now)).toBe(2);
   });
 
-  it("decays saved and replayed levels after DECAY_DAYS idle, never below New", () => {
+  it("decays saved and replayed levels after DECAY_DAYS idle, never below Learning", () => {
     expect(DECAY_DAYS).toBe(28);
     expect(decayedLevel(4, "2026-11-01T12:00:00Z", now)).toBe(4);
     expect(decayedLevel(4, "2026-10-01T12:00:00Z", now)).toBe(3);
-    expect(decayedLevel(4, "2025-01-01T12:00:00Z", now)).toBe(1);
+    expect(decayedLevel(4, "2025-01-01T12:00:00Z", now)).toBe(2);
     expect(decayedLevel(0, null, now)).toBe(0);
-    expect(lvl(answers("111", "2026-09-01T10:00:00Z"), now)).toBe(1);
+    expect(lvl(answers("111", "2026-09-01T10:00:00Z"), now)).toBe(2);
   });
 });
