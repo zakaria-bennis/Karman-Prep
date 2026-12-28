@@ -56,7 +56,7 @@ export const NEXT_TEST: Block = {
   until: "2027-02-19",
 };
 export const KARMAN_TEST =
-  "Karman's free practice test gives you a score out of 1600 and shows the skills costing you the most points, so you know what to work on first.";
+  "Karman's free practice test gives you your true score and shows the skills costing you the most points, so you know what to work on first.";
 
 /* ---------- money ---------- */
 
