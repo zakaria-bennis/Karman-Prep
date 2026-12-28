@@ -15,7 +15,7 @@
 // on both, and whichever is paid settles it (settle).
 // The moment a payment is made the page shows "paid" itself (Paid.tsx): no wait, no page in between.
 // Words: reserve-copy.ts (payPage). Styles: styles/pay.css.
-import { CHECKOUT_NOTICES } from "@/lib/checkout/notices";
+import { insteadOfWelcome } from "@/lib/checkout/notices";
 import { useEffect, useRef, useState } from "react";
 import { loadStripe } from "@stripe/stripe-js";
 import type { Appearance, StripeCheckoutElementsSdk } from "@stripe/stripe-js";
@@ -201,8 +201,8 @@ export default function PayStage(p: PayStageProps) {
     amount: string;
     phone: string;
     ended: string | null;
-    /** Refused (a race only): said in place of "paid". */
-    refused: boolean;
+    /** Said in place of "paid": no hours were added (a race only). */
+    instead: string | null;
     /** A package paid after the SAT day began: a plain receipt in place of the welcome. */
     late: boolean;
   } | null>(null);
@@ -223,7 +223,7 @@ export default function PayStage(p: PayStageProps) {
       amount: money(session.total.total.minorUnitsAmount),
       phone: settled.phone ? showPhone(settled.phone) : phone,
       ended: "ended" in settled ? (settled.ended ?? null) : null,
-      refused: settled.state === "refused",
+      instead: insteadOfWelcome(settled.state),
       late: "late" in settled && settled.late === true,
     });
   };
@@ -417,7 +417,7 @@ export default function PayStage(p: PayStageProps) {
         amount={done.amount}
         state={done.state}
         ended={done.ended}
-        instead={done.refused ? CHECKOUT_NOTICES["cohort-refund"] : null}
+        instead={done.instead}
         late={done.late}
       />
     );

@@ -1,6 +1,6 @@
 import { PRO_CARD_LINE } from "@/lib/pro-guarantee/words";
 import { redirect } from "next/navigation";
-import { CHECKOUT_NOTICES, withNotice } from "@/lib/checkout/notices";
+import { insteadOfWelcome, withNotice } from "@/lib/checkout/notices";
 import SitePage from "@/components/site/SitePage";
 import { litFonts } from "@/components/site/home/fonts";
 import Paid from "@/components/site/reserve/Paid";
@@ -149,9 +149,9 @@ export default async function PlanPayPage({
         ) : (
           <Paid
             {...paid}
-            state={pay.state === "refused" ? "paid" : pay.state}
+            state={pay.state === "clearing" ? "clearing" : "paid"}
             ended={"ended" in pay ? pay.ended : null}
-            instead={pay.state === "refused" ? CHECKOUT_NOTICES["cohort-refund"] : null}
+            instead={insteadOfWelcome(pay.state)}
             late={"late" in pay && pay.late === true}
           />
         )}

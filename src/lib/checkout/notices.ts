@@ -19,6 +19,9 @@ export const CHECKOUT_NOTICES = {
   /** Paid, but refused afterwards (only a race can do it): no hours added, the money goes back. */
   "cohort-refund":
     "Private hours aren't offered with the Cohort, so none were added. We'll refund this payment.",
+  /** A package's paid page, opened again once its payment was refunded or disputed. True whether or not
+   *  its hours were ever added. */
+  "payment-back": `This payment was refunded or is disputed with the bank, so this page adds no hours. Email ${CONTACT.billing} with any questions.`,
   /** Founder's words, 2026-12-08 (W2): a Cohort seat whose class has ended, or whose SAT day has
    *  begun in Central. The Plan screen shows a "Book a call" link with it (SettingsPlan.tsx). */
   "cohort-ended":
@@ -49,6 +52,12 @@ export function noticeOf(code: string | null | undefined): string | null {
   return code && Object.hasOwn(CHECKOUT_NOTICES, code)
     ? CHECKOUT_NOTICES[code as CheckoutNotice]
     : null;
+}
+
+/** What a paid page says in place of its welcome, by what the payment came to (plan-pay.ts), or null. */
+export function insteadOfWelcome(state: string): string | null {
+  if (state === "refused") return CHECKOUT_NOTICES["cohort-refund"];
+  return state === "returned" ? CHECKOUT_NOTICES["payment-back"] : null;
 }
 
 /** A path with the notice added. */

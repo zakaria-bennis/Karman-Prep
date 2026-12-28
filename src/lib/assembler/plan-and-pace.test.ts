@@ -87,6 +87,22 @@ describe("time trials", () => {
     expect((await getUsage(STUDENT)).questionsAnswered).toBe(answered);
   });
 
+  it("count each question whose answer the round's end shows, the ones left blank too", async () => {
+    const view = (await start())!;
+    const ids = view.sections[0].questions.map((q) => q.id);
+    const ended = await actionSubmitRunSection({
+      runId: view.id,
+      sectionKey: view.sections[0].key,
+      answers: { [ids[0]]: "A" },
+      seconds: 900,
+    });
+    expect(ended.ok).toBe(true);
+    const { reviews } = (ended as { value: RunView }).value;
+    expect(Object.keys(reviews).sort()).toEqual([...ids].sort());
+    expect(ids.every((id) => reviews[id].correct_answer)).toBe(true);
+    expect((await getUsage(STUDENT)).questionsAnswered).toBe(ids.length);
+  });
+
   it("opened before the questions ran out, are not graded after", async () => {
     const [math, reading] = [await start("math"), await start("reading")];
     expect((await handIn(math!)).ok).toBe(true);
