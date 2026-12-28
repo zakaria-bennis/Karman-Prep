@@ -3,8 +3,9 @@
 # downloaded and uploaded to Cloudflare from elsewhere; this workflow deploys nothing.
 #
 # It uses no secrets. The NEXT_PUBLIC_ values are repository variables: publishable values that Next.js
-# writes into the pages. Everything private is read by the Worker from Cloudflare while it runs, never
-# by the build. The artifact of a public repository can be downloaded by others, so nothing private may
+# writes into the pages. Everything private is read by the Worker from Cloudflare while it runs. The
+# build only loads the modules that hold those clients, and two of them refuse to load without some
+# value: they get a stand-in, and the job fails if a stand-in is written into the output. The artifact of a public repository can be downloaded by others, so nothing private may
 # ever be added to this job.
 # ============================================================
 
@@ -32,10 +33,6 @@ jobs:
       NEXT_PUBLIC_APP_URL: ${{ vars.NEXT_PUBLIC_APP_URL }}
       NEXT_PUBLIC_KARMAN_LAUNCHED: ${{ vars.NEXT_PUBLIC_KARMAN_LAUNCHED }}
       NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
-      # No browser code in the site uses this key today, so the build never contains it. This stand-in
-      # satisfies the release check, and the step "What is in the build" fails if it is ever written
-      # into the output: then the real publishable key belongs here.
-      NEXT_PUBLIC_SUPABASE_ANON_KEY: sb_publishable_not_part_of_this_build
       NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: ${{ vars.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY }}
       NEXT_PUBLIC_SENTRY_DSN: ${{ vars.NEXT_PUBLIC_SENTRY_DSN }}
       NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: ${{ vars.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY }}
@@ -43,6 +40,13 @@ jobs:
       NEXT_PUBLIC_CLERK_SIGN_UP_URL: ${{ vars.NEXT_PUBLIC_CLERK_SIGN_UP_URL }}
       NEXT_PUBLIC_CLERK_AFTER_SIGN_IN_URL: ${{ vars.NEXT_PUBLIC_CLERK_AFTER_SIGN_IN_URL }}
       NEXT_PUBLIC_CLERK_AFTER_SIGN_UP_URL: ${{ vars.NEXT_PUBLIC_CLERK_AFTER_SIGN_UP_URL }}
+      # Stand-ins, never part of the build (checked in "What is in the build").
+      STRIPE_SECRET_KEY: sk_test_not_part_of_this_build
+      CLERK_SECRET_KEY: sk_test_not_part_of_this_build
+      RESEND_API_KEY: re_not_part_of_this_build
+      # No browser code in the site uses this key today. When some does, the check fails, and the real
+      # publishable key belongs here.
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: sb_publishable_not_part_of_this_build
     steps:
       - uses: actions/checkout@v4
         with:
@@ -71,7 +75,8 @@ jobs:
           for key in $(compgen -e | grep '^NEXT_PUBLIC_'); do
             test -n "${!key}" || fail "$key is empty"
           done
-          ! grep -rqF "$NEXT_PUBLIC_SUPABASE_ANON_KEY" .open-next || fail "the build now uses the Supabase publishable key: set the real one"
+          found=$(grep -rlF not_part_of_this_build .open-next || true)
+          test -z "$found" || fail "a stand-in value is in the build: $found"
           test -z "$(git status --porcelain --untracked-files=no)" || fail "the build changed a file of the commit"
       # Cloudflare refuses a Worker over 65,433 KiB (the same limit as in worker-pages.yml).
       - name: The upload fits
