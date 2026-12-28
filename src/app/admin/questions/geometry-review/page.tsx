@@ -14,6 +14,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { WbPage, WbPill, WbStats, WbTabs } from "@/components/admin/workbench";
+import MathText from "@/components/learn/MathText";
+import { asMath } from "@/lib/admin/math-line";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { requireRole } from "@/lib/supabase/queries/admin";
 import {
@@ -185,19 +187,25 @@ function GeometryStructure({ data }: { data: GeometryData }) {
             ) : null}
             {data.angle_markings?.length ? (
               <Field label="Angles">
-                {data.angle_markings
-                  .map(
-                    (a) =>
-                      `${a.at_vertex ?? "?"}${a.right_angle ? " (right)" : ""}${a.measure ? ` = ${a.measure}` : ""}`
-                  )
-                  .join(", ")}
+                <MathText
+                  text={data.angle_markings
+                    .map(
+                      (a) =>
+                        `${a.at_vertex ?? "?"}${a.right_angle ? " (right)" : ""}${a.measure ? ` = ${asMath(String(a.measure))}` : ""}`
+                    )
+                    .join(", ")}
+                />
               </Field>
             ) : null}
             {data.length_markings?.length ? (
               <Field label="Lengths">
-                {data.length_markings
-                  .map((l) => `${(l.on_segment ?? []).join("")} = ${l.value ?? "?"}`)
-                  .join(", ")}
+                <MathText
+                  text={data.length_markings
+                    .map(
+                      (l) => `${(l.on_segment ?? []).join("")} = ${asMath(String(l.value ?? "?"))}`
+                    )
+                    .join(", ")}
+                />
               </Field>
             ) : null}
             {data.relationships?.length ? (
