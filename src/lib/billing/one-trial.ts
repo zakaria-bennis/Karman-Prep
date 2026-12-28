@@ -13,6 +13,7 @@ import { TRIAL_RULE } from "@/lib/integrations/stripe/schemas";
 import { PRO_PLAN } from "@/lib/marketing/offer";
 import type { UntypedAdmin } from "@/lib/school/db";
 import { createAdminClient } from "@/lib/supabase/server";
+import { alertOnce } from "./alerts";
 
 /** Set in the same request that ends the free days, so the paid page can say why something was charged. */
 const ENDED = { trial_ended: "card-had-one" } as const;
@@ -39,7 +40,17 @@ export const cardHash = (id: string, secret: string): string =>
 /** Whether another plan's trial already used this plan's card. The first plan to ask claims the card. */
 async function cardHadTrial(sub: Stripe.Subscription): Promise<boolean> {
   const secret = process.env.CRON_SECRET;
-  if (!secret) throw new Error("CRON_SECRET is not set");
+  if (!secret) {
+    // a setting only the founder can put back: told once a day (the admin's Today lists it too)
+    await alertOnce(`trial-setting:${new Date().toISOString().slice(0, 10)}`, "setup", {
+      subject: "A site setting is missing: CRON_SECRET",
+      lines: [
+        "Free trials are not being checked, and the daily emails and reminders don't run.",
+        "Set CRON_SECRET on the live site. The admin portal's Settings page shows when it is there.",
+      ],
+    });
+    throw new Error("CRON_SECRET is not set");
+  }
   // trial_cards is not in the generated types
   const db = createAdminClient() as unknown as UntypedAdmin;
   // a plan is checked once

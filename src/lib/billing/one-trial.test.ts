@@ -8,7 +8,9 @@ const m = vi.hoisted(() => ({
   pm: vi.fn(),
   update: vi.fn(),
   retrieve: vi.fn(),
+  alert: vi.fn(async () => {}),
 }));
+vi.mock("./alerts", () => ({ alertOnce: m.alert }));
 vi.mock("@/lib/integrations/stripe/client", () => ({
   stripe: {
     paymentMethods: { retrieve: m.pm },
@@ -163,12 +165,19 @@ describe("a failed read or request never throws, and is logged", () => {
   it("Stripe does not say what the card is", async () => {
     m.pm.mockRejectedValue(new Error("Synthetic outage"));
     await unchanged();
+    expect(m.alert).not.toHaveBeenCalled();
   });
   it("the plan has no card on it yet", () =>
     unchanged(plan("sub_b", { default_payment_method: null })));
   it("the server has no secret", async () => {
     vi.stubEnv("CRON_SECRET", "");
     await unchanged();
+    // the founder is told, on one key a day
+    expect(m.alert).toHaveBeenCalledWith(
+      expect.stringMatching(/^trial-setting:\d{4}-\d\d-\d\d$/),
+      "setup",
+      expect.objectContaining({ subject: expect.stringContaining("CRON_SECRET") })
+    );
   });
 
   it("Stripe refuses the change: the plan is read again, never written over with an older one", async () => {
