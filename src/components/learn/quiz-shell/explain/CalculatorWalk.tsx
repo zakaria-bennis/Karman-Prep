@@ -18,8 +18,9 @@ import MathText from "../../MathText";
 import { useShellMotion } from "../motion";
 import shell from "../quiz-shell.module.css";
 import styles from "./explain.module.css";
+import { followPage, outOfSight, watchHand, type Hand } from "./follow-page";
 import { keystrokes } from "./keystrokes";
-import { bringUp, fitRow, keepRow, pressFit, pressPoint, shortPane } from "./press-fit";
+import { fitRow, keepRow, pressFit, pressPoint, scrollerOf } from "./press-fit";
 
 type Handle = Parameters<CalculatorLoaderProps["onHandle"]>[0];
 const quiet = () => {};
@@ -81,7 +82,9 @@ export function CalculatorWalk({
         if (seen[seen.length - 1].isIntersecting) setNear(true);
         else leaving = window.setTimeout(() => setNear(false), 400);
       },
-      { rootMargin: "400px" }
+      // the pane or sheet it scrolls in: measured from the window, a calculator just below the edge of a
+      // sheet would count as far away, and a long reason above it would keep it from ever starting
+      { root: scrollerOf(frame), rootMargin: "400px" }
     );
     io.observe(frame);
     return () => {
@@ -227,14 +230,13 @@ export function CalculatorWalk({
     };
   }, [frame, handle, at, lines, reduced]);
 
-  // on a short screen the pane scrolls to the calculator, again when a longer reason has pushed it down
+  // on a phone or a short screen the page comes down to the calculator, unless the student scrolls it
+  const hand = useRef<Hand>({ at: -Infinity, away: false });
+  useEffect(() => (frame ? watchHand(frame, hand.current) : undefined), [frame]);
   useEffect(() => {
-    if (!frame || !at) return;
-    const timer = window.setTimeout(() => {
-      if (shortPane(frame)) bringUp(frame, 10, reduced);
-    }, 240);
-    return () => window.clearTimeout(timer);
-  }, [frame, at, reduced]);
+    if (!frame || !handle || !at) return;
+    return followPage(frame, hand.current, reduced);
+  }, [frame, handle, at, reduced]);
 
   // by itself: the next line once this one has been typed and read
   useEffect(() => {
@@ -242,7 +244,7 @@ export function CalculatorWalk({
     const last = lines[at - 1];
     const read = last
       ? Math.max(shownFor(last, slideFrom(lines, at - 1).length), readFor(last.why))
-      : frame && shortPane(frame)
+      : frame && outOfSight(frame)
         ? 4500 // why the answer was wrong is read first, since it will scroll out of sight
         : 500;
     const timer = window.setTimeout(() => setAt((n) => n + 1), read);
@@ -272,6 +274,7 @@ export function CalculatorWalk({
         disabled={at < lines.length && !!(lines[at - 1]?.fit || lines[at - 1]?.point)}
         onClick={() => {
           onAsked?.();
+          hand.current.away = false;
           setAt(at < lines.length ? at + 1 : 0);
         }}
       >

@@ -27,4 +27,27 @@ describe("fitTable", () => {
     expect(Math.min(...PHONE_STEPS.map((s) => 16 * s.text))).toBe(14);
     expect(draw(false, () => 500)).toEqual({ pad: 16, text: 1 });
   });
+  it("fitted anew, takes back the room a step gave to the names of the rows", () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: false }));
+    const table = document.createElement("table");
+    table.innerHTML = "<tbody><tr><th>name</th><td>1</td></tr></tbody>";
+    const names = table.querySelector("th")!;
+    // a title still on one line made the table 480 wide, and a step gave the names 97 more
+    let title = 480;
+    const frame = {
+      clientWidth: 300,
+      get scrollWidth() {
+        const pad = parseFloat(table.style.getPropertyValue("--table-pad") || "16");
+        return Math.max(title, 200 + 8 * pad + (names.style.minWidth ? 97 : 0));
+      },
+    } as HTMLElement;
+    fitTable(frame, table);
+    names.style.minWidth = "221px";
+    table.dataset.room = "97";
+    title = 280;
+    fitTable(frame, table);
+    expect(names.style.minWidth).toBe("");
+    expect(table.dataset.room).toBeUndefined();
+    expect(frame.scrollWidth).toBeLessThanOrEqual(300);
+  });
 });
