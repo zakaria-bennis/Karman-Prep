@@ -228,3 +228,27 @@ test.describe("divider", () => {
     await context.close();
   });
 });
+
+// "Larger text" (More) grew only the count in the bottom bar: the words had a size of their own (2026-12-28).
+for (const q of ["rw", "math-figure"] as const) {
+  test(`Larger text grows the question and its answers, and nothing leaves the screen (${q})`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(page, q, "0");
+    const sizes = () =>
+      page.evaluate(() =>
+        ["[data-ink-block='stem']", "[data-choice-words]"].map((s) =>
+          parseFloat(getComputedStyle(document.querySelector(s)!).fontSize)
+        )
+      );
+    const before = await sizes();
+    await page.getByRole("button", { name: "More" }).first().click();
+    for (let i = 0; i < 4; i++) await page.getByRole("button", { name: "Larger text" }).click();
+    await page.keyboard.press("Escape");
+    const after = await sizes();
+    before.forEach((size, i) => expect(after[i] / size).toBeCloseTo(2, 1));
+    const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    expect(over).toBeLessThanOrEqual(0);
+  });
+}
