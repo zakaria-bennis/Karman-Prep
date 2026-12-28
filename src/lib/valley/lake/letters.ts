@@ -255,6 +255,7 @@ export async function makeWord(uniforms: Uniforms, small: boolean): Promise<Word
           uniforms: own,
           vertexShader: LETTER_VERT,
           fragmentShader: letterFrag(name === "a1" ? "behind the fox" : "letter"),
+          transparent: true,
         })
       )
     );
@@ -279,6 +280,7 @@ export async function makeWord(uniforms: Uniforms, small: boolean): Promise<Word
         uniforms: { ...own, uInk: { value: rgb("#CC8020") } },
         vertexShader: LETTER_VERT,
         fragmentShader: letterFrag("fox"),
+        transparent: true,
       })
     )
   );

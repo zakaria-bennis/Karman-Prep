@@ -234,13 +234,24 @@ void main() {
 }
 `;
 
+/** What stands taller than the small letters, the k and the fox's ears, fades out toward its top in the
+ *  reflection, so the water is clear where the footer's last lines lie. `vUp`: how high above the water, in the
+ *  logo's units. */
+const UP = `vUp = (w.y - ${L}) / length(modelMatrix[0].xyz);`;
+const FADE = /* glsl */ `
+varying float vUp;
+float stands() { return uCam.y < ${L} ? 1. - smoothstep(88., 130., vUp) : 1.; }
+`;
+
 /** The solid letters. The front keeps the logo's own yellow; the sides fall into the evening's shade and the
  *  edges take the low sun. `fox` is his head, which throws his shadow on the letter behind him. */
 export const LETTER_VERT = /* glsl */ `
 varying vec3 vN, vP, vL;
+varying float vUp;
 void main() {
   vL = position;
   vec4 w = modelMatrix * vec4(position, 1.);
+  ${UP}
   vP = w.xyz;
   vN = normalize(mat3(modelMatrix) * normal);
   gl_Position = projectionMatrix * viewMatrix * w;
@@ -252,6 +263,7 @@ varying vec3 vN, vP, vL;
 uniform vec3 uCam, uInk;
 uniform float uDay;
 uniform sampler2D uNoise, uShadow;
+${FADE}
 void main() {
   vec3 N = normalize(vN), V = normalize(uCam - vP);
   vec3 key = normalize(vec3(-.62, .62, .50)), sun = normalize(vec3(-.86, .30, -.36));
@@ -278,7 +290,7 @@ void main() {
   float rest = smoothstep(.80, .93, N.y + gr * .22);
   c = mix(c, mix(vec3(.93, .83, .90), vec3(1.), uDay) * (.62 + .5 * max(dot(N, key), 0.)), rest);`
   }
-  gl_FragColor = vec4(c, 1.);
+  gl_FragColor = vec4(c, stands());
 }
 `;
 
@@ -328,20 +340,24 @@ precision highp float;
 varying vec3 vP;
 varying vec2 vUv;
 uniform sampler2D uFace;
+uniform vec3 uCam;
+${FADE}
 void main() {
   vec4 c = texture2D(uFace, vUv);
   if (c.a < .02) discard;
   vec3 k = c.rgb / max(c.a, .001);
   k = mix(k, k * vec3(.82, .76, .90), (1. - smoothstep(0., .30, vP.y - ${L})) * .45);
-  gl_FragColor = vec4(k, c.a);
+  gl_FragColor = vec4(k, c.a * stands());
 }
 `;
 export const FACE_VERT = /* glsl */ `
 varying vec3 vP;
 varying vec2 vUv;
+varying float vUp;
 void main() {
   vUv = uv;
   vec4 w = modelMatrix * vec4(position, 1.);
+  ${UP}
   vP = w.xyz;
   gl_Position = projectionMatrix * viewMatrix * w;
 }
