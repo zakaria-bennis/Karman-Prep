@@ -24,7 +24,7 @@ export type Kept = {
   runs: readonly Run[];
   /** One a question answered, by the challenge's own day. */
   challenges: readonly { day: string }[];
-  /** When an exam, a lesson or an older practice set was finished. */
+  /** When an exam (`examTakenAt`), a lesson or an older practice set was finished. */
   times: readonly (string | null)[];
   plan: readonly PlanDay[];
   saved: readonly { day: string }[];
@@ -37,6 +37,13 @@ function sortOf({ kind, scope }: Run): Finished {
   if (scope?.startsWith("endless:")) return "endless";
   return /^review(-set)?:/.test(scope ?? "") ? "review" : "set";
 }
+
+/** A finished exam's row: `ended_at` is when its last module ended (the plan's fourth). */
+export type ExamEnd = { completed_at: string; ended_at?: string | null };
+export const EXAM_ENDED = "ended_at:plan->modules->3->>endedAt";
+/** When an exam was taken. One whose time ran out with its page closed is scored when it is next opened,
+ *  which can be days later: it counts for the day it ended. */
+export const examTakenAt = (x: ExamEnd) => x.ended_at ?? x.completed_at;
 
 /** The days, oldest first. Pure. */
 export function keptDaysOf({ runs, challenges, times, plan, saved }: Kept): string[] {
@@ -102,10 +109,10 @@ export async function keptDaysRead(clerkId: string): Promise<string[] | null> {
           .order("subject", { ascending: true })
           .range(from, to)
       ),
-      some<{ completed_at: string }>(
+      some<ExamEnd>(
         db
           .from("exam_sittings")
-          .select("completed_at")
+          .select(`completed_at, ${EXAM_ENDED}`)
           .eq("student_id", clerkId)
           .not("completed_at", "is", null)
           .limit(1000)
@@ -145,7 +152,7 @@ export async function keptDaysRead(clerkId: string): Promise<string[] | null> {
       runs: [...runs, ...sized],
       challenges,
       times: [
-        ...exams.map((x) => x.completed_at),
+        ...exams.map(examTakenAt),
         ...sessions.map((s) => s.completed_at),
         ...lessons.map((l) => l.done_at),
       ],

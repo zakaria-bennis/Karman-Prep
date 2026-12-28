@@ -1,0 +1,36 @@
+// Submitting an exam's module over its own address: who may, what is refused, and that the action's own
+// answer comes back as it is. Invented ids only.
+import { beforeEach, expect, it, vi } from "vitest";
+
+const submit = vi.hoisted(() => vi.fn());
+vi.mock("@/app/learn/exam-actions", () => ({ actionExamSubmit: submit }));
+
+import { POST } from "./route";
+
+const body = { sittingId: "sitting", module: "rw1", answers: [{ answer: "A" }], timeUp: false };
+const post = (sent: unknown, headers: Record<string, string> = {}) =>
+  POST(
+    new Request("http://karman.test/api/play/exam", {
+      method: "POST",
+      headers: { host: "karman.test", ...headers },
+      body: JSON.stringify(sent),
+    })
+  );
+
+beforeEach(() => submit.mockReset());
+
+it("hands the module to the submit and gives back its answer", async () => {
+  submit.mockResolvedValue({ ok: true, value: { stage: "break" } });
+  const res = await post(body, { origin: "https://karman.test" });
+  expect(submit).toHaveBeenCalledExactlyOnceWith(body);
+  expect(await res.json()).toEqual({ ok: true, value: { stage: "break" } });
+  submit.mockResolvedValue({ ok: false, error: "No.", kind: "state" });
+  expect(await (await post(body)).json()).toEqual({ ok: false, error: "No.", kind: "state" });
+});
+
+it("refuses another site's page and a body that is no submit", async () => {
+  expect((await post(body, { origin: "https://x.test" })).status).toBe(403);
+  expect((await post({ sittingId: "sitting" })).status).toBe(400);
+  expect((await post(null)).status).toBe(400);
+  expect(submit).not.toHaveBeenCalled();
+});

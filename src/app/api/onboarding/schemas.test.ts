@@ -140,3 +140,25 @@ describe("onboardingPayloadSchema — the test and its date", () => {
     ).toBe(false);
   });
 });
+
+describe("onboardingPayloadSchema: how long an answer may be", () => {
+  const base = { satTestDate: null, hsYear: "junior" as const };
+  const ok = (over: Record<string, unknown>) =>
+    onboardingPayloadSchema.safeParse({ ...base, ...over }).success;
+
+  it.each([
+    ["parentEmail", 254],
+    ["parentPhone", 40],
+    ["heardAboutKarman", 500],
+    ["timeZone", 100],
+  ])("%s holds %i characters at most", (field, most) => {
+    expect(ok({ [field]: "a".repeat(most) })).toBe(true);
+    expect(ok({ [field]: "a".repeat(most + 1) })).toBe(false);
+  });
+
+  it("takes each day and time once at most, and still takes what older pages send", () => {
+    expect(ok({ availableDays: Array(8).fill("monday") })).toBe(false);
+    expect(ok({ availableTimes: Array(4).fill("morning") })).toBe(false);
+    expect(ok({ parentEmail: null, parentPhone: "", heardAboutKarman: "a friend" })).toBe(true);
+  });
+});

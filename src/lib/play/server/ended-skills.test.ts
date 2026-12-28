@@ -46,7 +46,11 @@ describe("a review saved under a skill that has ended", () => {
     t.tables.student_skill72_reviews = [
       { student_id: ME, skill_id: "m-radians", step: 1, due_on: "2026-12-20" },
     ];
-    const rows = await reviewRowsFor(ME, [{ skillId: "m-circles", ok: true }], "2026-12-27");
+    const rows = reviewRowsFor(
+      await loadReviews(ME),
+      [{ skillId: "m-circles", ok: true }],
+      "2026-12-27"
+    );
     await saveReviewRows(ME, rows);
     expect(rows[0].dueOn > "2026-12-27").toBe(true);
     expect(await loadReviews(ME)).toEqual([

@@ -142,6 +142,7 @@ export async function sittingsOf(studentId: string): Promise<SittingRecord[]> {
   return ((data ?? []) as SittingRow[]).map(toSitting);
 }
 
+/** Starts a sitting and gives it back as saved. */
 export async function insertSitting(input: {
   studentId: string;
   form: number;
@@ -149,7 +150,7 @@ export async function insertSitting(input: {
   /** Started by the admin or development test switch, past the limits. */
   testSwitch: boolean;
   plan: SittingPlan;
-}): Promise<string> {
+}): Promise<SittingRecord> {
   const { data, error } = await db()
     .from("exam_sittings")
     .insert({
@@ -160,13 +161,13 @@ export async function insertSitting(input: {
       started_at: input.plan.modules[0].startedAt,
       plan: input.plan,
     })
-    .select("id")
+    .select(SITTING_COLUMNS)
     .single();
   if (error) {
     if (error.code === "23505") throw new Error("Exam already started");
     throw new Error("Exam could not be started");
   }
-  return (data as { id: string }).id;
+  return toSitting(data as SittingRow);
 }
 
 /** Saves a new plan only if nobody saved another since `from` was read. False when someone did. */

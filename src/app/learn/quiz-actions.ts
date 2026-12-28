@@ -9,6 +9,7 @@ import { safeAuth } from "@/lib/auth/dev-auth";
 import { assertQuestionsLeft } from "@/lib/assembler/plan-gate";
 import { withPlanLimit, type PlanLimitResult } from "@/lib/assembler/plan-limit";
 import { awardForAnswer } from "@/lib/quiz/points";
+import { fetchUserRole } from "@/lib/supabase/queries/admin";
 import { revalidatePath } from "next/cache";
 import {
   fetchQuestionsForNode,
@@ -43,6 +44,13 @@ import {
   watchPercentageSchema,
 } from "./quiz-action-schemas";
 
+async function studentId(): Promise<string> {
+  const { userId } = await safeAuth();
+  if (!userId || !["student", "admin"].includes((await fetchUserRole(userId)) ?? ""))
+    throw new Error("Student access required");
+  return userId;
+}
+
 export async function actionStartQuiz(
   nodeId: string,
   resumeAttemptId?: string
@@ -52,8 +60,7 @@ export async function actionStartQuiz(
   responses: QuestionResponse[];
   reviews: Record<string, StudentQuizReview>;
 }> {
-  const { userId } = await safeAuth();
-  if (!userId) throw new Error("Not authenticated");
+  const userId = await studentId();
 
   nodeId = quizNodeIdSchema.parse(nodeId);
   if (resumeAttemptId) {
@@ -71,6 +78,8 @@ export async function actionStartQuiz(
     throw new Error("The saved quiz is no longer available to resume");
   }
   const responses = await fetchResponsesForAttempt(attempt.id);
+  // a set not begun yet opens only while the plan has questions left; one in progress can be resumed
+  if (!responses.length) await assertQuestionsLeft(userId);
   const availableIds = new Set(questions.map((q) => q.id));
   if (responses.some((response) => !availableIds.has(response.question_id))) {
     throw new Error(
@@ -113,8 +122,7 @@ async function recordResponse(input: {
   student_answer: string;
   response_time_seconds: number;
 }): Promise<StudentQuizReview | CloseAnswer> {
-  const { userId } = await safeAuth();
-  if (!userId) throw new Error("Not authenticated");
+  const userId = await studentId();
   input = recordQuizResponseSchema.parse(input);
   const attempt = await fetchQuizAttemptForStudent(input.attempt_id, userId);
   if (!attempt) throw new Error("Quiz attempt is unavailable");
@@ -157,8 +165,7 @@ export async function actionCompleteQuiz(input: {
   /** The skill's band before this set, for the level-up card. */
   bandBefore: ConfidenceBand | null;
 }> {
-  const { userId } = await safeAuth();
-  if (!userId) throw new Error("Not authenticated");
+  const userId = await studentId();
 
   input = completeQuizSchema.parse(input);
   if (input.subject !== (input.nodeId.startsWith("ma-") ? "math" : "reading"))

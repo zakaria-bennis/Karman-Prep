@@ -77,7 +77,7 @@ export async function ownSessions(
       .limit(1000),
     personalZoomLinks(d, [tutorUserId]).catch(() => new Map<string, string>()),
   ]);
-  if (error || !data) return [];
+  if (error) throw error;
   const link = links.get(tutorUserId) ?? null;
   return (data as Row[]).map((r) => ofRow(r, link));
 }

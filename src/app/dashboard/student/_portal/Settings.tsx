@@ -19,6 +19,7 @@ import { useSettings, useSettingsFailed } from "./settingsStore";
 import { Me } from "./shellBits";
 import { useSignOut } from "./useSignOut";
 import { panel } from "./panels";
+import { useBackSteps } from "./backSteps";
 import { NAMES, askedFolder, hasCohort, hasGuarantee, setsFor } from "./settingsFolders";
 import styles from "./settings.module.css";
 import { useStill } from "@/lib/painting/useStill";
@@ -60,6 +61,12 @@ export default function Settings({
     onTrail(page ? { name: NAMES[page], back: "Account", go: () => setOpen(null) } : null);
     return () => onTrail(null);
   }, [open, shown, rail, onTrail]);
+  useBackSteps({
+    owner: "account",
+    on: rail === false,
+    open: open ? [open] : [],
+    show: ([key]) => setOpen(askedFolder(key, props.plan, cohort, guarantee)),
+  });
   useEffect(() => {
     if (!open || rail !== false) return;
     const key = (e: KeyboardEvent) => e.key === "Escape" && setOpen(null);

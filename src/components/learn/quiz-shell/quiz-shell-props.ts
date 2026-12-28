@@ -38,6 +38,8 @@ export type QuizShellProps = {
   asking?: ReactNode;
   /** Exit is waiting on the host (an exam's last save): the Exit controls are busy until it leaves. */
   exiting?: boolean;
+  /** The section is on its way to the server: its Submit is busy until it is there. */
+  submitting?: boolean;
   reviews: Record<string, StudentQuizReview>;
   startedAtMs?: number;
   accommodation?: TimingAccommodation;
@@ -59,7 +61,8 @@ export type QuizShellProps = {
   missedBefore?: boolean;
   /** Put under the ask bar, at the foot of the explanation of the question on screen. */
   explanationAfter?: ReactNode;
-  /** Extra content under the question (instant-mode rewards plug in here). */
+  /** What the host has to say (an answer or a section that was not sent): under the question, and under
+   *  the squares of "Check your work". */
   feedback?: ReactNode;
   /** The host keeps its own picture behind the glass (the challenge's city), so the shell draws no
    *  landscape of its own. */

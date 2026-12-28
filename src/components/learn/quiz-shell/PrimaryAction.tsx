@@ -18,6 +18,7 @@ export const isLastQuestion = (
 
 export function PrimaryAction({
   checking,
+  submitting = false,
   unit = "section",
   grading,
   graded,
@@ -29,6 +30,8 @@ export function PrimaryAction({
   onNext,
 }: {
   checking: boolean;
+  /** The section is on its way to the server: Submit says it is working and ignores presses. */
+  submitting?: boolean;
   /** What is being submitted: a section, an exam's module, a time trial's round. */
   unit?: "section" | "module" | "round";
   grading: "instant" | "end" | "locked";
@@ -53,7 +56,14 @@ export function PrimaryAction({
   };
   if (checking)
     return (
-      <button type="button" className={styles.primary} onClick={onSubmitSection}>
+      <button
+        type="button"
+        className={styles.primary}
+        aria-disabled={submitting || undefined}
+        data-busy={submitting || undefined}
+        aria-busy={submitting || undefined}
+        onClick={() => !submitting && onSubmitSection()}
+      >
         Submit {unit}
         <ChevronIcon />
       </button>

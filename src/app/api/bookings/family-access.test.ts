@@ -8,16 +8,26 @@ const isParentOf = vi.hoisted(() => vi.fn());
 const plan = vi.hoisted(() => vi.fn());
 const ledger = vi.hoisted(() => vi.fn());
 const carryOutCancel = vi.hoisted(() => vi.fn());
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/bookings/emails", () => ({}));
 vi.mock("@clerk/nextjs/server", () => ({ auth }));
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => ({}) }));
 vi.mock("@/lib/bookings/family", () => ({ isParentOf, clerkIdOf: async () => "kid" }));
 vi.mock("@/lib/bookings/cancel", () => ({ carryOutCancel }));
 vi.mock("@/lib/bookings/state", () => ({
   loadStudentBookings: ledger,
+  othersOf: () => [],
   takeLock: async () => ({ until: "x" }),
   dropLock: async () => {},
 }));
-const at = vi.hoisted(() => ({ start: "" }));
+const rescheduleBooking = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/integrations/cal", () => ({ rescheduleBooking, CalAdapterError: class {} }));
+const at = vi.hoisted(() => ({
+  start: "",
+  /** The session after another press moved or canceled it, seen from the second read on. */
+  then: null as Record<string, unknown> | null,
+  reads: 0,
+}));
 const IN_DAYS = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString();
 vi.mock("@/lib/supabase/queries/bookings", () => ({
   findBookingById: async () => ({
@@ -26,7 +36,10 @@ vi.mock("@/lib/supabase/queries/bookings", () => ({
     student_id: "s1",
     tutor_id: "t1",
     plan_tier: "private",
+    cal_booking_uid: "cal_1",
+    reschedule_count: 0,
     scheduled_start: at.start,
+    ...(at.reads++ > 0 ? at.then : {}),
   }),
   getActiveSubscription: plan,
   getUserUuidByClerkId: async (id: string) =>
@@ -34,6 +47,7 @@ vi.mock("@/lib/supabase/queries/bookings", () => ({
 }));
 
 import { POST } from "./cancel/route";
+import { POST as MOVE } from "./reschedule/route";
 
 const cancel = (who: string) => {
   auth.mockResolvedValue({ userId: who });
@@ -48,8 +62,10 @@ const cancel = (who: string) => {
 beforeEach(() => {
   vi.clearAllMocks();
   at.start = IN_DAYS(5);
+  at.then = null;
+  at.reads = 0;
   isParentOf.mockImplementation(async (_: unknown, parent: string) => parent === "p1");
-  plan.mockResolvedValue({ planId: "private-20", tier: "private" });
+  plan.mockResolvedValue({ planId: "private-20", planIds: ["private-20"], tier: "private" });
   ledger.mockResolvedValue({ latePass: true });
   carryOutCancel.mockResolvedValue({ ok: true, booking: { id: "b1" } });
 });
@@ -76,6 +92,24 @@ describe("POST /api/bookings/cancel", () => {
     );
   });
 
+  it("asks for the late pass of Private hours held beside a Cohort seat", async () => {
+    plan.mockResolvedValue({
+      planId: "cohort",
+      planIds: ["cohort", "private-10"],
+      tier: "private",
+    });
+    ledger.mockResolvedValue({ latePass: false });
+    at.start = IN_DAYS(0.2);
+    expect((await cancel("kid")).status).toBe(403);
+    expect(carryOutCancel).not.toHaveBeenCalled();
+    ledger.mockResolvedValue({ latePass: true });
+    expect((await cancel("kid")).status).toBe(200);
+    expect(carryOutCancel).toHaveBeenLastCalledWith(
+      expect.anything(),
+      expect.objectContaining({ late: true, usesPass: true })
+    );
+  });
+
   it("lets the family cancel a session left booked after the package was refunded", async () => {
     plan.mockResolvedValue(null);
     expect((await cancel("mom")).status).toBe(200);
@@ -97,5 +131,51 @@ describe("POST /api/bookings/cancel", () => {
     expect((await cancel("kid")).status).toBe(200);
     expect((await cancel("tutor")).status).toBe(200);
     expect(isParentOf).not.toHaveBeenCalled();
+  });
+});
+
+describe("a press that waited for another one on the same session", () => {
+  const move = (who: string) => {
+    auth.mockResolvedValue({ userId: who });
+    return MOVE(
+      new NextRequest("http://localhost/api/bookings/reschedule", {
+        method: "POST",
+        body: JSON.stringify({
+          bookingId: "11111111-1111-4111-8111-111111111111",
+          newStart: IN_DAYS(8),
+        }),
+      })
+    );
+  };
+  beforeEach(() =>
+    ledger.mockResolvedValue({ latePass: true, moves: [], bookings: [], others: [] })
+  );
+
+  it("changes nothing once the session was canceled", async () => {
+    at.then = { status: "cancelled" };
+    expect((await cancel("kid")).status).toBe(409);
+    at.reads = 0;
+    expect((await move("kid")).status).toBe(409);
+    expect(carryOutCancel).not.toHaveBeenCalled();
+    expect(rescheduleBooking).not.toHaveBeenCalled();
+  });
+
+  it("does not move a session a second time", async () => {
+    at.then = { reschedule_count: 1 };
+    const answer = await move("kid");
+    expect(answer.status).toBe(403);
+    expect(JSON.stringify(await answer.json())).toContain("moved");
+    expect(rescheduleBooking).not.toHaveBeenCalled();
+  });
+
+  it("cancels the session as it is now, at its new time and calendar entry", async () => {
+    at.then = { cal_booking_uid: "cal_2", scheduled_start: IN_DAYS(9) };
+    expect((await cancel("kid")).status).toBe(200);
+    expect(carryOutCancel).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        booking: expect.objectContaining({ cal_booking_uid: "cal_2" }),
+      })
+    );
   });
 });

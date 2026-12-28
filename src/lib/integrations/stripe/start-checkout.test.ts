@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { PRO_TRIAL } from "@/lib/marketing/offer";
+import { NEXT_PROGRAMS, PRO_TRIAL } from "@/lib/marketing/offer";
 
 const db = vi.hoisted(() => ({
   me: null as null | { id: string; role: string; first_name?: string; last_name?: string },
@@ -80,6 +80,7 @@ vi.mock("@/lib/supabase/server", () => ({
   }),
 }));
 
+import { allPrograms, notRunning } from "@/lib/reserve/programs";
 import { cancelPath, startCheckout } from "./start-checkout";
 
 const APP = "http://localhost:3000";
@@ -509,7 +510,7 @@ describe("an in-app Cohort seat (founder, 2026-12-08)", () => {
     cohort_id: COHORT,
     cohort: {
       status: "active",
-      sat_date: "2027-03-06",
+      sat_date: "2027-06-05",
       ended_at: null,
       archived_at: null,
       ...over,
@@ -525,9 +526,31 @@ describe("an in-app Cohort seat (founder, 2026-12-08)", () => {
     db.me = { id: "u1", role: "student" };
   });
 
+  it("its installments start on its own first day, not another class's", async () => {
+    const later = NEXT_PROGRAMS.at(-1)!;
+    db.seat = klass({ sat_date: later.satDate });
+    vi.setSystemTime(new Date("2027-01-10T12:00:00Z"));
+    expect((await buy()).ok).toBe(true);
+    expect(client.createCheckoutSession.mock.calls[0][0]).toMatchObject({
+      programId: later.id,
+    });
+  });
+
+  it("a class that does not run is never paid for: the Plan screen says so, with the next class", async () => {
+    const withdrawn = allPrograms().find((p) => notRunning(p.id))!;
+    db.seat = klass({ sat_date: withdrawn.satDate });
+    vi.setSystemTime(new Date("2026-12-28T12:00:00Z"));
+    expect(await buy()).toMatchObject({
+      ok: false,
+      status: 409,
+      redirect: "/dashboard/student?page=account&folder=plan&said=cohort-not-running",
+    });
+    expect(client.createCheckoutSession).not.toHaveBeenCalled();
+  });
+
   it("25 hours before its SAT day: opened with Stripe's own 24 hours", async () => {
     db.seat = klass();
-    vi.setSystemTime(new Date("2027-03-05T05:00:00Z")); // Mar 4, 23:00 Central
+    vi.setSystemTime(new Date("2027-06-04T04:00:00Z")); // Jun 3, 23:00 Central
     expect((await buy()).ok).toBe(true);
     expect(client.createCheckoutSession.mock.calls[0][0]).not.toHaveProperty("expiresAt");
   });
@@ -535,7 +558,7 @@ describe("an in-app Cohort seat (founder, 2026-12-08)", () => {
   // billing test, 2026-12-17: the seat ends a running Pro plan, said before paying
   it("says above Stripe's Pay button that a running plan ends once the seat is paid", async () => {
     db.seat = klass();
-    vi.setSystemTime(new Date("2027-03-01T17:00:00Z"));
+    vi.setSystemTime(new Date("2027-06-01T17:00:00Z"));
     rules.ends = "Your Pro plan ends once this is paid.";
     expect((await buy()).ok).toBe(true);
     expect(client.createCheckoutSession.mock.calls[0][0]).toMatchObject({
@@ -547,10 +570,10 @@ describe("an in-app Cohort seat (founder, 2026-12-08)", () => {
 
   it("the night before: opened, and the page stops taking payment as the SAT day starts", async () => {
     db.seat = klass();
-    vi.setSystemTime(new Date("2027-03-06T05:00:00Z")); // Mar 5, 23:00 Central
+    vi.setSystemTime(new Date("2027-06-05T04:00:00Z")); // Jun 4, 23:00 Central
     expect((await buy()).ok).toBe(true);
     expect(client.createCheckoutSession.mock.calls[0][0]).toMatchObject({
-      expiresAt: Date.parse("2027-03-06T06:00:00Z") / 1000,
+      expiresAt: Date.parse("2027-06-05T05:00:00Z") / 1000,
     });
   });
 
@@ -563,14 +586,14 @@ describe("an in-app Cohort seat (founder, 2026-12-08)", () => {
 
   it("inside the last 30 minutes before the SAT day: not opened", async () => {
     db.seat = klass();
-    vi.setSystemTime(new Date("2027-03-06T05:40:00Z")); // Mar 5, 23:40 Central
+    vi.setSystemTime(new Date("2027-06-05T04:40:00Z")); // Jun 4, 23:40 Central
     expect(await buy()).toMatchObject({ ok: false, status: 409, error: ENDED, redirect: PLAN });
     expect(client.createCheckoutSession).not.toHaveBeenCalled();
   });
 
   it("is refused from midnight Central on its SAT day, and after", async () => {
     db.seat = klass();
-    for (const at of ["2027-03-06T06:30:00Z", "2027-04-01T12:00:00Z"]) {
+    for (const at of ["2027-06-05T05:30:00Z", "2027-07-01T12:00:00Z"]) {
       vi.setSystemTime(new Date(at));
       expect(await buy()).toMatchObject({ ok: false, status: 409, error: ENDED, redirect: PLAN });
     }

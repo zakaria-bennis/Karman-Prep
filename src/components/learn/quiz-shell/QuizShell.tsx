@@ -213,6 +213,15 @@ export function QuizShell(props: QuizShellProps) {
     s.act({ type: "answer", value: own });
     props.onSelectAnswer?.(q.id, own);
   };
+  /** Crosses a choice out, or brings it back. Crossing out the one picked clears the answer, for the
+   *  host too: what is on screen is what is graded. */
+  const cross = (letter: string) => {
+    if (!q || locked) return;
+    const own = toOriginal(shuffled, letter);
+    const now = s.workspaces[q.id];
+    s.act({ type: "toggleCross", letter: own });
+    if (now?.answer === own && !now.crossedOut.includes(own)) props.onSelectAnswer?.(q.id, null);
+  };
   const [saveNotice, setSaveNotice] = useNotice(5000);
   const [toolTip, setHint] = useNotice(3200);
   const chance = useSecondChance({
@@ -284,7 +293,7 @@ export function QuizShell(props: QuizShellProps) {
     undo: s.pencil.undo,
     redo: () => s.act({ type: "redo" }),
     back: () => (checking ? setChecking(false) : index > 0 && go(index - 1)),
-    next: () => canNext && !checking && goNext(),
+    next: () => canNext && !checking && !holding && goNext(),
     highlight: toggleHighlighter,
     calculator: () =>
       document
@@ -297,8 +306,7 @@ export function QuizShell(props: QuizShellProps) {
         "[data-quiz-shell] [data-ink-choice], [data-quiz-shell] [data-figure-choice]"
       );
       const letter = el?.dataset.inkChoice ?? el?.dataset.figureChoice;
-      if (!q || !letter || locked) return;
-      s.act({ type: "toggleCross", letter: toOriginal(shuffled, letter) });
+      if (letter) cross(letter);
     },
     submit: () => {
       if (!q || checking) return;
@@ -307,7 +315,7 @@ export function QuizShell(props: QuizShellProps) {
         if (picked) void submit(q.id, picked);
         return;
       }
-      if (canNext) goNext();
+      if (canNext && !holding) goNext();
     },
     textSize: (step) => {
       const i = TEXT_SIZES.indexOf(s.textSize as (typeof TEXT_SIZES)[number]);
@@ -381,6 +389,7 @@ export function QuizShell(props: QuizShellProps) {
   const primary = (
     <PrimaryAction
       checking={checking}
+      submitting={props.submitting}
       unit={props.unit}
       grading={mode.grading}
       graded={!!review}
@@ -400,7 +409,9 @@ export function QuizShell(props: QuizShellProps) {
         setChecking(false);
         go(i);
       }}
-    />
+    >
+      {props.feedback}
+    </CheckPage>
   ) : null;
 
   return (
@@ -588,9 +599,7 @@ export function QuizShell(props: QuizShellProps) {
                             typedNote={typed.note}
                             onTyped={typed.heard}
                             onAnswer={answerWith}
-                            onCross={(letter) =>
-                              s.act({ type: "toggleCross", letter: toOriginal(shuffled, letter) })
-                            }
+                            onCross={cross}
                             onToggleBookmark={toggleBookmark}
                           />
                           {props.feedback}

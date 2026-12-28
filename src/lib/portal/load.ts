@@ -37,7 +37,7 @@ import type { PortalData, SittingsRead, Unread } from "./data";
 import { portalPlanOf } from "./plan";
 import { loadEntry } from "@/lib/score-reports/entry";
 import { daysOfExams, loadProGuarantee } from "@/lib/pro-guarantee/store";
-import { keptDaysOf } from "@/lib/student/kept-days";
+import { examTakenAt, keptDaysOf } from "@/lib/student/kept-days";
 import { FREE_DAY_SHOWN, dayKey, freeDayOf } from "@/lib/student/streak";
 import { ownSessionsOfStudent } from "@/lib/tutor-portal/own-sessions";
 import { homeworkOf, homeworkReads, sessionsOf, workshopOf } from "./homework";
@@ -183,7 +183,7 @@ async function keptDays(rows: StudentRows): Promise<string[] | null> {
       runs: finishedRuns(runs),
       challenges,
       times: [
-        ...exams.map((x) => x.completed_at),
+        ...exams.map(examTakenAt),
         ...practice.map((s) => s.completed_at),
         ...account.lesson_progress.map((l) => l.done_at),
       ],
@@ -226,7 +226,7 @@ export function startPortalReads(
   const rows = startStudentRows(db, clerkId, nowMs);
   let byAccount: AccountReads | undefined;
   let past: Promise<DrawSittings> | undefined;
-  // a Progress read that failed: the page says it didn't load, never "0 of 2 taken"
+  // Progress and the Schedule, when a read failed: the page says it didn't load, never "0 of 2 taken"
   const unread = new Set<Unread>();
   const lost = () => unread.add("progress");
   const listed = <T>(read: Promise<T[]>, what: string) => orNone(read, [], what, lost);
@@ -372,7 +372,12 @@ export async function loadPortalData(
       : Promise.resolve([]);
   const scheduleRead =
     plan === "private"
-      ? quiet(calendarRead.then((calendar) => loadSchedule(db, ctx, calendar, nowMs)))
+      ? orNone(
+          calendarRead.then((calendar) => loadSchedule(db, ctx, calendar, nowMs)),
+          null,
+          "the schedule",
+          () => early.unread.add("schedule")
+        )
       : null;
   // a taught plan's way in: the score report, or the placement exam. Once the Cohort or Private plan
   // has ended, the report that claims the guarantee still goes in while the claim window is open
@@ -552,8 +557,12 @@ export async function loadPortalData(
       entryRead,
       byAccount.proGuarantee,
     ]);
+  // a class or session that could not be read is missing from the page, which then says so
+  const bookedUnread =
+    plan !== "practice" && ctx.showCalendar && (!calendar || calendar.unread.booked);
   const homework = setWork && {
     ...setWork,
+    failed: bookedUnread || setWork.failed,
     classes: [...setWork.classes, ...sessionsOf(ownSessions, today)].sort((a, b) => a.at - b.at),
   };
   const dayOf = (at: string) => student.days - between(dayKey(at), today);
@@ -627,12 +636,12 @@ export async function loadPortalData(
 
 /** The parts whose read failed, for the screens to say so (absent when all were read). */
 function unreadOf(
-  progress: ReadonlySet<Unread>,
+  told: ReadonlySet<Unread>,
   mistakes: boolean,
   rewards: boolean | undefined,
   homework: boolean | undefined
 ): { unread?: Unread[] } {
-  const all: Unread[] = [...progress];
+  const all: Unread[] = [...told];
   if (mistakes) all.push("mistakes");
   if (rewards) all.push("rewards");
   if (homework) all.push("homework");

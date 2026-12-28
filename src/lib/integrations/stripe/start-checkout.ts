@@ -40,6 +40,7 @@ import { offersPro } from "@/lib/portal/locks";
 import { packageSaleEnds, pageExpiry, saleDatePassed } from "@/lib/checkout/sale-window";
 import { cohortEnded } from "@/lib/checkout/cohort-ended";
 import { centralDay, testDateOpen } from "@/lib/dates/test-day";
+import { allPrograms, notRunning } from "@/lib/reserve/programs";
 import { CHECKOUT_NOTICES, withNotice, type CheckoutNotice } from "@/lib/checkout/notices";
 import type { UntypedAdmin } from "@/lib/school/db";
 import { PRO_PLAN, PRO_TRIAL } from "@/lib/marketing/offer";
@@ -168,6 +169,8 @@ export async function startCheckout(userId: string, input: unknown): Promise<Sta
   // cohort after the call; only then can that seat be paid here.
   // The seat's payment page expires as its SAT day starts in Central, like a package's (sale-window.ts).
   let seatExpiresAt: number | undefined;
+  /** The class in offer.ts, whose dates its installments follow. */
+  let programId: string | undefined;
   if (spec.planId === "cohort") {
     const { data: seat, error: seatError } =
       me && parsed.data.cohortId
@@ -204,6 +207,9 @@ export async function startCheckout(userId: string, input: unknown): Promise<Sta
     // enough, however it was bought (here, or reserved on the site)
     if (await boughtCohort(userId)) return refuse("cohort-bought", studentBack);
     seatExpiresAt = page.expiresAt;
+    programId = allPrograms().find((p) => p.satDate === c.sat_date)?.id;
+    // no deposit for a class that will not run (founder, 2026-12-27)
+    if (notRunning(programId)) return refuse("cohort-not-running", studentBack);
   }
 
   if (subsError) throw subsError;
@@ -327,6 +333,7 @@ export async function startCheckout(userId: string, input: unknown): Promise<Sta
     userId,
     notice,
     cohortId: parsed.data.cohortId,
+    ...(programId ? { programId } : {}),
     payment: parsed.data.payment,
     ...(seatExpiresAt ? { expiresAt: seatExpiresAt } : {}),
     // A tutor lands on the page that makes the account a tutor's (its code, then the portal);

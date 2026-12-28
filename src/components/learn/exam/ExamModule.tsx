@@ -8,6 +8,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { actionSetBookmark } from "@/app/learn/saved-question-actions";
+import { NOT_SENT, QuizAlert } from "@/components/learn/quiz-shell/QuizAlert";
 import { QuizShell } from "@/components/learn/quiz-shell/QuizShell";
 import { usePinched } from "@/components/learn/quiz-shell/use-pinched";
 import { modeFor } from "@/lib/quiz/mode";
@@ -17,6 +18,7 @@ import { clearWorkspaces } from "@/lib/quiz/workspace";
 import { examPathOf, type ExamPath } from "@/lib/quiz/signals";
 import type { ModuleView } from "@/lib/exams/service";
 import { EXIT_NOTICE } from "./exit-notice";
+import { SubmitRefused } from "./send-submit";
 import s from "./exam.module.css";
 
 type Entry = {
@@ -34,6 +36,10 @@ const SAVE_EVERY_MS = 15_000;
 /** A save that has not answered by then counts as failed, so the next tick can save (a request that
  *  never settles once stopped every autosave for the module; data audit review, 2026-12-04). */
 const SAVE_GIVES_UP_MS = 8_000;
+/** A submit that has not answered by then did not get through (long enough for the last module's
+ *  scoring on a slow connection). Sent again it is safe: the server ends a module once and refuses
+ *  answers for one that has ended. */
+const SUBMIT_GIVES_UP_MS = 25_000;
 /** Time is up and the submit did not get through: how long before it is sent again. */
 const SEND_AGAIN_MS = 5_000;
 /** The longest Exit waits for the last save before leaving. */
@@ -59,10 +65,11 @@ export function ExamModule({
   serverNow: string;
   onSave(answers: (Entry & { questionId: string })[]): Promise<void>;
   /** `timeUp`: the clock ran out. "open": by the server's clock there is time left, so the module
-   *  goes on. */
+   *  goes on. `signal` ends one that has taken too long. */
   onSubmit(
     answers: (Entry & { questionId: string })[],
-    timeUp: boolean
+    timeUp: boolean,
+    signal: AbortSignal
   ): Promise<"open" | undefined | void>;
   /** This device's clock was set: the server's is to be read again (a new `serverNow`). */
   onClockMoved(): Promise<void>;
@@ -91,6 +98,8 @@ export function ExamModule({
     }
   }, [place, index]);
   const [submitting, setSubmitting] = useState(false);
+  // why the last Submit did not go through: said where it was pressed, until the student moves on
+  const [notSent, setNotSent] = useState<string | null>(null);
   // pinched bigger: the veil beside the quiz screen goes solid too (exam.module.css)
   const pinched = usePinched();
   const entries = useRef<Record<string, Entry>>({});
@@ -249,21 +258,35 @@ export function ExamModule({
     if (sending.current) return;
     sending.current = true;
     setSubmitting(true);
+    setNotSent(null);
     while (onScreen.current) {
+      const sent = new AbortController();
       try {
         // a save still on its way lands before the submit (it gives up after a few seconds); one that
         // lands after the module ended is refused by the server (exams/plan.ts acceptsAnswers)
         if (inFlight.current) await inFlight.current;
-        if ((await onSubmit(list(), timeUp.current)) === "open") {
+        const answer = await within<"open" | "late" | void>(
+          onSubmit(list(), timeUp.current, sent.signal),
+          SUBMIT_GIVES_UP_MS,
+          "late"
+        );
+        if (answer === "late") {
+          sent.abort();
+          throw new Error("Exam submit not answered");
+        }
+        if (answer === "open") {
           timeUp.current = false;
           break;
         }
         clearWorkspaces(attemptKey);
         clearAnswerTimes(attemptKey);
         break;
-      } catch {
+      } catch (e) {
         dirty.current = true;
-        if (!timeUp.current) break;
+        if (!timeUp.current) {
+          setNotSent(e instanceof SubmitRefused ? e.message : NOT_SENT);
+          break;
+        }
         await new Promise((done) => setTimeout(done, SEND_AGAIN_MS));
       }
     }
@@ -286,7 +309,11 @@ export function ExamModule({
         onToggleBookmark={(id, on) => actionSetBookmark({ questionId: id, on })}
         startedAtMs={startedAtMs}
         hasCalculator={module.section === "math"}
-        onNavigate={setIndex}
+        onNavigate={(to) => {
+          setNotSent(null);
+          setIndex(to);
+        }}
+        feedback={<QuizAlert text={notSent} />}
         onSelectAnswer={(id, answer) => {
           const e = entries.current[id];
           if (!e) return;

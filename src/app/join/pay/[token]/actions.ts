@@ -8,7 +8,13 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { appUrl } from "@/lib/billing-portal/stripe";
-import { paidPath, payStudent, payerPortalUrl, startParentPay } from "@/lib/checkout/parent-pay";
+import {
+  paidPath,
+  parentPaid,
+  payStudent,
+  payerPortalUrl,
+  startParentPay,
+} from "@/lib/checkout/parent-pay";
 import { billingTermSchema } from "@/lib/integrations/stripe/schemas";
 import { becomeParent } from "@/lib/parent/account";
 import { askToConnect } from "@/lib/parent/invites";
@@ -101,6 +107,10 @@ export async function followAction(form: FormData): Promise<void> {
   if (!student) redirect("/dashboard/parent");
   // the student's own account never becomes a parent's
   if (student.clerkId === clerkId) redirect(`${back}&error=role`);
+  // only for a checkout that was finished for this student (a bank payment may still be on its way): the
+  // paid page says what happened, and lets a real payer check again when Stripe did not answer
+  const done = await parentPaid(student, input.data.paid);
+  if (!done || done.state === "refused") redirect(back);
   const parent = await becomeParent(clerkId);
   if (!parent.ok) redirect(`${back}&error=role`);
   await askToConnect(student.id, parent.userId);
