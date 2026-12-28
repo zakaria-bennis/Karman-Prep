@@ -32,7 +32,9 @@ describe("what the plan reads of a student's work", () => {
     expect(taskDone(task({ type: "lesson", done: true }), [])).toBe(true);
     // a review of every mistake has no skill of its own
     const review = task({ type: "review", skillId: "mistakes" });
-    expect(taskDone(review, [run({ mode: "review", skillId: null })])).toBe(true);
+    expect(taskDone(review, [run({ mode: "review", skillId: null, whole: true })])).toBe(true);
+    // one mistake fixed after a set, or one exam's, is not the whole review
+    expect(taskDone(review, [run({ mode: "review", skillId: null })])).toBe(false);
     expect(taskDone(review, [run({ mode: "review" })])).toBe(false);
   });
 

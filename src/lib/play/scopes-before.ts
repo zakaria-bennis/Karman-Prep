@@ -2,6 +2,12 @@
 // ended skill's name, so whoever looks for a run on the skill that carries on for it asks for both. Pure.
 import { currentSkillId, endedInto } from "@/lib/skills/ids72";
 
+/** The review of every mistake still to put right, up to ten: what "Mistakes to fix" on Today opens. */
+export const WHOLE_REVIEW = "review:log";
+/** A review of picked mistakes that leaves others out of a review with room for them. Its own name, so Today
+ *  never takes it for the whole one: not to go on with, and not to call done (founder, 2026-12-28). */
+export const PART_REVIEW = "review:part";
+
 const ONE = /^(set72:|review:|endless:skill:|trial:skill:)(.+)$/;
 const SEVERAL = /^(trial:skills:)(.+)$/;
 

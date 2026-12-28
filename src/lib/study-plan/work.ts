@@ -22,6 +22,8 @@ export interface PlanRun {
   day: string;
   mode: string | null;
   skillId: string | null;
+  /** The review of every mistake, not of a few that were picked or one exam's. */
+  whole?: boolean;
   /** A skill set that raised its skill's level. */
   rose: boolean;
   /** A time trial: its skills, its pace, and whether it was passed. */
@@ -33,7 +35,8 @@ export interface PlanRun {
 const same = (a: readonly string[], b: readonly string[]) =>
   a.length === b.length && a.every((id) => b.includes(id));
 
-/** A task is done when its lesson was opened, its pack of cards gone through, or a run of its kind on its skill finished since. */
+/** A task is done when its lesson was opened, its pack of cards gone through, or a run of its kind on its skill finished since.
+ *  "Mistakes to fix" is done by the whole review, never by one mistake fixed (founder, 2026-12-28). */
 export const taskDone = (task: PlanTask, runs: readonly PlanRun[], until = "9999-12-31") =>
   task.done === true ||
   (task.type !== "lesson" &&
@@ -41,6 +44,7 @@ export const taskDone = (task: PlanTask, runs: readonly PlanRun[], until = "9999
     runs.some(
       (r) =>
         r.mode === task.type &&
+        (task.skillId !== ALL_MISTAKES || r.whole === true) &&
         same(r.trial?.skills ?? [r.skillId ?? ALL_MISTAKES], skillsOfTask(task)) &&
         r.day >= task.since &&
         r.day <= until

@@ -138,6 +138,7 @@ function startAccountReads(
           loadPlanAnswers(db, clerkId, planSince(nowMs), {
             quiz: rows.runAnswers,
             exam: rows.examAnswers,
+            challenge: rows.challenges,
           })
         )
       : undefined,

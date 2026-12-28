@@ -135,8 +135,9 @@ const LIMITS: Record<string, { requests: number; kb?: number }> = {
   "Daily 10 start": { requests: 20, kb: 1500 },
   "Daily 10 answer to next": { requests: 13 },
   "daily challenge (first of the day)": { requests: 10, kb: 450 },
-  // since 2026-12-24 also what was missed in full-length exams
-  "review of mistakes start": { requests: 12, kb: 100 },
+  // since 2026-12-24 also what was missed in full-length exams, since 2026-12-28 in the Daily Challenge (read
+  // beside the others, so no longer a wait)
+  "review of mistakes start": { requests: 13, kb: 100 },
   "practice page preview": { requests: 5, kb: 300 },
   "skill practice start": { requests: 12, kb: 330 },
   "skill practice answer": { requests: 11, kb: 300 },

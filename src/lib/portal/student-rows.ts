@@ -16,7 +16,14 @@ import { LESSON_COLUMNS } from "@/lib/lessons/progress";
 import { NOTE_COLUMNS, notesSince, type NoteRow } from "@/lib/student-memory/store";
 import { EXAM_ENDED } from "@/lib/student/kept-days";
 import { loadPracticeRows } from "@/lib/student/skill-levels-server";
-import { EXAM_ANSWER, QUIZ_ANSWER, type ExamRow, type QuizRow } from "@/lib/study-plan/answers";
+import {
+  CHALLENGE_QUESTION,
+  EXAM_ANSWER,
+  QUIZ_ANSWER,
+  type ChallengeAnswerRow,
+  type ExamRow,
+  type QuizRow,
+} from "@/lib/study-plan/answers";
 import type { Focus, StoredDay } from "@/lib/study-plan/engine";
 import type { PlanRunRow } from "@/lib/study-plan/store";
 import { OWN_SESSION_COLUMNS, type OwnSessionRow } from "@/lib/tutor-portal/own-sessions";
@@ -188,14 +195,22 @@ export function startStudentRows(db: SupabaseClient, clerkId: string, nowMs: num
       )
     ),
     challenges: quiet(
-      readAllCounted<ChallengeRow & { subject: string }>((from, to, count) =>
-        db
-          .from("daily_challenge_answers")
-          .select("day, subject, is_correct, answered_at, active_ms", count)
-          .eq("student_id", clerkId)
-          .order("day", { ascending: true })
-          .order("subject", { ascending: true })
-          .range(from, to)
+      readAllCounted<ChallengeRow & ChallengeAnswerRow & { subject: string }>(
+        (from, to, count) =>
+          db
+            .from("daily_challenge_answers")
+            .select(
+              `day, subject, is_correct, answered_at, active_ms, ${CHALLENGE_QUESTION}`,
+              count
+            )
+            .eq("student_id", clerkId)
+            .order("day", { ascending: true })
+            .order("subject", { ascending: true })
+            .range(from, to) as unknown as PromiseLike<{
+            data: (ChallengeRow & ChallengeAnswerRow & { subject: string })[] | null;
+            error: { message: string } | null;
+            count: number | null;
+          }>
       )
     ),
     // the practice from before the quizzes: its sessions with their answers

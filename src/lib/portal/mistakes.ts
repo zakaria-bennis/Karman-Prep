@@ -1,6 +1,6 @@
 /*
- * The Mistake Log's sittings for a real student: each practice session, quiz run and finished full-length
- * exam (founder, 2026-12-24), newest first,
+ * The Mistake Log's sittings for a real student: each practice session, quiz run, finished full-length
+ * exam (founder, 2026-12-24) and day's Challenge (founder, 2026-12-28), newest first,
  * with every question as it was asked (the frozen copy each session keeps), the student's answer,
  * the right answer and the explanation. Bookmarks and tutor flags come from
  * student_saved_questions, the quiz engine's own table.
@@ -23,6 +23,7 @@ import {
 } from "@/lib/assembler/variant-source";
 import type { Mode, RealSitting } from "@/app/dashboard/student/_portal/mistakeLogData";
 import { MODES } from "@/app/dashboard/student/_portal/mistakeLogData";
+import { activeSeconds } from "@/lib/student/progress";
 import { skillOfSubSkill } from "./skill-bridge";
 import { skill72 } from "@/lib/skills/ids72";
 import { loadSkill72OfQuestions } from "@/lib/bank/skills72-read";
@@ -123,7 +124,7 @@ export async function readSittings(db: SupabaseClient, clerkId: string): Promise
   };
   // only the frozen copies of answered questions (public.answered_snapshots, 20261204060000): a run
   // keeps a copy of every question it might ask, up to 400, and the log draws only those answered
-  const [catalog, runs, saved, exams] = await Promise.all([
+  const [catalog, runs, saved, exams, challenges] = await Promise.all([
     safe<{
       id: string;
       skill_id: string;
@@ -190,6 +191,17 @@ export async function readSittings(db: SupabaseClient, clerkId: string): Promise
         .order("started_at", { ascending: false })
         .limit(MAX_EXAMS)
     ),
+    // a row is a question the student has answered and seen explained: one still open today has none
+    safe<ChallengeAnswer>(
+      db
+        .from("daily_challenge_answers")
+        .select(
+          `day, subject, question_id, student_answer, is_correct, answered_at, active_ms, ${ORIGIN_AND_POOL}`
+        )
+        .eq("student_id", clerkId)
+        .order("day", { ascending: false })
+        .limit(150)
+    ),
   ]);
   const marks = new Map(saved.map((s) => [s.question_id, s.source]));
 
@@ -232,6 +244,7 @@ export async function readSittings(db: SupabaseClient, clerkId: string): Promise
       catalogSkill: null,
       score: x.total ?? undefined,
     })),
+    ...challengeSittings(challenges),
   ]
     .filter((s) => s.answers.length > 0)
     .sort((a, b) => Date.parse(b.startedAt) - Date.parse(a.startedAt));
@@ -271,6 +284,35 @@ export async function readSittings(db: SupabaseClient, clerkId: string): Promise
       failed,
     }
   );
+}
+
+type ChallengeAnswer = {
+  day: string;
+  subject: "math" | "reading";
+  question_id: string;
+  student_answer: string;
+  is_correct: boolean;
+  answered_at: string;
+  active_ms: number | null;
+} & WithQuestionOrigin;
+
+/** A day's Challenge is one sitting: its two questions, Reading and Writing first, as it asks them. */
+function challengeSittings(rows: readonly ChallengeAnswer[]): Sitting[] {
+  const days = new Map<string, ChallengeAnswer[]>();
+  for (const r of rows) days.set(r.day, [...(days.get(r.day) ?? []), r]);
+  return [...days].map(([day, answers]) => ({
+    id: `d:${day}`,
+    mode: "challenge",
+    name: "",
+    startedAt: answers.map((a) => a.answered_at).sort()[0],
+    snapshots: [],
+    answers: answers.map(({ active_ms, subject, ...a }) => ({
+      ...a,
+      response_time_seconds: Math.round(activeSeconds((active_ms ?? 0) / 1000)),
+      ordinal: subject === "reading" ? 0 : 1,
+    })),
+    catalogSkill: null,
+  }));
 }
 
 /** The sittings as the Mistake Log draws them, newest first, at most MAX_QUESTIONS questions. */
