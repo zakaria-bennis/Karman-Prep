@@ -236,8 +236,10 @@ export class Walk {
     this.hanging = true;
     museum
       .hang(key)
-      .catch(() => {
+      .catch((e: unknown) => {
+        if (this.stop.signal.aborted) return;
         /* a lost connection: its words stand without it, and it is asked for again a little later */
+        console.error(`museum: ${key}`, e);
         this.waiting.add(key);
         setTimeout(() => {
           this.waiting.delete(key);
