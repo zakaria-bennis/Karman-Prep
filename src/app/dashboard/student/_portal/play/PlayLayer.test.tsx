@@ -294,7 +294,7 @@ it("holds a Daily 10 with nothing handed in until Clerk has loaded", async () =>
   clerk.who = "user_a";
   view.rerender(<PlayLayer request={daily} onClose={() => {}} />);
   await act(async () => {});
-  expect(open).toHaveBeenCalledExactlyOnceWith(daily, "user_a", false);
+  expect(open).toHaveBeenCalledExactlyOnceWith(daily, "user_a");
   expect(screen.queryByText(/playing/)).toBeNull();
   await press("Start Daily 10");
   expect(screen.getByText("playing read here")).toBeTruthy();
@@ -305,7 +305,7 @@ it("opens every other activity at once, Clerk or not", async () => {
   const set = { kind: "set", skillId: "k", skill: "K" } as const;
   render(<PlayLayer request={set} onClose={() => {}} />);
   await act(async () => {});
-  expect(open).toHaveBeenCalledExactlyOnceWith(set, undefined, false);
+  expect(open).toHaveBeenCalledExactlyOnceWith(set, undefined);
 });
 
 describe("a run whose finish is still being saved (review of PR 411, 2026-12-06)", () => {
@@ -447,7 +447,6 @@ describe("the bad moments: a slow start and a lost connection", () => {
     await act(async () => screen.getByRole("button", { name: "Try again" }).click());
     await act(async () => {});
     expect(open).toHaveBeenCalledTimes(2);
-    expect(open.mock.lastCall?.[2]).toBe(true);
     expect(screen.getByText("playing the second ask")).toBeTruthy();
   });
 
