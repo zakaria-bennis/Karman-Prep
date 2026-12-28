@@ -8,6 +8,7 @@ import { NOT_SENT, QuizAlert } from "@/components/learn/quiz-shell/QuizAlert";
 import { QuizShell } from "@/components/learn/quiz-shell/QuizShell";
 import { modeFor } from "@/lib/quiz/mode";
 import { isClose } from "@/lib/quiz-session";
+import { handIn } from "@/lib/quiz/hand-in";
 import { keepAnswers, type KeptAnswers } from "@/lib/quiz/kept-answers";
 import { isFinishing, untilFinished } from "@/lib/quiz/until-finished";
 import { clearWorkspaces } from "@/lib/quiz/workspace";
@@ -22,7 +23,6 @@ import {
   actionAnswerRunQuestion,
   actionNoteAnswerSignals,
   actionResumeRun,
-  actionSubmitRunSection,
   type RunActionResult,
 } from "@/app/learn/quiz-run-actions";
 import type { RunReview, RunView } from "@/lib/assembler/run-types";
@@ -426,17 +426,36 @@ function TimedRun({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [section.key]);
 
-  function finish() {
+  // the section whose clock ran out: it is sent until it arrives (hand-in.ts)
+  const over = useRef<string | null>(null);
+  const onScreen = useRef(true);
+  useEffect(() => {
+    onScreen.current = true;
+    return () => void (onScreen.current = false);
+  }, []);
+  // time is up and it did not get through: said while it is sent again
+  const [missed, setMissed] = useState(false);
+
+  function finish(timeUp: boolean) {
+    if (timeUp) over.current = section.key;
     void call(() =>
-      actionSubmitRunSection({
-        runId: run.id,
-        sectionKey: section.key,
-        answers: answers.answers(),
-        given: answers.given(),
-        seconds: Math.min(86400, Math.round((Date.now() - startedAt.current) / 1000)),
-      })
+      handIn(
+        {
+          runId: run.id,
+          sectionKey: section.key,
+          answers: answers.answers(),
+          given: answers.given(),
+          seconds: Math.min(86400, Math.round((Date.now() - startedAt.current) / 1000)),
+        },
+        {
+          timeUp: () => over.current === section.key,
+          here: () => onScreen.current,
+          onMissed: () => setMissed(true),
+        }
+      )
     ).then((view) => {
       if (!view) return;
+      setMissed(false);
       clearWorkspaces(attemptKey);
       answers.forget();
       setRun(view);
@@ -475,7 +494,7 @@ function TimedRun({
       hasCalculator={section.subject === "math"}
       onNavigate={setIndex}
       onSelectAnswer={(id, answer) => answers.pick(id, answer)}
-      onFinish={() => finish()}
+      onFinish={(why) => finish(why === "time")}
       onExit={guarded ? guard.ask : () => router.push(exitHref)}
       asking={guarded ? asking : undefined}
       onToggleBookmark={(id, on) => actionSetBookmark({ questionId: id, on })}
@@ -487,7 +506,7 @@ function TimedRun({
         actionReportProblem({ questionId: id, nodeId: run.kind, note })
       }
       submitting={pending}
-      feedback={<QuizAlert text={error} />}
+      feedback={<QuizAlert text={error ?? (missed ? NOT_SENT : null)} />}
     />
   );
 }

@@ -4,7 +4,7 @@
 // and a full-length test never shows its first module again (review of PR 411, 2026-12-06).
 // Invented ids only.
 import { act, cleanup, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { RunView } from "@/lib/assembler/run-types";
 
 const resume = vi.hoisted(() => vi.fn());
@@ -13,7 +13,6 @@ vi.mock("@/app/learn/quiz-run-actions", () => ({
   actionAnswerRunQuestion: vi.fn(),
   actionNoteAnswerSignals: vi.fn(),
   actionResumeRun: resume,
-  actionSubmitRunSection: submit,
 }));
 vi.mock("@/app/learn/saved-question-actions", () => ({
   actionFlagForTutor: vi.fn(),
@@ -30,7 +29,7 @@ vi.mock("@/components/learn/quiz-shell/QuizShell", () => ({
     submitting?: boolean;
     feedback?: React.ReactNode;
     onSelectAnswer(id: string, answer: string | null): void;
-    onFinish(): void;
+    onFinish(why?: "time"): void;
   }) => (
     <>
       <p>{`question screen ${p.questions[p.index]?.id}`}</p>
@@ -39,6 +38,9 @@ vi.mock("@/components/learn/quiz-shell/QuizShell", () => ({
       </button>
       <button type="button" aria-busy={p.submitting} onClick={() => p.onFinish()}>
         submit section
+      </button>
+      <button type="button" onClick={() => p.onFinish("time")}>
+        time runs out
       </button>
       {p.feedback}
     </>
@@ -69,6 +71,8 @@ vi.mock("./FlowFrame", () => ({
 }));
 
 const { RunPlayer } = await import("./RunPlayer");
+const { NOT_SENT } = await import("@/components/learn/quiz-shell/QuizAlert");
+const { SEND_AGAIN_MS, SUBMIT_GIVES_UP_MS } = await import("@/lib/quiz/hand-in");
 
 const full = (over: Partial<RunView> = {}): RunView => ({
   id: "00000000-0000-4000-8000-0000000000f1",
@@ -185,26 +189,63 @@ it("a level check left part way opens on the first question with no answer, not 
   expect(screen.getByText("question screen invented-c")).toBeTruthy();
 });
 
-it("a level check sends no answer for one that was crossed out, and says when it was not sent", async () => {
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async () => {
-      throw new TypeError("Failed to fetch");
-    })
+describe("a level check's section handed in", () => {
+  /** What Karman answers, over the section's own address; saving each answer is never in its way. */
+  const net = vi.fn(async (url: string, init: RequestInit) =>
+    url === "/api/play/section"
+      ? new Response(JSON.stringify(await submit(JSON.parse(init.body as string))))
+      : new Response("{}")
   );
-  let fail!: (e: Error) => void;
-  submit.mockReset().mockReturnValue(new Promise((_, no) => (fail = no)));
-  render(player(partWay()));
-  await act(async () => screen.getByText("clear the first").click());
-  const button = screen.getByText("submit section");
-  await act(async () => button.click());
-  expect(button.getAttribute("aria-busy")).toBe("true");
-  expect(submit.mock.calls[0][0]).toMatchObject({
-    answers: { "invented-b": "C" },
-    given: { "invented-a": expect.any(String) },
+  beforeEach(() => {
+    submit.mockReset();
+    vi.stubGlobal("fetch", net);
   });
-  await act(async () => fail(new Error("offline")));
-  expect(button.getAttribute("aria-busy")).toBe("false");
-  expect(screen.getByRole("alert").textContent).toContain("We could not reach Karman.");
-  vi.unstubAllGlobals();
+  afterEach(() => void vi.unstubAllGlobals());
+  const button = () => screen.getByText("submit section");
+  const pass = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+  const done = {
+    ok: true,
+    value: full({ completedAt: "2026-12-06T11:00:00Z", finishing: undefined }),
+  };
+
+  it("sends no answer for one that was crossed out, and says when it was not sent", async () => {
+    let fail!: (e: Error) => void;
+    submit.mockReturnValue(new Promise((_, no) => (fail = no)));
+    render(player(partWay()));
+    await act(async () => screen.getByText("clear the first").click());
+    await act(async () => button().click());
+    expect(button().getAttribute("aria-busy")).toBe("true");
+    expect(submit.mock.calls[0][0]).toMatchObject({
+      answers: { "invented-b": "C" },
+      given: { "invented-a": expect.any(String) },
+    });
+    await act(async () => fail(new Error("offline")));
+    expect(button().getAttribute("aria-busy")).toBe("false");
+    expect(screen.getByRole("alert").textContent).toBe(NOT_SENT);
+  });
+
+  it("gives up after its limit, and Submit sends the same answers again", async () => {
+    submit.mockReturnValue(new Promise(() => {}));
+    render(player(partWay()));
+    await act(async () => button().click());
+    await pass(SUBMIT_GIVES_UP_MS - 1);
+    expect(screen.queryByRole("alert")).toBeNull();
+    await pass(1);
+    expect(screen.getByRole("alert").textContent).toBe(NOT_SENT);
+    submit.mockResolvedValue(done);
+    await act(async () => button().click());
+    expect(submit.mock.calls[1][0].answers).toEqual({ "invented-a": "B", "invented-b": "C" });
+    expect(screen.getByText("the ending")).toBeTruthy();
+  });
+
+  it("time up: it is sent again by itself until it arrives", async () => {
+    submit.mockRejectedValue(new TypeError("Failed to fetch"));
+    render(player(partWay()));
+    await act(async () => screen.getByText("time runs out").click());
+    expect(screen.getByRole("alert").textContent).toBe(NOT_SENT);
+    submit.mockResolvedValue(done);
+    await pass(SEND_AGAIN_MS);
+    expect(submit).toHaveBeenCalledTimes(2);
+    expect(screen.getByText("the ending")).toBeTruthy();
+  });
 });
