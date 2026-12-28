@@ -22,6 +22,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { welcomeStudent } from "@/lib/billing/welcome";
 import { alertSecondPro } from "@/lib/billing/two-pro";
 import { LIVE_SUBSCRIPTION_STATUSES } from "@/lib/billing/subscription-pick";
+import { moneyWentBack } from "@/lib/billing/given-back";
 import { recordPurchaseGrant } from "@/lib/plans";
 import {
   alertCohortOverPrivate,
@@ -244,6 +245,8 @@ export const POST = withWebhookInstrumentation(
             await alertCohortPackage(session);
             break;
           }
+          // a message that comes late, or again, after the money went back
+          if (await moneyWentBack(session.payment_intent)) break;
           // a package paid after its sale ended (a race at midnight Central, or a bank payment that
           // arrives late) is kept like any other and never refunded, and counts at once: hours never
           // end with an SAT (founder, 2026-12-17)
