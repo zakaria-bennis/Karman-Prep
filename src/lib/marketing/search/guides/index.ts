@@ -1,6 +1,12 @@
 // Every admissions guide. The addresses the sitemap reads are in components/site/routes.ts; guides.test.ts
 // keeps the two the same.
-import { finished, OTHER_LANGS, type Lang, type OtherLang } from "../countries/languages";
+import {
+  finished,
+  isGuideLang,
+  OTHER_LANGS,
+  type GuideLang,
+  type Lang,
+} from "../countries/languages";
 import { ALGERIA_GUIDE } from "./algeria";
 import { ALGERIA_GUIDE_FR } from "./algeria.fr";
 import { BANGLADESH_GUIDE } from "./bangladesh";
@@ -31,16 +37,16 @@ export const GUIDES: readonly Guide[] = [
 
 /** The same guides in the language students there study in (founder, 2026-12-25). An address without a language
  *  opens in English. */
-const WRITTEN: Record<OtherLang, readonly GuideWords[]> = {
+const WRITTEN: Record<Exclude<GuideLang, "en">, readonly GuideWords[]> = {
   fr: [MOROCCO_GUIDE_FR, ALGERIA_GUIDE_FR, TUNISIA_GUIDE_FR],
   bn: [BANGLADESH_GUIDE_BN],
   ur: [PAKISTAN_GUIDE_UR],
   hi: [INDIA_GUIDE_HI],
   ar: [EGYPT_GUIDE_AR],
 };
-export const TRANSLATED = OTHER_LANGS.flatMap((lang) =>
-  WRITTEN[lang].map((guide) => ({ lang, guide: finished(lang, guide) }))
-);
+export const TRANSLATED = OTHER_LANGS.filter((lang): lang is keyof typeof WRITTEN =>
+  isGuideLang(lang)
+).flatMap((lang) => WRITTEN[lang].map((guide) => ({ lang, guide: finished(lang, guide) })));
 
 export const guideAt = (slug: string, lang: Lang = "en"): GuideWords | undefined =>
   lang === "en"

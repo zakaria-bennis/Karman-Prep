@@ -3,9 +3,10 @@
 // goal is set, and both reach the plan-finder without going into the address.
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { countryAt } from "@/lib/marketing/search/countries";
+import { BUILT_COUNTRIES, countryAt } from "@/lib/marketing/search/countries";
 import { takeOver } from "@/lib/onboarding/from-page";
 import CollegeList from "./CollegeList";
+import CountryHub from "./CountryHub";
 import CountrySections from "./CountrySections";
 import Programs from "./Programs";
 import Worth from "./Worth";
@@ -185,5 +186,69 @@ describe("a country page", () => {
     cleanup();
     render(<CountrySections country={countryAt("algeria")!} lang="fr" today="2026-12-24" />);
     expect(screen.getByRole("columnheader", { name: /heure d'Alger/ })).toBeInTheDocument();
+  });
+
+  // Italy and Vietnam wait for the founder's yes (HELD_PAGES): built and tested, and on no list
+  const built = (slug: string) => BUILT_COUNTRIES.find((c) => c.slug === slug)!;
+
+  it("leaves a country that waits for a yes off the list of countries", () => {
+    render(<CountryHub />);
+    const to = screen.getAllByRole("link").map((a) => a.getAttribute("href"));
+    expect(to).toContain("/sat-prep/kenya");
+    expect(to.filter((href) => /italy|vietnam/.test(href ?? ""))).toEqual([]);
+  });
+
+  it("calls a minimum a floor in Italy, in both languages, and switches between them", () => {
+    const { container } = render(
+      <CountrySections country={built("italy")} lang="it" today="2026-12-27" />
+    );
+    expect(container.firstElementChild).toHaveAttribute("lang", "it");
+    const switchTo = within(screen.getByRole("navigation", { name: "Lingua" }));
+    expect(switchTo.getByRole("link", { name: "English" })).toHaveAttribute(
+      "href",
+      "/sat-prep/italy"
+    );
+    expect(switchTo.getByRole("link", { name: "Italiano" })).toHaveAttribute(
+      "aria-current",
+      "page"
+    );
+    expect(screen.getByRole("columnheader", { name: /ora di Roma/ })).toBeInTheDocument();
+    expect(screen.getByRole("row", { name: /^1º maggio/ })).toHaveTextContent(
+      "17 aprile, ore 5:59"
+    );
+    expect(
+      screen.getByText(/È una soglia di accesso, non il punteggio con cui si entra/)
+    ).toBeVisible();
+    expect(screen.getByText("Verificato il 27 dicembre 2026.")).toBeInTheDocument();
+    fireEvent.change(screen.getAllByLabelText("Il tuo punteggio SAT")[0], {
+      target: { value: "1100" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /^Luiss/ }));
+    expect(screen.getByText("Luiss: mancano 100 punti.")).toBeInTheDocument();
+    // a deadline leaves the page the day after it
+    expect(screen.getByText(/entro il 10 febbraio 2027/)).toBeInTheDocument();
+    cleanup();
+    render(<CountrySections country={built("italy")} lang="en" today="2027-02-11" />);
+    expect(screen.queryByText(/by February 10, 2027/)).toBeNull();
+    expect(screen.getByText(/before noon on June 3, 2027/)).toBeInTheDocument();
+  });
+
+  it("shows Vietnam's deadlines on Hanoi's clock, and no list of money nobody confirmed", () => {
+    render(<CountrySections country={built("vietnam")} lang="vi" today="2026-12-27" />);
+    expect(screen.getByRole("navigation", { name: "Ngôn ngữ" })).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: /giờ Hà Nội/ })).toBeInTheDocument();
+    expect(screen.getByRole("row", { name: /^6 tháng 3/ })).toHaveTextContent(
+      "20 tháng 2, 11:59 sáng"
+    );
+    expect(screen.getByRole("heading", { name: "Điểm của bạn đáng giá bao nhiêu" })).toBeVisible();
+    expect(screen.queryByRole("heading", { name: "Các khoản hỗ trợ khác nên biết" })).toBeNull();
+    expect(screen.getAllByText(/9\.500 USD/).length).toBeGreaterThan(0);
+    cleanup();
+    render(<CountrySections country={built("vietnam")} lang="en" today="2026-12-27" />);
+    expect(screen.queryByRole("heading", { name: "More money to know about" })).toBeNull();
+    expect(screen.getByRole("row", { name: /^June 5/ })).toHaveTextContent(
+      "Six days before the graduation exam, expected on June 11 and 12."
+    );
+    expect(screen.getByText("Checked on December 27, 2026.")).toBeInTheDocument();
   });
 });

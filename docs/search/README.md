@@ -15,7 +15,7 @@ it. It is a choice of what to talk about, not a claim: the pages never say a sco
 | `/sat-prep`                                      | Picks a country                                                                                                                      | A country page                          |
 | `/sat-prep/<country>`                            | Measures a score against real programs, sees what it's worth in scholarships, and picks the test date that misses the national exams | The plan-finder, or the free test       |
 | `/sat-prep/<country>/<language>`                 | The same page in the language students there study in                                                                                | The same                                |
-| `/sat-prep/<country>/us-universities`            | Reads how to get into a U.S. university from that country                                                                            | The free test                           |
+| `/sat-prep/<country>/us-universities`            | Reads how to get into a U.S. university from that country (not for Italy or Vietnam)                                                 | The free test                           |
 | `/sat-prep/<country>/<language>/us-universities` | The same guide in that language                                                                                                      | The same                                |
 | `/free-practice-test`                            | Answers one hard question                                                                                                            | Sign-up, then the full or 30-minute one |
 
@@ -67,8 +67,19 @@ opening onto Karman's own valley, where the free practice test is.
   superscore, with a price tag hung for each of four universities on the line of the score it reads: the award it
   prints for that score and GPA, and the points to its next one.
 - A page that waits for the founder's yes is named in `HELD_PAGES` (`src/components/site/routes.ts`) and answers
-  `notFound()`: it is on no list, and its address is not found. Held now: `/sat-scores/texas`, `/sat-scores/tennessee`, `/sat-scores/louisiana`, `/sat-scores/kentucky` and `/sat-scores/alabama` (all built December 27, 2026; the founder has not seen any of them). A held page opens only on the developer's own server, `npm run dev:next`, at
-  its own address, so that it can be looked at (`heldFromVisitors` in `routes.ts`).
+  `notFound()`: it is on no list, and its address is not found. A country is held by naming every address it has
+  there; its routes then answer `notFound()` by themselves, except under `next dev`, where a held country opens
+  so that it can be looked at. A held state page opens only on the developer's own server too, `npm run dev:next`,
+  at its own address (`heldFromVisitors` in `routes.ts`). All were built on 2026-12-27 and the founder has not
+  seen any of them. **Held now:**
+  - five states: `/sat-scores/texas`, `/sat-scores/tennessee`, `/sat-scores/louisiana`, `/sat-scores/kentucky`
+    and `/sat-scores/alabama`;
+  - Italy and Vietnam: `/sat-prep/italy`, `/sat-prep/italy/it`, `/sat-prep/vietnam`, `/sat-prep/vietnam/vi`.
+
+  To open a state to visitors, take its address out of `HELD_PAGES`. To open a country, take its addresses out,
+  then name it where the site counts countries by hand ("eight countries" in `HUB` in `countries/words.ts`, and
+  the list of countries in `llms.ts`).
+
 - Facts and words: `src/lib/marketing/search/states/`. Research, with every source: `states/` here.
 - The scene: `src/lib/states/<state>/`. The engine that all of them share: `src/lib/states/engine.ts`.
 - `public/states/<state>-*.webp` are pictures of the scene itself, shown until it is drawn and where a device
@@ -97,6 +108,14 @@ These pages name no plan and no price. The plan-finder they lead to does. For th
 
 - Live classes are in the evening, Central Time. That is the middle of the night or early morning in all eight
   countries, so classes there would need their own times.
+- Nobody who speaks Italian or Vietnamese has read these pages. Each was written by one reader, who then went over
+  it a second time line by line against the English, and a fresh second reader compared them on December 27, 2026
+  (15 wording changes in Italian, 11 in Vietnamese, no number or date). Both readers were machines.
+- Italy and Vietnam have no admissions guide. Their research holds no money rules, embassy pages or visa facts read
+  at the source, and a thin guide was not written.
+- Italy's and Vietnam's pages give minimums only: no university there prints the scores of the students it admitted,
+  on any page we found. Politecnico di Torino's 1400 and Cattolica's 1120 are twice a minimum set by section, and say
+  so. Vietnam's page lists no scholarship of its own: none was found on an official page.
 - Nobody who speaks the language has read the French, Arabic or Hindi pages, and nobody in the house does. Each was
   written by one reader and checked line by line against the English by a second. Bangla and Urdu went through the same
   check, and a numbered copy of each is with the founder for the readers in his house. The menu and the footer around
@@ -108,14 +127,16 @@ These pages name no plan and no price. The plan-finder they lead to does. For th
 Each country's pages should be in the language its students want to read, with a switch nobody can miss, and
 every page opens in English. The switch is `LanguageSwitch` in `components/site/search/pieces.tsx`.
 
-| Country                   | What students study in                                                                                                                                                        | Decision      |
-| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
-| Morocco, Algeria, Tunisia | The founder's choice: French                                                                                                                                                  | French (`fr`) |
-| Egypt                     | [Arabic](https://wenr.wes.org/country-profiles/secondary-sections/egypt-secondary-education/); private language schools teach some subjects in others                         | Arabic (`ar`) |
-| Bangladesh                | Bangla for most; the English version is [a translation of the Bangla books](<https://en.wikipedia.org/wiki/English_version_schools_(Bangladesh)>). No count of each was found | Bangla (`bn`) |
-| Kenya                     | [English, from Grade 4](https://www.unicef.org/esa/sites/unicef.org.esa/files/2018-09/UNICEF-2016-Language-and-Learning-Kenya.pdf)                                            | English only  |
-| India                     | Class 12 in 2024: [39.3% Hindi, 38.6% English](https://www.legacyias.com/hindi-english-top-choice-as-medium-of-instruction-for-class-10-12-exams/), second-hand               | Hindi (`hi`)  |
-| Pakistan                  | Boards examine in both English and Urdu; no count was found                                                                                                                   | Urdu (`ur`)   |
+| Country                   | What students study in                                                                                                                                                                                                    | Decision          |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
+| Morocco, Algeria, Tunisia | The founder's choice: French                                                                                                                                                                                              | French (`fr`)     |
+| Egypt                     | [Arabic](https://wenr.wes.org/country-profiles/secondary-sections/egypt-secondary-education/); private language schools teach some subjects in others                                                                     | Arabic (`ar`)     |
+| Bangladesh                | Bangla for most; the English version is [a translation of the Bangla books](<https://en.wikipedia.org/wiki/English_version_schools_(Bangladesh)>). No count of each was found                                             | Bangla (`bn`)     |
+| Kenya                     | [English, from Grade 4](https://www.unicef.org/esa/sites/unicef.org.esa/files/2018-09/UNICEF-2016-Language-and-Learning-Kenya.pdf)                                                                                        | English only      |
+| India                     | Class 12 in 2024: [39.3% Hindi, 38.6% English](https://www.legacyias.com/hindi-english-top-choice-as-medium-of-instruction-for-class-10-12-exams/), second-hand                                                           | Hindi (`hi`)      |
+| Pakistan                  | Boards examine in both English and Urdu; no count was found                                                                                                                                                               | Urdu (`ur`)       |
+| Italy (held)              | Italian: [only one subject is taught in a foreign language](https://eurydice.eacea.ec.europa.eu/eurypedia/italy/teaching-and-learning-general-upper-secondary-education), from the fifth year. Not the founder's word yet | Italian (`it`)    |
+| Vietnam (held)            | Vietnamese, by the [Education Law, article 11](https://datafiles.chinhphu.vn/cpp/files/vbpq/2026/3/72-vbhn-vpqh.pdf). Not the founder's word yet                                                                          | Vietnamese (`vi`) |
 
 The founder's word is every country but Kenya. For languages nobody in his house reads (French, Arabic, Hindi)
 he left the checking to us. Adding or changing a language:
@@ -129,6 +150,12 @@ he left the checking to us. Adding or changing a language:
 - Two tests compare every line with the English: same links, same numbers, same last days. A fact changed in
   English fails until it is changed in the other language too. They cannot read: a fresh reader compares the meaning.
 - The letters come from the reader's own phone or computer (`search.css`, "the languages"); nothing is loaded.
+  Vietnamese is written in our alphabet with marks our two faces lack, so the whole of a Vietnamese page is in the
+  reader's own face. Italian needs nothing.
+- Italian and Vietnamese write 9.500 and 17,50, a clock to 24, and Vietnamese a month by its number. The test that
+  compares numbers reads them as the English ones (`countries.test.ts`, `asEnglish`).
+- A language with a page and no guide is left out of `GuideLang` (`languages.ts`): the day a guide is written in
+  it, take it out of there and the compiler names each table of guide words to fill in.
 
 ## What the second readers changed (2026-12-24)
 
@@ -143,6 +170,20 @@ corrected is on the pages, and wins over the research files where the two differ
 - **IBA's** Round 2 forms close before March scores come out.
 - **Habib** gives 1400 in one place and 700 in each section in another.
 - **KFUPM** takes one test date, and its 2027 window closes before the March SAT.
+
+## Italy and Vietnam: the second reading (2026-12-27)
+
+One reader opened the official source of every fact on the two pages again. What changed is at the end of each
+research file (`italy.md`, `italy-local.md`, `vietnam.md`, `vietnam-local.md`, "Second reading"), and wins over the
+notes above it:
+
+- **Luiss's** scholarship by SAT ranking has an amount: 50% off the second and third instalments of a year's tuition.
+- **The Maturità's** date could not be read at the ministry, which refuses automated visits. The page says "expected".
+- **Score release dates** are not on College Board's dates page, so neither page prints one.
+- **HUST's** 2027 plan still mentions talent programs. "The talent route is gone" and "96%" are a prep company's words.
+- **Bocconi's** full waivers, **UEH**, **UEL**, **VinUniversity** and **Fulbright University Vietnam** are left off.
+- New each year: every number on both pages. Bologna's calls for 2027/28, FTU's and VNU-IS's rules for 2027, and
+  NEU's and HUST's conversion tables were not out. Read them, and the May list of Italian centers, before opening.
 
 ## The admissions guides (2026-12-24)
 
@@ -178,4 +219,5 @@ Each country page and each guide has its own picture for a shared link, in each 
 three scores from its own lists (the founder's pick of three, December 25, 2026: "B, real scores"). What they say
 is `src/lib/marketing/search/share.ts`. After a change there, or to a score a picture shows, `share.test.ts` fails
 until they are drawn again: `npx tsx scripts/design/share-pictures.mts` (on a Mac, for its Bangla, Hindi, Urdu and
-Arabic letters). Beirut's minimums must always say "early admission": it publishes none for regular admission.
+Arabic letters). Italy's and Vietnam's four were drawn on Linux, the Vietnamese one in Inter: drawn again on a Mac
+they keep their names and come out in the Mac's own face. Beirut's minimums must always say "early admission": it publishes none for regular admission.

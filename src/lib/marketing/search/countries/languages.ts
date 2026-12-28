@@ -1,7 +1,11 @@
 // The languages the country pages and the guides are written in: English, and for each country but Kenya the one
 // its students study in (founder, 2026-12-25). Every page opens in English, with a switch at its top.
-export type Lang = "en" | "fr" | "bn" | "ur" | "hi" | "ar";
+export type Lang = "en" | "fr" | "bn" | "ur" | "hi" | "ar" | "it" | "vi";
 export type OtherLang = Exclude<Lang, "en">;
+/** Italy and Vietnam have a page and no admissions guide, so nothing of a guide is written in Italian or
+ *  Vietnamese. When one is, take its language out of here and the compiler names every table to fill in. */
+export type GuideLang = Exclude<Lang, "it" | "vi">;
+export const isGuideLang = (lang: Lang): lang is GuideLang => lang !== "it" && lang !== "vi";
 
 type Language = {
   /** Its own name for itself, on the switch. */
@@ -61,6 +65,20 @@ export const LANGUAGES: Record<Lang, Language> = {
     locale: "ar-EG-u-nu-latn",
     rtl: true,
     morning: (t) => `${t} صباحًا`,
+  },
+  it: {
+    name: "Italiano",
+    english: "Italian",
+    label: "Lingua",
+    locale: "it-IT",
+    morning: (t) => `ore ${t}`,
+  },
+  vi: {
+    name: "Tiếng Việt",
+    english: "Vietnamese",
+    label: "Ngôn ngữ",
+    locale: "vi-VN",
+    morning: (t) => `${t} sáng`,
   },
 };
 
