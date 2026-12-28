@@ -5,9 +5,10 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 
 const t = vi.hoisted(() => ({ workshops: [] as unknown[] }));
+const spot = vi.hoisted(() => vi.fn());
 vi.mock("server-only", () => ({}));
 vi.mock("./portalData", () => ({ usePortalData: () => ({ workshops: t.workshops }) }));
-vi.mock("@/components/student-portal/calendar/actions", () => ({ actionSetEventSpot: vi.fn() }));
+vi.mock("@/components/student-portal/calendar/actions", () => ({ actionSetEventSpot: spot }));
 
 import { workshopOf } from "@/lib/portal/homework";
 import { NextWorkshop } from "./TodayParts";
@@ -66,5 +67,14 @@ it("the next workshop never wears the last one's You're in", () => {
   t.workshops = t.workshops.slice(1);
   ui.rerender(<WorkshopBanner section="Math" />);
   expect(screen.getByText("Circles in the plane")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Sign up" })).toBeInTheDocument();
+});
+
+it("a sign-up that never reached us says so, and is not shown as saved", async () => {
+  spot.mockRejectedValueOnce(new TypeError("fetch failed"));
+  t.workshops = [made(1, "Mental math")];
+  render(<WorkshopBanner section="Math" />);
+  fireEvent.click(screen.getByRole("button", { name: "Sign up" }));
+  expect(await screen.findByText("That didn't save. Try again.")).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Sign up" })).toBeInTheDocument();
 });

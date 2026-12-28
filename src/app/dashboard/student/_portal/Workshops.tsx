@@ -116,6 +116,11 @@ export function useSpot(workshop: Workshop) {
         setIn(inIt);
         setSaid(r.message);
       })
+      // the request itself never arrived (offline): nothing was saved
+      .catch(() => {
+        setIn(inIt);
+        setSaid("That didn't save. Try again.");
+      })
       .finally(() => setBusy(false));
   };
   return { inIt, busy, said, join, press };
