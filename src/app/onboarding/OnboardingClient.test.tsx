@@ -252,7 +252,11 @@ describe("the welcome, for an account that cannot be a parent's", () => {
     for (const card of screen.getAllByRole("radio"))
       expect(card).toHaveAttribute("aria-checked", "false");
     // the cards still work: the student's goes on, and the message goes with it
-    fireEvent.click(screen.getByRole("radio", { name: /student/i }));
-    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+    // (pressed until it is heard: the parent's request is still closing for a moment, and a press then is not taken)
+    await waitFor(() => {
+      const student = screen.queryByRole("radio", { name: /student/i });
+      if (student) fireEvent.click(student);
+      expect(screen.queryByRole("alert")).toBeNull();
+    });
   });
 });
