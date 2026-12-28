@@ -6,7 +6,7 @@ import { drawPage, LEAVES, PAGE } from "./pageArt";
 it("fetches ahead every picture and shape of the Library's scene, and nothing that is not there", () => {
   expect([...FILES].sort()).toEqual(
     readdirSync("public/library", { withFileTypes: true })
-      // its stills (still/) are only for where it cannot be drawn: fetched there, and nowhere ahead
+      // of its stills (still/) only the one this screen shows is fetched ahead (bringAhead.ts)
       .filter((file) => file.isFile())
       .map(({ name }) => `/library/${name}`)
       .sort()

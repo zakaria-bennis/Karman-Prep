@@ -35,6 +35,8 @@ function grain(): THREE.CanvasTexture {
 }
 
 export interface Book {
+  /** It stands in the scene, or will not come. */
+  here: Promise<unknown>;
   /** The book and all that belongs to it; the stage positions this. */
   root: THREE.Group;
   lively(on: boolean): void;
@@ -263,19 +265,12 @@ export function buildBook(stage: Stage, clip: THREE.Plane, pages: Page[], press:
   // it comes up once its light has arrived; without it the meadow stands alone
   book.visible = false;
   let gone = false;
-  lightBook(light).then(
+  const here = lightBook(light).then(
     (halves) => {
       if (gone) return;
       hinges.forEach(({ hinge }, i) => hinge.add(halves[i]));
       book.visible = true;
-      if (stage.still) return stage.redraw();
-      gsap.from(book.scale, {
-        x: 0.001,
-        y: 0.001,
-        z: 0.001,
-        duration: 0.55,
-        ease: "back.out(1.4)",
-      });
+      if (stage.still) stage.redraw();
     },
     () => {}
   );
@@ -317,6 +312,7 @@ export function buildBook(stage: Stage, clip: THREE.Plane, pages: Page[], press:
   });
 
   return {
+    here,
     root,
     lively(on) {
       const s = on ? 1.07 : 1;
