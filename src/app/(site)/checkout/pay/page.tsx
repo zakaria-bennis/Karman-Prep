@@ -151,7 +151,7 @@ export default async function PlanPayPage({
             {...paid}
             state={pay.state === "refused" ? "paid" : pay.state}
             ended={"ended" in pay ? pay.ended : null}
-            instead={pay.state === "refused" ? CHECKOUT_NOTICES["cohort-refund"] : null}
+            instead={pay.state === "refused" ? CHECKOUT_NOTICES[pay.said] : null}
             late={"late" in pay && pay.late === true}
           />
         )}

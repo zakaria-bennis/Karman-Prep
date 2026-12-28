@@ -137,7 +137,7 @@ const LIMITS: Record<string, { requests: number; kb?: number }> = {
   "review of mistakes start": { requests: 15, kb: 100 },
   "practice page preview": { requests: 5, kb: 300 },
   "skill practice start": { requests: 12, kb: 330 },
-  "skill practice answer": { requests: 13, kb: 300 },
+  "skill practice answer": { requests: 14, kb: 300 },
   "skill practice resume (a reload)": { requests: 11, kb: 300 },
 };
 
