@@ -11,6 +11,7 @@ import ChatThread, { Face, Here, gist } from "./ChatThread";
 import { classFaces, chat, meet, personOf, useChat, type Presence, type Thread } from "./chatStore";
 import { connectLive } from "./chatLive";
 import DidntLoad from "./DidntLoad";
+import { useBackSteps } from "./backSteps";
 import { TabSkeleton } from "./TabSkeleton";
 import { useClerkWho } from "./play/useClerkWho";
 import { usePortalData } from "./portalData";
@@ -184,6 +185,11 @@ export default function Chat({
     ? threads[0]
     : threads.find((t) => t.id === (openId ?? (rail ? "class" : "")));
   const onPhone = !rail && !alone && shown;
+  useBackSteps({
+    on: !rail && !alone,
+    open: openId ? [openId] : [],
+    show: ([id]) => setOpenId(id ?? null),
+  });
 
   useEffect(() => {
     onTrail(onPhone ? { name: shown.name, back: "Chat", go: () => setOpenId(null) } : null);
