@@ -18,7 +18,7 @@ export default function TrialBar({
 }) {
   const say = hadPlan ? PRO_WORDS : W;
   return (
-    <aside className={styles.bar} aria-label={say.title}>
+    <aside className={styles.bar} aria-label={say.title} data-long={cohortOpens ? "" : undefined}>
       <p>{cohortOpens ? `${seatWaitsLine(cohortOpens.at)} ${W.barWaiting}` : say.bar}</p>
       <button type="button" onClick={() => openTrialOffer("bar")}>
         {say.barGo}

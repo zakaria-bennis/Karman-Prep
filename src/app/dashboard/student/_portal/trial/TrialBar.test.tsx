@@ -5,6 +5,7 @@ import TrialBar from "./TrialBar";
 
 it("offers the free trial", () => {
   expect(renderToStaticMarkup(<TrialBar />)).toContain("free trial");
+  expect(renderToStaticMarkup(<TrialBar />)).not.toContain("data-long");
 });
 
 it("says the day a waiting Cohort seat opens", () => {
@@ -12,6 +13,8 @@ it("says the day a waiting Cohort seat opens", () => {
   expect(html).toContain(
     "Your Cohort opens on February 15, two weeks before your first class. Want Pro before then?"
   );
+  // the longer line keeps more room above the page (trial.module.css)
+  expect(html).toContain("data-long");
   expect(renderToStaticMarkup(<TrialBar cohortOpens={{ at: null }} />)).toContain(
     "Your Cohort opens two weeks before your first class."
   );
