@@ -135,6 +135,12 @@ export function ScoreWheel({
     const d = drag.current;
     const el = e.currentTarget;
     if (!d) return;
+    // let go outside the wheel before the drag had caught the pointer: no "up" ever came
+    if (!(e.buttons & 1)) {
+      drag.current = null;
+      delete el.dataset.drag;
+      return;
+    }
     if (!d.moved && Math.abs(e.clientY - d.y) < PRESS_PX) return;
     if (!d.moved) {
       d.moved = true;
