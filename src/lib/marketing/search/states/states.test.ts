@@ -7,6 +7,7 @@ import { llmsText } from "@/lib/marketing/llms";
 import { PUBLIC_SITEMAP_PATHS } from "@/lib/marketing/public-pages";
 import { FLORIDA, FLORIDA_PAGE } from "./florida";
 import { GEORGIA_PAGE } from "./georgia";
+import { KENTUCKY_PAGE } from "./kentucky";
 import { CAROLINA_PAGE } from "./south-carolina";
 import { TEXAS_PAGE } from "./texas";
 import { WEST_VIRGINIA_PAGE } from "./west-virginia";
@@ -38,10 +39,11 @@ it("a page that waits for a yes is on no list, and its address is not found", ()
 it.each(BUILT_STATES)("$facts.name: every source is an official page", ({ facts }) => {
   expect(facts.sources.length).toBeGreaterThan(0);
   // the ones that end otherwise are the states' own: Florida's student aid office, West Virginia's Higher
-  // Education Policy Commission, which runs cfwv.com, and Georgia's Student Finance Commission
+  // Education Policy Commission, which runs cfwv.com, Georgia's Student Finance Commission, Kentucky's Higher
+  // Education Assistance Authority (kheaa.com), and the Kentucky Department of Education's own bulletins
   for (const [, url] of facts.sources)
     expect(url).toMatch(
-      /^https:\/\/([^/]+\.)?(gov|edu|floridastudentfinancialaidsg\.org|cfwv\.com|gafutures\.org|gsfc\.org)\//
+      /^https:\/\/(([^/]+\.)?(gov|edu|floridastudentfinancialaidsg\.org|cfwv\.com|gafutures\.org|gsfc\.org|kheaa\.com)\/|content\.govdelivery\.com\/accounts\/KYDE\/)/
     );
 });
 
@@ -87,7 +89,14 @@ describe("Florida", () => {
 
 it("a page's words are only words: the server cannot hand a function to the visitor's browser", () => {
   // one that tried stopped the whole site from building (2026-12-25)
-  for (const words of [FLORIDA_PAGE, CAROLINA_PAGE, WEST_VIRGINIA_PAGE, GEORGIA_PAGE, TEXAS_PAGE])
+  for (const words of [
+    FLORIDA_PAGE,
+    CAROLINA_PAGE,
+    WEST_VIRGINIA_PAGE,
+    GEORGIA_PAGE,
+    TEXAS_PAGE,
+    KENTUCKY_PAGE,
+  ])
     expect(JSON.parse(JSON.stringify(words))).toEqual(words);
 });
 

@@ -103,6 +103,22 @@
     background-image: url("/states/texas-night-tall.webp");
   }
 }
+.kentucky::before {
+  background-color: #dfe9ec;
+  background-image: url("/states/kentucky-day.webp");
+}
+:global(.ks[data-mode="dark"]) .kentucky::before {
+  background-color: #0a1428;
+  background-image: url("/states/kentucky-night.webp");
+}
+@media (orientation: portrait) {
+  .kentucky::before {
+    background-image: url("/states/kentucky-day-tall.webp");
+  }
+  :global(.ks[data-mode="dark"]) .kentucky::before {
+    background-image: url("/states/kentucky-night-tall.webp");
+  }
+}
 .canvas {
   position: absolute;
   inset: 0;
