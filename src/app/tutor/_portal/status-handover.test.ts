@@ -32,6 +32,7 @@ vi.mock("@/lib/tutor-portal/status-server", () => ({
 }));
 vi.mock("@/lib/supabase/queries/tokens", () => ({ consumeTokenForBooking: vi.fn() }));
 vi.mock("@/lib/tutor-portal/zoom", () => ({ pullZoomTranscript: vi.fn(), zoomMeeting: vi.fn() }));
+vi.mock("@/lib/tutor-portal/own-status", () => ({ writeOwnStatus: vi.fn() }));
 vi.mock("@/lib/tutor-portal/own-sessions", () => ({ markOwnStatusSent: vi.fn() }));
 vi.mock("@/lib/question-ask/limit", () => ({
   takeAsk: async () => ({ ok: true, left: 1, giveBack: async () => {} }),
@@ -79,7 +80,8 @@ vi.mock("@/lib/supabase/server", () => ({
     },
   }),
 }));
-import { actionDraftStatus, actionSendStatus } from "@/app/tutor/_portal/status-actions";
+import { actionSendStatus } from "@/app/tutor/_portal/status-actions";
+import { draftFor } from "@/lib/tutor-portal/status-asks";
 const ID = "11111111-1111-4111-8111-111111111111";
 beforeEach(() => {
   vi.clearAllMocks();
@@ -92,7 +94,7 @@ beforeEach(() => {
 });
 describe("statuses", () => {
   it("a tutor the student left months ago gets no fresh draft of their record", async () => {
-    const r = await actionDraftStatus({ bookingId: ID, fresh: true });
+    const r = await draftFor({ bookingId: ID, fresh: true });
     expect(r.ok).toBe(false);
   });
   it("nor writes to the parents", async () => {
@@ -106,10 +108,10 @@ describe("statuses", () => {
   });
   it("the last status is still theirs to write, just after a handover", async () => {
     m.days = 3;
-    expect((await actionDraftStatus({ bookingId: ID })).ok).toBe(true);
+    expect((await draftFor({ bookingId: ID })).ok).toBe(true);
   });
   it("a tutor who still teaches the student writes one however late", async () => {
     m.mine = ["c-kid"];
-    expect((await actionDraftStatus({ bookingId: ID })).ok).toBe(true);
+    expect((await draftFor({ bookingId: ID })).ok).toBe(true);
   });
 });

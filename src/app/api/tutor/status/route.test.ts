@@ -23,6 +23,7 @@ vi.mock("@/lib/tutor-portal/access", () => ({
   tutorCaller: m.caller,
   tutorWriter: m.writer,
   ownsBooking: m.owns,
+  mayTeach: vi.fn(async () => false),
 }));
 vi.mock("@/lib/tutor-portal/status-server", () => ({ buildStatusDraft: m.build }));
 vi.mock("@/lib/tutor-portal/zoom", () => ({ pullZoomTranscript: m.zoom }));
@@ -34,7 +35,11 @@ import { POST } from "./route";
 
 const ID = "11111111-1111-4111-8111-111111111111";
 const tutor = { userId: ID, kind: "staff", readOnly: false };
-const booking = { studentId: ID, start: "2026-11-01T00:00:00Z", end: "2026-11-01T01:00:00Z" };
+const booking = {
+  studentId: ID,
+  start: new Date(Date.now() - 7_200_000).toISOString(),
+  end: new Date(Date.now() - 3_600_000).toISOString(),
+};
 const ask = async (body: unknown, origin = "https://karman.test") => {
   const res = await POST(
     new Request("https://karman.test/api/tutor/status", {

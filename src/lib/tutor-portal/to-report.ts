@@ -1,5 +1,4 @@
 // Whose status a session's is to write. Used by the tutor's actions and by POST /api/tutor/status.
-import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
 import { mayTeach, ownsBooking, type TutorCaller } from "./access";
