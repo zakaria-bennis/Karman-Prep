@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 // The explanation as a student meets it, on the approved questions of /dev/explain-ways and, for the older
 // explanations the bank still holds, those of /dev/explanation-layouts.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { sampleQuestion, sampleReview } from "@/app/dev/explanation-layouts/sample";
@@ -572,4 +574,9 @@ describe("this looks wrong", () => {
     expect(onSaw).toHaveBeenCalledTimes(1);
     expect(onSaw).toHaveBeenCalledWith(["v1"]);
   });
+});
+
+it("sets a step's equation under its words where it has no column of its own", () => {
+  const css = readFileSync(join(__dirname, "panel.module.css"), "utf8");
+  expect(css).toMatch(/\.parts:not\(\[data-math\]\) \.math \{\s*display: block;/);
 });

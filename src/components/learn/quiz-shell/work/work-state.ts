@@ -28,8 +28,9 @@ export type PhoneCodes = {
 };
 /** A photo of paper (AddPhoto.tsx). */
 export type PhotoCheck = {
-  /** "blank": no math could be read in it. What was there before it stays, unless it was "ok". */
-  send(picture: string): Promise<"ok" | "blank" | "away" | "error">;
+  /** "blank": no math could be read in it. "lost": it never arrived, so nothing is wrong with the photo.
+   *  What was there before it stays, unless it was "ok". */
+  send(picture: string): Promise<"ok" | "blank" | "away" | "error" | "lost">;
   /** What was found in the photo a phone sent. */
   take(done: WorkDone): void;
   phone: PhoneCodes;
@@ -167,6 +168,7 @@ export function useWorkCheck({
             return "ok";
           }
           put(id, { state: before });
+          if (!r) return "lost";
           return unread === "blank" || unread === "away" ? unread : "error";
         },
         phone: {

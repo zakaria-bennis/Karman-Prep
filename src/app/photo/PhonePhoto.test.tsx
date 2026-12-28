@@ -81,7 +81,7 @@ it("a lost connection or a file that cannot be opened is another try", async () 
   expect(await screen.findByText(/couldn't be read/)).toBeTruthy();
   says = [new Error("offline")];
   photo();
-  await waitFor(() => expect(calls).toHaveLength(2));
+  expect(await screen.findByText(/did not go through/)).toBeTruthy();
   expect(await screen.findByRole("button", { name: "Take it again" })).toBeTruthy();
 });
 

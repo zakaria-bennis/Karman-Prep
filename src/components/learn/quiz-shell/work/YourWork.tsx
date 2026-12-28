@@ -151,6 +151,7 @@ export function YourWork({ work, explained }: { work: WorkCheck; explained: bool
     <section
       aria-busy={busy}
       data-your-work=""
+      data-adding={adding || undefined}
       onKeyDown={(e) => {
         if (e.key !== "Escape" || !adding || busy) return;
         e.preventDefault();

@@ -321,6 +321,12 @@
   font-size: 18px;
   line-height: 1.3;
 }
+/* under its words when it has no column of its own, never on the same line: "by 8." then "50(8) = 400" read
+   as 8.50 */
+.parts:not([data-math]) .math {
+  display: block;
+  margin-top: 4px;
+}
 
 /* ---- the two ways, in the portal's tray with its sliding lens ---- */
 .tray {
@@ -480,6 +486,10 @@
   box-shadow:
     var(--lift),
     inset 0 0 0 1px var(--lens-edge);
+}
+/* while a photo is added its camera and code need the height: the talk waits, a line or two of it in sight */
+.stack:not([data-flow]):has([data-adding]) .tutor > [role="log"] {
+  max-height: 84px;
 }
 /* the small lines too: they stand on the painting, and are read against glass like everything else */
 .stack:not([data-flow]) .tutor > :not([role]) > :is(form, button, p) {
