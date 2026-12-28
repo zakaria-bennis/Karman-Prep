@@ -243,14 +243,15 @@ export function MarkLayer() {
     const best = on.find((m) => m.cell) ?? decides(on);
     const choice = decides(on.filter((m) => m.host))?.host?.closest("[data-ink-choice]");
     const stage = touched ? el.querySelector("[data-stage]") : null;
+    const draws = explained?.guide.stages?.some((s) => s.stop === explained.stop - 1);
     const wanted = cells.length
       ? // the numbers, and with them the choice they decide where there is room for both
         [...cells, ...(choice ? [choice] : [])].map((c) => c.getBoundingClientRect())
-      : best
-        ? [placeOf(best)]
-        : // a step with nothing lit is one that draws on the figure
-          stage
-          ? [stage.getBoundingClientRect()]
+      : stage && (draws || !best)
+        ? // a step that draws on the figure, or lights nothing: the drawing, and what is lit where both fit
+          [stage.getBoundingClientRect(), ...(best ? [placeOf(best)] : [])]
+        : best
+          ? [placeOf(best)]
           : [];
     const top = intoSight(page.getBoundingClientRect(), wanted);
     if (top) page.scrollBy?.({ top, behavior: reduced ? "auto" : "smooth" });

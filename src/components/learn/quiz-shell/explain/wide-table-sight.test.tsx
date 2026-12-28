@@ -133,3 +133,61 @@ it("does not move for a step that lights nothing", () => {
   page.go(step({}, "Nothing is lit."));
   expect(page.moves).toEqual([]);
 });
+
+/** The same page with a graph of the explanation's own in place of the table, drawn on at steps 1 and 2. */
+function graph(choiceAt: number, stop: number) {
+  vi.useFakeTimers();
+  const place: Record<string, [number, number, number, number]> = {
+    page: [0, 0, 390, 400],
+    graph: [0, -300, 390, 200],
+    choice: [0, choiceAt, 390, 60],
+  };
+  vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+    return new DOMRect(...(place[this.id] ?? [0, -600, 390, 1400]));
+  });
+  const at = (now: object, n: number) =>
+    ({
+      ...about(now),
+      q: { answer_choices: [] },
+      guide: {
+        parts: { pick: { in: "C", words: "x" } },
+        steps: [],
+        wrong: {},
+        meanings: [],
+        stages: [{ stop: 0 }, { stop: 1 }],
+      },
+      stop: n,
+    }) as unknown as Explained;
+  const ui = () => (
+    <div id="page" data-quiz-scroll="">
+      <div>
+        <div id="graph" data-stage="1" />
+        <div id="choice" data-ink-choice="C">
+          <span data-choice-words="">x</span>
+          <span data-choice-marks="" />
+        </div>
+        <MarkLayer />
+      </div>
+    </div>
+  );
+  shown.explained = at(first, 1);
+  const view = render(ui());
+  const page = document.getElementById("page")!;
+  const moves: number[] = [];
+  page.scrollBy = ((o: ScrollToOptions) => void moves.push(o.top!)) as typeof page.scrollBy;
+  act(() => void vi.advanceTimersByTime(2000));
+  moves.length = 0;
+  shown.explained = at(step({ pick: "good" }, "The line passes between the points."), stop);
+  view.rerender(ui());
+  act(() => void vi.advanceTimersByTime(2000));
+  return moves;
+}
+
+it("goes to the graph a step draws on, not the choice, when only one of them fits", () => {
+  // the graph's middle, -200, comes to the page's, 200
+  expect(graph(500, 2)).toEqual([-400]);
+});
+
+it("goes to the choice in a step that draws nothing new", () => {
+  expect(graph(500, 3)).toEqual([330]);
+});
