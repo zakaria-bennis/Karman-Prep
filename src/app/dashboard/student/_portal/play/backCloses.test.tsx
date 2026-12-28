@@ -4,6 +4,7 @@
 import { act, cleanup, render } from "@testing-library/react";
 import { StrictMode } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { useBackSteps } from "../backSteps";
 import { leaveStepBehind, useBackCloses } from "./backCloses";
 
 const settle = () => act(async () => void (await new Promise((r) => setTimeout(r, 30))));
@@ -125,4 +126,21 @@ it("one step only when React runs its effects twice", async () => {
   );
   await settle();
   expect(window.history.length).toBe(before + 1);
+});
+
+it("a step left behind does not pass for the quiz's own under what is opened in the page later", async () => {
+  function Page({ open }: { open: readonly string[] }) {
+    useBackSteps({ owner: "levels", on: true, open, show: () => {} });
+    return null;
+  }
+  const before = render(<Quiz onBack={() => {}} />);
+  leaveStepBehind();
+  before.unmount();
+  await settle();
+  const page = render(<Page open={[]} />);
+  page.rerender(<Page open={["a sitting"]} />);
+  const onBack = vi.fn();
+  render(<Quiz onBack={onBack} />);
+  await back();
+  expect(onBack).toHaveBeenCalledTimes(1);
 });

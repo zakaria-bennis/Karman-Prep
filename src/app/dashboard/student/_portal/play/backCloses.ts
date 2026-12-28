@@ -4,7 +4,7 @@
 // One quiz is up at a time (quizUp.ts), so what is known here is known once for the page.
 import { useEffect, useRef } from "react";
 
-const MARK = "kpPlay";
+export const MARK = "kpPlay";
 const marked = () => !!(window.history.state as Record<string, unknown> | null)?.[MARK];
 
 /** The address of the quiz's step while the browser stands on it. Kept here too: a refresh of the page's data
