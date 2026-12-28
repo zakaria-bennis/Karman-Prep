@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, expect, it } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { PRO_GUARANTEE as PG } from "@/lib/marketing/offer";
 import { PRO_FREE } from "@/lib/pro-guarantee/words";
 import GuaranteeSections from "../GuaranteeSections";
@@ -11,6 +11,20 @@ import GuaranteeSections from "../GuaranteeSections";
 let root: Root;
 let box: HTMLElement;
 beforeEach(() => {
+  // what jsdom has none of, for the pictures lower down the page
+  vi.stubGlobal("matchMedia", () => ({
+    matches: false,
+    addEventListener() {},
+    removeEventListener() {},
+  }));
+  vi.stubGlobal(
+    "IntersectionObserver",
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    }
+  );
   box = document.createElement("div");
   document.body.append(box);
   root = createRoot(box);
@@ -19,6 +33,7 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount());
   document.body.innerHTML = "";
+  vi.unstubAllGlobals();
 });
 
 const said = (at: string) => box.querySelector(at)!.textContent!;
