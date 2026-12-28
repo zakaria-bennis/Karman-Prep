@@ -69,8 +69,8 @@ const answer = async (a: string, subject = "math") => {
 const points = () =>
   (t.tables.student_point_awards ?? []) as { student_id: string; points: number }[];
 const coins = () => (t.tables.student_coin_awards ?? []) as { student_id: string; coins: number }[];
-const strategy = async (answers: (string | null)[]) => {
-  const r = await actionFinishStrategy({ skillId: "rw-main-idea", answers });
+const strategy = async (answers: (string | null)[], ask?: string) => {
+  const r = await actionFinishStrategy({ skillId: "rw-main-idea", answers, ask });
   if (!r.ok) throw new Error(r.error);
   return r.value;
 };
@@ -166,6 +166,18 @@ describe("the strategy quiz's coins", () => {
         .map((c) => c.student_id)
         .sort()
     ).toEqual(["synthetic_a", "synthetic_b"]);
+  });
+  it("asked for again because the answer was lost: the same coins shown, banked once", async () => {
+    const ask = "00000000-0000-4000-8000-00000000000a";
+    const lost = await strategy(["A", "B"], ask);
+    expect(lost.coins).toBeGreaterThan(0);
+    // the wallet holds them by now, and the ending still counts up from what it was before them
+    expect(await strategy(["A", "B"], ask)).toEqual(lost);
+    expect(coins()).toHaveLength(1);
+    // the quiz taken a second time that day is another finish: nothing more
+    const second = await strategy(["A", "B"], "00000000-0000-4000-8000-00000000000b");
+    expect(second).toMatchObject({ coins: 0, lines: [] });
+    expect(coins()).toHaveLength(1);
   });
   it("the same quiz on a later day is a repeat and pays less", async () => {
     const first = await strategy(["A", "B"]);

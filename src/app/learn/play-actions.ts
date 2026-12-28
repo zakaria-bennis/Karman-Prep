@@ -37,6 +37,7 @@ import {
   coinBalance,
   coinsBanked,
   currentMultiplierRead,
+  paidForAsk,
   savedDaysRead,
   strategyDaysBanked,
 } from "@/lib/play/server/coins";
@@ -459,8 +460,13 @@ export async function actionAnswerChallenge(input: z.input<typeof challengeAnswe
 /** A strategy quiz finished (the compass, at the end of a lesson): its coins, once a skill a day.
  *  The client sends the letter it chose for each question; the server grades them against the
  *  lesson's own quiz, so the count of right answers is computed here, never received. The same quiz
- *  taken again on a later day is a repeat, and pays under the repeat rule (coins/earn.ts). */
-export async function actionFinishStrategy(input: { skillId: string; answers: (string | null)[] }) {
+ *  taken again on a later day is a repeat, and pays under the repeat rule (coins/earn.ts).
+ *  `ask` names this finish: asked for again because the answer was lost, it says what was paid. */
+export async function actionFinishStrategy(input: {
+  skillId: string;
+  answers: (string | null)[];
+  ask?: string;
+}) {
   return wrap(async () => {
     const id = await studentId();
     const parsed = z
@@ -470,6 +476,7 @@ export async function actionFinishStrategy(input: { skillId: string; answers: (s
           .array(z.enum(["A", "B", "C", "D"]).nullable())
           .min(1)
           .max(STRATEGY_QUIZ_MAX),
+        ask: z.string().uuid().optional(),
       })
       .strict()
       .parse(input);
@@ -501,13 +508,24 @@ export async function actionFinishStrategy(input: { skillId: string; answers: (s
     const banked =
       multiplierRead !== null &&
       before !== null &&
-      (await bankCoins(id, key, "strategy", earned, oldKey));
+      (await bankCoins(id, key, "strategy", earned, oldKey, parsed.ask));
+    const skill = skill72(parsed.skillId)?.name ?? "";
+    const paid = !banked && parsed.ask ? await paidForAsk(id, key, parsed.ask) : null;
+    if (paid)
+      return {
+        coins: paid.total,
+        lines: paid.lines,
+        multiplier: paid.multiplier,
+        // the wallet holds these coins already: the ending counts up from below them
+        walletBefore: Math.max(0, (await coinBalance(id)) - paid.total),
+        skill,
+      };
     return {
       coins: banked ? earned.total : 0,
       lines: banked ? earned.lines : [],
       multiplier,
       walletBefore,
-      skill: skill72(parsed.skillId)?.name ?? "",
+      skill,
     };
   });
 }

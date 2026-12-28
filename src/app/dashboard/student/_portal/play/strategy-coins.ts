@@ -1,6 +1,6 @@
 // A strategy quiz's coins, once its last question is answered (actionFinishStrategy grades it): asked for a
 // few times, so a connection that drops for a moment costs nothing. Asking again is safe: the server banks
-// a skill's quiz once a day.
+// a skill's quiz once a day, and `ask` names this finish, so one it paid already is answered with what it paid.
 import { actionFinishStrategy } from "@/app/learn/play-actions";
 
 type Asked = Parameters<typeof actionFinishStrategy>[0];

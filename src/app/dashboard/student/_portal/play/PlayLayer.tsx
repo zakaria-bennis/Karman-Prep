@@ -548,7 +548,12 @@ export function PlayLayer({
         onFinished={(right, answers) => {
           const end = localEnd(request, right, wallet);
           if (request.kind === "strategy")
-            void finishStrategy(opened, end, { skillId: request.skillId, answers });
+            void finishStrategy(opened, end, {
+              skillId: request.skillId,
+              answers,
+              // a browser too old for it asks without
+              ask: crypto.randomUUID?.(),
+            });
           else finish(opened, end);
         }}
       />

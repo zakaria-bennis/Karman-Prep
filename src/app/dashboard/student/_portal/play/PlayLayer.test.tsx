@@ -375,6 +375,9 @@ describe("a strategy quiz's coins", () => {
     await wait(6000);
     expect(screen.getByRole("alert").textContent).toContain("We could not reach Karman.");
     const sent = coins.mock.calls[0][0];
+    // one name for this finish, so coins paid already are shown and not counted as a second quiz
+    expect(sent.ask).toMatch(/^[0-9a-f-]{36}$/);
+    expect(coins.mock.calls.every(([again]) => again.ask === sent.ask)).toBe(true);
     coins.mockReset().mockResolvedValue(paid);
     await press("Try again");
     await wait(0);
