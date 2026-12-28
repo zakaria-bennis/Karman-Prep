@@ -429,7 +429,7 @@ export function cohortPayments(purchases: RawPurchase[], now: number): CohortPay
       collected += MARCH_PROGRAM.price;
     } else if (p.payment === "installments") {
       instal += 1;
-      const dates = installmentDates(ms(p.createdAt));
+      const dates = installmentDates(ms(p.createdAt), p.programId);
       const paid = dates.filter((d) => d <= now).length;
       progress[paid] += 1;
       collected += MARCH_PROGRAM.depositAmount + paid * MARCH_PROGRAM.installments.amount;
