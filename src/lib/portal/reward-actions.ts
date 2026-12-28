@@ -158,6 +158,19 @@ async function takeTurn(clerkId: string, name: string, everyDays: number): Promi
       .eq("student_id", clerkId)
       .eq("passes", JSON.stringify(over))
       .select("student_id");
+  /** Takes the mark made at `at` off again, leaving a pass another tab bought meanwhile. */
+  const unmark = async (at: number, before: Record<string, number>) => {
+    for (let tries = 0; tries < TURN_TRIES; tries++) {
+      const row = await loadRewardRow(db, clerkId).catch(() => null);
+      if (row?.passes[boughtKey(name)] !== at) return;
+      const back = { ...row.passes };
+      for (const key of [boughtKey(name), spentKey(name)])
+        if (key in before) back[key] = before[key];
+        else delete back[key];
+      const { data, error } = await write(back, row.passes);
+      if (error || data?.length) return;
+    }
+  };
   for (let tries = 0; tries < TURN_TRIES; tries++) {
     const row = await loadRewardRow(db, clerkId).catch(() => null);
     if (!row) return NOT_SPENT;
@@ -168,7 +181,7 @@ async function takeTurn(clerkId: string, name: string, everyDays: number): Promi
     const marked = { ...held, [boughtKey(name)]: now, [spentKey(name)]: row.spent };
     const { data, error } = await write(marked, row.passes);
     if (error) return NOT_SPENT;
-    if (data?.length) return { ok: true, giveBack: async () => write(held, marked) };
+    if (data?.length) return { ok: true, giveBack: () => unmark(now, held) };
     // nothing kept yet for a student who never spent a coin: their row is made, then marked
     const made = await db
       .from("portal_rewards")

@@ -8,7 +8,7 @@ const m = vi.hoisted(() => ({
   row: null as unknown,
   earned: 0,
   /** The database's answer to a charge: as it should be, refused before it is made, or lost. */
-  charge: "ok" as "ok" | "down" | "lost" | "lost after",
+  charge: "ok" as "ok" | "down" | "lost" | "lost after" | "beaten",
 }));
 const kept = () => m.row as Kept;
 
@@ -52,6 +52,11 @@ vi.mock("@/lib/supabase/server", () => {
         if (m.charge === "lost") return { data: null, error: { message: "lost" } };
         m.row ??= { spent: 0, owned: [], passes: {} };
         const row = m.row as Kept;
+        // another tab's purchase takes the coins first
+        if (m.charge === "beaten") {
+          row.passes = { ...row.passes, "Second chance": 1 };
+          row.spent = m.earned;
+        }
         const coins = m.earned - row.spent;
         if (coins < a.p_price) return { data: { ok: false, error: "not_enough" }, error: null };
         const held = row.passes[a.p_pass] ?? 0;
@@ -118,6 +123,16 @@ describe("buying a Streak saver", () => {
     m.charge = "down";
     expect((await buy()).ok).toBe(false);
     m.charge = "ok";
+    expect((await buy()).ok).toBe(true);
+    expect(savers()).toBe(1);
+  });
+
+  it("a refusal starts no wait when another tab's purchase took the coins in between", async () => {
+    m.charge = "beaten";
+    expect(await buy()).toMatchObject({ ok: false, error: "Not enough coins yet." });
+    expect(kept().passes).toEqual({ "Second chance": 1 });
+    m.charge = "ok";
+    m.earned *= 2;
     expect((await buy()).ok).toBe(true);
     expect(savers()).toBe(1);
   });
