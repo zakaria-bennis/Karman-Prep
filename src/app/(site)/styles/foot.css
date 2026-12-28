@@ -110,12 +110,11 @@
   width: min(88%, 640px);
   height: auto;
   opacity: 0;
-  /* the light the solid letters have (lib/valley/lake) */
-  filter: drop-shadow(0 0 10px rgb(255 252 242 / 0.8)) drop-shadow(0 0 34px rgb(255 247 230 / 0.7));
   animation: ft-word 0.6s 9s forwards;
 }
-.ks[data-mode="dark"] .ft .ft-lake .k-logo {
-  filter: drop-shadow(0 0 10px rgb(255 214 148 / 0.55)) drop-shadow(0 0 34px rgb(250 143 92 / 0.5));
+/* its letters are lit from inside, as the solid ones are (SitePage.tsx has the filter); the fox is not */
+.ks .ft .ft-lake .k-logo > g:first-of-type {
+  filter: url("#ft-lit");
 }
 .ks[data-lake] .ft .ft-lake .k-logo {
   animation: none;

@@ -21,13 +21,14 @@ import {
   ShapeUtils,
   Vector2,
   Vector3,
+  Vector4,
   type IUniform,
   type Texture,
 } from "three";
 import { LOGO_TONES, LOGO_VIEWBOX, logoMarkup } from "@/lib/brand/logo";
 import { OUTLINES } from "./letters-outline";
 import { BEVEL, DEPTH } from "./letters-size";
-import { FACE_FRAG, FACE_VERT, GLOW_FRAG, GLOW_VERT, LETTER_VERT, letterFrag } from "./paint";
+import { EDGE_FRAG, FACE_FRAG, FACE_VERT, LETTER_VERT, letterFrag } from "./paint";
 
 type Uniforms = Record<string, IUniform>;
 type Point = [number, number];
@@ -175,28 +176,28 @@ function shadow(): Texture {
   return t;
 }
 
-/** The air the letters' light fills around the word, and how many dots of its picture to a unit of the logo. */
-const AIR = 190;
-const DOTS = 0.6;
-const GLOW = { w: WORD.width + 2 * AIR, h: 164 + 2 * AIR } as const;
+/** The air around the word in the picture of its strokes, and that picture's dots to a unit of the logo. */
+const AIR = 30;
+const DOTS = 1.2;
+const SHEET = { w: WORD.width + 2 * AIR, h: 164 + 2 * AIR } as const;
 
-/** The light around the letters, as a picture: their own outlines, spread a little (red), more (green) and far
- *  (blue). */
-function glow(): Texture {
+/** Where the light is, as a picture: how deep inside a stroke a point is (red), and how near its edge a point
+ *  outside is (green). */
+function strokes(): Texture {
   const canvas = document.createElement("canvas");
-  canvas.width = Math.round(GLOW.w * DOTS);
-  canvas.height = Math.round(GLOW.h * DOTS);
+  canvas.width = Math.round(SHEET.w * DOTS);
+  canvas.height = Math.round(SHEET.h * DOTS);
   const g = canvas.getContext("2d");
   if (g) {
     g.fillStyle = "#000";
     g.fillRect(0, 0, canvas.width, canvas.height);
     g.globalCompositeOperation = "lighter";
-    /* only the spread light lands on the picture (Safari has no blur filter for a canvas) */
+    /* only the blurred shape lands on the picture (Safari has no blur filter for a canvas) */
     const away = canvas.width * 2;
     g.shadowOffsetX = away;
     const shapes = new Path2D();
     const at = (x: number, y: number) =>
-      [(x - WORD.middle + GLOW.w / 2) * DOTS - away, (GLOW.h - AIR - y) * DOTS] as const;
+      [(x + AIR) * DOTS - away, (SHEET.h - AIR - y) * DOTS] as const;
     for (const { x, rings } of OUTLINES)
       for (const ring of rings) {
         readRing(ring).forEach(([px, py], i) => {
@@ -205,15 +206,14 @@ function glow(): Texture {
         });
         shapes.closePath();
       }
-    for (const [color, blur, times] of [
-      ["#f00", 26, 1],
-      ["#0f0", 84, 2],
-      ["#00f", 210, 3],
+    for (const [color, blur] of [
+      ["#f00", 15],
+      ["#0f0", 20],
     ] as const) {
       g.shadowColor = color;
       g.shadowBlur = blur * DOTS;
       g.fillStyle = color;
-      for (let i = 0; i < times; i++) g.fill(shapes, "evenodd");
+      g.fill(shapes, "evenodd");
     }
   }
   const t = new CanvasTexture(canvas);
@@ -228,9 +228,8 @@ export interface Word {
   /** The fox's head: it turns and blinks. */
   fox: Group;
   blink(shut: boolean): void;
-  /** The light around the letters, and how bright it is, 0 to 1. */
-  halo: Mesh;
-  light(much: number): void;
+  /** The edge of light that hugs the letters. */
+  edge: Mesh;
   dispose(): void;
 }
 
@@ -244,7 +243,14 @@ export async function makeWord(uniforms: Uniforms, small: boolean): Promise<Word
   ]);
   const group = new Group();
   const dark = shadow();
-  const own = { ...uniforms, uInk: { value: rgb(LOGO_TONES.dark.ink) }, uShadow: { value: dark } };
+  const own = {
+    ...uniforms,
+    uInk: { value: rgb(LOGO_TONES.dark.ink) },
+    uShadow: { value: dark },
+    uStrokes: { value: strokes() },
+    uAt: { value: 0 },
+    uSheet: { value: new Vector4(-AIR, -AIR, SHEET.w, SHEET.h) },
+  };
   const letters = OUTLINES.map(({ name, x, width, rings }) => {
     const part = new Group();
     part.position.x = x;
@@ -252,7 +258,7 @@ export async function makeWord(uniforms: Uniforms, small: boolean): Promise<Word
       new Mesh(
         letterGeometry(rings.map(readRing), small ? 4 : 7),
         new ShaderMaterial({
-          uniforms: own,
+          uniforms: { ...own, uAt: { value: x } },
           vertexShader: LETTER_VERT,
           fragmentShader: letterFrag(name === "a1" ? "behind the fox" : "letter"),
           transparent: true,
@@ -301,19 +307,12 @@ export async function makeWord(uniforms: Uniforms, small: boolean): Promise<Word
   fox.position.set(FOX_AT.x, FOX_AT.y, DEPTH / 2 + 27);
   letters[1].part.add(fox);
 
-  const halo = { ...uniforms, uGlow: { value: glow() }, uLit: { value: 0 } };
-  const sheet = new PlaneGeometry(GLOW.w, GLOW.h, 1, 2);
-  /* its middle row lies on the water's edge, where the light turns onto the water */
-  for (const i of [2, 3]) {
-    sheet.getAttribute("position").setY(i, AIR - GLOW.h / 2);
-    sheet.getAttribute("uv").setY(i, AIR / GLOW.h);
-  }
   const light = new Mesh(
-    sheet,
+    new PlaneGeometry(SHEET.w, SHEET.h),
     new ShaderMaterial({
-      uniforms: halo,
-      vertexShader: GLOW_VERT,
-      fragmentShader: GLOW_FRAG,
+      uniforms: own,
+      vertexShader: FACE_VERT,
+      fragmentShader: EDGE_FRAG,
       transparent: true,
       depthWrite: false,
       blending: CustomBlending,
@@ -321,8 +320,8 @@ export async function makeWord(uniforms: Uniforms, small: boolean): Promise<Word
       blendDst: OneMinusSrcAlphaFactor,
     })
   );
-  /* right behind the letters, and over the lake */
-  light.position.set(WORD.middle, GLOW.h / 2 - AIR, -DEPTH / 2 - 4);
+  /* in the plane of the letters' faces: the letters themselves cover the rest of it */
+  light.position.set(SHEET.w / 2 - AIR, SHEET.h / 2 - AIR, DEPTH / 2 - BEVEL - 1);
   light.renderOrder = 3;
   group.add(light);
 
@@ -333,10 +332,7 @@ export async function makeWord(uniforms: Uniforms, small: boolean): Promise<Word
     blink: (closed) => {
       front.uFace.value = closed ? shut : open;
     },
-    halo: light,
-    light: (much) => {
-      halo.uLit.value = much;
-    },
-    dispose: () => [open, shut, dark, halo.uGlow.value].forEach((t) => t.dispose()),
+    edge: light,
+    dispose: () => [open, shut, dark, own.uStrokes.value].forEach((t) => t.dispose()),
   };
 }

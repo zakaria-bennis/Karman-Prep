@@ -83,6 +83,8 @@ varying vec3 vP;
 uniform sampler2D uLand, uOpen;
 // 0 everywhere on the site; 1 over the footer's lake, where the mist has lifted and snow lies to the water
 uniform float uLake;
+// the footer's lit letters: the middle of the word (x, z), half its width, how brightly they shine (0 elsewhere)
+uniform vec4 uWord;
 vec3 around(vec3 p, vec3 w, float s) {
   return texture2D(uNoise, p.zy * s).rgb * w.x + texture2D(uNoise, p.xz * s).rgb * w.y
     + texture2D(uNoise, p.xy * s).rgb * w.z;
@@ -144,6 +146,14 @@ void main() {
   col += snow * sun * sunC * .10 * pow(max(dot(V, SUN), 0.), 3.);
   float glint = texture2D(uNoise, vP.xz * 23. + V.xy * .4).b * texture2D(uNoise, vP.zx * 31. - V.zy * .4).b;
   col += snow * near * near * smoothstep(.62, .70, glint) * (sunC * sun * 1.4 + skyC * .5);
+
+  // the lit letters shine on the snow and rock beside them
+  if (uWord.w > 0.) {
+    vec3 to = vec3(clamp(vP.x, uWord.x - uWord.z, uWord.x + uWord.z), (${LEVEL}) + .22, uWord.y) - vP;
+    float r2 = dot(to, to);
+    col += body * vec3(1., .56, .17) * uWord.w * mix(.62, .40, uDay) * (.35 + .65 * max(dot(Ns, to / sqrt(r2 + .001)), 0.))
+      * exp(-r2 * 1.1) / (1. + r2 * 2.);
+  }
 
   // the air: far places take the colour of the sky behind them
   vec3 sky = skyBase(normalize(vec3(V.x, max(V.y, .015), V.z)));

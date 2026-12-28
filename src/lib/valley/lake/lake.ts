@@ -309,8 +309,7 @@ export class Lake {
       m.renderOrder = 1.2 + i * 0.1;
       this.group.add(m);
     });
-    /* the letters' light is drawn on the water itself, so it is not in the reflection too */
-    this.hidden = [water, shelf, loose, v.snow, word.halo];
+    this.hidden = [water, shelf, loose, v.snow, word.edge];
     word.letters.forEach(({ part }) => {
       part.visible = false;
     });
@@ -394,6 +393,7 @@ export class Lake {
   }
 
   hide() {
+    this.v.uniforms.uWord.value.w = 0;
     this.group.visible = false;
     this.risen = 0;
     this.touches = [];
@@ -405,8 +405,13 @@ export class Lake {
     else this.risen = clamp(this.risen + (up ? dt : -dt * 2.6), 0, RISEN);
     /* their light comes on as they stand up out of the water, then breathes very slowly */
     const lit = clamp((this.risen / RISEN - 0.35) / 0.65);
-    this.word.light(lit * lit * (3 - 2 * lit) * (dt ? 1 + 0.05 * Math.sin(time * 0.7) : 1));
     const unit = this.word.group.scale.x;
+    this.v.uniforms.uWord.value.set(
+      this.spot.x,
+      this.spot.z - WORD_AT,
+      (WORD.width / 2) * unit,
+      lit * lit * (3 - 2 * lit) * (dt ? 0.96 + 0.04 * Math.sin(time * 0.7) : 1)
+    );
     this.word.letters.forEach(({ part, middle }, i) => {
       const r = clamp((this.risen - i * NEXT) / RISE);
       const on = 1 - (1 - r) ** 3 + 0.05 * Math.sin(r * Math.PI * 2.2) * (1 - r);

@@ -7,6 +7,9 @@ import { LEVEL, landFrag } from "../shader";
 
 const L = `(${LEVEL})`;
 
+/** How strongly the letters shine: 1 is a paper lantern, less is softer. */
+export const SHINE = 1;
+
 /** Most touches on the water at once. */
 export const TOUCHES = 14;
 
@@ -154,6 +157,7 @@ uniform sampler2D uMirror, uWave, uNoise;
 uniform mat4 uProj;
 uniform vec4 uBox;
 uniform vec3 uCam;
+uniform vec4 uWord;
 uniform float uTime, uDay, uLake;
 ${ICE_AT}
 float wave(vec2 q) { return texture2D(uWave, q).r; }
@@ -187,6 +191,11 @@ void main() {
   vec3 H = normalize(normalize(vec3(-.86, .26, -.50)) - V);
   col += mix(vec3(1., .55, .28), vec3(1.), uDay) * pow(max(dot(N, H), 0.), 260.) * .5;
   col += mix(vec3(.74, .40, .34), vec3(.5), uDay) * clamp((n.x * .9 - n.y * .7) * inb, -.14, .42) * .80;
+  // the lit letters shine on the water in front of them, more where it is ruffled
+  vec2 by = vec2(max(abs(vP.x - uWord.x) - uWord.z, 0.) * 1.6, vP.z - uWord.y);
+  by.y *= by.y < 0. ? 4. : 1.;
+  col += vec3(1., .58, .20) * uWord.w * ${SHINE.toFixed(2)} * exp(-dot(by, by) * 1.6)
+    * (mix(.11, .07, uDay) + 1.6 * min(length(n), .2));
   col = mix(col, mix(vec3(.84, .55, .38), vec3(.80, .89, .96), uDay), smoothstep(11., 27., d));
   gl_FragColor = vec4(col, uLake);
 }
@@ -243,15 +252,21 @@ varying float vUp;
 float stands() { return uCam.y < ${L} ? 1. - smoothstep(88., 130., vUp) : 1.; }
 `;
 
-/** The solid letters. The front keeps the logo's own yellow; the sides fall into the evening's shade and the
- *  edges take the low sun. `fox` is his head, which throws his shadow on the letter behind him. */
+/** The solid letters, lit from inside like a paper lantern (founder, 2026-12-28: "I want the actual letters to
+ *  glow"): bright along the middle of each stroke, the logo's own yellow around it, amber at the edge and deep on
+ *  the sides, where the light has the most to come through. `fox` is his head, a solid that does not shine and
+ *  throws his shadow on the letter behind him. */
 export const LETTER_VERT = /* glsl */ `
 varying vec3 vN, vP, vL;
 varying float vUp;
+varying vec2 vOn;
+uniform float uAt;
+uniform vec4 uSheet;
 void main() {
   vL = position;
   vec4 w = modelMatrix * vec4(position, 1.);
   ${UP}
+  vOn = (position.xy + vec2(uAt, 0.) - uSheet.xy) / uSheet.zw;
   vP = w.xyz;
   vN = normalize(mat3(modelMatrix) * normal);
   gl_Position = projectionMatrix * viewMatrix * w;
@@ -262,7 +277,9 @@ precision highp float;
 varying vec3 vN, vP, vL;
 uniform vec3 uCam, uInk;
 uniform float uDay;
-uniform sampler2D uNoise, uShadow;
+uniform vec4 uWord;
+uniform sampler2D uNoise, uShadow, uStrokes;
+varying vec2 vOn;
 ${FADE}
 void main() {
   vec3 N = normalize(vN), V = normalize(uCam - vP);
@@ -278,9 +295,18 @@ void main() {
   c = mix(c, c * vec3(.70, .60, .80), (1. - smoothstep(0., .34, high)) * .55);
   c *= 1. - (1. - smoothstep(.015, .05, high + gr * .03)) * .22;
   ${
+    part === "fox"
+      ? ""
+      : `float heart = smoothstep(.52, .97, texture2D(uStrokes, vOn).r) * front;
+  vec3 glass = mix(vec3(.80, .36, .07), vec3(.95, .58, .15), max(front, smoothstep(-23., 23., vL.z) * .7));
+  glass = mix(glass, uInk * 1.03, smoothstep(.0, .42, heart));
+  glass = mix(glass, vec3(1., .91, .62), smoothstep(.25, 1., heart) * ${(0.86 * Math.min(1.1, SHINE)).toFixed(2)});
+  c = mix(c, glass * (1. + gr * .05), uWord.w * ${Math.min(0.95, 0.92 * SHINE).toFixed(2)});`
+  }
+  ${
     part === "behind the fox"
       ? `vec2 s = vec2((vL.x + 1.5) / 140. + .10, (vL.y + 18.) / 140. + .03);
-  if (vL.x > -8. && vL.x < 118. && vL.z > 20.) c *= 1. - .42 * texture2D(uShadow, s).r;`
+  if (vL.x > -8. && vL.x < 118. && vL.z > 20.) c *= 1. - .30 * texture2D(uShadow, s).r;`
       : ""
   }
   ${
@@ -288,49 +314,24 @@ void main() {
       ? ""
       : `// a little snow rests where the top is flat
   float rest = smoothstep(.80, .93, N.y + gr * .22);
-  c = mix(c, mix(vec3(.93, .83, .90), vec3(1.), uDay) * (.62 + .5 * max(dot(N, key), 0.)), rest);`
+  c = mix(c, mix(vec3(.93, .83, .90), vec3(1.), uDay) * (.62 + .5 * max(dot(N, key), 0.)), rest * (1. - .55 * uWord.w));`
   }
   gl_FragColor = vec4(c, stands());
 }
 `;
 
-/** The light around the letters (founder, 2026-12-28: "I kind of wish the letters actually had a glow to them"):
- *  a bright edge, a soft body and a wide breath of it, each its own channel of the picture letters.ts makes. By day
- *  it is the white of sun on snow, warm at the letters; at dusk it is the last amber of the sky. It stands behind
- *  the letters, and what of it falls below the water's edge lies on the water in front of them: there it is drawn
- *  where it is, but counted as near as the water, so it has no edge at the waterline. */
-export const GLOW_VERT = /* glsl */ `
-varying vec2 vUv;
-uniform vec3 uCam;
-void main() {
-  vUv = uv;
-  vec4 w = modelMatrix * vec4(position, 1.);
-  gl_Position = projectionMatrix * viewMatrix * w;
-  float top = ${L} + .02;
-  if (uCam.y > top && w.y < top) {
-    vec3 on = uCam + (w.xyz - uCam) * (uCam.y - top) / (uCam.y - w.y);
-    vec4 near = projectionMatrix * viewMatrix * vec4(on, 1.);
-    gl_Position.z = near.z / near.w * gl_Position.w;
-  }
-}
-`;
-export const GLOW_FRAG = /* glsl */ `
+/** The very little light that leaves a letter's edge: it hugs each stroke and is gone within a stroke's half.
+ *  There is no cloud of light behind the word (founder, 2026-12-28: "not like a backlight behind everything"). */
+export const EDGE_FRAG = /* glsl */ `
 precision highp float;
 varying vec2 vUv;
-uniform sampler2D uGlow;
-uniform float uDay, uLit;
+uniform sampler2D uStrokes;
+uniform float uDay;
+uniform vec4 uWord;
 void main() {
-  vec3 g = texture2D(uGlow, vUv).rgb;
-  // light adds up toward full and never clips to a hard shape
-  float a = (1. - exp(-dot(g, mix(vec3(1.5, 1.7, 1.5), vec3(1.9, 2.0, 1.4), uDay)))) * uLit * mix(.86, .94, uDay);
-  // gone before the picture's own edge
-  vec2 e = smoothstep(vec2(0.), vec2(.24, .30), min(vUv, 1. - vUv));
-  a *= e.x * e.y;
-  vec3 far = mix(vec3(1., .55, .30), vec3(1., .91, .68), uDay);
-  vec3 near = mix(vec3(1., .86, .58), vec3(1., .97, .84), uDay);
-  vec3 c = mix(far, near, smoothstep(.10, .60, a));
-  // added to what is behind it at night, laid over it by day, when the sky is already bright
-  gl_FragColor = vec4(c * a, a * mix(.45, .92, uDay));
+  float g = smoothstep(0., .55, texture2D(uStrokes, vUv).g);
+  float a = g * g * uWord.w * mix(.62, .50, uDay) * ${SHINE.toFixed(2)};
+  gl_FragColor = vec4(mix(vec3(1., .66, .26), vec3(1., .80, .42), uDay) * a, a * mix(.40, .85, uDay));
 }
 `;
 
