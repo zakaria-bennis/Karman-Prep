@@ -37,6 +37,9 @@ vi.mock("./unpaid-coins", () => ({
   }),
 }));
 
+import { BRIDGE } from "@/lib/portal/skill-bridge";
+import { level72 } from "@/lib/skills/level72";
+import { levelsBySubSkill } from "@/lib/student/skill-levels-server";
 import { planPlay } from "./plan-play";
 
 describe("a finishing run's levels", () => {
@@ -120,13 +123,44 @@ describe("a skill set of fewer than 8, a Free plan's last questions", () => {
     for (const size of [3, 7]) {
       const out = await finish(size);
       expect(out?.play.level).toMatchObject({ from: 0, to: 0 });
-      expect(out?.writes.levels72).toEqual([]);
+      // the level it had is saved, so no screen reads a higher one from these answers
+      expect(out?.writes.levels72).toEqual([
+        { skillId: "m-circles", before: null, after: { level: 0, sets: 0, atRisk: false } },
+      ]);
       // its answers are practice like any other
       expect(out?.play.answers).toHaveLength(size);
     }
     const full = await finish(8);
     expect(full?.play.level).toMatchObject({ from: 0, to: 1 });
     expect(full?.writes.levels72).toHaveLength(1);
+  });
+
+  it("three right in it show no Bronze on any screen, as the Library reads levels", async () => {
+    m.loadLevels72.mockResolvedValue({ levels: new Map(), stored: new Map(), ok: true });
+    const answers = [0, 1, 2].map((n) => ({
+      subSkillId: BRIDGE["m-circles"][0],
+      correct: true,
+      hint: false,
+      at: `2026-12-04T19:0${n}:00Z`,
+    }));
+    const subs = levelsBySubSkill(answers, Date.parse("2026-12-04T20:00:00Z"));
+    const out = await finish(3);
+    const saved = new Map((out?.writes.levels72 ?? []).map((l) => [l.skillId, l.after]));
+    expect(level72("m-circles", new Map(), subs)).toBe(1);
+    expect(level72("m-circles", saved, subs)).toBe(0);
+  });
+
+  it("leaves a level already saved as it is, its warning too", async () => {
+    const row = { level: 2 as const, sets: 4, atRisk: true };
+    m.loadLevels72.mockResolvedValue({
+      levels: new Map([["m-circles", 2]]),
+      stored: new Map([["m-circles", row]]),
+      ok: true,
+    });
+    const out = await finish(7);
+    expect(out?.play.level).toMatchObject({ from: 2, to: 2 });
+    expect(out?.play.risks).toBeUndefined();
+    expect(out?.writes.levels72).toEqual([]);
   });
 });
 

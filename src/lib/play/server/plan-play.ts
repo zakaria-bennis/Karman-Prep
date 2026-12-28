@@ -115,13 +115,15 @@ export async function planPlay(
       const move = setMove(from, setAnswersOf(rows, play.rescued), complete, play.aim);
       levelsUp = move.to - move.from;
       out.level = { skillId: skill.id, skill: skill.name, from: move.from, to: move.to };
-      if (complete)
+      // a shorter set in a skill with no level saved keeps the one it had: with none saved, the level is
+      // read from the answers (level72.ts), and three right in this set would still show as Bronze
+      if (complete || !was(skill.id))
         writes.levels72.push({
           skillId: skill.id,
           before: was(skill.id),
           after: {
             level: move.to,
-            sets: (was(skill.id)?.sets ?? 0) + 1,
+            sets: (was(skill.id)?.sets ?? 0) + (complete ? 1 : 0),
             atRisk: risky(skill.id) && !move.clears,
           },
         });
