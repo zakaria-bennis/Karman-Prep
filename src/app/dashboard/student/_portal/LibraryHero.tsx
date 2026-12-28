@@ -9,12 +9,12 @@
 // The scene is heroes/splitSky.ts, moved by GSAP; the choices are real buttons laid over it, so they work with a
 // keyboard and a screen reader. A wide stage (desktop) sets the halves side by side; a tall one (phone) stacks them.
 // Reduced motion holds the scene still and skips the exit.
-// The scene takes a moment to build, so the page never waits for it: its name and its signs stand on a small still
-// picture of the same scene from the first paint (firstSky.module.css), every choice works there, and the live scene
-// opens over it. A browser that cannot draw WebGL, or has no graphics card for it, ends on a sharp still of the whole
-// scene instead, fetched only then.
+// The scene takes a moment to build, so the page never waits for it: its name and its signs stand on a sharp still of
+// the same scene from the first paint, never a blurred one (founder, 2026-12-28), and every choice works there. The live
+// scene takes its place once it is whole. A browser that cannot draw WebGL, or has no graphics card for it, keeps the
+// still.
 import { useEffect, useRef, useState } from "react";
-import { loadMotion, loadPress, loadScene, loadStage } from "./heroes/load";
+import { loadMotion, loadPress, loadScene, loadStage, STILLS } from "./heroes/load";
 import type { Hero, Side, Stage } from "./heroes/stage";
 import kit from "@/components/portal-kit/kit.module.css";
 import styles from "./hero.module.css";
@@ -29,28 +29,26 @@ import { NextUp } from "./LibrarySign";
 import { openedAt, settled } from "./folders/left-open";
 import type { OpenSkill } from "./SkillPage";
 import { buzz } from "./buzz";
+import { strained } from "@/lib/flight/strain";
+import { sure } from "./sure";
 import { useSeamDrag } from "./seamDrag";
 import { useStill } from "@/lib/painting/useStill";
 import { cover, make } from "@/lib/flight/hold";
 import { breathe } from "@/lib/perf/breathe";
 
-/** The scene at rest, in the three shapes it is laid out in (scripts/dev/library-stills.mjs). It comes in over what is
- *  there once it has all arrived. */
-function SharpStill() {
-  const [here, setHere] = useState(false);
-  const of = (shape: string) => `/library/still/${shape}.webp`;
+/** The scene at rest. */
+function Still() {
   return (
     <picture>
-      <source media="(min-aspect-ratio: 19/20)" srcSet={of("wide")} />
-      <source media="(min-width: 700px)" srcSet={of("tablet")} />
+      <source media={STILLS.wide.media} srcSet={STILLS.wide.src} />
+      <source media={STILLS.tablet.media} srcSet={STILLS.tablet.src} />
       <img
-        className={firstSky.sharp}
-        src={of("phone")}
+        className={firstSky.still}
+        src={STILLS.phone.src}
         alt=""
-        decoding="async"
+        decoding="sync"
+        fetchPriority="high"
         draggable={false}
-        data-here={here || undefined}
-        onLoad={() => setHere(true)}
       />
     </picture>
   );
@@ -135,6 +133,8 @@ export default function LibraryHero({
           });
         }));
         built.start();
+        await hero!.whole;
+        if (gone) return;
         live.current = { hero: hero!, stage: built, run: (fn) => all.add(fn) };
         setReady("scene");
       } catch {
@@ -167,13 +167,15 @@ export default function LibraryHero({
     const now = live.current;
     const go = () => onPick(SECTIONS[side], folders);
     if (leaving.current) return;
-    if (!now || still) return go();
+    if (!now || still || strained()) return go();
     leaving.current = true;
     setLeavingNow(true);
     // the sky is about to open onto the page behind: its landscape draws again
     uncover.current();
     buzz(14);
-    now.run(() => now.hero.choose(side, go));
+    // in by the clock too, when the pictures come too slowly for the way in to end
+    const arrive = sure(() => host.current && go(), 2200);
+    now.run(() => now.hero.choose(side, arrive));
   };
 
   const openNext = (section: Section, set: NextSet) => {
@@ -218,7 +220,7 @@ export default function LibraryHero({
           data-gone={leavingNow || undefined}
           aria-hidden="true"
         >
-          {ready === "still" && <SharpStill />}
+          <Still />
         </div>
         <div ref={host} className={styles.canvas} aria-hidden="true" />
         <h1 className={styles.heading}>Library</h1>

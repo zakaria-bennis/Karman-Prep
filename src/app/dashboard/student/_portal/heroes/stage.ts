@@ -26,6 +26,8 @@ export interface Hero {
   /** Split sky only: the pointer is dragging at this point, or (null) was let go; `back` lets go
    *  without choosing (a pinch took over), and the seam goes home. */
   drag?(at: { x: number; y: number } | null, back?: boolean): Side | null;
+  /** Split sky only: the book and the observatory stand in it, or will not come. */
+  whole?: Promise<unknown>;
   dispose(): void;
 }
 
