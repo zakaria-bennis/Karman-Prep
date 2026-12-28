@@ -42,11 +42,12 @@ describe("the pricing page", () => {
     const open = pricingData(new Date("2026-11-13T18:00:00Z")).tutor[0].cohorts ?? [];
     const later = pricingData(new Date("2027-02-25T18:00:00Z")).tutor[0].cohorts ?? [];
     expect(open).toHaveLength(2);
-    // the scholarship was the January cohort's offer: it waits for the founder's word
-    expect(open.some((c) => c.award)).toBe(false);
-    expect(pricingData(new Date("2026-12-27T18:00:00Z")).tutor[0].award).toBeUndefined();
+    // the scholarship goes with the class of March 1 (founder, 2026-12-27)
+    expect(open.map((c) => c.award)).toEqual([true, false]);
     expect(later).toHaveLength(1);
     expect(later[0].award).toBe(false);
+    // once that class closes, the badge leaves no empty place
+    expect(pricingData(new Date("2027-02-25T18:00:00Z")).tutor[0].award).toBeUndefined();
   });
 
   it("names each cohort by its SAT, in the same words as before", () => {
