@@ -117,7 +117,7 @@ describe("Pro for 12 months", () => {
   const year = () => {
     const s = paid();
     s.metadata = { userId: "user_1", planId: "pro", term: "year" };
-    (s.subscription as { metadata: unknown }).metadata = s.metadata;
+    (s.subscription as unknown as { metadata: unknown }).metadata = s.metadata;
     return s;
   };
   it("is set to end with its 12 months the moment it is paid, and a refusal keeps the plan", async () => {

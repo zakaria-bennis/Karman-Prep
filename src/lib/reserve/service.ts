@@ -34,7 +34,7 @@ import {
   welcomeFamily,
 } from "./notify";
 import { tellNotRunning } from "./not-running";
-import { UNDECIDED, allPrograms, notRunning, seatSale } from "./programs";
+import { UNDECIDED, allPrograms, notRunning, seatPaidFor, seatSale } from "./programs";
 import { isSeatParent, seatPayPath } from "./pay-path";
 import type { Buyer, Reservation } from "./types";
 import { savedTestDate, testDateOpen } from "@/lib/dates/test-day";
@@ -251,6 +251,7 @@ export async function settleReservation(
     .from(TABLE)
     .update({
       status: "paid",
+      ...seatPaidFor(session.metadata),
       paid_at: new Date().toISOString(),
       stripe_checkout_session_id: session.id,
       updated_at: new Date().toISOString(),
@@ -649,12 +650,14 @@ export async function claimReservation(
     .maybeSingle();
   if (who?.role === "parent") return "parent";
   const paid = r.status === "paid" || r.status === "placed";
-  const grant = () =>
-    recordPurchaseGrant({
-      userId: clerkUserId,
-      planId: "cohort",
-      checkoutSessionId: r.stripe_checkout_session_id ?? `reservation:${r.id}`,
-    });
+  const ref = r.stripe_checkout_session_id ?? `reservation:${r.id}`;
+  const grant = async () => {
+    await recordPurchaseGrant({ userId: clerkUserId, planId: "cohort", checkoutSessionId: ref });
+    // an installment may have failed before there was a plan to pause
+    if (r.payment_option !== "installments" || !r.stripe_customer_id) return;
+    const { pauseIfUnpaid } = await import("@/lib/billing/installments-ended");
+    await pauseIfUnpaid(ref, r.stripe_customer_id);
+  };
   if (r.clerk_user_id) {
     if (r.clerk_user_id !== clerkUserId) return "taken";
     // the seat was claimed but writing its plan failed (the webhook logs and moves on): opening the
@@ -676,7 +679,6 @@ export async function claimReservation(
     .maybeSingle();
   if (!data) return "taken";
   await grant();
-  const ref = r.stripe_checkout_session_id ?? `reservation:${r.id}`;
   // the Cohort on top of Private hours: the founder is told; a Pro plan the account
   // already pays for ends, as on any Cohort purchase (neither blocks the claim)
   await alertCohortOverPrivate(clerkUserId, ref).catch((e) => console.error("[reserve] alert", e));
