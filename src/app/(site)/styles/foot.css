@@ -237,7 +237,7 @@
   /* the word's reflection has the water to itself, then the last lines */
   .ks .ft .ft-base {
     gap: 0 18px;
-    padding: calc(9 * var(--ft-h)) 0 0;
+    padding: calc(11.5 * var(--ft-h)) 0 0;
   }
   .ks .ft .ft-social {
     gap: 4px;

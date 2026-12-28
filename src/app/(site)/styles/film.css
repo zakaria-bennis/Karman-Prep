@@ -223,13 +223,13 @@
   }
   /* and the page ends with room under the footer, so its last links can be scrolled clear of the note */
   body:has(.kc:not([data-leaving])) .ks .ft {
-    padding-bottom: 360px;
+    padding-bottom: 164px;
   }
 }
 /* wider, the note is a strip along the bottom: the same, for a strip */
 @media (min-width: 700px) {
   body:has(.kc:not([data-leaving])) .ks .ft {
-    padding-bottom: 130px;
+    padding-bottom: 100px;
   }
 }
 .ks.theming,
