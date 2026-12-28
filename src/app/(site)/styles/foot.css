@@ -250,8 +250,10 @@
     gap: 0 18px;
     padding: 15vw 0 0;
   }
+  /* clear of the k's reflection, the longest */
   .ks .ft .ft-social {
-    gap: 4px;
+    gap: 0;
+    margin-left: 20px;
   }
   .ks .ft .ft-social a {
     background: none;
