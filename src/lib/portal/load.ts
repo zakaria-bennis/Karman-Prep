@@ -55,7 +55,12 @@ import { finishedRuns, startStudentRows, type StudentRows } from "./student-rows
 import { loadSchedule } from "./schedule";
 import { scoredExams } from "./predicted";
 import { between, buildStudent } from "./progress";
-import { challengeCounted, challengeDaysCentral, examAnswersCounted } from "./progress-counted";
+import {
+  challengeCounted,
+  challengeDaysCentral,
+  examAnswersCounted,
+  quizAnswersCounted,
+} from "./progress-counted";
 import { bridgedLevel, bridgedQuestions } from "./skill-bridge";
 import { readStored72Read } from "@/lib/play/server/levels72";
 import { atRisk72, level72, tried72 } from "@/lib/skills/level72";
@@ -252,10 +257,13 @@ export function startPortalReads(
     // 2026-12-04)
     answers: listed(rows.practice.then(practiceAnswersOf), "practice answers"),
     runAnswers: listed(
-      rows.runAnswers.then((all) =>
-        runAnswersOf(all.filter((r) => LEVELS_FROM.has(kindOfAnswer(r) ?? "")))
-      ),
+      rows.runAnswers.then((all) => runAnswersOf(all.filter(movesLevels))),
       "run answers"
+    ),
+    // time trials, the level check and the older full tests: questions and time on Progress, no level
+    otherRunAnswers: listed(
+      rows.runAnswers.then((all) => quizAnswersCounted(all.filter((r) => !movesLevels(r)))),
+      "time trial answers"
     ),
     stored: quiet(loadStoredLevels(clerkId, nowMs)),
     // the skills' levels the skill set and Daily 10 rules saved (src/lib/play/mastery.ts)
@@ -329,7 +337,8 @@ export function startPortalReads(
 }
 
 const LEVELS_FROM = new Set<string>(LEVEL_RUN_KINDS);
-const kindOfAnswer = ({ quiz_runs: run }: QuizRow) => (Array.isArray(run) ? run[0] : run)?.kind;
+const movesLevels = ({ quiz_runs: run }: QuizRow) =>
+  LEVELS_FROM.has((Array.isArray(run) ? run[0] : run)?.kind ?? "");
 
 export type PortalReads = ReturnType<typeof startPortalReads>;
 
@@ -481,7 +490,11 @@ export async function loadPortalData(
     nowMs,
     kept: kept ?? [],
     answers: every,
-    counted: [...examCounted.counted, ...challengeCounted(challenges)],
+    counted: [
+      ...(await early.otherRunAnswers),
+      ...examCounted.counted,
+      ...challengeCounted(challenges),
+    ],
     exams,
     dailyDays: daily,
     challengeDays: challengeDaysCentral(challenges),

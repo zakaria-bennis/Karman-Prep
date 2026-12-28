@@ -23,9 +23,7 @@ export async function olderScores(d: SupabaseClient, clerkIds: string[], userIds
     allPages<Run>((from, to) =>
       d
         .from("quiz_runs")
-        .select(
-          "student_id, kind, completed_at, total:result->total, right:result->right, predicted:result->predicted"
-        )
+        .select("student_id, kind, completed_at, predicted:result->predicted")
         .in("student_id", clerkIds)
         .in("kind", SCORED_KINDS)
         .not("completed_at", "is", null)

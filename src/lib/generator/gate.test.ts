@@ -73,6 +73,11 @@ const NOT_STUDENT_READS: { file: string; read: string; why: string }[] = [
     why: ORIGIN_ONLY,
   },
   {
+    file: "src/lib/parent/day-answers.ts",
+    read: "${QUESTION_ORIGIN}",
+    why: ORIGIN_ONLY,
+  },
+  {
     file: "src/lib/school/review.ts",
     read: "${QUESTION_ORIGIN}",
     why: ORIGIN_ONLY,

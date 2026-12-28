@@ -35,9 +35,7 @@ export interface ScoreRows {
   runs: readonly {
     kind: string;
     completed_at: string;
-    /** How many were asked and right, and the predicted score, where its kind gives one. */
-    total: number | null;
-    right: number | null;
+    /** The predicted score, where its kind gives one. Its answers are counted one by one. */
     predicted: { total: number; reading: number; math: number } | null;
   }[];
   /** Finished sittings of the full-length exams. */
@@ -69,8 +67,6 @@ export function scoredExams(
         total: r.predicted!.total,
         rw: r.predicted!.reading,
         math: r.predicted!.math,
-        right: r.right ?? undefined,
-        asked: r.total ?? undefined,
       })),
     // a result missing a section reads as not yet scored, never a failed page (scored-result.ts)
     ...sittings.flatMap((x) => {

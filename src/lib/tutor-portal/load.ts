@@ -138,6 +138,8 @@ export async function glance(
             .select("run_id, answered_at")
             .in("run_id", ids)
             .gte("answered_at", since7)
+            // a question the clock ran out on is kept as a blank row: not an answer
+            .neq("student_answer", "")
             .order("answered_at")
             .order("id")
             .range(from, to)

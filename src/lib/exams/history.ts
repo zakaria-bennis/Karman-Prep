@@ -27,8 +27,6 @@ export async function examHistory(
       runs: runs.map((r) => ({
         kind: r.kind,
         completed_at: r.completed_at,
-        total: null,
-        right: null,
         predicted: r.result?.predicted ?? null,
       })),
       sittings: sittings.flatMap((s) =>

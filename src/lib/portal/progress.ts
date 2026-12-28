@@ -24,11 +24,12 @@ export interface ProgressInput {
   /** Every practice answer, in any order: catalog practice, Daily 10s, sets and domain quizzes. */
   answers: readonly ProgressAnswer[];
   /** Answers that count toward questions, time and pacing but never move a skill: every answered
-   *  question of a full-length exam (trial items included, blanks never) and every challenge answer.
+   *  question of a time trial, a level check and a full-length exam (trial items included, blanks
+   *  never) and every challenge answer.
    *  Their seconds are taken as given: the caller caps any that need it. */
   counted?: readonly ProgressAnswer[];
   /** Full-length exams and diagnostics that gave a predicted score. `right` and `asked` are added to
-   *  the day only for an exam whose answers are not in `counted` (an old run or a diagnostic). */
+   *  the day only for an exam whose answers are not in `counted`. */
   exams: readonly ScoredExam[];
   /** The days that count for the streak (src/lib/student/kept-days.ts). */
   kept: readonly string[];
