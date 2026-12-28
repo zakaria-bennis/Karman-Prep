@@ -230,7 +230,7 @@
 @media (min-width: 960px) and (hover: hover) {
   .page {
     grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
-    grid-template-rows: auto 1fr;
+    grid-template-rows: auto auto;
     align-items: stretch;
   }
 
@@ -246,7 +246,8 @@
   }
 
   /* both sides end on one line (founder, 2026-12-28): the shorter one takes up the difference between its rows,
-     never as an empty strip at its foot */
+     never as an empty strip at its foot. On the right, both boxes take a share of it */
+  .level,
   .more {
     align-content: space-between;
   }
@@ -255,7 +256,11 @@
     grid-template-rows: auto 1fr;
   }
 
-  /* with a row of the lesson open, the short list stays short instead of stretching beside it */
+  /* with a row of the lesson open, the right side keeps its own height instead of stretching beside it */
+  .page:has(.lesson [aria-expanded="true"]) {
+    grid-template-rows: auto 1fr;
+  }
+
   .page:has(.lesson [aria-expanded="true"]) .more {
     align-self: start;
   }
