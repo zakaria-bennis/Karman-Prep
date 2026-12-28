@@ -248,12 +248,12 @@
   /* the word's reflection has the water to itself, then the last lines */
   .ks .ft .ft-base {
     gap: 0 18px;
-    padding: 15vw 0 0;
+    padding: 19vw 0 0;
   }
-  /* clear of the k's reflection, the longest */
+  /* the icons themselves start on the page's edge, not the room to press around them */
   .ks .ft .ft-social {
-    gap: 0;
-    margin-left: 20px;
+    gap: 2px;
+    margin-left: -11px;
   }
   .ks .ft .ft-social a {
     background: none;
