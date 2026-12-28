@@ -460,6 +460,7 @@ export function QuizShell(props: QuizShellProps) {
                           icon={<ExitIcon size={18} />}
                           word="Exit"
                           flow="row"
+                          data-quiz-exit=""
                           className={styles.exit}
                           disabled={props.exiting}
                           aria-busy={props.exiting || undefined}
