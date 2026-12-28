@@ -39,7 +39,7 @@ import { useStill } from "@/lib/painting/useStill";
 import type { TutorData } from "@/lib/tutor-portal/types";
 import { Mark, type TutorPage } from "./marks";
 import type { Where } from "./go";
-import { TutorProvider } from "./tutorData";
+import { Face, TutorProvider } from "./tutorData";
 import Today from "./Today";
 import Students from "./Students";
 import StudentPage from "./StudentPage";
@@ -85,25 +85,6 @@ const MENUS = {
   string,
   { rail: readonly TutorPage[]; bar: readonly TutorPage[]; home: TutorPage }
 >;
-
-function Initial({ name }: { name: string }) {
-  return (
-    <svg viewBox="0 0 34 34" width="34" height="34" aria-hidden="true">
-      <rect width="34" height="34" fill="#4a5a92" />
-      <text
-        x="17"
-        y="22.500"
-        textAnchor="middle"
-        fontSize="15"
-        fontWeight="700"
-        fill="#fffdf8"
-        fontFamily="inherit"
-      >
-        {name.slice(0, 1).toUpperCase()}
-      </text>
-    </svg>
-  );
-}
 
 function Shell({ data }: { data: TutorData }) {
   const q = useSearchParams();
@@ -334,7 +315,7 @@ function Shell({ data }: { data: TutorData }) {
                     >
                       {item === "account" ? (
                         <span className={styles.mine}>
-                          <Initial name={data.name} />
+                          <Face name={data.name} size={28} />
                         </span>
                       ) : (
                         <Mark name={item} />
@@ -365,7 +346,7 @@ function Shell({ data }: { data: TutorData }) {
         >
           <span className={styles.face} aria-hidden="true">
             <b>
-              <Initial name={data.name} />
+              <Face name={data.name} size={34} />
             </b>
           </span>
           <span className={styles.word}>
