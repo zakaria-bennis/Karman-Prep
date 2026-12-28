@@ -95,13 +95,12 @@
   transition: none !important;
 }
 
-/* the browser keeps the old page on the screen until the new one is painted, and then simply shows it */
+/* the old page's last picture lies under the new page until that is painted: no fade, and nothing blank between them */
 html:has(.ks:is([data-way="in"], [data-way="back"]))::view-transition-group(root),
+html:has(.ks:is([data-way="in"], [data-way="back"]))::view-transition-old(root),
 html:has(.ks:is([data-way="in"], [data-way="back"]))::view-transition-new(root) {
   animation: none;
-}
-html:has(.ks:is([data-way="in"], [data-way="back"]))::view-transition-old(root) {
-  display: none;
+  mix-blend-mode: normal;
 }
 
 /* ---------- the way out, beside the logo ---------- */
