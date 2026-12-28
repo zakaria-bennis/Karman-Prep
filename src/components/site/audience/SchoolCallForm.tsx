@@ -32,7 +32,8 @@ const inView = (el: Element | null | undefined) => {
   if (!el) return;
   const { top } = el.getBoundingClientRect();
   const bar = parseFloat(getComputedStyle(el).scrollMarginTop) || 0;
-  if (top < bar || top > innerHeight - 80) el.scrollIntoView?.({ block: "start", behavior: "instant" });
+  if (top < bar || top > innerHeight - 80)
+    el.scrollIntoView?.({ block: "start", behavior: "instant" });
 };
 
 export default function SchoolCallForm({
