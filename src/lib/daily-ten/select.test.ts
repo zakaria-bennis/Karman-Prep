@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { catalogLevel } from "./library-levels";
 import { dayKeyIn, safeTimeZone } from "./day";
 import {
   rankSkills,
@@ -39,6 +40,38 @@ function poolFor(skills: DailySkill[], answered: Record<string, string> = {}) {
   }
   return map;
 }
+
+describe("the difficulty follows the level the student sees", () => {
+  it("a question's own Library skill sets its aim, before its catalog skill's", () => {
+    const one = [skill("rw-a", "reading", { level: 1, lastPracticedAt: daysAgo(1) })];
+    const candidates = new Map(
+      [...poolFor(one)].map(([id, list]) => [id, list.map((c) => ({ ...c, level: 4 as const }))])
+    );
+    const [pick] = selectDailyTen({ skills: one, candidates, maxDifficulty: 7, now, seed: "s" });
+    const asked = candidates.get("rw-a")!.find((c) => c.questionId === pick.questionId)!;
+    expect(asked.difficulty).toBe(6);
+  });
+
+  it("reads a catalog skill's level from the Library skills begun, the weakest first", () => {
+    const seen = (levels: [string, 0 | 1 | 2 | 3 | 4][]) => ({
+      levels: new Map(levels),
+      tried: new Set(levels.map(([id]) => id)),
+    });
+    const id = "rw-skill-transitions";
+    expect(catalogLevel(id, seen([]))).toEqual({ level: 0, aim: 0 });
+    expect(catalogLevel(id, seen([["rw-transitions-contrast", 0]]))).toEqual({ level: 1, aim: 1 });
+    expect(
+      catalogLevel(
+        id,
+        seen([
+          ["rw-transitions-contrast", 3],
+          ["rw-transitions-adding-on", 4],
+          ["rw-transitions-cause-and-sequence", 1],
+        ])
+      )
+    ).toEqual({ level: 2, aim: 3 });
+  });
+});
 
 describe("Daily 10 selection", () => {
   const skills = [
