@@ -49,7 +49,7 @@ export interface FlightOptions {
   room?: HTMLElement | null;
   /** The page is at our cabin: which one, and whether the camera flies there or is there from the start. */
   visit?: { page: Page; fly: boolean };
-  /** The camera has come in through the window: the words now lie on the room. */
+  /** The camera is coming in through the window: the words now lie on the room. */
   onInside?: () => void;
   /** The cabin is up (true), or it cannot be shown (false). */
   onCabin?: (drawn: boolean) => void;

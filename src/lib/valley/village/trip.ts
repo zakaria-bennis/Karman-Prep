@@ -10,6 +10,9 @@ const BIRDS_CROSS = 14;
 const BIRDS_EVERY = 38;
 /** Held still, the birds hang here. */
 const BIRDS_STILL = 2.8;
+/** The shade behind the words begins to turn from snow to room this long before the pane, so none of the snow's white
+ *  hangs in the room (cabin.css fades it as long). Seconds. */
+const TURN_AHEAD = 0.35;
 
 export class Trip {
   /** Seconds since it set out. */
@@ -29,9 +32,9 @@ export class Trip {
     return this.gone < SECONDS[this.page];
   }
 
-  /** Moves on. True for the one step that passes in through the window. */
+  /** Moves on. True for the one step that comes up to the window. */
   step(dt: number): boolean {
-    const pane = this.page === "in" ? AT_PANE * SECONDS.in : Infinity;
+    const pane = this.page === "in" ? AT_PANE * SECONDS.in - TURN_AHEAD : Infinity;
     const before = this.gone < pane;
     this.gone += dt;
     return before && this.gone >= pane;

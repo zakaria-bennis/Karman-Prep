@@ -12,6 +12,12 @@
 .ks.cb-page .hd::before {
   display: none;
 }
+/* nothing scrolls under the name, so the bar never takes its plain color (painted.css gives it one when movement is not
+   wanted) */
+.ks.lit.cb-page .hd {
+  background: none;
+  animation: none;
+}
 /* the words' own light: evening snow first, then day, then the lamplit room */
 .ks .cb {
   --words: #fbf4ea;
@@ -84,11 +90,11 @@
     rgb(32 16 8 / 0.68) calc(var(--side) + 390px),
     transparent calc(var(--side) + 590px)
   );
-  transition: opacity 0.5s linear;
+  transition: opacity 0.35s linear;
 }
 .ks[data-inside] .cb::before {
   opacity: 0;
-  transition: opacity 0.5s linear;
+  transition: opacity 0.35s linear;
 }
 .ks[data-inside] .cb::after {
   opacity: 1;
@@ -610,12 +616,22 @@
     translate: 0 6px;
   }
 }
+/* the greeting is picked as the page opens and is one to three lines long: it stands on the buttons with room for three,
+   so they never move */
+@media (min-width: 760px) and (orientation: landscape) {
+  .ks.lit .cb .cb-hello {
+    display: grid;
+    align-content: end;
+    min-height: 3lh;
+  }
+}
 /* with the email form and the password rules open, a laptop still shows the whole form: the hello steps back */
 @media (min-width: 760px) and (max-height: 900px) and (orientation: landscape) {
   .ks .cb[data-page="up"][data-email] {
     padding-block: 84px 24px;
   }
   .ks.lit .cb[data-page="up"][data-email] .cb-hello {
+    min-height: 0;
     margin-bottom: 4px;
     font-size: 38px;
   }
