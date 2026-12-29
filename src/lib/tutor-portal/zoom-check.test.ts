@@ -101,7 +101,7 @@ beforeEach(() => {
       id: "z-1",
       email: "priya@example.com",
       type: zoom.type,
-      phone_number: "555-0100",
+      phone_number: "(212) 555-0100",
     });
   });
 });
@@ -111,6 +111,7 @@ describe("checkZoom", () => {
     await checkZoom("t", 5 * MINUTE);
     expect(health()).toMatchObject({ health: "ok", account: "priya@example.com", plan: "paid" });
     expect(world.row.zoom_user_id).toBe("z-1");
+    // the whole number, not three digits of it: the row also holds times, and a time can read 555
     expect(JSON.stringify(world.row)).not.toMatch(/555-0100|left out/);
   });
 

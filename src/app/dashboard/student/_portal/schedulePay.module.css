@@ -184,9 +184,31 @@
   font: 600 14px/1.2 var(--fun);
 }
 
-/* ---- ways to pay ---- */
+/* ---- ways to pay ----
+   Their place is held at the height of the usual ones (the card on file: a button, its card, More ways
+   to pay), so the sheet is the same size while the payment loads, once it is there, and when it did not
+   load. Only the card fields, which are taller, make it grow. */
+.ways {
+  display: grid;
+  gap: 14px;
+  align-content: center;
+  min-height: 135px;
+}
+
+.ways[hidden] {
+  display: none;
+}
+
 .wait {
-  height: 52px;
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+}
+
+/* the button, the line under it, and More ways to pay */
+.wait i {
+  width: 100%;
+  height: 56px;
   border-radius: 14px;
   background: linear-gradient(
     100deg,
@@ -195,7 +217,18 @@
     color-mix(in srgb, var(--ink) 8%, transparent) 70%
   );
   background-size: 220% 100%;
-  animation: sweep 1.1s linear infinite;
+  animation: sweep 1.8s linear infinite;
+}
+
+.wait i:nth-child(2) {
+  width: 128px;
+  height: 17px;
+}
+
+.wait i:nth-child(3) {
+  width: 160px;
+  height: 20px;
+  margin: 16px 0 10px;
 }
 
 @keyframes sweep {
@@ -379,7 +412,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .wait,
+  .wait i,
   .fresh i {
     animation: none;
   }

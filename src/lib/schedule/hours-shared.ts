@@ -4,6 +4,8 @@ import { GUARANTEE, PRIVATE_PACKAGES } from "@/lib/marketing/offer";
 
 /** The most hours one payment can buy. */
 export const HOURS_MAX = 40;
+/** Said when a payment for hours cannot be opened; the sheet offers Try again with it. */
+export const CANNOT_OPEN = "The payment could not be opened.";
 /** Marks a Stripe payment as one for tutoring hours. */
 export const HOURS_KIND = "private_hours";
 

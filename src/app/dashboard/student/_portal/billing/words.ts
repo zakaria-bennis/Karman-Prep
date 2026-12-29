@@ -102,6 +102,7 @@ export const WORDS = {
     "Your plan is paused, because a payment for it is disputed at the bank. It comes back if the dispute is withdrawn or the bank decides for Karman. You are not charged meanwhile.",
   cardSaved: "Card saved.",
   cardNotOpened: "The card form didn't open. Try again in a moment.",
+  tryAgain: "Try again",
   cardNotSaved: "That card wasn't saved. Try again.",
 
   /** Stripe could not be read: the plan still shows, and nothing is changed. */

@@ -13,7 +13,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { safeAuth as auth } from "@/lib/auth/dev-auth";
 import { hoursPaid, hoursSalesOpen, openHoursPayment, setHours } from "@/lib/schedule/hours";
-import { hoursBodySchema, hoursChangeBodySchema } from "@/lib/schedule/hours-shared";
+import { CANNOT_OPEN, hoursBodySchema, hoursChangeBodySchema } from "@/lib/schedule/hours-shared";
 import { createAdminClient } from "@/lib/supabase/server";
 import {
   holdsCohort,
@@ -24,9 +24,6 @@ import {
 import { saleDatePassed } from "@/lib/checkout/sale-window";
 import { CHECKOUT_NOTICES, HOURS_NEED_PRIVATE } from "@/lib/checkout/notices";
 import { getPlan } from "@/lib/plans";
-
-/** Said when a payment for hours cannot be opened (the Schedule sheet's own words). */
-const CANNOT_OPEN = "The payment could not be opened.";
 
 const shut = () => NextResponse.json({ error: "Buying hours is not open yet." }, { status: 503 });
 
