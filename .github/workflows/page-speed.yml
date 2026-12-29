@@ -101,6 +101,9 @@ jobs:
           done
 
       - name: Build both for production
+        # the same room as page-trace.yml: with Node's own limit the build ran out of memory (2026-12-29)
+        env:
+          NODE_OPTIONS: --max-old-space-size=8192
         run: |
           npx next build
           cd "$RUNNER_TEMP/before" && npx next build
