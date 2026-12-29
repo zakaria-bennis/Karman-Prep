@@ -27,6 +27,11 @@ describe("isAfterHours", () => {
 
 describe("the facts", () => {
   const facts = karmanFacts();
+  it("leaves where the practice questions come from to a person", () => {
+    expect(facts).not.toContain("team of writers");
+    expect(facts).toMatch(/Where the practice questions come from.*hello@karmanprep\.com/);
+  });
+
   it("carry the site's own numbers and published answers", () => {
     expect(facts).toContain(String(MARCH_PROGRAM.price));
     expect(facts).toContain(formatPrice(MARCH_PROGRAM.price));

@@ -47,7 +47,8 @@ export const PORTAL_FACTS = [
   "The Mistake Log keeps every question a student has answered, with bookmarks and flags. A bookmarked or flagged question can be sent into a chat to ask about it.",
   "Chat is for working questions out together. Sharing answers, contact details or social accounts is not allowed.",
   "A parent can read the chat between their child and the tutor.",
-  "Practice tests are Karman's own. They are not official College Board tests.",
+  "Practice tests are not official College Board tests.",
+  `Where the practice questions come from, who writes them, or whether they are College Board questions is not something to answer here. Say a person can answer that at ${CONTACT.general}.`,
 ].join("\n");
 
 const lines = (label: string, value: unknown) => `${label}:\n${JSON.stringify(value, null, 1)}`;
