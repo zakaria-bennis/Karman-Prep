@@ -187,6 +187,24 @@ it("offers no Daily 10 once today's is done; with Free's questions used up, Star
   expect(play).not.toHaveBeenCalled();
 });
 
+it("a set begun can be finished with Free's questions used up", async () => {
+  portal.access = { questionsLeft: 0 } as never;
+  (portal as { begun?: unknown }).begun = {
+    "review:log": { answered: 1, total: 1, finishes: true },
+  };
+  show([sitting(200, CIRCLES, "a")]);
+  await press(START);
+  expect(play.mock.calls[0][0]).toEqual({ kind: "review" });
+  (portal as { begun?: unknown }).begun = undefined;
+});
+
+it("promises no number when Free may not have room for the whole set", () => {
+  portal.access = { questionsLeft: 1 } as never;
+  show([sitting(200, CIRCLES, "a"), sitting(199, PERCENT, "b"), sitting(198, PERCENT, "c")]);
+  expect(screen.getByText("Your mistakes, shuffled")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Start the mistake set" })).toBeTruthy();
+});
+
 it("empty bookmarks open the last sitting's questions", async () => {
   show([sitting(200, CIRCLES, "a", false, { mode: "exam", name: "Full-length exam 1" })]);
   await press("To fix");

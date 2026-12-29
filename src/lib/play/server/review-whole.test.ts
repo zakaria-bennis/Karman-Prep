@@ -47,8 +47,12 @@ vi.mock("@/lib/assembler/plan-gate", () => ({
 }));
 vi.mock("@/lib/assembler/run-store", () => ({
   answeredInRuns: async () => new Map(),
-  findOpenRun: async (_s: string, _k: string, scopes: string[]) =>
-    m.open && scopes.includes((m.open as Run).scope) ? m.open : null,
+  findOpenRun: async (_s: string, _k: string, scopes: string[], grading?: string) => {
+    const open = m.open as Run | null;
+    return open && scopes.includes(open.scope) && (!grading || open.form.grading === grading)
+      ? open
+      : null;
+  },
   insertRun: async (run: NonNullable<typeof m.inserted>) => (
     (m.inserted = run),
     { id: "new", ...run }
@@ -182,7 +186,7 @@ describe("a mistake set (founder, 2026-12-28)", () => {
     expect(await startReview("student", {})).toMatchObject({ id: "open" });
   });
 
-  it("one made ready under the old rule gives way; one begun under it goes on", async () => {
+  it("never goes on with a review that says right or wrong as it goes, begun or not", async () => {
     m.open = opened(
       misses(7).map((q) => q.questionId),
       "review:log",
@@ -190,6 +194,6 @@ describe("a mistake set (founder, 2026-12-28)", () => {
     );
     expect(await startReview("student", {})).toMatchObject({ id: "new" });
     m.answers = [{}];
-    expect(await startReview("student", {})).toMatchObject({ id: "open" });
+    expect(await startReview("student", {})).toMatchObject({ id: "new" });
   });
 });

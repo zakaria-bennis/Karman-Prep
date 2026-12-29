@@ -16,6 +16,8 @@ import { reinforceOfToday } from "@/lib/exams/reinforce";
 import type { ExamResult } from "@/lib/exams/result";
 import { findSitting } from "@/lib/exams/store";
 import { SET_POOL_LIMIT, endlessPool, practiceSetPool } from "@/lib/assembler/set-pool";
+import { withBlanks } from "@/lib/assembler/mistake-set-run";
+import { idsThatFit } from "@/lib/assembler/plan-room";
 import { answeredInRuns, findOpenRun, insertRun, loadResponses } from "@/lib/assembler/run-store";
 import type {
   RunForm,
@@ -62,7 +64,7 @@ const subjectOf = (section: Section72): "math" | "reading" =>
   section === "Math" ? "math" : "reading";
 
 async function view(run: RunRecord): Promise<RunView> {
-  return openView(run, await loadResponses(run.id));
+  return openView(run, withBlanks(run, await loadResponses(run.id)));
 }
 
 /** A read started before it is known to be needed: a failure surfaces only when it is awaited. */
@@ -413,7 +415,10 @@ export async function startReview(
   // the open run, the misses and the plan are read at the same time (speed pass, 2026-12-03); an
   // open run still wins, and "nothing to review" still comes before the plan's limit
   const mistakeSet = scope === WHOLE_REVIEW && !input.questionIds?.length;
-  const openRead = early(findOpenRun(clerkId, "practice-set", scopesBefore(scope)));
+  // a review of picked mistakes says correct or missed as it goes, so it is never the mistake set to go on with
+  const openRead = early(
+    findOpenRun(clerkId, "practice-set", scopesBefore(scope), mistakeSet ? "end" : undefined)
+  );
   const missedRead = early(missedQuestions(clerkId));
   const accessRead = early(assertQuestionsLeft(clerkId));
   const sittingRead = early(
@@ -424,8 +429,7 @@ export async function startReview(
   // one made ready ahead of its press, before a newer mistake, waits to see whether it still holds them all:
   // "Mistakes to fix" is done by the whole review
   const unbegun = !!open && mistakeSet && (await untouched(open, true));
-  // one from before mistake sets were graded at their end is made again
-  const ready = unbegun && open.form.grading === "end" ? open : null;
+  const ready = unbegun ? open : null;
   if (open && !unbegun && !input.questionIds?.length) return view(open);
   const missed = await missedRead;
   // the tags came with the misses; only a variant's real question is still looked up
@@ -476,18 +480,29 @@ export async function startReview(
     ]),
   };
   const familyOf = new Map(bank.items.map((i) => [i.id, i.family]));
-  const found = oneOfEachVariantFamily(
+  const askable = oneOfEachVariantFamily(
     picked
       .map((m) => m.questionId)
       .filter((id) => bank.snapshots.has(id))
       .map((id) => ({ questionId: id, id, family: familyOf.get(id) ?? "" }))
-  ).slice(0, REVIEW_SIZE);
+  );
+  // graded all at once, a set holds no question the plan has no room for (a review stops at the last one)
+  const room = mistakeSet
+    ? await idsThatFit(
+        clerkId,
+        access,
+        askable.map((m) => m.id)
+      )
+    : null;
+  const found = askable.filter((m) => !room || room.has(m.id)).slice(0, REVIEW_SIZE);
   const ids = (mistakeSet ? mixSkills(found, skillOf) : found).map((m) => m.id);
-  // it stays while all it asks is still to put right, and it is full or holds every mistake left
+  // it stays while all it asks is still to put right, it asks as many as one made now would, and the plan still
+  // has room for all of it (Free's questions may have gone elsewhere since)
   const left = new Set(missed.map((m) => m.questionId));
   if (
     ready?.sequence.every((id) => left.has(id)) &&
-    (ready.sequence.length >= REVIEW_SIZE || ids.every((id) => ready.sequence.includes(id)))
+    ready.sequence.length >= ids.length &&
+    ((await idsThatFit(clerkId, access, ready.sequence))?.size ?? Infinity) >= ready.sequence.length
   )
     return buildView(ready, []);
   if (!ids.length) throw new Error("Nothing to review");

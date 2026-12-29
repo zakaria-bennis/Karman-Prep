@@ -120,15 +120,18 @@ export async function findOpenRun(
   studentId: string,
   kind: RunKind,
   /** Its scope, or every name that scope has had (play/scopes-before.ts). */
-  scope: string | readonly string[]
+  scope: string | readonly string[],
+  /** Only one graded this way. */
+  grading?: RunForm["grading"]
 ): Promise<RunRecord | null> {
-  const { data, error } = await db()
+  const open = db()
     .from("quiz_runs")
     .select(RUN_COLUMNS)
     .eq("student_id", studentId)
     .eq("kind", kind)
     .in("scope", typeof scope === "string" ? [scope] : [...scope])
-    .is("completed_at", null)
+    .is("completed_at", null);
+  const { data, error } = await (grading ? open.eq("form->>grading", grading) : open)
     .order("started_at", { ascending: false })
     .limit(1);
   if (error) throw new Error("Saved run could not be loaded");

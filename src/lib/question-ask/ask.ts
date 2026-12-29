@@ -1,3 +1,4 @@
+import { withBlanks } from "@/lib/assembler/mistake-set-run";
 import "server-only";
 /*
  * One question from the ask bar, from the check that it may be asked to the answer. A student may ask only
@@ -77,7 +78,9 @@ export async function answeredBy(
   const run = input.runId ? await getOwnedRun(input.runId, studentId) : null;
   if (!run || (run.form.grading !== "instant" && !run.completedAt)) return null;
   const snap = run.snapshots.find((s) => s.student?.id === input.questionId);
-  const answered = (await loadResponses(run.id)).find((r) => r.questionId === input.questionId);
+  const answered = withBlanks(run, await loadResponses(run.id)).find(
+    (r) => r.questionId === input.questionId
+  );
   if (!snap || !answered) return null;
   return {
     snap,

@@ -15,9 +15,15 @@ import { StartArrow } from "./StartArrow";
 
 const CARDS = 5;
 
+/** Whether a plan with a question limit may have no room for the whole set. The server chooses what fits, so no
+ *  number is promised then. */
+const isTight = (left: number, room: number | null) =>
+  room !== null && room > 0 && room < Math.min(left, QUESTIONS.review);
+
 /** What the set holds. `older`: how many of the `left` were missed before yesterday. */
-export function setWords(left: number, older: number): string {
+export function setWords(left: number, older: number, room: number | null = null): string {
   if (left === 1) return "The one mistake you have so far";
+  if (isTight(left, room)) return "Your mistakes, shuffled";
   const asked = Math.min(left, QUESTIONS.review);
   return `${asked} mistakes${older >= asked ? " from earlier days" : ""}, shuffled`;
 }
@@ -26,6 +32,7 @@ export function MistakeSet({
   left,
   older,
   fixed,
+  room = null,
   skills,
   onStart,
   onDaily,
@@ -34,6 +41,8 @@ export function MistakeSet({
   left: number;
   older: number;
   fixed: number;
+  /** Questions left on a plan with a limit; null when there is none, or a set begun is still to finish. */
+  room?: number | null;
   /** The skills they are on, those with the most mistakes first. */
   skills: readonly string[];
   onStart: (from: Element) => void;
@@ -72,7 +81,7 @@ export function MistakeSet({
       </section>
     );
   const cards = skills.filter((s) => levels.has(s)).slice(0, CARDS);
-  const minutes = reviewMinutes(Math.min(left, QUESTIONS.review));
+  const minutes = isTight(left, room) ? null : reviewMinutes(Math.min(left, QUESTIONS.review));
   return (
     <section className={glass} aria-label="Mistake set">
       {cards.length > 0 && (
@@ -86,15 +95,15 @@ export function MistakeSet({
       )}
       <div>
         <h2>Mistake set</h2>
-        <p>{setWords(left, older)}</p>
+        <p>{setWords(left, older, room)}</p>
         <button
           type="button"
           className={`${kit.go} ${kit.start}`}
-          aria-label={`Start the mistake set, about ${minutes} minutes`}
+          aria-label={`Start the mistake set${minutes ? `, about ${minutes} minutes` : ""}`}
           onClick={(e) => onStart(e.currentTarget)}
         >
           Start
-          <small>{minutes} min</small>
+          {minutes && <small>{minutes} min</small>}
           <StartArrow />
         </button>
       </div>

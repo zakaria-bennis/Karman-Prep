@@ -351,8 +351,11 @@ function MistakeLog({
       {loading ? "Loading" : "Show earlier"}
     </button>
   );
-  // Free's questions are used up: Start says Upgrade, like every locked thing
-  const locked = !!portal && isLocked("questions", portal.planId, portal.access);
+  // Free's questions are used up: Start says Upgrade, like every locked thing, but a set begun can be finished
+  const begun = portal?.begun?.["review:log"];
+  const locked =
+    !!portal && isLocked("questions", portal.planId, portal.access) && !begun?.finishes;
+  const room = portal?.access?.questionsLeft ?? null;
   const openSitting = (s: Session, list = false) =>
     pick(() => {
       setOpenSession(s.id);
@@ -372,6 +375,7 @@ function MistakeLog({
           <MistakeSet
             left={mistakes.left.length}
             fixed={mistakes.fixed}
+            room={begun ? null : room}
             {...set}
             onStart={(from) => {
               if (locked) return askUpgrade("questions");
