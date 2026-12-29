@@ -145,7 +145,7 @@
 }
 
 .chip[data-flown] {
-  opacity: 0.45;
+  opacity: var(--flown, 0.45);
   transform: scale(0.94);
 }
 

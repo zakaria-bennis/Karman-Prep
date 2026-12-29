@@ -1,7 +1,7 @@
 // Rewards: everything here is a stand-in or a first draft, so the page can be designed.
 //   Settled by the founder: they are called coins (he tried "tokens" for a day and came back:
 //   "tokens are just hard to say", 2026-11-16); coins are earned by
-//   leveling up skills, by the score on full-length exams, by time trials, endless mode and the
+//   trying a skill for the first time (25 each, 2026-12-29), leveling up skills, by the score on full-length exams, by time trials, endless mode and the
 //   Daily 10; a streak on the challenge question raises a multiplier in steps of 0.25x up to 5x, and
 //   a missed day returns it to 1x; a mystery box holds only things to wear, never a character; there
 //   are 16 characters, each unlocked by its own challenge and by nothing else, each with a name of

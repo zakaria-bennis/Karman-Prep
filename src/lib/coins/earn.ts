@@ -5,7 +5,11 @@
 // brake is shrinking pay for repeats (a repeat is answering the same question again); no daily cap
 // and no "no pay for guessing" rule. A steady student earns about 3,000 coins a week.
 //
-// STAND-INS: every amount below is mine, not his (he has not set the per-answer amounts, how fast
+// The first try (founder, 2026-12-29: "Yes, 25 a skill"): each skill pays 25 coins the first time it is
+// tried, once for ever, so day one can end with a mystery box. That amount is his. Which skills are still to
+// be tried, and paying each one once, is play/server/first-tries.ts.
+//
+// STAND-INS: every other amount below is mine, not his (he has not set the per-answer amounts, how fast
 // repeat pay shrinks, or how coins scale with time trials and endless). They are aimed at about
 // 3,000 a week for a steady student once the multiplier has grown (a Daily 10, a skill set and the
 // two challenge questions every day come to about 1,000 a week before the multiplier, so about 2,000
@@ -51,6 +55,9 @@ export const COIN_STAND_INS = {
   streakPerDay: 2,
   streakCap: 20,
 } as const;
+
+/** A skill's first try, before the multiplier. */
+export const FIRST_TRY_COINS = 25;
 
 export const MAX_MULTIPLIER = 3;
 
@@ -138,6 +145,10 @@ export function streakLine(days: number): { label: string; coins: number } {
   };
 }
 
+type Line = { label: string; coins: number };
+const isMultiplier = (l: Line) => l.label.startsWith("Multiplier ×");
+const clamped = (n: number) => Math.max(1, Math.min(MAX_MULTIPLIER, n || 1));
+
 /** Lines earned before the multiplier, with it applied: the total and its own line. A run whose
  *  multiplier could not be read keeps its lines at x1 and is paid later at its day's multiplier
  *  (play/server/unpaid-coins.ts). */
@@ -145,11 +156,40 @@ export function withMultiplier(
   lines: readonly { label: string; coins: number }[],
   input: number
 ): Earned {
-  const out = lines.filter((l) => !l.label.startsWith("Multiplier ×"));
+  const out = lines.filter((l) => !isMultiplier(l));
   const before = out.reduce((n, l) => n + l.coins, 0);
-  const multiplier = Math.max(1, Math.min(MAX_MULTIPLIER, input || 1));
+  const multiplier = clamped(input);
   const total = round(before * multiplier);
   if (total > before)
     out.push({ label: `Multiplier ×${multiplier.toFixed(2)}`, coins: total - before });
   return { total, lines: out, multiplier };
+}
+
+const FIRST_TRY = "First try in ";
+/** The first tries' line on the ending. */
+export const firstTryLine = (skills: number): Line => ({
+  label: `${FIRST_TRY}${skills} ${skills === 1 ? "skill" : "skills"}`,
+  coins: skills * FIRST_TRY_COINS,
+});
+export const isFirstTryLine = (l: Line) => l.label.startsWith(FIRST_TRY);
+
+/** What each of `skills` first tries banks with the multiplier in, whole coins that add up to what they
+ *  are worth together. */
+export function firstTryShares(skills: number, multiplier: number): number[] {
+  const upTo = (n: number) => round(n * FIRST_TRY_COINS * clamped(multiplier));
+  return Array.from({ length: skills }, (_, i) => upTo(i + 1) - upTo(i));
+}
+
+/** A run's coins with its first tries put in: `coins` banked for `skills` of them, multiplier included. */
+export function withFirstTries<T extends { total: number; lines: Line[]; multiplier: number }>(
+  earned: T,
+  { skills, coins }: { skills: number; coins: number }
+): T {
+  if (!skills) return earned;
+  const lines = [...earned.lines.filter((l) => !isMultiplier(l)), firstTryLine(skills)];
+  const total = earned.total + coins;
+  const added = total - lines.reduce((n, l) => n + l.coins, 0);
+  if (added > 0)
+    lines.push({ label: `Multiplier ×${clamped(earned.multiplier).toFixed(2)}`, coins: added });
+  return { ...earned, total, lines };
 }

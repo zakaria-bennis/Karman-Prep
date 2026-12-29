@@ -46,10 +46,11 @@ import { challengeDayKey } from "@/lib/daily-challenge/selection";
 const STAGES: Record<string, number> = {
   "skill set: start": 5, // 5
   "skill set: an answer": 6, // 5
-  "skill set: the last answer": 13, // 14
-  "endless: the last answer": 12, // 14
+  "skill set: the last answer": 14, // 14 (13 until the first tries paid: the search for earlier tries waits for the awards)
+  "skill set: the last answer, its skill paid before": 13,
+  "endless: the last answer": 14, // 14 (12 until the first tries paid: that search, and their write where the run itself earned nothing)
   "Daily 10: start": 7, // 9
-  "Daily 10: the last answer": 13, // 17
+  "Daily 10: the last answer": 14, // 17 (13 until the first tries paid: that search)
   "Daily 10 page: start": 6, // 7 (5 until it read the levels the student sees: one read more than fits beside the rest)
   "time trial, a domain: start": 4, // 5
   "time trial, a section: start": 4, // 5
@@ -122,6 +123,10 @@ describe("the trips a step waits for", { timeout: 120_000 }, () => {
     );
     const next = viewOf(await step("skill set: an answer", () => answer(view)));
     await lastAnswer("skill set: the last answer", next, 7);
+    const again = viewOf(
+      await free(() => play.actionStartSkillSet({ skillId: "m-linear-functions" }))
+    );
+    await lastAnswer("skill set: the last answer, its skill paid before", again, 8);
   });
 
   it("endless: the answer that ends it", async () => {

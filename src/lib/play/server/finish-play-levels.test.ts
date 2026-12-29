@@ -23,7 +23,7 @@ vi.mock("./levels72", () => ({
 }));
 vi.mock("./coins", async (actual) => ({
   ...(await actual<typeof import("./coins")>()),
-  coinBalance: vi.fn(async () => 0),
+  walletRead: vi.fn(async () => ({ coins: 0, keys: [] })),
   currentMultiplierRead: vi.fn(async () => 1),
   savedDays: vi.fn(async () => []),
 }));
@@ -51,7 +51,7 @@ describe("a finishing run's levels", () => {
       form: { play: { mode: "daily" }, sections: [] },
     } as never;
     await planPlay(run, [], {} as never);
-    expect(m.loadLevels72).toHaveBeenCalledWith("student", "run-invented");
+    expect(m.loadLevels72).toHaveBeenCalledWith("student", "run-invented", expect.anything());
   });
 });
 

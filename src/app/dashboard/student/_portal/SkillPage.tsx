@@ -54,7 +54,8 @@ export interface OpenSkill {
 }
 
 /** The design page's stand-ins: the last set, the coins, the due date. A signed-in student's own
- *  come from `useSkillFacts`; "Up to 120" coins is what a set can earn. */
+ *  come from `useSkillFacts`; "Up to 120" coins is what a set itself can earn. A skill's first try is left
+ *  out: what it still pays is worked out as a round ends (play/server/first-tries.ts), not on this page. */
 const LAST = [1, 1, 0, 1, 1, 1, 0, 1];
 const LAST_WHEN = "2 days ago";
 const COINS = 120;

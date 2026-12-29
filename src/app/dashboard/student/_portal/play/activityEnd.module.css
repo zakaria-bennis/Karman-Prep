@@ -104,6 +104,18 @@
   margin: 4px 0 0;
 }
 
+/* what of the coins came from skills tried for the first time */
+.triesRow {
+  margin: 0;
+  font-size: 15px;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+/* it says what part of the total it is, so the total stays as easy to read once its coins have flown */
+.kept:has(> .triesRow) {
+  --flown: 1;
+}
+
 .kept {
   display: grid;
   justify-items: center;
@@ -427,7 +439,9 @@
     align-items: center;
   }
 
-  .kept > :only-child {
+  .kept > :only-child,
+  .kept > .triesRow,
+  .kept:not(:has(> .levelRow)) > .coinRow {
     grid-column: 1 / -1;
     justify-self: center;
   }
@@ -462,6 +476,7 @@
 .sub {
   margin: 4px 0 0;
   font-size: 15px;
+  text-align: center;
   color: var(--soft, inherit);
 }
 
