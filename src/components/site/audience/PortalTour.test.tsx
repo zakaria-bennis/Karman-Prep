@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeAll, describe, expect, it } from "vitest";
 import { list, pairs, section } from "@/lib/marketing/site-copy";
+import { MODES } from "@/components/site/ByMode";
 import PortalTour, { POINTS } from "./PortalTour";
 
 beforeAll(() => {
@@ -33,9 +34,10 @@ describe("PortalTour", () => {
     expect(alts).toHaveLength(POINTS.length);
     for (const { shot } of POINTS)
       for (const size of ["desk", "phone"])
-        expect(existsSync(join(process.cwd(), `public/site/tutors/${shot}-${size}.webp`))).toBe(
-          true
-        );
+        for (const mode of MODES)
+          expect(
+            existsSync(join(process.cwd(), `public/site/tutors/${shot}-${size}-${mode}.webp`))
+          ).toBe(true);
   });
 
   it("turns to the next when the clock ends, and round to the first", () => {
@@ -52,7 +54,9 @@ describe("PortalTour", () => {
     expect(chosen()).toBe(rows[2][0]);
     expect(clock(c)).toBeNull();
     expect(
-      [...c.querySelectorAll(".pt-desk .mac-screen img")].map((i) => i.getAttribute("alt"))
+      [...c.querySelectorAll(".pt-desk .mac-screen img[data-when=day]")].map((i) =>
+        i.getAttribute("alt")
+      )
     ).toEqual(alts.map((a, i) => (i === 2 ? a : "")));
   });
 

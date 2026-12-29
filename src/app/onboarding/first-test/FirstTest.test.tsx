@@ -90,6 +90,7 @@ it("does the same for the level check, and asks when the address names no test i
 it("gives each test its own picture, and both files exist", () => {
   const { container } = render(<FirstTest />);
   const files = [...container.querySelectorAll("img")].map((i) => i.getAttribute("src")!);
-  expect(new Set(files).size).toBe(2);
+  // the full test's laptop comes by day and by night
+  expect(new Set(files).size).toBe(3);
   for (const f of files) expect(existsSync(`public${f}`), f).toBe(true);
 });

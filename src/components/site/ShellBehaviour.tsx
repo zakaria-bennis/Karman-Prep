@@ -8,6 +8,7 @@ import { SITE } from "@/lib/marketing/site-copy";
 import { startWay } from "@/lib/gallery/way";
 import { settleColors } from "@/lib/themes/sky-turn";
 import { startAlive } from "./live/alive";
+import { holdPictures, warmPictures } from "./live/by-mode";
 import { line, orb } from "./live/kit";
 import { watchPresses } from "./live/press";
 import { motionPaused, setMotionPaused } from "./live/motion";
@@ -53,11 +54,15 @@ export default function ShellBehaviour() {
     let picked = false;
     const paintTheme = () =>
       themes.forEach((b) => b.setAttribute("aria-checked", String(ks.dataset.mode === "dark")));
+    const setMode = (mode: string) => {
+      ks.dataset.mode = mode;
+      holdPictures(ks);
+      paintTheme();
+    };
     const flip = () => {
       const next = ks.dataset.mode === "dark" ? "light" : "dark";
       picked = true;
-      ks.dataset.mode = next;
-      paintTheme();
+      setMode(next);
       settleColors();
       try {
         localStorage.setItem("karman-site-theme", next);
@@ -65,7 +70,11 @@ export default function ShellBehaviour() {
         /* the choice lasts for this page only */
       }
     };
-    themes.forEach((b) => b.addEventListener("click", flip, { signal }));
+    themes.forEach((b) => {
+      b.addEventListener("click", flip, { signal });
+      for (const near of ["pointerenter", "pointerdown", "focus"])
+        b.addEventListener(near, () => warmPictures(ks), { signal });
+    });
     paintTheme();
     // until the visitor picks one, the theme follows the device, live
     const device = matchMedia("(prefers-color-scheme: light)");
@@ -80,8 +89,7 @@ export default function ShellBehaviour() {
           /* no storage: keep following the device */
         }
         if (chosen === "dark" || chosen === "light") return;
-        ks.dataset.mode = e.matches ? "light" : "dark";
-        paintTheme();
+        setMode(e.matches ? "light" : "dark");
       },
       { signal }
     );
@@ -92,8 +100,7 @@ export default function ShellBehaviour() {
       try {
         const kept = localStorage.getItem("karman-site-theme");
         if ((kept !== "dark" && kept !== "light") || kept === ks.dataset.mode) return;
-        ks.dataset.mode = kept;
-        paintTheme();
+        setMode(kept);
       } catch {
         /* no storage: the page stays as it was left */
       }
