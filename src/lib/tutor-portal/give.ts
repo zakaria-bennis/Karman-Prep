@@ -21,7 +21,7 @@ import { countMistakesOf } from "@/lib/play/server/mistake-homework";
 import { skill72 } from "@/lib/skills/ids72";
 import { createAdminClient } from "@/lib/supabase/server";
 import { finishedSets } from "./finished-sets";
-import type { Given, Left } from "./give-words";
+import type { Given, Got, Left } from "./give-words";
 import { finishedAt } from "./homework-done";
 
 /** Untyped: the generated types predate tutor_homework. */
@@ -133,6 +133,10 @@ async function alreadyOpen(
   );
 }
 
+/** A piece's name in what was given (give-words.ts Got). */
+const keyOf = (r: Piece): string =>
+  r.exam_form !== null ? "exam" : r.kind === MISTAKE_HOMEWORK ? "mistakes" : r.target_id!;
+
 /** Whoever has none of the mistakes this set would ask. Null when they could not be counted. */
 async function mistakesLeft(to: readonly GiveTo[], target: string): Promise<Left[] | null> {
   try {
@@ -194,7 +198,7 @@ export async function giveHomework({
   ]);
   if (!noExams || !noMistakes) return null;
   const left = [...noExams, ...noMistakes];
-  if (whole && left.length) return { given: 0, left };
+  if (whole && left.length) return { given: 0, got: {}, left };
   const noExam = new Set(noExams.map((l) => l.clerkId));
   const noMistake = new Set(noMistakes.map((l) => l.clerkId));
   const skills: Piece[] = [...new Set(work.skillIds)].map((id) => ({
@@ -239,12 +243,19 @@ export async function giveHomework({
   const rows = wanted
     .filter((r) => !open.has(same(r)))
     .map((r) => ({ ...r, assigned_by_user_id: by, note: null, status: "assigned" }));
-  // whoever gets nothing new because they have it all: told apart
+  const clerkOf = new Map(to.map((p) => [p.id, p.clerkId]));
+  const got: Got = {};
+  for (const r of rows) (got[keyOf(r)] ??= []).push(clerkOf.get(r.student_user_id)!);
+  // whoever has some of it already is told apart: all of what was meant for them, or the piece
   const gets = new Set(rows.map((r) => r.student_user_id));
   const told = new Set(left.map((l) => l.clerkId));
-  for (const p of to)
+  for (const p of to) {
+    const held = wanted.filter((r) => r.student_user_id === p.id && open.has(same(r)));
+    if (!held.length) continue;
     if (!gets.has(p.id) && !told.has(p.clerkId)) left.push({ clerkId: p.clerkId, why: "has" });
-  if (!rows.length) return { given: 0, left };
+    else for (const r of held) left.push({ clerkId: p.clerkId, why: "has", piece: keyOf(r) });
+  }
+  if (!rows.length) return { given: 0, got, left };
   const { error } = await db()
     .from("tutor_homework")
     .upsert(rows, { onConflict: "id", ignoreDuplicates: true });
@@ -258,5 +269,5 @@ export async function giveHomework({
     ))
   )
     return null;
-  return { given: gets.size, left };
+  return { given: gets.size, got, left };
 }

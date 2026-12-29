@@ -61,6 +61,20 @@ const student = (over: Partial<AssignStudent>): AssignStudent => ({
   open: [{ id: "h1", title: "Transitions", dueOn: "2026-12-22" }],
   ...over,
 });
+const both = ["c-amara", "c-leo"];
+/** An answer that both got whatever was sent. */
+const allGiven = async (work: { skillIds: string[]; examForm?: number; mistakes?: string }) => ({
+  ok: true,
+  value: {
+    given: 2,
+    got: Object.fromEntries(
+      [work.examForm && "exam", work.mistakes && "mistakes", ...work.skillIds]
+        .filter((x) => !!x)
+        .map((x) => [x, both])
+    ),
+    left: [],
+  },
+});
 const forms = Array.from({ length: 20 }, (_, i) => E(i + 1));
 const view = (): AssignView => ({
   forms,
@@ -102,7 +116,7 @@ beforeEach(() => {
     removeEventListener: () => {},
   })) as never;
   calls.view.mockResolvedValue({ ok: true, value: view() });
-  calls.klass.mockResolvedValue({ ok: true, value: { given: 2, left: [] } });
+  calls.klass.mockImplementation(allGiven);
   calls.one.mockResolvedValue({ ok: true, value: 2 });
 });
 
@@ -241,12 +255,12 @@ describe("a tutor's own students, several at once", () => {
     ],
     ...over,
   });
-  const showOwn = () =>
+  const showOwn = (start: string | undefined = "u-amara") =>
     render(
       <Assign
         title="Homework"
         source={{ clerkIds: ["c-amara", "c-leo", "c-priya"] }}
-        start="u-amara"
+        start={start}
       />
     );
   const box = (name: string) => screen.findByRole("checkbox", { name });
@@ -254,7 +268,7 @@ describe("a tutor's own students, several at once", () => {
 
   beforeEach(() => {
     calls.view.mockResolvedValue({ ok: true, value: own() });
-    calls.many.mockResolvedValue({ ok: true, value: { given: 2, left: [] } });
+    calls.many.mockImplementation(allGiven);
   });
 
   it("keeps one student as before, and leaves the weak spots out for several", async () => {
@@ -267,6 +281,58 @@ describe("a tutor's own students, several at once", () => {
     expect(screen.getByText("Amara and Leo")).toBeTruthy();
     expect(screen.queryByText(/Weak spots/)).toBeNull();
     expect(screen.queryByRole("button", { name: new RegExp(`^${A.name}`) })).toBeNull();
+  });
+
+  it("opens Homework with nobody ticked, so nothing goes to someone who was not picked", async () => {
+    render(<Assign title="Homework" source={{ clerkIds: ["c-amara", "c-leo", "c-priya"] }} />);
+    expect(await box("Amara Okafor")).not.toBeChecked();
+    expect(screen.getAllByRole("checkbox", { checked: false })).toHaveLength(4);
+    expect(screen.getByText("Pick a student")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^(Assign|Homework for)/ })).toBeNull();
+  });
+
+  it("opened from a student's page, ticks that student and puts them first", async () => {
+    showOwn("u-priya");
+    expect(await box("Priya Nair")).toBeChecked();
+    expect(screen.getAllByRole("checkbox")[1]).toHaveAccessibleName("Priya Nair");
+  });
+
+  it("ticks nobody else when the student it was opened for has left the list", async () => {
+    showOwn("u-gone");
+    expect(await box("Amara Okafor")).not.toBeChecked();
+    expect(screen.getByText("Pick a student")).toBeTruthy();
+  });
+
+  it("says who gets each piece, on the button and once it is sent", async () => {
+    const has = (all: number) => ({ all, skills: {} });
+    calls.counts.mockResolvedValue({
+      ok: true,
+      value: { "c-amara": has(3), "c-leo": has(34), "c-priya": has(0) },
+    });
+    calls.many.mockResolvedValue({
+      ok: true,
+      value: {
+        given: 3,
+        got: { exam: [...both, "c-priya"], mistakes: both },
+        left: [{ clerkId: "c-priya", why: "none" }],
+      },
+    });
+    showOwn();
+    fireEvent.click(await screen.findByRole("checkbox", { name: /All students/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Mistake set/ }));
+    expect(
+      await screen.findByRole("button", { name: "Assign a mistake set to 2 students" })
+    ).toBeTruthy();
+    tickExam();
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Assign Exam 4 to 3 students and a mistake set to 2 students",
+      })
+    );
+    const said = await screen.findByRole("status");
+    expect(said).toHaveTextContent("Exam 4 for 3 students");
+    expect(said).toHaveTextContent("A mistake set for 2 students");
+    expect(said).toHaveTextContent("Priya Nair has no mistakes to fix");
   });
 
   it("ticks every student with one press, and takes them all off with another", async () => {
@@ -306,6 +372,7 @@ describe("a tutor's own students, several at once", () => {
       ok: true,
       value: {
         given: 1,
+        got: { exam: ["c-amara"] },
         left: [
           { clerkId: "c-leo", why: "roster" },
           { clerkId: "c-priya", why: "taken" },
@@ -317,7 +384,7 @@ describe("a tutor's own students, several at once", () => {
     tickExam();
     fireEvent.click(screen.getByRole("button", { name: "Assign Exam 4 to 3 students" }));
     const said = await screen.findByRole("status");
-    expect(said).toHaveTextContent("Exam 4 for 1 student");
+    expect(said).toHaveTextContent("Exam 4 for Amara");
     expect(said).toHaveTextContent("Leo Martinez is no longer on your list");
     expect(said).toHaveTextContent("Priya Nair has already taken Exam 4");
   });
@@ -325,7 +392,11 @@ describe("a tutor's own students, several at once", () => {
   it("does not say it was assigned when nobody got it", async () => {
     calls.many.mockResolvedValue({
       ok: true,
-      value: { given: 0, left: ["c-amara", "c-leo"].map((clerkId) => ({ clerkId, why: "has" })) },
+      value: {
+        given: 0,
+        got: {},
+        left: ["c-amara", "c-leo"].map((clerkId) => ({ clerkId, why: "has" })),
+      },
     });
     showOwn();
     fireEvent.click(await box("Leo Martinez"));
@@ -387,7 +458,7 @@ describe("a mistake set as homework", () => {
     const list = await screen.findByRole("list", { name: "Mistakes to fix" });
     expect(list).toHaveTextContent("Amara OkaforNone");
     expect(list).toHaveTextContent("Leo Martinez34");
-    fireEvent.click(screen.getByRole("button", { name: "Assign a mistake set to the class" }));
+    fireEvent.click(screen.getByRole("button", { name: "Assign a mistake set to Leo" }));
     expect(await screen.findByRole("status")).toHaveTextContent("A mistake set for the class");
     expect(calls.klass).toHaveBeenCalledWith(expect.objectContaining({ mistakes: "mixed" }));
     expect(calls.counts).toHaveBeenCalledTimes(1);

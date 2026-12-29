@@ -111,16 +111,49 @@ describe("giving a mistake set", () => {
   it("gives several the set, one mistake or many, and tells the one with none apart", async () => {
     const ids = ["c-leo", "c-amara", "c-priya"];
     const left = { given: 2, left: [{ clerkId: "c-priya", why: "none" }] };
-    expect(await actionAssignMany({ studentClerkIds: ids, mistakes: "mixed", ...work })).toEqual({
+    expect(
+      await actionAssignMany({ studentClerkIds: ids, mistakes: "mixed", ...work })
+    ).toMatchObject({
       ok: true,
       value: left,
     });
     m.tables.tutor_homework = [];
-    expect(await actionAssignClass({ cohortId: COHORT, mistakes: "mixed", ...work })).toEqual({
-      ok: true,
-      value: left,
-    });
+    expect(await actionAssignClass({ cohortId: COHORT, mistakes: "mixed", ...work })).toMatchObject(
+      {
+        ok: true,
+        value: left,
+      }
+    );
     expect(homework().map((h) => h.student_user_id)).toEqual(["u-leo", "u-amara"]);
+  });
+
+  it("says who got each piece when a student with no mistakes still gets the exam", async () => {
+    const got = await actionAssignClass({
+      cohortId: COHORT,
+      skillIds: [SKILL.id],
+      mistakes: "mixed",
+      dueOn: DUE,
+    });
+    expect(got).toMatchObject({
+      value: {
+        given: 3,
+        got: { mistakes: ["c-leo", "c-amara"], [SKILL.id]: ["c-leo", "c-amara", "c-priya"] },
+        left: [{ clerkId: "c-priya", why: "none" }],
+      },
+    });
+    // sent again with one more skill, only the new one is given and the rest is told apart
+    const again = await actionAssignMany({
+      studentClerkIds: ["c-leo"],
+      skillIds: [SKILL.id, OTHER.id],
+      dueOn: DUE,
+    });
+    expect(again).toMatchObject({
+      value: {
+        given: 1,
+        got: { [OTHER.id]: ["c-leo"] },
+        left: [{ clerkId: "c-leo", why: "has", piece: SKILL.id }],
+      },
+    });
   });
 
   it("gives two different sets at once, and never the same one twice for a day", async () => {

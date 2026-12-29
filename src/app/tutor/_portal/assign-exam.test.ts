@@ -146,13 +146,13 @@ describe("an exam for the whole class", () => {
     actionAssignClass({ cohortId: COHORT, skillIds: [], examForm: E(shown), dueOn: DUE });
 
   it("gives every student the same exam", async () => {
-    expect(await ask(4)).toEqual({ ok: true, value: { given: 2, left: [] } });
+    expect(await ask(4)).toMatchObject({ ok: true, value: { given: 2, left: [] } });
     expect(open("u-leo").map((h) => h.exam_form)).toEqual([E(4)]);
     expect(open("u-amara").map((h) => h.exam_form)).toEqual([E(4)]);
   });
 
   it("leaves out a student who already took it", async () => {
-    expect(await ask(3)).toEqual({
+    expect(await ask(3)).toMatchObject({
       ok: true,
       value: { given: 1, left: [{ clerkId: "c-leo", why: "taken" }] },
     });

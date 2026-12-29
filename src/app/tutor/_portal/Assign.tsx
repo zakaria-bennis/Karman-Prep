@@ -9,11 +9,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { SKILLS72 } from "@/lib/skills/ids72";
 import { examName } from "@/lib/exams/placement";
-import type { AssignSkill, AssignView } from "@/lib/tutor-portal/assign-view";
+import type { AssignSkill, AssignStudent, AssignView } from "@/lib/tutor-portal/assign-view";
 import { names } from "@/lib/tutor-portal/findings";
-import { leftLines, type Given } from "@/lib/tutor-portal/give-words";
+import { leftLines, shares, type Given, type Got } from "@/lib/tutor-portal/give-words";
 import { Empty, Head, Seg } from "./Bits";
 import { ExamPicker, Initials, LevelPill, Stamped, Tick } from "./AssignParts";
+import { countFor } from "@/lib/play/mistake-homework";
 import {
   AssignMistakes,
   mistakesToSend,
@@ -63,8 +64,9 @@ export default function Assign({
   /** Absent when it is a page of its own (Homework). */
   back?: { label: string; go: () => void };
   source: { cohortId: string } | { clerkIds: string[] };
-  /** Who is chosen on arrival: a student's users.id, or "all" for the whole class. */
-  start: string;
+  /** Who is chosen on arrival: a student's users.id, or "all" for the whole class. Nobody when it is left out,
+   *  so work never goes to someone the tutor did not pick (Homework). */
+  start?: string;
   /** Skills in hand on arrival (from "Next lesson"). */
   picked?: string[];
   onChanged?: () => void;
@@ -82,10 +84,10 @@ export default function Assign({
   const key = cohortId ?? ("clerkIds" in source ? source.clerkIds.join(",") : "");
   const [view, setView] = useState<AssignView | null>(null);
   const [error, setError] = useState<string | null>(null);
-  // "all" is a whole class; otherwise the students ticked, one of them to begin with
-  const [who, setWho] = useState<string[]>([start]);
-  // on a phone the list and the detail are two steps; Homework, a page of its own, begins at its students
-  const [detail, setDetail] = useState(start !== ALL && !!back);
+  // "all" is a whole class; otherwise the students ticked
+  const [who, setWho] = useState<string[]>(start ? [start] : []);
+  // on a phone the list and the detail are two steps
+  const [detail, setDetail] = useState(!!start && start !== ALL);
   const [skills, setSkills] = useState<string[]>(picked.slice(0, MAX));
   const [examOn, setExamOn] = useState(false);
   const [exam, setExam] = useState<number | null>(null);
@@ -111,11 +113,15 @@ export default function Assign({
     void load();
   }, [load]);
 
-  const students = view?.students ?? [];
+  // the student it was opened for leads the list, so their tick is in view
+  const students = [...(view?.students ?? [])].sort(
+    (x, y) => Number(y.id === start) - Number(x.id === start)
+  );
   const whole = !!view?.group && who.includes(ALL);
-  // whoever is still on the list, and the first of it when the one asked for is not
+  // whoever is still on the list; an only student is the one meant
   const listed = students.filter((x) => who.includes(x.id));
-  const chosen = whole ? [] : listed.length || !who.length ? listed : students.slice(0, 1);
+  const only = !listed.length && !!who.length && students.length === 1;
+  const chosen = whole ? [] : only ? students : listed;
   const student = chosen.length === 1 ? chosen[0] : null;
   const many = chosen.length > 1;
 
@@ -267,17 +273,46 @@ export default function Assign({
   };
 
   const withExam = examOn && examForm !== null;
-  const what = [
-    withExam ? examName(examForm, true) : null,
-    mistakeTarget ? "a mistake set" : null,
-    skills.length ? count(skills.length, "skill") : null,
-  ].filter((x) => x !== null);
-  const all = names(what);
+  const work = {
+    skillIds: skills,
+    examForm: withExam ? examForm : undefined,
+    mistakes: mistakeTarget,
+  };
+  const nothing = !withExam && !mistakeTarget && !skills.length;
+  const ids = (list: readonly AssignStudent[]) => list.map((x) => x.clerkId);
+  /** Everyone who can take a piece; the server answers for the rest, or for everyone when nobody can. */
+  const able = (can: (x: AssignStudent) => boolean) => {
+    const some = people.filter(can);
+    return ids(some.length ? some : people);
+  };
+  const toGet: Got = {
+    ...Object.fromEntries(skills.map((id) => [id, ids(people)])),
+    ...(withExam && {
+      exam: able((x) => !x.taken.includes(examForm) && (whole || !x.locked.includes(examForm))),
+    }),
+    ...(mistakeTarget && {
+      mistakes: able((x) => {
+        const n = missed.counts?.[x.clerkId];
+        return !!n && countFor(n, mistakeTarget) > 0;
+      }),
+    }),
+  };
   const whom = whole
     ? "the class"
     : many
       ? count(chosen.length, "student")
       : (student?.first ?? "");
+  /** These students in a few words: the class when it is all of it, one by name. */
+  const whomOf = (to: readonly string[]) =>
+    whole && to.length >= students.length
+      ? "the class"
+      : to.length === 1
+        ? (students.find((x) => x.clerkId === to[0])?.first ?? "1 student")
+        : count(to.length, "student");
+  const label = `Assign ${names(
+    shares(work, toGet).map((x) => `${x.what} to ${whomOf(x.to)}`),
+    5
+  )}`;
 
   /** Ticks more students, or takes some off. The work chosen so far stays. */
   const pick = (ids: string[]) => {
@@ -291,32 +326,26 @@ export default function Assign({
     setBusy(true);
     setProblem(null);
     send.current ??= newSend();
-    const work = {
-      skillIds: skills,
-      examForm: withExam ? examForm : undefined,
-      mistakes: mistakeTarget,
-      dueOn,
-      send: send.current,
-    };
+    const asked = { ...work, dueOn, send: send.current };
     const res: { ok: true; value: number | Given } | { ok: false; error: string } = await (
       demo
         ? // the tour's practice students: nothing is sent
-          Promise.resolve({ ok: true as const, value: what.length })
+          Promise.resolve({ ok: true as const, value: 1 })
         : whole && cohortId
-          ? actionAssignClass({ cohortId, ...work })
+          ? actionAssignClass({ cohortId, ...asked })
           : many
-            ? actionAssignMany({ studentClerkIds: chosen.map((x) => x.clerkId), ...work })
-            : actionAssign({ studentClerkId: student?.clerkId ?? "", ...work })
+            ? actionAssignMany({ studentClerkIds: ids(chosen), ...asked })
+            : actionAssign({ studentClerkId: student?.clerkId ?? "", ...asked })
     ).catch(() => ({ ok: false as const, error: "That didn't send. Check the connection." }));
     setBusy(false);
     if (!res.ok) return setProblem(res.error);
-    // one student's answer is how many pieces they got: none when they have it already
-    const { given, left }: Given =
+    // one student's answer is a number: none when they have it already
+    const { given, got, left }: Given =
       typeof res.value !== "number"
         ? res.value
         : res.value || !student
-          ? { given: 1, left: [] }
-          : { given: 0, left: [{ clerkId: student.clerkId, why: "has" }] };
+          ? { given: 1, got: toGet, left: [] }
+          : { given: 0, got: {}, left: [{ clerkId: student.clerkId, why: "has" }] };
     // by name; whoever is not on the page has no name to say
     const out = leftLines(
       left,
@@ -330,10 +359,11 @@ export default function Assign({
       return setProblem(`${out.join(". ")}.`);
     }
     demo?.onStep("sent");
-    const got = many ? count(given, "student") : whom;
     setSent({
       lines: [
-        `${all[0].toUpperCase()}${all.slice(1)} for ${got}`,
+        ...shares(work, got).map(
+          ({ what, to }) => `${what[0].toUpperCase()}${what.slice(1)} for ${whomOf(to)}`
+        ),
         `Due ${dayIn(`${dueOn}T12:00:00`)}`,
         ...out,
       ],
@@ -580,10 +610,10 @@ export default function Assign({
               <button
                 type="button"
                 className={`${kit.go} ${a.send}`}
-                disabled={busy || what.length === 0 || (mistakes.on && !mistakeTarget)}
+                disabled={busy || nothing || (mistakes.on && !mistakeTarget)}
                 onClick={submit}
               >
-                {what.length === 0 ? "Assign" : busy ? "Assigning" : `Assign ${all} to ${whom}`}
+                {nothing ? "Assign" : busy ? "Assigning" : label}
               </button>
             </>
           )}

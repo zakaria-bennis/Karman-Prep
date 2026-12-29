@@ -98,8 +98,8 @@ export async function actionAssignView(
 // ---------------------------------------------------------------------------------------------
 // Homework: skills from the skills, an exam, a mistake set, or some of each, for one student, several or a class
 
-/** Up to three skills, an exam (its stored form), a mistake set (its skill, or a mix): at least one of them. `send` names one press of
- *  Assign, so the same press arriving twice is given once (src/lib/tutor-portal/give.ts). */
+/** Up to three skills, an exam (its stored form), a mistake set (its skill, or a mix): at least one of them.
+ *  `send` names one press of Assign, so the same press arriving twice is given once (src/lib/tutor-portal/give.ts). */
 const workSchema = z
   .object({
     skillIds: z.array(z.string().min(1).max(80)).max(3),
@@ -158,10 +158,9 @@ export async function actionAssign(input: z.infer<typeof assignSchema>): Promise
   });
   if (!done) return { ok: false, error: NOT_SAVED };
   const first = (student.first_name as string | null) || "This student";
-  const [left] = done.left;
-  if (left && left.why !== "has")
-    return { ok: false, error: `${leftWords(left.why, [first], work)}.` };
-  if (left) return { ok: true, value: 0 };
+  const left = done.left.find((l) => l.why !== "has");
+  if (left) return { ok: false, error: `${leftWords(left.why, [first], work)}.` };
+  if (!done.given) return { ok: true, value: 0 };
   const pieces = [work.examForm, work.mistakes].filter((x) => x !== undefined).length;
   return { ok: true, value: work.skillIds.length + pieces };
 }
@@ -195,10 +194,10 @@ export async function actionAssignMany(input: z.infer<typeof manySchema>): Promi
   const gone = asked
     .filter((clerkId) => !found.has(clerkId))
     .map((clerkId) => ({ clerkId, why: "roster" as const }));
-  if (!to.length) return { ok: true, value: { given: 0, left: gone } };
+  if (!to.length) return { ok: true, value: { given: 0, got: {}, left: gone } };
   const done = await giveHomework({ by: caller.userId, to, work, send });
   return done
-    ? { ok: true, value: { given: done.given, left: [...gone, ...done.left] } }
+    ? { ok: true, value: { ...done, left: [...gone, ...done.left] } }
     : { ok: false, error: NOT_SAVED };
 }
 

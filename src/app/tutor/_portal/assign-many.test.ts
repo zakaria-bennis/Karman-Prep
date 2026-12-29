@@ -93,14 +93,17 @@ beforeEach(() => {
 
 describe("homework for several students", () => {
   it("gives each of them a row of their own", async () => {
-    expect(await ask({ examForm: E(4) })).toEqual({ ok: true, value: { given: 3, left: [] } });
+    expect(await ask({ examForm: E(4) })).toMatchObject({
+      ok: true,
+      value: { given: 3, left: [] },
+    });
     for (const id of ["u-leo", "u-amara", "u-priya"])
       expect(of(id).map((h) => h.kind)).toEqual(["full_length_test", "skill_practice"]);
   });
 
   it("gives it to the others when one left the tutor's list since the page opened", async () => {
     vi.mocked(assignable).mockResolvedValue(["c-leo", "c-priya"]);
-    expect(await ask()).toEqual({
+    expect(await ask()).toMatchObject({
       ok: true,
       value: { given: 2, left: [{ clerkId: "c-amara", why: "roster" }] },
     });
@@ -125,7 +128,7 @@ describe("homework for several students", () => {
 
   it("does not repeat open work for the same day, and can set it again once it is finished", async () => {
     await ask({ studentClerkIds: ["c-leo"] });
-    expect(await ask({ studentClerkIds: ["c-leo", "c-amara"] })).toEqual({
+    expect(await ask({ studentClerkIds: ["c-leo", "c-amara"] })).toMatchObject({
       ok: true,
       value: { given: 1, left: [{ clerkId: "c-leo", why: "has" }] },
     });
@@ -141,7 +144,7 @@ describe("homework for several students", () => {
   });
 
   it("keeps the skill for a student who already took the exam, and says who", async () => {
-    expect(await ask({ examForm: E(3) })).toEqual({
+    expect(await ask({ examForm: E(3) })).toMatchObject({
       ok: true,
       value: { given: 3, left: [{ clerkId: "c-leo", why: "taken" }] },
     });
@@ -155,7 +158,7 @@ describe("homework for several students", () => {
         ReturnType<typeof getPlan>
       >;
     });
-    expect(await ask({ skillIds: [], examForm: E(6) })).toEqual({
+    expect(await ask({ skillIds: [], examForm: E(6) })).toMatchObject({
       ok: true,
       value: { given: 2, left: [{ clerkId: "c-priya", why: "plan" }] },
     });
@@ -192,7 +195,7 @@ describe("one student and a class", () => {
     expect(await actionAssignClass({ cohortId: ONE, ...work })).toMatchObject({
       value: { given: 2, left: [] },
     });
-    expect(await actionAssignClass({ cohortId: TWO, ...work })).toEqual({
+    expect(await actionAssignClass({ cohortId: TWO, ...work })).toMatchObject({
       ok: true,
       value: { given: 1, left: [{ clerkId: "c-leo", why: "has" }] },
     });
