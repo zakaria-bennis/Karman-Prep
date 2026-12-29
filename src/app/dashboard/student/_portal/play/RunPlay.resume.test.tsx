@@ -285,6 +285,73 @@ describe("a time trial's bars", () => {
   });
 });
 
+describe("the time saved with a time trial's answers, after a reload", () => {
+  const NOW = Date.parse("2026-12-08T18:00:00.000Z");
+  const pass = (seconds: number) =>
+    act(async () => void (await vi.advanceTimersByTimeAsync(seconds * 1000)));
+  const draw = () =>
+    render(<RunPlay view={trial(new Date(NOW).toISOString())} seed="s" {...handlers()} />);
+  /** The page goes, is closed for `seconds`, and opens again. */
+  const reload = async (seconds = 0, told = true) => {
+    if (told) window.dispatchEvent(new Event("pagehide"));
+    cleanup();
+    await pass(seconds);
+    draw();
+  };
+  const go = (i: number) => act(async () => shell.props.onNavigate(i));
+  const sent = () => runs.submit.mock.calls[0][0].times;
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW);
+    runs.submit.mockResolvedValue({ ok: true, value: { completedAt: "x" } });
+  });
+  afterEach(() => void vi.useRealTimers());
+
+  it("a question already left keeps its time, and the closed page is on none", async () => {
+    draw();
+    await pass(70);
+    await go(1);
+    await pass(20);
+    await reload(30);
+    await pass(5);
+    await act(async () => shell.props.onFinish());
+    expect(sent()).toEqual({ q1: 70, q2: 25 });
+    // handed in: nothing of the round is kept
+    expect(Object.keys(sessionStorage).filter((k) => /spent|open/.test(k))).toEqual([]);
+  });
+
+  it("holds through two reloads, one of them with no word from the page", async () => {
+    draw();
+    await pass(40);
+    await go(1);
+    await pass(10);
+    await reload();
+    await pass(10);
+    await go(0);
+    // the browser killed the tab: only what was open since the last press is gone
+    await pass(8);
+    await reload(0, false);
+    await pass(6);
+    await act(async () => shell.props.onFinish());
+    expect(sent()).toEqual({ q1: 46, q2: 20 });
+  });
+
+  it("is handed in when the clock runs out after a reload", async () => {
+    // the quiz screen, stood in for here, keeps the answer picked
+    const picked = { q1: { answer: "B" }, q2: { answer: null } };
+    sessionStorage.setItem(`karman-quiz-ws:${runId}:m1`, JSON.stringify(picked));
+    draw();
+    await pass(200);
+    await go(1);
+    await pass(100);
+    await reload();
+    await pass(300);
+    await act(async () => shell.props.onFinish("time"));
+    expect(sent()).toEqual({ q1: 200, q2: 400 });
+    expect(runs.submit.mock.calls[0][0].seconds).toBe(600);
+  });
+});
+
 describe("a time trial's answers (reliability A10)", () => {
   it("each is saved on the server as it is given, and nothing waits for it", async () => {
     render(<RunPlay view={trial(new Date().toISOString())} seed="s" {...handlers()} />);

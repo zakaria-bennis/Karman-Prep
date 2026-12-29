@@ -63,9 +63,36 @@ export function openTimes(
   };
 }
 
+const spentKey = (attemptKey: string) => `karman-quiz-spent:${attemptKey}`;
+
+/** The stopwatch time saved with each answer (milliseconds the page showed the question), as this tab
+ *  kept it: a reload starts the page's stopwatch again, and without this every question already left was
+ *  saved with 0 seconds. It is not the open time above: nothing is counted while the page was closed. */
+export function keptSpent(attemptKey: string): Record<string, number> {
+  try {
+    const kept: unknown = JSON.parse(sessionStorage.getItem(spentKey(attemptKey)) ?? "null");
+    if (!kept || typeof kept !== "object") return {};
+    return Object.fromEntries(
+      Object.entries(kept).filter(([, ms]) => typeof ms === "number" && ms >= 0)
+    );
+  } catch {
+    return {};
+  }
+}
+
+export function keepSpent(attemptKey: string, ms: Record<string, number>) {
+  try {
+    sessionStorage.setItem(spentKey(attemptKey), JSON.stringify(ms));
+  } catch {
+    /* Without storage it is kept until a reload. */
+  }
+}
+
+/** Both kinds of time, once the round is in. */
 export function forgetOpenTimes(attemptKey: string) {
   try {
     sessionStorage.removeItem(key(attemptKey));
+    sessionStorage.removeItem(spentKey(attemptKey));
   } catch {
     /* Nothing stored. */
   }

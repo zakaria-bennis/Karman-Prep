@@ -11,7 +11,7 @@ import { isClose } from "@/lib/quiz-session";
 import { handIn, within, type HandedIn } from "@/lib/quiz/hand-in";
 import { keepAnswers, type KeptAnswers } from "@/lib/quiz/kept-answers";
 import { clockOffset as offsetOf, useClockWatch } from "@/lib/quiz/server-clock";
-import { openTimes, type OpenTimes } from "@/lib/quiz/open-times";
+import { keepSpent, keptSpent, openTimes, type OpenTimes } from "@/lib/quiz/open-times";
 import { isFinishing } from "@/lib/quiz/until-finished";
 import {
   clearWorkspaces,
@@ -328,8 +328,10 @@ function TimedPlay({
     return offset;
   }, [view.id, answers]);
   const clockMoved = useClockWatch(clock, reread);
-  // each question's own time: the clock runs for whichever question is on screen
-  const spent = useRef<Record<string, number>>({});
+  // each question's own time: the clock runs for whichever question is on screen. Kept in the tab as a
+  // question is left and as the page goes, so a reload goes on from it
+  const spent = useRef<Record<string, number> | null>(null);
+  spent.current ??= keptSpent(attemptKey);
   const shownAt = useRef(performance.now());
   // the same by the round's clock, for the bars on the ending (open-times.ts)
   const open = useRef<OpenTimes | null>(null);
@@ -360,9 +362,25 @@ function TimedPlay({
   const leave = () => {
     const id = section.questions[index]?.id;
     const now = performance.now();
-    if (id) spent.current[id] = (spent.current[id] ?? 0) + (now - shownAt.current);
+    const times = (spent.current ??= {});
+    if (id) times[id] = (times[id] ?? 0) + (now - shownAt.current);
     shownAt.current = now;
+    keepSpent(attemptKey, times);
   };
+  const going = useRef(leave);
+  useEffect(() => {
+    going.current = leave;
+  });
+  useEffect(() => {
+    const goes = () => going.current();
+    const hides = () => void (document.hidden && goes());
+    window.addEventListener("pagehide", goes);
+    document.addEventListener("visibilitychange", hides);
+    return () => {
+      window.removeEventListener("pagehide", goes);
+      document.removeEventListener("visibilitychange", hides);
+    };
+  }, []);
   const ids = useMemo(() => section.questions.map((q) => q.id).join(","), [section.questions]);
   const student = useStudentState(ids);
   const generated = useGenerated(ids);
@@ -378,7 +396,7 @@ function TimedPlay({
       given: answers.given(),
       seconds: secondsAt(clock.offset),
       times: Object.fromEntries(
-        Object.entries(spent.current).map(([id, ms]) => [
+        Object.entries(spent.current ?? {}).map(([id, ms]) => [
           id,
           Math.min(86400, Math.round(ms / 1000)),
         ])
