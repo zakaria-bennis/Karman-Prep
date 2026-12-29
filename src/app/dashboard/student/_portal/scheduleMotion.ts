@@ -89,8 +89,12 @@ export function confetti(host: HTMLElement, pieces = 44) {
     }px;border-radius:${Math.random() < 0.3 ? "50%" : "2px"};background:${
       PARTY[i % PARTY.length]
     };pointer-events:none;z-index:3`;
-    host.appendChild(bit);
     made.push(bit);
+  }
+  // all of them on the page before the first is set moving: GSAP measures a piece as it takes it, and one more piece
+  // added after each measure had the browser lay the whole page out again, 70 times (0.7 seconds of a frozen page)
+  host.append(...made);
+  for (const bit of made) {
     const angle = -Math.PI / 2 + (Math.random() - 0.5) * 2.4;
     const far = 80 + Math.random() * Math.max(120, box.width * 0.42);
     gsap
