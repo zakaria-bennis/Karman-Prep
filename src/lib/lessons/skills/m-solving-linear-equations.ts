@@ -54,6 +54,18 @@ const lesson: Lesson = {
         why: "Multiply every term by 6, including the 5: $2x + (x + 3) = 30$. Then $3x + 3 = 30$, so $3x = 27$ and $x = 9$. Check: $3 + 2 = 5$. $x = \\frac{2}{3}$ is the **Skipped term** trap: it leaves the 5 alone.",
       },
     },
+    {
+      text: "If $6(x + 2) = 4(x + 2) + 18$, what is the value of $x + 2$?",
+      choices: ["$7$", "$9$", "$18$", "$1.8$"],
+      right: 1,
+      why: "Treat $x + 2$ as one thing. Take $4(x + 2)$ from both sides: $2(x + 2) = 18$, so $x + 2 = 9$. 7 is $x$, but the question asks for $x + 2$. 18 forgets to divide by 2. 1.8 adds $4(x + 2)$ instead of taking it away.",
+      twin: {
+        text: "If $8(x - 3) = 3(x - 3) + 35$, what is the value of $x - 3$?",
+        choices: ["$10$", "$35$", "$7$", "$\\frac{35}{11}$"],
+        right: 2,
+        why: "Treat $x - 3$ as one thing. Take $3(x - 3)$ from both sides: $5(x - 3) = 35$, so $x - 3 = 7$. 10 is $x$, but the question asks for $x - 3$. 35 forgets to divide by 5. $\\frac{35}{11}$ adds $3(x - 3)$ instead of taking it away.",
+      },
+    },
   ],
   traps: [
     {

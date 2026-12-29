@@ -20,7 +20,7 @@ const lesson: Lesson = {
     steps: [
       "Stand at the angle the question names.",
       "Label the sides: opposite, adjacent, hypotenuse.",
-      "Pick the ratio that uses the side you know and the side you want.",
+      "Pick the ratio that uses the side you know and the side you want. If you need the third side, find the third side first with $a^2 + b^2 = c^2$.",
       "Two angles that add to 90°? Their sine and cosine swap.",
     ],
   },
@@ -123,7 +123,7 @@ const lesson: Lesson = {
       text: "In right triangle $RST$, the right angle is at $T$. If $\\sin R = \\frac{12}{13}$ and $RT = 10$, what is the length of $ST$?",
       choices: ["$\\frac{25}{6}$", "$\\frac{120}{13}$", "$24$", "$26$"],
       right: 2,
-      why: "$\\sin R = \\frac{ST}{RS} = \\frac{12}{13}$, so the sides are $12k$, $5k$ and $13k$. $RT$ touches $R$, so it is adjacent: $5k = 10$, $k = 2$, and $ST = 12k = 24$. $\\frac{120}{13}$ treats $RT$ as the hypotenuse. $\\frac{25}{6}$ is the **Wrong corner** trap: it treats $RT$ as the side opposite $R$. 26 is the hypotenuse, $RS$.",
+      why: "$\\sin R = \\frac{ST}{RS} = \\frac{12}{13}$, so $ST = 12k$ and $RS = 13k$. The third side is $5k$, because $5^2 + 12^2 = 13^2$. $RT$ touches $R$, so it is adjacent: $5k = 10$, $k = 2$, and $ST = 12k = 24$. $\\frac{120}{13}$ treats $RT$ as the hypotenuse. $\\frac{25}{6}$ is the **Wrong corner** trap: it treats $RT$ as the side opposite $R$. 26 is the hypotenuse, $RS$.",
       subject: "math",
     },
   ],

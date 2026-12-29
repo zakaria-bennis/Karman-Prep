@@ -5,7 +5,7 @@ const lesson: Lesson = {
   spot: "Two points, a table, a graph, an equation or a story, and the question asks for the slope, the rate of change or the average speed.",
   rules: [
     "$m = \\frac{y_2 - y_1}{x_2 - x_1}$",
-    "Falling line: $m < 0$",
+    "Falling line: $m < 0$. Flat line: $m = 0$. Vertical line: the slope is undefined",
     "Average speed: total distance over total time",
   ],
   figure: {

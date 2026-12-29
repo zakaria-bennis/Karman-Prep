@@ -16,6 +16,7 @@ const checks: LessonChecks = {
     // given the condition, the probability is the cell over that row's or column's total
     [24 / (24 + 36), 30 / (18 + 30)],
     [20 / (20 + 28), 48 / (48 + 60)],
+    [(1 - 0.45 - 0.35) * 200, (1 - 0.25 - 0.6) * 300],
   ],
 };
 

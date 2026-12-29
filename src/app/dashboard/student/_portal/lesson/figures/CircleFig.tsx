@@ -179,7 +179,7 @@ export function CircleFig({ fig }: { fig: CircleFigure }) {
           data-pop
           data-at={4}
         >
-          {fig.radians ? radiansLabel(deg / 2) : `${+(deg / 2).toFixed(1)}°`}
+          {fig.ask ? "?" : fig.radians ? radiansLabel(deg / 2) : `${+(deg / 2).toFixed(1)}°`}
         </text>
       </svg>
     );

@@ -8,10 +8,8 @@ import {
 import { toChoiceQuestion } from "./support/choice-question";
 
 // The quiz bar after the founder's notes of 2026-12-09:
-//  - crossing out lives inside each answer: a small button at the choice's edge that slides out
-//    under the pointer (always there under a finger), and pressing it never picks the answer. It
-//    sits on the answer's first line, and the words flow round it. On a phone one switch beside the
-//    bookmark crosses out instead, so the answers keep their whole width (founder, 2026-12-20);
+//  - each answer has its own small X at its right, level with its middle, on every screen; pressing it
+//    never picks the answer, and no word runs under it or the calculator icon (founder, 2026-12-28);
 //  - the "ABC" eliminator toggle is gone; the bookmark sits in the bar beside Highlight on a
 //    computer and an iPad on its side, and stays by the question on a phone and an iPad upright;
 //  - under the pointer no tool tips or leaves its center: the bookmark grows a little, Exit only
@@ -37,7 +35,6 @@ const SIZES = [
     height: 900,
     touch: false,
     barBookmark: true,
-    phone: false,
   },
   {
     name: "ipad-side-1180x820",
@@ -45,7 +42,6 @@ const SIZES = [
     height: 820,
     touch: true,
     barBookmark: true,
-    phone: false,
   },
   {
     name: "ipad-upright-820x1180",
@@ -53,21 +49,18 @@ const SIZES = [
     height: 1180,
     touch: true,
     barBookmark: false,
-    phone: false,
   },
-  { name: "phone-390x844", width: 390, height: 844, touch: true, barBookmark: false, phone: true },
-  { name: "phone-320x640", width: 320, height: 640, touch: true, barBookmark: false, phone: true },
+  { name: "phone-390x844", width: 390, height: 844, touch: true, barBookmark: false },
+  { name: "phone-320x640", width: 320, height: 640, touch: true, barBookmark: false },
 ] as const;
 
 /** An invented answer, long enough to wrap to two lines beside the tools on a phone. */
 const LONG_ANSWER =
   " or any line with the same slope that passes through the point where the graph meets the y-axis";
 
-/** Under a finger, on every answer: the cross-out is at least 44 px, at the choice's right edge
- *  (the same x on every row) and on its first line (so centered on a one-line answer); on a phone
- *  there is none (the switch by the bookmark crosses out). No word, on any line, runs under the
- *  cross-out or under a calculator pill that shows. */
-async function checkTouchTools(page: Page, where: string, phone: boolean) {
+/** Under a finger, on every answer: the X is at least 44 px, the same x on every row, and level with the
+ *  answer's middle. No word, on any line, runs under it or under the calculator icon. */
+async function checkTouchTools(page: Page, where: string) {
   const rows = await pane(page)
     .locator("[data-ink-choice]")
     .evaluateAll((els) =>
@@ -119,18 +112,10 @@ async function checkTouchTools(page: Page, where: string, phone: boolean) {
     const row = `${where} row ${i + 1}`;
     expect(r.covered, `${row}: no word under a tool`).toBe(0);
     expect(r.textRight, `${row}: the words stay inside the answer`).toBeLessThanOrEqual(r.right);
-    if (phone) {
-      expect(r.cross, `${row}: the switch crosses out, not a button here`).toBeUndefined();
-      continue;
-    }
     const cross = r.cross!;
     expect(Math.min(cross.w, cross.h), `${row}: 44 px`).toBeGreaterThanOrEqual(44);
-    expect(Math.abs(r.right - 8 - cross.right), `${row}: at the edge`).toBeLessThan(3);
-    // one line tall: centered; taller: level with the first line, which a one-line answer's
-    // center is too
-    const oneLine = r.lines < 64;
-    const wanted = oneLine ? r.mid : r.top + 28;
-    expect(Math.abs(wanted - cross.mid), `${row}: on the first line`).toBeLessThan(2);
+    expect(cross.right, `${row}: inside the answer`).toBeLessThanOrEqual(r.right);
+    expect(Math.abs(r.mid - cross.mid), `${row}: level with the middle`).toBeLessThan(2);
   }
   const xs = rows.flatMap((r) => (r.cross ? [r.cross.x] : []));
   if (xs.length)
@@ -211,10 +196,6 @@ async function open(
 const crossButtons = (page: Page) =>
   pane(page).getByRole("button", { name: /^(Cross out|Restore) choice [A-D]$/ });
 
-/** A phone's one switch, beside the bookmark. */
-const crossSwitch = (page: Page) =>
-  pane(page).getByRole("button", { name: "Cross out answers", exact: true });
-
 /** Whether answer `i` is crossed out, from the words a screen reader hears. */
 const expectCrossed = (page: Page, i: number, crossed = true) =>
   expect(radios(page).nth(i).getByText(", crossed out")).toHaveCount(crossed ? 1 : 0);
@@ -277,11 +258,9 @@ for (const look of ["light", "dark"] as const)
             await page.screenshot({ path: `quiz-screens/bar/${what}-${look}-${size.name}.png` });
           };
 
-          // every answer has its own button; on a phone, one switch instead
+          // every answer has its own X
           await expect(page.getByRole("button", { name: "Answer eliminator" })).toHaveCount(0);
-          const n = await radios(page).count();
-          await expect(crossButtons(page)).toHaveCount(size.phone ? 0 : n);
-          await expect(crossSwitch(page)).toHaveCount(size.phone ? 1 : 0);
+          await expect(crossButtons(page)).toHaveCount(await radios(page).count());
 
           // the bookmark: in the bar beside Highlight, or by the question; never both
           await expect(page.getByRole("button", { name: "Bookmark", exact: true })).toHaveCount(1);
@@ -297,7 +276,7 @@ for (const look of ["light", "dark"] as const)
                 words.append(document.createTextNode(text));
               }, LONG_ANSWER);
           if (touch) {
-            const rows = await checkTouchTools(page, size.name, size.phone);
+            const rows = await checkTouchTools(page, size.name);
             if (size.width === 390)
               expect(rows[2].lines, "the long answer wraps").toBeGreaterThan(70);
           }
@@ -305,66 +284,33 @@ for (const look of ["light", "dark"] as const)
           const first = radios(page).first();
           const cross = crossButtons(page).first();
           const before = (await first.boundingBox())!;
-          if (size.phone) {
-            // off until pressed, and a finger's size
-            await expect(crossSwitch(page)).toHaveAttribute("aria-pressed", "false");
-            const b = (await crossSwitch(page).boundingBox())!;
-            expect(Math.min(b.width, b.height)).toBeGreaterThanOrEqual(44);
-          } else if (touch) {
-            // under a finger the button is always there, and 44 px to press
-            await expect.poll(() => cross.evaluate((b) => getComputedStyle(b).opacity)).toBe("1");
+          // always there; a finger has 44 px to press
+          await expect(cross).toBeVisible();
+          if (touch) {
             const b = (await cross.boundingBox())!;
             expect(Math.min(b.width, b.height)).toBeGreaterThanOrEqual(44);
-          } else {
-            // under a mouse it is hidden until the pointer is on the answer, then slides out
-            await expect.poll(() => cross.evaluate((b) => getComputedStyle(b).opacity)).toBe("0");
-            await first.hover();
-            await expect.poll(() => cross.evaluate((b) => getComputedStyle(b).opacity)).toBe("1");
-          }
+          } else await first.hover();
           await page.waitForTimeout(350);
-          // nothing in the answer moved or grew when its button showed
+          // nothing in the answer moves or grows under the pointer
           expect(await first.boundingBox()).toEqual(before);
           await shot("choices");
 
           // crossing out never picks: the answer is grayed and cannot be pressed until restored
-          if (size.phone) {
-            await crossSwitch(page).tap();
-            await expect(crossSwitch(page)).toHaveAttribute("aria-pressed", "true");
-            await first.tap();
-            await expectCrossed(page, 0);
-          } else {
-            await (touch ? cross.tap() : cross.click());
-            await expect(first).toBeDisabled();
-            await expect(crossButtons(page).first()).toHaveAttribute("aria-pressed", "true");
-          }
+          await (touch ? cross.tap() : cross.click());
+          await expect(first).toBeDisabled();
+          await expectCrossed(page, 0);
+          await expect(cross).toHaveAttribute("aria-pressed", "true");
           await expect(first).toHaveAttribute("aria-checked", "false");
           await page.mouse.move(2, 2);
           await page.waitForTimeout(350);
-          // a crossed-out answer offers no calculator pill (it cannot be picked)
-          const pill = pane(page)
-            .locator("[data-ink-choice]")
-            .first()
-            .locator("[data-transfer-control]");
-          if (await pill.count())
-            await expect.poll(() => pill.evaluate((el) => getComputedStyle(el).opacity)).toBe("0");
           await shot("crossed");
-          if (size.phone) {
-            // a second tap brings it back; the switch off, a tap picks again
-            await first.tap();
-            await expectCrossed(page, 0, false);
-            await crossSwitch(page).tap();
-            await expect(crossSwitch(page)).toHaveAttribute("aria-pressed", "false");
-          } else {
-            const restore = pane(page)
-              .getByRole("button", { name: /^Restore choice/ })
-              .first();
-            await (touch ? restore.tap() : restore.click());
-          }
+          const restore = pane(page).getByRole("button", { name: "Restore choice A", exact: true });
+          await (touch ? restore.tap() : restore.click());
+          await expectCrossed(page, 0, false);
           await expect(first).toBeEnabled();
 
           if (touch) {
-            // a press near the answer's right edge, just left of any tools, still picks it (an answer not yet
-            // picked: the picked one shows its calculator pill there)
+            // a press near the answer's right edge, just left of its icons, still picks it
             const n2 = await radios(page).count();
             const at =
               (await radios(page).last().getAttribute("aria-checked")) === "true" ? n2 - 2 : n2 - 1;
@@ -375,7 +321,7 @@ for (const look of ["light", "dark"] as const)
             await target.evaluate((el) => el.scrollIntoView({ block: "center" }));
             await page.waitForTimeout(350);
             const box = (await target.boundingBox())!;
-            const point = { x: box.x + box.width - (size.phone ? 24 : 80), y: box.y + 28 };
+            const point = { x: box.x + box.width - 100, y: box.y + 28 };
             expect(
               await target.evaluate((el, p) => {
                 const hit = document.elementFromPoint(p.x, p.y);
@@ -386,8 +332,8 @@ for (const look of ["light", "dark"] as const)
             await page.touchscreen.tap(point.x, point.y);
             await expect(target).toHaveAttribute("aria-checked", "true");
             await page.waitForTimeout(350);
-            // the picked answer shows the calculator pill beside its cross-out, clear of its words
-            await checkTouchTools(page, `${size.name} picked`, size.phone);
+            // picked, the icons are still clear of its words
+            await checkTouchTools(page, `${size.name} picked`);
             await shot("picked");
           }
         }
@@ -474,13 +420,11 @@ test("a film of a finger crossing an answer out and bringing it back, on a phone
       await target.tap();
       await page.waitForTimeout(1000);
     };
-    await press(crossSwitch(page));
-    await press(second);
+    await press(crossButtons(page).nth(1));
     await expectCrossed(page, 1);
     await expect(second).toHaveAttribute("aria-checked", "false");
-    await press(second);
+    await press(crossButtons(page).nth(1));
     await expectCrossed(page, 1, false);
-    await press(crossSwitch(page));
     await expect(second).toBeEnabled();
   } finally {
     const video = page.video();

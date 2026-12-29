@@ -67,6 +67,20 @@ const parts: Part[] = [
         no: ["That is $r^2$. Take its root.", null, "Take the root. Do not halve it."],
         why: "$7^2 = 49$. The center is $(1, -4)$.",
       },
+      {
+        do: "choose",
+        say: "A circle reaches **one radius** left and right of its center.",
+        text: "A circle has its center at $(-3, 2)$ and a radius of 5.",
+        ask: "Which of these can be the $x$ of a point on the circle?",
+        options: ["$-9$", "$-7$", "$5$"],
+        right: 1,
+        no: [
+          "$-3 - 5 = -8$ is as far left as the circle goes.",
+          null,
+          "$-3 + 5 = 2$ is as far right as the circle goes.",
+        ],
+        why: "From $-3 - 5 = -8$ to $-3 + 5 = 2$. Only $-7$ is in between.",
+      },
     ],
   },
 ];

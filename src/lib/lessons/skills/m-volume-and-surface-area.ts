@@ -4,7 +4,7 @@ const lesson: Lesson = {
   id: "m-volume-and-surface-area",
   spot: "A box, can, cone or ball, and the words volume, holds, capacity, or surface area. The volume formulas are on the reference sheet. The surface area formulas are not.",
   rules: [
-    "Prism: $V = Bh$",
+    "Prism: $V = Bh$, where $B$ is the area of the base",
     "Cylinder: $V = \\pi r^2 h$",
     "Cone: $V = \\frac{1}{3}\\pi r^2 h$",
     "Sphere: $V = \\frac{4}{3}\\pi r^3$",

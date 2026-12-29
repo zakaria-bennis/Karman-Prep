@@ -12,6 +12,8 @@ const checks: LessonChecks = {
   tries: [
     [50 * 1.4 * 0.8, 60 * 0.75 * 1.2],
     [96 / (1 - 0.2), 150 / (1 - 0.25)],
+    // a percent of a percent: multiply twice
+    [800 * 0.35 * 0.25, 500 * 0.6 * 0.15],
   ],
 };
 

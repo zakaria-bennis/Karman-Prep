@@ -28,8 +28,31 @@ const parts: Part[] = [
       },
       {
         do: "choose",
+        say: "The **frequency** says how many times a value is in the list.",
+        figure: {
+          kind: "data",
+          chart: "table",
+          head: ["Value", "Frequency"],
+          rows: [
+            ["1", "2"],
+            ["2", "1"],
+            ["3", "4"],
+          ],
+        },
+        ask: "What is the median?",
+        options: ["$2$", "$3$", "$4$"],
+        right: 1,
+        no: [
+          "That is the middle of the column. Count each value as many times as its frequency says.",
+          null,
+          "4 is a frequency, not a value in the list.",
+        ],
+        why: "The list is 1, 1, 2, 3, 3, 3, 3. The middle one is 3.",
+      },
+      {
+        do: "choose",
         say: "Standard deviation is about **how spread out** they are, not how big.",
-        ask: "Which list has the larger one?",
+        ask: "Which list has the larger standard deviation?",
         options: ["101, 102, 103", "10, 50, 90"],
         right: 1,
         no: ["Big numbers, but they sit right next to each other.", null],

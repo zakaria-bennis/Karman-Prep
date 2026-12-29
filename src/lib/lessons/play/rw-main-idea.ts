@@ -16,7 +16,8 @@ const parts: Part[] = [
       {
         do: "sort",
         say: "The idea **before** a but is often there only to be answered.",
-        ask: "Here is the same text. Is this its main idea, or not?",
+        text: "Most people picture a desert as empty. But after one heavy rain, a desert can burst into life. Seeds sprout in days, and bees arrive to feed.",
+        ask: "Is this the main idea of the text, or not?",
         bins: ["Main idea", "Not"],
         cards: [
           {
@@ -70,7 +71,7 @@ const parts: Part[] = [
         do: "tap",
         say: "Then check every word of the choice. **One wrong word** sinks it.",
         ask: "Tap the part that goes too far.",
-        text: "Hearing / her grandmother / helps Mara / play better / {than anyone else} / that night.",
+        text: "Hearing / her grandmother / helps Mara / play better / {than anyone else}.",
         no: "Which part does the text never say?",
         why: "Her playing grew steady. No one said it was the best of all.",
       },

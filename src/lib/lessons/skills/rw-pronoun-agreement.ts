@@ -4,8 +4,8 @@ const lesson: Lesson = {
   id: "rw-pronoun-agreement",
   spot: "The choices are pronouns, such as it and they, or its and their, and the question asks which choice follows the conventions of Standard English.",
   rules: [
-    "One thing: it, its",
-    "More than one: they, their",
+    "One thing: it, its, this, that",
+    "More than one: they, their, these, those",
     "A group is one: the team ... its",
     "Its means belonging to it; it's means it is",
   ],
@@ -24,7 +24,7 @@ const lesson: Lesson = {
     name: "Find the noun first",
     steps: [
       "See that the choices are pronouns.",
-      "Find the noun the pronoun stands for, even in the sentence before.",
+      "Find the noun the pronoun stands for. Look before the blank first, even in the sentence before. If no noun fits, look after the blank.",
       "Skip phrases like <i>of the teachers</i> to reach the real noun.",
       "Decide one or more than one, then pick the pronoun that matches.",
     ],
@@ -74,7 +74,7 @@ const lesson: Lesson = {
     },
     {
       name: "Missed antecedent",
-      text: "The noun is often in the sentence before the blank. Read both sentences before you pick.",
+      text: "The antecedent is the noun that the pronoun stands for. The antecedent is often in the sentence before the blank. Read both sentences before you pick.",
     },
   ],
   quiz: [
@@ -98,7 +98,7 @@ const lesson: Lesson = {
         "Look only at the sentence that holds the blank.",
       ],
       right: 2,
-      why: "Start by finding the antecedent. The things that sent back pictures are the two rovers, named in the first sentence, so the answer is they. Matching months is the **Nearest noun** trap: months is just part of a time phrase. Looking only at the second sentence is the **Missed antecedent** trap. Sounding it out can work, but it is not a reliable first move when two choices both sound fine.",
+      why: "Start by finding the antecedent, the noun that the pronoun stands for. The things that sent back pictures are the two rovers, named in the first sentence, so the answer is they. Matching months is the **Nearest noun** trap: months is just part of a time phrase. Looking only at the second sentence is the **Missed antecedent** trap. Sounding it out can work, but it is not a reliable first move when two choices both sound fine.",
       subject: "reading",
     },
     {
