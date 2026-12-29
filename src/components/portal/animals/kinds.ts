@@ -64,6 +64,9 @@ export type Fit = {
 export type On = { turn: Turn; neck: Turn; yaw: number; lag: Lag; id: string; fit: Fit };
 /** Makes a worn thing as a solid on the head's own points. */
 export type Make = (on: On) => Worn;
+/** A hat needs only the head it is on, so Karman can wear it too (karman/hat.ts). */
+export type OnHead = Pick<On, "turn" | "lag" | "id"> & { fit: Pick<Fit, "hat"> };
+export type MakeHat = (on: OnHead) => Worn;
 export type Solids = Partial<Record<Slot, Make>>;
 /** Where it wears something, flat or solid: its ears make room for a hat, its lashes for glasses. */
 export type Has = Partial<Record<Slot, boolean>>;

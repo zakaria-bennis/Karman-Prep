@@ -99,8 +99,18 @@ export async function tutorOf(
   const first = (memberships ?? [])[0] as
     | { cohort_id: string; cohorts: { tutor_user_id: string | null } | null }
     | undefined;
-  if (first?.cohorts?.tutor_user_id && (refundedToo || !(await classTutorChatClosed(studentUuid))))
-    return { tutorUuid: first.cohorts.tutor_user_id, cohortId: first.cohort_id };
+  let unread: { cause: unknown } | null = null;
+  if (first?.cohorts?.tutor_user_id) {
+    const closed = refundedToo
+      ? false
+      : await classTutorChatClosed(studentUuid).catch((cause: unknown) => {
+          // the class could not be checked: their own tutor, when they have one, is still theirs
+          if (!strict) throw cause;
+          unread = { cause };
+          return true;
+        });
+    if (!closed) return { tutorUuid: first.cohorts.tutor_user_id, cohortId: first.cohort_id };
+  }
   const { data: own, error: ownError } = await supa
     .from("tutor_assignments")
     .select("tutor_user_id")
@@ -108,7 +118,9 @@ export async function tutorOf(
     .is("ended_at", null)
     .maybeSingle();
   if (strict && ownError) throw ownError;
-  return own?.tutor_user_id ? { tutorUuid: own.tutor_user_id, cohortId: null } : null;
+  if (own?.tutor_user_id) return { tutorUuid: own.tutor_user_id, cohortId: null };
+  if (unread) throw (unread as { cause: unknown }).cause;
+  return null;
 }
 
 /** Whether two people may have a private chat, and the class it belongs to. Classmates may; so may

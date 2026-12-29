@@ -47,13 +47,15 @@ export interface StudentContext {
   homeworkOpen: number;
   /** A tutor, cohort or school teacher can assign this student work. */
   hasTutor: boolean;
-  /** On Free or Pro, taught only by the class of a Cohort seat that has not opened yet: their own study
-   *  plan goes on until it does, with anything the class sets beside it. */
+  /** On Free or Pro, taught only by the class of a Cohort seat that has not opened yet, or on a Pro plan of
+   *  their own and an outside tutor's code: their own study plan goes on, with anything set for them beside it. */
   ownPlan?: boolean;
   /** Seated in a school class (a teacher can set work), so the menu has Homework. */
   inSchool: boolean;
-  /** On a tutor's roster (a tutor's code, or a Karman tutor), so the menu has Homework too. */
+  /** On a Karman tutor's roster, so the menu has Homework too. */
   onRoster?: boolean;
+  /** On Free or Pro, on the code of an outside tutor whose plan is running: they teach the student now. */
+  onCode?: boolean;
   /** In a cohort, so Messages has a group chat to open. */
   hasChat: boolean;
   /** On Free or Pro, in a class an admin placed them in with no Cohort purchase on record: the menu has the
@@ -158,6 +160,10 @@ export async function studentContextFor(
         console.error("[student] refund:", error instanceof Error ? error.message : error);
         return null;
       }));
+  // the code's own seat counts only while the student is on it and its tutor's plan runs (plans/resolve.ts)
+  const onCode =
+    portalPlanOf(plan.id) === "practice" &&
+    !!resolved?.sources?.some((s) => s.kind === "tutor-affiliate");
   const testType = row.test_type === "psat" || row.test_type === "sat" ? row.test_type : null;
 
   return {
@@ -176,10 +182,9 @@ export async function studentContextFor(
     ...(resolved?.cohortOpens ? { cohortOpens: resolved.cohortOpens } : {}),
     ...(resolved?.hadPlan ? { hadPlan: resolved.hadPlan } : {}),
     homeworkOpen,
-    hasTutor: inCohort || taught.tutors.length > 0 || inSchool || homeworkOpen > 0,
-    ...(resolved?.cohortOpens &&
+    hasTutor: inCohort || taught.tutors.length > 0 || inSchool || onCode || homeworkOpen > 0,
+    ...((resolved?.cohortOpens ? inCohort || onCode : onCode && !inCohort) &&
     (plan.id === "free" || plan.id === "pro") &&
-    inCohort &&
     !taught.failed &&
     !taught.tutors.length &&
     !inSchool
@@ -187,6 +192,7 @@ export async function studentContextFor(
       : {}),
     inSchool,
     onRoster: taught.tutors.length > 0,
+    ...(onCode ? { onCode } : {}),
     hasChat: inCohort,
     ...(placedInClass ? { placedInClass } : {}),
     ...(refundedChat ? { refundedChat } : {}),

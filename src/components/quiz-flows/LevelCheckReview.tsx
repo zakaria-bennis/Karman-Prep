@@ -11,9 +11,6 @@ import { useStill } from "@/lib/painting/useStill";
 import { LEVEL_CHECK_WORDS as W, countsLine } from "./level-check-words";
 import s from "./level-check.module.css";
 
-/** Rows that come out even: 12 as two sixes, 10 as two fives. */
-const perRow = (n: number) => (n % 6 === 0 ? 6 : 5);
-
 function Mark({ right }: { right: boolean }) {
   return (
     <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">
@@ -65,7 +62,7 @@ export function LevelCheckReview({ run }: { run: RunView }) {
             <div key={section.key} className={s.half}>
               <h2>{section.title}</h2>
               <p>{countsLine(right, mine.length)}</p>
-              <ol style={{ "--per": perRow(mine.length) } as React.CSSProperties}>
+              <ol>
                 {mine.map((one) => (
                   <li key={one.q.id}>
                     <button

@@ -46,19 +46,19 @@ export const PUBLIC_PAGES: readonly StudioPage[] = [
   ),
   site(
     "sat-scores-florida",
-    "What a score is worth in Florida",
+    "SAT scores for Bright Futures in Florida",
     "/sat-scores/florida",
     "/sat-scores/florida"
   ),
   site(
     "sat-scores-south-carolina",
-    "What a score is worth in South Carolina",
+    "SAT scores for LIFE and Palmetto Fellows in South Carolina",
     "/sat-scores/south-carolina",
     "/sat-scores/south-carolina"
   ),
   site(
     "sat-scores-west-virginia",
-    "What a score is worth in West Virginia",
+    "The SAT score for PROMISE in West Virginia",
     "/sat-scores/west-virginia",
     "/sat-scores/west-virginia"
   ),

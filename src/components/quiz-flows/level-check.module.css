@@ -46,9 +46,10 @@
   font-variant-numeric: tabular-nums;
 }
 /* two classes: the stage clears the margin of every list inside it (stage.module.css) */
+/* six to a row in both sections, so a tile is one size; a short last row stays short (founder, 2026-12-29) */
 .review .half ol {
   display: grid;
-  grid-template-columns: repeat(var(--per), minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 8px;
   margin-top: 16px;
 }

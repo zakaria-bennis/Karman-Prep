@@ -33,8 +33,8 @@ export const FITS: Record<FaceKind, Fit> = {
   redpanda: { top: -54, eyeX: 16, eyeY: -29, lens: 10.5, chin: 12, side: [34, -46] },
 };
 
-/** One thing to wear: its name, where it is worn, and how it is drawn on a face. */
-export type Kind = { name: string; slot: Slot; draw: (f: Fit) => ReactNode };
+/** One thing to wear: its name, where it is worn, and how it is drawn on a face (a solid, for every character, has none). */
+export type Kind = { name: string; slot: Slot; draw?: (f: Fit) => ReactNode };
 
 export const INK = "#24180F";
 export const CREAM = "#fff8ee";
@@ -94,6 +94,8 @@ export const head = (name: string, body: ReactNode): Kind => ({
   slot: "head",
   draw: (f) => at(0, f.top, body),
 });
+/** A hat that is a solid on every head: drawn by its name in components/portal/animals/brims.ts. */
+export const solidHat = (name: string): Kind => ({ name, slot: "head" });
 /** At the chin. */
 export const neck = (name: string, body: ReactNode): Kind => ({
   name,
