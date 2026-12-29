@@ -28,6 +28,7 @@ vi.mock("@/lib/integrations/stripe/client", () => ({
 vi.mock("@/lib/supabase/server", () => ({
   createAdminClient: () => ({
     from: (table: string) => ({
+      delete: () => ({ eq: async () => ({ error: null }) }),
       select: () => ({
         eq: () => ({
           maybeSingle: async () => ({ data: t.user, error: null }),

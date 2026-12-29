@@ -16,6 +16,101 @@ export const SCENES: readonly ExamSceneEntry[] = [
     day: () => import("./northern-lights/day"),
     night: () => import("./northern-lights/night"),
   },
+  {
+    id: "firefly-meadow",
+    day: () => import("./firefly-meadow/day"),
+    night: () => import("./firefly-meadow/night"),
+  },
+  {
+    id: "koi",
+    day: () => import("./koi/day"),
+    night: () => import("./koi/night"),
+  },
+  {
+    id: "bloom",
+    day: () => import("./bloom/day"),
+    night: () => import("./bloom/night"),
+  },
+  {
+    id: "balloons",
+    day: () => import("./balloons/day"),
+    night: () => import("./balloons/night"),
+  },
+  {
+    id: "color-in-water",
+    day: () => import("./color-in-water/day"),
+    night: () => import("./color-in-water/night"),
+  },
+  {
+    id: "butterfly",
+    day: () => import("./butterfly/day"),
+    night: () => import("./butterfly/night"),
+  },
+  {
+    id: "saturn",
+    day: () => import("./saturn/day"),
+    night: () => import("./saturn/night"),
+  },
+  {
+    id: "dandelion",
+    day: () => import("./dandelion/day"),
+    night: () => import("./dandelion/night"),
+  },
+  {
+    id: "frost",
+    day: () => import("./frost/day"),
+    night: () => import("./frost/night"),
+  },
+  {
+    id: "jellyfish",
+    day: () => import("./jellyfish/day"),
+    night: () => import("./jellyfish/night"),
+  },
+  {
+    id: "peacock",
+    day: () => import("./peacock/day"),
+    night: () => import("./peacock/night"),
+  },
+  {
+    id: "starlings",
+    day: () => import("./starlings/day"),
+    night: () => import("./starlings/night"),
+  },
+  {
+    id: "geode",
+    day: () => import("./geode/day"),
+    night: () => import("./geode/night"),
+  },
+  {
+    id: "silk",
+    day: () => import("./silk/day"),
+    night: () => import("./silk/night"),
+  },
+  {
+    id: "hummingbird",
+    day: () => import("./hummingbird/day"),
+    night: () => import("./hummingbird/night"),
+  },
+  {
+    id: "sand",
+    day: () => import("./sand/day"),
+    night: () => import("./sand/night"),
+  },
+  {
+    id: "prism",
+    day: () => import("./prism/day"),
+    night: () => import("./prism/night"),
+  },
+  {
+    id: "moon",
+    day: () => import("./moon/day"),
+    night: () => import("./moon/night"),
+  },
+  {
+    id: "glassblower",
+    day: () => import("./glassblower/day"),
+    night: () => import("./glassblower/night"),
+  },
 ];
 
 /** How many numbered exams there are; the placement exam comes before the first of them. */

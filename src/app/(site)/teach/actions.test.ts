@@ -18,7 +18,8 @@ vi.mock("@/lib/reserve/notify", () => ({
   referenceOf: (id: string) => id.slice(0, 8).toUpperCase(),
   tellFounder: mail.tellFounder,
 }));
-const limit = vi.hoisted(() => ({ within: vi.fn() }));
+const limit = vi.hoisted(() => ({ within: vi.fn(), take: vi.fn() }));
+vi.mock("@/lib/question-ask/limit", () => ({ takeAsk: limit.take }));
 vi.mock("@/lib/security/rate-limit", () => ({
   actionIp: async () => "ip",
   withinLimit: limit.within,
@@ -42,6 +43,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   vi.spyOn(console, "error").mockImplementation(() => {});
   limit.within.mockResolvedValue(true);
+  limit.take.mockResolvedValue({ ok: true });
   store.saveAbout.mockResolvedValue(own);
   store.isOpen.mockResolvedValue(true);
   store.uploadLink.mockResolvedValue("https://files.test/x");
@@ -63,6 +65,18 @@ describe("the first step", () => {
     expect(await startApplication(about, null)).toEqual({ ok: true, own });
     await startApplication(about, own);
     expect(store.saveAbout.mock.calls.map((c) => c[1])).toEqual([null, own]);
+  });
+
+  it("one address, or one connection, begins only so many in a day", async () => {
+    for (const key of ["apply:dana@example.org", "apply-from:ip"]) {
+      limit.take.mockImplementation(async (k: string) =>
+        k === key ? { ok: false, why: "limit" } : { ok: true }
+      );
+      expect(await startApplication(about, null)).toEqual({ ok: false, error: "many" });
+    }
+    expect(store.saveAbout).not.toHaveBeenCalled();
+    limit.take.mockResolvedValue({ ok: false, why: "error" });
+    expect(await startApplication(about, null)).toEqual({ ok: true, own });
   });
 
   it("says what to fix, and saves nothing for a bot, a flood or a bad answer", async () => {

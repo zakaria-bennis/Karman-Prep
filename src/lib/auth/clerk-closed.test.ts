@@ -1,0 +1,26 @@
+// An account deleted in Clerk: its private calendar address stops answering. In-memory database, made-up ids.
+import { expect, it, vi } from "vitest";
+
+const t = vi.hoisted(() => ({ tables: {} as Record<string, Record<string, unknown>[]> }));
+vi.mock("server-only", () => ({}));
+vi.mock("@clerk/nextjs/server", () => ({ clerkClient: vi.fn() }));
+vi.mock("@/lib/supabase/server", async () => {
+  const { memorySupabase } = await import("@/test/memory-supabase");
+  return { createAdminClient: () => memorySupabase(t.tables).client };
+});
+vi.mock("@/lib/billing/alerts", () => ({ alertUntilSent: vi.fn() }));
+vi.mock("@/lib/integrations/stripe/client", () => ({ stripe: {} }));
+import { closeClerkUser } from "./clerk-sync";
+
+it("only the closed account's calendar address goes", async () => {
+  t.tables = {
+    users: [{ id: "u1", clerk_id: "c1", role: "parent", email: "p@example.com" }],
+    subscriptions: [],
+    calendar_feed_tokens: [
+      { user_id: "u1", token: "one" },
+      { user_id: "u2", token: "two" },
+    ],
+  };
+  await closeClerkUser("c1");
+  expect(t.tables.calendar_feed_tokens).toEqual([{ user_id: "u2", token: "two" }]);
+});

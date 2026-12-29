@@ -200,3 +200,36 @@ describe("on Cal.com itself", () => {
     expect(t.booked).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("a session moved on Cal's own page with three hours to go", () => {
+  const move = () =>
+    calSays("BOOKING_RESCHEDULED", {
+      uid: "cal-uid-2",
+      rescheduleUid: "cal-uid",
+      startTime: new Date(Date.now() + 72 * 3_600_000).toISOString(),
+      endTime: new Date(Date.now() + 73 * 3_600_000).toISOString(),
+    });
+
+  it("is saved, and the founder is told", async () => {
+    await move();
+    expect(row("bookings").cal_booking_uid).toBe("cal-uid-2");
+    expect(t.alert).toHaveBeenCalledExactlyOnceWith(
+      "cal-late-move:cal-uid-2",
+      "late-move",
+      expect.objectContaining({ subject: expect.stringContaining("Late move on Cal.com") })
+    );
+  });
+
+  it("tells nobody of a move being made on our site, or one in good time", async () => {
+    row("users").booking_lock_until = new Date(Date.now() + 30_000).toISOString();
+    await move();
+    expect(t.alert).not.toHaveBeenCalled();
+    row("users").booking_lock_until = null;
+    Object.assign(row("bookings"), {
+      cal_booking_uid: "cal-uid",
+      scheduled_start: new Date(Date.now() + 48 * 3_600_000).toISOString(),
+    });
+    await move();
+    expect(t.alert).not.toHaveBeenCalled();
+  });
+});
