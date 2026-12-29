@@ -19,7 +19,8 @@ vi.mock("@/lib/integrations/stripe/client", () => ({ stripe: {} }));
 import SkillPage, { type OpenSkill } from "./SkillPage";
 import { buildSkills } from "./skills72";
 
-const skill = buildSkills({})["Math"][0].skills[0];
+const { name: domain, skills } = buildSkills({})["Math"][0];
+const skill: OpenSkill = { ...skills[0], domain };
 const upTo = (standing: Partial<OpenSkill>) =>
   /Up to<\/small><b>.*?(\d+)<\/b>/.exec(
     renderToStaticMarkup(<SkillPage skill={{ ...skill, ...standing }} drawn />)
