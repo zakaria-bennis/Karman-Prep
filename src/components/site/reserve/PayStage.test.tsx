@@ -222,3 +222,35 @@ it("says what the payment changes above every way to pay, the one-tap ones too",
   const fast = container.querySelector(".co-fast")!;
   expect(info.compareDocumentPosition(fast) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 });
+
+it("charges only while the page may still be paid: not once hours were bought in another tab", async () => {
+  const confirm = vi.fn(async () => ({ type: "error", error: { message: "made up" } }));
+  const { actions } = openingCheckout(async () => ({
+    type: "success",
+    actions: { ...actions, confirm },
+  }));
+  const reload = vi.fn();
+  vi.stubGlobal("location", { ...window.location, reload });
+  const payable = vi.fn<() => Promise<boolean>>();
+  vi.useFakeTimers();
+  const { container } = render(<PayStage {...props} phone="5125550142" payable={payable} />);
+  await wait(4_000);
+  const press = async () => {
+    fireEvent.click(container.querySelector(".co-go")!);
+    await wait(0);
+  };
+  // the answer never came: nothing is charged, and the page can be tried again
+  payable.mockRejectedValueOnce(new Error("made up"));
+  await press();
+  expect(screen.getByRole("alert")).toHaveTextContent(RESERVE.payPage.errors.pay);
+  payable.mockResolvedValueOnce(true);
+  await press();
+  expect(confirm).toHaveBeenCalledTimes(1);
+  expect(reload).not.toHaveBeenCalled();
+  // no longer: the page loads again, which says why
+  payable.mockResolvedValueOnce(false);
+  await press();
+  expect(reload).toHaveBeenCalledTimes(1);
+  expect(confirm).toHaveBeenCalledTimes(1);
+  vi.unstubAllGlobals();
+});

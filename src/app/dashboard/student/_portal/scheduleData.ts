@@ -26,6 +26,7 @@ import {
   BOOKING,
   LENGTHS,
   hoursLedger,
+  hoursText,
   lengthsFor,
   movesLeftIn,
   packHours,
@@ -113,9 +114,7 @@ export const weekStart = (t: number) => {
 
 /** The same count the booking endpoints make (src/lib/bookings/rules.ts). */
 export const hours = (account: Account) => hoursLedger(account);
-
-/** "7.5" or "7": hours never need more than a half. */
-export const hoursText = (n: number) => String(Math.round(n * 2) / 2);
+export { hoursText };
 export const priceOf = (count: number) =>
   (count * RULES.hourPrice).toLocaleString("en-US", {
     style: "currency",
