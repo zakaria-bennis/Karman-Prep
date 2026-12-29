@@ -406,9 +406,6 @@ export function drawTwinkle(
     c.beginPath();
     c.arc(x, y, r, 0, 7);
     c.fill();
-    // a small four-point glint on the brightest
-    c.fillRect(x - r * 3, y - 0.4, r * 6, 0.8);
-    c.fillRect(x - 0.4, y - r * 3, 0.8, r * 6);
   }
   c.globalAlpha = 1;
 }

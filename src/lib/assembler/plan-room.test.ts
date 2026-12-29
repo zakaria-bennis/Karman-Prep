@@ -207,6 +207,19 @@ describe("single answers sent together", { timeout: 60_000 }, () => {
     expect(db.tables.webhook_events).toEqual([]);
   });
 
+  it("the last question sent twice at once gives both the saved answer", async () => {
+    const [view] = await open();
+    answeredBefore(49);
+    const results = await Promise.all([answer(view), answer(view)]);
+    const reviews = results.map((r) => r.ok && (r.value as { review?: object }).review);
+    expect(reviews[0]).toMatchObject({ studentAnswer: "A" });
+    expect(reviews[1]).toMatchObject({ studentAnswer: "A" });
+    expect(await used()).toBe(50);
+    // a new question is still past the plan
+    const again = await answer((await open())[1]).catch(() => null);
+    expect(again).toMatchObject({ ok: false, limit: true });
+  });
+
   it("take no turn on a plan without a limit", async () => {
     onPro();
     const views = await open();

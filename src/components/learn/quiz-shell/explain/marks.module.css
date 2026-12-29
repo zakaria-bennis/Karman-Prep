@@ -135,6 +135,10 @@
   cursor: help;
   pointer-events: auto;
 }
+/* the words under it are moving (when-moved.ts): no line in an empty place while the marks wait for them to rest */
+.holder[data-moving] .word {
+  border-bottom-color: transparent;
+}
 .word::after {
   position: absolute;
   inset: -9px -6px;

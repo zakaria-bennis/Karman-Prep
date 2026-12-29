@@ -20,10 +20,11 @@ export default async function TestsPage() {
   const { userId } = await safeAuth();
   if (userId) await ensureUserRow(userId);
   const [canTest, first] = await Promise.all([mayTest(), actionExamList({ timeZone: null })]);
+  const asOf = new Date().getTime();
   return (
     <FlowStage back={{ href: "/dashboard/student?page=library", label: "Library" }}>
       <PlayViewer who={userId}>
-        <ExamList canTest={canTest} initial={first.ok ? first.value : null} />
+        <ExamList canTest={canTest} initial={first.ok ? first.value : null} asOf={asOf} />
       </PlayViewer>
     </FlowStage>
   );

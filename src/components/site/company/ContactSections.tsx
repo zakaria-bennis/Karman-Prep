@@ -1,62 +1,33 @@
-// Contact (/contact; founder, 2026-12-24): one screen. The three ways to reach Karman, the quickest first:
-// the FAQ's question box, a free call, and the address for each kind of question. Words: site-copy.ts,
-// section 131. Styles: teach.css (.ct).
-import { Arrow } from "@/components/site/parts";
-import { ROUTES } from "@/components/site/routes";
-import { pairs, section } from "@/lib/marketing/site-copy";
+// Contact (/contact): one screen. The visitor texts Karman, and the ways to reach us are in the conversation: a
+// free call, our addresses by subject, and a message sent from right there. On a laptop or a tablet it is on a
+// phone standing in our autumn wood, softly out of focus; on a phone the conversation is the page itself, with no
+// phone drawn. Words: site-copy.ts, section 131. Styles: contact.css.
+import PhoneFrame, { PhoneStatus } from "@/components/site/PhoneFrame";
+import { SITE, section, type CopySection } from "@/lib/marketing/site-copy";
+import ContactChat from "./ContactChat";
 
 export default function ContactSections() {
-  const c = section(131);
-  const others = pairs(c.others);
-  const to = [`${ROUTES.schools}#start`, ROUTES.teach];
+  const words: CopySection = {
+    ...section(131),
+    "error name": SITE["form error your name"],
+    "error email": SITE["form error email"],
+  };
+  // the title stands on both sides of the phone: "Talk to" and "Karman"
+  const cut = words.headline.lastIndexOf(" ");
   return (
-    <section className="pg-hero" id="top">
-      <div className="mist" aria-hidden="true" />
-      <div className="pg-in pg-two co-in">
-        <div className="pg-say ct-say">
-          <h1>{c.headline}</h1>
-          <p className="lede">{c.text}</p>
-          <ul className="ct-ways">
-            {(
-              [
-                ["ask", ROUTES.faq],
-                ["call", ROUTES.call],
-              ] as const
-            ).map(([k, href]) => (
-              <li key={k}>
-                <a href={href}>
-                  <b>
-                    {c[`${k} title`]}
-                    <Arrow />
-                  </b>
-                  <span>{c[`${k} text`]}</span>
-                </a>
-              </li>
-            ))}
-          </ul>
+    <section className="ct" id="top">
+      <div className="ct-wood" aria-hidden="true" />
+      <h1>
+        <span>{words.headline.slice(0, cut)}</span> <span>{words.headline.slice(cut + 1)}</span>
+      </h1>
+      <PhoneFrame>
+        <div className="scr-host">
+          <div className="scr txt ct-chat">
+            <PhoneStatus />
+            <ContactChat words={words} />
+          </div>
         </div>
-        <article className="co-card ct-write">
-          <h2>{c["write title"]}</h2>
-          <dl>
-            {pairs(c.write).map(([what, email]) => (
-              <div key={email}>
-                <dt>{what}</dt>
-                <dd>
-                  <a href={`mailto:${email}`}>{email}</a>
-                </dd>
-              </div>
-            ))}
-            {others.map(([what, label], i) => (
-              <div key={what}>
-                <dt>{what}</dt>
-                <dd>
-                  <a href={to[i]}>{label}</a>
-                </dd>
-              </div>
-            ))}
-          </dl>
-        </article>
-      </div>
+      </PhoneFrame>
     </section>
   );
 }

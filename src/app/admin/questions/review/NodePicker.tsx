@@ -11,7 +11,7 @@
 // ============================================================
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, Search, Sparkles } from "lucide-react";
+import { Check, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
   CLUSTER_BY_DOMAIN,
@@ -70,7 +70,7 @@ export function NodePicker({
             </span>
             {isAutoPick && (
               <span className="ml-auto inline-flex shrink-0 items-center gap-1 text-[color:var(--good)]">
-                <Sparkles className="h-3 w-3" /> auto-picked from slug
+                <Check className="h-3 w-3" /> auto-picked from slug
               </span>
             )}
           </>

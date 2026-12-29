@@ -5,7 +5,9 @@
 // (OFFLINE_SHOWN_MS) so it never sits over a quiz's tools, and anything that then fails says why
 // itself. It never takes a press, never shows for a blip (OFFLINE_GRACE_MS), and says nothing about
 // saved work, because what is saved differs by screen. On a phone, upright or on its side, it starts
-// under the top bar: there the first line holds the logo, a page's name or the quiz's own bar. It
+// under the top bar: there the first line holds the logo, a page's name or the quiz's own bar. In the
+// tutor's and parent's portals the first panel starts right under that line, so there it sits just above the
+// menu at the bottom instead (`data-notice-low` on the portal's frame), and above the parent's own note. It
 // carries its own few styles so it also shows over the error screens.
 import { useEffect, useState } from "react";
 import {
@@ -25,9 +27,10 @@ const WORDS: Record<"offline" | "back", string> = {
 const CSS = `
 .kp-conn{position:fixed;z-index:90;left:50%;top:calc(env(safe-area-inset-top,0px) + 10px);display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 14px 0 12px;border-radius:999px;background:var(--foreground,#10182b);color:var(--background,#fff);font:600 14px/1 var(--font-hanken),var(--font-plex-sans),system-ui,sans-serif;white-space:nowrap;pointer-events:none;opacity:0;transform:translate(-50%,-8px);transition:opacity .16s ease-out,transform .16s ease-out}
 @media (max-width:699px),(max-height:500px){.kp-conn{top:calc(env(safe-area-inset-top,0px) + 76px)}}
+@media (max-width:699px),(max-height:500px){body:has([data-notice-low]) .kp-conn{top:auto;bottom:calc(max(12px,env(safe-area-inset-bottom,0px)) + 84px);transform:translate(-50%,8px)}body:has([data-notice-low="above-note"]) .kp-conn{bottom:calc(max(12px,env(safe-area-inset-bottom,0px)) + 156px)}body:has([data-notice-low]) .kp-conn[data-show]{transform:translate(-50%,0)}}
 .kp-conn[data-show]{opacity:1;transform:translate(-50%,0);transition:opacity .22s cubic-bezier(.23,1,.32,1),transform .22s cubic-bezier(.23,1,.32,1)}
 .kp-conn svg{width:16px;height:16px;flex:none}
-@media (prefers-reduced-motion:reduce){.kp-conn,.kp-conn[data-show]{transform:translate(-50%,0);transition:opacity .16s linear}}
+@media (prefers-reduced-motion:reduce){.kp-conn,.kp-conn[data-show],body:has([data-notice-low]) .kp-conn{transform:translate(-50%,0);transition:opacity .16s linear}}
 @media print{.kp-conn{display:none}}
 `;
 

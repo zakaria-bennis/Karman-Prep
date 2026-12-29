@@ -454,6 +454,7 @@ function drawSittings(
       mode: s.mode,
       name,
       at: minutesOf(s.startedAt),
+      began: s.startedAt,
       score: s.score,
       ...(s.seed ? { seed: s.seed } : {}),
       asked,

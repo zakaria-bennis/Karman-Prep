@@ -27,6 +27,7 @@ import "./styles/gallery.css";
 import "./styles/way.css";
 import "./styles/about-who.css";
 import "./styles/teach.css";
+import "./styles/contact.css";
 import "./styles/deal.css";
 import "./styles/guarantee.css";
 import "./styles/guarantee-walk.css";

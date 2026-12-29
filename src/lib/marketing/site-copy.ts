@@ -499,17 +499,30 @@ prompts: Say your name and what you teach. | Pick one SAT question you like and 
 done: A person at Karman reads it and watches your video. If it looks like a fit, we email you to set up a call.
 
 ## 131 Contact
-headline: Talk to us
-text: Ask a question now, book a call, or write to us. A person reads every message.
-ask title: Ask a question
-ask text: The common questions are already answered. Ask anything else and you get an answer right away.
-ask link: Go to the FAQ
+headline: Talk to Karman
+back: Back to the home page
+today: Today
+automatic: I answer automatically. A person reads every message.
+hello: Hi, I'm Karman. Here's how to reach us.
 call title: Book a free call
-call text: ${CALL_MINUTES} minutes with a person, about private tutoring or which plan fits.
-call link: Pick a time
-write title: Write to us
-write: Anything at all = ${CONTACT.general} | Your account or the portal = ${CONTACT.support} | A payment or a refund = ${CONTACT.billing} | The guarantee = ${G.claimEmail}
-others: Schools = Tell us about your school | Teach at Karman = Apply to teach
+write: Anything = ${CONTACT.general} | Account = ${CONTACT.support} | Payments = ${CONTACT.billing} | Guarantee = ${G.claimEmail}
+ask: Or text us right here.
+name label: Name
+name hint: Type your name
+email label: Email
+email hint: Type your email
+message label: Message
+send: Send
+again: Try again
+sending: Sending
+sent: Sent
+not sent: Not sent
+thanks: Thanks, {name}. We got your message. A person will read it and write to {email}.
+error message: Write your message first.
+error long: That's too long to send here. Shorten it, or email ${CONTACT.general}.
+error offline: You're offline. Your message is safe here. Try again once you're back online.
+error server: That didn't go through on our side. Try again in a minute, or email ${CONTACT.general}.
+error many: That's a lot of messages at once. Wait a minute, then try again.
 
 ## 132 Where to go next
 label: Where to go next
