@@ -223,7 +223,8 @@ async function handle(req: NextRequest) {
     return NextResponse.json({ error: authDecision.error }, { status: authDecision.status });
   }
 
-  // A student whose chats are paused cannot send until a tutor or admin has reviewed them.
+  // A paused student cannot send in a class chat until a tutor or admin has reviewed their chats, a tutor in
+  // it or not: classmates read it. (Their own tutor's chat stays open: dm/route.ts.)
   // Tutors and admins are never paused.
   const isStudentSender = !isTutor && !isAdmin;
   // told whatever becomes of the message, and to a paused student's words too

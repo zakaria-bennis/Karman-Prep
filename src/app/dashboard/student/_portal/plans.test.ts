@@ -33,7 +33,32 @@ describe("the portal's menus", () => {
     expect(menuOf("practice", true, true)).toBe(GIVEN_WORK_MENU);
   });
 
+  it("gives a student placed in a class its Homework and Chat, and keeps all they had", () => {
+    for (const [given, today] of [
+      [false, false],
+      [false, true],
+      // a school seat or a tutor's code beside the class
+      [true, false],
+    ]) {
+      const menu = menuOf("practice", given, today, true);
+      expect(menu.rail).toEqual(expect.arrayContaining(["homework", "chat"]));
+      expect(menu.bar).toEqual(expect.arrayContaining(["homework", "chat"]));
+      expect(menu.bar).toHaveLength(5);
+      for (const p of PLANS.practice.rail) expect(menu.rail).toContain(p);
+      expect(menu.rail).not.toContain("schedule");
+      expect(labelOf("homework", menu)).toBe("Homework");
+    }
+    // nobody else on Free or Pro has Chat
+    for (const menu of [
+      menuOf("practice"),
+      menuOf("practice", true),
+      menuOf("practice", false, true),
+    ])
+      expect(menu.rail).not.toContain("chat");
+  });
+
   it("leaves the taught plans as they are", () => {
+    expect(menuOf("private", false, false, true)).toBe(PLANS.private);
     expect(menuOf("cohort", true)).toBe(PLANS.cohort);
     expect(menuOf("private", true)).toBe(PLANS.private);
   });

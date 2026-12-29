@@ -389,7 +389,11 @@ export async function loadPortalData(
   const settingsRead = studentSettings(ctx.clerkId);
   if (want === "now") early.sittings();
   // what needs more of the context starts now, alongside the reads above
-  const calendarRead = Promise.resolve(ctx.showCalendar ? byAccount.calendar : null);
+  // a placed student whose plan has no live sessions: their class's sessions only
+  const ofClass = () => loadCalendar(ctx, nowMs).catch(() => null);
+  const calendarRead = Promise.resolve(
+    ctx.showCalendar ? byAccount.calendar : ctx.placedInClass ? ofClass() : null
+  );
   // what a teacher or tutor set; a Practice-menu student without one may still have it (below)
   const taughtWork =
     plan !== "practice" || ctx.hasTutor
@@ -605,7 +609,8 @@ export async function loadPortalData(
     ]);
   // a class or session that could not be read is missing from the page, which then says so
   const bookedUnread =
-    plan !== "practice" && ctx.showCalendar && (!calendar || calendar.unread.booked);
+    (ctx.placedInClass || (plan !== "practice" && ctx.showCalendar)) &&
+    (!calendar || calendar.unread.booked);
   const begun = begunOf(await early.open, dailyTenDay(new Date(nowMs)));
   const homework = setWork && {
     ...withPlacementDue(
@@ -659,6 +664,7 @@ export async function loadPortalData(
     ...(later ? { sittingsLater: later } : {}),
     homework,
     givenWork: ctx.inSchool || ctx.onRoster === true,
+    ...(ctx.placedInClass ? { inClass: true } : {}),
     streak: student.streak?.current ?? 0,
     bestStreak: student.streak?.longest ?? 0,
     freeDay: kept && !settings?.prefs?.[FREE_DAY_SHOWN] ? freeDayOf(kept, today) : null,
