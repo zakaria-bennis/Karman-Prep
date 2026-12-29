@@ -74,7 +74,7 @@ export const RESERVE = {
     itIs: "it's",
     theyAre: "they're",
     student: {
-      headline: "Use your private hours first.",
+      headline: "Use your private hours first",
       free: "You have {hours} left. Book and finish them in your Schedule, then come back to reserve a cohort seat.",
       some: "You have {hours} left, {booked} already booked. Book and finish them in your Schedule, then come back to reserve a cohort seat.",
       booked:
@@ -83,7 +83,7 @@ export const RESERVE = {
         "You have {hours} left, which is too short for a session. Email us and we'll sort it out with you.",
     },
     parent: {
-      headline: "Use {name}'s private hours first.",
+      headline: "Use {name}'s private hours first",
       free: "{name} has {hours} left. Book and finish them in the Schedule, then come back to reserve {name}'s cohort seat.",
       some: "{name} has {hours} left, {booked} already booked. Book and finish them in the Schedule, then come back to reserve {name}'s cohort seat.",
       booked:
@@ -96,7 +96,7 @@ export const RESERVE = {
     email: { button: "Email us", href: `mailto:${CONTACT.general}` },
     /** A parent who came by the seat's own link, and is not told how many hours. */
     byLink: {
-      headline: "Private hours come first.",
+      headline: "Private hours come first",
       line: "{name} still has private hours to use. Once they're done, this seat can be paid for.",
       button: "Email us",
       href: `mailto:${CONTACT.general}`,

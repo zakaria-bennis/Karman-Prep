@@ -105,7 +105,7 @@ it("still shows the form at 23:30 Central on the last close day", async () => {
 
 it("shows a student their Private hours in place of the form, and only the way to use them", async () => {
   const first = {
-    headline: "Use your private hours first.",
+    headline: "Use your private hours first",
     line: "4 left.",
     button: "Go",
     href: "/s",

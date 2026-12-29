@@ -185,7 +185,7 @@ describe("a parent with two students", () => {
   it("goes to that student's Schedule", async () => {
     start(byDad);
     expect(await seatHoursFirst(row() as never)).toMatchObject({
-      headline: "Use Maya's private hours first.",
+      headline: "Use Maya's private hours first",
       href: "/dashboard/parent?child=kid&page=schedule",
     });
   });
