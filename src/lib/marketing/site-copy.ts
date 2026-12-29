@@ -55,7 +55,6 @@ import {
   PRO_GUARANTEE as PG,
   PRO_PLAN as PRO,
   QUESTION_BANK as QB,
-  SCHOOL_PLAN as SCHOOL,
   TRACK_RECORD as TR,
   TUTOR_AFFILIATE_PLAN as TA,
   TUTOR_TRIAL,
@@ -434,29 +433,31 @@ close text: ${FREE.questionLimit} practice questions and a full-length practice 
 button: Get your study plan
 
 ## 101 Schools: opening
-headline: SAT prep for every student in your school, free for the first year
-text: Every student gets ${GP.name} on an account of their own: ${QB.verifiedCount} questions across all ${QB.skills} SAT skills, written explanations, the Daily 10 and ${QB.proTests} full-length practice tests. After the first year, ${$(SCHOOL.pricePerStudentPerYear)} per student a year.
-button: Book a call about your school
-button note: Free for the first year.
-second button: See the school view
+headline: Know who needs help before the SAT
+text: Karman gives every student SAT practice at their own level. Teachers see what to teach this week, and which students need them.
+button: Book a call
+second button: See a class
+on mac: A teacher's Today in the school portal. Teach this week: slope and rate of change, which 4 of 12 students miss. Beside it, two students who are slipping, and how many have finished each homework.
+on phone: The same page on a phone: the skill to teach this week, then the students who need their teacher.
 
-## 102 Schools: what each student gets
-headline: What each student gets
-rows: Our flagship plan, on their own account = Their own scores, their own mistakes, their own practice. No shared logins. | ${QB.verifiedCount} original questions = All ${QB.skills} SAT skills, in seven levels. The top one is supposed to hurt. | Explanations that show the work = Graphics, step-by-step Desmos walkthroughs and an AI tutor for whatever is still unclear. | Time trials = They get down to the speed the SAT needs, without losing accuracy. | ${QB.proTests} full-length practice tests = Timed and scored like the real exam, minus the Saturday morning panic.
+## 102 Schools: what a school gets
+headline: What your school gets
+students: ${QB.verifiedCount} questions across all ${QB.skills} SAT skills | A written explanation for every question | ${QB.proTests} full-length practice tests | A daily set that brings back what they missed
+teachers: The one skill to teach next, when enough of the class misses it | Homework that grades itself | A short list of who is slipping and who has stopped practicing | A report on each class, ready to print
+leaders: Every class and teacher on one page | How many students practiced each week | The average practice test score each month | Student data that is never sold or used for ads
 note: ${GP.without}
 
 ## 103 Schools: how it starts
-headline: How to get your school started
-rows: Book a call = Two short steps, under a minute: your school, then how to reach you | We set it up = Your students get a link to join with their own accounts | The first year = Free | After that = ${$(SCHOOL.pricePerStudentPerYear)} per student a year, billed once a year
+headline: We set it up with you
+rows: You tell us what you need = A short call about your students, your schedule and your test dates. | We create your school = Then you invite your teachers. | Students join with a code = Each class has its own. There is no list of names to upload.
 
-## 104 Schools: close
-headline: Start with a free year
-text: Tell us about your school and how to reach you. We'll call, set it up and send your students their link.
-button: Book a call about your school
+## 104 Schools: the call form
+headline: Book a call about your school
+text: We reply within one school day.
 
 ## 105 Schools: partner map
 headline: districts already use Karman
-text: Across {states} states, from Seattle to Boston. Pick a state to see its districts.
+text: Across {states} states. Pick one to see its districts.
 search: Find your district
 search hint: Type a district's name
 all: All states
@@ -548,19 +549,9 @@ cookies: Cookie Policy = What we keep in your browser.
 test link: Take a free SAT practice test
 abroad link: SAT prep outside the U.S.
 
-## 140 Schools: the sum
-ask: How many students?
-unit: students
-first: The first year
-after: Every year after
-after note: ${$(SCHOOL.pricePerStudentPerYear)} per student, billed once a year.
-family: On their own, a family pays ${$(PRO.monthly)} a month for ${PRO.name}. Your students get the same questions and practice tests for ${$(SCHOOL.pricePerStudentPerYear)} a year.
-
-## 141 Schools: the school view
-headline: See how every class is doing
-groups: Period 2 | Period 4 | Period 6
-show all: Show all {n}
-sample: A sample school. Every name and number here is made up.
+## 141 Schools: a class in the portal
+headline: See how a whole class is doing
+class: Period 2 SAT Prep
 
 ## 142 Tutors: the portal's screens
 opening: A student's page in the tutor portal: a predicted 1430, the SAT date, this week's practice, the next session with a button to join it, and the next lesson. | The status email to that student's parents, already written.

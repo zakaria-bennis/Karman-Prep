@@ -1,15 +1,54 @@
-/* The partner map on /schools (PartnerMap.tsx, founder 2026-12-16), on audience.css's cream .au-report
-   card: the map on the left, a search and the list on the right. The outline traces in, the states fill,
-   the dots land west to east, then one district after another lights up until someone takes over.
-   Pick a state and the map flies in. One rule to a line; never run Prettier on this. */
+/* The partner map on /schools (PartnerMap.tsx, founder 2026-12-16), drawn straight on the valley, with no box
+   behind it: the states as panes of glass, the partner states in color, a search and the list on the right.
+   The outline traces in, the colors arrive west to east with the dots, then one district after another
+   lights up until someone takes over. Pick a state and the map flies in. One rule to a line; never run
+   Prettier on this. */
 
 .ks .pm {
-  display: grid;
-  gap: clamp(20px, 3vw, 36px);
-  width: min(100%, 1180px);
+  --a: #2449b8;
+  --land: rgb(255 255 255 / 0.5);
+  --line: rgb(40 48 92 / 0.4);
+  --dot: #fffaf0;
+  --rim: #1d1a22;
+  --blue: #3f6ae0;
+  --violet: #8059dc;
+  --teal: #12897a;
+  --rose: #cf4a80;
 }
-.ks .pm-say {
-  max-width: 50ch;
+.ks.lit[data-mode="dark"] .pm {
+  --a: #a9c2ff;
+  --land: rgb(226 224 255 / 0.15);
+  --line: rgb(232 228 255 / 0.4);
+  --dot: #fffaf0;
+  --rim: #15162c;
+  --blue: #5f8bff;
+  --violet: #a184ff;
+  --teal: #35b7a3;
+  --rose: #ee7ba4;
+}
+/* no two neighbors share a color */
+.ks .pm :is([data-state="CA"], [data-state="PA"], [data-state="IL"]) {
+  --c: var(--blue);
+}
+.ks .pm :is([data-state="CO"], [data-state="NY"], [data-state="MI"]) {
+  --c: var(--violet);
+}
+.ks .pm :is([data-state="WA"], [data-state="MN"], [data-state="OH"], [data-state="CT"]) {
+  --c: var(--teal);
+}
+.ks .pm :is([data-state="MO"], [data-state="NJ"], [data-state="MA"]) {
+  --c: var(--rose);
+}
+.ks.lit .pm-say h2 {
+  max-width: none;
+}
+.ks .pm-say .lede {
+  max-width: none;
+}
+@media (min-width: 861px) {
+  .ks.lit .pm-say h2 {
+    white-space: nowrap;
+  }
 }
 .ks .pg-in.rv.on .pm-say .cu {
   animation: cu-n 1.6s cubic-bezier(0.16, 1, 0.3, 1) 0.9s backwards;
@@ -21,34 +60,30 @@
   animation: cu-show 1.65s linear 0.85s backwards;
 }
 
-/* ---------- the card: map, then the side column ---------- */
-.ks .au-report.pm-card {
+/* ---------- the map, then the side column ---------- */
+.ks .pm-card {
+  width: 100%;
   display: grid;
-  grid-template-columns: minmax(0, 1.8fr) minmax(250px, 1fr);
-  gap: clamp(14px, 1.8vw, 24px);
-  padding: clamp(10px, 1.4vw, 16px);
-}
-.ks .au-report.pm-card > * {
-  margin: 0;
+  grid-template-columns: minmax(0, 2.5fr) minmax(260px, 1fr);
+  align-items: start;
+  gap: clamp(18px, 3vw, 48px);
 }
 @media (max-width: 860px) {
-  .ks .au-report.pm-card {
+  .ks .pm-card {
     grid-template-columns: minmax(0, 1fr);
   }
 }
 
-/* ---------- the map: a soft sea, the states, the dots ---------- */
+/* ---------- the map: the states, the dots. Nearer than the whole country, it fades out at its edges into the valley ---------- */
 .ks .pm-stage {
   position: relative;
-  align-self: start;
   aspect-ratio: 960 / 600;
-  border-radius: 22px;
-  overflow: hidden;
-  background: radial-gradient(
-    120% 90% at 50% 40%,
-    color-mix(in srgb, var(--a) 7%, transparent),
-    color-mix(in srgb, var(--a) 3%, transparent)
-  );
+}
+.ks .pm-card[data-near] .pm-map {
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent), linear-gradient(transparent, #000 12%, #000 88%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent), linear-gradient(transparent, #000 12%, #000 88%, transparent);
+  mask-composite: intersect;
 }
 .ks .pm-map {
   display: block;
@@ -57,8 +92,8 @@
 }
 .ks .pm-land {
   fill: none;
-  stroke: color-mix(in srgb, var(--ink) 38%, transparent);
-  stroke-width: 1.3;
+  stroke: var(--line);
+  stroke-width: 1.8;
   stroke-linejoin: round;
   stroke-dasharray: 1;
   vector-effect: non-scaling-stroke;
@@ -70,27 +105,27 @@
   opacity: 0;
 }
 .ks .pm-st {
-  fill: color-mix(in srgb, var(--ink) 5%, transparent);
-  stroke: var(--cream);
-  stroke-width: 1;
+  fill: var(--land);
+  stroke: var(--line);
+  stroke-width: 0.9;
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
   transition: fill 0.35s ease;
 }
 .ks .pm-st[data-on] {
-  fill: color-mix(in srgb, var(--a) 15%, transparent);
+  fill: color-mix(in srgb, var(--c) 82%, transparent);
   cursor: pointer;
 }
 .ks .pm-st[data-lit] {
-  fill: color-mix(in srgb, var(--a) 24%, transparent);
+  fill: color-mix(in srgb, var(--c) 86%, #fff);
 }
 .ks .pm-st[data-here] {
-  fill: color-mix(in srgb, var(--a) 20%, transparent);
+  fill: color-mix(in srgb, var(--c) 82%, transparent);
   cursor: default;
 }
 @media (hover: hover) and (pointer: fine) {
   .ks .pm-st[data-on]:not([data-here]):hover {
-    fill: color-mix(in srgb, var(--a) 28%, transparent);
+    fill: color-mix(in srgb, var(--c) 80%, #fff);
   }
 }
 .ks .pm-dot {
@@ -104,15 +139,15 @@
   fill: transparent;
 }
 .ks .pm-core {
-  fill: var(--a);
-  stroke: var(--cream);
+  fill: var(--dot);
+  stroke: var(--rim);
 }
 .ks .pm-on {
   pointer-events: none;
 }
 .ks .pm-on .pm-core {
-  fill: var(--ink);
-  stroke: var(--a);
+  fill: #fff;
+  stroke: var(--rim);
   transform-box: fill-box;
   transform-origin: center;
   animation: pm-pop 0.4s var(--spring) both;
@@ -124,8 +159,8 @@
 }
 .ks .pm-ring {
   fill: none;
-  stroke: var(--a);
-  stroke-width: 1.5;
+  stroke: #fff;
+  stroke-width: 2;
   vector-effect: non-scaling-stroke;
   transform-box: fill-box;
   transform-origin: center;
@@ -273,7 +308,7 @@
 .ks .pm-find-l {
   font-size: 14px;
   font-weight: 700;
-  color: var(--ink2);
+  color: var(--soft);
 }
 .ks .pm-find-box {
   position: relative;
@@ -286,7 +321,7 @@
   height: 18px;
   transform: translateY(-50%);
   fill: none;
-  stroke: var(--ink2);
+  stroke: var(--soft);
   stroke-width: 2;
   stroke-linecap: round;
   pointer-events: none;
@@ -295,9 +330,9 @@
   width: 100%;
   height: 46px;
   padding: 0 16px 0 42px;
-  border: 1.5px solid color-mix(in srgb, var(--ink) 16%, transparent);
+  border: 1px solid var(--edge);
   border-radius: 999px;
-  background: color-mix(in srgb, var(--ink) 3%, transparent);
+  background: var(--glass);
   color: var(--ink);
   font: inherit;
   font-size: 16px;
@@ -306,7 +341,7 @@
     box-shadow 0.2s ease;
 }
 .ks .pm-find input::placeholder {
-  color: color-mix(in srgb, var(--ink) 50%, transparent);
+  color: var(--soft);
 }
 .ks .pm-find input:focus {
   outline: none;
@@ -336,7 +371,7 @@
 .ks .pm-head span {
   font-size: 13.5px;
   font-weight: 700;
-  color: var(--ink2);
+  color: var(--soft);
 }
 .ks .pm-row {
   position: relative;
@@ -344,14 +379,14 @@
   align-items: center;
   gap: 10px;
   width: 100%;
-  min-height: 38px;
-  padding: 6px 10px;
+  min-height: 32px;
+  padding: 3px 10px;
   border: 0;
   border-radius: 12px;
   background: transparent;
   color: var(--ink);
   font: inherit;
-  font-size: 14.5px;
+  font-size: 16px;
   font-weight: 600;
   line-height: 1.3;
   text-align: left;
@@ -365,23 +400,23 @@
 .ks .pm-row small {
   font-size: 12px;
   font-weight: 700;
-  color: var(--ink2);
+  color: var(--soft);
 }
 .ks .pm-row[data-on] {
-  background: color-mix(in srgb, var(--a) 13%, transparent);
+  background: var(--lens);
 }
 @media (hover: hover) and (pointer: fine) {
   .ks .pm-row:hover {
-    background: color-mix(in srgb, var(--a) 10%, transparent);
+    background: var(--lens);
   }
 }
-/* a district row: a dot like the map's */
+/* a row carries its state's color */
 .ks .pm-row > i:first-child {
   flex: none;
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background: var(--a);
+  background: var(--c);
   transition: transform 0.25s var(--spring);
 }
 .ks .pm-row[data-on] > i:first-child {
@@ -391,17 +426,6 @@
   .ks .pm-row:hover > i:first-child {
     transform: scale(1.45);
   }
-}
-/* a state row: its count, and a bar as long as its share */
-.ks .pm-states .pm-row > i {
-  position: absolute;
-  left: 10px;
-  bottom: 3px;
-  height: 3px;
-  width: calc(var(--v) * (100% - 20px));
-  border-radius: 3px;
-  background: color-mix(in srgb, var(--a) 55%, transparent);
-  transform-origin: left;
 }
 .ks .pm-none {
   margin: 0;
@@ -426,6 +450,9 @@
   }
 }
 @media (max-width: 860px) {
+  .ks .pm-row {
+    min-height: 44px;
+  }
   .ks .pm-side {
     padding: 0 2px 6px;
   }
@@ -436,28 +463,6 @@
 }
 
 /* ---------- night ---------- */
-.ks.lit[data-mode="dark"] .pm-st {
-  stroke: var(--card-night);
-  fill: rgba(255, 250, 243, 0.05);
-}
-.ks.lit[data-mode="dark"] .pm-st[data-on] {
-  fill: color-mix(in srgb, var(--a) 20%, transparent);
-}
-.ks.lit[data-mode="dark"] .pm-st[data-lit] {
-  fill: color-mix(in srgb, var(--a) 32%, transparent);
-}
-.ks.lit[data-mode="dark"] .pm-st[data-here] {
-  fill: color-mix(in srgb, var(--a) 26%, transparent);
-}
-.ks.lit[data-mode="dark"] .pm-land {
-  stroke: rgba(255, 250, 243, 0.4);
-}
-.ks.lit[data-mode="dark"] .pm-core {
-  stroke: var(--card-night);
-}
-.ks.lit[data-mode="dark"] .pm-on .pm-core {
-  fill: var(--cream);
-}
 .ks.lit[data-mode="dark"] .pm-tip {
   background: var(--cream);
   color: var(--card-night);
@@ -466,25 +471,8 @@
 .ks.lit[data-mode="dark"] .pm-back {
   background: var(--card-night);
   color: var(--cream);
-  box-shadow:
-    inset 0 0 0 1px rgba(255, 250, 243, 0.18),
-    0 10px 22px -14px rgba(0, 0, 0, 0.9);
 }
-.ks.lit[data-mode="dark"] .pm-find input {
-  background: rgba(255, 250, 243, 0.05);
-  border-color: rgba(255, 250, 243, 0.18);
-  color: var(--cream);
-}
-.ks.lit[data-mode="dark"] .pm-find input::placeholder {
-  color: rgba(255, 250, 243, 0.5);
-}
-.ks.lit[data-mode="dark"] :is(.pm-find-l, .pm-head span, .pm-row small) {
-  color: #cdc7d6;
-}
-.ks.lit[data-mode="dark"] .pm-find-box svg {
-  stroke: #cdc7d6;
-}
-.ks.lit[data-mode="dark"] .pm-row {
+.ks.lit[data-mode="dark"] :is(.pm-find input, .pm-row) {
   color: var(--cream);
 }
 
@@ -499,7 +487,11 @@
   animation: pm-trace 1.6s cubic-bezier(0.4, 0, 0.2, 1) both;
 }
 .ks .pg-in.rv.on .pm-st {
-  animation: pm-fade 0.8s ease 1.1s both;
+  animation: pm-fade 0.7s ease 0.5s both;
+}
+.ks .pg-in.rv.on .pm-st[data-on] {
+  animation: pm-fade 0.8s ease backwards;
+  animation-delay: calc(1s + var(--w) * 0.11s);
 }
 .ks .pg-in.rv.on .pm-dot {
   animation: pm-land 0.55s var(--spring) both;

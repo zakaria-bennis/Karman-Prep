@@ -219,7 +219,7 @@ html:has(.ks .gl[data-walk]) {
   background: linear-gradient(rgb(var(--gl-veil) / 0.88) 30%, rgb(var(--gl-veil) / 0));
   animation: none;
 }
-/* the way out: one large button in the corner across from the light and dark switch, the same all the way through */
+/* the way out: one large button in the corner, the same all the way through */
 .ks .gl-leave {
   display: inline-flex;
   align-items: center;
