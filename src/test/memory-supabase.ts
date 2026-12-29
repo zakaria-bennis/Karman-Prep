@@ -214,6 +214,7 @@ function embedIn(item: string) {
 const UNIQUE: Record<string, string[]> = {
   webhook_events: ["source", "external_event_id"],
   quiz_runs: ["student_id", "run_key"],
+  session_transcripts: ["zoom_meeting_uuid"],
 };
 
 /** One select item ("col", "alias:col->a->>b"): its name and value. */
@@ -445,7 +446,8 @@ export function memorySupabase(tables: Tables, options: MemoryOptions = {}) {
         const written: Row[] = [];
         for (const input of list) {
           const existing = keys
-            ? all.find((r) => keys.every((k) => r[k] === input[k]))
+            ? // as in Postgres, a missing value is never the same as another
+              all.find((r) => keys.every((k) => input[k] != null && r[k] === input[k]))
             : action === "insert" && input.id
               ? all.find((r) => r.id === input.id)
               : undefined;
@@ -559,7 +561,9 @@ export function memorySupabase(tables: Tables, options: MemoryOptions = {}) {
           const dot = part.indexOf(".");
           const rest = part.slice(dot + 1);
           const op = rest.slice(0, rest.indexOf("."));
-          return cond(part.slice(0, dot), op, rest.slice(op.length + 1));
+          const said = rest.slice(op.length + 1);
+          const words: Record<string, unknown> = { null: null, true: true, false: false };
+          return cond(part.slice(0, dot), op, said in words ? words[said] : said);
         };
         const any = splitTop(text).map(one);
         filters.push({ of: "", passes: (at) => any.some((passes) => passes(at)) });

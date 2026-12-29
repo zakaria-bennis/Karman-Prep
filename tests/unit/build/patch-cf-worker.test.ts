@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -15,13 +16,13 @@ const FAKE = `export default {
 };
 `;
 
-async function patchedWorker() {
-  const out = patchWorkerSource(FAKE) as string;
-  const file = path.join(dir, `worker-${Date.now()}.mjs`);
+async function patchedWorker(source = FAKE) {
+  const out = patchWorkerSource(source) as string;
+  const file = path.join(dir, `worker-${randomUUID()}.mjs`);
   writeFileSync(file, out);
   return (await import(pathToFileURL(file).href)).default as {
     fetch(r: Request, env: unknown, ctx: unknown): Promise<Response> | Response;
-    scheduled: unknown;
+    scheduled(event: { cron: string }, env: object, ctx: object): Promise<void>;
   };
 }
 
@@ -46,6 +47,19 @@ describe("the Worker's front door", () => {
       expect(await res.text()).toBe("app " + p);
     }
     expect(typeof worker.scheduled).toBe("function");
+  });
+
+  it("keeps a scheduled job going until its work is done", async () => {
+    const worker = await patchedWorker(`export default {
+  async fetch(request) {
+    await new Promise((r) => setTimeout(r, 30));
+    globalThis.cronDone = request.method + " " + new URL(request.url).pathname;
+    return new Response("ok");
+  },
+};
+`);
+    await worker.scheduled({ cron: "0 * * * *" }, { CRON_SECRET: "made-up" }, {});
+    expect((globalThis as { cronDone?: string }).cronDone).toBe("POST /api/cron/trial-reminders");
   });
 
   it("refuses a worker.js of an unexpected shape", () => {

@@ -100,29 +100,35 @@ Not confirmed (pages truncated or not readable), so check on the first real conn
 
 ### What you register with Zoom (plain steps)
 
-1. At marketplace.zoom.us: Develop, Build App, **General App**. In Basic Info choose
-   **User-managed** (each tutor connects their own account).
+Corrected 2026-12-29 against Zoom's docs of that day.
+
+1. At marketplace.zoom.us: Develop, Build App, **General App**. In Basic Information choose
+   **User-managed** (each tutor connects their own account). Fill in both the Development and the
+   Production side; tutors outside your Zoom account use the Production one.
 2. OAuth redirect URL, and the same in the OAuth allow list:
    `https://karmanprep.com/api/tutor/link/zoom/callback`.
-3. Scopes (search each by what it does):
-   - `cloud_recording:read:list_user_recordings` (list the tutor's recordings)
-   - `cloud_recording:read:list_recording_files` (a meeting's recording files)
-   - "View a user" (`user:read:user`) and "View a user's settings" (`user:read:settings`), for the
-     set-up check
-   - "Create a meeting" (`meeting:write:meeting`), so Start can make a meeting per session
-   - "Update a meeting" (`meeting:update:meeting`), so a session a Tutor plan tutor moves has its new
-     time in Zoom too. Without it the session still moves and its link still works
-4. Features, Event Subscriptions: add one. Event: Recording, **"Recording transcript files have
-   completed"**. Endpoint URL: `https://karmanprep.com/api/webhooks/tutor-zoom`. Copy its Secret
-   Token. Zoom checks the address when you save; the site answers it.
-5. Add four secrets with `npx wrangler secret put`: `ZOOM_OAUTH_CLIENT_ID`,
-   `ZOOM_OAUTH_CLIENT_SECRET`, `ZOOM_OAUTH_WEBHOOK_SECRET` (the Secret Token) and
-   `TUTOR_SECRETS_KEY` (item 1 below, if not done).
-6. **Zoom review is needed.** Until the app is published on the Zoom Marketplace it works only for
-   people inside your own Zoom account. Tutors on their own accounts can connect only after you
-   submit it for review (Zoom also reviews the scopes for security). Allow a few weeks. Until
-   then, tutors drop the transcript file on the status page.
-7. Each tutor, once: the set-up guide in Account walks them through it.
+3. Scopes, seven:
+   - `user:read:user` and `user:read:settings` (whose account, and the set-up check)
+   - `meeting:write:meeting` and `meeting:update:meeting` (make and move a session's meeting)
+   - `cloud_recording:read:list_user_recordings` and `cloud_recording:read:list_recording_files`
+     (find a session's recording and its transcript)
+   - `cloud_recording:read:recording` (Zoom asks for it before it sends the message in step 4)
+4. Access, Event Subscriptions: add one, by Webhook. Event: Recording, **"Recording transcript files have
+   completed"** (`recording.transcript_completed`). Who it is for: **only users who have added this app**.
+   Address: `https://karmanprep.com/api/webhooks/tutor-zoom`.
+   Put the Secret Token on the site (step 5) and deploy first: Zoom checks the address when you save.
+5. Four secrets with `npx wrangler secret put`: `ZOOM_OAUTH_CLIENT_ID`, `ZOOM_OAUTH_CLIENT_SECRET`,
+   `ZOOM_OAUTH_WEBHOOK_SECRET` (the Secret Token) and `TUTOR_SECRETS_KEY` (item 1 below, if not done).
+   The Production side has its own client ID and secret: use those.
+6. The deauthorization address, asked for before publishing, is the same as in step 4: when a tutor removes
+   the app in Zoom, what we keep to reach their Zoom is deleted.
+7. **Tutors on their own Zoom accounts** can connect only once Zoom allows it. Before the app is published,
+   press **Request to Share** (Beta Test). Zoom asks for security papers and answers in days; the link lasts
+   four weeks, can be made longer twice, and lets in at most 100 people. Until then only people inside
+   Karman's own Zoom account can connect. `ZOOM_APP_PUBLISHED=on` once the app is published.
+8. Each tutor, once, in their own Zoom (a paid plan): Settings, Recording & Transcript, turn on Cloud
+   recording, Create audio transcript, and Automatic recording in the cloud. The set-up guide in Account
+   walks them through it. Transcripts are made in English only, and only for recordings begun afterwards.
 
 ### For you to decide
 

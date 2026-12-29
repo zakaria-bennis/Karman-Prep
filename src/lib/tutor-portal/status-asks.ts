@@ -62,18 +62,28 @@ export async function fetchTranscript(input: Of<"transcript">): Promise<Done> {
   const booking = await ownsBooking(caller, input.bookingId);
   if (!booking) return { ok: false, error: NOT_YOURS };
   const none = "No transcript was found for this session yet.";
-  if (input.from === "zoom")
-    return (await pullZoomTranscript(caller.userId, input.bookingId, booking))
-      ? { ok: true, value: undefined }
-      : { ok: false, error: none };
-  const { data: s } = await db()
-    .from("tutor_settings")
-    .select("fireflies_key_enc")
-    .eq("tutor_user_id", caller.userId)
-    .maybeSingle();
-  const key = unseal((s as { fireflies_key_enc: string | null } | null)?.fireflies_key_enc);
+  const settings = async () => {
+    const { data } = await db()
+      .from("tutor_settings")
+      .select("fireflies_key_enc, zoom_connected_at")
+      .eq("tutor_user_id", caller.userId)
+      .maybeSingle();
+    return data as { fireflies_key_enc: string | null; zoom_connected_at: string | null } | null;
+  };
+  if (input.from === "zoom") {
+    if (await pullZoomTranscript(caller.userId, input.bookingId, booking))
+      return { ok: true, value: undefined };
+    // Zoom refusing us ends the connection (./links.ts accessFor): say that, not "no transcript"
+    return {
+      ok: false,
+      error: (await settings())?.zoom_connected_at
+        ? none
+        : "Zoom isn't connected any more. Connect it again in Account.",
+    };
+  }
+  const key = unseal((await settings())?.fireflies_key_enc);
   if (!key) return { ok: false, error: "Add your Fireflies key in Account first." };
-  const text = await firefliesNear(key, booking.start).catch(() => null);
+  const text = await firefliesNear(key, booking).catch(() => null);
   if (!text) return { ok: false, error: none };
   const { error } = await db()
     .from("session_transcripts")
