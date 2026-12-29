@@ -44,7 +44,7 @@ vi.mock("./HomeworkBuddy", () => ({
   ClassButton: () => null,
   Ticker: ({ lines }: { lines: string[] }) => <p>{lines.join("|")}</p>,
 }));
-vi.mock("./HomeworkShore", () => ({ Shore: () => null }));
+vi.mock("./exam-scenes/ExamScene", () => ({ ExamScene: () => null }));
 vi.mock("./FirstLight", () => ({ FirstLight: () => null }));
 vi.mock("./accessories", () => ({ ACCESSORIES: [], Dressed: () => null }));
 vi.mock("./equipped", () => ({

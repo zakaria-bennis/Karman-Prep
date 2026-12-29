@@ -66,7 +66,7 @@ import { LevelCheckLeft, MoreEndless, NextWorkshop } from "./TodayParts";
 import plan from "./todayParts.module.css";
 import { demoOf } from "./play/requestOf";
 import { useWarm } from "./play/warm";
-import { maybeExamName, PLACEMENT_FORM } from "@/lib/exams/placement";
+import { maybeExamName, PLACEMENT_FORM, shownNumber } from "@/lib/exams/placement";
 import { isLocked } from "@/lib/portal/locks";
 import { useBegun } from "./useBegun";
 import { planTaskDoneAction } from "@/lib/study-plan/actions";
@@ -427,6 +427,7 @@ export default function Homework({
       }
       open={examOpen}
       due={due}
+      number={planned || real ? shownNumber(real?.plan?.examForm ?? 1) : weekNow + week}
       hold={real?.examOpens}
       character={whole}
     />

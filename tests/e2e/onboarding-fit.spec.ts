@@ -154,7 +154,9 @@ for (const [width, height] of SCREENS) {
   });
 }
 
-test("the mouse wheel over the scores moves the page, never the score", async ({ page }) => {
+test("the mouse wheel turns the scores under it, and moves the page anywhere else", async ({
+  page,
+}) => {
   // short enough that there is a page to move
   await page.setViewportSize({ width: 1280, height: 320 });
   await page.goto("/dev/onboarding");
@@ -166,11 +168,18 @@ test("the mouse wheel over the scores moves the page, never the score", async ({
   const wheel = page.getByRole("spinbutton");
   await expect(wheel).toHaveAttribute("aria-valuenow", "1200");
   await page.waitForTimeout(700);
+  const score = async () => Number(await wheel.getAttribute("aria-valuenow"));
   await wheel.hover();
+  const top = await page.evaluate(() => window.scrollY);
   await page.mouse.wheel(0, 120);
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(50);
-  await expect(wheel).toHaveAttribute("aria-valuenow", "1200");
-  // the mouse still turns it: by its arrows, and by dragging
-  await page.locator(".ob-turn button").first().click();
-  await expect(wheel).toHaveAttribute("aria-valuenow", "1210");
+  await expect.poll(score).toBeLessThan(1200);
+  await page.mouse.wheel(0, -400);
+  await expect.poll(score).toBeGreaterThan(1200);
+  expect(await page.evaluate(() => window.scrollY)).toBe(top);
+  // beside the picker the page itself scrolls
+  const kept = await score();
+  await page.mouse.move(40, 200);
+  await page.mouse.wheel(0, 120);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(top + 50);
+  expect(await score()).toBe(kept);
 });

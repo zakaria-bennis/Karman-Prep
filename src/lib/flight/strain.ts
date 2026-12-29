@@ -1,7 +1,7 @@
 /*
  * When the device cannot keep up, everything that moves for its own sake holds still, so a press is answered
- * first: the place behind the portal, Today's beach and embers, and every loop in the stylesheets. It is felt here,
- * twice a second, by how late the next picture comes; a second and a half of late ones is a strain, and a few easy
+ * first: the place behind the portal, the exam card's scene and Today's embers, and every loop in the stylesheets. It is
+ * felt here, twice a second, by how late the next picture comes; a second and a half of late ones is a strain, and a few easy
  * seconds end it (a strain that comes straight back rests longer). Rings that say "on its way" keep turning.
  * (Founder, 2026-12-28: with the computer full, the portal's buttons did nothing.)
  */
