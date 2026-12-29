@@ -95,11 +95,12 @@ it("no file fetches Stripe's script just by being loaded", () => {
     .filter((f) => /\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f))
     .map((f) => join(SRC, f));
   expect(files.length).toBeGreaterThan(1000);
-  expect(
-    files.filter((f) => imports(f).includes("@stripe/stripe-js")).map((f) => f.replace(SRC, ""))
-  ).toEqual([]);
+  // only the few files that name the package are taken apart: reading all of them ran out of time on GitHub
+  const naming = files.filter((f) => readFileSync(f, "utf8").includes("@stripe/stripe-js"));
+  const from = (name: string) => naming.filter((f) => imports(f).includes(name));
+  expect(from("@stripe/stripe-js").map((f) => f.replace(SRC, ""))).toEqual([]);
   // and the payments still have their way in
-  expect(files.filter((f) => imports(f).includes("@stripe/stripe-js/pure")).length).toBe(3);
+  expect(from("@stripe/stripe-js/pure").length).toBe(3);
 });
 
 it("the student portal opens without the code of what is not on its first screen", () => {
