@@ -79,7 +79,8 @@ const DESK: Pace = { start: 1_300_000, max: 3_000_000, min: 200_000, slowMs: 18,
 const PHONE_MOVING: Pace = {
   start: 300_000,
   max: 420_000,
-  min: 130_000,
+  /* below this a picture is softer and hardly quicker: its shapes cost the rest (2.4 ms here, 2.1 at 130,000) */
+  min: 260_000,
   slowMs: 4.5,
   fastMs: 2.5,
 };
