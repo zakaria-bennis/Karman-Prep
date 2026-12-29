@@ -24,10 +24,10 @@ describe("school names", () => {
     expect(fileFor("L")).toBeNull();
   });
 
-  it("finds the names that begin with what was typed first, and reads a town, HS and St.", () => {
+  it("finds the high school of just that name first, and reads a town, HS and St.", () => {
     expect(match("lincoln", LIST).map((s) => s.name)).toEqual([
-      "Lincoln Academy",
       "Lincoln High School",
+      "Lincoln Academy",
       "Abraham Lincoln High School",
       "St. Mary's High School",
     ]);

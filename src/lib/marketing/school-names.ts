@@ -15,6 +15,8 @@ const COMMON = new Set([
   "school",
   "schools",
   "the",
+  "academy",
+  "charter",
   "of",
   "and",
   "at",
@@ -33,50 +35,50 @@ export const fold = (s: string): string =>
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
 
+/** The typed words that tell one school from another: "Lincoln HS" and "Lincoln High School" are one wish. */
+const telling = (words: string): string[] =>
+  fold(words)
+    .split(" ")
+    .filter((w) => w.length > 1 && !COMMON.has(w));
+
 /** The files a school belongs in. */
 export const filesOf = (s: SchoolName): string[] => [
-  ...new Set(
-    fold(`${s.name} ${s.place.replace(/, ..$/, "")}`)
-      .split(" ")
-      .filter((w) => w.length > 1 && !COMMON.has(w))
-      .map((w) => w.slice(0, 2))
-  ),
+  ...new Set(telling(`${s.name} ${s.place.replace(/, ..$/, "")}`).map((w) => w.slice(0, 2))),
 ];
 
 /** The file to read for what was typed: its longest telling word's, or none yet. */
 export function fileFor(query: string): string | null {
-  const words = fold(query)
-    .split(" ")
-    .filter((w) => w.length > 1 && !COMMON.has(w));
+  const words = telling(query);
   return words.length ? words.reduce((a, b) => (b.length > a.length ? b : a)).slice(0, 2) : null;
 }
 
-/** The schools that hold every typed word at the start of one of theirs. Names that begin with what was
- *  typed come first, a town alone comes last, and the shorter name goes before the longer. */
+/** The schools that hold every telling word at the start of one of theirs: first the high school of just
+ *  that name, then names that begin with the word, hold it whole, or hold its beginning; a town alone comes
+ *  last. The shorter name goes before the longer. */
 export function match(query: string, list: readonly SchoolName[], most = 6): SchoolName[] {
-  const q = fold(query);
-  // "Lincoln HS" and "Lincoln High School" are the same wish
-  const words = q.split(" ").filter((w) => w && w !== "hs");
+  const words = telling(query);
   if (!words.length) return [];
+  const [first] = words;
+  const plain = `${words.join(" ")} high school`;
   return list
     .flatMap((s) => {
-      const name = fold(s.name);
-      const hay = ` ${name} ${fold(s.place)}`;
+      const name = ` ${fold(s.name)} `;
+      const hay = `${name}${fold(s.place)}`;
       if (!words.every((w) => hay.includes(` ${w}`))) return [];
-      const rank = name.startsWith(q)
-        ? 0
-        : name.startsWith(words[0])
-          ? 1
-          : ` ${name}`.includes(` ${words[0]}`)
-            ? 2
-            : 3;
-      return [{ s, rank, n: name }];
+      const rank = [
+        name === ` ${plain} ` || name === ` ${fold(query)} `,
+        name.startsWith(` ${first} `),
+        name.includes(` ${first} `),
+        name.startsWith(` ${first}`),
+        name.includes(` ${first}`),
+      ].indexOf(true);
+      return [{ s, rank: rank < 0 ? 5 : rank }];
     })
     .sort(
       (a, b) =>
         a.rank - b.rank ||
-        a.n.length - b.n.length ||
-        a.n.localeCompare(b.n) ||
+        a.s.name.length - b.s.name.length ||
+        a.s.name.localeCompare(b.s.name) ||
         a.s.place.localeCompare(b.s.place)
     )
     .slice(0, most)
