@@ -457,6 +457,14 @@
   justify-content: center;
   width: 100%;
 }
+/* the payment did not load: Pay is off, and Try again under the message opens it anew */
+.ks .co-go:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.ks .co-again {
+  justify-self: center;
+}
 /* what paying agrees to, quiet, under the pay button: one sentence with its two links */
 .ks .co-legal {
   margin: 0;
@@ -575,7 +583,9 @@
 /* by day the landscape behind it is pale: the page's own dark ink, on a soft light */
 .ks.lit:not([data-mode="dark"]) .pw {
   color: inherit;
-  text-shadow: 0 0 16px rgb(255 253 248 / 0.9), 0 0 4px rgb(255 253 248 / 0.7);
+  text-shadow:
+    0 0 16px rgb(255 253 248 / 0.9),
+    0 0 4px rgb(255 253 248 / 0.7);
 }
 .ks .pw-fox {
   animation:

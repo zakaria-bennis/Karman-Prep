@@ -99,8 +99,10 @@ it("no file fetches Stripe's script just by being loaded", () => {
   const naming = files.filter((f) => readFileSync(f, "utf8").includes("@stripe/stripe-js"));
   const from = (name: string) => naming.filter((f) => imports(f).includes(name));
   expect(from("@stripe/stripe-js").map((f) => f.replace(SRC, ""))).toEqual([]);
-  // and the payments still have their way in
-  expect(from("@stripe/stripe-js/pure").length).toBe(3);
+  // and the payments still have their one way in
+  expect(from("@stripe/stripe-js/pure").map((f) => f.replace(SRC, ""))).toEqual([
+    "/lib/checkout/stripe-script.ts",
+  ]);
 });
 
 it("the student portal opens without the code of what is not on its first screen", () => {

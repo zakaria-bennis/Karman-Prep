@@ -45,8 +45,13 @@ let cardAnswer: () => Promise<unknown> = async () => ({ paymentIntent: { status:
 const walletConfirm = vi.fn(async () => ({ paymentIntent: { status: "succeeded" } }));
 /** When true, Stripe's script cannot be fetched (an ad blocker, a dropped connection). */
 let scriptBlocked = false;
+/** When true, Stripe's script never answers. */
+let scriptHangs = false;
+/** When set, our own server opens no payment and says this. */
+let refused: string | null = null;
 vi.mock("@stripe/stripe-js/pure", () => ({
   loadStripe: async () => {
+    if (scriptHangs) return new Promise(() => {});
     if (scriptBlocked) throw new Error("Failed to load Stripe.js");
     return stripe();
   },
@@ -68,6 +73,8 @@ beforeEach(() => {
   patchGate = null;
   patchHang = false;
   scriptBlocked = false;
+  scriptHangs = false;
+  refused = null;
   updates = () => undefined;
   confirmed.mockClear();
   walletConfirm.mockClear();
@@ -91,6 +98,8 @@ beforeEach(() => {
             fail(new DOMException("Aborted", "AbortError"))
           )
         );
+      if (method === "POST" && refused)
+        return new Response(JSON.stringify({ error: refused }), { status: 502 });
       const body =
         method === "POST"
           ? {
@@ -526,6 +535,45 @@ describe("the hours sheet when Stripe's script does not load (2026-12-29)", () =
     expect(screen.queryByRole("alert")).toBeNull();
     const set = calls.filter((c) => c.method === "PATCH").at(-1);
     expect(JSON.parse(set?.body ?? "{}")).toEqual({ intentId: "pi_test", hours: 5 });
+  });
+
+  it("gives up after 15 seconds when the script never answers, and Try again opens a new payment", async () => {
+    await payKept();
+    scriptHangs = true;
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      render(<Pay onPaid={() => {}} onClose={() => {}} />);
+      await act(() => vi.advanceTimersByTimeAsync(14_000));
+      expect(screen.getByRole("status", { name: "Loading" })).toBeTruthy();
+      await act(() => vi.advanceTimersByTimeAsync(1_500));
+      expect(screen.queryByRole("status", { name: "Loading" })).toBeNull();
+      expect(screen.getByRole("alert").textContent).toMatch(/^The payment didn't load\./);
+    } finally {
+      vi.useRealTimers();
+    }
+    scriptHangs = false;
+    const before = calls.length;
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Try again" })));
+    const pay = await screen.findByRole("button", { name: /^Pay \$/ });
+    await waitFor(() => expect(pay).toBeEnabled());
+    expect(calls.slice(before).filter((c) => c.method === "POST")).toHaveLength(1);
+  });
+
+  it("offers Try again when our server could not open the payment, not when it refuses it", async () => {
+    await payKept();
+    refused = "The payment could not be opened.";
+    const first = render(<Pay onPaid={() => {}} onClose={() => {}} />);
+    expect((await screen.findByRole("alert")).textContent).toBe(refused);
+    refused = null;
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Try again" })));
+    await waitFor(() => expect(screen.getByRole("button", { name: /^Pay \$/ })).toBeEnabled());
+    first.unmount();
+
+    await payKept();
+    refused = "Extra hours come with Private.";
+    render(<Pay onPaid={() => {}} onClose={() => {}} />);
+    expect((await screen.findByRole("alert")).textContent).toBe(refused);
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
   });
 
   it("the second tap of a double tap does not close the sheet it opened", async () => {

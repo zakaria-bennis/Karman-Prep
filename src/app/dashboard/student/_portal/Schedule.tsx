@@ -16,7 +16,6 @@
 // ?sky=night, sunrise, day or sunset (that light on the next session, whatever its time),
 // ?place=lake and so on (that place, whatever the session) and ?photo=real (the plain photograph
 // instead of its painting).
-import { useAuth } from "@clerk/nextjs";
 import { useSearchParams } from "next/navigation";
 import { usePortalData, useToday } from "./portalData";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -25,7 +24,7 @@ import { useClock } from "./homeworkMotion";
 import lib from "./library.module.css";
 import Book from "./ScheduleBook";
 import { Changes, Hours, Idle, Next, Past, SyncOffer } from "./ScheduleBits";
-import Pay, { warm } from "./SchedulePay";
+import Pay from "./SchedulePay";
 import { arrive, flash, press, wave } from "./scheduleMotion";
 import { clock, doorOf, hours, skyOf, standIn, type Pack, type Session } from "./scheduleData";
 import { schedule, split, useSchedule } from "./scheduleStore";
@@ -157,11 +156,6 @@ export default function Schedule({ onGo }: { onGo: (page: "homework" | "chat") =
   const [openRow, setOpenRow] = useState<string | null>(null);
   const [cheer, setCheer] = useState(0);
   const [paying, setPaying] = useState(false);
-  // the payment is made ready now, so its buttons are there the moment hours are wanted
-  const { isLoaded, userId } = useAuth();
-  useEffect(() => {
-    if (isLoaded) warm(userId ?? "-");
-  }, [isLoaded, userId]);
 
   const root = useRef<HTMLDivElement>(null);
   useEffect(() => {

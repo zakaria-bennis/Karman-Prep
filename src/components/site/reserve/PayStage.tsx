@@ -17,15 +17,15 @@
 // Words: reserve-copy.ts (payPage). Styles: styles/pay.css.
 import { CHECKOUT_NOTICES, afterRefusal, type CheckoutNotice } from "@/lib/checkout/notices";
 import { useEffect, useRef, useState } from "react";
-// from /pure: Stripe's own script is fetched when a payment is opened, not by every page that carries this file
-import { loadStripe } from "@stripe/stripe-js/pure";
-import type { Appearance, StripeCheckoutElementsSdk } from "@stripe/stripe-js";
+import { LOAD_LIMIT, dropStripe, loadStripe } from "@/lib/checkout/stripe-script";
+import type { StripeCheckoutElementsSdk } from "@stripe/stripe-js";
 import { track } from "@/lib/analytics/client";
 import { dialPhone, formatPhone, okPhone } from "@/lib/marketing/lead-rules";
 import { PHONE_INPUT, tidyPhone } from "@/lib/marketing/typed-phone";
 import { formatPrice } from "@/lib/marketing/offer";
 import { RESERVE } from "@/lib/marketing/reserve-copy";
 import Paid, { type PaidProps } from "./Paid";
+import { FONTS, appearance } from "./payLook";
 
 const W = RESERVE.payPage;
 type Actions = Extract<
@@ -35,65 +35,9 @@ type Actions = Extract<
 type Session = ReturnType<Actions["getSession"]>;
 /** The order of the list: the card and the bank in sight, the rest under "More". */
 const ORDER = ["card", "us_bank_account", "klarna", "affirm", "cashapp", "amazon_pay"];
-/** How long Stripe's script and checkout may take to open before the page says the payment didn't
- *  load. */
-const LOAD_LIMIT = 15_000;
 /** How long the page waits on anything to do with the one-tap buttons (Stripe answering about them, or
  *  their own checkout opening) before it goes on without them: the card list works on its own. */
 const ONE_TAP_WAIT = 3500;
-const FONTS = [
-  {
-    cssSrc: "https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@600;700;800&display=swap",
-  },
-];
-
-/** Stripe's fields, dressed like the site: glass rows and the page's one accent. They follow the page's
- *  light or dark mode. */
-function appearance(dark: boolean): Appearance {
-  const ink = dark ? "#fffaf3" : "#1d1a22";
-  // the page's one accent: the button's own color (brand-buttons.css)
-  const accent = dark ? "#f9b548" : "#e88e1a";
-  const glass = dark ? "rgba(255, 250, 243, 0.08)" : "rgba(255, 253, 248, 0.6)";
-  const line = `1.5px solid ${dark ? "rgba(255, 250, 243, 0.2)" : "rgba(29, 26, 34, 0.16)"}`;
-  return {
-    theme: dark ? "night" : "stripe",
-    labels: "floating",
-    variables: {
-      fontFamily: '"Hanken Grotesk", system-ui, sans-serif',
-      fontSizeBase: "16px",
-      fontWeightNormal: "600",
-      colorPrimary: accent,
-      colorText: ink,
-      colorTextSecondary: ink,
-      colorBackground: dark ? "#24243c" : "#fffdf8",
-      colorDanger: dark ? "#ffb4a6" : "#b23a26",
-      // the one-tap buttons take this: 55 tall, so fully round like our own
-      borderRadius: "28px",
-      // tighter than Stripe's own, so the button is reached sooner (founder, 2026-12-21)
-      spacingUnit: "3px",
-    },
-    rules: {
-      ".Input": {
-        boxShadow: "none",
-        border: line,
-        borderRadius: "22px",
-        backgroundColor: glass,
-        fontWeight: "700",
-      },
-      ".Input:focus": { boxShadow: "none", border: `2px solid ${accent}` },
-      ".Label": { fontWeight: "700" },
-      ".AccordionItem": {
-        boxShadow: "none",
-        border: line,
-        backgroundColor: glass,
-        fontWeight: "800",
-      },
-      ".AccordionItem--selected": { color: ink, fontWeight: "800" },
-      ".Block, .Tab": { boxShadow: "none", border: line, backgroundColor: glass },
-    },
-  };
-}
-
 /** The lines of the bill as Stripe holds them, in cents. */
 interface Bill {
   subtotal: number;
@@ -209,6 +153,9 @@ export default function PayStage(p: PayStageProps) {
   const [applying, setApplying] = useState(false);
   const [busy, setBusy] = useState(false);
   const [bad, setBad] = useState("");
+  /** The payment did not load: Pay is off, and Try again opens it anew. `tries` counts the presses. */
+  const [unopened, setUnopened] = useState(false);
+  const [tries, setTries] = useState(0);
   const [done, setDone] = useState<{
     state: "paid" | "clearing";
     amount: string;
@@ -267,11 +214,13 @@ export default function PayStage(p: PayStageProps) {
 
   useEffect(() => {
     let live = true;
-    track("form_step", { form: p.flow, step: "pay-page", kind: "view" });
+    if (tries === 0) track("form_step", { form: p.flow, step: "pay-page", kind: "view" });
     // the payment column shows nothing but the shimmer until it is ready, so a failure must end the
     // wait too, or its message stays hidden (a browser that blocks Stripe would wait for ever)
     const fail = () => {
       clearTimeout(limit);
+      actions.current = null;
+      setUnopened(true);
       setOneTap(false); // no empty one-tap slot and "Or" above the message
       setReady(true);
       setBad(W.errors.load);
@@ -283,6 +232,7 @@ export default function PayStage(p: PayStageProps) {
     let tapLimit: ReturnType<typeof setTimeout> | undefined;
     const limit = setTimeout(() => {
       gaveUp = true;
+      dropStripe();
       if (live) fail();
     }, LOAD_LIMIT);
     const open = async () => {
@@ -401,9 +351,17 @@ export default function PayStage(p: PayStageProps) {
       clearTimeout(limit);
       clearTimeout(tapLimit);
     };
-    // the checkout is opened once for the page
+    // the checkout is opened once for the page, and again on Try again
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [p.clientSecret, p.tapSecret, p.publishableKey]);
+  }, [p.clientSecret, p.tapSecret, p.publishableKey, tries]);
+
+  const again = () => {
+    setBad("");
+    setUnopened(false);
+    setOneTap(true);
+    setReady(false);
+    setTries((n) => n + 1);
+  };
 
   async function pay() {
     const go = actions.current;
@@ -651,6 +609,7 @@ export default function PayStage(p: PayStageProps) {
         <button
           type="button"
           className="btn co-go"
+          disabled={unopened}
           onClick={pay}
           data-busy={busy || undefined}
           suppressHydrationWarning
@@ -664,6 +623,11 @@ export default function PayStage(p: PayStageProps) {
           <p className="rs-msg rs-form-msg" role="alert">
             {bad}
           </p>
+        ) : null}
+        {unopened ? (
+          <button type="button" className="btn2 co-again" onClick={again}>
+            {W.again}
+          </button>
         ) : null}
         <p className="co-legal">
           {/* "...agree to the {terms} and {privacy}.": the two links in their places */}
