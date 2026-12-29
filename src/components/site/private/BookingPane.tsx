@@ -2,9 +2,10 @@
 
 // The booking calendar on the Private tutoring page (founder, 2026-12-27: "more like how we have the scheduling in
 // Karman Prep"). It is the student portal's own booking screen (ScheduleBook.tsx) over the portal's made-up Private
-// 20 student, so it can never look different from the real one. When it comes on screen it books one session by
-// itself: a day, a time, Confirm, and the portal's own celebration, kept inside this card. A touch stops that and
-// hands it over. Nothing is sent anywhere. With less motion it simply waits to be used.
+// 20 student, so it can never look different from the real one. Nothing is booked when it opens. Once on screen it
+// books one session by itself, slowly enough to follow: a day, a time, a request for the tutor, Confirm, and the
+// portal's own celebration, kept inside this card. That session is then the one on the calendar. A touch stops the
+// playing and hands it over. Nothing is sent anywhere. With less motion it simply waits to be used.
 // The portal's colors it needs are set in private.css (.pv-cal).
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
@@ -14,12 +15,17 @@ import { useStill } from "@/lib/painting/useStill";
 
 const Book = dynamic(() => import("@/app/dashboard/student/_portal/ScheduleBook"), { ssr: false });
 const nothing = () => {};
+/** When each thing happens while it plays, in milliseconds from the moment it is on screen. */
+const PLAY = { day: 2200, list: 4000, time: 5400, type: 7400, letter: 65, rest: 1600 };
 
 export default function BookingPane({
   label,
   sat,
+  request,
 }: {
   label: string;
+  /** What is asked of the tutor while it plays: the plan sets the lesson, and a student may add to it. */
+  request: string;
   /** The next SAT a class is made for (YYYY-MM-DD), marked on the calendar when it is that near. */
   sat: string;
 }) {
@@ -40,7 +46,10 @@ export default function BookingPane({
         if (!e.isIntersecting) return;
         io.disconnect();
         const t = Date.now();
-        schedule.start("private-20", t, { satDay: new Date(`${sat}T00:00:00`).getTime() });
+        schedule.start("private-20", t, {
+          fresh: true,
+          satDay: new Date(`${sat}T00:00:00`).getTime(),
+        });
         setNow(t);
       },
       { rootMargin: "600px" }
@@ -73,7 +82,7 @@ export default function BookingPane({
     const days = () => [
       ...el.querySelectorAll<HTMLElement>('[aria-label="Day"] button[data-open]:not([data-sky])'),
     ];
-    press(1300, () => days()[Math.min(8, days().length - 1)]);
+    press(PLAY.day, () => days()[Math.min(8, days().length - 1)]);
     // an hour after school: the list of times (never the page) moves to it first
     const evening = () =>
       [...el.querySelectorAll<HTMLElement>("ul button[data-sky]:not(:disabled)")].find((b) =>
@@ -88,13 +97,32 @@ export default function BookingPane({
             top: b.getBoundingClientRect().top - list.getBoundingClientRect().top - 50,
             behavior: "smooth",
           });
-      }, 2200)
+      }, PLAY.list)
     );
-    press(3100, evening);
-    press(4600, () => el.querySelector<HTMLElement>("footer button:not(:disabled)"));
-    timers.push(setTimeout(() => (used.current = true), 4700));
+    press(PLAY.time, evening);
+    // the request is typed a letter at a time, as someone would
+    [...request].forEach((_, i) =>
+      timers.push(
+        setTimeout(
+          () => {
+            const line = used.current ? null : el.querySelector("input");
+            if (!line) return;
+            // through the input's own setter, so React hears it as typing
+            Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(
+              line,
+              request.slice(0, i + 1)
+            );
+            line.dispatchEvent(new Event("input", { bubbles: true }));
+          },
+          PLAY.type + i * PLAY.letter
+        )
+      )
+    );
+    const confirm = PLAY.type + request.length * PLAY.letter + PLAY.rest;
+    press(confirm, () => el.querySelector<HTMLElement>("footer button:not(:disabled)"));
+    timers.push(setTimeout(() => (used.current = true), confirm + 100));
     return () => timers.forEach(clearTimeout);
-  }, [near, still, now]);
+  }, [near, still, now, request]);
 
   return (
     <div

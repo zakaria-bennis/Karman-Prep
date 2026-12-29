@@ -22,19 +22,19 @@ export function arrive(root: HTMLElement) {
   );
 }
 
-/** Open times come in as a wave from the first when a day or a length is picked. */
+/** Open times come in as a wave from the first when a day or a length is picked. However many there are, the
+ *  last one starts within a tenth of a second and none begins invisible: the press is answered at once. */
 export function wave(list: HTMLElement | null) {
   if (!list || calm()) return;
   gsap.fromTo(
     list.children,
-    { y: 10, opacity: 0, scale: 0.94 },
+    { y: 6, opacity: 0.35 },
     {
       y: 0,
       opacity: 1,
-      scale: 1,
-      duration: 0.42,
-      stagger: { each: 0.028, from: "start" },
-      ease: "back.out(1.6)",
+      duration: 0.2,
+      stagger: { amount: Math.min(0.1, list.children.length * 0.02), from: "start" },
+      ease: "power3.out",
       clearProps: "transform,opacity",
     }
   );

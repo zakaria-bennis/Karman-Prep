@@ -9,7 +9,7 @@ vi.mock("../live/kit", () => ({ busy: vi.fn() }));
 import SchoolCallForm from "./SchoolCallForm";
 
 const field = (label: RegExp) => screen.getByLabelText(label) as HTMLInputElement;
-const next = () => screen.getByRole("button", { name: /next: how to reach you/i });
+const next = () => screen.getByRole("button", { name: "Next" });
 
 function fillStepOne() {
   fireEvent.change(field(/school name/i), { target: { value: "Lakeview High" } });
@@ -20,13 +20,12 @@ function fillStepOne() {
 
 beforeEach(() => {
   send.mockReset();
-  render(<SchoolCallForm heading="Book a call" text="Two short steps." proof={["65 districts"]} />);
+  render(<SchoolCallForm heading="Book a call" text="Two short steps." />);
 });
 
 describe("SchoolCallForm", () => {
-  it("opens on step 1 of 2, with the proof beside it", () => {
+  it("opens on step 1 of 2", () => {
     expect(screen.getByText(/Step 1 of 2/)).toBeTruthy();
-    expect(screen.getByText("65 districts")).toBeTruthy();
     expect(field(/work email/i).closest("fieldset")?.hidden).toBe(true);
   });
 
@@ -89,7 +88,7 @@ describe("SchoolCallForm", () => {
       fireEvent.click(screen.getByRole("button", { name: /book the call/i }));
     });
     expect(moved.at(-1)).toBe("au-form au-call");
-    expect(document.body.textContent?.match(/Your call is requested/g)).toHaveLength(1);
+    expect(document.body.textContent?.match(/your call is requested/g)).toHaveLength(1);
     box.mockRestore();
   });
 

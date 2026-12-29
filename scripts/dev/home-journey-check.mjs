@@ -69,7 +69,7 @@ for (const [size, width, height, mode] of [
         if (!n.textContent.trim() || !el.offsetParent) continue;
         /* text on its own solid surface is checked by colour pair below, not by the painting */
         /* the phone's screen is a picture of Messages in Apple's own colours, and it pans */
-        if (el.closest(".btn, .claim-pill, .chat-q, .txt, .sr, [hidden]")) continue;
+        if (el.closest(".btn, .chat-q, .txt, .sr, [hidden]")) continue;
         const range = document.createRange();
         range.selectNodeContents(n);
         const cs = getComputedStyle(el);

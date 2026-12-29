@@ -1,3 +1,4 @@
+import { forgetOpenTimes } from "./open-times";
 import { addHighlight } from "./annotations/ranges";
 import { applyInkOp, invertInkOp } from "./ink/document";
 import type { InkDocument, InkOp, InkStroke } from "./ink/types";
@@ -229,6 +230,7 @@ export function clearWorkspaces(attemptKey: string) {
     sessionStorage.removeItem(atKey(attemptKey));
     sessionStorage.removeItem(startKey(attemptKey));
     sessionStorage.removeItem(key(attemptKey));
+    forgetOpenTimes(attemptKey);
   } catch {
     /* Nothing stored. */
   }

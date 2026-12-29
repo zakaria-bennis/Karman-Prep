@@ -70,11 +70,12 @@ const edit = (with_: (a: Account) => Account, fresh: string[] = []) => {
 
 export const schedule = {
   /** Starts the page for a package. `soon` puts the next session that many minutes away; `satDay` is the SAT on
-   *  the calendar (the Private tutoring page gives a real one; without it, the design page's). */
+   *  the calendar (the Private tutoring page gives a real one; without it, the design page's), `fresh` starts
+   *  with nothing booked. */
   start: (
     pack: Pack,
     now: number,
-    opts: { soon?: number; empty?: boolean; full?: boolean; satDay?: number }
+    opts: { soon?: number; empty?: boolean; fresh?: boolean; full?: boolean; satDay?: number }
   ) => {
     let sync: Sync = "ask";
     try {

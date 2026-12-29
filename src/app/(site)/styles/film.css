@@ -208,20 +208,18 @@
   transform: scale(0.96);
   transition-duration: var(--t-press);
 }
-/* the light and dark switch (SunMoonSwitch.tsx), in the bottom right corner of every page, so it is always at
-   hand and the bar stays clear (founder, 2026-11-13) */
-.ks .theme.theme.theme {
-  position: fixed;
-  right: max(16px, env(safe-area-inset-right));
-  bottom: max(16px, env(safe-area-inset-bottom));
-  z-index: 110;
+/* the light and dark button (SunMoonSwitch.tsx) stands in the bar, before the phone's menu: it never lies over the
+   page (founder, 2026-12-28) */
+.ks .hd .theme.theme.theme {
+  position: relative;
+  z-index: 1;
+  min-height: 0;
+  padding: 0;
+  margin-left: 10px;
 }
-/* on a phone the cookie note fills the bottom of the screen: the switch waits until the note is answered */
+/* on a phone the cookie note fills the bottom of the screen: the page ends with room under the footer, so its last
+   links can be scrolled clear of the note */
 @media (max-width: 699px) {
-  body:has(.kc) .ks .theme {
-    visibility: hidden;
-  }
-  /* and the page ends with room under the footer, so its last links can be scrolled clear of the note */
   body:has(.kc:not([data-leaving])) .ks .ft {
     padding-bottom: 164px;
   }

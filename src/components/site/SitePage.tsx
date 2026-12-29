@@ -121,7 +121,8 @@ const SOCIAL_MARK: Record<keyof typeof SOCIALS, ReactNode> = {
   ),
 };
 
-/** The light and dark switch, in the bottom right corner of every page. ShellBehaviour presses it. */
+/** The light and dark button, in the top bar of every page, so it never lies over what is being read (founder,
+ *  2026-12-28). ShellBehaviour presses it. */
 function ThemeButton() {
   return (
     <>
@@ -214,7 +215,7 @@ export default function SitePage({
   /** True for a page that is one task with nothing to wander off to (the guided intake): the logo stays,
    *  the links, the menu and the footer go. */
   bare?: boolean;
-  /** Leave out the light and dark switch (the sign-up questions: nothing there but the question). */
+  /** Leave out the light and dark button (the sign-up questions: nothing there but the question). */
   noTheme?: boolean;
   /** "steps" when the page flies the valley itself, one answer at a time (SiteValley). */
   drive?: "scroll" | "steps";
@@ -254,7 +255,11 @@ export default function SitePage({
         <a className="mark" href={ROUTES.home} aria-label={SITE.logo}>
           <KarmanLogo tone="site" />
         </a>
-        {bare ? null : (
+        {bare ? (
+          noTheme ? null : (
+            <ThemeButton />
+          )
+        ) : (
           <nav aria-label="Main">
             <a className="nl" href={ROUTES.program}>
               {SITE["program link"]}
@@ -275,6 +280,7 @@ export default function SitePage({
               {SITE["sign up link"]}
             </a>
             <AccountSpot label={SITE["portal link"]} />
+            {noTheme ? null : <ThemeButton />}
             <button className="menu" type="button" aria-expanded="false" aria-controls="menu">
               <span>{SITE.menu}</span>
               <i aria-hidden="true" />
@@ -312,7 +318,6 @@ export default function SitePage({
         {children}
         {next ? <NextPages from={next} /> : null}
       </main>
-      {noTheme ? null : <ThemeButton />}
       {bare ? null : (
         <footer className="ft">
           <nav className="ft-cols" aria-label="Footer">
