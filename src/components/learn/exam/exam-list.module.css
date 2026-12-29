@@ -1,9 +1,10 @@
 /*
  * The Exams page (ExamList.tsx; its first-visit card has its own sheet, exam-intro.module.css), on the stage every
  * activity shares (FlowStage: the live landscape under frosted glass). Flat tinted glass, no stripe,
- * outline or glow on a card's edge. The logo's yellow is the only accent (founder, 2026-12-18): the
- * main button, the small label, the line that says when it opens and the score bars. On light glass the yellow words use
- * the logo's darker shade (src/lib/brand/logo.ts), so they stay readable; the bars keep the yellow.
+ * outline or glow on a card's edge. Beside the soft color of Easy, Medium and Hard, the logo's yellow
+ * is the only accent (founder, 2026-12-18): the main button, the small label, the line that says when
+ * it opens and the score bars. On light glass the yellow words use the logo's darker shade
+ * (src/lib/brand/logo.ts), so they stay readable; the bars keep the yellow.
  * Big numbers and the exam's name are Young Serif with lining figures; the rest is Hanken Grotesk.
  * (The -webkit- line of a backdrop filter comes first: the other way round the build drops both.)
  * The stage zeroes the margins of headings, paragraphs and lists (.stage p), so a rule that sets one
@@ -100,6 +101,37 @@
   font-weight: 700;
   letter-spacing: 0;
   line-height: 1;
+}
+/* Easy, Medium, Hard: green, clay, rose. Soft, and the clay keeps away from the button's yellow */
+.level {
+  --tone: #3f9a6b;
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 0 10px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--tone) 20%, transparent);
+  color: color-mix(in srgb, var(--tone) 52%, var(--ink));
+  font-family: var(--font-hanken), "Hanken Grotesk", system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1;
+}
+.level[data-level="medium"] {
+  --tone: #cf6f3c;
+}
+.level[data-level="hard"] {
+  --tone: #c2505c;
+}
+:global(:root[data-kp-mode="dark"]) .level {
+  --tone: #6fc79a;
+}
+:global(:root[data-kp-mode="dark"]) .level[data-level="medium"] {
+  --tone: #ee9a6c;
+}
+:global(:root[data-kp-mode="dark"]) .level[data-level="hard"] {
+  --tone: #ec8a94;
 }
 .page .facts {
   display: flex;
@@ -245,10 +277,8 @@
   font-size: 18px;
   font-weight: 800;
 }
-.cardLevel {
-  color: var(--soft);
+.card .level {
   font-size: 14px;
-  font-weight: 600;
 }
 .cardDate {
   color: var(--soft);
