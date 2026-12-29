@@ -40,6 +40,7 @@ void main() {
 
 export type Stage = {
   THREE: typeof import("three");
+  canvas: HTMLCanvasElement;
   renderer: import("three").WebGLRenderer;
   scene: import("three").Scene;
   camera: import("three").Camera;
@@ -49,6 +50,10 @@ export type Stage = {
   /** A point on the screen (pixels from the top left) in the scene (middle 0, up +). */
   at: (x: number, y: number) => { x: number; y: number };
 };
+
+/** Once the browser has drawn what is on the page now. */
+export const nextFrame = () =>
+  new Promise<void>((go) => requestAnimationFrame(() => window.setTimeout(go)));
 
 /** A full-screen three.js stage on `canvas`, measured in screen pixels. Null where WebGL is not to
  *  be had. `perspective` gives a camera with depth whose plane at z = 0 is still one pixel a unit. */
@@ -80,6 +85,7 @@ export async function stageOn(
   }
   return {
     THREE,
+    canvas,
     renderer,
     scene,
     camera,
@@ -93,7 +99,8 @@ export async function stageOn(
 /** What a transition is given, and gives back (a way to stop it). */
 export type Run = (o: {
   card: HTMLElement;
-  canvas: HTMLCanvasElement;
+  /** Where its canvas goes. */
+  host: HTMLElement;
   flash: HTMLElement | null;
   /** A dark veil over the landscape, for the light being drawn in. */
   veil: HTMLElement | null;
@@ -118,6 +125,24 @@ export type Piece = {
   x0: number;
   y0: number;
 };
+
+/** The glass a piece is made of, carrying its part of `texture`, and the sheen of light on it. Both are flat, so
+ *  each is drawn once: left to itself three.js draws clear two-sided things back and front, working their settings
+ *  out anew each time, which for these hundred pieces took half of every frame on a phone. */
+export function glassOf(THREE: Stage["THREE"], texture: import("three").Texture) {
+  const flat = { transparent: true, side: THREE.DoubleSide, forceSinglePass: true } as const;
+  return {
+    glass: new THREE.MeshBasicMaterial({ map: texture, ...flat }),
+    // brighter as it tilts
+    shine: new THREE.MeshBasicMaterial({
+      color: 0xfff6dc,
+      opacity: 0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      ...flat,
+    }),
+  };
+}
 
 /** The card cut into triangles of glass on a jittered grid, each carrying its piece of `texture`,
  *  added to the stage where the card was. */
@@ -165,19 +190,8 @@ export function cutShards(stage: Stage, el: HTMLElement, texture: import("three"
         2
       )
     );
-    const mesh = new THREE.Mesh(
-      geo,
-      new THREE.MeshBasicMaterial({ map: texture, transparent: true, side: THREE.DoubleSide })
-    );
-    // a sheen of light on the glass, brighter as it tilts
-    const shine = new THREE.MeshBasicMaterial({
-      color: 0xfff6dc,
-      transparent: true,
-      opacity: 0,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-    });
+    const { glass, shine } = glassOf(THREE, texture);
+    const mesh = new THREE.Mesh(geo, glass);
     const glint = new THREE.Mesh(geo, shine);
     glint.position.z = 1;
     mesh.add(glint);
