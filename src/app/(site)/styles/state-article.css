@@ -1,6 +1,96 @@
 /* A state's article (components/site/states/StateArticle.tsx): one pane to read, in one readable column, over a
    quiet picture of that state. Each state brings its picture and its colors, at the top here. */
 
+/* ---- Florida: a spring, seen from under the water ---- */
+.ks [data-state="florida"] {
+  --sa-ink: #14282b;
+  --sa-soft: #3d5558;
+  --sa-line: rgb(20 60 64 / 0.17);
+  --sa-pane: rgb(246 252 250 / 0.92);
+  --sa-far: #92d6d4;
+  --sa-day: url("/states/florida-day.webp");
+  --sa-day-tall: url("/states/florida-day-tall.webp");
+  --sa-night: url("/states/florida-night.webp");
+  --sa-night-tall: url("/states/florida-night-tall.webp");
+}
+.ks[data-mode="dark"] [data-state="florida"] {
+  --sa-ink: #f1f3f2;
+  --sa-soft: #bdd0d8;
+  --sa-line: rgb(225 240 245 / 0.17);
+  --sa-pane: rgb(10 26 42 / 0.88);
+  --sa-far: #1b3c5e;
+}
+.ks:has(.sa-backdrop[data-state="florida"]):not([data-above]) {
+  --wash: #92d6d4;
+}
+.ks[data-mode="dark"]:has(.sa-backdrop[data-state="florida"]):not([data-above]) {
+  --wash: #1b3c5e;
+}
+
+/* ---- South Carolina: the flooded forest at Congaree ---- */
+.ks [data-state="south-carolina"] {
+  --sa-ink: #1c2519;
+  --sa-soft: #47523f;
+  --sa-line: rgb(40 60 35 / 0.17);
+  --sa-pane: rgb(250 252 244 / 0.92);
+  --sa-far: #cfe0bf;
+  --sa-day: url("/states/south-carolina-day.webp");
+  --sa-day-tall: url("/states/south-carolina-day-tall.webp");
+  --sa-night: url("/states/south-carolina-night.webp");
+  --sa-night-tall: url("/states/south-carolina-night-tall.webp");
+}
+.ks[data-mode="dark"] [data-state="south-carolina"] {
+  --sa-ink: #f1f3f2;
+  --sa-soft: #bfcfca;
+  --sa-line: rgb(225 240 245 / 0.17);
+  --sa-pane: rgb(9 26 32 / 0.88);
+  --sa-far: #0d2a37;
+}
+.ks:has(.sa-backdrop[data-state="south-carolina"]):not([data-above]) {
+  --wash: #cfe0bf;
+}
+.ks[data-mode="dark"]:has(.sa-backdrop[data-state="south-carolina"]):not([data-above]) {
+  --wash: #0d2a37;
+}
+
+/* ---- West Virginia: Blackwater Falls ---- */
+.ks [data-state="west-virginia"] {
+  --sa-ink: #1d2428;
+  --sa-soft: #485359;
+  --sa-line: rgb(35 50 60 / 0.17);
+  --sa-pane: rgb(251 251 249 / 0.92);
+  --sa-far: #dde7ea;
+  --sa-day: url("/states/west-virginia-day.webp");
+  --sa-day-tall: url("/states/west-virginia-day-tall.webp");
+  --sa-night: url("/states/west-virginia-night.webp");
+  --sa-night-tall: url("/states/west-virginia-night-tall.webp");
+}
+.ks[data-mode="dark"] [data-state="west-virginia"] {
+  --sa-ink: #f1f3f2;
+  --sa-soft: #bfcad8;
+  --sa-line: rgb(225 240 245 / 0.17);
+  --sa-pane: rgb(14 19 36 / 0.88);
+  --sa-far: #0b1020;
+}
+.ks:has(.sa-backdrop[data-state="west-virginia"]):not([data-above]) {
+  --wash: #dde7ea;
+}
+.ks[data-mode="dark"]:has(.sa-backdrop[data-state="west-virginia"]):not([data-above]) {
+  --wash: #0b1020;
+}
+
+/* rock and spruces stand right behind the title and the menu: mist comes down over them */
+.ks .sa-backdrop[data-state="west-virginia"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    var(--sa-far),
+    color-mix(in srgb, var(--sa-far) 84%, transparent) 26%,
+    transparent 52%
+  );
+}
+
 /* ---- Georgia: a peach orchard on red clay, in bloom ---- */
 .ks [data-state="georgia"] {
   --sa-ink: #241a1c;

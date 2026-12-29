@@ -11,7 +11,7 @@ it. It is a choice of what to talk about, not a claim: the pages never say a sco
 | Page                                             | What a visitor does there                                                                                                            | Where it leads                          |
 | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------- |
 | `/sat-scores-for-colleges`                       | Types a score, taps a college, sees the points to go                                                                                 | The plan-finder, or the free test       |
-| `/sat-scores/<state>`                            | Measures a score against the state's own scholarships and its universities                                                           | The plan-finder, or the free test       |
+| `/sat-scores/<state>`                            | Reads an article: the state's scholarships, its universities, and the score each asks for                                            | The free test                           |
 | `/sat-prep`                                      | Picks a country                                                                                                                      | A country page                          |
 | `/sat-prep/<country>`                            | Measures a score against real programs, sees what it's worth in scholarships, and picks the test date that misses the national exams | The plan-finder, or the free test       |
 | `/sat-prep/<country>/<language>`                 | The same page in the language students there study in                                                                                | The same                                |
@@ -46,7 +46,7 @@ A state page is an article (founder, 2026-12-27: "it should read like a blog pos
 some good information"). It answers the questions a student in that state asks, with the numbers in small tables and
 each university's logo beside its name. Nothing in it slides, picks or moves.
 
-- Georgia was the first, then Louisiana, then Texas. The shape is shared: `src/lib/marketing/search/states/article.ts` (what an article is made of),
+- All six states with a page have one. The shape is shared: `src/lib/marketing/search/states/article.ts` (what an article is made of),
   `src/components/site/states/StateArticle.tsx` (how it is drawn) and `src/app/(site)/styles/state-article.css`.
 - To add a state: write its article in `states/<state>.ts`, name it in `states/index.ts`, give it a page in
   `src/app/(site)/sat-scores/<state>/`, and give it its colors and pictures at the top of `state-article.css`. The
@@ -55,8 +55,6 @@ each university's logo beside its name. Nothing in it slides, picks or moves.
   from the actual text". Four files in `public/states/`: day and night, wide and tall. It fades at the end of the
   article, and the page closes in Karman's valley.
 - SAT dates come from the site's own list (`nextDates`), so none is ever in the past. Never type one.
-- Florida, South Carolina and West Virginia are still the older kind of page: a live scene (`src/lib/states/`) with a
-  score to slide. They stay until each has its article.
 - A page that waits for the founder's yes is named in `HELD_PAGES` (`src/components/site/routes.ts`). On the live site
   it is on no list and its address is not found; in a copy run on a computer it opens, so he can look at it. Held now:
   none.
