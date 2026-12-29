@@ -53,6 +53,32 @@
   --wash: #2b3052;
 }
 
+/* ---- Texas: a field of bluebonnets between live oaks ---- */
+.ks [data-state="texas"] {
+  --sa-ink: #241a1c;
+  --sa-soft: #594647;
+  --sa-line: rgb(70 40 30 / 0.17);
+  --sa-pane: rgb(253 247 240 / 0.9);
+  --sa-far: #cadaea;
+  --sa-day: url("/states/texas-day.webp");
+  --sa-day-tall: url("/states/texas-day-tall.webp");
+  --sa-night: url("/states/texas-night.webp");
+  --sa-night-tall: url("/states/texas-night-tall.webp");
+}
+.ks[data-mode="dark"] [data-state="texas"] {
+  --sa-ink: #f6eee6;
+  --sa-soft: #cdbfc0;
+  --sa-line: rgb(255 235 220 / 0.17);
+  --sa-pane: rgb(24 21 40 / 0.86);
+  --sa-far: #2b3052;
+}
+.ks:has(.sa-backdrop[data-state="texas"]):not([data-above]) {
+  --wash: #cadaea;
+}
+.ks[data-mode="dark"]:has(.sa-backdrop[data-state="texas"]):not([data-above]) {
+  --wash: #2b3052;
+}
+
 /* ---- the picture ---- */
 .ks .sa-backdrop {
   position: fixed;

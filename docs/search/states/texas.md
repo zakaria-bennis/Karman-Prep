@@ -1,6 +1,7 @@
 # Texas: sources
 
-Read on December 27, 2026, on each university's own page. No page is built yet: the founder sees the article first.
+Read on December 27, 2026, and every number again on December 29, on each university's own page. The page is built:
+`/sat-scores/texas`, from `src/lib/marketing/search/states/texas.ts` (founder, December 28, 2026: "Yes, build this").
 
 ## The idea
 
@@ -37,8 +38,9 @@ Two go by the score alone, whatever the rank:
 
 Details that change the answer:
 
-- UT Arlington also takes a 3.25 GPA with no score. Its table lists 5 advanced credits beside the 1130 and 9 beside the
-  1250, and doesn't say whether they are needed with the score or instead of it. **Not settled**: tell the reader to ask.
+- UT Arlington also takes a 3.25 GPA at any rank, with no score. Its table lists 5 advanced credits beside the 1130 and 9
+  beside the 1250, and says they are minimums. Whether a student with the score and fewer credits still gets in is **not
+  settled**: the page gives both numbers and tells the reader to ask.
 - Texas State's assured admission also needs the Distinguished diploma or its equal. A student in its last quarter has to
   send a score.
 - Some majors ask for more: at Texas Tech, business and engineering take only students who meet the table.
@@ -52,7 +54,9 @@ Details that change the answer:
 
 - Texas A&M, [students who enrolled in fall 2025](https://abpa.tamu.edu/accountability-rankings/common-data-set.html): 1160 to
   1390, half above 1280. Math 570 to 710. 77% sent an SAT.
-- **UT Austin leaves its range blank** in the 2024-25 and 2025-26 Common Data Sets and in its live report. Print none.
+- **UT Austin leaves its range blank** in the 2024-25 and 2025-26 Common Data Sets and in its live report. Print none. Don't
+  write that it publishes no scores at all: its engineering school names [an average over
+  1400](https://cockrell.utexas.edu/about/facts-and-rankings/), and in 2024 it gave a median for its applicants.
 
 ## Money: Texas Tech's Presidential Merit
 

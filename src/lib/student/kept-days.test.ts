@@ -95,6 +95,17 @@ describe("the days that count", () => {
     ).toEqual([]);
   });
 
+  it("counts a time trial from half its questions answered, and one from before that rule as it was", () => {
+    const trial = (day: string, answered: number, counted?: boolean) =>
+      run(day, "math", { kind: "time-trial", total: 22, trial: { answered, counted } });
+    const runs = [
+      trial("2026-12-01", 10),
+      trial("2026-12-30", 10, false),
+      trial("2026-12-31", 11, true),
+    ];
+    expect(keptDaysOf({ ...none, runs })).toEqual(["2026-12-01", "2026-12-31"]);
+  });
+
   it("counts a lesson finished past midnight on the day it was finished, not its list's", () => {
     const late = { type: "lesson", done: true, doneOn: "2026-12-10" };
     expect(keptDaysOf({ ...none, plan: [{ day: "2026-12-09", tasks: [late] }] })).toEqual([

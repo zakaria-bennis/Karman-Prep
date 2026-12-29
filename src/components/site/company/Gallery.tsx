@@ -407,7 +407,7 @@ export default function Gallery({ words, names }: { words: Words; names: string[
   );
 }
 
-/** The stops in the order they are read: the opening, the eight studies, the week. */
+/** The stops in the order they are read: the opening, the studies, the week. */
 const stopsOf = (el: HTMLElement) => [
   ...el.querySelectorAll<HTMLElement>(".gl-stop"),
   document.getElementById("week")!,

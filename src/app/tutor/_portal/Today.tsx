@@ -502,7 +502,7 @@ export default function Today({ onGo }: { onGo: Go }) {
               }
               onClick={brief}
             >
-              {next?.cohortId ? "Open class" : "Open brief"}
+              {next?.cohortId ? "Open class" : `Open ${nextStudent?.first}'s page`}
             </button>
           )}
           {zoom}

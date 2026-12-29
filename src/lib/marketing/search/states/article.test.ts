@@ -5,6 +5,7 @@ import { nextDatesLine, type StateArticle, type StateBlock } from "./article";
 import { GEORGIA } from "./georgia";
 import { ARTICLES } from "./index";
 import { LOUISIANA } from "./louisiana";
+import { TEXAS, TEXAS_CARD } from "./texas";
 
 const blocks = (a: StateArticle): StateBlock[] => [
   ...a.opening,
@@ -143,5 +144,43 @@ describe("Louisiana's numbers", () => {
     expect(540 + 560).toBe(600 + 500);
     expect(said).toContain("Both days add up to 1100");
     expect(said).toContain(`would make ${600 + 560}`);
+  });
+});
+
+describe("Texas's numbers", () => {
+  const said = JSON.stringify([TEXAS.lead, ...blocks(TEXAS)]);
+  const [ranks, pays] = tables(TEXAS);
+  const row = (school: string) => ranks.rows.find((r) => r.school.name === school)!.cells;
+
+  it("a lower rank never needs a lower score, and every score is one the SAT can give", () => {
+    for (const { school, cells } of ranks.rows) {
+      const scores = cells.map(Number).filter(Boolean);
+      expect(scores, school.name).toEqual([...scores].sort((a, b) => a - b));
+      for (const s of scores) expect(s % 10).toBe(0);
+    }
+  });
+
+  it("the words and the share picture repeat the tables", () => {
+    const [, second, third] = row("UT Arlington");
+    expect(said).toContain(`5 advanced credits beside the ${second} and 9 beside the ${third}`);
+    expect(said).toContain("At North Texas an 1100 is enough at any rank, and at Houston a 1250");
+    expect(said).toContain("**University of Houston:** a 1250");
+    expect(said).toContain("**University of North Texas:** an 1100");
+    expect(TEXAS_CARD.rows.map((r) => r.score)).toEqual([row("Texas Tech")[1], "1250", "1100"]);
+  });
+
+  it("10 points from 1390 to 1400 add $1,500 at every GPA in the table", () => {
+    const money = (from: string) =>
+      pays.rows
+        .find((r) => r.school.name.startsWith(from))!
+        .cells.map((c) => Number(c.replace(/[$,]/g, "")));
+    expect(money("1400").map((n, i) => n - money("1300")[i])).toEqual([1500, 1500, 1500]);
+    expect(said).toContain("add $1,500 a year at every GPA");
+  });
+
+  it("the example student has the same total twice, and best sections worth more", () => {
+    // 640 in Math one day, 610 in Reading and Writing another, 1200 both times
+    expect(said).toContain("with a total of 1200 both times. Texas Tech counts a 1250");
+    expect(640 + 610).toBe(1250);
   });
 });

@@ -101,14 +101,14 @@
   background: var(--ink);
 }
 
-/* ---- a whole cut into parts: 14 tall, darkest first ---- */
+/* ---- a whole cut into parts: 14 tall, fullest first ---- */
 .split {
   display: flex;
   width: 100%;
   height: 14px;
   border-radius: 5px;
   overflow: hidden;
-  box-shadow: 0 0 0 1px var(--sq-edge);
+  background: var(--track);
 }
 
 .split > i {
@@ -118,27 +118,27 @@
 }
 
 .split > i + i {
-  border-left: 1px solid var(--sq-edge);
+  border-left: 1px solid color-mix(in srgb, var(--ink) 30%, transparent);
 }
 
 .split > i[data-shade="0"],
 .swatch[data-shade="0"] {
-  background: var(--p3);
+  background: var(--go);
 }
 
 .split > i[data-shade="1"],
 .swatch[data-shade="1"] {
-  background: var(--p2);
+  background: color-mix(in srgb, var(--go) 62%, transparent);
 }
 
 .split > i[data-shade="2"],
 .swatch[data-shade="2"] {
-  background: var(--p1);
+  background: color-mix(in srgb, var(--go) 32%, transparent);
 }
 
 .split > i[data-shade="3"],
 .swatch[data-shade="3"] {
-  background: var(--p0);
+  background: color-mix(in srgb, var(--go) 12%, transparent);
 }
 
 /* right on missed: the student Progress table's band */
@@ -190,7 +190,7 @@
   width: 14px;
   height: 14px;
   border-radius: 4px;
-  box-shadow: 0 0 0 1px var(--sq-edge);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--go) 55%, transparent);
 }
 
 /* ---- one value as a ring: the student Homework day ring ---- */
@@ -312,7 +312,9 @@
   max-width: 72px;
   min-height: 4%;
   border-radius: 6px 6px 3px 3px;
-  background: var(--p1);
+  /* gold, clear at the foot and full at the top; the one that leads at full strength (founder, 2026-12-28) */
+  background: linear-gradient(to top, color-mix(in srgb, var(--go) 40%, transparent), var(--go));
+  opacity: 0.5;
   transform-origin: 50% 100%;
   animation: rise 0.45s var(--out) both;
 }
@@ -321,10 +323,11 @@
 .bars i[data-none] {
   min-height: 6px;
   background: var(--track);
+  opacity: 1;
 }
 
 .bars li[data-top] i {
-  background: var(--p3);
+  opacity: 1;
 }
 
 /* the number over a bar and the name under it each keep one fixed line, written or not, so every

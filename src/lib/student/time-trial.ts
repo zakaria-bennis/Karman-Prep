@@ -163,7 +163,14 @@ export type TrialRoundResult = {
   /** The clock ran out before every question had an answer. */
   timeUp: boolean;
   nextMultiplier: number;
+  /** At least half was answered, so it is a finished task: it checks off the plan's trial and keeps the
+   *  streak. Not said on a round from before the rule (founder, 2026-12-29), which keeps what it gave. */
+  counted?: boolean;
 };
+
+/** Whether enough of a time trial was answered for it to count as done: half of its questions or more. */
+export const halfAnswered = (answered: number, questions: number) =>
+  answered > 0 && answered * 2 >= questions;
 
 /** Scores a round. Unanswered questions count as missed, so a round cut short by time-up
  *  scores what was answered, and is never passed. Held: the next pace. Missed: the same pace. */
@@ -201,6 +208,7 @@ export function scoreRound(input: {
     nextMultiplier: held
       ? Math.max(TRIAL_FLOOR, two(start.multiplier - TRIAL_STEP))
       : two(start.multiplier),
+    counted: halfAnswered(answered, questions),
   };
 }
 

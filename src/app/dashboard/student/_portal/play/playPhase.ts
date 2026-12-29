@@ -3,8 +3,11 @@ import { failedToReach, isOnline } from "@/lib/connection/online";
 import { actionBeginTrial } from "@/app/learn/play-actions";
 import { actionResumeRun } from "@/app/learn/quiz-run-actions";
 import type { RunView } from "@/lib/assembler/run-types";
+import { SET_SIZE } from "@/lib/play/mastery";
+import { halfAnswered } from "@/lib/student/time-trial";
 import type { EndView } from "./end-view";
 import type { Opened } from "./openActivity";
+import type { PlacardOf } from "./Placard";
 import type { Reopen } from "./resume";
 import type { PlayRequest } from "./usePlay";
 
@@ -39,6 +42,20 @@ export const askRun = (runId: string) => async (): Promise<RunView | null> => {
  *  the placard never leaves by itself as the student reaches for it. */
 export const underway = (view: RunView) => !!view.trial && !view.trial.waiting;
 export const waitingTrial = (o: Opened) => o.kind === "run" && !!o.view.trial?.waiting;
+
+/** A skill set shorter than a full one (a Free plan's last questions) that is not begun: its placard says that it
+ *  can't raise the level (founder, 2026-12-29). Null for anything else. */
+export function shortSet(request: PlayRequest, opened: Opened): PlacardOf | null {
+  if (request.kind !== "set" || opened.kind !== "run") return null;
+  const { total, answered } = opened.view;
+  return total > 0 && total < SET_SIZE && answered === 0
+    ? { kind: "short", name: request.skill, questions: total }
+    : null;
+}
+
+/** Whether an ending is a finished task: a time trial needs half its questions answered. */
+export const countsAsDone = (end: EndView) =>
+  end.activity !== "trial" || halfAnswered(end.answered ?? end.total, end.total);
 
 /** Tells the server the round has begun, asked twice. Should neither get through, the round still counts:
  *  its time comes with its answers. */

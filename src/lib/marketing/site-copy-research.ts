@@ -2,16 +2,19 @@
  *  is one paragraph: what it found, what that means for a student, and the part of Karman built on it (founder,
  *  2026-12-27). Every study number was read in the study itself, and every feature in the code. The words
  *  name the idea only, never the sculpture beside them (founder, 2026-12-26). */
+import { WORKS } from "@/lib/gallery/plan";
 import { FREE_PLAN as FREE, MARCH_PROGRAM as MP } from "./offer";
-import { numberWord as w } from "./number-words";
+import { NumberWord, numberWord as w } from "./number-words";
 import { copyWithFills } from "./site-copy-format";
 
 const CLASS = MP.paidSeats;
+/** How many studies stand in the museum. The words for tutoring and feedback wait below for their new sculptures. */
+export const STUDY_COUNT = NumberWord(WORKS.length);
 
 export const RESEARCH = copyWithFills`
 ## 81 Research: the gallery
 headline: The research behind how we teach
-text: Eight studies, and what each one changed about how we teach.
+text: ${STUDY_COUNT} studies, and what each one changed about how we teach.
 button: Get your study plan
 way: The studies
 before: The study before
@@ -60,7 +63,7 @@ headline: What that looks like in a week
 study label: The study behind it:
 studies label: The studies behind it:
 every day: The Challenge = Two hard questions = steps | The Daily 10 = Ten questions: your hardest skills, skills due for review, and new ones = mixed, spacing
-every week: Live teaching, in the Cohort or private tutoring = Classes of up to ${w(CLASS)}, or one-on-one = tutoring, feedback | Skill practice = Questions that get harder or easier as you answer = retrieval, feedback, ai | Time trials = Questions on your skills, at the SAT's pace or faster = review
+every week: Live teaching, in the Cohort or private tutoring = Classes of up to ${w(CLASS)}, or one-on-one | Skill practice = Questions that get harder or easier as you answer = retrieval, ai | Time trials = Questions on your skills, at the SAT's pace or faster = review
 along the way: Full-length practice tests = Timed and scored like the real exam = review, retrieval | The study plan = A few skills to work on each week, chosen from how you're doing = steps
 
 ## 83 Research: close

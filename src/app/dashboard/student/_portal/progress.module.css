@@ -462,13 +462,13 @@
   height: 12px;
   overflow: hidden;
   border-radius: 4px;
-  box-shadow: inset 0 0 0 1px var(--sq-edge);
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
 }
 
 .toExam i {
   display: block;
   height: 100%;
-  background: var(--p2);
+  background: linear-gradient(to right, color-mix(in srgb, var(--go) 40%, transparent), var(--go));
 }
 
 /* an exam can be taken before the hundred: said quietly under the main button */

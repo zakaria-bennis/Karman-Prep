@@ -30,6 +30,8 @@ export interface PlanRun {
   rose: boolean;
   /** A time trial: its skills, its pace, and whether it was passed. */
   trial?: { skills: readonly string[]; multiplier: number; held: boolean };
+  /** A time trial with fewer than half its questions answered: it checks nothing off (founder, 2026-12-29). */
+  blank?: boolean;
   /** The level check: how each skill it asked went. */
   tested: readonly { id: string; right: number; total: number }[];
 }
@@ -46,6 +48,7 @@ export const taskDone = (task: PlanTask, runs: readonly PlanRun[], until = "9999
     runs.some(
       (r) =>
         r.mode === task.type &&
+        !r.blank &&
         (task.skillId !== ALL_MISTAKES || r.whole === true) &&
         same(r.trial?.skills ?? [r.skillId ?? ALL_MISTAKES], skillsOfTask(task)) &&
         r.day >= task.since &&
