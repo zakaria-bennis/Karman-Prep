@@ -385,6 +385,13 @@ describe("when Stripe cannot answer for one purchase", () => {
     expect(await list("maya")).toEqual({ c_tutor: "not loaded", c_ana: "message 5" });
   });
 
+  it("the student's own Chat opens on their one-to-one tutor, and fails without one", async () => {
+    t.as = "c_maya";
+    expect((await me()).status).toBe(500);
+    taughtBy("own");
+    expect(await meOf("maya")).toMatchObject({ tutor: { clerkId: "c_own" } });
+  });
+
   it("a second purchase known to be only paused settles it", async () => {
     bought(OFF);
     expect(await list("tutor")).toMatchObject({ c_maya: "not loaded" });

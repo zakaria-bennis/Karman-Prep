@@ -1,8 +1,12 @@
 # West Virginia: sources
 
-Read on December 25, 2026. WVU's site turns away automated readers, so its facts come from search results limited
+Read on December 25, 2026. The state's, Marshall's and College Board's pages were read again on December 29 for the
+article, and every number was the same. WVU's site turns away automated readers, so its facts come from search results limited
 to wvu.edu, and were then read by hand in a browser the same day: Climb Higher, tuition, the Guarantee, the athletics
 fee, nursing, honors, and the board's paper. The rest were read on the state's or the university's own page.
+
+On December 29 each WVU fact in the article was confirmed again in search results limited to wvu.edu. Never open WVU's
+pages another way: its site refuses automated readers.
 
 ## PROMISE, the state's scholarship (class of 2027)
 
@@ -22,9 +26,11 @@ fee, nursing, honors, and the board's paper. The rest were read on the state's o
 
 - [Climb Higher, fall 2027](https://hub.wvu.edu/types-of-aid/scholarships/institutional/climb-higher/2728), a year, for
   residents: 3.8 GPA and SAT 1360, $6,000; 3.8, $4,500; 3.5 to 3.79, $3,500; 3.0 to 3.49, $2,500.
+- New scores and transcripts count until August 1, 2027 (search results of the same page, December 29).
 - It adds to PROMISE: [WVU's scholarships page](https://www.wvu.edu/admissions/scholarships/) says its scholarships are
   usually offered in addition to PROMISE, and [its Guarantee example](https://hub.wvu.edu/types-of-aid/grants/wvu-guarantee)
   shows a student with both. The page says "usually".
+- The least a year costs is not in the article: search results don't show it, and WVU's pages can't be read by machine.
 - Tuition for 2027–28, from [the board's paper of November 13, 2026](https://wvutoday.wvu.edu/files/d/3cc20bd0-bf20-4031-9f21-5297c21fc0ff/public-agenda-book-bog-regular-meeting-november-13-2026.pdf),
   pages 18, 22 and 23. [WVU Today](https://wvutoday.wvu.edu/stories/2026/11/13/to-provide-certainty-wvu-sets-tuition-housing-dining-rates-for-next-academic-year)
   says the board approved it. A West Virginian at Morgantown pays, a semester:
@@ -61,7 +67,7 @@ those are the class of 2028.
 - WVU's middle half of SAT scores (only on other people's sites) and its engineering scores (its pages disagree).
 - Marshall's middle half, 940 to 1140, median 1040, from its Common Data Set 2025–2026.
 
-## The scene
+## The picture
 
 Blackwater Falls, near Davis. The river drops about 57 feet over sandstone and is as dark as tea from the needles of
 the hemlocks and red spruces. The rhododendron is the state flower and the cardinal is the state bird.

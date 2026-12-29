@@ -2,6 +2,7 @@
 // face never shows (lids, an open mouth, a drop of sweat). The `m-` names are what the older animations hold on to: an
 // ear, the lids, the smiling eyes, the brows, the cheeks and the mouth.
 import type { ReactNode, SVGProps } from "react";
+import type { Worn } from "../animals/kinds";
 import { BROW, INK, RESTING, type Parts } from "./face";
 
 type P = SVGProps<SVGPathElement> & SVGProps<SVGEllipseElement> & SVGProps<SVGCircleElement>;
@@ -11,11 +12,14 @@ const line = { fill: "none", stroke: INK, strokeLinecap: "round" } as const;
 export function FaceArt({
   id,
   parts = RESTING,
+  hat,
   children,
 }: {
   /** Given when he acts: names his own clips on a page that may show him twice. */
   id?: string;
   parts?: Parts;
+  /** A hat made for his head (hat.ts), and the name of the clip it asks for. */
+  hat?: { id: string; worn: Worn };
   /** What he wears, drawn on his resting face's grid. */
   children?: ReactNode;
 }) {
@@ -26,8 +30,16 @@ export function FaceArt({
   const plane = (name: string) =>
     ({ ...at(name), strokeWidth: 0.35, strokeLinejoin: "round" }) as const;
   const clip = (name: string) => (id ? `url(#${id}${name})` : undefined);
+  const worn = (where: keyof Worn) =>
+    hat && <g data-hat={where} dangerouslySetInnerHTML={{ __html: hat.worn[where] }} />;
   return (
     <g {...at("head")}>
+      {hat && (
+        <clipPath id={`${hat.id}skull`}>
+          <path d={String(parts.rim.d)} />
+        </clipPath>
+      )}
+      {worn("behind")}
       {id && (
         <defs>
           {EARS.map((i) => (
@@ -73,6 +85,7 @@ export function FaceArt({
       <path {...plane("top")} />
       <path {...plane("cheekL")} />
       <path {...plane("cheekR")} />
+      {hat && <g clipPath={`url(#${hat.id}skull)`}>{worn("shade")}</g>}
       <g className="m-face">
         <path {...plane("muzzle")} />
         <path {...at("light")} stroke="#fff" strokeWidth="0.5" opacity="0.28" />
@@ -142,6 +155,7 @@ export function FaceArt({
         <path className="m-mouth" {...line} strokeWidth="1.9" {...at("mouth")} />
       </g>
       {id && <path fill="#7CC4F0" {...at("sweat")} />}
+      {worn("front")}
       {children && <g {...at("wear")}>{children}</g>}
     </g>
   );

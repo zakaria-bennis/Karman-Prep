@@ -5,13 +5,14 @@
 // billing, and Sign out, which brings them back to the home page. Escape, a press anywhere else or tabbing
 // out of it closes it. Whether someone is signed in is
 // known before the page paints (SitePage.tsx, SIGNED_IN_BOOT), so the circle is there at once; the picture
-// fills it when Clerk has loaded. If Clerk disagrees with that first guess, the header is put right.
+// fills it when Clerk has loaded, which a marketing page asks for only now, for someone signed in
+// (components/auth/ClerkWhere.tsx). If Clerk disagrees with that first guess, the header is put right.
 // A picture is shown only when the person has one of their own: Clerk's stand-in picture is left out, and
 // their initial is shown instead, or a plain figure when there is no name yet.
 import { useEffect, useRef, useState } from "react";
-import { useClerk, useUser } from "@clerk/nextjs";
 import { openAccountWindow } from "@/lib/accountWindow";
 import { signOutFully } from "@/lib/auth/sign-out";
+import { clerkWhenHere, useWho, type WhoClerk } from "@/lib/auth/who";
 import { ROUTES } from "./routes";
 
 /** Kept here, not in site-copy.ts, because that file is at its size limit. */
@@ -39,8 +40,12 @@ function Icon({ d }: { d: string }) {
 }
 
 export default function AccountSpot({ label }: { label: string }) {
-  const { isLoaded, isSignedIn, user } = useUser();
-  const clerk = useClerk();
+  const { isLoaded, isSignedIn, user, clerk } = useWho();
+  // Clerk is asked at once when it is here; a press in the moment before it has loaded is answered when it has
+  const withClerk = (act: (clerk: WhoClerk) => void) => {
+    if (clerk) act(clerk);
+    else void clerkWhenHere().then(act);
+  };
   const [open, setOpen] = useState(false);
   const [broken, setBroken] = useState(false);
   const [leaving, setLeaving] = useState(false);
@@ -118,7 +123,7 @@ export default function AccountSpot({ label }: { label: string }) {
             type="button"
             onClick={() => {
               setOpen(false);
-              openAccountWindow(clerk);
+              withClerk(openAccountWindow);
             }}
           >
             <Icon d={ICONS.account} />
@@ -134,7 +139,7 @@ export default function AccountSpot({ label }: { label: string }) {
             disabled={leaving}
             onClick={() => {
               setLeaving(true);
-              void signOutFully(clerk);
+              withClerk((clerk) => void signOutFully(clerk));
             }}
           >
             <Icon d={ICONS.signOut} />

@@ -50,7 +50,7 @@ export function makeRenderer(
   canvas: HTMLCanvasElement,
   small: boolean,
   soft: boolean,
-  /** True for a picture that lets what is behind the canvas through (lib/states). */
+  /** True for a picture that lets what is behind the canvas through (lib/globe/engine.ts). */
   clear = false,
   smoothEdges = !small,
   /** True for a scene seen through windows (lib/gallery/works/stage.ts). */

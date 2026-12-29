@@ -1,22 +1,14 @@
-import SitePage from "@/components/site/SitePage";
-import { litFonts } from "@/components/site/home/fonts";
-import { pageMeta } from "@/components/site/meta";
-import Florida from "@/components/site/states/Florida";
-import StateWorld from "@/components/site/states/StateWorld";
-import { sharePicture } from "@/lib/marketing/search/share";
-import { FLORIDA_PAGE as W } from "@/lib/marketing/search/states/florida";
+import { notFound } from "next/navigation";
+import { waits } from "@/components/site/routes";
+import { articleMeta, StateArticlePage } from "@/components/site/states/state-article-page";
+import { FLORIDA } from "@/lib/marketing/search/states/florida";
 
-export const metadata = pageMeta(
-  "/sat-scores/florida",
-  W.title,
-  W.description,
-  sharePicture("state", "florida", "en")
-);
+/* Drawn on every visit: an SAT date that has passed leaves the article the next day. */
+export const dynamic = "force-dynamic";
+export const metadata = articleMeta(FLORIDA);
 
 export default function FloridaPage() {
-  return (
-    <SitePage kind="lit" next="state" className={litFonts} world={<StateWorld state="florida" />}>
-      <Florida />
-    </SitePage>
-  );
+  // for when it has to be held again (HELD_PAGES)
+  if (waits("/sat-scores/florida")) notFound();
+  return <StateArticlePage article={FLORIDA} />;
 }

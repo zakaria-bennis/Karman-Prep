@@ -1,14 +1,14 @@
 /** The states with a page (/sat-scores/<state>). */
 import { HELD_PAGES } from "@/components/site/routes";
 import type { ShareCard } from "../share";
-import { FLORIDA, FLORIDA_CARD, FLORIDA_PAGE } from "./florida";
-import { CAROLINA, CAROLINA_CARD, CAROLINA_PAGE } from "./south-carolina";
+import { FLORIDA, FLORIDA_CARD } from "./florida";
+import { SOUTH_CAROLINA, SOUTH_CAROLINA_CARD } from "./south-carolina";
 import type { StateArticle } from "./article";
 import { GEORGIA, GEORGIA_CARD } from "./georgia";
 import { LOUISIANA, LOUISIANA_CARD } from "./louisiana";
 import { TEXAS, TEXAS_CARD } from "./texas";
 import type { StateFacts } from "./types";
-import { WEST_VIRGINIA, WEST_VIRGINIA_CARD, WEST_VIRGINIA_PAGE } from "./west-virginia";
+import { WEST_VIRGINIA, WEST_VIRGINIA_CARD } from "./west-virginia";
 
 export type StateEntry = {
   facts: StateFacts;
@@ -22,23 +22,23 @@ export type StateEntry = {
 export const BUILT_STATES: readonly StateEntry[] = [
   {
     facts: FLORIDA,
-    headline: FLORIDA_PAGE.headline,
+    headline: FLORIDA.headline,
     holds:
-      "the Bright Futures scores for the classes of 2027 and 2028, what each scholarship pays, and the SAT ranges at seven Florida universities",
+      "the SAT score and GPA for each Bright Futures award for the classes of 2027 and 2028, what each award pays at the University of Florida, why a test in the summer after graduation still counts, and SAT ranges at seven Florida universities",
     card: FLORIDA_CARD,
   },
   {
-    facts: CAROLINA,
-    headline: CAROLINA_PAGE.headline,
+    facts: SOUTH_CAROLINA,
+    headline: SOUTH_CAROLINA.headline,
     holds:
-      "the scores for the LIFE and Palmetto Fellows scholarships, what each pays over four years by score, GPA and class rank, the last test dates that count for the class of 2027, and SAT ranges at three South Carolina universities",
-    card: CAROLINA_CARD,
+      "the SAT score, GPA and class rank for the LIFE and Palmetto Fellows scholarships, what each pays over four years, the last test dates that count for the class of 2027, and SAT ranges at three South Carolina universities",
+    card: SOUTH_CAROLINA_CARD,
   },
   {
     facts: WEST_VIRGINIA,
-    headline: WEST_VIRGINIA_PAGE.headline,
+    headline: WEST_VIRGINIA.headline,
     holds:
-      "the score for the PROMISE Scholarship and its dates for the class of 2027, what the state and WVU pay toward one year by score and GPA, and what 1080, 1200, 1230 and 1360 open at WVU and Marshall",
+      "the SAT score, GPA and deadlines for the PROMISE Scholarship for the class of 2027, what PROMISE and WVU pay together by GPA, and what 1200, 1230 and 1360 open at WVU and Marshall",
     card: WEST_VIRGINIA_CARD,
   },
   {
@@ -63,8 +63,15 @@ export const BUILT_STATES: readonly StateEntry[] = [
     card: TEXAS_CARD,
   },
 ];
-/** The ones written as an article (article.ts). */
-export const ARTICLES: readonly StateArticle[] = [GEORGIA, LOUISIANA, TEXAS];
+/** Their articles (article.ts). */
+export const ARTICLES: readonly StateArticle[] = [
+  FLORIDA,
+  SOUTH_CAROLINA,
+  WEST_VIRGINIA,
+  GEORGIA,
+  LOUISIANA,
+  TEXAS,
+];
 export const statePath = (slug: string) => `/sat-scores/${slug}`;
 /** The line that leads on from a state (components/site/states/OtherStates.tsx). */
 export const MORE_STATES = {

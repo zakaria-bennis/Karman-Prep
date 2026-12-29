@@ -1,6 +1,7 @@
 # South Carolina: sources
 
-Read on December 25, 2026, each on the state's or the university's own page.
+Read on December 25, 2026, and again on December 29 for the article, each on the state's or the university's own page.
+Every number was the same.
 
 ## The three scholarships
 
@@ -8,6 +9,11 @@ Read on December 25, 2026, each on the state's or the university's own page.
   and [the student packet for the class of 2026](https://che.sc.gov/sites/che/files/Documents/Counselors%20Page/PFS%20Info%20Packet%20Student_2026_KH.pdf).
 - Palmetto Fellows dates: [timeline for the class of 2027](https://che.sc.gov/sites/che/files/Documents/Counselors%20Page/PFS%202026-27_Application_Timeline.pdf).
 - LIFE: [the state's regulation, 2025](https://che.sc.gov/sites/che/files/Documents/Students%2C%20Families%2C%20Military/Scholarships/5321_LIFE%20Scholarship%20Program%202025_KH.pdf).
+- All of them on one page: [the state's sheet for counselors, class of 2027](https://che.sc.gov/sites/che/files/Documents/Counselors%20Page/09232026/2026-27%20HS%20Counselor%20Quick%20Reference%20Scholarship%20Sheet.pdf),
+  August 2026. It adds accounting to the majors with more money, and says AP and dual enrollment can count toward the
+  30 credits for LIFE and never for Palmetto Fellows.
+- Rank: the Palmetto rules round the 6% up to the next student (12 of 185). The LIFE rules don't round (13 of 43 is
+  30.23%, which is not the top 30%).
 - HOPE, and that LIFE needs no application: the University of South Carolina's financial aid pages.
 
 |                                      | LIFE                                     | Palmetto Fellows                 | Palmetto Fellows, any rank |
@@ -50,7 +56,7 @@ Middle half of each group. The groups differ, so the page names each one.
 - Two-year colleges: LIFE there goes by GPA alone.
 - Bill H.5482, which would add the CLT, is still in the House.
 
-## The scene
+## The picture
 
 Congaree, the state's national park: bald cypress and water tupelo standing in the flood, dwarf palmetto, a great
 egret, and by night the fireflies that light together, which the park is known for.

@@ -59,9 +59,7 @@ The pull requests are stacked, all open: 707, 722, 723, 725, 728, then 742.
 
 ## How a state page is made
 
-`docs/search/README.md`, "The state pages", and `docs/search/states/<state>.md`. West Virginia is the newest pattern:
-facts and words in `src/lib/marketing/search/states/`, the page in `src/components/site/states/`, the scene in
-`src/lib/states/<state>/`, its styles in `src/app/(site)/styles/state-<state>.css`. No page words may be functions: that
+`docs/search/README.md`, "The state pages", and `docs/search/states/<state>.md`: an article, in one shared shape. No page words may be functions: that
 once stopped the production build. Fetch logos from Wikimedia Commons, list them in `public/site/schools/SOURCES.json`,
 and tell the founder which ones.
 

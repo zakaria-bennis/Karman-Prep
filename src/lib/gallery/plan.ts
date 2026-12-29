@@ -8,7 +8,15 @@
  */
 
 /** Stop 0 is the opening, then the works; round the ring comes the opening again, which only the eye gets to. */
-export const WORKS = ["retrieval", "mixed", "steps", "spacing", "review", "ai"] as const;
+export const WORKS = [
+  "retrieval",
+  "mixed",
+  "steps",
+  "spacing",
+  "review",
+  "tutoring",
+  "ai",
+] as const;
 export type WorkKey = (typeof WORKS)[number];
 export const STOPS = WORKS.length + 1;
 

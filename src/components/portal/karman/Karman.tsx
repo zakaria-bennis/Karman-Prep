@@ -3,20 +3,34 @@
 // Karman with a feeling: he acts it once with his face and ears, then rests at his everyday face. A student who asked
 // for less motion, or has pinched in to read, sees the feeling's best moment held still. He is never shown during a
 // question, and never twice on one screen.
-import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, type ReactNode } from "react";
 import { usePinched } from "@/components/learn/quiz-shell/use-pinched";
 import { useStill } from "@/lib/painting/useStill";
+import type { MakeHat, Worn } from "../animals/kinds";
 import { FaceArt } from "./FaceArt";
 import { ACTS, lasts, poseAt, type Feeling } from "./acts";
-import { face, swinging, type Parts } from "./face";
+import { face, swinging, type Swing } from "./face";
+import { hatOn, hatted, restingIn } from "./hat";
+import type { Pose } from "./pose";
 
 export type { Feeling } from "./acts";
 
 /** Puts each part's attributes on the screen, touching only what changed since the last time. */
-function painter(svg: SVGSVGElement) {
+function painter(svg: SVGSVGElement, id: string, hat?: MakeHat) {
   const nodes = new Map<string, Element>();
   svg.querySelectorAll("[data-part]").forEach((el) => nodes.set(el.getAttribute("data-part")!, el));
-  return (parts: Parts) => {
+  const worn = [...svg.querySelectorAll("[data-hat]")].map(
+    (el) => [el, el.getAttribute("data-hat") as keyof Worn] as const
+  );
+  // the clip a hat asks for is his outline, drawn a second time
+  const outline = svg.querySelector(`#${id}skull path`);
+  return (pose: Pose, swing?: Swing) => {
+    const parts = face(hat ? hatted(pose) : pose, swing);
+    if (hat) {
+      const on = hatOn(hat, pose, id, swing);
+      for (const [el, where] of worn) el.innerHTML = on[where];
+      outline?.setAttribute("d", String(parts.rim.d));
+    }
     for (const [name, el] of nodes)
       for (const [key, value] of Object.entries(parts[name]))
         if (el.getAttribute(key) !== String(value)) el.setAttribute(key, String(value));
@@ -34,6 +48,7 @@ export function Karman({
   start = true,
   wait = 0.25,
   className,
+  hat,
   children,
 }: {
   feeling: Feeling;
@@ -44,6 +59,8 @@ export function Karman({
   start?: boolean;
   wait?: number;
   className?: string;
+  /** A hat made for his head (animals/brims.ts). */
+  hat?: MakeHat;
   /** What he wears (accessories.tsx), which moves with his head. */
   children?: ReactNode;
 }) {
@@ -54,9 +71,9 @@ export function Karman({
   const still = reduced || pinched;
   useEffect(() => {
     if (!svg.current) return;
-    const paint = painter(svg.current);
-    if (still) return paint(face(poseAt(feeling, ACTS[feeling].held)));
-    if (!start) return paint(face(poseAt(feeling, 0)));
+    const paint = painter(svg.current, id, hat);
+    if (still) return paint(poseAt(feeling, ACTS[feeling].held));
+    if (!start) return paint(poseAt(feeling, 0));
     const swing = swinging();
     const end = lasts(feeling);
     let t = -wait;
@@ -68,13 +85,14 @@ export function Karman({
       last = now;
       t += dt;
       const pose = poseAt(feeling, Math.max(0, Math.min(t, end)));
-      paint(face(pose, swing(pose, dt)));
+      paint(pose, swing(pose, dt));
       // the ears settle for a moment after he does
       if (t < end + 0.6) frame = requestAnimationFrame(step);
     };
     frame = requestAnimationFrame(step);
     return () => cancelAnimationFrame(frame);
-  }, [feeling, start, wait, still]);
+  }, [feeling, start, wait, still, id, hat]);
+  const atRest = useMemo(() => (hat ? restingIn(hat, id) : null), [hat, id]);
   return (
     <svg
       ref={svg}
@@ -93,7 +111,9 @@ export function Karman({
         stroke: "none",
       }}
     >
-      <FaceArt id={id}>{children}</FaceArt>
+      <FaceArt id={id} {...atRest}>
+        {children}
+      </FaceArt>
     </svg>
   );
 }

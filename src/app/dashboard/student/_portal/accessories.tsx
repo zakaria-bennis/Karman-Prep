@@ -1,18 +1,20 @@
 // The things a character can wear: 100 of them, every one a thing of its own (founder, 2026-11-16:
 // not the same thing again in another color). Forty for the head, twenty for the eyes, twenty for
 // the neck and twenty for the side, drawn in code (accessoryHead.tsx, accessoryRest.tsx) against a
-// few points measured on each face (accessoryKit.tsx), so each sits properly on all sixteen
-// characters. A character wears one thing in each place.
+// few points measured on each face (accessoryKit.tsx), or made as solids for the heads themselves
+// (components/portal/animals), so each sits properly on all sixteen characters. A character wears one thing in each place.
 // Every one on every face can be seen on one sheet at /dev/shell/sheet.
 import { useMemo, type ReactNode } from "react";
 import { AnimalArt } from "@/components/portal/animals/AnimalArt";
 import { ANIMALS, SOLIDS } from "@/components/portal/animals/animals";
 import type { Animal, Solids } from "@/components/portal/animals/kinds";
+import { HATS } from "@/components/portal/animals/brims";
+import { Fox } from "@/components/portal/Fox";
 import { Karman, type Feeling } from "@/components/portal/karman/Karman";
 import { HEAD } from "./accessoryHead";
 import { FITS, type Kind, type Slot } from "./accessoryKit";
 import { EYES, NECK, SIDE } from "./accessoryRest";
-import { Face, type FaceKind } from "./characters";
+import type { FaceKind } from "./characters";
 
 export type { Slot };
 export const SLOTS: Record<Slot, string> = {
@@ -63,7 +65,7 @@ function DressedAnimal({
       const solid = SOLIDS[kind.name];
       if (solid) solids[kind.slot] = solid;
       else {
-        flats[kind.slot] = kind.draw(FITS[face]);
+        flats[kind.slot] = kind.draw?.(FITS[face]);
         round ||= !!animal.round?.includes(kind.name);
       }
     }
@@ -95,43 +97,20 @@ export function Dressed({
         wait={wait}
       />
     );
-  const worn = ORDER.map((slot) => outfit[slot]).filter((id): id is string => id !== undefined);
+  const worn = ORDER.flatMap((slot) => byId.get(outfit[slot] ?? "") ?? []);
+  const hat = worn.map(({ name }) => HATS[name]).find(Boolean);
+  const flat = worn.flatMap(({ name, draw }) => (draw ? <g key={name}>{draw(FITS.fox)}</g> : []));
   if (feeling)
     return (
-      <Karman feeling={feeling} size={size} narrow={narrow} start={start} wait={wait}>
-        {worn.map((id) => (
-          <g key={id}>{byId.get(id)?.draw(FITS.fox)}</g>
-        ))}
+      <Karman feeling={feeling} size={size} narrow={narrow} start={start} wait={wait} hat={hat}>
+        {flat.length > 0 && flat}
       </Karman>
     );
   return (
-    <span
-      style={{
-        position: "relative",
-        display: "block",
-        flex: "none",
-        width: size,
-        height: (size * 128) / 120,
-      }}
-    >
-      <Face kind="fox" size={size} />
-      {worn.length > 0 && (
-        <svg
-          viewBox="-60 -112 120 128"
-          aria-hidden="true"
-          style={{
-            position: "absolute",
-            inset: 0,
-            width: "100%",
-            height: "100%",
-            overflow: "visible",
-          }}
-        >
-          {worn.map((id) => (
-            <g key={id}>{byId.get(id)?.draw(FITS.fox)}</g>
-          ))}
-        </svg>
-      )}
+    <span style={{ display: "block", flex: "none", width: size, height: (size * 128) / 120 }}>
+      <Fox size={size} hat={hat}>
+        {flat.length > 0 && flat}
+      </Fox>
     </span>
   );
 }

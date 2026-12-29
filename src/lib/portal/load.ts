@@ -38,6 +38,7 @@ import { examTakenAt, keptDaysOf } from "@/lib/student/kept-days";
 import { FREE_DAY_SHOWN, dayKey, freeDayOf } from "@/lib/student/streak";
 import { ownSessionsOfStudent } from "@/lib/tutor-portal/own-sessions";
 import { examOpensAt } from "./exam-hold";
+import { givenBy } from "./given-work";
 import { lastReinforce } from "./last-reinforce";
 import { homeworkOf, homeworkReads, sessionsOf, withPlacementDue, workshopOf } from "./homework";
 import { loadPlanAnswers, type QuizRow } from "@/lib/study-plan/answers";
@@ -663,7 +664,7 @@ export async function loadPortalData(
     student: sittings ? { ...student, sittings } : student,
     ...(later ? { sittingsLater: later } : {}),
     homework,
-    givenWork: ctx.inSchool || ctx.onRoster === true,
+    ...givenBy(ctx, homework),
     ...(ctx.placedInClass ? { inClass: true } : { refundedChat: ctx.refundedChat }),
     streak: student.streak?.current ?? 0,
     bestStreak: student.streak?.longest ?? 0,
@@ -677,8 +678,7 @@ export async function loadPortalData(
     proGuarantee: proGuarantee?.covered ? proGuarantee : null,
     lessons: lessonProgressOf(account?.lesson_progress ?? []),
     begun,
-    // the Settings Scholarship folder: on the Cohort, or after it for a student who bought it
-    // (visibility only, no closing day yet; plans/claim-window.ts heldCohortPurchase)
+    // the Scholarship folder: on the Cohort, or bought before (no closing day yet; plans/claim-window.ts)
     heldCohort: plan === "cohort" || Boolean((await claimRead)?.heldCohort),
     ...unreadOf(early.unread, drawSittings?.failed ?? false, rewards.failed, homework?.failed),
   };
