@@ -88,8 +88,8 @@ export function Connections({
   useEffect(() => {
     if (here || back) top.current?.scrollIntoView?.({ block: "start" });
   }, [here, back]);
-  // the times are the reader's own
-  if (!mounted || all.length === 0) return null;
+  // the times are the reader's own. What went wrong is said even when the list could not be read
+  if (!mounted || (all.length === 0 && !notice && !back?.text)) return null;
 
   const run = async (job: () => Promise<{ ok: true } | { ok: false; error: string }>) => {
     setBusy(true);

@@ -9,17 +9,12 @@ const t = vi.hoisted(() => ({
   enabled: false,
   refresh: vi.fn(),
 }));
-vi.mock("./connection-actions", () => ({
-  actionCheckConnections: vi.fn(async () => ({ ok: false })),
-  actionAppleLink: vi.fn(),
-}));
 vi.mock("./actions", () => ({
   actionAccount: async () => ({
     ok: true,
     value: { cal: t.cal, payouts: { account: true, enabled: t.enabled } },
   }),
 }));
-vi.mock("./calendar-actions", () => ({ actionDisconnectCalendar: vi.fn() }));
 vi.mock("./booking-actions", () => ({ pickCalEventTypeAction: vi.fn() }));
 vi.mock("./payment-actions", () => ({
   actionGetExpressDashboardLink: vi.fn(),
@@ -27,6 +22,7 @@ vi.mock("./payment-actions", () => ({
   actionStartOnboarding: vi.fn(),
 }));
 vi.mock("./AccountLinks", () => ({ AccountLinks: () => null }));
+vi.mock("./Connections", () => ({ Connections: () => null }));
 vi.mock("@/app/dashboard/student/_portal/useSignOut", () => ({
   useSignOut: () => ({ signOut: vi.fn(), leaving: false }),
 }));
