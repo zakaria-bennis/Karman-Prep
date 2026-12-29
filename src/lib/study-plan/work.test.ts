@@ -104,6 +104,15 @@ describe("the plan on the page", () => {
       ]);
     expect(done(["m-lines-and-angles", "m-circles"])).toBe(true);
     expect(done(["m-circles"])).toBe(false);
+    // handed in with too little answered, then again with enough
+    const blank = run({
+      mode: "trial",
+      skillId: null,
+      blank: true,
+      trial: { skills, multiplier: 1, held: false },
+    });
+    expect(taskDone(trial, [blank])).toBe(false);
+    expect(taskDone(trial, [blank, { ...blank, blank: undefined }])).toBe(true);
   });
 
   it("locks work still to do on Free, never what is done", () => {

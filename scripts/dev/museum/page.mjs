@@ -184,17 +184,19 @@ if (what === "steps") {
   console.log("lands on:", await here());
   await flick(-200);
   console.log("a flick back:", await here());
-  for (let k = 1; k <= 9; k++) {
+  /* to the last exhibit, not past it: one more step would leave the museum */
+  const { WORKS: all } = await import("../../../src/lib/gallery/plan.ts");
+  for (let k = 1; k <= all.length; k++) {
     await flick(k % 2 ? 60 : 400);
     await page.waitForTimeout(3200);
     console.log(`flick ${k}:`, await here());
   }
-  await page.keyboard.press("ArrowDown");
-  await page.waitForTimeout(1600);
-  console.log("arrow down:", await here());
   await page.keyboard.press("ArrowLeft");
   await page.waitForTimeout(1600);
   console.log("arrow left:", await here());
+  await page.keyboard.press("ArrowDown");
+  await page.waitForTimeout(1600);
+  console.log("arrow down:", await here());
   const gaps = await page.evaluate(() => (cancelAnimationFrame(window.__raf), window.__log));
   const sorted = gaps.slice(5).sort((a, b) => a - b);
   const part = (q) => sorted[Math.floor(sorted.length * q)];

@@ -34,6 +34,7 @@ let stages: typeof import("./singularityStage");
 beforeEach(async () => {
   vi.resetModules();
   kit.made = [];
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({} as never);
   // every moment is a quiet one
   vi.stubGlobal("requestIdleCallback", (go: () => void) => setTimeout(go));
   stages = await import("./singularityStage");

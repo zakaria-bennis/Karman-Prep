@@ -13,6 +13,7 @@ const HOLDS: Record<string, string> = {
   "west-virginia": "The score for PROMISE, and what WVU adds",
   georgia: "The score your GPA needs at Georgia's universities",
   louisiana: "The score for each TOPS award, and what it pays",
+  texas: "The score that guarantees admission, by class rank",
 };
 const NEXT = [
   { slug: "georgia", name: "Georgia" },

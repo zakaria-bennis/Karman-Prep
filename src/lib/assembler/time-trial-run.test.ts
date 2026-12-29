@@ -500,6 +500,14 @@ describe("finishTimeTrial", () => {
     expect(m.updates.find((u) => u.table === "student_assignments")).toBeTruthy();
   });
 
+  it("one resumed and handed in counts by every answer in it, those from before too", async () => {
+    // four answered before the page was closed, one after it: half of ten
+    const rows = Array.from({ length: 10 }, (_, i) => answer(`q${i + 1}`, false, i < 5 ? "A" : ""));
+    expect((await finishTimeTrial(finished(), rows, 600)).result?.trial?.counted).toBe(true);
+    const four = rows.map((r, i) => (i === 4 ? { ...r, studentAnswer: "" } : r));
+    expect(trialRoundOf(finished(), four, 600)?.counted).toBe(false);
+  });
+
   it("scores what was answered at time-up and keeps the pace", async () => {
     const rows = ["q1", "q2", "q3", "q4", "q5", "q6", "q7", "q8", "q9", "q10"].map((id, i) =>
       answer(id, i < 6, i < 7 ? "A" : "")
