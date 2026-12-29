@@ -664,7 +664,7 @@ export async function loadPortalData(
     ...(later ? { sittingsLater: later } : {}),
     homework,
     givenWork: ctx.inSchool || ctx.onRoster === true,
-    ...(ctx.placedInClass ? { inClass: true } : {}),
+    ...(ctx.placedInClass ? { inClass: true } : ctx.chatClosed ? { chatClosed: true } : {}),
     streak: student.streak?.current ?? 0,
     bestStreak: student.streak?.longest ?? 0,
     freeDay: kept && !settings?.prefs?.[FREE_DAY_SHOWN] ? freeDayOf(kept, today) : null,

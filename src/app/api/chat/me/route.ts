@@ -9,6 +9,7 @@
 import { NextResponse } from "next/server";
 import { safeAuth as auth } from "@/lib/auth/dev-auth";
 import { channelUnread, isHere, shortName, tutorOf } from "@/lib/chat/extras";
+import { classTutorChatClosed } from "@/lib/chat/refunded";
 import { ensureClassChats } from "@/lib/chat/provisioning";
 import { hasClassSeat } from "@/lib/plans/class-seat";
 import { getStanding } from "@/lib/chat/standing";
@@ -107,12 +108,18 @@ export async function GET() {
     if (person?.clerk_id) tutor = { clerkId: person.clerk_id, name: shortName(person), here };
   }
 
+  // their Cohort was refunded, and they have no tutor of their own: the page says who to email
+  const tutorClosed =
+    !tutor && !staff && (await classTutorChatClosed(selfUuid).catch(() => "unread" as const));
+  if (tutorClosed === "unread") return notRead();
+
   return NextResponse.json({
     selfUuid,
     classes,
     // a tutor: may post announcements, and writes to their students
     staff,
     tutor,
+    ...(tutorClosed ? { tutorClosed } : {}),
     unread,
     afterHours: isAfterHours(),
     paused: standing.paused,

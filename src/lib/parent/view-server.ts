@@ -408,7 +408,10 @@ export async function tutorChat(
   db: Db,
   studentUserId: string
 ): Promise<{ tutor: string | null; lines: ChatLine[] }> {
-  const found = await tutorOf(studentUserId, { strict: true });
+  // what was written before a refund stays theirs to read
+  const found =
+    (await tutorOf(studentUserId, { strict: true })) ??
+    (await tutorOf(studentUserId, { strict: true, refundedToo: true }));
   if (!found) return { tutor: null, lines: [] };
   const [{ data: person }, { data, error }] = await Promise.all([
     db.from("users").select("first_name").eq("id", found.tutorUuid).maybeSingle(),

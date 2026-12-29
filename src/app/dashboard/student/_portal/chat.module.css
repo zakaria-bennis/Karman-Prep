@@ -638,6 +638,14 @@
   text-align: center;
 }
 
+/* a chat a refund has closed: its email is a link */
+.shut a,
+.chat .closed a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 /* the one warning */
 .warn {
   position: fixed;

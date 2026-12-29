@@ -136,6 +136,8 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
       ...planMenu.rail,
       "account",
       ...(real?.homework ? (["homework"] as const) : []),
+      // from an older link or email: the page says the chat has closed
+      ...(real?.chatClosed ? (["chat"] as const) : []),
     ];
     return asked && has.includes(asked) ? asked : planMenu.home;
   };

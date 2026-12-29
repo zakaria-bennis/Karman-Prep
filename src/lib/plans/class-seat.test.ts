@@ -242,6 +242,22 @@ describe("what a class student and their parent are shown", () => {
       expect(links).not.toContain("https://example.com/class");
     });
 
+    it("refunded: an old link to Chat says it closed, unless they were placed again; paused, it does not", async () => {
+      expect((await placed("free", [bought(OFF)])).ctx.chatClosed).toBeUndefined();
+      const gone = async () => {
+        state.tables.seat_reservations = [
+          { id: "seat", stripe_checkout_session_id: "ref-back", status: "cancelled" },
+        ];
+        state.tables.plan_grants[0].source_ref = "ref-back";
+        return (await studentContextFor(ME))!.chatClosed;
+      };
+      expect(await gone()).toBe(true);
+      const ctx = (await studentContextFor(ME))!;
+      expect((await loadPortalData(ctx, undefined, { sittings: "none" })).chatClosed).toBe(true);
+      state.tables.cohort_members[0].joined_at = iso(-1);
+      expect(await gone()).toBeUndefined();
+    });
+
     it("a paying Cohort student keeps the Cohort's own menu", async () => {
       open([bought(null)]);
       expect((await studentContextFor(ME))!.placedInClass).toBeUndefined();

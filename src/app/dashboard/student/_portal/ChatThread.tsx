@@ -19,7 +19,8 @@ import {
 } from "./chatStore";
 import styles from "./chat.module.css";
 import { timeOfDay } from "./progressStats";
-import { MESSAGE_MAX } from "@/lib/chat/shared";
+import { CLOSED_WORDS, MESSAGE_MAX } from "@/lib/chat/shared";
+import { CONTACT } from "@/lib/marketing/offer";
 import { daysBetween } from "@/lib/dates/calendar-days";
 
 const nameOf = (id: string) => (id === "me" ? "You" : (personOf(id)?.name ?? id));
@@ -34,6 +35,12 @@ const Cap = () => (
     <path d="M6 12.900v3.700c0 1.500 2.700 2.900 6 2.900s6-1.400 6-2.900v-3.700l-6 2.900z" />
     <path data-line d="M21.200 10v5.600" />
   </svg>
+);
+/** A chat a refund has closed: the one line that says who to write to. */
+export const ClosedLine = () => (
+  <>
+    {CLOSED_WORDS} <a href={`mailto:${CONTACT.support}`}>{CONTACT.support}</a>
+  </>
 );
 /** The word beside a tutor's name. */
 export const TutorTag = () => <em className={styles.tag}>Tutor</em>;
@@ -192,12 +199,14 @@ export default function ChatThread({
                   : peer}
           </span>
         </p>
-        {thread.kind === "tutor" && <Here presence={presence} />}
+        {thread.kind === "tutor" && !thread.closed && <Here presence={presence} />}
       </header>
 
       <div className={styles.flow} onClick={() => setPicked(null)}>
         {/* a parent can read this one chat, and the student is told so */}
-        {thread.kind === "tutor" && <p className={styles.note}>Your parent can read this chat.</p>}
+        {thread.kind === "tutor" && !thread.closed && (
+          <p className={styles.note}>Your parent can read this chat.</p>
+        )}
         {live && !thread.loaded && (
           <p className={styles.note} role="status">
             Loading
@@ -367,7 +376,11 @@ export default function ChatThread({
         <div ref={end} />
       </div>
 
-      {thread.kind === "news" && !thread.canPost ? (
+      {thread.closed ? (
+        <p className={styles.closed}>
+          <ClosedLine />
+        </p>
+      ) : thread.kind === "news" && !thread.canPost ? (
         <p className={styles.closed}>Only your tutor can post here</p>
       ) : paused && thread.kind !== "tutor" ? (
         <p className={styles.closed}>

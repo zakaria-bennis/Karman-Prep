@@ -50,30 +50,71 @@ export async function placedByHand(
   return neverBought(await twice(() => (source.everyGrant ?? source.grants)(clerkId)));
 }
 
+type BoughtGrant = SeatGrant & Pick<PlanGrant, "sourceRef">;
+
+/** When the Cohort was taken back, for a student whose class is closed because every Cohort they bought was
+ *  refunded; null otherwise. A purchase paused for a failed installment, or held by an open dispute, is
+ *  revoked too and is not a refund. Throws when a purchase cannot be read. */
+async function refundedAt(grants: readonly BoughtGrant[]): Promise<number | null> {
+  if (classSeatOpen(grants)) return null;
+  const bought = grants.filter((g) => g.planId === "cohort" && g.source === "purchase");
+  // loaded only for a purchase that is off: it brings Stripe with it
+  const { seatRefundedCached } = await import("@/lib/billing/seat-refunded");
+  const back = await Promise.all(
+    bought.map((g) => (g.sourceRef ? seatRefundedCached(g.sourceRef) : false))
+  );
+  return back.every(Boolean) ? Math.max(...bought.map((g) => Date.parse(g.revokedAt ?? ""))) : null;
+}
+
+/** The same for one student, by Clerk id: in a page it shares the plan's own read. */
+export async function cohortRefunded(
+  clerkId: string,
+  source: PlanDataSource = requestPlanSource()
+): Promise<boolean> {
+  const grants = await twice(() => (source.everyGrant ?? source.grants)(clerkId));
+  return (await refundedAt(grants)) !== null;
+}
+
+/** Of these students, by Clerk id, the ones whose Cohort was refunded, and when it was taken back. Throws
+ *  when that cannot be read. */
+export async function refundedSeats(clerkIds: readonly string[]): Promise<Map<string, number>> {
+  const out = new Map<string, number>();
+  for (const [id, grants] of await cohortGrants(clerkIds)) {
+    const at = await refundedAt(grants);
+    if (at !== null) out.set(id, at);
+  }
+  return out;
+}
+
 /** Of these students, by Clerk id, the ones whose class is not open now. Throws when that cannot be read. */
 export async function closedClassSeats(clerkIds: readonly string[]): Promise<Set<string>> {
-  const closed = new Set<string>();
+  const held = await cohortGrants(clerkIds);
+  return new Set([...held].flatMap(([id, grants]) => (classSeatOpen(grants) ? [] : [id])));
+}
+
+/** Every Cohort grant these students were ever given, by Clerk id. */
+async function cohortGrants(clerkIds: readonly string[]): Promise<Map<string, BoughtGrant[]>> {
+  const held = new Map<string, BoughtGrant[]>();
   const ids = [...new Set(clerkIds)];
   for (let i = 0; i < ids.length; i += 100) {
     const { data, error } = await createAdminClient()
       .from("plan_grants")
-      .select("user_id, source, expires_at, revoked_at")
+      .select("user_id, source, source_ref, expires_at, revoked_at")
       .in("user_id", ids.slice(i, i + 100))
       .eq("plan_id", "cohort")
       .limit(1000);
     if (error) throw new Error(`Class seats could not be loaded: ${error.message}`);
-    const held = new Map<string, SeatGrant[]>();
     for (const g of data ?? [])
       held.set(g.user_id, [
         ...(held.get(g.user_id) ?? []),
         {
           planId: "cohort",
           source: g.source as PlanGrant["source"],
+          sourceRef: g.source_ref,
           expiresAt: g.expires_at,
           revokedAt: g.revoked_at,
         },
       ]);
-    for (const [id, grants] of held) if (!classSeatOpen(grants)) closed.add(id);
   }
-  return closed;
+  return held;
 }
