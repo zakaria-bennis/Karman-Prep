@@ -13,8 +13,10 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { readAccount } from "@/lib/auth/account-read";
 import { countOpenHomework, taughtRows } from "./homework";
 import { getPlan } from "@/lib/plans";
+import { placedByHand } from "@/lib/plans/class-seat";
 import { requestPlanSource } from "@/lib/plans/request-source";
 import { isTesterPlan } from "@/lib/plans/tester";
+import { portalPlanOf } from "@/lib/portal/plan";
 import { showsCalendar, studentPlan, type StudentPlan } from "./plan-gate";
 
 export type TestType = "sat" | "psat";
@@ -53,6 +55,9 @@ export interface StudentContext {
   onRoster?: boolean;
   /** In a cohort, so Messages has a group chat to open. */
   hasChat: boolean;
+  /** On Free or Pro, in a class an admin placed them in with no Cohort purchase on record: the menu has the
+   *  class's Homework and Chat (plans.ts, menuOf). It opens nothing their plan does not. */
+  placedInClass?: boolean;
   showCalendar: boolean;
   /** Who teaches them, or what was set for them, could not be read: `hasTutor` and the rest above may be
    *  wrong, so nothing is decided or saved from their being false. */
@@ -132,6 +137,13 @@ export async function studentContextFor(
   const inCohort = taught.cohorts.length > 0;
   const inSchool = taught.seats.length > 0;
   const plan = planOf(resolved);
+  const placedInClass =
+    inCohort &&
+    portalPlanOf(plan.id) === "practice" &&
+    (await placedByHand(clerkId, requestPlanSource()).catch((error: unknown) => {
+      console.error("[student] placement:", error instanceof Error ? error.message : error);
+      return false;
+    }));
   const testType = row.test_type === "psat" || row.test_type === "sat" ? row.test_type : null;
 
   return {
@@ -162,6 +174,7 @@ export async function studentContextFor(
     inSchool,
     onRoster: taught.tutors.length > 0,
     hasChat: inCohort,
+    ...(placedInClass ? { placedInClass } : {}),
     showCalendar: showsCalendar(plan),
     ...(taught.failed ? { taughtUnread: true } : {}),
   };

@@ -280,7 +280,7 @@ function Paused({ s }: { s: PausedStudent }) {
   const { busy, problem, press } = usePress();
   return (
     <>
-      <p className={op.quote}>They cannot send anything until you lift it.</p>
+      <p className={op.quote}>They can write only to their tutor until you lift it.</p>
       <div className={op.buttons}>
         <button
           type="button"

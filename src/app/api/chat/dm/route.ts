@@ -175,18 +175,19 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "You can only DM students in your cohort" }, { status: 403 });
   }
   const sharedCohortId = pair.cohortId;
+  // A pause stops messages to other students until a tutor or admin has reviewed the chats. A chat between
+  // a student and their own tutor stays open to both (founder, 2026-12-29).
+  const paused = standing.paused && pair.tutorUuid === null;
   // told whatever becomes of the message, and to a paused student's words too
   const danger = outcome.danger === true && pair.tutorUuid !== senderUuid;
   if (danger)
     after(() =>
       alertChatDanger(
         userId,
-        standing.paused ? "not kept" : outcome.decision === "rejected" ? "stopped" : "sent"
+        paused ? "not kept" : outcome.decision === "rejected" ? "stopped" : "sent"
       )
     );
-  // A paused sender cannot send until a tutor or admin has reviewed their chats.
-  // (a tutor is never paused)
-  if (standing.paused && pair.tutorUuid !== senderUuid) {
+  if (paused) {
     return NextResponse.json(
       { paused: true, message: danger ? DANGER_STOPPED : PAUSED_MESSAGE },
       { status: 403 }
@@ -226,7 +227,11 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(
       {
         rejected: true,
-        message: cost?.paused && !outcome.danger ? PAUSED_MESSAGE : outcome.rejection_message,
+        // the pause is told when it begins; after that, why this message to the tutor was not sent
+        message:
+          cost?.paused && !standing.paused && !outcome.danger
+            ? PAUSED_MESSAGE
+            : outcome.rejection_message,
         ...(cost?.warned ? { warning: WARNING_MESSAGE } : {}),
         ...(cost?.paused ? { paused: true } : {}),
       },

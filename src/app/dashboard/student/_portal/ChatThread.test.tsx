@@ -25,6 +25,39 @@ beforeAll(() => {
 });
 afterEach(() => vi.restoreAllMocks());
 
+describe("a paused student's chats", () => {
+  const paused = (over: Partial<Thread>) =>
+    render(
+      <ChatThread
+        thread={{ ...thread, ...over }}
+        presence="online"
+        paused
+        live
+        ready
+        peer="Classmate"
+      />
+    );
+
+  it.each([
+    ["the class chat", { id: "class", kind: "class" as const, channelId: "room" }],
+    ["a classmate's chat", {}],
+  ])("%s has no box, and points to the tutor", (_, over) => {
+    paused(over);
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(
+      screen.getByText(
+        "Paused until your tutor reviews your chats. You can still write to your tutor."
+      )
+    ).toBeInTheDocument();
+  });
+
+  it("the tutor's chat keeps its box", () => {
+    paused({ id: "tutor", kind: "tutor" });
+    expect(screen.getByRole("textbox", { name: "Message" })).toBeInTheDocument();
+    expect(screen.queryByText(/^Paused/)).toBeNull();
+  });
+});
+
 describe("a chat before it is connected", () => {
   it("keeps the words in the box, then sends them", () => {
     const send = vi.spyOn(chat, "send").mockImplementation(() => undefined);
