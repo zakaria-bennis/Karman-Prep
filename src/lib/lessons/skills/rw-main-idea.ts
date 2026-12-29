@@ -13,11 +13,15 @@ const lesson: Lesson = {
     text: "For years, city planners treated street trees as decoration. But a summer study found that blocks with full tree cover were up to 5 degrees cooler than bare blocks nearby. Some cities now plant trees to protect people from heat waves.",
     marks: [
       { find: "treated street trees as decoration", tone: "red", note: "the old view" },
-      { find: "up to 5 degrees cooler", tone: "blue", note: "a detail" },
       {
-        find: "plant trees to protect people from heat waves",
+        find: "blocks with full tree cover were up to 5 degrees cooler",
         tone: "green",
         note: "the main idea",
+      },
+      {
+        find: "plant trees to protect people from heat waves",
+        tone: "blue",
+        note: "a detail",
       },
     ],
   },
@@ -81,6 +85,32 @@ const lesson: Lesson = {
         ],
         right: 0,
         why: "The story turns when Priya sees her friend's thumbs-up and finishes clearly, so the point is the friend's encouragement. The cracked voice is one detail, the **Too narrow** trap, and most students goes beyond the story, the **Too broad** trap.",
+      },
+    },
+    {
+      text: "Which choice best states the main idea of the text?",
+      passage:
+        "Each autumn, the people of a small island village gather seaweed from the shore and spread it over their fields. Through the winter, the seaweed breaks down and feeds the soil. Farmers there say that potatoes have grown well this way for as long as anyone can remember.",
+      choices: [
+        "Seaweed breaks down over the winter.",
+        "The people of a village have long used seaweed to feed the soil of their fields.",
+        "Seaweed is the best food for soil anywhere in the world.",
+        "Potatoes are the only crop that the village can grow.",
+      ],
+      right: 1,
+      why: "No sentence turns against another here. Every sentence helps to show one thing: the villagers feed their soil with seaweed, and have done so for a long time. The winter is one detail, the **Too narrow** trap. Anywhere in the world goes past this village, the **Too broad** trap. The text never says that nothing but potatoes can grow there.",
+      twin: {
+        text: "Which choice best states the main idea of the text?",
+        passage:
+          "Researchers placed small microphones in a field of tomato plants. When some of the plants went without water for several days, the microphones picked up short clicks, too high for people to hear. Plants that had been watered made almost no sound.",
+        choices: [
+          "Microphones can pick up sounds too high for people to hear.",
+          "All plants use sound to ask for water.",
+          "Tomato plants die when they go several days without water.",
+          "Tomato plants that lack water make high clicks that watered plants rarely make.",
+        ],
+        right: 3,
+        why: "No sentence turns against another here. The study compares dry plants with watered plants, and the clicks are what the researchers found. The microphones are one detail, the **Too narrow** trap. All plants goes past the tomato plants in the study, the **Too broad** trap. The text never says that the plants died.",
       },
     },
   ],

@@ -137,6 +137,38 @@ const parts: Part[] = [
     ],
   },
   {
+    id: "g9-now",
+    title: "What is always true takes the present",
+    steps: [
+      {
+        do: "fill",
+        say: "A fact that is **true now**, or always true, takes the present.",
+        text: "Honeybees live in large groups. The workers gather food while the queen [] the eggs.",
+        tiles: ["laid", "lays", "had laid"],
+        right: 1,
+        no: [
+          "Live and gather are in the present. Laid jumps to the past.",
+          null,
+          "Had laid is for the earlier of two past events. Nothing here is past.",
+        ],
+        why: "Live, gather, lays. All of it is true of honeybees today.",
+      },
+      {
+        do: "fill",
+        say: "A **date in the past** and a past verb nearby call for the plain past.",
+        text: "In 1911, a fire [] in the old theater and destroyed the stage.",
+        tiles: ["starts", "has started", "started"],
+        right: 2,
+        no: [
+          "1911 is over, and destroyed is in the past.",
+          "Has started reaches up to now. This fire was in 1911.",
+          null,
+        ],
+        why: "In 1911: started and destroyed.",
+      },
+    ],
+  },
+  {
     id: "g9-has",
     title: "Has done or have done, with for and since",
     steps: [
@@ -151,7 +183,7 @@ const parts: Part[] = [
       },
       {
         do: "fill",
-        say: "**Since** always points from then to now.",
+        say: "**Since** with a date points from then to now.",
         text: "Since 1998, the clinic [] more than a million people.",
         tiles: ["treats", "treated", "has treated"],
         right: 2,

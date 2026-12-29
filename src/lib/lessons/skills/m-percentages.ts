@@ -36,6 +36,7 @@ const lesson: Lesson = {
   strategy: {
     name: "Use multipliers",
     steps: [
+      "For a percent of a number, multiply. For what percent, divide the part by the whole.",
       "Turn each percent change into a multiplier: up 20% is $1.2$, down 25% is $0.75$.",
       "Chain the changes by multiplying the multipliers.",
       "Going forward, multiply the start. Going backward, divide the end.",
@@ -65,6 +66,18 @@ const lesson: Lesson = {
         choices: ["$187.50$ dollars", "$112.50$ dollars", "$175$ dollars", "$200$ dollars"],
         right: 3,
         why: "25% off leaves 75%, so $0.75p = 150$ and $p = \\frac{150}{0.75} = 200$ dollars. 187.50 dollars is the **Wrong whole** trap: it takes 25% of the sale price, but the discount came off the original.",
+      },
+    },
+    {
+      text: "A town has 800 houses. Of these houses, 35% have a garden, and 25% of the houses with a garden have a pond. How many houses have a garden and a pond?",
+      choices: ["$280$", "$200$", "$70$", "$480$"],
+      right: 2,
+      why: "First the gardens: $0.35 \\cdot 800 = 280$. Then the ponds: $0.25 \\cdot 280 = 70$. 200 is the **Wrong whole** trap: it takes 25% of all 800 houses. 480 is the **Adding the percents** trap. 280 stops after the first step.",
+      twin: {
+        text: "A shop sold 500 drinks. Of these drinks, 60% were hot, and 15% of the hot drinks were teas. How many hot teas did the shop sell?",
+        choices: ["$75$", "$45$", "$300$", "$375$"],
+        right: 1,
+        why: "First the hot drinks: $0.60 \\cdot 500 = 300$. Then the teas: $0.15 \\cdot 300 = 45$. 75 is the **Wrong whole** trap: it takes 15% of all 500 drinks. 375 is the **Adding the percents** trap. 300 stops after the first step.",
       },
     },
   ],

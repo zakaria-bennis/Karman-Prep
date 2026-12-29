@@ -98,6 +98,55 @@ const parts: Part[] = [
       },
     ],
   },
+  {
+    id: "m-right-triangles-equilateral",
+    title: "The height of an equilateral triangle",
+    steps: [
+      {
+        do: "work",
+        say: "An **equilateral** triangle has three equal sides. Its height cuts the triangle into two 30-60-90 triangles.",
+        text: "An equilateral triangle has a height of $9\\sqrt{3}$. The picture shows one half of the triangle. What is the perimeter of the whole triangle?",
+        figure: {
+          kind: "triangle",
+          angles: [30, 60, 90],
+          angleLabels: ["30°", "60°", ""],
+          sides: ["x", "9√3", "2x"],
+        },
+        lines: [
+          {
+            say: "The height is across from $60^\\circ$",
+            show: "$x\\sqrt{3} = 9\\sqrt{3}$",
+            wrong: ["$2x = 9\\sqrt{3}$"],
+            no: [
+              "$2x$ is across from $90^\\circ$. That is a side of the whole triangle, not the height.",
+            ],
+          },
+          { say: "So the short side is", show: "$x = 9$" },
+          {
+            say: "One side of the whole triangle",
+            show: "$2x = 18$",
+            wrong: ["$x\\sqrt{3} = 9\\sqrt{3}$"],
+            no: ["That is the height. The side is across from the right angle: $2x$."],
+          },
+          { say: "Three equal sides", show: "$3 \\cdot 18 = 54$" },
+        ],
+        why: "Each side is 18, so the perimeter is 54.",
+      },
+      {
+        do: "fill",
+        say: "Going the other way: **half the side** first, then the height.",
+        text: "An equilateral triangle has sides of 12, so its height is []",
+        tiles: ["$6$", "$6\\sqrt{3}$", "$12\\sqrt{3}$"],
+        right: 1,
+        no: [
+          "6 is half of the bottom side, not the height.",
+          null,
+          "Take half of 12 first. The short side is 6.",
+        ],
+        why: "Half of the bottom side is 6, so the height is $6\\sqrt{3}$.",
+      },
+    ],
+  },
 ];
 
 export default parts;

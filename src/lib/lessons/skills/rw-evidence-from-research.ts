@@ -2,7 +2,7 @@ import type { Lesson } from "../types";
 
 const lesson: Lesson = {
   id: "rw-evidence-from-research",
-  spot: "The question asks which finding, if true, would most directly support or weaken the researchers' hypothesis.",
+  spot: "The question asks which finding, if true, would most directly support, weaken or explain a hypothesis, a claim or a conclusion.",
   rules: [
     "Rewrite: more X, more Y",
     "Support: X and Y move together",
@@ -24,7 +24,7 @@ const lesson: Lesson = {
   strategy: {
     name: "Name the link",
     steps: [
-      "Rewrite the hypothesis as a link: more X, more Y.",
+      "Say the claim in one short line. If the claim links two things, write the link: more X, more Y. If not, ask what you would expect to find if the claim were true.",
       "Check the job: support or weaken?",
       "Predict. Support shows X and Y moving together. Weaken shows X changing without Y.",
       "Keep the finding about the same group and the same X and Y.",
@@ -81,6 +81,32 @@ const lesson: Lesson = {
         ],
         right: 0,
         why: "The idea predicts paper-book readers fall asleep faster, so finding no difference weakens it. The second choice would support it, the **Wrong direction** trap, and children sleeping longer is the **Wrong subject** trap.",
+      },
+    },
+    {
+      text: "Which finding, if true, would most directly support the archaeologist's claim?",
+      passage:
+        "An archaeologist claims that the small clay pots found at an ancient site were used to store salt.",
+      choices: [
+        "Grains of salt were found pressed into the inside walls of many of the small pots.",
+        "Salt was valuable to the people who lived in the region.",
+        "The small pots were made from the same clay as the cups found nearby.",
+        "Larger pots at the site were used to store grain.",
+      ],
+      right: 0,
+      why: "If the small pots held salt, you would expect to find salt in them, and the first finding shows exactly that. The value of salt does not show where people kept it. The clay does not show what the pots were for. The larger pots are the **Wrong subject** trap.",
+      twin: {
+        text: "Which finding, if true, would most directly support the historian's claim?",
+        passage:
+          "A historian claims that one painted room in an old palace was used for playing music.",
+        choices: [
+          "The palace had more than sixty rooms.",
+          "Music was popular among the people of the city.",
+          "Broken strings and parts of three flutes were found under the floor of the room.",
+          "The paint in the room was made from local plants.",
+        ],
+        right: 2,
+        why: "If the room was used for music, you would expect to find signs of music in it, and strings and parts of flutes are such signs. Music being popular in the city says nothing about this room. The number of rooms and the paint do not show what the room was for.",
       },
     },
   ],

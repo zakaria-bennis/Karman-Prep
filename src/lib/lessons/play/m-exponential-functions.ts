@@ -17,7 +17,7 @@ const parts: Part[] = [
       },
       {
         do: "sort",
-        say: "Under 1 it shrinks. Over 1 it grows.",
+        say: "A factor under 1 makes the amount shrink. A factor over 1 makes the amount grow.",
         ask: "What happens each year?",
         bins: ["Grows", "Shrinks"],
         cards: [
@@ -59,7 +59,7 @@ const parts: Part[] = [
       },
       {
         do: "choose",
-        say: "Each year's 5% is taken from a **bigger** herd.",
+        say: "A herd grows by 5% each year. After the first year, that is 5% of a **bigger** herd.",
         ask: "After 3 years, how much has the herd grown?",
         options: ["Exactly 15%", "A little more than 15%", "A little less than 15%"],
         right: 1,

@@ -245,7 +245,10 @@ describe("lessons", () => {
           ...markErrors(t),
           ...(BRITISH.test(t) ? [`British spelling in: ${t}`] : []),
           ...(/\bofficial\b|bluebook/i.test(t) ? [`forbidden word in: ${t}`] : []),
-          ...(/[—–]/.test(t) ? [`a long dash in: ${t}`] : []),
+          // a pair of dashes is one of the marks this lesson teaches, and nothing else uses one
+          ...(/[—–]/.test(t) && file !== "rw-essential-and-extra-details"
+            ? [`a long dash in: ${t}`]
+            : []),
         ]);
         expect(errors).toEqual([]);
       });

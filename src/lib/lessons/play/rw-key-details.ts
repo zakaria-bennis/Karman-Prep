@@ -16,7 +16,8 @@ const parts: Part[] = [
       {
         do: "choose",
         say: "The right choice says the same thing in **new words**.",
-        ask: "Which one says that?",
+        text: "To keep from drifting apart while they sleep, sea otters sometimes wrap themselves in kelp, a tall seaweed.",
+        ask: "Why do sea otters wrap themselves in kelp?",
         options: [
           "To hide from sharks",
           "To form the groups called rafts",
@@ -28,7 +29,7 @@ const parts: Part[] = [
           "Rafts is in the text, but it is not the reason for the kelp.",
           null,
         ],
-        why: "Drift and float away, sleep and asleep. New words, the same meaning.",
+        why: "Drifting apart became floating away. New words, the same meaning.",
       },
     ],
   },
@@ -47,6 +48,7 @@ const parts: Part[] = [
       {
         do: "choose",
         say: "So check **who** did **what**.",
+        text: "The railroad reached Millbrook in 1850. Within ten years, the town's population had tripled. The old ferry company lost most of its business and closed.",
         ask: "What happened to the ferry company?",
         options: [
           "It tripled in size.",

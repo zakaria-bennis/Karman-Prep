@@ -25,6 +25,8 @@ const checks: LessonChecks = {
       { index: [-4, 1, 3, 4].findIndex((c) => c ** 3 - 13 * c - 12 === 0) },
       { index: [5, -5, -2, -3].findIndex((c) => c ** 3 - 19 * c + 30 === 0) },
     ],
+    // each factor set to 0, then the solutions added
+    [6 + 12 / 3 + -2, -5 + 14 / 2 + 1],
   ],
 };
 

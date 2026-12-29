@@ -27,7 +27,7 @@ const lesson: Lesson = {
       "Input given: work out the power, multiply by the number in front, then add the last number.",
       "Output given: get the power alone, then find the exponent that gives that number.",
       "The y-intercept is the output at $x = 0$, where the power is 1.",
-      "Which form shows a value? Look for the form whose exponent is 0 at that $x$.",
+      "Which form shows a value? Look for the form whose exponent is 0 at that $x$. For $x \\ge 0$, a growing function is least at $x = 0$, and a shrinking one is greatest at $x = 0$.",
     ],
   },
   tries: [

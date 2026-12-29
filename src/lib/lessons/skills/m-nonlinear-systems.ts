@@ -23,7 +23,7 @@ const lesson: Lesson = {
   strategy: {
     name: "Substitute and solve",
     steps: [
-      "Get $y$ alone in the line's equation.",
+      "Get $x$ or $y$ alone in the line's equation. A line such as $x = 2$ or $y = 20$ is ready as it is.",
       "Substitute it into the curve's equation.",
       "Move every term to one side and solve the quadratic.",
       "Plug each $x$ into the line to find its $y$.",
