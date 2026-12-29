@@ -13,6 +13,7 @@ import { keepAnswers, type KeptAnswers } from "@/lib/quiz/kept-answers";
 import { clockOffset as offsetOf, useClockWatch } from "@/lib/quiz/server-clock";
 import { keepSpent, keptSpent, openTimes, type OpenTimes } from "@/lib/quiz/open-times";
 import { isFinishing } from "@/lib/quiz/until-finished";
+import { useQuestionTime } from "@/lib/quiz/use-question-time";
 import {
   clearWorkspaces,
   keepFeedback,
@@ -118,7 +119,6 @@ function InstantPlay({
   const [spent, setSpent] = useState(0);
   const chances = Math.max(0, secondChances - spent);
   const busy = useRef(false);
-  const startedAt = useRef(Date.now());
   const unsent = useUnsent(shown.id);
   const hints = useRunHints(shown.id);
   const section = shown.sections[0];
@@ -126,6 +126,7 @@ function InstantPlay({
   const reviews = { ...shown.reviews, ...extra };
   const open = questions.findIndex((q) => !reviews[q.id]);
   const currentIndex = open === -1 ? questions.length - 1 : open;
+  const time = useQuestionTime(shown.id, after ? undefined : questions[open]?.id, unsent.sentAt);
   // the next question too, once an answer brings it: its marks are asked while the student reads the
   // feedback, not when Next is pressed
   const ids = [...questions, ...(after?.sections[0]?.questions ?? [])].map((q) => q.id).join(",");
@@ -150,7 +151,7 @@ function InstantPlay({
         runId: shown.id,
         questionId,
         answer,
-        seconds: Math.min(86400, Math.max(0, Math.round((at - startedAt.current) / 1000))),
+        seconds: time.seconds(at),
         usedHint: hints.used(questionId),
       });
       // nothing was refused: the same answer may go through, so the question stays
@@ -161,7 +162,7 @@ function InstantPlay({
           saved.limit && endless ? `${saved.error} Your run is saved.` : saved.error,
           saved.limit
         );
-      startedAt.current += unsent.through();
+      time.skip(unsent.through());
       const graded = saved.value;
       if (isClose(graded)) return "close";
       setExtra((old) => ({ ...old, [questionId]: graded.review }));
@@ -184,16 +185,18 @@ function InstantPlay({
       setAfter(null);
       setReviewIndex(null);
       keepFeedback(shown.id, null);
-      startedAt.current = Date.now();
+      time.restart();
       return;
     }
     const resumed = await actionResumeRun({ runId: shown.id }).catch(() => null);
     if (!resumed) return unsent.missed(index, unsent.sentAt());
     if (!resumed.ok) return onError(resumed.error);
-    startedAt.current += unsent.through();
+    time.skip(unsent.through());
     if (resumed.value.completedAt) return onFinished(resumed.value);
     if (isFinishing(resumed.value)) return onFinishing(resumed.value);
     setShown(resumed.value);
+    // none was open, so the one that comes is new; one still open keeps the time it had
+    if (open === -1) time.restart();
   }
 
   const index = reviewIndex ?? currentIndex;
@@ -249,7 +252,11 @@ function InstantPlay({
       }
       onNavigate={(i) => {
         if (i > currentIndex) return void next();
-        if (i === currentIndex) keepFeedback(shown.id, null);
+        if (i === currentIndex) {
+          // the last answer's feedback was up again after a reload: the open question is first seen now
+          if (!after && keptFeedback(shown.id)) time.restart();
+          keepFeedback(shown.id, null);
+        }
         setReviewIndex(i === currentIndex ? null : i);
       }}
       onSubmit={(id, answer) => submit(id, answer)}
