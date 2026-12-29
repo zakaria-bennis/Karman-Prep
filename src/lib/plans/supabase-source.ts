@@ -44,6 +44,8 @@ const subscriptionRowSchema = z.object({
   plan_id: z.string().nullable(),
   status: z.string(),
   current_period_end: z.string().nullable(),
+  created_at: z.string().nullable(),
+  trial_end: z.string().nullable(),
   stripe_subscription_id: z.string(),
 });
 const idRow = z.object({ id: z.string() });
