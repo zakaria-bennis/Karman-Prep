@@ -388,16 +388,6 @@
   white-space: nowrap;
   transition: color 0.3s;
 }
-/* "Recommended", "Best value": part of the term's own button, so it moves nothing in the card */
-:is(.ks, .kp-plans) .pz-term small {
-  font-size: 13px;
-  font-weight: 600;
-}
-@media (max-width: 400px) {
-  :is(.ks, .kp-plans) .pz-term small {
-    font-size: 12px;
-  }
-}
 :is(.ks, .kp-plans) .pz-term button[aria-checked="true"] {
   color: var(--cream);
 }
@@ -453,8 +443,24 @@
   color: #17151c;
 }
 :is(.ks, .kp-plans) .pz-head {
-  display: grid;
-  gap: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+/* "Recommended", "Best value": a flat tint of the card's own ink; its margins take back its padding, so
+   the row is as tall with it as without (Monthly has none) */
+:is(.ks, .kp-plans) .pz-head em {
+  display: block;
+  margin: -7px 0;
+  padding: 7px 12px;
+  border-radius: 14px;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  font-size: 15px;
+  font-style: normal;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
 }
 :is(.ks, .kp-plans) .pz h2 {
   margin: 0;

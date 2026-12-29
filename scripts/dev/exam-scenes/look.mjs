@@ -5,6 +5,7 @@
 //   node scripts/dev/exam-scenes/look.mjs <scene> <night|day> film <laptop|phone> <out.mp4> [seconds]
 //   node scripts/dev/exam-scenes/look.mjs <scene> <night|day> still             writes still-<light>.webp
 //   node scripts/dev/exam-scenes/look.mjs <scene> <night|day> check             contrast, picture weight, cost
+// EXAM=7 before it puts that number in the title. FRESH=1 opens the card anew on each day of a film, as a student does.
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -20,11 +21,11 @@ const FOLDER = "src/app/dashboard/student/_portal/exam-scenes";
 const CARDS = { laptop: [1324, 148, 1.45], phone: [366, 104, 2] };
 const CHROME = "/opt/pw-browsers/chromium";
 
-const bundle = async (scene) =>
+const bundle = async (scene, half) =>
   (
     await build({
       stdin: {
-        contents: `import { Stage } from "./stage"; import { open } from "./${scene}/${light}"; Object.assign(window, { Stage, open });`,
+        contents: `import { Stage } from "./stage"; import { open } from "./${scene}/${half}"; Object.assign(window, { Stage, open });`,
         resolveDir: join(root, FOLDER),
         loader: "ts",
       },
@@ -73,7 +74,7 @@ const browser = await chromium.launch({
 });
 const loaded = new Map();
 /** A card with the scene open on it. */
-async function open(card, { scene = id, sharp } = {}) {
+async function open(card, { scene = id, half = light, sharp } = {}) {
   const [width, height, scale] = CARDS[card];
   const tab = await browser.newPage({
     viewport: { width, height },
@@ -95,8 +96,9 @@ async function open(card, { scene = id, sharp } = {}) {
     });
   });
   await tab.goto("http://scene.local/");
-  await tab.addScriptTag({ content: await bundle(scene) });
-  await tab.evaluate(async () => {
+  await tab.addScriptTag({ content: await bundle(scene, half) });
+  await tab.evaluate(async (exam) => {
+    window.exam = exam;
     const canvas = document.querySelector("canvas");
     const sharp = Math.min(devicePixelRatio, 2, Math.sqrt(1e6 / (innerWidth * innerHeight)));
     canvas.width = Math.round(innerWidth * sharp);
@@ -107,7 +109,8 @@ async function open(card, { scene = id, sharp } = {}) {
     window.paint = (left, t) => {
       const early = left > 0;
       const phone = innerWidth < 600;
-      document.querySelector("h2").textContent = phone ? "Exam 3" : "Full-length exam 3";
+      document.querySelector("h2").textContent =
+        (phone ? "Exam " : "Full-length exam ") + window.exam;
       document.querySelector("p").textContent = early ? `Due Sunday  ${left}d 0h` : "";
       const button = document.querySelector("button");
       button.textContent = early ? "Start anyway" : "Start exam";
@@ -119,7 +122,7 @@ async function open(card, { scene = id, sharp } = {}) {
       const gl = canvas.getContext("webgl2");
       gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
     };
-  });
+  }, process.env.EXAM ?? "3");
   return tab;
 }
 /** Plays on for some seconds, so a scene that lives from picture to picture (water, a flock) is as it would be. */
@@ -182,17 +185,27 @@ if (what === "sheet") {
   console.log(out);
 } else if (what === "film") {
   const [card, out, seconds = "12"] = rest;
-  const tab = await open(card);
+  let tab = await open(card);
   const n = Math.round(Number(seconds) * 24);
   let near = 1 / 7;
+  let last = 6;
   await tab.evaluate(() => window.paint(6, 0));
   for (let i = 0; i < n; i++) {
     const left = [6, 4, 2, 0][Math.min(3, Math.floor((i / n) * 4))];
+    if (process.env.FRESH && left !== last) {
+      await tab.close();
+      tab = await open(card);
+      await play(tab, left, i / 24 - 2, 2);
+      near = 1 - left / 7;
+    }
+    last = left;
     near += (1 - left / 7 - near) * 0.07;
     await tab.evaluate(
       ([left, near, t]) => {
         window.paint(left, t);
         window.near(near, t);
+        // the words and the button are only sure to be in the picture once the browser has drawn it
+        return new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
       },
       [left, near, i / 24]
     );
@@ -314,14 +327,20 @@ if (what === "sheet") {
       }
       return times.sort((a, b) => a - b)[4];
     });
-  const mine = await open("phone");
-  const theirs = await open("phone", { scene: "northern-lights" });
-  const [a, b] = [await cost(mine), await cost(theirs)];
-  console.log(
-    `cost phone ${(a / b).toFixed(2)} times the northern lights (at most 1.6)`,
-    a.toFixed(0),
-    b.toFixed(0)
-  );
+  for (const [card, most] of [
+    ["phone", 1.6],
+    ["laptop", 2.5],
+  ]) {
+    const mine = await open(card);
+    const theirs = await open(card, { scene: "northern-lights", half: "night" });
+    const [a, b] = [await cost(mine), await cost(theirs)];
+    await Promise.all([mine.close(), theirs.close()]);
+    console.log(
+      `cost ${card} ${(a / b).toFixed(2)} times the northern lights (at most ${most})`,
+      a.toFixed(0),
+      b.toFixed(0)
+    );
+  }
 }
 await browser.close();
 rmSync(work, { recursive: true, force: true });

@@ -117,6 +117,7 @@ export default async function ClaimPage({ params }: { params: Promise<{ id: stri
           </div>
           <Decision
             claimId={claim.id}
+            report={claim.report_sha256}
             status={claim.status}
             verdict={claim.check_verdict}
             payoutStatus={claim.payout_status}

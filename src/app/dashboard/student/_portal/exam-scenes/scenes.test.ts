@@ -1,7 +1,8 @@
+import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { bowAngle, bowColors } from "./northern-lights/bow";
 import { viewFor } from "./northern-lights/lake";
-import { nearness, sceneOf } from "./scenes";
+import { nearness, SCENES, sceneOf } from "./scenes";
 
 describe("which scene an exam has", () => {
   // the order exams are taken in: the placement exam (99), then 1 to 20
@@ -20,6 +21,13 @@ describe("which scene an exam has", () => {
     const scenes = Array.from({ length: 20 }, (_, i) => i);
     expect(taken.slice(1).map((exam) => sceneOf(exam, scenes))).toEqual(scenes);
   });
+});
+
+it("every scene is there once, with its credits and a still for each half", () => {
+  expect(new Set(SCENES.map((scene) => scene.id)).size).toBe(SCENES.length);
+  for (const { id } of SCENES)
+    for (const file of ["CREDITS.md", "still-day.webp", "still-night.webp"])
+      expect(existsSync(`public/exam-scenes/${id}/${file}`), `${id}/${file}`).toBe(true);
 });
 
 it("a scene is furthest a week before the exam and whole on its day", () => {
