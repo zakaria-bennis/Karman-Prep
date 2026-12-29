@@ -372,7 +372,7 @@ class Great(Walker):
         shut = lambda t: (t, 0.10, 26, 1.0, 0.0)
         half = lambda t, much=0.42, up=58: (t, much, up, 1.5, 0.05)
         k = np.array([  # when, spread, middle, reach, sweep
-            (-1, 1.0, 10, 34, 0.0), (15.7, 1.0, 10, 36, 0.0), (16.10, 0.62, 16, 14, -0.10), (OUTSIDE + 0.10, 0.42, 20, 6, -0.12), (16.95, 0.92, 26, 26, 0.10), (17.3, 1.0, 26, 38, 0.18), (LANDS - 0.35, 1.0, 26, 36, 0.18), (LANDS + 0.05, 0.86, 40, 12, 0.10),
+            (-1, 1.0, 10, 34, 0.0), (15.7, 1.0, 10, 36, 0.0), (16.10, 0.62, 16, 14, -0.10), (OUTSIDE + 0.10, 0.42, 20, 6, -0.12), (16.95, 0.92, 26, 26, 0.10), (17.3, 1.0, 30, 36, 0.18), (17.75, 0.86, 44, 28, 0.16), (LANDS - 0.30, 0.70, 60, 16, 0.10), (LANDS + 0.05, 0.60, 62, 8, 0.08),
             (LANDS + 0.55, 0.40, 52, 3, 0.0), (ROAR - 0.32, 0.40, 52, 2, 0.0), half(ROAR, 0.72, 62), half(ROAR + 0.65, 0.66, 60), shut(SCORCH[0] - 0.45), half(SCORCH[0] - 0.15), half(SCORCH[1], 0.36, 54), shut(SCORCH[1] + 0.5),
             shut(BITE2 - 0.75), half(BITE2 - 0.38), half(BITE2 + 0.1, 0.30, 50), shut(BITE2 + 0.6), shut(TAIL2 + 0.7), shut(FIRE[0] - 0.55), half(FIRE[0] - 0.2), half(FIRE[1], 0.34, 54), shut(FIRE[1] + 0.6), (END + 9, 0.08, 24, 1.0, 0.0)])
         f = PchipInterpolator(k[:, 0], k[:, 1:])
@@ -408,25 +408,25 @@ def great():
     for t, u, j in ((SCORCH[0] + 0.08, 1.16, 33), (sum(SCORCH) / 2, 1.10, 35), (SCORCH[1], 1.16, 30)):
         K(t, (0.92, u, 0.50, 0.0), tail=0.3, jaw=j, at=G(-0.16), curl=0.42)
     K(SCORCH[1] + 0.34, (0.92, 1.34, 0.30, 0.0), jaw=5, head=(0, 4, 10), at=G(-0.12), curl=0.42)
-    # then it turns to the other, round by the front, step by step
-    K(TURN + 0.02, (0.92, 1.40, 0.18, -0.50), yaw=44, jaw=6, head=(-22, 0, 0), at=G(-0.04, 0.02), curl=0.40)
-    K(TURN + 0.36, (0.92, 1.40, 0.18, -0.40), yaw=-18, jaw=6, head=(-14, 0, 0), at=G(0.02, 0.02), curl=0.40)
-    K(TURN + 0.72, (0.95, 1.38, 0.26, 0.0), yaw=-74, jaw=6, at=G(0.08), curl=0.40)
+    # then it turns to the other, round by the front, step by step, its tail drawn in past the one who sits
+    K(TURN + 0.02, (0.92, 1.40, 0.18, -0.50), yaw=44, jaw=6, head=(-22, 0, 0), at=G(-0.04, 0.02), curl=0.60)
+    K(TURN + 0.36, (0.92, 1.40, 0.18, -0.40), yaw=-18, jaw=6, head=(-14, 0, 0), at=G(-0.02, 0.02), curl=1.0)
+    K(TURN + 0.72, (0.95, 1.38, 0.26, 0.0), yaw=-74, jaw=6, at=G(0.08), curl=0.90)
     # the same three
     g.yaw, g.home = -87.0, AT_G + [0.09, 0, 0.0]
     base = g.yaw
     def bite(t):
         K(t - 0.40, tall, crouch=0.12, tail=-0.4, jaw=22, rear=0.16, at=g.at(0.05), paws=g.up2, curl=0.42)
-        K(t, (1.50, 1.42, 0.42, 0.0), tail=0.3, jaw=26, at=g.at(-0.06), curl=0.42)
-        K(t + 0.22, (1.04, 1.40, 0.10, 0.66), tail=0.9, jaw=8, head=(20, 0, 16), at=g.at(-0.01), curl=0.42)
+        K(t, (1.36, 1.42, 0.42, 0.0), tail=0.3, jaw=26, at=g.at(-0.015), curl=0.42)
+        K(t + 0.22, (1.00, 1.40, 0.10, 0.66), tail=0.9, jaw=8, head=(20, 0, 16), at=g.at(0.02), curl=0.42)
         K(t + 0.62, ready, tail=0.2, jaw=4, curl=0.42)
     bite(BITE2)
-    # its tail comes round by the front, at his feet, and goes back the way it came
-    K(TAIL2 - 0.52, ready, crouch=0.24, tail=1.0, bias=0.6, head=(14, 0, 0))
-    for k, y in ((-0.34, 34), (-0.18, 88), (-0.02, 150), (0.14, 176)):
-        K(TAIL2 + k, (0.62, 1.46, 0.20, 0.25), yaw=base - y, crouch=0.24, tail=0.0, lift=-0.03, at=g.at(-0.10, 0.05, 0.018), bias=0.0, head=(24, 0, 0), jaw=8)
-    for k, y in ((0.36, 150), (0.56, 88), (0.76, 28)):
-        K(TAIL2 + k, (0.70, 1.46, 0.20, -0.2), yaw=base - y, crouch=0.14, tail=0.0, lift=0.02, at=g.at(-0.05, 0.03, 0.012), bias=0.1, head=(-20, 0, 0), jaw=8)
+    # once round on its feet, as the small one does: its tail comes by at his ankles, and is drawn in on the way back
+    K(TAIL2 - 0.50, ready, crouch=0.24, tail=1.0, bias=0.6, head=(14, 0, 0), curl=0.42)
+    for k, y, c_ in ((-0.32, 62, 0.42), (-0.20, 112, 0.05), (-0.04, 178, 0.0), (0.06, 218, 0.45), (0.18, 268, 1.0), (0.34, 322, 1.0)):
+        K(TAIL2 + k, (0.62, 1.40, 0.24, 0.25), yaw=base - y, crouch=0.22, tail=0.0, lift=-0.02, at=g.at(-0.03 if y < 200 else -0.09, 0.03, 0.014), bias=0.0, curl=c_, head=(14, 0, 0), jaw=8)
+    g.off -= 360
+    K(TAIL2 + 0.52, ready, crouch=0.14, tail=-0.4, curl=0.85)
     K(TAIL2 + 0.98, ready, crouch=0.06, tail=-0.4, curl=0.30)
     K(FIRE[0] - 0.24, (0.60, 1.74, 0.10, 0.0), tail=-0.4, jaw=14, rear=0.12, head=(0, -14, 0), paws=feet + (g.up2 - feet) * 0.6, at=g.at(0.02), curl=0.42)
     for t, u, j in ((FIRE[0] + 0.06, 1.16, 33), (sum(FIRE) / 2, 1.10, 35), (FIRE[1], 1.16, 30)):

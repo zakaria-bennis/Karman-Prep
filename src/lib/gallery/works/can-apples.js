@@ -1,6 +1,8 @@
 /* The apples of the watered tree: they swell and redden, hang from its twigs in the wind, and one comes down into a hand. */
 
-import { THREE, V, clamp, row, smooth } from "./kit";
+import { MADE, THREE, V, clamp, row, smooth } from "./kit";
+
+MADE.apple = { defines: { APPLE: "" }, base: V(0.6, 0.04, 0.03), rough: [0.27, 0.62], bump: 0.05, grain: 90 };
 
 export function apples({ stage, run, whole, bitten, gust, FULL, FALLS, BITE }) {
   const { shared } = stage;

@@ -20,7 +20,6 @@ const line = (t, keys) => {
   return keys.at(-1)[1];
 };
 MADE.stem = { defines: {}, base: V(0.115, 0.185, 0.045), rough: [0.5, 0.6], bump: 0.2, grain: 60 };
-MADE.apple = { defines: { APPLE: "" }, base: V(0.6, 0.04, 0.03), rough: [0.27, 0.62], bump: 0.05, grain: 90 };
 MADE.brass = { ...MADE.gold, base: V(0.86, 0.6, 0.27), deep: V(0.3, 0.15, 0.05), rough: [0.22, 0.42] };
 
 export default async function make(stage) {

@@ -3,8 +3,8 @@
 //
 //   node scripts/dev/museum/page.mjs look <folder> <day|dusk> <WxH> <stop[@seconds] ...>   the hall by itself
 //   node scripts/dev/museum/page.mjs page <folder> <day|dusk> <WxH> <stop ...>             with its words
-//   node scripts/dev/museum/page.mjs stills                    makes the photographs in public/gallery
-//   node scripts/dev/museum/page.mjs frames                    makes the still in every frame (still.ts)
+//   node scripts/dev/museum/page.mjs stills [study ...]        makes the photographs in public/gallery
+//   node scripts/dev/museum/page.mjs frames [study ...]        makes the still in every frame (still.ts)
 //   node scripts/dev/museum/page.mjs steps <day|dusk> <WxH> [folder]   one flick, one exhibit; how fast it draws; a film
 import { execFileSync } from "node:child_process";
 import { chromium } from "@playwright/test";
@@ -103,10 +103,12 @@ if (what === "stills" || what === "frames") {
       `public/gallery/${name}.webp`,
     ]);
   };
+  const wanted = (key) => !args.length || args.includes(key); // some studies only: stills review ai
   for (const mode of what === "frames" ? ["day", "dusk"] : []) {
     const page = await visit(mode, "1104x1000");
     await bare(page);
     for (const [i, key] of keys.entries()) {
+      if (!wanted(key)) continue;
       await hold(page, i + 1, mode, 0, undefined, true);
       await shoot(page, `frame-${key}-${mode}`, 84, 1024);
       await shoot(page, `frame-${key}-${mode}-s`, 82, 640);
@@ -117,10 +119,12 @@ if (what === "stills" || what === "frames") {
     let page = await visit(mode, "960x960");
     await bare(page);
     for (const [i, key] of keys.entries()) {
+      if (!wanted(key)) continue;
       await hold(page, i + 1, mode, undefined, [0.02, 0.98]);
       await shoot(page, `still-${key}-${mode}`, 80);
     }
     await page.context().close();
+    if (args.length) continue;
     page = await visit(mode, "1600x1000");
     await bare(page);
     await hold(page, 0, mode);
