@@ -2,10 +2,9 @@
 // wide toggle). It shows a sun by day and a moon by night, and a press plays the change from a film he sent, in a third
 // of a second: the sun grows and goes black, its rays catch fire and are drawn in, and it comes out as the crescent.
 // This is only the drawing: one number, --switch-sky (0 day, 1 night), moves in CSS and every part is drawn from it
-// (sunMoonSwitch.module.css). So it stands right before any script runs, and a press half way turns it round.
+// (app/sun-moon-switch.css). So it stands right before any script runs, and a press half way turns it round.
 // The website's own script works it there (ShellBehaviour.tsx); in the portals, SkySwitch does.
 import type { ButtonHTMLAttributes } from "react";
-import s from "./sunMoonSwitch.module.css";
 
 /** One ray, from its foot to its tip, and seven more, in the film's own points. */
 const rays = (foot: number, tip: number) =>
@@ -28,17 +27,17 @@ export function SunMoonSwitch({ dark, className = "", ...rest }: SunMoonSwitchPr
       role="switch"
       aria-checked={dark ?? true}
       data-to={dark === undefined ? undefined : dark ? "dark" : "light"}
-      className={`${s.switch} ${className}`}
+      className={`sky-switch ${className}`}
       {...rest}
     >
-      <i className={s.face} />
-      <i className={s.halo} />
-      <svg className={s.rays} viewBox="-100 -100 200 200" aria-hidden="true">
+      <i className="sky-switch-face" />
+      <i className="sky-switch-halo" />
+      <svg className="sky-switch-rays" viewBox="-100 -100 200 200" aria-hidden="true">
         {rays(55, 67)}
       </svg>
-      <i className={s.sun} />
-      <i className={s.moon} />
-      <i className={s.flash} />
+      <i className="sky-switch-sun" />
+      <i className="sky-switch-moon" />
+      <i className="sky-switch-flash" />
     </button>
   );
 }

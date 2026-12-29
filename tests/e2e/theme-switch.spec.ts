@@ -1,4 +1,4 @@
-// The website's light and dark switch (ShellBehaviour.tsx, SitePage.tsx, sunMoonSwitch.module.css) and the valley
+// The website's light and dark switch (ShellBehaviour.tsx, SitePage.tsx, sun-moon-switch.css) and the valley
 // behind it (SiteValley), in a real browser. The page takes its new colors in the press itself (founder, 2026-12-26:
 // it "reacts like a normal button"; lib/themes/sky-turn.ts). Each case here is one of the
 // corner cases a tester listed that day: quick presses, a saved choice against the device's, blocked storage, reduced

@@ -14,7 +14,7 @@
 // ?gstate=sell.
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { useSearchParams } from "next/navigation";
-import { fraunces } from "@/components/site/display-font";
+import { fraunces } from "@/components/portal/plan-font";
 import { everyPlanData } from "@/components/site/deal/pricing-data";
 import { seatWaitsLine } from "@/lib/plans/opening-words";
 import { savedTestDate } from "@/lib/dates/test-day";

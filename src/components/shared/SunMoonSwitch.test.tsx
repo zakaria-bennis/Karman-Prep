@@ -17,15 +17,15 @@ it("says whether it is dark, and is pressed like any button", () => {
 });
 
 it("stands still when motion is reduced, by the device or in Settings", () => {
-  const css = readFileSync("src/components/shared/sunMoonSwitch.module.css", "utf8");
+  const css = readFileSync("src/app/sun-moon-switch.css", "utf8");
   expect(css).toMatch(
     /prefers-reduced-motion: reduce\)\s*\{[^}]*\{\s*transition: none !important;/
   );
-  expect(css).toMatch(/\[data-kp-still\]\) [^{]*\{\s*transition: none !important;/);
+  expect(css).toMatch(/\[data-kp-still\] [^{]*\{\s*transition: none !important;/);
 });
 
 it("is one round button a finger can press, with no knob to slide", () => {
-  const css = readFileSync("src/components/shared/sunMoonSwitch.module.css", "utf8");
+  const css = readFileSync("src/app/sun-moon-switch.css", "utf8");
   expect(css).toMatch(/width: 1em;\s*height: 1em;/);
   expect(css).toMatch(/font-size: 44px;/);
   expect(css).not.toMatch(/\.(knob|track|sheen)\b/);
