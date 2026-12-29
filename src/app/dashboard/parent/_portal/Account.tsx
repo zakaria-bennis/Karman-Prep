@@ -32,6 +32,7 @@ import {
   dailyEmailTimeLabel,
   timeZoneLabel,
 } from "@/lib/parent/daily-email-schedule";
+import { childWaitsLine } from "@/lib/plans/opening-words";
 import { MAX_PARENTS } from "@/lib/parent/view";
 import { openBillingAction, saveAlertsAction, saveDailyEmailAction } from "../actions";
 import { cancelStudentInviteAction, disconnectStudentAction } from "../invite-actions";
@@ -165,11 +166,13 @@ function Plan() {
     data.children.some((c) => c.id === child.id && c.hours === "sat-date") && !data.parent.isAdmin;
   const extras = (
     <>
+      {child.cohortOpens && <Row name="Cohort" note={childWaitsLine(child.cohortOpens.at)} />}
+      {child.proUntil && <p className={styles.small}>{child.proUntil}</p>}
       {child.guaranteed && <Row name="Score guarantee" note="Included" />}
       {child.hours && (
         <Row
           name="Hours left"
-          note={`${Math.round(child.hours.left * 2) / 2} of ${Math.round(child.hours.total * 2) / 2}`}
+          note={`${Math.round(child.hours.left * 2) / 2} of ${Math.round(child.hours.total * 2) / 2}${child.hours.booked ? `, ${Math.round(child.hours.booked * 2) / 2} booked` : ""}`}
         />
       )}
       {/* a student on the Cohort now, or whose SAT date has passed, is not offered Private hours (the
@@ -199,7 +202,13 @@ function Plan() {
     );
   // the payer: Karman's own Plan card names the plan, so it is not said twice; the hours and
   // Private packages follow it
-  const more = child.guaranteed || !!child.hours || satPassed || hoursOpen;
+  const more =
+    !!child.cohortOpens ||
+    !!child.proUntil ||
+    child.guaranteed ||
+    !!child.hours ||
+    satPassed ||
+    hoursOpen;
   return (
     <>
       <OwnBilling

@@ -12,6 +12,10 @@ export const statusOf = (sub: Pick<Stripe.Subscription, "status" | "metadata">):
     ? "paused"
     : sub.status;
 
+/** When Stripe ended it: its message can come later. */
+export const endedAt = (sub: Pick<Stripe.Subscription, "ended_at">): string =>
+  new Date(sub.ended_at ? sub.ended_at * 1000 : Date.now()).toISOString();
+
 /**
  * The `subscriptions` row for a Stripe subscription, or null when it was not
  * made by our Checkout (no userId) or bills a price we do not sell. The plan
@@ -46,9 +50,10 @@ export function subscriptionRow(sub: Stripe.Subscription) {
       // portal says the day it ends (founder, 2026-12-05). Stripe may set either field.
       cancel_at_period_end: sub.cancel_at_period_end ?? false,
       cancel_at: sub.cancel_at ? new Date(sub.cancel_at * 1000).toISOString() : null,
-      // Stamped when the status flips to canceled, so the Revenue
-      // dashboard can compute real monthly churn.
-      canceled_at: sub.status === "canceled" ? new Date().toISOString() : null,
+      // The first payment is due when the free days end: the money pages count from there.
+      trial_end: sub.trial_end ? new Date(sub.trial_end * 1000).toISOString() : null,
+      // The day it ended, so the Revenue dashboard can compute real monthly churn.
+      canceled_at: sub.status === "canceled" ? endedAt(sub) : null,
     },
   };
 }

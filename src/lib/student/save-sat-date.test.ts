@@ -94,6 +94,8 @@ function fakeDb() {
     },
   } as never;
 }
+// the record of the moves has its own test (sat-date-moves.test.ts)
+vi.mock("@/lib/plans/sat-date-moves", () => ({ recordSatDateMove: vi.fn(async () => true) }));
 
 const live = () => m.rows.filter((r) => r.removed_at === null).map((r) => r.test_date);
 let errors: ReturnType<typeof vi.spyOn>;

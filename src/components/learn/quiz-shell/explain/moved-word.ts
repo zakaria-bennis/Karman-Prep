@@ -111,7 +111,11 @@ export function moveWord(
     commas.forEach((c) => undo.push(c.undo));
     const leaving = [old, ...commas.map((c) => c.span)];
     // what has no width may not break a line either: a period would stand alone at the start of the next
-    const unbroken = () => leaving.forEach((s) => (s.style.whiteSpace = "nowrap"));
+    const unbroken = () =>
+      leaving.forEach((s) => {
+        s.style.whiteSpace = "nowrap";
+        s.dataset.nowrap = "";
+      });
     const letters = old.ownerDocument.createRange();
     const text = old.firstChild as Text;
     letters.setStart(text, found.lead);

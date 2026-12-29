@@ -48,10 +48,12 @@ const NEVER_PAID = new Set(["incomplete", "incomplete_expired"]);
 /** Billing periods a subscription has started: the first payment, then one per period. The 12-month
  *  term is one payment that does not renew, so it never counts more than one. */
 export function periodsStarted(sub: CrmSubscription, now: Date): number {
-  if (NEVER_PAID.has(sub.status) || !sub.createdAt) return 0;
+  if (NEVER_PAID.has(sub.status) || sub.status === "trialing" || !sub.createdAt) return 0;
   const created = Date.parse(sub.createdAt);
   const trial = sub.trialEnd ? Date.parse(sub.trialEnd) : NaN;
   const start = new Date(Number.isFinite(trial) && trial > created ? trial : created);
+  // ended with its free days (Stripe can be a little late): nothing was paid
+  if (sub.canceledAt && Date.parse(sub.canceledAt) <= trial + 3_600_000) return 0;
   const endMs = Math.min(
     sub.canceledAt ? Date.parse(sub.canceledAt) : now.getTime(),
     now.getTime()

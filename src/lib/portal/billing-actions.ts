@@ -32,6 +32,7 @@
  * Development seeds carry placeholder ids ("sub_dev...", "cus_dev..."): those are changed in the
  * database only, never sent to Stripe, and refused in production.
  */
+import { ENDS_WITH_COHORT } from "@/lib/checkout/renewing";
 import type Stripe from "stripe";
 import { stripe } from "@/lib/integrations/stripe/client";
 import { portalDb, type Failure } from "./own-student";
@@ -41,6 +42,7 @@ import {
   endUnpaidYear,
   isDev,
   iso,
+  endsWithCohort,
   liveSub,
   planRow,
   stateOf,
@@ -223,8 +225,16 @@ export async function actionCancelPlan(
       if (error) throw error;
       ends = endsAt(dev);
     } else {
+      // one set to end with a Cohort seat has a later end already: that end moves up to its paid time
+      const paidTo = live?.items?.data?.[0]?.current_period_end;
       const sub = await stripe.subscriptions.update(row.stripe_subscription_id, {
-        cancel_at_period_end: true,
+        ...(live && endsWithCohort(live) && paidTo
+          ? {
+              cancel_at: paidTo,
+              proration_behavior: "none" as const,
+              metadata: { [ENDS_WITH_COHORT]: "" },
+            }
+          : { cancel_at_period_end: true }),
         cancellation_details: whyCanceled(parsed.data.reason, parsed.data.note),
       });
       await saveCancelState(row, sub);
@@ -274,6 +284,13 @@ export async function actionKeepPlan(
     if (yearPlanRunning(row))
       return { ok: false, error: "This plan is one payment for 12 months, so it doesn't renew." };
     if (!endsAt(row)) return { ok: true, renewsOn: row.current_period_end };
+    // the Cohort seat opens that day (checkout/pro-until-cohort.ts)
+    if (live && endsWithCohort(live))
+      return {
+        ok: false,
+        error:
+          "This plan ends the day your Cohort opens, because the Cohort includes everything in it.",
+      };
     let renews = row.current_period_end;
     if (isDev(row.stripe_subscription_id) || !live) {
       if (process.env.NODE_ENV === "production")

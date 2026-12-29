@@ -8,6 +8,7 @@ import { fetchTutorScope } from "@/lib/supabase/queries/tutor";
 import { affiliateDeps } from "@/lib/tutor-affiliate/server";
 import { tutorGraceEndsAt } from "@/lib/tutor-affiliate/rules";
 import { getAffiliateOverview } from "@/lib/tutor-affiliate/service";
+import { dateAsks } from "@/lib/student/keep-pro-open";
 import { ownSessions } from "./own-sessions";
 import { personalZoomLinks } from "./zoom-links";
 import type { TutorCaller } from "./access";
@@ -20,6 +21,7 @@ import { predictionsOf, type FinishedSitting } from "./predictions";
 import { slipOf } from "./rules";
 import type {
   FlaggedQuestion,
+  ProAsk,
   RosterStudent,
   TutorClass,
   TutorData,
@@ -435,9 +437,10 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
     status: c.status,
     memberIds: members.filter((m) => m.cohort_id === c.id).map((m) => m.user_id),
   }));
-  const [flags, unread, setup, tour] = await Promise.all([
+  const [flags, unread, proAsks, setup, tour] = await Promise.all([
     openFlags(roster),
     unreadChats(caller.userId, roster),
+    proAsksOf(roster, nowMs),
     setupOf(caller.userId),
     tourState(caller.userId),
   ]);
@@ -452,6 +455,7 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
     classes,
     flags,
     unread,
+    proAsks,
     setup,
     pay: {
       rate,
@@ -518,6 +522,26 @@ async function openFlags(roster: RosterStudent[]): Promise<FlaggedQuestion[]> {
     note: f.flag_note,
     at: f.created_at,
   }));
+}
+
+/** Their students whose SAT date waits for a yes to keep Pro open. */
+async function proAsksOf(roster: RosterStudent[], nowMs: number): Promise<ProAsk[]> {
+  try {
+    const asks = await dateAsks(
+      roster.map((s) => s.clerkId),
+      new Date(nowMs)
+    );
+    return asks.map(({ userId, date, until, over, hours }) => ({
+      studentId: userId,
+      date,
+      until,
+      over,
+      hours,
+    }));
+  } catch (e) {
+    console.error("[tutor portal] the SAT dates waiting for a yes could not be read:", e);
+    return [];
+  }
 }
 
 /** What students have written that the tutor has not opened, one row a student. */
@@ -633,7 +657,7 @@ async function loadAffiliate(caller: TutorCaller, nowMs: number): Promise<TutorD
           status: overview.subscription?.status ?? null,
           renews:
             overview.subscription?.status === "past_due"
-              ? tutorGraceEndsAt(overview.subscription.currentPeriodEnd)
+              ? tutorGraceEndsAt(overview.subscription)
               : (overview.subscription?.currentPeriodEnd ?? null),
         }
       : { code: null, used: 0, limit: 0, active: false, status: null, renews: null, unread: true },

@@ -95,7 +95,7 @@ describe("readers, for a person with a canceled row and an active one", () => {
         current_period_end: null,
       }),
     ];
-    expect(await planBilling.subscriptionFor("u-tutor")).toEqual({
+    expect(await planBilling.subscriptionFor("u-tutor")).toMatchObject({
       status: "active",
       currentPeriodEnd: "2027-01-01T00:00:00Z",
     });

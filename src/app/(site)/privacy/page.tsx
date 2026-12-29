@@ -51,6 +51,7 @@ const SECTIONS = [
         items: [
           "Billing details are processed entirely by Stripe. Karman never stores or has access to your full credit card number, CVV, or bank account details.",
           "We retain: your Stripe customer ID, subscription tier, subscription status, and billing history for account management.",
+          "When a free trial starts, we also keep a coded form of the card or payment account, never its number, so each one gets one free trial of each plan. It stays with our payment records, even after an account is deleted.",
         ],
       },
       {
