@@ -23,6 +23,8 @@ type Result = { ok: true } | { ok: false; error: string };
 
 interface Props {
   claimId: string;
+  /** The fingerprint of the report on this page. */
+  report: string;
   status: "submitted" | "approved" | "rejected" | "paid";
   verdict: "pass" | "warn" | "fail" | null;
   payoutStatus: string;
@@ -126,7 +128,7 @@ export default function Decision(p: Props) {
               onClick={() =>
                 go(
                   "approve",
-                  () => actionApproveScholarship({ claimId, note }),
+                  () => actionApproveScholarship({ claimId, report: p.report, note }),
                   "Approved. The refund is next."
                 )
               }

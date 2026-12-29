@@ -49,6 +49,12 @@ export async function closeClerkUser(clerkId: string): Promise<void> {
   if (userError ?? error) throw new Error(`clerk delete: ${(userError ?? error)!.message}`);
   // deleted from Admin, which does all of this itself
   if (!user || isErased(user.email)) return;
+  // its private calendar address stops answering: it needs no sign-in, so it would outlive the account
+  const { error: feedError } = await db
+    .from("calendar_feed_tokens")
+    .delete()
+    .eq("user_id", user.id);
+  if (feedError) throw new Error(`clerk delete: ${feedError.message}`);
   const renews = new Set<string>(SUBSCRIPTION_PLAN_IDS);
   const ended: string[] = [];
   const left: string[] = [];
