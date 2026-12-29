@@ -22,6 +22,8 @@ const AGAIN_MS = 6 * 3_600_000;
 /** The most asked of Zoom, and the most written, in one go, so the job stays short. */
 const MOST = 25;
 const MOST_WRITTEN = 10;
+/** Nothing new is begun after this: Cloudflare ends the job at 15 minutes. The next one takes the rest. */
+const RUN_MS = 11 * 60_000;
 
 type Held = { id: string; tutor_id: string; scheduled_start: string; scheduled_end: string };
 type Booking = Held & {
@@ -35,6 +37,7 @@ type Look = { sessions: number; classes: number; read: number; written: number }
 export async function catchUpTranscripts(now = Date.now()): Promise<Look> {
   const out: Look = { sessions: 0, classes: 0, read: 0, written: 0 };
   const zoom = linkReady("zoom");
+  const until = Date.now() + RUN_MS;
   try {
     const d = createAdminClient() as unknown as SupabaseClient;
     const linked = zoom ? await connected(d) : [];
@@ -47,8 +50,9 @@ export async function catchUpTranscripts(now = Date.now()): Promise<Look> {
     out.read = await readWaiting();
     if (linked.length) {
       for (const b of await unwritten(d, linked, span, now))
-        if (await draftForBooking(b.tutor_id, b.id).catch(failed)) out.written += 1;
-      out.written += await writeOwn(d, linked, now);
+        if (Date.now() < until && (await draftForBooking(b.tutor_id, b.id).catch(failed)))
+          out.written += 1;
+      out.written += await writeOwn(d, linked, now, until);
     }
   } catch (e) {
     console.error("[tutor-zoom] the hourly look failed:", (e as Error).message);
@@ -149,7 +153,12 @@ async function unwritten(
 }
 
 /** Outside tutors' own sessions, each from its own transcript (own-status.ts writes a status once). */
-async function writeOwn(d: SupabaseClient, tutors: string[], now: number): Promise<number> {
+async function writeOwn(
+  d: SupabaseClient,
+  tutors: string[],
+  now: number,
+  until: number
+): Promise<number> {
   const { data, error } = await d
     .from("tutor_own_sessions")
     .select("id, tutor_user_id, starts_at, minutes")
@@ -170,7 +179,7 @@ async function writeOwn(d: SupabaseClient, tutors: string[], now: number): Promi
   });
   let written = 0;
   for (const s of over.slice(0, MOST)) {
-    if (written >= MOST_WRITTEN) break;
+    if (written >= MOST_WRITTEN || Date.now() >= until) break;
     const tutor = await tutorById(s.tutor_user_id);
     if (tutor && (await writeOwnStatus(tutor, s.id).catch(failed))) written += 1;
   }

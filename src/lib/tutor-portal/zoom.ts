@@ -19,7 +19,7 @@ import { giveUp } from "@/lib/integrations/outside";
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
-import { accessFor, linkReady } from "./links";
+import { accessFor, linkReady, ZOOM_UNCHECKED } from "./links";
 import { parseTranscript, transcriptText } from "./transcript";
 import type { ZoomFacts } from "./zoom-setup";
 
@@ -350,7 +350,15 @@ export async function onTranscriptReady(event: {
 export async function forgetZoom(zoomUserId: string): Promise<void> {
   const { error } = await db()
     .from("tutor_settings")
-    .update({ zoom_oauth_enc: null, zoom_connected_at: null, zoom_user_id: null })
+    .update({
+      ...ZOOM_UNCHECKED,
+      zoom_oauth_enc: null,
+      zoom_connected_at: null,
+      zoom_user_id: null,
+      zoom_account_email: null,
+      // so the tutor is told that it ended
+      zoom_lost_at: new Date().toISOString(),
+    })
     .eq("zoom_user_id", zoomUserId);
   if (error) throw new Error(error.message);
 }

@@ -69,8 +69,9 @@ const __karmanScheduledHandler = async (event, env, ctx) => {
         method: route.method,
         headers: { Authorization: "Bearer " + env.CRON_SECRET },
     });
-    ctx.waitUntil(
-        Promise.resolve(__karmanDefaultExport.fetch(req, env, ctx))
+    // returned, not left to ctx.waitUntil: Cloudflare gives what the handler returns 15 minutes, and what
+    // is left behind may be stopped after 30 seconds
+    return Promise.resolve(__karmanDefaultExport.fetch(req, env, ctx))
             .then(async (res) => {
                 const body = await res.text().catch(() => "");
                 if (!res.ok) {
@@ -81,8 +82,7 @@ const __karmanScheduledHandler = async (event, env, ctx) => {
             })
             .catch((err) => {
                 console.error("[cron " + event.cron + "] " + route.path + " threw: " + (err && err.message ? err.message : err));
-            })
-    );
+            });
 };
 `;
 
