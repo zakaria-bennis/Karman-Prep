@@ -93,12 +93,13 @@ export function StatusNotes({
           <summary>
             {notes.source in NAME && `From ${NAME[notes.source as From]}: `}
             {notes.lines} {notes.lines === 1 ? "line" : "lines"}
-            {notes.speakers.length > 0 && `, ${notes.speakers.join(" and ")}`}
+            {notes.speakers.length > 0 &&
+              `, ${new Intl.ListFormat("en-US").format(notes.speakers)}`}
           </summary>
           <pre>{notes.body}</pre>
         </details>
       )}
-      {!notes && draft.zoom && (
+      {!notes && draft.zoom && !said && (
         <p className={s.quiet}>
           {Date.now() - Date.parse(draft.ended) < LATE_MS
             ? `Zoom hasn't sent it yet. ${draft.edited ? "Your words stay when it comes." : "When it comes, the status is written again from it."}`

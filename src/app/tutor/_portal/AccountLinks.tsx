@@ -131,7 +131,7 @@ export function AccountLinks({
         {say("zoom")}
         {/* offered to an outside tutor once Zoom lets them connect (links.ts zoomOpenTo) */}
         {(!zoomOnly || links.zoom.ready) && (
-          <Row name="Zoom setup">
+          <Row name="Setup">
             <button type="button" className={kit.quiet} onClick={() => setGuide(true)}>
               See steps
             </button>

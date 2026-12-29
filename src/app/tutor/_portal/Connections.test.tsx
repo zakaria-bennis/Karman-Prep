@@ -84,7 +84,7 @@ it("says whose each is, that it works and when it was checked", async () => {
     "Zoompriya@example.comPaid plan. Checked just nowConnectedDisconnect"
   );
   expect(row("Google Calendar").dataset.health).toBe("ok");
-  expect(row("Apple Calendar").textContent).toBe("Apple CalendarYour sessionsTurn on");
+  expect(row("Apple Calendar").textContent).toBe("Apple CalendarShows your sessionsTurn on");
   await waitFor(() => expect(m.check).toHaveBeenCalledWith({ again: false }));
 });
 
@@ -100,6 +100,7 @@ it("says what broke once, with the button that mends it", () => {
       .getByRole("link", { name: /Connect again/ })
       .getAttribute("href")
   ).toBe("/api/tutor/calendar/google/start");
+  expect(within(row("Google Calendar")).getByRole("button", { name: "Remove" })).toBeTruthy();
 });
 
 it("no answer reads as not checked, never as broken", () => {

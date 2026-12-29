@@ -104,7 +104,6 @@ export default function Setup({ at, off }: { at: At; off: Off }) {
                       {open && (
                         <div className={s.open}>
                           <p>{step.words}</p>
-                          {step.away && <p>Then come back here.</p>}
                           <button type="button" className={`${kit.go} ${s.main}`} onClick={x.press}>
                             {step.button}
                           </button>

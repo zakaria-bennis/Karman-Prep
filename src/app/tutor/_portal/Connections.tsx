@@ -26,10 +26,10 @@ const STATE: Record<Exclude<Connection["health"], "off">, { word: string; mark: 
 };
 /** What connecting it brings. */
 const BRINGS: Record<Service, string> = {
-  zoom: "Your sessions' transcripts",
-  google: "Your sessions, in a calendar of their own",
-  microsoft: "Your sessions, in a calendar of their own",
-  apple: "Your sessions",
+  zoom: "Sends your transcripts",
+  google: "Shows your sessions",
+  microsoft: "Shows your sessions",
+  apple: "Shows your sessions",
 };
 const NO = "That didn't work. Try again.";
 
@@ -144,7 +144,9 @@ export function Connections({
 
   const under = (c: Connection) => {
     if (c.health === "off") return null;
-    const word = c.service === "apple" ? "Turn off" : "Disconnect";
+    // already disconnected by the company: what is left to do is take it off the list
+    const gone = c.fix?.label === "Connect again";
+    const word = c.service === "apple" ? "Turn off" : gone ? "Remove" : "Disconnect";
     if (asked?.service === c.service) {
       const reset = asked.what === "reset";
       return (

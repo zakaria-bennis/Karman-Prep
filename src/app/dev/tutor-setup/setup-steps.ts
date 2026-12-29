@@ -33,27 +33,27 @@ const ZOOM: Step[] = [
   // in OFF's order
   {
     title: "Get a paid plan",
-    words: "Zoom Pro or higher.",
+    words: "Zoom Pro or higher. Then come back here.",
     button: "See Zoom plans",
     away: true,
   },
   {
     title: "Turn on Cloud Recording",
-    words: "It's in Settings, under Recording.",
+    words: "It's in Settings, under Recording. Then come back here.",
     button: "Open Zoom settings",
     away: true,
   },
   {
     title: "Turn on Create audio transcript",
     words:
-      "It's in Settings, under Recording, in Advanced cloud recording settings. Press Save after.",
+      "It's in Settings, under Recording, in Advanced cloud recording settings. Press Save, then come back here.",
     button: "Open Zoom settings",
     away: true,
   },
   {
     title: "Turn on Automatic recording",
     words:
-      "It's in Settings, under Recording. Choose Record in the cloud and press Save. It covers meetings you schedule from then on.",
+      "It's in Settings, under Recording. Choose Record in the cloud, press Save and come back here. It covers meetings you schedule from then on.",
     button: "Open Zoom settings",
     away: true,
   },
@@ -63,7 +63,7 @@ const KARMANS: Step = { title: "Karman adds your sessions" };
 
 export const STEPS: Record<"zoom" | Cal, { use: string; steps: Step[] }> = {
   zoom: {
-    use: "Karman writes your statuses from each session's transcript. It doesn't open recordings, or transcripts of your other meetings.",
+    use: "Karman writes your statuses from each session's transcript. It doesn't open your recordings or other meetings' transcripts.",
     steps: ZOOM,
   },
   google: {
