@@ -17,12 +17,16 @@ export const CLASS_BOOKING = "small_group";
 
 type SeatGrant = Pick<PlanGrant, "planId" | "source" | "expiresAt" | "revokedAt">;
 
+/** No Cohort purchase was ever recorded: a refunded or paused one is still a purchase. */
+const neverBought = (grants: readonly SeatGrant[]) =>
+  !grants.some((g) => g.planId === "cohort" && g.source === "purchase");
+
 /** The rule, from every grant the student was ever given, the revoked ones too. */
 export function classSeatOpen(grants: readonly SeatGrant[], now: Date = new Date()): boolean {
-  const cohort = grants.filter((g) => g.planId === "cohort");
-  if (!cohort.some((g) => g.source === "purchase")) return true;
-  return cohort.some(
+  if (neverBought(grants)) return true;
+  return grants.some(
     (g) =>
+      g.planId === "cohort" &&
       g.revokedAt === null &&
       (g.source === "purchase" || !g.expiresAt || Date.parse(g.expiresAt) > now.getTime())
   );
@@ -35,6 +39,15 @@ export async function hasClassSeat(
   source: PlanDataSource = requestPlanSource()
 ): Promise<boolean> {
   return classSeatOpen(await twice(() => (source.everyGrant ?? source.grants)(clerkId)));
+}
+
+/** Whether a student who is in a class was placed there by an admin, with no Cohort purchase on record. Shares
+ *  the same read. Throws when the grants cannot be read, on two tries. */
+export async function placedByHand(
+  clerkId: string,
+  source: PlanDataSource = requestPlanSource()
+): Promise<boolean> {
+  return neverBought(await twice(() => (source.everyGrant ?? source.grants)(clerkId)));
 }
 
 /** Of these students, by Clerk id, the ones whose class is not open now. Throws when that cannot be read. */

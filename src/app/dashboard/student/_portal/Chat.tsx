@@ -321,8 +321,8 @@ export default function Chat({
             <Karman feeling="stern" size={140} narrow={130} />
             <h2>That was flagged</h2>
             <p>
-              It looked like passing answers. Your tutor has been told. Next time, your chats pause
-              until your tutor reviews them.
+              It looked like passing answers. Your tutor has been told. Next time, your chats with
+              other students pause until your tutor reviews them.
             </p>
             <button type="button" className={kit.go} autoFocus onClick={() => chat.heard()}>
               I understand
