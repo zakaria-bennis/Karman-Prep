@@ -14,7 +14,6 @@ import {
   PRO_NO_TARGET_FROM,
   PRO_PLAN,
   QUESTION_BANK,
-  SCHOOL_PLAN,
   TRACK_RECORD,
   TUTOR_AFFILIATE_PLAN,
   TUTOR_TRIAL,
@@ -45,7 +44,7 @@ export function llmsText(now: Date): string {
 - [Live SAT classes](${at(ROUTES.program)}): ${MP.weeks} weeks, ${MP.totalClasses} live classes of ${MP.classMinutes} minutes, ${MP.fullLengthTests} full-length practice tests, ${formatPrice(MP.price)}. Classes are grouped by starting score.${cohorts.length ? ` Open now: ${cohorts.join("; ")}.` : ""}
 - [Private SAT tutoring](${at(ROUTES.private)}): ${packages.join("; ")}.
 - [${PRO_PLAN.name}, self-study](${at(ROUTES.pricing)}): ${formatPrice(PRO_PLAN.monthly)} a month, ${formatPrice(PRO_PLAN.threeMonths)} for three months or ${formatPrice(PRO_PLAN.year)} for a year. ${QUESTION_BANK.verifiedCount} original practice questions across ${QUESTION_BANK.skills} SAT skills, and ${QUESTION_BANK.proTests} full-length practice tests.
-- Free: ${FREE_PLAN.questionLimit} practice questions and one [full-length practice test](${at(ROUTES.freeTest)}). An account is needed, and no card.
+- Free: ${FREE_PLAN.questionLimit} practice questions and one [full-length practice test](${at(ROUTES.freeTest)}). An account is needed, and no payment is required.
 
 ## Score guarantee
 
@@ -67,7 +66,7 @@ ${COUNTRIES.map((c) => `- [The SAT in ${c.name}](${at(pathOf(c))})${also(otherLa
 
 ## For schools and tutors
 
-- [Schools](${at(ROUTES.schools)}): the first year is free, then ${formatPrice(SCHOOL_PLAN.pricePerStudentPerYear)} per student a year.
+- [Schools](${at(ROUTES.schools)}): SAT practice for every student, and a portal that shows teachers what to teach and who needs help. Book a call to talk about your school.
 - [Independent SAT tutors](${at(ROUTES.tutors)}): ${formatPrice(TUTOR_AFFILIATE_PLAN.monthly)} a month for up to ${TUTOR_AFFILIATE_PLAN.maxStudents} students. A new tutor's first ${TUTOR_TRIAL.days} days are free.
 - [Teach at Karman](${at(ROUTES.teach)})
 

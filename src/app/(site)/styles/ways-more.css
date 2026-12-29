@@ -1,0 +1,350 @@
+/* The four pictures of WayArtMore.tsx: the time trial with its fire (WayFire.tsx), the video lesson, help after hours
+   and the parent portal. First how each rests, finished, then how it moves once its card is on screen. Reduced motion
+   and the still button are handled for all ten in ways-motion.css. */
+
+/* ---------- the time trial ---------- */
+/* the fire lies under the drawing: its canvas has the picture's own proportions and is fitted the same way */
+.ks .way-art .way-fire {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.ks .ways .g5-was {
+  fill: none;
+  stroke: color-mix(in srgb, var(--i) 42%, transparent);
+  stroke-width: 1.8;
+  stroke-dasharray: 4 5;
+}
+.ks .ways .g5-lessword {
+  text-anchor: start;
+}
+.ks .ways .g5-plan {
+  opacity: 0.3;
+}
+/* the whole idea is on the card from the start, pale: three rounds, each shorter. Then the ticks fill it in */
+.ks .ways li.on .g5-hand {
+  animation: g5-hand 7s linear infinite;
+}
+.ks .ways li.on .g5-r0 {
+  animation: g5-first 7s linear infinite;
+}
+.ks .ways li.on .g5-r1 {
+  animation: g5-second 7s linear infinite;
+}
+.ks .ways li.on .g5-r2 {
+  animation: g5-third 7s linear infinite;
+}
+/* the hand goes round once a round, quicker each time */
+@keyframes g5-hand {
+  0% {
+    transform: none;
+  }
+  26%,
+  28% {
+    transform: rotate(360deg);
+  }
+  46%,
+  48% {
+    transform: rotate(720deg);
+  }
+  60%,
+  100% {
+    transform: rotate(1080deg);
+  }
+}
+/* a round's questions are answered one by one */
+@keyframes g5-first {
+  0% {
+    clip-path: inset(-2px 100% -2px 0);
+    animation-timing-function: steps(5);
+  }
+  26%,
+  95% {
+    clip-path: inset(-2px 0 -2px 0);
+    opacity: 1;
+  }
+  100% {
+    clip-path: inset(-2px 0 -2px 0);
+    opacity: 0;
+  }
+}
+@keyframes g5-second {
+  0%,
+  28% {
+    clip-path: inset(-2px 100% -2px 0);
+    animation-timing-function: steps(5);
+  }
+  46%,
+  95% {
+    clip-path: inset(-2px 0 -2px 0);
+    opacity: 1;
+  }
+  100% {
+    clip-path: inset(-2px 0 -2px 0);
+    opacity: 0;
+  }
+}
+@keyframes g5-third {
+  0%,
+  48% {
+    clip-path: inset(-2px 100% -2px 0);
+    animation-timing-function: steps(5);
+  }
+  60%,
+  95% {
+    clip-path: inset(-2px 0 -2px 0);
+    opacity: 1;
+  }
+  100% {
+    clip-path: inset(-2px 0 -2px 0);
+    opacity: 0;
+  }
+}
+
+/* ---------- the video lesson ---------- */
+.ks .ways .g8-play {
+  fill: #fff;
+}
+.ks .ways :is(.g8-line, .g8-curve, .g9-write) {
+  stroke-dasharray: 1;
+}
+.ks .ways :is(.g8-dot, .g9-ask, .g9-back, .g9-ai) {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+.ks .ways .g8-played {
+  transform-box: fill-box;
+  transform-origin: 0 50%;
+  transform: scaleX(0.7);
+}
+.ks .ways .g8-head {
+  transform: translateX(142.8px);
+}
+.ks .ways li.on .g8-played {
+  animation: g8-played 9s linear infinite;
+}
+.ks .ways li.on .g8-head {
+  animation: g8-head 9s linear infinite;
+}
+.ks .ways li.on .g8-line {
+  animation: g8-line 9s linear infinite;
+}
+.ks .ways li.on .g8-curve {
+  animation: g8-curve 9s linear infinite;
+}
+.ks .ways li.on .g8-dot {
+  animation: g8-dot 9s var(--out) infinite backwards;
+}
+@keyframes g8-played {
+  0% {
+    transform: scaleX(0);
+  }
+  92%,
+  100% {
+    transform: none;
+  }
+}
+@keyframes g8-head {
+  0% {
+    transform: none;
+  }
+  92%,
+  100% {
+    transform: translateX(204px);
+  }
+}
+@keyframes g8-line {
+  0%,
+  8% {
+    stroke-dashoffset: 1;
+    opacity: 1;
+    animation-timing-function: cubic-bezier(0.4, 0, 0.3, 1);
+  }
+  28%,
+  92% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  98%,
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+@keyframes g8-curve {
+  0%,
+  34% {
+    stroke-dashoffset: 1;
+    opacity: 0;
+  }
+  34.1% {
+    stroke-dashoffset: 1;
+    opacity: 1;
+    animation-timing-function: cubic-bezier(0.4, 0, 0.3, 1);
+  }
+  58%,
+  92% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  98%,
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+@keyframes g8-dot {
+  0%,
+  62% {
+    transform: scale(0);
+    opacity: 1;
+  }
+  66% {
+    transform: scale(1.3);
+  }
+  70%,
+  86% {
+    transform: none;
+    opacity: 1;
+  }
+  91%,
+  100% {
+    transform: none;
+    opacity: 0;
+  }
+}
+
+/* ---------- help after hours ---------- */
+.ks .ways .g9-word {
+  font-size: 14.5px;
+}
+.ks .ways .g9-aiword {
+  fill: var(--p);
+  font-size: 12.5px;
+}
+.ks .ways li.on .g9-star {
+  animation: g9-star 3.4s ease-in-out infinite alternate;
+}
+.ks .ways li.on .g9-ask {
+  animation: g9-in 8s var(--out) infinite;
+}
+.ks .ways li.on :is(.g9-back, .g9-ai) {
+  animation: g9-back 8s var(--out) infinite;
+}
+.ks .ways li.on .g9-write {
+  animation: g-draw 8s var(--out) infinite backwards;
+}
+@keyframes g9-star {
+  to {
+    opacity: 0.3;
+  }
+}
+@keyframes g9-in {
+  0%,
+  3% {
+    opacity: 0;
+    transform: translateY(12px) scale(0.92);
+  }
+  9%,
+  92% {
+    opacity: 1;
+    transform: none;
+  }
+  97%,
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+@keyframes g9-back {
+  0%,
+  17% {
+    opacity: 0;
+    transform: translateY(12px) scale(0.92);
+  }
+  23%,
+  92% {
+    opacity: 1;
+    transform: none;
+  }
+  97%,
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+
+/* ---------- the parent portal ---------- */
+.ks .ways .g10-way {
+  stroke: color-mix(in srgb, var(--i) 34%, transparent);
+  stroke-dasharray: 1 6;
+}
+/* at rest every dot has arrived */
+.ks .ways .g10-goes {
+  opacity: 0;
+}
+.ks .ways li.on .g10-done {
+  animation: g10-done 8s step-end infinite;
+}
+.ks .ways li.on .g10-goes {
+  animation: g10-goes 8s cubic-bezier(0.4, 0, 0.3, 1) infinite backwards;
+}
+.ks .ways li.on .g10-told {
+  animation-name: g10-told;
+}
+/* one row after another, each a moment later on the parents' phone, and all cleared together */
+@keyframes g10-told {
+  0% {
+    clip-path: inset(0 0 100% 0);
+  }
+  14% {
+    clip-path: inset(0 0 66% 0);
+  }
+  34% {
+    clip-path: inset(0 0 34% 0);
+  }
+  54% {
+    clip-path: inset(0);
+  }
+  96% {
+    clip-path: inset(0 0 100% 0);
+  }
+}
+@keyframes g10-done {
+  0% {
+    clip-path: inset(0 0 100% 0);
+  }
+  5% {
+    clip-path: inset(0 0 66% 0);
+  }
+  25% {
+    clip-path: inset(0 0 34% 0);
+  }
+  45% {
+    clip-path: inset(0);
+  }
+  96% {
+    clip-path: inset(0 0 100% 0);
+  }
+}
+@keyframes g10-goes {
+  0% {
+    opacity: 0;
+    transform: none;
+  }
+  1% {
+    opacity: 1;
+    transform: none;
+  }
+  7% {
+    opacity: 1;
+    transform: translateX(28px);
+  }
+  8%,
+  100% {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+}

@@ -11,7 +11,7 @@
   display: block;
   position: fixed;
   inset: 0;
-  /* over the header, the menu and the corner buttons; under the "Skip to content" link */
+  /* over the header, and the menu; under the "Skip to content" link */
   z-index: 150;
   overflow: hidden;
   isolation: isolate;

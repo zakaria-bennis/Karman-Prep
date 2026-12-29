@@ -57,6 +57,8 @@ function placeDots(): Dot[] {
   });
 }
 const DOTS = placeDots();
+/** A state's place in the wave that colors them, west to east. */
+const west = (code: string) => DOTS.find((d) => d.state === code)?.wave ?? 0;
 const TOUR = [...DOTS].sort((a, b) => a.turn - b.turn);
 
 /** Where the map flies for a state: around its districts, or the whole state when it has one. */
@@ -69,6 +71,9 @@ function stateView(code: string): Box {
   // On a phone the "Back" button takes the top quarter of the small map: no dot may land under it.
   return window.matchMedia("(max-width: 560px)").matches ? roomAbove(to, 0.2) : to;
 }
+
+/** Whether a dot is on the part of the map that shows: a name waits for its dot while the map flies. */
+const inView = (d: Dot, v: Box) => d.x >= v.x && d.x <= v.x + v.w && d.y >= v.y && d.y <= v.y + v.h;
 
 const reduced = () =>
   typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -166,7 +171,7 @@ export default function PartnerMap({ w }: { /** site-copy.ts section 105 */ w: C
   return (
     <section className="sect pg-sect" id="partners" aria-labelledby="partners-h">
       <div className="mist" aria-hidden="true" />
-      <div className="pg-in rv pm">
+      <div className="pg-in sc-in rv pm">
         <div className="pg-say pm-say">
           <h2 id="partners-h">
             <CountUp>{PARTNER_TOTAL}</CountUp> {w.headline}
@@ -175,8 +180,9 @@ export default function PartnerMap({ w }: { /** site-copy.ts section 105 */ w: C
         </div>
         <div
           ref={card}
-          className="au-report pm-card"
+          className="pm-card"
           data-zoom={state ? "" : undefined}
+          data-near={k > 1.02 ? "" : undefined}
           onPointerEnter={() => {
             setBusy(true);
             loadFine();
@@ -213,6 +219,7 @@ export default function PartnerMap({ w }: { /** site-copy.ts section 105 */ w: C
                     data-on={on ? "" : undefined}
                     data-here={code === state ? "" : undefined}
                     data-lit={lit?.state === code && !state ? "" : undefined}
+                    style={on ? ({ "--w": west(code) } as CSSProperties) : undefined}
                     onClick={on && code !== state ? () => open(code) : undefined}
                   />
                 );
@@ -248,11 +255,11 @@ export default function PartnerMap({ w }: { /** site-copy.ts section 105 */ w: C
                 </g>
               )}
             </svg>
-            {lit && (
+            {lit && inView(lit, view) && (
               <p
                 className="pm-tip"
                 aria-hidden="true"
-                data-below={(lit.y - view.y) / view.h < 0.28 ? "" : undefined}
+                data-below={(lit.y - view.y) / view.h < 0.12 ? "" : undefined}
                 data-side={
                   (lit.x - view.x) / view.w > 0.8
                     ? "left"
@@ -346,6 +353,7 @@ export default function PartnerMap({ w }: { /** site-copy.ts section 105 */ w: C
                         <button
                           type="button"
                           className="pm-row"
+                          data-state={d.state}
                           data-on={pin === d.name ? "" : undefined}
                           aria-pressed={pin === d.name}
                           onPointerEnter={() => setHover(d.name)}
@@ -369,24 +377,17 @@ export default function PartnerMap({ w }: { /** site-copy.ts section 105 */ w: C
                   </p>
                   <ul className="pm-states">
                     {STATES.map((s, i) => (
-                      <li
-                        key={s.code}
-                        style={
-                          {
-                            "--v": s.districts.length / STATES[0].districts.length,
-                            "--i": i,
-                          } as CSSProperties
-                        }
-                      >
+                      <li key={s.code} style={{ "--i": i } as CSSProperties}>
                         <button
                           type="button"
                           className="pm-row"
+                          data-state={s.code}
                           data-on={lit?.state === s.code ? "" : undefined}
                           onClick={() => open(s.code)}
                         >
+                          <i aria-hidden="true" />
                           <span>{s.name}</span>
                           <b className="num">{s.districts.length}</b>
-                          <i aria-hidden="true" />
                         </button>
                       </li>
                     ))}

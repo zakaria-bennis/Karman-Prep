@@ -134,8 +134,8 @@ Existing portal data plumbing is kept; redesign replaces the look and flows.
     other page rests at its first place (founder, 2026-12-16: one world, no space).
     At the foot of every page the camera comes down to a half-frozen lake where Karman's name
     stands in solid letters, and the water ripples under the pointer (founder, 2026-12-24;
-    `src/lib/valley/lake/`): ice on the banks only, growing out of their snow, and small broken
-    pieces in the middle. Whatever is added to the valley is painted by the valley's own light.
+    `src/lib/valley/lake/`): ice on the banks only, growing out of their snow, and cracked plates
+    with crumbs round them in the middle. Whatever is added to the valley is painted by the valley's own light.
     The Contact page is a conversation with Karman (2026-12-28; `contact.css`): on a phone standing in our autumn
     wood, out of focus; on a real phone the page itself, as a Messages screen with the wood as its wallpaper. He answers automatically and says so.
     The Research page is a museum the visitor walks through (founder, 2026-12-24: photorealistic, and
