@@ -419,6 +419,11 @@
   }
 }
 
+/* the pieces only a real phone shows */
+.ks .ct :is(.ct-round, .ct-today) {
+  display: none;
+}
+
 /* ---------- on the drawn phone ---------- */
 @media (min-width: 720px) and (min-height: 600px) {
   .ks .ct {
@@ -506,11 +511,111 @@
   }
 }
 
-/* ---------- the conversation is the page ---------- */
+/* ---------- the conversation is the page ----------
+   A conversation as an iPhone shows it (measured with .txt, painted.css): round glass buttons either side of the
+   contact's picture and name, the day, bubbles at the phone's own size, and the field floating at the bottom. The
+   wood is its wallpaper: it stands still while the conversation scrolls over it. The way back stands in for the
+   site's bar, whose links are all in the footer. */
 @media (max-width: 719.98px), (max-height: 599.98px) {
   .ks .ct {
     grid-template-columns: minmax(0, 1fr);
-    padding-top: 80px;
+    padding-top: 0;
+  }
+  .ks:has(.ct) .hd {
+    display: none;
+  }
+  .ks .ct-wood {
+    background: none;
+  }
+  .ks[data-mode] .ct-wood::before {
+    content: "";
+    position: sticky;
+    top: 0;
+    display: block;
+    height: 100vh;
+    height: 100lvh;
+    background: #b9712f url("/site/contact/wood-day.webp") center top / cover;
+  }
+  .ks[data-mode="dark"] .ct-wood::before {
+    background-color: #2b2017;
+    background-image: url("/site/contact/wood-night.webp");
+  }
+  .ks .ct-top {
+    position: sticky;
+    z-index: 3;
+    top: 0;
+    grid-template-columns: 1fr auto 1fr;
+    padding: max(10px, env(safe-area-inset-top)) 16px 12px;
+  }
+  /* what passes under the top melts away, as in Messages */
+  .ks .ct-top::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0 0 -10px;
+    -webkit-backdrop-filter: blur(20px);
+    backdrop-filter: blur(20px);
+    -webkit-mask-image: linear-gradient(#000 80%, transparent);
+    mask-image: linear-gradient(#000 80%, transparent);
+    pointer-events: none;
+  }
+  .ks .ct .ct-round {
+    display: grid;
+    grid-row: 1;
+    grid-column: 1;
+    justify-self: start;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    color: var(--t-ink);
+    background: color-mix(in srgb, var(--t-glass) 82%, transparent);
+    box-shadow:
+      0 0 0 0.5px rgb(0 0 0 / 0.12),
+      0 3px 12px rgb(0 0 0 / 0.1);
+    transition: transform var(--t-press) var(--out);
+  }
+  .ks .ct .ct-round:active {
+    transform: scale(0.94);
+  }
+  .ks .ct .ct-round:last-child {
+    grid-column: 3;
+    justify-self: end;
+  }
+  .ks .ct .ct-round svg {
+    width: 23px;
+    height: 23px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .ks .ct .ct-round:first-child svg {
+    width: 12px;
+    height: 20px;
+    margin-right: 3px;
+    stroke-width: 2.4;
+  }
+  .ks .ct-face {
+    grid-row: 1;
+    grid-column: 2;
+  }
+  .ks .ct-top b {
+    grid-row: 2;
+    grid-column: 2;
+    position: relative;
+    font-size: 15px;
+  }
+  .ks .ct .ct-today {
+    display: block;
+    align-self: center;
+    color: #2a1405;
+    font-size: 12.5px;
+    font-weight: 500;
+  }
+  .ks[data-mode="dark"] .ct .ct-today {
+    color: #f6e9d6;
   }
   .ks .ct h1 {
     position: absolute;
@@ -542,16 +647,22 @@
     container-type: normal;
     width: min(100%, 560px);
     margin: 0 auto;
+    font-size: 17px;
+    line-height: 1.29;
+    letter-spacing: -0.014em;
   }
   .ks .ct :is(.btns, .island, .home, .txt-status),
   .ks .ct .glass::after {
     display: none;
   }
   .ks .ct-thread {
-    padding: 10px 16px;
+    padding: 2px 14px 10px;
   }
   .ks .ct .ct-him {
     max-width: 94%;
+  }
+  .ks .ct .ct-ways {
+    width: min(94%, 380px);
   }
   .ks .ct-ways li a {
     min-height: 42px;
@@ -586,12 +697,12 @@
   .ks .ct-log > div > :last-child {
     scroll-margin-bottom: 84px;
   }
-  /* the light and dark switch stands beside Karman here: in its corner it would cover the message's arrow */
+  /* the light and dark switch waits at the foot of the page: in its corner it would cover the message's arrow */
+  .ks:has(.ct) {
+    position: relative;
+  }
   .ks:has(.ct) .theme.theme.theme {
     position: absolute;
-    top: 88px;
-    right: 14px;
-    bottom: auto;
   }
   .ks .ct-bar {
     position: sticky;

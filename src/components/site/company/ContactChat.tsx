@@ -56,6 +56,11 @@ export default function ContactChat({ words }: { words: CopySection }) {
   const field = useRef<HTMLTextAreaElement>(null);
   const log = useRef<HTMLDivElement>(null);
   const [text, setText] = useState("");
+  /** The visitor's own clock, known only once the page is on their screen. */
+  const [time, setTime] = useState("");
+  useEffect(() => {
+    setTime(new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }));
+  }, []);
   const [errors, setErrors] = useState<ContactProblems>({});
   const [sent, setSent] = useState<Message[]>([]);
 
@@ -168,13 +173,28 @@ export default function ContactChat({ words }: { words: CopySection }) {
 
   return (
     <form className="ct-form" ref={form} onSubmit={send} noValidate>
-      <div className="ct-top" aria-hidden="true">
-        <span className="ct-face">
+      {/* on a real phone this is the top of the screen, as in Messages: the way back, Karman, and the phone, which
+          books the free call. The drawn phone shows only Karman (contact.css) */}
+      <div className="ct-top">
+        <a className="ct-round" href={ROUTES.home} aria-label={words.back}>
+          <svg viewBox="0 0 12 20" aria-hidden="true">
+            <path d="M10 2 2 10l8 8" />
+          </svg>
+        </a>
+        <span className="ct-face" aria-hidden="true">
           <Fox size={50} />
         </span>
-        <b>Karman</b>
+        <b aria-hidden="true">Karman</b>
+        <a className="ct-round" href={ROUTES.call} aria-label={words["call title"]}>
+          <svg viewBox="1.2 -0.65 24 24" aria-hidden="true">
+            <path d="M7.2 3.6 9.7 3.2a1.4 1.4 0 0 1 1.5.9l1.1 2.9a1.4 1.4 0 0 1-.4 1.5L10.5 9.8a11.5 11.5 0 0 0 4.7 4.7l1.3-1.4a1.4 1.4 0 0 1 1.5-.4l2.9 1.1a1.4 1.4 0 0 1 .9 1.5l-.4 2.5a2.6 2.6 0 0 1-2.7 2.2C11.3 19.5 5.5 13.7 5 6.3a2.6 2.6 0 0 1 2.2-2.7z" />
+          </svg>
+        </a>
       </div>
       <div className="ct-thread">
+        <small className="ct-today">
+          <b>{words.today}</b> {time}
+        </small>
         <small className="ct-note">{words.automatic}</small>
         <p className="ct-him">{words.hello}</p>
         <div className="ct-him ct-ways">

@@ -29,9 +29,10 @@ describe("the Contact page", () => {
   it("shows every way to reach us, and says Karman answers automatically", () => {
     render(<ContactSections />);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(words.headline);
-    expect(screen.getByRole("link", { name: words["call title"] }).getAttribute("href")).toBe(
-      ROUTES.call
-    );
+    // the button in the conversation, and the phone at the top of a real phone's screen
+    const calls = screen.getAllByRole("link", { name: words["call title"] });
+    expect(calls.map((a) => a.getAttribute("href"))).toEqual([ROUTES.call, ROUTES.call]);
+    expect(screen.getByRole("link", { name: words.back }).getAttribute("href")).toBe(ROUTES.home);
     for (const a of [CONTACT.general, CONTACT.support, CONTACT.billing, GUARANTEE.claimEmail])
       expect(screen.getByText(a).closest("a")?.getAttribute("href")).toBe(`mailto:${a}`);
     expect(screen.getByText(words.automatic)).toBeTruthy();

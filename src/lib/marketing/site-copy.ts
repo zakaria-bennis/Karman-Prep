@@ -500,6 +500,8 @@ done: A person at Karman reads it and watches your video. If it looks like a fit
 
 ## 131 Contact
 headline: Talk to Karman
+back: Back to the home page
+today: Today
 automatic: I answer automatically. A person reads every message.
 hello: Hi, I'm Karman. Here's how to reach us.
 call title: Book a free call
