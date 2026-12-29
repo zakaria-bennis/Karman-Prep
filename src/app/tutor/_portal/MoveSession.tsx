@@ -102,7 +102,7 @@ export function MoveSession({
   return (
     <div className={st.add}>
       <p className={s.when}>
-        Now {dateLong(of.start)}, {clock(of.start)} to {clock(of.end)}
+        Now: {dateLong(of.start)}, {clock(of.start)} to {clock(of.end)}
       </p>
       <div className={st.when}>
         <label>
@@ -132,7 +132,7 @@ export function MoveSession({
       )}
       {also && (
         <Say>
-          You also have {also.who} at {clock(also.start)} then.
+          You also have {also.who} at {clock(also.start)} that day.
         </Say>
       )}
       <p className={s.when}>{first} sees the new time in their portal. Tell them yourself.</p>
