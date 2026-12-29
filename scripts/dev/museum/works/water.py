@@ -10,7 +10,7 @@ from scipy.spatial.transform import Rotation, Slerp
 FPS, LOOP = 30, 7.6
 
 S, FLOOR = 0.52, 0.62
-SEED_A, SEED_B = v3(-0.55, FLOOR, 0.70), v3(0.13, FLOOR, 0.64)
+SEED_A, SEED_B = v3(-0.39, FLOOR, 0.70), v3(0.13, FLOOR, 0.64)
 CRACKS = (-31, 9, 47, 112, 205, 282)        # the way each crack leaves the seed, in degrees; 0 looks to the visitor
 
 

@@ -288,7 +288,9 @@ export default async function make(stage) {
       cheer.value =
         0.3 * smooth(all, RISE + 0.6, RISEN) * (1 - smooth(all, GAME - 1.1, GAME - 0.5)) +
         0.3 * smooth(all, AGAIN + 0.6, BACK) * (1 - smooth(all, LAST - 1.0, LAST - 0.4)) +
-        smooth(all, LAST + 0.1, LAST + 0.7) * (1 - 0.55 * smooth(all, END - 1.6, END));
+        smooth(all, LAST + 0.1, LAST + 0.7) *
+          (1 -
+            (0.36 + 0.2 * Math.cos(((all - END) / LOOP) * 4 * Math.PI)) * smooth(all, END - 1.6, END)); /* and it comes in waves as long as he stands there */
       shared.uPaneAt.value.set(mix(orb.value.x, 0, g), mix(orb.value.y, 2.7, g), 0.04);
       shared.uPaneSun.value.set(mix(0.5, 1.0, day), mix(0.68, 0.86, day), mix(1.0, 0.66, day)).multiplyScalar(mix(mix(0.45, 1.3, g), mix(2.3, 1.9, g), day));
       shared.uPaneSky.value.set(mix(0.1, 0.8, day), mix(0.15, 0.86, day), mix(0.27, 0.86, day)).multiplyScalar(mix(mix(0.9, 2.3, g), 1.0, day));

@@ -112,8 +112,11 @@ void main() {
       float s2 = k == 0 ? -1.0 : 1.0; vec2 o = vec2(q.x - s2 * 0.80, y - 2.80); float on_ = smoothstep(0.80, 1.0, full);
       c = mix(c, mix(vec3(0.012, 0.015, 0.024), vec3(0.30, 0.30, 0.32), uDay), step(abs(o.x), 0.008) * step(o.y, 0.0) * step(brow(q.x), y));
       vec2 b = abs(o) - vec2(0.105, 0.055); float box_ = step(max(b.x, b.y), 0.0);
-      c = mix(c, mix(vec3(0.016, 0.020, 0.030), vec3(0.24, 0.24, 0.26), uDay), box_);
+      c = mix(c, mix(vec3(0.016, 0.020, 0.030), vec3(0.115, 0.120, 0.135), uDay), box_);
       vec2 g = o / vec2(0.042, 0.0367); vec2 f_ = fract(g + 0.5) - 0.5;
+      /* the lamps themselves, lit or not: round glass in the dark rack, brighter toward the sky */
+      float lamp_ = length(f_ * vec2(1.14, 1.0)), glass_ = box_ * smoothstep(0.44, 0.36, lamp_);
+      c = mix(c, mix(vec3(0.075, 0.090, 0.125), vec3(0.62, 0.68, 0.74), uDay) * (0.85 + 0.75 * f_.y + 0.5 * smoothstep(0.16, 0.06, length(f_ - vec2(-0.12, 0.14)))), glass_);
       c += box_ * on_ * vec3(1.0, 0.96, 0.86) * exp(-dot(f_, f_) * 11.0) * 2.6;
       c += on_ * vec3(1.0, 0.93, 0.78) * exp(-length(max(b, 0.0)) * 9.0) * mix(0.34, 0.22, uDay);
     }

@@ -150,26 +150,46 @@ def spin_and_sit(a, t):
 
 
 def get_up(a, t, F, D, Y):
-    """One hand on the ground, his feet under him, then both legs; and round to the plate again in four steps. Gives when he is ready."""
-    a.k(t + 0.11, rh=F(-0.43, 0.38, 0.28))
-    a.k(t + 0.22, hips=F(0, 0.150, 0.03), lean=(-14, -4), bow=(46, -4), rh=F(-0.34, 0.085, 0.04), ry=D(-0.35, -0.10, 0.92), rz=D(0, 1, 0), knob=F(0.34, 0.12, 0.16), u=D(0.55, -0.10, 0.83), look=F(0, 0.4, 2.0), see=0.6)
-    a.step(t + 0.02, t + 0.28, "r", F(-0.15, 0, 0.26), Y - 12, 0.05, 6)
-    a.step(t + 0.16, t + 0.42, "l", F(0.17, 0, 0.36), Y + 12, 0.05)
-    a.k(t + 0.46, hips=F(0.02, 0.30, 0.10), lean=(22, -3), bow=(38, -2), rh=F(-0.31, 0.20, 0.20), rq=(Y - 12, 34), knob=F(0.36, 0.30, 0.34), u=D(0.40, -0.26, 0.88))
-    a.k(t + 0.72, hips=F(0.01, 0.52, 0.16), lean=(38, 0), bow=(24, 0), rh=F(-0.19, 0.60, 0.42), ry=D(0.3, -0.6, 0.72), rz=D(-0.2, 0.75, 0.62), rq=(Y - 12, 20), knob=F(0.33, 0.55, 0.36), u=D(0.30, -0.55, 0.78), look=F(0, 0.9, 3.0), see=0.6)
-    a.k(t + 1.02, hips=F(0.0, 0.78, 0.21), lean=(20, 0), bow=(16, 0), yaw=Y + 4, rh=F(-0.27, 0.82, 0.36), ry=D(0.1, -0.7, 0.65), rz=D(-0.6, 0.6, 0.5), rq=(Y - 10, 4), knob=F(0.32, 0.82, 0.38), u=D(0.20, -0.72, 0.66))
-    a.k(t + 1.20, hips=F(0.0, 0.87, 0.20), lean=(5, 0), bow=(9, 0), yaw=Y + 12)
-    u = t + 1.12
-    a.step(u, u + 0.26, "l", A3(0.26, 0, 0.22), Y + 62, 0.06)
-    a.k(u + 0.24, hips=(0.14, 0.865, 0.0), yaw=Y + 48, lean=(6, 0), rh=(-0.12, 0.90, 0.24), ry=(-0.2, -0.75, 0.62), rz=(-0.7, 0.4, 0.4), knob=(0.27, 0.95, 0.46), u=(-0.30, -0.35, 0.88), see=0)
-    a.step(u + 0.22, u + 0.50, "r", A3(-0.10, 0, 0.0), Y + 86, 0.06)
-    a.k(u + 0.50, hips=(0.06, 0.865, -0.03), yaw=Y + 84, knob=(0.10, 1.06, 0.44), u=(-0.10, 0.60, 0.79), look=(8, 1.2, 1.2), see=0.4, tw=0)
+    """The bat stood on its end for a stick, a leg folded under him onto its knee, a breath, and he pushes himself up off the bat and the other knee;
+    then round to the plate again in four steps. Gives when he is ready."""
+    tip = F(0.46, 0.03, 0.74)
+
+    def leans(at, *way):
+        """The bat with its end on that one spot of the ground, leaning this way."""
+        u = unit(D(*way))
+        a.k(t + at, knob=tip - u * BAT, u=u)
+
+    a.k(t + 0.18, knob=F(0.37, 0.22, 0.10), u=D(0.30, -0.22, 0.90))
+    leans(0.34, 0.16, -0.50, 0.85)
+    leans(0.48, 0.14, -0.74, 0.62)
+    leans(0.62, 0.10, -0.90, 0.40)
+    leans(0.86, 0.12, -0.93, 0.32)
+    leans(1.10, 0.10, -0.96, 0.22)
+    leans(1.34, 0.06, -0.98, 0.12)
+    # onto the knee
+    a.k(t + 0.20, hips=F(0, 0.150, 0.05), lean=(-12, -3), bow=(46, 0), rh=F(-0.19, 0.50, 0.46), look=F(0.2, 0.2, 1.0), see=0.5)
+    a.step(t + 0.06, t + 0.30, "r", F(-0.18, 0, 0.68), Y - 8, 0.03)
+    a.k(t + 0.08, lb=F(0.20, 0, 0.70), lq=(Y + 12, 0)).k(t + 0.28, lb=F(0.17, 0.05, 0.42), lq=(Y + 8, 14)).k(t + 0.44, lb=F(0.14, 0.05, 0.14), lq=(Y + 4, 44)).k(t + 0.58, lb=F(0.12, 0, -0.04), lq=(Y, 64))
+    a.k(t + 0.34, hips=F(0.02, 0.27, 0.16), lean=(16, -3), bow=(40, 0), rh=F(-0.18, 0.54, 0.54))
+    a.k(t + 0.48, hips=F(0.02, 0.40, 0.27), lean=(24, -2), bow=(32, 0), rh=F(-0.17, 0.56, 0.60))
+    a.k(t + 0.62, hips=F(0.01, 0.465, 0.33), lean=(14, 0), bow=(26, 0), rh=F(-0.17, 0.57, 0.63), ry=D(0.30, -0.55, 0.75), rz=D(-0.1, 0.8, 0.6))
+    # his weight goes forward over the front foot, and up
+    a.k(t + 0.88, hips=F(-0.03, 0.455, 0.38), lean=(33, 2), bow=(26, 0), rh=F(-0.17, 0.57, 0.63), look=F(0.1, 0.0, 1.6), see=0.6)
+    a.k(t + 1.06, hips=F(-0.06, 0.58, 0.48), lean=(42, 3), bow=(18, 0), rh=F(-0.18, 0.58, 0.64))
+    a.k(t + 1.22, hips=F(-0.06, 0.73, 0.54), lean=(32, 2), bow=(14, 0), yaw=Y + 2, rh=F(-0.19, 0.64, 0.66), ry=D(0.2, -0.65, 0.70), rz=D(-0.3, 0.7, 0.6))
+    a.k(t + 1.42, hips=F(-0.02, 0.86, 0.53), lean=(9, 0), bow=(10, 0), yaw=Y + 14, rh=F(-0.26, 0.84, 0.62), look=F(0, 1.0, 3.0), see=0.4)
+    a.k(t + 0.98, lb=F(0.12, 0, -0.04), lq=(Y, 66)).k(t + 1.16, lb=F(0.14, 0.09, 0.28), lq=(Y + 2, 24)).k(t + 1.34, lb=F(0.14, 0, 0.54), lq=(Y + 6, 0))
+    u = t + 1.38
+    a.step(u, u + 0.26, "l", A3(0.20, 0, 0.05), Y + 60, 0.06)
+    a.k(u + 0.24, hips=(0.0, 0.865, -0.15), yaw=Y + 48, lean=(6, 0), rh=(-0.24, 0.90, 0.10), ry=(-0.2, -0.75, 0.62), rz=(-0.7, 0.4, 0.4), knob=(0.12, 0.93, 0.27), u=(-0.42, -0.62, 0.66), see=0)
+    a.step(u + 0.22, u + 0.50, "r", A3(-0.28, 0, -0.04), Y + 86, 0.06)
+    a.k(u + 0.50, hips=(-0.02, 0.865, -0.06), yaw=Y + 84, knob=(0.04, 1.06, 0.41), u=(-0.10, 0.60, 0.79), look=(8, 1.2, 1.2), see=0.4, tw=0)
     a.k(u + 0.46, grab=0).k(u + 0.74, grab=1)
     a.step(u + 0.46, u + 0.72, "l", LEFT, Y + 130, 0.06)
-    a.step(u + 0.70, u + 0.98, "r", RIGHT, Y + 104, 0.06)
-    a.k(u + 0.76, hips=(0.03, 0.855, -0.04), yaw=352, lean=(9, 0), bow=(8, 0), knob=(-0.06, 1.18, 0.40), u=(-0.24, 0.94, 0.10))
-    stance(a, u + 1.12, 360.0)
-    return u + 1.12
+    a.step(u + 0.70, u + 0.98, "r", RIGHT, Y + 104, 0.05)
+    a.k(u + 0.76, hips=(-0.01, 0.855, -0.05), yaw=352, lean=(9, 0), bow=(8, 0), knob=(-0.08, 1.18, 0.39), u=(-0.24, 0.94, 0.10))
+    stance(a, u + 1.10, 360.0)
+    return u + 1.10
 
 
 def bat_man(first, game, second, last, end, loop):
@@ -233,8 +253,21 @@ def bat_man(first, game, second, last, end, loop):
     a.k(q + 1.00, knob=(0.38, 0.94, -0.28), u=(0.20, -0.93, -0.22), hips=(0.28, 0.905, 0.12))
     a.k(q + 1.50, rh=(0.33, 1.86, 0.42), ry=(0.1, 1, 0.05), rz=(0.5, 0, 0.85), look=(14, 5.4, 4.0)).k(q + 1.80, rh=(0.40, 1.36, 0.50), ry=(0.5, 0.2, 0.5), rz=(0.4, 0.4, 0.8))
     a.k(q + 2.15, rh=(0.12, 0.88, 0.42), ry=(0.15, -0.95, 0.15), rz=(-0.3, 0.05, 0.95), look=(14, 4.2, 1.5))
-    a.hold(end)
+    lives(a, end - loop, Y)
     return a, down, up, ready
+
+
+def lives(a, t, Y):
+    """The closing loop: from one foot to the other and back, a long look along the stands, the bat swinging a little. It ends as it began."""
+    names = ("hips", "yaw", "bow", "look", "knob", "u", "rq", "rh")
+    a.hold(t)
+    was = {n: a.last(n) for n in names}
+    a.k(t + 1.5, hips=was["hips"] + (0.055, -0.012, -0.050), yaw=Y + 50, bow=(-5, -4), look=(14, 5.2, -7.0), rq=(Y + 40, 24), knob=was["knob"] + (0.04, -0.012, -0.03), u=(0.30, -0.93, -0.10), rh=was["rh"] + (0.05, 0.01, -0.02))
+    a.k(t + 2.5, look=(14, 5.6, -6.0), bow=(-9, -3), yaw=Y + 51)
+    a.k(t + 4.0, hips=was["hips"] + (-0.045, -0.006, 0.050), yaw=Y + 61, bow=(-6, 4), look=(14, 4.8, 8.0), rq=(Y + 40, 0), knob=was["knob"] + (-0.03, 0, 0.03), u=(0.08, -0.95, -0.30), rh=was["rh"] + (-0.03, 0, 0.03))
+    a.k(t + 4.7, look=(14, 5.0, 7.0))
+    a.k(t + 6.0, **was)
+    a.hold(t + 6.0)
 
 
 # ---------------------------------------------------------------- the pitcher

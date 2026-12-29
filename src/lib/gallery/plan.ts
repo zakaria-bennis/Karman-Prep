@@ -77,6 +77,9 @@ const WIDE = 2.85;
 /** Some want more room on a phone, or the visitor a little to one side: width, and meters to the right. */
 const ROOMY: Partial<Record<WorkKey, [number, number]>> = { review: [3.02, 0.11] };
 
+/** And beside its words, on a sideways tablet: the gardener who sits down leans out to the left. */
+const BROAD: Partial<Record<WorkKey, number>> = { spacing: 5.32 };
+
 /** Standing at stop `k` (0 to 8). */
 export function at(k: number, aspect: number, room: Room): Pose {
   const narrow = stacked(aspect);
@@ -107,7 +110,7 @@ export function at(k: number, aspect: number, room: Room): Pose {
     };
   }
   /* the exhibit's frame on the left, the plain wall for its words on the right */
-  const h = Math.max(3.46, 5.1 / aspect);
+  const h = Math.max(3.46, (BROAD[WORKS[k - 1]] ?? 5.1) / aspect);
   return {
     turn: turn + 1.08 / RADIUS,
     out: OUT,
