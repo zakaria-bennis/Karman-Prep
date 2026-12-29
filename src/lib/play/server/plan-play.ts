@@ -184,7 +184,8 @@ export async function planPlay(
           .filter((r) => r.coins > 0);
     const earned = coinsFor({
       activity: ACTIVITY[play.mode],
-      answers: paying,
+      // a question left blank in a time trial is no answer: a round handed in with none pays nothing
+      answers: paying.filter((_, i) => rows[i].studentAnswer !== ""),
       levelsUp,
       streakDays: out.streak?.days,
       multiplier: multiplier ?? 1,

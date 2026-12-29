@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { fetchUserRole } from "@/lib/supabase/queries/admin";
@@ -13,6 +14,16 @@ import {
 import { actionResumeCatalogPractice } from "../../catalog-quiz-actions";
 import { actionCatalogPracticePreview } from "../../catalog-actions";
 import type { CatalogPreviewPage } from "@/lib/catalog-practice/preview";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ skillId: string }>;
+}): Promise<Metadata> {
+  const { skillId } = await params;
+  const skill = CATALOG_SKILLS.find((item) => item.id === skillId);
+  return { title: skill ? `${skill.label}: practice` : "Practice" };
+}
 
 /** No allocation on render: starting practice always requires the student's explicit action. */
 export default async function CatalogPracticePage({

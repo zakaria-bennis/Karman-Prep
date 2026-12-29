@@ -209,6 +209,15 @@ function predictReal(exams: readonly Exam[], days: number): Point[] {
   return points;
 }
 
+/** The score that is said for each of these days of the line. A real student's is the last exam's on or
+ *  before the day: the line between two exams is only drawn from one to the other, and nothing on it was
+ *  ever scored. A stand-in's is the line's own. */
+export const saidOn = (student: Student, points: readonly Point[]): readonly Point[] => {
+  if (!student.log) return points;
+  const marks = [...student.exams].sort((a, b) => a.day - b.day).map(pointOf);
+  return points.map((p) => ({ ...(marks.findLast((m) => m.day <= p.day) ?? p), day: p.day }));
+};
+
 /** The calendar date of a day of the student's log, stepped by calendar days (never by 24 hours,
  *  which names the day before across a daylight-saving change). */
 export const dateOf = (student: Student, day: number) =>

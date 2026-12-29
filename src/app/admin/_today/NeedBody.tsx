@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { Say } from "@/app/dashboard/student/_portal/settingsControls";
 import { kit } from "@/components/portal-kit/kit";
+import MathText from "@/components/learn/MathText";
 import type { Fact, Need } from "@/lib/admin/portal/needs-types";
 import { formatPhone } from "@/lib/marketing/lead-rules";
 import { op, useLeave } from "../_portal/opens";
@@ -495,7 +496,7 @@ function RemixBody({ need, onGone }: { need: Of<"remix">; onGone: Done }) {
     <>
       {need.stem && (
         <p className={op.quote} data-clamp>
-          {need.stem}
+          <MathText text={need.stem} />
         </p>
       )}
       <div className={op.buttons}>

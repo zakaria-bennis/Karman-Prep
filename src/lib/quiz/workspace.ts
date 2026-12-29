@@ -170,6 +170,17 @@ export function sectionStart(attemptKey: string, now = Date.now()): number {
   return now;
 }
 
+/** Moves the section's start on by a wait that was not the student's, and returns it. */
+export function moveSectionStart(attemptKey: string, ms: number): number {
+  const start = sectionStart(attemptKey) + ms;
+  try {
+    sessionStorage.setItem(startKey(attemptKey), String(start));
+  } catch {
+    /* Without storage the screen still has it from the host. */
+  }
+  return start;
+}
+
 const atKey = (attemptKey: string) => `karman-quiz-at:${attemptKey}`;
 
 /** The question a free-moving section (a time trial) was on in this tab, so a reload reopens there

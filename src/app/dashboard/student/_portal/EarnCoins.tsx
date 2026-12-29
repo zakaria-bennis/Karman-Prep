@@ -32,6 +32,7 @@ export function EarnCoins() {
         challengeDone: data.today.challengeDone,
         work: (data.homework?.work ?? []).filter((w) => w.from === 0),
         out,
+        dailyBegun: !!data.begun?.daily,
       })
     : [{ id: DAILY, name: "Daily 10" }];
   const task = left.find((t) => t.id === DAILY) ?? left[0];

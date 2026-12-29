@@ -95,15 +95,6 @@ const lesson: Lesson = {
       text: "The quote shows the right feeling, but about a different character. Check who feels it.",
     },
   ],
-  tip: {
-    kind: "reading",
-    title: "Make a checklist",
-    steps: [
-      "Write each part of the claim as a box to check, such as proud and worried.",
-      "For each quotation, check only the boxes it truly proves.",
-      "The right quotation checks every box. One box only means half the claim.",
-    ],
-  },
   quiz: [
     {
       passage:

@@ -2,8 +2,9 @@
 
 // The lesson's side of a skill's page (SkillPage.tsx). The lesson itself is done in its player
 // (lesson/LessonPlayer.tsx); here is a picture from it, what it goes through with a tick at each part done,
-// and the way in. A skill with a film shows the film there instead. The strategy quiz ends it (founder, 2026-11-20). Underneath, folded, is what a student
-// comes back for: the strategy and its traps, and the calculator or reading tip.
+// and the way in. A skill with a film shows the film there instead. Underneath: the strategy, folded, with its
+// traps and how to do it on the calculator, and then its quiz (founder, 2026-12-28: one row for the strategy,
+// no tip of its own beside it).
 import kit from "@/components/portal-kit/kit.module.css";
 import { motion } from "framer-motion";
 import Link from "next/link";
@@ -88,21 +89,8 @@ const Steps = ({ steps }: { steps: string[] }) => (
   </ol>
 );
 
-/** The drawing on the tip's tile: a small keypad, or an open page. */
-const TipMark = ({ math }: { math: boolean }) => (
-  <span className={s.mark} aria-hidden="true">
-    <svg viewBox="0 0 24 24" width="26" height="26">
-      {math ? (
-        <path d="M6 3.500h12v17H6zM9 7h6v3H9zM9 13.500h.01M12 13.500h.01M15 13.500h.01M9 17h.01M12 17h.01M15 17h.01" />
-      ) : (
-        <path d="M12 6.500C10 5 7 4.500 4 5v13c3-.500 6 0 8 1.500 2-1.500 5-2 8-1.500V5c-3-.500-6 0-8 1.500zM12 6.500v13" />
-      )}
-    </svg>
-  </span>
-);
-
 const NotesMark = () => (
-  <span className={s.mark} data-tone="notes" aria-hidden="true">
+  <span className={s.mark} aria-hidden="true">
     <svg viewBox="0 0 24 24" width="26" height="26">
       <path d="M6 4h12v16H6zM9 8.500h6M9 12h6M9 15.500h3.500" />
     </svg>
@@ -184,11 +172,6 @@ export function SkillLesson({
       </div>
 
       <div className={s.rest}>
-        <Link className={s.row} href={strategyQuiz(id).path}>
-          <Tile name="strategy" />
-          <b>Strategy quiz</b>
-          <Icon name="go" size={20} />
-        </Link>
         <Fold icon={<NotesMark />} title="Strategy">
           <h3>{data.strategy.name}</h3>
           <Steps steps={data.strategy.steps} />
@@ -209,25 +192,33 @@ export function SkillLesson({
               </li>
             ))}
           </ul>
-        </Fold>
-        <Fold icon={<TipMark math={math} />} title={math ? "Calculator tip" : "Reading tip"}>
-          <h3>{tip.title}</h3>
-          <Steps steps={tip.steps} />
-          {tip.type && tip.type.length > 0 && (
-            <ol className={s.keys} aria-label="What to type">
-              {tip.type.map((line, i) => (
-                <li key={i}>
-                  <code>{line}</code>
-                </li>
-              ))}
-            </ol>
+          {tip && (
+            <>
+              <h3>{math ? "On the calculator" : tip.title}</h3>
+              {math && <b>{tip.title}</b>}
+              <Steps steps={tip.steps} />
+              {tip.type && tip.type.length > 0 && (
+                <ol className={s.keys} aria-label="What to type">
+                  {tip.type.map((line, i) => (
+                    <li key={i}>
+                      <code>{line}</code>
+                    </li>
+                  ))}
+                </ol>
+              )}
+              {tip.note && (
+                <p>
+                  <LessonText text={tip.note} />
+                </p>
+              )}
+            </>
           )}
-          {tip.note && (
-            <p>
-              <LessonText text={tip.note} />
-            </p>
-          )}
         </Fold>
+        <Link className={s.row} href={strategyQuiz(id).path}>
+          <Tile name="strategy" />
+          <b>Strategy quiz</b>
+          <Icon name="go" size={20} />
+        </Link>
       </div>
       {layer}
     </motion.article>
