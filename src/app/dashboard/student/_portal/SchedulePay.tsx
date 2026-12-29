@@ -122,6 +122,8 @@ export default function Pay({
   const [oneTap, setOneTap] = useState(false);
   const [more, setMore] = useState(false);
   const [bad, setBad] = useState("");
+  /** Why no payment is open. Kept apart from `bad`, so choosing hours never clears it. */
+  const [unopened, setUnopened] = useState("");
   /** Counts the presses of Try again after a payment that did not load. */
   const [tries, setTries] = useState(0);
   /** The payment went through but adds no hours here (yet): said plainly, never as a failure, and
@@ -403,7 +405,7 @@ export default function Pay({
       ready = null;
       if (!live) return;
       setState("ready");
-      setBad(e instanceof Error ? e.message : "The payment could not be opened.");
+      setUnopened(e instanceof Error ? e.message : "The payment could not be opened.");
     });
     return () => {
       live = false;
@@ -655,17 +657,17 @@ export default function Pay({
                 {state === "paying" ? "Paying" : `Pay ${dollars(cents)}`}
               </button>
             </div>
-            {bad && !isTold && (
+            {(unopened || bad) && !isTold && (
               <p className={styles.bad} role="alert">
-                {bad}
+                {unopened || bad}
               </p>
             )}
-            {bad === NOT_LOADED && !isTold && (
+            {unopened === NOT_LOADED && (
               <button
                 type="button"
                 className={styles.other}
                 onClick={() => {
-                  setBad("");
+                  setUnopened("");
                   setState("loading");
                   setTries((n) => n + 1);
                 }}

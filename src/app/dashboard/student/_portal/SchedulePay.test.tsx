@@ -487,7 +487,7 @@ describe("the hours sheet, PR 565 review (2026-12-09)", () => {
 });
 
 describe("the hours sheet when Stripe's script does not load (2026-12-29)", () => {
-  it("says so in plain words, and Try again opens the payment", async () => {
+  async function payKept() {
     // the payment is kept for the tab: pay the one an earlier test left, so this one is opened new
     const first = render(<Pay onPaid={() => {}} onClose={() => {}} />);
     const kept = await screen.findByRole("button", { name: /^Pay \$/ });
@@ -495,6 +495,10 @@ describe("the hours sheet when Stripe's script does not load (2026-12-29)", () =
     await act(async () => fireEvent.click(kept));
     await screen.findByText(SETTLING);
     first.unmount();
+  }
+
+  it("says so in plain words, and Try again opens the payment", async () => {
+    await payKept();
     scriptBlocked = true;
     render(<Pay onPaid={() => {}} onClose={() => {}} />);
     expect((await screen.findByRole("alert")).textContent).toMatch(/^The payment didn't load\./);
@@ -503,6 +507,25 @@ describe("the hours sheet when Stripe's script does not load (2026-12-29)", () =
     const pay = await screen.findByRole("button", { name: /^Pay \$/ });
     await waitFor(() => expect(pay).toBeEnabled());
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("keeps the message and Try again when hours are picked, then opens the payment for them", async () => {
+    await payKept();
+    scriptBlocked = true;
+    render(<Pay onPaid={() => {}} onClose={() => {}} />);
+    await screen.findByRole("button", { name: "Try again" });
+    fireEvent.click(screen.getByRole("button", { name: /^5 ?hours$/ }));
+    // past the wait before a change of hours is sent
+    await act(() => new Promise((done) => setTimeout(done, 300)));
+    expect(screen.getByRole("alert").textContent).toContain("The payment didn't load.");
+
+    scriptBlocked = false;
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Try again" })));
+    const pay = await screen.findByRole("button", { name: /^Pay \$/ });
+    await waitFor(() => expect(pay).toBeEnabled());
+    expect(screen.queryByRole("alert")).toBeNull();
+    const set = calls.filter((c) => c.method === "PATCH").at(-1);
+    expect(JSON.parse(set?.body ?? "{}")).toEqual({ intentId: "pi_test", hours: 5 });
   });
 
   it("the second tap of a double tap does not close the sheet it opened", async () => {
