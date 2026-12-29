@@ -8,17 +8,26 @@ const m = vi.hoisted(() => ({
   add: vi.fn(),
   cancel: vi.fn(),
   dates: vi.fn(),
+  byId: vi.fn(),
+  clerk: vi.fn(),
+  move: vi.fn(),
 }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/student/sat-dates", () => ({ readSatDates: m.dates }));
-vi.mock("@/lib/tutor-portal/access", () => ({ tutorWriter: m.writer }));
+vi.mock("@/lib/tutor-portal/access", () => ({ tutorWriter: m.writer, clerkIdOf: m.clerk }));
 vi.mock("@/lib/tutor-portal/code-student", () => ({ codeStudent: m.student }));
 vi.mock("@/lib/tutor-portal/own-sessions", () => ({
   addOwnSessions: m.add,
   cancelOwnSession: m.cancel,
+  ownSessionById: m.byId,
 }));
+vi.mock("@/lib/tutor-portal/own-session-move", () => ({ moveOwnSessions: m.move }));
 
-import { actionAddOwnSession, actionCancelOwnSession } from "./own-session-actions";
+import {
+  actionAddOwnSession,
+  actionCancelOwnSession,
+  actionMoveOwnSession,
+} from "./own-session-actions";
 
 const ID = "11111111-1111-4111-8111-111111111111";
 const caller = { kind: "affiliate", userId: "u-priya", name: "Priya Shah", zone: "UTC" };
@@ -40,6 +49,8 @@ beforeEach(() => {
   m.dates.mockResolvedValue({ chosen: [] });
   m.add.mockResolvedValue(1);
   m.cancel.mockResolvedValue(true);
+  m.clerk.mockResolvedValue("c-leo");
+  m.move.mockResolvedValue({ moved: 1, zoomLate: false });
 });
 
 describe("adding a session", () => {
@@ -77,5 +88,64 @@ describe("canceling", () => {
     m.cancel.mockClear();
     expect((await actionCancelOwnSession({ sessionId: ID })).ok).toBe(false);
     expect(m.cancel).not.toHaveBeenCalled();
+  });
+});
+
+describe("moving", () => {
+  const start = inDays(3);
+  const held = { id: ID, studentId: "u-leo", start, minutes: 60, sent: false };
+  const move = (more = {}) =>
+    actionMoveOwnSession({
+      sessionId: ID,
+      from: start,
+      start: inDays(4),
+      following: false,
+      ...more,
+    });
+  beforeEach(() => m.byId.mockResolvedValue(held));
+
+  it("moves one, or the weeks after too", async () => {
+    expect(await move()).toEqual({ ok: true, value: { moved: 1, zoomLate: false } });
+    expect(m.move.mock.calls[0][3]).toBe(false);
+    await move({ following: true });
+    expect(m.move.mock.calls[1][3]).toBe(true);
+  });
+
+  it("refuses a time that has passed, is too far or is the same", async () => {
+    for (const to of [inDays(-1), inDays(400), start])
+      expect((await move({ start: to })).ok).toBe(false);
+    expect(m.move).not.toHaveBeenCalled();
+  });
+
+  it("refuses one already held, already reported on, or changed on another tab", async () => {
+    m.byId.mockResolvedValue({ ...held, start: inDays(-1) });
+    expect(await move()).toEqual({ ok: false, error: "This session was already held." });
+    m.byId.mockResolvedValue({ ...held, sent: true });
+    expect((await move()).ok).toBe(false);
+    m.byId.mockResolvedValue({ ...held, start: inDays(5) });
+    expect((await move()).ok).toBe(false);
+    m.byId.mockResolvedValue(null); // canceled, or another tutor's
+    expect((await move()).ok).toBe(false);
+    expect(m.move).not.toHaveBeenCalled();
+  });
+
+  it("refuses an admin who is viewing, a student who left the code and a plan that is off", async () => {
+    m.writer.mockResolvedValue("You're viewing as this tutor, so nothing can be changed.");
+    expect((await move()).ok).toBe(false);
+    m.writer.mockResolvedValue(caller);
+    for (const why of ["This student isn't on your code.", "Your tutor plan isn't active."]) {
+      m.student.mockResolvedValue(why);
+      expect(await move()).toEqual({ ok: false, error: why });
+    }
+    expect(m.move).not.toHaveBeenCalled();
+  });
+
+  it("says why nothing moved", async () => {
+    for (const why of ["changed", "clash", "failed"]) {
+      m.move.mockResolvedValue(why);
+      const r = await move();
+      expect(r.ok).toBe(false);
+      expect(!r.ok && r.error.length).toBeGreaterThan(10);
+    }
   });
 });

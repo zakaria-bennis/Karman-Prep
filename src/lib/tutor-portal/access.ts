@@ -182,3 +182,13 @@ export async function userIdOf(clerkId: string): Promise<string | null> {
     .maybeSingle();
   return (data as { id: string } | null)?.id ?? null;
 }
+
+/** The Clerk id of a users.id, or null. */
+export async function clerkIdOf(userId: string): Promise<string | null> {
+  const { data } = await createAdminClient()
+    .from("users")
+    .select("clerk_id")
+    .eq("id", userId)
+    .maybeSingle();
+  return (data as { clerk_id: string | null } | null)?.clerk_id ?? null;
+}
