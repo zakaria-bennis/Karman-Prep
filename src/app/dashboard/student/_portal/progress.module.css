@@ -182,8 +182,9 @@
   display: contents;
 }
 
-/* the spans of time: one bar of choices, a hollow in the glass, with a lens on the chosen one */
-.progress .spans {
+/* the spans of time: one bar of choices, a hollow in the glass, with a lens on the chosen one
+   (named twice, so it wins over the bar's own glass in library.module.css whichever loads last) */
+.spans.spans {
   align-self: center;
   margin-top: 10px;
   background: var(--hover);
@@ -492,7 +493,7 @@
 }
 
 /* an exam can be taken before the hundred: said quietly under the main button */
-.progress .sooner {
+.sooner.sooner {
   height: 44px;
   padding: 0 14px;
   margin-top: -10px;
@@ -546,7 +547,7 @@
 }
 
 .score[data-wide] .total {
-  font-size: clamp(64px, 11vh, 92px);
+  font-size: clamp(64px, calc(var(--win-h, 100dvh) * 0.11), 92px);
 }
 
 .score[data-wide] .ticker {
@@ -596,10 +597,25 @@
   align-self: center;
 }
 
-@media (min-width: 1200px) and (max-height: 760px) {
+/* one screen tall there, so its insides can ask how tall it is: a low window and larger text come to the same */
+@media (min-width: 1200px) and (hover: hover) {
+  .score[data-wide] {
+    container-type: size;
+  }
+}
+
+@container (max-height: 628px) {
   .score[data-wide] .pair button {
     min-height: 38px;
     padding: 5px 14px;
+  }
+}
+
+/* larger text on a laptop: the spans go under the countdown, for the two no longer fit side by side */
+@container (max-width: 700px) {
+  .score[data-wide] > .countdown ~ .spans {
+    max-width: 100%;
+    margin-top: 62px;
   }
 }
 
@@ -704,7 +720,7 @@
     text-align: center;
   }
 
-  .progress .spans {
+  .spans.spans {
     align-self: stretch;
   }
 

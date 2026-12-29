@@ -29,7 +29,7 @@
   .board {
     grid-template-columns: minmax(0, 1fr) clamp(320px, 27vw, 420px);
     align-items: stretch;
-    height: max(600px, calc(100dvh - 92px));
+    height: max(600px, calc(var(--win-h, 100dvh) - 92px));
   }
 
   .board > * {
@@ -38,6 +38,7 @@
   }
 
   .aside {
+    container-type: size;
     grid-template-rows: auto minmax(0, 1fr);
   }
 }
@@ -137,22 +138,28 @@
   }
 }
 
-/* a laptop: as large as the room under the calendar lets it be */
-@media (min-width: 1200px) and (min-height: 820px) and (hover: hover) {
-  .streak {
-    --big: 1.24;
-  }
-}
-
-@media (min-width: 1200px) and (max-height: 760px) and (hover: hover) {
+/* a laptop: as large as the room under the calendar lets it be. Asked of the column (.aside), which is one screen
+   tall, so a low window and larger text come to the same */
+@container (max-height: 668px) {
   .streak {
     --big: 0.86;
   }
 }
 
+@container (min-height: 728px) {
+  .streak {
+    --big: 1.24;
+  }
+}
+
+@container (min-height: 860px) {
+  .streak {
+    --big: 1.6;
+  }
+}
+
 /* a tall piece (a large screen, or beside the calendar): the words over the fire, both in the middle */
-@media (min-width: 1200px) and (min-height: 980px) and (hover: hover),
-  (min-width: 960px) and (max-width: 1199px) and (hover: hover) {
+@container (min-height: 985px) {
   .streak {
     --big: 1.4;
     --fire: 50%;
@@ -175,6 +182,20 @@
 @media (min-width: 960px) and (max-width: 1199px) and (hover: hover) {
   .streak {
     --big: 1.9;
+    --fire: 50%;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    justify-items: center;
+    padding-top: 28px;
+  }
+
+  .said {
+    order: -1;
+    text-align: center;
+  }
+
+  .streak > :first-child {
+    align-self: end;
   }
 }
 

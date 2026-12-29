@@ -558,7 +558,7 @@
 
   .calendar[data-own] .grid {
     grid-template-rows: auto repeat(var(--weeks), minmax(0, 1fr));
-    height: clamp(200px, 100dvh - 505px, 70cqi);
+    height: clamp(200px, var(--win-h, 100dvh) - 505px, 70cqi);
   }
 
   .calendar[data-own] .day {
@@ -594,8 +594,8 @@
   }
 }
 
-/* a small laptop: "1:24 per question" keeps inside its piece */
-@media (min-width: 1200px) and (max-width: 1399px) and (hover: hover) {
+/* a small laptop, or larger text on any: "1:24 per question" keeps inside its piece */
+@container (max-width: 850px) {
   .stats[data-beside] .value {
     font-size: 24px;
   }
@@ -606,7 +606,7 @@
 }
 
 /* a low laptop: the words close up, so the small line keeps its height */
-@media (min-width: 1200px) and (max-height: 760px) and (hover: hover) {
+@container (max-height: 628px) {
   .stats[data-beside] .stat {
     padding: 6px 8px;
   }
