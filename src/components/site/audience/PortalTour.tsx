@@ -72,10 +72,11 @@ export default function PortalTour({
   };
 
   const shot = POINTS[at]?.shot;
-  /** What is laid on the screen that shows. The phone's picture ends above the homework, which its button names. */
+  /** What is laid on the screen that shows. The phone's picture ends above the homework, which its button names;
+   *  its tools stand without their words, which the MacBook's picture has. */
   const laid = (phone: boolean) =>
     shot === "session" ? (
-      <Note at="tools">{notes.tools}</Note>
+      phone && <Note at="tools">{notes.tools}</Note>
     ) : shot === "parents" ? (
       <>
         <Note at="letter">{notes.written}</Note>

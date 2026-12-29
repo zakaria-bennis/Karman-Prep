@@ -25,8 +25,14 @@ const SHOTS = {
     below: "section:has(#mine)",
     counts: "1430",
   },
-  // the student's quiz, where the tools are: two words highlighted, and the shift drawn on the graph
-  session: { path: "/dev/tutor-tour?quiz=1", place: "island-lake", work: true },
+  // one mistake being worked through: two words highlighted, and the shift drawn on the graph. A phone's
+  // picture starts at the tools
+  session: {
+    path: `${TUTOR}&student=sample-0&session=review`,
+    place: "island-lake",
+    top: "[role=toolbar][aria-label=Tools]",
+    work: true,
+  },
   parents: {
     path: `${TUTOR}&after=1&student=sample-0&view=statuses`,
     place: "lake",
@@ -162,7 +168,7 @@ for (const [size, view] of Object.entries(SIZES)) {
       await (
         await ctx.newCDPSession(page)
       ).send("Emulation.setSafeAreaInsetsOverride", {
-        // the quiz keeps clear of the Dynamic Island by itself; the portal's pages are moved down below
+        // the tools stay under the Dynamic Island as the page scrolls
         insets: { bottom: 16, bottomMax: 16, ...(shot.work && { top: INSET, topMax: INSET }) },
       });
     await page.goto(base + shot.path, { waitUntil: "domcontentloaded" });
@@ -194,17 +200,15 @@ for (const [size, view] of Object.entries(SIZES)) {
         .getByRole("button", { name: press, includeHidden: true })
         .first()
         .dispatchEvent("click");
-    if (shot.work) await work(page);
     // a phone's captures stand in the iPhone frame, so the page starts under its Dynamic Island
     const inset = size === "phone" ? INSET : 0;
-    if (inset && !shot.work)
-      await page.addStyleTag({ content: `main { padding-top: ${inset}px !important }` });
+    if (inset) await page.addStyleTag({ content: `main { padding-top: ${inset}px !important }` });
     // a page that scrolls keeps the room of what is left out, or it could not scroll that far
     if (!inset && shot.below)
       await page.addStyleTag({
         content: `${shot.below} { ${shot.top ? "visibility: hidden" : "display: none"} !important }`,
       });
-    if (shot.top)
+    if (shot.top && !(shot.work && !inset))
       await page.evaluate(
         ([sel, gap]) => {
           const at = document.querySelector(sel);
@@ -218,9 +222,14 @@ for (const [size, view] of Object.entries(SIZES)) {
         },
         [shot.top, inset + 16]
       );
+    if (shot.work) {
+      await work(page);
+      // on a phone the pencil's tray stands over the question: put away, both kinds of mark show
+      if (inset) await page.keyboard.press("Escape");
+    }
     await page.waitForTimeout(1600);
     // and the page ends behind the bar at the foot, so no edge of a panel shows under it
-    if (size === "phone" && !shot.work)
+    if (size === "phone")
       await page.evaluate(() => {
         for (const el of document.querySelectorAll("main section")) {
           const { top, bottom } = el.getBoundingClientRect();

@@ -473,7 +473,7 @@ note: ${GP.without}
 
 ## 113 Tutors: what you get
 headline: You teach, we handle the rest
-rows: The next lesson, planned = What to teach and why, picked from what each student misses. | Go over mistakes together = Every question they missed, lined up for you. Their quiz has a pencil, a highlighter and a calculator built in. | Updates already written = The email to the parents is written and the homework is picked. Look it over and press send. | Every student, one screen = Scores, homework and test dates, with anyone falling behind at the top. | Practice that works = Daily questions, timed sets and full-length tests, each backed by a published study.
+rows: The next lesson, planned = What to teach and why, picked from what each student misses. | Go over mistakes together = Every question they missed, lined up for you, with a pencil, a highlighter and a calculator built in. | Updates already written = The email to the parents is written and the homework is picked. Look it over and press send. | Every student, one screen = Scores, homework and test dates, with anyone falling behind at the top. | Practice that works = Daily questions, timed sets and full-length tests, each backed by a published study.
 research link: See the research behind it
 
 ## 114 Tutors: close
@@ -545,7 +545,7 @@ sample: A sample school. Every name and number here is made up.
 
 ## 142 Tutors: the portal's screens
 opening: A student's page in the tutor portal: a predicted 1430, the SAT date, this week's practice, the next session with a button to join it, and the next lesson. | The status email to that student's parents, already written.
-screens: A student's page: a predicted 1430, four hours of practice this week, the next session with a button to join it, the three skills of the next lesson, the last practice exam with the skills that lost the most points, and the homework. | A question in the student's quiz, with the calculator, the highlighter and the pencil at the top. An arrow and plus five are drawn on its graph, and two words of the question are highlighted. | The status email to the parents, written from the skills taught, the last practice exam and the homework being set. | Seven students on one screen, predicted 1300 to 1470, each with an SAT date, homework, this week's questions, their next session and whether they are on track. | A student's progress: a predicted 1430, up 130 points, with a calendar of the days practiced.
+screens: A student's page: a predicted 1430, four hours of practice this week, the next session with a button to join it, the three skills of the next lesson, the last practice exam with the skills that lost the most points, and the homework. | A question the student missed, with the calculator, the highlighter and the pencil at the top. An arrow and plus five are drawn on its graph, and two words of the question are highlighted. | The status email to the parents, written from the skills taught, the last practice exam and the homework being set. | Seven students on one screen, predicted 1300 to 1470, each with an SAT date, homework, this week's questions, their next session and whether they are on track. | A student's progress: a predicted 1430, up 130 points, with a calendar of the days practiced.
 sample: The students are made up. The portal is real.
 written: Written for you
 homework: Homework picked for you

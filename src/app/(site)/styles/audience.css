@@ -362,10 +362,6 @@
   top: 81.5%;
   left: 13%;
 }
-.ks .pt-desk .au-note[data-at="tools"] {
-  top: 9%;
-  right: 4.5%;
-}
 /* the opening's phone: beside it, each pointing at its own part of the screen */
 .ks .au-set .au-note {
   right: 92%;
@@ -392,8 +388,8 @@
   left: 14%;
 }
 .ks .pt-phone .au-note[data-at="tools"] {
-  top: 15%;
-  left: 23%;
+  top: 15.4%;
+  right: 7%;
 }
 @media (prefers-reduced-motion: reduce) {
   .ks .au-note {

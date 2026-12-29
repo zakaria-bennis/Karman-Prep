@@ -7,7 +7,6 @@
 //   ?sample=1                a tutor with ten students on the way up, every page filled (sample.ts):
 //                            the For tutors page's pictures (scripts/dev/tutor-page-shots.mjs)
 //   ?sample=1&after=1        the same just after a session with the first one, its status to send
-//   ?quiz=1                  the student's quiz with one of the sample's questions, its tools at the top
 // Production builds return 404.
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -15,7 +14,6 @@ import { z } from "zod";
 import type { TutorData } from "@/lib/tutor-portal/types";
 import TutorPortal from "@/app/tutor/_portal/Shell";
 import SamplePortal from "./SamplePortal";
-import SampleQuiz from "./SampleQuiz";
 
 export const metadata: Metadata = {
   title: "Tutor tour (dev)",
@@ -27,7 +25,6 @@ const Params = z.object({
   tour: z.enum(["new", "offered", "done"]).default("new"),
   sample: z.literal("1").optional(),
   after: z.literal("1").optional(),
-  quiz: z.literal("1").optional(),
   // the moment the made-up roster stands at, for pictures (scripts/dev/tutor-page-shots.mjs)
   now: z.coerce.number().int().positive().optional(),
 });
@@ -40,7 +37,6 @@ export default async function TutorTourDevPage({
   if (process.env.NODE_ENV === "production") notFound();
   const p = Params.safeParse(await searchParams);
   if (!p.success) notFound();
-  if (p.data.quiz) return <SampleQuiz />;
   if (p.data.sample) return <SamplePortal now={p.data.now ?? Date.now()} after={!!p.data.after} />;
   const staff = p.data.kind === "staff";
   const data: TutorData = {

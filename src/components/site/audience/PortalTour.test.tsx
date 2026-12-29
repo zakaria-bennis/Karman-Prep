@@ -59,13 +59,14 @@ describe("PortalTour", () => {
     ).toEqual(alts.map((a, i) => (i === 2 ? a : "")));
   });
 
-  it("says on the update that it is written and the homework picked, and names the tools on the quiz", () => {
+  it("says on the update that it is written and the homework picked, and names the tools on the phone", () => {
     const c = draw();
     const laid = (part: string) =>
       [...c.querySelectorAll(`${part} .au-note`)].map((n) => n.textContent);
     expect(laid(".pt-desk")).toEqual([]);
     fireEvent.click(screen.getByRole("tab", { name: new RegExp(rows[1][0]) }));
-    expect(laid(".pt-desk")).toEqual([tools]);
+    expect(laid(".pt-desk")).toEqual([]);
+    expect(laid(".pt-phone")).toEqual([tools]);
     fireEvent.click(screen.getByRole("tab", { name: new RegExp(rows[2][0]) }));
     expect(laid(".pt-desk")).toEqual([written, homework, send]);
     expect(laid(".pt-phone")).toEqual([written, send]);
