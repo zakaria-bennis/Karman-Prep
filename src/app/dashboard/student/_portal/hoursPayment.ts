@@ -1,7 +1,7 @@
 // The payment behind the Add hours sheet (SchedulePay.tsx): opened when the sheet is, and kept while
 // the tab lives, so a sheet closed and opened again finds the same one.
 import type { Stripe } from "@stripe/stripe-js";
-import { LOAD_LIMIT, dropStripe, loadStripe } from "@/lib/checkout/stripe-script";
+import { LOAD_LIMIT, dropStripe, openStripe } from "@/lib/checkout/stripe-script";
 import { CANNOT_OPEN } from "@/lib/schedule/hours-shared";
 
 export type Card = { id: string; brand: string; last4: string };
@@ -73,7 +73,7 @@ async function open(signal: AbortSignal): Promise<Opened> {
   };
   if (!res.ok || !body.clientSecret || !body.intentId || !body.publishableKey)
     throw new Refused(body.error || CANNOT_OPEN);
-  const stripe = await loadStripe(body.publishableKey).catch(() => null);
+  const stripe = await openStripe(body.publishableKey).catch(() => null);
   if (!stripe) throw new NotLoaded();
   return {
     clientSecret: body.clientSecret,

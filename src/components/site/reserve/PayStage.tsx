@@ -17,7 +17,7 @@
 // Words: reserve-copy.ts (payPage). Styles: styles/pay.css.
 import { CHECKOUT_NOTICES, afterRefusal, type CheckoutNotice } from "@/lib/checkout/notices";
 import { useEffect, useRef, useState } from "react";
-import { LOAD_LIMIT, dropStripe, loadStripe } from "@/lib/checkout/stripe-script";
+import { LOAD_LIMIT, dropStripe, openStripe } from "@/lib/checkout/stripe-script";
 import type { StripeCheckoutElementsSdk } from "@stripe/stripe-js";
 import { track } from "@/lib/analytics/client";
 import { dialPhone, formatPhone, okPhone } from "@/lib/marketing/lead-rules";
@@ -236,7 +236,7 @@ export default function PayStage(p: PayStageProps) {
       if (live) fail();
     }, LOAD_LIMIT);
     const open = async () => {
-      const js = p.publishableKey ? await loadStripe(p.publishableKey) : null;
+      const js = p.publishableKey ? await openStripe(p.publishableKey) : null;
       if (!live || gaveUp) return;
       if (!js) return fail();
       const dark = document.getElementById("ks")?.dataset.mode === "dark";

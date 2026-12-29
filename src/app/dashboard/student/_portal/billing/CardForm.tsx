@@ -9,7 +9,7 @@
  */
 import type { Stripe, StripeElements } from "@stripe/stripe-js";
 import { useEffect, useRef, useState } from "react";
-import { LOAD_LIMIT, dropStripe, loadStripe } from "@/lib/checkout/stripe-script";
+import { LOAD_LIMIT, dropStripe, openStripe } from "@/lib/checkout/stripe-script";
 import { actionCardSaved, actionCardSetup } from "@/lib/portal/billing-actions";
 import type { CardSaved, Owed } from "@/lib/portal/billing-actions";
 import kit from "@/components/portal-kit/kit.module.css";
@@ -73,7 +73,7 @@ export function CardForm({
       const opened = await actionCardSetup(child ? { child } : {}).catch(() => null);
       if (!live) return;
       if (!opened?.ok) return fail(opened?.error ?? WORDS.cardNotOpened);
-      const stripe = await loadStripe(opened.publishableKey).catch(() => null);
+      const stripe = await openStripe(opened.publishableKey).catch(() => null);
       if (!live) return;
       if (!stripe || !slot.current) return fail(WORDS.cardNotOpened);
       const elements = stripe.elements({

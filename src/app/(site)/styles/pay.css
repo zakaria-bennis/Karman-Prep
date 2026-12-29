@@ -462,8 +462,10 @@
   opacity: 0.5;
   cursor: default;
 }
-.ks .co-again {
+.ks .co .co-again {
   justify-self: center;
+  /* the card's own ink, light at night */
+  color: inherit;
 }
 /* what paying agrees to, quiet, under the pay button: one sentence with its two links */
 .ks .co-legal {
