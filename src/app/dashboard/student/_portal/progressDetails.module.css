@@ -80,12 +80,11 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* ---- a whole cut into its parts: one band, darkest for the largest ---- */
+/* ---- a whole cut into its parts: one gold band, fullest for the largest ---- */
 .stack {
   display: flex;
   height: 14px;
   border-radius: 5px;
-  box-shadow: 0 0 0 1px var(--sq-edge);
   overflow: hidden;
 }
 
@@ -96,23 +95,23 @@
 }
 
 .stack i + i {
-  border-left: 1px solid var(--sq-edge);
+  border-left: 1px solid color-mix(in srgb, var(--ink) 30%, transparent);
 }
 
 .pane i[data-shade="0"] {
-  background: var(--p3);
+  background: var(--go);
 }
 
 .pane i[data-shade="1"] {
-  background: var(--p2);
+  background: color-mix(in srgb, var(--go) 70%, transparent);
 }
 
 .pane i[data-shade="2"] {
-  background: var(--p1);
+  background: color-mix(in srgb, var(--go) 45%, transparent);
 }
 
 .pane i[data-shade="3"] {
-  background: var(--p0);
+  background: color-mix(in srgb, var(--go) 20%, transparent);
 }
 
 /* the parts, each named beside the mark it has in the band, with its value at the right */
@@ -132,7 +131,7 @@
   width: 14px;
   height: 14px;
   border-radius: 4px;
-  box-shadow: 0 0 0 1px var(--sq-edge);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--go) 55%, transparent);
 }
 
 .keyed b {
@@ -231,14 +230,14 @@
   align-self: end;
   width: 100%;
   border-radius: 6px 6px 3px 3px;
-  background: var(--p1);
-  box-shadow: 0 0 0 1px var(--sq-edge);
+  background: linear-gradient(to top, color-mix(in srgb, var(--go) 40%, transparent), var(--go));
+  opacity: 0.5;
   transform-origin: 50% 100%;
   animation: rise 0.45s var(--out) both;
 }
 
 .bars li[data-top] i {
-  background: var(--p3);
+  opacity: 1;
 }
 
 .bars span {
