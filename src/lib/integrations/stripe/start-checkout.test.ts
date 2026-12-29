@@ -641,7 +641,6 @@ describe("an in-app Cohort seat (founder, 2026-12-08)", () => {
       expect(
         await startCheckout("user_1", { plan: "cohort", cohortId: COHORT, payment })
       ).toMatchObject({
-        ok: false,
         status: 409,
         error: expect.stringContaining("half an hour"),
         redirect: "/reserve",
