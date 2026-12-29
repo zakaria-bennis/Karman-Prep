@@ -23,6 +23,8 @@ export type Meeting = {
 const MINUTE = 60_000;
 /** A meeting left and started again goes on within this. */
 const GAP = 5 * MINUTE;
+/** A recording shorter than this may be a false start. */
+const SHORT = 3 * MINUTE;
 
 /** Whether a recording started inside a session's own time: from 15 minutes before it begins until 15
  *  minutes before it ends, which is when the next one's time opens. Back to back sessions on one personal
@@ -56,9 +58,10 @@ function endOf(m: Meeting): number {
   return ends.length ? Math.max(...ends) : startOf(m) + (m.duration ?? NaN) * MINUTE;
 }
 
-/** The recordings of a session, in order: the one nearest its start, in its own room when it has one, and each
- *  later one of the same room that goes on from it: begun minutes after the last ended, with no other session
- *  as near. Outside its time, only the single recording of a room that is this session's alone. */
+/** The recordings of a session, in order. In a room that is this session's alone, all inside its time, or the
+ *  only one there is outside it. In any other, the one nearest its start (a false start gives way to the
+ *  real one beside it), unless another session is as near, and each later one of the same room that goes on from
+ *  it: begun minutes after the last ended, with no other session as near. */
 export function recordingsFor(
   meetings: readonly Meeting[],
   session: { start: string; end: string; meetingId?: string | null },
@@ -72,9 +75,18 @@ export function recordingsFor(
     ? meetings.filter((m) => String(m.id) === session.meetingId)
     : meetings;
   const inside = room.filter((m) => m.start_time && inWindow(m.start_time, session));
-  const first = [...inside].sort((a, b) => far(a) - far(b))[0];
-  if (!first) return alone && room.length === 1 ? [room[0]] : [];
-  if (!alone && !nearest(first)) return [];
+  if (alone) {
+    if (!inside.length) return room.length === 1 ? [room[0]] : [];
+    return inside.sort((a, b) => startOf(a) - startOf(b));
+  }
+  const byNearness = inside.sort((a, b) => far(a) - far(b));
+  const closest = byNearness[0];
+  if (!closest || !nearest(closest)) return [];
+  const long = (m: Meeting) => endOf(m) - startOf(m);
+  const real =
+    long(closest) < SHORT &&
+    byNearness.find((m) => m.id && m.id === closest.id && long(m) >= SHORT && nearest(m));
+  const first = real || closest;
   const parts = [first];
   const later = inside
     .filter((m) => m.id && m.id === first.id && startOf(m) > startOf(first))
@@ -99,7 +111,7 @@ export async function besideSession(
 ): Promise<Beside | null> {
   const at = Date.parse(session.start);
   const [from, to] = [at - HALF_DAY, at + HALF_DAY].map((t) => new Date(t).toISOString());
-  const near = await Promise.all([
+  const [bookings, classes, own] = await Promise.all([
     d
       .from("bookings")
       .select("id, starts:scheduled_start")
@@ -119,18 +131,47 @@ export async function besideSession(
       .lte("scheduled_start", to),
     d
       .from("tutor_own_sessions")
-      .select("id, starts:starts_at")
+      .select("id, starts:starts_at, student:student_user_id")
       .eq("tutor_user_id", tutorUserId)
       .is("canceled_at", null)
       .gte("starts_at", from)
       .lte("starts_at", to),
   ]);
-  if (near.some((r) => r.error)) return null;
-  const others = near
-    .flatMap((r) => (r.data ?? []) as unknown as { id: string; starts: string }[])
-    .filter((r) => r.id !== session.id)
-    .map((r) => Date.parse(r.starts));
-  return { others, alone: await roomIsIts(d, tutorUserId, session) };
+  if (bookings.error || classes.error || own.error) return null;
+  const but = (rows: unknown) => ((rows ?? []) as Near[]).filter((r) => r.id !== session.id);
+  const theirs = await onTheCode(d, tutorUserId, but(own.data) as (Near & { student: string })[]);
+  if (!theirs) return null;
+  const others = [...but(bookings.data), ...but(classes.data), ...theirs];
+  return {
+    others: others.map((r) => Date.parse(r.starts)),
+    alone: await roomIsIts(d, tutorUserId, session),
+  };
+}
+
+type Near = { id: string; starts: string };
+
+/** Those whose student was still on the tutor's code when they began. One who left before is on no one's Schedule
+ *  (own_session_clash), and someone else may have the time now. Null when it could not be read. */
+async function onTheCode<T extends Near & { student: string }>(
+  d: SupabaseClient,
+  tutorUserId: string,
+  sessions: T[]
+): Promise<T[] | null> {
+  if (!sessions.length) return [];
+  const { data, error } = await d
+    .from("tutor_affiliate_redemptions")
+    .select("student_user_id, removed_at, tutor_affiliates!inner(tutor_user_id)")
+    .eq("tutor_affiliates.tutor_user_id", tutorUserId)
+    .in("student_user_id", [...new Set(sessions.map((s) => s.student))]);
+  if (error) return null;
+  const links = (data ?? []) as unknown as { student_user_id: string; removed_at: string | null }[];
+  return sessions.filter((s) =>
+    links.some(
+      (l) =>
+        l.student_user_id === s.student &&
+        (!l.removed_at || Date.parse(l.removed_at) > Date.parse(s.starts))
+    )
+  );
 }
 
 async function roomIsIts(

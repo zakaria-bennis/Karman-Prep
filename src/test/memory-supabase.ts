@@ -76,6 +76,12 @@ const EMBEDS: Record<string, Join> = {
     local: "class_id",
     remote: "id",
   },
+  "tutor_affiliate_redemptions.tutor_affiliates": {
+    table: "tutor_affiliates",
+    many: false,
+    local: "affiliate_id",
+    remote: "id",
+  },
   "pro_guarantees.pro_guarantee_claims": {
     table: "pro_guarantee_claims",
     many: true,

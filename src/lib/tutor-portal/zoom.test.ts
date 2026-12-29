@@ -54,6 +54,38 @@ describe("a recording's session", () => {
     expect(recordingsFor([lately, two], four)).toEqual([lately, two]);
   });
 
+  it("takes every part inside its time in a room of its own, whatever the gap or the next session", () => {
+    const room = { ...four, meetingId: "8" };
+    const part = (uuid: string, clock: string, duration: number) => ({
+      ...{ id: 8, uuid, duration },
+      start_time: `2026-11-28T${clock}:00Z`,
+    });
+    const parts = [part("a", "21:50", 5), part("b", "22:02", 1), part("c", "22:40", 18)];
+    const beside = { others: [Date.parse(five.start)] };
+    expect(recordingsFor(parts, room, { ...beside, alone: true })).toEqual(parts);
+    expect(recordingsFor(parts, room, beside)).not.toContain(parts[2]);
+  });
+
+  it("passes over a false start for the real one, in the same room and nobody else's", () => {
+    const part = (id: number, uuid: string, clock: string, duration?: number) => ({
+      ...{ id, uuid, duration },
+      start_time: `2026-11-28T${clock}:00Z`,
+    });
+    const start = part(7, "a", "22:00", 2);
+    const real = part(7, "b", "22:09", 48);
+    expect(recordingsFor([start, real], four)).toEqual([real]);
+    // three minutes is a session's own beginning, and what comes long after it is left out
+    const longer = part(7, "a", "22:00", 3);
+    expect(recordingsFor([longer, real], four)).toEqual([longer]);
+    // nearer to the next session, in another room, or of a length Zoom does not say
+    const next = { others: [Date.parse(five.start)] };
+    expect(recordingsFor([start, part(7, "c", "22:40", 20)], four, next)).toEqual([start]);
+    expect(recordingsFor([start, part(9, "d", "22:09", 48)], four)).toEqual([start]);
+    expect(recordingsFor([start, part(7, "e", "22:09")], four)).toEqual([start]);
+    // and none when the false start itself could be another's
+    expect(recordingsFor([start, real], four, { others: [Date.parse(four.start)] })).toEqual([]);
+  });
+
   it("outside its time, takes the only recording of a room of its own, and no other", () => {
     const room = { ...four, meetingId: "8" };
     const next = { id: 8, uuid: "n", start_time: "2026-11-29T22:00:00Z" };

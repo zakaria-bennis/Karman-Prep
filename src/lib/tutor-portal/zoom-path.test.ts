@@ -431,6 +431,37 @@ describe("an outside tutor's own session", () => {
     expect(mine().status_sent_at).toBeNull();
   });
 
+  describe("beside one of a student who left the code", () => {
+    const left = (when: string | null, starts = "16:00") => {
+      m.db.tables.tutor_own_sessions.push({
+        ...{ ...mine(), id: "o2", student_user_id: "ben", starts_at: at(starts) },
+        // written already, so only its place beside the other counts
+        ...{ status_sent_at: at("15:00"), status_text: "x" },
+      });
+      m.db.tables.tutor_affiliates = [{ id: "aff", tutor_user_id: T }];
+      m.db.tables.tutor_affiliate_redemptions = [
+        { affiliate_id: "aff", student_user_id: "ben", removed_at: when },
+      ];
+      now("18:00");
+      return hourly();
+    };
+
+    it("still has its transcript", async () => {
+      expect(await left("2026-12-10T12:00:00Z")).toMatchObject({ written: 1 });
+      expect(mine().transcript).toContain("Ana Ruiz");
+    });
+
+    it("has none while that student is on the code", async () => {
+      expect(await left(null)).toMatchObject({ written: 0 });
+    });
+
+    it("has none when they left only after their session was held", async () => {
+      zoom.recordings[0].start_time = "2026-12-15T16:40:00Z";
+      expect(await left(at("17:40"), "17:00")).toMatchObject({ written: 0 });
+      expect(mine().transcript).toBeNull();
+    });
+  });
+
   it("is found with no word from Zoom, and tried again after the AI failed", async () => {
     const good = m.ai.getMockImplementation()!;
     m.ai.mockRejectedValue(new Error("overloaded"));
