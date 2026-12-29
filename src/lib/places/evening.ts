@@ -28,8 +28,12 @@ export interface Evening {
   where?: "mask" | "level" | "sea";
   /** Its waves are filmed ones, or it is only wet sand: they stay as they are. */
   filmed?: boolean;
-  /** How far up and to the sides its waves throw the mirror: 1 rippled water, .2 a still lake in which the land lies dark. */
-  spread?: number;
+  /** A still lake whose mirror the picture already holds, ripples and all: the name of the place's own `float name(vec2 at)`,
+   *  which says how much of the water there shows the sky (1) and how much the land (0). */
+  mirror?: string;
+  /** The land's edge against the sky blends over a whole dot, and a lone dot in the open sky is let go: for a long, smooth
+   *  ridge, which would end in steps, and for boughs whose finest twigs the distances only half caught. */
+  soft?: boolean;
 }
 
 const f = (x: number) => x.toFixed(4);
@@ -62,6 +66,7 @@ vec3 evening(vec3 light, vec2 at, vec3 dir) {
   float thick = 0., cloud = smoothstep(.44, .78, noise(p) * .52 + noise(p * vec2(2.3, 2.9) + .37) * .30 + noise(p * vec2(6.1, 7.7) + .71) * .18) * .6;
 #endif
   // the moon's blue goes, the stars stay: but none shines through a cloud, nor low down in the afterglow
+${e.soft ? "  bare = mix(1., steady, smoothstep(.052, .072, up)); // on a flat, far ridge its own dark dots would count as the sky between the stars" : ""}
   float shows = .9 * smoothstep(.10, .44, up) * (1. - smoothstep(.05, .35, cloud));
   vec3 air = level * mix(bare, 1., shows) * vec3(.76, .82, 1.08) + dusky(up, side);
   vec3 lit = dusky(up * .5, side) * vec3(1.05, .95, .90);
@@ -73,28 +78,41 @@ vec3 evening(vec3 light, vec2 at, vec3 dir) {
   vec3 seen = vec3(0.);
   float open = 0.;
   float wet = EVENING_WATER;
-  vec2 grain = fract(sin(gl_FragCoord.xy * mat2(12.9898, 78.233, 39.346, 11.135)) * 43758.5453); // so its edge is soft
-${e.spread ? "  float rows = wet > 0. ? (noise(vec2(side * 31. + up * 610., up * 190. + uTime * .16)) * .55 + noise(vec2(side * 83. - up * 1370. + uTime * .05, up * 430. - uTime * .23)) * .45 - .5) * .62 * (.35 + 1.3 * noise(vec2(side * 3.1 + uTime * .01, up * 24.))) * (1. - .6 * smoothstep(.02, .15, up)) : 0.; // its edge breaks into level streaks" : ""}
+${
+  e.mirror
+    ? `  open = wet > 0. ? ${e.mirror}(at) : 0.;
+  seen = open * dusky(up, side);`
+    : `  vec2 grain = fract(sin(gl_FragCoord.xy * mat2(12.9898, 78.233, 39.346, 11.135)) * 43758.5453); // so its edge is soft
   if (wet > 0.) for (int i = 0; i < 5; i++) {
-    float over = ${e.spread ? `max(up + ((.020 * (float(i) + grain.x) - .05) + rows) * ${f(e.spread)}, .004)` : "up + .012 + .028 * (float(i) + grain.x)"};
-    float aside = (fract(grain.y + float(i) * .618) - .5) * ${f(0.11 * (e.spread ?? 1))}; // and to its sides, or a cliff would end it like a ruler
+    float over = up + .012 + .028 * (float(i) + grain.x);
+    float aside = (fract(grain.y + float(i) * .618) - .5) * .11; // and to its sides, or a cliff would end it like a ruler
     vec2 there = clamp(onPicture(vec3(dir.x + aside * dir.y, dir.y, over)), .001, .999);
-    float clear = ${e.spread ? "max(skyAt(there), step(min(far(there), far(there + (grain - .5) * .010)), 300.))" : "skyAt(there)"} * .2;${e.spread ? " // a bough right over us lies elsewhere in it" : ""}
+    float clear = skyAt(there) * .2;
     seen += clear * dusky(over, side);
     open += clear;
-  }
+  }`
+}
 ${
   e.filmed
     ? "  vec3 waves = level * vec3(.62, .60, .72);"
     : `  // the waves stand out more than under the moon, and no pale shore does
   float wave = min(level, .075) * (1. - .7 * smoothstep(.085, .14, level));
-  ${e.spread ? "" : "land *= 1. / (1. + 9. * level);"}
+  ${e.mirror ? "" : "land *= 1. / (1. + 9. * level);"}
   vec3 waves = wave * (.40 + 24. * wave) * vec3(.70, .72, .92);`
 }
-${e.spread ? "  waves = mix(land * .8, level * vec3(.80, .86, 1.12), open); // the picture's own mirror: the land's colours, the sky's" : ""}
+${e.mirror ? "  waves = mix(land * mix(vec3(1.15), vec3(1.42, 1.28, 1.30), smoothstep(.02, .07, level)), level * vec3(.80, .86, 1.12), open); // the picture's own mirror: the land's colours, the sky's" : ""}
   land = mix(land, waves + seen * .85, wet);
 #endif
-  return mix(land, air, skyAt(at));
+${
+  e.soft
+    ? `  vec2 one = 1. / vec2(textureSize(uDepth, 0));
+  float sky = 0., round = 0.;
+  for (int i = 0; i < 4; i++) sky += skyAt(at + one * .45 * vec2(i < 2 ? 1. : -1., i % 2 == 0 ? 1. : -1.)) * .25;
+  for (int i = 0; i < 8; i++) round += skyAt(at + one * 2.5 * vec2(cos(float(i) * .7854), sin(float(i) * .7854))) * .125;
+  sky = max(sky, step(.99, round));`
+    : "  float sky = skyAt(at);"
+}
+  return mix(land, air, sky);
 }
 `;
 
