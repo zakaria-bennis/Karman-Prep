@@ -48,7 +48,8 @@ import { speedCancel, speedEndAfterPaint, speedStart } from "@/lib/analytics/spe
 import { useSettingsEffects } from "./useSettingsEffects";
 import { StudentNav, navForm } from "./StudentNav";
 import type { StudentKey } from "./Progress";
-import { namesSkill, withLevel, type Found } from "./skillLink";
+import { withLevel, type Found } from "./skillLink";
+import { pageAsked } from "./pageAsked";
 import { settled } from "./folders/left-open";
 import { LIBRARY, PLACE_KEYS, addressOf, placeIn } from "./libraryPlace";
 import { STATS, type StatKey } from "./progressStats";
@@ -122,23 +123,17 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
      placed in a class has the class's menu */
   /* Pro and Free land on their study plan; ?today=1 shows it on the design page */
   const planned = real ? Boolean(real.homework?.plan) : q.get("today") === "1";
-  const planMenu = menuOf(plan, real?.givenWork, planned, real?.inClass);
+  const planMenu = menuOf(
+    plan,
+    real?.givenWork,
+    planned,
+    real?.inClass,
+    real?.refundedChat === "open"
+  );
   const away = tuckedIn(planMenu);
   /* ?page= opens a tab this plan has (the quiz screens send a student back with it) */
-  // only a tab this student has: anything else in the address opens their home tab
-  const pageFrom = (raw: string | null, skillId: string | null): Page => {
-    // a skill's own address: its page is in the Library, whatever else the address says
-    if (namesSkill(skillId)) return "library";
-    // Settings is the Account page (older links say ?page=settings)
-    const asked = (raw === "settings" ? "account" : raw) as Page | null;
-    // a Practice-menu student's tutor homework opens from its link (?page=homework)
-    const has: readonly Page[] = [
-      ...planMenu.rail,
-      "account",
-      ...(real?.homework ? (["homework"] as const) : []),
-    ];
-    return asked && has.includes(asked) ? asked : planMenu.home;
-  };
+  const pageFrom = (raw: string | null, skillId: string | null) =>
+    pageAsked(raw, skillId, planMenu, real);
   const skills = useSkills();
   const asked = q.get("page");
   const askedSkill = q.get("skill");
@@ -350,7 +345,9 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
     move(() => {
       setPlan(next);
       setTurned(false);
-      setPage(menuOf(next, real?.givenWork, planned, real?.inClass).home);
+      setPage(
+        menuOf(next, real?.givenWork, planned, real?.inClass, real?.refundedChat === "open").home
+      );
     });
   };
 

@@ -1,5 +1,8 @@
 import type { PlanId } from "@/lib/plans/catalog";
 
+/** What a student without a tutor yet reads, on Homework and in Chat. */
+export const MATCHING_WORDS = "Matching you with a tutor";
+
 /**
  * The portal's waiting state ("Matching you with a tutor" on Homework and Schedule): a Cohort student
  * the founder has not placed in a class yet (nothing places one by itself), or a student onboarding

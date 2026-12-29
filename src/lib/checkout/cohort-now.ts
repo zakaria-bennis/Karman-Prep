@@ -9,7 +9,7 @@ import "server-only";
  * - or paused for a failed installment: a purchased Cohort grant revoked by the pause
  *   (billing/stripe-events.ts setCohortPaused) and not refunded, while the purchase would still count
  *   (until the Cohort's own SAT, cohort-sat.ts, or the SAT date on the profile when that is not
- *   known). "Refunded" is read from that grant's own checkout: its seat reservation cancelled
+ *   known). "Refunded" is read from that grant's own checkout (billing/seat-refunded.ts): its seat reservation cancelled
  *   (stripe-events.ts removeCheckoutGrant), or money given back on its charge. Never from any refund of the student's (one Pro month is not the seat), and a
  *   comp an admin ended (source "admin") is not a pause;
  * - or a seat reserved and paid (paid, placed) for a cohort that has not ended, a cohort not yet
@@ -36,6 +36,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { stripe } from "@/lib/integrations/stripe/client";
 import { exactly } from "@/lib/db/exact-email";
 import { bankFailed, notAtStripe } from "@/lib/billing/rules";
+import { seatRefund } from "@/lib/billing/seat-refunded";
 import { alertUntilSent } from "@/lib/billing/alerts";
 import { cohortEnded, programEnded } from "./cohort-ended";
 import { centralDay } from "@/lib/dates/test-day";
@@ -59,36 +60,6 @@ const must = <T>(r: Read<T>, what: string): T | null => {
   if (r.error) throw new Error(`${what} could not be read: ${r.error.message}`);
   return r.data;
 };
-
-/** A Cohort purchase was refunded: its seat reservation was cancelled, or the charge of its checkout
- *  was given back in full (a partial refund keeps the seat: billing/rules.ts refundRule). A checkout Stripe does not know (a test row) counts as refunded. */
-async function refunded(sourceRef: string): Promise<boolean> {
-  const db = createAdminClient();
-  const reservation = sourceRef.startsWith("reservation:") ? sourceRef.slice(12) : null;
-  const seat = reservation
-    ? db.from("seat_reservations").select("status").eq("id", reservation)
-    : db.from("seat_reservations").select("status").eq("stripe_checkout_session_id", sourceRef);
-  const seats = (must((await seat) as Read<{ status: string }[]>, "the seat") ?? []) as {
-    status: string;
-  }[];
-  if (seats.some((s) => s.status === "cancelled")) return true;
-  if (!sourceRef.startsWith("cs_")) return false;
-  try {
-    const session = await stripe.checkout.sessions.retrieve(sourceRef, {
-      expand: ["payment_intent.latest_charge"],
-    });
-    const pi = session.payment_intent;
-    const charge = pi && typeof pi !== "string" ? pi.latest_charge : null;
-    return (
-      !!charge &&
-      typeof charge !== "string" &&
-      (charge.refunded || charge.amount_refunded >= charge.amount)
-    );
-  } catch (e) {
-    if (notAtStripe(e)) return true;
-    throw e;
-  }
-}
 
 /** True while the student is on the Cohort (see the top of this file). Throws when something cannot be
  *  read, so a package is never sold to a seat by mistake and the webhook retries. */
@@ -164,7 +135,7 @@ async function onCohort(studentClerkId: string, now: Date, paidFor: boolean): Pr
       const sat =
         cohortSatFor(sats, { startsAt: g.starts_at, sourceRef: g.source_ref }) ??
         accessDateOf({ saved, moves, since: g.starts_at }).day;
-      if (isPurchaseAccessOpen(sat, now) && g.source_ref && !(await refunded(g.source_ref)))
+      if (isPurchaseAccessOpen(sat, now) && g.source_ref && !(await seatRefund(g.source_ref)))
         return true; // paused, still on it
     }
   }

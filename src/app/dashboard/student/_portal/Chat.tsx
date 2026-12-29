@@ -7,7 +7,7 @@
 // has the page, and a chat opened from it takes the page, with the way back in the title row.
 import gsap from "gsap";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import ChatThread, { Face, Here, TutorTag, gist } from "./ChatThread";
+import ChatThread, { ClosedLine, Face, Here, TutorTag, gist } from "./ChatThread";
 import { classFaces, chat, meet, personOf, useChat, type Presence, type Thread } from "./chatStore";
 import { connectLive } from "./chatLive";
 import DidntLoad from "./DidntLoad";
@@ -102,7 +102,7 @@ function Row({
             {thread.kind === "tutor" && (
               <>
                 <TutorTag />
-                <Here presence={presence} dot />
+                {!thread.closed && <Here presence={presence} dot />}
               </>
             )}
           </b>
@@ -111,7 +111,11 @@ function Row({
               ? "Writing"
               : last
                 ? `${last.from === "me" ? "You: " : ""}${gist(last)}`
-                : "Say hello"}
+                : thread.closed
+                  ? "Closed"
+                  : thread.notLoaded
+                    ? "Didn't load"
+                    : "Say hello"}
           </span>
         </span>
         <span className={styles.end}>
@@ -247,6 +251,16 @@ export default function Chat({
       </div>
     );
 
+  // the only chat they had is one a refund has closed
+  if (strangers.length === 0 && threads.length > 0 && threads.every((t) => t.closed && !t.msgs[0]))
+    return (
+      <div className={`${lib.library} ${styles.chat}`}>
+        <p className={`${lib.glass} ${styles.shut}`}>
+          <ClosedLine matching={alone} />
+        </p>
+      </div>
+    );
+
   // in a skill set, a quiz or an exam there is no chat, and nothing of it to see
   if (inQuiz)
     return (
@@ -342,6 +356,7 @@ export default function Chat({
             live={live}
             ready={!live || tried}
             peer={peer}
+            matching={alone}
             note={shown.kind === "dm" && shown.peerId ? noteOn?.(shown.peerId) : null}
           />
         </div>

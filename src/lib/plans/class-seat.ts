@@ -50,30 +50,90 @@ export async function placedByHand(
   return neverBought(await twice(() => (source.everyGrant ?? source.grants)(clerkId)));
 }
 
+type BoughtGrant = SeatGrant & Pick<PlanGrant, "sourceRef">;
+
+/** When the money for the Cohort went back, for a student whose class is closed because every Cohort they
+ *  bought was refunded; null otherwise. A purchase paused for a failed installment, or held by an open
+ *  dispute, is revoked too and is not a refund, and its grant keeps that earlier date when a refund follows.
+ *  Throws when a purchase that decides it cannot be read. */
+async function refundedAt(grants: readonly BoughtGrant[]): Promise<number | null> {
+  if (classSeatOpen(grants)) return null;
+  const bought = grants.filter((g) => g.planId === "cohort" && g.source === "purchase");
+  // loaded only for a purchase that is off: it brings Stripe with it
+  const { seatRefundCached } = await import("@/lib/billing/seat-refunded");
+  const back = await Promise.allSettled(
+    bought.map(async (g) => {
+      const refund = g.sourceRef ? await seatRefundCached(g.sourceRef) : null;
+      return refund && (refund.at ?? Date.parse(g.revokedAt ?? ""));
+    })
+  );
+  // one that was not refunded settles it, whatever the others are
+  if (back.some((r) => r.status === "fulfilled" && r.value === null)) return null;
+  return Math.max(
+    ...back.map((r) => {
+      if (r.status === "rejected") throw r.reason;
+      return r.value!;
+    })
+  );
+}
+
+/** The same for one student, by Clerk id: in a page it shares the plan's own read. */
+export async function cohortRefunded(
+  clerkId: string,
+  source: PlanDataSource = requestPlanSource()
+): Promise<boolean> {
+  const grants = await twice(() => (source.everyGrant ?? source.grants)(clerkId));
+  return (await refundedAt(grants)) !== null;
+}
+
+/** Of these students, by Clerk id, the ones whose Cohort was refunded, and when the money went back: "unread"
+ *  for one whose own purchase cannot be read. Throws when none of them can be. */
+export async function refundedSeats(
+  clerkIds: readonly string[]
+): Promise<Map<string, number | "unread">> {
+  const out = new Map<string, number | "unread">();
+  const held = [...(await cohortGrants(clerkIds))];
+  await Promise.all(
+    held.map(async ([id, grants]) => {
+      const at = await refundedAt(grants).catch((e: unknown) => {
+        console.error("[class seat] a refund could not be read:", e);
+        return "unread" as const;
+      });
+      if (at !== null) out.set(id, at);
+    })
+  );
+  return out;
+}
+
 /** Of these students, by Clerk id, the ones whose class is not open now. Throws when that cannot be read. */
 export async function closedClassSeats(clerkIds: readonly string[]): Promise<Set<string>> {
-  const closed = new Set<string>();
+  const held = await cohortGrants(clerkIds);
+  return new Set([...held].flatMap(([id, grants]) => (classSeatOpen(grants) ? [] : [id])));
+}
+
+/** Every Cohort grant these students were ever given, by Clerk id. */
+async function cohortGrants(clerkIds: readonly string[]): Promise<Map<string, BoughtGrant[]>> {
+  const held = new Map<string, BoughtGrant[]>();
   const ids = [...new Set(clerkIds)];
   for (let i = 0; i < ids.length; i += 100) {
     const { data, error } = await createAdminClient()
       .from("plan_grants")
-      .select("user_id, source, expires_at, revoked_at")
+      .select("user_id, source, source_ref, expires_at, revoked_at")
       .in("user_id", ids.slice(i, i + 100))
       .eq("plan_id", "cohort")
       .limit(1000);
     if (error) throw new Error(`Class seats could not be loaded: ${error.message}`);
-    const held = new Map<string, SeatGrant[]>();
     for (const g of data ?? [])
       held.set(g.user_id, [
         ...(held.get(g.user_id) ?? []),
         {
           planId: "cohort",
           source: g.source as PlanGrant["source"],
+          sourceRef: g.source_ref,
           expiresAt: g.expires_at,
           revokedAt: g.revoked_at,
         },
       ]);
-    for (const [id, grants] of held) if (!classSeatOpen(grants)) closed.add(id);
   }
-  return closed;
+  return held;
 }

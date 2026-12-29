@@ -7,9 +7,10 @@
 //   unread marks, Delivered and Read, and the check's own words when a message is stopped (with the
 //   warning and the pause).
 // The page asks for news every few seconds while it is open and in view.
+import { DANGER_STOPPED } from "@/lib/moderation/danger";
 import { steadyLinks } from "@/lib/chat/media";
 import { preparePhoto } from "@/lib/chat/photo";
-import type { SharedQuestion } from "@/lib/chat/shared";
+import { CHAT_CLOSED, type SharedQuestion } from "@/lib/chat/shared";
 import { meet, newId, store, type Msg, type Reaction, type Remote, type Thread } from "./chatStore";
 
 type Reactions = { mine: string | null; counts: Record<string, number> };
@@ -44,6 +45,7 @@ type ThreadEntry = {
   lastFromMe?: boolean;
   lastMessageAt: string;
   unreadCount: number;
+  notLoaded?: boolean;
 };
 type Peer = { clerkId: string; displayName: string };
 type Me = {
@@ -51,6 +53,8 @@ type Me = {
   classes?: { id: string; name: string }[];
   staff?: boolean;
   tutor?: { clerkId: string; name: string; here: boolean } | null;
+  /** A refund has closed the chat with the class's tutor. */
+  tutorClosed?: boolean;
   unread?: { chat: number; announcements: number };
   afterHours?: boolean;
   paused?: boolean;
@@ -61,6 +65,7 @@ type SendAnswer = {
   message?: unknown;
   warning?: string;
   paused?: boolean;
+  closed?: boolean;
   tutorReviews?: boolean;
   error?: string;
 };
@@ -145,7 +150,7 @@ export async function connectLive(
   if (!first || (!first.ok && first.status >= 500)) return "failed";
   if (gone() || !first.ok || !first.body.selfUuid) return null;
   let me = first.body;
-  if (!me.classes?.length && !me.tutor && !me.staff) return null;
+  if (!me.classes?.length && !me.tutor && !me.staff && !me.tutorClosed) return null;
   const selfUuid = first.body.selfUuid;
   const classes = me.classes ?? [];
   const staff = !!me.staff;
@@ -192,11 +197,11 @@ export async function connectLive(
   const tutorId = () => me.tutor?.clerkId ?? null;
   const presence = () => (me.afterHours ? "after" : me.tutor?.here ? "online" : "offline");
 
-  const directMessages = async (peerId: string): Promise<Msg[] | null> => {
-    const { ok, body } = await json<{ messages?: DirectMessage[] }>(
+  const directMessages = async (peerId: string): Promise<Msg[] | "closed" | null> => {
+    const { ok, body } = await json<{ messages?: DirectMessage[]; closed?: boolean }>(
       `/api/chat/dm?withUserId=${encodeURIComponent(peerId)}&limit=60`
     );
-    if (!ok) return null;
+    if (!ok) return body.closed ? "closed" : null;
     return oldestFirst(body.messages ?? [])
       .filter((m) => m.sender_id === selfUuid || m.moderation_status !== "rejected")
       .map((m) =>
@@ -208,13 +213,24 @@ export async function connectLive(
       );
   };
 
+  /** A refund closed this chat: its messages leave the page, but not the words that say where to get help. */
+  const helping = (t?: Thread) => (t?.msgs ?? []).filter((m) => m.note === DANGER_STOPPED);
+  const shut = (id: string) =>
+    own.change(id, (t) => ({ ...t, closed: true, loaded: true, unread: 0, msgs: helping(t) }));
+
   const refresh = async (thread: Thread) => {
     if (!thread.peerId) return;
     // a failed read leaves it not loaded: the next poll tries again (below)
     const msgs = await directMessages(thread.peerId).catch(() => null);
     if (!msgs) return;
+    if (msgs === "closed") return shut(thread.id);
     if (msgs.some((m) => m.from === "assistant" && m.at >= assistantSince)) assistantSince = 0;
-    own.change(thread.id, (t) => ({ ...t, msgs: withLocal(msgs, t.msgs), loaded: true }));
+    own.change(thread.id, (t) => ({
+      ...t,
+      msgs: withLocal(msgs, t.msgs),
+      loaded: true,
+      closed: false,
+    }));
   };
 
   const load = async () => {
@@ -317,7 +333,9 @@ export async function connectLive(
     const entries = threadsRes.ok ? (threadsRes.body.threads ?? []) : [];
     const fromEntry = (id: string, kind: Thread["kind"], name: string, peerId: string): Thread => {
       const entry = entries.find((t) => t.otherClerkId === peerId);
-      const old = kept(id);
+      // a new tutor's chat takes nothing from the one it replaces
+      const was = kept(id);
+      const old = was?.peerId === peerId ? was : undefined;
       return {
         id,
         kind,
@@ -327,6 +345,8 @@ export async function connectLive(
         loaded: old?.loaded ?? !entry,
         unread: openId === id ? 0 : (entry?.unreadCount ?? 0),
         typing: old?.typing,
+        closed: old?.closed,
+        notLoaded: entry?.notLoaded,
         // until it is opened, its last message stands for it in the list
         msgs: old?.loaded
           ? old.msgs
@@ -344,6 +364,17 @@ export async function connectLive(
       };
     };
     if (me.tutor) threads.push(fromEntry("tutor", "tutor", me.tutor.name, me.tutor.clerkId));
+    else if (me.tutorClosed)
+      threads.push({
+        id: "tutor",
+        kind: "tutor",
+        name: kept("tutor")?.name ?? "Your tutor",
+        with: kept("tutor")?.with,
+        closed: true,
+        loaded: true,
+        unread: 0,
+        msgs: helping(kept("tutor")),
+      });
     for (const entry of entries) {
       if (entry.otherClerkId === tutorId()) continue;
       know(entry.otherClerkId, entry.displayName);
@@ -513,6 +544,7 @@ export async function connectLive(
             stamps.delete(thread.id);
             return void load();
           }
+          if (sent.body.closed && sent.body.error === CHAT_CLOSED) return shut(thread.id);
           const said =
             typeof sent.body.message === "string"
               ? sent.body.message

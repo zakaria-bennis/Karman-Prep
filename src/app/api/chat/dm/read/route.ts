@@ -13,6 +13,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { safeAuth as auth } from "@/lib/auth/dev-auth";
 import { reviewedBy } from "@/lib/chat/extras";
+import { closedChats } from "@/lib/chat/refunded";
+import { CHAT_CLOSED } from "@/lib/chat/shared";
 import { createAdminClient } from "@/lib/supabase/server";
 import { fetchUserIdAndRole } from "@/lib/supabase/queries/admin";
 import { getUserUuidByClerkId } from "@/lib/supabase/queries/bookings";
@@ -39,6 +41,11 @@ export async function POST(req: NextRequest) {
   if (!caller || !otherUuid) {
     return NextResponse.json({ error: "User profile not found" }, { status: 404 });
   }
+
+  const closed = await closedChats(caller.id, [otherUuid]).catch(() => null);
+  if (!closed) return NextResponse.json({ error: "Mark-read failed" }, { status: 503 });
+  if (closed.size > 0)
+    return NextResponse.json({ closed: true, error: CHAT_CLOSED }, { status: 403 });
 
   // one held for review has not been shown to them: it stays unread, and arrives as new once let through
   const shown: ModerationStatus[] = (await reviewedBy(caller, [otherUuid])).has(otherUuid)

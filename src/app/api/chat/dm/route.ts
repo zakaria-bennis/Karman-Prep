@@ -41,7 +41,14 @@ import {
 } from "@/lib/chat/extras";
 import { isOwnPicture } from "@/lib/chat/media";
 import { mustOpen, openPictures } from "@/lib/chat/pictures";
-import { mayKnowOf, questionText, type SharedQuestion, sentRow } from "@/lib/chat/shared";
+import { closedChats } from "@/lib/chat/refunded";
+import {
+  CHAT_CLOSED,
+  mayKnowOf,
+  questionText,
+  type SharedQuestion,
+  sentRow,
+} from "@/lib/chat/shared";
 import { alertChatDanger } from "@/lib/chat-assistant/alert";
 import { answerInTutorChat, assistantAnswersNow } from "@/lib/chat-assistant/answer";
 import { withinLimit } from "@/lib/security/rate-limit";
@@ -72,6 +79,8 @@ async function insertOrFindExistingDm(
     throw err;
   }
 }
+
+const NOT_SENT = "That didn't send. Try again in a minute.";
 
 interface PublicDirectMessage {
   id: string;
@@ -153,7 +162,7 @@ export async function POST(req: NextRequest) {
   const pairLookup = findSharedCohort(senderUuid, recipientUuid).then((cohortId) =>
     pairOf(senderUuid, recipientUuid, cohortId)
   );
-  const [pair, standing, outcome] = await Promise.all([
+  const read = await Promise.all([
     pairLookup,
     getStanding(senderUuid),
     moderateMessage({
@@ -164,10 +173,26 @@ export async function POST(req: NextRequest) {
       senderUuid,
       channelId: null,
       messageType: "direct_message",
-      staff: pairLookup.then((p) => p.tutorUuid === senderUuid),
+      staff: pairLookup.then(
+        (p) => p.tutorUuid === senderUuid,
+        () => false
+      ),
     }),
-  ]);
+  ]).catch((e: unknown) => (console.error("[api/chat/dm] not checked:", e), null));
+  if (!read) return NextResponse.json({ error: NOT_SENT }, { status: 503 });
+  const [pair, standing, outcome] = read;
   if (!pair.ok) {
+    const closed = await closedChats(senderUuid, [recipientUuid]).catch(() => null);
+    if (!closed) return NextResponse.json({ error: NOT_SENT }, { status: 503 });
+    if (closed.size > 0) {
+      // the message is not kept, but a student who may be in danger is still told of
+      const danger = outcome.danger === true && closed.get(recipientUuid) === senderUuid;
+      if (danger) after(() => alertChatDanger(userId, "not kept"));
+      return NextResponse.json(
+        { closed: true, error: danger ? DANGER_STOPPED : CHAT_CLOSED },
+        { status: 403 }
+      );
+    }
     return NextResponse.json({ error: "You can only DM students in your cohort" }, { status: 403 });
   }
   const sharedCohortId = pair.cohortId;
@@ -325,6 +350,13 @@ export async function GET(req: NextRequest) {
   if (!caller || !otherUuid)
     return NextResponse.json({ error: "User profile not found" }, { status: 404 });
   const callerUuid = caller.id;
+
+  const closed = await closedChats(caller.id, [otherUuid]).catch(
+    (e: unknown) => (console.error("[api/chat/dm] the chat could not be opened:", e), null)
+  );
+  if (!closed) return NextResponse.json({ error: "This chat could not be read." }, { status: 503 });
+  if (closed.size > 0)
+    return NextResponse.json({ closed: true, error: CHAT_CLOSED }, { status: 403 });
 
   // only ever the caller's own chat with this person
   const [rows, reviewed, isKept] = await Promise.all([
