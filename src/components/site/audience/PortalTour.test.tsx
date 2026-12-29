@@ -17,8 +17,8 @@ beforeAll(() => {
 
 const rows = pairs(section(113).rows);
 const alts = list(section(142).screens);
-const { written, homework, send, tools } = section(142);
-const notes = { written, homework, send, tools };
+const { homework, both } = section(142);
+const notes = { homework, both };
 const draw = () =>
   render(<PortalTour rows={rows} alts={alts} notes={notes} label="Points" />).container;
 const chosen = () => screen.getByRole("tab", { selected: true }).querySelector("b")?.textContent;
@@ -59,17 +59,14 @@ describe("PortalTour", () => {
     ).toEqual(alts.map((a, i) => (i === 2 ? a : "")));
   });
 
-  it("says on the update that it is written and the homework picked, and names the tools on the phone", () => {
+  it("lays its words on the MacBook's parents' screen only, and never the opening's again", () => {
     const c = draw();
     const laid = (part: string) =>
       [...c.querySelectorAll(`${part} .au-note`)].map((n) => n.textContent);
     expect(laid(".pt-desk")).toEqual([]);
-    fireEvent.click(screen.getByRole("tab", { name: new RegExp(rows[1][0]) }));
-    expect(laid(".pt-desk")).toEqual([]);
-    expect(laid(".pt-phone")).toEqual([tools]);
     fireEvent.click(screen.getByRole("tab", { name: new RegExp(rows[2][0]) }));
-    expect(laid(".pt-desk")).toEqual([written, homework, send]);
-    expect(laid(".pt-phone")).toEqual([written, send]);
+    expect(laid(".pt-desk")).toEqual([homework, both]);
+    expect(laid(".pt-phone")).toEqual([]);
   });
 
   it("moves with the arrow keys, round the ends", () => {

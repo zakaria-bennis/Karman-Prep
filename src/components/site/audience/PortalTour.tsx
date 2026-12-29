@@ -14,12 +14,14 @@ import { Mark } from "@/app/tutor/_portal/marks";
 import MacFrame from "@/components/site/MacFrame";
 import PhoneFrame, { PhoneStatus } from "@/components/site/PhoneFrame";
 import { Note } from "./Note";
+import { PointMark } from "./PointMark";
 
 /** The points in their order, each with its screen's file name, its symbol and that symbol's own color.
- *  The symbols are the portals' own menu icons (stickers.tsx, marks.tsx). */
+ *  The first two are drawn for this page (PointMark.tsx); the others are the portals' own menu icons
+ *  (stickers.tsx, marks.tsx). */
 export const POINTS = [
-  { shot: "prepare", color: "#4f7fc4", icon: <Sticker name="library" size={44} /> },
-  { shot: "session", color: "#e2772e", icon: <Sticker name="mistakes" size={44} /> },
+  { shot: "plan", color: "#4f7fc4", icon: <PointMark name="next" size={44} /> },
+  { shot: "session", color: "#e2772e", icon: <PointMark name="mistakes" size={44} /> },
   { shot: "parents", color: "#e8588a", icon: <Mark name="statuses" size={44} /> },
   { shot: "students", color: "#8d7bea", icon: <Mark name="students" size={44} /> },
   { shot: "progress", color: "#2f9e6f", icon: <Sticker name="progress" size={44} /> },
@@ -35,8 +37,8 @@ export default function PortalTour({
   rows: readonly (readonly [string, string])[];
   /** What each screen shows, for a screen reader. */
   alts: readonly string[];
-  /** The words laid on two of the screens: what is already done, and the tools. */
-  notes: Readonly<Record<"written" | "homework" | "send" | "tools", string>>;
+  /** The words laid on the parents' screen. A phone's has no room beside its buttons, which say the same. */
+  notes: Readonly<Record<"homework" | "both", string>>;
   label: string;
 }) {
   const [at, setAt] = useState(0);
@@ -70,20 +72,6 @@ export default function PortalTour({
     show(to);
     tabs.current[(to + rows.length) % rows.length]?.focus();
   };
-
-  const shot = POINTS[at]?.shot;
-  /** What is laid on the screen that shows. The phone's picture ends above the homework, which its button names;
-   *  its tools stand without their words, which the MacBook's picture has. */
-  const laid = (phone: boolean) =>
-    shot === "session" ? (
-      phone && <Note at="tools">{notes.tools}</Note>
-    ) : shot === "parents" ? (
-      <>
-        <Note at="letter">{notes.written}</Note>
-        {!phone && <Note at="homework">{notes.homework}</Note>}
-        <Note at="send">{notes.send}</Note>
-      </>
-    ) : null;
 
   return (
     <div
@@ -147,30 +135,32 @@ export default function PortalTour({
               />
             ))}
           </MacFrame>
-          {laid(false)}
+          {POINTS[at]?.shot === "parents" && (
+            <>
+              <Note at="homework">{notes.homework}</Note>
+              <Note at="send">{notes.both}</Note>
+            </>
+          )}
         </div>
         <div className="pt-phone">
-          <div className="au-noted">
-            <PhoneFrame>
-              <div className="scr-host">
-                <PhoneStatus />
-                {POINTS.map((p, i) => (
-                  <img
-                    key={p.shot}
-                    src={`/site/tutors/${p.shot}-phone.webp`}
-                    alt={i === at ? alts[i] : ""}
-                    aria-hidden={i !== at || undefined}
-                    data-on={i === at || undefined}
-                    width={320}
-                    height={701}
-                    loading="lazy"
-                    decoding="async"
-                  />
-                ))}
-              </div>
-            </PhoneFrame>
-            {laid(true)}
-          </div>
+          <PhoneFrame>
+            <div className="scr-host">
+              <PhoneStatus />
+              {POINTS.map((p, i) => (
+                <img
+                  key={p.shot}
+                  src={`/site/tutors/${p.shot}-phone.webp`}
+                  alt={i === at ? alts[i] : ""}
+                  aria-hidden={i !== at || undefined}
+                  data-on={i === at || undefined}
+                  width={320}
+                  height={701}
+                  loading="lazy"
+                  decoding="async"
+                />
+              ))}
+            </div>
+          </PhoneFrame>
         </div>
       </div>
     </div>

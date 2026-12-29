@@ -94,23 +94,32 @@
   display: flex;
   align-items: center;
   gap: 7px;
-  padding: 8px 14px 8px 12px;
-  border-radius: 14px;
-  background: #fff6e6;
-  color: #1d1a22;
-  box-shadow: 0 12px 24px -10px rgba(8, 6, 18, 0.75);
-  font-size: clamp(13px, 1.1vw, 16.5px);
+  padding: 7px 13px 7px 11px;
+  border-radius: 13px;
+  --glass: rgba(34, 54, 92, 0.74);
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(10px) saturate(1.2);
+  backdrop-filter: blur(10px) saturate(1.2);
+  color: #fdf3df;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 246, 230, 0.16),
+    0 10px 22px -14px rgba(8, 6, 18, 0.7);
+  font-size: clamp(13px, 1vw, 15.5px);
   font-weight: 600;
   line-height: 1.2;
   white-space: nowrap;
   pointer-events: none;
   animation: au-pop 0.45s var(--spring) 0.5s both;
 }
-.ks .au-note[data-at="homework"] {
-  animation-delay: 0.95s;
+/* by night the glass takes the dusk of the page behind it */
+.ks.lit[data-mode="dark"] .au-note {
+  --glass: rgba(48, 42, 80, 0.74);
+}
+.ks .au-note .au-check {
+  stroke: #a9e3c1;
 }
 .ks .au-note[data-at="send"] {
-  animation-delay: 1.4s;
+  animation-delay: 0.95s;
 }
 .ks :is(.pt-desk, .au-noted) {
   position: relative;
@@ -120,19 +129,14 @@
 .ks .au-set .au-note::after {
   content: "";
   position: absolute;
-  width: 12px;
-  height: 12px;
-  border-radius: 3px;
-  background: inherit;
-  rotate: 45deg;
+  width: 14px;
+  height: 6px;
+  background: var(--glass);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
 }
 .ks .au-note[data-at="send"]::after {
-  top: -5px;
+  top: -6px;
   left: 28px;
-}
-.ks .pt-desk .au-note[data-at="letter"] {
-  top: 14.5%;
-  right: 40.5%;
 }
 .ks .pt-desk .au-note[data-at="homework"] {
   top: 64.5%;
@@ -154,22 +158,12 @@
   top: 72%;
 }
 .ks .au-set .au-note::after {
-  top: calc(50% - 6px);
-  right: -5px;
+  top: calc(50% - 7px);
+  right: -6px;
   left: auto;
-}
-/* the tour's phone: on the screen itself, so nothing hangs over the edge of a real one */
-.ks .pt-phone .au-note[data-at="letter"] {
-  top: 20%;
-  right: 3%;
-}
-.ks .pt-phone .au-note[data-at="send"] {
-  top: 76%;
-  left: 14%;
-}
-.ks .pt-phone .au-note[data-at="tools"] {
-  top: 15.4%;
-  right: 7%;
+  width: 6px;
+  height: 14px;
+  clip-path: polygon(100% 50%, 0 0, 0 100%);
 }
 @media (prefers-reduced-motion: reduce) {
   .ks .au-note {

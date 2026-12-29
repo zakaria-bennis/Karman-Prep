@@ -24,14 +24,22 @@ const SHOTS = {
     place: "fjord",
     below: "section:has(#mine)",
     counts: "1430",
+    only: "desk",
   },
-  // one mistake being worked through: two words highlighted, and the shift drawn on the graph. A phone's
-  // picture starts at the tools
+  // the same page from its lesson down: what to teach next, beside the exam and the homework
+  plan: {
+    path: `${TUTOR}&student=sample-0`,
+    place: "fjord",
+    below: "section:has(#mine)",
+    desk: { width: 1100, height: 711 },
+    top: "[aria-label=Show]",
+  },
+  // the mistakes by skill, each with where it was made, and the first one open. The tools over the
+  // question are not what the picture is about
   session: {
     path: `${TUTOR}&student=sample-0&session=review`,
     place: "island-lake",
-    top: "[role=toolbar][aria-label=Tools]",
-    work: true,
+    hide: "[role=toolbar][aria-label=Tools]",
   },
   parents: {
     path: `${TUTOR}&after=1&student=sample-0&view=statuses`,
@@ -41,7 +49,13 @@ const SHOTS = {
     phone: { width: 320, height: 701 },
     top: "section:has(> header > #write) label:has(input[type=email])",
   },
-  progress: { path: "/dev/shell?real=0&page=progress", place: "blue-ridges", press: ["2 months"] },
+  progress: {
+    path: "/dev/shell?real=0&page=progress",
+    place: "blue-ridges",
+    press: ["2 months"],
+    // on a phone, the days practiced
+    phoneTab: "Calendar",
+  },
 };
 const SIZES = {
   // the MacBook's own screen shape (MacFrame.tsx)
@@ -57,91 +71,6 @@ const SIZES = {
 const HIDE = `nextjs-portal, [aria-label="Demo switches"] { display: none !important }
   *, *::before, *::after { caret-color: transparent !important }`;
 
-/** Works the question as two people would: the highlighter over "minimum value", then the pencil on the graph,
- *  an arrow up from the lowest point (2, -3) to (2, 2) and "+5" beside it. */
-async function work(page) {
-  await page.getByRole("button", { name: "Highlight" }).click();
-  await page.evaluate(() => {
-    const walk = document.createTreeWalker(
-      document.querySelector("[data-quiz-shell]"),
-      NodeFilter.SHOW_TEXT
-    );
-    const words = "minimum value";
-    while (walk.nextNode()) {
-      const from = walk.currentNode.data.indexOf(words);
-      if (from < 0) continue;
-      const range = document.createRange();
-      range.setStart(walk.currentNode, from);
-      range.setEnd(walk.currentNode, from + words.length);
-      getSelection().removeAllRanges();
-      getSelection().addRange(range);
-      walk.currentNode.parentElement.dispatchEvent(
-        new PointerEvent("pointerup", { bubbles: true })
-      );
-      return;
-    }
-  });
-  await page.waitForTimeout(1200);
-  await page.getByRole("button", { name: "Pencil", exact: true }).click();
-  await page.waitForTimeout(900);
-  await page.getByRole("radio", { name: "Red" }).click();
-  // the graph's own corners: x and y both run from -4 to 8
-  const box = await page.evaluate(() => {
-    const curve = [...document.querySelectorAll("[data-quiz-shell] svg")].sort(
-      (a, b) => b.getBoundingClientRect().width - a.getBoundingClientRect().width
-    )[0];
-    const lines = [...curve.querySelectorAll("line, path")]
-      .map((el) => el.getBoundingClientRect())
-      .filter((r) => r.width > 200 || r.height > 200);
-    return {
-      left: Math.min(...lines.map((r) => r.left)),
-      right: Math.max(...lines.map((r) => r.right)),
-      top: Math.min(...lines.map((r) => r.top)),
-      bottom: Math.max(...lines.map((r) => r.bottom)),
-    };
-  });
-  const at = ([x, y]) => [
-    box.left + ((x + 4) / 12) * (box.right - box.left),
-    box.bottom - ((y + 4) / 12) * (box.bottom - box.top),
-  ];
-  for (const stroke of [
-    [
-      [2, -2.8],
-      [2.02, -1],
-      [1.98, 0.6],
-      [2, 1.9],
-    ],
-    [
-      [1.6, 1.3],
-      [2, 2],
-      [2.4, 1.3],
-    ],
-    [
-      [2.55, 0.9],
-      [3.05, 0.9],
-    ],
-    [
-      [2.8, 1.25],
-      [2.8, 0.55],
-    ],
-    [
-      [3.75, 1.4],
-      [3.32, 1.4],
-      [3.28, 0.98],
-      [3.6, 1],
-      [3.75, 0.72],
-      [3.6, 0.45],
-      [3.25, 0.5],
-    ],
-  ]) {
-    await page.mouse.move(...at(stroke[0]));
-    await page.mouse.down();
-    for (const p of stroke.slice(1)) await page.mouse.move(...at(p), { steps: 6 });
-    await page.mouse.up();
-    await page.waitForTimeout(700);
-  }
-}
-
 /** The height of the iPhone frame's Dynamic Island and the air round it, in the page's own pixels. */
 const INSET = 46;
 
@@ -153,9 +82,10 @@ for (const [size, view] of Object.entries(SIZES)) {
   if (device && device !== size) continue;
   for (const [name, shot] of Object.entries(SHOTS)) {
     if (only && !only.split(",").includes(name)) continue;
+    if (shot.only && shot.only !== size) continue;
     const ctx = await browser.newContext({
       ...view,
-      ...(size === "phone" && shot.phone ? { viewport: shot.phone } : {}),
+      ...(shot[size] ? { viewport: shot[size] } : {}),
       colorScheme: "dark",
       timezoneId: "America/Los_Angeles",
     });
@@ -168,11 +98,11 @@ for (const [size, view] of Object.entries(SIZES)) {
       await (
         await ctx.newCDPSession(page)
       ).send("Emulation.setSafeAreaInsetsOverride", {
-        // the tools stay under the Dynamic Island as the page scrolls
-        insets: { bottom: 16, bottomMax: 16, ...(shot.work && { top: INSET, topMax: INSET }) },
+        insets: { bottom: 16, bottomMax: 16 },
       });
     await page.goto(base + shot.path, { waitUntil: "domcontentloaded" });
     await page.addStyleTag({ content: HIDE });
+    if (shot.hide) await page.addStyleTag({ content: `${shot.hide} { display: none !important }` });
     // the portal picks its landscape by the day (src/lib/places/today.ts); here each picture has its own
     await page.evaluate((name) => {
       for (const still of ["day", "night", "day-phone", "night-phone"])
@@ -200,15 +130,16 @@ for (const [size, view] of Object.entries(SIZES)) {
         .getByRole("button", { name: press, includeHidden: true })
         .first()
         .dispatchEvent("click");
+    if (size === "phone" && shot.phoneTab)
+      await page.getByText(shot.phoneTab, { exact: true }).first().click();
     // a phone's captures stand in the iPhone frame, so the page starts under its Dynamic Island
     const inset = size === "phone" ? INSET : 0;
     if (inset) await page.addStyleTag({ content: `main { padding-top: ${inset}px !important }` });
-    // a page that scrolls keeps the room of what is left out, or it could not scroll that far
-    if (!inset && shot.below)
-      await page.addStyleTag({
-        content: `${shot.below} { ${shot.top ? "visibility: hidden" : "display: none"} !important }`,
-      });
-    if (shot.top && !(shot.work && !inset))
+    if (shot.below)
+      await page.addStyleTag({ content: `${shot.below} { display: none !important }` });
+    // a page that scrolls has the room to, whatever is left out
+    if (shot.top) await page.addStyleTag({ content: "main { padding-bottom: 100vh !important }" });
+    if (shot.top)
       await page.evaluate(
         ([sel, gap]) => {
           const at = document.querySelector(sel);
@@ -222,11 +153,6 @@ for (const [size, view] of Object.entries(SIZES)) {
         },
         [shot.top, inset + 16]
       );
-    if (shot.work) {
-      await work(page);
-      // on a phone the pencil's tray stands over the question: put away, both kinds of mark show
-      if (inset) await page.keyboard.press("Escape");
-    }
     await page.waitForTimeout(1600);
     // and the page ends behind the bar at the foot, so no edge of a panel shows under it
     if (size === "phone")

@@ -12,7 +12,7 @@ export function Check() {
 }
 
 /** Where on its picture a note stands. */
-export type NoteAt = "letter" | "homework" | "send" | "tools";
+export type NoteAt = "letter" | "homework" | "send";
 
 export function Note({ at, children }: { at: NoteAt; children: ReactNode }) {
   return (
