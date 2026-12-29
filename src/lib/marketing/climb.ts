@@ -1,6 +1,5 @@
-// The student pictured on the SAT Program page, on its score graph and in the parent portal's pictures (founder,
-// 2026-12-28: from a 1210 to a 1530, the same climb in both places). Made up; the graph's dashed line is the score
-// we really guarantee from that start (offer.ts).
+// The student in the parent portal's pictures on the SAT Program page (founder, 2026-12-28: from a 1210 to a 1530).
+// Made up; the target in the pictures is the score we really guarantee from that start (offer.ts).
 export const CLIMB = {
   start: 1210,
   end: 1530,

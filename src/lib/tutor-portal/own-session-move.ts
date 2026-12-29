@@ -5,7 +5,8 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
 import { movedRow } from "./own-session-days";
-import type { OwnSession } from "./own-sessions";
+import type { Clash } from "./own-session-clash";
+import { ownSessionClash, type OwnSession } from "./own-sessions";
 import { moveZoomMeeting } from "./zoom";
 
 const db = () => createAdminClient() as unknown as SupabaseClient;
@@ -38,15 +39,36 @@ async function oneTimeMeeting(tutorUserId: string, joinUrl: string): Promise<boo
   return (data ?? []).length === 1;
 }
 
-export async function moveOwnSessions(
-  tutor: { userId: string; zone: string },
+type Tutor = { userId: string; zone: string };
+
+/** Where this session goes, and the weeks after it when they go too. */
+const movesOf = async (tutor: Tutor, of: OwnSession, to: string, following: boolean) =>
+  movedRow(await fromHere(tutor.userId, of, following), of.start, to, tutor.zone);
+
+/** What the move would run into, before it is asked for. */
+export async function moveClash(
+  tutor: Tutor,
   of: OwnSession,
   to: string,
   following: boolean
-): Promise<{ moved: number; zoomLate: boolean } | "changed" | "clash" | "failed"> {
-  const row = await fromHere(tutor.userId, of, following).catch(() => null);
-  if (!row) return "failed";
-  const moves = movedRow(row, of.start, to, tutor.zone);
+): Promise<Clash | null> {
+  const moves = await movesOf(tutor, of, to, following);
+  return ownSessionClash(
+    tutor.userId,
+    moves.map((m) => m.to),
+    of.minutes,
+    moves.map((m) => m.of.id)
+  );
+}
+
+export async function moveOwnSessions(
+  tutor: Tutor,
+  of: OwnSession,
+  to: string,
+  following: boolean
+): Promise<{ moved: number; zoomLate: boolean } | { clash: Clash } | "changed" | "failed"> {
+  const moves = await movesOf(tutor, of, to, following).catch(() => null);
+  if (!moves) return "failed";
   if (moves.length === 0) return "changed";
   const { data, error } = await db().rpc("move_own_sessions", {
     p_tutor: tutor.userId,
@@ -55,9 +77,10 @@ export async function moveOwnSessions(
     p_from: moves.map((m) => m.of.start),
     p_to: moves.map((m) => m.to),
   });
-  // 23505: one was added at that very time a moment ago
-  if (error) return error.code === "23505" ? "clash" : "failed";
-  if (data !== "moved") return data === "clash" ? "clash" : "changed";
+  if (error) return "failed";
+  const got = data as { done: "moved" | "changed" } | ({ done: "clash" } & Clash);
+  if (got.done === "clash") return { clash: got };
+  if (got.done === "changed") return "changed";
   // the sessions stand at their new time now, whatever Zoom answers
   const link = moves.length === 1 ? moves[0].of.joinUrl : null;
   const zoomLate =

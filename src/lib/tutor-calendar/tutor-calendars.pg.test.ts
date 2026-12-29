@@ -48,11 +48,16 @@ describe.skipIf(!target)("tutors' calendars", { timeout: 30_000 }, () => {
          create table tutor_affiliates (id uuid primary key, tutor_user_id uuid references users(id) on delete cascade);
          insert into tutor_affiliates values ('${AFF}', '${TUTOR}');
          create table tutor_affiliate_redemptions (id uuid primary key,
-           affiliate_id uuid references tutor_affiliates(id) on delete cascade, removed_at timestamptz);
+           affiliate_id uuid references tutor_affiliates(id) on delete cascade, removed_at timestamptz,
+           student_user_id uuid);
          create table tutor_settings (tutor_user_id uuid primary key references users(id) on delete cascade,
            zoom_link text, tour_seen_at timestamptz);
+         create table bookings (tutor_id uuid, student_id uuid, cohort_id uuid,
+           scheduled_start timestamptz, scheduled_end timestamptz, status text);
+         create table sessions (tutor_id uuid, cohort_id uuid,
+           scheduled_start timestamptz, scheduled_end timestamptz, status text);
          ${sqlFile("migrations/20261222209300_tutor_own_sessions.sql")}
-         ${sqlFile("migrations/20261229090000_move_own_sessions.sql")}
+         ${sqlFile("migrations/20261229090000_own_session_times.sql")}
          ${migration}`);
     // it can be run a second time
     run(migration);

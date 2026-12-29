@@ -1,12 +1,11 @@
 // @vitest-environment jsdom
-// The five points and their screens: each point has its own real screen, the next comes when the clock
+// The six points and their screens: each point has its own real screen, the next comes when the clock
 // ends, and a press or an arrow key shows a point and stops the turning.
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeAll, describe, expect, it } from "vitest";
 import { list, pairs, section } from "@/lib/marketing/site-copy";
-import { MODES } from "@/components/site/ByMode";
 import PortalTour, { POINTS } from "./PortalTour";
 
 beforeAll(() => {
@@ -29,15 +28,20 @@ const end = (c: HTMLElement) => {
 };
 
 describe("PortalTour", () => {
-  it("has a point, its words and both of its screens for each of the five", () => {
+  it("has a point, its words and its pictures by day and by night for each of the six", () => {
     expect(rows).toHaveLength(POINTS.length);
     expect(alts).toHaveLength(POINTS.length);
-    for (const { shot } of POINTS)
-      for (const size of ["desk", "phone"])
-        for (const mode of MODES)
-          expect(
-            existsSync(join(process.cwd(), `public/site/tutors/${shot}-${size}-${mode}.webp`))
-          ).toBe(true);
+    const files = [...draw().querySelectorAll(".pt-shot img")].map((el) => el.getAttribute("src"));
+    // five panels for a laptop and a phone, and one phone screen, each in both looks
+    expect(new Set(files).size).toBe(22);
+    for (const file of files) expect(existsSync(join(process.cwd(), "public", file!))).toBe(true);
+  });
+
+  it("has no laptop, one phone and no words laid on a picture", () => {
+    const c = draw();
+    expect(c.querySelectorAll(".mac")).toHaveLength(0);
+    expect(c.querySelectorAll(".iphone")).toHaveLength(1);
+    expect(c.querySelectorAll(".au-note")).toHaveLength(0);
   });
 
   it("turns to the next when the clock ends, and round to the first", () => {
@@ -53,17 +57,15 @@ describe("PortalTour", () => {
     fireEvent.click(screen.getByRole("tab", { name: new RegExp(rows[2][0]) }));
     expect(chosen()).toBe(rows[2][0]);
     expect(clock(c)).toBeNull();
-    expect(
-      [...c.querySelectorAll(".pt-desk .mac-screen img[data-when=day]")].map((i) =>
-        i.getAttribute("alt")
-      )
-    ).toEqual(alts.map((a, i) => (i === 2 ? a : "")));
+    const shown = [...c.querySelectorAll(".pt-shot:not([aria-hidden])")];
+    expect(shown).toHaveLength(1);
+    expect(shown[0].querySelector("img")?.getAttribute("alt")).toBe(alts[2]);
   });
 
   it("moves with the arrow keys, round the ends", () => {
     draw();
     fireEvent.keyDown(screen.getByRole("tablist"), { key: "ArrowUp" });
-    expect(chosen()).toBe(rows[4][0]);
+    expect(chosen()).toBe(rows[5][0]);
     fireEvent.keyDown(screen.getByRole("tablist"), { key: "ArrowDown" });
     expect(chosen()).toBe(rows[0][0]);
   });
