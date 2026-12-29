@@ -79,6 +79,18 @@
   --wash: #0b1020;
 }
 
+/* rock and spruces stand right behind the title and the menu: mist comes down over them */
+.ks .sa-backdrop[data-state="west-virginia"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    var(--sa-far),
+    color-mix(in srgb, var(--sa-far) 84%, transparent) 26%,
+    transparent 52%
+  );
+}
+
 /* ---- Georgia: a peach orchard on red clay, in bloom ---- */
 .ks [data-state="georgia"] {
   --sa-ink: #241a1c;
