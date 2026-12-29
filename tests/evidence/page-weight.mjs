@@ -79,6 +79,8 @@ for (const { name, path, as } of PAGES) {
     firstByteMs: Math.round(median(firstByte)),
     htmlKb: +(gzipSync(html).length / 1024).toFixed(1),
     scripts: scripts.length,
+    // files named under two addresses (the same path, another query): a browser fetches each of them twice
+    twice: scripts.length - new Set(scripts.map((url) => url.split("?")[0])).size,
     scriptKb: +((await sum(scripts)) / 1024).toFixed(1),
     styleKb: +((await sum(styles)) / 1024).toFixed(1),
     preloads: preloads.length + (either ? 1 : 0),
@@ -87,3 +89,13 @@ for (const { name, path, as } of PAGES) {
   console.log(`weight ${JSON.stringify(rows.at(-1))}`);
 }
 writeFileSync(out, JSON.stringify(rows, null, 2));
+// The build and the server that shows it must carry one stamp (KP_BUILD_ID), as on the Worker. With two, a page
+// drawn per visit names its code twice, and every time measured on it is too high.
+const twice = rows.filter((row) => row.twice > 0);
+if (twice.length) {
+  console.error(
+    `${twice.length} pages name the same file under two addresses (${twice[0].name}: ${twice[0].twice}). ` +
+      "Set KP_BUILD_ID for the build and for the server."
+  );
+  process.exit(1);
+}

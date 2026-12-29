@@ -20,6 +20,11 @@ name: Page speed
 # By hand only: it measures, it does not decide, and it held a publish up for up to 110 minutes.
 on:
   workflow_dispatch:
+    inputs:
+      before:
+        description: "Time the branch this goes into as well, for a before and after: yes or no"
+        required: false
+        default: "yes"
 
 concurrency:
   group: page-speed-${{ github.ref }}
@@ -33,6 +38,12 @@ jobs:
     env:
       # the same placeholders as home-load.yml and portal-evidence.yml
       NEXT_PUBLIC_APP_URL: http://localhost:3000
+      # One stamp for each build and the server that shows it, as on the Worker. Without it `next start` makes a
+      # new one, and a page drawn per visit names its code under two addresses, so the browser fetches it
+      # twice (found 2026-12-29: every portal and seven public pages were timed that way; page-weight.mjs now
+      # stops the job when it sees it).
+      KP_BUILD_ID: ${{ github.sha }}
+      WITH_BEFORE: ${{ inputs.before || 'yes' }}
       NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_test_cGxhY2Vob2xkZXIuY2xlcmsuYWNjb3VudHMuZGV2JA
       CLERK_SECRET_KEY: sk_test_placeholder
       STRIPE_SECRET_KEY: sk_test_placeholder
@@ -104,7 +115,9 @@ jobs:
           done
           node tests/evidence/page-weight.mjs http://localhost:3100 page-speed/page-weight-before.json before
           node tests/evidence/page-weight.mjs http://localhost:3101 page-speed/page-weight-after.json after
-          node tests/evidence/page-speed.mjs page-speed/page-speed.json before=http://localhost:3100 after=http://localhost:3101
+          SIDES="after=http://localhost:3101"
+          if [ "$WITH_BEFORE" = yes ]; then SIDES="before=http://localhost:3100 $SIDES"; fi
+          node tests/evidence/page-speed.mjs page-speed/page-speed.json $SIDES
 
       - name: Upload the numbers
         if: always()
