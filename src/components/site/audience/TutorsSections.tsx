@@ -1,7 +1,7 @@
 // The For tutors page (founder, 2026-11-11: every page in the home page's world). It sells the Tutor
 // affiliate plan to independent tutors. Three parts on a desktop, in the SAT Program page's language:
 // 1, the offer beside the portal on a MacBook, with the update to the parents, already written, on a phone at its
-// foot; 2, the five reasons a tutor would pay for it (founder, 2026-12-28), each with its own piece of the real portal and no second laptop (PortalTour); 3, what the students get beside
+// foot; 2, the six reasons a tutor would pay for it (founder, 2026-12-28), each with its own piece of the real portal and no second laptop (PortalTour); 3, what the students get beside
 // the close. The screens are the portal itself over made-up students (scripts/dev/tutor-page-shots.mjs).
 // Every price comes from offer.ts; words from site-copy.ts sections 111 to 114, 142 and 144.
 import { Arrow, Btn } from "@/components/site/parts";
