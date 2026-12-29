@@ -93,6 +93,7 @@ void main() {
 const GRAIN_FRAG = /* glsl */ `
 precision highp float;
 uniform float uDay, uLive;
+uniform vec3 uDust; /* the dust's own color, against gray stone's */
 varying vec3 vIs;
 ${LUMP}
 void main() {
@@ -101,7 +102,7 @@ void main() {
   if (d > 1.0 || vIs.x <= 0.0) discard;
   if (vIs.y < 0.5) {
     float a = vIs.x * uLive * smoothstep(1.0, 0.0, d + 0.9 * (rough3(vec3(q * 5.0, vIs.z * 40.0)) - 0.45)) * 0.34;
-    gl_FragColor = vec4(mix(vec3(0.30, 0.25, 0.20), vec3(0.80, 0.74, 0.66), uDay) * a, a);
+    gl_FragColor = vec4(mix(vec3(0.30, 0.25, 0.20), vec3(0.80, 0.74, 0.66), uDay) * uDust * a, a);
   } else {
     float a = vIs.x * uLive * (exp(-d * d * 9.0) + 0.25 * (1.0 - d) * (1.0 - d));
     vec3 c = vIs.y < 1.5 ? mix(vec3(1.0, 0.66, 0.26), vec3(1.0, 0.62, 0.16), uDay) : mix(vec3(0.80, 0.90, 1.0), vec3(1.0, 1.0, 0.98), uDay);
@@ -137,7 +138,14 @@ export class Grains {
     this.list.forEach((e, i) => a.forEach((b, k) => b.set(e.slice(k * 4, k * 4 + 4), i * 4)));
     g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(n * 3), 3));
     ["born", "speed", "kind"].forEach((k, i) => g.setAttribute(k, new THREE.BufferAttribute(a[i], 4)));
-    this.u = { uClock: { value: 0 }, uTall: { value: 900 }, uLive: { value: 0 }, uFit: this.stage.shared.uFit, uDay: this.stage.shared.uDay };
+    this.u = {
+      uClock: { value: 0 },
+      uTall: { value: 900 },
+      uLive: { value: 0 },
+      uDust: { value: new THREE.Vector3(1, 1, 1) },
+      uFit: this.stage.shared.uFit,
+      uDay: this.stage.shared.uDay,
+    };
     const m = new THREE.Points(
       g,
       new THREE.ShaderMaterial({

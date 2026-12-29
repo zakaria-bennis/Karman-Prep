@@ -23,6 +23,7 @@ import {
   stand,
   type Room,
 } from "./plan";
+import type { Eye } from "./eye";
 import { Museum } from "./scene";
 
 export interface WalkOptions {
@@ -180,17 +181,19 @@ export class Walk {
       day = 1,
       seconds?: number,
       room?: Room,
-      photo?: boolean
+      photo?: boolean,
+      eye?: Eye
     ) => {
       this.frozen = p !== null;
       if (p === null) return this.wake();
       this.day = day;
       this.p = p;
       WORKS.forEach((key) => this.museum?.show(key, seconds));
-      this.draw(room, photo);
+      this.draw(room, photo, eye);
       this.hangNext();
       return WORKS.every((key, i) => Math.abs(p - i - 1) > 2 || this.museum?.has(key));
     };
+    Object.assign((window as unknown as { __walk: object }).__walk, { museum: this.museum });
     if (!this.o.below) this.uncover = cover();
     this.wake();
     return true;
@@ -263,7 +266,7 @@ export class Walk {
       });
   }
 
-  private draw(room = this.o.room(), photo?: boolean) {
+  private draw(room = this.o.room(), photo?: boolean, eye?: Eye) {
     const { museum, canvas } = this;
     if (!museum || !canvas.clientWidth) return;
     if (!(this.ready && zoomed())) {
@@ -278,7 +281,7 @@ export class Walk {
       way.up = 0;
     }
     if (way) pose = (way.down ? landing : rising)(way.t, pose);
-    museum.draw({ pose, p: this.p, day: this.day, lean: this.lean, through: !!way, photo });
+    museum.draw({ pose, p: this.p, day: this.day, lean: this.lean, through: !!way, photo, eye });
     if (way) {
       way.long = (way.down ? landed : risen)(standing);
       this.o.onLid?.(lid(pose));

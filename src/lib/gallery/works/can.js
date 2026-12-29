@@ -4,6 +4,7 @@
 import { FPS, MADE, THREE, Tube, V, clamp, ease, mix, row, smooth } from "./kit";
 import { VERT } from "./form";
 import { DAYS, FILL, GLASS, POOL } from "./can-paint";
+import { apples } from "./can-apples";
 import { gush } from "./can-gush";
 import { Drops } from "./drops";
 import { Few, Foliage, blade } from "./leaves";
@@ -22,7 +23,7 @@ MADE.stem = { defines: {}, base: V(0.115, 0.185, 0.045), rough: [0.5, 0.6], bump
 MADE.brass = { ...MADE.gold, base: V(0.86, 0.6, 0.27), deep: V(0.3, 0.15, 0.05), rough: [0.22, 0.42] };
 
 export default async function make(stage) {
-  const [rockA, tree, roots, sprigs, glass, fill, brass, can, a, b, run, ...pieces] = await Promise.all([
+  const [rockA, tree, roots, sprigs, glass, fill, brass, can, a, b, run, whole, bitten, ...pieces] = await Promise.all([
     stage.shape("water-rock-a"),
     stage.shape("water-tree"),
     stage.shape("water-roots"),
@@ -34,12 +35,15 @@ export default async function make(stage) {
     stage.shape("water-once"),
     stage.shape("water-again"),
     stage.film("water-film"),
+    stage.shape("water-apple"),
+    stage.shape("water-bitten"),
     ...[0, 1, 2, 3, 4, 5].map((i) => stage.shape(`water-rock-${i}`)),
   ]);
   const { shared } = stage,
     [END, LOOP] = run.end.a,
     [DUMP, DRY, DROOP, , LETGO2] = run.beats.a,
-    [, FLOOR] = run.size.a;
+    [, FLOOR] = run.size.a,
+    [FALLS, , BITE] = run.eaten.a;
   const POURS = Array.from({ length: run.pours.dims[0] }, (_, i) => [run.pours.a[i * 2], run.pours.a[i * 2 + 1]]),
     FULL = POURS.at(-1)[1];
   const SA = V(...run.seeds.a.slice(0, 3)),
@@ -77,19 +81,20 @@ export default async function make(stage) {
   bladeG.instanceCount = Math.round(sprigs.attributes.at.count * (stage.small ? 0.5 : 1));
   const crown = new Foliage(stage, bladeG, { ...light, uGrow: grow });
 
+  const bear = apples({ stage, run, whole, bitten, gust, FULL, FALLS, BITE });
+
   /* ---- the quick one: a stem, broad soft leaves, a flower */
   const LINKS = 26,
     LONG = 0.7,
     stem = new Tube(44, 8, (t) => 0.0088 * (1 - 0.62 * t)),
     pts = new Float32Array(LINKS * 3);
   const stalk = stage.put(stem.geometry, "stem"),
-    dry = { value: 0 },
     NODES = 15,
     PETALS = 9;
-  const broad = new Few(stage, NODES, 0.36, { ...light, uDry: dry, uGlow: { value: 0 } }),
+  const broad = new Few(stage, NODES, 0.36, { ...light, uDry: { value: 1 }, uGlow: { value: 0 } }),
     petals = new Few(stage, PETALS, 0.4, {
       ...light,
-      uDry: { value: 0 },
+      uDry: { value: 1 },
       uPetal: { value: 1 },
       uTint: { value: V(0.8, 0.34, 0.05) },
       uTint2: { value: V(0.52, 0.055, 0.035) },
@@ -405,13 +410,12 @@ export default async function make(stage) {
       [10.25, 0.78],
       [10.8, 0.36],
       [LETGO2 - 0.05, 0.38],
-      [LETGO2 + 0.4, 0.98],
-      [LETGO2 + 0.75, 0.88],
-      [14, 0.98],
+      [LETGO2 + 0.4, 1.0],
+      [LETGO2 + 0.75, 0.9],
+      [14, 0.99],
       [60, 1.0],
     ]);
-  const DROP = Array.from({ length: PETALS }, (_, i) => [8.7, 9.6, 10.5, 11.5, 11.62, 11.75, 12.7, 13.8, 15.6][i]),
-    P = V(0, 0, 0),
+  const P = V(0, 0, 0),
     c0 = V(0, 0, 0),
     tip = V(0, 0, 0),
     T = V(0, 0, 0),
@@ -422,48 +426,91 @@ export default async function make(stage) {
       const x = Math.sin(i * 127.1 + k * 311.7 + 5.3) * 43758.5453;
       return x - Math.floor(x);
     };
+  /* when each lets go of it: most of the leaves, one after the other, and all but three of the petals */
+  const SHED = [9.1, 99, 12.6, 10.9, 16.9, 99, 14.3, 11.42, 99, 20.6, 15.4, 99, 13.2, 18.6, 99],
+    DROP = [8.7, 9.9, 99, 10.6, 11.45, 99, 11.62, 13.8, 99];
+  /* the rock's own face: a little hollow round the seed */
+  const ground = (x, z) => FLOOR - 0.03 * Math.exp(-((x - SA.x) ** 2 + (z - SA.z) ** 2) / 0.018);
+  /* let go at `from`, it rocks its way down through the air, and lies where it came down. Leaves P, Y and F */
+  const flutter = (i, from, late, wide) => {
+    const w = i * 2.4 + 0.9,
+      r = 0.075 + 0.13 * chance(i, 6),
+      x = clamp(SA.x + 0.03 + Math.sin(w) * r, SA.x - 0.13, SA.x + 0.1),
+      z = clamp(SA.z + 0.08 + Math.cos(w) * r, SA.z - 0.08, SA.z + 0.24),
+      y = ground(x, z) + 0.016,
+      long = Math.max(0.25, (from.y - y) / 0.36),
+      k = clamp(late / long),
+      air = Math.sin(Math.PI * k) * Math.min(1, late * 3),
+      ang = late * 5.2 + i;
+    P.set(
+      mix(from.x, x, ease(k)) + wide * Math.sin(ang) * air,
+      mix(from.y, y, k) + 0.018 * Math.cos(ang * 2) * air,
+      mix(from.z, z, ease(k)) + wide * 0.6 * Math.cos(ang * 0.8) * air
+    );
+    Y.set(Math.cos(i * 2.1), 0.45 * Math.cos(ang) * (1 - k) - 0.3 * k, Math.sin(i * 2.1)).normalize();
+    /* its hollow side down, its tip a little up, as a dry leaf lies */
+    F.set(0.5 * Math.sin(ang) * (1 - k * k) + 0.12 * (chance(i, 8) - 0.5), -1, 0.15 * (1 - k)).normalize();
+  };
   const at0 = V(0, 0, 0),
     node = Array.from({ length: LINKS }, () => [V(0, 0, 0), V(0, 0, 0)]),
-    LEAN = V(0.4, 0, 0.62).normalize();
-  const quick = (t, wilt) => {
+    LEAN = V(0.62, 0, 0.5).normalize();
+  /* the stem at a moment */
+  const stand = (t) => {
     const h = tall(t),
       b = bow(t),
       sway = 0.05 * Math.sin(t * 1.9) * (1 - b) + (t > RISE && t < 5 ? 0.16 * Math.sin((t - RISE) * 7) * Math.exp(-(t - RISE) * 1.1) : 0);
-    stalk.visible = stalk.userData.caster.visible = broad.mesh.visible = broad.cast.visible = h > 0.004;
-    const put = (at, d) => {
-      pts.set([at.x, at.y, at.z], put.i * 3);
-      node[put.i][0].copy(at);
-      node[put.i][1].copy(d);
-      put.i++;
-    };
-    put.i = 0;
     c0.set(SA.x, FLOOR - 0.03, SA.z);
     for (let i = 0; i < LINKS; i++) {
       const x = i / (LINKS - 1),
-        bend = 0.1 * Math.sin(x * 5.0) + sway * x + b * (0.35 * x + 2.75 * Math.pow(x, 1.9));
+        /* what held it up was water: it gives way high up first, and the head hangs from the crook */
+        bend = 0.1 * Math.sin(x * 5.0) + sway * x + b * (0.3 * x + 2.62 * smooth(x, 0.34, 0.98));
       T.set(0, Math.cos(bend), 0).addScaledVector(LEAN, Math.sin(bend));
       if (i) c0.addScaledVector(T, (LONG * Math.max(h, 0.002)) / (LINKS - 1));
-      if (c0.y < FLOOR + 0.012 && i > 3) c0.y = FLOOR + 0.012;
-      put(c0, T);
+      pts.set([c0.x, c0.y, c0.z], i * 3);
+      node[i][0].copy(c0);
+      node[i][1].copy(T);
     }
+    return [h, b];
+  };
+  const HOLDS = Array.from({ length: NODES }, (_, i) => 0.16 + (0.78 * i) / (NODES - 1)),
+    joint = (i) => node[Math.round(HOLDS[i] * (LINKS - 1))];
+  /* where each was when it let go */
+  const left = SHED.map((t, i) => (stand(Math.min(t, 60)), joint(i)[0].clone())),
+    shed = DROP.map((t) => (stand(Math.min(t, 60)), node[LINKS - 1][0].clone()));
+  const quick = (t) => {
+    const [h, b] = stand(t);
+    stalk.visible = stalk.userData.caster.visible = broad.mesh.visible = broad.cast.visible = h > 0.004;
     stem.lay(pts, LINKS, 0);
-    tip.copy(c0);
+    tip.copy(node[LINKS - 1][0]);
     for (let i = 0; i < NODES; i++) {
-      const x = 0.16 + (0.78 * i) / (NODES - 1),
-        [p, d] = node[Math.round(x * (LINKS - 1))],
+      const x = HOLDS[i],
+        [p, d] = joint(i),
         az = i * 2.4 + 0.5,
-        o = ease((h - x * 0.75) / 0.42);
-      R.set(Math.cos(az), 0, Math.sin(az));
-      Y.copy(R).addScaledVector(d, 0.55 - 0.3 * wilt);
-      Y.y -= 1.7 * wilt * (0.6 + 0.6 * chance(i, 1));
-      Y.normalize();
-      F.set(0, 1, 0)
-        .addScaledVector(R, 0.55 * wilt - 0.2)
-        .normalize();
-      broad.set(i, p, Y, F, (0.205 - 0.095 * Math.abs(x - 0.42) * 1.6) * (1 - 0.18 * wilt), o, chance(i, 2));
+        o = ease((h - x * 0.75) / 0.42),
+        /* the lowest go first */
+        begin = DROOP - 0.3 + 1.5 * x + 1.1 * chance(i, 9),
+        limp = smooth(t, begin, begin + 2.0),
+        dry_ = smooth(t, begin + 0.3, begin + 4.6),
+        big = (0.205 - 0.152 * Math.abs(x - 0.42)) * (1 - 0.38 * dry_);
+      if (t < SHED[i]) {
+        R.set(Math.cos(az), 0, Math.sin(az));
+        Y.copy(R)
+          .multiplyScalar(1 - 0.72 * limp)
+          .addScaledVector(d, 0.55 * (1 - limp));
+        Y.y -= 1.5 * limp * (0.7 + 0.5 * chance(i, 1));
+        Y.normalize();
+        F.set(0, 1 - 0.8 * limp, 0)
+          .addScaledVector(R, 1.1 * limp - 0.2)
+          .normalize();
+        broad.set(i, p, Y, F, big, o, chance(i, 2), dry_);
+      } else {
+        flutter(i, left[i], t - SHED[i], 0.045);
+        broad.set(i, P, Y, F, big, 1, chance(i, 2), dry_);
+      }
     }
     broad.done();
     const o = smooth(t, 3.75, 4.5),
+      spent = smooth(t, 9.0, 13.5),
       end = node[LINKS - 1][1]
         .clone()
         .add(at0.set(0.12, 0, 0.75 * (1 - b)))
@@ -476,26 +523,17 @@ export default async function make(stage) {
     for (let i = 0; i < PETALS; i++) {
       const w = (i / PETALS) * 6.283 + (i % 2) * 0.1,
         late = t - DROP[i],
-        lay = (i % 2 ? 0.98 : 0.66) * o * (1 - 0.35 * b);
-      T.copy(e1).multiplyScalar(Math.cos(w)).addScaledVector(e2, Math.sin(w));
+        big = 0.092 + 0.018 * chance(i, 4),
+        lay = (i % 2 ? 0.98 : 0.66) * o * (1 - 0.35 * b) * (1 - 0.5 * spent);
       if (late < 0) {
+        T.copy(e1).multiplyScalar(Math.cos(w)).addScaledVector(e2, Math.sin(w));
         Y.copy(T).multiplyScalar(Math.sin(lay)).addScaledVector(end, Math.cos(lay)).normalize();
         F.copy(end).multiplyScalar(Math.sin(lay)).addScaledVector(T, -Math.cos(lay)).normalize();
-        petals.set(i, tip, Y, F, 0.092 + 0.018 * chance(i, 4), o, chance(i, 3));
+        petals.set(i, tip, Y, F, big * (1 - 0.3 * spent), o, chance(i, 3), spent);
       } else {
-        /* let go, it rocks its way down as a petal does */
-        const h0 = 0.16 + 0.08 * chance(i, 5),
-          down = Math.min(late * 0.24, h0),
-          on = late * 0.24 < h0 ? 1 : 0,
-          ang = late * 4.2 + i;
-        P.set(
-          tip.x + (chance(i, 6) - 0.65) * 0.16 * Math.min(1, late) + 0.035 * Math.sin(ang) * on,
-          Math.max(FLOOR + 0.012, tip.y + 0.02 - down),
-          tip.z + (chance(i, 7) - 0.2) * 0.16 * Math.min(1, late)
-        );
-        Y.set(Math.cos(i * 2.1), 0.35 * Math.cos(ang) * on, Math.sin(i * 2.1)).normalize();
-        F.set(0.4 * Math.sin(ang) * on, 1, 0.2).normalize();
-        petals.set(i, P, Y, F, 0.095, 1, chance(i, 3));
+        const pale = smooth(late, 1.5, 9);
+        flutter(i + 20, shed[i], late, 0.035);
+        petals.set(i, P, Y, F, big * (1 - 0.25 * pale), 1, chance(i, 3), 0.9 * pale);
       }
     }
     petals.done();
@@ -602,11 +640,11 @@ export default async function make(stage) {
       gust.value = 0.1 + 0.5 * burst * (0.3 + 0.7 * g) + 0.38 * last * (1 - done) + 0.05 * Math.sin(all * 0.7);
       glow.value = (1 - day) * (1 - 0.7 * inside) * (0.3 + 0.15 * gold + 1.5 * done);
       flash.value = (0.1 + 0.5 * last * (1 - done)) * mix(1.0, 0.18, day);
+      bear(all, f);
       /* the quick one */
       const wilt = smooth(all, DROOP - 0.2, 12.2);
-      dry.value = wilt * 0.98;
-      quick(all, wilt);
-      stalk.material.uniforms.uBase.value.set(mix(0.115, 0.215, wilt), mix(0.185, 0.145, wilt), mix(0.045, 0.06, wilt));
+      quick(all);
+      stalk.material.uniforms.uBase.value.set(mix(0.115, 0.33, wilt), mix(0.185, 0.245, wilt), mix(0.045, 0.115, wilt));
       put(seedling, at3.set(SB.x, FLOOR + 0.03, SB.z), 1.0, 0.62, 0.18, gold * mix(0.55, 0.3, day));
       shared.uGlowAt.value.set(SB.x, FLOOR + 0.02, SB.z + 0.05);
       shared.uGlowIs.value.set(1.0, 0.58, 0.18).multiplyScalar(gold * mix(0.55, 0.4, day));

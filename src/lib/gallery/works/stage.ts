@@ -141,7 +141,12 @@ export class Stage {
   }
 
   /** A shape; a phone gets the lighter one. */
-  shape = (name: string) => shape(this.small ? `${name}-s` : name, this.around.signal);
+  shape = async (name: string) => {
+    const g = await shape(this.small ? `${name}-s` : name, this.around.signal);
+    /* for whoever measures it (scripts/dev/museum/works/clip.py) */
+    g.name = name;
+    return g;
+  };
   film = (name: string): Promise<Record<string, Reel>> => film(name, this.around.signal);
   picture = async (name: string): Promise<Texture> => {
     const t = await new TextureLoader().loadAsync(`/gallery/works/${name}`);

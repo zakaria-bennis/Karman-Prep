@@ -25,7 +25,7 @@ export default async function make(stage) {
     painter = { value: V(1.08, 1.55, 4.9) };
   stage.put(rock, "rock", {
     own: { uSoak: { value: [new THREE.Vector4(-0.52, 0.72, 0.6, 0.6), new THREE.Vector4(0.55, 0.7, 0.57, 0.6)] } },
-    defines: { WILD: "" },
+    defines: { SOAKED: "" },
   });
   painting(stage, orb, few);
   const rings = pond(stage, lake, clip, few);

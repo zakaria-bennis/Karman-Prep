@@ -33,6 +33,9 @@ export const FRAG = /* glsl */ `
 precision highp float;
 varying vec3 vAt, vRest, vN, vWorld, vBay;
 #ifdef THROUGH
+#ifndef HAZE
+#define HAZE 26.0 /* how far one sees in there */
+#endif
 varying float vDeep; /* how deep in the painting */
 uniform float uStorm;
 #endif
@@ -44,8 +47,8 @@ uniform vec2 uChar; /* how black the fire has left it, how much still glows */
 #endif
 varying vec4 vTone;
 uniform float uTrail, uDim;
-#ifdef WILD
-uniform vec4 uRime[2], uSoak[2], uBurnt[2]; /* where on the rock, how far, how much: frost, water, soot */
+#ifdef SOAKED
+uniform vec4 uSoak[2]; /* where on the rock water lies, how far, how much */
 #endif
 uniform float uGone, uDay, uRaw, uTime, uBump, uGrain, uScale, uWater, uEmber;
 uniform vec3 uEyeAt, uLamp, uBase, uDeep, uSpec;
@@ -56,12 +59,25 @@ uniform float uChalk;
 #ifdef SLIM
 uniform float uHair;
 #endif
-#ifdef GHOST
-uniform vec2 uGhost; /* how much of it is there, how much light it gives */
+#if defined(ROBOT) || defined(SCREEN)
+uniform float uOn; /* switched on */
+#endif
+#ifdef FLESH
+uniform float uMood; /* one: glad; minus one: beaten */
+uniform mat4 uFace; /* from where he was cast to his head: his own meters, its joint at nought */
+#endif
+#ifdef INFIELD
+uniform vec4 uHome; /* where the plate lies, and one meter of his in the hall's */
 #endif
 #ifdef WET
 uniform vec4 uWet; /* where the water fell, how far it has run, how much is left */
 uniform float uFlow;
+#endif
+#ifdef TOME
+uniform float uMarks; /* how many lines are marked */
+#endif
+#ifdef APPLE
+uniform float uRipe; /* from green to red */
 #endif
 #ifdef GROW
 varying float vThick; /* what has not grown yet is not there */
@@ -207,6 +223,29 @@ void main() {
   r = mix(uRough.y, uRough.x, worn) + (rough3(vRest * 30.0) - 0.5) * 0.10 + vTone.z * 0.3;
   metal = 0.98;
 #endif
+#if defined(ROBOT) || defined(PEN)
+  /* enamel, a little worn at its edges; black where it turns */
+  { float dark_ = smoothstep(0.3, 0.7, vTone.z);
+    base = mix(uBase * mix(0.62, 1.0, smoothstep(0.2, 0.9, ao * 0.6 + dent * 0.5)), uDeep, dark_) * mix(1.0, 0.82, uDay);
+    metal = 0.75 * dark_; r = mix(uRough.x, uRough.y, dark_) + 0.06 * (rough3(vRest * 60.0) - 0.5); }
+#endif
+#ifdef TOME
+  /* leather; and two printed pages, yellow as far as the pen has come */
+  { float paper_ = smoothstep(0.35, 0.65, vTone.z); vec2 q_ = vRest.xy / 0.46 - vec2(0.0, 0.300);
+    float left_ = step(0.0, q_.x), x_ = abs(q_.x), row_ = (0.185 - q_.y) / 0.053, k_ = floor(row_), f_ = fract(row_);
+    float a_ = left_ > 0.5 ? (0.315 - x_) / 0.27 : (x_ - 0.045) / 0.27, on_ = step(0.0, a_) * step(a_, 1.0) * step(0.0, row_) * step(row_, 7.0);
+    float word_ = step(0.22, rough3(vec3(floor(a_ * 21.0 + 3.0 * hash(vec3(k_, floor(f_ * 2.0), left_))) * 3.7, k_ * 5.1 + floor(f_ * 2.0) * 2.3, left_ * 9.0)));
+    float ink_ = on_ * word_ * smoothstep(0.17, 0.11, abs(fract(f_ * 2.0) - 0.5)) * step(0.06, fract(a_ * 21.0 + 3.0 * hash(vec3(k_, floor(f_ * 2.0), left_))));
+    float done_ = uMarks - (k_ + (1.0 - left_) * 7.0), edge_ = 0.03 * rough3(vRest * 90.0);
+    float mark_ = on_ * smoothstep(0.47, 0.42, abs(f_ - 0.5) + edge_) * step(a_ + edge_, clamp(done_, 0.0, 1.0));
+    vec3 page_ = vec3(0.78, 0.71, 0.56) * (0.92 + 0.12 * wear);
+    page_ = mix(page_, vec3(0.98, 0.80, 0.015), mark_ * 0.94);
+    page_ = mix(page_, vec3(0.05, 0.04, 0.035), ink_ * 0.82);
+    base = mix(uBase * (0.75 + 0.5 * wear), page_, paper_); r = mix(0.5, 0.92, paper_); metal = 0.0; }
+#endif
+#ifdef SCREEN
+  base = vec3(0.006, 0.008, 0.010); r = 0.12; ao = 1.0; dent = 1.0; m = n;
+#endif
 #ifdef MIRROR
   base *= mix(0.92, 0.50, uDay);
   r += 0.05 * uDay;
@@ -224,6 +263,25 @@ void main() {
   base *= mix(vec3(0.42, 0.33, 0.27), vec3(1.0), smoothstep(0.15, 0.95, ao)); /* a carved body: the furrows are deep */
   r = uRough.x; soft = 0.32;
 #endif
+#ifdef FLESH
+  /* living skin: warmer where it folds and where the blood is near; and on the face brows, eyes, lips, the shadow of a beard, hair at the back */
+  { vec3 h_ = (uFace * vec4(vRest, 1.0)).xyz, a_ = vec3(abs(h_.x), h_.yz); float spot_ = rough3(vRest * 38.0), pore_ = rough3(vRest * 420.0), on_ = smoothstep(-0.02, 0.01, h_.y) * smoothstep(0.17, 0.13, length(h_ - vec3(0.0, 0.10, 0.0)));
+    base = uBase * (0.86 + 0.20 * spot_ + 0.10 * pore_);
+    base *= mix(vec3(0.58, 0.36, 0.27), vec3(1.0), smoothstep(0.10, 0.85, ao * 0.55 + dent * 0.5));
+    float warm_ = on_ * max(max(exp(-dot(a_ - vec3(0.046, 0.066, 0.070), a_ - vec3(0.046, 0.066, 0.070)) / 0.0007), exp(-dot(h_ - vec3(0.0, 0.074, 0.115), h_ - vec3(0.0, 0.074, 0.115)) / 0.00035)), smoothstep(0.070, 0.080, a_.x));
+    base = mix(base, base * vec3(1.16, 0.70, 0.60), 0.75 * warm_); r = mix(uRough.x, uRough.y, pore_); soft = 0.34;
+    float front_ = on_ * smoothstep(0.045, 0.060, h_.z), lip_ = h_.y - 0.0385 - uMood * (5.0 * h_.x * h_.x - 0.0008);
+    base *= 1.0 - 0.24 * front_ * smoothstep(0.062, 0.040, h_.y) * (0.6 + 0.8 * pore_);
+    base = mix(base, vec3(0.42, 0.150, 0.115) * (0.85 + 0.3 * pore_), 0.85 * front_ * smoothstep(1.15, 0.80, length(vec2(h_.x / 0.0245, lip_ / 0.0088))) * step(0.075, h_.z));
+    base *= 1.0 - 0.72 * front_ * smoothstep(0.0022, 0.0008, abs(lip_)) * smoothstep(0.026, 0.020, a_.x);
+    float brow_ = front_ * smoothstep(0.0052, 0.0030, abs(a_.y - 0.1215 + 0.10 * abs(a_.x - 0.030) - max(0.0, -uMood) * 0.22 * (0.026 - a_.x))) * smoothstep(0.010, 0.014, a_.x) * smoothstep(0.052, 0.046, a_.x);
+    base = mix(base, vec3(0.050, 0.030, 0.020), 0.88 * brow_);
+    vec2 e_ = vec2(a_.x - 0.0305, a_.y - 0.0975); float eye_ = front_ * smoothstep(1.04, 0.94, length(e_ / vec2(0.0128, 0.0062))), lid_ = front_ * smoothstep(1.55, 1.10, length((e_ - vec2(0.0, 0.0012)) / vec2(0.0135, 0.0070)));
+    base = mix(base, vec3(0.060, 0.034, 0.024), lid_ * 0.80);
+    base = mix(base, mix(vec3(0.70, 0.66, 0.60), vec3(0.055, 0.030, 0.016), smoothstep(0.0058, 0.0050, length(e_))), eye_); r = mix(r, 0.16, eye_); m = normalize(mix(m, normalize(vN * sign(dot(vN, v))), eye_));
+    float hair_ = on_ * max(smoothstep(0.130, 0.137, h_.y), smoothstep(0.036, 0.046, h_.y) * smoothstep(-0.020, -0.028, h_.z + 0.25 * max(0.0, 0.09 - h_.y)));
+    base = mix(base, vec3(0.062, 0.036, 0.022) * (0.55 + 0.9 * rough3(vRest * vec3(330.0, 60.0, 330.0))), hair_); r = mix(r, 0.62, hair_); metal = 0.0; }
+#endif
 #ifdef ROCK
   vec3 t = paper(vRest, n);
   float g3 = dot(t, vec3(0.33));
@@ -231,17 +289,21 @@ void main() {
   base = mix(vec3(0.20, 0.185, 0.175), vec3(0.40, 0.355, 0.31), band) * (0.45 + g3 * 1.5);
   base *= mix(0.38, 1.0, smoothstep(0.1, 0.85, dent * 0.6 + ao * 0.5));
   r = 0.86;
-#ifdef WILD
+#ifdef SOAKED
   { float rag_ = 0.16 * (rough3(vRest * 7.0) - 0.5) + 0.05 * (rough3(vRest * 31.0) - 0.5), deep_ = max(0.0, 0.61 - vRest.y) * 0.8;
     for (int i = 0; i < 2; i++) {
-      float b_ = smoothstep(0.0, -0.10, length(vRest.xz - uBurnt[i].xy) + deep_ + rag_ * 1.4 - uBurnt[i].z) * uBurnt[i].w; b_ *= 0.25 + 0.75 * smoothstep(0.36, 0.60, rough3(vRest * 15.0) * 0.6 + rough3(vRest * 46.0) * 0.4);
-      base = mix(base, vec3(0.012, 0.0105, 0.010), b_ * 0.92);
       float w_ = smoothstep(0.0, -0.035, length(vRest.xz - uSoak[i].xy) + deep_ + rag_ - uSoak[i].z) * uSoak[i].w;
       base *= mix(1.0, 0.42, w_); r = mix(r, abs(n.y) > 0.6 ? 0.20 : 0.34, w_); m = normalize(mix(m, normalize(vN * sign(dot(vN, v))), w_ * 0.75));
-      float f_ = smoothstep(0.0, -0.16, length(vRest.xz - uRime[i].xy) + deep_ * 0.5 + rag_ * 1.6 - uRime[i].z) * uRime[i].w;
-      f_ *= 0.45 + 0.55 * smoothstep(0.35, 0.60, rough3(vRest * 24.0) + 0.25 * n.y);
-      base = mix(base, vec3(0.74, 0.81, 0.90) * (0.8 + 0.4 * rough3(vRest * 90.0)), f_); r = mix(r, 0.55, f_);
     } }
+#endif
+#ifdef INFIELD
+  /* raked red clay lies on it, trodden where he stands; two boxes in chalk beside the plate, scuffed by then */
+  { float top_ = smoothstep(0.55, 0.85, n.y) * smoothstep(0.535, 0.585, vRest.y), under_ = smoothstep(0.50, 0.60, vRest.y + 0.03 * (rough3(vRest * 21.0) - 0.5)) * (1.0 - top_), clod_ = rough3(vRest * 34.0), fine_ = rough3(vRest * 170.0);
+    vec3 clay_ = vec3(0.315, 0.128, 0.060) * (0.62 + 0.34 * rough3(vRest * vec3(3.5, 1.0, 9.0)) + 0.26 * clod_ + 0.34 * fine_) * mix(0.72, 1.0, smoothstep(0.2, 0.9, dent));
+    vec2 b_ = vec2(abs(vRest.x - uHome.x) - uHome.w * 0.765, vRest.z - uHome.z + 0.015); vec2 e_ = abs(b_) - uHome.w * vec2(0.425, 0.625); float line_ = abs(max(e_.x, e_.y) + 0.030);
+    float chalk_ = smoothstep(0.029, 0.021, line_ + 0.010 * (clod_ - 0.5)) * smoothstep(0.24, 0.42, rough3(vRest * vec3(15.0, 1.0, 15.0) + 5.0) * 0.55 + fine_ * 0.45);
+    clay_ = mix(clay_, vec3(0.80, 0.77, 0.70) * (0.80 + 0.3 * fine_), chalk_ * 0.94);
+    base = mix(base, vec3(0.120, 0.058, 0.032) * (0.55 + 0.9 * rough3(vRest * 60.0)), under_ * 0.85); base = mix(base, clay_, top_); r = mix(r, 0.96, top_); }
 #endif
 #ifdef WET
   float ran = length(vRest.xz - uWet.xy) + max(0.0, 0.61 - vRest.y) * 0.75 + (rough3(vRest * vec3(9.0, 3.0, 9.0)) - 0.5) * 0.16 + (rough3(vRest * vec3(38.0, 9.0, 38.0)) - 0.5) * 0.05;
@@ -268,6 +330,28 @@ void main() {
   base = mix(base, lichen, old_ * smoothstep(0.60, 0.82, rough3(vRest * 11.0)) * 0.45);
   base *= 0.65 + 0.7 * rough3(vRest * vec3(70.0, 22.0, 70.0));
   r = 0.82;
+#endif
+#ifdef APPLE
+  /* streaks from its stem down, a paler hollow at the top, fine pale dots; inside, flesh; and a woody stem with one leaf */
+  { float a_ = atan(vRest.x, vRest.z), up_ = vRest.y / 0.031, run_ = rough3(vec3(sin(a_) * 7.0, cos(a_) * 7.0, up_ * 0.7)) * 0.6 + rough3(vec3(sin(a_) * 19.0, cos(a_) * 19.0, up_ * 1.1)) * 0.4;
+    vec3 green_ = vec3(0.235, 0.330, 0.045), red_ = mix(vec3(0.56, 0.024, 0.020), vec3(0.66, 0.20, 0.035), smoothstep(0.48, 0.78, run_ + 0.12 * up_));
+    red_ = mix(red_, vec3(0.62, 0.42, 0.075), smoothstep(0.62, 0.92, up_ + 0.35 * (run_ - 0.5)) * 0.8);
+    base = mix(green_, red_, smoothstep(0.0, 1.0, uRipe * 1.5 - 0.5 * run_));
+    base = mix(base, vec3(0.80, 0.62, 0.34), smoothstep(0.80, 0.90, rough3(vRest * 640.0)) * 0.35);
+    float flesh_ = smoothstep(0.35, 0.65, vTone.z);
+    base = mix(base, vec3(0.88, 0.78, 0.52) * (0.92 + 0.16 * rough3(vRest * 420.0)), flesh_);
+    float leaf_ = smoothstep(0.35, 0.45, vTone.w) * smoothstep(0.65, 0.55, vTone.w), wood_ = smoothstep(0.75, 0.9, vTone.w);
+    base = mix(mix(base, vec3(0.065, 0.125, 0.022), leaf_), vec3(0.10, 0.060, 0.030), wood_);
+    r = mix(mix(uRough.x, uRough.y, max(flesh_, wood_)), 0.5, leaf_); soft = 0.25 * flesh_; m = normalize(mix(m, normalize(vN * sign(dot(vN, v))), 0.6)); }
+#endif
+#ifdef BALL
+  /* two pieces of white hide, one long seam round both, stitched in red */
+  { vec3 d_ = normalize(vRest); float near_ = 9.0, side_ = 0.0, at_ = 0.0; vec3 was_ = vec3(1.0, 0.0, 0.0);
+    for (int i = 1; i <= 44; i++) { float t_ = float(i) * 0.142800; vec3 p_ = vec3(0.75 * cos(t_) + 0.25 * cos(3.0 * t_), 0.75 * sin(t_) - 0.25 * sin(3.0 * t_), 0.8660 * sin(2.0 * t_)), l_ = p_ - was_;
+      float k_ = clamp(dot(d_ - was_, l_) / dot(l_, l_), 0.0, 1.0); vec3 o_ = d_ - was_ - l_ * k_; float e_ = length(o_);
+      if (e_ < near_) { near_ = e_; side_ = sign(dot(cross(l_, p_), o_)); at_ = float(i) + k_; } was_ = p_; }
+    float slant_ = abs(fract(at_ * 1.35 - near_ * 5.5) - 0.5), stitch_ = smoothstep(0.30, 0.18, slant_) * smoothstep(0.165, 0.135, near_) * smoothstep(0.018, 0.036, near_), seam_ = smoothstep(0.030, 0.012, near_);
+    base = uBase * (0.93 + 0.10 * wear); base = mix(base, base * 0.42, seam_ * 0.8); base = mix(base, uDeep, stitch_); r = mix(uRough.x, uRough.y, stitch_); }
 #endif
 #ifdef PICTURE
   base = texture2D(uSkin, vTone.xy * 255.0 / 250.0).rgb;
@@ -430,7 +514,7 @@ void main() {
 #ifdef THIN
     own_ += uPaneSun * vec3(0.60, 0.22, 0.07) * max(0.0, -dot(m, s_)) * (1.0 - vTone.z) * 0.9;
 #endif
-    own_ = mix(sky_ * mix(vec3(0.72, 0.75, 0.86), vec3(1.10, 1.0, 0.92), uDay), own_, 0.30 + 0.70 * exp(-vDeep / 26.0));
+    own_ = mix(sky_ * mix(vec3(0.72, 0.75, 0.86), vec3(1.10, 1.0, 0.92), uDay), own_, 0.30 + 0.70 * exp(-vDeep / HAZE));
     c = mix(c, own_, smoothstep(0.0, 1.6, vDeep));
   }
 #endif

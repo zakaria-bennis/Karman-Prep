@@ -48,6 +48,11 @@ const readFor = (why: string) =>
     .replace(/\\\([\s\S]*?\\\)/g, "m m")
     .split(/\s+/).length *
     250;
+/** Under an activity's ending, or behind anything else that has taken its place: the walk waits, since every key it
+ *  typed had the unseen calculator drawn again. */
+const covered = (el: HTMLElement | null) =>
+  el?.checkVisibility?.({ visibilityProperty: true }) === false;
+const LOOK_AGAIN = 400;
 const KEYS = ["keydown", "keyup", "keypress"] as const;
 
 export function CalculatorWalk({
@@ -174,6 +179,7 @@ export function CalculatorWalk({
       let n = 0;
       let step = 0;
       const move = () => {
+        if (covered(frame)) return void (step = window.setTimeout(move, LOOK_AGAIN));
         const { row, latex } = moves[n++];
         calculator.setExpression({ id: lineId(row), latex });
         if (n < moves.length) step = window.setTimeout(move, waits[n]);
@@ -189,6 +195,7 @@ export function CalculatorWalk({
     const keys = keystrokes(line);
     let k = 0;
     const key = () => {
+      if (covered(frame)) return void (timer = window.setTimeout(key, LOOK_AGAIN));
       if (frame) fitRow(frame, lineId(at - 1));
       put(at - 1, keys[k++]);
       if (k < keys.length) timer = window.setTimeout(key, 55);
@@ -250,7 +257,7 @@ export function CalculatorWalk({
     let waited = 0;
     const timer = window.setInterval(() => {
       waited += 250;
-      if (waited < 500) return;
+      if (waited < 500 || covered(frame)) return;
       if (asked.current || waited >= reading || !frame || !outOfSight(frame)) setAt(1);
     }, 250);
     return () => window.clearInterval(timer);
@@ -261,9 +268,14 @@ export function CalculatorWalk({
     if (!handle || !at || at === lines.length) return;
     const last = lines[at - 1];
     const read = Math.max(shownFor(last, slideFrom(lines, at - 1).length), readFor(last.why));
-    const timer = window.setTimeout(() => setAt((n) => n + 1), read);
+    let timer = 0;
+    const next = () => {
+      if (covered(frame)) timer = window.setTimeout(next, LOOK_AGAIN);
+      else setAt((n) => n + 1);
+    };
+    timer = window.setTimeout(next, read);
     return () => window.clearTimeout(timer);
-  }, [handle, at, lines]);
+  }, [handle, at, lines, frame]);
 
   const why = at === 0 ? null : lines[at - 1].why;
   return (

@@ -37,6 +37,7 @@ import {
 import { makeRenderer } from "@/lib/places/kit";
 import { MIDDLE, OPENING, FRAMED, STAND, swell } from "./emerge";
 import { sheet, solid, type Solid } from "./files";
+import { type Eye, stare } from "./eye";
 import { FRAG, UNDER_FRAG, UNDER_VERT, VERT } from "./paint";
 import {
   BAY,
@@ -89,6 +90,9 @@ export interface Moment {
   through?: boolean;
   /** Straight at a frame, nothing but its canvas: for its photograph (still.ts). */
   photo?: boolean;
+  /** For the picture scripts: where the eye stands and what it looks at, in the bay's own frame, and half the picture's
+   *  height at one meter. */
+  eye?: Eye;
 }
 
 interface Work {
@@ -506,7 +510,7 @@ export class Museum {
     return ROOM.some((s) => this.view.intersectsSphere(s.clone().applyMatrix4(bay.matrix)));
   }
 
-  draw({ pose, p, day, lean, through, photo }: Moment) {
+  draw({ pose, p, day, lean, through, photo, eye }: Moment) {
     const { camera, shared, renderer } = this;
     const { width, height } = renderer.domElement;
     const near = 0.2;
@@ -544,6 +548,7 @@ export class Museum {
       );
       camera.rotation.set(0, -a, 0);
     }
+    if (eye) stare(camera, eye, Math.round(p), width / height);
     camera.updateMatrixWorld();
     shared.uEye.value.copy(camera.position);
     shared.uDay.value = day;

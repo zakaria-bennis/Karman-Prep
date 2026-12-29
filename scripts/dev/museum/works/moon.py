@@ -507,11 +507,13 @@ def film():
 
 
 def acted(kind, times, b, look):
+    from clear import clear
     from scarf import scarf
     from leap import Leap
     Leap.LOOK = look
     who = Climb() if kind == "c" else leaper()
     P, O = calm(who, times)
+    P = clear(P, name="the one who " + ("climbs" if kind == "c" else "leaps"), loop=int(LOOP * FPS), floor=None if kind == "c" else (FLOOR - O[:, 1]) / S)
     B = [stand(p) for p in P]
     if kind == "l":
         gap = []
