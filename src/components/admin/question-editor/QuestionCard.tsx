@@ -23,6 +23,7 @@ import {
   Upload,
   X,
 } from "lucide-react";
+import MathText from "@/components/learn/MathText";
 import { cn } from "@/lib/utils";
 import type {
   AnswerLetter,
@@ -99,7 +100,7 @@ export function QuestionCard({
             </div>
           )}
           <p className="whitespace-pre-wrap text-sm font-medium leading-relaxed text-[color:var(--ink)]">
-            {question.question_text}
+            <MathText text={question.question_text} />
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px]">
             <span
@@ -208,7 +209,9 @@ export function QuestionCard({
               >
                 {c.letter}.
               </span>
-              <span className="line-clamp-2 text-[color:var(--ink)]">{c.choice_text}</span>
+              <span className="line-clamp-2 text-[color:var(--ink)]">
+                <MathText text={c.choice_text} />
+              </span>
             </div>
           ))}
         </div>

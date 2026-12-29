@@ -32,7 +32,9 @@
   font-weight: 500;
 }
 
-.back {
+/* at the far end of the line. As strong as the lines above, or the shell's own `button { margin: 0 }` wins and the
+   button stands against the count */
+.board > header .back {
   margin-left: auto;
 }
 
@@ -199,7 +201,7 @@
     text-align: center;
   }
 
-  .back {
+  .board > header .back {
     flex: 1 1 100%;
     order: 2;
     margin: 4px 0 0;

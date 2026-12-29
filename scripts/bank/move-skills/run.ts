@@ -19,7 +19,7 @@ import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { loadStoredLevels } from "@/lib/levels/server";
 import { ENDED_SKILLS } from "@/lib/skills/ids72";
-import { loadSkillLevels, startAnswerReads } from "@/lib/student/skill-levels-server";
+import { loadOwnLevels, startAnswerReads } from "@/lib/student/skill-levels-server";
 import { createAdminClient } from "@/lib/supabase/server";
 import type { LevelRow, MoveList, ReviewRow, Tag } from "./plan";
 import {
@@ -97,11 +97,11 @@ const store: Store = {
     ]);
     return { levels: levels as LevelRow[], reviews: reviews as ReviewRow[] };
   },
-  subLevels: async (student) => {
+  ownLevels: async (student) => {
     // the site reads a failed read as no answers; here it has to stop the move
     const reads = startAnswerReads(student);
     await Promise.all([reads.practice, reads.runs, loadStoredLevels(student)]);
-    return loadSkillLevels(student, undefined, reads);
+    return loadOwnLevels(student, undefined, reads);
   },
   write: async ({ levels, reviews }) => {
     if (levels.length)

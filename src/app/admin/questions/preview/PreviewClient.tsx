@@ -8,11 +8,13 @@
 //          [ bottom action bar — approve/flag/reject + toggles ]
 //
 // State persistence (localStorage, key = "karman.preview.v2"):
-//   · filters     — subject / status / pdf / domain / hasFigure
 //   · device      — mobile / tablet / desktop / full
 //   · openPanels  — which side-panel chips were last open
 //   · activeId    — last question the admin was looking at, so
 //                   re-opening the page resumes where they were
+//
+// The filters and the page are in the address (question-list.ts): the
+// bank is read a page at a time, so the database does the filtering.
 //
 // Selection (checkbox state) is NOT persisted — selections are
 // per-session and stale across reloads.
@@ -22,6 +24,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from
 import { useRouter } from "next/navigation";
 import { AlertCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { isQuestionId, listHref, type QuestionList } from "@/lib/admin/question-list";
 import { hasProcessedSourceLineage } from "@/lib/source-lineage/helpers";
 import { OrphanWarningBanner } from "@/components/admin/source-lineage/OrphanWarningBanner";
 import {
@@ -36,7 +39,7 @@ import { actionUpdatePreviewQuestion } from "@/app/admin/inspector-edit-actions"
 import { QuestionPreview, type PreviewEditProps } from "./QuestionPreview";
 import { DeviceFrame, type DeviceWidth } from "./DeviceFrame";
 import { PreviewSidebar } from "./PreviewSidebar";
-import { PreviewToolbar, type FilterState } from "./PreviewToolbar";
+import { PreviewToolbar } from "./PreviewToolbar";
 import { PreviewActionBar, type PanelKey } from "./PreviewActionBar";
 import { PreviewSidePanel } from "./PreviewSidePanel";
 import { useKeyboardShortcuts, type Shortcut } from "./useKeyboardShortcuts";
@@ -44,31 +47,43 @@ import { KeyboardCheatSheet } from "./KeyboardCheatSheet";
 import { MetadataStrip } from "./MetadataStrip";
 import { PreviewWorkspace, type PreviewWorkspaceNavigation } from "./PreviewWorkspace";
 import type { PreviewQuestionWithLineage } from "./types";
+import { usePageTurn } from "../usePageTurn";
 
 const LS_KEY = "karman.preview.v2";
 
 interface PersistedState {
-  filters?: Partial<FilterState>;
   device?: DeviceWidth;
   openPanels?: PanelKey[];
   activeId?: string | null;
 }
 
-const DEFAULT_FILTERS: FilterState = {
-  subject: "all",
-  status: "all",
-  pdf: "all",
-  domain: "all",
-  hasFigure: "all",
-};
+const BASE = "/admin/questions/preview";
 
-export default function PreviewClient({ initial }: { initial: PreviewQuestionWithLineage[] }) {
+export default function PreviewClient({
+  initial,
+  list,
+  total,
+  pages,
+  from,
+  files,
+}: {
+  /** The questions of this page. */
+  initial: PreviewQuestionWithLineage[];
+  /** What the address asks for. */
+  list: QuestionList;
+  /** Every question that matches, on all pages. */
+  total: number;
+  pages: number;
+  /** Questions before this page. */
+  from: number;
+  /** Every file in the bank, by name. */
+  files: string[];
+}) {
   const router = useRouter();
   const [, startTransition] = useTransition();
   const workspaceNavigation = useRef<PreviewWorkspaceNavigation>(null);
 
   // ── Persisted bits ────────────────────────────────────────
-  const [filters, setFilters] = useState<FilterState>(DEFAULT_FILTERS);
   const [device, setDevice] = useState<DeviceWidth>("full");
   const [openPanels, setOpenPanels] = useState<Set<PanelKey>>(new Set());
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -95,7 +110,6 @@ export default function PreviewClient({ initial }: { initial: PreviewQuestionWit
       const raw = localStorage.getItem(LS_KEY);
       if (raw) {
         const parsed = JSON.parse(raw) as PersistedState;
-        if (parsed.filters) setFilters({ ...DEFAULT_FILTERS, ...parsed.filters });
         if (parsed.device) setDevice(parsed.device);
         if (parsed.openPanels) setOpenPanels(new Set(parsed.openPanels));
         if (parsed.activeId) setActiveId(parsed.activeId);
@@ -111,7 +125,6 @@ export default function PreviewClient({ initial }: { initial: PreviewQuestionWit
     if (!hydrated) return; // skip first render (still default state)
     try {
       const toStore: PersistedState = {
-        filters,
         device,
         openPanels: Array.from(openPanels),
         activeId,
@@ -120,44 +133,22 @@ export default function PreviewClient({ initial }: { initial: PreviewQuestionWit
     } catch {
       // Quota exceeded / private mode — silently drop.
     }
-  }, [hydrated, filters, device, openPanels, activeId]);
-
-  // ── Derived: filter options + filtered list ───────────────
-  const pdfOptions = useMemo(
-    () => Array.from(new Set(initial.map((q) => q.source_pdf || "(unknown)"))).sort(),
-    [initial]
-  );
-  const domainOptions = useMemo(
-    () => Array.from(new Set(initial.map((q) => q.domain || "(unknown)"))).sort(),
-    [initial]
-  );
-
-  const filtered = useMemo(() => {
-    return initial.filter((q) => {
-      if (filters.subject !== "all" && q.subject !== filters.subject) return false;
-      if (filters.status !== "all" && q.import_status !== filters.status) return false;
-      if (filters.pdf !== "all" && (q.source_pdf || "(unknown)") !== filters.pdf) return false;
-      if (filters.domain !== "all" && (q.domain || "(unknown)") !== filters.domain) return false;
-      if (filters.hasFigure === "yes" && !q.image_url) return false;
-      if (filters.hasFigure === "no" && q.image_url) return false;
-      return true;
-    });
-  }, [initial, filters]);
+  }, [hydrated, device, openPanels, activeId]);
 
   // ── Active question lookup ────────────────────────────────
-  // Prefer the persisted activeId if it's still in the filtered set,
-  // else fall back to index 0. This makes filter changes graceful:
-  // if the admin's current question still matches the new filter,
-  // they stay on it; otherwise they jump to the start of the new set.
+  // Prefer the persisted activeId if it's on this page, else fall
+  // back to index 0. This makes filter changes graceful: if the
+  // admin's current question is on the new page, they stay on it;
+  // otherwise they start at its first.
   const currentIndex = useMemo(() => {
     if (activeId) {
-      const i = filtered.findIndex((q) => q.id === activeId);
+      const i = initial.findIndex((q) => q.id === activeId);
       if (i >= 0) return i;
     }
-    return filtered.length > 0 ? 0 : -1;
-  }, [filtered, activeId]);
+    return initial.length > 0 ? 0 : -1;
+  }, [initial, activeId]);
 
-  const current = currentIndex >= 0 ? filtered[currentIndex] : null;
+  const current = currentIndex >= 0 ? initial[currentIndex] : null;
 
   // Keep activeId in sync with the rendered question — important for
   // the case where the persisted activeId fell out of the filter set
@@ -202,12 +193,25 @@ export default function PreviewClient({ initial }: { initial: PreviewQuestionWit
     setActiveId(id);
   }
 
-  function jump(delta: number) {
-    if (filtered.length === 0) return;
-    const i = currentIndex < 0 ? 0 : currentIndex;
-    const next = Math.max(0, Math.min(filtered.length - 1, i + delta));
-    setActiveId(filtered[next]?.id ?? null);
+  const turn = usePageTurn(BASE, list, pages, (at) =>
+    setActiveId((at === "last" ? initial.at(-1) : initial[0])?.id ?? null)
+  );
+
+  function jump(delta: 1 | -1) {
+    if (initial.length === 0) return;
+    const next = (currentIndex < 0 ? 0 : currentIndex) + delta;
+    if (next < 0 || next >= initial.length) return turn(delta);
+    setActiveId(initial[next].id);
   }
+
+  // Ticks follow the rows on screen: a question that left with its page
+  // must never be part of a bulk action nobody can see.
+  useEffect(() => {
+    setSelectedIds((prev) => {
+      const here = initial.filter((q) => prev.has(q.id)).map((q) => q.id);
+      return here.length === prev.size ? prev : new Set(here);
+    });
+  }, [initial]);
 
   function toggleSelected(id: string) {
     setSelectedIds((prev) => {
@@ -219,9 +223,9 @@ export default function PreviewClient({ initial }: { initial: PreviewQuestionWit
   }
   function toggleSelectAll() {
     setSelectedIds((prev) => {
-      const allSelected = filtered.length > 0 && filtered.every((q) => prev.has(q.id));
+      const allSelected = initial.length > 0 && initial.every((q) => prev.has(q.id));
       if (allSelected) return new Set();
-      return new Set(filtered.map((q) => q.id));
+      return new Set(initial.map((q) => q.id));
     });
   }
   function clearSelection() {
@@ -237,17 +241,13 @@ export default function PreviewClient({ initial }: { initial: PreviewQuestionWit
     });
   }
 
-  function changeFilter<K extends keyof FilterState>(key: K, value: FilterState[K]) {
-    setFilters((f) => ({ ...f, [key]: value }));
-    // Filter change can render the current activeId off-screen; the
-    // currentIndex memo will fall back to index 0 on the next render.
-    // Selection is cleared so a stale "N selected" badge doesn't lie.
-    setSelectedIds(new Set());
+  /** Another list opens at its first page, and is no longer one question by its id. */
+  function changeFilter(change: Partial<QuestionList>) {
+    router.push(listHref(BASE, { ...list, id: undefined, ...change, page: 1 }));
   }
 
   function clearFilters() {
-    setFilters(DEFAULT_FILTERS);
-    setSelectedIds(new Set());
+    router.push(listHref(BASE, { archive: list.archive }));
   }
 
   async function handleApprove() {
@@ -297,7 +297,7 @@ export default function PreviewClient({ initial }: { initial: PreviewQuestionWit
       if (r.rejected) {
         // Move to the next question before refreshing, so the admin
         // doesn't see the rejected row flash back in.
-        const nextId = filtered[currentIndex + 1]?.id ?? filtered[currentIndex - 1]?.id ?? null;
+        const nextId = initial[currentIndex + 1]?.id ?? initial[currentIndex - 1]?.id ?? null;
         setActiveId(nextId);
         setBanner({
           kind: "ok",
@@ -542,12 +542,11 @@ export default function PreviewClient({ initial }: { initial: PreviewQuestionWit
   return (
     <div className="flex min-h-[calc(100dvh-4rem)] min-w-0 flex-col text-[color:var(--ink)]">
       <PreviewToolbar
-        filters={filters}
-        pdfOptions={pdfOptions}
-        domainOptions={domainOptions}
+        list={list}
+        files={files}
         device={device}
-        currentIndex={currentIndex < 0 ? 0 : currentIndex}
-        totalCount={filtered.length}
+        currentIndex={from + Math.max(0, currentIndex)}
+        totalCount={total}
         onChangeFilter={changeFilter}
         onChangeDevice={setDevice}
         onPrev={() => jump(-1)}
@@ -555,14 +554,15 @@ export default function PreviewClient({ initial }: { initial: PreviewQuestionWit
         onClearFilters={clearFilters}
         onOpenCheatSheet={() => setCheatSheetOpen(true)}
         onJumpToId={(id) => {
-          const match = initial.find(
-            (question) => question.id.toLowerCase() === id.trim().toLowerCase()
-          );
-          if (!match) return false;
-          setFilters(DEFAULT_FILTERS);
-          setActiveId(match.id);
-          workspaceNavigation.current?.returnToQuestion();
-          return true;
+          const wanted = id.trim().toLowerCase();
+          if (initial.some((question) => question.id.toLowerCase() === wanted)) {
+            setActiveId(wanted);
+            workspaceNavigation.current?.returnToQuestion();
+            return "here";
+          }
+          if (!isQuestionId(wanted)) return "unknown";
+          router.push(listHref(BASE, { id: wanted }));
+          return "asked";
         }}
       />
 
@@ -590,7 +590,7 @@ export default function PreviewClient({ initial }: { initial: PreviewQuestionWit
         navigationRef={workspaceNavigation}
         questions={(returnToQuestion) => (
           <PreviewSidebar
-            questions={filtered}
+            questions={initial}
             activeId={current?.id ?? null}
             selectedIds={selectedIds}
             bulkPending={bulkPending}
@@ -636,7 +636,7 @@ export default function PreviewClient({ initial }: { initial: PreviewQuestionWit
           </>
         ) : (
           <div className="grid h-full place-items-center px-6 py-10 text-center text-sm text-[color:var(--mute)]">
-            No question selected.
+            {list.id ? "No question has that ID." : "No question selected."}
           </div>
         )}
       </PreviewWorkspace>

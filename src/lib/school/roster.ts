@@ -8,13 +8,12 @@ import "server-only";
  * missed on its homework, question by question, is review.ts.
  */
 import type { PracticeAnswer } from "@/lib/progress-glance/levels";
-import type { SkillLevel } from "@/components/portal/skill-levels";
 import { readAll, readAllCounted } from "@/lib/db/read-all";
 import { loadPracticeActivity, type PracticeActivity } from "@/lib/progress-glance/server";
 import type { ExamResult } from "@/lib/exams/result";
 import { predictionOf, scoredExams, type Prediction } from "@/lib/portal/predicted";
 import { olderTests } from "@/lib/portal/exam-scores";
-import { levelsBySubSkill, withStored } from "@/lib/student/skill-levels-server";
+import { ownLevels, type OwnLevels } from "@/lib/skills/own-levels";
 import { untypedAdmin } from "@/lib/school/db";
 import type { ClassRecord } from "./access";
 import {
@@ -111,20 +110,21 @@ export function savedLevelsBy(rows: readonly Saved72Row[]): Map<string, Map<stri
   return out;
 }
 
-/** A student's sub-skill levels as their own portal reads them (portal/load.ts): their answers in the
+/** What a student's skill levels are read from, as their own portal reads them (portal/load.ts): their answers in the
  *  flows that move levels (hints counted), by the level rule, beside the levels the quiz flows saved.
  *  The roster once rebuilt them from every run, full tests included, by an older rule, so a student
  *  could read one level here and another in their Library (data audit review, 2026-12-04). */
-export function subLevelsOf(act: PracticeActivity | undefined, now: Date): Map<string, SkillLevel> {
+export function ownLevelsOf(act: PracticeActivity | undefined, now: Date): OwnLevels {
   const answers = (act?.answers ?? [])
     .filter((a) => a.levels !== false)
     .map((a) => ({
       subSkillId: a.subSkillId ?? a.skillId,
+      skill72: a.skill72,
       correct: a.correct,
       at: a.at,
       hint: a.hint,
     }));
-  return withStored(levelsBySubSkill(answers, now.getTime()), act?.stored ?? new Map());
+  return ownLevels(answers, act?.stored ?? new Map(), now.getTime());
 }
 export async function loadClasses(
   schoolId: string,
@@ -277,7 +277,7 @@ export async function loadClasses(
   for (const u of people.values()) {
     const act = activity.get(u.clerk_id);
     answers.set(u.id, act?.answers ?? []);
-    const domains = levels72(subLevelsOf(act, now), savedBy.get(u.clerk_id));
+    const domains = levels72(ownLevelsOf(act, now), savedBy.get(u.clerk_id));
     const name = [u.first_name, u.last_name].filter(Boolean).join(" ") || u.email || "Student";
     base.set(u.id, {
       userId: u.id,

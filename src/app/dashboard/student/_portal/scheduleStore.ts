@@ -261,7 +261,7 @@ export function sayBlocked(): void {
 /** A real student whose tutor has no booking calendar yet: nothing is booked, moved or canceled
  *  from here, and the page says so instead of pretending. */
 function cannot(): boolean {
-  if (!state.real || state.live) return false;
+  if (!noCalendar()) return false;
   tell("Your tutor's calendar is not set up yet. Message your tutor to book or change a session.");
   return true;
 }
@@ -348,6 +348,8 @@ async function openTimes(eventTypeId: number, lengths: readonly Length[]) {
 export const hasTutor = () => state.tutorName !== null;
 /** The tutor has bound a booking calendar, so open times can be asked for. */
 export const isLive = () => state.live !== null;
+/** A real student whose tutor has no booking calendar yet: said before a cancel is asked, not after the yes. */
+export const noCalendar = () => state.real && state.live === null;
 /** The tutor's first name, as the page says it mid-sentence ("your tutor" with no tutor yet). */
 export const tutorFirst = () => state.tutorName?.split(" ")[0] ?? "your tutor";
 /** The SAT on the calendar: the student's own date (none if they have not entered one), or the

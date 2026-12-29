@@ -120,7 +120,7 @@ export default async function SchoolsPage({
                   title={s.name}
                   detail={[
                     s.admins.join(", ") || "No admin yet",
-                    `${seatsOf(s.id)} seats`,
+                    seatsOf(s.id) === 1 ? "1 seat" : `${seatsOf(s.id)} seats`,
                     classesOf(s.id) === 1 ? "1 class" : `${classesOf(s.id)} classes`,
                     s.freeUntil ? `free until ${formatLongDate(s.freeUntil)}` : null,
                   ]

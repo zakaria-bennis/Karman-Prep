@@ -35,6 +35,7 @@ import { actionUseSecondChance } from "@/app/learn/play-actions";
 import { askFrom, checkWorkFrom } from "@/components/learn/quiz-shell/explain/send-ask";
 import { useRemixHere } from "@/components/learn/remix/useRemixHere";
 import { takeNew, useGenerated } from "./useGenerated";
+import { useUnsent } from "./useUnsent";
 import type { RunReview, RunView } from "@/lib/assembler/run-types";
 import { useRunHints } from "@/components/quiz-flows/use-run-hints";
 import type { NoteSignals } from "@/lib/quiz/signals";
@@ -117,6 +118,7 @@ function InstantPlay({
   const chances = Math.max(0, secondChances - spent);
   const busy = useRef(false);
   const startedAt = useRef(Date.now());
+  const unsent = useUnsent(shown.id);
   const hints = useRunHints(shown.id);
   const section = shown.sections[0];
   const questions = section.questions;
@@ -141,27 +143,31 @@ function InstantPlay({
   async function submit(questionId: string, answer: string) {
     if (busy.current || after || !answer.trim()) return;
     busy.current = true;
+    const at = unsent.sentAt();
     try {
       const saved = await actionAnswerRunQuestion({
         runId: shown.id,
         questionId,
         answer,
-        seconds: Math.min(86400, Math.max(0, Math.round((Date.now() - startedAt.current) / 1000))),
+        seconds: Math.min(86400, Math.max(0, Math.round((at - startedAt.current) / 1000))),
         usedHint: hints.used(questionId),
       });
+      // nothing was refused: the same answer may go through, so the question stays
+      if (!saved.ok && saved.passing) return unsent.missed(currentIndex, at, saved.error);
       if (!saved.ok)
         return onError(
           // an endless run left at the limit is still open: it goes on from here on Pro
           saved.limit && endless ? `${saved.error} Your run is saved.` : saved.error,
           saved.limit
         );
+      startedAt.current += unsent.through();
       const graded = saved.value;
       if (isClose(graded)) return "close";
       setExtra((old) => ({ ...old, [questionId]: graded.review }));
       setAfter(graded.view);
       keepFeedback(shown.id, questionId);
     } catch {
-      onError("We could not reach Karman. Check your connection and try again.");
+      unsent.missed(currentIndex, at);
     } finally {
       busy.current = false;
     }
@@ -181,7 +187,9 @@ function InstantPlay({
       return;
     }
     const resumed = await actionResumeRun({ runId: shown.id }).catch(() => null);
-    if (!resumed?.ok) return onError(resumed?.error ?? "We could not reach Karman.");
+    if (!resumed) return unsent.missed(index, unsent.sentAt());
+    if (!resumed.ok) return onError(resumed.error);
+    startedAt.current += unsent.through();
     if (resumed.value.completedAt) return onFinished(resumed.value);
     if (isFinishing(resumed.value)) return onFinishing(resumed.value);
     setShown(resumed.value);
@@ -199,6 +207,9 @@ function InstantPlay({
       questions={questions}
       total={endless ? questions.length : section.total}
       attemptKey={shown.id}
+      startedAtMs={unsent.startedAtMs}
+      clockHeldAt={unsent.clockHeldAt}
+      feedback={<QuizAlert text={unsent.textAt(index)} tries={unsent.tries} />}
       onSignals={(signals: NoteSignals) => void actionNoteAnswerSignals(signals)}
       index={index}
       section={daily ? "Daily 10" : endless ? "Endless" : shown.title}

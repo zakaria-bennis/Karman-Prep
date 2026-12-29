@@ -88,6 +88,7 @@ export function endFromRun(
       title: section?.title?.replace(/, round \d+$/, "") ?? "Time trial",
       right: t?.correct ?? right,
       total: t?.questions ?? answers.length,
+      answered: t?.answered,
       trial: t
         ? {
             kind,

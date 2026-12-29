@@ -207,7 +207,7 @@ export async function actionDailyMix() {
       const reads = startAnswerReads(id);
       const levelsRead = loadLevels72(id, undefined, reads);
       levelsRead.catch(() => undefined);
-      const { view, run } = await openDailyTenRun(id, reads, allowed);
+      const { view, run } = await openDailyTenRun(id, reads, allowed, levelsRead);
       const ids = run.form.sections[0]?.questionIds ?? [];
       const catalog = new Map(
         (run.snapshots ?? []).map((s) => [s.binding.questionId, s.binding.catalogSkillId])

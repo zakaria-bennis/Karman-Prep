@@ -3,13 +3,20 @@
 // practice, that it is right but not typed the way the SAT takes it. Then nothing was graded, and the
 // student types it again (founder, Dec 25, 2026).
 import { useCallback, useRef, useState } from "react";
-import { answerLimit, closeNote, isCutPiece, unreadyNote, type Typed } from "@/lib/quiz/answer-box";
+import {
+  ANSWER_BOX_ID,
+  answerLimit,
+  closeNote,
+  isCutPiece,
+  unreadyNote,
+  type Typed,
+} from "@/lib/quiz/answer-box";
 import type { StudentQuizQuestion } from "@/types/quiz";
 
 type Sent = void | "close";
 
 /** The cursor goes back to the box (and a phone's keys come up), so the next key types. */
-const backToBox = () => document.getElementById("quiz-numeric-answer")?.focus();
+const backToBox = () => document.getElementById(ANSWER_BOX_ID)?.focus();
 
 export function useTypedNote(
   q: Pick<StudentQuizQuestion, "id" | "answer_format"> | undefined,

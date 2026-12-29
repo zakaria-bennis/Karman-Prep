@@ -49,7 +49,7 @@ export type PlanRunRow = {
   skill: string | null;
   scope_skill: string | null;
   skills: string[] | null;
-  trial: { multiplier: number; held: boolean } | null;
+  trial: { multiplier: number; held: boolean; answered?: number } | null;
   moved: { from: number; to: number } | null;
   tested: { id: string; right: number; total: number }[] | null;
 };

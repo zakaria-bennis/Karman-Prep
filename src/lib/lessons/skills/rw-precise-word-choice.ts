@@ -72,15 +72,6 @@ const lesson: Lesson = {
       text: "The idea is right but too strong or too weak, such as destroyed when the text says a few branches fell. Match the size the text gives.",
     },
   ],
-  tip: {
-    kind: "reading",
-    title: "Say your own word",
-    steps: [
-      "Cover the choices with your hand or cross them out of view.",
-      "Read the whole text and circle the clue words: although, but, because, a colon.",
-      "Say a plain word for the blank, then find the choice that means the same.",
-    ],
-  },
   quiz: [
     {
       passage:
