@@ -461,7 +461,9 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
         }}
       />
 
-      {(real ? real.planId === "free" && !viewingAs : free) && !welcome && <TrialBar />}
+      {(real ? real.planId === "free" && !viewingAs : free) && !welcome && (
+        <TrialBar cohortOpens={real?.cohortOpens} hadPlan={real?.hadPlan} />
+      )}
 
       {/* two first runs to compare (founder, 2026-12-20): ?start=guide is the guided start, else the tour */}
       {guided ? (
@@ -473,7 +475,7 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
       ) : (
         <Tour
           enabled={tours && !welcome && !entering && !quiz}
-          showTrial={real?.planId === "free"}
+          showTrial={real?.planId === "free" && !real.hadPlan}
         />
       )}
 

@@ -1,0 +1,229 @@
+/*
+ * The Cohort deposits sold on the terms of 2026-12-28 (public.cohort_deposits): the seat opens two weeks
+ * before its first class, or at once when paid in full (cohort-opening.ts).
+ *
+ * Which seats: a checkout made since those terms carries DEPOSIT_TERMS in its metadata, and only a paid
+ * checkout that carries it gets a row. A seat sold before, or on a payment page opened before, has none
+ * and is open from the start, whenever it is claimed. Server only.
+ */
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type Stripe from "stripe";
+import { createAdminClient } from "@/lib/supabase/server";
+import { readAccount } from "@/lib/auth/account-read";
+import {
+  DEPOSIT_TERMS,
+  openingOf,
+  opensOn,
+  programStartDay,
+  seatClassOf,
+  seatStartDay,
+  type DepositSeat,
+  type DepositSeats,
+  type SeatClass,
+} from "./cohort-opening";
+
+const TABLE = "cohort_deposits";
+const COHORT_TIER = "small_group";
+const db = () => createAdminClient() as unknown as SupabaseClient;
+
+export interface DepositRow {
+  checkout_session_id: string;
+  program_id: string | null;
+  cohort_id: string | null;
+  start_day: string | null;
+  paid_at: string;
+  paid_in_full_at: string | null;
+  /** When the seat opens; unchanged once that moment has come. */
+  opens_at: string | null;
+}
+
+const soldFor = (r: DepositRow) => ({ programId: r.program_id, startDay: r.start_day });
+
+/** The table is not on this database yet: every seat is then open, as before these terms. */
+const noTable = (error: unknown) => {
+  const code = (error as { code?: string } | null)?.code;
+  return code === "42P01" || code === "PGRST205";
+};
+
+/** The deposit rows for these checkouts; none for a seat with other terms. Throws when they cannot be
+ *  read (tried twice), so nothing is opened or ended on a guess. */
+export async function depositRows(
+  refs: readonly string[],
+  client: SupabaseClient = db()
+): Promise<DepositRow[]> {
+  const sessions = refs.filter((r) => r.startsWith("cs_"));
+  if (!sessions.length) return [];
+  const rows = await readAccount(async () => {
+    const read = await client
+      .from(TABLE)
+      .select(
+        "checkout_session_id, program_id, cohort_id, start_day, paid_at, paid_in_full_at, opens_at"
+      )
+      .in("checkout_session_id", sessions);
+    return noTable(read.error) ? { data: [], error: null } : read;
+  });
+  return (rows ?? []) as DepositRow[];
+}
+
+/** Keeps a paid deposit's terms, before its seat or plan is written, so the seat is never open first.
+ *  Safe to repeat; nothing for any other checkout. Throws when it cannot be kept, so the caller stops and
+ *  Stripe sends the payment again. */
+export async function keepDeposit(
+  session: Pick<Stripe.Checkout.Session, "id" | "metadata">,
+  paidAt = new Date()
+): Promise<void> {
+  const meta = session.metadata;
+  if (meta?.opens !== DEPOSIT_TERMS.opens || meta.term !== "installments") return;
+  const startDay = programStartDay(meta.programId);
+  const { error } = await db()
+    .from(TABLE)
+    .upsert(
+      {
+        checkout_session_id: session.id,
+        program_id: meta.programId ?? null,
+        cohort_id: meta.cohort_id ?? null,
+        start_day: startDay,
+        opens_at: opensOn(startDay)?.toISOString() ?? null,
+        paid_at: paidAt.toISOString(),
+      },
+      { onConflict: "checkout_session_id", ignoreDuplicates: true }
+    );
+  if (error && !noTable(error)) throw new Error(`the deposit could not be kept: ${error.message}`);
+}
+
+/** The last installment is paid: the seat is open whatever the date. Safe to repeat. */
+export async function markPaidInFull(checkoutSessionId: string): Promise<void> {
+  const { error } = await db()
+    .from(TABLE)
+    .update({ paid_in_full_at: new Date().toISOString() })
+    .eq("checkout_session_id", checkoutSessionId)
+    .is("paid_in_full_at", null);
+  if (error && !noTable(error))
+    throw new Error(`the deposit could not be marked paid in full: ${error.message}`);
+}
+
+type One<T> = T | T[] | null;
+const one = <T>(v: One<T>): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
+
+/** The Cohort classes the student is in now. */
+async function classesOf(
+  client: SupabaseClient,
+  clerkId: string
+): Promise<Omit<SeatClass, "firstSession">[]> {
+  const me = await readAccount<{ id: string }>(() =>
+    client.from("users").select("id").eq("clerk_id", clerkId).maybeSingle()
+  );
+  if (!me) return [];
+  type Row = {
+    cohort_id: string;
+    joined_at: string;
+    cohort: One<{ tier: string | null; sat_date: string | null }>;
+  };
+  const rows = await readAccount<Row[]>(() =>
+    client
+      .from("cohort_members")
+      .select("cohort_id, joined_at, cohort:cohorts!cohort_members_cohort_id_fkey (tier, sat_date)")
+      .eq("user_id", me.id)
+      .is("left_at", null)
+  );
+  return (rows ?? []).flatMap((m) => {
+    const c = one(m.cohort);
+    if (c?.tier !== COHORT_TIER) return [];
+    return [{ id: m.cohort_id, satDate: c.sat_date, joinedAt: m.joined_at }];
+  });
+}
+
+/** A class's first session not cancelled. */
+async function firstSessionOf(client: SupabaseClient, classId: string): Promise<string | null> {
+  const rows = await readAccount<{ scheduled_start: string }[]>(() =>
+    client
+      .from("sessions")
+      .select("scheduled_start")
+      .eq("cohort_id", classId)
+      .neq("status", "cancelled")
+      .order("scheduled_start")
+      .limit(1)
+  );
+  return rows?.[0]?.scheduled_start ?? null;
+}
+
+async function seatsOf(
+  client: SupabaseClient,
+  clerkId: string,
+  rows: readonly DepositRow[]
+): Promise<DepositSeats> {
+  if (!rows.length) return {};
+  const classes = await classesOf(client, clerkId);
+  const seats: Record<string, DepositSeat> = {};
+  for (const r of rows) {
+    const own = seatClassOf(
+      { programId: r.program_id, cohortId: r.cohort_id, paidAt: r.paid_at },
+      classes
+    );
+    const placed = own ? { ...own, firstSession: await firstSessionOf(client, own.id) } : null;
+    seats[r.checkout_session_id] = {
+      paidInFull: r.paid_in_full_at !== null,
+      startDay: seatStartDay(soldFor(r), placed),
+      opensAt: r.opens_at ?? null,
+    };
+  }
+  return seats;
+}
+
+/** The deposits behind a student's Cohort grants, with each one's first class day (PlanDataSource). */
+export async function depositSeats(
+  client: SupabaseClient,
+  clerkId: string,
+  refs: readonly string[]
+): Promise<DepositSeats> {
+  return seatsOf(client, clerkId, await depositRows(refs, client));
+}
+
+/** Keeps when each of a student's seats opens, in step with their class until that moment comes; from then
+ *  on it never changes, so a seat that opened stays open. Safe to repeat. Throws when it cannot be kept. */
+export async function keepOpenings(
+  clerkId: string,
+  rows: readonly DepositRow[],
+  now = new Date()
+): Promise<void> {
+  const ahead = rows.filter(
+    (r) => !r.paid_in_full_at && !(r.opens_at && Date.parse(r.opens_at) <= now.getTime())
+  );
+  const client = db();
+  const seats = await seatsOf(client, clerkId, ahead);
+  for (const r of ahead) {
+    const at = opensOn(seats[r.checkout_session_id].startDay);
+    const kept = r.opens_at ?? null;
+    if ((at?.getTime() ?? null) === (kept && Date.parse(kept))) continue;
+    // only over the moment read above, so two loads at once never undo each other
+    const write = client
+      .from(TABLE)
+      .update({ opens_at: at?.toISOString() ?? null })
+      .eq("checkout_session_id", r.checkout_session_id);
+    const { error } = await (kept ? write.eq("opens_at", kept) : write.is("opens_at", null));
+    if (error) throw new Error(`the opening could not be kept: ${error.message}`);
+  }
+}
+
+/** When a reserved seat opens, before any class holds it: for the welcome page and the emails. Never
+ *  throws: a failed read says nothing about the day. */
+export async function seatOpening(
+  checkoutSessionId: string | null,
+  now = new Date()
+): Promise<ReturnType<typeof openingOf>> {
+  try {
+    const [row] = checkoutSessionId ? await depositRows([checkoutSessionId]) : [];
+    if (!row) return { open: true };
+    return openingOf(
+      {
+        paidInFull: row.paid_in_full_at !== null,
+        startDay: seatStartDay(soldFor(row), null),
+        opensAt: row.opens_at,
+      },
+      now
+    );
+  } catch (e) {
+    console.error("[plans] the deposit's opening could not be read", e);
+    return { open: false, at: null };
+  }
+}

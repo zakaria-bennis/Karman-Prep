@@ -937,7 +937,7 @@
 .passageText:has(:global(.katex)),
 .stemRead:has(:global(.katex)),
 .prompt:has(:global(.katex)),
-.prompt:has([style*="nowrap"]) {
+.prompt:has([data-nowrap]) {
   text-wrap: wrap;
 }
 /* with the passage above the question on one page, the two start at the same left edge */

@@ -6,6 +6,7 @@
 import type { Metadata } from "next";
 import { after } from "next/server";
 import { endKeptPlans } from "@/lib/checkout/package-rules";
+import { syncProWithCohort } from "@/lib/checkout/pro-until-cohort";
 import { keepMet } from "@/lib/portal/characters-kept";
 import { loadPortalData, startPortalReads, within, type PortalReads } from "@/lib/portal/load";
 import { accountRow } from "@/lib/student/account";
@@ -30,13 +31,16 @@ export default async function StudentPortalPage() {
       early = startPortalReads(clerkId, Date.now(), !isImpersonating);
       // a Pro plan a late Private package kept, and that a later SAT date should have
       // ended but Stripe refused then, is tried again on each of the student's own loads, after the
-      // page is sent (package-rules.ts; one read when there is nothing to do)
+      // page is sent (package-rules.ts; one read when there is nothing to do). Then a Pro plan kept
+      // until a Cohort seat opens is set to end that day (pro-until-cohort.ts, never throws)
       if (!isImpersonating)
         after(() =>
-          endKeptPlans(clerkId).then(
-            () => undefined,
-            (e: unknown) => console.error("[portal] ending a kept plan failed:", e)
-          )
+          endKeptPlans(clerkId)
+            .then(
+              () => undefined,
+              (e: unknown) => console.error("[portal] ending a kept plan failed:", e)
+            )
+            .then(() => syncProWithCohort(clerkId))
         );
       // once their next SAT is behind them, the following date they chose becomes next, on this very
       // page (the nightly job does the same for everyone; sat-dates.ts). The account is read already

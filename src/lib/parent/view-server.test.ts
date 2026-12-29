@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+const m = vi.hoisted(() => ({ ask: vi.fn(async (): Promise<unknown> => null) }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/checkout/cohort-now", () => ({ holdsCohortCached: vi.fn(async () => false) }));
 vi.mock("@/lib/checkout/package-rules", () => ({ packageSaleEndsFor: vi.fn(async () => null) }));
@@ -17,6 +18,7 @@ vi.mock("@/lib/billing-portal/stripe", () => ({
   isPlaceholderCustomer: vi.fn(),
   mayCreateTestCustomer: vi.fn(),
 }));
+vi.mock("@/lib/student/keep-pro-open", () => ({ dateAskWithHours: m.ask }));
 import { loadPortalData } from "@/lib/portal/load";
 import { studentContextFor } from "@/lib/student/context";
 import { untypedAdmin } from "@/lib/school/db";
@@ -173,6 +175,15 @@ describe("a Cohort purchase in the parent view", () => {
       ])
     );
     expect(view.failed).toEqual(expect.arrayContaining(["settings", "seats"]));
+  });
+
+  it("tells the parent when Pro will stop before the new SAT date, and only then", async () => {
+    expect((await viewWithSat("2027-06-05")).child).not.toHaveProperty("proUntil");
+    const ask = { date: "2027-06-05", until: "2027-05-01", over: false, hours: false, tutor: true };
+    m.ask.mockResolvedValueOnce(ask);
+    expect((await viewWithSat("2027-06-05")).child?.proUntil).toBe(
+      "Sofia's SAT moved to June 5. Pro stays open until May 1. The tutor or Karman can keep it going until the new date."
+    );
   });
 
   it("is guaranteed, not Private, while the SAT is still ahead", async () => {

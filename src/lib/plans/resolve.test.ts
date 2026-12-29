@@ -51,6 +51,12 @@ describe("getPlan", () => {
     warn.mockRestore();
   });
 
+  it("remembers that an account has had a plan, whatever became of it", async () => {
+    expect(await planOf({})).not.toHaveProperty("hadPlan");
+    const over = await planOf({ subscriptions: [sub(STUDENT, "pro", "canceled")] });
+    expect(over).toMatchObject({ planId: "free", hadPlan: true });
+  });
+
   it("ignores canceled and incomplete subscriptions", async () => {
     for (const status of ["canceled", "incomplete"]) {
       expect((await planOf({ subscriptions: [sub(STUDENT, "pro", status)] })).planId).toBe("free");

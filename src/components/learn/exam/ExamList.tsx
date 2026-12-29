@@ -311,7 +311,11 @@ export function ExamList({
 
       {asked && pro && (
         <section ref={offer} className={`${s.glass} ${s.offer}`}>
-          <UpgradePrompt why="exam" planId={data.access.planId} />
+          <UpgradePrompt
+            why="exam"
+            planId={data.access.planId}
+            cohortOpens={data.access.cohortOpens}
+          />
         </section>
       )}
 

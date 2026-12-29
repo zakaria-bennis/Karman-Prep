@@ -13,7 +13,7 @@ export async function loadFlowUser(
     user: {
       name: ctx.firstName,
       email: ctx.email,
-      free: ctx.plan.id === "free",
+      free: ctx.plan.id === "free" && !ctx.hadPlan,
     },
   };
 }

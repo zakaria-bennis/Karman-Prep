@@ -16,6 +16,7 @@ import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { useSearchParams } from "next/navigation";
 import { fraunces } from "@/components/site/display-font";
 import { everyPlanData } from "@/components/site/deal/pricing-data";
+import { seatWaitsLine } from "@/lib/plans/opening-words";
 import { savedTestDate } from "@/lib/dates/test-day";
 import {
   programGain,
@@ -97,7 +98,8 @@ export function GoChip() {
   // a student on Free, or on Pro from a school or a tutor; the design page shows it beside the advertisement (?gstate=sell)
   const real = usePortalData();
   const asked = useSearchParams()?.get("gstate") === "sell";
-  if (real ? !sellsGuarantee(real) : !asked) return null;
+  // nor to one who holds a Cohort seat already: it would offer them the Cohort
+  if (real ? !sellsGuarantee(real) || real.cohortOpens : !asked) return null;
   return (
     <span
       className={styles.chip}
@@ -115,6 +117,7 @@ export function GoChip() {
 
 export function GuaranteeAd({ start, satDates }: { start: Start; satDates: readonly string[] }) {
   const s = useSettings();
+  const seat = usePortalData()?.cohortOpens;
   const [sel, setSel] = useState<Key>("pro");
   const program = PROGRAMS.find((p) => p.key === sel) ?? PROGRAMS[0]!;
   const plan = useMemo(() => {
@@ -221,9 +224,13 @@ export function GuaranteeAd({ start, satDates }: { start: Start; satDates: reado
               <li key={b}>{b}</li>
             ))}
           </ul>
-          <a className={kit.go} href={term?.href ?? plan.href}>
-            {program.go}
-          </a>
+          {seat && program.key === "cohort" ? (
+            <p>{seatWaitsLine(seat.at)}</p>
+          ) : (
+            <a className={kit.go} href={term?.href ?? plan.href}>
+              {program.go}
+            </a>
+          )}
         </aside>
       )}
     </section>

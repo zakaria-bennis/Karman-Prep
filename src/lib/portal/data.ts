@@ -47,6 +47,10 @@ export interface PortalData {
   /** The exact plan (Free, Pro, a school seat...): the menus share three shapes, the locks
    *  do not. */
   planId: PlanId;
+  /** A Cohort seat that has not opened yet, and when it does (null: its class has no day yet). */
+  cohortOpens?: { at: string | null };
+  /** The student has had a plan before, so Pro is offered at its price, with no free trial. */
+  hadPlan?: true;
   /** What the plan opens right now (src/lib/assembler/plan-gate.ts): questions left on Free (null
    *  with no limit) and the hardest level open. */
   access: { questionsLeft: number | null; maxDifficulty: number };

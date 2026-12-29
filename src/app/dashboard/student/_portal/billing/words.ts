@@ -75,6 +75,9 @@ export const WORDS = {
   pickFirst: "Pick a reason first.",
 
   endsShort: "Plan ends",
+  /** Under "Plan ends" when a Cohort seat ends it. `renews`: a payment is still to come before that. */
+  endsWithCohort: (parent: boolean, renews: boolean) =>
+    `${parent ? "The" : "Your"} Cohort opens that day and includes everything in it.${renews ? " The last payment before then covers only the days left." : ""}`,
   endsLine: (day: string) => `Changed your mind? Keep it and it renews on ${day}.`,
   doneCancel: (day: string) => `Done. Your plan ends on ${day}.`,
   doneEnded: "Done. Your plan has ended.",

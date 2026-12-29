@@ -111,6 +111,9 @@ export interface BillingView {
   renewsOn: string | null;
   /** The last day of paid time, once the plan is set to end. */
   endsOn: string | null;
+  /** The day a waiting Cohort seat opens and ends this plan. It may still renew before then; its payer
+   *  cannot keep it past that day. Absent for any other plan. */
+  cohortEndsOn?: string;
   /** The last day of a 12-month plan whose payment went through; null for any other. */
   paidThrough: string | null;
   card: BillingCard | null;
@@ -131,6 +134,7 @@ export interface CancelState {
   current_period_end: string | null;
   cancel_at_period_end: boolean | null;
   cancel_at: string | null;
+  cohort_ends_at?: string | null;
 }
 
 type Held = { status: string; billing_term: string };
@@ -181,6 +185,7 @@ export function billingView(
     status: row.status,
     renewsOn: ends ? null : row.current_period_end,
     endsOn: ends,
+    ...(row.cohort_ends_at ? { cohortEndsOn: row.cohort_ends_at } : {}),
     paidThrough: yearPlanPaid(row) ? (ends ?? row.current_period_end) : null,
     card: stripeSide.card,
     receipts: stripeSide.receipts,

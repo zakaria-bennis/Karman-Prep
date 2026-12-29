@@ -62,7 +62,11 @@ export function launchSetup(env: Env): SetupRow[] {
       env.ADMIN_NOTIFICATION_EMAIL,
       "Where new sales and form leads are sent."
     ),
-    setRow("Cron secret", env.CRON_SECRET, "Parent daily emails, alerts and reminders run on it."),
+    setRow(
+      "Cron secret",
+      env.CRON_SECRET,
+      "Parent daily emails, alerts, reminders and the check on free trials run on it."
+    ),
     {
       label: "Password lock",
       state: locked ? "On" : "Off",
