@@ -4,14 +4,7 @@
 // (docs/forms/form-rules.md): you, your teaching and your resume, then the video, which is required. A field
 // is checked when you leave it, the button never blocks, answers survive a refresh, and the server checks
 // everything again (teach/actions.ts). Built like the Schools page's call form. Styles: teach.css.
-import {
-  useEffect,
-  useRef,
-  useState,
-  type ChangeEvent,
-  type FormEvent,
-  type ReactNode,
-} from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { sendApplication, startApplication } from "@/app/(site)/teach/actions";
 import {
   APPLY_RULES,
@@ -222,10 +215,7 @@ export default function ApplyForm({
   const typed = (k: ApplyField) => ({
     ...base(k),
     onBlur: (e: { target: { value: string } }) => e.target.value && check(k, e.target.value),
-    onChange: (e: ChangeEvent<HTMLInputElement>) => {
-      if (k === "phone") tidyPhone(e.target, e.nativeEvent);
-      if (errors[k]) check(k, e.target.value);
-    },
+    onChange: (e: { target: { value: string } }) => errors[k] && check(k, e.target.value),
   });
   const field = (k: ApplyField, label: ReactNode, control: ReactNode, help = "") => (
     <div className="k-field">
@@ -303,7 +293,14 @@ export default function ApplyForm({
           {field(
             "phone",
             optional("Phone"),
-            <input {...typed("phone")} {...PHONE_INPUT} />,
+            <input
+              {...typed("phone")}
+              {...PHONE_INPUT}
+              onChange={(e) => {
+                tidyPhone(e.target, e.nativeEvent);
+                typed("phone").onChange(e);
+              }}
+            />,
             "Only to set up a call if we move forward."
           )}
           <div className="k-field">

@@ -53,7 +53,7 @@ function placeDots(): Dot[] {
   const tour: string[] = [];
   while (queues.some((q) => q.length))
     for (const q of queues) if (q.length) tour.push(q.shift()!.name);
-  const at = PARTNER_DISTRICTS.map((d) => project([d.lon, d.lat]) ?? [0, 0]);
+  const at = PARTNER_DISTRICTS.map((d): [number, number] => project([d.lon, d.lat]) ?? [0, 0]);
   const rooms = ringRoom(at);
   return PARTNER_DISTRICTS.map((d, i) => {
     const [x, y] = at[i];
