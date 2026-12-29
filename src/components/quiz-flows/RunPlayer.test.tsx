@@ -11,8 +11,9 @@ import { sectionStart } from "@/lib/quiz/workspace";
 
 const resume = vi.hoisted(() => vi.fn());
 const submit = vi.hoisted(() => vi.fn());
+const answer = vi.hoisted(() => vi.fn());
 vi.mock("@/app/learn/quiz-run-actions", () => ({
-  actionAnswerRunQuestion: vi.fn(),
+  actionAnswerRunQuestion: answer,
   actionNoteAnswerSignals: vi.fn(),
   actionResumeRun: resume,
 }));
@@ -34,6 +35,8 @@ vi.mock("@/components/learn/quiz-shell/QuizShell", () => ({
     feedback?: React.ReactNode;
     onSelectAnswer(id: string, answer: string | null): void;
     onFinish(why?: "time"): void;
+    onSubmit?(id: string, answer: string): void;
+    onNavigate(i: number): void;
   }) => {
     // as the real one does: its clock starts when it opens, and goes on through a reload
     useState(() => sectionStart(p.attemptKey));
@@ -46,6 +49,12 @@ vi.mock("@/components/learn/quiz-shell/QuizShell", () => ({
         </button>
         <button type="button" aria-busy={p.submitting} onClick={() => p.onFinish()}>
           submit section
+        </button>
+        <button type="button" onClick={() => p.onSubmit?.(p.questions[p.index].id, "A")}>
+          answer it
+        </button>
+        <button type="button" onClick={() => p.onNavigate(p.index + 1)}>
+          next question
         </button>
         <button type="button" onClick={() => p.onFinish("time")}>
           time runs out
@@ -343,3 +352,27 @@ it.each(["instant", "end"] as const)(
     expect(screen.getByTestId("seed").textContent).toBe("");
   }
 );
+
+it("a question that only comes when Next asks for one starts at nothing", async () => {
+  const [section] = full().sections;
+  const questions = ["a", "b"].map((id) => ({ ...section.questions[0], id: `invented-${id}` }));
+  const view = (count: number) =>
+    full({
+      kind: "practice-set",
+      grading: "instant",
+      finishing: undefined,
+      current: 0,
+      sections: [{ ...section, done: false, total: 2, questions: questions.slice(0, count) }],
+      reviews: { "invented-a": { questionId: "invented-a", isCorrect: true } as never },
+    });
+  // the first is answered, and the one after it did not come along
+  render(player(view(1)));
+  await act(() => vi.advanceTimersByTimeAsync(40_000));
+  resume.mockResolvedValue({ ok: true, value: view(2) });
+  await act(async () => screen.getByText("next question").click());
+  expect(screen.getByText("question screen invented-b")).toBeTruthy();
+  await act(() => vi.advanceTimersByTimeAsync(8_000));
+  answer.mockResolvedValue({ ok: false, error: "refused" });
+  await act(async () => screen.getByText("answer it").click());
+  expect(answer.mock.calls.at(-1)![0]).toMatchObject({ questionId: "invented-b", seconds: 8 });
+});

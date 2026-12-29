@@ -195,6 +195,8 @@ function InstantPlay({
     if (resumed.value.completedAt) return onFinished(resumed.value);
     if (isFinishing(resumed.value)) return onFinishing(resumed.value);
     setShown(resumed.value);
+    // none was open, so the one that comes is new; one still open keeps the time it had
+    if (open === -1) time.restart();
   }
 
   const index = reviewIndex ?? currentIndex;
@@ -250,7 +252,11 @@ function InstantPlay({
       }
       onNavigate={(i) => {
         if (i > currentIndex) return void next();
-        if (i === currentIndex) keepFeedback(shown.id, null);
+        if (i === currentIndex) {
+          // the last answer's feedback was up again after a reload: the open question is first seen now
+          if (!after && keptFeedback(shown.id)) time.restart();
+          keepFeedback(shown.id, null);
+        }
         setReviewIndex(i === currentIndex ? null : i);
       }}
       onSubmit={(id, answer) => submit(id, answer)}

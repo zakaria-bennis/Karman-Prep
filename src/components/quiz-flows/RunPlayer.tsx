@@ -311,6 +311,8 @@ function InstantRun({
       if (view) {
         setRun(view);
         setShown(view);
+        // none was open, so the one that comes is new; one still open keeps the time it had
+        if (answeredIndex === -1) time.restart();
       }
     });
   }
