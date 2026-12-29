@@ -17,9 +17,10 @@
 -- Six views read their tables with their owner's rights. They are marked to read with the caller's,
 -- so a grant on one could never show more than the caller may see.
 --
--- Safe beside the code live today: every call in the app is made with the service role, whose rights
--- are granted again below and are otherwise not touched. Trigger functions keep working: a trigger
--- does not need the caller to hold EXECUTE.
+-- Safe beside the code live today: every call in the app is made with the service role, which keeps
+-- exactly the functions it can run now. The one taken from it on purpose (open_reward_box, in
+-- 20261122040100) stays retired. Trigger functions keep working: a trigger does not need the caller
+-- to hold EXECUTE.
 
 -- 1. New functions and sequences made by migrations start with nothing for the public roles.
 ALTER DEFAULT PRIVILEGES REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;
@@ -34,7 +35,8 @@ DECLARE
   f record;
 BEGIN
   FOR f IN
-    SELECT p.oid::regprocedure AS signature
+    SELECT p.oid::regprocedure AS signature,
+           has_function_privilege('service_role', p.oid, 'EXECUTE') AS service_runs_it
     FROM pg_proc p
     JOIN pg_namespace n ON n.oid = p.pronamespace
     WHERE n.nspname = 'public'
@@ -44,7 +46,9 @@ BEGIN
       )
   LOOP
     EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC, anon, authenticated', f.signature);
-    EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO service_role', f.signature);
+    IF f.service_runs_it THEN
+      EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO service_role', f.signature);
+    END IF;
   END LOOP;
 END
 $$;

@@ -1,9 +1,9 @@
 -- Undo of 20261227190000_functions_closed_by_default.sql: new functions and sequences get Postgres's
 -- and Supabase's default rights again, the six views read with their owner's rights, and the four
 -- write policies come back as they were first written. As with
--- 20261222209000_public_roles_hold_no_tables.down.sql, the rights on the functions that exist stay
--- revoked: nothing in the app uses them, and granting them all would open the ones earlier migrations
--- closed. If one function is ever needed, grant that one:
+-- 20261222209000_public_roles_hold_no_tables.down.sql, the rights on the functions and sequences that
+-- exist stay revoked: nothing in the app uses them, and granting them all would open the ones earlier
+-- migrations closed. If one function is ever needed, grant that one:
 --   GRANT EXECUTE ON FUNCTION public.<name>(<arguments>) TO anon;
 ALTER DEFAULT PRIVILEGES GRANT EXECUTE ON FUNCTIONS TO PUBLIC;
 ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT EXECUTE ON FUNCTIONS TO anon, authenticated;
