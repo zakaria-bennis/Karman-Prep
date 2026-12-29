@@ -23,21 +23,20 @@ type Retrieve = (id: string) => Promise<Stripe.Checkout.Session>;
 const NAME = new Map<string, string>(PRIVATE_PACKAGES.map((p) => [p.id, p.name]));
 
 /** How long a checkout read from Stripe is kept: Settings and the parent's Account read every
- *  package's checkout on each load, and a paid checkout changes only when it is refunded. */
+ *  package's checkout on each load, and a paid checkout changes only when it is refunded. Only finished
+ *  reads: a request on Cloudflare Workers must not await a read another one started. */
 const KEEP_MS = 5 * 60_000;
-const kept = new Map<string, { at: number; session: Promise<Stripe.Checkout.Session> }>();
+const kept = new Map<string, { at: number; session: Stripe.Checkout.Session }>();
 
 async function cachedRetrieve(id: string): Promise<Stripe.Checkout.Session> {
   const hit = kept.get(id);
   if (hit && Date.now() - hit.at < KEEP_MS) return hit.session;
   const { stripe } = await import("@/lib/integrations/stripe/client");
-  const session = stripe.checkout.sessions.retrieve(id, {
+  const session = await stripe.checkout.sessions.retrieve(id, {
     expand: ["payment_intent.latest_charge"],
   });
   if (kept.size > 500) kept.clear();
   kept.set(id, { at: Date.now(), session });
-  // a failed read is not kept
-  session.catch(() => kept.delete(id));
   return session;
 }
 
