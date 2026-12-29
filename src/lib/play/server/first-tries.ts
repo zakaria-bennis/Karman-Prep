@@ -95,6 +95,7 @@ async function triedInOldRuns(clerkId: string, runId: string): Promise<string[]>
       .neq("id", runId)
       .order("id", { ascending: true })
       .range(from, to)
+      .overrideTypes<OldRun[], { merge: false }>()
   );
   const byId = new Map(runs.map((r) => [r.id, r]));
   const parts = Array.from({ length: Math.ceil(runs.length / RUNS_A_READ) }, (_, i) =>
