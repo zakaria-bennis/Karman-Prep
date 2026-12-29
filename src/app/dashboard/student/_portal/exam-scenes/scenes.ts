@@ -17,6 +17,11 @@ export const SCENES: readonly ExamSceneEntry[] = [
     night: () => import("./northern-lights/night"),
   },
   {
+    id: "firefly-meadow",
+    day: () => import("./firefly-meadow/day"),
+    night: () => import("./firefly-meadow/night"),
+  },
+  {
     id: "koi",
     day: () => import("./koi/day"),
     night: () => import("./koi/night"),
@@ -42,6 +47,11 @@ export const SCENES: readonly ExamSceneEntry[] = [
     night: () => import("./butterfly/night"),
   },
   {
+    id: "saturn",
+    day: () => import("./saturn/day"),
+    night: () => import("./saturn/night"),
+  },
+  {
     id: "dandelion",
     day: () => import("./dandelion/day"),
     night: () => import("./dandelion/night"),
@@ -52,9 +62,39 @@ export const SCENES: readonly ExamSceneEntry[] = [
     night: () => import("./jellyfish/night"),
   },
   {
+    id: "peacock",
+    day: () => import("./peacock/day"),
+    night: () => import("./peacock/night"),
+  },
+  {
     id: "starlings",
     day: () => import("./starlings/day"),
     night: () => import("./starlings/night"),
+  },
+  {
+    id: "silk",
+    day: () => import("./silk/day"),
+    night: () => import("./silk/night"),
+  },
+  {
+    id: "hummingbird",
+    day: () => import("./hummingbird/day"),
+    night: () => import("./hummingbird/night"),
+  },
+  {
+    id: "sand",
+    day: () => import("./sand/day"),
+    night: () => import("./sand/night"),
+  },
+  {
+    id: "prism",
+    day: () => import("./prism/day"),
+    night: () => import("./prism/night"),
+  },
+  {
+    id: "moon",
+    day: () => import("./moon/day"),
+    night: () => import("./moon/night"),
   },
 ];
 

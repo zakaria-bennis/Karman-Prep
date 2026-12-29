@@ -314,14 +314,20 @@ if (what === "sheet") {
       }
       return times.sort((a, b) => a - b)[4];
     });
-  const mine = await open("phone");
-  const theirs = await open("phone", { scene: "northern-lights", half: "night" });
-  const [a, b] = [await cost(mine), await cost(theirs)];
-  console.log(
-    `cost phone ${(a / b).toFixed(2)} times the northern lights (at most 1.6)`,
-    a.toFixed(0),
-    b.toFixed(0)
-  );
+  for (const [card, most] of [
+    ["phone", 1.6],
+    ["laptop", 2.5],
+  ]) {
+    const mine = await open(card);
+    const theirs = await open(card, { scene: "northern-lights", half: "night" });
+    const [a, b] = [await cost(mine), await cost(theirs)];
+    await Promise.all([mine.close(), theirs.close()]);
+    console.log(
+      `cost ${card} ${(a / b).toFixed(2)} times the northern lights (at most ${most})`,
+      a.toFixed(0),
+      b.toFixed(0)
+    );
+  }
 }
 await browser.close();
 rmSync(work, { recursive: true, force: true });
