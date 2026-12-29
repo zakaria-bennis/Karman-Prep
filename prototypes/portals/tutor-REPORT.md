@@ -126,8 +126,7 @@ Corrected 2026-12-29 against Zoom's docs of that day.
    press **Request to Share** (Beta Test). Zoom asks for security papers and answers in days; the link lasts
    four weeks, can be made longer twice, and lets in at most 100 people. Until then only people inside
    Karman's own Zoom account can connect. `ZOOM_APP_PUBLISHED=on` once the app is published.
-8. Each tutor, once, in their own Zoom (a paid plan): Settings, Recording (shown as Recording & Transcript in
-   some accounts), turn on Cloud Recording, Create audio transcript, and Automatic recording in the cloud. The set-up guide in Account
+8. Each tutor, once, in their own Zoom (a paid plan): Settings, Recording, turn on Cloud Recording, Create audio transcript, and Automatic recording in the cloud. The set-up guide in Account
    walks them through it. Transcripts are made in English only, and only for recordings begun afterwards.
 
 ### For you to decide
