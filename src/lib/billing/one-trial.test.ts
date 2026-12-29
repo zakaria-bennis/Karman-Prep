@@ -142,10 +142,10 @@ describe("one free trial per card", () => {
     expect(m.update).not.toHaveBeenCalled();
   });
 
-  it("looks only at a Pro plan in its free days", async () => {
+  it("looks only at a plan sold with free days, while they run", async () => {
     await oneTrialPerCard(plan("sub_a", { status: "active" }));
     await oneTrialPerCard(
-      plan("sub_b", { items: { data: [{ price: { metadata: { plan_id: "tutor-affiliate" } } }] } })
+      plan("sub_b", { items: { data: [{ price: { metadata: { plan_id: "school" } } }] } })
     );
     expect(m.rows).toEqual([]);
     expect(m.pm).not.toHaveBeenCalled();
@@ -212,4 +212,30 @@ it("says what the free days came to", () => {
   expect(of({ ...ended, status: "active", latest_invoice: { status: "paid" } })).toBe("paid");
   expect(of({ ...ended, status: "active", latest_invoice: { status: "open" } })).toBe("clearing");
   expect(of({ ...ended, status: "past_due" })).toBe("unpaid");
+});
+
+describe("the tutor plan's own free trial", () => {
+  const tutor = (id: string) =>
+    plan(id, {
+      metadata: {
+        userId: "someone",
+        planId: "tutor-affiliate",
+        term: "month",
+        trial_rule: "one-per-card",
+      },
+      items: { data: [{ price: { metadata: { plan_id: "tutor-affiliate", term: "month" } } }] },
+    });
+
+  it("runs once per card: a second tutor on it pays from the first day", async () => {
+    expect((await oneTrialPerCard(tutor("sub_t1"))).status).toBe("trialing");
+    expect(m.update).not.toHaveBeenCalled();
+    expect((await oneTrialPerCard(tutor("sub_t2"))).status).toBe("active");
+    expect(m.update.mock.calls[0][0]).toBe("sub_t2");
+  });
+
+  it("is counted apart from Pro's, either way round", async () => {
+    await oneTrialPerCard(plan("sub_pro"));
+    expect((await oneTrialPerCard(tutor("sub_t1"))).status).toBe("trialing");
+    expect(m.update).not.toHaveBeenCalled();
+  });
 });

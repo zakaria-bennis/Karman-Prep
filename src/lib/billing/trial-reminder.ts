@@ -3,7 +3,8 @@
 // the day before the first payment, so this sends it. Run every hour (/api/cron/trial-reminders):
 // each Pro plan still in its free days whose first payment is within the next day gets one email,
 // once (claimed in webhook_events, as the founder's alerts are). A plan already set to end is
-// skipped: nothing will be charged. It goes to whoever pays: a parent who paid from the student's link
+// skipped: nothing will be charged. A tutor's two free weeks end with the same email, a week ahead: card
+// networks ask for seven days' notice when a trial is longer than seven. It goes to whoever pays: a parent who paid from the student's link
 // (checkout/parent-pay.ts) gets it, not the student. Never throws for one student's sake. Server only.
 // ============================================================
 
@@ -11,7 +12,7 @@ import { trialEnding as forParent } from "@/lib/mail/parent";
 import { sendMail } from "@/lib/mail/send";
 import { trialEnding as forStudent } from "@/lib/mail/student";
 import { appUrl } from "@/lib/reserve/notify";
-import { PRO_PLAN, PRO_TERMS, formatPrice } from "@/lib/marketing/offer";
+import { PRO_PLAN, PRO_TERMS, TUTOR_AFFILIATE_PLAN, formatPrice } from "@/lib/marketing/offer";
 import { settingsHref } from "@/lib/portal/settings-rules";
 import { createAdminClient } from "@/lib/supabase/server";
 import { claimOnce, releaseClaim } from "./alerts";
@@ -19,10 +20,12 @@ import { claimOnce, releaseClaim } from "./alerts";
 const HOUR = 60 * 60 * 1000;
 /** How long before the first payment the reminder goes out. */
 export const REMIND_BEFORE_HOURS = 24;
+export const REMIND_TUTOR_BEFORE_HOURS = 7 * 24;
 /** The day is said in Central time, as the site's other dates are. */
 const ZONE = "America/Chicago";
 
 export interface TrialRow {
+  plan_id?: string | null;
   user_id: string;
   stripe_subscription_id: string;
   stripe_customer_id?: string | null;
@@ -42,26 +45,30 @@ export interface TrialFacts {
   url: string;
 }
 
-/** The email's facts for one plan, or null when it is not due one: its free days end later than a
- *  day from `now`, have already ended, or it is set to end with them. */
+/** The email's facts for one plan, or null when it is not due one: its free days end later than
+ *  its notice from `now`, have already ended, or it is set to end with them. */
 export function reminderFor(row: TrialRow, now: Date, firstName: string | null): TrialFacts | null {
   if (!row.current_period_end || row.cancel_at_period_end) return null;
   const ends = new Date(row.current_period_end).getTime();
   // it ends with its free days, so nothing is charged
   if (row.cancel_at && new Date(row.cancel_at).getTime() <= ends) return null;
-  if (!(ends > now.getTime() && ends <= now.getTime() + REMIND_BEFORE_HOURS * HOUR)) return null;
-  const term = PRO_TERMS.find((t) => t.term === row.billing_term);
-  if (!term) return null;
+  const tutor = row.plan_id === TUTOR_AFFILIATE_PLAN.id;
+  const notice = (tutor ? REMIND_TUTOR_BEFORE_HOURS : REMIND_BEFORE_HOURS) * HOUR;
+  if (!(ends > now.getTime() && ends <= now.getTime() + notice)) return null;
+  const price = tutor
+    ? TUTOR_AFFILIATE_PLAN.monthly
+    : PRO_TERMS.find((t) => t.term === row.billing_term)?.price;
+  if (!price) return null;
   return {
     first: firstName,
-    plan: PRO_PLAN.name,
+    plan: tutor ? "your tutor plan" : PRO_PLAN.name,
     day: new Date(ends).toLocaleDateString("en-US", {
       month: "long",
       day: "numeric",
       timeZone: ZONE,
     }),
-    amount: formatPrice(term.price),
-    url: `${appUrl()}${settingsHref("plan")}`,
+    amount: formatPrice(price),
+    url: `${appUrl()}${tutor ? "/tutor?page=code" : settingsHref("plan")}`,
   };
 }
 
@@ -71,12 +78,15 @@ export async function sendTrialReminders(now: Date = new Date()): Promise<number
   const { data: rows, error } = await db
     .from("subscriptions")
     .select(
-      "user_id, stripe_subscription_id, stripe_customer_id, billing_term, current_period_end, cancel_at_period_end, cancel_at"
+      "user_id, plan_id, stripe_subscription_id, stripe_customer_id, billing_term, current_period_end, cancel_at_period_end, cancel_at"
     )
     .eq("status", "trialing")
-    .eq("plan_id", PRO_PLAN.id)
+    .in("plan_id", [PRO_PLAN.id, TUTOR_AFFILIATE_PLAN.id])
     .gt("current_period_end", now.toISOString())
-    .lte("current_period_end", new Date(now.getTime() + REMIND_BEFORE_HOURS * HOUR).toISOString());
+    .lte(
+      "current_period_end",
+      new Date(now.getTime() + REMIND_TUTOR_BEFORE_HOURS * HOUR).toISOString()
+    );
   if (error) throw new Error(`trial reminders: ${error.message}`);
   if (!rows?.length) return 0;
   const { parentPayer } = await import("@/lib/checkout/parent-pay");

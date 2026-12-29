@@ -1,4 +1,5 @@
-// One free trial per card (founder, 2026-12-28). When a Pro plan begins its free days, a coded form of the
+// One free trial per card (founder, 2026-12-28), counted apart for Pro and for the tutor plan: a card that
+// tried Pro for a child may still start a tutor. When a plan begins its free days, a coded form of the
 // card behind it is kept in trial_cards. A card that already had a trial pays from the first day: the free
 // days are ended at Stripe, which takes the first payment at once. The payment page says so before the button
 // (ONE_TRIAL_RULE in offer.ts). Called by the payment page and by Stripe's own message, in either order, and
@@ -10,7 +11,7 @@ import { createHmac } from "node:crypto";
 import type Stripe from "stripe";
 import { stripe } from "@/lib/integrations/stripe/client";
 import { TRIAL_RULE } from "@/lib/integrations/stripe/schemas";
-import { PRO_PLAN } from "@/lib/marketing/offer";
+import { PRO_PLAN, TUTOR_AFFILIATE_PLAN } from "@/lib/marketing/offer";
 import type { UntypedAdmin } from "@/lib/school/db";
 import { createAdminClient } from "@/lib/supabase/server";
 import { alertOnce } from "./alerts";
@@ -33,12 +34,14 @@ export function steadyId(pm: Stripe.PaymentMethod): string | null {
   return id ? `${pm.type}:${id}` : null;
 }
 
-/** What is kept of it: 64 characters that cannot be turned back. */
-export const cardHash = (id: string, secret: string): string =>
-  createHmac("sha256", secret).update(`trial-card:${id}`).digest("hex");
+/** What is kept of it: 64 characters that cannot be turned back. The tutor plan's are its own. */
+export const cardHash = (id: string, secret: string, tutor = false): string =>
+  createHmac("sha256", secret)
+    .update(`trial-card:${tutor ? "tutor:" : ""}${id}`)
+    .digest("hex");
 
 /** Whether another plan's trial already used this plan's card. The first plan to ask claims the card. */
-async function cardHadTrial(sub: Stripe.Subscription): Promise<boolean> {
+async function cardHadTrial(sub: Stripe.Subscription, tutor: boolean): Promise<boolean> {
   const secret = process.env.CRON_SECRET;
   if (!secret) {
     // a setting only the founder can put back: told once a day (the admin's Today lists it too)
@@ -67,7 +70,7 @@ async function cardHadTrial(sub: Stripe.Subscription): Promise<boolean> {
   const pm = typeof held === "string" ? await stripe.paymentMethods.retrieve(held) : held;
   const id = steadyId(pm);
   if (!id) throw new Error(`no id on the ${pm.type}`);
-  const card_hash = cardHash(id, secret);
+  const card_hash = cardHash(id, secret, tutor);
   const { error } = await db
     .from("trial_cards")
     .insert({ card_hash, stripe_subscription_id: sub.id });
@@ -101,9 +104,10 @@ const endTrial = (id: string) =>
 /** The subscription as it stands once its card has been checked. Never throws. */
 export async function oneTrialPerCard(sub: Stripe.Subscription): Promise<Stripe.Subscription> {
   const planId = sub.items?.data?.[0]?.price?.metadata?.plan_id ?? sub.metadata?.planId;
-  if (sub.status !== "trialing" || planId !== PRO_PLAN.id) return sub;
+  const tutor = planId === TUTOR_AFFILIATE_PLAN.id;
+  if (sub.status !== "trialing" || !(tutor || planId === PRO_PLAN.id)) return sub;
   try {
-    if (!(await cardHadTrial(sub))) return sub;
+    if (!(await cardHadTrial(sub, tutor))) return sub;
     // only a plan whose buyer was told the rule before paying, and that is still running on
     if (sub.metadata?.trial_rule !== TRIAL_RULE.trial_rule) return sub;
     if (sub.cancel_at_period_end || sub.cancel_at) return sub;

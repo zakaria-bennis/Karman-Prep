@@ -23,7 +23,7 @@ vi.mock("@/lib/supabase/server", () => ({
         then: (done: (v: unknown) => unknown) =>
           done({ data: table === "subscriptions" ? [row()] : [], error: null }),
       };
-      for (const step of ["select", "eq", "gt", "lte"]) q[step] = () => q;
+      for (const step of ["select", "eq", "in", "gt", "lte"]) q[step] = () => q;
       return q;
     },
   }),
@@ -66,6 +66,27 @@ describe("the free trial's reminder", () => {
   it("says nothing to a student who already cancelled, or about a term that is not sold", () => {
     expect(reminderFor(row({ cancel_at_period_end: true }), NOW, null)).toBeNull();
     expect(reminderFor(row({ billing_term: "decade" }), NOW, null)).toBeNull();
+  });
+});
+
+describe("a tutor's two free weeks", () => {
+  const tutor = (over: Partial<TrialRow> = {}) =>
+    row({ plan_id: "tutor-affiliate", billing_term: "month", ...over });
+
+  it("ends with an email a week ahead: the day, $199, and the page that cancels", () => {
+    const facts = reminderFor(tutor({ current_period_end: "2026-12-30T17:00:00Z" }), NOW, "Pat")!;
+    expect(facts).toMatchObject({ day: "December 30", amount: "$199" });
+    expect(facts.url).toMatch(/\/tutor\?page=code$/);
+    expect(drawMail(forStudent(facts)).text).toContain("your tutor plan stays on");
+  });
+
+  it("waits until then, and says nothing once it is cancelled", () => {
+    expect(
+      reminderFor(tutor({ current_period_end: "2026-12-31T17:00:00Z" }), NOW, null)
+    ).toBeNull();
+    expect(reminderFor(tutor({ cancel_at_period_end: true }), NOW, null)).toBeNull();
+    // Pro keeps its one day
+    expect(reminderFor(row({ current_period_end: "2026-12-30T17:00:00Z" }), NOW, null)).toBeNull();
   });
 });
 

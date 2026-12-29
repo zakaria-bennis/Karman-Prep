@@ -289,8 +289,10 @@ export const PRO_DEFAULT_TERM: ProTerm = "quarter";
  *  The selling pages never mention a card either way; the payment page states the amount and the
  *  day it is charged. */
 export const PRO_TRIAL = { days: 3 } as const;
-/** One free trial per card (founder, 2026-12-28; billing/one-trial.ts). Said before the button wherever Pro
- *  is paid for, and in the terms. */
+/** The tutor plan's free start (founder, 2026-12-28): a new tutor's first 14 days, their students on Pro. */
+export const TUTOR_TRIAL = { days: 14 } as const;
+/** One free trial per card (founder, 2026-12-28; billing/one-trial.ts). Said before the button wherever a
+ *  plan with a trial is paid for, and in the terms. */
 export const ONE_TRIAL_RULE =
   "Each card or payment account gets one free trial. If yours already had one, your first payment is today.";
 

@@ -16,6 +16,7 @@ import {
   PRO_PLAN,
   PRO_TRIAL,
   TUTOR_AFFILIATE_PLAN as TA,
+  TUTOR_TRIAL,
 } from "@/lib/marketing/offer";
 
 export const metadata = pageMeta(
@@ -124,7 +125,10 @@ export default function RefundsPage() {
         <section id="tutor-plan">
           <h2>{CONTENTS[4].title}</h2>
           <p>
-            {$(TA.monthly)} a month per tutor. Cancel any time from Billing; the plan runs to the
+            {$(TA.monthly)} a month per tutor. A tutor&apos;s first plan starts with a{" "}
+            {TUTOR_TRIAL.days}-day free trial. Cancel before it ends and you pay nothing. Each card
+            or payment account gets one free tutor trial. If yours already had one, your first
+            payment is taken on the first day. Cancel any time from Billing; the plan runs to the
             end of the month you paid for, and then your students&apos; free {GIVEN_PRO.name} plans
             end too.
           </p>
