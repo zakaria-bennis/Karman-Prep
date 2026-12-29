@@ -38,7 +38,7 @@ export const FREE_TEST = {
   report: {
     headline: "What you see after",
     text: "A score for each section, how you did in each part of the SAT, and how many points each skill is costing you.",
-    label: "Sample report",
+    label: "Score report",
     fix: "Skills to work on",
     colleges: "See the average SAT score at 168 colleges",
     missed: (points: number, n: number) => `${points} points, ${n} missed`,

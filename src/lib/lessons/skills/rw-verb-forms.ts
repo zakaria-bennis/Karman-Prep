@@ -28,7 +28,7 @@ const lesson: Lesson = {
       "Find the subject of the sentence.",
       "Look past describing phrases and check whether the subject has a main verb yet.",
       "No main verb yet: pick the full verb, not an -ing, to or having form.",
-      "Already has one: pick a describing form, or match the other items in a list.",
+      "Already has one: pick a describing form (<i>a story appearing in the paper</i>), a to form (<i>decided to go</i>), or match the other items in a list.",
     ],
   },
   tries: [

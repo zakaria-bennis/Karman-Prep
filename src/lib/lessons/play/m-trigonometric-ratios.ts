@@ -59,6 +59,27 @@ const parts: Part[] = [
       },
       {
         do: "work",
+        say: "A ratio gives the sides **in parts**. Find one part first.",
+        text: "Angle $C$ is the right angle, $\\cos A = \\frac{3}{5}$ and $AC = 12$. How long is $BC$?",
+        lines: [
+          {
+            say: "$AC$ is next to $A$: 3 parts are 12",
+            show: "One part is 4",
+            wrong: ["One part is 36"],
+            no: ["3 parts are 12, so divide."],
+          },
+          { say: "The hypotenuse is 5 parts", show: "$AB = 20$" },
+          {
+            say: "Now the third side",
+            show: "$BC = \\sqrt{20^2 - 12^2} = 16$",
+            wrong: ["$BC = \\sqrt{20^2 + 12^2}$"],
+            no: ["20 is the hypotenuse. For a leg, subtract."],
+          },
+        ],
+        why: "The sides are 12, 16 and 20.",
+      },
+      {
+        do: "work",
         say: "Pick the ratio with the side you **know** and the side you **want**.",
         text: "The hypotenuse is 20 and the angle is $35^\\circ$. How long is the opposite side?",
         lines: [

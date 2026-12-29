@@ -25,6 +25,12 @@ const checks: LessonChecks = {
       // 2 dollars a ruler, 15 a calculator (27 rulers, 9 calculators)
       { index: 0 },
     ],
+    [
+      // liters add to 40; salt adds to 25% of 40 (10 liters of the 10%, 30 of the 30%)
+      { index: 1 },
+      // pounds add to 50; corn adds to 30% of 50 (20 pounds of the 15%, 30 of the 40%)
+      { index: 2 },
+    ],
   ],
 };
 

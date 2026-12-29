@@ -23,6 +23,7 @@ const lesson: Lesson = {
     name: "Zero means factor",
     steps: [
       "Turn each zero $r$ into the factor $(x - r)$, flipping the sign.",
+      "Already in factors and equal to 0? Set each factor to 0 and solve.",
       "To test a factor $(x - a)$, find $p(a)$. A result of 0 means it is a factor.",
       "For the remainder after dividing by $x - a$, find $p(a)$.",
       "For the graph, match each zero to an x-intercept. A squared factor touches.",
@@ -51,6 +52,18 @@ const lesson: Lesson = {
         choices: ["$x - 5$", "$x + 5$", "$x + 2$", "$x + 3$"],
         right: 1,
         why: "A factor $x + 5$ means $p(-5) = 0$. Check: $p(-5) = -125 + 95 + 30 = 0$, so it is a factor. $x - 5$ is the **Flipped zero** trap: $p(5) = 60$, not 0.",
+      },
+    },
+    {
+      text: "What is the sum of the solutions to $(x - 6)(3x - 12)(x + 2) = 0$?",
+      choices: ["$8$", "$16$", "$12$", "$-8$"],
+      right: 0,
+      why: "Set each factor to 0: $x = 6$, $x = 4$ and $x = -2$. The sum is $6 + 4 - 2 = 8$. 12 uses 2 instead of $-2$, and $-8$ turns every sign around: both are the **Flipped zero** trap. 16 uses 12 for the middle solution, but $3x = 12$ gives $x = 4$.",
+      twin: {
+        text: "What is the sum of the solutions to $(x + 5)(2x - 14)(x - 1) = 0$?",
+        choices: ["$13$", "$10$", "$3$", "$-3$"],
+        right: 2,
+        why: "Set each factor to 0: $x = -5$, $x = 7$ and $x = 1$. The sum is $-5 + 7 + 1 = 3$. 13 uses 5 instead of $-5$, and $-3$ turns every sign around: both are the **Flipped zero** trap. 10 uses 14 for the middle solution, but $2x = 14$ gives $x = 7$.",
       },
     },
   ],

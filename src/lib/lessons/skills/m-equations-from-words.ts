@@ -60,7 +60,7 @@ const lesson: Lesson = {
   traps: [
     {
       name: "Start and rate swapped",
-      text: "The number that comes once is the start. The number that comes each time multiplies the variable. In the plumber story, $C = 45 + 60h$ swaps them. Test $h = 0$: you should get the fee.",
+      text: "The number that comes once is the start. The number that comes each time multiplies the variable. Does the first hour have its own price? Then only the hours after it cost the other price: 18 dollars for the first hour and 9 for each additional hour is $18 + 9(h - 1)$. A plumber charges a 60 dollar fee plus 45 dollars for each hour, $h$. $C = 45 + 60h$ swaps them. Test $h = 0$: you should get the fee, 60.",
     },
     {
       name: "Lost the minus",
@@ -78,7 +78,7 @@ const lesson: Lesson = {
       "Write the equation by hand first. The calculator cannot write it for you.",
       "Graph it with $x$ for the input and $y$ for the output, and zoom out to fit the story's numbers.",
       "Click where the line meets the $y$-axis: it should be the start. Test one more point against the story.",
-      "To answer when, graph $y =$ the target and click the crossing.",
+      "Does the question ask when? Graph $y =$ the target amount as a second line, and click the point where the lines cross.",
     ],
     type: ["y=600-15x", "y=240"],
     note: "The lines cross at $(24, 240)$. Writing the equation is always faster by hand. Use the graph only to check it.",

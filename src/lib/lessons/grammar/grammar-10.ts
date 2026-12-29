@@ -115,9 +115,27 @@ const parts: Part[] = [
         no: [
           "Now the driver is covered in snow.",
           null,
-          "Now nothing is covered in snow. It is no one.",
+          "The word it does not name anything, so the sentence never says what is covered in snow.",
         ],
         why: "The road signs come right after the comma, so the snow is on them.",
+      },
+      {
+        do: "choose",
+        say: "An opening can also be a **name for someone**: a gifted painter, a doctor from Ohio.",
+        text: "A gifted painter, ______",
+        ask: "Which ending puts the painter right after the comma?",
+        options: [
+          "Lina's first show sold out in a day.",
+          "Lina sold out her first show in a day.",
+          "the first show by Lina sold out in a day.",
+        ],
+        right: 1,
+        no: [
+          "Now the show is the painter. After the comma comes Lina's show, not Lina.",
+          null,
+          "Now the show is the painter.",
+        ],
+        why: "Lina is the gifted painter, and Lina comes right after the comma.",
       },
     ],
   },

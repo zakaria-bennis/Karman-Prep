@@ -25,8 +25,9 @@ const parts: Part[] = [
       },
       {
         do: "sort",
-        say: "**Support** means both change together. **Weaken** means one changes and the other does not.",
-        ask: "Warmer water, faster growth. What does each finding do?",
+        say: "**Support** fits the idea. **Weaken** means that growth does not change, or changes the opposite way.",
+        text: "The idea: warmer water, faster growth.",
+        ask: "What does each finding do?",
         bins: ["Supports", "Weakens"],
         cards: [
           {
@@ -114,6 +115,48 @@ const parts: Part[] = [
           null,
         ],
         why: "The trout were safe from people, but not from the larger fish. Nothing is surprising now.",
+      },
+    ],
+  },
+  {
+    id: "rw-evidence-from-research-claim",
+    title: "When the claim is not a link",
+    steps: [
+      {
+        do: "choose",
+        say: "Some claims name no cause. Ask what you would **expect to find** if the claim were true.",
+        text: "A historian claims that the stone towers on an island were built to watch for ships.",
+        ask: "What would you expect to find if the claim is true?",
+        options: [
+          "The towers are built from local stone.",
+          "The towers have a clear view of the sea.",
+          "The towers are older than the houses.",
+        ],
+        right: 1,
+        no: [
+          "Any building can be made from local stone. That says nothing about ships.",
+          null,
+          "The age does not tell you what the towers were for.",
+        ],
+        why: "A lookout has to see the ships. That finding fits this claim and not just any claim.",
+      },
+      {
+        do: "choose",
+        say: "**Every** and **all** leave no room for an exception.",
+        text: "A biologist claims that every frog in one valley belongs to the same species.",
+        ask: "Which finding would weaken the claim?",
+        options: [
+          "The valley has fewer frogs than it had ten years ago.",
+          "Frogs in the next valley belong to another species.",
+          "Two of the frogs caught in the valley belong to another species.",
+        ],
+        right: 2,
+        no: [
+          "The number of frogs is not in the claim.",
+          "The claim is only about this valley.",
+          null,
+        ],
+        why: "Every frog means no exceptions, so two frogs are enough to weaken the claim.",
       },
     ],
   },

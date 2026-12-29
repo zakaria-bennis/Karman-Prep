@@ -69,6 +69,19 @@ const parts: Part[] = [
       },
       {
         do: "fill",
+        say: "A describing form can also come right after a **noun**, with no comma.",
+        text: "The museum bought a letter [] in 1804.",
+        tiles: ["was written", "written", "wrote"],
+        right: 1,
+        no: [
+          "Bought is the main verb. A second one has nothing to join it.",
+          null,
+          "The letter did not write. Someone wrote the letter.",
+        ],
+        why: "The museum bought is the main part. Written in 1804 only describes the letter.",
+      },
+      {
+        do: "fill",
         say: "The same test, once more.",
         text: "The volunteers, [] since dawn, finally sat down.",
         tiles: ["worked", "working", "they worked"],

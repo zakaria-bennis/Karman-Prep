@@ -95,7 +95,7 @@ const parts: Part[] = [
         tiles: ["Similarly,", "As a result,", "However,"],
         right: 1,
         no: [
-          "The second is not like the first. It came from it.",
+          "Boats that stay in the harbor are not like a frozen river. The ice kept the boats in.",
           null,
           "Boats stuck in ice is just what you would expect. Nothing turns.",
         ],

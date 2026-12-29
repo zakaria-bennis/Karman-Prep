@@ -9,7 +9,7 @@ const parts: Part[] = [
     steps: [
       {
         do: "move",
-        say: "Each place they meet is a solution.",
+        say: "Each point where the line meets the curve is a solution.",
         ask: "Drag the point to the one where $x$ is **positive**.",
         scene: {
           kind: "point",
@@ -86,7 +86,7 @@ const parts: Part[] = [
           "$(x + 1)(x + 1)$ has two middle terms, $x$ and $x$.",
           "$(x + 1)^2$ is not $x^2 + 1$. The middle is missing.",
         ],
-        why: "$(x + 1)^2 = x^2 + 2x + 1$. That leads to $x = 3$, the point $(3, 4)$.",
+        why: "$(x + 1)^2 = x^2 + 2x + 1$. That leads to $x = 3$ or $x = -4$, the points $(3, 4)$ and $(-4, -3)$.",
       },
     ],
   },

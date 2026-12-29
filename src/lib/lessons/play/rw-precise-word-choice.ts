@@ -8,7 +8,7 @@ const parts: Part[] = [
       {
         do: "tap",
         say: "Somewhere in the text, a **clue** tells you what the blank means.",
-        ask: "Tap it.",
+        ask: "Tap the piece that tells you what the new menu is like.",
         text: "The old menu was crowded. / The new one, / by contrast, / is ______: / {it lists just six plates.}",
         no: "Which piece tells you what the new menu is like?",
         why: "Just six plates. So the word in the blank means something like short or simple.",
@@ -22,7 +22,7 @@ const parts: Part[] = [
           { text: "and", bin: 0, no: "And goes on in the same direction." },
           { text: "although", bin: 1, no: "Although sets one thing against another." },
           { text: "by contrast", bin: 1, no: "By contrast turns the meaning around." },
-          { text: "in fact", bin: 0, no: "In fact says the same thing, more strongly." },
+          { text: "for example", bin: 0, no: "For example shows the same idea at work." },
           { text: "but", bin: 1, no: "But turns the meaning around." },
         ],
         why: "A match word: the blank agrees with the clue. A flip word: it is the opposite.",
