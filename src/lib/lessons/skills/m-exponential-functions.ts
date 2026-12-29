@@ -109,7 +109,7 @@ const lesson: Lesson = {
     },
     {
       name: "Treating it as linear",
-      text: "Growing 5% a year for 3 years is $1.05^3$, not 15%. Each change is taken of a new amount, so the steps go in the exponent.",
+      text: "Growing 5% a year for 3 years is $1.05^3$, not 15%. Each year's 5% is 5% of a new amount, so the steps go in the exponent.",
     },
     {
       name: "Time is not steps",

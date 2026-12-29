@@ -112,13 +112,12 @@
 }
 @keyframes kp-part-in {
   from {
-    opacity: 0;
     transform: scale(0.97);
   }
 }
+/* never faint on the way in: a page can be read from its first frame */
 @keyframes kp-card-in {
   from {
-    opacity: 0;
     transform: translateY(14px) scale(0.985);
   }
 }

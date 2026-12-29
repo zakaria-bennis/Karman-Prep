@@ -13,14 +13,29 @@ const actions = vi.hoisted(() => ({
 }));
 const submit = vi.hoisted(() => ({
   run: (_timeUp?: boolean) => Promise.resolve() as Promise<unknown>,
+  ask: () => Promise.resolve(false),
 }));
 const sendSubmit = vi.hoisted(() => vi.fn());
+const replace = vi.hoisted(() => vi.fn());
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace }) }));
 vi.mock("@/app/learn/exam-actions", () => actions);
 vi.mock("./send-submit", async (real) => ({
   ...(await real<typeof import("./send-submit")>()),
   sendSubmit,
 }));
-vi.mock("@/app/dashboard/student/_portal/play/intro/Intro", () => ({ Intro: () => null }));
+const still = vi.hoisted(() => ({ on: false }));
+vi.mock("@/lib/painting/motion", () => ({ prefersStill: () => still.on }));
+const intro = vi.hoisted(() => ({ began: 0, landed: () => {}, gone: () => {} }));
+vi.mock("@/app/dashboard/student/_portal/play/intro/Intro", async () => {
+  const { useEffect } = await import("react");
+  return {
+    Intro: (p: { onLanded(): void; onGone(): void }) => {
+      Object.assign(intro, { landed: p.onLanded, gone: p.onGone });
+      useEffect(() => void intro.began++, []);
+      return <i data-testid="intro" />;
+    },
+  };
+});
 vi.mock("@/app/dashboard/student/_portal/play/intro/introKit", () => ({ takeCard: vi.fn() }));
 vi.mock("@/app/dashboard/student/_portal/play/usePlay", () => ({
   usePlay: () => ({ layer: null, play: vi.fn() }),
@@ -33,17 +48,42 @@ vi.mock("@/components/quiz-flows/FlowStage", () => ({
     </button>
   ),
 }));
-vi.mock("./ExamBreak", () => ({ ExamBreak: () => <p>break</p> }));
+vi.mock("./ExamBreak", () => ({
+  ExamBreak: (p: { notice: string | null }) => <p>{`break, ${p.notice}`}</p>,
+}));
 vi.mock("./ExamEnding", () => ({ ExamEnding: () => <p>ending</p> }));
-vi.mock("./ExamStart", () => ({ ExamStart: () => <p>start page</p> }));
+vi.mock("./ExamStart", () => ({
+  ExamStart: (p: {
+    onStart(): void;
+    busy: boolean;
+    error: string | null;
+    leading: string | null;
+  }) => (
+    <>
+      <button type="button" onClick={p.onStart} disabled={p.busy}>
+        start page
+      </button>
+      <p data-testid="error">{p.error}</p>
+      <p data-testid="leading">{p.leading}</p>
+    </>
+  ),
+}));
 vi.mock("./ExamModule", () => ({
   ExamModule: (p: {
     serverNow: string;
     module: { key: string };
+    notice: string | null;
+    onAsk(): Promise<boolean>;
     onSubmit(answers: object[], timeUp: boolean, signal: AbortSignal): Promise<unknown>;
   }) => {
+    submit.ask = p.onAsk;
     submit.run = (timeUp = false) => p.onSubmit([], timeUp, signal);
-    return <p>{`module ${p.module.key} read at ${p.serverNow}`}</p>;
+    return (
+      <>
+        <p>{`module ${p.module.key} read at ${p.serverNow}`}</p>
+        <p data-testid="notice">{p.notice}</p>
+      </>
+    );
   },
 }));
 
@@ -64,13 +104,14 @@ const moduleAt = (serverNow: string, key = "rw1") =>
   }) as unknown as SittingView;
 const OPENED = "2026-12-12T15:00:00.000Z";
 const LATER = "2026-12-12T15:20:00.000Z";
-const show = (initial: SittingView | null) =>
+const show = (initial: SittingView | null, ledBack?: string) =>
   render(
     <ExamFlow
       form={n}
       start={initial ? null : ({} as StartInfo)}
       initial={initial}
       student={{} as never}
+      ledBack={ledBack}
     />
   );
 const settle = () => act(async () => {});
@@ -80,6 +121,60 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 afterEach(cleanup);
+
+describe("Start pressed while another exam is running", () => {
+  it("takes the student back to that exam", async () => {
+    const error = "The placement exam is still running. Taking you back to it.";
+    actions.actionExamStart.mockResolvedValue({ ok: false, error, kind: "running", form: 99 });
+    show(null);
+    fireEvent.click(screen.getByText("start page"));
+    await settle();
+    expect(replace).toHaveBeenCalledWith("/learn/exam/99?back=1");
+    // calm words, not a failure, and Start cannot be pressed again on the way
+    expect(screen.getByTestId("leading").textContent).toBe(error);
+    expect(screen.getByTestId("error").textContent).toBe("");
+    expect(screen.getByText("start page").hasAttribute("disabled")).toBe(true);
+  });
+
+  const words = "Exam 2 is still running. You are back in it.";
+  const notice = () => screen.getByTestId("notice").textContent;
+
+  it("says why where they land, long enough to read, and takes it off the address", async () => {
+    vi.useFakeTimers();
+    window.history.replaceState(null, "", "/learn/exam/2?back=1");
+    show(moduleAt(OPENED), words);
+    expect(notice()).toBe(words);
+    // a reload has a plain address, so it says nothing; left alone until the router listens (after the effects)
+    expect(window.location.search).toBe("?back=1");
+    await act(async () => vi.advanceTimersByTimeAsync(0));
+    expect(window.location.pathname + window.location.search).toBe("/learn/exam/2");
+    await act(async () => vi.advanceTimersByTimeAsync(5000));
+    expect(notice()).toBe(words);
+    await act(async () => vi.advanceTimersByTimeAsync(5000));
+    expect(notice()).toBe("");
+    vi.useRealTimers();
+  });
+
+  it("says it on the break too, and never again when Back shows the page once more", async () => {
+    const pause = { ...moduleAt(OPENED), stage: "break" } as unknown as SittingView;
+    show(pause, words).unmount();
+    actions.actionExamState.mockResolvedValue({ ok: true, value: pause });
+    show(pause, words);
+    await settle();
+    expect(screen.getByText("break, null")).toBeTruthy();
+    cleanup();
+    n += 100;
+    show({ ...pause, sittingId: `sitting-${n}` } as SittingView, words);
+    expect(screen.getByText(`break, ${words}`)).toBeTruthy();
+  });
+
+  it("is gone once the module it was said in is over", async () => {
+    show(moduleAt(OPENED), words);
+    sendSubmit.mockResolvedValue({ ok: true, value: moduleAt(LATER, "rw2") });
+    await act(async () => void (await submit.run()));
+    expect(notice()).toBe("");
+  });
+});
 
 describe("an exam page shown again by Back", () => {
   it("opens at once the first time, with nothing read again", async () => {
@@ -165,6 +260,25 @@ describe("a module's submit the server did not take", () => {
   });
 });
 
+describe("a module whose submit was never answered", () => {
+  it("moves on to the result when the server has it", async () => {
+    show(moduleAt(OPENED, "m2"));
+    const done = { ...moduleAt(LATER), stage: "done" };
+    actions.actionExamState.mockResolvedValue({ ok: true, value: done });
+    await act(async () => expect(await submit.ask()).toBe(true));
+    expect(screen.getByText("ending")).toBeTruthy();
+  });
+
+  it("stays when it is still open, or cannot be asked", async () => {
+    show(moduleAt(OPENED, "m2"));
+    actions.actionExamState.mockResolvedValue({ ok: true, value: moduleAt(LATER, "m2") });
+    await act(async () => expect(await submit.ask()).toBe(false));
+    actions.actionExamState.mockRejectedValue(new Error("offline"));
+    await act(async () => expect(await submit.ask()).toBe(false));
+    expect(screen.getByText(/^module m2/)).toBeTruthy();
+  });
+});
+
 describe("0:00 on a device whose clock was set", () => {
   it("the module the server keeps open goes on, with the server's time", async () => {
     show(moduleAt(OPENED));
@@ -176,4 +290,33 @@ describe("0:00 on a device whose clock was set", () => {
     );
     expect(screen.getByText(`module rw1 read at ${LATER}`)).toBeTruthy();
   });
+});
+
+it("the transition to the result plays once: it goes on over the result, and is gone when it says so", async () => {
+  show(moduleAt(OPENED, "m2"));
+  const card = document.body.appendChild(document.createElement("div"));
+  card.dataset.quizShell = "";
+  sendSubmit.mockResolvedValue({ ok: true, value: { ...moduleAt(LATER), stage: "done" } });
+  await act(async () => void (await submit.run()));
+  card.remove();
+  expect(screen.getByText(/^module m2/)).toBeTruthy();
+  act(() => intro.landed());
+  expect(screen.getByText("ending")).toBeTruthy();
+  expect(screen.getByTestId("intro")).toBeTruthy();
+  expect(intro.began).toBe(1);
+  act(() => intro.gone());
+  expect(screen.queryByTestId("intro")).toBeNull();
+});
+
+it("goes straight to the result where less motion is asked for", async () => {
+  still.on = true;
+  show(moduleAt(OPENED, "m2"));
+  const card = document.body.appendChild(document.createElement("div"));
+  card.dataset.quizShell = "";
+  sendSubmit.mockResolvedValue({ ok: true, value: { ...moduleAt(LATER), stage: "done" } });
+  await act(async () => void (await submit.run()));
+  card.remove();
+  still.on = false;
+  expect(screen.getByText("ending")).toBeTruthy();
+  expect(screen.queryByTestId("intro")).toBeNull();
 });

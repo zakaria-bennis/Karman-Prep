@@ -2,7 +2,7 @@
 // guarantee page (founder, 2026-12-27: three cards with little infographics underneath). The first is the parent
 // portal's own Requirements list, the second the same numbers in a letter, the third a message from us. The numbers
 // a student needs come from offer.ts. Styles: guarantee.css (.gs-*).
-import { GUARANTEE as G, MARCH_PROGRAM as MP } from "@/lib/marketing/offer";
+import { MARCH_PROGRAM as MP } from "@/lib/marketing/offer";
 import { Fox } from "@/components/portal/Fox";
 
 /** Where a made-up student stands six weeks in. */
@@ -96,14 +96,3 @@ export function MessageArt({ from, back }: { from: string; back: string }) {
     </div>
   );
 }
-
-/** What a cohort student does for the guarantee, as the class board in the walk shows it. */
-export const BOARD = [
-  {
-    name: "Live classes",
-    value: `${G.minClassesAttended} of ${MP.totalClasses}`,
-    share: G.minClassesAttended / MP.totalClasses,
-  },
-  { name: "Practice tests", value: `${MP.fullLengthTests} of ${MP.fullLengthTests}`, share: 1 },
-  { name: "Weekly practice", value: `${G.practicePct}%`, share: G.practicePct / 100 },
-];

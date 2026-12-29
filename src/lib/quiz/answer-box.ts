@@ -12,6 +12,9 @@ import {
   waysToType,
 } from "@/lib/numeric-answer";
 
+/** The id of the box a typed answer goes in. */
+export const ANSWER_BOX_ID = "quiz-numeric-answer";
+
 /** The SAT's own box: 5 characters, or 6 when the answer starts with a minus (Bluebook). Every live
  *  typed answer in the bank can be typed in it and grades correct (scripts/exams/typed-keys-fit.ts,
  *  2026-12-07); a longer decimal is entered shortened, which grading accepts (isSatShortenedDecimal). */
@@ -27,6 +30,7 @@ const COMMA_NOTE = "Leave out commas. A decimal needs a point.";
 const OTHER_NOTE = "Enter only a number, a fraction or a decimal.";
 const LONG_NOTE = "A long decimal can stop here.";
 const ZERO_BELOW = "A fraction cannot have 0 on the bottom.";
+const OVER_ZERO = /\d\/-?(?:0+\.?0*|\.0+)$/;
 const UNFINISHED = "This is not a number yet. Finish it, then submit.";
 
 const SPACE_NOTE = `Leave out spaces. ${MIXED_NOTE}`;
@@ -36,6 +40,7 @@ const orList = (ways: string[]) => ways.join(", ").replace(/, ([^,]*)$/, " or $1
 /** What a typed answer needs said for as long as it stands in the box. */
 export function standingNote(value: string): string | null {
   const text = value.trim();
+  if (OVER_ZERO.test(text)) return ZERO_BELOW;
   if (!MIXED.test(text)) return null;
   const parts = /^(-?)(\d+) (\d+)\/(\d+)$/.exec(text);
   if (!text.includes("/")) return SPACE_NOTE;
@@ -94,7 +99,7 @@ export function typeAnswer(
   }
   const kept = spaced.replace(/ /g, "");
   const value = kept.slice(0, answerLimit(kept));
-  if (value === kept) return { value, rest: "", note: dropped };
+  if (value === kept) return { value, rest: "", note: dropped ?? standingNote(value) };
   return { value, rest: kept.slice(value.length), note: fullNote(kept) };
 }
 
@@ -108,10 +113,7 @@ export const isCutPiece = ({ value, rest }: Pick<Typed, "value" | "rest">): bool
 
 /** Why an answer cannot be sent yet, or null when it reads as a number. */
 export const unreadyNote = (value: string): string | null =>
-  parseExactAnswer(value)
-    ? null
-    : (standingNote(value) ??
-      (/\/-?(?:0+\.?0*|\.0+)$/.test(value.trim()) ? ZERO_BELOW : UNFINISHED));
+  parseExactAnswer(value) ? null : (standingNote(value) ?? UNFINISHED);
 
 /** Practice, an answer that is right but not as the SAT takes it: said in place of a grade. */
 export function closeNote(value: string): string {

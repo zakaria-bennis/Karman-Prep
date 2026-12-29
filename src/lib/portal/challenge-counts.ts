@@ -3,7 +3,7 @@
  * whole Daily 10 right, the longest run in Endless mode, missed questions answered again, and days at the top multiplier. Pure;
  * the runs, their answers and the multiplier are what the portal reads anyway (student-rows.ts).
  */
-import { TASK_QUESTIONS } from "@/lib/student/streak";
+import { TASK_QUESTIONS, answeredIn } from "@/lib/student/streak";
 
 export type ChallengeCounts = {
   /** Time trials finished with something in them, as the streak counts them. */
@@ -40,6 +40,8 @@ export type ChallengeRun = {
   completed_at: string | null;
   right: number | null;
   total: number | null;
+  /** A time trial's round, with how many of its questions were answered. */
+  trial?: { answered?: number } | null;
 };
 /** An answer as the portal reads it (SkillAnswer in src/lib/student/skill-levels-server.ts). */
 export type RunAnswer = {
@@ -90,7 +92,7 @@ export function countsOf(
   };
   return {
     trials: runs.filter(
-      (r) => r.kind === "time-trial" && r.completed_at && (r.total ?? 0) >= TASK_QUESTIONS
+      (r) => r.kind === "time-trial" && r.completed_at && answeredIn(r) >= TASK_QUESTIONS
     ).length,
     dailyRow: longestRow(
       daily.flatMap((r) => /^daily-ten:(\d{4}-\d{2}-\d{2})$/.exec(r.run_key)?.[1] ?? [])

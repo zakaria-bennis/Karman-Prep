@@ -7,7 +7,7 @@ const m = vi.hoisted(() => ({
 }));
 
 vi.mock("server-only", () => ({}));
-vi.mock("@/lib/progress-glance/server", () => ({ loadScoreHistory: vi.fn() }));
+vi.mock("@/lib/portal/exam-scores", () => ({ loadScoredExams: vi.fn() }));
 
 function table(name: string) {
   const where: ((r: Record<string, unknown>) => boolean)[] = [];

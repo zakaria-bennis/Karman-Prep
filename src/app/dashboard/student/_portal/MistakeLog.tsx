@@ -34,11 +34,14 @@ import {
   MODES,
   NO_SIFT,
   fits,
+  fitsFiled,
   fromReal,
   sifted,
   sittingsOf,
+  putRight,
   toFix,
   type Asked,
+  type RealSitting,
   type Sift,
 } from "./mistakeLogData";
 import { NOT_SAVED, saveMark } from "./saveMark";
@@ -61,6 +64,9 @@ import {
 import type { Found } from "./progressBreakdowns";
 import { activity, type Student } from "./progressData";
 import { minSecWords, timeOfDay } from "./progressStats";
+import { ledgerOf } from "@/lib/portal/still-missed";
+import { useEarlierSittings } from "./earlierSittings";
+import { useJustRight } from "./justDone";
 import { usePortalData, useSittingsRead, useSkills, useStudentWithSittings } from "./portalData";
 import DidntLoad from "./DidntLoad";
 import { useBackSteps } from "./backSteps";
@@ -90,7 +96,7 @@ function byDay<T extends { day: number }>(rows: T[]): { day: number; rows: T[] }
   return groups;
 }
 
-type Props = Parameters<typeof MistakeLog>[0];
+type Props = Omit<Parameters<typeof MistakeLog>[0], "earlier" | "loading">;
 
 /** The Mistake Log once the student's sittings are in. On the student's own portal they follow the first
  *  screen (portalData.tsx): until then this waits, and the tab's own panels stand where it will be
@@ -98,8 +104,11 @@ type Props = Parameters<typeof MistakeLog>[0];
 export default function MistakeLogWhenRead(props: Props) {
   const read = useSittingsRead();
   const student = useStudentWithSittings(props.student);
+  const past = useEarlierSittings(student, read);
   if (read?.failed) return <DidntLoad />;
-  return <MistakeLog {...props} student={student} />;
+  return (
+    <MistakeLog {...props} student={past.student} earlier={past.more} loading={past.loading} />
+  );
 }
 
 function MistakeLog({
@@ -108,9 +117,14 @@ function MistakeLog({
   flags,
   onSkill,
   onTrail,
+  earlier,
+  loading,
 }: {
   rail: boolean;
   student: Student;
+  /** Brings the sittings before these, until one is `wanted`; null when there are none (earlierSittings.ts). */
+  earlier: ReturnType<typeof useEarlierSittings>["more"];
+  loading: boolean;
   /** Whether this student can flag questions for a tutor (Cohort and Private). */
   flags: boolean;
   onSkill: (found: Found) => void;
@@ -119,12 +133,13 @@ function MistakeLog({
   const still = useStill();
   const skills = useSkills();
   const portal = usePortalData();
+  const right = useJustRight();
   const sessions = useMemo(
     () =>
       student.sittings
-        ? fromReal(student.sittings, skills)
+        ? putRight(fromReal(student.sittings, skills, student.mistakes), right)
         : sittingsOf(student, activity(student)),
-    [student, skills]
+    [student, skills, right]
   );
   const [lens, setLens] = useState<Lens>("Sessions");
   const [sift, setSift] = useState<Sift>(NO_SIFT);
@@ -151,7 +166,14 @@ function MistakeLog({
     () => sessions.flatMap((s) => s.asked).filter((q) => fits(q, sift)),
     [sessions, sift]
   );
-  const mistakes = useMemo(() => toFix(questions), [questions]);
+  // every mistake there is, not only those among the sittings sent so far
+  const mistakes = useMemo(
+    () =>
+      student.mistakes
+        ? ledgerOf(student.mistakes, (m) => fitsFiled(m, sift), right)
+        : toFix(questions),
+    [student.mistakes, sift, right, questions]
+  );
   const listed = useMemo(() => {
     const markOf = (q: Asked) => marks[q.id] ?? q;
     return lens === "Missed"
@@ -268,11 +290,32 @@ function MistakeLog({
       }
     : {};
 
+  /** Whether a sitting has something this list would show, so a press on "Show earlier" is seen to do something. */
+  const wanted = (s: RealSitting) =>
+    fromReal([s], skills)[0].asked.some(
+      (q) => fits(q, sift) && (lens === "Sessions" || (lens === "Missed" ? !q.right : q.bookmarked))
+    );
+  const showEarlier = (rows.length > many || earlier) && (
+    <button
+      type="button"
+      className={`${kit.quiet} ${styles.more}`}
+      disabled={loading}
+      onClick={() => {
+        const next = many + STEP;
+        setMany(next);
+        // near the end of what is here: the ones before it are read now
+        if (earlier && rows.length < next) void earlier(wanted);
+      }}
+    >
+      {loading ? "Loading" : "Show earlier"}
+    </button>
+  );
   // Free's questions are used up
   const locked = !!portal && isLocked("questions", portal.planId, portal.access);
   // nothing to fix and nothing to bookmark: the Daily 10, until today's is done
   const daily = empty &&
     !sifted(sift) &&
+    !earlier &&
     !mistakes.left.length &&
     !(lens === "Bookmarks" && sessions.length) &&
     !locked &&
@@ -347,6 +390,7 @@ function MistakeLog({
                 lens={lens}
                 sifted={sifted(sift)}
                 last={sessions[0]}
+                earlier={!!earlier}
                 onEverything={() => {
                   setSift(NO_SIFT);
                   fresh();
@@ -411,7 +455,7 @@ function MistakeLog({
                             </span>
                             <span className={styles.wide}>{took(s.seconds)}</span>
                             <span className={styles.wide}>
-                              {s.asked.length > 1 && minSecWords(s.seconds / s.asked.length)}
+                              {minSecWords(s.seconds / s.asked.length)}
                             </span>
                             <Chevron />
                           </button>
@@ -440,17 +484,7 @@ function MistakeLog({
                     </ul>
                   </div>
                 ))}
-            {rows.length > many && (
-              <button
-                type="button"
-                className={`${kit.quiet} ${styles.more}`}
-                onClick={() => {
-                  setMany(many + STEP);
-                }}
-              >
-                Show earlier
-              </button>
-            )}
+            {showEarlier}
           </div>
           {!rail && (daily || fix)}
         </section>

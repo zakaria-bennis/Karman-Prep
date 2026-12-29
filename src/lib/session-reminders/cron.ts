@@ -7,6 +7,7 @@ import "server-only";
 import { appUrl } from "@/lib/billing-portal/stripe";
 import { readAll } from "@/lib/db/read-all";
 import { stopLink } from "@/lib/email-stop/link";
+import { CLASS_BOOKING, closedClassSeats } from "@/lib/plans/class-seat";
 import { sendMail } from "@/lib/mail/send";
 import { untypedAdmin } from "@/lib/school/db";
 import {
@@ -19,6 +20,7 @@ import {
 
 type User = {
   id: string;
+  clerk_id: string;
   email: string | null;
   first_name: string | null;
   time_zone: string | null;
@@ -35,7 +37,7 @@ type Booking = {
 type Class = { id: string; cohort_id: string; scheduled_start: string; tutor: Tutor };
 type Workshop = { id: string; title: string; starts_at: string; host: Tutor };
 
-const USER = "id, email, first_name, time_zone";
+const USER = "id, clerk_id, email, first_name, time_zone";
 /** The end of tomorrow is never further off than this once a reader's afternoon has begun. */
 const AHEAD_MS = 36 * 3_600_000;
 const withTutor = (what: string, tutor: Tutor) =>
@@ -134,12 +136,20 @@ export const deps: ReminderDeps = {
           )
         : [],
     ]);
+    // a class is reminded of while it is open to the student (plans/class-seat.ts)
+    const closed = await closedClassSeats([
+      ...members.flatMap((m) => (m.user ? [m.user.clerk_id] : [])),
+      ...bookings.flatMap((b) =>
+        b.student && b.plan_tier === CLASS_BOOKING ? [b.student.clerk_id] : []
+      ),
+    ]);
     const classIds = new Set(classes.map((c) => c.id));
     const readers = [
       ...bookings.flatMap((b) => {
         // a class someone also holds a booking for is reminded of once, as the class
         if (!b.student || (b.session_id && classIds.has(b.session_id))) return [];
         const { student } = b;
+        if (b.plan_tier === CLASS_BOOKING && closed.has(student.clerk_id)) return [];
         const oneToOne = b.plan_tier === "private" || b.plan_tier === "elite";
         const coming = {
           item: `booking:${b.id}`,
@@ -153,7 +163,7 @@ export const deps: ReminderDeps = {
       }),
       ...classes.flatMap((c) =>
         members.flatMap((m) =>
-          m.user && m.cohort_id === c.cohort_id
+          m.user && !closed.has(m.user.clerk_id) && m.cohort_id === c.cohort_id
             ? [
                 reader(m.user, null, {
                   item: `class:${c.id}`,

@@ -44,6 +44,20 @@ const parts: Part[] = [
         no: ["$-x$ times $-4$. Two minus signs make a plus.", null],
         why: "$-x$ times $-4$ is $+4x$. The two squares cancel, and $4x$ is left.",
       },
+      {
+        do: "choose",
+        say: "Taking away a whole group? The minus reaches **every** term in the group.",
+        text: "$(5x^2 + 3x) - (2x^2 - 4x)$",
+        ask: "Which expression is equivalent?",
+        options: ["$3x^2 - x$", "$3x^2 + 7x$", "$7x^2 - x$"],
+        right: 1,
+        no: [
+          "The minus reaches the $-4x$ too, and makes it $+4x$.",
+          null,
+          "That adds the second group. Take it away.",
+        ],
+        why: "$5x^2 - 2x^2 = 3x^2$, and $3x + 4x = 7x$.",
+      },
     ],
   },
   {

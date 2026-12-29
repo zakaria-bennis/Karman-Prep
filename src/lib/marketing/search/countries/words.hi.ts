@@ -5,7 +5,7 @@ import type { CountryWords } from "./words";
 
 export const HI: CountryWords = {
   yours: "आपका SAT स्कोर",
-  wrong: "SAT का स्कोर 400 से 1600 के बीच होता है।",
+  wrong: "SAT का स्कोर 400 से 1600 के बीच होता है और 10-10 अंक से बढ़ता है।",
   noScore: "मेरे पास अभी स्कोर नहीं है",
   plan: "अपना स्टडी प्लान पाएँ",
   portal: "अपने पोर्टल पर जाएँ",

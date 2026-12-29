@@ -21,7 +21,7 @@ import { buildView } from "@/lib/assembler/run-view";
 import { coinsFor, withMultiplier } from "@/lib/coins/earn";
 import { currentSkillId } from "@/lib/skills/ids72";
 import { challengeDayKey } from "@/lib/daily-challenge/selection";
-import { setAnswersOf, setMove } from "../mastery";
+import { SET_SIZE, setAnswersOf, setMove } from "../mastery";
 import type { Level72 } from "../types";
 import { bankCoins, coinsBanked, runMultiplier } from "./coins";
 import { loadLevels72, saveLevels72 } from "./levels72";
@@ -44,6 +44,9 @@ export async function spendSecondChance(
   const run = await getOwnedRun(runId, clerkId);
   const play = run?.form.play;
   if (!run || play?.mode !== "set" || (play.rescued && play.rescued !== questionId))
+    throw new Error("No second chance here");
+  // a shorter set moves no level, so there is nothing for one to buy back
+  if (!play.rescued && (run.form.adaptive?.size ?? SET_SIZE) < SET_SIZE)
     throw new Error("No second chance here");
   const responses = await loadResponses(run.id);
   if (!responses.some((r) => r.questionId === questionId && !r.isCorrect))
@@ -131,7 +134,12 @@ async function applyRescue(
   const clerkId = run.studentId;
   const skillId = currentSkillId(run.form.play!.skillId!);
   const rows = [...responses].sort((a, b) => a.ordinal - b.ordinal);
-  const move = setMove(level.from, setAnswersOf(rows, questionId), true, run.form.play!.aim);
+  const move = setMove(
+    level.from,
+    setAnswersOf(rows, questionId),
+    rows.length >= SET_SIZE,
+    run.form.play!.aim
+  );
   let coins: ChanceCoins = null;
   const key = `run:${run.id}:second-chance`;
   // the skill's saved level now, read before any write (a failed read writes nothing)

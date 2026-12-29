@@ -183,9 +183,18 @@
     background var(--t-ui) var(--out);
 }
 
+/* by day the pale glass washed the red out, and its white words measured 2.4:1 (2026-12-28) */
+:global([data-kp-mode="light"]) .settings .out {
+  background: color-mix(in srgb, #bf2439 88%, var(--glass));
+}
+
 @media (hover: hover) and (pointer: fine) {
   .settings .out:hover:not(:disabled) {
     background: color-mix(in srgb, #d63046 60%, var(--glass));
+  }
+
+  :global([data-kp-mode="light"]) .settings .out:hover:not(:disabled) {
+    background: #bf2439;
   }
 }
 

@@ -1,29 +1,32 @@
 // Wyatt, the made-up student whose parent portal is pictured on the SAT program page (founder, 2026-12-27).
-// Every number here is invented. He joined the cohort of March 1 from a start of 1150, and the page shows
+// Every number here is invented. He joined the cohort of March 1 from a start of 1210, and the page shows
 // three evenings of the same nine weeks: `day` picks one, and everything is worked out as of that day, by
 // the portal's own rules (promise.ts, guarantee.ts). scripts/dev/sales-page-shots.mjs takes the pictures.
 import type { DayLog, Student } from "@/app/dashboard/student/_portal/progressData";
 import { addDayKey } from "@/lib/dates/calendar-days";
 import { guaranteeFor } from "@/lib/parent/guarantee";
+import { CLIMB } from "@/lib/marketing/climb";
 import { promiseStatus } from "@/lib/parent/promise";
 import type { DayTask } from "@/lib/parent/today";
 import type { ChildView, ParentView, SessionView } from "@/lib/parent/view";
 
 const JOINED = "2027-02-21";
 const SAT = "2027-05-01";
-const START = 1150;
-/** The weekly tests: the day each was taken, and its score. Uneven, as real progress is. */
+const START = CLIMB.start;
+/** The starting test and the weekly ones: the page's own climb, score for score (lib/marketing/climb.ts), its last the
+ *  week of the SAT. */
 const TESTS: [string, number, number][] = [
   // day, Reading and Writing, Math
-  ["2027-02-27", 590, 560],
-  ["2027-03-06", 590, 580],
-  ["2027-03-13", 600, 590],
-  ["2027-03-20", 600, 580],
-  ["2027-03-27", 610, 620],
-  ["2027-04-03", 630, 630],
-  ["2027-04-10", 620, 650],
-  ["2027-04-17", 630, 660],
-  ["2027-04-24", 640, 680],
+  ["2027-02-27", 620, 590],
+  ["2027-03-06", 620, 620],
+  ["2027-03-13", 640, 640],
+  ["2027-03-20", 640, 630],
+  ["2027-03-27", 660, 670],
+  ["2027-04-03", 690, 710],
+  ["2027-04-10", 680, 710],
+  ["2027-04-17", 710, 730],
+  ["2027-04-23", 730, 760],
+  ["2027-04-26", 750, 780],
 ];
 /** The live classes: Tuesday and Thursday evenings, 6 to 7 in the central time zone. */
 const CLASSES = Array.from({ length: 18 }, (_, i) =>
@@ -58,8 +61,8 @@ const EVENINGS: Record<
       ["Verb tense", 3],
     ],
     levels: [
-      [15, 10, 5, 3, 3],
-      [16, 10, 4, 3, 3],
+      [15, 8, 5, 3, 3],
+      [22, 10, 6, 4, 3],
     ],
   },
   "2027-04-07": {
@@ -75,8 +78,8 @@ const EVENINGS: Record<
       ["Percentages", 4],
     ],
     levels: [
-      [5, 6, 5, 7, 13],
-      [6, 5, 5, 6, 14],
+      [7, 5, 4, 7, 11],
+      [10, 6, 6, 7, 16],
     ],
   },
   "2027-04-28": {
@@ -92,8 +95,8 @@ const EVENINGS: Record<
       ["Systems of linear equations", 5],
     ],
     levels: [
-      [0, 3, 3, 5, 25],
-      [0, 2, 3, 5, 26],
+      [3, 2, 3, 4, 22],
+      [3, 3, 4, 6, 29],
     ],
   },
 };

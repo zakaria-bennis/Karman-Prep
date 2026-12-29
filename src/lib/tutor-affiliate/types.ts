@@ -30,6 +30,8 @@ export interface TutorSubscription {
   /** Stripe subscription status: active, trialing, past_due, canceled… */
   status: string;
   currentPeriodEnd: string | null;
+  createdAt?: string | null;
+  trialEnd?: string | null;
 }
 
 export interface AffiliateCode {

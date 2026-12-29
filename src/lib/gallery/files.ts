@@ -17,6 +17,8 @@ interface Shape {
   mid: [number, number, number];
   half: [number, number, number];
   parts: [string, keyof typeof KINDS, number, number][];
+  /** How much of it there is without its silk and its frame (plain.py). */
+  bare?: number;
 }
 
 /** A mesh in its bay's own frame; its points lie between -1 and 1 and are put in place by `half` and `mid`. */
@@ -24,6 +26,7 @@ export interface Solid {
   geometry: BufferGeometry;
   mid: Shape["mid"];
   half: Shape["half"];
+  bare?: number;
 }
 
 export async function solid(name: string, signal: AbortSignal): Promise<Solid> {
@@ -51,7 +54,7 @@ export async function solid(name: string, signal: AbortSignal): Promise<Solid> {
       for (let i = 0; i < count; i++) mixed[i * wide + s] = flat[s * count + i];
     geometry.setAttribute(what, new BufferAttribute(mixed, wide, true));
   }
-  return { geometry, mid: head.mid, half: head.half };
+  return { geometry, mid: head.mid, half: head.half, bare: head.bare };
 }
 
 /** A picture of numbers. What is looked at from the side or from afar gets smaller copies. */

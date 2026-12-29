@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // The cards that changed level, over an ending (founder, 2026-12-25): one at a time, the ones that dropped first, going
 // on by itself or at a press, and left out for a student who asked for less motion. There is no 3D here, so what plays
-// is the cards' own pictures.
+// is the cards' own pictures, except where a test says so.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import gsap from "gsap";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -12,7 +12,12 @@ vi.mock("@/lib/painting/motion", async (real) => ({
   ...(await real<typeof import("@/lib/painting/motion")>()),
   prefersStill: () => still.on,
 }));
-vi.mock("../cards/engine", () => ({ createCards: () => Promise.reject(new Error("no 3D here")) }));
+/** The 3D cards, where a test has them. */
+const engine = vi.hoisted(() => ({ now: null as object | null }));
+vi.mock("../cards/engine", () => ({
+  createCards: () =>
+    engine.now ? Promise.resolve(engine.now) : Promise.reject(new Error("no 3D here")),
+}));
 const { CardChange } = await import("./CardChange");
 
 const done = vi.fn();
@@ -29,6 +34,7 @@ const run = (seconds: number) =>
 
 beforeEach(() => {
   still.on = false;
+  engine.now = null;
   done.mockClear();
   vi.useFakeTimers();
 });
@@ -92,4 +98,30 @@ it("is left out with less motion asked for", () => {
   const { container } = show([UP]);
   expect(container).toBeEmptyDOMElement();
   expect(done).toHaveBeenCalled();
+});
+
+it("puts the sentence under the last line of a long name, and has the name leave room for it", async () => {
+  const wide = vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(400);
+  const high = vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(800);
+  const said = vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(50);
+  const change = vi.fn();
+  // the canvas has one and a half pixels to each of the page's
+  const nameFoot = vi.fn(() => 1080);
+  const risk = { land: 0.5, over: 3 };
+  engine.now = {
+    beats: { up: risk, down: risk, risk, saved: risk },
+    prepareChange: () => Promise.resolve(true),
+    change,
+    nameFoot,
+    dispose: () => {},
+  };
+  show([{ skill: "Similar and congruent triangles", from: 4, to: 4, risk: "at" }]);
+  await open();
+  await act(async () => void (await vi.advanceTimersByTimeAsync(100)));
+  const line = screen.getByText(/^At risk/);
+  expect(line.style.getPropertyValue("--foot")).toBe("720px");
+  // its own height, with 14 pixels over it and under it
+  expect(change.mock.lastCall?.slice(2)).toEqual([600, 1200, 117]);
+  expect(nameFoot).toHaveBeenLastCalledWith(expect.any(String), 600, 1200, 117);
+  [wide, high, said].forEach((s) => s.mockRestore());
 });

@@ -598,7 +598,7 @@ def one_bay():
             b.frame(w, PANEL, p, q, 0.235, RAIL_Z - 0.06, -0.004)
             b.frame(g, [(-0.001, 0.056), (-0.007, 0.059), (-0.007, 0.065), (-0.001, 0.068)], p, q, 0.235, RAIL_Z - 0.06, -0.004)
             b.leaves("lozenge", (p + q) / 2, (0.235 + RAIL_Z - 0.06) / 2, 0.95, -0.0085)
-    # the silk, in two tall frames: the exhibit's and the words'
+    # the silk, in two tall frames; plain.py takes the ones that hold nothing off the finished wall
     b.sheet(silk_, x0, x1, RAIL_Z + 0.09, FRIEZE_Z, 0.0, 40)
     for a, c in panels:
         lo, hi = RAIL_Z + 0.20, FRIEZE_Z - 0.12

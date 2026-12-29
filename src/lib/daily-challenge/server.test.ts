@@ -22,6 +22,7 @@ vi.mock("@/lib/catalog-practice/supabase-store", () => ({
   loadCatalogQuestionEvidence: mock.loadEvidence,
 }));
 
+import { CHALLENGE_CLOSED } from "./selection";
 import { forgetDailyPicks, loadDailySlot, reviewDailyAnswer } from "./server";
 
 function hard(id: string, difficulty = 6) {
@@ -245,6 +246,31 @@ describe("the day's pick is found once a day", () => {
     expect(wholeSkillReads()).toBe(2);
   });
 
+  it("a Challenge on screen at midnight still takes its answers for an hour, for its own day", async () => {
+    vi.useFakeTimers();
+    mock.pools.set(catalogSkillId, [hard(id(1))]);
+    // 11:50 pm Central on December 3
+    vi.setSystemTime(new Date("2026-12-04T05:50:00Z"));
+    await servedId(new Date());
+    // 12:06 am: the new day's pick is found by another student, and yesterday's is kept beside it
+    vi.setSystemTime(new Date("2026-12-04T06:06:00Z"));
+    await servedId(new Date());
+    expect(wholeSkillReads()).toBe(2);
+    const late = await reviewDailyAnswer("math", "2026-12-03", id(1), "A");
+    expect(late.review.isCorrect).toBe(true);
+    expect((await reviewDailyAnswer("math", "2026-12-04", id(1), "A")).review.isCorrect).toBe(true);
+    // neither was found again
+    expect(wholeSkillReads()).toBe(2);
+    // past the hour it is closed, and a day to come is never open
+    vi.setSystemTime(new Date("2026-12-04T07:01:00Z"));
+    await expect(reviewDailyAnswer("math", "2026-12-03", id(1), "A")).rejects.toThrow(
+      CHALLENGE_CLOSED
+    );
+    await expect(reviewDailyAnswer("math", "2026-12-05", id(1), "A")).rejects.toThrow(
+      CHALLENGE_CLOSED
+    );
+  });
+
   it("a fresh server takes the pick from the shared cache, until the day ends", async () => {
     const store = new Map<string, { body: string; maxAge: string | null }>();
     (globalThis as { caches?: unknown }).caches = {
@@ -266,8 +292,8 @@ describe("the day's pick is found once a day", () => {
     vi.setSystemTime(start);
     mock.pools.set(catalogSkillId, [hard(id(1)), hard(id(2))]);
     const first = await servedId(start);
-    // noon Central: twelve hours of the Central day are left
-    expect([...store.values()][0].maxAge).toBe("public, max-age=43200");
+    // noon Central: twelve hours of the Central day are left, and the hour a late answer is taken
+    expect([...store.values()][0].maxAge).toBe("public, max-age=46800");
 
     forgetDailyPicks(); // a fresh server, within ten minutes of the check: no read at all
     const calls = mock.pool.mock.calls.length;

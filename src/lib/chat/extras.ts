@@ -159,6 +159,51 @@ export async function reviewedBy(
   ]);
 }
 
+/** Which private messages are this person's to read. A tutor reads their students' while they are a tutor;
+ *  anyone else reads what they wrote and were sent as a classmate or as the student. */
+export async function chatsKept(caller: {
+  id: string;
+  role: string | null;
+}): Promise<(m: { sender_id: string; recipient_id: string; cohort_id: string | null }) => boolean> {
+  if (caller.role === "tutor" || caller.role === "admin") return () => true;
+  const supa = createAdminClient();
+  const [classes, taught] = await Promise.all([
+    supa.from("cohort_members").select("cohort_id").eq("user_id", caller.id),
+    supa.from("tutor_assignments").select("student_user_id").eq("tutor_user_id", caller.id),
+  ]);
+  if (classes.error) throw classes.error;
+  if (taught.error) throw taught.error;
+  const mine = new Set((classes.data ?? []).map((c) => c.cohort_id));
+  const students = new Set((taught.data ?? []).map((a) => a.student_user_id));
+  return (m) =>
+    m.cohort_id
+      ? mine.has(m.cohort_id)
+      : !students.has(m.sender_id === caller.id ? m.recipient_id : m.sender_id);
+}
+
+/** Whether this person has anyone to write to: Karman's team, a class now, or a private tutor. */
+export async function hasChat(caller: { id: string; role: string | null }): Promise<boolean> {
+  if (caller.role === "tutor" || caller.role === "admin") return true;
+  const supa = createAdminClient();
+  const [classes, own] = await Promise.all([
+    supa
+      .from("cohort_members")
+      .select("cohort_id")
+      .eq("user_id", caller.id)
+      .is("left_at", null)
+      .limit(1),
+    supa
+      .from("tutor_assignments")
+      .select("tutor_user_id")
+      .eq("student_user_id", caller.id)
+      .is("ended_at", null)
+      .limit(1),
+  ]);
+  if (classes.error) throw classes.error;
+  if (own.error) throw own.error;
+  return !!classes.data?.length || !!own.data?.length;
+}
+
 /** How long after the last sign of someone they still count as here, and as typing. */
 export const HERE_MS = 90_000;
 export const TYPING_MS = 7_000;

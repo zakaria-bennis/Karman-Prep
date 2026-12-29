@@ -22,6 +22,7 @@ import {
 import { readStudyChoice } from "@/lib/portal/study-choice";
 import { countCardsBack } from "@/lib/vocabulary/returns-store";
 import { nextExam } from "@/lib/exams/placement";
+import { WHOLE_REVIEW } from "@/lib/play/scopes-before";
 import { currentSkillId, skill72 } from "@/lib/skills/ids72";
 import { notesOf, type NoteRow } from "@/lib/student-memory/store";
 import type { PlanAnswers } from "./answers";
@@ -44,10 +45,11 @@ const LOOK_BACK_DAYS = 45;
 export type PlanRunRow = {
   completed_at: string | null;
   mode: string | null;
+  scope: string | null;
   skill: string | null;
   scope_skill: string | null;
   skills: string[] | null;
-  trial: { multiplier: number; held: boolean } | null;
+  trial: { multiplier: number; held: boolean; answered?: number } | null;
   moved: { from: number; to: number } | null;
   tested: { id: string; right: number; total: number }[] | null;
 };
@@ -76,6 +78,7 @@ const planRuns = (rows: readonly PlanRunRow[], since: string): PlanRun[] =>
             },
           }
         : {}),
+      ...(r.scope === WHOLE_REVIEW ? { whole: true } : {}),
       rose: !!r.moved && r.moved.to > r.moved.from,
       tested: (r.tested ?? []).map((t) => ({ ...t, id: currentSkillId(t.id) })),
     }));
@@ -93,6 +96,7 @@ export interface PlanReads {
     /** Newest first. */
     study_plan_days: readonly StoredDay[];
     student_notes: readonly NoteRow[];
+    lesson_progress?: readonly { lesson_id: string; done_at: string | null }[];
   }>;
   runs: Promise<readonly PlanRunRow[]>;
   answers: Promise<PlanAnswers>;
@@ -184,7 +188,18 @@ export async function loadStudyPlan(
     if (!now) {
       const cardsBack = await countCardsBack(db, input.clerkId, today);
       const made = { ...student, cardsBack };
-      now = { day: today, tasks: buildDay({ day: today, student: made, history: earlier, focus }) };
+      // a lesson finished since midnight, before today had a list, is done on it
+      const learned = new Set(
+        (account.lesson_progress ?? [])
+          .filter((l) => l.done_at && dayKey(l.done_at) === today)
+          .map((l) => currentSkillId(l.lesson_id))
+      );
+      now = {
+        day: today,
+        tasks: buildDay({ day: today, student: made, history: earlier, focus }).map((t) =>
+          t.type === "lesson" && learned.has(t.skillId) ? { ...t, done: true } : t
+        ),
+      };
       if (input.own) now.tasks = await keep(db, userId, startedOn, now);
     }
     if (input.own && focus && focus.week !== plan?.focus?.week) {
@@ -194,7 +209,7 @@ export async function loadStudyPlan(
     const [shown] = marked([now], runs);
     // a review whose misses were put right somewhere else has nothing left in it
     const open = (t: PlanTask) =>
-      t.skillId === ALL_MISTAKES ? read.toReview.length > 0 : read.toReview.includes(t.skillId);
+      t.skillId === ALL_MISTAKES ? read.mistakesLeft : read.toReview.includes(t.skillId);
     shown.tasks = shown.tasks.map((t) =>
       t.type === "review" && !t.done && !open(t) ? { ...t, done: true } : t
     );

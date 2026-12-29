@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 type ShellProps = {
   startedAtMs?: number;
+  clockHeldAt?: number;
   index: number;
   rescued?: Record<string, true>;
   rescue?: { left: number; onUse(id: string): Promise<boolean> };
@@ -231,6 +232,126 @@ describe("a time trial on a device whose clock is set during the round", () => {
   });
 });
 
+describe("a time trial's bars", () => {
+  const NOW = Date.parse("2026-12-08T18:00:00.000Z");
+  const pass = (seconds: number) =>
+    act(async () => void (await vi.advanceTimersByTimeAsync(seconds * 1000)));
+  const hide = (hidden: boolean) =>
+    act(async () => {
+      Object.defineProperty(document, "hidden", { configurable: true, value: hidden });
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    Reflect.deleteProperty(document, "hidden");
+  });
+
+  it("are the time each question was open: on paper, come back to, hidden, reloaded", async () => {
+    runs.submit.mockResolvedValue({ ok: true, value: { completedAt: "x" } });
+    const onOpenTimes = vi.fn();
+    const draw = () =>
+      render(
+        <RunPlay
+          view={trial(new Date(NOW).toISOString())}
+          seed="s"
+          onOpenTimes={onOpenTimes}
+          {...handlers()}
+        />
+      );
+    draw();
+    // a minute and a half on paper, with nothing pressed
+    await pass(90);
+    await act(async () => shell.props.onNavigate(1));
+    await pass(20);
+    await hide(true);
+    await pass(40);
+    await hide(false);
+    await act(async () => shell.props.onNavigate(0));
+    await pass(15);
+    // the page is closed for ten seconds and opened again
+    cleanup();
+    await pass(10);
+    draw();
+    await pass(5);
+    await act(async () => shell.props.onFinish());
+    expect(onOpenTimes).toHaveBeenCalledOnce();
+    expect(onOpenTimes.mock.calls[0][0]).toEqual({ q1: 120_000, q2: 60_000 });
+    // together they are the time the round used, which "a question" and the total go by
+    expect(runs.submit.mock.calls[0][0].seconds).toBe(180);
+  });
+});
+
+describe("the time saved with a time trial's answers, after a reload", () => {
+  const NOW = Date.parse("2026-12-08T18:00:00.000Z");
+  const pass = (seconds: number) =>
+    act(async () => void (await vi.advanceTimersByTimeAsync(seconds * 1000)));
+  const draw = () =>
+    render(<RunPlay view={trial(new Date(NOW).toISOString())} seed="s" {...handlers()} />);
+  /** The page goes, is closed for `seconds`, and opens again. */
+  const reload = async (seconds = 0, told = true) => {
+    if (told) window.dispatchEvent(new Event("pagehide"));
+    cleanup();
+    await pass(seconds);
+    draw();
+  };
+  const go = (i: number) => act(async () => shell.props.onNavigate(i));
+  const sent = () => runs.submit.mock.calls[0][0].times;
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW);
+    runs.submit.mockResolvedValue({ ok: true, value: { completedAt: "x" } });
+  });
+  afterEach(() => void vi.useRealTimers());
+
+  it("a question already left keeps its time, and the closed page is on none", async () => {
+    draw();
+    await pass(70);
+    await go(1);
+    await pass(20);
+    await reload(30);
+    await pass(5);
+    await act(async () => shell.props.onFinish());
+    expect(sent()).toEqual({ q1: 70, q2: 25 });
+    // handed in: nothing of the round is kept
+    expect(Object.keys(sessionStorage).filter((k) => /spent|open/.test(k))).toEqual([]);
+  });
+
+  it("holds through two reloads, one of them with no word from the page", async () => {
+    draw();
+    await pass(40);
+    await go(1);
+    await pass(10);
+    await reload();
+    await pass(10);
+    await go(0);
+    // the browser killed the tab: only what was open since the last press is gone
+    await pass(8);
+    await reload(0, false);
+    await pass(6);
+    await act(async () => shell.props.onFinish());
+    expect(sent()).toEqual({ q1: 46, q2: 20 });
+  });
+
+  it("is handed in when the clock runs out after a reload", async () => {
+    // the quiz screen, stood in for here, keeps the answer picked
+    const picked = { q1: { answer: "B" }, q2: { answer: null } };
+    sessionStorage.setItem(`karman-quiz-ws:${runId}:m1`, JSON.stringify(picked));
+    draw();
+    await pass(200);
+    await go(1);
+    await pass(100);
+    await reload();
+    await pass(300);
+    await act(async () => shell.props.onFinish("time"));
+    expect(sent()).toEqual({ q1: 200, q2: 400 });
+    expect(runs.submit.mock.calls[0][0].seconds).toBe(600);
+  });
+});
+
 describe("a time trial's answers (reliability A10)", () => {
   it("each is saved on the server as it is given, and nothing waits for it", async () => {
     render(<RunPlay view={trial(new Date().toISOString())} seed="s" {...handlers()} />);
@@ -418,6 +539,56 @@ describe("a skill set after a reload", () => {
     expect(sessionStorage.getItem(`karman-quiz-feedback:${runId}`)).toBe("q2");
     await act(async () => shell.props.onFinish());
     expect(sessionStorage.getItem(`karman-quiz-feedback:${runId}`)).toBeNull();
+  });
+});
+
+describe("an answer that does not get through", () => {
+  const said = () => shell.props.feedback!.props.text;
+  const NOW = Date.parse("2026-12-08T18:00:00Z");
+  const after = set({ reviews: { q1: review("q1", false), q2: review("q2", true) } });
+  const through = { ok: true, value: { review: review("q2", true), view: after } };
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW);
+  });
+  afterEach(() => vi.useRealTimers());
+  const later = (seconds: number) => vi.setSystemTime(Date.now() + seconds * 1000);
+  const send = () => act(async () => shell.props.onSubmit!("q2", "A"));
+
+  it("leaves the question in sight with the message, and Submit sends it again", async () => {
+    const h = handlers();
+    render(<RunPlay view={set()} seed="s" {...h} />);
+    sessionStorage.setItem(`karman-quiz-start:${runId}`, String(NOW));
+    later(20);
+    runs.answer.mockRejectedValue(new TypeError("Failed to fetch"));
+    await send();
+    expect(h.onError).not.toHaveBeenCalled();
+    expect(shell.props.index).toBe(1);
+    expect(said()).toBe(NOT_SENT);
+    // the clock stands at the first press, however often it is tried
+    later(60);
+    await send();
+    expect(shell.props.clockHeldAt).toBe(NOW + 20_000);
+    later(40);
+    runs.answer.mockResolvedValue(through);
+    await send();
+    expect(said()).toBeNull();
+    expect(shell.props.clockHeldAt).toBeUndefined();
+    expect(shell.props.startedAtMs).toBe(NOW + 100_000);
+    // twenty seconds of work, not two minutes
+    expect(runs.answer.mock.calls.map(([sent]) => sent.seconds)).toEqual([20, 20, 20]);
+  });
+
+  it("says a server's hiccup there too, but hands a refusal on", async () => {
+    const h = handlers();
+    render(<RunPlay view={set()} seed="s" {...h} />);
+    runs.answer.mockResolvedValue({ ok: false, error: "Not saved.", passing: true });
+    await send();
+    expect(said()).toBe("Not saved.");
+    expect(h.onError).not.toHaveBeenCalled();
+    runs.answer.mockResolvedValue({ ok: false, error: "No more.", limit: true });
+    await send();
+    expect(h.onError).toHaveBeenCalledExactlyOnceWith("No more.", true);
   });
 });
 

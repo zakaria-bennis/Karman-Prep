@@ -38,12 +38,13 @@ import {
 import { getPlan } from "@/lib/plans";
 import { offersPro } from "@/lib/portal/locks";
 import { packageSaleEnds, pageExpiry, saleDatePassed } from "@/lib/checkout/sale-window";
+import { depositLine } from "@/lib/checkout/deposit-line";
 import { cohortEnded } from "@/lib/checkout/cohort-ended";
 import { centralDay, testDateOpen } from "@/lib/dates/test-day";
 import { allPrograms, notRunning } from "@/lib/reserve/programs";
 import { CHECKOUT_NOTICES, withNotice, type CheckoutNotice } from "@/lib/checkout/notices";
 import type { UntypedAdmin } from "@/lib/school/db";
-import { PRO_PLAN, PRO_TRIAL } from "@/lib/marketing/offer";
+import { PRO_PLAN, PRO_TRIAL, TUTOR_TRIAL } from "@/lib/marketing/offer";
 
 type CohortRow = {
   status: string | null;
@@ -70,7 +71,7 @@ const refuse = (said: CheckoutNotice, back: string) => ({
 
 /** Subscription statuses that still hold a plan. A second renewing plan
  *  would bill twice, so those users change plan in the Stripe portal. */
-const LIVE_STATUSES = new Set(["active", "trialing", "past_due", "incomplete"]);
+const LIVE_STATUSES = new Set(["active", "trialing", "past_due", "paused", "incomplete"]);
 
 /** `url`: Stripe's page, or a path on this site (the plan payment page). `redirect`: the page (a path
  *  on this site) that answers a refusal better than Billing does. GET /checkout/start sends the
@@ -147,7 +148,7 @@ export async function startCheckout(userId: string, input: unknown): Promise<Sta
   const supabase = createAdminClient();
   const subsQuery = supabase
     .from("subscriptions")
-    .select("stripe_customer_id, status")
+    .select("stripe_customer_id, status, plan_id")
     .eq("user_id", userId)
     .order("created_at", { ascending: false });
   // Who is buying. A brand-new account may have no record yet (role null).
@@ -302,8 +303,14 @@ export async function startCheckout(userId: string, input: unknown): Promise<Sta
   // A student's renewing plan is paid on our own page, like a cohort seat (founder, 2026-11-26), not
   // on Stripe's, and so is a private package bought without a call (founder, 2026-11-28). The
   // address is a path on this site.
-  // free days once, on an account's first plan: one that held a plan before pays today
-  const trialDays = plan === PRO_PLAN.id && !subs?.length ? PRO_TRIAL.days : 0;
+  // free days once, on an account's first plan: one that held a plan before pays
+  // today; a tutor's own free days are for a first tutor plan, whatever they held as a student
+  const trialDays =
+    plan === PRO_PLAN.id && !subs?.length
+      ? PRO_TRIAL.days
+      : forTutors && !subs?.some((s) => s.plan_id === plan)
+        ? TUTOR_TRIAL.days
+        : 0;
   // a renewing plan already open in another tab is paid there or here, never twice (one-checkout.ts)
   const already = isSubscriptionPlan(plan)
     ? await openRenewal({ customerId, userId, spec, trialDays })
@@ -325,8 +332,13 @@ export async function startCheckout(userId: string, input: unknown): Promise<Sta
   }
   if (already?.url) return { ok: true, url: already.url };
   // a Cohort seat ends a Pro plan the student pays for: said before they pay. A failed
-  // read says nothing rather than stop the payment (the plan still ends once it is paid)
-  const notice = await endsOnPaymentLine(student, plan).catch(() => null);
+  // read says nothing rather than stop the payment (the plan still ends once it is paid). A deposit
+  // whose seat opens later says the day instead, and that the plan stays on until then
+  const later =
+    plan === "cohort" && parsed.data.payment === "installments"
+      ? await depositLine({ programId, student })
+      : null;
+  const notice = later ?? (await endsOnPaymentLine(student, plan).catch(() => null));
   const session = await createCheckoutSession({
     customerId,
     spec,
@@ -336,6 +348,7 @@ export async function startCheckout(userId: string, input: unknown): Promise<Sta
     ...(programId ? { programId } : {}),
     payment: parsed.data.payment,
     ...(seatExpiresAt ? { expiresAt: seatExpiresAt } : {}),
+    ...(trialDays ? { trialDays } : {}),
     // A tutor lands on the page that makes the account a tutor's (its code, then the portal);
     // students go to their dashboard.
     successUrl: forTutors ? `${appUrl}/tutors/welcome` : `${appUrl}/dashboard/student?welcome=1`,

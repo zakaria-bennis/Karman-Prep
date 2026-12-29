@@ -1,0 +1,98 @@
+/* A piece of the portal that is still being fetched (LazyWait.tsx). The quiz's card is the player's own
+   (play/play.module.css .wait), which has not come yet either. */
+.over {
+  position: fixed;
+  z-index: 30;
+  top: 40%;
+  left: 50%;
+  width: min(420px, calc(100vw - 32px));
+  transform: translateX(-50%);
+}
+
+.over,
+.card {
+  box-sizing: border-box;
+  padding: 24px;
+  border-radius: 24px;
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  background: rgb(240 238 234 / 0.78);
+  color: #10182b;
+  font: 650 17px/1.4 var(--font-hanken, system-ui);
+  text-align: center;
+  box-shadow: 0 18px 50px -24px rgb(0 0 0 / 0.45);
+}
+
+:global(html[data-kp-mode="dark"]) :is(.over, .card) {
+  background: rgb(22 30 48 / 0.82);
+  color: #eef2fb;
+}
+
+/* the code is nearly always here already, and then React still shows this for up to 0.3 s: it waits longer than that,
+   so it never flashes before the Daily 10's card */
+.veil {
+  position: fixed;
+  z-index: 70;
+  inset: 0;
+  background: rgb(8 12 24 / 0.45);
+  animation: come 0.2s ease-out 0.45s both;
+}
+
+.card {
+  position: absolute;
+  top: calc(50% - 63px);
+  left: 50%;
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  width: min(420px, calc(100vw - 32px));
+  transform: translateX(-50%);
+}
+
+.ring {
+  width: 30px;
+  height: 30px;
+  border: 3px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  opacity: 0.7;
+  animation: turn 0.9s linear infinite;
+}
+
+.slow {
+  display: grid;
+  gap: 14px;
+  font-weight: 500;
+}
+
+.slow p {
+  margin: 0;
+}
+
+.slow > div {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}
+
+@keyframes come {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .veil {
+    animation-duration: 1ms;
+  }
+
+  .ring {
+    animation-duration: 2.4s;
+  }
+}

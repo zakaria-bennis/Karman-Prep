@@ -13,6 +13,7 @@ import {
 import type { QuizQuestionWithChoices } from "@/types/quiz";
 import { practiceOnly, practicePlanOnly } from "@/lib/assembler/pools";
 import { servableOnly } from "@/lib/generator/gate";
+import { PUBLISHABLE } from "@/lib/play/in-bank";
 import { servedMaxDifficulty } from "@/lib/plans/access";
 import { VARIANT_PREFIX, variantFamilyOf } from "@/lib/assembler/variant-family";
 import { readPoolRows, type PoolRow } from "./catalog-pool-rows";
@@ -21,9 +22,6 @@ import { readPoolRows, type PoolRow } from "./catalog-pool-rows";
 function skipQuestion(questionId: string | null, reason: string) {
   console.error(`[catalog pool] skipped question ${questionId ?? "(no id)"}: ${reason}`);
 }
-
-/** What the practice lane asks of a question's publication (the real question behind a variant too). */
-const PUBLISHABLE = ["publish_ready", "publish_ready_with_verified_repair"];
 
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
 

@@ -76,7 +76,7 @@ test("a marketing page asks once its opening has been scrolled past", async ({ p
 });
 
 // The tall card lay on "or your money back" and on Buy Private 20 at a laptop's size (2026-12-23). The strip
-// is on the left, and the light and dark switch keeps the right corner to itself.
+// is on the left at the foot of the screen, and the light and dark button stands in the top bar, clear of it.
 for (const viewport of [
   { width: 1280, height: 720 },
   { width: 768, height: 1024 },
@@ -90,7 +90,7 @@ for (const viewport of [
       await expect(themes).toBeVisible();
       const [note, sw] = [await cardOf(page).boundingBox(), await themes.boundingBox()];
       expect(note!.x).toBeLessThan(40);
-      expect(sw!.x - (note!.x + note!.width)).toBeGreaterThanOrEqual(12);
+      expect(note!.y - (sw!.y + sw!.height)).toBeGreaterThanOrEqual(12);
     });
   });
 }

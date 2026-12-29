@@ -18,6 +18,7 @@
 import { useMemo } from "react";
 import { AlertTriangle, ImageIcon, Loader2, CheckCheck, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import MathText from "@/components/learn/MathText";
 import { hasOrphanCropsOnPage } from "@/lib/source-lineage/helpers";
 import type { PreviewQuestionWithLineage } from "./types";
 
@@ -196,7 +197,7 @@ function SidebarRow({
           </span>
           <div className="min-w-0 flex-1">
             <div className="line-clamp-2 text-[12px] leading-snug text-[color:var(--ink)]">
-              {q.question_text || "(no question text)"}
+              {q.question_text ? <MathText text={q.question_text} /> : "(no question text)"}
             </div>
             <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] text-[color:var(--mute)]">
               <Badge tone="slate">{q.subject}</Badge>

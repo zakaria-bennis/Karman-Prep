@@ -92,7 +92,22 @@ const parts: Part[] = [
             no: ["3 is only $x$. The question asks for $x + y$."],
           },
         ],
-        why: "The value of $x$ alone is always among the choices. Read to the end.",
+        why: "The value of $x$ alone is often among the choices. Read to the end.",
+      },
+      {
+        do: "work",
+        say: "The same letter alone in both? **Add** the two equations when the other letter cancels.",
+        text: "$y = x + 5$ and $y = -x + 17$. What is $2y$?",
+        at: { x: 6, y: 11 },
+        lines: [
+          {
+            say: "Add the left sides and the right sides",
+            show: "$2y = 22$",
+            wrong: ["$2y = 12$"],
+            no: ["That subtracts 5 from 17. Add them."],
+          },
+        ],
+        why: "$x$ and $-x$ cancel. The question asks for $2y$, so stop there.",
       },
       {
         do: "fill",

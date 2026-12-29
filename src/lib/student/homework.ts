@@ -22,6 +22,7 @@ import { cache } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { CATALOG_SKILLS, SKILL_DOMAINS } from "@/data/curriculum/skill-catalog";
 import { catalogSessionHref } from "@/lib/catalog-practice/student-entry";
+import { hasClassSeat } from "@/lib/plans/class-seat";
 import { SEAT_COLUMNS, listSchoolHomeworkForStudent, type SeatRow } from "@/lib/school/homework";
 import { PIECE_QUESTIONS } from "@/lib/school/piece";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -127,7 +128,7 @@ export interface StudentHomework {
 
 /** Who teaches a student and what was set for them. */
 export interface TaughtRows {
-  /** The live cohort seats, tutors and school seats. */
+  /** The live cohort seats whose class is open to them (plans/class-seat.ts), tutors and school seats. */
   cohorts: readonly Row[];
   tutors: readonly Row[];
   seats: readonly SeatRow[];
@@ -138,7 +139,10 @@ export interface TaughtRows {
   failed: boolean;
 }
 
-const TAUGHT = `cohort_members(cohort_id), tutor_assignments!tutor_assignments_student_user_id_fkey(id), school_seats!school_seats_student_user_id_fkey(${SEAT_COLUMNS}), tutor_homework!tutor_homework_student_user_id_fkey(id, assigned_by_user_id, kind, target_id, title, note, due_on, status, completed_at, created_at)`;
+const TAUGHT = `cohort_members(cohort_id, cohorts(tutor_user_id)), tutor_assignments!tutor_assignments_student_user_id_fkey(id, tutor_user_id), school_seats!school_seats_student_user_id_fkey(${SEAT_COLUMNS}), tutor_homework!tutor_homework_student_user_id_fkey(id, assigned_by_user_id, kind, target_id, title, note, due_on, status, completed_at, created_at)`;
+
+const classTutor = (member: Row) =>
+  str((member.cohorts as { tutor_user_id?: unknown } | null)?.tutor_user_id) ?? "";
 
 /** Those rows, found by the Clerk id, so a page load reads them beside the account and not after it, and
  *  once (speed round, 2026-12-27: they were eight reads in two waits). What cannot be read is none, and
@@ -182,11 +186,23 @@ export const taughtRows = cache(async (clerkId: string): Promise<TaughtRows> => 
     ),
   ]);
   const held = (name: string) => (people[0]?.[name] ?? []) as Row[];
+  const classes = held("cohort_members");
+  const tutors = held("tutor_assignments");
+  const open =
+    !classes.length ||
+    (await hasClassSeat(clerkId).catch((error: unknown) => {
+      failed = true;
+      console.error("[homework] read failed:", error instanceof Error ? error.message : error);
+      return false;
+    }));
+  // work a class's tutor set goes with the class, unless they are the student's own tutor too
+  const ofClass = new Set(open ? [] : classes.map(classTutor));
+  for (const t of tutors) ofClass.delete(str(t.tutor_user_id) ?? "");
   return {
-    cohorts: held("cohort_members"),
-    tutors: held("tutor_assignments"),
+    cohorts: open ? classes : [],
+    tutors,
     seats: held("school_seats") as unknown as SeatRow[],
-    tutorWork: held("tutor_homework"),
+    tutorWork: held("tutor_homework").filter((w) => !ofClass.has(str(w.assigned_by_user_id) ?? "")),
     catalogWork,
     trials,
     failed,

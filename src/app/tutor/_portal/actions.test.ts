@@ -45,6 +45,7 @@ vi.mock("@/lib/tutor-portal/assign", () => ({
 }));
 vi.mock("@/lib/tutor-portal/class", () => ({ loadClassView: vi.fn() }));
 vi.mock("@/lib/student/sat-dates", () => ({ MAX_SAT_DATES: 8, saveSatDates: vi.fn() }));
+vi.mock("@/lib/student/keep-pro-open", () => ({ keepProOpen: vi.fn(async () => ({ ok: true })) }));
 vi.mock("@/lib/tutor-affiliate/server", () => ({ affiliateDeps: {} }));
 vi.mock("@/lib/tutor-affiliate/service", () => ({ resolveAffiliateManagement: vi.fn() }));
 
@@ -56,6 +57,7 @@ import {
   tutorWriter,
   type TutorCaller,
 } from "@/lib/tutor-portal/access";
+import { keepProOpen } from "@/lib/student/keep-pro-open";
 import { saveSatDates } from "@/lib/student/sat-dates";
 import { loadClassView } from "@/lib/tutor-portal/class";
 import { loadStudentView } from "@/lib/tutor-portal/student";
@@ -68,7 +70,12 @@ import {
   actionClassView,
   actionStudentView,
 } from "./actions";
-import { actionSaveAttendance, actionSaveNote, actionSaveStudentDates } from "./teach-actions";
+import {
+  actionKeepPro,
+  actionSaveAttendance,
+  actionSaveNote,
+  actionSaveStudentDates,
+} from "./teach-actions";
 
 const ID = "11111111-1111-4111-8111-111111111111";
 const ID2 = "22222222-2222-4222-8222-222222222222";
@@ -165,6 +172,31 @@ describe("refusals", () => {
       expect.any(Number),
       tutor.userId
     );
+  });
+
+  it("keeps Pro open for a student's later date, in the tutor's own name", async () => {
+    const ask = { studentClerkId: "s1", date: "2027-06-05" };
+    vi.mocked(mayTeach).mockResolvedValue(true);
+    expect(await actionKeepPro(ask)).toEqual({ ok: true, value: undefined });
+    expect(keepProOpen).toHaveBeenCalledWith({
+      clerkId: "s1",
+      date: "2027-06-05",
+      by: tutor.userId,
+    });
+  });
+
+  it("is only for the student's own Karman tutor, with a real date", async () => {
+    const ask = { studentClerkId: "s1", date: "2027-06-05" };
+    vi.mocked(keepProOpen).mockClear();
+    vi.mocked(mayTeach).mockResolvedValue(false);
+    expect((await actionKeepPro(ask)).ok).toBe(false);
+    vi.mocked(mayTeach).mockResolvedValue(true);
+    expect((await actionKeepPro({ ...ask, date: "June" })).ok).toBe(false);
+    vi.mocked(tutorWriter).mockResolvedValue({ ...tutor, role: "affiliate_tutor" });
+    expect((await actionKeepPro(ask)).ok).toBe(false);
+    vi.mocked(tutorWriter).mockResolvedValue("Signed out.");
+    expect((await actionKeepPro(ask)).ok).toBe(false);
+    expect(keepProOpen).not.toHaveBeenCalled();
   });
 
   it("refuses a class this tutor does not lead", async () => {

@@ -68,7 +68,7 @@ vec3 open(vec3 c, float most) { return c * c * most; }
 uniform float uGlowHere, uDim, uWell;
 uniform vec3 uGlowAt, uGlowIs, uGlowAt2, uGlowIs2, uPaneAt, uPaneSun, uPaneSky;
 uniform vec4 uFit;
-/* it falls on the frame, on the wall close by and on the floor; the frame with the words stays as it is */
+/* it falls on the frame, on the wall close by and on the floor; the wall with the words stays as it is */
 vec3 fromPane(vec3 p) {
   vec2 off = abs(p.xy - vec2(-0.006, 2.057)) - vec2(1.035, 0.9375), o = p.xy - uPaneAt.xy;
   float far = length(vec3(max(off, 0.0), max(p.z - 0.12, 0.0) * 0.8));
@@ -87,11 +87,13 @@ float seesGlow(vec3 p) {
 float shine(vec3 from, vec3 at) { return 1.0 / (dot(from - at, from - at) + 0.25); }
 vec3 lively(vec3 c) {
   if (uGlowHere < 0.01) return c;
+  /* as it comes out of its frame, its light comes with it */
+  float here = min(uGlowHere * 1.25, 1.0);
   vec3 at = (vAt - uFit.xyz) / uFit.w, was = c;
-  c *= mix(1.0, uDim, smoothstep(-2.45, -1.25, vAt.x) * smoothstep(1.36, 1.02, vAt.x));
+  c *= mix(1.0, uDim, here * smoothstep(-2.45, -1.25, vAt.x) * smoothstep(1.36, 1.02, vAt.x));
   c += (was + 0.02) * (uGlowIs * seesGlow(at) * shine(uGlowAt, at) + uGlowIs2 * shine(uGlowAt2, at)) * uGlowHere
     * smoothstep(-1.40, -0.60, vAt.x) * smoothstep(3.60, 2.50, vAt.x);
-  if (uPaneSky.z > 0.0) c += c * fromPane(vAt);
+  if (uPaneSky.z > 0.0) c += c * fromPane(vAt) * here;
   return c;
 }
 uniform vec3 uEye;

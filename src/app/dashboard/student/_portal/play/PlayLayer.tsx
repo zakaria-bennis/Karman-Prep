@@ -16,10 +16,8 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { portalFontVars } from "@/components/portal/fonts";
 import { speedEnd, speedStart } from "@/lib/analytics/speed";
-import { SLOW_WAIT_MS, failedToReach, isOnline, useBrowserOnline } from "@/lib/connection/online";
+import { SLOW_WAIT_MS, useBrowserOnline } from "@/lib/connection/online";
 import { prefersStill } from "@/lib/painting/motion";
-import { actionBeginTrial } from "@/app/learn/play-actions";
-import { actionResumeRun } from "@/app/learn/quiz-run-actions";
 import type { RunView } from "@/lib/assembler/run-types";
 import { HARDEST_MESSAGE, isFewQuestions } from "@/lib/assembler/plan-limit";
 import type { Begun } from "@/lib/portal/begun";
@@ -29,11 +27,12 @@ import { isFinishing, untilFinished } from "@/lib/quiz/until-finished";
 import { readPlay } from "./readPlay";
 import { workOn } from "@/lib/skills/work-on";
 import { keepsStreak } from "@/lib/student/streak";
+import { useNoteDone } from "../justDone";
 import { knowOf } from "../knowOf";
 import { useNextTask } from "../nextTask";
 import { usePortalData } from "../portalData";
 import { usePlayViewer } from "./playViewer";
-import { TRIAL_WORDS } from "../trial/words";
+import { PRO_WORDS, TRIAL_WORDS } from "../trial/words";
 import { askUpgrade } from "../upgradeStore";
 import { ActivityEnd } from "./ActivityEnd";
 import { ChallengeLook, ChallengePlay } from "./ChallengePlay";
@@ -49,62 +48,23 @@ import { RemixPlay } from "@/components/learn/remix/RemixPlay";
 import { LocalPlay } from "./LocalPlay";
 import { openActivity, reopenActivity, reopenRun } from "./openActivity";
 import type { Opened, Opening } from "./openActivity";
-import { forget, putBack, remember, type Kept, type Reopen } from "./resume";
+import { forget, putBack, remember, type Kept } from "./resume";
 import { bankStrategy } from "./strategy-coins";
+import { leaveStepBehind, useBackCloses } from "./backCloses";
 import { placardOf, PlacardOver } from "./Placard";
+import {
+  askRun,
+  beginOnServer,
+  reopenOf,
+  underway,
+  unreached,
+  waitingTrial,
+  type Phase,
+} from "./playPhase";
 import { RunPlay } from "./RunPlay";
+import { SET_SIZE } from "@/lib/play/mastery";
 import type { PlayRequest } from "./usePlay";
 import styles from "./play.module.css";
-
-/** A request that never reached the server: the sentence depends on whether there is a connection. */
-function unreached(): Phase {
-  return { at: "error", text: failedToReach(), net: !isOnline() };
-}
-
-type Phase =
-  | { at: "opening" }
-  // `net`: the connection was gone when it failed, so it opens again by itself once it is back
-  // `again`: what Try again does, when it is not opening the activity again
-  | {
-      at: "error";
-      text: string;
-      limit?: boolean;
-      done?: boolean;
-      net?: boolean;
-      again?: () => void;
-    }
-  | { at: "playing"; opened: Opened }
-  | { at: "ending"; opened: Opened; end: EndView }
-  | { at: "ended"; end: EndView };
-
-/** Asks for a run again (its finish still being saved); null when the ask fails. */
-const askRun = (runId: string) => async (): Promise<RunView | null> => {
-  const r = await actionResumeRun({ runId });
-  return r.ok ? r.value : null;
-};
-
-/** A time trial whose clock is running already. Anything else half done waits for its placard's Start, so
- *  the placard never leaves by itself as the student reaches for it. */
-const underway = (view: RunView) => !!view.trial && !view.trial.waiting;
-const waitingTrial = (o: Opened) => o.kind === "run" && !!o.view.trial?.waiting;
-
-/** Tells the server the round has begun, asked twice. Should neither get through, the round still counts:
- *  its time comes with its answers. */
-async function beginOnServer(runId: string) {
-  for (let tries = 0; tries < 2; tries++) {
-    const r = await actionBeginTrial({ runId }).catch(() => null);
-    if (r?.ok) return;
-  }
-}
-
-/** How the activity on screen would reopen after a reload (resume.ts); null when it is not kept. */
-function reopenOf(request: PlayRequest, opened: Opened): Reopen | null {
-  if (opened.kind === "run") return { kind: "run", runId: opened.view.id, seed: opened.seed };
-  if (opened.kind === "challenge") return { kind: "challenge" };
-  return request.kind === "strategy" && opened.kind === "local" && opened.key
-    ? { kind: "local", key: opened.key }
-    : null;
-}
 
 export function PlayLayer({
   request: asked,
@@ -148,7 +108,7 @@ export function PlayLayer({
   const placard = resume && request === asked && !attempt ? null : placardOf(request);
   const under = !!placard && !begun;
   const [card, setCard] = useState<HTMLElement | null>(null);
-  const worked = useRef<Record<string, number>>({});
+  const openMs = useRef<Record<string, number>>({});
   // a run's finish still being saved: the quiz stays, under a spinner, until it is
   const [waiting, setWaiting] = useState(false);
   const alive = useRef(true);
@@ -253,7 +213,7 @@ export function PlayLayer({
         setPhase({ at: "playing", opened: r });
         // a skill set's second chances, once its first question is on screen (a GET, so the first
         // answer never waits behind it: actions run one at a time)
-        if (r.kind === "run" && request.kind === "set")
+        if (r.kind === "run" && request.kind === "set" && r.view.total >= SET_SIZE)
           readPlay("second-chances")
             .then((chances) => {
               if (!live || !chances.ok) return;
@@ -317,6 +277,9 @@ export function PlayLayer({
   const playing = phase.at === "playing" && !under;
   useLayoutEffect(() => {
     if (!playing) return;
+    // the placard took its Start button, and the focus with it: the keyboard goes on in the quiz
+    if (!quiz.current?.contains(document.activeElement))
+      root.current?.focus({ preventScroll: true });
     if (still.current) return void (still.current = false);
     if (prefersStill() || !quiz.current) return;
     const tween = gsap.fromTo(
@@ -350,8 +313,8 @@ export function PlayLayer({
   const finish = (opened: Opened, end: EndView) => {
     setCard(quiz.current?.querySelector<HTMLElement>("[data-quiz-shell]") ?? null);
     // the first task finished today keeps the streak: its ending says so, whatever it was
-    const keeps =
-      !end.streak && portal?.today.kept === false && keepsStreak(end.activity, end.total);
+    const did = end.answered ?? end.total;
+    const keeps = !end.streak && portal?.today.kept === false && keepsStreak(end.activity, did);
     setPhase({
       at: "ending",
       opened,
@@ -394,7 +357,10 @@ export function PlayLayer({
     setPhase({ at: "error", text: NOT_SENT, again });
   };
 
-  const finished = phase.at === "ending" || phase.at === "ended";
+  const end = phase.at === "ending" || phase.at === "ended" ? phase.end : null;
+  const finished = !!end;
+  // the page under this says at once what the ending said (justDone.tsx)
+  const noteRight = useNoteDone(end);
   // how far into the activity asked for they are, and whether it reached its ending: a review of its
   // mistakes left half way does not undo that
   const at = useRef<Begun | undefined>(undefined);
@@ -411,8 +377,21 @@ export function PlayLayer({
     // nothing was played when it closes at its placard, so there is nothing to read again
     if (!under) router.refresh();
   }, [onClose, router, finished, under]);
+  // the browser's Back does what Exit does: a time trial asks first, for its clock runs on
+  useBackCloses(() => {
+    if (looking) {
+      setLooking(false);
+      return "stay";
+    }
+    if (request.kind === "trial" && playing && !waiting) {
+      quiz.current?.querySelector<HTMLElement>("[data-quiz-exit]")?.click();
+      return "stay";
+    }
+    close();
+  });
 
   const error = (text: string, limit?: boolean) => setPhase({ at: "error", text, limit });
+  const askAgain = () => setAttempt((n) => n + 1);
   /** The plan's limit was met: the free trial opens over the page this was started from. */
   const upgrade = (text: string) => {
     close();
@@ -456,12 +435,13 @@ export function PlayLayer({
       : null;
   if (opened?.kind === "run") {
     const ended = (view: RunView) => {
+      noteRight(view.reviews);
       setMissed(
         Object.values(view.reviews)
           .filter((r) => !r.isCorrect)
           .map((r) => r.questionId)
       );
-      finish(opened, endFromRun(view, { wallet, worked: worked.current }));
+      finish(opened, endFromRun(view, { wallet, openMs: openMs.current }));
     };
     body = (
       <RunPlay
@@ -469,7 +449,7 @@ export function PlayLayer({
         seed={opened.seed}
         clockOffset={opened.offset}
         secondChances={opened.chances}
-        onWorked={(id, ms) => (worked.current[id] = ms)}
+        onOpenTimes={(ms) => (openMs.current = ms)}
         onProgress={progress}
         onFinished={ended}
         onFinishing={(view) => {
@@ -499,6 +479,7 @@ export function PlayLayer({
         onFinished={({ answers, done, results, reviews }) => {
           // Review on the challenge's ending looks over both questions, right or not, including
           // one answered on an earlier visit today
+          noteRight(reviews);
           setGraded({
             questions: opened.today.questions
               .filter((q) => reviews[q.question.id])
@@ -560,7 +541,6 @@ export function PlayLayer({
       />
     );
 
-  const end = phase.at === "ending" || phase.at === "ended" ? phase.end : null;
   return (
     <div
       ref={root}
@@ -582,6 +562,7 @@ export function PlayLayer({
           pressed={begun}
           slow={slow}
           onStart={() => setBegun(true)}
+          onAgain={askAgain}
           onClose={close}
         />
       )}
@@ -592,22 +573,27 @@ export function PlayLayer({
           {slow && (
             <div className={styles.slow}>
               <p>This is taking longer than usual.</p>
-              <button type="button" className={styles.back} onClick={close}>
-                Back
-              </button>
+              <div className={styles.row}>
+                <button type="button" className={styles.go} onClick={askAgain}>
+                  Try again
+                </button>
+                <button type="button" className={styles.back} onClick={close}>
+                  Back
+                </button>
+              </div>
             </div>
           )}
         </div>
       )}
       {phase.at === "error" && !placard && <div className={styles.veil} aria-hidden="true" />}
       {phase.at === "error" && (
-        <div className={styles.wait} role="alert">
+        <div className={`${styles.wait} ${styles.said}`} role="alert">
           <p>{phase.text}</p>
           <div className={styles.row}>
             {phase.done || phase.net ? null : phase.limit ? (
               portal && offersPro(portal.planId) ? (
                 <button type="button" className={styles.go} onClick={() => upgrade(phase.text)}>
-                  {TRIAL_WORDS.go}
+                  {portal.hadPlan ? PRO_WORDS.barGo : TRIAL_WORDS.go}
                 </button>
               ) : (
                 <a className={styles.go} href="/billing">
@@ -615,11 +601,7 @@ export function PlayLayer({
                 </a>
               )
             ) : (
-              <button
-                type="button"
-                className={styles.go}
-                onClick={phase.again ?? (() => setAttempt((n) => n + 1))}
-              >
+              <button type="button" className={styles.go} onClick={phase.again ?? askAgain}>
                 Try again
               </button>
             )}
@@ -652,6 +634,7 @@ export function PlayLayer({
               ...step,
               go: () => {
                 // this one closes first, so its row is checked off as the next one opens
+                leaveStepBehind();
                 close();
                 step.go();
               },

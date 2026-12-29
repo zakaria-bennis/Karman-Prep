@@ -16,11 +16,12 @@ import "server-only";
  *   SAT is opened. No new infrastructure.
  *
  * Which date decides when a plan ends (2026-12-16):
- * - Cohort: its own SAT (cohort-sat.ts, cohortSatFor), never the student's dates; the saved date only
- *   when the Cohort's own SAT is not known.
+ * - Cohort: its own SAT (cohort-sat.ts, cohortSatFor), never the student's dates; their dates only
+ *   when the Cohort's own SAT is not known, by the rule for Private hours.
  * - Private hours: never end with an SAT while any of their hours are not yet held (founder,
  *   2026-12-17: "they're going to get what they paid for"; plans/resolve.ts). Once every hour is held,
- *   the package ends when the saved next date's SAT day is over (purchase-access.ts).
+ *   the package ends when the SAT day its access follows is over: the first next date, one later one,
+ *   and any later one agreed to (founder, 2026-12-28; plans/access-date.ts).
  */
 import {
   centralDay,
@@ -28,6 +29,7 @@ import {
   savedTestDatePassed,
   testDateOpen,
 } from "@/lib/dates/test-day";
+import { realSatDate } from "@/lib/dates/upcoming-sat-dates";
 import { savedTestDateProblem } from "@/lib/onboarding/sat-date-check";
 import { untypedAdmin } from "@/lib/school/db";
 import { keepTestDate, saveSatDate } from "./save-sat-date";
@@ -35,7 +37,8 @@ import { keepTestDate, saveSatDate } from "./save-sat-date";
 /** The most dates one student may hold at once. */
 export const MAX_SAT_DATES = 8;
 
-/** The student's chosen dates still ahead or on their test day, nearest first, and the saved next. */
+/** The student's chosen dates still ahead or on their test day, nearest first, and the saved next. A
+ *  date that was once listed a week off reads as the real one. */
 export async function readSatDates(
   userId: string,
   now: Date | number = Date.now()
@@ -56,7 +59,9 @@ export async function readSatDates(
     ...((rows ?? []) as { test_date: string }[]).map((r) => r.test_date.slice(0, 10)),
     ...(saved ? [saved] : []),
   ];
-  const chosen = [...new Set(all.filter((d) => !savedTestDatePassed(d, now)))].sort();
+  const chosen = [
+    ...new Set(all.map(realSatDate).filter((d) => !savedTestDatePassed(d, now))),
+  ].sort();
   return { chosen, next: nearestTestDate(chosen, now), saved: saved ?? null };
 }
 
@@ -119,6 +124,10 @@ export async function saveSatDates(
   return { ok: true, chosen, next };
 }
 
+/** True when the saved next date gives way: its day is behind the student, or it was never an SAT. */
+const gaveWay = (saved: string, now: Date | number) =>
+  savedTestDatePassed(saved, now) || realSatDate(saved) !== saved;
+
 /**
  * When the saved next date's test day is behind the student and they chose a later one, that one
  * becomes next. Returns the next date as it now stands. Never throws: a failed write keeps the old.
@@ -129,7 +138,7 @@ export async function rollNextSatDate(
   now: Date | number = Date.now()
 ): Promise<{ chosen: string[]; next: string | null }> {
   const { chosen, next, saved } = await readSatDates(userId, now);
-  if (next && saved !== next && (!saved || savedTestDatePassed(saved, now))) {
+  if (next && saved !== next && (!saved || gaveWay(saved, now))) {
     // a one-date save: it adds and moves "next", and removes no date, so a save made at the same
     // moment is never lost (save-sat-date.ts)
     const r = await saveSatDate(clerkId, { testType: "sat", testDate: next, source: "student" });
@@ -138,19 +147,24 @@ export async function rollNextSatDate(
   return { chosen, next };
 }
 
-/** rollNextSatDate for the student with this Clerk id (their own portal load). Never throws. */
-export async function rollNextSatDateFor(clerkId: string, now: Date | number = Date.now()) {
+/**
+ * The next date for the student's own portal load, from their account's row: null when the saved one
+ * stands, which is nearly always and reads nothing. Once its day is behind them, the page they are opening
+ * already shows the following date they chose; it was once saved only after that page had been sent.
+ * Never throws: a failed read keeps the saved date.
+ */
+export async function nextSatDateOnLoad(
+  clerkId: string,
+  row: Record<string, unknown> | null,
+  now: Date | number = Date.now()
+): Promise<string | null> {
+  const saved = typeof row?.sat_test_date === "string" ? row.sat_test_date.slice(0, 10) : null;
+  if (typeof row?.id !== "string" || !saved || !gaveWay(saved, now)) return null;
   try {
-    const { data, error } = await untypedAdmin()
-      .from("users")
-      .select("id")
-      .eq("clerk_id", clerkId)
-      .maybeSingle();
-    if (error) throw error;
-    const id = (data as { id?: string } | null)?.id;
-    if (id) await rollNextSatDate(clerkId, id, now);
+    return (await rollNextSatDate(clerkId, row.id, now)).next;
   } catch (e) {
     console.error("[sat-dates] roll on load failed:", (e as { message?: string })?.message ?? e);
+    return null;
   }
 }
 
@@ -182,7 +196,7 @@ export async function rollPassedSatDates(now: Date | number = Date.now()): Promi
       clerk_id: string | null;
       sat_test_date: string | null;
     }[]) {
-      if (!u.clerk_id || (u.sat_test_date && !savedTestDatePassed(u.sat_test_date, now))) continue;
+      if (!u.clerk_id || (u.sat_test_date && !gaveWay(u.sat_test_date.slice(0, 10), now))) continue;
       looked++;
       await rollNextSatDate(u.clerk_id, u.id, now);
     }

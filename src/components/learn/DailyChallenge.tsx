@@ -6,7 +6,7 @@ import { actionReviewDailyAnswer } from "@/app/learn/daily-challenge-actions";
 import { UpgradePrompt } from "@/components/quiz-flows/UpgradePrompt";
 import { isPlanLimit } from "@/lib/assembler/plan-limit";
 import type { DailySlot } from "@/lib/daily-challenge/server";
-import type { DailySubject } from "@/lib/daily-challenge/selection";
+import { challengeTakes, type DailySubject } from "@/lib/daily-challenge/selection";
 import type { StudentQuizReview } from "@/types/quiz";
 import { makeQuestionKey } from "@/components/calculator/question-key";
 import { modeFor } from "@/lib/quiz/mode";
@@ -128,7 +128,11 @@ function DailyQuestion({ value }: { value: Extract<DailySlot, { state: "ready" }
     } catch {
       // the answer stays on screen to send again; the server's own message is never shown (in
       // production Next replaces it with a long technical sentence)
-      setError("The answer could not be checked. Try again.");
+      setError(
+        challengeTakes(day, new Date())
+          ? "The answer could not be checked. Try again."
+          : "This question has closed. Refresh the page for today's."
+      );
     } finally {
       setPending(false);
     }

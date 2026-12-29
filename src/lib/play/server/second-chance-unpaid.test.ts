@@ -150,6 +150,9 @@ const challenge = ["2026-11-30", "2026-12-01", "2026-12-02", "2026-12-03", DAY_N
   }))
 );
 
+/** A full set: right but for the third answer and the last three. */
+const ASKED = [1, 2, 3, 4, 5, 6, 7, 8];
+const right = (n: number) => n !== 3 && n < 6;
 const response = (n: number, ok: boolean) => ({
   ordinal: n,
   sectionKey: "main",
@@ -170,13 +173,13 @@ beforeEach(() => {
   vi.setSystemTime(new Date("2026-12-05T15:00:00Z"));
   const result = {
     right: 4,
-    total: 5,
+    total: 8,
     play: {
       mode: "set",
-      answers: [1, 2, 3, 4, 5].map((n) => ({
+      answers: ASKED.map((n) => ({
         questionId: `invented-q${n}`,
         skill: "Circles",
-        ok: n !== 3,
+        ok: right(n),
         seconds: 30,
       })),
       level: { skillId: "m-circles", skill: "Circles", from: 1, to: 1 },
@@ -219,7 +222,7 @@ beforeEach(() => {
     result,
   };
   // the third answer missed: the Second chance puts it right, a run of five, Learning to Understanding
-  t.responses = [1, 2, 3, 4, 5].map((n) => response(n, n !== 3));
+  t.responses = ASKED.map((n) => response(n, right(n)));
   t.failing = null;
   t.hook = null;
   t.passes = 1;
@@ -246,6 +249,16 @@ const formRescued = () => (row().form as { play: { rescued?: string } }).play.re
 const coins = (id = RUN) => saved(id).play.coins;
 const rescued = () => saved().play.answers.find((a) => a.questionId === "invented-q3")?.rescued;
 const labels = () => coins().lines.map((l) => l.label);
+
+describe("a set of fewer than 8, a Free plan's last questions", () => {
+  it("takes no Second chance: there is no level for one to win back", async () => {
+    row().form = { ...(row().form as object), adaptive: { size: 5 } };
+    await expect(spendSecondChance(ME, RUN, "invented-q3")).rejects.toThrow(
+      "No second chance here"
+    );
+    expect(t.spent).toBe(0);
+  });
+});
 
 describe("a Second chance on an unpaid run", () => {
   it("with the multiplier still unread: kept unpaid under its own key, then paid at day N's", async () => {

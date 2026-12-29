@@ -1,10 +1,12 @@
 /*
  * Server only. A student's time trials are graded one at a time, so what the plan has left and the
- * hour's pace (runs.ts, submitSection) are read after the round before it is counted. The turn is one
+ * hour's pace (runs.ts, submitSection) are read after the round before it is counted. On a plan with a
+ * question limit, single answers take the same turn (plan-room.ts, saveInTurn). The turn is one
  * row in webhook_events, whose unique (source, external_event_id) index lets one request hold it; it is
  * given back when the grading ends, and one left behind by a request that stopped is taken over.
  */
 import "server-only";
+import { after } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
 
@@ -40,23 +42,34 @@ async function take(studentId: string, by: string): Promise<boolean> {
   return false;
 }
 
-/** Runs `work` once no other request is grading a time trial of this student's. */
+/** Gives back only its own turn; one that could not be given back goes stale. */
+async function giveBack(studentId: string, by: string): Promise<void> {
+  const { error } = await turns()
+    .delete()
+    .eq("source", SOURCE)
+    .eq("external_event_id", studentId)
+    .eq("raw_payload->>by", by);
+  if (error) console.error("[answer turn] the turn was not given back:", error.message);
+}
+
+/** Runs `work` once no other request holds this student's turn. */
 export async function inHandInTurn<T>(studentId: string, work: () => Promise<T>): Promise<T> {
   const by = crypto.randomUUID();
   const until = Date.now() + WAIT_MS;
   while (!(await take(studentId, by))) {
-    if (Date.now() >= until) throw new Error("Another time trial is still being graded");
+    if (Date.now() >= until) throw new Error("Another answer is still being saved");
     await new Promise((go) => setTimeout(go, STEP_MS));
   }
   try {
     return await work();
   } finally {
-    // only its own turn; one that could not be given back goes stale
-    const { error } = await turns()
-      .delete()
-      .eq("source", SOURCE)
-      .eq("external_event_id", studentId)
-      .eq("raw_payload->>by", by);
-    if (error) console.error("[time trial] the turn was not given back:", error.message);
+    // given back at once, and the student's answer does not wait for it
+    const given = giveBack(studentId, by).catch(() => undefined);
+    try {
+      after(given);
+    } catch {
+      // no request to outlive (a script, a test)
+      await given;
+    }
   }
 }

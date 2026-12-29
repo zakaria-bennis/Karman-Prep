@@ -14,8 +14,7 @@ MADE.paper = { defines: {}, base: V(0.72, 0.62, 0.44), rough: [0.9, 0.9], bump: 
 const LEAVES = 5,
   ACROSS = 12;
 function tome(stage, parts, pages, hide, [BW, BH, TH]) {
-  const sleep = { SLEEP: "" },
-    mk = (g, kind, o = {}) => stage.put(g, kind, { defines: sleep, ...o });
+  const mk = (g, kind, o = {}) => stage.put(g, kind, o);
   const halves = [-1, 1].map((e) => [e, mk(parts.cover, hide), mk(parts.leaves, "paper")]),
     spine = mk(parts.spine, hide);
   const own = () => ({ uSkin: { value: pages } });
@@ -59,7 +58,7 @@ function tome(stage, parts, pages, hide, [BW, BH, TH]) {
     part = new THREE.Matrix4();
   let was = 1;
   const book = { at: V(0, 0, 0), up: V(0, 1, 0), across: V(1, 0, 0), open: 1 };
-  book.pose = (now, day, wake, light, dt) => {
+  book.pose = (now, day, light, dt) => {
     const [a, b, c, x, d, e, f, y, g, h, i, z, open] = now,
       th = ((90 - 78 * open) / 180) * Math.PI;
     frame.set(a, b, c, x, d, e, f, y, g, h, i, z, 0, 0, 0, 1);
@@ -93,7 +92,7 @@ function tome(stage, parts, pages, hide, [BW, BH, TH]) {
     });
     for (const [, m] of all) {
       m.material.uniforms.uMove.value.copy(frame);
-      m.material.uniforms.uEmber.value = light * mix(1.5, 0.35, day) * wake;
+      m.material.uniforms.uEmber.value = light * mix(1.5, 0.35, day);
     }
   };
   return book;
@@ -188,22 +187,10 @@ export default async function make(stage) {
   const TOP = V(run.suns.a[3], run.suns.a[4], run.suns.a[5]);
   /* a bone's inside of tone holds which piece it is: it must stay a whole number */
   stage.fit(0.0, 0.02, 0.965);
-  shared.uSpan.value.set(0.55, 3.02);
   const fit = shared.uFit.value,
     glows = { value: V(0, 0, 0) };
   stage.put(ground, "rock");
-  const pane = new THREE.PlaneGeometry(2.07, 1.875, 32, 1),
-    pos = pane.attributes.position,
-    uv = pane.attributes.uv,
-    tone = new Uint8Array(uv.count * 4).fill(255);
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i) - 0.006,
-      y = pos.getY(i) + 2.057;
-    pos.setXYZ(i, (x - fit.x) / fit.w, (y - fit.y) / fit.w, (0.007 + (x * x) / 32 - fit.z) / fit.w);
-    tone[i * 4] = uv.getX(i) * 255;
-    tone[i * 4 + 1] = uv.getY(i) * 255;
-  }
-  pane.setAttribute("tone", new THREE.BufferAttribute(tone, 4));
+  const pane = stage.pane();
   const sa = { value: V(0, 0, 0) },
     sb = { value: V(0, 0, 0) };
   const sky = new THREE.Mesh(
@@ -232,7 +219,7 @@ export default async function make(stage) {
     [run.cloth_b, "silk"],
   ].map(([track, kind], i) => {
     const c = new Cloth(track.dims[1]);
-    stage.put(c.geometry, kind, { defines: { SLEEP: "" } });
+    stage.put(c.geometry, kind);
     return (f, t) => c.lay(track, f, t + i);
   });
   const parts = { cover, leaves, spine },
@@ -455,22 +442,21 @@ export default async function make(stage) {
     still: END - 0.8,
     once: true,
     wall: 0.42,
-    play(t, day, all, wake) {
+    play(t, day, all) {
       const at = all <= END ? all : END + ((all - END) % LOOP),
         f = at * FPS,
         dt = Math.min(0.1, Math.max(0.004, all - before));
       before = all;
       for (const [m, track] of who) row(track, f, m.userData.bones);
       for (const w of wrap) w(f, at);
-      const live = ease((wake - 0.7) / 0.3),
-        flash = flare(all),
+      const flash = flare(all),
         breathe = 1 + 0.025 * Math.sin(all * 1.7) + 0.015 * Math.sin(all * 4.1);
-      const ka = alive(all, OPENS, SHUTS) * live,
-        kb = alive(all, [0], [B_SHUT]) * live,
-        leak = smooth(all, PEEK + 0.1, PEEK + 0.4) * (1 - smooth(all, NO - 0.12, NO)) * live;
+      const ka = alive(all, OPENS, SHUTS),
+        kb = alive(all, [0], [B_SHUT]),
+        leak = smooth(all, PEEK + 0.1, PEEK + 0.4) * (1 - smooth(all, NO - 0.12, NO));
       books.forEach(([book, track], i) => {
         row(track, f, now);
-        book.pose(now, day, wake, i ? Math.max(kb, leak * 0.8) : ka, dt);
+        book.pose(now, day, i ? Math.max(kb, leak * 0.8) : ka, dt);
       });
       const [ba, bb] = [books[0][0], books[1][0]];
       from.set(run.suns.a[0], ba.at.y * 0.4 + 1.6, run.suns.a[2]);
@@ -559,33 +545,33 @@ export default async function make(stage) {
         m.position.set(p.x * fit.w + fit.x, p.y * fit.w + fit.y, p.z * fit.w + fit.z);
         m.material.uniforms.uHalo.value.set(r, g, b_).multiplyScalar(k);
       };
-      glow(spark, from, 1.0, 0.64, 0.05, born * tick * live * mix(1.5, 0.9, day));
+      glow(spark, from, 1.0, 0.64, 0.05, born * tick * mix(1.5, 0.9, day));
       /* by day each loose piece stands in a little light of its own */
-      const loose = mine ? smooth(all, TRY1, TRY1 + 0.6) * (1 - smooth(all, TRY2 + 0.3, HALF)) * live * day : 0;
-      fallen.forEach((m, n) => glow(m, aura[n], 1.0, 0.74, 0.34, n < FEW ? loose * 0.26 : mine ? flies[n] * 0.42 * live * day : 0));
+      const loose = mine ? smooth(all, TRY1, TRY1 + 0.6) * (1 - smooth(all, TRY2 + 0.3, HALF)) * day : 0;
+      fallen.forEach((m, n) => glow(m, aura[n], 1.0, 0.74, 0.34, n < FEW ? loose * 0.26 : mine ? flies[n] * 0.42 * day : 0));
       glow(slit, tmp.copy(bb.at).addScaledVector(bb.up, 0.06), 1.0, 0.6, 0.05, leak * mix(0.8, 0.5, day));
       /* above the first one, who tries it once without the book: a breath of light, and that is all that ever comes */
       const faint = smooth(all, 14.45, 14.75) * (0.55 + 0.45 * Math.exp(-Math.max(0, all - 14.8) / 0.5)) * (0.75 + 0.25 * Math.sin(all * 2.3));
       tmp.set(run.suns.a[0] - 0.01, 2.06 + 0.012 * Math.sin(all * 0.9), run.suns.a[2]);
-      if (faint > 0.01) A.set(tmp, 0.26 * Math.sqrt(faint) * live, 0.5 + 0.3 * faint, 0.0, 0, all * 0.2);
-      glow(ember, tmp, 0.85, 0.46, 0.05, faint * live * mix(0.8, 0.95, day));
+      if (faint > 0.01) A.set(tmp, 0.26 * Math.sqrt(faint), 0.5 + 0.3 * faint, 0.0, 0, all * 0.2);
+      glow(ember, tmp, 0.85, 0.46, 0.05, faint * mix(0.8, 0.95, day));
       /* their light on everything */
-      const sparkle = born * tick * 0.16 * live,
+      const sparkle = born * tick * 0.16,
         strongB =
           Math.max(light * (mine ? 1.55 : 1.0) * (mine ? 0.35 + 0.65 * whole + 0.35 * smooth(all, TRY2, HALF) : 1), sparkle * 1.2, leak * 0.25) * breathe +
           1.5 * flash;
       shared.uGlowAt.value.copy(ka > 0.002 ? A.at : ba.at);
-      shared.uGlowIs.value.set(1.0, 0.6, 0.24).multiplyScalar(Math.max(0, ka) * wake * mix(5.0, 5.2, day));
+      shared.uGlowIs.value.set(1.0, 0.6, 0.24).multiplyScalar(Math.max(0, ka) * mix(5.0, 5.2, day));
       shared.uGlowAt2.value.copy(
         mine ? ((light > 0.02 && all < FALL + 0.2) || all > TRY2 + 0.4 ? B.at : from) : leak > 0.01 ? tmp.copy(bb.at).addScaledVector(bb.up, 0.12) : B.at
       );
-      shared.uGlowIs2.value.set(1.0, 0.62, 0.26).multiplyScalar(strongB * wake * mix(3.4, 4.4 - 2.6 * loose, day));
-      shared.uKey.value = mix(1, 0.34, wake);
+      shared.uGlowIs2.value.set(1.0, 0.62, 0.26).multiplyScalar(strongB * mix(3.4, 4.4 - 2.6 * loose, day));
+      shared.uKey.value = 0.34;
       sa.value.set(A.at.x * fit.w + fit.x, A.at.y * fit.w + fit.y, 0);
       sb.value.set(shared.uGlowAt2.value.x * fit.w + fit.x, shared.uGlowAt2.value.y * fit.w + fit.y, 0);
       glows.value.set(Math.max(0, ka) * 0.62, Math.min(1.25, strongB * 0.62), flash);
       grains.u.uClock.value = all;
-      grains.u.uLive.value = live;
+      grains.u.uLive.value = 1;
       grains.u.uTall.value = stage.tall;
     },
   };

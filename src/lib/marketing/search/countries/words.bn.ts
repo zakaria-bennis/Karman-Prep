@@ -5,7 +5,7 @@ import type { CountryWords } from "./words";
 
 export const BN: CountryWords = {
   yours: "আপনার SAT স্কোর",
-  wrong: "SAT স্কোর 400 থেকে 1600-এর মধ্যে হয়।",
+  wrong: "SAT স্কোর 400 থেকে 1600-এর মধ্যে হয় এবং 10 করে বাড়ে।",
   noScore: "আমার এখনো কোনো স্কোর নেই",
   plan: "আপনার স্টাডি প্ল্যান নিন",
   portal: "আপনার পোর্টালে যান",

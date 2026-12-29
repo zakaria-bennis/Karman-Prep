@@ -19,9 +19,14 @@
   --lens: rgb(255 255 255 / 0.24);
   --lens-edge: rgb(255 255 255 / 0.55);
   --lens-shade: 0 4px 12px -6px rgb(24 28 58 / 0.3);
+  /* the desktop rail's lens: a flat tint with a clean edge and no shadow, one look on the closed rail's
+     thin glass and the open rail's thick one (white glass could hardly be seen on the open rail by day) */
+  --rail-lens: rgb(29 26 34 / 0.1);
+  --rail-edge: rgb(29 26 34 / 0.1);
   --hover: rgb(255 255 255 / 0.13);
   --halo: rgb(255 250 240 / 0.85);
   --on-ink: #fffdf8;
+  --veil: rgb(255 251 244 / 0.62);
   --lift: 0 18px 44px -18px rgb(24 28 58 / 0.5), 0 2px 8px rgb(24 28 58 / 0.1);
   /* how frosted the glass is: 1 is the first setting, 0 is clear */
   --frost-k: 0.7;
@@ -48,9 +53,12 @@
   --lens: rgb(255 255 255 / 0.11);
   --lens-edge: rgb(255 255 255 / 0.24);
   --lens-shade: 0 4px 12px -6px rgb(0 0 0 / 0.5);
+  --rail-lens: rgb(255 250 240 / 0.15);
+  --rail-edge: rgb(255 250 240 / 0.16);
   --hover: rgb(255 255 255 / 0.06);
   --halo: rgb(8 10 24 / 0.8);
   --on-ink: #171a2a;
+  --veil: rgb(8 10 24 / 0.66);
   --lift: 0 18px 44px -18px rgb(0 0 0 / 0.7), 0 2px 8px rgb(0 0 0 / 0.3);
   --frost: blur(calc(22px * var(--frost-k))) saturate(1.5) brightness(0.9);
 }
@@ -124,8 +132,7 @@
   animation: settle var(--t-enter, 0.22s) var(--out) both;
 }
 
-.who,
-.under {
+.who {
   display: none;
 }
 
@@ -154,6 +161,15 @@
 
 .lens[data-off] {
   opacity: 0;
+}
+
+/* on the desktop rail (StudentNav.tsx) it slides straight up or down to the pressed item: one move, quick,
+   that stops where it lands */
+.lens[data-glide] {
+  will-change: transform;
+  transition:
+    transform 0.25s cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 0.2s var(--out);
 }
 
 .item {
@@ -801,10 +817,9 @@
   }
 }
 
-/* glass arrives: it rises a little and settles (DESIGN.md 11: 220ms, no blur) */
+/* glass arrives: it rises a little and settles (DESIGN.md 11: 220ms, no blur), readable from the first frame */
 @keyframes settle {
   from {
-    opacity: 0;
     transform: translateY(6px);
   }
 }
@@ -853,6 +868,13 @@
   padding: var(--pad);
   border-radius: calc(var(--r-lens) + var(--pad));
   transform-origin: 20% 100%;
+  /* it opens over the rail and the page: thick glass, whatever transparency the student chose */
+  --glass: rgb(250 245 236 / 0.96);
+  --frost: blur(24px);
+}
+
+.shell[data-mode="dark"] .account {
+  --glass: rgb(32 36 60 / 0.96);
 }
 
 .row {
@@ -908,9 +930,13 @@
     gap: var(--pad);
     max-width: none;
     margin: 0;
-    overflow: hidden;
+    /* clip, not hidden: a press or the keyboard on a wide row must not scroll the closed rail sideways */
+    overflow: clip;
     --glass: rgb(255 251 244 / 0.54);
     --frost: blur(calc(22px * var(--frost-k))) saturate(1.7) brightness(1.06);
+    --lens: var(--rail-lens);
+    --lens-edge: var(--rail-edge);
+    --lens-shade: 0 0 #0000;
   }
 
   /* rows and profile are all one --cell tall, so the top and the bottom of the rail match */
@@ -925,16 +951,6 @@
 
   .items li[data-item] {
     position: static;
-  }
-
-  .under {
-    display: block;
-    position: absolute;
-    inset: 0 0 auto 0;
-    height: var(--cell);
-    border-radius: var(--r-lens);
-    background: var(--hover);
-    pointer-events: none;
   }
 
   .item,
@@ -953,6 +969,16 @@
     white-space: nowrap;
   }
 
+  /* closed, a row runs on under the rail's edge (its name waits there), so a kept tap lights the icon's box */
+  .nav:not([data-open]) .item[aria-busy="true"] {
+    background: none;
+  }
+
+  .nav:not([data-open]) .item[aria-busy="true"] .art {
+    border-radius: var(--r-lens);
+    background: color-mix(in srgb, currentColor 14%, transparent);
+  }
+
   /* the icon's box is a square --cell: closed, the rail is that square with --pad all round */
   .art,
   .who .face {
@@ -969,12 +995,6 @@
 
   .who[aria-expanded="true"] {
     background: var(--hover);
-  }
-
-  @media (pointer: fine) {
-    .who:hover {
-      background: var(--hover);
-    }
   }
 
   .face {
@@ -1038,6 +1058,16 @@
     transform: none;
     transition-duration: 0.32s;
     transition-delay: 0.05s;
+  }
+
+  /* pointed at, an item lights its name (its icon moves too); the square stays the current page's own */
+  .nav[data-open] :is(.item:not([aria-current="page"]), .who):not(:focus-visible) > .word {
+    opacity: 0.78;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .nav[data-open] :is(.item:not([aria-current="page"]), .who):hover > .word {
+      opacity: 1;
+    }
   }
 
   /* Closed, the rail is two pieces of glass with the scenery between them, unblurred: a pill that hugs
@@ -1120,15 +1150,33 @@
     --frost: blur(calc(22px * var(--frost-k))) saturate(1.5) brightness(0.9);
   }
 
-  /* opened over the page, the rail is thicker glass, so nothing under it shows through as clutter */
+  /* opened over the page, the rail is thick glass, so nothing under it can be read through it, even
+     with Settings' transparency turned all the way up (its blur never drops under 20px) */
   .nav[data-open] {
-    --glass: rgb(255 251 244 / 0.74);
-    --frost: blur(calc(30px * var(--frost-k))) saturate(1.7) brightness(1.06);
+    --glass: rgb(248 242 232 / 0.9);
+    --frost: blur(calc(20px + 16px * var(--frost-k))) saturate(1.7) brightness(1.06);
   }
 
   .shell[data-mode="dark"] .nav[data-open] {
-    --glass: rgb(14 16 34 / 0.74);
-    --frost: blur(calc(30px * var(--frost-k))) saturate(1.5) brightness(0.9);
+    --glass: rgb(20 23 42 / 0.92);
+    --frost: blur(calc(20px + 16px * var(--frost-k))) saturate(1.5) brightness(0.9);
+  }
+
+  /* and the page beside it steps back under a soft veil, so the words the rail covers half of do not
+     compete with its own */
+  .shell::after {
+    content: "";
+    position: fixed;
+    z-index: 3;
+    inset: 0;
+    background: linear-gradient(90deg, var(--veil) 244px, transparent 720px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s var(--out);
+  }
+
+  .shell:has(> .nav[data-open])::after {
+    opacity: 1;
   }
 
   .demo {
@@ -1169,6 +1217,7 @@
     --glass: rgb(251 246 238 / 0.97);
     --glass-edge: var(--ink);
     --lens-edge: var(--ink);
+    --rail-edge: var(--ink);
   }
 
   .shell[data-mode="dark"] {
@@ -1190,6 +1239,7 @@
 
   .forth,
   .forth svg,
+  .lens[data-glide],
   .row {
     transition: none;
   }
@@ -1198,6 +1248,7 @@
   .nav::before,
   .nav .items::before,
   .nav .who::before,
+  .shell::after,
   .art svg,
   .art [data-move] {
     transition: none;

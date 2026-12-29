@@ -30,6 +30,7 @@ import {
 import { show, zoomed } from "@/lib/flight/hold";
 import { Sharpness } from "@/lib/flight/sharpness";
 import { makeRenderer, picture, texture } from "@/lib/places/kit";
+import { skyTurn } from "@/lib/themes/sky-turn";
 import { pace, PLACE, placeIn, round, SLUGS, type Slug, type Spot } from "./land";
 import { lineShapes, placeShapes } from "./lines";
 import { BALL_FRAG, BALL_VERT, LINE_FRAG, LINE_VERT, PLACE_FRAG, PLACE_VERT } from "./shader";
@@ -46,7 +47,6 @@ const FIRST: Spot = [54, 17];
 /** The latitude it comes back to as it drifts. */
 const LEVEL = 20;
 const DIVE_MS = 1250;
-const TURN_MS = 650;
 /** The hand's push dies away, and the globe goes on drifting, about this long after it is let go. */
 const REST_MS = 1800;
 /** The band of light: how long it takes to climb, and how often it does. */
@@ -362,7 +362,10 @@ export class Globe {
       this.held = false;
       this.touched = performance.now();
       el.removeAttribute("data-held");
-      const slug = pressed && this.under(e, e.pointerType === "mouse" ? 1 : 3);
+      /* the ball turns the place pointed at to the middle, out from under a mouse that rests: a press opens the place
+         it still names */
+      const mouse = e.pointerType === "mouse";
+      const slug = pressed && ((mouse && mine) || this.under(e, mouse ? 1 : 3));
       if (slug) this.o.onChoose(slug);
       this.wake();
     };
@@ -469,8 +472,8 @@ export class Globe {
     if (this.turning?.to !== to && (this.turning || this.day !== to))
       this.turning = { from: this.day, to, at: now };
     if (this.turning) {
-      const t = clamp((now - this.turning.at) / TURN_MS, 0, 1);
-      this.day = this.turning.from + (to - this.turning.from) * ease(t);
+      const t = skyTurn(now - this.turning.at);
+      this.day = this.turning.from + (to - this.turning.from) * t;
       if (t === 1) this.turning = null;
     }
   }

@@ -19,6 +19,7 @@ import { keepCheckout } from "./keep-checkout";
 import { seatAdded } from "./seat-added";
 import { createReservationCheckoutSession, stripe } from "@/lib/integrations/stripe/client";
 import { recordPurchaseGrant } from "@/lib/plans/resolve";
+import { keepDeposit } from "@/lib/plans/cohort-deposits";
 import * as Sentry from "@sentry/nextjs";
 import { checkoutMade } from "./checkout-made";
 import { tellDuplicatePayment } from "./duplicate";
@@ -245,6 +246,8 @@ export async function settleReservation(
 ): Promise<"paid" | "already" | "duplicate" | "missing"> {
   const id = session.metadata?.reservationId;
   if (!id) return "missing";
+  // a deposit's own terms first: its seat opens two weeks before the first class
+  await keepDeposit(session);
   const db = createAdminClient();
   const { data, error } = await db
     .from(TABLE)

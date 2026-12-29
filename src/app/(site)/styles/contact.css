@@ -1,0 +1,712 @@
+/* Contact (ContactSections.tsx, ContactChat.tsx): a conversation with Karman. From 720px it is on the drawn iPhone
+   (phone.css), standing in the autumn wood between the two halves of the title. Below that, or on a screen too low
+   for a phone to stand in, no phone is drawn: the conversation is the page. The colors of the conversation are
+   the measured ones of .txt (painted.css); the blue is deeper, because the visitor reads white words in it. */
+.ks .ct {
+  --ct-blue: #0b6bdc;
+  --ct-link: #0a5cc4;
+  --ct-red: #c0271c;
+  position: relative;
+  z-index: 0;
+  display: grid;
+  box-sizing: border-box;
+  min-height: 100vh;
+  min-height: 100svh;
+}
+.ks[data-mode="dark"] .ct {
+  --ct-blue: #0f6fe0;
+  --ct-link: #8ec2ff;
+  --ct-red: #ff9d92;
+}
+/* the wood: over the site's valley for this screen, then it gives way to it */
+.ks .ct-wood {
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 -34vh;
+  background: #b9712f url("/site/contact/wood-day.webp") center top / cover;
+  -webkit-mask-image: linear-gradient(#000 calc(100% - 34vh), transparent);
+  mask-image: linear-gradient(#000 calc(100% - 34vh), transparent);
+  pointer-events: none;
+}
+.ks[data-mode="dark"] .ct-wood {
+  background-color: #2b2017;
+  background-image: url("/site/contact/wood-night.webp");
+}
+/* the wash behind the menu takes the wood's color (painted.css) */
+.ks:has(.ct) {
+  --wash: #f4e8d2;
+}
+.ks[data-mode="dark"]:has(.ct) {
+  --wash: #2a1f18;
+}
+
+/* ---------- the conversation ---------- */
+.ks .ct .ct-chat {
+  display: flex;
+  flex-direction: column;
+  font-size: 16px;
+  line-height: 1.32;
+}
+.ks .ct-form {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+}
+.ks .ct-top {
+  display: grid;
+  justify-items: center;
+}
+.ks .ct-face {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  background: linear-gradient(#fdf1dc, #f0d3a4);
+}
+.ks[data-mode="dark"] .ct-face {
+  background: linear-gradient(#5b4636, #38291f);
+}
+.ks .ct .ct-face svg {
+  width: 44px;
+  height: auto;
+  translate: 0 -2px;
+}
+.ks .ct-top b {
+  margin-top: -5px;
+  padding: 3px 13px 4px;
+  border-radius: 999px;
+  background: var(--t-glass);
+  box-shadow:
+    0 0 0 0.5px rgb(0 0 0 / 0.12),
+    0 2px 8px rgb(0 0 0 / 0.08);
+  font-size: 14px;
+  font-weight: 650;
+}
+.ks .ct-thread {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-height: 0;
+  padding: 8px 12px 10px;
+}
+.ks .ct-note {
+  align-self: center;
+  max-width: 30ch;
+  margin: 0 0 6px;
+  color: color-mix(in srgb, var(--t-ink) 66%, var(--t-bg));
+  font-size: 12.5px;
+  line-height: 1.3;
+  text-align: center;
+  text-wrap: balance;
+}
+.ks .ct :is(.ct-him, .ct-me) {
+  position: relative;
+  z-index: 0;
+  box-sizing: border-box;
+  max-width: 86%;
+  margin: 0;
+  padding: 7px 14px 8px;
+  border-radius: 19px;
+  color: var(--t-ink);
+  background: var(--t-in);
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+.ks .ct .ct-me {
+  align-self: flex-end;
+  color: #fff;
+  background: var(--ct-blue);
+}
+.ks .ct p.ct-me {
+  white-space: pre-wrap;
+}
+/* the tail, as on .txt */
+.ks .ct .ct-tail {
+  margin-bottom: 7px;
+}
+.ks .ct .ct-tail::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: 6px;
+  bottom: -5px;
+  width: 15px;
+  height: 9px;
+  background: inherit;
+  scale: -1 1;
+  -webkit-mask: var(--t-tail) center / 100% 100% no-repeat;
+  mask: var(--t-tail) center / 100% 100% no-repeat;
+}
+.ks .ct .ct-me.ct-tail::after {
+  left: auto;
+  right: 6px;
+  scale: 1;
+}
+
+/* the ways to reach us, in one bubble */
+.ks .ct .ct-ways {
+  width: 100%;
+  max-width: 100%;
+  padding: 9px 12px 4px;
+}
+.ks .ct-ways a {
+  color: inherit;
+  text-decoration: none;
+}
+.ks .ct .ct-ways .ct-call {
+  display: grid;
+  place-items: center;
+  min-height: 40px;
+  border-radius: 12px;
+  color: #1b1206;
+  background: var(--brand-go-light);
+  font-weight: 650;
+  transition: transform var(--t-press) var(--out);
+}
+.ks[data-mode="dark"] .ct .ct-ways .ct-call {
+  background: var(--brand-go-dark);
+}
+.ks .ct-ways ul {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.ks .ct-ways li a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 30px;
+  white-space: nowrap;
+}
+.ks .ct-ways li + li a {
+  border-top: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+}
+.ks .ct-ways li span {
+  font-size: min(13px, calc(17.6 * var(--pt)));
+}
+.ks .ct-ways li b {
+  color: var(--ct-link);
+  font-size: min(13px, calc(17.6 * var(--pt)));
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+/* the visitor's own bubbles, which are the form */
+.ks .ct .ct-detail {
+  width: 74%;
+  padding: 6px 14px 7px;
+  cursor: text;
+}
+.ks .ct-detail span {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.ks .ct-detail input {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: 22px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  border-radius: 0;
+  color: #fff;
+  background: none;
+  caret-color: #fff;
+  font: inherit;
+}
+.ks .ct-detail input::placeholder {
+  color: rgb(255 255 255 / 0.86);
+  opacity: 1;
+}
+.ks .ct-detail input:-webkit-autofill {
+  -webkit-text-fill-color: #fff;
+  transition: background-color 99999s;
+}
+.ks .ct-detail:focus-within {
+  outline: 2.5px solid color-mix(in srgb, var(--ct-blue) 55%, var(--t-ink));
+  outline-offset: 2px;
+}
+.ks .ct-wrong {
+  align-self: flex-end;
+  max-width: 82%;
+  margin: 1px 4px 4px;
+  color: var(--ct-red);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: right;
+  text-wrap: balance;
+}
+
+/* the ways in open one after another, once: Karman's bubbles from his side, the visitor's from theirs */
+@media (prefers-reduced-motion: no-preference) {
+  .ks:not(.still-motion) .ct .iphone {
+    animation: ct-rise 0.9s var(--out) both;
+  }
+  .ks:not(.still-motion) .ct h1 span {
+    animation: ct-word 1s var(--out) 0.15s both;
+    --from: 48px;
+  }
+  .ks:not(.still-motion) .ct h1 span + span {
+    --from: -48px;
+  }
+  .ks:not(.still-motion) .ct-thread > :is(.ct-him, .ct-me) {
+    transform-origin: 0 100%;
+    animation: ct-say 0.42s var(--out) calc(0.45s + var(--n, 0) * 0.13s) both;
+  }
+  .ks:not(.still-motion) .ct-log > div > :is(.ct-him, .ct-me) {
+    transform-origin: 0 100%;
+    animation: ct-say 0.36s var(--out) both;
+  }
+  .ks:not(.still-motion) .ct .ct-me {
+    transform-origin: 100% 100%;
+  }
+  .ks .ct-ways {
+    --n: 1;
+  }
+  .ks .ct-ways + .ct-him {
+    --n: 2;
+  }
+  .ks .ct-detail {
+    --n: 3;
+  }
+  .ks .ct-detail ~ .ct-detail {
+    --n: 4;
+  }
+}
+@keyframes ct-rise {
+  from {
+    opacity: 0;
+    transform: translateY(56px);
+  }
+}
+@keyframes ct-word {
+  from {
+    opacity: 0;
+    transform: translateX(var(--from));
+  }
+}
+@keyframes ct-say {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.92);
+  }
+}
+
+/* what was sent, and what became of it */
+.ks .ct-log,
+.ks .ct-log > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  align-self: stretch;
+  gap: 4px;
+}
+.ks .ct-log > div {
+  padding-top: 6px;
+}
+.ks .ct-state {
+  align-self: flex-end;
+  margin: -2px 6px 4px;
+  color: color-mix(in srgb, var(--t-ink) 66%, var(--t-bg));
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.ks [data-state="failed"] .ct-state {
+  color: var(--ct-red);
+}
+.ks .ct-log > div:focus {
+  outline: 0;
+}
+.ks .ct-again {
+  align-self: flex-end;
+  min-height: 38px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  color: var(--t-ink);
+  background: var(--t-in);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* the ring is on the bubble around them */
+.ks.ks.ks .ct :is(input, textarea):focus-visible {
+  outline: 0;
+  box-shadow: none;
+}
+/* the message field and its arrow */
+.ks .ct-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+  padding: 6px 12px 10px;
+}
+.ks .ct-box {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  padding: 4px 4px 4px 15px;
+  border-radius: 22px;
+  background: var(--t-glass);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--t-ink) 20%, transparent);
+}
+.ks .ct-box:focus-within {
+  box-shadow: 0 0 0 2px var(--ct-blue);
+}
+.ks .ct-box textarea {
+  flex: 1;
+  min-width: 0;
+  max-height: 106px;
+  margin: 0;
+  padding: 6px 0;
+  border: 0;
+  outline: 0;
+  resize: none;
+  color: var(--t-ink);
+  background: none;
+  font: inherit;
+}
+.ks .ct-box textarea::placeholder {
+  color: color-mix(in srgb, var(--t-ink) 62%, var(--t-bg));
+  opacity: 1;
+}
+.ks .ct-box button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 33px;
+  height: 33px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: var(--t-ink);
+  background: color-mix(in srgb, var(--t-ink) 13%, transparent);
+  cursor: pointer;
+  transition:
+    background-color 0.2s var(--out),
+    transform var(--t-press) var(--out);
+}
+.ks .ct-box button[data-ready] {
+  color: #fff;
+  background: var(--ct-blue);
+}
+.ks .ct-box button svg {
+  width: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ks .ct :is(.ct-box button, .ct-again, .ct-call):active {
+  transform: scale(0.96);
+}
+@media (hover: hover) and (pointer: fine) {
+  .ks .ct-ways li a:hover b {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+/* the pieces only a real phone shows */
+.ks .ct :is(.ct-round, .ct-today) {
+  display: none;
+}
+
+/* ---------- on the drawn phone ---------- */
+@media (min-width: 720px) and (min-height: 600px) {
+  .ks .ct {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    justify-items: center;
+    padding: 92px 0 18px;
+  }
+  .ks .ct h1 {
+    display: contents;
+    font-size: min(calc((100vw - 420px) * 0.118), 7.3vw, 124px);
+    line-height: 1;
+    color: #fffaf0;
+    text-shadow:
+      0 2px 22px rgb(74 33 6 / 0.6),
+      0 1px 3px rgb(74 33 6 / 0.5);
+  }
+  .ks .ct h1 span {
+    grid-row: 1;
+    grid-column: 1;
+    white-space: nowrap;
+  }
+  .ks .ct h1 span + span {
+    grid-column: 3;
+  }
+  .ks .ct .iphone {
+    grid-row: 1;
+    grid-column: 2;
+    /* on a low screen the phone keeps the width its addresses need, and gives up height */
+    --pw: clamp(312px, calc((100vh - 110px) * 0.4793), 364px);
+    --pw: clamp(312px, calc((100svh - 110px) * 0.4793), 364px);
+    max-height: calc(100vh - 110px);
+    max-height: calc(100svh - 110px);
+  }
+  .ks .ct-top {
+    padding-top: calc(50 * var(--pt));
+  }
+  .ks .ct .txt-status {
+    position: absolute;
+  }
+  .ks .ct-thread {
+    overflow-y: auto;
+    padding-top: 12px;
+    -webkit-mask-image: linear-gradient(transparent, #000 14px);
+    mask-image: linear-gradient(transparent, #000 14px);
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+  }
+  .ks .ct-bar {
+    padding-bottom: 24px;
+  }
+}
+/* a low laptop screen: Karman and his name share a line, so the call and the addresses still show */
+@media (min-width: 720px) and (min-height: 600px) and (max-height: 739.98px) {
+  .ks .ct-top {
+    grid-template-columns: auto auto;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding-top: calc(46 * var(--pt));
+  }
+  .ks .ct-face {
+    width: 36px;
+    height: 36px;
+  }
+  .ks .ct .ct-face svg {
+    width: 28px;
+  }
+  .ks .ct-top b {
+    margin: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .ks .ct-ways li a {
+    min-height: 27px;
+  }
+  .ks .ct .ct-ways .ct-call {
+    min-height: 36px;
+  }
+  .ks .ct .ct-detail {
+    padding-block: 4px 5px;
+  }
+  .ks .ct-bar {
+    padding-top: 2px;
+  }
+}
+
+/* ---------- the conversation is the page ----------
+   A conversation as an iPhone shows it (measured with .txt, painted.css): round glass buttons either side of the
+   contact's picture and name, the day, bubbles at the phone's own size, and the field floating at the bottom. The
+   wood is its wallpaper: it stands still while the conversation scrolls over it. The way back stands in for the
+   site's bar, whose links are all in the footer. */
+@media (max-width: 719.98px), (max-height: 599.98px) {
+  .ks .ct {
+    grid-template-columns: minmax(0, 1fr);
+    padding-top: 0;
+  }
+  .ks:has(.ct) .hd {
+    display: none;
+  }
+  .ks .ct-wood {
+    background: none;
+  }
+  .ks[data-mode] .ct-wood::before {
+    content: "";
+    position: sticky;
+    top: 0;
+    display: block;
+    height: 100vh;
+    height: 100lvh;
+    background: #b9712f url("/site/contact/wood-day.webp") center top / cover;
+  }
+  .ks[data-mode="dark"] .ct-wood::before {
+    background-color: #2b2017;
+    background-image: url("/site/contact/wood-night.webp");
+  }
+  .ks .ct-top {
+    position: sticky;
+    z-index: 3;
+    top: 0;
+    grid-template-columns: 1fr auto 1fr;
+    padding: max(10px, env(safe-area-inset-top)) 16px 12px;
+  }
+  /* what passes under the top melts into the wood's own color */
+  .ks .ct-top::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0 0 -18px;
+    background: linear-gradient(
+      var(--wash) 0 45%,
+      color-mix(in srgb, var(--wash) 88%, transparent) 70%,
+      transparent
+    );
+    pointer-events: none;
+  }
+  .ks .ct .ct-round {
+    display: grid;
+    grid-row: 1;
+    grid-column: 1;
+    justify-self: start;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    color: var(--t-ink);
+    background: color-mix(in srgb, var(--t-glass) 82%, transparent);
+    box-shadow:
+      0 0 0 0.5px rgb(0 0 0 / 0.12),
+      0 3px 12px rgb(0 0 0 / 0.1);
+    transition: transform var(--t-press) var(--out);
+  }
+  .ks .ct .ct-round:active {
+    transform: scale(0.94);
+  }
+  .ks .ct .ct-round:last-child {
+    grid-column: 3;
+    justify-self: end;
+  }
+  .ks .ct .ct-round svg {
+    width: 23px;
+    height: 23px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .ks .ct .ct-round:first-child svg {
+    width: 12px;
+    height: 20px;
+    margin-right: 3px;
+    stroke-width: 2.4;
+  }
+  .ks .ct-face {
+    grid-row: 1;
+    grid-column: 2;
+  }
+  .ks .ct-top b {
+    grid-row: 2;
+    grid-column: 2;
+    position: relative;
+    font-size: 15px;
+  }
+  .ks .ct .ct-today {
+    display: block;
+    align-self: center;
+    color: #2a1405;
+    font-size: 12.5px;
+    font-weight: 500;
+  }
+  .ks[data-mode="dark"] .ct .ct-today {
+    color: #f6e9d6;
+  }
+  .ks .ct h1 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .ks .ct :is(.iphone, .iphone .glass, .glass .scr-host, .glass .scr-host > .ct-chat) {
+    position: static;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    width: 100%;
+    height: auto;
+    aspect-ratio: auto;
+    padding: 0;
+    border-radius: 0;
+    overflow: visible;
+    background: none;
+    box-shadow: none;
+  }
+  .ks.lit[data-mode] .ct .iphone {
+    background: none;
+    box-shadow: none;
+  }
+  .ks .ct .ct-chat {
+    container-type: normal;
+    width: min(100%, 560px);
+    margin: 0 auto;
+    font-size: 17px;
+    line-height: 1.29;
+    letter-spacing: -0.014em;
+  }
+  .ks .ct :is(.btns, .island, .home, .txt-status),
+  .ks .ct .glass::after,
+  /* the glint that runs around a drawn phone's rim (alive.css): there is no rim here */
+  .ks .ct .iphone.iphone::after {
+    display: none;
+  }
+  .ks .ct-thread {
+    padding: 2px 14px 10px;
+  }
+  .ks .ct .ct-him {
+    max-width: 94%;
+  }
+  .ks .ct .ct-ways {
+    width: min(94%, 380px);
+  }
+  .ks .ct-ways li a {
+    min-height: 42px;
+  }
+  .ks .ct-ways li :is(span, b) {
+    font-size: clamp(13px, 3.85vw, 15px);
+  }
+  .ks .ct .ct-ways .ct-call {
+    min-height: 46px;
+  }
+  .ks .ct .ct-note {
+    max-width: none;
+    color: #2a1405;
+    font-weight: 600;
+  }
+  .ks[data-mode="dark"] .ct .ct-note {
+    color: #f6e9d6;
+  }
+  /* on the wood itself these small words need a ground of their own */
+  .ks .ct :is(.ct-wrong, .ct-state) {
+    padding: 4px 11px 5px;
+    border-radius: 13px;
+    background: var(--t-in);
+  }
+  .ks .ct-state {
+    margin-top: 1px;
+    color: var(--t-ink);
+  }
+  .ks .ct-bar .ct-wrong {
+    margin-bottom: 6px;
+  }
+  .ks .ct-log > div > :last-child {
+    scroll-margin-bottom: 84px;
+  }
+  .ks .ct-bar {
+    position: sticky;
+    z-index: 2;
+    bottom: 0;
+    padding: 8px 14px max(12px, env(safe-area-inset-bottom));
+  }
+}

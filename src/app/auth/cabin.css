@@ -548,7 +548,7 @@
 
 /* the form's own room, kept while Clerk is on its way, so the greeting never jumps */
 .ks .cb .cb-form:not(:has(.cl-card)) {
-  min-height: 236px;
+  min-height: 232px;
 }
 /* it did not come (CabinStage.tsx, `late`) */
 .ks .cb .cb-late:not(:empty) {
@@ -559,6 +559,10 @@
   text-align: center;
   font-weight: 600;
   text-shadow: var(--word-glow);
+}
+/* the ways in that stand in for Clerk's own (CabinStage.tsx, `soon`) lead nowhere then */
+.ks .cb .cb-form:has(.cb-again) :is(.cl-rootBox, .cb-email-pill, .cb-back) {
+  display: none;
 }
 .ks .cb .cb-again {
   min-height: 56px;
@@ -593,9 +597,9 @@
   background: var(--words);
   color: rgb(var(--shade));
 }
+/* never faint: what is on the page can be read, and pressed, from its first frame */
 @keyframes cb-rise {
   from {
-    opacity: 0;
     translate: 0 8px;
   }
 }

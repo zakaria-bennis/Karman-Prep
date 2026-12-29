@@ -8,7 +8,8 @@
 //              page's source
 // It cannot stop a photograph of the screen; it makes copying harder and leaves a trace. What it
 // sees is counted on the question's record (use-answer-record.ts) for a tutor to weigh.
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useMounted } from "@/app/dashboard/student/_portal/useMounted";
 
 export type GuardEvent = "screenshot-keys" | "devtools-keys";
 
@@ -33,6 +34,9 @@ export function useGuard({
   useEffect(() => {
     if (!enabled) return;
     let held = false; // masked by screenshot keys: stays until the pointer is back in the page
+    // a finger never leaves the window: a phone's keyboard that makes the page shorter has the browser
+    // report the last touch as a mouse gone out, and that hid the question from a student who was typing
+    let finger = false;
     const hide = () => setMasked(true);
     const show = () => {
       held = false;
@@ -43,7 +47,7 @@ export function useGuard({
       // the pointer went out through an edge of the window; out through the top, with the page
       // still in front, it is resting on the browser's own tabs or address bar, and that alone
       // does not blur the question (founder, 2026-11-23)
-      if (e.relatedTarget) return;
+      if (e.relatedTarget || finger) return;
       if (e.clientY <= 0 && document.hasFocus()) return;
       hide();
     };
@@ -51,6 +55,9 @@ export function useGuard({
     // the pointer moving in the page, with the page in front, means the student is back (a
     // screenshot tool takes the pointer away from the page while it is choosing its picture)
     const returned = () => document.hasFocus() && show();
+    const by = (e: PointerEvent) => {
+      finger = e.pointerType === "touch";
+    };
     const keys = (e: KeyboardEvent) => {
       if (opensTools(e)) {
         e.preventDefault();
@@ -74,6 +81,8 @@ export function useGuard({
     document.addEventListener("visibilitychange", seen);
     document.documentElement.addEventListener("mouseleave", left);
     document.documentElement.addEventListener("mouseenter", back);
+    window.addEventListener("pointerdown", by, { capture: true, passive: true });
+    window.addEventListener("pointermove", by, { capture: true, passive: true });
     window.addEventListener("pointermove", returned, { passive: true });
     window.addEventListener("pointerdown", show, { passive: true });
     window.addEventListener("keydown", keys, true);
@@ -87,6 +96,8 @@ export function useGuard({
       document.removeEventListener("visibilitychange", seen);
       document.documentElement.removeEventListener("mouseleave", left);
       document.documentElement.removeEventListener("mouseenter", back);
+      window.removeEventListener("pointerdown", by, true);
+      window.removeEventListener("pointermove", by, true);
       window.removeEventListener("pointermove", returned);
       window.removeEventListener("pointerdown", show);
       window.removeEventListener("keydown", keys, true);
@@ -110,4 +121,11 @@ export function traceMark(runId: string, at: Date): string {
     `<text x="80" y="110" font-family="monospace" font-size="13" fill="#808080" ` +
     `transform="rotate(-18 150 65)">${text}</text></svg>`;
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+}
+
+/** The mark while the question is guarded. It says the minute, which the server and the device may not agree
+ *  on, so the server draws none. */
+export function useTraceMark(runId: string, guarded: boolean): string | undefined {
+  const live = useMounted() && guarded;
+  return useMemo(() => (live ? traceMark(runId, new Date()) : undefined), [live, runId]);
 }

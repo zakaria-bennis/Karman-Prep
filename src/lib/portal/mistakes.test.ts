@@ -4,7 +4,8 @@ vi.mock("server-only", () => ({}));
 
 import type { CatalogDeliverySnapshot } from "@/lib/catalog-practice/delivery-contract";
 import { wordsOf } from "@/app/dashboard/student/_portal/mistakeLogData";
-import { sampleOf } from "./mistake-sample";
+import { letterIndex, sampleOf } from "./mistake-sample";
+import { shuffleQuestion, toDisplay } from "@/lib/quiz/shuffle";
 import { modeOfRun } from "./mistakes";
 
 /** A frozen question as a session keeps it, with only what the Mistake Log reads. */
@@ -84,6 +85,39 @@ describe("sampleOf: the figure a missed question carries into the Mistake Log", 
     expect(sampleOf(snap({}, words), "A").figure).toBeUndefined();
     // a kind with nothing behind it draws nothing, as in the quiz
     expect(sampleOf(snap({ figure_kind: "image" }, words), "A").figure).toBeUndefined();
+  });
+});
+
+describe("sampleOf with the quiz's shuffle: the letters the student saw", () => {
+  const asked = snap(
+    { answer_format: "multiple_choice" },
+    // a choice that names a letter ("choice A") would keep its question in its own order
+    words.map((c) => ({ ...c, choice_text: `ten ${c.letter}s` }))
+  );
+  Object.assign(asked.review, {
+    explanation_text: "Choice B is right.",
+    explanation_per_choice: { A: "Too small.", B: "Right.", C: "Too big.", D: "Off by one." },
+  });
+  // a seed that really moves the right answer
+  const seed = ["s1", "s2", "s3", "s4", "s5"].find(
+    (x) => toDisplay(shuffleQuestion(asked.student, x).map, "B") !== "B"
+  )!;
+  const { question, map } = shuffleQuestion(asked.student, seed);
+
+  it("puts the choices, the key, the pick and the notes where the quiz had them", () => {
+    const sample = sampleOf(asked, "C", seed);
+    expect(sample.choices).toEqual(question.answer_choices.map((c) => c.choice_text));
+    expect(sample.choices[sample.answer]).toBe("ten Bs");
+    expect(sample.choices[letterIndex(asked, "C", seed)]).toBe("ten Cs");
+    expect(sample.more?.explanation_per_choice?.[map!.display.C as "A"]).toBe("Too big.");
+    expect(sample.why).toBe(`Choice ${map!.display.B} is right.`);
+  });
+
+  it("leaves a question's own order without a seed, as an exam shows it", () => {
+    const sample = sampleOf(asked, "C");
+    expect(sample.choices).toEqual(["ten As", "ten Bs", "ten Cs", "ten Ds"]);
+    expect([sample.answer, letterIndex(asked, "C")]).toEqual([1, 2]);
+    expect(sample.why).toBe("Choice B is right.");
   });
 });
 

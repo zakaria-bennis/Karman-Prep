@@ -11,6 +11,8 @@ import type { PlanId } from "@/lib/plans/catalog";
 import type { SkillFacts } from "@/app/dashboard/student/_portal/skills72";
 import type { Student } from "@/app/dashboard/student/_portal/progressData";
 import type { RealSitting } from "@/app/dashboard/student/_portal/mistakeLogData";
+import type { Earlier } from "./mistakes";
+import type { Ledger } from "./still-missed";
 import type { RealHomework, RealWorkshop } from "./homework";
 import type { ChallengeCounts } from "./challenge-counts";
 import type { RealRewards } from "./rewards";
@@ -31,6 +33,10 @@ export type Unread = "progress" | "mistakes" | "rewards" | "homework" | "schedul
 export interface SittingsRead {
   sittings: readonly RealSitting[];
   failed: boolean;
+  /** Where the sittings before these start, for the log to ask for them; null with none. */
+  earlier?: Earlier | null;
+  /** Every mistake there is, however old: the log's and a skill page's counts. */
+  mistakes?: Ledger;
 }
 
 export interface PortalData {
@@ -41,6 +47,10 @@ export interface PortalData {
   /** The exact plan (Free, Pro, a school seat...): the menus share three shapes, the locks
    *  do not. */
   planId: PlanId;
+  /** A Cohort seat that has not opened yet, and when it does (null: its class has no day yet). */
+  cohortOpens?: { at: string | null };
+  /** The student has had a plan before, so Pro is offered at its price, with no free trial. */
+  hadPlan?: true;
   /** What the plan opens right now (src/lib/assembler/plan-gate.ts): questions left on Free (null
    *  with no limit) and the hardest level open. */
   access: { questionsLeft: number | null; maxDifficulty: number };
@@ -77,8 +87,9 @@ export interface PortalData {
   /** Homework, for Cohort and Private students, and a student a teacher or tutor can set
    *  work for. */
   homework: RealHomework | null;
-  /** Seated in a school class: the menu then has a Homework tab (plans.ts, menuOf). */
-  school: boolean;
+  /** In a school class or on a tutor's roster, so work can be set for them: the menu then has a
+   *  Homework tab (plans.ts, menuOf). */
+  givenWork: boolean;
   /** The one streak: days with a finished task (src/lib/student/streak.ts), and the longest. */
   streak: number;
   bestStreak: number;

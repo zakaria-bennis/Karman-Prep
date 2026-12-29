@@ -22,6 +22,7 @@ import {
   actionBulkRejectQuestions,
 } from "@/app/admin/actions";
 import { SAT_DOMAINS, CLUSTER_BY_DOMAIN } from "@/lib/question-bank/taxonomy";
+import { ACCEPT_AT_ONCE } from "@/lib/admin/question-list";
 import type { QuizQuestionWithChoices } from "@/types/quiz";
 import StudentQuestionPreview from "@/components/admin/StudentQuestionPreview";
 import { QuestionCard } from "./QuestionCard";
@@ -30,9 +31,10 @@ type Tab = "flagged" | "bank";
 
 interface Props {
   activeTab: Tab;
-  flagged: QuizQuestionWithChoices[];
-  bank: QuizQuestionWithChoices[];
+  /** The open tab's questions, one page of them. */
+  questions: QuizQuestionWithChoices[];
   sourcePdfs: string[];
+  /** Of the whole bank, not of this page. */
   counts: {
     flagged: number;
     bank: number;
@@ -48,8 +50,7 @@ interface Props {
 
 export default function ReviewClient({
   activeTab,
-  flagged,
-  bank,
+  questions: visibleQuestions,
   sourcePdfs,
   counts,
   activeFilters,
@@ -92,6 +93,7 @@ export default function ReviewClient({
 
   function setTab(tab: Tab) {
     const params = new URLSearchParams(searchParams);
+    params.delete("page");
     if (tab === "bank") params.set("tab", "bank");
     else params.delete("tab");
     router.push(`/admin/questions/review${params.toString() ? `?${params.toString()}` : ""}`);
@@ -101,6 +103,7 @@ export default function ReviewClient({
     const params = new URLSearchParams(searchParams);
     if (value) params.set(key, value);
     else params.delete(key);
+    params.delete("page");
     router.push(`/admin/questions/review?${params.toString()}`);
   }
 
@@ -176,14 +179,19 @@ export default function ReviewClient({
     errored: number;
   } | null>(null);
 
+  // one press takes the newest ACCEPT_AT_ONCE at most (actionAcceptAllBank), and says so
+  const acceptWords =
+    counts.bank > ACCEPT_AT_ONCE
+      ? `the newest ${ACCEPT_AT_ONCE.toLocaleString("en-US")} of ${counts.bank.toLocaleString("en-US")}`
+      : `all (${counts.bank.toLocaleString("en-US")})`;
+
   async function handleAcceptAll() {
-    const total = bank.length;
-    if (total === 0) return;
+    if (counts.bank === 0) return;
     if (
       !confirm(
-        `Auto-accept all ${total} bank question${total === 1 ? "" : "s"}?\n\n` +
-          `Each will be assigned to the curriculum node implied by its concept_slug. ` +
-          `Questions whose slug doesn't map to a node will be skipped (you can pick those manually).`
+        `Auto-accept ${acceptWords}?\n\n` +
+          `Each goes to the lesson of the skill it is marked with. ` +
+          `Questions whose skill has no lesson will be skipped (you can pick those manually).`
       )
     ) {
       return;
@@ -207,7 +215,6 @@ export default function ReviewClient({
     }
   }
 
-  const visibleQuestions = activeTab === "flagged" ? flagged : bank;
   const showFilters = activeTab === "flagged";
   const showBulkSelect = activeTab === "flagged";
   const allExpanded =
@@ -283,8 +290,8 @@ export default function ReviewClient({
             value={activeFilters.flag_type ?? ""}
             options={[
               { value: "", label: "All flag types" },
-              { value: "partial_emit", label: "Partial emit" },
-              { value: "skip", label: "Skip" },
+              { value: "partial_emit", label: "Needs review" },
+              { value: "skip", label: "Unsolvable" },
             ]}
             onChange={(v) => setFilter("flag_type", v)}
           />
@@ -363,9 +370,9 @@ export default function ReviewClient({
                 className="wb-btn"
                 data-variant="primary"
                 onClick={handleAcceptAll}
-                disabled={bulkAccepting || bank.length === 0}
+                disabled={bulkAccepting || counts.bank === 0}
               >
-                {bulkAccepting ? `Accepting ${bank.length}…` : `Auto-accept all (${bank.length})`}
+                {bulkAccepting ? "Accepting…" : `Auto-accept ${acceptWords}`}
               </button>
             )}
             {/* Flagged tab — bulk-reject controls (audit issue #15) */}
@@ -381,7 +388,7 @@ export default function ReviewClient({
                     onChange={toggleSelectAllVisible}
                     style={{ accentColor: "var(--accent)" }}
                   />
-                  Select all ({visibleQuestions.length})
+                  Select all on this page ({visibleQuestions.length})
                 </label>
                 {selectedCount > 0 && (
                   <>
@@ -469,7 +476,7 @@ function TabButton({
       onClick={onClick}
     >
       {label}
-      <small>{count}</small>
+      <small>{count.toLocaleString("en-US")}</small>
     </button>
   );
 }

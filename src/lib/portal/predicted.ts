@@ -3,8 +3,10 @@
  * page (load.ts, progress.ts) and their teacher's class page (src/lib/school/roster.ts), so the two
  * never show two scores for one student.
  *
- *   scoredExams   every finished exam that gave a score: full-length exams, and older tests and
- *                 diagnostics
+ *   scoredExams   every finished full-length exam that gave a score, the older tests too. Never the
+ *                 level check: its 22 questions are not an exam (founder, 2026-11-15: "a predicted
+ *                 score needs at least two full-length exams")
+ *   levelCheckScores  the level check's own estimate, which only the study plan starts from
  *   examDays      the same, oldest first, one a day (the later one stands)
  *   predictionOf  none before two exams, then the latest; and the points since the first
  */
@@ -27,17 +29,16 @@ export interface ScoredExam {
   mended?: Exam["mended"];
 }
 
-/** The kinds of quiz run that can carry a predicted score. */
-export const SCORED_KINDS = ["full-test", "diagnostic"];
+/** The quiz run that was a full-length test, before the exams had their own table. */
+export const OLDER_TEST = "full-test";
+const LEVEL_CHECK = "diagnostic";
 
 export interface ScoreRows {
   /** Finished quiz runs of any kind. */
   runs: readonly {
     kind: string;
     completed_at: string;
-    /** How many were asked and right, and the predicted score, where its kind gives one. */
-    total: number | null;
-    right: number | null;
+    /** The predicted score, where its kind gives one. Its answers are counted one by one. */
     predicted: { total: number; reading: number; math: number } | null;
   }[];
   /** Finished sittings of the full-length exams. */
@@ -47,31 +48,33 @@ export interface ScoreRows {
     form: number;
     result: ExamResult | null;
   }[];
-  diagnostics: readonly { taken_at: string; score_range_low: number; score_range_high: number }[];
 }
 
+/** A level check's estimate as kept under the account: a range, read as its middle. */
+export type LevelCheckRow = {
+  taken_at: string;
+  score_range_low: number;
+  score_range_high: number;
+};
+
+const runScores = (runs: ScoreRows["runs"], kind: string): ScoredExam[] =>
+  runs
+    .filter((r) => r.kind === kind && r.predicted)
+    .map((r) => ({
+      at: r.completed_at,
+      total: r.predicted!.total,
+      rw: r.predicted!.reading,
+      math: r.predicted!.math,
+    }));
+
 export function scoredExams(
-  { runs, sittings, diagnostics }: ScoreRows,
+  { runs, sittings }: ScoreRows,
   /** Sittings whose answers are counted one by one, so not as a total here (progress-counted.ts). */
   answered: ReadonlySet<string> = new Set(),
   where = "portal"
 ): ScoredExam[] {
-  // A diagnostic taken as a quiz run also writes a diagnostic_results row at the same moment; keep only
-  // the run, which has the real section scores (the old row has only a score range).
-  const diagnosticRuns = new Set(
-    runs.filter((r) => r.kind === "diagnostic").map((r) => Date.parse(r.completed_at))
-  );
   return [
-    ...runs
-      .filter((r) => SCORED_KINDS.includes(r.kind) && r.predicted)
-      .map((r) => ({
-        at: r.completed_at,
-        total: r.predicted!.total,
-        rw: r.predicted!.reading,
-        math: r.predicted!.math,
-        right: r.right ?? undefined,
-        asked: r.total ?? undefined,
-      })),
+    ...runScores(runs, OLDER_TEST),
     // a result missing a section reads as not yet scored, never a failed page (scored-result.ts)
     ...sittings.flatMap((x) => {
       const r = scoredResult(x.result, { form: x.form, at: x.completed_at, where });
@@ -90,8 +93,22 @@ export function scoredExams(
         },
       ];
     }),
-    ...diagnostics
-      .filter((d) => !diagnosticRuns.has(Date.parse(d.taken_at)))
+  ];
+}
+
+/** The level checks' estimates. One taken as a quiz run also writes its range under the account at the
+ *  same moment: only the run is kept, which has the section scores. */
+export function levelCheckScores(
+  runs: ScoreRows["runs"],
+  ranges: readonly LevelCheckRow[]
+): ScoredExam[] {
+  const taken = new Set(
+    runs.filter((r) => r.kind === LEVEL_CHECK).map((r) => Date.parse(r.completed_at))
+  );
+  return [
+    ...runScores(runs, LEVEL_CHECK),
+    ...ranges
+      .filter((d) => !taken.has(Date.parse(d.taken_at)))
       .map((d) => ({
         at: d.taken_at,
         total: predictedFromRange(d.score_range_low, d.score_range_high),

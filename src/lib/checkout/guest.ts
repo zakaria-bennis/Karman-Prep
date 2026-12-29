@@ -29,6 +29,7 @@ import { isSubscriptionPlan } from "@/lib/integrations/stripe/prices";
 import { finishSetup } from "@/lib/mail/parent";
 import { sendMail } from "@/lib/mail/send";
 import { recordPurchaseGrant } from "@/lib/plans";
+import { keepDeposit } from "@/lib/plans/cohort-deposits";
 import { ONE_TIME_PLAN_IDS, SUBSCRIPTION_PLAN_IDS } from "@/lib/plans/catalog";
 import { createAdminClient } from "@/lib/supabase/server";
 import { exactly } from "@/lib/db/exact-email";
@@ -154,6 +155,8 @@ export async function claimGuestPurchase(
       }).catch((e) => console.error("[guest] cohort alert", e));
       return "cohort";
     }
+    // a Cohort deposit's own terms first: its seat opens two weeks before the first class
+    await keepDeposit(session);
     await recordPurchaseGrant({ userId, planId, checkoutSessionId: session.id });
     // the Cohort on top of Private hours: the founder is told (recorded first; never blocks the claim)
     if (planId === "cohort")

@@ -6,8 +6,8 @@ import "server-only";
 import { centralDay } from "@/lib/dates/test-day";
 import { CLASSES_MAY_MISS, MARCH_PROGRAM } from "@/lib/marketing/offer";
 import { guaranteeFor, type GuaranteeStatus } from "@/lib/parent/guarantee";
-import { predictedScore } from "@/lib/progress-glance/levels";
-import { loadScoreHistory } from "@/lib/progress-glance/server";
+import { loadScoredExams } from "@/lib/portal/exam-scores";
+import { predictionOf, type ScoredExam } from "@/lib/portal/predicted";
 import { cohortEnded } from "@/lib/checkout/cohort-ended";
 import { adb, fullName, rows } from "./db";
 import { loadOfficialStarts, startStanding, type StartState } from "@/lib/guarantee/official-start";
@@ -172,25 +172,21 @@ export async function loadClass(id: string, now = Date.now()): Promise<ClassDeta
     ),
   ]);
   const ids = members.map((m) => m.user_id);
-  const [users, scores] = await Promise.all([
-    ids.length
-      ? rows<{
-          id: string;
-          clerk_id: string;
-          first_name: string | null;
-          last_name: string | null;
-          email: string | null;
-        }>(db.from("users").select("id, clerk_id, first_name, last_name, email").in("id", ids))
-      : Promise.resolve([]),
-    loadScoreHistory(ids, db).catch(
-      () => new Map<string, { takenAt: string; low: number; high: number }[]>()
-    ),
-  ]);
+  const users = ids.length
+    ? await rows<{
+        id: string;
+        clerk_id: string;
+        first_name: string | null;
+        last_name: string | null;
+        email: string | null;
+      }>(db.from("users").select("id, clerk_id, first_name, last_name, email").in("id", ids))
+    : [];
+  const clerkIds = users.map((u) => u.clerk_id);
   // the guarantee's official start (placement exam or a score report that counts), never practice
-  const starts = await loadOfficialStarts(
-    db,
-    users.map((u) => u.clerk_id)
-  ).catch(() => null as Map<string, StartState> | null);
+  const [starts, scores] = await Promise.all([
+    loadOfficialStarts(db, clerkIds).catch(() => null as Map<string, StartState> | null),
+    loadScoredExams(db, clerkIds, "admin-class").catch(() => new Map<string, ScoredExam[]>()),
+  ]);
   const held = sessions.filter(
     (s) => s.status !== "cancelled" && Date.parse(s.scheduled_start) < now
   );
@@ -230,22 +226,20 @@ export async function loadClass(id: string, now = Date.now()): Promise<ClassDeta
       });
       const attended = recorded.length ? was.filter((w) => w === true).length : null;
       const missed = recorded.length ? was.filter((w) => w === false).length : null;
-      const history = (scores.get(m.user_id) ?? []).map((s) => ({
-        score: predictedScore(s.low, s.high),
-      }));
+      const predicted = predictionOf((u && scores.get(u.clerk_id)) ?? [], now).now;
       return {
         id: m.user_id,
         name: fullName(u),
         email: u?.email ?? null,
         joinedAt: m.joined_at,
-        predicted: history.at(-1)?.score ?? null,
+        predicted,
         attended,
         missed,
         risk: attendanceRisk(missed),
         guarantee: guaranteeFor(
           "cohort",
           (u && starts?.get(u.clerk_id)?.start?.score) ?? null,
-          history.at(-1)?.score ?? null
+          predicted
         ),
         start: startStanding(u ? starts?.get(u.clerk_id) : undefined),
       };

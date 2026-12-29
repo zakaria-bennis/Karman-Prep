@@ -20,7 +20,7 @@ export interface RosterStudent {
   first: string;
   track: Track;
   cohortId: string | null;
-  /** The predicted total, when the student has answered enough to have one. */
+  /** The predicted total, as on the student's own Progress page: null until two exams count. */
   predicted: number | null;
   /** Questions answered in the last 7 days. */
   week: number;
@@ -80,6 +80,20 @@ export interface UnreadChat {
   at: string;
 }
 
+/** A student whose SAT date moved past the one their Pro follows, waiting for this tutor's yes
+ *  (src/lib/student/keep-pro-open.ts). Dates are YYYY-MM-DD. */
+export interface ProAsk {
+  /** users.id */
+  studentId: string;
+  /** Their SAT date now. */
+  date: string;
+  /** The date Pro stays open until, and whether that day is over. */
+  until: string;
+  over: boolean;
+  /** Some of their Private hours are left, which keep Pro open by themselves. */
+  hours: boolean;
+}
+
 /** What a Karman tutor sets up once. False: still to do. */
 export interface TutorSetup {
   /** Cal.com connected, and the event students book chosen. */
@@ -95,7 +109,7 @@ export interface AffiliateSeats {
   active: boolean;
   /** The plan's Stripe status (active, trialing, past_due, canceled), or null with no plan. */
   status: string | null;
-  /** When the plan renews or ends (ISO), if known. */
+  /** When the plan renews or ends (ISO), if known; after a failed payment, the day it stops unless paid. */
   renews: string | null;
   /** The plan and seats could not be read: nothing here is known, so no "no plan" either. */
   unread?: boolean;
@@ -114,6 +128,8 @@ export interface TutorData {
   flags: FlaggedQuestion[];
   /** Newest first; Karman tutors only (an affiliate tutor has no Chat). */
   unread: UnreadChat[];
+  /** Karman tutors only: absent for an outside tutor. */
+  proAsks?: ProAsk[];
   /** Null when it does not apply, or could not be read: nothing is then asked for on a guess. */
   setup: TutorSetup | null;
   /** Staff only. */
@@ -163,6 +179,11 @@ export interface StudentView {
    *  draws it, however long ago it was. A flag whose question is gone has none. */
   flagged: {
     flag: FlaggedQuestion;
+    /** Where they last answered it. Null: no answer of theirs was found. */
+    from: Pick<
+      import("@/app/dashboard/student/_portal/mistakeLogData").Asked,
+      "mode" | "sessionName" | "number"
+    > | null;
     question:
       | import("@/app/dashboard/student/_portal/mistakeLogData").RealSitting["asked"][number]
       | null;

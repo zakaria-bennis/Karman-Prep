@@ -1,12 +1,11 @@
-// The seven pictures for "Seven ways we make a skill stick" (founder, 2026-11-11: detailed objects and
-// real moving diagrams, specific to each method, no people, one accent colour each). Drawn in code. Each
-// is a 320 by 220 scene; the motion is in ways-motion.css (g1 to g7) and plays while the card is on screen.
-// Every label is passed in from site-copy.ts. No numbers are shown except ones that are true for every
-// student: three in a row, the days a missed skill comes back, and a whole section's minutes at each pace of a
-// time trial (lib/student/time-trial.ts).
+// The pictures for "Ten ways we raise your score" (founder, 2026-11-11: detailed objects and real moving diagrams,
+// specific to each method, no people, one accent color each; ten of them since 2026-12-28). Drawn in code. Each is a
+// 320 by 220 scene; the motion is in ways-motion.css and ways-more.css and plays while the card is on screen. The
+// newest four are in WayArtMore.tsx. Every label is passed in from site-copy.ts. The only numbers shown are true for
+// every student: three in a row, and the days a missed skill comes back.
 import type { CSSProperties, ReactNode } from "react";
 import { list } from "@/lib/marketing/site-copy";
-import { sectionMinutes, TRIAL_LEVELS } from "@/lib/student/time-trial";
+import { AfterHours, ParentPortal, TimeTrial, VideoLesson } from "./WayArtMore";
 
 export interface ArtWords {
   today: string;
@@ -17,36 +16,64 @@ export interface ArtWords {
   right: string;
   wrong: string;
   slip: string;
-  minutes: string;
+  same: string;
+  less: string;
   score: string;
   reading: string;
   math: string;
   turn: string;
+  hour: string;
+  ask: string;
+  ai: string;
+  you: string;
+  parents: string;
 }
+
+/** The ten, in the order of their words in site-copy.ts (section 6). */
+export const WAYS = [
+  "practice",
+  "video",
+  "explain",
+  "daily",
+  "challenge",
+  "trial",
+  "exam",
+  "live",
+  "night",
+  "parents",
+] as const;
+export type Way = (typeof WAYS)[number];
+
+const LABELS = [
+  "today",
+  "back1",
+  "back2",
+  "back3",
+  "row",
+  "right",
+  "wrong",
+  "slip",
+  "same",
+  "less",
+  "score",
+  "reading",
+  "math",
+  "turn",
+  "hour",
+  "ask",
+  "ai",
+  "you",
+  "parents",
+] as const satisfies readonly (keyof ArtWords)[];
 
 /** The pictures' labels, from the "art words" line of site-copy section 6, in their order there. */
 export function artWords(line: string | undefined): ArtWords {
-  const [today, back1, back2, back3, row, right, wrong, slip, minutes, score, reading, math, turn] =
-    list(line);
-  return {
-    today,
-    back1,
-    back2,
-    back3,
-    row,
-    right,
-    wrong,
-    slip,
-    minutes,
-    score,
-    reading,
-    math,
-    turn,
-  };
+  const words = list(line);
+  return Object.fromEntries(LABELS.map((k, i) => [k, words[i]])) as unknown as ArtWords;
 }
 
-const at = (s: number): CSSProperties => ({ animationDelay: `${s}s` });
-const Tick = ({ x, y, s = 1 }: { x: number; y: number; s?: number }) => (
+export const at = (s: number): CSSProperties => ({ animationDelay: `${s}s` });
+export const Tick = ({ x, y, s = 1 }: { x: number; y: number; s?: number }) => (
   <path
     className="g-tick"
     pathLength={1}
@@ -58,14 +85,14 @@ const Tick = ({ x, y, s = 1 }: { x: number; y: number; s?: number }) => (
 const TEN = (i: number) => 30 + i * 28;
 const MISSED = 3;
 
-/** The picture's own frame: the two that name the SAT's sections are wider, so the names can be read. */
-export const wayBox = (k: number) =>
-  k === 4 ? "2 0 376 220" : k === 5 ? "8 0 368 220" : "0 0 320 220";
+/** The picture's own frame: the two with a card of words beside the object are wider, so the words can be read. */
+export const wayBox = (way: Way) =>
+  way === "trial" ? "0 0 376 220" : way === "exam" ? "8 0 368 220" : "0 0 320 220";
 
-export function wayArt(k: number, w: ArtWords): ReactNode {
-  switch (k) {
-    /* 1. Skill practice: three right in a row, and the marker climbs a level */
-    case 0:
+export function wayArt(way: Way, w: ArtWords): ReactNode {
+  switch (way) {
+    /* Skill practice: three right in a row, and the marker climbs a level */
+    case "practice":
       return (
         <>
           <rect className="g-ink" x="44" y="22" width="7" height="178" rx="3.5" />
@@ -108,8 +135,8 @@ export function wayArt(k: number, w: ArtWords): ReactNode {
           </g>
         </>
       );
-    /* 2. Written explanations: the wrong choice is struck, the right one lit, the steps written out */
-    case 1:
+    /* Written explanations: the wrong choice is struck, the right one lit, the steps written out */
+    case "explain":
       return (
         <>
           <rect className="g-drop" x="30" y="24" width="266" height="182" rx="14" />
@@ -160,9 +187,9 @@ export function wayArt(k: number, w: ArtWords): ReactNode {
           <path className="g-accline g2-note" pathLength={1} d="M276 114v58" />
         </>
       );
-    /* 3. The Daily 10: today's ten, and the one that was missed coming back on the days it really does
+    /* The Daily 10: today's ten, and the one that was missed coming back on the days it really does
        (comesBack, lib/play/reviews.ts). The card stands on the line the whole way. */
-    case 2:
+    case "daily":
       return (
         <>
           {Array.from({ length: 10 }, (_, i) =>
@@ -211,8 +238,8 @@ export function wayArt(k: number, w: ArtWords): ReactNode {
           </g>
         </>
       );
-    /* 4. The Challenge: the same two questions for everyone, and how everyone did */
-    case 3:
+    /* The Challenge: the same two questions for everyone, and how everyone did */
+    case "challenge":
       return (
         <>
           <g className="g4-cup">
@@ -261,99 +288,16 @@ export function wayArt(k: number, w: ArtWords): ReactNode {
           ))}
         </>
       );
-    /* 5. Time trials: the watch races, and a whole section takes less time each round, so the hand comes
-       round sooner, the watch leans further into it, and the flames streaming off its back grow. */
-    case 4:
-      return (
-        <>
-          {[0, 1, 2, 3].map((n) => (
-            <path
-              key={n}
-              className="g-thin g5-streak"
-              style={at(n * 0.13)}
-              d={`M${150 + n * 34} ${36 + n * 44}h30`}
-            />
-          ))}
-          <g className="g5-race">
-            <g className="g5-fire">
-              <path
-                className="g-flame"
-                d="M70 62C46 54 30 64 4 58c14 10 24 12 30 22-12-2-22 2-32 10 16 0 26 6 34 16-12 0-22 6-30 16 14-2 26 2 34 10-10 4-18 12-22 22 14-8 28-8 40-2 8 6 16 8 22 6z"
-              />
-              <path
-                className="g-flame g-flame2"
-                d="M72 78C54 72 40 78 20 76c10 6 18 10 22 18-10 0-18 4-24 10 12 0 22 4 28 12-8 2-16 8-20 16 12-4 24-4 34 2 6 4 12 4 16 2z"
-              />
-              <path
-                className="g-flame g-flame3"
-                d="M74 94c-12-4-22 0-34 0 8 4 12 8 14 14-6 0-12 4-16 8 10 0 18 2 24 8 6 2 10 2 14 0z"
-              />
-              <circle className="g-flame g5-ember" cx="18" cy="48" r="3" />
-              <circle
-                className="g-flame g-flame2 g5-ember"
-                style={at(0.25)}
-                cx="10"
-                cy="150"
-                r="2.5"
-              />
-              <circle
-                className="g-flame g-flame3 g5-ember"
-                style={at(0.4)}
-                cx="26"
-                cy="172"
-                r="2"
-              />
-            </g>
-            <ellipse className="g-drop" cx="118" cy="200" rx="50" ry="6" />
-            <rect className="g-ink" x="110" y="20" width="16" height="18" rx="4" />
-            <rect className="g-ink" x="102" y="14" width="32" height="10" rx="5" />
-            <rect
-              className="g-ink"
-              x="166"
-              y="52"
-              width="14"
-              height="20"
-              rx="4"
-              transform="rotate(42 173 62)"
-            />
-            <circle className="g-ink" cx="118" cy="116" r="76" />
-            <circle className="g-card" cx="118" cy="116" r="65" />
-            <path className="g-shadearc" d="M118 51a65 65 0 0 1 0 130a80 80 0 0 0 0-130z" />
-            {Array.from({ length: 12 }, (_, i) => (
-              <path
-                key={i}
-                className={i % 3 === 0 ? "g-line" : "g-thin"}
-                d="M118 58v8"
-                transform={`rotate(${i * 30} 118 116)`}
-              />
-            ))}
-            <circle className="g-arc g5-arc" pathLength={1} cx="118" cy="116" r="44" />
-            <g transform="translate(118 116)">
-              <g className="g5-hand">
-                <path className="g-line" d="M0 8v-48" />
-              </g>
-            </g>
-            <circle className="g-acc g-edge" cx="118" cy="116" r="6" />
-          </g>
-          <rect className="g-card" x="208" y="30" width="164" height="156" rx="12" />
-          {(["reading", "math"] as const).map((part, i) => (
-            <g key={part} transform={`translate(220 ${i * 72})`}>
-              <text className="g-small" x="0" y="54">
-                {w[part]}
-              </text>
-              <rect className="g-shade" x="0" y="63" width="140" height="12" rx="6" />
-              <rect className="g-acc g5-time" x="0" y="63" width="140" height="12" rx="6" />
-              {Array.from({ length: TRIAL_LEVELS }, (_, n) => (
-                <text key={n} className={`g5-min g5-m${n}`} x="140" y="96">
-                  {sectionMinutes(part, n + 1)} {w.minutes}
-                </text>
-              ))}
-            </g>
-          ))}
-        </>
-      );
-    /* 6. Full-length practice tests: the booklet, and the score report it turns into */
-    case 5:
+    case "trial":
+      return <TimeTrial w={w} />;
+    case "video":
+      return <VideoLesson />;
+    case "night":
+      return <AfterHours w={w} />;
+    case "parents":
+      return <ParentPortal w={w} />;
+    /* Full-length practice tests: the booklet, and the score report it turns into */
+    case "exam":
       return (
         <>
           <rect className="g-drop" x="34" y="34" width="118" height="168" rx="8" />
@@ -400,8 +344,8 @@ export function wayArt(k: number, w: ArtWords): ReactNode {
           ))}
         </>
       );
-    /* 7. Live teaching: six seats, one board, and the turn passing from seat to seat */
-    default:
+    /* Live teaching: six seats, one board, and the turn passing from seat to seat */
+    case "live":
       return (
         <>
           <rect className="g-drop" x="24" y="24" width="282" height="182" rx="14" />

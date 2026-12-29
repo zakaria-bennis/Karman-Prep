@@ -16,27 +16,65 @@ export const AFFILIATE_SEAT_LIMIT: number = TUTOR_AFFILIATE_PLAN.maxStudents;
 /** "active": the code grants Practice. "lapsed": students are on Free. */
 export type AffiliateAccess = "active" | "lapsed";
 
+/** Days a tutor's plan, and their students' Pro, stay on after a renewal fails (founder, 2026-12-28). */
+export const TUTOR_GRACE_DAYS = 3;
+
+/** What a tutor plan's grace days are read from. */
+export interface TutorPlanDates {
+  currentPeriodEnd: string | null;
+  createdAt?: string | null;
+  trialEnd?: string | null;
+}
+
+const DAY = 86_400_000;
+
+/** A card that already had its free days pays when the plan is made (billing/one-trial.ts). When that payment,
+ *  due at `due`, is refused, nothing was ever paid and no renewal failed: there are no grace days. The month
+ *  not paid for is counted back to within a few days, and the next one is weeks away. */
+export function neverBegan(
+  sub: Pick<TutorPlanDates, "createdAt" | "trialEnd">,
+  due: number
+): boolean {
+  const ended = Date.parse(sub.trialEnd ?? "");
+  const made = Date.parse(sub.createdAt ?? "");
+  return Math.abs(ended - made) < DAY && Math.abs(due - ended) < 4 * DAY;
+}
+
 /**
- * The tutor's $199 subscription lives in the pricing work's
- * `subscriptions` table (plan "tutor-affiliate"). Same rule as
- * isSubscriptionActive in src/lib/plans/resolve.ts, so a tutor's page and
- * their students' access always agree: active and trialing count, and a
- * failed payment (past_due) still counts until the paid period ends.
+ * When a tutor plan whose renewal failed stops, or null when it has no grace days. Stripe has already moved the period on to the month that
+ * was not paid for, so the payment was due where that month began: a month before its end. A month that ends
+ * on its last day may have begun on the last day of the one before, so it is counted from there.
+ */
+export function tutorGraceEndsAt(sub: TutorPlanDates): string | null {
+  const end = sub.currentPeriodEnd === null ? NaN : Date.parse(sub.currentPeriodEnd);
+  if (Number.isNaN(end)) return null;
+  const due = new Date(end);
+  const day = due.getUTCDate();
+  const lastOf = (monthsOn: number) =>
+    new Date(Date.UTC(due.getUTCFullYear(), due.getUTCMonth() + monthsOn, 0)).getUTCDate();
+  const before = lastOf(0);
+  const start = day === lastOf(1) ? before : Math.min(day, before);
+  due.setUTCMonth(due.getUTCMonth() - 1, start);
+  if (neverBegan(sub, due.getTime())) return null;
+  due.setUTCDate(due.getUTCDate() + TUTOR_GRACE_DAYS);
+  return due.toISOString();
+}
+
+/**
+ * The tutor's $199 subscription lives in the pricing work's `subscriptions` table (plan
+ * "tutor-affiliate"). The one rule for a tutor's page, their students' access (src/lib/plans/resolve.ts)
+ * and the admin's lists: active and trialing count, and a failed payment (past_due) counts for
+ * TUTOR_GRACE_DAYS more, unless it was the very first.
  */
 export function affiliateAccess(
-  subscription: { status: string; currentPeriodEnd: string | null } | null,
+  subscription: ({ status: string } & TutorPlanDates) | null,
   now: Date = new Date()
 ): AffiliateAccess {
   if (!subscription) return "lapsed";
   if (subscription.status === "active" || subscription.status === "trialing") return "active";
-  if (
-    subscription.status === "past_due" &&
-    subscription.currentPeriodEnd !== null &&
-    Date.parse(subscription.currentPeriodEnd) > now.getTime()
-  ) {
-    return "active";
-  }
-  return "lapsed";
+  if (subscription.status !== "past_due") return "lapsed";
+  const until = tutorGraceEndsAt(subscription);
+  return until !== null && Date.parse(until) > now.getTime() ? "active" : "lapsed";
 }
 
 /**

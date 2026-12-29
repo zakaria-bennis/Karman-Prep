@@ -4,12 +4,14 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-const t = vi.hoisted(() => ({ workshops: [] as unknown[] }));
+const t = vi.hoisted(() => ({ workshops: [] as unknown[], planId: "pro" }));
 const spot = vi.hoisted(() => vi.fn());
 const refresh = vi.hoisted(() => vi.fn());
 vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
-vi.mock("./portalData", () => ({ usePortalData: () => ({ workshops: t.workshops }) }));
+vi.mock("./portalData", () => ({
+  usePortalData: () => ({ workshops: t.workshops, planId: t.planId }),
+}));
 vi.mock("@/components/student-portal/calendar/actions", () => ({ actionSetEventSpot: spot }));
 
 import { workshopOf } from "@/lib/portal/homework";
@@ -56,6 +58,16 @@ it("shows the next one on Today, and one with no teacher yet without a teacher's
   expect(screen.queryByText(/Taught by/)).toBeNull();
 });
 
+it("says nothing of workshops on Today to a plan without them, and None planned yet to one that has them", () => {
+  t.workshops = [];
+  t.planId = "free";
+  const ui = render(<NextWorkshop where="side" />);
+  expect(ui.container).toBeEmptyDOMElement();
+  t.planId = "pro";
+  ui.rerender(<NextWorkshop where="side" />);
+  expect(screen.getByText("None planned yet")).toBeInTheDocument();
+});
+
 it("shows each side of the Library its own next workshop", () => {
   t.workshops = [made(1, "Reading graphs in passages"), made(2, "Mental math")];
   render(<WorkshopBanner section="Math" />);
@@ -94,6 +106,20 @@ it("Join comes by itself on a page left open", () => {
   t.workshops = [soon()];
   render(<WorkshopBanner section="Math" />);
   expect(screen.getByRole("button", { name: "You're in" })).toBeInTheDocument();
+  act(() => void vi.advanceTimersByTime(11 * 60_000));
+  expect(screen.getByRole("link", { name: "Join" })).toHaveAttribute(
+    "href",
+    "https://zoom.example/w"
+  );
+});
+
+it("a spot saved on an open page joins with the link the save answered with", async () => {
+  vi.useFakeTimers({ now: Date.parse("2999-01-01T22:20:00Z") });
+  spot.mockResolvedValueOnce({ ok: true, saved: true, joinUrl: "https://zoom.example/w" });
+  t.workshops = [{ ...soon(), saved: false, joinUrl: null }];
+  render(<WorkshopBanner section="Math" />);
+  await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Sign up" })));
+  expect(screen.queryByRole("link", { name: "Join" })).toBeNull();
   act(() => void vi.advanceTimersByTime(11 * 60_000));
   expect(screen.getByRole("link", { name: "Join" })).toHaveAttribute(
     "href",

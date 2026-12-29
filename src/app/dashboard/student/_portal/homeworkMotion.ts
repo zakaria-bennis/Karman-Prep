@@ -76,14 +76,15 @@ export const finish = (el: HTMLElement, then: () => void, holds = false) => {
     );
 };
 
-/** The time now, each second. (It was the module's fixed "today" at the real time of day, which
+/** The time now, each second, or every `every` ms. A page asks for it seldom and leaves the seconds to the clocks on
+ *  it: Today drew itself whole again each second for one clock's sake (2026-12-28). (It was the module's fixed "today" at the real time of day, which
  *  wrapped back to that same day once a page stayed open past midnight.) */
-export function useClock() {
+export function useClock(every = 1000) {
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    const timer = window.setInterval(() => setNow(Date.now()), every);
     return () => window.clearInterval(timer);
-  }, []);
+  }, [every]);
   return now;
 }
 

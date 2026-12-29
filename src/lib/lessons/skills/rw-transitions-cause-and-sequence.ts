@@ -6,7 +6,7 @@ const lesson: Lesson = {
   id: "rw-transitions-cause-and-sequence",
   spot: "A blank at the start of a sentence, a question about the most logical transition, and choices such as Therefore, As a result, Accordingly and To that end.",
   rules: [
-    "Result: therefore, thus, as a result, accordingly",
+    "Result: therefore, thus, as a result, accordingly. Next result in a chain: in turn",
     "Purpose: to that end, to this end",
     "Method: in doing so, in this way",
     "Two events in a row are not yet cause and effect",
@@ -91,15 +91,6 @@ const lesson: Lesson = {
       text: "To that end needs a goal in the sentence before, something a person or a group wants. With no goal there, choose another word.",
     },
   ],
-  tip: {
-    kind: "reading",
-    title: "Say because out loud",
-    steps: [
-      "Say because, then the first sentence, then the second sentence.",
-      "If the two make no sense together, no cause and effect word can be right.",
-      "If they make sense, check the other classes too. Passing the test does not prove a result word right.",
-    ],
-  },
   quiz: [
     {
       passage:
@@ -117,11 +108,11 @@ const lesson: Lesson = {
     },
     {
       passage:
-        "In 1883, the volcano Krakatoa threw so much ash and gas into the sky that less sunlight reached the ground. ______ temperatures in many parts of the world dropped the next year.",
+        "In May, an orchard owner covered every apple tree with a net to keep the birds out. ______ birds had eaten most of the apples by July.",
       text: ASK,
-      choices: ["Nevertheless,", "Similarly,", "Thus,", "For example,"],
+      choices: ["As a result,", "To that end,", "Nevertheless,", "Similarly,"],
       right: 2,
-      why: "Put because in front: because less sunlight reached the ground, temperatures dropped. That makes sense, so Thus fits. Nevertheless would make the cold a surprise, but less sunlight should bring colder weather. The cold is what the ash and gas led to, not a second case like the first, so Similarly fails. The cold is also not one case of ash in the sky, so For example fails.",
+      why: "Put because in front: because nets covered the trees, birds ate most of the apples. That makes no sense, so cross out As a result, the **Time is not cause** trap: July comes after May, but the nets did not cause the loss. The nets should have saved the apples, and the birds ate the apples anyway, so the second sentence turns and Nevertheless fits. To that end is tempting because the first sentence gives a goal, but eating the apples works against that goal. Similarly would need a second case that is like the nets.",
       subject: "reading",
     },
     {

@@ -12,7 +12,7 @@ const dollars = (n: number) => `${n.toLocaleString("fr-FR").replace(/\s/g, "\u00
 
 const EN = {
   yours: "Your SAT score",
-  wrong: "SAT scores run from 400 to 1600.",
+  wrong: "SAT scores run from 400 to 1600, in steps of 10.",
   noScore: "I don't have a score yet",
   plan: "Get your study plan",
   portal: "Go to my portal",
@@ -118,7 +118,7 @@ const EN = {
 
 const FR: typeof EN = {
   yours: "Votre score au SAT",
-  wrong: "Les scores du SAT vont de 400 à 1600.",
+  wrong: "Les scores du SAT vont de 400 à 1600, de 10 en 10.",
   noScore: "Je n'ai pas encore de score",
   plan: "Mon plan d'étude",
   portal: "Aller à mon espace",
@@ -249,25 +249,28 @@ export const HUB = {
   lede: "Pick your country to see real SAT scores by program, what a score is worth in scholarships, and which test date fits your exams.",
   countries: "Countries",
   states: "U.S. states",
-  globe: "A globe with the countries and states Karman works in. The arrow keys turn it.",
-  same: {
-    headline: "The same in every country",
+  globe:
+    "A globe with the countries and states Karman works in, and the states where school districts use Karman. The arrow keys turn it.",
+  /** One job: what it is like to study with Karman from another country (founder, 2026-12-28). What the SAT costs,
+   *  its deadlines and which ID to bring are on every country's own page. */
+  abroad: {
+    headline: "Study with Karman from abroad",
     items: [
       [
-        "How much does the SAT cost abroad?",
-        `$${FEE_ABROAD}. That's $${FEES_ABROAD.register} to register and $${FEES_ABROAD.abroad} for testing outside the United States. College Board charges in U.S. dollars, so your bank sets the final price in your currency. A few centers, such as some in Hong Kong and Singapore, add $24.`,
+        "What time are the sessions?",
+        "Private tutoring fits your clock. The tutor's open hours show in your own time zone, and your student books the ones that suit them.",
       ],
       [
-        "When does a deadline really end?",
-        "At 11:59 p.m. Eastern Time, which is the next morning in Africa and South Asia. Each country page shows it on your own clock.",
+        "How do classes work from here?",
+        "On Zoom, live, with the tutor and the class on screen. Practice, homework and full-length tests are in the portal, open at any hour.",
       ],
       [
-        "Which ID can I use?",
-        "It depends on where you test. Some countries refuse a school ID, and anyone who travels to another country to test needs a passport.",
+        "Which language is it in?",
+        "English, like the SAT. Our country pages are also in Arabic, Bengali, French, Hindi and Urdu, so parents can read about the test in their own language.",
       ],
       [
-        "Can I take it on my phone?",
-        "No. You need a Windows or Mac laptop, or an iPad, with College Board's Bluebook app. It needs Windows 11 (24H2), macOS 15 or iPadOS 18, or later. You can ask to borrow a device at least 30 days before the test, but approval isn't certain.",
+        "What does my student need?",
+        "A laptop and an internet connection. The SAT itself is taken on a Windows or Mac laptop, or an iPad.",
       ],
     ],
   },

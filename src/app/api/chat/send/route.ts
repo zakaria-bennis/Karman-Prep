@@ -29,7 +29,7 @@ import { safeAuth as auth } from "@/lib/auth/dev-auth";
 import { createAdminClient } from "@/lib/supabase/server";
 import { isOwnPicture } from "@/lib/chat/media";
 import { mustOpen, SLACK_LINK_SECONDS } from "@/lib/chat/pictures";
-import { questionText } from "@/lib/chat/shared";
+import { questionText, sentRow } from "@/lib/chat/shared";
 import { fetchUserRole } from "@/lib/supabase/queries/admin";
 import {
   findChatChannelById,
@@ -186,7 +186,7 @@ async function handle(req: NextRequest) {
   const tutorLookup = isTutorOfChannel(senderUuid, channel.id);
   const [role, isMember, isTutor, muted, clerkUser, standing, outcome] = await Promise.all([
     roleLookup,
-    isStudentInCohort(senderUuid, channel.cohort_id),
+    isStudentInCohort(senderUuid, channel.cohort_id, userId),
     tutorLookup,
     isStudentMuted(senderUuid, channel.id),
     // the name is a nicety: a sign-in service hiccup must not stop the message
@@ -326,7 +326,7 @@ async function handle(req: NextRequest) {
       cohort_label: channel.display_name,
       client_msg_id: clientMsgId,
     });
-    return NextResponse.json({ message: row, pendingReview: true }, { status: 201 });
+    return NextResponse.json({ message: sentRow(row), pendingReview: true }, { status: 201 });
   }
 
   // ─── Approved (clean): insert FIRST so we have a journal entry,
@@ -357,7 +357,7 @@ async function handle(req: NextRequest) {
 
   // Existing row already has a real ts — fully duplicate send, done.
   if (!created && !isPendingSlackTs(row.slack_message_ts)) {
-    return NextResponse.json({ message: row }, { status: 201 });
+    return NextResponse.json({ message: sentRow(row) }, { status: 201 });
   }
 
   // Either we just inserted, or we matched an existing row that
@@ -367,7 +367,7 @@ async function handle(req: NextRequest) {
   // A local test server has no Slack: the message is kept and shown, and nothing is posted.
   if (process.env.NODE_ENV !== "production" && !process.env.SLACK_BOT_TOKEN) {
     const kept = await updateChatMessageSlackTs(row.id, "local-" + Date.now());
-    return NextResponse.json({ message: kept }, { status: 201 });
+    return NextResponse.json({ message: sentRow(kept) }, { status: 201 });
   }
 
   let slackTs: string;
@@ -395,7 +395,7 @@ async function handle(req: NextRequest) {
   }
 
   const updated = await updateChatMessageSlackTs(row.id, slackTs);
-  return NextResponse.json({ message: updated }, { status: 201 });
+  return NextResponse.json({ message: sentRow(updated) }, { status: 201 });
 }
 
 /** An account that could not be read answers 503 with the words this screen already shows. */

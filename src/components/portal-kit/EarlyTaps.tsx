@@ -7,6 +7,9 @@ import { useServerPass } from "./KeptModeScript";
 
 export function EarlyTaps() {
   const serverPass = useServerPass();
-  useEffect(() => window.__kpTaps?.live(), []);
+  useEffect(() => {
+    window.__kpAwake = true;
+    window.__kpTaps?.live();
+  }, []);
   return serverPass ? <script dangerouslySetInnerHTML={{ __html: EARLY_TAPS_BOOT }} /> : null;
 }

@@ -33,6 +33,19 @@ const parts: Part[] = [
       },
       {
         do: "fill",
+        say: "**Specifically** gives the exact details of what was just said.",
+        text: "The new rule changes how the pool is used. [] children may swim only before noon.",
+        tiles: ["Specifically,", "Similarly,", "However,"],
+        right: 0,
+        no: [
+          null,
+          "The hours are not a second rule. They are what the new rule says.",
+          "Nothing turns. The hours are part of the change.",
+        ],
+        why: "How is the pool used now? The second sentence tells you exactly.",
+      },
+      {
+        do: "fill",
         say: "**Indeed** and **in fact** back up the same point, or make the point stronger.",
         text: "The tower is hard to miss. [] sailors can see the light from thirty miles away.",
         tiles: ["Likewise,", "However,", "Indeed,"],
@@ -130,7 +143,7 @@ const parts: Part[] = [
         no: [
           null,
           "Afterward needs two events in order. One passenger is part of the empty winter bus.",
-          "The driver's one passenger is not a second case beside the bus. The bus is the same bus.",
+          "Similarly needs a second case, such as another bus. Both sentences are about the same bus.",
         ],
         why: "How often is there only one passenger? Sometimes.",
       },

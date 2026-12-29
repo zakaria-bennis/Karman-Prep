@@ -7,18 +7,18 @@ const parts: Part[] = [
     steps: [
       {
         do: "choose",
-        say: "A line across two **parallel** lines makes only two sizes: small and big.",
-        ask: "Angle 2 is $65^\\circ$. How big is angle 6?",
+        say: "A **transversal** crosses two parallel lines and makes only two sizes of angle: small and big.",
+        ask: "One angle is $65^\\circ$. How big is the angle with the question mark?",
         figure: { kind: "angles", tilt: 65, labels: { 2: "65°", 6: "?" }, highlight: [2, 6] },
         options: ["$65^\\circ$", "$115^\\circ$", "$25^\\circ$"],
         right: 0,
         no: [null, "Both are the small kind, so they are the same.", "Nothing here adds to 90."],
-        why: "Two small ones are always equal. So are two big ones.",
+        why: "Two small angles are always equal. So are two big ones. Small is called **acute**, and big is called **obtuse**.",
       },
       {
         do: "choose",
         say: "A small one and a big one add to **$180^\\circ$**.",
-        ask: "Angle 6 is $65^\\circ$. How big is angle 3?",
+        ask: "One angle is $65^\\circ$. How big is the angle with the question mark?",
         figure: { kind: "angles", tilt: 65, labels: { 6: "65°", 3: "?" }, highlight: [3, 6] },
         options: ["$65^\\circ$", "$115^\\circ$", "$125^\\circ$"],
         right: 1,
@@ -32,12 +32,12 @@ const parts: Part[] = [
       {
         do: "choose",
         say: "Where two lines cross, angles **across from each other** are always equal.",
-        ask: "Angle 1 is $115^\\circ$. How big is angle 3?",
+        ask: "One angle is $115^\\circ$. How big is the angle with the question mark?",
         figure: { kind: "angles", tilt: 65, labels: { 1: "115°", 3: "?" }, highlight: [1, 3] },
         options: ["$65^\\circ$", "$90^\\circ$", "$115^\\circ$"],
         right: 2,
         no: [
-          "That is the angle next to angle 1. Side by side, the two add to 180.",
+          "That is the angle next to the $115^\\circ$ angle. Side by side, the two add to 180.",
           "Only lines that cross in a square corner make 90.",
           null,
         ],
@@ -121,7 +121,7 @@ const parts: Part[] = [
         tiles: ["$60^\\circ$", "$70^\\circ$", "$110^\\circ$"],
         right: 1,
         no: ["$50 + 60 + 60$ is only 170.", null, "110 is the first two together."],
-        why: "$180 - 110 = 70$.",
+        why: "$180 - 110 = 70$. Any two angles of a triangle add to less than $180^\\circ$, because the third angle needs some of the $180^\\circ$ too.",
       },
       {
         do: "work",

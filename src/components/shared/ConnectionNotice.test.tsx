@@ -129,3 +129,21 @@ it("a page brought back from the back-forward cache looks again", async () => {
   await act(async () => window.dispatchEvent(back));
   expect(probe).toHaveBeenCalledOnce();
 });
+
+it("starts under the top bar on a phone, upright or on its side, clear of the logo and the quiz's bar", () => {
+  const { container } = render(<ConnectionNotice />);
+  const phone =
+    /@media \(max-width:699px\),\(max-height:500px\)\{\.kp-conn\{top:calc\([^)]*\) \+ (\d+)px\)/.exec(
+      container.querySelector("style")!.textContent!
+    );
+  // the quiz's bar is 56px tall there, and grows by the notch as the note does
+  expect(Number(phone?.[1])).toBeGreaterThan(56);
+});
+
+it("sits above the bottom menu on a phone in the portals that ask for it, and only there", () => {
+  const { container } = render(<ConnectionNotice />);
+  const css = container.querySelector("style")!.textContent!;
+  expect(css).toMatch(
+    /@media \(max-width:699px\),\(max-height:500px\)\{body:has\(\[data-notice-low\]\) \.kp-conn\{top:auto;bottom:/
+  );
+});

@@ -1,19 +1,30 @@
-// Looks at the museum on the running dev server (BASE, http://localhost:3372), on this computer's graphics card.
+// Looks at the museum on the running dev server (BASE, http://localhost:3372), on this computer's graphics card. A cloud
+// computer has none: there the processor draws it, slowly, so how fast it runs is only worth reading on a Mac.
 //
 //   node scripts/dev/museum/page.mjs look <folder> <day|dusk> <WxH> <stop[@seconds] ...>   the hall by itself
 //   node scripts/dev/museum/page.mjs page <folder> <day|dusk> <WxH> <stop ...>             with its words
 //   node scripts/dev/museum/page.mjs stills                    makes the photographs in public/gallery
-//   node scripts/dev/museum/page.mjs scroll <day|dusk> <WxH>   how the walk answers the wheel, and how fast it draws
+//   node scripts/dev/museum/page.mjs frames                    makes the still in every frame (still.ts)
+//   node scripts/dev/museum/page.mjs steps <day|dusk> <WxH> [folder]   one flick, one exhibit; how fast it draws; a film
 import { execFileSync } from "node:child_process";
 import { chromium } from "@playwright/test";
 
+const CARD = process.platform === "darwin";
 const BASE = process.env.BASE ?? "http://localhost:3372";
 const [what, ...args] = process.argv.slice(2);
 const browser = await chromium.launch({
-  args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"],
+  executablePath: process.env.CHROME,
+  args: CARD
+    ? ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"]
+    : ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"],
 });
 
-async function visit(mode, size) {
+const frame = (size) => {
+  const [width, height] = size.split("x").map(Number);
+  return { width, height };
+};
+
+async function visit(mode, size, recordVideo) {
   const [width, height] = size.split("x").map(Number);
   const phone = width < 700;
   const context = await browser.newContext({
@@ -22,6 +33,7 @@ async function visit(mode, size) {
     isMobile: phone,
     hasTouch: phone,
     colorScheme: mode === "dusk" ? "dark" : "light",
+    ...(recordVideo && { recordVideo }),
   });
   await context.addCookies([{ name: "karman_replay_consent", value: "no", url: BASE }]);
   const page = await context.newPage();
@@ -30,10 +42,12 @@ async function visit(mode, size) {
     if (r.status() >= 400 && r.url().includes("/gallery/")) console.log(r.status(), r.url());
   });
   await page.addInitScript(
-    (m) => {
+    ([m, card]) => {
       localStorage.setItem("karman-site-theme", m);
+      /* without a graphics card the hall is drawn all the same (lib/flight/sharpness.ts) */
+      if (!card) sessionStorage.setItem("karman:valley-soft", "1");
     },
-    mode === "dusk" ? "dark" : "light"
+    [mode === "dusk" ? "dark" : "light", CARD]
   );
   await page.goto(`${BASE}/research`, { waitUntil: "domcontentloaded" });
   await page.addStyleTag({ content: "nextjs-portal{display:none!important}" });
@@ -47,12 +61,15 @@ async function visit(mode, size) {
   return page;
 }
 const bare = (page) =>
-  page.addStyleTag({ content: ".hd,.gl-pin,.gl-week,.gl-rail,.theme,.kc{display:none!important}" });
+  /* hidden, not gone: the page measures its words, and without them it would be read instead of walked */
+  page.addStyleTag({
+    content: ".hd,.gl-pin,.gl-pin *,.gl-leave,.theme,.kc{visibility:hidden!important}",
+  });
 
 /** Draws one exact moment, once everything in it has loaded. */
-async function hold(page, p, mode, seconds = p ? undefined : 0, room) {
+async function hold(page, p, mode, seconds = p ? undefined : 0, room, photo) {
   const draw = () =>
-    page.evaluate((a) => window.__walk(...a), [p, mode === "day" ? 1 : 0, seconds, room]);
+    page.evaluate((a) => window.__walk(...a), [p, mode === "day" ? 1 : 0, seconds, room, photo]);
   const end = Date.now() + 25_000;
   while (!(await draw()) && Date.now() < end) await page.waitForTimeout(150);
   await draw();
@@ -71,13 +88,14 @@ if (what === "look" || what === "page") {
   }
 }
 
-if (what === "stills") {
+if (what === "stills" || what === "frames") {
   const { WORKS: keys } = await import("../../../src/lib/gallery/plan.ts");
-  const shoot = async (page, name, quality) => {
+  const shoot = async (page, name, quality, wide) => {
     const png = `/tmp/museum-${name}.png`;
     await page.screenshot({ path: png });
     execFileSync("cwebp", [
       "-quiet",
+      ...(wide ? ["-resize", String(wide), "0"] : []),
       "-q",
       String(quality),
       png,
@@ -85,7 +103,17 @@ if (what === "stills") {
       `public/gallery/${name}.webp`,
     ]);
   };
-  for (const mode of ["day", "dusk"]) {
+  for (const mode of what === "frames" ? ["day", "dusk"] : []) {
+    const page = await visit(mode, "1104x1000");
+    await bare(page);
+    for (const [i, key] of keys.entries()) {
+      await hold(page, i + 1, mode, 0, undefined, true);
+      await shoot(page, `frame-${key}-${mode}`, 84, 1024);
+      await shoot(page, `frame-${key}-${mode}-s`, 82, 640);
+    }
+    await page.context().close();
+  }
+  for (const mode of what === "stills" ? ["day", "dusk"] : []) {
     let page = await visit(mode, "960x960");
     await bare(page);
     for (const [i, key] of keys.entries()) {
@@ -101,59 +129,75 @@ if (what === "stills") {
   }
 }
 
-if (what === "scroll") {
-  const [mode, size] = args;
-  const page = await visit(mode, size);
-  await page.waitForTimeout(6000);
-  await page.mouse.move(700, 400);
+if (what === "steps") {
+  const [mode, size, out] = args;
+  const page = await visit(mode, size, out && { dir: out, size: frame(size) });
+  await page.waitForTimeout(4000);
   await page.evaluate(() => {
     const log = (window.__log = []);
     let last = performance.now();
     const on = (t) => {
-      log.push([Math.round(t), Math.round(scrollY), +(t - last).toFixed(1)]);
+      log.push(+(t - last).toFixed(1));
       last = t;
       window.__raf = requestAnimationFrame(on);
     };
     requestAnimationFrame(on);
+    window.__slow = [];
+    new PerformanceObserver((l) => {
+      for (const f of l.getEntries())
+        window.__slow.push(
+          `${f.duration.toFixed(0)} ms at ${(f.startTime / 1000).toFixed(1)} s: ` +
+            f.scripts
+              .map((s) => `${s.sourceFunctionName || s.invoker} ${s.duration.toFixed(0)}`)
+              .join(", ")
+        );
+    }).observe({ type: "long-animation-frame" });
   });
-  // a steady wheel for a full lap and a half, then a strong flick back
-  for (let i = 0; i < 260; i++) {
-    await page.mouse.wheel(0, 60);
-    await page.waitForTimeout(16);
+  const here = () =>
+    page.evaluate(
+      () =>
+        document.querySelector(".gl-pin:not([data-off]) :is(h1, h2)")?.textContent ?? "(between)"
+    );
+  await page.mouse.move(700, 400);
+  const touch = size.split("x")[0] < 700 && (await page.context().newCDPSession(page));
+  // a finger's swipe, or a trackpad's flick: up to its peak, then a second of momentum
+  const flick = async (peak) => {
+    if (touch) {
+      const at = (type, y) =>
+        touch.send("Input.dispatchTouchEvent", {
+          type,
+          touchPoints: type === "touchEnd" ? [] : [{ x: 200, y }],
+        });
+      await at("touchStart", 420);
+      for (let i = 1; i <= 8; i++) await at("touchMove", 420 - i * Math.sign(peak) * 30);
+      return at("touchEnd");
+    }
+    for (let i = -3; i < 60; i++) {
+      await page.mouse.wheel(0, peak * (i < 0 ? (4 + i) / 4 : Math.exp(-i / 14)));
+      await page.waitForTimeout(16);
+    }
+  };
+  console.log("lands on:", await here());
+  await flick(-200);
+  console.log("a flick back:", await here());
+  for (let k = 1; k <= 9; k++) {
+    await flick(k % 2 ? 60 : 400);
+    await page.waitForTimeout(3200);
+    console.log(`flick ${k}:`, await here());
   }
-  for (let i = 0; i < 60; i++) {
-    await page.mouse.wheel(0, -240);
-    await page.waitForTimeout(16);
-  }
-  const log = await page.evaluate(() => (cancelAnimationFrame(window.__raf), window.__log));
-  const gaps = log
-    .slice(5)
-    .map((l) => l[2])
-    .sort((a, b) => a - b);
-  const part = (q) => gaps[Math.floor(gaps.length * q)];
+  await page.keyboard.press("ArrowDown");
+  await page.waitForTimeout(1600);
+  console.log("arrow down:", await here());
+  await page.keyboard.press("ArrowLeft");
+  await page.waitForTimeout(1600);
+  console.log("arrow left:", await here());
+  const gaps = await page.evaluate(() => (cancelAnimationFrame(window.__raf), window.__log));
+  const sorted = gaps.slice(5).sort((a, b) => a - b);
+  const part = (q) => sorted[Math.floor(sorted.length * q)];
   console.log(
-    `frames ${gaps.length}, ms between them: middle ${part(0.5)}, 95% ${part(0.95)}, 99% ${part(0.99)}, worst ${gaps.at(-1)}`
+    `frames ${sorted.length}, ms between them: middle ${part(0.5)}, 95% ${part(0.95)}, 99% ${part(0.99)}, worst ${sorted.at(-1)}, over 33 ms: ${sorted.filter((g) => g > 33.5).length}`
   );
-  console.log(
-    "scrolled",
-    log[0][1],
-    "to",
-    Math.max(...log.map((l) => l[1])),
-    "and back to",
-    log.at(-1)[1]
-  );
-  const before = await page.evaluate(() => [
-    scrollY,
-    document.querySelector(".gl-pin:not([data-off]) h2, .gl-pin:not([data-off]) h1")?.textContent,
-  ]);
-  await page.waitForTimeout(1500);
-  console.log(
-    "at rest",
-    before,
-    await page.evaluate(() => [
-      scrollY,
-      document.querySelector(".gl-pin:not([data-off]) h2, .gl-pin:not([data-off]) h1")?.textContent,
-    ])
-  );
+  console.log((await page.evaluate(() => window.__slow)).join("\n"));
+  await page.context().close();
 }
 await browser.close();

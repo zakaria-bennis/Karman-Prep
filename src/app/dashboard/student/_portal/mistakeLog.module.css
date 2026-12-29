@@ -128,6 +128,11 @@
   transition: transform 0.25s var(--out);
 }
 
+/* it turns back at once: with another menu just opened, two chevrons pointing up said both were open */
+.picker[aria-expanded="false"] svg {
+  transition: none;
+}
+
 .picker[aria-expanded="true"] svg {
   transform: rotate(180deg);
 }
@@ -891,7 +896,8 @@
   line-height: 1.4;
 }
 
-.choices i {
+/* the letter only: a choice's own words can hold italics */
+.choices li > i {
   display: grid;
   place-items: center;
   width: 28px;
@@ -909,7 +915,7 @@
   transform: none;
 }
 
-.choices b {
+.choices li > b {
   font-size: 13px;
   font-weight: 600;
   white-space: nowrap;
@@ -925,13 +931,13 @@
   box-shadow: inset 0 0 0 2px var(--down);
 }
 
-.choices li[data-is="right"] i {
+.choices li[data-is="right"] > i {
   background: var(--up);
   box-shadow: none;
   color: var(--on-mark);
 }
 
-.choices li[data-is="missed"] i {
+.choices li[data-is="missed"] > i {
   background: var(--down);
   box-shadow: none;
   color: var(--on-mark);
@@ -1068,7 +1074,7 @@
   }
 
   /* the label goes under the choice, where there is room for it */
-  .choices b {
+  .choices li > b {
     grid-column: 2;
   }
 

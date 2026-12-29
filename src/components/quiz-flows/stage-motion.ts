@@ -35,57 +35,6 @@ export function count(el: HTMLElement | null, to: number, after = 0.2, sign = ""
   return () => void tween.kill();
 }
 
-const PARTY = ["#23a26d", "#ffc81a", "#4f8dff", "#ff6b8a", "#fffdf8"];
-
-/** Confetti from the middle of `host`, for a level gained. It cleans up after itself. */
-export function confetti(host: HTMLElement | null, after = 1.1, pieces = 56) {
-  if (!host || prefersStill()) return;
-  const made: HTMLElement[] = [];
-  const box = host.getBoundingClientRect();
-  const timer = window.setTimeout(() => {
-    for (let i = 0; i < pieces; i++) {
-      const bit = document.createElement("i");
-      const wide = 6 + Math.random() * 6;
-      bit.setAttribute("aria-hidden", "true");
-      bit.style.cssText = `position:absolute;left:50%;top:42%;width:${wide}px;height:${
-        wide * (Math.random() < 0.5 ? 1 : 0.45)
-      }px;border-radius:${Math.random() < 0.3 ? "50%" : "2px"};background:${
-        PARTY[i % PARTY.length]
-      };pointer-events:none;z-index:3`;
-      host.appendChild(bit);
-      made.push(bit);
-      const angle = -Math.PI / 2 + (Math.random() - 0.5) * 2.6;
-      const far = 90 + Math.random() * Math.max(140, box.width * 0.5);
-      gsap
-        .timeline({ onComplete: () => bit.remove() })
-        .fromTo(
-          bit,
-          { x: 0, y: 0, scale: 0.4, rotation: 0 },
-          {
-            x: Math.cos(angle) * far,
-            y: Math.sin(angle) * far * 0.9,
-            scale: 1,
-            rotation: (Math.random() - 0.5) * 540,
-            duration: 0.55 + Math.random() * 0.25,
-            ease: "power3.out",
-          }
-        )
-        .to(bit, {
-          y: `+=${box.height * 0.6 + Math.random() * 140}`,
-          x: `+=${(Math.random() - 0.5) * 90}`,
-          rotation: `+=${(Math.random() - 0.5) * 720}`,
-          opacity: 0,
-          duration: 1.3 + Math.random() * 0.7,
-          ease: "power1.in",
-        });
-    }
-  }, after * 1000);
-  return () => {
-    window.clearTimeout(timer);
-    made.forEach((bit) => bit.remove());
-  };
-}
-
 /** From the last question into the ending: the glass the question sat on is still there for a beat,
  *  saying the set is over; then it draws back and the ending comes forward out of it. */
 export function curtain(veil: HTMLElement | null, pieces: HTMLElement | null) {

@@ -25,6 +25,7 @@ const lesson: Lesson = {
     steps: [
       "Name each unknown with a letter, and write down what it stands for.",
       "Turn each fact into an equation: one for the count, one for the value.",
+      "A mixture? One equation for the total amount, and one for the percent of each amount.",
       "Solve by substitution or elimination, then answer for the group asked about.",
     ],
   },
@@ -63,11 +64,33 @@ const lesson: Lesson = {
         why: "One equation counts items: $r + k = 36$. One counts dollars: $2r + 15k = 189$, each price times its own item. $15r + 2k$ is the **Mixed-up letters** trap. $r + k = 189$ puts the dollars with the items, the **Count and value mixed** trap. $17(r + k)$ charges both prices for every item.",
       },
     },
+    {
+      text: "A chemist mixes $x$ liters of a 10% salt solution and $y$ liters of a 30% salt solution. The result is 40 liters of a 25% salt solution. Which system represents this situation?",
+      choices: [
+        "$x + y = 40$ and $0.10x + 0.30y = 0.25$",
+        "$x + y = 40$ and $0.10x + 0.30y = 0.25(40)$",
+        "$x + y = 0.25(40)$ and $0.10x + 0.30y = 40$",
+        "$x + y = 40$ and $0.30x + 0.10y = 0.25(40)$",
+      ],
+      right: 1,
+      why: "One equation counts all the liters: $x + y = 40$. One counts only the salt: 10% of $x$, 30% of $y$, and 25% of all 40 liters. An equation that ends in 0.25 leaves out the 40 liters. $x + y = 0.25(40)$ puts the salt with the liters, the **Count and value mixed** trap. $0.30x + 0.10y$ is the **Mixed-up letters** trap.",
+      twin: {
+        text: "A farmer mixes $x$ pounds of a feed that is 15% corn and $y$ pounds of a feed that is 40% corn. The result is 50 pounds of a feed that is 30% corn. Which system represents this situation?",
+        choices: [
+          "$x + y = 50$ and $0.40x + 0.15y = 0.30(50)$",
+          "$x + y = 0.30(50)$ and $0.15x + 0.40y = 50$",
+          "$x + y = 50$ and $0.15x + 0.40y = 0.30(50)$",
+          "$x + y = 50$ and $0.15x + 0.40y = 0.30$",
+        ],
+        right: 2,
+        why: "One equation counts all the pounds: $x + y = 50$. One counts only the corn: 15% of $x$, 40% of $y$, and 30% of all 50 pounds. An equation that ends in 0.30 leaves out the 50 pounds. $x + y = 0.30(50)$ puts the corn with the pounds, the **Count and value mixed** trap. $0.40x + 0.15y$ is the **Mixed-up letters** trap.",
+      },
+    },
   ],
   traps: [
     {
       name: "Mixed-up letters",
-      text: "Write down what each letter means before you start. Solving for $y$ and answering with $x$ gives the size of the other group, and that number is always a choice.",
+      text: "Write down what each letter means before you start. Solving for $y$ and answering with $x$ gives the size of the other group, and that number is often a choice.",
     },
     {
       name: "Count and value mixed",

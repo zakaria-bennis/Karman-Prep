@@ -133,7 +133,8 @@ li[data-open] > .question .stem > span {
   gap: 6px;
 }
 
-.choices i {
+/* the letter only: a choice's own words can hold italics */
+.choices li > i {
   display: grid;
   place-items: center;
   width: var(--q-dot, 28px);
@@ -147,7 +148,7 @@ li[data-open] > .question .stem > span {
   background: color-mix(in srgb, var(--p2) 30%, transparent);
 }
 
-.choices li[data-right] i {
+.choices li[data-right] > i {
   background: var(--p1);
   box-shadow: none;
   color: #0d241c;

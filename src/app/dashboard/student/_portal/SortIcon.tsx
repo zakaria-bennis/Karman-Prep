@@ -1,12 +1,16 @@
 // The picture that says what sort of work a piece of Homework is: a skill, cards, a trial, a lesson, a
 // review or a strategy quiz; and, where a tutor sees what was missed, the Daily 10, the
-// Challenge, Endless and a full-length exam. On its own so the school portal draws the same picture without the rest of
-// Homework.
+// Challenge, Endless, the level check and a full-length exam. On its own so the school portal draws the same
+// picture without the rest of Homework.
 import type { Sort } from "./homeworkData";
 import styles from "./homework.module.css";
 
 /** A small picture for each sort of work, so its name need not be written. */
-export function SortIcon({ sort }: { sort: Sort | "daily" | "challenge" | "endless" | "exam" }) {
+export function SortIcon({
+  sort,
+}: {
+  sort: Sort | "daily" | "challenge" | "endless" | "exam" | "check";
+}) {
   return (
     <svg
       className={styles.sort}
@@ -65,6 +69,13 @@ export function SortIcon({ sort }: { sort: Sort | "daily" | "challenge" | "endle
           <path d="M9.500 4.500h11A2.500 2.500 0 0 1 23 7v12.500" />
           <rect x="5" y="8" width="14" height="16" rx="2.500" data-fill />
           <path d="M8.800 13h6.400M8.800 16.500h6.400M8.800 20h3.500" />
+        </>
+      )}
+      {sort === "check" && (
+        // one paper, ticked
+        <>
+          <rect x="6" y="4" width="16" height="20" rx="2.500" data-fill />
+          <path d="M10 14.300l2.900 2.900 5.300-6" />
         </>
       )}
       {sort === "lesson" && (

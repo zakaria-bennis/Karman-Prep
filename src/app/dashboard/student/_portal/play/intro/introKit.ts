@@ -1,7 +1,6 @@
 "use client";
-// What the last-question transitions share (Intro.tsx): the quiz drawn onto a
-// canvas for three.js to carry, the quiz taken off the screen once it is drawn, specks of light, and
-// a full-screen three.js stage in screen pixels.
+// What the last-question transitions share (Intro.tsx): the quiz taken off the screen once it is drawn
+// (drawCard.ts), specks of light, and a full-screen three.js stage in screen pixels.
 /** The quiz screen (the player's `[data-quiz-shell]`) is a picture on the transition's canvas now:
  *  its glass is hidden and it takes no presses. Its landscape (QuizWorld, when it has one) stays in
  *  view behind the transition, so the world never blinks while the ending's own one is drawn. */
@@ -11,95 +10,6 @@ export function takeCard(card: HTMLElement) {
     if (child instanceof HTMLElement && !child.querySelector(".kp-backdrop"))
       child.style.visibility = "hidden";
   }
-}
-
-/** The card as it looks, drawn onto a canvas from its own boxes and words, for the shards to carry.
- *  Only its glass: not its own sky, not its landscape, nothing hidden. */
-/** `every`: draw the words of every element that holds only words, not just those marked data-text. */
-export function drawCard(card: HTMLElement, dpr: number, every = false) {
-  const box = card.getBoundingClientRect();
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(box.width * dpr);
-  canvas.height = Math.round(box.height * dpr);
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return canvas;
-  ctx.scale(dpr, dpr);
-  const glass =
-    getComputedStyle(card).getPropertyValue("--quiz-panel").trim() || "rgba(255, 255, 255, 0.5)";
-  const round = (x: number, y: number, w: number, h: number, r: number) => {
-    ctx.beginPath();
-    ctx.roundRect(x, y, w, h, r);
-  };
-  const paint = (el: Element) => {
-    // the landscape is not glass: it stays where it is (takeCard)
-    if (el.classList.contains("kp-backdrop")) return;
-    const s = getComputedStyle(el);
-    if (s.display === "none" || s.opacity === "0") return;
-    // a hidden piece paints nothing, though what it holds may show
-    const shown = s.visibility === "visible";
-    const r = el.getBoundingClientRect();
-    const x = r.left - box.left;
-    const y = r.top - box.top;
-    // its glass: its own color, a ::before or ::after that paints it, or, for frosted glass with no
-    // color of its own, the page's glass color
-    const clear = "rgba(0, 0, 0, 0)";
-    const before = getComputedStyle(el, "::before");
-    const after = getComputedStyle(el, "::after");
-    const fill =
-      (s.backgroundColor !== clear && s.backgroundColor) ||
-      (before.content !== "none" && before.backgroundColor !== clear && before.backgroundColor) ||
-      (after.content !== "none" && after.backgroundColor !== clear && after.backgroundColor) ||
-      (s.backdropFilter && s.backdropFilter !== "none" && glass) ||
-      "";
-    // the screen's own sky is the landscape's, not glass
-    if (fill && shown && el !== card && r.width > 0 && r.height > 0) {
-      round(x, y, r.width, r.height, parseFloat(s.borderTopLeftRadius) || 0);
-      ctx.fillStyle = fill;
-      ctx.fill();
-    }
-    if (shown && s.outlineColor && el.hasAttribute("data-edge")) {
-      round(
-        x + 0.75,
-        y + 0.75,
-        r.width - 1.5,
-        r.height - 1.5,
-        parseFloat(s.borderTopLeftRadius) || 0
-      );
-      ctx.strokeStyle = s.outlineColor;
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-    }
-    const leaf = every && el.children.length === 0 && (el.textContent ?? "").trim() !== "";
-    if (shown && (el.hasAttribute("data-text") || leaf)) {
-      ctx.fillStyle = s.color;
-      ctx.font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;
-      ctx.textBaseline = "top";
-      // the words as the browser has laid them out, line by line
-      const range = document.createRange();
-      range.selectNodeContents(el);
-      const lines = Array.from(range.getClientRects());
-      const words = (el.textContent ?? "").split(" ");
-      let at = 0;
-      for (const line of lines) {
-        let text = "";
-        while (
-          at < words.length &&
-          ctx.measureText(`${text}${words[at]}`).width <= line.width + 2
-        ) {
-          text += `${words[at]} `;
-          at += 1;
-        }
-        ctx.fillText(
-          text.trim(),
-          line.left - box.left,
-          line.top - box.top + (line.height - parseFloat(s.fontSize)) / 2
-        );
-      }
-    }
-    Array.from(el.children).forEach(paint);
-  };
-  paint(card);
-  return canvas;
 }
 
 /** Points of light with their own color, alpha and size (three.js ShaderMaterial). */
@@ -195,6 +105,8 @@ export type Run = (o: {
   onLanded: () => void;
   /** The transition is over: its layer can go. */
   onGone: () => void;
+  /** It cannot be drawn here, or broke while it was: the ending comes without it. */
+  onFail: () => void;
 }) => () => void;
 
 /** A piece of the broken glass: its mesh (carrying its piece of the picture) inside a holder, the

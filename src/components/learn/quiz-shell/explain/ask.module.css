@@ -142,7 +142,7 @@
 }
 .bar button:disabled {
   opacity: 0.5;
-  cursor: progress;
+  cursor: default;
 }
 /* the microphone, stop and cancel: there when wanted, never louder than the words */
 .bar button[data-quiet] {

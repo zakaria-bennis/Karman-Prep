@@ -20,7 +20,8 @@
 //     a strategy quiz), so the error screen shows instead;
 //   - while the page is leaving (a link pressed, a form sent, a redirect to sign-in or to Stripe's
 //     checkout under way): the reload would cancel it;
-//   - offline, or without sessionStorage to remember it in.
+//   - offline, or without sessionStorage to remember it in;
+//   - by itself on coming back to the page (refreshIfOld), while words typed in a field would be lost.
 
 /** The key in sessionStorage that remembers when the last reload was made. */
 export const RELOAD_KEY = "kp:deploy-reload";
@@ -256,6 +257,64 @@ async function askBuild(mine: string): Promise<boolean> {
   }
 }
 
+/** Coming back to a page asks for the build at most this often. */
+export const LOOK_GAP_MS = 60_000;
+let lookedAt = -Infinity;
+
+const TYPED =
+  'textarea, [contenteditable="true"], input:not([type="checkbox"], [type="radio"], [type="hidden"], [type="button"], [type="submit"], [type="range"], [type="color"])';
+
+/** True while a reload would lose something the person has put in: words in any field, or a card (Stripe's own
+ *  frame, which cannot be read, so its being there is enough). */
+export function wordsTyped(doc: Document = document): boolean {
+  if (doc.querySelector('iframe[name^="__privateStripeFrame"][title*="payment" i]')) return true;
+  return [...doc.querySelectorAll<HTMLElement>(TYPED)].some((el) =>
+    ("value" in el ? String(el.value) : (el.textContent ?? "")).trim()
+  );
+}
+
+/** For a page that comes back into view, or was opened from the browser's own store: if the server runs another build
+ *  by now it reloads, before a press meets code that is gone (founder, 2026-12-28: a portal from before a publish,
+ *  where nothing answered). True when it reloaded. */
+export async function refreshIfOld(): Promise<boolean> {
+  const now = Date.now();
+  if (now - lookedAt < LOOK_GAP_MS || navigator.onLine === false) return false;
+  lookedAt = now;
+  if (!(await buildChanged())) return false;
+  // read after the answer: a quiz may have opened, or a word been typed, while it was on its way
+  if (document.hidden || wordsTyped()) {
+    lookedAt = -Infinity;
+    return false;
+  }
+  return reloadPageOnce();
+}
+
+/** A file of the page's own code that would not load: its tag's address. Null for anything else. */
+export function codeFile(target: EventTarget | null): string | null {
+  const el = target as (HTMLScriptElement & HTMLLinkElement) | null;
+  const at = el?.tagName === "SCRIPT" ? el.src : el?.tagName === "LINK" ? el.href : "";
+  return at && at.includes("/_next/static/") ? at : null;
+}
+
+/** A tag that failed is taken out of the page: Next.js waits on a tag it finds there, and one that has already failed
+ *  never says so again, so what it should bring would be on its way for ever. */
+export function dropFailedTags(): boolean {
+  const entries = performance.getEntriesByType?.("resource") ?? [];
+  const gone = new Set(
+    entries
+      .filter((e) => ((e as PerformanceResourceTiming).responseStatus ?? 0) >= 400)
+      .map((e) => e.name)
+  );
+  let any = false;
+  for (const el of gone.size ? document.head.querySelectorAll("script[src], link[href]") : []) {
+    const at = codeFile(el);
+    if (!at || !gone.has(at)) continue;
+    el.remove();
+    any = true;
+  }
+  return any;
+}
+
 /** A Server Action the server says it does not know: the server's own word that the build changed. */
 const SERVER_SAID =
   /Server Action "[^"]*" was not found on the server|Failed to find Server Action/i;
@@ -280,5 +339,6 @@ export function forgetReloadState(): void {
   reloadAskedAt = 0;
   buildAsk = null;
   buildSameAt = -Infinity;
+  lookedAt = -Infinity;
   leavingAt = 0;
 }

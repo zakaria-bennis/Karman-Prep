@@ -13,12 +13,24 @@
 import { NextRequest, NextResponse } from "next/server";
 import { safeAuth as auth } from "@/lib/auth/dev-auth";
 import { PICTURE_LINK_SECONDS } from "@/lib/chat/media";
+import { fetchUserIdAndRole } from "@/lib/supabase/queries/admin";
 import { createAdminClient } from "@/lib/supabase/server";
+import { hasChat } from "@/lib/chat/extras";
+import { takeAsk } from "@/lib/question-ask/limit";
 import { withinLimit } from "@/lib/security/rate-limit";
 import { cleanPicture } from "@/lib/uploads/clean-picture";
 import { bytesAreType } from "@/lib/uploads/image-bytes";
 
 const MAX_BYTES = 5 * 1024 * 1024;
+/** The form around the file adds a little. */
+const MAX_BODY = MAX_BYTES + 100 * 1024;
+/** Photos in a day: a student's, and those of a tutor who answers a whole class. */
+const PHOTOS_A_DAY = { student: 60, team: 300 };
+const tooBig = (status: number) =>
+  NextResponse.json(
+    { error: `That photo is too big. Send one under ${MAX_BYTES / 1024 / 1024} MB.` },
+    { status }
+  );
 const ALLOWED_MIME = new Set(["image/png", "image/jpeg", "image/webp", "image/gif"]);
 // HEIC (an iPhone's own format) is not taken here: the moderation check cannot look at it. The chat
 // turns a HEIC into a JPEG on the student's device before it is uploaded (src/lib/chat/photo.ts).
@@ -45,6 +57,12 @@ export async function POST(req: NextRequest) {
   if (!(await withinLimit("ai", userId)))
     return NextResponse.json({ error: "Too many photos. Wait a minute." }, { status: 429 });
 
+  // refused before it is read
+  if (Number(req.headers.get("content-length") ?? 0) > MAX_BODY) return tooBig(413);
+  const caller = await fetchUserIdAndRole(userId);
+  if (!caller || !(await hasChat(caller)))
+    return NextResponse.json({ error: "You have no chat to send a photo to." }, { status: 403 });
+
   const form = await req.formData().catch(() => null);
   if (!form) return NextResponse.json({ error: "Expected multipart/form-data" }, { status: 400 });
 
@@ -56,10 +74,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Empty file" }, { status: 400 });
   }
   if (file.size > MAX_BYTES) {
-    return NextResponse.json(
-      { error: `That photo is too big. Send one under ${Math.floor(MAX_BYTES / 1024 / 1024)} MB.` },
-      { status: 400 }
-    );
+    return tooBig(400);
   }
   if (!ALLOWED_MIME.has(file.type)) {
     return NextResponse.json(
@@ -89,6 +104,19 @@ export async function POST(req: NextRequest) {
       { status: 400 }
     );
 
+  const team = caller.role === "tutor" || caller.role === "admin";
+  const place = await takeAsk(`photo:${userId}`, PHOTOS_A_DAY[team ? "team" : "student"]);
+  if (!place.ok)
+    return place.why === "limit"
+      ? NextResponse.json(
+          { error: "That's all the photos for today. You can send more tomorrow." },
+          { status: 429 }
+        )
+      : NextResponse.json(
+          { error: "The photo didn't send. Try again in a minute." },
+          { status: 503 }
+        );
+
   const supa = createAdminClient();
   const { error: upErr } = await supa.storage.from("chat-media").upload(objectPath, picture.bytes, {
     contentType: file.type,
@@ -96,6 +124,7 @@ export async function POST(req: NextRequest) {
   });
   if (upErr) {
     console.error("[api/chat/upload] upload failed:", upErr);
+    await place.giveBack();
     return NextResponse.json(
       { error: "The photo didn't send. Try again in a minute." },
       { status: 500 }

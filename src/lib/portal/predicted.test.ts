@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@sentry/nextjs", () => ({ captureMessage: vi.fn() }));
 import type { ExamResult } from "@/lib/exams/result";
-import { predictionOf, scoredExams, type ScoreRows } from "./predicted";
+import { levelCheckScores, predictionOf, scoredExams, type ScoreRows } from "./predicted";
 import { buildStudent } from "./progress";
 
 // 7 pm Central on December 9
@@ -23,11 +23,9 @@ const sitting = (id: string, at: string, reading: number, math: number) => ({
 const run = (kind: string, at: string, total: number) => ({
   kind,
   completed_at: at,
-  right: 50,
-  total: 90,
   predicted: { total, reading: total / 2, math: total / 2 },
 });
-const none: ScoreRows = { runs: [], sittings: [], diagnostics: [] };
+const none: ScoreRows = { runs: [], sittings: [] };
 const of = (rows: Partial<ScoreRows>) => predictionOf(scoredExams({ ...none, ...rows }), NOW);
 const progress = (rows: Partial<ScoreRows>) =>
   buildStudent({
@@ -60,14 +58,34 @@ describe("the predicted score", () => {
     expect(of({ sittings: [FIRST, LAST, morning] })).toMatchObject({ taken: 2, now: 1140 });
   });
 
-  it("counts older tests and diagnostics too, a diagnostic saved twice once", () => {
-    const at = "2026-09-20T15:00:00Z";
+  it("counts an older full test too, and no practice", () => {
     const rows = {
-      runs: [run("diagnostic", at, 980), run("practice-set", "2026-12-05T15:00:00Z", 1600)],
-      diagnostics: [{ taken_at: at, score_range_low: 900, score_range_high: 1000 }],
+      runs: [
+        run("full-test", "2026-09-20T15:00:00Z", 980),
+        run("practice-set", "2026-12-05T15:00:00Z", 1600),
+      ],
       sittings: [LAST],
     };
     expect(of(rows)).toEqual({ taken: 2, now: 1140, first: 980 });
+  });
+
+  it("never counts the level check: 22 questions are not a full-length exam", () => {
+    const check = run("diagnostic", "2026-09-20T15:00:00Z", 980);
+    expect(of({ runs: [check] })).toEqual({ taken: 0, now: null, first: null });
+    expect(of({ runs: [check], sittings: [LAST] })).toEqual({ taken: 1, now: null, first: null });
+    expect(progress({ runs: [check], sittings: [LAST] }).exams.map((e) => e.score)).toEqual([1140]);
+  });
+
+  it("keeps the level check's estimate for the study plan, one saved twice once", () => {
+    const at = "2026-09-20T15:00:00Z";
+    const range = (taken_at: string) => ({
+      taken_at,
+      score_range_low: 900,
+      score_range_high: 1000,
+    });
+    expect(
+      levelCheckScores([run("diagnostic", at, 980)], [range(at), range("2026-08-01T15:00:00Z")])
+    ).toMatchObject([{ total: 980, rw: 490, math: 490 }, { total: 950 }]);
   });
 
   it("leaves out an exam that has no full result yet", () => {

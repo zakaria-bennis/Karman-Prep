@@ -15,9 +15,8 @@ import FigureChoices from "../figures/FigureChoices";
 import { useSpecParser } from "../figures/engine-loader";
 import styles from "./pane.module.css";
 import ink from "./ink.module.css";
-import { useCrossMode } from "./cross-mode";
-import cross from "./cross-out.module.css";
-import { CrossOutIcon } from "./icons";
+import tools from "./choice-tools.module.css";
+import { CrossOutButton } from "./CrossOutButton";
 import { BOUNCE, useShellMotion } from "./motion";
 import { useFigureDraw } from "./use-figure-draw";
 import { usePencil } from "./pencil-context";
@@ -81,8 +80,8 @@ function ChoiceRow({
   );
 }
 
-/** Answer choices as one radio group, with a cross-out button and the calculator Transfer inside
- *  each choice. */
+/** Answer choices as one radio group, each with its two small icons: cross out, and send to the
+ *  calculator (choice-tools.module.css). */
 export function Choices({
   q,
   state,
@@ -98,10 +97,6 @@ export function Choices({
   pickOffer?: string | null;
 }) {
   const hasCalculator = useCalculator() !== null;
-  // A phone's cross-out switch (cross-mode.tsx): on, a tap on an answer crosses it out, and a tap
-  // on a crossed-out one brings it back, so that one stays pressable.
-  const crossMode = useCrossMode();
-  const crossing = !!crossMode?.on && !state.locked;
   const { reduced } = useShellMotion();
   // Answer feedback plays when the answer is graded in front of the student, not when a graded
   // question is opened again in review (each question mounts its own choices).
@@ -133,12 +128,11 @@ export function Choices({
           radio
           choices={choices}
           selected={state.answer}
-          onSelect={(letter) => !state.locked && (crossing ? onCross(letter) : onPick(letter))}
+          onSelect={(letter) => !state.locked && onPick(letter)}
           disabled={state.locked}
           submitted={!!state.correct}
           correctLetter={state.correct ?? undefined}
           crossed={(letter) => state.crossedOut.includes(letter)}
-          crossedPressable={crossing}
           onToggleCrossed={state.locked ? undefined : onCross}
           serializedFunctionLines={q.subject === "math"}
         />
@@ -160,25 +154,9 @@ export function Choices({
         const isCorrect = state.correct === letter;
         const isWrong = !!state.correct && selected && !isCorrect;
         const disabled = state.locked;
-        const pick = () => !disabled && (crossing ? onCross(letter) : !crossed && onPick(letter));
-        // Its own button beside the answer, never inside it: crossing out never picks.
-        // On a phone the switch beside the bookmark crosses out instead (cross-mode.tsx).
-        const crossButton = !state.locked && !crossMode && (
-          <button
-            type="button"
-            className={cross.button}
-            aria-label={crossed ? `Restore choice ${letter}` : `Cross out choice ${letter}`}
-            aria-pressed={crossed}
-            onClick={(e) => {
-              onCross(letter);
-              // A press by finger or mouse lets go of the focus: it sits in the calculator's
-              // cluster, whose focus would show the calculator pill on a crossed-out answer.
-              // A press from the keyboard (detail 0) keeps it there.
-              if (e.detail > 0) e.currentTarget.blur();
-            }}
-          >
-            <CrossOutIcon state={crossed ? "on" : "off"} />
-          </button>
+        const pick = () => !disabled && !crossed && onPick(letter);
+        const crossButton = !state.locked && (
+          <CrossOutButton letter={letter} crossed={crossed} onToggle={onCross} />
         );
         if (c.choice_table_data) {
           const table = uprightChoiceTable(c.choice_table_data);
@@ -191,15 +169,12 @@ export function Choices({
                 isCorrect ? styles.correct : isWrong ? styles.wrong : ""
               }`}
             >
-              <div
-                className={styles.tableChoiceHead}
-                data-calculator-cluster={hasCalculator ? "" : undefined}
-              >
+              <div className={styles.tableChoiceHead}>
                 <button
                   type="button"
                   role="radio"
                   aria-checked={selected}
-                  disabled={disabled || (crossed && !crossing)}
+                  disabled={disabled || crossed}
                   className={`${styles.choice} ${styles.tableChoiceButton}`}
                   onClick={pick}
                 >
@@ -210,7 +185,7 @@ export function Choices({
                       {selected && (
                         <motion.span
                           className={styles.badgeFill}
-                          initial={reduced ? { opacity: 0 } : { scale: 0 }}
+                          initial={reduced ? { opacity: 0 } : { scale: 0.8 }}
                           animate={reduced ? { opacity: 1 } : { scale: 1 }}
                           exit={reduced ? { opacity: 0 } : { scale: 0 }}
                           transition={BOUNCE}
@@ -225,15 +200,20 @@ export function Choices({
                   </span>
                 </button>
                 <span className={styles.spacer} />
-                {crossButton}
-                {
+                <div
+                  className={`${tools.tools} ${tools.inHead}`}
+                  data-choice-tools=""
+                  data-tools=""
+                  data-calculator-cluster={hasCalculator ? "" : undefined}
+                >
+                  {crossButton}
                   <CalculatorTableAction
                     slot="cluster"
                     rows={table.rows}
                     headers={table.header_row ?? undefined}
                     itemId={`choice:${letter}`}
                   />
-                }
+                </div>
               </div>
               <div className={styles.tableScroll} onClick={pick}>
                 <QuestionTable
@@ -249,17 +229,21 @@ export function Choices({
         }
 
         const sends = hasCalculator && q.subject === "math" && !inWords(c.choice_text);
+        // how many icons, so the words keep their room before the calculator's loads
+        const count = (crossButton ? 1 : 0) + (sends ? 1 : 0);
+        const offered = pickOffer === letter && !state.locked && !crossed;
         return (
           <ChoiceRow key={letter} letter={letter}>
             <motion.button
               type="button"
               role="radio"
               aria-checked={selected}
-              disabled={disabled || (crossed && !crossing)}
+              disabled={disabled || crossed}
               className={`${styles.choice} ${crossed ? styles.crossed : ""} ${
                 isCorrect ? styles.correct : isWrong ? styles.wrong : ""
               }`}
               data-tall={tallMath(c.choice_text) || undefined}
+              data-tools={count || undefined}
               onClick={pick}
               whileTap={disabled || reduced || pencilOn ? undefined : { scale: 0.985 }}
               animate={
@@ -294,7 +278,7 @@ export function Choices({
                   {selected && (
                     <motion.span
                       className={styles.badgeFill}
-                      initial={reduced ? { opacity: 0 } : { scale: 0 }}
+                      initial={reduced ? { opacity: 0 } : { scale: 0.8 }}
                       animate={reduced ? { opacity: 1 } : { scale: 1 }}
                       exit={reduced ? { opacity: 0 } : { scale: 0 }}
                       transition={BOUNCE}
@@ -306,17 +290,6 @@ export function Choices({
               <span className={styles.choiceText}>
                 {/* the explanation's light on these words, behind them (MarkLayer) */}
                 <span data-choice-marks="" className={styles.choiceMarks} />
-                {/* The tools take room on the first line only, so the words use the full width
-                    below them, with even margins (founder, 2026-12-20: never one or two words a
-                    line; the same air on both sides on a computer) */}
-                {(crossButton || hasCalculator) && (
-                  <span
-                    aria-hidden="true"
-                    className={styles.toolRoom}
-                    data-cross={crossButton ? "1" : "0"}
-                    data-calc={sends ? "1" : "0"}
-                  />
-                )}
                 <span data-choice-words="">
                   <MathText
                     text={choiceAsPrinted(c.choice_text, q.subject === "math")}
@@ -328,7 +301,7 @@ export function Choices({
             </motion.button>
             <ChoiceGuide letter={letter} />
             <AnimatePresence>
-              {pickOffer === letter && !state.locked && !crossed && (
+              {offered && (
                 <motion.button
                   type="button"
                   className={ink.pick}
@@ -342,15 +315,15 @@ export function Choices({
                 </motion.button>
               )}
             </AnimatePresence>
-            {(crossButton || hasCalculator) && (
+            {count > 0 && !offered && (
               <div
-                className={styles.tools}
+                className={tools.tools}
+                data-choice-tools=""
+                data-tools={count}
                 data-calculator-cluster={hasCalculator ? "" : undefined}
-                // how many tools, so the pill keeps their room before the calculator's loads
-                data-tools={(crossButton ? 1 : 0) + (sends ? 1 : 0)}
               >
                 {crossButton}
-                {q.subject === "math" && (
+                {sends && (
                   <CalculatorChoiceAction text={c.choice_text} letter={letter} stem={stem} />
                 )}
               </div>

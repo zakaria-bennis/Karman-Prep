@@ -27,7 +27,7 @@ import { packageSaleEndsFor } from "@/lib/checkout/package-rules";
 import { hoursOffer } from "@/lib/checkout/sale-window";
 
 /** Renewing plans that still hold the student (start-checkout.ts refuses a second one). */
-const LIVE = new Set(["active", "trialing", "past_due", "incomplete"]);
+const LIVE = new Set(["active", "trialing", "past_due", "paused", "incomplete"]);
 
 /** The Cohort check, given at most `ms`; unsure means no offer (checkout would refuse too). */
 async function cohortWithin(clerkId: string, ms: number): Promise<boolean> {
@@ -85,6 +85,7 @@ export async function actionPlanState(
       planId: resolved.planId,
       source: source?.kind ?? null,
       endsAt: source?.endsAt ?? null,
+      ...(resolved.cohortOpens ? { cohortOpens: resolved.cohortOpens } : {}),
       status: source?.kind === "subscription" ? (pickSubscription(rows)?.status ?? null) : null,
       hasBilling: rows.some((r) => Boolean(r.stripe_customer_id)),
       renewing: rows.some((r) => LIVE.has(r.status)),

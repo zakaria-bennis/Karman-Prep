@@ -7,7 +7,8 @@
 // already has in place of its button.
 //   A plan with a guarantee shows it at the top of the card, beside a shield.
 //   Pro carries one bar across its top: Monthly, 3 months (picked to begin with) or 12 months,
-//   with a highlight that slides. Its price is what the term comes to a month, with what is billed on the line under it.
+//   with a highlight that slides. "Recommended" and "Best value" stand under the name of the term they
+//   are about, so both are read before either is pressed. Its price is what the term comes to a month, with what is billed on the line under it.
 //   Private 20's saving is a ribbon that is pulled across its corner.
 //   The cohort card holds the choice of SAT date (one sliding pill, up to four dates; each cohort ends on
 //   one), its two dates on two lines, and the scholarship badge (its room is kept when a cohort has none). Pressing
@@ -20,6 +21,7 @@ import { pickWithArrows } from "@/components/site/arrow-keys";
 import { Arrow } from "@/components/site/parts";
 import { Confetti } from "@/components/site/private/FoxCheer";
 import { compareGenerosity, isPlanId } from "@/lib/plans/catalog";
+import { BilledNote } from "./BilledNote";
 import type { PriceAward, PricePlan, PriceProps } from "./pricing-data";
 
 function Check() {
@@ -258,6 +260,7 @@ export default function PlanCards({
                 }}
               >
                 {x.label}
+                {x.tag ? <small>{x.tag}</small> : null}
               </button>
             ))}
           </div>
@@ -298,17 +301,8 @@ export default function PlanCards({
           <p className="pz-price" key={t?.label}>
             <b className="num">{t?.price ?? p.price}</b>
             <span>{t?.unit ?? p.unit}</span>
-            {t?.tag ? <em className="pz-tag">{t.tag}</em> : null}
             {(t?.note ?? p.note) ? (
-              <small>
-                {t?.was ? (
-                  <>
-                    <span className="pz-sr">{words.was} </span>
-                    <s>{t.was}</s>{" "}
-                  </>
-                ) : null}
-                {t?.note ?? p.note}
-              </small>
+              <small>{t ? <BilledNote t={t} unseen="pz-sr" /> : p.note}</small>
             ) : null}
             {t?.more ? <small>{t.more}</small> : null}
           </p>

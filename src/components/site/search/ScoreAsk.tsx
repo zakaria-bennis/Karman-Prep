@@ -6,20 +6,34 @@ import { useEffect, useId, useSyncExternalStore, type ReactNode } from "react";
 import { Arrow } from "@/components/site/parts";
 import { ROUTES } from "@/components/site/routes";
 import { track } from "@/lib/analytics/client";
-import { readScore, SCORE } from "@/lib/marketing/search/college-scores";
+import { readScore, SCORE, scoreDigits, startsScore } from "@/lib/marketing/search/college-scores";
 import { handOver } from "@/lib/onboarding/from-page";
 import { readKnown } from "@/lib/onboarding/known";
 
 /** The score in the box, one for the whole page: every section that measures something reads the same number.
- *  While one is half typed, everything waits on the last whole one. `own` says the number is the visitor's,
- *  not the one the page opened with. */
-type Held = { typed: string; score: number; own: boolean };
-const FIRST: Held = { typed: String(SCORE.start), score: SCORE.start, own: false };
+ *  A whole score is put to the nearest ten in the box itself, so the box never shows one number while the list
+ *  uses another. While one is half typed, everything waits on the last whole one, and leaving the box puts that
+ *  one back in it. `own` says the number is the visitor's, not the one the page opened with; `fixed`, that what
+ *  they typed was not a score the SAT gives and was put right, which the page then says. */
+type Held = { typed: string; score: number; own: boolean; fixed: boolean };
+const FIRST: Held = { typed: String(SCORE.start), score: SCORE.start, own: false, fixed: false };
 let held = FIRST;
 const watching = new Set<() => void>();
-const hold = (typed: string) => {
-  held = { typed, score: readScore(typed) ?? held.score, own: true };
+const set = (next: Held) => {
+  held = next;
   watching.forEach((tell) => tell());
+};
+const hold = (typed: string) => {
+  const score = readScore(typed);
+  set(
+    score === null
+      ? { ...held, typed, fixed: false }
+      : { typed: String(score), score, own: true, fixed: score !== Number(typed) }
+  );
+};
+/** The box is left, or Enter pressed, on something that is not a score. */
+const settle = () => {
+  if (readScore(held.typed) === null) set({ ...held, typed: String(held.score), fixed: true });
 };
 const watch = (tell: () => void) => {
   // the page opens afresh each time it is come to
@@ -29,7 +43,7 @@ const watch = (tell: () => void) => {
 };
 
 export function useScore() {
-  const { typed, score, own } = useSyncExternalStore(
+  const { typed, score, own, fixed } = useSyncExternalStore(
     watch,
     () => held,
     () => FIRST
@@ -43,8 +57,10 @@ export function useScore() {
     typed,
     score,
     own,
-    wrong: readScore(typed) === null && typed.length > 3,
-    type: (value: string) => hold(value.replace(/\D/g, "")),
+    fixed,
+    wrong: readScore(typed) === null && !startsScore(typed),
+    settle,
+    type: (value: string) => hold(scoreDigits(value)),
   };
 }
 
@@ -102,9 +118,15 @@ export function ScoreAsk({
   children?: ReactNode;
 }) {
   const id = useId();
-  const { typed, score, wrong, type } = state;
+  const { typed, score, wrong, fixed, type, settle } = state;
   return (
-    <form className="sp-glass spa" onSubmit={(e) => e.preventDefault()}>
+    <form
+      className="sp-glass spa"
+      onSubmit={(e) => {
+        e.preventDefault();
+        settle();
+      }}
+    >
       <div className="spa-score">
         <label htmlFor={`${id}s`}>{W.yours}</label>
         <input
@@ -116,6 +138,7 @@ export function ScoreAsk({
           aria-invalid={wrong || undefined}
           aria-describedby={`${id}r`}
           onChange={(e) => type(e.target.value)}
+          onBlur={settle}
         />
         <input
           type="range"
@@ -129,7 +152,7 @@ export function ScoreAsk({
         />
       </div>
       <p id={`${id}r`} aria-live="polite">
-        {wrong ? W.wrong : says}
+        {wrong ? W.wrong : fixed ? `${W.wrong} ${says}` : says}
       </p>
       {children}
       <div className="spa-go">

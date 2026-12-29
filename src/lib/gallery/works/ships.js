@@ -1,6 +1,6 @@
 /* The two ships. The same three rocks for both, in the same fog. On one shore a crowd cheers, the captain turns round to bow to it, and nobody
    watches the sea. On the other stands a lighthouse. */
-import { THREE, V, ease, mix, smooth } from "./kit";
+import { THREE, V, mix, smooth } from "./kit";
 import { Canvas, sheet } from "./ship-canvas";
 import { SEA, SEA_VERT, SEA_FRAG, DEEP, SPILL_VERT, SPILL_FRAG, THING_VERT, THING_FRAG, THING_CAST, SAIL_FRAG, paint, clear } from "./ship-sea";
 import { people, rowboat, SMALL } from "./ship-crew";
@@ -51,7 +51,6 @@ export default async function make(stage) {
   ]);
   const sh = stage.shared,
     fleet = voyage();
-  sh.uSpan.value.set(0.1, 3.2);
   /* half floats: an iPhone cannot smooth between full ones */
   const land = Uint16Array.from(shore.land.a, THREE.DataUtils.toHalfFloat);
   const shoreMap = new THREE.DataTexture(land, shore.land.dims[1], shore.land.dims[0], THREE.RedFormat, THREE.HalfFloatType);
@@ -119,15 +118,7 @@ export default async function make(stage) {
   };
 
   /* the painting, the water in the hall, and what falls over its edge */
-  const pane = new THREE.PlaneGeometry(2.07, 1.875, 32, 1),
-    a = pane.attributes.position,
-    uv = pane.attributes.uv,
-    tone = new Uint8Array(uv.count * 4);
-  for (let i = 0; i < a.count; i++) {
-    a.setXYZ(i, a.getX(i) - 0.006, a.getY(i) + 2.057, 0.007 + (a.getX(i) - 0.006) ** 2 / 32);
-    tone.set([uv.getX(i) * 255, uv.getY(i) * 255, 0, 0], i * 4);
-  }
-  pane.setAttribute("tone", new THREE.BufferAttribute(tone, 4));
+  const pane = stage.pane();
   const PANE_VERT = SPILL_VERT.replace("attribute vec3 carry;", "").replace("vRest = carry", "vRest = position");
   add(pane, clear({ ...sky, ...hulls, uShafts: { value: 0 } }, PANE_VERT, DEEP), -1);
   add(sheet(lip.edge), paint({ ...sky, ...hulls }, SEA_VERT, SEA_FRAG));
@@ -220,12 +211,11 @@ export default async function make(stage) {
     side_ = new THREE.Vector3(),
     up_ = new THREE.Vector3();
 
-  const play = (t, day, real, wake) => {
+  const play = (t, day, real) => {
     const all = real - 1.3 * smooth(real, 4.6, 8.8); /* time goes gently while he bows */
     const now = all <= END ? all : END + ((all - END) % LOOP),
       first = now < SECOND,
-      who = first ? 0 : 1,
-      seen = ease((wake - 0.6) / 0.35);
+      who = first ? 0 : 1;
     const rough = line(now, [
         [0, 0.95],
         [STRIKE, 1.1],
@@ -367,41 +357,35 @@ export default async function make(stage) {
       orb = sky.uOrb.value.set(mix(-0.85, 0.62, go), 2.5 + 0.22 * Math.sin(Math.PI * go), 0);
     const storm = 1 - smooth(now, SECOND + 5.5, SECOND + 11.5);
     sky.uStorm.value = storm;
-    sky.uSunIs.value
-      .set(mix(0.16, mix(1.95, 0.4, storm), day), mix(0.21, mix(1.42, 0.45, storm), day), mix(0.29, mix(0.86, 0.5, storm), day))
-      .multiplyScalar(seen);
+    sky.uSunIs.value.set(mix(0.16, mix(1.95, 0.4, storm), day), mix(0.21, mix(1.42, 0.45, storm), day), mix(0.29, mix(0.86, 0.5, storm), day));
     const lit_ = smooth(now, SECOND - 1.4, SECOND + 0.2),
       lamp = lit_ * (1 - 0.9 * smooth(now, SECOND + 9.3, SECOND + 10.3) * (1 - smooth(now, ARRIVE + 1.0, ARRIVE + 3.5))),
       turn = line(now - SECOND, SWEEP) + Math.max(0, all - ARRIVE - 1) * 0.55,
       to = sky.uBeamTo.value.set(Math.cos(turn), 0, Math.sin(turn));
-    sky.uBeamIs.value.set(1.0, 0.8, 0.48).multiplyScalar(lamp * mix(5.0, 1.0 + 3.0 * storm, day) * seen);
+    sky.uBeamIs.value.set(1.0, 0.8, 0.48).multiplyScalar(lamp * mix(5.0, 1.0 + 3.0 * storm, day));
     sky.uPanes.value = lamp * mix(3.2, 1.6, day);
     sh.uGlowAt.value.set(TOWER[0], LAMP, TOWER[1] + 0.05);
     sh.uGlowIs.value.set(1, 0.74, 0.42).multiplyScalar(lamp * mix(0.3, 0.1, day));
     const reach = 0.75;
     sh.uGlowAt2.value.set(TOWER[0] + to.x * reach, LAMP - 0.15, Math.max(0.16, TOWER[1] + to.z * reach));
-    sh.uGlowIs2.value.set(1, 0.78, 0.46).multiplyScalar(lamp * mix(0.55, 0.05 + 0.12 * storm, day) * seen);
+    sh.uGlowIs2.value.set(1, 0.78, 0.46).multiplyScalar(lamp * mix(0.55, 0.05 + 0.12 * storm, day));
     lampBeam.u.uFrom.value.set(TOWER[0], LAMP, TOWER[1]);
     lampBeam.u.uTo.value.set(to.x, -0.13, to.z);
-    lampBeam.u.uGives.value.set(1.0, 0.8, 0.5).multiplyScalar(lamp * mix(0.62, 0.2 + 0.42 * storm, day) * (1 + 1.5 * Math.max(0, -to.z)) * seen);
+    lampBeam.u.uGives.value.set(1.0, 0.8, 0.5).multiplyScalar(lamp * mix(0.62, 0.2 + 0.42 * storm, day) * (1 + 1.5 * Math.max(0, -to.z)));
     lampBeam.u.uFade.value = 2.6 - 1.5 * Math.max(0, -to.z);
     lampBeam.mesh.visible = lamp > 0.01;
     shafts.forEach((b, i) => {
       b.mesh.visible = day > 0.02;
       b.u.uFrom.value.set(orb.x * 2.1 + (i - 1) * 0.5, 4.9, -5.2 + i * 0.7);
       b.u.uTo.value.set((i - 1) * 0.24 - orb.x * 0.3 + 0.05 * Math.sin(all * 0.13 + i), -1, 0.32);
-      b.u.uGives.value.set(1.0, 0.86, 0.64).multiplyScalar(day * seen * (1 - 0.72 * storm) * (0.135 + 0.04 * Math.sin(all * 0.31 + i * 2.1)));
+      b.u.uGives.value.set(1.0, 0.86, 0.64).multiplyScalar(day * (1 - 0.72 * storm) * (0.135 + 0.04 * Math.sin(all * 0.31 + i * 2.1)));
     });
-    fog.u.uMuch.value = seen * mix(0.2, 0.24, day);
+    fog.u.uMuch.value = mix(0.2, 0.24, day);
     sh.uPaneAt.value.set(orb.x, orb.y, 0.02);
-    sh.uPaneSun.value
-      .set(mix(0.4, mix(2.3, 0.9, storm), day), mix(0.54, mix(1.75, 1.0, storm), day), mix(0.78, mix(1.15, 1.1, storm), day))
-      .multiplyScalar(seen);
-    sh.uPaneSky.value
-      .set(mix(0.1, mix(0.9, 0.42, storm), day), mix(0.15, mix(0.84, 0.5, storm), day), mix(0.23, mix(0.76, 0.58, storm), day))
-      .multiplyScalar(seen);
-    sh.uKey.value = mix(1, 0.55, wake);
-    sh.uDim.value = mix(1, 0.86, wake);
+    sh.uPaneSun.value.set(mix(0.4, mix(2.3, 0.9, storm), day), mix(0.54, mix(1.75, 1.0, storm), day), mix(0.78, mix(1.15, 1.1, storm), day));
+    sh.uPaneSky.value.set(mix(0.1, mix(0.9, 0.42, storm), day), mix(0.15, mix(0.84, 0.5, storm), day), mix(0.23, mix(0.76, 0.58, storm), day));
+    sh.uKey.value = 0.55;
+    sh.uDim.value = 0.86;
   };
-  return { long: 1e5, still: ARRIVE + 5.4, once: true, wall: 0.8, play };
+  return { long: 1e5, still: ARRIVE + 5.4, once: true, wall: 0.8, framed: { size: 0.67, x: 0, y: 1.8 }, play };
 }

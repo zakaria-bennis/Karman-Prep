@@ -1,9 +1,8 @@
 /*
- * When the museum is drawn. The page's own scrolling walks the visitor through it: nothing takes the wheel or the
- * finger over, so every way of scrolling works.
+ * When the museum is drawn, and how the visitor gets from one exhibit to the next: Gallery.tsx says where they are going
+ * (gesture.ts), and the walk takes them there.
  *
- * - The walk follows the scroll closely, with just enough weight that a mouse wheel's steps run together.
- * - A far jump from the list does not rush past everything: the picture dips and is there.
+ * - A far jump (a link to another study) does not rush past everything: the picture dips and is there.
  * - Exhibits come in as the visitor nears them, the next ones first.
  * - The live valley behind the site rests while the hall covers it (lib/flight/hold.ts).
  * - It draws softer by itself on a slow device, rests when nothing moves or the tab is hidden, and holds its picture
@@ -11,35 +10,32 @@
  */
 import { cover, onZoom, zoomed } from "@/lib/flight/hold";
 import { Sharpness, type Pace } from "@/lib/flight/sharpness";
+import { skyTurn } from "@/lib/themes/sky-turn";
 import {
-  STOPS,
   WORKS,
-  apart,
-  clamp,
+  begun,
+  follow,
   landed,
   landing,
   lid,
   risen,
   rising,
-  smooth,
   stand,
-  walked,
   type Room,
 } from "./plan";
 import { Museum } from "./scene";
 
 export interface WalkOptions {
-  /** How far the page has scrolled, in stops. */
-  scrolled: () => number;
+  /** Where the visitor is going, in stops. */
+  goal: () => number;
   /** The part of the picture a work has to itself, where its words stand below it. */
   room: () => Room;
   /** True in dark mode. */
   night: () => boolean;
   /** Only the entrance, waiting under another page of the site until the visitor falls in (ride.ts). */
   below?: boolean;
-  /** The first picture is up; with `whole`, only once the exhibits near the visitor stand in it. */
+  /** The first picture is up. */
   onReady: () => void;
-  whole?: boolean;
   /** On the way through the ceiling: where the page above ends in the picture, 1 at the bottom, 0 gone. */
   onLid?: (edge: number) => void;
   /** Where the visitor is now, in stops, whenever it changes. */
@@ -49,16 +45,13 @@ export interface WalkOptions {
 /** The light is already worked out, so a phone can draw the lettering crisply. */
 const PHONE: Pace = { start: 900_000, max: 1_500_000, min: 560_000, slowMs: 13, fastMs: 6 };
 const DESK: Pace = { start: 2_600_000, max: 3_600_000, min: 900_000, slowMs: 26, fastMs: 9 };
-/** How quickly the walk catches up with the scroll: most of the way in a tenth of a second. */
-const FOLLOW = 15;
-const TURN_MS = 1200;
 /** Farther than this in one go is a jump. */
 const JUMP = 2.4;
 const DIP_MS = 200;
+/** A picture that took this long held everything else up. */
+const HELD_MS = 90;
 /** Landed, bar the last few millimeters: the next page may be asked for, since it takes a moment to come. */
 const EARLY = 0.1;
-/** The longest wait for the exhibits near the visitor. */
-const WHOLE_MS = 2500;
 /** The exhibits this many stops away stand in the hall; the rest wait, so that not all eight fill the memory. */
 const KEPT = { phone: 2.6, desk: 3.6 };
 
@@ -68,14 +61,15 @@ export class Walk {
   private sharp = new Sharpness(PHONE, DESK);
   private raf = 0;
   private last = 0;
+  private held = -Infinity;
   private p = Number.NaN;
+  private pace = 0;
   private day: number;
   private turn: { from: number; to: number; at: number } | null = null;
   private turning = false;
   private lean: [number, number] = [0, 0];
   private pointer: [number, number] = [0, 0];
   private ready = false;
-  private began = 0;
   private dipping = false;
   private stale = true;
   private uncover: (() => void) | null = null;
@@ -88,6 +82,8 @@ export class Walk {
     t: number;
     /** How long it takes, known from the first picture on. */
     long: number;
+    /** How much of the screen the page above has given up already. */
+    up: number;
     held: boolean;
     done: () => void;
   } | null = null;
@@ -102,12 +98,12 @@ export class Walk {
 
   /** Above the ceiling, waiting. */
   private hold() {
-    this.way = { down: true, t: 0, long: Infinity, held: true, done: () => {} };
+    this.way = { down: true, t: 0, long: Infinity, up: 0, held: true, done: () => {} };
     this.stale = true;
   }
 
-  /** Falls in through the ceiling; done as the visitor comes to stand. */
-  land = () => this.travel(true);
+  /** Falls in through the ceiling, the page above already up by `up`; done as the visitor comes to stand. */
+  land = (up: number) => this.travel(true, up);
   /** Jumps up through the ceiling; done once above it. */
   rise = () => this.travel(false);
 
@@ -118,10 +114,10 @@ export class Walk {
     this.wake();
   }
 
-  private travel(down: boolean): Promise<void> {
+  private travel(down: boolean, up = 0): Promise<void> {
     this.uncover ??= cover();
     return new Promise((done) => {
-      this.way = { down, t: 0, long: Infinity, held: false, done };
+      this.way = { down, t: 0, long: Infinity, up, held: false, done };
       this.last = performance.now();
       this.wake();
     });
@@ -160,8 +156,6 @@ export class Walk {
       this.stale = true;
       this.wake();
     };
-    for (const type of ["scroll", "keydown", "click"] as const)
-      addEventListener(type, wake, { passive: true, signal });
     addEventListener("resize", fresh, { signal });
     document.addEventListener("visibilitychange", fresh, { signal });
     this.canvas.addEventListener("webglcontextrestored", fresh, { signal });
@@ -185,25 +179,38 @@ export class Walk {
       p: number | null,
       day = 1,
       seconds?: number,
-      room?: Room
+      room?: Room,
+      photo?: boolean
     ) => {
       this.frozen = p !== null;
       if (p === null) return this.wake();
       this.day = day;
       this.p = p;
       WORKS.forEach((key) => this.museum?.show(key, seconds));
-      this.draw(room);
+      this.draw(room, photo);
       this.hangNext();
-      return WORKS.every((key, i) => Math.abs(apart(p, i + 1)) > 2 || this.museum?.has(key));
+      return WORKS.every((key, i) => Math.abs(p - i - 1) > 2 || this.museum?.has(key));
     };
     if (!this.o.below) this.uncover = cover();
-    this.began = performance.now();
     this.wake();
     return true;
   }
 
+  /** How much of the way to where the visitor is going is still to go, up to 1. */
+  get left(): number {
+    return Math.min(1, Math.abs(this.o.goal() - this.p) || 0);
+  }
+
+  /** When a picture last held the page up, in the browser's milliseconds. */
+  get heldUp(): number {
+    const now = performance.now();
+    return this.raf && now - this.last > HELD_MS ? now : this.held;
+  }
+
   wake() {
-    if (!this.raf && this.museum) this.raf = requestAnimationFrame(this.frame);
+    if (this.raf || !this.museum) return;
+    this.last = performance.now();
+    this.raf = requestAnimationFrame(this.frame);
   }
 
   dispose() {
@@ -217,14 +224,15 @@ export class Walk {
   }
 
   private get kept() {
-    return this.museum?.small || this.o.below ? KEPT.phone : KEPT.desk;
+    return this.museum?.small ? KEPT.phone : KEPT.desk;
   }
 
-  /** The nearest exhibits first, those ahead before those behind. */
+  /** The nearest exhibits first, and of two as near the one ahead. It is work that can hold a picture up, so it waits
+   *  until the visitor stands, unless the next one is still missing. */
   private hangNext() {
     const { museum } = this;
-    if (!museum || this.hanging) return;
-    const far = (i: number) => Math.abs(apart(this.p + 0.4, i + 1));
+    if (!museum || this.hanging || this.o.below) return;
+    const far = (i: number) => Math.abs(i + 1 - this.p - 0.4);
     const { kept } = this;
     WORKS.forEach((key, i) => far(i) > kept + 0.8 && museum.drop(key));
     const next = [...WORKS.keys()]
@@ -232,12 +240,15 @@ export class Walk {
       .filter((i) => far(i) < kept)
       .sort((a, b) => far(a) - far(b))[0];
     if (next === undefined) return;
+    if (!this.frozen && this.left > 0.02 && far(next) > 1) return;
     const key = WORKS[next];
     this.hanging = true;
     museum
       .hang(key)
-      .catch(() => {
+      .catch((e: unknown) => {
+        if (this.stop.signal.aborted) return;
         /* a lost connection: its words stand without it, and it is asked for again a little later */
+        console.error(`museum: ${key}`, e);
         this.waiting.add(key);
         setTimeout(() => {
           this.waiting.delete(key);
@@ -252,7 +263,7 @@ export class Walk {
       });
   }
 
-  private draw(room = this.o.room()) {
+  private draw(room = this.o.room(), photo?: boolean) {
     const { museum, canvas } = this;
     if (!museum || !canvas.clientWidth) return;
     if (!(this.ready && zoomed())) {
@@ -262,33 +273,32 @@ export class Walk {
     const { way } = this;
     const standing = stand(this.p, canvas.clientWidth / canvas.clientHeight, room);
     let pose = standing;
+    if (way?.up) {
+      way.t += begun(way.up, standing);
+      way.up = 0;
+    }
     if (way) pose = (way.down ? landing : rising)(way.t, pose);
-    museum.draw({ pose, p: this.p, day: this.day, lean: this.lean, through: !!way });
+    museum.draw({ pose, p: this.p, day: this.day, lean: this.lean, through: !!way, photo });
     if (way) {
       way.long = (way.down ? landed : risen)(standing);
       this.o.onLid?.(lid(pose));
     }
     this.o.onWalk(this.p);
-    if (!this.ready && this.complete()) {
+    if (!this.ready) {
       this.ready = true;
       this.o.onReady();
     }
-  }
-
-  private complete(): boolean {
-    if (!this.o.whole || performance.now() - this.began > WHOLE_MS) return true;
-    return WORKS.every(
-      (key, i) => Math.abs(apart(this.p + 0.4, i + 1)) >= KEPT.phone || this.museum?.has(key)
-    );
   }
 
   /** Dips the picture, moves, and brings it back. */
   private jump(to: number) {
     this.dipping = true;
     this.canvas.dataset.dip = "";
-    this.o.onWalk(this.p - STOPS / 2 + 0.5);
+    /* nowhere: no words show */
+    this.o.onWalk(-1);
     setTimeout(() => {
       this.p = to;
+      this.pace = 0;
       this.dipping = false;
       this.stale = true;
       delete this.canvas.dataset.dip;
@@ -315,8 +325,8 @@ export class Walk {
         });
     }
     if (this.turn) {
-      const t = clamp((now - this.turn.at) / TURN_MS);
-      this.day = this.turn.from + (this.turn.to - this.turn.from) * smooth(t);
+      const t = skyTurn(now - this.turn.at);
+      this.day = this.turn.from + (this.turn.to - this.turn.from) * t;
       if (t >= 1) {
         this.museum?.forget(this.turn.to ? "dusk" : "day");
         this.turn = null;
@@ -329,27 +339,26 @@ export class Walk {
     const { museum } = this;
     if (!museum || this.frozen || document.hidden || this.dipping) return;
     if (this.ready && zoomed()) return;
-    const goal = walked(this.o.scrolled());
+    const goal = this.o.goal();
     if (Number.isNaN(this.p)) this.p = goal;
-    /* the page went back to its middle by whole laps: the same place */
-    const laps = Math.round((goal - this.p) / STOPS);
-    if (laps && Math.abs(goal - this.p - laps * STOPS) < JUMP) this.p += laps * STOPS;
     if (Math.abs(goal - this.p) > JUMP) return this.jump(goal);
     const dt = Math.min(0.05, (now - this.last) / 1000);
+    if (now - this.last > HELD_MS) this.held = now;
     this.last = now;
     const before = this.p;
-    this.p += (goal - this.p) * (1 - Math.exp(-dt * FOLLOW));
-    if (Math.abs(goal - this.p) < 0.0003) this.p = goal;
+    [this.p, this.pace] = follow(this.p, this.pace, goal, dt);
     const k = 1 - Math.exp(-dt * 2.6);
     const drift = this.pointer.map((v, i) => (v - this.lean[i]) * k);
     this.lean = [this.lean[0] + drift[0], this.lean[1] + drift[1]];
     const leaning = Math.abs(drift[0]) + Math.abs(drift[1]) > 0.00025;
     this.light(now);
-    const busy = museum.play(this.p, dt);
+    /* under another page the exhibits stay stills: they come to life for a visitor who stands there */
+    const busy = !this.o.below && museum.play(this.p, dt);
     const { way } = this;
     if (way && !way.held) way.t += dt;
     const moving =
       busy ||
+      museum.warming ||
       !!(way && !way.held) ||
       leaning ||
       !!this.turn ||

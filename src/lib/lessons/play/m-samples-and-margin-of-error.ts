@@ -28,7 +28,7 @@ const parts: Part[] = [
       {
         do: "sort",
         say: "A sample can never be **certain**.",
-        ask: "Is it fair to say?",
+        ask: "56% of a random sample support a park. The margin of error is 4 points. Is it fair to say?",
         bins: ["Fair", "Too sure"],
         cards: [
           {
@@ -116,9 +116,9 @@ const parts: Part[] = [
         do: "choose",
         say: "**Volunteers** are not a random sample.",
         text: "A website asks its visitors to vote, and 9,000 people do.",
-        ask: "Would asking 90,000 fix it?",
+        ask: "Would 90,000 votes make this a random sample?",
         options: [
-          "Yes, more people is always better",
+          "Yes, a larger sample is always random",
           "No, it is still only those who chose to vote",
         ],
         right: 1,

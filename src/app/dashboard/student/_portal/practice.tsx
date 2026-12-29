@@ -19,6 +19,7 @@ import { FREE_PLAN } from "@/lib/marketing/offer";
 import { isLocked } from "@/lib/portal/locks";
 import { workOn } from "@/lib/skills/work-on";
 import { strategyQuiz } from "@/lib/student/quiz-routes";
+import { dailyLocked } from "./nextTask";
 import { askUpgrade } from "./upgradeStore";
 import lib from "./library.module.css";
 import styles from "./practice.module.css";
@@ -29,6 +30,7 @@ import { requestOf } from "./play/requestOf";
 import { knowOf } from "./knowOf";
 import { useWarm } from "./play/warm";
 import { usePlay } from "./play/usePlay";
+import type { Section } from "./skills72";
 import { useStill } from "@/lib/painting/useStill";
 
 const LOOP =
@@ -419,7 +421,6 @@ function FreeLeft({ left }: { left: number }) {
 export function Today() {
   /* a signed-in student's own day: what is already done, and Start plays it over the page */
   const real = usePortalData();
-  const gate = real && { planId: real.planId, access: real.access };
   const streak = useStreak();
   const [done, setDone] = useState<Record<string, boolean>>(() =>
     real
@@ -473,11 +474,8 @@ export function Today() {
                     setDone((d) => ({ ...d, [task.key]: true }));
                     return false;
                   }
-                  if (
-                    task.key === "daily" &&
-                    gate &&
-                    isLocked("questions", gate.planId, gate.access)
-                  ) {
+                  // half done, it is finished whatever the plan has left
+                  if (task.key === "daily" && dailyLocked(real)) {
                     askUpgrade("questions");
                     return false;
                   }
@@ -512,7 +510,7 @@ export function Modes({
 }: {
   workshops?: boolean;
   /** The section these are for: its Endless mode runs the whole section. */
-  section?: string;
+  section?: Section;
 }) {
   const real = usePortalData();
   const gate = real && { planId: real.planId, access: real.access };

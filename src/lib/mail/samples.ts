@@ -281,7 +281,7 @@ const rows: Row[] = [
     "card-failed",
     "Their card is declined",
     "mail/billing.ts",
-    student.cardFailed({ plan: "Pro", amount: "$99", retry: "on Friday", url: URL }),
+    student.cardFailed({ plan: "Pro", amount: "$99", retry: "on Friday", off: true, url: URL }),
   ],
   [
     "student",
@@ -345,6 +345,7 @@ const rows: Row[] = [
       reference: "A1B2C3D4",
       paid: "$95 deposit",
       later: "3 payments of $300, every two weeks",
+      opens: "on February 15, two weeks before the first class",
       byStudent: false,
       startUrl: URL,
       portalUrl: URL,
@@ -365,7 +366,12 @@ const rows: Row[] = [
     "account-ready",
     "Their student sets up the account",
     "reserve/notify.ts",
-    parent.accountReady({ student: "Maya", portalUrl: URL, joinUrl: URL }),
+    parent.accountReady({
+      student: "Maya",
+      portalUrl: URL,
+      joinUrl: URL,
+      opens: "on February 15, two weeks before the first class",
+    }),
   ],
   [
     "parent",

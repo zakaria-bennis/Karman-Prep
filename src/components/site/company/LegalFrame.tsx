@@ -3,7 +3,7 @@
 // a contents card whose numbered entries jump to each part; then the text itself on one rounded cream card
 // (near-black at night), in one readable column. The legal words stay exactly as each page writes them; this
 // is only the frame. Styles: legal.css.
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 
 export type LegalPart = { id: string; title: string };
 
@@ -37,7 +37,7 @@ export default function LegalFrame({
             <p>Contents</p>
             <ol>
               {contents.map((c, k) => (
-                <li key={c.id} style={{ "--k": k } as CSSProperties}>
+                <li key={c.id}>
                   {/* the number the part has in the text; a page whose parts have none counts them */}
                   <a href={`#${c.id}`} data-n={c.title.match(NUMBERED)?.[1] ?? k + 1}>
                     <span>{c.title.replace(NUMBERED, "")}</span>

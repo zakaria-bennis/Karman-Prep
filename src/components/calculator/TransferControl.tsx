@@ -37,7 +37,7 @@ export const TOOLTIP_DELAY_MS = 300; // TR-51
 export const FINE_TARGET_PX = 24; // TR-44
 export const COARSE_TARGET_PX = 44; // TR-44, TR-55
 export const INLINE_OVERLAP_PX = 4; // TR-46
-const TOOLTIP_EDGE_PX = 8; // the tooltip flips left when its right edge would pass innerWidth - 8
+const TOOLTIP_EDGE_PX = 8; // the tooltip flips left when its right edge would come nearer than this to the edge
 
 export const INLINE_GAP_PX = 8; // the quiet icon's distance from the end of the math beside it
 
@@ -84,14 +84,23 @@ function lineEndsAt(anchor: HTMLElement, last: DOMRect): boolean {
   return next === undefined || next.top >= last.bottom - 2;
 }
 
+/** Where what `el` draws is cut off on the right: the window, or a pane around it that hides what passes its edge. */
+function cutAt(el: HTMLElement): number {
+  let edge = window.innerWidth;
+  for (let e = el.parentElement; e && e !== document.body; e = e.parentElement)
+    if (!/^(visible)?$/.test(getComputedStyle(e).overflowX))
+      edge = Math.min(edge, e.getBoundingClientRect().right);
+  return edge;
+}
+
 /** TR-51: the tooltip beside the button with no gap, vertically centred on it; right of the
- * button, or left of it when it would pass the viewport's right edge. */
+ * button, or left of it when it would pass the right edge of the viewport or of its pane. */
 function placeTooltip(anchor: HTMLElement, button: HTMLElement, tip: HTMLElement): void {
   const a = anchor.getBoundingClientRect();
   const b = button.getBoundingClientRect();
   const t = tip.getBoundingClientRect();
   if (b.width === 0 || t.width === 0) return;
-  const right = b.right + t.width <= window.innerWidth - TOOLTIP_EDGE_PX;
+  const right = b.right + t.width <= cutAt(anchor) - TOOLTIP_EDGE_PX;
   tip.style.left = `${(right ? b.right : b.left - t.width) - a.left}px`;
   tip.style.top = `${b.top - a.top + (b.height - t.height) / 2}px`;
 }

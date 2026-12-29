@@ -108,7 +108,7 @@ const parts: Part[] = [
       },
       {
         do: "fill",
-        say: "With $x + 2$ in the exponent, the power at $x = 0$ is **2**, not 0.",
+        say: "With $x + 2$ in the exponent, the exponent at $x = 0$ is **2**, not 0.",
         text: "The graph of $y = 3(2)^{x + 2}$ crosses the $y$-axis at $y =$ []",
         tiles: ["$3$", "$12$", "$36$"],
         right: 1,

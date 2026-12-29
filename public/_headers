@@ -41,6 +41,11 @@
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
   X-Content-Type-Options: nosniff
 
+# The scenes on the exam card (public/exam-scenes, src/app/dashboard/student/_portal/exam-scenes)
+/exam-scenes/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+  X-Content-Type-Options: nosniff
+
 # The portal's painted scenes, question figures, the word lists of the daily word game and the other
 # pictures: named files that rarely change, so the same day-long rule as the site's photos. Without a
 # rule, Cloudflare asks the browser to check each one again on every visit (launch checklist, 2026-12-10).
@@ -69,6 +74,11 @@
   X-Content-Type-Options: nosniff
 
 /images/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+  X-Content-Type-Options: nosniff
+
+# The schools the Schools page's form finds (scripts/dev/school-names.ts)
+/school-names/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
   X-Content-Type-Options: nosniff
 

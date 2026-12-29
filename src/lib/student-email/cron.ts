@@ -74,7 +74,7 @@ export const studentEmailDeps: StudentEmailDeps = {
     // only a student with their own plan: a class's or a tutor's homework is not this email's, and when
     // it cannot be read whether they have one, nothing is sent
     if (ctx?.taughtUnread) throw new Error("who teaches this student could not be read");
-    if (!ctx || ctx.hasTutor) return "plan";
+    if (!ctx || (ctx.hasTutor && !ctx.ownPlan)) return "plan";
     const [data, runs] = await Promise.all([
       loadPortalData(ctx, undefined, { sittings: "none" }),
       readMoves(untypedAdmin(), student.clerkId),

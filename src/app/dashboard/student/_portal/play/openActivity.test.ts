@@ -3,23 +3,20 @@ import { NOTHING_TO_REVIEW } from "@/lib/play/nothing-to-review";
 import { clockOffset } from "@/lib/quiz/server-clock";
 
 const actions = vi.hoisted(() => ({
-  set: vi.fn(),
-  endless: vi.fn(),
+  post: vi.fn(),
   chances: vi.fn(),
   resume: vi.fn(),
   review: vi.fn(),
   challenge: vi.fn(),
 }));
 vi.mock("@/app/learn/play-actions", () => ({
-  actionStartSkillSet: actions.set,
-  actionStartEndless: actions.endless,
   actionStartReview: actions.review,
-  actionStartTrial: vi.fn(),
   actionChallengeToday: actions.challenge,
 }));
 vi.mock("@/app/learn/remix-actions", () => ({ actionOpenRemix: vi.fn() }));
 vi.mock("@/app/learn/quiz-run-actions", () => ({ actionResumeRun: actions.resume }));
 vi.mock("@/lib/portal/review-set-actions", () => ({ actionStartReviewSet: vi.fn() }));
+vi.mock("./postStart", () => ({ postStart: actions.post }));
 vi.mock("./dailyMix", () => ({ takeDailyMix: vi.fn() }));
 vi.mock("./readPlay", () => ({ readPlay: actions.chances }));
 
@@ -30,7 +27,7 @@ beforeEach(() => vi.clearAllMocks());
 
 describe("opening an activity", () => {
   it("opens a skill set on its start alone, without waiting on second chances", async () => {
-    actions.set.mockResolvedValue({ ok: true, value: { view, seed: "s" } });
+    actions.post.mockResolvedValue({ ok: true, value: { view, seed: "s" } });
     // never answers: the set must open anyway (the layer asks for chances once it is on screen)
     actions.chances.mockReturnValue(new Promise(() => {}));
     await expect(openActivity({ kind: "set", skillId: "k", skill: "K" })).resolves.toEqual({
@@ -40,32 +37,41 @@ describe("opening an activity", () => {
       chances: 0,
       offset: 0,
     });
-    expect(actions.set).toHaveBeenCalledWith({ skillId: "k" });
+    expect(actions.post).toHaveBeenCalledWith({ kind: "set", skillId: "k" });
     expect(actions.chances).not.toHaveBeenCalled();
   });
   it("passes a refused start on as its error", async () => {
-    actions.endless.mockResolvedValue({ ok: false, error: "Plan limit", limit: true });
+    actions.post.mockResolvedValue({ ok: false, error: "Plan limit", limit: true });
     const scope = { kind: "section", section: "math" } as never;
     await expect(openActivity({ kind: "endless", scope })).resolves.toEqual({
       error: "Plan limit",
       limit: true,
     });
-    expect(actions.endless).toHaveBeenCalledWith({ scope });
+    expect(actions.post).toHaveBeenCalledWith({ kind: "endless", scope });
   });
 });
 
 describe("a review with every mistake put right since", () => {
   it("is the end of the matter, with nothing to try again", async () => {
-    actions.review.mockResolvedValue({ ok: false, error: NOTHING_TO_REVIEW });
+    actions.post.mockResolvedValue({ ok: false, error: NOTHING_TO_REVIEW });
     await expect(openActivity({ kind: "review", skillId: "k" })).resolves.toEqual({
       error: NOTHING_TO_REVIEW,
       limit: undefined,
       done: true,
     });
-    actions.review.mockResolvedValue({ ok: false, error: "We could not finish that." });
+    actions.post.mockResolvedValue({ ok: false, error: "We could not finish that." });
     await expect(openActivity({ kind: "review", skillId: "k" })).resolves.not.toHaveProperty(
       "done"
     );
+  });
+});
+
+describe("a review of chosen mistakes", () => {
+  it("is asked for as an action: the route cannot name them", async () => {
+    actions.review.mockResolvedValue({ ok: true, value: { view, seed: "s" } });
+    await openActivity({ kind: "review", questionIds: ["q"] });
+    expect(actions.review).toHaveBeenCalledWith({ questionIds: ["q"] });
+    expect(actions.post).not.toHaveBeenCalled();
   });
 });
 

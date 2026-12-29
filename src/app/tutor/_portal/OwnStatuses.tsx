@@ -12,6 +12,7 @@ import { Chev, Empty, Head } from "./Bits";
 import { CodeStatus } from "./CodeStatus";
 import type { Go } from "./go";
 import { AddSession } from "./OwnSession";
+import { PlanOff, planOff } from "./PlanOff";
 import { sessionWhen } from "./Statuses";
 import { Blank } from "./TeachList";
 import { Face, useStudentById, useTutor } from "./tutorData";
@@ -32,6 +33,7 @@ export function ownStatuses(sessions: readonly TutorSession[], now: number) {
 }
 
 function One({ of, onGo }: { of: TutorSession; onGo: Go }) {
+  const data = useTutor();
   const student = useStudentById()(of.studentId);
   const [got, again] = useStudentView(student?.clerkId ?? "");
   const back = { label: "Statuses", go: () => onGo({ page: "statuses" }) };
@@ -44,11 +46,15 @@ function One({ of, onGo }: { of: TutorSession; onGo: Go }) {
         <Blank />
       ) : (
         <section className={`${glass} ${s.panel}`}>
-          <Empty title="This status didn't open" line={got.error}>
-            <button type="button" className={kit.go} onClick={again}>
-              Try again
-            </button>
-          </Empty>
+          {planOff(data) ? (
+            <PlanOff onGo={onGo} />
+          ) : (
+            <Empty title="This status didn't open" line={got.error}>
+              <button type="button" className={kit.go} onClick={again}>
+                Try again
+              </button>
+            </Empty>
+          )}
         </section>
       )}
     </div>

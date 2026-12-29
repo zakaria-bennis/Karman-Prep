@@ -8,8 +8,7 @@ export const HEAD = /* glsl */ `
 precision highp float;
 varying vec3 vAt, vRest, vN, vWorld, vBay;
 varying vec4 vTone;
-uniform vec2 uSpan;
-uniform float uDay, uRaw, uWake, uTime, uNear;
+uniform float uDay, uRaw, uTime, uNear;
 uniform vec3 uEyeAt, uLamp, uSun;
 ${FILM}
 ${LUMP}

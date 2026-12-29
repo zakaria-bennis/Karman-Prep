@@ -6,18 +6,22 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
 import { fetchTutorScope } from "@/lib/supabase/queries/tutor";
 import { affiliateDeps } from "@/lib/tutor-affiliate/server";
+import { tutorGraceEndsAt } from "@/lib/tutor-affiliate/rules";
 import { getAffiliateOverview } from "@/lib/tutor-affiliate/service";
+import { dateAsks } from "@/lib/student/keep-pro-open";
 import { ownSessions } from "./own-sessions";
 import { personalZoomLinks } from "./zoom-links";
 import type { TutorCaller } from "./access";
 import { finishedAt } from "./homework-done";
 import { again, allPages, chunks, dayIn, needed } from "./paged";
-import { predictedFromRange } from "@/lib/student/progress";
 import { payNeedsApproval } from "@/lib/tutor-pay/setting";
 import { payRows, type PaidSession } from "./pay";
+import { olderTests } from "@/lib/portal/exam-scores";
+import { predictionsOf, type FinishedSitting } from "./predictions";
 import { slipOf } from "./rules";
 import type {
   FlaggedQuestion,
+  ProAsk,
   RosterStudent,
   TutorClass,
   TutorData,
@@ -72,7 +76,7 @@ export async function glance(
   const since7 = new Date(nowMs - 7 * DAY).toISOString();
   const today = dayIn(zone, nowMs);
   // each list is read a page at a time: one read stops at 1,000 rows (./paged.ts)
-  const [runs, sittings, homework, flags] = await Promise.all([
+  const [runs, sittings, homework, flags, older] = await Promise.all([
     allPages<{
       id: string;
       student_id: string;
@@ -80,25 +84,23 @@ export async function glance(
       scope: string | null;
       started_at: string;
       completed_at: string | null;
-      result: { predicted?: { total: number } } | null;
     }>((from, to) =>
       d
         .from("quiz_runs")
-        .select("id, student_id, kind, scope, started_at, completed_at, result")
+        .select("id, student_id, kind, scope, started_at, completed_at")
         .in("student_id", clerkIds)
         .gte("started_at", since60)
         .order("id")
         .range(from, to)
     ),
-    allPages<{ student_id: string; completed_at: string; result: { total: number } | null }>(
-      (from, to) =>
-        d
-          .from("exam_sittings")
-          .select("student_id, completed_at, result")
-          .in("student_id", clerkIds)
-          .not("completed_at", "is", null)
-          .order("completed_at", { ascending: true })
-          .range(from, to)
+    allPages<FinishedSitting>((from, to) =>
+      d
+        .from("exam_sittings")
+        .select("id, student_id, form, completed_at, result")
+        .in("student_id", clerkIds)
+        .not("completed_at", "is", null)
+        .order("id")
+        .range(from, to)
     ),
     allPages<{
       student_user_id: string;
@@ -126,6 +128,7 @@ export async function glance(
         .order("student_id")
         .range(from, to)
     ),
+    olderTests(d, clerkIds),
   ]);
   const runOwner = new Map(runs.map((r) => [r.id, r.student_id]));
   // this week's answers only: a busy roster's sixty days are tens of thousands of rows
@@ -138,6 +141,8 @@ export async function glance(
             .select("run_id, answered_at")
             .in("run_id", ids)
             .gte("answered_at", since7)
+            // a question the clock ran out on is kept as a blank row: not an answer
+            .neq("student_answer", "")
             .order("answered_at")
             .order("id")
             .range(from, to)
@@ -158,35 +163,8 @@ export async function glance(
     const at = r.completed_at ?? r.started_at;
     if (at > (last.get(r.student_id) ?? "")) last.set(r.student_id, at);
   }
-  // the latest prediction: a finished exam or a scored test run, whichever came last
-  const predicted = new Map<string, { at: string; total: number }>();
-  const keep = (who: string, at: string, total: number) => {
-    const seen = predicted.get(who);
-    if (!seen || at > seen.at) predicted.set(who, { at, total });
-  };
-  for (const r of runs)
-    if (r.completed_at && r.result?.predicted?.total)
-      keep(r.student_id, r.completed_at, r.result.predicted.total);
-  // a diagnostic's score range counts too, as on the student's own Progress page
-  const diagnostics = await rows<{
-    user_id: string;
-    taken_at: string;
-    score_range_low: number;
-    score_range_high: number;
-  }>(
-    d
-      .from("diagnostic_results")
-      .select("user_id, taken_at, score_range_low, score_range_high")
-      .in("user_id", userIds)
-      .limit(2000)
-  );
-  const clerkById = new Map(people.map((p) => [p.id, p.clerk_id]));
-  for (const g of diagnostics) {
-    const who = clerkById.get(g.user_id);
-    if (who) keep(who, g.taken_at, predictedFromRange(g.score_range_low, g.score_range_high));
-  }
+  const predicted = predictionsOf(people, older, sittings, nowMs);
   for (const s of sittings) {
-    if (s.result?.total) keep(s.student_id, s.completed_at, s.result.total);
     if (s.completed_at > (last.get(s.student_id) ?? "")) last.set(s.student_id, s.completed_at);
   }
   const hw = new Map<string, { open: number; late: number; done: number; due: number }>();
@@ -222,7 +200,7 @@ export async function glance(
         first: p.first_name?.trim() || nameOf(p).split(" ")[0],
         track,
         cohortId,
-        predicted: predicted.get(p.clerk_id)?.total ?? null,
+        predicted: predicted.get(p.clerk_id) ?? null,
         week: week.get(p.clerk_id) ?? 0,
         lastActive,
         flags: flagCount.get(p.clerk_id) ?? 0,
@@ -459,9 +437,10 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
     status: c.status,
     memberIds: members.filter((m) => m.cohort_id === c.id).map((m) => m.user_id),
   }));
-  const [flags, unread, setup, tour] = await Promise.all([
+  const [flags, unread, proAsks, setup, tour] = await Promise.all([
     openFlags(roster),
     unreadChats(caller.userId, roster),
+    proAsksOf(roster, nowMs),
     setupOf(caller.userId),
     tourState(caller.userId),
   ]);
@@ -476,6 +455,7 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
     classes,
     flags,
     unread,
+    proAsks,
     setup,
     pay: {
       rate,
@@ -542,6 +522,26 @@ async function openFlags(roster: RosterStudent[]): Promise<FlaggedQuestion[]> {
     note: f.flag_note,
     at: f.created_at,
   }));
+}
+
+/** Their students whose SAT date waits for a yes to keep Pro open. */
+async function proAsksOf(roster: RosterStudent[], nowMs: number): Promise<ProAsk[]> {
+  try {
+    const asks = await dateAsks(
+      roster.map((s) => s.clerkId),
+      new Date(nowMs)
+    );
+    return asks.map(({ userId, date, until, over, hours }) => ({
+      studentId: userId,
+      date,
+      until,
+      over,
+      hours,
+    }));
+  } catch (e) {
+    console.error("[tutor portal] the SAT dates waiting for a yes could not be read:", e);
+    return [];
+  }
 }
 
 /** What students have written that the tutor has not opened, one row a student. */
@@ -655,7 +655,10 @@ async function loadAffiliate(caller: TutorCaller, nowMs: number): Promise<TutorD
           limit: overview.seats.limit,
           active: overview.access === "active",
           status: overview.subscription?.status ?? null,
-          renews: overview.subscription?.currentPeriodEnd ?? null,
+          renews:
+            overview.subscription?.status === "past_due"
+              ? tutorGraceEndsAt(overview.subscription)
+              : (overview.subscription?.currentPeriodEnd ?? null),
         }
       : { code: null, used: 0, limit: 0, active: false, status: null, renews: null, unread: true },
     tour: await tourState(caller.userId),

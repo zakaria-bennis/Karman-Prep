@@ -25,6 +25,8 @@ export type QuizAccess = {
   maxDifficulty: number;
   /** Questions left on a limited plan; null when there is no limit, or the usage was not read. */
   questionsLeft: number | null;
+  /** All the questions a limited plan holds; null when there is no limit. */
+  questionLimit: number | null;
   /** Core plans read only the fixed set Free reads of 5,000 (levels 1 to 6). */
   practiceSet: boolean;
 };
@@ -36,6 +38,7 @@ export function quizAccessFor(plan: PlanAccess, usage?: PlanUsage): QuizAccess {
   return {
     maxDifficulty: difficultyRangeFor(plan).maximumDifficulty,
     questionsLeft: usage ? questionsLeft(plan, usage) : null,
+    questionLimit: plan.entitlements.questionLimit,
     practiceSet: usesPracticeSet(plan),
   };
 }
@@ -63,6 +66,16 @@ export async function assertQuestionsLeft(clerkId: string): Promise<QuizAccess> 
   const access = await loadQuizAccess(clerkId);
   if (access.questionsLeft === 0) throw new PlanLimitError(FREE_QUESTIONS_MESSAGE);
   return access;
+}
+
+/** The same check again for a plan read a moment ago: only its count is read. */
+export async function assertStillLeft(
+  clerkId: string,
+  { questionLimit }: Pick<QuizAccess, "questionLimit">
+): Promise<void> {
+  if (questionLimit === null) return;
+  if ((await getUsage(clerkId)).questionsAnswered >= questionLimit)
+    throw new PlanLimitError(FREE_QUESTIONS_MESSAGE);
 }
 
 /**

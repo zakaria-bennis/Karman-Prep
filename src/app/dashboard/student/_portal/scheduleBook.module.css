@@ -28,6 +28,30 @@
   .cal {
     grid-row: 1 / span 2;
   }
+
+  /* the times end level with the dates */
+  .when {
+    grid-row: 2;
+    align-self: stretch;
+  }
+
+  .when:nth-child(2) {
+    grid-row: 1 / span 2;
+  }
+
+  .pick .times {
+    flex: 1 1 0;
+    max-height: none;
+    min-height: 0;
+  }
+}
+
+/* the open times, under a session already booked that day */
+.when {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
 }
 
 .head {
@@ -42,15 +66,45 @@
   letter-spacing: -0.015em;
 }
 
-.head p {
-  font-size: 15px;
-  font-weight: 700;
-}
-
-/* ---- the calendar: whole weeks under the weekday letters ---- */
+/* ---- the calendar: a month, its arrows, and whole weeks under the weekday letters ---- */
 .cal {
   display: grid;
   gap: 4px;
+}
+
+.month {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+  text-align: center;
+}
+
+.month b {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.book .month button {
+  display: grid;
+  place-items: center;
+  height: 44px;
+  border-radius: 12px;
+  color: var(--ink);
+  transition: background 0.12s var(--out);
+}
+
+.book .month button:active:not(:disabled) {
+  background: var(--lens);
+}
+
+.book .month button:disabled {
+  opacity: 0.28;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .book .month button:hover:not(:disabled) {
+    background: var(--lens);
+  }
 }
 
 .week,
@@ -93,7 +147,15 @@
   padding: 2px 0;
   border-radius: var(--tile);
   color: var(--ink);
-  transition: color 0.2s var(--out);
+  transition: color 0.1s var(--out);
+}
+
+/* a week this month does not have, as tall as one it has, so the page under the calendar never moves */
+.row {
+  grid-column: 1;
+  width: min(100%, 48px);
+  min-height: 44px;
+  aspect-ratio: 48 / 52;
 }
 
 /* a narrow phone draws the days 42px wide: the finger has 44, the gap between two shared by both */
@@ -173,6 +235,20 @@
 
 .book .day[data-sky] b {
   opacity: 1;
+}
+
+.day[data-sky] > span {
+  grid-template-rows: 1fr auto;
+  padding: 7px 0 6px;
+}
+
+.booked {
+  padding: 11px 14px;
+  border-radius: 14px;
+  background: var(--lens);
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
+  font-size: 15px;
+  font-weight: 600;
 }
 
 /* chosen as well: a ring around it */
@@ -393,7 +469,15 @@
   line-height: 1.45;
 }
 
-/* ---- what to work on: the five skills that most need it, each in its subject's color ---- */
+/* ---- requests: what the plan guides, and the student may add ---- */
+.focus > p {
+  margin: 2px 0 10px;
+  color: var(--soft);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* ---- the five skills that most need it, each in its subject's color ---- */
 .picks {
   display: grid;
   gap: 6px;

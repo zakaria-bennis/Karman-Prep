@@ -15,7 +15,8 @@
 // No time or pace is shown for a skill set. With less motion asked for, nothing moves.
 import gsap from "gsap";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
-import { confetti } from "@/components/quiz-flows/stage-motion";
+import { flushSync } from "react-dom";
+import { confetti } from "@/components/shared/confetti";
 import { prefersStill } from "@/lib/painting/motion";
 import { STRONG_LEVEL } from "@/lib/play/mastery";
 import { formatClock, trialLevel } from "@/lib/student/time-trial";
@@ -29,8 +30,10 @@ import { Compass } from "./Compass";
 import type { EndActions, EndView } from "./end-view";
 import { EndCharacter, Frame, Go, Others, ringColor, toneOf, useCoins } from "./endParts";
 import { Intro, type IntroKind } from "./intro/Intro";
+import { takeCard } from "./intro/introKit";
 import { unfold } from "./intro/unfold";
 import { CardChange } from "./CardChange";
+import { PaceBars } from "./PaceBars";
 import { ResultWord } from "./ResultWord";
 import { SkillPill, type Move } from "./SkillPill";
 import { dayOf, ThenNow } from "./ThenNow";
@@ -225,6 +228,8 @@ export function ActivityEnd({
   const foot = useRef<HTMLElement>(null);
   const transition = intro?.card && !prefersStill() ? intro : null;
   const [begun, setBegun] = useState(!transition);
+  /** The transition has the quiz's picture. Until then the quiz itself stays in sight, not this page. */
+  const [taken, setTaken] = useState(!transition);
   const [shown, setShown] = useState(false);
   const [home, setHome] = useState(false);
   /** The answers light up one after another, after the cards' scene when there is one (founder, 2026-12-25);
@@ -340,18 +345,17 @@ export function ActivityEnd({
   // a good result: once home, the character celebrates and confetti bursts out of its ring
   useEffect(() => {
     if (!home || (tone !== "strong" && tone !== "perfect")) return;
-    return confetti(hero.current, 0.15, tone === "perfect" ? 90 : 60);
+    return confetti(hero.current, {
+      look: "ending",
+      pieces: tone === "perfect" ? 90 : 60,
+      after: 0.15,
+    });
   }, [home, tone]);
 
   // circles alone: a set's answers are all on the one skill the pill names, and a long run has no room
   const bare = view.answers.length > 12 || !view.answers.some((a) => a.skill);
   const lit = (i: number) => ({ "--at": `${(i * each).toFixed(3)}s` }) as CSSProperties;
   const challenge = view.activity === "challenge";
-  const longest = Math.max(
-    1,
-    ...view.answers.map((a) => a.seconds ?? 0),
-    view.trial?.testPace ?? 0
-  );
   return (
     <Frame
       title={view.title}
@@ -359,6 +363,7 @@ export function ActivityEnd({
       wallet={view.wallet}
       onDone={actions.done}
       noWorld={noWorld}
+      waiting={!taken}
     >
       {burst}
       {transition?.card && (
@@ -366,7 +371,11 @@ export function ActivityEnd({
           kind={transition.kind}
           card={transition.card}
           target={ringSvg}
-          onTaken={() => undefined}
+          onTaken={() => {
+            // at once: the quiz goes in the same picture as its copy appears
+            flushSync(() => setTaken(true));
+            if (transition.card) takeCard(transition.card);
+          }}
           onLanded={() => setBegun(true)}
           onGone={() => onGone?.()}
         />
@@ -454,27 +463,7 @@ export function ActivityEnd({
           {challenge ? (
             <ChallengeResults results={view.results ?? []} onLeave={actions.done} paused={paused} />
           ) : view.activity === "trial" && view.trial ? (
-            <div className={o.bars} aria-label="Seconds a question">
-              {view.answers.map((a, i) => (
-                <span
-                  key={i}
-                  data-answer
-                  data-bar
-                  data-ok={a.ok || undefined}
-                  style={{ height: `${Math.max(6, ((a.seconds ?? 0) / longest) * 100)}%` }}
-                  title={`Question ${i + 1}: ${a.seconds ?? 0}s, ${a.ok ? "correct" : "missed"}`}
-                />
-              ))}
-              <i
-                className={o.paceLine}
-                style={{ bottom: `${(view.trial.testPace / longest) * 100}%` }}
-                aria-hidden="true"
-              />
-              <small className={o.barsKey}>
-                {formatClock(view.trial.usedSeconds)} of {formatClock(view.trial.limitSeconds)},{" "}
-                {Math.round(view.trial.accuracy * 100)}% right. Line: the SAT&rsquo;s pace
-              </small>
-            </div>
+            <PaceBars answers={view.answers} trial={view.trial} />
           ) : (
             <ol
               className={bare ? o.discs : o.answers}

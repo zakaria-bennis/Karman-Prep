@@ -5,13 +5,8 @@ import { useLevelCheckAhead } from "@/components/level-check/ahead";
 import { track } from "@/lib/analytics/client";
 import { examPath, PLACEMENT_FORM } from "@/lib/exams/placement";
 import { FREE_TEST } from "@/lib/marketing/free-test-copy";
-import {
-  FIRST_TEST,
-  isTest,
-  TEST_PICTURE,
-  TESTS,
-  type Test,
-} from "@/components/site/free-test/paths";
+import { FIRST_TEST, isTest, TESTS, type Test } from "@/components/site/free-test/paths";
+import TestPicture from "@/components/site/free-test/TestPicture";
 import { Guide } from "../_steps/Guide";
 import { StepFrame } from "../_steps/StepFrame";
 
@@ -81,8 +76,7 @@ export function FirstTest() {
               aria-busy={picked === choice || undefined}
               onClick={() => pick(choice)}
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={TEST_PICTURE[choice]} alt="" width={1080} height={675} />
+              <TestPicture test={choice} />
               <span className="ob-test">
                 <b>{W[choice][0]}</b>
                 <strong>{picked === choice ? W.busy : W[choice][1]}</strong>

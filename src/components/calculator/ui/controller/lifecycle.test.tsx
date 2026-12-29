@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { act, cleanup, render } from "@testing-library/react";
+import { useEffect, useRef } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { installDomStubs } from "../../__fixtures__/dom-stubs";
 import { KarmanCalculator } from "../../KarmanCalculator";
@@ -216,6 +218,7 @@ function trackResources(): {
 
 it("AR-60 destroy() releases listeners (document.fonts too), observers, media queries, timers, frames, the engine, the React root and shadow children, and is idempotent", async () => {
   new KarmanCalculator(mount()).destroy(); // React's one-time document listeners
+  await Promise.resolve();
   const track = trackResources();
   const el = mount();
   const calc = new KarmanCalculator(el, undefined, { announceResetOnMount: true });
@@ -227,6 +230,8 @@ it("AR-60 destroy() releases listeners (document.fonts too), observers, media qu
   const engineDestroy = vi.spyOn(calc.engine, "destroy");
   calc.destroy();
   calc.destroy();
+  expect(el.shadowRoot!.childNodes.length).toBe(0); // off the screen at once
+  await Promise.resolve(); // its React tree and engine follow in a microtask
   expect([
     track.open(),
     track.observers(),
@@ -239,3 +244,25 @@ it("AR-60 destroy() releases listeners (document.fonts too), observers, media qu
   await new Promise((r) => setTimeout(r, 600));
   expect([track.open(), track.pending(), region.textContent]).toEqual([[], 0, ""]);
 }); // no late timer, frame or announcement; jsdom's engine is main-thread, so Task 6 checks the worker
+
+it("a page that leaves with its calculator open does not unmount one root while React works on another", async () => {
+  const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+  let engineDestroy: ReturnType<typeof vi.spyOn> | undefined;
+  function Page() {
+    const host = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+      const calc = new KarmanCalculator(host.current!);
+      engineDestroy = vi.spyOn(calc.engine, "destroy");
+      return () => calc.destroy();
+    }, []);
+    return <div ref={host} />;
+  }
+  const page = render(<Page />);
+  await act(async () => {});
+  await act(async () => page.unmount());
+  const said = errors.mock.calls.map((c) => String(c[0]));
+  errors.mockRestore();
+  cleanup();
+  expect(said.filter((x) => x.includes("synchronously unmount a root"))).toEqual([]);
+  expect(engineDestroy).toHaveBeenCalledTimes(1); // and nothing is left behind
+});

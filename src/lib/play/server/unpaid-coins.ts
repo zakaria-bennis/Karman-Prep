@@ -128,6 +128,7 @@ async function payRun(
         clerkId,
         run.id,
         unpaid.right.map((r) => r.questionId),
+        run.result!.play!.mode === "review",
         run.completed_at
       )
     : new Map<string, number>();

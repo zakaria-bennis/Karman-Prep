@@ -4,10 +4,11 @@ import { TRIAL_MODULE } from "@/lib/student/time-trial";
 import type { EndAnswer, EndView, LevelMove } from "./end-view";
 
 /** The ending's facts for a finished run. `wallet` is the balance to start the counter from when
- *  the run could not say it (the coin ledger not there yet); `worked` is each question's time. */
+ *  the run could not say it (the coin ledger not there yet); `openMs` is how long each question of a time
+ *  trial was open; without it the time saved with its answer stands. */
 export function endFromRun(
   view: RunView,
-  fallback: { wallet: number; worked?: Record<string, number> }
+  fallback: { wallet: number; openMs?: Record<string, number> }
 ): EndView {
   const play = view.result?.play;
   const section = view.sections[0];
@@ -20,8 +21,8 @@ export function endFromRun(
         review: a.review || undefined,
         missedAt: a.missedAt || undefined,
         skill: a.skill || undefined,
-        seconds: fallback.worked?.[a.questionId]
-          ? Math.round(fallback.worked[a.questionId] / 1000)
+        seconds: fallback.openMs?.[a.questionId]
+          ? Math.round(fallback.openMs[a.questionId] / 1000)
           : a.seconds,
       }))
     : asked
@@ -88,6 +89,7 @@ export function endFromRun(
       title: section?.title?.replace(/, round \d+$/, "") ?? "Time trial",
       right: t?.correct ?? right,
       total: t?.questions ?? answers.length,
+      answered: t?.answered,
       trial: t
         ? {
             kind,

@@ -12,6 +12,8 @@ import { settingsHref } from "@/lib/portal/settings-rules";
 import { appUrl } from "@/lib/reserve/notify";
 import { untypedAdmin } from "@/lib/school/db";
 import { money, type Buyer } from "@/lib/billing/alert-text";
+import { ROUTES } from "@/components/site/routes";
+import { neverBegan, TUTOR_GRACE_DAYS } from "@/lib/tutor-affiliate/rules";
 import * as parent from "./parent";
 import { mailsOn, post } from "./post";
 import * as student from "./student";
@@ -167,10 +169,16 @@ const studentsOf = async (tutorUserId: string): Promise<number> => {
 export const renewalDeclined = (invoice: Stripe.Invoice, subId: string) =>
   ifOn(["student/card-failed", "parent/card-failed", "tutor/tutor-card-failed"], async (on) => {
     if (!invoice.next_payment_attempt || invoice.billing_reason === "subscription_create") return;
-    const sub = await one<{ user_id: string; plan_id: string; stripe_customer_id: string | null }>(
+    const sub = await one<{
+      user_id: string;
+      plan_id: string;
+      stripe_customer_id: string | null;
+      created_at: string;
+      trial_end: string | null;
+    }>(
       untypedAdmin()
         .from("subscriptions")
-        .select("user_id, plan_id, stripe_customer_id")
+        .select("user_id, plan_id, stripe_customer_id, created_at, trial_end")
         .eq("stripe_subscription_id", subId)
         .maybeSingle()
     );
@@ -189,10 +197,17 @@ export const renewalDeclined = (invoice: Stripe.Invoice, subId: string) =>
     if (sub.plan_id === TUTOR_PLAN) {
       const students = await studentsOf(who.id);
       const url = page ?? `${appUrl()}/tutor?page=account`;
+      // the invoice is made the day the payment falls due
+      const stops = invoice.created + TUTOR_GRACE_DAYS * 86_400;
+      const first = neverBegan(
+        { createdAt: sub.created_at, trialEnd: sub.trial_end },
+        invoice.created * 1000
+      );
+      const until = !first && stops * 1000 > Date.now() ? day(stops) : null;
       await send(
         "tutor/tutor-card-failed",
         who.email,
-        tutor.tutorCardFailed({ amount, retry, students, url })
+        tutor.tutorCardFailed({ amount, retry, until, students, url })
       );
       return;
     }
@@ -211,6 +226,7 @@ export const renewalDeclined = (invoice: Stripe.Invoice, subId: string) =>
           what: PRO_PLAN.name,
           amount,
           retry,
+          off: true,
           url: page ?? payer.manageUrl,
         }),
         false
@@ -223,6 +239,7 @@ export const renewalDeclined = (invoice: Stripe.Invoice, subId: string) =>
           plan: PRO_PLAN.name,
           amount,
           retry,
+          off: true,
           url: page ?? `${appUrl()}${settingsHref("plan")}`,
         })
       );
@@ -238,7 +255,7 @@ export const planEnded = (saved: { user_id: string; plan_id: string }, subId: st
       if (!on.has("tutor/tutor-plan-ended")) return;
       const mail = tutor.tutorPlanEnded({
         students: await studentsOf(who.id),
-        url: `${appUrl()}/tutors`,
+        url: `${appUrl()}${ROUTES.tutors}`,
       });
       await post({ id: "tutor/tutor-plan-ended", about, userId: who.id, to: who.email, mail });
       return;

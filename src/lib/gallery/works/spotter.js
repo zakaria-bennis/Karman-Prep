@@ -193,24 +193,13 @@ export default async function make(stage) {
     spots = rig.spots.a,
     B_AT = V(spots[3], spots[4], spots[5]);
   stage.fit(0, 0, 1);
-  shared.uSpan.value.set(0.55, 3.02);
 
   /* ---- the rock */
   const split = { value: new THREE.Vector4(B_AT.x + 0.01, B_AT.z + 0.06, 0, 0) };
   stage.put(rock, "rock", { own: { uSplit: split }, defines: { CRACKED: "" } });
 
   /* ---- the painting */
-  const pane = new THREE.PlaneGeometry(2.07, 1.875, 32, 1),
-    pos = pane.attributes.position,
-    uv = pane.attributes.uv,
-    tone = new Uint8Array(uv.count * 4).fill(255);
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i) - 0.006;
-    pos.setXYZ(i, x, pos.getY(i) + 2.057, 0.007 + (x * x) / 32);
-    tone[i * 4] = uv.getX(i) * 255;
-    tone[i * 4 + 1] = uv.getY(i) * 255;
-  }
-  pane.setAttribute("tone", new THREE.BufferAttribute(tone, 4));
+  const pane = stage.pane();
   const orb = { value: V(-0.9, 2.2, 0) },
     gloom = { value: 0 },
     glory = { value: 0 },
@@ -331,7 +320,7 @@ export default async function make(stage) {
   const steel = rod(),
     bars = [0, 1].map(() => ({
       rod: stage.body(steel, OF.steel, {}, JOINTS),
-      plates: [-1, 1].flatMap((side) => [0, 1].map((k) => ({ side, k, m: stage.put(plate, OF.weights, { defines: { SLEEP: "" } }) }))),
+      plates: [-1, 1].flatMap((side) => [0, 1].map((k) => ({ side, k, m: stage.put(plate, OF.weights) }))),
     }));
   const bar = new Float32Array(run.bar.row),
     X = V(0, 0, 0),
@@ -533,12 +522,12 @@ export default async function make(stage) {
   return {
     long: END,
     still: 28.3,
+    framed: { size: 0.68, x: 0, y: 1.86 },
     once: true,
     wall: 1.1,
-    play(_, day, all, wake) {
+    play(_, day, all) {
       const now = all <= END ? all : END + ((all - END) % LOOP),
-        f = now * FPS,
-        live = smooth(wake, 0.25, 0.6);
+        f = now * FPS;
       for (const [k, o] of [
         ["rot", rot],
         ["at", at],
@@ -555,7 +544,7 @@ export default async function make(stage) {
       chalk[0].value = mix(0.3, 0.75, smooth(all, 17.4, 18.1));
       chalk[1].value = mix(0.45, 1.0, smooth(all, 17.5, 17.7));
       dust.u.uClock.value = all;
-      dust.u.uLive.value = live;
+      dust.u.uLive.value = 1;
       dust.u.uTall.value = stage.tall;
       fly(all);
 
@@ -564,7 +553,7 @@ export default async function make(stage) {
         onB = 0;
       hands.forEach((h, j) => {
         pose(j);
-        const on = h.on * live,
+        const on = h.on,
           beat = 1 + 0.06 * Math.sin(all * 1.7 + j * 2);
         h.m.visible = h.near.visible = on > 0.004;
         if (h.m.userData.caster) h.m.userData.caster.visible = on > 0.5;
@@ -581,7 +570,7 @@ export default async function make(stage) {
         hold = 0.85 + 0.1 * Math.sin(all * 1.3);
       split.value.z =
         0.62 * (0.62 * smooth(all, JERK - 0.01, JERK + 0.09) + 0.38 * smooth(all, JERK + 0.05, JERK + 1.1) + 0.22 * smooth(all, land, land + 0.15));
-      split.value.w = crack * live * (hold * mix(1.5, 0.55, day) + 2.2 * flare);
+      split.value.w = crack * (hold * mix(1.5, 0.55, day) + 2.2 * flare);
       shared.uGlowAt.value.copy(hands[0].c).add(hands[1].c).multiplyScalar(0.5);
       shared.uGlowAt.value.z += 0.16;
       shared.uGlowIs.value.copy(WARM).multiplyScalar(onA * mix(1.25, 0.28, day));
@@ -593,7 +582,7 @@ export default async function make(stage) {
         shared.uGlowIs2.value.copy(WARM).multiplyScalar(onB * mix(1.05, 0.24, day));
       } else {
         shared.uGlowAt2.value.set(B_AT.x, FLOOR + 0.05, B_AT.z + 0.3);
-        shared.uGlowIs2.value.set(1.0, 0.45, 0.12).multiplyScalar(crack * live * (hold * mix(0.62, 0.22, day) + 1.6 * flare));
+        shared.uGlowIs2.value.set(1.0, 0.45, 0.12).multiplyScalar(crack * (hold * mix(0.62, 0.22, day) + 1.6 * flare));
       }
 
       /* the picture */
@@ -607,25 +596,24 @@ export default async function make(stage) {
         1.95 + 0.52 * Math.sin(Math.PI * Math.min(1, way * 0.86 + 0.03)),
         0
       );
-      const seen = ease((wake - 0.6) / 0.35),
-        g = gloom.value,
+      const g = gloom.value,
         w = glory.value;
       shared.uPaneAt.value.copy(orb.value).setZ(0.02);
       c0.set(mix(0.42, 1.0, day), mix(0.58, 0.8, day), mix(0.9, 0.54, day)).multiplyScalar(mix(0.42, 2.7, day) * (1 - mix(0.3, 0.9, day) * g));
       c0.x += w * mix(2.1, 1.3, day);
       c0.y += w * mix(0.86, 0.85, day);
       c0.z += w * mix(0.24, 0.42, day);
-      shared.uPaneSun.value.copy(c0).multiplyScalar(seen);
+      shared.uPaneSun.value.copy(c0);
       c0.set(mix(0.1, 0.92, day), mix(0.15, 0.84, day), mix(0.27, 0.74, day)).multiplyScalar(mix(0.9, 1.1, day) * (1 - mix(0.35, 0.72, day) * g));
       c0.x += w * 0.34;
       c0.y += w * 0.13;
       c0.z += w * 0.04;
-      shared.uPaneSky.value.copy(c0).multiplyScalar(seen);
-      shared.uDim.value = mix(1, mix(0.42, 0.52, day), g * wake);
-      shared.uKey.value = mix(1, mix(0.55, 0.3, g), wake);
+      shared.uPaneSky.value.copy(c0);
+      shared.uDim.value = mix(1, mix(0.42, 0.52, day), g);
+      shared.uKey.value = mix(0.55, 0.3, g);
       blaze.position.set(orb.value.x, orb.value.y, 0.05);
       blaze.visible = w > 0.01;
-      blaze.material.uniforms.uHalo.value.set(1.0, 0.6, 0.26).multiplyScalar(w * seen * mix(0.1, 0.3, day));
+      blaze.material.uniforms.uHalo.value.set(1.0, 0.6, 0.26).multiplyScalar(w * mix(0.1, 0.3, day));
     },
   };
 }

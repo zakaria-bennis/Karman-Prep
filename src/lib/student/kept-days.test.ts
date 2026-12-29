@@ -76,6 +76,13 @@ describe("the days that count", () => {
           run("2026-12-01", "endless:section:math", { total: 40 }),
           run("2026-12-02", "review:log", { total: 1 }),
           run("2026-12-03", "trial:skill:m-circles", { kind: "time-trial", total: 0 }),
+          // handed in blank, or with fewer than five answered: every question is kept as asked
+          run("2026-12-07", "trial:skill:m-circles", {
+            kind: "time-trial",
+            total: 15,
+            trial: { answered: 0 },
+          }),
+          run("2026-12-08", "math", { kind: "time-trial", total: 22, trial: { answered: 4 } }),
         ],
         challenges: [{ day: "2026-12-04" }],
         // a set's own done is never written on the plan: only its run says it was finished
@@ -85,6 +92,13 @@ describe("the days that count", () => {
         ],
       })
     ).toEqual([]);
+  });
+
+  it("counts a lesson finished past midnight on the day it was finished, not its list's", () => {
+    const late = { type: "lesson", done: true, doneOn: "2026-12-10" };
+    expect(keptDaysOf({ ...none, plan: [{ day: "2026-12-09", tasks: [late] }] })).toEqual([
+      "2026-12-10",
+    ]);
   });
 
   it("dates by the Central day, and a Daily 10 by its own day", () => {
@@ -133,6 +147,15 @@ describe("reading them", () => {
           completed_at: `2026-12-1${i}T18:00:00Z`,
           result: { total },
         })),
+        ...[0, 9].map((answered, i) => ({
+          id: `t${i}`,
+          student_id: ME,
+          kind: "time-trial",
+          run_key: `time-trial:math:${i}`,
+          scope: "math",
+          completed_at: `2026-12-2${i}T18:00:00Z`,
+          result: { total: 22, trial: { answered } },
+        })),
         { id: "r2", student_id: ME, kind: "daily-ten", run_key: "daily-ten:2026-12-02", scope: "" },
       ],
       lesson_progress: [
@@ -155,6 +178,8 @@ describe("reading them", () => {
       "2026-12-07",
       // a review of seven, never the one of three
       "2026-12-10",
+      // a time trial with nine answered, never the blank one
+      "2026-12-21",
     ]);
   });
 
@@ -182,6 +207,7 @@ describe("reading them", () => {
       "2026-12-03",
       "2026-12-07",
       "2026-12-10",
+      "2026-12-21",
     ]);
     const quiet = vi.spyOn(console, "error").mockImplementation(() => undefined);
     t.failing = { study_plan_days: { code: "XX000", message: "down" } };

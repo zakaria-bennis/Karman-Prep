@@ -6,6 +6,7 @@ import {
   INTRO_FAILSAFE_MS,
   INTRO_FLY_AT,
   INTRO_FLY_MS,
+  INTRO_HOLD_MS,
   INTRO_OUT_MS,
   INTRO_SEEN,
   INTRO_SKIP_MS,
@@ -19,9 +20,15 @@ let flights: Keyframe[][] = [];
 /** The flights' animations, so a test can finish one. */
 let anims: { onfinish: null | (() => void) }[] = [];
 
-function boot({ reduce = false }: { reduce?: boolean } = {}) {
+function boot(
+  { reduce = false, held = false }: { reduce?: boolean; held?: boolean } = {},
+  frames: (f: FrameRequestCallback) => number = () => 0
+) {
   window.matchMedia = ((q: string) => ({ matches: reduce, media: q })) as typeof window.matchMedia;
+  // a browser that never settles, unless a test gives it frames: the letters start at the latest moment
+  vi.stubGlobal("requestAnimationFrame", frames);
   new Function(INTRO_BOOT)();
+  if (!held) vi.advanceTimersByTime(INTRO_HOLD_MS);
 }
 
 const has = (c: string) => html.classList.contains(c);
@@ -41,7 +48,7 @@ beforeEach(() => {
   html.removeAttribute("style");
   flights = [];
   anims = [];
-  document.body.innerHTML = `<div id="ks"><header class="hd"><a class="mark"><svg class="k-logo"></svg></a></header><div id="ki-fly"><svg></svg></div><button id="skip">Skip</button></div>`;
+  document.body.innerHTML = `<div id="ks"><header class="hd"><a class="mark"><svg class="k-logo"></svg></a></header><div id="ki-fly"></div><button id="skip">Skip</button></div>`;
   const fly = document.getElementById("ki-fly")!;
   fly.animate = ((frames: Keyframe[]) => {
     flights.push(frames);
@@ -49,7 +56,7 @@ beforeEach(() => {
     anims.push(a);
     return a as unknown as Animation;
   }) as typeof fly.animate;
-  box(fly.querySelector("svg"), { left: 330, top: 200, width: 620, height: 188 });
+  box(fly, { left: 330, top: 200, width: 620, height: 188 });
   box(document.querySelector(".hd .k-logo"), { left: 64, top: 30, width: 120, height: 36 });
   const add = window.addEventListener.bind(window);
   vi.spyOn(window, "addEventListener").mockImplementation((type, fn, opts) => {
@@ -63,6 +70,7 @@ afterEach(() => {
   for (const [type, fn] of added) window.removeEventListener(type, fn, true);
   added = [];
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
   vi.useRealTimers();
 });
 
@@ -132,7 +140,7 @@ describe("home intro boot", () => {
   });
 
   it("is over in under 3 seconds", () => {
-    expect(INTRO_FLY_AT + INTRO_OUT_MS).toBeLessThan(3000);
+    expect(INTRO_HOLD_MS + INTRO_FLY_AT + INTRO_OUT_MS).toBeLessThan(3000);
   });
 
   it("fades the logo where it is when the header's logo cannot be measured", () => {
@@ -142,6 +150,36 @@ describe("home intro boot", () => {
     expect(flights).toHaveLength(0);
     expect(document.getElementById("ki-fly")?.dataset.fade).toBe("1");
     expect(has("intro-out")).toBe(true);
+  });
+
+  it("holds the letters out of sight until the browser is free, then lets them fall", () => {
+    boot({ held: true });
+    expect(has("intro-on")).toBe(true);
+    expect(has("intro-go")).toBe(false);
+    vi.advanceTimersByTime(INTRO_HOLD_MS);
+    expect(has("intro-go")).toBe(true);
+  });
+
+  it("lets them fall as soon as six frames in a row came on time", () => {
+    let next: FrameRequestCallback = () => {};
+    boot({ held: true }, (f) => {
+      next = f;
+      return 0;
+    });
+    let at = 100;
+    const frame = (gap: number) => next((at += gap));
+    for (const gap of [16, 16, 16, 90, 16, 16, 16, 16, 16]) frame(gap);
+    expect(has("intro-go")).toBe(false);
+    frame(16);
+    expect(has("intro-go")).toBe(true);
+  });
+
+  it("a click before they fall skips them for good", () => {
+    boot({ held: true });
+    window.dispatchEvent(new Event("click"));
+    vi.advanceTimersByTime(INTRO_HOLD_MS + INTRO_FLY_AT);
+    expect(has("intro-go")).toBe(false);
+    expect(has("intro-on")).toBe(false);
   });
 
   it("does not play twice in one visit", () => {

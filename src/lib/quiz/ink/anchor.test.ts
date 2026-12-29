@@ -112,3 +112,30 @@ describe("anchoring", () => {
     expect(toPane(s, layoutWith())).toBeNull();
   });
 });
+
+describe("a pane that narrows", () => {
+  const at = (x: number[], width: number, wide = 640) =>
+    toPane(
+      {
+        id: 1,
+        pen: 1,
+        anchor: { kind: "block", blockId: "p" },
+        points: x.map((n) => ({ x: n, y: 100 })),
+        wide,
+      },
+      layoutWith({ block: () => ({ left: 0, top: 0, em: 1 }), width })
+    )!.map((p) => Math.round(p.x));
+  it("leaves ink alone while there is room for it", () => {
+    expect(at([40, 600], 640)).toEqual([40, 600]);
+    expect(at([40, 300], 384)).toEqual([40, 300]);
+  });
+  it("makes a long line shorter from where it begins", () => {
+    expect(at([40, 600], 384)).toEqual([40, 370]);
+  });
+  it("brings in a mark that would be out of sight", () => {
+    expect(at([500, 620], 384)).toEqual([250, 370]);
+  });
+  it("draws an old stroke, kept without the pane's width, where it always was", () => {
+    expect(at([500, 620], 384, 0)).toEqual([500, 620]);
+  });
+});

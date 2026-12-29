@@ -25,6 +25,7 @@ import {
   retryWait,
 } from "./package-rules";
 import { STUDENT, m, pro, resetFake } from "./package-rules.fake";
+import { NEXT_PROGRAMS } from "@/lib/marketing/offer";
 
 const SEAT = { id: "cs_seat", created: 1000, planId: "cohort", paymentIntent: "pi_1" };
 
@@ -103,6 +104,53 @@ describe("a paid Cohort seat ends the renewing plan", () => {
     expect(["practice", "pro", "free", "school", "tutor-affiliate"].some(replacesRenewing)).toBe(
       false
     );
+  });
+});
+
+describe("a seat held with the deposit, not open yet (founder, 2026-12-28)", () => {
+  const AT = "2027-02-15T06:00:00.000Z";
+  beforeEach(() => {
+    m.planIds = ["pro"];
+    m.cohortOpens = { at: AT };
+    m.deposits = [
+      { checkout_session_id: "cs_seat", program_id: "p", paid_at: "2026-12-29T00:00:00.000Z" },
+    ];
+  });
+
+  it("keeps Pro on until the seat opens, and tells the founder of no problem", async () => {
+    expect(await endReplacedPlans(STUDENT, SEAT)).toEqual([]);
+    expect(m.cancel).not.toHaveBeenCalled();
+    expect(m.alert).not.toHaveBeenCalled();
+    expect(m.update).toHaveBeenCalledWith(
+      "sub_pro",
+      expect.objectContaining({ cancel_at: Date.parse(AT) / 1000, proration_behavior: "none" })
+    );
+  });
+
+  it("keeps the moment the seat opened before the plan is ended", async () => {
+    m.cohortOpens = undefined;
+    m.planIds = ["cohort", "pro"];
+    m.deposits[0].program_id = NEXT_PROGRAMS[0].id;
+    m.cancel.mockImplementationOnce(async (id: string) => {
+      expect(m.deposits[0].opens_at).toBe(AT);
+      return { id, status: "canceled" };
+    });
+    await endReplacedPlans(STUDENT, SEAT);
+    expect(m.cancel).toHaveBeenCalledTimes(1);
+  });
+
+  it("ends a plan still running once the seat is open, one bought since included", async () => {
+    await endReplacedPlans(STUDENT, SEAT);
+    m.subs.push(pro("sub_later"));
+    m.stripeSubs.sub_later = {
+      status: "active",
+      created: 2000,
+      metadata: { ends_with_cohort: "cs_seat" },
+    };
+    m.cohortOpens = undefined;
+    m.planIds = ["cohort", "pro"];
+    await endKeptPlans(STUDENT);
+    expect(m.cancel.mock.calls.map(([id]) => id).sort()).toEqual(["sub_later", "sub_pro"]);
   });
 });
 

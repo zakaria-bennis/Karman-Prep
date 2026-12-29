@@ -27,6 +27,7 @@ const fakeDb = vi.hoisted(() => () => ({
       select: () => q,
       eq: (c: string, v: unknown) => (where.push(`${c}=${v}`), q),
       neq: (c: string, v: unknown) => (where.push(`${c}!=${v}`), q),
+      like: (c: string, v: unknown) => (where.push(`${c} like ${v}`), q),
       is: (c: string, v: unknown) => (where.push(`${c} is ${v}`), q),
       not: (c: string, op: string, v: unknown) => (where.push(`${c} not ${op} ${v}`), q),
       gt: (c: string) => (where.push(`${c}>`), q),

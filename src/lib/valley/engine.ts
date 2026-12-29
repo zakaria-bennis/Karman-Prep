@@ -15,7 +15,7 @@
  * - The sign-in and sign-up pages come down to our cabin (`visit`, village/; founder, 2026-12-28): from the home
  *   page's own view, in one move, as soon as the cabin has loaded. Someone who has just seen it starts there.
  * - The mode is read from the page: dusk in dark mode, a winter day in light mode. When it changes, the light
- *   turns where the visitor is, in well under a second, as the page's own colours do; the page never moves.
+ *   turns where the visitor is, as quickly as the knob crosses (lib/themes/sky-turn.ts); the page never moves.
  * - It never stops moving slightly (founder, 2026-12-10), at 20 pictures a second after a minute untouched.
  * - Held still (reduced motion, or the footer's button): nothing drifts and the camera does not fly. The
  *   view steps between seven stops down the page and each change is a short fade.
@@ -23,10 +23,12 @@
  *   while the page is pinched bigger (lib/flight/hold.ts).
  * - Until it is drawn, and where a device has no graphics card to draw it, the page shows a photograph of it
  *   from the first place (public/valley/still-*, SiteValley.module.css). If the graphics card takes the canvas
- *   back while the page is open (a lost context), the photograph shows again until the valley can be drawn.
+ *   back while the page is open (a lost context), or will not take a shader, the photograph shows until the
+ *   valley can be drawn.
  */
 import { behind, onLayers, onZoom, show, zoomed } from "@/lib/flight/hold";
 import { Sharpness } from "@/lib/flight/sharpness";
+import { skyTurn } from "@/lib/themes/sky-turn";
 import { ValleyScene, type Foot } from "./scene";
 import { Trip } from "./village/trip";
 import type { Page } from "./village/way";
@@ -68,8 +70,6 @@ const REST_FRAME_MS = 1000 / 20;
 /** The camera's spring: how hard the scroll pulls it, and how much it resists. */
 const PULL = 30;
 const DRAG = 11;
-/** The light turns in the time the page's colours fade (components/shared/skyTime.ts, SKY_FADE). */
-const TURN_MS = 650;
 const STOPS = 6;
 const STILL_TIME = 40;
 /** Where on the route the home page's lake lies: the scroll flies this far, and the footer is the way down. */
@@ -80,7 +80,6 @@ const WAY_DOWN = 0.95;
 const WORD_UP = 0.38;
 /** The lake is made ready when the visitor is this many screens from the end. */
 const LAKE_AHEAD = 2.5;
-const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 
 export class Flight {
   private scene: ValleyScene | null = null;
@@ -143,17 +142,7 @@ export class Flight {
     signal.addEventListener("abort", onLayers(touch));
     /* a lost canvas is empty (some browsers paint it black): say so, so the photograph shows, and draw
        from nothing once it is given back */
-    this.canvas.addEventListener(
-      "webglcontextlost",
-      () => {
-        this.lost = true;
-        this.ready = false;
-        this.fading = false;
-        this.canvas.removeAttribute("data-swap");
-        this.o.onLost?.();
-      },
-      { signal }
-    );
+    this.canvas.addEventListener("webglcontextlost", this.empty, { signal });
     this.canvas.addEventListener(
       "webglcontextrestored",
       () => {
@@ -242,6 +231,15 @@ export class Flight {
     this.flown = Math.min(1, Math.max(0, p));
     this.wake();
   }
+
+  /** The canvas has no picture to show: the photograph stands in for it, until the canvas is given back. */
+  private empty = () => {
+    this.lost = true;
+    this.ready = false;
+    this.fading = false;
+    this.canvas.removeAttribute("data-swap");
+    this.o.onLost?.();
+  };
 
   /** Something changed (the mode, the still button, the page): look again. */
   wake() {
@@ -340,6 +338,8 @@ export class Flight {
     const foot = this.foot(down, time, dt);
     const visit = this.trip?.now(this.canvas.width / this.canvas.height, !dt);
     this.scene.draw({ time, p, day: 1 - night, lean: this.lean, foot, visit });
+    /* lost while it was still loading, or a shader refused: an unpainted canvas is black, never shown */
+    if (this.scene.blank()) return this.empty();
     if (this.shown.down !== down) this.o.onDown?.(down);
     this.shown = { p, night, down, left: this.end().left };
     if (!this.ready) {
@@ -384,13 +384,16 @@ export class Flight {
     return LAKE_AT * share(Math.max(1, max - WAY_DOWN * innerHeight));
   }
 
-  /** The mode: the sun sets or rises from wherever it is now. */
-  private light(want: number, now: number) {
+  /** The mode: the sun sets or rises from wherever it is now, starting with this picture. */
+  private aim(want: number, now: number) {
     if (!this.turn ? want !== Math.round(this.night) : want !== this.turn.to)
       this.turn = { from: this.night, to: want, at: now };
+  }
+
+  private light(now: number) {
     if (!this.turn) return;
-    const t = Math.min(1, (now - this.turn.at) / TURN_MS);
-    this.night = this.turn.from + (this.turn.to - this.turn.from) * ease(t);
+    const t = skyTurn(now - this.turn.at);
+    this.night = this.turn.from + (this.turn.to - this.turn.from) * t;
     if (t >= 1) this.turn = null;
   }
 
@@ -414,6 +417,7 @@ export class Flight {
     }
     /* someone who starts at the cabin sees its photograph until it can be drawn */
     if (!trip && !fly) return;
+    this.aim(want, now);
     const flying = this.turn || trip?.flying;
     const idle = now - this.touched >= IDLE_MS;
     const every = flying ? FLY_FRAME_MS : idle ? IDLE_FRAME_MS : FRAME_MS;
@@ -421,7 +425,7 @@ export class Flight {
       const dt = Math.min(0.1, (now - this.last) / 1000);
       this.last = now;
       this.glide(0, 0, dt);
-      this.light(want, now);
+      this.light(now);
       if (trip?.step(dt)) this.o.onInside?.();
       this.sharp.draw(
         () => this.draw(0, this.night, now / 1000, dt),
@@ -457,7 +461,8 @@ export class Flight {
         (stop !== this.shown.p || want !== this.shown.night || foot !== this.shown.down)
       ) {
         this.down = foot;
-        if (this.shown.p < 0) {
+        /* the first picture, or only the light has changed: at once */
+        if (this.shown.p < 0 || (stop === this.shown.p && foot === this.shown.down)) {
           this.draw(stop, want, STILL_TIME);
         } else {
           this.fading = true;
@@ -480,6 +485,7 @@ export class Flight {
       return;
     }
 
+    this.aim(want, now);
     const idle = now - this.touched >= IDLE_MS;
     /* resting (not on the way to a form's next step): fewer pictures look the same */
     const arrived = rest !== undefined && (this.p < 0 || this.p === rest);
@@ -498,7 +504,7 @@ export class Flight {
         this.down = down;
       }
       this.glide(goal, down, dt);
-      this.light(want, now);
+      this.light(now);
       this.sharp.draw(
         () => this.draw(this.p, this.night, now / 1000, dt),
         () => this.scene?.finish()

@@ -13,7 +13,7 @@ const lesson: Lesson = {
     kind: "words",
     sentence: "The two ______ nests sat side by side in the old oak tree.",
     words: [
-      { word: "robins", fit: false, note: "plural, but nothing owned" },
+      { word: "robins", fit: false, note: "plural, but shows no owner" },
       { word: "robin's", fit: false, note: "only one owner" },
       { word: "robins'", fit: true, note: "two robins own the nests" },
       { word: "robins's", fit: false, note: "not a correct form" },
@@ -25,7 +25,7 @@ const lesson: Lesson = {
       "Ask whether the word owns the noun right after it.",
       "Nothing owned: a plain plural, with no apostrophe.",
       "One owner: add 's. More than one owner ending in s: add an apostrophe after the s.",
-      "For pronouns, say the contraction in full. If it is or they are does not fit, use its or their.",
+      "For pronouns, say the contraction in full. If it is, it has or they are does not fit, use its or their.",
     ],
   },
   tries: [
@@ -76,15 +76,6 @@ const lesson: Lesson = {
       text: "The one-owner form, sister's, cannot stand for two sisters, and sisters' cannot stand for one. Count the owners before you place the apostrophe.",
     },
   ],
-  tip: {
-    kind: "reading",
-    title: "Say it in full",
-    steps: [
-      "For its, their or whose, say the long form out loud: it is, they are, who is.",
-      "If the long form makes sense, use the apostrophe. If not, use the form without one.",
-      "For a noun, look at the next word. If it is owned, add an apostrophe; if not, keep the plural plain.",
-    ],
-  },
   quiz: [
     {
       passage:

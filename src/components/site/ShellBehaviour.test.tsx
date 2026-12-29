@@ -1,18 +1,14 @@
 // @vitest-environment jsdom
-// The website's light and dark switch: the page follows the knob a moment later, but at the press for
-// anyone who holds motion still, by the device or by the footer's button.
+// The website's light and dark switch: the page changes at the press, and back at the next one.
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 vi.mock("./live/alive", () => ({ startAlive: () => () => {} }));
 vi.mock("./live/kit", () => ({ line: { start: vi.fn(), done: vi.fn() }, orb: vi.fn() }));
 vi.mock("./live/press", () => ({ watchPresses: () => () => {} }));
-import { SKY_WAIT } from "@/components/shared/skyTime";
 import ShellBehaviour from "./ShellBehaviour";
-import { setMotionPaused } from "./live/motion";
 
 beforeEach(() => {
-  vi.useFakeTimers();
   vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: () => {} }));
   vi.stubGlobal(
     "IntersectionObserver",
@@ -26,7 +22,6 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
-  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
@@ -40,17 +35,26 @@ const page = () => {
   return document.getElementById("ks")!;
 };
 
-it("changes the page a moment after the press", () => {
+it("changes the page in the press itself, and a second press turns it straight back", () => {
   const ks = page();
-  act(() => screen.getByText("Dark mode").click());
-  expect(ks.dataset.mode).toBe("light");
-  act(() => void vi.advanceTimersByTime(SKY_WAIT.dark));
+  const knob = screen.getByText("Dark mode");
+  act(() => knob.click());
   expect(ks.dataset.mode).toBe("dark");
+  expect(knob.getAttribute("aria-checked")).toBe("true");
+  act(() => knob.click());
+  expect(ks.dataset.mode).toBe("light");
+  expect(knob.getAttribute("aria-checked")).toBe("false");
+  expect(localStorage.getItem("karman-site-theme")).toBe("light");
 });
 
-it("changes it at the press while the footer's button holds the page still", () => {
-  setMotionPaused(true);
+it("a page brought back by the browser takes the choice made on the page after it", () => {
   const ks = page();
-  act(() => screen.getByText("Dark mode").click());
+  localStorage.setItem("karman-site-theme", "dark");
+  const show = (persisted: boolean) =>
+    window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted }));
+  show(false);
+  expect(ks.dataset.mode).toBe("light");
+  show(true);
   expect(ks.dataset.mode).toBe("dark");
+  expect(screen.getByText("Dark mode").getAttribute("aria-checked")).toBe("true");
 });

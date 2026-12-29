@@ -15,6 +15,7 @@ import { BOX_PRICE, PASSES, UNSURE } from "@/app/dashboard/student/_portal/rewar
 import { randomPrize } from "./box-prize";
 import { DEFAULT_TINT, TINT_IDS, TINT_PRICE, tintPassKey } from "./glass-tints";
 import { PREVIEW } from "./own-student";
+import { boughtKey, daysToNext, settledPasses, spentKey, waitWords } from "./pass-wait";
 import { loadHeld, loadRewardRow } from "./rewards";
 import { characterIsUnlocked } from "./switch-character";
 
@@ -142,7 +143,55 @@ export async function actionHeld(): Promise<
   }
 }
 
-/** Buys a pass, up to as many as may be kept. */
+/** How many times a purchase looks again when the student's row changed under it. */
+const TURN_TRIES = 4;
+type Turn = { ok: true; giveBack: () => Promise<unknown> } | { ok: false; error: string };
+
+/** Marks now as the day a pass was bought, before its coins are taken: of two tabs buying at once, one marks and
+ *  the other is told when the next is. The mark is written only on the passes as they were read. */
+async function takeTurn(clerkId: string, name: string, everyDays: number): Promise<Turn> {
+  const db = createAdminClient() as unknown as SupabaseClient;
+  const write = (passes: Record<string, number>, over: Record<string, number>) =>
+    db
+      .from("portal_rewards")
+      .update({ passes })
+      .eq("student_id", clerkId)
+      .eq("passes", JSON.stringify(over))
+      .select("student_id");
+  /** Takes the mark made at `at` off again, leaving a pass another tab bought meanwhile. */
+  const unmark = async (at: number, before: Record<string, number>) => {
+    for (let tries = 0; tries < TURN_TRIES; tries++) {
+      const row = await loadRewardRow(db, clerkId).catch(() => null);
+      if (row?.passes[boughtKey(name)] !== at) return;
+      const back = { ...row.passes };
+      for (const key of [boughtKey(name), spentKey(name)])
+        if (key in before) back[key] = before[key];
+        else delete back[key];
+      const { data, error } = await write(back, row.passes);
+      if (error || data?.length) return;
+    }
+  };
+  for (let tries = 0; tries < TURN_TRIES; tries++) {
+    const row = await loadRewardRow(db, clerkId).catch(() => null);
+    if (!row) return NOT_SPENT;
+    const now = Date.now();
+    const held = settledPasses(row.passes, row.spent, now);
+    const wait = daysToNext(name, everyDays, held, now);
+    if (wait) return { ok: false, error: `You can buy the next one ${waitWords(wait)}.` };
+    const marked = { ...held, [boughtKey(name)]: now, [spentKey(name)]: row.spent };
+    const { data, error } = await write(marked, row.passes);
+    if (error) return NOT_SPENT;
+    if (data?.length) return { ok: true, giveBack: () => unmark(now, held) };
+    // nothing kept yet for a student who never spent a coin: their row is made, then marked
+    const made = await db
+      .from("portal_rewards")
+      .upsert({ student_id: clerkId }, { onConflict: "student_id", ignoreDuplicates: true });
+    if (made.error) return NOT_SPENT;
+  }
+  return NOT_SPENT;
+}
+
+/** Buys a pass, up to as many as may be kept, and no sooner after the last than its card says. */
 export async function actionBuyPass(input: { name: string }): Promise<SpendResult> {
   const { name } = z.object({ name: z.string().min(1).max(60) }).parse(input);
   const pass = PASSES.find((p) => p.name === name);
@@ -150,7 +199,12 @@ export async function actionBuyPass(input: { name: string }): Promise<SpendResul
   const me = await spender();
   if (!me.ok) return me;
   const { clerkId } = me;
-  return spend(clerkId, pass.price, { pass: name, passMax: pass.bank });
+  const turn = pass.everyDays ? await takeTurn(clerkId, name, pass.everyDays) : null;
+  if (turn && !turn.ok) return turn;
+  const r = await spend(clerkId, pass.price, { pass: name, passMax: pass.bank });
+  // refused: nothing was bought. Not known (`unsure`): the mark stays until it is (settledPasses)
+  if (turn && !r.ok && !r.unsure) await turn.giveBack();
+  return r;
 }
 
 /** Buys a glass tint (glass-tints.ts): held like a pass, one at most, at the one price kept there.

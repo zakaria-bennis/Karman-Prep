@@ -156,9 +156,13 @@
 /* Crossed out: the answer is grayed and cannot be pressed until it is brought back (founder,
    2026-11-17: no line through the words). */
 .choice.crossed,
-.tableChoice.crossed {
+.tableChoice.crossed :is(.tableChoiceButton, .tableScroll) {
   opacity: 0.38;
   filter: grayscale(1);
+  cursor: not-allowed;
+}
+.tableChoice.crossed {
+  border-color: var(--quiz-line);
   cursor: not-allowed;
 }
 /* an untouched letter is quiet; a picked or graded one is at full strength (founder, 2026-11-23:
@@ -242,14 +246,14 @@
   z-index: 0;
   flex: 1;
   padding-top: 3px;
-  font-size: 1.04rem;
+  font-size: calc(1.04rem * var(--quiz-text-scale, 1));
   line-height: 1.5;
   /* no last line of one short word */
   text-wrap: pretty;
 }
 /* "pretty" lets a piece that is held together run past the edge (panel.module.css) */
 .choiceText:has(:global(.katex)),
-.choiceText:has([style*="nowrap"]) {
+.choiceText:has([data-nowrap]) {
   text-wrap: wrap;
 }
 /* Graded: the answer's glass takes a tinge of its colour inside a ring of the same. The right
@@ -276,157 +280,6 @@
   box-shadow: 0 0 0 2px var(--quiz-correct);
   pointer-events: none;
 }
-.tools {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-/* Beside an answer the tools sit inside the pill, at its top right (founder, 2026-11-17): the
-   calculator chip, then the cross-out button at the edge. The words flow round them: the tools take
-   room on the first line only (toolRoom, a float their size at the start of the words), so a long
-   answer has the same air on its right as on its left (founder, 2026-12-20). The room is kept at all
-   times, so the words never move when a tool slides out under the pointer. */
-.choiceRow > .tools {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  z-index: 1;
-}
-/* Only the tools take a press: a press between or beside them is a press on the answer. */
-.choiceRow > .tools {
-  pointer-events: none;
-}
-.choiceRow > .tools button {
-  pointer-events: auto;
-}
-.toolRoom {
-  display: none;
-  float: right;
-  /* one line of the answer: only the first line makes room for the tools */
-  height: 24px;
-  height: 1lh;
-  margin-left: 8px;
-}
-/* A mouse: the tools are one line tall (30 px), so they sit beside the first line only; the
-   cross-out is 30 px wide, the calculator chip with its word 114, a 4 px gap between. */
-@media (hover: hover) and (pointer: fine) {
-  .choiceRow > .tools {
-    top: 9px;
-  }
-  .choiceRow > .tools :global([data-transfer-control]) > button,
-  .choiceRow > .tools > button {
-    width: auto;
-    min-width: 30px;
-    height: 30px;
-    border-radius: 9px;
-  }
-}
-.toolRoom[data-cross="1"] {
-  display: block;
-  width: 24px;
-}
-.toolRoom[data-calc="1"] {
-  display: block;
-  width: 108px;
-}
-.toolRoom[data-cross="1"][data-calc="1"] {
-  width: 142px;
-}
-/* A narrow answer (the calculator or an explanation open on a laptop): the chip drops its word, so a
-   short answer stays on its letter's line rather than below it. */
-@container choice (max-width: 380px) {
-  .choiceRow > .tools :global([data-transfer-label]) {
-    display: none;
-  }
-  .toolRoom[data-calc="1"] {
-    width: 24px;
-  }
-  .toolRoom[data-cross="1"][data-calc="1"] {
-    width: 58px;
-  }
-}
-/* Under a finger the cross-out is 44 px (cross-out.module.css) and the calculator chip is larger;
-   on a phone the chip is its icon alone, a 44 px square, and crossing out is the switch beside the
-   bookmark (cross-mode.tsx). */
-@media not all and (hover: hover) and (pointer: fine) {
-  .choiceRow > .tools {
-    top: 6px;
-  }
-  .toolRoom[data-cross="1"] {
-    width: 38px;
-  }
-  .toolRoom[data-calc="1"] {
-    width: 116px;
-  }
-  .toolRoom[data-cross="1"][data-calc="1"] {
-    width: 164px;
-  }
-  @container choice (max-width: 320px) {
-    .toolRoom[data-calc="1"] {
-      width: 40px;
-    }
-    .toolRoom[data-cross="1"][data-calc="1"] {
-      width: 86px;
-    }
-  }
-}
-@media (any-pointer: coarse) and (max-width: 599px) {
-  .choiceRow :global([data-transfer-control][data-placement="cluster"]) > button {
-    width: 44px;
-    padding: 0;
-    justify-content: center;
-  }
-  .choiceRow :global([data-transfer-control][data-placement="cluster"] [data-transfer-label]) {
-    display: none;
-  }
-  .toolRoom[data-calc="1"] {
-    width: 30px;
-  }
-  /* a phone: the chip is one line tall too, so only the first line makes room */
-  .choiceRow > .tools {
-    top: 8px;
-  }
-  .choiceRow :global([data-transfer-control][data-placement="cluster"]) > button {
-    height: 36px;
-    width: 36px;
-  }
-}
-/* The "send to the calculator" control the quiz hosts: here it is a small piece of the quiz's
-   own frosted glass, and beside an answer it shows while the pointer is anywhere on that answer.
-   (The calculator's own sheet keeps its own colours; these rules are the quiz's.) */
-.choiceRow :global([data-transfer-control]) > button,
-.tableChoice :global([data-transfer-control]) > button {
-  width: 40px;
-  height: 40px;
-  border: 1px solid var(--quiz-line);
-  border-radius: 12px;
-  background: var(--quiz-lens);
-  -webkit-backdrop-filter: var(--quiz-frost);
-  backdrop-filter: var(--quiz-frost);
-  color: var(--quiz-text);
-  transition:
-    background-color 80ms ease,
-    transform 100ms cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-.choiceRow :global([data-transfer-control]) > button:active,
-.tableChoice :global([data-transfer-control]) > button:active {
-  transform: scale(0.92);
-}
-.choiceRow :global([data-transfer-glyph]),
-.tableChoice :global([data-transfer-glyph]) {
-  width: 22px;
-  height: 22px;
-}
-@media (hover: hover) and (pointer: fine) {
-  .choiceRow :global([data-transfer-control]) > button:hover {
-    background: color-mix(in srgb, var(--quiz-text) 16%, var(--quiz-lens));
-  }
-  .choiceRow:hover :global([data-transfer-control][data-placement="cluster"]) {
-    opacity: 1;
-  }
-}
-/* Under a mouse it is seen only while the pointer is on its own answer (founder, 2026-11-17);
-   under a finger, where nothing hovers, it is always there. */
 /* An answer that is a table: the whole card is the answer. Picked, the whole card takes the pick's
    ring and tint, table and all; the letter sits in its circle with no box of its own (founder,
    2026-12-20: the shading did not hold the table). */
@@ -710,6 +563,11 @@
   margin-top: 0;
   margin-bottom: 0;
 }
+/* a table still too wide beside an explanation takes in some of the pane's side room (table-fit.ts) */
+.figure[data-table-wide] {
+  width: calc(100% + 18px);
+  margin-inline: -9px;
+}
 /* two or more figures stack, each centred, with one gap between them */
 .figure[data-ink-figure] [data-figure-stack] {
   align-items: center;
@@ -740,7 +598,7 @@
 .figure[data-ink-figure] :global(figcaption) {
   margin-top: 8px;
   color: var(--quiz-text-muted, currentColor);
-  font-size: 0.95rem;
+  font-size: calc(0.95rem * var(--quiz-text-scale, 1));
   text-align: center;
 }
 .explanation {

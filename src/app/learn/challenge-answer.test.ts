@@ -17,6 +17,8 @@ const t = vi.hoisted(() => ({
   raced: false,
   // the Streak saver days cannot be read (they set the multiplier)
   saverDown: false,
+  // why the day's grading refuses the answer
+  refused: "",
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/server", async () => {
@@ -27,12 +29,15 @@ vi.mock("@/lib/auth/dev-auth", () => ({ safeAuth: async () => ({ userId: t.who }
 vi.mock("@/lib/supabase/queries/admin", () => ({ fetchUserRole: async () => "student" }));
 // grading is daily-challenge/server.ts's own test; here an "A" is right
 vi.mock("@/lib/daily-challenge/server", () => ({
-  reviewDailyAnswer: async (_s: string, _d: string, _q: string, answer: string) => ({
-    review: { isCorrect: answer === "A", correct_answer: "A", studentAnswer: answer, points: 0 },
-    close: answer === "0.67",
-    difficulty: 6,
-    skillId: null,
-  }),
+  reviewDailyAnswer: async (_s: string, _d: string, _q: string, answer: string) => {
+    if (t.refused) throw new Error(t.refused);
+    return {
+      review: { isCorrect: answer === "A", correct_answer: "A", studentAnswer: answer, points: 0 },
+      close: answer === "0.67",
+      difficulty: 6,
+      skillId: null,
+    };
+  },
   loadDailySlot: async () => ({ state: "empty" }),
 }));
 // the write itself, made to fail when asked (a dropped connection, a database error)
@@ -81,7 +86,12 @@ vi.mock("@/lib/play/server/coins", async (real) => {
 
 import { actionAnswerChallenge, actionChallengeToday } from "./play-actions";
 import { coinBalance } from "@/lib/play/server/coins";
-import { challengeDayKey } from "@/lib/daily-challenge/selection";
+import {
+  CHALLENGE_CLOSED,
+  CHALLENGE_REPLACED,
+  challengeDayKey,
+} from "@/lib/daily-challenge/selection";
+import { addDayKey } from "@/lib/dates/calendar-days";
 
 // the challenge's own day (Central), not the UTC date: the two differ every evening
 const DAY = challengeDayKey(new Date());
@@ -99,6 +109,7 @@ beforeEach(() => {
   t.readsFailAfterWrite = false;
   t.raced = false;
   t.saverDown = false;
+  t.refused = "";
 });
 
 describe("a challenge answer that is right but too short", () => {
@@ -127,12 +138,31 @@ describe("a challenge answer the database did not keep", () => {
     expect(kept().map((k) => k.subject)).toEqual(["math"]);
   });
 
-  it("a kept answer is reviewed as before, and a second answer is refused", async () => {
+  it("a kept answer sent again, its reply lost, shows the answer that was kept", async () => {
     const first = await answer("reading", "A");
     expect(first).toMatchObject({ ok: true, value: { review: { isCorrect: true } } });
-    const second = await answer("reading", "A");
-    expect(second.ok).toBe(false);
+    const second = await answer("reading", "B");
+    expect(second).toEqual(first);
     expect(kept()).toHaveLength(1);
+  });
+
+  it("the day's last answer sent again gives the same ending, and is paid once", async () => {
+    await answer("reading", "A");
+    const first = await answer("math", "A");
+    expect(first).toMatchObject({ ok: true, value: { done: { coins: {} } } });
+    expect(await answer("math", "A")).toEqual(first);
+    expect(t.tables.student_coin_awards).toHaveLength(1);
+  });
+
+  it("another question of the same subject is still refused", async () => {
+    await answer("reading", "A");
+    const other = await actionAnswerChallenge({
+      subject: "reading",
+      day: DAY,
+      questionId: "00000000-0000-4000-8000-000000000002",
+      answer: "A",
+    });
+    expect(other).toEqual({ ok: false, error: "You already answered this one today." });
   });
 
   it("the database down (the write and the read after it both fail): an error, no key, no coins", async () => {
@@ -203,5 +233,39 @@ describe("a challenge answer the database did not keep", () => {
     expect(done.coins.walletBefore).toBe(Math.max(0, wallet - done.coins.total));
     // the one award stands; nothing was banked twice
     expect(t.tables.student_coin_awards).toHaveLength(1);
+  });
+});
+
+describe("a Challenge still on screen past midnight", () => {
+  const EVE = addDayKey(DAY, -1);
+  const late = (subject: "math" | "reading") =>
+    actionAnswerChallenge({ subject, day: EVE, questionId: QID, answer: "A" });
+
+  it("finishes its own day and is paid once; today's stays open, and is paid as its own", async () => {
+    await late("reading");
+    const second = await late("math");
+    expect(second).toMatchObject({ ok: true, value: { review: { isCorrect: true } } });
+    expect(await late("math")).toEqual(second);
+    const paid = () =>
+      ((t.tables.student_coin_awards ?? []) as { award_key: string }[]).map((a) => a.award_key);
+    expect(paid()).toEqual([`challenge:${EVE}:synthetic_a`]);
+    expect((await actionChallengeToday()) as object).toMatchObject({
+      ok: true,
+      value: { day: DAY, open: ["math", "reading"] },
+    });
+    await answer("reading", "A");
+    await answer("math", "A");
+    expect(paid()).toEqual([`challenge:${EVE}:synthetic_a`, `challenge:${DAY}:synthetic_a`]);
+  });
+
+  it("says plainly that it has closed, or that its question is gone, and keeps nothing", async () => {
+    for (const [why, words] of [
+      [CHALLENGE_CLOSED, "This Challenge has closed. A new one is ready."],
+      [CHALLENGE_REPLACED, "This question was just replaced. A new one is ready."],
+    ]) {
+      t.refused = why;
+      expect(await late("math")).toEqual({ ok: false, error: words });
+    }
+    expect(kept()).toEqual([]);
   });
 });

@@ -42,6 +42,8 @@ export type QuizShellProps = {
   submitting?: boolean;
   reviews: Record<string, StudentQuizReview>;
   startedAtMs?: number;
+  /** The clock stands still at this moment, while an answer that did not get through waits to be sent. */
+  clockHeldAt?: number;
   accommodation?: TimingAccommodation;
   hasCalculator?: boolean;
   loading?: boolean;
@@ -64,6 +66,9 @@ export type QuizShellProps = {
   /** What the host has to say (an answer or a section that was not sent): under the question, and under
    *  the squares of "Check your work". */
   feedback?: ReactNode;
+  /** A calm word from the host, on a strip of its own above the bottom bar: the question gives it the room, so
+   *  it covers nothing. */
+  notice?: string | null;
   /** The host keeps its own picture behind the glass (the challenge's city), so the shell draws no
    *  landscape of its own. */
   noWorld?: boolean;

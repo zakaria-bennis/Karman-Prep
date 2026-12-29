@@ -7,7 +7,9 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { GRANT_PLAN_IDS } from "./catalog";
 import { GRANT_SOURCES, type PlanDataSource, type PlanGrant } from "./plan-data";
 import { SAT_DATE_PATTERN } from "./purchase-access";
+import { depositSeats } from "./cohort-deposits";
 import { cohortSatsOf } from "./cohort-sat";
+import { satDateMovesOf } from "./sat-date-moves";
 import { TESTER_PLAN_IDS, mayUseTesterSwitch } from "./tester";
 
 const PAGE = 1000;
@@ -42,6 +44,8 @@ const subscriptionRowSchema = z.object({
   plan_id: z.string().nullable(),
   status: z.string(),
   current_period_end: z.string().nullable(),
+  created_at: z.string().nullable(),
+  trial_end: z.string().nullable(),
   stripe_subscription_id: z.string(),
 });
 const idRow = z.object({ id: z.string() });
@@ -102,17 +106,52 @@ async function readAll<T>(
   }
 }
 
+/** The different questions a student has answered where answers count (ANSWER_TABLES). */
+export async function countedQuestionIds(
+  userId: string,
+  db: SupabaseClient = createAdminClient() as unknown as SupabaseClient
+): Promise<Set<string>> {
+  // the three kinds of answer at the same time, each by the answer's own student (it was the
+  // quizzes first, then their answers: speed round, 2026-12-27)
+  const read = await Promise.all(
+    ANSWER_TABLES.map(({ answers, kinds }) =>
+      readAll(
+        answerRow,
+        (from, to) => {
+          const query = db
+            .from(answers)
+            .select(kinds ? "question_id, quiz_runs!inner(kind)" : "question_id")
+            .eq("student_id", userId);
+          return (kinds ? query.in("quiz_runs.kind", [...kinds]) : query)
+            .order("id", { ascending: true })
+            .range(from, to);
+        },
+        "Answered questions"
+      )
+    )
+  );
+  // The Daily Challenge is not read here: it is free on every plan and never uses up Free's 100
+  // (founder, 2026-11-23; the welcome says "100 questions, 1 full-length exam and the daily
+  // challenge"). The walk of 2026-12-01 found its two answers taking the count from 100 to 98.
+  return new Set(read.flat().map((answer) => answer.question_id));
+}
+
 /** The real data source: the service-role Supabase client (server only). */
 export function supabasePlanDataSource(
   db: SupabaseClient = createAdminClient() as unknown as SupabaseClient
 ): PlanDataSource {
-  const grantsWhere = (column: "user_id" | "sponsor_user_id", value: string, what: string) =>
+  const grantsWhere = (
+    column: "user_id" | "sponsor_user_id",
+    value: string,
+    what: string,
+    revokedToo = false
+  ) =>
     readAll(
       grantRowSchema,
       (from, to) => {
         const query = db.from("plan_grants").select(GRANT_COLUMNS).eq(column, value);
-        return (column === "sponsor_user_id" ? query.eq("source", "tutor-affiliate") : query)
-          .is("revoked_at", null)
+        const ours = column === "sponsor_user_id" ? query.eq("source", "tutor-affiliate") : query;
+        return (revokedToo ? ours : ours.is("revoked_at", null))
           .order("id", { ascending: true })
           .range(from, to);
       },
@@ -127,7 +166,9 @@ export function supabasePlanDataSource(
         (from, to) =>
           db
             .from("subscriptions")
-            .select("user_id, plan_id, status, current_period_end, stripe_subscription_id")
+            .select(
+              "user_id, plan_id, status, current_period_end, created_at, trial_end, stripe_subscription_id"
+            )
             .in("user_id", [...userIds])
             .order("id", { ascending: true })
             .range(from, to),
@@ -138,10 +179,13 @@ export function supabasePlanDataSource(
         planId: row.plan_id,
         status: row.status,
         currentPeriodEnd: row.current_period_end,
+        createdAt: row.created_at,
+        trialEnd: row.trial_end,
         stripeSubscriptionId: row.stripe_subscription_id,
       }));
     },
     grants: (userId) => grantsWhere("user_id", userId, "Plan grants"),
+    everyGrant: (userId) => grantsWhere("user_id", userId, "Plan grants", true),
     sponsoredGrants: (sponsorUserId) =>
       grantsWhere("sponsor_user_id", sponsorUserId, "Sponsored grants"),
     async insertGrant(grant) {
@@ -202,33 +246,7 @@ export function supabasePlanDataSource(
       if (error) throw new Error("Plan grant could not be revoked");
       return (data ?? []).length;
     },
-    async answeredQuestionCount(userId) {
-      const questionIds = new Set<string>();
-      // the three kinds of answer at the same time, each by the answer's own student (it was the
-      // quizzes first, then their answers: speed round, 2026-12-27)
-      const read = await Promise.all(
-        ANSWER_TABLES.map(({ answers, kinds }) =>
-          readAll(
-            answerRow,
-            (from, to) => {
-              const query = db
-                .from(answers)
-                .select(kinds ? "question_id, quiz_runs!inner(kind)" : "question_id")
-                .eq("student_id", userId);
-              return (kinds ? query.in("quiz_runs.kind", [...kinds]) : query)
-                .order("id", { ascending: true })
-                .range(from, to);
-            },
-            "Answered questions"
-          )
-        )
-      );
-      for (const answers of read.flat()) questionIds.add(answers.question_id);
-      // The Daily Challenge is not read here: it is free on every plan and never uses up Free's 100
-      // (founder, 2026-11-23; the welcome says "100 questions, 1 full-length exam and the daily
-      // challenge"). The walk of 2026-12-01 found its two answers taking the count from 100 to 98.
-      return questionIds.size;
-    },
+    answeredQuestionCount: async (userId) => (await countedQuestionIds(userId, db)).size,
     async satTestDate(userId) {
       const { data, error } = await db
         .from("users")
@@ -238,6 +256,7 @@ export function supabasePlanDataSource(
       if (error) throw new Error("SAT date could not be loaded");
       return data ? satDateRow.parse(data).sat_test_date : null;
     },
+    satDateMoves: async (userId) => (await satDateMovesOf(db, [userId])).get(userId) ?? [],
     async cohortSats(userId, sourceRefs) {
       // each read is tried once more after a short wait (readAccount): a moment's failure would otherwise
       // fail the whole plan read, and the page would show Free for that load
@@ -303,6 +322,7 @@ export function supabasePlanDataSource(
         ],
       });
     },
+    depositSeats: (userId, sourceRefs) => depositSeats(db, userId, sourceRefs),
     async privateHoursLeft(userId) {
       // the same count the Schedule and the booking endpoints use (bookings/state.ts); a failed read
       // throws, and getPlan then keeps the package open

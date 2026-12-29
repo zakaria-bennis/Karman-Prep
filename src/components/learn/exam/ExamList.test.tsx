@@ -65,7 +65,7 @@ function data(over: Partial<Data> & { done: number; limit: number }): Data {
 
 function show(list: Data) {
   actions.actionExamList.mockResolvedValue({ ok: true, value: list });
-  return render(<ExamList canTest={false} initial={list} />);
+  return render(<ExamList canTest={false} initial={list} asOf={Date.now()} />);
 }
 
 beforeEach(() => {
@@ -102,6 +102,18 @@ describe("the Exams page", () => {
     // nothing counts down while an exam can be started, and a self-study plan has no tutor line
     expect(screen.queryByRole("timer")).toBeNull();
     expect(screen.queryByText("Scheduled by your tutor")).toBeNull();
+  });
+
+  it("marks Easy, Medium and Hard for their colors on the next exam and each one taken, never the placement", () => {
+    show(data({ done: 14, limit: 20 }));
+    const marked = (word: string) =>
+      screen.getAllByText(word).map((e) => e.getAttribute("data-level"));
+    expect(marked("Easy")).toEqual(Array(7).fill("easy"));
+    expect(marked("Medium")).toEqual(Array(6).fill("medium"));
+    // Exam 14, taken, and Exam 15, the next one
+    expect(marked("Hard")).toEqual(["hard", "hard"]);
+    const placement = screen.getByRole("link", { name: /^Placement/ });
+    expect(placement.querySelector("[data-level]")).toBeNull();
   });
 
   it("says nothing of Saturday or an Exam pass in any state", () => {

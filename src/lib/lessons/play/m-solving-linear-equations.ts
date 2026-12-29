@@ -121,6 +121,27 @@ const parts: Part[] = [
       },
       {
         do: "work",
+        say: "The same parentheses on **both sides**? Treat them as one thing.",
+        text: "If $7(x + 2) = 4(x + 2) + 27$, what is the value of $x + 2$?",
+        at: { x: 7 },
+        lines: [
+          {
+            say: "Take $4(x + 2)$ from both sides",
+            show: "$3(x + 2) = 27$",
+            wrong: ["$11(x + 2) = 27$"],
+            no: ["That adds. Take 4 of them away from 7 of them."],
+          },
+          {
+            say: "Divide by 3",
+            show: "$x + 2 = 9$",
+            wrong: ["$x + 2 = 7$"],
+            no: ["7 is $x$. The question asks for $x + 2$."],
+          },
+        ],
+        why: "Seven of them minus four of them is three of them.",
+      },
+      {
+        do: "work",
         say: "Sometimes one side is a **multiple** of the expression.",
         text: "If $9x + 15 = 42$, what is the value of $3x + 5$?",
         at: { x: 3 },

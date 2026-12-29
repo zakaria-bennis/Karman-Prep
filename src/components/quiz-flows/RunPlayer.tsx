@@ -11,7 +11,8 @@ import { isClose } from "@/lib/quiz-session";
 import { handIn, type HandedIn } from "@/lib/quiz/hand-in";
 import { keepAnswers, type KeptAnswers } from "@/lib/quiz/kept-answers";
 import { isFinishing, untilFinished } from "@/lib/quiz/until-finished";
-import { clearWorkspaces } from "@/lib/quiz/workspace";
+import { useQuestionTime } from "@/lib/quiz/use-question-time";
+import { clearWorkspaces, sectionStart } from "@/lib/quiz/workspace";
 import {
   actionFlagForTutor,
   actionRemoveTutorFlag,
@@ -48,6 +49,7 @@ export function RunPlayer({
   lessonHref = null,
   againHref,
   title,
+  shuffleSeed,
 }: {
   user: ShellUser;
   /** The heading on loading and error screens. */
@@ -66,6 +68,9 @@ export function RunPlayer({
   exitHref: string;
   lessonHref?: string | null;
   againHref?: string;
+  /** Orders the choices as the portal's player does (play/RunPlay.tsx), for the runs the portal also plays: the
+   *  Mistake Log shows those under the shuffled letters, wherever they were answered. */
+  shuffleSeed?: string;
 }) {
   const [run, setRun] = useState<RunView | null>(initial);
   const [error, setError] = useState<{ text: string; limit?: boolean } | null>(null);
@@ -211,6 +216,7 @@ export function RunPlayer({
       call={call}
       error={error?.text ?? null}
       exitHref={exitHref}
+      shuffleSeed={shuffleSeed}
     />
   ) : (
     <TimedRun
@@ -221,6 +227,7 @@ export function RunPlayer({
       error={error?.text ?? null}
       exitHref={exitHref}
       user={user}
+      shuffleSeed={shuffleSeed}
     />
   );
 }
@@ -248,6 +255,7 @@ function InstantRun({
   call,
   error,
   exitHref,
+  shuffleSeed,
 }: {
   run: RunView;
   onChange(change: LevelChange): void;
@@ -255,6 +263,7 @@ function InstantRun({
   call: Caller;
   error: string | null;
   exitHref: string;
+  shuffleSeed?: string;
 }) {
   const router = useRouter();
   const section = run.sections[0];
@@ -262,11 +271,11 @@ function InstantRun({
   const [extra, setExtra] = useState<Record<string, RunReview>>({});
   const [after, setAfter] = useState<{ view: RunView; change: Change } | null>(null);
   const [reviewIndex, setReviewIndex] = useState<number | null>(null);
-  const startedAt = useRef(Date.now());
   const hints = useRunHints(run.id);
   const questions = shown.sections[0].questions;
   const answeredIndex = questions.findIndex((q) => !shown.reviews[q.id] && !extra[q.id]);
   const currentIndex = answeredIndex === -1 ? questions.length - 1 : answeredIndex;
+  const time = useQuestionTime(run.id, after ? undefined : questions[answeredIndex]?.id);
   const student = useStudentState(questions.map((q) => q.id).join(","));
 
   function submit(questionId: string, answer: string) {
@@ -276,7 +285,7 @@ function InstantRun({
         runId: run.id,
         questionId,
         answer,
-        seconds: Math.min(86400, Math.max(0, Math.round((Date.now() - startedAt.current) / 1000))),
+        seconds: time.seconds(Date.now()),
         usedHint: hints.used(questionId),
       })
     ).then((saved) => {
@@ -295,13 +304,15 @@ function InstantRun({
       setShown(after.view);
       setAfter(null);
       setReviewIndex(null);
-      startedAt.current = Date.now();
+      time.restart();
       return;
     }
     void call(() => actionResumeRun({ runId: run.id })).then((view) => {
       if (view) {
         setRun(view);
         setShown(view);
+        // none was open, so the one that comes is new; one still open keeps the time it had
+        if (answeredIndex === -1) time.restart();
       }
     });
   }
@@ -331,6 +342,7 @@ function InstantRun({
       reviews={reviews}
       saved={student.saved}
       hasCalculator={subject === "math"}
+      shuffleSeed={shuffleSeed}
       onHint={hints.take}
       hintsOpen={shown.hints}
       onNavigate={(i) => {
@@ -364,6 +376,7 @@ function TimedRun({
   error,
   exitHref,
   user,
+  shuffleSeed,
 }: {
   run: RunView;
   setRun(view: RunView): void;
@@ -373,6 +386,7 @@ function TimedRun({
   error: string | null;
   exitHref: string;
   user: ShellUser;
+  shuffleSeed?: string;
 }) {
   const router = useRouter();
   const sectionIndex = run.current ?? 0;
@@ -440,12 +454,14 @@ function TimedRun({
 
   function finish(timeUp: boolean) {
     if (pending && !timeUp) return;
+    // by the clock on screen, which goes on through a reload and does not run during the break
+    const used = Date.now() - sectionStart(attemptKey, startedAt.current);
     const asItStands: HandedIn = {
       runId: run.id,
       sectionKey: section.key,
       answers: answers.answers(),
       given: answers.given(),
-      seconds: Math.min(86400, Math.round((Date.now() - startedAt.current) / 1000)),
+      seconds: Math.min(section.seconds ?? 86400, Math.max(0, Math.round(used / 1000))),
     };
     handed.current = asItStands;
     if (timeUp) over.current = section.key;
@@ -494,6 +510,7 @@ function TimedRun({
       reviews={{}}
       saved={student.saved}
       hasCalculator={section.subject === "math"}
+      shuffleSeed={shuffleSeed}
       onNavigate={setIndex}
       onSelectAnswer={(id, answer) => answers.pick(id, answer)}
       onFinish={(why) => finish(why === "time")}

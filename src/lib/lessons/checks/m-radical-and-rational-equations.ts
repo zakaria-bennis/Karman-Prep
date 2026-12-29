@@ -52,6 +52,11 @@ const checks: LessonChecks = {
         ),
       },
     ],
+    // the zeros of the top that keep the bottom away from 0, added
+    [
+      keep([-3, 8], (x) => x - 2 !== 0).reduce((a, b) => a + b, 0),
+      keep([4, -9], (x) => x + 1 !== 0).reduce((a, b) => a + b, 0),
+    ],
   ],
 };
 

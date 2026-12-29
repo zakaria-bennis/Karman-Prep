@@ -18,41 +18,31 @@
 
 import { ChevronLeft, ChevronRight, Filter, Keyboard } from "lucide-react";
 import { useRef, useState } from "react";
+import { DOMAINS, NONE, STATUS_WORD, type QuestionList } from "@/lib/admin/question-list";
 import { cn } from "@/lib/utils";
 import { DeviceFrameToggle, type DeviceWidth } from "./DeviceFrame";
 
-export type Subject = "all" | "reading" | "math";
-export type Status = "all" | "ok" | "needs_review";
-export type HasFigure = "all" | "yes" | "no";
-
-export interface FilterState {
-  subject: Subject;
-  status: Status;
-  pdf: string; // "all" | exact pdf name
-  domain: string; // "all" | exact domain
-  hasFigure: HasFigure;
-}
-
 interface Props {
-  filters: FilterState;
-  pdfOptions: string[];
-  domainOptions: string[];
+  /** What the address asks for. */
+  list: QuestionList;
+  /** Every file in the bank, by name. */
+  files: string[];
   device: DeviceWidth;
   currentIndex: number;
   totalCount: number;
-  onChangeFilter: <K extends keyof FilterState>(key: K, value: FilterState[K]) => void;
+  onChangeFilter: (change: Partial<QuestionList>) => void;
   onChangeDevice: (v: DeviceWidth) => void;
   onPrev: () => void;
   onNext: () => void;
   onClearFilters: () => void;
   onOpenCheatSheet: () => void;
-  onJumpToId: (id: string) => boolean;
+  /** "here": it is open. "asked": it is not on this page, so its own page is on its way. */
+  onJumpToId: (id: string) => "here" | "asked" | "unknown";
 }
 
 export function PreviewToolbar({
-  filters,
-  pdfOptions,
-  domainOptions,
+  list,
+  files,
   device,
   currentIndex,
   totalCount,
@@ -67,12 +57,17 @@ export function PreviewToolbar({
   const [jumpId, setJumpId] = useState("");
   const [jumpMessage, setJumpMessage] = useState("");
   const jumpInput = useRef<HTMLInputElement>(null);
-  const anyFilterSet =
-    filters.subject !== "all" ||
-    filters.status !== "all" ||
-    filters.pdf !== "all" ||
-    filters.domain !== "all" ||
-    filters.hasFigure !== "all";
+  const anyFilterSet = !!(
+    list.subject ||
+    list.status ||
+    list.source_pdf ||
+    list.domain ||
+    list.figure ||
+    list.id
+  );
+  /** A choice of a filter, or "all" for none. */
+  const pick = (key: "subject" | "status" | "domain" | "figure" | "source_pdf") => (v: string) =>
+    onChangeFilter({ [key]: v === "all" ? undefined : v });
 
   return (
     <div className="flex flex-wrap items-center gap-3 border-b border-[color:var(--line)] bg-[color-mix(in_srgb,var(--card)_40%,transparent)] px-4 py-2.5">
@@ -83,8 +78,8 @@ export function PreviewToolbar({
 
       <Select
         label="Subject"
-        value={filters.subject}
-        onChange={(v) => onChangeFilter("subject", v as Subject)}
+        value={list.subject ?? "all"}
+        onChange={pick("subject")}
         options={[
           { value: "all", label: "All subjects" },
           { value: "reading", label: "Reading" },
@@ -93,37 +88,35 @@ export function PreviewToolbar({
       />
       <Select
         label="Question status"
-        value={filters.status}
-        onChange={(v) => onChangeFilter("status", v as Status)}
+        value={list.status ?? "all"}
+        onChange={pick("status")}
         options={[
           { value: "all", label: "All statuses" },
-          { value: "ok", label: "ok" },
-          { value: "needs_review", label: "needs_review" },
+          { value: "ok", label: STATUS_WORD.ok },
+          { value: "needs_review", label: STATUS_WORD.needs_review },
         ]}
       />
       <Select
         label="Source PDF"
-        value={filters.pdf}
-        onChange={(v) => onChangeFilter("pdf", v)}
+        value={list.source_pdf ?? "all"}
+        onChange={pick("source_pdf")}
         className="max-w-[14rem]"
         options={[
           { value: "all", label: "All PDFs" },
-          ...pdfOptions.map((p) => ({ value: p, label: p })),
+          ...files.map((p) => ({ value: p, label: p })),
+          { value: NONE, label: "No file" },
         ]}
       />
       <Select
         label="SAT domain"
-        value={filters.domain}
-        onChange={(v) => onChangeFilter("domain", v)}
-        options={[
-          { value: "all", label: "All domains" },
-          ...domainOptions.map((d) => ({ value: d, label: d })),
-        ]}
+        value={list.domain ?? "all"}
+        onChange={pick("domain")}
+        options={[{ value: "all", label: "All domains" }, ...DOMAINS]}
       />
       <Select
         label="Figure availability"
-        value={filters.hasFigure}
-        onChange={(v) => onChangeFilter("hasFigure", v as HasFigure)}
+        value={list.figure ?? "all"}
+        onChange={pick("figure")}
         options={[
           { value: "all", label: "Any figures" },
           { value: "yes", label: "Has figure" },
@@ -135,11 +128,15 @@ export function PreviewToolbar({
         className="flex max-w-full flex-wrap items-center gap-2"
         onSubmit={(event) => {
           event.preventDefault();
-          const opened = onJumpToId(jumpId);
+          const found = onJumpToId(jumpId);
           setJumpMessage(
-            opened ? "Question opened. Filters cleared." : "No question with that ID is loaded."
+            found === "here"
+              ? "Question opened."
+              : found === "asked"
+                ? "Opening that question on its own."
+                : "That is not a question ID."
           );
-          if (!opened) jumpInput.current?.focus();
+          if (found === "unknown") jumpInput.current?.focus();
         }}
       >
         <input
@@ -188,8 +185,13 @@ export function PreviewToolbar({
               "0 questions"
             ) : (
               <>
-                <span className="font-semibold text-[color:var(--ink)]">{currentIndex + 1}</span>
-                <span className="text-[color:var(--mute)]"> of {totalCount}</span>
+                <span className="font-semibold text-[color:var(--ink)]">
+                  {(currentIndex + 1).toLocaleString("en-US")}
+                </span>
+                <span className="text-[color:var(--mute)]">
+                  {" "}
+                  of {totalCount.toLocaleString("en-US")}
+                </span>
               </>
             )}
           </span>

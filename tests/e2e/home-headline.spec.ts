@@ -59,8 +59,7 @@ async function watch(page: Page) {
         ...h1.querySelectorAll<HTMLElement>(":scope .keep"),
       ];
       const words = parts.map((part) => {
-        const drawn = (part.querySelector(":scope > span.claim-pill, :scope > span") ??
-          part) as HTMLElement;
+        const drawn = (part.querySelector(":scope > span") ?? part) as HTMLElement;
         const line = part.getBoundingClientRect();
         const b = drawn.getBoundingClientRect();
         const mid = (r: DOMRect) => r.y + r.height / 2;
@@ -70,7 +69,9 @@ async function watch(page: Page) {
           top: part.offsetTop,
           width: part.offsetWidth,
           drift: line.height ? (mid(b) - mid(line)) / line.height : 0,
-          opacity: Number(getComputedStyle(drawn).opacity),
+          // as a visitor sees it: while the opening plays, the number's phrase is hidden by its outer part
+          // and its pill inside still reads 1, so both count
+          opacity: Number(getComputedStyle(drawn).opacity) * Number(getComputedStyle(part).opacity),
           box: { x: b.x, y: b.y, w: b.width, h: b.height },
         };
       });

@@ -1,6 +1,6 @@
 // The SAT Program page (founder, 2026-11-11; rebuilt 2026-12-27): what the nine weeks are, before any price. 1: the
-// score graph a student watches, beside what happens in a week (ClimbGraph.tsx). 2: the parent portal over the nine
-// weeks (PortalWeeks.tsx). 3: the guarantee, by starting score, and what each side does for it. 4: what the seat is
+// tools a student has between classes, whose results the tutor teaches from, beside the score graph (ClimbGraph.tsx).
+// 2: the parent portal over the nine weeks, and what a parent follows and does there (PortalWeeks.tsx). 3: the guarantee, by starting score, and what each side does for it. 4: what the seat is
 // worth, beside the one place to reserve it. Words: site-copy.ts, sections 21 to 24, 27 and 29. Only the small
 // interactive pieces run in the browser, and they get their facts and words as props.
 import type { CSSProperties } from "react";
@@ -10,9 +10,15 @@ import ClimbGraph from "./ClimbGraph";
 import PortalWeeks from "./PortalWeeks";
 import StartSwitch from "./StartSwitch";
 import Gift from "./Gift";
-import { ClassArt, HomeworkArt, SatArt, TestArt } from "./deal-art";
+import { ClassArt, HomeworkArt, ReportArt, SatArt, TestArt } from "./deal-art";
 import { ROUTES } from "@/components/site/routes";
-import { GUARANTEE as G, MARCH_PROGRAM as MP, PRO_PLAN as PRO } from "@/lib/marketing/offer";
+import { CLIMB } from "@/lib/marketing/climb";
+import {
+  GUARANTEE as G,
+  guaranteedGain,
+  MARCH_PROGRAM as MP,
+  PRO_PLAN as PRO,
+} from "@/lib/marketing/offer";
 import { list, pairs, section } from "@/lib/marketing/site-copy";
 import { endOfCentralDay } from "@/lib/dates/test-day";
 import { RESERVE } from "@/lib/marketing/reserve-copy";
@@ -58,25 +64,44 @@ export default function ProgramSections({ cohorts }: { cohorts: readonly OpenPro
   const close = section(27);
   const value = section(29);
   // the dates on the page's pictures are the next cohort's own
+  const target = CLIMB.start + (guaranteedGain(CLIMB.start, "cohort") ?? 0);
   const cohort = cohorts[0] ?? { startDate: MP.startDate, satDate: MP.satDate };
   const [satMonth, satDay] = satLabel(cohort.satDate).split(" ");
-  const start = G.bands[0].upTo - 50;
   const art = [
     <ClassArt key="class" />,
     <TestArt key="test" />,
     <HomeworkArt key="homework" />,
     <SatArt key="sat" month={satMonth} day={satDay} />,
+    <ReportArt key="report" />,
   ];
   return (
     <>
-      {/* 1. The nine weeks, as the graph the student watches */}
+      {/* 1. The tools that guide the classes, and the graph the student watches */}
       <section className="pg-hero pgm-open" id="top" aria-labelledby="top-h">
         <div className="mist" aria-hidden="true" />
         <div className="pg-in pgm-in-two">
           <div className="pg-say">
             <h1 id="top-h">{climb.headline}</h1>
-            <ul className="pgm-steps">
-              {pairs(climb.steps).map(([k, v]) => (
+            <p className="lede">{climb.text}</p>
+          </div>
+          <ClimbGraph
+            scores={CLIMB.scores}
+            guaranteed={target}
+            end={lastDay(cohort.startDate)}
+            words={{
+              score: climb.score,
+              test: climb.test,
+              next: climb.next,
+              classes: list(climb.classes),
+              last: climb.last,
+              gained: climb.gained,
+              first: climb.first,
+              goal: climb.goal,
+            }}
+          />
+          <div className="pgm-kit">
+            <ul>
+              {pairs(climb.tools).map(([k, v]) => (
                 <li key={k}>
                   <b>{k}</b>
                   <span>{v}</span>
@@ -88,19 +113,6 @@ export default function ProgramSections({ cohorts }: { cohorts: readonly OpenPro
               <Arrow />
             </a>
           </div>
-          <ClimbGraph
-            start={start}
-            gain={G.bands[0].cohort}
-            weeks={MP.weeks}
-            end={lastDay(cohort.startDate)}
-            words={{
-              score: climb.score,
-              test: climb.test,
-              gained: climb.gained,
-              first: climb.first,
-              goal: climb.goal,
-            }}
-          />
         </div>
       </section>
 
@@ -110,12 +122,19 @@ export default function ProgramSections({ cohorts }: { cohorts: readonly OpenPro
         <div className="pg-in pgm-portal-in rv">
           <PortalWeeks
             title={portal.headline}
-            label={portal.label}
-            alt={portal.alt}
-            weeks={portal.weeks.split("|").map((row, i) => {
-              const [week, score, line] = row.split("=").map((x) => x.trim());
-              return { week, score, line, shot: ["week-2", "week-6", "week-9"][i] };
-            })}
+            sees={list(portal.sees)}
+            words={{
+              alt: portal.alt,
+              week: portal.week,
+              toGo: portal["to go"],
+              past: portal.past,
+            }}
+            target={target}
+            weeks={[
+              { week: 2, score: CLIMB.scores[1], shot: "week-2" },
+              { week: 6, score: CLIMB.scores[5], shot: "week-6" },
+              { week: 9, score: CLIMB.end, shot: "week-9" },
+            ]}
           />
         </div>
       </section>
@@ -149,19 +168,23 @@ export default function ProgramSections({ cohorts }: { cohorts: readonly OpenPro
               <h3>{deal["terms title"]}</h3>
             </div>
             <ul>
-              {pairs(deal.sides).map(([ours, theirs], i) => (
-                <li key={ours} style={{ "--i": i } as CSSProperties}>
-                  <p>
-                    <small>{deal["ours title"]}</small>
-                    {ours}
-                  </p>
-                  {art[i]}
-                  <p>
-                    <small>{deal["terms title"]}</small>
-                    {theirs}
-                  </p>
-                </li>
-              ))}
+              {deal.sides.split("|").map((row, i) => {
+                const [ours, how, theirs] = row.split("=").map((x) => x.trim());
+                return (
+                  <li key={ours} style={{ "--i": i } as CSSProperties}>
+                    <p>
+                      <small>{deal["ours title"]}</small>
+                      <b>{ours}</b>
+                      <span>{how}</span>
+                    </p>
+                    {art[i]}
+                    <p>
+                      <small>{deal["terms title"]}</small>
+                      {theirs}
+                    </p>
+                  </li>
+                );
+              })}
             </ul>
             <p className="pgm-grace">{deal.grace}</p>
           </div>

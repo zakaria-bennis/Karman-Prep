@@ -161,7 +161,7 @@ export function proCard(term: Term): {
     price: formatPrice(chosen.price),
     per: PER[chosen.term],
     lines: [
-      `${QUESTION_BANK.verifiedCount} questions, the hardest included`,
+      `${QUESTION_BANK.verifiedCount} questions`,
       `${QUESTION_BANK.proTests} full-length exams`,
       "Your predicted score",
     ],

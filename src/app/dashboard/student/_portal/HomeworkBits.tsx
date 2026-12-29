@@ -4,15 +4,18 @@
 // picture of a Math domain, the sign of a piece's state, a piece of work itself, and the exam's
 // banner. Everything is drawn here in code and moved with GSAP (homeworkMotion.ts).
 import kit from "@/components/portal-kit/kit.module.css";
+import type { ExamOpens } from "@/lib/portal/exam-hold";
 import gsap from "gsap";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ACCESSORIES, Dressed, type Outfit } from "./accessories";
 import { useEquipped } from "./equipped";
 import { KINDS, SORTS, type Work } from "./homeworkData";
-import { calm, cut, stir, two } from "./homeworkMotion";
-import { Shore } from "./HomeworkShore";
+import { calm, cut, stir, two, useClock } from "./homeworkMotion";
+import { ExamScene } from "./exam-scenes/ExamScene";
+import { nearness, SCENES, sceneOf, type ExamSceneEntry } from "./exam-scenes/scenes";
 import { BIG, LeadStart, TIME } from "./LeadStart";
 import { DAILY_MINUTES } from "./nextTask";
+import { DAY } from "./progressData";
 import { StartArrow } from "./StartArrow";
 import { SortIcon } from "./SortIcon";
 import { ExamDue } from "./TodayParts";
@@ -204,30 +207,25 @@ export function DailyTen({
       ],
       stagger: { each: 0.09 },
     });
-    // embers drift up through the card and wink out, each on a path of its own
-    const embers = gsap.utils.toArray<HTMLElement>(ref.current.querySelectorAll("[data-ember]"));
-    const rises = embers.map((el, n) =>
-      gsap.fromTo(
-        el,
-        { x: 0, y: 0, opacity: 0, scale: 0.6 },
-        {
-          keyframes: [
-            { opacity: 1, scale: 1, duration: 0.5 },
-            { opacity: 0, scale: 0.4, duration: 1.6 },
-          ],
-          x: () => gsap.utils.random(-26, 26),
-          y: () => gsap.utils.random(-70, -40),
-          duration: 2.1,
-          ease: "sine.out",
-          repeat: -1,
-          repeatRefresh: true,
-          delay: n * 0.37,
-        }
-      )
-    );
+    // embers drift up through the card and wink out, each on a path of its own. The browser moves them by itself:
+    // moved from here on every picture, they had it restyle the page each time (2026-12-28)
+    const rises = [...ref.current.querySelectorAll<HTMLElement>("[data-ember]")].map((el, n) => {
+      const x = gsap.utils.random(-26, 26);
+      const y = gsap.utils.random(-70, -40);
+      const at = (k: number, scale: number) => `translate(${x * k}px, ${y * k}px) scale(${scale})`;
+      return el.animate?.(
+        [
+          { transform: at(0, 0.6), opacity: 0 },
+          { transform: at(0.37, 1), opacity: 1, offset: 0.24 },
+          { transform: at(0.83, 0.68), opacity: 0.45, offset: 0.65 },
+          { transform: at(1, 0.4), opacity: 0 },
+        ],
+        { duration: 2100, delay: n * 370, iterations: Infinity }
+      );
+    });
     return () => {
       wave.kill();
-      rises.forEach((r) => r.kill());
+      rises.forEach((r) => r?.cancel());
     };
   }, [out]);
   const begin = begun ? "Keep going with the Daily 10" : "Start the Daily 10";
@@ -303,34 +301,44 @@ function Clock({ ms }: { ms: number }) {
 export function ExamBanner({
   opens,
   closes,
-  now,
   name: [name, short],
   open: forced,
   due,
+  number,
+  scene = sceneOf(number, SCENES),
+  hold,
   character,
 }: {
   character: boolean;
   /** On a study plan: the day it is due. It can be started before then too. */
   due?: Date;
+  /** The week's three exams are used: when the next one opens, whatever else says it may start. */
+  hold?: ExamOpens | null;
   /** When the exam may be started: the start of its week, or of the day after a class or session
    *  today. */
   opens: number;
   /** The end of the exam's week. */
   closes: number;
+  /** Which exam it is, from 1: it picks the scene behind the card. */
+  number: number;
+  /** Another scene than its own, to look at one (/dev/exam-scenes). */
+  scene?: ExamSceneEntry;
   /** Which exam it is: its name, and its name where there is little room. */
   name: readonly [string, string];
-  now: number;
   open: boolean;
 }) {
+  const now = useClock();
   const { face, outfit } = useEquipped();
   const real = usePortalData() !== null;
   const early = due !== undefined && now < due.getTime();
-  const open = !early && (forced || (now >= opens && now < closes));
+  const holdAt = hold ? Date.parse(hold.at) : 0;
+  const held = !forced && now < holdAt && opens <= holdAt;
+  const open = !early && !held && (forced || (now >= opens && now < closes));
   const over = !forced && now >= closes;
   const start = useRef<HTMLButtonElement>(null);
-  // which film: the page's own light or dark
+  // which half: the page's own light or dark
   const [mode, setMode] = useState<"day" | "night">("night");
-  // before the first paint, so the sea never opens in the other light
+  // before the first paint, so the scene never opens in the other light
   useLayoutEffect(() => {
     const root = document.documentElement;
     const read = () => setMode(root.getAttribute("data-kp-mode") === "light" ? "day" : "night");
@@ -350,8 +358,12 @@ export function ExamBanner({
   }, [open]);
   return (
     <section className={styles.exam} data-open={open || undefined} aria-label="Full-length exam">
-      {/* the scene: a beach, drawn and moved in code (HomeworkShore.tsx) */}
-      <Shore day={mode === "day"} />
+      {/* each exam has its own scene (exam-scenes/), which grows as its day comes near */}
+      <ExamScene
+        scene={scene}
+        day={mode === "day"}
+        near={nearness(((due?.getTime() ?? opens) - now) / DAY)}
+      />
       {character && (
         <span className={styles.examFox} aria-hidden="true">
           <Dressed
@@ -369,16 +381,17 @@ export function ExamBanner({
         </h2>
         {early && <ExamDue due={due} now={now} />}
       </div>
-      {early ? (
-        // an exam on the plan is never locked: it can be started before its day
+      {early || (held && !over) ? (
+        // an exam on the plan is never locked before its day, but it waits when the week's three are used:
+        // the Exams page says the same
         <button
           type="button"
-          className={`${kit.quiet} ${styles.early}`}
+          className={`${kit.quiet} ${styles.early}${held ? ` ${styles.opens}` : ""}`}
           onClick={() => {
             if (real) window.location.assign(FULL_LENGTH_TESTS.path);
           }}
         >
-          Start anyway
+          {held && hold ? `Opens ${hold.say}` : "Start anyway"}
         </button>
       ) : over ? (
         <p className={styles.over}>Done</p>

@@ -11,6 +11,8 @@ import { useMounted } from "@/app/dashboard/student/_portal/useMounted";
 import { LinkFrame } from "@/components/portal-kit/JoinFrame";
 import { glass, kit } from "@/components/portal-kit/kit";
 import { KarmanLogo } from "@/components/shared/KarmanLogo";
+import { BilledNote } from "@/components/site/deal/BilledNote";
+import type { PriceTerm } from "@/components/site/deal/pricing-data";
 import { useStill } from "@/lib/painting/useStill";
 import { PRO_DEFAULT_TERM, PRO_TRIAL, formatPrice, type ProTerm } from "@/lib/marketing/offer";
 import { startPayAction } from "./actions";
@@ -23,11 +25,11 @@ export interface OfferTerm {
   price: string;
   unit: string;
   note: string;
-  was?: string;
+  total: string;
+  byMonth?: PriceTerm["byMonth"];
   more: string;
-  tag?: string;
   /** What one payment is, in dollars. */
-  total: number;
+  due: number;
 }
 
 export interface OfferProps {
@@ -138,13 +140,7 @@ export default function PayOffer({
               <b>{pick.price}</b> {pick.unit}
             </p>
             <p>
-              {pick.was && (
-                <s>
-                  <span className={styles.unseen}>was </span>
-                  {pick.was}
-                </s>
-              )}{" "}
-              {pick.note}
+              <BilledNote t={pick} unseen={styles.unseen} />
             </p>
           </div>
           {free ? (
@@ -164,10 +160,10 @@ export default function PayOffer({
         <form id="pay" action={pay} className={`${glass} ${styles.bar}`}>
           <input type="hidden" name="token" value={token} />
           <p>
-            <b>{free ? "$0" : formatPrice(pick.total)}</b> {TRIAL_WORDS.today}
+            <b>{free ? "$0" : formatPrice(pick.due)}</b> {TRIAL_WORDS.today}
           </p>
           <button type="submit" className={kit.go} aria-busy={busy || undefined} disabled={busy}>
-            {free ? "Start the free trial" : `Pay ${formatPrice(pick.total)}`}
+            {free ? "Start the free trial" : `Pay ${formatPrice(pick.due)}`}
           </button>
           {problem && (
             <p className={styles.problem} role="alert">

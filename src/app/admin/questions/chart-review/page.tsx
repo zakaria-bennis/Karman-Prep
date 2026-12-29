@@ -12,18 +12,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { WbPage, WbTabs } from "@/components/admin/workbench";
-import {
-  selectPendingChartReviews,
-  selectLiveCharts,
-  selectChartReviewCounts,
-} from "@/lib/supabase/queries/quiz/charts";
+import { countChartReviews, selectChartReviewPage } from "@/lib/supabase/queries/quiz/charts";
+import { pageNumber } from "@/lib/admin/question-list";
+import { Pager } from "../Pager";
 import ChartReviewClient from "./ChartReviewClient";
 import { adminPage } from "@/lib/admin/portal/guard";
 
 export const metadata: Metadata = { title: "Admin — Chart review | Karman" };
 
 interface PageProps {
-  searchParams: Promise<{ tab?: string }>;
+  searchParams: Promise<{ tab?: string; page?: string }>;
 }
 
 export default async function ChartReviewPage({ searchParams }: PageProps) {
@@ -31,10 +29,20 @@ export default async function ChartReviewPage({ searchParams }: PageProps) {
   const params = await searchParams;
   const tab: "pending" | "live" = params.tab === "live" ? "live" : "pending";
 
-  const [rows, counts] = await Promise.all([
-    tab === "pending" ? selectPendingChartReviews() : selectLiveCharts(),
-    selectChartReviewCounts(),
+  const [charts, pending, live] = await Promise.all([
+    selectChartReviewPage(tab, pageNumber(params.page)),
+    countChartReviews("pending"),
+    countChartReviews("live"),
   ]);
+  const { rows } = charts;
+  const pager = (
+    <Pager
+      page={charts.page}
+      pages={charts.pages}
+      total={charts.total}
+      href={(to) => `/admin/questions/chart-review?tab=${tab}&page=${to}`}
+    />
+  );
 
   return (
     <WbPage
@@ -54,15 +62,15 @@ export default async function ChartReviewPage({ searchParams }: PageProps) {
         value={tab}
         basePath="/admin/questions/chart-review"
         options={[
-          { value: "pending", label: "Pending review", count: counts.pending },
-          { value: "live", label: "Live charts", count: counts.live },
+          { value: "pending", label: "Pending review", count: pending },
+          { value: "live", label: "Live charts", count: live },
         ]}
       />
 
       {rows.length === 0 ? (
         <div className="wb-empty">
           {tab === "pending" ? (
-            counts.pending === 0 ? (
+            pending === 0 ? (
               <>
                 <b>No charts pending review.</b>
                 The extractor hasn&apos;t run yet, or every extraction so far cleared the
@@ -79,7 +87,11 @@ export default async function ChartReviewPage({ searchParams }: PageProps) {
           )}
         </div>
       ) : (
-        <ChartReviewClient rows={rows} />
+        <>
+          {pager}
+          <ChartReviewClient rows={rows} />
+          {pager}
+        </>
       )}
     </WbPage>
   );

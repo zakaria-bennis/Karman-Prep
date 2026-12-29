@@ -8,13 +8,17 @@ import {
   BufferGeometry,
   CustomBlending,
   DoubleSide,
+  EqualStencilFunc,
   Group,
+  Material,
   Matrix4,
   Mesh,
+  MeshBasicMaterial,
   OneFactor,
   OneMinusSrcAlphaFactor,
   PlaneGeometry,
   Points,
+  ReplaceStencilOp,
   ShaderMaterial,
   TextureLoader,
   Vector2,
@@ -24,6 +28,8 @@ import {
   type Texture,
 } from "three";
 import { CAST, HALO_FRAG, HALO_VERT, MOTE_FRAG, MOTE_VERT, VERT } from "./form";
+import { BEHIND, MIDDLE, OPENING, emerge, swell, window_, type Framed } from "../emerge";
+import { canvasShape } from "../still";
 import { MADE, V, type Made, type Reel } from "./kit";
 import { FRAG } from "./paint";
 import { film, shape } from "./shapes";
@@ -77,12 +83,33 @@ export interface Exhibit {
   still?: number;
   /** How much of its glow reaches the wall. */
   wall?: number;
-  /** `t` seconds into the story, `all` since it woke; `wake` is 0 asleep, 1 awake. */
-  play: (t: number, day: number, all: number, wake: number) => void;
+  /** How it sits in its frame while it is still a picture; FRAMED if it says nothing. */
+  framed?: Framed;
+  /** `t` seconds into the story, `all` since it came to life. */
+  play: (t: number, day: number, all: number) => void;
 }
 
 export class Stage {
   readonly group = new Group();
+  /** All of it that comes out of the frame: everything but the painted sky. */
+  private front = new Group();
+  /** What is painted in the sky but has a shape of its own: a moon, clouds. */
+  private back = new Group();
+  /** The still ends where this window does. */
+  private window = new Mesh(
+    new PlaneGeometry(...OPENING),
+    new MeshBasicMaterial({
+      side: DoubleSide,
+      colorWrite: false,
+      depthWrite: false,
+      depthTest: false,
+      stencilWrite: true,
+      stencilZPass: ReplaceStencilOp,
+    })
+  );
+  private inside: Material[] = [];
+  private breath = 0;
+  private canvas: BufferGeometry | null = null;
   /** What throws shadows. */
   readonly casters = new Group();
   readonly small: boolean;
@@ -100,11 +127,13 @@ export class Stage {
       uTime: { value: 0 },
       uWater: { value: 0 },
       uKey: { value: 1 },
-      uWake: { value: 0 },
-      uSpan: { value: new Vector2(0.6, 2.6) },
       uTrail: { value: 0 },
     };
     this.dust = this.motes();
+    this.front.matrixAutoUpdate = this.back.matrixAutoUpdate = false;
+    this.window.position.set(MIDDLE[0], MIDDLE[1], 0.02);
+    this.window.renderOrder = -100;
+    this.window.frustumCulled = false;
   }
 
   get tall() {
@@ -191,6 +220,23 @@ export class Stage {
     return m;
   }
 
+  /** The painting's own canvas, filling the frame; its place on it is in `tone`. */
+  pane(): BufferGeometry {
+    const g = canvasShape();
+    const { position, uv } = g.attributes;
+    const tone = new Uint8Array(uv.count * 4).fill(255);
+    const { x, y, z, w } = this.shared.uFit.value as Vector4;
+    for (let i = 0; i < position.count; i++) {
+      const [across, up, deep] = [position.getX(i), position.getY(i), position.getZ(i)];
+      position.setXYZ(i, (across - x) / w, (up - y) / w, (deep - z) / w);
+      tone[i * 4] = uv.getX(i) * 255;
+      tone[i * 4 + 1] = uv.getY(i) * 255;
+    }
+    g.setAttribute("tone", new BufferAttribute(tone, 4));
+    this.canvas = g;
+    return g;
+  }
+
   /** Something with bones: twelve numbers each, in `userData.bones`. */
   body(
     geometry: BufferGeometry,
@@ -202,7 +248,7 @@ export class Stage {
     const bones = { value: new Float32Array(count * 12) };
     const m = this.put(geometry, kind, {
       own: { uBones: bones, ...own },
-      defines: { SKIN: "", SLEEP: "", BONES: count * 3, ...defines },
+      defines: { SKIN: "", BONES: count * 3, ...defines },
     });
     m.userData.bones = bones.value;
     return m;
@@ -227,7 +273,7 @@ export class Stage {
     return m;
   }
 
-  /** The dust that rises as the stone wakes. */
+  /** The dust that rises as the picture comes to life. */
   private motes(): Uniforms {
     const n = 90;
     const g = new BufferGeometry();
@@ -263,9 +309,52 @@ export class Stage {
     return uniforms;
   }
 
-  /** Sends its pictures to the graphics card before anyone sees it. */
-  ready(send: (t: Texture) => void) {
-    this.pictures.forEach(send);
+  /** Between two pieces of long work: lets the page draw its next picture when this has gone on for a while. */
+  async breathe() {
+    if (performance.now() - this.breath < 5) return;
+    await new Promise((on) => setTimeout(on));
+    this.breath = performance.now();
+  }
+
+  /** This belongs to the painted sky: it does not come out of the frame. */
+  behind<T extends Object3D>(o: T): T {
+    this.back.add(o);
+    return o;
+  }
+
+  /** Sends its pictures to the graphics card before anyone sees it, and takes apart what stays in the frame and what
+   *  comes out of it. `nth`: every exhibit has a window of its own, one of the eight bits. */
+  async ready(send: (t: Texture) => void, nth: number) {
+    for (const t of this.pictures) {
+      send(t);
+      await this.breathe();
+    }
+    for (const o of [...this.group.children])
+      if (!(o instanceof Mesh && o.geometry === this.canvas)) this.front.add(o);
+    this.group.add(this.window, this.back, this.front);
+    for (const part of [this.back, this.front])
+      part.traverse((o) => {
+        if (!(o instanceof Mesh || o instanceof Points)) return;
+        const m = o.material as Material;
+        m.stencilFunc = EqualStencilFunc;
+        m.stencilRef = m.stencilFuncMask = 1 << nth;
+        m.stencilWriteMask = 0;
+        this.inside.push(m);
+      });
+    const own = this.window.material;
+    own.stencilRef = own.stencilWriteMask = 1 << nth;
+  }
+
+  /** How far it has come out of its frame: 0 a picture, 1 the thing itself. */
+  come(out: number, framed: Framed) {
+    emerge(swell(out), framed, this.front.matrix);
+    emerge(swell(out), BEHIND, this.back.matrix);
+    this.front.matrixWorldNeedsUpdate = this.back.matrixWorldNeedsUpdate = true;
+    /* once it is well out, nothing holds it any more */
+    const held = out < 0.55;
+    this.window.visible = held;
+    this.window.scale.setScalar(window_(out));
+    for (const m of this.inside) m.stencilWrite = held;
   }
 
   dispose() {

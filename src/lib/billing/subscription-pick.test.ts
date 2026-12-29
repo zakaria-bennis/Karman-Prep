@@ -9,6 +9,7 @@ vi.mock("@/lib/plans", () => ({ getPlan: async () => ({ planIds: [] }) }));
 vi.mock("@/lib/progress-glance/server", () => ({ loadScoreHistory: vi.fn() }));
 vi.mock("@/lib/school/homework", () => ({ listSchoolHomeworkForStudent: vi.fn() }));
 vi.mock("@/lib/student/skill-levels-server", () => ({
+  LEVEL_RUN_KINDS: [],
   loadRunAnswers: vi.fn(),
   loadSkillAnswers: vi.fn(),
 }));
@@ -94,7 +95,7 @@ describe("readers, for a person with a canceled row and an active one", () => {
         current_period_end: null,
       }),
     ];
-    expect(await planBilling.subscriptionFor("u-tutor")).toEqual({
+    expect(await planBilling.subscriptionFor("u-tutor")).toMatchObject({
       status: "active",
       currentPeriodEnd: "2027-01-01T00:00:00Z",
     });
