@@ -25,13 +25,9 @@ import {
 } from "@/lib/supabase/queries/chat";
 import { DANGER_STOPPED } from "@/lib/moderation/danger";
 import { moderateMessage } from "@/lib/moderation/pipeline";
-import {
-  applyConsequence,
-  consequenceOf,
-  getStanding,
-  PAUSED_MESSAGE,
-  WARNING_MESSAGE,
-} from "@/lib/chat/standing";
+import { applyConsequence, consequenceOf, getStanding } from "@/lib/chat/standing";
+import { tutorReviews } from "@/lib/chat/pause";
+import { pausedWords, warningWords } from "@/lib/chat/standing-words";
 import { deriveClientMsgId } from "@/lib/chat/idempotency";
 import { sendDmBodySchema } from "../schemas";
 import { after } from "next/server";
@@ -188,8 +184,13 @@ export async function POST(req: NextRequest) {
       )
     );
   if (paused) {
+    const tutor = await tutorReviews(senderUuid);
     return NextResponse.json(
-      { paused: true, message: danger ? DANGER_STOPPED : PAUSED_MESSAGE },
+      {
+        paused: true,
+        tutorReviews: tutor,
+        message: danger ? DANGER_STOPPED : pausedWords(tutor),
+      },
       { status: 403 }
     );
   }
@@ -224,16 +225,18 @@ export async function POST(req: NextRequest) {
     });
     // Answer-sharing is counted (a warning, then a pause); sexual content pauses at once.
     const cost = await applyConsequence(senderUuid, consequenceOf(outcome));
+    // who is told, and who will look
+    const tutor = !!(cost?.warned || cost?.paused) && (await tutorReviews(senderUuid));
     return NextResponse.json(
       {
         rejected: true,
         // the pause is told when it begins; after that, why this message to the tutor was not sent
         message:
           cost?.paused && !standing.paused && !outcome.danger
-            ? PAUSED_MESSAGE
+            ? pausedWords(tutor)
             : outcome.rejection_message,
-        ...(cost?.warned ? { warning: WARNING_MESSAGE } : {}),
-        ...(cost?.paused ? { paused: true } : {}),
+        ...(cost?.warned ? { warning: warningWords(tutor), tutorReviews: tutor } : {}),
+        ...(cost?.paused ? { paused: true, tutorReviews: tutor } : {}),
       },
       { status: 400 }
     );

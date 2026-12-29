@@ -69,7 +69,7 @@ const AI_HIGH_REJECTION_MESSAGE =
 
 /** Layer 2.5 judged the message to be passing answers about, not working a question out. */
 const INTEGRITY_REJECTION_MESSAGE =
-  "This message was not sent. Chat is for working questions out together, not for passing answers. Your tutor has been told.";
+  "This message was not sent. Chat is for working questions out together, not for passing answers.";
 
 /** Layer 2 errored out — fail-closed. The student should try again
  *  in a few seconds; transient OpenAI hiccups are short-lived. */

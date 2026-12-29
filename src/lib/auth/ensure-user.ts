@@ -3,7 +3,7 @@
 // record can no longer wait for the intake to create it). Never overwrites: an existing record, and its
 // role, are left exactly as they are. Server only.
 import { currentUser } from "@clerk/nextjs/server";
-import { plainName } from "@/lib/marketing/lead-rules";
+import { accountName } from "@/lib/moderation/names";
 import { createAdminClient } from "@/lib/supabase/server";
 import { accountEmail } from "./account-email";
 
@@ -27,8 +27,8 @@ export async function ensureUserRow(clerkId: string): Promise<string | null> {
       clerk_id: clerkId,
       email: accountEmail(clerk),
       role: "student",
-      first_name: plainName(clerk.firstName ?? "") || null,
-      last_name: plainName(clerk.lastName ?? "") || null,
+      first_name: accountName(clerk.firstName),
+      last_name: accountName(clerk.lastName),
       avatar_url: clerk.imageUrl || null,
     },
     { onConflict: "clerk_id", ignoreDuplicates: true }

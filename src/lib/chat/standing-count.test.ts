@@ -18,7 +18,11 @@ it("two at once: one warning, one pause", async () => {
   const both = await Promise.all([1, 2].map(() => applyConsequence("u1", { kind: "strike" })));
   expect(both).toContainEqual({ warned: true, paused: false });
   expect(both).toContainEqual({ warned: false, paused: true });
-  expect(await getStanding("u1")).toEqual({ strikes: 2, paused: true });
+  expect(await getStanding("u1")).toMatchObject({
+    strikes: 2,
+    paused: true,
+    reason: "integrity",
+  });
 });
 
 it("a strike beside a pause loses neither, and the pause keeps its reason", async () => {

@@ -43,6 +43,20 @@ export function TaskIcon({
           <path d="M9 12h.1M14 12h.1M19 12h.1" strokeWidth="2.600" data-part="" />
         </>
       )}
+      {(kind === "paused" || kind === "warned") && (
+        // the chat's bubble, stopped, or with a word of care in it
+        <>
+          <path
+            d="M6.500 4.500h15a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3H13l-5.500 4.500v-4.500h-1a3 3 0 0 1-3-3v-9a3 3 0 0 1 3-3Z"
+            data-fill
+          />
+          {kind === "paused" ? (
+            <path d="M11.500 9v6M16.500 9v6" data-part="" />
+          ) : (
+            <path d="M14 8.500v4.200M14 15.700h.1" data-part="" />
+          )}
+        </>
+      )}
       {kind === "flag" && (
         <>
           <path d="M6.500 25V3.500" />
