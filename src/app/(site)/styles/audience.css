@@ -121,30 +121,8 @@
 .ks .au-note[data-at="send"] {
   animation-delay: 0.95s;
 }
-.ks :is(.pt-desk, .au-noted) {
+.ks .au-noted {
   position: relative;
-}
-/* a small point toward the button it is about */
-.ks .au-note[data-at="send"]::after,
-.ks .au-set .au-note::after {
-  content: "";
-  position: absolute;
-  width: 14px;
-  height: 6px;
-  background: var(--glass);
-  clip-path: polygon(50% 0, 100% 100%, 0 100%);
-}
-.ks .au-note[data-at="send"]::after {
-  top: -6px;
-  left: 28px;
-}
-.ks .pt-desk .au-note[data-at="homework"] {
-  top: 64.5%;
-  left: 62%;
-}
-.ks .pt-desk .au-note[data-at="send"] {
-  top: 81.5%;
-  left: 13%;
 }
 /* the opening's phone: beside it, each pointing at its own part of the screen */
 .ks .au-set .au-note {
@@ -158,9 +136,11 @@
   top: 72%;
 }
 .ks .au-set .au-note::after {
+  content: "";
+  position: absolute;
+  background: var(--glass);
   top: calc(50% - 7px);
   right: -6px;
-  left: auto;
   width: 6px;
   height: 14px;
   clip-path: polygon(100% 50%, 0 0, 0 100%);
@@ -426,12 +406,12 @@
   align-self: start;
   margin-top: calc((100% - var(--out)) * 0.2);
 }
-/* the portal's own screens are dark, so the time over them is light */
-.ks :is(.au-set, .pt-phone) .scr-host {
+/* the opening's screens are the portal's dark look, so the time over them is light */
+.ks .au-set .scr-host {
   position: relative;
   color: #fff;
 }
-.ks.ks :is(.au-set, .pt-phone) .home {
+.ks.ks .au-set .home {
   background: rgba(255, 255, 255, 0.8);
 }
 .ks .au-set .scr-host img {
@@ -546,22 +526,60 @@
 .ks.lit .au-tour h2 {
   max-width: none;
 }
-/* the screens lie on one another, so the page keeps its height; one shows */
-.ks .pt-screen .scr-host {
+/* the pictures lie on one another, so the page keeps its height; one shows. A panel's picture is clear round its
+   own corners, so its shadow is its own shape */
+.ks .pt-screen {
   display: grid;
+  align-items: center;
+  justify-items: center;
 }
-.ks .pt-screen :is(.mac-screen, .scr-host) img {
+.ks .pt-shot {
   grid-area: 1 / 1;
-  display: block;
   width: 100%;
   opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.6s ease,
+    visibility 0s 0.6s;
+}
+.ks .pt-shot[data-on] {
+  opacity: 1;
+  visibility: visible;
   transition: opacity 0.6s ease;
 }
-.ks .pt-screen :is(.mac-screen, .scr-host) img[data-on] {
-  opacity: 1;
+.ks .pt-shot[data-phone] {
+  width: auto;
 }
-.ks .pt-phone {
+.ks .pt-shot .iphone {
+  --pw: min(300px, 30svh + 30px);
+}
+.ks .pt-shot:not([data-phone]) img {
+  filter: drop-shadow(0 22px 26px rgb(24 40 78 / 0.26));
+}
+.ks.lit[data-mode="dark"] .pt-shot:not([data-phone]) img {
+  filter: drop-shadow(0 22px 26px rgb(6 4 18 / 0.5));
+}
+.ks .pt-look {
+  display: block;
+}
+.ks .pt-look img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.ks[data-mode="dark"] .pt-look[data-look="day"],
+.ks:not([data-mode="dark"]) .pt-look[data-look="night"] {
   display: none;
+}
+.ks .pt-shot .scr-host {
+  position: relative;
+  color: #1d1a22;
+}
+.ks[data-mode="dark"] .pt-shot .scr-host {
+  color: #fff;
+}
+.ks.ks[data-mode="dark"] .pt-shot .home {
+  background: rgba(255, 255, 255, 0.8);
 }
 .ks .pt-list button:focus-visible {
   outline: var(--ring-w) solid var(--ink);
@@ -639,22 +657,19 @@
   .ks .pt-list [aria-selected="true"] .pt-say {
     opacity: 1;
   }
-  .ks .pt-screen .pt-desk {
-    display: none;
+  .ks .pt-screen {
+    align-items: start;
   }
-  .ks .pt-phone {
-    display: grid;
-    justify-items: center;
-  }
-  .ks .pt-phone .iphone {
-    --pw: min(300px, 78vw);
+  .ks .pt-shot .iphone {
+    --pw: min(286px, 76vw);
   }
 }
 @media (prefers-reduced-motion: reduce) {
   .ks .pt-clock {
     display: none;
   }
-  .ks .pt-screen :is(.mac-screen, .scr-host) img {
+  .ks .pt-shot,
+  .ks .pt-shot[data-on] {
     transition: none;
   }
 }

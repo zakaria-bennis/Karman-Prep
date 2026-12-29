@@ -572,11 +572,9 @@ class: Period 2 SAT Prep
 
 ## 142 Tutors: the portal's screens
 opening: A student's page in the tutor portal: a predicted 1430, the SAT date, this week's practice, the next session with a button to join it, and the next lesson. | The status email to that student's parents, already written.
-screens: A student's next lesson: three skills, each with why it is missed, what to do about it and how many were missed, beside the points lost on the last practice exam and the homework. | A student's thirteen mistakes sorted by skill, each with where it was made: the Daily 10, a time trial or a full-length exam. The first question is open beside them. | The email to a student's parents, with the skills taught, the last practice exam and the homework being set, over a button that sends it and sets the homework. | Seven students on one screen, predicted 1300 to 1470, each with an SAT date, homework, this week's questions, their next session and whether they are on track. The one whose homework is behind comes first. | A student's progress: 20 of 22 days practiced in December, with the questions answered, the practice exams taken and the predicted score.
+screens: A student's next lesson: three skills, each with why it is missed, what to do about it and how many were missed, over a button that goes through the mistakes. | A student's thirteen mistakes sorted by skill, each with where it was made: a time trial, a skill set or a full-length exam. | The end of the email to a student's parents, with the homework and the next session, over a button that sends it and sets the homework. | A tutor's students on one screen, each with a predicted score, homework and whether they are on track. The one whose homework is behind comes first. | A student's practice: 20 of 22 days in December, with the questions answered and the time spent today.
 written: Written for you
-homework: Homework picked for you
 send: You just press send
-both: One press does both
 
 ## 144 Tutors: teach for us
 text: Want to teach for Karman instead?

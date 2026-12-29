@@ -1,7 +1,7 @@
 // The For tutors page (founder, 2026-11-11: every page in the home page's world). It sells the Tutor
-// affiliate plan to independent tutors. Three screens on a desktop, in the SAT Program page's language:
+// affiliate plan to independent tutors. Three parts on a desktop, in the SAT Program page's language:
 // 1, the offer beside the portal on a MacBook, with the update to the parents, already written, on a phone at its
-// foot; 2, the five reasons a tutor would pay for it (founder, 2026-12-28), each with its own real screen of the portal (PortalTour); 3, what the students get beside
+// foot; 2, the five reasons a tutor would pay for it (founder, 2026-12-28), each with its own piece of the real portal and no second laptop (PortalTour); 3, what the students get beside
 // the close. The screens are the portal itself over made-up students (scripts/dev/tutor-page-shots.mjs).
 // Every price comes from offer.ts; words from site-copy.ts sections 111 to 114, 142 and 144.
 import { Arrow, Btn } from "@/components/site/parts";
@@ -70,7 +70,7 @@ export default function TutorsSections({ start }: { start: string }) {
         </div>
       </section>
 
-      {/* 2. What the tutor gets, each on its own screen */}
+      {/* 2. What the tutor gets, each with its own piece of the portal */}
       <section className="sect pg-sect" id="portal" aria-labelledby="portal-h">
         <div className="mist" aria-hidden="true" />
         <div className="pg-in au-tour rv">
@@ -78,7 +78,6 @@ export default function TutorsSections({ start }: { start: string }) {
           <PortalTour
             rows={pairs(yours.rows)}
             alts={list(screens.screens)}
-            notes={{ homework: screens.homework, both: screens.both }}
             label={yours.headline}
           />
           <p className="au-under">

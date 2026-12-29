@@ -1,4 +1,4 @@
-// The words laid on a picture of the portal on the For tutors page (audience.css, "au-note"): what Karman has
+// The words beside the phone in the For tutors page's opening (audience.css, "au-note"): what Karman has
 // already done there, with a check mark, and the one thing left to the tutor.
 import type { ReactNode } from "react";
 
@@ -12,12 +12,12 @@ export function Check() {
 }
 
 /** Where on its picture a note stands. */
-export type NoteAt = "letter" | "homework" | "send";
+export type NoteAt = "letter" | "send";
 
 export function Note({ at, children }: { at: NoteAt; children: ReactNode }) {
   return (
     <span className="au-note" data-at={at}>
-      {(at === "letter" || at === "homework") && <Check />}
+      {at === "letter" && <Check />}
       {children}
     </span>
   );
