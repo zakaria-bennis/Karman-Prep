@@ -1,5 +1,7 @@
 /* A tutor's own calendar (CalendarLink.tsx): under its rows on Account, and one line at the foot of Schedule. */
 .place {
+  /* a long email breaks before it pushes a button off a phone */
+  overflow-wrap: anywhere;
   scroll-margin-top: 16px;
 }
 
@@ -11,11 +13,15 @@
   line-height: 1.45;
 }
 
-.sure > div {
+.acts {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  padding-bottom: 12px;
+  padding: 12px 0;
+}
+
+.sure .acts {
+  padding-top: 0;
 }
 
 .line {

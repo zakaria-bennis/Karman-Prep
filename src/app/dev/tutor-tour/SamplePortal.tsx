@@ -44,5 +44,5 @@ export default function SamplePortal({
 
 const calendarOf = (own: Own): TutorCalendar => ({
   offered: ["google", "microsoft"],
-  linked: own === "off" ? null : { provider: "google", account: "daniel@example.com", state: own },
+  linked: own === "off" ? null : { provider: "google", account: "priya@example.com", state: own },
 });

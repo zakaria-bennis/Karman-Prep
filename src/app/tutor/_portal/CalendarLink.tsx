@@ -89,6 +89,12 @@ export function CalendarLink() {
     router.refresh();
   };
 
+  const off = (
+    <button type="button" className={kit.quiet} disabled={readOnly} onClick={() => setSure(true)}>
+      Disconnect
+    </button>
+  );
+
   return (
     <div ref={top} className={s.place}>
       <Group title="Your calendar">
@@ -99,7 +105,7 @@ export function CalendarLink() {
               name={NAME[p]}
               note={
                 p === "microsoft"
-                  ? "Microsoft asks for your whole calendar. Karman only uses the one it makes."
+                  ? "Microsoft asks for full access. Karman uses only its own calendar."
                   : undefined
               }
             >
@@ -108,19 +114,7 @@ export function CalendarLink() {
           ))}
         {linked && (
           <Row name={NAME[linked.provider]} note={linked.account ?? "Connected"}>
-            {!sure && (
-              <button
-                type="button"
-                className={kit.quiet}
-                disabled={readOnly}
-                onClick={() => setSure(true)}
-              >
-                Disconnect
-              </button>
-            )}
-            {asked && !sure && offered.includes(linked.provider) && (
-              <Connect to={linked.provider} again />
-            )}
+            {!sure && !asked && off}
           </Row>
         )}
         {linked && sure ? (
@@ -130,7 +124,7 @@ export function CalendarLink() {
                 ? `Karman stops here. If the Karman calendar is still in ${NAME[linked.provider]}, delete it there.`
                 : `The Karman calendar and everything in it leave ${NAME[linked.provider]}. Nothing changes in Karman.`}
             </p>
-            <div>
+            <div className={s.acts}>
               <button
                 type="button"
                 className={kit.danger}
@@ -149,7 +143,7 @@ export function CalendarLink() {
               </button>
             </div>
           </div>
-        ) : (
+        ) : asked ? null : (
           <p className={s.about}>
             {linked
               ? "Your sessions are in a calendar named Karman. Change them in Karman, and it follows."
@@ -161,11 +155,17 @@ export function CalendarLink() {
           <Say tone="problem">
             {linked.state === "deleted"
               ? "The Karman calendar was deleted, so your sessions no longer show there. Connect again to bring it back."
-              : `${COMPANY[linked.provider]} no longer lets Karman in, so your calendar stopped updating. Connect again.`}
+              : `${COMPANY[linked.provider]} no longer lets Karman in, so your calendar stopped updating.`}
           </Say>
         )}
         {linked?.state === "late" && (
           <Say>{`${COMPANY[linked.provider]} isn't answering, so your calendar is behind. Karman keeps trying.`}</Say>
+        )}
+        {asked && !sure && (
+          <div className={s.acts}>
+            {offered.includes(linked.provider) && <Connect to={linked.provider} again />}
+            {off}
+          </div>
         )}
         {error && <Say tone="problem">{error}</Say>}
         {back && !(asked && back.tone === "done") && <Say tone={back.tone}>{back.text}</Say>}
