@@ -90,7 +90,8 @@ const CASES = {
   new: { first: "Noah", student: () => studentOf(logOf(3, (d) => [0, 18, 42][d])) },
   never: { first: "Ella", student: () => studentOf(logOf(1, () => 0)) },
   cohort: { first: "Ruby", student: () => studentOf(logOf(30, usual(30, 23))) },
-  private: { first: "Theo", student: () => studentOf(logOf(50, usual(50, 29))) },
+  // Maya's parents, on the private tutoring page (scripts/dev/private-page-shots.mjs)
+  private: { first: "Maya", student: () => studentOf(logOf(50, usual(50, 29))) },
   failed: { first: "Ivy", student: () => studentOf(logOf(20, usual(20, 31))) },
 } as const;
 export type SampleCase = keyof typeof CASES;
@@ -186,7 +187,24 @@ const TAUGHT: Partial<Record<SampleCase, Partial<ChildView>>> = {
     upcoming: [session("s1", "1:1", at(0, 3)), session("s2", "1:1", at(4))],
     past: [session("s0", "1:1", at(-3))],
     notes: [
-      { id: "n2", from: "Elena", at: at(-3), body: "We finished quadratics. Next is circles." },
+      {
+        id: "n4",
+        from: "Elena",
+        at: at(-3),
+        body: "Maya can now read a quadratic graph and explain each step out loud. Percentages are next.",
+      },
+      {
+        id: "n3",
+        from: "Elena",
+        at: at(-7),
+        body: "We slowed down on sentence boundaries. Reading each one out loud helps Maya a lot, so we'll keep doing it.",
+      },
+      {
+        id: "n2",
+        from: "Elena",
+        at: at(-10),
+        body: "Maya had a school test this week, so we moved Thursday's session to Saturday and kept the homework light.",
+      },
     ],
   },
   failed: {

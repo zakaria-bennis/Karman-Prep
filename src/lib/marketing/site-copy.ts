@@ -178,7 +178,7 @@ opener: I have an ${OPEN_START} and I swim most weeknights. Which plan fits, and
 headline: We keep the receipts
 
 ## 21 Program: opening
-text: Live classes with students at the same level, a full practice test every week, and a score guarantee.
+text: Live classes with students at the same level, lessons and practice for every SAT skill, ${w(MP.fullLengthTests)} full-length practice tests, and a score guarantee.
 headline: A higher SAT score in ${w(MP.weeks)} weeks
 button: Reserve a seat
 starts: Classes start {start}.
@@ -186,10 +186,14 @@ clock label: Registration closes in
 clock: days | hours | min | sec
 
 ## 22 Program: the climb
-headline: A full practice test every week, and classes built on the results
-steps: The test = Every week your student sits a full practice test, timed like the real SAT. | The two classes = Their tutor has the results before class, and teaches the questions the group missed. | The homework = Each student drills their own misses. A skill still missed is assigned again the next week.
+headline: Everything your student practices shapes the next class
+text: ${W(MP.classesPerWeek)} live classes a week for ${w(MP.weeks)} weeks. Between them, your student has all of these, and their tutor sees the results before choosing what to teach.
+tools: A lesson for every skill = A video and practice for each of the ${QB.skills} skills on the SAT. | The Daily 10 = Ten questions a day on the skills they miss most. | Time trials = The same skills against the clock, to build speed. | The Challenge = Two hard questions a day, to raise the ceiling. | Full-length exams = ${W(MP.fullLengthTests)} of them, timed and scored like the real SAT. | The Mistake Log = Every miss is kept, explained and practiced again.
 score: Predicted score
 test: Practice test {n}
+next: Next class: {what}
+classes: Commas, missed in the Daily 10 | Linear functions, slow in time trials | Transitions, missed on the exam | Slope, back in the Mistake Log | Inferences, missed in the Challenge | Quadratics, slow in time trials | Circles, missed on the exam | Percentages, missed in the Daily 10
+last: Ready for the SAT
 gained: {n} points since the first class
 first: The starting score
 goal: Guaranteed ${CLIMB.start + (guaranteedGain(CLIMB.start, "cohort") ?? 0)}
@@ -203,9 +207,12 @@ price label: The ${w(MP.weeks)}-week cohort
 price: ${$(MP.price)}
 
 ## 23 Program: the portal
-headline: See your student's progress in the parent portal
-sees: Predicted score, updated as they practice | Reading and Writing and Math scores | Every practice exam and its score | The level of every skill | Today's homework, and what's done | Practice time, by day and week | Upcoming classes, and days until the SAT | Notes from the tutor | Progress toward the guarantee
-alt: The parent portal in week {week}: Wyatt's predicted score is {score}, beside today's work, his next class and a note from his tutor.
+headline: We run the prep, and you stay close to it
+sees: The predicted score, next to the target | What your student finished today, and what's left | Notes from the tutor, in plain words | Whether the guarantee is on track | One press to remind your student or write to the tutor | A progress report by email every day
+alt: The parent portal in week {week}: Wyatt's predicted score is {score} and his target is {target}, beside what he finished today.
+week: Week {n}
+to go: {n} to go
+past: {n} past target
 
 ## 24 Program: the guarantee
 headline: How the guarantee works
@@ -228,13 +235,21 @@ later: Can't start in {month}? The next cohorts start the weeks of {starts}.
 later one: Can't start in {month}? The next cohort starts the week of {start}.
 
 ## 31 Private: opening
-headline: Up to ${guaranteeMax("private")} points higher, with a tutor who works around your week
-text: One tutor, one-on-one, at the hours your student picks. Every session, recording and note stays in one place.
+headline: A private tutor who gets to know your student
+text: They learn how your student thinks, build each session around what your student needs, and stay with them from the first session to the last.
+team: Our tutors are PhD students, medical students and professors.
+alt: The tutor's page for Maya, a student: the three skills of the next lesson, each with why it is missed and what to do, above the tutor's own note on how Maya learns.
+
+## 35 Private: trust
+headline: You know what happened in each session
+points: An update within 24 hours = What the tutor taught, what's improving and what comes next, after each session. | Direct texting with the tutor = By iMessage or WhatsApp, between sessions. | A recording and a recap = Watch any session again, or read the short version.
+alt: The tutor's notes in Maya's parent portal, one after each session: what Maya can do now, what helps, and what comes next.
 
 ## 32 Private: booking
-headline: Your student books their own sessions
-label: Try booking a session. Nothing is sent.
-points: Sessions that fit your schedule = Your student picks any open hour on the tutor's calendar, and picks a new one when plans change. | No fees to cancel or reschedule = You or your student can move or cancel a session up to ${G.private.cancelHours} hours before it starts, with up to ${w(BOOKING.movesAMonth)} moves a month for free.
+headline: Sessions that move when your week does
+label: Try booking a session, nothing is sent
+points: Any open hour = Your student books it on the tutor's calendar, and moves it if something comes up. | Room for requests = A topic from school, or a question from last week? Your student adds a note, and the tutor sees it before the session. | No fees to cancel or reschedule = Up to ${G.private.cancelHours} hours before a session starts, with ${w(BOOKING.movesAMonth)} free moves a month.
+request: Can we go over the last exam?
 pick day: Pick a day
 pick time: Pick a time
 earlier: Earlier days
@@ -246,15 +261,17 @@ headline: Two ways to work one-on-one
 small package: ${P10.name} = ${$(P10.price)}
 large package: ${P20.name} = ${$(P20.price)}
 small lead: Everything in ${PRO.name}, plus
-small bullets: ${W(P10.hours)} 60-minute sessions, once a week | A tutor from our team of PhD and medical students | Book and reschedule your own sessions | A full practice test every week | Personalized homework that adapts to their weak spots | Session recordings and recaps | Session statuses sent within 24 hours after each session | Direct iMessage or WhatsApp texting with your tutor | ${UP_TO.cohort}, or money back or ${PRIVATE_BONUS[P10.id].freeSessions} free sessions
+small bullets: ${W(P10.hours)} 60-minute sessions, once a week | A tutor from our team of PhD and medical students | A study plan that guides every session | A full practice test every week | Homework that adapts to their weak spots | A recording and a recap of each session | An update for you within 24 hours of each session | Direct texting with the tutor, by iMessage or WhatsApp | ${UP_TO.cohort}, or money back or ${PRIVATE_BONUS[P10.id].freeSessions} free sessions
 large lead: Everything in ${P10.name}, plus
 large bullets: ${P20.hours} sessions | No limit on sessions per week | Our best guarantee: ${UP_TO.private.charAt(0).toLowerCase()}${UP_TO.private.slice(1)} | Money back or ${PRIVATE_BONUS[P20.id].freeSessions} free sessions if we miss
 save: Save
 per: a session
 buy: Buy {plan}
-rules title: What your student does
+call title: Not sure which one?
+call text: Talk it through with us for ${CALL_MINUTES} minutes, free.
+call link: Schedule a free call
+guarantee title: ${UP_TO.private}, or your money back
 link: The guarantee, in full
-call link: Or schedule a free call first
 
 ## 34 Private: choose a package
 headline: Private tutoring

@@ -27,7 +27,7 @@ interface Words {
   leave: string;
 }
 
-/** The page's own bar, and "Leave" and the light switch at the foot, in pixels: a work and its words stand between them. */
+/** The page's own bar, and "Leave" at the foot, in pixels: a work and its words stand between them. */
 const BAR = 92;
 const FOOT = 84;
 
