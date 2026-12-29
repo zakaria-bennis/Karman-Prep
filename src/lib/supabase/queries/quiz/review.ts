@@ -4,9 +4,12 @@
 // ============================================================
 
 import { createAdminClient } from "@/lib/supabase/server";
+import { pageAt } from "@/lib/admin/question-list";
+import { readAll } from "@/lib/db/read-all";
 import type { Database } from "@/types/supabase";
 import type { QuizQuestionWithChoices, ImportFlagType } from "@/types/quiz";
 import { isValidNodeId } from "@/lib/question-bank/taxonomy";
+import type { QuestionPage } from "./question-pages";
 
 type QuizQuestionUpdate = Database["public"]["Tables"]["quiz_questions"]["Update"];
 
@@ -16,21 +19,19 @@ export interface QuestionReviewFilter {
   source_pdf?: string;
 }
 
-/** All questions whose import_status = 'needs_review', filterable by
- *  flag_type / domain / source_pdf. Powers /admin/questions/review.
+/** Questions whose import_status = 'needs_review', filterable by flag_type / domain / source_pdf, one page at a
+ *  time with the true count of all that match. Powers /admin/questions/review.
  *
- *  Archive filter: pre-Phase-8.3 archived rows (set by migration
- *  20260528093631) should not appear in the review queue. Without
- *  the `archived_at IS NULL` predicate the page was showing 72
- *  partial_emit rows from 202408usv2.pdf + 202405us.pdf — both
- *  archived in PR #184 — alongside the genuinely-new audit findings.
- *  Caught by the product owner on 2026-05-29 when the queue showed
- *  73 instead of the expected 1. */
+ *  Archived rows are left out: without the `archived_at IS NULL` predicate the page showed 72 partial_emit rows
+ *  of two archived files alongside the genuinely new audit findings (product owner, 2026-05-29). */
 export async function selectQuestionsNeedingReview(
-  filter: QuestionReviewFilter = {}
-): Promise<QuizQuestionWithChoices[]> {
-  const supabase = createAdminClient();
-  let q = supabase
+  filter: QuestionReviewFilter,
+  wanted: number
+): Promise<QuestionPage> {
+  const total = await countNeedingReview(filter);
+  const { page, pages, from, to } = pageAt(total, wanted);
+  if (total === 0) return { rows: [], total, page, pages, from };
+  let q = createAdminClient()
     .from("quiz_questions")
     .select("*, answer_choices(*)")
     .eq("import_status", "needs_review")
@@ -38,9 +39,27 @@ export async function selectQuestionsNeedingReview(
   if (filter.flag_type) q = q.eq("import_flag_type", filter.flag_type);
   if (filter.domain) q = q.eq("domain", filter.domain);
   if (filter.source_pdf) q = q.eq("source_pdf", filter.source_pdf);
-  const { data, error } = await q.order("created_at", { ascending: false });
+  const { data, error } = await q
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: true })
+    .range(from, to);
   if (error) throw error;
-  return (data ?? []) as QuizQuestionWithChoices[];
+  return { rows: (data ?? []) as QuizQuestionWithChoices[], total, page, pages, from };
+}
+
+/** How many questions need review, by the same filter, without reading any. */
+export async function countNeedingReview(filter: QuestionReviewFilter = {}): Promise<number> {
+  let q = createAdminClient()
+    .from("quiz_questions")
+    .select("id", { count: "exact", head: true })
+    .eq("import_status", "needs_review")
+    .is("archived_at", null);
+  if (filter.flag_type) q = q.eq("import_flag_type", filter.flag_type);
+  if (filter.domain) q = q.eq("domain", filter.domain);
+  if (filter.source_pdf) q = q.eq("source_pdf", filter.source_pdf);
+  const { count, error } = await q;
+  if (error) throw error;
+  return count ?? 0;
 }
 
 /** Distinct list of source_pdf values currently in needs_review.
@@ -48,31 +67,47 @@ export async function selectQuestionsNeedingReview(
  *  Same archive filter as above — see selectQuestionsNeedingReview. */
 export async function selectNeedsReviewSourcePdfs(): Promise<string[]> {
   const supabase = createAdminClient();
-  const { data, error } = await supabase
-    .from("quiz_questions")
-    .select("source_pdf")
-    .eq("import_status", "needs_review")
-    .is("archived_at", null)
-    .not("source_pdf", "is", null);
-  if (error) throw error;
-  const set = new Set<string>();
-  for (const r of (data ?? []) as { source_pdf: string }[]) set.add(r.source_pdf);
-  return [...set].sort();
+  const rows = await readAll<{ source_pdf: string | null }>((from, to) =>
+    supabase
+      .from("quiz_questions")
+      .select("source_pdf")
+      .eq("import_status", "needs_review")
+      .is("archived_at", null)
+      .not("source_pdf", "is", null)
+      .order("id")
+      .range(from, to)
+  );
+  return [...new Set(rows.flatMap((r) => r.source_pdf ?? []))].sort();
 }
 
 /** Live bank questions with no node_id assigned. Admin uses these
  *  in the Review UI to pick a node before sending the question live
- *  in a specific Learn quiz pool. */
-export async function selectBankQuestions(): Promise<QuizQuestionWithChoices[]> {
-  const supabase = createAdminClient();
-  const { data, error } = await supabase
+ *  in a specific Learn quiz pool. One page at a time, newest first. */
+export async function selectBankQuestions(wanted: number): Promise<QuestionPage> {
+  const total = await countBankQuestions();
+  const { page, pages, from, to } = pageAt(total, wanted);
+  if (total === 0) return { rows: [], total, page, pages, from };
+  const { data, error } = await createAdminClient()
     .from("quiz_questions")
     .select("*, answer_choices(*)")
     .is("node_id", null)
     .eq("is_live", true)
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: true })
+    .range(from, to);
   if (error) throw error;
-  return (data ?? []) as QuizQuestionWithChoices[];
+  return { rows: (data ?? []) as QuizQuestionWithChoices[], total, page, pages, from };
+}
+
+/** How many questions wait in the bank without a node, without reading any. */
+export async function countBankQuestions(): Promise<number> {
+  const { count, error } = await createAdminClient()
+    .from("quiz_questions")
+    .select("id", { count: "exact", head: true })
+    .is("node_id", null)
+    .eq("is_live", true);
+  if (error) throw error;
+  return count ?? 0;
 }
 
 /** Accept a flagged question — flips it to live and clears flag fields.

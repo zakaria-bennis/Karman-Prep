@@ -8,15 +8,17 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { readAll } from "@/lib/db/read-all";
 import { CHALLENGE_SUBJECTS } from "@/lib/plans/access";
 import { createAdminClient } from "@/lib/supabase/server";
-import { dayKey, keepsStreak, type Finished } from "./streak";
+import { answeredIn, dayKey, keepsStreak, type Finished } from "./streak";
 
 type Run = {
   kind: string;
   run_key: string;
   scope: string | null;
   completed_at: string;
-  /** How many questions were answered: it counts for a review and a time trial. */
+  /** How many questions were asked, and a time trial's round: how many were answered counts for a review and a
+   *  time trial (streak.ts). */
   total?: number | null;
+  trial?: { answered?: number } | null;
 };
 type PlanDay = { day: string; tasks: { type?: string; done?: boolean; doneOn?: string }[] | null };
 
@@ -49,7 +51,7 @@ export const examTakenAt = (x: ExamEnd) => x.ended_at ?? x.completed_at;
 export function keptDaysOf({ runs, challenges, times, plan, saved }: Kept): string[] {
   const days = new Set<string>();
   for (const r of runs)
-    if (keepsStreak(sortOf(r), r.total ?? 0))
+    if (keepsStreak(sortOf(r), answeredIn(r)))
       // a Daily 10 belongs to its own day, though it was finished past midnight
       days.add(/^daily-ten:(\d{4}-\d{2}-\d{2})$/.exec(r.run_key)?.[1] ?? dayKey(r.completed_at));
   const answered = new Map<string, number>();
@@ -97,7 +99,7 @@ export async function keptDaysRead(clerkId: string): Promise<string[] | null> {
       ),
       readAll<Run>(
         (from, to) =>
-          finished("kind, run_key, scope, completed_at, total:result->total")
+          finished("kind, run_key, scope, completed_at, total:result->total, trial:result->trial")
             .or("kind.eq.time-trial,scope.like.review%")
             .range(from, to) as unknown as Page<Run>
       ),

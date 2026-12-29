@@ -20,6 +20,8 @@ export interface PracticeAnswer {
   skillId: string;
   /** The answer's sub-skill (from its question). Without it the catalog skill is used. */
   subSkillId?: string;
+  /** Its question's own Library skill, as tagged; null when none is on file. */
+  skill72?: string | null;
   correct: boolean;
   /** ISO time the answer was given. */
   at: string;

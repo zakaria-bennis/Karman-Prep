@@ -14,6 +14,8 @@
 
 import { Fragment, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import MathText from "@/components/learn/MathText";
+import { stemLine } from "@/lib/admin/math-line";
 import { WbPill, formatDateTime } from "@/components/admin/workbench";
 import {
   actionRestoreRejectedQuestion,
@@ -178,7 +180,13 @@ function RejectedRow({ row, busy, expanded, onToggleExpanded, onRestore, onHardD
       <tr>
         <td data-label="Question">
           <span style={LEFT}>
-            {row.question_preview || "(no preview captured)"}
+            {questionText ? (
+              <span className="line-clamp-2">
+                <MathText text={stemLine(questionText)} />
+              </span>
+            ) : (
+              "(no preview captured)"
+            )}
             {row.rejected_reason && <small>Reason on file</small>}
             <button
               type="button"
@@ -222,13 +230,15 @@ function RejectedRow({ row, busy, expanded, onToggleExpanded, onRestore, onHardD
                 <div>
                   <b>Passage</b>
                   <p className="wb-note" style={{ whiteSpace: "pre-wrap", color: "var(--ink)" }}>
-                    {passage}
+                    <MathText text={passage} />
                   </p>
                 </div>
               )}
               <div>
                 <b>Question</b>
-                <p style={{ margin: "4px 0 0", whiteSpace: "pre-wrap" }}>{questionText}</p>
+                <p style={{ margin: "4px 0 0", whiteSpace: "pre-wrap" }}>
+                  <MathText text={questionText} />
+                </p>
               </div>
               {row.choices_snapshot.length > 0 && (
                 <div>
@@ -236,7 +246,7 @@ function RejectedRow({ row, busy, expanded, onToggleExpanded, onRestore, onHardD
                   <ul style={{ margin: "4px 0 0", paddingLeft: 0, listStyle: "none" }}>
                     {row.choices_snapshot.map((c) => (
                       <li key={c.letter}>
-                        <b>{c.letter}.</b> {c.choice_text}
+                        <b>{c.letter}.</b> <MathText text={c.choice_text ?? ""} />
                       </li>
                     ))}
                   </ul>

@@ -1,9 +1,11 @@
 /* The Private tutoring page, in the home page's world (.lit). It shares the Program page's frame (program.css:
    .pg-hero, .pg-sect, .pg-in, .pg-two, .pg-say, .pg-close). One rule to a line; never run Prettier on this. */
-.ks :is(.pv-hero, .pv-packs, .pv-close) {
+/* .cf is the call form itself: it also opens over onboarding, outside this page's sections, and without the color
+   its chosen day and time had no fill */
+.ks :is(.pv-hero, .pv-packs, .pv-close, .cf) {
   --a: #2449b8;
 }
-.ks.lit[data-mode="dark"] :is(.pv-hero, .pv-packs, .pv-close) {
+.ks.lit[data-mode="dark"] :is(.pv-hero, .pv-packs, .pv-close, .cf) {
   --a: #8fb0ff;
 }
 

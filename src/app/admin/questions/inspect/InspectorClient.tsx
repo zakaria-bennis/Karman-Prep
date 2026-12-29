@@ -14,6 +14,8 @@
 import { memo, useCallback, useState, useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
+import MathText from "@/components/learn/MathText";
+import { stemLine } from "@/lib/admin/math-line";
 import { WbPill, type Tone } from "@/components/admin/workbench";
 import {
   actionBulkAcceptQuestions,
@@ -193,6 +195,7 @@ export default function InspectorClient({ rows, filterOptions, activeFilters }: 
     const next = new URLSearchParams(params);
     if (value) next.set(key, value);
     else next.delete(key);
+    next.delete("page");
     router.push(`/admin/questions/inspect?${next.toString()}`);
   }
 
@@ -444,11 +447,10 @@ const InspectorRowView = memo(function InspectorRowView({
       <td data-label="Question">
         <span style={{ minWidth: 0, overflowWrap: "anywhere", textAlign: "left" }}>
           <span
-            title={r.question_text}
+            className="line-clamp-2"
             style={{ fontWeight: r.worst_severity === "BLOCKING" ? 600 : 400 }}
           >
-            {r.question_text.slice(0, 140)}
-            {r.question_text.length > 140 && "…"}
+            <MathText text={stemLine(r.question_text)} />
           </span>
           <small>
             {r.concept_slug ?? "(no concept)"}

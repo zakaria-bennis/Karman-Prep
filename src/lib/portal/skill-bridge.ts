@@ -159,6 +159,10 @@ export type PortalLevel = Level72;
  */
 export const toPortalLevel = (level: SkillLevel): PortalLevel => ([0, 0, 1, 2, 3] as const)[level];
 
+/** The way back: a portal level on the stored scale, which the question difficulties are set by (daily-ten/select.ts). */
+export const olderLevel = (level: PortalLevel, tried = false): SkillLevel =>
+  level === 0 ? (tried ? 1 : 0) : ([0, 2, 3, 4, 4] as const)[level];
+
 type Subs = ReadonlyMap<string, SkillLevel> | Readonly<Record<string, SkillLevel>>;
 const practicedOf = (subSkillIds: readonly string[], levels: Subs): SkillLevel[] =>
   subSkillIds

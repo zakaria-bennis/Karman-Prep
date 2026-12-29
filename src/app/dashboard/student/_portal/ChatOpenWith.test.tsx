@@ -14,6 +14,7 @@ vi.mock("./ChatThread", () => ({
   default: ({ thread }: { thread: { name: string } }) => <p>Open: {thread.name}</p>,
   Face: () => null,
   Here: () => null,
+  TutorTag: () => null,
   gist: () => "",
 }));
 

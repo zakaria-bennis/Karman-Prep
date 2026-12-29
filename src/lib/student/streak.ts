@@ -20,6 +20,13 @@ export type Finished =
 /** The fewest questions that make a review or a time trial a finished task. */
 export const TASK_QUESTIONS = 5;
 
+/** How many questions of a finished run were answered. A time trial keeps a question its clock ran out on, or that
+ *  was handed in blank, as asked: its own count leaves those out. */
+export const answeredIn = (run: {
+  total?: number | null;
+  trial?: { answered?: number } | null;
+}): number => run.trial?.answered ?? run.total ?? 0;
+
 /** Whether finishing it keeps the streak (a lesson and a pack of the plan's flashcards do too). A handful
  *  of quick questions does not (founder, 2026-12-23), and Endless mode has no end to reach: three misses
  *  close it, so a run of any length would be that shortcut. */

@@ -39,7 +39,8 @@ vi.mock("@/lib/school/db", () => ({
   }),
 }));
 
-const { rollNextSatDate, rollPassedSatDates, saveSatDates } = await import("./sat-dates");
+const { nextSatDateOnLoad, rollNextSatDate, rollPassedSatDates, saveSatDates } =
+  await import("./sat-dates");
 const DEC_1 = new Date("2026-12-01T18:00:00Z");
 
 beforeEach(() => {
@@ -105,6 +106,34 @@ describe("saving several dates", () => {
       "2027-03-06",
       "2026-12-05",
     ]);
+  });
+});
+
+describe("the student's own portal, opened after their test day", () => {
+  const row = (sat_test_date: string | null) => ({ id: "u1", sat_test_date });
+
+  it("already has the following date they chose, and it is saved", async () => {
+    m.saved = "2026-12-05";
+    m.rows = [{ test_date: "2026-12-05" }, { test_date: "2027-03-06" }];
+    const DEC_8 = new Date("2026-12-08T18:00:00Z");
+    expect(await nextSatDateOnLoad("user_kid", row("2026-12-05"), DEC_8)).toBe("2027-03-06");
+    expect(m.saveSatDate).toHaveBeenCalledOnce();
+  });
+
+  it("keeps the saved date through the evening of the test day, in Central", async () => {
+    m.saved = "2026-12-05";
+    m.rows = [{ test_date: "2027-03-06" }];
+    const late = new Date("2026-12-06T05:30:00Z");
+    expect(await nextSatDateOnLoad("user_kid", row("2026-12-05"), late)).toBeNull();
+    expect(m.saveSatDate).not.toHaveBeenCalled();
+  });
+
+  it("changes nothing with no later date, or no account yet", async () => {
+    m.saved = "2026-12-05";
+    const DEC_8 = new Date("2026-12-08T18:00:00Z");
+    expect(await nextSatDateOnLoad("user_kid", row("2026-12-05"), DEC_8)).toBeNull();
+    expect(await nextSatDateOnLoad("user_kid", null, DEC_8)).toBeNull();
+    expect(m.saveSatDate).not.toHaveBeenCalled();
   });
 });
 

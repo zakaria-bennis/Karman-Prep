@@ -114,16 +114,6 @@ const lesson: Lesson = {
       text: "Putting the semicolon before however every time. When however belongs to the sentence before the semicolon, the semicolon comes after however.",
     },
   ],
-  tip: {
-    kind: "reading",
-    title: "Say the transition first",
-    steps: [
-      "When a transition stands at the end of a sentence, say the transition first and then the sentence.",
-      "Listen to the sentence before. Does the transition connect the two the right way?",
-      "Yes: the transition belongs there. No: try the transition with the next sentence.",
-      "Moving the transition is only a way to hear the meaning. The transition stays where the choice prints the word.",
-    ],
-  },
   quiz: [
     {
       passage:
