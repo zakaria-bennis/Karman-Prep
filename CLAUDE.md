@@ -54,6 +54,9 @@ The site is live at karmanprep.com on Cloudflare Workers, with no paying users y
   `claude/<short-name>`. A branch lives for one task.
 - **End every session by opening its pull request**, and say so in the last message. Leave no unsaved
   files and no work that exists only on this computer.
+- **Keep a pull request a draft until he has approved the design.** A draft gets only the type check. The
+  full checks start when it is marked ready, so they run once. A repair with nothing for him to look at is
+  marked ready at once.
 - **After a pull request merges**, GitHub deletes the branch. Remove the working copy and the local branch
   too. Never start a second task on an old branch.
 - Dev server: `npm run dev:next`. To sign in locally, set `DEV_IMPERSONATE_CLERK_ID` in `.env.local`,

@@ -20,7 +20,7 @@ const lesson: Lesson = {
   strategy: {
     name: "Fill the boxes",
     steps: [
-      "Pull out any common factor first.",
+      "Pull out any common factor first, letters too: $10x^3 + 5x = 5x(2x^2 + 1)$.",
       "Put one factor down the side and the other across the top.",
       "Fill each box with its row times its column, signs included.",
       "Combine the boxes with the same power of $x$. To factor, find the row and column that rebuild every box.",
@@ -87,7 +87,7 @@ const lesson: Lesson = {
       text: "Which expression is equivalent to $2x^2 + 6x - 56$?",
       choices: ["$2(x - 7)(x + 4)$", "$2(x + 7)(x - 4)$", "$(x + 7)(x - 4)$", "$2(x + 14)(x - 2)$"],
       right: 1,
-      why: "Pull out the common factor 2: $2(x^2 + 3x - 28)$. Then find two numbers that multiply to $-28$ and add to $3$: 7 and $-4$. That gives $2(x + 7)(x - 4)$. The tempting $(x + 7)(x - 4)$ drops the 2, the skipping the common factor trap. $2(x - 7)(x + 4)$ has the signs swapped, so its middle term is $-3x$. 14 and $-2$ multiply to $-28$ but add to 12.",
+      why: "Pull out the common factor 2: $2(x^2 + 3x - 28)$. Then find two numbers that multiply to $-28$ and add to $3$: 7 and $-4$. That gives $2(x + 7)(x - 4)$. The tempting $(x + 7)(x - 4)$ drops the 2, the skipping the common factor trap. $2(x - 7)(x + 4)$ has the signs swapped, so its middle term is $-6x$. 14 and $-2$ multiply to $-28$ but add to 12.",
       subject: "math",
     },
     {

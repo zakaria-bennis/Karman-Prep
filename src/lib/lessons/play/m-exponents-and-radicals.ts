@@ -7,7 +7,7 @@ const parts: Part[] = [
     steps: [
       {
         do: "choose",
-        say: "$x^2$ is two of them. $x^3$ is three of them.",
+        say: "$x^2$ is two $x$'s multiplied. $x^3$ is three $x$'s multiplied.",
         ask: "So what is $x^2 \\cdot x^3$?",
         at: { x: 2 },
         options: ["$x^5$", "$x^6$", "$x^{23}$"],
@@ -34,6 +34,20 @@ const parts: Part[] = [
           { text: "$y^3 \\cdot y$", bin: 0, no: "Side by side: three and one more make four." },
         ],
         why: "Side by side, add. A power on top of a power, multiply.",
+      },
+      {
+        do: "fill",
+        say: "Dividing? The bottom **cancels** some of the top.",
+        text: "$\\frac{x^7}{x^3} =$ []",
+        at: { x: 2 },
+        tiles: ["$x^{10}$", "$x^{4}$", "$x^{21}$"],
+        right: 1,
+        no: [
+          "That adds, as if the powers were side by side.",
+          null,
+          "That multiplies, as if it were a power of a power.",
+        ],
+        why: "Three of the seven cancel, and four are left. When you divide, **subtract** the exponents.",
       },
       {
         do: "fill",
@@ -160,6 +174,46 @@ const parts: Part[] = [
           "Try $x = 2$: a half and a half make 1, but this fraction is a quarter.",
         ],
         why: "The first bottom needs a 2, the second an $x$: $\\frac{2}{2x} + \\frac{x}{2x}$.",
+      },
+    ],
+  },
+  {
+    id: "m-exponents-and-radicals-equal",
+    title: "Same base: set the exponents equal",
+    steps: [
+      {
+        do: "work",
+        say: "The same base on both sides? Then the **exponents are equal**.",
+        text: "For $x > 1$, $\\sqrt[5]{x^m} = \\sqrt[3]{x}$. What is $m$?",
+        lines: [
+          {
+            say: "Write both as powers",
+            show: "$x^{\\frac{m}{5}} = x^{\\frac{1}{3}}$",
+            wrong: ["$x^{\\frac{5}{m}} = x^3$"],
+            no: ["The root goes on the bottom: $\\frac{m}{5}$ and $\\frac{1}{3}$."],
+          },
+          { say: "Set the exponents equal", show: "$\\frac{m}{5} = \\frac{1}{3}$" },
+          {
+            say: "Multiply both sides by 5",
+            show: "$m = \\frac{5}{3}$",
+            wrong: ["$m = \\frac{1}{15}$"],
+            no: ["That divides by 5. Multiply both sides by 5."],
+          },
+        ],
+        why: "$x$ is the base on both sides, so $\\frac{m}{5}$ and $\\frac{1}{3}$ have to match.",
+      },
+      {
+        do: "fill",
+        say: "Two different numbers as bases? Write both with **one base** first.",
+        text: "$4^n = 2^{10}$, so $n =$ []",
+        tiles: ["$5$", "$10$", "$20$"],
+        right: 0,
+        no: [
+          null,
+          "$4^{10}$ is $2^{20}$. Write 4 as $2^2$ first.",
+          "$4^{20}$ is $2^{40}$. Write 4 as $2^2$ first.",
+        ],
+        why: "$4^n = (2^2)^n = 2^{2n}$, so $2n = 10$.",
       },
     ],
   },

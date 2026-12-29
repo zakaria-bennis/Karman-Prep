@@ -15,6 +15,8 @@ const checks: LessonChecks = {
     [3 * 7.5 + 20, 4 * 5.5 + 10],
     // residual = actual minus predicted
     [21 - (-2 * 6 + 30), 75 - (8 * 4 + 50)],
+    // slope = change in y over change in x, from the two points on the line
+    [(12 - 24) / (6 - 2), (15 - 7) / (5 - 1)],
   ],
 };
 

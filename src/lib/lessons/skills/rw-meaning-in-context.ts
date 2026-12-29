@@ -2,7 +2,7 @@ import type { Lesson } from "../types";
 
 const lesson: Lesson = {
   id: "rw-meaning-in-context",
-  spot: "The question asks what a word most nearly means as it is used in the text. The word is usually common, such as hold, check or run, but used in a less common sense.",
+  spot: "The question asks what a word most nearly means as it is used in the text. The word is usually common, such as hold, check or run. Sometimes the text uses a less common sense, and sometimes the everyday one.",
   rules: ["The first meaning you think of is often the trap", "Swap it back in and reread"],
   figure: {
     kind: "passage",
@@ -51,6 +51,22 @@ const lesson: Lesson = {
         choices: ["slender", "narrow", "watery", "delicate"],
         right: 2,
         why: "The soup tastes mostly of water, so thin means watery. Slender and narrow describe shapes, the **Dictionary trap**, and delicate sounds like praise, the **Tone mismatch** trap.",
+      },
+    },
+    {
+      text: "As used in the text, what does the word kept most nearly mean?",
+      passage:
+        "All evening the old clock <u>kept</u> its slow time in the hall, and Ada counted every beat until the window turned gray.",
+      choices: ["hid", "owned", "maintained", "saved"],
+      right: 2,
+      why: "A clock that keeps time goes on beating at a steady pace, and Ada counts every beat, so kept means maintained. Owned and saved are everyday meanings of kept that do not fit the time of a clock, the **Dictionary trap**.",
+      twin: {
+        text: "As used in the text, what does the word ran most nearly mean?",
+        passage:
+          "The path <u>ran</u> down through the orchard to the sea, and Nell followed the path each morning, as her grandfather had done all his life.",
+        choices: ["hurried", "extended", "managed", "escaped"],
+        right: 1,
+        why: "A path does not move. The path goes from the orchard to the sea, so ran means extended. Hurried and managed are everyday meanings of ran that do not fit a path, the **Dictionary trap**.",
       },
     },
   ],

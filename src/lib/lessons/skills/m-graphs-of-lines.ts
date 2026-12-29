@@ -57,7 +57,7 @@ const lesson: Lesson = {
   traps: [
     {
       name: "Wrong intercept",
-      text: "The $x$-intercept has $y = 0$. The $y$-intercept has $x = 0$. Mixing them up gives the other intercept, and it is always a choice.",
+      text: "The $x$-intercept has $y = 0$. The $y$-intercept has $x = 0$. Mixing them up gives the other intercept, which is often one of the choices.",
     },
     {
       name: "A is not slope",

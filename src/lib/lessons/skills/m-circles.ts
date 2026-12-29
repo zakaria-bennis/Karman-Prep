@@ -5,7 +5,7 @@ const lesson: Lesson = {
   spot: "An angle written with $\\pi$, a circle with a radius of 1, or a circle with an arc, a sector or a tangent line.",
   rules: [
     "$\\pi \\text{ radians} = 180^\\circ$",
-    "Unit circle: $x = \\cos \\theta$, $y = \\sin \\theta$",
+    "Unit circle: $x = \\cos \\theta$, $y = \\sin \\theta$, $\\tan \\theta = \\frac{y}{x}$",
     "$\\text{arc} = \\frac{\\theta}{360} \\cdot 2\\pi r$",
     "$\\text{sector} = \\frac{\\theta}{360} \\cdot \\pi r^2$",
     "Tangent and radius: $90^\\circ$",
@@ -17,7 +17,7 @@ const lesson: Lesson = {
       "Radians to degrees: put 180 where the $\\pi$ is. Degrees to radians: divide by 180 and attach $\\pi$.",
       "Arc or sector: take the angle over 360, then that fraction of $2\\pi r$ for an arc or of $\\pi r^2$ for a sector.",
       "Sine or cosine of a large angle: take away full turns of $2\\pi$, then find the point on the unit circle. Cosine is $x$ and sine is $y$.",
-      "Tangent line: draw the radius to the point where the line touches the circle. They meet at $90^\\circ$.",
+      "Tangent line: draw the radius to the point where the line touches the circle. They meet at $90^\\circ$, so on the $xy$-plane the slope of the tangent line is the opposite reciprocal of the radius's slope.",
     ],
   },
   tries: [

@@ -80,6 +80,8 @@ export interface ChooseStep extends Base {
 
 export interface SortStep extends Base {
   do: "sort";
+  /** The text the cards are about, kept in sight above them. */
+  text?: Rich;
   bins: [string, string];
   cards: { text: Rich; bin: 0 | 1; no: Rich }[];
 }

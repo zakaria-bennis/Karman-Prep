@@ -98,6 +98,60 @@ const parts: Part[] = [
       },
     ],
   },
+  {
+    id: "m-radical-and-rational-equations-asked",
+    title: "Answer what is asked",
+    steps: [
+      {
+        do: "choose",
+        say: "Read what the question wants. Sometimes you **never need** $x$ alone.",
+        text: "$\\sqrt{x + 4} = 5$",
+        ask: "What is the value of $x + 4$?",
+        options: ["$21$", "$25$", "$5$"],
+        right: 1,
+        no: [
+          "21 is $x$. The question asks for $x + 4$.",
+          null,
+          "5 is the root of $x + 4$. Square it.",
+        ],
+        why: "Square both sides: $x + 4 = 25$. That is already the answer.",
+      },
+      {
+        do: "choose",
+        say: "A fraction is 0 when its **top** is 0 and its bottom is not.",
+        text: "$\\frac{(x - 2)(x - 5)}{x - 1} = 0$",
+        ask: "What is the sum of the solutions?",
+        options: ["$8$", "$-7$", "$7$"],
+        right: 2,
+        no: [
+          "That adds 1 too, but 1 makes the bottom 0.",
+          "$x - 2 = 0$ gives $x = 2$, not $-2$.",
+          null,
+        ],
+        why: "The top is 0 at 2 and at 5, and $2 + 5 = 7$.",
+      },
+      {
+        do: "work",
+        say: "The solution is given, and a letter is missing? **Put the solution in.**",
+        text: "$\\frac{a}{x - 1} = 3$ has the solution $x = 5$. What is $a$?",
+        lines: [
+          {
+            say: "Put 5 in for $x$",
+            show: "$\\frac{a}{4} = 3$",
+            wrong: ["$\\frac{5}{x - 1} = 3$"],
+            no: ["5 is the value of $x$, not of $a$."],
+          },
+          {
+            say: "Multiply both sides by 4",
+            show: "$a = 12$",
+            wrong: ["$a = \\frac{3}{4}$"],
+            no: ["That divides by 4. Multiply both sides by 4."],
+          },
+        ],
+        why: "Check: $\\frac{12}{5 - 1} = 3$.",
+      },
+    ],
+  },
 ];
 
 export default parts;

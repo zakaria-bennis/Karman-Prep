@@ -35,6 +35,20 @@ const parts: Part[] = [
         ],
         why: "Half the data is below 16, half above. The mean is not shown at all.",
       },
+      {
+        do: "choose",
+        say: "The **range** is the greatest value minus the least: the two ends of the whiskers.",
+        figure: { kind: "data", chart: "box", five: [4, 10, 16, 20, 30] },
+        ask: "What is the range here?",
+        options: ["$26$", "$10$", "$30$"],
+        right: 0,
+        no: [
+          null,
+          "That is the width of the box, $20 - 10$. Use the ends of the whiskers.",
+          "That is the greatest value. Subtract the least.",
+        ],
+        why: "$30 - 4 = 26$.",
+      },
     ],
   },
   {

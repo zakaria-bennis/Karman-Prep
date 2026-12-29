@@ -77,7 +77,12 @@ export function Sort({ step, right, wrong, say }: StepProps<SortStep>) {
   };
 
   return (
-    <div className={s.sort} data-closed={closed || undefined}>
+    <div className={s.sort} data-closed={closed || undefined} data-text={!!step.text || undefined}>
+      {step.text && (
+        <p className={s.sentence} data-long>
+          <LessonText text={step.text} />
+        </p>
+      )}
       <div className={s.deck} aria-live="polite">
         <AnimatePresence custom={fly} mode="popLayout">
           {!done && (

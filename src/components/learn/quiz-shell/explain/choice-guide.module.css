@@ -37,6 +37,10 @@
   bottom: 11px;
   transform: none;
 }
+/* the word stands where the icons were */
+:global([data-ink-choice]):has(> .kind) > :global([data-choice-tools]) {
+  display: none;
+}
 :global([data-ink-choice]):has(> .kind[data-under]) > button:not(.tapper) {
   padding-right: 14px;
   padding-bottom: 36px;

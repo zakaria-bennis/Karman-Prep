@@ -87,6 +87,27 @@ const parts: Part[] = [
         ],
         why: "The sum of the solutions is $6 + 0 = 6$. Many questions ask for that sum.",
       },
+      {
+        do: "work",
+        say: "Everything over one number? **Multiply** first.",
+        text: "$\\frac{|x - 5| + 2}{3} = 4$",
+        lines: [
+          {
+            say: "Multiply both sides by 3",
+            show: "$|x - 5| + 2 = 12$",
+            wrong: ["$|x - 5| + 2 = \\frac{4}{3}$"],
+            no: ["That divides by 3. Multiply both sides by 3."],
+          },
+          { say: "Subtract 2", show: "$|x - 5| = 10$" },
+          {
+            say: "The inside is 10 or $-10$",
+            show: "$x = 15$ or $x = -5$",
+            wrong: ["$x = 15$ or $x = -15$"],
+            no: ["$x - 5 = -10$ gives $x = -5$."],
+          },
+        ],
+        why: "Check 15: $\\frac{10 + 2}{3} = 4$. Check $-5$: the same.",
+      },
     ],
   },
   {
@@ -199,7 +220,11 @@ const parts: Part[] = [
             bin: 1,
             no: "More than 2 away from $-3$: outside $-5$ and $-1$.",
           },
-          { text: "$|2x| \\le 10$", bin: 0, no: "$2x$ is between $-10$ and 10, so $x$ is too." },
+          {
+            text: "$|2x| \\le 10$",
+            bin: 0,
+            no: "$2x$ is between $-10$ and 10, so $x$ is between $-5$ and 5.",
+          },
         ],
         why: "Not sure? Put one number from each region into the inequality.",
       },
