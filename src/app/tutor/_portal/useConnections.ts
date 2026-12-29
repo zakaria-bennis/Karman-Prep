@@ -2,7 +2,7 @@
 
 // A tutor's connections: as last seen at once, then as they are now. Asked again when the tutor comes back to
 // the page, since what mends one (a Zoom setting) is done in another tab.
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { Connection } from "@/lib/tutor-connections/health";
 import type { TutorData } from "@/lib/tutor-portal/types";
 import { actionCheckConnections } from "./connection-actions";
@@ -20,32 +20,45 @@ const ask = (data: TutorData, again: boolean) =>
     )
     .finally(() => (asking = null)));
 
-export function useConnections(): { all: Connection[]; checking: boolean } {
+export function useConnections(): {
+  all: Connection[];
+  checking: boolean;
+  /** Asks again now. */
+  check: () => void;
+} {
   const data = useTutor();
   const [, redraw] = useState(0);
   const [checking, setChecking] = useState(false);
   const known = !!data.connections;
-  useEffect(() => {
-    if (!known) return;
-    let here = true;
-    const look = async (again: boolean) => {
+  const here = useRef(false);
+  const look = useCallback(
+    async (again: boolean) => {
       setChecking(true);
       await ask(data, again);
-      if (!here) return;
+      if (!here.current) return;
       setChecking(false);
       redraw((n) => n + 1);
-    };
+    },
+    [data]
+  );
+  useEffect(() => {
+    if (!known) return;
+    here.current = true;
     void look(false);
     const back = () => {
       if (document.visibilityState === "visible") void look(true);
     };
     document.addEventListener("visibilitychange", back);
     return () => {
-      here = false;
+      here.current = false;
       document.removeEventListener("visibilitychange", back);
     };
-  }, [data, known]);
-  return { all: newest.get(data) ?? data.connections ?? [], checking };
+  }, [known, look]);
+  return {
+    all: newest.get(data) ?? data.connections ?? [],
+    checking,
+    check: () => void look(true),
+  };
 }
 
 /** "just now", "12 minutes ago", "3 hours ago", "2 days ago". */

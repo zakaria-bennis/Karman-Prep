@@ -34,7 +34,10 @@ export async function connectionsOf(caller: Who): Promise<Connection[] | null> {
     const link = apple.data as { fetched_at: string | null; fetched_by: string | null } | null;
     return [
       ...(zoomOpenTo(caller.kind) ? [zoomHealth(zoom.data as ZoomKept | null)] : []),
-      ...(calendar?.offered ?? []).map((p) => calendarHealth(p, calendar!.linked)),
+      // one of Google and Outlook at a time: the other is not offered beside it
+      ...(calendar?.linked ? [calendar.linked.provider] : (calendar?.offered ?? [])).map((p) =>
+        calendarHealth(p, calendar!.linked)
+      ),
       appleHealth(link && { fetchedAt: link.fetched_at, by: link.fetched_by }),
     ];
   } catch {

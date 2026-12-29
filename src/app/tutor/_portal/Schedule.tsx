@@ -17,7 +17,7 @@ import type { TutorSession } from "@/lib/tutor-portal/types";
 import { AttendSheet, type AttendClass } from "./AttendSheet";
 import { Empty, Head, Sheet } from "./Bits";
 import { actionCancelSession } from "./booking-actions";
-import { CalendarLine } from "./CalendarLink";
+import { CalendarLine } from "./CalendarLine";
 import { markDone } from "./doneToday";
 import type { Go } from "./go";
 import { MoveSession, otherWeeks } from "./MoveSession";

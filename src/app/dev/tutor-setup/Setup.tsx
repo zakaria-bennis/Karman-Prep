@@ -5,10 +5,10 @@
 // steps"). Zoom, then a calendar. One step is open at a time and checks itself off.
 import { useEffect, useRef } from "react";
 import { Head } from "@/app/tutor/_portal/Bits";
+import { Logo, Mark } from "@/app/tutor/_portal/ConnectionMarks";
 import { glass, kit } from "@/components/portal-kit/kit";
-import { Logo, Mark } from "./Bits";
-import { NAME, type Cal } from "./model";
-import { CALENDAR, STEPS, type At, type Off } from "./setup-steps";
+import { SERVICE_NAME as NAME } from "@/lib/tutor-connections/health";
+import { CALENDAR, STEPS, type At, type Cal, type Off } from "./setup-steps";
 import { useSetup } from "./useSetup";
 import s from "./setup.module.css";
 
@@ -46,7 +46,7 @@ export default function Setup({ at, off }: { at: At; off: Off }) {
         {place === "done" ? (
           <>
             {heading}
-            {have.length < 2 && <p>You can connect the rest in Account.</p>}
+            {have.length < 2 && <p>You can do it later in Account.</p>}
             <a className={`${kit.go} ${s.main}`} href="/dev/tutor-setup">
               Go to Today
             </a>
@@ -104,7 +104,7 @@ export default function Setup({ at, off }: { at: At; off: Off }) {
                       {open && (
                         <div className={s.open}>
                           <p>{step.words}</p>
-                          {step.away && <p>Karman checks again when you come back.</p>}
+                          {step.away && <p>Then come back here.</p>}
                           <button type="button" className={`${kit.go} ${s.main}`} onClick={x.press}>
                             {step.button}
                           </button>

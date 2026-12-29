@@ -20,7 +20,6 @@ import kit from "@/components/portal-kit/kit.module.css";
 import { glass } from "@/components/portal-kit/kit";
 import { useStill } from "@/lib/painting/useStill";
 import { names } from "@/lib/tutor-portal/findings";
-import { SERVICE_NAME } from "@/lib/tutor-connections/health";
 import { SLIP_WORDS } from "@/lib/tutor-portal/rules";
 import { KEEP_PRO, proUntilNote, satDay } from "@/lib/plans/keep-pro-words";
 import { offersFor, tasksOf, type Task } from "@/lib/tutor-portal/tasks";
@@ -47,7 +46,7 @@ const NOBODY: string[] = [];
 const SOON_MS = 2 * 3_600_000;
 
 /** What a task is called on its row, and once it is done. */
-function wordsOf(task: Task, now: number): { name: string; line: string } {
+function wordsOf(task: Task, now: number): { name: string; line?: string } {
   switch (task.kind) {
     case "attend":
       return { name: "Attendance", line: `${task.session.who}, ${dayIn(task.session.start, now)}` };
@@ -74,7 +73,7 @@ function wordsOf(task: Task, now: number): { name: string; line: string } {
         line: `${names(task.skills.map((k) => k.name))}, due ${dayIn(`${task.dueOn}T12:00:00`, now)}`,
       };
     case "fix":
-      return { name: `${SERVICE_NAME[task.of.service]} needs you`, line: task.of.fix!.says };
+      return { name: task.of.fix!.says };
     case "setup":
       return task.what === "calendar"
         ? { name: "Connect your calendar", line: "Students book the times open on it." }
@@ -142,7 +141,9 @@ function Row({
         />
         <span>
           <b>{name}</b>
-          <small role={problem ? "alert" : undefined}>{problem ?? line}</small>
+          {(problem ?? line) && (
+            <small role={problem ? "alert" : undefined}>{problem ?? line}</small>
+          )}
         </span>
         {task.kind === "status" && task.session.kind !== "own" && (
           <em className={s.left} data-late={task.left < 0 || undefined}>

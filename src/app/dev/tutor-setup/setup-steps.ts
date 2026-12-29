@@ -1,7 +1,7 @@
 // What each step of a tutor's setup says. Menu and button names are the services' own, from their help pages
 // (checked 2026-12-29): Zoom KB0063923, KB0065911 and KB0067954 (support.zoom.com) and KB0065290 for Allow;
 // Microsoft learn.microsoft.com/entra/identity-platform/application-consent-experience; Apple support 102301.
-import type { Cal } from "./model";
+export type Cal = "google" | "microsoft" | "apple";
 
 export interface Step {
   title: string;
@@ -29,35 +29,31 @@ export const OFF = ["plan", "cloud", "transcript", "auto"] as const;
 export type Off = (typeof OFF)[number];
 
 const ZOOM: Step[] = [
-  {
-    title: "Connect your account",
-    words: "Sign in to Zoom, then press Allow.",
-    button: "Connect Zoom",
-  },
+  { title: "Connect your account", words: "Sign in, then press Allow.", button: "Connect Zoom" },
   // in OFF's order
   {
-    title: "Have a paid plan",
-    words: "Cloud Recording comes with Zoom Pro or higher.",
+    title: "Get a paid plan",
+    words: "Zoom Pro or higher.",
     button: "See Zoom plans",
     away: true,
   },
   {
     title: "Turn on Cloud Recording",
-    words: "In Zoom, open Settings, then Recording. Turn on Cloud Recording.",
+    words: "It's in Settings, under Recording.",
     button: "Open Zoom settings",
     away: true,
   },
   {
     title: "Turn on Create audio transcript",
     words:
-      "In Zoom, open Settings, then Recording. Under Advanced cloud recording settings, check Create audio transcript. Press Save.",
+      "It's in Settings, under Recording, in Advanced cloud recording settings. Press Save after.",
     button: "Open Zoom settings",
     away: true,
   },
   {
     title: "Turn on Automatic recording",
     words:
-      "In Zoom, open Settings, then Recording. Turn on Automatic recording, choose Record in the cloud and press Save. It covers meetings you schedule from then on.",
+      "It's in Settings, under Recording. Choose Record in the cloud and press Save. It covers meetings you schedule from then on.",
     button: "Open Zoom settings",
     away: true,
   },
@@ -67,49 +63,45 @@ const KARMANS: Step = { title: "Karman adds your sessions" };
 
 export const STEPS: Record<"zoom" | Cal, { use: string; steps: Step[] }> = {
   zoom: {
-    use: "Karman gets the written transcript of each session and uses it to write the status for you. It does not open your recordings or the transcripts of your other meetings.",
+    use: "Karman writes your statuses from each session's transcript. It doesn't open recordings, or transcripts of your other meetings.",
     steps: ZOOM,
   },
   google: {
-    use: "Karman puts your sessions in a calendar of its own, named Karman. It cannot see your other calendars.",
+    use: "Your sessions go in a calendar named Karman.",
     steps: [
       {
         title: "Allow Karman in Google",
         words:
-          "Choose the Google account you teach with, then allow Karman to make its calendar. If Google shows a box for it, check the box.",
+          "Choose the account you teach with. If Google shows a box for the calendar, check it.",
         button: "Connect Google Calendar",
       },
       KARMANS,
     ],
   },
   microsoft: {
-    use: "Karman puts your sessions in a calendar of its own, named Karman. It does not read your other events.",
+    use: "Your sessions go in a calendar named Karman.",
     steps: [
       {
         title: "Allow Karman in Microsoft",
         words:
-          "Choose the Microsoft account you teach with, then press Accept. Microsoft asks for full access to your calendars. Karman uses only the one it makes.",
+          "Choose the account you teach with, then press Accept. Microsoft asks for full access, but Karman uses only its own calendar.",
         button: "Connect Outlook",
       },
       KARMANS,
     ],
   },
   apple: {
-    use: "Your sessions show in Apple Calendar through a private link. Karman sees nothing in your calendar and never asks for your Apple password.",
+    use: "Your sessions come through a private link.",
     steps: [
       {
         title: "Subscribe to your sessions",
-        words: "Do this on your iPhone, iPad or Mac. Press the button, then press Subscribe.",
+        words: "On your iPhone, iPad or Mac, press the button, then Subscribe.",
         button: "Add to Apple Calendar",
       },
-      {
-        title: "Apple brings in your sessions",
-        words:
-          "Apple decides how often it looks for changes, so a new session can take a while to show.",
-      },
+      { title: "Apple brings them in", words: "New sessions can take a while to show." },
     ],
   },
 };
 
 export const CALENDAR =
-  "Karman adds your sessions to your calendar, and changes them there when you move or cancel one. It does not read your other events.";
+  "Karman adds your sessions to your calendar and keeps them up to date. It doesn't read your other events.";

@@ -87,7 +87,7 @@ const MENUS = {
   { rail: readonly TutorPage[]; bar: readonly TutorPage[]; home: TutorPage }
 >;
 
-function Shell({ data, trial }: { data: TutorData; trial?: Trial }) {
+function Shell({ data, trial }: { data: TutorData; trial?: ReactNode }) {
   const q = useSearchParams();
   const refresh = useQuietRefresh();
   // the portal's own address: /tutor, or a sample page of it (src/app/dev/tutor-tour)
@@ -244,11 +244,10 @@ function Shell({ data, trial }: { data: TutorData; trial?: Trial }) {
       <Pay onGo={go} />
     ) : page === "code" ? (
       <Code onGo={go} />
-    ) : trial?.page ? (
-      trial.page
+    ) : trial ? (
+      trial
     ) : (
       <Account
-        pane={trial?.pane}
         dark={dark}
         onDark={chooseDark}
         onGo={go}
@@ -424,11 +423,9 @@ function Shell({ data, trial }: { data: TutorData; trial?: Trial }) {
   );
 }
 
-/** A design being chosen, shown in Account's place or in its right side (src/app/dev/tutor-setup). */
-export type Trial = { page?: ReactNode; pane?: ReactNode };
-
-/** The tutor portal, given everything the server read for the signed-in tutor. */
-export default function TutorPortal({ data, trial }: { data: TutorData; trial?: Trial }) {
+/** The tutor portal, given everything the server read for the signed-in tutor. `trial`: a screen being chosen,
+ *  in Account's place (src/app/dev/tutor-setup). */
+export default function TutorPortal({ data, trial }: { data: TutorData; trial?: ReactNode }) {
   return (
     <TutorProvider data={data}>
       <Suspense>

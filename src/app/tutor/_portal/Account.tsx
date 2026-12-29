@@ -5,7 +5,7 @@
 // once: the calendar students book from (Cal.com), the bank pay goes to (Stripe), and their own Zoom,
 // email and notetaker (AccountLinks.tsx). On a phone this is the profile picture at the end of the
 // bar, so Pay is reached from here too. The one gold button is the first thing still to set up.
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState } from "react";
 import lib from "@/app/dashboard/student/_portal/library.module.css";
 import settings from "@/app/dashboard/student/_portal/settings.module.css";
 import { SkySwitch } from "@/components/shared/SkySwitch";
@@ -13,10 +13,9 @@ import { Group, Pick, Row, Say } from "@/app/dashboard/student/_portal/settingsC
 import { useSignOut } from "@/app/dashboard/student/_portal/useSignOut";
 import kit from "@/components/portal-kit/kit.module.css";
 import { AccountLinks } from "./AccountLinks";
-import { AppleCalendar } from "./AppleCalendar";
 import { actionAccount, type AccountState } from "./actions";
 import { Chev, Head } from "./Bits";
-import { CalendarLink } from "./CalendarLink";
+import { Connections } from "./Connections";
 import { pickCalEventTypeAction } from "./booking-actions";
 import type { Go } from "./go";
 import {
@@ -34,15 +33,12 @@ export default function Account({
   onDark,
   onGo,
   onTour,
-  pane,
 }: {
   dark: boolean;
   onDark: (dark: boolean) => void;
   onGo: Go;
   /** Start the first-visit tour; absent once it has been taken. */
   onTour?: () => void;
-  /** A design being chosen, in place of the right side (src/app/dev/tutor-setup). */
-  pane?: ReactNode;
 }) {
   const data = useTutor();
   const { signOut, leaving } = useSignOut();
@@ -154,8 +150,7 @@ export default function Account({
             {leaving ? "Signing out" : "Sign out"}
           </button>
         </div>
-        {pane && <div className={settings.pane}>{pane}</div>}
-        {staff && !pane && (
+        {staff && (
           <div className={settings.pane}>
             <Group title="Booking">
               <Row
@@ -240,15 +235,14 @@ export default function Account({
               </Row>
               {error?.at === "pay" && <Say tone="problem">{error.text}</Say>}
             </Group>
-            <AppleCalendar />
-            <AccountLinks notice={notice.link} here={toLinks} />
+            <Connections notice={notice.link} here={toLinks} />
+            <AccountLinks />
           </div>
         )}
-        {!staff && !pane && (
+        {!staff && (
           <div className={settings.pane}>
-            <CalendarLink />
-            <AppleCalendar />
-            <AccountLinks notice={notice.link} here={toLinks} zoomOnly />
+            <Connections notice={notice.link} here={toLinks} />
+            <AccountLinks zoomOnly />
           </div>
         )}
       </div>

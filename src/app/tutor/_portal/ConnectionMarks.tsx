@@ -1,15 +1,13 @@
-"use client";
-
-// What the setup and every Connections design are drawn with: the services' own icons and the mark for a state.
+// What Connections and the setup are drawn with: the services' own icons and the mark for a state.
 import {
   AppleCalendarLogo,
   GoogleCalendarLogo,
 } from "@/app/dashboard/student/_portal/ScheduleLogos";
-import type { CheckState, Link, Service } from "./model";
-import s from "./shared.module.css";
+import type { Service } from "@/lib/tutor-connections/health";
+import s from "./marks.module.css";
 
 /** Zoom's and Outlook's icons are from the open svgl.app library, as Google Calendar's is. */
-export function Logo({ of, size = 32 }: { of: Service; size?: number }) {
+export function Logo({ of, size = 36 }: { of: Service; size?: number }) {
   return (
     <span
       className={s.logo}
@@ -34,8 +32,10 @@ export function Logo({ of, size = 32 }: { of: Service; size?: number }) {
   );
 }
 
-/** On, off, being looked at, or not yet. */
-export function Mark({ state, size = 22 }: { state: CheckState; size?: number }) {
+/** Done, wrong, being looked at, or not known yet. */
+export type MarkState = "on" | "off" | "looking" | "later";
+
+export function Mark({ state, size = 22 }: { state: MarkState; size?: number }) {
   return (
     <svg
       className={s.mark}
@@ -50,31 +50,5 @@ export function Mark({ state, size = 22 }: { state: CheckState; size?: number })
       {state === "off" && <path d="M12 7v6M12 16.6v.1" />}
       {state === "looking" && <path className={s.turn} d="M12 2a10 10 0 0 1 10 10" />}
     </svg>
-  );
-}
-
-export const STATE_WORD: Record<Link["health"], string> = {
-  off: "Not connected",
-  waiting: "Waiting",
-  ok: "Connected",
-  unsure: "Couldn't check just now",
-  fix: "Needs you",
-  checking: "Checking",
-};
-const MARK: Record<Link["health"], CheckState> = {
-  off: "later",
-  waiting: "later",
-  ok: "on",
-  unsure: "later",
-  fix: "off",
-  checking: "looking",
-};
-
-export function State({ of }: { of: Link["health"] }) {
-  return (
-    <span className={s.state} data-health={of} role="status">
-      <Mark state={MARK[of]} size={20} />
-      {STATE_WORD[of]}
-    </span>
   );
 }

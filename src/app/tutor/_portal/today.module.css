@@ -281,6 +281,11 @@
   --kind: var(--work);
 }
 
+/* a connection that broke: red, as its row in Account */
+.today .task[data-task="fix"] {
+  --kind: #e0364c;
+}
+
 .task small {
   display: -webkit-box;
   overflow: hidden;

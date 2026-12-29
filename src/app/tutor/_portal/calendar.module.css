@@ -1,29 +1,4 @@
-/* A tutor's own calendar (CalendarLink.tsx): under its rows on Account, and one line at the foot of Schedule. */
-.place {
-  /* a long email breaks before it pushes a button off a phone */
-  overflow-wrap: anywhere;
-  scroll-margin-top: 16px;
-}
-
-.about,
-.sure p {
-  padding: 10px 0 12px;
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 1.45;
-}
-
-.acts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding: 12px 0;
-}
-
-.sure .acts {
-  padding-top: 0;
-}
-
+/* Schedule's line about the tutor's own calendar (CalendarLine.tsx). */
 .line {
   display: flex;
   flex-wrap: wrap;

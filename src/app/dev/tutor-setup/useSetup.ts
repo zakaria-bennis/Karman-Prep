@@ -3,8 +3,7 @@
 // The made-up answers behind the setup. Each step looks for a moment, then checks itself off; one Zoom setting
 // is off the first time.
 import { useEffect, useState } from "react";
-import type { Cal } from "./model";
-import { OFF, STEPS, type At, type Off } from "./setup-steps";
+import { OFF, STEPS, type At, type Cal, type Off } from "./setup-steps";
 
 type Place = "zoom" | "calendar" | Cal | "done";
 

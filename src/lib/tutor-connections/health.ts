@@ -60,22 +60,22 @@ export interface ZoomKept {
 /** The settings the check watches, the most telling first: with no paid plan the others can't be turned on. */
 const WATCHED: Partial<Record<SetupKey, { says: string; label: string; href: string }>> = {
   plan: {
-    says: "This Zoom plan is free. Transcripts need a paid one.",
+    says: "Zoom needs a paid plan",
     label: "See Zoom plans",
     href: ZOOM_PLANS,
   },
   cloud: {
-    says: "Cloud Recording is off in Zoom, so no transcripts come.",
+    says: "Cloud Recording is off in Zoom",
     label: "Open Zoom settings",
     href: ZOOM_RECORDING,
   },
   transcript: {
-    says: "Audio transcript is off in Zoom, so no transcripts come.",
+    says: "Audio transcript is off in Zoom",
     label: "Open Zoom settings",
     href: ZOOM_RECORDING,
   },
   auto: {
-    says: "Zoom isn't set to record on its own, so a session can be missed.",
+    says: "Automatic recording is off in Zoom",
     label: "Open Zoom settings",
     href: ZOOM_RECORDING,
   },
@@ -90,7 +90,7 @@ export function zoomHealth(kept: ZoomKept | null): Connection {
       account: kept?.zoom_lost_at ? kept.zoom_account_email : null,
       checkedAt: kept?.zoom_lost_at ?? null,
       fix: kept?.zoom_lost_at
-        ? { says: "Zoom no longer lets Karman in.", label: "Connect again", href: CONNECT }
+        ? { says: "Zoom disconnected", label: "Connect again", href: CONNECT }
         : null,
     };
   const lines = setupLines({ ready: true, connected: true, facts: kept.zoom_check }).filter(
@@ -121,6 +121,7 @@ export function calendarHealth(
   linked: TutorCalendar["linked"]
 ): Connection {
   if (linked?.provider !== service) return { ...NOTHING, service, health: "off" };
+  const place = service === "google" ? "Google" : "Outlook";
   const broken = linked.state === "refused" || linked.state === "deleted";
   return {
     ...NOTHING,
@@ -133,8 +134,8 @@ export function calendarHealth(
       ? {
           says:
             linked.state === "deleted"
-              ? "The Karman calendar was deleted there."
-              : `${service === "google" ? "Google" : "Microsoft"} no longer lets Karman in.`,
+              ? `Karman calendar deleted in ${place}`
+              : `${place} disconnected`,
           label: "Connect again",
           href: `/api/tutor/calendar/${service}/start`,
         }
