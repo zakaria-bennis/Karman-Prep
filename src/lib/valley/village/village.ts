@@ -190,10 +190,9 @@ export class Village {
   sink(position: BufferAttribute) {
     const { array } = position;
     for (let i = 0; i < array.length; i += 3) {
-      const off = Math.max(
-        Math.abs(array[i] - DOOR[0]),
-        Math.abs(array[i + 2] - DOOR[2] + 20 * METRE)
-      );
+      /* as in build.py, reach(): toward the home page's view it goes twice as far */
+      const along = array[i + 2] - DOOR[2] + 20 * METRE;
+      const off = Math.max(Math.abs(array[i] - DOOR[0]), along > 0 ? along * 0.46 : -along);
       array[i + 1] -= 0.04 * (1 - ease((off / METRE - 104) / 20));
     }
     position.needsUpdate = true;

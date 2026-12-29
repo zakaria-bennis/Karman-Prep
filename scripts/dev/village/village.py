@@ -131,7 +131,7 @@ def fences(m,close=(-1e9,1e9)):
     fence is made of far fewer faces."""
     rg=np.random.default_rng(3); up=np.array([0,1.,0])
     for s in (-1,1):
-        zs=np.arange(120,-250,-2.6); x=lane(zs)+s*OFF; y=ht(x,zs)-BASE; P=np.stack([x,y,zs],1); n=len(P); gate=np.zeros(n,bool)
+        zs=np.arange(END,-250,-2.6); x=lane(zs)+s*OFF; y=ht(x,zs)-BASE; P=np.stack([x,y,zs],1); n=len(P); gate=np.zeros(n,bool)
         for h in HOUSES[:-1]:
             if (h[0]-lane(h[1]))*s>0 and abs(h[0]-lane(h[1]))<20: gate[1+int(np.argmin(np.abs((zs[1:]+zs[:-1])/2-h[1])))]=True
         for i in range(n):
@@ -181,6 +181,7 @@ def plain_house(x,z,yaw,w,d,wall,mat,seed):
         lathe(m,(0,by+2.8,-1.6),[(1.35,-.06),(.7,.9),(.02,2.7)],"snow",14)
     R_=roty(yaw); g=float(np.mean(ht(np.array([x,x+w,x-w]),np.array([z,z-d/2,z-d/2]))))-BASE-.10
     m.P=[p@R_.T+[x,g,z] for p in m.P]; m.N=[n@R_.T for n in m.N]; return m
+END=266. # the lane and its fences come this far toward the home page's view, in under the mist
 def lane_strip(m):
     """The lane as a strip lying on the snow, for the pages that see the village from far off."""
-    zs=np.arange(118,-248,-3.); us=np.linspace(-1,1,5); A,B=np.meshgrid(zs,us,indexing="ij"); X=lane(A)+B*3.3; p=np.stack([X,ht(X,A)-BASE+.28,A],-1).reshape(-1,3); m.add(p,np.tile([0,1.,0],(len(p),1)),grid(len(zs),5),"lane",np.stack([B.ravel(),A.ravel()*.1,np.full(A.size,1.)],1))
+    zs=np.arange(END-2,-248,-3.); us=np.linspace(-1,1,5); A,B=np.meshgrid(zs,us,indexing="ij"); X=lane(A)+B*3.3; p=np.stack([X,ht(X,A)-BASE+.28,A],-1).reshape(-1,3); m.add(p,np.tile([0,1.,0],(len(p),1)),grid(len(zs),5),"lane",np.stack([B.ravel(),A.ravel()*.1,np.full(A.size,1.)],1))

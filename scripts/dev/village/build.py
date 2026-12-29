@@ -18,7 +18,8 @@ def keep(p,B,on): return mesh(p[0],p[1],p[2][on],p[3],p[4],B)
 # the houses: real ones as far as they are ever seen well, plain ones past that
 CLOSE=-128; real=[h for h in HOUSES if h[1]>CLOSE]; mid=cat([house(*h).done() for h in real]+[plain_house(*h).done() for h in HOUSES if h[1]<=CLOSE]); f=Mesh(); fences(f,(-85,75)); fen=f.done(); plain=cat([plain_house(*h).done() for h in HOUSES])
 near,spots=woods(); near=near.done(); lt=Mesh(); spruce(lt,0,0,0,1.,False,np.random.default_rng(2)); lt=lt.done(); say("shapes",len(mid[0]),len(fen[0]),"trees",len(spots),"x",len(lt[2]))
-r=150.; n=170 if quick else 300; u=np.linspace(-1,1,n); s=r*(.16*u+.84*u**3); X,Z=np.meshgrid(s,s,indexing="ij"); Z=Z-20*(1-np.exp(-(Z/60)**2)); ed=1-sm((np.maximum(np.abs(X),np.abs(Z+20))-112)/26)
+reach=lambda z: np.where(z>-20,(z+20)*.46,-(z+20)) # as in village.ts, sink(): toward the home page's view it goes twice as far
+r=150.; n=170 if quick else 300; u=np.linspace(-1,1,n); s=r*(.16*u+.84*u**3); X,Z=np.meshgrid(s,s,indexing="ij"); Z=np.where(Z>0,Z*(1+.95*sm(Z/90)),Z)-20*(1-np.exp(-(Z/60)**2)); ed=1-sm((np.maximum(np.abs(X),reach(Z))-112)/26)
 Y=ht(X,Z)-BASE+blend_ground(X,Z)*ed-.25*(1-ed); Y=np.where((np.abs(X)<W+.10)&(Z<.05)&(Z>-D-.10),-.5,Y); # nothing of the snow comes up through the floor: the grid is coarser than the walls are thick
 G=np.stack([X,Y,Z],-1).reshape(-1,3); GF=grid(n,n); GN=normals(G,GF); GN*=np.sign(GN[:,1:2]); ground_=(G,GN,GF,np.full(len(G),3),np.stack([ed.ravel(),0*G[:,0],0*G[:,2]],1))
 # far.bin

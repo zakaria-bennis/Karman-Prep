@@ -169,8 +169,7 @@ void main() {
   col = mix(col, haze, air * .95);
 
   // the mist lies low: only the part of the line of sight inside it is walked
-  float t0 = 0., t1 = dist, lid = (.48 - uCam.y) / (abs(V.y) < .0005 ? .0005 : V.y);
-  if (V.y < 0.) t0 = max(0., lid);
+  float t0 = uCam.y > .48 ? (uCam.y - .48) / max(-V.y, .0005) : 0., t1 = dist;
   if (vP.y < .56 && t1 > t0) {
     t0 = max(t0, t1 - 9.);
     float st = (t1 - t0) / ${steps}., j = .5 + (grain(gl_FragCoord.xy) - .5) * .55, T = 1.;

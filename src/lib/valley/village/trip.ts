@@ -5,7 +5,7 @@ import { AT_PANE, SECONDS, ease, resting, wayTo, type Page, type View, type Way 
 
 /** The birds set out from beyond the window's left edge as the camera comes to rest, cross, and come again. They are
  *  counted from the middle of the window, so they start below zero. */
-const BIRDS_FROM = -4.7;
+const BIRDS_FROM = -2.4;
 const BIRDS_CROSS = 14;
 const BIRDS_EVERY = 38;
 /** Held still, the birds hang here. */
