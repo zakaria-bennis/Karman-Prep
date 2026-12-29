@@ -29,7 +29,8 @@
   .board {
     grid-template-columns: minmax(0, 1fr) clamp(320px, 27vw, 420px);
     align-items: stretch;
-    height: max(600px, calc(var(--win-h, 100dvh) - 92px));
+    /* never shorter than the calendar at its lowest with the streak under it, so both sides end on one line */
+    height: max(628px, calc(var(--win-h, 100dvh) - 92px));
   }
 
   .board > * {
@@ -135,6 +136,13 @@
 
   76% {
     opacity: 0.84;
+  }
+}
+
+/* a laptop: it takes just what the calendar leaves, down to the board's own foot */
+@media (min-width: 1200px) and (hover: hover) {
+  .streak {
+    min-height: 0;
   }
 }
 

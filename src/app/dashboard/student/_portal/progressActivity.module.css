@@ -558,7 +558,7 @@
 
   .calendar[data-own] .grid {
     grid-template-rows: auto repeat(var(--weeks), minmax(0, 1fr));
-    height: clamp(200px, var(--win-h, 100dvh) - 505px, 70cqi);
+    height: clamp(195px, var(--win-h, 100dvh) - 525px, 70cqi);
   }
 
   .calendar[data-own] .day {
