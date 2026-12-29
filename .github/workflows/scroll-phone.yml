@@ -1,0 +1,103 @@
+# ============================================================
+# Scrolling on an iPhone: how smoothly the marketing pages scroll in the real Safari of a simulated iPhone, before
+# and after a change. The script is tests/evidence/scroll-phone.mjs. Both copies are built for production with
+# stand-in keys: nothing here reaches Clerk, Stripe, Resend or the live database.
+#   before  main
+#   after   this branch
+# The simulator draws on the runner's graphics chip, so the numbers compare the two copies and never tell a phone's.
+# Off the normal path: by hand, or when the measurement or the valley changes on claude/iphone-scroll.
+# ============================================================
+
+name: Scrolling on an iPhone
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/iphone-scroll]
+    paths:
+      - "tests/evidence/scroll-phone.mjs"
+      - ".github/workflows/scroll-phone.yml"
+
+concurrency:
+  group: scroll-phone-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  measure:
+    name: iPhone Safari
+    runs-on: macos-26
+    timeout-minutes: 90
+    env:
+      # the same stand-ins as speed-browsers.yml
+      NEXT_PUBLIC_APP_URL: https://karmanprep.com
+      NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder
+      NEXT_PUBLIC_KARMAN_LAUNCHED: "true"
+      NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_live_Y2xlcmsucGxhY2Vob2xkZXIuaW52YWxpZCQ=
+      CLERK_SECRET_KEY: sk_test_placeholder
+      STRIPE_SECRET_KEY: sk_test_placeholder
+      RESEND_API_KEY: re_placeholder
+      RESEND_FROM_EMAIL: hello@karmanprep.com
+      NODE_OPTIONS: --max-old-space-size=6000
+      PAGES: /,/schools
+      MODES: light
+      SUSPECTS: "1"
+      FILMS: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Name both copies
+        id: at
+        run: |
+          echo "before=$(git rev-parse origin/main)" >> "$GITHUB_OUTPUT"
+          echo "after=$(git rev-parse HEAD:src)" >> "$GITHUB_OUTPUT"
+          git worktree add --detach "$HOME/before" origin/main
+      - id: before
+        uses: actions/cache@v4
+        with:
+          path: ~/before/.next
+          key: scroll-before-${{ steps.at.outputs.before }}
+      - id: after
+        uses: actions/cache@v4
+        with:
+          path: .next
+          key: scroll-after-${{ steps.at.outputs.after }}
+      - run: npm ci --no-audit --no-fund
+      - run: cd "$HOME/before" && npm ci --no-audit --no-fund
+      - if: steps.before.outputs.cache-hit != 'true'
+        run: cd "$HOME/before" && npx next build && rm -rf .next/cache
+      - if: steps.after.outputs.cache-hit != 'true'
+        run: npx next build && rm -rf .next/cache
+      - name: Start an iPhone
+        run: |
+          xcrun simctl list devices available | grep -i iphone
+          UDID=$(xcrun simctl list devices available | grep -E "iPhone [0-9]+ Pro Max" | tail -1 | grep -oE "[0-9A-F-]{36}")
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          sudo safaridriver --enable
+      - name: Measure
+        run: |
+          ( cd "$HOME/before" && npx next start -H 127.0.0.1 -p 3420 > /tmp/before.log 2>&1 & )
+          ( npx next start -H 127.0.0.1 -p 3421 > /tmp/after.log 2>&1 & )
+          for port in 3420 3421; do
+            for i in $(seq 1 60); do curl -sf -o /dev/null http://127.0.0.1:$port/schools && break; sleep 2; done
+          done
+          node tests/evidence/scroll-phone.mjs "$UDID" scroll-phone before=http://127.0.0.1:3420 after=http://127.0.0.1:3421
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: scroll-phone
+          path: |
+            scroll-phone/
+            /tmp/before.log
+            /tmp/after.log
+          retention-days: 7
