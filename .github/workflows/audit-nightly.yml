@@ -67,7 +67,7 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
 
-      - run: npm install --no-audit --no-fund
+      - run: npm ci --no-audit --no-fund
 
       - name: Run deterministic auditor (--from-db)
         env:

@@ -78,6 +78,9 @@ export async function getStanding(userUuid: string): Promise<Standing> {
     : GOOD_STANDING;
 }
 
+/** Each try that fails means another message was counted meanwhile. */
+const COUNT_TRIES = 20;
+
 /** Applies a consequence and says what the sender should be told. Returns null when nothing counts. */
 export async function applyConsequence(
   userUuid: string,
@@ -85,28 +88,45 @@ export async function applyConsequence(
 ): Promise<{ warned: boolean; paused: boolean } | null> {
   if (consequence.kind === "none") return null;
   const supabase = createAdminClient();
-  const before = await getStanding(userUuid);
-  const now = new Date().toISOString();
-  const next =
-    consequence.kind === "strike"
-      ? afterStrike(before)
-      : { strikes: before.strikes, paused: true, warned: false };
-  const { error } = await supabase.from("chat_standing").upsert({
-    user_id: userUuid,
-    integrity_strikes: next.strikes,
-    // a pause already in force keeps its own time and reason
-    ...(next.paused && !before.paused
-      ? {
-          paused_at: now,
-          paused_reason: consequence.kind === "pause" ? consequence.reason : "integrity",
-        }
-      : {}),
-    updated_at: now,
-  });
+  const { error: noRow } = await supabase
+    .from("chat_standing")
+    .upsert(
+      { user_id: userUuid, integrity_strikes: 0 },
+      { onConflict: "user_id", ignoreDuplicates: true }
+    );
   // with no table the message is still rejected; it just cannot be counted yet
-  if (noTableYet(error)) return null;
-  if (error) throw error;
-  return { warned: next.warned, paused: next.paused };
+  if (noTableYet(noRow)) return null;
+  if (noRow) throw noRow;
+  // written only over the count that was read, so two messages at one moment are two strikes
+  for (let tries = 0; tries < COUNT_TRIES; tries++) {
+    const before = await getStanding(userUuid);
+    const now = new Date().toISOString();
+    const next =
+      consequence.kind === "strike"
+        ? afterStrike(before)
+        : { strikes: before.strikes, paused: true, warned: false };
+    const write = supabase
+      .from("chat_standing")
+      .update({
+        integrity_strikes: next.strikes,
+        // a pause already in force keeps its own time and reason
+        ...(next.paused && !before.paused
+          ? {
+              paused_at: now,
+              paused_reason: consequence.kind === "pause" ? consequence.reason : "integrity",
+            }
+          : {}),
+        updated_at: now,
+      })
+      .eq("user_id", userUuid)
+      .eq("integrity_strikes", before.strikes);
+    const { data, error } = await (
+      before.paused ? write.not("paused_at", "is", null) : write.is("paused_at", null)
+    ).select("user_id");
+    if (error) throw error;
+    if (data.length) return { warned: next.warned, paused: next.paused };
+  }
+  throw new Error("a strike could not be counted");
 }
 
 /** A tutor or admin has looked: the pause is lifted and the count starts again. */

@@ -281,6 +281,11 @@
   --kind: var(--work);
 }
 
+/* a connection that broke: red, as its row in Account */
+.today .task[data-task="fix"] {
+  --kind: #e0364c;
+}
+
 .task small {
   display: -webkit-box;
   overflow: hidden;
@@ -445,15 +450,18 @@
 
 @media (max-width: 619px) {
   /* the words keep the row's width; the buttons sit under them, at the right */
-  .today .task[data-two] {
+  .today .task[data-two],
+  .today .task[data-task="fix"] {
     flex-wrap: wrap;
   }
 
-  .today .task[data-two] > span {
+  .today .task[data-two] > span,
+  .today .task[data-task="fix"] > span {
     flex: 1 1 calc(100% - 60px);
   }
 
-  .today .task[data-two] .taskGo {
+  .today .task[data-two] .taskGo,
+  .today .task[data-task="fix"] .taskGo {
     margin-left: auto;
   }
 }

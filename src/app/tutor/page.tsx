@@ -3,6 +3,7 @@
 // here on the server; one student's or one class's page is read when it is opened.
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { connectionsOf } from "@/lib/tutor-connections/server";
 import { tutorCaller } from "@/lib/tutor-portal/access";
 import { loadTutorData } from "@/lib/tutor-portal/load";
 import TutorPortal from "./_portal/Shell";
@@ -13,5 +14,8 @@ export const dynamic = "force-dynamic";
 export default async function TutorPage() {
   const caller = await tutorCaller();
   if (!caller) redirect("/portal");
-  return <TutorPortal data={await loadTutorData(caller)} />;
+  const [data, connections] = await Promise.all([loadTutorData(caller), connectionsOf(caller)]);
+  // a Tutor plan that has ended has nothing kept connected
+  const open = caller.kind === "staff" || data.seats?.active;
+  return <TutorPortal data={{ ...data, connections: open ? connections : null }} />;
 }

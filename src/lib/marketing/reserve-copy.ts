@@ -63,6 +63,45 @@ export const RESERVE = {
     line: `We email your receipt and class details. Write to ${CONTACT.general} and we'll add yours.`,
     button: "Email us",
   },
+  /** Private hours come first (founder, 2026-12-29): shown in place of the form or the payment to a student
+   *  who still has some, and to a parent reserving for one. {hours} is "4 private hours" (many, one, half,
+   *  underOne), {name} the student's first name. */
+  hoursFirst: {
+    many: "{n} private hours",
+    one: "1 private hour",
+    half: "half an hour of private tutoring",
+    underOne: "less than an hour of private tutoring",
+    itIs: "it's",
+    theyAre: "they're",
+    student: {
+      headline: "Use your private hours first",
+      free: "You have {hours} left. Book and finish them in your Schedule, then come back to reserve a cohort seat.",
+      some: "You have {hours} left, {booked} already booked. Book and finish them in your Schedule, then come back to reserve a cohort seat.",
+      booked:
+        "You have {hours} left, already booked in your Schedule. Once {them} done, come back to reserve a cohort seat.",
+      short:
+        "You have {hours} left, which is too short for a session. Email us and we'll sort it out with you.",
+    },
+    parent: {
+      headline: "Use {name}'s private hours first",
+      free: "{name} has {hours} left. Book and finish them in the Schedule, then come back to reserve {name}'s cohort seat.",
+      some: "{name} has {hours} left, {booked} already booked. Book and finish them in the Schedule, then come back to reserve {name}'s cohort seat.",
+      booked:
+        "{name} has {hours} left, already booked in the Schedule. Once {them} done, come back to reserve {name}'s cohort seat.",
+      short:
+        "{name} has {hours} left, which is too short for a session. Email us and we'll sort it out with you.",
+    },
+    button: "Open the Schedule",
+    studentHref: "/dashboard/student?page=schedule",
+    email: { button: "Email us", href: `mailto:${CONTACT.general}` },
+    /** A parent who came by the seat's own link, and is not told how many hours. */
+    byLink: {
+      headline: "Private hours come first",
+      line: "{name} still has private hours to use. Once they're done, this seat can be paid for.",
+      button: "Email us",
+      href: `mailto:${CONTACT.general}`,
+    },
+  },
   score: {
     headline: "Which SAT is the goal?",
     notSure: "Not sure yet",

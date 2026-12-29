@@ -169,10 +169,11 @@ export async function upsertClaim(row: Record<string, unknown>): Promise<ClaimRo
 export async function updateClaim(
   claimId: string,
   patch: Record<string, unknown>,
-  expect?: { status?: string[]; payoutStatus?: string[] }
+  expect?: { status?: string[]; payoutStatus?: string[]; report?: string }
 ): Promise<ClaimRow | null> {
   let q = db().from("scholarship_claims").update(patch).eq("id", claimId);
   if (expect?.status) q = q.in("status", expect.status);
+  if (expect?.report) q = q.eq("report_sha256", expect.report);
   if (expect?.payoutStatus) q = q.in("payout_status", expect.payoutStatus);
   const { data, error } = await q.select("*").maybeSingle();
   if (error) throw new Error(error.message);

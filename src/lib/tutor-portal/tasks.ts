@@ -7,9 +7,11 @@
 //   flag      a student flagged a question
 //   pro       a student's SAT date moved again: the tutor may keep Pro open until the new one
 //   homework  a student, or most of a class, has none open: a set is suggested, the tutor confirms
+//   fix       Zoom or a calendar stopped working and needs the tutor (tutor-connections/health.ts)
 //   setup     the booking calendar and payouts, until they are connected
 // A student who is slipping is not a task: nothing finishes it in one press, so Today lists them
 // apart (slipping).
+import { toFix, type Connection } from "@/lib/tutor-connections/health";
 import { homeworkFrom, type ClassFinding, type Findings } from "./findings";
 import { noteDue } from "./rules";
 import type {
@@ -50,6 +52,7 @@ export type Task =
       /** YYYY-MM-DD */
       dueOn: string;
     }
+  | { kind: "fix"; id: string; of: Connection }
   | { kind: "setup"; id: string; what: "calendar" | "payouts" };
 
 const local = (ms: number) => {
@@ -95,7 +98,8 @@ export function tasksOf(
   found: {
     students: Readonly<Record<string, Findings | null>>;
     classes: Readonly<Record<string, ClassFinding[] | null>>;
-  }
+  },
+  connections: readonly Connection[] = []
 ): Task[] {
   const by = new Map(data.students.map((s) => [s.id, s]));
   const tasks: Task[] = [];
@@ -120,6 +124,7 @@ export function tasksOf(
       })
       .sort((a, b) => a.left - b.left)
   );
+  for (const of of toFix(connections)) tasks.push({ kind: "fix", id: `fix ${of.service}`, of });
   for (const chat of data.unread) {
     const student = by.get(chat.studentId);
     if (student) tasks.push({ kind: "chat", id: `chat ${student.id} ${chat.at}`, student, chat });

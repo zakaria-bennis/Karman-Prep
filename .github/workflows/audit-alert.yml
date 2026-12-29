@@ -53,7 +53,7 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
 
-      - run: npm install --no-audit --no-fund
+      - run: npm ci --no-audit --no-fund
 
       - name: Snapshot quality state
         id: snapshot

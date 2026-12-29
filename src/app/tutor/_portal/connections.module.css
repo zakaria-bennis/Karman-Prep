@@ -1,0 +1,127 @@
+/* Connections in Account (Connections.tsx): one list, a row for each service. */
+.place {
+  scroll-margin-top: 16px;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 64px;
+}
+
+.head.head.head h2 {
+  padding: 0;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0 14px;
+  padding: 16px 0;
+}
+
+.who {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.who b {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+/* a long email breaks before it pushes the state off a phone */
+.who span {
+  font-size: 15px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.who small {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.state {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 24px;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.under {
+  display: grid;
+  grid-column: 2 / -1;
+}
+
+.under p {
+  padding-top: 12px;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 10px;
+}
+
+/* quieter than a button's box: the last things a tutor looks for here */
+.smalls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+  margin-bottom: -12px;
+}
+
+.small {
+  min-height: 44px;
+  min-width: 44px;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--ink) 40%, transparent);
+  text-underline-offset: 4px;
+}
+
+/* one that broke: the whole row red, to the panel's own edges */
+.row[data-health="fix"] {
+  margin: 0 -8px 8px;
+  padding: 16px 14px 16px 8px;
+  border-radius: 12px;
+  background: color-mix(in srgb, #e0364c 26%, transparent);
+  box-shadow: none;
+}
+
+.row[data-health="fix"] + .row {
+  box-shadow: none;
+}
+
+:global([data-kp-mode="dark"]) .row[data-health="fix"] {
+  background: color-mix(in srgb, #ff4259 32%, transparent);
+}
+
+@media (max-width: 479px) {
+  .row {
+    grid-template-columns: 36px minmax(0, 1fr);
+  }
+
+  .row > :nth-child(3) {
+    grid-column: 2;
+    justify-self: start;
+    margin-top: 8px;
+  }
+}

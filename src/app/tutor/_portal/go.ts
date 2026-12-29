@@ -12,6 +12,8 @@ export type Where = {
   /** On Chat, or on a student: the Statuses view. On Chat and Statuses, the session whose status is open. */
   view?: "statuses";
   status?: string;
+  /** On Account: the setup, step by step (Setup.tsx). */
+  setup?: true;
   /** Missed questions gone through in the session just ended, for its status's draft. */
   reviewed?: number;
 };

@@ -2,12 +2,11 @@
 
 // A tutor's own links, set once (founder, 2026-11-30). An outside tutor has Zoom's alone:
 //   Zoom       a personal meeting link pasted once (works today: Start for the tutor, Join for the
-//              student and parent, in all three portals), and, for transcripts, the tutor's own Zoom
-//              set up and connected, a step at a time (SetupGuide.tsx)
+//              student and parent, in all three portals). Connecting it for transcripts is in Connections.tsx
 //   Email      statuses from the tutor's own Gmail or Outlook, once Karman registers those apps
 //   Notetaker  a Fireflies key
 // Anything not yet registered says "Coming soon" instead of offering a button that does nothing.
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import settings from "@/app/dashboard/student/_portal/settings.module.css";
 import { Group, Row, Say } from "@/app/dashboard/student/_portal/settingsControls";
 import kit from "@/components/portal-kit/kit.module.css";
@@ -18,22 +17,14 @@ import {
   actionUnlink,
   type TutorLinks,
 } from "./settings-actions";
-import { Sheet } from "./Bits";
-import { SetupGuide } from "./SetupGuide";
 import { useTutor } from "./tutorData";
 
 type Said = { tone: "done" | "problem"; text: string };
 const UNSENT: Said = { tone: "problem", text: "That didn't save. Try again." };
 
 export function AccountLinks({
-  notice,
-  here,
   zoomOnly = false,
 }: {
-  /** Why a Zoom or email link failed, back from connecting it. */
-  notice: string | null;
-  /** Back from connecting one: open on these. */
-  here: boolean;
   /** An outside tutor: no email of their own to link, and no notetaker. */
   zoomOnly?: boolean;
 }) {
@@ -42,16 +33,8 @@ export function AccountLinks({
   const [error, setError] = useState<string | null>(null);
   const [zoom, setZoom] = useState("");
   const [key, setKey] = useState("");
-  const [said, setSaid] = useState<Partial<Record<"zoom" | "steps" | "mail" | "ff", Said>>>({});
+  const [said, setSaid] = useState<Partial<Record<"zoom" | "mail" | "ff", Said>>>({});
   const [busy, setBusy] = useState(false);
-  const [guide, setGuide] = useState(false);
-  const top = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (new URLSearchParams(window.location.search).has("guide")) setGuide(true);
-  }, []);
-  useEffect(() => {
-    if (here) top.current?.scrollIntoView?.({ block: "start" });
-  }, [here]);
   const load = useCallback(() => {
     setError(null);
     actionTutorLinks().then(
@@ -63,11 +46,11 @@ export function AccountLinks({
       () => setError("This didn't load. Check the connection and try again.")
     );
   }, []);
-  useEffect(load, [load]);
+  useEffect(() => load(), [load]);
 
   /** Runs one change, says how it went under its own control, and reads the links again. */
   const change = async (
-    at: "zoom" | "steps" | "mail" | "ff",
+    at: "zoom" | "mail" | "ff",
     job: () => Promise<{ ok: true } | { ok: false; error: string }>,
     done: string
   ) => {
@@ -81,7 +64,7 @@ export function AccountLinks({
     if (r.ok) load();
     return r.ok;
   };
-  const say = (at: "zoom" | "steps" | "mail" | "ff"): ReactNode =>
+  const say = (at: "zoom" | "mail" | "ff"): ReactNode =>
     said[at] && <Say tone={said[at].tone}>{said[at].text}</Say>;
 
   if (error)
@@ -92,75 +75,48 @@ export function AccountLinks({
             Try again
           </button>
         </Row>
-        {notice && <Say tone="problem">{notice}</Say>}
       </Group>
     );
   if (!links) return null;
-  const steps = links.zoom.setup;
-  const ready = steps.filter((l) => l.state === "ready").length;
   const changed = zoom.trim() !== (links.zoomLink ?? "");
 
   return (
     <>
-      <div ref={top} style={{ scrollMarginTop: 16 }}>
-        <Group title="Zoom">
-          <form
-            className={settings.inline}
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (changed)
-                void change(
-                  "zoom",
-                  () => actionSaveZoomLink({ link: zoom.trim() || null }),
-                  !zoom.trim()
-                    ? "Removed."
-                    : zoomOnly
-                      ? "Saved. Your students join here."
-                      : "Saved. Students and parents join here."
-                );
-            }}
-          >
-            <label className={settings.field}>
-              <span>Your meeting link</span>
-              <input
-                value={zoom}
-                onChange={(e) => setZoom(e.target.value)}
-                placeholder="https://us02web.zoom.us/j/..."
-                inputMode="url"
-                autoCapitalize="none"
-                spellCheck={false}
-                readOnly={readOnly}
-              />
-            </label>
-            <button type="submit" className={kit.quiet} disabled={readOnly || busy || !changed}>
-              Save
-            </button>
-          </form>
-          {say("zoom")}
-          {/* offered to an outside tutor once Zoom lets them connect (links.ts zoomOpenTo) */}
-          {(!zoomOnly || links.zoom.ready) && (
-            <Row name="Session transcripts" note={`${ready} of ${steps.length} steps done`}>
-              {links.zoom.connected && (
-                <button
-                  type="button"
-                  className={kit.quiet}
-                  disabled={readOnly || busy}
-                  onClick={() =>
-                    void change("steps", () => actionUnlink({ service: "zoom" }), "Disconnected.")
-                  }
-                >
-                  Disconnect
-                </button>
-              )}
-              <button type="button" className={kit.quiet} onClick={() => setGuide(true)}>
-                {ready === steps.length ? "See steps" : "Set up"}
-              </button>
-            </Row>
-          )}
-          {say("steps")}
-          {notice && <Say tone="problem">{notice}</Say>}
-        </Group>
-      </div>
+      <Group title="Zoom">
+        <form
+          className={settings.inline}
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (changed)
+              void change(
+                "zoom",
+                () => actionSaveZoomLink({ link: zoom.trim() || null }),
+                !zoom.trim()
+                  ? "Removed."
+                  : zoomOnly
+                    ? "Saved. Your students join here."
+                    : "Saved. Students and parents join here."
+              );
+          }}
+        >
+          <label className={settings.field}>
+            <span>Your meeting link</span>
+            <input
+              value={zoom}
+              onChange={(e) => setZoom(e.target.value)}
+              placeholder="https://us02web.zoom.us/j/..."
+              inputMode="url"
+              autoCapitalize="none"
+              spellCheck={false}
+              readOnly={readOnly}
+            />
+          </label>
+          <button type="submit" className={kit.quiet} disabled={readOnly || busy || !changed}>
+            Save
+          </button>
+        </form>
+        {say("zoom")}
+      </Group>
 
       {!zoomOnly && (
         <>
@@ -261,25 +217,6 @@ export function AccountLinks({
           </Group>
         </>
       )}
-
-      <Sheet
-        open={guide}
-        title="Zoom set-up"
-        wide
-        onClose={() => {
-          setGuide(false);
-          load();
-        }}
-      >
-        <SetupGuide
-          lines={steps}
-          ready={links.zoom.ready}
-          onClose={() => {
-            setGuide(false);
-            load();
-          }}
-        />
-      </Sheet>
     </>
   );
 }

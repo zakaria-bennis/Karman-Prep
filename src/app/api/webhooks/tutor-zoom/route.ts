@@ -5,17 +5,13 @@
 // included, must carry a valid signature made with ZOOM_OAUTH_WEBHOOK_SECRET
 // (src/lib/tutor-portal/zoom-webhook.ts answerWebhook). On recording.transcript_completed the
 // transcript is fetched with that tutor's own token after answering (Zoom wants an answer within
-// three seconds). A 1:1 session's or a class's is then read for what it shows about each student
-// (src/lib/student-memory/read-session.ts), and a 1:1 session's status is drafted from it and kept for the
-// tutor to review (src/lib/tutor-portal/status-server.ts draftForBooking). Nothing is sent. What this
-// misses, the hourly job picks up. With no secret set the route does nothing.
+// three seconds) and kept: a Karman session's, a class's, or an outside tutor's own session's. Only that
+// is done here: Cloudflare stops work half a minute after the answer, less than an AI needs to write. The
+// status is written by the hourly job (src/lib/tutor-portal/zoom-catch-up.ts), or at once when the tutor
+// opens it. Nothing is sent. With no secret set the route does nothing.
 import { after, NextResponse } from "next/server";
-import { readWaiting } from "@/lib/student-memory/read-session";
-import { tutorById } from "@/lib/tutor-portal/access";
-import { ownSessionOfRecording } from "@/lib/tutor-portal/own-sessions";
-import { writeOwnStatus } from "@/lib/tutor-portal/own-status";
-import { draftForBooking } from "@/lib/tutor-portal/status-server";
-import { onTranscriptReady } from "@/lib/tutor-portal/zoom";
+import { ownSessionOfRecording, ownTranscript } from "@/lib/tutor-portal/own-sessions";
+import { forgetZoom, onTranscriptReady } from "@/lib/tutor-portal/zoom";
 import { answerWebhook } from "@/lib/tutor-portal/zoom-webhook";
 
 export const runtime = "nodejs";
@@ -29,26 +25,17 @@ export async function POST(req: Request) {
     signature: req.headers.get("x-zm-signature"),
     timestamp: req.headers.get("x-zm-request-timestamp"),
   });
-  const ready = answer.transcript;
-  if (ready)
+  const { transcript: ready, removed } = answer;
+  if (ready || removed)
     after(async () => {
       try {
-        // an outside tutor's own session, else a Karman booking
+        if (removed) return await forgetZoom(removed);
+        if (!ready) return;
         const own = await ownSessionOfRecording(ready);
-        const tutor = own && (await tutorById(own.tutorUserId));
-        if (tutor) {
-          if (!(await writeOwnStatus(tutor, own.sessionId)))
-            console.warn("[tutor-zoom] an outside session's status wasn't written");
-          return;
-        }
-        const kept = await onTranscriptReady(ready);
-        if (!kept) return;
-        // read first: the status names what the transcript says was taught
-        await readWaiting();
-        if (kept.bookingId && !(await draftForBooking(kept.tutorUserId, kept.bookingId)))
-          console.warn("[tutor-zoom] transcript kept, but the status draft wasn't written");
+        if (own) await ownTranscript(own.tutorUserId, own.sessionId);
+        else await onTranscriptReady(ready);
       } catch (e) {
-        console.error("[tutor-zoom] transcript or draft failed", e);
+        console.error("[tutor-zoom] an event was not handled:", (e as Error).message);
       }
     });
   return NextResponse.json(answer.body, { status: answer.status });

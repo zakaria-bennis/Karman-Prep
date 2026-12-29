@@ -25,6 +25,7 @@ const sentry = vi.hoisted(() => ({ captureMessage: vi.fn(), captureException: vi
 vi.mock("@sentry/nextjs", () => sentry);
 const overPrivate = vi.hoisted(() => vi.fn(async () => {}));
 const endForSeat = vi.hoisted(() => vi.fn(async () => {}));
+vi.mock("@/lib/checkout/private-hours", () => ({ hoursToUse: async () => null }));
 vi.mock("@/lib/checkout/package-rules", () => ({
   alertCohortOverPrivate: overPrivate,
   endPlansForSeat: endForSeat,

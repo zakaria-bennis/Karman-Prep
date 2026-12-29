@@ -45,6 +45,8 @@ export const claimIdSchema = z.object({ claimId: z.guid() });
 
 export const approveClaimSchema = z.object({
   claimId: z.guid(),
+  /** The fingerprint of the report on the admin's screen: only that one is approved. */
+  report: z.string().regex(/^[0-9a-f]{64}$/),
   /** Required when the automatic check didn't pass (enforced in the action). */
   note: z.string().trim().max(2000).optional().default(""),
 });

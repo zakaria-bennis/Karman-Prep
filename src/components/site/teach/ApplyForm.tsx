@@ -16,6 +16,7 @@ import {
 } from "@/lib/apply/rules";
 import type { Own } from "@/lib/apply/store";
 import { SITE } from "@/lib/marketing/site-copy";
+import { PHONE_INPUT, tidyPhone } from "@/lib/marketing/typed-phone";
 import { busy } from "../live/kit";
 import { Arrow, Icon } from "../parts";
 import { failure, sendFile } from "./send-file";
@@ -294,10 +295,11 @@ export default function ApplyForm({
             optional("Phone"),
             <input
               {...typed("phone")}
-              type="tel"
-              inputMode="tel"
-              autoComplete="tel"
-              maxLength={24}
+              {...PHONE_INPUT}
+              onChange={(e) => {
+                tidyPhone(e.target, e.nativeEvent);
+                typed("phone").onChange(e);
+              }}
             />,
             "Only to set up a call if we move forward."
           )}
@@ -451,7 +453,13 @@ export default function ApplyForm({
             </span>
           </button>
           {step > 0 ? (
-            <button type="button" className="au-back" onClick={() => go(step - 1)}>
+            <button
+              type="button"
+              className="au-back"
+              // held, or leaving a half-typed field shows its message and moves this from under the finger
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => go(step - 1)}
+            >
               Back
             </button>
           ) : null}

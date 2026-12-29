@@ -20,7 +20,7 @@ import {
   Vector4,
   type WebGLRenderer,
 } from "three";
-import { makeRenderer, picture, texture, type Picture } from "@/lib/places/kit";
+import { makeRenderer, picture, texture, waitForCard, type Picture } from "@/lib/places/kit";
 import { gridHeights, heightAt, look, middle, type Heights } from "./land";
 import type { Lake, LakeMoment } from "./lake/lake";
 import { footOfWord, smooth } from "./lake/shape";
@@ -368,7 +368,7 @@ export class ValleyScene {
 
   /** Waits for the graphics card to finish, so a picture can be timed. */
   finish() {
-    this.renderer.getContext().finish();
+    waitForCard(this.renderer);
   }
 
   dispose() {

@@ -11,11 +11,9 @@ import {
   SCHOLARSHIP_COHORT,
   PRIVATE_PACKAGES,
   PRO_DEFAULT_TERM,
-  PRO_LAUNCH,
   PRO_PLAN as PRO,
   PRO_TERMS,
   proByTheMonth,
-  proLaunchOn,
   type ProTerm,
 } from "@/lib/marketing/offer";
 import { openPrograms, satLabel } from "@/lib/reserve/programs";
@@ -46,7 +44,7 @@ export interface PriceTerm {
   byMonth?: { price: string; said: string };
   /** A second line under the note: what happens at the end of the term. */
   more: string;
-  /** A few words under the term's name on its button: "Best value". */
+  /** A few words beside the plan's name while the term is picked: "Best value". */
   tag?: string;
   href: string;
 }
@@ -135,7 +133,6 @@ export function pricingData(now: Date): PriceProps {
   const money = (n: number) =>
     Number.isInteger(n) ? $(n) : `$${n.toLocaleString("en-US", { minimumFractionDigits: 2 })}`;
   const saved = $(each(P10) * P20.hours - P20.price);
-  const launch = proLaunchOn(now);
   const WORDS: Record<ProTerm, { label: string; billed: string; more: string; tag?: string }> = {
     year: {
       label: s["term year"],
@@ -146,9 +143,7 @@ export function pricingData(now: Date): PriceProps {
     quarter: {
       label: s["term three"],
       billed: s["billed three"],
-      more: launch
-        ? s["more launch"].replace("{date}", satLabel(PRO_LAUNCH.lastDay))
-        : s["more renews"],
+      more: s["more renews"],
       tag: s["tag three"],
     },
     month: { label: s["term one"], billed: s["billed one"], more: s["more renews"] },

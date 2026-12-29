@@ -260,3 +260,9 @@
 .ks [data-away]::after {
   animation-play-state: paused !important;
 }
+/* and so does everything that loops, while a phone's page scrolls (live/hold-loops.ts) */
+.ks [data-held~="self"],
+.ks [data-held~="before"]::before,
+.ks [data-held~="after"]::after {
+  animation-play-state: paused !important;
+}

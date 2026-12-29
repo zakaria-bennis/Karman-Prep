@@ -19,6 +19,9 @@
  * - It never stops moving slightly (founder, 2026-12-10), at 20 pictures a second after a minute untouched.
  * - Held still (reduced motion, or the footer's button): nothing drifts and the camera does not fly. The
  *   view steps between seven stops down the page and each change is a short fade.
+ * - On a phone the page's own scrolling comes first (2026-12-29, "really stuttery"): the graphics chip that draws the
+ *   valley also has to slide the page, up to 120 times a second. A page that rests holds its picture while it is
+ *   scrolled, and the snow goes on from there; where the camera flies, it draws fewer pixels until it settles.
  * - It draws softer by itself on a slow device, stops when the tab is hidden, and holds its last frame
  *   while the page is pinched bigger (lib/flight/hold.ts).
  * - Until it is drawn, and where a device has no graphics card to draw it, the page shows a photograph of it
@@ -27,7 +30,7 @@
  *   valley can be drawn.
  */
 import { behind, onLayers, onZoom, show, zoomed } from "@/lib/flight/hold";
-import { Sharpness } from "@/lib/flight/sharpness";
+import { Sharpness, type Pace } from "@/lib/flight/sharpness";
 import { skyTurn } from "@/lib/themes/sky-turn";
 import { ValleyScene, type Foot } from "./scene";
 import { Trip } from "./village/trip";
@@ -67,6 +70,20 @@ const IDLE_MS = 60_000;
 const IDLE_FRAME_MS = 1000 / 20;
 /** A page that rests draws this often: the view does not fly, so fewer pictures look the same. */
 const REST_FRAME_MS = 1000 / 20;
+/** The page has stopped scrolling when it has not moved for this long. */
+const SCROLL_MS = 160;
+/** How sharp it is, and how long one picture may take (flight/sharpness.ts). A resting phone draws 20 pictures a second,
+ *  so each has time for the full 900,000 pixels every phone reached before; one that is scrolling gets the third. */
+const PHONE: Pace = { start: 900_000, max: 900_000, min: 420_000, slowMs: 28, fastMs: 16 };
+const DESK: Pace = { start: 1_300_000, max: 3_000_000, min: 200_000, slowMs: 18, fastMs: 13 };
+const PHONE_MOVING: Pace = {
+  start: 300_000,
+  max: 420_000,
+  /* below this a picture is softer and hardly quicker: its shapes cost the rest (2.4 ms here, 2.1 at 130,000) */
+  min: 260_000,
+  slowMs: 4.5,
+  fastMs: 2.5,
+};
 /** The camera's spring: how hard the scroll pulls it, and how much it resists. */
 const PULL = 30;
 const DRAG = 11;
@@ -87,11 +104,17 @@ export class Flight {
   private raf = 0;
   private last = 0;
   private touched = 0;
+  /** When the page last scrolled. */
+  private scrolled = -Infinity;
+  /** Seconds, for everything that drifts. It stands still while the picture is held, so nothing leaps after. */
+  private time = performance.now() / 1000;
   private ready = false;
+  /** The canvas's size on the page when it was last drawn. */
+  private drawnFor: [number, number] = [0, 0];
   private p = -1;
   private night = 0;
   private turn: { from: number; to: number; at: number } | null = null;
-  private sharp = new Sharpness();
+  private sharp = new Sharpness(PHONE, DESK, PHONE_MOVING);
   /** How fast the camera is going along the valley. */
   private speed = 0;
   private lean: [number, number] = [0, 0];
@@ -136,6 +159,10 @@ export class Flight {
     const touch = () => this.wake();
     for (const type of ["scroll", "pointermove", "pointerdown", "keydown", "resize"] as const)
       addEventListener(type, touch, { passive: true, signal });
+    addEventListener("scroll", () => (this.scrolled = performance.now()), {
+      passive: true,
+      signal,
+    });
     document.addEventListener("visibilitychange", touch, { signal });
     /* carry on once the page is back at its own size, or the picture over it has gone */
     onZoom(touch, signal);
@@ -251,7 +278,7 @@ export class Flight {
   picture(): string | null {
     if (!this.scene || !this.ready) return null;
     const { p, night, down } = this.shown;
-    this.draw(p, night, performance.now() / 1000, 0, down);
+    this.draw(p, night, this.time, 0, down);
     return this.canvas.toDataURL("image/jpeg", 0.86);
   }
 
@@ -272,10 +299,19 @@ export class Flight {
     return this.canvas.width === cw && this.canvas.height === ch;
   }
 
+  /** True while a phone's page is scrolled over a view that does not change with it: the picture stays as it is. */
+  private holds(rests: boolean): boolean {
+    const { clientWidth, clientHeight } = this.canvas;
+    /* a phone that was turned has a picture of the wrong shape */
+    const [w, h] = this.drawnFor;
+    return rests && this.ready && this.sharp.small && w === clientWidth && h === clientHeight;
+  }
+
   private size() {
     if (!this.scene || !this.canvas.clientWidth || !this.canvas.clientHeight) return;
     /* pinched bigger: no new pixel budget while Safari is painting the page bigger (hold.ts) */
     if (this.ready && zoomed()) return;
+    this.drawnFor = [this.canvas.clientWidth, this.canvas.clientHeight];
     const [cw, ch] = this.sharp.target(this.canvas);
     if (this.canvas.width !== cw || this.canvas.height !== ch) {
       this.scene.size(cw, ch);
@@ -424,11 +460,12 @@ export class Flight {
     if (now - this.last >= every - 2) {
       const dt = Math.min(0.1, (now - this.last) / 1000);
       this.last = now;
+      this.time += dt;
       this.glide(0, 0, dt);
       this.light(now);
       if (trip?.step(dt)) this.o.onInside?.();
       this.sharp.draw(
-        () => this.draw(0, this.night, now / 1000, dt),
+        () => this.draw(0, this.night, this.time, dt),
         () => this.scene?.finish()
       );
     }
@@ -489,16 +526,22 @@ export class Flight {
     const idle = now - this.touched >= IDLE_MS;
     /* resting (not on the way to a form's next step): fewer pictures look the same */
     const arrived = rest !== undefined && (this.p < 0 || this.p === rest);
-    const flying =
-      this.turn ||
-      Math.abs(this.speed) > 0.002 ||
-      (this.p >= 0 && this.p !== goal) ||
-      (down > 0 && !idle) ||
-      this.down !== down;
+    const travels =
+      Math.abs(this.speed) > 0.002 || (this.p >= 0 && this.p !== goal) || this.down !== down;
+    const flying = this.turn || travels || (down > 0 && !idle);
+    const scrolling = now - this.scrolled < SCROLL_MS;
+    if (scrolling && this.holds(arrived && !this.turn && !down && !this.down)) {
+      this.last = now;
+      this.raf = requestAnimationFrame(this.frame);
+      return;
+    }
+    /* fewer pixels from the first move until the camera has settled again */
+    this.sharp.moving = scrolling || (this.sharp.moving && travels);
     const every = flying ? FLY_FRAME_MS : arrived ? REST_FRAME_MS : idle ? IDLE_FRAME_MS : FRAME_MS;
     if (now - this.last >= every - 2) {
       const dt = Math.min(0.05, (now - this.last) / 1000);
       this.last = now;
+      this.time += dt;
       if (this.p < 0) {
         this.p = goal;
         this.down = down;
@@ -506,7 +549,7 @@ export class Flight {
       this.glide(goal, down, dt);
       this.light(now);
       this.sharp.draw(
-        () => this.draw(this.p, this.night, now / 1000, dt),
+        () => this.draw(this.p, this.night, this.time, dt),
         () => this.scene?.finish()
       );
     }
