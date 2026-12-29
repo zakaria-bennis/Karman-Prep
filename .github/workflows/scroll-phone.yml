@@ -25,23 +25,50 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  # the same stand-ins as speed-browsers.yml
+  NEXT_PUBLIC_APP_URL: https://karmanprep.com
+  NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
+  NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder
+  NEXT_PUBLIC_KARMAN_LAUNCHED: "true"
+  NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_live_Y2xlcmsucGxhY2Vob2xkZXIuaW52YWxpZCQ=
+  CLERK_SECRET_KEY: sk_test_placeholder
+  STRIPE_SECRET_KEY: sk_test_placeholder
+  RESEND_API_KEY: re_placeholder
+  RESEND_FROM_EMAIL: hello@karmanprep.com
+  NODE_OPTIONS: --max-old-space-size=6000
+
 jobs:
+  build:
+    name: Build ${{ matrix.side }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      matrix:
+        side: [before, after]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.side == 'before' && 'main' || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npx next build && rm -rf .next/cache && tar czf build.tgz .next
+      - uses: actions/upload-artifact@v4
+        with:
+          name: build-${{ matrix.side }}
+          path: build.tgz
+          compression-level: 0
+          retention-days: 3
+
   measure:
     name: iPhone Safari
-    runs-on: macos-26
+    needs: build
+    runs-on: macos-15
     timeout-minutes: 90
     env:
-      # the same stand-ins as speed-browsers.yml
-      NEXT_PUBLIC_APP_URL: https://karmanprep.com
-      NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
-      NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder
-      NEXT_PUBLIC_KARMAN_LAUNCHED: "true"
-      NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_live_Y2xlcmsucGxhY2Vob2xkZXIuaW52YWxpZCQ=
-      CLERK_SECRET_KEY: sk_test_placeholder
-      STRIPE_SECRET_KEY: sk_test_placeholder
-      RESEND_API_KEY: re_placeholder
-      RESEND_FROM_EMAIL: hello@karmanprep.com
-      NODE_OPTIONS: --max-old-space-size=6000
       PAGES: /,/schools
       MODES: light
       SUSPECTS: "1"
@@ -52,29 +79,17 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-      - name: Name both copies
-        id: at
-        run: |
-          git fetch --depth 1 origin main:refs/remotes/origin/main
-          echo "before=$(git rev-parse origin/main)" >> "$GITHUB_OUTPUT"
-          echo "after=$(git rev-parse HEAD:src)" >> "$GITHUB_OUTPUT"
-          git worktree add --detach "$HOME/before" origin/main
-      - id: before
-        uses: actions/cache@v4
-        with:
-          path: ~/before/.next
-          key: scroll-before-${{ steps.at.outputs.before }}
-      - id: after
-        uses: actions/cache@v4
-        with:
-          path: .next
-          key: scroll-after-${{ steps.at.outputs.after }}
       - run: npm ci --no-audit --no-fund
-      - run: cd "$HOME/before" && npm ci --no-audit --no-fund
-      - if: steps.before.outputs.cache-hit != 'true'
-        run: cd "$HOME/before" && npx next build && rm -rf .next/cache
-      - if: steps.after.outputs.cache-hit != 'true'
-        run: npx next build && rm -rf .next/cache
+      - uses: actions/download-artifact@v4
+        with:
+          path: builds
+      - name: Stand both copies up
+        run: |
+          git fetch --depth 1 origin main
+          git worktree add --detach "$HOME/before" FETCH_HEAD
+          ln -s "$PWD/node_modules" "$HOME/before/node_modules"
+          tar xzf builds/build-before/build.tgz -C "$HOME/before"
+          tar xzf builds/build-after/build.tgz
       - name: Start an iPhone
         run: |
           xcrun simctl list devices available | grep -i iphone
