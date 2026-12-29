@@ -38,7 +38,10 @@ beforeEach(() => {
   vi.stubGlobal(
     "IntersectionObserver",
     class {
-      observe() {}
+      constructor(private seen: (e: { isIntersecting: boolean }[]) => void) {}
+      observe() {
+        this.seen([{ isIntersecting: true }]);
+      }
       disconnect() {}
     }
   );
@@ -64,6 +67,18 @@ it("shows and tells the pressed week", async () => {
   expect(on.every((i) => i.src.includes("week-9"))).toBe(true);
   expect(screen.getAllByAltText("Week 9: 1530 of 1330").length).toBeGreaterThan(0);
   expect(screen.getAllByAltText("The day in week 9").length).toBeGreaterThan(0);
+});
+
+it("passes the weeks once by itself, and stops at a press on the week already up", async () => {
+  const at = () => screen.getByRole("button", { pressed: true }).textContent;
+  const { unmount } = show();
+  await act(() => vi.advanceTimersByTimeAsync(3300));
+  expect(at()).toContain("Week 6");
+  unmount();
+  show();
+  await act(async () => void fireEvent.click(screen.getByRole("button", { name: /Week 2/ })));
+  await act(() => vi.advanceTimersByTimeAsync(20_000));
+  expect(at()).toContain("Week 2");
 });
 
 it("stands on the last week with less motion", async () => {

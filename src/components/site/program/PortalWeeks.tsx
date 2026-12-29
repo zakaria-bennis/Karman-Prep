@@ -71,7 +71,8 @@ export default function PortalWeeks({
       done.current = true;
       return;
     }
-    const t = setTimeout(() => press(at + 1), HOLD);
+    // a press on the week already up changes nothing else, so the turn asks again before it goes on
+    const t = setTimeout(() => done.current || press(at + 1), HOLD);
     return () => clearTimeout(t);
   }, [on, still, at, last, press]);
 

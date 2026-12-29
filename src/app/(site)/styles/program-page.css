@@ -227,7 +227,7 @@
 .ks .pgm-panel[data-panel="score-phone"] {
   display: none;
 }
-/* the pictures have no ground of their own, so one leaves as the next comes */
+/* the pictures have no ground of their own, so one leaves as soon as the next is mostly there */
 .ks .pgm-panel img {
   position: absolute;
   inset: 0;
@@ -237,11 +237,11 @@
   object-fit: contain;
   object-position: top;
   opacity: 0;
-  transition: opacity 0.3s ease;
+  transition: opacity 0.16s 0.12s ease-in;
 }
 .ks .pgm-panel img[data-on] {
   opacity: 1 !important;
-  transition: opacity 0.45s 0.12s ease;
+  transition: opacity 0.24s ease-out;
 }
 /* where the laptop's score would be too small to read, the phone's own */
 @media (max-width: 1180px), (max-height: 800px) {
