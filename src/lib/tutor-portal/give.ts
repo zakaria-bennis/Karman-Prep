@@ -1,0 +1,217 @@
+// Gives homework to one student, several or a class. Server only; the caller has checked the tutor may set
+// work for everyone in `to`. A student who cannot take a piece is left out of that piece and told apart
+// (`left`), and the others still get it. `send` names one press of Assign: every row's id is made from it, so
+// the same press arriving twice writes each row once. Work a student already has open for the same day
+// (a second class, another tab) is not given again.
+import "server-only";
+import { createHash } from "node:crypto";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { examName, examOrder, isPlacement } from "@/lib/exams/placement";
+import { examsOnPlan } from "@/lib/exams/plan-exams";
+import { formNumbers } from "@/lib/exams/store";
+import { cannotAssign } from "@/lib/exams/tutor-pick";
+import { getPlan, PLAN_ENTITLEMENTS } from "@/lib/plans";
+import { skill72 } from "@/lib/skills/ids72";
+import { createAdminClient } from "@/lib/supabase/server";
+import { finishedSets } from "./finished-sets";
+import type { Given, Left } from "./give-words";
+import { finishedAt } from "./homework-done";
+
+/** Untyped: the generated types predate tutor_homework. */
+const db = () => createAdminClient() as unknown as SupabaseClient;
+
+export type GiveTo = { id: string; clerkId: string };
+export type GiveWork = { skillIds: readonly string[]; examForm?: number; dueOn: string };
+type Piece = { kind: string; target_id: string | null; exam_form: number | null; title: string };
+
+/** The id a row has for this press of Assign, this student and this piece. */
+function rowId(parts: readonly (string | number | null)[]): string {
+  const hex = createHash("sha256").update(parts.join("|")).digest("hex");
+  const variant = ((parseInt(hex[16], 16) & 3) | 8).toString(16);
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-5${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+}
+
+/** Who cannot take this exam, and why. Null when it could not be read: nothing is assigned then, rather than
+ *  an exam already taken. A class takes its exam together, whatever each one's plan. */
+async function examLeft(
+  to: readonly GiveTo[],
+  form: number,
+  together: boolean
+): Promise<Left[] | null> {
+  const [forms, sat, limits] = await Promise.all([
+    formNumbers().then(examOrder),
+    db()
+      .from("exam_sittings")
+      .select("student_id, form")
+      .eq("form", form)
+      .in(
+        "student_id",
+        to.map((p) => p.clerkId)
+      ),
+    Promise.all(
+      to.map((p) =>
+        together
+          ? null
+          : getPlan(p.clerkId).then(
+              (plan) => plan.entitlements.fullLengthTestLimit,
+              () => PLAN_ENTITLEMENTS.free.fullLengthTestLimit
+            )
+      )
+    ),
+  ]);
+  if (sat.error) return null;
+  const took = new Set(((sat.data ?? []) as { student_id: string }[]).map((x) => x.student_id));
+  return to.flatMap(({ clerkId }, i) => {
+    const why = cannotAssign({
+      form,
+      forms,
+      started: took.has(clerkId) ? [form] : [],
+      onPlan: together
+        ? new Set(forms.filter((f) => !isPlacement(f)))
+        : examsOnPlan(forms, limits[i]),
+    });
+    return why ? [{ clerkId, why }] : [];
+  });
+}
+
+type Row = Piece & { id: string; student_user_id: string; due_on: string };
+const same = (r: Omit<Row, "id">) => [r.student_user_id, r.kind, r.target_id, r.due_on].join("|");
+
+/** The work these students still have open that this would only repeat: same student, same work, same day.
+ *  An exam is not among it: choosing one takes the earlier one back. Rows of this very press are not either. */
+async function alreadyOpen(
+  to: readonly GiveTo[],
+  rows: readonly Row[]
+): Promise<Set<string> | null> {
+  const asked = rows.filter((r) => r.exam_form === null);
+  if (!asked.length) return new Set();
+  const { data, error } = await db()
+    .from("tutor_homework")
+    .select("id, student_user_id, kind, target_id, exam_form, title, due_on, created_at")
+    .in(
+      "student_user_id",
+      to.map((p) => p.id)
+    )
+    .eq("due_on", asked[0].due_on)
+    .eq("status", "assigned");
+  if (error) return null;
+  const wanted = new Set(asked.map(same));
+  const ours = new Set(rows.map((r) => r.id));
+  const open = ((data ?? []) as (Row & { created_at: string })[]).filter(
+    (h) => wanted.has(same(h)) && !ours.has(h.id)
+  );
+  if (!open.length) return new Set();
+  // a skill's homework is finished by its set, not by a mark on the row: finished work can be set again
+  const clerkOf = new Map(to.map((p) => [p.id, p.clerkId]));
+  const runs = await finishedSets(
+    db(),
+    open.map((h) => clerkOf.get(h.student_user_id)!)
+  );
+  return new Set(
+    open
+      .filter(
+        (h) =>
+          !finishedAt(
+            h,
+            runs.filter((r) => r.student_id === clerkOf.get(h.student_user_id))
+          )
+      )
+      .map(same)
+  );
+}
+
+/** Takes back the exam chosen before, so a student has one chosen exam at a time. */
+async function takeBackOlder(students: readonly string[], keep: ReadonlySet<string>) {
+  const { data, error } = await db()
+    .from("tutor_homework")
+    .select("id")
+    .in("student_user_id", [...students])
+    .eq("status", "assigned")
+    .not("exam_form", "is", null);
+  if (error) return false;
+  const older = ((data ?? []) as { id: string }[]).map((h) => h.id).filter((id) => !keep.has(id));
+  if (!older.length) return true;
+  const now = new Date().toISOString();
+  const { error: kept } = await db()
+    .from("tutor_homework")
+    .update({ status: "cancelled", cancelled_at: now, updated_at: now })
+    .in("id", older)
+    .eq("status", "assigned");
+  return !kept;
+}
+
+/** Null when it was not saved. */
+export async function giveHomework({
+  by,
+  to: asked,
+  work,
+  send = crypto.randomUUID(),
+  together = false,
+  whole = false,
+}: {
+  /** The tutor's users.id. */
+  by: string;
+  to: readonly GiveTo[];
+  work: GiveWork;
+  send?: string;
+  /** A class: its exam does not ask each student's plan. */
+  together?: boolean;
+  /** All of it or nothing: with anyone left out of a piece, nothing is saved. */
+  whole?: boolean;
+}): Promise<Given | null> {
+  // someone in two classes, or named twice, gets it once
+  const to = [...new Map(asked.map((p) => [p.id, p])).values()];
+  const { examForm, dueOn } = work;
+  const left = examForm === undefined ? [] : await examLeft(to, examForm, together);
+  if (!left) return null;
+  if (whole && left.length) return { given: 0, left };
+  const noExam = new Set(left.map((l) => l.clerkId));
+  const skills: Piece[] = [...new Set(work.skillIds)].map((id) => ({
+    kind: "skill_practice",
+    target_id: id,
+    exam_form: null,
+    title: skill72(id)?.name ?? id,
+  }));
+  const exam: Piece | null =
+    examForm === undefined
+      ? null
+      : {
+          kind: "full_length_test",
+          target_id: null,
+          exam_form: examForm,
+          title: examName(examForm),
+        };
+  const wanted: Row[] = to.flatMap((p) =>
+    [...(exam && !noExam.has(p.clerkId) ? [exam] : []), ...skills].map((piece) => ({
+      id: rowId([by, send, p.id, piece.kind, piece.target_id, piece.exam_form, dueOn]),
+      student_user_id: p.id,
+      ...piece,
+      due_on: dueOn,
+    }))
+  );
+  const open = await alreadyOpen(to, wanted);
+  if (!open) return null;
+  const rows = wanted
+    .filter((r) => !open.has(same(r)))
+    .map((r) => ({ ...r, assigned_by_user_id: by, note: null, status: "assigned" }));
+  // whoever gets nothing new because they have it all: told apart
+  const gets = new Set(rows.map((r) => r.student_user_id));
+  const told = new Set(left.map((l) => l.clerkId));
+  for (const p of to)
+    if (!gets.has(p.id) && !told.has(p.clerkId)) left.push({ clerkId: p.clerkId, why: "has" });
+  if (!rows.length) return { given: 0, left };
+  const { error } = await db()
+    .from("tutor_homework")
+    .upsert(rows, { onConflict: "id", ignoreDuplicates: true });
+  if (error) return null;
+  const withExam = rows.filter((r) => r.exam_form !== null);
+  if (
+    withExam.length &&
+    !(await takeBackOlder(
+      withExam.map((r) => r.student_user_id),
+      new Set(withExam.map((r) => r.id))
+    ))
+  )
+    return null;
+  return { given: gets.size, left };
+}

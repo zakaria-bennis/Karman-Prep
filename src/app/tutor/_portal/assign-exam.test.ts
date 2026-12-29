@@ -19,11 +19,8 @@ vi.mock("@/lib/tutor-portal/access", () => ({
 }));
 vi.mock("@/lib/tutor-portal/student", () => ({ loadStudentView: vi.fn() }));
 vi.mock("@/lib/tutor-portal/class", () => ({ loadClassView: vi.fn() }));
-vi.mock("@/lib/tutor-portal/assign", () => ({
-  ASSIGN_MAX: 30,
-  assignPeople: vi.fn(),
-  loadAssignView: vi.fn(),
-}));
+vi.mock("@/lib/portal/student-summary", () => ({ loadStudentSummary: vi.fn() }));
+vi.mock("@/lib/guarantee/official-start", () => ({ loadOfficialStarts: vi.fn() }));
 vi.mock("@/lib/tutor-affiliate/server", () => ({ affiliateDeps: {} }));
 vi.mock("@/lib/tutor-affiliate/service", () => ({ resolveAffiliateManagement: vi.fn() }));
 vi.mock("@/lib/plans", async (original) => ({
@@ -149,13 +146,16 @@ describe("an exam for the whole class", () => {
     actionAssignClass({ cohortId: COHORT, skillIds: [], examForm: E(shown), dueOn: DUE });
 
   it("gives every student the same exam", async () => {
-    expect(await ask(4)).toEqual({ ok: true, value: 1 });
+    expect(await ask(4)).toEqual({ ok: true, value: { given: 2, left: [] } });
     expect(open("u-leo").map((h) => h.exam_form)).toEqual([E(4)]);
     expect(open("u-amara").map((h) => h.exam_form)).toEqual([E(4)]);
   });
 
   it("leaves out a student who already took it", async () => {
-    expect(await ask(3)).toEqual({ ok: true, value: 1 });
+    expect(await ask(3)).toEqual({
+      ok: true,
+      value: { given: 1, left: [{ clerkId: "c-leo", why: "taken" }] },
+    });
     expect(open("u-leo")).toHaveLength(0);
     expect(open("u-amara").map((h) => h.exam_form)).toEqual([E(3)]);
   });

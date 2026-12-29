@@ -10,6 +10,7 @@ import { skill72 } from "@/lib/skills/ids72";
 import { affiliateDeps } from "@/lib/tutor-affiliate/server";
 import { resolveAffiliateManagement } from "@/lib/tutor-affiliate/service";
 import {
+  assignable,
   leadsClass,
   mayTeach,
   teachable,
@@ -18,11 +19,9 @@ import {
 } from "@/lib/tutor-portal/access";
 import { ASSIGN_MAX, assignPeople, loadAssignView } from "@/lib/tutor-portal/assign";
 import type { AssignView } from "@/lib/tutor-portal/assign-view";
-import { examName, examOrder, isPlacement } from "@/lib/exams/placement";
-import { examsOnPlan } from "@/lib/exams/plan-exams";
-import { formNumbers } from "@/lib/exams/store";
-import { cannotAssign } from "@/lib/exams/tutor-pick";
-import { getPlan, PLAN_ENTITLEMENTS } from "@/lib/plans";
+import { giveHomework } from "@/lib/tutor-portal/give";
+import { leftWords, type Given } from "@/lib/tutor-portal/give-words";
+import { examName } from "@/lib/exams/placement";
 import { dayIn } from "@/lib/tutor-portal/paged";
 import { loadStudentView } from "@/lib/tutor-portal/student";
 import { loadClassView, type ClassView } from "@/lib/tutor-portal/class";
@@ -94,89 +93,43 @@ export async function actionAssignView(
 }
 
 // ---------------------------------------------------------------------------------------------
-// Homework: skills from the skills, an exam, or both, for one student
+// Homework: skills from the skills, an exam, or both, for one student, several or a class
 
-/** Up to three skills, an exam (its stored form), or both: at least one of them. */
+/** Up to three skills, an exam (its stored form), or both: at least one of them. `send` names one press of
+ *  Assign, so the same press arriving twice is given once (src/lib/tutor-portal/give.ts). */
 const workSchema = z
   .object({
     skillIds: z.array(z.string().min(1).max(80)).max(3),
     examForm: z.number().int().min(1).max(98).optional(),
     dueOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    send: uuid.optional(),
   })
   .refine((w) => w.skillIds.length > 0 || w.examForm !== undefined);
+type Work = z.infer<typeof workSchema>;
 const assignSchema = workSchema.and(z.object({ studentClerkId: clerkIdSchema }));
 
 const NOTHING = "Pick a skill or an exam, and a due date.";
+const NOT_SAVED = "The homework wasn't saved. Try again.";
+const PLAN_ENDED = "Your tutor plan isn't active, so homework can't be set.";
 
-/** The words for an exam a tutor cannot assign (src/lib/exams/tutor-pick.ts). */
-const examRefusal = (why: "missing" | "taken" | "plan", form: number, first: string) =>
-  why === "missing"
-    ? "That exam wasn't found."
-    : why === "taken"
-      ? `${first} has already taken ${examName(form, true)}.`
-      : `${first}'s plan doesn't include ${examName(form, true)}.`;
-
-/** One row of tutor_homework naming an exam. The student's earlier open choice is taken back first,
- *  so a student has one chosen exam at a time. */
-async function setExam(students: readonly string[], form: number, by: string, dueOn: string) {
-  const now = new Date().toISOString();
-  const { error: cleared } = await db()
-    .from("tutor_homework")
-    .update({ status: "cancelled", cancelled_at: now, updated_at: now })
-    .in("student_user_id", [...students])
-    .eq("status", "assigned")
-    .not("exam_form", "is", null);
-  if (cleared) return false;
-  const { error } = await db()
-    .from("tutor_homework")
-    .insert(
-      students.map((student) => ({
-        student_user_id: student,
-        assigned_by_user_id: by,
-        kind: "full_length_test",
-        target_id: null,
-        exam_form: form,
-        title: examName(form),
-        note: null,
-        due_on: dueOn,
-        status: "assigned",
-      }))
-    );
-  return !error;
+/** What is wrong with the work itself, whoever it is for; null when nothing is. */
+function workProblem(caller: TutorCaller, { skillIds, dueOn }: Work): string | null {
+  const yearOut = new Date(Date.now() + 365 * 86_400_000).toISOString().slice(0, 10);
+  if (dueOn < dayIn(caller.zone, Date.now()) || dueOn > yearOut)
+    return "Pick a due date from today on.";
+  return skillIds.some((id) => !skill72(id)) ? "One of those skills wasn't found." : null;
 }
 
-/** The exams that exist, in order, and what one student has started and may start. */
-async function examFacts(clerkId: string) {
-  const [forms, sittings, plan] = await Promise.all([
-    formNumbers().then(examOrder),
-    db().from("exam_sittings").select("form").eq("student_id", clerkId),
-    getPlan(clerkId).then(
-      (p) => p.entitlements.fullLengthTestLimit,
-      () => PLAN_ENTITLEMENTS.free.fullLengthTestLimit
-    ),
-  ]);
-  return {
-    forms,
-    // a read that fails refuses the exam rather than assign one already taken
-    started: sittings.error
-      ? null
-      : ((sittings.data ?? []) as { form: number }[]).map((x) => x.form),
-    onPlan: examsOnPlan(forms, plan),
-  };
-}
-
+/** One student: all of it, or nothing and the reason. The value is how many pieces they were given, 0 when
+ *  they have it all already. */
 export async function actionAssign(input: z.infer<typeof assignSchema>): Promise<Done<number>> {
   const parsed = assignSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: NOTHING };
   const caller = await writer();
   if (typeof caller === "string") return { ok: false, error: caller };
-  const { studentClerkId, skillIds, examForm, dueOn } = parsed.data;
-  const today = dayIn(caller.zone, Date.now());
-  const yearOut = new Date(Date.now() + 365 * 86_400_000).toISOString().slice(0, 10);
-  if (dueOn < today || dueOn > yearOut)
-    return { ok: false, error: "Pick a due date from today on." };
-  const skills = skillIds.map((id) => skill72(id));
-  if (skills.some((s) => !s)) return { ok: false, error: "One of those skills wasn't found." };
+  const { studentClerkId, send, ...work } = parsed.data;
+  const problem = workProblem(caller, work);
+  if (problem) return { ok: false, error: problem };
   if (!(await mayTeach(caller, studentClerkId))) return { ok: false, error: NOT_YOURS };
   // an affiliate tutor whose plan has lapsed keeps the roster but cannot assign
   if (caller.kind === "affiliate") {
@@ -184,8 +137,7 @@ export async function actionAssign(input: z.infer<typeof assignSchema>): Promise
       actorClerkId: caller.clerkId,
       studentClerkId,
     });
-    if (!rights.capabilities.has("assign"))
-      return { ok: false, error: "Your tutor plan isn't active, so homework can't be set." };
+    if (!rights.capabilities.has("assign")) return { ok: false, error: PLAN_ENDED };
   }
   const { data: student } = await db()
     .from("users")
@@ -193,107 +145,88 @@ export async function actionAssign(input: z.infer<typeof assignSchema>): Promise
     .eq("clerk_id", studentClerkId)
     .maybeSingle();
   if (!student) return { ok: false, error: NOT_YOURS };
-  if (examForm !== undefined) {
-    const facts = await examFacts(studentClerkId);
-    if (!facts.started) return { ok: false, error: "The exam wasn't saved. Try again." };
-    const why = cannotAssign({ form: examForm, ...facts, started: facts.started });
-    if (why)
-      return {
-        ok: false,
-        error: examRefusal(why, examForm, (student.first_name as string | null) || "This student"),
-      };
-    if (!(await setExam([student.id as string], examForm, caller.userId, dueOn)))
-      return { ok: false, error: "The exam wasn't saved. Try again." };
-  }
-  const exam = examForm === undefined ? 0 : 1;
-  if (skills.length === 0) return { ok: true, value: exam };
-  const { error } = await db()
-    .from("tutor_homework")
-    .insert(
-      skills.map((s) => ({
-        student_user_id: student.id as string,
-        assigned_by_user_id: caller.userId,
-        kind: "skill_practice",
-        target_id: s!.id,
-        title: s!.name,
-        note: null,
-        due_on: dueOn,
-        status: "assigned",
-      }))
-    );
-  if (error) return { ok: false, error: "The homework wasn't saved. Try again." };
-  return { ok: true, value: skills.length + exam };
+  const done = await giveHomework({
+    by: caller.userId,
+    to: [{ id: student.id as string, clerkId: studentClerkId }],
+    work,
+    send,
+    whole: true,
+  });
+  if (!done) return { ok: false, error: NOT_SAVED };
+  const first = (student.first_name as string | null) || "This student";
+  const [left] = done.left;
+  if (left && left.why !== "has")
+    return { ok: false, error: `${leftWords(left.why, [first], work)}.` };
+  if (left) return { ok: true, value: 0 };
+  return { ok: true, value: work.skillIds.length + (work.examForm === undefined ? 0 : 1) };
+}
+
+const manySchema = workSchema.and(
+  z.object({ studentClerkIds: z.array(clerkIdSchema).min(1).max(ASSIGN_MAX) })
+);
+
+/** The same homework for several of the tutor's own students, sent once. Each one is checked now: whoever left
+ *  the tutor's list since the page opened is told apart, and the others still get it. */
+export async function actionAssignMany(input: z.infer<typeof manySchema>): Promise<Done<Given>> {
+  const parsed = manySchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: NOTHING };
+  const caller = await writer();
+  if (typeof caller === "string") return { ok: false, error: caller };
+  const { studentClerkIds, send, ...work } = parsed.data;
+  const problem = workProblem(caller, work);
+  if (problem) return { ok: false, error: problem };
+  const asked = [...new Set(studentClerkIds)];
+  const mine = await assignable(caller, asked);
+  // nobody, though they are on the code: the plan has ended
+  if (!mine.length && caller.kind === "affiliate" && (await teachable(caller, asked)).length)
+    return { ok: false, error: PLAN_ENDED };
+  const { data, error } = await db().from("users").select("id, clerk_id").in("clerk_id", mine);
+  if (error) return { ok: false, error: NOT_SAVED };
+  const to = ((data ?? []) as { id: string; clerk_id: string }[]).map((p) => ({
+    id: p.id,
+    clerkId: p.clerk_id,
+  }));
+  const found = new Set(to.map((p) => p.clerkId));
+  const gone = asked
+    .filter((clerkId) => !found.has(clerkId))
+    .map((clerkId) => ({ clerkId, why: "roster" as const }));
+  if (!to.length) return { ok: true, value: { given: 0, left: gone } };
+  const done = await giveHomework({ by: caller.userId, to, work, send });
+  return done
+    ? { ok: true, value: { given: done.given, left: [...gone, ...done.left] } }
+    : { ok: false, error: NOT_SAVED };
 }
 
 const classAssignSchema = workSchema.and(z.object({ cohortId: uuid }));
 
-/** The same skill sets for every student in a class, each tracked on its own, so the class page
- *  shows who did the practice. */
+/** The same homework for every student in a class, each tracked on its own, so the class page shows who did
+ *  the practice. The class takes the same exam together; a student who already took it is told apart. */
 export async function actionAssignClass(
   input: z.infer<typeof classAssignSchema>
-): Promise<Done<number>> {
+): Promise<Done<Given>> {
   const parsed = classAssignSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: NOTHING };
   const caller = await writer();
   if (typeof caller === "string") return { ok: false, error: caller };
-  const { cohortId, skillIds, examForm, dueOn } = parsed.data;
+  const { cohortId, send, ...work } = parsed.data;
   if (!(await leadsClass(caller, cohortId)))
     return { ok: false, error: "This class isn't one of yours." };
-  const today = dayIn(caller.zone, Date.now());
-  if (dueOn < today) return { ok: false, error: "Pick a due date from today on." };
-  const skills = skillIds.map((id) => skill72(id));
-  if (skills.some((s) => !s)) return { ok: false, error: "One of those skills wasn't found." };
-  const { data: members } = await db()
-    .from("cohort_members")
-    .select("user_id")
-    .eq("cohort_id", cohortId)
-    .is("left_at", null);
-  const ids = ((members ?? []) as { user_id: string }[]).map((m) => m.user_id);
-  if (ids.length === 0) return { ok: false, error: "Nobody is in this class yet." };
-  if (examForm !== undefined) {
-    // the class takes the same exam together; a student who already took it is left out
-    const forms = examOrder(await formNumbers());
-    if (isPlacement(examForm) || !forms.includes(examForm))
-      return { ok: false, error: "That exam wasn't found." };
-    const { data: people } = await db().from("users").select("id, clerk_id").in("id", ids);
-    const clerkOf = new Map(
-      ((people ?? []) as { id: string; clerk_id: string }[]).map((p) => [p.clerk_id, p.id])
-    );
-    const { data: sat, error: unread } = await db()
-      .from("exam_sittings")
-      .select("student_id")
-      .eq("form", examForm)
-      .in("student_id", [...clerkOf.keys()]);
-    if (unread) return { ok: false, error: "The exam wasn't saved. Try again." };
-    const took = new Set(
-      ((sat ?? []) as { student_id: string }[]).map((x) => clerkOf.get(x.student_id))
-    );
-    const left = ids.filter((id) => !took.has(id));
-    if (left.length === 0)
-      return { ok: false, error: `Everyone in this class has taken ${examName(examForm, true)}.` };
-    if (!(await setExam(left, examForm, caller.userId, dueOn)))
-      return { ok: false, error: "The exam wasn't saved. Try again." };
-  }
-  const exam = examForm === undefined ? 0 : 1;
-  if (skills.length === 0) return { ok: true, value: exam };
-  const { error } = await db()
-    .from("tutor_homework")
-    .insert(
-      ids.flatMap((student) =>
-        skills.map((s) => ({
-          student_user_id: student,
-          assigned_by_user_id: caller.userId,
-          kind: "skill_practice",
-          target_id: s!.id,
-          title: s!.name,
-          note: null,
-          due_on: dueOn,
-          status: "assigned",
-        }))
-      )
-    );
-  if (error) return { ok: false, error: "The homework wasn't saved. Try again." };
-  return { ok: true, value: skills.length + exam };
+  const problem = workProblem(caller, work);
+  if (problem) return { ok: false, error: problem };
+  const people = await assignPeople({ cohortId });
+  if (people.length === 0) return { ok: false, error: "Nobody is in this class yet." };
+  const to = people.map((p) => ({ id: p.id, clerkId: p.clerk_id }));
+  const done = await giveHomework({ by: caller.userId, to, work, send, together: true });
+  if (!done) return { ok: false, error: NOT_SAVED };
+  const { examForm } = work;
+  if (examForm !== undefined && !work.skillIds.length && done.given === 0)
+    return {
+      ok: false,
+      error: done.left.some((l) => l.why === "missing")
+        ? "That exam wasn't found."
+        : `Everyone in this class has taken ${examName(examForm, true)}.`,
+    };
+  return { ok: true, value: done };
 }
 
 export async function actionCancelHomework(input: { id: string }): Promise<Done> {

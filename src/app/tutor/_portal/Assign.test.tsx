@@ -7,11 +7,12 @@ import { SKILLS72 } from "@/lib/skills/ids72";
 import { formOfShown as E } from "@/lib/exams/placement";
 import type { AssignStudent, AssignView } from "@/lib/tutor-portal/assign-view";
 
-const calls = vi.hoisted(() => ({ view: vi.fn(), one: vi.fn(), klass: vi.fn() }));
+const calls = vi.hoisted(() => ({ view: vi.fn(), one: vi.fn(), klass: vi.fn(), many: vi.fn() }));
 vi.mock("./actions", () => ({
   actionAssignView: calls.view,
   actionAssign: calls.one,
   actionAssignClass: calls.klass,
+  actionAssignMany: calls.many,
 }));
 vi.mock("@/app/dashboard/student/_portal/Where", () => ({
   Where: ({ children }: { children: React.ReactNode }) => <>{children}</>,
@@ -94,7 +95,7 @@ beforeEach(() => {
     removeEventListener: () => {},
   })) as never;
   calls.view.mockResolvedValue({ ok: true, value: view() });
-  calls.klass.mockResolvedValue({ ok: true, value: 1 });
+  calls.klass.mockResolvedValue({ ok: true, value: { given: 2, left: [] } });
   calls.one.mockResolvedValue({ ok: true, value: 2 });
 });
 
@@ -220,5 +221,143 @@ describe("the Assign screen", () => {
     show();
     fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
     expect(await screen.findByRole("heading", { name: "Whole class" })).toBeTruthy();
+  });
+});
+
+describe("a tutor's own students, several at once", () => {
+  const own = (over: Partial<AssignView> = {}): AssignView => ({
+    ...view(),
+    group: null,
+    students: [
+      ...view().students,
+      student({ id: "u-priya", clerkId: "c-priya", name: "Priya Nair", first: "Priya", open: [] }),
+    ],
+    ...over,
+  });
+  const showOwn = () =>
+    render(
+      <Assign
+        title="Homework"
+        source={{ clerkIds: ["c-amara", "c-leo", "c-priya"] }}
+        start="u-amara"
+      />
+    );
+  const box = (name: string) => screen.findByRole("checkbox", { name });
+  const tickExam = () => fireEvent.click(screen.getByRole("button", { name: /^Exam 4/ }));
+
+  beforeEach(() => {
+    calls.view.mockResolvedValue({ ok: true, value: own() });
+    calls.many.mockResolvedValue({ ok: true, value: { given: 2, left: [] } });
+  });
+
+  it("keeps one student as before, and leaves the weak spots out for several", async () => {
+    showOwn();
+    expect(await box("Amara Okafor")).toBeChecked();
+    expect(screen.getByRole("heading", { name: "Amara Okafor" })).toBeTruthy();
+    expect(screen.getByText("Weak spots from Exam 3")).toBeTruthy();
+    fireEvent.click(await box("Leo Martinez"));
+    expect(screen.getByRole("heading", { name: "2 students" })).toBeTruthy();
+    expect(screen.getByText("Amara and Leo")).toBeTruthy();
+    expect(screen.queryByText(/Weak spots/)).toBeNull();
+    expect(screen.queryByRole("button", { name: new RegExp(`^${A.name}`) })).toBeNull();
+  });
+
+  it("ticks every student with one press, and takes them all off with another", async () => {
+    showOwn();
+    const all = await screen.findByRole("checkbox", { name: /All students/ });
+    expect(all).toHaveAttribute("aria-checked", "mixed");
+    fireEvent.click(all);
+    expect(screen.getByRole("heading", { name: "3 students" })).toBeTruthy();
+    fireEvent.click(all);
+    expect(screen.getByText("Pick a student")).toBeTruthy();
+  });
+
+  it("sends once to those ticked, keeping the work chosen before the second tick", async () => {
+    showOwn();
+    await box("Amara Okafor");
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${A.name}`) }));
+    fireEvent.click(await box("Leo Martinez"));
+    tickExam();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Assign Exam 4 and 1 skill to 2 students" })
+    );
+    expect(await screen.findByRole("status")).toHaveTextContent("for 2 students");
+    expect(calls.many).toHaveBeenCalledTimes(1);
+    expect(calls.many).toHaveBeenCalledWith(
+      expect.objectContaining({
+        studentClerkIds: ["c-amara", "c-leo"],
+        skillIds: [A.id],
+        examForm: E(4),
+        send: expect.any(String),
+      })
+    );
+    expect(calls.one).not.toHaveBeenCalled();
+  });
+
+  it("names whoever could not be given it, and says the others were", async () => {
+    calls.many.mockResolvedValue({
+      ok: true,
+      value: {
+        given: 1,
+        left: [
+          { clerkId: "c-leo", why: "roster" },
+          { clerkId: "c-priya", why: "taken" },
+        ],
+      },
+    });
+    showOwn();
+    fireEvent.click(await screen.findByRole("checkbox", { name: /All students/ }));
+    tickExam();
+    fireEvent.click(screen.getByRole("button", { name: "Assign Exam 4 to 3 students" }));
+    const said = await screen.findByRole("status");
+    expect(said).toHaveTextContent("Exam 4 for 1 student");
+    expect(said).toHaveTextContent("Leo Martinez is no longer on your list");
+    expect(said).toHaveTextContent("Priya Nair has already taken Exam 4");
+  });
+
+  it("does not say it was assigned when nobody got it", async () => {
+    calls.many.mockResolvedValue({
+      ok: true,
+      value: { given: 0, left: ["c-amara", "c-leo"].map((clerkId) => ({ clerkId, why: "has" })) },
+    });
+    showOwn();
+    fireEvent.click(await box("Leo Martinez"));
+    tickExam();
+    fireEvent.click(screen.getByRole("button", { name: "Assign Exam 4 to 2 students" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Amara Okafor and Leo Martinez already have this."
+    );
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("asks again under the same name when the answer was lost, and under a new one after that", async () => {
+    calls.many.mockRejectedValueOnce(new Error("offline"));
+    showOwn();
+    fireEvent.click(await box("Leo Martinez"));
+    tickExam();
+    const go = () =>
+      fireEvent.click(screen.getByRole("button", { name: "Assign Exam 4 to 2 students" }));
+    go();
+    await screen.findByRole("alert");
+    go();
+    fireEvent.click(await screen.findByRole("button", { name: "Assign more" }));
+    tickExam();
+    go();
+    await waitFor(() => expect(calls.many).toHaveBeenCalledTimes(3));
+    const [first, second, third] = calls.many.mock.calls.map(([w]) => w.send);
+    expect(second).toBe(first);
+    expect(third).not.toBe(first);
+  });
+
+  it("offers no ticks to a tutor with one student, or in a class", async () => {
+    calls.view.mockResolvedValue({ ok: true, value: own({ students: [student({})] }) });
+    showOwn();
+    await screen.findByRole("heading", { name: "Leo Martinez" });
+    expect(screen.queryAllByRole("checkbox")).toHaveLength(0);
+    cleanup();
+    calls.view.mockResolvedValue({ ok: true, value: view() });
+    show();
+    await screen.findByRole("heading", { name: "Whole class" });
+    expect(screen.queryAllByRole("checkbox")).toHaveLength(0);
   });
 });

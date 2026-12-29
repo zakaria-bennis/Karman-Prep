@@ -1,0 +1,116 @@
+"use client";
+
+// Who the homework is for (Assign.tsx). A class: the whole class, or one student in it. A tutor's own
+// students: the row opens one, and the ticks beside the rows pick several, with one press for all of them.
+import type { AssignStudent } from "@/lib/tutor-portal/assign-view";
+import { Initials, Tick } from "./AssignParts";
+import a from "./assign.module.css";
+import kit from "@/components/portal-kit/kit.module.css";
+import t from "./tutor.module.css";
+
+export const count = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
+
+export function AssignWho({
+  students,
+  group,
+  whole,
+  picked,
+  onOpen,
+  onWhole,
+  onPick,
+  onNext,
+}: {
+  students: readonly AssignStudent[];
+  /** A class, which has a "Whole class" row and no ticks. */
+  group: boolean;
+  whole: boolean;
+  /** The users.ids chosen now. */
+  picked: readonly string[];
+  /** This one alone. */
+  onOpen: (id: string) => void;
+  onWhole: () => void;
+  onPick: (ids: string[]) => void;
+  /** On a phone, on to the homework for whoever is ticked. */
+  onNext: () => void;
+}) {
+  const several = !group && students.length > 1;
+  const every = picked.length === students.length;
+  const one = picked.length === 1 ? students.find((s) => s.id === picked[0]) : undefined;
+  return (
+    <section className={`${t.glass} ${a.whoCard}`} aria-labelledby="assign-who">
+      <h2 id="assign-who">Who</h2>
+      <ul className={a.who}>
+        {group && (
+          <li>
+            <button type="button" className={a.person} aria-current={whole} onClick={onWhole}>
+              <Initials name="All" all />
+              <span>
+                <b>Whole class</b>
+                <small>{count(students.length, "student")}</small>
+              </span>
+              <span />
+            </button>
+          </li>
+        )}
+        {several && (
+          <li>
+            <button
+              type="button"
+              className={`${a.person} ${a.every}`}
+              role="checkbox"
+              aria-checked={every ? true : picked.length ? "mixed" : false}
+              onClick={() => onPick(every ? [] : students.map((s) => s.id))}
+            >
+              <Tick on={every} />
+              <Initials name="All" all />
+              <span>
+                <b>All students</b>
+                <small>{count(students.length, "student")}</small>
+              </span>
+            </button>
+          </li>
+        )}
+        {students.map((s) => {
+          const on = !whole && picked.includes(s.id);
+          const row = (
+            <button
+              type="button"
+              className={a.person}
+              aria-current={on && picked.length === 1}
+              onClick={() => onOpen(s.id)}
+            >
+              <Initials name={s.name} />
+              <span>
+                <b>{s.name}</b>
+                <small>{s.weak[0] ? `Weakest: ${s.weak[0].name}` : "No weak spot yet"}</small>
+              </span>
+              <span>{s.last?.total ?? ""}</span>
+            </button>
+          );
+          return several ? (
+            <li key={s.id} className={a.pick} data-on={on || undefined}>
+              <button
+                type="button"
+                className={a.box}
+                role="checkbox"
+                aria-checked={on}
+                aria-label={s.name}
+                onClick={() => onPick(on ? picked.filter((id) => id !== s.id) : [...picked, s.id])}
+              >
+                <Tick on={on} />
+              </button>
+              {row}
+            </li>
+          ) : (
+            <li key={s.id}>{row}</li>
+          );
+        })}
+      </ul>
+      {several && picked.length > 0 && (
+        <button type="button" className={`${kit.go} ${a.onward}`} onClick={onNext}>
+          {`Homework for ${one ? one.first : count(picked.length, "student")}`}
+        </button>
+      )}
+    </section>
+  );
+}
