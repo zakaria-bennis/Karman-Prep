@@ -135,7 +135,11 @@ void main() {
 #ifdef THROUGH
   vDeep = -at.z;
   if (at.z < 0.0) at.xy = uPainter.xy + (at.xy - uPainter.xy) * uPainter.z / (uPainter.z - at.z);
+#ifdef STANDS
+  at.z = 0.05 + 0.015 * (at.z + STANDS); /* one who stands that deep in it: his own depth is kept, or his clothes would show through each other */
+#else
   if (at.z < 0.15) at.z = 0.03 + 0.12 / (1.0 + (0.15 - at.z) / 0.12);
+#endif
   if (vDeep > 0.0) vAt = at.xyz;
 #endif
 #endif

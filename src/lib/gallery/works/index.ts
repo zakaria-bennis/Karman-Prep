@@ -9,7 +9,7 @@ type Make = (stage: Stage) => Promise<Exhibit>;
 
 export const MAKERS: Record<WorkKey, () => Promise<{ default: Make }>> = {
   retrieval: () => import("./book"),
-  mixed: () => import("./goal"),
+  mixed: () => import("./batter"),
   steps: () => import("./stairs"),
   spacing: () => import("./can"),
   review: () => import("./dragon"),

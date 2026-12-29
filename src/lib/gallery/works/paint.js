@@ -33,6 +33,9 @@ export const FRAG = /* glsl */ `
 precision highp float;
 varying vec3 vAt, vRest, vN, vWorld, vBay;
 #ifdef THROUGH
+#ifndef HAZE
+#define HAZE 26.0 /* how far one sees in there */
+#endif
 varying float vDeep; /* how deep in the painting */
 uniform float uStorm;
 #endif
@@ -58,6 +61,9 @@ uniform float uHair;
 #endif
 #if defined(ROBOT) || defined(SCREEN)
 uniform float uOn; /* switched on */
+#endif
+#ifdef INFIELD
+uniform vec4 uHome; /* where the plate lies, and one meter of his in the hall's */
 #endif
 #ifdef WET
 uniform vec4 uWet; /* where the water fell, how far it has run, how much is left */
@@ -267,11 +273,14 @@ void main() {
       base *= mix(1.0, 0.42, w_); r = mix(r, abs(n.y) > 0.6 ? 0.20 : 0.34, w_); m = normalize(mix(m, normalize(vN * sign(dot(vN, v))), w_ * 0.75));
     } }
 #endif
-#ifdef SOD
-  /* turf lies on it: earth under the grass, and green where it is seen between the blades */
-  { float top_ = smoothstep(0.55, 0.85, n.y) * smoothstep(0.535, 0.585, vRest.y), under_ = smoothstep(0.50, 0.60, vRest.y + 0.03 * (rough3(vRest * 21.0) - 0.5)) * (1.0 - top_);
-    base = mix(base, vec3(0.105, 0.066, 0.038) * (0.55 + 0.9 * rough3(vRest * 60.0)), under_ * 0.85);
-    base = mix(base, vec3(0.044, 0.078, 0.020) * (0.6 + 0.8 * rough3(vRest * 90.0)), top_); r = mix(r, 0.95, top_); }
+#ifdef INFIELD
+  /* raked red clay lies on it, trodden where he stands; two boxes in chalk beside the plate, scuffed by then */
+  { float top_ = smoothstep(0.55, 0.85, n.y) * smoothstep(0.535, 0.585, vRest.y), under_ = smoothstep(0.50, 0.60, vRest.y + 0.03 * (rough3(vRest * 21.0) - 0.5)) * (1.0 - top_), clod_ = rough3(vRest * 34.0), fine_ = rough3(vRest * 170.0);
+    vec3 clay_ = vec3(0.315, 0.128, 0.060) * (0.62 + 0.34 * rough3(vRest * vec3(3.5, 1.0, 9.0)) + 0.26 * clod_ + 0.34 * fine_) * mix(0.72, 1.0, smoothstep(0.2, 0.9, dent));
+    vec2 b_ = vec2(abs(vRest.x - uHome.x) - uHome.w * 0.765, vRest.z - uHome.z + 0.015); vec2 e_ = abs(b_) - uHome.w * vec2(0.425, 0.625); float line_ = abs(max(e_.x, e_.y) + 0.030);
+    float chalk_ = smoothstep(0.029, 0.021, line_ + 0.010 * (clod_ - 0.5)) * smoothstep(0.24, 0.42, rough3(vRest * vec3(15.0, 1.0, 15.0) + 5.0) * 0.55 + fine_ * 0.45);
+    clay_ = mix(clay_, vec3(0.80, 0.77, 0.70) * (0.80 + 0.3 * fine_), chalk_ * 0.94);
+    base = mix(base, vec3(0.120, 0.058, 0.032) * (0.55 + 0.9 * rough3(vRest * 60.0)), under_ * 0.85); base = mix(base, clay_, top_); r = mix(r, 0.96, top_); }
 #endif
 #ifdef WET
   float ran = length(vRest.xz - uWet.xy) + max(0.0, 0.61 - vRest.y) * 0.75 + (rough3(vRest * vec3(9.0, 3.0, 9.0)) - 0.5) * 0.16 + (rough3(vRest * vec3(38.0, 9.0, 38.0)) - 0.5) * 0.05;
@@ -312,26 +321,14 @@ void main() {
     base = mix(mix(base, vec3(0.065, 0.125, 0.022), leaf_), vec3(0.10, 0.060, 0.030), wood_);
     r = mix(mix(uRough.x, uRough.y, max(flesh_, wood_)), 0.5, leaf_); soft = 0.25 * flesh_; m = normalize(mix(m, normalize(vN * sign(dot(vN, v))), 0.6)); }
 #endif
-#ifdef BLADES
-  /* grass: darker down where it grows, its tips catch the light; chalk lies on some of it */
-  { float hue_ = 0.80 + 0.42 * vTone.y; base = mix(uDeep, uBase * hue_ * mix(0.80, 1.22, vTone.z), smoothstep(0.25, 1.0, vTone.x));
-    base = mix(base, base * vec3(1.35, 1.10, 0.55), 0.5 * smoothstep(0.55, 0.80, rough3(vRest * vec3(5.0, 1.0, 5.0))));
-    base = mix(base, vec3(0.78, 0.77, 0.70) * mix(0.55, 1.0, vTone.x), vTone.w * 0.92);
-    ao = mix(0.35, 1.0, vTone.x); dent = 1.0; r = 0.66; soft = 0.45; f0 = vec3(0.025); m = normalize(vN); if (m.y < 0.0) m = -m; }
-#endif
 #ifdef BALL
-  /* twelve dark pentagons, twenty pale hexagons, sewn together */
-  { vec3 d_ = normalize(vRest); const float A = 0.525731, B = 0.850651, C = 0.577350, D = 0.356822, E = 0.934172; float one_ = -1.0, two_ = -1.0, five_ = 0.0;
-    vec3 o_ = abs(d_); /* mirrored: the faces nearest to it lie in its own corner, or just over an edge */
-    float s_[8]; s_[0] = dot(o_, vec3(0.0, A, B)); s_[1] = dot(o_, vec3(A, B, 0.0)); s_[2] = dot(o_, vec3(B, 0.0, A));
-    s_[3] = dot(o_, vec3(C)); s_[4] = dot(o_, vec3(0.0, E, D)); s_[5] = dot(o_, vec3(D, 0.0, E)); s_[6] = dot(o_, vec3(E, D, 0.0)); s_[7] = -1.0;
-    /* and those over the edges */
-    float e_ = max(max(dot(o_, vec3(0.0, -A, B)), dot(o_, vec3(-A, B, 0.0))), dot(o_, vec3(B, 0.0, -A)));
-    for (int i = 0; i < 7; i++) { float v_ = s_[i] - (i < 3 ? 0.0155 : 0.0); if (v_ > one_) { two_ = one_; one_ = v_; five_ = i < 3 ? 1.0 : 0.0; } else if (v_ > two_) two_ = v_; }
-    e_ = max(e_ - 0.0155, max(max(dot(o_, vec3(0.0, E, -D)), dot(o_, vec3(-D, 0.0, E))), dot(o_, vec3(E, -D, 0.0)))); two_ = max(two_, e_);
-    float seam_ = smoothstep(0.020, 0.004, one_ - two_);
-    base = mix(uBase * (0.90 + 0.16 * wear), uDeep, five_); base = mix(base, base * 0.30, seam_ * (1.0 - five_ * 0.5));
-    base = mix(base, vec3(0.17, 0.19, 0.07), 0.35 * smoothstep(0.58, 0.80, rough3(vRest * 70.0 + 4.0)) * (1.0 - five_)); r = mix(uRough.x, uRough.y, seam_); }
+  /* two pieces of white hide, one long seam round both, stitched in red */
+  { vec3 d_ = normalize(vRest); float near_ = 9.0, side_ = 0.0, at_ = 0.0; vec3 was_ = vec3(1.0, 0.0, 0.0);
+    for (int i = 1; i <= 44; i++) { float t_ = float(i) * 0.142800; vec3 p_ = vec3(0.75 * cos(t_) + 0.25 * cos(3.0 * t_), 0.75 * sin(t_) - 0.25 * sin(3.0 * t_), 0.8660 * sin(2.0 * t_)), l_ = p_ - was_;
+      float k_ = clamp(dot(d_ - was_, l_) / dot(l_, l_), 0.0, 1.0); vec3 o_ = d_ - was_ - l_ * k_; float e_ = length(o_);
+      if (e_ < near_) { near_ = e_; side_ = sign(dot(cross(l_, p_), o_)); at_ = float(i) + k_; } was_ = p_; }
+    float slant_ = abs(fract(at_ * 1.35 - near_ * 5.5) - 0.5), stitch_ = smoothstep(0.30, 0.18, slant_) * smoothstep(0.165, 0.135, near_) * smoothstep(0.018, 0.036, near_), seam_ = smoothstep(0.030, 0.012, near_);
+    base = uBase * (0.93 + 0.10 * wear); base = mix(base, base * 0.42, seam_ * 0.8); base = mix(base, uDeep, stitch_); r = mix(uRough.x, uRough.y, stitch_); }
 #endif
 #ifdef PICTURE
   base = texture2D(uSkin, vTone.xy * 255.0 / 250.0).rgb;
@@ -494,7 +491,7 @@ void main() {
 #ifdef THIN
     own_ += uPaneSun * vec3(0.60, 0.22, 0.07) * max(0.0, -dot(m, s_)) * (1.0 - vTone.z) * 0.9;
 #endif
-    own_ = mix(sky_ * mix(vec3(0.72, 0.75, 0.86), vec3(1.10, 1.0, 0.92), uDay), own_, 0.30 + 0.70 * exp(-vDeep / 26.0));
+    own_ = mix(sky_ * mix(vec3(0.72, 0.75, 0.86), vec3(1.10, 1.0, 0.92), uDay), own_, 0.30 + 0.70 * exp(-vDeep / HAZE));
     c = mix(c, own_, smoothstep(0.0, 1.6, vDeep));
   }
 #endif

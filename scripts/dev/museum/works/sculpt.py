@@ -393,8 +393,8 @@ def hat(c, how):
     c.add(path(ring, 0.0095), "head", 0.003)
 
 
-def face(c, rng, garden=None):
-    """Neck, head and hair."""
+def face(c, rng, garden=None, locks=True):
+    """Neck, head and hair. locks: none, where a helmet lies on it."""
     c.add(cone((0, -0.03, -0.002), (0, 0.10, 0.012), 0.052, 0.050), "neck", 0.02)
     H = "head"
     c.add(egg((0, 0.128, -0.008), (0.074, 0.092, 0.093)), H, 0.02)
@@ -414,7 +414,7 @@ def face(c, rng, garden=None):
     c.add(egg((0, 0.146, -0.020), (0.083, 0.086, 0.096)), H, 0.012)
     c.add(egg((0, 0.10, -0.062), (0.066, 0.075, 0.048)), H, 0.014)
     crown = np.array([0.012, 0.236, -0.045])
-    for i in range(150):
+    for i in range(150 if locks else 0):
         a, up = i * 2.39996, 1 - (i + 0.5) / 150 * 1.32
         w = math.sqrt(max(0, 1 - up * up))
         n = np.array([math.sin(a) * w, up, math.cos(a) * w])

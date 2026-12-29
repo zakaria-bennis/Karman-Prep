@@ -6,7 +6,7 @@ faces, and a film of its bones or parts, 30 pictures a second. Nothing here is d
 | Piece                      | Study       | Files                                                                      |
 | -------------------------- | ----------- | -------------------------------------------------------------------------- |
 | Two readers and their suns | `retrieval` | `book.py`, `pages.py`                                                      |
-| Two goalkeepers            | `mixed`     | `goal.py`, `keeper.py` (the two of them)                                   |
+| One batter                 | `mixed`     | `plate.py`, `batter.py` (the batter and the pitcher)                       |
 | The stairway to the moon   | `steps`     | `moon.py`, `clouds.py`                                                     |
 | Two gardeners and a tree   | `spacing`   | `water.py`, `tree.py`                                                      |
 | Two knights and a dragon   | `review`    | `dragon.py`, `drakes.py`, `knight.py`                                      |

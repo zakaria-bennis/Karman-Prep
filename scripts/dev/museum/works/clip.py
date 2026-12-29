@@ -18,12 +18,12 @@ GRIP, GROUND = 0.030, 0.012
 FOLD = 0.016            # cloth that bunches where a body bends: the shirt's hem on a thigh that is drawn up
 NAMES = ["pelvis", "chest", "neck", "head"] + [f"{s} {b}" for s in ("left", "right") for b in ("arm", "forearm", "hand", "thigh", "shin", "foot")]
 HANDS, FEET = {6, 12}, {9, 15}
-ROCKS = ("water-rock", "book-ground", "moon-ground", "knight-rock", "spotter-rock", "goal-rock", "moon-step")
+ROCKS = ("water-rock", "book-ground", "moon-ground", "knight-rock", "spotter-rock", "bat-rock", "moon-step")
 HELD = ("water-brass", "water-glass", "sword", "shield", "rag", "book-cover", "book-leaves", "book-spine", "spotter-", "made", "fork", "head", "highlighter", "ball")
 SKIP = ("moon-ball", "book-sun", "water-fill", "water-glass", "water-tree", "water-roots")
 MOST = (700, 2600)      # points asked, points of skin they are asked against
 SEWN = 0.88             # of the time
-WEARS = {"knight-a": ("plate-a",), "knight-b": ("plate-b",), "goal-skin": ("goal-kit", "goal-gloves", "goal-boots"), "goal-kit": ("goal-gloves", "goal-boots"), "spotter-body": ("spotter-trunks", "spotter-belt"), "spotter-trunks": ("spotter-belt",)}
+WEARS = {"knight-a": ("plate-a",), "knight-b": ("plate-b",), "bat-skin": ("bat-shirt", "bat-pants", "bat-gloves", "bat-shoes", "bat-helmet"), "bat-pants": ("bat-shirt", "bat-shoes"), "bat-shirt": ("bat-shoes",), "spotter-body": ("spotter-trunks", "spotter-belt"), "spotter-trunks": ("spotter-belt",)}
 # these are built into each other: a joint in its socket, a beard on its chin
 JOINED = [{"spotter-arm", "spotter-stand"}, {"spotter-arm", "spotter-fore"}, {"spotter-fore", "spotter-hand"}, {"spotter-beard", "spotter-body"}, {"spotter-screen", "spotter-stand"}]
 
