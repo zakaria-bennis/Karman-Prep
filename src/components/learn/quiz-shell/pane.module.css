@@ -242,7 +242,7 @@
   z-index: 0;
   flex: 1;
   padding-top: 3px;
-  font-size: 1.04rem;
+  font-size: calc(1.04rem * var(--quiz-text-scale, 1));
   line-height: 1.5;
   /* no last line of one short word */
   text-wrap: pretty;
@@ -745,7 +745,7 @@
 .figure[data-ink-figure] :global(figcaption) {
   margin-top: 8px;
   color: var(--quiz-text-muted, currentColor);
-  font-size: 0.95rem;
+  font-size: calc(0.95rem * var(--quiz-text-scale, 1));
   text-align: center;
 }
 .explanation {

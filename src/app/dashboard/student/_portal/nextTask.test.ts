@@ -1,6 +1,6 @@
 import { expect, it, vi } from "vitest";
 import type { TaskType } from "@/lib/study-plan/engine";
-import { workOfTask } from "@/lib/study-plan/work";
+import { withBegun, workOfTask } from "@/lib/study-plan/work";
 import { keyOf } from "./homeworkStart";
 import { stepTo, tasksLeft } from "./nextTask";
 
@@ -31,6 +31,13 @@ it("leaves out what cannot be started: locked, done, or asking for questions Fre
   expect(names({ out: true })).toEqual(["Challenge", "Central ideas", "Transitions"]);
   // a Daily 10 half done when the plan's questions ran out is still there to finish
   expect(names({ out: true, dailyBegun: true })[1]).toBe("Daily 10");
+  // so is a set that a wider plan began, also after the plan's first days on Free
+  const begun = { "set:m-percentages": { answered: 3, total: 8, finishes: true as const } };
+  expect(names({ out: true, work: withBegun(plan, begun) })).toContain("Percentages");
+  const waits = [work("set", "m-percentages", true)];
+  expect(names({ out: true, work: withBegun(waits, begun) })).toContain("Percentages");
+  const free = { "set:m-percentages": { answered: 3, total: 8 } };
+  expect(names({ out: true, work: withBegun(plan, free) })).not.toContain("Percentages");
   // a class's piece with nowhere to go yet
   const waiting = { ...plan[1], task: undefined, href: null };
   expect(names({ work: [waiting] })).toEqual(["Challenge", "Daily 10"]);

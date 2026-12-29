@@ -138,12 +138,31 @@ describe("a challenge answer the database did not keep", () => {
     expect(kept().map((k) => k.subject)).toEqual(["math"]);
   });
 
-  it("a kept answer is reviewed as before, and a second answer is refused", async () => {
+  it("a kept answer sent again, its reply lost, shows the answer that was kept", async () => {
     const first = await answer("reading", "A");
     expect(first).toMatchObject({ ok: true, value: { review: { isCorrect: true } } });
-    const second = await answer("reading", "A");
-    expect(second.ok).toBe(false);
+    const second = await answer("reading", "B");
+    expect(second).toEqual(first);
     expect(kept()).toHaveLength(1);
+  });
+
+  it("the day's last answer sent again gives the same ending, and is paid once", async () => {
+    await answer("reading", "A");
+    const first = await answer("math", "A");
+    expect(first).toMatchObject({ ok: true, value: { done: { coins: {} } } });
+    expect(await answer("math", "A")).toEqual(first);
+    expect(t.tables.student_coin_awards).toHaveLength(1);
+  });
+
+  it("another question of the same subject is still refused", async () => {
+    await answer("reading", "A");
+    const other = await actionAnswerChallenge({
+      subject: "reading",
+      day: DAY,
+      questionId: "00000000-0000-4000-8000-000000000002",
+      answer: "A",
+    });
+    expect(other).toEqual({ ok: false, error: "You already answered this one today." });
   });
 
   it("the database down (the write and the read after it both fail): an error, no key, no coins", async () => {
@@ -226,7 +245,7 @@ describe("a Challenge still on screen past midnight", () => {
     await late("reading");
     const second = await late("math");
     expect(second).toMatchObject({ ok: true, value: { review: { isCorrect: true } } });
-    expect((await late("math")).ok).toBe(false);
+    expect(await late("math")).toEqual(second);
     const paid = () =>
       ((t.tables.student_coin_awards ?? []) as { award_key: string }[]).map((a) => a.award_key);
     expect(paid()).toEqual([`challenge:${EVE}:synthetic_a`]);
