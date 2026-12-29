@@ -476,6 +476,7 @@
 .sub {
   margin: 4px 0 0;
   font-size: 15px;
+  text-align: center;
   color: var(--soft, inherit);
 }
 
