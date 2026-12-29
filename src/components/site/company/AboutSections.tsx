@@ -80,7 +80,11 @@ export default function AboutSections() {
             <p className="lede">{how.text}</p>
             <p className="pg-small">{how.proof}</p>
           </div>
-          <Ways items={pairs(ways.ways)} words={artWords(ways["art words"])} only={[6, 5, 2]} />
+          <Ways
+            items={pairs(ways.ways)}
+            words={artWords(ways["art words"])}
+            only={["live", "exam", "daily"]}
+          />
           <a className="more" href={ROUTES.research}>
             {how.link}
             <Arrow />

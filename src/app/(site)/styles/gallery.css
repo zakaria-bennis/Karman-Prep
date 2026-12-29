@@ -209,6 +209,10 @@ html:has(.ks .gl[data-walk]) {
 }
 
 /* in the hall nothing scrolls up under the page's bar: a breath of the wall's color is enough behind it */
+.ks.lit:has(.gl[data-walk]) .hd {
+  background: none;
+  animation: none;
+}
 .ks.lit:has(.gl[data-walk]) .hd::before {
   bottom: -44px;
   opacity: 1;
@@ -452,9 +456,6 @@ html:has(.ks .gl[data-walk]) {
 }
 
 /* ---------- a week at Karman ---------- */
-.ks .gl-week h2 {
-  max-width: 14em;
-}
 .ks .gl-week dl {
   margin: clamp(20px, 4vh, 44px) 0 0;
 }

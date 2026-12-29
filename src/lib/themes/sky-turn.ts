@@ -1,8 +1,8 @@
 // The light and dark switch works at the speed of a button (founder, 2026-12-28): the page takes its new colors in the
 // same frame as the press, and what is behind it (the valley, a portal's place) turns to the new light in the time the
-// knob takes to cross. Most of that turn is in its first frames, so words are never left on the old light.
+// sun takes to become the moon. Most of that turn is in its first frames, so words are never left on the old light.
 
-/** Milliseconds the scene behind a page takes to turn (sunMoonSwitch.module.css: the knob takes about as long). */
+/** Milliseconds the scene behind a page takes to turn (sunMoonSwitch.module.css: the button takes about as long). */
 export const SKY_TURN = 280;
 /** The first picture after a press already shows a change. */
 const HEAD_START = 16;

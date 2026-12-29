@@ -8,7 +8,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 const ks = (page: Page) => page.locator("#ks");
-const theme = (page: Page) => page.locator("#ks > .theme");
+const theme = (page: Page) => page.locator("#ks .theme");
 const mode = (page: Page) => page.evaluate(() => document.getElementById("ks")!.dataset.mode);
 const saved = (page: Page) => page.evaluate(() => localStorage.getItem("karman-site-theme"));
 /** Waits until the page's own script is at work: it marks the page "ready" one frame after it starts. */
@@ -19,7 +19,7 @@ const open = async (page: Page, path = "/about") => {
 /** Presses the switch and reads what it says in the same instant, before any timer could run. */
 const pressNow = (page: Page) =>
   page.evaluate(() => {
-    const it = document.querySelector<HTMLButtonElement>("#ks > .theme")!;
+    const it = document.querySelector<HTMLButtonElement>("#ks .theme")!;
     it.click();
     return {
       mode: document.getElementById("ks")!.dataset.mode,
@@ -89,7 +89,7 @@ test.describe("the choice", () => {
     expect(await mode(page)).toBe("dark");
     /* pressed, and gone to another page in the same breath */
     await page.evaluate(() => {
-      document.querySelector<HTMLButtonElement>("#ks > .theme")!.click();
+      document.querySelector<HTMLButtonElement>("#ks .theme")!.click();
       location.assign(location.origin + "/about");
     });
     await page.waitForURL("**/about");
@@ -196,16 +196,19 @@ test("the keyboard works the switch, and what it says agrees with the page", asy
   await expect(ks(page)).toHaveAttribute("data-mode", "light");
 });
 
-test("the switch is glass: the page behind it shows through", async ({ page }) => {
+test("the button is round, big enough for a finger, and stands in the top bar on every size of screen", async ({
+  page,
+}) => {
   await open(page);
-  const glass = await theme(page).evaluate((el) => {
-    const track = el.querySelector("span")!;
-    const style = getComputedStyle(track) as CSSStyleDeclaration & {
-      webkitBackdropFilter?: string;
-    };
-    return style.backdropFilter || style.webkitBackdropFilter || "";
-  });
-  expect(glass).toContain("blur");
+  for (const width of [320, 390, 768, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    const box = (await theme(page).boundingBox())!;
+    expect(box.width).toBeGreaterThanOrEqual(44);
+    expect(box.height).toBe(box.width);
+    expect(box.y + box.height).toBeLessThan(80);
+    expect(box.x + box.width).toBeLessThanOrEqual(width);
+  }
+  expect(await theme(page).evaluate((el) => !!el.closest("header.hd"))).toBe(true);
 });
 
 test.describe("the valley behind the page", () => {
