@@ -223,7 +223,7 @@ export default function ContactChat({ words }: { words: CopySection }) {
         </div>
         <div className="ct-log" role="log" ref={log}>
           {sent.map((m) => (
-            <div key={m.id} data-state={m.state}>
+            <div key={m.id} data-state={m.state} tabIndex={-1}>
               <p className="ct-me ct-tail">{m.message}</p>
               <small className="ct-state">
                 {words[m.state === "failed" ? "not sent" : m.state]}
@@ -231,7 +231,15 @@ export default function ContactChat({ words }: { words: CopySection }) {
               {m.state === "failed" ? (
                 <>
                   <p className="ct-him ct-tail">{m.why}</p>
-                  <button type="button" className="ct-again" onClick={() => void deliver(m)}>
+                  <button
+                    type="button"
+                    className="ct-again"
+                    onClick={(e) => {
+                      // the button goes as it is pressed: the place on the page stays with the message
+                      e.currentTarget.parentElement?.focus({ preventScroll: true });
+                      void deliver(m);
+                    }}
+                  >
                     {words.again}
                   </button>
                 </>

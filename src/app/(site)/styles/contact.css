@@ -327,6 +327,9 @@
 .ks [data-state="failed"] .ct-state {
   color: var(--ct-red);
 }
+.ks .ct-log > div:focus {
+  outline: 0;
+}
 .ks .ct-again {
   align-self: flex-end;
   min-height: 38px;
@@ -547,16 +550,17 @@
     grid-template-columns: 1fr auto 1fr;
     padding: max(10px, env(safe-area-inset-top)) 16px 12px;
   }
-  /* what passes under the top melts away, as in Messages */
+  /* what passes under the top melts into the wood's own color */
   .ks .ct-top::before {
     content: "";
     position: absolute;
     z-index: -1;
-    inset: 0 0 -10px;
-    -webkit-backdrop-filter: blur(20px);
-    backdrop-filter: blur(20px);
-    -webkit-mask-image: linear-gradient(#000 80%, transparent);
-    mask-image: linear-gradient(#000 80%, transparent);
+    inset: 0 0 -18px;
+    background: linear-gradient(
+      var(--wash) 0 45%,
+      color-mix(in srgb, var(--wash) 88%, transparent) 70%,
+      transparent
+    );
     pointer-events: none;
   }
   .ks .ct .ct-round {
@@ -652,7 +656,9 @@
     letter-spacing: -0.014em;
   }
   .ks .ct :is(.btns, .island, .home, .txt-status),
-  .ks .ct .glass::after {
+  .ks .ct .glass::after,
+  /* the glint that runs around a drawn phone's rim (alive.css): there is no rim here */
+  .ks .ct .iphone.iphone::after {
     display: none;
   }
   .ks .ct-thread {

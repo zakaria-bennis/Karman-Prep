@@ -74,6 +74,7 @@ describe("the Contact page", () => {
     expect(screen.getByText(words["error server"])).toBeTruthy();
     expect(screen.getByText("Is there a seat left?")).toBeTruthy();
     press("Try again");
+    expect(document.activeElement?.textContent).toContain("Is there a seat left?");
     await screen.findByText("Sent");
     const [first, second] = server.send.mock.calls;
     expect(second[0]).toEqual(first[0]);
