@@ -67,7 +67,7 @@ describe("schemas", () => {
   it("requires a reason to reject and a pi_ id to pay", () => {
     expect(rejectClaimSchema.safeParse({ claimId: ID, reason: "" }).success).toBe(false);
     expect(rejectClaimSchema.safeParse({ claimId: ID, reason: "Name differs" }).success).toBe(true);
-    expect(approveClaimSchema.parse({ claimId: ID }).note).toBe("");
+    expect(approveClaimSchema.parse({ claimId: ID, report: "a".repeat(64) }).note).toBe("");
     expect(payClaimSchema.safeParse({ claimId: ID, paymentIntentId: "pi_123" }).success).toBe(true);
     expect(
       payClaimSchema.parse({ claimId: ID, paymentIntentId: "" }).paymentIntentId

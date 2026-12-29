@@ -58,7 +58,7 @@ export async function actionRerunScholarshipCheck(input: unknown): Promise<Actio
 export async function actionApproveScholarship(input: unknown): Promise<ActionResult> {
   const v = approveClaimSchema.safeParse(input);
   if (!v.success) return invalid(v.error);
-  return run(v.data.claimId, (admin) => approveClaim(v.data.claimId, admin, v.data.note));
+  return run(v.data.claimId, (admin) => approveClaim(v.data.claimId, admin, v.data));
 }
 
 export async function actionRejectScholarship(input: unknown): Promise<ActionResult> {
