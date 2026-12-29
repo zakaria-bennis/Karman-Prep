@@ -5,6 +5,7 @@ import "server-only";
  * him only what needs him"). A count that cannot be read is null and shows as a dash.
  */
 import { SCHOOL_CALL_SOURCE } from "@/lib/marketing/school-call";
+import { pausedForAdmin } from "@/lib/chat/pause";
 import { settledAt } from "./activity";
 import { adb, count, rows } from "./db";
 import { seatsToPlace } from "./to-place";
@@ -23,7 +24,7 @@ export interface Waiting {
   startsToSet: number | null;
   /** Questions students reported, not resolved. */
   reports: number | null;
-  /** Chat messages and direct messages held for a look. */
+  /** Chat messages and direct messages held for a look, and paused students with no tutor to review them. */
   chatFlags: number | null;
   /** School call requests with no school made from them. */
   schoolRequests: number | null;
@@ -116,6 +117,7 @@ export async function loadWaiting(now = Date.now()): Promise<Waiting> {
     workshops,
     startsToSet,
     answers,
+    paused,
   ] = await Promise.all([
     messagesWaiting(),
     count(
@@ -207,6 +209,10 @@ export async function loadWaiting(now = Date.now()): Promise<Waiting> {
         .select("*", { count: "exact", head: true })
         .eq("state", "waiting")
     ),
+    pausedForAdmin().then(
+      (all) => all.filter((s) => !s.tutor).length,
+      () => null
+    ),
   ]);
   const add = (a: number | null, b: number | null) =>
     a === null && b === null ? null : (a ?? 0) + (b ?? 0);
@@ -216,7 +222,7 @@ export async function loadWaiting(now = Date.now()): Promise<Waiting> {
     scoreReports,
     startsToSet,
     reports,
-    chatFlags: add(chat, dms),
+    chatFlags: add(add(chat, dms), paused),
     schoolRequests: schoolRows.filter((r) => !r.details?.schoolId).length,
     newLeads,
     toPlace,

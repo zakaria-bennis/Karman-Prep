@@ -330,7 +330,7 @@ describe("moves", () => {
     expect(checkMove({ ...move, moves: three })).toMatchObject({
       ok: false,
       why: "moves",
-      message: "You have used this month's 3 moves. They come back on the 1st.",
+      message: "The limit is 3 moves a month. New ones come on the 1st.",
     });
     expect(
       checkCancel({ start: move.session.start, now: NOW, byTutor: false, latePass: true }).ok

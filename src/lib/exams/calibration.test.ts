@@ -1,5 +1,5 @@
-// What an exam learns from its sittings: only those really taken count, and a handful of them moves a score by
-// very little. Invented questions and students, from the engine's own simulator.
+// What an exam learns from its sittings: only those really taken count, and nothing moves before a question has
+// 50 real answers. Invented questions and students, from the engine's own simulator.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { memorySupabase } from "@/test/memory-supabase";
 import { mle } from "@/lib/sat-engine/irt";
@@ -135,7 +135,23 @@ describe("a form that has just been finished again", () => {
     expect(learned()).toBe(0);
   });
 
-  it("learns from the fifth one really taken, and from the taken ones alone", async () => {
+  it("a question only some of them were given waits for its own fifty answers", async () => {
+    const few = form[3].items[5].id;
+    const all = group(MIN_SITTINGS + 10, 5);
+    const later = new Set(
+      [...new Set(all.map((r) => r.sitting_id))].slice(0, 11) // 49 of 60 were given it
+    );
+    const rows = all.filter((r) => r.question_id !== few || !later.has(r.sitting_id));
+    const learned = table(rows);
+    expect(await recalibrateForm(1)).toEqual({
+      sittings: MIN_SITTINGS + 10,
+      updated: items.length - 1,
+    });
+    expect(learned()).toBe(items.length - 1);
+  });
+
+  it("learns from the fiftieth one really taken, and from the taken ones alone", async () => {
+    expect(MIN_SITTINGS).toBe(50);
     const learned = table([...group(MIN_SITTINGS, 5), ...group(3, 6, "blank")]);
     expect(await recalibrateForm(1)).toEqual({ sittings: MIN_SITTINGS, updated: items.length });
     expect(learned()).toBe(items.length);
@@ -147,12 +163,20 @@ describe("how far learning may move a score", () => {
   const most = (make: (seed: number) => ReturnType<typeof group>) =>
     Math.max(...Array.from({ length: 6 }, (_, i) => moved(make(20 + i)).most));
 
-  it("a handful of sittings: one rounding step at most", () => {
-    expect(most((seed) => group(MIN_SITTINGS, seed))).toBeLessThanOrEqual(10);
+  it("adjustments saved from fewer than fifty answers are not used", () => {
+    expect(moved(group(5, 20)).most).toBe(0);
+    expect(moved(group(MIN_SITTINGS - 1, 20)).most).toBe(0);
+    const saved = { params: { a: 1, b: 3, c: 0.1 }, responses: MIN_SITTINGS - 1 };
+    expect(paramsOf({ ...items[0], calibrated: saved })).toEqual(paramsOf(items[0]));
+    expect(
+      paramsOf({ ...items[0], calibrated: { ...saved, responses: MIN_SITTINGS } }).b
+    ).toBeGreaterThan(paramsOf(items[0]).b);
   }, 60_000);
 
-  it("twenty sittings: two steps at most", () => {
-    expect(most((seed) => group(20, seed))).toBeLessThanOrEqual(20);
+  it("fifty sittings: three rounding steps at most", () => {
+    const m = most((seed) => group(MIN_SITTINGS, seed));
+    expect(m).toBeGreaterThan(0);
+    expect(m).toBeLessThanOrEqual(30);
   }, 60_000);
 
   // why they are left out: blank sittings move the score of the very same answers

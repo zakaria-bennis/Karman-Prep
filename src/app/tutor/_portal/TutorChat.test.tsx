@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { renderToString } from "react-dom/server";
 import TutorChat from "./TutorChat";
 
@@ -11,11 +12,24 @@ vi.mock("./tutorData", () => ({
   }),
 }));
 vi.mock("@/app/dashboard/student/_portal/lazyTabs", () => ({
-  Chat: ({ openWith }: { openWith?: { id: string; name: string } | null }) => (
-    <p>Chat lines at 4:00 PM{openWith ? `, open on ${openWith.name}` : ""}</p>
+  Chat: ({
+    openWith,
+    noteOn,
+  }: {
+    openWith?: { id: string; name: string } | null;
+    noteOn: (id: string) => ReactNode;
+  }) => (
+    <>
+      <p>Chat lines at 4:00 PM{openWith ? `, open on ${openWith.name}` : ""}</p>
+      {noteOn("maya_clerk")}
+      {noteOn("someone_else")}
+    </>
   ),
 }));
 vi.mock("@/app/dashboard/student/_portal/chatStore", () => ({ chat: { empty: () => {} } }));
+vi.mock("./ChatPause", () => ({
+  ChatPause: ({ clerkId }: { clerkId: string }) => <p>Pause of {clerkId}</p>,
+}));
 vi.mock("./Statuses", () => ({
   default: ({ open, wide }: { open: string | null; wide: boolean }) => (
     <p>
@@ -34,6 +48,13 @@ afterEach(cleanup);
 describe("the tutor's Chat", () => {
   it("is not in the server's page", () => {
     expect(renderToString(<TutorChat rail onGo={onGo} />)).not.toContain("Chat lines");
+  });
+
+  it("asks about a pause over the chat with one of the tutor's own students, and no one else", () => {
+    render(<TutorChat rail onGo={onGo} />);
+    expect(screen.getAllByText(/^Pause of/).map((p) => p.textContent)).toEqual([
+      "Pause of maya_clerk",
+    ]);
   });
 
   it("is drawn in the browser", () => {

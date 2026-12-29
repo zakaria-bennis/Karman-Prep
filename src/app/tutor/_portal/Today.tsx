@@ -21,6 +21,7 @@ import { glass } from "@/components/portal-kit/kit";
 import { useStill } from "@/lib/painting/useStill";
 import { names } from "@/lib/tutor-portal/findings";
 import { SLIP_WORDS } from "@/lib/tutor-portal/rules";
+import { PAUSE_WHY } from "@/lib/chat/standing-words";
 import { KEEP_PRO, proUntilNote, satDay } from "@/lib/plans/keep-pro-words";
 import { offersFor, tasksOf, type Task } from "@/lib/tutor-portal/tasks";
 import type { TutorSession } from "@/lib/tutor-portal/types";
@@ -34,6 +35,7 @@ import { NextBanner, type Lesson } from "./NextBanner";
 import { JoinNext } from "./OwnSession";
 import { StartZoom } from "./StartZoom";
 import { TaskIcon } from "./TaskIcon";
+import { actionSeeWarning } from "./pause-actions";
 import { actionKeepPro } from "./teach-actions";
 import { DOOR_MS, Face, ago, clock, dayIn, dayWord, useStudentById, useTutor } from "./tutorData";
 import { useConnections } from "./useConnections";
@@ -55,6 +57,17 @@ function wordsOf(task: Task, now: number): { name: string; line?: string } {
         name: `Status for ${task.session.who.split(" ")[0]}'s parents`,
         line: `Session ${dayIn(task.session.start, now)}`,
       };
+    case "paused":
+    case "warned":
+      return task.mark.kind === "paused"
+        ? {
+            name: `${task.student.first}'s chats are paused`,
+            line: PAUSE_WHY[task.mark.reason],
+          }
+        : {
+            name: `${task.student.first} was warned in chat`,
+            line: "A message looked like passing answers.",
+          };
     case "chat":
       return { name: `${task.student.first} wrote`, line: task.chat.last };
     case "flag":
@@ -84,6 +97,8 @@ function wordsOf(task: Task, now: number): { name: string; line?: string } {
 const DO: Record<Task["kind"], string> = {
   attend: "Take",
   status: "Write",
+  paused: "Open",
+  warned: "Got it",
   chat: "Reply",
   flag: "Open",
   pro: KEEP_PRO,
@@ -164,7 +179,7 @@ function Row({
             className={first ? kit.go : kit.quiet}
             disabled={busy}
             aria-label={`${word}: ${name}`}
-            data-now={task.kind === "homework" || task.kind === "pro" || undefined}
+            data-now={["homework", "pro", "warned"].includes(task.kind) || undefined}
             onClick={onDo}
           >
             {word}
@@ -388,6 +403,18 @@ export default function Today({ onGo }: { onGo: Go }) {
     complete(task);
   };
 
+  const gotIt = async (task: Extract<Task, { kind: "paused" | "warned" }>) => {
+    setBusy(task.id);
+    setProblem(null);
+    const r = await actionSeeWarning({ clerkId: task.student.clerkId, at: task.mark.at }).catch(
+      () => null
+    );
+    setBusy(null);
+    if (!r?.ok)
+      return setProblem({ id: task.id, text: r?.error ?? "That didn't save. Try again." });
+    complete(task);
+  };
+
   const start = (task: Task) => {
     switch (task.kind) {
       case "attend": {
@@ -405,6 +432,11 @@ export default function Today({ onGo }: { onGo: Go }) {
             ? { page: "statuses", status: task.session.id }
             : { page: "chat", view: "statuses", status: task.session.id }
         );
+      case "paused":
+        // it stays until the pause ends, on the student's page
+        return onGo({ student: task.student.clerkId });
+      case "warned":
+        return void gotIt(task);
       case "chat":
         // opening the chat reads it
         markDone({ id: task.id, kind: "chat", name: wordsOf(task, minute).name });
@@ -502,7 +534,7 @@ export default function Today({ onGo }: { onGo: Go }) {
               }
               onClick={brief}
             >
-              {next?.cohortId ? "Open class" : "Open brief"}
+              {next?.cohortId ? "Open class" : `Open ${nextStudent?.first}'s page`}
             </button>
           )}
           {zoom}

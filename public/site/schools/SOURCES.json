@@ -183,8 +183,24 @@
     "file": "File:Kennesaw State Owls logo.svg",
     "licence": "Public domain"
   },
+  "texastech": {
+    "file": "File:Texas Tech Athletics logo.svg",
+    "licence": "Public domain"
+  },
+  "texasstate": {
+    "file": "File:Texas State Athletics wordmark.svg",
+    "licence": "Public domain"
+  },
+  "utsa": {
+    "file": "File:UTSA Roadrunners logo.svg",
+    "licence": "Public domain"
+  },
+  "uta": {
+    "file": "File:University of Texas at Arlington logo.svg",
+    "licence": "Public domain"
+  },
   "_night": {
-    "note": "The files in night/ are the same logos with colours changed for dark mode by scripts/dev/night-logos.mjs (dark type becomes cream, the school's colour stays). Nothing is redrawn. One-colour logos have no file: the page shows them in white.",
+    "note": "The files in night/ are the same logos with colours changed for dark mode by scripts/dev/night-logos.mjs (dark type becomes cream, the school's colour stays). Nothing is redrawn. The four from Texas (texastech, texasstate, utsa, uta) got their lighter colours by hand. One-colour logos have no file: the page shows them in white.",
     "files": [
       "harvard",
       "princeton",
@@ -211,7 +227,11 @@
       "kennesaw",
       "lsu",
       "ullafayette",
-      "latech"
+      "latech",
+      "texastech",
+      "texasstate",
+      "utsa",
+      "uta"
     ]
   }
 }

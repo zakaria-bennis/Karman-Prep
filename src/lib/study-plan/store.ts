@@ -49,7 +49,7 @@ export type PlanRunRow = {
   skill: string | null;
   scope_skill: string | null;
   skills: string[] | null;
-  trial: { multiplier: number; held: boolean; answered?: number } | null;
+  trial: { multiplier: number; held: boolean; answered?: number; counted?: boolean } | null;
   moved: { from: number; to: number } | null;
   tested: { id: string; right: number; total: number }[] | null;
   total?: number | null;
@@ -85,6 +85,7 @@ const planRuns = (rows: readonly PlanRunRow[], since: string): PlanRun[] =>
             },
           }
         : {}),
+      ...(r.trial?.counted === false ? { blank: true } : {}),
       ...(r.scope === WHOLE_REVIEW && !mostlyBlank(r) ? { whole: true } : {}),
       rose: !!r.moved && r.moved.to > r.moved.from,
       tested: (r.tested ?? []).map((t) => ({ ...t, id: currentSkillId(t.id) })),

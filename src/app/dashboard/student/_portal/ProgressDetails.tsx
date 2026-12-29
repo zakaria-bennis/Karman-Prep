@@ -93,7 +93,7 @@ function Pane({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-/** A whole shared out among its parts: one band cut into them, the darkest for the largest, and the
+/** A whole shared out among its parts: one band cut into them, the fullest for the largest, and the
  *  parts named under it beside the same mark. Used for time, where the parts add up to the whole. */
 function Shares({ parts, show }: { parts: DomainPart[]; show: (value: number) => string }) {
   return (
@@ -176,7 +176,7 @@ const domainLines = (
     ];
   });
 
-/** Upright bars to compare a few things: the tallest in the dark green. */
+/** Upright bars to compare a few things: the tallest at full strength. */
 function Bars({ bars }: { bars: { name: string; value: number; said: string }[] }) {
   const most = Math.max(...bars.map((b) => b.value), 1);
   return (

@@ -8,6 +8,7 @@ import { fetchTutorScope } from "@/lib/supabase/queries/tutor";
 import { affiliateDeps } from "@/lib/tutor-affiliate/server";
 import { tutorGraceEndsAt } from "@/lib/tutor-affiliate/rules";
 import { getAffiliateOverview } from "@/lib/tutor-affiliate/service";
+import { chatMarksOf } from "./chat-marks";
 import { dateAsks } from "@/lib/student/keep-pro-open";
 import { tutorCalendar } from "@/lib/tutor-calendar/connection";
 import { ownSessions } from "./own-sessions";
@@ -438,10 +439,11 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
     status: c.status,
     memberIds: members.filter((m) => m.cohort_id === c.id).map((m) => m.user_id),
   }));
-  const [flags, unread, proAsks, setup, tour] = await Promise.all([
+  const [flags, unread, proAsks, chatMarks, setup, tour] = await Promise.all([
     openFlags(roster),
     unreadChats(caller.userId, roster),
     proAsksOf(roster, nowMs),
+    chatMarksOf(roster),
     setupOf(caller.userId),
     tourState(caller.userId),
   ]);
@@ -457,6 +459,7 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
     flags,
     unread,
     proAsks,
+    chatMarks,
     setup,
     pay: {
       rate,

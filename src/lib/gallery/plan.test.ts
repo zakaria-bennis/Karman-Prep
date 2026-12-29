@@ -74,7 +74,8 @@ describe("the round hall", () => {
 
 describe("through the ceiling", () => {
   const everywhere = (check: (pose: Pose) => void) => {
-    for (const aspect of SCREENS) for (const p of [0, 1, 3.4, 7, 8]) check(stand(p, aspect, ROOM));
+    for (const aspect of SCREENS)
+      for (const p of [0, 1, 3.4, WORKS.length - 1, WORKS.length]) check(stand(p, aspect, ROOM));
   };
 
   it("begins with the page filling the picture, and it is gone before the visitor is under the ceiling", () => {

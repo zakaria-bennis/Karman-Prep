@@ -19,7 +19,7 @@ type Run = {
    *  time trial (streak.ts). */
   total?: number | null;
   answered?: number | null;
-  trial?: { answered?: number } | null;
+  trial?: { answered?: number; counted?: boolean } | null;
 };
 type PlanDay = { day: string; tasks: { type?: string; done?: boolean; doneOn?: string }[] | null };
 
@@ -52,7 +52,8 @@ export const examTakenAt = (x: ExamEnd) => x.ended_at ?? x.completed_at;
 export function keptDaysOf({ runs, challenges, times, plan, saved }: Kept): string[] {
   const days = new Set<string>();
   for (const r of runs)
-    if (keepsStreak(sortOf(r), answeredIn(r)))
+    // a time trial with fewer than half its questions answered is no finished task (time-trial.ts)
+    if (keepsStreak(sortOf(r), answeredIn(r)) && r.trial?.counted !== false)
       // a Daily 10 belongs to its own day, though it was finished past midnight
       days.add(/^daily-ten:(\d{4}-\d{2}-\d{2})$/.exec(r.run_key)?.[1] ?? dayKey(r.completed_at));
   const answered = new Map<string, number>();
