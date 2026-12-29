@@ -6,6 +6,8 @@
 //            for that many at this level, and the accuracy that passes it
 //   endless  what it draws from, the three hearts, what a wrong answer costs, and the best run, if any
 //   daily    the streak, and the ten
+//   short    a skill set of fewer than eight, a Free plan's last questions: that it can't raise the level.
+//            Any other skill set opens straight onto its questions
 // What is behind it is only the quiz's shape (Behind): the quiz itself is drawn on Start, so its clocks and
 // its record of the first question begin with the student.
 import { useEffect, useId, useRef, useState } from "react";
@@ -22,7 +24,8 @@ import styles from "./placard.module.css";
 export type PlacardOf =
   | { kind: "trial"; name: string; scope: TrialScope | null }
   | { kind: "endless"; name: string; scope: PlayScope | null }
-  | { kind: "daily" };
+  | { kind: "daily" }
+  | { kind: "short"; name: string; questions: number };
 
 /** The placard a request starts under, or null for one that opens straight onto its questions. */
 export function placardOf(request: PlayRequest): PlacardOf | null {
@@ -56,6 +59,12 @@ const COPY = {
     start: "Start Daily 10",
     how: "Ten questions, picked from what you need most today.",
     streak: (n: number) => `${n} day streak`,
+  },
+  short: {
+    title: "Skill set",
+    start: "Start skill set",
+    how: (n: number) =>
+      `This set has ${n} ${n === 1 ? "question" : "questions"}, so it can\u2019t raise your level.`,
   },
   goal: "Your goal",
   level: (n: number) => `Level ${n}`,
@@ -306,6 +315,12 @@ export function PlacardOver({
             {placard.kind === "trial" && <Trial what={placard} view={view} />}
             {placard.kind === "endless" && <Endless what={placard} />}
             {placard.kind === "daily" && <Daily />}
+            {placard.kind === "short" && (
+              <>
+                <p className={styles.sub}>{placard.name}</p>
+                <p className={styles.how}>{COPY.short.how(placard.questions)}</p>
+              </>
+            )}
             <button
               ref={start}
               type="button"
