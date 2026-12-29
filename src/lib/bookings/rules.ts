@@ -33,6 +33,9 @@ export const BOOKING = {
   graceMinutes: 2,
 } as const;
 
+/** Said to a family whose moves for the month are used, on every screen and by the server. */
+export const MOVES_USED = `The limit is ${BOOKING.movesAMonth} moves a month. New ones come on the 1st.`;
+
 export const isPack = (value: unknown): value is Pack =>
   PRIVATE_PACKAGES.some((pkg) => pkg.id === value);
 export const packHours = (pack: Pack): number =>
@@ -242,7 +245,7 @@ const SAYS: Record<Why, [number, string]> = {
     403,
     "This session is less than 24 hours away and your one late change is used. Message your tutor to change it.",
   ],
-  moves: [403, "You have used this month's 3 moves. They come back on the 1st."],
+  moves: [403, MOVES_USED],
 };
 /** Said when the tutor's calendar will not take a 90 or 120 minute session. */
 export const CALENDAR_LENGTH = "Your tutor's calendar takes 60-minute sessions for now.";

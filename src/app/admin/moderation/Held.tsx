@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { Say } from "@/app/dashboard/student/_portal/settingsControls";
 import { Empty, Panel, Pill, kit } from "@/components/portal-kit/kit";
 import type { HeldMessage } from "@/lib/admin/portal/held";
-import type { PausedStudent } from "@/lib/chat/standing";
+import type { pausedForAdmin } from "@/lib/chat/pause";
 import { Avatar } from "../_portal/ui";
 import { OpenList, OpenRow, op, useLeave, usePress } from "../_portal/opens";
 import ui from "../_portal/admin.module.css";
@@ -248,6 +248,8 @@ function Before({ userId, but }: { userId: string; but: string }) {
   );
 }
 
+type PausedStudent = Awaited<ReturnType<typeof pausedForAdmin>>[number];
+
 const WHY = {
   integrity: "Passing answers, more than once",
   content: "Sexual content",
@@ -265,6 +267,7 @@ export function PausedList({ paused }: { paused: PausedStudent[] }) {
             lead={<Avatar name={s.name} />}
             title={s.name}
             detail={`${WHY[s.reason]}, since ${when(s.pausedAt)}`}
+            end={s.tutor ? undefined : <Pill tone="warn">No tutor</Pill>}
           >
             <Paused s={s} />
           </OpenRow>
@@ -280,7 +283,11 @@ function Paused({ s }: { s: PausedStudent }) {
   const { busy, problem, press } = usePress();
   return (
     <>
-      <p className={op.quote}>They can write only to their tutor until you lift it.</p>
+      <p className={op.quote}>
+        {s.tutor
+          ? "They can write only to their tutor until you or their tutor lift it."
+          : "They have no tutor now, so only you can lift it."}
+      </p>
       <div className={op.buttons}>
         <button
           type="button"

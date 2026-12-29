@@ -31,6 +31,12 @@ describe("site copy", () => {
     expect(SITE_COPY).not.toMatch(/\+100 points, or \+50|from 1400\b|under 1400/);
   });
 
+  it("says the limit on moving Private sessions plainly", () => {
+    expect(section(32).points).toContain(
+      "Three moves a month is the limit, and new ones come on the 1st."
+    );
+  });
+
   it("adds the deposit and installments up to the cohort price", () => {
     const { depositAmount, installments, price } = MARCH_PROGRAM;
     expect(depositAmount + installments.count * installments.amount).toBe(price);

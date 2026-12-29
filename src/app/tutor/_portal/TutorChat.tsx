@@ -14,6 +14,7 @@ import { chat } from "@/app/dashboard/student/_portal/chatStore";
 import { useMounted } from "@/app/dashboard/student/_portal/useMounted";
 import type { PortalData } from "@/lib/portal/data";
 import { Empty, Head, Seg } from "./Bits";
+import { ChatPause } from "./ChatPause";
 import type { Go } from "./go";
 import Statuses from "./Statuses";
 import { useTutor } from "./tutorData";
@@ -102,7 +103,16 @@ export default function TutorChat({
       </Head>
       {mounted && (
         <PortalDataProvider data={SIGNED_IN}>
-          <Chat rail={rail} alone={false} onTrail={setTrail} openWith={target} peer="Student" />
+          <Chat
+            rail={rail}
+            alone={false}
+            onTrail={setTrail}
+            openWith={target}
+            peer="Student"
+            noteOn={(id) =>
+              students.some((s) => s.clerkId === id) && <ChatPause key={id} clerkId={id} inChat />
+            }
+          />
         </PortalDataProvider>
       )}
     </div>

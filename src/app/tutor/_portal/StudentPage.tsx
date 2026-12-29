@@ -20,6 +20,7 @@ import type { StudentView } from "@/lib/tutor-portal/types";
 import Assign from "./Assign";
 import { CodeStatus } from "./CodeStatus";
 import { Chev, Empty, Head, Seg } from "./Bits";
+import { ChatPause } from "./ChatPause";
 import { Dishonesty } from "./Dishonesty";
 import type { Go } from "./go";
 import { HomeworkList } from "./HomeworkList";
@@ -313,6 +314,7 @@ export default function StudentPage({
         )}
       </Head>
       <Dishonesty clerkId={v.clerkId} cohortId={v.cohortId} />
+      {data.kind === "staff" && <ChatPause clerkId={v.clerkId} />}
       <StudentFacts v={v} onGo={onGo} onAdd={() => setAdd(true)} />
       <Seg label="Show" options={VIEWS} value={view} onChange={setView} />
       {view === "plan" ? (

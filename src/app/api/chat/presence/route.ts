@@ -15,6 +15,7 @@ import {
 } from "@/lib/supabase/queries/chat";
 import { createAdminClient } from "@/lib/supabase/server";
 import { markPresence, shortName, typingIn } from "@/lib/chat/extras";
+import { quietHere } from "@/lib/chat/pause";
 import { typingPlace } from "@/lib/chat/shared";
 import { presenceBodySchema } from "../schemas";
 
@@ -25,7 +26,7 @@ async function resolve(
   place: Place,
   callerUuid: string,
   clerkId: string
-): Promise<{ mine: string; theirs: string } | null> {
+): Promise<{ mine: string; theirs: string; other: string | null; staff: boolean } | null> {
   if ("channelId" in place) {
     const channel = await findChatChannelById(place.channelId);
     if (!channel) return null;
@@ -35,12 +36,17 @@ async function resolve(
     ]);
     if (!isMember && !isTutor) return null;
     const key = typingPlace.channel(channel.id);
-    return { mine: key, theirs: key };
+    return { mine: key, theirs: key, other: null, staff: isTutor };
   }
   const otherUuid = await getUserUuidByClerkId(place.withClerkId);
   if (!otherUuid || otherUuid === callerUuid) return null;
   // I type "to them"; they are typing here when they type "to me"
-  return { mine: typingPlace.dm(otherUuid), theirs: typingPlace.dm(callerUuid) };
+  return {
+    mine: typingPlace.dm(otherUuid),
+    theirs: typingPlace.dm(callerUuid),
+    other: otherUuid,
+    staff: false,
+  };
 }
 
 export async function POST(req: NextRequest) {
@@ -55,7 +61,9 @@ export async function POST(req: NextRequest) {
     parsed.data.typing ? resolve(parsed.data.typing, callerUuid, userId) : null,
     parsed.data.watch ? resolve(parsed.data.watch, callerUuid, userId) : null,
   ]);
-  await markPresence(callerUuid, typing?.mine ?? null);
+  // a paused student is not seen writing where nothing they write would arrive
+  const seen = typing && (typing.staff || !(await quietHere(callerUuid, typing.other)));
+  await markPresence(callerUuid, seen ? typing.mine : null);
 
   let people: { clerkId: string; name: string }[] = [];
   if (watch) {

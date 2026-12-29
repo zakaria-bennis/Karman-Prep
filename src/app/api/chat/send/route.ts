@@ -47,16 +47,13 @@ import {
 import { getUserUuidByClerkId } from "@/lib/supabase/queries/bookings";
 import { alertChatDanger } from "@/lib/chat-assistant/alert";
 import { DANGER_STOPPED } from "@/lib/moderation/danger";
+import { accountName } from "@/lib/moderation/names";
 import { moderateMessage } from "@/lib/moderation/pipeline";
 import { postMessage as slackPostMessage, SlackAdapterError } from "@/lib/integrations/slack";
 import { evaluateSendChannelAuth } from "@/lib/chat/can-send";
-import {
-  applyConsequence,
-  consequenceOf,
-  getStanding,
-  PAUSED_MESSAGE,
-  WARNING_MESSAGE,
-} from "@/lib/chat/standing";
+import { applyConsequence, consequenceOf, getStanding } from "@/lib/chat/standing";
+import { tutorReviews } from "@/lib/chat/pause";
+import { pausedWords, warningWords } from "@/lib/chat/standing-words";
 import { deriveClientMsgId } from "@/lib/chat/idempotency";
 import { sendMessageBodySchema } from "../schemas";
 import { withinLimit } from "@/lib/security/rate-limit";
@@ -236,17 +233,23 @@ async function handle(req: NextRequest) {
       )
     );
   if (isStudentSender && standing.paused) {
+    const tutor = await tutorReviews(senderUuid);
     return NextResponse.json(
-      { paused: true, message: outcome.danger ? DANGER_STOPPED : PAUSED_MESSAGE },
+      {
+        paused: true,
+        tutorReviews: tutor,
+        message: outcome.danger ? DANGER_STOPPED : pausedWords(tutor),
+      },
       { status: 403 }
     );
   }
 
   // Resolve sender's display name for the post.
   // (the sign-in service's name, or Karman's own record of it when that is not to hand)
-  const onFile = clerkUser?.firstName ? null : await senderName(senderUuid);
+  const signedInFirst = accountName(clerkUser?.firstName);
+  const onFile = signedInFirst ? null : await senderName(senderUuid);
   const displayName = formatDisplayName(
-    clerkUser?.firstName ?? onFile?.first_name ?? null,
+    signedInFirst ?? accountName(onFile?.first_name),
     clerkUser?.lastName ?? onFile?.last_name ?? null,
     isAnonymous
   );
@@ -292,12 +295,14 @@ async function handle(req: NextRequest) {
     const cost = isStudentSender
       ? await applyConsequence(senderUuid, consequenceOf(outcome))
       : null;
+    // who is told, and who will look
+    const tutor = !!(cost?.warned || cost?.paused) && (await tutorReviews(senderUuid));
     return NextResponse.json(
       {
         rejected: true,
-        message: cost?.paused && !outcome.danger ? PAUSED_MESSAGE : outcome.rejection_message,
-        ...(cost?.warned ? { warning: WARNING_MESSAGE } : {}),
-        ...(cost?.paused ? { paused: true } : {}),
+        message: cost?.paused && !outcome.danger ? pausedWords(tutor) : outcome.rejection_message,
+        ...(cost?.warned ? { warning: warningWords(tutor), tutorReviews: tutor } : {}),
+        ...(cost?.paused ? { paused: true, tutorReviews: tutor } : {}),
       },
       { status: 400 }
     );

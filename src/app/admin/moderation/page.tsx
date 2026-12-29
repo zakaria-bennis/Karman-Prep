@@ -5,7 +5,7 @@ import Link from "next/link";
 import DidntLoad from "@/app/dashboard/student/_portal/DidntLoad";
 import { adminPage } from "@/lib/admin/portal/guard";
 import { loadHeld } from "@/lib/admin/portal/held";
-import { listPaused } from "@/lib/chat/standing";
+import { pausedForAdmin } from "@/lib/chat/pause";
 import SearchBox from "../_portal/SearchBox";
 import { Pane, ui } from "../_portal/ui";
 import { HeldList, PausedList } from "./Held";
@@ -22,7 +22,7 @@ export default async function ModerationPage({
   const params = await searchParams;
   const kept = params.tab === "history";
   const q = params.q?.trim() || undefined;
-  const read = await Promise.all([loadHeld(kept, q), listPaused()]).catch((err) => {
+  const read = await Promise.all([loadHeld(kept, q), pausedForAdmin()]).catch((err) => {
     console.error("[admin/moderation] could not be read", err);
     return null;
   });

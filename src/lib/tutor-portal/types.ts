@@ -81,6 +81,16 @@ export interface UnreadChat {
   at: string;
 }
 
+/** A student warned in chat, or whose chats with other students are paused (chat-marks.ts). */
+export type ChatMark = {
+  studentId: string;
+  /** When it began: it names this warning or this pause, and no later one. */
+  at: string;
+} & (
+  | { kind: "warned" }
+  | { kind: "paused"; reason: import("@/lib/chat/standing-words").PauseReason }
+);
+
 /** A student whose SAT date moved past the one their Pro follows, waiting for this tutor's yes
  *  (src/lib/student/keep-pro-open.ts). Dates are YYYY-MM-DD. */
 export interface ProAsk {
@@ -150,6 +160,8 @@ export interface TutorData {
   unread: UnreadChat[];
   /** Karman tutors only: absent for an outside tutor. */
   proAsks?: ProAsk[];
+  /** The same: an outside tutor has no class chat, and is told nothing of it. */
+  chatMarks?: ChatMark[];
   /** Null when it does not apply, or could not be read: nothing is then asked for on a guess. */
   setup: TutorSetup | null;
   /** Staff only. */

@@ -1,8 +1,11 @@
 import { beforeEach, expect, it, vi } from "vitest";
-const m = vi.hoisted(() => ({ lookup: vi.fn(), upsert: vi.fn(), userId: "synthetic" }));
+const m = vi.hoisted(() => ({ lookup: vi.fn(), upsert: vi.fn(), userId: "synthetic", first: "" }));
 vi.mock("@clerk/nextjs/server", () => ({
   auth: async () => ({ userId: m.userId }),
-  currentUser: async () => ({ emailAddresses: [{ emailAddress: "fixture@example.invalid" }] }),
+  currentUser: async () => ({
+    emailAddresses: [{ emailAddress: "fixture@example.invalid" }],
+    firstName: m.first,
+  }),
 }));
 vi.mock("@/lib/supabase/server", () => ({
   createAdminClient: () => ({
@@ -72,4 +75,15 @@ it("says nothing of the database when a save is refused", async () => {
   const res = await POST(request() as never);
   expect(res.status).toBe(500);
   expect(await res.text()).not.toContain("users");
+});
+it("keeps a real first name, and none in place of a swear word", async () => {
+  for (const [first, first_name] of [
+    ["Dick", "Dick"],
+    ["Shit", null],
+  ] as const) {
+    m.first = first;
+    await POST(request() as never);
+    expect(m.upsert.mock.lastCall![0]).toMatchObject({ first_name });
+  }
+  m.first = "";
 });
