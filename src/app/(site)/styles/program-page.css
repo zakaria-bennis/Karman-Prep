@@ -189,13 +189,6 @@
   align-self: end;
   margin-top: 15%;
 }
-.ks .pgm-screens .scr-host {
-  position: relative;
-  color: #fff;
-}
-.ks.ks .pgm-screens .home {
-  background: rgba(255, 255, 255, 0.8);
-}
 .ks .pgm-screens :is(.mac-screen, .scr-host) img {
   position: absolute;
   inset: 0;
