@@ -57,6 +57,26 @@ describe("the portal's menus", () => {
       expect(menu.rail).not.toContain("chat");
   });
 
+  it("gives an outside tutor's student Homework, first as on the taught plans, and lands them there with work due", () => {
+    const [due, none] = [true, false].map((x) =>
+      menuOf("practice", false, false, false, { due: x })
+    );
+    expect(due.home).toBe("homework");
+    expect(none.home).toBe(PLANS.practice.home);
+    for (const menu of [due, none]) {
+      expect(menu.bar[0]).toBe(PLANS.cohort.bar[0]);
+      expect(menu.rail[0]).toBe(PLANS.cohort.rail[0]);
+      expect(menu.bar).toHaveLength(5);
+      for (const p of PLANS.practice.rail) expect(menu.rail).toContain(p);
+      expect(tuckedIn(menu)).toEqual(["rewards"]);
+      expect(labelOf("homework", menu)).toBe("Homework");
+    }
+    // a taught plan, a class and a school seat keep their own menus
+    expect(menuOf("cohort", false, false, false, { due: true })).toBe(PLANS.cohort);
+    expect(menuOf("practice", false, false, true, { due: true })).toBe(PLANS.cohort);
+    expect(menuOf("practice", true, false, false, { due: true })).toBe(GIVEN_WORK_MENU);
+  });
+
   it("leaves the taught plans as they are", () => {
     expect(menuOf("private", false, false, true)).toBe(PLANS.private);
     expect(menuOf("cohort", true)).toBe(PLANS.cohort);

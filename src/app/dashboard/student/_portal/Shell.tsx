@@ -118,11 +118,11 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
   const drawRail = railNow !== false;
   /* the phone's bar is a carousel (moreBar.ts): `turned` is its second set, which More brings in */
   const [turned, setTurned] = useState(false);
-  /* a student in a school class or on a tutor's roster has a Homework tab for the work set for them, and one
-     placed in a class has the class's menu */
+  /* a student in a school class, on a tutor's roster or on an outside tutor's code has a Homework tab for the
+     work set for them, and one placed in a class has the class's menu */
   /* Pro and Free land on their study plan; ?today=1 shows it on the design page */
   const planned = real ? Boolean(real.homework?.plan) : q.get("today") === "1";
-  const planMenu = menuOf(plan, real?.givenWork, planned, real?.inClass);
+  const planMenu = menuOf(plan, real?.givenWork, planned, real?.inClass, real?.outsideTutor);
   const away = tuckedIn(planMenu);
   /* ?page= opens a tab this plan has (the quiz screens send a student back with it) */
   // only a tab this student has: anything else in the address opens their home tab
@@ -350,7 +350,7 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
     move(() => {
       setPlan(next);
       setTurned(false);
-      setPage(menuOf(next, real?.givenWork, planned, real?.inClass).home);
+      setPage(menuOf(next, real?.givenWork, planned, real?.inClass, real?.outsideTutor).home);
     });
   };
 

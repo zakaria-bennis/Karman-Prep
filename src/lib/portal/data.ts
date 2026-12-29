@@ -90,6 +90,9 @@ export interface PortalData {
   /** In a school class or on a tutor's roster, so work can be set for them: the menu then has a
    *  Homework tab (plans.ts, menuOf). */
   givenWork: boolean;
+  /** An outside tutor's student, or one whose tutor is gone with homework still open: the menu has Homework
+   *  too, and they land on it while anything is `due` (plans.ts, menuOf). */
+  outsideTutor?: { due: boolean };
   /** On Free or Pro, placed in a class by an admin (student/context.ts, placedInClass): the menu then has
    *  the class's Homework and Chat (plans.ts, menuOf). Absent for everyone else. */
   inClass?: boolean;

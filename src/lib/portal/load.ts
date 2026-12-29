@@ -38,6 +38,7 @@ import { examTakenAt, keptDaysOf } from "@/lib/student/kept-days";
 import { FREE_DAY_SHOWN, dayKey, freeDayOf } from "@/lib/student/streak";
 import { ownSessionsOfStudent } from "@/lib/tutor-portal/own-sessions";
 import { examOpensAt } from "./exam-hold";
+import { givenBy } from "./given-work";
 import { lastReinforce } from "./last-reinforce";
 import { homeworkOf, homeworkReads, sessionsOf, withPlacementDue, workshopOf } from "./homework";
 import { loadPlanAnswers, type QuizRow } from "@/lib/study-plan/answers";
@@ -663,7 +664,7 @@ export async function loadPortalData(
     student: sittings ? { ...student, sittings } : student,
     ...(later ? { sittingsLater: later } : {}),
     homework,
-    givenWork: ctx.inSchool || ctx.onRoster === true,
+    ...givenBy(ctx, homework),
     ...(ctx.placedInClass ? { inClass: true } : {}),
     streak: student.streak?.current ?? 0,
     bestStreak: student.streak?.longest ?? 0,
