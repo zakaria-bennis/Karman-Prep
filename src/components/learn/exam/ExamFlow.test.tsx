@@ -13,6 +13,7 @@ const actions = vi.hoisted(() => ({
 }));
 const submit = vi.hoisted(() => ({
   run: (_timeUp?: boolean) => Promise.resolve() as Promise<unknown>,
+  ask: () => Promise.resolve(false),
 }));
 const sendSubmit = vi.hoisted(() => vi.fn());
 const replace = vi.hoisted(() => vi.fn());
@@ -72,8 +73,10 @@ vi.mock("./ExamModule", () => ({
     serverNow: string;
     module: { key: string };
     notice: string | null;
+    onAsk(): Promise<boolean>;
     onSubmit(answers: object[], timeUp: boolean, signal: AbortSignal): Promise<unknown>;
   }) => {
+    submit.ask = p.onAsk;
     submit.run = (timeUp = false) => p.onSubmit([], timeUp, signal);
     return (
       <>
@@ -254,6 +257,25 @@ describe("a module's submit the server did not take", () => {
     actions.actionExamState.mockResolvedValue({ ok: true, value: moduleAt(LATER, "rw2") });
     await act(async () => expect(submit.run()).resolves.toBeUndefined());
     expect(screen.getByText(`module rw2 read at ${LATER}`)).toBeTruthy();
+  });
+});
+
+describe("a module whose submit was never answered", () => {
+  it("moves on to the result when the server has it", async () => {
+    show(moduleAt(OPENED, "m2"));
+    const done = { ...moduleAt(LATER), stage: "done" };
+    actions.actionExamState.mockResolvedValue({ ok: true, value: done });
+    await act(async () => expect(await submit.ask()).toBe(true));
+    expect(screen.getByText("ending")).toBeTruthy();
+  });
+
+  it("stays when it is still open, or cannot be asked", async () => {
+    show(moduleAt(OPENED, "m2"));
+    actions.actionExamState.mockResolvedValue({ ok: true, value: moduleAt(LATER, "m2") });
+    await act(async () => expect(await submit.ask()).toBe(false));
+    actions.actionExamState.mockRejectedValue(new Error("offline"));
+    await act(async () => expect(await submit.ask()).toBe(false));
+    expect(screen.getByText(/^module m2/)).toBeTruthy();
   });
 });
 

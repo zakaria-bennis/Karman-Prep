@@ -1,8 +1,10 @@
 "use client";
 import { useEffect, useRef } from "react";
+import { ANSWER_BOX_ID } from "@/lib/quiz/answer-box";
 
 export type ShortcutHandlers = {
-  pick?(letter: "A" | "B" | "C" | "D"): void;
+  /** True when the letter is an answer to choose here. Where it is not, C opens the calculator. */
+  pick?(letter: "A" | "B" | "C" | "D"): boolean;
   bookmark?(): void;
   pencil?(): void;
   eraser?(): void;
@@ -33,10 +35,13 @@ export function useShortcuts(handlers: ShortcutHandlers) {
   ref.current = handlers;
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      if (e.defaultPrevented || typing(e.target)) return;
+      if (e.defaultPrevented) return;
       const h = ref.current;
       const mod = e.metaKey || e.ctrlKey;
       const key = e.key.toLowerCase();
+      // the box of a typed answer takes no letters, so C is still the calculator's there
+      const inBox = (e.target as HTMLElement | null)?.id === ANSWER_BOX_ID;
+      if (typing(e.target) && !(inBox && key === "c" && !mod)) return;
       if (mod && key === "z") {
         e.preventDefault();
         (e.shiftKey ? h.redo : h.undo)?.();
@@ -53,7 +58,7 @@ export function useShortcuts(handlers: ShortcutHandlers) {
         e.preventDefault();
         fn();
       };
-      if (/^[abcd]$/.test(key)) return run(h.pick && (() => h.pick!(key.toUpperCase() as "A")));
+      if (/^[abcd]$/.test(key) && h.pick?.(key.toUpperCase() as "A")) return e.preventDefault();
       if (key === "s") return run(h.bookmark);
       if (key === "p") return run(h.pencil);
       if (key === "e") return run(h.eraser);

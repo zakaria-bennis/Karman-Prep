@@ -13,7 +13,7 @@ import {
   type StudentPlan,
   type Tag,
 } from "./plan";
-import type { SubLevels } from "@/lib/skills/level72";
+import type { OwnLevels } from "@/lib/skills/own-levels";
 
 type Rows = { levels: LevelRow[]; reviews: ReviewRow[] };
 export type SavedStudent = Rows & { student: string; plan: StudentPlan; done: boolean };
@@ -28,7 +28,7 @@ export interface Store {
   writeTags(rows: readonly Tag[]): Promise<void>;
   students(): Promise<string[]>;
   rows(student: string): Promise<Rows>;
-  subLevels(student: string): Promise<SubLevels>;
+  ownLevels(student: string): Promise<OwnLevels>;
   write(rows: Rows): Promise<void>;
   remove(student: string, gone: StudentPlan["gone"]): Promise<void>;
 }
@@ -105,8 +105,8 @@ export async function undoTags(store: Store, saved: Saved, pace: Pace) {
 export async function planStudents(store: Store, list: MoveList): Promise<SavedStudent[]> {
   const out: SavedStudent[] = [];
   for (const student of await store.students()) {
-    const [rows, subs] = await Promise.all([store.rows(student), store.subLevels(student)]);
-    const plan = planStudent(student, rows.levels, rows.reviews, subs, list);
+    const [rows, own] = await Promise.all([store.rows(student), store.ownLevels(student)]);
+    const plan = planStudent(student, rows.levels, rows.reviews, own, list);
     if (plan.levels.length || plan.reviews.length)
       out.push({ student, ...rows, plan, done: false });
   }

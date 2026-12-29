@@ -930,7 +930,8 @@
     gap: var(--pad);
     max-width: none;
     margin: 0;
-    overflow: hidden;
+    /* clip, not hidden: a press or the keyboard on a wide row must not scroll the closed rail sideways */
+    overflow: clip;
     --glass: rgb(255 251 244 / 0.54);
     --frost: blur(calc(22px * var(--frost-k))) saturate(1.7) brightness(1.06);
     --lens: var(--rail-lens);

@@ -1,0 +1,107 @@
+# ============================================================
+# Release build: the production build of the site, made here and kept 3 days as an artifact. It is
+# downloaded and uploaded to Cloudflare from elsewhere; this workflow deploys nothing.
+#
+# It uses no secrets. The NEXT_PUBLIC_ values are repository variables: publishable values that Next.js
+# writes into the pages. Everything private is read by the Worker from Cloudflare while it runs. The
+# build only loads the modules that create the service clients, which may refuse to load without a value:
+# they get a stand-in, and the job fails if a stand-in is written into the output.
+#
+# The artifact of a public repository can be downloaded by others, so nothing private may ever be added
+# to this job.
+# ============================================================
+
+name: Release build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# A newer commit on the branch replaces the build of the one before it.
+concurrency:
+  group: release-build-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Release build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      NEXT_PUBLIC_APP_URL: ${{ vars.NEXT_PUBLIC_APP_URL }}
+      NEXT_PUBLIC_KARMAN_LAUNCHED: ${{ vars.NEXT_PUBLIC_KARMAN_LAUNCHED }}
+      NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+      NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: ${{ vars.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY }}
+      NEXT_PUBLIC_SENTRY_DSN: ${{ vars.NEXT_PUBLIC_SENTRY_DSN }}
+      NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: ${{ vars.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY }}
+      NEXT_PUBLIC_CLERK_SIGN_IN_URL: ${{ vars.NEXT_PUBLIC_CLERK_SIGN_IN_URL }}
+      NEXT_PUBLIC_CLERK_SIGN_UP_URL: ${{ vars.NEXT_PUBLIC_CLERK_SIGN_UP_URL }}
+      NEXT_PUBLIC_CLERK_AFTER_SIGN_IN_URL: ${{ vars.NEXT_PUBLIC_CLERK_AFTER_SIGN_IN_URL }}
+      NEXT_PUBLIC_CLERK_AFTER_SIGN_UP_URL: ${{ vars.NEXT_PUBLIC_CLERK_AFTER_SIGN_UP_URL }}
+      # Stand-ins, never part of the build (checked in "What is in the build").
+      STRIPE_SECRET_KEY: sk_test_not_part_of_this_build
+      CLERK_SECRET_KEY: sk_test_not_part_of_this_build
+      RESEND_API_KEY: re_not_part_of_this_build
+      # No browser code in the site uses this key today. When some does, the check fails, and the real
+      # publishable key belongs here.
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: sb_publishable_not_part_of_this_build
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      # Exactly the packages the lock file names.
+      - run: npm ci --no-audit --no-fund
+      - name: Build
+        shell: bash
+        run: npm run cf:build:release 2>&1 | tee build.log
+      # The student portal's lazy tabs carry their stylesheets into the server's page (lazyTabs.tsx).
+      - run: node scripts/build/check-lazy-css.mjs
+      - name: What is in the build
+        shell: bash
+        run: |
+          fail() { echo "::error::$1"; exit 1; }
+          for f in worker.js .build/open-next.config.edge.mjs middleware/handler.mjs server-functions/default/handler.mjs; do
+            test -s ".open-next/$f" || fail "missing from the build: $f"
+          done
+          test -d .open-next/assets/_next/static && test -d .open-next/cache || fail "the assets or the page cache are missing"
+          grep -q __KARMANPREP_CRON_PATCH__ .open-next/worker.js || fail "the cron handler is missing"
+          test -z "$(find .open-next -name '.env*' -o -name '.dev.vars*')" || fail "an env file is in the build"
+          for key in $(compgen -e | grep '^NEXT_PUBLIC_'); do
+            test -n "${!key}" || fail "$key is empty"
+          done
+          found=$(grep -rlF not_part_of_this_build .open-next || true)
+          test -z "$found" || fail "a stand-in value is in the build: $found"
+          test -z "$(git status --porcelain --untracked-files=no)" || fail "the build changed a file of the commit"
+      # Cloudflare refuses a Worker over 65,433 KiB (the same limit as in worker-pages.yml).
+      - name: The upload fits
+        shell: bash
+        run: |
+          npx wrangler deploy --dry-run --outdir "$RUNNER_TEMP/upload" | tee "$RUNNER_TEMP/upload.txt"
+          size=$(sed -n 's/.*Total Upload: \([0-9]*\).*/\1/p' "$RUNNER_TEMP/upload.txt")
+          test -n "$size" && test "$size" -lt 62000
+      # One archive, because an artifact alone drops symbolic links and hidden folders.
+      - name: Pack
+        shell: bash
+        run: |
+          git rev-parse HEAD > .open-next/BUILD_COMMIT
+          cp build.log .open-next/BUILD_LOG
+          tar -czf open-next.tar.gz .open-next
+          sha256sum open-next.tar.gz > open-next.tar.gz.sha256
+          ls -l open-next.tar.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: open-next-${{ github.sha }}
+          path: |
+            open-next.tar.gz
+            open-next.tar.gz.sha256
+          retention-days: 3
+          compression-level: 0
+          if-no-files-found: error

@@ -28,6 +28,7 @@ vi.mock("./ChatThread", () => ({
   default: ({ thread }: { thread: { name: string } }) => <p>Open: {thread.name}</p>,
   Face: () => null,
   Here: () => null,
+  TutorTag: () => null,
   gist: () => "",
 }));
 vi.mock("@/lib/portal/reward-actions", () => ({}));
@@ -318,4 +319,14 @@ it.each([
   expect(things()).toBeNull();
   await back();
   expect(window.location.pathname).toBe("/before");
+});
+
+it("beside the page, going back over a step of something else leaves what is open", async () => {
+  render(<Levels on={false} />, { wrapper: StrictMode });
+  await press("Deeper");
+  expect(window.history.length).toBe(first);
+  // a quiz over the page takes a step, and closes
+  window.history.pushState({ ...window.history.state, kpPlay: true }, "");
+  await back();
+  expect(at()).toBe("1");
 });

@@ -122,15 +122,6 @@ const lesson: Lesson = {
       text: "The choice sounds reasonable in real life, but nothing in the text gives a reason for it. If you need an outside fact to defend the choice, cross it out.",
     },
   ],
-  tip: {
-    kind: "reading",
-    title: "Finish the sentence first",
-    steps: [
-      "Cover the choices. Say the facts in one line: because of this and this, ______.",
-      "Fill the blank with the smallest claim that fits.",
-      "Hold each choice to one test: if the text is true, must this be true too?",
-    ],
-  },
   quiz: [
     {
       passage:

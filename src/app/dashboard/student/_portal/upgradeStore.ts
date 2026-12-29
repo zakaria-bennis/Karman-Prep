@@ -2,8 +2,7 @@
 // thing calls `askUpgrade(why)` when it is tapped (founder, 2026-11-14: "a locked feature says
 // Upgrade when tapped"). A Start button checks `isLocked` first (useDailyTen.tsx).
 import { useSyncExternalStore } from "react";
-import { type Access, type Locked } from "@/lib/portal/locks";
-import type { PlanId } from "@/lib/plans/catalog";
+import type { Locked } from "@/lib/portal/locks";
 
 let asked: Locked | null = null;
 const heard = new Set<() => void>();
@@ -25,6 +24,3 @@ const subscribe = (l: () => void) => {
 };
 const read = () => asked;
 export const useUpgrade = () => useSyncExternalStore(subscribe, read, () => null);
-
-/** What the portal needs to know to lock things: the signed-in student's plan and access. */
-export type Gate = { planId: PlanId; access: Access } | null;

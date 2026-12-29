@@ -121,15 +121,6 @@ const lesson: Lesson = {
       text: "The choice sounds like a generalization, but one note goes against the sentence. Test words such as always, all and usually against each note.",
     },
   ],
-  tip: {
-    kind: "reading",
-    title: "Name or group?",
-    steps: [
-      "Look at the subject of each choice: one name, or a group such as many plants?",
-      "Cross out every choice of the wrong kind.",
-      "For an example, look for the proof. For a generalization, test the sentence against each note.",
-    ],
-  },
   quiz: [
     {
       passage: `${NOTES}\n\n• Some plants spread their seeds by wind.\n\n• A dandelion seed floats on a tuft of fine hairs.\n\n• A maple seed spins like a helicopter blade as it falls.\n\n• A milkweed seed drifts on silky threads.`,

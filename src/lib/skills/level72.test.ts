@@ -40,7 +40,7 @@ describe("a Library skill's level, the one rule every screen reads (data audit, 
   it("the school roster reads the same level as the student's portal", () => {
     const answers = new Map([[sub, 4 as const]]);
     const saved = new Map([[skill.id, 1]]);
-    const school = levels72(answers, saved)
+    const school = levels72(() => answers, saved)
       .flatMap((d) => d.skills)
       .find((k) => k.id === skill.id);
     expect(school?.level).toBe(level72(skill.id, saved, answers));
