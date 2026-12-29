@@ -49,6 +49,8 @@ export interface StudentContext {
   ownPlan?: boolean;
   /** Seated in a school class (a teacher can set work), so the menu has Homework. */
   inSchool: boolean;
+  /** On a tutor's roster (a tutor's code, or a Karman tutor), so the menu has Homework too. */
+  onRoster?: boolean;
   /** In a cohort, so Messages has a group chat to open. */
   hasChat: boolean;
   showCalendar: boolean;
@@ -158,6 +160,7 @@ export async function studentContextFor(
       ? { ownPlan: true }
       : {}),
     inSchool,
+    onRoster: taught.tutors.length > 0,
     hasChat: inCohort,
     showCalendar: showsCalendar(plan),
     ...(taught.failed ? { taughtUnread: true } : {}),

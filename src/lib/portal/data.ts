@@ -87,8 +87,9 @@ export interface PortalData {
   /** Homework, for Cohort and Private students, and a student a teacher or tutor can set
    *  work for. */
   homework: RealHomework | null;
-  /** Seated in a school class: the menu then has a Homework tab (plans.ts, menuOf). */
-  school: boolean;
+  /** In a school class or on a tutor's roster, so work can be set for them: the menu then has a
+   *  Homework tab (plans.ts, menuOf). */
+  givenWork: boolean;
   /** The one streak: days with a finished task (src/lib/student/streak.ts), and the longest. */
   streak: number;
   bestStreak: number;

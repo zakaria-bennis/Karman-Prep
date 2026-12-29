@@ -25,6 +25,12 @@ it("says the words are moving until the marks are drawn where they came to rest"
   const moved = vi.fn();
   const stop = whenMoved(pane, layer, moved);
   const moving = () => layer.hasAttribute("data-moving");
+  // from the first moment, while the explanation is still sliding in
+  expect(moving()).toBe(true);
+  top = 10;
+  frames(1);
+  expect(moving()).toBe(true);
+  expect(moved).not.toHaveBeenCalled();
   frames(6);
   expect(moved).toHaveBeenCalledOnce();
   expect(moving()).toBe(false);

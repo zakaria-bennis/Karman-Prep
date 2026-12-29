@@ -5,14 +5,12 @@ import {
   FLOOR_ABOVE,
   STOPS,
   WORKS,
-  apart,
   begun,
   follow,
   landed,
   landing,
   lap,
   lid,
-  nearest,
   risen,
   rising,
   spoken,
@@ -25,24 +23,12 @@ const ROOM: Room = [0.12, 0.44];
 const SCREENS = [390 / 664, 390 / 844, 820 / 1180, 1024 / 900, 1440 / 900, 2560 / 1080];
 
 describe("the round hall", () => {
-  it("has no end: every lap is the same", () => {
+  it("comes round to the opening's own bay after the last work", () => {
+    expect([lap(-1), lap(STOPS), lap(STOPS + 2)]).toEqual([WORKS.length, 0, 2]);
     for (const aspect of SCREENS)
-      for (const p of [0, 0.4, 3, 7.7, 8.5]) {
-        const a = stand(p, aspect, ROOM);
-        const b = stand(p + 3 * STOPS, aspect, ROOM);
-        expect(b.turn - a.turn).toBeCloseTo(3 * STOPS * BAY, 9);
-        expect(b.yaw).toBeCloseTo(a.yaw, 9);
-        expect(b.tall).toBeCloseTo(a.tall, 9);
-      }
-    expect(lap(STOPS)).toBe(0);
-  });
-
-  it("goes to a stop the short way round, and never to before the opening", () => {
-    expect(apart(8.5, 0)).toBeCloseTo(-0.5);
-    expect(nearest(STOPS, 8)).toBe(STOPS + 8);
-    expect(nearest(STOPS + 8.2, 1)).toBe(2 * STOPS + 1);
-    expect(nearest(STOPS + 3.4, 3)).toBe(STOPS + 3);
-    expect(nearest(0, 8)).toBe(8);
+      WORKS.forEach((_, i) =>
+        expect(stand(i + 1, aspect, ROOM).turn).toBeCloseTo((i + 1) * BAY, 0)
+      );
   });
 
   it("makes a step in about a second, softly, at any frame rate, and never past the exhibit", () => {
@@ -66,7 +52,7 @@ describe("the round hall", () => {
   it("never jumps, never turns fast and always looks ahead or at the wall", () => {
     for (const aspect of SCREENS) {
       let last = stand(0, aspect, ROOM);
-      for (let p = 0.01; p <= STOPS + 1; p += 0.01) {
+      for (let p = 0.01; p <= WORKS.length; p += 0.01) {
         const now = stand(p, aspect, ROOM);
         expect(now.turn).toBeGreaterThan(last.turn);
         expect(now.turn - last.turn).toBeLessThan(0.0045);
@@ -78,7 +64,7 @@ describe("the round hall", () => {
   });
 
   it("shows one stop's words at a time", () => {
-    for (let p = 0; p < STOPS; p += 0.05) {
+    for (let p = 0; p <= WORKS.length; p += 0.05) {
       const shown = [...Array(STOPS).keys()].map((k) => spoken(k, p)).filter((v) => v > 0.5);
       expect(shown.length).toBeLessThanOrEqual(1);
     }
