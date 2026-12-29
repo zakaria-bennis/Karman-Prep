@@ -26,6 +26,8 @@ type Miss = {
   tag: string | null;
   modes: Set<Mode>;
   exam: boolean;
+  /** How many times it was missed. */
+  times: number;
 };
 type OneOf<T> = T | T[] | null | undefined;
 const one = <T>(x: OneOf<T>): T | undefined => (Array.isArray(x) ? x[0] : (x ?? undefined));
@@ -45,10 +47,11 @@ export async function readLedger(
   );
   const misses = new Map<string, Miss>();
   const right = new Map<string, number>();
-  const miss = (a: Omit<Miss, "modes" | "exam">, mode: Mode | null, exam = false) => {
-    const m = misses.get(a.id) ?? { ...a, modes: new Set<Mode>(), exam };
+  const miss = (a: Omit<Miss, "modes" | "exam" | "times">, mode: Mode | null, exam = false) => {
+    const m = misses.get(a.id) ?? { ...a, modes: new Set<Mode>(), exam, times: 0 };
     m.at = Math.max(m.at, a.at);
     m.exam ||= exam;
+    m.times++;
     if (mode) m.modes.add(mode);
     misses.set(a.id, m);
   };
@@ -130,7 +133,7 @@ export async function readLedger(
     if (gone.has(m.id)) continue;
     const under = filed(m);
     if (isLeft(m)) {
-      left.push({ id: m.id, ...under });
+      left.push({ id: m.id, ...under, ...(m.times > 1 ? { twice: true as const } : {}) });
       continue;
     }
     const key = `${under.skill}|${under.modes.join()}`;

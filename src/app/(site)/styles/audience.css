@@ -373,6 +373,8 @@
   width: 91.86%;
   height: 87.9%;
   overflow: hidden;
+  /* whatever lies on whatever in here, the bezel stays over all of it */
+  isolation: isolate;
 }
 .ks .mac-screen img {
   display: block;
@@ -424,7 +426,7 @@
   }
 }
 
-/* ---------- For tutors: the five points beside their own screens (PortalTour.tsx) ---------- */
+/* ---------- For tutors: the six points beside their own screens (PortalTour.tsx) ---------- */
 .ks .au-tour {
   width: min(1480px, 100%);
   display: grid;
@@ -443,20 +445,20 @@
 .ks .pt {
   width: 100%;
   display: grid;
-  grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
+  grid-template-columns: minmax(300px, 440px) minmax(0, 1fr);
   align-items: center;
   gap: clamp(20px, 2.6vw, 44px);
 }
 .ks .pt-list {
   display: grid;
-  gap: 4px;
+  gap: 2px;
 }
 .ks .pt-list button {
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr);
   align-items: start;
   gap: 16px;
-  padding: 12px 16px 12px 14px;
+  padding: 8px 16px 8px 14px;
   border: 0;
   border-radius: 20px;
   background: transparent;
@@ -471,7 +473,7 @@
 }
 .ks .pt-say {
   display: grid;
-  gap: 4px;
+  gap: 2px;
   min-width: 0;
 }
 .ks .pt-list b {
@@ -596,13 +598,13 @@
     margin-inline: auto;
   }
 }
-/* a phone: the five symbols in a row, the chosen one's words under them, then the portal on a phone */
+/* a phone: the six symbols in a row, the chosen one's words under them, then the portal on a phone */
 @media (max-width: 640px) {
   .ks .pt {
     gap: 26px;
   }
   .ks .pt-list {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 0;
     padding-bottom: 150px;
     position: relative;

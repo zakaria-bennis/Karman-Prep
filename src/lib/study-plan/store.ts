@@ -52,9 +52,16 @@ export type PlanRunRow = {
   trial: { multiplier: number; held: boolean; answered?: number } | null;
   moved: { from: number; to: number } | null;
   tested: { id: string; right: number; total: number }[] | null;
+  total?: number | null;
+  /** A mistake set's: how many were answered. */
+  answered?: number | null;
 };
 
 const idOf = (id: string | null) => (id ? currentSkillId(id) : null);
+
+/** A mistake set handed in with more left blank than answered: it does not check "Mistakes to fix" off. */
+const mostlyBlank = ({ answered, total }: PlanRunRow) =>
+  answered != null && answered * 2 < (total ?? 0);
 
 /** The runs finished since `since`, newest first. */
 const planRuns = (rows: readonly PlanRunRow[], since: string): PlanRun[] =>
@@ -78,7 +85,7 @@ const planRuns = (rows: readonly PlanRunRow[], since: string): PlanRun[] =>
             },
           }
         : {}),
-      ...(r.scope === WHOLE_REVIEW ? { whole: true } : {}),
+      ...(r.scope === WHOLE_REVIEW && !mostlyBlank(r) ? { whole: true } : {}),
       rose: !!r.moved && r.moved.to > r.moved.from,
       tested: (r.tested ?? []).map((t) => ({ ...t, id: currentSkillId(t.id) })),
     }));

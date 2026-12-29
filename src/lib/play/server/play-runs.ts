@@ -16,6 +16,8 @@ import { reinforceOfToday } from "@/lib/exams/reinforce";
 import type { ExamResult } from "@/lib/exams/result";
 import { findSitting } from "@/lib/exams/store";
 import { SET_POOL_LIMIT, endlessPool, practiceSetPool } from "@/lib/assembler/set-pool";
+import { withBlanks } from "@/lib/assembler/mistake-set-run";
+import { idsThatFit } from "@/lib/assembler/plan-room";
 import { answeredInRuns, findOpenRun, insertRun, loadResponses } from "@/lib/assembler/run-store";
 import type {
   RunForm,
@@ -25,12 +27,14 @@ import type {
   RunView,
 } from "@/lib/assembler/run-types";
 import { insertOneStart } from "@/lib/assembler/one-start";
+import { answersKept, openView } from "@/lib/assembler/run-picks";
 import { buildView, lexLess } from "@/lib/assembler/run-view";
 import { stableHash } from "@/lib/catalog-practice/picker";
 import { targetDifficulty } from "@/lib/daily-ten/select";
 import { olderLevel } from "@/lib/portal/skill-bridge";
 import { aimed, SET_SIZE } from "@/lib/play/mastery";
 import { MAX_DIFFICULTY } from "@/lib/plans/catalog";
+import { mixSkills, rankMistakes } from "../mistake-set";
 import { PART_REVIEW, WHOLE_REVIEW, scopesBefore } from "../scopes-before";
 import { SKILLS72, skill72, type Section72 } from "@/lib/skills/ids72";
 import type { Level72, PlayScope } from "../types";
@@ -45,6 +49,8 @@ import { missedQuestions, type Missed } from "./missed";
 export const HEARTS = 3;
 /** Review: the most mistakes in one review. */
 const REVIEW_SIZE = 10;
+/** A mistake set reads a few more than it asks: one may have left the plan or the bank. */
+const SPARE = 5;
 /** Questions read for a skill set: its pool (practiceSetPool) and a few more. */
 const SET_READ = SET_POOL_LIMIT + 6;
 /** And for a student who has answered most of those. */
@@ -58,7 +64,7 @@ const subjectOf = (section: Section72): "math" | "reading" =>
   section === "Math" ? "math" : "reading";
 
 async function view(run: RunRecord): Promise<RunView> {
-  return buildView(run, await loadResponses(run.id));
+  return openView(run, withBlanks(run, await loadResponses(run.id)));
 }
 
 /** A read started before it is known to be needed: a failure surfaces only when it is awaited. */
@@ -96,7 +102,9 @@ const UNTOUCHED_MS = 12 * 60 * 60_000;
  *  another aim than the one asked for now. */
 async function untouched(open: RunRecord, other = false): Promise<boolean> {
   if (!other && Date.now() - Date.parse(open.startedAt) < UNTOUCHED_MS) return false;
-  return (await loadResponses(open.id)).length === 0;
+  if ((await loadResponses(open.id)).length) return false;
+  // one graded at its end keeps its answers apart until it is handed in
+  return open.form.grading !== "end" || !(await answersKept(open.id));
 }
 
 /**
@@ -392,6 +400,8 @@ export function nextEndless(
  * A review of mistakes: the student's misses on one Library skill (from the skill's page), or the
  * questions picked in the Mistake Log. Up to ten, newest first, graded as they go. `exam`: what they missed
  * in that finished full-length exam, the skill that cost the most points first (founder, 2026-12-24).
+ * With none of these it is a mistake set: chosen here (mistake-set.ts), and nothing says correct or missed until all
+ * of it is handed in (founder, 2026-12-28). A mistake is put right only then, since its answers are graded only then.
  */
 export async function startReview(
   clerkId: string,
@@ -404,7 +414,11 @@ export async function startReview(
     exam !== undefined ? `review:exam:${exam}` : skill ? `review:${skill.id}` : WHOLE_REVIEW;
   // the open run, the misses and the plan are read at the same time (speed pass, 2026-12-03); an
   // open run still wins, and "nothing to review" still comes before the plan's limit
-  const openRead = early(findOpenRun(clerkId, "practice-set", scopesBefore(scope)));
+  const mistakeSet = scope === WHOLE_REVIEW && !input.questionIds?.length;
+  // a review of picked mistakes says correct or missed as it goes, so it is never the mistake set to go on with
+  const openRead = early(
+    findOpenRun(clerkId, "practice-set", scopesBefore(scope), mistakeSet ? "end" : undefined)
+  );
   const missedRead = early(missedQuestions(clerkId));
   const accessRead = early(assertQuestionsLeft(clerkId));
   const sittingRead = early(
@@ -414,11 +428,9 @@ export async function startReview(
   const open = await openRead;
   // one made ready ahead of its press, before a newer mistake, waits to see whether it still holds them all:
   // "Mistakes to fix" is done by the whole review
-  const ready =
-    open && scope === WHOLE_REVIEW && !input.questionIds?.length && (await untouched(open, true))
-      ? open
-      : null;
-  if (open && !ready && !input.questionIds?.length) return view(open);
+  const unbegun = !!open && mistakeSet && (await untouched(open, true));
+  const ready = unbegun ? open : null;
+  if (open && !unbegun && !input.questionIds?.length) return view(open);
   const missed = await missedRead;
   // the tags came with the misses; only a variant's real question is still looked up
   const filed = await skills72Of(missed, new Map(missed.map((m) => [m.questionId, m.tag])));
@@ -429,11 +441,13 @@ export async function startReview(
         ? input.questionIds.includes(m.questionId)
         : !skill || filed.get(m.questionId)?.id === skill.id
   );
-  const picked = (
-    exam !== undefined && asked.length
-      ? costliestFirst((await sittingRead)?.result, asked, (m) => filed.get(m.questionId)?.id)
-      : asked
-  ).slice(0, REVIEW_SIZE);
+  const skillOf = (m: { questionId: string }) => filed.get(m.questionId)?.id;
+  const picked = mistakeSet
+    ? rankMistakes(asked, skillOf, new Date()).slice(0, REVIEW_SIZE + SPARE)
+    : (exam !== undefined && asked.length
+        ? costliestFirst((await sittingRead)?.result, asked, skillOf)
+        : asked
+      ).slice(0, REVIEW_SIZE);
   if (!picked.length) throw new Error("Nothing to review");
   const part = scope === WHOLE_REVIEW && picked.length < Math.min(REVIEW_SIZE, missed.length);
   const keptAs = part ? PART_REVIEW : scope;
@@ -466,22 +480,37 @@ export async function startReview(
     ]),
   };
   const familyOf = new Map(bank.items.map((i) => [i.id, i.family]));
-  const ids = oneOfEachVariantFamily(
+  const askable = oneOfEachVariantFamily(
     picked
       .map((m) => m.questionId)
       .filter((id) => bank.snapshots.has(id))
-      .map((id) => ({ id, family: familyOf.get(id) ?? "" }))
-  ).map((m) => m.id);
-  // it stays while all it asks is still to put right, and it is full or holds every mistake left
+      .map((id) => ({ questionId: id, id, family: familyOf.get(id) ?? "" }))
+  );
+  // graded all at once, a set holds no question the plan has no room for (a review stops at the last one)
+  const room = mistakeSet
+    ? await idsThatFit(
+        clerkId,
+        access,
+        askable.map((m) => m.id)
+      )
+    : null;
+  const found = askable.filter((m) => !room || room.has(m.id)).slice(0, REVIEW_SIZE);
+  const ids = (mistakeSet ? mixSkills(found, skillOf) : found).map((m) => m.id);
+  // it stays while all it asks is still to put right, it asks as many as one made now would, and the plan still
+  // has room for all of it (Free's questions may have gone elsewhere since)
   const left = new Set(missed.map((m) => m.questionId));
   if (
     ready?.sequence.every((id) => left.has(id)) &&
-    (ready.sequence.length >= REVIEW_SIZE || ids.every((id) => ready.sequence.includes(id)))
+    ready.sequence.length >= ids.length &&
+    ((await idsThatFit(clerkId, access, ready.sequence))?.size ?? Infinity) >= ready.sequence.length
   )
     return buildView(ready, []);
   if (!ids.length) throw new Error("Nothing to review");
   const subject = bank.items.find((i) => i.id === ids[0])?.section ?? "reading";
-  const title = exam !== undefined ? examName(exam) : (skill?.name ?? "Mistakes");
+  const title =
+    exam !== undefined
+      ? examName(exam)
+      : (skill?.name ?? (mistakeSet ? "Mistake set" : "Mistakes"));
   const skills: Record<string, { s: string; d: string }> = {};
   for (const id of ids) {
     const s = filed.get(id);
@@ -494,7 +523,7 @@ export async function startReview(
     scope: keptAs,
     form: {
       title,
-      grading: "instant",
+      grading: mistakeSet ? "end" : "instant",
       sections: [{ key: "main", title, subject, seconds: null, questionIds: ids }],
       play: { mode: "review", skillId: skill?.id, skills, practiceSet: access.practiceSet },
     },

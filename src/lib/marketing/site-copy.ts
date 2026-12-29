@@ -26,7 +26,6 @@
 // the pages a parent pays on talk to the parent ("your student").
 // ============================================================
 
-import { CLIMB } from "./climb";
 import {
   PRO_CARD_LINE,
   PRO_FREE,
@@ -185,19 +184,11 @@ starts: Classes start {start}.
 clock label: Registration closes in
 clock: days | hours | min | sec
 
-## 22 Program: the climb
-headline: Everything your student practices shapes the next class
-text: ${W(MP.classesPerWeek)} live classes a week for ${w(MP.weeks)} weeks. Between them, your student has all of these, and their tutor sees the results before choosing what to teach.
-tools: A lesson for every skill = A video and practice for each of the ${QB.skills} skills on the SAT. | The Daily 10 = Ten questions a day on the skills they miss most. | Time trials = The same skills against the clock, to build speed. | The Challenge = Two hard questions a day, to raise the ceiling. | Full-length exams = ${W(MP.fullLengthTests)} of them, timed and scored like the real SAT. | The Mistake Log = Every miss is kept, explained and practiced again.
-score: Predicted score
-test: Practice test {n}
-next: Next class: {what}
-classes: Commas, missed in the Daily 10 | Linear functions, slow in time trials | Transitions, missed on the exam | Slope, back in the Mistake Log | Inferences, missed in the Challenge | Quadratics, slow in time trials | Circles, missed on the exam | Percentages, missed in the Daily 10
-last: Ready for the SAT
-gained: {n} points since the first class
-first: The starting score
-goal: Guaranteed ${CLIMB.start + (guaranteedGain(CLIMB.start, "cohort") ?? 0)}
-link: Take a free SAT practice test
+## 22 Program: the class
+headline: ${W(MP.weeks)} weeks with a class at your student's level
+label: What the program looks like
+pieces: Homework = From the skills your student misses | Class = A class and a tutor, all week long | Parent portal = You see the same day your student does
+screens: A week of homework in the student portal, each piece on one skill, with the finished ones checked. | The class chat: students ask about an exam question and their tutor answers. | The parent portal: what a student finished today, what is left, and the predicted score.
 
 ## 29 Program: the value
 headline: What the seat is worth
@@ -209,7 +200,8 @@ price: ${$(MP.price)}
 ## 23 Program: the portal
 headline: We run the prep, and you stay close to it
 sees: The predicted score, next to the target | What your student finished today, and what's left | Notes from the tutor, in plain words | Whether the guarantee is on track | One press to remind your student or write to the tutor | A progress report by email every day
-alt: The parent portal in week {week}: Wyatt's predicted score is {score} and his target is {target}, beside what he finished today.
+alt: The parent portal in week {week}: Wyatt's predicted score is {score} and his target is {target}.
+today alt: Wyatt's evening in week {week}: three of his four pieces are done, and one button reminds him of the last.
 week: Week {n}
 to go: {n} to go
 past: {n} past target
@@ -237,6 +229,7 @@ later one: Can't start in {month}? The next cohort starts the week of {start}.
 ## 31 Private: opening
 headline: A private tutor who gets to know your student
 text: They learn how your student thinks, build each session around what your student needs, and stay with them from the first session to the last.
+button: Choose a package
 team: Our tutors are PhD students, medical students and professors.
 alt: The tutor's page for Maya, a student: the three skills of the next lesson, each with why it is missed and what to do, above the tutor's own note on how Maya learns.
 
@@ -492,12 +485,12 @@ second button: See the tutor portal
 
 ## 112 Tutors: what your students get
 headline: What your students get
-points: ${PRO.name} for free, ${$(PRO.monthly)} a month on its own | ${QB.verifiedCount} original questions | Practice for all ${QB.skills} SAT skills | An explanation for every question | Time trials to build speed | ${QB.proTests} full-length practice tests
+points: ${PRO.name} for free, ${$(PRO.monthly)} a month on its own | ${QB.verifiedCount} original questions | Practice for every SAT skill | An explanation for every question | Time trials to build speed | ${QB.proTests} full-length practice tests
 note: ${GP.without}
 
 ## 113 Tutors: what you get
 headline: You teach, we handle the rest
-rows: Clarity before every session = What each student keeps missing, why they miss it and what to do about it. | Every mistake, sorted = Daily questions, time trials and practice tests, marked and grouped by skill. | Parents see every lesson = One press sends what you taught, how the last test went and the homework. | Know where every student stands = Scores, homework and test dates for up to ${TA.maxStudents} students, with anyone falling behind at the top. | Practice between lessons = ${PRO.name} is free for every student: new questions every day and ${QB.proTests} practice tests.
+rows: Clarity before every session = What each student keeps missing, why they miss it and what to do about it. | Every mistake, sorted = Daily questions, time trials and practice tests, marked and grouped by skill. | Parents see every lesson = One press sends what you taught, how the last test went and the homework. | Know where every student stands = Scores, homework and test dates for up to ${TA.maxStudents} students, with anyone falling behind at the top. | Practice between lessons = ${PRO.name} is free for every student: new questions every day and ${QB.proTests} practice tests. | Scheduling made simple = Add, move or cancel a session in seconds.
 research link: See the research behind it
 
 ## 114 Tutors: close
@@ -572,7 +565,7 @@ class: Period 2 SAT Prep
 
 ## 142 Tutors: the portal's screens
 opening: A student's page in the tutor portal: a predicted 1430, the SAT date, this week's practice, the next session with a button to join it, and the next lesson. | The status email to that student's parents, already written.
-screens: A student's next lesson: three skills, each with why it is missed, what to do about it and how many were missed, over a button that goes through the mistakes. | A student's thirteen mistakes sorted by skill, each with where it was made: a time trial, a skill set or a full-length exam. | The end of the email to a student's parents, with the homework and the next session, over a button that sends it and sets the homework. | A tutor's students on one screen, each with a predicted score, homework and whether they are on track. The one whose homework is behind comes first. | A student's practice: 20 of 22 days in December, with the questions answered and the time spent today.
+screens: A student's next lesson: three skills, each with why it is missed, what to do about it and how many were missed, over a button that goes through the mistakes. | A student's thirteen mistakes sorted by skill, each with where it was made: a time trial, a skill set or a full-length exam. | The end of the email to a student's parents, with the homework and the next session, over a button that sends it and sets the homework. | A tutor's students on one screen, each with a predicted score, homework and whether they are on track. The one whose homework is behind comes first. | A student's practice: 20 of 22 days in December, with the questions answered and the time spent today. | A tutor's week, Sunday to Saturday: seven sessions with seven students, each with its time.
 written: Written for you
 send: You just press send
 

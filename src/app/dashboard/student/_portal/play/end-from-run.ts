@@ -71,7 +71,7 @@ export function endFromRun(
       endless: { run, best, newBest: run > best, hearts: play?.endless?.hearts ?? 3 },
     };
   }
-  if (mode === "review") return { ...base, activity: "review" };
+  if (mode === "review") return { ...base, activity: "review", answered: view.result?.answered };
   if (mode === "trial") {
     const t = view.result?.trial;
     const subject = section?.subject ?? "reading";

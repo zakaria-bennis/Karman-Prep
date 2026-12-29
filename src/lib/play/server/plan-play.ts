@@ -159,7 +159,10 @@ export async function planPlay(
     // every skill touched moves along its spaced-review schedule (a miss: back tomorrow)
     writes.reviews = reviewRowsFor(
       schedule,
-      answers.map((a) => ({ skillId: a.skillId, ok: a.ok || a.rescued })),
+      answers
+        // a mistake left blank says nothing about its skill
+        .filter((a) => !run.form.blank?.includes(a.questionId))
+        .map((a) => ({ skillId: a.skillId, ok: a.ok || a.rescued })),
       play.mode === "daily" && run.scope ? run.scope : challengeDayKey(new Date())
     );
     if (play.mode === "endless") {

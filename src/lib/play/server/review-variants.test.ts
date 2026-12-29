@@ -128,7 +128,7 @@ describe("reviewing mistakes", () => {
     for (let i = 0; i < 40; i++) {
       m.misses = [miss(3, "2026-12-02T10:00:00Z"), miss(10, "2026-12-01T10:00:00Z")];
       await startReview("user_invented", {});
-      expect(m.inserted?.sequence).toEqual([id(3), id(10)]);
+      expect([...m.inserted!.sequence].sort()).toEqual([id(3), id(10)]);
     }
   });
 

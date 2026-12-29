@@ -122,8 +122,8 @@ const SOCIAL_MARK: Record<keyof typeof SOCIALS, ReactNode> = {
   ),
 };
 
-/** The light and dark button, in the top bar of every page, so it never lies over what is being read (founder,
- *  2026-12-28). ShellBehaviour presses it. */
+/** The light and dark button, in the bottom right corner of every page, so the top bar holds only the ways through the
+ *  site (founder, 2026-12-29). ShellBehaviour presses it. */
 function ThemeButton() {
   return (
     <>
@@ -256,11 +256,7 @@ export default function SitePage({
         <a className="mark" href={ROUTES.home} aria-label={SITE.logo}>
           <KarmanLogo tone="site" />
         </a>
-        {bare ? (
-          noTheme ? null : (
-            <ThemeButton />
-          )
-        ) : (
+        {bare ? null : (
           <nav aria-label="Main">
             <a className="nl" href={ROUTES.program}>
               {SITE["program link"]}
@@ -281,7 +277,6 @@ export default function SitePage({
               {SITE["sign up link"]}
             </a>
             <AccountSpot label={SITE["portal link"]} />
-            {noTheme ? null : <ThemeButton />}
             <button className="menu" type="button" aria-expanded="false" aria-controls="menu">
               <span>{SITE.menu}</span>
               <i aria-hidden="true" />
@@ -327,6 +322,7 @@ export default function SitePage({
         {children}
         {next ? <NextPages from={next} /> : null}
       </main>
+      {noTheme ? null : <ThemeButton />}
       {bare ? null : (
         <footer className="ft">
           <nav className="ft-cols" aria-label="Footer">

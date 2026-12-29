@@ -20,7 +20,6 @@ import "./styles/foot.css";
 import "./styles/edge.css";
 import "./styles/program.css";
 import "./styles/audience.css";
-import "./styles/portals.css";
 import "./styles/program-page.css";
 import "./styles/schools.css";
 import "./styles/school-call.css";

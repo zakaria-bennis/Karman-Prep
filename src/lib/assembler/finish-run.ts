@@ -149,6 +149,9 @@ async function planFinish(
   // a portal run's answers earn no tokens (runs.ts answerQuestion): it banks coins, below
   const tokens = run.form.play ? 0 : await tokensForRun(run.id, run.studentId);
   const result = summarise(run, withMoves, tokens, keyOf);
+  // a time trial counts its own (time-trial-run.ts)
+  if (run.form.grading === "end" && run.form.play?.mode === "review")
+    result.answered = responses.filter((r) => r.studentAnswer !== "").length;
   if (run.kind === "full-test" || run.kind === "diagnostic") {
     const scored = (section: Section) => {
       const keys = run.form.sections.filter((s) => s.subject === section).map((s) => s.key);

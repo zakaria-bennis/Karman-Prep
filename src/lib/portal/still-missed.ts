@@ -8,8 +8,8 @@ import type { Mode } from "@/app/dashboard/student/_portal/mistakeLogData";
 export type Filed = { skill: string; modes: Mode[] };
 /** Every mistake a student has made, without the questions themselves. */
 export type Ledger = {
-  /** Still to put right, the newest miss first. */
-  left: (Filed & { id: string })[];
+  /** Still to put right, the newest miss first, and whether it was missed more than once. */
+  left: (Filed & { id: string; twice?: true })[];
   /** Put right since: how many of each. */
   fixed: (Filed & { n: number })[];
   /** No longer asked, or never marked: neither left nor fixed. */
