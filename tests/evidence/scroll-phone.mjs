@@ -213,6 +213,9 @@ try {
     desk = await (await browser.newContext({ viewport: size, deviceScaleFactor: 3 })).newPage();
   } else await meet();
   await measure();
+} catch (e) {
+  console.error(e);
+  process.exitCode = 1;
 } finally {
   if (session) await call("DELETE", session).catch(() => {});
   if (driver) {
@@ -223,7 +226,7 @@ try {
     }
     driver.kill();
   }
-  await browser?.close();
+  if (browser) await browser.close();
 }
 
 /** Opens Safari on the simulated iPhone. */
