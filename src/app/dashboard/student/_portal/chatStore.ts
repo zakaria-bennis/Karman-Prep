@@ -97,6 +97,8 @@ type State = {
   strikes: number;
   warning: boolean;
   paused: boolean;
+  /** A tutor reviews this student's chats; with none now, Karman's team does. */
+  tutorReviews: boolean;
   /** The student is in a skill set, a quiz or an exam: no chat and no sign of it. */
   inQuiz: boolean;
   /** True when the messages are real ones from the live chat (see chatLive.ts). */
@@ -190,6 +192,7 @@ let state: State = {
   strikes: 0,
   warning: false,
   paused: false,
+  tutorReviews: true,
   inQuiz: false,
   live: false,
   peers: CLASSMATES,
@@ -299,6 +302,7 @@ export const chat = {
       strikes: 0,
       warning: false,
       paused: false,
+      tutorReviews: true,
     });
   },
   presence: (presence: Presence) => set({ ...state, presence }),

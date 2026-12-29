@@ -36,6 +36,8 @@
 /* ---- the page ---- */
 .page {
   display: grid;
+  /* never wider than the screen: a long name in the bar above ends in "…" */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--pad);
   width: 100%;
   font-size: 15px;

@@ -67,6 +67,10 @@ function Section({ name, data, delay }: { name: string; data: SectionSummary; de
           style={{ "--w": Math.max(4, ((data.score - 200) / 600) * 100) } as React.CSSProperties}
         />
       </div>
+      {/* said only here and only to those who got it, never during the exam (founder, 2026-12-29) */}
+      {data.route === "harder" && (
+        <p className={s.note}>You got the harder second half in {name}.</p>
+      )}
       <ul className={s.domains}>
         {data.domains.map((d) => (
           <li key={d.id} className={s.domain}>

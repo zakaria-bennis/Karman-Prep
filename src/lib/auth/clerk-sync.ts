@@ -7,7 +7,7 @@ import { alertUntilSent } from "@/lib/billing/alerts";
 import { stripe } from "@/lib/integrations/stripe/client";
 import { SUBSCRIPTION_PLAN_IDS } from "@/lib/plans/catalog";
 import { createAdminClient } from "@/lib/supabase/server";
-import { plainName } from "@/lib/marketing/lead-rules";
+import { accountName } from "@/lib/moderation/names";
 import { appUrl } from "@/lib/reserve/notify";
 import { disconnectCalendar } from "@/lib/tutor-calendar/connection";
 import { verifiedPrimaryEmail } from "./account-email";
@@ -21,12 +21,14 @@ export async function syncClerkUser(clerkId: string): Promise<void> {
   });
   if (!clerk) return;
   const email = verifiedPrimaryEmail(clerk);
+  // a name we would not save ourselves leaves the one we have
+  const [first, last] = [accountName(clerk.firstName), accountName(clerk.lastName)];
   const { error } = await createAdminClient()
     .from("users")
     .update({
       ...(email ? { email } : {}),
-      ...(clerk.firstName ? { first_name: plainName(clerk.firstName) } : {}),
-      ...(clerk.lastName ? { last_name: plainName(clerk.lastName) } : {}),
+      ...(first ? { first_name: first } : {}),
+      ...(last ? { last_name: last } : {}),
     })
     .eq("clerk_id", clerkId)
     // someone whose record was erased stays erased, even while their sign-in still stands

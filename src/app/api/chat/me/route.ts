@@ -11,6 +11,7 @@ import { safeAuth as auth } from "@/lib/auth/dev-auth";
 import { channelUnread, isHere, shortName, tutorOf } from "@/lib/chat/extras";
 import { ensureClassChats } from "@/lib/chat/provisioning";
 import { hasClassSeat } from "@/lib/plans/class-seat";
+import { tutorReviews } from "@/lib/chat/pause";
 import { getStanding } from "@/lib/chat/standing";
 import { isAfterHours } from "@/lib/chat-assistant/model";
 import { getUserUuidByClerkId } from "@/lib/supabase/queries/bookings";
@@ -116,5 +117,7 @@ export async function GET() {
     unread,
     afterHours: isAfterHours(),
     paused: standing.paused,
+    // who the pause waits for: their tutor, or with none Karman's team
+    ...(standing.paused ? { tutorReviews: await tutorReviews(selfUuid) } : {}),
   });
 }

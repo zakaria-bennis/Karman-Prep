@@ -6,9 +6,9 @@
  * 2. every question (trial questions included, which is what they are for), with that population held
  *    fixed and priors centred on each question's cold-start values from its 1 to 7 rating.
  * The results go to quiz_questions.calib_* (column-only updates). Scoring blends them in by how many answers
- * back them (src/lib/sat-engine/params.ts), so a handful of sittings barely moves anything: measured on
- * invented students (calibration.test.ts), the same answers score at most 10 points differently after 5
- * sittings, 20 after 20 and 30 after 100.
+ * back them (src/lib/sat-engine/params.ts), and not at all until a question has 50 (founder, 2026-12-29).
+ * Measured on invented students (calibration.test.ts), the same answers then score at most 30 points
+ * differently.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -19,14 +19,19 @@ import {
   type Answer,
   type CalibrationResult,
 } from "@/lib/sat-engine/calibrate";
-import { coldStartParams, paramsOf, type EngineItem } from "@/lib/sat-engine/params";
+import {
+  RESPONSES_NEEDED,
+  coldStartParams,
+  paramsOf,
+  type EngineItem,
+} from "@/lib/sat-engine/params";
 import { loadExamQuestions } from "./questions";
 import { NORM_MIN_ANSWERS, bandOf, median } from "./pacing";
 import { skill72Tags } from "./store";
 
 export const CALIBRATION_MODEL = "karman-3pl-em-exams-v1";
 /** Below this many sittings of a form that were really taken, nothing is written. */
-export const MIN_SITTINGS = 5;
+export const MIN_SITTINGS = RESPONSES_NEEDED;
 /** A sitting was really taken when each of the exam's four modules has at least this share answered. */
 export const TAKEN_SHARE = 0.5;
 const MODULES = ["rw1", "rw2", "m1", "m2"];
@@ -140,7 +145,8 @@ export async function recalibrateForm(
   let updated = 0;
   const now = new Date().toISOString();
   for (const item of result.items.values()) {
-    if (!item.responses) continue;
+    // a second module only some of them were given may have fewer answers than there are sittings
+    if (item.responses < RESPONSES_NEEDED) continue;
     const { error: writeError } = await db()
       .from("quiz_questions")
       .update({
