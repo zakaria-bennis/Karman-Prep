@@ -28,11 +28,6 @@ export function sceneOf<T>(exam: number, scenes: readonly T[]): T {
   return scenes[(place - 1 + scenes.length) % scenes.length];
 }
 
-/** The scene the card shows now, or null for the beach that stands until enough scenes are approved: with fewer
- *  than two, the same one would come twice in a row. */
-export const sceneShown = (exam: number): ExamSceneEntry | null =>
-  SCENES.length > 1 ? sceneOf(exam, SCENES) : null;
-
 /** How near exam day is, from the days left: 0 a week or more before it, 1 on the day. */
 export const nearness = (daysLeft: number): number =>
   Math.min(1, Math.max(0, 1 - Math.max(0, Math.floor(daysLeft)) / 7));

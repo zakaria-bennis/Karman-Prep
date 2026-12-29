@@ -62,7 +62,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%}
 .shade{position:absolute;inset:0;background:linear-gradient(90deg,${shade})}
 .w,button{position:relative}h2{font:400 ${phone ? 20 : 28}px T,serif}p{font:500 ${phone ? 13 : 15}px H,sans-serif;margin-top:6px}
 button{margin-left:auto;border:0;font:600 16px H,sans-serif}
-.early{min-width:${phone ? 130 : 234}px;height:${phone ? 56 : 60}px;border-radius:14px;color:inherit;background:${night ? "rgb(6 10 28/.52)" : "rgb(255 248 240/.42)"};border:1px solid ${night ? "rgb(255 255 255/.42)" : "rgb(58 20 48/.38)"}}
+.early{min-width:${phone ? 130 : 234}px;height:${phone ? 56 : 60}px;border-radius:14px;color:inherit;background:${night ? "rgb(6 10 28/.52)" : "rgb(255 248 240/.42)"};border:1px solid ${night ? "rgb(255 255 255/.42)" : "rgb(16 32 60/.38)"}}
 .go{min-width:118px;height:44px;border-radius:12px;background:${night ? "#f9b549" : "#e8901c"};color:#2a1500}
 </style><section><canvas></canvas><div class=shade></div><div class=w><h2></h2><p></p></div><button></button></section>`;
 };

@@ -11,9 +11,8 @@ import { ACCESSORIES, Dressed, type Outfit } from "./accessories";
 import { useEquipped } from "./equipped";
 import { KINDS, SORTS, type Work } from "./homeworkData";
 import { calm, cut, stir, two, useClock } from "./homeworkMotion";
-import { Shore } from "./HomeworkShore";
 import { ExamScene } from "./exam-scenes/ExamScene";
-import { nearness, sceneShown, type ExamSceneEntry } from "./exam-scenes/scenes";
+import { nearness, SCENES, sceneOf, type ExamSceneEntry } from "./exam-scenes/scenes";
 import { BIG, LeadStart, TIME } from "./LeadStart";
 import { DAILY_MINUTES } from "./nextTask";
 import { DAY } from "./progressData";
@@ -306,7 +305,7 @@ export function ExamBanner({
   open: forced,
   due,
   number,
-  scene = sceneShown(number),
+  scene = sceneOf(number, SCENES),
   hold,
   character,
 }: {
@@ -322,8 +321,8 @@ export function ExamBanner({
   closes: number;
   /** Which exam it is, from 1: it picks the scene behind the card. */
   number: number;
-  /** The scene itself, to look at one that is not on the page yet. */
-  scene?: ExamSceneEntry | null;
+  /** Another scene than its own, to look at one (/dev/exam-scenes). */
+  scene?: ExamSceneEntry;
   /** Which exam it is: its name, and its name where there is little room. */
   name: readonly [string, string];
   open: boolean;
@@ -337,9 +336,9 @@ export function ExamBanner({
   const open = !early && !held && (forced || (now >= opens && now < closes));
   const over = !forced && now >= closes;
   const start = useRef<HTMLButtonElement>(null);
-  // which film: the page's own light or dark
+  // which half: the page's own light or dark
   const [mode, setMode] = useState<"day" | "night">("night");
-  // before the first paint, so the sea never opens in the other light
+  // before the first paint, so the scene never opens in the other light
   useLayoutEffect(() => {
     const root = document.documentElement;
     const read = () => setMode(root.getAttribute("data-kp-mode") === "light" ? "day" : "night");
@@ -358,22 +357,13 @@ export function ExamBanner({
     );
   }, [open]);
   return (
-    <section
-      className={styles.exam}
-      data-open={open || undefined}
-      data-scene={scene?.id}
-      aria-label="Full-length exam"
-    >
-      {/* each exam has its own scene (exam-scenes/); until the first ones are approved it is the beach */}
-      {scene ? (
-        <ExamScene
-          scene={scene}
-          day={mode === "day"}
-          near={nearness(((due?.getTime() ?? opens) - now) / DAY)}
-        />
-      ) : (
-        <Shore day={mode === "day"} />
-      )}
+    <section className={styles.exam} data-open={open || undefined} aria-label="Full-length exam">
+      {/* each exam has its own scene (exam-scenes/), which grows as its day comes near */}
+      <ExamScene
+        scene={scene}
+        day={mode === "day"}
+        near={nearness(((due?.getTime() ?? opens) - now) / DAY)}
+      />
       {character && (
         <span className={styles.examFox} aria-hidden="true">
           <Dressed
