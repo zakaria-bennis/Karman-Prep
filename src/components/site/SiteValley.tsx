@@ -12,7 +12,7 @@
 // It follows the page's light or dark switch (data-mode on #ks) and the footer's "Hold the painting still";
 // reduced motion holds it still. It stops while the tab is hidden and holds its last picture while the page
 // is pinched bigger (lib/flight/hold.ts). The engine loads in its own chunk after the page is up, so the
-// words never wait for it. Behind the canvas is a photograph of the same place (SiteValley.module.css), seen
+// words never wait for it. Behind the canvas is a photograph of the same place (site-valley.css), seen
 // from the first paint, all that is seen where a device cannot draw the valley, and seen again if the
 // graphics card takes the canvas back while the page is open.
 import { useEffect, useRef, useState } from "react";
@@ -22,7 +22,6 @@ import type { Kept } from "@/lib/gallery/way";
 import { loadAhead } from "@/lib/themes/sky-turn";
 import { afterIntro } from "./home/intro/after";
 import { motionPaused } from "./live/motion";
-import styles from "./SiteValley.module.css";
 
 /** Where a page other than home rests on the route: the first place, the one in the photograph. */
 const REST_AT = 0;
@@ -132,12 +131,12 @@ export default function SiteValley({
   return (
     <div
       ref={stage}
-      className={rest ? `${styles.stage} ${styles.rest}` : styles.stage}
+      className={rest ? "site-valley-stage site-valley-rest" : "site-valley-stage"}
       data-painted={painted || undefined}
       data-backdrop=""
       aria-hidden="true"
     >
-      <canvas ref={canvas} className={styles.canvas} />
+      <canvas ref={canvas} className="site-valley-canvas" />
     </div>
   );
 }

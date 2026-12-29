@@ -93,7 +93,7 @@
 }
 
 /* ---------- back: everything stands as it was left, and the live landscape fades in over its picture ---------- */
-/* only where a picture was kept; naming that also outweighs the valley's own photograph by night (SiteValley.module.css), which
+/* only where a picture was kept; naming that also outweighs the valley's own photograph by night (site-valley.css), which
    weighed the same and won: another view of the mountains stood here and then jumped to the real one */
 .ks[data-way="back"][style*="--way-still"] [data-backdrop] {
   background-image: var(--way-still);

@@ -1,5 +1,6 @@
-/* The site's valley (SiteValley.tsx), fixed behind the page. */
-.stage {
+/* The site's valley (SiteValley.tsx), fixed behind the page. Plain rules, not a module, on purpose:
+   font-homes.test.ts says why. */
+.site-valley-stage {
   position: fixed;
   inset: 0 0 auto;
   height: 100vh;
@@ -12,18 +13,18 @@
      it for a screen wider than the picture. Taken by scripts/dev/valley-stills.mjs. */
   background: #dfe9f5 url("/valley/still-day.webp") center / cover;
 }
-:global(.ks[data-mode="dark"]) .stage {
+.ks[data-mode="dark"] .site-valley-stage {
   background: #3a2440 url("/valley/still-dusk.webp") center / cover;
 }
 @media (orientation: portrait) {
-  .stage {
+  .site-valley-stage {
     background-image: url("/valley/still-day-tall.webp");
   }
-  :global(.ks[data-mode="dark"]) .stage {
+  .ks[data-mode="dark"] .site-valley-stage {
     background-image: url("/valley/still-dusk-tall.webp");
   }
 }
-.canvas {
+.site-valley-canvas {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -32,19 +33,19 @@
   opacity: 0;
 }
 /* it fades in, and goes at once: a canvas the graphics card took back is black, and never seen leaving */
-.stage[data-painted] .canvas {
+.site-valley-stage[data-painted] .site-valley-canvas {
   opacity: 1;
   transition: opacity 0.9s ease;
 }
 /* held still: each step down the page is a short fade (engine.ts sets data-swap) */
-.stage[data-painted] .canvas[data-swap] {
+.site-valley-stage[data-painted] .site-valley-canvas[data-swap] {
   opacity: 0;
   transition-duration: 0.24s;
 }
 
 /* Every page but home: a thin mist over the resting valley, so words set straight on the landscape read
    over its dark rock (seen on a real graphics chip, 2026-12-16; home has its own haze as it travels). */
-.rest::after {
+.site-valley-rest::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -52,6 +53,6 @@
   /* it lifts on the way down to the footer's lake (engine.ts, onDown) */
   opacity: var(--veil, 1);
 }
-:global(.ks[data-mode="dark"]) .rest::after {
+.ks[data-mode="dark"] .site-valley-rest::after {
   background: rgb(26 17 42 / 0.38);
 }

@@ -1,5 +1,5 @@
 // Photographs the site's valley (src/lib/valley) from its first place, by day and at dusk, wide and tall: the
-// pictures a page shows until the live valley is drawn (SiteValley.module.css). Run it again after any change
+// pictures a page shows until the live valley is drawn (site-valley.css). Run it again after any change
 // to the valley's land, light or camera.
 //   npm run dev:next   (in another terminal), then:
 //   node scripts/dev/valley-stills.mjs [baseUrl]

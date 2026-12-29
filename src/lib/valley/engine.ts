@@ -20,7 +20,7 @@
  * - It draws softer by itself on a slow device, stops when the tab is hidden, and holds its last frame
  *   while the page is pinched bigger (lib/flight/hold.ts).
  * - Until it is drawn, and where a device has no graphics card to draw it, the page shows a photograph of it
- *   from the first place (public/valley/still-*, SiteValley.module.css). If the graphics card takes the canvas
+ *   from the first place (public/valley/still-*, site-valley.css). If the graphics card takes the canvas
  *   back while the page is open (a lost context), or will not take a shader, the photograph shows until the
  *   valley can be drawn.
  */

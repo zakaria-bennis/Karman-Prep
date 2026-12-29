@@ -1,7 +1,9 @@
 // The website and the portals share no small style sheet. The build puts style sheets together into bigger files, one
 // after the other along every page that has the last one in, and never asks what that costs the other pages: one font
 // or one button both sides had was enough to pack the quiz's 120 kB into the file every public page waits for (2026-12-28).
-// So each side registers its own fonts, and the light and dark button's styles load with every page (app/layout.tsx).
+// So each side registers its own fonts, the light and dark button's styles load with every page (app/layout.tsx), and the
+// valley's rules are plain ones (site-valley.css): the build may not pack a plain sheet into a page that never asked for
+// it, so the file that holds it takes in nothing of the portals'. Seen in production builds; without it, no gain at all.
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, it } from "vitest";
@@ -34,4 +36,10 @@ it("the light and dark button brings no sheet of its own", () => {
   expect(readFileSync(join(SRC, "app/layout.tsx"), "utf8")).toContain(
     'import "./sun-moon-switch.css";'
   );
+});
+
+it("the valley's rules stay plain, loaded by the website's frame", () => {
+  const frame = importers(/import "\.\/site-valley\.css"/);
+  expect(frame).toEqual(["components/site/SitePage.tsx"]);
+  expect(importers(/SiteValley\.module/)).toEqual([]);
 });

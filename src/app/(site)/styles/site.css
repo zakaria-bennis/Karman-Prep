@@ -3,7 +3,7 @@
 .ks {
   min-height: 100svh;
 }
-/* behind everything, for the instant before the landscape is drawn: the colour of its own sky (SiteValley.module.css),
+/* behind everything, for the instant before the landscape is drawn: the colour of its own sky (site-valley.css),
    or a black screen flashes first (seen on a slow phone, 2026-12-23) */
 html:has(#ks),
 .ks.lit:not(.cb-page) {
