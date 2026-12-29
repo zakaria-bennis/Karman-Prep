@@ -132,6 +132,8 @@
   display: flex;
   align-items: center;
   gap: 10px 24px;
+  /* clear of the light and dark button in the corner (film.css): 44px wide, 16px from the edge */
+  padding-right: max(0px, 84px - var(--gutter));
 }
 .ks .ft-legal {
   display: flex;
@@ -245,7 +247,7 @@
   /* the word's reflection has the water to itself, then the last lines */
   .ks .ft .ft-base {
     gap: 0 18px;
-    padding: 19vw 0 0;
+    padding: 19vw max(0px, 84px - var(--gutter)) 0 0;
   }
   /* the icons themselves start on the page's edge, not the room to press around them */
   .ks .ft .ft-social {

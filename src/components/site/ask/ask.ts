@@ -1,7 +1,8 @@
 "use client";
 
 // What the home page's question bar (AskBar.tsx) and the FAQ page's chat (AskPage.tsx) share: sending a
-// question to Karman's assistant.
+// question to Karman's assistant, and keeping the light and dark button out of the bar's way.
+import { useEffect, type RefObject } from "react";
 
 export interface AskWords {
   label: string;
@@ -49,4 +50,38 @@ export async function askKarman(
     /* offline or the request failed: the visitor is pointed to a person */
   }
   return `${words.broke} ${email}`;
+}
+
+/** The light and dark button stands in the bottom right corner, where a phone's Send button passes. While the bar is
+ *  in the lowest part of the screen, or its field has the keyboard, the button steps aside (film.css,
+ *  [data-ask-near]). */
+export function useClearCorner(box: RefObject<HTMLFormElement>) {
+  useEffect(() => {
+    const ks = document.getElementById("ks");
+    const form = box.current;
+    if (!ks || !form) return;
+    let near = false;
+    let typing = false;
+    const paint = () => ks.toggleAttribute("data-ask-near", near || typing);
+    const watch = new IntersectionObserver(
+      ([entry]) => {
+        near = entry.isIntersecting;
+        paint();
+      },
+      { rootMargin: "-85% 0px 0px 0px" }
+    );
+    watch.observe(form);
+    const type = (e: FocusEvent) => {
+      typing = e.type === "focusin";
+      paint();
+    };
+    form.addEventListener("focusin", type);
+    form.addEventListener("focusout", type);
+    return () => {
+      watch.disconnect();
+      form.removeEventListener("focusin", type);
+      form.removeEventListener("focusout", type);
+      ks.removeAttribute("data-ask-near");
+    };
+  }, [box]);
 }

@@ -196,7 +196,7 @@ test("the keyboard works the switch, and what it says agrees with the page", asy
   await expect(ks(page)).toHaveAttribute("data-mode", "light");
 });
 
-test("the button is round, big enough for a finger, and stands in the top bar on every size of screen", async ({
+test("the button is round, big enough for a finger, and stands in the bottom right corner on every size of screen", async ({
   page,
 }) => {
   await open(page);
@@ -205,10 +205,10 @@ test("the button is round, big enough for a finger, and stands in the top bar on
     const box = (await theme(page).boundingBox())!;
     expect(box.width).toBeGreaterThanOrEqual(44);
     expect(box.height).toBe(box.width);
-    expect(box.y + box.height).toBeLessThan(80);
-    expect(box.x + box.width).toBeLessThanOrEqual(width);
+    expect(box.x + box.width).toBe(width - 16);
+    expect(box.y + box.height).toBe(800 - 16);
   }
-  expect(await theme(page).evaluate((el) => !!el.closest("header.hd"))).toBe(true);
+  expect(await theme(page).evaluate((el) => !!el.closest("header.hd"))).toBe(false);
 });
 
 test.describe("the valley behind the page", () => {
