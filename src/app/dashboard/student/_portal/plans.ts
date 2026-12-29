@@ -93,6 +93,12 @@ export const TODAY_MENU: Menu = {
   today: true,
 };
 
+/** A student on an outside tutor's code: Homework where the taught plans have it, first on both. On a phone
+ *  Rewards goes under More, as on every other menu with Homework, and the Mistake Log keeps a place. */
+const TUTOR_MENU: Menu = { ...TODAY_MENU, home: "library", today: false };
+/** The same with something to do: Homework is where they land. */
+const TUTOR_DUE_MENU: Menu = { ...TUTOR_MENU, home: "homework" };
+
 /** What a page is called on this menu. */
 export const labelOf = (page: Page, menu: Menu): string =>
   page === "homework" && menu.today ? "Today" : LABEL[page];
@@ -100,26 +106,38 @@ export const labelOf = (page: Page, menu: Menu): string =>
 /** The menu a student sees: their plan's, or the one with Homework for a student a teacher or tutor sets
  *  work for. One an admin placed in a class has the class's menu, with its Homework and Chat; what each page
  *  opens still follows their own plan. One who only writes to a class's tutor (`chat`) has their own menu with
- *  Chat, under More on a phone. Everyone else keeps the menu as it is. */
+ *  Chat, under More on a phone. `outside`: an outside tutor's student (portal/data.ts), and whether anything
+ *  is due. Everyone else keeps the menu as it is. */
 export const menuOf = (
   plan: Plan,
   givenWork = false,
   today = false,
   inClass = false,
-  chat = false
+  chat = false,
+  outside?: { due: boolean }
 ): Menu => {
-  const menu = menuFor(plan, givenWork, today, inClass);
+  const menu = menuFor(plan, givenWork, today, inClass, outside);
   return chat && !menu.rail.includes("chat")
     ? { ...menu, rail: menu.rail.flatMap((p) => (p === "library" ? [p, "chat" as const] : [p])) }
     : menu;
 };
-const menuFor = (plan: Plan, givenWork: boolean, today: boolean, inClass: boolean): Menu =>
+const menuFor = (
+  plan: Plan,
+  givenWork: boolean,
+  today: boolean,
+  inClass: boolean,
+  outside?: { due: boolean }
+): Menu =>
   plan !== "practice"
     ? PLANS[plan]
     : inClass
       ? PLANS.cohort
       : givenWork
         ? GIVEN_WORK_MENU
-        : today
-          ? TODAY_MENU
-          : PLANS.practice;
+        : outside
+          ? outside.due
+            ? TUTOR_DUE_MENU
+            : TUTOR_MENU
+          : today
+            ? TODAY_MENU
+            : PLANS.practice;

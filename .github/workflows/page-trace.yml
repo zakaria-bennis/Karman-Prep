@@ -36,6 +36,8 @@ jobs:
     timeout-minutes: 40
     env:
       NEXT_PUBLIC_APP_URL: http://localhost:3000
+      # one stamp for the build and the server that shows it, as on the Worker (see page-speed.yml)
+      KP_BUILD_ID: ${{ github.sha }}
       NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_test_cGxhY2Vob2xkZXIuY2xlcmsuYWNjb3VudHMuZGV2JA
       CLERK_SECRET_KEY: sk_test_placeholder
       STRIPE_SECRET_KEY: sk_test_placeholder

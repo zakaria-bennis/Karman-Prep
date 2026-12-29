@@ -65,20 +65,20 @@ function devFetch(url: RequestInfo | URL, init?: RequestInit): Promise<Response>
  * account) or when its amount or interval differs from offer.ts, so a
  * family is never charged a price the site does not show.
  */
-export function getCheckoutPrice(spec: StripePriceSpec): Promise<Stripe.Price> {
+export async function getCheckoutPrice(spec: StripePriceSpec): Promise<Stripe.Price> {
   // Speed (2026-11-23): one Stripe round trip saved per checkout. A checked price is kept for a
-  // few minutes in this server instance; a failed lookup is not kept.
+  // few minutes in this server instance, once read: a request on Cloudflare Workers must not await a lookup
+  // that another one started. A failed lookup is not kept.
   const key = `${spec.lookupKey}|${spec.amount}|${spec.intervalMonths}|${spec.intervalWeeks}`;
   const hit = priceCache.get(key);
   if (hit && Date.now() - hit.at < PRICE_CACHE_MS) return hit.price;
-  const price = fetchCheckoutPrice(spec);
+  const price = await fetchCheckoutPrice(spec);
   priceCache.set(key, { at: Date.now(), price });
-  price.catch(() => priceCache.delete(key));
   return price;
 }
 
 const PRICE_CACHE_MS = 5 * 60_000;
-const priceCache = new Map<string, { at: number; price: Promise<Stripe.Price> }>();
+const priceCache = new Map<string, { at: number; price: Stripe.Price }>();
 
 async function fetchCheckoutPrice(spec: StripePriceSpec): Promise<Stripe.Price> {
   const { data } = await stripe.prices.list({

@@ -16,7 +16,7 @@ import { chromium } from "@playwright/test";
 
 const BASE = process.env.BASE ?? "http://localhost:3372";
 const CARD = process.platform === "darwin";
-const WORKS = "retrieval mixed steps spacing review ai".split(" ");
+const WORKS = "retrieval mixed steps spacing review tutoring ai".split(" ");
 const [what, out, study, mode, view, ...rest] = process.argv.slice(2);
 const [width, height] = (process.env.SIZE ?? "960x640").split("x").map(Number);
 const stop = WORKS.indexOf(study) + 1;

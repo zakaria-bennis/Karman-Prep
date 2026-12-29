@@ -318,6 +318,21 @@ void main() {
   m = normalize(mix(m, slick, film_ * 0.85));
 #endif
 #endif
+#ifdef STRAW
+  /* dry grass and twigs: every stem its own shade, darker deep inside, a little moss worked in */
+  { vec3 lay_ = floor(vRest * vec3(34.0, 90.0, 34.0) + 3.0 * rough3(vRest * 9.0)); float each_ = rough3(lay_ * 0.73), fine_ = rough3(vRest * vec3(160.0, 420.0, 160.0));
+    base = mix(mix(vec3(0.115, 0.070, 0.036), vec3(0.420, 0.300, 0.150), smoothstep(0.25, 0.75, each_)), vec3(0.105, 0.120, 0.040), 0.75 * smoothstep(0.62, 0.74, rough3(vRest * 13.0 + 4.0)));
+    base *= (0.70 + 0.55 * fine_) * mix(0.16, 1.0, smoothstep(0.10, 0.85, dent * 0.45 + ao * 0.65)); r = 0.80; }
+#endif
+#ifdef MOSSY
+  /* moss where rain stays, pale rounds of lichen, and layers in the stone */
+  { float seam_ = rough3(vec3(vRest.x * 1.4, vRest.y * 34.0 + vRest.x * 2.0, vRest.z * 1.4)), high_ = smoothstep(0.35, 0.85, n.y), wet_ = rough3(vRest * vec3(5.0, 5.0, 5.0) + 7.0) * 0.6 + rough3(vRest * 17.0) * 0.4, tuft_ = rough3(vRest * 150.0);
+    base *= mix(vec3(0.66, 0.68, 0.72), vec3(1.10, 1.02, 0.92), seam_);
+    float spot_ = smoothstep(0.66, 0.72, rough3(vRest * 15.0 + 2.0)) * (0.6 + 0.6 * tuft_);
+    base = mix(base, mix(vec3(0.42, 0.43, 0.34), vec3(0.46, 0.30, 0.08), step(0.6, rough3(vRest * 2.3))), spot_ * 0.55);
+    float moss_ = smoothstep(0.50, 0.60, wet_ + 0.13 * high_ - 0.05 + 0.10 * (1.0 - dent));
+    base = mix(base, mix(vec3(0.030, 0.050, 0.012), vec3(0.150, 0.190, 0.045), tuft_) * mix(0.5, 1.0, ao), moss_ * (0.25 + 0.75 * high_)); m = normalize(mix(m, n + 0.7 * (vec3(tuft_, rough3(vRest * 150.0 + 9.0), rough3(vRest * 150.0 + 19.0)) - 0.5), moss_ * high_)); r = mix(r, 0.95, moss_); }
+#endif
 #ifdef CRACKED
   vec2 cut_ = uSplit.z > 0.001 ? splits(vRest) : vec2(9.0, 0.0);
   float in_ = smoothstep(cut_.y, cut_.y * 0.55, cut_.x) * step(0.0002, cut_.y);
