@@ -23,9 +23,6 @@
 .ks.lit:not([data-mode="dark"]) .pl[data-plan="large"] .btn {
   background: #f6efe3;
 }
-.ks.lit .pl .pg-tick circle {
-  fill: #f1eadf;
-}
 /* night: cream words, cream buttons and cream marks all take the softer cream */
 /* the night's --cream and --on-solid: plan-cards.css (components/site/deal) */
 .ks.lit[data-mode="dark"] {
