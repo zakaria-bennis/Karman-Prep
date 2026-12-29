@@ -43,13 +43,19 @@ const element = (kind: string) => ({
 /** What the card confirm answers: a status, or a throw (the network). */
 let cardAnswer: () => Promise<unknown> = async () => ({ paymentIntent: { status: "succeeded" } });
 const walletConfirm = vi.fn(async () => ({ paymentIntent: { status: "succeeded" } }));
+/** When true, Stripe's script cannot be fetched (an ad blocker, a dropped connection). */
+let scriptBlocked = false;
 vi.mock("@stripe/stripe-js/pure", () => ({
-  loadStripe: async () => ({
-    elements: () => ({ create: element, fetchUpdates: () => updates(), submit: async () => ({}) }),
-    confirmCardPayment: async () => (confirmed(), cardAnswer()),
-    confirmPayment: walletConfirm,
-  }),
+  loadStripe: async () => {
+    if (scriptBlocked) throw new Error("Failed to load Stripe.js");
+    return stripe();
+  },
 }));
+const stripe = () => ({
+  elements: () => ({ create: element, fetchUpdates: () => updates(), submit: async () => ({}) }),
+  confirmCardPayment: async () => (confirmed(), cardAnswer()),
+  confirmPayment: walletConfirm,
+});
 
 import Pay from "./SchedulePay";
 
@@ -61,6 +67,7 @@ beforeEach(() => {
   checkStatus = 200;
   patchGate = null;
   patchHang = false;
+  scriptBlocked = false;
   updates = () => undefined;
   confirmed.mockClear();
   walletConfirm.mockClear();
@@ -476,5 +483,36 @@ describe("the hours sheet, PR 565 review (2026-12-09)", () => {
     const sent = calls.slice(before).filter((c) => c.method === "PATCH");
     expect(sent.map((c) => JSON.parse(c.body ?? "{}").hours)).toEqual([3]);
     expect(resolve).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("the hours sheet when Stripe's script does not load (2026-12-29)", () => {
+  it("says so in plain words, and Try again opens the payment", async () => {
+    // the payment is kept for the tab: pay the one an earlier test left, so this one is opened new
+    const first = render(<Pay onPaid={() => {}} onClose={() => {}} />);
+    const kept = await screen.findByRole("button", { name: /^Pay \$/ });
+    await waitFor(() => expect(kept).toBeEnabled());
+    await act(async () => fireEvent.click(kept));
+    await screen.findByText(SETTLING);
+    first.unmount();
+    scriptBlocked = true;
+    render(<Pay onPaid={() => {}} onClose={() => {}} />);
+    expect((await screen.findByRole("alert")).textContent).toMatch(/^The payment didn't load\./);
+    scriptBlocked = false;
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Try again" })));
+    const pay = await screen.findByRole("button", { name: /^Pay \$/ });
+    await waitFor(() => expect(pay).toBeEnabled());
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("the second tap of a double tap does not close the sheet it opened", async () => {
+    const closed = vi.fn();
+    render(<Pay onPaid={() => {}} onClose={closed} />);
+    const shade = screen.getByRole("dialog").previousElementSibling!;
+    fireEvent.click(shade);
+    expect(closed).not.toHaveBeenCalled();
+    await new Promise((done) => setTimeout(done, 450));
+    fireEvent.click(shade);
+    expect(closed).toHaveBeenCalledOnce();
   });
 });

@@ -46,6 +46,8 @@ export function CardForm({
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const [bad, setBad] = useState<string | null>(null);
+  /** Counts the presses of Try again after a form that did not open. */
+  const [tries, setTries] = useState(0);
   const inFlight = useRef(false);
 
   useEffect(() => {
@@ -73,7 +75,7 @@ export function CardForm({
       at.current?.elements.getElement("payment")?.destroy();
       at.current = null;
     };
-  }, [dark, child]);
+  }, [dark, child, tries]);
 
   const save = async () => {
     const now = at.current;
@@ -117,15 +119,28 @@ export function CardForm({
         <button type="button" className={kit.quiet} disabled={busy} onClick={onClose}>
           {WORDS.neverMind}
         </button>
-        <button
-          type="button"
-          className={kit.go}
-          disabled={!ready || busy}
-          aria-busy={busy || undefined}
-          onClick={() => void save()}
-        >
-          {due ? WORDS.saveAndPay(money(due.cents)) : WORDS.saveCard}
-        </button>
+        {bad && !ready ? (
+          <button
+            type="button"
+            className={kit.go}
+            onClick={() => {
+              setBad(null);
+              setTries((n) => n + 1);
+            }}
+          >
+            {WORDS.tryAgain}
+          </button>
+        ) : (
+          <button
+            type="button"
+            className={kit.go}
+            disabled={!ready || busy}
+            aria-busy={busy || undefined}
+            onClick={() => void save()}
+          >
+            {due ? WORDS.saveAndPay(money(due.cents)) : WORDS.saveCard}
+          </button>
+        )}
       </div>
     </div>
   );

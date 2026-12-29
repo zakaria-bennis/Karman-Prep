@@ -56,7 +56,14 @@ let changing: Promise<boolean> = Promise.resolve(true);
 const CHANGE_MS = 10_000;
 let sending = 0;
 function opening(who: string): Promise<Opened> {
-  if (ready?.who !== who) ready = { who, at: open() };
+  if (ready?.who !== who) {
+    const at = open();
+    ready = { who, at };
+    // one that failed while the tab warmed it is not kept: the sheet opens a fresh one
+    at.catch(() => {
+      if (ready?.at === at) ready = null;
+    });
+  }
   return ready.at;
 }
 async function open(): Promise<Opened> {
@@ -64,6 +71,8 @@ async function open(): Promise<Opened> {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ hours: 1 }),
+  }).catch(() => {
+    throw new Error(NOT_LOADED);
   });
   const body = (await res.json().catch(() => ({}))) as {
     clientSecret?: string;
@@ -74,8 +83,8 @@ async function open(): Promise<Opened> {
   };
   if (!res.ok || !body.clientSecret || !body.intentId || !body.publishableKey)
     throw new Error(body.error || "The payment could not be opened.");
-  const stripe = await loadStripe(body.publishableKey);
-  if (!stripe) throw new Error("The payment could not be opened.");
+  const stripe = await loadStripe(body.publishableKey).catch(() => null);
+  if (!stripe) throw new Error(NOT_LOADED);
   return {
     clientSecret: body.clientSecret,
     intentId: body.intentId,
@@ -89,6 +98,8 @@ export function warm(who: string) {
   opening(who).catch(() => {});
 }
 
+/** Stripe's script or our own answer never arrived: said with a Try again button. */
+const NOT_LOADED = "The payment didn't load. Check your connection, or turn off your ad blocker.";
 // New words (sweep review, 2026-12-09), for the founder's list
 /** The connection dropped after the payment was sent: whether it went through is not known yet. */
 const NOT_KNOWN =
@@ -110,6 +121,8 @@ export default function Pay({
   const [oneTap, setOneTap] = useState(false);
   const [more, setMore] = useState(false);
   const [bad, setBad] = useState("");
+  /** Counts the presses of Try again after a payment that did not load. */
+  const [tries, setTries] = useState(0);
   /** The payment went through but adds no hours here (yet): said plainly, never as a failure, and
    *  the sheet does not offer to pay again. */
   const [told, setTold] = useState("");
@@ -156,8 +169,15 @@ export default function Pay({
     });
   };
 
+  /** A press outside. The second tap of a double tap on "Add hours" lands here: it closes nothing. */
+  const outside = () => {
+    if (performance.now() - rose.current > 400) leave();
+  };
+
   // the sheet rises; Escape closes it
+  const rose = useRef(0);
   useEffect(() => {
+    rose.current = performance.now();
     if (!calm() && sheet.current) {
       gsap.fromTo(shade.current, { opacity: 0 }, { opacity: 1, duration: 0.3 });
       gsap.fromTo(
@@ -408,7 +428,7 @@ export default function Pay({
       live = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isLoaded, userId]);
+  }, [isLoaded, userId, tries]);
 
   // how many hours: the same payment is changed, so nothing reloads
   const timer = useRef(0);
@@ -517,7 +537,7 @@ export default function Pay({
   const hiddenWays = state === "loading" || isTold || (!!card && !more) || !oneTap;
   return createPortal(
     <div className={styles.pay}>
-      <div className={styles.shade} ref={shade} onClick={leave} />
+      <div className={styles.shade} ref={shade} onClick={outside} />
       <div
         className={styles.sheet}
         ref={sheet}
@@ -658,6 +678,19 @@ export default function Pay({
               <p className={styles.bad} role="alert">
                 {bad}
               </p>
+            )}
+            {bad === NOT_LOADED && !isTold && (
+              <button
+                type="button"
+                className={styles.other}
+                onClick={() => {
+                  setBad("");
+                  setState("loading");
+                  setTries((n) => n + 1);
+                }}
+              >
+                Try again
+              </button>
             )}
             {told && (
               <p className={styles.told} role="status">

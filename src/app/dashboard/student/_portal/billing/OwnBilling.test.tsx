@@ -36,6 +36,7 @@ vi.mock("framer-motion", async () => {
 });
 
 const { OwnBilling } = await import("./OwnBilling");
+const { actionCardSetup } = await import("@/lib/portal/billing-actions");
 
 const VIEW: BillingView = {
   planId: "pro",
@@ -72,6 +73,16 @@ afterEach(() => {
 });
 
 describe("own billing page", () => {
+  it("a card form that did not open offers to try again", async () => {
+    show();
+    fireEvent.click(await screen.findByText("Change"));
+    expect(await screen.findByText("The card form didn't open.")).toBeTruthy();
+    fireEvent.click(screen.getByText("Try again"));
+    expect(screen.queryByText("The card form didn't open.")).toBeNull();
+    expect(await screen.findByText("The card form didn't open.")).toBeTruthy();
+    expect(actionCardSetup).toHaveBeenCalledTimes(2);
+  });
+
   it("shows the plan, the next payment and the card", async () => {
     show();
     expect(await screen.findByText("January 4, 2027")).toBeTruthy();
