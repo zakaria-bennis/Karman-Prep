@@ -199,8 +199,11 @@ for (const [size, view] of Object.entries(SIZES)) {
     const inset = size === "phone" ? INSET : 0;
     if (inset && !shot.work)
       await page.addStyleTag({ content: `main { padding-top: ${inset}px !important }` });
+    // a page that scrolls keeps the room of what is left out, or it could not scroll that far
     if (!inset && shot.below)
-      await page.addStyleTag({ content: `${shot.below} { visibility: hidden !important }` });
+      await page.addStyleTag({
+        content: `${shot.below} { ${shot.top ? "visibility: hidden" : "display: none"} !important }`,
+      });
     if (shot.top)
       await page.evaluate(
         ([sel, gap]) => {
