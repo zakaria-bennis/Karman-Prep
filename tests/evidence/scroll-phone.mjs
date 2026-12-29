@@ -7,7 +7,9 @@
 //            drew meanwhile. Repeated with one suspect at a time turned off, to see what each is worth.
 // The simulator draws on the runner's graphics chip, never an iPhone's: compare the numbers with each other, and
 // never read them as a phone's.
-// Usage: node tests/evidence/scroll-phone.mjs <udid> <out folder> <name>=<base url> [...]
+// In place of a simulated iPhone's id, "webkit" or "chromium" uses Playwright's browser at the same size: WebKit is
+// the engine under Safari and draws from a process of its own, as Safari does.
+// Usage: node tests/evidence/scroll-phone.mjs <udid|webkit|chromium> <out folder> <name>=<base url> [...]
 //   PAGES=/,/schools  MODES=light,dark  SUSPECTS=1  FILMS=1
 import { spawn, execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -31,7 +33,12 @@ async function call(method, path, body) {
   return value;
 }
 let session = "";
-const js = (script, ...args) => call("POST", `${session}/execute/sync`, { script, args });
+/** Playwright's page, when it is not a simulated iPhone. */
+let desk = null;
+const js = (script, ...args) =>
+  desk
+    ? desk.evaluate(([code, given]) => new Function(code)(...given), [script, args])
+    : call("POST", `${session}/execute/sync`, { script, args });
 
 const SUSPECTS = {
   "as it is": "",
@@ -44,7 +51,7 @@ const SUSPECTS = {
 
 /** Counts what the page asks of the graphics chip, from now on. */
 const COUNT = `
-  const c = (window.__asked = { draws: 0, triangles: 0, pixels: 0, sizes: 0, js: 0 });
+  window.__asked = { draws: 0, triangles: 0, pixels: 0 };
   if (!window.__counting) {
     window.__counting = true;
     const P = WebGL2RenderingContext.prototype;
@@ -65,9 +72,11 @@ const COUNT = `
   }`;
 
 async function open(url, mode) {
-  await call("POST", `${session}/url`, { url });
+  if (desk) await desk.goto(url);
+  else await call("POST", `${session}/url`, { url });
   await js(`localStorage.setItem("karman-site-theme", arguments[0])`, mode);
-  await call("POST", `${session}/refresh`, {});
+  if (desk) await desk.reload();
+  else await call("POST", `${session}/refresh`, {});
   for (let i = 0; i < 60; i++) {
     if (await js(`return document.getElementById("ks")?.dataset.valley === "ready"`)) break;
     await wait(500);
@@ -125,6 +134,18 @@ const swipe = (from, to, ms) => ({
 
 /** The same finger every time: down the page in flicks, then up again. */
 async function finger(downs, ups) {
+  if (desk) {
+    /* a wheel that slows down as a flick does */
+    await desk.mouse.move(200, 500);
+    for (let i = 0; i < downs + ups; i++) {
+      for (let v = 60; v > 2; v *= 0.93) {
+        await desk.mouse.wheel(0, i < downs ? v : -v);
+        await wait(8);
+      }
+      await wait(260);
+    }
+    return;
+  }
   for (let i = 0; i < downs; i++) await call("POST", `${session}/actions`, swipe(620, 160, 170));
   for (let i = 0; i < ups; i++) await call("POST", `${session}/actions`, swipe(180, 640, 170));
 }
@@ -181,9 +202,32 @@ const note = (row) => {
   writeFileSync(`${out}/scroll-phone.json`, JSON.stringify(results, null, 1));
 };
 
-const driver = spawn("safaridriver", ["-p", String(PORT)], { stdio: "inherit" });
-await wait(3000);
+const engine = /^(webkit|chromium)$/.test(udid) && (await import("@playwright/test"))[udid];
+const browser =
+  engine && (await engine.launch({ args: udid === "chromium" ? ["--use-angle=metal"] : [] }));
+const driver = !browser && spawn("safaridriver", ["-p", String(PORT)], { stdio: "inherit" });
+if (driver) await wait(3000);
 try {
+  if (browser) {
+    const size = { width: 440, height: 873 };
+    desk = await (await browser.newContext({ viewport: size, deviceScaleFactor: 3 })).newPage();
+  } else await meet();
+  await measure();
+} finally {
+  if (session) await call("DELETE", session).catch(() => {});
+  if (driver) {
+    try {
+      execFileSync("xcrun", ["simctl", "io", udid, "screenshot", `${out}/last.png`]);
+    } catch {
+      // the simulator is gone already
+    }
+    driver.kill();
+  }
+  await browser?.close();
+}
+
+/** Opens Safari on the simulated iPhone. */
+async function meet() {
   const made = await call("POST", "/session", {
     capabilities: {
       alwaysMatch: {
@@ -196,6 +240,9 @@ try {
   });
   session = `/session/${made.sessionId}`;
   await call("POST", `${session}/timeouts`, { script: 60_000, pageLoad: 120_000 });
+}
+
+async function measure() {
   for (const path of PAGES)
     for (const mode of MODES)
       for (const [i, side] of sides.entries()) {
@@ -269,12 +316,4 @@ try {
           note({ ...row, what: "scroll", suspect, ...read(seen) });
         }
       }
-} finally {
-  if (session) await call("DELETE", session).catch(() => {});
-  driver.kill();
-  try {
-    execFileSync("xcrun", ["simctl", "io", udid, "screenshot", `${out}/last.png`]);
-  } catch {
-    // the simulator is gone already
-  }
 }
