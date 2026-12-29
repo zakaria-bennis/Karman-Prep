@@ -5,7 +5,7 @@
 // once: the calendar students book from (Cal.com), the bank pay goes to (Stripe), and their own Zoom,
 // email and notetaker (AccountLinks.tsx). On a phone this is the profile picture at the end of the
 // bar, so Pay is reached from here too. The one gold button is the first thing still to set up.
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import lib from "@/app/dashboard/student/_portal/library.module.css";
 import settings from "@/app/dashboard/student/_portal/settings.module.css";
 import { SkySwitch } from "@/components/shared/SkySwitch";
@@ -34,12 +34,15 @@ export default function Account({
   onDark,
   onGo,
   onTour,
+  pane,
 }: {
   dark: boolean;
   onDark: (dark: boolean) => void;
   onGo: Go;
   /** Start the first-visit tour; absent once it has been taken. */
   onTour?: () => void;
+  /** A design being chosen, in place of the right side (src/app/dev/tutor-setup). */
+  pane?: ReactNode;
 }) {
   const data = useTutor();
   const { signOut, leaving } = useSignOut();
@@ -151,7 +154,8 @@ export default function Account({
             {leaving ? "Signing out" : "Sign out"}
           </button>
         </div>
-        {staff && (
+        {pane && <div className={settings.pane}>{pane}</div>}
+        {staff && !pane && (
           <div className={settings.pane}>
             <Group title="Booking">
               <Row
@@ -240,7 +244,7 @@ export default function Account({
             <AccountLinks notice={notice.link} here={toLinks} />
           </div>
         )}
-        {!staff && (
+        {!staff && !pane && (
           <div className={settings.pane}>
             <CalendarLink />
             <AppleCalendar />

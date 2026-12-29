@@ -21,6 +21,7 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type ReactNode,
 } from "react";
 import "@/components/portal/portal.css";
 import "@/components/portal/portal-lit.css";
@@ -86,7 +87,7 @@ const MENUS = {
   { rail: readonly TutorPage[]; bar: readonly TutorPage[]; home: TutorPage }
 >;
 
-function Shell({ data }: { data: TutorData }) {
+function Shell({ data, trial }: { data: TutorData; trial?: Trial }) {
   const q = useSearchParams();
   const refresh = useQuietRefresh();
   // the portal's own address: /tutor, or a sample page of it (src/app/dev/tutor-tour)
@@ -243,8 +244,11 @@ function Shell({ data }: { data: TutorData }) {
       <Pay onGo={go} />
     ) : page === "code" ? (
       <Code onGo={go} />
+    ) : trial?.page ? (
+      trial.page
     ) : (
       <Account
+        pane={trial?.pane}
         dark={dark}
         onDark={chooseDark}
         onGo={go}
@@ -420,12 +424,15 @@ function Shell({ data }: { data: TutorData }) {
   );
 }
 
+/** A design being chosen, shown in Account's place or in its right side (src/app/dev/tutor-setup). */
+export type Trial = { page?: ReactNode; pane?: ReactNode };
+
 /** The tutor portal, given everything the server read for the signed-in tutor. */
-export default function TutorPortal({ data }: { data: TutorData }) {
+export default function TutorPortal({ data, trial }: { data: TutorData; trial?: Trial }) {
   return (
     <TutorProvider data={data}>
       <Suspense>
-        <Shell data={data} />
+        <Shell data={data} trial={trial} />
       </Suspense>
     </TutorProvider>
   );

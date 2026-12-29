@@ -1,0 +1,183 @@
+/* Design C, the picture (SetupPicture.tsx, LinksPicture.tsx): the lines on top, what to do under them. */
+.page {
+  display: grid;
+  gap: 12px;
+}
+
+.panel.panel {
+  display: grid;
+  gap: 40px;
+  max-width: 1120px;
+  padding: 40px 32px 28px;
+}
+
+.now {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 20px 40px;
+  min-height: 132px;
+  padding: 26px 0 0;
+  box-shadow: 0 -1px 0 color-mix(in srgb, var(--ink) 14%, transparent);
+}
+
+.now > div:first-child {
+  display: grid;
+  gap: 8px;
+}
+
+.now h2 {
+  font-size: 26px;
+  letter-spacing: -0.01em;
+}
+
+.now p {
+  max-width: 54ch;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.now > svg {
+  width: 380px;
+}
+
+.acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.now > div > .acts {
+  padding-top: 8px;
+}
+
+.checks {
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  gap: 0 32px;
+}
+
+.checks li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.picks {
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  gap: 8px;
+}
+
+.picks.picks button {
+  justify-content: flex-start;
+  min-height: 48px;
+}
+
+/* ---- Connections ---- */
+.links {
+  display: grid;
+  gap: 12px;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+}
+
+.links.links > .panel {
+  gap: 24px;
+  max-width: 980px;
+  padding: 18px 20px 22px;
+}
+
+.under {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+}
+
+.under small {
+  font-size: 13px;
+  color: var(--soft);
+}
+
+.drop {
+  margin-top: 6px;
+}
+
+.needs {
+  display: grid;
+  gap: 0;
+}
+
+.needs li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 0;
+  box-shadow: 0 -1px 0 color-mix(in srgb, var(--ink) 14%, transparent);
+}
+
+.needs p {
+  flex: 1;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.needs b {
+  font-weight: 600;
+}
+
+@media (max-width: 859px) {
+  .panel.panel {
+    gap: 22px;
+    padding: 18px 14px 14px;
+  }
+
+  .now {
+    grid-template-columns: minmax(0, 1fr);
+    padding-top: 18px;
+  }
+
+  .now h2 {
+    font-size: 22px;
+  }
+
+  .now > svg {
+    width: 100%;
+  }
+
+  .acts > * {
+    flex: 1 1 auto;
+  }
+
+  .picks {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .links.links > .panel {
+    padding: 14px;
+  }
+
+  .under {
+    justify-items: start;
+  }
+
+  .needs li {
+    flex-wrap: wrap;
+  }
+
+  .needs li > :is(a, button) {
+    width: 100%;
+  }
+}

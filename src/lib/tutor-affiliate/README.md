@@ -99,11 +99,15 @@ and reads nothing else.
   `store.ts` the database, `connection.ts` connecting and what the portal shows.
 - The database marks a calendar as due in the same transaction as the change (triggers in migration
   20261229100000). The run follows in the background; the two-minute job finishes what failed, and looks at each
-  calendar once a day.
+  calendar every six hours.
 - Each session has one event, never a repeating one. An event the tutor deleted or changed there stays that way until
   the session next changes in Karman. If they delete the whole Karman calendar, they are asked to connect again.
 - Disconnecting, or the plan ending, takes the Karman calendar out and deletes the tokens. So does a deleted
   account.
+- Apple has no sign-in open to us, so Apple Calendar reads a private link (`src/lib/calendar-feed/tutor.ts`) that the
+  tutor can renew or turn off. It needs no setting. Apple decides how often it reads.
+- `src/lib/tutor-connections/` says how each connection is, whose account it is and what mends it, for Today and
+  Account. It is stored, asked again as either opens and every six hours. No answer reads as "couldn't check".
 
 ## Rights (`service.ts`)
 

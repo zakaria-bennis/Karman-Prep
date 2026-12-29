@@ -1,0 +1,192 @@
+/* Design B of Connections, open one (LinksOpen.tsx): names at the left, the open one at the right; on a phone it
+   opens under its own name. */
+.panel.panel {
+  display: grid;
+  grid-template-columns: minmax(270px, 2fr) minmax(0, 3fr);
+  grid-template-rows: auto repeat(4, auto) 1fr;
+  align-content: start;
+  gap: 4px 20px;
+  max-width: 980px;
+  min-height: 480px;
+  padding: 18px;
+}
+
+.panel > h2 {
+  grid-column: 1;
+  padding: 4px 12px 10px;
+}
+
+.one {
+  display: contents;
+}
+
+.one > button {
+  display: grid;
+  grid-column: 1;
+  grid-template-columns: 32px minmax(0, 1fr);
+  align-items: center;
+  gap: 0 14px;
+  min-height: 68px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  text-align: left;
+  transition: background 0.2s var(--out);
+}
+
+.one > button > :first-child {
+  grid-row: 1 / span 2;
+}
+
+.one > button b {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.one > button[aria-expanded="true"] {
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .one > button:hover {
+    background: var(--hover);
+  }
+}
+
+.detail {
+  display: grid;
+  grid-row: 1 / -1;
+  grid-column: 2;
+  align-content: start;
+  gap: 18px;
+  padding: 8px 8px 8px 28px;
+  box-shadow: -1px 0 0 color-mix(in srgb, var(--ink) 14%, transparent);
+  animation: in 0.3s var(--out);
+}
+
+.detail header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.detail h3 {
+  margin: 0 0 4px;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.detail p {
+  max-width: 48ch;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.detail .says {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: color-mix(in srgb, #d63046 14%, transparent);
+}
+
+.detail dl {
+  display: grid;
+  margin: 0;
+}
+
+.detail dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  font-size: 15px;
+}
+
+.detail dl > div + div {
+  box-shadow: 0 -1px 0 color-mix(in srgb, var(--ink) 13%, transparent);
+}
+
+.detail dt {
+  flex: none;
+  color: var(--soft);
+  font-weight: 500;
+}
+
+.detail dd {
+  min-width: 0;
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.detail ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+}
+
+.detail li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+@keyframes in {
+  from {
+    opacity: 0.2;
+    transform: translateY(6px);
+  }
+}
+
+@media (max-width: 859px) {
+  .panel.panel {
+    display: block;
+    min-height: 0;
+    padding: 12px;
+  }
+
+  .one {
+    display: block;
+  }
+
+  .one + .one {
+    margin-top: 4px;
+  }
+
+  .one > button {
+    width: 100%;
+  }
+
+  /* its name, icon and state are on the row it opened from */
+  .detail header {
+    display: none;
+  }
+
+  .detail {
+    padding: 10px 12px 18px;
+    box-shadow: none;
+  }
+
+  .acts > * {
+    flex: 1 1 auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .detail {
+    animation: none;
+  }
+}
+
+:global(:root[data-kp-still]) .detail {
+  animation: none;
+}

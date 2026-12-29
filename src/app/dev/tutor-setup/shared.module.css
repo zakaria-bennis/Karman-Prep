@@ -1,0 +1,233 @@
+/* What the three designs share (Bits.tsx). Glass, ink, green and red are the portal's own. */
+.choices {
+  display: grid;
+  gap: 24px;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 32px 20px 64px;
+  font: 500 16px/1.5 var(--font-hanken, system-ui);
+}
+
+.choices h1 {
+  font-size: 28px;
+  font-weight: 600;
+}
+
+.choices h2 {
+  margin: 0 0 8px;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.choices p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+}
+
+.choices p > b {
+  width: 120px;
+}
+
+.choices span {
+  display: flex;
+  gap: 12px;
+}
+
+.choices a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* a service's own icon, as its company draws it; Apple's white tile gets an edge so it shows on pale glass */
+.logo.logo {
+  display: block;
+  flex: none;
+}
+
+.logo.logo svg {
+  display: block;
+  fill: #000;
+  stroke: none;
+}
+
+.logo.logo[data-of="google"] svg {
+  fill: none;
+}
+
+.logo[data-of="apple"] {
+  box-shadow: 0 0 0 1px rgb(29 26 34 / 0.16);
+}
+
+/* ---- a state's mark ---- */
+.mark {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.mark circle {
+  opacity: 0.45;
+}
+
+.mark[data-state="later"] circle {
+  stroke-dasharray: 3 4.2;
+}
+
+.mark[data-state="on"] circle {
+  fill: #23805a;
+  stroke: none;
+  opacity: 1;
+}
+
+.mark[data-state="on"] path {
+  stroke: #f4fbf6;
+}
+
+.mark[data-state="off"] circle {
+  fill: var(--down);
+  stroke: none;
+  opacity: 1;
+}
+
+.mark[data-state="off"] path {
+  stroke: #fff6f3;
+  stroke-width: 2.6;
+}
+
+:global([data-kp-mode="dark"]) .mark[data-state="off"] path {
+  stroke: #33100b;
+}
+
+.turn {
+  transform-origin: 12px 12px;
+  animation: turn 0.9s linear infinite;
+}
+
+@keyframes turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.state {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* ---- the pictures of what connecting brings ---- */
+.picture {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  width: 100%;
+  min-height: 260px;
+  padding: 18px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+.pictureHead {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 12px;
+  padding-bottom: 12px;
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--ink) 14%, transparent);
+}
+
+.pictureHead b {
+  font-weight: 600;
+}
+
+.pictureHead span {
+  color: var(--soft);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.said {
+  display: grid;
+  gap: 2px;
+  animation: arrive 0.5s var(--out) both;
+}
+
+.said b {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.week {
+  grid-template-rows: 24px repeat(6, minmax(30px, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-content: stretch;
+  gap: 4px 6px;
+}
+
+.week > b {
+  color: var(--soft);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.week > i {
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+}
+
+.week > span {
+  z-index: 1;
+  display: grid;
+  align-content: start;
+  min-width: 0;
+  margin: 2px;
+  padding: 6px 4px 6px 8px;
+  border-radius: 7px;
+  background: #1d6b4c;
+  color: #f1faf4;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.25;
+  animation: arrive 0.45s var(--out) both;
+}
+
+.week em {
+  overflow: hidden;
+  font-style: normal;
+  font-weight: 500;
+  text-overflow: ellipsis;
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0.25;
+    transform: translateY(8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .turn,
+  .said,
+  .week > span {
+    animation: none;
+  }
+}
+
+:global(:root[data-kp-still]) :is(.turn, .said, .week > span) {
+  animation: none;
+}
