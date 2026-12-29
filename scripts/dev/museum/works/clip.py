@@ -113,7 +113,7 @@ def allowed(a, ga, b, gb):
         limb = lambda g, p: "wings" in p.name or g > len(NODES_) + 1
         if trunk(ga, a) and limb(gb, b) or trunk(gb, b) and limb(ga, a) or limb(ga, a) and limb(gb, b) and "wings" in a.name + b.name:
             return None
-    if a.name == "spotter-hand" and b.name in ("spotter-hand", "made"):    # fingers closed round a bar
+    if {a.name, b.name} <= {"spotter-hand", "made"}:    # fingers closed round a bar
         return GROUND
     if a.name == b.name == "spotter-body" and {ga, gb} & {0, 1, 2} and {ga, gb} & {15, 27}:
         return FOLD

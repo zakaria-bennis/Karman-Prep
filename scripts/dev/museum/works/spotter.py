@@ -59,13 +59,13 @@ def great(t, bars):
     for t0, t1, t2, t3, full in HELP:
         near += ez(t, t0, t1) * (1 - ez(t, t2, t3))
         touch += full * ez(t, t0 + 0.5 * (t1 - t0), t1) * (1 - ez(t, t2, t2 + 0.35))
-    Rp = along(np.zeros(3), unit([-0.74, 0.42, -0.52]), unit([-0.30, -0.90, 0.05]))[:3, :3]
+    Rp = along(np.zeros(3), unit([-0.10, 0.28, 0.95]), unit([0.0, -0.95, 0.28]))[:3, :3]
     tip = hand_mode(-1)["i3"]
     pad = on(tip, (0, LONG["i"][2] * 0.52, -THICK["i"][2] * 0.98)) * G
-    under = rb["at"] + [0.045, -BAR_R, 0] - Rp @ pad
+    under = rb["at"] + [0.40, -BAR_R, 0] - Rp @ pad
     under = under + [0.02, -0.075, 0.02] * np.array(1 - clip(touch))
     R = turn(rest(1), Rp, near)
-    p = p * (1 - near) + under * near + np.array([0.10, -0.02, 0.30]) * math.sin(math.pi * clip(near))
+    p = p * (1 - near) + under * near + np.array([0.22, 0.0, -0.04]) * math.sin(math.pi * clip(near))
     n = here(15.6, 16.3) * (1 - here(17.3, 18.1))                      # your turn
     R, u = turn(R, shown(1, p, [0.25, rb["r"], 0.15]), n), -clip(near * 1.6) - n
     out.append((p * S + AT["b"], R, u))
@@ -85,7 +85,7 @@ def great(t, bars):
 
 OFF = 18.95                                                            # when the computer goes dark
 LIMP = np.array([(-0.355, 0.985, 0.235), (-0.215, 1.04, 0.31), (0.30, 1.00, 0.32)])     # where its hands hang then
-POLES = np.array([(-0.6, 1, 0.12), (-0.12, 1, 0.30), (1, 0.75, 0.45)])   # the way each elbow points
+POLES = np.array([(-0.6, 1, 0.12), (-0.12, 1, 0.30), (1, 0.55, 0.0)])   # the way each elbow points
 
 
 # when the finger comes, when it touches, when it leaves, and whether it really lifts
