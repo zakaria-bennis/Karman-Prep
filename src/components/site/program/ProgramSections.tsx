@@ -1,12 +1,12 @@
 // The SAT Program page (founder, 2026-11-11; rebuilt 2026-12-27): what the nine weeks are, before any price. 1: the
-// tools a student has between classes, whose results the tutor teaches from, beside the score graph (ClimbGraph.tsx).
+// class, and its homework, its chat and the parent's page in the portal itself (OpeningScreens.tsx).
 // 2: the parent portal over the nine weeks, and what a parent follows and does there (PortalWeeks.tsx). 3: the guarantee, by starting score, and what each side does for it. 4: what the seat is
 // worth, beside the one place to reserve it. Words: site-copy.ts, sections 21 to 24, 27 and 29. Only the small
 // interactive pieces run in the browser, and they get their facts and words as props.
 import type { CSSProperties } from "react";
 import { Arrow, Btn } from "@/components/site/parts";
 import TimeLeft from "./TimeLeft";
-import ClimbGraph from "./ClimbGraph";
+import OpeningScreens from "./OpeningScreens";
 import PortalWeeks from "./PortalWeeks";
 import StartSwitch from "./StartSwitch";
 import Gift from "./Gift";
@@ -19,7 +19,7 @@ import {
   MARCH_PROGRAM as MP,
   PRO_PLAN as PRO,
 } from "@/lib/marketing/offer";
-import { list, pairs, section } from "@/lib/marketing/site-copy";
+import { list, pairs, section, SITE } from "@/lib/marketing/site-copy";
 import { endOfCentralDay } from "@/lib/dates/test-day";
 import { RESERVE } from "@/lib/marketing/reserve-copy";
 import { satLabel, type OpenProgram } from "@/lib/reserve/programs";
@@ -58,7 +58,7 @@ export const lastDay = (startDate: string) =>
 export default function ProgramSections({ cohorts }: { cohorts: readonly OpenProgram[] }) {
   const words = programWords(cohorts);
   const open = section(21);
-  const climb = section(22);
+  const top = section(22);
   const portal = section(23);
   const deal = section(24);
   const close = section(27);
@@ -76,44 +76,13 @@ export default function ProgramSections({ cohorts }: { cohorts: readonly OpenPro
   ];
   return (
     <>
-      {/* 1. The tools that guide the classes, and the graph the student watches */}
+      {/* 1. The class, and the three pieces of it in the portal itself */}
       <section className="pg-hero pgm-open" id="top" aria-labelledby="top-h">
         <div className="mist" aria-hidden="true" />
-        <div className="pg-in pgm-in-two">
-          <div className="pg-say">
-            <h1 id="top-h">{climb.headline}</h1>
-            <p className="lede">{climb.text}</p>
-          </div>
-          <ClimbGraph
-            scores={CLIMB.scores}
-            guaranteed={target}
-            end={lastDay(cohort.startDate)}
-            words={{
-              score: climb.score,
-              test: climb.test,
-              next: climb.next,
-              classes: list(climb.classes),
-              last: climb.last,
-              gained: climb.gained,
-              first: climb.first,
-              goal: climb.goal,
-            }}
-          />
-          <div className="pgm-kit">
-            <ul>
-              {pairs(climb.tools).map(([k, v]) => (
-                <li key={k}>
-                  <b>{k}</b>
-                  <span>{v}</span>
-                </li>
-              ))}
-            </ul>
-            <a className="more" href={ROUTES.freeTest}>
-              {climb.link}
-              <Arrow />
-            </a>
-          </div>
-        </div>
+        <OpeningScreens titles={pairs(top.pieces)} alts={list(top.screens)} label={top.label}>
+          <h1 id="top-h">{top.headline}</h1>
+          <Btn label={SITE["start free"]} href={ROUTES.start} />
+        </OpeningScreens>
       </section>
 
       {/* 2. What the parent sees, week after week */}

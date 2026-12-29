@@ -9,21 +9,24 @@
   --pgm-rule: rgba(255, 250, 243, 0.16);
 }
 
-/* ---------- 1. the week, and the score graph beside it: all of it on one screen of a laptop ---------- */
+/* ---------- 1. the class: the headline, the button and three titles beside the portal in one MacBook ---------- */
 .ks .pg-hero.pgm-open {
   padding-top: clamp(88px, 12svh, 116px);
   padding-bottom: clamp(24px, 4svh, 48px);
 }
-.ks .pgm-in-two {
-  grid-template-columns: minmax(0, 0.86fr) minmax(0, 1.14fr);
-  gap: clamp(28px, 4vw, 64px);
+.ks .pg-in.pgm-in-two {
+  width: min(1560px, 100%);
+  grid-template-columns: minmax(348px, 0.44fr) minmax(0, 1fr);
+  gap: clamp(28px, 2.8vw, 52px);
   align-items: center;
 }
-.ks .pgm-open .pg-say {
-  gap: clamp(16px, 2.6svh, 26px);
+.ks .pgm-start {
+  display: grid;
+  gap: clamp(18px, 3.2svh, 32px);
+  justify-items: start;
   animation: pgm-in 0.6s var(--out) both;
 }
-.ks .pgm-climb {
+.ks .pgm-view {
   min-width: 0;
   animation: pgm-in 0.6s 0.1s var(--out) both;
 }
@@ -34,86 +37,100 @@
 }
 .ks.lit .pgm-open h1 {
   margin: 0;
-  font-size: clamp(33px, min(3.4vw, 6.4svh), 54px);
+  max-width: 9.2em;
+  font-size: clamp(34px, min(3.15vw, 6.2svh), 51px);
   line-height: 1.1;
   text-wrap: balance;
 }
-.ks .pgm-open .lede {
-  max-width: 34em;
-  margin: 0;
-  font-size: clamp(16.5px, 1.3vw, 19px);
-  text-wrap: pretty;
-}
-/* the tools between classes, whose results the next class is planned from */
-.ks .pgm-kit {
+/* the three titles start on the headline's own edge: the pressed one's glass reaches out past it */
+.ks .pgm-pick {
   display: grid;
-  justify-items: start;
-  gap: clamp(14px, 2.6svh, 26px);
-  animation: pgm-in 0.6s 0.05s var(--out) both;
+  gap: 4px;
+  width: calc(100% + 36px);
+  margin-inline: -18px;
 }
-.ks .pgm-kit ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+.ks .pgm-pick button {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: clamp(12px, 2.2svh, 22px) clamp(18px, 2vw, 32px);
-}
-.ks .pgm-kit li {
-  display: grid;
-  align-content: start;
   gap: 3px;
+  min-height: 44px;
+  padding: clamp(9px, 1.6svh, 15px) 18px;
+  border-radius: 22px;
+  color: inherit;
+  text-align: left;
+  transition:
+    background-color 0.25s var(--out),
+    transform 0.16s var(--out);
 }
-.ks .pgm-kit b {
+.ks .pgm-pick button:active {
+  transform: scale(0.98);
+}
+.ks .pgm-pick b {
   font-family: var(--font-young-serif), Georgia, serif;
   font-weight: 400;
-  font-size: clamp(18.5px, 1.45vw, 22px);
+  font-size: clamp(22px, 1.75vw, 28px);
   line-height: 1.15;
 }
-.ks .pgm-kit span {
-  font-size: clamp(15.5px, 1.12vw, 16.5px);
+.ks .pgm-pick span {
+  font-size: clamp(16px, 1.15vw, 18px);
   font-weight: 600;
-  line-height: 1.36;
-  text-wrap: pretty;
+  line-height: 1.35;
 }
-/* by night the snow and the mist behind these are pale in places */
-.ks.lit[data-mode="dark"] .pgm-kit li {
+.ks .pgm-pick {
+  --chosen: rgba(255, 253, 248, 0.5);
+}
+.ks.lit[data-mode="dark"] .pgm-pick {
+  --chosen: var(--pgm-glass);
+  /* by night the snow and the mist behind these are pale in places */
   text-shadow: 0 0 3px rgb(18 14 38 / 0.75), 0 1px 12px rgb(18 14 38 / 0.8);
 }
+.ks .pgm-pick button[aria-pressed="true"] {
+  background: var(--chosen);
+}
+.ks .pgm-pick button:focus-visible {
+  outline: var(--ring-w) solid currentColor;
+  outline-offset: var(--ring-gap);
+}
+@media (hover: hover) and (pointer: fine) {
+  .ks .pgm-pick button:hover:not([aria-pressed="true"]) {
+    background: color-mix(in srgb, var(--chosen) 45%, transparent);
+  }
+}
+/* the screens lie on one another, so the page keeps its height; the last one stays whole underneath until the
+   pressed one has faded in over it */
+.ks .pgm-view .mac {
+  margin-inline: auto;
+}
 @media (min-width: 961px) {
-  .ks .pgm-in-two {
-    grid-template-rows: auto auto;
-    row-gap: clamp(16px, 3svh, 30px);
-  }
-  .ks .pgm-open .pg-say {
-    align-self: end;
-  }
-  .ks .pgm-climb {
-    grid-area: 1 / 2 / span 2;
-  }
-  .ks .pgm-kit {
-    grid-area: 2 / 1;
-    align-self: start;
+  .ks .pgm-view .mac {
+    width: min(100%, calc((100svh - 150px) * 1.47));
   }
 }
-.ks .pgm-climb .kpw-head h2 {
-  margin: 0;
-  max-width: none;
-  font: 650 16px/1.3 var(--font-hanken), system-ui, sans-serif;
-  letter-spacing: 0;
+.ks .pgm-view :is(.mac-screen, .pgm-bare) img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+  opacity: 0;
+  transition: opacity 0s 0.4s;
 }
-.ks .pgm-climb .pgm-test {
-  display: grid;
-  min-height: 44px;
-  font-size: 15px;
-  font-weight: 600;
-  line-height: 22px;
+.ks .pgm-view img[data-on] {
+  z-index: 1;
+  opacity: 1 !important;
+  transition: opacity 0.4s ease;
 }
-.ks .pgm-climb .pgm-test span:first-child {
-  color: var(--sp-ink2);
+.ks .pgm-bare {
+  display: none;
+  position: relative;
+  aspect-ratio: 390 / 730;
+  overflow: hidden;
+  border-radius: 30px;
+  background: #cfd9e2;
 }
-.ks .pgm-climb .kpw-graph {
-  height: clamp(230px, 44svh, 400px);
+.ks[data-mode="dark"] .pgm-bare {
+  background: #0d101c;
 }
 
 /* ---------- 2. the parent portal, over the nine weeks ---------- */
@@ -647,21 +664,11 @@
   .ks .pgm-clock li {
     padding: 8px 4px;
   }
-  .ks .pgm-climb .kpw-score {
-    padding-top: 14px;
-  }
-  .ks .pgm-climb .kpw .kpw-total,
-  .ks .pgm-climb.kpw .kpw-total {
-    font-size: 48px;
-  }
-  .ks .pgm-climb .kpw-graph {
-    min-height: 220px;
-  }
 }
 
 /* ---------- a tablet and a phone ---------- */
 @media (max-width: 960px) {
-  .ks .pgm-in-two,
+  .ks .pg-in.pgm-in-two,
   .ks .pgm-portal,
   .ks .pg-in.pgm-deal-in {
     grid-template-columns: minmax(0, 1fr);
@@ -671,12 +678,71 @@
     width: min(100%, 720px);
   }
 }
+/* a tablet: the three titles in a row over the laptop */
+@media (min-width: 621px) and (max-width: 960px) {
+  .ks .pgm-pick {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .ks .pgm-pick button {
+    align-content: start;
+  }
+  .ks .pgm-pick span {
+    text-wrap: balance;
+  }
+  .ks.lit .pgm-open h1 {
+    max-width: none;
+  }
+}
 @media (max-width: 620px) {
   .ks .pgm-open {
     min-height: 0;
   }
-  .ks .pgm-climb .kpw-graph {
-    height: 220px;
+  .ks .pg-in.pgm-in-two {
+    gap: 14px;
+  }
+  /* the titles in a row, the pressed one's line under them, and the portal as a phone shows it */
+  .ks .pgm-start {
+    gap: 20px;
+    justify-items: stretch;
+  }
+  .ks .pgm-start > .btn {
+    justify-self: start;
+  }
+  .ks .pgm-pick {
+    position: relative;
+    display: flex;
+    justify-content: space-between;
+    gap: 0;
+    width: calc(100% + 20px);
+    margin-inline: -10px;
+    padding-bottom: 34px;
+  }
+  .ks .pgm-pick button {
+    padding: 0 12px;
+    align-items: center;
+    border-radius: 18px;
+  }
+  .ks .pgm-pick b {
+    font-size: clamp(17px, 5vw, 20px);
+    white-space: nowrap;
+  }
+  .ks .pgm-pick button:active {
+    transform: none;
+  }
+  .ks .pgm-pick span {
+    position: absolute;
+    inset: auto 12px 0;
+    visibility: hidden;
+  }
+  .ks .pgm-pick [aria-pressed="true"] span {
+    visibility: visible;
+  }
+  .ks .pgm-view .mac {
+    display: none;
+  }
+  .ks .pgm-bare {
+    display: block;
+    margin-inline: -8px;
   }
   /* the parent's own phone, large enough to read; the MacBook needs a wider page */
   .ks .pgm-screens .mac {
@@ -728,10 +794,19 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ks :is(.pgm-lid, .pgm-in) {
+  .ks :is(.pgm-lid, .pgm-in),
+  .ks .pgm-view img,
+  .ks .pgm-view img[data-on] {
     transition: none;
   }
   .ks .pgm-gift[data-open] .pgm-box {
     animation: none;
   }
+}
+.ks.still-motion :is(.pgm-start, .pgm-view) {
+  animation: none;
+}
+.ks.still-motion .pgm-view img,
+.ks.still-motion .pgm-view img[data-on] {
+  transition: none;
 }

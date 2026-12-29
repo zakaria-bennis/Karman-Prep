@@ -26,7 +26,6 @@
 // the pages a parent pays on talk to the parent ("your student").
 // ============================================================
 
-import { CLIMB } from "./climb";
 import {
   PRO_CARD_LINE,
   PRO_FREE,
@@ -185,19 +184,11 @@ starts: Classes start {start}.
 clock label: Registration closes in
 clock: days | hours | min | sec
 
-## 22 Program: the climb
-headline: Everything your student practices shapes the next class
-text: ${W(MP.classesPerWeek)} live classes a week for ${w(MP.weeks)} weeks. Between them, your student has all of these, and their tutor sees the results before choosing what to teach.
-tools: A lesson for every skill = A video and practice for each of the ${QB.skills} skills on the SAT. | The Daily 10 = Ten questions a day on the skills they miss most. | Time trials = The same skills against the clock, to build speed. | The Challenge = Two hard questions a day, to raise the ceiling. | Full-length exams = ${W(MP.fullLengthTests)} of them, timed and scored like the real SAT. | The Mistake Log = Every miss is kept, explained and practiced again.
-score: Predicted score
-test: Practice test {n}
-next: Next class: {what}
-classes: Commas, missed in the Daily 10 | Linear functions, slow in time trials | Transitions, missed on the exam | Slope, back in the Mistake Log | Inferences, missed in the Challenge | Quadratics, slow in time trials | Circles, missed on the exam | Percentages, missed in the Daily 10
-last: Ready for the SAT
-gained: {n} points since the first class
-first: The starting score
-goal: Guaranteed ${CLIMB.start + (guaranteedGain(CLIMB.start, "cohort") ?? 0)}
-link: Take a free SAT practice test
+## 22 Program: the class
+headline: ${W(MP.weeks)} weeks with a class at your student's level
+label: What the program looks like
+pieces: Homework = From the skills your student misses | Class = A class and a tutor, all week long | Parent portal = You see the same day your student does
+screens: A week of homework in the student portal, each piece on one skill, with the finished ones checked. | The class chat: students ask about an exam question and their tutor answers. | The parent portal: what a student finished today, what is left, and the predicted score.
 
 ## 29 Program: the value
 headline: What the seat is worth
