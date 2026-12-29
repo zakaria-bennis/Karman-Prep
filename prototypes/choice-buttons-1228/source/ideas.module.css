@@ -1,0 +1,462 @@
+/* Colours are the quiz's own --quiz-* roles, so day and night follow the quiz. */
+.root {
+  --out: cubic-bezier(0.23, 1, 0.32, 1);
+  --quiet: color-mix(in srgb, var(--quiz-text) 82%, transparent);
+}
+/* the phone's old switch at the top of the question goes: each idea has its own way */
+:global([data-quiz-shell] button[aria-label="Cross out answers"]) {
+  display: none;
+}
+.root button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.root button:focus-visible {
+  outline: 2px solid var(--quiz-accent);
+  outline-offset: 2px;
+}
+.list {
+  display: grid;
+  gap: 12px;
+}
+[data-cards] .list {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+}
+.row {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* ---- the answer ---- */
+.card {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  min-height: 60px;
+  padding: 13px 16px;
+  border: 1.5px solid var(--quiz-choice-edge);
+  border-radius: 16px;
+  background: var(--quiz-lens);
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease;
+}
+.pick {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+}
+.pick:disabled {
+  cursor: default;
+}
+.badge,
+.text,
+.drawn {
+  position: relative;
+  pointer-events: none;
+}
+.badge {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: 1.5px solid var(--quiz-text-muted);
+  border-radius: 50%;
+  font-size: 0.9rem;
+  font-weight: 750;
+}
+.text {
+  flex: 1;
+  min-width: 0;
+  font-size: 1.04rem;
+  line-height: 1.5;
+}
+.drawn {
+  flex: 1;
+  min-width: 0;
+}
+[data-cards] .card {
+  align-items: flex-start;
+}
+@media (hover: hover) and (pointer: fine) {
+  .row:hover:not([data-out], [data-picked]) .card {
+    border-color: var(--quiz-text-muted);
+    background: color-mix(in srgb, var(--quiz-text) 9%, var(--quiz-lens));
+  }
+}
+.row[data-picked] .card {
+  border-color: var(--quiz-pick);
+  background: color-mix(in srgb, var(--quiz-pick) 16%, var(--quiz-lens));
+  box-shadow: inset 0 0 0 1px var(--quiz-pick);
+}
+.row[data-picked] .badge {
+  border-color: var(--quiz-pick);
+  background: var(--quiz-pick);
+  color: var(--quiz-bg);
+}
+
+/* ---- crossed out: a line is drawn through the words, line after line, and they go gray ---- */
+.words {
+  background: linear-gradient(currentColor, currentColor) 0 56% / 0 1.5px no-repeat;
+  transition: background-size 260ms var(--out);
+}
+.badge,
+.text,
+.drawn > :not(.slash) {
+  transition: opacity 200ms ease;
+}
+.row[data-out] .words {
+  background-size: 100% 1.5px;
+}
+.row[data-out] .card {
+  border-color: var(--quiz-line);
+  background: transparent;
+}
+.row[data-out] :is(.badge, .text) {
+  opacity: 0.74;
+}
+.row[data-out] .drawn > :not(.slash) {
+  opacity: 0.4;
+  filter: grayscale(1);
+}
+/* the mouse on the button: the same line, only dashes yet, shows what a press will do */
+.row[data-peek] .words {
+  background-image: repeating-linear-gradient(
+    90deg,
+    var(--quiz-accent) 0 7px,
+    transparent 7px 12px
+  );
+  background-size: 100% 2px;
+}
+/* a table or a graph: an X from corner to corner (one line alone reads as part of a graph) */
+.slash {
+  --slash: var(--quiz-text);
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      to top right,
+      transparent calc(50% - 1.5px),
+      var(--slash) calc(50% - 0.75px),
+      var(--slash) calc(50% + 0.75px),
+      transparent calc(50% + 1.5px)
+    ),
+    linear-gradient(
+      to bottom right,
+      transparent calc(50% - 1.5px),
+      var(--slash) calc(50% - 0.75px),
+      var(--slash) calc(50% + 0.75px),
+      transparent calc(50% + 1.5px)
+    );
+  opacity: 0;
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 300ms var(--out);
+}
+.row:is([data-out], [data-peek]) .slash {
+  opacity: 0.85;
+  clip-path: inset(0);
+}
+.row[data-peek] .slash {
+  --slash: var(--quiz-accent);
+  opacity: 0.9;
+  -webkit-mask: repeating-linear-gradient(90deg, #000 0 6px, transparent 6px 13px);
+  mask: repeating-linear-gradient(90deg, #000 0 6px, transparent 6px 13px);
+}
+
+/* ---- the two buttons, whatever holds them ---- */
+.cross,
+.calc {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid var(--quiz-line);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--quiz-text) 6%, var(--quiz-lens));
+  transition:
+    background-color 100ms ease,
+    transform 120ms var(--out);
+}
+.root .cross:active,
+.root .calc:active {
+  transform: scale(0.95);
+  background: color-mix(in srgb, var(--quiz-text) 26%, var(--quiz-lens));
+}
+@media (hover: hover) and (pointer: fine) {
+  .cross:hover,
+  .calc:hover {
+    background: color-mix(in srgb, var(--quiz-text) 20%, var(--quiz-lens));
+  }
+}
+.root svg {
+  display: block;
+}
+.pair svg {
+  width: 24px;
+  height: 24px;
+}
+.struck {
+  position: relative;
+  font-size: 1.1rem;
+  font-weight: 700;
+  line-height: 24px;
+}
+.struck::after {
+  content: "";
+  position: absolute;
+  top: 11px;
+  left: 50%;
+  width: 26px;
+  height: 2px;
+  border-radius: 1px;
+  background: currentColor;
+  transform: translateX(-50%);
+}
+.word {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+/* ==== A: two squares on the left, inside the answer, as tall as it is ==== */
+[data-idea="A"] .card {
+  min-height: 76px;
+  padding: 6px 16px 6px 6px;
+}
+[data-idea="A"] .text {
+  padding-block: 7px;
+}
+[data-idea="A"] .pair {
+  display: flex;
+  align-self: stretch;
+  gap: 6px;
+}
+[data-idea="A"] :is(.cross, .calc) {
+  flex-direction: column;
+  gap: 4px;
+  width: 74px;
+  border-radius: 11px;
+}
+[data-idea="A"][data-cards] .pair {
+  flex-direction: column;
+}
+[data-idea="A"][data-cards] :is(.cross, .calc) {
+  flex: 1;
+}
+[data-idea="A"][data-cards] .card {
+  padding-right: 12px;
+  gap: 10px;
+}
+[data-idea="A"][data-cards] :is(.badge, .drawn) {
+  margin-block: 8px;
+}
+[data-idea="A"] .row[data-out] .cross {
+  border-color: var(--quiz-choice-edge);
+}
+
+/* ==== B: outside the answer, at its right, in words ==== */
+[data-idea="B"] .heads {
+  display: none;
+}
+[data-idea="B"] .pair {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+[data-idea="B"] :is(.cross, .calc) {
+  gap: 8px;
+  height: 44px;
+  padding: 0 12px;
+  background: transparent;
+}
+[data-idea="B"] .cross {
+  gap: 13px;
+  width: 124px;
+}
+[data-idea="B"] .cross svg {
+  margin-right: -5px;
+}
+[data-idea="B"] .calc {
+  width: 122px;
+}
+[data-idea="B"] .word {
+  font-size: 14px;
+}
+[data-idea="B"] .row:hover :is(.cross, .calc) {
+  background: var(--quiz-lens);
+}
+[data-idea="B"] .row .cross:hover,
+[data-idea="B"] .row .calc:hover {
+  background: color-mix(in srgb, var(--quiz-text) 20%, var(--quiz-lens));
+}
+[data-idea="B"][data-cards] .row {
+  flex-direction: column;
+}
+[data-idea="B"][data-cards] :is(.cross, .calc) {
+  flex: 1;
+}
+
+/* ==== C: one strip under the answers ==== */
+.strip {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 20px;
+  margin-top: 16px;
+  padding: 8px 8px 8px 16px;
+  border: 1px solid var(--quiz-line);
+  border-radius: 18px;
+  /* solid, since long answers pass under it on a phone; a shade off the page, never white */
+  background: color-mix(in srgb, var(--quiz-text) 11%, var(--quiz-bg));
+}
+.group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-right: 6px;
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.label svg {
+  width: 22px;
+  height: 22px;
+}
+.slot {
+  display: contents;
+}
+[data-idea="C"] :is(.cross, .calc) {
+  width: 46px;
+  height: 46px;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+[data-idea="C"] .struck {
+  font-size: inherit;
+}
+/* the line is on a letter only when its answer is crossed out, or about to be */
+[data-idea="C"] .struck::after {
+  transform: translateX(-50%) scaleX(0);
+  transition: transform 200ms var(--out);
+}
+[data-idea="C"] .cross:is([aria-pressed="true"], [data-peek]) .struck::after {
+  transform: translateX(-50%);
+}
+/* crossed out: as hollow as its answer above, and it says how to take it back */
+[data-idea="C"] .cross {
+  flex-direction: column;
+}
+[data-idea="C"] .cross[aria-pressed="true"] {
+  border-color: var(--quiz-choice-edge);
+  background: transparent;
+}
+[data-idea="C"] .cross[aria-pressed="true"] .struck {
+  line-height: 19px;
+  opacity: 0.8;
+}
+[data-idea="C"] .cross[aria-pressed="true"] .struck::after {
+  top: 9px;
+}
+
+/* ---- a phone ---- */
+@media (max-width: 599px) {
+  .card {
+    gap: 10px;
+    padding-inline: 12px;
+  }
+  [data-idea="A"] :is(.cross, .calc) {
+    width: 62px;
+  }
+  /* long Reading answers need the width: a slimmer button, its words on two lines */
+  [data-idea="A"]:not([data-math]) .cross {
+    width: 50px;
+  }
+  [data-idea="A"]:not([data-math]) .word {
+    width: min-content;
+    text-align: center;
+    white-space: normal;
+  }
+  [data-idea="A"] .word {
+    font-size: 11px;
+  }
+  [data-idea="A"] .card {
+    gap: 10px;
+    padding-right: 12px;
+  }
+  [data-idea="A"] .pair {
+    gap: 5px;
+  }
+  /* B: the words move up to head two columns, and each button is a square under its word */
+  [data-idea="B"] .heads {
+    display: flex;
+    justify-content: flex-end;
+    gap: 6px;
+    margin: -8px 0 6px;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.2;
+    text-align: center;
+  }
+  .heads span {
+    width: 58px;
+  }
+  [data-idea="B"]:not([data-cards]) .pair {
+    gap: 6px;
+  }
+  [data-idea="B"]:not([data-cards]) :is(.cross, .calc) {
+    flex-direction: column;
+    gap: 1px;
+    width: 58px;
+    height: 52px;
+    padding: 0;
+  }
+  [data-idea="B"]:not([data-cards]) .word {
+    display: none;
+  }
+  [data-idea="B"]:not([data-cards]) .row[data-out] .cross .word {
+    display: block;
+    font-size: 12px;
+  }
+  .strip {
+    margin-inline: -6px;
+    padding: 8px 8px 8px 12px;
+  }
+  .group {
+    flex: 1 0 100%;
+  }
+  .label {
+    flex: 1;
+    margin-right: 0;
+    font-size: 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .root * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
