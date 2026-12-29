@@ -42,7 +42,17 @@
   display: none;
 }
 .reason {
+  display: grid;
+  align-items: center;
   min-height: 3.1em;
+}
+.reason > p {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+/* the longest sentence of the walk keeps its room from the start (CalculatorWalk.tsx) */
+.room {
+  visibility: hidden;
 }
 
 .calculator {

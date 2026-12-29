@@ -20,6 +20,9 @@ import { createAdminClient } from "@/lib/supabase/server";
 /** The figure_geometry_data shape (2D geometry OR 3D solid), as
  *  written by scripts/lib/figure-geometry-logic.mjs. Both variants
  *  share `kind` + `notes`; the rest is per-dimensionality. */
+/** A corner by its letter, or by its place on the picture where it has none. */
+type Corner = string | { label?: string | null; x?: number | null; y?: number | null };
+
 export interface GeometryData {
   kind?: "geometric" | "3d_shape";
   // 2D geometry
@@ -28,9 +31,13 @@ export interface GeometryData {
     label?: string | null;
     vertices_or_points?: Array<{ label?: string; x?: number | null; y?: number | null }>;
   }>;
-  angle_markings?: Array<{ at_vertex?: string; measure?: string | null; right_angle?: boolean }>;
-  length_markings?: Array<{ on_segment?: string[]; value?: string | null }>;
-  relationships?: Array<{ kind?: string; between?: string[] }>;
+  angle_markings?: Array<{
+    at_vertex?: Corner | null;
+    measure?: string | null;
+    right_angle?: boolean;
+  }>;
+  length_markings?: Array<{ on_segment?: Corner[]; value?: string | null }>;
+  relationships?: Array<{ kind?: string; between?: Array<Corner | Corner[]> }>;
   // 3D shapes
   solid_kind?: string;
   is_net?: boolean;
