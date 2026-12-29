@@ -5,6 +5,9 @@
     python scripts/dev/deserts-plate.py <name> <folder with <name>-day.exr and <name>-night.exr> \\
         <eye> <pitch> <half> <day> <night> [open]
 
+PLACE_DUSK_SKY="<sky.hdr>:<turn>:<lift>:<level>[:<r>,<g>,<b>]" lays a photographed dusk behind the dark picture, in place of stars.
+PLACE_MAP=1 packs the render's own map of leaves and water (its material index) into the depth picture's blue.
+
 Both are rendered with a clear film. By day a photographed sky is laid behind the land: from the 16k photograph the clouds
 are as sharp as the rock, which no sky inside the render can be. By night plate.py lays the real stars there. `open` (0
 to 1) opens the day's deep shade, as one does with a photograph taken against the light; below 0 it deepens it.
@@ -109,6 +112,10 @@ if land is not None:
     sky = photographed(photo, w, h, pitch, half, float(turn), float(lift), float(level) / by_day)
     sky = dry(sky, pitch, half) if MIRROR else sky
     c = c + (1 - land[..., None]) * calm(sky, on_sky)
+if os.environ.get("PLACE_MAP"):  # the render's own map of its materials for the page: 1 what wind moves, 2 water; the rest stands still
+    kind = next(v.pixels for p in OpenEXR.File(f"{folder}/{name}-day.exr").parts for k, v in p.channels.items() if "Material Index" in k or "IndexMA" in k)
+    os.environ["PLACE_MASK"] = f"{folder}/map.png"
+    Image.fromarray(np.select([kind == 1, kind == 2], [255, 0], 128).astype("u1")).save(os.environ["PLACE_MASK"])
 channels = {"Combined": np.ascontiguousarray(c, "f4")}
 channels |= {"Position." + a: np.ascontiguousarray(where[..., k]) for k, a in enumerate("XYZ")}
 OpenEXR.File({"type": OpenEXR.scanlineimage}, channels).write(f"{folder}/both-day.exr")

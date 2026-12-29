@@ -41,9 +41,12 @@ class Bank:
         i, j = i[keep], j[keep]
         return self.x[i, j] + r.uniform(-1, 1, len(i)) * self.wide / 480, self.y[i, j] + r.uniform(-0.5, 0.5, len(i)), self.z[i, j]
 
-    def trees(self, kinds, n, size, spread=1.4):
+    def trees(self, kinds, n, size, spread=1.4, uneven=0.0):
         x, y, z = self.spots(n, spread)
         tall = size * np.clip(np.exp(self.r.normal(0, 0.30, len(x))), 0.4, 1.7)
+        if uneven:  # stands of old and of young trees along the shore
+            along = (x - self.x.min()) / self.wide * 599
+            tall *= np.clip(1 + uneven * _BUMPS[0][along.astype(int) % 600, 77 * int(self.start) % 600], 0.45, 1.6)
         kit.scatter(self.name + " trees", kinds, np.stack([x, y, z - 0.3], -1), tall, [1] * len(kinds), 0.03)
 
     def brush(self, n):
