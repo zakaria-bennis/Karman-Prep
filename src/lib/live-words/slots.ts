@@ -63,9 +63,9 @@ const CLAIM_WORDS =
 
 /** Slots nobody changes live, as section|label|item|part. */
 const CLOSED_SLOTS: Record<string, string> = {
-  // the line that tells visitors the answers are written by a machine
+  // the line that asks visitors to keep private things out of the question box
   "13|note|-1|-1":
-    "This line tells visitors the answers are automated, so it changes through Claude.",
+    "This line asks visitors to leave out personal details, so it changes through Claude.",
 };
 
 /**
