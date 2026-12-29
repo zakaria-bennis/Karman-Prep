@@ -3,7 +3,7 @@
 import { randomBytes } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { memorySupabase } from "@/test/memory-supabase";
-import { zoomEvent, zoomStandIn } from "@/test/zoom-stand-in";
+import { keepsTranscripts, zoomEvent, zoomStandIn } from "@/test/zoom-stand-in";
 
 const m = vi.hoisted(() => ({
   db: null as unknown as ReturnType<typeof memorySupabase>,
@@ -75,8 +75,11 @@ type Pending = { text: string; by: string; polished: boolean; fromTranscript: bo
 const row = (id: string) => m.db.tables.bookings.find((b) => b.id === id)!;
 const draftOf = (id: string) => row(id).status_pending as Pending | null;
 const kept = () => m.db.tables.session_transcripts;
-const record = (uuid: string, start: string, words: string[] | null, id = 555) =>
-  zoom.recordings.push({ id, uuid, start_time: at(start).replace(".000", ""), said: words });
+const record = (uuid: string, start: string, words: string[] | null, id = 555, minutes = 55) =>
+  zoom.recordings.push({
+    ...{ id, uuid, minutes, said: words },
+    start_time: (start.includes("T") ? `${start}:00Z` : at(start)).replace(".000", ""),
+  });
 const said = (who: string, about: string) => [
   "Dana Reyes: Let's look at the equation of the circle.",
   `${who}: ${about}`,
@@ -112,13 +115,16 @@ beforeEach(async () => {
   vi.stubEnv("TUTOR_SECRETS_KEY", randomBytes(32).toString("base64"));
   vi.stubEnv("ANTHROPIC_API_KEY", "synthetic-not-a-key");
   const { memorySupabase } = await import("@/test/memory-supabase");
-  m.db = memorySupabase({
-    users: [
-      { id: "ana", clerk_id: "c_ana", first_name: "Ana", time_zone: "America/Chicago" },
-      { id: "ben", clerk_id: "c_ben", first_name: "Ben", time_zone: "America/Chicago" },
-    ],
-    bookings: [booking("b4", "ana", "16:00", "17:00")],
-  });
+  m.db = memorySupabase(
+    {
+      users: [
+        { id: "ana", clerk_id: "c_ana", first_name: "Ana", time_zone: "America/Chicago" },
+        { id: "ben", clerk_id: "c_ben", first_name: "Ben", time_zone: "America/Chicago" },
+      ],
+      bookings: [booking("b4", "ana", "16:00", "17:00")],
+    },
+    { rpc: keepsTranscripts(() => m.db.tables) }
+  );
   zoom = zoomStandIn({ id: "zoom-user" });
   vi.stubGlobal("fetch", vi.fn(zoom.answer));
   m.mail.mockReset();
@@ -157,6 +163,15 @@ describe("the connection", () => {
     expect(await accessFor("zoom", T)).toBe("access-3");
     expect(await accessFor("zoom", T)).toBe("access-3");
     expect(zoom.calls.filter((c) => c === "POST /oauth/token")).toHaveLength(3);
+  });
+
+  it("asks for a new token once when two need one at the same moment", async () => {
+    now("16:30");
+    expect(await Promise.all([1, 2, 3].map(() => accessFor("zoom", T)))).toEqual(
+      Array(3).fill("access-2")
+    );
+    expect(zoom.calls.filter((c) => c === "POST /oauth/token")).toHaveLength(2);
+    expect(m.db.tables.tutor_settings[0].zoom_connected_at).toBeTruthy();
   });
 
   it("shows as not connected once Zoom refuses the refresh", async () => {
@@ -243,7 +258,7 @@ describe("a session's transcript", () => {
   });
 
   it("holds both parts of a meeting that dropped, and waits for the second", async () => {
-    record("one", "16:00", said("Ana Ruiz", "First half."));
+    record("one", "16:00", said("Ana Ruiz", "First half."), 555, 28);
     record("two", "16:30", null);
     now("17:10");
     await announce("16:00");
@@ -255,7 +270,7 @@ describe("a session's transcript", () => {
   });
 
   it("takes the part there is when the other never gets a transcript", async () => {
-    record("one", "16:00", said("Ana Ruiz", "First half."));
+    record("one", "16:00", said("Ana Ruiz", "First half."), 555, 28);
     record("two", "16:30", null);
     now("23:30");
     expect(await hourly()).toMatchObject({ sessions: 1 });
@@ -311,6 +326,82 @@ describe("a session's transcript", () => {
   });
 });
 
+describe("another student's words", () => {
+  const body = () => String(kept()?.[0]?.body ?? "");
+  const own = () => (row("b4").zoom_meeting_id = "777");
+
+  it("stay out when the same room is used again after the session", async () => {
+    record("one", "16:00", said("Ana Ruiz", "The radius is six."), 555, 30);
+    record("two", "16:40", said("Someone Else", "Not hers."));
+    now("18:00");
+    expect(await hourly()).toMatchObject({ sessions: 1 });
+    expect(body()).toMatch(/Ana Ruiz/);
+    expect(body()).not.toMatch(/Someone Else/);
+  });
+
+  it("stay out when the next session is nearer, however short the gap", async () => {
+    m.db.tables.bookings.push(booking("b5", "ben", "17:00", "18:00"));
+    record("one", "16:00", said("Ana Ruiz", "The radius is six."), 555, 36);
+    record("two", "16:38", said("Ben Okafor", "I came early."));
+    now("19:00");
+    await hourly();
+    expect(kept()).toHaveLength(1);
+    expect(body()).not.toMatch(/Ben/);
+  });
+
+  it("stay out when two sessions were at the same time", async () => {
+    m.db.tables.bookings.push(booking("b5", "ben", "16:00", "17:00"));
+    record("r", "16:01", said("Ben Okafor", "I moved the seven over."));
+    now("18:00");
+    expect(await hourly()).toMatchObject({ sessions: 0 });
+  });
+
+  it("stay out when the session's own room was used only on other days", async () => {
+    own();
+    record("before", "2026-12-14T20:00", said("Someone Else", "Monday."), 777);
+    record("after", "19:00", said("Another One", "Later."), 777);
+    now("21:00");
+    expect(await hourly()).toMatchObject({ sessions: 0 });
+  });
+
+  it("stay out when the room is not this session's alone", async () => {
+    own();
+    m.db.tables.bookings.push(
+      booking("old", "ben", "10:00", "11:00", { zoom_meeting_id: "777", status: "cancelled" })
+    );
+    record("later", "18:00", said("Ben Okafor", "Not hers."), 777);
+    now("20:00");
+    expect(await hourly()).toMatchObject({ sessions: 0 });
+  });
+
+  it("stay out when the session's own room is empty and another was in use", async () => {
+    own();
+    record("other", "16:05", said("Someone Else", "Not hers."), 555);
+    now("18:00");
+    expect(await hourly()).toMatchObject({ sessions: 0 });
+  });
+
+  it("do not keep away a session held late in a room of its own", async () => {
+    own();
+    record("late", "18:00", said("Ana Ruiz", "The radius is six."), 777);
+    now("20:00");
+    expect(await hourly()).toMatchObject({ sessions: 1 });
+    expect(body()).toMatch(/Ana Ruiz/);
+  });
+
+  it("do not come through a second part that already served a session", async () => {
+    record("one", "16:00", said("Ana Ruiz", "First half."), 555, 28);
+    record("two", "16:30", said("Ana Ruiz", "Second half."), 555, 25);
+    now("18:00");
+    expect(await hourly()).toMatchObject({ sessions: 1 });
+    expect(body()).toMatch(/Second half/);
+    m.db.tables.bookings.push(booking("b5", "ben", "16:30", "17:30"));
+    now("19:00");
+    expect(await hourly()).toMatchObject({ sessions: 0 });
+    expect(kept()).toHaveLength(1);
+  });
+});
+
 describe("an outside tutor's own session", () => {
   const mine = () => m.db.tables.tutor_own_sessions[0];
   beforeEach(() => {
@@ -347,6 +438,31 @@ describe("an outside tutor's own session", () => {
     expect(await hourly()).toMatchObject({ written: 0 });
     m.ai.mockImplementation(good);
     now("19:00");
+    expect(await hourly()).toMatchObject({ written: 1 });
+  });
+
+  it("is still written when a part of it never got a transcript", async () => {
+    zoom.recordings[0].minutes = 28;
+    record("two", "16:31", null);
+    now("18:00");
+    expect(await hourly()).toMatchObject({ written: 0 });
+    now("23:30");
+    expect(await hourly()).toMatchObject({ written: 1 });
+  });
+
+  it("is written when its transcript came late, and the AI is not asked for ever", async () => {
+    zoom.recordings[0].said = null;
+    now("18:00");
+    expect(await hourly()).toMatchObject({ written: 0 });
+    zoom.recordings[0].said = said("Ana Ruiz", "The radius is six.");
+    const good = m.ai.getMockImplementation()!;
+    m.ai.mockRejectedValue(new Error("overloaded"));
+    vi.setSystemTime(new Date("2026-12-16T09:00:00Z"));
+    expect(await hourly()).toMatchObject({ written: 0 });
+    m.ai.mockImplementation(good);
+    vi.setSystemTime(new Date("2026-12-16T16:00:00Z"));
+    expect(await hourly()).toMatchObject({ written: 0 });
+    vi.setSystemTime(new Date("2026-12-16T14:00:00Z"));
     expect(await hourly()).toMatchObject({ written: 1 });
   });
 });

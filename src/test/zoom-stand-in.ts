@@ -7,6 +7,8 @@ export interface StandInRecording {
   id: number;
   uuid: string;
   start_time: string;
+  /** How long it ran. */
+  minutes?: number;
   /** What was said, one line a cue ("Name: words"); null while the transcript is not ready. */
   said: string[] | null;
 }
@@ -36,8 +38,17 @@ export function zoomStandIn(user: { id: string; type?: number }) {
     uuid: r.uuid,
     host_id: user.id,
     start_time: r.start_time,
+    duration: r.minutes ?? 55,
     recording_files: [
-      { file_type: "MP4", status: "completed", download_url: "https://zoom.us/rec/video" },
+      {
+        file_type: "MP4",
+        status: "completed",
+        download_url: "https://zoom.us/rec/video",
+        recording_start: r.start_time,
+        recording_end: new Date(
+          Date.parse(r.start_time) + (r.minutes ?? 55) * 60_000
+        ).toISOString(),
+      },
       ...(r.said
         ? [
             {
@@ -119,6 +130,38 @@ export function zoomStandIn(user: { id: string; type?: number }) {
 
   return { answer, calls, recordings, meetings, state };
 }
+
+/** The database's keep_zoom_transcript (migration 20261229110000) on a test's tables: the transcript and every
+ *  recording it came from together, or nothing when one of them already serves another session. */
+export const keepsTranscripts = (tables: () => Record<string, Record<string, unknown>[]>) => ({
+  keep_zoom_transcript: (a: Record<string, unknown>) => {
+    const t = tables();
+    const used = (t.zoom_recordings_kept ??= []);
+    const parts = a.p_recordings as string[];
+    if (parts.some((p) => used.some((u) => u.recording_uuid === p))) return false;
+    if (a.p_own_session) {
+      const own = t.tutor_own_sessions.find((s) => s.id === a.p_own_session && !s.transcript);
+      if (!own) return false;
+      Object.assign(own, {
+        transcript: a.p_body,
+        zoom_meeting_uuid: parts[0],
+        transcript_at: new Date().toISOString(),
+      });
+    } else
+      (t.session_transcripts ??= []).push({
+        tutor_user_id: a.p_tutor,
+        student_user_id: a.p_student ?? undefined,
+        booking_id: a.p_booking ?? undefined,
+        cohort_id: a.p_cohort ?? undefined,
+        session_id: a.p_session ?? undefined,
+        source: "zoom",
+        zoom_meeting_uuid: parts[0],
+        body: a.p_body,
+      });
+    used.push(...parts.map((recording_uuid) => ({ recording_uuid })));
+    return true;
+  },
+});
 
 /** A webhook as Zoom sends it, signed with the app's secret token. */
 export function zoomEvent(

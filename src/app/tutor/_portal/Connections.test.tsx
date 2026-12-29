@@ -5,6 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import {
   appleHealth,
   calendarHealth,
+  soon,
   zoomHealth,
   type Connection,
   type ZoomKept,
@@ -30,6 +31,7 @@ import { Connections } from "./Connections";
 import { seen } from "./useConnections";
 
 const now = new Date().toISOString();
+const go = vi.fn();
 const kept: ZoomKept = {
   zoom_connected_at: now,
   zoom_account_email: "priya@example.com",
@@ -64,7 +66,7 @@ const link = { open: "webcal://karmanprep.com/x.ics", copy: "https://karmanprep.
 
 const show = (connections: Connection[] | null, notice: string | null = null) => {
   m.data = { readOnly: false, connections };
-  return render(<Connections notice={notice} here={false} />);
+  return render(<Connections notice={notice} here={false} onGo={go} />);
 };
 const row = (name: string) => screen.getByRole("region", { name });
 const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
@@ -121,7 +123,7 @@ it("connects, and gives an admin only viewing nothing to press", () => {
   ]);
   unmount();
   m.data = { readOnly: true, connections: all };
-  render(<Connections notice={null} here={false} />);
+  render(<Connections notice={null} here={false} onGo={go} />);
   expect(at("Zoom")).toBeNull();
   expect(screen.getByRole("button", { name: "Turn on" })).toBeDisabled();
 });
@@ -194,4 +196,17 @@ it("says how long ago in words", () => {
     "47 hours ago",
     "3 days ago",
   ]);
+});
+
+it("says Coming soon where one can't be connected yet, and opens the setup", () => {
+  show([soon("zoom"), soon("google"), soon("microsoft"), appleHealth(null)]);
+  for (const name of ["Zoom", "Google Calendar", "Outlook"]) {
+    expect(row(name).textContent).toMatch(/Coming soon$/);
+    expect(within(row(name)).queryByRole("link")).toBeNull();
+    expect(within(row(name)).queryByRole("button")).toBeNull();
+  }
+  expect(screen.getByRole("button", { name: "Turn on" })).toBeEnabled();
+  expect(screen.queryByRole("button", { name: "Check now" })).toBeNull();
+  press("See steps");
+  expect(go).toHaveBeenCalledWith({ page: "account", setup: true });
 });

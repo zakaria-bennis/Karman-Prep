@@ -179,6 +179,7 @@ export const ZOOM_UNCHECKED = {
   zoom_tried_at: null,
   zoom_unsure_at: null,
   zoom_lost_at: null,
+  zoom_refresh_until: null,
 } as const;
 
 async function zoomMe(access: string): Promise<{ id?: string; email?: string } | null> {
@@ -208,79 +209,158 @@ export async function accessFor(service: LinkService, tutorUserId: string): Prom
   return typeof got === "string" ? null : got.access;
 }
 
+/** Whoever refreshes a tutor's Zoom token holds the turn this long at most: longer than Zoom may take to answer
+ *  (giveUp) and the token to be saved. After that the run is taken for dead. */
+const TURN_MS = 60_000;
+/** The others look again this often, this many times: fifteen seconds in all. */
+const LOOK_MS = 500;
+const LOOKS = 30;
+/** Refused: looked at this many times, a second apart, for a newer token before the connection is ended. */
+const LAST_LOOKS = 3;
+const SAVES = 4;
+const pause = (ms: number) => new Promise<void>((go) => setTimeout(go, ms));
+
 /** The same, saying why there is none. none: not linked. refused: the company ended it, and it is now kept as not
  *  linked. unsure: no answer, or one that says nothing about this tutor. `spent`: an access token they refused
- *  before its time, so it is not handed out again. */
+ *  before its time, so it is not handed out again.
+ *  Zoom's refresh token works once, so one caller at a time refreshes and the rest wait for what it saves. */
 export async function askAccess(
   service: LinkService,
   tutorUserId: string,
   spent?: string
 ): Promise<{ access: string } | "none" | "refused" | "unsure"> {
   if (!linkReady(service)) return "none";
+  for (let look = 0; look < LOOKS; look += 1) {
+    if (look) await pause(LOOK_MS);
+    const stored = await storedToken(service, tutorUserId);
+    if (stored === undefined) return "unsure";
+    if (stored === null) return "none";
+    if (!unseal(stored)) return "unsure";
+    const still = usable(stored, spent);
+    if (still) return { access: still };
+    const turn = await takeTurn(service, tutorUserId, stored);
+    if (turn === "unsure") return "unsure";
+    if (turn) return refresh(service, tutorUserId, stored, spent);
+  }
+  return "unsure";
+}
+
+/** The sealed token kept for a service; null when it is not linked, undefined when it could not be read. */
+async function storedToken(
+  service: LinkService,
+  tutorUserId: string
+): Promise<string | null | undefined> {
   const { data, error } = await db()
     .from("tutor_settings")
     .select("mail_provider, mail_token_enc, zoom_oauth_enc")
     .eq("tutor_user_id", tutorUserId)
     .maybeSingle();
-  if (error) return "unsure";
+  if (error) return undefined;
   const row = data as {
     mail_provider: string | null;
     mail_token_enc: string | null;
     zoom_oauth_enc: string | null;
   } | null;
-  const column = COLUMN[service];
-  const stored = row?.[column];
-  if (!stored || (service !== "zoom" && row.mail_provider !== service)) return "none";
-  const usable = (sealed: string | null) => {
-    const t = JSON.parse(unseal(sealed) ?? "{}") as Partial<Tokens>;
-    return t.access && t.access !== spent && t.expires && t.expires > Date.now() ? t.access : null;
+  if (service !== "zoom" && row?.mail_provider !== service) return null;
+  return row?.[COLUMN[service]] ?? null;
+}
+
+function usable(sealed: string | null | undefined, spent?: string): string | null {
+  const t = JSON.parse((sealed && unseal(sealed)) || "{}") as Partial<Tokens>;
+  return t.access && t.access !== spent && t.expires && t.expires > Date.now() ? t.access : null;
+}
+
+/** Takes the turn to refresh this very token. False when someone else has it, or has just refreshed. */
+async function takeTurn(
+  service: LinkService,
+  tutorUserId: string,
+  stored: string
+): Promise<boolean | "unsure"> {
+  // a mail company's refresh token can be used again
+  if (service !== "zoom") return true;
+  const now = Date.now();
+  const { data, error } = await db()
+    .from("tutor_settings")
+    .update({ zoom_refresh_until: new Date(now + TURN_MS).toISOString() })
+    .eq("tutor_user_id", tutorUserId)
+    .eq("zoom_oauth_enc", stored)
+    .or(`zoom_refresh_until.is.null,zoom_refresh_until.lt.${new Date(now).toISOString()}`)
+    .select("tutor_user_id");
+  return error ? "unsure" : (data ?? []).length > 0;
+}
+
+/** Changes the tutor's row only while it still holds the token this began from. False when it no longer does,
+ *  null when the database did not answer. */
+async function overStored(
+  service: LinkService,
+  tutorUserId: string,
+  stored: string,
+  change: Record<string, unknown>
+): Promise<boolean | null> {
+  const { data, error } = await db()
+    .from("tutor_settings")
+    .update({ ...change, ...(service === "zoom" ? { zoom_refresh_until: null } : {}) })
+    .eq("tutor_user_id", tutorUserId)
+    .eq(COLUMN[service], stored)
+    .select("tutor_user_id");
+  return error ? null : (data ?? []).length > 0;
+}
+
+async function refresh(
+  service: LinkService,
+  tutorUserId: string,
+  stored: string,
+  spent?: string
+): Promise<{ access: string } | "refused" | "unsure"> {
+  /** What someone else has stored since. */
+  const newer = async () => {
+    const access = usable(await storedToken(service, tutorUserId), spent);
+    return access ? { access } : ("unsure" as const);
   };
-  const raw = unseal(stored);
-  if (!raw) return "unsure";
-  const still = usable(stored);
-  if (still) return { access: still };
+  let fresh: Tokens;
   try {
-    const fresh = await tokenCall(service, {
+    fresh = await tokenCall(service, {
       grant_type: "refresh_token",
-      refresh_token: (JSON.parse(raw) as Tokens).refresh,
+      refresh_token: (JSON.parse(unseal(stored)!) as Tokens).refresh,
     });
-    // saved only over the tokens this refresh started from, so two refreshes at once cannot leave
-    // the older (now dead) refresh token stored
-    await db()
-      .from("tutor_settings")
-      .update({ [column]: seal(JSON.stringify(fresh)) })
-      .eq("tutor_user_id", tutorUserId)
-      .eq(column, stored);
-    return { access: fresh.access! };
   } catch (err) {
-    // another refresh may have won: use what it stored
-    const { data: again } = await db()
-      .from("tutor_settings")
-      .select(column)
-      .eq("tutor_user_id", tutorUserId)
-      .maybeSingle();
-    const now = (again as Record<string, string | null> | null)?.[column] ?? null;
-    if (now !== stored) {
-      const won = usable(now);
-      return won ? { access: won } : "unsure";
+    if (!(err instanceof Refused)) {
+      await overStored(service, tutorUserId, stored, {});
+      return newer();
     }
-    if (!(err instanceof Refused)) return "unsure";
+    // a refresh that won may still be saving what it got
+    for (let look = 0; look < LAST_LOOKS; look += 1) {
+      await pause(1000);
+      const now = await storedToken(service, tutorUserId);
+      if (now === undefined) return "unsure";
+      if (now !== stored) return newer();
+    }
     // refused: show the account as not connected, not "connected"
-    await db()
-      .from("tutor_settings")
-      .update(
-        service === "zoom"
-          ? {
-              zoom_oauth_enc: null,
-              zoom_connected_at: null,
-              zoom_lost_at: new Date().toISOString(),
-            }
-          : { mail_token_enc: null, mail_provider: null, mail_address: null }
-      )
-      .eq("tutor_user_id", tutorUserId)
-      .eq(column, stored);
-    return "refused";
+    const ended = await overStored(
+      service,
+      tutorUserId,
+      stored,
+      service === "zoom"
+        ? {
+            zoom_oauth_enc: null,
+            zoom_connected_at: null,
+            zoom_lost_at: new Date().toISOString(),
+          }
+        : { mail_token_enc: null, mail_provider: null, mail_address: null }
+    );
+    return ended ? "refused" : newer();
   }
+  // the old one is dead now, so the new one must be kept
+  const sealed = seal(JSON.stringify(fresh));
+  for (let time = 1; time <= SAVES; time += 1) {
+    const kept = await overStored(service, tutorUserId, stored, { [COLUMN[service]]: sealed });
+    if (kept) return { access: fresh.access! };
+    // connected again meanwhile, or saved by a try whose answer was lost
+    if (kept === false) return newer();
+    if (time < SAVES) await pause(time * 700);
+  }
+  console.error(`[tutor-links] a new ${service} token could not be saved`);
+  return { access: fresh.access! };
 }
 
 /** Sends a plain-text status from the tutor's own linked Gmail or Outlook. */

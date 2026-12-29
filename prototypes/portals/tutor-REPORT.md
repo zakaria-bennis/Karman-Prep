@@ -39,26 +39,9 @@ status; homework is chosen automatically and the tutor only confirms it.
    it says is ignored. "Always assign after each session" skips the Confirm: the picks are set as
    the status goes out.
 
-5. **Zoom set-up guide** (his addition: assume the best for Zoom, and a picture-based guide). In
-   Account, under Zoom, and from a session's notes ("Get transcripts from Zoom on their own").
-   Six steps, one card each, in order: Check your Zoom plan, Turn on Cloud Recording, Turn on
-   Create audio transcript, Record every meeting on its own (Automatic recording, Record in the
-   cloud), Connect Zoom to Karman, Run a one-minute test. Each card has a picture, at most two
-   short lines and one action. A step shows Done by itself when the set-up check sees it (the test
-   is done once a recording from the last two weeks has its transcript). Back and Next sit at the
-   bottom on a phone, in thumb reach; the picture sits beside the words on a desktop. Motion is off
-   with reduced motion.
-   - Pictures are drawn in code (`ZoomPictures.tsx`): a plain sketch of Zoom's web settings with
-     the switch picked out by dimming the rest, a soft tint and a pointer (no outline). They are not Zoom's screenshots or artwork. To swap in real screenshots,
-     save them as `public/tutor/zoom-guide/<step>.png` and list them in `ZOOM_SHOTS` in that
-     file; nothing else changes.
-   - Labels verified on Zoom's help centre (2026-11-30): "Settings", the "Recording" tab and its
-     "General" section, "Cloud Recording" (KB0063923; one page writes "Cloud recording");
-     "Advanced cloud recording settings", "Create audio transcript", "Save", and Pro, Business,
-     Education or Enterprise (KB0065911); "Automatic recording", "Record in the cloud", "Record to
-     computer" (KB0067954); side menu "Meetings", "Webinars", "Recordings and Transcripts",
-     "Settings". Not verified: the live web portal itself (help pages can lag), and plan names on
-     the pricing page beyond Basic, Pro and Business.
+5. **Setup** (approved 2026-12-29). In Account, Connections, "See steps": Zoom, then a calendar, in plain
+   words, one step open at a time, each checking itself off (`src/app/tutor/_portal/Setup.tsx`, its words in
+   `setup-steps.ts`). Menu names are from Zoom's help centre: KB0063923, KB0065911 and KB0067954.
    - Built on his assumption that Pro's cloud transcript names each speaker. The help centre
      implies speaker labels (it lets you rename an "Unknown Speaker") but does not show the file.
 
@@ -66,9 +49,6 @@ status; homework is chosen automatically and the tutor only confirms it.
    - The status's homework sentence names exactly the picks on the homework card, and changes as
      the tutor changes them. The sentence about questions gone over reads naturally for one or
      several.
-   - The guide's pictures show the target with the rest dimmed, a soft tint and a pointer, with no
-     outline.
-   - Step 1 now says only "You need a paid Zoom plan (Pro or higher)."
    - The blank cream area under the status page shows only in a full-page screenshot. In a real
      1440×900 window scrolled to the end, the landscape covers the whole page
      (`r3-status-end-desktop.jpg`).
@@ -126,7 +106,7 @@ Corrected 2026-12-29 against Zoom's docs of that day.
    press **Request to Share** (Beta Test). Zoom asks for security papers and answers in days; the link lasts
    four weeks, can be made longer twice, and lets in at most 100 people. Until then only people inside
    Karman's own Zoom account can connect. `ZOOM_APP_PUBLISHED=on` once the app is published.
-8. Each tutor, once, in their own Zoom (a paid plan): Settings, Recording, turn on Cloud Recording, Create audio transcript, and Automatic recording in the cloud. The set-up guide in Account
+8. Each tutor, once, in their own Zoom (a paid plan): Settings, Recording, turn on Cloud Recording, Create audio transcript, and Automatic recording in the cloud. Setup in Account
    walks them through it. Transcripts are made in English only, and only for recordings begun afterwards.
 
 ### For you to decide
@@ -139,10 +119,8 @@ Corrected 2026-12-29 against Zoom's docs of that day.
 
 - `src/app/api/webhooks/tutor-zoom/route.ts`
 - `src/app/tutor/_portal/AccountLinks.tsx`
-- `src/app/tutor/_portal/SetupGuide.tsx`
 - `src/app/tutor/_portal/StatusPage.tsx`
 - `src/app/tutor/_portal/StatusTiles.tsx`
-- `src/app/tutor/_portal/ZoomPictures.tsx`
 - `src/app/tutor/_portal/settings-actions.ts`
 - `src/app/tutor/_portal/status-actions.test.ts`
 - `src/app/tutor/_portal/status-actions.ts`
@@ -154,9 +132,6 @@ transcript, zoom, zoom-setup, zoom-webhook (and their tests).
 ### Screenshots (round three)
 
 In `prototypes/shots/tutor-2026-11-30/`, each looked at full size:
-- The set-up guide, every step on desktop and phone: `r3-guide-1-desktop.jpg` to
-  `r3-guide-6-desktop.jpg`, and `r3-guide-1-phone.jpg` to `r3-guide-6-phone.jpg`.
-- Account with the six-line set-up check: `r3-account-desktop.jpg`, `r3-account-phone.jpg`.
 - The status page: `r3-status-desktop.jpg` and `r3-status-phone.jpg`, and scrolled to the end:
   `r3-status-end-desktop.jpg` and `r3-status-end-phone.jpg`. With a Zoom transcript file
   dropped in and opened: `r3-status-transcript-desktop.jpg`. Homework after Change:

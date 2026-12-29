@@ -84,7 +84,7 @@ a time is picked (`useFits.ts`), say why it is taken and turn the button off. No
 shows the new time.
 
 Connecting Zoom is offered to outside tutors only when `ZOOM_APP_PUBLISHED=on`: until Zoom has reviewed and
-published Karman's app, only people in Karman's own Zoom account can use it.
+published Karman's app, only people in Karman's own Zoom account can use it. Everyone else sees "Coming soon".
 
 ## Their own calendar
 
@@ -92,7 +92,7 @@ published Karman's app, only people in Karman's own Zoom account can use it.
 every session they add, move or cancel shows there by itself. One way: Karman makes a calendar named Karman there
 and reads nothing else.
 
-- Hidden until `TUTOR_SECRETS_KEY` and a provider's two settings are set (`GOOGLE_CALENDAR_CLIENT_ID` and
+- "Coming soon" until `TUTOR_SECRETS_KEY` and a provider's two settings are set (`GOOGLE_CALENDAR_CLIENT_ID` and
   `_SECRET`, `MICROSOFT_CALENDAR_CLIENT_ID` and `_SECRET`). The apps are their own, apart from the ones for mail.
   The addresses to register are `https://karmanprep.com/api/tutor/calendar/google/callback` and `/microsoft/callback`.
 - `sign-in.ts` the permission, `providers.ts` the two services, `plan.ts` what has to change, `sync.ts` a run,
@@ -108,6 +108,7 @@ and reads nothing else.
   tutor can renew or turn off. It needs no setting. Apple decides how often it reads.
 - `src/lib/tutor-connections/` says how each connection is, whose account it is and what mends it, for Today and
   Account. It is stored, asked again as either opens and every six hours. No answer reads as "couldn't check".
+- Setup (`src/app/tutor/_portal/Setup.tsx`, opened by See steps in Account) goes through connecting Zoom and a calendar.
 
 ## Rights (`service.ts`)
 

@@ -2,8 +2,7 @@
 
 // A tutor's own links, set once (founder, 2026-11-30). An outside tutor has Zoom's alone:
 //   Zoom       a personal meeting link pasted once (works today: Start for the tutor, Join for the
-//              student and parent, in all three portals), and the steps of setting Zoom up for transcripts
-//              (SetupGuide.tsx). Whether it is connected and works is in Connections.tsx
+//              student and parent, in all three portals). Connecting it for transcripts is in Connections.tsx
 //   Email      statuses from the tutor's own Gmail or Outlook, once Karman registers those apps
 //   Notetaker  a Fireflies key
 // Anything not yet registered says "Coming soon" instead of offering a button that does nothing.
@@ -18,10 +17,7 @@ import {
   actionUnlink,
   type TutorLinks,
 } from "./settings-actions";
-import { Sheet } from "./Bits";
-import { SetupGuide } from "./SetupGuide";
 import { useTutor } from "./tutorData";
-import { useConnections } from "./useConnections";
 
 type Said = { tone: "done" | "problem"; text: string };
 const UNSENT: Said = { tone: "problem", text: "That didn't save. Try again." };
@@ -33,17 +29,12 @@ export function AccountLinks({
   zoomOnly?: boolean;
 }) {
   const { readOnly } = useTutor();
-  const { checking } = useConnections();
   const [links, setLinks] = useState<TutorLinks | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [zoom, setZoom] = useState("");
   const [key, setKey] = useState("");
   const [said, setSaid] = useState<Partial<Record<"zoom" | "mail" | "ff", Said>>>({});
   const [busy, setBusy] = useState(false);
-  const [guide, setGuide] = useState(false);
-  useEffect(() => {
-    if (new URLSearchParams(window.location.search).has("guide")) setGuide(true);
-  }, []);
   const load = useCallback(() => {
     setError(null);
     actionTutorLinks().then(
@@ -55,10 +46,7 @@ export function AccountLinks({
       () => setError("This didn't load. Check the connection and try again.")
     );
   }, []);
-  // read again once the check has come back: the steps below are what it found
-  useEffect(() => {
-    if (!checking) load();
-  }, [load, checking]);
+  useEffect(() => load(), [load]);
 
   /** Runs one change, says how it went under its own control, and reads the links again. */
   const change = async (
@@ -90,7 +78,6 @@ export function AccountLinks({
       </Group>
     );
   if (!links) return null;
-  const steps = links.zoom.setup;
   const changed = zoom.trim() !== (links.zoomLink ?? "");
 
   return (
@@ -129,14 +116,6 @@ export function AccountLinks({
           </button>
         </form>
         {say("zoom")}
-        {/* offered to an outside tutor once Zoom lets them connect (links.ts zoomOpenTo) */}
-        {(!zoomOnly || links.zoom.ready) && (
-          <Row name="Setup">
-            <button type="button" className={kit.quiet} onClick={() => setGuide(true)}>
-              See steps
-            </button>
-          </Row>
-        )}
       </Group>
 
       {!zoomOnly && (
@@ -238,25 +217,6 @@ export function AccountLinks({
           </Group>
         </>
       )}
-
-      <Sheet
-        open={guide}
-        title="Zoom set-up"
-        wide
-        onClose={() => {
-          setGuide(false);
-          load();
-        }}
-      >
-        <SetupGuide
-          lines={steps}
-          ready={links.zoom.ready}
-          onClose={() => {
-            setGuide(false);
-            load();
-          }}
-        />
-      </Sheet>
     </>
   );
 }

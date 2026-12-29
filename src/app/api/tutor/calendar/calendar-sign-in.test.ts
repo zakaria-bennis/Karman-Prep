@@ -142,3 +142,19 @@ describe("connecting a calendar", () => {
     expect(cookie).toBeUndefined();
   });
 });
+
+it("comes back to the setup when that is where Connect was pressed", async () => {
+  const back = async (place: boolean) => {
+    const req = new NextRequest(`${HOST}/api/tutor/calendar/google/callback?error=access_denied`);
+    if (place) req.cookies.set("kp-tutor-setup", "1");
+    const res = await callback(req, at("google"));
+    return new URL(res.headers.get("location")!).searchParams.get("setup");
+  };
+  expect(await back(true)).toBe("google");
+  expect(await back(false)).toBeNull();
+  const res = await start(
+    new NextRequest(`${HOST}/api/tutor/calendar/google/start?from=setup`),
+    at("google")
+  );
+  expect(res.cookies.get("kp-tutor-setup")).toMatchObject({ value: "1", httpOnly: true });
+});

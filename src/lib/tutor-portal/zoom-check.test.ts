@@ -57,7 +57,6 @@ const zoom = {
   down: null as number | "silent" | null,
   type: 2,
   recording: {} as Row,
-  heard: false,
   asked: [] as string[],
 };
 const say = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
@@ -71,7 +70,6 @@ beforeEach(() => {
     granted: true,
     down: null,
     type: 2,
-    heard: false,
     asked: [],
   });
   zoom.recording = {
@@ -99,10 +97,6 @@ beforeEach(() => {
     if (auth !== `Bearer ${zoom.access}`) return say({ code: 124 }, 401);
     if (pathname.endsWith("/settings"))
       return say({ recording: zoom.recording, other: "left out" });
-    if (pathname.endsWith("/recordings"))
-      return say({
-        meetings: [{ recording_files: zoom.heard ? [{ file_type: "TRANSCRIPT" }] : [] }],
-      });
     return say({ id: "z-1", email: "priya@example.com", type: zoom.type, phone_number: "555" });
   });
 });
@@ -117,9 +111,9 @@ describe("checkZoom", () => {
 
   it("asks once for two pages open at once, and not again until it is time", async () => {
     await Promise.all([checkZoom("t", 5 * MINUTE), checkZoom("t", 5 * MINUTE)]);
-    expect(zoom.asked).toHaveLength(3);
+    expect(zoom.asked).toHaveLength(2);
     await checkZoom("t", 5 * MINUTE);
-    expect(zoom.asked).toHaveLength(3);
+    expect(zoom.asked).toHaveLength(2);
   });
 
   it("sees a setting turned off, then on again", async () => {

@@ -42,22 +42,23 @@ export function useConnections(): {
     [data]
   );
   useEffect(() => {
-    if (!known) return;
     here.current = true;
+    return () => void (here.current = false);
+  }, []);
+  useEffect(() => {
+    if (!known) return;
     void look(false);
     const back = () => {
       if (document.visibilityState === "visible") void look(true);
     };
     document.addEventListener("visibilitychange", back);
-    return () => {
-      here.current = false;
-      document.removeEventListener("visibilitychange", back);
-    };
+    return () => document.removeEventListener("visibilitychange", back);
   }, [known, look]);
+  const check = useCallback(() => void look(true), [look]);
   return {
     all: newest.get(data) ?? data.connections ?? [],
     checking,
-    check: () => void look(true),
+    check,
   };
 }
 

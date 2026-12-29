@@ -4,7 +4,7 @@
 //   Google      calendar.app.created: only a calendar Karman makes, and the events in it. Google gives Karman no
 //               way to see the tutor's other calendars.
 //   Microsoft   Calendars.ReadWrite: the smallest that can write. Karman touches only the calendar it makes.
-// Both are off, and nothing about them shows, until their two settings and TUTOR_SECRETS_KEY are set.
+// Both are off, and say "Coming soon", until their two settings and TUTOR_SECRETS_KEY are set.
 import "server-only";
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { giveUp } from "@/lib/integrations/outside";

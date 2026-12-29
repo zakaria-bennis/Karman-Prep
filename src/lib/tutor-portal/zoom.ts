@@ -20,6 +20,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
 import { accessFor, linkReady, ZOOM_UNCHECKED } from "./links";
 import { parseTranscript, transcriptText } from "./transcript";
+import { besideSession, inWindow, recordingsFor, type Meeting } from "./zoom-parts";
 
 const API = "https://api.zoom.us/v2";
 const db = () => createAdminClient() as unknown as SupabaseClient;
@@ -77,85 +78,46 @@ export async function moveZoomMeeting(
   return res.ok;
 }
 
-type RecordingFile = {
-  file_type?: string;
-  download_url?: string;
-  status?: string;
-  recording_start?: string;
-};
-type Meeting = {
-  id?: number | string;
-  uuid?: string;
-  start_time?: string;
-  recording_files?: RecordingFile[];
-};
-
 const day = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 
-const MINUTE = 60_000;
 /** A recording with no transcript this long after its session is not waited for any more. */
 const LATE_MS = 6 * 3_600_000;
-
-/** Whether a recording started inside a session's own time: from 15 minutes before it begins until 15
- *  minutes before it ends, which is when the next one's time opens. Back to back sessions on one personal
- *  link so never share a recording. A very short session still has its first five minutes. */
-export function inWindow(recordingStart: string, session: { start: string; end: string }): boolean {
-  const at = Date.parse(recordingStart);
-  const start = Date.parse(session.start);
-  const to = Math.max(Date.parse(session.end) - 15 * MINUTE, start + 5 * MINUTE);
-  return !Number.isNaN(at) && at >= start - 15 * MINUTE && at < to;
-}
-
-/** The recordings of a session, in order. More than one when the meeting was left and started again. On a
- *  personal link they are the ones inside its time, all of the same meeting as the one nearest its start. */
-export function recordingsFor(
-  meetings: readonly Meeting[],
-  session: { start: string; end: string; meetingId?: string | null }
-): Meeting[] {
-  const at = Date.parse(session.start);
-  const starts = (m: Meeting) => Date.parse(m.start_time ?? "");
-  const inside = (list: readonly Meeting[]) =>
-    list
-      .filter((m) => m.start_time && inWindow(m.start_time, session))
-      .sort((a, b) => Math.abs(starts(a) - at) - Math.abs(starts(b) - at));
-  const inOrder = (list: Meeting[]) => list.sort((a, b) => starts(a) - starts(b));
-  if (session.meetingId) {
-    // its own meeting is this session's whenever it was held
-    const own = meetings.filter((m) => String(m.id) === session.meetingId);
-    const during = inside(own);
-    if (own.length) return inOrder(during.length ? during : own);
-  }
-  const near = inside(meetings);
-  return inOrder(near.filter((m) => m === near[0] || (m.id && m.id === near[0].id)));
-}
 
 const transcriptsOf = (m: Meeting) =>
   (m.recording_files ?? [])
     .filter((f) => f.file_type === "TRANSCRIPT" && f.download_url && f.status !== "processing")
     .sort((a, b) => (a.recording_start ?? "").localeCompare(b.recording_start ?? ""));
 
-/** The word-for-word transcript of a session's Zoom meeting, every part of it, or null when there is none
- *  yet: the session is still going on, or a part of it has no transcript yet. */
+/** The word-for-word transcript of a session's Zoom meeting, every part of it and the recordings they came from,
+ *  or null: the session is still going on, a part has no transcript yet, or it can't be told which recording is
+ *  this session's (./zoom-parts.ts). */
 export async function zoomTranscript(
   tutorUserId: string,
-  session: { start: string; end: string; meetingId: string | null }
-): Promise<{ text: string; meeting: string | null } | null> {
+  session: { id: string; start: string; end: string; meetingId: string | null }
+): Promise<{ text: string; recordings: string[] } | null> {
   const over = Date.now() - Date.parse(session.end);
   if (over < 0) return null;
   const access = await accessFor("zoom", tutorUserId);
   if (!access) return null;
   const at = Date.parse(session.start);
-  const list = await get<{ meetings?: Meeting[] }>(
-    access,
-    `/users/me/recordings?from=${day(at - 86_400_000)}&to=${day(at + 86_400_000)}&page_size=300`
-  );
-  let parts = recordingsFor(list?.meetings ?? [], session);
-  if (!parts.length && session.meetingId) {
+  const [list, beside] = await Promise.all([
+    get<{ meetings?: Meeting[] }>(
+      access,
+      `/users/me/recordings?from=${day(at - 86_400_000)}&to=${day(at + 86_400_000)}&page_size=300`
+    ),
+    besideSession(db(), tutorUserId, session),
+  ]);
+  if (!list || !beside) return null;
+  const meetings = list.meetings ?? [];
+  let parts = recordingsFor(meetings, session, beside);
+  // held on another day than booked: its room answers with the last time it was used
+  const { meetingId } = session;
+  if (!parts.length && beside.alone && !meetings.some((m) => String(m.id) === meetingId)) {
     const own = await get<Meeting>(
       access,
-      `/meetings/${encodeURIComponent(session.meetingId)}/recordings`
+      `/meetings/${encodeURIComponent(meetingId!)}/recordings`
     );
-    if (own) parts = [own];
+    if (own) parts = recordingsFor([own], session, beside);
   }
   const ready = parts.filter((m) => transcriptsOf(m).length > 0);
   if (!ready.length || (ready.length < parts.length && over < LATE_MS)) return null;
@@ -170,10 +132,33 @@ export async function zoomTranscript(
     said.push(transcriptText(parseTranscript(await res.text())));
   }
   const text = said.filter(Boolean).join("\n");
-  const first = ready[0];
-  return text.length >= 20
-    ? { text, meeting: first.uuid ?? (first.id ? String(first.id) : null) }
-    : null;
+  const recordings = ready.flatMap((m) => m.uuid ?? []);
+  return text.length >= 20 && recordings.length === ready.length ? { text, recordings } : null;
+}
+
+/** Keeps a session's transcript together with every recording it came from, so none of them can serve another
+ *  session (keep_zoom_transcript, migration 20261229110000). False when one already does. */
+export async function keepTranscript(
+  d: SupabaseClient,
+  tutorUserId: string,
+  got: { text: string; recordings: string[] },
+  of:
+    | { booking: string; student: string }
+    | { classSession: string; cohort: string }
+    | { ownSession: string }
+): Promise<boolean> {
+  const { data, error } = await d.rpc("keep_zoom_transcript", {
+    p_tutor: tutorUserId,
+    p_recordings: got.recordings,
+    p_body: got.text.slice(0, 200_000),
+    p_booking: "booking" in of ? of.booking : null,
+    p_student: "booking" in of ? of.student : null,
+    p_session: "classSession" in of ? of.classSession : null,
+    p_cohort: "classSession" in of ? of.cohort : null,
+    p_own_session: "ownSession" in of ? of.ownSession : null,
+  });
+  if (error) console.error("[tutor-zoom] a transcript was not kept:", error.message);
+  return !error && data === true;
 }
 
 /** Fetches a session's Zoom transcript and keeps it as the session's transcript (private to the
@@ -197,22 +182,16 @@ export async function pullZoomTranscript(
   if ((have ?? []).length > 0) return true;
   const meetingId = (b as { zoom_meeting_id: string | null } | null)?.zoom_meeting_id ?? null;
   const got = await zoomTranscript(tutorUserId, {
+    id: bookingId,
     start: booking.start,
     end: booking.end,
     meetingId,
   }).catch(() => null);
   if (!got) return false;
-  // one recording belongs to one session: the meeting is kept with the transcript, and a second
-  // session claiming the same recording is refused by the unique index
-  const { error } = await d.from("session_transcripts").insert({
-    tutor_user_id: tutorUserId,
-    student_user_id: booking.studentId,
-    booking_id: bookingId,
-    source: "zoom",
-    zoom_meeting_uuid: got.meeting,
-    body: got.text.slice(0, 200_000),
+  return keepTranscript(d, tutorUserId, got, {
+    booking: bookingId,
+    student: booking.studentId,
   });
-  return !error;
 }
 
 /** The same for a class: its transcript belongs to the class (`cohort_id`), not to one student. */
@@ -232,20 +211,13 @@ export async function pullClassTranscript(
   if ((have ?? []).length > 0) return true;
   // found by its time, not its meeting: a weekly class is one meeting with many recordings
   const got = await zoomTranscript(tutorUserId, {
+    id: sessionId,
     start: held.start,
     end: held.end,
     meetingId: null,
   }).catch(() => null);
   if (!got) return false;
-  const { error } = await d.from("session_transcripts").insert({
-    tutor_user_id: tutorUserId,
-    cohort_id: held.cohortId,
-    session_id: sessionId,
-    source: "zoom",
-    zoom_meeting_uuid: got.meeting,
-    body: got.text.slice(0, 200_000),
-  });
-  return !error;
+  return keepTranscript(d, tutorUserId, got, { classSession: sessionId, cohort: held.cohortId });
 }
 
 type ClassRow = {

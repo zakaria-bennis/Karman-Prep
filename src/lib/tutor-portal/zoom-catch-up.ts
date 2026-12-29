@@ -17,7 +17,8 @@ import { pullClassTranscript, pullZoomTranscript } from "./zoom";
 /** Zoom takes a while after a session to write its transcript. */
 const WAIT_MS = 30 * 60_000;
 const BACK_MS = 36 * 3_600_000;
-/** How long after its session a status the AI could not write is tried again. */
+/** How long after its session, or after a transcript that came later, a status the AI could not write is tried
+ *  again. */
 const AGAIN_MS = 6 * 3_600_000;
 /** The most asked of Zoom, and the most written, in one go, so the job stays short. */
 const MOST = 25;
@@ -161,21 +162,28 @@ async function writeOwn(
 ): Promise<number> {
   const { data, error } = await d
     .from("tutor_own_sessions")
-    .select("id, tutor_user_id, starts_at, minutes")
+    .select("id, tutor_user_id, starts_at, minutes, transcript_at")
     .in("tutor_user_id", tutors)
     .is("canceled_at", null)
     .is("status_text", null)
     .is("status_sent_at", null)
     // the longest is four hours
-    .gte("starts_at", new Date(now - AGAIN_MS - 4 * 3_600_000).toISOString())
+    .gte("starts_at", new Date(now - BACK_MS - 4 * 3_600_000).toISOString())
     .lte("starts_at", new Date(now - WAIT_MS).toISOString())
     .order("starts_at", { ascending: false })
     .limit(200);
   if (error) throw new Error(error.message);
-  type Own = { id: string; tutor_user_id: string; starts_at: string; minutes: number };
+  type Own = {
+    id: string;
+    tutor_user_id: string;
+    starts_at: string;
+    minutes: number;
+    transcript_at: string | null;
+  };
   const over = ((data ?? []) as Own[]).filter((s) => {
-    const since = now - (Date.parse(s.starts_at) + s.minutes * 60_000);
-    return since >= WAIT_MS && since < AGAIN_MS;
+    const end = Date.parse(s.starts_at) + s.minutes * 60_000;
+    if (now - end < WAIT_MS || now - end >= BACK_MS) return false;
+    return !s.transcript_at || now - Math.max(end, Date.parse(s.transcript_at)) < AGAIN_MS;
   });
   let written = 0;
   for (const s of over.slice(0, MOST)) {

@@ -2,10 +2,12 @@
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
-vi.mock("@/lib/supabase/server", () => ({ createAdminClient: vi.fn() }));
-vi.mock("./links", () => ({ accessFor: vi.fn(), linkReady: () => false }));
 
-import { inWindow, recordingsFor } from "./zoom";
+import { inWindow, recordingsFor as pick } from "./zoom-parts";
+
+type Pick = Parameters<typeof pick>;
+const recordingsFor = (list: Pick[0], session: Pick[1], beside: Partial<Pick[2]> = {}) =>
+  pick(list, session, { others: [], alone: false, ...beside });
 
 const four = { start: "2026-11-28T22:00:00Z", end: "2026-11-28T23:00:00Z" };
 const five = { start: "2026-11-28T23:00:00Z", end: "2026-11-29T00:00:00Z" };
@@ -32,11 +34,33 @@ describe("a recording's session", () => {
   });
 
   it("takes both parts of a meeting that was left and started again, in order", () => {
-    const one = { id: 7, uuid: "a", start_time: "2026-11-28T22:00:00Z" };
+    const one = { id: 7, uuid: "a", start_time: "2026-11-28T22:00:00Z", duration: 22 };
     const two = { id: 7, uuid: "b", start_time: "2026-11-28T22:25:00Z" };
     const other = { id: 8, uuid: "c", start_time: "2026-11-28T22:30:00Z" };
     expect(recordingsFor([two, other, one], four)).toEqual([one, two]);
     expect(recordingsFor([two, other, one], { ...four, meetingId: "8" })).toEqual([other]);
+  });
+
+  it("joins no part that Zoom gives no end before, or that begins long after", () => {
+    const one = { id: 7, uuid: "a", start_time: "2026-11-28T22:00:00Z" };
+    const two = { id: 7, uuid: "b", start_time: "2026-11-28T22:25:00Z" };
+    expect(recordingsFor([one, two], four)).toEqual([one]);
+    const ended = {
+      ...one,
+      recording_files: [{ recording_end: "2026-11-28T22:19:00Z" }],
+    };
+    expect(recordingsFor([ended, two], four)).toEqual([ended]);
+    const lately = { ...one, recording_files: [{ recording_end: "2026-11-28T22:21:00Z" }] };
+    expect(recordingsFor([lately, two], four)).toEqual([lately, two]);
+  });
+
+  it("outside its time, takes the only recording of a room of its own, and no other", () => {
+    const room = { ...four, meetingId: "8" };
+    const next = { id: 8, uuid: "n", start_time: "2026-11-29T22:00:00Z" };
+    const before = { id: 8, uuid: "p", start_time: "2026-11-27T22:00:00Z" };
+    expect(recordingsFor([next], room, { alone: true })).toEqual([next]);
+    expect(recordingsFor([next], room)).toEqual([]);
+    expect(recordingsFor([next, before], room, { alone: true })).toEqual([]);
   });
 
   it("still finds a 15 minute session's", () => {

@@ -60,6 +60,10 @@ describe.skipIf(!target)("tutors' calendars", { timeout: 30_000 }, () => {
            scheduled_start timestamptz, scheduled_end timestamptz, status text);
          ${sqlFile("migrations/20261222209300_tutor_own_sessions.sql")}
          ${sqlFile("migrations/20261229090000_own_session_times.sql")}
+         create table session_transcripts (id uuid primary key default gen_random_uuid(), tutor_user_id uuid,
+           student_user_id uuid, cohort_id uuid, booking_id uuid, session_id uuid, source text, body text,
+           zoom_meeting_uuid text unique);
+         insert into session_transcripts (source, body, zoom_meeting_uuid) values ('zoom', 'Before.', 'before');
          ${migration}
          ${connections}`);
     // they can be run a second time
@@ -154,6 +158,34 @@ describe.skipIf(!target)("tutors' calendars", { timeout: 30_000 }, () => {
     ).toBe("f");
   });
 
+  it("keeps a transcript with all its recordings, and none of them for a second session", () => {
+    const keep = (parts: string, own: number | null, tutor = TUTOR) =>
+      run(`select keep_zoom_transcript('${tutor}', array[${parts}]::text[], 'Words.',
+             p_own_session => ${own ? `'${id(own)}'` : "null"})`);
+    const has = (n: number) =>
+      run(`select transcript is not null and transcript_at is not null
+             from tutor_own_sessions where id = '${id(n)}'`);
+    for (const n of [11, 12, 13]) add(n);
+    expect(keep("'a', 'b'", 11)).toBe("t");
+    // the second part of the first, on its own or beside a new one
+    expect(keep("'b'", 12)).toBe("f");
+    expect(keep("'c', 'b'", 12)).toBe("f");
+    expect(has(12)).toBe("f");
+    expect(keep("'b'", null)).toBe("f");
+    // one kept before this table was there
+    expect(keep("'before'", 12)).toBe("f");
+    expect(keep("", 12)).toBe("f");
+    expect(keep("'c'", 12, OTHER)).toBe("f");
+    expect(keep("'c'", 12)).toBe("t");
+    // its own is never written over
+    expect(keep("'d'", 12)).toBe("f");
+    expect(keep("'d', 'e'", null)).toBe("t");
+    expect(keep("'e'", 13)).toBe("f");
+    // a deleted transcript lets its recordings go
+    run(`delete from session_transcripts where zoom_meeting_uuid = 'd'`);
+    expect(keep("'e'", 13)).toBe("t");
+  });
+
   it("leaves one alone that waits for the tutor; keeps one live connection each", () => {
     run(`update tutor_calendars set state = 'again', sync_at = null`);
     add(11);
@@ -173,11 +205,12 @@ describe.skipIf(!target)("tutors' calendars", { timeout: 30_000 }, () => {
     expect(
       run(`select bool_or(has_table_privilege(r, t, 'select, insert, update, delete'))
              from unnest(array['anon', 'authenticated']) r,
-                  unnest(array['tutor_calendars', 'tutor_calendar_events']) t`)
+                  unnest(array['tutor_calendars', 'tutor_calendar_events', 'zoom_recordings_kept']) t`)
     ).toBe("f");
     expect(
       run(`select count(*) from unnest(array['anon', 'authenticated']) r, pg_proc p
-            where p.proname in ('claim_tutor_calendars', 'finish_tutor_calendar', 'tutor_calendar_due')
+            where p.proname in ('claim_tutor_calendars', 'finish_tutor_calendar', 'tutor_calendar_due',
+              'keep_zoom_transcript')
               and has_function_privilege(r, p.oid, 'execute')`)
     ).toBe("0");
     add(11);
@@ -185,11 +218,12 @@ describe.skipIf(!target)("tutors' calendars", { timeout: 30_000 }, () => {
     run(`begin; delete from users where id = '${TUTOR}'; commit`);
     expect(run(`select count(*) from tutor_calendar_events`)).toBe("0");
     const added = `select count(*) from information_schema.columns where table_schema = 'public'
-      and table_name <> 'tutor_own_sessions' and (column_name in ('checked_at', 'sent_at', 'fetched_at', 'fetched_by')
+      and table_name not in ('tutor_own_sessions', 'session_transcripts') and (column_name in ('checked_at', 'sent_at', 'fetched_at', 'fetched_by')
         or (column_name like 'zoom_%' and column_name not in ('zoom_link', 'zoom_connected_at')))`;
-    expect(run(added)).toBe("10");
+    expect(run(added)).toBe("11");
     run(sqlFile("rollbacks/20261229110000_tutor_connections.down.sql"));
     expect(run(added)).toBe("0");
+    expect(run(`select to_regclass('public.zoom_recordings_kept') is null`)).toBe("t");
     run(sqlFile("rollbacks/20261229100000_tutor_calendars.down.sql"));
     add(12, OTHER);
   });

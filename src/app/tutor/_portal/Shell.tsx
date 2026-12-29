@@ -6,6 +6,7 @@
 //   ?student=<clerk id>                                    one student's page
 //   ?session=<booking id>                                  a Private session in session mode
 //   ?class=<cohort id>                                     a class's page
+//   ?page=account&setup=<service, or 1>                    connecting Zoom and a calendar, step by step
 //   ?page=chat&with=<clerk id>                             Chat, open on that student's chat
 // A Karman tutor's menu: Today, Students, Schedule, Chat, Pay. An affiliate tutor's: Today, Students,
 // Schedule, Homework, Statuses, Code.
@@ -21,7 +22,6 @@ import {
   useRef,
   useState,
   type CSSProperties,
-  type ReactNode,
 } from "react";
 import "@/components/portal/portal.css";
 import "@/components/portal/portal-lit.css";
@@ -52,6 +52,7 @@ import OwnStatuses from "./OwnStatuses";
 import Pay from "./Pay";
 import Code from "./Code";
 import Account from "./Account";
+import Setup from "./Setup";
 import { Guide, TourFrame, TourRun, Welcome } from "./Tour";
 import { actionTour } from "./settings-actions";
 import TutorChat from "./TutorChat";
@@ -87,7 +88,7 @@ const MENUS = {
   { rail: readonly TutorPage[]; bar: readonly TutorPage[]; home: TutorPage }
 >;
 
-function Shell({ data, trial }: { data: TutorData; trial?: ReactNode }) {
+function Shell({ data }: { data: TutorData }) {
   const q = useSearchParams();
   const refresh = useQuietRefresh();
   // the portal's own address: /tutor, or a sample page of it (src/app/dev/tutor-tour)
@@ -138,6 +139,7 @@ function Shell({ data, trial }: { data: TutorData; trial?: ReactNode }) {
       if (to.chatWith) next.set("with", to.chatWith);
       if (to.view) next.set("view", to.view);
       if (to.status) next.set("status", to.status);
+      if (to.setup) next.set("setup", "1");
       if (to.reviewed) next.set("reviewed", String(to.reviewed));
       if (q.get("night") === "0") next.set("night", "0");
       const s = next.toString();
@@ -244,8 +246,8 @@ function Shell({ data, trial }: { data: TutorData; trial?: ReactNode }) {
       <Pay onGo={go} />
     ) : page === "code" ? (
       <Code onGo={go} />
-    ) : trial ? (
-      trial
+    ) : q.has("setup") ? (
+      <Setup at={q.get("setup")!} onGo={go} />
     ) : (
       <Account
         dark={dark}
@@ -423,13 +425,12 @@ function Shell({ data, trial }: { data: TutorData; trial?: ReactNode }) {
   );
 }
 
-/** The tutor portal, given everything the server read for the signed-in tutor. `trial`: a screen being chosen,
- *  in Account's place (src/app/dev/tutor-setup). */
-export default function TutorPortal({ data, trial }: { data: TutorData; trial?: ReactNode }) {
+/** The tutor portal, given everything the server read for the signed-in tutor. */
+export default function TutorPortal({ data }: { data: TutorData }) {
   return (
     <TutorProvider data={data}>
       <Suspense>
-        <Shell data={data} trial={trial} />
+        <Shell data={data} />
       </Suspense>
     </TutorProvider>
   );

@@ -4,7 +4,6 @@ import { appleHealth, calendarHealth, toFix, zoomHealth, type ZoomKept } from ".
 const facts = (type: number, recording: object) => ({
   user: { type },
   settings: { recording },
-  recentTranscript: null,
 });
 const ALL_ON = { cloud_recording: true, recording_audio_transcript: true, auto_recording: "cloud" };
 const kept: ZoomKept = {

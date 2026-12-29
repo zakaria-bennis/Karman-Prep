@@ -222,13 +222,6 @@ describe("refusals", () => {
   });
 });
 
-describe("Zoom's set-up check", () => {
-  it("checks no Zoom settings while Karman's Zoom app isn't registered", async () => {
-    const r = await actionTutorLinks();
-    expect(r.ok && r.value.zoom.setup.map((l) => l.state)).toEqual(Array(6).fill("unknown"));
-  });
-});
-
 describe("the send paths", () => {
   it("sends a status on the chosen channels for a session that is the tutor's", async () => {
     vi.mocked(ownsBooking).mockResolvedValue({

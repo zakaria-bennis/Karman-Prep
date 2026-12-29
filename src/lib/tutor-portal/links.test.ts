@@ -1,43 +1,34 @@
-// B13: two refreshes at once never leave a dead token stored, and a refused refresh shows the
-// account as not connected.
-import { beforeEach, describe, expect, it, vi } from "vitest";
+// A tutor's Zoom token is refreshed by one at a time: a refresh token works once, so a second one at the same moment
+// must never end a healthy connection. A refused refresh shows the account as not connected.
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { memorySupabase } from "@/test/memory-supabase";
 
 vi.mock("server-only", () => ({}));
-const db = vi.hoisted(() => ({
-  stored: "",
-  reread: null as string | null,
-  updates: [] as { row: Record<string, unknown>; eqs: [string, unknown][] }[],
+type Row = Record<string, unknown>;
+const m = vi.hoisted(() => ({
+  db: null as unknown,
+  /** Writes of new tokens that fail before one goes through. */
+  failing: 0,
 }));
 vi.mock("@/lib/supabase/server", () => ({
-  createAdminClient: () => ({
-    from: () => {
-      let reads = 0;
-      const chain: Record<string, unknown> = {};
-      chain.select = () => chain;
-      chain.eq = () => chain;
-      chain.maybeSingle = async () => {
-        reads++;
-        return {
-          data: {
-            mail_provider: null,
-            mail_token_enc: null,
-            zoom_oauth_enc: db.reread ?? db.stored,
-          },
-          error: null,
+  createAdminClient: () => {
+    const db = m.db as ReturnType<typeof memorySupabase>;
+    return {
+      from: (table: string) => {
+        const chain = db.client.from(table);
+        const update = chain.update;
+        chain.update = (value: unknown) => {
+          const q = update(value);
+          if (typeof (value as Row).zoom_oauth_enc !== "string" || m.failing === 0) return q;
+          m.failing -= 1;
+          const down = { data: null, error: { message: "TypeError: fetch failed" } };
+          q.then = (ok) => Promise.resolve(down).then(ok);
+          return q;
         };
-      };
-      chain.update = (row: Record<string, unknown>) => {
-        const u = { row, eqs: [] as [string, unknown][] };
-        db.updates.push(u);
-        const c: Record<string, unknown> = {};
-        c.eq = (k: string, v: unknown) => (u.eqs.push([k, v]), c);
-        c.then = (ok: (v: unknown) => unknown) => Promise.resolve({ error: null }).then(ok);
-        return c;
-      };
-      void reads;
-      return chain;
-    },
-  }),
+        return chain;
+      },
+    };
+  },
 }));
 vi.mock("./secrets", () => ({
   canStoreSecrets: () => true,
@@ -48,84 +39,118 @@ vi.mock("./secrets", () => ({
 import { accessFor, askAccess } from "./links";
 
 const sealed = (t: object) => `S:${JSON.stringify(t)}`;
+const good = (access: string) =>
+  sealed({ refresh: `r-${access}`, access, expires: Date.now() + 3_600_000 });
 const old = sealed({ refresh: "r-old", access: "a-old", expires: 1 });
+const row = () => (m.db as ReturnType<typeof memorySupabase>).tables.tutor_settings[0];
+const answers = (body: unknown, status = 200, first = () => {}) =>
+  vi.spyOn(globalThis, "fetch").mockImplementation(async () => {
+    first();
+    return new Response(JSON.stringify(body), { status });
+  });
+const NEW = { access_token: "a-new", refresh_token: "r-new", expires_in: 3600 };
+/** Runs it to its end, its waits passed over. */
+const through = async <T>(work: Promise<T>): Promise<T> => {
+  await vi.advanceTimersByTimeAsync(30_000);
+  return work;
+};
 
 beforeEach(() => {
-  process.env.ZOOM_OAUTH_CLIENT_ID = "id";
-  process.env.ZOOM_OAUTH_CLIENT_SECRET = "secret";
-  db.stored = old;
-  db.reread = null;
-  db.updates = [];
   vi.restoreAllMocks();
+  vi.useFakeTimers();
+  vi.stubEnv("ZOOM_OAUTH_CLIENT_ID", "id");
+  vi.stubEnv("ZOOM_OAUTH_CLIENT_SECRET", "secret");
+  m.failing = 0;
+  m.db = memorySupabase({
+    tutor_settings: [{ tutor_user_id: "t1", zoom_oauth_enc: old, zoom_connected_at: "2026-12-01" }],
+  });
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllEnvs();
 });
 
-describe("accessFor (Zoom)", () => {
-  it("saves new tokens only over the ones it refreshed from", async () => {
-    vi.spyOn(globalThis, "fetch").mockResolvedValue(
-      new Response(
-        JSON.stringify({ access_token: "a-new", refresh_token: "r-new", expires_in: 3600 })
-      )
-    );
+describe("a tutor's Zoom token", () => {
+  it("is refreshed and kept, and the turn given back", async () => {
+    answers(NEW);
     expect(await accessFor("zoom", "t1")).toBe("a-new");
-    expect(db.updates[0].eqs).toContainEqual(["zoom_oauth_enc", old]);
+    expect(row().zoom_oauth_enc).toContain("r-new");
+    expect(row().zoom_refresh_until ?? null).toBeNull();
   });
 
-  it("uses what a refresh that won the race stored", async () => {
-    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("{}", { status: 400 }));
-    const first = { reads: 0 };
-    db.reread = null;
-    // the second read (after the failed refresh) sees the other refresh's tokens
-    const won = sealed({ refresh: "r-won", access: "a-won", expires: Date.now() + 3_600_000 });
-    const orig = db.stored;
-    Object.defineProperty(db, "reread", {
-      configurable: true,
-      get: () => (first.reads++ === 0 ? orig : won),
-      set: () => {},
+  it("is asked for once by two at the same moment, however slow Zoom is", async () => {
+    const asked = vi.spyOn(globalThis, "fetch").mockImplementation(async () => {
+      await new Promise((go) => setTimeout(go, 4_000));
+      return new Response(JSON.stringify(NEW));
     });
-    expect(await accessFor("zoom", "t1")).toBe("a-won");
-    expect(db.updates).toHaveLength(0);
-    Object.defineProperty(db, "reread", { configurable: true, writable: true, value: null });
+    const both = Promise.all([askAccess("zoom", "t1"), askAccess("zoom", "t1")]);
+    expect(await through(both)).toEqual([{ access: "a-new" }, { access: "a-new" }]);
+    expect(asked).toHaveBeenCalledTimes(1);
   });
 
-  it("shows Zoom as not connected when Zoom refuses the refresh token", async () => {
-    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("{}", { status: 400 }));
-    expect(await accessFor("zoom", "t1")).toBeNull();
-    expect(db.updates[0].row).toEqual({
+  it("is left to whoever has the turn, and taken from one that died", async () => {
+    const asked = answers(NEW);
+    row().zoom_refresh_until = new Date(Date.now() + 60_000).toISOString();
+    expect(await through(askAccess("zoom", "t1"))).toBe("unsure");
+    expect(asked).not.toHaveBeenCalled();
+    expect(row().zoom_connected_at).toBeTruthy();
+    row().zoom_refresh_until = new Date(Date.now() - 1).toISOString();
+    expect(await askAccess("zoom", "t1")).toEqual({ access: "a-new" });
+  });
+
+  it("is saved again when the first save fails", async () => {
+    answers(NEW);
+    m.failing = 2;
+    expect(await through(accessFor("zoom", "t1"))).toBe("a-new");
+    expect(row().zoom_oauth_enc).toContain("r-new");
+  });
+
+  it("refused: the connection stays when another refresh is saved a moment later", async () => {
+    answers({ error: "invalid_grant" }, 400, () => {
+      setTimeout(() => (row().zoom_oauth_enc = good("a-won")), 800);
+    });
+    expect(await through(accessFor("zoom", "t1"))).toBe("a-won");
+    expect(row().zoom_connected_at).toBeTruthy();
+  });
+
+  it("refused, and nobody else has a newer one: not connected", async () => {
+    answers({ error: "invalid_grant" }, 400);
+    expect(await through(askAccess("zoom", "t1"))).toBe("refused");
+    expect(row()).toMatchObject({
       zoom_oauth_enc: null,
       zoom_connected_at: null,
       zoom_lost_at: expect.any(String),
     });
-    expect(db.updates[0].eqs).toContainEqual(["zoom_oauth_enc", old]);
   });
 
-  it("stays connected when the refusal is not about the tutor", async () => {
+  it("never replaces an account connected while Zoom was asked", async () => {
+    answers(NEW, 200, () => void (row().zoom_oauth_enc = good("a-other")));
+    expect(await through(accessFor("zoom", "t1"))).toBe("a-other");
+    expect(row().zoom_oauth_enc).toContain("a-other");
+  });
+
+  it("stays connected when the refusal is not about the tutor, or there is no answer", async () => {
     for (const [status, body] of [
       [401, { error: "invalid_client" }],
       [429, {}],
       [403, {}],
       [503, {}],
     ] as const) {
-      vi.spyOn(globalThis, "fetch").mockResolvedValue(
-        new Response(JSON.stringify(body), { status })
-      );
-      expect(await askAccess("zoom", "t1")).toBe("unsure");
+      answers(body, status);
+      expect(await through(askAccess("zoom", "t1"))).toBe("unsure");
     }
-    expect(db.updates).toHaveLength(0);
+    vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("offline"));
+    expect(await through(accessFor("zoom", "t1"))).toBeNull();
+    // and the turn is free again
+    expect(row()).toMatchObject({ zoom_oauth_enc: old, zoom_connected_at: "2026-12-01" });
+    expect(row().zoom_refresh_until ?? null).toBeNull();
   });
 
-  it("does not hand out again a token Zoom refused before its time", async () => {
-    db.stored = sealed({ refresh: "r", access: "a-spent", expires: Date.now() + 3_600_000 });
-    const asked = vi
-      .spyOn(globalThis, "fetch")
-      .mockResolvedValue(new Response(JSON.stringify({ access_token: "a-new" })));
+  it("is not handed out again when Zoom refused it before its time", async () => {
+    row().zoom_oauth_enc = good("a-spent");
+    const asked = answers({ access_token: "a-new" });
     expect(await askAccess("zoom", "t1")).toEqual({ access: "a-spent" });
     expect(asked).not.toHaveBeenCalled();
     expect(await askAccess("zoom", "t1", "a-spent")).toEqual({ access: "a-new" });
-  });
-
-  it("stays connected after a network failure", async () => {
-    vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("offline"));
-    expect(await accessFor("zoom", "t1")).toBeNull();
-    expect(db.updates).toHaveLength(0);
   });
 });

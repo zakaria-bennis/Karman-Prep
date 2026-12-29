@@ -5,7 +5,7 @@
 // as few words as it takes, with the button that mends it. A line never says what the one beside it says.
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Group, Say } from "@/app/dashboard/student/_portal/settingsControls";
+import { Group, Row, Say } from "@/app/dashboard/student/_portal/settingsControls";
 import { useMounted } from "@/app/dashboard/student/_portal/useMounted";
 import kit from "@/components/portal-kit/kit.module.css";
 import { SERVICE_NAME, type Connection, type Service } from "@/lib/tutor-connections/health";
@@ -16,14 +16,21 @@ import { Logo, Mark, type MarkState } from "./ConnectionMarks";
 import { actionUnlink } from "./settings-actions";
 import { useTutor } from "./tutorData";
 import { seen, useConnections } from "./useConnections";
+import type { Go } from "./go";
+import { useWayBack } from "./wayBack";
 import s from "./connections.module.css";
 
-const STATE: Record<Exclude<Connection["health"], "off">, { word: string; mark: MarkState }> = {
+const STATE: Record<
+  Exclude<Connection["health"], "soon" | "off">,
+  { word: string; mark: MarkState }
+> = {
   ok: { word: "Connected", mark: "on" },
   waiting: { word: "Waiting for Apple", mark: "later" },
   unsure: { word: "Couldn't check", mark: "later" },
   fix: { word: "Needs you", mark: "off" },
 };
+/** Connected, whether or not it works just now. */
+const on = (c: Connection) => c.health !== "off" && c.health !== "soon";
 /** What connecting it brings. */
 const BRINGS: Record<Service, string> = {
   zoom: "Sends your transcripts",
@@ -32,29 +39,6 @@ const BRINGS: Record<Service, string> = {
   apple: "Shows your sessions",
 };
 const NO = "That didn't work. Try again.";
-
-/** What the way back from Google or Microsoft said (api/tutor/calendar/[provider]/callback). Connected is said
- *  by the list itself. */
-const BACK: Record<string, string | null> = {
-  done: null,
-  no: "Not connected. A work or school account may need its admin's approval.",
-  unticked: "Not connected. Try again and check the calendar box.",
-  failed: "Not connected. Try again.",
-};
-
-/** Said once: the word is dropped from the address, so a reload doesn't say it again. */
-function useWayBack() {
-  const [back, setBack] = useState<{ text: string | null } | null>(null);
-  useEffect(() => {
-    const q = new URLSearchParams(window.location.search);
-    const word = q.get("calendar");
-    if (word === null) return;
-    setBack({ text: word in BACK ? BACK[word] : BACK.failed });
-    q.delete("calendar");
-    window.history.replaceState(window.history.state, "", `${window.location.pathname}?${q}`);
-  }, []);
-  return back;
-}
 
 function lineOf(c: Connection): string | null {
   if (c.health === "waiting" || c.health === "fix") return null;
@@ -69,11 +53,13 @@ type Asked = { service: Service; what: "off" | "reset" };
 export function Connections({
   notice,
   here,
+  onGo,
 }: {
   /** Why connecting Zoom, Gmail or Outlook mail failed, back from it. */
   notice: string | null;
   /** Back from connecting one: open on these. */
   here: boolean;
+  onGo: Go;
 }) {
   const { readOnly } = useTutor();
   const { all, checking, check } = useConnections();
@@ -120,7 +106,8 @@ export function Connections({
       () => setSaid({ tone: "problem", text: "It wasn't copied. Try again." })
     );
 
-  const first = all.find((c) => c.fix) ?? (all.every((c) => c.health === "off") ? all[0] : null);
+  const first =
+    all.find((c) => c.fix) ?? (all.some(on) ? null : all.find((c) => c.health === "off"));
   const main = (c: Connection) => (c === first ? kit.go : kit.quiet);
   /** To the service: its sign-in here, its own pages beside this one. */
   const go = (c: Connection, label: string, href: string) => (
@@ -143,7 +130,7 @@ export function Connections({
   );
 
   const under = (c: Connection) => {
-    if (c.health === "off") return null;
+    if (c.health === "off" || c.health === "soon") return null;
     // already disconnected by the company: what is left to do is take it off the list
     const gone = c.fix?.label === "Connect again";
     const word = c.service === "apple" ? "Turn off" : gone ? "Remove" : "Disconnect";
@@ -215,14 +202,14 @@ export function Connections({
       <Group>
         <div className={s.head}>
           <h2>Connections</h2>
-          {all.some((c) => c.health !== "off") && (
+          {all.some(on) && (
             <button type="button" className={kit.quiet} disabled={checking} onClick={check}>
               {checking ? "Checking" : "Check now"}
             </button>
           )}
         </div>
         {all.map((c) => {
-          const line = c.health === "off" ? BRINGS[c.service] : lineOf(c);
+          const line = !on(c) ? BRINGS[c.service] : lineOf(c);
           return (
             <section
               key={c.service}
@@ -236,7 +223,9 @@ export function Connections({
                 {c.account && <span>{c.account}</span>}
                 {line && <small>{line}</small>}
               </div>
-              {c.health !== "off" ? (
+              {c.health === "soon" ? (
+                <span className={s.state}>Coming soon</span>
+              ) : c.health !== "off" ? (
                 <span className={s.state}>
                   <Mark state={STATE[c.health].mark} size={20} />
                   {STATE[c.health].word}
@@ -261,6 +250,17 @@ export function Connections({
             </section>
           );
         })}
+        {all.some((c) => c.health !== "soon") && (
+          <Row name="Setup">
+            <button
+              type="button"
+              className={kit.quiet}
+              onClick={() => onGo({ page: "account", setup: true })}
+            >
+              See steps
+            </button>
+          </Row>
+        )}
         {[
           said,
           ...[notice, back?.text].map((t) => (t ? { tone: "problem" as const, text: t } : null)),

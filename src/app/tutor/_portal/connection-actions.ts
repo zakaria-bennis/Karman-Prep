@@ -1,7 +1,7 @@
 "use server";
 
 // The check on a tutor's Zoom and calendars as Today or Account opens (useConnections.ts), and their private
-// link for Apple Calendar (AppleCalendar.tsx). Each reads the tutor again and touches only their own.
+// link for Apple Calendar (Connections.tsx, Setup.tsx). Each reads the tutor again and touches only their own.
 import { headers } from "next/headers";
 import { z } from "zod";
 import { calendarFeedLinks } from "@/lib/calendar-feed/links";

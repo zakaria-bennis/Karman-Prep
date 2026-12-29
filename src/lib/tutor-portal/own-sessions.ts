@@ -10,7 +10,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
 import { zoomOpenTo } from "./links";
 import { personalZoomLinks } from "./zoom-links";
-import { inWindow, zoomMeeting, zoomTranscript } from "./zoom";
+import { keepTranscript, zoomMeeting, zoomTranscript } from "./zoom";
+import { inWindow } from "./zoom-parts";
 import type { Clash } from "./own-session-clash";
 import { weekly } from "./own-session-days";
 
@@ -207,30 +208,30 @@ export async function markOwnStatusSent(tutorUserId: string, id: string): Promis
 /** The session's transcript: the one kept, else fetched from the tutor's Zoom now and kept. */
 export async function ownTranscript(tutorUserId: string, id: string): Promise<string | null> {
   const d = db();
-  const { data } = await d
-    .from("tutor_own_sessions")
-    .select("starts_at, minutes, transcript")
-    .eq("id", id)
-    .eq("tutor_user_id", tutorUserId)
-    .is("canceled_at", null)
-    .maybeSingle();
-  const row = data as { starts_at: string; minutes: number; transcript: string | null } | null;
+  const read = async () => {
+    const { data } = await d
+      .from("tutor_own_sessions")
+      .select("starts_at, minutes, transcript")
+      .eq("id", id)
+      .eq("tutor_user_id", tutorUserId)
+      .is("canceled_at", null)
+      .maybeSingle();
+    return data as { starts_at: string; minutes: number; transcript: string | null } | null;
+  };
+  const row = await read();
   if (!row) return null;
   if (row.transcript) return row.transcript;
   // found by its time, not its meeting: a weekly series is one meeting with many recordings
   const got = await zoomTranscript(tutorUserId, {
+    id,
     start: row.starts_at,
     end: endOf(row),
     meetingId: null,
   }).catch(() => null);
   if (!got) return null;
-  const transcript = got.text.slice(0, 200_000);
-  const { error } = await d
-    .from("tutor_own_sessions")
-    .update({ transcript, zoom_meeting_uuid: got.meeting })
-    .eq("id", id)
-    .is("transcript", null);
-  return error ? null : transcript;
+  await keepTranscript(d, tutorUserId, got, { ownSession: id });
+  // what is kept, whoever kept it: Zoom's message may have come at the same moment
+  return (await read())?.transcript ?? null;
 }
 
 /** Whether this tutor's statuses can be written from their Zoom: a key here, and their Zoom connected. */

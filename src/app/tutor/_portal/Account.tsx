@@ -235,13 +235,13 @@ export default function Account({
               </Row>
               {error?.at === "pay" && <Say tone="problem">{error.text}</Say>}
             </Group>
-            <Connections notice={notice.link} here={toLinks} />
+            <Connections notice={notice.link} here={toLinks} onGo={onGo} />
             <AccountLinks />
           </div>
         )}
         {!staff && (
           <div className={settings.pane}>
-            <Connections notice={notice.link} here={toLinks} />
+            <Connections notice={notice.link} here={toLinks} onGo={onGo} />
             <AccountLinks zoomOnly />
           </div>
         )}

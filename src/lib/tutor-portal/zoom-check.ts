@@ -11,14 +11,12 @@ import { askAccess, linkReady } from "./links";
 import type { ZoomFacts } from "./zoom-setup";
 
 const API = "https://api.zoom.us/v2";
-const DAY = 86_400_000;
 /** The most in one hourly run, a few at once: it shares its half minute with other work. */
 const MOST = 40;
 const AT_ONCE = 5;
 const RUN_MS = 15_000;
 
 const db = () => createAdminClient() as unknown as SupabaseClient;
-const day = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 
 type Me = { id?: string; email?: string; type?: number };
 
@@ -48,12 +46,10 @@ export async function checkZoom(tutorUserId: string, olderThanMs: number): Promi
       .eq("tutor_user_id", tutorUserId)
       .not("zoom_connected_at", "is", null)
       .or(`zoom_tried_at.is.null,zoom_tried_at.lt.${new Date(now - olderThanMs).toISOString()}`)
-      .select("zoom_check, zoom_user_id");
-    const row = (
-      data as { zoom_check: ZoomFacts | null; zoom_user_id: string | null }[] | null
-    )?.[0];
+      .select("zoom_user_id");
+    const row = (data as { zoom_user_id: string | null }[] | null)?.[0];
     if (error || !row) return;
-    const got = await look(tutorUserId, row.zoom_check);
+    const got = await look(tutorUserId);
     // refused: links.ts has already written it down
     if (got === "gone") return;
     await db()
@@ -77,26 +73,15 @@ export async function checkZoom(tutorUserId: string, olderThanMs: number): Promi
   }
 }
 
-async function look(
-  tutorUserId: string,
-  before: ZoomFacts | null
-): Promise<{ me: Me; facts: ZoomFacts } | "gone" | null> {
+async function look(tutorUserId: string): Promise<{ me: Me; facts: ZoomFacts } | "gone" | null> {
   let spent: string | undefined;
   for (let round = 0; round < 2; round += 1) {
     const way = await askAccess("zoom", tutorUserId, spent);
     if (way === "unsure") return null;
     if (typeof way === "string") return "gone";
-    const now = Date.now();
-    const [me, settings, recent] = await Promise.all([
+    const [me, settings] = await Promise.all([
       ask<Me>(way.access, "/users/me"),
       ask<NonNullable<ZoomFacts["settings"]>>(way.access, "/users/me/settings"),
-      // once a test has come through there is nothing left to look for
-      before?.recentTranscript
-        ? null
-        : ask<{ meetings?: { recording_files?: { file_type?: string }[] }[] }>(
-            way.access,
-            `/users/me/recordings?from=${day(now - 14 * DAY)}&to=${day(now + DAY)}`
-          ),
     ]);
     if (me === "spent" || settings === "spent") {
       spent = way.access;
@@ -115,13 +100,6 @@ async function look(
             auto_recording: rec?.auto_recording,
           },
         },
-        recentTranscript:
-          before?.recentTranscript ||
-          (recent && recent !== "spent"
-            ? (recent.meetings ?? []).some((m) =>
-                (m.recording_files ?? []).some((f) => f.file_type === "TRANSCRIPT")
-              )
-            : null),
       },
     };
   }

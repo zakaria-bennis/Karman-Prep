@@ -8,6 +8,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { tutorCaller } from "@/lib/tutor-portal/access";
 import { calendarSoon, connectCalendar } from "@/lib/tutor-calendar/connection";
+import { forgetPlace, inSetup, landing } from "@/lib/tutor-connections/way-back";
 import { finishSignIn, PROVIDERS, sameSignIn } from "@/lib/tutor-calendar/sign-in";
 
 const Back = z.object({
@@ -38,8 +39,10 @@ async function finish(req: NextRequest, provider: string): Promise<string> {
 }
 
 export async function GET(req: NextRequest, ctx: { params: Promise<{ provider: string }> }) {
-  const said = await finish(req, (await ctx.params).provider).catch(() => "failed");
-  const res = NextResponse.redirect(new URL(`/tutor?page=account&calendar=${said}`, req.url));
+  const { provider } = await ctx.params;
+  const said = await finish(req, provider).catch(() => "failed");
+  const res = NextResponse.redirect(landing(req, inSetup(req) && provider, { calendar: said }));
   res.cookies.delete({ name: "kp-calendar", path: "/api/tutor/calendar" });
+  forgetPlace(res);
   return res;
 }
