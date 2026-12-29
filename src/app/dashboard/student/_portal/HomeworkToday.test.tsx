@@ -30,7 +30,11 @@ vi.mock("./lesson/useLessonPlayer", () => ({
     return { layer: null, open: openLesson, failed: null };
   },
 }));
-let closed: (finished: boolean, at?: { answered: number; total: number }) => void = () => {};
+let closed: (
+  finished: boolean,
+  at?: { answered: number; total: number },
+  blank?: boolean
+) => void = () => {};
 let next: { name: string; minutes?: number; go(): void } | null | undefined;
 vi.mock("./play/usePlay", () => ({
   usePlay: (actions: { next?: typeof next } | undefined, onClosed: typeof closed) => {
@@ -395,6 +399,21 @@ describe("Today", () => {
       kind: "trial",
       scope: { kind: "skills", skillIds: skills },
     });
+  });
+
+  it("keeps a time trial handed in with too little answered on the list", () => {
+    data = student({ dailyDone: true });
+    (data as ReturnType<typeof student>).homework.work = [
+      workOfTask(task("trial", "m-circles"), TODAY, TODAY, false),
+    ];
+    show();
+    const start = () => screen.queryByRole("button", { name: /^Start Circle/ });
+    fireEvent.click(start()!);
+    act(() => closed(true, undefined, true));
+    expect(start()).not.toBeNull();
+    fireEvent.click(start()!);
+    act(() => closed(true, undefined, false));
+    expect(start()).toBeNull();
   });
 
   it("keeps the next two things ready: the Daily 10, then the first task that plays", () => {

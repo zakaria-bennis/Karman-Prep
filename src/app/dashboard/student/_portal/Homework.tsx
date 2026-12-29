@@ -189,18 +189,22 @@ export default function Homework({
   /** What is being played over the page. */
   const [playing, setPlaying] = useState<string | null>(null);
   // a review set the tutor sent opens here; finished, it is marked done on the spot
-  const { layer, play } = usePlay(playing ? { next: after(playing) } : undefined, (done, at) => {
-    const id = playing;
-    setPlaying(null);
-    if (!id) return;
-    // left before its end: it stays on the list, with how far they got. Closed on its last question's
-    // feedback, every answer is in and the account has it as done
-    if (!done && !(at?.answered && at.answered >= at.total)) return has.leftAt(id, at);
-    settle(id);
-    setCheer((n) => n + 1);
-    // the plan reads what was done from the account, so leaving Today and coming back still shows it
-    if (planned) void keepAhead(pieceOf(id)?.task).then(() => router.refresh());
-  });
+  const { layer, play } = usePlay(
+    playing ? { next: after(playing) } : undefined,
+    (done, at, blank) => {
+      const id = playing;
+      setPlaying(null);
+      // a time trial handed in with fewer than half its questions answered stays on the list
+      if (!id || blank) return;
+      // left before its end: it stays on the list, with how far they got. Closed on its last question's
+      // feedback, every answer is in and the account has it as done
+      if (!done && !(at?.answered && at.answered >= at.total)) return has.leftAt(id, at);
+      settle(id);
+      setCheer((n) => n + 1);
+      // the plan reads what was done from the account, so leaving Today and coming back still shows it
+      if (planned) void keepAhead(pieceOf(id)?.task).then(() => router.refresh());
+    }
+  );
   /** The plan's lesson that is open: it is done when they reach its end. */
   const learning = useRef<{ id: string; taskId: string } | null>(null);
   const lesson = useLessonPlayer((_, done) => {

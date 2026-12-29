@@ -120,13 +120,13 @@
   --say: 100%;
 }
 
-/* bars over time in one green, now the brightest */
+/* bars over time in one gold: now at full strength */
 .now ul > li > i:not([data-none]) {
-  background: var(--p2);
+  opacity: 0.5;
 }
 
 .now ul > li:last-child > i:not([data-none]) {
-  background: var(--up);
+  opacity: 1;
 }
 
 /* the page's name on the sky, and its actions at the far end of the same line */

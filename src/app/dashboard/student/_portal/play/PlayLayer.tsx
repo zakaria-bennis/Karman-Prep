@@ -51,11 +51,13 @@ import type { Opened, Opening } from "./openActivity";
 import { forget, putBack, remember, type Kept } from "./resume";
 import { bankStrategy } from "./strategy-coins";
 import { leaveStepBehind, useBackCloses } from "./backCloses";
-import { placardOf, PlacardOver } from "./Placard";
+import { placardOf, PlacardOver, type PlacardOf } from "./Placard";
 import {
   askRun,
   beginOnServer,
+  countsAsDone,
   reopenOf,
+  shortSet,
   underway,
   unreached,
   waitingTrial,
@@ -87,8 +89,8 @@ export function PlayLayer({
   /** What the ending's buttons do, beyond Done (which closes this). */
   actions?: Omit<EndActions, "done">;
   /** `finished`: the activity asked for reached its ending before it was closed. Left before that, `at` is
-   *  how far into it they were. */
-  onClose(finished: boolean, at?: Begun): void;
+   *  how far into it they were. `blank`: a time trial with too little answered to count as done. */
+  onClose(finished: boolean, at?: Begun, blank?: boolean): void;
 }) {
   const router = useRouter();
   const portal = usePortalData();
@@ -106,7 +108,9 @@ export function PlayLayer({
   const from = startedFrom ?? null;
   // its placard's Start was pressed; the questions may still be on their way
   const [begun, setBegun] = useState(false);
-  const placard = resume && request === asked && !attempt ? null : placardOf(request);
+  // a skill set found to be a short one, once its questions are here
+  const [short, setShort] = useState<PlacardOf | null>(null);
+  const placard = resume && request === asked && !attempt ? null : (placardOf(request) ?? short);
   const under = !!placard && !begun;
   const [card, setCard] = useState<HTMLElement | null>(null);
   const openMs = useRef<Record<string, number>>({});
@@ -161,6 +165,7 @@ export function PlayLayer({
     if (!loaded) return;
     let live = true;
     setPhase({ at: "opening" });
+    setShort(null);
     const early = attempt === 0 && request === asked ? starting : undefined;
     if (!early) {
       speedStart("quiz_start");
@@ -208,7 +213,10 @@ export function PlayLayer({
           return;
         }
         // a clock already running waits for no press
-        if (!placard || (r.kind === "run" && underway(r.view))) setBegun(true);
+        const few = kept ? null : shortSet(request, r);
+        setShort(few);
+        if (few) setBegun(false);
+        else if (!placardOf(request) || (r.kind === "run" && underway(r.view))) setBegun(true);
         setPhase({ at: "playing", opened: r });
         // a skill set's second chances, once its first question is on screen (a GET, so the first
         // answer never waits behind it: actions run one at a time)
@@ -313,7 +321,11 @@ export function PlayLayer({
     setCard(quiz.current?.querySelector<HTMLElement>("[data-quiz-shell]") ?? null);
     // the first task finished today keeps the streak: its ending says so, whatever it was
     const did = end.answered ?? end.total;
-    const keeps = !end.streak && portal?.today.kept === false && keepsStreak(end.activity, did);
+    const keeps =
+      countsAsDone(end) &&
+      !end.streak &&
+      portal?.today.kept === false &&
+      keepsStreak(end.activity, did);
     setPhase({
       at: "ending",
       opened,
@@ -364,15 +376,18 @@ export function PlayLayer({
   // mistakes left half way does not undo that
   const at = useRef<Begun | undefined>(undefined);
   const reached = useRef(false);
+  const counted = useRef(false);
   useEffect(() => {
-    if (finished && request === asked) reached.current = true;
-  }, [finished, request, asked]);
+    if (!end || request !== asked) return;
+    reached.current = true;
+    counted.current ||= countsAsDone(end);
+  }, [end, request, asked]);
   const progress = (answered: number, total: number) => {
     if (request === asked) at.current = { answered, total };
   };
   const close = useCallback(() => {
     forget();
-    onClose(finished || reached.current, at.current);
+    onClose(finished || reached.current, at.current, reached.current && !counted.current);
     // nothing was played when it closes at its placard, so there is nothing to read again
     if (!under) router.refresh();
   }, [onClose, router, finished, under]);

@@ -311,6 +311,25 @@ describe("the plan on the account", () => {
     expect((await load()).work.find((w) => w.from === 0)?.state).toBe("todo");
   });
 
+  it("calls a time trial done from half its questions answered, or as it was before that rule", async () => {
+    const day = "2026-12-30";
+    const id = `trial:m-circles:${day}`;
+    const task = { id, type: "trial", skillId: "m-circles", why: "Pick up the pace", since: day };
+    const state = async (counted?: boolean) => {
+      const trial = { multiplier: 1, held: false, answered: 3, counted };
+      const run = { completed_at: "2026-12-30T17:00:00Z", mode: "trial", scope: "trial:skill" };
+      const none = { skill: null, moved: null, tested: null };
+      rows = {
+        study_plan_days: [{ day, tasks: [task] }],
+        quiz_runs: [{ ...run, ...none, scope_skill: null, skills: ["m-circles"], trial }],
+      };
+      return (await load()).work.find((w) => w.from === 0)?.state;
+    };
+    expect(await state(false)).toBe("todo");
+    expect(await state(true)).toBe("done");
+    expect(await state()).toBe("done");
+  });
+
   describe('"Mistakes to fix"', () => {
     const day = "2026-12-30";
     const task = {

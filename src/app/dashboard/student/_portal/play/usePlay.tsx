@@ -70,8 +70,8 @@ export type DemoPlacard = { kind: "trial" | "endless" | "daily"; name: string };
 export function usePlay(
   actions?: Omit<EndActions, "done">,
   /** Called when the layer closes; `finished` when the activity reached its ending, else `at` is how far
-   *  into it they were. */
-  onClosed?: (finished: boolean, at?: Begun) => void
+   *  into it they were. `blank`: a time trial with too little answered to check anything off. */
+  onClosed?: (finished: boolean, at?: Begun, blank?: boolean) => void
 ) {
   const [now, setNow] = useState<{
     request: PlayRequest;
@@ -146,7 +146,7 @@ export function usePlay(
     [take]
   );
   const kind = now?.request.kind ?? "demo";
-  const shut = (finished: boolean, at?: Begun) => {
+  const shut = (finished: boolean, at?: Begun, blank?: boolean) => {
     release();
     // what was made ready was for the student as they were before this
     if (finished) forgetWarm();
@@ -154,7 +154,7 @@ export function usePlay(
     // left part way: what they answered is kept, and Start takes it up again. A time trial has said so
     // already, in the question it asks before it lets them go.
     if (!finished && at?.answered && KEPT.has(kind)) say("Your progress is saved.");
-    onClosed?.(finished, at);
+    onClosed?.(finished, at, blank);
   };
   // a tough set's next step is its skill's lesson, opened over the page the set was started from
   const lesson = useLessonPlayer();

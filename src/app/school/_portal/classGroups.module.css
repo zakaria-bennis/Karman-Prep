@@ -153,8 +153,6 @@
 }
 
 .skills {
-  /* yellow is for buttons: a bar takes the skills' own colour */
-  --go: var(--p1);
   display: grid;
   margin: 0;
   padding: 0;

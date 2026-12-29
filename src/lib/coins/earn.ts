@@ -67,6 +67,8 @@ export type EarnAnswer = {
 export type EarnInput = {
   activity: CoinActivity;
   answers: readonly EarnAnswer[];
+  /** False when it does not count as finished: a time trial with fewer than half its questions answered. */
+  finished?: boolean;
   /** Levels gained by skills (a skill set's level-up, a Daily 10's moves up). */
   levelsUp: number;
   /** Daily 10: the streak, today included. */
@@ -118,7 +120,8 @@ export function coinsFor(input: EarnInput): Earned {
   const right = round(input.answers.reduce((n, a) => n + answerCoins(a), 0));
   if (right > 0) lines.push({ label: RIGHT_LABEL, coins: right });
   const finishes =
-    input.activity !== "endless" || input.answers.length >= COIN_STAND_INS.endlessFinishFrom;
+    input.finished !== false &&
+    (input.activity !== "endless" || input.answers.length >= COIN_STAND_INS.endlessFinishFrom);
   if (finishes && input.answers.length > 0)
     lines.push({ label: "Finished", coins: COIN_STAND_INS.finish[input.activity] });
   if (input.levelsUp > 0)
