@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { standIn } from "@/app/dashboard/student/_portal/scheduleData";
 import { GUARANTEE } from "@/lib/marketing/offer";
-import { pairs, section } from "@/lib/marketing/site-copy";
+import { section } from "@/lib/marketing/site-copy";
 
 vi.mock("./BookingPane", () => ({ default: () => null }));
 vi.mock("./CallForm", () => ({ default: () => null }));
@@ -28,12 +28,10 @@ describe("the Private tutoring page", () => {
   });
 
   it("leaves what a private student does for the guarantee to the guarantee page, which says all of it", () => {
-    const steps = pairs(section(56).steps)
-      .map(([, v]) => v)
-      .join(" ");
+    const terms = section(56)["private you do"];
     expect(GUARANTEE.private.requirements).toHaveLength(4);
-    for (const said of ["attend every session", "each week", "weekly practice", "last session"])
-      expect(steps).toContain(said);
+    for (const said of ["Attend every session", "each week", "weekly practice", "last session"])
+      expect(terms).toContain(said);
   });
 
   it("opens its calendar with nothing booked, and hours to book", () => {
