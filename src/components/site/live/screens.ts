@@ -2,7 +2,7 @@
  stay sharp at every size. Every word on them is the product's own interface text, not marketing copy, so it
  lives here rather than in site-copy.ts. The screens move (CSS only, in screens.css): a speaker changes in the
  class, the worked method writes itself out. The home page's phones show real portal captures instead
- (PortalShot.tsx). Reduced motion shows each one at its settled frame.
+ (ByMode.tsx). Reduced motion shows each one at its settled frame.
  Only features in the offer appear. The students, the tutor and the questions are fictional Karman originals:
  the hard question is our own, written in the style of the SAT's advanced math, never copied from a test.
  SCREENS[name]() returns the screen's markup: constant strings with no visitor input. */

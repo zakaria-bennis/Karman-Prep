@@ -12,8 +12,9 @@ export const firstTest = (test?: Test) => (test ? `${FIRST_TEST}?test=${test}` :
 export const signUpFor = (test?: Test) =>
   `${ROUTES.signUp}?redirect_url=${encodeURIComponent(firstTest(test))}`;
 
-/** Two scenes built and lit in 3D for these two (scripts/site/test-cards). */
+/** Two scenes built and lit in 3D for these two (scripts/site/test-cards). The full test's has a laptop in
+ *  it, so it comes by day and by night (TestPicture.tsx). */
 export const TEST_PICTURE: Record<Test, string> = {
-  full: "/site/free-test/desk.webp",
+  full: "/site/free-test/desk",
   short: "/site/free-test/stopwatch.webp",
 };

@@ -1,15 +1,16 @@
-// The parent portal's pictures on the SAT program page, taken from the real portal in dark mode. Run it again whenever
+// The parent portal's pictures on the SAT program page, taken from the real portal by day and by night
+// (ByMode.tsx). Run it again whenever
 // one of these screens changes, then look at every picture.
 //   SAT program (public/site/program/): the parent portal over Wyatt, a made-up student
 //     (src/app/dev/parent/wyatt.ts), on three evenings of the nine weeks. The browser's clock is set to
 //     that evening, so every "tomorrow" is true.
-// Usage: node scripts/dev/sales-page-shots.mjs [week-2,week-6,week-9] [desk|phone] [baseUrl]
+// Usage: node scripts/dev/sales-page-shots.mjs [week-2,week-6,week-9] [desk|phone] [baseUrl] [day|night]
 //        with the dev server running; needs Playwright's Chromium, or CHROMIUM=<path to one>.
 import { mkdirSync } from "node:fs";
 import { chromium } from "playwright";
 import sharp from "sharp";
 
-const [only = "", device = "", base = "http://localhost:3000"] = process.argv.slice(2);
+const [only = "", device = "", base = "http://localhost:3000", when = ""] = process.argv.slice(2);
 const wyatt = (name, day) => ({
   out: "program",
   name,
@@ -43,13 +44,16 @@ const browser = await chromium.launch({
   args: ["--disable-3d-apis"],
   ...(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {}),
 });
-for (const [size, view] of Object.entries(SIZES)) {
+const RUNS = ["day", "night"]
+  .filter((mode) => !when || when === mode)
+  .flatMap((mode) => Object.entries(SIZES).map(([size, view]) => ({ mode, size, view })));
+for (const { mode, size, view } of RUNS) {
   if (device && device !== size) continue;
   for (const shot of SHOTS) {
     if (only && !only.split(",").includes(shot.name)) continue;
     const ctx = await browser.newContext({
       ...view,
-      colorScheme: "dark",
+      colorScheme: mode === "day" ? "light" : "dark",
       timezoneId: "America/Chicago",
     });
     await ctx.addCookies([{ name: "karman_replay_consent", value: "no", url: base }]);
@@ -61,6 +65,15 @@ for (const [size, view] of Object.entries(SIZES)) {
         subtree: true,
       });
     }, shot.place);
+    // the kept light or dark choice, the portals' and the website's (src/lib/themes/portal-mode.ts): a page under
+    // /dev reads the second
+    await ctx.addInitScript(
+      (m) => {
+        localStorage.setItem("karman-portal-mode", m);
+        localStorage.setItem("karman-site-theme", m);
+      },
+      mode === "day" ? "light" : "dark"
+    );
     const page = await ctx.newPage();
     if (shot.day) await page.clock.install({ time: new Date(`${shot.day}T19:30:00-05:00`) });
     if (size === "phone")
@@ -76,7 +89,7 @@ for (const [size, view] of Object.entries(SIZES)) {
     await page.waitForTimeout(9000);
     const png = await page.screenshot();
     mkdirSync(`public/site/${shot.out}`, { recursive: true });
-    const file = `public/site/${shot.out}/${shot.name}-${size}.webp`;
+    const file = `public/site/${shot.out}/${shot.name}-${size}-${mode}.webp`;
     const { size: bytes } = await sharp(png).webp({ quality: 78 }).toFile(file);
     console.log(file, `${Math.round(bytes / 1024)} KB`);
     await ctx.close();

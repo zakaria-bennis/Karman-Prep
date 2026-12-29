@@ -268,7 +268,6 @@
   width: 91.86%;
   height: 87.9%;
   overflow: hidden;
-  background: #000;
 }
 .ks .mac-screen img {
   display: block;
@@ -297,14 +296,6 @@
   --pw: inherit;
   justify-self: end;
   margin-top: calc((100% - var(--out)) * 0.2);
-}
-/* the portal's own screens are dark, so the time over them is light */
-.ks :is(.au-set, .pt-phone) .scr-host {
-  position: relative;
-  color: #fff;
-}
-.ks.ks :is(.au-set, .pt-phone) .home {
-  background: rgba(255, 255, 255, 0.8);
 }
 .ks .au-set .scr-host img {
   display: block;

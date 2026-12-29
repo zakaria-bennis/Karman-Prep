@@ -5,6 +5,7 @@
 // (SchoolCallForm). It names no price: that is agreed on the call, and every main button leads there.
 // The pictures are the portal itself over a made-up school (scripts/dev/school-page-shots.mjs).
 // Words: site-copy.ts sections 101 to 105 and 141.
+import ByMode from "@/components/site/ByMode";
 import MacFrame from "@/components/site/MacFrame";
 import { Arrow, Btn } from "@/components/site/parts";
 import PhoneFrame, { PhoneStatus } from "@/components/site/PhoneFrame";
@@ -50,23 +51,21 @@ export default function SchoolsSections() {
           </div>
           <div className="sc-set">
             <MacFrame>
-              <img
-                src="/site/school/today-desk.webp"
+              <ByMode
+                src="/site/school/today-desk"
                 alt={open["on mac"]}
                 width={1040}
                 height={673}
-                decoding="async"
               />
             </MacFrame>
             <PhoneFrame>
               <div className="scr-host">
                 <PhoneStatus />
-                <img
-                  src="/site/school/today-phone.webp"
+                <ByMode
+                  src="/site/school/today-phone"
                   alt={open["on phone"]}
                   width={375}
                   height={822}
-                  decoding="async"
                 />
               </div>
             </PhoneFrame>
