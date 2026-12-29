@@ -7,7 +7,14 @@
 // the way past) and clears the moment it's fixed; the button never blocks, a second press waits for the
 // first; every send says what happened. The server (school-call-actions.ts) checks it all again and sends
 // nothing: someone at Karman reads the request and calls back.
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type FormEvent,
+  type ReactNode,
+} from "react";
 import { submitSchoolCall } from "@/app/(site)/schools/school-call-actions";
 import {
   CALL_RULES,
@@ -19,6 +26,7 @@ import {
   type CallField,
 } from "@/lib/marketing/school-call";
 import { SITE } from "@/lib/marketing/site-copy";
+import { PHONE_INPUT, tidyPhone } from "@/lib/marketing/typed-phone";
 import { busy } from "../live/kit";
 import { Arrow, Icon } from "../parts";
 import SchoolField from "./SchoolField";
@@ -164,7 +172,10 @@ export default function SchoolCallForm({ heading, text }: { heading: string; tex
   const typed = (k: CallField) => ({
     ...base(k),
     onBlur: (e: { target: { value: string } }) => e.target.value && check(k, e.target.value),
-    onChange: (e: { target: { value: string } }) => errors[k] && check(k, e.target.value),
+    onChange: (e: ChangeEvent<HTMLInputElement>) => {
+      if (k === "phone") tidyPhone(e.target, e.nativeEvent);
+      if (errors[k]) check(k, e.target.value);
+    },
   });
   const choose = (k: CallField, options: readonly string[], placeholder = "Choose one") => (
     <select {...base(k)} defaultValue="" onChange={(e) => check(k, e.target.value)}>
@@ -273,13 +284,7 @@ export default function SchoolCallForm({ heading, text }: { heading: string; tex
                       {field(
                         "phone",
                         optional("Phone"),
-                        <input
-                          {...typed("phone")}
-                          type="tel"
-                          inputMode="tel"
-                          autoComplete="tel"
-                          maxLength={24}
-                        />
+                        <input {...typed("phone")} {...PHONE_INPUT} />
                       )}
                       {field(
                         "callTime",
@@ -320,7 +325,13 @@ export default function SchoolCallForm({ heading, text }: { heading: string; tex
                 </span>
               </button>
               {step > 0 ? (
-                <button type="button" className="au-back" onClick={() => go(0)}>
+                <button
+                  type="button"
+                  className="au-back"
+                  // held, or leaving a half-typed field shows its message and moves this from under the finger
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => go(0)}
+                >
                   Back
                 </button>
               ) : null}

@@ -1,5 +1,6 @@
 "use client";
 
+import { PHONE_INPUT, tidyPhone } from "@/lib/marketing/typed-phone";
 import { Label } from "./shared";
 
 export function FamilyStep(props: {
@@ -27,9 +28,9 @@ export function FamilyStep(props: {
       <div>
         <Label>Parent&apos;s phone</Label>
         <input
-          type="tel"
+          {...PHONE_INPUT}
           value={props.parentPhone}
-          onChange={(e) => props.setParentPhone(e.target.value)}
+          onChange={(e) => props.setParentPhone(tidyPhone(e.target, e.nativeEvent))}
           placeholder="(555) 123-4567"
           className="w-full rounded-lg border border-ivory/10 bg-surface/[0.03] px-3 py-2 text-sm text-ivory placeholder:text-taupe focus:border-info/40 focus:outline-none"
         />

@@ -20,7 +20,8 @@ import { useEffect, useRef, useState } from "react";
 import { loadStripe } from "@stripe/stripe-js";
 import type { Appearance, StripeCheckoutElementsSdk } from "@stripe/stripe-js";
 import { track } from "@/lib/analytics/client";
-import { dialPhone, formatPhone, okPhone, showPhone } from "@/lib/marketing/lead-rules";
+import { dialPhone, formatPhone, okPhone } from "@/lib/marketing/lead-rules";
+import { PHONE_INPUT, tidyPhone } from "@/lib/marketing/typed-phone";
 import { formatPrice } from "@/lib/marketing/offer";
 import { RESERVE } from "@/lib/marketing/reserve-copy";
 import Paid, { type PaidProps } from "./Paid";
@@ -196,7 +197,7 @@ export default function PayStage(p: PayStageProps) {
   const [way, setWay] = useState("card");
   const [bill, setBill] = useState<Bill | null>(null);
   // an American number comes back from Stripe as +1 and ten digits: shown the way it is typed here
-  const [phone, setPhone] = useState(() => showPhone(p.phone));
+  const [phone, setPhone] = useState(() => formatPhone(p.phone));
   const [phoneBad, setPhoneBad] = useState(false);
   const [coding, setCoding] = useState(false);
   const [code, setCode] = useState("");
@@ -233,7 +234,7 @@ export default function PayStage(p: PayStageProps) {
     setDone({
       state: settled.state === "clearing" ? "clearing" : "paid",
       amount: money(session.total.total.minorUnitsAmount),
-      phone: settled.phone ? showPhone(settled.phone) : phone,
+      phone: settled.phone ? formatPhone(settled.phone) : phone,
       ended: "ended" in settled ? (settled.ended ?? null) : null,
       refused: "said" in settled ? (settled.said ?? null) : null,
       late: "late" in settled && settled.late === true,
@@ -597,16 +598,13 @@ export default function PayStage(p: PayStageProps) {
               <span>{RESERVE.names.phone}</span>
               <input
                 id="co-phone"
-                type="tel"
-                inputMode="tel"
-                autoComplete="tel"
+                {...PHONE_INPUT}
                 required
-                maxLength={17}
                 value={phone}
                 aria-invalid={phoneBad || undefined}
                 aria-describedby={phoneBad ? "co-phone-msg" : undefined}
                 onChange={(e) => {
-                  setPhone(formatPhone(e.target.value));
+                  setPhone(tidyPhone(e.target, e.nativeEvent));
                   setPhoneBad(false);
                 }}
                 onBlur={() => setPhoneBad(Boolean(phone) && !okPhone(phone))}

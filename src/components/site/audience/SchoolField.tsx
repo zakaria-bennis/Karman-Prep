@@ -70,6 +70,7 @@ export default function SchoolField({
         aria-activedescendant={shown && at >= 0 ? `${id}-${at}` : undefined}
         autoComplete="off"
         autoCapitalize="words"
+        autoCorrect="off"
         spellCheck={false}
         value={value}
         onChange={(e) => type(e.target.value)}
@@ -81,15 +82,22 @@ export default function SchoolField({
           onSettled(value, true);
         }}
       />
-      <ul id={`${id}-list`} role="listbox" aria-label="Schools" hidden={!shown}>
+      <ul
+        id={`${id}-list`}
+        role="listbox"
+        aria-label="Schools"
+        hidden={!shown}
+        // The field keeps the cursor, or it is left, the list goes, and the click has nothing to land on.
+        // It is the mouse press that leaves a field, and a finger's tap sends one too. Holding the pointer
+        // press instead does not stop it in Safari on an iPhone: a tapped school was never written in.
+        onMouseDown={(e) => e.preventDefault()}
+      >
         {found.map((s, i) => (
           <li
             key={`${s.name}|${s.place}`}
             id={`${id}-${i}`}
             role="option"
             aria-selected={i === at}
-            // the field keeps the cursor, so it is not left before the press lands
-            onPointerDown={(e) => e.preventDefault()}
             onClick={() => pick(s)}
           >
             <b>{s.name}</b>
