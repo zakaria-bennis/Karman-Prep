@@ -196,6 +196,8 @@ if (what === "sheet") {
       ([left, near, t]) => {
         window.paint(left, t);
         window.near(near, t);
+        // the words and the button are only sure to be in the picture once the browser has drawn it
+        return new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
       },
       [left, near, i / 24]
     );
