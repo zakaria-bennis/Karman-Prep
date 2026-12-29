@@ -52,7 +52,7 @@
   -webkit-tap-highlight-color: transparent;
 }
 .icon,
-.tools[data-tools] :global([data-transfer-glyph]),
+.tools[data-tools] :global([data-transfer-control] [data-transfer-glyph]),
 .tools[data-tools] :global([data-kind="table"]) > button > svg {
   box-sizing: border-box;
   display: block;
