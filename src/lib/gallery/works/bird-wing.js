@@ -1,5 +1,5 @@
-/* A crane's wing: arm, forearm and hand, and every feather that stands on them, each on its own.
-   Lengths are life size in meters, in the bird's own frame: x to its left, y up, z to the front. Plain numbers, so it can be drawn without a browser. */
+/* A robin's wing: arm, forearm and hand, and every feather that stands on them, each on its own.
+   Lengths are four times life size, in the bird's own frame: x to its left, y up, z to the front. Plain numbers, so it can be drawn without a browser. */
 import { clamp, ease, mix, smooth } from "./kit";
 
 export const DEG = Math.PI / 180;
@@ -17,10 +17,10 @@ const curve = (x, k) => {
     }
 };
 
-export const HUM = 0.235,
-  ULNA = 0.27,
-  HAND = 0.165,
-  SHOULDER = [0.072, 0.07, 0.115];
+export const HUM = 0.112,
+  ULNA = 0.138,
+  HAND = 0.108,
+  SHOULDER = [0.088, 0.066, 0.118];
 /* Which way the feathers point in the wing's own plane, in degrees from straight out: open, and shut. s runs 0 shoulder, 1 elbow, 2 wrist, 3 fingertip. */
 const OPEN = [
   [0, -91],
@@ -42,126 +42,102 @@ const SHUT = [
   [3, -99],
 ];
 
-/* what a feather is made of; the page paints by these */
-export const WHITE = 0,
-  BLACK = 1;
-
-/** The feathers of one wing: where each stands, how long, how wide. `few` leaves out what a phone cannot show. */
+/** The feathers of one wing: where each stands, how long, how wide, and what kind it is. `few` leaves out what a phone cannot show. */
 export function plumage(few = false) {
   const F = [];
   const add = (o) => {
     o.r = chance(F.length + 1);
     F.push(o);
   };
-  /* ten primaries: the outer ones narrow toward the tip, so the wing ends in fingers */
-  const LP = [0.292, 0.303, 0.318, 0.338, 0.362, 0.388, 0.41, 0.42, 0.408, 0.366];
-  for (let i = 0; i < 10; i++)
+  /* nine that make the hand: the longest are not the outermost, so the wing ends round */
+  const LP = [0.268, 0.278, 0.292, 0.308, 0.324, 0.337, 0.343, 0.334, 0.306];
+  for (let i = 0; i < 9; i++)
     add({
       big: 1,
-      s: 2.04 + (0.95 * i) / 9,
+      s: 2.05 + (0.93 * i) / 8,
       v: -0.03,
       up: 0,
       L: LP[i],
-      W: mix(0.034, 0.03, i / 9),
-      black: 1,
-      slot: smooth(i, 3.2, 7),
-      lean: mix(0.32, 0.56, i / 9),
-      lay: 9 - i,
-      bend: mix(0.5, 1, i / 9),
+      W: mix(0.031, 0.025, i / 8),
+      hand: 1,
+      slot: 0.75 * smooth(i, 3.4, 6.5),
+      lean: mix(0.32, 0.56, i / 8),
+      lay: 8 - i,
+      bend: mix(0.5, 1, i / 8),
       kind: "p",
     });
-  for (let i = 0; i < 18; i++)
+  /* six on the forearm, and three that lie over them when it is shut */
+  for (let i = 0; i < 9; i++)
     add({
       big: 1,
-      s: 1.98 - (0.93 * i) / 17,
+      s: 1.95 - (i < 6 ? 0.145 * i : 0.87 + 0.115 * (i - 6)),
       v: -0.03,
-      up: 0,
-      L: mix(0.272, 0.262, i / 17) + 0.012 * Math.sin(i * 0.5),
-      W: 0.034,
-      black: 0,
+      up: 0.0015 * Math.max(0, i - 5),
+      L: i < 6 ? 0.252 - 0.003 * i : [0.215, 0.182, 0.145][i - 6],
+      W: i < 6 ? 0.036 : 0.038,
       slot: 0,
       lean: 0.24,
-      lay: 10 + i,
+      lay: 9 + i * 1.4,
       bend: 0.35,
-      kind: "s",
-    });
-  /* the long drooping ones over the elbow: they hide the shut wing and hang over the tail */
-  for (let i = 0; i < 8; i++)
-    add({
-      big: 1,
-      s: 1.02 - 0.085 * i,
-      v: 0.0,
-      up: 0.004,
-      L: [0.275, 0.3, 0.325, 0.335, 0.325, 0.29, 0.245, 0.2][i],
-      W: 0.041,
-      black: 0,
-      slot: 0,
-      lean: 0.06,
-      lay: 28 + i * 1.2,
-      bend: 0.1,
-      droop: 1,
-      kind: "t",
+      kind: i < 6 ? "s" : "t",
     });
   const row = (n, s0, s1, f) => {
     for (let i = 0; i < n; i++) add({ big: 0, s: s0 + ((s1 - s0) * (i + 0.5)) / n, slot: 0, lean: 0.1, bend: 0.12, ...f(i / (n - 1), i) });
   };
   /* on top: rows that grow shorter toward the front edge */
-  row(10, 3.0, 2.03, (t) => ({ v: 0.1, up: 1, L: mix(0.15, 0.125, t), W: 0.02, black: 1, lay: 9 * t, fan: 0.9, kind: "c" }));
-  row(20, 2.0, 1.0, (t) => ({ v: 0.1, up: 1, L: 0.132, W: 0.026, black: 0, lay: 10 + 18 * t, fan: 1, kind: "c" }));
-  row(9, 1.0, 0.16, (t) => ({ v: 0.12, up: 1, L: mix(0.15, 0.12, t), W: 0.032, black: 0, lay: 28 + 8 * t, fan: 1, kind: "c" }));
-  row(9, 3.0, 2.05, (t) => ({ v: 0.55, up: 1, L: mix(0.08, 0.072, t), W: 0.0175, black: 0, lay: 9 * t, fan: 0.8, kind: "c" }));
-  row(22, 2.02, 1.0, (t) => ({ v: 0.32, up: 1, L: 0.098, W: 0.023, black: 0, lay: 10 + 18 * t, fan: 1, kind: "c" }));
-  row(11, 1.0, 0.12, (t) => ({ v: 0.34, up: 1, L: 0.11, W: 0.028, black: 0, lay: 28 + 8 * t, fan: 1, kind: "c" }));
-  for (let k = 0; k < 4; k++)
-    row(26 - 2 * k, 2.02, 0.1, (t) => ({
-      v: 0.48 + 0.145 * k,
+  row(8, 3.0, 2.04, (t) => ({ v: 0.1, up: 1, L: mix(0.115, 0.104, t), W: 0.0165, lay: 8 * t, fan: 0.9, kind: "g" }));
+  row(12, 2.02, 0.95, (t) => ({ v: 0.1, up: 1, L: 0.112, W: 0.0235, lay: 9 + 12 * t, fan: 1, kind: "g" }));
+  row(7, 0.98, 0.1, (t) => ({ v: 0.1, up: 1, L: mix(0.125, 0.115, t), W: 0.031, lay: 21 + 5 * t, fan: 1, kind: "c" }));
+  row(12, 2.05, 0.9, (t) => ({ v: 0.42, up: 1, L: 0.074, W: 0.0195, lay: 9 + 12 * t, fan: 1, kind: "c" }));
+  row(7, 0.95, 0.08, (t) => ({ v: 0.42, up: 1, L: 0.092, W: 0.025, lay: 21 + 5 * t, fan: 1, kind: "c" }));
+  row(7, 3.0, 2.05, () => ({ v: 0.55, up: 1, L: 0.052, W: 0.0125, lay: 2, fan: 0.8, kind: "c" }));
+  for (let k = 0; k < 3; k++)
+    row(17 - k, 2.05, 0.06, (t) => ({
+      v: 0.58 + 0.16 * k,
       up: 1,
-      L: mix(0.08, 0.056, k / 3) * mix(0.9, 1.15, t),
-      W: mix(0.021, 0.016, k / 3),
-      black: 0,
-      lay: 10 + 24 * t,
+      L: mix(0.056, 0.042, k / 2) * mix(0.9, 1.2, t),
+      W: mix(0.0165, 0.013, k / 2),
+      lay: 9 + 17 * t,
       fan: 1,
       odd: (k % 2) * 0.5,
       kind: "c",
     }));
-  /* three small feathers on the thumb */
+  /* three on the thumb */
   for (let i = 0; i < 3; i++)
     add({
       big: 0,
-      s: 2.1 + 0.05 * i,
+      s: 2.08 + 0.05 * i,
       v: 0.95,
       up: 1,
-      L: [0.085, 0.105, 0.12][i],
-      W: 0.015,
-      black: 1,
+      L: [0.05, 0.064, 0.076][i],
+      W: 0.0115,
       slot: 0,
       lean: 0.3,
       lay: 6 - 2 * i,
       bend: 0.2,
       fan: 0.35,
       thumb: 1,
-      kind: "c",
+      kind: "g",
     });
   /* round the front edge, from the top to below */
   for (let k = 0; k < (few ? 3 : 5); k++)
-    row(few ? 34 : 44, 2.98, 0.05, (t, i) => ({
+    row(few ? 20 : 26, 2.98, 0.05, (t, i) => ({
       v: 1,
       edge: mix(64, -60, k / (few ? 2 : 4)),
       up: 1,
-      L: mix(0.042, 0.054, chance(i * 7 + k)),
-      W: 0.0165,
-      black: 0,
+      L: mix(0.032, 0.041, chance(i * 7 + k)),
+      W: 0.0135,
       lay: 0,
       fan: 1,
       odd: (k % 2) * 0.45,
       kind: "m",
     }));
   /* and beneath */
-  row(14, 3.0, 1.98, (t) => ({ v: 0.1, up: -1, L: mix(0.112, 0.118, t), W: 0.027, black: 0, lay: 0, fan: 0.9, kind: "u" }));
-  row(24, 2.0, 0.3, () => ({ v: 0.12, up: -1, L: 0.135, W: 0.032, black: 0, lay: 0, fan: 1, kind: "u" }));
-  row(12, 2.95, 2.0, () => ({ v: 0.55, up: -1, L: 0.074, W: 0.021, black: 0, lay: 0, fan: 0.8, kind: "u" }));
+  row(9, 3.0, 1.98, () => ({ v: 0.1, up: -1, L: 0.088, W: 0.0215, lay: 0, fan: 0.9, kind: "u" }));
+  row(14, 2.0, 0.2, () => ({ v: 0.12, up: -1, L: 0.104, W: 0.026, lay: 0, fan: 1, kind: "u" }));
+  row(8, 2.95, 2.0, () => ({ v: 0.55, up: -1, L: 0.056, W: 0.0165, lay: 0, fan: 0.8, kind: "u" }));
   for (let k = 0; k < (few ? 2 : 3); k++)
-    row(22, 2.0, 0.12, () => ({ v: 0.4 + 0.24 * k, up: -1, L: mix(0.095, 0.07, k / 2), W: mix(0.03, 0.024, k / 2), black: 0, lay: 0, fan: 1, kind: "u" }));
+    row(15, 2.0, 0.08, () => ({ v: 0.4 + 0.24 * k, up: -1, L: mix(0.074, 0.054, k / 2), W: mix(0.024, 0.019, k / 2), lay: 0, fan: 1, kind: "u" }));
   return F;
 }
 
@@ -239,7 +215,7 @@ export function lay(F, w, side, out, at, arm, armAt = 0) {
   const P0 = plane(0.3),
     P2 = plane(2),
     P25 = plane(2.6);
-  const F0 = [0, 1, 2].map((i) => S[i] + P0[3 + i] * 0.022),
+  const F0 = [0, 1, 2].map((i) => S[i] + P0[3 + i] * 0.02),
     F2 = [0, 1, 2].map((i) => W[i] + P2[3 + i] * mix(0.012, 0.02, e2));
   /* the front edge: a skin drawn from the shoulder to the wrist, then along the hand */
   const lead = (s, b) => {
@@ -254,11 +230,11 @@ export function lay(F, w, side, out, at, arm, armAt = 0) {
   };
   const thick = (s) =>
     curve(s, [
-      [0, 0.026],
+      [0, 0.028],
       [0.5, 0.022],
-      [1.2, 0.0165],
-      [2, 0.0115],
-      [3, 0.005],
+      [1.2, 0.0155],
+      [2, 0.0105],
+      [3, 0.0045],
     ]);
   let k = at;
   for (const f of F) {
@@ -283,8 +259,7 @@ export function lay(F, w, side, out, at, arm, armAt = 0) {
     /* where it stands: on the bone, or on the skin before it; shut, they lie in a pile, the innermost on top */
     const v = f.v,
       hump = f.up > 0 ? Math.sqrt(clamp(1 - v * 0.72)) * h : f.up < 0 ? -Math.sqrt(clamp(1 - v * 0.75)) * h * 0.72 : f.up;
-    const pile =
-      f.black > 0.5 ? 0.0006 * f.lay * (1 - e) : (1 - e) * (f.up < 0 ? -0.002 : 0.004 + 0.00095 * f.lay + (f.kind === "c" || f.kind === "m" ? 0.01 : 0));
+    const pile = f.hand ? 0.0006 * f.lay * (1 - e) : (1 - e) * (f.up < 0 ? -0.002 : 0.004 + 0.00095 * f.lay + (f.kind === "c" || f.kind === "m" ? 0.01 : 0));
     let q = [0, 1, 2].map((i) => mix(b[i], l[i], v) + n[i] * (hump + pile));
     if (f.kind === "m") {
       const g = f.edge * DEG,
@@ -298,7 +273,7 @@ export function lay(F, w, side, out, at, arm, armAt = 0) {
       D = unit(sub(t, n, dot(t, n) - 0.04));
     } else if (!f.big) {
       /* coverts lie down on what is under them */
-      const dip = (f.up > 0 ? -1 : 1) * (0.055 + 0.1 * v) * (f.kind === "u" ? 1.1 : f.black ? 0.15 : 1);
+      const dip = (f.up > 0 ? -1 : 1) * (0.055 + 0.1 * v) * (f.kind === "u" ? 1.1 : f.s > 2.03 ? 0.15 : 1);
       D = unit([0, 1, 2].map((i) => D[i] + n[i] * dip));
       n = unit(sub(n, D, dot(n, D)));
       if (f.up < 0) n = n.map((x) => -x);
@@ -382,7 +357,7 @@ export function beat(p, big = 1, mid = 9) {
   const up = hump(0.79, 0.27),
     late = hump(0.83, 0.25),
     down = hump(0.29, 0.36);
-  const A = 33 * big;
+  const A = 40 * big;
   return {
     e: [1 - 0.4 * up * big, 1 - 0.62 * late * big],
     el: [mid + A * sig(p) + 9 * up * big, mid - 3 + A * 1.12 * sig(p - 0.045) - 6 * up * big, mid - 7 + A * 1.36 * sig(p - 0.105) - 16 * up * big],
@@ -395,25 +370,3 @@ export function beat(p, big = 1, mid = 9) {
 }
 /** Held wide on the wind. */
 export const GLIDE = { e: [1, 1], el: [10, 5, 9], tw: [2, 0, -2], sw: 3, air: 0.2, gap: 0.9, droop: 0 };
-
-/* one feather: x across it (-1 its front edge, 1 its back edge), y along it. The same lines stand in the page's shader (plume.js). */
-export const outline = (y, slot, big) => {
-  const q = clamp((y - (big ? 0.86 : 0.7)) / (big ? 0.14 : 0.3)),
-    tip = mix(Math.sqrt(1 - q * q), 1 - q * q, slot),
-    root = mix(0.35, 1, smooth(y, 0, big ? 0.22 : 0.3));
-  return root * tip * mix(1, mix(1, 0.52, smooth(y, 0.4, 0.62)), slot);
-};
-export function blade(o, k, x, y, hand, f) {
-  const L = o[k + 3],
-    W = o[k + 7],
-    b = o[k + 11],
-    D = [o[k + 4], o[k + 5], o[k + 6]],
-    n = [o[k + 8], o[k + 9], o[k + 10]],
-    s = cross(n, D).map((q) => q * hand);
-  const w = W * outline(y, f.slot, f.big) * (x < 0 ? 1 - f.lean : 1 + f.lean * 0.6),
-    a = x * w,
-    up = L * b * y * y - 0.16 * W * x * x,
-    back = f.big ? 0.045 * L * y * y * f.slot : 0;
-  const c = 1 / Math.sqrt(1 + 4 * b * b * y * y * 0.35);
-  return [0, 1, 2].map((i) => o[k + i] + D[i] * L * y * c + n[i] * up + s[i] * (a + back));
-}

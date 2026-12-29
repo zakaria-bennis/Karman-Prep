@@ -1,9 +1,9 @@
-/* One crane, put together from its pose: the bones its skin hangs on, and every feather of it, in the hall's own meters. Plain numbers. */
+/* One robin, put together from its pose: the bones its skin hangs on, and every feather of it, in the hall's own meters. Plain numbers. */
 import { clamp, mix } from "./kit";
-import { ARM_POINTS, DEG, EACH, cross, dot, lay, plumage, sub, unit } from "./crane-wing";
+import { ARM_POINTS, DEG, EACH, cross, dot, lay, plumage, sub, unit } from "./bird-wing";
 
-export const BONES = 21;
-const [HEAD, JAW, TAIL, LEG] = [10, 11, 12, 13];
+export const BONES = 17;
+const [HEAD, JAW, TAIL, LEG] = [6, 7, 8, 9];
 /* rows of a 3x3, from turns: yaw to its left, pitch up, roll to its left side up */
 export const turned = (yaw, pitch, roll) => {
   const a = yaw * DEG,
@@ -30,8 +30,8 @@ const upright = (x, y) => {
 };
 
 export class Bird {
-  /** down: the small feathers (cranes.py), f: where its joints are, S: how large it stands in the hall */
-  constructor(down, f, S, few) {
+  /** down: the small feathers (robin.py), f: where its joints are, S: how large it stands in the hall, short: how much of its tail has grown */
+  constructor(down, f, S, few, short = 1) {
     Object.assign(this, {
       S,
       NB: [f[0], f[1], f[2]],
@@ -51,38 +51,54 @@ export class Bird {
       const x = (i - 5.5) / 5.5;
       this.tail.push({
         x,
-        y: 0.004 * (1 - Math.abs(x)),
-        z: -0.285,
-        L: 0.205 - 0.02 * x * x,
-        W: 0.027,
-        turn: x * 24,
-        dip: 0.02,
+        y: 0.005 * (1 - Math.abs(x)),
+        z: -0.262,
+        L: (0.395 - 0.022 * x * x) * short,
+        W: 0.032,
+        turn: x * 15,
+        dip: 0.0,
         hand: x < 0 ? -1 : 1,
         big: 1,
-        lean: 0.15 * Math.abs(x),
+        lean: 0.35 * Math.abs(x),
+        kind: "r",
       });
     }
     for (let k = 0; k < 2; k++)
       for (let i = 0; i < 9; i++) {
         const x = (i - 4) / 4;
         this.tail.push({
-          x,
+          x: x * 1.3,
           y: 0.016 - 0.012 * x * x,
-          z: -0.262 + 0.035 * k,
-          L: 0.14 - 0.015 * k,
+          z: -0.245 + 0.045 * k,
+          L: 0.13 - 0.02 * k,
           W: 0.029,
-          turn: x * 20,
+          turn: x * 14,
           dip: -0.05,
           hand: 1,
           big: 0,
           lean: 0,
+          kind: "b",
         });
       }
-    for (let i = 0; i < 7; i++) {
-      const x = (i - 3) / 3;
-      this.tail.push({ x, y: -0.02 + 0.008 * x * x, z: -0.262, L: 0.12, W: 0.03, turn: x * 18, dip: 0.07, under: 1, hand: 1, big: 0, lean: 0 });
-    }
-    this.tail.forEach((t, i) => this.info.push({ ...t, black: 0, slot: 0, kind: "b", r: (i * 0.381) % 1, bend: 0 }));
+    for (let k = 0; k < 2; k++)
+      for (let i = 0; i < 7; i++) {
+        const x = (i - 3) / 3;
+        this.tail.push({
+          x: x * 1.2,
+          y: -0.02 + 0.008 * x * x,
+          z: -0.235 + 0.05 * k,
+          L: 0.15 - 0.03 * k,
+          W: 0.032,
+          turn: x * 13,
+          dip: 0.07,
+          under: 1,
+          hand: 1,
+          big: 0,
+          lean: 0,
+          kind: "v",
+        });
+      }
+    this.tail.forEach((t, i) => this.info.push({ slot: 0, bend: 0, ...t, r: (i * 0.381) % 1 }));
     this.down = [];
     const n = down.length / 12,
       skip = few ? 3 : 1e9;
@@ -98,21 +114,7 @@ export class Bird {
         bone: down[a + 11],
       });
     }
-    this.down.forEach((d, i) => {
-      const t = dot(sub(d.p, this.NB), this.ND) / this.NECK;
-      this.info.push({
-        black: 0,
-        slot: 0,
-        lean: 0,
-        big: 0,
-        bend: 0,
-        hand: 1,
-        r: (i * 0.6180339) % 1,
-        kind: d.bone >= 1 && d.bone <= 9 ? "n" : "b",
-        neck: clamp(t),
-        p: d.p,
-      });
-    });
+    this.down.forEach((d, i) => this.info.push({ slot: 0, lean: 0, big: 0, bend: 0, hand: 1, r: (i * 0.6180339) % 1, kind: "d", p: d.p }));
     /* the small ones of the body are not in here: they stand on their bones, and are carried where they are drawn */
     this.feathers = new Float32Array((this.info.length - this.down.length) * EACH);
     this.bones = new Float32Array(BONES * 12);
@@ -219,9 +221,9 @@ export class Bird {
     for (let i = 0; i < SEG; i++)
       this.set(1 + i, M(upright(lerp(x0, x1, (i + 0.5) / SEG), sub(nodes[i + 1], nodes[i])), made), nodes[i], plus(NB, ND, (NECK * i) / SEG));
     this.set(HEAD, H, nodes[SEG], NE);
-    const hinge = plus(NE, [0, -0.006, 0.03]);
+    const hinge = plus(NE, [0, 0.022, 0.055]);
     this.set(JAW, turned(P.yaw + P.head.yaw, P.head.pitch - (P.gape ?? 0), P.head.roll ?? 0), this.on(HEAD, hinge), hinge);
-    const root = [0, 0.032, -0.255],
+    const root = [0, 0.034, -0.245],
       T = turned(P.yaw, P.pitch - P.tail.up, P.roll + (P.tail.roll ?? 0));
     this.set(TAIL, T, plus(at, by(R, root), S), root);
     /* the legs: the knee is hidden in the plumage, what bends back is the ankle */
@@ -260,7 +262,7 @@ export class Bird {
       const c = f.curl * DEG,
         tz = plus([z[0] * Math.cos(c), z[1] * Math.cos(c), z[2] * Math.cos(c)], up, -Math.sin(c)),
         tu = cross(tz, col(foot, 0)),
-        T0 = plus(F0, [0, 0.001, 0.058]);
+        T0 = plus(F0, [0, 0.004, 0.05]);
       this.set(i + 3, frame(col(foot, 0), tu, tz), this.on(i + 2, T0), T0);
       f.now = F;
     });
@@ -275,10 +277,10 @@ export class Bird {
     let k = 2 * n * EACH;
     const fan = P.tail.fan;
     for (const t of this.tail) {
-      const g = t.turn * mix(0.18, 1.25, fan) * DEG,
+      const g = t.turn * mix(0.12, 1.7, fan) * DEG,
         D = [Math.sin(g), t.dip * (t.under ? 1 : 1), -Math.cos(g)],
         nn = t.under ? [0.25 * t.x, -1, 0] : [0.3 * t.x, 1, 0],
-        q = [t.x * mix(0.022, 0.03, fan), 0.032 + t.y, t.z],
+        q = [t.x * mix(0.022, 0.034, fan), 0.032 + t.y, t.z],
         w = unit(D),
         nu = unit(sub(nn, w, dot(nn, w)));
       o.set([q[0], q[1], q[2], t.L, w[0], w[1], w[2], t.W, nu[0], nu[1], nu[2], t.big ? -0.05 : t.under ? -0.02 : -0.05], k);
