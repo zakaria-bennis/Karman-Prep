@@ -241,7 +241,7 @@ alt: The tutor's notes in Maya's parent portal, one after each session: what May
 ## 32 Private: booking
 headline: Sessions that move when your week does
 label: Try booking a session, nothing is sent
-points: Any open hour = Your student books it on the tutor's calendar, and moves it if something comes up. | Room for requests = A topic from school, or a question from last week? Your student adds a note, and the tutor sees it before the session. | No fees to cancel or reschedule = Up to ${G.private.cancelHours} hours before a session starts, with ${w(BOOKING.movesAMonth)} free moves a month.
+points: Any open hour = Your student books it on the tutor's calendar, and moves it if something comes up. | Room for requests = A topic from school, or a question from last week? Your student adds a note, and the tutor sees it before the session. | No fees to cancel or reschedule = Up to ${G.private.cancelHours} hours before a session starts. ${W(BOOKING.movesAMonth)} moves a month is the limit, and new ones come on the 1st.
 request: Can we go over the last exam?
 pick day: Pick a day
 pick time: Pick a time

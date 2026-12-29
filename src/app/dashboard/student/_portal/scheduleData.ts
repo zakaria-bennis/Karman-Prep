@@ -265,11 +265,6 @@ export function choices(
 /** Three a month, in the student's own month (this device's clock), as the server counts them. */
 export const movesLeft = (account: Account, now: number) =>
   movesLeftIn(account.moves, now, Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC");
-/** The first of next month, when the moves come back. */
-export const movesBack = (now: number) => {
-  const d = new Date(now);
-  return new Date(d.getFullYear(), d.getMonth() + 1, 1).getTime();
-};
 
 export interface Change {
   /** Inside 24 hours: a change spends the free pass. */
