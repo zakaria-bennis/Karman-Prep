@@ -6,7 +6,8 @@ import { Arrow } from "@/components/site/parts";
 import { ROUTES } from "@/components/site/routes";
 import { FREE_TEST as W } from "@/lib/marketing/free-test-copy";
 import { TEST_MODULES } from "@/lib/free-test/facts";
-import { firstTest, signUpFor, TEST_PICTURE, TESTS, type Test } from "./paths";
+import { firstTest, signUpFor, TESTS, type Test } from "./paths";
+import TestPicture from "./TestPicture";
 
 /** The same words signed in or out; only where it leads differs (SitePage's boot script picks one). */
 const Go = ({ test = "full" }: { test?: Test }) => (
@@ -36,8 +37,7 @@ const Go = ({ test = "full" }: { test?: Test }) => (
 /** One of the two tests. Its button's link covers the whole card (free-test.css). */
 const Card = ({ test }: { test: Test }) => (
   <article className="fpt-glass ftc">
-    {/* eslint-disable-next-line @next/next/no-img-element */}
-    <img src={TEST_PICTURE[test]} alt="" width={1080} height={675} />
+    <TestPicture test={test} />
     <div>
       <h2>{W.tests[test].name}</h2>
       <p>

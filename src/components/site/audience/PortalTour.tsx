@@ -20,6 +20,7 @@ import {
 } from "react";
 import { Sticker } from "@/app/dashboard/student/_portal/stickers";
 import { Mark } from "@/app/tutor/_portal/marks";
+import ByMode from "@/components/site/ByMode";
 import PhoneFrame, { PhoneStatus } from "@/components/site/PhoneFrame";
 import { PointMark } from "./PointMark";
 
@@ -71,31 +72,23 @@ export const POINTS: readonly {
     icon: <Sticker name="progress" size={44} />,
   },
 ];
-const LOOKS = ["day", "night"] as const;
-
-/** One point's picture in both looks; the page's mode shows one (audience.css, "pt-look"). */
+/** One point's picture, by day and by night (ByMode.tsx). A panel is laid out anew for a phone. */
 function Shot({ point, alt }: { point: (typeof POINTS)[number]; alt: string }) {
   const { shot, phone, desk, narrow } = point;
-  return LOOKS.map((look) => (
-    <picture key={look} className="pt-look" data-look={look}>
-      {!phone && (
-        <source
-          media="(max-width: 640px)"
-          srcSet={`/site/tutors/${shot}-phone-${look}.webp`}
-          width={narrow[0]}
-          height={narrow[1]}
-        />
-      )}
-      <img
-        src={`/site/tutors/${shot}-${phone ? "phone" : "desk"}-${look}.webp`}
+  const at = `/site/tutors/${shot}`;
+  if (phone) return <ByMode src={`${at}-phone`} alt={alt} width={narrow[0]} height={narrow[1]} />;
+  return (
+    <>
+      <ByMode className="pt-wide" src={`${at}-desk`} alt={alt} width={desk[0]} height={desk[1]} />
+      <ByMode
+        className="pt-narrow"
+        src={`${at}-phone`}
         alt={alt}
-        width={desk[0]}
-        height={desk[1]}
-        loading="lazy"
-        decoding="async"
+        width={narrow[0]}
+        height={narrow[1]}
       />
-    </picture>
-  ));
+    </>
+  );
 }
 
 export default function PortalTour({

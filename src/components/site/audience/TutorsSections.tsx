@@ -5,6 +5,7 @@
 // the close. The screens are the portal itself over made-up students (scripts/dev/tutor-page-shots.mjs).
 // Every price comes from offer.ts; words from site-copy.ts sections 111 to 114, 142 and 144.
 import { Arrow, Btn } from "@/components/site/parts";
+import ByMode from "@/components/site/ByMode";
 import MacFrame from "@/components/site/MacFrame";
 import PhoneFrame, { PhoneStatus } from "@/components/site/PhoneFrame";
 import { ROUTES } from "@/components/site/routes";
@@ -42,25 +43,13 @@ export default function TutorsSections({ start }: { start: string }) {
           </div>
           <div className="au-set">
             <MacFrame>
-              <img
-                src="/site/tutors/prepare-desk.webp"
-                alt={onMac}
-                width={1240}
-                height={802}
-                decoding="async"
-              />
+              <ByMode src="/site/tutors/prepare-desk" alt={onMac} width={1240} height={802} />
             </MacFrame>
             <div className="au-noted">
               <PhoneFrame>
                 <div className="scr-host">
                   <PhoneStatus />
-                  <img
-                    src="/site/tutors/parents-phone.webp"
-                    alt={onPhone}
-                    width={320}
-                    height={701}
-                    decoding="async"
-                  />
+                  <ByMode src="/site/tutors/parents-phone" alt={onPhone} width={320} height={701} />
                 </div>
               </PhoneFrame>
               <Note at="letter">{screens.written}</Note>

@@ -39,8 +39,6 @@
 }
 .ks .sc-set .scr-host {
   display: block;
-  position: relative;
-  color: #fff;
 }
 .ks .sc-set .scr-host img {
   display: block;
@@ -48,9 +46,6 @@
   height: 100%;
   object-fit: cover;
   object-position: top;
-}
-.ks.ks .sc-set .home {
-  background: rgba(255, 255, 255, 0.8);
 }
 @media (min-width: 961px) {
   .ks .au-hero .pg-two:has(.sc-set) {

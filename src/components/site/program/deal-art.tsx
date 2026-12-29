@@ -12,8 +12,8 @@ export function ClassArt() {
     <svg viewBox="0 0 120 92" aria-hidden="true" className="pgm-art">
       <path d="M14 8h92a6 6 0 0 1 6 6v58H8V14a6 6 0 0 1 6-6z" fill="#23263c" />
       <path d="M13 13h94v54H13z" fill="#f6efe1" />
-      <path d="M2 72h116l-5 9a5 5 0 0 1-4 2H11a5 5 0 0 1-4-2z" fill="#c9ccd8" />
-      <path d="M2 72h116l-1.500 3H3.500z" fill="#e8eaf1" />
+      <path d="M2 72h116l-5 9a5 5 0 0 1-4 2H11a5 5 0 0 1-4-2z" style={{ fill: "var(--dv-body)" }} />
+      <path d="M2 72h116l-1.500 3H3.500z" style={{ fill: "var(--dv-edge)" }} />
       <path d="M13 13h94v31H13z" fill="#2f6250" />
       <path
         className="pgm-chalk"
@@ -200,21 +200,21 @@ export function ReportArt() {
       />
       <path
         d="M44 6h32a5 5 0 0 1 5 5v68a5 5 0 0 1-5 5H44a5 5 0 0 1-5-5V11a5 5 0 0 1 5-5z"
-        fill="#23263c"
+        style={{ fill: "var(--dv-screen)" }}
       />
       <path d="M54 9h12a1.800 1.800 0 0 1 0 3.600H54A1.800 1.800 0 0 1 54 9z" fill="#0c0e18" />
-      <path d="M43 17h34v24H43z" fill="#33406b" />
+      <path d="M43 17h34v24H43z" style={{ fill: "var(--dv-pane)" }} />
       <path
         className="pgm-chalk"
         d="M46 37l7-4 6 1.500 7-8 7-5.500"
         fill="none"
-        stroke="#9be0c0"
+        style={{ stroke: "var(--dv-climb)" }}
         strokeWidth="2.600"
         strokeLinecap="round"
         strokeLinejoin="round"
         pathLength="1"
       />
-      <circle cx="73" cy="21" r="2.600" fill="#d9f5e8" />
+      <circle cx="73" cy="21" r="2.600" style={{ fill: "var(--dv-climb)" }} />
       {[47, 55].map((y) => (
         <g key={y}>
           <circle cx="47" cy={y + 1} r="3" fill="#6fb08d" />
@@ -225,7 +225,12 @@ export function ReportArt() {
             strokeWidth="1.100"
             strokeLinecap="round"
           />
-          <path d={`M54 ${y + 1}h19`} stroke="#aab6d8" strokeWidth="2.400" strokeLinecap="round" />
+          <path
+            d={`M54 ${y + 1}h19`}
+            style={{ stroke: "var(--dv-line)" }}
+            strokeWidth="2.400"
+            strokeLinecap="round"
+          />
         </g>
       ))}
       <path d="M43 62h34v17H43z" fill="#fdf8ec" />

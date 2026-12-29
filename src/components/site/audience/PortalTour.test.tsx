@@ -31,9 +31,7 @@ describe("PortalTour", () => {
   it("has a point, its words and its pictures by day and by night for each of the five", () => {
     expect(rows).toHaveLength(POINTS.length);
     expect(alts).toHaveLength(POINTS.length);
-    const files = [...draw().querySelectorAll(".pt-shot :is(img, source)")].map(
-      (el) => el.getAttribute("src") ?? el.getAttribute("srcset")
-    );
+    const files = [...draw().querySelectorAll(".pt-shot img")].map((el) => el.getAttribute("src"));
     // four panels for a laptop and a phone, and one phone screen, each in both looks
     expect(new Set(files).size).toBe(18);
     for (const file of files) expect(existsSync(join(process.cwd(), "public", file!))).toBe(true);

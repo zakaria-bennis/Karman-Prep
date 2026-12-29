@@ -12,6 +12,8 @@ import sharp from "sharp";
 
 const [only = "", device = "", base = "http://localhost:3000"] = process.argv.slice(2);
 const OUT = "public/site/tutors";
+/** The website shows each picture in its own light or dark (src/components/site/ByMode.tsx). */
+const LOOKS = ["day", "night"];
 mkdirSync(OUT, { recursive: true });
 
 // always the same afternoon, so a retake at midnight shows no session at 11 PM
@@ -44,7 +46,6 @@ const SHOTS = {
     phone: { width: 320, height: 701 },
     top: "section:has(> header > #write) label:has(input[type=email])",
     end: "textarea",
-    looks: ["day", "night"],
   },
 };
 /** The panels on their own. `take`: how each begins, or what it is called. `wide` and `narrow`: the window
@@ -125,6 +126,14 @@ async function open(shot, view, look, place, soft) {
     timezoneId: "America/Los_Angeles",
   });
   await ctx.addCookies([{ name: "karman_replay_consent", value: "no", url: base }]);
+  // the kept light or dark choice, the portals' and the website's (src/lib/themes/portal-mode.ts)
+  await ctx.addInitScript(
+    (mode) => {
+      localStorage.setItem("karman-portal-mode", mode);
+      localStorage.setItem("karman-site-theme", mode);
+    },
+    look === "day" ? "light" : "dark"
+  );
   const page = await ctx.newPage();
   // it starts there and runs on, so numbers that count up reach their end
   await page.clock.install({ time: new Date(NOW) });
@@ -223,7 +232,7 @@ async function screen(name, shot, size, look) {
           el.style.maskImage = `linear-gradient(#000 ${end - top}px, transparent ${end - top + 24}px)`;
       }
     });
-  const file = `${OUT}/${name}-${size}${shot.looks ? `-${look}` : ""}.webp`;
+  const file = `${OUT}/${name}-${size}-${look}.webp`;
   await save(sharp(await page.screenshot()), file);
   await page.context().close();
 }
@@ -307,8 +316,8 @@ for (const size of ["desk", "phone"]) {
   if (device && device !== size) continue;
   for (const [name, shot] of Object.entries(SHOTS))
     if (wanted(name) && (!shot.only || shot.only === size))
-      for (const look of shot.looks ?? ["night"]) await screen(name, shot, size, look);
+      for (const look of LOOKS) await screen(name, shot, size, look);
   for (const [name, shot] of Object.entries(PANELS))
-    if (wanted(name)) for (const look of ["day", "night"]) await panel(name, shot, size, look);
+    if (wanted(name)) for (const look of LOOKS) await panel(name, shot, size, look);
 }
 await browser.close();

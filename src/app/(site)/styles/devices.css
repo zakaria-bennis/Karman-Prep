@@ -1,0 +1,43 @@
+/* The laptop (MacFrame.tsx) and the phone (PhoneFrame.tsx) follow the page's own light or dark: the portal on their
+   screens, the MacBook's metal (silver by day, black by night) and the phone's own time and home bar. Every picture
+   with a day and a night version (ByMode.tsx) is shown here in one of them. */
+.ks.ks[data-mode="dark"] [data-when="day"],
+.ks.ks:not([data-mode="dark"]) [data-when="night"] {
+  display: none;
+}
+/* the time over a screen, and the screen itself while its picture is on the way */
+.ks .iphone .scr-host:has(> [data-when]) {
+  position: relative;
+  color: #1d1a22;
+}
+.ks[data-mode="dark"] .iphone .scr-host:has(> [data-when]) {
+  color: #fff;
+}
+.ks :is(.mac-screen, .scr-host):has(> [data-when]) {
+  background: #cfd9e2;
+}
+.ks[data-mode="dark"] :is(.mac-screen, .scr-host):has(> [data-when]) {
+  background: #0d101c;
+}
+/* the shadow a laptop stands on is lighter in daylight */
+.ks:not([data-mode="dark"]) .mac::before {
+  background: rgb(24 28 58 / 0.3);
+}
+
+/* the drawn laptop and phone in the program's rows (program/deal-art.tsx) */
+.ks .pgm-art {
+  --dv-body: #c9ccd8;
+  --dv-edge: #e8eaf1;
+  --dv-screen: #e3e9f5;
+  --dv-pane: #c5d3f0;
+  --dv-line: #7683a8;
+  --dv-climb: #1c7a57;
+}
+.ks[data-mode="dark"] .pgm-art {
+  --dv-body: #3a3c4a;
+  --dv-edge: #6a6d7e;
+  --dv-screen: #23263c;
+  --dv-pane: #33406b;
+  --dv-line: #aab6d8;
+  --dv-climb: #9be0c0;
+}

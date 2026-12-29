@@ -373,7 +373,6 @@
   width: 91.86%;
   height: 87.9%;
   overflow: hidden;
-  background: #000;
 }
 .ks .mac-screen img {
   display: block;
@@ -405,14 +404,6 @@
   justify-self: end;
   align-self: start;
   margin-top: calc((100% - var(--out)) * 0.2);
-}
-/* the opening's screens are the portal's dark look, so the time over them is light */
-.ks .au-set .scr-host {
-  position: relative;
-  color: #fff;
-}
-.ks.ks .au-set .home {
-  background: rgba(255, 255, 255, 0.8);
 }
 .ks .au-set .scr-host img {
   display: block;
@@ -559,27 +550,13 @@
 .ks.lit[data-mode="dark"] .pt-shot:not([data-phone]) img {
   filter: drop-shadow(0 22px 26px rgb(6 4 18 / 0.5));
 }
-.ks .pt-look {
-  display: block;
-}
-.ks .pt-look img {
+.ks .pt-shot img {
   display: block;
   width: 100%;
   height: auto;
 }
-.ks[data-mode="dark"] .pt-look[data-look="day"],
-.ks:not([data-mode="dark"]) .pt-look[data-look="night"] {
+.ks .pt-shot .pt-narrow {
   display: none;
-}
-.ks .pt-shot .scr-host {
-  position: relative;
-  color: #1d1a22;
-}
-.ks[data-mode="dark"] .pt-shot .scr-host {
-  color: #fff;
-}
-.ks.ks[data-mode="dark"] .pt-shot .home {
-  background: rgba(255, 255, 255, 0.8);
 }
 .ks .pt-list button:focus-visible {
   outline: var(--ring-w) solid var(--ink);
@@ -659,6 +636,12 @@
   }
   .ks .pt-screen {
     align-items: start;
+  }
+  .ks .pt-shot .pt-wide {
+    display: none;
+  }
+  .ks .pt-shot .pt-narrow {
+    display: block;
   }
   .ks .pt-shot .iphone {
     --pw: min(286px, 76vw);
