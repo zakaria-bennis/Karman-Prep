@@ -346,7 +346,6 @@ billed one: billed every month
 tag year: Best value
 tag three: Recommended
 more year: 12 months of ${PRO.name}. It doesn't renew.
-more launch: Launch price until {date}.
 more renews: ${PLAN_RENEWAL}
 by the month: Paid by the month, the same time costs {price}.
 plan now: You're on {plan}, {price}.

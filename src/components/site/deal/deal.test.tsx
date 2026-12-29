@@ -93,14 +93,10 @@ describe("the pricing page", () => {
     }
   });
 
-  it("names the launch price through its last day, Central, and not after", () => {
-    const quarter = (iso: string) => pricingData(new Date(iso)).self[0].terms?.[1];
-    const on = quarter("2027-03-07T05:30:00Z"); // March 6, 23:30 CST
-    expect(on?.more).toBe("Launch price until March 6.");
-    const off = quarter("2027-03-07T06:30:00Z"); // March 7, 00:30 CST
-    expect(off?.more).toBe("Cancel any time.");
-    // the crossed-out price does not depend on the launch
-    expect(off?.byMonth).toEqual(on?.byMonth);
+  it("says of the 3-month term what it says of the monthly one, with no end date on the price", () => {
+    const [month, quarter] = pricingData(new Date("2026-12-29T18:00:00Z")).self[0].terms ?? [];
+    expect(quarter.more).toBe("Cancel any time.");
+    expect(quarter.more).toBe(month.more);
   });
 });
 

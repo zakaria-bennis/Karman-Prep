@@ -112,7 +112,7 @@ export async function notesSince(authorId: string, sinceIso: string): Promise<nu
 
 /**
  * True when a sample account shares a family, a tutor, a booking, a cohort or a school with an account
- * that is not a sample (page_studio_linked_to_real, 20261216210000_page_studio.sql): viewing as it
+ * that is not a sample (page_studio_linked_to_real, 20261228210000): viewing as it
  * would show a real person. A failed read counts as linked, so the studio refuses rather than risks it.
  */
 export async function linkedToRealAccount(userId: string): Promise<boolean> {
