@@ -1,6 +1,7 @@
 // ============================================================
 // Clerk theme — Karman brand skin.
-// Applied globally via <ClerkProvider appearance={karmanClerkAppearance} />
+// Applied wherever Clerk is loaded: the root layout reads it on the server and hands it
+// down to <ClerkProvider appearance> (components/auth/ClerkWhere.tsx, ClerkAll.tsx)
 // so every Clerk surface (sign-in, sign-up, UserProfile, UserButton
 // dropdown, invitations) inherits the same dark brand look.
 //

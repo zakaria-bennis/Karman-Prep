@@ -6,16 +6,25 @@ const signOut = vi.hoisted(() => vi.fn(async () => {}));
 const openUserProfile = vi.hoisted(() => vi.fn());
 const who = vi.hoisted(() => ({
   user: null as null | { firstName: string; hasImage: boolean; imageUrl: string },
+  /** false: the moment on a marketing page before Clerk has loaded */
+  clerkHere: true,
 }));
-vi.mock("@clerk/nextjs", () => ({
-  useUser: () => ({ isLoaded: true, isSignedIn: true, user: who.user }),
-  useClerk: () => ({ signOut, openUserProfile }),
+// who is signed in comes from the store that Clerk tells (lib/auth/who.ts), not from Clerk itself
+vi.mock("@/lib/auth/who", () => ({
+  useWho: () => ({
+    isLoaded: who.clerkHere,
+    isSignedIn: who.clerkHere,
+    user: who.clerkHere ? who.user : null,
+    clerk: who.clerkHere ? { signOut, openUserProfile } : null,
+  }),
+  clerkWhenHere: () => Promise.resolve({ signOut, openUserProfile }),
 }));
 
 import AccountSpot from "./AccountSpot";
 
 beforeEach(() => {
   signOut.mockClear();
+  who.clerkHere = true;
   who.user = { firstName: "Mari", hasImage: false, imageUrl: "https://img.example/stand-in.png" };
 });
 afterEach(cleanup);
@@ -48,6 +57,16 @@ describe("the picture at the top right of the site", () => {
     expect(screen.getByRole("link", { name: "Billing" }).getAttribute("href")).toBe("/billing");
     fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
     // Clerk ends the session, then the home page loads afresh (lib/auth/sign-out.ts)
+    expect(signOut).toHaveBeenCalledWith(expect.any(Function));
+  });
+
+  it("answers a press on Sign out made before Clerk has loaded, once it has", async () => {
+    who.clerkHere = false;
+    render(<AccountSpot label="Go to your portal" />);
+    fireEvent.click(screen.getByRole("button", { name: "Go to your portal" }));
+    fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
+    expect(signOut).not.toHaveBeenCalled();
+    await act(async () => {});
     expect(signOut).toHaveBeenCalledWith(expect.any(Function));
   });
 

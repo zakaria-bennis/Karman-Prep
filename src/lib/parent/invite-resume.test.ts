@@ -24,7 +24,7 @@ afterAll(() => {
   (globalThis as { window?: unknown }).window = realWindow;
 });
 
-/** What src/app/layout.tsx gives ClerkProvider, plus the origins Clerk allows by default. */
+/** What components/auth/ClerkAll.tsx gives ClerkProvider, plus the origins Clerk allows by default. */
 const providerOptions = () => ({
   signInFallbackRedirectUrl: "/portal",
   signUpFallbackRedirectUrl: "/onboarding",

@@ -4,15 +4,15 @@
 // site above all, so those pages can be built once): asked for in the browser, only once someone is
 // signed in, and never in the portals, where the server draws it itself (lib/admin/view-as-areas.ts).
 // GET /api/view-as answers only a real admin's own cookies.
-import { useAuth } from "@clerk/nextjs";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { ViewAs } from "@/lib/admin/view-as";
 import { serverDrawsViewAs } from "@/lib/admin/view-as-areas";
+import { useWho } from "@/lib/auth/who";
 import ImpersonationBanner from "./ImpersonationBanner";
 
 export default function ViewAsBannerLater() {
-  const { isSignedIn } = useAuth();
+  const { isSignedIn } = useWho();
   const pathname = usePathname() ?? "/";
   const here = !serverDrawsViewAs(pathname);
   const [viewAs, setViewAs] = useState<ViewAs | null>(null);

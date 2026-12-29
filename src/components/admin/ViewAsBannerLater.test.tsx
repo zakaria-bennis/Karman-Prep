@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const page = vi.hoisted(() => ({ path: "/pricing", signedIn: true as boolean | undefined }));
 vi.mock("next/navigation", () => ({ usePathname: () => page.path }));
-vi.mock("@clerk/nextjs", () => ({ useAuth: () => ({ isSignedIn: page.signedIn }) }));
+vi.mock("@/lib/auth/who", () => ({ useWho: () => ({ isSignedIn: page.signedIn }) }));
 vi.mock("./ImpersonationBanner", () => ({
   default: ({ role, userName }: { role: string; userName?: string | null }) => (
     <div role="status">

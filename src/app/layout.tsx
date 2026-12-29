@@ -1,13 +1,13 @@
 // ============================================================
-// Root layout — Clerk + ThemeProvider + global styles
+// Root layout — ThemeProvider + global styles. Clerk is loaded where it is needed
+// (components/auth/ClerkWhere.tsx): around every page but the marketing pages.
 // ============================================================
 
 import { STILL_BOOT } from "@/lib/flight/carry";
 import type { Metadata } from "next";
 import localFont from "next/font/local";
-import { ClerkProvider } from "@clerk/nextjs";
+import ClerkWhere from "@/components/auth/ClerkWhere";
 import { karmanClerkAppearance } from "@/lib/clerkAppearance";
-import { KARMAN_AUTH_ROUTES } from "@/lib/auth/routes";
 import { ThemeProvider } from "@/components/shared/ThemeProvider";
 import { themeBootstrapScript, themeStyleSheet } from "@/lib/themes/palettes";
 import { deviceThemeBootstrapScript } from "@/lib/themes/device-mode";
@@ -158,62 +158,27 @@ export const metadata: Metadata = {
 // (ViewAsBannerLater); the portals draw that notice on the server (lib/admin/view-as-areas.ts).
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <ClerkProvider
-      {...KARMAN_AUTH_ROUTES}
-      appearance={karmanClerkAppearance}
-      localization={{
-        // with two or more ways in, Clerk shortens each button to the provider's name; keep the full
-        // sentence so the pills match "Continue with email" on the sign-in pages
-        socialButtonsBlockButtonManyInView: "Continue with {{provider|titleize}}",
-        // the field's name sits inside its pill (founder, 2026-11-13), so the placeholder is the name
-        formFieldInputPlaceholder__emailAddress: "Email address",
-        formFieldInputPlaceholder__password: "Password",
-        formFieldInputPlaceholder__signUpPassword: "Password",
-        signIn: {
-          start: {
-            title: "Log in to Karman",
-            subtitle: "Welcome back",
-          },
-        },
-        signUp: {
-          start: {
-            title: "Create your Karman account",
-            subtitle: "Build your SAT routine",
-          },
-        },
-      }}
-      signInFallbackRedirectUrl="/portal"
-      // a new account is asked the few sign-up questions first (who it is for, which SAT, the goal),
-      // then lands in its portal (founder, 2026-11-25; it used to skip them and open the portal)
-      signUpFallbackRedirectUrl="/onboarding"
-      afterSignOutUrl="/"
-    >
-      <html lang="en" className="dark" data-theme="observatory" suppressHydrationWarning>
-        <head>
-          <style
-            id="karman-account-themes"
-            dangerouslySetInnerHTML={{ __html: themeStyleSheet() }}
-          />
-          <style
-            id="karman-quiz-roles"
-            dangerouslySetInnerHTML={{ __html: quizRoleStyleSheet() }}
-          />
-          <script dangerouslySetInnerHTML={{ __html: themeBootstrapScript() }} />
-          <script dangerouslySetInnerHTML={{ __html: deviceThemeBootstrapScript() }} />
-          {/* the portal's light or dark choice, on every signed-in screen (lib/themes/portal-mode.ts) */}
-          <script dangerouslySetInnerHTML={{ __html: portalModeBootScript() }} />
-          {/* the last picture of the landscape, for a page that carries it on (lib/flight/carry.ts) */}
-          <script dangerouslySetInnerHTML={{ __html: STILL_BOOT }} />
-        </head>
-        <body
-          className={`${geistSans.variable} ${geistMono.variable} ${plexSerif.variable} ${plexSans.variable} ${plexMono.variable} ${atkinson.variable} ${figureSerif.variable} antialiased`}
-        >
-          {/* a page left open across a deploy reloads once instead of breaking (lib/deploy/skew.ts) */}
-          <DeploySafety />
-          {/* a calm word when the connection drops, and when it is back (lib/connection/online.ts) */}
-          <ConnectionNotice />
-          {/* keeps Karman's own "you're offline" page on the device (public/sw.js) */}
-          <OfflineReady />
+    <html lang="en" className="dark" data-theme="observatory" suppressHydrationWarning>
+      <head>
+        <style id="karman-account-themes" dangerouslySetInnerHTML={{ __html: themeStyleSheet() }} />
+        <style id="karman-quiz-roles" dangerouslySetInnerHTML={{ __html: quizRoleStyleSheet() }} />
+        <script dangerouslySetInnerHTML={{ __html: themeBootstrapScript() }} />
+        <script dangerouslySetInnerHTML={{ __html: deviceThemeBootstrapScript() }} />
+        {/* the portal's light or dark choice, on every signed-in screen (lib/themes/portal-mode.ts) */}
+        <script dangerouslySetInnerHTML={{ __html: portalModeBootScript() }} />
+        {/* the last picture of the landscape, for a page that carries it on (lib/flight/carry.ts) */}
+        <script dangerouslySetInnerHTML={{ __html: STILL_BOOT }} />
+      </head>
+      <body
+        className={`${geistSans.variable} ${geistMono.variable} ${plexSerif.variable} ${plexSans.variable} ${plexMono.variable} ${atkinson.variable} ${figureSerif.variable} antialiased`}
+      >
+        {/* a page left open across a deploy reloads once instead of breaking (lib/deploy/skew.ts) */}
+        <DeploySafety />
+        {/* a calm word when the connection drops, and when it is back (lib/connection/online.ts) */}
+        <ConnectionNotice />
+        {/* keeps Karman's own "you're offline" page on the device (public/sw.js) */}
+        <OfflineReady />
+        <ClerkWhere look={karmanClerkAppearance}>
           <ThemeProvider>
             <ConfirmProvider>
               <ViewAsBannerLater />
@@ -221,8 +186,8 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
               <ConsentGate />
             </ConfirmProvider>
           </ThemeProvider>
-        </body>
-      </html>
-    </ClerkProvider>
+        </ClerkWhere>
+      </body>
+    </html>
   );
 }
