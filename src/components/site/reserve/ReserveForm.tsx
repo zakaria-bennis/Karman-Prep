@@ -111,6 +111,9 @@ export interface ReserveOpen {
   student: string;
   phone: string;
   program: string;
+  /** The student named on it has Private hours to use first: the line saying so. The form opens on whose
+   *  seat it is, so another student can be named, and never on how to pay. */
+  wait?: string | null;
 }
 
 /** Where the form opens: on the first question that is not answered yet, by the account, its unfinished
@@ -135,7 +138,7 @@ function opening(programs: OpenProgram[], me: ReserveMe, open: ReserveOpen | nul
   const answered: Record<(typeof STEPS)[number], boolean> = {
     who: skip.who,
     email: role === "parent" || Boolean(open?.email),
-    student: Boolean(student),
+    student: Boolean(student) && !open?.wait,
     parent: Boolean(open?.name && open?.phone),
     date: skip.date,
     pay: false,
@@ -164,7 +167,9 @@ export default function ReserveForm({
     student: first.student,
     phone: open?.phone ? formatPhone(open.phone) : "",
   });
-  const [bad, setBad] = useState<Partial<Record<Field | "form", string>>>({});
+  const [bad, setBad] = useState<Partial<Record<Field | "form", string>>>(
+    open?.wait ? { form: open.wait } : {}
+  );
   const [id, setId] = useState<string | null>(open?.id ?? null);
   const [program, setProgram] = useState(first.program);
   const [pay, setPay] = useState<Pay | null>(null);

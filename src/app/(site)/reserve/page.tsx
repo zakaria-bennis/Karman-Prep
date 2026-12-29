@@ -9,7 +9,7 @@ import { ROUTES } from "@/components/site/routes";
 import { CONTACT, MARCH_PROGRAM as MP, formatPrice } from "@/lib/marketing/offer";
 import { RESERVE } from "@/lib/marketing/reserve-copy";
 import { reserveProfile } from "@/lib/reserve/buyer";
-import { ownHoursFirst } from "@/lib/reserve/hours-first";
+import { ownHoursFirst, seatHoursFirst } from "@/lib/reserve/hours-first";
 import { openPrograms } from "@/lib/reserve/programs";
 import { openReservation } from "@/lib/reserve/service";
 
@@ -37,19 +37,19 @@ export default async function ReservePage() {
   }
   // a student with Private hours to use sees that in place of the form (package-rules.ts). When the hours
   // cannot be read the form opens, and its payment does not until they can
-  const first =
-    me.who === "parent"
-      ? null
-      : await ownHoursFirst(me.clerkId).catch((e) => {
-          console.error("[reserve] the Private hours could not be read", e);
-          return null;
-        });
+  const unread = (e: unknown) => {
+    console.error("[reserve] the Private hours could not be read", e);
+    return null;
+  };
+  const first = me.who === "parent" ? null : await ownHoursFirst(me.clerkId).catch(unread);
   if (first) return <Notice {...first} />;
   // with no cohort open there is nothing to reserve (the server refuses too): no months, no "Not sure
   // yet", only the way to talk to Karman
   const programs = openPrograms(new Date());
   if (!programs.length) return <Notice {...RESERVE.closed} />;
   const seat = await openReservation(me.clerkId);
+  // a parent coming back to a seat for a student with hours to use hears it before the way to pay
+  const wait = seat?.student_first_name ? await seatHoursFirst(seat).catch(unread) : null;
   return (
     <SitePage kind="lit" noTheme className={litFonts}>
       <section className="pg-hero gq rs-page" id="top" aria-label={RESERVE.title}>
@@ -72,6 +72,7 @@ export default async function ReservePage() {
                   student: seat.student_first_name ?? "",
                   phone: seat.parent_phone ?? "",
                   program: seat.program_id ?? "",
+                  wait: wait?.line ?? null,
                 }
               : null
           }
