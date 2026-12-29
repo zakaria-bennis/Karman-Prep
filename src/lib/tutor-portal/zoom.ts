@@ -11,7 +11,6 @@
 // tried against a real account is listed in prototypes/portals/tutor-REPORT.md):
 //   POST /users/me/meetings                 a meeting for a session (Start and Join)
 //   PATCH /meetings/{id}                    its new time (scope meeting:update:meeting)
-//   GET  /users/me, /users/me/settings      the set-up check
 //   GET  /users/me/recordings?from&to       recordings by day, each with its files
 //   GET  /meetings/{id}/recordings          a session's own meeting, held on another day than booked
 //   a recording file with file_type "TRANSCRIPT" is the audio transcript (.vtt, "Name: words")
@@ -21,7 +20,6 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
 import { accessFor, linkReady, ZOOM_UNCHECKED } from "./links";
 import { parseTranscript, transcriptText } from "./transcript";
-import type { ZoomFacts } from "./zoom-setup";
 
 const API = "https://api.zoom.us/v2";
 const db = () => createAdminClient() as unknown as SupabaseClient;
@@ -93,28 +91,6 @@ type Meeting = {
 };
 
 const day = (ms: number) => new Date(ms).toISOString().slice(0, 10);
-
-/** What the set-up check reads: the plan, the recording settings, and whether a recent
- *  recording (the one-minute test) has its transcript. */
-export async function zoomSetup(tutorUserId: string): Promise<ZoomFacts | null> {
-  const access = await accessFor("zoom", tutorUserId);
-  if (!access) return null;
-  const now = Date.now();
-  const [user, settings, recent] = await Promise.all([
-    get<ZoomFacts["user"]>(access, "/users/me"),
-    get<ZoomFacts["settings"]>(access, "/users/me/settings"),
-    get<{ meetings?: Meeting[] }>(
-      access,
-      `/users/me/recordings?from=${day(now - 14 * 86_400_000)}&to=${day(now + 86_400_000)}`
-    ),
-  ]);
-  const recentTranscript = recent
-    ? (recent.meetings ?? []).some((m) =>
-        (m.recording_files ?? []).some((f) => f.file_type === "TRANSCRIPT")
-      )
-    : null;
-  return { user, settings, recentTranscript };
-}
 
 const MINUTE = 60_000;
 /** A recording with no transcript this long after its session is not waited for any more. */

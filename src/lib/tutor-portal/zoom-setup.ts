@@ -1,7 +1,7 @@
 // What a tutor's own Zoom needs before Karman can fetch each session's transcript (founder,
 // 2026-11-30: "we just have to make sure that the tutor has that enabled and is all set up").
 // One line each, in the order of the set-up guide (SetupGuide.tsx), ready or not. Read from Zoom's
-// API once Zoom is connected (./zoom.ts zoomSetup); until then each line but "connected" is
+// API once Zoom is connected (./zoom-check.ts); until then each line but "connected" is
 // unknown and the guide lets the tutor go through the steps by hand. Pure, so it is unit-tested.
 //
 // Zoom's wording, from its help centre (support.zoom.com, checked 2026-11-30): Settings, Recording
