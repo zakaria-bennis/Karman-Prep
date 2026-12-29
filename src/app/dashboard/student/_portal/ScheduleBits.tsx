@@ -7,6 +7,7 @@ import gsap from "gsap";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { MOVES_USED } from "@/lib/bookings/rules";
 import { Buddy } from "./HomeworkBuddy";
 import { calm, cut, two } from "./homeworkMotion";
 import { AppleCalendarLogo, GoogleCalendarLogo } from "./ScheduleLogos";
@@ -25,7 +26,6 @@ import {
   lengthText,
   meetingOf,
   monthDay,
-  movesBack,
   movesLeft,
   recordingUntil,
   skyOf,
@@ -134,7 +134,7 @@ export function Changes({
           : change.why === "moved"
             ? "Moved once already"
             : change.why === "moves"
-              ? `Moves return ${monthDay(movesBack(now)).replace(/, \d+$/, "")}`
+              ? MOVES_USED
               : `${left} ${left === 1 ? "move" : "moves"} left`}
       </small>
     </div>

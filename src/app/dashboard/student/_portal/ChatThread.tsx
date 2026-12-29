@@ -5,7 +5,7 @@
 // chat. Pressing a message opens its reactions and Reply. Under the student's last message in a
 // private chat it says Delivered, then Read. Whoever is writing shows as three bobbing dots.
 // Under the messages is the place to write, with a photo and a question to attach.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { EMOJI, EmojiArt, FIRST, said, stirEmoji } from "./ChatEmoji";
 import { Card, QuestionPicker, QuestionView } from "./ChatQuestions";
 import {
@@ -21,6 +21,7 @@ import styles from "./chat.module.css";
 import { timeOfDay } from "./progressStats";
 import { CLOSED_WORDS, MESSAGE_MAX } from "@/lib/chat/shared";
 import { CONTACT } from "@/lib/marketing/offer";
+import { pausedLine } from "@/lib/chat/standing-words";
 import { daysBetween } from "@/lib/dates/calendar-days";
 import { MATCHING_WORDS } from "@/lib/portal/placement-pending";
 
@@ -115,10 +116,12 @@ export default function ChatThread({
   thread,
   presence,
   paused,
+  tutorReviews = true,
   live,
   ready,
   peer,
   matching,
+  note = null,
 }: {
   thread: Thread;
   /** Connected: until then what is written waits in the box. */
@@ -127,13 +130,19 @@ export default function ChatThread({
   peer: "Classmate" | "Student";
   /** A Private student: with their chat closed, a tutor of their own is being found. */
   matching: boolean;
+  /** Said under the heading: the tutor portal's word on a paused student. */
+  note?: ReactNode;
   /** Real messages: a private chat says so while its messages are being fetched. */
   live: boolean;
   presence: Presence;
   /** The check has paused this student's chats with other students until the tutor has looked. The
    *  tutor's own chat stays open. */
   paused: boolean;
+  /** Whether a tutor is there to look; with none, Karman's team does. */
+  tutorReviews?: boolean;
 }) {
+  /** Paused here: nothing is written, and no message reacted to. */
+  const shut = paused && thread.kind !== "tutor";
   const afterHours = presence === "after";
   const end = useRef<HTMLDivElement>(null);
   const [picked, setPicked] = useState<string | null>(null);
@@ -209,6 +218,7 @@ export default function ChatThread({
         </p>
         {thread.kind === "tutor" && !thread.closed && <Here presence={presence} />}
       </header>
+      {note}
 
       <div className={styles.flow} onClick={() => setPicked(null)}>
         {/* a parent can read this one chat, and the student is told so */}
@@ -253,7 +263,7 @@ export default function ChatThread({
                   className={styles.bubble}
                   data-state={m.state}
                   aria-label={`${nameOf(m.from)}: ${gist(m)}${m.state === "blocked" ? ", Not sent" : ""}`}
-                  aria-expanded={picked === m.id}
+                  aria-expanded={shut ? undefined : picked === m.id}
                   onClick={(e) => {
                     e.stopPropagation();
                     setMore(false);
@@ -288,7 +298,7 @@ export default function ChatThread({
                     </span>
                   )}
                 </button>
-                {picked === m.id && (
+                {picked === m.id && !shut && (
                   <div
                     className={styles.picker}
                     data-all={more || undefined}
@@ -390,10 +400,8 @@ export default function ChatThread({
         </p>
       ) : thread.kind === "news" && !thread.canPost ? (
         <p className={styles.closed}>Only your tutor can post here</p>
-      ) : paused && thread.kind !== "tutor" ? (
-        <p className={styles.closed}>
-          Paused until your tutor reviews your chats. You can still write to your tutor.
-        </p>
+      ) : shut ? (
+        <p className={styles.closed}>{pausedLine(tutorReviews)}</p>
       ) : (
         <footer>
           {thread.kind === "tutor" && afterHours && (

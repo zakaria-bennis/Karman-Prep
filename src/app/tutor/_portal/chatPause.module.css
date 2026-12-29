@@ -1,0 +1,48 @@
+/* A student's chat pause (ChatPause.tsx): plain words and one quiet button, with no alarm color. The words
+   and the button share a line where there is room, and the button goes under them on a phone.
+   The tags are named so this wins over the glass's own grid. */
+:is(section, p).note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin: 0;
+  font: 500 15px/1.4 var(--font-sans);
+}
+
+/* over the tutor's own chat with the student, under its heading */
+:is(section, p).inChat {
+  flex: none;
+  padding: 10px 16px;
+  box-shadow: inset 0 -1px 0 var(--lens-edge);
+  font-size: 14px;
+}
+
+.words {
+  display: grid;
+  flex: 1 1 260px;
+  gap: 2px;
+  min-width: 0;
+}
+
+.words b {
+  font-weight: 600;
+}
+
+.words p {
+  margin: 0;
+}
+
+/* a very long message is scrolled in place: half a line shows at the foot, so it is seen to go on */
+.words q {
+  display: block;
+  max-height: 14.7em;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}
+
+/* over a chat it stays short, so the chat keeps the screen */
+.inChat q {
+  max-height: 6.3em;
+}

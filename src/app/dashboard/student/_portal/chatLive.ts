@@ -58,6 +58,7 @@ type Me = {
   unread?: { chat: number; announcements: number };
   afterHours?: boolean;
   paused?: boolean;
+  tutorReviews?: boolean;
 };
 type SendAnswer = {
   rejected?: boolean;
@@ -65,6 +66,7 @@ type SendAnswer = {
   warning?: string;
   paused?: boolean;
   closed?: boolean;
+  tutorReviews?: boolean;
   error?: string;
 };
 
@@ -391,6 +393,7 @@ export async function connectLive(
       presence: presence(),
       // the server's answer on each read is the truth: a pause the tutor lifted ends here too
       paused: !!me.paused,
+      ...(me.paused ? { tutorReviews: me.tutorReviews !== false } : {}),
     });
     begun = true;
     const seenNow = threads.find((t) => t.id === openId);
@@ -547,9 +550,12 @@ export async function connectLive(
               ? sent.body.message
               : (sent.body.error ?? "Not sent.");
           mark({ state: "blocked", note: said });
+          // kept with what the server last said of this student, or the next read would forget it
+          if (sent.body.paused) me = { ...me, paused: true, tutorReviews: sent.body.tutorReviews };
           if (sent.body.warning || sent.body.paused)
             own.set({
               warning: !!sent.body.warning,
+              tutorReviews: sent.body.tutorReviews !== false,
               paused: !!sent.body.paused || store.get().paused,
             });
         } catch (error) {

@@ -373,6 +373,12 @@ export default function ReserveForm({
             phone: v.phone,
           })
         );
+        if (!res.ok && res.error === "name") {
+          // back to the student's name, asked even when the account had filled it in
+          setSkip((old) => ({ ...old, student: false }));
+          go(at("student"));
+          return setBad({ student: W.errors.realName[who] });
+        }
         if (!res.ok) return failed(res);
         go(next("parent"));
       });

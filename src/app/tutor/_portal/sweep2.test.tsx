@@ -3,9 +3,9 @@
 // but does not press, the class page offers Try again when it didn't open, and a tutor with no
 // students yet sees the Students page's empty state on Today, not three zeros.
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 
-const calls = vi.hoisted(() => ({ classView: vi.fn() }));
+const calls = vi.hoisted(() => ({ classView: vi.fn(), seeWarning: vi.fn() }));
 const tutor = vi.hoisted(() => ({
   readOnly: false,
   students: [{ id: "u1", clerkId: "c1", first: "Maya" }] as unknown[],
@@ -13,6 +13,7 @@ const tutor = vi.hoisted(() => ({
   flags: [] as unknown[],
   classes: [] as unknown[],
   unread: [] as unknown[],
+  chatMarks: [] as unknown[],
   setup: null,
 }));
 vi.mock("./connection-actions", () => ({
@@ -25,6 +26,7 @@ vi.mock("./actions", () => ({
   actionAssignClass: vi.fn(),
 }));
 vi.mock("./teach-actions", () => ({ actionSaveAttendance: vi.fn() }));
+vi.mock("./pause-actions", () => ({ actionSeeWarning: calls.seeWarning }));
 vi.mock("./plan-actions", () => ({ actionSavePlan: vi.fn() }));
 vi.mock("./own-session-actions", () => ({
   actionAddOwnSession: vi.fn(),
@@ -93,5 +95,36 @@ describe("Today for a brand-new tutor", () => {
     expect(await screen.findByText("No students yet")).toBeInTheDocument();
     expect(screen.queryByText("Slipping")).not.toBeInTheDocument();
     tutor.students = [{ id: "u1", clerkId: "c1", first: "Maya" }];
+  });
+});
+
+describe("a student's chats on Today", () => {
+  afterEach(() => {
+    tutor.chatMarks = [];
+    window.localStorage.clear();
+  });
+
+  it("a pause opens their page, and stays until it ends", async () => {
+    tutor.chatMarks = [{ studentId: "u1", kind: "paused", at: "a", reason: "integrity" }];
+    const go = vi.fn();
+    render(<Today onGo={go} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Open: Maya's chats are paused" }));
+    expect(go).toHaveBeenCalledWith({ student: "c1" });
+    expect(screen.getByText("Maya's chats are paused")).toBeInTheDocument();
+  });
+
+  it("a warning is put away with Got it, and stays when that did not save", async () => {
+    tutor.chatMarks = [{ studentId: "u1", kind: "warned", at: "a" }];
+    calls.seeWarning.mockRejectedValueOnce(new Error("offline"));
+    render(<Today onGo={() => {}} />);
+    const press = () =>
+      fireEvent.click(screen.getByRole("button", { name: "Got it: Maya was warned in chat" }));
+    await screen.findByText("Maya was warned in chat");
+    press();
+    expect(await screen.findByRole("alert")).toHaveTextContent("That didn't save. Try again.");
+    calls.seeWarning.mockResolvedValueOnce({ ok: true, value: undefined });
+    press();
+    await waitFor(() => expect(screen.queryByText("Maya was warned in chat")).toBeNull());
+    expect(calls.seeWarning).toHaveBeenLastCalledWith({ clerkId: "c1", at: "a" });
   });
 });
