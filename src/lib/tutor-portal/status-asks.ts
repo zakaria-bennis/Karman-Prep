@@ -14,6 +14,7 @@ import { unseal } from "./secrets";
 import { buildStatusDraft, type StatusDraft } from "./status-server";
 import { mineToReport } from "./to-report";
 import { pullZoomTranscript } from "./zoom";
+import { besideSession } from "./zoom-parts";
 
 const db = () => createAdminClient() as unknown as SupabaseClient;
 const NOT_YOURS = "This session isn't one of yours.";
@@ -83,7 +84,12 @@ export async function fetchTranscript(input: Of<"transcript">): Promise<Done> {
   }
   const key = unseal((await settings())?.fireflies_key_enc);
   if (!key) return { ok: false, error: "Add your Fireflies key in Account first." };
-  const text = await firefliesNear(key, booking).catch(() => null);
+  const beside = await besideSession(db(), caller.userId, {
+    id: input.bookingId,
+    start: booking.start,
+    meetingId: null,
+  });
+  const text = beside && (await firefliesNear(key, booking, beside.others).catch(() => null));
   if (!text) return { ok: false, error: none };
   const { error } = await db()
     .from("session_transcripts")

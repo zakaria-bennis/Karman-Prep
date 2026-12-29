@@ -34,6 +34,11 @@ export function inWindow(recordingStart: string, session: { start: string; end: 
   return !Number.isNaN(at) && at >= start - 15 * MINUTE && at < to;
 }
 
+/** Whether a recording starts nearer to this session than to any of the tutor's others: as near to two, it can't
+ *  be told apart. All in ms. */
+export const nearestTo = (recording: number, session: number, others: readonly number[]) =>
+  others.every((o) => Math.abs(recording - o) > Math.abs(recording - session));
+
 /** What else the tutor has around a session. */
 export interface Beside {
   /** When their other sessions near it start, in ms. */
@@ -61,7 +66,7 @@ export function recordingsFor(
 ): Meeting[] {
   const at = Date.parse(session.start);
   const far = (m: Meeting) => Math.abs(startOf(m) - at);
-  const nearest = (m: Meeting) => beside.others.every((o) => Math.abs(startOf(m) - o) > far(m));
+  const nearest = (m: Meeting) => nearestTo(startOf(m), at, beside.others);
   const alone = !!session.meetingId && beside.alone;
   const room = session.meetingId
     ? meetings.filter((m) => String(m.id) === session.meetingId)
