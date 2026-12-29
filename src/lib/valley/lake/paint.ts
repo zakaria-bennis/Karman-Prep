@@ -100,8 +100,8 @@ void main() {
 }
 `;
 
-/** The loose pieces, all in one mesh (lake.ts, pieceMesh). Snow lies on the middle of a plate; its rim is bare, wet and
- *  blue, where the water washes over it. Its side shows the thickness of the sheet: pale where the light comes through
+/** The loose pieces, all in one mesh (lake.ts, pieceMesh). A plate is thin gray-blue glass with frost lying on it in
+ *  patches, and a fine bright rim where it broke. Its side shows the thickness of the sheet: pale where the light comes through
  *  the top of it, dark and wet at the water. Under the water a ledge goes on a little way, green-blue and fading. */
 export const pieceFrag = (steps: number) =>
   landFrag(steps, {
@@ -112,20 +112,23 @@ export const pieceFrag = (steps: number) =>
     return;
   }
   float patchy = texture2D(uNoise, vQ.xy * 1.3).r - .5, fine = texture2D(uNoise, vQ.xy * 6.).g - .5;
-  float cover = smoothstep(.004, .030, vQ.z + patchy * .05 + fine * .014) * smoothstep(.30, .46, patchy + .74);`,
+  float cover = smoothstep(.006, .040, vQ.z + patchy * .05 + fine * .014) * smoothstep(-.20, .06, patchy + fine * .5);`,
     normal: `vec2 near4 = vec2(.02, 0.);
   vec3 N = normalize(vec3(
     texture2D(uNoise, (vQ.xy - near4.xy) * 2.1).r - texture2D(uNoise, (vQ.xy + near4.xy) * 2.1).r, .55,
     texture2D(uNoise, (vQ.xy - near4.yx) * 2.1).r - texture2D(uNoise, (vQ.xy + near4.yx) * 2.1).r));`,
     /* out on the water nothing shades a piece from the sky */
     open: "open = 1.15;",
-    snow: `float snow = ${SNOW_ON};`,
+    /* frost thins out toward its edge, as it does on glass */
+    snow: "float snow = smoothstep(.12, .92, cover + (b.g - .5) * .30 + (f.g - .5) * .14);",
     sun: "sun = max(sun, .055);",
     body: DARK,
     end: `vec3 lit = finish(col);
-  vec3 top = mix(bareIce(lit, vQ.xy, .8, smoothstep(.012, .0, vQ.z) * .8, a, b, f), lit, snow);
-  float high = clamp((vP.y - ${L}) / .026, 0., 1.);
-  vec3 side = mix(mix(vec3(.105, .10, .23), vec3(.30, .32, .56), high), mix(vec3(.24, .41, .55), vec3(.64, .80, .90), high), uDay);
+  vec3 top = mix(bareIce(lit, vQ.xy, .8, smoothstep(.012, .0, vQ.z) * .8, a, b, f), lit, snow * .88);
+  // the frost along a break: a thin bright rim, broken here and there
+  top = mix(top, lit * 1.06, smoothstep(.010, .003, vQ.z) * smoothstep(-.22, .10, fine) * .85);
+  float high = clamp((vP.y - ${L}) / .02, 0., 1.);
+  vec3 side = mix(mix(vec3(.17, .16, .32), vec3(.42, .42, .66), high), mix(vec3(.36, .52, .65), vec3(.72, .85, .93), high), uDay);
   side *= .88 + .24 * f.g;
   gl_FragColor = vec4(mix(side, top, step(.5, vQ.w)), uLake);`,
   });

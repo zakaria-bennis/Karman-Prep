@@ -223,7 +223,7 @@ export function inside(o: Point[], x: number, y: number): boolean {
 }
 
 /** The corners of a floating piece are rubbed off a little. */
-const worn = (o: Point[], by = 0.14): Point[] =>
+const worn = (o: Point[], by = 0.06): Point[] =>
   o.flatMap(([x, y], i) => {
     const [ax, ay] = o[(i + o.length - 1) % o.length];
     const [bx, by_] = o[(i + 1) % o.length];

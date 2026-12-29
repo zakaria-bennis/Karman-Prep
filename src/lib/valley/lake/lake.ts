@@ -159,8 +159,8 @@ function iceMesh(ice: Ice, spot: Spot, cols: number, rows: number): BufferGeomet
 
 /** How high every piece stands out of the water, and how far it goes on below it: they broke off one sheet, so they
  *  are all as thick, but for the crumbs. */
-const FREE = 0.026;
-const UNDER = 0.02;
+const FREE = 0.02;
+const UNDER = 0.014;
 
 /** Every loose piece in one mesh: its ledge under the water, its sides and its top. `id` says which piece; `q` where
  *  on its own ice each point is, how far in from the edge, and what it is (0 a side, 1 the top, 2 the ledge). */
