@@ -1,8 +1,8 @@
 /*
  * Item parameters for the SAT engine. Before Karman has student answers, each question's 3PL
  * parameters come from what we already know about it (cold start): its 1-7 difficulty rating,
- * its section, and whether it is multiple choice or student-produced. As answers come in,
- * `calibrate.ts` replaces these with estimates, and `blendWithPrior` moves between the two by how
+ * its section, and whether it is multiple choice or student-produced. Once enough have
+ * come in, `calibrate.ts` replaces these with estimates, and `blendWithPrior` moves between the two by how
  * much data an item has.
  */
 import type { ItemParams } from "./irt";
@@ -73,9 +73,13 @@ export function coldStartParams(item: Pick<EngineItem, "section" | "difficulty" 
  */
 export const RESPONSES_FOR_HALF_WEIGHT = 150;
 
+/** Real answers a question needs before what they say about it counts at all (founder, 2026-12-29: 50, it was
+ *  5). Values saved from fewer stay in the database and are not used. */
+export const RESPONSES_NEEDED = 50;
+
 export function blendWithPrior(item: EngineItem): ItemParams {
   const prior = coldStartParams(item);
-  if (!item.calibrated) return prior;
+  if (!item.calibrated || item.calibrated.responses < RESPONSES_NEEDED) return prior;
   const w = item.calibrated.responses / (item.calibrated.responses + RESPONSES_FOR_HALF_WEIGHT);
   const p = item.calibrated.params;
   return {

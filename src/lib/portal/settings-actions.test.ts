@@ -36,7 +36,7 @@ vi.mock("./own-student", () => ({
   portalDb: fakeDb,
 }));
 
-import { actionSaveTest } from "./settings-actions";
+import { actionSaveName, actionSaveTest } from "./settings-actions";
 
 beforeEach(() => {
   m.saved = "2027-03-06";
@@ -82,5 +82,19 @@ describe("saving the SAT date (review, 2026-12-08)", () => {
     m.endPlans.mockRejectedValueOnce(new Error("Synthetic read failure"));
     expect((await actionSaveTest({ testType: "sat", testDate: "2027-05-01" })).ok).toBe(true);
     expect(m.writes).toHaveLength(1);
+  });
+});
+
+describe("saving a name", () => {
+  it("refuses a swear word or a slur with a kind line, and writes nothing", async () => {
+    expect(await actionSaveName({ first: "Fuck", last: "Lopez" })).toEqual({
+      ok: false,
+      error: "Please use your real first name.",
+    });
+    expect(await actionSaveName({ first: "Maya", last: "Shit" })).toEqual({
+      ok: false,
+      error: "Please use your real last name.",
+    });
+    expect(m.writes).toEqual([]);
   });
 });

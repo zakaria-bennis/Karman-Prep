@@ -20,6 +20,7 @@ import {
 } from "@/app/dashboard/student/_portal/scheduleData";
 import { noCalendar, schedule, useSchedule } from "@/app/dashboard/student/_portal/scheduleStore";
 import sky from "@/app/dashboard/student/_portal/schedule.module.css";
+import { MOVES_USED } from "@/lib/bookings/rules";
 import { kit } from "@/components/portal-kit/kit";
 import { useChild, useParent, type BookingAsk } from "./context";
 import { Placard } from "./Placard";
@@ -41,7 +42,7 @@ export function whyNot(
     return `It starts in less than 24 hours. Message ${tutor} to change it.`;
   if (change.why === "moved")
     return `It was moved once already. Message ${tutor} to move it again.`;
-  return "This month\u2019s 3 moves are used. They come back on the 1st.";
+  return MOVES_USED;
 }
 
 const at = (start: number) => `${dateLong(start)}, ${clock(start)}`;
