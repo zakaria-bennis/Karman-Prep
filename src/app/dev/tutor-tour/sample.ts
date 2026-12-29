@@ -205,8 +205,8 @@ export function sampleStudent(now: number, after: boolean): StudentView {
     next: { id: next.id, at: next.start, joinUrl: ZOOM, minutes: 60 },
     notesDue: [],
     code: {
-      // five letters: shorter than Gmail lets anyone sign up with, so it is nobody's
-      parentEmail: "wenlu@gmail.com",
+      // .test is kept for tests, so it can be nobody's
+      parentEmail: "parents@lu.test",
       sends: true,
       zoom: false,
       held: [{ id: last.id, start: last.start, minutes: 60, written: null, sent: !after }],
