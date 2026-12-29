@@ -187,6 +187,26 @@ describe("own billing page", () => {
     expect(screen.queryByText(/\$/)).toBeNull();
   });
 
+  it("a plan a Cohort seat ends: the next payment, the day it ends and why, and no Keep", async () => {
+    const cohortEndsOn = "2027-02-15T12:00:00Z";
+    m.details.mockResolvedValue({ ok: true, view: { ...VIEW, cohortEndsOn } });
+    show();
+    expect(await screen.findByText("January 4, 2027")).toBeTruthy();
+    expect(screen.getByText("February 15, 2027")).toBeTruthy();
+    expect(screen.getByText(/Your Cohort opens that day.*covers only the days left/)).toBeTruthy();
+    cleanup();
+    // its last period: no payment is left
+    m.details.mockResolvedValue({
+      ok: true,
+      view: { ...VIEW, renewsOn: null, endsOn: cohortEndsOn, cohortEndsOn },
+    });
+    show();
+    expect(await screen.findByText("February 15, 2027")).toBeTruthy();
+    expect(screen.queryByText("Next payment")).toBeNull();
+    expect(screen.queryByText("Keep my plan")).toBeNull();
+    expect(screen.queryByText(/covers only/)).toBeNull();
+  });
+
   it("in the parent portal, names the child in every action", async () => {
     m.cancel.mockResolvedValue({ ok: true, endsOn: VIEW.renewsOn });
     m.keep.mockResolvedValue({ ok: true, renewsOn: VIEW.renewsOn });

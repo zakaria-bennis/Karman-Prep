@@ -13,8 +13,7 @@ export const RESEARCH = copyWithFills`
 headline: The research behind how we teach
 text: Eight studies, and what each one changed about how we teach.
 button: Get your study plan
-rail: The studies
-jump: Jump to a study
+way: The studies
 before: The study before
 after: The next study
 read: Read it as a page

@@ -134,16 +134,20 @@ Existing portal data plumbing is kept; redesign replaces the look and flows.
     other page rests at its first place (founder, 2026-12-16: one world, no space).
     At the foot of every page the camera comes down to a half-frozen lake where Karman's name
     stands in solid letters, and the water ripples under the pointer (founder, 2026-12-24;
-    `src/lib/valley/lake/`): ice on the banks only, growing out of their snow, and small broken
-    pieces in the middle. Whatever is added to the valley is painted by the valley's own light.
+    `src/lib/valley/lake/`): ice on the banks only, growing out of their snow, and cracked plates
+    with crumbs round them in the middle. Whatever is added to the valley is painted by the valley's own light.
+    The Contact page is a conversation with Karman (2026-12-28; `contact.css`): on a phone standing in our autumn
+    wood, out of focus; on a real phone the page itself, as a Messages screen with the wood as its wallpaper. He answers automatically and says so.
     The Research page is a museum the visitor walks through (founder, 2026-12-24: photorealistic, and
     there so that people "actually read the research"): a round hall without an end, "highly ornate, patterned, and beautiful": ivory damask, pale carved oak and gold in light
     mode, deep teal damask and walnut in dark mode. Its light is worked out once (`scripts/dev/museum/`)
     and drawn live (`src/lib/gallery/`). Beside each study hangs a still in a frame, which comes out of it as
     real, moving life when the visitor arrives (`src/lib/gallery/works/`). It shows the idea, not the numbers,
-    and the words never name it. Each scroll or swipe goes on to the next exhibit and only forward; between
-    the exhibits the walls are plain; after the last one the visitor is back at the opening, with the site's
-    main button and "Leave" beside it (founder, 2026-12-28). A press on a link to it answers at once.
+    and the words never name it. Each scroll or swipe goes one exhibit
+    on or back; at the opening, back does nothing. Between the exhibits the walls are plain. One large "Leave" stands in
+    the bottom left corner all the way through, and nothing else lies over the hall but the light and dark switch: no bar,
+    no list. Past the last exhibit the visitor rises out of the hall, to the page they came from, or to the home page
+    (founder, 2026-12-28). A press on a link to it answers at once.
     The logo goes back to the page the visitor came from. Its words are ordinary text, and the page
     reads without the hall.
     The guided forms (the sign-up questions, the reserve welcome) fly the same valley

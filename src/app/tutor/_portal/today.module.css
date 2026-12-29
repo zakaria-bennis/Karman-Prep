@@ -272,7 +272,8 @@
   --kind: var(--chat);
 }
 
-.today .task[data-task="flag"] {
+.today .task[data-task="flag"],
+.today .task[data-task="pro"] {
   --kind: var(--flag);
 }
 

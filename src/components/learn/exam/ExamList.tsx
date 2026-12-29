@@ -91,17 +91,20 @@ function Taken({ exam, zone }: { exam: ExamListItem; zone: string }) {
 export function ExamList({
   canTest,
   initial,
+  asOf,
   fixed = false,
 }: {
   canTest: boolean;
   /** The list as the server read it, so the page never says it is loading. */
   initial: ExamsPage | null;
+  /** When it was read: the first drawing counts from it, the same on the server and here. */
+  asOf: number;
   /** A made-up list (/dev/exam-list): never read again from the server. */
   fixed?: boolean;
 }) {
   const [data, setData] = useState<ExamsPage | null>(initial);
   const [error, setError] = useState<string | null>(null);
-  const [now, setNow] = useState(() => Date.now());
+  const [now, setNow] = useState(asOf);
   /** "See plans" or "See Pro" was pressed: show the upgrade prompt. */
   const [asked, setAsked] = useState(false);
   const offer = useRef<HTMLElement>(null);
@@ -308,7 +311,11 @@ export function ExamList({
 
       {asked && pro && (
         <section ref={offer} className={`${s.glass} ${s.offer}`}>
-          <UpgradePrompt why="exam" planId={data.access.planId} />
+          <UpgradePrompt
+            why="exam"
+            planId={data.access.planId}
+            cohortOpens={data.access.cohortOpens}
+          />
         </section>
       )}
 

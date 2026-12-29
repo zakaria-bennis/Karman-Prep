@@ -100,28 +100,46 @@ void main() {
 }
 `;
 
-/** The loose pieces, all in one mesh. */
+/** The loose pieces, all in one mesh (lake.ts, pieceMesh). A plate is thin gray-blue glass with frost lying on it in
+ *  patches, and a fine bright rim where it broke. Its side shows the thickness of the sheet: pale where the light comes through
+ *  the top of it, dark and wet at the water. Under the water a ledge goes on a little way, green-blue and fading. */
 export const pieceFrag = (steps: number) =>
   landFrag(steps, {
-    head: BARE + "varying vec3 vQ;",
-    start: "float cover = smoothstep(.45, .56, texture2D(uNoise, vQ.xy * 1.3).r);",
-    normal: "vec3 N = vec3(0., 1., 0.);",
+    head: BARE + "varying vec4 vQ;",
+    start: `if (vQ.w > 1.5) {
+    float deep = smoothstep(0., .22, vQ.z);
+    gl_FragColor = vec4(mix(vec3(.21, .20, .39), vec3(.47, .64, .76), uDay), .42 * deep * uLake);
+    return;
+  }
+  float patchy = texture2D(uNoise, vQ.xy * 1.3).r - .5, fine = texture2D(uNoise, vQ.xy * 6.).g - .5;
+  float cover = smoothstep(.006, .040, vQ.z + patchy * .05 + fine * .014) * smoothstep(-.20, .06, patchy + fine * .5);`,
+    normal: `vec2 near4 = vec2(.02, 0.);
+  vec3 N = normalize(vec3(
+    texture2D(uNoise, (vQ.xy - near4.xy) * 2.1).r - texture2D(uNoise, (vQ.xy + near4.xy) * 2.1).r, .55,
+    texture2D(uNoise, (vQ.xy - near4.yx) * 2.1).r - texture2D(uNoise, (vQ.xy + near4.yx) * 2.1).r));`,
     /* out on the water nothing shades a piece from the sky */
     open: "open = 1.15;",
-    snow: `float snow = ${SNOW_ON};`,
+    /* frost thins out toward its edge, as it does on glass */
+    snow: "float snow = smoothstep(.12, .92, cover + (b.g - .5) * .30 + (f.g - .5) * .14);",
     sun: "sun = max(sun, .055);",
     body: DARK,
     end: `vec3 lit = finish(col);
-  vec3 top = mix(bareIce(lit, vQ.xy, .8, 0., a, b, f), lit, snow);
-  vec3 side = mix(vec3(.27, .24, .44), vec3(.58, .72, .85), uDay);
-  gl_FragColor = vec4(mix(side, top, step(.5, vQ.z)), uLake);`,
+  vec3 top = mix(bareIce(lit, vQ.xy, .8, smoothstep(.012, .0, vQ.z) * .8, a, b, f), lit, snow * .88);
+  // the frost along a break: a thin bright rim, broken here and there
+  top = mix(top, lit * 1.06, smoothstep(.010, .003, vQ.z) * smoothstep(-.22, .10, fine) * .85);
+  float high = clamp((vP.y - ${L}) / .02, 0., 1.);
+  vec3 side = mix(mix(vec3(.17, .16, .32), vec3(.42, .42, .66), high), mix(vec3(.36, .52, .65), vec3(.72, .85, .93), high), uDay);
+  side *= .88 + .24 * f.g;
+  gl_FragColor = vec4(mix(side, top, step(.5, vQ.w)), uLake);`,
   });
 
-/** Each piece drifts and turns by itself (uPieces: x, z, turn and size, one dot a piece) and rides the waves. */
+/** Each piece drifts and turns by itself (uPieces: x, z, turn and size, one dot a piece) and rides the waves. The ledge
+ *  lies still at the water. */
 export const PIECE_VERT = /* glsl */ `
 attribute float id;
-attribute vec3 q;
-varying vec3 vP, vQ;
+attribute vec4 q;
+varying vec3 vP;
+varying vec4 vQ;
 uniform sampler2D uPieces, uWave;
 uniform vec4 uBox;
 uniform float uCount, uTime;
@@ -132,10 +150,12 @@ void main() {
   float c = cos(s.z), n = sin(s.z), r = s.w;
   vec3 p = vec3(position.x * c + position.z * n, position.y, position.z * c - position.x * n);
   float w = up(s.xy + vec2(-r, 0.)), e = up(s.xy + vec2(r, 0.)), a = up(s.xy + vec2(0., -r)), b = up(s.xy + vec2(0., r));
-  vec2 tilt = clamp(vec2(e - w, b - a) * .5, -.12, .12)
-    + .008 * vec2(cos(uTime * .7 + id * 2.), sin(uTime * .8 + id * 3.));
-  p.y += p.x * tilt.x + p.z * tilt.y;
-  vP = vec3(s.x + p.x, ${L} - .003 + p.y + (w + e + a + b) * .04 + .0015 * sin(uTime + id), s.y + p.z);
+  // a wide plate lies steadier than a crumb
+  float light = .12 / (.12 + r);
+  vec2 tilt = clamp(vec2(e - w, b - a) * .5, -.12, .12) * light
+    + .010 * light * vec2(cos(uTime * .7 + id * 2.), sin(uTime * .8 + id * 3.));
+  float ride = p.x * tilt.x + p.z * tilt.y + (w + e + a + b) * .04 + .0015 * sin(uTime + id);
+  vP = vec3(s.x + p.x, ${L} + (q.w > 1.5 ? .0025 : p.y + ride), s.y + p.z);
   gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.);
 }
 `;
@@ -185,8 +205,10 @@ void main() {
   float F = .04 + .96 * pow(1. - max(dot(-V, N), 0.), 4.);
   vec3 deep = mix(vec3(.040, .040, .105), vec3(.13, .29, .44), uDay);
   vec3 col = mix(deep, r * mix(.92, .97, uDay), mix(.52, 1., clamp(F * 1.5, 0., 1.)));
-  // under the ice's lip the water is darker
-  col *= 1. - .30 * smoothstep(-.06, .0, iceAt(vP.xz).r);
+  // the shelf goes on under the water, green-blue and paler toward its lip, with a thin shade right under it
+  float lip = iceAt(vP.xz).r + (texture2D(uNoise, vP.xz * 1.7).r - .5) * .06;
+  col = mix(col, mix(vec3(.21, .20, .39), vec3(.50, .65, .78), uDay), .40 * smoothstep(-.20, -.01, lip));
+  col *= 1. - .16 * smoothstep(-.022, .0, lip);
   // the low sun runs along the rings
   vec3 H = normalize(normalize(vec3(-.86, .26, -.50)) - V);
   col += mix(vec3(1., .55, .28), vec3(1.), uDay) * pow(max(dot(N, H), 0.), 260.) * .5;

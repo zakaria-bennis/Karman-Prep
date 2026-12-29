@@ -65,6 +65,8 @@ export interface PlanState {
   source: "subscription" | "tester" | GrantSource | null;
   /** When it stops counting (period end, expiry, the day after the SAT). */
   endsAt: string | null;
+  /** A Cohort seat that has not opened yet, and when it does (null: its class has no day yet). */
+  cohortOpens?: { at: string | null };
   /** The Stripe plan's state ("active", "past_due"...), for a Stripe plan. */
   status: string | null;
   /** A Stripe customer exists, so the billing portal (card, receipts, plan) can open. */
@@ -111,7 +113,11 @@ export function planStateLine(state: PlanState, timeZone?: string): string | nul
       return "From your tutor";
     case "tester":
       return "Picked with the testing switch";
+    // a purchase stops at noon UTC the day after the SAT (purchase-access.ts): its last day is the SAT's
     case "purchase":
+      return state.endsAt
+        ? `Open until ${longDay(new Date(Date.parse(state.endsAt) - 86_400_000).toISOString(), timeZone)}`
+        : null;
     case "admin":
       return day ? `Ends ${day}` : null;
     default:

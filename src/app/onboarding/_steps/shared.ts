@@ -125,7 +125,7 @@ export const FINDER = {
   ready: {
     say: "You're all set.",
     title: "Ready to find your score?",
-    text: "22 questions, about 30 minutes. Reading and Writing first, a short break, then Math.",
+    text: "It's 22 questions and takes about 30 minutes. You start with Reading and Writing, take a short break, then do Math.",
     start: "Start my level check",
     busy: "One moment",
   },

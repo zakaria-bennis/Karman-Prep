@@ -54,7 +54,7 @@ import { useAnswerRecord } from "./use-answer-record";
 import { useSecondChance } from "./use-second-chance";
 import { useTypedNote } from "./use-typed-note";
 import { shownWorkspace, useShuffle } from "./use-shuffle";
-import { traceMark, useGuard, type GuardEvent } from "./use-guard";
+import { useGuard, useTraceMark, type GuardEvent } from "./use-guard";
 import { useQuizGuardOff } from "./guard-off";
 import {
   useBarHeight,
@@ -150,10 +150,7 @@ export function QuizShell(props: QuizShellProps) {
   const masked = useGuard({ enabled: guarded, onEvent: onGuard });
   // pinched bigger: drawn plainer so Safari's memory stays small (pinched.css)
   const pinched = usePinched();
-  const mark = useMemo(
-    () => (guarded ? traceMark(attemptKey, new Date()) : undefined),
-    [guarded, attemptKey]
-  );
+  const mark = useTraceMark(attemptKey, guarded);
   // Analytics: which questions were seen (skips and time to first answer, with the answer tables).
   useEffect(() => {
     if (q && !props.loading) {
@@ -164,7 +161,6 @@ export function QuizShell(props: QuizShellProps) {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q?.id, props.loading]);
-  /** Bumped by "?" to open the shortcuts list in the More menu. */
   // The host's server start time wins; otherwise the first start this session (survives reloads).
   // Nothing is recorded while the host is still loading (its attempt key is not real yet).
   const startedAt = useMemo(
@@ -280,10 +276,11 @@ export function QuizShell(props: QuizShellProps) {
 
   useShortcuts({
     pick: (letter) => {
-      if (!q || q.answer_format !== "multiple_choice" || checking) return;
-      if (!q.answer_choices.some((c) => c.letter === letter)) return;
-      if (s.workspaces[q.id]?.crossedOut.includes(toOriginal(shuffled, letter))) return;
-      answerWith(letter);
+      if (q?.answer_format !== "multiple_choice" || checking || locked) return false;
+      if (!q.answer_choices.some((c) => c.letter === letter)) return false;
+      if (!s.workspaces[q.id]?.crossedOut.includes(toOriginal(shuffled, letter)))
+        answerWith(letter);
+      return true;
     },
     bookmark: toggleBookmark,
     pencil: togglePencil,
@@ -460,6 +457,7 @@ export function QuizShell(props: QuizShellProps) {
                           icon={<ExitIcon size={18} />}
                           word="Exit"
                           flow="row"
+                          data-quiz-exit=""
                           className={styles.exit}
                           disabled={props.exiting}
                           aria-busy={props.exiting || undefined}
@@ -478,6 +476,7 @@ export function QuizShell(props: QuizShellProps) {
                         <Timer
                           clock={mode.clock}
                           startedAtMs={startedAt}
+                          heldAt={props.clockHeldAt}
                           accommodation={props.accommodation}
                           onExpire={() => props.onFinish?.("time")}
                         />

@@ -40,7 +40,9 @@ describe("affiliate access", () => {
     ["2027-03-30", "2027-03-03"],
     ["2028-02-29", "2028-02-03"],
   ])("a month that ends %s and was not paid for stops on %s", (end, stops) => {
-    expect(tutorGraceEndsAt(`${end}T12:00:00.000Z`)).toBe(`${stops}T12:00:00.000Z`);
+    expect(tutorGraceEndsAt({ currentPeriodEnd: `${end}T12:00:00.000Z` })).toBe(
+      `${stops}T12:00:00.000Z`
+    );
   });
 
   it.each(["canceled", "unpaid", "incomplete", "incomplete_expired", "paused"])(
@@ -135,5 +137,40 @@ describe("who may buy the tutor plan", () => {
     expect(mayBuyTutorPlan("student", [{ kind: "subscription", planId: "tutor-affiliate" }])).toBe(
       true
     );
+  });
+});
+
+describe("a first payment that was refused", () => {
+  // the free days were ended when the plan was made: the card had them before
+  const repeat = {
+    status: "past_due",
+    createdAt: "2026-12-29T10:00:05.000Z",
+    trialEnd: "2026-12-29T10:00:02.000Z",
+  };
+
+  it("has no grace days when the card already had its free ones", () => {
+    const plan = { ...repeat, currentPeriodEnd: "2027-01-29T10:00:02.000Z" };
+    expect(affiliateAccess(plan, new Date("2026-12-29T10:01:00.000Z"))).toBe("lapsed");
+    expect(tutorGraceEndsAt(plan)).toBeNull();
+    // and at the end of a month, where the start is counted back less exactly
+    const late = {
+      status: "past_due",
+      createdAt: "2027-01-29T10:00:05.000Z",
+      trialEnd: "2027-01-29T10:00:02.000Z",
+      currentPeriodEnd: "2027-02-28T10:00:02.000Z",
+    };
+    expect(affiliateAccess(late, new Date("2027-01-30T10:00:00.000Z"))).toBe("lapsed");
+  });
+
+  it("keeps them for that plan's later months, and after a full two weeks", () => {
+    const later = { ...repeat, currentPeriodEnd: "2027-02-28T10:00:02.000Z" };
+    expect(affiliateAccess(later, new Date("2027-01-30T10:00:00.000Z"))).toBe("active");
+    const full = {
+      status: "past_due",
+      createdAt: "2026-12-29T10:00:00.000Z",
+      trialEnd: "2027-01-12T10:00:00.000Z",
+      currentPeriodEnd: "2027-02-12T10:00:00.000Z",
+    };
+    expect(affiliateAccess(full, new Date("2027-01-13T10:00:00.000Z"))).toBe("active");
   });
 });

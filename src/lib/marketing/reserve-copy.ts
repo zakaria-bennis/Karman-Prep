@@ -1,5 +1,13 @@
 // Every word on the Reserve a seat pages (/reserve and /reserve/welcome). Numbers come from offer.ts.
-import { CONTACT, GUARANTEE as G, MARCH_PROGRAM as MP, formatPrice } from "./offer";
+import {
+  CONTACT,
+  DEPOSIT_OPENS,
+  GUARANTEE as G,
+  MARCH_PROGRAM as MP,
+  FREE_PLAN,
+  PRO_PLAN,
+  formatPrice,
+} from "./offer";
 
 const COHORT = `The ${MP.weeks}-week SAT cohort`;
 
@@ -63,10 +71,10 @@ export const RESERVE = {
     headline: "How would you like to pay?",
     full: "Pay in full",
     fullPrice: formatPrice(MP.price),
-    fullNote: "One payment. Financing available.",
+    fullNote: `One payment, and everything in ${PRO_PLAN.name} opens right away. Financing available.`,
     parts: "Deposit, then three payments",
     partsPrice: `${formatPrice(MP.depositAmount)} today`,
-    partsNote: `Then ${MP.installments.count} payments of ${formatPrice(MP.installments.amount)}, every two weeks, starting on the first class day. The total is the same: ${formatPrice(MP.price)}.`,
+    partsNote: `Then ${MP.installments.count} payments of ${formatPrice(MP.installments.amount)}, every two weeks, starting on the first class day. Everything in ${PRO_PLAN.name} opens ${DEPOSIT_OPENS.before}. The total is the same: ${formatPrice(MP.price)}.`,
     sending: "Opening payment",
     /** Which cohort is being paid for, above the two ways to pay: by its SAT and its start week, as on
      *  Pricing, since the May SAT's cohort starts in March. */
@@ -172,7 +180,7 @@ export const RESERVE = {
       "The seat is reserved. I'm Karman. {count} quick questions and {name} is ready for day one.",
     /** How many questions are asked, as a word: fewer when the scores are already known. */
     counts: { 3: "Three", 4: "Four", 5: "Five" } as Record<number, string>,
-    helloButton: "Take off",
+    helloButton: "Get started",
     score: {
       say: "Where is {name} taking off from?",
       headline: "Latest SAT score",
@@ -233,6 +241,13 @@ export const RESERVE = {
       mineOpen: "Open my portal",
       mineTitle: "Your seat is waiting.",
       mineText: "Your account opens the full platform today, with this seat attached.",
+      /** Held with the deposit, the seat opens later (founder, 2026-12-28). {opens} is "on February 15, two
+       *  weeks before the first class", or "two weeks before the first class" with no date yet. */
+      mineTextLater: {
+        free: `This seat is attached to your account. Start on the ${FREE_PLAN.name} plan today, and everything in ${PRO_PLAN.name} opens {opens}.`,
+        pro: `This seat is attached to your account. It has everything in ${PRO_PLAN.name} today, and your Cohort opens {opens}.`,
+        unknown: `This seat is attached to your account. Everything in ${PRO_PLAN.name} opens {opens}.`,
+      },
       shareText: "Here's your link to set up your Karman account. It only works once:",
       parentTitle: "Your parent portal",
       parentText:
@@ -249,6 +264,13 @@ export const RESERVE = {
           "We place {name} with others at the same score, at an hour from the times you picked, and send the schedule.",
         ],
       ] as [string, string][],
+      /** In place of the first step, for a seat held with the deposit: by the plan the student has now
+       *  (reserve/ends-line.ts seatStudentPlan). */
+      stepLater: {
+        free: `{name}'s account starts on the ${FREE_PLAN.name} plan. Everything in ${PRO_PLAN.name} opens {opens}.`,
+        pro: `{name}'s account has everything in ${PRO_PLAN.name} today. The Cohort opens {opens}.`,
+        unknown: `{name}'s account can start today. Everything in ${PRO_PLAN.name} opens {opens}.`,
+      },
       help: "Questions? Email hello@karmanprep.com. A person answers.",
     },
   },

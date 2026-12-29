@@ -1,7 +1,7 @@
 // The guarantee page (founder, 2026-11-13: clear, short and calm; remade 2026-12-27). It opens on the numbers
 // themselves: the points each plan guarantees by starting score, and what comes back when a score falls short.
-// Then what each side does, with three pictures of how a parent watches it. Then how to claim, acted out by Karman,
-// and what we check. The main button waits at the bottom.
+// Then what each side does, with three pictures of how a parent watches it. Then how to claim, one drawn picture
+// to a step, and what we check. The main button waits at the bottom.
 //   One choice runs through the page (guarantee/choice.tsx): the plan pressed on the table's top bar is also the
 // plan whose steps are shown. Words: site-copy.ts sections 51 to 56, and section 8 for the two lists. Numbers:
 // offer.ts. Styles: guarantee.css, guarantee-walk.css.
@@ -9,6 +9,7 @@ import { Btn } from "@/components/site/parts";
 import { ROUTES } from "@/components/site/routes";
 import {
   GUARANTEE as G,
+  MARCH_PROGRAM as MP,
   PRO_GUARANTEE as PG,
   guaranteedGain,
   guaranteeBandLabel,
@@ -16,11 +17,11 @@ import {
 } from "@/lib/marketing/offer";
 import { list, pairs, section } from "@/lib/marketing/site-copy";
 import { ClaimWalk } from "./guarantee/ClaimWalk";
-import { PlanChoice } from "./guarantee/choice";
+import { PlanChoice, type Plan } from "./guarantee/choice";
 import { Points } from "./guarantee/Points";
 import type { SceneName } from "./guarantee/scenes";
 import { Sides } from "./guarantee/Sides";
-import { BOARD, EmailArt, MessageArt, PortalArt } from "./guarantee/seen-art";
+import { EmailArt, MessageArt, PortalArt } from "./guarantee/seen-art";
 
 /** One line of the points table: the starting scores, then what each plan guarantees (null: nothing). */
 export function pointRows(): { from: string; points: (string | null)[] }[] {
@@ -35,9 +36,17 @@ export function pointRows(): { from: string; points: (string | null)[] }[] {
 
 /** The score the made-up student in the pictures starts from. */
 const START = 1180;
-/** The picture each step is acted out in, in the order of the steps. */
-const TAUGHT: SceneName[] = ["send", "class", "sat"];
-const PRO: SceneName[] = ["send", "days", "ten", "exams", "sat"];
+/** The picture of each step, in the order of the plan's steps. */
+const SCENES: Record<Plan, SceneName[]> = {
+  group: ["send", "class", "weekly", "sat", "new"],
+  p20: ["send", "session", "weekly", "sat", "new"],
+  pro: ["send", "days", "ten", "exams", "result"],
+};
+/** "16 of 18", and how full its bar is. */
+const of = (n: number, all: number, unit = "") => ({
+  value: `${n} of ${all}${unit}`,
+  share: n / all,
+});
 const steps = (words: string, scenes: SceneName[]) =>
   pairs(words).map(([title, text], i) => ({ title, text, scene: scenes[i]! }));
 
@@ -48,10 +57,17 @@ export default function GuaranteeSections() {
   const seen = section(55);
   const claim = section(56);
   const home = section(8);
+  const sides = (ours: string, theirs: string) =>
+    [
+      [home["we do title"], list(ours)],
+      [home["you do title"], list(theirs)],
+    ] as const;
   const [from, back] = list(seen.message);
-  const [day, of, score] = list(claim.scenes);
-  const [[tabs, both]] = pairs(claim.switch);
-  const [taught, pro] = both.split(" = ");
+  const [start, day, days, classes, sessions, tests, practice, daily, exams, sat, score] = list(
+    claim.scenes
+  );
+  const [[label, plans]] = pairs(claim.switch);
+  const tabs = { label, names: plans.split(" = ") };
   const art = [
     <PortalArt key="portal" on={seen["on track"]} />,
     <EmailArt key="email" />,
@@ -87,16 +103,15 @@ export default function GuaranteeSections() {
       <section className="sect pg-sect gq" id="sides" aria-labelledby="sides-h">
         <div className="mist" aria-hidden="true" />
         <div className="pg-in co-in gq-stack rv">
-          <h2 id="sides-h">{seen.sides}</h2>
           <Sides
-            taught={[
-              [home["we do title"], list(home["we do"])],
-              [home["you do title"], list(home["you do"])],
-            ]}
-            pro={[
-              [home["we do title"], list(seen["pro we do"])],
-              [home["you do title"], list(seen["pro you do"])],
-            ]}
+            title={seen.sides}
+            tabs={tabs}
+            lists={{
+              group: sides(home["we do"], home["you do"]),
+              p20: sides(seen["private we do"], seen["private you do"]),
+              pro: sides(seen["pro we do"], seen["pro you do"]),
+            }}
+            grace={section(24).grace}
           />
         </div>
       </section>
@@ -128,22 +143,38 @@ export default function GuaranteeSections() {
           <ClaimWalk
             words={{
               title: claim.headline,
-              tabs: { label: tabs, taught, pro },
-              taught: steps(claim.steps, TAUGHT),
-              pro: steps(claim["pro steps"], PRO),
-              notes: { taught: claim.note, pro: claim["pro note"] },
+              tabs,
+              steps: {
+                group: steps(claim["cohort steps"], SCENES.group),
+                p20: steps(claim["private steps"], SCENES.p20),
+                pro: steps(claim["pro steps"], SCENES.pro),
+              },
+              notes: { group: claim.note, p20: claim.note, pro: claim["pro note"] },
               scene: {
-                day,
                 start: START,
+                names: {
+                  start,
+                  day,
+                  days,
+                  classes,
+                  sessions,
+                  tests,
+                  practice,
+                  daily,
+                  exams,
+                  sat,
+                  score,
+                },
+                classes: of(G.minClassesAttended, MP.totalClasses),
+                practice: { value: `${G.practicePct}%`, share: G.practicePct / 100 },
+                tests: MP.fullLengthTests,
                 days: PG.windowDays,
-                daily: PG.dailyTenDays,
-                of,
+                dailyShare: of(PG.dailyTenDays, PG.windowDays, " days"),
                 exams: PG.fullExams,
-                score,
-                board: BOARD,
               },
               ends: {
-                taught: START + (guaranteedGain(START, "cohort") ?? 0),
+                group: START + (guaranteedGain(START, "cohort") ?? 0),
+                p20: START + (guaranteedGain(START, "private") ?? 0),
                 pro: START + (proGuaranteedGain(START) ?? 0),
               },
             }}

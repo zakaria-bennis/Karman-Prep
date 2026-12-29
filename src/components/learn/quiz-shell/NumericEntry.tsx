@@ -2,7 +2,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { standingNote, typeAnswer, type Typed } from "@/lib/quiz/answer-box";
+import { ANSWER_BOX_ID, standingNote, typeAnswer, type Typed } from "@/lib/quiz/answer-box";
 import styles from "./pane.module.css";
 
 /** Where a phone's keys are put: low on the screen, just above the bottom bar (QuizShell). */
@@ -144,12 +144,12 @@ export function NumericEntry({
         data-fraction={fraction ? "" : undefined}
         data-answer-box=""
       >
-        <label htmlFor="quiz-numeric-answer" className={styles.numericLabel}>
+        <label htmlFor={ANSWER_BOX_ID} className={styles.numericLabel}>
           Your answer
         </label>
         <div className={styles.numericField}>
           <input
-            id="quiz-numeric-answer"
+            id={ANSWER_BOX_ID}
             ref={box}
             className={styles.numericInput}
             onFocus={(e) => {

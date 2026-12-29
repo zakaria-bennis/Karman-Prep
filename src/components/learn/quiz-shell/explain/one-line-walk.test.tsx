@@ -111,3 +111,21 @@ it("starts just below the edge of the sheet it scrolls in, not only once it is s
   expect((made.at(-1)?.root as HTMLElement).id).toBe("sheet");
   expect(made.at(-1)?.rootMargin).toBe("400px");
 });
+
+it("keeps room for every sentence of the walk from the start, unseen and unread", () => {
+  const { container } = render(
+    <CalculatorWalk
+      lines={[
+        { line: "1+1", why: "Add 1." },
+        { line: "1+2", why: "A much longer sentence about the second line." },
+        { line: "1+3", why: "Add 1." },
+      ]}
+    />
+  );
+  const room = [...container.querySelectorAll("[data-room]")];
+  expect(room.map((p) => p.textContent)).toEqual([
+    "Add 1.",
+    "A much longer sentence about the second line.",
+  ]);
+  for (const p of room) expect(p).toHaveAttribute("aria-hidden", "true");
+});

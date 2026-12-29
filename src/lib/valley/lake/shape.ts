@@ -162,47 +162,175 @@ export async function makeIce(
   return { n, field, picture, at };
 }
 
-/** A loose piece of ice: where it wants to be, its size, and its outline round its own middle. */
+/** A loose piece of ice: where it wants to be, how big it is (the radius of a disk of the same size), and its outline
+ *  round its own middle. */
 export interface Piece {
   x: number;
   z: number;
   r: number;
-  outline: [number, number][];
+  outline: Point[];
 }
+type Point = [number, number];
 
 /** The word's own strip of water: no piece drifts through the letters. */
 export const byWord = (x: number, z: number, r: number, spot: Spot, gap = 0.16) =>
   Math.abs(z - (spot.z - WORD_AT)) < gap + r && Math.abs(x - spot.x) < WORD_HALF;
 
-/** Small pieces broken off the shelf: most lie near its edge, fewer and smaller toward the middle, in loose
- *  groups with clear water between them. */
-export function breakOff(ice: Ice, heights: Heights, spot: Spot, count: number): Piece[] {
-  const rand = dice(5);
+/** The size of an outline and its middle. */
+function middleOf(o: Point[]) {
+  let area = 0;
+  let x = 0;
+  let y = 0;
+  o.forEach(([ax, ay], i) => {
+    const [bx, by] = o[(i + 1) % o.length];
+    const k = ax * by - bx * ay;
+    area += k / 2;
+    x += ((ax + bx) * k) / 6;
+    y += ((ay + by) * k) / 6;
+  });
+  return { area: Math.abs(area), x: x / (area || 1), y: y / (area || 1) };
+}
+
+/** An outline cut in two along a line through a point. */
+function crack(o: Point[], [px, py]: Point, angle: number): [Point[], Point[]] {
+  const nx = Math.cos(angle);
+  const ny = Math.sin(angle);
+  const side = ([x, y]: Point) => (x - px) * nx + (y - py) * ny;
+  const one: Point[] = [];
+  const two: Point[] = [];
+  o.forEach((a, i) => {
+    const b = o[(i + 1) % o.length];
+    const sa = side(a);
+    const sb = side(b);
+    (sa >= 0 ? one : two).push(a);
+    if (sa >= 0 === sb >= 0) return;
+    const t = sa / (sa - sb);
+    const cut: Point = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    one.push(cut);
+    two.push([...cut]);
+  });
+  return [one, two];
+}
+
+/** Whether a place, measured from an outline's middle, lies inside it. */
+export function inside(o: Point[], x: number, y: number): boolean {
+  let odd = false;
+  o.forEach(([ax, ay], i) => {
+    const [bx, by] = o[(i + 1) % o.length];
+    if (ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) odd = !odd;
+  });
+  return odd;
+}
+
+/** The corners of a floating piece are rubbed off a little. */
+const worn = (o: Point[], by = 0.06): Point[] =>
+  o.flatMap(([x, y], i) => {
+    const [ax, ay] = o[(i + o.length - 1) % o.length];
+    const [bx, by_] = o[(i + 1) % o.length];
+    return [
+      [x + (ax - x) * by, y + (ay - y) * by],
+      [x + (bx - x) * by, y + (by_ - y) * by],
+    ] as Point[];
+  });
+
+/** Ice as it breaks up on a real lake (founder, 2026-12-28: the pieces did not look real, "in terms of size"). It does
+ *  not lie about in even crumbs. A plate comes away from the shelf and cracks, and its shards drift a hand apart with
+ *  edges that still fit; a few are large, most are small, and the finest crumbs gather round them. Between the groups
+ *  the water is clear. `near` is how close to the eye the first may lie, where the footer's last words begin; `wide`
+ *  how far to each side, for each step away, the screen still shows. */
+export function breakOff(
+  ice: Ice,
+  heights: Heights,
+  spot: Spot,
+  { plates, crumbs, near, wide }: { plates: number; crumbs: number; near: number; wide: number }
+): Piece[] {
+  const rand = dice(11);
   const out: Piece[] = [];
-  for (let tries = 0; out.length < count && tries < count * 600; tries++) {
-    const d = 3 + rand() ** 1.3 * 5.2;
-    const z = spot.z - d;
-    const x = spot.x + (rand() - 0.5) * 2 * Math.min(2.9, d * 0.56);
-    const f = ice.at(x, z);
-    const near = Math.exp(-Math.max(0, -f) / 0.3);
-    const r = (0.014 + 0.085 * rand() ** 2) * (0.72 + 0.5 * near);
-    if (rand() > 0.34 + 0.66 * near) continue;
-    if (rough(x + 21, z * 0.8 + 5) + rand() * 0.26 + 0.1 * near < 0.5) continue;
-    if (f > -0.03 - r || heightAt(heights, x, -z) > LEVEL - 0.04) continue;
-    if (byWord(x, z, r, spot, 0.24)) continue;
-    if (out.some((q) => Math.hypot(q.x - x, q.z - z) < q.r + r + 0.012)) continue;
-    const corners = r < 0.03 ? 6 : 9 + Math.floor(rand() * 5);
-    const long = 1 + rand() * 0.45;
-    out.push({
-      x,
-      z,
-      r,
-      outline: Array.from({ length: corners }, (_, i) => {
-        const a = ((i + (rand() - 0.5) * 0.85) / corners) * Math.PI * 2;
-        const far = r * (0.76 + rand() * 0.34);
-        return [Math.cos(a) * far * long, Math.sin(a) * far];
-      }),
+  const afloat = (x: number, z: number) =>
+    ice.at(x, z) < -0.02 && heightAt(heights, x, -z) < LEVEL - 0.02;
+  /** Lays a piece down if all of it is on open water and clear of the word and of the others. */
+  const lay = (at: Point[], room: number): boolean => {
+    const m = middleOf(at);
+    const r = Math.sqrt(m.area / Math.PI);
+    const reach = Math.max(...at.map(([x, y]) => Math.hypot(x - m.x, y - m.y)));
+    if (!at.every(([x, z]) => afloat(x, z)) || byWord(m.x, m.y, reach, spot, 0.2)) return false;
+    if (spot.z - m.y - reach < near) return false;
+    if (out.some((q) => Math.hypot(q.x - m.x, q.z - m.y) < (q.r + r) * 0.8 + room)) return false;
+    const over = (q: Piece) =>
+      at.some(([x, z]) => inside(q.outline, x - q.x, z - q.z)) ||
+      q.outline.some(([x, z]) => inside(at, x + q.x, z + q.z));
+    if (out.some(over)) return false;
+    out.push({ x: m.x, z: m.y, r, outline: at.map(([x, y]) => [x - m.x, y - m.y]) });
+    return true;
+  };
+  /** A rough outline round a place, longer one way than the other. */
+  const rim = (x: number, z: number, r: number, corners: number): Point[] => {
+    const long = 1 + rand() * 0.6;
+    const lean = rand() * Math.PI;
+    return Array.from({ length: corners }, (_, i) => {
+      const a = ((i + (rand() - 0.5) * 0.7) / corners) * Math.PI * 2;
+      const far = r * (0.82 + rand() * 0.3);
+      const [u, v] = [Math.cos(a) * far * long, Math.sin(a) * far];
+      return [
+        x + u * Math.cos(lean) - v * Math.sin(lean),
+        z + u * Math.sin(lean) + v * Math.cos(lean),
+      ];
     });
+  };
+  const place = (): Point => {
+    const d = near + 0.15 + rand() ** 1.25 * 5.6;
+    return [spot.x + (rand() - 0.5) * 2 * Math.min(3.4, d * wide), spot.z - d];
+  };
+
+  const groups: { x: number; z: number; r: number }[] = [];
+  for (let tries = 0; groups.length < plates && tries < plates * 500; tries++) {
+    const [x, z] = place();
+    const r = 0.1 + 0.27 * rand() ** 1.7;
+    const f = ice.at(x, z);
+    /* most lie off the shelf they came from, a few have drifted out */
+    if (f > -r * 0.8 || (f < -r - 0.5 && rand() > 0.16)) continue;
+    /* the word's reflection is left clear but for small ones */
+    if (r > 0.13 && Math.abs(x - spot.x) < WORD_HALF * 0.85 && spot.z - z < WORD_AT) continue;
+    if (groups.some((g) => Math.hypot(g.x - x, g.z - z) < g.r + r + 0.22)) continue;
+    let shards = [rim(x, z, r, 8 + Math.floor(rand() * 4))];
+    const cuts = r > 0.2 ? 3 + Math.floor(rand() * 3) : Math.floor(rand() * 3);
+    for (let c = 0; c < cuts; c++) {
+      shards.sort((a, b) => middleOf(b).area - middleOf(a).area);
+      const m = middleOf(shards[0]);
+      const off = r * 0.16;
+      shards = [
+        ...crack(
+          shards[0],
+          [m.x + (rand() - 0.5) * off, m.y + (rand() - 0.5) * off],
+          rand() * Math.PI
+        ).filter((o) => o.length > 2),
+        ...shards.slice(1),
+      ];
+    }
+    const apart = 1.07 + rand() * 0.13;
+    let laid = 0;
+    for (const o of shards) {
+      const m = middleOf(o);
+      const turn = (rand() - 0.5) * 0.16;
+      const [sx, sz] = [(m.x - x) * (apart - 1), (m.y - z) * (apart - 1)];
+      const at = worn(o).map(([ax, ay]): Point => {
+        const [u, v] = [(ax - m.x) * 0.97, (ay - m.y) * 0.97];
+        return [
+          m.x + sx + u * Math.cos(turn) - v * Math.sin(turn),
+          m.y + sz + u * Math.sin(turn) + v * Math.cos(turn),
+        ];
+      });
+      if (lay(at, 0)) laid++;
+    }
+    if (laid) groups.push({ x, z, r });
+  }
+  for (let tries = 0, laid = 0; groups.length && laid < crumbs && tries < crumbs * 60; tries++) {
+    const g = groups[Math.floor(rand() * groups.length)];
+    const a = rand() * Math.PI * 2;
+    const d = g.r * (0.7 + 0.9 * rand());
+    const r = 0.008 + 0.024 * rand() ** 2.4;
+    const at = worn(rim(g.x + Math.cos(a) * d * 1.3, g.z + Math.sin(a) * d, r, 5));
+    if (lay(at, 0.004)) laid++;
   }
   return out;
 }

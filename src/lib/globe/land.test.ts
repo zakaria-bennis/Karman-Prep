@@ -2,12 +2,14 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { COUNTRIES } from "@/lib/marketing/search/countries";
 import { STATE_DOORS } from "@/lib/marketing/search/states/doors";
+import { DISTRICT_DOORS } from "@/lib/marketing/search/states/districts";
+import { PARTNER_DISTRICTS, STATE_NAMES } from "@/data/partners/partner-districts";
 import { pace, PLACE, placeIn, SLUGS } from "./land";
 import { lineShapes, placeShapes, runsIn, stepped } from "./lines";
 
 describe("the places on the globe", () => {
-  it("are exactly the ones in the list beside it", () => {
-    const listed = [...COUNTRIES, ...STATE_DOORS].map((d) => d.slug);
+  it("are exactly the ones in the list beside it, and the states of the partner districts", () => {
+    const listed = [...COUNTRIES, ...STATE_DOORS, ...DISTRICT_DOORS].map((d) => d.slug);
     expect([...SLUGS].sort()).toEqual(listed.sort());
   });
 
@@ -37,6 +39,13 @@ describe("the places on the globe", () => {
     // a finger just beside a small one still means it
     expect(placeIn([11.9, 34.5])).toBeNull();
     expect(placeIn([11.9, 34.5], 3)).toBe("tunisia");
+  });
+
+  it("hold every partner district inside its own state", () => {
+    for (const d of PARTNER_DISTRICTS)
+      expect(placeIn([d.lon, d.lat], 0.5), d.name).toBe(
+        STATE_NAMES[d.state].toLowerCase().replace(/ /g, "-")
+      );
   });
 
   it("stay in front longer than the oceans", () => {

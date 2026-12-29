@@ -16,11 +16,12 @@ import "server-only";
  *   SAT is opened. No new infrastructure.
  *
  * Which date decides when a plan ends (2026-12-16):
- * - Cohort: its own SAT (cohort-sat.ts, cohortSatFor), never the student's dates; the saved date only
- *   when the Cohort's own SAT is not known.
+ * - Cohort: its own SAT (cohort-sat.ts, cohortSatFor), never the student's dates; their dates only
+ *   when the Cohort's own SAT is not known, by the rule for Private hours.
  * - Private hours: never end with an SAT while any of their hours are not yet held (founder,
  *   2026-12-17: "they're going to get what they paid for"; plans/resolve.ts). Once every hour is held,
- *   the package ends when the saved next date's SAT day is over (purchase-access.ts).
+ *   the package ends when the SAT day its access follows is over: the first next date, one later one,
+ *   and any later one agreed to (founder, 2026-12-28; plans/access-date.ts).
  */
 import {
   centralDay,
@@ -146,19 +147,24 @@ export async function rollNextSatDate(
   return { chosen, next };
 }
 
-/** rollNextSatDate for the student with this Clerk id (their own portal load). Never throws. */
-export async function rollNextSatDateFor(clerkId: string, now: Date | number = Date.now()) {
+/**
+ * The next date for the student's own portal load, from their account's row: null when the saved one
+ * stands, which is nearly always and reads nothing. Once its day is behind them, the page they are opening
+ * already shows the following date they chose; it was once saved only after that page had been sent.
+ * Never throws: a failed read keeps the saved date.
+ */
+export async function nextSatDateOnLoad(
+  clerkId: string,
+  row: Record<string, unknown> | null,
+  now: Date | number = Date.now()
+): Promise<string | null> {
+  const saved = typeof row?.sat_test_date === "string" ? row.sat_test_date.slice(0, 10) : null;
+  if (typeof row?.id !== "string" || !saved || !gaveWay(saved, now)) return null;
   try {
-    const { data, error } = await untypedAdmin()
-      .from("users")
-      .select("id")
-      .eq("clerk_id", clerkId)
-      .maybeSingle();
-    if (error) throw error;
-    const id = (data as { id?: string } | null)?.id;
-    if (id) await rollNextSatDate(clerkId, id, now);
+    return (await rollNextSatDate(clerkId, row.id, now)).next;
   } catch (e) {
     console.error("[sat-dates] roll on load failed:", (e as { message?: string })?.message ?? e);
+    return null;
   }
 }
 

@@ -1,3 +1,4 @@
+import { forgetOpenTimes } from "./open-times";
 import { addHighlight } from "./annotations/ranges";
 import { applyInkOp, invertInkOp } from "./ink/document";
 import type { InkDocument, InkOp, InkStroke } from "./ink/types";
@@ -170,6 +171,17 @@ export function sectionStart(attemptKey: string, now = Date.now()): number {
   return now;
 }
 
+/** Moves the section's start on by a wait that was not the student's, and returns it. */
+export function moveSectionStart(attemptKey: string, ms: number): number {
+  const start = sectionStart(attemptKey) + ms;
+  try {
+    sessionStorage.setItem(startKey(attemptKey), String(start));
+  } catch {
+    /* Without storage the screen still has it from the host. */
+  }
+  return start;
+}
+
 const atKey = (attemptKey: string) => `karman-quiz-at:${attemptKey}`;
 
 /** The question a free-moving section (a time trial) was on in this tab, so a reload reopens there
@@ -218,6 +230,7 @@ export function clearWorkspaces(attemptKey: string) {
     sessionStorage.removeItem(atKey(attemptKey));
     sessionStorage.removeItem(startKey(attemptKey));
     sessionStorage.removeItem(key(attemptKey));
+    forgetOpenTimes(attemptKey);
   } catch {
     /* Nothing stored. */
   }

@@ -44,10 +44,8 @@ import {
   FLOOR_ABOVE,
   RADIUS,
   SLAB,
-  STOPS,
   WORKS,
   ahead,
-  apart,
   clamp,
   lap,
   smooth,
@@ -454,7 +452,7 @@ export class Museum {
   play(p: number, dt: number): boolean {
     let busy = false;
     for (const [key, w] of this.works) {
-      const away = Math.abs(apart(p, WORKS.indexOf(key) + 1));
+      const away = Math.abs(p - WORKS.indexOf(key) - 1);
       if (away < 0.36) w.near = true;
       else if (away > 0.55) w.near = false;
       const was = w.out;
@@ -521,9 +519,7 @@ export class Museum {
     const shift = pose.lift * up;
     camera.projectionMatrix.makePerspective(-side, side, up + shift, -up + shift, near, 60);
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
-    /* the visitor keeps to one lap; the hall is the same on every one */
-    const round = Math.floor(p / STOPS) * STOPS;
-    const turn = pose.turn - round * BAY;
+    const { turn } = pose;
     const r = RADIUS - pose.out;
     const step = (lean[0] * 0.1) / r;
     camera.position.set(
@@ -533,7 +529,7 @@ export class Museum {
     );
     camera.rotation.set(0, -(turn + step) - pose.yaw + (lean[0] * 0.1) / pose.out, 0);
     if (photo) {
-      const a = (Math.round(p) - round) * BAY;
+      const a = Math.round(p) * BAY;
       const far = STAND.z - OFF;
       const edge = (v: number) => (v * near) / far;
       camera.projectionMatrix.makePerspective(
@@ -567,7 +563,7 @@ export class Museum {
     );
     this.slab.visible = false;
 
-    const from = Math.floor(p - round) - BEHIND;
+    const from = Math.floor(p) - BEHIND;
     const seen: Work[] = [];
     for (const w of this.works.values()) w.stage.group.visible = false;
     for (const m of this.stills.values()) m.visible = false;

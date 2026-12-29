@@ -8,6 +8,7 @@
 // (founder, 2026-12-22, after a row, a deck and a column of all the plans), and "Not now". Between them,
 // a link the student sends a parent to pay on (/join/pay/[token]).
 // A locked thing opens it too, with the reason above the card (`why`).
+// A student who has had a plan before gets no free days (`hadPlan`): the same card, at its price.
 // Words and numbers: words.ts and pricing-data.ts, from offer.ts. Escape, Not now or a press
 // outside closes it; focus stays inside while it is open and goes back where it was after.
 import { AnimatePresence, motion } from "framer-motion";
@@ -22,17 +23,25 @@ import { youngSerif } from "@/components/site/home/fonts";
 import { useSendLink } from "@/components/parent/useSendStudentLink";
 import { ROUTES } from "@/components/site/routes";
 import { PRO_PLAN, PRO_TERMS } from "@/lib/marketing/offer";
+import { seatWaitsLine } from "@/lib/plans/opening-words";
 import { payLinkAction } from "@/lib/checkout/pay-link-action";
 import { useStill } from "@/lib/painting/useStill";
 import styles from "./trial.module.css";
-import { PRO_DEFAULT_TERM, TRIAL_WORDS as W, chargeLine, type ProTerm } from "./words";
+import {
+  PRO_DEFAULT_TERM,
+  PRO_WORDS,
+  TRIAL_WORDS as W,
+  chargeLine,
+  payLine,
+  type ProTerm,
+} from "./words";
 
 const UP = { type: "spring", stiffness: 420, damping: 38, mass: 1 } as const;
 const STILL = { duration: 0 } as const;
 
 /** A student under 18 rarely pays: their parent does, on a page of their own that needs no account. */
-function AskParent() {
-  const { state, send } = useSendLink(payLinkAction, W.parentText);
+function AskParent({ text }: { text: string }) {
+  const { state, send } = useSendLink(payLinkAction, text);
   const said =
     state.kind === "copied"
       ? W.parentCopied
@@ -64,11 +73,17 @@ function AskParent() {
 export default function TrialOffer({
   open,
   why,
+  hadPlan = false,
+  cohortOpens,
   onClose,
 }: {
   open: boolean;
   /** A locked thing opened it: its reason is the heading, with one line under it. */
   why?: { title: string; say: string } | null;
+  /** They have had a plan before: Pro is paid from today, and no trial is named. */
+  hadPlan?: boolean;
+  /** They hold a Cohort seat that has not opened yet: the day it does, and no offer of another. */
+  cohortOpens?: { at: string | null };
   onClose: () => void;
 }) {
   const still = useStill();
@@ -119,8 +134,9 @@ export default function TrialOffer({
   const now = useMemo(() => new Date(), [open]); // eslint-disable-line react-hooks/exhaustive-deps
   const cards = useMemo(() => {
     const { headline: _headline, ...all } = pricingData(now);
+    if (hadPlan) return all;
     return { ...all, self: all.self.map((p) => (p.id === PRO_PLAN.id ? { ...p, cta: W.go } : p)) };
-  }, [now]);
+  }, [now, hadPlan]);
 
   return (
     <AnimatePresence>
@@ -147,9 +163,10 @@ export default function TrialOffer({
             onClick={(e) => e.stopPropagation()}
           >
             <h2 id="trial-title" className={why?.title ? styles.why : styles.sr}>
-              {why?.title || W.title}
+              {why?.title || (hadPlan ? PRO_WORDS : W).title}
             </h2>
             {why?.say ? <p className={styles.say}>{why.say}</p> : null}
+            {cohortOpens ? <p className={styles.say}>{seatWaitsLine(cohortOpens.at)}</p> : null}
             <div
               className={`kp-plans ${styles.card} ${hanken.variable} ${youngSerif.variable} ${fraunces.variable}`}
             >
@@ -165,12 +182,14 @@ export default function TrialOffer({
               />
             </div>
             <p className={styles.charge} aria-live="polite">
-              {chargeLine(term, now)}
+              {hadPlan ? payLine(term) : chargeLine(term, now)}
             </p>
-            <AskParent />
-            <a className={styles.more} href={ROUTES.pricing}>
-              {W.more}
-            </a>
+            <AskParent text={(hadPlan ? PRO_WORDS : W).parentText} />
+            {cohortOpens ? null : (
+              <a className={styles.more} href={ROUTES.pricing}>
+                {W.more}
+              </a>
+            )}
             <button type="button" className={styles.later} onClick={onClose}>
               {W.later}
             </button>

@@ -9,7 +9,6 @@ const answer = vi.hoisted(() => vi.fn(async () => "An answer."));
 vi.mock("./ask/ask", async (real) => ({
   ...(await real<typeof import("./ask/ask")>()),
   askKarman: answer,
-  useClearCorner: () => {},
 }));
 
 import AskPage from "./ask/AskPage";

@@ -74,11 +74,11 @@ export interface Menu {
   today?: boolean;
 }
 
-/** A student seated in a school class: this menu with Homework, so the work their
- *  teachers assign has a tab. On a phone Homework takes Rewards' place on the right and Rewards goes
+/** A student in a school class or on a tutor's roster: this menu with Homework, so the work their
+ *  teacher or tutor sets has a tab. On a phone Homework takes Rewards' place on the right and Rewards goes
  *  under More; the Library stays the middle of the five, with Progress and the Mistake Log at its
  *  left. On the desktop Homework comes first, as on the taught plans. */
-export const SCHOOL_MENU: Menu = {
+export const GIVEN_WORK_MENU: Menu = {
   bar: ["progress", "mistakes", "library", "homework", "more"],
   rail: ["homework", "library", "progress", "mistakes", "rewards"],
   home: "library",
@@ -97,11 +97,11 @@ export const TODAY_MENU: Menu = {
 export const labelOf = (page: Page, menu: Menu): string =>
   page === "homework" && menu.today ? "Today" : LABEL[page];
 
-/** The menu a student sees: their plan's, or the school one for a student in a class. A
- *  student with no school keeps the menu as it is. */
-export const menuOf = (plan: Plan, school = false, today = false): Menu =>
-  plan === "practice" && school
-    ? SCHOOL_MENU
+/** The menu a student sees: their plan's, or the one with Homework for a student a teacher or tutor sets
+ *  work for. Everyone else keeps the menu as it is. */
+export const menuOf = (plan: Plan, givenWork = false, today = false): Menu =>
+  plan === "practice" && givenWork
+    ? GIVEN_WORK_MENU
     : plan === "practice" && today
       ? TODAY_MENU
       : PLANS[plan];

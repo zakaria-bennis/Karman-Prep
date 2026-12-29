@@ -9,11 +9,17 @@ import { about } from "@/lib/study-plan/summary";
 import type { Work } from "./homeworkData";
 import { DAILY, keyOf, startOf } from "./homeworkStart";
 import { usePortalData } from "./portalData";
+import type { PortalData } from "@/lib/portal/data";
 import type { NextStep } from "./play/end-view";
 import type { PlayRequest } from "./play/usePlay";
 
 /** The Challenge, among the ids of the day's work. */
 export const CHALLENGE = "challenge";
+
+/** Whether the Daily 10 is locked: Free's questions are used up and today's is not begun. A half done one can be
+ *  finished (assembler/begun-run.ts). */
+export const dailyLocked = (data: Pick<PortalData, "planId" | "access" | "begun">) =>
+  isLocked("questions", data.planId, data.access) && !data.begun?.daily;
 
 export type Task = { id: string; name: string; minutes: number };
 
@@ -29,9 +35,9 @@ export const minutesOf = (w: Work) =>
 export const DAILY_MINUTES = 13;
 export const CHALLENGE_MINUTES = 4;
 
-/** Free's questions are used up and this piece asks some. */
+/** Free's questions are used up and this piece asks some. One half done that a wider plan began can be finished. */
 export const asksOut = (w: Work, out: boolean) =>
-  out && ["set", "review", "trial"].includes(w.task?.type ?? "");
+  out && !w.task?.finishes && ["set", "review", "trial"].includes(w.task?.type ?? "");
 /** Still to do, but the student's plan does not open it: listed with its way on, never counted as left. */
 export const held = (w: Work, out: boolean) =>
   w.state !== "done" && (!!w.task?.locked || asksOut(w, out));
@@ -41,6 +47,7 @@ export function tasksLeft({
   challengeDone,
   work,
   out = false,
+  dailyBegun = false,
   real = true,
 }: {
   dailyDone: boolean;
@@ -49,13 +56,17 @@ export function tasksLeft({
   work: readonly Work[];
   /** Free's questions are used up: only what asks for none of them is offered. */
   out?: boolean;
+  /** Today's Daily 10 is half done: it can be finished all the same. */
+  dailyBegun?: boolean;
   /** False on the design page, where every piece starts. */
   real?: boolean;
 }): Task[] {
   const starts = (w: Work) => !real || !!(w.task || w.review || w.href);
   return [
     ...(challengeDone ? [] : [{ id: CHALLENGE, name: "Challenge", minutes: CHALLENGE_MINUTES }]),
-    ...(dailyDone || out ? [] : [{ id: DAILY, name: "Daily 10", minutes: DAILY_MINUTES }]),
+    ...(dailyDone || (out && !dailyBegun)
+      ? []
+      : [{ id: DAILY, name: "Daily 10", minutes: DAILY_MINUTES }]),
     ...work
       .filter((w) => w.state === "todo" || w.state === "missing")
       .filter((w) => starts(w) && !held(w, out))
@@ -110,6 +121,7 @@ export function useNextTask(request: PlayRequest): NextStep | null {
       (w) => w.from === 0 && !(mine && keyOf(startOf(w, true)) === mine)
     ),
     out: isLocked("questions", data.planId, data.access),
+    dailyBegun: !!data.begun?.daily,
   });
   // with no list of their own, only the Challenge follows, and only the Daily 10
   const next = homework

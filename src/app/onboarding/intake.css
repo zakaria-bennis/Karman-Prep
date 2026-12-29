@@ -621,68 +621,6 @@
   scale: 1;
   opacity: 1;
 }
-/* for a mouse: the hand that drags it, and one arrow above the other at the band's right end */
-.ks .ob-turn {
-  display: none;
-}
-@media (hover: hover) and (pointer: fine) {
-  .ks .ob-wheel > div,
-  .ks .ob-wheel > div > button {
-    cursor: grab;
-  }
-  .ks .ob-wheel > div[data-drag],
-  .ks .ob-wheel > div[data-drag] > button {
-    cursor: grabbing;
-  }
-  /* while it is dragged it follows the hand, and settles on a score when it is let go */
-  .ks .ob-wheel > div[data-drag] {
-    scroll-snap-type: none;
-    user-select: none;
-  }
-  .ks .ob-turn {
-    position: absolute;
-    top: 50%;
-    right: 6px;
-    translate: 0 -50%;
-    display: grid;
-    gap: 2px;
-  }
-  .ks .ob-turn button {
-    display: grid;
-    place-items: center;
-    width: 48px;
-    height: calc(var(--ob-row) * 0.86);
-    padding: 0;
-    border-radius: 14px;
-    background: none;
-    color: inherit;
-    opacity: 0.75;
-    transition:
-      opacity var(--t-ui) var(--out),
-      background-color var(--t-ui) var(--out),
-      scale var(--t-press) var(--out);
-  }
-  /* both arrows stand inside the picked score's band; each keeps its full height to press */
-  .ks .ob-turn button:first-child {
-    align-items: end;
-    padding-bottom: 5px;
-  }
-  .ks .ob-turn button:last-child {
-    align-items: start;
-    padding-top: 5px;
-  }
-  .ks .ob-turn button:hover {
-    background: rgb(var(--k-ivory) / 0.12);
-    opacity: 1;
-  }
-  .ks .ob-turn button:active {
-    scale: 0.94;
-  }
-  .ks .ob-turn button[disabled] {
-    background: none;
-    opacity: 0.25;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   .ks .ob-wheel > div > button {
     transition: none;

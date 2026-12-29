@@ -21,7 +21,12 @@ vi.mock("@/lib/assembler/run-store", () => ({
   findOpenRun: async () => m.open,
   latestFinishedRun: async () => null,
   loadResponses: async () => [],
-  insertRun: async (input: typeof m.inserted) => ((m.inserted = input), { ...input, id: "new" }),
+}));
+vi.mock("@/lib/assembler/one-start", () => ({
+  insertOneStart: async (input: typeof m.inserted) => (
+    (m.inserted = input),
+    { run: { ...input, id: "new" }, made: true }
+  ),
 }));
 vi.mock("@/lib/assembler/run-view", () => ({ buildView: (r: unknown) => r }));
 vi.mock("@/lib/assembler/time-trial-run", () => ({

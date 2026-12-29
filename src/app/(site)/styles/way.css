@@ -68,10 +68,10 @@
 .ks[data-way="in"] .gl-stage::before {
   background: var(--way-still) center / 100% 100%;
 }
-.ks:has(.gl[data-walk]) :is(.hd, .theme, .gl-rail, .gl-say) {
+.ks:has(.gl[data-walk]) :is(.hd, .gl-leave, .gl-say) {
   transition: opacity 0.4s ease;
 }
-.ks[data-way="in"]:has(.gl[data-walk]) :is(.hd, .theme, .gl-rail, .gl-pin) {
+.ks[data-way="in"]:has(.gl[data-walk]) :is(.hd, .gl-leave, .gl-pin) {
   animation: way-words 0.6s var(--out) both;
 }
 /* the title does not wait for the page's scripts, unless the visitor landed at one of the studies */
@@ -85,7 +85,7 @@
 }
 
 /* ---------- out: the hall's own words and buttons go first ---------- */
-.ks[data-way="rise"] :is(.hd, .theme, .gl-rail),
+.ks[data-way="rise"] :is(.hd, .gl-leave),
 .ks[data-way="rise"] .gl[data-walk] .gl-pin {
   opacity: 0;
   pointer-events: none;
@@ -123,43 +123,5 @@ html:has(.ks[data-way="in"])::view-transition-old(root) {
   }
   100% {
     opacity: 0;
-  }
-}
-
-/* ---------- the way out, beside the logo ---------- */
-.ks .hd .leave {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  min-height: 44px;
-  margin-right: auto;
-  padding: 0 10px;
-  color: inherit;
-  font-size: 16.5px;
-  font-weight: 700;
-  text-decoration: none;
-}
-.ks .hd .leave svg {
-  width: 20px;
-  height: 20px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2.2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  transition: translate 0.3s var(--out);
-}
-/* the narrowest phones: the word is enough */
-@media (max-width: 380px) {
-  .ks .hd .leave {
-    margin-left: 4px;
-  }
-  .ks .hd .leave svg {
-    display: none;
-  }
-}
-@media (hover: hover) and (pointer: fine) {
-  .ks .hd .leave:hover svg {
-    translate: 0 -4px;
   }
 }

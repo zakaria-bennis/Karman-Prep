@@ -49,7 +49,10 @@ export function HomeworkList({
   const real = usePortalData() !== null;
   const [open, setOpen] = useState(false);
   const left = day.work.filter((w) => w.state !== "done");
-  const first = daily && !out ? undefined : left.find((w) => !held(w, out));
+  // a Daily 10 half done can be finished, whatever the plan has left
+  const tenBegun = has.begun(DAILY, { kind: "daily" });
+  const tenOut = out && !tenBegun;
+  const first = daily && !tenOut ? undefined : left.find((w) => !held(w, out));
   const done = [...extra, ...day.work.filter((w) => w.state === "done")];
   return (
     <>
@@ -61,9 +64,9 @@ export function HomeworkList({
           {daily && (
             <DailyTen
               onStart={onDaily}
-              begun={has.begun(DAILY, { kind: "daily" })}
-              out={out}
-              big={!behind && !challenge && !out}
+              begun={tenBegun}
+              out={tenOut}
+              big={!behind && !challenge && !tenOut}
             />
           )}
         </div>

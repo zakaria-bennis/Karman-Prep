@@ -5,7 +5,9 @@ import path from "node:path";
 import { beforeEach, expect, it, vi } from "vitest";
 
 const installments = vi.hoisted(() => vi.fn(async () => 3));
+const deposits = vi.hoisted(() => vi.fn(async () => 2));
 vi.mock("@/lib/billing/installments-ended", () => ({ sweepEndedInstallments: installments }));
+vi.mock("@/lib/checkout/pro-until-cohort", () => ({ sweepDeposits: deposits }));
 vi.mock("@/lib/observability/cron", () => ({
   withCronInstrumentation: (_name: string, handler: unknown) => handler,
 }));
@@ -37,7 +39,7 @@ it("runs with the secret and says how many plans it read", async () => {
   vi.stubEnv("CRON_SECRET", "s3cret");
   const res = await call("Bearer s3cret");
   expect(res.status).toBe(200);
-  expect(await res.json()).toEqual({ installmentPlansRead: 3 });
+  expect(await res.json()).toEqual({ installmentPlansRead: 3, depositSeatsRead: 2 });
   expect(installments).toHaveBeenCalledTimes(1);
 });
 

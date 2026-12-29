@@ -66,7 +66,7 @@ import { LevelCheckLeft, MoreEndless, NextWorkshop } from "./TodayParts";
 import plan from "./todayParts.module.css";
 import { demoOf } from "./play/requestOf";
 import { useWarm } from "./play/warm";
-import { maybeExamName, PLACEMENT_FORM } from "@/lib/exams/placement";
+import { maybeExamName, PLACEMENT_FORM, shownNumber } from "@/lib/exams/placement";
 import { isLocked } from "@/lib/portal/locks";
 import { useBegun } from "./useBegun";
 import { planTaskDoneAction } from "@/lib/study-plan/actions";
@@ -150,8 +150,10 @@ export default function Homework({
     }));
   const todaysWork = mark(weekFor(0))[today.getDay()].work;
   const out = !!data && isLocked("questions", data.planId, data.access);
+  const dailyBegun = !!has.begun(DAILY, { kind: "daily" });
   const tasks = tasksLeft({
     dailyDone,
+    dailyBegun,
     challengeDone: challenge === "done",
     work: todaysWork,
     out,
@@ -330,7 +332,7 @@ export default function Homework({
       addDays(today, 1));
   const examOpens = week === 0 && heldToday ? freeDay.getTime() : weekStart;
   // on a study plan the Daily 10 and the Challenge are two of the day's things
-  const dailyLeft = !dailyDone && !out;
+  const dailyLeft = !dailyDone && (!out || dailyBegun);
   const things = planned && day.from === 0 ? (dailyDone || dailyLeft ? 2 : 1) : 0;
   const mine = day.from === 0 ? day.work.filter((w) => !held(w, out)) : day.work;
   const count = tally(mine);
@@ -425,6 +427,8 @@ export default function Homework({
       }
       open={examOpen}
       due={due}
+      number={planned || real ? shownNumber(real?.plan?.examForm ?? 1) : weekNow + week}
+      hold={real?.examOpens}
       character={whole}
     />
   );

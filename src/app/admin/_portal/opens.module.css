@@ -149,7 +149,7 @@
   stroke-dashoffset: 1;
 }
 
-.mark:has(.check[style*="opacity"]) .chev {
+.card[data-settled] .chev {
   opacity: 0;
 }
 

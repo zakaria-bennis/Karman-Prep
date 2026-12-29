@@ -2,8 +2,8 @@
 // puzzle, the same word for everyone that day, then a new one tomorrow ("It's one daily puzzle"). Wordle rules
 // on words from the bank's vocabulary questions; on the third guess the player unlocks one hint of their
 // choice, root, prefix or suffix. The hint fills in (or tells) those letters and says what the part means. A
-// word without that part says so ("out of luck"), and the hint is used up ("if there's no prefix, their hint
-// is used up"). The screen is src/app/dashboard/student/_portal/Wordline.tsx.
+// part the word does not have cannot be chosen, so the one hint is never used up on nothing (his words of
+// 2026-12-28, in place of "out of luck"). The screen is src/app/dashboard/student/_portal/Wordline.tsx.
 import { MAX_GUESSES } from "./daily-word";
 import { WORDS, usesOf, type PartKind, type VocabWord } from "./word-list";
 
@@ -102,28 +102,19 @@ export function saveDay(game: WordlineDay): void {
   }
 }
 
-export type WordlineHint =
-  | {
-      kind: PartKind;
-      found: true;
-      /** The part as written ("in-"). */
-      part: string;
-      meaning: string;
-      origin: string | null;
-      /** The letters in this word, or null when the modern spelling hides the part. */
-      letters: string | null;
-      /** Where those letters sit in the word (0-based), to fill in; empty when hidden. */
-      positions: number[];
-      /** What the hint says. */
-      text: string;
-    }
-  | { kind: PartKind; found: false; text: string };
-
-const OUT_OF_LUCK: Record<PartKind, string> = {
-  prefix: "No prefix. Out of luck.",
-  root: "No clear root. Out of luck.",
-  suffix: "No suffix. Out of luck.",
-};
+export interface WordlineHint {
+  kind: PartKind;
+  /** The part as written ("in-"). */
+  part: string;
+  meaning: string;
+  origin: string | null;
+  /** The letters in this word, or null when the modern spelling hides the part. */
+  letters: string | null;
+  /** Where those letters sit in the word (0-based), to fill in; empty when hidden. */
+  positions: number[];
+  /** What the hint says. */
+  text: string;
+}
 
 function where(word: string, letters: string, kind: PartKind, after: number): number {
   if (kind === "prefix") return word.startsWith(letters) ? 0 : word.indexOf(letters);
@@ -134,9 +125,9 @@ function where(word: string, letters: string, kind: PartKind, after: number): nu
 
 /** The hint of one kind for a word. With more than one part of a kind, the outermost: the first prefix, the
  *  first root, the last suffix. */
-export function wordlineHint(word: VocabWord, kind: PartKind): WordlineHint {
+export function wordlineHint(word: VocabWord, kind: PartKind): WordlineHint | null {
   const uses = usesOf(word, kind);
-  if (uses.length === 0) return { kind, found: false, text: OUT_OF_LUCK[kind] };
+  if (uses.length === 0) return null;
   const use = kind === "suffix" ? uses[uses.length - 1] : uses[0];
   const prefixLen = word.prefixes[0]?.letters?.length ?? 0;
   const at = use.letters ? where(word.word, use.letters, kind, prefixLen) : -1;
@@ -144,7 +135,6 @@ export function wordlineHint(word: VocabWord, kind: PartKind): WordlineHint {
   const about = use.part.origin ? `${use.part.meaning} (${use.part.origin})` : use.part.meaning;
   return {
     kind,
-    found: true,
     part: use.part.part,
     meaning: use.part.meaning,
     origin: use.part.origin,

@@ -30,7 +30,7 @@ describe("the words between two pieces of math", () => {
   });
   it("keep the last letter with the word before it", () => {
     const { container } = render(<MathText text="What is the value of $x$?" />);
-    expect(container.querySelector('[style*="nowrap"]')?.textContent).toMatch(/^of x.*\?$/);
+    expect(container.querySelector("[data-nowrap]")?.textContent).toMatch(/^of x.*\?$/);
   });
 });
 
@@ -385,6 +385,7 @@ describe("what stays on the line of the math before it", () => {
       const kept = [...container.querySelectorAll("span")].find(
         (el) => el.style.whiteSpace === "nowrap"
       );
+      expect(kept?.dataset.nowrap).toBe("");
       expect(kept?.textContent?.endsWith(text.includes("-c") ? "-coordinate" : "?")).toBe(true);
       expect(container.textContent).toContain(text.includes("-c") ? "-coordinate of" : "?");
     }

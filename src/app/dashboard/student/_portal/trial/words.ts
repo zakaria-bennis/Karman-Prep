@@ -2,6 +2,7 @@
 // no price or day is written twice. The selling words never mention a card either way (founder,
 // 2026-12-20); the line under the terms states the amount and the day it is charged.
 import {
+  ONE_TRIAL_RULE,
   PLAN_RENEWAL,
   PRO_DEFAULT_TERM,
   PRO_PLAN,
@@ -38,18 +39,35 @@ export function thenLine(term: ProTerm, now: Date, timeZone?: string): string {
 export const chargeLine = (term: ProTerm, now: Date, timeZone?: string): string =>
   `$0 today. ${thenLine(term, now, timeZone)}`;
 
+/** Under the terms for a student who has had a plan before: no free days, so what is paid today. */
+export function payLine(term: ProTerm): string {
+  const t = PRO_TERMS.find((x) => x.term === term) ?? PRO_TERMS[0];
+  const price = formatPrice(t.price);
+  if (!t.renews) return `${price} today, for 12 months. It doesn't renew.`;
+  return `${price} today, then ${price} ${t.months === 1 ? "a month" : `every ${t.months} months`}. ${PLAN_RENEWAL}`;
+}
+
 /** On the screen after the payment page, once the free days have begun. */
 export function startedLine(term: ProTerm, now: Date, timeZone?: string): string {
   const t = PRO_TERMS.find((x) => x.term === term) ?? PRO_TERMS[0];
   return `Nothing was charged today. Your first payment is ${formatPrice(t.price)} on ${chargeDay(now, timeZone)}.`;
 }
 
+/** One free trial per card or payment account (src/lib/billing/one-trial.ts), on the payment page. */
+export const ONE_TRIAL = {
+  /** Right under the payment page's button. {amount} is the first payment, less any promotion code. */
+  under: "$0 today, or {amount} today if your card or payment account already had a free trial.",
+  /** Once paid, in place of "nothing was charged today". */
+  charged:
+    "Your card or payment account already had a free trial, so your plan began with its first payment.",
+} as const;
+
 /** The payment page's three steps: today, the reminder the day before the first payment
  *  (src/lib/billing/trial-reminder.ts sends it), and the day that payment is taken. */
 export function trialSteps(term: ProTerm, now: Date, timeZone?: string) {
   const t = PRO_TERMS.find((x) => x.term === term) ?? PRO_TERMS[0];
   return [
-    { when: "Today", what: `All of ${PRO_PLAN.name} opens. You pay $0.` },
+    { when: "Today", what: `All of ${PRO_PLAN.name} opens. You pay $0. ${ONE_TRIAL_RULE}` },
     {
       when: chargeDay(new Date(now.getTime() - DAY), timeZone),
       what: "We email you a reminder.",
@@ -69,8 +87,6 @@ export const TRIAL_WORDS = {
   /** The payment page's heading when the plan starts with the free days. */
   payTitle: `${PRO_PLAN.name}, free for ${PRO_TRIAL.days} days`,
   starting: "Starting your trial",
-  /** Right under the payment page's button. */
-  under: "$0 today. Cancel any time.",
   /** Under the offer's card: closes it. */
   later: "Not now",
   /** Beside the student's own button: a link their parent pays on (/join/pay). */
@@ -84,5 +100,15 @@ export const TRIAL_WORDS = {
   more: "Want a tutor? See Cohort and Private",
   /** The bar across the portal for a student on the free plan. */
   bar: `Unlock all of Karman with a ${PRO_TRIAL.days}-day free trial.`,
+  /** After the day a Cohort seat opens, on the same bar. */
+  barWaiting: `Want ${PRO_PLAN.name} before then?`,
   barGo: "Start free trial",
+} as const;
+
+/** The same offer to a student who has had a plan before: Pro at its price, and no trial named. */
+export const PRO_WORDS = {
+  title: `Everything in ${PRO_PLAN.name}`,
+  bar: `Unlock all of Karman with ${PRO_PLAN.name}.`,
+  barGo: `See ${PRO_PLAN.name}`,
+  parentText: `Can you pay for Karman ${PRO_PLAN.name} for me?`,
 } as const;

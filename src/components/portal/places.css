@@ -12,7 +12,9 @@
   background: var(--place-day) center / cover no-repeat;
   background-color: var(--bg, #f2efe8);
 }
+/* by night the color under the picture is night too: it shows until the picture has arrived */
 :root[data-kp-mode="dark"] .kp-place {
+  background-color: #0f0e16;
   background-image: var(--place-night);
 }
 @media (max-width: 700px) and (orientation: portrait) {

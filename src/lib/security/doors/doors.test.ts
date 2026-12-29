@@ -12,6 +12,7 @@ const doors = new DoorScan(path.resolve(__dirname, "../../../..")).doors();
 
 /** Doors that do not read a signed-in account, and what stands in its place. */
 const OPEN: Record<string, string> = {
+  "src/app/(site)/contact/actions.ts#sendContact": "public form, limited by address",
   "src/app/(site)/lead-actions.ts#submitLead": "public form, limited by address",
   "src/app/(site)/schools/school-call-actions.ts#submitSchoolCall":
     "public form, limited by address",
@@ -61,7 +62,6 @@ const BY_HAND: Record<string, string> = {
   "src/app/api/chat/upload/route.ts#POST": "size, type and first bytes",
   "src/app/api/cron/cohort-setup-reminder/route.ts#POST": "reads only the secret",
   "src/app/api/cron/ingest-csv-inbox/route.ts#POST": "reads only the secret",
-  "src/app/api/cron/pause-ended-installments/route.ts#POST": "reads only the secret",
   "src/app/api/cron/trial-reminders/route.ts#POST": "reads only the secret",
   "src/app/api/email/stop/route.ts#GET": "the signature covers what is read",
   "src/app/api/email/stop/route.ts#POST": "the signature covers what is read",

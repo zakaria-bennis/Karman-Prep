@@ -37,9 +37,11 @@ export default function StartGuide({ enabled }: { enabled: boolean }) {
     if (offer) markStartDone("trial");
   }, [offer]);
 
+  // a student who has had a plan before has no free days to try
+  const steps = W.steps.filter((s) => s.key !== "trial" || !real?.hadPlan);
   const done = (k: StartStep) => state.done.includes(k);
-  const next = W.steps.find((s) => !done(s.key))?.key ?? null;
-  const count = W.steps.filter((s) => done(s.key)).length;
+  const next = steps.find((s) => !done(s.key))?.key ?? null;
+  const count = steps.filter((s) => done(s.key)).length;
   const open = enabled && !state.folded;
 
   useEffect(() => {
@@ -93,7 +95,7 @@ export default function StartGuide({ enabled }: { enabled: boolean }) {
             </button>
           </header>
           <ol>
-            {W.steps.map((s) => (
+            {steps.map((s) => (
               <li
                 key={s.key}
                 data-now={s.key === next || undefined}
@@ -120,10 +122,10 @@ export default function StartGuide({ enabled }: { enabled: boolean }) {
       )}
       {enabled && state.folded && next && (
         <button type="button" className={styles.chip} onClick={() => foldStart(false)}>
-          <span className={styles.ring} style={{ "--part": count / W.steps.length } as never} />
+          <span className={styles.ring} style={{ "--part": count / steps.length } as never} />
           {W.chip}
           <b>
-            {count}/{W.steps.length}
+            {count}/{steps.length}
           </b>
         </button>
       )}

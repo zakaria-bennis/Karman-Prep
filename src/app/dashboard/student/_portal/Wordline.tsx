@@ -6,8 +6,8 @@
 // rules on a word from the bank's vocabulary questions (src/lib/vocabulary/wordline.ts): six guesses, green
 // for the right letter in the right place, yellow for a letter elsewhere in the word.
 //   Left   the board, the hint and the keyboard. Once two guesses are in, the player may take one hint of
-//          their choice: prefix, root or suffix. It fills in those letters and says what the part means;
-//          a word without that part says so ("out of luck") and the hint is spent.
+//          their choice: prefix, root or suffix. It fills in those letters and says what the part means.
+//          A part the word does not have is off, so the hint is never spent on nothing.
 //   Right  the rules while playing; at the end, the word, its meaning, its parts and when the next one
 //          comes.
 // Guesses are checked against the same word lists as the daily word game (public/vocabulary/).
@@ -35,6 +35,7 @@ import { buzz } from "./buzz";
 import styles from "./wordline.module.css";
 
 const ROWS = ["qwertyuiop", "asdfghjkl", "zxcvbnm"];
+const KINDS = ["prefix", "root", "suffix"] as const;
 const KIND: Record<PartKind, string> = { prefix: "Prefix", root: "Root", suffix: "Suffix" };
 const SAY: Record<LetterResult, string> = {
   correct: "right place",
@@ -148,7 +149,7 @@ export function WordlinePage() {
   );
   const given = useMemo(() => {
     const m = new Map<number, string>();
-    if (hint?.found && hint.letters) hint.positions.forEach((p, i) => m.set(p, hint.letters![i]));
+    if (hint?.letters) hint.positions.forEach((p, i) => m.set(p, hint.letters![i]));
     return m;
   }, [hint]);
 
@@ -213,7 +214,7 @@ export function WordlinePage() {
 
   const take = (kind: PartKind) => {
     if (!answer || hint || !hintOpen(guesses.length) || over) return;
-    if (!wordlineHint(answer, kind).found) buzz(30);
+    if (!wordlineHint(answer, kind)) return;
     update({ hint: kind });
   };
 
@@ -222,7 +223,9 @@ export function WordlinePage() {
   const rows = Array.from({ length: MAX_GUESSES }, (_, r) => r);
   const open = hintOpen(guesses.length);
   /* one line under the board: what just went wrong, else what the hint asks */
-  const line = note || (hint || over ? "" : open ? "Take one hint" : "Hint after two guesses");
+  const any = KINDS.some((k) => wordlineHint(answer, k));
+  const ask = !any ? "This word has no hint" : open ? "Take one hint" : "Hint after two guesses";
+  const line = note || (hint || over ? "" : ask);
 
   return (
     <div className={`${lib.library} ${styles.page}`}>
@@ -285,20 +288,19 @@ export function WordlinePage() {
 
         <div className={styles.hint}>
           {hint ? (
-            <p className={styles.said} data-luck={hint.found ? undefined : ""}>
-              {hint.found ? (
-                <>
-                  <b>{hint.part}</b> {hint.meaning}
-                  {hint.origin ? <small> {hint.origin}</small> : null}
-                </>
-              ) : (
-                hint.text
-              )}
+            <p className={styles.said}>
+              <b>{hint.part}</b> {hint.meaning}
+              {hint.origin ? <small> {hint.origin}</small> : null}
             </p>
           ) : (
             <div className={styles.picks} role="group" aria-label="Hint">
-              {(["prefix", "root", "suffix"] as const).map((k) => (
-                <button key={k} type="button" disabled={!open || over} onClick={() => take(k)}>
+              {KINDS.map((k) => (
+                <button
+                  key={k}
+                  type="button"
+                  disabled={!open || over || !wordlineHint(answer, k)}
+                  onClick={() => take(k)}
+                >
                   {KIND[k]}
                 </button>
               ))}

@@ -175,15 +175,6 @@ const lesson: Lesson = {
       text: "The choice claims a cause or a future the graph cannot show. A graph shows what happened, not why.",
     },
   ],
-  tip: {
-    kind: "reading",
-    title: "The claim is a checklist",
-    steps: [
-      "Underline the group, the measure and the comparison the claim names.",
-      "Look only at those rows, bars or points, and read the units.",
-      "Keep the choice that is true to the figures and checks every box.",
-    ],
-  },
   quiz: [
     {
       passage:

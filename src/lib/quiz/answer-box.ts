@@ -12,6 +12,9 @@ import {
   waysToType,
 } from "@/lib/numeric-answer";
 
+/** The id of the box a typed answer goes in. */
+export const ANSWER_BOX_ID = "quiz-numeric-answer";
+
 /** The SAT's own box: 5 characters, or 6 when the answer starts with a minus (Bluebook). Every live
  *  typed answer in the bank can be typed in it and grades correct (scripts/exams/typed-keys-fit.ts,
  *  2026-12-07); a longer decimal is entered shortened, which grading accepts (isSatShortenedDecimal). */

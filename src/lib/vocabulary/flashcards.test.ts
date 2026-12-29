@@ -128,17 +128,13 @@ describe("Wordline", () => {
 
   it("fills in the part's letters and says what it means", () => {
     const hint = wordlineHint(findWord("abrasive")!, "root");
-    expect(hint).toMatchObject({ found: true, part: "ras", letters: "ras", positions: [2, 3, 4] });
-    expect(hint.text).toMatch(/^ras means /);
+    expect(hint).toMatchObject({ part: "ras", letters: "ras", positions: [2, 3, 4] });
+    expect(hint?.text).toMatch(/^ras means /);
     const suffix = wordlineHint(findWord("abrasive")!, "suffix");
-    expect(suffix).toMatchObject({ found: true, positions: [5, 6, 7] });
+    expect(suffix).toMatchObject({ positions: [5, 6, 7] });
   });
 
-  it("says so when the word has no such part, and that is the hint used", () => {
-    expect(wordlineHint(findWord("abandon")!, "prefix")).toEqual({
-      kind: "prefix",
-      found: false,
-      text: "No prefix. Out of luck.",
-    });
+  it("has no hint for a part the word does not have", () => {
+    expect(wordlineHint(findWord("abandon")!, "prefix")).toBeNull();
   });
 });
