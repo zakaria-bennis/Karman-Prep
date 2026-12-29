@@ -1,7 +1,7 @@
 import { expect, it, vi } from "vitest";
 import type { TaskType } from "@/lib/study-plan/engine";
 import { withBegun, workOfTask } from "@/lib/study-plan/work";
-import { keyOf } from "./homeworkStart";
+import { keyOf, startOf } from "./homeworkStart";
 import { stepTo, tasksLeft } from "./nextTask";
 
 vi.mock("server-only", () => ({}));
@@ -54,4 +54,26 @@ it("says about how long, to the nearest five minutes, and nothing when nobody kn
 it("takes only the day's own review for \"Mistakes to fix\", never one exam's mistakes", () => {
   expect(keyOf({ kind: "review" })).toBe("review:log");
   expect(keyOf({ kind: "review", exam: 4 })).toBeNull();
+});
+
+it("offers a tutor's mistake set, holds it on Free with no questions left, and lets one half done finish", () => {
+  const set = {
+    ...plan[1],
+    id: "tutor:hw-1",
+    task: undefined,
+    href: null,
+    name: "Mistake set",
+    much: "20 questions",
+    mistakes: { id: "hw-1" },
+  };
+  const request = startOf(set, true);
+  expect(request).toEqual({ kind: "review", homeworkId: "hw-1" });
+  expect(keyOf(request)).toBe("review:hw:hw-1");
+  expect(names({ work: [set] })).toContain("Mistake set");
+  expect(names({ out: true, work: [set] })).not.toContain("Mistake set");
+  const begun = { "review:hw:hw-1": { answered: 4, total: 20, finishes: true as const } };
+  // whichever day it is due
+  expect(names({ out: true, work: withBegun([{ ...set, from: 2 }], begun) })).toContain(
+    "Mistake set"
+  );
 });

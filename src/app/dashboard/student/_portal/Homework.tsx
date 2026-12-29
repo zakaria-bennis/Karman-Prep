@@ -51,6 +51,7 @@ import {
   WEEK_NOW,
   WEEKS,
   dayName,
+  emptyWeek,
   realWeek,
   planWeekOf,
   weekOf,
@@ -68,6 +69,7 @@ import { demoOf } from "./play/requestOf";
 import { useWarm } from "./play/warm";
 import { maybeExamName, PLACEMENT_FORM, shownNumber } from "@/lib/exams/placement";
 import { isLocked } from "@/lib/portal/locks";
+import { MATCHING_WORDS } from "@/lib/portal/placement-pending";
 import { useBegun } from "./useBegun";
 import { planTaskDoneAction } from "@/lib/study-plan/actions";
 import { isPackId } from "@/lib/vocabulary/packs";
@@ -109,9 +111,9 @@ export default function Homework({
   const today = useToday();
   /** The last day that can be stepped to: next week's Saturday. */
   const LAST = 13 - today.getDay();
-  /* a signed-in student's own work; the design page's is made up */
+  /* a signed-in student's own work, an empty week when nothing is set; only the design page's is made up */
   const data = usePortalData();
-  const real = data?.homework ?? null;
+  const real = data ? (data.homework ?? emptyWeek(data.today)) : null;
   // the tutor's work or the review sets did not load: what did load (the exam banner, the Daily 10,
   // other work) still shows, and the day says it didn't load rather than "Nothing due"
   const failed = !!real?.failed;
@@ -260,8 +262,7 @@ export default function Homework({
       return;
     }
     if (piece?.href) return window.location.assign(piece.href);
-    // a signed-in student's work is done only when it really is (the design page
-    // marks it done on the spot)
+    // a signed-in student's work is done only when it really is (the design page: on the spot)
     if (real) return;
     settle(id);
     setCheer(cheer + 1);
@@ -402,7 +403,7 @@ export default function Homework({
         failed
         ? [UNREAD_WORDS]
         : matching
-          ? ["Matching you with a tutor"]
+          ? [MATCHING_WORDS]
           : ["Nothing due"]
       : left === 0
         ? [day.from < 0 ? "Nothing missed" : "All done", "Nice work"]

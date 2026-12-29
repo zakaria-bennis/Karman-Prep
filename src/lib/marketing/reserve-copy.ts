@@ -160,9 +160,10 @@ export const RESERVE = {
     payWith: "Continue with {way}",
     paying: "Paying",
     loading: "Loading payment",
+    again: "Try again",
     errors: {
-      /** An ad blocker is the usual reason, and a refresh alone does not help with one. */
-      load: `Payment didn't load. If you use an ad blocker, turn it off for this page and refresh. Still stuck? Email ${CONTACT.general}.`,
+      /** An ad blocker is the usual reason. `again` is the button under it. */
+      load: `Payment didn't load. If you use an ad blocker, turn it off for this page and try again. Still stuck? Email ${CONTACT.general}.`,
       pay: "That payment didn't go through. Try again, or pay another way.",
     },
     /** Under the pay button. {terms} and {privacy} are the two links; a free trial pays nothing today. */

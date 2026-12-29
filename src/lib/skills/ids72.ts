@@ -581,6 +581,23 @@ export const ENDED_SKILLS: Readonly<Record<string, string>> = {
   "rw-lists-and-series": "rw-colons-and-dashes",
 };
 
+/** The skills the list gained when it went from 72 to 79 (2026-12-25), each cut out of older ones: a student may have
+ *  met its questions under those before it had a name (play/server/first-tries.ts). */
+export const NEW_IN_79: readonly string[] = [
+  "rw-notes-example",
+  "rw-transition-placement",
+  "m-meaning-linear",
+  "m-writing-lines",
+  "m-inequalities-from-words",
+  "m-rearranging-formulas",
+  "m-absolute-value",
+  "m-how-many-quadratic",
+  "m-exponential-values",
+  "m-meaning-nonlinear",
+  "m-function-graphs",
+  "m-scaling-shapes",
+];
+
 const BY_ID = new Map(SKILLS72.map((s) => [s.id, s]));
 
 /** The ID in use today: an ended skill's ID becomes the one that carries on for it, any other stays as it is. Use it

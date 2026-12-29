@@ -37,7 +37,10 @@ export const CHALLENGE_MINUTES = 4;
 
 /** Free's questions are used up and this piece asks some. One half done that a wider plan began can be finished. */
 export const asksOut = (w: Work, out: boolean) =>
-  out && !w.task?.finishes && ["set", "review", "trial"].includes(w.task?.type ?? "");
+  out &&
+  (w.mistakes
+    ? !w.mistakes.finishes
+    : !w.task?.finishes && ["set", "review", "trial"].includes(w.task?.type ?? ""));
 /** Still to do, but the student's plan does not open it: listed with its way on, never counted as left. */
 export const held = (w: Work, out: boolean) =>
   w.state !== "done" && (!!w.task?.locked || asksOut(w, out));
@@ -61,7 +64,7 @@ export function tasksLeft({
   /** False on the design page, where every piece starts. */
   real?: boolean;
 }): Task[] {
-  const starts = (w: Work) => !real || !!(w.task || w.review || w.href);
+  const starts = (w: Work) => !real || !!(w.task || w.review || w.mistakes || w.href);
   return [
     ...(challengeDone ? [] : [{ id: CHALLENGE, name: "Challenge", minutes: CHALLENGE_MINUTES }]),
     ...(dailyDone || (out && !dailyBegun)

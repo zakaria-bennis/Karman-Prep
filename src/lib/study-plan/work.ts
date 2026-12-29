@@ -2,6 +2,7 @@
 import { skill72 } from "@/lib/skills/ids72";
 import { addDayKey } from "@/lib/dates/calendar-days";
 import { BACK_PACK, deckPack } from "@/lib/vocabulary/packs";
+import { homeworkScope } from "@/lib/play/mistake-homework";
 import { trialName, trialScopeOf } from "@/lib/play/trial-name";
 import type { BegunMap } from "@/lib/portal/begun";
 import { between } from "@/lib/portal/progress";
@@ -119,7 +120,12 @@ export function workOfTask(
  *  free trial nor the 50 questions hold them (assembler/begun-run.ts). */
 export const withBegun = (work: readonly RealWork[], begun: BegunMap): RealWork[] =>
   work.map((w) => {
-    const { task } = w;
+    const { task, mistakes } = w;
+    // a tutor's mistake set, whichever day it is due
+    if (mistakes)
+      return begun[homeworkScope(mistakes.id)]?.finishes
+        ? { ...w, mistakes: { ...mistakes, finishes: true as const } }
+        : w;
     if (w.from !== 0 || (task?.type !== "set" && task?.type !== "review")) return w;
     const finishes = begun[`${task.type}:${skill72(task.skillId)?.id ?? "log"}`]?.finishes;
     return finishes ? { ...w, task: { ...task, locked: false, finishes } } : w;

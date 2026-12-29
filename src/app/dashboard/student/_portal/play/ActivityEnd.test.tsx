@@ -156,3 +156,17 @@ it("opens a mistake set's question from its row, and no other ending's", () => {
   show(daily);
   expect(screen.queryByRole("button", { name: /see the explanation/ })).toBeNull();
 });
+
+it("says what the skills tried for the first time paid, the multiplier in, and nothing without any", () => {
+  const coinLines = [
+    { label: "6 right answers", coins: 45 },
+    { label: "First try in 10 skills", coins: 250 },
+  ];
+  show({ ...daily, coins: 325, multiplier: 1.1, coinLines });
+  expect(screen.getByText("First try in 10 skills").textContent).toBe(
+    "First try in 10 skills +275"
+  );
+  cleanup();
+  show({ ...daily, coins: 45, coinLines: coinLines.slice(0, 1) });
+  expect(screen.queryByText(/First try/)).toBeNull();
+});

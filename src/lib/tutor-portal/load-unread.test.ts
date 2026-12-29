@@ -8,13 +8,19 @@ import type { TutorCaller } from "./access";
 const m = vi.hoisted(() => ({
   db: null as unknown as { client: unknown },
   overview: vi.fn(),
+  checkout: vi.fn(),
+  kids: ["c_kid"],
+  tables: {} as Record<string, Record<string, unknown>[]>,
 }));
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/integrations/stripe/client", () => ({
+  stripe: { checkout: { sessions: { retrieve: m.checkout } } },
+}));
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => m.db.client }));
 vi.mock("@/lib/supabase/queries/tutor", () => ({
   fetchTutorScope: async () => ({
     cohorts: [{ id: "class-1", name: "Tuesday", status: "active" }],
-    studentClerkIds: ["c_kid"],
+    studentClerkIds: m.kids,
     tutorUserId: "tutor-1",
   }),
 }));
@@ -56,38 +62,36 @@ const held = (id: string, hours: number) => ({
 /** The tutor's own rows; `down` fails that many times. */
 function world(down: string | null = null, times = Infinity) {
   let failed = 0;
-  m.db = memorySupabase(
-    {
-      users: [
-        { id: "tutor-1", clerk_id: "c_tutor", role: "tutor", first_name: "Tutor" },
-        {
-          id: "kid-1",
-          clerk_id: "c_kid",
-          role: "student",
-          first_name: "Kid",
-          created_at: at(-900),
-        },
-      ],
-      cohorts: [{ id: "class-1", name: "Tuesday", status: "active" }],
-      cohort_members: [{ cohort_id: "class-1", user_id: "kid-1", left_at: null }],
-      sessions: [held("past", -48), held("next", 24)],
-      class_attendance: [{ session_id: "past", student_user_id: "kid-1", present: false }],
-      bookings: [],
-      tutor_settings: [{ tutor_user_id: "tutor-1", zoom_link: LINK }],
-      tutor_own_sessions: [
-        {
-          id: "own-1",
-          tutor_user_id: "tutor-1",
-          student_user_id: "kid-1",
-          starts_at: at(3),
-          minutes: 60,
-          join_url: null,
-          canceled_at: null,
-        },
-      ],
-    },
-    { fails: (table) => table === down && failed++ < times }
-  );
+  m.tables = {
+    users: [
+      { id: "tutor-1", clerk_id: "c_tutor", role: "tutor", first_name: "Tutor" },
+      {
+        id: "kid-1",
+        clerk_id: "c_kid",
+        role: "student",
+        first_name: "Kid",
+        created_at: at(-900),
+      },
+    ],
+    cohorts: [{ id: "class-1", name: "Tuesday", status: "active" }],
+    cohort_members: [{ cohort_id: "class-1", user_id: "kid-1", left_at: null }],
+    sessions: [held("past", -48), held("next", 24)],
+    class_attendance: [{ session_id: "past", student_user_id: "kid-1", present: false }],
+    bookings: [],
+    tutor_settings: [{ tutor_user_id: "tutor-1", zoom_link: LINK }],
+    tutor_own_sessions: [
+      {
+        id: "own-1",
+        tutor_user_id: "tutor-1",
+        student_user_id: "kid-1",
+        starts_at: at(3),
+        minutes: 60,
+        join_url: null,
+        canceled_at: null,
+      },
+    ],
+  };
+  m.db = memorySupabase(m.tables, { fails: (table) => table === down && failed++ < times });
 }
 
 beforeEach(() => {
@@ -122,6 +126,76 @@ describe("a Karman tutor", () => {
     expect(data.sessions.every((s) => s.marked)).toBe(true);
     // on the class's own page nobody can be marked over what was not read
     await expect(loadClassView("class-1", "tutor-1", now)).rejects.toBeTruthy();
+  });
+});
+
+describe("what students wrote, on the tutor's Today", () => {
+  const seat = (user_id: string) => ({
+    cohort_id: "class-1",
+    user_id,
+    left_at: null,
+    joined_at: at(-900),
+  });
+  /** Three students who wrote: one with no purchase, one whose purchase only Stripe can tell of, one refunded. */
+  const wrote = (down: string | null = null) => {
+    world();
+    const tables = m.tables;
+    const kid = (n: number) => ({ ...tables.users[1], id: `kid-${n}`, clerk_id: `c_kid${n}` });
+    const grant = (n: number) => ({
+      user_id: `c_kid${n}`,
+      plan_id: "cohort",
+      source: "purchase",
+      source_ref: `cs_test_today${n}`,
+      expires_at: null,
+      revoked_at: at(-24),
+    });
+    m.kids = ["c_kid", "c_kid2", "c_kid3"];
+    m.db = memorySupabase(
+      {
+        ...tables,
+        users: [...tables.users, kid(2), kid(3)],
+        cohorts: [{ ...tables.cohorts[0], tutor_user_id: "tutor-1" }],
+        cohort_members: ["kid-1", "kid-2", "kid-3"].map(seat),
+        plan_grants: [grant(2), grant(3)],
+        seat_reservations: [
+          {
+            id: "r",
+            stripe_checkout_session_id: "cs_test_today3",
+            status: "cancelled",
+            updated_at: at(-24),
+          },
+        ],
+        direct_messages: [1, 2, 3].map((n) => ({
+          sender_id: `kid-${n}`,
+          recipient_id: "tutor-1",
+          content: `words ${n}`,
+          question: null,
+          cohort_id: "class-1",
+          read_at: null,
+          moderation_status: "approved",
+          created_at: at(-n),
+        })),
+      },
+      { fails: (table) => table === down }
+    );
+  };
+  const said = async () =>
+    Object.fromEntries(
+      (await loadTutorData(caller("staff"), now)).unread.map((c) => [c.studentId, c.last])
+    );
+  afterEach(() => void (m.kids = ["c_kid"]));
+
+  it("one purchase that cannot be read hides that student's words only; a closed chat is not listed", async () => {
+    m.checkout.mockReset().mockRejectedValue(new Error("Stripe is down"));
+    wrote();
+    expect(await said()).toMatchObject({ "kid-1": "words 1", "kid-2": "New message" });
+    expect(await said()).not.toHaveProperty("kid-3");
+  });
+
+  it("when nothing can be checked, every message is still told of, with no words", async () => {
+    wrote("plan_grants");
+    const some = "New message";
+    expect(await said()).toEqual({ "kid-1": some, "kid-2": some, "kid-3": some });
   });
 });
 

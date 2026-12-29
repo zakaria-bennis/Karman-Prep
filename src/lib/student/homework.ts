@@ -3,7 +3,7 @@
  * (founder, 2026-11-07): Past due, Tonight, Tomorrow, This week, Later, and Done.
  *
  * Sources, all read on the server:
- *   - tutor_homework       (tutor-affiliate session): skill practice, Domain quiz, full-length test.
+ *   - tutor_homework       (tutor-affiliate session): skill practice, Domain quiz, full-length test, mistake set.
  *                          Read when the table exists; before that merge it is simply empty.
  *   - catalog_assignments  a tutor's assigned 10-question practice set (done when a completed
  *                          catalog practice session points at it).
@@ -42,6 +42,8 @@ import {
   type HomeworkResult,
   type StudentHomeworkItem,
 } from "./homework-model";
+import { countFor, HOMEWORK_MISTAKES, MISTAKE_HOMEWORK } from "@/lib/play/mistake-homework";
+import { countMistakes } from "@/lib/play/server/mistake-homework";
 import { TRIAL_MODULE, type TrialSection } from "./time-trial";
 import { TIME_TRIAL, domainQuiz } from "./quiz-routes";
 import { assignmentState, type Assignment } from "./unlocks";
@@ -383,6 +385,14 @@ export async function loadStudentHomework(
   const sets72 = tutorRows.some((r) => isSkill72Target(str(r.target_id)))
     ? await finishedSets(client, [ids.clerkId])
     : [];
+  // a mistake set asks what is still to fix, up to its most: counted only when one is open
+  const mistakes =
+    withResults && tutorRows.some((r) => r.kind === MISTAKE_HOMEWORK && r.status === "assigned")
+      ? await countMistakes(ids.clerkId).catch((e: unknown) => {
+          console.error("[homework] read failed:", e instanceof Error ? e.message : e);
+          return null;
+        })
+      : null;
   for (const r of tutorRows) {
     const kind = str(r.kind);
     const target = str(r.target_id);
@@ -423,6 +433,10 @@ export async function loadStudentHomework(
     } else if (kind === "domain_quiz") {
       href = domainHref(target);
       size = { questions: DOMAIN_QUIZ_QUESTIONS };
+    } else if (kind === MISTAKE_HOMEWORK) {
+      href = "/dashboard/student";
+      const n = mistakes && !done ? Math.min(HOMEWORK_MISTAKES, countFor(mistakes, target)) : 0;
+      size = n ? { questions: n } : null;
     }
     items.push({
       key: `tutor:${r.id as string}`,
@@ -437,6 +451,7 @@ export async function loadStudentHomework(
       from: nameById.get(r.assigned_by_user_id as string) ?? null,
       completedAt: str(r.completed_at) ?? finished,
       result,
+      ...(kind === MISTAKE_HOMEWORK ? { mistakes: r.id as string } : {}),
     });
   }
 

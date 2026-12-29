@@ -25,6 +25,18 @@ vi.mock("@/lib/chat-assistant/answer", () => ({
   answerInTutorChat: async () => {},
   assistantAnswersNow: () => false,
 }));
+// a purchase that is off here is a paused one: Stripe says its charge was not given back
+vi.mock("@/lib/integrations/stripe/client", () => ({
+  stripe: {
+    checkout: {
+      sessions: {
+        retrieve: async () => ({
+          payment_intent: { latest_charge: { refunded: false, amount: 9500, amount_refunded: 0 } },
+        }),
+      },
+    },
+  },
+}));
 vi.mock("@/lib/moderation/pipeline", () => ({
   moderateMessage: async (m: { mediaUrls: string[]; staff: Promise<boolean> }) => {
     await m.staff;

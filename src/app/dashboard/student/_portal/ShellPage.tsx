@@ -341,9 +341,9 @@ export const ShellPage = memo(function ShellPage({
             </motion.div>
           </AnimatePresence>
         )}
-        {page === "chat" && menu.rail.includes("chat") && mounted && (
-          <Chat key={plan} rail={rail} alone={plan === "private"} onTrail={setTrail} />
-        )}
+        {page === "chat" &&
+          (menu.rail.includes("chat") || real?.refundedChat === "closed") &&
+          mounted && <Chat key={plan} rail={rail} alone={plan === "private"} onTrail={setTrail} />}
         {page === "homework" && !welcome && !entering && mounted && (
           <Homework
             // yesterday's ticks are not today's

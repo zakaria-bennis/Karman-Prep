@@ -172,11 +172,11 @@ describe("what a class student and their parent are shown", () => {
 
   describe("the menu of a student placed in a class", () => {
     /** The class's student with no subscription (Free) or their own Pro, beside these grants. */
-    const placed = async (plan: "free" | "pro", grants: Grant[] = []) => {
+    const placed = async (plan: "free" | "pro" | "cohort", grants: Grant[] = []) => {
       open(grants);
       const tables = state.tables;
       tables.subscriptions =
-        plan === "free"
+        plan !== "pro"
           ? []
           : [
               {
@@ -240,6 +240,59 @@ describe("what a class student and their parent are shown", () => {
       const links = data.homework?.classes.map((c) => c.joinUrl) ?? [];
       expect(links).not.toContain("https://zoom.us/j/2");
       expect(links).not.toContain("https://example.com/class");
+    });
+
+    describe("the chat with the class's tutor", () => {
+      let n = 0;
+      const chatOf = async (
+        plan: "free" | "pro" | "cohort",
+        grants: Grant[],
+        refunded: boolean
+      ) => {
+        await placed(plan, grants);
+        // what was learned of a purchase is kept a minute, so each case has its own
+        const ref = `ref-chat-${n++}`;
+        if (grants[0]) state.tables.plan_grants[0].source_ref = ref;
+        // the refund cancelled the first purchase's reservation
+        state.tables.seat_reservations = refunded
+          ? [{ id: "s", stripe_checkout_session_id: ref, status: "cancelled", updated_at: OFF }]
+          : [];
+        const read = async () => {
+          const ctx = (await studentContextFor(ME))!;
+          const data = await loadPortalData(ctx, undefined, { sittings: "none" });
+          expect(data.refundedChat).toBe(ctx.refundedChat);
+          return ctx.refundedChat;
+        };
+        return read;
+      };
+      it.each<["free" | "pro" | "cohort", string, Grant[], boolean, string | undefined]>([
+        ["free", "refunded", [bought(OFF)], true, "closed"],
+        ["pro", "refunded", [bought(OFF)], true, "closed"],
+        ["free", "paused", [bought(OFF)], false, undefined],
+        ["free", "placed with no purchase", [], false, undefined],
+        ["cohort", "paying", [bought(null)], false, undefined],
+        ["cohort", "refunded, then paying again", [bought(OFF), bought(null)], true, undefined],
+      ])("on %s, %s", async (plan, _, grants, refunded, chat) => {
+        const read = await chatOf(plan, grants, refunded);
+        expect(await read()).toBe(chat);
+      });
+
+      it("refunded, then placed again: open, with a way to it", async () => {
+        const read = await chatOf("free", [bought(OFF)], true);
+        state.tables.cohort_members[0].joined_at = iso(-1);
+        expect(await read()).toBe("open");
+        // and closed once they are out of the class
+        state.tables.cohort_members[0].left_at = iso(-0.5);
+        expect(await read()).toBe("closed");
+      });
+
+      it("refunded, with a tutor of their own: nothing says it closed", async () => {
+        const read = await chatOf("free", [bought(OFF)], true);
+        state.tables.tutor_assignments = [
+          { id: "a", student_user_id: MADE_UP.userId, tutor_user_id: "own", ended_at: null },
+        ];
+        expect(await read()).toBeUndefined();
+      });
     });
 
     it("a paying Cohort student keeps the Cohort's own menu", async () => {

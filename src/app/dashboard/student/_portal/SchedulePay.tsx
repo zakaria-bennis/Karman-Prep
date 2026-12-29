@@ -6,8 +6,9 @@
 //   device's own one-tap ways come first (Apple Pay and Google Pay on a phone, Link and Google Pay
 //   on a wide screen, where Apple Pay is not pushed). Every other way is behind "More ways to pay".
 //   Bulk is cheaper: the price is worked out by the server (see hours-shared.ts) and shown here.
-//   The payment is opened as soon as the Schedule tab is (see `warm`), so nothing waits when this
-//   sheet comes up; choosing another number of hours changes the same payment.
+//   The payment, and Stripe's script with it, is opened when this sheet is, never by the Schedule tab
+//   (founder, 2026-12-29: "only at payment"; see hoursPayment.ts). Until it is there a shimmer holds
+//   the place of the ways to pay. Choosing another number of hours changes the same payment.
 //   Paid, the sheet celebrates: confetti, the student's character, and the new hours as green
 //   squares.
 // Card details are typed into Stripe's own frames and never touch this site. A sheet from the
@@ -16,7 +17,7 @@ import { useAuth } from "@clerk/nextjs";
 import gsap from "gsap";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { loadStripe, type Stripe, type StripeElements } from "@stripe/stripe-js";
+import type { StripeElements } from "@stripe/stripe-js";
 import {
   HOURS_MAX,
   dollars,
@@ -25,14 +26,13 @@ import {
   sameForMore,
 } from "@/lib/schedule/hours-shared";
 import { Buddy } from "./HomeworkBuddy";
+import { forget, opening, whyNot, type Card, type Opened, type Unopened } from "./hoursPayment";
 import { look } from "./stripeLook";
+import { useHiddenTestBadge } from "./stripeTestBadge";
 import { calm } from "./homeworkMotion";
 import { confetti } from "@/components/shared/confetti";
 import { press, useCount } from "./scheduleMotion";
 import styles from "./schedulePay.module.css";
-
-type Card = { id: string; brand: string; last4: string };
-type Opened = { clientSecret: string; intentId: string; stripe: Stripe; card: Card | null };
 
 const QUICK = [1, 5, 10, 20];
 const BRAND: Record<string, string> = {
@@ -42,50 +42,12 @@ const BRAND: Record<string, string> = {
   discover: "Discover",
 };
 
-// ---- the payment is made ready before it is asked for ----
-// It is kept for one account (its Clerk id, "-" when signed out): this module lives as long as the
-// tab, and the payment holds that account's saved card and a key to pay with it, so another account
-// signing in here never sees or uses it.
-let ready: { who: string; at: Promise<Opened> } | null = null;
 /** The amount changes, in order, kept with the payment rather than with one sheet: a sheet
  *  reopened while the last one's change is still on its way sends its own after it, so the
  *  server ends on the hours shown now. `sending` counts those not yet answered. */
 let changing: Promise<boolean> = Promise.resolve(true);
 const CHANGE_MS = 10_000;
 let sending = 0;
-function opening(who: string): Promise<Opened> {
-  if (ready?.who !== who) ready = { who, at: open() };
-  return ready.at;
-}
-async function open(): Promise<Opened> {
-  const res = await fetch("/api/schedule/hours", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ hours: 1 }),
-  });
-  const body = (await res.json().catch(() => ({}))) as {
-    clientSecret?: string;
-    intentId?: string;
-    publishableKey?: string;
-    card?: Card | null;
-    error?: string;
-  };
-  if (!res.ok || !body.clientSecret || !body.intentId || !body.publishableKey)
-    throw new Error(body.error || "The payment could not be opened.");
-  const stripe = await loadStripe(body.publishableKey);
-  if (!stripe) throw new Error("The payment could not be opened.");
-  return {
-    clientSecret: body.clientSecret,
-    intentId: body.intentId,
-    stripe,
-    card: body.card ?? null,
-  };
-}
-/** Called when the Schedule tab opens, so paying is ready the moment hours are wanted. */
-export function warm(who: string) {
-  // a failure is said when the sheet is opened, not here
-  opening(who).catch(() => {});
-}
 
 // New words (sweep review, 2026-12-09), for the founder's list
 /** The connection dropped after the payment was sent: whether it went through is not known yet. */
@@ -108,6 +70,10 @@ export default function Pay({
   const [oneTap, setOneTap] = useState(false);
   const [more, setMore] = useState(false);
   const [bad, setBad] = useState("");
+  /** Why no payment is open. Kept apart from `bad`, so choosing hours never clears it. */
+  const [unopened, setUnopened] = useState<Unopened | null>(null);
+  /** Counts the presses of Try again after a payment that did not load. */
+  const [tries, setTries] = useState(0);
   /** The payment went through but adds no hours here (yet): said plainly, never as a failure, and
    *  the sheet does not offer to pay again. */
   const [told, setTold] = useState("");
@@ -154,8 +120,15 @@ export default function Pay({
     });
   };
 
+  /** A press outside. The second tap of a double tap on "Add hours" lands here: it closes nothing. */
+  const outside = () => {
+    if (performance.now() - rose.current > 400) leave();
+  };
+
   // the sheet rises; Escape closes it
+  const rose = useRef(0);
   useEffect(() => {
+    rose.current = performance.now();
     if (!calm() && sheet.current) {
       gsap.fromTo(shade.current, { opacity: 0 }, { opacity: 1, duration: 0.3 });
       gsap.fromTo(
@@ -196,7 +169,7 @@ export default function Pay({
       return setBad(NOT_KNOWN);
     }
     if (body.pending || !res?.ok || !body.paid || !body.hours) {
-      ready = null;
+      forget();
       setState("told");
       // a bank debit sits in processing for 1 to 2 business days (founder, ACH); a card or a
       // wallet settles in minutes
@@ -206,7 +179,7 @@ export default function Pay({
           : "Your payment went through. Your hours will show here in a few minutes."
       );
     }
-    ready = null;
+    forget();
     setGot(body.hours);
     setState("done");
     paid.current(body.hours);
@@ -217,27 +190,7 @@ export default function Pay({
       confetti(party.current, { look: "calendar", pieces: 44 });
   }, [state]);
 
-  // On a test key Stripe pins its own developer badge to the bottom right of the screen, over
-  // "More ways to pay" on a phone. Customers never see it (it does not exist on a live key); it is
-  // put out of the way here so the sheet can be looked at as they will see it.
-  useEffect(() => {
-    const hide = () => {
-      for (const frame of document.querySelectorAll<HTMLElement>("iframe")) {
-        if (sheet.current?.contains(frame)) continue;
-        const box = frame.getBoundingClientRect();
-        const small = box.width > 0 && box.width < 260 && box.height < 90;
-        const corner = box.bottom > window.innerHeight - 100 && box.right > window.innerWidth - 300;
-        if (small && corner && /stripe/i.test(frame.getAttribute("name") ?? ""))
-          frame.style.display = "none";
-      }
-    };
-    const timer = window.setInterval(hide, 400);
-    const stop = window.setTimeout(() => window.clearInterval(timer), 8000);
-    return () => {
-      window.clearInterval(timer);
-      window.clearTimeout(stop);
-    };
-  }, []);
+  useHiddenTestBadge(sheet);
 
   const settled = (
     error:
@@ -397,16 +350,16 @@ export default function Pay({
       void amount(want.current);
     };
     place().catch((e: unknown) => {
-      ready = null;
+      forget();
       if (!live) return;
       setState("ready");
-      setBad(e instanceof Error ? e.message : "The payment could not be opened.");
+      setUnopened(whyNot(e));
     });
     return () => {
       live = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isLoaded, userId]);
+  }, [isLoaded, userId, tries]);
 
   // how many hours: the same payment is changed, so nothing reloads
   const timer = useRef(0);
@@ -512,10 +465,10 @@ export default function Pay({
   // again, and no error left from a change of hours still on its way (Stripe's own fields stay
   // mounted, hidden)
   const isTold = state === "told";
-  const hiddenWays = state === "loading" || isTold || (!!card && !more) || !oneTap;
+  const hiddenWays = state === "loading" || (!!card && !more) || !oneTap;
   return createPortal(
     <div className={styles.pay}>
-      <div className={styles.shade} ref={shade} onClick={leave} />
+      <div className={styles.shade} ref={shade} onClick={outside} />
       <div
         className={styles.sheet}
         ref={sheet}
@@ -617,46 +570,69 @@ export default function Pay({
               </>
             )}
 
-            {state === "loading" && (
-              <div className={styles.wait} role="status" aria-label="Loading" />
-            )}
-            {card && state !== "loading" && !isTold && (
-              <div className={styles.onFile}>
+            <div className={styles.ways} hidden={isTold}>
+              {state === "loading" && (
+                <div className={styles.wait} role="status" aria-label="Loading">
+                  <i />
+                  <i />
+                  <i />
+                </div>
+              )}
+              {card && state !== "loading" && (
+                <div className={styles.onFile}>
+                  <button
+                    type="button"
+                    className={styles.go}
+                    disabled={state !== "ready"}
+                    onClick={() => pay("card")}
+                  >
+                    {state === "paying" ? "Paying" : `Pay ${dollars(cents)}`}
+                  </button>
+                  <small>
+                    {BRAND[card.brand] ?? "Card"} ending {card.last4}
+                  </small>
+                </div>
+              )}
+              <div
+                className={styles.express}
+                ref={express}
+                data-off={hiddenWays ? "" : undefined}
+              />
+              {state !== "loading" && !more && (oneTap || card) && (
+                <button type="button" className={styles.other} onClick={() => setMore(true)}>
+                  More ways to pay
+                </button>
+              )}
+              <div className={styles.all} hidden={!more}>
+                <div ref={fields} />
                 <button
                   type="button"
-                  className={styles.go}
+                  className={card ? styles.second : styles.go}
                   disabled={state !== "ready"}
-                  onClick={() => pay("card")}
+                  onClick={() => pay("fields")}
                 >
                   {state === "paying" ? "Paying" : `Pay ${dollars(cents)}`}
                 </button>
-                <small>
-                  {BRAND[card.brand] ?? "Card"} ending {card.last4}
-                </small>
               </div>
-            )}
-            <div className={styles.express} ref={express} data-off={hiddenWays ? "" : undefined} />
-            {state !== "loading" && !isTold && !more && (oneTap || card) && (
-              <button type="button" className={styles.other} onClick={() => setMore(true)}>
-                More ways to pay
-              </button>
-            )}
-            <div className={styles.all} hidden={!more || isTold}>
-              <div ref={fields} />
-              <button
-                type="button"
-                className={card ? styles.second : styles.go}
-                disabled={state !== "ready"}
-                onClick={() => pay("fields")}
-              >
-                {state === "paying" ? "Paying" : `Pay ${dollars(cents)}`}
-              </button>
+              {(unopened || bad) && (
+                <p className={styles.bad} role="alert">
+                  {unopened?.says ?? bad}
+                </p>
+              )}
+              {unopened?.again && (
+                <button
+                  type="button"
+                  className={styles.other}
+                  onClick={() => {
+                    setUnopened(null);
+                    setState("loading");
+                    setTries((n) => n + 1);
+                  }}
+                >
+                  Try again
+                </button>
+              )}
             </div>
-            {bad && !isTold && (
-              <p className={styles.bad} role="alert">
-                {bad}
-              </p>
-            )}
             {told && (
               <p className={styles.told} role="status">
                 {told}

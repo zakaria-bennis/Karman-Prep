@@ -7,6 +7,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { AdminRequiredError, requireAdmin, type AdminUser } from "@/lib/auth/admin-guard";
 import { adb } from "@/lib/admin/portal/db";
+import { classTutorChatClosed } from "@/lib/chat/refunded";
 import { welcomeKarmanTutor } from "@/lib/mail/tutor";
 import { postNow } from "@/lib/mail/post";
 import { appUrl, later } from "@/lib/reserve/notify";
@@ -57,7 +58,18 @@ export async function placeInClass(input: unknown): Promise<PersonActionResult> 
       throw new Refused("Only students can be placed in a class.");
     if (!cohort || cohort.archived_at) throw new Refused("That class is not open.");
     const filled = (seated ?? []) as Array<{ user_id: string }>;
-    if (filled.some((m) => m.user_id === userId)) return `Already in ${cohort.name}.`;
+    if (filled.some((m) => m.user_id === userId)) {
+      if (!(await classTutorChatClosed(userId))) return `Already in ${cohort.name}.`;
+      // refunded, and placed by hand since: the seat dates from now, which opens their tutor's chat
+      const again = await db
+        .from("cohort_members")
+        .update({ joined_at: new Date().toISOString() })
+        .eq("cohort_id", cohortId)
+        .eq("user_id", userId)
+        .is("left_at", null);
+      if (again.error) throw new Error(again.error.message);
+      return `Placed in ${cohort.name} again. Their chat with its tutor is open.`;
+    }
     if (filled.length >= (cohort.max_size ?? 6)) throw new Refused(`${cohort.name} is full.`);
     const now = new Date().toISOString();
     const left = await db

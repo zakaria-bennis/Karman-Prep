@@ -2,17 +2,28 @@
 
 // Assign (founder, 2026-12-19): "either assign to the whole class or see my students in the list,
 // pick the student in the list, be able to see the weaknesses and whatnot, and assign according to
-// that." Who on the left; on the right their numbers, what is assigned now, their weak spots to
-// tick, the exam (any of the twenty) and the due date. Nothing comes ticked unless the tutor arrived
+// that." Who on the left (AssignWho.tsx); on the right their numbers, what is assigned now, their weak
+// spots to tick, the exam (any of the twenty) and the due date. A tutor's own students can be ticked
+// together (founder, 2026-12-29): the same homework is sent once. Nothing comes ticked unless the tutor arrived
 // from a plan with skills in hand. Assigning ends on the stamp and confetti (AssignParts.tsx).
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { SKILLS72 } from "@/lib/skills/ids72";
 import { examName } from "@/lib/exams/placement";
-import type { AssignSkill, AssignView } from "@/lib/tutor-portal/assign-view";
+import type { AssignSkill, AssignStudent, AssignView } from "@/lib/tutor-portal/assign-view";
 import { names } from "@/lib/tutor-portal/findings";
+import { leftLines, shares, type Given, type Got } from "@/lib/tutor-portal/give-words";
 import { Empty, Head, Seg } from "./Bits";
 import { ExamPicker, Initials, LevelPill, Stamped, Tick } from "./AssignParts";
-import { actionAssign, actionAssignClass, actionAssignView } from "./actions";
+import { countFor } from "@/lib/play/mistake-homework";
+import {
+  AssignMistakes,
+  mistakesToSend,
+  NO_MISTAKES,
+  useMistakeCounts,
+  type MistakeChoice,
+} from "./AssignMistakes";
+import { AssignWho, count } from "./AssignWho";
+import { actionAssign, actionAssignClass, actionAssignMany, actionAssignView } from "./actions";
 import { PLAN_OFF, planOff } from "./PlanOff";
 import { clock, dateLong, dayIn, useTutor } from "./tutorData";
 import { useFindings } from "./useFindings";
@@ -37,7 +48,8 @@ const inDays = (n: number) => isoDay(new Date(Date.now() + n * 86_400_000));
 /** "Tuesday, December 22, 7:00 PM": the day and the hour, as the tutor's own clock reads them. */
 export const whenLong = (iso: string) => `${dateLong(iso)}, ${clock(iso)}`;
 
-const count = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
+/** Names one press of Assign, so a press that arrives twice is given once. A browser without it goes without. */
+const newSend = () => globalThis.crypto?.randomUUID?.();
 
 export default function Assign({
   title,
@@ -52,8 +64,9 @@ export default function Assign({
   /** Absent when it is a page of its own (Homework). */
   back?: { label: string; go: () => void };
   source: { cohortId: string } | { clerkIds: string[] };
-  /** Who is chosen on arrival: a student's users.id, or "all" for the whole class. */
-  start: string;
+  /** Who is chosen on arrival: a student's users.id, or "all" for the whole class. Nobody when it is left out,
+   *  so work never goes to someone the tutor did not pick (Homework). */
+  start?: string;
   /** Skills in hand on arrival (from "Next lesson"). */
   picked?: string[];
   onChanged?: () => void;
@@ -71,18 +84,21 @@ export default function Assign({
   const key = cohortId ?? ("clerkIds" in source ? source.clerkIds.join(",") : "");
   const [view, setView] = useState<AssignView | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [who, setWho] = useState(start);
+  // "all" is a whole class; otherwise the students ticked
+  const [who, setWho] = useState<string[]>(start ? [start] : []);
   // on a phone the list and the detail are two steps
-  const [detail, setDetail] = useState(start !== ALL);
+  const [detail, setDetail] = useState(!!start && start !== ALL);
   const [skills, setSkills] = useState<string[]>(picked.slice(0, MAX));
   const [examOn, setExamOn] = useState(false);
   const [exam, setExam] = useState<number | null>(null);
+  const [mistakes, setMistakes] = useState<MistakeChoice>(NO_MISTAKES);
   const [picking, setPicking] = useState(false);
   const [find, setFind] = useState("");
   const [when, setWhen] = useState<When | null>(null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [sent, setSent] = useState<{ lines: string[] } | null>(null);
+  const send = useRef<string | undefined>(undefined);
 
   const load = useCallback(() => {
     if (demo) return Promise.resolve(setView(demo.view));
@@ -97,19 +113,36 @@ export default function Assign({
     void load();
   }, [load]);
 
+  // the student it was opened for leads the list, so their tick is in view
+  const students = [...(view?.students ?? [])].sort(
+    (x, y) => Number(y.id === start) - Number(x.id === start)
+  );
+  const whole = !!view?.group && who.includes(ALL);
+  // whoever is still on the list; an only student is the one meant
+  const listed = students.filter((x) => who.includes(x.id));
+  const only = !listed.length && !!who.length && students.length === 1;
+  const chosen = whole ? [] : only ? students : listed;
+  const student = chosen.length === 1 ? chosen[0] : null;
+  const many = chosen.length > 1;
+
   // why the chosen student, or the class, misses what they miss (nothing on the tour's practice class)
-  const chosen = view?.group && who === ALL ? null : view?.students.find((x) => x.id === who);
   const read = useFindings(
-    chosen && !demo ? [chosen.clerkId] : [],
-    view?.group && who === ALL && cohortId && !demo ? [cohortId] : []
+    student && !demo ? [student.clerkId] : [],
+    whole && cohortId && !demo ? [cohortId] : []
   );
 
+  const missed = useMistakeCounts(source, mistakes.on);
+  const people = whole ? students : chosen;
+  const mistakeTarget = mistakesToSend(mistakes, missed.counts, people);
+
+  /** The whole class, or this student alone: the choices start over. */
   const choose = (id: string) => {
-    setWho(id);
+    setWho([id]);
     setDetail(true);
     setSkills([]);
     setExamOn(false);
     setExam(null);
+    setMistakes(NO_MISTAKES);
     setFind("");
     setProblem(null);
     setSent(null);
@@ -165,21 +198,30 @@ export default function Assign({
     );
 
   const group = view.group;
-  const whole = who === ALL && group !== null;
-  const student = whole ? null : (chosen ?? view.students[0]);
-  const weak: AssignSkill[] = whole ? group.weak : (student?.weak ?? []);
-  const weakFrom = whole ? group.lastForm : (student?.weakFrom ?? null);
-  const taken = whole ? group.taken : (student?.taken ?? []);
-  const locked = whole ? [] : (student?.locked ?? []);
-  const usual = whole ? group.next : (student?.next ?? null);
+  const weak: AssignSkill[] = whole ? group!.weak : (student?.weak ?? []);
+  const weakFrom = whole ? group!.lastForm : (student?.weakFrom ?? null);
+  const taken = whole
+    ? group!.taken
+    : view.forms.filter((form) => chosen.length && chosen.every((x) => x.taken.includes(form)));
+  const locked = whole
+    ? []
+    : view.forms.filter((form) => chosen.length && chosen.every((x) => x.locked.includes(form)));
+  // for several: the first exam all of them can take, or else one of them can
+  const usual = many
+    ? (view.forms.find((f) => chosen.every((x) => !x.taken.includes(f) && !x.locked.includes(f))) ??
+      view.forms.find((f) => chosen.some((x) => !x.taken.includes(f) && !x.locked.includes(f))) ??
+      null)
+    : ((whole ? group : student)?.next ?? null);
   const examForm = exam ?? usual;
   const nextAt = demo
     ? demo.nextAt
     : whole
       ? nextClass
-      : (tutor.students.find((s) => s.id === student?.id)?.nextAt ?? nextClass);
+      : student
+        ? (tutor.students.find((s) => s.id === student.id)?.nextAt ?? nextClass)
+        : null;
   const nextName = cohortId || demo ? "Next class" : "Next session";
-  const due = when ?? (nextAt ? "next" : "three");
+  const due = when === "next" && !nextAt ? "three" : (when ?? (nextAt ? "next" : "three"));
   const dueOn =
     due === "next" && nextAt
       ? // due the day of the next class, never before tomorrow
@@ -231,31 +273,105 @@ export default function Assign({
   };
 
   const withExam = examOn && examForm !== null;
-  const what = [
-    withExam ? examName(examForm, true) : null,
-    skills.length ? count(skills.length, "skill") : null,
-  ].filter((x) => !!x);
-  const whom = whole ? "the class" : (student?.first ?? "");
+  const work = {
+    skillIds: skills,
+    examForm: withExam ? examForm : undefined,
+    mistakes: mistakeTarget,
+  };
+  const nothing = !withExam && !mistakeTarget && !skills.length;
+  const ids = (list: readonly AssignStudent[]) => list.map((x) => x.clerkId);
+  /** Everyone who can take a piece; the server answers for the rest, or for everyone when nobody can. */
+  const able = (can: (x: AssignStudent) => boolean) => {
+    const some = people.filter(can);
+    return ids(some.length ? some : people);
+  };
+  const toGet: Got = {
+    ...Object.fromEntries(skills.map((id) => [id, ids(people)])),
+    ...(withExam && {
+      exam: able((x) => !x.taken.includes(examForm) && (whole || !x.locked.includes(examForm))),
+    }),
+    ...(mistakeTarget && {
+      mistakes: able((x) => {
+        const n = missed.counts?.[x.clerkId];
+        return !!n && countFor(n, mistakeTarget) > 0;
+      }),
+    }),
+  };
+  const whom = whole
+    ? "the class"
+    : many
+      ? count(chosen.length, "student")
+      : (student?.first ?? "");
+  /** These students in a few words: the class when it is all of it, one by name. */
+  const whomOf = (to: readonly string[]) =>
+    whole && to.length >= students.length
+      ? "the class"
+      : to.length === 1
+        ? (students.find((x) => x.clerkId === to[0])?.first ?? "1 student")
+        : count(to.length, "student");
+  const label = `Assign ${names(
+    shares(work, toGet).map((x) => `${x.what} to ${whomOf(x.to)}`),
+    5
+  )}`;
+
+  /** Ticks more students, or takes some off. The work chosen so far stays. */
+  const pick = (ids: string[]) => {
+    if (examOn && exam === null) setExam(examForm);
+    setWho(ids);
+    setProblem(null);
+    setSent(null);
+  };
 
   const submit = async () => {
     setBusy(true);
     setProblem(null);
-    const work = { skillIds: skills, examForm: withExam ? examForm : undefined, dueOn };
-    const res = await (
+    send.current ??= newSend();
+    const asked = { ...work, dueOn, send: send.current };
+    const res: { ok: true; value: number | Given } | { ok: false; error: string } = await (
       demo
         ? // the tour's practice students: nothing is sent
-          Promise.resolve({ ok: true as const, value: what.length })
+          Promise.resolve({ ok: true as const, value: 1 })
         : whole && cohortId
-          ? actionAssignClass({ cohortId, ...work })
-          : actionAssign({ studentClerkId: student?.clerkId ?? "", ...work })
+          ? actionAssignClass({ cohortId, ...asked })
+          : many
+            ? actionAssignMany({ studentClerkIds: ids(chosen), ...asked })
+            : actionAssign({ studentClerkId: student?.clerkId ?? "", ...asked })
     ).catch(() => ({ ok: false as const, error: "That didn't send. Check the connection." }));
     setBusy(false);
     if (!res.ok) return setProblem(res.error);
+    // one student's answer is a number: none when they have it already
+    const { given, got, left }: Given =
+      typeof res.value !== "number"
+        ? res.value
+        : res.value || !student
+          ? { given: 1, got: toGet, left: [] }
+          : { given: 0, got: {}, left: [{ clerkId: student.clerkId, why: "has" }] };
+    // by name; whoever is not on the page has no name to say
+    const out = leftLines(
+      left,
+      (id) => students.find((x) => x.clerkId === id)?.name ?? "Someone",
+      work
+    );
+    // the next press is a new one, whatever came of this
+    send.current = undefined;
+    if (given === 0) {
+      void load();
+      return setProblem(`${out.join(". ")}.`);
+    }
     demo?.onStep("sent");
-    setSent({ lines: [`${what.join(" and ")} for ${whom}`, `Due ${dayIn(`${dueOn}T12:00:00`)}`] });
+    setSent({
+      lines: [
+        ...shares(work, got).map(
+          ({ what, to }) => `${what[0].toUpperCase()}${what.slice(1)} for ${whomOf(to)}`
+        ),
+        `Due ${dayIn(`${dueOn}T12:00:00`)}`,
+        ...out,
+      ],
+    });
     setSkills([]);
     setExamOn(false);
     setExam(null);
+    setMistakes(NO_MISTAKES);
     setFind("");
     void load();
     onChanged?.();
@@ -289,47 +405,21 @@ export default function Assign({
     <div className={t.page}>
       <Head title={title} back={back} />
       <div className={a.cols} data-detail={detail || undefined}>
-        <section className={`${t.glass} ${a.whoCard}`} aria-labelledby="assign-who">
-          <h2 id="assign-who">Who</h2>
-          <ul className={a.who}>
-            {group && (
-              <li>
-                <button
-                  type="button"
-                  className={a.person}
-                  aria-current={whole}
-                  onClick={() => choose(ALL)}
-                >
-                  <Initials name="All" all />
-                  <span>
-                    <b>Whole class</b>
-                    <small>{count(view.students.length, "student")}</small>
-                  </span>
-                  <span />
-                </button>
-              </li>
-            )}
-            {view.students.map((s) => (
-              <li key={s.id}>
-                <button
-                  type="button"
-                  className={a.person}
-                  aria-current={!whole && student?.id === s.id}
-                  onClick={() => choose(s.id)}
-                >
-                  <Initials name={s.name} />
-                  <span>
-                    <b>{s.name}</b>
-                    <small>{s.weak[0] ? `Weakest: ${s.weak[0].name}` : "No weak spot yet"}</small>
-                  </span>
-                  <span>{s.last?.total ?? ""}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
+        <AssignWho
+          students={students}
+          group={!!group}
+          whole={whole}
+          picked={chosen.map((x) => x.id)}
+          onOpen={choose}
+          onWhole={() => choose(ALL)}
+          onPick={pick}
+          onNext={() => setDetail(true)}
+        />
 
-        <section className={`${t.glass} ${a.detail}`} aria-label={whole ? "Whole class" : whom}>
+        <section
+          className={`${t.glass} ${a.detail}`}
+          aria-label={whole ? "Whole class" : whom || "Homework"}
+        >
           <button
             type="button"
             className={`${kit.quiet} ${a.toList}`}
@@ -349,15 +439,25 @@ export default function Assign({
           </button>
           {sent ? (
             <Stamped title="Assigned" lines={sent.lines} onMore={() => setSent(null)} />
+          ) : !whole && chosen.length === 0 ? (
+            <Empty title="Pick a student" line="Tick one or more to set their homework." />
           ) : (
             <>
               <div className={a.name}>
-                <Initials name={whole ? "All" : (student?.name ?? "")} all={whole} />
-                <h2>{whole ? "Whole class" : student?.name}</h2>
+                {!many && <Initials name={whole ? "All" : (student?.name ?? "")} all={whole} />}
+                <h2>{whole ? "Whole class" : (student?.name ?? whom)}</h2>
               </div>
+              {many && (
+                <p className={a.those}>
+                  {names(
+                    chosen.map((x) => x.first),
+                    SHOW
+                  )}
+                </p>
+              )}
 
-              <div className={a.facts}>
-                {whole ? (
+              <div className={a.facts} hidden={many}>
+                {whole && group ? (
                   <>
                     <div className={a.fact}>
                       <b>{group.average ?? "None"}</b>
@@ -404,7 +504,7 @@ export default function Assign({
                 </div>
               </div>
 
-              {!whole && student && student.open.length > 0 && (
+              {student && student.open.length > 0 && (
                 <div className={a.part}>
                   <h3>Assigned now</h3>
                   {student.open.map((h) => (
@@ -418,7 +518,11 @@ export default function Assign({
 
               <div className={a.part}>
                 <h3>
-                  {weakFrom !== null ? `Weak spots from ${examName(weakFrom, true)}` : "Weak spots"}
+                  {many
+                    ? "Skills"
+                    : weakFrom !== null
+                      ? `Weak spots from ${examName(weakFrom, true)}`
+                      : "Weak spots"}
                 </h3>
                 <ul className={a.who}>
                   {weak.map((s) =>
@@ -441,6 +545,21 @@ export default function Assign({
                   </p>
                 )}
               </div>
+
+              {/* the tour's practice class has no answers to count */}
+              {!demo && (
+                <AssignMistakes
+                  people={people}
+                  choice={mistakes}
+                  onChoice={(next) => {
+                    setProblem(null);
+                    setMistakes(next);
+                  }}
+                  counts={missed.counts}
+                  error={missed.error}
+                  onAgain={missed.again}
+                />
+              )}
 
               <div className={a.part}>
                 <h3>Exam</h3>
@@ -491,14 +610,10 @@ export default function Assign({
               <button
                 type="button"
                 className={`${kit.go} ${a.send}`}
-                disabled={busy || what.length === 0}
+                disabled={busy || nothing || (mistakes.on && !mistakeTarget)}
                 onClick={submit}
               >
-                {what.length === 0
-                  ? "Assign"
-                  : busy
-                    ? "Assigning"
-                    : `Assign ${what.join(" and ")} to ${whom}`}
+                {nothing ? "Assign" : busy ? "Assigning" : label}
               </button>
             </>
           )}

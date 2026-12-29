@@ -13,7 +13,8 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { readAccount } from "@/lib/auth/account-read";
 import { countOpenHomework, taughtRows } from "./homework";
 import { getPlan } from "@/lib/plans";
-import { placedByHand } from "@/lib/plans/class-seat";
+import { refundedChatOf } from "@/lib/chat/refunded";
+import { cohortRefunded, placedByHand } from "@/lib/plans/class-seat";
 import { requestPlanSource } from "@/lib/plans/request-source";
 import { isTesterPlan } from "@/lib/plans/tester";
 import { portalPlanOf } from "@/lib/portal/plan";
@@ -58,6 +59,9 @@ export interface StudentContext {
   /** On Free or Pro, in a class an admin placed them in with no Cohort purchase on record: the menu has the
    *  class's Homework and Chat (plans.ts, menuOf). It opens nothing their plan does not. */
   placedInClass?: boolean;
+  /** Their Cohort was refunded: the chat with its tutor closed, or open again since an admin placed them in a
+   *  class after it (chat/refunded.ts). */
+  refundedChat?: "closed" | "open";
   showCalendar: boolean;
   /** Who teaches them, or what was set for them, could not be read: `hasTutor` and the rest above may be
    *  wrong, so nothing is decided or saved from their being false. */
@@ -144,6 +148,16 @@ export async function studentContextFor(
       console.error("[student] placement:", error instanceof Error ? error.message : error);
       return false;
     }));
+  const refundedChat =
+    !inCohort &&
+    portalPlanOf(plan.id) === "practice" &&
+    taught.tutors.length === 0 &&
+    (await cohortRefunded(clerkId, requestPlanSource())
+      .then((back) => (back ? refundedChatOf(userId) : null))
+      .catch((error: unknown) => {
+        console.error("[student] refund:", error instanceof Error ? error.message : error);
+        return null;
+      }));
   const testType = row.test_type === "psat" || row.test_type === "sat" ? row.test_type : null;
 
   return {
@@ -175,6 +189,7 @@ export async function studentContextFor(
     onRoster: taught.tutors.length > 0,
     hasChat: inCohort,
     ...(placedInClass ? { placedInClass } : {}),
+    ...(refundedChat ? { refundedChat } : {}),
     showCalendar: showsCalendar(plan),
     ...(taught.failed ? { taughtUnread: true } : {}),
   };

@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { RESERVE } from "@/lib/marketing/reserve-copy";
 
 const m = vi.hoisted(() => ({ loadStripe: vi.fn() }));
-vi.mock("@stripe/stripe-js", () => ({ loadStripe: m.loadStripe }));
+vi.mock("@stripe/stripe-js/pure", () => ({ loadStripe: m.loadStripe }));
 vi.mock("@/lib/analytics/client", () => ({ track: vi.fn() }));
 vi.mock("./Paid", () => ({ default: () => null }));
 import PayStage, { type PayStageProps } from "./PayStage";
@@ -48,8 +48,10 @@ async function expectLoadError(container: HTMLElement) {
   expect(container.querySelector(".co-wait")).toBeNull();
   // no empty one-tap slot and "Or" above the message
   expect(container.querySelector(".co-fast")).toHaveAttribute("data-off");
-  // with no checkout opened, Pay stops at once: it does not start paying or ask for the phone number
+  // with no checkout opened, Pay is off, and Try again is the way on
   const go = container.querySelector(".co-go")!;
+  expect(go).toBeDisabled();
+  expect(screen.getByRole("button", { name: RESERVE.payPage.again })).toBeEnabled();
   fireEvent.click(go);
   expect(go).not.toHaveAttribute("data-busy");
   expect(container.querySelector("#co-phone-msg")).toBeNull();
@@ -130,6 +132,30 @@ it("gives up after 15 seconds when Stripe's checkout never opens, and ignores a 
   expect(list.mount).not.toHaveBeenCalled();
   expect(screen.getByRole("alert")).toHaveTextContent(RESERVE.payPage.errors.load);
 });
+
+it.each(["blocked", "never answering"])(
+  "Try again opens the payment after Stripe's script was %s",
+  async (how) => {
+    vi.useFakeTimers();
+    if (how === "blocked") m.loadStripe.mockRejectedValue(new Error("made up"));
+    else m.loadStripe.mockReturnValue(never());
+    const { container } = render(<PayStage {...props} />);
+    await wait(15_000);
+    expect(screen.getByRole("alert")).toHaveTextContent(RESERVE.payPage.errors.load);
+    const { list, actions } = openingCheckout(async () => ({ type: "success", actions }));
+    fireEvent.click(screen.getByRole("button", { name: RESERVE.payPage.again }));
+    // the shimmer is back while it opens, and the message is gone
+    expect(container.querySelector(".co-wait")).not.toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+    await wait(4_000);
+    expect(list.mount).toHaveBeenCalledTimes(1);
+    expect(container.querySelector(".co")).toHaveAttribute("data-ready");
+    expect(container.querySelector(".co-go")).toBeEnabled();
+    expect(screen.queryByRole("button", { name: RESERVE.payPage.again })).toBeNull();
+    await wait(20_000);
+    expect(screen.queryByRole("alert")).toBeNull();
+  }
+);
 
 it("does not give up on a checkout that opened in time", async () => {
   vi.useFakeTimers();

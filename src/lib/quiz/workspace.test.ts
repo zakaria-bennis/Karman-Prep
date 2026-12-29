@@ -105,6 +105,8 @@ describe("the question a time trial was on", () => {
     keepIndex("att-7", 3);
     expect(keptIndex("att-7", 10)).toBe(3);
     expect(keptIndex("att-7", 3)).toBe(0);
+    expect(keptIndex("att-7", 10, 5)).toBe(3);
+    expect(keptIndex("another-device", 10, 5)).toBe(5);
     clearWorkspaces("att-7");
     expect(keptIndex("att-7", 10)).toBe(0);
   });

@@ -57,6 +57,14 @@ describe("the portal's menus", () => {
       expect(menu.rail).not.toContain("chat");
   });
 
+  it("gives a student who only writes to a class's tutor Chat beside their own menu", () => {
+    const menu = menuOf("practice", false, true, false, true);
+    expect(menu).toMatchObject({ home: "homework", today: true, bar: TODAY_MENU.bar });
+    expect(menu.rail.filter((p) => p !== "chat")).toEqual(TODAY_MENU.rail);
+    expect(tuckedIn(menu)).toContain("chat");
+    expect(menuOf("private", false, false, false, true)).toBe(PLANS.private);
+  });
+
   it("leaves the taught plans as they are", () => {
     expect(menuOf("private", false, false, true)).toBe(PLANS.private);
     expect(menuOf("cohort", true)).toBe(PLANS.cohort);

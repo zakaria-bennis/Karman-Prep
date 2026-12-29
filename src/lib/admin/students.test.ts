@@ -143,6 +143,10 @@ describe("homework mappers", () => {
       detail: "Skill practice",
     });
     expect(mapTutorHomework(tutorRow({ due_on: "2026-11-01" }), NOW).status).toBe("Overdue");
+    // a mistake set is named, never shown as its stored kind
+    expect(mapTutorHomework(tutorRow({ kind: "mistake_set", note: null }), NOW).detail).toBe(
+      "Mistake set"
+    );
     const done = mapTutorHomework(
       tutorRow({ status: "completed", completed_at: "2026-11-03T09:00:00Z", note: "Show work" }),
       NOW

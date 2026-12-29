@@ -116,6 +116,18 @@ export async function teachable(caller: TutorCaller, ids: readonly string[]): Pr
   return ids.filter((_, i) => allowed[i]);
 }
 
+/** Which of these students this tutor may set homework for now. An affiliate tutor's plan has to be running,
+ *  and each student still on their code. */
+export async function assignable(caller: TutorCaller, ids: readonly string[]): Promise<string[]> {
+  if (caller.kind !== "affiliate") return teachable(caller, ids);
+  const allowed = await Promise.all(
+    ids.map((studentClerkId) =>
+      resolveAffiliateManagement(affiliateDeps, { actorClerkId: caller.clerkId, studentClerkId })
+    )
+  );
+  return ids.filter((_, i) => allowed[i].allowed && allowed[i].capabilities.has("assign"));
+}
+
 /** Whether this tutor leads this class (admins lead every class). */
 export async function leadsClass(caller: TutorCaller, cohortId: string): Promise<boolean> {
   if (caller.role === "admin") return true;

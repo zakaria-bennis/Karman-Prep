@@ -14,11 +14,13 @@ import { answerCoins, coinsFor, RIGHT_LABEL, type CoinActivity } from "@/lib/coi
 import { challengeDayKey } from "@/lib/daily-challenge/selection";
 import { halfAnswered } from "@/lib/student/time-trial";
 import { skill72 } from "@/lib/skills/ids72";
+import { startAnswerReads } from "@/lib/student/skill-levels-server";
 import { DAILY_TOP_LEVEL, dailyMoves, SET_SIZE, setAnswersOf, setMove } from "../mastery";
 import type { Level72, PlayForm, PlayResult } from "../types";
 import { historyBefore } from "./answered-before";
-import { coinBalance, currentMultiplierRead, runCoinsOf, type RunBank } from "./coins";
+import { currentMultiplierRead, runCoinsOf, walletRead, type RunBank } from "./coins";
 import { loadLevels72 } from "./levels72";
+import { newlyTried } from "./first-tries";
 import { bestEndless, HEARTS } from "./play-runs";
 import { skills72Of } from "./pool72";
 import { loadReviews, reviewRowsFor, type ReviewRow } from "./reviews";
@@ -42,6 +44,9 @@ export type PlayWrites = {
   reviews: ReviewRow[];
   /** The run's coins, banked once under `run:<id>`; null when they are kept unpaid. */
   coins: RunBank | null;
+  /** The skills tried for the first time, each paid once for ever beside `coins` (first-tries.ts). A claim
+   *  written before these existed has none. */
+  firstTries?: string[];
 };
 
 /**
@@ -76,15 +81,13 @@ export async function planPlay(
       { levels, stored, ok, earned: inARow },
       { times: before, missedAt },
       multiplier,
-      walletBefore,
+      { coins: walletBefore },
       schedule,
       best,
+      firstTries,
     ] = read;
     if (!ok) console.error("[play] finish without a level change: levels unread", run.id);
-    const skillOf = (r: RunResponse) =>
-      skill72(play.skills?.[r.questionId]?.s ?? "") ??
-      (play.mode === "set" ? skill72(play.skillId ?? "") : filed.get(r.questionId)) ??
-      null;
+    const skillOf = (r: RunResponse) => skillIn(play, filed, r);
     const answers = rows.map((r) => ({
       questionId: r.questionId,
       skill: skillOf(r)?.name ?? "",
@@ -221,6 +224,8 @@ export async function planPlay(
     }
     out.coins = { ...shown, multiplier: multiplier ?? 1, walletBefore };
     writes.coins = bank;
+    // with the run's own coins kept unpaid: none now, and the skill's next try pays
+    if (bank) writes.firstTries = firstTries;
     return { play: out, writes };
   } catch (error) {
     console.error("[play] finish extras", error instanceof Error ? error.message : error);
@@ -228,22 +233,40 @@ export async function planPlay(
   }
 }
 
+type Filed = ReadonlyMap<string, ReturnType<typeof skill72>>;
+
+/** A question's Library skill: the one the run wrote down, a set's own, or the one it is filed under. */
+const skillIn = (play: PlayForm, filed: Filed, r: RunResponse) =>
+  skill72(play.skills?.[r.questionId]?.s ?? "") ??
+  (play.mode === "set" ? skill72(play.skillId ?? "") : filed.get(r.questionId)) ??
+  null;
+
 /** What a finish reads: the questions' Library skills, the levels before this run, the questions answered
- *  before, the multiplier, the wallet, the review schedule and the endless run to beat. */
+ *  before, the multiplier, the wallet, the review schedule, the endless run to beat and
+ *  the skills tried for the first time. */
 function readAll(run: RunRecord, rows: readonly RunResponse[], play: PlayForm) {
   const clerkId = run.studentId;
-  return Promise.all([
+  // first: it reads in steps, and a request opens only six reads at once
+  const skills: Promise<Filed> =
     play.skillId && play.mode === "set"
-      ? Promise.resolve(new Map<string, ReturnType<typeof skill72>>())
+      ? Promise.resolve(new Map())
       : skills72Of(
           rows.map((r) => ({
             questionId: r.questionId,
             catalogSkillId: r.skillId,
             sourceId: sourceInRun(run.form, r.questionId),
           }))
-        ),
+        );
+  const answers = startAnswerReads(clerkId);
+  const wallet = walletRead(clerkId);
+  // an answer is a try, right or wrong; a question left blank is not
+  const given = rows.filter(
+    (r) => r.studentAnswer !== "" && !run.form.blank?.includes(r.questionId)
+  );
+  return Promise.all([
+    skills,
     // the levels before this run: its own answers, saved already, must not move them twice
-    loadLevels72(clerkId, run.id),
+    loadLevels72(clerkId, run.id, answers),
     historyBefore(
       clerkId,
       run.id,
@@ -251,8 +274,17 @@ function readAll(run: RunRecord, rows: readonly RunResponse[], play: PlayForm) {
       play.mode === "review"
     ),
     currentMultiplierRead(clerkId),
-    coinBalance(clerkId),
+    wallet,
     loadReviews(clerkId),
     play.mode === "endless" ? bestEndless(clerkId, run.scope ?? "", run.id) : 0,
+    Promise.all([skills, wallet]).then(([filed, { keys }]) =>
+      newlyTried(
+        clerkId,
+        run.id,
+        given.flatMap((r) => skillIn(play, filed, r)?.id ?? []),
+        keys,
+        answers.practice
+      )
+    ),
   ]);
 }

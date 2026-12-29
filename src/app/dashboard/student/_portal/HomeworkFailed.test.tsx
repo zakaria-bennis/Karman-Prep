@@ -91,6 +91,13 @@ beforeEach(() => {
 afterEach(() => cleanup());
 
 describe("Homework when a side read failed", () => {
+  it("shows an empty day, never the made-up week, once nothing is set for a tutor's student", () => {
+    data = { ...homework([], false), planId: "practice", homework: null };
+    draw();
+    expect(screen.getByTestId("ticker")).toHaveTextContent("Nothing due");
+    expect(screen.queryAllByRole("listitem")).toHaveLength(0);
+  });
+
   it("keeps the week's exam banner, and says it didn't load instead of Nothing due", () => {
     data = homework([], true);
     draw();
@@ -113,6 +120,12 @@ describe("Homework when a side read failed", () => {
     expect(screen.getByTestId("ticker").textContent).toBe("Nothing due");
     expect(screen.queryByRole("alert")).toBeNull();
   });
+});
+
+it("says a tutor is being found for a student who has none yet", () => {
+  data = { ...homework([], false), placementPending: true };
+  draw();
+  expect(screen.getByTestId("ticker").textContent).toBe("Matching you with a tutor");
 });
 
 describe("Homework's time estimate", () => {

@@ -64,6 +64,63 @@
   font-variant-numeric: lining-nums tabular-nums;
 }
 
+/* a tutor's own students: a box to tick beside each, and one row that ticks them all */
+.pick {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  align-items: center;
+  border-radius: 10px;
+}
+
+.pick[data-on] {
+  background: var(--lens);
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
+}
+
+.pick .person[aria-current="true"] {
+  background: none;
+  box-shadow: none;
+}
+
+.box {
+  --kind: #8b7bff;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  min-height: 64px;
+  border-radius: 10px;
+}
+
+.person.every {
+  --kind: #8b7bff;
+  grid-template-columns: 32px 40px minmax(0, 1fr);
+  gap: 12px;
+  padding-left: 8px;
+}
+
+.person.every > span:last-child {
+  font: inherit;
+}
+
+.those {
+  font-size: 16px;
+}
+
+/* on a phone, the way on from the ticks, over the bottom bar; beside the homework on a wide screen it is not needed.
+   Three times, to be stronger than the button's own rule (kit.module.css .go) */
+.onward.onward.onward {
+  position: sticky;
+  bottom: calc(var(--bar-h, 72px) + 24px);
+  z-index: 1;
+  width: 100%;
+}
+
+@media (min-width: 960px) {
+  .onward.onward.onward {
+    display: none;
+  }
+}
+
 /* two letters in a circle; the letters are placed by their ink (AssignParts.tsx) */
 .ini {
   flex: none;
@@ -96,6 +153,10 @@
 .name h2 {
   font-size: 20px;
   font-weight: 600;
+}
+
+.facts[hidden] {
+  display: none;
 }
 
 .facts {
@@ -171,6 +232,39 @@
   font-weight: 500;
 }
 
+/* how many mistakes each student has, in as many columns as fit; a list's own rule takes the padding off,
+   so this one is the stronger */
+.part .counts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
+  gap: 0 24px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--lens);
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
+}
+
+.counts li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 32px;
+}
+
+.counts span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.counts b {
+  flex: none;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
 /* a row that is ticked: a skill in its subject's color, as in Next lesson, or the exam */
 .row {
   --kind: var(--rw);
@@ -229,6 +323,7 @@
 
 .examRow b {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
 }
@@ -512,6 +607,14 @@
 
 .send {
   width: 100%;
+}
+
+/* all that is chosen is named on it, on two lines when one is too narrow (stronger than kit.module.css .go) */
+.send.send.send {
+  padding-block: 8px;
+  line-height: 1.25;
+  white-space: normal;
+  text-wrap: balance;
 }
 
 /* on a phone the list and the detail are two steps; "Students" leads back to the list */

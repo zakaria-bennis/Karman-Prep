@@ -26,7 +26,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
 import type { LevelState } from "@/lib/levels/rules";
 import { loadStoredLevels, saveLevels } from "@/lib/levels/server";
-import { bankCoins, coinsBanked } from "@/lib/play/server/coins";
+import { withFirstTries } from "@/lib/coins/earn";
+import { bankRunCoins } from "@/lib/play/server/first-tries";
 import { readStored72Read, saveLevels72 } from "@/lib/play/server/levels72";
 import type { PlayWrites } from "@/lib/play/server/plan-play";
 import { loadReviews, saveReviewRows } from "@/lib/play/server/reviews";
@@ -97,7 +98,11 @@ export async function claimFinish(
  *  returns the result to save. Never throws: a group whose rows cannot be read, or whose write
  *  fails, is left unsaved (logged), and coins that cannot be banked are kept unpaid in the result,
  *  so the run is still finished. */
-export async function applyPlan(studentId: string, plan: FinishPlan): Promise<RunResult> {
+export async function applyPlan(
+  runId: string,
+  studentId: string,
+  plan: FinishPlan
+): Promise<RunResult> {
   const quiet = <T>(read: Promise<T>) => read.catch(() => null);
   const [levels, levels72, reviews] = await Promise.all([
     plan.levels.length ? quiet(loadStoredLevels(studentId)) : null,
@@ -141,19 +146,22 @@ export async function applyPlan(studentId: string, plan: FinishPlan): Promise<Ru
     ),
     attempt("reviews", () => saveReviewRows(studentId, reviewRows)),
   ]);
-  return withCoins(studentId, plan);
+  return withCoins(runId, studentId, plan);
 }
 
 /** The result with the run's coins banked once by key, or, when they cannot be banked and are not
- *  held already, kept unpaid for the later payer (the pattern of an unread multiplier). */
-async function withCoins(studentId: string, plan: FinishPlan): Promise<RunResult> {
+ *  held already, kept unpaid for the later payer (the pattern of an unread multiplier). The first tries are
+ *  banked in the same write (first-tries.ts); one that fails leaves them to the skills' next try. */
+async function withCoins(runId: string, studentId: string, plan: FinishPlan): Promise<RunResult> {
   const coins = plan.play?.coins;
   const result = plan.result;
-  if (!coins || coins.earned.total <= 0 || !result.play) return result;
-  const held =
-    (await bankCoins(studentId, coins.key, coins.source, coins.earned).catch(() => false)) ||
-    (await coinsBanked(studentId, coins.key).catch(() => false));
-  if (held) return result;
+  if (!coins || !result.play) return result;
+  const { held, tries } = await bankRunCoins(studentId, runId, coins, plan.play?.firstTries ?? []);
+  if (held)
+    return {
+      ...result,
+      play: { ...result.play, coins: withFirstTries(result.play.coins, tries) },
+    };
   console.error("[finish] run coins kept unpaid: the bank write failed", coins.key);
   const { lines: _shown, ...shown } = result.play.coins;
   return {

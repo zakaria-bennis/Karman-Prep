@@ -5,6 +5,7 @@ import "server-only";
 // breaks.
 import { stillTeaches } from "@/lib/supabase/queries/chat";
 import { createAdminClient } from "@/lib/supabase/server";
+import { classTutorChatClosed } from "./refunded";
 import type { SharedQuestion } from "./shared";
 
 export type MessageKind = "channel" | "dm";
@@ -76,11 +77,15 @@ export function questionOf(value: unknown): SharedQuestion | null {
   return q as SharedQuestion;
 }
 
-/** A student's tutor: the tutor of their class, or their private tutor. */
+/** A student's tutor: the tutor of their class, or their private tutor. A class's tutor is not theirs once
+ *  their Cohort was refunded (refunded.ts); throws when that cannot be read. */
 export async function tutorOf(
   studentUuid: string,
   /** The parent's page says when this didn't load, so there a failed read throws. */
-  { strict = false }: { strict?: boolean } = {}
+  {
+    strict = false,
+    refundedToo = false,
+  }: { strict?: boolean; /** The class's tutor after a refund too. */ refundedToo?: boolean } = {}
 ): Promise<{ tutorUuid: string; cohortId: string | null } | null> {
   const supa = createAdminClient();
   const { data: memberships, error: classError } = await supa
@@ -94,7 +99,7 @@ export async function tutorOf(
   const first = (memberships ?? [])[0] as
     | { cohort_id: string; cohorts: { tutor_user_id: string | null } | null }
     | undefined;
-  if (first?.cohorts?.tutor_user_id)
+  if (first?.cohorts?.tutor_user_id && (refundedToo || !(await classTutorChatClosed(studentUuid))))
     return { tutorUuid: first.cohorts.tutor_user_id, cohortId: first.cohort_id };
   const { data: own, error: ownError } = await supa
     .from("tutor_assignments")
@@ -201,7 +206,8 @@ export async function hasChat(caller: { id: string; role: string | null }): Prom
   ]);
   if (classes.error) throw classes.error;
   if (own.error) throw own.error;
-  return !!classes.data?.length || !!own.data?.length;
+  if (own.data?.length) return true;
+  return !!classes.data?.length && !(await classTutorChatClosed(caller.id));
 }
 
 /** How long after the last sign of someone they still count as here, and as typing. */

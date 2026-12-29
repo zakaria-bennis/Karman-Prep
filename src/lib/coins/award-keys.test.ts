@@ -39,7 +39,7 @@ vi.mock("@/lib/supabase/server", () => ({
   }),
 }));
 
-import { challengeCoinKey, dailyPointKey, strategyCoinKey } from "./award-keys";
+import { challengeCoinKey, dailyPointKey, firstTryCoinKey, strategyCoinKey } from "./award-keys";
 import { bankCoins } from "@/lib/play/server/coins";
 
 const DAY = "2026-12-03";
@@ -53,6 +53,11 @@ it("every day key names the student", () => {
   expect(challengeCoinKey("user_a", DAY).key).toBe(`challenge:${DAY}:user_a`);
   expect(strategyCoinKey("user_a", "ma-03", DAY).key).toBe(`strategy:ma-03:${DAY}:user_a`);
   expect(dailyPointKey("user_a", DAY, "math")).toBe(`daily:${DAY}:math:user_a`);
+});
+
+it("a first try's key names the student and the skill in use today", () => {
+  expect(firstTryCoinKey("user_a", "m-circles")).toBe("first-try:m-circles:user_a");
+  expect(firstTryCoinKey("user_a", "m-radians")).toBe("first-try:m-circles:user_a");
 });
 
 describe("bankCoins with rows already stored under the old shape (the day the fix ships)", () => {

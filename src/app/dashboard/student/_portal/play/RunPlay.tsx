@@ -301,8 +301,18 @@ function TimedPlay({
 }: RunPlayProps) {
   const section = view.sections[view.current ?? 0];
   const attemptKey = `${view.id}:${section.key}`;
-  // the question on screen survives a reload (Safari killing the page): it reopens there
-  const [index, setIndex] = useState(() => keptIndex(attemptKey, section.questions.length));
+  // the question on screen survives a reload (Safari killing the page): it reopens there. On another
+  // device it opens at the first question with no answer yet
+  const [index, setIndex] = useState(() =>
+    keptIndex(
+      attemptKey,
+      section.questions.length,
+      Math.max(
+        0,
+        section.questions.findIndex((q) => !view.picked?.[q.id])
+      )
+    )
+  );
   useEffect(() => keepIndex(attemptKey, index), [attemptKey, index]);
   // each answer is saved on the server as it is given (kept-answers.ts). The answers picked before a
   // reload, here or on another device, are known from the first render: the clock can run out before

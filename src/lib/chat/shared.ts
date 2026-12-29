@@ -1,5 +1,10 @@
 // What is the same on the server and in the browser for Chat's extras.
 import { z } from "zod";
+import { CONTACT } from "@/lib/marketing/offer";
+
+/** Said where a refund has closed the chat with a class's tutor (refunded.ts). The email follows it. */
+export const CLOSED_WORDS = "This chat is closed. Email us at";
+export const CHAT_CLOSED = `${CLOSED_WORDS} ${CONTACT.support}`;
 
 /** The longest message a student, tutor or parent may send (2026-11-22: there was no limit, and the
  *  database has a 500 MB cap). The box stops typing there; the server refuses anything longer. */

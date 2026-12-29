@@ -16,6 +16,8 @@ import { PICTURE_LINK_SECONDS } from "@/lib/chat/media";
 import { fetchUserIdAndRole } from "@/lib/supabase/queries/admin";
 import { createAdminClient } from "@/lib/supabase/server";
 import { hasChat } from "@/lib/chat/extras";
+import { classTutorChatClosed } from "@/lib/chat/refunded";
+import { CHAT_CLOSED } from "@/lib/chat/shared";
 import { takeAsk } from "@/lib/question-ask/limit";
 import { withinLimit } from "@/lib/security/rate-limit";
 import { cleanPicture } from "@/lib/uploads/clean-picture";
@@ -60,8 +62,19 @@ export async function POST(req: NextRequest) {
   // refused before it is read
   if (Number(req.headers.get("content-length") ?? 0) > MAX_BODY) return tooBig(413);
   const caller = await fetchUserIdAndRole(userId);
-  if (!caller || !(await hasChat(caller)))
-    return NextResponse.json({ error: "You have no chat to send a photo to." }, { status: 403 });
+  const may = caller && (await hasChat(caller).catch(() => null));
+  if (may === null && caller)
+    return NextResponse.json(
+      { error: "The photo didn't send. Try again in a minute." },
+      { status: 503 }
+    );
+  if (!caller || !may) {
+    const closed = !!caller && (await classTutorChatClosed(caller.id).catch(() => false));
+    return NextResponse.json(
+      { error: closed ? CHAT_CLOSED : "You have no chat to send a photo to." },
+      { status: 403 }
+    );
+  }
 
   const form = await req.formData().catch(() => null);
   if (!form) return NextResponse.json({ error: "Expected multipart/form-data" }, { status: 400 });

@@ -636,6 +636,15 @@
   padding: 40px 24px;
   font: 400 22px/1.3 var(--font-serif);
   text-align: center;
+  text-wrap: balance;
+}
+
+/* a chat a refund has closed: its email is a link */
+.shut a,
+.chat .closed a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 /* the one warning */
@@ -871,6 +880,13 @@
     grid-template-columns: 340px minmax(0, 1fr);
     height: calc(var(--win-h, 100dvh) - 88px);
     min-height: 420px;
+  }
+
+  /* one line in place of the chats: as wide as a lone chat, and only as tall as its words */
+  .shut {
+    grid-column: 1 / -1;
+    align-self: start;
+    width: min(760px, 100%);
   }
 
   .chat[data-alone] {

@@ -11,7 +11,7 @@ vi.mock("@/lib/supabase/server", () => ({
 }));
 vi.mock("./coins", async (actual) => ({
   ...(await actual<typeof import("./coins")>()),
-  coinBalance: vi.fn(async () => 0),
+  walletRead: vi.fn(async () => ({ coins: 0, keys: [] })),
   currentMultiplierRead: vi.fn(async () => 1),
 }));
 vi.mock("./unpaid-coins", () => ({ settleEarlierRuns: vi.fn(async () => false) }));

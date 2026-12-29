@@ -18,6 +18,8 @@ import {
   isTutorOfChannel,
 } from "@/lib/supabase/queries/chat";
 import { setReaction } from "@/lib/chat/extras";
+import { closedChats } from "@/lib/chat/refunded";
+import { CHAT_CLOSED } from "@/lib/chat/shared";
 import { quietHere, tutorReviews } from "@/lib/chat/pause";
 import { pausedWords } from "@/lib/chat/standing-words";
 import { reactBodySchema } from "../schemas";
@@ -41,6 +43,10 @@ async function handle(req: NextRequest) {
     if (message.sender_id !== callerUuid && message.recipient_id !== callerUuid)
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     other = message.sender_id === callerUuid ? message.recipient_id : message.sender_id;
+    const closed = await closedChats(callerUuid, [other]).catch(() => null);
+    if (!closed) return NextResponse.json({ error: "The reaction was not saved" }, { status: 503 });
+    if (closed.size > 0)
+      return NextResponse.json({ closed: true, error: CHAT_CLOSED }, { status: 403 });
   } else {
     const message = await findChatMessageById(body.messageId);
     if (!message || message.moderation_status !== "approved")
