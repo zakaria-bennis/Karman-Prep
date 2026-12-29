@@ -1017,6 +1017,8 @@ look real**: `HomeworkShore.tsx` paints it on the graphics card every frame (sky
 under perspective, glitter path, three wave fronts that break into foam, a sheet of water running up the
 sand and sliding back, wet sand that shines). Night in dark mode, day in light. The banner is taller (148
 px desktop, 104 phone) so the scene can be read. Still with reduced motion; plain sky without WebGL.
+(Replaced December 28: the beach is gone. Each of the 20 exams has its own scene in
+`_portal/exam-scenes/`, growing as exam day nears; look at one with `scripts/dev/exam-scenes/look.mjs`.)
 **The challenge banner's city is rebuilt** (`heroCity.ts`, `HomeworkHero.tsx`): four depths painted once
 on canvases and slid at four speeds, with very varied heights and roofs, small many windows lit floor by
 floor with glow, haze with distance, street trees and lamps, and rooftops passing in front of the fox.

@@ -362,7 +362,10 @@ export class Globe {
       this.held = false;
       this.touched = performance.now();
       el.removeAttribute("data-held");
-      const slug = pressed && this.under(e, e.pointerType === "mouse" ? 1 : 3);
+      /* the ball turns the place pointed at to the middle, out from under a mouse that rests: a press opens the place
+         it still names */
+      const mouse = e.pointerType === "mouse";
+      const slug = pressed && ((mouse && mine) || this.under(e, mouse ? 1 : 3));
       if (slug) this.o.onChoose(slug);
       this.wake();
     };

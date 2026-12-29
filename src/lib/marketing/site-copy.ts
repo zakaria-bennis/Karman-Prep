@@ -98,6 +98,8 @@ const PRIVATE_BONUS = G.private.packages;
 const PRIVATE_SESSIONS = `${w(PRIVATE_BONUS[P10.id].freeSessions)} free sessions on ${P10.name} and ${w(PRIVATE_BONUS[P20.id].freeSessions)} on ${P20.name}`;
 /** Where a family uploads a score report in the portal (src/app/dashboard/student/_portal/SettingsScores.tsx). */
 const UPLOAD_PLACE = "in the portal, under Settings, New scores";
+/** The last step of the Cohort's and Private's guarantee, the same words in both. */
+const SEND_NEW = `Within ${G.claimDays} days of the SAT, upload the new score report ${UPLOAD_PLACE}, or email it to ${G.claimEmail}.`;
 /* the home page's question bar opens on a student's real situation (founder, 2026-12-17: "slightly longer",
    "more intricate"); a swimmer is not sold fixed class times, so the honest fit is Private 10, which the student
    books alone (coordinator, 2026-12-17). Every number comes from offer.ts, and no date that can pass. */
@@ -152,10 +154,10 @@ link: See average SAT scores by college
 
 ## 10 Your number
 headline: ${UP_TO.private}, or your money back
-text: Go to class, take the practice tests and keep up with your weekly practice. If your score doesn't go up as much as your planned guarantee, you get your money back.
+text: Go to class, take the practice tests and keep up with your weekly practice. If your score doesn't go up as much as your plan's guarantee, you get your money back.
 stamp unit: points
 stamp ring: or your money back
-outcomes: Up ${G.bands[0].private} points or more = You got what you came for. | Up ${G.bands[0].private / 2} to ${G.bands[0].private - 10} points = You get half of your money back. Our tutors eat instant noodles. | Up less than ${G.bands[0].private / 2} points = You get all of your money back. Our tutors think about what they did.
+outcomes: Up ${G.bands[0].private} points or more = You got what you came for. | Up ${G.bands[0].private / 2} to ${G.bands[0].private - 10} points = You get half of your money back. We order the small coffee. | Up less than ${G.bands[0].private / 2} points = You get all of your money back. We make our coffee at home.
 link: The guarantee, in full
 
 ## 12 Tutors
@@ -217,7 +219,7 @@ high title: A higher score
 high: From ${G.noGuaranteeFrom}, we guarantee a higher score. If it doesn't go up, your student gets ${w(G.highStartProMonths)} months of ${PRO.name} free.
 terms title: What your student does
 sides: A class of ${w(CLASS)}, matched by starting score = Your student learns with students at their level, from a tutor trained to teach that level. Our tutors are PhD students, medical students and professors. = Attends ${G.minClassesAttended} of the ${MP.totalClasses} live classes | ${QB.proTests} full-length exams, with ${MP.fullLengthTests} chosen for your student = Each is timed and scored like the real SAT, and the next class goes over what the group missed. = Takes the ${MP.fullLengthTests} exams we assign | A practice plan that changes with every answer = It pulls from ${QB.verifiedCount} original questions across every SAT skill. A missed skill comes back until it sticks. = Does ${G.practicePct}% of the weekly practice | Help between classes, every day = A tutor answers in the class chat, and a live workshop each week covers the skills students miss most. = Takes the same SAT as the class | You see everything we see = You get a daily report, notes from the tutor and your own parent portal. = Sends their starting score before the first class
-grace: One class can be made up at a workshop, and one test can be a week late.
+grace: One class can be made up at a workshop, and one test can be up to a week late as well.
 link: The guarantee, in full
 colleges link: Average SAT scores by college
 
@@ -281,9 +283,9 @@ form home: Back to the home page
 
 ## 51 Guarantee: opening
 headline: ${UP_TO.private}, or your money back
-text: If your score doesn't go up as much as your planned guarantee, you get your money back.
+text: If your score doesn't go up as much as your plan's guarantee, you get your money back.
 pro headline: Up to +${PRO_MAX_GAIN} points, or ${PRO_FREE}
-pro text: If your score doesn't go up as much as your planned guarantee, you get ${PRO_FREE} of ${PRO.name} on us.
+pro text: If your score doesn't go up as much as your plan's guarantee, you get ${PRO_FREE} of ${PRO.name} on us.
 button: See the plans
 
 ## 52 Guarantee: points
@@ -293,7 +295,7 @@ none: No guarantee
 
 ## 53 Guarantee: if we miss
 headline: If the score falls short
-rows: Half the points or more = Half your money back = Our tutors eat instant noodles. | Less than half the points = All your money back = Our tutors think about what they did.
+rows: Half the points or more = Half your money back = We order the small coffee. | Less than half the points = All your money back = We make our coffee at home.
 note: Or choose free classes instead: the next cohort, or ${PRIVATE_SESSIONS}.
 beside: On ${PRO.name}: ${PRO_FREE} on us.
 pro row: ${PRO_FREE.charAt(0).toUpperCase()}${PRO_FREE.slice(1)} of ${PRO.name} = On us, to try again for the next SAT.
@@ -301,6 +303,8 @@ pro note: The free plan has no guarantee, and neither does ${GP.name} from a sch
 
 ## 55 Guarantee: both sides, in the open
 sides: How the guarantee works
+private we do: One-on-one sessions with the same tutor, at hours your student picks | A full practice test every week, and a session that goes through the mistakes | Homework that adapts to their weak spots | The full ${PRO.name} platform: ${QB.verifiedCount} questions with written explanations and the Daily 10 | A note to you after every session, and a parent portal that is always open
+private you do: Attend every session | Take the full-length practice test each week | Do at least ${G.practicePct}% of the weekly practice | Take the SAT within ${G.private.satWithinDays} days of the last session
 pro we do: Count your student's days on ${PRO.name}, the Daily 10 and the exams in the portal | Adaptive daily quizzes based on their weaknesses | ${W(QB.proTests)} full-length practice tests | A live workshop every week | A parent portal that is always open
 pro you do: Stay on ${PRO.name} for ${PG.windowDays} days straight | Finish the Daily 10 on at least ${PG.dailyTenDays} of those days | Take ${PG.fullExams} full-length exams in the portal | Take the SAT after the ${PG.windowDays} days
 headline: Check where the guarantee stands on any day
@@ -311,10 +315,11 @@ message: Wyatt missed a class this week. He can make it up at the next workshop,
 
 ## 56 Guarantee: claim
 headline: How to claim it
-switch: Which plan = Cohort and Private = ${PRO.name}
-steps: Send the starting score = Before the first class, upload your student's official SAT score report in the portal. No SAT yet? They take our placement exam, a full-length practice SAT in the portal. | Go to class and practice = On the cohort, your student attends at least ${G.minClassesAttended} of the ${MP.totalClasses} live classes, takes all ${w(MP.fullLengthTests)} practice tests and does ${G.practicePct}% of the weekly practice. On private tutoring, they attend every session, take the full-length practice test each week, do at least ${G.practicePct}% of the weekly practice, and take the SAT within ${G.private.satWithinDays} days of the last session. | Send the new score = Within ${G.claimDays} days of the SAT, upload the new score report ${UPLOAD_PLACE}, or email it to ${G.claimEmail}.
+switch: Which plan = Cohort = Private = ${PRO.name}
+cohort steps: Send the starting score = Before the first class, upload your student's official SAT score report in the portal. No SAT yet? They take our placement exam, a full-length practice SAT in the portal. | Go to class = Your student attends at least ${G.minClassesAttended} of the ${MP.totalClasses} live classes. One class can be made up at a workshop. | Practice every week = They take all ${w(MP.fullLengthTests)} full-length practice tests and do ${G.practicePct}% of the weekly practice. One test can be up to a week late. | Take the SAT = They take the SAT their cohort ends on. | Send the new score = ${SEND_NEW}
+private steps: Send the starting score = Before the first session, upload your student's official SAT score report in the portal. No SAT yet? They take our placement exam, a full-length practice SAT in the portal. | Go to every session = Your student attends every one-on-one session. They can move one up to ${G.private.cancelHours} hours before it starts. | Practice every week = They take the full-length practice test each week and do at least ${G.practicePct}% of the weekly practice. | Take the SAT = They take it within ${G.private.satWithinDays} days of the last session. | Send the new score = ${SEND_NEW}
 pro steps: ${PRO_CLAIM}
-scenes: Day 1 | of ${PG.windowDays} days | New score
+scenes: Starting score | Day 1 | ${PG.windowDays} days | Live classes | Every session | Practice tests | Weekly practice | Daily 10 | Practice exams | The SAT | New score
 note: The guarantee covers a student's first Karman program, paid in full or with every installment on time. A ${G.topScore} always counts as reaching the score. Nothing is taken out of a refund.
 pro note: The points are measured on the official SAT. The portal counts the days, the Daily 10 and the exams for you.
 proof: What we check, to keep it fair for every family
@@ -335,7 +340,7 @@ tag three: Recommended
 more year: 12 months of ${PRO.name}. It doesn't renew.
 more launch: Launch price until {date}.
 more renews: ${PLAN_RENEWAL}
-was: was
+by the month: Paid by the month, the same time costs {price}.
 plan now: You're on {plan}, {price}.
 plan renews: It renews on
 plan due: Your last payment did not go through.
@@ -421,9 +426,9 @@ box: Ask anything about Karman
 person: Would you rather talk to a person?
 person link: Contact us
 groups: Price | The guarantee | The classes | Getting started
-money: ${COHORT_COST_ASK} = ${$(MP.price)}, or ${SPLIT}. There is no materials fee and no platform fee. | Is the ${$(MP.depositAmount)} deposit refundable? = Yes. It holds the seat and counts toward the ${$(MP.price)}. You can reserve and pay right away. You can also book a free call with us first. | When does ${PRO.name} open on the cohort? = Right away when you pay in full. With the ${$(MP.depositAmount)} deposit, ${DEPOSIT_OPENS.before}. | How much is ${PRO.name}? = ${$(PRO.monthly)} a month, ${$(PRO.threeMonths)} for three months or ${$(PRO.year)} for twelve. It's every question, the hardest included, with full-length tests, the Daily 10 and its own guarantee. | Can we pay for three months at once? = Yes. ${PRO.name} is ${$(PRO.threeMonths)} for three months, or ${$(PRO.year)} for twelve. ${PLAN_RENEWAL} | Is there a scholarship? = Yes. The student with the top SAT score in every cohort gets a ${$(SCH.amount)} scholarship: the ${$(SCH.refund)} back, plus ${$(SCH.meritBonus)}.
+money: ${COHORT_COST_ASK} = ${$(MP.price)}, or ${SPLIT}. There is no materials fee and no platform fee. | Is the ${$(MP.depositAmount)} deposit refundable? = Yes. It holds the seat and counts toward the ${$(MP.price)}. You can reserve and pay right away. You can also book a free call with us first. | When does ${PRO.name} open on the cohort? = Right away when you pay in full. With the ${$(MP.depositAmount)} deposit, ${DEPOSIT_OPENS.before}. | How much is ${PRO.name}? = ${$(PRO.monthly)} a month, ${$(PRO.threeMonths)} for three months or ${$(PRO.year)} for twelve. It's every question, with full-length tests, the Daily 10 and its own guarantee. | Can we pay for three months at once? = Yes. ${PRO.name} is ${$(PRO.threeMonths)} for three months, or ${$(PRO.year)} for twelve. ${PLAN_RENEWAL} | Is there a scholarship? = Yes. The student with the top SAT score in every cohort gets a ${$(SCH.amount)} scholarship: the ${$(SCH.refund)} back, plus ${$(SCH.meritBonus)}.
 promise: How many points do you guarantee? = It depends on the starting score. ${UP_TO.private} on ${P20.name}, and ${UP_TO.cohort.toLowerCase()} on the cohort and ${P10.name}. | What if the score doesn't go up enough? = On the cohort and private tutoring, you get money back. If your student gains at least half of the guaranteed points, you get half the price back. If they gain less than half, you get all of it back. Instead of money, you can take the next cohort free, or on private tutoring ${PRIVATE_SESSIONS}. You choose. | What does my student have to do? = Four things. Attend at least ${G.minClassesAttended} of the ${MP.totalClasses} live classes, take all ${w(MP.fullLengthTests)} full-length tests, do ${G.practicePct}% of the weekly practice, and take the SAT their cohort ends on. | Which SAT counts for the guarantee? = On the cohort, the SAT the cohort ends on. On private tutoring, within ${G.private.satWithinDays} days of the last session. | Does ${PRO.name} have a guarantee? = Yes. On the official SAT: ${PRO_TARGETS}. Your student uploads a score report, keeps ${PRO.name} for ${PG.windowDays} days, finishes the Daily 10 on ${PG.dailyTenDays} of them and takes ${w(PG.fullExams)} full-length exams. ${PRO_REMEDY} | My student already scores high. Is that covered? = Up to ${TOP.upTo}, yes. From a start of ${BAND_LABELS[3]} the target is +${TOP.cohort} points on the cohort and ${P10.name}, and +${TOP.private} on ${P20.name}. From ${G.noGuaranteeFrom} we guarantee a higher score, or your student gets ${w(G.highStartProMonths)} months of ${PRO.name} free. | How do I claim the guarantee? = Upload the College Board score report ${UPLOAD_PLACE}, within ${G.claimDays} days of the test. Or email it to ${G.claimEmail}.
-classes: Who teaches the classes? = A Karman tutor teaches the live classes. The cohort has no one-on-one sessions; private tutoring does. | How big are the classes? = ${W(MP.paidSeats)} students at most. Each cohort is one score band (${MP.scoreBands.join(", ")}), so the whole class works at the same level. | What if my student misses a class? = The guarantee counts live attendance: at least ${G.minClassesAttended} of the ${MP.totalClasses} classes. A recording doesn't count toward it. One class can be made up at a workshop, and one test can be a week late. | When does the next cohort start? = {next cohort} | What do I see as a parent? = A report every day on the cohort: the practice done, the predicted score and a note from the tutor.
+classes: Who teaches the classes? = A Karman tutor teaches the live classes. The cohort has no one-on-one sessions; private tutoring does. | How big are the classes? = ${W(MP.paidSeats)} students at most. Each cohort is one score band (${MP.scoreBands.join(", ")}), so the whole class works at the same level. | What if my student misses a class? = The guarantee counts live attendance: at least ${G.minClassesAttended} of the ${MP.totalClasses} classes. A recording doesn't count toward it. One class can be made up at a workshop, and one test can be up to a week late as well. | When does the next cohort start? = {next cohort} | What do I see as a parent? = A report every day on the cohort: the practice done, the predicted score and a note from the tutor.
 start: Can we try it first? = Yes. The free plan has ${FREE.questionLimit} practice questions and a full-length practice test. You don't need a card. | Do you use real College Board questions? = No. Those questions are College Board's property. Our team of writers writes our own, to match the real SAT's format, skills and difficulty. Software then checks them for accuracy, and for anything too close to a College Board question. | Can a Bluebook score be the starting score? = No. The starting score is an SAT score report from the last ${G.baselineMonths} months, or our placement exam. | My student is already at ${INTAKE.scoreFrom}. Is there still room to improve? = Yes, all the way to a ${G.topScore}. At this level a few small weaknesses are left, and they're hard to spot from the outside. Our study plan finds them and builds each week around them. ${PRO.name} adds live workshops on specific weaknesses, and a private tutor works through them one-on-one.
 close headline: Still deciding? Try Karman for free
 close text: ${FREE.questionLimit} practice questions and a full-length practice test. No card, so there is nothing to cancel.

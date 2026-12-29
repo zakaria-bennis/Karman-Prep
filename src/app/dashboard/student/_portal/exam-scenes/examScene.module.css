@@ -1,0 +1,20 @@
+/* The living picture behind the exam card (ExamScene.tsx). It comes in softly once its first picture is whole. */
+.scene {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background-position: 54% 70%;
+  background-size: cover;
+  opacity: 0;
+  transition: opacity 500ms ease;
+}
+.scene[data-painted] {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .scene {
+    transition: none;
+  }
+}
