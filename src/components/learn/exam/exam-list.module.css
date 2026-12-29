@@ -105,13 +105,15 @@
 /* Easy, Medium, Hard: green, clay, rose. Soft, and the clay keeps away from the button's yellow */
 .level {
   --tone: #3f9a6b;
+  /* how much of the tone the word keeps: less by day, so it reads over the landscape's dark parts */
+  --keep: 24%;
   display: inline-flex;
   align-items: center;
   min-height: 24px;
   padding: 0 10px;
   border-radius: 12px;
   background: color-mix(in srgb, var(--tone) 20%, transparent);
-  color: color-mix(in srgb, var(--tone) 52%, var(--ink));
+  color: color-mix(in srgb, var(--tone) var(--keep), var(--ink));
   font-family: var(--font-hanken), "Hanken Grotesk", system-ui, sans-serif;
   font-size: 13px;
   font-weight: 700;
@@ -126,6 +128,7 @@
 }
 :global(:root[data-kp-mode="dark"]) .level {
   --tone: #6fc79a;
+  --keep: 52%;
 }
 :global(:root[data-kp-mode="dark"]) .level[data-level="medium"] {
   --tone: #ee9a6c;
