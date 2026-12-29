@@ -4,7 +4,8 @@
  * Text: 13, 16 and 20, in weights 500 and 600.
  *
  * A skill's level is one of four shades of blue, deeper as it rises (src/app/level-colors.css), the same
- * in both modes. The one green in three steps (--p1 to --p3) stays for everything that is not a level: going up, a day's work, a bar.
+ * in both modes. The one green in three steps (--p1 to --p3) stays for going up and a day's work; a bar
+ * that is not a level is the gold (--go).
  * Every mark carries a thin edge (--sq-edge) so it stands clear of the glass by day and by night.
  */
 .library {

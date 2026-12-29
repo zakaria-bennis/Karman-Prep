@@ -164,6 +164,60 @@ describe("a skill set of fewer than 8, a Free plan's last questions", () => {
   });
 });
 
+describe("a Daily 10 on a skill at Silver", () => {
+  const finish = async (level: 2 | 3, saved: boolean, isCorrect = true) => {
+    const row = { level, sets: 4, atRisk: false };
+    m.loadLevels72.mockResolvedValue({
+      levels: new Map([["m-circles", level]]),
+      stored: saved ? new Map([["m-circles", row]]) : new Map(),
+      earned: new Set(["m-circles"]),
+      ok: true,
+    });
+    return planPlay(
+      {
+        id: "run-invented",
+        studentId: "student",
+        scope: "2026-12-29",
+        form: {
+          play: { mode: "daily", skills: { "invented-q": { s: "m-circles", d: "Geometry" } } },
+          sections: [],
+        },
+      } as never,
+      [
+        { ordinal: 0, questionId: "invented-q", difficulty: 2, isCorrect, studentAnswer: "A" },
+      ] as never,
+      { streak: 1 } as never
+    );
+  };
+
+  it("got right it stays Silver, with no level-up coins: Gold is earned in a set", async () => {
+    const out = await finish(2, true);
+    expect(out?.play.moves).toEqual([]);
+    expect(out?.writes.levels72).toEqual([]);
+    expect(out?.play.coins.lines.map((l) => l.label)).not.toContain("Level up");
+  });
+
+  it("with no level saved, saves Silver, so its answers read as Gold on no screen", async () => {
+    const out = await finish(2, false);
+    expect(out?.play.moves).toEqual([]);
+    expect(out?.writes.levels72).toEqual([
+      { skillId: "m-circles", before: null, after: { level: 2, sets: 0, atRisk: false } },
+    ]);
+    const saved = new Map((out?.writes.levels72 ?? []).map((l) => [l.skillId, l.after]));
+    const gold = { [BRIDGE["m-circles"][0]]: 4 as const };
+    expect(level72("m-circles", new Map(), gold)).toBe(3);
+    expect(level72("m-circles", saved, gold)).toBe(2);
+  });
+
+  it("leaves a Gold as it is, saved or not, and a first miss only warns", async () => {
+    for (const saved of [true, false])
+      expect((await finish(3, saved))?.writes.levels72).toEqual([]);
+    expect((await finish(3, true, false))?.writes.levels72).toMatchObject([
+      { after: { level: 3, atRisk: true } },
+    ]);
+  });
+});
+
 describe("a time trial's coins", () => {
   const paid = async (given: string[]) => {
     m.loadLevels72.mockResolvedValue({ levels: new Map(), stored: new Map(), ok: true });
@@ -190,9 +244,12 @@ describe("a time trial's coins", () => {
     return out?.play.coins;
   };
 
-  it("handed in with no answer at all, it pays nothing; with one, it pays for finishing", async () => {
+  it("pays for finishing from half its questions answered, and nothing for a blank one", async () => {
     expect(await paid(["", "", "", "", "", ""])).toMatchObject({ total: 0, lines: [] });
-    expect((await paid(["", "B", "", "", "", ""]))?.lines).toMatchObject([{ label: "Finished" }]);
+    expect((await paid(["", "B", "", "", "C", ""]))?.lines).toEqual([]);
+    expect((await paid(["", "B", "A", "", "C", ""]))?.lines).toMatchObject([{ label: "Finished" }]);
+    // of five, two are not half
+    expect((await paid(["", "B", "A", "", ""]))?.lines).toEqual([]);
   });
 });
 

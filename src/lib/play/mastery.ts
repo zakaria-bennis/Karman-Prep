@@ -11,7 +11,8 @@
 //
 // The Daily 10 is Karman's version of Khan Academy's Mastery Challenge (founder, 2026-11-14): it
 // levels several skills up and keeps skills topped up. A skill whose questions were all right moves up one level, as
-// far as Gold; Platinum is earned in a skill set alone, since one right answer in a mixed ten is not six in a row.
+// far as Silver: "Gold is earned in a skill set" (founder, 2026-12-29), and so is Platinum, since one right answer in a
+// mixed ten is not five in a row. A skill already Gold or Platinum keeps its level.
 // A miss warns first (founder, 2026-12-25: "Warn first"): the card keeps its level and is at risk; a miss the next time
 // that skill comes up in a Daily 10 takes it down one, never below Bronze. A right answer clears the warning, and so
 // does a set with the run that earns the level again. One change a skill a Daily 10.
@@ -48,6 +49,9 @@ export const TOP_LEVEL = 4;
 /** Gold: known well enough that the study plan and the next set go to a weaker skill first. Platinum is there for
  *  the student to go on to, and never holds a weaker skill back. */
 export const STRONG_LEVEL = 3;
+
+/** Silver: as far as a Daily 10 lifts a skill (founder, 2026-12-29). */
+export const DAILY_TOP_LEVEL = 2;
 
 export const clampLevel72 = (n: number): Level72 =>
   Math.max(0, Math.min(TOP_LEVEL, Math.round(Number.isFinite(n) ? n : 0))) as Level72;
@@ -130,7 +134,7 @@ export function dailyMoves(
           : { skillId, from, to: from, risk: "at" }
       );
     } else if (warned) out.push({ skillId, from, to: from, risk: "saved" });
-    else if (from < STRONG_LEVEL) out.push({ skillId, from, to: clampLevel72(from + 1) });
+    else if (from < DAILY_TOP_LEVEL) out.push({ skillId, from, to: clampLevel72(from + 1) });
   }
   return out;
 }

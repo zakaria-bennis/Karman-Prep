@@ -1,6 +1,6 @@
 /*
  * What stands in the museum: a round hall whose bays are all alike, so there are always enough of them ahead, and the
- * eight exhibits, each in its own bay on every lap. The hall loads first; an exhibit follows as the visitor comes
+ * exhibits, each in its own bay on every lap. The hall loads first; an exhibit follows as the visitor comes
  * near: each is a live sculpture of its own (works/), a still in its frame until someone stands before it (emerge.ts).
  * Where everything stands is plan.ts, how the hall is painted paint.ts; walk.ts decides when it is drawn.
  */
@@ -390,7 +390,7 @@ export class Museum {
     this.hall.add(stage.group);
   }
 
-  /** Lets go of an exhibit far away: eight of them at once are too much for a phone. */
+  /** Lets go of an exhibit far away: all of them at once are too much for a phone. */
   drop(key: WorkKey) {
     const w = this.works.get(key);
     if (!w) return;
@@ -583,7 +583,8 @@ export class Museum {
       b.framed.visible = !!key;
       b.empty.visible = !key;
       const photo = key && !w && this.stills.get(key);
-      if (photo) {
+      /* the ring is so short that one stop can be both the bay behind and the farthest ahead: the nearer one that is seen has it */
+      if (photo && !photo.visible && this.inView(b.group)) {
         photo.visible = true;
         this.place(photo, n);
       }

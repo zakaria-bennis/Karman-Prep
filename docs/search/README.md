@@ -46,7 +46,7 @@ A state page is an article (founder, 2026-12-27: "it should read like a blog pos
 some good information"). It answers the questions a student in that state asks, with the numbers in small tables and
 each university's logo beside its name. Nothing in it slides, picks or moves.
 
-- Georgia was the first, then Louisiana. The shape is shared: `src/lib/marketing/search/states/article.ts` (what an article is made of),
+- Georgia was the first, then Louisiana, then Texas. The shape is shared: `src/lib/marketing/search/states/article.ts` (what an article is made of),
   `src/components/site/states/StateArticle.tsx` (how it is drawn) and `src/app/(site)/styles/state-article.css`.
 - To add a state: write its article in `states/<state>.ts`, name it in `states/index.ts`, give it a page in
   `src/app/(site)/sat-scores/<state>/`, and give it its colors and pictures at the top of `state-article.css`. The

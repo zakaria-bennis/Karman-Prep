@@ -1,5 +1,5 @@
 """The cranes: the bird without its feathers, where every small feather of its body stands, and the rock with its shallow water.
-Life size, in the bird's own frame: x to its left, y up, z to the front; the middle of the body is 0. How they move is crane-flock.js and crane-story.js in src/lib/gallery/works, the wings are crane-wing.js."""
+Life size, in the bird's own frame: x to its left, y up, z to the front; the middle of the body is 0. The wings are crane-wing.js in src/lib/gallery/works."""
 import math, sys
 import numpy as np
 from sculpt import Clay, cone, egg, path, brick, skin, save, write, noise, broken, whole, smooth3, unit, v3

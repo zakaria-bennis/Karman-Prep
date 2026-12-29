@@ -162,7 +162,13 @@ function given(history: readonly StoredDay[]) {
   const listed = new Map<string, string>();
   for (const d of history)
     for (const t of d.tasks) for (const id of skillsOfTask(t)) listed.set(id, d.day);
-  return { tasks, last, listed };
+  // the last day each skill was given a time trial, alone or beside others
+  const trialed = new Map<string, string>();
+  for (const t of tasks)
+    if (t.type === "trial")
+      for (const id of skillsOfTask(t))
+        if (t.since > (trialed.get(id) ?? "")) trialed.set(id, t.since);
+  return { tasks, last, listed, trialed };
 }
 
 /** Known well enough to be timed, and not yet passed at the fastest pace. Accuracy comes first: a skill
@@ -198,7 +204,9 @@ function workFor(
   id: string,
   day: string,
   student: Student,
-  past: ReturnType<typeof given>
+  past: ReturnType<typeof given>,
+  /** The week has room for another time trial. */
+  timed = true
 ): Work | null {
   const s = student.skills[id];
   const section = sectionOf(id);
@@ -212,7 +220,11 @@ function workFor(
   const canReview = student.toReview?.includes(id) ?? true;
   if (reading === "forgot" && canReview && !(refreshed && gap(refreshed, day) < REVIEW_AGAIN_DAYS))
     return { ...of, type: "review", why: "A quick refresh" };
-  if (readyForTrial(s, student.clock))
+  // a skill below Gold takes turns, a trial and then a set: only a set makes it Gold (founder, 2026-12-29)
+  const trial = past.trialed.get(id);
+  const setsTurn =
+    s.level < PROFICIENT && (!timed || (!!trial && trial > (past.last(id, "set") ?? "")));
+  if (readyForTrial(s, student.clock) && !setsTurn)
     return { ...of, type: "trial", why: "You know this. Now pick up the pace" };
 
   if (s.level >= PROFICIENT && !troubled(s)) return null;
@@ -427,11 +439,13 @@ export function buildDay(input: {
       const last = past.listed.get(id);
       return !last || gap(last, day) >= 2;
     };
+    const trialsMost = student.tilt === "trials" ? TRIALS_A_WEEK * 2 : TRIALS_A_WEEK;
+    const timed = week.filter((t) => t.type === "trial").length < trialsMost;
     const pool = SKILLS72.flatMap((s): (Work & { from: string; score: number })[] => {
       if (taken.has(s.id) || !fresh(s.id)) return [];
       if (week.filter((t) => skillsOfTask(t).includes(s.id)).length >= TASKS_A_SKILL_A_WEEK)
         return [];
-      const work = workFor(s.id, day, student, past);
+      const work = workFor(s.id, day, student, past, timed);
       if (!work || taken.has(work.skillId) || !fresh(work.skillId)) return [];
       // the SAT's last week mends what is known, it starts nothing
       if (toSat >= 0 && toSat <= 7 && work.type === "lesson" && skills[s.id].answered === 0)
@@ -442,7 +456,6 @@ export function buildDay(input: {
     const trials = () =>
       week.filter((t) => t.type === "trial").length +
       picked.filter((t) => t.type === "trial").length;
-    const trialsMost = student.tilt === "trials" ? TRIALS_A_WEEK * 2 : TRIALS_A_WEEK;
     while (picked.length < want) {
       const on = [...week, ...picked].flatMap((t) => sectionOf(t.skillId) ?? []);
       const rw = on.filter((s) => s === "Reading and Writing").length;

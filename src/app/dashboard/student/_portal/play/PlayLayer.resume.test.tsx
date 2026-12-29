@@ -203,7 +203,7 @@ it("the browser's Back closes the quiz as Exit does, on the screen it was opened
     window.history.back();
     await settle();
   });
-  expect(onClose).toHaveBeenCalledExactlyOnceWith(false, undefined);
+  expect(onClose).toHaveBeenCalledExactlyOnceWith(false, undefined, false);
   expect(window.location.search).toBe("?page=library");
   // as on Exit: the next load does not bring it back
   expect(recall("user_a")).toBeNull();

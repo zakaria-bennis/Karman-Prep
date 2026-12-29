@@ -74,8 +74,11 @@ describe("Daily 10 moves", () => {
   const risky = { atRisk: () => true };
   const one = (skillId: string, ok: boolean) => [{ skillId, ok }];
 
-  it("all right moves a skill up one, to Gold at most: Platinum is a set's alone", () => {
+  it("all right moves a skill up one, to Silver at most: Gold and Platinum are a set's (founder, 2026-12-29)", () => {
     expect(dailyMoves(of, one("b", true))).toEqual([{ skillId: "b", from: 1, to: 2 }]);
+    expect(dailyMoves(of, one("c", true))).toEqual([]);
+    // however many of its ten were on it
+    expect(dailyMoves(of, Array(5).fill(one("c", true)[0]))).toEqual([]);
     expect(dailyMoves(of, one("d", true))).toEqual([]);
     expect(dailyMoves(of, one("e", true))).toEqual([]);
   });
@@ -93,6 +96,13 @@ describe("Daily 10 moves", () => {
   it("a miss at risk takes the level down one, and the lower level starts safe", () => {
     expect(dailyMoves(of, one("e", false), risky)).toEqual([{ skillId: "e", from: 4, to: 3 }]);
     expect(dailyMoves(of, one("c", false), risky)).toEqual([{ skillId: "c", from: 2, to: 1 }]);
+  });
+  it("never takes a Gold or Platinum away for being right, and a Gold lost to misses comes back in a set", () => {
+    expect(dailyMoves(of, one("d", true), risky)).toEqual([
+      { skillId: "d", from: 3, to: 3, risk: "saved" },
+    ]);
+    expect(dailyMoves(of, one("d", false), risky)).toEqual([{ skillId: "d", from: 3, to: 2 }]);
+    expect(setMove(2, oks("11111000"), true).to).toBe(3);
   });
   it("a right answer at risk only clears the warning", () => {
     expect(dailyMoves(of, one("c", true), risky)).toEqual([
@@ -155,6 +165,17 @@ describe("coins", () => {
     );
     expect(three.total).toBe(one.total * 3);
     expect(three.multiplier).toBe(3);
+  });
+  it("a run that does not count as finished pays its right answers and nothing for finishing", () => {
+    const answers = [{ ok: true, difficulty: 3, level: 3, before: 0 }];
+    const run = coinsFor({
+      activity: "time-trial",
+      answers,
+      finished: false,
+      levelsUp: 0,
+      multiplier: 1,
+    });
+    expect(run.lines).toEqual([{ label: "Right answers", coins: COIN_STAND_INS.right }]);
   });
   it("an endless run pays its finishing coins only from ten answers", () => {
     const miss = { ok: false, difficulty: 3, level: 1, before: 0 };
