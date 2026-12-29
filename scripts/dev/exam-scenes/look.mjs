@@ -5,7 +5,7 @@
 //   node scripts/dev/exam-scenes/look.mjs <scene> <night|day> film <laptop|phone> <out.mp4> [seconds]
 //   node scripts/dev/exam-scenes/look.mjs <scene> <night|day> still             writes still-<light>.webp
 //   node scripts/dev/exam-scenes/look.mjs <scene> <night|day> check             contrast, picture weight, cost
-// EXAM=7 before it puts that number in the title.
+// EXAM=7 before it puts that number in the title. FRESH=1 opens the card anew on each day of a film, as a student does.
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -185,12 +185,20 @@ if (what === "sheet") {
   console.log(out);
 } else if (what === "film") {
   const [card, out, seconds = "12"] = rest;
-  const tab = await open(card);
+  let tab = await open(card);
   const n = Math.round(Number(seconds) * 24);
   let near = 1 / 7;
+  let last = 6;
   await tab.evaluate(() => window.paint(6, 0));
   for (let i = 0; i < n; i++) {
     const left = [6, 4, 2, 0][Math.min(3, Math.floor((i / n) * 4))];
+    if (process.env.FRESH && left !== last) {
+      await tab.close();
+      tab = await open(card);
+      await play(tab, left, i / 24 - 2, 2);
+      near = 1 - left / 7;
+    }
+    last = left;
     near += (1 - left / 7 - near) * 0.07;
     await tab.evaluate(
       ([left, near, t]) => {
