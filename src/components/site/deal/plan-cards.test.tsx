@@ -96,7 +96,7 @@ describe("the plan cards in the Every plan card", () => {
     // the same three months paid by the month, crossed out, and said in words for a screen reader
     expect(html).toMatch(/billed <s aria-hidden="true">\$297<\/s> \$199 every 3 months/);
     expect(html).toContain("Paid by the month, the same time costs $297.");
-    expect(html).toContain("Launch price until March 6.");
+    expect(html).not.toContain("Launch price");
   });
 
   it("keeps each plan's own way on: checkout or a seat, and no call before a private package", () => {
