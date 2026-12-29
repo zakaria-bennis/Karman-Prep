@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { useHoverRail } from "./useHoverRail";
+import { REST_MS, useHoverRail } from "./useHoverRail";
 
 /** jsdom does not know :focus-visible: say whether keyboard focus is showing, leave the rest alone. */
 const original = Element.prototype.matches;
@@ -18,6 +18,9 @@ function Rail({ rail = true, keep = false }: { rail?: boolean; keep?: boolean })
     <>
       <nav aria-label="Rail" {...dom}>
         <a href="#library">Library</a>
+        <button type="button" aria-expanded={false}>
+          Account
+        </button>
       </nav>
       <main>Page</main>
     </>
@@ -39,9 +42,55 @@ describe("the desktop rail", () => {
     render(<Rail />);
     expect(isOpen()).toBe(false);
     fireEvent.pointerEnter(nav());
-    act(() => void vi.advanceTimersByTime(60));
+    act(() => void vi.advanceTimersByTime(REST_MS - 20));
     expect(isOpen()).toBe(false);
-    act(() => void vi.advanceTimersByTime(80));
+    act(() => void vi.advanceTimersByTime(40));
+    expect(isOpen()).toBe(true);
+  });
+
+  it("does not open while the pointer is still on its way to an icon", () => {
+    render(<Rail />);
+    fireEvent.pointerEnter(nav(), { clientX: 40, clientY: 30 });
+    for (let y = 60; y <= 360; y += 30) {
+      act(() => void vi.advanceTimersByTime(60));
+      fireEvent.pointerMove(nav(), { clientX: 40, clientY: y });
+    }
+    expect(isOpen()).toBe(false);
+    act(() => void vi.advanceTimersByTime(REST_MS + 20));
+    expect(isOpen()).toBe(true);
+  });
+
+  it("closes the moment an item is pressed, and stays closed until the pointer has left", () => {
+    const { unmount } = render(<Rail />);
+    const at = { clientX: 40, clientY: 90 };
+    const rested = () => act(() => void vi.advanceTimersByTime(REST_MS + 20));
+    fireEvent.pointerEnter(nav(), at);
+    rested();
+    expect(isOpen()).toBe(true);
+    fireEvent.click(screen.getByRole("link", { name: "Library" }), { ...at, detail: 1 });
+    expect(isOpen()).toBe(false);
+    fireEvent.pointerMove(nav(), { clientX: 60, clientY: 120 });
+    rested();
+    expect(isOpen()).toBe(false);
+    // the page that opened drew a new rail under the same pointer
+    unmount();
+    render(<Rail />);
+    fireEvent.pointerEnter(nav(), { clientX: 42, clientY: 91 });
+    rested();
+    expect(isOpen()).toBe(false);
+    fireEvent.pointerLeave(nav());
+    fireEvent.pointerEnter(nav(), { clientX: 30, clientY: 200 });
+    rested();
+    expect(isOpen()).toBe(true);
+  });
+
+  it("stays open for a press on what opens inside it, and for the keyboard's own press", () => {
+    render(<Rail />);
+    fireEvent.pointerEnter(nav(), { clientX: 40, clientY: 90 });
+    act(() => void vi.advanceTimersByTime(REST_MS + 20));
+    fireEvent.click(screen.getByRole("button", { name: "Account" }), { detail: 1 });
+    expect(isOpen()).toBe(true);
+    fireEvent.click(screen.getByRole("link", { name: "Library" }), { detail: 0 });
     expect(isOpen()).toBe(true);
   });
 
@@ -53,14 +102,14 @@ describe("the desktop rail", () => {
     act(() => void vi.advanceTimersByTime(500));
     expect(isOpen()).toBe(false);
     fireEvent.pointerMove(nav(), { clientX: 41, clientY: 30 });
-    act(() => void vi.advanceTimersByTime(200));
+    act(() => void vi.advanceTimersByTime(REST_MS + 20));
     expect(isOpen()).toBe(true);
   });
 
   it("waits a moment before closing, so crossing its edge by a pixel does not snap it shut", () => {
     render(<Rail />);
     fireEvent.pointerEnter(nav());
-    act(() => void vi.advanceTimersByTime(200));
+    act(() => void vi.advanceTimersByTime(REST_MS + 20));
     fireEvent.pointerLeave(nav());
     act(() => void vi.advanceTimersByTime(100));
     expect(isOpen()).toBe(true);

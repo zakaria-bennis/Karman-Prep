@@ -21,13 +21,8 @@ import {
 import { ENDED_SKILLS, SKILLS72, currentSkillId } from "@/lib/skills/ids72";
 import { level72 } from "@/lib/skills/level72";
 import { BRIDGE, bridgedLevel } from "@/lib/portal/skill-bridge";
-import type { SkillLevel } from "@/components/portal/skill-levels";
+import type { OwnLevels } from "@/lib/skills/own-levels";
 
-// the old list read the same sub-skills; an ended skill read the ones its successor or a new skill has now
-const bridgeBefore: Record<string, string[]> = {
-  ...Object.fromEntries(Object.entries(BRIDGE).map(([id, subs]) => [id, [...subs]])),
-  "m-radians": ["sub-radians"],
-};
 const parents: Record<string, string[]> = {
   "m-circles": ["m-radians"],
   "m-exponents-and-radicals": ["m-rational-expressions"],
@@ -39,7 +34,7 @@ const moves = Array.from({ length: 23 }, (_, i) => ({
   from: i % 2 ? "m-radians" : "m-solving-quadratics",
   to: i % 2 ? "m-circles" : "m-how-many-quadratic",
 }));
-const list: MoveList = { moves, parents, bridgeBefore, expected: {} };
+const list: MoveList = { moves, parents, expected: {} };
 
 const row = (student_id: string, skill_id: string, level: number, sets = 1): LevelRow => ({
   student_id,
@@ -75,9 +70,11 @@ const REVIEWS = [
   review("two-into-one", "m-radians", 1, "2026-12-30"),
   review("two-into-one", "m-circles", 3, "2026-12-27"),
 ];
-const SUBS: Record<string, Map<string, SkillLevel>> = {
-  // never finished a set: every level comes from answers
-  "answers-only": new Map([["sub-radians", 4 as SkillLevel]]),
+const NONE: OwnLevels = () => new Map();
+const OWN: Record<string, OwnLevels> = {
+  // never finished a set: the level comes from answers to a skill some of whose questions move away
+  "answers-only": (id) =>
+    id === "m-solving-quadratics" ? new Map([[BRIDGE[id][0], 4 as const]]) : new Map(),
 };
 
 function memory() {
@@ -105,12 +102,12 @@ function memory() {
     tags: async (ids) => ids.flatMap((id) => db.tags.get(id) ?? []).map((t) => ({ ...t })),
     writeTags: async (rows) => rows.forEach((r) => db.tags.set(r.question_id, { ...r })),
     students: async () =>
-      [...new Set([...db.levels.map((r) => r.student_id), ...Object.keys(SUBS)])].sort(),
+      [...new Set([...db.levels.map((r) => r.student_id), ...Object.keys(OWN)])].sort(),
     rows: async (s) => ({
       levels: db.levels.filter((r) => r.student_id === s).map((r) => ({ ...r })),
       reviews: db.reviews.filter((r) => r.student_id === s).map((r) => ({ ...r })),
     }),
-    subLevels: async (s) => SUBS[s] ?? new Map(),
+    ownLevels: async (s) => OWN[s] ?? NONE,
     write: async ({ levels, reviews }) => {
       put(db.levels, levels);
       put(db.reviews, reviews);
@@ -137,7 +134,7 @@ const nothing = () => undefined;
 
 describe("a student's levels on the new list", () => {
   const seen = (student: string, saved: LevelRow[], id: string) =>
-    level72(id, new Map(saved.map((r) => [r.skill_id, r])), SUBS[student] ?? new Map());
+    level72(id, new Map(saved.map((r) => [r.skill_id, r])), (OWN[student] ?? NONE)(id));
 
   it("never goes down, on a skill that stayed, one that ended or one mostly made of an old one", async () => {
     const { db, store } = memory();
@@ -154,8 +151,13 @@ describe("a student's levels on the new list", () => {
     expect(level("split", "m-how-many-quadratic")).toBe(3);
     expect(level("split", "m-solving-quadratics")).toBe(3);
     expect(level("ahead", "m-lines-and-angles")).toBe(3);
-    // a level that came from answers alone is written down, as the new list reads other sub-skills
-    expect(level("answers-only", "m-circles")).toBe(3);
+    // a level that came from answers alone is written down, as the answers move with their questions
+    const kept = new Map(
+      db.levels.filter((r) => r.student_id === "answers-only").map((r) => [r.skill_id, r])
+    );
+    for (const id of ["m-solving-quadratics", "m-how-many-quadratic"])
+      expect(level72(id, kept, new Map()), id).toBe(3);
+    expect(kept.size).toBe(2);
     for (const r of LEVELS)
       expect(level(r.student_id, currentSkillId(r.skill_id)), r.skill_id).toBeGreaterThanOrEqual(
         r.level
@@ -181,11 +183,17 @@ describe("a student's levels on the new list", () => {
 
   it("no level a student sees goes down, whatever they hold on whatever skill", async () => {
     // every old skill at every level, saved or from answers alone
-    const olds = [...new Set([...Object.keys(bridgeBefore), ...Object.values(parents).flat()])];
+    const olds = [
+      ...new Set([
+        ...Object.keys(BRIDGE),
+        ...Object.keys(ENDED_SKILLS),
+        ...Object.values(parents).flat(),
+      ]),
+    ];
     for (const old of olds)
       for (const level of [1, 2, 3, 4]) {
         const id = currentSkillId(old);
-        const plan = planStudent("any", [row("any", old, level)], [], new Map(), list);
+        const plan = planStudent("any", [row("any", old, level)], [], NONE, list);
         const after = new Map([row("any", old, level), ...plan.levels].map((r) => [r.skill_id, r]));
         for (const gone of plan.gone.levels) after.delete(gone);
         expect(level72(id, after, new Map()), `${old} at ${level}`).toBeGreaterThanOrEqual(level);
@@ -198,7 +206,7 @@ describe("a student's levels on the new list", () => {
   it('takes a level\'s "at risk" with it, and a safe one of the same level keeps it safe', () => {
     const risky = (id: string, level: number) => ({ ...row("any", id, level), at_risk: true });
     const plan = (rows: LevelRow[]) =>
-      new Map(planStudent("any", rows, [], new Map(), list).levels.map((r) => [r.skill_id, r]));
+      new Map(planStudent("any", rows, [], NONE, list).levels.map((r) => [r.skill_id, r]));
     // one that ended, and one cut out of an old skill
     expect(plan([risky("m-radians", 3)]).get("m-circles")).toMatchObject({
       level: 3,
@@ -227,7 +235,7 @@ describe("a student's levels on the new list", () => {
   it("writes nothing for a student whose skills did not change", async () => {
     const plans = await planStudents(memory().store, list);
     expect(plans.map((p) => p.student)).not.toContain("untouched");
-    expect(planStudent("new", [], [], new Map(), list)).toEqual({
+    expect(planStudent("new", [], [], NONE, list)).toEqual({
       levels: [],
       reviews: [],
       gone: { levels: [], reviews: [] },
@@ -238,7 +246,7 @@ describe("a student's levels on the new list", () => {
     const everything = SKILLS72.filter((s) => s.id !== "m-scaling-shapes").map((s) =>
       row("all", s.id, 3)
     );
-    const plan = planStudent("all", everything, [], new Map(), list);
+    const plan = planStudent("all", everything, [], NONE, list);
     expect(plan.levels.map((r) => r.skill_id)).not.toContain("m-scaling-shapes");
     expect(bridgedLevel("m-scaling-shapes", new Map())).toBe(0);
   });

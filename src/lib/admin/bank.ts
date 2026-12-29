@@ -12,6 +12,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import type { Tone } from "@/components/admin/workbench";
 import { CATALOG_SKILLS, SKILL_DOMAINS } from "@/data/curriculum/skill-catalog";
+import { stemLine } from "@/lib/admin/math-line";
 import { createAdminClient } from "@/lib/supabase/server";
 
 // ── Flags ────────────────────────────────────────────────────
@@ -339,10 +340,9 @@ export async function searchBank(raw: string) {
     page.map(([id]) => id)
   );
   const hits = page.map(([id, row]) => {
-    const stem = (str(row, "question_text") ?? "").replace(/\s+/g, " ").trim();
     return {
       id,
-      stem: stem.length > 140 ? `${stem.slice(0, 139)}…` : stem,
+      stem: stemLine(str(row, "question_text")),
       domain: str(row, "domain"),
       skillId: tags.get(id) ?? null,
       level: num(row, "difficulty_level"),

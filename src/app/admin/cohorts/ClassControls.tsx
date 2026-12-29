@@ -59,7 +59,7 @@ export function NewClass({
               className={ui.input}
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="January cohort 1200 to 1400"
+              placeholder="Cohort 1200 to 1400"
               autoFocus
             />
           </label>

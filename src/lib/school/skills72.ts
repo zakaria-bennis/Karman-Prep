@@ -11,6 +11,7 @@
  * Pure data and arithmetic.
  */
 import type { SkillLevel } from "@/components/portal/skill-levels";
+import type { OwnLevels } from "@/lib/skills/own-levels";
 import { SKILL_DOMAINS } from "@/data/curriculum/skill-catalog";
 import { BRIDGE, type PortalLevel } from "@/lib/portal/skill-bridge";
 import { TOP_LEVEL } from "@/lib/play/mastery";
@@ -71,10 +72,10 @@ export interface Domain72Levels extends Domain72 {
 /**
  * A student's level on each of the skills, by Domain, in its levels (Not started, Bronze,
  * Silver, Gold, Platinum): the one rule the quiz and the student's own portal read
- * (src/lib/skills/level72.ts), the saved level first, else the bridge from the sub-skill levels.
+ * (src/lib/skills/level72.ts), the saved level first, else the bridge from its own answers.
  */
 export function levels72(
-  subLevels: ReadonlyMap<string, SkillLevel>,
+  own: OwnLevels,
   /** The levels the skill set and Daily 10 rules saved, by Library skill id. */
   saved: Saved72 = new Map()
 ): Domain72Levels[] {
@@ -82,8 +83,8 @@ export function levels72(
     ...d,
     skills: d.skills.map((k) => ({
       ...k,
-      level: level72(k.id, saved, subLevels),
-      tried: tried72(k.id, saved, subLevels),
+      level: level72(k.id, saved, own(k.id)),
+      tried: tried72(k.id, saved, own(k.id)),
       atRisk: atRisk72(k.id, saved),
     })),
   }));

@@ -3,7 +3,6 @@
 // One skill's page, and the start of its skill set. Opening a skill slides this in over the Library
 // (page.tsx). The founder's layout, kept (2026-11-20): the lesson at the left
 // (SkillLesson.tsx, done in its own player), and everything else at the right, made livelier:
-//   the student's own character, dressed as they have it, looking round
 //   where they stand: the skill's card in each of its four metals, theirs lit, and what earns the next one
 //   their last set on this skill, one dot an answer, and the coins a set can earn
 //   when it is due, if it was set as homework (the date only, not who set it)
@@ -28,7 +27,6 @@ import { LEVELS } from "./skills72";
 import { usePlay } from "./play/usePlay";
 import { requestOf } from "./play/requestOf";
 import { useWarm } from "./play/warm";
-import { Buddy } from "./HomeworkBuddy";
 import lib from "./library.module.css";
 import { Icon, Tile } from "./practice";
 import practice from "./practice.module.css";
@@ -192,7 +190,7 @@ export default function SkillPage({
     if (real && skillId) return play({ kind: "review", skillId }, from);
     play({ kind: "demo", title: `${skill.name}: review`, questions: CIRCLES.slice(0, 3) }, from);
   };
-  // the right side comes in piece by piece: the character, the stops along the trail one after
+  // the right side comes in piece by piece: the stops along the trail one after
   // another, the last set's dots, then Start
   useLayoutEffect(() => {
     const el = page.current;
@@ -244,20 +242,12 @@ export default function SkillPage({
     <div ref={page} className={`${lib.library} ${styles.page}`} data-film={!!film || undefined}>
       {/* where the student stands, and the one thing to do */}
       <section className={`${lib.glass} ${styles.level}`}>
-        <div className={styles.hello} data-rise>
-          <span className={styles.buddy}>
-            <Buddy size={112} cheer={0} />
-          </span>
-          <div>
-            {skill.tests && <p className={styles.tests}>{skill.tests}</p>}
-            {DUE && (
-              <p className={styles.due}>
-                <Icon name="check" size={14} />
-                Due {DUE}
-              </p>
-            )}
-          </div>
-        </div>
+        {DUE && (
+          <p className={styles.due} data-rise>
+            <Icon name="check" size={14} />
+            Due {DUE}
+          </p>
+        )}
 
         <div className={styles.stand}>
           <Trail skill={{ ...skill, level }} />

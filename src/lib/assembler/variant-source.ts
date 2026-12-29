@@ -15,12 +15,22 @@ import "server-only";
  */
 import { inSubSkillMap } from "@/lib/subskills/map";
 import type { RunForm } from "./run-types";
+import { readsSubSkill } from "@/lib/skills/own-levels";
 import { VARIANT_PREFIX, variantFamilyOf } from "./variant-family";
 
 /** Added to a response read's select: the answered question's origin and generator checks. */
 export const QUESTION_ORIGIN = "quiz_questions(origin, checks:generator->checks)";
 
-type QuestionOrigin = { origin?: string | null; checks?: unknown };
+/** The same, with the question's own skill: what a read that works out skill levels asks (skillOfAnswer). */
+export const QUESTION_ORIGIN_AND_SKILL =
+  "quiz_questions(origin, checks:generator->checks, question_skills72(skill_id))";
+
+type Tag = { skill_id: string };
+type QuestionOrigin = {
+  origin?: string | null;
+  checks?: unknown;
+  question_skills72?: Tag | Tag[] | null;
+};
 /** What QUESTION_ORIGIN adds to a row: one question (the database returns an object for a foreign
  *  key; the typed client calls it a list, so both are read). */
 export type WithQuestionOrigin = {
@@ -37,6 +47,21 @@ export function sourceOfAnswer(row: { question_id: string | null } & WithQuestio
     ? variantFamilyOf({ origin: question.origin, generator: { checks: question.checks } })
     : null;
   return family ? family.slice(VARIANT_PREFIX.length) : id;
+}
+
+/** The skill the answered question is tagged with, as stored; null when none is on file or none was asked for.
+ *  A variant of a question on the map counts where that one is filed (`subSkillId`, map.ts creditOf), so its own tag says nothing
+ *  when it names a skill that does not read that sub-skill: null. */
+export function skillOfAnswer(
+  row: { question_id: string | null } & WithQuestionOrigin,
+  subSkillId: string
+): string | null {
+  const joined = row.quiz_questions;
+  const tag = (Array.isArray(joined) ? joined[0] : joined)?.question_skills72;
+  const skill = (Array.isArray(tag) ? tag[0] : tag)?.skill_id ?? null;
+  const source = sourceOfAnswer(row);
+  const filed = source !== (row.question_id ?? "") && inSubSkillMap(source);
+  return skill && filed && !readsSubSkill(skill, subSkillId) ? null : skill;
 }
 
 /** The real question an answer in this run counts for, from what the run kept when it was built. */

@@ -98,16 +98,6 @@ const lesson: Lesson = {
       text: "The idea the text sets up only to push back on. If a choice matches the sentence before however, it is usually this trap.",
     },
   ],
-  tip: {
-    kind: "reading",
-    title: "Hunt for the turn",
-    steps: [
-      "Mark turn words such as but, however, yet and though.",
-      "The idea after the turn is usually the one the writer believes.",
-      "Check it: does every other sentence support it? If so, that is the main idea.",
-      "No turn word? The tip does not help there. Look for the sentence the others explain, often the first or the last.",
-    ],
-  },
   quiz: [
     {
       passage:

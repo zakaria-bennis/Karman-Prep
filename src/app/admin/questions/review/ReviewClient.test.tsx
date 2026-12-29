@@ -31,8 +31,7 @@ import type { QuizQuestionWithChoices } from "@/types/quiz";
 const FAIL = "That did not go through. Try again.";
 const q = { id: "q1" } as QuizQuestionWithChoices;
 const props = {
-  flagged: [q],
-  bank: [q],
+  questions: [q],
   sourcePdfs: [],
   counts: { flagged: 1, bank: 1, skip: 0, partial_emit: 0 },
   activeFilters: {},

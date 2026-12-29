@@ -140,6 +140,24 @@ describe("the parent's booking sheet", () => {
     expect(screen.getByRole("button", { name: "Move session" })).toBeEnabled();
   });
 
+  it("says a cancel can't be done, and never asks for the yes, while the tutor has no calendar", async () => {
+    const booking = data.child!.booking!;
+    const child = {
+      ...data.child!,
+      booking: { ...booking, tutor: booking.tutor && { ...booking.tutor, eventTypeId: null } },
+    };
+    render(
+      <Ctx.Provider value={{ ...value, child }}>
+        <BookSheet ask={{ kind: "cancel", sessionId: "s1" }} onClose={() => {}} />
+      </Ctx.Provider>
+    );
+    expect(
+      await screen.findByText(/calendar isn\u2019t open yet\. Message \w+ to cancel\./)
+    ).toBeVisible();
+    expect(screen.getByRole("button", { name: "Write a message" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Yes, cancel" })).toBeNull();
+  });
+
   it("stays as it is while a cancel is sent, and is judged again if it is refused", async () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     let answer = (_: Response) => {};

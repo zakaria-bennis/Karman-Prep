@@ -424,6 +424,11 @@
   align-content: stretch;
 }
 
+.notes > header small {
+  margin-left: auto;
+  text-align: right;
+}
+
 .notes textarea {
   width: 100%;
   min-height: 150px;

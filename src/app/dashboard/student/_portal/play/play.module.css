@@ -90,6 +90,11 @@
   margin: 0;
 }
 
+/* over the start card's blur (placard.module.css, 2), which stays up behind it */
+.said {
+  z-index: 3;
+}
+
 /* shown once a wait has run long: one line and the way back, rising in under the spinner */
 .slow {
   display: grid;

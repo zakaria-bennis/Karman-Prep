@@ -20,6 +20,7 @@ import { actionAnswerFlag } from "./actions";
 import { Chev, Empty, Head } from "./Bits";
 import { markDone } from "./doneToday";
 import type { Go } from "./go";
+import { PlanOff, planOff } from "./PlanOff";
 import { StartZoom } from "./StartZoom";
 import { TeachQuestion } from "./TeachQuestion";
 import { WhereFrom } from "./WhereFrom";
@@ -40,6 +41,7 @@ export default function SessionMode({
   bookingId: string;
   onGo: Go;
 }) {
+  const data = useTutor();
   const [got, again] = useStudentView(clerkId);
   const real = bookingId !== "review";
   const title = real ? "Session" : "Mistakes";
@@ -58,11 +60,15 @@ export default function SessionMode({
       <div className={t.page}>
         <Head title={title} back={back} />
         <section className={`${glass} ${s.pane}`}>
-          <Empty title="This session didn't open" line={got.error}>
-            <button type="button" className={kit.go} onClick={again}>
-              Try again
-            </button>
-          </Empty>
+          {planOff(data) ? (
+            <PlanOff onGo={onGo} />
+          ) : (
+            <Empty title="This session didn't open" line={got.error}>
+              <button type="button" className={kit.go} onClick={again}>
+                Try again
+              </button>
+            </Empty>
+          )}
         </section>
       </div>
     );

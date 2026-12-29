@@ -18,6 +18,7 @@ import { sessionStarts } from "@/lib/exams/store";
 import { PLACEMENT_FORM } from "@/lib/exams/placement";
 import type { EntryState } from "@/lib/score-reports/rules";
 import { FALLBACK_TIME_ZONE, hasSessions, sessionHold } from "@/lib/exams/start-rule";
+import type { ExamOpens } from "./exam-hold";
 import { between } from "./progress";
 import { getsReviewSets } from "./review-set-rules";
 import { studentSets } from "./review-sets";
@@ -45,6 +46,8 @@ export interface RealHomework {
   /** A class or session is today, so no full-length exam is started today: the first day without
    *  one (YYYY-MM-DD, the student's own calendar). Null when today is free (lib/exams/start-rule.ts). */
   examOpensOn: string | null;
+  /** The week's three exams are used: when the next one opens (exam-hold.ts). */
+  examOpens?: ExamOpens | null;
   /** The student's own study plan (src/lib/study-plan): no tutor sets this work. The day the next
    *  full-length exam is due (YYYY-MM-DD), which one it is (its stored form; null when it is not known
    *  or every exam is taken), and the names of the week's focus skills. */

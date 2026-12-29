@@ -93,16 +93,6 @@ const lesson: Lesson = {
       text: "A comma between two items when a semicolon stands between two others, or the other way around. One list keeps one mark between its items.",
     },
   ],
-  tip: {
-    kind: "reading",
-    title: "Cover, then box",
-    steps: [
-      "For a mark before a list, cover everything after the blank. Do the words that are left make a complete sentence?",
-      "If they leave you waiting, as in The kit has or The tools include, no colon goes there.",
-      "For a mark inside a list, picture a box around each item, from its first word to its last.",
-      "Make the marks between the boxes match.",
-    ],
-  },
   quiz: [
     {
       passage:
