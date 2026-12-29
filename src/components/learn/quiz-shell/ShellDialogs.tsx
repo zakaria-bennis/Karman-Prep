@@ -26,7 +26,7 @@ export function ShellDialogs({
   dialog: ShellDialog;
   compact: boolean;
   section: string;
-  unit?: "section" | "module" | "round";
+  unit?: "section" | "module" | "round" | "set";
   squares: SquareInfo[];
   index: number;
   math: boolean;
@@ -58,6 +58,7 @@ export function ShellDialogs({
     return (
       <LeaveDialog
         title={`Leave this ${unit}?`}
+        text={unit === "set" ? "Your answers are saved." : undefined}
         onStay={onClose}
         onLeave={onLeave}
         leaving={leaving}

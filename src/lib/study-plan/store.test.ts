@@ -351,6 +351,11 @@ describe("the plan on the account", () => {
       // the review left half way
       rows.quiz_runs = [review("review:log", null)];
       expect(await state()).toBe("todo");
+      // handed in mostly blank
+      rows.quiz_runs = [
+        { ...review("review:log", "2026-12-30T17:30:00Z"), total: 10, answered: 4 },
+      ];
+      expect(await state()).toBe("todo");
       // finished, though a question was missed again in it
       rows.quiz_runs = [review("review:log", "2026-12-30T17:30:00Z")];
       expect(await state()).toBe("done");

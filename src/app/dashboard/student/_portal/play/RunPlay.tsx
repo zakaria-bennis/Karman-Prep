@@ -1,7 +1,7 @@
 "use client";
 // One portal activity on the real quiz screen (QuizShell), on a run the server keeps (src/lib/play):
 // a skill set, the Daily 10, endless mode and a review grade each answer as it is given; a time trial
-// grades its module when it is submitted or its time runs out. When the run is finished it hands the
+// grades its module when it is submitted or its time runs out, and a mistake set when all of it is handed in. When the run is finished it hands the
 // finished run to the player (PlayLayer.tsx), which carries the quiz into the ending.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { NOT_SENT, QuizAlert } from "@/components/learn/quiz-shell/QuizAlert";
@@ -462,18 +462,22 @@ function TimedPlay({
 
   return (
     <QuizShell
-      mode={modeFor("timed", { baseSeconds: section.seconds ?? 60, hasTutor: student.hasTutor })}
+      mode={
+        section.seconds === null
+          ? modeFor("held", { hasTutor: student.hasTutor })
+          : modeFor("timed", { baseSeconds: section.seconds, hasTutor: student.hasTutor })
+      }
       questions={section.questions}
       total={section.total}
       attemptKey={attemptKey}
       startedAtMs={start - clock.offset}
       onSignals={(signals: NoteSignals) => void actionNoteAnswerSignals(signals)}
       index={index}
-      section="Time trial"
-      unit="round"
+      section={section.seconds === null ? view.title : "Time trial"}
+      unit={section.seconds === null ? "set" : "round"}
       reviews={{}}
       saved={student.saved}
-      hasCalculator={section.subject === "math"}
+      hasCalculator={(section.questions[index]?.subject ?? section.subject) === "math"}
       shuffleSeed={seed}
       generated={generated}
       onNavigate={(next) => {

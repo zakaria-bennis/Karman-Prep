@@ -8,7 +8,7 @@ import { QuizAlert } from "@/components/learn/quiz-shell/QuizAlert";
 import { QuizShell } from "@/components/learn/quiz-shell/QuizShell";
 import { modeFor } from "@/lib/quiz/mode";
 import { isClose } from "@/lib/quiz-session";
-import type { StudentQuizQuestion, StudentQuizReview } from "@/types/quiz";
+import type { StudentQuizReview } from "@/types/quiz";
 import {
   actionAnswerChallenge,
   type ChallengeDone,
@@ -147,39 +147,4 @@ function earlier(today: ChallengeToday): Record<string, StudentQuizReview> {
     if (r) out[q.question.id] = r;
   }
   return out;
-}
-
-/** The ending's Review (founder, 2026-11-24: "review = look only"): both questions as they were
- *  graded, with their explanations, back and forth freely; Finish or Exit returns to the ending. */
-export function ChallengeLook({
-  questions,
-  reviews,
-  seed,
-  day,
-  onDone,
-}: {
-  questions: StudentQuizQuestion[];
-  reviews: Record<string, StudentQuizReview>;
-  seed: string;
-  day: string;
-  onDone(): void;
-}) {
-  const [index, setIndex] = useState(0);
-  return (
-    <QuizShell
-      mode={modeFor("skill", { hasTutor: false })}
-      questions={questions}
-      total={questions.length}
-      attemptKey={`challenge-look-${day}`}
-      index={index}
-      section="Challenge"
-      reviews={reviews}
-      hasCalculator={false}
-      shuffleSeed={seed}
-      noWorld
-      onNavigate={setIndex}
-      onExit={onDone}
-      onFinish={onDone}
-    />
-  );
 }

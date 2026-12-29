@@ -18,7 +18,7 @@ export type QuizShellProps = {
   section: string;
   /** What one timed piece is called where the student is: a "module" of an exam, a "round" of a time
    *  trial. It is said on the check page, its button and the way out ("Leave this module?"). */
-  unit?: "section" | "module" | "round";
+  unit?: "section" | "module" | "round" | "set";
   topic?: string;
   onNavigate(index: number): void;
   /** Only ever on to the next question: no going back, no jumping (the daily challenge). */

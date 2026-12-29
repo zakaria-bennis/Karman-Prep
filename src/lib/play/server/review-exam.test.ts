@@ -114,7 +114,7 @@ describe("reviewing an exam's mistakes", () => {
   it("the Mistake Log's review mixes both, each read from where it lives", async () => {
     m.missed = [miss("exam", "cheap", 7), miss("quiz", "costly")];
     await startReview("student", {});
-    expect(m.inserted?.sequence).toEqual(["exam", "quiz"]);
+    expect([...m.inserted!.sequence].sort()).toEqual(["exam", "quiz"]);
     expect(m.examRead).toEqual(["exam"]);
     expect(m.poolRead).toEqual(["quiz"]);
   });

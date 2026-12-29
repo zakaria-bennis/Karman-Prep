@@ -277,6 +277,33 @@
   margin-left: auto;
 }
 
+/* a mistake set's: its words and arrow stand together in the middle, and on a computer it is only as wide as
+   they need (founder, 2026-12-28: "There's a lot of empty space there") */
+.frame .foot[data-fit] .go {
+  justify-content: center;
+  min-width: 180px;
+}
+
+.foot[data-fit] .go > :is(small, span + svg) {
+  margin-left: 0;
+}
+
+/* on a tablet it stands in the middle, no wider than on a computer */
+@media (min-width: 640px) and (max-width: 959px) {
+  .frame .foot[data-fit] .go.go {
+    width: fit-content;
+    min-width: 280px;
+    margin-inline: auto;
+  }
+}
+
+@media (min-width: 960px) {
+  .foot[data-fit] {
+    width: auto;
+    max-width: var(--go-w);
+  }
+}
+
 @media (hover: hover) and (pointer: fine) {
   .go:hover::before {
     opacity: 1;
