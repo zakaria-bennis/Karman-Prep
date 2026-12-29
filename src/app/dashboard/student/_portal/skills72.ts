@@ -6,6 +6,9 @@ import { IN_PROGRESS, LEVEL_NAMES, STANDINGS, TOP_LEVEL, type Standing } from "@
 
 /** A skill's level is the metal of its card: Not started, Bronze, Silver, Gold, Platinum. */
 export const LEVELS = LEVEL_NAMES;
+/** A level's word once an activity in the skill has ended: it has been practiced, so the gray card is In progress,
+ *  as the Library says. */
+export const practicedLevel = (level: number) => (level === 0 ? IN_PROGRESS : LEVELS[level]);
 /** Platinum's place in LEVELS, and every level from it down: the order a ring, a band and a key are read in. */
 export const TOP = TOP_LEVEL;
 export const TOP_DOWN = LEVELS.map((_, i) => TOP - i);

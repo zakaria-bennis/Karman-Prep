@@ -175,6 +175,8 @@ export default async function InspectorPage({ searchParams }: PageProps) {
   );
 }
 
+const n = (count: number) => count.toLocaleString("en-US");
+
 // Recent-activity panel. Server-rendered, informational only.
 // Net change: negative (resolved > new) is good, positive means the
 // backlog is growing.
@@ -190,9 +192,9 @@ function ActivityCard({
   const netColor = isShrinking ? "var(--good)" : isGrowing ? "var(--late)" : "var(--mute)";
   const netSign = data.net_change > 0 ? "+" : "";
   const newParts = [
-    data.new_blocking > 0 ? `${data.new_blocking} blocking` : null,
-    data.new_warning > 0 ? `${data.new_warning} warning` : null,
-    data.new_notice > 0 ? `${data.new_notice} notice` : null,
+    data.new_blocking > 0 ? `${n(data.new_blocking)} blocking` : null,
+    data.new_warning > 0 ? `${n(data.new_warning)} warning` : null,
+    data.new_notice > 0 ? `${n(data.new_notice)} notice` : null,
   ].filter(Boolean);
   return (
     <WbSection title={label}>
@@ -200,7 +202,7 @@ function ActivityCard({
         <dt>Net change</dt>
         <dd style={{ color: netColor, fontWeight: 600 }}>
           {netSign}
-          {data.net_change}{" "}
+          {n(data.net_change)}{" "}
           <span className="wb-note">
             {data.new_findings === 0 && data.resolved_findings === 0
               ? "no activity"
@@ -213,11 +215,11 @@ function ActivityCard({
         </dd>
         <dt>New findings</dt>
         <dd>
-          {data.new_findings}
+          {n(data.new_findings)}
           {newParts.length > 0 && <span className="wb-note"> ({newParts.join(", ")})</span>}
         </dd>
         <dt>Resolved</dt>
-        <dd style={{ color: "var(--good)" }}>{data.resolved_findings}</dd>
+        <dd style={{ color: "var(--good)" }}>{n(data.resolved_findings)}</dd>
       </dl>
     </WbSection>
   );

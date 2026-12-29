@@ -22,7 +22,7 @@ import {
   GraduationCap,
   Clock,
   Users,
-  Sparkles,
+  Megaphone,
   CheckCircle2,
   Loader2,
 } from "lucide-react";
@@ -92,7 +92,7 @@ export default function QuestionnaireClient({
       { key: "bg", label: "Background", icon: GraduationCap },
       ...(isOneToOne ? [{ key: "avail", label: "Availability", icon: Clock }] : []),
       { key: "family", label: "Family", icon: Users },
-      { key: "heard", label: "Source", icon: Sparkles },
+      { key: "heard", label: "Source", icon: Megaphone },
     ];
     return all;
   }, [isOneToOne]);

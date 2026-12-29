@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 // The break ends when the server says so, on a device whose own clock is set during it.
+import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { act, cleanup, render, screen } from "@testing-library/react";
 
@@ -46,4 +47,21 @@ it("a clock set back does not make the break longer: Math's start is not missed"
   expect(screen.getByRole("timer").textContent).toMatch(/^0?8:5\d$/);
   await wait(540_000);
   expect(onOver).toHaveBeenCalled();
+});
+
+it("the first drawing shows the same time on a server and a device whose clocks differ", () => {
+  const page = (
+    <ExamBreak
+      endsAt={iso(NOW + 600_000)}
+      serverNow={iso(NOW)}
+      busy={false}
+      onResume={() => undefined}
+      onOver={() => undefined}
+      onClockMoved={async () => undefined}
+    />
+  );
+  const there = renderToString(page);
+  vi.setSystemTime(NOW + 7_300_000);
+  expect(renderToString(page)).toBe(there);
+  expect(there).toContain("10:00");
 });

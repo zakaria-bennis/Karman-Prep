@@ -180,6 +180,8 @@ export type Session = {
 
 /** A real sitting as the server sends it: plain data, each answer filed under its skill by name. */
 export type RealSitting = Omit<Session, "asked" | "right" | "seconds"> & {
+  /** The exact moment it was begun: the log holds it back until everything after it is in (earlierSittings.ts). */
+  began?: string;
   asked: (Omit<Asked, "found" | "session" | "sessionName" | "day" | "mode" | "number" | "seed"> & {
     skill: string;
   })[];
