@@ -398,7 +398,7 @@
 }
 .ks
   .cb[data-email]
-  .cb-form:has(:is(.cl-signIn-start, .cl-signUp-start) .cl-socialButtons)
+  .cb-form:has(:is(.cl-signIn-start, .cl-signUp-start) .cl-socialButtons):not(:has(.cb-again))
   .cb-back {
   display: inline-flex;
 }
@@ -410,7 +410,7 @@
 .ks .cb .cb-form .cb-email-pill {
   display: none;
 }
-.ks .cb:not([data-email]) .cb-form:has(.cl-socialButtons) .cb-email-pill {
+.ks .cb:not([data-email]) .cb-form:has(.cl-socialButtons):not(:has(.cb-again)) .cb-email-pill {
   display: flex;
 }
 .ks .cb:not([data-email]) .cl-main:has(.cl-socialButtons) .cl-form {
@@ -567,7 +567,7 @@
   text-shadow: var(--word-glow);
 }
 /* the ways in that stand in for Clerk's own (CabinStage.tsx, `soon`) lead nowhere then */
-.ks .cb .cb-form:has(.cb-again) :is(.cl-rootBox, .cb-email-pill, .cb-back) {
+.ks .cb .cb-form:has(.cb-again) .cl-rootBox {
   display: none;
 }
 .ks .cb .cb-again {
