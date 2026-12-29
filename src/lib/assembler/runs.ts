@@ -24,7 +24,7 @@ import {
 } from "./bank";
 import { DIAGNOSTIC_BLUEPRINT, assembleDiagnostic, assembleDomainQuiz, routeHarder } from "./forms";
 import { inHandInTurn } from "./hand-in-turn";
-import { assertTrialPace } from "./pace-guard";
+import { assertAnswerPace, assertTrialPace } from "./pace-guard";
 import { mayFinish } from "./begun-run";
 import { PlanLimitError, assertNotProOnly, assertQuestionsLeft } from "./plan-gate";
 import { idsThatFit, saveInTurn } from "./plan-room";
@@ -554,15 +554,18 @@ export const sectionSchema = z
 /** A run set aside for good (run-store.ts, abandonOpenRun), or gone. */
 const setAside = (run: RunRecord | null) => !run || !!run.scope?.startsWith("abandoned:");
 
-/** Timed lanes: grade a whole section when it is submitted (or its time runs out). */
+/** Handed in whole, and its questions count toward a plan's limit: a time trial, a mistake set. */
+const countsAtHandIn = (run: RunRecord) => run.kind === "time-trial" || run.kind === "practice-set";
+
+/** Lanes graded at their end: grade a whole section when it is submitted (or its time runs out). */
 export async function submitSection(
   clerkId: string,
   raw: z.input<typeof sectionSchema>
 ): Promise<RunView> {
   const input = sectionSchema.parse(raw);
   const run = await getOwnedRun(input.runId, clerkId);
-  // a time trial is read again in its turn, as the round before it left things
-  return run?.kind === "time-trial"
+  // one that counts toward the plan is read again in its turn, as the one before it left things
+  return run && countsAtHandIn(run)
     ? inHandInTurn(clerkId, async () =>
         gradeSection(clerkId, input, await getOwnedRun(run.id, clerkId))
       )
@@ -586,14 +589,15 @@ async function gradeSection(
     return viewAfterFinish(await finishIfDue(run, responses), responses);
   const firstOpen = run.form.sections.findIndex((_, i) => !isSectionDone(run!, i, answered));
   if (firstOpen !== index) throw new Error("Question is not next in this session");
-  // a time trial is graded while the plan has questions left, at a pace a person could sit
-  const [access] =
-    run.kind === "time-trial"
-      ? await Promise.all([
-          mayFinish(run, responses.length) ? null : assertQuestionsLeft(clerkId),
-          assertTrialPace(clerkId),
-        ])
-      : [null];
+  // graded while the plan has questions left, at a pace a person could sit. A mistake set was begun once an
+  // answer of it was kept
+  const begun = Object.values(picks).filter((p) => p.answer).length;
+  const [access] = countsAtHandIn(run)
+    ? await Promise.all([
+        mayFinish(run, responses.length || begun) ? null : assertQuestionsLeft(clerkId),
+        run.kind === "time-trial" ? assertTrialPace(clerkId) : assertAnswerPace(clerkId),
+      ])
+    : [null];
   const snapshots = snapshotMap(run);
   const now = new Date().toISOString();
   const asked = sectionQuestionIds(run, index);
