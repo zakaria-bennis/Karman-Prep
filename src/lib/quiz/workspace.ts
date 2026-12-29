@@ -185,13 +185,14 @@ export function moveSectionStart(attemptKey: string, ms: number): number {
 const atKey = (attemptKey: string) => `karman-quiz-at:${attemptKey}`;
 
 /** The question a free-moving section (a time trial) was on in this tab, so a reload reopens there
- *  and not on question 1. 0 when nothing is kept or it is out of range. */
-export function keptIndex(attemptKey: string, count: number): number {
+ *  and not on question 1. `fresh` when nothing is kept or it is out of range: another device, say. */
+export function keptIndex(attemptKey: string, count: number, fresh = 0): number {
   try {
-    const at = Number(sessionStorage.getItem(atKey(attemptKey)));
-    return Number.isInteger(at) && at > 0 && at < count ? at : 0;
+    const kept = sessionStorage.getItem(atKey(attemptKey));
+    const at = Number(kept);
+    return kept !== null && Number.isInteger(at) && at >= 0 && at < count ? at : fresh;
   } catch {
-    return 0;
+    return fresh;
   }
 }
 

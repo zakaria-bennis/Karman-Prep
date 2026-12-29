@@ -51,6 +51,7 @@ import {
   WEEK_NOW,
   WEEKS,
   dayName,
+  emptyWeek,
   realWeek,
   planWeekOf,
   weekOf,
@@ -109,9 +110,10 @@ export default function Homework({
   const today = useToday();
   /** The last day that can be stepped to: next week's Saturday. */
   const LAST = 13 - today.getDay();
-  /* a signed-in student's own work; the design page's is made up */
+  /* a signed-in student's own work; the design page's is made up. One with nothing set any more (the last piece
+     of a tutor's is done, and the page is read again) has an empty week, never the made-up one */
   const data = usePortalData();
-  const real = data?.homework ?? null;
+  const real = data ? (data.homework ?? emptyWeek(data.today)) : null;
   // the tutor's work or the review sets did not load: what did load (the exam banner, the Daily 10,
   // other work) still shows, and the day says it didn't load rather than "Nothing due"
   const failed = !!real?.failed;
