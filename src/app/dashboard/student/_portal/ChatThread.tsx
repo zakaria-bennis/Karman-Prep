@@ -120,7 +120,7 @@ export default function ChatThread({
   live,
   ready,
   peer,
-  matching,
+  matching = false,
   note = null,
 }: {
   thread: Thread;
@@ -129,7 +129,7 @@ export default function ChatThread({
   /** Who the other person in a private chat is. */
   peer: "Classmate" | "Student";
   /** A Private student: with their chat closed, a tutor of their own is being found. */
-  matching: boolean;
+  matching?: boolean;
   /** Said under the heading: the tutor portal's word on a paused student. */
   note?: ReactNode;
   /** Real messages: a private chat says so while its messages are being fetched. */

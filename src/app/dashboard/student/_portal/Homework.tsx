@@ -68,6 +68,7 @@ import { demoOf } from "./play/requestOf";
 import { useWarm } from "./play/warm";
 import { maybeExamName, PLACEMENT_FORM, shownNumber } from "@/lib/exams/placement";
 import { isLocked } from "@/lib/portal/locks";
+import { MATCHING_WORDS } from "@/lib/portal/placement-pending";
 import { useBegun } from "./useBegun";
 import { planTaskDoneAction } from "@/lib/study-plan/actions";
 import { isPackId } from "@/lib/vocabulary/packs";

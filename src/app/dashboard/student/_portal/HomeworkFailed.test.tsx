@@ -115,6 +115,12 @@ describe("Homework when a side read failed", () => {
   });
 });
 
+it("says a tutor is being found for a student who has none yet", () => {
+  data = { ...homework([], false), placementPending: true };
+  draw();
+  expect(screen.getByTestId("ticker").textContent).toBe("Matching you with a tutor");
+});
+
 describe("Homework's time estimate", () => {
   it("leaves the time out when no piece says how many questions it has", () => {
     data = homework([{ ...piece, much: "" }], false);

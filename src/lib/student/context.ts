@@ -153,10 +153,10 @@ export async function studentContextFor(
     portalPlanOf(plan.id) === "practice" &&
     taught.tutors.length === 0 &&
     (await cohortRefunded(clerkId, requestPlanSource())
-      .then((back) => back && refundedChatOf(userId))
+      .then((back) => (back ? refundedChatOf(userId) : null))
       .catch((error: unknown) => {
         console.error("[student] refund:", error instanceof Error ? error.message : error);
-        return false;
+        return null;
       }));
   const testType = row.test_type === "psat" || row.test_type === "sat" ? row.test_type : null;
 
