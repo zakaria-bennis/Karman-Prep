@@ -57,7 +57,8 @@ import { GET as me } from "./me/route";
 import { POST as presence } from "./presence/route";
 import { POST as react } from "./react/route";
 import { POST as sendToClass } from "./send/route";
-import { PAUSED_MESSAGE } from "@/lib/chat/standing";
+import { pausedForAdmin } from "@/lib/chat/pause";
+import { pausedWords, warningWords } from "@/lib/chat/standing-words";
 import { isStudentInCohort } from "@/lib/supabase/queries/chat";
 
 const M = (n: number) => `00000000-0000-4000-8000-00000000000${n}`;
@@ -324,18 +325,68 @@ describe("a paused student", () => {
     // the schema asks for a uuid
     t.tables.chat_channels[0].id = M(7);
   });
+  const stopped = { paused: true, tutorReviews: true, message: pausedWords(true) };
+
+  it("with no tutor to review it, is promised none, and the admin's list says so", async () => {
+    const ways: [string, () => void][] = [
+      ["a class with no tutor", () => (t.tables.cohorts[0].tutor_user_id = null)],
+      ["a tutor who left", () => (t.tables.users[3].role = "student")],
+      ["a class put away", () => (t.tables.cohorts[0].archived_at = "2026-12-21T00:00:00Z")],
+    ];
+    expect((await pausedForAdmin()).map((s) => s.tutor)).toEqual([true, true]);
+    for (const [name, change] of ways) {
+      Object.assign(t.tables.cohorts[0], { tutor_user_id: "tutor", archived_at: null });
+      t.tables.users[3].role = "tutor";
+      change();
+      const said = await (await writeToClass("maya")).json();
+      expect(said, name).toEqual({
+        paused: true,
+        tutorReviews: false,
+        message: pausedWords(false),
+      });
+      expect(await (await me()).json(), name).toMatchObject({ paused: true, tutorReviews: false });
+      const list = await pausedForAdmin();
+      expect(Object.fromEntries(list.map((s) => [s.userUuid, s.tutor])), name).toEqual({
+        maya: false,
+        omar: true,
+      });
+    }
+    expect(pausedWords(false)).not.toContain("tutor");
+  });
+
+  it("a first warning says the tutor was told only where one is", async () => {
+    t.outcome = {
+      decision: "rejected",
+      layer: "integrity",
+      reason: "answers",
+      rejection_message: "Not that one.",
+    };
+    expect(await (await write("ana", "maya")).json()).toMatchObject({
+      message: "Not that one.",
+      warning: warningWords(true),
+      tutorReviews: true,
+    });
+    t.tables.chat_standing = [];
+    t.tables.cohorts[0].tutor_user_id = null;
+    expect(await (await write("ana", "maya")).json()).toMatchObject({
+      warning: warningWords(false),
+      tutorReviews: false,
+    });
+    expect(warningWords(false)).not.toContain("tutor");
+  });
+
   it("cannot write to a classmate, and is told the tutor's chat is open", async () => {
     const res = await write("maya", "ana");
     expect(res.status).toBe(403);
-    expect(await res.json()).toEqual({ paused: true, message: PAUSED_MESSAGE });
-    expect(PAUSED_MESSAGE).toContain("You can still write to your tutor.");
+    expect(await res.json()).toEqual(stopped);
+    expect(stopped.message).toContain("You can still write to your tutor.");
     expect(t.tables.direct_messages).toEqual([]);
   });
 
   it("cannot write in the class chat, though the tutor is in it", async () => {
     const res = await writeToClass("maya");
     expect(res.status).toBe(403);
-    expect(await res.json()).toEqual({ paused: true, message: PAUSED_MESSAGE });
+    expect(await res.json()).toEqual(stopped);
     expect(t.tables.chat_messages).toEqual([]);
     // a classmate who is not paused, and the tutor, still can
     expect((await writeToClass("ana")).status).toBe(201);
@@ -379,7 +430,8 @@ describe("a paused student", () => {
     t.tables.chat_standing = [{ ...paused("ana"), integrity_strikes: 1, paused_at: null }];
     expect(await (await write("ana", "maya")).json()).toMatchObject({
       paused: true,
-      message: PAUSED_MESSAGE,
+      message: pausedWords(true),
+      tutorReviews: true,
     });
     expect(t.tables.chat_standing[0].paused_at).not.toBeNull();
   });
@@ -404,7 +456,7 @@ describe("a paused student", () => {
     ] as const) {
       const res = await press("maya", kind, n);
       expect(res.status).toBe(403);
-      expect(await res.json()).toEqual({ paused: true, message: PAUSED_MESSAGE });
+      expect(await res.json()).toEqual({ paused: true, message: pausedWords(true) });
     }
     expect(t.tables.chat_reactions).toEqual([]);
     expect((await press("maya", "dm", 4)).status).toBe(200);

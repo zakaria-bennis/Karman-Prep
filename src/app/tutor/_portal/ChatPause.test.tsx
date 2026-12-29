@@ -3,9 +3,17 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-const h = vi.hoisted(() => ({ readOnly: false, see: vi.fn(), end: vi.fn() }));
+const h = vi.hoisted(() => ({
+  readOnly: false,
+  see: vi.fn(),
+  end: vi.fn(),
+  done: vi.fn(),
+  refresh: vi.fn(),
+}));
 vi.mock("./tutorData", () => ({ useTutor: () => ({ readOnly: h.readOnly }) }));
 vi.mock("./pause-actions", () => ({ actionPause: h.see, actionEndPause: h.end }));
+vi.mock("./doneToday", () => ({ markDone: h.done }));
+vi.mock("./useQuietRefresh", () => ({ useQuietRefresh: () => h.refresh }));
 import { ChatPause } from "./ChatPause";
 
 const AT = "2026-12-28T15:00:00.000Z";
@@ -21,6 +29,8 @@ const card = (over = {}) => ({
 });
 beforeEach(() => {
   h.readOnly = false;
+  h.done.mockReset();
+  h.refresh.mockReset();
   h.see.mockReset().mockResolvedValue(card());
   h.end.mockReset().mockResolvedValue({ ok: true, value: undefined });
 });
@@ -39,6 +49,13 @@ it("says why, what was written, and lets the student back in", async () => {
   );
   expect(h.end).toHaveBeenCalledWith({ clerkId: "c1", pausedAt: AT });
   expect(screen.queryByRole("button")).toBeNull();
+  // its line on Today is finished, and what Today reads is asked for again
+  expect(h.done).toHaveBeenCalledWith({
+    id: `paused c1 ${AT}`,
+    kind: "paused",
+    name: "Maya is back in the chats",
+  });
+  expect(h.refresh).toHaveBeenCalled();
 });
 
 it("keeps the note and says so when it did not save", async () => {
@@ -47,6 +64,7 @@ it("keeps the note and says so when it did not save", async () => {
   fireEvent.click(await screen.findByRole("button"));
   expect(await screen.findByRole("alert")).toHaveTextContent("That didn't save. Try again.");
   expect(screen.getByRole("button")).toBeEnabled();
+  expect(h.done).not.toHaveBeenCalled();
 });
 
 it("shows no words of a private chat, and no button to an admin only viewing", async () => {

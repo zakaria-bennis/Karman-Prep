@@ -6,7 +6,7 @@ import "server-only";
 import { createAdminClient } from "@/lib/supabase/server";
 import { stillTeaches } from "@/lib/supabase/queries/chat";
 import { tutorOf } from "./extras";
-import { getStanding, type PauseReason } from "./standing";
+import { getStanding, listPaused, type PausedStudent, type PauseReason } from "./standing";
 
 /** Whether a pause keeps this person from being heard in a place: every class chat, and a private chat with
  *  anyone but their own tutor (`otherUuid`; null for a class chat). */
@@ -16,6 +16,32 @@ export async function quietHere(userUuid: string, otherUuid: string | null): Pro
   const mine = await tutorOf(userUuid);
   return mine?.tutorUuid !== otherUuid || !(await stillTeaches(otherUuid));
 }
+
+/** Whether a tutor sees this student on their Today now: the tutor of their open class, or their Private tutor.
+ *  When that cannot be read, no tutor is promised. */
+export async function tutorReviews(studentUuid: string): Promise<boolean> {
+  try {
+    const mine = await tutorOf(studentUuid, { strict: true });
+    if (!mine || !(await stillTeaches(mine.tutorUuid))) return false;
+    if (!mine.cohortId) return true;
+    const { data, error } = await createAdminClient()
+      .from("cohorts")
+      .select("archived_at")
+      .eq("id", mine.cohortId)
+      .maybeSingle();
+    if (error) throw error;
+    return !!data && !data.archived_at;
+  } catch (e) {
+    console.error("[chat] a student's tutor could not be read:", e);
+    return false;
+  }
+}
+
+/** Everyone paused, and whether a tutor will review them: with none, only an admin can. */
+export const pausedForAdmin = async (): Promise<(PausedStudent & { tutor: boolean })[]> =>
+  Promise.all(
+    (await listPaused()).map(async (s) => ({ ...s, tutor: await tutorReviews(s.userUuid) }))
+  );
 
 /** The message that began a pause: its words, or what it was when it had none. "private" is one written to
  *  a classmate, which their tutor cannot read. */

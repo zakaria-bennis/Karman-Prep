@@ -20,6 +20,7 @@ import {
 import styles from "./chat.module.css";
 import { timeOfDay } from "./progressStats";
 import { MESSAGE_MAX } from "@/lib/chat/shared";
+import { pausedLine } from "@/lib/chat/standing-words";
 import { daysBetween } from "@/lib/dates/calendar-days";
 
 const nameOf = (id: string) => (id === "me" ? "You" : (personOf(id)?.name ?? id));
@@ -103,6 +104,7 @@ export default function ChatThread({
   thread,
   presence,
   paused,
+  tutorReviews = true,
   live,
   ready,
   peer,
@@ -121,6 +123,8 @@ export default function ChatThread({
   /** The check has paused this student's chats with other students until the tutor has looked. The
    *  tutor's own chat stays open. */
   paused: boolean;
+  /** Whether a tutor is there to look; with none, Karman's team does. */
+  tutorReviews?: boolean;
 }) {
   /** Paused here: nothing is written, and no message reacted to. */
   const shut = paused && thread.kind !== "tutor";
@@ -376,9 +380,7 @@ export default function ChatThread({
       {thread.kind === "news" && !thread.canPost ? (
         <p className={styles.closed}>Only your tutor can post here</p>
       ) : shut ? (
-        <p className={styles.closed}>
-          Paused until your tutor reviews your chats. You can still write to your tutor.
-        </p>
+        <p className={styles.closed}>{pausedLine(tutorReviews)}</p>
       ) : (
         <footer>
           {thread.kind === "tutor" && afterHours && (

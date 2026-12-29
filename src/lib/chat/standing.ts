@@ -5,7 +5,8 @@
 // dishonesty (layer "integrity") or sexual content. This file
 // turns those into consequences:
 //
-//   · answer-sharing, first time   → a warning; the tutor is told
+//   · answer-sharing, first time   → a warning; the tutor is told on
+//                                    their Today (tutor-portal/chat-marks.ts)
 //   · answer-sharing, again        → paused until a tutor
 //                                    or admin has reviewed
 //   · sexual content               → paused at once, no warning
@@ -20,11 +21,13 @@
 
 import type { ModerationOutcome } from "@/lib/moderation/types";
 import { createAdminClient } from "@/lib/supabase/server";
+import type { PauseReason } from "./standing-words";
+
+export type { PauseReason };
 
 /** Answer-sharing flags before a pause. The first is a warning. */
 export const STRIKES_TO_PAUSE = 2;
 
-export type PauseReason = "integrity" | "content";
 export interface Standing {
   strikes: number;
   paused: boolean;
@@ -33,11 +36,6 @@ export interface Standing {
   reason?: PauseReason;
 }
 export const GOOD_STANDING: Standing = { strikes: 0, paused: false };
-
-export const PAUSED_MESSAGE =
-  "Your chats with other students are paused until your tutor has reviewed them. You can still write to your tutor.";
-export const WARNING_MESSAGE =
-  "That looked like passing answers, not working the question out. Your tutor has been told. If it happens again, your chats with other students pause until your tutor has reviewed them.";
 
 /** What a rejected message costs the sender, if anything. */
 export type Consequence =
@@ -67,7 +65,7 @@ export function afterStrike(before: Standing): Standing & { warned: boolean } {
 /** True when the table is not there yet: the code is running before its migration has been
  *  applied. Then nobody has a standing to read, and sending must go on as before. Any other
  *  error is thrown. */
-const noTableYet = (error: { code?: string } | null): boolean =>
+export const noTableYet = (error: { code?: string } | null): boolean =>
   error?.code === "42P01" || error?.code === "PGRST205";
 
 export async function getStanding(userUuid: string): Promise<Standing> {
@@ -164,6 +162,24 @@ export async function liftPause(
   const { data, error } = await (pausedAt ? write.eq("paused_at", pausedAt) : write).select(
     "user_id"
   );
+  if (error) throw error;
+  return data.length > 0;
+}
+
+/** A tutor has read of this warning: it leaves their Today, and still counts. False when the student has been
+ *  counted again since, or paused. */
+export async function seeWarning(
+  userUuid: string,
+  reviewerUuid: string,
+  at: string
+): Promise<boolean> {
+  const { data, error } = await createAdminClient()
+    .from("chat_standing")
+    .update({ reviewed_by: reviewerUuid, reviewed_at: new Date().toISOString() })
+    .eq("user_id", userUuid)
+    .eq("updated_at", at)
+    .is("paused_at", null)
+    .select("user_id");
   if (error) throw error;
   return data.length > 0;
 }

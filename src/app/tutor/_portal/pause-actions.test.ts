@@ -30,7 +30,10 @@ vi.mock("@/lib/supabase/server", async () => {
   };
 });
 import { getStanding } from "@/lib/chat/standing";
-import { actionEndPause, actionPause } from "./pause-actions";
+import { applyConsequence } from "@/lib/chat/standing";
+import { chatMarksOf } from "@/lib/tutor-portal/chat-marks";
+import type { RosterStudent } from "@/lib/tutor-portal/types";
+import { actionEndPause, actionPause, actionSeeWarning } from "./pause-actions";
 
 const AT = "2026-12-28T15:00:00.000Z";
 const person = (id: string, role: string) => ({
@@ -200,5 +203,55 @@ describe("letting a student back in", () => {
       expect((await actionEndPause(bad as never)).ok).toBe(false);
     expect((await end("maya", "yesterday")).ok).toBe(false);
     expect((await actionPause({} as never)).ok).toBe(false);
+  });
+});
+
+describe("what Today shows", () => {
+  const marks = (...who: string[]) => chatMarksOf(who.map((id) => ({ id }) as RosterStudent));
+  const warn = () => applyConsequence("ana", { kind: "strike" });
+  const got = (at: string) => actionSeeWarning({ clerkId: "c_ana", at });
+
+  it("a pause until it ends, for the students asked about only", async () => {
+    expect(await marks("maya", "ana")).toEqual([
+      { studentId: "maya", kind: "paused", at: AT, reason: "integrity" },
+    ]);
+    await end("maya");
+    expect(await marks("maya", "ana")).toEqual([]);
+    expect(await marks()).toEqual([]);
+  });
+
+  it("a first warning until the tutor has read of it, and it still counts", async () => {
+    await warn();
+    const [mark] = await marks("ana");
+    expect(mark).toMatchObject({ studentId: "ana", kind: "warned" });
+    expect(await got(mark.at)).toEqual({ ok: true, value: undefined });
+    expect(await marks("ana")).toEqual([]);
+    expect((await getStanding("ana")).strikes).toBe(1);
+    // the next one pauses, and is there again
+    await warn();
+    expect(await marks("ana")).toMatchObject([{ kind: "paused" }]);
+  });
+
+  it("another tutor, an outside tutor, or one only looking cannot put it away", async () => {
+    await warn();
+    const [mark] = await marks("ana");
+    for (const who of ["zed", "out"]) {
+      t.as = who;
+      expect((await got(mark.at)).ok).toBe(false);
+    }
+    t.as = "tina";
+    t.viewing = true;
+    expect((await got(mark.at)).ok).toBe(false);
+    t.viewing = false;
+    expect((await got("yesterday")).ok).toBe(false);
+    // one that has changed since the page was read is not put away unread
+    expect((await got("2026-12-01T00:00:00.000Z")).ok).toBe(false);
+    expect(await marks("ana")).toHaveLength(1);
+  });
+
+  it("nothing when it cannot be read, and the rest of Today opens", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    t.down = "chat_standing";
+    expect(await marks("maya")).toEqual([]);
   });
 });

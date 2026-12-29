@@ -118,12 +118,18 @@ describe("a pause, on the student's open page", () => {
             classes: [],
             tutor: { clerkId: "user_tutor_p", name: "Tutor P", here: true },
             paused,
+            ...(paused ? { tutorReviews: false } : {}),
           });
         if (url === "/api/chat/dm/threads") return reply({ threads: [] });
         if (url === "/api/chat/dm") {
           paused = true;
           return new Response(
-            JSON.stringify({ rejected: true, paused: true, message: "Paused." }),
+            JSON.stringify({
+              rejected: true,
+              paused: true,
+              tutorReviews: false,
+              message: "Paused.",
+            }),
             {
               status: 400,
             }
@@ -137,9 +143,10 @@ describe("a pause, on the student's open page", () => {
     expect(store.get().paused).toBe(false);
     chat.send("tutor", { text: "the answer is B" });
     await vi.advanceTimersByTimeAsync(0);
-    expect(store.get().paused).toBe(true);
+    // no tutor of theirs will see it: said by the answer, and by the reads after it
+    expect(store.get()).toMatchObject({ paused: true, tutorReviews: false });
     await vi.advanceTimersByTimeAsync(10_000);
-    expect(store.get().paused).toBe(true);
+    expect(store.get()).toMatchObject({ paused: true, tutorReviews: false });
     paused = false;
     await vi.advanceTimersByTimeAsync(65_000);
     expect(store.get().paused).toBe(false);

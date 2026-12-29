@@ -3,6 +3,8 @@
 //   attend    a class began and nobody was marked
 //   status    a session ended and the parents have not heard (a Karman tutor has 24 hours, NOTE_HOURS;
 //             an outside tutor's own sessions have no deadline)
+//   paused    a student's chats with other students are paused, until the tutor has reviewed them
+//   warned    a student was warned in chat, until the tutor has read of it
 //   chat      a student wrote
 //   flag      a student flagged a question
 //   pro       a student's SAT date moved again: the tutor may keep Pro open until the new one
@@ -15,6 +17,7 @@ import { toFix, type Connection } from "@/lib/tutor-connections/health";
 import { homeworkFrom, type ClassFinding, type Findings } from "./findings";
 import { noteDue } from "./rules";
 import type {
+  ChatMark,
   FlaggedQuestion,
   ProAsk,
   RosterStudent,
@@ -40,6 +43,7 @@ export interface OfferSkill {
 export type Task =
   | { kind: "attend"; id: string; session: TutorSession }
   | { kind: "status"; id: string; session: TutorSession; left: number }
+  | { kind: ChatMark["kind"]; id: string; student: RosterStudent; mark: ChatMark }
   | { kind: "chat"; id: string; student: RosterStudent; chat: UnreadChat }
   | { kind: "flag"; id: string; student: RosterStudent; flag: FlaggedQuestion }
   | { kind: "pro"; id: string; student: RosterStudent; ask: ProAsk }
@@ -54,6 +58,10 @@ export type Task =
     }
   | { kind: "fix"; id: string; of: Connection }
   | { kind: "setup"; id: string; what: "calendar" | "payouts" };
+
+/** The student's page ends a pause too, and names the same task (ChatPause.tsx). */
+export const markId = (kind: ChatMark["kind"], clerkId: string, at: string) =>
+  `${kind} ${clerkId} ${at}`;
 
 const local = (ms: number) => {
   const d = new Date(ms);
@@ -92,7 +100,15 @@ export function offersFor(data: Pick<TutorData, "students" | "classes" | "sessio
 export function tasksOf(
   data: Pick<
     TutorData,
-    "students" | "classes" | "sessions" | "flags" | "unread" | "proAsks" | "setup" | "readOnly"
+    | "students"
+    | "classes"
+    | "sessions"
+    | "flags"
+    | "unread"
+    | "proAsks"
+    | "chatMarks"
+    | "setup"
+    | "readOnly"
   >,
   now: number,
   found: {
@@ -125,6 +141,13 @@ export function tasksOf(
       .sort((a, b) => a.left - b.left)
   );
   for (const of of toFix(connections)) tasks.push({ kind: "fix", id: `fix ${of.service}`, of });
+  // a pause first: that student is waiting on the tutor
+  for (const kind of ["paused", "warned"] as const)
+    for (const mark of data.chatMarks ?? []) {
+      const student = by.get(mark.studentId);
+      if (student && mark.kind === kind)
+        tasks.push({ kind, id: markId(kind, student.clerkId, mark.at), student, mark });
+    }
   for (const chat of data.unread) {
     const student = by.get(chat.studentId);
     if (student) tasks.push({ kind: "chat", id: `chat ${student.id} ${chat.at}`, student, chat });

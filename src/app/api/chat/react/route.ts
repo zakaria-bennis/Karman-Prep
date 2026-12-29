@@ -18,8 +18,8 @@ import {
   isTutorOfChannel,
 } from "@/lib/supabase/queries/chat";
 import { setReaction } from "@/lib/chat/extras";
-import { quietHere } from "@/lib/chat/pause";
-import { PAUSED_MESSAGE } from "@/lib/chat/standing";
+import { quietHere, tutorReviews } from "@/lib/chat/pause";
+import { pausedWords } from "@/lib/chat/standing-words";
 import { reactBodySchema } from "../schemas";
 
 async function handle(req: NextRequest) {
@@ -58,7 +58,10 @@ async function handle(req: NextRequest) {
   // a reaction is seen by whoever reads the chat, so a pause stops a new one; one already there may be
   // taken back
   if (body.reaction !== null && !staff && (await quietHere(callerUuid, other)))
-    return NextResponse.json({ paused: true, message: PAUSED_MESSAGE }, { status: 403 });
+    return NextResponse.json(
+      { paused: true, message: pausedWords(await tutorReviews(callerUuid)) },
+      { status: 403 }
+    );
 
   try {
     await setReaction({

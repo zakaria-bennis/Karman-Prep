@@ -23,6 +23,7 @@ import kit from "@/components/portal-kit/kit.module.css";
 import type { Trail } from "./MistakeLog";
 import { timeOfDay } from "./progressStats";
 import { daysBetween } from "@/lib/dates/calendar-days";
+import { warningWords } from "@/lib/chat/standing-words";
 
 const when = (at: number) => {
   const d = new Date(at);
@@ -142,7 +143,7 @@ export default function Chat({
   /** What to say over the private chat with this person (clerk id). */
   noteOn?: (clerkId: string) => ReactNode;
 }) {
-  const { threads, presence, paused, warning, inQuiz, live, peers } = useChat();
+  const { threads, presence, paused, warning, tutorReviews, inQuiz, live, peers } = useChat();
   // signed in, with a class chat: the messages are the real ones. Otherwise the stand-ins stay.
   const signedIn = usePortalData() !== null;
   const [tried, setTried] = useState(false);
@@ -323,10 +324,7 @@ export default function Chat({
             {/* Karman, stern: brows down, shaking his head no (founder, 2026-11-16) */}
             <Karman feeling="stern" size={140} narrow={130} />
             <h2>That was flagged</h2>
-            <p>
-              It looked like passing answers. Your tutor has been told. Next time, your chats with
-              other students pause until your tutor reviews them.
-            </p>
+            <p>{warningWords(tutorReviews)}</p>
             <button type="button" className={kit.go} autoFocus onClick={() => chat.heard()}>
               I understand
             </button>
@@ -340,6 +338,7 @@ export default function Chat({
             thread={shown}
             presence={presence}
             paused={paused}
+            tutorReviews={tutorReviews}
             live={live}
             ready={!live || tried}
             peer={peer}
