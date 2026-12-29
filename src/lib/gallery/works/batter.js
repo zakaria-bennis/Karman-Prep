@@ -63,12 +63,12 @@ void main() {
 const WAY_FRAG = /* glsl */ `
 precision highp float;
 uniform float uDay;
-uniform vec3 uRun; /* from where to where along it the ball has left it, and how much of it is left */
+uniform vec3 uRun; /* from where to where along it the ball has left it (past one: the ball is gone, and its end goes soft), and how much of it is left */
 varying vec2 vOn;
 void main() {
   float x = abs(vOn.x), k = vOn.y, core = smoothstep(1.0, 0.55, x), seam = exp(-pow((x - 0.70) / 0.13, 2.0));
   if (k > uRun.y) discard;
-  float a = core * smoothstep(0.0, 0.05, k) * smoothstep(uRun.x - 0.30, uRun.x + 0.12, k) * mix(0.72, 0.95, k) * uRun.z;
+  float a = core * smoothstep(0.0, 0.05, k) * smoothstep(uRun.x - 0.30, uRun.x + 0.12, k) * mix(0.72, 0.95, k) * uRun.z * mix(1.0, smoothstep(1.0, 0.72, k), clamp(uRun.y - 1.0, 0.0, 1.0));
   vec3 c = mix(mix(vec3(0.80, 0.84, 0.92), vec3(1.0), uDay), vec3(0.72, 0.08, 0.05), seam * 0.62);
   gl_FragColor = vec4(c * a, a);
 }`;
@@ -137,7 +137,8 @@ export default async function make(stage) {
   await stage.breathe();
 
   /* ---- the batter; and the pitcher, as far off as a real one */
-  const face = { uFace: { value: new THREE.Matrix4().set(...run.face.a, 0, 0, 0, 1).multiply(new THREE.Matrix4().makeScale(1 / S, 1 / S, 1 / S)) } },
+  const mood = { value: 0 },
+    face = { uMood: mood, uFace: { value: new THREE.Matrix4().set(...run.face.a, 0, 0, 0, 1).multiply(new THREE.Matrix4().makeScale(1 / S, 1 / S, 1 / S)) } },
     him = [
       [skin, OF.skin],
       [shirt, OF.blue],
@@ -225,7 +226,7 @@ export default async function make(stage) {
           [p.x + 0.4 * wide * r * Math.cos(a), p.y + 0.01, p.z + 0.4 * wide * r * Math.sin(a)],
           [wide * r * Math.cos(a) * 2.2, high * (0.4 + 0.6 * d0()), wide * r * Math.sin(a) * 1.6 + 0.03 * d1()],
           0.5 + 0.7 * d0(),
-          (0.016 + 0.022 * d0()) * (many > 30 ? 3 : 1.3),
+          (0.016 + 0.022 * d0()) * (many > 30 ? 2.4 : 1.2),
           0.55,
           4.5,
           0
@@ -264,7 +265,7 @@ export default async function make(stage) {
         const s = clamp((all - from) / (to - from)) * fine,
           i = Math.min(fine - 1, Math.floor(s)),
           k = mix(along[i], along[i + 1], s - i);
-        run_.set(kind === 1 && from !== LAST ? k - 0.35 : -0.4, k, left);
+        run_.set(kind === 1 && from !== LAST ? k - 0.35 : -0.4, k + clamp(past / 0.12), left);
         if (all >= to) continue;
         flies = true;
         at.set(point(line, k, 0), point(line, k, 1), point(line, k, 2));
@@ -276,12 +277,13 @@ export default async function make(stage) {
       dust.u.uClock.value = now;
       dust.u.uTall.value = stage.tall;
       dust.u.uLive.value = all <= END ? 1 : 0;
-      dust.u.uDust.value.set(1.1, 1.0, 0.9).multiplyScalar(mix(2.1, 1, day)); /* dry clay, in the lamps' light by night */
+      dust.u.uDust.value.set(1.05, 1.0, 0.96).multiplyScalar(mix(2.1, 1, day)); /* dry clay, in the lamps' light by night */
 
       /* he practices on an empty field; for the game the stands come up, and they take it as he does */
       const g = smooth(all, RISE, RISEN) * (1 - smooth(all, EMPTY, GONE)) + smooth(all, AGAIN, BACK);
       full.value = g;
       light.value = -6 * g * (1 - day);
+      mood.value = mix(0.5, -1, smooth(all, GAME + 0.1, GAME + 0.4)) + 0.6 * smooth(all, GONE, GONE + 1.2) + 1.4 * smooth(all, LAST + 0.1, LAST + 0.6);
       groan.value = smooth(all, GAME + 0.12, GAME + 0.5) * (1 - smooth(all, EMPTY, GONE));
       cheer.value =
         0.3 * smooth(all, RISE + 0.6, RISEN) * (1 - smooth(all, GAME - 1.1, GAME - 0.5)) +

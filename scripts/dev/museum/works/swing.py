@@ -94,15 +94,15 @@ def swing(a, t, at, Y=0.0, hard=0.0):
     # through it, and round
     a.k(t + 0.06, yaw=Y + 76, tw=11, knob=(0.47, 1.09 - 0.12 * low + 0.12 * high, 0.10 + 0.27 * wide), u=(0.88, 0.10 + 0.25 * low, 0.42))
     a.k(t + 0.13, yaw=Y + 82, tw=17, knob=(0.47, 1.24, -0.07 + 0.18 * wide), u=(0.62, 0.42, -0.66), look=(at[0] + 0.5, at[1] + 0.1, at[2]))
-    a.k(t + 0.30, hips=A3(0.055, 0.85, -0.04) + 0.3 * down + 0.5 * out, yaw=Y + 88, lean=(3, 0), tw=20, bow=(-2, 2), knob=(0.30, 1.45, -0.06), u=(-0.42, 0.58, -0.70), rq=(Y + 70, 50), lq=(Y + 46, 0))
+    a.k(t + 0.30, hips=A3(0.055, 0.85, -0.04) + 0.3 * down + 0.5 * out, yaw=Y + 88, lean=(3, 0), tw=20, bow=(-2, 2), knob=(0.24, 1.49, -0.25), u=(-0.52, 0.52, -0.62), rq=(Y + 70, 50), lq=(Y + 46, 0))
 
 
 def after(a, t, seen, pride, Y=0.0):
     """He looks after it, prouder every time, and settles for the next one. seen: where it went. Gives when he is ready."""
     p = pride
     a.k(t + 0.34, look=seen, see=1)
-    a.k(t + 0.46, hips=(0.06, 0.865 + 0.012 * p, -0.04), yaw=Y + 86, lean=(0, 0), tw=16, bow=(-3 - 3 * p, 2), knob=(0.29, 1.46, -0.04), u=(-0.40, 0.62, -0.66))
-    a.k(t + 0.62 + 0.10 * p, hips=(0.05, 0.87 + 0.014 * p, -0.04), yaw=Y + 82, lean=(-1, 0), tw=12, bow=(-4 - 4 * p, 0), knob=(0.27, 1.44, 0.0), u=(-0.32, 0.68, -0.62), look=seen, see=1)
+    a.k(t + 0.46, hips=(0.06, 0.865 + 0.012 * p, -0.04), yaw=Y + 86, lean=(0, 0), tw=16, bow=(-3 - 3 * p, 2), knob=(0.22, 1.50, -0.26), u=(-0.52, 0.56, -0.56))
+    a.k(t + 0.62 + 0.10 * p, hips=(0.05, 0.87 + 0.014 * p, -0.04), yaw=Y + 82, lean=(-1, 0), tw=12, bow=(-4 - 4 * p, 0), knob=(0.21, 1.48, -0.24), u=(-0.44, 0.64, -0.52), look=seen, see=1)
     return t + 0.62 + 0.10 * p
 
 
@@ -210,7 +210,7 @@ def bat_man(first, game, second, last, end, loop):
             where = (0.35, meets_not[i], 0.80)
             a.k(t + 0.26, hips=(0.045, 0.83, -0.04), yaw=Y + 84, lean=(8, 0), tw=16, bow=(6, 0), knob=(0.40, 1.33, -0.07), u=(0.16, 0.50, -0.85), rq=(Y + 66, 46), lq=(Y + 42, 0), look=where, see=0.8)
             a.k(t + 0.52, hips=(0.03, 0.84, -0.04), yaw=Y + 66, lean=(9, 0), tw=6, bow=(12, 0), knob=(0.42, 1.08, 0.14), u=(0.86, 0.10, 0.02), rq=(Y + 52, 38), look=where, see=0.9)
-            a.k(t + 0.84, hips=(0.01, 0.85, -0.04), yaw=Y + 40, lean=(9, 0), tw=0, bow=(15, 0), knob=(0.27, 0.99, 0.33), u=(0.60, -0.38, 0.70), rq=(Y + 26, 14), look=where)
+            a.k(t + 0.84, hips=(0.01, 0.85, -0.04), yaw=Y + 40, lean=(9, 0), tw=0, bow=(23, 0), knob=(0.27, 0.97, 0.33), u=(0.60, -0.38, 0.70), rq=(Y + 26, 14), look=where)
             settle(a, t + 0.90, second[i + 1] - 0.70, Y, 0.6)
         else:
             e = after(a, t, [(12, 2.6, 6.0), (12, 4.4, 0.5)][i - 2], 0.6, Y)
@@ -220,8 +220,8 @@ def bat_man(first, game, second, last, end, loop):
     swing(a, last, LOW, Y)
     over = (14, 7.0, 3.6)
     a.k(last + 0.40, look=over, see=1)
-    a.k(last + 0.62, hips=(0.06, 0.885, -0.04), yaw=Y + 90, lean=(-2, 0), tw=17, bow=(-9, 2), knob=(0.29, 1.47, -0.04), u=(-0.38, 0.64, -0.66))
-    a.k(last + 1.45, hips=(0.06, 0.895, -0.03), yaw=Y + 88, lean=(-2, 0), tw=12, bow=(-11, 0), knob=(0.28, 1.45, -0.01), u=(-0.32, 0.70, -0.62), look=(14, 6.4, 4.0))
+    a.k(last + 0.62, hips=(0.06, 0.885, -0.04), yaw=Y + 90, lean=(-2, 0), tw=17, bow=(-9, 2), knob=(0.22, 1.51, -0.27), u=(-0.50, 0.58, -0.56))
+    a.k(last + 1.45, hips=(0.06, 0.895, -0.03), yaw=Y + 88, lean=(-2, 0), tw=12, bow=(-11, 0), knob=(0.21, 1.49, -0.25), u=(-0.42, 0.66, -0.52), look=(14, 6.4, 4.0))
     # the bat comes down beside him in one hand; the other fist goes up, once
     q = last + 1.45
     a.k(q + 0.05, grab=1, rh=(0.24, 1.36, 0.02), ry=(0.2, 0.6, -0.7), rz=(0.8, 0.3, 0.3))

@@ -204,7 +204,7 @@ LAYERS = dict(skin=(skin_, 0.0044, 0.0005), shirt=(shirt, 0.0054, 0.0009), pants
 
 
 def trim(layer, c, V):
-    """What is gold thread: collar, cuffs, a stripe down the pants, rings round the socks. Kept as how far a point is from the edge of its band, so that
+    """What is gold thread: collar, cuffs, a stripe down the pants, a ring round each sock. Kept as how far a point is from the edge of its band, so that
     the edge is drawn straight, whatever faces lie under it."""
     into = lambda b: V @ np.linalg.inv(c.bones[b])[:3, :3].T + np.linalg.inv(c.bones[b])[:3, 3]
     g = np.full(len(V), -1.0)
@@ -219,7 +219,7 @@ def trim(layer, c, V):
         for s in "lr":
             q = into(s + "_arm"); on(band(q[:, 1], SLEEVE - 0.022, SLEEVE + 0.01), 0.10 - np.hypot(q[:, 0], q[:, 2]))
             q = into(s + "_shin"); far = 0.08 - np.hypot(q[:, 0], q[:, 2])
-            on(band(q[:, 1], -0.262, -0.244), far); on(band(q[:, 1], -0.294, -0.276), far)
+            on(band(q[:, 1], -0.296, -0.246), far)
     if layer == "pants":
         for s, sx in (("l", 1), ("r", -1)):
             q = into(s + "_thigh"); on(band(q[:, 1], -THIGH - 0.02, 0.02), 0.0095 - np.abs(q[:, 2]), sx * q[:, 0] - 0.03)

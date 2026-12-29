@@ -63,6 +63,7 @@ uniform float uHair;
 uniform float uOn; /* switched on */
 #endif
 #ifdef FLESH
+uniform float uMood; /* one: glad; minus one: beaten */
 uniform mat4 uFace; /* from where he was cast to his head: his own meters, its joint at nought */
 #endif
 #ifdef INFIELD
@@ -269,11 +270,11 @@ void main() {
     base *= mix(vec3(0.58, 0.36, 0.27), vec3(1.0), smoothstep(0.10, 0.85, ao * 0.55 + dent * 0.5));
     float warm_ = on_ * max(max(exp(-dot(a_ - vec3(0.046, 0.066, 0.070), a_ - vec3(0.046, 0.066, 0.070)) / 0.0007), exp(-dot(h_ - vec3(0.0, 0.074, 0.115), h_ - vec3(0.0, 0.074, 0.115)) / 0.00035)), smoothstep(0.070, 0.080, a_.x));
     base = mix(base, base * vec3(1.16, 0.70, 0.60), 0.75 * warm_); r = mix(uRough.x, uRough.y, pore_); soft = 0.34;
-    float front_ = on_ * smoothstep(0.045, 0.060, h_.z);
+    float front_ = on_ * smoothstep(0.045, 0.060, h_.z), lip_ = h_.y - 0.0385 - uMood * (5.0 * h_.x * h_.x - 0.0008);
     base *= 1.0 - 0.24 * front_ * smoothstep(0.062, 0.040, h_.y) * (0.6 + 0.8 * pore_);
-    base = mix(base, vec3(0.42, 0.150, 0.115) * (0.85 + 0.3 * pore_), 0.85 * front_ * smoothstep(1.15, 0.80, length(vec2(h_.x / 0.0245, (h_.y - 0.0385) / 0.0088))) * step(0.075, h_.z));
-    base *= 1.0 - 0.72 * front_ * smoothstep(0.0022, 0.0008, abs(h_.y - 0.0385)) * smoothstep(0.026, 0.020, a_.x);
-    float brow_ = front_ * smoothstep(0.0052, 0.0030, abs(a_.y - 0.1215 + 0.10 * abs(a_.x - 0.030))) * smoothstep(0.010, 0.014, a_.x) * smoothstep(0.052, 0.046, a_.x);
+    base = mix(base, vec3(0.42, 0.150, 0.115) * (0.85 + 0.3 * pore_), 0.85 * front_ * smoothstep(1.15, 0.80, length(vec2(h_.x / 0.0245, lip_ / 0.0088))) * step(0.075, h_.z));
+    base *= 1.0 - 0.72 * front_ * smoothstep(0.0022, 0.0008, abs(lip_)) * smoothstep(0.026, 0.020, a_.x);
+    float brow_ = front_ * smoothstep(0.0052, 0.0030, abs(a_.y - 0.1215 + 0.10 * abs(a_.x - 0.030) - max(0.0, -uMood) * 0.22 * (0.026 - a_.x))) * smoothstep(0.010, 0.014, a_.x) * smoothstep(0.052, 0.046, a_.x);
     base = mix(base, vec3(0.050, 0.030, 0.020), 0.88 * brow_);
     vec2 e_ = vec2(a_.x - 0.0305, a_.y - 0.0975); float eye_ = front_ * smoothstep(1.04, 0.94, length(e_ / vec2(0.0128, 0.0062))), lid_ = front_ * smoothstep(1.55, 1.10, length((e_ - vec2(0.0, 0.0012)) / vec2(0.0135, 0.0070)));
     base = mix(base, vec3(0.060, 0.034, 0.024), lid_ * 0.80);
