@@ -49,15 +49,15 @@ export async function seatRefund(sourceRef: string): Promise<SeatRefund | null> 
   }
 }
 
-/** The same answer for a screen that asks every few seconds (Chat), kept a minute per purchase. */
+/** The same answer for a screen that asks every few seconds (Chat), kept a minute per purchase. Only finished
+ *  answers: on Cloudflare Workers a promise started by one request must not be awaited by another. */
 const KEEP_MS = 60_000;
-const kept = new Map<string, { at: number; back: Promise<SeatRefund | null> }>();
-export function seatRefundCached(sourceRef: string): Promise<SeatRefund | null> {
+const kept = new Map<string, { at: number; back: SeatRefund | null }>();
+export async function seatRefundCached(sourceRef: string): Promise<SeatRefund | null> {
   const hit = kept.get(sourceRef);
   if (hit && Date.now() - hit.at < KEEP_MS) return hit.back;
+  const back = await seatRefund(sourceRef);
   if (kept.size > 1000) kept.clear();
-  const back = seatRefund(sourceRef);
   kept.set(sourceRef, { at: Date.now(), back });
-  back.catch(() => kept.delete(sourceRef));
   return back;
 }

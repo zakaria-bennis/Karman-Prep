@@ -256,15 +256,15 @@ async function paidAtStripe(
 }
 
 /** The same answer for a page that only shows or hides the offer, kept a minute per student so a
- *  parent's portal does not ask it again on every load. The server steps that sell ask afresh. */
+ *  parent's portal does not ask it again on every load. The server steps that sell ask afresh. Only finished
+ *  answers are kept: a request on Cloudflare Workers must not await a read another one started. */
 const KEEP_MS = 60_000;
-const kept = new Map<string, { at: number; on: Promise<boolean> }>();
-export function holdsCohortCached(studentClerkId: string): Promise<boolean> {
+const kept = new Map<string, { at: number; on: boolean }>();
+export async function holdsCohortCached(studentClerkId: string): Promise<boolean> {
   const hit = kept.get(studentClerkId);
   if (hit && Date.now() - hit.at < KEEP_MS) return hit.on;
+  const on = await holdsCohort(studentClerkId);
   if (kept.size > 1000) kept.clear();
-  const on = holdsCohort(studentClerkId);
   kept.set(studentClerkId, { at: Date.now(), on });
-  on.catch(() => kept.delete(studentClerkId));
   return on;
 }
