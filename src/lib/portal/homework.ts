@@ -87,7 +87,7 @@ export function workOf(item: StudentHomeworkItem, todayKey: string): RealWork | 
       (item.state !== "done" ? todayKey : null));
   if (!due) return null;
   const from = between(todayKey, due);
-  const sort: Sort = item.source === "trial" ? "trial" : "skill";
+  const sort: Sort = item.source === "trial" ? "trial" : item.mistakes ? "review" : "skill";
   const state: Work["state"] =
     item.state === "done"
       ? "done"
@@ -101,10 +101,13 @@ export function workOf(item: StudentHomeworkItem, todayKey: string): RealWork | 
     kind: kindOf(item),
     sort,
     name: item.title,
-    much: item.size ? `${item.size.questions} questions` : "",
+    much: item.size ? `${item.size.questions} question${item.size.questions === 1 ? "" : "s"}` : "",
     state,
     from,
-    href: item.state === "open" ? item.href : (item.result?.reviewHref ?? null),
+    // a mistake set opens over the page, never by a link
+    ...(item.mistakes
+      ? { href: null, mistakes: { id: item.mistakes } }
+      : { href: item.state === "open" ? item.href : (item.result?.reviewHref ?? null) }),
   };
 }
 

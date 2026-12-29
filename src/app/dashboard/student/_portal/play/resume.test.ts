@@ -122,6 +122,11 @@ describe("a kept request in a shape this version does not know", () => {
     keep({ kind: "review", exam: 0 });
     expect(recall("user_a", 2000)).toBeNull();
   });
+  it("a tutor's mistake set comes back as that homework's", () => {
+    const review = { kind: "review", homeworkId: "11111111-1111-4111-8111-111111111111" } as const;
+    remember("user_a", review, run, 1000);
+    expect(recall("user_a", 2000)?.request).toEqual(review);
+  });
   it("a well-formed one comes back", () => {
     keep({ kind: "endless", scope: { kind: "section", section: "Math" } });
     expect(recall("user_a", 2000)?.request.kind).toBe("endless");

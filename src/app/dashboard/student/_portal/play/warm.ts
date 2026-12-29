@@ -35,7 +35,7 @@ export function aheadOf(request: PlayRequest): StartAhead | null {
     case "review":
       return request.setId || request.questionIds || request.exam
         ? null
-        : { kind: "review", skillId: request.skillId };
+        : { kind: "review", skillId: request.skillId, homeworkId: request.homeworkId };
     default:
       return null;
   }
@@ -49,6 +49,8 @@ export function warm(request: PlayRequest, who: string | null | undefined): void
     dailyMix(who).catch(() => undefined);
     return;
   }
+  // a tutor's mistake set is chosen when it is started, from the mistakes there are then
+  if (request.kind === "review" && request.homeworkId) return;
   const ahead = aheadOf(request);
   if (!ahead) return;
   const key = keyOf(ahead, who);

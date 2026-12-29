@@ -39,6 +39,7 @@ vi.mock("@/lib/assembler/bank", () => ({
     return bank(ids);
   },
 }));
+vi.mock("./mistake-homework", () => ({ heldByOtherSets: async () => new Set() }));
 vi.mock("@/lib/exams/questions", () => ({ loadExamQuestions: async () => new Map() }));
 vi.mock("@/lib/exams/store", () => ({ findSitting: async () => null }));
 vi.mock("@/lib/assembler/plan-gate", () => ({

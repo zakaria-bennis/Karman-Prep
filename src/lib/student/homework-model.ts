@@ -70,6 +70,8 @@ export interface StudentHomeworkItem {
   from: string | null;
   completedAt: string | null;
   result: HomeworkResult | null;
+  /** A mistake set a tutor gave (lib/play/mistake-homework.ts), by the homework's id: it opens over the page. */
+  mistakes?: string;
 }
 
 // ---------------------------------------------------------------- days and groups

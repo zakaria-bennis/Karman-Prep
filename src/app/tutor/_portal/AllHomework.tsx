@@ -40,13 +40,7 @@ export default function AllHomework({ onGo }: { onGo: Go }) {
         </section>
       </div>
     );
-  // whoever has nothing to do comes first
-  const first = students.find((x) => x.homeworkOpen === 0) ?? students[0];
   return (
-    <Assign
-      title="Homework"
-      source={{ clerkIds: students.map((x) => x.clerkId).slice(0, 40) }}
-      start={first.id}
-    />
+    <Assign title="Homework" source={{ clerkIds: students.map((x) => x.clerkId).slice(0, 40) }} />
   );
 }

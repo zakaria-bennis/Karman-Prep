@@ -660,6 +660,8 @@ export function PlayLayer({
             done: close,
             again: () => {
               setBegun(false);
+              // a tutor's mistake set is given once: more of them is a set of the student's own
+              if (request.kind === "review" && request.homeworkId) setRequest({ kind: "review" });
               setAttempt((n) => n + 1);
             },
             review: () =>

@@ -18,6 +18,7 @@
 //     with a sign, not a word; after a week it is closed.
 // What is mine: the names of the work, how much there is, and the class days and time.
 import { addDays, daysBetween } from "@/lib/dates/calendar-days";
+import type { RealHomework } from "@/lib/portal/homework";
 
 export const KINDS = { rw: "Reading and Writing", math: "Math", mixed: "Mixed" } as const;
 export type Kind = keyof typeof KINDS;
@@ -46,6 +47,9 @@ export type Work = {
   waits?: boolean;
   /** A curated review set the tutor sent (review_sets): Start opens it here, not by a link. */
   review?: string;
+  /** A mistake set the tutor gave as homework (lib/play/mistake-homework.ts): Start opens it here. `finishes`:
+   *  half done, and it can be finished though the plan's questions have run out since. */
+  mistakes?: { id: string; finishes?: true };
   /** A task of the study plan: what Start opens. Locked, it waits behind the free trial. */
   task?: {
     type: "lesson" | "set" | "trial" | "review" | "cards";
@@ -219,6 +223,17 @@ export const planWeekOf = (week: number, today: Date): HomeworkDay[] =>
 /** The cohort is in its third week of nine. */
 export const WEEK_NOW = 3;
 export const WEEKS = 9;
+
+/** The week of a signed-in student with nothing set. */
+export const emptyWeek = (done: { dailyDone: boolean; challengeDone: boolean }): RealHomework => ({
+  work: [],
+  classes: [],
+  dailyDone: done.dailyDone,
+  challengeDone: done.challengeDone,
+  weekNow: 1,
+  weeks: null,
+  examOpensOn: null,
+});
 
 /** A real student's week, Sunday to Saturday, from the work and classes the server read. */
 export function realWeek(
