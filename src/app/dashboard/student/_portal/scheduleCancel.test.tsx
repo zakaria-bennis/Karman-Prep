@@ -57,3 +57,12 @@ describe("canceling a session", () => {
     expect(h.cancel).toHaveBeenCalledWith("s1", now);
   });
 });
+
+it("says the month's limit, and when new moves come, once they are used", () => {
+  const used = { ...account, moves: [now - 1000, now - 2000, now - 3000] } as Account;
+  render(<Changes account={used} session={session} now={now} onMove={() => {}} />);
+  expect(screen.getByRole("button", { name: "Move" })).toBeDisabled();
+  expect(
+    screen.getByText("The limit is 3 moves a month. New ones come on the 1st.")
+  ).toBeInTheDocument();
+});

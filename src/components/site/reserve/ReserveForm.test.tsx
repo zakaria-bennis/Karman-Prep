@@ -139,6 +139,36 @@ describe("the choices from a keyboard", () => {
   });
 });
 
+describe("a student's name the server would not save", () => {
+  it("goes back to that question with a kind line, by who is filling it in", async () => {
+    vi.mocked(saveEmail).mockResolvedValue({ ok: true, id: open.id });
+    for (const [me, line] of [
+      // the account's own name, never asked for until now
+      [{ who: "student", firstName: "Maya", fullName: "Maya Doe", satDate: "" }, "student"],
+      [{ who: "parent", firstName: "", fullName: "", satDate: "" }, "parent"],
+    ] as const) {
+      vi.mocked(saveNames).mockResolvedValueOnce({ ok: false, error: "name" });
+      render(<ReserveForm programs={openPrograms(NOW)} me={me} open={null} />);
+      const type = (label: RegExp, value: string) =>
+        fireEvent.change(screen.getByLabelText(label), { target: { value } });
+      const go = () => fireEvent.click(screen.getByRole("button", { name: RESERVE.next }));
+      if (line === "student") type(/parent's email/i, "dad@example.com");
+      else type(/first name/i, "Rude");
+      go();
+      await waitFor(() => screen.getByLabelText(/mobile phone/i));
+      type(/full name/i, "Sam Doe");
+      type(/mobile phone/i, "5551234567");
+      go();
+      await waitFor(() =>
+        expect(screen.getByRole("alert").textContent).toBe(RESERVE.errors.realName[line])
+      );
+      expect(screen.getByLabelText(/first name/i)).toBeTruthy();
+      cleanup();
+      window.localStorage.clear();
+    }
+  });
+});
+
 describe("the step count", () => {
   const fresh = { who: null, firstName: "", fullName: "", satDate: "" };
   const count = () => document.querySelector(".rs-count")?.textContent;

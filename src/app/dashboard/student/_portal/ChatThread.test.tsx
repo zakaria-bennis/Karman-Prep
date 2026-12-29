@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // One chat, before it is connected: what is written waits in the box, and is never lost or sent nowhere
 // (pressed through on 2026-12-23). And what a tutor's chat says and offers.
-import { fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import ChatThread from "./ChatThread";
 import { chat, meet, type Msg, type Thread } from "./chatStore";
@@ -26,12 +26,13 @@ beforeAll(() => {
 afterEach(() => vi.restoreAllMocks());
 
 describe("a paused student's chats", () => {
-  const paused = (over: Partial<Thread>) =>
+  const paused = (over: Partial<Thread>, tutorReviews = true) =>
     render(
       <ChatThread
         thread={{ ...thread, ...over }}
         presence="online"
         paused
+        tutorReviews={tutorReviews}
         live
         ready
         peer="Classmate"
@@ -49,6 +50,22 @@ describe("a paused student's chats", () => {
         "Paused until your tutor reviews your chats. You can still write to your tutor."
       )
     ).toBeInTheDocument();
+  });
+
+  it("with no tutor, says who looks instead", () => {
+    paused({}, false);
+    expect(screen.getByText("Paused until Karman's team reviews your chats.")).toBeInTheDocument();
+  });
+
+  it("offers no reaction or reply where nothing would arrive, and both in the tutor's chat", () => {
+    const msgs = [{ id: "1", from: "user_student", at: Date.now(), text: "Hi", reactions: {} }];
+    paused({ msgs });
+    fireEvent.click(screen.getByRole("button", { name: /Hi/ }));
+    expect(screen.queryByRole("group", { name: "React or reply" })).toBeNull();
+    cleanup();
+    paused({ id: "tutor", kind: "tutor", msgs });
+    fireEvent.click(screen.getByRole("button", { name: /Hi/ }));
+    expect(screen.getByRole("group", { name: "React or reply" })).toBeInTheDocument();
   });
 
   it("the tutor's chat keeps its box", () => {
