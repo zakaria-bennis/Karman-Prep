@@ -542,6 +542,68 @@ describe("a skill set after a reload", () => {
   });
 });
 
+describe("the time of the question open when a set is reloaded", () => {
+  const pass = (seconds: number) => void vi.setSystemTime(Date.now() + seconds * 1000);
+  /** One question answered, the second open. */
+  const draw = (over: object = {}) => render(<RunPlay view={set(over)} seed="s" {...handlers()} />);
+  const reload = (closedFor = 0, over: object = {}) => {
+    window.dispatchEvent(new Event("pagehide"));
+    cleanup();
+    pass(closedFor);
+    draw(over);
+  };
+  const seconds = async (id = "q2") => {
+    runs.answer.mockResolvedValue({ ok: false, error: "refused" });
+    await act(async () => shell.props.onSubmit!(id, "A"));
+    return runs.answer.mock.calls.at(-1)![0].seconds;
+  };
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(Date.parse("2026-12-08T18:00:00.000Z"));
+  });
+  afterEach(() => void vi.useRealTimers());
+
+  it("goes on through one reload, and through two, without the time the page was closed", async () => {
+    draw();
+    pass(40);
+    reload(25);
+    pass(10);
+    expect(await seconds()).toBe(50);
+    reload();
+    pass(5);
+    expect(await seconds()).toBe(55);
+  });
+
+  it("is that question's alone: the next one, and a new set, start at nothing", async () => {
+    draw();
+    pass(40);
+    // answered on another device meanwhile: another question is open now
+    reload(0, { reviews: { q2: review("q2", true) } });
+    pass(6);
+    expect(await seconds("q1")).toBe(6);
+    // left, and another set begun with the same questions in it
+    cleanup();
+    draw({ id: "8d7f0c1e-0000-4000-8000-000000000002" });
+    pass(7);
+    expect(await seconds()).toBe(7);
+  });
+
+  it("leaves nothing behind once the set is over", async () => {
+    draw();
+    pass(40);
+    window.dispatchEvent(new Event("pagehide"));
+    const over = set({
+      completedAt: "x",
+      reviews: { q1: review("q1", false), q2: review("q2", true) },
+    });
+    runs.answer.mockResolvedValue({ ok: true, value: { review: review("q2", true), view: over } });
+    await act(async () => shell.props.onSubmit!("q2", "A"));
+    await act(async () => shell.props.onFinish());
+    cleanup();
+    expect(Object.keys(sessionStorage).filter((k) => k.includes("spent"))).toEqual([]);
+  });
+});
+
 describe("an answer that does not get through", () => {
   const said = () => shell.props.feedback!.props.text;
   const NOW = Date.parse("2026-12-08T18:00:00Z");

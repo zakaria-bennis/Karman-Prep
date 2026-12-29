@@ -3,9 +3,11 @@
 // stopped, or a write failed) shows it is busy and asks again until it is finished: never an error,
 // and a full-length test never shows its first module again (review of PR 411, 2026-12-06).
 // Invented ids only.
+import { useState } from "react";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { RunView } from "@/lib/assembler/run-types";
+import { sectionStart } from "@/lib/quiz/workspace";
 
 const resume = vi.hoisted(() => vi.fn());
 const submit = vi.hoisted(() => vi.fn());
@@ -24,6 +26,7 @@ vi.mock("@/app/learn/saved-question-actions", () => ({
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
 vi.mock("@/components/learn/quiz-shell/QuizShell", () => ({
   QuizShell: (p: {
+    attemptKey: string;
     questions: { id: string }[];
     index: number;
     shuffleSeed?: string;
@@ -31,22 +34,26 @@ vi.mock("@/components/learn/quiz-shell/QuizShell", () => ({
     feedback?: React.ReactNode;
     onSelectAnswer(id: string, answer: string | null): void;
     onFinish(why?: "time"): void;
-  }) => (
-    <>
-      <p>{`question screen ${p.questions[p.index]?.id}`}</p>
-      <p data-testid="seed">{p.shuffleSeed}</p>
-      <button type="button" onClick={() => p.onSelectAnswer(p.questions[0].id, null)}>
-        clear the first
-      </button>
-      <button type="button" aria-busy={p.submitting} onClick={() => p.onFinish()}>
-        submit section
-      </button>
-      <button type="button" onClick={() => p.onFinish("time")}>
-        time runs out
-      </button>
-      {p.feedback}
-    </>
-  ),
+  }) => {
+    // as the real one does: its clock starts when it opens, and goes on through a reload
+    useState(() => sectionStart(p.attemptKey));
+    return (
+      <>
+        <p>{`question screen ${p.questions[p.index]?.id}`}</p>
+        <p data-testid="seed">{p.shuffleSeed}</p>
+        <button type="button" onClick={() => p.onSelectAnswer(p.questions[0].id, null)}>
+          clear the first
+        </button>
+        <button type="button" aria-busy={p.submitting} onClick={() => p.onFinish()}>
+          submit section
+        </button>
+        <button type="button" onClick={() => p.onFinish("time")}>
+          time runs out
+        </button>
+        {p.feedback}
+      </>
+    );
+  },
 }));
 vi.mock("./RunEnd", () => ({ RunEnd: () => <p>the ending</p> }));
 vi.mock("./FlowFrame", () => ({
@@ -107,6 +114,7 @@ const full = (over: Partial<RunView> = {}): RunView => ({
 
 beforeEach(() => {
   vi.useFakeTimers();
+  sessionStorage.clear();
   resume.mockReset();
 });
 afterEach(() => {
@@ -224,6 +232,51 @@ describe("a level check's section handed in", () => {
     await act(async () => fail(new Error("offline")));
     expect(button().getAttribute("aria-busy")).toBe("false");
     expect(screen.getByRole("alert").textContent).toBe(NOT_SENT);
+  });
+
+  it("counts the section's time as its clock does: through reloads, not past its limit", async () => {
+    submit.mockReturnValue(new Promise(() => {}));
+    const reload = async (closedFor: number) => {
+      cleanup();
+      await pass(closedFor * 1000);
+      render(player(partWay()));
+    };
+    const sent = async () => {
+      await act(async () => screen.getByText("time runs out").click());
+      return submit.mock.calls.at(-1)![0].seconds;
+    };
+    render(player(partWay()));
+    await pass(300_000);
+    await reload(20);
+    await pass(100_000);
+    expect(await sent()).toBe(420);
+    await reload(10);
+    await pass(70_000);
+    expect(await sent()).toBe(500);
+    // found again the next morning
+    await reload(40_000);
+    expect(await sent()).toBe(1920);
+  });
+
+  it("starts at nothing in another level check, and after the break", async () => {
+    submit.mockReturnValue(new Promise(() => {}));
+    const first = partWay();
+    render(player(first));
+    await pass(300_000);
+    cleanup();
+    const [a, b] = full().sections;
+    const math = { ...b, done: false, breakBefore: true };
+    render(player({ ...first, sections: [{ ...a, done: true }, math], current: 1, picked: {} }));
+    await pass(600_000);
+    await act(async () => screen.getByText(/^Start /).click());
+    await pass(50_000);
+    await act(async () => button().click());
+    expect(submit.mock.calls.at(-1)![0].seconds).toBe(50);
+    cleanup();
+    render(player({ ...partWay(), id: "00000000-0000-4000-8000-0000000000f2" }));
+    await pass(9_000);
+    await act(async () => button().click());
+    expect(submit.mock.calls.at(-1)![0].seconds).toBe(9);
   });
 
   it("gives up after its limit, and Submit sends the same answers again", async () => {
