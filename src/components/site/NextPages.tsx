@@ -36,7 +36,7 @@ export const NEXT = {
   guide: ["about", "faq"],
   state: ["guarantee", "program"],
   faq: ["pricing", "contact"],
-  contact: ["pricing", "about"],
+  contact: ["faq", "pricing"],
   schools: ["research", "faq"],
   tutors: ["teach", "research"],
   teach: ["about", "tutors"],

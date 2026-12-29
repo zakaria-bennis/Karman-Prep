@@ -7,14 +7,15 @@
 // One continuous world (founder, 2026-11-28): the place is the page's one place (lib/places/stage.ts), so
 // a quiz opened over the portal, and each screen of an exam after the last, carries on at the same
 // frame.
-import { useEffect } from "react";
+import { useLayoutEffect } from "react";
 import PortalPlace from "@/components/portal/PortalPlace";
 import "@/components/portal/portal.css";
 import { keptMode } from "@/lib/themes/portal-mode";
 import styles from "./quiz-shell.module.css";
 
 export function QuizWorld() {
-  useEffect(() => {
+  // before the paint, or each screen that takes over from another shows a frame of day at night
+  useLayoutEffect(() => {
     const root = document.documentElement;
     if (root.hasAttribute("data-kp-mode")) return;
     // the student's own choice, kept by the portal; with none, dark (founder, 2026-11-18), never the

@@ -1,6 +1,8 @@
 "use client";
 // The Mistake Log's sittings from before the ones the portal sent. The page is sent the newest few hundred
 // questions; "Show earlier" brings the rest, a page at a time, as far back as the student's first day.
+// Practice and exams come in parts that reach back to different days. A sitting older than the part that is
+// behind waits until that part has reached it, so nothing is ever added above what is being read.
 import { useCallback, useMemo, useRef, useState } from "react";
 import type { SittingsRead } from "@/lib/portal/data";
 import { actionEarlierSittings } from "@/lib/portal/sittings-actions";
@@ -28,6 +30,22 @@ export function joined(
   );
 }
 
+/** The moment both parts have reached: where the one that is behind stops. Null: both are whole. */
+function reached(earlier: SittingsRead["earlier"]): number | null {
+  const ends = [earlier?.practice, earlier?.exams].flatMap((at) => (at ? [Date.parse(at)] : []));
+  return ends.length ? Math.max(...ends) : null;
+}
+
+/** The sittings with nothing missing between them. */
+export function whole(
+  sittings: readonly RealSitting[],
+  earlier: SittingsRead["earlier"]
+): readonly RealSitting[] {
+  const from = reached(earlier);
+  if (from === null) return sittings;
+  return sittings.filter((s) => !s.began || Date.parse(s.began) >= from);
+}
+
 /** `student` with every sitting asked for so far, and how to ask for more: null when there are none earlier. */
 export function useEarlierSittings(
   student: Student,
@@ -45,11 +63,11 @@ export function useEarlierSittings(
       kept && student.sittings ? joined(student.sittings, kept.sittings) : (student.sittings ?? []),
     [student, kept]
   );
-  const whole = useMemo(
-    () => (kept && student.sittings ? { ...student, sittings } : student),
-    [student, kept, sittings]
-  );
   const earlier = kept ? kept.earlier : read?.earlier;
+  const shown = useMemo(
+    () => (student.sittings ? { ...student, sittings: whole(sittings, earlier) } : student),
+    [student, sittings, earlier]
+  );
   const { today, days } = student;
   const more = useCallback(
     async (wanted: (s: RealSitting) => boolean) => {
@@ -61,15 +79,24 @@ export function useEarlierSittings(
       let all = sittings;
       try {
         for (let page = 0; from && today && page < PAGES; page++) {
-          const got = await actionEarlierSittings({ before: from, today, days });
+          // only the part that is behind; the other waits for it
+          const line = reached(from);
+          const behind = (at: string | null) => (at && Date.parse(at) === line ? at : null);
+          const before = { practice: behind(from.practice), exams: behind(from.exams) };
+          const got = await actionEarlierSittings({ before, today, days });
           if (!got) {
             say(NOT_LOADED);
             break;
           }
+          const had = new Set(whole(all, from).map((s) => s.id));
           all = joined(all, got.sittings);
-          from = got.earlier;
+          const next = {
+            practice: before.practice ? (got.earlier?.practice ?? null) : from.practice,
+            exams: before.exams ? (got.earlier?.exams ?? null) : from.exams,
+          };
+          from = next.practice || next.exams ? next : null;
           setKept({ sittings: all, earlier: from });
-          if (got.sittings.some(wanted)) break;
+          if (whole(all, from).some((s) => !had.has(s.id) && wanted(s))) break;
         }
       } catch {
         // offline, or a page from before a new version of the site
@@ -81,5 +108,5 @@ export function useEarlierSittings(
     },
     [earlier, sittings, today, days]
   );
-  return { student: whole, more: earlier ? more : null, loading };
+  return { student: shown, more: earlier ? more : null, loading };
 }

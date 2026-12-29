@@ -1,6 +1,7 @@
 "use client";
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
+import { useMounted } from "@/app/dashboard/student/_portal/useMounted";
 import type { QuizClock } from "@/lib/quiz/mode";
 import {
   announcementFor,
@@ -46,7 +47,10 @@ export function Timer({
 }) {
   const { reduced } = useShellMotion();
   const [ticked, setNow] = useState(() => Date.now());
-  const now = heldAt ?? ticked;
+  // the server's clock and what this browser keeps of the start differ from the device's: until the page is
+  // taken over there is room for the time, and no time in it
+  const live = useMounted();
+  const now = live ? (heldAt ?? ticked) : startedAtMs;
   const [hidden, setHidden] = useState(false);
   const [said, setSaid] = useState("");
   const prev = useRef<number | null>(null);
@@ -66,7 +70,7 @@ export function Timer({
     : Math.max(0, Math.floor((now - startedAtMs) / 1000));
 
   useEffect(() => {
-    if (!countdown) return;
+    if (!countdown || !live) return;
     const last = prev.current;
     prev.current = seconds;
     if (last !== null) {
@@ -79,7 +83,7 @@ export function Timer({
       expired.current = true;
       onExpire?.();
     }
-  }, [countdown, seconds, onExpire]);
+  }, [countdown, live, seconds, onExpire]);
 
   const toggle = () => {
     pressed.current = true;
@@ -129,13 +133,17 @@ export function Timer({
         </svg>
         {shown && (
           <motion.span
-            key="time"
+            key={live ? "time" : "room"}
             initial={
               pressed.current && (reduced ? { opacity: 0 } : { opacity: 0, width: 0, x: -6 })
             }
             animate={reduced ? { opacity: 1 } : { opacity: 1, width: "auto", x: 0 }}
             transition={{ duration: 0.28, ease: [0.2, 0.8, 0.2, 1] }}
-            style={{ overflow: "hidden", display: "inline-flex" }}
+            style={{
+              overflow: "hidden",
+              display: "inline-flex",
+              visibility: live ? undefined : "hidden",
+            }}
           >
             <motion.span
               className={`${styles.time} ${warning ? styles.warn : ""}`}

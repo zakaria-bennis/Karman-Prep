@@ -361,6 +361,7 @@
 }
 .compact .barButton.exit {
   order: 2;
+  flex: none;
   gap: 6px;
   min-height: 44px;
   padding: 0 12px 0 10px;
@@ -375,6 +376,8 @@
   opacity: 1;
 }
 .compact .barButton.exit svg {
+  /* with five tools in Math the bar is full: the room comes from between them, never from the drawing */
+  flex: none;
   width: 20px;
   height: 20px;
 }
@@ -384,8 +387,8 @@
 }
 .compact .tools .barButton {
   gap: 0;
-  /* a fingertip's height (44 px); the width gives a little on the narrowest phones */
-  min-width: 40px;
+  /* a fingertip's height (44 px); the width gives a little on a phone under 400 px, so that Exit has its room */
+  min-width: clamp(33px, (100vw - 240px) / 4, 40px);
   min-height: 44px;
   padding: 0;
 }
@@ -398,11 +401,8 @@
   font-size: 0;
 }
 /* the narrowest phones (and a 393 px phone at Safari's 125% page zoom): with five tools in Math,
-   Exit was pushed off the right edge. The tools and the clock (nav.module.css) give up a little width, never height. */
-@media (max-width: 359px) {
-  .compact .tools .barButton {
-    min-width: 33px;
-  }
+   Exit was pushed off the right edge. Exit and the clock (nav.module.css) give up a little width too, never height. */
+@media (max-width: 374px) {
   .compact .barButton.exit {
     gap: 4px;
     padding: 0 8px 0 7px;
@@ -737,6 +737,8 @@
   background: transparent;
   color: var(--quiz-text);
   font: inherit;
+  /* Larger text is for the question's words: grown with them, the count ran into Next on a phone */
+  font-size: 1rem;
   font-weight: 650;
   cursor: pointer;
 }
@@ -923,7 +925,7 @@
 .passageText {
   max-width: 75ch;
   margin: 0 auto;
-  font-size: 1.06rem;
+  font-size: calc(1.06rem * var(--quiz-text-scale, 1));
   /* a passage fills its lines, as in print: "pretty" only looks at the last four, and left three short ones at the
      end that read as a paragraph of their own */
   line-height: 1.7;
@@ -947,7 +949,7 @@
 .stem {
   /* about a line of air before the answers, as Bluebook leaves (founder, 2026-12-20) */
   margin: 0 0 32px;
-  font-size: 1.1rem;
+  font-size: calc(1.1rem * var(--quiz-text-scale, 1));
   font-weight: 400;
   line-height: 1.55;
   white-space: pre-line;
@@ -992,7 +994,7 @@
 }
 .stemRead {
   margin: 0 0 32px;
-  font-size: 1.06rem;
+  font-size: calc(1.06rem * var(--quiz-text-scale, 1));
   font-weight: 400;
   line-height: 1.7;
 }

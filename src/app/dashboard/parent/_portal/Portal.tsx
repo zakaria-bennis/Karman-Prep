@@ -243,6 +243,7 @@ export default function Portal({
       <div
         className={`kp-shell ${portalFontVars} ${shell.shell} ${styles.portal}`}
         data-mode={dark ? "dark" : "light"}
+        data-notice-low={note ? "above-note" : ""}
         suppressHydrationWarning
         style={{ "--frost-k": 0.7 } as CSSProperties}
       >

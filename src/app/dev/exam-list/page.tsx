@@ -31,9 +31,11 @@ export default async function ExamListDevPage({
   if (process.env.NODE_ENV === "production") notFound();
   const p = Params.safeParse(await searchParams);
   if (!p.success) notFound();
+  const now = new Date();
   return (
     <ExamListDev
-      data={examListFixture(p.data.s, new Date())}
+      data={examListFixture(p.data.s, now)}
+      asOf={now.getTime()}
       night={p.data.night === "1"}
       first={p.data.first === "1"}
     />

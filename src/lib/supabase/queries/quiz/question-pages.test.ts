@@ -5,6 +5,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { readList } from "@/lib/admin/question-list";
 
 type Row = Record<string, unknown>;
+const KIND = "figure_geometry_data->>kind";
+const kindOf = (r: Row) => (r.figure_geometry_data as { kind?: string } | null)?.kind;
 const db = vi.hoisted(() => ({ tables: {} as Record<string, unknown[]>, read: 0 }));
 vi.mock("@/lib/supabase/server", () => ({
   createAdminClient: () => ({
@@ -16,14 +18,18 @@ vi.mock("@/lib/supabase/server", () => ({
       const keep = (f: (r: Row) => boolean) => ((rows = rows.filter(f)), q);
       const q = {
         select: (_: string, o?: { head?: boolean }) => ((head = !!o?.head), q),
-        eq: (c: string, v: unknown) => keep((r) => r[c] === v),
+        eq: (c: string, v: unknown) => keep((r) => (c === KIND ? kindOf(r) === v : r[c] === v)),
+        neq: (c: string, v: unknown) => keep((r) => (r[c] ?? null) !== null && r[c] !== v),
         is: (c: string, v: unknown) => keep((r) => (r[c] ?? null) === v),
         not: (c: string) => keep((r) => (r[c] ?? null) !== null),
         gte: (c: string, v: string) => keep((r) => String(r[c] ?? "") >= v),
         ilike: (c: string, v: string) => keep((r) => String(r[c]).includes(v.slice(1, -1))),
         gt: (c: string, v: string) => keep((r) => String(r[c]) > v),
         in: (c: string, v: unknown[]) => keep((r) => v.includes(r[c])),
-        or: () => keep((r) => (r.import_status ?? "ok") === "ok"),
+        or: (filters: string) =>
+          keep((r) =>
+            filters.startsWith(KIND) ? kindOf(r) !== "3d_shape" : (r.import_status ?? "ok") === "ok"
+          ),
         order: (c: string, o?: { ascending?: boolean }) => (
           sorts.push([c, o?.ascending ?? true]),
           q
@@ -50,6 +56,8 @@ vi.mock("@/lib/supabase/server", () => ({
 
 import { selectQuestionPage } from "./question-pages";
 import { countNeedingReview, selectBankQuestions, selectQuestionsNeedingReview } from "./review";
+import { countChartReviews, selectChartReviewPage } from "./charts";
+import { countGeometryReviews, selectGeometryPage } from "./geometry";
 import { fetchSourcePdfList } from "./source-pdfs";
 import {
   selectInspectorFilterOptions,
@@ -131,6 +139,40 @@ describe("question review", () => {
     expect((await selectBankQuestions(1)).total).toBe(1010 + 10);
     expect(await countNeedingReview()).toBe(1530);
     expect(db.read).toBe(130);
+  });
+});
+
+describe("figure review", () => {
+  beforeEach(() => {
+    db.tables.quiz_questions = Array.from({ length: 2400 }, (_, n) => ({
+      id: pad(n),
+      source_pdf: "big.pdf",
+      source_page: 1,
+      figure_kind: n < 1300 ? "image" : "chart",
+      figure_chart_data: { confidence: 0.5 },
+      figure_geometry_data: n < 1100 ? { kind: "3d_shape" } : n < 2300 ? {} : null,
+    }));
+  });
+
+  it("counts every chart and reads one page of them", async () => {
+    const pending = await selectChartReviewPage("pending", 13);
+    expect(pending).toMatchObject({ total: 1300, page: 13, pages: 13 });
+    expect(pending.rows).toHaveLength(100);
+    expect(pending.rows[99]).toMatchObject({ question_id: pad(1299), is_live: false });
+    expect(await countChartReviews("live")).toBe(1100);
+    expect((await selectChartReviewPage("live", 1)).rows[0].is_live).toBe(true);
+    expect(db.read).toBe(200);
+  });
+
+  it("counts every shape by its kind and reads one page of them", async () => {
+    expect(await countGeometryReviews()).toBe(2300);
+    const solids = await selectGeometryPage("3d", 99);
+    expect(solids).toMatchObject({ total: 1100, page: 11, pages: 11 });
+    expect(solids.rows).toHaveLength(100);
+    const flat = await selectGeometryPage("geometry", 1);
+    expect(flat.total).toBe(1200);
+    expect(flat.rows[0]).toMatchObject({ question_id: pad(1100), kind: "geometric" });
+    expect(db.read).toBe(200);
   });
 });
 
