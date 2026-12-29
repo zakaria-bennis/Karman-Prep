@@ -284,6 +284,20 @@ describe("a session's transcript", () => {
     expect(await open("b4")).toMatchObject({ text: "My own words.", edited: true });
   });
 
+  it("leaves the tutor's own words when they ask for new ones and the AI has none", async () => {
+    now("18:00");
+    await open("b4");
+    await keepEdits("b4", { subject: "Ana Status", text: "My own words." });
+    record("r4", "16:01", said("Ana Ruiz", "The radius is six."));
+    m.ai.mockRejectedValue(new Error("overloaded"));
+    expect(await open("b4", { fresh: true })).toMatchObject({
+      text: "My own words.",
+      edited: true,
+    });
+    expect(draftOf("b4")).toMatchObject({ by: "tutor", text: "My own words." });
+    expect(kept()).toHaveLength(1);
+  });
+
   it("of a class belongs to the class, and nobody's status is written from it", async () => {
     m.db.tables.bookings = [];
     m.db.tables.sessions = [
@@ -309,6 +323,16 @@ describe("an AI that cannot write it", () => {
     now("19:00");
     expect(await hourly()).toMatchObject({ written: 1 });
     expect(draftOf("b4")).toMatchObject({ polished: true });
+  });
+
+  it("keeps the AI's earlier words when writing again fails", async () => {
+    record("r4", "16:01", said("Ana Ruiz", "The radius is six."));
+    now("18:00");
+    await hourly();
+    const good = draftOf("b4")!.text;
+    m.ai.mockRejectedValue(new Error("overloaded"));
+    expect(await open("b4", { fresh: true })).toMatchObject({ text: good, polished: true });
+    expect(draftOf("b4")).toMatchObject({ text: good, polished: true });
   });
 
   it("is not asked for ever", async () => {

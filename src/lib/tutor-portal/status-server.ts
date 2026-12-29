@@ -70,6 +70,8 @@ export interface StatusDraft extends Status {
   overdue: number;
   /** Homework set and not yet done. */
   open: number;
+  /** When the session ended (ISO). */
+  ended: string;
   /** The next session with this student (ISO): homework is due that day. */
   nextAt: string | null;
   /** The kept transcript, word for word (private to the tutor and admins). */
@@ -172,7 +174,7 @@ export async function buildStatusDraft(
   // one that went out is never written again: it shows what the parents were sent
   const sent = !!st?.recap_email_sent;
   const went = sent ? st?.status_draft?.student_performance_progress : undefined;
-  // the kept draft stands unless asked to write again, or a transcript has come since it was made
+  // the kept draft stands unless asked to write again, or a transcript has come since it was made.
   const stands =
     stored &&
     (sent ||
@@ -237,6 +239,14 @@ export async function buildStatusDraft(
   };
   const draft = draftStatus(input);
   const written = reuse || sent ? null : await writeStatus(input, transcript);
+  // the tutor's words, or the AI's earlier ones: a plain draft never takes their place
+  if (
+    !reuse &&
+    !written &&
+    stored &&
+    (stored.by === "tutor" || (stored.polished && stored.fromTranscript))
+  )
+    return buildStatusDraft(caller, bookingId, booking, reviewed, { kept: true });
   if (!reuse && !sent) {
     const fresh: Kept = {
       subject: draft.subject,
@@ -285,6 +295,7 @@ export async function buildStatusDraft(
     others: candidates.filter((c) => !picks.includes(c)),
     overdue,
     open: openHomework.length,
+    ended: booking.end,
     nextAt: view.next?.at ?? null,
     notes: kept ? { source: kept.source, body: kept.body, ...transcriptGlance(kept.body) } : null,
     zoom: !!mine?.zoom_connected_at,
