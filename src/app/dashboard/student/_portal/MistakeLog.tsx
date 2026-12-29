@@ -21,6 +21,8 @@ import { forgetSavedCalculator } from "@/lib/quiz/saved-calculator";
 import lib from "./library.module.css";
 import { useMistakeMore } from "./MistakeLogMore";
 import { SavedCalculator } from "./MistakeLogCalculator";
+import { dailyLocked } from "./nextTask";
+import { askUpgrade } from "./upgradeStore";
 import {
   NO_SIFT,
   SHOWN,
@@ -349,7 +351,7 @@ function MistakeLog({
       {loading ? "Loading" : "Show earlier"}
     </button>
   );
-  // Free's questions are used up
+  // Free's questions are used up: Start says Upgrade, like every locked thing
   const locked = !!portal && isLocked("questions", portal.planId, portal.access);
   const openSitting = (s: Session, list = false) =>
     pick(() => {
@@ -371,8 +373,8 @@ function MistakeLog({
             left={mistakes.left.length}
             fixed={mistakes.fixed}
             {...set}
-            locked={locked}
-            onStart={(from) =>
+            onStart={(from) => {
+              if (locked) return askUpgrade("questions");
               more.play(
                 // which ones, the server chooses (src/lib/play/mistake-set.ts)
                 student.sittings
@@ -383,12 +385,15 @@ function MistakeLog({
                       questions: DAILY.slice(0, mistakes.left.length),
                     },
                 from
-              )
-            }
+              );
+            }}
             onDaily={
               portal?.today.dailyDone
                 ? undefined
-                : (from) => more.play(student.sittings ? { kind: "daily" } : demoOf("daily"), from)
+                : (from) =>
+                    portal && dailyLocked(portal)
+                      ? askUpgrade("questions")
+                      : more.play(student.sittings ? { kind: "daily" } : demoOf("daily"), from)
             }
           />
           {(sessions.length > 0 || earlier) && (

@@ -27,7 +27,6 @@ export function MistakeSet({
   older,
   fixed,
   skills,
-  locked,
   onStart,
   onDaily,
 }: {
@@ -37,8 +36,6 @@ export function MistakeSet({
   fixed: number;
   /** The skills they are on, those with the most mistakes first. */
   skills: readonly string[];
-  /** Free's questions are used up: nothing here can start. */
-  locked: boolean;
   onStart: (from: Element) => void;
   /** With nothing to fix: the Daily 10, until today's is done. */
   onDaily?: (from: Element) => void;
@@ -61,7 +58,7 @@ export function MistakeSet({
                 ? "Your mistake is fixed"
                 : "When you miss a question, you will find it here."}
           </p>
-          {onDaily && !locked && (
+          {onDaily && (
             <button
               type="button"
               className={`${kit.go} ${kit.start}`}
@@ -90,18 +87,16 @@ export function MistakeSet({
       <div>
         <h2>Mistake set</h2>
         <p>{setWords(left, older)}</p>
-        {!locked && (
-          <button
-            type="button"
-            className={`${kit.go} ${kit.start}`}
-            aria-label={`Start the mistake set, about ${minutes} minutes`}
-            onClick={(e) => onStart(e.currentTarget)}
-          >
-            Start
-            <small>{minutes} min</small>
-            <StartArrow />
-          </button>
-        )}
+        <button
+          type="button"
+          className={`${kit.go} ${kit.start}`}
+          aria-label={`Start the mistake set, about ${minutes} minutes`}
+          onClick={(e) => onStart(e.currentTarget)}
+        >
+          Start
+          <small>{minutes} min</small>
+          <StartArrow />
+        </button>
       </div>
     </section>
   );

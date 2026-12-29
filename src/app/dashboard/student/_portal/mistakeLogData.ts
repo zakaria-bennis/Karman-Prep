@@ -31,7 +31,7 @@ export const MODES: Record<Mode, string> = {
   challenge: "Challenge question",
   trial: "Time trial",
   endless: "Endless mode",
-  review: "Mistake review",
+  review: "Mistake set",
 };
 
 export type Sample = {
@@ -406,7 +406,7 @@ export const MODES_MANY: Record<Mode, string> = {
   challenge: "Challenge questions",
   trial: "Time trials",
   endless: "Endless mode",
-  review: "Mistake reviews",
+  review: "Mistake sets",
 };
 
 /** Every question that was missed, once, at its newest miss. `asked` newest first. */

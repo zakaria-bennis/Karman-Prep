@@ -15,6 +15,8 @@ vi.mock("./portalData", async (real) => ({
   ...(await real<typeof import("./portalData")>()),
   usePortalData: () => portal,
 }));
+const askUpgrade = vi.fn();
+vi.mock("./upgradeStore", () => ({ askUpgrade: (why: string) => askUpgrade(why) }));
 import MistakeLog from "./MistakeLog";
 
 const CIRCLES = "Circles and radians";
@@ -172,7 +174,7 @@ it("a new student has the Daily 10 to start, and no empty bar", async () => {
   expect(play.mock.calls[0][0]).toEqual({ kind: "daily" });
 });
 
-it("starts nothing once today's Daily 10 is done, or Free's questions are used up", () => {
+it("offers no Daily 10 once today's is done; with Free's questions used up, Start says Upgrade", async () => {
   portal.today.dailyDone = true;
   show([sitting(200, CIRCLES, "a", true)]);
   expect(screen.queryByRole("button", { name: /^Start/ })).toBeNull();
@@ -180,8 +182,9 @@ it("starts nothing once today's Daily 10 is done, or Free's questions are used u
   portal.today.dailyDone = false;
   portal.access = { questionsLeft: 0 } as never;
   show([sitting(200, CIRCLES, "a")]);
-  expect(set().getByText("The one mistake you have so far")).toBeTruthy();
-  expect(screen.queryByRole("button", { name: /^Start/ })).toBeNull();
+  await press(START);
+  expect(askUpgrade).toHaveBeenCalledWith("questions");
+  expect(play).not.toHaveBeenCalled();
 });
 
 it("empty bookmarks open the last sitting's questions", async () => {

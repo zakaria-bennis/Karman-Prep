@@ -24,7 +24,8 @@ vi.mock("react", async (real) => ({
   ...(await real<typeof import("react")>()),
   cache: <T>(f: T) => f,
 }));
-const { actionResumeRun, actionSubmitRunSection } = await import("@/app/learn/quiz-run-actions");
+const { actionAnswerRunQuestion, actionResumeRun, actionSubmitRunSection, actionTakeHint } =
+  await import("@/app/learn/quiz-run-actions");
 const { actionStartReview } = await import("@/app/learn/play-actions");
 const { missedQuestions } = await import("./missed");
 const { getUsage } = await import("@/lib/plans");
@@ -137,5 +138,38 @@ describe("a mistake set", { timeout: 30_000 }, () => {
     const done = await handIn(view, { [first]: "nothing" });
     if (!done.ok) throw new Error(done.error);
     expect(done.value.result).toMatchObject({ total: 10, answered: 1 });
+  });
+
+  it("gives no answer and no hint to one who asks about a single question of it", async () => {
+    const view = await start();
+    const [questionId] = idsOf(view);
+    const one = await actionAnswerRunQuestion({
+      runId: view.id,
+      questionId,
+      answer: "A",
+      seconds: 60,
+    });
+    const hint = await actionTakeHint({ runId: view.id, questionId, count: 1 });
+    for (const r of [one, hint]) {
+      expect(r.ok).toBe(false);
+      expect(JSON.stringify(r)).not.toMatch(/correct_answer|explanation|hints/);
+    }
+    expect(await missedQuestions(STUDENT)).toHaveLength(14);
+  });
+
+  it("handed in twice at once, and again later, is counted and paid once", async () => {
+    db.tables.student_coin_awards = [];
+    const view = await start();
+    const answers = Object.fromEntries(idsOf(view).map((id) => [id, "nothing"]));
+    await Promise.all([handIn(view, answers), handIn(view, answers)]);
+    const paid = JSON.stringify(db.tables.student_coin_awards);
+    expect(db.tables.quiz_run_responses.filter((r) => r.run_id === view.id)).toHaveLength(10);
+    const again = await handIn(view, answers);
+    expect(again.ok && again.value.completedAt).toBeTruthy();
+    expect(db.tables.quiz_run_responses.filter((r) => r.run_id === view.id)).toHaveLength(10);
+    expect(JSON.stringify(db.tables.student_coin_awards)).toBe(paid);
+    const keys = (db.tables.student_coin_awards as { award_key: string }[]).map((a) => a.award_key);
+    expect(keys.length).toBeGreaterThan(0);
+    expect(new Set(keys).size).toBe(keys.length);
   });
 });

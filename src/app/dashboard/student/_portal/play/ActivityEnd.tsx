@@ -528,7 +528,13 @@ export function ActivityEnd({
           {next.others.length > 0 && <Others links={next.others} />}
         </section>
 
-        <nav className={p.foot} ref={foot} data-held={!begun || undefined} aria-label="Next">
+        <nav
+          className={p.foot}
+          ref={foot}
+          data-held={!begun || undefined}
+          data-fit={!!onOpen || undefined}
+          aria-label="Next"
+        >
           <Go onClick={next.main.onClick} note={next.main.note}>
             {next.main.label}
           </Go>
