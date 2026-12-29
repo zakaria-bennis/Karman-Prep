@@ -152,8 +152,8 @@ export function silk(stage: Stage, look: Silks): ReturnType<OpenScene> {
   const { gl, shape } = stage;
   const { width: w, height: h } = stage.canvas;
   const narrow = shape < 5;
-  const along = narrow ? 150 : 460;
-  const across = narrow ? 36 : 60;
+  const along = narrow ? 150 : 360;
+  const across = narrow ? 36 : 48;
   const rows = across + 2;
   const net = stage.target(along, rows * RIBBONS.length);
   const form = stage.program(SHAPE);
@@ -161,7 +161,7 @@ export function silk(stage: Stage, look: Silks): ReturnType<OpenScene> {
   const layers = stage.program(LAYERS);
   const picture = stage.program(PICTURE(look));
   // on a large card a little larger than it, so the edges of the folds are smooth when it is drawn down
-  const [cw, ch] = narrow ? [w * 0.85, h * 0.85] : [w * 1.2, h * 1.2];
+  const [cw, ch] = narrow ? [w * 0.85, h * 0.85] : [w * 1.06, h * 1.06];
   const cloth = stage.target(cw, ch);
   const mass = stage.target(cw, ch);
   const whole = stage.target(cw, ch);
