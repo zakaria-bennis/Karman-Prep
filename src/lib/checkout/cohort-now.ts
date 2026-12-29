@@ -36,7 +36,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { stripe } from "@/lib/integrations/stripe/client";
 import { exactly } from "@/lib/db/exact-email";
 import { bankFailed, notAtStripe } from "@/lib/billing/rules";
-import { seatRefunded } from "@/lib/billing/seat-refunded";
+import { seatRefund } from "@/lib/billing/seat-refunded";
 import { alertUntilSent } from "@/lib/billing/alerts";
 import { cohortEnded, programEnded } from "./cohort-ended";
 import { centralDay } from "@/lib/dates/test-day";
@@ -135,7 +135,7 @@ async function onCohort(studentClerkId: string, now: Date, paidFor: boolean): Pr
       const sat =
         cohortSatFor(sats, { startsAt: g.starts_at, sourceRef: g.source_ref }) ??
         accessDateOf({ saved, moves, since: g.starts_at }).day;
-      if (isPurchaseAccessOpen(sat, now) && g.source_ref && !(await seatRefunded(g.source_ref)))
+      if (isPurchaseAccessOpen(sat, now) && g.source_ref && !(await seatRefund(g.source_ref)))
         return true; // paused, still on it
     }
   }

@@ -59,13 +59,14 @@ const person = (id: string, role: string) => ({
   email: `${id}@example.com`,
 });
 let n = 0;
-/** A Cohort Maya bought. `refunded`: her seat's reservation was cancelled with it. */
-const bought = (revoked_at: string | null, refunded = false) => {
+/** A Cohort Maya bought. `refunded`: her seat's reservation was cancelled with it, at `refundedAt`. */
+const bought = (revoked_at: string | null, refunded = false, refundedAt = revoked_at) => {
   const ref = `cs_test_${n++}`;
   t.tables.seat_reservations.push({
     id: ref,
     stripe_checkout_session_id: ref,
     status: refunded ? "cancelled" : "placed",
+    updated_at: refunded ? refundedAt : "2026-11-01T00:00:00.000Z",
   });
   t.tables.plan_grants.push({
     id: `g_${ref}`,
@@ -202,6 +203,41 @@ describe("a refunded Cohort", () => {
     await chatIs(true);
     // asked once, not on every read
     expect(t.checkout).toHaveBeenCalledTimes(1);
+  });
+
+  // a pause (a failed installment, a dispute) turns the plan off first, and the refund keeps that date
+  const PLACED = "2026-12-22T10:00:00.000Z";
+  const REFUND = "2026-12-24T10:00:00.000Z";
+  it("closes it for one paused, then moved to a class, then refunded", async () => {
+    bought(OFF, true, REFUND);
+    t.tables.cohort_members[0].joined_at = PLACED;
+    await chatIs(true);
+    // placed again after the refund itself, it opens
+    t.tables.cohort_members[0].joined_at = "2026-12-25T10:00:00.000Z";
+    await chatIs(false);
+  });
+
+  it("does the same by its charge when it had no reservation, counting only a refund that went through", async () => {
+    const on = (iso: string, status: string) => ({ created: Date.parse(iso) / 1000, status });
+    const charge = (refunds: unknown[]) => ({
+      payment_intent: {
+        latest_charge: {
+          ...{ refunded: true, amount: 9500, amount_refunded: 9500 },
+          refunds: { data: refunds },
+        },
+      },
+    });
+    t.tables.cohort_members[0].joined_at = PLACED;
+    bought(OFF);
+    t.tables.seat_reservations = [];
+    t.checkout.mockResolvedValue(charge([on(REFUND, "succeeded"), on(OFF, "succeeded")]));
+    await chatIs(true);
+
+    t.tables.plan_grants = [];
+    bought(OFF);
+    t.tables.seat_reservations = [];
+    t.checkout.mockResolvedValue(charge([on(REFUND, "failed"), on(OFF, "succeeded")]));
+    await chatIs(false);
   });
 
   it("stays closed once they are out of the class, and with a tutor the class had before", async () => {

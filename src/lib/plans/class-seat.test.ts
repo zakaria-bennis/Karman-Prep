@@ -246,7 +246,12 @@ describe("what a class student and their parent are shown", () => {
       expect((await placed("free", [bought(OFF)])).ctx.chatClosed).toBeUndefined();
       const gone = async () => {
         state.tables.seat_reservations = [
-          { id: "seat", stripe_checkout_session_id: "ref-back", status: "cancelled" },
+          {
+            id: "seat",
+            stripe_checkout_session_id: "ref-back",
+            status: "cancelled",
+            updated_at: OFF,
+          },
         ];
         state.tables.plan_grants[0].source_ref = "ref-back";
         return (await studentContextFor(ME))!.chatClosed;

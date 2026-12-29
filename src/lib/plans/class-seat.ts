@@ -52,18 +52,23 @@ export async function placedByHand(
 
 type BoughtGrant = SeatGrant & Pick<PlanGrant, "sourceRef">;
 
-/** When the Cohort was taken back, for a student whose class is closed because every Cohort they bought was
- *  refunded; null otherwise. A purchase paused for a failed installment, or held by an open dispute, is
- *  revoked too and is not a refund. Throws when a purchase cannot be read. */
+/** When the money for the Cohort went back, for a student whose class is closed because every Cohort they
+ *  bought was refunded; null otherwise. A purchase paused for a failed installment, or held by an open
+ *  dispute, is revoked too and is not a refund, and its grant keeps that earlier date when a refund follows.
+ *  Throws when a purchase cannot be read. */
 async function refundedAt(grants: readonly BoughtGrant[]): Promise<number | null> {
   if (classSeatOpen(grants)) return null;
   const bought = grants.filter((g) => g.planId === "cohort" && g.source === "purchase");
   // loaded only for a purchase that is off: it brings Stripe with it
-  const { seatRefundedCached } = await import("@/lib/billing/seat-refunded");
+  const { seatRefundCached } = await import("@/lib/billing/seat-refunded");
   const back = await Promise.all(
-    bought.map((g) => (g.sourceRef ? seatRefundedCached(g.sourceRef) : false))
+    bought.map(async (g) => {
+      const refund = g.sourceRef ? await seatRefundCached(g.sourceRef) : null;
+      return refund && (refund.at ?? Date.parse(g.revokedAt ?? ""));
+    })
   );
-  return back.every(Boolean) ? Math.max(...bought.map((g) => Date.parse(g.revokedAt ?? ""))) : null;
+  const times = back.filter((at) => at !== null);
+  return times.length === back.length ? Math.max(...times) : null;
 }
 
 /** The same for one student, by Clerk id: in a page it shares the plan's own read. */
@@ -75,7 +80,7 @@ export async function cohortRefunded(
   return (await refundedAt(grants)) !== null;
 }
 
-/** Of these students, by Clerk id, the ones whose Cohort was refunded, and when it was taken back. Throws
+/** Of these students, by Clerk id, the ones whose Cohort was refunded, and when the money went back. Throws
  *  when that cannot be read. */
 export async function refundedSeats(clerkIds: readonly string[]): Promise<Map<string, number>> {
   const out = new Map<string, number>();
