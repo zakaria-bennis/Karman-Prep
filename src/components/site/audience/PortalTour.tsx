@@ -11,6 +11,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { Sticker } from "@/app/dashboard/student/_portal/stickers";
 import { Mark } from "@/app/tutor/_portal/marks";
+import ByMode from "@/components/site/ByMode";
 import MacFrame from "@/components/site/MacFrame";
 import PhoneFrame, { PhoneStatus } from "@/components/site/PhoneFrame";
 
@@ -116,16 +117,14 @@ export default function PortalTour({
         <div className="pt-desk">
           <MacFrame>
             {POINTS.map((p, i) => (
-              <img
+              <ByMode
                 key={p.shot}
-                src={`/site/tutors/${p.shot}-desk.webp`}
+                src={`/site/tutors/${p.shot}-desk`}
                 alt={i === at ? alts[i] : ""}
                 aria-hidden={i !== at || undefined}
                 data-on={i === at || undefined}
                 width={1240}
                 height={802}
-                loading="lazy"
-                decoding="async"
               />
             ))}
           </MacFrame>
@@ -135,16 +134,14 @@ export default function PortalTour({
             <div className="scr-host">
               <PhoneStatus />
               {POINTS.map((p, i) => (
-                <img
+                <ByMode
                   key={p.shot}
-                  src={`/site/tutors/${p.shot}-phone.webp`}
+                  src={`/site/tutors/${p.shot}-phone`}
                   alt={i === at ? alts[i] : ""}
                   aria-hidden={i !== at || undefined}
                   data-on={i === at || undefined}
                   width={320}
                   height={701}
-                  loading="lazy"
-                  decoding="async"
                 />
               ))}
             </div>
