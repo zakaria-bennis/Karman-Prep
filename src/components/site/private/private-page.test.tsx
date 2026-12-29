@@ -28,7 +28,7 @@ describe("the Private tutoring page", () => {
   });
 
   it("leaves what a private student does for the guarantee to the guarantee page, which says all of it", () => {
-    const terms = section(56)["private you do"];
+    const terms = section(55)["private you do"];
     expect(GUARANTEE.private.requirements).toHaveLength(4);
     for (const said of ["Attend every session", "each week", "weekly practice", "last session"])
       expect(terms).toContain(said);
