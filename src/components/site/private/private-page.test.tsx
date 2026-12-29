@@ -11,6 +11,15 @@ import PrivateSections from "./PrivateSections";
 describe("the Private tutoring page", () => {
   const html = renderToStaticMarkup(<PrivateSections today="2026-12-28" sat="2027-05-01" />);
 
+  it("opens on the tutor and what they know, then the parent's update, and only then the calendar", () => {
+    const at = (id: string) => html.indexOf(`id="${id}"`);
+    expect(html.slice(0, at("updates"))).toContain("How Maya learns");
+    expect(html).toContain("Maya is a sample student");
+    expect(at("updates")).toBeGreaterThan(at("top"));
+    expect(at("session")).toBeGreaterThan(at("updates"));
+    expect(at("packages")).toBeGreaterThan(at("session"));
+  });
+
   it("has the free call and the guarantee beside the packages", () => {
     const side = html.slice(html.indexOf("pv-choose"), html.indexOf("call-h"));
     expect(side).toContain('href="#call"');
