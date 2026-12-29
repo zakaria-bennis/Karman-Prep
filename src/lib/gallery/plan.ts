@@ -7,17 +7,8 @@
  * from the floor, z from the wall into the room, all in meters.
  */
 
-/** Stop 0 is the opening, 1 to 8 the works; round the ring comes the opening again, which only the eye gets to. */
-export const WORKS = [
-  "retrieval",
-  "mixed",
-  "steps",
-  "spacing",
-  "review",
-  "tutoring",
-  "ai",
-  "feedback",
-] as const;
+/** Stop 0 is the opening, then the works; round the ring comes the opening again, which only the eye gets to. */
+export const WORKS = ["retrieval", "mixed", "steps", "spacing", "review", "ai"] as const;
 export type WorkKey = (typeof WORKS)[number];
 export const STOPS = WORKS.length + 1;
 
@@ -30,7 +21,7 @@ export const smooth = (t: number) => {
   const u = clamp(t);
   return u * u * (3 - 2 * u);
 };
-/** The stop, 0 to 8, whose bay stands at any place round the ring. */
+/** The stop whose bay stands at any place round the ring. */
 export const lap = (p: number) => ((p % STOPS) + STOPS) % STOPS;
 
 /** How quickly a step is made: nine tenths of the way in just under a second, and a soft arrival. */
@@ -80,7 +71,7 @@ const ROOMY: Partial<Record<WorkKey, [number, number]>> = { review: [3.02, 0.11]
 /** And beside its words, on a sideways tablet: the gardener who sits down leans out to the left. */
 const BROAD: Partial<Record<WorkKey, number>> = { spacing: 5.32 };
 
-/** Standing at stop `k` (0 to 8). */
+/** Standing at stop `k`. */
 export function at(k: number, aspect: number, room: Room): Pose {
   const narrow = stacked(aspect);
   if (k === 0) {

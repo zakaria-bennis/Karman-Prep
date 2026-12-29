@@ -1,4 +1,4 @@
-// The Research page (company/ResearchSections.tsx, Gallery.tsx, lib/gallery): eight studies in a round museum hall that
+// The Research page (company/ResearchSections.tsx, Gallery.tsx, lib/gallery): six studies in a round museum hall that
 // is drawn live. The suite's browser has no WebGL, so what is tested here is the page every visitor can fall back on:
 // every word, number and link of the walked one, without the hall. The walk itself is looked at on a real graphics
 // card with scripts/dev/museum/page.mjs.
@@ -28,7 +28,7 @@ for (const [width, height] of [
     await expect(hall).not.toHaveAttribute("data-walk", "", { timeout: 40_000 });
 
     const studies = page.locator(".gl-works > li");
-    await expect(studies).toHaveCount(8);
+    await expect(studies).toHaveCount(6);
     for (const study of await studies.all()) {
       await study.scrollIntoViewIfNeeded();
       await expect(study.locator("h2")).toBeVisible();
