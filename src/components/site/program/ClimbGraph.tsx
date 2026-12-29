@@ -3,8 +3,8 @@
 // The nine weeks as the score graph a student has at home (founder, 2026-12-27: "more like an actual progress
 // graph that we have on the website"). It is the portal's own graph (ProgressGraph.tsx) on the portal's glass,
 // drawn on a made-up student (lib/marketing/climb.ts), over the score we guarantee from that start. It draws itself
-// when it comes on screen, then points at each practice test in turn, resting on the last, until someone
-// touches it. With less motion it stands finished.
+// when it comes on screen, then points at each practice test in turn, with what the next class teaches and the tool
+// that showed it, resting on the last, until someone touches it. With less motion it stands finished.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Graph, niceMarks } from "@/app/dashboard/student/_portal/ProgressGraph";
 import { predict, type Student } from "@/app/dashboard/student/_portal/progressData";
@@ -14,6 +14,10 @@ export interface ClimbWords {
   score: string;
   /** "Practice test {n}" */
   test: string;
+  /** "Next class: {what}", what each test's next class teaches and which tool showed it, and the last test's line */
+  next: string;
+  classes: string[];
+  last: string;
   /** "{n} points since the first class" */
   gained: string;
   first: string;
@@ -77,12 +81,12 @@ export default function ClimbGraph({
       return () => io.disconnect();
     }
     // the walk, a test at a time, once the line has drawn; then a long rest on the last one
-    let n = -2;
+    let n = -1;
     const t = setInterval(() => {
       if (touched.current || !on || document.hidden) return;
-      n = n > weeks + 5 ? 0 : n + 1;
-      setAt(n >= 0 && n < weeks ? n * 7 : null);
-    }, 1000);
+      n = n > weeks + 3 ? 1 : n + 1;
+      setAt(n > 0 && n < weeks ? n * 7 : null);
+    }, 2200);
     return () => {
       io.disconnect();
       clearInterval(t);
@@ -112,7 +116,16 @@ export default function ClimbGraph({
           <p className="kpw-ticker" data-way={up > 0 ? "up" : "flat"}>
             {up > 0 ? w.gained.replace("{n}", `+${up}`) : w.first}
           </p>
-          <p className="pgm-test">{test ? w.test.replace("{n}", String(test)) : " "}</p>
+          <p className="pgm-test">
+            <span>{test ? w.test.replace("{n}", String(test)) : " "}</span>
+            <span>
+              {test === weeks
+                ? w.last
+                : test
+                  ? w.next.replace("{what}", w.classes[test - 1] ?? "")
+                  : " "}
+            </span>
+          </p>
         </div>
         <div className="kpw-graph">
           {seen && (
