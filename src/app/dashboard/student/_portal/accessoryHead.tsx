@@ -1,6 +1,20 @@
 // The forty things worn on the head. Each is drawn round the crown of the head: (0, 0) is where the
-// head's top meets it, up is negative, and nothing reaches more than 46 up or 44 to either side.
-import { CREAM, GOLD, GOLD_D, INK, STAR, c, e, head, l, p, type Kind } from "./accessoryKit";
+// head's top meets it, up is negative, and nothing reaches more than 46 up or 44 to either side. A
+// `solidHat` is a solid on the head instead (components/portal/animals/brims.ts).
+import {
+  CREAM,
+  GOLD,
+  GOLD_D,
+  INK,
+  STAR,
+  c,
+  e,
+  head,
+  l,
+  p,
+  solidHat,
+  type Kind,
+} from "./accessoryKit";
 
 export const HEAD: Kind[] = [
   head(
@@ -31,16 +45,7 @@ export const HEAD: Kind[] = [
       {c(0, -25, 6.5, CREAM)}
     </>
   ),
-  head(
-    "Top hat",
-    <>
-      {p("M-16 0V-36H16V0Z", "#3b3442")}
-      {p("M0 0V-36H16V0Z", "#24202a")}
-      {p("M-16 -12H16V-5H-16Z", "#c0392b")}
-      {e(0, 1, 27, 5, "#24202a")}
-      {e(-6, 0, 18, 2.6, "#3b3442")}
-    </>
-  ),
+  solidHat("Top hat"),
   head(
     "Ball cap",
     <>
@@ -70,15 +75,7 @@ export const HEAD: Kind[] = [
       {p("M21 4H27V11H21Z", GOLD)}
     </>
   ),
-  head(
-    "Cowboy hat",
-    <>
-      {p("M-40 0C-30 12 30 12 40 0C30 -4 -30 -4 -40 0Z", "#8a5a34")}
-      {p("M-18 2C-21 -24 -7 -30 0 -22C7 -30 21 -24 18 2Z", "#b07840")}
-      {p("M0 -22C7 -30 21 -24 18 2H0Z", "#96622f")}
-      {p("M-18 -4H18V2H-18Z", "#5c3a22")}
-    </>
-  ),
+  solidHat("Cowboy hat"),
   head(
     "Star band",
     <>
@@ -123,15 +120,7 @@ export const HEAD: Kind[] = [
       {p("M20 -8C34 -10 40 -24 36 -34C30 -24 24 -18 16 -16Z", "#e6dcc8")}
     </>
   ),
-  head(
-    "Sombrero",
-    <>
-      {e(0, 2, 42, 8, "#d9a25a")}
-      {e(0, 1, 30, 4.5, "#c98a3a")}
-      {p("M-14 0C-12 -30 12 -30 14 0Z", "#e6b673")}
-      {l("M-13 -6L-8 -10L-3 -6L2 -10L7 -6L12 -10", "#c0392b", 2)}
-    </>
-  ),
+  solidHat("Sombrero"),
   head(
     "Beret",
     <>
@@ -148,24 +137,8 @@ export const HEAD: Kind[] = [
       {c(32, -20, 6.5, "#ffffff")}
     </>
   ),
-  head(
-    "Bucket hat",
-    <>
-      {p("M-16 -2L-12 -22H12L16 -2Z", "#f2c14e")}
-      {p("M0 -22H12L16 -2H0Z", "#d9a52e")}
-      {p("M-28 6L-16 -3H16L28 6Z", "#f2c14e")}
-      {p("M0 -3H16L28 6H0Z", "#d9a52e")}
-    </>
-  ),
-  head(
-    "Bowler hat",
-    <>
-      {p("M-18 0C-18 -28 18 -28 18 0Z", "#3b3442")}
-      {p("M0 -21C12 -21 18 -12 18 0H0Z", "#24202a")}
-      {p("M-18 -6H18V0H-18Z", "#5c5466")}
-      {p("M-28 0C-22 6 22 6 28 0C22 -3 -22 -3 -28 0Z", "#24202a")}
-    </>
-  ),
+  solidHat("Bucket hat"),
+  solidHat("Bowler hat"),
   head(
     "Fez",
     <>
@@ -287,16 +260,7 @@ export const HEAD: Kind[] = [
       {e(9, -13, 4, 7, "#5fa851", { transform: "rotate(75 9 -13)" })}
     </>
   ),
-  head(
-    "Straw hat",
-    <>
-      {e(0, 2, 38, 7, "#e9c98a")}
-      {p("M-17 0C-17 -18 17 -18 17 0Z", "#f2d9a0")}
-      {p("M0 -13.500C10 -13.500 17 -8 17 0H0Z", "#e0c483")}
-      {p("M-17 -5H17V1H-17Z", "#c0392b")}
-      {l("M-30 3H30", "#c9a868", 1.2)}
-    </>
-  ),
+  solidHat("Straw hat"),
   head(
     "Hard hat",
     <>

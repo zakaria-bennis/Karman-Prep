@@ -7,6 +7,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const now = vi.hoisted(() => ({ still: false, pinched: false }));
 vi.mock("@/lib/painting/useStill", () => ({ useStill: () => now.still }));
 vi.mock("@/components/learn/quiz-shell/use-pinched", () => ({ usePinched: () => now.pinched }));
+import { ACCESSORIES, Dressed } from "@/app/dashboard/student/_portal/accessories";
+import { HATS } from "../animals/brims";
 import { Fox } from "../Fox";
 import { Karman } from "./Karman";
 import { ACTS, lasts, poseAt, type Feeling } from "./acts";
@@ -117,6 +119,40 @@ describe("on the screen", () => {
       </Karman>
     );
     expect(drawn(container, "head").contains(container.querySelector("[data-hat]"))).toBe(true);
+  });
+
+  it("a hat made for his head turns with it, and comes back to where it was", () => {
+    const { container } = render(<Karman feeling="curious" size={100} hat={HATS.Sombrero} />);
+    const front = container.querySelector('[data-hat="front"]')!;
+    const rest = front.innerHTML;
+    expect(rest).toBeTruthy();
+    run(1.2);
+    expect(front.innerHTML).not.toBe(rest);
+    expect(front.innerHTML).not.toMatch(/NaN|Infinity|undefined/);
+    run(9);
+    expect(frames).toHaveLength(0);
+    const at = (html: string) => (html.match(/-?\d+(\.\d+)?/g) ?? []).map(Number);
+    const [now, then] = [at(front.innerHTML), at(rest)];
+    expect(now).toHaveLength(then.length);
+    expect(Math.max(...now.map((v, i) => Math.abs(v - then[i])))).toBeLessThan(1);
+  });
+
+  it("wears every item, acting or not, and each hat with a brim is a solid on his head", () => {
+    for (const item of ACCESSORIES)
+      for (const feeling of [undefined, "glad"] as const) {
+        const outfit = { [item.slot]: item.id };
+        const { container } = render(
+          <Dressed face="fox" outfit={outfit} size={56} feeling={feeling} />
+        );
+        const solid = !!HATS[item.name];
+        expect(container.querySelectorAll("[data-hat]"), item.name).toHaveLength(solid ? 3 : 0);
+        const bare = render(<Dressed face="fox" outfit={{}} size={56} feeling={feeling} />);
+        expect(container.innerHTML.length, item.name).toBeGreaterThan(
+          bare.container.innerHTML.length + 40
+        );
+        cleanup();
+      }
+    for (const name of Object.keys(HATS)) expect(ACCESSORIES.map((a) => a.name)).toContain(name);
   });
 
   it("at rest he is the site's own fox, corner for corner", () => {

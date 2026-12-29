@@ -4,6 +4,7 @@ import type { FaceKind } from "@/app/dashboard/student/_portal/characters";
 import type { Animal, Make } from "./kinds";
 import { BADGER } from "./badger";
 import { BEAR } from "./bear";
+import { HATS } from "./brims";
 import { DEER } from "./deer";
 import { FROG } from "./frog";
 import { HEDGEHOG } from "./hedgehog";
@@ -42,4 +43,5 @@ export const SOLIDS: Partial<Record<string, Make>> = {
   "Wizard hat": hat,
   "Round glasses": glasses,
   Scarf: scarf,
+  ...HATS,
 };
