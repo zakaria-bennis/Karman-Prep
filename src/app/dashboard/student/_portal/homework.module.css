@@ -841,7 +841,14 @@
     order: 1;
     flex-basis: 100%;
     overflow-wrap: anywhere;
-    hyphens: auto;
+  }
+
+  /* only a word as long as "perpendicular" is cut, never one that fits on a line of its own */
+  @supports (hyphenate-limit-chars: 12 5 4) {
+    .work[data-small] > span:not(.said) {
+      hyphens: auto;
+      hyphenate-limit-chars: 12 5 4;
+    }
   }
 
   .work[data-small] > .sign {
