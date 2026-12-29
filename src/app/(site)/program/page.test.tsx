@@ -21,7 +21,6 @@ vi.mock("@/components/site/SitePage", () => ({
 vi.mock("@/components/site/home/fonts", () => ({ litFonts: "" }));
 vi.mock("@/components/site/display-font", () => ({ fraunces: { variable: "" } }));
 // the drawn pieces have nothing to do with dates
-vi.mock("@/components/site/program/ClimbGraph", () => ({ default: () => null }));
 vi.mock("@/components/site/program/PortalWeeks", () => ({ default: () => null }));
 vi.mock("@/components/site/program/StartSwitch", () => ({ default: () => null }));
 import ProgramPage from "./page";
@@ -42,6 +41,29 @@ async function visit(at: string) {
   const clock = [...html.matchAll(/<b>(\d+)<\/b>/g)].map((m) => Number(m[1]));
   return { html: html.replaceAll("&#x27;", "'"), ld, clock };
 }
+
+/** The opening's and the end's main buttons, as words and address. */
+const mainButtons = (html: string) =>
+  [...html.matchAll(/<a class="btn[^"]*" href="([^"]*)"><span class="lb">([^<]*)</g)].map((m) => [
+    m[2],
+    m[1],
+  ]);
+
+it("sells the seat at the opening and at the end alike, for everyone", async () => {
+  const { html } = await visit("2026-12-29T18:00:00Z");
+  expect(mainButtons(html)).toEqual([
+    ["Reserve a seat", "/reserve"],
+    ["Reserve a seat", "/reserve"],
+  ]);
+});
+
+it("offers a call in both places when no cohort is open", async () => {
+  const { html } = await visit("2027-03-30T05:30:00Z");
+  expect(mainButtons(html)).toEqual([
+    ["Book a call", "/call"],
+    ["Book a call", "/call"],
+  ]);
+});
 
 describe("the Program page names the cohort still open", () => {
   it("in December: no January, the March 1 cohort", async () => {
