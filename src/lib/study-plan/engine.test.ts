@@ -87,6 +87,37 @@ describe("what mends a skill", () => {
     });
   });
 
+  it("a slow skill at Silver takes turns, a trial then a set, for only a set makes it Gold", () => {
+    const slow = { reading: "slow" as const, level: 2, answered: 9 };
+    const given = (type: "trial" | "set", day: string, over: Partial<PlanTask> = {}) => ({
+      day,
+      tasks: [task({ type, since: day, done: true, ...over })],
+    });
+    const first = given("trial", "2026-12-18");
+    const set = work(slow, {}, [first]);
+    expect(set).toMatchObject({ type: "set", skillId: RW });
+    // never an easier one, which cannot make it Gold
+    expect(set?.aim).toBeUndefined();
+    expect(work(slow, {}, [first, given("set", "2026-12-20")])?.type).toBe("trial");
+    // timed beside another skill counts as its turn too
+    const beside = { skillId: "rw-key-details", skills: ["rw-key-details", RW] };
+    expect(work(slow, {}, [given("trial", "2026-12-18", beside)])?.type).toBe("set");
+    // Gold already: timed again until its fastest pace
+    expect(work({ ...slow, level: 3 }, {}, [first])?.type).toBe("trial");
+  });
+
+  it("a slow skill at Silver gets its set in a week that has had its time trials", () => {
+    const others = ["m-circles", "m-triangles"].map((skillId, i) => ({
+      day: `2026-12-2${i}`,
+      tasks: [task({ type: "trial", skillId, since: `2026-12-2${i}`, done: true })],
+    }));
+    expect(work({ reading: "slow", level: 2, answered: 9 }, {}, others)?.type).toBe("set");
+  });
+
+  it("a Silver skill that is going fine gets a set", () => {
+    expect(work({ reading: "fine", level: 2, answered: 12 })?.type).toBe("set");
+  });
+
   it("times what is known, two or three skills of a kind together, never one still being learned", () => {
     const known = { reading: "fine" as const, level: 3, answered: 12 };
     const skills = only({

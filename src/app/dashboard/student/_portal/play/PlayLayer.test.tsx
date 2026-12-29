@@ -121,6 +121,7 @@ vi.mock("../portalData", () => ({ usePortalData: () => portal.now, useStreak: ()
 
 const { fewQuestionsMessage } = await import("@/lib/assembler/plan-limit");
 const { PlayLayer } = await import("./PlayLayer");
+const { countsAsDone } = await import("./playPhase");
 const { closeUpgrade, useUpgrade } = await import("../upgradeStore");
 const { tookTask, useAskedTask } = await import("../nextTask");
 
@@ -159,7 +160,7 @@ it("says how far they got when it is left early, and that it was done once its e
   await press("Start Daily 10");
   await press("answer four");
   await press("leave");
-  expect(onClose).toHaveBeenLastCalledWith(false, { answered: 4, total: 10 });
+  expect(onClose).toHaveBeenLastCalledWith(false, { answered: 4, total: 10 }, false);
   // done, then a review of it left half way: the Daily 10 is still done
   await press("finish");
   open.mockReturnValue(opened("its mistakes"));
@@ -361,6 +362,51 @@ it("a review whose answer was not saved goes on where it was, never as a new rev
   );
   expect(open).toHaveBeenCalledOnce();
   expect(screen.getByText("playing run")).toBeTruthy();
+});
+
+describe("a skill set of fewer than eight, a Free plan's last questions", () => {
+  const set: PlayRequest = { kind: "set", skillId: "k", skill: "Percentages" };
+  const start = async (total: number, answered = 0) => {
+    const view = { id: "r8", completedAt: null, grading: "instant", current: 0, total, answered };
+    open.mockReturnValue(Promise.resolve({ kind: "run" as const, view, seed: "s" }));
+    render(<PlayLayer request={set} onClose={() => {}} />);
+    await act(async () => {});
+  };
+
+  it("says before it starts that it can't raise the level", async () => {
+    await start(5);
+    const card = screen.getByRole("dialog", { name: "Skill set" });
+    expect(card.textContent).toContain("Percentages");
+    expect(
+      screen.getByText("This set has 5 questions, so it can\u2019t raise your level.")
+    ).toBeTruthy();
+    expect(screen.queryByText("playing run")).toBeNull();
+    await press("Start skill set");
+    expect(screen.getByText("playing run")).toBeTruthy();
+  });
+
+  it("says one question as one", async () => {
+    await start(1);
+    expect(
+      screen.getByText("This set has 1 question, so it can\u2019t raise your level.")
+    ).toBeTruthy();
+  });
+
+  it("a full set, or a short one half done, opens straight onto its questions", async () => {
+    await start(8);
+    expect(screen.getByText("playing run")).toBeTruthy();
+    cleanup();
+    await start(5, 2);
+    expect(screen.getByText("playing run")).toBeTruthy();
+  });
+});
+
+it("a time trial is a finished task from half its questions answered", () => {
+  const end = (answered: number, total: number, activity = "trial") =>
+    countsAsDone({ activity, answered, total } as never);
+  expect([end(0, 15), end(7, 15), end(8, 15), end(11, 22)]).toEqual([false, false, true, true]);
+  // a mistake set has its own rule (study-plan/store.ts)
+  expect(end(1, 10, "review")).toBe(true);
 });
 
 describe("a strategy quiz's coins", () => {
@@ -575,6 +621,6 @@ describe("under its placard", () => {
     await act(async () => {
       window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
     });
-    expect(onClose).toHaveBeenCalledExactlyOnceWith(false, undefined);
+    expect(onClose).toHaveBeenCalledExactlyOnceWith(false, undefined, false);
   });
 });
