@@ -32,6 +32,7 @@ import { payForSeat, saveEmail, saveNames } from "@/app/(site)/reserve/actions";
 import { track } from "@/lib/analytics/client";
 import { formatPhone, okEmail, okName, okPhone } from "@/lib/marketing/lead-rules";
 import { tidyName } from "@/lib/marketing/typed-name";
+import { PHONE_INPUT, tidyPhone } from "@/lib/marketing/typed-phone";
 import { RESERVE as W } from "@/lib/marketing/reserve-copy";
 import { keepKnown, readKnown, type Known } from "@/lib/onboarding/known";
 import { UNDECIDED, type OpenProgram } from "@/lib/reserve/programs";
@@ -60,7 +61,7 @@ const problem = (k: Field, value: string) =>
   (k === "name" || k === "student") && !value.trim() ? W.errors.noName : WRONG[k];
 /** What a field shows of what is typed in it: a phone number set out, a name with nothing but its letters. */
 const tidied = (k: Field, field: HTMLInputElement, event?: Event) =>
-  k === "phone" ? formatPhone(field.value) : k === "email" ? field.value : tidyName(field, event);
+  k === "phone" ? tidyPhone(field, event) : k === "email" ? field.value : tidyName(field, event);
 const INPUT: Record<Field, Record<string, string | number | boolean>> = {
   email: {
     type: "email",
@@ -87,7 +88,7 @@ const INPUT: Record<Field, Record<string, string | number | boolean>> = {
     spellCheck: false,
     maxLength: 40,
   },
-  phone: { type: "tel", inputMode: "tel", autoComplete: "tel", maxLength: 17 },
+  phone: PHONE_INPUT,
 };
 
 /** What the signed-in account already says (lib/reserve/buyer.ts). */

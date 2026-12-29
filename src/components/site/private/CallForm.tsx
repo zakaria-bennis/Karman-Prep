@@ -10,8 +10,9 @@ import { track } from "@/lib/analytics/client";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { submitLead } from "@/app/(site)/lead-actions";
 import { Arrow } from "@/components/site/parts";
-import { formatPhone, okEmail, okName, okPhone } from "@/lib/marketing/lead-rules";
+import { okEmail, okName, okPhone } from "@/lib/marketing/lead-rules";
 import { tidyName } from "@/lib/marketing/typed-name";
+import { PHONE_INPUT, tidyPhone } from "@/lib/marketing/typed-phone";
 import FoxCheer, { Confetti } from "./FoxCheer";
 import SlotPicker, {
   dayKey,
@@ -62,7 +63,7 @@ const INPUT: Record<Field, Record<string, string | number>> = {
     spellCheck: "false",
     maxLength: 30,
   },
-  phone: { type: "tel", inputMode: "tel", autoComplete: "tel", maxLength: 17 },
+  phone: PHONE_INPUT,
   email: {
     type: "email",
     inputMode: "email",
@@ -309,7 +310,7 @@ export default function CallForm({
                     track("form_step", { form: "call", step: "book", kind: "error", field: k });
                 }}
                 onChange={(e) => {
-                  if (k === "phone") e.target.value = formatPhone(e.target.value);
+                  if (k === "phone") tidyPhone(e.target, e.nativeEvent);
                   if (k === "first" || k === "last") tidyName(e.target, e.nativeEvent);
                   // a message goes the moment its field is put right; none appears while typing
                   if (errors[k] && OK[k](e.target.value)) check(k, e.target.value);

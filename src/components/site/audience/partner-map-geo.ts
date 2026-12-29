@@ -53,3 +53,25 @@ export function roomAbove(b: Box, share: number): Box {
   const w = h * (b.w / b.h);
   return { x: b.x + b.w / 2 - w / 2, y: b.y + b.h - h, w, h };
 }
+
+/** Which dots of a crowd may carry rings, as the distance from each to the nearest dot chosen before it. The
+ *  dot in the thick of its crowd is chosen first, then always the one farthest from those chosen: where rings
+ *  take `n` units, the dots with more room than that carry them and none of these rings cross. */
+export function ringRoom(dots: readonly (readonly [number, number])[], crowd = 12): number[] {
+  const gap = (i: number, j: number) =>
+    Math.hypot(dots[i][0] - dots[j][0], dots[i][1] - dots[j][1]);
+  const all = dots.map((_, i) => i);
+  const near = all.map((i) => all.filter((j) => gap(i, j) < crowd).length);
+  const room = all.map(() => 999);
+  const left = new Set(all);
+  while (left.size) {
+    // among the dots with plenty of room, the one with the most around it
+    const next = [...left].reduce((a, b) => {
+      const [ra, rb] = [Math.min(room[a], crowd), Math.min(room[b], crowd)];
+      return rb > ra || (rb === ra && near[b] > near[a]) ? b : a;
+    });
+    left.delete(next);
+    for (const j of left) room[j] = Math.min(room[j], gap(next, j));
+  }
+  return room.map((r) => Math.round(r * 100) / 100);
+}
