@@ -232,6 +232,59 @@ describe("a time trial on a device whose clock is set during the round", () => {
   });
 });
 
+describe("a time trial's bars", () => {
+  const NOW = Date.parse("2026-12-08T18:00:00.000Z");
+  const pass = (seconds: number) =>
+    act(async () => void (await vi.advanceTimersByTimeAsync(seconds * 1000)));
+  const hide = (hidden: boolean) =>
+    act(async () => {
+      Object.defineProperty(document, "hidden", { configurable: true, value: hidden });
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    Reflect.deleteProperty(document, "hidden");
+  });
+
+  it("are the time each question was open: on paper, come back to, hidden, reloaded", async () => {
+    runs.submit.mockResolvedValue({ ok: true, value: { completedAt: "x" } });
+    const onOpenTimes = vi.fn();
+    const draw = () =>
+      render(
+        <RunPlay
+          view={trial(new Date(NOW).toISOString())}
+          seed="s"
+          onOpenTimes={onOpenTimes}
+          {...handlers()}
+        />
+      );
+    draw();
+    // a minute and a half on paper, with nothing pressed
+    await pass(90);
+    await act(async () => shell.props.onNavigate(1));
+    await pass(20);
+    await hide(true);
+    await pass(40);
+    await hide(false);
+    await act(async () => shell.props.onNavigate(0));
+    await pass(15);
+    // the page is closed for ten seconds and opened again
+    cleanup();
+    await pass(10);
+    draw();
+    await pass(5);
+    await act(async () => shell.props.onFinish());
+    expect(onOpenTimes).toHaveBeenCalledOnce();
+    expect(onOpenTimes.mock.calls[0][0]).toEqual({ q1: 120_000, q2: 60_000 });
+    // together they are the time the round used, which "a question" and the total go by
+    expect(runs.submit.mock.calls[0][0].seconds).toBe(180);
+  });
+});
+
 describe("a time trial's answers (reliability A10)", () => {
   it("each is saved on the server as it is given, and nothing waits for it", async () => {
     render(<RunPlay view={trial(new Date().toISOString())} seed="s" {...handlers()} />);

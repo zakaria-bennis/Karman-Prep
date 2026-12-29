@@ -11,6 +11,7 @@ import { isClose } from "@/lib/quiz-session";
 import { handIn, within, type HandedIn } from "@/lib/quiz/hand-in";
 import { keepAnswers, type KeptAnswers } from "@/lib/quiz/kept-answers";
 import { clockOffset as offsetOf, useClockWatch } from "@/lib/quiz/server-clock";
+import { openTimes, type OpenTimes } from "@/lib/quiz/open-times";
 import { isFinishing } from "@/lib/quiz/until-finished";
 import {
   clearWorkspaces,
@@ -72,8 +73,8 @@ export type RunPlayProps = {
   secondChances?: number;
   /** How far the server's clock is ahead of this device's (ms; openActivity.ts clockOffset). */
   clockOffset?: number;
-  /** Seconds each question was worked, as the quiz saw it (for a time trial's pacing). */
-  onWorked?(questionId: string, ms: number): void;
+  /** How long each question of a time trial was open, by the round's own clock (for its pacing bars). */
+  onOpenTimes?(ms: Record<string, number>): void;
   onFinished(view: RunView): void;
   /** Every answer is in and the finish is still being saved: the layer waits for it. */
   onFinishing(view: RunView): void;
@@ -282,7 +283,7 @@ function TimedPlay({
   view,
   seed,
   clockOffset = 0,
-  onWorked,
+  onOpenTimes,
   onFinished,
   onFinishing,
   onExit,
@@ -330,6 +331,19 @@ function TimedPlay({
   // each question's own time: the clock runs for whichever question is on screen
   const spent = useRef<Record<string, number>>({});
   const shownAt = useRef(performance.now());
+  // the same by the round's clock, for the bars on the ending (open-times.ts)
+  const open = useRef<OpenTimes | null>(null);
+  open.current ??= openTimes(attemptKey, {
+    start,
+    end: start + (section.seconds ?? Infinity) * 1000,
+    fresh: !Object.keys(view.picked ?? {}).length,
+  });
+  const offset = useRef(clock.offset);
+  useEffect(() => void (offset.current = clock.offset), [clock.offset]);
+  const onNow = section.questions[index]?.id;
+  useEffect(() => {
+    if (onNow) open.current?.show(onNow, Date.now() + offset.current);
+  }, [onNow]);
   const busy = useRef(false);
   // the clock ran out: the round is sent until it arrives
   const over = useRef(false);
@@ -394,6 +408,7 @@ function TimedPlay({
       round = { ...round, seconds: secondsAt(offset) };
       handed.current = round;
     }
+    onOpenTimes?.(open.current?.upTo(start + round.seconds * 1000) ?? {});
     // time ran out with nothing answered (left open, then reopened after its limit): no blank round
     // is saved; the quiz closes, and the next Start sets the round aside and begins a new one
     if (timeUp && !Object.keys(round.answers).length) return onExit();
@@ -427,10 +442,7 @@ function TimedPlay({
       total={section.total}
       attemptKey={attemptKey}
       startedAtMs={start - clock.offset}
-      onSignals={(signals: NoteSignals) => {
-        void actionNoteAnswerSignals(signals);
-        for (const item of signals.items) onWorked?.(item.questionId, item.activeMs);
-      }}
+      onSignals={(signals: NoteSignals) => void actionNoteAnswerSignals(signals)}
       index={index}
       section="Time trial"
       unit="round"
