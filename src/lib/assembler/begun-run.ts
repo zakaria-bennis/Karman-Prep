@@ -1,9 +1,9 @@
 /*
  * Work already begun can be finished when a plan's questions have run out since (Pro ended in the middle of it).
  * Never a way round Free's 50 questions: a Free student begins at most one Daily 10 a day, and only a set or a
- * time trial that a wider plan started is finished here. A mistake set is made to fit what the plan has left, and a
- * student has one of them open at a time, so one they began is always finished whole: nothing they answered in it is
- * thrown away (2026-12-29). Endless has no end of its own to reach. Pure.
+ * time trial that a wider plan started is finished here. A mistake set is made to fit what the plan has left, less
+ * what other sets already begun hold (plan-room.ts idsThatFit), so one they began is always finished whole: nothing
+ * they answered in it is thrown away (2026-12-29). Endless has no end of its own to reach. Pure.
  */
 import type { PlayForm } from "@/lib/play/types";
 import type { RunForm, RunRecord } from "./run-types";

@@ -11,6 +11,13 @@ import { examsOnPlan } from "@/lib/exams/plan-exams";
 import { formNumbers } from "@/lib/exams/store";
 import { cannotAssign } from "@/lib/exams/tutor-pick";
 import { getPlan, PLAN_ENTITLEMENTS } from "@/lib/plans";
+import {
+  countFor,
+  mistakeSkill,
+  mistakeTitle,
+  MISTAKE_HOMEWORK,
+} from "@/lib/play/mistake-homework";
+import { countMistakesOf } from "@/lib/play/server/mistake-homework";
 import { skill72 } from "@/lib/skills/ids72";
 import { createAdminClient } from "@/lib/supabase/server";
 import { finishedSets } from "./finished-sets";
@@ -21,7 +28,13 @@ import { finishedAt } from "./homework-done";
 const db = () => createAdminClient() as unknown as SupabaseClient;
 
 export type GiveTo = { id: string; clerkId: string };
-export type GiveWork = { skillIds: readonly string[]; examForm?: number; dueOn: string };
+export type GiveWork = {
+  skillIds: readonly string[];
+  examForm?: number;
+  /** A mistake set: its skill, or MIXED (src/lib/play/mistake-homework.ts). */
+  mistakes?: string;
+  dueOn: string;
+};
 type Piece = { kind: string; target_id: string | null; exam_form: number | null; title: string };
 
 /** The id a row has for this press of Assign, this student and this piece. */
@@ -120,6 +133,19 @@ async function alreadyOpen(
   );
 }
 
+/** Whoever has none of the mistakes this set would ask. Null when they could not be counted. */
+async function mistakesLeft(to: readonly GiveTo[], target: string): Promise<Left[] | null> {
+  try {
+    const counts = await countMistakesOf(to.map((p) => p.clerkId));
+    return to
+      .filter((p) => !countFor(counts.get(p.clerkId)!, target))
+      .map((p) => ({ clerkId: p.clerkId, why: "none" as const }));
+  } catch (error) {
+    console.error("[homework] mistakes not counted:", error);
+    return null;
+  }
+}
+
 /** Takes back the exam chosen before, so a student has one chosen exam at a time. */
 async function takeBackOlder(students: readonly string[], keep: ReadonlySet<string>) {
   const { data, error } = await db()
@@ -162,10 +188,15 @@ export async function giveHomework({
   // someone in two classes, or named twice, gets it once
   const to = [...new Map(asked.map((p) => [p.id, p])).values()];
   const { examForm, dueOn } = work;
-  const left = examForm === undefined ? [] : await examLeft(to, examForm, together);
-  if (!left) return null;
+  const [noExams, noMistakes] = await Promise.all([
+    examForm === undefined ? [] : examLeft(to, examForm, together),
+    work.mistakes === undefined ? [] : mistakesLeft(to, work.mistakes),
+  ]);
+  if (!noExams || !noMistakes) return null;
+  const left = [...noExams, ...noMistakes];
   if (whole && left.length) return { given: 0, left };
-  const noExam = new Set(left.map((l) => l.clerkId));
+  const noExam = new Set(noExams.map((l) => l.clerkId));
+  const noMistake = new Set(noMistakes.map((l) => l.clerkId));
   const skills: Piece[] = [...new Set(work.skillIds)].map((id) => ({
     kind: "skill_practice",
     target_id: id,
@@ -181,8 +212,22 @@ export async function giveHomework({
           exam_form: examForm,
           title: examName(examForm),
         };
+  const skill = mistakeSkill(work.mistakes ?? null);
+  const mistakes: Piece | null =
+    work.mistakes === undefined
+      ? null
+      : {
+          kind: MISTAKE_HOMEWORK,
+          target_id: skill?.id ?? work.mistakes,
+          exam_form: null,
+          title: mistakeTitle(skill),
+        };
   const wanted: Row[] = to.flatMap((p) =>
-    [...(exam && !noExam.has(p.clerkId) ? [exam] : []), ...skills].map((piece) => ({
+    [
+      ...(exam && !noExam.has(p.clerkId) ? [exam] : []),
+      ...(mistakes && !noMistake.has(p.clerkId) ? [mistakes] : []),
+      ...skills,
+    ].map((piece) => ({
       id: rowId([by, send, p.id, piece.kind, piece.target_id, piece.exam_form, dueOn]),
       student_user_id: p.id,
       ...piece,

@@ -46,6 +46,9 @@ export type Work = {
   waits?: boolean;
   /** A curated review set the tutor sent (review_sets): Start opens it here, not by a link. */
   review?: string;
+  /** A mistake set the tutor gave as homework (lib/play/mistake-homework.ts): Start opens it here. `finishes`:
+   *  half done, and it can be finished though the plan's questions have run out since. */
+  mistakes?: { id: string; finishes?: true };
   /** A task of the study plan: what Start opens. Locked, it waits behind the free trial. */
   task?: {
     type: "lesson" | "set" | "trial" | "review" | "cards";

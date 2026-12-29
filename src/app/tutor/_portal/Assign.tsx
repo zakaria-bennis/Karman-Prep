@@ -14,6 +14,13 @@ import { names } from "@/lib/tutor-portal/findings";
 import { leftLines, type Given } from "@/lib/tutor-portal/give-words";
 import { Empty, Head, Seg } from "./Bits";
 import { ExamPicker, Initials, LevelPill, Stamped, Tick } from "./AssignParts";
+import {
+  AssignMistakes,
+  mistakesToSend,
+  NO_MISTAKES,
+  useMistakeCounts,
+  type MistakeChoice,
+} from "./AssignMistakes";
 import { AssignWho, count } from "./AssignWho";
 import { actionAssign, actionAssignClass, actionAssignMany, actionAssignView } from "./actions";
 import { PLAN_OFF, planOff } from "./PlanOff";
@@ -82,6 +89,7 @@ export default function Assign({
   const [skills, setSkills] = useState<string[]>(picked.slice(0, MAX));
   const [examOn, setExamOn] = useState(false);
   const [exam, setExam] = useState<number | null>(null);
+  const [mistakes, setMistakes] = useState<MistakeChoice>(NO_MISTAKES);
   const [picking, setPicking] = useState(false);
   const [find, setFind] = useState("");
   const [when, setWhen] = useState<When | null>(null);
@@ -117,6 +125,10 @@ export default function Assign({
     whole && cohortId && !demo ? [cohortId] : []
   );
 
+  const missed = useMistakeCounts(source, mistakes.on);
+  const people = whole ? students : chosen;
+  const mistakeTarget = mistakesToSend(mistakes, missed.counts, people);
+
   /** The whole class, or this student alone: the choices start over. */
   const choose = (id: string) => {
     setWho([id]);
@@ -124,6 +136,7 @@ export default function Assign({
     setSkills([]);
     setExamOn(false);
     setExam(null);
+    setMistakes(NO_MISTAKES);
     setFind("");
     setProblem(null);
     setSent(null);
@@ -256,8 +269,10 @@ export default function Assign({
   const withExam = examOn && examForm !== null;
   const what = [
     withExam ? examName(examForm, true) : null,
+    mistakeTarget ? "a mistake set" : null,
     skills.length ? count(skills.length, "skill") : null,
-  ].filter((x) => !!x);
+  ].filter((x) => x !== null);
+  const all = names(what);
   const whom = whole
     ? "the class"
     : many
@@ -279,6 +294,7 @@ export default function Assign({
     const work = {
       skillIds: skills,
       examForm: withExam ? examForm : undefined,
+      mistakes: mistakeTarget,
       dueOn,
       send: send.current,
     };
@@ -316,11 +332,16 @@ export default function Assign({
     demo?.onStep("sent");
     const got = many ? count(given, "student") : whom;
     setSent({
-      lines: [`${what.join(" and ")} for ${got}`, `Due ${dayIn(`${dueOn}T12:00:00`)}`, ...out],
+      lines: [
+        `${all[0].toUpperCase()}${all.slice(1)} for ${got}`,
+        `Due ${dayIn(`${dueOn}T12:00:00`)}`,
+        ...out,
+      ],
     });
     setSkills([]);
     setExamOn(false);
     setExam(null);
+    setMistakes(NO_MISTAKES);
     setFind("");
     void load();
     onChanged?.();
@@ -495,6 +516,21 @@ export default function Assign({
                 )}
               </div>
 
+              {/* the tour's practice class has no answers to count */}
+              {!demo && (
+                <AssignMistakes
+                  people={people}
+                  choice={mistakes}
+                  onChoice={(next) => {
+                    setProblem(null);
+                    setMistakes(next);
+                  }}
+                  counts={missed.counts}
+                  error={missed.error}
+                  onAgain={missed.again}
+                />
+              )}
+
               <div className={a.part}>
                 <h3>Exam</h3>
                 {examForm === null ? (
@@ -544,14 +580,10 @@ export default function Assign({
               <button
                 type="button"
                 className={`${kit.go} ${a.send}`}
-                disabled={busy || what.length === 0}
+                disabled={busy || what.length === 0 || (mistakes.on && !mistakeTarget)}
                 onClick={submit}
               >
-                {what.length === 0
-                  ? "Assign"
-                  : busy
-                    ? "Assigning"
-                    : `Assign ${what.join(" and ")} to ${whom}`}
+                {what.length === 0 ? "Assign" : busy ? "Assigning" : `Assign ${all} to ${whom}`}
               </button>
             </>
           )}

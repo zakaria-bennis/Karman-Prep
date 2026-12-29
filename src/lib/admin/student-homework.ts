@@ -79,6 +79,7 @@ const KIND_LABEL: Record<string, string> = {
   skill_practice: "Skill practice",
   domain_quiz: "Domain quiz",
   full_length_test: "Full-length test",
+  mistake_set: "Mistake set",
   full_length: "Full-length test",
   time_trial: "Time trial",
 };

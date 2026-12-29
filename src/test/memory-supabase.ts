@@ -64,6 +64,12 @@ const EMBEDS: Record<string, Join> = {
     remote: "user_id",
   },
   "cohort_members.users": { table: "users", many: false, local: "user_id", remote: "id" },
+  "tutor_homework.users": {
+    table: "users",
+    many: false,
+    local: "student_user_id",
+    remote: "id",
+  },
   "bookings.users": { table: "users", many: false, local: "tutor_id", remote: "id" },
   "bookings.sessions": { table: "sessions", many: false, local: "session_id", remote: "id" },
   "sessions.users": { table: "users", many: false, local: "tutor_id", remote: "id" },

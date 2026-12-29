@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
+import { mistakeTitle } from "@/lib/play/mistake-homework";
+import { SKILLS72 } from "@/lib/skills/ids72";
 import type { StudentHomeworkItem } from "@/lib/student/homework-model";
 import type { CalendarData } from "@/components/student-portal/calendar/load";
 import { homeworkOf, sessionsOf, waitingToday, workOf } from "./homework";
@@ -107,5 +109,34 @@ describe("sessionsOf: an outside tutor's own sessions", () => {
     );
     expect(s).toMatchObject({ from: 1, minutes: 90, joinUrl: "https://zoom.us/j/1" });
     expect(s.at).toBe(Date.parse("2026-12-23T23:00:00.000Z"));
+  });
+});
+
+describe("a mistake set the tutor gave as homework", () => {
+  const set = (over: Partial<StudentHomeworkItem> = {}) =>
+    workOf(
+      item({ title: "Mistake set", href: "/dashboard/student", mistakes: "hw-1", ...over }),
+      "2026-12-29"
+    )!;
+
+  it("opens over the page as a review, by the homework's id and never by a link", () => {
+    expect(set({ size: { questions: 20 } })).toMatchObject({
+      sort: "review",
+      kind: "mixed",
+      much: "20 questions",
+      href: null,
+      mistakes: { id: "hw-1" },
+    });
+  });
+
+  it("says one question for one mistake, and nothing when the number is not known", () => {
+    expect(set({ size: { questions: 1 } }).much).toBe("1 question");
+    expect(set({ size: null }).much).toBe("");
+  });
+
+  it("on one skill is of that skill's section", () => {
+    const named = (section: string) =>
+      set({ title: mistakeTitle(SKILLS72.find((s) => s.section === section)) }).kind;
+    expect([named("Math"), named("Reading and Writing")]).toEqual(["math", "rw"]);
   });
 });

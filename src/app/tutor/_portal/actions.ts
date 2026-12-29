@@ -7,6 +7,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import { skill72 } from "@/lib/skills/ids72";
+import { skill72IdSchema } from "@/lib/play/scope-schema";
 import { affiliateDeps } from "@/lib/tutor-affiliate/server";
 import { resolveAffiliateManagement } from "@/lib/tutor-affiliate/service";
 import {
@@ -22,6 +23,8 @@ import type { AssignView } from "@/lib/tutor-portal/assign-view";
 import { giveHomework } from "@/lib/tutor-portal/give";
 import { leftWords, type Given } from "@/lib/tutor-portal/give-words";
 import { examName } from "@/lib/exams/placement";
+import { MIXED, type MistakeCount } from "@/lib/play/mistake-homework";
+import { countMistakesOf } from "@/lib/play/server/mistake-homework";
 import { dayIn } from "@/lib/tutor-portal/paged";
 import { loadStudentView } from "@/lib/tutor-portal/student";
 import { loadClassView, type ClassView } from "@/lib/tutor-portal/class";
@@ -66,16 +69,16 @@ export async function actionClassView(input: { cohortId: string }): Promise<Done
   return view ? { ok: true, value: view } : { ok: false, error: "That class wasn't found." };
 }
 
+const whoSchema = z.union([
+  z.object({ cohortId: uuid }),
+  z.object({ clerkIds: z.array(clerkIdSchema).min(1).max(ASSIGN_MAX) }),
+]);
+
 /** The Assign screen: a class's students, or these students of the tutor's own. */
 export async function actionAssignView(
   input: { cohortId: string } | { clerkIds: string[] }
 ): Promise<Done<AssignView>> {
-  const parsed = z
-    .union([
-      z.object({ cohortId: uuid }),
-      z.object({ clerkIds: z.array(clerkIdSchema).min(1).max(ASSIGN_MAX) }),
-    ])
-    .safeParse(input);
+  const parsed = whoSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "That page wasn't found." };
   const caller = await tutorCaller();
   if (!caller) return { ok: false, error: "Sign in as a tutor to do that." };
@@ -93,22 +96,23 @@ export async function actionAssignView(
 }
 
 // ---------------------------------------------------------------------------------------------
-// Homework: skills from the skills, an exam, or both, for one student, several or a class
+// Homework: skills from the skills, an exam, a mistake set, or some of each, for one student, several or a class
 
-/** Up to three skills, an exam (its stored form), or both: at least one of them. `send` names one press of
+/** Up to three skills, an exam (its stored form), a mistake set (its skill, or a mix): at least one of them. `send` names one press of
  *  Assign, so the same press arriving twice is given once (src/lib/tutor-portal/give.ts). */
 const workSchema = z
   .object({
     skillIds: z.array(z.string().min(1).max(80)).max(3),
     examForm: z.number().int().min(1).max(98).optional(),
+    mistakes: z.union([z.literal(MIXED), skill72IdSchema]).optional(),
     dueOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
     send: uuid.optional(),
   })
-  .refine((w) => w.skillIds.length > 0 || w.examForm !== undefined);
+  .refine((w) => w.skillIds.length > 0 || w.examForm !== undefined || w.mistakes !== undefined);
 type Work = z.infer<typeof workSchema>;
 const assignSchema = workSchema.and(z.object({ studentClerkId: clerkIdSchema }));
 
-const NOTHING = "Pick a skill or an exam, and a due date.";
+const NOTHING = "Pick what to assign, and a due date.";
 const NOT_SAVED = "The homework wasn't saved. Try again.";
 const PLAN_ENDED = "Your tutor plan isn't active, so homework can't be set.";
 
@@ -158,7 +162,8 @@ export async function actionAssign(input: z.infer<typeof assignSchema>): Promise
   if (left && left.why !== "has")
     return { ok: false, error: `${leftWords(left.why, [first], work)}.` };
   if (left) return { ok: true, value: 0 };
-  return { ok: true, value: work.skillIds.length + (work.examForm === undefined ? 0 : 1) };
+  const pieces = [work.examForm, work.mistakes].filter((x) => x !== undefined).length;
+  return { ok: true, value: work.skillIds.length + pieces };
 }
 
 const manySchema = workSchema.and(
@@ -219,7 +224,8 @@ export async function actionAssignClass(
   const done = await giveHomework({ by: caller.userId, to, work, send, together: true });
   if (!done) return { ok: false, error: NOT_SAVED };
   const { examForm } = work;
-  if (examForm !== undefined && !work.skillIds.length && done.given === 0)
+  const examOnly = !work.skillIds.length && work.mistakes === undefined;
+  if (examForm !== undefined && examOnly && done.given === 0)
     return {
       ok: false,
       error: done.left.some((l) => l.why === "missing")
@@ -227,6 +233,28 @@ export async function actionAssignClass(
         : `Everyone in this class has taken ${examName(examForm, true)}.`,
     };
   return { ok: true, value: done };
+}
+
+/** How many mistakes each of these students still has to fix, asked when a mistake set is ticked. A class, or
+ *  students of the tutor's own; by Clerk id. */
+export async function actionMistakeCounts(
+  input: { cohortId: string } | { clerkIds: string[] }
+): Promise<Done<Record<string, MistakeCount>>> {
+  const parsed = whoSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "That page wasn't found." };
+  const caller = await tutorCaller();
+  if (!caller) return { ok: false, error: "Sign in as a tutor to do that." };
+  let of: string[];
+  if ("cohortId" in parsed.data) {
+    if (!(await leadsClass(caller, parsed.data.cohortId)))
+      return { ok: false, error: "This class isn't one of yours." };
+    of = (await assignPeople({ cohortId: parsed.data.cohortId })).map((p) => p.clerk_id);
+  } else of = await teachable(caller, parsed.data.clerkIds);
+  try {
+    return { ok: true, value: Object.fromEntries(await countMistakesOf(of)) };
+  } catch {
+    return { ok: false, error: "The mistakes didn't load. Try again." };
+  }
 }
 
 export async function actionCancelHomework(input: { id: string }): Promise<Done> {

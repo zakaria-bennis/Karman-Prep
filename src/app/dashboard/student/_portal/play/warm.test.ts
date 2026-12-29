@@ -60,3 +60,8 @@ it("guesses never use up the student's own starts: four a minute at most", () =>
   for (const id of ["a", "b", "c", "d", "e", "f"]) warm(set(id), "a");
   expect(post).toHaveBeenCalledTimes(4);
 });
+
+it("a tutor's mistake set is not chosen before it is started", () => {
+  warm({ kind: "review", homeworkId: "11111111-1111-4111-8111-111111111111" }, "a");
+  expect(post).not.toHaveBeenCalled();
+});

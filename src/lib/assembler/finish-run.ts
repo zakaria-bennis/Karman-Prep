@@ -9,6 +9,7 @@ import { loadStoredLevels } from "@/lib/levels/server";
 import { keptDaysRead } from "@/lib/student/kept-days";
 import { streaks } from "@/lib/student/streak";
 import { planPlay } from "@/lib/play/server/plan-play";
+import { completeHomeworkOf } from "@/lib/play/server/mistake-homework";
 import { playOver } from "@/lib/play/server/play-runs";
 import { reachedGold, rememberSoon } from "@/lib/portal/characters-kept";
 import { creditOf } from "@/lib/subskills/map";
@@ -59,6 +60,7 @@ export async function finishRun(
   if (done.won && run.kind === "diagnostic" && result?.predicted && completedAt)
     await recordDiagnosticResult(run.studentId, result.predicted, completedAt);
   if (done.won && reachedGold(result?.play)) rememberSoon(run.studentId);
+  if (done.won) await completeHomeworkOf(done.run);
   return done;
 }
 

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { NOTHING_TO_REVIEW } from "@/lib/play/nothing-to-review";
+import { HOMEWORK_TAKEN_BACK, NOTHING_TO_REVIEW } from "@/lib/play/nothing-to-review";
 import { clockOffset } from "@/lib/quiz/server-clock";
 
 const actions = vi.hoisted(() => ({
@@ -39,6 +39,15 @@ describe("opening an activity", () => {
     });
     expect(actions.post).toHaveBeenCalledWith({ kind: "set", skillId: "k" });
     expect(actions.chances).not.toHaveBeenCalled();
+  });
+  it("opens a tutor's mistake set by its homework, and has nothing to try again once it was taken back", async () => {
+    const homeworkId = "11111111-1111-4111-8111-111111111111";
+    actions.post.mockResolvedValue({ ok: false, error: HOMEWORK_TAKEN_BACK });
+    await expect(openActivity({ kind: "review", homeworkId })).resolves.toMatchObject({
+      error: HOMEWORK_TAKEN_BACK,
+      done: true,
+    });
+    expect(actions.post).toHaveBeenCalledWith({ kind: "review", homeworkId });
   });
   it("passes a refused start on as its error", async () => {
     actions.post.mockResolvedValue({ ok: false, error: "Plan limit", limit: true });

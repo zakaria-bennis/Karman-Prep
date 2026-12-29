@@ -19,14 +19,19 @@ export function fitting(
   return new Set([...ids.filter((id) => counted.has(id)), ...fresh]);
 }
 
-/** The ones of `ids`, first come first, that fit what the plan has left; null when all of them do. */
+/** The ones of `ids`, first come first, that fit what the plan has left; null when all of them do. `held`: questions
+ *  spoken for by other work already begun (play/server/mistake-homework.ts), new ones of which take their room first. */
 export async function idsThatFit(
   clerkId: string,
   { questionsLeft }: Left,
-  ids: readonly string[]
+  ids: readonly string[],
+  held: ReadonlySet<string> = new Set()
 ): Promise<Set<string> | null> {
-  if (questionsLeft === null || ids.length <= questionsLeft) return null;
-  return fitting(ids, await countedQuestionIds(clerkId), questionsLeft);
+  if (questionsLeft === null || ids.length + held.size <= questionsLeft) return null;
+  const counted = await countedQuestionIds(clerkId);
+  let left = questionsLeft;
+  for (const id of held) if (!counted.has(id)) left -= 1;
+  return fitting(ids, new Set([...counted, ...held]), Math.max(0, left));
 }
 
 /** Saves an answer. On a plan with a limit it takes the student's turn (hand-in-turn.ts, shared with
