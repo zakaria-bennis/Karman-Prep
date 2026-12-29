@@ -7,7 +7,9 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { GRANT_PLAN_IDS } from "./catalog";
 import { GRANT_SOURCES, type PlanDataSource, type PlanGrant } from "./plan-data";
 import { SAT_DATE_PATTERN } from "./purchase-access";
+import { depositSeats } from "./cohort-deposits";
 import { cohortSatsOf } from "./cohort-sat";
+import { satDateMovesOf } from "./sat-date-moves";
 import { TESTER_PLAN_IDS, mayUseTesterSwitch } from "./tester";
 
 const PAGE = 1000;
@@ -42,6 +44,8 @@ const subscriptionRowSchema = z.object({
   plan_id: z.string().nullable(),
   status: z.string(),
   current_period_end: z.string().nullable(),
+  created_at: z.string().nullable(),
+  trial_end: z.string().nullable(),
   stripe_subscription_id: z.string(),
 });
 const idRow = z.object({ id: z.string() });
@@ -162,7 +166,9 @@ export function supabasePlanDataSource(
         (from, to) =>
           db
             .from("subscriptions")
-            .select("user_id, plan_id, status, current_period_end, stripe_subscription_id")
+            .select(
+              "user_id, plan_id, status, current_period_end, created_at, trial_end, stripe_subscription_id"
+            )
             .in("user_id", [...userIds])
             .order("id", { ascending: true })
             .range(from, to),
@@ -173,6 +179,8 @@ export function supabasePlanDataSource(
         planId: row.plan_id,
         status: row.status,
         currentPeriodEnd: row.current_period_end,
+        createdAt: row.created_at,
+        trialEnd: row.trial_end,
         stripeSubscriptionId: row.stripe_subscription_id,
       }));
     },
@@ -248,6 +256,7 @@ export function supabasePlanDataSource(
       if (error) throw new Error("SAT date could not be loaded");
       return data ? satDateRow.parse(data).sat_test_date : null;
     },
+    satDateMoves: async (userId) => (await satDateMovesOf(db, [userId])).get(userId) ?? [],
     async cohortSats(userId, sourceRefs) {
       // each read is tried once more after a short wait (readAccount): a moment's failure would otherwise
       // fail the whole plan read, and the page would show Free for that load
@@ -313,6 +322,7 @@ export function supabasePlanDataSource(
         ],
       });
     },
+    depositSeats: (userId, sourceRefs) => depositSeats(db, userId, sourceRefs),
     async privateHoursLeft(userId) {
       // the same count the Schedule and the booking endpoints use (bookings/state.ts); a failed read
       // throws, and getPlan then keeps the package open

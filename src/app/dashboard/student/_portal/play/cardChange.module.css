@@ -110,16 +110,18 @@
   --new: #cfe0f5;
 }
 
-/* under the name, where the level has not moved: why the card was shaken, or that it is safe. It stands clear of a name
-   on two lines (change.js: the card's foot is at 45% and half its height, the name a sixth of it lower). */
+/* under the name, where the level has not moved: why the card was shaken, or that it is safe. Its place is clear of a name
+   on two lines (change.js: the card's foot is at 45% and half its height, the name a sixth of it lower). Under a longer
+   one it stands where the name ends, --foot (CardChange.tsx, CLEAR). */
 .line {
   --tall: min(50svh, 112vw);
 
   position: absolute;
-  top: calc(45% + var(--tall) * 0.86);
+  top: max(calc(45% + var(--tall) * 0.86), calc(var(--foot, 0px) + 14px));
   right: 24px;
   left: 24px;
   margin: 0;
+  padding-bottom: env(safe-area-inset-bottom);
   color: #dfe5f4;
   font-size: clamp(16px, 2.3svh, 20px);
   font-weight: 500;

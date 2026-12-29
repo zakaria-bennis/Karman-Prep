@@ -393,3 +393,31 @@ it("TR-56, TR-63 the selecting tap's click, retargeted by WebKit to the control 
   await waitFor(() => expect(bridge.transfer).toHaveBeenCalledTimes(2));
   expect(lastTrigger(bridge)).toBe("keyboard");
 });
+
+it("TR-51 the tooltip goes to the left of the control where the pane around it would cut it off", () => {
+  stubbed(bridgeStub());
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (
+    this: HTMLElement
+  ) {
+    if (this.id === "pane") return new DOMRect(0, 0, 500, 300);
+    if (this.tagName === "BUTTON") return new DOMRect(440, 100, 24, 24);
+    if (this.hasAttribute("data-transfer-tooltip")) return new DOMRect(0, 0, 130, 20);
+    return new DOMRect(300, 100, 164, 24);
+  });
+  const { rerender } = render(
+    <div id="pane" style={{ overflowX: "hidden" }}>
+      <Control />
+    </div>
+  );
+  const tip = must(document.querySelector<HTMLElement>("[data-transfer-tooltip]"), "tooltip");
+  fireEvent.focus(screen.getByRole("button"));
+  expect(tip.style.left).toBe("10px"); // 440 - 130 - 300
+  fireEvent.blur(screen.getByRole("button"));
+  rerender(
+    <div id="pane" style={{ overflowX: "visible" }}>
+      <Control />
+    </div>
+  );
+  fireEvent.focus(screen.getByRole("button"));
+  expect(tip.style.left).toBe("164px"); // 464 - 300
+});

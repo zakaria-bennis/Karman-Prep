@@ -15,7 +15,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { WbPage, WbPill, WbStats, WbTabs } from "@/components/admin/workbench";
 import MathText from "@/components/learn/MathText";
-import { asMath } from "@/lib/admin/math-line";
+import { asMath, placeOf } from "@/lib/admin/math-line";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { requireRole } from "@/lib/supabase/queries/admin";
 import {
@@ -210,7 +210,7 @@ function GeometryStructure({ data }: { data: GeometryData }) {
                   text={data.angle_markings
                     .map(
                       (a) =>
-                        `${a.at_vertex ?? "?"}${a.right_angle ? " (right)" : ""}${a.measure ? ` = ${asMath(String(a.measure))}` : ""}`
+                        `${placeOf(a.at_vertex)}${a.right_angle ? " (right)" : ""}${a.measure ? ` = ${asMath(String(a.measure))}` : ""}`
                     )
                     .join(", ")}
                 />
@@ -220,9 +220,7 @@ function GeometryStructure({ data }: { data: GeometryData }) {
               <Field label="Lengths">
                 <MathText
                   text={data.length_markings
-                    .map(
-                      (l) => `${(l.on_segment ?? []).join("")} = ${asMath(String(l.value ?? "?"))}`
-                    )
+                    .map((l) => `${placeOf(l.on_segment)} = ${asMath(String(l.value ?? "?"))}`)
                     .join(", ")}
                 />
               </Field>
@@ -231,7 +229,8 @@ function GeometryStructure({ data }: { data: GeometryData }) {
               <Field label="Relationships">
                 {data.relationships
                   .map(
-                    (r) => `${(r.kind ?? "?").replace(/_/g, " ")} (${(r.between ?? []).join(", ")})`
+                    (r) =>
+                      `${(r.kind ?? "?").replace(/_/g, " ")} (${(r.between ?? []).map(placeOf).join(", ")})`
                   )
                   .join("; ")}
               </Field>

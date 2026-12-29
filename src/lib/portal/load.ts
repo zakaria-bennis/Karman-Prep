@@ -12,8 +12,6 @@ import { showsCalendar } from "@/lib/student/plan-gate";
 import { loadCalendar } from "@/components/student-portal/calendar/load";
 import { challengeDayKey } from "@/lib/daily-challenge/selection";
 import { DAILY_TENS_MOST, daysOfDailyTens, doneToday } from "@/lib/student/daily-ten";
-import type { ExamResult } from "@/lib/exams/result";
-import { scoredResult } from "@/lib/exams/scored-result";
 import {
   LEVEL_RUN_KINDS,
   levelsBySubSkill,
@@ -40,7 +38,8 @@ import { examTakenAt, keptDaysOf } from "@/lib/student/kept-days";
 import { FREE_DAY_SHOWN, dayKey, freeDayOf } from "@/lib/student/streak";
 import { ownSessionsOfStudent } from "@/lib/tutor-portal/own-sessions";
 import { examOpensAt } from "./exam-hold";
-import { homeworkOf, homeworkReads, sessionsOf, workshopOf } from "./homework";
+import { lastReinforce } from "./last-reinforce";
+import { homeworkOf, homeworkReads, sessionsOf, withPlacementDue, workshopOf } from "./homework";
 import { loadPlanAnswers, type QuizRow } from "@/lib/study-plan/answers";
 import { loadStudyPlan, planSince } from "@/lib/study-plan/store";
 import { lessonProgressOf } from "@/lib/lessons/progress";
@@ -431,8 +430,10 @@ export async function loadPortalData(
     plan !== "cohort"
       ? quiet(getClaimState(ctx.clerkId, requestPlanSource(), new Date(nowMs)).catch(() => null))
       : null;
+  // a Cohort seat that has not opened yet takes its starting score already, as an open one does
+  const entryPlan = plan === "practice" && ctx.cohortOpens ? "cohort" : plan;
   const entryRead =
-    plan === "practice"
+    entryPlan === "practice"
       ? (claimRead?.then((claim) =>
           claim?.plan
             ? entryOf(claim.plan === "cohort" ? "cohort" : "private")
@@ -442,7 +443,7 @@ export async function loadPortalData(
                 .catch(() => null)
             : null
         ) ?? null)
-      : quiet(entryOf(plan));
+      : quiet(entryOf(entryPlan));
 
   const [
     answers,
@@ -555,7 +556,7 @@ export async function loadPortalData(
       want === "now" ? early.sittings() : null,
       // a Practice-menu student with a teacher or tutor (school seat, tutor code) has homework too
       plan === "practice" &&
-      !ctx.hasTutor &&
+      (!ctx.hasTutor || ctx.ownPlan) &&
       (ownSessions.length === 0 || hasStudyPlan(ctx.plan.id)) &&
       (byAccount.planAnswers || !ctx.taughtUnread)
         ? // a school seat or a tutor's code has no study plan
@@ -584,7 +585,14 @@ export async function loadPortalData(
                 guarantee: byAccount.proGuarantee,
               },
               nowMs
-            ).then((made) => (ctx.taughtUnread || levelsUnkept ? { ...made, failed: true } : made))
+            ).then(async (made) => {
+              const set = taughtWork && homeworkOf(await taughtWork, null, done, 0, nowMs);
+              return {
+                ...made,
+                work: [...made.work, ...(set?.work ?? [])],
+                ...(set?.failed || ctx.taughtUnread || levelsUnkept ? { failed: true } : {}),
+              };
+            })
           : null
         : (taughtWork ?? homeworkReads(db, ctx, nowMs)).then((reads) =>
             homeworkOf(reads, calendar, done, student.days, nowMs)
@@ -600,8 +608,11 @@ export async function loadPortalData(
     plan !== "practice" && ctx.showCalendar && (!calendar || calendar.unread.booked);
   const begun = begunOf(await early.open, dailyTenDay(new Date(nowMs)));
   const homework = setWork && {
-    ...setWork,
-    work: withBegun(setWork.work, begun),
+    ...withPlacementDue(
+      { ...setWork, work: withBegun(setWork.work, begun) },
+      ctx.cohortOpens ? entry : null,
+      today
+    ),
     failed: bookedUnread || setWork.failed,
     examOpens: await examOpensAt(ctx.clerkId, rows.sittings, nowMs),
     classes: [...setWork.classes, ...sessionsOf(ownSessions, today)].sort((a, b) => a.at - b.at),
@@ -619,6 +630,8 @@ export async function loadPortalData(
     viewer: ctx.clerkId,
     plan,
     planId: ctx.plan.id,
+    ...(ctx.cohortOpens ? { cohortOpens: ctx.cohortOpens } : {}),
+    ...(ctx.hadPlan ? { hadPlan: ctx.hadPlan } : {}),
     access,
     email: ctx.email,
     satDates: upcomingSatDates(
@@ -645,7 +658,7 @@ export async function loadPortalData(
     student: sittings ? { ...student, sittings } : student,
     ...(later ? { sittingsLater: later } : {}),
     homework,
-    school: ctx.inSchool,
+    givenWork: ctx.inSchool || ctx.onRoster === true,
     streak: student.streak?.current ?? 0,
     bestStreak: student.streak?.longest ?? 0,
     freeDay: kept && !settings?.prefs?.[FREE_DAY_SHOWN] ? freeDayOf(kept, today) : null,
@@ -677,18 +690,4 @@ function unreadOf(
   if (rewards) all.push("rewards");
   if (homework) all.push("homework");
   return all.length ? { unread: all } : {};
-}
-
-/** The latest finished exam's three costliest Reinforce skills (src/lib/exams/reinforce.ts). */
-function lastReinforce(
-  sittings: readonly { completed_at: string; form: number; result: ExamResult | null }[]
-) {
-  // only a scored exam's Reinforce skills, as the prediction counts it (scored-result.ts)
-  const last = [...sittings]
-    .sort((a, b) => b.completed_at.localeCompare(a.completed_at))
-    .map((x) => scoredResult(x.result, { form: x.form, at: x.completed_at, where: "portal" }))
-    .find((r) => r?.reinforce);
-  return (last?.reinforce ?? [])
-    .slice(0, 3)
-    .map(({ skillId, name, points }) => ({ skillId, name, points }));
 }

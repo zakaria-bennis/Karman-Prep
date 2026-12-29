@@ -1,13 +1,13 @@
 /*
- * The research museum's floor plan: one round hallway without an end (founder, 2026-12-24), walked one exhibit at a time
- * and only onward; after the last one the visitor is back at the opening (founder, 2026-12-28). Plain numbers, tested
+ * The research museum's floor plan: one round hallway (founder, 2026-12-24), walked one exhibit at a time, on and back,
+ * from the opening to the last work, where the visitor rises out of it (founder, 2026-12-28). Plain numbers, tested
  * without a browser. The hall and its exhibits are made by scripts/dev/museum/.
  *
  * The hall is made of equal bays along a round wall. Every bay has its own frame: x to the right along the wall, y up
  * from the floor, z from the wall into the room, all in meters.
  */
 
-/** Stop 0 is the opening, 1 to 8 the works; then comes the opening again. */
+/** Stop 0 is the opening, 1 to 8 the works; round the ring comes the opening again, which only the eye gets to. */
 export const WORKS = [
   "retrieval",
   "mixed",
@@ -30,19 +30,8 @@ export const smooth = (t: number) => {
   const u = clamp(t);
   return u * u * (3 - 2 * u);
 };
-/** The stop, 0 to 8, at any place along the endless walk. */
+/** The stop, 0 to 8, whose bay stands at any place round the ring. */
 export const lap = (p: number) => ((p % STOPS) + STOPS) % STOPS;
-/** From stop `k` to place `p` the short way round. */
-export const apart = (p: number, k: number) => {
-  const d = lap(p - k);
-  return d > STOPS / 2 ? d - STOPS : d;
-};
-/** The place nearest to `s` where stop `k` stands, on this lap or ahead: nothing lies before the opening. */
-export const nearest = (s: number, k: number) => {
-  const here = Math.round(s);
-  const to = here - Math.round(apart(here, k));
-  return to < here - lap(here) ? to + STOPS : to;
-};
 
 /** How quickly a step is made: nine tenths of the way in just under a second, and a soft arrival. */
 const PACE = 4.4;
@@ -56,7 +45,7 @@ export function follow(p: number, v: number, goal: number, dt: number): [number,
 }
 
 /** How plainly the words of stop `k` show while the visitor is at `p`. */
-export const spoken = (k: number, p: number) => 1 - smooth((Math.abs(apart(p, k)) - 0.26) / 0.2);
+export const spoken = (k: number, p: number) => 1 - smooth((Math.abs(p - k) - 0.26) / 0.2);
 
 /** True where the words stand below the work instead of beside it. */
 export const stacked = (aspect: number) => aspect < 1.12;
@@ -189,18 +178,16 @@ export function rising(t: number, pose: Pose): Pose {
 
 const between = (a: number, b: number, t: number) => a + (b - a) * t;
 
-/** Where the visitor is at `p`, any number of laps along. */
+/** Where the visitor is at `p`, from the opening to the last work. */
 export function stand(p: number, aspect: number, room: Room): Pose {
-  const k = Math.floor(p);
+  const k = Math.min(Math.floor(p), WORKS.length - 1);
   const t = p - k;
-  const laps = Math.floor(k / STOPS) * STOPS * BAY;
-  const a = at(lap(k), aspect, room);
-  const b = at(lap(k + 1), aspect, room);
-  const next = lap(k + 1) === 0 ? STOPS * BAY : 0;
+  const a = at(k, aspect, room);
+  const b = at(k + 1, aspect, room);
   /* the way along keeps its pace; turning the head and stepping nearer ease in and out */
   const e = smooth(t);
   return {
-    turn: laps + between(a.turn, b.turn + next, t),
+    turn: between(a.turn, b.turn, t),
     out: between(a.out, b.out, e),
     y: EYE,
     yaw: between(a.yaw, b.yaw, e),

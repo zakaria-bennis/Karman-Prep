@@ -4,7 +4,7 @@
 // when the score falls short. The table's top bar is the choice: a press lights that plan's column, and the words
 // beside it and the cards under it say what that plan gives. Money back is for the Cohort and Private; Pro gives a
 // free month (founder, 2026-12-27).
-import { MonthArt, NoodlesArt, StoolArt } from "./back-art";
+import { HomeCoffeeArt, MonthArt, SmallCoffeeArt } from "./back-art";
 import { PLANS, useChoice, type Plan } from "./choice";
 
 export interface PointsWords {
@@ -89,7 +89,7 @@ export function Points({ words: w }: { words: PointsWords }) {
           <div className="gq-back" key="taught">
             {w.back.map(([when, what, line], i) => (
               <div className="gq-card gq-give" key={when}>
-                {i ? <StoolArt /> : <NoodlesArt />}
+                {i ? <HomeCoffeeArt /> : <SmallCoffeeArt />}
                 <p>
                   <small>{when}</small>
                   <b>{what}</b>

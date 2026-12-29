@@ -36,12 +36,14 @@ export async function accountOf(
 export async function examAccess(clerkId: string): Promise<Access> {
   const plan = await getPlan(clerkId).catch(() => ({
     planId: "free" as const,
+    cohortOpens: undefined,
     entitlements: PLAN_ENTITLEMENTS.free,
   }));
   const switchOn = (await cookies()).get(TEST_COOKIE)?.value === "1";
   return {
     testSwitch: switchOn && (await mayTest()),
     planId: plan.planId,
+    ...(plan.cohortOpens ? { cohortOpens: plan.cohortOpens } : {}),
     limit: plan.entitlements.fullLengthTestLimit,
   };
 }

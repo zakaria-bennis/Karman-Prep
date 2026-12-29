@@ -1,6 +1,6 @@
 /*
- * One gesture, one step (founder, 2026-12-28: "each swipe or scroll should take you to the next exhibit", and nobody can
- * "just zoom past exhibits"). However long a flick, a trackpad's momentum or a held key goes on, it counts once. Plain
+ * One gesture, one step, on or back (founder, 2026-12-28: "each swipe or scroll should take you to the next exhibit", and
+ * nobody can "just zoom past exhibits"). However long a flick, a trackpad's momentum or a held key goes on, it counts once. Plain
  * numbers, tested without a browser; Gallery.tsx hands the events over.
  */
 
@@ -100,18 +100,25 @@ export function pressed(e: {
   return 0;
 }
 
-/** Where the walk is going. A step asked for early in a move is part of the same impatience and is let go; one asked for
- *  later is kept, and made as the visitor arrives. */
+/** What a step comes to: a new move, the way out past the last exhibit, or nothing. */
+export type Move = "walk" | "out" | null;
+
+/** Where the walk is going, from the opening (0) to the last exhibit. A step asked for early in a move is part of the same
+ *  impatience and is let go; one asked for later is kept, and made as the visitor arrives. Before the opening there is
+ *  nothing; past the last exhibit is the way out, for a visitor who stands there: nobody is swept past it. */
 export class Steps {
   private kept: Step = 0;
-  constructor(public goal = 0) {}
+  constructor(
+    readonly last: number,
+    public goal = 0
+  ) {}
 
-  /** `left`: how much of the last step is still to go, 0 to 1. True when a new move begins. */
-  ask(step: Step, left: number): boolean {
-    if (!step || this.goal + step < 0) return false;
+  /** `left`: how much of the last step is still to go, 0 to 1. */
+  ask(step: Step, left: number): Move {
+    if (!step || this.goal + step < 0) return null;
     if (left > 0.1) {
-      if (left < 0.5) this.kept = step;
-      return false;
+      if (left < 0.5 && this.goal + step <= this.last) this.kept = step;
+      return null;
     }
     return this.make(step);
   }
@@ -119,7 +126,7 @@ export class Steps {
   /** Called as the walk goes on. True when the kept step begins. */
   arrive(left: number): boolean {
     if (!this.kept || left > 0.1) return false;
-    return this.make(this.kept);
+    return this.make(this.kept) === "walk";
   }
 
   to(goal: number) {
@@ -127,8 +134,9 @@ export class Steps {
     this.kept = 0;
   }
 
-  private make(step: Step) {
-    this.to(Math.max(0, this.goal + step));
-    return true;
+  private make(step: Step): Move {
+    const out = this.goal + step > this.last;
+    this.to(out ? this.last : this.goal + step);
+    return out ? "out" : "walk";
   }
 }

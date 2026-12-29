@@ -110,7 +110,8 @@ export async function ownerFor(seat?: string | null, now: Date = new Date()): Pr
   } | null;
   const seatRows = (seats.data ?? []) as { id: string; start_score: number | null }[];
   if (!row || row.role !== "student") return { ok: false, error: "signin" };
-  const onPlan = (!!plan && TAUGHT.has(plan.planId)) || paidPro;
+  // a Cohort seat that has not opened yet starts its guarantee with a report too
+  const onPlan = (!!plan && (TAUGHT.has(plan.planId) || !!plan.cohortOpens)) || paidPro;
   if (!claim && !onPlan && !proStart) return { ok: false, error: "plan" };
   return {
     ok: true,

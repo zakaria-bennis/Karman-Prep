@@ -269,6 +269,13 @@ export function CalculatorWalk({
   return (
     <div className={styles.calculator} data-auto="">
       <div className={styles.reason} aria-live="polite">
+        {/* unseen and unread: every sentence of the walk stands here at once, so the place is as tall as the
+            longest one and the calculator under it never moves from line to line */}
+        {[...new Set(lines.map((l) => l.why))].map((text) => (
+          <p key={text} className={styles.room} aria-hidden="true" data-room="">
+            {words?.(text) ?? <MathText text={text} />}
+          </p>
+        ))}
         <AnimatePresence mode="wait" initial={false}>
           <motion.p
             key={at}

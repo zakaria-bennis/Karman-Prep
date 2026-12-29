@@ -48,7 +48,7 @@ export default async function TutorWelcomePage({
   const text = refused
     ? TUTOR_PLAN_REFUSED
     : waiting
-      ? "We're still confirming your payment with Stripe. This usually takes a few seconds."
+      ? "We're still confirming your plan with Stripe. This usually takes a few seconds."
       : "We couldn't find your account. Please sign in again.";
 
   return (

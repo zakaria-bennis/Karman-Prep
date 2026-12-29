@@ -7,15 +7,18 @@ const s = vi.hoisted(() => ({
   fail: false,
   /** no plan bills for the student */
   none: false,
+  plan: "free",
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/checkout/package-rules", () => ({
+  billedPlanNames: async () => (s.none ? [] : ["Pro"]),
   endsOnPaymentLine: async (...args: unknown[]) => {
     if (s.fail) throw new Error("Synthetic read failure");
     s.asked.push(args);
     return s.none ? null : `line for ${args[0]}`;
   },
 }));
+vi.mock("@/lib/plans", () => ({ getPlan: async () => ({ planId: s.plan }) }));
 vi.mock("@/lib/supabase/server", () => ({
   createAdminClient: () => ({
     from: (table: string) => {
@@ -34,7 +37,7 @@ vi.mock("@/lib/supabase/server", () => ({
   }),
 }));
 
-const { seatEndsLine } = await import("./ends-line");
+const { seatEndsLine, seatStudentPlan } = await import("./ends-line");
 
 const seat = (over: Record<string, unknown> = {}) =>
   ({
@@ -49,10 +52,52 @@ beforeEach(() => {
   s.children = [{ clerk_id: "user_ava", first_name: "Ava" }];
   s.fail = false;
   s.none = false;
+  s.plan = "free";
 });
 
 const IF_AVA =
   "If Ava already has a Pro plan, it ends when Ava opens their own link. Any time left on it isn't refunded.";
+
+describe("a seat held with the deposit (founder, 2026-12-28)", () => {
+  const deposit = { payment_option: "installments", program_id: "undecided" };
+  const OPENS =
+    "Everything in Pro opens two weeks before the first class. Pay in full and it opens right away.";
+
+  it("a student hears when it opens, and that their own plan stays on until then", async () => {
+    const own = seat({ ...deposit, filled_by: "student", details: { buyer: "user_kid" } });
+    expect(await seatEndsLine(own)).toBe(
+      `${OPENS} Your Pro plan stays on until then and ends that day. Any time left on it isn't refunded.`
+    );
+    s.none = true;
+    expect(await seatEndsLine(own)).toBe(OPENS);
+  });
+
+  it("a parent hears the same day, and the conditional line when no plan can be named", async () => {
+    s.children = [];
+    expect(await seatEndsLine(seat(deposit))).toBe(
+      `${OPENS} If Ava already has a Pro plan, it stays on until then and ends that day. Any time left on it isn't refunded.`
+    );
+  });
+});
+
+describe("the plan the student has, after the deposit", () => {
+  const own = seat({ filled_by: "student", details: { buyer: "user_kid" } });
+
+  it("is told to a student, and to a parent about their connected student", async () => {
+    expect(await seatStudentPlan(own, "user_kid")).toBe("free");
+    s.plan = "pro";
+    expect(await seatStudentPlan(own, "user_kid")).toBe("pro");
+    expect(await seatStudentPlan(seat(), "user_parent")).toBe("pro");
+  });
+
+  it("is not guessed for a student who is not connected, nor told to anyone else", async () => {
+    s.plan = "pro";
+    expect(await seatStudentPlan(own, null)).toBe("unknown");
+    expect(await seatStudentPlan(own, "user_other")).toBe("unknown");
+    s.children = [];
+    expect(await seatStudentPlan(seat(), "user_parent")).toBe("unknown");
+  });
+});
 
 describe("the reserved seat's line", () => {
   it("a student reserving for themself hears about their own plan, which ends once this is paid", async () => {

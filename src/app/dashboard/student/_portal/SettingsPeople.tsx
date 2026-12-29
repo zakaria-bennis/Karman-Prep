@@ -26,6 +26,7 @@ import { redeemMessage } from "@/lib/portal/settings-rules";
 import { actionRedeemAccessCode } from "@/lib/portal/access-code-actions";
 import { planHasParentPortal } from "@/lib/parent/plan-rule";
 import type { Plan } from "./plans";
+import { seatWaitsLine } from "@/lib/plans/opening-words";
 import { usePortalData } from "./portalData";
 import { askUpgrade } from "./upgradeStore";
 import { Group, Row, Say } from "./settingsControls";
@@ -109,9 +110,13 @@ function Parents({ round }: { round: number }) {
 /** Free, and Pro from a school or a tutor, have no parent portal (founder, 2026-12-05): the invite shows locked, and
  *  Upgrade opens the sheet with Pro. The server refuses an invite on these plans too. */
 function ParentLocked() {
+  const seat = usePortalData()?.cohortOpens;
   return (
     <Group title="Invite a parent">
-      <Row name="Parent portal" note="Comes with Pro, Cohort and Private">
+      <Row
+        name="Parent portal"
+        note={seat ? seatWaitsLine(seat.at) : "Comes with Pro, Cohort and Private"}
+      >
         <button type="button" className={kit.go} onClick={() => askUpgrade("parent")}>
           Upgrade
         </button>

@@ -7,7 +7,7 @@
 // next card, and from the last one to the ending under it (ActivityEnd.tsx). With less motion asked for, none of it
 // plays. Where the 3D cards cannot be drawn, or are not ready in time, the cards' own pictures turn over instead.
 import gsap from "gsap";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { prefersStill } from "@/lib/painting/motion";
 import { RUN_TO_REACH } from "@/lib/play/mastery";
 import { cardId } from "../cards/card";
@@ -21,6 +21,8 @@ import c from "./cardChange.module.css";
 const HOLD = 1.1;
 /** How long a 3D card may still be in the making once it is due, in milliseconds. */
 const PATIENCE = 2500;
+/** The least room between the name and the sentence under it, and under that, in pixels (cardChange.module.css). */
+const CLEAR = 14;
 /** With many cards each goes a little quicker, up to this many times. */
 const paceOf = (n: number) => Math.min(1.6, 1 + Math.max(0, n - 4) * 0.12);
 
@@ -48,9 +50,15 @@ function Cards3D({
   moves,
   at,
   open,
+  line,
   onNext,
   onLate,
-}: Scene & { open: boolean; onLate: () => void }) {
+}: Scene & {
+  open: boolean;
+  /** The sentence under the name, when there is one: it stands clear of the name's last line. */
+  line: RefObject<HTMLParagraphElement | null>;
+  onLate: () => void;
+}) {
   const host = useRef<HTMLDivElement>(null);
   const calls = useRef({ onNext, onLate });
   useEffect(() => {
@@ -59,6 +67,8 @@ function Cards3D({
   const engine = useRef<Promise<CardEngine | null>>(Promise.resolve(null));
   const ready = useRef(new Map<number, Promise<boolean>>());
   const list = useRef(moves);
+  /** What the last sentence took under its name, kept for a name on its way out. */
+  const room = useRef(0);
 
   /** Has a card's change made ready, once. One card alone is seen at its finest. */
   const prepare = useRef((i: number) => {
@@ -123,6 +133,7 @@ function Cards3D({
       const { over } = e.beats[wayOf(now)];
       const start = performance.now();
       let passed = false;
+      let foot = -1;
       const frame = (time: number) => {
         if (gone) return;
         turn = requestAnimationFrame(frame);
@@ -132,7 +143,16 @@ function Cards3D({
         const w = Math.round(box.clientWidth * sharp);
         const h = Math.round(box.clientHeight * sharp);
         try {
-          if (w && h) e.change(change, t, w, h);
+          if (w && h) {
+            const said = line.current;
+            if (said) room.current = (said.offsetHeight + CLEAR * 2) * sharp;
+            e.change(change, t, w, h, room.current);
+            const ends = said && e.nameFoot?.(change.id, w, h, room.current);
+            if (ends && Math.round(ends / sharp) !== foot) {
+              foot = Math.round(ends / sharp);
+              said.style.setProperty("--foot", `${foot}px`);
+            }
+          }
         } catch {
           gone = true;
           return calls.current.onLate();
@@ -148,7 +168,7 @@ function Cards3D({
       gone = true;
       cancelAnimationFrame(turn);
     };
-  }, [open, at]);
+  }, [open, at, line]);
 
   return <div ref={host} className={c.canvas} aria-hidden="true" />;
 }
@@ -238,6 +258,7 @@ export function CardChange({
   onDone: () => void;
 }) {
   const veil = useRef<HTMLDivElement>(null);
+  const line = useRef<HTMLParagraphElement>(null);
   // the ones that dropped first, so it ends on a rise
   const [order] = useState(() => [...moves].sort((a, b) => a.to - a.from - (b.to - b.from)));
   const [open, setOpen] = useState(false);
@@ -286,11 +307,12 @@ export function CardChange({
         next();
       }}
     >
-      {!flat && <Cards3D {...scene} open={open} onLate={() => setFlat(true)} />}
+      {!flat && <Cards3D {...scene} open={open} line={line} onLate={() => setFlat(true)} />}
       {flat && open && <CardsFlat key={at} {...scene} />}
       {open && order[at].risk && (
         <p
           key={order[at].skill}
+          ref={line}
           className={c.line}
           data-flat={flat || undefined}
           aria-hidden="true"

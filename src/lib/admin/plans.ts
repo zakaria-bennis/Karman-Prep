@@ -103,6 +103,7 @@ export interface SubscriptionInfo {
   status: string;
   currentPeriodEnd: string | null;
   createdAt: string | null;
+  trialEnd?: string | null;
 }
 
 export interface GrantInfo {
@@ -154,6 +155,7 @@ export function mapSubscription(row: Row): SubscriptionInfo {
     status: str(row.status) ?? "unknown",
     currentPeriodEnd: str(row.current_period_end),
     createdAt: str(row.created_at),
+    trialEnd: str(row.trial_end),
   };
 }
 
@@ -185,7 +187,8 @@ export function mapUser(row: Row): AdminUserRow {
 /** The rule of isSubscriptionActive (src/lib/plans/resolve.ts): a failed renewal ends Pro at once, and an
  *  outside tutor's own plan a few days after. */
 export function isSubscriptionLive(
-  sub: Pick<SubscriptionInfo, "planId" | "status" | "currentPeriodEnd">,
+  sub: Pick<SubscriptionInfo, "planId" | "status" | "currentPeriodEnd"> &
+    Partial<Pick<SubscriptionInfo, "createdAt" | "trialEnd">>,
   now: Date
 ): boolean {
   if (sub.planId === "tutor-affiliate") return affiliateAccess(sub, now) === "active";

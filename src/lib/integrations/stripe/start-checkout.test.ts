@@ -3,7 +3,7 @@ import { NEXT_PROGRAMS, PRO_TRIAL } from "@/lib/marketing/offer";
 
 const db = vi.hoisted(() => ({
   me: null as null | { id: string; role: string; first_name?: string; last_name?: string },
-  subs: [] as { stripe_customer_id: string | null; status: string }[],
+  subs: [] as { stripe_customer_id: string | null; status: string; plan_id?: string }[],
   /** The parent's connected students (parent_student_links joined to users). */
   links: [] as { student: { id: string; clerk_id: string } }[],
   /** The student's place in the cohort being paid for, with that class (cohort_members joined). */
@@ -652,5 +652,25 @@ describe("the Stripe customer", () => {
     db.me = { id: "u1", role: "student" };
     await startCheckout("user_1", PRO);
     expect(client.getOrCreateCustomer.mock.calls[0][3]).toBeNull();
+  });
+});
+
+describe("a new tutor's two free weeks", () => {
+  const given = () => client.createCheckoutSession.mock.calls[0][0].trialDays;
+
+  it("are given to an account that never had the tutor plan, even one that held a student plan", async () => {
+    await startCheckout("user_new", TUTOR);
+    expect(given()).toBe(14);
+    client.createCheckoutSession.mockClear();
+    db.subs = [{ stripe_customer_id: null, status: "canceled", plan_id: "pro" }];
+    await startCheckout("user_new", TUTOR);
+    expect(given()).toBe(14);
+  });
+
+  it("are not given twice: a tutor who comes back pays from the first day", async () => {
+    db.subs = [{ stripe_customer_id: null, status: "canceled", plan_id: "tutor-affiliate" }];
+    await startCheckout("user_back", TUTOR);
+    expect(client.createCheckoutSession).toHaveBeenCalledTimes(1);
+    expect(given()).toBeUndefined();
   });
 });

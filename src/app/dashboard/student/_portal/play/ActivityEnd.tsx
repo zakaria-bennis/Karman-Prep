@@ -33,6 +33,7 @@ import { Intro, type IntroKind } from "./intro/Intro";
 import { takeCard } from "./intro/introKit";
 import { unfold } from "./intro/unfold";
 import { CardChange } from "./CardChange";
+import { PaceBars } from "./PaceBars";
 import { ResultWord } from "./ResultWord";
 import { SkillPill, type Move } from "./SkillPill";
 import { dayOf, ThenNow } from "./ThenNow";
@@ -351,11 +352,6 @@ export function ActivityEnd({
   const bare = view.answers.length > 12 || !view.answers.some((a) => a.skill);
   const lit = (i: number) => ({ "--at": `${(i * each).toFixed(3)}s` }) as CSSProperties;
   const challenge = view.activity === "challenge";
-  const longest = Math.max(
-    1,
-    ...view.answers.map((a) => a.seconds ?? 0),
-    view.trial?.testPace ?? 0
-  );
   return (
     <Frame
       title={view.title}
@@ -463,27 +459,7 @@ export function ActivityEnd({
           {challenge ? (
             <ChallengeResults results={view.results ?? []} onLeave={actions.done} paused={paused} />
           ) : view.activity === "trial" && view.trial ? (
-            <div className={o.bars} aria-label="Seconds a question">
-              {view.answers.map((a, i) => (
-                <span
-                  key={i}
-                  data-answer
-                  data-bar
-                  data-ok={a.ok || undefined}
-                  style={{ height: `${Math.max(6, ((a.seconds ?? 0) / longest) * 100)}%` }}
-                  title={`Question ${i + 1}: ${a.seconds ?? 0}s, ${a.ok ? "correct" : "missed"}`}
-                />
-              ))}
-              <i
-                className={o.paceLine}
-                style={{ bottom: `${(view.trial.testPace / longest) * 100}%` }}
-                aria-hidden="true"
-              />
-              <small className={o.barsKey}>
-                {formatClock(view.trial.usedSeconds)} of {formatClock(view.trial.limitSeconds)},{" "}
-                {Math.round(view.trial.accuracy * 100)}% right. Line: the SAT&rsquo;s pace
-              </small>
-            </div>
+            <PaceBars answers={view.answers} trial={view.trial} />
           ) : (
             <ol
               className={bare ? o.discs : o.answers}

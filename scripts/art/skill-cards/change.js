@@ -168,11 +168,29 @@ function actOf({ from, to, risk }, t) {
   return s;
 }
 
-/** Paints one card's change, `t` seconds in, over the whole canvas, `before` leaving as it comes. Returns whether it is over. */
-function change({ skill, t, w, h, before, ...now }) {
+/** The card's height on a canvas this large. */
+const tallOn = (w, h) => Math.min(h * 0.5, w * 1.12, 0.62 * h);
+/** The skill's name under its card: the middle of its first line, how large its letters are, and its foot. With `under`
+    pixels kept free below it for a sentence, a name that would reach into them is set smaller. */
+function nameOn(key, w, h, under = 0) {
+  const tall = tallOn(w, h),
+    y = Math.round(h * 0.45 + tall / 2) + tall * 0.17,
+    em = tall * 0.095,
+    most = Math.min(w * 0.84, tall * 1.7),
+    f = held.get(nameId(key));
+  if (!f) return { y, em, most, foot: y + em };
+  // from the middle of the first line to under the last one's comma
+  const deep = (f.h - f.em * 0.75) * Math.min(em / f.em, most / f.across),
+    fit = under ? cl((h - under - y) / deep) : 1;
+  return { y, em: em * fit, most: most * fit, foot: y + deep * fit };
+}
+
+/** Paints one card's change, `t` seconds in, over the whole canvas, `before` leaving as it comes, with `under` pixels free
+    under a name that has a sentence below it. Returns whether it is over. */
+function change({ skill, t, w, h, under, before, ...now }) {
   begin(w, h);
   const s = actOf(now, t),
-    tall = Math.min(h * 0.5, w * 1.12, 0.62 * h),
+    tall = tallOn(w, h),
     k = tall / 420,
     foot = Math.round(h * 0.45 + tall / 2),
     jolt = s.shake * tall * 0.016,
@@ -230,25 +248,27 @@ function change({ skill, t, w, h, before, ...now }) {
     drawCard({ ...pose, mirror: 0.22 }, t);
     drawCard(pose, t);
   };
-  const named = (key, { name, tint }, seen = 1) =>
+  const named = (key, { name, tint }, risk, seen = 1) => {
+    const n = nameOn(key, w, h, risk && under);
     drawName(
       key,
       {
         ...name,
         x: w / 2 + name.x * tall + dx,
-        y: foot + tall * (0.17 + name.y) + dy,
-        em: tall * 0.095 * name.size,
-        most: Math.min(w * 0.84, tall * 1.7) * name.size,
+        y: n.y + tall * name.y + dy,
+        em: n.em * name.size,
+        most: n.most * name.size,
         seen: name.seen * seen,
         tint: mixv([1, 1, 1], tint, 0.5),
       },
       t
     );
+  };
   if (last && gone < 1) {
     paint(before.skill, { ...last, x: -0.95 * in2(gone), roll: last.roll - 0.12 * gone });
-    named(before.skill, last, 1 - at(t, 0, 0.12));
+    named(before.skill, last, before.risk, 1 - at(t, 0, 0.12));
   }
   paint(skill, s);
-  named(skill, s);
+  named(skill, s, now.risk);
   return t >= BEAT[wayOf(now)].over;
 }

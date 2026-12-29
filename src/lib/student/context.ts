@@ -36,12 +36,21 @@ export interface StudentContext {
   plan: StudentPlan;
   /** The plan is the testing switch's choice (staff reviewing a plan), not one paid or granted. */
   planFromTester?: boolean;
+  /** A Cohort seat held with the deposit that has not opened yet, and when it does (getPlan). */
+  cohortOpens?: { at: string | null };
+  /** The account has had a subscription before (getPlan): no free trial is offered to it. */
+  hadPlan?: true;
   /** Open tutor homework, for the tab badge. */
   homeworkOpen: number;
   /** A tutor, cohort or school teacher can assign this student work. */
   hasTutor: boolean;
+  /** On Free or Pro, taught only by the class of a Cohort seat that has not opened yet: their own study
+   *  plan goes on until it does, with anything the class sets beside it. */
+  ownPlan?: boolean;
   /** Seated in a school class (a teacher can set work), so the menu has Homework. */
   inSchool: boolean;
+  /** On a tutor's roster (a tutor's code, or a Karman tutor), so the menu has Homework too. */
+  onRoster?: boolean;
   /** In a cohort, so Messages has a group chat to open. */
   hasChat: boolean;
   showCalendar: boolean;
@@ -138,9 +147,20 @@ export async function studentContextFor(
     testType,
     plan,
     planFromTester: resolved ? isTesterPlan(resolved) : false,
+    ...(resolved?.cohortOpens ? { cohortOpens: resolved.cohortOpens } : {}),
+    ...(resolved?.hadPlan ? { hadPlan: resolved.hadPlan } : {}),
     homeworkOpen,
     hasTutor: inCohort || taught.tutors.length > 0 || inSchool || homeworkOpen > 0,
+    ...(resolved?.cohortOpens &&
+    (plan.id === "free" || plan.id === "pro") &&
+    inCohort &&
+    !taught.failed &&
+    !taught.tutors.length &&
+    !inSchool
+      ? { ownPlan: true }
+      : {}),
     inSchool,
+    onRoster: taught.tutors.length > 0,
     hasChat: inCohort,
     showCalendar: showsCalendar(plan),
     ...(taught.failed ? { taughtUnread: true } : {}),

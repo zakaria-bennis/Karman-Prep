@@ -53,6 +53,14 @@ export function TaskIcon({
           />
         </>
       )}
+      {kind === "pro" && (
+        // a day on the calendar, ticked
+        <>
+          <rect x="4" y="5.500" width="20" height="18.500" rx="4" data-fill />
+          <path d="M4 11.500h20M9.500 3.500v4M18.500 3.500v4" />
+          <path d="M10 17.500l2.700 2.700 5.300-5.400" data-part="" />
+        </>
+      )}
       {kind === "homework" && (
         // the four squares of a skill's level, as on the student's own Homework
         <g data-part="">

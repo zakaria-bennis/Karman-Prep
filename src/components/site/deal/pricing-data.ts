@@ -14,6 +14,7 @@ import {
   PRO_LAUNCH,
   PRO_PLAN as PRO,
   PRO_TERMS,
+  proByTheMonth,
   proLaunchOn,
   type ProTerm,
 } from "@/lib/marketing/offer";
@@ -38,11 +39,14 @@ export interface PriceTerm {
   price: string;
   unit: string;
   note: string;
-  /** The regular price, crossed out before the note's own price while the launch price is on. */
-  was?: string;
+  /** What is billed, as the note writes it. */
+  total: string;
+  /** What the same months cost paid by the month: crossed out before the total, and as a sentence for a
+   *  screen reader (BilledNote.tsx). Only on a term that costs less than that. */
+  byMonth?: { price: string; said: string };
   /** A second line under the note: what happens at the end of the term. */
   more: string;
-  /** A small tag beside the price: "Best value". */
+  /** A few words under the term's name on its button: "Best value". */
   tag?: string;
   href: string;
 }
@@ -89,8 +93,6 @@ export interface PriceProps {
     starts: string;
     closes: string;
     link: string;
-    /** Read out before a crossed-out price: "was". */
-    was: string;
     /** The "Every plan" slide-over: its title, the plan that fits, and a plan the account already
      *  has ("You're on {plan}.", in place of its button), and a self-study plan theirs already
      *  includes ("Included in {plan}.", named for the plan they hold). */
@@ -156,7 +158,14 @@ export function pricingData(now: Date): PriceProps {
     price: $(Math.round(t.price / t.months)),
     unit: s.month,
     note: WORDS[t.term].billed.replace("{total}", $(t.price)),
-    was: launch && t.term === PRO_LAUNCH.term ? $(PRO_LAUNCH.regularPrice) : undefined,
+    total: $(t.price),
+    byMonth:
+      t.price < proByTheMonth(t.months)
+        ? {
+            price: $(proByTheMonth(t.months)),
+            said: s["by the month"].replace("{price}", $(proByTheMonth(t.months))),
+          }
+        : undefined,
     more: WORDS[t.term].more,
     tag: WORDS[t.term].tag,
     href: `${ROUTES.checkout}?plan=${PRO.id}&term=${t.term}`,
@@ -179,7 +188,6 @@ export function pricingData(now: Date): PriceProps {
       starts: s.starts,
       closes: s.closes,
       link: s.link,
-      was: s.was,
       every: s.every,
       fits: s.fits,
       // /billing's line without its price (billing/page.tsx drops the ", ." the same way)

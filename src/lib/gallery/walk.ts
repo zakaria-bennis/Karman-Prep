@@ -2,7 +2,7 @@
  * When the museum is drawn, and how the visitor gets from one exhibit to the next: Gallery.tsx says where they are going
  * (gesture.ts), and the walk takes them there.
  *
- * - A far jump from the list does not rush past everything: the picture dips and is there.
+ * - A far jump (a link to another study) does not rush past everything: the picture dips and is there.
  * - Exhibits come in as the visitor nears them, the next ones first.
  * - The live valley behind the site rests while the hall covers it (lib/flight/hold.ts).
  * - It draws softer by itself on a slow device, rests when nothing moves or the tab is hidden, and holds its picture
@@ -12,9 +12,7 @@ import { cover, onZoom, zoomed } from "@/lib/flight/hold";
 import { Sharpness, type Pace } from "@/lib/flight/sharpness";
 import { skyTurn } from "@/lib/themes/sky-turn";
 import {
-  STOPS,
   WORKS,
-  apart,
   begun,
   follow,
   landed,
@@ -191,7 +189,7 @@ export class Walk {
       WORKS.forEach((key) => this.museum?.show(key, seconds));
       this.draw(room, photo);
       this.hangNext();
-      return WORKS.every((key, i) => Math.abs(apart(p, i + 1)) > 2 || this.museum?.has(key));
+      return WORKS.every((key, i) => Math.abs(p - i - 1) > 2 || this.museum?.has(key));
     };
     if (!this.o.below) this.uncover = cover();
     this.wake();
@@ -229,12 +227,12 @@ export class Walk {
     return this.museum?.small ? KEPT.phone : KEPT.desk;
   }
 
-  /** The nearest exhibits first, those ahead before those behind: the walk only goes on. It is work that can hold a
-   *  picture up, so it waits until the visitor stands, unless the next one is still missing. */
+  /** The nearest exhibits first, and of two as near the one ahead. It is work that can hold a picture up, so it waits
+   *  until the visitor stands, unless the next one is still missing. */
   private hangNext() {
     const { museum } = this;
     if (!museum || this.hanging || this.o.below) return;
-    const far = (i: number) => Math.abs(apart(this.p + 1, i + 1));
+    const far = (i: number) => Math.abs(i + 1 - this.p - 0.4);
     const { kept } = this;
     WORKS.forEach((key, i) => far(i) > kept + 0.8 && museum.drop(key));
     const next = [...WORKS.keys()]
@@ -296,7 +294,8 @@ export class Walk {
   private jump(to: number) {
     this.dipping = true;
     this.canvas.dataset.dip = "";
-    this.o.onWalk(this.p - STOPS / 2 + 0.5);
+    /* nowhere: no words show */
+    this.o.onWalk(-1);
     setTimeout(() => {
       this.p = to;
       this.pace = 0;

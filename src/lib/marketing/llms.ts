@@ -16,6 +16,7 @@ import {
   QUESTION_BANK,
   TRACK_RECORD,
   TUTOR_AFFILIATE_PLAN,
+  TUTOR_TRIAL,
 } from "@/lib/marketing/offer";
 import { PRO_FREE } from "@/lib/pro-guarantee/words";
 import { siteOrigin } from "@/lib/marketing/public-pages";
@@ -66,7 +67,7 @@ ${COUNTRIES.map((c) => `- [The SAT in ${c.name}](${at(pathOf(c))})${also(otherLa
 ## For schools and tutors
 
 - [Schools](${at(ROUTES.schools)}): SAT practice for every student, and a portal that shows teachers what to teach and who needs help. Book a call to talk about your school.
-- [Independent SAT tutors](${at(ROUTES.tutors)}): ${formatPrice(TUTOR_AFFILIATE_PLAN.monthly)} a month for up to ${TUTOR_AFFILIATE_PLAN.maxStudents} students.
+- [Independent SAT tutors](${at(ROUTES.tutors)}): ${formatPrice(TUTOR_AFFILIATE_PLAN.monthly)} a month for up to ${TUTOR_AFFILIATE_PLAN.maxStudents} students. A new tutor's first ${TUTOR_TRIAL.days} days are free.
 - [Teach at Karman](${at(ROUTES.teach)})
 
 ## More

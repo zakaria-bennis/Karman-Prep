@@ -1,16 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { tuckedIn } from "./More";
-import { PLANS, SCHOOL_MENU, TODAY_MENU, labelOf, menuOf } from "./plans";
+import { PLANS, GIVEN_WORK_MENU, TODAY_MENU, labelOf, menuOf } from "./plans";
 
 describe("the portal's menus", () => {
-  it("keeps the Practice menu for a Practice student with no school", () => {
+  it("keeps the Practice menu for a Practice student nobody sets work for", () => {
     expect(menuOf("practice")).toBe(PLANS.practice);
     expect(menuOf("practice", false).rail).not.toContain("homework");
   });
 
-  it("gives a Practice student in a school class a Homework tab", () => {
+  it("gives a Practice student in a school class or on a tutor's roster a Homework tab", () => {
     const menu = menuOf("practice", true);
-    expect(menu).toBe(SCHOOL_MENU);
+    expect(menu).toBe(GIVEN_WORK_MENU);
     expect(menu.bar).toContain("homework");
     expect(menu.rail).toContain("homework");
     expect(menu.bar).toHaveLength(5);
@@ -30,7 +30,7 @@ describe("the portal's menus", () => {
     expect(labelOf("homework", menu)).toBe("Today");
     expect(labelOf("homework", PLANS.cohort)).toBe("Homework");
     // a school seat keeps its teachers' Homework
-    expect(menuOf("practice", true, true)).toBe(SCHOOL_MENU);
+    expect(menuOf("practice", true, true)).toBe(GIVEN_WORK_MENU);
   });
 
   it("leaves the taught plans as they are", () => {
