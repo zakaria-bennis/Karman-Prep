@@ -29,6 +29,10 @@ export const subscriptionMetadataSchema = z.object({
   term: billingTermSchema,
 });
 
+/** Also on a subscription that starts with free days, when its buyer was told before paying that a card has
+ *  one free trial (billing/one-trial.ts). */
+export const TRIAL_RULE = { trial_rule: "one-per-card" } as const;
+
 /** Metadata Checkout puts on a one-payment session (cohort, private-10, private-20). `userId` is
  *  the student who gets it; `buyerId`, when present, the parent who paid for that student. */
 export const purchaseMetadataSchema = z.object({

@@ -2,6 +2,6 @@
 export type ShellUser = {
   name: string | null;
   email: string | null;
-  /** On the Free plan: the level check's result offers the free trial. */
+  /** On the Free plan with its free trial still to come: the level check's result offers it. */
   free?: boolean;
 };

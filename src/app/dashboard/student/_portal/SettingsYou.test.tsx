@@ -82,6 +82,18 @@ describe("My SAT's dates", () => {
     await waitFor(() => expect(m.save).toHaveBeenCalledWith({ dates: ["2027-03-06"] }));
   });
 
+  it("says how long Pro stays open when it does not follow the new date yet", async () => {
+    vi.setSystemTime(new Date("2026-12-01T18:00:00Z"));
+    const pro = "Your new date is saved. Pro stays open until March 6. Karman can keep it going.";
+    m.read.mockResolvedValue({ ok: true, chosen: [], next: null, pro: null });
+    m.save.mockResolvedValue({ ok: true, chosen: ["2027-05-01"], next: "2027-05-01", pro });
+    render(<Sat />);
+    await waitFor(() => expect(m.read).toHaveBeenCalled());
+    expect(screen.queryByText(pro)).toBeNull();
+    fireEvent.click(box("May 1, 2027"));
+    expect(await screen.findByText(pro)).toBeTruthy();
+  });
+
   it("puts the ticks back when the save fails, and says why", async () => {
     vi.setSystemTime(new Date("2026-12-01T18:00:00Z"));
     m.read.mockResolvedValue({ ok: true, chosen: [], next: null });

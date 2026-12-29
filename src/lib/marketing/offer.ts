@@ -171,6 +171,13 @@ export const NOT_RUNNING: readonly string[] = [MARCH_PROGRAM.id];
 /** The first cohort that runs: the dates for a family that has not settled on one. */
 export const FIRST_COHORT = NEXT_PROGRAMS[0];
 
+/** When a Cohort seat opens everything in Pro (founder, 2026-12-28: "Two weeks before class. ... Paid in
+ *  full still opens at once"): held with the deposit, this many days before the first class. */
+export const DEPOSIT_OPENS = {
+  daysBefore: 14,
+  before: "two weeks before the first class",
+} as const;
+
 /** The free strategy call before private tutoring, and the fit call before a program seat. */
 export const CALL_MINUTES = 20;
 
@@ -282,6 +289,12 @@ export const PRO_DEFAULT_TERM: ProTerm = "quarter";
  *  The selling pages never mention a card either way; the payment page states the amount and the
  *  day it is charged. */
 export const PRO_TRIAL = { days: 3 } as const;
+/** The tutor plan's free start (founder, 2026-12-28): a new tutor's first 14 days, their students on Pro. */
+export const TUTOR_TRIAL = { days: 14 } as const;
+/** One free trial per card (founder, 2026-12-28; billing/one-trial.ts). Said before the button wherever a
+ *  plan with a trial is paid for, and in the terms. */
+export const ONE_TRIAL_RULE =
+  "Each card or payment account gets one free trial of this plan. If yours already had one, your first payment is today.";
 
 /** What this many months of Pro cost paid by the month: the price crossed out beside a longer term
  *  (founder, 2026-12-28). It is a price Karman charges. */
@@ -333,7 +346,7 @@ export const TUTOR_AFFILIATE_PLAN = {
   studentPlan: "practice",
   maxStudents: 40,
   summary:
-    "Know what to teach each student next, go over what they missed, and send their parents an update. $199 a month for up to 40 students.",
+    "Know what to teach each student next, go over what they missed, and send their parents an update. New tutors get 14 days free, then $199 a month for up to 40 students.",
   includes: [
     "One code for up to 40 students at a time",
     "Pro for each student, free while your subscription is active",

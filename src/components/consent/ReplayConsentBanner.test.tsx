@@ -20,6 +20,7 @@ const card = () => screen.queryByRole("dialog");
 
 describe("the cookie card", () => {
   it.each([
+    "/research",
     "/reserve",
     "/reserve/welcome",
     "/reserve/pay",

@@ -3,7 +3,8 @@
 // (RegistrationFlight), with a made-up student and no saved seat, so its look and its steps can be checked
 // on phone and desktop without a payment. Its questions cannot save here, nor can its upload.
 // ?as=student shows the student's own version; ?last=1 opens on the last step (?score=1 there: the
-// score report; without it: the placement exam, due for the January cohort). Production builds return 404
+// score report; without it: the placement exam, due for the first cohort). ?deposit=1: a seat
+// held with the deposit, which opens later. Production builds return 404
 // (NODE_ENV is fixed at build time).
 // ============================================================
 
@@ -16,7 +17,9 @@ import "@/app/(site)/site-styles";
 import "@/app/onboarding/intake.css";
 import "@/app/onboarding/seat-entry.css";
 import { placementDue } from "@/lib/exams/placement-due";
-import { MARCH_PROGRAM } from "@/lib/marketing/offer";
+import { MARCH_PROGRAM, NEXT_PROGRAMS } from "@/lib/marketing/offer";
+import { opensOn } from "@/lib/plans/cohort-opening";
+import { opensWhen } from "@/lib/plans/opening-words";
 
 export const metadata: Metadata = {
   title: "Registration flight (dev)",
@@ -26,7 +29,7 @@ export const metadata: Metadata = {
 export default async function RegistrationDevPage({
   searchParams,
 }: {
-  searchParams: Promise<{ as?: string; last?: string; score?: string }>;
+  searchParams: Promise<{ as?: string; last?: string; score?: string; deposit?: string }>;
 }) {
   if (process.env.NODE_ENV === "production") notFound();
   const q = await searchParams;
@@ -40,6 +43,11 @@ export default async function RegistrationDevPage({
         registered={q.last === "1"}
         known={{ score: q.score === "1" ? "1180" : "", goal: "1400" }}
         due={placementDue(MARCH_PROGRAM.startDate, new Date().toISOString().slice(0, 10)).due}
+        opens={
+          q.deposit === "1"
+            ? opensWhen(opensOn(NEXT_PROGRAMS[0].startDate)?.toISOString() ?? null)
+            : null
+        }
       />
     </SitePage>
   );

@@ -89,12 +89,22 @@ export interface Charge {
 const NEVER_PAID = new Set(["incomplete", "incomplete_expired"]);
 /** Statuses whose latest renewal failed. */
 const UNPAID_NOW = new Set(["past_due", "unpaid"]);
-/** Statuses that count toward MRR today. */
-const LIVE_NOW = new Set(["active", "trialing"]);
+/** Stripe can end a plan a little after its free days do, and nothing was paid then. */
+const LATE = 3_600_000;
 
-/** A renewing subscription Stripe collected at least one payment for. */
+/** A renewing subscription Stripe collected at least one payment for: past its free days, and not ended
+ *  with them. */
 export function everPaid(sub: RawSub): boolean {
-  return isRenewingPlan(sub.planId) && !NEVER_PAID.has(sub.status);
+  if (!isRenewingPlan(sub.planId) || NEVER_PAID.has(sub.status) || sub.status === "trialing")
+    return false;
+  return !(ms(sub.canceledAt) <= ms(sub.trialEnd) + LATE);
+}
+
+/** When its first payment was due: the end of its free days, or the day it began. */
+function payingFrom(sub: RawSub): number {
+  const created = ms(sub.createdAt);
+  const trialEnd = ms(sub.trialEnd);
+  return trialEnd > created ? trialEnd : created;
 }
 
 export function familyOf(planId: string): Family | null {
@@ -107,10 +117,8 @@ const ms = (iso: string | null | undefined) => (iso ? Date.parse(iso) : NaN);
 
 /** Every payment a renewing subscription made up to `now`. */
 export function subscriptionCharges(sub: RawSub, now: number): Charge[] {
-  if (!isRenewingPlan(sub.planId) || NEVER_PAID.has(sub.status)) return [];
-  const created = ms(sub.createdAt);
-  const trialEnd = ms(sub.trialEnd);
-  const first = Number.isFinite(trialEnd) && trialEnd > created ? trialEnd : created;
+  if (!isRenewingPlan(sub.planId) || !everPaid(sub)) return [];
+  const first = payingFrom(sub);
   const canceled = ms(sub.canceledAt);
   const end = Math.min(now, Number.isFinite(canceled) ? canceled : Infinity);
   const term = termOf(sub.planId, sub.term);
@@ -132,7 +140,8 @@ export function subscriptionCharges(sub: RawSub, now: number): Charge[] {
       kind: k === 0 ? "first" : "renewal",
     });
   }
-  if (UNPAID_NOW.has(sub.status) && out.length > 1) out.pop();
+  // The payment page takes the first one, unless free days came before it: then it can fail too.
+  if (UNPAID_NOW.has(sub.status) && (out.length > 1 || sub.trialEnd)) out.pop();
   return out;
 }
 
@@ -184,12 +193,13 @@ export function ledger(subs: RawSub[], purchases: RawPurchase[], now: number): C
   ].sort((a, b) => a.at - b.at);
 }
 
-/** Whether a subscription was paying at instant t. At or after `now`, only active and trialing count. */
+/** Whether a subscription was paying at instant t. Free days are not paid for. At or
+ *  after `now`, only active counts. */
 export function liveAt(sub: RawSub, t: number, now: number): boolean {
-  if (!isRenewingPlan(sub.planId) || NEVER_PAID.has(sub.status)) return false;
-  if (t >= now) return LIVE_NOW.has(sub.status);
+  if (!everPaid(sub)) return false;
+  if (t >= now) return sub.status === "active";
   const canceled = ms(sub.canceledAt);
-  return ms(sub.createdAt) <= t && (!Number.isFinite(canceled) || canceled > t);
+  return payingFrom(sub) <= t && (!Number.isFinite(canceled) || canceled > t);
 }
 
 /** Monthly recurring revenue at instant t, in dollars (a 3-month plan counts a third a month, a
@@ -225,7 +235,7 @@ export function payingCustomersAt(
   return ids.size;
 }
 
-/** When each paying person first paid (subscription start or purchase). */
+/** When each paying person first paid (a subscription's first payment or a purchase). */
 export function firstPaidAt(subs: RawSub[], purchases: RawPurchase[]): Map<string, number> {
   const first = new Map<string, number>();
   const see = (id: string, at: number) => {
@@ -234,7 +244,7 @@ export function firstPaidAt(subs: RawSub[], purchases: RawPurchase[]): Map<strin
     if (cur === undefined || at < cur) first.set(id, at);
   };
   for (const s of subs) {
-    if (isRenewingPlan(s.planId) && !NEVER_PAID.has(s.status)) see(s.userId, ms(s.createdAt));
+    if (everPaid(s)) see(s.userId, payingFrom(s));
   }
   for (const p of purchases) if (isOneTimePlan(p.planId)) see(p.userId, ms(p.createdAt));
   return first;
@@ -243,7 +253,7 @@ export function firstPaidAt(subs: RawSub[], purchases: RawPurchase[]): Map<strin
 /** Subscriptions that ended in [from, to). */
 export function cancellationsIn(subs: RawSub[], from: number, to: number): RawSub[] {
   return subs.filter((s) => {
-    if (!isRenewingPlan(s.planId) || NEVER_PAID.has(s.status)) return false;
+    if (!everPaid(s)) return false;
     const c = ms(s.canceledAt);
     return Number.isFinite(c) && c >= from && c < to;
   });
@@ -259,7 +269,7 @@ export function monthlyChurn(subs: RawSub[], from: number, to: number): number |
   let exposure = 0;
   for (const s of subs) {
     if (!everPaid(s)) continue;
-    const start = Math.max(from, ms(s.createdAt));
+    const start = Math.max(from, payingFrom(s));
     const c = ms(s.canceledAt);
     const end = Math.min(to, Number.isFinite(c) ? c : Infinity);
     if (end > start) exposure += (end - start) / (30 * 86_400_000);

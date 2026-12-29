@@ -7,8 +7,7 @@ import "server-only";
  *
  * - the date passes the account page's check (sat-date-check.ts): after today in Central, and for the
  *   SAT one of College Board's dates;
- * - a saved date is never cleared once its SAT day has begun: with no date a package's access stays
- *   open (purchase-access.ts), so clearing would reopen a Private or Cohort purchase that has ended;
+ * - a saved date is never cleared once its SAT day has begun: an ended purchase stays as it is;
  * - a date still ahead lets a package paid late count again, so the Pro plan it kept ends
  *   now (package-rules.ts endKeptPlans). That never fails the save: a plan Stripe will not end is
  *   tried again on the student's next portal load, and the founder is told.
@@ -21,6 +20,11 @@ import "server-only";
  * nearest of them all is saved as next. Only "not sure yet" (null) clears the list, and a PSAT date
  * replaces it, as before.
  *
+ * Every change of the next date is also recorded (plans/sat-date-moves.ts), with the tutor who agreed to it
+ * when there is one: a purchase's access follows the first date, one later one, and any later one agreed to
+ * (founder, 2026-12-28; plans/access-date.ts). A date the student's own Karman tutor sets, or had already
+ * added to the student's list, is agreed to.
+ *
  * A date never ends a Private package while its hours are not all held (founder, 2026-12-17;
  * plans/resolve.ts), so nothing here touches a package.
  * A failed write to the table is logged and never fails the save.
@@ -32,6 +36,7 @@ import { savedTestDateProblem } from "@/lib/onboarding/sat-date-check";
 import { nearestTestDate, savedTestDatePassed, testDateOpen } from "@/lib/dates/test-day";
 import { endKeptPlans } from "@/lib/checkout/package-rules";
 import { untypedAdmin } from "@/lib/school/db";
+import { recordSatDateMove } from "@/lib/plans/sat-date-moves";
 import type { TestType } from "@/components/student-portal/settings/test-dates";
 
 export type SatDateSave =
@@ -88,6 +93,9 @@ export async function saveSatDate(
   }
   if (testDate === null && me?.saved && !testDateOpen(me.saved))
     return { ok: false, why: "passed" };
+  const was = me?.saved ?? null;
+  const agreedBy =
+    me && testDate && testDate !== was ? await agreedTo(db, me.id, testDate, change.by) : null;
   const { data: saved, error } = await db
     .from("users")
     .update({ ...also, test_type: testType, sat_test_date: testDate })
@@ -99,6 +107,8 @@ export async function saveSatDate(
   }
   const userId = ((saved ?? []) as { id?: string }[])[0]?.id ?? null;
   await keepTestDate(db, userId, testDate, source, chosen, addOnly, change.by);
+  if (userId && testDate !== was)
+    await recordSatDateMove(db, { clerkId, from: was, to: testDate, agreedBy });
   let ended: string[] = [];
   if (testDate && testDateOpen(testDate))
     ended = await endKeptPlans(clerkId).catch((e: unknown) => {
@@ -106,6 +116,41 @@ export async function saveSatDate(
       return [];
     });
   return { ok: true, ended };
+}
+
+/** users.id of the Karman tutor or admin behind this date: the one saving it, or the one who had added it
+ *  to the student's list. Null when nobody was, or it cannot be read: the date is saved all the same. */
+async function agreedTo(
+  db: ReturnType<typeof untypedAdmin>,
+  userId: string,
+  testDate: string,
+  by: string | undefined
+): Promise<string | null> {
+  try {
+    let who = by ?? null;
+    if (!who) {
+      const { data: rows, error } = await db
+        .from("student_test_dates")
+        .select("test_date, source, added_by")
+        .eq("user_id", userId)
+        .is("removed_at", null);
+      if (error) throw error;
+      type Row = { test_date: string; source: string; added_by: string | null };
+      who =
+        ((rows ?? []) as Row[]).find(
+          (r) => r.test_date.slice(0, 10) === testDate && r.source === "tutor"
+        )?.added_by ?? null;
+    }
+    if (!who) return null;
+    const { data, error } = await db.from("users").select("role").eq("id", who).maybeSingle();
+    if (error) throw error;
+    const role = (data as { role: string | null } | null)?.role;
+    // an outside tutor's students are on their own code: they do not agree for Karman
+    return role === "tutor" || role === "admin" ? who : null;
+  } catch (e) {
+    console.error("[sat-date] who set the date was not read:", (e as Error)?.message ?? e);
+    return null;
+  }
 }
 
 /** The account's id and saved date (YYYY-MM-DD); null with no account, undefined when it cannot be

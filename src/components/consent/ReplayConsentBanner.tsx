@@ -58,6 +58,8 @@ const NO_CARD = [
   "/join",
   "/tutors/welcome",
   "/coming-soon",
+  // the museum never scrolls, so its opening is always on screen, and further in the card lies on "Leave"
+  "/research",
   "/dev/onboarding",
   "/dev/registration",
 ];

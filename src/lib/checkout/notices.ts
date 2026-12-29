@@ -22,6 +22,9 @@ export const CHECKOUT_NOTICES = {
   /** Paid, then refunded in full or disputed at the bank (billing/given-back.ts). True whether or not its hours
    *  were ever added. */
   "payment-returned": `This payment was refunded, or your bank is reviewing it, so this page adds no hours. Questions? Email ${CONTACT.billing}.`,
+  /** One free trial per card (billing/one-trial.ts): the card had one, and the first payment was refused. */
+  "trial-unpaid":
+    "This card or payment account already had a free trial, so your first payment was due today, and it didn't go through. Pro isn't on yet. On the next page you can pay another way.",
   /** Founder's words, 2026-12-08 (W2): a Cohort seat whose class has ended, or whose SAT day has
    *  begun in Central. The Plan screen shows a "Book a call" link with it (SettingsPlan.tsx). */
   "cohort-ended":
@@ -53,6 +56,10 @@ export function noticeOf(code: string | null | undefined): string | null {
     ? CHECKOUT_NOTICES[code as CheckoutNotice]
     : null;
 }
+
+/** Where the button under a refusal goes: a first payment that failed is paid again on the Plan screen. */
+export const afterRefusal = (said: CheckoutNotice, next: string): string =>
+  said === "trial-unpaid" ? "/dashboard/student?page=account&folder=plan" : next;
 
 /** A path with the notice added. */
 export function withNotice(path: string, code: CheckoutNotice): string {

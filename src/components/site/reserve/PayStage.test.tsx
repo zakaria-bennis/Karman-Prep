@@ -200,3 +200,25 @@ it("leaves no timer behind when the page closes while waiting on the one-tap che
   unmount();
   expect(vi.getTimerCount()).toBe(0);
 });
+
+it("a plan with free days says under its button what is due if the card had them before", async () => {
+  m.loadStripe.mockResolvedValue(null);
+  const trial = {
+    steps: [{ when: "Today", what: "You pay $0." }],
+    go: "Start",
+    going: "Starting",
+    today: "today",
+    under: "$0 today, or {amount} today",
+    charged: "charged",
+  };
+  const { container } = render(<PayStage {...props} trial={trial} />);
+  expect(container.querySelector(".co-under")).toHaveTextContent("$0 today, or $39 today");
+});
+
+it("says what the payment changes above every way to pay, the one-tap ones too", async () => {
+  m.loadStripe.mockResolvedValue(null);
+  const { container } = render(<PayStage {...props} info="Pro opens February 15." />);
+  const info = screen.getByText("Pro opens February 15.");
+  const fast = container.querySelector(".co-fast")!;
+  expect(info.compareDocumentPosition(fast) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+});

@@ -14,11 +14,17 @@ export default function PayDone({
   paid,
   name,
   signedIn,
+  note,
+  unpaid,
 }: {
   token: string;
   paid: string;
   name: string;
   signedIn: boolean;
+  /** The card had its free trial before: why it was charged. */
+  note?: string | null;
+  /** That first payment was refused: the plan is not on, and the way on is another card. */
+  unpaid?: boolean;
 }) {
   const [problem, openCard, busy] = useActionState(openCardAction, null);
   const keys = (
@@ -27,8 +33,33 @@ export default function PayDone({
       <input type="hidden" name="paid" value={paid} />
     </>
   );
+  const card = (look: string, words: string) => (
+    <form action={openCard}>
+      {keys}
+      <button type="submit" className={look} aria-busy={busy || undefined} disabled={busy}>
+        {words}
+      </button>
+    </form>
+  );
+  const said = problem && (
+    <p className={styles.problem} role="alert">
+      {problem.say}
+    </p>
+  );
+  if (unpaid)
+    return (
+      <JoinFrame title="The payment didn’t go through">
+        <p>
+          This card or payment account already had a free trial, so the first payment was due today.{" "}
+          {name} doesn’t have Pro yet.
+        </p>
+        <div className={frame.actions}>{card(kit.go, "Pay with another card")}</div>
+        {said}
+      </JoinFrame>
+    );
   return (
     <JoinFrame title={`${name} has Pro`}>
+      {note && <p>{note}</p>}
       <p>
         {signedIn
           ? `Follow ${name}'s practice, scores and exams from your own portal. ${name} says yes first.`
@@ -41,18 +72,9 @@ export default function PayDone({
             Follow {name}
           </button>
         </form>
-        <form action={openCard}>
-          {keys}
-          <button type="submit" className={kit.quiet} aria-busy={busy || undefined} disabled={busy}>
-            Card and cancelling
-          </button>
-        </form>
+        {card(kit.quiet, "Card and cancelling")}
       </div>
-      {problem && (
-        <p className={styles.problem} role="alert">
-          {problem.say}
-        </p>
-      )}
+      {said}
     </JoinFrame>
   );
 }

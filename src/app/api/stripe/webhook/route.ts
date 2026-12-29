@@ -17,15 +17,21 @@ import { scheduleCohortInstallments } from "@/lib/integrations/stripe/installmen
 import { onInstallmentsChange } from "@/lib/billing/installments-ended";
 import { withWebhookInstrumentation } from "@/lib/observability/webhook";
 import { chargeMetadataSchema, purchaseMetadataSchema } from "@/lib/integrations/stripe/schemas";
-import { hasNoRowByDesign, subscriptionRow } from "@/lib/integrations/stripe/subscription-row";
+import {
+  endedAt,
+  hasNoRowByDesign,
+  subscriptionRow,
+} from "@/lib/integrations/stripe/subscription-row";
 import { createAdminClient } from "@/lib/supabase/server";
 import { welcomeStudent } from "@/lib/billing/welcome";
 import { alertSecondPro } from "@/lib/billing/two-pro";
+import { oneTrialPerCard } from "@/lib/billing/one-trial";
 import { endYearPlan } from "@/lib/billing/year-plan";
 import { LIVE_SUBSCRIPTION_STATUSES } from "@/lib/billing/subscription-pick";
 import { onDispute } from "@/lib/billing/disputes";
 import { alertGivenBack, moneyWentBack } from "@/lib/billing/given-back";
 import { recordPurchaseGrant } from "@/lib/plans";
+import { keepDeposit } from "@/lib/plans/cohort-deposits";
 import {
   alertCohortOverPrivate,
   endPlanOrAlert,
@@ -91,8 +97,8 @@ export const POST = withWebhookInstrumentation(
           if (await onInstallmentsChange(sent.id)) break;
           // Stripe's plan as it is now, not as this event saw it: events arrive out of order, and a
           // late older one must never put a newer plan back to an older one (review of PR 406, 2026-12-17)
-          const sub = await stripe.subscriptions.retrieve(sent.id);
-          const parsed = subscriptionRow(sub);
+          let sub: Stripe.Subscription = await stripe.subscriptions.retrieve(sent.id);
+          let parsed = subscriptionRow(sub);
           // No retry helps a subscription made outside our flow: acknowledge it.
           if (!parsed) break;
 
@@ -111,6 +117,11 @@ export const POST = withWebhookInstrumentation(
               break;
             }
           }
+
+          // a card has one free trial: one that had it before pays now (billing/one-trial.ts), and the plan
+          // is saved as it then stands
+          sub = await oneTrialPerCard(sub);
+          parsed = subscriptionRow(sub) ?? parsed;
 
           // Upsert on both events: Stripe may deliver `updated` before `created`.
           const { data: saved, error: saveError } = await supabase
@@ -157,7 +168,7 @@ export const POST = withWebhookInstrumentation(
           // has one, and a 500 would make Stripe retry for days. Any other miss is logged once.
           const { data: saved, error: saveError } = await supabase
             .from("subscriptions")
-            .update({ status: "canceled", canceled_at: new Date().toISOString() })
+            .update({ status: "canceled", canceled_at: endedAt(sub) })
             .eq("stripe_subscription_id", sub.id)
             .select("id, user_id, plan_id")
             .maybeSingle();
@@ -265,6 +276,8 @@ export const POST = withWebhookInstrumentation(
           // a package paid after its sale ended (a race at midnight Central, or a bank payment that
           // arrives late) is kept like any other and never refunded, and counts at once: hours never
           // end with an SAT (founder, 2026-12-17)
+          // a Cohort deposit's own terms first: its seat opens two weeks before the first class
+          await keepDeposit(session);
           await recordPurchaseGrant({
             userId: meta.data.userId,
             planId: meta.data.planId,
@@ -281,7 +294,7 @@ export const POST = withWebhookInstrumentation(
           await trackServer("paid", meta.data.userId, { plan: meta.data.planId }); // funnel step
           await alertCheckoutSale(session, bank, landedAt);
           // Private and the Cohort include all of Pro: the renewing plan ends now that they are paid
-          // (a Cohort deposit too: its grant opens the Cohort, Pro included, at once). A failure to
+          // (after a Cohort deposit, on the day its seat opens: pro-until-cohort.ts). A failure to
           // end it tells the founder and never blocks the steps above (endPlanOrAlert)
           if (replacesRenewing(meta.data.planId))
             await endPlanOrAlert(meta.data.userId, {
