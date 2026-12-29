@@ -172,7 +172,7 @@ export const RESERVE = {
       "The seat is reserved. I'm Karman. {count} quick questions and {name} is ready for day one.",
     /** How many questions are asked, as a word: fewer when the scores are already known. */
     counts: { 3: "Three", 4: "Four", 5: "Five" } as Record<number, string>,
-    helloButton: "Take off",
+    helloButton: "Get started",
     score: {
       say: "Where is {name} taking off from?",
       headline: "Latest SAT score",
