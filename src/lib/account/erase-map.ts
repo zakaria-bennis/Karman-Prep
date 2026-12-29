@@ -109,6 +109,7 @@ export const STAFF: readonly string[] = [
   "tutor_private_notes.tutor_user_id",
   "tutor_session_plans.tutor_user_id",
   "tutor_settings.tutor_user_id",
+  "tutor_settings.zoom_account_email",
   "tutor_settings.zoom_user_id",
   "tutor_student_prefs.tutor_user_id",
 ];

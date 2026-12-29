@@ -524,7 +524,7 @@
     grid-template-columns: minmax(0, 1fr);
     padding-top: 0;
   }
-  .ks:has(.ct) .hd {
+  .ks:has(.ct) :is(.hd, .theme) {
     display: none;
   }
   .ks .ct-wood {

@@ -3,7 +3,7 @@
 //
 // A link belongs to one Karman user. A student's feed lists their own
 // sessions, classes and due dates; a parent's feed lists the same for
-// every linked student. Nothing else is reachable through a token.
+// every linked student; a tutor's, what they teach (./tutor.ts). Nothing else is reachable through a token.
 // ============================================================
 
 import "server-only";
@@ -13,6 +13,7 @@ import { CLASS_BOOKING, hasClassSeat } from "@/lib/plans/class-seat";
 import { createAdminClient } from "@/lib/supabase/server";
 import { resolveCalendarTimeZone } from "@/lib/learn/zone-day";
 import { buildIcsCalendar } from "./ics";
+import { noteRead, tutorFeedEvents, type TutorOwner } from "./tutor";
 import {
   sortFeedEvents,
   studentFeedEvents,
@@ -72,16 +73,29 @@ export async function resetFeedToken(userId: string): Promise<string> {
   const { error } = await supabase
     .from("calendar_feed_tokens")
     .upsert(
-      { user_id: userId, token, created_at: new Date().toISOString() },
+      { user_id: userId, token, created_at: new Date().toISOString(), ...UNREAD },
       { onConflict: "user_id" }
     );
   if (error) throw error;
   return token;
 }
 
+/** A new link nobody has read yet. Named apart: these columns are newer than the generated types. */
+const UNREAD: object = { fetched_at: null, fetched_by: null };
+
+/** Turns the link off; every calendar subscribed to it stops updating. */
+export async function removeFeedToken(userId: string): Promise<void> {
+  const { error } = await createAdminClient()
+    .from("calendar_feed_tokens")
+    .delete()
+    .eq("user_id", userId);
+  if (error) throw error;
+}
+
 interface FeedOwner {
   id: string;
   role: string;
+  clerk_id: string;
 }
 
 interface StudentProfile {
@@ -246,24 +260,36 @@ async function studentsForOwner(
 
 /**
  * Builds the .ics body for a token, or null when the token is unknown or
- * belongs to an account without a calendar (tutors, admins).
+ * belongs to an account without a calendar (admins, schools).
  */
 export async function buildFeedForToken(
   rawToken: string,
   siteUrl: string,
-  now: Date = new Date()
+  now: Date = new Date(),
+  agent: string | null = null
 ): Promise<string | null> {
   const parsed = feedTokenSchema.safeParse(rawToken);
   if (!parsed.success) return null;
   const supabase = createAdminClient();
   const { data: link, error } = await supabase
     .from("calendar_feed_tokens")
-    .select("user_id, owner:users!calendar_feed_tokens_user_id_fkey ( id, role )")
+    .select("user_id, owner:users!calendar_feed_tokens_user_id_fkey ( id, role, clerk_id )")
     .eq("token", parsed.data)
     .maybeSingle();
   if (error) throw error;
   const owner = (Array.isArray(link?.owner) ? link.owner[0] : link?.owner) as FeedOwner | null;
-  if (!link || !owner || (owner.role !== "student" && owner.role !== "parent")) return null;
+  if (!link || !owner) return null;
+  if (owner.role === "tutor" || owner.role === "affiliate_tutor") {
+    const events = sortFeedEvents(await tutorFeedEvents(owner satisfies TutorOwner, now));
+    await noteRead(parsed.data, agent, now);
+    return buildIcsCalendar({
+      name: "Karman",
+      description: "Your sessions from Karman. Move or cancel them in Karman.",
+      generatedAt: now,
+      events,
+    });
+  }
+  if (owner.role !== "student" && owner.role !== "parent") return null;
 
   const students = await studentsForOwner(supabase, owner);
   const isParent = owner.role === "parent";

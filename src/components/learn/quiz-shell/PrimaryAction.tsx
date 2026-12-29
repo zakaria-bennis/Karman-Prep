@@ -34,7 +34,7 @@ export function PrimaryAction({
   /** The section is on its way to the server: Submit says it is working and ignores presses. */
   submitting?: boolean;
   /** What is being submitted: a section, an exam's module, a time trial's round. */
-  unit?: "section" | "module" | "round";
+  unit?: "section" | "module" | "round" | "set";
   grading: "instant" | "end" | "locked";
   /** The question in front of the student has been graded. */
   graded: boolean;

@@ -44,7 +44,7 @@ export type EndView = {
   title: string;
   right: number;
   total: number;
-  /** How many were answered, where a question can be left blank (a time trial). */
+  /** How many were answered, where a question can be left blank (a time trial, a mistake set). */
   answered?: number;
   /** Every answer, first to last (endless: the whole run). */
   answers: EndAnswer[];

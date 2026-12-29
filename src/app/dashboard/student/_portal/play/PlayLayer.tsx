@@ -35,9 +35,9 @@ import { usePlayViewer } from "./playViewer";
 import { PRO_WORDS, TRIAL_WORDS } from "../trial/words";
 import { askUpgrade } from "../upgradeStore";
 import { ActivityEnd } from "./ActivityEnd";
-import { ChallengeLook, ChallengePlay } from "./ChallengePlay";
+import { ChallengePlay } from "./ChallengePlay";
+import { gradedRun, LookBack, type Graded } from "./LookBack";
 import { useClerkWho, waitsForClerk } from "./useClerkWho";
-import type { StudentQuizQuestion, StudentQuizReview } from "@/types/quiz";
 import { endActions } from "./end-actions";
 import { endFromRun } from "./end-from-run";
 import { localEnd } from "./local-end";
@@ -118,14 +118,9 @@ export function PlayLayer({
   }, []);
   /** The finished run's misses, for "Review mistakes". */
   const [missed, setMissed] = useState<string[]>([]);
-  // the challenge, as graded, for its ending's look-only Review; open while `looking`
-  const [graded, setGraded] = useState<{
-    questions: StudentQuizQuestion[];
-    reviews: Record<string, StudentQuizReview>;
-    seed: string;
-    day: string;
-  } | null>(null);
-  const [looking, setLooking] = useState(false);
+  // the challenge or the review, as graded, for a look back from its ending: open at the question `looking` says
+  const [graded, setGraded] = useState<Graded | null>(null);
+  const [looking, setLooking] = useState<number | null>(null);
   // what is next on the student's day: the page that started this knows best, else the account says
   const fromAccount = useNextTask(request);
   const step = actions?.next === undefined ? fromAccount : actions.next;
@@ -198,12 +193,15 @@ export function PlayLayer({
           return setPhase({ at: "error", text: r.error, limit: r.limit, done: r.done });
         failed.current = null;
         // a run that was already finished (today's Daily 10 done) goes straight to its ending
-        if (r.kind === "run" && r.view.completedAt)
+        if (r.kind === "run" && r.view.completedAt) {
+          setGraded(gradedRun(r.view, r.seed));
           return setPhase({ at: "ended", end: endFromRun(r.view, { wallet }) });
+        }
         // reopened while its finish is still being saved: the wait stays up until it is finished
         if (r.kind === "run" && isFinishing(r.view)) {
           void untilFinished(askRun(r.view.id), () => live).then((done) => {
             if (!live) return;
+            if (done) setGraded(gradedRun(done, r.seed));
             setPhase(done ? { at: "ended", end: endFromRun(done, { wallet }) } : unreached());
           });
           return;
@@ -379,8 +377,8 @@ export function PlayLayer({
   }, [onClose, router, finished, under]);
   // the browser's Back does what Exit does: a time trial asks first, for its clock runs on
   useBackCloses(() => {
-    if (looking) {
-      setLooking(false);
+    if (looking !== null) {
+      setLooking(null);
       return "stay";
     }
     if (request.kind === "trial" && playing && !waiting) {
@@ -441,6 +439,7 @@ export function PlayLayer({
           .filter((r) => !r.isCorrect)
           .map((r) => r.questionId)
       );
+      setGraded(gradedRun(view, opened.seed));
       finish(opened, endFromRun(view, { wallet, openMs: openMs.current }));
     };
     body = (
@@ -486,7 +485,8 @@ export function PlayLayer({
               .map((q) => q.question),
             reviews,
             seed: opened.today.seed,
-            day: opened.today.day,
+            section: "Challenge",
+            id: `challenge-${opened.today.day}`,
           });
           finish(opened, {
             activity: "challenge",
@@ -627,7 +627,8 @@ export function PlayLayer({
           noWorld={request.kind === "challenge" && request.noWorld}
           intro={phase.at === "ending" ? { kind: "singularity", card } : undefined}
           onGone={() => setPhase({ at: "ended", end })}
-          paused={looking}
+          paused={looking !== null}
+          onOpen={graded && request.kind !== "challenge" ? setLooking : undefined}
           actions={endActions(request, {
             ...actions,
             next: step && {
@@ -647,7 +648,7 @@ export function PlayLayer({
             },
             review: () =>
               graded && request.kind === "challenge"
-                ? setLooking(true)
+                ? setLooking(0)
                 : setRequest(
                     missed.length
                       ? { kind: "review", questionIds: missed }
@@ -660,9 +661,14 @@ export function PlayLayer({
           })}
         />
       )}
-      {looking && graded && (
+      {looking !== null && graded && (
         <div className={styles.look}>
-          <ChallengeLook {...graded} onDone={() => setLooking(false)} />
+          <LookBack
+            {...graded}
+            at={looking}
+            noWorld={request.kind === "challenge"}
+            onDone={() => setLooking(null)}
+          />
         </div>
       )}
     </div>

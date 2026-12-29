@@ -5,6 +5,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { FAILED, VIEWING, returnNotice } from "./returnNotice";
 
+vi.mock("./connection-actions", () => ({
+  actionCheckConnections: vi.fn(async () => ({ ok: false })),
+  actionAppleLink: vi.fn(),
+}));
 vi.mock("./actions", () => ({ actionAccount: async () => ({ ok: false, error: "x" }) }));
 vi.mock("./calendar-actions", () => ({ actionDisconnectCalendar: vi.fn() }));
 vi.mock("./booking-actions", () => ({ pickCalEventTypeAction: vi.fn() }));

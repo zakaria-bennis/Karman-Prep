@@ -45,7 +45,7 @@ vi.mock("./secrets", () => ({
   unseal: (s: string | null) => (s ? s.slice(2) : null),
 }));
 
-import { accessFor } from "./links";
+import { accessFor, askAccess } from "./links";
 
 const sealed = (t: object) => `S:${JSON.stringify(t)}`;
 const old = sealed({ refresh: "r-old", access: "a-old", expires: 1 });
@@ -90,8 +90,37 @@ describe("accessFor (Zoom)", () => {
   it("shows Zoom as not connected when Zoom refuses the refresh token", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("{}", { status: 400 }));
     expect(await accessFor("zoom", "t1")).toBeNull();
-    expect(db.updates[0].row).toEqual({ zoom_oauth_enc: null, zoom_connected_at: null });
+    expect(db.updates[0].row).toEqual({
+      zoom_oauth_enc: null,
+      zoom_connected_at: null,
+      zoom_lost_at: expect.any(String),
+    });
     expect(db.updates[0].eqs).toContainEqual(["zoom_oauth_enc", old]);
+  });
+
+  it("stays connected when the refusal is not about the tutor", async () => {
+    for (const [status, body] of [
+      [401, { error: "invalid_client" }],
+      [429, {}],
+      [403, {}],
+      [503, {}],
+    ] as const) {
+      vi.spyOn(globalThis, "fetch").mockResolvedValue(
+        new Response(JSON.stringify(body), { status })
+      );
+      expect(await askAccess("zoom", "t1")).toBe("unsure");
+    }
+    expect(db.updates).toHaveLength(0);
+  });
+
+  it("does not hand out again a token Zoom refused before its time", async () => {
+    db.stored = sealed({ refresh: "r", access: "a-spent", expires: Date.now() + 3_600_000 });
+    const asked = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue(new Response(JSON.stringify({ access_token: "a-new" })));
+    expect(await askAccess("zoom", "t1")).toEqual({ access: "a-spent" });
+    expect(asked).not.toHaveBeenCalled();
+    expect(await askAccess("zoom", "t1", "a-spent")).toEqual({ access: "a-new" });
   });
 
   it("stays connected after a network failure", async () => {

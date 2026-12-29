@@ -9,6 +9,11 @@ import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 type ShellProps = {
+  mode: { grading: string; clock: { kind: string } };
+  section: string;
+  unit?: string;
+  hasCalculator?: boolean;
+  reviews: object;
   startedAtMs?: number;
   clockHeldAt?: number;
   index: number;
@@ -613,5 +618,37 @@ describe("leaving a set, and the plan's limit", () => {
     render(<RunPlay view={set()} seed="s" {...h} />);
     await act(async () => shell.props.onSubmit!("q2", "A"));
     expect(h.onError).toHaveBeenLastCalledWith("No more.", true);
+  });
+});
+
+describe("a mistake set", () => {
+  it("has no clock, no results, and the calculator on its Math questions only", async () => {
+    const base = trial("2026-12-08T18:00:00.000Z") as { sections: object[] };
+    const view = {
+      ...base,
+      kind: "practice-set",
+      title: "Mistake set",
+      scope: "review:log",
+      sections: [
+        {
+          ...base.sections[0],
+          seconds: null,
+          questions: [q("q1"), { id: "q2", subject: "reading" }],
+        },
+      ],
+    } as never;
+    const no = vi.fn();
+    render(
+      <RunPlay view={view} seed="s" onFinished={no} onFinishing={no} onExit={no} onError={no} />
+    );
+    expect(shell.props).toMatchObject({
+      mode: { grading: "end", clock: { kind: "none" } },
+      section: "Mistake set",
+      unit: "set",
+      reviews: {},
+      hasCalculator: true,
+    });
+    act(() => shell.props.onNavigate(1));
+    expect(shell.props.hasCalculator).toBe(false);
   });
 });

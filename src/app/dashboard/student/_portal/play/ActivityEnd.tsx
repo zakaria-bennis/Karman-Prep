@@ -208,6 +208,7 @@ export function ActivityEnd({
   onGone,
   noWorld,
   paused,
+  onOpen,
 }: {
   view: EndView;
   /** Keep the host's picture behind (the challenge's city) instead of the landscape. */
@@ -218,6 +219,8 @@ export function ActivityEnd({
   onGone?: () => void;
   /** Something sits over the ending (the challenge's Review): its keys are not the ending's. */
   paused?: boolean;
+  /** Opens an answer's question with its explanation, by its place in the list: a review of mistakes. */
+  onOpen?: (at: number) => void;
 }) {
   const root = useRef<HTMLDivElement>(null);
   const ringSvg = useRef<SVGSVGElement>(null);
@@ -489,12 +492,15 @@ export function ActivityEnd({
                   )}
                   <span className="sr-only">
                     {a.rescued ? "Put right" : a.ok ? "Correct" : "Missed"}
-                    {!bare && a.missedAt && `, missed the last time: ${dayOf(a.missedAt)}`}
+                    {!bare &&
+                      a.missedAt &&
+                      !onOpen &&
+                      `, missed the last time: ${dayOf(a.missedAt)}`}
                   </span>
-                  {!bare && a.missedAt && (
+                  {!bare && a.missedAt && !onOpen && (
                     <ThenNow missedAt={a.missedAt} ok={a.ok || !!a.rescued} />
                   )}
-                  {!bare && !a.missedAt && (
+                  {!bare && (!a.missedAt || onOpen) && (
                     <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
                       {a.ok || a.rescued ? (
                         <path pathLength="1" d="M5 12.500l4.500 4.500L19 7.500" />
@@ -503,6 +509,18 @@ export function ActivityEnd({
                       )}
                     </svg>
                   )}
+                  {!bare && onOpen && (
+                    <button
+                      type="button"
+                      className={o.open}
+                      aria-label={`Question ${i + 1}: see the explanation`}
+                      onClick={() => onOpen(i)}
+                    >
+                      <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
+                        <path d="M8 5l5 5-5 5" />
+                      </svg>
+                    </button>
+                  )}
                 </li>
               ))}
             </ol>
@@ -510,7 +528,13 @@ export function ActivityEnd({
           {next.others.length > 0 && <Others links={next.others} />}
         </section>
 
-        <nav className={p.foot} ref={foot} data-held={!begun || undefined} aria-label="Next">
+        <nav
+          className={p.foot}
+          ref={foot}
+          data-held={!begun || undefined}
+          data-fit={!!onOpen || undefined}
+          aria-label="Next"
+        >
           <Go onClick={next.main.onClick} note={next.main.note}>
             {next.main.label}
           </Go>

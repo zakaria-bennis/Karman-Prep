@@ -9,6 +9,7 @@ vi.mock("@/lib/supabase/server", () => ({
   },
 }));
 
+import { LOOK_EVERY_MS } from "@/lib/tutor-connections/health";
 import { fakeProvider, fakeStore } from "./fakes";
 import type { PlannedSession } from "./plan";
 import { openTokens, PROVIDERS, sealTokens } from "./sign-in";
@@ -62,7 +63,11 @@ describe.each(PROVIDERS)("%s", (provider) => {
     await t.run();
     expect([...t.far.calendars.values()]).toEqual(["Karman"]);
     expect(t.starts()).toEqual(t.wanted());
-    expect(t.world.next!.getTime()).toBeGreaterThan(Date.now() + DAY - 60_000);
+    expect(t.world.next!.getTime()).toBeGreaterThan(Date.now() + LOOK_EVERY_MS - 60_000);
+    expect(t.world.row).toMatchObject({
+      checked_at: expect.any(String),
+      sent_at: expect.any(String),
+    });
     t.far.calls.length = 0;
     await t.run();
     expect(t.far.calls).toEqual([]);
@@ -145,6 +150,29 @@ describe.each(PROVIDERS)("%s", (provider) => {
     await t.run();
     expect(t.far.calls.filter((c) => c === "token")).toHaveLength(1);
     expect(t.starts()).toEqual(t.wanted());
+  });
+
+  it("with nothing to change, still sees that Karman is let in and its calendar is there", async () => {
+    const later = async (change: (t: ReturnType<typeof setUp>) => void) => {
+      const t = setUp();
+      await t.run();
+      const old = new Date(BEGAN - DAY).toISOString();
+      t.world.row = { ...t.world.row!, checked_at: old };
+      t.far.calls.length = 0;
+      change(t);
+      await t.run();
+      return { ...t.world.row!, calls: t.far.calls.length, was: old };
+    };
+    const fine = await later(() => undefined);
+    expect(fine).toMatchObject({ state: "on", tries: 0, calls: 1 });
+    expect(fine.checked_at).not.toBe(fine.was);
+    expect(await later((t) => t.far.calendars.clear())).toMatchObject({ why: "deleted" });
+    expect(
+      await later((t) => Object.assign(t.far.state, { grant: false, access: "changed" }))
+    ).toMatchObject({ state: "again", why: "refused" });
+    // no answer is never "disconnected"
+    const down = await later((t) => (t.far.state.fail = () => "stall"));
+    expect(down).toMatchObject({ state: "on", tries: 1, checked_at: down.was });
   });
 
   it("asks the tutor to connect again when they took the permission back", async () => {

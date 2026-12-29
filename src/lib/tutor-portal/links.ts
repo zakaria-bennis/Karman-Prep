@@ -89,6 +89,12 @@ export function authorizeUrl(service: LinkService, origin: string, state: string
 
 type Tokens = { refresh: string; access?: string; expires?: number };
 
+/** The company says this tutor's permission has ended: they connect again. Any other failure is ours or theirs,
+ *  and passes. */
+class Refused extends Error {}
+/** Karman's own keys are wrong: not the tutor's to mend. */
+const OURS = new Set(["invalid_client", "unauthorized_client"]);
+
 async function tokenCall(service: LinkService, body: Record<string, string>): Promise<Tokens> {
   const e = endpoints(service);
   if (!e) throw new Error("not configured");
@@ -105,7 +111,10 @@ async function tokenCall(service: LinkService, body: Record<string, string>): Pr
     refresh_token?: string;
     access_token?: string;
     expires_in?: number;
+    error?: string;
   };
+  if ((res.status === 400 || res.status === 401) && !OURS.has(json.error ?? ""))
+    throw new Refused(`token ${res.status}`);
   if (!res.ok || !json.access_token) throw new Error(`token ${res.status}`);
   return {
     refresh: json.refresh_token ?? body.refresh_token ?? "",
@@ -147,7 +156,11 @@ export async function finishLink(
     if (service === "zoom") {
       row.zoom_connected_at = now;
       // the Zoom user id, so a transcript Zoom announces (its webhook) finds its tutor
-      row.zoom_user_id = await zoomUserId(tokens.access!).catch(() => null);
+      const me = await zoomMe(tokens.access!).catch(() => null);
+      row.zoom_user_id = me?.id ?? null;
+      row.zoom_account_email = me?.email?.slice(0, 320) ?? null;
+      // the first check comes as Account opens (zoom-check.ts)
+      Object.assign(row, ZOOM_UNCHECKED);
     } else {
       row.mail_provider = service;
       row.mail_address = await whoIs(service, tokens.access!).catch(() => null);
@@ -159,12 +172,21 @@ export async function finishLink(
   }
 }
 
-async function zoomUserId(access: string): Promise<string | null> {
+/** A connection not looked at yet. */
+export const ZOOM_UNCHECKED = {
+  zoom_check: null,
+  zoom_checked_at: null,
+  zoom_tried_at: null,
+  zoom_unsure_at: null,
+  zoom_lost_at: null,
+} as const;
+
+async function zoomMe(access: string): Promise<{ id?: string; email?: string } | null> {
   const res = await fetch("https://api.zoom.us/v2/users/me", {
     signal: giveUp(),
     headers: { authorization: `Bearer ${access}` },
   });
-  return res.ok ? (((await res.json()) as { id?: string }).id ?? null) : null;
+  return res.ok ? ((await res.json()) as { id?: string; email?: string }) : null;
 }
 
 async function whoIs(service: "google" | "microsoft", access: string): Promise<string | null> {
@@ -182,29 +204,45 @@ async function whoIs(service: "google" | "microsoft", access: string): Promise<s
 
 /** A fresh access token for a linked account, or null when it is not linked. */
 export async function accessFor(service: LinkService, tutorUserId: string): Promise<string | null> {
-  if (!linkReady(service)) return null;
-  const { data } = await db()
+  const got = await askAccess(service, tutorUserId);
+  return typeof got === "string" ? null : got.access;
+}
+
+/** The same, saying why there is none. none: not linked. refused: the company ended it, and it is now kept as not
+ *  linked. unsure: no answer, or one that says nothing about this tutor. `spent`: an access token they refused
+ *  before its time, so it is not handed out again. */
+export async function askAccess(
+  service: LinkService,
+  tutorUserId: string,
+  spent?: string
+): Promise<{ access: string } | "none" | "refused" | "unsure"> {
+  if (!linkReady(service)) return "none";
+  const { data, error } = await db()
     .from("tutor_settings")
     .select("mail_provider, mail_token_enc, zoom_oauth_enc")
     .eq("tutor_user_id", tutorUserId)
     .maybeSingle();
+  if (error) return "unsure";
   const row = data as {
     mail_provider: string | null;
     mail_token_enc: string | null;
     zoom_oauth_enc: string | null;
   } | null;
-  if (!row) return null;
-  if (service !== "zoom" && row.mail_provider !== service) return null;
-  const raw = unseal(row[COLUMN[service]]);
-  if (!raw) return null;
-  const tokens = JSON.parse(raw) as Tokens;
-  if (tokens.access && tokens.expires && tokens.expires > Date.now()) return tokens.access;
   const column = COLUMN[service];
-  const stored = row[column];
+  const stored = row?.[column];
+  if (!stored || (service !== "zoom" && row.mail_provider !== service)) return "none";
+  const usable = (sealed: string | null) => {
+    const t = JSON.parse(unseal(sealed) ?? "{}") as Partial<Tokens>;
+    return t.access && t.access !== spent && t.expires && t.expires > Date.now() ? t.access : null;
+  };
+  const raw = unseal(stored);
+  if (!raw) return "unsure";
+  const still = usable(stored);
+  if (still) return { access: still };
   try {
     const fresh = await tokenCall(service, {
       grant_type: "refresh_token",
-      refresh_token: tokens.refresh,
+      refresh_token: (JSON.parse(raw) as Tokens).refresh,
     });
     // saved only over the tokens this refresh started from, so two refreshes at once cannot leave
     // the older (now dead) refresh token stored
@@ -213,7 +251,7 @@ export async function accessFor(service: LinkService, tutorUserId: string): Prom
       .update({ [column]: seal(JSON.stringify(fresh)) })
       .eq("tutor_user_id", tutorUserId)
       .eq(column, stored);
-    return fresh.access ?? null;
+    return { access: fresh.access! };
   } catch (err) {
     // another refresh may have won: use what it stored
     const { data: again } = await db()
@@ -222,22 +260,26 @@ export async function accessFor(service: LinkService, tutorUserId: string): Prom
       .eq("tutor_user_id", tutorUserId)
       .maybeSingle();
     const now = (again as Record<string, string | null> | null)?.[column] ?? null;
-    if (now && now !== stored) {
-      const won = JSON.parse(unseal(now) ?? "{}") as Partial<Tokens>;
-      if (won.access && won.expires && won.expires > Date.now()) return won.access;
+    if (now !== stored) {
+      const won = usable(now);
+      return won ? { access: won } : "unsure";
     }
-    // the company refused the refresh token: show the account as not connected, not "connected"
-    if (now === stored && err instanceof Error && /^token 4\d\d$/.test(err.message))
-      await db()
-        .from("tutor_settings")
-        .update(
-          service === "zoom"
-            ? { zoom_oauth_enc: null, zoom_connected_at: null }
-            : { mail_token_enc: null, mail_provider: null, mail_address: null }
-        )
-        .eq("tutor_user_id", tutorUserId)
-        .eq(column, stored);
-    return null;
+    if (!(err instanceof Refused)) return "unsure";
+    // refused: show the account as not connected, not "connected"
+    await db()
+      .from("tutor_settings")
+      .update(
+        service === "zoom"
+          ? {
+              zoom_oauth_enc: null,
+              zoom_connected_at: null,
+              zoom_lost_at: new Date().toISOString(),
+            }
+          : { mail_token_enc: null, mail_provider: null, mail_address: null }
+      )
+      .eq("tutor_user_id", tutorUserId)
+      .eq(column, stored);
+    return "refused";
   }
 }
 

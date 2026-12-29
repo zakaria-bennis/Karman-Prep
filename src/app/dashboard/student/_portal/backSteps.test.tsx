@@ -226,6 +226,8 @@ const title = () => screen.getByRole("heading", { level: 1 }).textContent;
 
 it("Mistake Log on a phone: Back steps from the question to the sitting to the log", async () => {
   render(<Log />);
+  await press("Filter");
+  await press("Sessions");
   await press(/^Daily 10/);
   expect(title()).toBe("Daily 10");
   expect(window.history.length).toBe(first + 1);
@@ -244,14 +246,15 @@ it("Mistake Log on a phone: Back steps from the question to the sitting to the l
   expect(window.location.pathname).toBe("/before");
 });
 
-it("Mistake Log on a phone: a question opened from Missed comes back to Missed", async () => {
+it("Mistake Log on a phone: Back steps from a mistake to the list it came from", async () => {
   render(<Log />);
-  await press("Missed");
-  await press(/Circles/);
+  await press("Filter");
+  await press("Missed twice");
+  await press("To fix");
+  await press(/^Circles and radians/);
   expect(title()).toBe("Question 1");
   await back();
   expect(title()).toBe("Mistake Log");
-  expect(screen.getByRole("button", { name: "Missed", pressed: true })).toBeTruthy();
   await forward();
   expect(title()).toBe("Question 1");
 });

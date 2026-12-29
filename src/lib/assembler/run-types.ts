@@ -50,6 +50,8 @@ export type RunForm = {
   /** Level check: each question's skill among the skills (src/lib/skills/ids72.ts), kept when the run
    *  is built, so the result can name skills as the Library does. */
   skills72?: Record<string, string>;
+  /** A mistake set handed in: the questions left blank, which are not saved as answers (mistake-set-run.ts). */
+  blank?: string[];
 };
 
 export type RunResponse = {
@@ -79,6 +81,8 @@ export type SkillMove = {
 export type RunResult = {
   right: number;
   total: number;
+  /** A mistake set, which can be handed in with questions left blank: how many were answered. */
+  answered?: number;
   /** Per section: right of total. */
   sections: {
     key: string;

@@ -64,7 +64,10 @@ describe("questions answered", () => {
     const { tables, trials } = student();
     const exam = tables.exam_sittings.at(-1)!;
     const trial = tables.quiz_runs.find((r) => trials.has(r.id))!;
-    for (const at of [exam.completed_at, trial.started_at] as string[]) {
+    // the day of its middle answer: near midnight a trial can begin on one day and be answered on the next
+    const answers = tables.quiz_run_responses.filter((r) => r.run_id === trial.id);
+    const middle = answers[Math.floor(answers.length / 2)];
+    for (const at of [exam.completed_at, middle.answered_at] as string[]) {
       const day = centralDay(Date.parse(at));
       const others = await dayAnswers(state.client as never, MADE_UP.clerkId, day);
       const report = buildDailyReport(

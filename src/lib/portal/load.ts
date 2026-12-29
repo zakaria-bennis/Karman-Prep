@@ -309,7 +309,7 @@ export function startPortalReads(
       db
         .from("quiz_runs")
         .select(
-          "kind, scope, size:form->adaptive->size, mode:form->play->>mode, practiceSet:form->play->practiceSet, sections:form->sections, quiz_run_responses(question_id), quiz_run_picks(question_id, answer)"
+          "kind, scope, size:form->adaptive->size, mode:form->play->>mode, practiceSet:form->play->practiceSet, grading:form->>grading, sections:form->sections, quiz_run_responses(question_id), quiz_run_picks(question_id, answer)"
         )
         .eq("student_id", clerkId)
         .in("kind", ["daily-ten", "practice-set", "diagnostic"])

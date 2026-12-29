@@ -13,6 +13,7 @@ import { Group, Pick, Row, Say } from "@/app/dashboard/student/_portal/settingsC
 import { useSignOut } from "@/app/dashboard/student/_portal/useSignOut";
 import kit from "@/components/portal-kit/kit.module.css";
 import { AccountLinks } from "./AccountLinks";
+import { AppleCalendar } from "./AppleCalendar";
 import { actionAccount, type AccountState } from "./actions";
 import { Chev, Head } from "./Bits";
 import { CalendarLink } from "./CalendarLink";
@@ -235,12 +236,14 @@ export default function Account({
               </Row>
               {error?.at === "pay" && <Say tone="problem">{error.text}</Say>}
             </Group>
+            <AppleCalendar />
             <AccountLinks notice={notice.link} here={toLinks} />
           </div>
         )}
         {!staff && (
           <div className={settings.pane}>
             <CalendarLink />
+            <AppleCalendar />
             <AccountLinks notice={notice.link} here={toLinks} zoomOnly />
           </div>
         )}
