@@ -1,29 +1,95 @@
 "use client";
 
 // The five things a tutor gets, beside the tutor portal itself (founder, 2026-12-22: "show them what the
-// actual portal looks like in dark mode ... an auto-flipping slideshow based on the five points"). Each point
-// has its own real screen, taken from the portal over made-up students (scripts/dev/tutor-page-shots.mjs):
-// on a MacBook, or in the iPhone frame on a phone. It turns to the next by itself while it is on
-// screen. The pointer or the keyboard on it holds it, a press on a point shows that one and stops the
-// turning for good, and with less motion it never turns.
+// actual portal looks like ... an auto-flipping slideshow based on the five points"). Each point has its own
+// piece of the real portal, over made-up students (scripts/dev/tutor-page-shots.mjs). The opening has the page's one
+// laptop (founder, 2026-12-28: "don't repeat laptop"), so here the panels stand on their own, and only the
+// parents' update, which a tutor sends on the way out, is on a phone. By day they are the portal's light
+// look, by night its dark one. It turns to the next by itself while it is on screen. The pointer or the
+// keyboard on it holds it, a press on a point shows that one and stops the turning for good, and with less
+// motion it never turns.
 //   The clock is an animation nobody sees (.pt-clock): holding the show pauses it, and the next point comes
 // when it ends.
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
 import { Sticker } from "@/app/dashboard/student/_portal/stickers";
 import { Mark } from "@/app/tutor/_portal/marks";
 import ByMode from "@/components/site/ByMode";
-import MacFrame from "@/components/site/MacFrame";
 import PhoneFrame, { PhoneStatus } from "@/components/site/PhoneFrame";
+import { PointMark } from "./PointMark";
 
-/** The points in their order, each with its screen's file name, its symbol and that symbol's own color.
- *  The symbols are the portals' own menu icons (stickers.tsx, marks.tsx). */
-export const POINTS = [
-  { shot: "prepare", color: "#4f7fc4", icon: <Sticker name="library" size={44} /> },
-  { shot: "session", color: "#e2772e", icon: <Sticker name="mistakes" size={44} /> },
-  { shot: "parents", color: "#e8588a", icon: <Mark name="statuses" size={44} /> },
-  { shot: "students", color: "#8d7bea", icon: <Mark name="students" size={44} /> },
-  { shot: "progress", color: "#2f9e6f", icon: <Sticker name="progress" size={44} /> },
-] as const;
+/** The points in their order, each with its picture's name and size (desk, then phone), its symbol and that
+ *  symbol's own color. The first two are drawn for this page (PointMark.tsx); the others are the portals'
+ *  own menu icons (stickers.tsx, marks.tsx). `phone`: it is a whole screen, on an iPhone. */
+export const POINTS: readonly {
+  shot: string;
+  phone?: true;
+  desk: readonly [number, number];
+  narrow: readonly [number, number];
+  color: string;
+  icon: ReactNode;
+}[] = [
+  {
+    shot: "plan",
+    desk: [640, 416],
+    narrow: [351, 627],
+    color: "#4f7fc4",
+    icon: <PointMark name="next" size={44} />,
+  },
+  {
+    shot: "mistakes",
+    desk: [944, 596],
+    narrow: [351, 542],
+    color: "#e2772e",
+    icon: <PointMark name="mistakes" size={44} />,
+  },
+  {
+    shot: "update",
+    phone: true,
+    desk: [320, 701],
+    narrow: [320, 701],
+    color: "#e8588a",
+    icon: <Mark name="statuses" size={44} />,
+  },
+  {
+    shot: "students",
+    desk: [1010, 605],
+    narrow: [351, 592],
+    color: "#8d7bea",
+    icon: <Mark name="students" size={44} />,
+  },
+  {
+    shot: "practice",
+    desk: [944, 611],
+    narrow: [351, 529],
+    color: "#2f9e6f",
+    icon: <Sticker name="progress" size={44} />,
+  },
+];
+/** One point's picture, by day and by night (ByMode.tsx). A panel is laid out anew for a phone. */
+function Shot({ point, alt }: { point: (typeof POINTS)[number]; alt: string }) {
+  const { shot, phone, desk, narrow } = point;
+  const at = `/site/tutors/${shot}`;
+  if (phone) return <ByMode src={`${at}-phone`} alt={alt} width={narrow[0]} height={narrow[1]} />;
+  return (
+    <>
+      <ByMode className="pt-wide" src={`${at}-desk`} alt={alt} width={desk[0]} height={desk[1]} />
+      <ByMode
+        className="pt-narrow"
+        src={`${at}-phone`}
+        alt={alt}
+        width={narrow[0]}
+        height={narrow[1]}
+      />
+    </>
+  );
+}
 
 export default function PortalTour({
   rows,
@@ -114,39 +180,26 @@ export default function PortalTour({
         )}
       </div>
       <div className="pt-screen" role="tabpanel" id="pt-screen" aria-labelledby={`pt-${at}`}>
-        <div className="pt-desk">
-          <MacFrame>
-            {POINTS.map((p, i) => (
-              <ByMode
-                key={p.shot}
-                src={`/site/tutors/${p.shot}-desk`}
-                alt={i === at ? alts[i] : ""}
-                aria-hidden={i !== at || undefined}
-                data-on={i === at || undefined}
-                width={1240}
-                height={802}
-              />
-            ))}
-          </MacFrame>
-        </div>
-        <div className="pt-phone">
-          <PhoneFrame>
-            <div className="scr-host">
-              <PhoneStatus />
-              {POINTS.map((p, i) => (
-                <ByMode
-                  key={p.shot}
-                  src={`/site/tutors/${p.shot}-phone`}
-                  alt={i === at ? alts[i] : ""}
-                  aria-hidden={i !== at || undefined}
-                  data-on={i === at || undefined}
-                  width={320}
-                  height={701}
-                />
-              ))}
-            </div>
-          </PhoneFrame>
-        </div>
+        {POINTS.map((p, i) => (
+          <div
+            key={p.shot}
+            className="pt-shot"
+            data-on={i === at || undefined}
+            data-phone={p.phone}
+            aria-hidden={i !== at || undefined}
+          >
+            {p.phone ? (
+              <PhoneFrame>
+                <div className="scr-host">
+                  <PhoneStatus />
+                  <Shot point={p} alt={alts[i]} />
+                </div>
+              </PhoneFrame>
+            ) : (
+              <Shot point={p} alt={alts[i]} />
+            )}
+          </div>
+        ))}
       </div>
     </div>
   );
