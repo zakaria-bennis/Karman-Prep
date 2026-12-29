@@ -1,12 +1,12 @@
 // The SAT Program page (founder, 2026-11-11; rebuilt 2026-12-27): what the nine weeks are, before any price. 1: the
-// tools a student has between classes, whose results the tutor teaches from, beside the score graph (ClimbGraph.tsx).
+// class, and its homework, its chat and the parent's page in the portal itself (OpeningScreens.tsx).
 // 2: the parent portal over the nine weeks, and what a parent follows and does there (PortalWeeks.tsx). 3: the guarantee, by starting score, and what each side does for it. 4: what the seat is
 // worth, beside the one place to reserve it. Words: site-copy.ts, sections 21 to 24, 27 and 29. Only the small
 // interactive pieces run in the browser, and they get their facts and words as props.
 import type { CSSProperties } from "react";
 import { Arrow, Btn } from "@/components/site/parts";
 import TimeLeft from "./TimeLeft";
-import ClimbGraph from "./ClimbGraph";
+import OpeningScreens from "./OpeningScreens";
 import PortalWeeks from "./PortalWeeks";
 import StartSwitch from "./StartSwitch";
 import Gift from "./Gift";
@@ -49,6 +49,8 @@ export function programWords(cohorts: readonly OpenProgram[]) {
   };
 }
 
+const CLOSED = { label: RESERVE.closed.button, href: RESERVE.closed.href };
+
 /** The last day of a cohort: the Sunday of its final week. */
 export const lastDay = (startDate: string) =>
   new Date(Date.parse(`${startDate}T12:00:00Z`) + (MP.weeks * 7 - 1) * 864e5)
@@ -58,7 +60,10 @@ export const lastDay = (startDate: string) =>
 export default function ProgramSections({ cohorts }: { cohorts: readonly OpenProgram[] }) {
   const words = programWords(cohorts);
   const open = section(21);
-  const climb = section(22);
+  // the page's one main button, at the opening and at the end, on the sale for everyone (founder, 2026-12-28); with no
+  // cohort open it is Reserve's own way on
+  const seat = words ? { label: open.button, href: ROUTES.reserve } : CLOSED;
+  const top = section(22);
   const portal = section(23);
   const deal = section(24);
   const close = section(27);
@@ -76,44 +81,13 @@ export default function ProgramSections({ cohorts }: { cohorts: readonly OpenPro
   ];
   return (
     <>
-      {/* 1. The tools that guide the classes, and the graph the student watches */}
+      {/* 1. The class, and the three pieces of it in the portal itself */}
       <section className="pg-hero pgm-open" id="top" aria-labelledby="top-h">
         <div className="mist" aria-hidden="true" />
-        <div className="pg-in pgm-in-two">
-          <div className="pg-say">
-            <h1 id="top-h">{climb.headline}</h1>
-            <p className="lede">{climb.text}</p>
-          </div>
-          <ClimbGraph
-            scores={CLIMB.scores}
-            guaranteed={target}
-            end={lastDay(cohort.startDate)}
-            words={{
-              score: climb.score,
-              test: climb.test,
-              next: climb.next,
-              classes: list(climb.classes),
-              last: climb.last,
-              gained: climb.gained,
-              first: climb.first,
-              goal: climb.goal,
-            }}
-          />
-          <div className="pgm-kit">
-            <ul>
-              {pairs(climb.tools).map(([k, v]) => (
-                <li key={k}>
-                  <b>{k}</b>
-                  <span>{v}</span>
-                </li>
-              ))}
-            </ul>
-            <a className="more" href={ROUTES.freeTest}>
-              {climb.link}
-              <Arrow />
-            </a>
-          </div>
-        </div>
+        <OpeningScreens titles={pairs(top.pieces)} alts={list(top.screens)} label={top.label}>
+          <h1 id="top-h">{top.headline}</h1>
+          <Btn {...seat} />
+        </OpeningScreens>
       </section>
 
       {/* 2. What the parent sees, week after week */}
@@ -125,6 +99,7 @@ export default function ProgramSections({ cohorts }: { cohorts: readonly OpenPro
             sees={list(portal.sees)}
             words={{
               alt: portal.alt,
+              today: portal["today alt"],
               week: portal.week,
               toGo: portal["to go"],
               past: portal.past,
@@ -235,7 +210,7 @@ export default function ProgramSections({ cohorts }: { cohorts: readonly OpenPro
                   units={list(open.clock)}
                 />
                 <p className="pgm-starts">{words.starts}</p>
-                <Btn label={open.button} href={ROUTES.reserve} />
+                <Btn {...seat} />
                 <Gift pro={PRO.name} plan={close.plan}>
                   {close.bonus}
                 </Gift>
@@ -246,7 +221,7 @@ export default function ProgramSections({ cohorts }: { cohorts: readonly OpenPro
               <>
                 <h2>{RESERVE.closed.headline}</h2>
                 <p className="pgm-starts">{RESERVE.closed.line}</p>
-                <Btn label={RESERVE.closed.button} href={RESERVE.closed.href} />
+                <Btn {...seat} />
               </>
             )}
           </div>
