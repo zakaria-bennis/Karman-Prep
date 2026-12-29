@@ -140,7 +140,7 @@ reaches Claude, who makes the change in the code.
   Put live button.
 - **What stays locked, with a one-line reason:** prices, dates and numbers from the offer; the
   guarantee; results and testimonials; anything promising money back or points, or saying
-  "free", "complimentary" or "official"; the line saying the ask bar's answers are automated; the
+  "free", "complimentary" or "official"; the ask bar's line about personal details; the
   header, menu and footer; words that appear twice on a page; words not in `site-copy.ts`.
 - **Founder only:** a helper can't put these live, even with "Helpers too": what the Program is
   (section 22), its value table (29), the whole Pricing page (58), who the tutors are (12), the ask

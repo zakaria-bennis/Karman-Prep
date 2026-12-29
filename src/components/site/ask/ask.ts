@@ -10,7 +10,7 @@ export interface AskWords {
   typing: string;
   busy: string;
   broke: string;
-  /** The one line under the bar: answers are automated, leave out personal details. */
+  /** The one line under the bar: leave out personal details. */
   note: string;
 }
 
