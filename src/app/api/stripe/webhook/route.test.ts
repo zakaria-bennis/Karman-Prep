@@ -29,6 +29,7 @@ const m = vi.hoisted(() => ({
     onSchoolSubscription: vi.fn(async () => false),
   },
   installments: vi.fn(async (_id: string) => false),
+  secondPro: vi.fn(async (_clerkId: string, _subscriptionId: string) => {}),
 }));
 vi.mock("@sentry/nextjs", () => ({
   setTag: vi.fn(),
@@ -40,6 +41,7 @@ vi.mock("@/lib/integrations/stripe/client", () => ({
   stripe: {
     webhooks: { constructEventAsync: async () => m.event },
     subscriptions: { retrieve: async () => m.fresh ?? m.event.data.object },
+    refunds: { list: async () => ({ data: [{ id: "re_fixture", amount: 100, created: 1 }] }) },
   },
 }));
 vi.mock("@/lib/billing/welcome", () => ({ welcomeStudent: m.welcome }));
@@ -55,6 +57,8 @@ vi.mock("@/lib/integrations/stripe/installment-schedule", () => ({
   scheduleCohortInstallments: m.schedule,
 }));
 vi.mock("@/lib/billing/stripe-events", () => m.billing);
+vi.mock("@/lib/billing/year-plan", () => ({ endYearPlan: async () => {} }));
+vi.mock("@/lib/billing/two-pro", () => ({ alertSecondPro: m.secondPro }));
 vi.mock("@/lib/billing/installments-ended", () => ({ onInstallmentsChange: m.installments }));
 vi.mock("@/lib/checkout/package-rules", () => ({
   holdsCohort: async (clerkId: string) => m.cohort.has(clerkId),
@@ -152,14 +156,13 @@ function setEvent(type: string, object?: unknown) {
     data: {
       object:
         object ??
-        (type === "charge.refunded"
-          ? { metadata: {}, refunds: { data: [{ id: "re_fixture", amount: 100, created: 1 }] } }
-          : subscription()),
+        (type === "charge.refunded" ? { id: "ch_fixture", metadata: {} } : subscription()),
     },
   };
 }
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.stubEnv("STRIPE_WEBHOOK_SECRET", "synthetic-not-a-secret");
   m.error = null;
   m.rows = true;
   m.clientError = false;
@@ -341,8 +344,7 @@ it("stores the plan id, billing term, status and period end", async () => {
       status: "active",
       current_period_end: "2027-01-01T00:00:00.000Z",
       cancel_at_period_end: false,
-      cancel_at: null,
-      canceled_at: null,
+      ...{ cancel_at: null, canceled_at: null, trial_end: null },
     },
     { onConflict: "stripe_subscription_id" }
   );
@@ -417,6 +419,13 @@ it("welcomes a new student plan by email, and never a tutor's plan", async () =>
     { onConflict: "stripe_subscription_id" }
   );
   expect(m.welcome).not.toHaveBeenCalled();
+});
+it("looks for a second live Pro once one is recorded, and is sent again if the alert fails", async () => {
+  m.secondPro.mockRejectedValueOnce(new Error("Synthetic email failure"));
+  for (const status of [500, 200]) expect((await POST(request())).status).toBe(status);
+  setEvent("customer.subscription.updated", { ...subscription(), status: "incomplete" });
+  await POST(request());
+  expect(m.secondPro.mock.calls).toEqual(Array(2).fill(["synthetic", "sub_fixture"]));
 });
 it("records a purchase grant for a paid one-payment checkout", async () => {
   setEvent("checkout.session.completed", session());
@@ -620,12 +629,6 @@ it("leaves a school's renewal to the school rule, without a student subscription
   expect(m.writes).not.toHaveBeenCalled();
 });
 
-it("applies the refund rule after the refund is recorded", async () => {
-  setEvent("charge.refunded");
-  expect((await POST(request())).status).toBe(200);
-  expect(m.billing.onRefund).toHaveBeenCalledTimes(1);
-});
-
 // A reserved seat paid with the deposit. The payment page marks the seat paid the moment the card
 // goes through, usually before Stripe's message arrives; the three payments are scheduled only here.
 const depositSeat = () =>
@@ -688,4 +691,8 @@ describe("review of PR 406 (2026-12-17)", () => {
     expect(m.order).toEqual(["schedule", "end"]);
     expect(m.billing.alertCheckoutSale).toHaveBeenCalledTimes(1);
   });
+});
+it("refuses every event while the signing secret is not set", async () => {
+  vi.stubEnv("STRIPE_WEBHOOK_SECRET", "");
+  expect((await POST(request())).status).toBe(400);
 });

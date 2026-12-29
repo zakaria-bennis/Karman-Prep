@@ -92,7 +92,9 @@ describe("a transition placed by its punctuation", () => {
       const hidden = [...pane.querySelectorAll<HTMLElement>("span")].filter(
         (s) => s.style.fontSize === "0px"
       );
-      expect(hidden.every((s) => s.style.whiteSpace === "nowrap")).toBe(true);
+      expect(hidden.every((s) => s.style.whiteSpace === "nowrap" && "nowrap" in s.dataset)).toBe(
+        true
+      );
       // without the word, the blank's own line starts at the next word, not at a space
       const rest = pane.querySelector("[data-blank-fill]")!.lastChild!.textContent;
       if (!front) expect(rest).toBe("all");

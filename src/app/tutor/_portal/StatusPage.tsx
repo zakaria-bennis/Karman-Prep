@@ -19,13 +19,9 @@ import { dueFor } from "@/lib/tutor-portal/tasks";
 import { actionAssign } from "./actions";
 import { Empty, Sheet } from "./Bits";
 import { markDone } from "./doneToday";
-import {
-  actionDraftStatus,
-  actionKeepStatus,
-  actionNoShow,
-  actionSendStatus,
-} from "./status-actions";
-import { StatusNotes } from "./StatusNotes";
+import { askDraft } from "./askStatus";
+import { actionKeepStatus, actionNoShow, actionSendStatus } from "./status-actions";
+import { StatusNotes, type Rewritten } from "./StatusNotes";
 import { dayIn, useTutor } from "./tutorData";
 import st from "./statuses.module.css";
 import s from "./student.module.css";
@@ -76,6 +72,14 @@ export default function StatusPage({
   /** Homework set from here: never set twice when Send is pressed again after an error. */
   const [set, setSet] = useState(false);
   const [sent, setSent] = useState<Channel[] | null>(null);
+  /** Sent from here just now: the word of it stands over a long status, so it is brought into sight. */
+  const [told, setTold] = useState(false);
+  const word = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!told) return;
+    const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    word.current?.scrollIntoView?.({ block: "center", behavior: still ? "auto" : "smooth" });
+  }, [told]);
   const [absent, setAbsent] = useState<"ask" | "saved" | null>(null);
   const [said, setSaid] = useState<{ tone: "done" | "problem"; text: string } | null>(null);
   const problem = (words: string) => setSaid({ tone: "problem", text: words });
@@ -88,19 +92,38 @@ export default function StatusPage({
   /** The newest read. An answer to an earlier one never lands over what the tutor has changed. */
   const newest = useRef(0);
 
+  /** The words on the screen now, and whether they have been sent. */
+  const words = useRef("");
+  words.current = text;
+  const gone = useRef(false);
+
+  /** `fresh`: written again. `keep`: only the transcript is new, and the words here stay. The page stays in use meanwhile, so what the tutor types or sends before the
+   *  answer comes is never taken from them, and a write that fails leaves the page as it was. */
   const load = useCallback(
-    (fresh = false) => {
+    (how?: "fresh" | "keep"): Promise<Rewritten> => {
+      const fresh = how === "fresh";
       const mine = ++newest.current;
-      setError(null);
-      actionDraftStatus({ bookingId, reviewed, fresh })
-        .then((r) => {
-          if (mine !== newest.current) return;
-          if (!r.ok) return setError(r.error);
+      const before = words.current;
+      const failed = (why: string): Rewritten => {
+        if (mine === newest.current && !how) setError(why);
+        return "failed";
+      };
+      if (!how) setError(null);
+      return askDraft({ bookingId, reviewed, fresh })
+        .then((r): Rewritten => {
+          if (mine !== newest.current || gone.current) return "kept";
+          if (!r.ok) return failed(r.error);
           const d = r.value;
           keptWords.current = `${d.subject}\n${d.text}`;
+          if (how === "keep" || (fresh && words.current !== before)) {
+            setDraft({ ...d, edited: true });
+            return "kept";
+          }
           setDraft(d);
           setText(d.text);
           setPicks(d.picks.map((p) => p.skill));
+          if (d.alreadySent) setSent(["portal"]);
+          if (fresh) return d.edited ? "kept" : d.notes && !d.polished ? "failed" : "written";
           setVia(
             new Set<Channel>([
               "portal",
@@ -108,13 +131,13 @@ export default function StatusPage({
               ...(d.can.linked ? (["linked"] as const) : d.can.email ? (["email"] as const) : []),
             ])
           );
-          if (d.alreadySent) setSent(["portal"]);
+          return "written";
         })
-        .catch(() => mine === newest.current && setError("Check the connection and try again."));
+        .catch(() => failed("Check the connection and try again."));
     },
     [bookingId, reviewed]
   );
-  useEffect(() => load(), [load]);
+  useEffect(() => void load(), [load]);
 
   // keep the tutor's edits a second after they stop typing
   useEffect(() => {
@@ -136,13 +159,20 @@ export default function StatusPage({
     return (
       <section className={`${glass} ${s.panel}`}>
         <Empty title="The status didn't open" line={error}>
-          <button type="button" className={kit.go} onClick={() => load()}>
+          <button type="button" className={kit.go} onClick={() => void load()}>
             Try again
           </button>
         </Empty>
       </section>
     );
-  if (!draft) return <section className={`${glass} ${s.panel} ${st.words}`} aria-busy="true" />;
+  if (!draft)
+    return (
+      <section className={`${glass} ${s.panel} ${st.words}`} aria-busy="true">
+        <p className={`${s.quiet} ${st.soon}`} role="status">
+          Writing the status. This can take a minute.
+        </p>
+      </section>
+    );
 
   const offered = [...draft.picks, ...draft.others];
   const shown = all ? offered : offered.filter((p, i) => i < SHOW || picks.includes(p.skill));
@@ -187,7 +217,9 @@ export default function StatusPage({
     const r = await actionSendStatus({ bookingId, subject, text, via: to }).catch(() => null);
     setBusy(false);
     if (!r?.ok) return problem(r?.error ?? "That didn't send. Check the connection.");
+    gone.current = true;
     setSent(r.value);
+    setTold(true);
     markDone({ id: `status ${bookingId}`, kind: "status", name: `Status for ${draft.first}` });
     onSent?.();
   };
@@ -251,7 +283,7 @@ export default function StatusPage({
   return (
     <div className={st.stack}>
       {sent && (
-        <section className={`${glass} ${s.panel} ${st.gone}`} role="status">
+        <section ref={word} className={`${glass} ${s.panel} ${st.gone}`} role="status">
           {tick}
           <h2>{draft.first}&apos;s parents have it</h2>
           <p>
@@ -273,9 +305,9 @@ export default function StatusPage({
           <small>
             {draft.edited
               ? "Your edits are kept"
-              : draft.fromTranscript
+              : draft.fromTranscript && draft.polished
                 ? "Written from the transcript"
-                : "Written from the session"}
+                : `Written from ${draft.first}'s practice`}
           </small>
         </header>
         <textarea
@@ -291,7 +323,7 @@ export default function StatusPage({
             {offered.length > 0 && (
               <div className={st.part}>
                 <h3>Homework, due {dayIn(`${dueOn}T12:00:00`)}</h3>
-                <ul className={s.picks}>
+                <ul className={st.homework}>
                   {shown.map((p) => {
                     const on = picks.includes(p.skill);
                     return (
@@ -399,7 +431,13 @@ export default function StatusPage({
           </>
         )}
       </section>
-      {!sent && <StatusNotes draft={draft} readOnly={readOnly} onSaved={() => load(true)} />}
+      {!sent && (
+        <StatusNotes
+          draft={{ ...draft, edited: draft.edited || text !== draft.text }}
+          readOnly={readOnly}
+          onSaved={load}
+        />
+      )}
       <Sheet
         open={absent === "ask"}
         title={`${draft.first} didn't come?`}

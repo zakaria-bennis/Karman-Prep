@@ -28,7 +28,7 @@ export function nextUp(child: Facts, now = new Date()): Upcoming[] {
       kind: "exam",
       key: "exam",
       on: dayStart(child.exam.due),
-      name: `Full-length exam ${child.exam.number}`,
+      name: child.exam.name,
     });
   // gone the day after
   if (child.testDate && daysBetween(today, dayStart(child.testDate)) >= 0)

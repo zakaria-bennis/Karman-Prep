@@ -9,6 +9,7 @@ import { countryAt, languagesOf, pathOf } from "@/lib/marketing/search/countries
 import { isLang } from "@/lib/marketing/search/countries/languages";
 import { sharePicture } from "@/lib/marketing/search/share";
 import CountrySections from "./CountrySections";
+import { SpokenLanguage } from "./pieces";
 
 type Props = { params: Promise<{ country: string }> };
 
@@ -30,6 +31,7 @@ export async function CountryRoute({ params, lang }: Props & { lang: string }) {
   if (!isLang(lang) || !country?.[lang]) notFound();
   return (
     <SitePage kind="lit" next="country" className={litFonts}>
+      <SpokenLanguage lang={lang} />
       <CountrySections country={country} lang={lang} today={centralDay()} />
     </SitePage>
   );

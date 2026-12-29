@@ -46,6 +46,10 @@ on:
   workflow_dispatch:
     # Manual button for ad-hoc runs.
 
+# This job holds production keys, so the token GitHub gives it can only read the code.
+permissions:
+  contents: read
+
 concurrency:
   group: audit-nightly-${{ github.ref }}
   cancel-in-progress: true
@@ -63,7 +67,7 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
 
-      - run: npm install --no-audit --no-fund
+      - run: npm ci --no-audit --no-fund
 
       - name: Run deterministic auditor (--from-db)
         env:

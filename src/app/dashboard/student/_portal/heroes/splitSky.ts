@@ -3,19 +3,31 @@
 //   Math: the same country at night, under the northern lights: an observatory on a rock in the lake
 //   (observatory.ts), and the constellations that form over it
 //   (constellations.ts). How many of them are joined up follows how many skills are Gold.
-// The seam glows. Hovering a half leans it a little; dragging moves it. Opening a subject's skills slides it all the
-// way over, and that half stays as their background (fill); choosing the half itself goes on, and the land opens
-// like an iris onto the Library's own page (choose).
+// The seam glows. Hovering a half leans it a little; dragging moves it. Choosing a half slides it all the way over, and
+// the land opens like an iris onto the page behind (choose).
 import { gsap } from "gsap";
 import * as THREE from "three";
 import { buildBook } from "./book";
 import { buildConstellations } from "./constellations";
 import { buildObservatory } from "./observatory";
+import { bookPages, type Page } from "./bookPages";
+import { seamCut } from "./seamCut";
+import type { Press } from "./press";
 import type { Hero, Side, Stage } from "./stage";
 import { valleyScene } from "./valleyScene";
-import { SEAM } from "./splitSkyShaders";
+import { SEAM, SHOOTING } from "./splitSkyShaders";
 
-export function build(stage: Stage, options: { mathShare: number; box: HTMLElement }): Hero {
+/** Later than anything else in the scene (the lights of the book and the observatory are at 10). */
+export const SEAM_ORDER = 100;
+
+/** The book's pages, before the rest is built on them. */
+export const takePages = (press: Press, stage: Stage) =>
+  bookPages(press, stage.renderer, stage.still);
+
+export function build(
+  stage: Stage,
+  options: { mathShare: number; box: HTMLElement; press: Press; pages: Page[] }
+): Hero {
   const { scene } = stage;
   const land = valleyScene(options.box);
   // the stage's own lights are turned down: the book brings its own warm key
@@ -28,13 +40,26 @@ export function build(stage: Stage, options: { mathShare: number; box: HTMLEleme
   const normal = new THREE.Vector2(1, 0);
   const state = { s: 0, range: 1 };
   const reading = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0);
+  const night = new THREE.Plane(new THREE.Vector3(1, 0, 0), 0);
+  // The seam's two cuts are set first in every picture, before the book and the observatory copy them for their own
+  // shaders (set last, those copies ran one picture behind the seam's light while it moved). Each is the seam as the
+  // camera sees it, at any depth (seamCut.ts).
+  const cutTo = (plane: THREE.Plane, side: 1 | -1) => {
+    const cut = seamCut([normal.x, normal.y], state.s, stage.camera.position.z, side);
+    plane.normal.set(...cut.normal);
+    plane.constant = cut.constant;
+  };
+  stage.onFrame(() => {
+    cutTo(reading, -1);
+    cutTo(night, 1);
+  });
 
   const shared = {
     uTime: { value: 0 },
     uS: { value: 0 },
     uN: { value: normal },
     uSurge: { value: 0 },
-    uFade: { value: stage.still ? 1 : 0 },
+    uFade: { value: 1 },
   };
   const uniforms = {
     ...shared,
@@ -42,37 +67,47 @@ export function build(stage: Stage, options: { mathShare: number; box: HTMLEleme
     uHalf: { value: new THREE.Vector2(1, 1) },
     uFocus: { value: new THREE.Vector2() },
     uShoot: { value: new THREE.Vector4(0, 0, 0, 0) },
-    uLine: { value: stage.still ? 1 : 0 },
-    uReveal: { value: stage.still ? 1 : 0 },
+    uLine: { value: 1 },
+    uPx: { value: 0.01 },
+    uReveal: { value: 1 },
   };
-  const sky = new THREE.Mesh(
-    new THREE.PlaneGeometry(2, 2),
-    new THREE.ShaderMaterial({
-      uniforms,
-      // not "transparent": three.js would then draw it after the book and paint over it
-      blending: THREE.NoBlending,
-      depthWrite: false,
-      depthTest: false,
-      vertexShader: `uniform vec2 uHalf; varying vec2 vP;
+  /** A sheet over the whole stage, at the depth the halves are measured at. */
+  const sheet = (
+    order: number,
+    fragmentShader: string,
+    blend: Partial<THREE.ShaderMaterialParameters>
+  ) => {
+    const mesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(2, 2),
+      new THREE.ShaderMaterial({
+        uniforms,
+        depthWrite: false,
+        depthTest: false,
+        vertexShader: `uniform vec2 uHalf; varying vec2 vP;
         void main() { vP = position.xy * uHalf; gl_Position = projectionMatrix * modelViewMatrix * vec4(vP, 0.0, 1.0); }`,
-      fragmentShader: SEAM,
-    })
-  );
-  sky.frustumCulled = false;
-  sky.renderOrder = -10;
-  scene.add(sky);
+        fragmentShader,
+        ...blend,
+      })
+    );
+    mesh.frustumCulled = false;
+    mesh.renderOrder = order;
+    scene.add(mesh);
+  };
+  // the shooting star is under everything. Not "transparent": three.js would then draw it after the book, over it
+  sheet(-10, SHOOTING, { blending: THREE.NoBlending });
+  // the seam is over everything: the book, the observatory, their lights, the birds and the stars
+  sheet(SEAM_ORDER, SEAM, {
+    transparent: true,
+    blending: THREE.CustomBlending,
+    blendSrc: THREE.OneFactor,
+    blendDst: THREE.OneMinusSrcAlphaFactor,
+  });
 
   // ---- the Reading and Writing half ----
-  // the seam is drawn first, then the two skies open out from it, then the stars come up
-  if (!stage.still)
-    gsap
-      .timeline()
-      .to(uniforms.uLine, { value: 1, duration: 0.22, ease: "power2.out" })
-      .to(uniforms.uReveal, { value: 1, duration: 0.6, ease: "power3.out" }, 0.12)
-      .to(shared.uFade, { value: 1, duration: 0.45, ease: "power1.out" }, 0.35);
-  const book = buildBook(stage, reading);
+  // It opens whole, exactly as the still picture under it (LibraryHero.tsx): the student sees one picture that comes
+  // alive, never one that arrives in parts (founder, 2026-12-28)
+  const book = buildBook(stage, reading, options.pages, options.press);
   stage.stations[0].add(book.root);
-  const night = new THREE.Plane(new THREE.Vector3(1, 0, 0), 0);
   const observatory = buildObservatory(stage, night);
   stage.stations[1].add(observatory.root);
 
@@ -111,10 +146,11 @@ export function build(stage: Stage, options: { mathShare: number; box: HTMLEleme
     observatory.root.scale.setScalar(l.portrait ? 1.46 : 1);
     state.range = Math.abs(normal.x) * l.halfW + Math.abs(normal.y) * l.halfH;
     uniforms.uHalf.value.set(l.halfW, l.halfH);
+    uniforms.uPx.value = (2 * l.halfH) / l.height;
   });
 
-  /* where each half's own view is centred: the middle of its half, then, as it fills the stage, the place that
-     leaves the lists room (heights of half the stage) */
+  /* where each half's own view is centred: the middle of its half, moving over as it fills the stage (heights of half
+     the stage) */
   const views = () => {
     const { portrait, halfW, halfH } = stage.layout;
     const wide = halfW / halfH;
@@ -126,7 +162,7 @@ export function build(stage: Stage, options: { mathShare: number; box: HTMLEleme
     const at: [number, number, number, number] = portrait
       ? [0, to(0.42, 0.1, rw), 0, to(-0.2, -0.52, !rw)]
       : [to(-wide / 2, 0, rw), 0.06, to(wide / 2 - 0.06, wide * 0.77, !rw), 0.02];
-    return { at, lens: (portrait ? [0.7, 0.86] : [1.35, 1.6]) as [number, number], part };
+    return { at, lens: (portrait ? [0.7, 0.86] : [1.35, 1.6]) as [number, number] };
   };
   let count = 0;
   let last = Number.NaN;
@@ -151,53 +187,37 @@ export function build(stage: Stage, options: { mathShare: number; box: HTMLEleme
       focus: [uniforms.uFocus.value.x / halfH, uniforms.uFocus.value.y / halfH] as [number, number],
       half: halfH,
     };
-    const now = stage.still ? 4 : t;
+    // the still is the scene at 4 seconds: the live one goes on from there
+    const now = stage.still ? 4 : 4 + t;
     if (all || turn) land.land(now, view);
     if (all || !turn) land.sky(now, view);
-    // inside a subject its marvel stands aside for the lists
-    const part = leaving ? 0 : views().part;
-    const aside = state.s > 0 ? part : 0;
-    const station = stage.stations[0];
     if (!leaving) {
-      station.position.x = portrait ? 0 : -halfW * 0.5 + halfW * 1.18 * aside;
-      station.position.y = portrait ? halfH * (0.56 - 1.12 * aside) : halfH * (0.1 - 0.1 * aside);
-      const mine = state.s < 0 ? part : 0;
-      const other = stage.stations[1];
+      const [bookAt, domeAt] = stage.stations.map((s) => s.position);
+      bookAt.x = portrait ? 0 : -halfW * 0.5;
+      bookAt.y = halfH * (portrait ? 0.56 : 0.1);
       // on a phone a little to the right, so the telescope stands clear of the seam
-      other.position.x = halfW * (portrait ? 0.1 : 0.53 + 0.28 * mine);
-      if (!portrait) observatory.root.scale.setScalar(1 - 0.34 * mine);
-      other.position.y = halfH * (portrait ? -0.322 - 0.22 * mine : 0.095 - 0.05 * mine);
+      domeAt.x = halfW * (portrait ? 0.1 : 0.53);
+      domeAt.y = halfH * (portrait ? -0.322 : 0.095);
     }
     shared.uTime.value = t;
     shared.uS.value = state.s;
-    reading.normal.set(-normal.x, -normal.y, 0);
-    reading.constant = state.s;
-    night.normal.set(normal.x, normal.y, 0);
-    night.constant = -state.s;
   });
 
   let dragging = false;
-  let filled = false;
-  const lean = (side: Side | null) =>
-    gsap.to(state, {
-      s: side === null ? 0 : (side === 0 ? 0.05 : -0.05) * state.range,
-      duration: 1.1,
-      ease: "elastic.out(1, 0.7)",
+  // stacked, the signs stand close to the seam: there it does not lean or swing past its place, so it never runs
+  // behind one
+  const lean = (side: Side | null) => {
+    const { portrait } = stage.layout;
+    return gsap.to(state, {
+      s: side === null || portrait ? 0 : (side === 0 ? 0.05 : -0.05) * state.range,
+      duration: portrait ? 0.5 : 1.1,
+      ease: portrait ? "power3.out" : "elastic.out(1, 0.7)",
       overwrite: true,
     });
+  };
 
   return {
-    fill(side) {
-      filled = side !== null;
-      gsap.to(state, {
-        s: side === null ? 0 : (side === 0 ? 1 : -1) * state.range,
-        duration: stage.still ? 0 : 0.85,
-        ease: "power3.inOut",
-        overwrite: true,
-        // held still, nothing else asks for the new picture
-        onComplete: () => void (stage.still && stage.redraw()),
-      });
-    },
+    whole: Promise.all([book.here, observatory.here]),
     dispose: () => land.dispose(),
     hover(side) {
       book.lively(side === 0);
@@ -209,10 +229,9 @@ export function build(stage: Stage, options: { mathShare: number; box: HTMLEleme
         overwrite: true,
       });
       if (side === 1 && !stage.still) shoot();
-      if (!dragging && !filled) lean(side);
+      if (!dragging) lean(side);
     },
     drag(at, back) {
-      if (filled) return null;
       if (at) {
         dragging = true;
         gsap.killTweensOf(state);

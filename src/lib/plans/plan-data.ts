@@ -3,7 +3,9 @@
 
 import type { PlanId } from "@/lib/marketing/offer";
 import type { PlanAccess } from "./access";
+import type { SatDateMove } from "./access-date";
 import type { GrantPlanId, PlanEntitlements } from "./catalog";
+import type { DepositSeats } from "./cohort-opening";
 import type { CohortSats } from "./cohort-sat";
 import type { TesterPlanId } from "./tester";
 
@@ -17,6 +19,8 @@ export interface SubscriptionRecord {
   planId: string | null;
   status: string;
   currentPeriodEnd: string | null;
+  createdAt?: string | null;
+  trialEnd?: string | null;
   stripeSubscriptionId: string;
 }
 
@@ -46,6 +50,8 @@ export interface PlanDataSource {
   subscriptions(userIds: readonly string[]): Promise<SubscriptionRecord[]>;
   /** The user's unrevoked grants. */
   grants(userId: string): Promise<PlanGrant[]>;
+  /** Every grant the user was given, the revoked ones too (class-seat.ts). */
+  everyGrant?(userId: string): Promise<PlanGrant[]>;
   /** Unrevoked tutor-affiliate grants this tutor pays for. */
   sponsoredGrants(sponsorUserId: string): Promise<PlanGrant[]>;
   /** Insert unless (source, sourceRef, userId) exists; returns the stored row either way. */
@@ -58,10 +64,16 @@ export interface PlanDataSource {
   answeredQuestionCount(userId: string): Promise<number>;
   /** The user's `users.sat_test_date` (YYYY-MM-DD), or null when none is set. */
   satTestDate(userId: string): Promise<string | null>;
+  /** Every change of that date and each yes to a later one, oldest first (access-date.ts). Absent on a
+   *  stand-in source: access follows the date on the account. */
+  satDateMoves?(userId: string): Promise<SatDateMove[]>;
   /** The SATs the user's Cohort could end with (cohort-sat.ts, CohortSats): their Cohort classes'
    *  SATs, and the program SAT of the paid seat behind each of these Cohort grants' `source_ref`s.
    *  Each purchase takes its own (cohortSatFor). */
   cohortSats(userId: string, sourceRefs: readonly string[]): Promise<CohortSats>;
+  /** The deposits behind these Cohort grants' `source_ref`s that open two weeks before the first class
+   *  (cohort-deposits.ts). Absent on a stand-in source: every seat is open. */
+  depositSeats?(userId: string, sourceRefs: readonly string[]): Promise<DepositSeats>;
   /** Whether any of the user's Private hours are not yet held: bought (every current package plus
    *  hours bought on the Schedule) less the sessions held, missed or forfeited. A session booked
    *  and still to come is not held. Absent on a stand-in source: the SAT rule alone. */
@@ -95,6 +107,13 @@ export interface ResolvedPlan extends PlanAccess {
   entitlements: PlanEntitlements;
   /** The active sources, most generous first. */
   sources: PlanSource[];
+  /** A Cohort seat held with the deposit that has not opened yet, and the moment it does (null: its class
+   *  has no day yet). It counts as a seat everywhere one is sold or refused, and opens nothing. Absent
+   *  once the Cohort is open, and for everyone else. */
+  cohortOpens?: { at: string | null };
+  /** The account has had a subscription, whatever became of it: its free trial is behind it, and Pro is
+   *  paid from the first day (start-checkout.ts). Absent for an account that never had one. */
+  hadPlan?: true;
 }
 
 export interface GrantResult {

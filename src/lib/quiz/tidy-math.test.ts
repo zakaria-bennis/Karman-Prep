@@ -74,6 +74,11 @@ describe("evenSigns", () => {
     );
     expect(evenSigns("{1:\\(a\\)} \\(+\\) {2:\\(b\\)}")).toBe("{1:\\(a\\)} \\(+\\) {2:\\(b\\)}");
   });
+  it("leaves the plus of a number among words alone", () => {
+    for (const same of ["The constant is \\(+40\\).", "\\(+3x\\) and \\(-3x\\) cancel."])
+      expect(evenSigns(same)).toBe(same);
+    expect(evenSigns("{1:\\(2w\\)} {2:\\(+w\\)}")).toBe("{1:\\(2w\\)} {2:\\(+\\;w\\)}");
+  });
 });
 
 describe("a fraction in a power", () => {

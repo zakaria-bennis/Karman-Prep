@@ -1,6 +1,6 @@
 /*
  * A class report on one sheet: for a principal, a department meeting or a parents' night. This week's
- * practice, the class on the 72 skills, each student, and the homework. Opens to print or save as PDF;
+ * practice, the class on every skill, each student, and the homework. Opens to print or save as PDF;
  * only the school's staff can open it. It is paper, so it keeps its own print styles, but it speaks
  * the portals' language: the four level names, their three greens, and the kit's number formats.
  */
@@ -19,6 +19,7 @@ import { classLevel } from "../../_portal/classLevel";
 import { ago, short, today } from "../../_portal/dates";
 import { isUuid } from "../../_portal/uuid";
 import r from "../../_portal/report.module.css";
+import { SKILLS72 } from "@/lib/skills/ids72";
 
 export const metadata: Metadata = { title: "Class report" };
 export const dynamic = "force-dynamic";
@@ -83,7 +84,7 @@ export default async function ReportPage({ params }: { params: Promise<{ classId
         </section>
 
         <section>
-          <h2>The class on the 72 skills</h2>
+          <h2>The class on the {SKILLS72.length} skills</h2>
           <div className={r.map} style={{ marginTop: 10 }}>
             {map.map((d) => (
               <div key={d.id} className={r.mapRow}>
@@ -142,7 +143,7 @@ export default async function ReportPage({ params }: { params: Promise<{ classId
                       <td>{ago(p.lastPracticedAt, now)}</td>
                       <td>{count(p.week.answered)}</td>
                       <td>{p.week.answered ? pct(p.week.right / p.week.answered) : ""}</td>
-                      <td>{outOf(strong, 72)}</td>
+                      <td>{outOf(strong, SKILLS72.length)}</td>
                       <td>
                         {outOf(
                           Object.values(p.done).filter(Boolean).length,

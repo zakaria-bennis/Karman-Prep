@@ -10,7 +10,7 @@
  *   catalog tag, hashes of the content, the generator's skill record, publication allowed, and
  *   question_payload_sha256, the seal of exactly what students are shown and graded on. It is
  *   computed from the rows as read back from the database (catalogQuestionPayloadHash).
- * - question_skills72: the 72-skill binding, decided_by 'generator', confidence 1.
+ * - question_skills72: the Library skill binding, decided_by 'generator', confidence 1.
  *
  * Pure functions: the loader (scripts/generator/load.ts) does the writing.
  */

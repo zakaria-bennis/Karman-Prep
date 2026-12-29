@@ -3,7 +3,6 @@
 // One skill's page, and the start of its skill set. Opening a skill slides this in over the Library
 // (page.tsx). The founder's layout, kept (2026-11-20): the lesson at the left
 // (SkillLesson.tsx, done in its own player), and everything else at the right, made livelier:
-//   the student's own character, dressed as they have it, looking round
 //   where they stand: the skill's card in each of its four metals, theirs lit, and what earns the next one
 //   their last set on this skill, one dot an answer, and the coins a set can earn
 //   when it is due, if it was set as homework (the date only, not who set it)
@@ -12,14 +11,14 @@
 // What moves a skill up is said under its cards (founder, 2026-12-23). No timer, difficulty or
 // calculator switch: skill sets are untimed, their difficulty adjusts itself, and the calculator is
 // always there. A signed-in student plays for real over this page (play/PlayLayer.tsx): Start is
-// eight questions on this one of the 72 skills, Time trial and Review mistakes too; the design page
+// eight questions on this one of the skills, Time trial and Review mistakes too; the design page
 // plays eight made-up questions.
 import kit from "@/components/portal-kit/kit.module.css";
 import gsap from "gsap";
 import { useLayoutEffect, useRef, useState } from "react";
 import { Coin } from "@/components/portal/Coin";
 import { prefersStill } from "@/lib/painting/motion";
-import { clampLevel72 } from "@/lib/play/mastery";
+import { clampLevel72, standingOf } from "@/lib/play/mastery";
 import { SKILLS72 } from "@/lib/skills/ids72";
 import { nextMetal } from "./cards/card";
 import { CardPic } from "./cards/CardPic";
@@ -28,7 +27,6 @@ import { LEVELS } from "./skills72";
 import { usePlay } from "./play/usePlay";
 import { requestOf } from "./play/requestOf";
 import { useWarm } from "./play/warm";
-import { Buddy } from "./HomeworkBuddy";
 import lib from "./library.module.css";
 import { Icon, Tile } from "./practice";
 import practice from "./practice.module.css";
@@ -36,14 +34,18 @@ import { LessonFilm } from "./lesson/LessonFilm";
 import { useSkillFilm } from "./lesson/useSkillFilm";
 import { SkillLesson } from "./SkillLesson";
 import { useLessons } from "./lesson/lessonStore";
-import { usePortalData, useToday } from "./portalData";
+import { useJustRight } from "./justDone";
+import { usePortalData, useSittingsSoon, useToday } from "./portalData";
 import { addDays } from "@/lib/dates/calendar-days";
-import { stillMissed } from "@/lib/portal/still-missed";
+import { ledgerOf, stillMissed } from "@/lib/portal/still-missed";
 import styles from "./skill.module.css";
+import skeleton from "./tabSkeleton.module.css";
 
 export interface OpenSkill {
   name: string;
   level: number;
+  tried?: boolean;
+  atRisk?: boolean;
   domain: string;
   /** What the skill tests, in a line. */
   tests?: string;
@@ -59,9 +61,10 @@ const COINS = 120;
 const DUE = "Thursday";
 const TO_REVIEW = 3;
 
-function Trail({ name: skill, level }: { name: string; level: number }) {
+function Trail({ skill: { name: skill, ...stand } }: { skill: OpenSkill }) {
+  const { level } = stand;
   return (
-    <ol className={styles.trail} aria-label={`Your level: ${LEVELS[level]}`}>
+    <ol className={styles.trail} aria-label={`Your level: ${standingOf(stand)}`}>
       {LEVELS.map(
         (name, i) =>
           i > 0 && (
@@ -73,7 +76,7 @@ function Trail({ name: skill, level }: { name: string; level: number }) {
               data-ahead={i > level || undefined}
             >
               <span className={styles.stop}>
-                <CardPic skill={skill} level={i} eager />
+                <CardPic skill={skill} level={i} atRisk={i === level && stand.atRisk} eager />
               </span>
               <small>{name}</small>
             </li>
@@ -88,25 +91,44 @@ function Trail({ name: skill, level }: { name: string; level: number }) {
 function useSkillFacts(name: string) {
   const real = usePortalData();
   const today = useToday();
+  // the student's past sittings follow the first screen (portalData.tsx)
+  const soon = useSittingsSoon();
+  const right = useJustRight();
   if (!real)
     return {
+      waiting: false,
+      failed: false,
       last: LAST,
       lastWhen: LAST_WHEN,
       due: DUE as string | null,
       ...reviewOf({ left: TO_REVIEW, fixed: 0 }),
     };
-  const sittings = real.student.sittings ?? [];
+  const failed = soon === "failed";
+  const sittings = failed ? [] : (soon?.sittings ?? []);
+  const mistakes = failed ? undefined : soon?.mistakes;
   const mine = sittings.find((s) => s.mode === "skill" && s.asked.some((q) => q.skill === name));
   const work = real.homework?.work.find(
     (w) => w.state !== "done" && w.from >= 0 && w.name.includes(name)
   );
   return {
+    waiting: soon === null,
+    failed,
     last: (mine?.asked ?? []).filter((q) => q.skill === name).map((q) => (q.right ? 1 : 0)),
     lastWhen: mine ? daysAgo(real.student.days - mine.day) : "",
     due: work ? dueWord(work.from, today) : null,
-    ...reviewOf(stillMissed(sittings, name)),
+    ...reviewOf(
+      mistakes
+        ? countOf(ledgerOf(mistakes, (m) => m.skill === name, right))
+        : stillMissed(sittings, name, right)
+    ),
+    // not read is not none: the set itself is asked for again at the press
+    ...(failed ? { toReview: null, reviewSays: "Didn't load" } : {}),
   };
 }
+const countOf = ({ left, fixed }: { left: string[]; fixed: number }) => ({
+  left: left.length,
+  fixed,
+});
 /** How many mistakes are left to put right, and how the button says it. */
 const reviewOf = ({ left, fixed }: { left: number; fixed: number }) => ({
   toReview: left,
@@ -122,13 +144,22 @@ const dueWord = (from: number, today: Date) =>
       ? "tomorrow"
       : addDays(today, from).toLocaleDateString("en-US", { weekday: "long" });
 
-export default function SkillPage({ skill }: { skill: OpenSkill }) {
+export default function SkillPage({
+  skill,
+  drawn = false,
+}: {
+  skill: OpenSkill;
+  /** The server drew it: it is on the screen already, so it does not come in again. */
+  drawn?: boolean;
+}) {
   const page = useRef<HTMLDivElement>(null);
   const startRef = useRef<HTMLButtonElement>(null);
   const level = clampLevel72(skill.level);
   const data = usePortalData();
   const real = data !== null;
   const {
+    waiting,
+    failed,
     last: LAST,
     lastWhen: LAST_WHEN,
     due: DUE,
@@ -139,7 +170,7 @@ export default function SkillPage({ skill }: { skill: OpenSkill }) {
   const { layer, play } = usePlay();
   // one main button on the page: the lesson, until it is done or the skill has moved
   const lessons = useLessons().all;
-  const learned = level > 0 || !skillId || lessons[skillId]?.done === true;
+  const learned = level > 0 || !!skill.tried || !skillId || lessons[skillId]?.done === true;
   // a skill's film comes first, and the lesson under it (founder, 2026-12-25). Until it is seen, playing it
   // is the main thing to do; a plan without films keeps the lesson as that
   const film = useSkillFilm(skillId);
@@ -159,11 +190,11 @@ export default function SkillPage({ skill }: { skill: OpenSkill }) {
     if (real && skillId) return play({ kind: "review", skillId }, from);
     play({ kind: "demo", title: `${skill.name}: review`, questions: CIRCLES.slice(0, 3) }, from);
   };
-  // the right side comes in piece by piece: the character, the stops along the trail one after
+  // the right side comes in piece by piece: the stops along the trail one after
   // another, the last set's dots, then Start
   useLayoutEffect(() => {
     const el = page.current;
-    if (!el || prefersStill()) return;
+    if (!el || drawn || prefersStill()) return;
     const ctx = gsap.context(() => {
       gsap.fromTo(
         "[data-rise]",
@@ -203,39 +234,40 @@ export default function SkillPage({ skill }: { skill: OpenSkill }) {
       );
     }, el);
     return () => ctx.revert();
+    // once for each skill: `drawn` ends the moment the page is alive, and nothing rises then
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [skill.name]);
 
   return (
     <div ref={page} className={`${lib.library} ${styles.page}`} data-film={!!film || undefined}>
       {/* where the student stands, and the one thing to do */}
       <section className={`${lib.glass} ${styles.level}`}>
-        <div className={styles.hello} data-rise>
-          <span className={styles.buddy}>
-            <Buddy size={112} cheer={0} />
-          </span>
-          <div>
-            {skill.tests && <p className={styles.tests}>{skill.tests}</p>}
-            {DUE && (
-              <p className={styles.due}>
-                <Icon name="check" size={14} />
-                Due {DUE}
-              </p>
-            )}
-          </div>
-        </div>
+        {DUE && (
+          <p className={styles.due} data-rise>
+            <Icon name="check" size={14} />
+            Due {DUE}
+          </p>
+        )}
 
         <div className={styles.stand}>
-          <Trail name={skill.name} level={level} />
+          <Trail skill={{ ...skill, level }} />
           <p>
-            {level === 0 && `${LEVELS[0]}. `}
-            {nextMetal(level)}
+            {level === 0 && `${standingOf({ level, tried: skill.tried })}. `}
+            {skill.atRisk && level > 1 && <b>At risk. </b>}
+            {nextMetal(level, skill.atRisk)}
           </p>
         </div>
 
         <div className={styles.facts} data-rise>
           <div className={styles.last}>
             <small>Last set</small>
-            {LAST.length === 0 ? (
+            {waiting ? (
+              <b aria-busy="true">
+                <i className={skeleton.bar} style={{ width: 96, height: 16 }} />
+              </b>
+            ) : failed ? (
+              <b>Didn&rsquo;t load</b>
+            ) : LAST.length === 0 ? (
               <b>None yet</b>
             ) : (
               <>
@@ -327,7 +359,15 @@ export default function SkillPage({ skill }: { skill: OpenSkill }) {
             )}
             <b>
               {name}
-              {note && <small>{note}</small>}
+              {note && (
+                <small>
+                  {waiting && icon === "review" ? (
+                    <span className={skeleton.bar} style={{ width: 64, height: 12 }} />
+                  ) : (
+                    note
+                  )}
+                </small>
+              )}
             </b>
             <svg
               className={styles.chev}

@@ -53,10 +53,6 @@
 }
 
 .logo {
-  width: min(58vw, 280px);
-}
-.logo :global(.k-logo) {
-  width: 100%;
-  height: auto;
-  overflow: visible;
+  --logo-w: min(58vw, 280px);
+  position: relative;
 }

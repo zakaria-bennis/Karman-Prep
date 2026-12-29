@@ -182,4 +182,27 @@ describe("endFromRun", () => {
     expect(end.answers.map((a) => a.skill)).toEqual(["Transitions", "Circles"]);
     expect(end.wallet).toBe(120);
   });
+
+  it("a time trial's bars take the time each question was open, else the time saved with its answer", () => {
+    const view = run({
+      kind: "time-trial",
+      result: {
+        right: 2,
+        total: 3,
+        sections: [],
+        skills: [],
+        tokens: 0,
+        play: {
+          mode: "trial",
+          answers: answers("110"),
+          coins: { total: 0, lines: [], multiplier: 1, walletBefore: 0 },
+        },
+      },
+    });
+    const bars = (openMs?: Record<string, number>) =>
+      endFromRun(view, { wallet: 0, openMs }).answers.map((a) => a.seconds);
+    expect(bars({ q0: 90_400, q1: 12_000 })).toEqual([90, 12, 40]);
+    // a round opened again later, with nothing kept of it on this device
+    expect(bars()).toEqual([40, 40, 40]);
+  });
 });

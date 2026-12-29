@@ -4,6 +4,7 @@
  * student or the parent, and never says more than we know. Pure.
  */
 import { LEVEL_NAMES, TOP_LEVEL } from "@/lib/play/mastery";
+import { PRO_PLAN } from "@/lib/marketing/offer";
 import { ASK, capital, type Mail } from "./mail";
 import type { EmailRow } from "./look";
 import type { Session } from "./student";
@@ -21,6 +22,8 @@ export const seatReserved = (p: {
   paid: string;
   /** The payments still to come, in words; null when it is paid in full. */
   later: string | null;
+  /** When everything in Pro opens, for a seat held with the deposit; null when it is open now. */
+  opens: string | null;
   /** The student reserved it themselves, so the seat is already on their account. */
   byStudent: boolean;
   startUrl: string;
@@ -65,6 +68,7 @@ export const seatReserved = (p: {
         ["What", p.what],
         ["Paid today", p.paid],
         ...(p.later ? ([["Still to come", p.later]] as const) : []),
+        [`${PRO_PLAN.name} opens`, capital(p.opens ?? "right away")],
         ["Reference", p.reference],
       ],
     },
@@ -72,13 +76,22 @@ export const seatReserved = (p: {
   foot: ASK,
 });
 
-export const accountReady = (p: { student: string; portalUrl: string; joinUrl: string }): Mail => ({
+export const accountReady = (p: {
+  student: string;
+  portalUrl: string;
+  joinUrl: string;
+  /** When everything in Pro opens, for a seat held with the deposit; null when it is open now. */
+  opens: string | null;
+}): Mail => ({
   subject: `${p.student} is set up. One yes, and you can follow along`,
   peek: `Ask ${p.student} to press Connect next to your name.`,
   picture: "lake-day",
   title: `${p.student}'s account is ready`,
   body: [
     `The seat is on it. ${p.student} decides who sees their progress, so there's one step left, and it's theirs.`,
+    ...(p.opens
+      ? [`${p.student} can start today. Everything in ${PRO_PLAN.name} opens ${p.opens}.`]
+      : []),
     {
       steps: [
         { do: `Open your parent portal`, href: p.portalUrl },
@@ -406,6 +419,8 @@ export const cardFailed = (p: {
   what: string;
   amount: string;
   retry: string | null;
+  /** The plan is off until this is paid, though the card is tried again. */
+  off?: boolean;
   url: string;
 }): Mail => ({
   subject: `Your card was declined for ${p.student}'s ${p.what}`,
@@ -415,7 +430,9 @@ export const cardFailed = (p: {
   body: [
     `Your bank said no to ${p.amount} for ${p.student}'s ${p.what}. It's usually an expired card.`,
     p.retry
-      ? `Nothing changes for ${p.student}. We'll try again ${p.retry}.`
+      ? p.off
+        ? `${p.student}'s plan is paused until it's paid. Their work is all still there. We'll try again ${p.retry}.`
+        : `Nothing changes for ${p.student}. We'll try again ${p.retry}.`
       : `${p.student}'s plan is paused until it's paid. Their work is all still there.`,
     { button: "Update my card", href: p.url },
   ],

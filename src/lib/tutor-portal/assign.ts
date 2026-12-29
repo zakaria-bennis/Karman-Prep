@@ -11,6 +11,7 @@ import { formNumbers } from "@/lib/exams/store";
 import { nextExam, tutorPick } from "@/lib/exams/tutor-pick";
 import { loadOfficialStarts } from "@/lib/guarantee/official-start";
 import { loadStudentSummary } from "@/lib/portal/student-summary";
+import { finishedSets } from "./finished-sets";
 import { finishedAt } from "./homework-done";
 import { groupOf, weakSpots, type AssignStudent, type AssignView } from "./assign-view";
 
@@ -110,15 +111,7 @@ export async function loadAssignView(
         .order("due_on")
         .limit(600)
     ),
-    rows<{ student_id: string; scope: string | null; completed_at: string | null }>(
-      d
-        .from("quiz_runs")
-        .select("student_id, scope, completed_at")
-        .in("student_id", clerkIds)
-        .like("scope", "set72:%")
-        .not("completed_at", "is", null)
-        .limit(2000)
-    ),
+    finishedSets(d, clerkIds),
   ]);
 
   const students = list.map((p, i): AssignStudent & { lastAt: string | null } => {

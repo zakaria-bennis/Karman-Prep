@@ -23,6 +23,7 @@ import { readKnown } from "@/lib/onboarding/known";
 import { actionSaveStudyChoice } from "@/lib/portal/settings-actions";
 import { FlowStage, Go } from "./FlowStage";
 import { LevelCheckPlan } from "./LevelCheckPlan";
+import { LevelCheckReview } from "./LevelCheckReview";
 import {
   LEVEL_CHECK_WORDS as W,
   costliest,
@@ -32,7 +33,6 @@ import {
   parentMessage,
   testedSkills,
 } from "./level-check-words";
-import { SectionReviews } from "./TestReport";
 import type { ShellUser } from "./types";
 import l from "./level-check.module.css";
 
@@ -56,7 +56,7 @@ export function LevelCheckReport({
 }) {
   const result = run.result!;
   const predicted = result.predicted;
-  // skills are named as the Library names them (the 72)
+  // skills are named as the Library names them (the Library's list)
   const tested = useMemo(() => testedSkills(result), [result]);
   const known = useMemo(
     () =>
@@ -73,12 +73,7 @@ export function LevelCheckReport({
   const [offer, setOffer] = useState(false);
   const [asked, setAsked] = useState<"sent" | "copied" | null>(null);
   const [reviewing, setReviewing] = useState(false);
-  const reviews = useRef<HTMLDivElement>(null);
   const hasReview = run.sections.some((x) => x.questions.length > 0);
-  // the questions open under the buttons: brought into view, so the press is seen to do something
-  useEffect(() => {
-    if (reviewing) reviews.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-  }, [reviewing]);
   // the goal was given before the account existed, so it is read after the first paint
   useEffect(() => {
     markStartDone("first");
@@ -294,11 +289,7 @@ export function LevelCheckReport({
           </Link>
         </div>
 
-        {hasReview && reviewing && (
-          <div className={l.reviews} ref={reviews}>
-            <SectionReviews run={run} />
-          </div>
-        )}
+        {hasReview && reviewing && <LevelCheckReview run={run} />}
       </section>
       {user.free ? <TrialOffer open={offer} onClose={() => setOffer(false)} /> : null}
     </FlowStage>

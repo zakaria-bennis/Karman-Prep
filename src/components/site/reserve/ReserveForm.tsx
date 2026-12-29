@@ -30,9 +30,11 @@ import {
 } from "react";
 import { payForSeat, saveEmail, saveNames } from "@/app/(site)/reserve/actions";
 import { track } from "@/lib/analytics/client";
-import { cleanName, formatPhone, okEmail, okName, okPhone } from "@/lib/marketing/lead-rules";
+import { formatPhone, okEmail, okName, okPhone } from "@/lib/marketing/lead-rules";
+import { tidyName } from "@/lib/marketing/typed-name";
+import { PHONE_INPUT, tidyPhone } from "@/lib/marketing/typed-phone";
 import { RESERVE as W } from "@/lib/marketing/reserve-copy";
-import { keepKnown, readKnown } from "@/lib/onboarding/known";
+import { keepKnown, readKnown, type Known } from "@/lib/onboarding/known";
 import { UNDECIDED, type OpenProgram } from "@/lib/reserve/programs";
 
 type Who = "parent" | "student";
@@ -54,11 +56,12 @@ const WRONG: Record<Field, string> = {
   student: W.errors.name,
   phone: W.errors.phone,
 };
-const TIDY: Partial<Record<Field, (v: string) => string>> = {
-  name: cleanName,
-  student: cleanName,
-  phone: formatPhone,
-};
+/** What to say of a field that will not do: a name left empty is missing, not mistyped. */
+const problem = (k: Field, value: string) =>
+  (k === "name" || k === "student") && !value.trim() ? W.errors.noName : WRONG[k];
+/** What a field shows of what is typed in it: a phone number set out, a name with nothing but its letters. */
+const tidied = (k: Field, field: HTMLInputElement, event?: Event) =>
+  k === "phone" ? tidyPhone(field, event) : k === "email" ? field.value : tidyName(field, event);
 const INPUT: Record<Field, Record<string, string | number | boolean>> = {
   email: {
     type: "email",
@@ -85,7 +88,7 @@ const INPUT: Record<Field, Record<string, string | number | boolean>> = {
     spellCheck: false,
     maxLength: 40,
   },
-  phone: { type: "tel", inputMode: "tel", autoComplete: "tel", maxLength: 17 },
+  phone: PHONE_INPUT,
 };
 
 /** What the signed-in account already says (lib/reserve/buyer.ts). */
@@ -96,6 +99,10 @@ export interface ReserveMe {
   /** The SAT the account is taking, YYYY-MM-DD, or "". */
   satDate: string;
 }
+/** The account's first name when a seat can hold it. One it cannot (a digit in it) would be refused at every
+ *  step with nothing on the page to put right, so then the form asks. */
+const knownName = (me: ReserveMe): string => (okName(me.firstName) ? me.firstName : "");
+
 /** The account's unfinished reservation, carried on with. */
 export interface ReserveOpen {
   id: string;
@@ -105,6 +112,40 @@ export interface ReserveOpen {
   student: string;
   phone: string;
   program: string;
+  /** The student named on it has Private hours to use first: the line saying so. The form opens on whose
+   *  seat it is, so another student can be named, and never on how to pay. */
+  wait?: string | null;
+}
+
+/** Where the form opens: on the first question that is not answered yet, by the account, its unfinished
+ *  reservation, or what this browser was told before (`known`). */
+function opening(programs: OpenProgram[], me: ReserveMe, open: ReserveOpen | null, known: Known) {
+  const role = open?.who ?? me.who ?? known.role ?? null;
+  const sat = me.satDate || known.satDate || "";
+  // the very SAT, year and day: a date saved for March 2026 is not the March 2027 cohort, and a
+  // passed date matches no open cohort, so it pre-places nothing
+  const theirs = sat ? programs.find((p) => p.satDate === sat.slice(0, 10)) : undefined;
+  const program =
+    open?.program && (open.program === UNDECIDED || programs.some((p) => p.id === open.program))
+      ? open.program
+      : (theirs?.id ?? "");
+  // the account's own name is the student's for a student, the parent's for a parent
+  const student = open?.student || (role === "student" ? knownName(me) : "");
+  const skip = {
+    who: Boolean(role),
+    student: role === "student" && Boolean(knownName(me)),
+    date: Boolean(program),
+  };
+  const answered: Record<(typeof STEPS)[number], boolean> = {
+    who: skip.who,
+    email: role === "parent" || Boolean(open?.email),
+    student: Boolean(student) && !open?.wait,
+    parent: Boolean(open?.name && open?.phone),
+    date: skip.date,
+    pay: false,
+  };
+  const step = STEPS.findIndex((x) => !answered[x]);
+  return { role, program, student, name: role === "parent" ? me.fullName : "", skip, step };
 }
 
 export default function ReserveForm({
@@ -116,23 +157,27 @@ export default function ReserveForm({
   me: ReserveMe;
   open: ReserveOpen | null;
 }) {
-  const [step, setStep] = useState(0);
+  // the server already draws the step the form opens on, so nothing on the page moves once it is up
+  const [first] = useState(() => opening(programs, me, open, {}));
+  const [step, setStep] = useState(first.step);
   const [dir, setDir] = useState<1 | -1>(1);
-  const [who, setWho] = useState<Who | null>(open?.who ?? me.who);
+  const [who, setWho] = useState<Who | null>(first.role);
   const [v, setV] = useState<Record<Field, string>>({
     email: open?.email ?? "",
-    name: open?.name ?? "",
-    student: open?.student ?? "",
+    name: open?.name || first.name,
+    student: first.student,
     phone: open?.phone ? formatPhone(open.phone) : "",
   });
-  const [bad, setBad] = useState<Partial<Record<Field | "form", string>>>({});
+  const [bad, setBad] = useState<Partial<Record<Field | "form", string>>>(
+    open?.wait ? { form: open.wait } : {}
+  );
   const [id, setId] = useState<string | null>(open?.id ?? null);
-  const [program, setProgram] = useState(open?.program ?? "");
+  const [program, setProgram] = useState(first.program);
   const [pay, setPay] = useState<Pay | null>(null);
   const [busy, start] = useTransition();
   const [ready, setReady] = useState(false);
   // steps that are already answered (by the account, or earlier in this browser): never asked twice
-  const [skip, setSkip] = useState({ who: false, student: false, date: false });
+  const [skip, setSkip] = useState(first.skip);
   const trap = useRef<HTMLInputElement>(null);
   const card = useRef<HTMLDivElement>(null);
   const since = useRef(0);
@@ -145,44 +190,18 @@ export default function ReserveForm({
     stepRef.current = step;
   }, [step]);
 
-  // Where the form opens: on the first question that is not answered yet. The account and its
-  // unfinished reservation come from the server; what this browser was told before (who, which SAT)
-  // fills the gaps for a brand-new account.
+  // what this browser was told before (who, which SAT) fills the gaps for a brand-new account
   useEffect(() => {
-    const known = readKnown();
-    const role = open?.who ?? me.who ?? known.role ?? null;
-    const sat = me.satDate || known.satDate || "";
-    // the very SAT, year and day: a date saved for March 2026 is not the March 2027 cohort, and a
-    // passed date matches no open cohort, so it pre-places nothing
-    const theirs = sat ? programs.find((p) => p.satDate === sat.slice(0, 10)) : undefined;
-    const chosen =
-      open?.program && (open.program === UNDECIDED || programs.some((p) => p.id === open.program))
-        ? open.program
-        : (theirs?.id ?? "");
-    const student = open?.student || (role === "student" ? me.firstName : "");
-    const skips = {
-      who: Boolean(role),
-      student: role === "student" && Boolean(me.firstName),
-      date: Boolean(chosen),
-    };
-    setWho(role);
-    setProgram(chosen);
-    // the account's own name is the student's for a student, the parent's for a parent
+    const now = opening(programs, me, open, readKnown());
+    setWho(now.role);
+    setProgram(now.program);
     setV((old) => ({
       ...old,
-      student: student || old.student,
-      name: old.name || (role === "parent" ? me.fullName : ""),
+      student: now.student || old.student,
+      name: old.name || now.name,
     }));
-    setSkip(skips);
-    const answered: Record<(typeof STEPS)[number], boolean> = {
-      who: skips.who,
-      email: role === "parent" || Boolean(open?.email),
-      student: Boolean(student),
-      parent: Boolean(open?.name && open?.phone),
-      date: skips.date,
-      pay: false,
-    };
-    setStep(STEPS.findIndex((x) => !answered[x]));
+    setSkip(now.skip);
+    setStep(now.step);
     setReady(true);
   }, [programs, me, open]);
 
@@ -263,14 +282,13 @@ export default function ReserveForm({
           );
           if (res.ok) return window.location.assign(res.url);
           setPay(null);
-          failed(res.error);
+          failed(res);
         }),
       220
     );
   };
 
-  const set = (k: Field, raw: string) => {
-    const value = TIDY[k] ? TIDY[k](raw) : raw;
+  const set = (k: Field, value: string) => {
     setV((old) => ({ ...old, [k]: value }));
     // a message goes the moment its field is put right; none appears while typing
     if (bad[k] && OK[k](value)) setBad((old) => ({ ...old, [k]: undefined }));
@@ -284,7 +302,7 @@ export default function ReserveForm({
   const check = (fields: Field[], required: Field[]) => {
     const found: Partial<Record<Field, string>> = {};
     for (const k of fields)
-      if (!OK[k](v[k]) || (required.includes(k) && !v[k].trim())) found[k] = WRONG[k];
+      if (!OK[k](v[k]) || (required.includes(k) && !v[k].trim())) found[k] = problem(k, v[k]);
     setBad(found);
     const first = fields.find((k) => found[k]);
     if (first) {
@@ -298,10 +316,11 @@ export default function ReserveForm({
    *  line, where an uncaught error in the transition would put up the error screen instead. */
   const reach = <T,>(call: Promise<T>) =>
     call.catch(() => ({ ok: false as const, error: "server" as const }));
-  const failed = (error: string) =>
+  const failed = ({ error, line }: { error: string; line?: string }) =>
     setBad({
       form:
-        error === "closed" ? W.errors.closed : error === "role" ? W.errors.role : W.errors.server,
+        line ??
+        (error === "closed" ? W.errors.closed : error === "role" ? W.errors.role : W.errors.server),
     });
   /** The reservation, made the first time something is saved (a parent's needs no email typed). */
   const reservation = async (filledBy: Who): Promise<string | null> => {
@@ -314,7 +333,7 @@ export default function ReserveForm({
       })
     );
     if (!res.ok) {
-      failed(res.error);
+      failed(res);
       return null;
     }
     setId(res.id);
@@ -354,7 +373,7 @@ export default function ReserveForm({
             phone: v.phone,
           })
         );
-        if (!res.ok) return failed(res.error);
+        if (!res.ok) return failed(res);
         go(next("parent"));
       });
     },
@@ -383,7 +402,8 @@ export default function ReserveForm({
           value={v[k]}
           aria-invalid={bad[k] ? true : undefined}
           aria-describedby={bad[k] ? `rs-${k}-msg` : undefined}
-          onChange={(e) => set(k, e.target.value)}
+          onChange={(e) => set(k, tidied(k, e.target, e.nativeEvent))}
+          onCompositionEnd={(e) => set(k, tidied(k, e.currentTarget))}
           onBlur={() => leave(k)}
           {...INPUT[k]}
         />
@@ -415,10 +435,10 @@ export default function ReserveForm({
                 track("form_step", { form: "reserve", step: "who", kind: "choice", value: k });
                 // a parent's email is their account's; a student whose account has a name is not
                 // asked for it
-                const skipName = k === "student" && Boolean(me.firstName);
+                const skipName = k === "student" && Boolean(knownName(me));
                 setV((old) => ({
                   ...old,
-                  student: skipName ? me.firstName : old.student,
+                  student: skipName ? knownName(me) : old.student,
                   name: old.name || (k === "parent" ? me.fullName : ""),
                 }));
                 setSkip((old) => ({ ...old, student: skipName }));
@@ -557,7 +577,7 @@ export default function ReserveForm({
     ),
   };
 
-  // the questions actually asked, in order: the count, and where Back and Continue lead
+  // the questions actually asked, in order: where Back and Continue lead
   const asked = STEPS.filter(
     (x) =>
       !(x === "who" && skip.who) &&
@@ -565,6 +585,12 @@ export default function ReserveForm({
       !(x === "student" && skip.student) &&
       !(x === "date" && skip.date)
   );
+  // the count: the same steps for everyone reserving the same way, whatever is already answered, so it never
+  // changes under the visitor. Who is reserving decides how many there are, so that question has no number.
+  const counted = STEPS.filter(
+    (x) => x !== "who" && !(x === "email" && who === "parent") && !(x === "student" && skip.student)
+  );
+  const nth = counted.indexOf(name) + 1;
   const next = (from: (typeof STEPS)[number]) => at(asked[asked.indexOf(from) + 1] ?? "pay");
   const before = asked[asked.indexOf(name) - 1];
   return (
@@ -572,13 +598,13 @@ export default function ReserveForm({
       <header className="rs-head">
         <p className="rs-sum">{W.summary}</p>
         <p className="rs-count" aria-live="polite">
-          {W.stepOf
-            .replace("{n}", String(asked.indexOf(name) + 1))
-            .replace("{total}", String(asked.length))}
+          {nth
+            ? W.stepOf.replace("{n}", String(nth)).replace("{total}", String(counted.length))
+            : null}
         </p>
         <i
           className="rs-bar"
-          style={{ "--p": `${((asked.indexOf(name) + 1) / asked.length) * 100}%` } as CSSProperties}
+          style={{ "--p": `${(nth / counted.length) * 100}%` } as CSSProperties}
           aria-hidden="true"
         />
       </header>

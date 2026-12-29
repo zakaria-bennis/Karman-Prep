@@ -13,6 +13,10 @@ import {
   rankDailySkills,
   selectDailyQuestionId,
   challengeDayKey,
+  challengeTakes,
+  CHALLENGE_CLOSED,
+  CHALLENGE_GRACE_MS,
+  CHALLENGE_REPLACED,
   type DailySubject,
 } from "./selection";
 import { readShared, writeShared } from "@/lib/cache/shared";
@@ -77,13 +81,14 @@ function isCheckedPick(value: unknown, subject: DailySubject): value is CheckedP
   );
 }
 
-/** Seconds left in the pick's day (at least a minute), so the shared copy ends with its day. The day
+/** Seconds the pick is still answered (at least a minute): its day and the hour past it
+ *  (CHALLENGE_GRACE_MS), so a late answer never has to find it again. The day
  *  is a Central day: it ends 5 hours after the same UTC date does in summer, 6 in winter. */
 function secondsLeftInDay(day: string, now: number): number {
   const utcEnd = Date.parse(`${day}T00:00:00Z`) + 86_400_000;
   const summerEnd = utcEnd + 5 * 3_600_000;
   const end = challengeDayKey(new Date(summerEnd)) === day ? utcEnd + 6 * 3_600_000 : summerEnd;
-  return Math.max(60, Math.round((end - now) / 1000));
+  return Math.max(60, Math.round((end + CHALLENGE_GRACE_MS - now) / 1000));
 }
 
 async function keepPick(
@@ -93,7 +98,10 @@ async function keepPick(
   now: number
 ): Promise<DailyPick> {
   const kept: CheckedPick = { pick, checkedAt: now };
-  for (const key of lastPicks.keys()) if (!key.endsWith(`:${day}`)) lastPicks.delete(key);
+  for (const key of lastPicks.keys()) {
+    const other = key.slice(key.indexOf(":") + 1);
+    if (other !== day && !challengeTakes(other, new Date(now))) lastPicks.delete(key);
+  }
   lastPicks.set(`${subject}:${day}`, kept);
   await writeShared(sharedName(subject, day), kept, secondsLeftInDay(day, now));
   return pick;
@@ -239,11 +247,10 @@ export async function reviewDailyAnswer(
   difficulty: number;
   skillId: string | null;
 }> {
-  if (day !== challengeDayKey(new Date()))
-    throw new Error("A new daily question is available. Refresh the page.");
+  if (!challengeTakes(day, new Date())) throw new Error(CHALLENGE_CLOSED);
   const found = await loadDailyQuestion(subject, day);
   if (!found || found.question.id !== questionId) {
-    throw new Error("This daily question is no longer available. Refresh the page.");
+    throw new Error(CHALLENGE_REPLACED);
   }
   const { question, skillId } = found;
   if (answer.length > 200 || !answer.trim())

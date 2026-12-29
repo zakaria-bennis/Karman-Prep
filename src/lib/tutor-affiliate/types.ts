@@ -30,6 +30,8 @@ export interface TutorSubscription {
   /** Stripe subscription status: active, trialing, past_due, canceled… */
   status: string;
   currentPeriodEnd: string | null;
+  createdAt?: string | null;
+  trialEnd?: string | null;
 }
 
 export interface AffiliateCode {
@@ -53,6 +55,9 @@ export interface AffiliateLink {
   removedBy: LinkRemover | null;
   studentNoticeSeenAt: string | null;
 }
+
+/** Something the tutor may not do, in words written for them: the only errors a screen repeats. */
+export class AffiliateRefusal extends Error {}
 
 /** The database refused a link because the tutor's seats are full. */
 export class SeatLimitReachedError extends Error {

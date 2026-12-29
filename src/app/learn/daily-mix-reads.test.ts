@@ -18,7 +18,9 @@ vi.mock("@/lib/supabase/server", async () => {
   const db = memorySupabase({}).client;
   return { createAdminClient: () => db };
 });
-vi.mock("@/lib/play/server/student-id", () => ({ studentId: async () => "synthetic_a" }));
+vi.mock("@/lib/play/server/student-id", () => ({
+  starting: async () => ({ id: "synthetic_a", allowed: Promise.resolve() }),
+}));
 vi.mock("@/lib/student/skill-levels-server", async (real) => ({
   ...(await real<typeof import("@/lib/student/skill-levels-server")>()),
   startAnswerReads: m.started,
@@ -48,6 +50,8 @@ describe("the portal's Daily 10", () => {
     expect(m.started).toHaveBeenCalledTimes(1);
     expect(m.levels.mock.calls[0][2]).toBe(m.reads);
     expect(m.open.mock.calls[0][1]).toBe(m.reads);
+    // and the ten aims by the levels read here, never by a second read of them
+    expect(await m.open.mock.calls[0][3]).toBe(await m.levels.mock.results[0].value);
   });
 
   it("a short Daily 10 shows the timed-out start's words, not 'Try another skill'", async () => {

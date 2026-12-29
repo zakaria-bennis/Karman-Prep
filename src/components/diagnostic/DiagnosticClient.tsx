@@ -91,17 +91,6 @@ export default function DiagnosticClient({
     writeProgress(null);
   }
 
-  // Warn before closing the tab while the diagnostic is in progress.
-  useEffect(() => {
-    if (scoring) return;
-    const onBeforeUnload = (e: BeforeUnloadEvent) => {
-      e.preventDefault();
-      e.returnValue = "";
-    };
-    window.addEventListener("beforeunload", onBeforeUnload);
-    return () => window.removeEventListener("beforeunload", onBeforeUnload);
-  }, [scoring]);
-
   async function submitAll() {
     if (submitting) return;
     setSubmitting(true);

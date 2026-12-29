@@ -13,7 +13,7 @@ import type { RedeemResult } from "@/lib/tutor-affiliate/service";
 // ---------------------------------------------------------------- links into Settings
 
 /** The folders other pages link to (the keys in Settings.tsx). */
-export type LinkedFolder = "people" | "plan" | "sat" | "scholarship";
+export type LinkedFolder = "people" | "plan" | "sat" | "scholarship" | "guarantee";
 
 /** The portal's Account page with a folder open: `/join` and `/join/class` send a code, `/billing` a
  *  plan. Empty values are left out. */
@@ -65,6 +65,8 @@ export interface PlanState {
   source: "subscription" | "tester" | GrantSource | null;
   /** When it stops counting (period end, expiry, the day after the SAT). */
   endsAt: string | null;
+  /** A Cohort seat that has not opened yet, and when it does (null: its class has no day yet). */
+  cohortOpens?: { at: string | null };
   /** The Stripe plan's state ("active", "past_due"...), for a Stripe plan. */
   status: string | null;
   /** A Stripe customer exists, so the billing portal (card, receipts, plan) can open. */
@@ -97,13 +99,13 @@ export const longDay = (iso: string, timeZone?: string) =>
   });
 
 /** The plan's state in a few words, or null when there is nothing to say (Free). A Stripe plan says
- *  "paid through" and not "renews": a cancellation waiting for the period's end is not stored. */
+ *  "paid through" and not "renews": a cancellation waiting for the period's end is not stored. A failed
+ *  payment names no day: Stripe has already moved the period past the last one paid for. */
 export function planStateLine(state: PlanState, timeZone?: string): string | null {
   const day = state.endsAt ? longDay(state.endsAt, timeZone) : null;
   switch (state.source) {
     case "subscription":
-      if (state.status === "past_due")
-        return day ? `Payment due, paid through ${day}` : "Payment due";
+      if (state.status === "past_due") return "Payment due";
       return day ? `Paid through ${day}` : "Active";
     case "school":
       return day ? `From your school until ${day}` : "From your school";
@@ -111,7 +113,11 @@ export function planStateLine(state: PlanState, timeZone?: string): string | nul
       return "From your tutor";
     case "tester":
       return "Picked with the testing switch";
+    // a purchase stops at noon UTC the day after the SAT (purchase-access.ts): its last day is the SAT's
     case "purchase":
+      return state.endsAt
+        ? `Open until ${longDay(new Date(Date.parse(state.endsAt) - 86_400_000).toISOString(), timeZone)}`
+        : null;
     case "admin":
       return day ? `Ends ${day}` : null;
     default:

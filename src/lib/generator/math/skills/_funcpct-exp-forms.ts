@@ -281,7 +281,7 @@ export const forms: Template = {
 
 export const constants: Template = {
   id: "exp.constants",
-  skill: SKILL,
+  skill: "m-exponential-values",
   label: "Find constants: a table value, a^x + b through two points, a bound",
   difficulty: [3, 6],
   formats: ["mc", "spr"],

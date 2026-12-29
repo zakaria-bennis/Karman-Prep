@@ -3,77 +3,155 @@
 // (src/lib/exams/service.ts); this screen shows whatever stage it is in and moves on with it.
 import { Intro } from "@/app/dashboard/student/_portal/play/intro/Intro";
 import { takeCard } from "@/app/dashboard/student/_portal/play/intro/introKit";
+import { ResumeIfKept } from "@/app/dashboard/student/_portal/play/ResumeIfKept";
 import { usePlay } from "@/app/dashboard/student/_portal/play/usePlay";
-import { useCallback, useRef, useState } from "react";
-import { FlowStage } from "@/components/quiz-flows/FlowStage";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { FlowStage, Go } from "@/components/quiz-flows/FlowStage";
 import {
   actionExamEndBreak,
   actionExamSave,
   actionExamStart,
   actionExamState,
-  actionExamSubmit,
   type ExamActionResult,
 } from "@/app/learn/exam-actions";
 import type { SittingView, StartInfo } from "@/lib/exams/service";
+import { ledBackPath } from "@/lib/exams/placement";
 import { ExamBreak } from "./ExamBreak";
+import { prefersStill } from "@/lib/painting/motion";
 import { ExamEnding } from "./ExamEnding";
 import type { ExamStudent } from "./ExamNext";
 import { ExamModule } from "./ExamModule";
 import { ExamStart } from "./ExamStart";
 import { browserZone } from "./format";
 import { saveOutcome } from "./save-outcome";
+import { SubmitRefused, sendSubmit } from "./send-submit";
 import s from "./exam.module.css";
 
 const BACK = { href: "/learn/tests", label: "Exams" };
+
+/** The pages this tab has opened. The browser's Back shows a page again as it was first drawn, with
+ *  the exam and the clock of that moment, so one opened before is read again before it is used. */
+const opened = new Set<string>();
+
+/** How long a student led back to a running exam is told why, beside its question. */
+const LED_BACK_MS = 8000;
+/** The module or the break an exam is in. */
+const placeOf = (view: SittingView | null) =>
+  view?.stage === "module" ? view.module.key : view?.stage;
 
 export function ExamFlow({
   form,
   start,
   initial,
   student,
+  ledBack = null,
 }: {
   form: number;
   start: StartInfo | null;
   initial: SittingView | null;
   /** What the ending needs to know beside the exam: the goal, the weeks left, the plan. */
   student: ExamStudent;
+  /** They asked for another exam while this one runs: why they are here. */
+  ledBack?: string | null;
 }) {
+  const page = initial ? `${initial.sittingId}:${initial.serverNow}` : `start:${form}`;
+  // an old module or break: nothing of it is shown until the exam has been read again
+  const [old, setOld] = useState(() => !!initial && initial.stage !== "done" && opened.has(page));
   const [view, setView] = useState<SittingView | null>(initial);
   const [busy, setBusy] = useState(false);
   // a save the checks refuse is logged once, not on every tick
   const toldRefused = useRef(false);
   const [error, setError] = useState<string | null>(null);
+  // another exam is running, and the student is on the way back to it: said calmly, nothing went wrong
+  const [leading, setLeading] = useState<string | null>(null);
+  // said where they land, once: not when Back shows this page again, nor on a reload (`back` leaves the address)
+  const [told, setTold] = useState(() => (opened.has(page) ? null : ledBack));
+  const why = placeOf(view) === placeOf(initial) ? told : null;
   // The last module is submitted: its screen is pulled into a point that bursts open into the
   // result (founder, 2026-11-28: the "jump to hyperspace" the Daily 10 ends on, not the shards). Until it lands, the module stays on screen and the result waits here.
   const [leaving, setLeaving] = useState<{ card: HTMLElement; view: SittingView } | null>(null);
   const [shards, setShards] = useState<HTMLElement | null>(null);
   const noRing = useRef<SVGSVGElement>(null);
 
-  const take = useCallback(async (work: () => Promise<ExamActionResult<SittingView | null>>) => {
-    setBusy(true);
-    setError(null);
-    try {
-      const res = await work();
-      if (res.ok) {
-        if (res.value) setView(res.value);
-      } else setError(res.error);
-    } catch {
-      setError("The connection dropped. Your saved answers are safe. Try again.");
-    } finally {
-      setBusy(false);
-    }
-  }, []);
+  const router = useRouter();
+  const take = useCallback(
+    async (work: () => Promise<ExamActionResult<SittingView | null>>) => {
+      setBusy(true);
+      setError(null);
+      let going = false;
+      try {
+        const res = await work();
+        if (res.ok) {
+          if (res.value) setView(res.value);
+          setOld(false);
+        } else if (res.kind === "running" && res.form) {
+          // another exam is running: the student goes back to it, and never has two clocks
+          going = true;
+          setLeading(res.error);
+          router.replace(ledBackPath(res.form));
+        } else setError(res.error);
+      } catch {
+        setError("The connection dropped. Your saved answers are safe. Try again.");
+      } finally {
+        // on the way to the other exam Start stays busy: a second press has nothing to start
+        if (!going) setBusy(false);
+      }
+    },
+    [router]
+  );
 
   // the review of its mistakes opens over the results. However it was left, what is still to fix is counted
   // again; if that cannot be read now, the page stays as it was
-  const { layer, play } = usePlay(undefined, () => {
+  const recount = () => {
     actionExamState({ form }).then(
       (r) => r.ok && r.value && setView(r.value),
       () => undefined
     );
-  });
+  };
+  const { layer, play } = usePlay(undefined, recount);
 
   const refresh = useCallback(() => void take(() => actionExamState({ form })), [form, take]);
+
+  // the device's clock was set during a module or the break: the server's is read again
+  const reread = useCallback(async () => {
+    const r = await actionExamState({ form });
+    if (r.ok && r.value) setView(r.value);
+  }, [form]);
+
+  /** Goes on to where the exam is now, through the transition when it is over. */
+  const moveTo = (next: SittingView) => {
+    const card = document.querySelector<HTMLElement>("[data-quiz-shell]");
+    if (next.stage === "done" && card && !prefersStill()) {
+      setLeaving({ card, view: next });
+      setShards(card);
+    } else setView(next);
+  };
+  /** Reads the exam again and goes on with it. True when this module is no longer the open one. */
+  const isIn = async (key: string): Promise<boolean> => {
+    const again = await actionExamState({ form }).catch(() => null);
+    if (!again?.ok || !again.value) return false;
+    moveTo(again.value);
+    return !(again.value.stage === "module" && again.value.module.key === key);
+  };
+
+  // read once, as the page opens
+  useEffect(() => {
+    if (opened.has(page) && initial?.stage !== "done") refresh();
+    opened.add(page);
+    if (!ledBack) return;
+    // a moment later: Next's router listens to replaceState only once the whole page's effects have run, and
+    // before that it would lose its own history state and put `back` in the address again
+    const plain = setTimeout(() => window.history.replaceState(null, "", window.location.pathname));
+    return () => clearTimeout(plain);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const beside = !!why && !old && view?.stage === "module";
+  useEffect(() => {
+    if (!beside) return;
+    const timer = setTimeout(() => setTold(null), LED_BACK_MS);
+    return () => clearTimeout(timer);
+  }, [beside]);
 
   const intro = shards ? (
     <Intro
@@ -89,6 +167,18 @@ export function ExamFlow({
     />
   ) : null;
 
+  if (old)
+    return (
+      <FlowStage back={BACK}>
+        <section className={`${s.pane} ${s.narrow} ${s.center}`}>
+          <p className={error ? s.error : s.lead} role={error ? "alert" : "status"}>
+            {error ?? "One moment."}
+          </p>
+          {error && <Go onClick={refresh}>Try again</Go>}
+        </section>
+      </FlowStage>
+    );
+
   if (view?.stage === "module")
     return (
       <>
@@ -98,6 +188,7 @@ export function ExamFlow({
           sittingId={view.sittingId}
           module={view.module}
           serverNow={view.serverNow}
+          notice={why}
           onSave={async (answers) => {
             const res = await actionExamSave({
               sittingId: view.sittingId,
@@ -114,57 +205,62 @@ export function ExamFlow({
               console.error("[exam] autosave refused by the checks; not sent again:", res);
             }
           }}
-          onSubmit={async (answers) => {
-            const res = await actionExamSubmit({
-              sittingId: view.sittingId,
-              module: view.module.key,
-              answers,
-            });
+          onClockMoved={reread}
+          onAsk={() => isIn(view.module.key)}
+          onSubmit={async (answers, timeUp, signal) => {
+            const res = await sendSubmit(
+              { sittingId: view.sittingId, module: view.module.key, answers, timeUp },
+              signal
+            );
             if (res.ok) {
-              const card = document.querySelector<HTMLElement>("[data-quiz-shell]");
-              if (res.value.stage === "done" && card) {
-                setLeaving({ card, view: res.value });
-                setShards(card);
-              } else setView(res.value);
-            } else {
-              const again = await actionExamState({ form });
-              if (again.ok && again.value) setView(again.value);
-            }
+              moveTo(res.value);
+              if (res.value.stage === "module" && res.value.module.key === view.module.key)
+                return "open";
+            } else if (!(await isIn(view.module.key)))
+              // thrown while the module is still open, so it keeps its answers and can be sent again
+              throw new SubmitRefused(res.error);
           }}
         />
       </>
     );
 
+  // the transition has the place it had over the module: moved, it would play a second time over the result
   return (
-    <FlowStage back={BACK}>
+    <>
       {intro}
-      {view?.stage === "break" && (
-        <ExamBreak
-          endsAt={view.endsAt}
-          serverNow={view.serverNow}
-          busy={busy}
-          onResume={() => void take(() => actionExamEndBreak({ sittingId: view.sittingId }))}
-          onOver={refresh}
-        />
-      )}
-      {view?.stage === "done" && (
-        <ExamEnding
-          result={view.result}
-          student={student}
-          left={view.left}
-          onFix={(from) => play({ kind: "review", exam: view.form }, from)}
-        />
-      )}
-      {layer}
-      {!view && start && (
-        <ExamStart
-          info={start}
-          busy={busy}
-          error={error}
-          onStart={() => void take(() => actionExamStart({ form, timeZone: browserZone() }))}
-        />
-      )}
-      {error && view && <p className={`${s.pane} ${s.narrow} ${s.error}`}>{error}</p>}
-    </FlowStage>
+      <FlowStage back={BACK}>
+        {view?.stage === "break" && (
+          <ExamBreak
+            endsAt={view.endsAt}
+            serverNow={view.serverNow}
+            notice={why}
+            busy={busy}
+            onResume={() => void take(() => actionExamEndBreak({ sittingId: view.sittingId }))}
+            onOver={refresh}
+            onClockMoved={reread}
+          />
+        )}
+        {view?.stage === "done" && (
+          <ExamEnding
+            result={view.result}
+            student={student}
+            left={view.left}
+            onFix={(from) => play({ kind: "review", exam: view.form }, from)}
+          />
+        )}
+        {layer}
+        {view?.stage === "done" && <ResumeIfKept examOnly onClosed={recount} />}
+        {!view && start && (
+          <ExamStart
+            info={start}
+            busy={busy}
+            error={error}
+            leading={leading}
+            onStart={() => void take(() => actionExamStart({ form, timeZone: browserZone() }))}
+          />
+        )}
+        {error && view && <p className={`${s.pane} ${s.narrow} ${s.error}`}>{error}</p>}
+      </FlowStage>
+    </>
   );
 }

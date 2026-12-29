@@ -41,24 +41,16 @@ export default function PaperSheet({
     size.observe(el);
     /* a late font swap moves the number without resizing the sheet */
     for (const cut of el.querySelectorAll<HTMLElement>("[data-cut]")) size.observe(cut);
-    /* the light and dark switch eases the sheet with the page */
-    let easing = 0;
-    const ease = () => {
-      easing = 0;
-      if (!ready) return;
-      const on = ks.classList.contains("theming");
-      paper.paint(on);
-      paper.draw();
-      if (on) easing = requestAnimationFrame(ease);
-    };
+    /* the light and dark switch changes the sheet with the page */
     const modes = new MutationObserver(() => {
-      if (!easing) easing = requestAnimationFrame(ease);
+      if (!ready) return;
+      paper.paint();
+      paper.draw();
     });
-    modes.observe(ks, { attributes: true, attributeFilter: ["data-mode", "class"] });
+    modes.observe(ks, { attributes: true, attributeFilter: ["data-mode"] });
     return () => {
       off = true;
       paper.dispose();
-      cancelAnimationFrame(easing);
       size.disconnect();
       modes.disconnect();
     };

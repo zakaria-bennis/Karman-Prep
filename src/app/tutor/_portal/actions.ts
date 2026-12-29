@@ -94,7 +94,7 @@ export async function actionAssignView(
 }
 
 // ---------------------------------------------------------------------------------------------
-// Homework: skills from the 72, an exam, or both, for one student
+// Homework: skills from the skills, an exam, or both, for one student
 
 /** Up to three skills, an exam (its stored form), or both: at least one of them. */
 const workSchema = z

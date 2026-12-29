@@ -55,6 +55,11 @@ export function normalizeJoinCode(raw: string): string {
   return raw.toUpperCase().replace(/[\s-]/g, "");
 }
 
+/** Whether a school's yearly renewal is set up: not in its free year, and not once it was canceled
+ *  (a school that canceled can set it up again). */
+export const renewalIsSet = (billingStatus: string): boolean =>
+  billingStatus !== "free_year" && billingStatus !== "canceled";
+
 const DAY_S = 86_400;
 
 /** The renewal's first charge: the free-until date, if Stripe allows it (two days out or more). */

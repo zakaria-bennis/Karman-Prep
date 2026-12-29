@@ -69,7 +69,7 @@ for (const [size, width, height, mode] of [
         if (!n.textContent.trim() || !el.offsetParent) continue;
         /* text on its own solid surface is checked by colour pair below, not by the painting */
         /* the phone's screen is a picture of Messages in Apple's own colours, and it pans */
-        if (el.closest(".btn, .claim-pill, .chat-q, .txt, .sr, [hidden]")) continue;
+        if (el.closest(".btn, .chat-q, .txt, .sr, [hidden]")) continue;
         const range = document.createRange();
         range.selectNodeContents(n);
         const cs = getComputedStyle(el);
@@ -201,8 +201,7 @@ for (const [size, width, height, mode] of [
     await page.waitForTimeout(1500);
     const before = await page.evaluate(() => scrollY);
     await page.locator("#ks > .theme").click();
-    // the page follows when the switch's sun is covered (src/components/shared/skyTime.ts)
-    await page.waitForTimeout(4500);
+    await page.waitForTimeout(1500);
     const after = await page.evaluate(() => ({
       y: scrollY,
       mode: document.getElementById("ks").dataset.mode,
@@ -212,7 +211,7 @@ for (const [size, width, height, mode] of [
       `${name}: the switch flips the mode and the page stays put (${before} to ${after.y})`
     );
     await page.locator("#ks > .theme").click();
-    await page.waitForTimeout(4500);
+    await page.waitForTimeout(1500);
   }
   if (size === "desktop" && mode === "light") {
     say(

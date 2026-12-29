@@ -12,10 +12,11 @@
 // All of the motion is GSAP's.
 import gsap from "gsap";
 import { useEffect, useRef, useState } from "react";
+import { animalIn } from "@/components/portal/animals/AnimalArt";
 import { Dressed, type Acting } from "./accessories";
 import { useEquipped, type Equipped } from "./equipped";
 import { CLASS, type HomeworkDay } from "./homeworkData";
-import { calm, cut, two } from "./homeworkMotion";
+import { calm, cut, two, useClock } from "./homeworkMotion";
 import styles from "./homework.module.css";
 
 const MIN = 60_000;
@@ -35,8 +36,7 @@ export function Buddy({
 } & Acting) {
   const mine = useEquipped();
   const { face, outfit } = look ?? mine;
-  // Karman shows a feeling himself; any other character cheers with its whole body instead
-  const acts = face === "fox" && !!acting.feeling;
+  const acts = !!acting.feeling;
   const lean = useRef<HTMLSpanElement>(null);
   const body = useRef<HTMLButtonElement>(null);
   const burst = useRef<HTMLSpanElement>(null);
@@ -81,6 +81,8 @@ export function Buddy({
       ey?.(ly * 3.4);
       hx?.(lx * 1.6);
       hy?.(ly * 1.2);
+      // an animal of its own turns its head
+      animalIn(el)?.look(lx, -ly);
     };
     const press = (e: PointerEvent) => {
       if (body.current?.contains(e.target as Node)) return;
@@ -154,8 +156,8 @@ export function Buddy({
       tl.to(el, { rotate: 360, duration: 0.6, ease: "back.inOut(1.4)" }).set(el, { rotate: 0 });
     }
   };
-  // when a piece of work is finished, it cheers. Karman's feeling takes the cheer's place, but a day's last
-  // cheer still comes before he gets sleepy.
+  // when a piece of work is finished, it cheers. A feeling takes the cheer's place, but a day's last
+  // cheer still comes before it gets sleepy.
   useEffect(() => {
     if (cheer === 0 || (acts && acting.feeling !== "sleepy")) return;
     stars();
@@ -238,7 +240,8 @@ const chalk = (root: Element | null) => {
   return () => tl.kill();
 };
 
-export function ClassButton({ day, now }: { day: HomeworkDay; now: number }) {
+export function ClassButton({ day }: { day: HomeworkDay }) {
+  const now = useClock();
   const ref = useRef<HTMLButtonElement>(null);
   const [going, setGoing] = useState<false | "open" | "early" | "none">(false);
   const live = doorOpen(day, now);
@@ -283,9 +286,10 @@ export function ClassButton({ day, now }: { day: HomeworkDay; now: number }) {
         <small>{live ? `${day.session ? "Session" : "Class"} is live` : `Next ${word}`}</small>
         <b>
           {day.from === 0 ? "Today" : day.date.toLocaleDateString("en-US", { weekday: "long" })},{" "}
-          {day.class}
+          <span>{day.class}</span>
         </b>
-        <em aria-live="polite" suppressHydrationWarning>
+        {/* read out when a press says something, never every second of the count */}
+        <em aria-live={going ? "polite" : "off"} suppressHydrationWarning>
           {going === "open"
             ? "Opening Zoom"
             : going === "none"

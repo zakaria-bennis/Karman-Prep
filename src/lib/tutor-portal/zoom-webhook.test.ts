@@ -80,6 +80,18 @@ describe("answerWebhook", () => {
     expect(call(forged).status).toBe(400);
   });
 
+  it("takes only what it knows, in the shape Zoom sends it", () => {
+    const plain = { status: 200, body: { received: true } };
+    const event = (name: unknown, payload: unknown) =>
+      call(JSON.stringify({ event: name, payload }));
+    expect(event("app_deauthorized", { user_id: "z1" })).toEqual({ ...plain, removed: "z1" });
+    expect(event("app_deauthorized", { user_id: { $ne: 1 } })).toEqual(plain);
+    expect(event("recording.transcript_completed", { object: { host_id: 7 } })).toEqual(plain);
+    expect(event("meeting.started", {})).toEqual(plain);
+    for (const body of ["null", "[]", "7"]) expect(call(body)).toEqual(plain);
+    expect(call("{").status).toBe(400);
+  });
+
   it("hands back a ready transcript only from a signed event", () => {
     const body = JSON.stringify({
       event: "recording.transcript_completed",

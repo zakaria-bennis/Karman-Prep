@@ -1,5 +1,5 @@
 /*
- * m-rational-expressions, continued: rearranging a formula with fractions or a square for one
+ * m-rearranging-formulas: rearranging a formula with fractions or a square for one
  * of its variables (re-exported by rational-expressions.ts). Every variable is positive, so
  * the check maps each sample point to positive values, puts the candidate back into the
  * original equation, and asks that both sides agree at every point.
@@ -10,7 +10,7 @@ import { block, m } from "../core/tex";
 import type { Rng } from "../core/rng";
 import type { Answer, Draft, Format, Slip, Template } from "../core/types";
 
-const SKILL = "m-rational-expressions";
+const SKILL = "m-rearranging-formulas";
 type Part = Omit<Draft, "format">;
 type Get = (name: string) => number;
 type Vars = Readonly<Record<string, number>>;

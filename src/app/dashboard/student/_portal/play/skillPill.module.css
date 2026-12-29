@@ -92,6 +92,15 @@
   line-height: 22px;
 }
 
+/* its level has not moved, but is at risk, or safe again */
+.risk {
+  font-size: 14px;
+  font-weight: 600;
+  animation: arrive 0.4s var(--out);
+
+  --from: 60%;
+}
+
 .reel > span {
   white-space: nowrap;
   grid-area: 1 / 1;
@@ -188,6 +197,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .risk,
   .reel > span,
   .parts [data-now]::after {
     animation: none;

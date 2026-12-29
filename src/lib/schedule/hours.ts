@@ -8,6 +8,7 @@ import "server-only";
 //   A paid purchase is kept once in private_hour_purchases, whether the page or Stripe's webhook
 //   reports it first.
 import { holdsCohort } from "@/lib/checkout/package-rules";
+import { alertGivenBack, moneyWentBack } from "@/lib/billing/given-back";
 import { alertOnce, alertUntilSent, buyerOf, emailBuyerUntilSent } from "@/lib/billing/alerts";
 import { money, saleText } from "@/lib/billing/alert-text";
 import { CHECKOUT_NOTICES } from "@/lib/checkout/notices";
@@ -94,6 +95,8 @@ function bought(intent: Stripe.PaymentIntent): { hours: number; amountCents: num
 
 /** What recordHoursPayment says when a Cohort seat paid for hours (none are added). */
 export const REFUSED_COHORT = "refused: a Cohort seat";
+/** And when the money went back to the payer before the hours were kept. */
+export const REFUNDED = "refused: refunded";
 
 /** Keeps one row for a paid purchase of hours. Safe to run twice. */
 export async function recordHoursPayment(intent: Stripe.PaymentIntent): Promise<string> {
@@ -128,6 +131,11 @@ export async function recordHoursPayment(intent: Stripe.PaymentIntent): Promise<
     .maybeSingle();
   if (keptError) throw new Error(`the purchase could not be read: ${keptError.message}`);
   if (kept) return `${(kept as { hours: number }).hours} hours`;
+  // asked first, so a payment already refunded is never said to be waiting for its refund
+  if (await moneyWentBack(intent)) {
+    await alertGivenBack(intent.id, `${paid.hours} Private ${paid.hours === 1 ? "hour" : "hours"}`);
+    return REFUNDED;
+  }
   // never hours on a Cohort seat (founder, 2026-12-02): refused before payment, so only a race can
   // get here; the founder is told, to refund it (throws until told, so the webhook retries)
   if (await holdsCohort(clerkId)) {
@@ -182,7 +190,9 @@ export async function recordHoursPayment(intent: Stripe.PaymentIntent): Promise<
 export async function hoursPaid(
   intentId: string,
   clerkId: string
-): Promise<{ hours: number } | { refused: "cohort-refund" } | { pending: true } | null> {
+): Promise<
+  { hours: number } | { refused: "cohort-refund" | "payment-returned" } | { pending: true } | null
+> {
   const intent = await stripe.paymentIntents.retrieve(intentId);
   if (!mine(intent, clerkId)) return null;
   const paid = bought(intent);
@@ -194,6 +204,7 @@ export async function hoursPaid(
   });
   // a Cohort seat gets no hours (founder, 2026-12-02): the page must not say they were added
   if (kept === REFUSED_COHORT) return { refused: "cohort-refund" };
+  if (kept === REFUNDED) return { refused: "payment-returned" };
   // not settled here (a read or the alert failed): the page must not say hours were added either
   if (kept !== `${paid.hours} hours`) return { pending: true };
   return { hours: paid.hours };

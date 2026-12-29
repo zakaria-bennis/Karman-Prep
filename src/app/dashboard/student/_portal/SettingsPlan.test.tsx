@@ -120,6 +120,51 @@ describe("a Cohort seat that can no longer be bought (founder, 2026-12-08, W2)",
     );
   });
 
+  it("a class that does not run: its sentence once, with the way to the next class", async () => {
+    holding("free");
+    q.search = "said=cohort-not-running";
+    pane("practice");
+    expect(await screen.findByRole("link", { name: "Reserve a seat" })).toHaveAttribute(
+      "href",
+      "/reserve"
+    );
+    expect(screen.getAllByText(/This class isn't running/)).toHaveLength(1);
+    expect(screen.queryByRole("link", { name: "Book a call" })).toBeNull();
+  });
+
+  it.each([
+    ["cohort-not-running", "Reserve a seat"],
+    ["cohort-ended", "Book a call"],
+  ])(
+    "%s, on a Pro plan that renews: the way on stays once its billing is read",
+    async (said, way) => {
+      holding("pro");
+      const { actionBillingDetails } = await import("@/lib/portal/billing-actions");
+      vi.mocked(actionBillingDetails).mockResolvedValueOnce({
+        ok: true,
+        view: {
+          planId: "pro",
+          term: "quarter",
+          price: "$199 every 3 months",
+          status: "active",
+          renewsOn: "2027-01-08T12:00:00Z",
+          endsOn: null,
+          paidThrough: null,
+          card: null,
+          receipts: [],
+          trouble: false,
+          dueCents: null,
+          dueInvoice: null,
+          payer: true,
+        },
+      });
+      q.search = `said=${said}`;
+      pane("practice");
+      await screen.findByText("Next payment");
+      expect(screen.getAllByRole("link", { name: way })).toHaveLength(1);
+    }
+  );
+
   it("on the design page too", () => {
     q.search = "said=cohort-ended";
     pane("cohort");

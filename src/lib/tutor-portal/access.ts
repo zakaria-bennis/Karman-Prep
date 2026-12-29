@@ -100,7 +100,8 @@ export async function mayTeach(caller: TutorCaller, studentClerkId: string): Pro
     actorClerkId: caller.clerkId,
     studentClerkId,
   });
-  return rights.allowed;
+  // a tutor whose plan has ended keeps the names on their code, and no student's work
+  return rights.allowed && rights.capabilities.has("view_progress");
 }
 
 /** Which of these students this tutor may see, by the same rule as mayTeach, reading a staff
@@ -123,6 +124,7 @@ export async function leadsClass(caller: TutorCaller, cohortId: string): Promise
     .from("cohorts")
     .select("tutor_user_id")
     .eq("id", cohortId)
+    .is("archived_at", null)
     .maybeSingle();
   return (data as { tutor_user_id: string | null } | null)?.tutor_user_id === caller.userId;
 }
@@ -179,4 +181,25 @@ export async function userIdOf(clerkId: string): Promise<string | null> {
     .eq("clerk_id", clerkId)
     .maybeSingle();
   return (data as { id: string } | null)?.id ?? null;
+}
+
+/** The Clerk id of a users.id, or null. */
+export async function clerkIdOf(userId: string): Promise<string | null> {
+  const { data } = await createAdminClient()
+    .from("users")
+    .select("clerk_id")
+    .eq("id", userId)
+    .maybeSingle();
+  return (data as { clerk_id: string | null } | null)?.clerk_id ?? null;
+}
+
+/** First and last name of a users.id, or null with neither. */
+export async function fullNameOf(userId: string): Promise<string | null> {
+  const { data } = await createAdminClient()
+    .from("users")
+    .select("first_name, last_name")
+    .eq("id", userId)
+    .maybeSingle();
+  const row = data as Pick<Row, "first_name" | "last_name"> | null;
+  return [row?.first_name, row?.last_name].filter(Boolean).join(" ") || null;
 }

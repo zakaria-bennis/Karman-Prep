@@ -1,6 +1,6 @@
 /*
  * The Cloudflare Worker's shared cache (caches.default), for a value that is slow to find and the same
- * for every student, such as the day's challenge question or the 72-skill counts. Every server in the
+ * for every student, such as the day's challenge question or the Library skill counts. Every server in the
  * same place reads it, so a fresh server does not have to find the value again. Outside a Worker
  * (tests, scripts, `next dev`) there is none: reads find nothing and writes do nothing. A copy can hold
  * what no visitor may see (the day's challenge pick carries its answer key), so its address answers 404

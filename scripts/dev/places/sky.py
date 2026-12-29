@@ -1,12 +1,18 @@
 """The moving clouds of a place: a long strip of its real sky, so that new ones come up behind the land (lib/places/sky.ts).
 
-    python scripts/dev/places/sky.py <name> <hdri> [day|night] [--span 180] [--turn degrees]
+    python scripts/dev/places/sky.py <name> <hdri> [day|night] [--span 180] [--turn degrees] [--fine] [--glare 11] [--fray right,up,wide] [--way left|right]
 
 <hdri>: the Poly Haven sky the picture was made with (its slug; 8k, fetched into the assets folder). The strip is found by
 turning and lifting that sky until its clouds lie on the picture's own; "--turn" and "--lift" give the angles instead, for a
 picture whose sky is a flat photograph (it has no more to it than one sees): its own clouds come first, then the other sky's. Writes public/places/<name>/sky-<light>.webp, what the clouds add to
 the sky's own light (a half: nothing), and sky-<light>-base.webp, that light alone; and tells plate.json where they lie.
 Then take the stills again (scripts/dev/place-stills.mjs).
+"--fine" is for an evening sky photographed in good light: the 16k one the picture was made with, unblurred; the narrower the "--span"
+(more than 110: sky.test.ts), the sharper. "--glare": how near the sun, in degrees, the clouds stand still; less where the sun itself is out of sight.
+"--fray": a cloud that ends as if cut: where its middle stands and how wide it is, in degrees. The wind draws it out along the horizon there.
+"--quality": how finely the strip is packed, to 100: more for pale violet clouds, whose colours came out in blotches (the misty jetty).
+"--same": with "--turn" and "--lift", the picture's own sky at angles that are known; for a picture with too little sky to find them.
+"--way": the side the clouds sail to, where an evening has to follow the wind of its day; without it, away from the sun.
 """
 import argparse
 import json
@@ -68,10 +74,13 @@ def main():
     a = argparse.ArgumentParser()
     a.add_argument("name"), a.add_argument("hdri"), a.add_argument("light", nargs="?", default="day")
     a.add_argument("--span", type=float, default=180), a.add_argument("--turn", type=float)
+    a.add_argument("--way", choices=("left", "right")), a.add_argument("--fine", action="store_true"), a.add_argument("--glare", type=float, default=11)
     a.add_argument("--lift", type=float, default=0), a.add_argument("--strength", type=float, default=1)
+    a.add_argument("--quality", type=int), a.add_argument("--same", action="store_true")
+    a.add_argument("--fray", type=lambda t: [float(v) for v in t.split(",")])
     o = a.parse_args()
     folder = os.path.join(HERE, "../../../public/places", o.name)
-    file = os.path.join(ASSETS, o.hdri, o.hdri + ".hdr")
+    file = os.path.join(os.path.dirname(ASSETS) if o.fine else ASSETS, o.hdri, o.hdri + ".hdr")
     if not os.path.exists(file):
         fetch = [sys.executable, os.path.join(HERE, "assets.py"), "8k", o.hdri]
         subprocess.run(fetch, check=True, env={**os.environ, "PLACE_ASSETS": ASSETS})
@@ -100,7 +109,7 @@ def main():
     lift = o.lift
     if o.turn is None:
         good, best = max((fits(t, lift), t) for t in np.arange(-180, 180, 1.))
-        if good < .6:  # some places show their sky higher or lower than it stood
+        if good < .9:  # some places show their sky higher or lower than it stood; then a wrong turn can look half right (the poppies)
             good, best, lift = max((fits(t, l), t, l) for l in np.arange(-14, 15, 2.) for t in np.arange(-180, 180, 2.))
         for step in (1, .25, .06):
             good, best, lift = max((fits(best + t * step, lift + l * step), best + t * step, lift + l * step)
@@ -110,6 +119,8 @@ def main():
             sys.exit("  not the picture's sky, or a clear one: give --turn to use its clouds all the same")
     else:
         best = o.turn
+        if o.same:
+            o.turn = None
 
     # how this picture shows that light
     pick = np.flatnonzero(free)
@@ -125,8 +136,8 @@ def main():
         force = own_hp / theirs
 
     # the strip: from a little before the picture's left edge on, away from the sun
-    high, low = up[~land].max() + 1, max(up[~land].min() - 1, -3)
-    per = sky.shape[1] / 360
+    high, low = up[~land].max() + 1, max(up[~land].min() - 1, -6)
+    per = min(sky.shape[1] / 360, 4096 / o.span)  # no wider than a phone can hold
     size = (int(round(o.span * per)), int(round((high - low) * per)))
     left, wide = right.min() - 2, right.max() - right.min() + 4
     seam = 14.  # degrees over which its end becomes its beginning
@@ -146,7 +157,7 @@ def main():
             shown = much(c) * force * o.strength
         # the sun and its glare belong to the light that stays: they never sail along
         away = np.hypot((az[None] + best - sun_right + 180) % 360 - 180, el[:, None] + lift - sun_up)
-        calm = np.clip((away - 11) / 14, 0, 1)[..., None].astype(np.float32) if glare else np.ones(away.shape + (1,), np.float32)
+        calm = np.clip((away - o.glare) / (o.glare * 14 / 11), 0, 1)[..., None].astype(np.float32) if glare else np.ones(away.shape + (1,), np.float32)
         clouds = (shown - soft(shown, 18 * per, 6 * per, .02 + calm[..., 0])) * calm
         if o.turn is not None:
             clouds = np.maximum(clouds, -.25 * o.strength)  # between white clouds lies this picture's blue, not a black one
@@ -165,9 +176,17 @@ def main():
         return out, float((calm < 1).mean())
 
     ahead, back = strip(left), strip(right.max() + 2 - o.span)
-    way = 1 if ahead[1] <= back[1] else -1
+    way = {"left": 1, "right": -1}.get(o.way) or (1 if ahead[1] <= back[1] else -1)
     band = (ahead if way == 1 else back)[0]
     start = left if way == 1 else right.max() + 2 - o.span
+    if o.fray:
+        middle, height, wide = o.fray
+        x = start + (np.arange(size[0]) + .5) / per - middle
+        y = high - (np.arange(size[1]) + .5) / per - height
+        near = np.hypot(x[None] / wide, y[:, None] / wide * 1.5)
+        near = (np.clip(1.5 - near, 0, 1) ** 2 * (3 - 2 * np.clip(1.5 - near, 0, 1)))[..., None].astype(np.float32)
+        drawn = cv2.GaussianBlur(band, (0, 0), wide * .45 * per, sigmaY=wide * .16 * per)
+        band = band * (1 - near) + drawn * near
     base = None
     if o.turn is not None:  # first the picture's own clouds, then the other sky's
         base = soft(still, w * .26, h * .13, ~land)
@@ -188,14 +207,14 @@ def main():
         own = cv2.remap(np.where(land[..., None], 0, still - base).astype(np.float32), *at, cv2.INTER_LINEAR, borderValue=0)
         sure = cv2.remap(inside.astype(np.float32), *at, cv2.INTER_LINEAR, borderValue=0)[..., None]
         band = meet(own, sure ** 2, band, (1 - sure) ** 2)
-    if o.light == "night":  # photographed with little light: its noise would come out as blotches of red and blue in our strong colours
+    if o.light == "night" and not o.fine:  # photographed with little light: its noise would come out as blotches of red and blue in our strong colours
         round_ = np.concatenate([band[:, -96:], band, band[:, :96]], 1)  # its end runs into its beginning
         grey, wide = (round_ @ GREY)[..., None], cv2.GaussianBlur(round_, (0, 0), 16)
         band = (wide + cv2.GaussianBlur(grey, (0, 0), 5)[..., None] - (wide @ GREY)[..., None])[:, 96:-96]
     grain = np.random.default_rng(1).random(band.shape[:2] + (1,)) - .5
     out = np.clip((np.clip(band, -.49, .49) + .5) * 255 + grain + .5, 0, 255).astype(np.uint8)
     to = os.path.join(folder, f"sky-{o.light}.webp")
-    cv2.imwrite(to, out[..., ::-1], [cv2.IMWRITE_WEBP_QUALITY, 96 if o.light == "night" else 84])
+    cv2.imwrite(to, out[..., ::-1], [cv2.IMWRITE_WEBP_QUALITY, o.quality or (96 if o.light == "night" or o.fray else 84)])
 
     # the picture's own light, without its clouds, everywhere (behind the land too)
     u = np.mod((right - start) / o.span, 1) * size[0]

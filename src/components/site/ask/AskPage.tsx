@@ -112,7 +112,7 @@ export default function AskPage({
   return (
     <div className="fa">
       <h1>
-        {headline.split(/(?<=[.!?]) /).map((s) => (
+        {headline.split(/(?<=[,.!?]) /).map((s) => (
           <span key={s}>{s} </span>
         ))}
       </h1>

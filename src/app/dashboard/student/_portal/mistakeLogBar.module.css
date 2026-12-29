@@ -1,0 +1,255 @@
+/* The one bar over the Mistake Log's list (MistakeLogBar.tsx). */
+.bar {
+  --pick: color-mix(in srgb, var(--level-gold) 26%, transparent);
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px;
+  padding: 5px;
+}
+
+.bar button {
+  border-radius: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.bar button:active {
+  transform: scale(0.97);
+}
+
+.bar .spans {
+  display: flex;
+  flex: 1;
+  justify-content: space-between;
+  max-width: 480px;
+}
+
+.spans button {
+  height: 44px;
+  padding: 0 8.5px;
+  font-size: 14px;
+}
+
+.bar .spans [aria-pressed="true"],
+.bar .picker[data-on],
+.bar .picker[aria-expanded="true"],
+.bar .icon[data-on],
+.bar .icon[aria-expanded="true"],
+.bar .menu > [aria-pressed="true"],
+.bar .chips [aria-pressed="true"] {
+  background: var(--pick);
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+}
+
+.icon svg,
+.down {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* its words never read through what lies under it */
+.menu {
+  position: absolute;
+  z-index: 9;
+  top: calc(100% + 6px);
+  right: 0;
+  left: 0;
+  display: grid;
+  max-width: 440px;
+  /* the set and the bar over it take about 330 */
+  max-height: clamp(260px, var(--win-h, 100dvh) - 330px, 560px);
+  margin-left: auto;
+  padding: 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--lens-edge) transparent;
+  border-radius: 16px;
+  background: #edf2fb;
+  box-shadow:
+    0 14px 40px rgb(8 14 40 / 0.28),
+    inset 0 0 0 1px var(--lens-edge);
+  animation: drop 0.18s var(--out) both;
+}
+
+:global([data-kp-mode="dark"]) .menu {
+  background: #141c38;
+}
+
+@keyframes drop {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+.menu h3 {
+  padding: 6px 8px;
+  font-size: 14px;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 6px 4px;
+}
+
+.chips button {
+  height: 44px;
+  padding: 0 13px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 22%, transparent);
+  font-size: 14.5px;
+}
+
+.bar .choice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 4px 12px;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.25;
+  text-align: left;
+  white-space: normal;
+}
+
+.bar .choice[data-strong] {
+  font-weight: 600;
+}
+
+.bar .choice[data-under] {
+  padding-left: 34px;
+}
+
+.choice svg {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.choice path {
+  stroke-width: 2;
+}
+
+.fold {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+  margin-top: 4px;
+  padding: 0 12px;
+  font-size: 16px;
+}
+
+.menu .fold {
+  border-top: 1px solid color-mix(in srgb, var(--ink) 16%, transparent);
+  border-radius: 0 0 11px 11px;
+}
+
+.down {
+  stroke-width: 1.8;
+  transition: transform 0.25s var(--out);
+}
+
+[aria-expanded="true"] > .down {
+  transform: rotate(180deg);
+}
+
+/* on a phone or a tablet it ends above the bar at the screen's foot */
+@media (max-width: 959px), (hover: none) {
+  .bar:not([data-wide]) .menu {
+    max-height: max(260px, calc(var(--win-h, 100dvh) - 420px));
+  }
+}
+
+/* ---- with room: the switch at the left, the three menus at the right ---- */
+.bar[data-wide] {
+  gap: 16px;
+  padding: 8px 10px;
+}
+
+.bar[data-wide] .spans {
+  flex: none;
+  max-width: none;
+}
+
+.bar[data-wide] .spans button {
+  padding: 0 18px;
+  font-size: 16px;
+}
+
+.menus {
+  display: flex;
+  gap: 4px;
+}
+
+.pick {
+  position: relative;
+}
+
+.picker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 12px 0 16px;
+  font-size: 16px;
+}
+
+.bar[data-wide] .menu {
+  top: calc(100% + 14px);
+  left: auto;
+  width: 360px;
+}
+
+.bar[data-wide] .pick:first-child .menu {
+  width: 220px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .bar button:not([aria-pressed="true"], [data-on]):hover {
+    background: var(--hover);
+  }
+
+  .bar .menu button:not([aria-pressed="true"]):hover {
+    background: color-mix(in srgb, var(--ink) 7%, transparent);
+  }
+}
+
+@media (max-width: 359px) {
+  .spans button {
+    padding: 0 5px;
+    font-size: 13px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu {
+    animation: none;
+  }
+
+  .down {
+    transition: none;
+  }
+}

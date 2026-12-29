@@ -1,0 +1,509 @@
+/* The Research page: a round museum the visitor walks through (company/ResearchSections.tsx, Gallery.tsx, lib/gallery).
+   Walked (data-walk), the page is one screen: the hall, with the words of the stop in front of the visitor.
+   Read, the same studies stand one under another, each with a photograph of its exhibit. The words sit straight on the
+   hall's silk, beside the exhibit: no boxes. */
+.ks:has(.gl) {
+  --gl-veil: 226 214 196;
+}
+.ks[data-mode="dark"]:has(.gl) {
+  --gl-veil: 14 24 25;
+}
+.ks .gl {
+  --gl-ink: #1d1a22;
+  position: relative;
+  z-index: 1;
+  color: var(--gl-ink);
+}
+.ks[data-mode="dark"] .gl {
+  --gl-ink: #fff6e8;
+}
+.ks .gl h1,
+.ks .gl h2 {
+  margin: 0;
+  font-family: var(--font-young-serif), Georgia, serif;
+  font-weight: 400;
+  letter-spacing: -0.012em;
+  line-height: 1.08;
+  text-wrap: balance;
+}
+.ks .gl h1 {
+  font-size: clamp(38px, 5.2vw, 76px);
+}
+.ks .gl h2 {
+  font-size: clamp(29px, 3vw, 46px);
+}
+.ks .gl p {
+  margin: 0;
+  font-size: clamp(16.5px, 1.25vw, 19px);
+  font-weight: 500;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.ks .gl .lede {
+  max-width: 24em;
+  color: inherit;
+  font-size: clamp(18px, 1.5vw, 23px);
+}
+.ks .gl .go-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 28px;
+  margin-top: 10px;
+}
+.ks .gl-say {
+  display: grid;
+  align-content: center;
+  gap: clamp(12px, 1.7svh, 20px);
+}
+.ks .gl .gl-src {
+  font-size: 15px;
+  line-height: 1.45;
+}
+.ks .gl-src cite {
+  font-style: normal;
+}
+.ks .gl-src a {
+  color: inherit;
+  font-weight: 700;
+  white-space: nowrap;
+  text-decoration: underline 1.5px;
+  text-underline-offset: 4px;
+}
+.ks .gl-works {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ks .gl-hide {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.ks .gl-stage,
+.ks .gl-way {
+  display: none;
+}
+
+/* ---------- walked ---------- */
+/* one screen, and nothing to scroll: a gesture is a step (Gallery.tsx), and a sideways push must not leave the page */
+.ks .gl[data-walk] {
+  height: 100svh;
+  /* the hall, then the words of every stop, then the way out */
+  z-index: auto;
+}
+html:has(.ks .gl[data-walk]) {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+.ks:has(.gl[data-walk]) :is(.ft, .gl ~ *) {
+  display: none;
+}
+.ks .gl[data-walk] .gl-stage {
+  position: fixed;
+  z-index: 1;
+  inset: 0;
+  display: block;
+  pointer-events: none;
+}
+.ks .gl-stage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  /* the hall reaches under a phone's bars */
+  height: 100lvh;
+  display: block;
+  transition: opacity 0.2s ease;
+}
+.ks .gl-stage canvas[data-dip] {
+  opacity: 0;
+}
+/* a photograph of the hall from its entrance, until the hall itself stands there */
+.ks .gl-stage::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  height: 100lvh;
+  background: rgb(var(--gl-veil)) url("/gallery/open-day.webp") 50% 50% / cover;
+  transition: opacity 0.7s ease;
+}
+.ks[data-mode="dark"] .gl-stage::before {
+  background-image: url("/gallery/open-dusk.webp");
+}
+.ks .gl-stage[data-up]::before {
+  opacity: 0;
+}
+/* every stop's words stand on the same screen and fade by where the visitor is */
+.ks .gl[data-walk] :is(.gl-stop, .gl-works) {
+  display: contents;
+}
+.ks .gl[data-walk] .gl-pin {
+  position: fixed;
+  z-index: 1;
+  inset: 0;
+  height: 100svh;
+  opacity: var(--on, 0);
+  pointer-events: none;
+}
+.ks .gl[data-walk] .gl-open .gl-pin {
+  opacity: var(--on, 1);
+}
+.ks .gl[data-walk] .gl-pin[data-off] {
+  visibility: hidden;
+}
+.ks .gl[data-walk] .gl-pin:not([data-off]) .gl-say {
+  pointer-events: auto;
+}
+.ks .gl[data-walk] .gl-still {
+  display: none;
+}
+.ks .gl[data-walk] .gl-say {
+  position: absolute;
+  /* the plain silk beside the exhibit: plan.ts stands the visitor so that it is always here */
+  top: max(84px, 38.5% - var(--need, 420px) / 2);
+  bottom: 84px;
+  left: calc(50% + min(10.6svh, 6.9vw));
+  width: min(54.6svh, 35.4vw);
+  align-content: start;
+}
+.ks .gl[data-walk] li p {
+  font-size: clamp(14.5px, min(1.25vw, 2.25svh), 19px);
+}
+.ks .gl[data-walk] li h2 {
+  font-size: clamp(24px, min(3vw, 4.7svh), 46px);
+}
+.ks .gl[data-walk] li .gl-src {
+  font-size: clamp(14px, min(1.05vw, 1.8svh), 16px);
+}
+.ks .gl[data-walk] .gl-open .gl-say {
+  top: 84px;
+  left: max(var(--gutter), (100% - 1360px) / 2);
+  width: min(54%, 760px);
+  align-content: center;
+}
+/* the words come out of the wall's own light */
+.ks .gl[data-walk] .gl-pin::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  height: 100lvh;
+}
+.ks .gl[data-walk] .gl-open .gl-pin::before {
+  background: linear-gradient(
+    90deg,
+    rgb(var(--gl-veil) / 0.9) 12%,
+    rgb(var(--gl-veil) / 0.7) 44%,
+    rgb(var(--gl-veil) / 0) 74%
+  );
+}
+.ks .gl[data-walk] li .gl-pin::before {
+  background: radial-gradient(
+    ellipse min(52svh, 34vw) 50svh at calc(50% + min(38svh, 24.6vw)) 40%,
+    rgb(var(--gl-veil) / 0.66) 45%,
+    rgb(var(--gl-veil) / 0) 100%
+  );
+}
+
+/* in the hall nothing scrolls up under the page's bar: a breath of the wall's color is enough behind it */
+.ks.lit:has(.gl[data-walk]) .hd {
+  background: none;
+  animation: none;
+}
+.ks.lit:has(.gl[data-walk]) .hd::before {
+  bottom: -44px;
+  opacity: 1;
+  background: linear-gradient(rgb(var(--gl-veil) / 0.88) 30%, rgb(var(--gl-veil) / 0));
+  animation: none;
+}
+/* the way out: one large button in the corner, the same all the way through */
+.ks .gl-leave {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  min-height: 60px;
+  padding: 0 30px 0 22px;
+  border-radius: 30px;
+  color: inherit;
+  font-size: 20px;
+  font-weight: 700;
+  text-decoration: none;
+  background: rgb(var(--gl-veil) / 0.9);
+  box-shadow:
+    inset 0 0 0 1.5px color-mix(in srgb, var(--gl-ink) 26%, transparent),
+    0 10px 26px -10px rgb(20 12 4 / 0.5);
+  transition:
+    box-shadow 0.25s ease,
+    scale 0.4s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+.ks .gl-leave:active {
+  scale: 0.96;
+}
+.ks .gl-leave svg {
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: translate 0.35s var(--out);
+}
+.ks .gl[data-walk] .gl-leave {
+  position: fixed;
+  z-index: 3;
+  /* on a wide screen, in line with the logo above it */
+  left: max(16px, env(safe-area-inset-left), var(--gutter));
+  bottom: max(16px, env(safe-area-inset-bottom));
+}
+/* the way on and back, for whoever comes by keyboard or by ear */
+.ks .gl[data-walk] .gl-way {
+  position: fixed;
+  z-index: 4;
+  left: 50%;
+  bottom: max(20px, env(safe-area-inset-bottom));
+  display: flex;
+  gap: 8px;
+  translate: -50% 0;
+}
+.ks .gl[data-walk] .gl-way:not(:has(:focus-visible)) {
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.ks .gl-way button {
+  min-height: 48px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 24px;
+  color: inherit;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  white-space: nowrap;
+  background: rgb(var(--gl-veil));
+}
+.ks .gl-way button[aria-disabled="true"] {
+  opacity: 0.55;
+}
+.ks .gl :focus-visible {
+  outline: 2.5px solid currentColor;
+  outline-offset: 3px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .ks .gl-leave:hover {
+    box-shadow:
+      inset 0 0 0 2px color-mix(in srgb, var(--gl-ink) 60%, transparent),
+      0 14px 30px -10px rgb(20 12 4 / 0.55);
+  }
+  .ks .gl-leave:hover svg {
+    translate: 0 -4px;
+  }
+}
+/* the cookie note lies along the foot of the screen until it is answered */
+@media (min-width: 700px) {
+  body:has(.kc:not([data-leaving])) .ks .gl[data-walk] .gl-leave {
+    bottom: 100px;
+  }
+}
+@media (max-width: 699px) {
+  body:has(.kc) .ks .gl[data-walk] .gl-leave {
+    visibility: hidden;
+  }
+}
+/* the work above, its words below: the same line as `stacked` in lib/gallery/plan.ts */
+@media (max-aspect-ratio: 112/100) {
+  .ks .gl[data-walk] li .gl-say {
+    top: var(--split, 45%);
+    bottom: 84px;
+    left: var(--gutter);
+    right: var(--gutter);
+    width: auto;
+    max-width: 640px;
+    margin: 0 auto;
+    align-content: start;
+    gap: clamp(8px, 1.3svh, 16px);
+  }
+  .ks .gl[data-walk] li p {
+    font-size: clamp(14.5px, 1.65svh, 20px);
+  }
+  .ks .gl[data-walk] li h2 {
+    font-size: clamp(24px, 3svh, 40px);
+  }
+  .ks .gl[data-walk] li .gl-src {
+    font-size: clamp(14px, 1.35svh, 16px);
+  }
+  .ks .gl[data-walk] li .gl-pin::before {
+    background: linear-gradient(
+      rgb(var(--gl-veil) / 0) calc(var(--split, 45%) - 34px),
+      rgb(var(--gl-veil) / 0.93) calc(var(--split, 45%) + 8px),
+      rgb(var(--gl-veil) / 0.99) calc(var(--split, 45%) + 90px)
+    );
+  }
+  .ks .gl[data-walk] .gl-open .gl-say {
+    left: var(--gutter);
+    right: var(--gutter);
+    width: auto;
+    top: auto;
+    bottom: 96px;
+    align-content: end;
+  }
+  .ks .gl[data-walk] .gl-open .gl-pin::before {
+    background: linear-gradient(rgb(var(--gl-veil) / 0) 26%, rgb(var(--gl-veil) / 0.88) 58%);
+  }
+}
+@media (max-width: 560px) {
+  .ks .gl[data-walk] .gl-leave {
+    min-height: 56px;
+    padding: 0 26px 0 18px;
+    font-size: 19px;
+  }
+  .ks .gl[data-walk] li p {
+    font-size: clamp(14.5px, 1.95svh, 17px);
+    line-height: 1.42;
+  }
+  .ks .gl[data-walk] li h2 {
+    font-size: clamp(23px, 3.3svh, 30px);
+  }
+  .ks .gl[data-walk] li .gl-src {
+    font-size: 14px;
+  }
+}
+/* a phone on its side */
+@media (max-height: 520px) and (min-aspect-ratio: 112/100) {
+  .ks .gl[data-walk] .gl-say {
+    top: 74px;
+    bottom: 68px;
+    gap: 7px;
+  }
+  .ks .gl[data-walk] li h2 {
+    font-size: 22px;
+  }
+  .ks .gl[data-walk] li p {
+    font-size: 14px;
+    line-height: 1.36;
+  }
+  .ks .gl[data-walk] .gl-leave {
+    min-height: 48px;
+    bottom: 10px;
+    font-size: 17px;
+  }
+}
+
+/* ---------- read ---------- */
+.ks .gl:not([data-walk]) {
+  width: min(1240px, 100% - 2 * var(--gutter));
+  margin: 0 auto;
+  padding: 132px 0 40px;
+}
+/* the words need a calmer ground than the mountains */
+.ks .gl:not([data-walk])::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 calc(50% - 50vw);
+  background: color-mix(in srgb, var(--mist) 80%, transparent);
+  --shade: linear-gradient(rgb(0 0 0 / 0.72), #000 90svh, #000 calc(100% - 20svh), transparent);
+  -webkit-mask-image: var(--shade);
+  mask-image: var(--shade);
+}
+.ks .gl:not([data-walk]) .gl-open .gl-say {
+  max-width: 820px;
+  padding-bottom: clamp(40px, 8vh, 90px);
+}
+.ks .gl:not([data-walk]) li .gl-pin {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+  gap: clamp(24px, 4vw, 64px);
+  align-items: center;
+  padding: clamp(28px, 5vh, 56px) 0;
+  scroll-margin-top: 90px;
+}
+.ks:not([data-mode="dark"]) .gl-still[data-hour="dusk"],
+.ks[data-mode="dark"] .gl-still[data-hour="day"] {
+  display: none;
+}
+.ks .gl-still {
+  width: 100%;
+  height: auto;
+  border-radius: 20px;
+}
+.ks .gl:not([data-walk]) .gl-leave {
+  margin: 0 28px 26px 0;
+}
+.ks .gl-again {
+  position: relative;
+  margin: 0 0 26px;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+  cursor: pointer;
+}
+@media (max-width: 820px) {
+  .ks .gl:not([data-walk]) li .gl-pin {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---------- a week at Karman ---------- */
+.ks .gl-week dl {
+  margin: clamp(20px, 4vh, 44px) 0 0;
+}
+.ks .gl-week dl > div {
+  display: grid;
+  grid-template-columns: minmax(120px, 0.7fr) repeat(2, minmax(0, 1.35fr));
+  gap: 26px clamp(20px, 3.4vw, 56px);
+  padding: clamp(20px, 3.4vh, 34px) 0;
+  border-top: 1.5px solid color-mix(in srgb, currentColor 22%, transparent);
+}
+.ks .gl-week dl > div:has(dd:nth-of-type(3)) {
+  grid-template-columns: minmax(120px, 0.7fr) repeat(3, minmax(0, 0.9fr));
+}
+.ks .gl-week dt {
+  font-family: var(--font-young-serif), Georgia, serif;
+  font-size: clamp(20px, 1.7vw, 25px);
+}
+.ks .gl-week dd {
+  margin: 0;
+}
+.ks .gl-week :is(h3, p) {
+  margin: 0;
+  font-size: clamp(16.5px, 1.2vw, 18px);
+  line-height: 1.5;
+}
+.ks .gl-week h3 {
+  font-weight: 800;
+}
+.ks .gl-week .gl-behind {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 14px;
+  margin-top: 4px;
+}
+.ks .gl-behind a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  color: inherit;
+  font-weight: 650;
+  text-decoration: underline 1.5px;
+  text-underline-offset: 5px;
+}
+@media (max-width: 900px) {
+  .ks .gl-week dl > div,
+  .ks .gl-week dl > div:has(dd:nth-of-type(3)) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+}

@@ -196,14 +196,88 @@
     width: min(100%, 460px);
   }
 }
-@keyframes pz-drop {
-  from {
-    opacity: 0;
-    translate: 0 -70px;
-    rotate: -2deg;
+/* one self-study plan, on a computer: it lies across the page instead of standing in a narrow column (founder,
+   2026-12-27). The name, the term, the price and the button on the left; what is in it, and the guarantee, on the
+   right. The slide-over keeps the column. */
+@media (min-width: 901px) {
+  :is(.ks, .kp-plans) .pz[data-side="self"]:not([data-in]) .pz-cards {
+    width: min(100%, 1140px);
   }
-  60% {
-    opacity: 1;
+  :is(.ks, .kp-plans) .pz[data-side="self"]:not([data-in]) .pz-card {
+    display: grid;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    grid-template-rows: repeat(4, auto) 1fr;
+    grid-template-areas:
+      "name list"
+      "term list"
+      "price list"
+      "go list"
+      "fits promise";
+    gap: clamp(12px, 1.9svh, 18px) clamp(36px, 4.4vw, 68px);
+    align-items: center;
+    padding: clamp(24px, 4svh, 42px) clamp(30px, 3vw, 44px);
+  }
+  :is(.ks, .kp-plans) .pz[data-side="self"]:not([data-in]) .pz-card::before {
+    content: "";
+    position: absolute;
+    left: calc(40% + 4px);
+    top: 36px;
+    bottom: 36px;
+    width: 1px;
+    background: color-mix(in srgb, currentColor 18%, transparent);
+  }
+  :is(.ks, .kp-plans) .pz[data-side="self"]:not([data-in]) .pz-head {
+    grid-area: name;
+  }
+  :is(.ks, .kp-plans) .pz[data-side="self"]:not([data-in]) .pz-head h2 {
+    font-size: clamp(38px, 3.4vw, 50px);
+  }
+  :is(.ks, .kp-plans) .pz[data-side="self"]:not([data-in]) .pz-term {
+    grid-area: term;
+  }
+  :is(.ks, .kp-plans) .pz[data-side="self"]:not([data-in]) .pz-term button {
+    min-height: 56px;
+    font-size: 16.5px;
+  }
+  :is(.ks, .kp-plans) .pz[data-side="self"]:not([data-in]) .pz-card > [aria-live] {
+    grid-area: price;
+    min-height: 118px;
+  }
+  :is(.ks, .kp-plans) .pz[data-side="self"]:not([data-in]) .pz-price .num {
+    font-size: clamp(60px, 5.4vw, 80px);
+  }
+  :is(.ks, .kp-plans) .pz[data-side="self"]:not([data-in]) :is(.pz-go, .pz-yours) {
+    grid-area: go;
+    justify-self: start;
+  }
+  :is(.ks, .kp-plans) .pz[data-side="self"]:not([data-in]) .pz-fits {
+    grid-area: fits;
+    justify-self: start;
+  }
+  :is(.ks, .kp-plans) .pz[data-side="self"]:not([data-in]) .pz-promise {
+    grid-area: promise;
+    align-self: end;
+  }
+  :is(.ks, .kp-plans) .pz[data-side="self"]:not([data-in]) .pz-list {
+    grid-area: list;
+    align-self: stretch;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-content: center;
+    gap: 22px 30px;
+    margin: 0;
+    padding: 0;
+  }
+  :is(.ks, .kp-plans) .pz[data-side="self"]:not([data-in]) .pz-list li {
+    grid-template-columns: 18px minmax(0, 1fr);
+    font-size: 17px;
+  }
+}
+@keyframes pz-drop {
+  /* a short drop, readable all the way: it stays clear of the switch above it */
+  from {
+    translate: 0 -14px;
+    rotate: -0.6deg;
   }
 }
 /* the guarantee, beside its shield, at the top of the card */
@@ -299,13 +373,18 @@
 }
 :is(.ks, .kp-plans) .pz-term button {
   position: relative;
-  min-height: 40px;
-  padding: 0 6px;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 1px;
+  min-height: 52px;
+  padding: 0 4px;
   border-radius: 14px;
   background: none;
   color: inherit;
-  font-size: 14px;
+  font-size: 15.5px;
   font-weight: 600;
+  line-height: 1.2;
   white-space: nowrap;
   transition: color 0.3s;
 }
@@ -364,8 +443,24 @@
   color: #17151c;
 }
 :is(.ks, .kp-plans) .pz-head {
-  display: grid;
-  gap: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+/* "Recommended", "Best value": a flat tint of the card's own ink; its margins take back its padding, so
+   the row is as tall with it as without (Monthly has none) */
+:is(.ks, .kp-plans) .pz-head em {
+  display: block;
+  margin: -7px 0;
+  padding: 7px 12px;
+  border-radius: 14px;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  font-size: 15px;
+  font-style: normal;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
 }
 :is(.ks, .kp-plans) .pz h2 {
   margin: 0;
@@ -411,22 +506,10 @@
   /* 0.75 read 4.1 to 4.4:1 on the glass card; 0.9 clears 4.5:1 (measured 2026-12-10) */
   opacity: 0.9;
 }
-/* a crossed-out regular price, in the billed line: the line through it sets it apart, so it keeps the
+/* what the same months cost paid by the month, crossed out in the billed line: the line through it sets it apart, so it keeps the
    note's own ink (dimmer, it fell under 4.5:1 on the glass) */
 :is(.ks, .kp-plans) .pz-price s {
   text-decoration-thickness: 1.5px;
-}
-/* "Best value": a flat tint of the card's own ink, level with the price */
-:is(.ks, .kp-plans) .pz-tag {
-  align-self: center;
-  padding: 5px 11px;
-  border-radius: 999px;
-  background: color-mix(in srgb, currentColor 12%, transparent);
-  font-size: 13px;
-  font-style: normal;
-  font-weight: 700;
-  line-height: 1.2;
-  white-space: nowrap;
 }
 :is(.ks, .kp-plans) .pz-sr {
   position: absolute;

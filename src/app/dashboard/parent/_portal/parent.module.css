@@ -116,6 +116,14 @@
   font-size: 15px;
 }
 
+/* the parent's letter stands on a soft baby blue (founder, 2026-12-28) */
+.face.face,
+.faceLetter.faceLetter {
+  background: radial-gradient(circle at 34% 26%, #d3ebff, #a9d3f7 62%, #93c3ee);
+  box-shadow: none;
+  color: #17324f;
+}
+
 .main {
   font-size: 16px;
 }

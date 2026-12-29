@@ -26,6 +26,7 @@ import {
   BOOKING,
   LENGTHS,
   hoursLedger,
+  hoursText,
   lengthsFor,
   movesLeftIn,
   packHours,
@@ -113,9 +114,7 @@ export const weekStart = (t: number) => {
 
 /** The same count the booking endpoints make (src/lib/bookings/rules.ts). */
 export const hours = (account: Account) => hoursLedger(account);
-
-/** "7.5" or "7": hours never need more than a half. */
-export const hoursText = (n: number) => String(Math.round(n * 2) / 2);
+export { hoursText };
 export const priceOf = (count: number) =>
   (count * RULES.hourPrice).toLocaleString("en-US", {
     style: "currency",
@@ -405,14 +404,20 @@ export type { Sky };
 
 // ---- words ----
 
-export const clock = (t: number) =>
-  new Date(t).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
-export const dateLong = (t: number) =>
-  new Date(t).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
-export const dateShort = (t: number) =>
-  new Date(t).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
-export const monthDay = (t: number) =>
-  new Date(t).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+/** One formatter for each way of writing a time, made once: the calendar writes about eighty at every press, and
+ *  making a new one for each of them was most of the wait between the press and the calendar's answer. */
+const writes = (how: Intl.DateTimeFormatOptions) => {
+  let made: Intl.DateTimeFormat | null = null;
+  return (t: number) => (made ??= new Intl.DateTimeFormat("en-US", how)).format(t);
+};
+export const clock = writes({ hour: "numeric", minute: "2-digit" });
+export const dateLong = writes({ weekday: "long", month: "long", day: "numeric" });
+export const dateShort = writes({ weekday: "short", month: "short", day: "numeric" });
+export const monthDay = writes({ month: "short", day: "numeric", year: "numeric" });
+const hourOnly = writes({ hour: "numeric" });
+/** "4 PM" or "4:30": as short as a date's square on the calendar. */
+export const clockShort = (t: number) =>
+  new Date(t).getMinutes() === 0 ? hourOnly(t) : clock(t).replace(/\s[AP]M$/, "");
 export const lengthText = (minutes: number) =>
   minutes === 60 ? "1 hour" : minutes === 90 ? "1.5 hours" : "2 hours";
 
@@ -449,10 +454,13 @@ const HISTORY: Session[] = [
     {
       notes:
         "We worked through linear equations from word problems. You set them up well once you name the unknown first. Slow down on the last step: two answers were lost to sign slips, not to method.",
-      covered: ["Linear equation word problems", "Linear equations in one variable"],
-      homework: ["Skill set: Equations from words", "Time trial: Solving linear equations"],
+      covered: ["Equation word problems", "Linear equations in one variable"],
+      homework: [
+        "Skill set: Equation word problems",
+        "Time trial: Linear equations in one variable",
+      ],
     },
-    ["Linear equation word problems"]
+    ["Equation word problems"]
   ),
   past(
     -11,
@@ -461,12 +469,11 @@ const HISTORY: Session[] = [
     {
       notes:
         "Went over full-length exam 2 together. Reading held steady. Most of the missed Math questions were in the second module, where pacing slipped after question 14. We practiced skipping and coming back.",
-      covered: [
-        "Slope and rate of change",
-        "Number of solutions to a linear equation",
-        "Transitions: contrast",
+      covered: ["Slope and rate of change", "Number of solutions: linear", "Transitions: contrast"],
+      homework: [
+        "Strategy quiz: Pacing the second module",
+        "Skill set: Number of solutions: linear",
       ],
-      homework: ["Strategy quiz: Pacing the second module", "Skill set: Number of solutions"],
     },
     ["Slope and rate of change"]
   ),
@@ -477,10 +484,10 @@ const HISTORY: Session[] = [
     {
       notes:
         "Punctuation day. Colons and dashes are now solid. Commas around extra details still need the read-it-without-it test every time.",
-      covered: ["Colons and dashes", "Nonessential elements"],
-      homework: ["Skill set: Essential and extra details"],
+      covered: ["Colons, dashes, and lists", "Nonessential elements"],
+      homework: ["Skill set: Nonessential elements"],
     },
-    ["Colons and dashes"]
+    ["Colons, dashes, and lists"]
   ),
   past(
     -25,
@@ -509,11 +516,12 @@ const HISTORY: Session[] = [
 ];
 
 /** A fresh stand-in account, its sessions counted from the Central day `now` falls on. `soon` puts the next
- *  session minutes from now, to see Join. */
+ *  session minutes from now, to see Join. `fresh`: nothing is booked yet, so the first session on the calendar is
+ *  the one booked there (the Private tutoring page). */
 export function standIn(
   pack: Pack,
   now: number,
-  opts: { soon?: number; empty?: boolean } = {},
+  opts: { soon?: number; empty?: boolean; fresh?: boolean } = {},
   /** Midnight of the page's today: the Central day of `now`, as the design page's SAT counts from
    *  (standInSat, useToday). */
   today: Date = midnightOf(centralDay(now))
@@ -526,8 +534,9 @@ export function standIn(
     day.setMinutes((offset - days * DAY) / MIN);
     return day.getTime();
   };
-  const upcoming: Session[] =
-    pack === "private-10"
+  const upcoming: Session[] = opts.fresh
+    ? []
+    : pack === "private-10"
       ? [
           {
             id: newId(),

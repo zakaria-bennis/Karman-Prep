@@ -1,29 +1,14 @@
 "use server";
-// The ask bar in an explanation: one question in, one short answer out (src/lib/question-ask), and "This
-// looks wrong" under an answer. Switched at /admin/ai.
+// Under an answer of the ask bar: "This looks wrong", and that what was decided about it has been seen. The
+// questions themselves go to /api/play/ask. Switched at /admin/ai.
 import { z } from "zod";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { fetchUserRole } from "@/lib/supabase/queries/admin";
-import { askAboutQuestion, type AskResult } from "@/lib/question-ask/ask";
 import { sawVerdicts } from "@/lib/question-ask/doubts";
 import { answerLooksWrong, looksWrongInput } from "@/lib/question-ask/looks-wrong";
-import { askInput } from "@/lib/question-ask/model";
 
 const mayAsk = async (userId: string) =>
   ["student", "admin"].includes((await fetchUserRole(userId)) ?? "");
-
-export async function actionAskAboutQuestion(input: unknown): Promise<AskResult> {
-  const parsed = askInput.safeParse(input);
-  const { userId } = await safeAuth();
-  if (!parsed.success || !userId) return { ok: false, why: "error" };
-  try {
-    if (!(await mayAsk(userId))) return { ok: false, why: "closed" };
-    return await askAboutQuestion(userId, parsed.data);
-  } catch (error) {
-    console.error("[question-ask] failed:", error);
-    return { ok: false, why: "error" };
-  }
-}
 
 /** Whether a person will look at the answer. */
 export async function actionAnswerLooksWrong(input: unknown): Promise<boolean> {

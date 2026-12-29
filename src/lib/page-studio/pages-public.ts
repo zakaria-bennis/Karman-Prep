@@ -62,6 +62,13 @@ export const PUBLIC_PAGES: readonly StudioPage[] = [
     "/sat-scores/west-virginia",
     "/sat-scores/west-virginia"
   ),
+  site("sat-scores-georgia", "SAT scores in Georgia", "/sat-scores/georgia", "/sat-scores/georgia"),
+  site(
+    "sat-scores-louisiana",
+    "SAT scores for TOPS in Louisiana",
+    "/sat-scores/louisiana",
+    "/sat-scores/louisiana"
+  ),
   site("sat-prep", "SAT prep outside the U.S.", "/sat-prep", "/sat-prep"),
   site(
     "sat-prep-country",
@@ -115,7 +122,6 @@ export const PUBLIC_PAGES: readonly StudioPage[] = [
   site("terms", "Terms", "/terms", "/terms"),
   site("refunds", "Refunds", "/refunds", "/refunds"),
   site("cookies", "Cookies", "/cookies", "/cookies"),
-  site("credits", "Picture credits", "/credits", "/credits"),
   site("missing", "Page not found", "/this-page-does-not-exist", "/[...missing]"),
   site("preview-home", "Next home page (preview)", "/preview/home", "/preview/home"),
   {
@@ -388,6 +394,7 @@ export const PUBLIC_PAGES: readonly StudioPage[] = [
     file: "src/app/learn/[subject]/[nodeId]/page.tsx",
     as: "student",
     samples: { nodeId: "rwNode" },
+    redirects: "Library",
   },
   {
     id: "quiz.history",

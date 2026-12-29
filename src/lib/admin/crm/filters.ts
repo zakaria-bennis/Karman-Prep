@@ -4,6 +4,7 @@
 // ============================================================
 
 import { PLAN_IDS, type PlanId } from "@/lib/admin/plans";
+import { plainName } from "@/lib/marketing/lead-rules";
 import { CONTACT_TYPES, STAGES, type Contact, type ContactType, type Stage } from "./types";
 
 export interface CrmFilters {
@@ -37,7 +38,7 @@ export function parseFilters(sp: Params): CrmFilters {
 }
 
 export function filterContacts(contacts: Contact[], f: CrmFilters): Contact[] {
-  const needle = f.q.toLowerCase();
+  const needle = plainName(f.q).toLowerCase();
   return contacts.filter(
     (c) =>
       (f.type === "all" || c.type === f.type) &&
@@ -46,7 +47,7 @@ export function filterContacts(contacts: Contact[], f: CrmFilters): Contact[] {
       (f.plan === "all" || (f.plan === "none" ? c.plan === null : c.plan === f.plan)) &&
       (!f.tag || c.tags.includes(f.tag)) &&
       (!needle ||
-        c.name.toLowerCase().includes(needle) ||
+        plainName(c.name).toLowerCase().includes(needle) ||
         (c.email ?? "").includes(needle) ||
         c.tags.some((t) => t.includes(needle)))
   );

@@ -7,8 +7,13 @@
 // checkout.
 import Link from "next/link";
 import { useState } from "react";
-import { FREE_QUESTIONS_MESSAGE, HARDEST_MESSAGE } from "@/lib/assembler/plan-limit";
+import {
+  FREE_QUESTIONS_MESSAGE,
+  HARDEST_MESSAGE,
+  isFewQuestions,
+} from "@/lib/assembler/plan-limit";
 import type { PlanId } from "@/lib/plans/catalog";
+import { seatWaitsLine } from "@/lib/plans/opening-words";
 import {
   DEFAULT_TERM,
   TERM_CHOICES,
@@ -23,6 +28,7 @@ import s from "./paywall.module.css";
 /** The lock a server message stands for; a message it does not know is Free's question limit. */
 function lockOf(text: string): { why: Locked; extra: string } {
   if (text === HARDEST_MESSAGE) return { why: "hardest", extra: "" };
+  if (isFewQuestions(text)) return { why: "plan", extra: text };
   return { why: "questions", extra: text === FREE_QUESTIONS_MESSAGE ? "" : text };
 }
 
@@ -30,6 +36,7 @@ export function UpgradePrompt({
   text = "",
   why,
   planId = "free",
+  cohortOpens,
   back,
 }: {
   /** A plan-limit message from the server. */
@@ -38,6 +45,8 @@ export function UpgradePrompt({
   why?: Locked;
   /** The plan the student is on, which the exam lock's words depend on. */
   planId?: PlanId;
+  /** They hold a Cohort seat that has not opened yet: the day it does. */
+  cohortOpens?: { at: string | null };
   back?: { href: string; label: string };
 }) {
   const [term, setTerm] = useState<Term>(DEFAULT_TERM);
@@ -48,6 +57,7 @@ export function UpgradePrompt({
     <section role="alert" className={s.wall}>
       <h2>{words.title}</h2>
       <p className={s.say}>{[lock.extra, words.say].filter(Boolean).join(" ")}</p>
+      {cohortOpens && <p className={s.say}>{seatWaitsLine(cohortOpens.at)}</p>}
       <div className={s.term} role="radiogroup" aria-label="How to pay">
         {TERM_CHOICES.map((t) => (
           <button

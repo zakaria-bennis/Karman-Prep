@@ -1,59 +1,23 @@
 "use server";
 
-// After a session: the status (draft, send), the session's transcript, and Zoom's Start.
+// After a session: the status (edits kept, sent), a session nobody came to, and Zoom's Start.
 // Each action reads the tutor again, checks the session is theirs (ownsBooking), validates its
-// input with Zod, and refuses while an admin is only viewing as the tutor. Transcripts are private:
-// they are read only here, by the session's tutor, and never reach a student or parent.
+// input with Zod, and refuses while an admin is only viewing as the tutor. Writing the draft and
+// fetching the transcript wait on the AI and Zoom, so they are POST /api/tutor/status.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import { ownsBooking, tutorCaller, tutorWriter } from "@/lib/tutor-portal/access";
-import { firefliesNear } from "@/lib/tutor-portal/fireflies";
+import { mineToReport } from "@/lib/tutor-portal/to-report";
 import { groupStatuses, type StatusLists } from "@/lib/tutor-portal/status-list";
-import { unseal } from "@/lib/tutor-portal/secrets";
-import {
-  buildStatusDraft,
-  keepEdits,
-  sendStatus,
-  type Channel,
-  type StatusDraft,
-} from "@/lib/tutor-portal/status-server";
+import { keepEdits, sendStatus, type Channel } from "@/lib/tutor-portal/status-server";
 import { consumeTokenForBooking } from "@/lib/supabase/queries/tokens";
-import { pullZoomTranscript, zoomMeeting } from "@/lib/tutor-portal/zoom";
+import { zoomMeeting } from "@/lib/tutor-portal/zoom";
 import type { Done } from "./actions";
 
 const db = () => createAdminClient() as unknown as SupabaseClient;
 const NOT_YOURS = "This session isn't one of yours.";
 const bookingId = z.string().uuid();
-
-export async function actionDraftStatus(input: {
-  bookingId: string;
-  reviewed?: number;
-  /** Write the draft again from what is known now, over the kept one. */
-  fresh?: boolean;
-}): Promise<Done<StatusDraft>> {
-  const parsed = z
-    .object({
-      bookingId,
-      reviewed: z.number().int().min(0).max(200).optional(),
-      fresh: z.boolean().optional(),
-    })
-    .safeParse(input);
-  if (!parsed.success) return { ok: false, error: "That session wasn't found." };
-  const caller = await tutorCaller();
-  if (!caller) return { ok: false, error: "Sign in as a tutor to see this." };
-  const booking = await ownsBooking(caller, parsed.data.bookingId);
-  if (!booking) return { ok: false, error: NOT_YOURS };
-  const draft = await buildStatusDraft(
-    caller,
-    parsed.data.bookingId,
-    booking,
-    parsed.data.reviewed ?? 0,
-    // an admin only viewing reads the kept draft and never replaces it
-    { fresh: !!parsed.data.fresh && !caller.readOnly }
-  );
-  return draft ? { ok: true, value: draft } : { ok: false, error: "That student wasn't found." };
-}
 
 const keepSchema = z.object({
   bookingId,
@@ -68,7 +32,7 @@ export async function actionKeepStatus(input: z.infer<typeof keepSchema>): Promi
   if (!parsed.success) return { ok: false, error: "That status is too long to keep." };
   const caller = await tutorWriter();
   if (typeof caller === "string") return { ok: false, error: caller };
-  if (!(await ownsBooking(caller, parsed.data.bookingId))) return { ok: false, error: NOT_YOURS };
+  if (!(await mineToReport(caller, parsed.data.bookingId))) return { ok: false, error: NOT_YOURS };
   const { bookingId: id, ...edit } = parsed.data;
   return (await keepEdits(id, edit))
     ? { ok: true, value: undefined }
@@ -92,7 +56,7 @@ export async function actionSendStatus(
   if (!parsed.success) return { ok: false, error: "Write the status before sending." };
   const caller = await tutorWriter();
   if (typeof caller === "string") return { ok: false, error: caller };
-  const booking = await ownsBooking(caller, parsed.data.bookingId);
+  const booking = await mineToReport(caller, parsed.data.bookingId);
   if (!booking) return { ok: false, error: NOT_YOURS };
   if (Date.parse(booking.start) > Date.now())
     return { ok: false, error: "The status goes out once the session has begun." };
@@ -137,50 +101,12 @@ export async function actionNoShow(input: z.infer<typeof absentSchema>): Promise
 }
 
 // ---------------------------------------------------------------------------------------------
-// A session's transcript, fetched from the tutor's own Zoom or Fireflies
-
-const fetchSchema = z.object({ bookingId, from: z.enum(["fireflies", "zoom"]) });
-
-export async function actionFetchTranscript(input: z.infer<typeof fetchSchema>): Promise<Done> {
-  const parsed = fetchSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, error: "That didn't work. Try again." };
-  const caller = await tutorWriter();
-  if (typeof caller === "string") return { ok: false, error: caller };
-  const booking = await ownsBooking(caller, parsed.data.bookingId);
-  if (!booking) return { ok: false, error: NOT_YOURS };
-  const none = "No transcript was found for this session yet.";
-  if (parsed.data.from === "zoom")
-    return (await pullZoomTranscript(caller.userId, parsed.data.bookingId, booking))
-      ? { ok: true, value: undefined }
-      : { ok: false, error: none };
-  const { data: s } = await db()
-    .from("tutor_settings")
-    .select("fireflies_key_enc")
-    .eq("tutor_user_id", caller.userId)
-    .maybeSingle();
-  const key = unseal((s as { fireflies_key_enc: string | null } | null)?.fireflies_key_enc);
-  if (!key) return { ok: false, error: "Add your Fireflies key in Account first." };
-  const text = await firefliesNear(key, booking.start).catch(() => null);
-  if (!text) return { ok: false, error: none };
-  const { error } = await db()
-    .from("session_transcripts")
-    .insert({
-      tutor_user_id: caller.userId,
-      student_user_id: booking.studentId,
-      booking_id: parsed.data.bookingId,
-      source: "fireflies",
-      body: text.slice(0, 200_000),
-    });
-  return error
-    ? { ok: false, error: "That didn't save. Try again." }
-    : { ok: true, value: undefined };
-}
-
-// ---------------------------------------------------------------------------------------------
 // Zoom: the tutor's Start link for a session
 
 /** The address the tutor opens to start this session: the session's own meeting, a new meeting
- *  made with Connect Zoom, or the tutor's personal meeting link. */
+ *  made with Connect Zoom, or the tutor's personal meeting link. Zoom's host link works for two hours only
+ *  and signs in whoever opens it, so it is used once and not kept: after that the tutor starts the meeting
+ *  by its join link, as its host. */
 export async function actionStartLink(input: { bookingId: string }): Promise<Done<string>> {
   const parsed = z.object({ bookingId }).safeParse(input);
   if (!parsed.success) return { ok: false, error: NOT_YOURS };
@@ -208,7 +134,7 @@ export async function actionStartLink(input: { bookingId: string }): Promise<Don
     if (made) {
       await d
         .from("bookings")
-        .update({ zoom_meeting_id: made.id, zoom_join_url: made.join, zoom_start_url: made.start })
+        .update({ zoom_meeting_id: made.id, zoom_join_url: made.join })
         .eq("id", parsed.data.bookingId);
       return { ok: true, value: made.start };
     }
@@ -233,7 +159,7 @@ export async function actionStatusList(): Promise<Done<StatusLists>> {
     d
       .from("bookings")
       .select(
-        "id, student_id, scheduled_start, scheduled_end, status, recap_email_sent, recap_sent_at, draft_by:status_pending->>by, draft_from:status_pending->>fromTranscript"
+        "id, student_id, scheduled_start, scheduled_end, status, recap_email_sent, recap_sent_at, draft_by:status_pending->>by, draft_from:status_pending->>fromTranscript, draft_ai:status_pending->>polished"
       )
       .eq("tutor_id", caller.userId)
       .is("cohort_id", null)
@@ -243,7 +169,7 @@ export async function actionStatusList(): Promise<Done<StatusLists>> {
       .limit(200),
     d
       .from("tutor_settings")
-      .select("zoom_user_id")
+      .select("zoom_connected_at")
       .eq("tutor_user_id", caller.userId)
       .maybeSingle(),
   ]);
@@ -258,6 +184,7 @@ export async function actionStatusList(): Promise<Done<StatusLists>> {
     recap_sent_at: string | null;
     draft_by: string | null;
     draft_from: string | null;
+    draft_ai: string | null;
   };
   const list = (rows ?? []) as Row[];
   const ids = [...new Set(list.map((r) => r.student_id))];
@@ -276,7 +203,7 @@ export async function actionStatusList(): Promise<Done<StatusLists>> {
       [p.first_name, p.last_name].filter(Boolean).join(" ") || p.email?.split("@")[0] || "Student",
     ])
   );
-  const zoom = !!(settings as { zoom_user_id: string | null } | null)?.zoom_user_id;
+  const zoom = !!(settings as { zoom_connected_at: string | null } | null)?.zoom_connected_at;
   return {
     ok: true,
     value: groupStatuses(
@@ -290,7 +217,7 @@ export async function actionStatusList(): Promise<Done<StatusLists>> {
         sent: !!r.recap_email_sent,
         sentAt: r.recap_sent_at,
         draft: r.draft_by === "auto" || r.draft_by === "tutor" ? r.draft_by : null,
-        fromTranscript: r.draft_from === "true",
+        fromTranscript: r.draft_from === "true" && r.draft_ai === "true",
       })),
       now,
       zoom

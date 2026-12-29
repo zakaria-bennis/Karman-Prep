@@ -9,11 +9,17 @@ import { insertDirectMessage, listDirectMessages } from "@/lib/supabase/queries/
 import { questionOf } from "@/lib/chat/extras";
 import type { SharedQuestion } from "@/lib/chat/shared";
 import { skill72IdOfName } from "@/lib/bank/skills72";
+import { takeAsk } from "@/lib/question-ask/limit";
 import { knownOf } from "@/lib/student-memory/known";
 import { alertUrgent } from "./alert";
 import { answerAfterHours, type AskAssistant } from "./claude";
 import { chatAssistantEnabled, isAfterHours, type ChatAssistantInput } from "./model";
 import { briefOfSent } from "./sent-question";
+
+/** Messages in a day the assistant works out an answer to, for one student. Past these it says the tutor
+ *  will answer, and words of danger are still met with where to get help (claude.ts). */
+export const ANSWERS_A_DAY = 40;
+const rests: AskAssistant = async () => null;
 
 /** True when a student's message to their tutor should be answered by the assistant now. */
 export const assistantAnswersNow = (now: Date = new Date()): boolean =>
@@ -53,6 +59,7 @@ export async function answerInTutorChat(args: {
   ask?: AskAssistant;
 }): Promise<void> {
   const supa = createAdminClient();
+  const place = await takeAsk(`after-hours:${args.studentClerkId}`, ANSWERS_A_DAY);
   const [{ data: people }, rows] = await Promise.all([
     supa.from("users").select("id, first_name").in("id", [args.studentUuid, args.tutorUuid]),
     // an answer without the chat so far is better than none
@@ -67,7 +74,7 @@ export async function answerInTutorChat(args: {
   // a question sent a moment ago with no words of its own is the one being asked about
   const question = args.question ?? questionOf(rows.find((row) => row.question)?.question) ?? null;
   const [brief, known] = await Promise.all([
-    question?.id ? briefOfSent(args.studentClerkId, question.id) : null,
+    question?.id ? briefOfSent(args.studentClerkId, question.id, question.choices) : null,
     knownOf({
       clerkId: args.studentClerkId,
       userId: args.studentUuid,
@@ -93,12 +100,12 @@ export async function answerInTutorChat(args: {
         : null,
       known,
     },
-    args.ask
+    place.ok ? args.ask : rests
   );
 
   // before the answer is kept: a chat that cannot be written to must not cost the alert
   if (answer.urgent && !args.told)
-    await alertUrgent([
+    await alertUrgent(args.studentUuid, [
       `${first(args.studentUuid) ?? "A student"} wrote to their tutor after hours, and the assistant judged that a person should be told at once.`,
       "",
       "Open the student's chat with their tutor to read it. The message is not copied here.",

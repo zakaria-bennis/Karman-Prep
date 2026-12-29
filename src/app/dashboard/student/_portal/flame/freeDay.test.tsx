@@ -9,6 +9,9 @@ import { poseAt, sparksOf, stageOf } from "./freeDayScene";
 import { CATCHES, SAFE, fuelAt, glowAt } from "./freeDayTime";
 import film from "./relight.json";
 import { useFreeDay } from "./useFreeDay";
+import { leaveScreen, takeScreen } from "../play/quizUp";
+import { KEPT_KEY, firstLook, resetFirstLook, sayLooked } from "../play/resumeLook";
+import { useScreenClear } from "../tour/tourStore";
 
 const saved = vi.fn(async () => ({ ok: true }));
 vi.mock("@/lib/portal/free-day-actions", () => ({ actionFreeDayShown: () => saved() }));
@@ -107,6 +110,75 @@ describe("the free day's moment", () => {
     await open("2026-12-22");
     expect(away()).toBe(false);
     expect(saved).not.toHaveBeenCalled();
+  });
+});
+
+describe("a quiz that has the screen", () => {
+  function Page() {
+    const clear = useScreenClear(false);
+    const free = useFreeDay({ ready: clear, asked: false, busy: !clear });
+    return <>{free.layer}</>;
+  }
+  const settle = (run?: () => void) =>
+    act(async () => {
+      run?.();
+      await new Promise((done) => setTimeout(done, 20));
+    });
+  const visit = () =>
+    settle(
+      () =>
+        void render(
+          <PortalDataProvider data={{ freeDay: "2026-12-22", viewer: "user_a" } as PortalData}>
+            <Page />
+          </PortalDataProvider>
+        )
+    );
+  const news = () => screen.queryByText("Your streak is safe");
+  const quiz = {};
+  beforeEach(() => {
+    window.sessionStorage.clear();
+    resetFirstLook();
+  });
+  afterEach(() => leaveScreen(quiz));
+
+  it("is never covered after a reload brings it back; the moment comes once it closes, and only once", async () => {
+    window.sessionStorage.setItem(KEPT_KEY, "{}");
+    await visit();
+    // the quiz is still on its way back
+    expect(news()).toBeNull();
+    await settle(() => {
+      firstLook();
+      takeScreen(quiz);
+      sayLooked("reopening");
+    });
+    expect(news()).toBeNull();
+    expect(saved).not.toHaveBeenCalled();
+    await settle(() => leaveScreen(quiz));
+    expect(news()).toBeTruthy();
+    expect(saved).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByText("Got it"));
+    await settle(() => void takeScreen(quiz));
+    await settle(() => leaveScreen(quiz));
+    expect(news()).toBeNull();
+  });
+
+  it("is not covered when Today opens under it (the browser's Back)", async () => {
+    takeScreen(quiz);
+    await visit();
+    expect(news()).toBeNull();
+    await settle(() => leaveScreen(quiz));
+    expect(news()).toBeTruthy();
+  });
+
+  it("nothing to bring back after all: the moment does not wait for it", async () => {
+    window.sessionStorage.setItem(KEPT_KEY, "{}");
+    await visit();
+    expect(news()).toBeNull();
+    await settle(() => {
+      firstLook();
+      sayLooked("none");
+    });
+    expect(news()).toBeTruthy();
   });
 });
 

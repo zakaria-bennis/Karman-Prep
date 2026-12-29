@@ -9,6 +9,8 @@
 // ============================================================
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { affiliateAccess } from "@/lib/tutor-affiliate/rules";
+import { plainName } from "@/lib/marketing/lead-rules";
 import { createAdminClient } from "@/lib/supabase/server";
 
 export const PLAN_IDS = [
@@ -101,6 +103,7 @@ export interface SubscriptionInfo {
   status: string;
   currentPeriodEnd: string | null;
   createdAt: string | null;
+  trialEnd?: string | null;
 }
 
 export interface GrantInfo {
@@ -152,6 +155,7 @@ export function mapSubscription(row: Row): SubscriptionInfo {
     status: str(row.status) ?? "unknown",
     currentPeriodEnd: str(row.current_period_end),
     createdAt: str(row.created_at),
+    trialEnd: str(row.trial_end),
   };
 }
 
@@ -180,17 +184,15 @@ export function mapUser(row: Row): AdminUserRow {
   };
 }
 
-/** Active and trialing count; past_due counts until current_period_end. */
+/** The rule of isSubscriptionActive (src/lib/plans/resolve.ts): a failed renewal ends Pro at once, and an
+ *  outside tutor's own plan a few days after. */
 export function isSubscriptionLive(
-  sub: Pick<SubscriptionInfo, "status" | "currentPeriodEnd">,
+  sub: Pick<SubscriptionInfo, "planId" | "status" | "currentPeriodEnd"> &
+    Partial<Pick<SubscriptionInfo, "createdAt" | "trialEnd">>,
   now: Date
 ): boolean {
-  if (sub.status === "active" || sub.status === "trialing") return true;
-  return (
-    sub.status === "past_due" &&
-    sub.currentPeriodEnd !== null &&
-    Date.parse(sub.currentPeriodEnd) > now.getTime()
-  );
+  if (sub.planId === "tutor-affiliate") return affiliateAccess(sub, now) === "active";
+  return sub.status === "active" || sub.status === "trialing";
 }
 
 /** Started, not expired, not revoked. A tutor-affiliate grant also needs a live sponsor. */
@@ -275,9 +277,9 @@ export function isMissingTable(error: { code?: string | null } | null | undefine
 }
 
 export function matchesQuery(q: string, fields: Array<string | null | undefined>): boolean {
-  const needle = q.trim().toLowerCase();
+  const needle = plainName(q).trim().toLowerCase();
   if (!needle) return true;
-  return fields.some((f) => !!f && f.toLowerCase().includes(needle));
+  return fields.some((f) => !!f && plainName(f).toLowerCase().includes(needle));
 }
 
 export function personName(u: Pick<AdminUserRow, "firstName" | "lastName" | "email">): string {

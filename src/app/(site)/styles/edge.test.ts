@@ -48,3 +48,11 @@ describe("the landscape on an iPhone", () => {
     expect(read("app/(site)/site-styles.ts")).toContain('"./styles/edge.css"');
   });
 });
+
+// Set lower than the screen's top edge, the bar let buttons and pictures show above it, behind an iPhone's clock.
+it("starts the top bar at the screen's very top edge, with a plain color of its own", () => {
+  const painted = readFileSync("src/app/(site)/styles/painted.css", "utf8");
+  const bar = painted.match(/\n\.ks\.lit \.hd \{([^}]*)\}/)![1];
+  expect(bar).toMatch(/inset: 0 0 auto;/);
+  expect(bar).toMatch(/background: var\(--wash, var\(--mist\)\);/);
+});

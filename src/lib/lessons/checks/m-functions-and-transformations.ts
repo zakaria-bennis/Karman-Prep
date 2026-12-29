@@ -1,23 +1,19 @@
 import type { LessonChecks } from "./types";
-const fm = (x: number) => x ** 2 + 4 * x;
-const fq = (x: number) => x ** 2 - 4 * x;
 
+// Solved blind from the questions alone.
 const checks: LessonChecks = {
   quiz: [
-    [2 + 4, 5 - 1],
-    { text: "Find $f(1)$, then use the result as the input for $g$" },
-    fm(-3),
-    { text: "Left 5" },
-    fq(5 - 2) + 3,
+    2 * 2 ** 3 - 5,
+    { index: 0 }, // work from the inside out: f(1) = 5, then g(5)
+    (-3) ** 2 + 4 * -3,
+    (x) => x ** 2 + 2 * x - (3 * x - 1),
+    (5 - 2) ** 2 - 4 * (5 - 2) + 3,
   ],
-  // check-ins, worked out blind from the questions alone: [check-in, twin] per example
   tries: [
-    [((x: number) => x ** 2 + 1)(3 * 2 - 2), ((x: number) => x ** 2 - 5)(1 + 4)],
-    // f(x + h) + k moves the vertex h left and k up
-    [
-      [2 - 4, -1 + 3],
-      [-3 + 2, 5 - 4],
-    ],
+    [(3 * 2 - 2) ** 2 + 1, (1 + 4) ** 2 - 5],
+    [(4 ** 2 + 5) / (4 - 1), (3 ** 2 - 3) / (3 + 2)],
+    // the inside of the root equals the output squared
+    [5 ** 2 - 7, 6 ** 2 - 4],
   ],
 };
 

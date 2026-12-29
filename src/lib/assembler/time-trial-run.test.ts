@@ -28,6 +28,9 @@ const m = vi.hoisted(() => ({
   inserts: [] as { table: string; row: Record<string, unknown> }[],
   updates: [] as { table: string; row: Record<string, unknown> }[],
   assigned: [] as { id: string }[],
+  /** Answers kept as they were given (quiz_run_picks), and a read of them that fails. */
+  picks: [] as { question_id: string; answer: string | null; answered_at: string }[],
+  picksError: null as null | { message: string },
 }));
 
 vi.mock("./run-store", () => ({
@@ -35,10 +38,13 @@ vi.mock("./run-store", () => ({
   findOpenRun: m.findOpenRun,
   latestFinishedRun: m.latestFinishedRun,
   answeredInRuns: m.answeredInRuns,
-  insertRun: m.insertRun,
   loadResponses: m.loadResponses,
   updateRun: m.updateRun,
   getOwnedRun: m.getOwnedRun,
+}));
+// two starts at once are two-tabs.test.ts: here every start makes its own
+vi.mock("./one-start", () => ({
+  insertOneStart: async (input: unknown) => ({ run: await m.insertRun(input), made: true }),
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/play/server/pool72", () => ({
@@ -46,10 +52,7 @@ vi.mock("@/lib/play/server/pool72", () => ({
   skills72Of: m.skills72Of,
 }));
 vi.mock("@/lib/play/server/run-result", () => ({ changeRunResult: m.changeRunResult }));
-vi.mock("./plan-gate", async () => {
-  class PlanLimitError extends Error {}
-  return { PlanLimitError, loadQuizAccess: m.loadQuizAccess };
-});
+vi.mock("./plan-gate", () => ({ loadQuizAccess: m.loadQuizAccess }));
 // The view is the run machinery's own (tested with it); here it echoes the record.
 vi.mock("./run-view", async (actual) => ({
   ...(await actual<typeof import("./run-view")>()),
@@ -69,10 +72,11 @@ vi.mock("@/lib/supabase/server", () => ({
         lte: () => chain,
         order: () => chain,
         limit: () =>
-          Promise.resolve({
-            data: table === "quiz_run_responses" ? m.runAnswers : m.assigned,
-            error: null,
-          }),
+          Promise.resolve(
+            table === "quiz_run_picks"
+              ? { data: m.picks, error: m.picksError }
+              : { data: table === "quiz_run_responses" ? m.runAnswers : m.assigned, error: null }
+          ),
         insert: (row: Record<string, unknown>) => {
           m.inserts.push({ table, row });
           return Promise.resolve({ error: null });
@@ -88,7 +92,7 @@ vi.mock("@/lib/supabase/server", () => ({
 }));
 
 import { CATALOG_SKILLS } from "@/data/curriculum/skill-catalog";
-import { PlanLimitError } from "./plan-gate";
+import { PlanLimitError } from "./plan-limit";
 import { TRIAL_GRACE_MS } from "@/lib/student/time-trial";
 import {
   abandonStaleTrial,
@@ -161,6 +165,8 @@ const answer = (questionId: string, isCorrect: boolean, studentAnswer = "A"): Ru
 });
 
 beforeEach(() => {
+  m.picks = [];
+  m.picksError = null;
   vi.clearAllMocks();
   m.stored = { right: 8, total: 10, sections: [], skills: [], tokens: 0 };
   m.changeRunResult.mockImplementation(
@@ -287,6 +293,30 @@ describe("startTimeTrial", () => {
     expect(view.id).toBe(late.id);
   });
 
+  it("reopens a round past its limit with the answers kept as they were given, on its own clock", async () => {
+    // the battery died during the round, or its submit did not get through at the end
+    const late = run({ startedAt: new Date(Date.now() - 3_600_000).toISOString() });
+    m.findOpenRun.mockResolvedValue(late);
+    m.picks = [{ question_id: "q1", answer: "B", answered_at: late.startedAt }];
+    const view = await startTimeTrial("student-1", "reading");
+    expect(m.abandonOpenRun).not.toHaveBeenCalled();
+    expect(m.insertRun).not.toHaveBeenCalled();
+    expect(view.id).toBe(late.id);
+    expect(view.picked).toEqual({ q1: { answer: "B", at: late.startedAt } });
+    // no new time: the start is not written again, so its time is still up
+    expect(m.updates).toHaveLength(0);
+    expect(trialTimeIsUp(late)).toBe(true);
+  });
+
+  it("never sets a round aside when its answers could not be read", async () => {
+    m.findOpenRun.mockResolvedValue(
+      run({ startedAt: new Date(Date.now() - 3_600_000).toISOString() })
+    );
+    m.picksError = { message: "down" };
+    await expect(startTimeTrial("student-1", "reading")).rejects.toThrow();
+    expect(m.abandonOpenRun).not.toHaveBeenCalled();
+  });
+
   it("keeps the per-question pace when the Free plan has fewer questions left", async () => {
     m.loadQuizAccess.mockResolvedValue({ questionsLeft: 9, maxDifficulty: 5 });
     await startTimeTrial("student-1", "reading");
@@ -378,7 +408,7 @@ describe("the accuracy baseline", () => {
     expect(trial.baseline).toEqual({ accuracy: 0.6, basis: "history", sample: 40 });
   });
 
-  it("files answers under the 72 skills when asked, and does without when that fails", async () => {
+  it("files answers under the skills when asked, and does without when that fails", async () => {
     m.runAnswers = [
       { question_id: "q1", skill_id: skill("math"), is_correct: true, answered_at: "2026-12-20" },
     ];

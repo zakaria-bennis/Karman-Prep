@@ -10,7 +10,11 @@ import type { ProGuaranteeView } from "@/lib/pro-guarantee/store";
 import type { PlanId } from "@/lib/plans/catalog";
 import type { SkillFacts } from "@/app/dashboard/student/_portal/skills72";
 import type { Student } from "@/app/dashboard/student/_portal/progressData";
+import type { RealSitting } from "@/app/dashboard/student/_portal/mistakeLogData";
+import type { Earlier } from "./mistakes";
+import type { Ledger } from "./still-missed";
 import type { RealHomework, RealWorkshop } from "./homework";
+import type { ChallengeCounts } from "./challenge-counts";
 import type { RealRewards } from "./rewards";
 import type { RealSchedule } from "./schedule";
 import type { GeneratedAdminView } from "@/lib/generator/admin";
@@ -23,7 +27,17 @@ export type PortalPlan = "practice" | "cohort" | "private";
 
 /** A part of the portal whose read failed on the server: its screen says it didn't load, never
  *  that there is nothing (sweep, 2026-12-09). */
-export type Unread = "progress" | "mistakes" | "rewards" | "homework";
+export type Unread = "progress" | "mistakes" | "rewards" | "homework" | "schedule";
+
+/** A student's sittings once read, and whether the read failed. */
+export interface SittingsRead {
+  sittings: readonly RealSitting[];
+  failed: boolean;
+  /** Where the sittings before these start, for the log to ask for them; null with none. */
+  earlier?: Earlier | null;
+  /** Every mistake there is, however old: the log's and a skill page's counts. */
+  mistakes?: Ledger;
+}
 
 export interface PortalData {
   /** The signed-in student's id, as the server knows it: an activity kept for a reload belongs to it
@@ -33,6 +47,10 @@ export interface PortalData {
   /** The exact plan (Free, Pro, a school seat...): the menus share three shapes, the locks
    *  do not. */
   planId: PlanId;
+  /** A Cohort seat that has not opened yet, and when it does (null: its class has no day yet). */
+  cohortOpens?: { at: string | null };
+  /** The student has had a plan before, so Pro is offered at its price, with no free trial. */
+  hadPlan?: true;
   /** What the plan opens right now (src/lib/assembler/plan-gate.ts): questions left on Free (null
    *  with no limit) and the hardest level open. */
   access: { questionsLeft: number | null; maxDifficulty: number };
@@ -56,24 +74,33 @@ export interface PortalData {
   today: { dailyDone: boolean; challengeDone: boolean; kept: boolean | null };
   /** Workshops coming up, for the Library. */
   workshops: RealWorkshop[];
-  /** Each of the 72 skills: the student's level (0 to 3) and the questions behind it. */
+  /** Each of the skills: the student's level (0 to 3) and the questions behind it. */
   skills: SkillFacts;
   /** Progress and the Mistake Log: exams, the test date and a log of every day. */
   student: Student;
+  /** The student's past sittings, when they follow the page (speed pass, 2026-12-27): the questions of
+   *  the Mistake Log as they were asked, several hundred KB for a student who has practised. On the
+   *  student's own portal they are left out of `student` and sent behind the first screen, which no
+   *  longer waits for them; `failed` is the Mistake Log's "didn't load". Everywhere else (a parent's or
+   *  tutor's view, the emails) the sittings stay in `student` and this is absent. Never rejects. */
+  sittingsLater?: Promise<SittingsRead>;
   /** Homework, for Cohort and Private students, and a student a teacher or tutor can set
    *  work for. */
   homework: RealHomework | null;
-  /** Seated in a school class: the menu then has a Homework tab (plans.ts, menuOf). */
-  school: boolean;
+  /** In a school class or on a tutor's roster, so work can be set for them: the menu then has a
+   *  Homework tab (plans.ts, menuOf). */
+  givenWork: boolean;
   /** The one streak: days with a finished task (src/lib/student/streak.ts), and the longest. */
   streak: number;
   bestStreak: number;
   /** The missed day (YYYY-MM-DD) the week's free one kept the streak through, the first time it ever does: Today
    *  introduces it (flame/FreeDay.tsx). Null at any other time. */
   freeDay?: string | null;
-  /** Schedule, for Private students. */
+  /** Schedule, for Private students. Null too when it could not be read (`unread`). */
   schedule: RealSchedule | null;
   rewards: RealRewards;
+  /** What only the characters' challenges count. All none in anyone's view but the student's own. */
+  challenges: ChallengeCounts;
   /** Only for an admin (checked on the server): live practice questions per skill, original and
    *  generated, and whether the sitewide switch hides generated ones. Absent for every student. */
   generatedAdmin?: GeneratedAdminView | null;

@@ -8,6 +8,7 @@ import "server-only";
  */
 import { z } from "zod";
 import { aiReady } from "@/lib/ai/host";
+import { withinCap } from "@/lib/ai/ledger";
 import { askJson } from "@/lib/ai/ask-json";
 import { aiOn } from "@/lib/ai/switches";
 import { alertUrgent } from "@/lib/chat-assistant/alert";
@@ -15,7 +16,7 @@ import { guideFor } from "@/lib/explanations/guide";
 import { DANGER_REPLY } from "@/lib/moderation/danger";
 import { getPlan } from "@/lib/plans";
 import { answeredBy, skillAndStudent, type Given } from "@/lib/question-ask/ask";
-import { takeAsk } from "@/lib/question-ask/limit";
+import { takePaid } from "@/lib/question-ask/limit";
 import { dailyAsks } from "@/lib/question-ask/model";
 import { bareFigure } from "@/lib/remix/brief";
 import { cleanNote } from "@/lib/student-memory/notes";
@@ -58,8 +59,9 @@ export type WorkResult =
       /** What was read in the writing, to be put right and sent back. */
       read: Piece[];
       drawing: string | null;
-      /** The day's readings are used up, the picture could not be read this time, or it had no math in it. */
-      unread: "limit" | "error" | "blank" | null;
+      /** The day's readings are used up, the picture could not be read this time, the AI is past the day's
+       *  spending, or there was no math in it. */
+      unread: "limit" | "error" | "away" | "blank" | null;
       /** They may be in danger: this is shown in place of everything else. */
       urgent: string | null;
     }
@@ -94,7 +96,7 @@ type Seen = {
   unsure: ReadonlySet<string>;
   drawing: string | null;
   urgent: string | null;
-  unread: "limit" | "error" | "blank" | null;
+  unread: "limit" | "error" | "away" | "blank" | null;
   /** Nothing was read: the photo is to be turned first. */
   top?: Turned;
 };
@@ -111,15 +113,15 @@ async function readPicture(
   const plan = await getPlan(studentId)
     .then((p) => p.planId)
     .catch(() => "free" as const);
-  const taken = await takeAsk(`work:${studentId}`, dailyAsks(plan));
+  const taken = await takePaid(`work:${studentId}`, dailyAsks(plan));
   if (!taken.ok) return { ...NOTHING, unread: taken.why };
   const said = await read(question, picture).catch(() => null);
   if (!said) {
     await taken.giveBack();
-    return { ...NOTHING, unread: "error" as const };
+    return { ...NOTHING, unread: (await withinCap()) ? ("error" as const) : ("away" as const) };
   }
   if (said.urgent) {
-    await alertUrgent([
+    await alertUrgent(studentId, [
       "A student wrote something on a practice question that may mean they are in danger.",
       "",
       `Student account: ${studentId}`,

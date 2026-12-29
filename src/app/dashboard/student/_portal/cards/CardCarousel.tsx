@@ -3,13 +3,13 @@
 // more toward the user, and so it actually looks like there is a carousel of cards and not just a flat tape"). The
 // cards stand side by side round a flat oval (oval.ts): the middle one is nearest, and the others turn away and back.
 // It opens on Platinum at the left and runs down to Bronze, and turns by itself without end; a finger or the mouse turns it by hand, a pointer or the keyboard on it holds it still.
+import { standingOf, type Standing } from "@/lib/play/mastery";
 import { useEffect, useRef, type KeyboardEvent, type MouseEvent } from "react";
-import { LEVELS } from "../skills72";
 import styles from "./cardCarousel.module.css";
 import { CardPic } from "./CardPic";
 import { offset, oval, spot } from "./oval";
 
-export type EarnedCard = { name: string; level: number };
+export type EarnedCard = Standing & { name: string };
 
 /** Fewer cards than this do not go all the way round: they stand in an arc and never turn by themselves. */
 const GOES_ROUND = 14;
@@ -246,11 +246,11 @@ export function CardCarousel({
         <li key={s.name}>
           <button
             type="button"
-            aria-label={`${s.name}, ${LEVELS[s.level]}`}
+            aria-label={`${s.name}, ${standingOf(s)}`}
             title={s.name}
             onClick={() => onOpen(s.name)}
           >
-            <CardPic skill={s.name} level={s.level} />
+            <CardPic skill={s.name} level={s.level} atRisk={s.atRisk} />
             <i aria-hidden="true" />
           </button>
         </li>

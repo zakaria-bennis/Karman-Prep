@@ -1,6 +1,7 @@
 "use client";
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
+import { useMounted } from "@/app/dashboard/student/_portal/useMounted";
 import type { QuizClock } from "@/lib/quiz/mode";
 import {
   announcementFor,
@@ -34,19 +35,28 @@ export function Timer({
   clock,
   startedAtMs,
   accommodation = "standard",
+  heldAt,
   onExpire,
 }: {
   clock: QuizClock;
   startedAtMs: number;
   accommodation?: TimingAccommodation;
+  /** The clock stands still at this moment (an answer waits for the connection). */
+  heldAt?: number;
   onExpire?(): void;
 }) {
   const { reduced } = useShellMotion();
-  const [now, setNow] = useState(() => Date.now());
+  const [ticked, setNow] = useState(() => Date.now());
+  // the server's clock and what this browser keeps of the start differ from the device's: until the page is
+  // taken over there is room for the time, and no time in it
+  const live = useMounted();
+  const now = live ? (heldAt ?? ticked) : startedAtMs;
   const [hidden, setHidden] = useState(false);
   const [said, setSaid] = useState("");
   const prev = useRef<number | null>(null);
   const expired = useRef(false);
+  /* the time unfolds only when it is brought back: on the way in it stands whole ("0:0" was cut) */
+  const pressed = useRef(false);
   useEffect(() => setHidden(readHidden()), []);
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 1000);
@@ -60,20 +70,23 @@ export function Timer({
     : Math.max(0, Math.floor((now - startedAtMs) / 1000));
 
   useEffect(() => {
-    if (!countdown) return;
+    if (!countdown || !live) return;
     const last = prev.current;
     prev.current = seconds;
     if (last !== null) {
       const message = announcementFor(last, seconds);
       if (message) setSaid(message);
     }
-    if (seconds <= 0 && !expired.current) {
+    // time given back: the device's clock had been set, and the server says there is more
+    if (seconds > 0) expired.current = false;
+    else if (!expired.current) {
       expired.current = true;
       onExpire?.();
     }
-  }, [countdown, seconds, onExpire]);
+  }, [countdown, live, seconds, onExpire]);
 
   const toggle = () => {
+    pressed.current = true;
     setHidden(!hidden);
     writeHidden(!hidden);
   };
@@ -120,11 +133,17 @@ export function Timer({
         </svg>
         {shown && (
           <motion.span
-            key="time"
-            initial={reduced ? { opacity: 0 } : { opacity: 0, width: 0, x: -6 }}
+            key={live ? "time" : "room"}
+            initial={
+              pressed.current && (reduced ? { opacity: 0 } : { opacity: 0, width: 0, x: -6 })
+            }
             animate={reduced ? { opacity: 1 } : { opacity: 1, width: "auto", x: 0 }}
             transition={{ duration: 0.28, ease: [0.2, 0.8, 0.2, 1] }}
-            style={{ overflow: "hidden", display: "inline-flex" }}
+            style={{
+              overflow: "hidden",
+              display: "inline-flex",
+              visibility: live ? undefined : "hidden",
+            }}
           >
             <motion.span
               className={`${styles.time} ${warning ? styles.warn : ""}`}

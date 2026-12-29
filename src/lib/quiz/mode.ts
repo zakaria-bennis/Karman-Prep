@@ -19,6 +19,7 @@ export type HostKind =
   | "daily"
   | "diagnostic"
   | "timed"
+  | "held"
   | "review"
   | "preview";
 
@@ -49,6 +50,15 @@ export function modeFor(
         hints: false,
       };
     }
+    // a mistake set: no clock, and nothing says correct or missed until all of it is handed in
+    case "held":
+      return {
+        grading: "end",
+        clock: { kind: "none" },
+        showTutorFlag: opts.hasTutor,
+        canBookmark: true,
+        hints: false,
+      };
     case "review":
       return {
         grading: "locked",

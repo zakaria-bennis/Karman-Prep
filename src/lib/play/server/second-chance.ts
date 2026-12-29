@@ -19,8 +19,9 @@ import { getOwnedRun, loadResponses } from "@/lib/assembler/run-store";
 import type { RunRecord, RunResponse, RunResult, RunView } from "@/lib/assembler/run-types";
 import { buildView } from "@/lib/assembler/run-view";
 import { coinsFor, withMultiplier } from "@/lib/coins/earn";
+import { currentSkillId } from "@/lib/skills/ids72";
 import { challengeDayKey } from "@/lib/daily-challenge/selection";
-import { setAnswersOf, setMove } from "../mastery";
+import { SET_SIZE, setAnswersOf, setMove } from "../mastery";
 import type { Level72 } from "../types";
 import { bankCoins, coinsBanked, runMultiplier } from "./coins";
 import { loadLevels72, saveLevels72 } from "./levels72";
@@ -43,6 +44,9 @@ export async function spendSecondChance(
   const run = await getOwnedRun(runId, clerkId);
   const play = run?.form.play;
   if (!run || play?.mode !== "set" || (play.rescued && play.rescued !== questionId))
+    throw new Error("No second chance here");
+  // a shorter set moves no level, so there is nothing for one to buy back
+  if (!play.rescued && (run.form.adaptive?.size ?? SET_SIZE) < SET_SIZE)
     throw new Error("No second chance here");
   const responses = await loadResponses(run.id);
   if (!responses.some((r) => r.questionId === questionId && !r.isCorrect))
@@ -78,7 +82,7 @@ export async function finishPaidRescues(clerkId: string, since: string): Promise
       .eq("student_id", clerkId)
       .gte("completed_at", since)
       .not("form->play->>rescued", "is", null)
-      // a run with no skill (not a 72-skill set) can never be finished: not read again each load
+      // a run with no skill (not a Library skill set) can never be finished: not read again each load
       .not("form->play->>skillId", "is", null)
       .is("result->play->>rescued", null)
       .not("result->play->level", "is", null)
@@ -128,9 +132,14 @@ async function applyRescue(
   const { coins: runCoins, level, rescued } = run.result.play!;
   if (!level || rescued === questionId) return null;
   const clerkId = run.studentId;
-  const skillId = run.form.play!.skillId!;
+  const skillId = currentSkillId(run.form.play!.skillId!);
   const rows = [...responses].sort((a, b) => a.ordinal - b.ordinal);
-  const move = setMove(level.from, setAnswersOf(rows, questionId), true, run.form.play!.aim);
+  const move = setMove(
+    level.from,
+    setAnswersOf(rows, questionId),
+    rows.length >= SET_SIZE,
+    run.form.play!.aim
+  );
   let coins: ChanceCoins = null;
   const key = `run:${run.id}:second-chance`;
   // the skill's saved level now, read before any write (a failed read writes nothing)
@@ -169,8 +178,14 @@ async function applyRescue(
           kept: base.lines,
           day: runCoins.unpaid?.day ?? challengeDayKey(new Date(run.completedAt!)),
         };
+    // a level up is safe: it is at no risk
     await saveLevels72(clerkId, [
-      { skillId, level: move.to as Level72, sets: now.stored.get(skillId)?.sets ?? 1 },
+      {
+        skillId,
+        level: move.to as Level72,
+        sets: now.stored.get(skillId)?.sets ?? 1,
+        atRisk: false,
+      },
     ]);
   }
   return changeRunResult(run.id, clerkId, (r) =>

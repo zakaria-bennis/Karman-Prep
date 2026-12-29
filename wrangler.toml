@@ -26,6 +26,9 @@
 #   SLACK_SIGNING_SECRET=...
 #   OPENAI_API_KEY=...    (chat moderation — Layer 2)
 #   ANTHROPIC_API_KEY=... (chat moderation — Layer 2.5, Claude Haiku; the after-hours assistant; the AI tutor)
+#   TUTOR_SECRETS_KEY=...  (32 random bytes, base64: encrypts what tutors connect; nothing connects without it)
+#   GOOGLE_CALENDAR_CLIENT_ID=... GOOGLE_CALENDAR_CLIENT_SECRET=...        (an outside tutor's own calendar,
+#   MICROSOFT_CALENDAR_CLIENT_ID=... MICROSOFT_CALENDAR_CLIENT_SECRET=...   src/lib/tutor-calendar; unset: hidden)
 #   PRIVATE_HOURS_SALES=on (only once the founder says: lets the Schedule tab sell extra tutoring
 #                           hours on the live Stripe key; unset, a live key refuses)
 #   R2_ACCOUNT_ID=...
@@ -45,6 +48,8 @@ compatibility_flags = ["nodejs_compat"]
 # The Worker's own source maps stay out of the upload. Since Wrangler 4.175 they go along by default
 # when [observability] is on, and Cloudflare refuses more than 60 MiB of them (ours came to 69 on
 # 2026-12-17, and that deploy failed).
+# Written small: without this the Worker is over the 64 MB Cloudflare takes, and the upload is refused
+minify = true
 upload_source_maps = false
 
 # Custom domains — CF auto-creates the DNS records since

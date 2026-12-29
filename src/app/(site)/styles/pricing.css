@@ -11,6 +11,17 @@
   text-align: center;
   max-width: 16em;
 }
+/* on a computer the headline takes one line, so a whole plan stands on the first screen */
+@media (min-width: 901px) {
+  .ks.lit .pz h1 {
+    max-width: none;
+    font-size: clamp(34px, min(3.6vw, 6.6svh), 54px);
+  }
+  .ks .pg-hero.pz {
+    padding-top: clamp(84px, 12svh, 112px);
+    padding-bottom: 28px;
+  }
+}
 
 /* the cards' frame draws nothing here: its children are the page's own column */
 .ks .pg-in > .pz-plans {

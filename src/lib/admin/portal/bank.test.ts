@@ -5,6 +5,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const db = vi.hoisted(() => ({
   reviews: [] as Array<{ question_id: string; skill_id: string; verdict: string }>,
   generated: [] as string[],
+  original: [] as string[],
+  askedFor: [] as unknown[],
   failReviews: false,
   failView: false,
 }));
@@ -14,17 +16,27 @@ vi.mock("./db", () => {
   const from = (table: string) => {
     const filters: Record<string, unknown> = {};
     const chain: Record<string, unknown> = {};
-    for (const k of ["select", "order", "limit", "is", "in"]) chain[k] = () => chain;
+    const among: Record<string, unknown[]> = {};
+    for (const k of ["select", "order", "limit", "is"]) chain[k] = () => chain;
+    chain.in = (col: string, v: unknown[]) => ((among[col] = v), chain);
     chain.eq = (col: string, v: unknown) => ((filters[col] = v), chain);
     chain.range = (from: number, to: number) => {
       const size = Math.min(to - from + 1, 1000);
       if (table === "generated_question_reviews") {
         if (db.failReviews) return Promise.resolve({ data: null, error: { message: "down" } });
-        const all = db.reviews.filter((r) => !filters.skill_id || r.skill_id === filters.skill_id);
+        const all = db.reviews.filter(
+          (r) => !among.question_id || among.question_id.includes(r.question_id)
+        );
         return Promise.resolve({ data: all.slice(from, from + size), error: null });
       }
       if (table === "question_skills72") {
-        const all = db.generated.map((id) => ({ question_id: id }));
+        db.askedFor = among.skill_id ?? db.askedFor;
+        const all = among.skill_id
+          ? db.generated.map((id) => ({ question_id: id }))
+          : db.original.map((skill_id) => ({
+              skill_id,
+              quiz_questions: { difficulty_level: 2, pool: "practice" },
+            }));
         return Promise.resolve({ data: all.slice(from, from + size), error: null });
       }
       return Promise.resolve({ data: [], error: null });
@@ -67,6 +79,30 @@ describe("nextToReview", () => {
   it("offers nothing when the decisions cannot be read", async () => {
     db.failReviews = true;
     expect(await nextToReview(SKILL, null)).toEqual([]);
+  });
+});
+
+describe("the skills that have ended", () => {
+  it("their questions and decisions are the ones of the skill that carries on", async () => {
+    db.original = ["m-circles", "m-radians", "m-radians"];
+    db.reviews = [{ question_id: id(1), skill_id: "m-radians", verdict: "approved" }];
+    vi.resetModules();
+    const { loadSkillCounts: fresh } = await import("./bank");
+    const s = (await fresh()).find((c) => c.id === "m-circles")!;
+    expect([s.practice, s.levels[1], s.reviewed, s.approved]).toEqual([3, 3, 1, 1]);
+  });
+
+  it("their generated questions are offered for review too", async () => {
+    await nextToReview("m-circles", null);
+    expect(db.askedFor).toEqual(["m-circles", "m-radians"]);
+  });
+
+  it("a question decided under another skill is not asked about again", async () => {
+    db.generated = [id(1), id(2)];
+    db.reviews = [
+      { question_id: id(1), skill_id: "m-slope-and-rate-of-change", verdict: "approved" },
+    ];
+    expect(await nextToReview(SKILL, null)).toEqual([id(2)]);
   });
 });
 

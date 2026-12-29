@@ -6,11 +6,12 @@
 import {
   GUARANTEE,
   PRO_GUARANTEE,
+  PRO_GUARANTEE_EARLIER as EARLIER,
   PRO_NO_TARGET_FROM,
   PRO_PLAN,
   proGuaranteeBandLabel,
 } from "@/lib/marketing/offer";
-import type { ClaimRefusal, ItemKey, Phase } from "./rules";
+import type { ClaimRefusal, ItemKey, Phase, Remedy } from "./rules";
 
 const G = PRO_GUARANTEE;
 
@@ -33,31 +34,70 @@ export const PRO_TARGETS = G.bands
   )
   .join(", and ");
 
-/** The most Pro promises, for a headline number. */
+/** The most Pro guarantees, for a headline number. */
 export const PRO_MAX_GAIN = G.bands[0].gain;
 
-/** The line on the Pro plan card and above the pay button. */
-export const PRO_CARD_LINE = `Up to +${PRO_MAX_GAIN} points, or your money back.`;
+/** "one free month": what a missed target gives. Never money back (founder, 2026-12-27). */
+export const PRO_FREE: string =
+  G.freeProMonths === 1 ? "one free month" : `${G.freeProMonths} free months`;
 
-/** What a Pro student does, as the site lists it. */
-export const PRO_REQUIREMENTS = [
-  `Upload an official SAT score report from the last ${GUARANTEE.baselineMonths} months. That day your ${G.windowDays} days begin.`,
-  `Keep Pro active for all ${G.windowDays} days.`,
-  `Finish the Daily 10 on at least ${G.dailyTenDays} of those days.`,
-  `Finish ${G.fullExams} full-length exams in the portal.`,
-  `Take the SAT after those days, while you are still on Pro or within ${G.satAfterProDays} days of Pro ending, and upload that score report within ${GUARANTEE.claimDays} days of the test.`,
+/** The line on the Pro plan card and above the pay button. */
+export const PRO_CARD_LINE = `Up to +${PRO_MAX_GAIN} points, or ${PRO_FREE} of Pro to try again.`;
+
+/** What a Pro student does, step by step, as the site shows it: a short name, then the rule. The second to
+ *  the fifth are the founder's own sentences (2026-12-27). The first says what the days are before it says when
+ *  they start, for a parent who has read nothing else. */
+export const PRO_STEPS = [
+  {
+    title: "Send the starting score",
+    text: `Upload an official SAT score report from the last ${GUARANTEE.baselineMonths} months in the portal. The guarantee runs for ${G.windowDays} days, and day 1 is the day we accept it, usually the day you upload it.`,
+  },
+  {
+    title: "Stay on Pro",
+    text: `Keep your Pro plan active for ${G.windowDays} days straight.`,
+  },
+  {
+    title: "Do the Daily 10",
+    text: `Finish the Daily 10 on at least ${G.dailyTenDays} of those days.`,
+  },
+  {
+    title: `Take ${G.fullExams} practice exams`,
+    text: `Complete ${G.fullExams} full-length exams in the portal.`,
+  },
+  {
+    title: "Take the SAT",
+    text: `After the ${G.windowDays} days, take your exam either while you are still on Pro or within ${G.satAfterProDays} days of your Pro plan ending, and upload that score report within ${GUARANTEE.claimDays} days of the test.`,
+  },
 ] as const;
 
-/** What comes back. */
-export const PRO_REMEDY = `If the score misses the target, you choose: your Pro payments for those ${G.windowDays} days back, or ${G.freeProMonths} more months of Pro free.`;
+/** The same rules as plain sentences. */
+export const PRO_REQUIREMENTS = PRO_STEPS.map((s) => s.text);
+
+/** What a missed target gives. */
+export const PRO_REMEDY = `If the score doesn't go up as much as your plan's guarantee, you get ${PRO_FREE} of Pro on us, to try again for the next SAT.`;
+
+/** What an approved claim brings, for the email that says so: "You get one free month of Pro on us, from
+ *  January 8, 2027." */
+export const saysMonths = (months: number, day: string) =>
+  `You get ${months === 1 ? "one free month" : `${months} free months`} of Pro on us, from ${sayDay(day)}.`;
+
+/** The claim's words for a student who started under the earlier rules, which they keep: the family chooses
+ *  (offer.ts, PRO_GUARANTEE_EARLIER). */
+export const PRO_EARLIER_CLAIM = {
+  owed: `Your score missed the target and every box is ticked. You started under our earlier rules, so you choose: your Pro payments for those ${G.windowDays} days back, or ${EARLIER.freeProMonths} more months of Pro free. Send your claim, and we will ask which one you want.`,
+  /** The email's sentence for a family that chose its payments back. */
+  back: `Your Pro payments for those ${G.windowDays} days go back to the way you paid.`,
+  paid: {
+    refund: `Approved. Your Pro payments for those ${G.windowDays} days go back to the way you paid.`,
+    "pro-months": `Approved. Your account has ${EARLIER.freeProMonths} more months of Pro on us, after any Pro you already paid for. Good luck on the next SAT.`,
+  } satisfies Record<Remedy, string>,
+} as const;
 
 /** One line for a plan card or a FAQ answer. */
-export const PRO_ONE_LINE = `Pro carries a score guarantee on the official SAT: ${PRO_TARGETS}. If the score misses, your Pro payments come back.`;
+export const PRO_ONE_LINE = `Pro carries a score guarantee on the official SAT: ${PRO_TARGETS}.`;
 
 export const PRO_WORDS = {
   title: "Guarantee",
-  /** The promise, once a start is in. {gain} {target} */
-  promise: "+{gain} points, to {target}",
   startLabel: "Starting score",
   targetLabel: "Target",
   ended: "Last day",
@@ -107,17 +147,11 @@ export const PRO_WORDS = {
   claim: {
     title: "Your claim",
     reached: "You reached your target. Well done.",
-    owed: "Your score missed the target and every box is ticked. Choose what you'd like back.",
-    refund: "Money back",
-    refundNote: `Your Pro payments for the ${G.windowDays} days. Your Pro plan ends.`,
-    months: `${G.freeProMonths} more months of Pro`,
-    monthsNote: "Free, starting the day we approve it.",
+    owed: `Your score missed the target and every box is ticked, so you get ${PRO_FREE} of Pro on us. Try again for the next SAT.`,
     send: "Send claim",
     sending: "Sending",
     submitted: "Claim received. We check the score report and answer by email.",
-    paidRefund:
-      "Paid. Your refund went back to your original payment method, and your Pro plan has ended.",
-    paidMonths: `Approved. ${G.freeProMonths} more months of Pro are on your account.`,
+    paid: `Approved. Your account has ${PRO_FREE} of Pro on us, after any Pro you already paid for. Good luck on the next SAT.`,
     refused: "Not approved: {reason}",
     errors: {
       signin: "Sign in again to send your claim.",
@@ -143,5 +177,5 @@ export const PRO_WORDS = {
  */
 export const PRO_TERMS = {
   title: "Pro Score Guarantee",
-  content: `The ${PRO_PLAN.name} plan carries a score guarantee. The Free plan does not, and neither does ${PRO_PLAN.name} given by a school or a tutor's code. Targets, in points gained on the official SAT over the starting score: ${PRO_TARGETS}. A starting score of ${PRO_NO_TARGET_FROM} or higher has no target and no guarantee. Starting score: an official SAT score from the last ${GUARANTEE.baselineMonths} months, shown by the College Board score report PDF uploaded in the portal. A practice test, a PSAT or Karman's placement exam does not count. The guarantee period is the ${G.windowDays} days beginning the day we accept that report; work done before that day does not count. During the period the student must: keep a paid ${PRO_PLAN.name} subscription active without a gap; finish the Daily 10 on at least ${G.dailyTenDays} different days; and finish ${G.fullExams} full-length exams in the portal. The portal counts each of these and shows the count to the student; if every count is met, the requirements are met. Final score: an official SAT taken on or after the last day of the period, while the ${PRO_PLAN.name} plan is still active with no gap since the start, or within ${G.satAfterProDays} days of the day that plan ends, with its score report uploaded within ${GUARANTEE.claimDays} days of the test. If the final score is below the target and the requirements are met, the family chooses one remedy: a refund of the ${PRO_PLAN.name} payments made for the guarantee period, never more than was paid; or ${G.freeProMonths} more months of ${PRO_PLAN.name} at no charge. A score of ${GUARANTEE.topScore} always meets the target. Refunds go back to the original payment method, and a refund ends the ${PRO_PLAN.name} subscription. The guarantee applies once per student, cannot be combined with the guarantee of a Cohort or Private purchase, and does not apply to a plan received free of charge. We check every score report for edits, the name on each report must match the student, and we may ask the student to show the score in their College Board account on a short video call. A report found to be altered ends the guarantee. Claims and questions: ${G.claimEmail}.`,
+  content: `The ${PRO_PLAN.name} plan carries a score guarantee. The Free plan does not, and neither does ${PRO_PLAN.name} given by a school or a tutor's code. Targets, in points gained on the official SAT over the starting score: ${PRO_TARGETS}. A starting score of ${PRO_NO_TARGET_FROM} or higher has no target and no guarantee. Starting score: an official SAT score from the last ${GUARANTEE.baselineMonths} months, shown by the College Board score report PDF uploaded in the portal. A practice test, a PSAT or Karman's placement exam does not count. The guarantee period is the ${G.windowDays} days beginning the day we accept that report; work done before that day does not count. During the period the student must: keep a paid ${PRO_PLAN.name} subscription active without a gap; finish the Daily 10 on at least ${G.dailyTenDays} different days; and finish ${G.fullExams} full-length exams in the portal. The portal counts each of these and shows the count to the student; if every count is met, the requirements are met. Final score: an official SAT taken on or after the last day of the period, while the ${PRO_PLAN.name} plan is still active with no gap since the start, or within ${G.satAfterProDays} days of the day that plan ends, with its score report uploaded within ${GUARANTEE.claimDays} days of the test. If the final score is below the target and the requirements are met, the student gets ${PRO_FREE} of ${PRO_PLAN.name}, to prepare for the next SAT. ${PRO_PLAN.name} payments are not refunded under this guarantee. A score of ${GUARANTEE.topScore} always meets the target. The guarantee applies once per student, cannot be combined with the guarantee of a Cohort or Private purchase, and does not apply to a plan received free of charge. We check every score report for edits, the name on each report must match the student, and we may ask the student to show the score in their College Board account on a short video call. A report found to be altered ends the guarantee. Claims and questions: ${G.claimEmail}.`,
 } as const;

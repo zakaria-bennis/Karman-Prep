@@ -151,7 +151,7 @@ export function sampleStudent(now: number, after: boolean): StudentView {
         ),
         finding("Percentages", "Knows it, but slips", "Check one step together", 3, 9),
         finding("Boundaries: sentences", "Rushes and misses", "Read each one out loud", 3, 10),
-        finding("Inferences: research findings", "Nearly there", "A few more together", 3, 8),
+        finding("Inferences: conclusions", "Nearly there", "A few more together", 3, 8),
         finding(
           "Systems of linear equations",
           "Gets it right, too slowly",
@@ -185,7 +185,7 @@ export function sampleStudent(now: number, after: boolean): StudentView {
     homework: [
       {
         id: "h1",
-        title: "Radians",
+        title: "Absolute value",
         dueOn: day(2),
         state: "open",
         doneAt: null,
@@ -205,8 +205,8 @@ export function sampleStudent(now: number, after: boolean): StudentView {
     next: { id: next.id, at: next.start, joinUrl: ZOOM, minutes: 60 },
     notesDue: [],
     code: {
-      // five letters: shorter than Gmail lets anyone sign up with, so it is nobody's
-      parentEmail: "wenlu@gmail.com",
+      // .test is kept for tests, so it can be nobody's
+      parentEmail: "parents@lu.test",
       sends: true,
       zoom: false,
       held: [{ id: last.id, start: last.start, minutes: 60, written: null, sent: !after }],

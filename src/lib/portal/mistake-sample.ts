@@ -3,7 +3,9 @@
  * figure when it has one. Made on the server (mistakes.ts) for a real student, and by the dev pages.
  */
 import type { CatalogDeliverySnapshot } from "@/lib/catalog-practice/delivery-contract";
+import { reviewForDisplay, shuffleQuestion, toDisplay } from "@/lib/quiz/shuffle";
 import { tidyMathText as tidyMath } from "@/lib/quiz/tidy-math";
+import type { StudentQuizReview } from "@/types/quiz";
 import type { Sample } from "@/app/dashboard/student/_portal/mistakeLogData";
 import { drawnFigure, type QuestionFigure } from "@/lib/figures/question-figure";
 
@@ -13,8 +15,11 @@ const filled = <T extends object>(fields: T): Partial<T> =>
     Object.entries(fields).filter(([, v]) => v != null && !(typeof v === "string" && !v.trim()))
   ) as Partial<T>;
 
-export function sampleOf(snap: CatalogDeliverySnapshot, given: string): Sample {
-  const { student: q, review } = snap;
+/** With the `seed` a quiz shuffled this student's choices by (src/lib/quiz/shuffle.ts), the choices stand in the
+ *  order they saw and every letter follows. Without one (an exam, an older set) they keep the question's own. */
+export function sampleOf(snap: CatalogDeliverySnapshot, given: string, seed?: string): Sample {
+  const { question: q, map } = shuffleQuestion(snap.student, seed);
+  const review = reviewForDisplay(snap.review as StudentQuizReview, map);
   const above = filled({
     passage_intro: tidyMath(q.passage_intro ?? ""),
     passage_a: tidyMath(q.passage_a ?? ""),
@@ -27,7 +32,7 @@ export function sampleOf(snap: CatalogDeliverySnapshot, given: string): Sample {
     desmos_strategy: review.desmos_strategy,
   });
   const choices = [...(q.answer_choices ?? [])].sort((a, b) => a.letter.localeCompare(b.letter));
-  const correct = snap.answer.correctAnswer;
+  const correct = toDisplay(map, snap.answer.correctAnswer);
   const asked = {
     prompt: tidyMath(q.question_text),
     ...(Object.keys(above).length ? { above } : {}),
@@ -42,6 +47,13 @@ export function sampleOf(snap: CatalogDeliverySnapshot, given: string): Sample {
     choices: choices.map((c) => tidyMath(c.choice_text)),
     answer: choices.findIndex((c) => c.letter === correct),
   };
+}
+
+/** Which of `sampleOf`'s choices was given, counted from 0; -1 when none was. */
+export function letterIndex(snap: CatalogDeliverySnapshot, given: string, seed?: string): number {
+  const { question, map } = shuffleQuestion(snap.student, seed);
+  const letters: string[] = (question.answer_choices ?? []).map((c) => c.letter).sort();
+  return letters.indexOf(toDisplay(map, given.trim().toUpperCase()));
 }
 
 /** The question's figure fields, only when it has a figure or figure or table choices to draw. */

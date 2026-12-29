@@ -3,35 +3,46 @@
 // The wardrobe: its own screen inside Rewards (founder, 2026-11-16). The things won from boxes are
 // at the left, by the place they are worn; the character is at the right, wearing what is put on.
 // Pressing a thing puts it on, or takes it off if it is on. Over the character are the faces of the
-// characters: pressing one tries the same things on it (a mystery character is left out until it
-// is unlocked). On a phone the character is on top and the things are under it, in a pane that
+// characters: pressing one tries the same things on it, and one that is unlocked can take the current one's
+// place. One still locked is grayed out, as on Rewards; a mystery one is left out until it is unlocked. On a phone the character is on top and the things are under it, in a pane that
 // scrolls inside itself.
 import { motion } from "framer-motion";
 import { useState } from "react";
 import { ACCESSORIES, Dressed, SLOTS, type Accessory, type Outfit, type Slot } from "./accessories";
-import type { FaceKind } from "./characters";
+import { Face, type FaceKind } from "./characters";
+import { isUnlocked } from "./characterProgress";
 import lib from "./library.module.css";
+import kit from "@/components/portal-kit/kit.module.css";
+import cast from "./rewardsCast.module.css";
 import styles from "./rewardsWardrobe.module.css";
-import { CHARACTERS } from "./rewardsData";
+import type { Character } from "./rewardsData";
 import { useStill } from "@/lib/painting/useStill";
 
 export default function Wardrobe({
   owned,
   outfit,
   onWear,
+  crew,
+  me,
+  onSwitch,
   onUnlockAll,
 }: {
   /** The ids of the things won so far. */
   owned: string[];
   outfit: Outfit;
   onWear: (item: Accessory) => void;
-  /** For trying everything on while the page is being designed; not for students. */
+  /** The characters, each with how far along the student is. */
+  crew: readonly Character[];
+  /** The character with the student now, and how another they have unlocked takes its place. */
+  me: FaceKind;
+  onSwitch: (face: FaceKind) => void;
   /** Design page only: wins all 100 at once, to look at them. */
   onUnlockAll?: () => void;
 }) {
   const still = useStill();
   const [slot, setSlot] = useState<Slot | null>(null);
-  const [face, setFace] = useState<FaceKind>("fox");
+  const [face, setFace] = useState<FaceKind>(me);
+  const tried = crew.find((c) => c.face === face);
   const mine = ACCESSORIES.filter((a) => owned.includes(a.id) && (!slot || a.slot === slot));
   const on = (Object.keys(SLOTS) as Slot[])
     .map((key) => ACCESSORIES.find((a) => a.id === outfit[key]))
@@ -102,23 +113,40 @@ export default function Wardrobe({
         {/* the characters to try things on: pressing one puts the same things on it. A mystery
             character stays out of sight until it has been unlocked. */}
         <div className={styles.faces} role="group" aria-label="Try on">
-          {CHARACTERS.filter((c) => !c.mystery || c.done >= c.of).map((c) => (
-            <button
-              key={c.name}
-              type="button"
-              aria-pressed={face === c.face}
-              aria-label={`Try on ${c.name}`}
-              onClick={() => {
-                setFace(c.face);
-              }}
-            >
-              <Dressed face={c.face} outfit={{}} size={34} />
-            </button>
-          ))}
+          {crew
+            .filter((c) => !c.mystery || isUnlocked(c))
+            .map((c) => (
+              <button
+                key={c.name}
+                type="button"
+                aria-pressed={face === c.face}
+                aria-label={`Try on ${c.name}${isUnlocked(c) ? "" : ", locked"}`}
+                onClick={() => {
+                  setFace(c.face);
+                }}
+              >
+                <span className={isUnlocked(c) ? undefined : cast.peek}>
+                  <Face kind={c.face} size={34} />
+                </span>
+              </button>
+            ))}
         </div>
         <div className={styles.mirror}>
           <div className={styles.figure}>
             <Dressed face={face} outfit={outfit} size={168} />
+          </div>
+          {/* the one tried on: it can take the place of the current one once it is unlocked; until then, how.
+              The line keeps its height. */}
+          <div className={styles.who}>
+            {face === me ? (
+              <p>Current</p>
+            ) : tried && isUnlocked(tried) ? (
+              <button type="button" className={kit.quiet} onClick={() => onSwitch(face)}>
+                Switch to {tried.name}
+              </button>
+            ) : (
+              tried && <p>{tried.challenge}</p>
+            )}
           </div>
           {/* what is on now: pressing one takes it off. The line keeps its height when empty. */}
           <ul className={styles.on} aria-label="Wearing">

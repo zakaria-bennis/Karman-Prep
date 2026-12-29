@@ -3,8 +3,7 @@
 -- LOCAL DATABASE ONLY. Dates are relative to today (Central time), so
 -- re-running the file moves them forward and they never go stale.
 --
---   - Four live events: two workshops (one past, with a recording) and
---     two office hours, hosted by David (dev_seed_tutor_david).
+--   - Two workshops (one past, with a recording), taught by David (dev_seed_tutor_david).
 --   - Liam (dev_seed_student_pro): two upcoming 1:1 sessions with David
 --     (the second already moved once), and a seat in David's
 --     "Fall Cohort 1200 to 1400", so his Calendar shows cohort classes.
@@ -25,10 +24,8 @@ SELECT v.id::uuid, v.kind, v.title,
        v.rec
 FROM (VALUES
   ('5c0a1e00-0000-4000-8000-000000000001', 'workshop',     'Live workshop: Command of Evidence', 3,  '19:00', 60, NULL),
-  ('5c0a1e00-0000-4000-8000-000000000002', 'office_hours', 'Office hours with David',           5,  '18:00', 60, NULL),
   ('5c0a1e00-0000-4000-8000-000000000003', 'workshop',     'Live workshop: Transitions',        -10, '19:00', 45,
-   'https://zoom.us/rec/share/karman-local-transitions'),
-  ('5c0a1e00-0000-4000-8000-000000000004', 'office_hours', 'Office hours with David',           12, '18:00', 60, NULL)
+   'https://zoom.us/rec/share/karman-local-transitions')
 ) AS v(id, kind, title, d, t, mins, rec)
 ON CONFLICT (id) DO UPDATE
   SET starts_at = EXCLUDED.starts_at, ends_at = EXCLUDED.ends_at,

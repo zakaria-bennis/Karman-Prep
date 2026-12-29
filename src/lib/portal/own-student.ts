@@ -54,27 +54,33 @@ export async function find(clerkId: string): Promise<Student | null> {
   };
 }
 
-/** The signed-in student, to change their own account. */
-export async function ownStudent(): Promise<{ ok: true; student: Student } | Failure> {
+/** The signed-in student, to change their own account. `adminToo` also lets in an admin trying the
+ *  portal on their own account, for the choices that are only theirs (light or dark, text size and
+ *  the like). An admin previewing a student changes nothing either way. */
+export async function ownStudent({ adminToo = false } = {}): Promise<
+  { ok: true; student: Student } | Failure
+> {
   const { userId } = await safeAuth();
   if (!userId) return { ok: false, error: "Sign in again to make changes." };
   const { clerkId, isImpersonating } = await resolveEffectiveClerkId(userId);
   if (isImpersonating) return { ok: false, error: PREVIEW };
   const student = await find(clerkId);
   if (!student) return { ok: false, error: "We couldn't find your account. Sign in again." };
-  if (student.role !== "student")
+  if (student.role !== "student" && !(adminToo && student.role === "admin"))
     return { ok: false, error: "Only a student account can change this." };
   return { ok: true, student };
 }
 
 /** The student whose portal is open, to read: the signed-in student, or the one an admin previews. */
-export async function viewedStudent(): Promise<{ ok: true; student: Student } | Failure> {
+export async function viewedStudent(): Promise<
+  { ok: true; student: Student; previewing: boolean } | Failure
+> {
   const { userId } = await safeAuth();
   if (!userId) return { ok: false, error: "Sign in again to see this." };
-  const { clerkId } = await resolveEffectiveClerkId(userId);
+  const { clerkId, isImpersonating } = await resolveEffectiveClerkId(userId);
   const student = await find(clerkId);
   if (!student) return { ok: false, error: "We couldn't find your account. Sign in again." };
-  return { ok: true, student };
+  return { ok: true, student, previewing: isImpersonating };
 }
 
 /** The account's saved choices, with `patch` laid over them. Keys the portal does not know are kept,

@@ -4,9 +4,10 @@
 // (StudentFacts.tsx), then three views:
 //   Plan      the next lesson, picked from what the student most needs (TeachList.tsx), beside
 //             how they work, their homework, their last exam and the tutor's own notes
-//   Skills    every one of the 72, at its level
+//   Skills    every one of the skills, at its level
 //   Statuses  what their parents were told after each session, and any still owed; an outside tutor
 //             writes the next one there (CodeStatus.tsx)
+import { LEVEL_NAMES, standOf } from "@/lib/play/mastery";
 import { useState } from "react";
 import kit from "@/components/portal-kit/kit.module.css";
 import { LevelBand } from "@/components/portal-kit/levels";
@@ -23,6 +24,7 @@ import { Dishonesty } from "./Dishonesty";
 import type { Go } from "./go";
 import { HomeworkList } from "./HomeworkList";
 import { AddSession } from "./OwnSession";
+import { PlanOff, planOff } from "./PlanOff";
 import { StudentFacts } from "./StudentFacts";
 import { LastExam, MyNotes } from "./StudentPanels";
 import { Blank, TeachList, type TeachItem } from "./TeachList";
@@ -61,14 +63,14 @@ function Skills({ v }: { v: StudentView }) {
                   <h2>{domain}</h2>
                 </header>
                 <LevelBand
-                  counts={[0, 1, 2, 3].map(
-                    (at) => skills.filter((k) => level(k.name) === at).length
+                  counts={LEVEL_NAMES.map(
+                    (_, at) => skills.filter((k) => level(k.name) === at).length
                   )}
                 />
                 <ul className={s.gems}>
                   {skills.map((k) => (
                     <li key={k.id}>
-                      <CardMark level={level(k.name)} size={26} label />
+                      <CardMark {...standOf(v.skills[k.name] ?? { level: 0 })} size={26} label />
                       {k.name}
                     </li>
                   ))}
@@ -194,7 +196,7 @@ function PlanView({
             </button>
           )}
         </TeachList>
-        <MyNotes v={v} />
+        <MyNotes key={v.clerkId} v={v} />
       </div>
       <div>
         <LastExam exam={v.exam} />
@@ -258,11 +260,15 @@ export default function StudentPage({
       <div className={t.page}>
         <Head title={known?.name ?? "Student"} back={back} />
         <section className={`${glass} ${s.panel}`}>
-          <Empty title="This page didn't open" line={got.error}>
-            <button type="button" className={kit.go} onClick={again}>
-              Try again
-            </button>
-          </Empty>
+          {planOff(data) ? (
+            <PlanOff onGo={onGo} />
+          ) : (
+            <Empty title="This page didn't open" line={got.error}>
+              <button type="button" className={kit.go} onClick={again}>
+                Try again
+              </button>
+            </Empty>
+          )}
         </section>
       </div>
     );

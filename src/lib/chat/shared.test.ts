@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { questionText, sharedQuestionSchema, typingPlace } from "./shared";
+import { mayKnowOf, questionText, sharedQuestionSchema, typingPlace } from "./shared";
 import {
   presenceBodySchema,
   reactBodySchema,
@@ -36,6 +36,8 @@ describe("a question sent with a message", () => {
   it("gives the check every word of it", () => {
     const text = questionText(question);
     expect(text).toContain(question.prompt);
+    expect(text).toContain(question.skill);
+    expect(text).toContain(question.from);
     for (const choice of question.choices) expect(text).toContain(choice);
   });
 
@@ -90,5 +92,27 @@ describe("announcements, reactions, read marks and presence", () => {
 
   it("keeps typing in a class apart from typing to a person", () => {
     expect(typingPlace.channel(uuid)).not.toBe(typingPlace.dm(uuid));
+  });
+});
+
+describe("who may know a message exists", () => {
+  const classmate = { viewerId: "b", reviews: false };
+  it("shows a sent message to everyone", () => {
+    expect(mayKnowOf({ sender_id: "a", moderation_status: "approved" }, classmate)).toBe(true);
+  });
+  it("keeps a stopped or held message from a classmate", () => {
+    expect(mayKnowOf({ sender_id: "a", moderation_status: "rejected" }, classmate)).toBe(false);
+    expect(mayKnowOf({ sender_id: "a", moderation_status: "flagged" }, classmate)).toBe(false);
+  });
+  it("still shows it to its sender and to whoever reviews it", () => {
+    expect(
+      mayKnowOf(
+        { sender_id: "a", moderation_status: "rejected" },
+        { viewerId: "a", reviews: false }
+      )
+    ).toBe(true);
+    expect(
+      mayKnowOf({ sender_id: "a", moderation_status: "flagged" }, { viewerId: "t", reviews: true })
+    ).toBe(true);
   });
 });

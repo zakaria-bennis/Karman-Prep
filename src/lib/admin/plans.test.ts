@@ -89,7 +89,7 @@ describe("effectivePlan", () => {
     expect(effectivePlan([], grants, NOW).planId).toBe("free");
   });
 
-  it("counts past_due only until the period ends", () => {
+  it("ends Pro as soon as its renewal fails", () => {
     const due = sub({
       plan_id: "pro",
       status: "past_due",
@@ -100,7 +100,7 @@ describe("effectivePlan", () => {
       status: "past_due",
       current_period_end: "2026-11-01T00:00:00Z",
     });
-    expect(effectivePlan([due], [], NOW).planId).toBe("pro");
+    expect(effectivePlan([due], [], NOW).planId).toBe("free");
     expect(effectivePlan([over], [], NOW).planId).toBe("free");
   });
 

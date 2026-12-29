@@ -24,7 +24,13 @@ export interface DailyEmailLink {
   parentEmail: string | null;
   parentFirstName: string | null;
   parentTimeZone: string | null;
-  student: { id: string; clerkId: string; firstName: string; name: string };
+  student: {
+    id: string;
+    clerkId: string;
+    firstName: string;
+    name: string;
+    timeZone?: string | null;
+  };
 }
 
 export interface BuiltDailyEmail {

@@ -3,6 +3,7 @@
 // graded, then Next (Finish or Review on the last question). After a miss graded in front of the
 // student it holds for three seconds while it fills (use-shell-effects.ts, useMissHold).
 import { useState } from "react";
+import { unreadyNote } from "@/lib/quiz/answer-box";
 import styles from "./quiz-shell.module.css";
 import { ChevronIcon } from "./icons";
 
@@ -18,27 +19,28 @@ export const isLastQuestion = (
 
 export function PrimaryAction({
   checking,
+  submitting = false,
   unit = "section",
   grading,
   graded,
   answer,
   holding,
   last,
-  finishLabel = "Finish",
   onSubmitSection,
   onSubmit,
   onNext,
 }: {
   checking: boolean;
+  /** The section is on its way to the server: Submit says it is working and ignores presses. */
+  submitting?: boolean;
   /** What is being submitted: a section, an exam's module, a time trial's round. */
-  unit?: "section" | "module" | "round";
+  unit?: "section" | "module" | "round" | "set";
   grading: "instant" | "end" | "locked";
   /** The question in front of the student has been graded. */
   graded: boolean;
   answer: string | null;
   holding: boolean;
   last: boolean;
-  finishLabel?: string;
   onSubmitSection(): void;
   /** A host that grades on the server hands back its promise, and the button waits on it. */
   onSubmit(answer: string): void | false | null | Promise<void>;
@@ -55,7 +57,14 @@ export function PrimaryAction({
   };
   if (checking)
     return (
-      <button type="button" className={styles.primary} onClick={onSubmitSection}>
+      <button
+        type="button"
+        className={styles.primary}
+        aria-disabled={submitting || undefined}
+        data-busy={submitting || undefined}
+        aria-busy={submitting || undefined}
+        onClick={() => !submitting && onSubmitSection()}
+      >
         Submit {unit}
         <ChevronIcon />
       </button>
@@ -63,12 +72,14 @@ export function PrimaryAction({
   // Not ready is aria-disabled, never disabled: a disabled button drops the keyboard's focus to the page,
   // and after Submit and after Next a keyboard user had to Tab from the top again (keyboard run, 2026-12-02).
   const off = !answer || sending;
+  // a typed answer that is no number yet looks off too, but a press still has the box say what is missing
+  const unready = !!answer && !/^[A-D]$/.test(answer) && !!unreadyNote(answer);
   if (grading === "instant" && !graded)
     return (
       <button
         type="button"
         className={styles.primary}
-        aria-disabled={off || undefined}
+        aria-disabled={off || unready || undefined}
         data-busy={sending || undefined}
         aria-busy={sending || undefined}
         onClick={() => !off && answer && send(answer)}
@@ -85,7 +96,7 @@ export function PrimaryAction({
       aria-disabled={holding || undefined}
       onClick={() => !holding && onNext()}
     >
-      {last ? (grading === "end" ? "Review" : finishLabel) : "Next"}
+      {last ? (grading === "end" ? "Review" : "Finish") : "Next"}
       <ChevronIcon />
     </button>
   );

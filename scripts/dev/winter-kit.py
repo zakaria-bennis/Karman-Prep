@@ -7,6 +7,7 @@ winter-land.py; scans from places/assets.py (Poly Haven) and, for snow and ice, 
     python scripts/dev/winter-kit.py ambient <1K|2K|4K> <id> ...       ambientCG scans into $PLACE_ASSETS/ambient/
     PLACE_STRIP=0.55,0.65[,left,right] python scripts/dev/<place>-scene.py ...     renders only that part, from the top down
     python scripts/dev/winter-kit.py water <in.exr> <mask.png>
+    python scripts/dev/winter-kit.py glow <in.exr> <out.exr> 0.25       what a lens makes of lamps by night
     python scripts/dev/winter-kit.py patch <whole.exr> <strip.exr> <out.exr> 0.55 0.65 [left right]
 """
 import glob
@@ -59,7 +60,7 @@ def patch(whole, part, out, top, bottom, left=0.0, right=1.0):
 
     a, b = read(whole), read(part)
     pick = lambda every, word: next(k for k in every if word in k and "Noisy" not in k)  # noqa: E731
-    light, new = a[pick(a, "Combined")][..., :3].astype("f4"), b[pick(b, "Combined")][..., :3].astype("f4")
+    light, new = a[pick(a, "Combined")].astype("f4"), b[pick(b, "Combined")].astype("f4")
     h, w = light.shape[:2]
     y, x = np.mgrid[:h, :w]
     y0, y1, x0, x1 = float(top) * h, float(bottom) * h, float(left) * w, float(right) * w
@@ -72,8 +73,45 @@ def patch(whole, part, out, top, bottom, left=0.0, right=1.0):
     OpenEXR.File({"type": OpenEXR.scanlineimage}, channels).write(out)
 
 
+DUSK, LAMP = np.array([0.095, 0.11, 0.165]), np.array([1, 0.606, 0.262])  # snow under the evening sky; a lantern on it
+
+
+def glow(path, out, above, *dimmed):
+    """Lamps brighter than `above` shine a little round themselves, as through a real lens and thin snow. The render's own
+    fine texture is given back here (camera.read), for the file this writes no longer holds it. `dimmed`: spots where a
+    lamp hangs too close to snow, each a line "x,y,x2,y2,wide,share" in dots: only this share of its light is left there."""
+    import OpenEXR
+
+    sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "places"))
+    import camera
+
+    light, where, _ = camera.read(path)
+    for spot in dimmed:
+        x, y, x2, y2, wide, share = map(float, spot.split(","))
+        down, right = np.mgrid[: light.shape[0], : light.shape[1]]
+        along = np.clip(((right - x) * (x2 - x) + (down - y) * (y2 - y)) / ((x2 - x) ** 2 + (y2 - y) ** 2), 0, 1)
+        near = np.hypot(right - x - along * (x2 - x), down - y - along * (y2 - y)) / wide
+        inside = np.clip((1.7 - near) / 0.7, 0, 1)
+        # every dot is so much dusk and so much lamp: red and blue tell how much, and the snow keeps its own shape
+        warm = (light[..., 0] * DUSK[2] - light[..., 2] * DUSK[0]) / (LAMP[0] * DUSK[2] - LAMP[2] * DUSK[0])
+        warm = np.clip(warm, 0, None)
+        dusk = np.clip(light - warm[..., None] * LAMP, 0, None)
+        # under strong light the grain is lamp grain and would stay as colored specks: there the snow is plain dusk, a little smoothed
+        much = np.clip(gaussian_filter(warm, 2) / 0.12, 0, 1)[..., None]
+        plain = np.clip(gaussian_filter((dusk / DUSK).mean(-1), 1.6), 0, 1)[..., None] * DUSK
+        dusk = dusk + (plain - dusk) * much
+        light = light + inside[..., None] * (dusk + share * warm[..., None] * LAMP - light)
+    lamp = np.clip(light - float(above), 0, 6)
+    k = light.shape[1] / 1280
+    halo = sum(part * np.stack([gaussian_filter(lamp[..., c], wide * k) for c in range(3)], -1) for wide, part in ((1.2, 0.12), (5, 0.10), (20, 0.07)))
+    channels = {"Combined": np.ascontiguousarray((light + halo).astype("f4"))}
+    for n, axis in enumerate("XYZ"):
+        channels["Position." + axis] = np.ascontiguousarray(where[..., n])
+    OpenEXR.File({"type": OpenEXR.scanlineimage}, channels).write(out)
+
+
 if __name__ == "__main__":
-    {"ambient": ambient, "patch": patch, "water": water_mask}[sys.argv[1]](*sys.argv[2:])
+    {"ambient": ambient, "glow": glow, "patch": patch, "water": water_mask}[sys.argv[1]](*sys.argv[2:])
     sys.exit()
 
 import bpy  # noqa: E402
@@ -282,7 +320,7 @@ class Land:
 LEDGES = {}
 
 
-def true_mountains(name, land, start, end, half, step, cols, snow=0.0, shape=None, bank=0, hold=(0.50, 0.66, 0.80), relief_=1.0, gullies=0.0, edge=5.0, walls=0, clings=0.0):
+def true_mountains(name, land, start, end, half, step, cols, snow=0.0, shape=None, bank=0, hold=(0.50, 0.66, 0.80), relief_=1.0, gullies=0.0, edge=5.0, walls=0, clings=0.0, calm=0.0):
     """Mountains from a fine survey (1 to 3 m): their own ribs, ledges and gullies are in it, so only what is smaller
     than a survey sees is added, and snow lies by the true slope: thin on ledges, deep in gullies, blown off ribs. `gullies`
     (1): the snow is laid by the survey alone, its slope over some 24 m and its hollows, with a hard edge, and slides
@@ -290,7 +328,7 @@ def true_mountains(name, land, start, end, half, step, cols, snow=0.0, shape=Non
     snow ends; under 3 there is a wide belt of half-covered rock, where `bare_rock` whitens one ledge after another.
     `clings`: how much steeper it may be and still hold snow (0.1: some eight degrees).
     `walls`: over how many columns a sheer face is smoothed, where a survey from above leaves only grooves; it gets its
-    long cracks and the dark streaks of water (`streak`) instead."""
+    long cracks and the dark streaks of water (`streak`) instead. `calm` (0 to 1): how much smoother than broken rock it is."""
     broken, cracked = (LEDGES.setdefault(k, relief(k)) for k in ("Rock026", "marble_cliff_02"))
     u = (np.linspace(-1, 1, cols) * math.tan(math.radians(half + 2.5))).astype("f4")
     rows = int(math.log(end / start) / step)
@@ -350,6 +388,8 @@ def true_mountains(name, land, start, end, half, step, cols, snow=0.0, shape=Non
         if gullies:  # the tide keeps the lowest rock wet and bare
             much = np.where(z < 1.1 + 0.9 * wind, 0, much)
     steep = np.clip((0.97 - fine) / 0.3, 0.05, 1)
+    if walls and calm:  # polished granite: no lumps, only its joints and stains
+        rock = rock * (1 - calm * sheer)
     p += n * (relief_ * rock * steep * (1 - 0.85 * much) + 0.5 * much)[..., None]
     fields = [("snow", much)]
     if walls:
@@ -357,6 +397,8 @@ def true_mountains(name, land, start, end, half, step, cols, snow=0.0, shape=Non
         crack = lay(gaussian_filter(broken, 3, mode="wrap"), a + 0.10 * up, up * 0.13, 900)
         thin = lay(gaussian_filter(broken, 2, mode="wrap"), a - 0.16 * up, up * 0.2, 380)  # and a net of thinner ones
         deep = 9.0 * np.exp(-((crack / 0.035) ** 2)) + 4.0 * np.exp(-((thin / 0.03) ** 2))
+        if calm:  # here a corner hundreds of metres high, there a blank wall
+            deep *= np.clip(0.55 + 2.4 * lay(gaussian_filter(broken, 6, mode="wrap"), a * 0.9 + 77, up * 0.5, 1700), 0.05, 1.7)
         p -= n * (sheer * deep)[..., None]
         run = 1.3 * lay(gaussian_filter(broken, 2, mode="wrap"), a, up * 0.05, 640) + 0.8 * lay(broken, a, up * 0.08, 210)
         fields.append(("streak", sheer * np.clip(np.clip(run * 2.4 + 0.1, 0, 1) + 0.09 * deep, 0, 1)))
@@ -364,10 +406,11 @@ def true_mountains(name, land, start, end, half, step, cols, snow=0.0, shape=Non
     return sheet(name, p[..., 0], p[..., 1], p[..., 2], fields)
 
 
-def bare_rock(name, wide, tint, dark, dust=0.5, colour=0.5, grain=1.0):
+def bare_rock(name, wide, tint, dark, dust=0.5, colour=0.5, grain=1.0, forms=None):
     """Weathered rock for `true_mountains`: three scans, none the same size, so that no pattern is met twice; stained
     in large patches; with snow caught on every small ledge the sky can reach (`dust`), and lying snow with the wind's
-    own texture in it. `wide`: metres to a repeat of the largest cracks. `grain`: how strong the small bumps are."""
+    own texture in it. `wide`: metres to a repeat of the largest cracks. `grain`: how strong the small bumps are;
+    `forms`: paints a wall's own large marks on the stone, before the snow: (paint, colour) to colour."""
     p = Paint(name)
     patch = p.ramp(p.scan("snow_field_aerial", "height", wide * 6.1, 0.9), (0.38, 0.0), (0.58, 1.0))
     one = p.mix(patch, p.scan("marble_cliff_02", "colour", wide, 0.2), p.scan("marble_cliff_05", "colour", wide * 1.9, 0.7))
@@ -377,6 +420,7 @@ def bare_rock(name, wide, tint, dark, dust=0.5, colour=0.5, grain=1.0):
     stain = p.ramp(p.scan("Rock048", "height", wide * 7.3, 2.1), (0.3, (0.55, 0.55, 0.57)), (0.7, (1.12, 1.08, 1.02)))
     stone = p.mix(1.0, p.mix(1.0, stone, stain, "MULTIPLY"), tint, "MULTIPLY")
     stone = p.mix(p.sum("MULTIPLY", p.number("streak"), 0.75), stone, (0.045, 0.045, 0.05))  # where water runs down it
+    stone = forms(p, stone) if forms else stone
     big = p.sum("ADD", p.scan("Rock026", "height", wide * 1.3, 0.4), p.scan("marble_cliff_02", "height", wide, 0.2))
     small = p.sum("ADD", p.scan("Rock026", "height", wide * 0.27, 2.0), p.scan("marble_cliff_02", "height", wide * 0.17, 0.9))
     lines = p.bump(small, wide * 0.025 * grain, 1.0, p.bump(big, wide * 0.07 * grain, 1.0))

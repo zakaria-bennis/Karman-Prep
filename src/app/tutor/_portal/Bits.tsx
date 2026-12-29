@@ -14,7 +14,7 @@ import {
 import { createPortal } from "react-dom";
 import { Empty as KitEmpty, kitRoot } from "@/components/portal-kit/kit";
 import { useStill } from "@/lib/painting/useStill";
-import { Where } from "@/app/dashboard/student/_portal/Where";
+import { PageBar } from "@/components/portal-kit/PageBar";
 import { OPEN, SLIDE, STILL } from "@/app/dashboard/student/_portal/shellMotion";
 import shell from "@/app/dashboard/student/_portal/shell.module.css";
 import t from "./tutor.module.css";
@@ -32,11 +32,7 @@ export function Head({
   return (
     <div className={t.head}>
       {back ? (
-        <Where from={back.label} onBack={back.go}>
-          <h1 className={shell.title} key={title}>
-            {title}
-          </h1>
-        </Where>
+        <PageBar from={back.label} onBack={back.go} name={title} />
       ) : (
         <h1 className={shell.title} key={title}>
           {title}
@@ -48,7 +44,7 @@ export function Head({
 }
 
 export const Chev = () => (
-  <svg className={t.chev} viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+  <svg className={t.chev} viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
     <path
       d="M9.5 6.5l5.5 5.5-5.5 5.5"
       fill="none"

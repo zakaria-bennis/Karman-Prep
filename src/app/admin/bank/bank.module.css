@@ -21,3 +21,19 @@
 .levels td b {
   font-weight: 700;
 }
+
+/* a question found: one line of it, its formulas drawn, and up to four on a phone (as the rows' other names) */
+.stem {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+  overflow: hidden;
+}
+
+@media (max-width: 699px) {
+  .stem {
+    -webkit-line-clamp: 4;
+    line-clamp: 4;
+  }
+}

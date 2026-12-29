@@ -1,0 +1,76 @@
+// @vitest-environment jsdom
+// The free-call form keeps what is typed and picked over a reload, in this tab only, until it is sent; and a name
+// typed on an iPhone keeps its apostrophe.
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+
+const send = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/analytics/client", () => ({ track: vi.fn() }));
+vi.mock("@/app/(site)/lead-actions", () => ({ submitLead: send }));
+vi.mock("./FoxCheer", () => ({ default: () => null, Confetti: () => null }));
+
+import CallForm from "./CallForm";
+import { callWords } from "./call-words";
+
+const words = callWords();
+const open = () => render(<CallForm w={words} today="2026-12-11" />);
+const field = (label: string) => screen.getByLabelText(label) as HTMLInputElement;
+const type = (label: string, value: string) =>
+  fireEvent.change(field(label), { target: { value } });
+const times = () => within(screen.getByRole("radiogroup", { name: words.pickTime }));
+const picked = () =>
+  times()
+    .getAllByRole("radio")
+    .findIndex((r) => r.ariaChecked === "true");
+
+beforeAll(() => {
+  Element.prototype.scrollTo = () => {};
+  Element.prototype.scrollBy = () => {};
+});
+beforeEach(() => {
+  sessionStorage.clear();
+  send.mockReset();
+});
+afterEach(cleanup);
+
+function fill() {
+  type(words.first, "Maya");
+  type(words.last, "O\u2019Neil");
+  type(words.email, "maya@example.com");
+  type(words.phone, "5125550100");
+  fireEvent.click(times().getAllByRole("radio")[2]);
+}
+
+describe("the free-call form", () => {
+  it("turns an iPhone's apostrophe into the plain one", () => {
+    open();
+    type(words.last, "O\u2019Neil");
+    expect(field(words.last).value).toBe("O'Neil");
+  });
+
+  it("puts everything back after a reload", () => {
+    open();
+    fill();
+    cleanup();
+    open();
+    expect(field(words.first).value).toBe("Maya");
+    expect(field(words.last).value).toBe("O'Neil");
+    expect(field(words.email).value).toBe("maya@example.com");
+    expect(field(words.phone).value).toBe("(512) 555-0100");
+    expect(picked()).toBe(2);
+    expect(localStorage).toHaveLength(0);
+  });
+
+  it("keeps it when the send fails, and forgets it once it is sent", async () => {
+    open();
+    fill();
+    const press = () => act(async () => void fireEvent.submit(document.querySelector("form.cf")!));
+    send.mockResolvedValueOnce({ ok: false, error: "server" });
+    await press();
+    expect(sessionStorage.getItem("karman-call")).toContain("maya@example.com");
+    send.mockResolvedValueOnce({ ok: true });
+    await press();
+    expect(send).toHaveBeenLastCalledWith("call", expect.objectContaining({ name: "Maya O'Neil" }));
+    expect(sessionStorage.getItem("karman-call")).toBeNull();
+  });
+});

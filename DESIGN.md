@@ -319,8 +319,8 @@ background are being redesigned (PR 413, PR 403): record, do not restyle.**
   copy is 16px or more.
 - **Top bar over the painting:** `header.hd` in `src/components/site/SitePage.tsx`, styles in `film.css`
   (`.ks .hd`). The word Karman, three links (Program, Private, Pricing), Sign in, the sign-up button and
-  the menu. On a phone: Sign in, Start free, the light and dark switch, then the menu (founder,
-  2026-11-11). **Being redesigned (PR 403): record, do not restyle.**
+  the menu. On a phone: Sign up, then the menu. The light and dark button stands in the bottom right corner of every page (founder,
+  2026-12-29). **Being redesigned (PR 403): record, do not restyle.**
 - Everything else on the site meets sections 2 to 13: focus ring, motion rules, touch targets, the
   loading, empty and error states.
 

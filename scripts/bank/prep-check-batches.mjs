@@ -1,5 +1,5 @@
 // Bank stream (overnight build, 2026-11-22): turn the backup into question batches for the two
-// independent check passes (one skill of the 72 and a blind answer per question). The answer key,
+// independent check passes (one skill of the list and a blind answer per question). The answer key,
 // explanations, hints, grading notes and old tags are left out, so a checker never sees them.
 // Usage: node scripts/bank/prep-check-batches.mjs <backup-dir> <work-dir> [--archived]
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";

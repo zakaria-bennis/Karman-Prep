@@ -190,7 +190,7 @@ export async function Due({ now }: { now: number }) {
   const installments: Array<{ userId: string; at: number }> = [];
   for (const p of input.purchases)
     if (p.planId === "cohort" && p.payment === "installments")
-      for (const d of installmentDates(Date.parse(p.createdAt)))
+      for (const d of installmentDates(Date.parse(p.createdAt), p.programId))
         if (d >= now && d <= now + 60 * DAY) installments.push({ userId: p.userId, at: d });
   installments.sort((a, b) => a.at - b.at);
   const late = input.subs.filter((s) => s.status === "past_due");

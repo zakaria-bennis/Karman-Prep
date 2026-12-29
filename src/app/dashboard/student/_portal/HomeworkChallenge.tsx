@@ -19,12 +19,14 @@ import { HeroFlight } from "./HomeworkHero";
 import { calm } from "./homeworkMotion";
 import { challengeDayKey } from "@/lib/daily-challenge/selection";
 import { about } from "@/lib/study-plan/summary";
+import { strained } from "@/lib/flight/strain";
+import { sure } from "./sure";
 import { BIG, LeadStart, TIME } from "./LeadStart";
 import { CHALLENGE, CHALLENGE_MINUTES, tookTask, useAskedTask } from "./nextTask";
 import type { NextStep } from "./play/end-view";
 import styles from "./homeworkChallenge.module.css";
 import { usePortalData, useStreak } from "./portalData";
-import { useTourOver } from "./tour/tourStore";
+import { useScreenClear } from "./tour/tourStore";
 
 /** A hexagon with a question mark that tips from side to side: the challenge question's own mark
  *  on the Homework page (he asked for this one to stay there, 2026-11-16). */
@@ -124,7 +126,8 @@ export function ChallengeFlight({
     const down = () => {
       if (!closed.current) root.removeAttribute("data-quiz-up");
     };
-    if (calm()) {
+    // nor a flight on a computer that cannot draw it: straight to the questions
+    if (calm() || strained()) {
       begin();
       return down;
     }
@@ -133,6 +136,9 @@ export function ChallengeFlight({
     // the city and the wind rush by faster and faster
     const rushing = card?.getAnimations({ subtree: true }) ?? [];
     const speed = { k: 1 };
+    // the questions come by the clock too, when the pictures come too slowly for the flight to end
+    let gone = false;
+    const start = sure(() => !gone && begin(), 1600);
     const tl = gsap
       .timeline()
       .to(el.querySelectorAll("[data-rise]"), { opacity: 0, y: -10, duration: 0.2 }, 0)
@@ -172,8 +178,9 @@ export function ChallengeFlight({
       )
       .to(flyer, { left: "140%", duration: 0.75, ease: "power3.in" }, 0.2)
       // once he is gone, the questions come in over the city
-      .call(begin, [], 0.95);
+      .call(start, [], 0.95);
     return () => {
+      gone = true;
       tl.kill();
       down();
     };
@@ -201,7 +208,7 @@ export function ChallengeFlight({
         duration: 0.25,
         ease: "power2.in",
       });
-    gsap.to(el, { opacity: 0, duration: 0.28, onComplete: () => onClosed(finished) });
+    gsap.to(el, { opacity: 0, duration: 0.28, onComplete: sure(() => onClosed(finished), 600) });
   };
   // Escape sends the opening away, as Later does
   const later = useRef(() => {});
@@ -330,7 +337,7 @@ export function LibraryChallenge({ tours = false }: { tours?: boolean }) {
   const done = usePortalData()?.today.challengeDone ?? false;
   const [state, setState] = useState<"asks" | "go" | null>(null);
   const asked = useAskedTask();
-  const clear = useTourOver(tours);
+  const clear = useScreenClear(tours);
   useEffect(() => {
     if (clear && !asked && firstToday() && !done) setState("asks");
     // eslint-disable-next-line react-hooks/exhaustive-deps

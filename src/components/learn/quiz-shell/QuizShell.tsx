@@ -27,7 +27,6 @@ import { HintsContext, useHints } from "./hints/use-hints";
 import { QuestionArea } from "./QuestionArea";
 import { QuestionContent } from "./QuestionContent";
 import { QuestionHeader } from "./QuestionHeader";
-import { CrossModeContext } from "./cross-mode";
 import type { QuizShellProps } from "./quiz-shell-props";
 import { CheckPage, ShellDialogs, type ShellDialog } from "./ShellDialogs";
 import { ShellSkeleton } from "./ShellSkeleton";
@@ -45,7 +44,8 @@ import { SendToTutor } from "./SendToTutor";
 import { RunProgress } from "./RunProgress";
 import { SecondChance } from "./SecondChance";
 import { LevelUpCard } from "./LevelUpCard";
-import { useQuizLayout } from "./use-quiz-layout";
+import { useQuizLayout, useUnmeasured } from "./use-quiz-layout";
+import { useShellMotion } from "./motion";
 import { useShellState } from "./use-shell-state";
 import { useShortcuts } from "./use-shortcuts";
 import { KEYS_SLOT_ID } from "./NumericEntry";
@@ -53,9 +53,15 @@ import { useAnswerRecord } from "./use-answer-record";
 import { useSecondChance } from "./use-second-chance";
 import { useTypedNote } from "./use-typed-note";
 import { shownWorkspace, useShuffle } from "./use-shuffle";
-import { traceMark, useGuard, type GuardEvent } from "./use-guard";
+import { useGuard, useTraceMark, type GuardEvent } from "./use-guard";
 import { useQuizGuardOff } from "./guard-off";
-import { useBarHeight, useEscape, useMissHold, useNotice } from "./use-shell-effects";
+import {
+  useBarHeight,
+  useEscape,
+  useExplanationTurn,
+  useMissHold,
+  useNotice,
+} from "./use-shell-effects";
 import { MathFractions } from "../math-fractions-context";
 
 export type { QuizShellProps } from "./quiz-shell-props";
@@ -71,6 +77,7 @@ export function QuizShell(props: QuizShellProps) {
     props.reviews
   );
   const layout = useQuizLayout();
+  const unmeasured = useUnmeasured();
   const q = questions[index];
   const total = props.total ?? questions.length;
   const review = q ? reviews[q.id] : undefined;
@@ -99,15 +106,6 @@ export function QuizShell(props: QuizShellProps) {
   const [dialog, setDialog] = useState<ShellDialog>(null);
   const [checking, setChecking] = useState(false);
   const [calcOpen, setCalcOpen] = useState(false);
-  // A phone's cross-out switch (cross-mode.tsx), off again on each new question.
-  const [crossFor, setCrossFor] = useState<string | null>(null);
-  const crossMode = useMemo(
-    () =>
-      layout === "compact" && q && !locked && q.answer_format !== "numeric_entry"
-        ? { on: crossFor === q.id, toggle: () => setCrossFor((v) => (v === q.id ? null : q.id)) }
-        : null,
-    [layout, q, locked, crossFor]
-  );
   // The record of how each question is answered (use-answer-record.ts), for the host to save.
   const working = q ? s.workspaces[q.id] : undefined;
   // the order the choices were shown in, in the question's own letters (a tutor can rebuild it)
@@ -142,10 +140,7 @@ export function QuizShell(props: QuizShellProps) {
   const masked = useGuard({ enabled: guarded, onEvent: onGuard });
   // pinched bigger: drawn plainer so Safari's memory stays small (pinched.css)
   const pinched = usePinched();
-  const mark = useMemo(
-    () => (guarded ? traceMark(attemptKey, new Date()) : undefined),
-    [guarded, attemptKey]
-  );
+  const mark = useTraceMark(attemptKey, guarded);
   // Analytics: which questions were seen (skips and time to first answer, with the answer tables).
   useEffect(() => {
     if (q && !props.loading) {
@@ -156,7 +151,6 @@ export function QuizShell(props: QuizShellProps) {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q?.id, props.loading]);
-  /** Bumped by "?" to open the shortcuts list in the More menu. */
   // The host's server start time wins; otherwise the first start this session (survives reloads).
   // Nothing is recorded while the host is still loading (its attempt key is not real yet).
   const startedAt = useMemo(
@@ -181,11 +175,23 @@ export function QuizShell(props: QuizShellProps) {
   }, [index]);
   const instant = mode.grading === "instant";
   // A miss graded in front of the student (not one opened again later) holds Next for three
-  // seconds while the button fills, a nudge toward the explanation (founder, 2026-11-17). The
-  // calculator, if it is open, steps aside so the explanation has the room.
+  // seconds while the button fills, a nudge toward the explanation (founder, 2026-11-17).
   const qid = q?.id;
   const missed = instant && !!review && !review.isCorrect;
-  const holding = useMissHold(qid, !!review, missed, () => setCalcOpen(false));
+  const holding = useMissHold(qid, !!review, missed);
+  // The explanation is never under the answers (founder, 2026-11-17). Once a question is graded
+  // it has a page of its own: at the right on a wide screen; on a phone or a tablet it comes up
+  // from the bottom and the question draws up into the top half, each scrolling on its own. An
+  // open calculator slides away first (use-shell-effects.ts).
+  const explained = instant && !!review;
+  const { reduced } = useShellMotion();
+  const asideTurn = useExplanationTurn({
+    qid,
+    explained,
+    calculatorOpen: calcOpen,
+    reduced,
+    closeCalculator: () => setCalcOpen(false),
+  });
 
   /** A pick comes in as the letter shown; it is kept and handed on as the question's own. */
   const answerWith = (value: string | null) => {
@@ -193,6 +199,15 @@ export function QuizShell(props: QuizShellProps) {
     const own = toOriginal(shuffled, value);
     s.act({ type: "answer", value: own });
     props.onSelectAnswer?.(q.id, own);
+  };
+  /** Crosses a choice out, or brings it back. Crossing out the one picked clears the answer, for the
+   *  host too: what is on screen is what is graded. */
+  const cross = (letter: string) => {
+    if (!q || locked) return;
+    const own = toOriginal(shuffled, letter);
+    const now = s.workspaces[q.id];
+    s.act({ type: "toggleCross", letter: own });
+    if (now?.answer === own && !now.crossedOut.includes(own)) props.onSelectAnswer?.(q.id, null);
   };
   const [saveNotice, setSaveNotice] = useNotice(5000);
   const [toolTip, setHint] = useNotice(3200);
@@ -228,7 +243,7 @@ export function QuizShell(props: QuizShellProps) {
   useEscape({
     active: s.pencilOn || s.highlighterOn || calcOpen,
     calculatorOpen: calcOpen,
-    blocked: !!dialog,
+    blocked: !!dialog || !!props.asking,
     putAway: () => {
       s.setPencilOn(false);
       s.setHighlighterOn(false);
@@ -246,14 +261,16 @@ export function QuizShell(props: QuizShellProps) {
     props.onFinish?.();
   };
   const canNext = !!q && (mode.grading !== "instant" || !!review);
-  const exit = () => (mode.grading === "end" ? setDialog("exit") : props.onExit?.());
+  const exit = () =>
+    mode.grading === "end" && props.asking === undefined ? setDialog("exit") : props.onExit?.();
 
   useShortcuts({
     pick: (letter) => {
-      if (!q || q.answer_format !== "multiple_choice" || checking) return;
-      if (!q.answer_choices.some((c) => c.letter === letter)) return;
-      if (s.workspaces[q.id]?.crossedOut.includes(toOriginal(shuffled, letter))) return;
-      answerWith(letter);
+      if (q?.answer_format !== "multiple_choice" || checking || locked) return false;
+      if (!q.answer_choices.some((c) => c.letter === letter)) return false;
+      if (!s.workspaces[q.id]?.crossedOut.includes(toOriginal(shuffled, letter)))
+        answerWith(letter);
+      return true;
     },
     bookmark: toggleBookmark,
     pencil: togglePencil,
@@ -264,7 +281,7 @@ export function QuizShell(props: QuizShellProps) {
     undo: s.pencil.undo,
     redo: () => s.act({ type: "redo" }),
     back: () => (checking ? setChecking(false) : index > 0 && go(index - 1)),
-    next: () => canNext && !checking && goNext(),
+    next: () => canNext && !checking && !holding && goNext(),
     highlight: toggleHighlighter,
     calculator: () =>
       document
@@ -277,8 +294,7 @@ export function QuizShell(props: QuizShellProps) {
         "[data-quiz-shell] [data-ink-choice], [data-quiz-shell] [data-figure-choice]"
       );
       const letter = el?.dataset.inkChoice ?? el?.dataset.figureChoice;
-      if (!q || !letter || locked) return;
-      s.act({ type: "toggleCross", letter: toOriginal(shuffled, letter) });
+      if (letter) cross(letter);
     },
     submit: () => {
       if (!q || checking) return;
@@ -287,7 +303,7 @@ export function QuizShell(props: QuizShellProps) {
         if (picked) void submit(q.id, picked);
         return;
       }
-      if (canNext) goNext();
+      if (canNext && !holding) goNext();
     },
     textSize: (step) => {
       const i = TEXT_SIZES.indexOf(s.textSize as (typeof TEXT_SIZES)[number]);
@@ -311,11 +327,6 @@ export function QuizShell(props: QuizShellProps) {
     chance.isPutRight
   );
   const math = q.subject === "math";
-  // The explanation is never under the answers (founder, 2026-11-17). Once a question is graded
-  // it has a page of its own: at the right on a wide screen; on a phone or a tablet it comes up
-  // from the bottom and the question draws up into the top half, each scrolling on its own.
-  const explained = instant && !!review;
-  const missAside = explained;
   // Send to tutor closes the explanation, for a tutored student only (founder, 2026-12-18). Sent,
   // the question is also bookmarked; undone, it stays bookmarked.
   const tutorAsk =
@@ -366,13 +377,13 @@ export function QuizShell(props: QuizShellProps) {
   const primary = (
     <PrimaryAction
       checking={checking}
+      submitting={props.submitting}
       unit={props.unit}
       grading={mode.grading}
       graded={!!review}
       answer={answer}
       holding={holding}
       last={isLastQuestion(index, total, props.endless)}
-      finishLabel={props.finishLabel}
       onSubmitSection={() => props.onFinish?.()}
       onSubmit={(picked) => submit(q.id, picked)}
       onNext={goNext}
@@ -386,279 +397,282 @@ export function QuizShell(props: QuizShellProps) {
         setChecking(false);
         go(i);
       }}
-    />
+    >
+      {props.feedback}
+    </CheckPage>
   ) : null;
 
   return (
     <MathFractions.Provider value={math}>
       <PencilContext.Provider value={s.pencil}>
         <AnnotationContext.Provider value={s.annotations}>
-          <CrossModeContext.Provider value={crossMode}>
-            <div
-              data-quiz-shell
-              data-layout={layout}
-              data-drawing={s.drawing || undefined}
-              data-pencil={s.pencilOn || undefined}
-              data-highlighter={s.highlighterOn || undefined}
-              data-masked={masked || undefined}
-              data-calc={calcOpen || undefined}
-              data-no-world={props.noWorld || undefined}
-              data-pinched={pinched || undefined}
-              data-finger-draw={(s.pencilOn && !s.penSeen) || undefined}
-              className={`figure-glass ${styles.shell} ${styles[layout]}`}
-              style={
-                {
-                  "--quiz-text-scale": s.textSize / 100,
-                  "--quiz-bar-h": `${barH}px`,
-                } as React.CSSProperties
-              }
-            >
-              {!props.noWorld && <QuizWorld />}
-              {mark && (
-                <div
-                  className={styles.trace}
-                  style={{ backgroundImage: mark }}
-                  aria-hidden="true"
+          <div
+            data-quiz-shell
+            data-layout={layout}
+            data-unmeasured={unmeasured || undefined}
+            data-drawing={s.drawing || undefined}
+            data-pencil={s.pencilOn || undefined}
+            data-highlighter={s.highlighterOn || undefined}
+            data-masked={masked || undefined}
+            data-calc={calcOpen || undefined}
+            data-no-world={props.noWorld || undefined}
+            data-pinched={pinched || undefined}
+            data-finger-draw={(s.pencilOn && !s.penSeen) || undefined}
+            className={`figure-glass ${styles.shell} ${styles[layout]}`}
+            style={
+              {
+                "--quiz-text-scale": s.textSize / 100,
+                "--quiz-bar-h": `${barH}px`,
+              } as React.CSSProperties
+            }
+          >
+            {!props.noWorld && <QuizWorld />}
+            {mark && (
+              <div className={styles.trace} style={{ backgroundImage: mark }} aria-hidden="true" />
+            )}
+            {/* the bars and the question: a docked calculator moves all of it over as one card */}
+            <div className={styles.stage} data-calculator-dock-shift="">
+              <div ref={header} className={styles.barGroup}>
+                <TopBar
+                  section={props.section}
+                  topic={props.topic}
+                  exit={
+                    props.onExit && (
+                      <BarButton
+                        icon={<ExitIcon size={18} />}
+                        word="Exit"
+                        flow="row"
+                        data-quiz-exit=""
+                        className={styles.exit}
+                        disabled={props.exiting}
+                        aria-busy={props.exiting || undefined}
+                        // Safari does not focus a pressed button, and the window that asks gives
+                        // the keyboard back to what had it: Exit, so Enter asks again
+                        onClick={(e) => {
+                          e.currentTarget.focus({ preventScroll: true });
+                          exit();
+                        }}
+                      />
+                    )
+                  }
+                  centre={
+                    mode.clock.kind !== "none" &&
+                    !props.hideClock && (
+                      <Timer
+                        clock={mode.clock}
+                        startedAtMs={startedAt}
+                        heldAt={props.clockHeldAt}
+                        accommodation={props.accommodation}
+                        onExpire={() => props.onFinish?.("time")}
+                      />
+                    )
+                  }
+                  tools={
+                    <>
+                      <ShellTools
+                        s={s}
+                        q={q}
+                        mode={mode}
+                        math={math}
+                        dialog={dialog}
+                        bookmarkHere={layout === "wide"}
+                        moreOpen={moreOpen}
+                        setMoreOpen={setMoreOpen}
+                        onShortcuts={() => setDialog("shortcuts")}
+                        tools={tools}
+                        onReportProblem={props.onReportProblem}
+                      />
+                    </>
+                  }
                 />
-              )}
-              {/* the bars and the question: a docked calculator moves all of it over as one card */}
-              <div className={styles.stage} data-calculator-dock-shift="">
-                <div ref={header} className={styles.barGroup}>
-                  <TopBar
-                    section={props.section}
-                    topic={props.topic}
-                    exit={
-                      props.onExit && (
-                        <BarButton
-                          icon={<ExitIcon size={18} />}
-                          word="Exit"
-                          flow="row"
-                          className={styles.exit}
-                          disabled={props.exiting}
-                          aria-busy={props.exiting || undefined}
-                          onClick={exit}
-                        />
-                      )
+                {s.pencilOn && layout !== "compact" && strip}
+              </div>
+              <div className={styles.body}>
+                {content ?? (
+                  <QuestionArea
+                    layout={layout}
+                    questionKey={q.id}
+                    direction={direction}
+                    aside={
+                      asideTurn && review ? (
+                        <ExplainedProvider value={explanation}>
+                          <Explanation
+                            q={q}
+                            review={review}
+                            beside
+                            ask={ask}
+                            work={work.check}
+                            twice={props.missedBefore}
+                            after={props.explanationAfter}
+                            footer={tutorAsk}
+                            action={
+                              <SecondChance
+                                state={chance.state}
+                                left={chance.left}
+                                onUse={chance.use}
+                              />
+                            }
+                          />
+                        </ExplainedProvider>
+                      ) : null
                     }
-                    centre={
-                      mode.clock.kind !== "none" &&
-                      !props.hideClock && (
-                        <Timer
-                          clock={mode.clock}
-                          startedAtMs={startedAt}
-                          accommodation={props.accommodation}
-                          onExpire={() => props.onFinish?.("time")}
-                        />
-                      )
+                    asideTop={explanation?.top}
+                    wrap={(c) => (
+                      <CalculatorFrame
+                        enabled={!!props.hasCalculator && math && mode.grading !== "locked"}
+                        attemptKey={attemptKey}
+                        questionId={q.id}
+                        remember={!!s.saved[q.id]}
+                        open={calcOpen}
+                        onOpenChange={(open) => {
+                          setCalcOpen(open);
+                          if (open) {
+                            // the calculator has the screen: nothing else is in hand
+                            s.setPencilOn(false);
+                            s.setHighlighterOn(false);
+                            setDialog((d) => (d === "reference" ? null : d));
+                          }
+                          if (open) track("calculator_opened", q ? { questionId: q.id } : {});
+                        }}
+                        dockTop={12}
+                      >
+                        <ExplainedProvider value={explanation}>
+                          <HintsContext.Provider value={hints}>{c}</HintsContext.Provider>
+                        </ExplainedProvider>
+                      </CalculatorFrame>
+                    )}
+                    passage={
+                      plan.kind === "passage" ? (
+                        <>
+                          {/* stacked on one page (a phone, an iPad upright): the number heads the
+                              page, above the passage (founder, 2026-12-20) */}
+                          {layout !== "wide" && (
+                            <QuestionHeader
+                              number={index + 1}
+                              generated={props.generated?.[q.id] === true ? q.id : undefined}
+                              mode={mode}
+                              bookmarked={!!s.saved[q.id]}
+                              bookmarkInBar={false}
+                              onToggleBookmark={toggleBookmark}
+                            />
+                          )}
+                          {figureLeadsText(q.subject) && <FigureSlot q={q} calculator={false} />}
+                          <PassageBlock q={q} />
+                          {!figureLeadsText(q.subject) && <FigureSlot q={q} calculator={false} />}
+                        </>
+                      ) : plan.kind === "lead" ? (
+                        <LeadPane q={q} plan={plan} calculator={!!props.hasCalculator} />
+                      ) : null
                     }
-                    tools={
+                    question={
                       <>
-                        <ShellTools
-                          s={s}
+                        <QuestionContent
                           q={q}
+                          number={index + 1}
                           mode={mode}
-                          math={math}
-                          dialog={dialog}
-                          bookmarkHere={layout === "wide"}
-                          moreOpen={moreOpen}
-                          setMoreOpen={setMoreOpen}
-                          onShortcuts={() => setDialog("shortcuts")}
-                          tools={tools}
-                          onReportProblem={props.onReportProblem}
+                          ws={shownWorkspace(ws, shuffled)}
+                          review={review}
+                          generated={props.generated?.[q.id] === true}
+                          bookmarked={!!s.saved[q.id]}
+                          bookmarkInBar={layout === "wide"}
+                          headerAbove={plan.kind === "passage" && layout !== "wide"}
+                          figureHere={plan.kind === "single"}
+                          stemPart={plan.kind === "lead" && plan.text ? "ask" : "all"}
+                          hasCalculator={!!props.hasCalculator}
+                          pickOffer={s.pickOffer}
+                          explanationAside={explained}
+                          explanationFooter={tutorAsk}
+                          explanationAsk={ask}
+                          explanationWork={work.check}
+                          hints={hints?.open.length ? <HintCard hints={hints} /> : null}
+                          missedBefore={props.missedBefore}
+                          explanationAfter={props.explanationAfter}
+                          typedNote={typed.note}
+                          onTyped={typed.heard}
+                          onAnswer={answerWith}
+                          onCross={cross}
+                          onToggleBookmark={toggleBookmark}
                         />
+                        {props.feedback}
                       </>
                     }
                   />
-                  {s.pencilOn && layout !== "compact" && strip}
-                </div>
-                <div className={styles.body}>
-                  {content ?? (
-                    <QuestionArea
-                      layout={layout}
-                      questionKey={q.id}
-                      direction={direction}
-                      aside={
-                        missAside && review ? (
-                          <ExplainedProvider value={explanation}>
-                            <Explanation
-                              q={q}
-                              review={review}
-                              beside
-                              ask={ask}
-                              work={work.check}
-                              twice={props.missedBefore}
-                              after={props.explanationAfter}
-                              footer={tutorAsk}
-                              action={
-                                <SecondChance
-                                  state={chance.state}
-                                  left={chance.left}
-                                  onUse={chance.use}
-                                />
-                              }
-                            />
-                          </ExplainedProvider>
-                        ) : null
-                      }
-                      asideTop={explanation?.top}
-                      wrap={(c) => (
-                        <CalculatorFrame
-                          enabled={!!props.hasCalculator && math && mode.grading !== "locked"}
-                          attemptKey={attemptKey}
-                          questionId={q.id}
-                          remember={!!s.saved[q.id]}
-                          open={calcOpen}
-                          onOpenChange={(open) => {
-                            setCalcOpen(open);
-                            if (open) {
-                              // the calculator has the screen: nothing else is in hand
-                              s.setPencilOn(false);
-                              s.setHighlighterOn(false);
-                              setDialog((d) => (d === "reference" ? null : d));
-                            }
-                            if (open) track("calculator_opened", q ? { questionId: q.id } : {});
-                          }}
-                          dockTop={12}
-                        >
-                          <ExplainedProvider value={explanation}>
-                            <HintsContext.Provider value={hints}>{c}</HintsContext.Provider>
-                          </ExplainedProvider>
-                        </CalculatorFrame>
-                      )}
-                      passage={
-                        plan.kind === "passage" ? (
-                          <>
-                            {/* stacked on one page (a phone, an iPad upright): the number heads the
-                              page, above the passage (founder, 2026-12-20) */}
-                            {layout !== "wide" && (
-                              <QuestionHeader
-                                number={index + 1}
-                                generated={props.generated?.[q.id] === true ? q.id : undefined}
-                                mode={mode}
-                                bookmarked={!!s.saved[q.id]}
-                                bookmarkInBar={false}
-                                onToggleBookmark={toggleBookmark}
-                              />
-                            )}
-                            {figureLeadsText(q.subject) && <FigureSlot q={q} calculator={false} />}
-                            <PassageBlock q={q} />
-                            {!figureLeadsText(q.subject) && <FigureSlot q={q} calculator={false} />}
-                          </>
-                        ) : plan.kind === "lead" ? (
-                          <LeadPane q={q} plan={plan} calculator={!!props.hasCalculator} />
-                        ) : null
-                      }
-                      question={
-                        <>
-                          <QuestionContent
-                            q={q}
-                            number={index + 1}
-                            mode={mode}
-                            ws={shownWorkspace(ws, shuffled)}
-                            review={review}
-                            generated={props.generated?.[q.id] === true}
-                            bookmarked={!!s.saved[q.id]}
-                            bookmarkInBar={layout === "wide"}
-                            headerAbove={plan.kind === "passage" && layout !== "wide"}
-                            figureHere={plan.kind === "single"}
-                            stemPart={plan.kind === "lead" && plan.text ? "ask" : "all"}
-                            hasCalculator={!!props.hasCalculator}
-                            pickOffer={s.pickOffer}
-                            explanationAside={explained}
-                            explanationFooter={tutorAsk}
-                            explanationAsk={ask}
-                            explanationWork={work.check}
-                            hints={hints?.open.length ? <HintCard hints={hints} /> : null}
-                            missedBefore={props.missedBefore}
-                            explanationAfter={props.explanationAfter}
-                            typedNote={typed.note}
-                            onTyped={typed.heard}
-                            onAnswer={answerWith}
-                            onCross={(letter) =>
-                              s.act({ type: "toggleCross", letter: toOriginal(shuffled, letter) })
-                            }
-                            onToggleBookmark={toggleBookmark}
-                          />
-                          {props.feedback}
-                        </>
-                      }
+                )}
+                <div className={styles.barGroup}>
+                  {props.levelUp && (
+                    <LevelUpCard
+                      skill={props.levelUp.skill}
+                      before={props.levelUp.before}
+                      after={props.levelUp.after}
+                      onDone={() => props.onLevelUpDone?.()}
                     />
                   )}
-                  <div className={styles.barGroup}>
-                    {props.levelUp && (
-                      <LevelUpCard
-                        skill={props.levelUp.skill}
-                        before={props.levelUp.before}
-                        after={props.levelUp.after}
-                        onDone={() => props.onLevelUpDone?.()}
-                      />
-                    )}
-                    {toolTip && (
-                      <p role="status" className={styles.saveNotice} data-tone="hint">
-                        {toolTip}
-                      </p>
-                    )}
-                    {saveNotice && (
-                      <p role="alert" className={styles.saveNotice}>
-                        {saveNotice}
-                      </p>
-                    )}
-                    {s.pencilOn && layout === "compact" && strip}
-                    {/* a phone's keys for a typed answer are put here, low on the screen */}
-                    <div id={KEYS_SLOT_ID} className={styles.keysSlot} />
-                    {instant && review && !checking && (
-                      // Nothing is shown about an answer but the answer itself (founder, 2026-11-17:
-                      // no updates during a quiz). A screen reader is still told.
-                      <p
-                        key={q.id}
-                        role="status"
-                        aria-label="Answer result"
-                        className={styles.srOnly}
-                      >
-                        {review.isCorrect ? "Correct." : "Not quite."}
-                      </p>
-                    )}
-                    <BottomBar
-                      index={index}
-                      total={total}
-                      canBack={checking || (index > 0 && !props.forwardOnly)}
-                      onBack={() => (checking ? setChecking(false) : go(index - 1))}
-                      onOpenNavigator={() => !props.forwardOnly && setDialog("nav")}
-                      centre={checking ? <span aria-hidden="true" /> : progress}
-                      primary={
-                        hints ? (
-                          // side by side: the bar spreads what stands on its own (founder, 2026-12-25)
-                          <div className={styles.barEnd}>
-                            <HintButton key={q.id} hints={hints} />
-                            {primary}
-                          </div>
-                        ) : (
-                          primary
-                        )
-                      }
-                    />
-                  </div>
+                  {((s.highlighterOn && toolTip) || props.notice) && (
+                    <p role="status" className={styles.saveNotice} data-tone="hint">
+                      {(s.highlighterOn && toolTip) || props.notice}
+                    </p>
+                  )}
+                  {saveNotice && (
+                    <p role="alert" className={styles.saveNotice}>
+                      {saveNotice}
+                    </p>
+                  )}
+                  {s.pencilOn && layout === "compact" && strip}
+                  {/* a phone's keys for a typed answer are put here, low on the screen */}
+                  <div id={KEYS_SLOT_ID} className={styles.keysSlot} />
+                  {instant && review && !checking && (
+                    // Nothing is shown about an answer but the answer itself (founder, 2026-11-17:
+                    // no updates during a quiz). A screen reader is still told.
+                    <p
+                      key={q.id}
+                      role="status"
+                      aria-label="Answer result"
+                      className={styles.srOnly}
+                    >
+                      {review.isCorrect ? "Correct." : "Not quite."}
+                    </p>
+                  )}
+                  <BottomBar
+                    index={index}
+                    total={total}
+                    canBack={checking || (index > 0 && !props.forwardOnly)}
+                    onBack={() => (checking ? setChecking(false) : go(index - 1))}
+                    onOpenNavigator={() => !props.forwardOnly && setDialog("nav")}
+                    centre={checking ? <span aria-hidden="true" /> : progress}
+                    primary={
+                      hints ? (
+                        // side by side: the bar spreads what stands on its own (founder, 2026-12-25)
+                        <div className={styles.barEnd}>
+                          <HintButton key={q.id} hints={hints} />
+                          {primary}
+                        </div>
+                      ) : (
+                        primary
+                      )
+                    }
+                  />
                 </div>
               </div>
-
-              <ShellDialogs
-                dialog={dialog}
-                compact={layout === "compact"}
-                section={props.section}
-                unit={props.unit}
-                squares={squares}
-                index={index}
-                math={math}
-                onClose={() => setDialog(null)}
-                onJump={(i) => {
-                  setDialog(null);
-                  go(i);
-                }}
-                leaving={props.exiting}
-                onLeave={() => props.onExit?.()}
-              />
             </div>
-          </CrossModeContext.Provider>
+
+            <ShellDialogs
+              dialog={dialog}
+              compact={layout === "compact"}
+              section={props.section}
+              unit={props.unit}
+              squares={squares}
+              index={index}
+              math={math}
+              onClose={() => setDialog(null)}
+              onJump={(i) => {
+                setDialog(null);
+                go(i);
+              }}
+              leaving={props.exiting}
+              onLeave={() => props.onExit?.()}
+            />
+            {props.asking}
+          </div>
         </AnnotationContext.Provider>
       </PencilContext.Provider>
     </MathFractions.Provider>

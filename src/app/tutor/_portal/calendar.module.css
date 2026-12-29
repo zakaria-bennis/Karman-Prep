@@ -1,0 +1,26 @@
+/* Schedule's line about the tutor's own calendar (CalendarLine.tsx). */
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 8px;
+  min-height: 44px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.line button {
+  min-height: 44px;
+  padding: 0 8px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .line button:hover {
+    background: var(--hover);
+  }
+}

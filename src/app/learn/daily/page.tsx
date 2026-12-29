@@ -1,10 +1,11 @@
+import type { Metadata } from "next";
 import DailyChallenge from "@/components/learn/DailyChallenge";
-import LiveLearning from "@/components/learn/LiveLearning";
 import DailyLearningHub from "@/components/learn/daily/DailyLearningHub";
 import DailyWordLab from "@/components/vocabulary/DailyWordLab";
 import Flashcards from "@/components/vocabulary/Flashcards";
 import { loadDailySlot } from "@/lib/daily-challenge/server";
 
+export const metadata: Metadata = { title: "Daily practice" };
 export const dynamic = "force-dynamic";
 
 export default async function DailyPracticePage() {
@@ -19,7 +20,6 @@ export default async function DailyPracticePage() {
       challenge={<DailyChallenge math={math} reading={reading} />}
       vocabulary={<DailyWordLab />}
       wordParts={<Flashcards />}
-      liveLearning={<LiveLearning asOf={asOf.toISOString()} />}
     />
   );
 }

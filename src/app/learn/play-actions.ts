@@ -5,19 +5,22 @@
 // actionAnswerRunQuestion and actionResumeRun (quiz-run-actions.ts). Every input is checked with Zod.
 // What a page reads when it opens is not here: GET /api/play/state (actions run one at a time).
 import { z } from "zod";
-import { safeAuth } from "@/lib/auth/dev-auth";
-import { fetchUserRole } from "@/lib/supabase/queries/admin";
 import { PlanLimitError, challengeSubjectsLeft } from "@/lib/assembler/plan-gate";
 import { CHALLENGE_SUBJECTS, challengeSubjectsOpen } from "@/lib/plans";
-import { PaceError, assertStartPace } from "@/lib/assembler/pace-guard";
+import { PaceError } from "@/lib/assembler/pace-guard";
 import { beginTrial } from "@/lib/assembler/time-trial-run";
-import { openDailyTenRun, serveNext } from "@/lib/assembler/runs";
+import { openDailyTenRun, withNext } from "@/lib/assembler/runs";
 import { startAnswerReads } from "@/lib/student/skill-levels-server";
+import { dayKey } from "@/lib/student/streak";
 import type { RunView } from "@/lib/assembler/run-types";
 import { loadDailySlot, reviewDailyAnswer } from "@/lib/daily-challenge/server";
 import { CLOSE } from "@/lib/quiz-session";
 import { spendStreakSaver } from "@/lib/play/server/saver";
-import { challengeDayKey } from "@/lib/daily-challenge/selection";
+import {
+  CHALLENGE_CLOSED,
+  CHALLENGE_REPLACED,
+  challengeDayKey,
+} from "@/lib/daily-challenge/selection";
 import {
   challengeAnswersOf,
   challengeCrowd,
@@ -36,6 +39,7 @@ import {
   coinBalance,
   coinsBanked,
   currentMultiplierRead,
+  paidForAsk,
   savedDaysRead,
   strategyDaysBanked,
 } from "@/lib/play/server/coins";
@@ -48,26 +52,14 @@ import { startTrial } from "@/lib/play/server/trials";
 import { NOTHING_TO_REVIEW } from "@/lib/play/nothing-to-review";
 import type { Level72, PlayScope, TrialScope } from "@/lib/play/types";
 import { sourceInRun } from "@/lib/assembler/variant-source";
-import { timedStart, timedStep } from "@/lib/perf/start-timing";
+import { timedStart } from "@/lib/perf/start-timing";
 import { scopeSchema, skill72IdSchema, trialScopeSchema } from "@/lib/play/scope-schema";
 import { seedOf } from "@/lib/play/server/shuffle-seed";
-import { studentId } from "@/lib/play/server/student-id";
+import { starting, studentId } from "@/lib/play/server/student-id";
 
 export type PlayActionResult<T> =
   | { ok: true; value: T }
   | { ok: false; error: string; limit?: boolean };
-
-/** `studentId`, for a start: the pace check (pace-guard.ts) is read beside the role, not after it
- *  (speed pass, 2026-12-03). A caller who is not a student is refused as such either way. */
-async function startingStudentId(): Promise<string> {
-  const { userId } = await timedStep("auth", () => safeAuth());
-  if (!userId) throw new Error("Student access required");
-  const [role, pace] = await Promise.allSettled([fetchUserRole(userId), assertStartPace(userId)]);
-  if (role.status === "rejected") throw role.reason;
-  if (!["student", "admin"].includes(role.value ?? "")) throw new Error("Student access required");
-  if (pace.status === "rejected") throw pace.reason;
-  return userId;
-}
 
 /** Never show database or stack details to a student. */
 const SAY: Record<string, string> = {
@@ -81,6 +73,9 @@ const SAY: Record<string, string> = {
   "Your streak saver was not used. Try again.": "Your streak saver was not used. Try again.",
   "You have no streak savers left.": "No Streak savers left.",
   "You already answered this one today.": "You already answered this one today.",
+  // the error screen's Try again opens the Challenge anew (PlayLayer askAgain), so these lead there
+  [CHALLENGE_CLOSED]: "This Challenge has closed. A new one is ready.",
+  [CHALLENGE_REPLACED]: "This question was just replaced. A new one is ready.",
   "Question is not next in this session":
     "This question was already answered in another tab. Reload to continue.",
 };
@@ -103,18 +98,21 @@ async function wrap<T>(work: () => Promise<T>): Promise<PlayActionResult<T>> {
 
 const skillId = skill72IdSchema;
 
+/** A read started before it is known to be needed: a failure surfaces only when it is awaited. */
+const early = <T>(read: Promise<T>): Promise<T> => (read.catch(() => undefined), read);
+
 export type Started = { view: RunView; seed: string };
 
 export async function actionStartSkillSet(input: { skillId: string; aim?: "easier" | "harder" }) {
   return wrap(() =>
     timedStart("set", async (): Promise<Started> => {
-      const id = await startingStudentId();
+      const { id, allowed } = await starting();
       const parsed = z
         .object({ skillId, aim: z.enum(["easier", "harder"]).optional() })
         .strict()
         .parse(input);
       return {
-        view: await startSkillSet(id, parsed.skillId, serveNext, parsed.aim),
+        view: await startSkillSet(id, parsed.skillId, withNext, parsed.aim, allowed),
         seed: seedOf(id),
       };
     })
@@ -125,9 +123,9 @@ export async function actionStartEndless(input: { scope: PlayScope }) {
   return wrap(() =>
     // a fixed label: the input is not trusted until Zod has parsed it, inside
     timedStart("endless", async (): Promise<Started> => {
-      const id = await startingStudentId();
+      const { id, allowed } = await starting();
       const { scope } = z.object({ scope: scopeSchema }).strict().parse(input);
-      return { view: await startEndless(id, scope, serveNext), seed: seedOf(id) };
+      return { view: await startEndless(id, scope, withNext, allowed), seed: seedOf(id) };
     })
   );
 }
@@ -139,7 +137,7 @@ export async function actionStartReview(input: {
 }) {
   return wrap(() =>
     timedStart("review", async (): Promise<Started> => {
-      const id = await studentId();
+      const { id, allowed } = await starting("none");
       const parsed = z
         .object({
           skillId: skillId.optional(),
@@ -148,7 +146,7 @@ export async function actionStartReview(input: {
         })
         .strict()
         .parse(input);
-      return { view: await startReview(id, parsed), seed: seedOf(id) };
+      return { view: await startReview(id, parsed, allowed), seed: seedOf(id) };
     })
   );
 }
@@ -157,13 +155,13 @@ export async function actionStartReview(input: {
 export async function actionStartTrial(input: { scope: TrialScope; wait?: boolean }) {
   return wrap(() =>
     timedStart("trial", async (): Promise<Started> => {
-      const id = await startingStudentId();
+      const { id, allowed } = await starting();
       const { scope, wait } = z
         .object({ scope: trialScopeSchema, wait: z.boolean().optional() })
         .strict()
         .parse(input);
       // the server's clock beside the round: its countdown runs from the server's start
-      const view = await startTrial(id, scope, wait);
+      const view = await startTrial(id, scope, wait, allowed);
       return { view: { ...view, serverNow: new Date().toISOString() }, seed: seedOf(id) };
     })
   );
@@ -202,14 +200,14 @@ export type DailyPick = {
 export async function actionDailyMix() {
   return wrap(() =>
     timedStart("daily10", async () => {
-      const id = await studentId();
+      const { id, allowed } = await starting("none");
       // the student's levels are read beside the run, and the run is not read a second time
       // (speed pass, 2026-12-03)
       // every answer is read once for both (it was read twice; data audit review, 2026-12-04)
       const reads = startAnswerReads(id);
       const levelsRead = loadLevels72(id, undefined, reads);
       levelsRead.catch(() => undefined);
-      const { view, run } = await openDailyTenRun(id, reads);
+      const { view, run } = await openDailyTenRun(id, reads, allowed, levelsRead);
       const ids = run.form.sections[0]?.questionIds ?? [];
       const catalog = new Map(
         (run.snapshots ?? []).map((s) => [s.binding.questionId, s.binding.catalogSkillId])
@@ -259,15 +257,18 @@ export type ChallengeToday = {
 export async function actionChallengeToday() {
   return wrap(() =>
     timedStart("challenge", async (): Promise<ChallengeToday> => {
-      const id = await studentId();
+      const { id, allowed } = await starting("none");
       const now = new Date();
       const day = challengeDayKey(now);
-      const [reading, math, open, rows, savedRead] = await Promise.all([
+      const mineRead = early(
+        Promise.all([challengeSubjectsLeft(id, day), challengeAnswerRows(id), savedDaysRead(id)])
+      );
+      await allowed;
+      // finding the day's questions can keep a copy of them for everyone: only for a student
+      const [reading, math, [open, rows, savedRead]] = await Promise.all([
         loadDailySlot("reading", now),
         loadDailySlot("math", now),
-        challengeSubjectsLeft(id, day),
-        challengeAnswerRows(id),
-        savedDaysRead(id),
+        mineRead,
       ]);
       const saved = savedRead ?? [];
       // one read gives the days for the multiplier and today's answers for the ending
@@ -374,33 +375,61 @@ async function challengeResults(id: string, day: string): Promise<ChallengeResul
   );
 }
 
+/** The days as they were before one of `day`'s answers. */
+function without(
+  days: Awaited<ReturnType<typeof challengeDays>>,
+  day: string,
+  ok: boolean
+): Awaited<ReturnType<typeof challengeDays>> {
+  return days.map((d) => {
+    if (d.day !== day) return d;
+    const at = d.answers.findIndex((a) => a.ok === ok);
+    return { ...d, answers: d.answers.filter((_, i) => i !== at) };
+  });
+}
+
 /** One challenge answer: graded, kept, never counted in Free's 100. When the day's last open
  *  question is answered the challenge's coins are banked with the multiplier as it now stands. */
 export async function actionAnswerChallenge(input: z.input<typeof challengeAnswer>) {
   return wrap(async () => {
-    const id = await studentId();
+    const { id, allowed } = await starting("none");
     const parsed = challengeAnswer.parse(input);
-    const open = await challengeSubjectsLeft(id, parsed.day);
-    if (!open.includes(parsed.subject)) throw new Error("You already answered this one today.");
-    const savedRead = await savedDaysRead(id);
-    const saved = savedRead ?? [];
-    const before = multiplierOn(await challengeDays(id), parsed.day, saved);
-    const { review, close } = await reviewDailyAnswer(
-      parsed.subject,
-      parsed.day,
-      parsed.questionId,
-      parsed.answer
+    // what the answer needs of the student is read beside the check of who they are
+    const mineRead = early(
+      Promise.all([challengeSubjectsLeft(id, parsed.day), savedDaysRead(id), challengeDays(id)])
     );
-    if (close) return CLOSE;
-    const kept = await recordChallengeAnswer({
-      day: parsed.day,
-      subject: parsed.subject,
-      clerkId: id,
-      questionId: parsed.questionId,
-      answer: parsed.answer,
-      correct: review.isCorrect,
-      activeMs: parsed.activeMs,
-    });
+    await allowed;
+    const [open, savedRead, daysBefore] = await mineRead;
+    // answered already: its reply was lost on the way, so the answer that was kept is shown again
+    const given = open.includes(parsed.subject)
+      ? undefined
+      : (await challengeAnswersOf(id, parsed.day)).find(
+          (a) => a.subject === parsed.subject && a.question_id === parsed.questionId
+        );
+    if (!given && !open.includes(parsed.subject))
+      throw new Error("You already answered this one today.");
+    const saved = savedRead ?? [];
+    const before = multiplierOn(
+      given ? without(daysBefore, parsed.day, given.is_correct) : daysBefore,
+      parsed.day,
+      saved
+    );
+    const grade = (answer: string) =>
+      reviewDailyAnswer(parsed.subject, parsed.day, parsed.questionId, answer);
+    const graded = await grade(given?.student_answer ?? parsed.answer);
+    let review = graded.review;
+    if (graded.close && !given) return CLOSE;
+    const kept = given
+      ? false
+      : await recordChallengeAnswer({
+          day: parsed.day,
+          subject: parsed.subject,
+          clerkId: id,
+          questionId: parsed.questionId,
+          answer: parsed.answer,
+          correct: review.isCorrect,
+          activeMs: parsed.activeMs,
+        });
     // what is kept now, read back. Not written and not there: the save failed, so the key is never
     // shown, or the question, still open, could be answered again knowing it (data audit,
     // 2026-12-04). A read that fails counts as nothing kept, so in an outage the key stays hidden and
@@ -408,20 +437,28 @@ export async function actionAnswerChallenge(input: z.input<typeof challengeAnswe
     // Not written but there: another tab answered first, and that answer stands. Written but not read
     // back (a failed read): read once more, and count this answer as kept either way.
     const has = (rows: { subject: string }[]) => rows.some((a) => a.subject === parsed.subject);
+    // the day's last question, as far as is known: the days are read again beside what was kept
+    const daysRead = open.length === 1 && !given ? early(challengeDays(id)) : null;
     let mine = await challengeAnswersOf(id, parsed.day);
     if (kept && !has(mine)) mine = await challengeAnswersOf(id, parsed.day);
     const subjects = new Set(mine.map((a) => a.subject));
     if (kept) subjects.add(parsed.subject);
     const left = challengeSubjectsOpen([...subjects]);
     if (!kept && left.includes(parsed.subject)) throw new Error(CHALLENGE_NOT_SAVED);
+    // the other tab's answer is the one that stands, so it is the one shown
+    const stands = mine.find((a) => a.subject === parsed.subject);
+    if (!kept && !given && stands && stands.student_answer !== parsed.answer)
+      review = (await grade(stands.student_answer)).review;
     if (left.length) return { review, done: null };
-    const days = await challengeDays(id);
+    const days = await (daysRead ?? challengeDays(id));
     // the coins come from the day as read: a read short of the day's answers banks nothing now (the
     // key is one-time), and the challenge banks the finished day when it next opens
     const today = days.find((d) => d.day === parsed.day)?.answers.length ?? 0;
     // the saver days unread: the multiplier could read low, so nothing is banked now either
     if (today < CHALLENGE_SUBJECTS.length || !savedRead) return { review, done: null };
     const after = multiplierOn(days, parsed.day, saved);
+    // the answers beside everyone's do not wait for the coins
+    const resultsRead = early(challengeResults(id, parsed.day));
     // each subject is answered once a day (above), so the challenge finishes once: no old-key check
     const { earned, banked } = await bankChallengeDay(id, parsed.day, days, after);
     // the wallet after banking: it holds these coins when this request banked them or another tab
@@ -433,7 +470,7 @@ export async function actionAnswerChallenge(input: z.input<typeof challengeAnswe
     const done: ChallengeDone = {
       multiplier: { before, after },
       coins: { total: earned.total, lines: earned.lines, walletBefore },
-      results: await challengeResults(id, parsed.day),
+      results: await resultsRead,
     };
     return { review, done };
   });
@@ -442,8 +479,13 @@ export async function actionAnswerChallenge(input: z.input<typeof challengeAnswe
 /** A strategy quiz finished (the compass, at the end of a lesson): its coins, once a skill a day.
  *  The client sends the letter it chose for each question; the server grades them against the
  *  lesson's own quiz, so the count of right answers is computed here, never received. The same quiz
- *  taken again on a later day is a repeat, and pays under the repeat rule (coins/earn.ts). */
-export async function actionFinishStrategy(input: { skillId: string; answers: (string | null)[] }) {
+ *  taken again on a later day is a repeat, and pays under the repeat rule (coins/earn.ts).
+ *  `ask` names this finish: asked for again because the answer was lost, it says what was paid. */
+export async function actionFinishStrategy(input: {
+  skillId: string;
+  answers: (string | null)[];
+  ask?: string;
+}) {
   return wrap(async () => {
     const id = await studentId();
     const parsed = z
@@ -453,6 +495,7 @@ export async function actionFinishStrategy(input: { skillId: string; answers: (s
           .array(z.enum(["A", "B", "C", "D"]).nullable())
           .min(1)
           .max(STRATEGY_QUIZ_MAX),
+        ask: z.string().uuid().optional(),
       })
       .strict()
       .parse(input);
@@ -476,20 +519,32 @@ export async function actionFinishStrategy(input: { skillId: string; answers: (s
       multiplier: multiplierRead ?? 1,
     });
     const multiplier = multiplierRead ?? 1;
-    const day = new Date().toISOString().slice(0, 10);
+    // the Central day, as the streak and the Daily 10 count it
+    const day = dayKey(new Date());
     const { key, oldKey } = strategyCoinKey(id, parsed.skillId, day);
     // the multiplier or the earlier days unread: nothing banked now, so the key stays free and
     // taking the quiz again today banks what it is worth (data audit review, 2026-12-05)
     const banked =
       multiplierRead !== null &&
       before !== null &&
-      (await bankCoins(id, key, "strategy", earned, oldKey));
+      (await bankCoins(id, key, "strategy", earned, oldKey, parsed.ask));
+    const skill = skill72(parsed.skillId)?.name ?? "";
+    const paid = !banked && parsed.ask ? await paidForAsk(id, key, parsed.ask) : null;
+    if (paid)
+      return {
+        coins: paid.total,
+        lines: paid.lines,
+        multiplier: paid.multiplier,
+        // the wallet holds these coins already: the ending counts up from below them
+        walletBefore: Math.max(0, (await coinBalance(id)) - paid.total),
+        skill,
+      };
     return {
       coins: banked ? earned.total : 0,
       lines: banked ? earned.lines : [],
       multiplier,
       walletBefore,
-      skill: skill72(parsed.skillId)?.name ?? "",
+      skill,
     };
   });
 }

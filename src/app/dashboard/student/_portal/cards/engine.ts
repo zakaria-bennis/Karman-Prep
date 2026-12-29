@@ -13,23 +13,28 @@ export interface Pose {
   dim?: number;
 }
 
-/** One card's change of level, and the one it follows on the screen. */
+/** One card's change of level, or a level put at risk or saved, and the one it follows on the screen. */
 export interface Change {
   id: string;
   from: number;
   to: number;
+  /** With `from` and `to` the same: the level is at risk now, or safe again. */
+  risk?: "at" | "saved";
   before?: Omit<Change, "before">;
 }
 
 export interface CardEngine {
   /** Seconds until a change has landed, and until it is over. */
-  beats: Record<"up" | "down", { land: number; over: number }>;
+  beats: Record<"up" | "down" | "risk" | "saved", { land: number; over: number }>;
   begin(width: number, height: number): void;
   want(id: string, level: number, full?: boolean, front?: boolean): Promise<boolean>;
   forget(): void;
   card(id: string, level: number, pose: Pose, time: number): void;
   prepareChange(id: string, from: number, to: number, full?: boolean): Promise<boolean>;
-  change(change: Change, t: number, width: number, height: number): boolean;
+  /** How far from the top the skill's name ends, in the canvas's pixels, with `under` of them kept free below it for a
+   *  sentence. An engine a browser kept from before December 28, 2026 does not have it. */
+  nameFoot?(id: string, width: number, height: number, under: number): number;
+  change(change: Change, t: number, width: number, height: number, under?: number): boolean;
   dispose(): void;
 }
 

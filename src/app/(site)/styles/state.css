@@ -379,7 +379,7 @@
   .ks .st-mine output {
     font-size: 52px;
   }
-  /* the numbers stand under the logo, clear of the light switch in the corner of the screen */
+  /* the numbers stand under the logo */
   .ks .st-water {
     --row: 6.4rem;
   }

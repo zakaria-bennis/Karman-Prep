@@ -31,7 +31,7 @@ const textsOf = (step: GuidedStep): string[] => {
     case "choose":
       return [...own, step.text ?? "", ...step.options, ...step.no.map((n) => n ?? "")];
     case "sort":
-      return [...own, ...step.bins, ...step.cards.flatMap((c) => [c.text, c.no])];
+      return [...own, step.text ?? "", ...step.bins, ...step.cards.flatMap((c) => [c.text, c.no])];
     case "build":
       return [...own, step.text ?? "", ...step.tiles, step.no];
     case "work":
@@ -245,9 +245,9 @@ describe("the lessons as they are played", () => {
     expect(bare.map((s) => s.id)).toEqual([]);
   });
 
-  it("teaches the ten grammar lessons' 45 rules, each where the list says", async () => {
+  it("teaches the ten grammar lessons' 46 rules, each where the list says", async () => {
     expect(GRAMMAR).toHaveLength(10);
-    expect(GRAMMAR.flatMap((g) => g.rules)).toHaveLength(45);
+    expect(GRAMMAR.flatMap((g) => g.rules)).toHaveLength(46);
     for (const g of GRAMMAR) {
       expect(isGrammarId(g.id)).toBe(true);
       expect((await grammarParts(g.id)).map((p) => p.id)).toEqual(g.rules);

@@ -1,94 +1,281 @@
 /* The guarantee page (GuaranteeSections.tsx), in the home page's world (.lit), on the SAT Program page's frame
-   (program.css). Calm and plain: frosted cards that follow the mode, one seal, no other pictures.
+   (program.css). Frosted cards that follow the mode. The acted steps are in guarantee-walk.css.
+   .gq-card and .gq-note are also the checkout's, the reserve form's and the package choice's.
    One rule to a line; never run Prettier on this. */
 
 .ks .gq {
   --a: #2449b8;
+  --on-a: #fff;
   --glass: rgba(255, 253, 248, 0.46);
   --edge: rgba(255, 255, 255, 0.75);
   --rule: rgba(29, 26, 34, 0.13);
 }
 .ks.lit[data-mode="dark"] .gq {
   --a: #9db9ff;
+  --on-a: #14162c;
   --glass: rgba(22, 22, 40, 0.56);
   --edge: rgba(255, 250, 243, 0.18);
   --rule: rgba(255, 250, 243, 0.16);
 }
 
-/* 1. the promise, under its seal */
+/* ---------- 1. the numbers first: the words and what comes back on the left, the table on the right ---------- */
 .ks .gq-open {
   display: grid;
-  justify-items: center;
-  gap: clamp(14px, 2.2svh, 22px);
-  text-align: center;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+  grid-template-rows: auto 1fr;
+  grid-template-areas:
+    "say points"
+    "miss points";
+  gap: clamp(20px, 3.4svh, 34px) clamp(28px, 4vw, 64px);
+  align-items: start;
 }
-.ks.lit .gq-open h1 {
-  max-width: 13em;
+.ks .gq-say {
+  grid-area: say;
+  display: grid;
+  gap: clamp(10px, 1.6svh, 16px);
+  animation: gq-in 0.6s var(--out) both;
 }
-.ks .gq-open .lede {
-  max-width: 30em;
-  text-align: center;
+.ks.lit .gq-say h1 {
+  font-size: clamp(36px, 3.9vw, 60px);
+  line-height: 1.08;
   text-wrap: balance;
 }
-.ks .gq-seal {
-  margin: 0;
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  padding: 7px 18px 7px 8px;
-  border-radius: 999px;
-  background: var(--glass);
-  -webkit-backdrop-filter: blur(20px) saturate(1.5);
-  backdrop-filter: blur(20px) saturate(1.5);
-  box-shadow: inset 0 1.5px 0 var(--edge);
-  font-size: 15.5px;
-  font-weight: 700;
-  animation: gq-in 0.7s var(--out) both;
+.ks .gq-say .lede {
+  max-width: 30em;
+  /* both plans' lines take the same room, so choosing one moves nothing */
+  min-height: 2.9em;
 }
-.ks .gq-seal svg {
-  width: 34px;
-  height: 34px;
+.ks .gq-card.gq-points {
+  grid-area: points;
+  align-self: center;
+  padding: clamp(12px, 1.2vw, 18px);
+  animation: gq-in 0.6s 0.08s var(--out) both;
 }
-.ks .gq-seal .shield {
-  fill: var(--a);
-}
-.ks .gq-seal .tick {
-  fill: none;
-  stroke: #fff;
-  stroke-width: 5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  animation: gq-draw 0.5s 0.7s var(--out) forwards;
-}
-.ks.lit[data-mode="dark"] .gq-seal .tick {
-  stroke: #14162c;
-}
-@keyframes gq-draw {
-  to {
-    stroke-dashoffset: 0;
-  }
+.ks .gq-miss {
+  grid-area: miss;
+  display: grid;
+  gap: 12px;
+  animation: gq-in 0.6s 0.16s var(--out) both;
 }
 @keyframes gq-in {
   from {
-    opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(12px);
   }
 }
-
-/* 2 and 3. frosted cards */
-.ks .gq-two {
-  display: grid;
-  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
-  gap: clamp(14px, 1.8vw, 24px);
-  align-items: stretch;
+.ks.lit .gq-miss h2 {
+  font-size: var(--h-card);
+  line-height: 1.14;
+  max-width: none;
 }
+
+/* the table; its top bar is the choice of plan, and the chosen plan's column is lit */
+.ks .gq-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 16.5px;
+}
+.ks .gq-table thead th:first-child {
+  width: 28%;
+}
+.ks .gq-table :is(th, td) {
+  padding: clamp(11px, 1.9svh, 17px) 8px;
+  text-align: center;
+  font-weight: 600;
+  line-height: 1.3;
+  border-top: 1px solid var(--rule);
+  transition: background-color 0.25s var(--out);
+}
+.ks .gq-table :is(thead, tbody) th:first-child {
+  text-align: left;
+  padding-left: clamp(8px, 1vw, 16px);
+}
+.ks .gq-table thead th {
+  border-top: 0;
+  padding: 0 4px 10px;
+  vertical-align: bottom;
+}
+.ks .gq-table thead th:first-child {
+  padding-bottom: 20px;
+  font-size: 15px;
+}
+.ks .gq-table thead button {
+  width: 100%;
+  min-height: 62px;
+  padding: 8px 6px;
+  border: 0;
+  border-radius: 18px;
+  background: color-mix(in srgb, currentColor 7%, transparent);
+  color: inherit;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-wrap: balance;
+  cursor: pointer;
+  transition:
+    background-color 0.25s var(--out),
+    color 0.25s var(--out),
+    transform 0.16s var(--out);
+}
+.ks .gq-table thead button:active {
+  transform: scale(0.97);
+}
+.ks .gq-table thead button[aria-pressed="true"] {
+  background: var(--a);
+  color: var(--on-a);
+}
+.ks .gq-table thead button:focus-visible,
+.ks .gq-switch button:focus-visible {
+  outline: var(--ring-w) solid var(--a);
+  outline-offset: 3px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .ks .gq-table thead button:hover:not([aria-pressed="true"]) {
+    background: color-mix(in srgb, currentColor 13%, transparent);
+  }
+}
+.ks.lit .gq-table td.num {
+  font-size: clamp(24px, 2.3vw, 32px);
+  line-height: 1;
+  opacity: 0.86;
+}
+.ks.lit .gq-table td.num[data-on] {
+  color: var(--a);
+  opacity: 1;
+}
+.ks .gq-table td[data-on] {
+  background: color-mix(in srgb, var(--a) 13%, transparent);
+}
+.ks .gq-table td small {
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: 0;
+}
+.ks .gq-table .gq-high td {
+  font-size: 16px;
+}
+.ks .gq-table tbody tr:first-child td[data-on] {
+  border-radius: 14px 14px 0 0;
+}
+.ks .gq-table tbody tr:last-child td[data-on] {
+  border-radius: 0 0 14px 14px;
+}
+
+/* what comes back when a score falls short */
+.ks .gq-back {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.ks .gq-back > * {
+  animation: gq-in 0.45s var(--out) both;
+}
+.ks .gq-back > :nth-child(2) {
+  animation-delay: 0.05s;
+}
+.ks .gq-back > :nth-child(3) {
+  animation-delay: 0.1s;
+}
+.ks .gq-card.gq-give {
+  grid-template-columns: 84px minmax(0, 1fr);
+  align-items: center;
+  align-content: center;
+  gap: 12px;
+  padding: 14px 16px 14px 12px;
+  border-radius: 24px;
+}
+.ks .gq-card.gq-give[data-wide] {
+  grid-column: 1 / -1;
+  grid-template-columns: 104px minmax(0, 1fr);
+}
+/* on a computer the two ways lie one under the other, so each reads across in one glance */
+@media (min-width: 961px) {
+  .ks .gq-card.gq-give {
+    grid-column: 1 / -1;
+    padding: 9px 18px 9px 10px;
+  }
+}
+.ks .gq-give p {
+  margin: 0;
+  display: grid;
+  gap: 3px;
+}
+.ks .gq-give small {
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.ks .gq-give b {
+  font-family: var(--font-young-serif), Georgia, serif;
+  font-weight: 400;
+  font-size: clamp(20px, 1.7vw, 25px);
+  line-height: 1.12;
+}
+.ks .gq-give span {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.32;
+}
+.ks .gq-instead {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 15.5px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+.ks .gq-instead b {
+  font-weight: 700;
+}
+.ks .gq-art {
+  width: 100%;
+  height: auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ks .gq-art text {
+  font-family: var(--font-young-serif), Georgia, serif;
+  fill: currentColor;
+  stroke: none;
+}
+.ks .gq-art :is(.gq-wash, .gq-tint, .gq-day) {
+  stroke: none;
+  fill: color-mix(in srgb, var(--a) 14%, transparent);
+}
+.ks .gq-art .gq-tint {
+  fill: color-mix(in srgb, var(--a) 34%, transparent);
+}
+.ks .gq-art .gq-day {
+  fill: color-mix(in srgb, var(--a) 62%, transparent);
+}
+.ks .gq-art .gq-ghost {
+  stroke-dasharray: 1 6;
+  opacity: 0.6;
+}
+.ks .gq-art :is(.gq-steam, .gq-faint) {
+  stroke-width: 1.8;
+  opacity: 0.6;
+}
+
+/* ---------- 2. the cards every part shares ---------- */
 .ks .gq-stack {
   display: grid;
   gap: clamp(16px, 2.2vw, 28px);
   justify-items: center;
   text-align: center;
+}
+/* a link to a part of the page lands with its title clear of the header */
+.ks .gq.pg-sect {
+  scroll-margin-top: 60px;
+}
+.ks .gq-stack > #pro {
+  position: absolute;
+  top: calc(-60px - clamp(96px, 12svh, 120px));
 }
 .ks .gq-card {
   min-width: 0;
@@ -105,15 +292,14 @@
     inset 0 1.5px 0 var(--edge),
     0 26px 46px -32px rgba(29, 26, 34, 0.7);
 }
-.ks.lit .gq-card h2 {
-  font-size: var(--h-card);
-  line-height: 1.14;
-  max-width: none;
-  text-wrap: balance;
+.ks .gq-head {
+  display: grid;
+  gap: 10px;
+  justify-items: center;
 }
 .ks .gq-sub {
-  margin: -6px 0 0;
-  font-size: 17px;
+  margin: 0;
+  font-size: 17.5px;
   font-weight: 600;
 }
 .ks .gq-note {
@@ -123,49 +309,8 @@
   font-weight: 600;
   line-height: 1.45;
 }
-.ks .gq-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 16.5px;
-}
-.ks .gq-table :is(th, td) {
-  padding: 13px 8px 13px 0;
-  text-align: left;
-  font-weight: 600;
-  border-top: 1px solid var(--rule);
-}
-.ks .gq-table thead th {
-  border-top: 0;
-  padding-top: 0;
-  font-size: 13.5px;
-  font-weight: 600;
-  vertical-align: bottom;
-}
-.ks.lit .gq-table td.num {
-  font-size: 24px;
-  line-height: 1;
-  color: var(--a);
-}
-.ks .gq-back {
-  margin: 0;
-  display: grid;
-}
-.ks .gq-back > div {
-  display: grid;
-  gap: 2px;
-  padding: 14px 0;
-  border-top: 1px solid var(--rule);
-}
-.ks .gq-back dt {
-  font-size: 16px;
-  font-weight: 600;
-}
-.ks .gq-back dd {
-  margin: 0;
-  font-family: var(--font-young-serif), Georgia, serif;
-  font-size: clamp(24px, 2.3vw, 32px);
-  line-height: 1.15;
-  color: var(--a);
+.ks .gq-stack > .gq-note {
+  text-align: center;
 }
 .ks .gq-sides {
   width: 100%;
@@ -175,6 +320,15 @@
 .ks .gq-sides > div + div {
   padding-left: clamp(20px, 3vw, 48px);
   border-left: 1px solid var(--rule);
+}
+.ks .gq-sides > .gq-grace {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--rule);
+  font-size: 16.5px;
+  font-weight: 600;
+  line-height: 1.38;
 }
 .ks .gq-sides h3 {
   margin: 0 0 12px;
@@ -205,93 +359,161 @@
   stroke: #14162c;
 }
 
-/* in the open: three plain points under the two sides */
-.ks .gq-seen {
-  width: 100%;
-  display: grid;
-  gap: 12px;
-  justify-items: center;
-  margin-top: clamp(10px, 2vw, 26px);
-}
-.ks .gq-seen h3 {
-  margin: 0;
-  font-family: var(--font-young-serif), Georgia, serif;
-  font-weight: 400;
-  font-size: var(--h-card);
-  line-height: 1.15;
-  text-wrap: balance;
-}
-.ks .gq-seen .gq-sub {
-  margin: 0;
-  max-width: 36em;
-}
-.ks .gq-seen dl {
-  width: 100%;
-  margin: 8px 0 0;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: clamp(14px, 2.4vw, 36px);
-  text-align: left;
-}
-.ks .gq-seen dl > div {
-  padding-top: 14px;
-  border-top: 2px solid var(--a);
-}
-.ks .gq-seen dt {
-  font-size: 17.5px;
-  font-weight: 600;
-}
-.ks .gq-seen dd {
-  margin: 4px 0 0;
-  font-size: 16px;
-  font-weight: 600;
-  line-height: 1.42;
-}
-/* how to claim: three numbered steps */
-.ks .gq-steps {
+/* how a parent watches it: three cards, each with its own small drawing underneath (seen-art.tsx) */
+.ks .gs {
   list-style: none;
   width: 100%;
   margin: 0;
   padding: 0;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: clamp(12px, 1.6vw, 22px);
+  gap: clamp(14px, 1.6vw, 24px);
 }
-.ks .gq-steps li {
+.ks .gs > li.gq-card {
+  grid-template-rows: auto auto 1fr;
   gap: 8px;
+  padding: clamp(20px, 2vw, 30px);
+  padding-bottom: clamp(18px, 1.6vw, 24px);
 }
-/* five steps: three, then two in the middle, so no gap is left at the end of the second row */
-@media (min-width: 861px) {
-  .ks .gq-steps:has(> li:nth-child(5):last-child) {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-  }
-  .ks .gq-steps:has(> li:nth-child(5):last-child) > li {
-    grid-column: span 2;
-  }
-  .ks .gq-steps:has(> li:nth-child(5):last-child) > li:nth-child(4) {
-    grid-column: 2 / span 2;
-  }
-}
-.ks.lit .gq-steps .num {
-  font-size: 40px;
-  line-height: 1;
-  color: var(--a);
-}
-.ks .gq-steps h3 {
+.ks .gs h3 {
   margin: 0;
   font-family: var(--font-young-serif), Georgia, serif;
   font-weight: 400;
-  font-size: var(--h-card);
+  font-size: clamp(22px, 1.9vw, 27px);
+  line-height: 1.15;
 }
-.ks .gq-steps p {
+.ks .gs li > p {
   margin: 0;
-  font-size: 16.5px;
+  font-size: 16px;
   font-weight: 600;
   line-height: 1.42;
 }
-.ks .gq-stack > .gq-note {
-  text-align: center;
+.ks .gs-art {
+  align-self: end;
+  min-height: 190px;
+  margin-top: 12px;
+  display: grid;
+  align-content: center;
 }
+/* the parent portal's Requirements list */
+.ks .gs-list {
+  --pill: #1f7a57;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+.ks.lit[data-mode="dark"] .gs-list {
+  --pill: #86d0ac;
+}
+.ks .gs-list li {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  padding: 9px 0;
+}
+.ks .gs-list li + li {
+  border-top: 1px solid var(--rule);
+}
+.ks .gs-list svg {
+  width: 42px;
+  height: 42px;
+  fill: none;
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+.ks .gs-list circle {
+  stroke: color-mix(in srgb, currentColor 16%, transparent);
+}
+.ks .gs-list circle + circle {
+  stroke: var(--pill);
+  stroke-dasharray: 1;
+  stroke-dashoffset: calc(1 - var(--share));
+}
+.ks .gs-list span {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.ks .gs-list small {
+  display: block;
+  font-size: 14.5px;
+  font-weight: 600;
+}
+.ks .gs-list em {
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-style: normal;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--pill);
+  background: color-mix(in srgb, var(--pill) 17%, transparent);
+}
+/* the same numbers in a letter */
+.ks .gs-mail {
+  width: min(100%, 320px);
+  height: auto;
+  margin-inline: auto;
+}
+/* and a message from us */
+.ks .gs-chat {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr);
+  gap: 8px;
+  align-items: end;
+}
+.ks .gs-face svg {
+  width: 38px;
+  height: auto;
+  display: block;
+}
+.ks .gs-chat p {
+  margin: 0;
+  padding: 11px 15px;
+  font-size: 15.5px;
+  font-weight: 600;
+  line-height: 1.36;
+}
+.ks .gs-in {
+  border-radius: 20px 20px 20px 6px;
+  background: color-mix(in srgb, currentColor 13%, transparent);
+}
+.ks .gs-out {
+  grid-column: 2;
+  justify-self: end;
+  border-radius: 20px 20px 6px 20px;
+  background: #2f62d8;
+  color: #fff;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ks .gs-list circle + circle {
+    transition: stroke-dashoffset 1s var(--out) calc(0.35s + var(--i) * 0.12s);
+  }
+  .ks .rv:not(.on) .gs-list circle + circle {
+    stroke-dashoffset: 1;
+  }
+  .ks .gs-letter {
+    transition: transform 0.9s var(--spring) 0.55s;
+  }
+  .ks .rv:not(.on) .gs-letter {
+    transform: translateY(64px);
+  }
+  .ks .gs-chat > * {
+    transition:
+      opacity 0.35s var(--out) 0.75s,
+      transform 0.5s var(--spring) 0.75s;
+  }
+  .ks .gs-chat > .gs-out {
+    transition-delay: 1.5s;
+  }
+  .ks .rv:not(.on) .gs-chat > * {
+    opacity: 0;
+    transform: translateY(14px) scale(0.96);
+  }
+}
+
 /* what we check: closed until asked for */
 .ks .gq-proof {
   width: min(100%, 860px);
@@ -350,12 +572,18 @@
   color: var(--a);
 }
 
-@media (max-width: 820px) {
-  .ks .gq-seen dl,
-  .ks .gq-steps {
+/* ---------- smaller screens ---------- */
+@media (max-width: 1000px) {
+  .ks .gq-open {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-template-areas: "say" "points" "miss";
+  }
+  .ks .gs {
     grid-template-columns: minmax(0, 1fr);
   }
-  .ks .gq-two,
+}
+@media (max-width: 820px) {
   .ks .gq-sides {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -365,22 +593,56 @@
     border-left: 0;
     border-top: 1px solid var(--rule);
   }
+}
+@media (max-width: 560px) {
+  .ks .gq-say .lede {
+    min-height: 0;
+  }
+  .ks .gq-card.gq-points {
+    padding: 12px 10px 10px;
+    border-radius: 26px;
+  }
   .ks .gq-table {
     font-size: 15px;
   }
+  .ks .gq-table thead th:first-child {
+    width: 25%;
+    font-size: 14px;
+    padding-bottom: 12px;
+  }
   .ks .gq-table thead th {
-    font-size: 12.5px;
+    padding-inline: 3px;
+  }
+  .ks .gq-table :is(thead, tbody) th:first-child {
+    padding-left: 4px;
+  }
+  .ks .gq-table thead button {
+    min-height: 66px;
+    padding: 6px 2px;
+    border-radius: 15px;
+    font-size: 14.5px;
+  }
+  .ks .gq-table tbody :is(th, td) {
+    padding: 12px 4px;
+  }
+  .ks .gq-table .gq-high td {
+    font-size: 15px;
+  }
+  .ks .gq-table td small {
+    font-size: 14px;
+  }
+  .ks .gq-back {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* the smallest phones: "Cohort and Private 10" takes three lines, and all three buttons its height */
+@media (max-width: 370px) {
+  .ks .gq-table thead button {
+    min-height: 84px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
   .ks .gq * {
     animation: none !important;
   }
-  .ks .gq-seal .tick {
-    stroke-dashoffset: 0;
-  }
-}
-.ks .gq-table tbody th {
-  white-space: nowrap;
-  padding-right: 14px;
 }

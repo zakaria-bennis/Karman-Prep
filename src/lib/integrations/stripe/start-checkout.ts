@@ -29,13 +29,23 @@ import { trackServer } from "@/lib/analytics/server";
 import { settingsHref } from "@/lib/portal/settings-rules";
 import { TUTOR_PLAN_REFUSED, tutorPlanRefused } from "@/lib/tutor-affiliate/buyer";
 import { connectedStudents, pickStudent } from "@/lib/checkout/for-student";
-import { endsOnPaymentLine, holdsCohort, packageSaleEndsFor } from "@/lib/checkout/package-rules";
+import {
+  boughtCohort,
+  endsOnPaymentLine,
+  holdsCohort,
+  packageSaleEndsFor,
+} from "@/lib/checkout/package-rules";
+import { getPlan } from "@/lib/plans";
+import { offersPro } from "@/lib/portal/locks";
 import { packageSaleEnds, pageExpiry, saleDatePassed } from "@/lib/checkout/sale-window";
+import { depositLine } from "@/lib/checkout/deposit-line";
 import { cohortEnded } from "@/lib/checkout/cohort-ended";
 import { centralDay, testDateOpen } from "@/lib/dates/test-day";
+import { ownHoursFirst } from "@/lib/reserve/hours-first";
+import { allPrograms, notRunning } from "@/lib/reserve/programs";
 import { CHECKOUT_NOTICES, withNotice, type CheckoutNotice } from "@/lib/checkout/notices";
 import type { UntypedAdmin } from "@/lib/school/db";
-import { PRO_PLAN, PRO_TRIAL } from "@/lib/marketing/offer";
+import { PRO_PLAN, PRO_TRIAL, TUTOR_TRIAL } from "@/lib/marketing/offer";
 
 type CohortRow = {
   status: string | null;
@@ -48,16 +58,21 @@ type CohortRow = {
  *  buyer's own (cohort_members.user_id), so the buyer is the student: back to their Plan screen, which
  *  shows his sentence and a "Book a call" link. Without this redirect /checkout/start would send them to
  *  Billing, which forwards a student to the same screen saying nothing. */
-const cohortEndedRefusal = () => ({
+const cohortEndedRefusal = () => refuse("cohort-ended", studentBack);
+
+const studentBack = "/dashboard/student?page=account&folder=plan";
+const parentBack = "/dashboard/parent?page=account";
+/** Not sold: the buyer goes back to a page that says why. */
+const refuse = (said: CheckoutNotice, back: string) => ({
   ok: false as const,
   status: 409,
-  error: CHECKOUT_NOTICES["cohort-ended"],
-  redirect: withNotice("/dashboard/student?page=account&folder=plan", "cohort-ended"),
+  error: CHECKOUT_NOTICES[said],
+  redirect: withNotice(back, said),
 });
 
 /** Subscription statuses that still hold a plan. A second renewing plan
  *  would bill twice, so those users change plan in the Stripe portal. */
-const LIVE_STATUSES = new Set(["active", "trialing", "past_due", "incomplete"]);
+const LIVE_STATUSES = new Set(["active", "trialing", "past_due", "paused", "incomplete"]);
 
 /** `url`: Stripe's page, or a path on this site (the plan payment page). `redirect`: the page (a path
  *  on this site) that answers a refusal better than Billing does. GET /checkout/start sends the
@@ -134,7 +149,7 @@ export async function startCheckout(userId: string, input: unknown): Promise<Sta
   const supabase = createAdminClient();
   const subsQuery = supabase
     .from("subscriptions")
-    .select("stripe_customer_id, status")
+    .select("stripe_customer_id, status, plan_id")
     .eq("user_id", userId)
     .order("created_at", { ascending: false });
   // Who is buying. A brand-new account may have no record yet (role null).
@@ -156,6 +171,8 @@ export async function startCheckout(userId: string, input: unknown): Promise<Sta
   // cohort after the call; only then can that seat be paid here.
   // The seat's payment page expires as its SAT day starts in Central, like a package's (sale-window.ts).
   let seatExpiresAt: number | undefined;
+  /** The class in offer.ts, whose dates its installments follow. */
+  let programId: string | undefined;
   if (spec.planId === "cohort") {
     const { data: seat, error: seatError } =
       me && parsed.data.cohortId
@@ -188,7 +205,17 @@ export async function startCheckout(userId: string, input: unknown): Promise<Sta
     // inside Stripe's shortest expiry (30 minutes) before the SAT day the page is not opened at all
     const page = pageExpiry(packageSaleEnds(c.sat_date), new Date());
     if (!page.open) return cohortEndedRefusal();
+    // the class stays the student's after it is paid for, so the same link opens again: one seat is
+    // enough, however it was bought (here, or reserved on the site)
+    if (await boughtCohort(userId)) return refuse("cohort-bought", studentBack);
+    // Private hours come first (package-rules.ts). Reserve is the page that says so, with the hours left;
+    // hours that cannot be read throw, and no payment opens
+    const first = await ownHoursFirst(userId);
+    if (first) return { ok: false, status: 409, error: first.line, redirect: "/reserve" };
     seatExpiresAt = page.expiresAt;
+    programId = allPrograms().find((p) => p.satDate === c.sat_date)?.id;
+    // no deposit for a class that will not run (founder, 2026-12-27)
+    if (notRunning(programId)) return refuse("cohort-not-running", studentBack);
   }
 
   if (subsError) throw subsError;
@@ -211,14 +238,6 @@ export async function startCheckout(userId: string, input: unknown): Promise<Sta
   // account and saw nothing, 2026-12-01). With two or more the parent picks; with none, connects one.
   // A Cohort seat cannot hold Private hours (founder, 2026-12-02): a parent is offered only their
   // other students, and a Cohort student is refused.
-  const refuse = (said: CheckoutNotice, back: string) => ({
-    ok: false as const,
-    status: 409,
-    error: CHECKOUT_NOTICES[said],
-    redirect: withNotice(back, said),
-  });
-  const studentBack = "/dashboard/student?page=account&folder=plan";
-  const parentBack = "/dashboard/parent?page=account";
   // an admin (looking at a family's portal, say) would buy a package onto their own account
   if (role === "admin" && isPackage(spec.planId)) return refuse("admin-view", parentBack);
   let student = userId;
@@ -266,6 +285,14 @@ export async function startCheckout(userId: string, input: unknown): Promise<Sta
     };
   }
 
+  // Pro already comes with the Cohort, Private and a gift of Pro (as in checkout/parent-pay.ts). Read
+  // from what was paid or given, never the testing switch's pick
+  if (
+    spec.planId === PRO_PLAN.id &&
+    !offersPro((await getPlan(userId, undefined, undefined, {})).planId)
+  )
+    return refuse("has-pro", studentBack);
+
   // the customer an earlier plan was billed to, when it is this account's own: one a parent paid for
   // (checkout/parent-pay.ts) is the parent's customer, and their card is never offered to the student
   const billed = subs?.find((s) => s.stripe_customer_id)?.stripe_customer_id ?? null;
@@ -281,8 +308,14 @@ export async function startCheckout(userId: string, input: unknown): Promise<Sta
   // A student's renewing plan is paid on our own page, like a cohort seat (founder, 2026-11-26), not
   // on Stripe's, and so is a private package bought without a call (founder, 2026-11-28). The
   // address is a path on this site.
-  // free days once, on an account's first plan: one that held a plan before pays today
-  const trialDays = plan === PRO_PLAN.id && !subs?.length ? PRO_TRIAL.days : 0;
+  // free days once, on an account's first plan: one that held a plan before pays
+  // today; a tutor's own free days are for a first tutor plan, whatever they held as a student
+  const trialDays =
+    plan === PRO_PLAN.id && !subs?.length
+      ? PRO_TRIAL.days
+      : forTutors && !subs?.some((s) => s.plan_id === plan)
+        ? TUTOR_TRIAL.days
+        : 0;
   // a renewing plan already open in another tab is paid there or here, never twice (one-checkout.ts)
   const already = isSubscriptionPlan(plan)
     ? await openRenewal({ customerId, userId, spec, trialDays })
@@ -304,16 +337,23 @@ export async function startCheckout(userId: string, input: unknown): Promise<Sta
   }
   if (already?.url) return { ok: true, url: already.url };
   // a Cohort seat ends a Pro plan the student pays for: said before they pay. A failed
-  // read says nothing rather than stop the payment (the plan still ends once it is paid)
-  const notice = await endsOnPaymentLine(student, plan).catch(() => null);
+  // read says nothing rather than stop the payment (the plan still ends once it is paid). A deposit
+  // whose seat opens later says the day instead, and that the plan stays on until then
+  const later =
+    plan === "cohort" && parsed.data.payment === "installments"
+      ? await depositLine({ programId, student })
+      : null;
+  const notice = later ?? (await endsOnPaymentLine(student, plan).catch(() => null));
   const session = await createCheckoutSession({
     customerId,
     spec,
     userId,
     notice,
     cohortId: parsed.data.cohortId,
+    ...(programId ? { programId } : {}),
     payment: parsed.data.payment,
     ...(seatExpiresAt ? { expiresAt: seatExpiresAt } : {}),
+    ...(trialDays ? { trialDays } : {}),
     // A tutor lands on the page that makes the account a tutor's (its code, then the portal);
     // students go to their dashboard.
     successUrl: forTutors ? `${appUrl}/tutors/welcome` : `${appUrl}/dashboard/student?welcome=1`,

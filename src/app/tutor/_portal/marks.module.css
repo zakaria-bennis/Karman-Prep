@@ -1,0 +1,84 @@
+/* The icons and marks of Connections and the setup (ConnectionMarks.tsx). */
+/* a service's own icon, as its company draws it; Apple's white tile gets an edge so it shows on pale glass */
+.logo.logo {
+  display: block;
+  flex: none;
+}
+
+.logo.logo svg {
+  display: block;
+  fill: #000;
+  stroke: none;
+}
+
+.logo.logo[data-of="google"] svg {
+  fill: none;
+}
+
+.logo[data-of="apple"] {
+  box-shadow: 0 0 0 1px rgb(29 26 34 / 0.16);
+}
+
+/* ---- a state's mark ---- */
+.mark {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.mark circle {
+  opacity: 0.45;
+}
+
+.mark[data-state="later"] circle {
+  stroke-dasharray: 3 4.2;
+}
+
+.mark[data-state="on"] circle {
+  fill: #23805a;
+  stroke: none;
+  opacity: 1;
+}
+
+.mark[data-state="on"] path {
+  stroke: #f4fbf6;
+}
+
+.mark[data-state="off"] circle {
+  fill: var(--down);
+  stroke: none;
+  opacity: 1;
+}
+
+.mark[data-state="off"] path {
+  stroke: #fff6f3;
+  stroke-width: 2.6;
+}
+
+:global([data-kp-mode="dark"]) .mark[data-state="off"] path {
+  stroke: #33100b;
+}
+
+.turn {
+  transform-origin: 12px 12px;
+  animation: turn 0.9s linear infinite;
+}
+
+@keyframes turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .turn {
+    animation: none;
+  }
+}
+
+:global(:root[data-kp-still]) .turn {
+  animation: none;
+}

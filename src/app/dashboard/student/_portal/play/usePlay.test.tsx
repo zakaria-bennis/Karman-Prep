@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, render } from "@testing-library/react";
-import { useEffect } from "react";
+import { StrictMode, useEffect } from "react";
 import { beforeEach, expect, it, vi } from "vitest";
 
 const start = vi.hoisted(() => vi.fn());
@@ -12,6 +12,7 @@ vi.mock("next/dynamic", () => ({
     return null;
   },
 }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("./openActivity", () => ({ openActivity: start }));
 const auth = vi.hoisted(() => ({
   isLoaded: true,
@@ -20,6 +21,7 @@ const auth = vi.hoisted(() => ({
 vi.mock("@clerk/nextjs", () => ({ useAuth: () => auth }));
 
 const { usePlay } = await import("./usePlay");
+const { useQuizUp } = await import("./quizUp");
 type Play = ReturnType<typeof usePlay>["play"];
 
 const player: { play?: Play } = {};
@@ -123,4 +125,28 @@ it("an ending can lead straight on: the layer closes, and the next activity open
   });
   expect(start).toHaveBeenLastCalledWith(next, "user_a");
   expect(layer.mock.lastCall![0]).toMatchObject({ request: next });
+});
+
+it("a quiz reopened as the page starts holds the screen, though React runs the start twice", () => {
+  let looked = false;
+  const seen: { up?: boolean } = {};
+  function Reopens() {
+    const { reopen, layer } = usePlay();
+    seen.up = useQuizUp();
+    useEffect(() => {
+      if (looked) return;
+      looked = true;
+      reopen({ request: { kind: "daily" } } as never);
+    }, [reopen]);
+    return layer;
+  }
+  const page = render(
+    <StrictMode>
+      <Reopens />
+    </StrictMode>
+  );
+  expect(seen.up).toBe(true);
+  act(() => closeLayer());
+  expect(seen.up).toBe(false);
+  page.unmount();
 });

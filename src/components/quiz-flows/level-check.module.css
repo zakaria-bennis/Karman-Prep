@@ -14,12 +14,141 @@
   color: var(--soft);
   font-size: 14px;
 }
-.reviews {
-  display: grid;
-  gap: 12px;
-  margin-top: 12px;
-}
 .offerTitle {
   font-weight: 750;
   letter-spacing: -0.01em;
+}
+
+/* "Review every question" (LevelCheckReview.tsx): the two sections as cards like the score's own, a tile
+   for each question, and the question that was pressed under them */
+.review {
+  display: grid;
+  gap: 12px;
+}
+.half,
+.opened {
+  scroll-margin-block: 72px 16px;
+  padding: 20px;
+  border-radius: 18px;
+  background: var(--tray);
+}
+.half h2,
+.opened h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 750;
+  letter-spacing: -0.01em;
+}
+.half p {
+  color: var(--soft);
+  font-size: 16px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+/* two classes: the stage clears the margin of every list inside it (stage.module.css) */
+.review .half ol {
+  display: grid;
+  grid-template-columns: repeat(var(--per), minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 16px;
+}
+.half .tile {
+  --mark: var(--miss);
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 5px;
+  width: 100%;
+  min-height: 60px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--mark) 20%, transparent);
+  color: var(--ink);
+  font-size: 18px;
+  font-weight: 750;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  transition:
+    background-color 100ms ease,
+    transform var(--t-ui, 160ms) var(--out);
+}
+.half .tile[data-right],
+.verdict[data-right] {
+  --mark: var(--right);
+}
+.tile svg,
+.verdict svg {
+  fill: none;
+  stroke: var(--mark);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* the one that is open is the ink itself, as in the quiz's own question list */
+.half .tile[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--sky);
+}
+.half .tile[aria-pressed="true"] svg {
+  stroke: currentColor;
+}
+@media (hover: hover) and (pointer: fine) {
+  .half .tile:not([aria-pressed="true"]):hover {
+    background: color-mix(in srgb, var(--mark) 34%, transparent);
+    transform: translateY(-2px);
+  }
+}
+.half .tile:active {
+  transform: scale(0.96);
+}
+/* a question is as wide as the quiz draws it (reviewed.module.css), in the middle of its card */
+.opened {
+  display: grid;
+  grid-template-columns: minmax(0, 760px);
+  justify-content: center;
+  gap: 12px;
+}
+.opened:focus {
+  outline: none;
+}
+.opened header {
+  display: grid;
+  gap: 6px;
+}
+.opened header p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  color: var(--soft);
+  font-size: 16px;
+  font-weight: 600;
+}
+.verdict {
+  --mark: var(--miss);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--mark);
+  font-weight: 750;
+}
+.walk {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.walk button:disabled {
+  visibility: hidden;
+}
+@media (max-width: 560px) {
+  .half,
+  .opened {
+    padding: 16px 14px;
+  }
+  .review .half ol {
+    gap: 6px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .half .tile {
+    transition: none;
+  }
 }

@@ -1,19 +1,20 @@
 /*
  * Server only. Time trials on one to three skills, a domain or a section (founder, 2026-11-20 and
  * 2026-12-22). A section trial is a whole module (src/lib/assembler/time-trial-run.ts). The others are
- * the same machinery on 15 to 20 questions from the 72 skills' pools. The first round is at the real SAT's
+ * the same machinery on 15 to 20 questions from the skills' pools. The first round is at the real SAT's
  * time, then 0.9 and 0.8 of it, each after a pass (src/lib/student/time-trial.ts). A skill keeps its own
  * pace, whichever trials it was in; a domain keeps its own rounds.
  */
 import "server-only";
-import { loadQuizAccess, PlanLimitError } from "@/lib/assembler/plan-gate";
+import { loadQuizAccess } from "@/lib/assembler/plan-gate";
+import { assertEnoughForTrial } from "@/lib/assembler/plan-limit";
 import {
   answeredInRuns,
   findOpenRun,
-  insertRun,
   latestFinishedRun,
   loadResponses,
 } from "@/lib/assembler/run-store";
+import { insertOneStart } from "@/lib/assembler/one-start";
 import { openView } from "@/lib/assembler/run-picks";
 import type { RunView } from "@/lib/assembler/run-types";
 import { buildView } from "@/lib/assembler/run-view";
@@ -24,7 +25,8 @@ import {
   trialTimeIsUp,
 } from "@/lib/assembler/time-trial-run";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { SKILLS72 } from "@/lib/skills/ids72";
+import { scopesBefore } from "../scopes-before";
+import { currentSkillId, SKILLS72 } from "@/lib/skills/ids72";
 import { createAdminClient } from "@/lib/supabase/server";
 import { stableHash } from "@/lib/catalog-practice/picker";
 import {
@@ -42,6 +44,10 @@ import type { TrialScope } from "../types";
 import { trialName } from "../trial-name";
 import { scopeKey, skillsOf } from "./play-runs";
 import { pool72 } from "./pool72";
+import type { Allowed } from "./student-id";
+
+/** A skill or domain round of fewer would not mean much. */
+const MIN_QUESTIONS = 4;
 
 export const trialSize = (scope: Exclude<TrialScope, { kind: "section" }>) =>
   scope.kind === "domain"
@@ -79,7 +85,9 @@ async function finishedSkillTrials(clerkId: string) {
     .limit(200);
   if (error) throw new Error("Saved run could not be loaded");
   return ((data ?? []) as { scope: string; trial: TrialRoundResult | null }[]).flatMap((r) =>
-    r.trial ? [{ skillIds: r.scope.split(":")[2].split("+"), trial: r.trial }] : []
+    r.trial
+      ? [{ skillIds: r.scope.split(":")[2].split("+").map(currentSkillId), trial: r.trial }]
+      : []
   );
 }
 
@@ -90,7 +98,7 @@ export async function trialStanding(
 ): Promise<{ start: TrialStart; open: boolean; questions: number; seconds: number }> {
   const key = keyOf(scope);
   const [open, standing, answers] = await Promise.all([
-    findOpenRun(clerkId, "time-trial", key),
+    findOpenRun(clerkId, "time-trial", scopesBefore(key)),
     standingOf(clerkId, scope),
     loadBaselineAnswers(clerkId, scope.kind !== "section").catch(() => []),
   ]);
@@ -126,21 +134,22 @@ function subjectOfScope(scope: TrialScope): "math" | "reading" {
 }
 
 /** Starts the scope's next round, resumes the open one while its time lasts, or sets an expired,
- *  unsubmitted one aside and starts the next (abandonStaleTrial). */
+ *  one with no answer aside and starts the next (abandonStaleTrial). */
 export async function startTrial(
   clerkId: string,
   scope: TrialScope,
   /** Made ready behind its placard: the clock waits for Start (time-trial-run.ts, beginTrial). */
-  wait = false
+  wait = false,
+  allowed?: Allowed
 ): Promise<RunView> {
-  if (scope.kind === "section") return startTimeTrial(clerkId, sectionOf(scope), wait);
+  if (scope.kind === "section") return startTimeTrial(clerkId, sectionOf(scope), wait, allowed);
   const skills = skillsIn(scope);
   if (!skills.length) throw new Error("Practice session is unavailable");
   const key = keyOf(scope);
   // everything the round needs that does not wait on the plan is read beside the open run
   // (speed pass, 2026-12-03); the open run still wins, and the plan's limit is met only after it
   const early = <T>(read: Promise<T>): Promise<T> => (read.catch(() => undefined), read);
-  const openRead = findOpenRun(clerkId, "time-trial", key);
+  const openRead = early(findOpenRun(clerkId, "time-trial", scopesBefore(key)));
   const accessRead = early(loadQuizAccess(clerkId));
   const heard = early(answeredInRuns(clerkId));
   const standingRead = early(standingOf(clerkId, scope));
@@ -148,6 +157,7 @@ export async function startTrial(
   const skillIds = skills.map((s) => s.id);
   const size = trialSize(scope);
   const perSkill = Math.max(12, Math.ceil((size * 3) / skills.length));
+  await allowed;
   const open = await openRead;
   // the questions of a round just set aside count as seen for the next one: they come after
   // never-answered ones, but a small skill pool still fills the round with them
@@ -159,8 +169,7 @@ export async function startTrial(
     looked = setAside;
   }
   const access = await accessRead;
-  if (access.questionsLeft === 0)
-    throw new PlanLimitError("You have used the Free plan's 50 questions.");
+  assertEnoughForTrial(access, MIN_QUESTIONS);
   const section = subjectOfScope(scope);
   const [standing, history, pool, answers] = await Promise.all([
     standingRead,
@@ -202,37 +211,42 @@ export async function startTrial(
     .slice(0, Math.min(size, access.questionsLeft ?? size))
     .map((x) => x.item)
     .sort((a, b) => a.difficulty - b.difficulty);
-  if (picked.length < 4) throw new Error("No distinct approved questions are available");
+  if (picked.length < MIN_QUESTIONS)
+    throw new Error("No distinct approved questions are available");
   const ids = picked.map((i) => i.id);
   const name = trialName(scope);
-  const run = await insertRun({
-    studentId: clerkId,
-    kind: "time-trial",
-    runKey: `time-trial:${key}:${crypto.randomUUID()}`,
-    scope: key,
-    form: {
-      title: "Time trial",
-      grading: "end",
-      trial: start,
-      ...(wait ? { waiting: true as const } : {}),
-      play: {
-        mode: "trial",
-        scope,
-        skills: Object.fromEntries(picked.map((i) => [i.id, { s: i.skill72, d: i.domain72 }])),
-      },
-      sections: [
-        {
-          key: section === "reading" ? "rw1" : "m1",
-          title: `${name}, round ${start.round}`,
-          subject: section,
-          seconds: trialSeconds(section, start.multiplier, ids.length),
-          questionIds: ids,
+  const { run, made } = await insertOneStart(
+    {
+      studentId: clerkId,
+      kind: "time-trial",
+      scope: key,
+      form: {
+        title: "Time trial",
+        grading: "end",
+        trial: start,
+        ...(wait ? { waiting: true as const } : {}),
+        play: {
+          mode: "trial",
+          scope,
+          practiceSet: access.practiceSet,
+          skills: Object.fromEntries(picked.map((i) => [i.id, { s: i.skill72, d: i.domain72 }])),
         },
-      ],
+        sections: [
+          {
+            key: section === "reading" ? "rw1" : "m1",
+            title: `${name}, round ${start.round}`,
+            subject: section,
+            seconds: trialSeconds(section, start.multiplier, ids.length),
+            questionIds: ids,
+          },
+        ],
+      },
+      snapshots: ids.map((id) => pool.snapshots.get(id)!),
+      items: picked,
+      sequence: [],
     },
-    snapshots: ids.map((id) => pool.snapshots.get(id)!),
-    items: picked,
-    sequence: [],
-  });
-  return buildView(run, []);
+    `time-trial:${key}`,
+    { open, answered: history }
+  );
+  return made ? buildView(run, []) : openView(run, await loadResponses(run.id));
 }

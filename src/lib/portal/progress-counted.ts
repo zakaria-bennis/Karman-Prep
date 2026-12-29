@@ -1,6 +1,7 @@
 /*
- * The answers Progress counts as questions, time and pacing but that never move a skill: a full-length
- * exam's answered questions and the daily challenge's answers. Pure: load.ts reads the rows.
+ * The answers Progress counts as questions, time and pacing but that never move a skill: the answers of
+ * time trials, the level check and the older full tests, a full-length exam's answered questions and the
+ * daily challenge's answers. Pure: load.ts reads the rows.
  *
  * Before 2026-12-10 Progress took an exam's scored questions only (90 of 98 answered) and none of its
  * time, and read the challenge only as a day, so a student who finished a full exam saw 0m invested
@@ -23,6 +24,25 @@ export type ChallengeRow = {
   answered_at: string | null;
   active_ms: number | null;
 };
+
+/** What a quiz answer needs to be counted. */
+type QuizAnswerRow = {
+  student_answer: string;
+  is_correct: boolean;
+  answered_at: string;
+  response_time_seconds: number;
+};
+
+/** The answers of quizzes that never move a level (time trials, the level check, the older full tests).
+ *  A question the clock ran out on is kept as a blank row: not an answer. */
+export const quizAnswersCounted = (rows: readonly QuizAnswerRow[]): ProgressAnswer[] =>
+  rows
+    .filter((r) => r.student_answer.trim() !== "")
+    .map((r) => ({
+      at: r.answered_at,
+      correct: r.is_correct,
+      seconds: activeSeconds(r.response_time_seconds),
+    }));
 
 /** Each finished sitting's answered questions, dated when the sitting finished (the exam's day), with
  *  the seconds the exam timed on each. The module clock bounds those seconds, so they are not capped.

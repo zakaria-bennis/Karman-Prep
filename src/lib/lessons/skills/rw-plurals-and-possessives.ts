@@ -2,18 +2,18 @@ import type { Lesson } from "../types";
 
 const lesson: Lesson = {
   id: "rw-plurals-and-possessives",
-  spot: "The choices are the same word with the apostrophe in different places, or with no apostrophe at all.",
+  spot: "The choices are the same word with the apostrophe in different places or with no apostrophe, or a set such as its and it's, or their, they're and there.",
   rules: [
     "More than one: farmers",
     "One owner: farmer's",
     "Many owners: farmers'",
-    "its = belonging to it; it's = it is",
+    "Owns: its, their, whose. Two words: it's, they're, who's",
   ],
   figure: {
     kind: "words",
     sentence: "The two ______ nests sat side by side in the old oak tree.",
     words: [
-      { word: "robins", fit: false, note: "plural, but nothing owned" },
+      { word: "robins", fit: false, note: "plural, but shows no owner" },
       { word: "robin's", fit: false, note: "only one owner" },
       { word: "robins'", fit: true, note: "two robins own the nests" },
       { word: "robins's", fit: false, note: "not a correct form" },
@@ -25,7 +25,7 @@ const lesson: Lesson = {
       "Ask whether the word owns the noun right after it.",
       "Nothing owned: a plain plural, with no apostrophe.",
       "One owner: add 's. More than one owner ending in s: add an apostrophe after the s.",
-      "For pronouns, say the contraction in full. If it is or they are does not fit, use its or their.",
+      "For pronouns, say the contraction in full. If it is, it has or they are does not fit, use its or their.",
     ],
   },
   tries: [
@@ -76,15 +76,6 @@ const lesson: Lesson = {
       text: "The one-owner form, sister's, cannot stand for two sisters, and sisters' cannot stand for one. Count the owners before you place the apostrophe.",
     },
   ],
-  tip: {
-    kind: "reading",
-    title: "Say it in full",
-    steps: [
-      "For its, their or whose, say the long form out loud: it is, they are, who is.",
-      "If the long form makes sense, use the apostrophe. If not, use the form without one.",
-      "For a noun, look at the next word. If it is owned, add an apostrophe; if not, keep the plural plain.",
-    ],
-  },
   quiz: [
     {
       passage:
@@ -124,15 +115,12 @@ const lesson: Lesson = {
       subject: "reading",
     },
     {
-      text: "In which sentence does the blank need an apostrophe after the s, as in owners'?",
-      choices: [
-        "The ______ of the three shops met to plan a street fair.",
-        "All three ______ shops will stay open late for the street fair.",
-        "Only one ______ shop will sell lemonade at the street fair.",
-        "The three ______ agreed to close early on the day of the street fair.",
-      ],
-      right: 1,
-      why: "Look for an owned thing, then count the owners. In the sentence about all three shops, the shops belong to three owners, so it needs owners'. In the sentence about one shop, there is a single owner, so it needs owner's; owners' there is the **Wrong number of owners** trap. In the other two sentences, the word after the blank is of or agreed, so nothing is owned and the plain plural owners fits.",
+      passage:
+        "The two robots that clean the museum's floors at night never bump into a statue. Cameras on ______ sides show the robots every object in the room, even in the dark.",
+      text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
+      choices: ["their", "they're", "theirs", "there"],
+      right: 0,
+      why: "Look at the word after the blank: sides. The sides belong to the robots, so the blank needs the word that owns, their. Say they're in full: cameras on they are sides. That makes no sense. There names a place. Theirs also shows an owner, but no noun can follow theirs, and here the noun sides comes next.",
       subject: "reading",
     },
     {

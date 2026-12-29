@@ -30,13 +30,10 @@ export const ALL_OFF: Switches = {
 export const canTry = (part: AiPart): boolean => part !== "session";
 
 type Env = Record<string, string | undefined>;
-/** The server has the key it needs. Calculator work is checked with no AI, so "work" always has. */
+/** The server has the key it needs. Calculator work is checked with no AI, but the same panel asks for
+ *  writing and photos, which nobody could read without one. */
 export const hasKey = (env: Env, part: AiPart): boolean =>
-  part === "work"
-    ? true
-    : part === "remix"
-      ? remixReady(env)
-      : aiReady(env, part === "session" ? "session" : "tutor");
+  part === "remix" ? remixReady(env) : aiReady(env, part === "voice" ? "tutor" : part);
 
 /** What one account has. Talking is a way to reach the tutor, so it goes with it. */
 export function partsOf(switches: Switches, staff: boolean, env: Env): Set<AiPart> {

@@ -8,24 +8,22 @@ import { placementPending } from "./placement-pending";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { SkillLevel } from "@/components/portal/skill-levels";
 import type { StudentAccount, StudentContext } from "@/lib/student/context";
+import { showsCalendar } from "@/lib/student/plan-gate";
 import { loadCalendar } from "@/components/student-portal/calendar/load";
-import { challengeAnsweredCount } from "@/lib/daily-ten/challenge";
 import { challengeDayKey } from "@/lib/daily-challenge/selection";
-import { dailyTenDays, doneToday } from "@/lib/student/daily-ten";
-import { predictedFromRange } from "@/lib/student/progress";
-import { mendedOf } from "@/lib/exams/held";
-import type { ExamResult } from "@/lib/exams/result";
-import { scoredResult } from "@/lib/exams/scored-result";
+import { DAILY_TENS_MOST, daysOfDailyTens, doneToday } from "@/lib/student/daily-ten";
 import {
+  LEVEL_RUN_KINDS,
   levelsBySubSkill,
-  loadRunAnswers,
-  loadSkillAnswers,
   loadStoredLevels,
-  withStored,
+  practiceAnswersOf,
+  runAnswersOf,
   type SkillAnswer,
 } from "@/lib/student/skill-levels-server";
 import { subSkillQuestionCount } from "@/lib/subskills/map";
 import { createAdminClient } from "@/lib/supabase/server";
+import { keptFor } from "@/lib/cache/kept";
+import { requestPlanSource } from "@/lib/plans/request-source";
 import { studentSettings } from "./student-settings";
 import { quizAccessFor } from "@/lib/assembler/plan-gate";
 import { CHALLENGE_SUBJECTS, getClaimState, getUsage } from "@/lib/plans";
@@ -35,31 +33,39 @@ import { begunOf, type OpenRunRow } from "./begun";
 import type { PortalData, Unread } from "./data";
 import { portalPlanOf } from "./plan";
 import { loadEntry } from "@/lib/score-reports/entry";
-import { loadProGuarantee } from "@/lib/pro-guarantee/store";
-import { keptDaysRead } from "@/lib/student/kept-days";
+import { daysOfExams, loadProGuarantee } from "@/lib/pro-guarantee/store";
+import { examTakenAt, keptDaysOf } from "@/lib/student/kept-days";
 import { FREE_DAY_SHOWN, dayKey, freeDayOf } from "@/lib/student/streak";
 import { ownSessionsOfStudent } from "@/lib/tutor-portal/own-sessions";
-import { loadHomework, sessionsOf, workshopOf } from "./homework";
-import { loadStudyPlan } from "@/lib/study-plan/store";
-import { loadLessonProgress } from "@/lib/lessons/progress";
+import { examOpensAt } from "./exam-hold";
+import { lastReinforce } from "./last-reinforce";
+import { homeworkOf, homeworkReads, sessionsOf, withPlacementDue, workshopOf } from "./homework";
+import { loadPlanAnswers, type QuizRow } from "@/lib/study-plan/answers";
+import { loadStudyPlan, planSince } from "@/lib/study-plan/store";
+import { lessonProgressOf } from "@/lib/lessons/progress";
 import { planExams } from "@/lib/study-plan/student";
-import { readSittings } from "./mistakes";
+import { withBegun } from "@/lib/study-plan/work";
+import { readSittings, type DrawSittings } from "./mistakes";
+import { sittingsLater } from "./sittings-later";
+import { countsOf } from "./challenge-counts";
 import { loadRewards } from "./rewards";
-import { payUnpaidRunCoins } from "@/lib/play/server/unpaid-coins";
+import { owesCoins, payUnpaidRunCoins } from "@/lib/play/server/unpaid-coins";
 import { generatedAdminView, type GeneratedAdminView } from "@/lib/generator/admin";
-import { everyRow, orNone, quiet, rows } from "./safe-reads";
+import { orNone, quiet, rows as rowsOf } from "./safe-reads";
+import { finishedRuns, startStudentRows, type StudentRows } from "./student-rows";
 import { loadSchedule } from "./schedule";
-import { between, buildStudent, type ProgressInput } from "./progress";
+import { levelCheckScores, scoredExams } from "./predicted";
+import { between, buildStudent } from "./progress";
 import {
   challengeCounted,
   challengeDaysCentral,
   examAnswersCounted,
-  type ChallengeRow,
-  type ExamResponseRow,
+  quizAnswersCounted,
 } from "./progress-counted";
 import { bridgedLevel, bridgedQuestions } from "./skill-bridge";
-import { readStored72 } from "@/lib/play/server/levels72";
-import { level72 } from "@/lib/skills/level72";
+import { readStored72Read } from "@/lib/play/server/levels72";
+import { atRisk72, level72, tried72 } from "@/lib/skills/level72";
+import { ownLevels } from "@/lib/skills/own-levels";
 import { TOP_LEVEL } from "@/lib/play/mastery";
 import { SKILLS72 } from "@/lib/skills/ids72";
 import { libraryQuestionCount, loadSkill72Reach } from "@/lib/bank/skills72-read";
@@ -70,29 +76,18 @@ import { upcomingSatDates } from "@/lib/dates/upcoming-sat-dates";
 
 const NAMES = SECTIONS.flatMap((s) => SKILLS[s].flatMap((d) => d.skills.map((k) => k.name)));
 
-/** Each of the 72 by its name, to its id (saved levels are kept by id). */
+/** Each skill by its name, to its id (saved levels are kept by id). */
 const ID_OF = new Map(SKILLS72.map((s) => [s.name, s.id]));
 
 /** Platinum skills on a past day, from the answers up to then (no saved level says when it was
  *  reached); today's count is read from the levels shown (`proficientNow`). */
 const proficientOf = (levels: ReadonlyMap<string, SkillLevel>) =>
-  NAMES.filter((name) => bridgedLevel(name, levels) === TOP_LEVEL).length;
-
-/** The runs whose saved result holds a predicted score. */
-const SCORED_KINDS = ["full-test", "diagnostic"];
-
-type RunRow = {
-  kind: string;
-  completed_at: string;
-  result: {
-    right?: number;
-    total?: number;
-    predicted?: { reading: number; math: number; total: number };
-  } | null;
-};
+  SKILLS72.filter((s) => bridgedLevel(s.id, levels) === TOP_LEVEL).length;
 
 /** How long the page waits for a run's unpaid coins to be banked before it reads the balance. */
 export const PAY_WAIT_MS = 1500;
+/** How long the page waits for an exam left until its time ran out to be scored. */
+export const END_EXAM_WAIT_MS = 6000;
 /** How long the page waits for an admin's question counts (the Library's admin view). */
 export const ADMIN_COUNTS_WAIT_MS = 2500;
 
@@ -124,34 +119,104 @@ export function adminView(): Promise<GeneratedAdminView | null> {
 }
 
 /**
- * The portal's reads that need the student's account id and plan but nothing more of the context:
- * they start the moment the account row and plan are in, not after the teachers and open homework
- * are counted (portal load, 2026-12-04: a wait of one more round trip).
+ * The portal's reads that need the student's plan but nothing more of the context: they start the
+ * moment the account row and plan are in, not after the teachers and open homework are counted
+ * (portal load, 2026-12-04: a wait of one more round trip).
  */
-function startAccountReads(db: SupabaseClient, clerkId: string, account: StudentAccount) {
+function startAccountReads(
+  db: SupabaseClient,
+  clerkId: string,
+  account: StudentAccount,
+  rows: StudentRows,
+  nowMs: number
+) {
   // only a plan with limits (Free) needs its usage counted
   const limited = account.plan.entitlements.questionLimit !== null;
+  const planId = account.plan.id;
   return {
     userId: account.userId,
-    planId: account.plan.id,
+    planId,
     limited,
-    diagnostics: rows<{
-      taken_at: string;
-      score_range_low: number;
-      score_range_high: number;
-    }>(
-      db
-        .from("diagnostic_results")
-        .select("taken_at, score_range_low, score_range_high")
-        .eq("user_id", account.userId)
-        .limit(100)
-    ),
-    settings: studentSettings(clerkId),
     usage: limited ? getUsage(clerkId).catch(() => undefined) : undefined,
+    calendar: showsCalendar(account.plan)
+      ? loadCalendar({ clerkId, ...account }, nowMs).catch(() => null)
+      : null,
+    // Pro and Free have their own study plan
+    planAnswers: hasStudyPlan(planId)
+      ? quiet(
+          loadPlanAnswers(db, clerkId, planSince(nowMs), {
+            quiz: rows.runAnswers,
+            exam: rows.examAnswers,
+            challenge: rows.challenges,
+          })
+        )
+      : undefined,
+    // only a student whose own plan is Pro can be covered; the read never fails the portal
+    proGuarantee: ["pro", "free", "practice"].includes(planId)
+      ? loadProGuarantee(clerkId, new Date(nowMs), {
+          // a read that fails is told (workUnread), never counted as none
+          daily: quiet(dailyDays(rows)),
+          exams: quiet(rows.exams.then(daysOfExams)),
+        }).catch(() => null)
+      : null,
   };
 }
 
 type AccountReads = ReturnType<typeof startAccountReads>;
+
+const hasStudyPlan = (planId: string) => planId === "pro" || planId === "free";
+
+/** The days with a finished Daily 10, newest first. */
+const dailyDays = (rows: StudentRows): Promise<string[]> =>
+  rows.runs.then((runs) =>
+    daysOfDailyTens(
+      finishedRuns(runs)
+        .filter((r) => r.kind === "daily-ten")
+        .sort((a, b) => Date.parse(b.started_at) - Date.parse(a.started_at))
+        .slice(0, DAILY_TENS_MOST)
+    )
+  );
+
+/** The days that count for the streak, the same ones the Daily 10 is paid for (kept-days.ts); null when
+ *  any of them could not be read. */
+async function keptDays(rows: StudentRows): Promise<string[] | null> {
+  try {
+    const [runs, challenges, exams, practice, account, saved] = await Promise.all([
+      rows.runs,
+      rows.challenges,
+      rows.exams,
+      rows.practice,
+      rows.account,
+      rows.saves,
+    ]);
+    return keptDaysOf({
+      runs: finishedRuns(runs),
+      challenges,
+      times: [
+        ...exams.map(examTakenAt),
+        ...practice.map((s) => s.completed_at),
+        ...account.lesson_progress.map((l) => l.done_at),
+      ],
+      plan: account.study_plan_days,
+      saved,
+    });
+  } catch (error) {
+    console.error("[streak] kept days not read", error instanceof Error ? error.message : error);
+    return null;
+  }
+}
+
+/** The SAT dates from today on, the same for every student. */
+const satDatesFrom = (db: SupabaseClient, today: string) =>
+  keptFor(10 * 60_000, `sat-dates:${today}`, async () => {
+    const { data, error } = await db
+      .from("sat_dates")
+      .select("test_date")
+      .gte("test_date", today)
+      .order("test_date");
+    if (error) throw error;
+    return (data ?? []) as { test_date: string }[];
+  }).catch(() => []);
 
 /**
  * The portal's reads that need only the student's Clerk id. The page starts them the moment it knows
@@ -167,128 +232,84 @@ export function startPortalReads(
 ) {
   const db = createAdminClient() as unknown as SupabaseClient;
   const today = dayKey(nowMs);
+  // each table once, shared by everything below (student-rows.ts)
+  const rows = startStudentRows(
+    db,
+    clerkId,
+    nowMs,
+    own
+      ? (left) =>
+          within(
+            // loaded only when there is one: the exam's grading is large
+            import("@/lib/exams/end-left").then((m) =>
+              m.endLeftExams(clerkId, left, new Date(nowMs))
+            ),
+            END_EXAM_WAIT_MS,
+            false
+          )
+      : undefined
+  );
   let byAccount: AccountReads | undefined;
-  // a Progress read that failed: the page says it didn't load, never "0 of 2 taken"
+  let past: Promise<DrawSittings> | undefined;
+  // Progress and the Schedule, when a read failed: the page says it didn't load, never "0 of 2 taken"
   const unread = new Set<Unread>();
   const lost = () => unread.add("progress");
+  const listed = <T>(read: Promise<T[]>, what: string) => orNone(read, [], what, lost);
+  const rewardSources = {
+    exams: rows.exams,
+    runs: rows.runs,
+    challenges: rows.challenges,
+    saves: rows.saves,
+  };
   return {
     clerkId,
     nowMs,
     own,
     unread,
+    rows,
     /** Starts the reads that need the account id and plan (loadStudentContext's onAccount). */
     onAccount: (account: StudentAccount) => {
-      byAccount = startAccountReads(db, clerkId, account);
+      byAccount = startAccountReads(db, clerkId, account, rows, nowMs);
     },
     accountReads: () => byAccount,
-    // these throw rather than hand back part of the answers; the portal still opens without them,
-    // with levels at Not started, as it did before (data audit review, 2026-12-04)
-    answers: orNone(loadSkillAnswers(clerkId), [], "practice answers", lost),
-    runAnswers: orNone(loadRunAnswers(clerkId), [], "run answers", lost),
+    // the portal still opens without the answers, with levels at Not started (data audit review,
+    // 2026-12-04)
+    answers: listed(rows.practice.then(practiceAnswersOf), "practice answers"),
+    runAnswers: listed(
+      rows.runAnswers.then((all) => runAnswersOf(all.filter(movesLevels))),
+      "run answers"
+    ),
+    // time trials, the level check and the older full tests: questions and time on Progress, no level
+    otherRunAnswers: listed(
+      rows.runAnswers.then((all) => quizAnswersCounted(all.filter((r) => !movesLevels(r)))),
+      "time trial answers"
+    ),
     stored: quiet(loadStoredLevels(clerkId, nowMs)),
-    // the 72 skills' levels the skill set and Daily 10 rules saved (src/lib/play/mastery.ts)
-    saved72: quiet(readStored72(clerkId)),
-    daily: quiet(dailyTenDays(clerkId)),
-    // every row, a page at a time: one read stops at 1,000 rows however many are asked for, and
-    // these were cut off unordered, so a busy student's latest exam could drop out of the
-    // predicted score (data audit, 2026-12-04). Only full tests and diagnostics carry a score
-    // worth reading, so the large `result` is read for those alone (data audit review).
-    runs: Promise.all([
-      everyRow<RunRow>(
-        (from, to) =>
-          db
-            .from("quiz_runs")
-            .select("kind, completed_at")
-            .eq("student_id", clerkId)
-            .not("completed_at", "is", null)
-            .order("id", { ascending: true })
-            .range(from, to),
-        lost
-      ),
-      everyRow<RunRow>(
-        (from, to) =>
-          db
-            .from("quiz_runs")
-            .select("kind, completed_at, result")
-            .eq("student_id", clerkId)
-            .in("kind", SCORED_KINDS)
-            .not("completed_at", "is", null)
-            .order("id", { ascending: true })
-            .range(from, to),
-        lost
-      ),
-    ]).then(([all, scored]) => [
-      ...all.filter((r) => !SCORED_KINDS.includes(r.kind)).map((r) => ({ ...r, result: null })),
-      ...scored,
-    ]),
-    challenges: everyRow<ChallengeRow>(
-      (from, to) =>
-        db
-          .from("daily_challenge_answers")
-          .select("day, is_correct, answered_at, active_ms")
-          .eq("student_id", clerkId)
-          .order("day", { ascending: true })
-          .order("subject", { ascending: true })
-          .range(from, to),
-      lost
+    // the skills' levels the skill set and Daily 10 rules saved (src/lib/play/mastery.ts)
+    saved72: quiet(
+      readStored72Read(clerkId).then((saved) => {
+        // worked out from answers alone, a level can read higher than the one kept: nothing is unlocked on it
+        if (!saved) lost();
+        return saved;
+      })
     ),
-    sessions: everyRow<{ completed_at: string | null }>(
-      (from, to) =>
-        db
-          .from("catalog_practice_sessions")
-          .select("completed_at")
-          .eq("student_id", clerkId)
-          .not("completed_at", "is", null)
-          .order("id", { ascending: true })
-          .range(from, to),
-      lost
-    ),
-    trials: everyRow<{ started_at: string }>(
-      (from, to) =>
-        db
-          .from("time_trial_runs")
-          .select("started_at")
-          .eq("student_id", clerkId)
-          .order("id", { ascending: true })
-          .range(from, to),
-      lost
-    ),
-    // The full-length exams (src/lib/exams): each finished one is a scored exam for the prediction.
-    examSittings: rows<{
-      id: string;
-      completed_at: string;
-      form: number;
-      result: ExamResult | null;
-    }>(
-      db
-        .from("exam_sittings")
-        .select("id, completed_at, form, result")
-        .eq("student_id", clerkId)
-        .not("completed_at", "is", null)
-        .limit(200),
-      lost
-    ),
+    // Today only marks the Daily 10 done or not: none when they could not be read (`runs` tells it)
+    daily: dailyDays(rows).catch(() => []),
+    runs: listed(rows.runs.then(finishedRuns), "quizzes"),
+    challenges: listed(rows.challenges, "challenge answers"),
+    practice: rows.practice.catch(() => []),
+    trials: listed(rows.trials, "time trials"),
+    // each finished exam is a scored one for the prediction
+    exams: listed(rows.exams, "exams"),
     // every answered question of the student's finished exams: they count as questions, time and
     // pacing on Progress (src/lib/portal/progress-counted.ts), never toward a skill
-    examResponses: everyRow<ExamResponseRow>(
-      (from, to) =>
-        db
-          .from("exam_responses")
-          .select("sitting_id, answer, is_correct, seconds, exam_sittings!inner(completed_at)")
-          .eq("student_id", clerkId)
-          .not("exam_sittings.completed_at", "is", null)
-          .not("answer", "is", null)
-          .order("sitting_id", { ascending: true })
-          .order("question_id", { ascending: true })
-          .range(from, to),
-      lost
-    ),
+    examAnswers: listed(rows.examAnswers, "exam answers"),
     // what was started and not finished, newest first, with the answers so far (begun.ts)
-    open: rows<OpenRunRow>(
+    open: rowsOf<OpenRunRow>(
       db
         .from("quiz_runs")
         .select(
-          "kind, scope, size:form->adaptive->size, sections:form->sections, quiz_run_responses(question_id), quiz_run_picks(question_id, answer)"
+          "kind, scope, size:form->adaptive->size, mode:form->play->>mode, practiceSet:form->play->practiceSet, grading:form->>grading, sections:form->sections, quiz_run_responses(question_id), quiz_run_picks(question_id, answer)"
         )
         .eq("student_id", clerkId)
         .in("kind", ["daily-ten", "practice-set", "diagnostic"])
@@ -298,25 +319,33 @@ export function startPortalReads(
     ),
     // every skill's questions by level and set; filtered by the student's plan once it is known
     reach: quiet(loadSkill72Reach(db)),
-    // the days that count for the streak, the same ones the Daily 10 is paid for
-    kept: keptDaysRead(clerkId).then((days) => {
+    kept: keptDays(rows).then((days) => {
       if (!days) lost();
       return days;
     }),
-    challengeToday: challengeAnsweredCount(clerkId, challengeDayKey(new Date(nowMs))).catch(
-      () => 0
-    ),
-    satDates: rows<{ test_date: string }>(
-      db.from("sat_dates").select("test_date").gte("test_date", today).order("test_date")
-    ),
-    sittings: quiet(readSittings(db, clerkId)),
-    // the student's own load: a run's coins kept unpaid (its multiplier unread when it finished)
-    // are banked first, so the balance read after holds them (play/server/unpaid-coins.ts); never
-    // waited on longer than PAY_WAIT_MS: slower, they finish behind the page and show on the next
+    satDates: satDatesFrom(db, today),
+    /** The past sittings: started when they are first asked for, since they are the largest read by far
+     *  and the first screen draws without them. */
+    sittings: () => (past ??= quiet(readSittings(db, clerkId))),
+    // the student's own load: a run's coins kept unpaid (its multiplier unread when it finished) are
+    // banked first, so the balance read after holds them (play/server/unpaid-coins.ts); never waited
+    // on longer than PAY_WAIT_MS: slower, they finish behind the page and show on the next
     rewards: quiet(
-      (own ? within(payUnpaidRunCoins(clerkId), PAY_WAIT_MS, 0) : Promise.resolve(0)).then(() =>
-        loadRewards(db, clerkId, nowMs)
-      )
+      (async () => {
+        const read = loadRewards(db, clerkId, nowMs, rewardSources);
+        read.catch(() => undefined);
+        // nothing owed, as on nearly every load: the balance is already being read
+        if (
+          !own ||
+          !(await rows.runs.then(
+            (runs) => owesCoins(runs, nowMs),
+            () => true
+          ))
+        )
+          return read;
+        await within(payUnpaidRunCoins(clerkId), PAY_WAIT_MS, 0);
+        return loadRewards(db, clerkId, nowMs, rewardSources);
+      })()
     ),
     // admins only (users.role): original and generated counts per skill for the Library; slower
     // than ADMIN_COUNTS_WAIT_MS, the Library shows its usual counts and the read fills the cache
@@ -326,12 +355,20 @@ export function startPortalReads(
   };
 }
 
+const LEVELS_FROM = new Set<string>(LEVEL_RUN_KINDS);
+const movesLevels = ({ quiz_runs: run }: QuizRow) =>
+  LEVELS_FROM.has((Array.isArray(run) ? run[0] : run)?.kind ?? "");
+
 export type PortalReads = ReturnType<typeof startPortalReads>;
 
 export async function loadPortalData(
   ctx: StudentContext,
   /** Reads already started for this student (the page starts them early); started here if not. */
-  started?: PortalReads
+  started?: PortalReads,
+  /** The past sittings, by far the largest read: in `student`, waited for; or `later`, not waited for and
+   *  following as `sittingsLater` (data.ts), which only the student's own portal page asks for; or not
+   *  read at all, for the emails, which name no past question. */
+  { sittings: want = "now" }: { sittings?: "now" | "later" | "none" } = {}
 ): Promise<PortalData> {
   const db = createAdminClient() as unknown as SupabaseClient;
   const early =
@@ -341,31 +378,41 @@ export async function loadPortalData(
   const plan = portalPlanOf(ctx.plan.id);
   const limited = ctx.plan.entitlements.questionLimit !== null;
 
-  // what needs the account id and plan: started as they came in, or now; taken only if they were
-  // started for this same account and plan
+  const { rows } = early;
+  // what needs the plan: started as it came in, or now; taken only if it was started for this same
+  // account and plan
   const held = early.accountReads();
   const byAccount =
     held && held.userId === ctx.userId && held.planId === ctx.plan.id && held.limited === limited
       ? held
-      : startAccountReads(db, ctx.clerkId, { userId: ctx.userId, plan: ctx.plan });
-  const diagnosticsRead = byAccount.diagnostics;
-  const settingsRead = byAccount.settings;
-  const usageRead = byAccount.usage;
-  const lessonsRead = quiet(loadLessonProgress(db, ctx.userId).catch(() => ({})));
+      : startAccountReads(db, ctx.clerkId, { userId: ctx.userId, plan: ctx.plan }, rows, nowMs);
+  const settingsRead = studentSettings(ctx.clerkId);
+  if (want === "now") early.sittings();
   // what needs more of the context starts now, alongside the reads above
-  const calendarRead = ctx.showCalendar
-    ? loadCalendar(ctx, nowMs).catch(() => null)
-    : Promise.resolve(null);
+  const calendarRead = Promise.resolve(ctx.showCalendar ? byAccount.calendar : null);
+  // what a teacher or tutor set; a Practice-menu student without one may still have it (below)
+  const taughtWork =
+    plan !== "practice" || ctx.hasTutor
+      ? homeworkReads(db, ctx, nowMs).then(async (read) =>
+          // ending an exam ticks off the tutor's choice of it
+          (await rows.examsEnded) ? homeworkReads(db, ctx, nowMs) : read
+        )
+      : null;
   // the sessions an outside tutor set with them; a Cohort or Private student's are on the calendar
   const ownSessionsRead =
     plan === "practice"
-      ? ownSessionsOfStudent(ctx.userId, new Date(nowMs - 2 * 3_600_000).toISOString()).catch(
-          () => []
-        )
+      ? rows.account
+          .then((account) => ownSessionsOfStudent(ctx.userId, account.tutor_own_sessions))
+          .catch(() => [])
       : Promise.resolve([]);
   const scheduleRead =
     plan === "private"
-      ? quiet(calendarRead.then((calendar) => loadSchedule(db, ctx, calendar, nowMs)))
+      ? orNone(
+          calendarRead.then((calendar) => loadSchedule(db, ctx, calendar, nowMs)),
+          null,
+          "the schedule",
+          () => early.unread.add("schedule")
+        )
       : null;
   // a taught plan's way in: the score report, or the placement exam. Once the Cohort or Private plan
   // has ended, the report that claims the guarantee still goes in while the claim window is open
@@ -381,10 +428,12 @@ export async function loadPortalData(
   // the Cohort only (a Private student may have bought the Cohort before, for the Scholarship folder).
   const claimRead =
     plan !== "cohort"
-      ? quiet(getClaimState(ctx.clerkId, undefined, new Date(nowMs)).catch(() => null))
+      ? quiet(getClaimState(ctx.clerkId, requestPlanSource(), new Date(nowMs)).catch(() => null))
       : null;
+  // a Cohort seat that has not opened yet takes its starting score already, as an open one does
+  const entryPlan = plan === "practice" && ctx.cohortOpens ? "cohort" : plan;
   const entryRead =
-    plan === "practice"
+    entryPlan === "practice"
       ? (claimRead?.then((claim) =>
           claim?.plan
             ? entryOf(claim.plan === "cohort" ? "cohort" : "private")
@@ -394,7 +443,7 @@ export async function loadPortalData(
                 .catch(() => null)
             : null
         ) ?? null)
-      : quiet(entryOf(plan));
+      : quiet(entryOf(entryPlan));
 
   const [
     answers,
@@ -402,12 +451,12 @@ export async function loadPortalData(
     stored,
     daily,
     runs,
-    diagnostics,
+    account,
     challenges,
-    sessions,
+    practice,
     trials,
     examSittings,
-    examResponses,
+    examAnswers,
     reach,
   ] = await Promise.all([
     early.answers,
@@ -415,15 +464,15 @@ export async function loadPortalData(
     early.stored,
     early.daily,
     early.runs,
-    diagnosticsRead,
+    rows.account.catch(() => null),
     early.challenges,
-    early.sessions,
+    early.practice,
     early.trials,
-    early.examSittings,
-    early.examResponses,
+    early.exams,
+    early.examAnswers,
     early.reach,
   ]);
-  // the questions this student can reach behind each of the 72, from the bank's real tags: never a
+  // the questions this student can reach behind each of the skills, from the bank's real tags: never a
   // generated one the gate refuses, and on a core plan only the fixed set at levels 1 to 6
   const practiceSet = usesPracticeSet(ctx.plan);
   const tagged = reach
@@ -434,73 +483,42 @@ export async function loadPortalData(
     : null;
 
   const every: SkillAnswer[] = [...answers, ...runAnswers];
-  const levels = withStored(levelsBySubSkill(every, nowMs), stored);
-  // the one rule the quiz reads (src/lib/skills/level72.ts): a saved level first, else the bridge.
+  const own = ownLevels(every, stored, nowMs);
+  // the one rule the quiz reads (src/lib/skills/level72.ts): a saved level first, else its own answers.
   // This once showed only the bridge, so a level a set earned showed on its ending and not here
   // (data audit, 2026-12-04)
-  const saved72 = (await early.saved72.catch(() => undefined)) ?? new Map();
+  const levelsRead = await early.saved72.catch(() => null);
+  const saved72 = levelsRead ?? new Map();
+  // today's plan is already kept: only a day still to be built needs them
+  const levelsUnkept = !levelsRead && !account?.study_plan_days.some((d) => d.day === today);
   const skills = Object.fromEntries(
     NAMES.map((name) => [
       name,
       {
-        level: level72(ID_OF.get(name) ?? "", saved72, levels),
+        level: level72(ID_OF.get(name) ?? "", saved72, own(ID_OF.get(name) ?? "")),
+        tried: tried72(ID_OF.get(name) ?? "", saved72, own(ID_OF.get(name) ?? "")),
+        atRisk: atRisk72(ID_OF.get(name) ?? "", saved72),
         questions: libraryQuestionCount(tagged, name, () =>
-          bridgedQuestions(name, subSkillQuestionCount)
+          bridgedQuestions(ID_OF.get(name) ?? "", subSkillQuestionCount)
         ),
       },
     ])
   );
 
-  // A diagnostic taken as a quiz run also writes a diagnostic_results row at the same moment; keep only
-  // the run, which has the real section scores (the old row has only a score range).
-  const diagnosticRuns = new Set(
-    runs.filter((r) => r.kind === "diagnostic").map((r) => Date.parse(r.completed_at))
-  );
-  const examCounted = examAnswersCounted(examResponses, examSittings);
-  const exams: ProgressInput["exams"][number][] = [
-    ...runs
-      .filter((r) => (r.kind === "full-test" || r.kind === "diagnostic") && r.result?.predicted)
-      .map((r) => ({
-        at: r.completed_at,
-        total: r.result!.predicted!.total,
-        rw: r.result!.predicted!.reading,
-        math: r.result!.predicted!.math,
-        right: r.result!.right,
-        asked: r.result!.total,
-      })),
-    // a result missing a section reads as not yet scored, never a failed page (scored-result.ts)
-    ...examSittings.flatMap((x) => {
-      // a sitting whose answers are read counts them one by one (examCounted), not as a total
-      const own = examCounted.answered.has(x.id);
-      const r = scoredResult(x.result, { form: x.form, at: x.completed_at, where: "portal" });
-      return r
-        ? [
-            {
-              at: x.completed_at,
-              total: r.total,
-              rw: r.reading.score,
-              math: r.math.score,
-              ...(own ? {} : { right: r.reading.right + r.math.right }),
-              ...(own ? {} : { asked: r.reading.scored + r.math.scored }),
-              form: x.form,
-              mended: mendedOf(r.held),
-            },
-          ]
-        : [];
-    }),
-    ...diagnostics
-      .filter((d) => !diagnosticRuns.has(Date.parse(d.taken_at)))
-      .map((d) => ({
-        at: d.taken_at,
-        total: predictedFromRange(d.score_range_low, d.score_range_high),
-      })),
-  ];
+  const examCounted = examAnswersCounted(examAnswers, examSittings);
+  const exams = scoredExams({ runs, sittings: examSittings }, examCounted.answered);
   const kept = await early.kept;
+  // the ones still open too: what the characters' challenges count is counted as it is answered
+  const allRuns = await rows.runs.catch(() => []);
   const student = buildStudent({
     nowMs,
     kept: kept ?? [],
     answers: every,
-    counted: [...examCounted.counted, ...challengeCounted(challenges)],
+    counted: [
+      ...(await early.otherRunAnswers),
+      ...examCounted.counted,
+      ...challengeCounted(challenges),
+    ],
     exams,
     dailyDays: daily,
     challengeDays: challengeDaysCentral(challenges),
@@ -508,7 +526,7 @@ export async function loadPortalData(
       ...runs
         .filter((r) => r.kind === "practice-set" || r.kind === "domain-quiz")
         .map((r) => r.completed_at),
-      ...sessions.map((s) => s.completed_at as string),
+      ...practice.flatMap((s) => s.completed_at ?? []),
     ],
     bursts: trials.map((t) => t.started_at),
     testDate: ctx.testDate,
@@ -516,11 +534,10 @@ export async function loadPortalData(
     proficientNow: Object.values(skills).filter((s) => s.level === TOP_LEVEL).length,
   });
 
-  const [calendar, ownSessions, challengeToday, usage, satDates, settings] = await Promise.all([
+  const [calendar, ownSessions, usage, satDates, settings] = await Promise.all([
     calendarRead,
     ownSessionsRead,
-    early.challengeToday,
-    usageRead,
+    byAccount.usage,
     early.satDates,
     settingsRead,
   ]);
@@ -528,60 +545,93 @@ export async function loadPortalData(
   // still counts
   const access = quizAccessFor(ctx.plan, limited ? (usage ?? undefined) : undefined);
   // both challenge questions, on every plan
+  const challengeDay = challengeDayKey(new Date(nowMs));
+  const answeredToday = challenges.filter((c) => c.day === challengeDay).map((c) => c.subject);
   const done = {
     dailyDone: doneToday(daily, nowMs),
-    challengeDone: challengeToday >= CHALLENGE_SUBJECTS.length,
+    challengeDone: new Set(answeredToday).size >= CHALLENGE_SUBJECTS.length,
   };
   const [drawSittings, setWork, schedule, rewards, generatedAdmin, entry, proGuarantee] =
     await Promise.all([
-      early.sittings,
+      want === "now" ? early.sittings() : null,
       // a Practice-menu student with a teacher or tutor (school seat, tutor code) has homework too
       plan === "practice" &&
-      !ctx.hasTutor &&
-      (ownSessions.length === 0 || ["pro", "free"].includes(ctx.plan.id))
-        ? // Pro and Free have their own study plan; a school seat or a tutor's code has neither
-          ctx.plan.id === "pro" || ctx.plan.id === "free"
+      (!ctx.hasTutor || ctx.ownPlan) &&
+      (ownSessions.length === 0 || hasStudyPlan(ctx.plan.id)) &&
+      (byAccount.planAnswers || !ctx.taughtUnread)
+        ? // a school seat or a tutor's code has no study plan
+          byAccount.planAnswers
           ? loadStudyPlan(
               db,
               {
                 userId: ctx.userId,
                 clerkId: ctx.clerkId,
-                own: early.own,
+                // a teacher may have set their work: then no plan of ours is built and kept. Nor is one built
+                // from levels that were not read: the day would keep it
+                own: early.own && !ctx.taughtUnread && levelsRead !== null,
                 free: ctx.plan.id === "free",
                 satDate: ctx.testDate ? ctx.testDate.slice(0, 10) : null,
                 levels: Object.fromEntries(NAMES.map((n) => [n, skills[n].level])),
-                scores: exams,
+                // the plan starts from the level check's estimate, which is no exam
+                scores: [...exams, ...levelCheckScores(runs, account?.diagnostic_results ?? [])],
                 exams: planExams(examSittings),
                 prefs: settings?.prefs,
                 done,
               },
+              {
+                account: rows.account,
+                runs: rows.runs,
+                answers: byAccount.planAnswers,
+                guarantee: byAccount.proGuarantee,
+              },
               nowMs
-            )
+            ).then(async (made) => {
+              const set = taughtWork && homeworkOf(await taughtWork, null, done, 0, nowMs);
+              return {
+                ...made,
+                work: [...made.work, ...(set?.work ?? [])],
+                ...(set?.failed || ctx.taughtUnread || levelsUnkept ? { failed: true } : {}),
+              };
+            })
           : null
-        : loadHomework(db, ctx, calendar, done, student.days, nowMs),
+        : (taughtWork ?? homeworkReads(db, ctx, nowMs)).then((reads) =>
+            homeworkOf(reads, calendar, done, student.days, nowMs)
+          ),
       scheduleRead,
       early.rewards,
       early.generatedAdmin,
       entryRead,
-      // only a student whose own plan is Pro can be covered; the read never fails the portal
-      ["pro", "free", "practice"].includes(ctx.plan.id)
-        ? loadProGuarantee(ctx.clerkId, new Date(nowMs)).catch(() => null)
-        : null,
+      byAccount.proGuarantee,
     ]);
+  // a class or session that could not be read is missing from the page, which then says so
+  const bookedUnread =
+    plan !== "practice" && ctx.showCalendar && (!calendar || calendar.unread.booked);
+  const begun = begunOf(await early.open, dailyTenDay(new Date(nowMs)));
   const homework = setWork && {
-    ...setWork,
+    ...withPlacementDue(
+      { ...setWork, work: withBegun(setWork.work, begun) },
+      ctx.cohortOpens ? entry : null,
+      today
+    ),
+    failed: bookedUnread || setWork.failed,
+    examOpens: await examOpensAt(ctx.clerkId, rows.sittings, nowMs),
     classes: [...setWork.classes, ...sessionsOf(ownSessions, today)].sort((a, b) => a.at - b.at),
   };
-  const sittings = drawSittings((at) => student.days - between(dayKey(at), today));
-  const working = NAMES.filter((n) => skills[n].level === 1 || skills[n].level === 2);
-  const workshops = (calendar?.events ?? [])
-    // workshops, and the office hours those plans may drop in on
-    .map((e) => workshopOf(e, working, calendar?.timeZone ?? "America/Chicago"));
+  const dayOf = (at: string) => student.days - between(dayKey(at), today);
+  const sittings = drawSittings?.(dayOf);
+  // a read that fails is told to the Mistake Log as "didn't load", as `unread` tells it below
+  const later = want === "later" ? sittingsLater(db, rows, early.sittings(), dayOf) : undefined;
+  const working = NAMES.filter((n) => skills[n].tried && skills[n].level <= 2);
+  const workshops = (calendar?.workshops ?? []).map((w) =>
+    workshopOf(w, working, calendar?.zoneKnown ? calendar.timeZone : null)
+  );
 
   return {
     viewer: ctx.clerkId,
     plan,
     planId: ctx.plan.id,
+    ...(ctx.cohortOpens ? { cohortOpens: ctx.cohortOpens } : {}),
+    ...(ctx.hadPlan ? { hadPlan: ctx.hadPlan } : {}),
     access,
     email: ctx.email,
     satDates: upcomingSatDates(
@@ -591,63 +641,53 @@ export async function loadPortalData(
     prefs: settings?.prefs ?? {},
     welcomed: Boolean(settings?.welcomed_at),
     // waiting for a class (a Cohort student the founder has not placed) or for a tutor
-    placementPending: placementPending({
-      planId: ctx.plan.id,
-      fromTester: ctx.planFromTester,
-      placementFailureAt: ctx.placementFailureAt,
-      hasTutor: ctx.hasTutor,
-    }),
+    placementPending:
+      !ctx.taughtUnread &&
+      placementPending({
+        planId: ctx.plan.id,
+        fromTester: ctx.planFromTester,
+        placementFailureAt: ctx.placementFailureAt,
+        hasTutor: ctx.hasTutor,
+      }),
     firstName: ctx.firstName,
     name: [ctx.firstName, ctx.lastName].filter(Boolean).join(" ") || ctx.firstName || "",
     today: { ...done, kept: kept && kept.includes(today) },
     testDate: ctx.testDate ? ctx.testDate.slice(0, 10) : null,
     workshops,
     skills,
-    student: { ...student, sittings },
+    student: sittings ? { ...student, sittings } : student,
+    ...(later ? { sittingsLater: later } : {}),
     homework,
-    school: ctx.inSchool,
+    givenWork: ctx.inSchool || ctx.onRoster === true,
     streak: student.streak?.current ?? 0,
     bestStreak: student.streak?.longest ?? 0,
     freeDay: kept && !settings?.prefs?.[FREE_DAY_SHOWN] ? freeDayOf(kept, today) : null,
     schedule,
     rewards,
+    challenges: countsOf(allRuns, runAnswers, rewards.multiplier.held),
     generatedAdmin,
     reinforce: lastReinforce(examSittings),
     entry,
     proGuarantee: proGuarantee?.covered ? proGuarantee : null,
-    lessons: await lessonsRead,
-    begun: begunOf(await early.open, dailyTenDay(new Date(nowMs))),
+    lessons: lessonProgressOf(account?.lesson_progress ?? []),
+    begun,
     // the Settings Scholarship folder: on the Cohort, or after it for a student who bought it
     // (visibility only, no closing day yet; plans/claim-window.ts heldCohortPurchase)
     heldCohort: plan === "cohort" || Boolean((await claimRead)?.heldCohort),
-    ...unreadOf(early.unread, drawSittings.failed, rewards.failed, homework?.failed),
+    ...unreadOf(early.unread, drawSittings?.failed ?? false, rewards.failed, homework?.failed),
   };
 }
 
 /** The parts whose read failed, for the screens to say so (absent when all were read). */
 function unreadOf(
-  progress: ReadonlySet<Unread>,
+  told: ReadonlySet<Unread>,
   mistakes: boolean,
   rewards: boolean | undefined,
   homework: boolean | undefined
 ): { unread?: Unread[] } {
-  const all: Unread[] = [...progress];
+  const all: Unread[] = [...told];
   if (mistakes) all.push("mistakes");
   if (rewards) all.push("rewards");
   if (homework) all.push("homework");
   return all.length ? { unread: all } : {};
-}
-
-/** The latest finished exam's three costliest Reinforce skills (src/lib/exams/reinforce.ts). */
-function lastReinforce(
-  sittings: readonly { completed_at: string; form: number; result: ExamResult | null }[]
-) {
-  // only a scored exam's Reinforce skills, as the prediction counts it (scored-result.ts)
-  const last = [...sittings]
-    .sort((a, b) => b.completed_at.localeCompare(a.completed_at))
-    .map((x) => scoredResult(x.result, { form: x.form, at: x.completed_at, where: "portal" }))
-    .find((r) => r?.reinforce);
-  return (last?.reinforce ?? [])
-    .slice(0, 3)
-    .map(({ skillId, name, points }) => ({ skillId, name, points }));
 }

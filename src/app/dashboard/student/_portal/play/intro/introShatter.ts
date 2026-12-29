@@ -2,27 +2,36 @@
 // The shatter: the card cracks into shards of glass, each carrying its piece of the question; they
 // burst out tumbling and catching the light, then spiral in and close up into the ending's ring.
 import gsap from "gsap";
-import { cutShards, drawCard, dropShards, stageOn, type Run } from "./introKit";
+import { drawCard, picturesOf } from "./drawCard";
+import { cutShards, dropShards, stageOn, type Run } from "./introKit";
+import q from "./intro.module.css";
 
-export const shatter: Run = ({ card: el, canvas: cv, flash, ring, onTaken, onLanded, onGone }) => {
+export const shatter: Run = ({
+  card: el,
+  host,
+  flash,
+  ring,
+  onTaken,
+  onLanded,
+  onGone,
+  onFail,
+}) => {
   let stop = false;
   let frame = 0;
   let cleanup = () => {};
+  const cv = document.createElement("canvas");
+  cv.className = q.canvas;
+  host.append(cv);
   void (async () => {
-    const stage = await stageOn(cv);
+    const [stage, pictures] = await Promise.all([stageOn(cv), picturesOf(el)]);
     if (stop) {
       stage?.renderer.dispose();
       return;
     }
-    if (!stage) {
-      onTaken();
-      onLanded();
-      onGone();
-      return;
-    }
+    if (!stage) return onFail();
     const { THREE, renderer, scene, camera, W, H, dpr } = stage;
     const box = el.getBoundingClientRect();
-    const texture = new THREE.CanvasTexture(drawCard(el, dpr, true));
+    const texture = new THREE.CanvasTexture(drawCard(el, dpr, pictures));
     texture.colorSpace = THREE.SRGBColorSpace;
     // the ring the shards are going to: its middle and its radius on the screen
     const cx = ring ? ring.left + ring.width / 2 - W / 2 : 0;
@@ -117,10 +126,11 @@ export const shatter: Run = ({ card: el, canvas: cv, flash, ring, onTaken, onLan
       texture.dispose();
       renderer.dispose();
     };
-  })();
+  })().catch(onFail);
   return () => {
     stop = true;
     cancelAnimationFrame(frame);
     cleanup();
+    cv.remove();
   };
 };

@@ -147,14 +147,16 @@ export async function loadExamQuestions(
  *  held back by the gate. An exam with any of them does not start (service.ts startExam). */
 export async function unservableIds(ids: readonly string[]): Promise<string[]> {
   const db = createAdminClient();
+  const parts = Array.from({ length: Math.ceil(ids.length / 100) }, (_, i) =>
+    ids.slice(i * 100, (i + 1) * 100)
+  );
+  const reads = await Promise.all(
+    parts.map((part) =>
+      servableOnly(db.from("quiz_questions").select("id").in("id", part).eq("is_live", true))
+    )
+  );
   const found = new Set<string>();
-  for (let offset = 0; offset < ids.length; offset += 100) {
-    const read = db
-      .from("quiz_questions")
-      .select("id")
-      .in("id", ids.slice(offset, offset + 100))
-      .eq("is_live", true);
-    const { data, error } = await servableOnly(read);
+  for (const { data, error } of reads) {
     if (error) throw new Error("Exam questions could not be checked");
     for (const row of (data ?? []) as { id: string }[]) found.add(row.id);
   }

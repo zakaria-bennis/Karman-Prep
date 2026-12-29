@@ -38,10 +38,21 @@ function feed() {
   for (const w of pool)
     if (!w.busy && queue.length) {
       w.busy = true;
+      w.on = queue[0].id;
       w.postMessage(queue.shift());
     }
 }
+/** A worker that never started (an old browser, a lost connection): what it was asked for has failed, and with the last
+ *  one gone so has everything. The cards' own pictures go on standing in. */
+function broke(w) {
+  if (gone) return;
+  pool.splice(pool.indexOf(w), 1);
+  jobs.get(w.on)?.done(false);
+  if (!pool.length) for (const job of jobs.values()) job.done(false);
+  else feed();
+}
 function ask(id, message, front) {
+  if (!pool.length) return Promise.resolve(false);
   let job = jobs.get(id);
   if (!job) {
     let done;
@@ -77,6 +88,7 @@ function heard(w, m) {
 for (let i = Math.min(4, Math.max(2, (navigator.hardwareConcurrency || 4) >> 1)); i > 0; i--) {
   const w = new Worker(base + "worker.js");
   w.onmessage = (e) => heard(w, e.data);
+  w.onerror = () => broke(w);
   w.postMessage({
     fonts: [
       ["Hanken", base + "hanken.woff2", "100 900"],
@@ -155,7 +167,9 @@ function drawPicture(id, level, o) {
 }
 
 return {
-  /** When a change has landed and when it is over, in seconds, going up and going down. */
+  /** The skills that have a card. */
+  skills: Object.keys(KEYS),
+  /** When a change has landed and when it is over, in seconds: going up, going down, put at risk, and saved. */
   beats: BEAT,
   /** Clears the canvas, at this many pixels. */
   begin,
@@ -190,15 +204,20 @@ return {
     ]);
     return (await Promise.all([...made, wantName(KEYS[id])])).every(Boolean);
   },
-  /** One card's change, `t` seconds in, over the whole canvas; `before` is the change it follows. True once it is over. */
-  change: ({ id, from, to, before }, t, w, h) =>
+  /** How far from the top a skill's name ends under its card, with `under` pixels kept free below it. */
+  nameFoot: (id, w, h, under) => nameOn(KEYS[id], w, h, under).foot,
+  /** One card's change, `t` seconds in, over the whole canvas; `before` is the change it follows, and `under` the room its
+      sentence needs below the name. True once it is over. */
+  change: ({ id, from, to, risk, before }, t, w, h, under) =>
     change({
       skill: KEYS[id],
       from,
       to,
+      risk,
       t,
       w,
       h,
+      under,
       before: before && { ...before, skill: KEYS[before.id] },
     }),
   dispose() {

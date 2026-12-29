@@ -94,11 +94,12 @@ export const FINDER = {
   plan: {
     say: "Got it. Your plan is ready to build.",
     title: "First, let's find your real score",
-    text: "It's 22 questions and takes about 30 minutes. At the end, you see your estimated SAT score, the skills costing you the most points, and your study plan.",
+    text: "It's 22 questions and takes about 30 minutes. At the end, you see:",
     gets: [
       "Your estimated SAT score",
-      "Your level in Reading and Writing and in Math",
+      "Your level in each SAT section",
       "The skills costing you the most points",
+      "Your study plan",
     ],
     start: "Find my score",
     fits: "Your answers point to the",
@@ -124,7 +125,7 @@ export const FINDER = {
   ready: {
     say: "You're all set.",
     title: "Ready to find your score?",
-    text: "22 questions, about 30 minutes. Reading and Writing first, a short break, then Math.",
+    text: "It's 22 questions and takes about 30 minutes. You start with Reading and Writing, take a short break, then do Math.",
     start: "Start my level check",
     busy: "One moment",
   },
@@ -215,6 +216,7 @@ export const FINDER_PARENT = {
     ...FINDER.miss,
     say: "This helps us explain things the way that works best for them.",
     headline: "When your student misses an SAT question, what helps?",
+    options: { ...FINDER.miss.options, slower: "Someone walking them through it." },
   },
   prior: {
     ...FINDER.prior,
@@ -228,11 +230,12 @@ export const FINDER_PARENT = {
   plan: {
     ...FINDER.plan,
     title: "First, find out where they stand",
-    text: "It's 22 questions and takes about 30 minutes. At the end, your student sees an estimated SAT score, the skills costing them the most points, and a study plan.",
+    text: "It's 22 questions and takes about 30 minutes. At the end, your student sees:",
     gets: [
       "Their estimated SAT score",
-      "Their level in Reading and Writing and in Math",
+      "Their level in each SAT section",
       "The skills costing them the most points",
+      "Their study plan",
     ],
   },
 } as const;

@@ -1,0 +1,22 @@
+/* The check and the word on a mistake that is fixed (FixedMark.tsx). */
+.check {
+  flex: none;
+}
+
+.check circle {
+  fill: var(--up);
+}
+
+.check path {
+  fill: none;
+  stroke: var(--on-mark);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.fixed {
+  color: var(--up);
+  font-size: 13px;
+  font-weight: 600;
+}

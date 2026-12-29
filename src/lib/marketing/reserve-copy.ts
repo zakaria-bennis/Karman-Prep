@@ -1,5 +1,13 @@
 // Every word on the Reserve a seat pages (/reserve and /reserve/welcome). Numbers come from offer.ts.
-import { CONTACT, GUARANTEE as G, MARCH_PROGRAM as MP, formatPrice } from "./offer";
+import {
+  CONTACT,
+  DEPOSIT_OPENS,
+  GUARANTEE as G,
+  MARCH_PROGRAM as MP,
+  FREE_PLAN,
+  PRO_PLAN,
+  formatPrice,
+} from "./offer";
 
 const COHORT = `The ${MP.weeks}-week SAT cohort`;
 
@@ -55,6 +63,45 @@ export const RESERVE = {
     line: `We email your receipt and class details. Write to ${CONTACT.general} and we'll add yours.`,
     button: "Email us",
   },
+  /** Private hours come first (founder, 2026-12-29): shown in place of the form or the payment to a student
+   *  who still has some, and to a parent reserving for one. {hours} is "4 private hours" (many, one, half,
+   *  underOne), {name} the student's first name. */
+  hoursFirst: {
+    many: "{n} private hours",
+    one: "1 private hour",
+    half: "half an hour of private tutoring",
+    underOne: "less than an hour of private tutoring",
+    itIs: "it's",
+    theyAre: "they're",
+    student: {
+      headline: "Use your private hours first",
+      free: "You have {hours} left. Book and finish them in your Schedule, then come back to reserve a cohort seat.",
+      some: "You have {hours} left, {booked} already booked. Book and finish them in your Schedule, then come back to reserve a cohort seat.",
+      booked:
+        "You have {hours} left, already booked in your Schedule. Once {them} done, come back to reserve a cohort seat.",
+      short:
+        "You have {hours} left, which is too short for a session. Email us and we'll sort it out with you.",
+    },
+    parent: {
+      headline: "Use {name}'s private hours first",
+      free: "{name} has {hours} left. Book and finish them in the Schedule, then come back to reserve {name}'s cohort seat.",
+      some: "{name} has {hours} left, {booked} already booked. Book and finish them in the Schedule, then come back to reserve {name}'s cohort seat.",
+      booked:
+        "{name} has {hours} left, already booked in the Schedule. Once {them} done, come back to reserve {name}'s cohort seat.",
+      short:
+        "{name} has {hours} left, which is too short for a session. Email us and we'll sort it out with you.",
+    },
+    button: "Open the Schedule",
+    studentHref: "/dashboard/student?page=schedule",
+    email: { button: "Email us", href: `mailto:${CONTACT.general}` },
+    /** A parent who came by the seat's own link, and is not told how many hours. */
+    byLink: {
+      headline: "Private hours come first",
+      line: "{name} still has private hours to use. Once they're done, this seat can be paid for.",
+      button: "Email us",
+      href: `mailto:${CONTACT.general}`,
+    },
+  },
   score: {
     headline: "Which SAT is the goal?",
     notSure: "Not sure yet",
@@ -63,13 +110,13 @@ export const RESERVE = {
     headline: "How would you like to pay?",
     full: "Pay in full",
     fullPrice: formatPrice(MP.price),
-    fullNote: "One payment. Financing available.",
+    fullNote: `One payment, and everything in ${PRO_PLAN.name} opens right away. Financing available.`,
     parts: "Deposit, then three payments",
     partsPrice: `${formatPrice(MP.depositAmount)} today`,
-    partsNote: `Then ${MP.installments.count} payments of ${formatPrice(MP.installments.amount)}, every two weeks, starting on the first class day. The total is the same: ${formatPrice(MP.price)}.`,
+    partsNote: `Then ${MP.installments.count} payments of ${formatPrice(MP.installments.amount)}, every two weeks, starting on the first class day. Everything in ${PRO_PLAN.name} opens ${DEPOSIT_OPENS.before}. The total is the same: ${formatPrice(MP.price)}.`,
     sending: "Opening payment",
     /** Which cohort is being paid for, above the two ways to pay: by its SAT and its start week, as on
-     *  Pricing, since the March SAT's cohort starts in January. */
+     *  Pricing, since the May SAT's cohort starts in March. */
     chosen: "The {sat} SAT. Classes start {starts}.",
     chosenOpen: "SAT date not decided yet.",
     change: "Change",
@@ -158,6 +205,7 @@ export const RESERVE = {
   errors: {
     email: "Enter an email address, like name@example.com.",
     name: "Enter a name, using letters only.",
+    noName: "The name is missing. Please add it.",
     phone: "Enter all 10 digits.",
     closed: "Registration for that date just closed. Choose another SAT date.",
     role: "This account is a student's, so it can't reserve as a parent. Choose \"I'm the student\", or sign in with your own account.",
@@ -171,7 +219,7 @@ export const RESERVE = {
       "The seat is reserved. I'm Karman. {count} quick questions and {name} is ready for day one.",
     /** How many questions are asked, as a word: fewer when the scores are already known. */
     counts: { 3: "Three", 4: "Four", 5: "Five" } as Record<number, string>,
-    helloButton: "Take off",
+    helloButton: "Get started",
     score: {
       say: "Where is {name} taking off from?",
       headline: "Latest SAT score",
@@ -232,6 +280,13 @@ export const RESERVE = {
       mineOpen: "Open my portal",
       mineTitle: "Your seat is waiting.",
       mineText: "Your account opens the full platform today, with this seat attached.",
+      /** Held with the deposit, the seat opens later (founder, 2026-12-28). {opens} is "on February 15, two
+       *  weeks before the first class", or "two weeks before the first class" with no date yet. */
+      mineTextLater: {
+        free: `This seat is attached to your account. Start on the ${FREE_PLAN.name} plan today, and everything in ${PRO_PLAN.name} opens {opens}.`,
+        pro: `This seat is attached to your account. It has everything in ${PRO_PLAN.name} today, and your Cohort opens {opens}.`,
+        unknown: `This seat is attached to your account. Everything in ${PRO_PLAN.name} opens {opens}.`,
+      },
       shareText: "Here's your link to set up your Karman account. It only works once:",
       parentTitle: "Your parent portal",
       parentText:
@@ -248,6 +303,13 @@ export const RESERVE = {
           "We place {name} with others at the same score, at an hour from the times you picked, and send the schedule.",
         ],
       ] as [string, string][],
+      /** In place of the first step, for a seat held with the deposit: by the plan the student has now
+       *  (reserve/ends-line.ts seatStudentPlan). */
+      stepLater: {
+        free: `{name}'s account starts on the ${FREE_PLAN.name} plan. Everything in ${PRO_PLAN.name} opens {opens}.`,
+        pro: `{name}'s account has everything in ${PRO_PLAN.name} today. The Cohort opens {opens}.`,
+        unknown: `{name}'s account can start today. Everything in ${PRO_PLAN.name} opens {opens}.`,
+      },
       help: "Questions? Email hello@karmanprep.com. A person answers.",
     },
   },

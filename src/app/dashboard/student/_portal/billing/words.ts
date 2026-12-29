@@ -48,6 +48,7 @@ export const WORDS = {
   next: "Next payment",
   /** The 12-month plan is one payment that does not renew: its day is the last one paid for. */
   paidThrough: "Paid through",
+  due: "Payment due",
   card: "Card",
   cardName: (brand: string, last4: string) => `${BRANDS[brand] ?? "Card"} ending in ${last4}`,
   expires: (month: number, year: number) => `Expires ${MONTHS[month - 1]} ${year}`,
@@ -62,9 +63,11 @@ export const WORDS = {
 
   sadTitle: "We're sad to see you go",
   sadLine: (day: string) => `Your plan stays on until ${day}, and you won't be charged again.`,
-  /** A plan whose last payment failed: that payment is still owed, so "never again" would be untrue. */
+  /** A plan whose last payment failed: it is off until that is paid, and the payment is still owed. */
   sadLineOwing: (day: string, cents: number) =>
-    `Your plan stays on until ${day}. Your last payment of ${money(cents)} didn't go through and is still owed. You won't be charged for any time after that.`,
+    `Your plan is paused, because your last payment of ${money(cents)} didn't go through. It is still owed for the time until ${day}. You won't be charged for any time after that.`,
+  /** A 12-month plan whose one payment failed: canceling ends the plan and that payment at once. */
+  sadLineUnpaid: "Your plan ends now, and we won't try your last payment again.",
   why: "Why are you leaving?",
   note: "Anything else? (optional)",
   keep: "Keep my plan",
@@ -72,8 +75,12 @@ export const WORDS = {
   pickFirst: "Pick a reason first.",
 
   endsShort: "Plan ends",
+  /** Under "Plan ends" when a Cohort seat ends it. `renews`: a payment is still to come before that. */
+  endsWithCohort: (parent: boolean, renews: boolean) =>
+    `${parent ? "The" : "Your"} Cohort opens that day and includes everything in it.${renews ? " The last payment before then covers only the days left." : ""}`,
   endsLine: (day: string) => `Changed your mind? Keep it and it renews on ${day}.`,
   doneCancel: (day: string) => `Done. Your plan ends on ${day}.`,
+  doneEnded: "Done. Your plan has ended.",
   doneKeep: (day: string) => `Kept. Your plan renews on ${day}.`,
 
   saveCard: "Save card",
@@ -91,13 +98,16 @@ export const WORDS = {
   dueDeclined: (cents: number) =>
     `Your card is saved, but your bank declined the ${money(cents)} payment. Try another card, or call your bank.`,
   neverMind: "Never mind",
+  paused:
+    "Your plan is paused, because a payment for it is disputed at the bank. It comes back if the dispute is withdrawn or the bank decides for Karman. You are not charged meanwhile.",
   cardSaved: "Card saved.",
   cardNotOpened: "The card form didn't open. Try again in a moment.",
   cardNotSaved: "That card wasn't saved. Try again.",
 
   /** Stripe could not be read: the plan still shows, and nothing is changed. */
   trouble: "Your card and receipts didn't load. Try again in a moment.",
-  pastDue: "Your last payment didn't go through. Change your card to keep your plan.",
+  pastDue:
+    "Your last payment didn't go through. Your plan is paused until you change your card and pay.",
   noReceipts: "No receipts yet.",
   failed: "That didn't go through, and your plan hasn't changed. Try again.",
 } as const;

@@ -10,6 +10,8 @@
 // live in src/lib/plans/, which reads its prices from here.
 // ============================================================
 
+import { SKILLS72 } from "@/lib/skills/ids72";
+
 export const FOUNDER = {
   name: "Zakaria Bennis",
   firstName: "Zakaria",
@@ -46,9 +48,9 @@ export const QUESTION_BANK = {
   claimedMinimum: 10000,
   /** Where the bank is headed — only say "growing to", never "has". */
   targetCount: "10,000+",
-  /** The portal's skills (SKILLS72 in src/lib/skills/ids72.ts; founder, 2026-11-15). Every page that
-   *  names a skill count reads it here (founder, 2026-11-29). */
-  skills: 72,
+  /** How many skills the portal teaches, from the list itself. Every page that names a skill count reads
+   *  it here (founder, 2026-11-29). */
+  skills: SKILLS72.length,
   difficultyLevels: 7,
   /** What each self-study plan holds (founder, 2026-11-13): Free draws from a fixed set of 5,000 at levels 1
    *  to 6 (quiz_questions.practice_plan, marked 2026-11-22, never an exam question); Pro has every practice
@@ -120,7 +122,7 @@ export const MARCH_PROGRAM = {
     {
       title: "Daily 10",
       detail:
-        "Ten questions a day, picked from your weakest skills. Missed questions come back until they stick.",
+        "Ten questions a day, picked from your weakest skills. A skill you miss comes back with a new question until it sticks.",
     },
     {
       title: "Everything in Pro",
@@ -160,6 +162,21 @@ export const NEXT_PROGRAMS = [
     enrollmentClosesLabel: "March 29",
   },
 ] as const;
+
+/** Cohorts that will not run, so no page offers them and no seat in them is sold. Founder, 2026-12-27:
+ *  the class of January 4 does not run; the first is the week of March 1. Its dates stay above for the
+ *  records that name it. */
+export const NOT_RUNNING: readonly string[] = [MARCH_PROGRAM.id];
+
+/** The first cohort that runs: the dates for a family that has not settled on one. */
+export const FIRST_COHORT = NEXT_PROGRAMS[0];
+
+/** When a Cohort seat opens everything in Pro (founder, 2026-12-28: "Two weeks before class. ... Paid in
+ *  full still opens at once"): held with the deposit, this many days before the first class. */
+export const DEPOSIT_OPENS = {
+  daysBefore: 14,
+  before: "two weeks before the first class",
+} as const;
 
 /** The free strategy call before private tutoring, and the fit call before a program seat. */
 export const CALL_MINUTES = 20;
@@ -272,22 +289,16 @@ export const PRO_DEFAULT_TERM: ProTerm = "quarter";
  *  The selling pages never mention a card either way; the payment page states the amount and the
  *  day it is charged. */
 export const PRO_TRIAL = { days: 3 } as const;
+/** The tutor plan's free start (founder, 2026-12-28): a new tutor's first 14 days, their students on Pro. */
+export const TUTOR_TRIAL = { days: 14 } as const;
+/** One free trial per card (founder, 2026-12-28; billing/one-trial.ts). Said before the button wherever a
+ *  plan with a trial is paid for, and in the terms. */
+export const ONE_TRIAL_RULE =
+  "Each card or payment account gets one free trial of this plan. If yours already had one, your first payment is today.";
 
-/** The launch price (founder, 2026-12-20): the 3-month term is sold under its regular price until
- *  the day of the March SAT, and the regular price is shown crossed out beside it until then. The
- *  day it ends, `PRO_PLAN.threeMonths` is raised to `regularPrice` and the Stripe price with it. */
-export const PRO_LAUNCH = {
-  term: "quarter",
-  regularPrice: 249,
-  /** The last day of the launch price, Central time: the March SAT. */
-  lastDay: "2027-03-06",
-} as const;
-
-/** The launch price is still on at `now`: through `lastDay`, until midnight Central. */
-export function proLaunchOn(now: Date): boolean {
-  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago" }).format(now);
-  return today <= PRO_LAUNCH.lastDay && PRO_PLAN.threeMonths < PRO_LAUNCH.regularPrice;
-}
+/** What this many months of Pro cost paid by the month: the price crossed out beside a longer term
+ *  (founder, 2026-12-28). It is a price Karman charges. */
+export const proByTheMonth = (months: number): number => PRO_PLAN.monthly * months;
 
 /** Monthly and 3-month plans renew until cancelled; cancelling stops the next payment and the plan
  *  runs to the end of the time paid for. The 12-month plan is one payment and never renews. The site says it in three words (founder, 2026-11-09). */
@@ -319,7 +330,7 @@ export const TUTOR_AFFILIATE_PLAN = {
   studentPlan: "practice",
   maxStudents: 40,
   summary:
-    "Know what to teach each student next, go over what they missed, and send their parents an update. $199 a month for up to 40 students.",
+    "Know what to teach each student next, go over what they missed, and send their parents an update. New tutors get 14 days free, then $199 a month for up to 40 students.",
   includes: [
     "One code for up to 40 students at a time",
     "Pro for each student, free while your subscription is active",
@@ -447,7 +458,7 @@ export const GUARANTEE = {
     extraSessionPrice: 149.5,
     cancelHours: 24,
     satWithinDays: PRIVATE_SAT_WITHIN_DAYS,
-    /** What a private student does for the guarantee. Listed on the private tutoring page and in the Terms. */
+    /** What a private student does for the guarantee. Listed on the guarantee page and in the Terms. */
     requirements: [
       "Attend every session.",
       "Take the full-length practice test each week.",
@@ -507,10 +518,8 @@ export function guaranteeBandLabel(i: number): string {
  *   `satAfterProDays` days of Pro ending (founder, 2026-12-19: he does not want a student to stop,
  *   forget it all, and then claim; and a student can always stay on Pro until a test date). Its
  *   report is sent within `GUARANTEE.claimDays` days of the test.
- * - Missed target with every box ticked: the family chooses the Pro payments of those days back
- *   (what Stripe shows was paid for them and never more; no ceiling of its own, founder
- *   2026-12-19) or
- *   `freeProMonths` more months of Pro. Once per student.
+ * - Missed target with every box ticked: `freeProMonths` month of Pro free, so the student can try again
+ *   for the next SAT. Never money back (founder, 2026-12-27: "just the free month"). Once per student.
  */
 export const PRO_GUARANTEE = {
   planId: "pro",
@@ -524,14 +533,37 @@ export const PRO_GUARANTEE = {
     { upTo: 1400, gain: 50 },
   ],
   windowDays: 90,
-  dailyTenDays: 60,
-  fullExams: 8,
+  /** Raised from 60 and 8 on 2026-12-27 (founder: 75 of the days, and 10 exams). */
+  dailyTenDays: 75,
+  fullExams: 10,
   /** The SAT is taken while Pro is still active, with no gap since the start, or at most this
    *  many days after Pro ends. */
   satAfterProDays: 14,
-  freeProMonths: 3,
+  freeProMonths: 1,
   claimEmail: GUARANTEE.claimEmail,
 } as const;
+
+/**
+ * The Pro guarantee as it stood until the change of 2026-12-27: a student whose days began before `until`
+ * (Central) keeps these rules to the end, claim included. The days, targets and SAT rule did not change.
+ * What a missed target gave: the family's choice of the Pro payments for those days back, or
+ * `freeProMonths` more months of Pro.
+ */
+export const PRO_GUARANTEE_EARLIER = {
+  until: "2026-12-28",
+  dailyTenDays: 60,
+  fullExams: 8,
+  freeProMonths: 3,
+} as const;
+
+/** The counts and the free months a student's guarantee is judged by, from the day it started. */
+export function proRulesFor(startDay: string) {
+  const earlier = startDay < PRO_GUARANTEE_EARLIER.until;
+  const { dailyTenDays, fullExams, freeProMonths } = earlier
+    ? PRO_GUARANTEE_EARLIER
+    : PRO_GUARANTEE;
+  return { earlier, dailyTenDays, fullExams, freeProMonths };
+}
 
 /** Points Pro promises for a starting score, or null when there is no target. */
 export function proGuaranteedGain(start: number): number | null {
@@ -578,6 +610,9 @@ export const COHORT_SCHOLARSHIP = {
   payWithinDays: 30,
 } as const;
 
+/** The cohort whose card carries the scholarship badge: the class of March 1 (founder, 2026-12-27). */
+export const SCHOLARSHIP_COHORT: string = FIRST_COHORT.id;
+
 export const CONTACT = {
   general: "hello@karmanprep.com",
   support: "support@karmanprep.com",
@@ -605,7 +640,7 @@ export const ENROLL_LINKS = {
 
 /** The day the Terms of Service in force took effect: said on the page, and kept on every payment
  *  (Stripe metadata `terms`) as the version the buyer agreed to. Change it with the terms. */
-export const TERMS_EFFECTIVE = "November 8, 2026";
+export const TERMS_EFFECTIVE = "December 28, 2026";
 
 /** Every value the public lead form may send as `source`. */
 export const LEAD_SOURCES = [

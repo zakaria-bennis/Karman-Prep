@@ -5,9 +5,12 @@ import RegistrationFlight from "@/components/site/reserve/RegistrationFlight";
 import { redirect } from "next/navigation";
 import { ROUTES } from "@/components/site/routes";
 import { reserveBuyer } from "@/lib/reserve/buyer";
+import { seatStudentPlan } from "@/lib/reserve/ends-line";
 import { buyerOf, findReservation } from "@/lib/reserve/service";
 import { seatPlacementDue } from "@/lib/exams/placement-due";
 import { centralDay } from "@/lib/dates/test-day";
+import { seatOpening } from "@/lib/plans/cohort-deposits";
+import { opensWhen } from "@/lib/plans/opening-words";
 import "@/app/onboarding/intake.css";
 import "@/app/onboarding/seat-entry.css";
 
@@ -40,6 +43,7 @@ export default async function ReserveWelcomePage({
     // today in Central, the site's one clock (src/lib/dates/test-day.ts): the UTC day is already
     // tomorrow from 6 pm Central
     const today = centralDay();
+    const opening = await seatOpening(seat.stripe_checkout_session_id);
     return (
       <SitePage kind="lit" bare noTheme drive="steps" className={litFonts}>
         <RegistrationFlight
@@ -55,6 +59,8 @@ export default async function ReserveWelcomePage({
             goal: typeof seat.details?.goalScore === "number" ? String(seat.details.goalScore) : "",
           }}
           due={seatPlacementDue(seat.program_id, seat.paid_at, today)?.due ?? null}
+          opens={opening.open ? null : opensWhen(opening.at)}
+          has={opening.open ? "unknown" : await seatStudentPlan(seat, me?.clerkId ?? null)}
         />
       </SitePage>
     );

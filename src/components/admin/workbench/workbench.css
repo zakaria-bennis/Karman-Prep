@@ -37,7 +37,7 @@
   justify-content: space-between;
   gap: 12px;
 }
-.wb-head h2 {
+.wb-head h1 {
   margin: 0;
   font-family: var(--font-serif, inherit);
   font-size: 1.6rem;

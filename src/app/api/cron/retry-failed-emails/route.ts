@@ -18,7 +18,8 @@
 // (src/lib/student-email, off unless STUDENT_DAILY_EMAIL=on). It also runs the instant parent
 // alerts (hourly, a dry run unless PARENT_ALERTS=on) and the message
 // assistant's catch-up (off unless MESSAGE_ASSISTANT=on; it drafts,
-// never sends).
+// never sends), and brings outside tutors' own calendars up to date
+// (src/lib/tutor-calendar: nothing at all until one is set up).
 // ============================================================
 
 import { NextResponse } from "next/server";
@@ -33,7 +34,7 @@ import {
   sendBookingConfirmation,
   sendBookingReschedule,
 } from "@/lib/integrations/resend/booking-emails";
-import { updateBooking } from "@/lib/supabase/queries/bookings";
+import { findBookingById, updateBooking } from "@/lib/supabase/queries/bookings";
 import { withCronInstrumentation } from "@/lib/observability/cron";
 import { fromOurCron } from "@/lib/security/cron-secret";
 import { runDailyParentEmailsNow } from "@/lib/parent/daily-email-cron";
@@ -41,6 +42,7 @@ import { runStudentEmailsNow } from "@/lib/student-email/cron";
 import { runParentAlertsNow } from "@/lib/parent/alerts-cron";
 import { runAssistantSweepNow } from "@/lib/message-assistant/sweep-cron";
 import { runMails } from "@/lib/mail/runs/run";
+import { runDueCalendars } from "@/lib/tutor-calendar/sync";
 import { runIntegrityJobNow } from "@/lib/integrity/job";
 
 export const runtime = "nodejs";
@@ -64,16 +66,24 @@ export const POST = withCronInstrumentation("retry-failed-emails", async (req: R
   const counts = await retryFailedEmails();
   // Last, and never longer than their own limit: the emails switched on in Admin, Emails (it never
   // throws and stops itself sooner), and the dishonesty results, only
-  // from 07:00 to 09:00 UTC and not at all while its switch is off. A database call that never
+  // from 07:00 to 09:00 UTC and not at all while its switch is off, and the tutors' calendars. A database call that never
   // answers stops waiting here; the emails above are already done.
   let limit: ReturnType<typeof setTimeout> | undefined;
   await Promise.race([
-    Promise.all([runMails(), runIntegrityJobNow()]),
+    Promise.all([runMails(), runIntegrityJobNow(), runDueCalendars()]),
     new Promise((done) => (limit = setTimeout(done, LAST_LIMIT_MS))),
   ]);
   clearTimeout(limit);
   return NextResponse.json(counts);
 });
+
+/** Whether the session an email names is still booked at the time it gives. One canceled or moved while
+ *  the email waited is not told of: the cancel or the move has an email of its own, so this one is done. */
+async function stillBookedAt(bookingId: string | null, start: Date): Promise<boolean> {
+  if (!bookingId) return true;
+  const booking = await findBookingById(bookingId);
+  return booking?.status === "scheduled" && Date.parse(booking.scheduled_start) === start.getTime();
+}
 
 async function retryFailedEmails() {
   const pending = await listPendingFailedEmails(BATCH_SIZE);
@@ -90,6 +100,7 @@ async function retryFailedEmails() {
           const args = deserializeEmailArgs(row.payload, ["start", "end"]) as unknown as Parameters<
             typeof sendBookingConfirmation
           >[0];
+          if (!(await stillBookedAt(row.booking_id, args.start))) break;
           await sendBookingConfirmation(args);
           if (row.booking_id) {
             await updateBooking(row.booking_id, { confirmation_email_sent: true });
@@ -112,6 +123,7 @@ async function retryFailedEmails() {
             "end",
             "oldStart",
           ]) as unknown as Parameters<typeof sendBookingReschedule>[0];
+          if (!(await stillBookedAt(row.booking_id, args.start))) break;
           await sendBookingReschedule(args);
           // No *_email_sent flag on bookings for reschedule — the
           // webhook's start-time freshness check handles dedupe.

@@ -15,12 +15,13 @@
 // on both, and whichever is paid settles it (settle).
 // The moment a payment is made the page shows "paid" itself (Paid.tsx): no wait, no page in between.
 // Words: reserve-copy.ts (payPage). Styles: styles/pay.css.
-import { CHECKOUT_NOTICES } from "@/lib/checkout/notices";
+import { CHECKOUT_NOTICES, afterRefusal, type CheckoutNotice } from "@/lib/checkout/notices";
 import { useEffect, useRef, useState } from "react";
 import { loadStripe } from "@stripe/stripe-js";
 import type { Appearance, StripeCheckoutElementsSdk } from "@stripe/stripe-js";
 import { track } from "@/lib/analytics/client";
-import { dialPhone, formatPhone, okPhone, showPhone } from "@/lib/marketing/lead-rules";
+import { dialPhone, formatPhone, okPhone } from "@/lib/marketing/lead-rules";
+import { PHONE_INPUT, tidyPhone } from "@/lib/marketing/typed-phone";
 import { formatPrice } from "@/lib/marketing/offer";
 import { RESERVE } from "@/lib/marketing/reserve-copy";
 import Paid, { type PaidProps } from "./Paid";
@@ -125,9 +126,18 @@ export interface PayStageProps {
   flow: "reserve" | "plan";
   /** Called with Stripe's finished checkout the moment a payment is made: records it at once. The
    *  mobile number Stripe took with it comes back when the paid screen shows it. */
-  settle: (
-    session: string
-  ) => Promise<{ state: string; phone?: string; ended?: string | null; late?: true }>;
+  settle: (session: string) => Promise<{
+    state: string;
+    phone?: string;
+    ended?: string | null;
+    late?: true;
+    said?: CheckoutNotice;
+    /** A plan that starts with free days: they run, or the card had them before and was charged. */
+    trial?: "running" | "charged";
+  }>;
+  /** Asked as a payment is pressed: false when this page may no longer take it (Private hours bought, or
+   *  the seat paid, in another tab). The page then loads again, and says why. */
+  payable?: () => Promise<boolean>;
   /** The checkout behind the list of ways to pay. */
   clientSecret: string;
   /** The checkout behind the one-tap buttons (Link, Apple Pay, Google Pay), or "" when there is none. */
@@ -166,13 +176,15 @@ export interface PayStageProps {
    *  them and on which day; `go` and `going` are the button, `today` the word beside "$0". */
   /** A plan that starts with free days: nothing is due today. `steps` are the trial as a short
    *  timeline (today, the reminder, the first payment); `go` and `going` are the button, `today`
-   *  the word beside "$0", `under` the line right under the button. */
+   *  the word beside "$0", `under` the line right under the button ({amount}: the first payment). */
   trial?: {
     steps: { when: string; what: string }[];
     go: string;
     going: string;
     today: string;
     under: string;
+    /** Once paid, when the card had its free trial before. */
+    charged: string;
   } | null;
   /** What the "paid" screen shows once the payment is made. */
   paid: Omit<PaidProps, "state">;
@@ -188,7 +200,7 @@ export default function PayStage(p: PayStageProps) {
   const [way, setWay] = useState("card");
   const [bill, setBill] = useState<Bill | null>(null);
   // an American number comes back from Stripe as +1 and ten digits: shown the way it is typed here
-  const [phone, setPhone] = useState(() => showPhone(p.phone));
+  const [phone, setPhone] = useState(() => formatPhone(p.phone));
   const [phoneBad, setPhoneBad] = useState(false);
   const [coding, setCoding] = useState(false);
   const [code, setCode] = useState("");
@@ -201,15 +213,19 @@ export default function PayStage(p: PayStageProps) {
     amount: string;
     phone: string;
     ended: string | null;
-    /** Refused (a race only): said in place of "paid". */
-    refused: boolean;
+    /** Refused (no hours were added): why, said in place of "paid". */
+    refused: CheckoutNotice | null;
     /** A package paid after the SAT day began: a plain receipt in place of the welcome. */
     late: boolean;
+    /** What was charged and why, or when the first payment comes. */
+    note: string | null;
   } | null>(null);
 
   /** Stripe says the payment is made: settle it now and show it, with no page in between. */
   const finish = async (session: Session) => {
-    const settled = await p.settle(session.id).catch(() => ({ state: "paid", phone: "" }));
+    const settled: Awaited<ReturnType<PayStageProps["settle"]>> = await p
+      .settle(session.id)
+      .catch(() => ({ state: "paid", phone: "" }));
     track("form_step", { form: p.flow, step: "pay-page", kind: "next" });
     // the address now names the checkout that was paid (the one-tap buttons have their own), so
     // opening it again says paid instead of offering the payment a second time
@@ -221,11 +237,31 @@ export default function PayStage(p: PayStageProps) {
     setDone({
       state: settled.state === "clearing" ? "clearing" : "paid",
       amount: money(session.total.total.minorUnitsAmount),
-      phone: settled.phone ? showPhone(settled.phone) : phone,
+      phone: settled.phone ? formatPhone(settled.phone) : phone,
       ended: "ended" in settled ? (settled.ended ?? null) : null,
-      refused: settled.state === "refused",
+      refused: "said" in settled ? (settled.said ?? null) : null,
       late: "late" in settled && settled.late === true,
+      note:
+        settled.trial === "running"
+          ? (p.paid.note ?? null)
+          : settled.trial === "charged"
+            ? (p.trial?.charged ?? null)
+            : null,
     });
+  };
+
+  /** Whether to go on and charge. A page that may no longer be paid loads again; an answer that never
+   *  came charges nothing and says so. */
+  const mayPay = async (): Promise<boolean> => {
+    if (!p.payable) return true;
+    const open = await p.payable().catch(() => null);
+    if (open) return true;
+    if (open === false) window.location.reload();
+    else {
+      setBusy(false);
+      setBad(W.errors.pay);
+    }
+    return false;
   };
 
   useEffect(() => {
@@ -317,6 +353,7 @@ export default function PayStage(p: PayStageProps) {
           setBusy(true);
           setBad("");
           track("form_step", { form: p.flow, step: "pay-page", kind: "choice", value: "one-tap" });
+          if (!(await mayPay())) return event.paymentFailed({ reason: "fail" });
           const result = await tap.actions.confirm({
             expressCheckoutConfirmEvent: event,
             redirect: "if_required",
@@ -376,6 +413,7 @@ export default function PayStage(p: PayStageProps) {
     }
     setBusy(true);
     setBad("");
+    if (!(await mayPay())) return;
     const result = await go.confirm({ redirect: "if_required", phoneNumber: dialPhone(phone) });
     // a way that leaves the site (a pay-later plan, a wallet) comes back to this page, which then
     // shows "paid"; a card is settled right here
@@ -417,12 +455,15 @@ export default function PayStage(p: PayStageProps) {
         amount={done.amount}
         state={done.state}
         ended={done.ended}
-        instead={done.refused ? CHECKOUT_NOTICES["cohort-refund"] : null}
+        instead={done.refused ? CHECKOUT_NOTICES[done.refused] : null}
         late={done.late}
+        note={done.note}
+        next={done.refused ? afterRefusal(done.refused, p.paid.next) : p.paid.next}
       />
     );
 
   const total = bill ? money(bill.total) : p.trial ? money(0) : p.amount;
+  const firstPayment = bill?.next != null ? money(bill.next) : p.price;
   const cut = bill && bill.discount > 0 ? bill : null;
   const named = (W.ways as Record<string, string>)[way];
   const label =
@@ -552,6 +593,8 @@ export default function PayStage(p: PayStageProps) {
 
       <section className="co-pay" aria-label={p.title}>
         {ready ? null : <i className="co-wait" role="status" aria-label={W.loading} />}
+        {/* above every way to pay: the one-tap buttons finish the purchase on their own */}
+        {p.info ? <p className="co-info">{p.info}</p> : null}
         <div className="co-fast" data-off={oneTap ? undefined : ""}>
           <div className="co-express" ref={express} />
           <p className="co-or">
@@ -574,16 +617,13 @@ export default function PayStage(p: PayStageProps) {
               <span>{RESERVE.names.phone}</span>
               <input
                 id="co-phone"
-                type="tel"
-                inputMode="tel"
-                autoComplete="tel"
+                {...PHONE_INPUT}
                 required
-                maxLength={17}
                 value={phone}
                 aria-invalid={phoneBad || undefined}
                 aria-describedby={phoneBad ? "co-phone-msg" : undefined}
                 onChange={(e) => {
-                  setPhone(formatPhone(e.target.value));
+                  setPhone(tidyPhone(e.target, e.nativeEvent));
                   setPhoneBad(false);
                 }}
                 onBlur={() => setPhoneBad(Boolean(phone) && !okPhone(phone))}
@@ -604,7 +644,6 @@ export default function PayStage(p: PayStageProps) {
               {p.notice}
             </p>
           ) : null}
-          {p.info ? <p className="co-info">{p.info}</p> : null}
           <div className="co-fields" ref={fields} />
         </div>
 
@@ -617,7 +656,9 @@ export default function PayStage(p: PayStageProps) {
         >
           <span className="lb">{busy ? (p.trial?.going ?? W.paying) : label}</span>
         </button>
-        {p.trial ? <p className="co-under">{p.trial.under}</p> : null}
+        {p.trial ? (
+          <p className="co-under">{p.trial.under.replace("{amount}", firstPayment)}</p>
+        ) : null}
         {bad ? (
           <p className="rs-msg rs-form-msg" role="alert">
             {bad}

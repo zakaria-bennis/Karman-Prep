@@ -4,7 +4,7 @@
  * It is wide on purpose: an alert too many costs a look, one too few cannot be put right. Pure.
  */
 const DANGER =
-  /\b(?:kms|kill(?:ing)? my ?self|suicid\w*|(?:want|wanna|going|gonna) (?:to )?die|end (?:my life|it all)|hurt(?:ing)? my ?self|self[- ]?harm\w*|cut(?:ting)? my ?self|abus(?:ed|es|ing) me|not safe at home)\b/i;
+  /\b(?:kms|kill(?:ing)? my ?self|suicid\w*|(?:want|wanna|going|gonna) (?:to )?die|end (?:my life|it all)|hurt(?:ing)? my ?self|self[- ]?harm\w*|cut(?:ting)? my ?self|abus(?:ed|es|ing) me|not safe at home|(?:don['\u2019]?t|do not) (?:want to|wanna) (?:live|be alive|exist|wake up|be here any ?more)|(?:wish|better off) (?:i (?:was|were) )?dead|(?:step)?(?:dad|father|mom|mother|parents?|brother|sister|uncle|boyfriend|girlfriend) (?:hits?|beats?) me|(?:took|swallowed) (?:a bunch of|too many|all) (?:\w+ ){0,3}pills)\b/i;
 export const soundsInDanger = (words: string): boolean => DANGER.test(words);
 
 /** Said by an assistant that could give no answer to words like these. */

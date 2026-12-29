@@ -152,7 +152,7 @@ export const FLORIDA_PAGE = {
     "We read every number on the state's and the universities' own pages on December 25, 2026.",
   end: {
     headline: "Find out where you stand today",
-    text: "Take one full-length practice test free. You'll get a score out of 1600 and the skills that cost you the most points.",
+    text: "Take one full-length practice test free. You'll see your true score and the skills that cost you the most points.",
     button: "Take a free practice test",
   },
 } as const;

@@ -1,42 +1,66 @@
 "use client";
 
 // The Library's first screen: one country cut in two, Reading and Writing at sunset on one half and Math at night
-// on the other (founder, 2026-11-15; its land redrawn 2026-12-23). There are three ways in, by how much the student
-// wants to choose (founder, 2026-12-23):
+// on the other (founder, 2026-11-15; its land redrawn 2026-12-23). It is only ever this one scene: a sign on each half
+// with one button, and under it the two pages of that subject (founder, 2026-12-27: nothing else lies over it).
 //   Start            begins the set their study plan asks for in that subject, or one on a weak skill
-//   Skills           opens the subject's skills by domain, over that half of the scene (LibrarySkills.tsx)
-//   Full library     opens the subject's whole library, and so does the scene itself
+//   Skills           the subject's skills in their folders, a page of its own (LibrarySkills.tsx)
+//   Full library     the subject's whole library, a page of its own (Library.tsx), and so does the scene itself
 // The scene is heroes/splitSky.ts, moved by GSAP; the choices are real buttons laid over it, so they work with a
 // keyboard and a screen reader. A wide stage (desktop) sets the halves side by side; a tall one (phone) stacks them.
 // Reduced motion holds the scene still and skips the exit.
+// The scene takes a moment to build, so the page never waits for it: its name and its signs stand on a sharp still of
+// the same scene from the first paint, never a blurred one (founder, 2026-12-28), and every choice works there. The live
+// scene takes its place once it is whole. A browser that cannot draw WebGL, or has no graphics card for it, keeps the
+// still.
 import { useEffect, useRef, useState } from "react";
+import { loadMotion, loadPress, loadScene, loadStage, STILLS } from "./heroes/load";
 import type { Hero, Side, Stage } from "./heroes/stage";
 import kit from "@/components/portal-kit/kit.module.css";
 import styles from "./hero.module.css";
-import { SECTIONS, tally, type Section } from "./Library";
+import firstSky from "./firstSky.module.css";
+import { tally } from "./domainStanding";
+import { SECTIONS, type Section } from "./Library";
 import { STRONG_LEVEL } from "@/lib/play/mastery";
 import type { NextSet } from "@/lib/skills/next-set";
 import { useSkills } from "./portalData";
-import { useTabHome } from "./tabHome";
 import { useNextSets } from "./useNextSets";
-import { LibrarySkills } from "./LibrarySkills";
 import { NextUp } from "./LibrarySign";
+import { openedAt, settled } from "./folders/left-open";
 import type { OpenSkill } from "./SkillPage";
-import { TOP, TOP_DOWN, type Skill } from "./skills72";
 import { buzz } from "./buzz";
+import { strained } from "@/lib/flight/strain";
+import { sure } from "./sure";
 import { useSeamDrag } from "./seamDrag";
 import { useStill } from "@/lib/painting/useStill";
-import { cover } from "@/lib/flight/hold";
+import { cover, make } from "@/lib/flight/hold";
+import { breathe } from "@/lib/perf/breathe";
+
+/** The scene at rest. */
+function Still() {
+  return (
+    <picture>
+      <source media={STILLS.wide.media} srcSet={STILLS.wide.src} />
+      <source media={STILLS.tablet.media} srcSet={STILLS.tablet.src} />
+      <img
+        className={firstSky.still}
+        src={STILLS.phone.src}
+        alt=""
+        decoding="sync"
+        fetchPriority="high"
+        draggable={false}
+      />
+    </picture>
+  );
+}
 
 export default function LibraryHero({
   onPick,
   onSkill,
-  onReady,
 }: {
-  onPick: (section: Section) => void;
+  /** Opens a page of the subject: its skills in folders, or its full library. */
+  onPick: (section: Section, folders: boolean) => void;
   onSkill: (section: Section, skill: OpenSkill) => void;
-  /** Once the sky is drawn and has faded in: the page that was held under it may go (ShellPage.tsx). */
-  onReady?: () => void;
 }) {
   const still = useStill();
   const DOMAINS = useSkills();
@@ -46,76 +70,90 @@ export default function LibraryHero({
   const host = useRef<HTMLDivElement>(null);
   const live = useRef<{ hero: Hero; stage: Stage; run: (fn: () => void) => void } | null>(null);
   const leaving = useRef(false);
-  const [ready, setReady] = useState(false);
-  /* no WebGL: the plain night stands in for the scene, and the heading turns pale on it */
-  const [plain, setPlain] = useState(false);
+  /* nothing more is coming: the live scene stands, or the still picture stays */
+  const [ready, setReady] = useState<"scene" | "still" | null>(null);
   const [leavingNow, setLeavingNow] = useState(false);
-  /* while the sky fills the screen, the portal's landscape under it holds still (hold.ts) */
+  /* the seam follows a finger: the signs make way, so it never runs behind one */
+  const [dragging, setDragging] = useState(false);
+  /* from the first paint this page fills the screen: the portal's landscape under it holds still (hold.ts) */
   const uncover = useRef(() => {});
-  /* the subject whose skills are open over its half */
-  const [inside, setInside] = useState<Side | null>(null);
-  const signs = useRef<(HTMLButtonElement | null)[]>([]);
-  const readyCall = useRef(onReady);
-  useEffect(() => {
-    readyCall.current = onReady;
-  });
-  /* the canvas fades in over 0.25 s (hero.module.css); the page under it goes once it has */
-  useEffect(() => {
-    if (!ready) return;
-    const t = window.setTimeout(() => readyCall.current?.(), 300);
-    return () => window.clearTimeout(t);
-  }, [ready]);
+  // the halves again: the folders no longer wait for a skill's way back
+  useEffect(settled, []);
 
   useEffect(() => {
     const box = host.current;
     if (!box) return;
     let gone = false;
-    let undo = () => {};
+    let stage: Stage | undefined;
+    let hero: Hero | undefined;
+    let ctx: gsap.Context | undefined;
+    const drop = () => {
+      live.current = null;
+      ctx?.revert();
+      hero?.dispose();
+      stage?.dispose();
+    };
     leaving.current = false;
+    uncover.current = cover();
+    const made = make();
+    let failed = false;
+    let stop = () => {};
     (async () => {
-      const [{ createStage }, { gsap }, scene] = await Promise.all([
-        import("./heroes/stage"),
-        import("gsap"),
-        import("./heroes/splitSky"),
-      ]);
-      if (gone) return;
-      let stage: Stage;
-      let hero!: Hero;
-      let ctx: gsap.Context;
+      // the book's print takes longest: it is under way while the rest arrives
+      const printing = loadPress().then(({ startPress }) => {
+        const press = startPress();
+        stop = press.stop;
+        if (gone || failed) stop();
+        return press;
+      });
       try {
-        stage = createStage(box, still);
-        ctx = gsap.context(() => {
+        const [{ createStage }, { gsap }, scene, press] = await Promise.all([
+          loadStage(),
+          loadMotion(),
+          loadScene(),
+          printing,
+          // the name and the signs are on screen before the building starts
+          breathe(),
+        ]);
+        if (gone) return;
+        // in pieces, so a tap is answered between them
+        const built = (stage = createStage(box, still));
+        await breathe();
+        const pages = await scene.takePages(press, built);
+        if (gone) return;
+        const all = (ctx = gsap.context(() => {
           // how much of Math is Gold or better decides how many constellations are joined up
           const math = tally(mathAtStart.current.flatMap((d) => d.skills));
-          hero = scene.build(stage, {
+          hero = scene.build(built, {
             box,
+            press,
+            pages,
             mathShare:
               math.slice(STRONG_LEVEL).reduce((a, b) => a + b, 0) / math.reduce((a, b) => a + b, 0),
           });
-        });
+        }));
+        built.start();
+        await hero!.whole;
+        if (gone) return;
+        live.current = { hero: hero!, stage: built, run: (fn) => all.add(fn) };
+        setReady("scene");
       } catch {
-        // a browser that cannot draw WebGL keeps the plain sky: the heading and the two choices
-        // still show, and choosing opens the subject at once (choose() with no scene)
-        setPlain(true);
-        setReady(true);
-        return;
+        // its code or its pictures did not arrive, or a browser that cannot draw WebGL, or only without a graphics
+        // card (heroes/stage.ts): choosing opens the subject at once (choose() with no scene)
+        if (gone) return;
+        failed = true;
+        stop();
+        drop();
+        setReady("still");
       }
-      stage.start();
-      live.current = { hero, stage, run: (fn) => ctx.add(fn) };
-      uncover.current = cover();
-      setReady(true);
-      undo = () => {
-        uncover.current();
-        live.current = null;
-        ctx.revert();
-        hero.dispose();
-        stage.dispose();
-      };
-    })();
+    })().finally(made);
     return () => {
       gone = true;
-      undo();
-      setReady(false);
+      made();
+      stop();
+      uncover.current();
+      drop();
+      setReady(null);
     };
   }, [still]);
 
@@ -125,37 +163,28 @@ export default function LibraryHero({
     now.run(() => now.hero.hover(side));
   };
 
-  const choose = (side: Side) => {
+  const choose = (side: Side, folders = false) => {
     const now = live.current;
+    const go = () => onPick(SECTIONS[side], folders);
     if (leaving.current) return;
-    if (!now || still) return onPick(SECTIONS[side]);
+    if (!now || still || strained()) return go();
     leaving.current = true;
     setLeavingNow(true);
-    // the sky is about to open onto the Library's own landscape: it draws again
+    // the sky is about to open onto the page behind: its landscape draws again
     uncover.current();
     buzz(14);
-    now.run(() => now.hero.choose(side, () => onPick(SECTIONS[side])));
+    // in by the clock too, when the pictures come too slowly for the way in to end
+    const arrive = sure(() => host.current && go(), 2200);
+    now.run(() => now.hero.choose(side, arrive));
   };
 
-  /** The subject's skills, over its half; null goes back to the two halves. */
-  const enter = (side: Side | null) => {
-    if (leaving.current) return;
-    if (side !== null) buzz(10);
-    else signs.current[inside ?? 0]?.focus({ preventScroll: true });
-    setInside(side);
-    const now = live.current;
-    now?.run(() => now.hero.fill(side));
-  };
-
-  useTabHome("library", () => inside !== null && enter(null));
-
-  const openNext = (side: Side, set: NextSet) => {
-    const domain = DOMAINS[SECTIONS[side]].find((d) => d.skills.some((s) => s.name === set.name));
+  const openNext = (section: Section, set: NextSet) => {
+    const domain = DOMAINS[section].find((d) => d.skills.some((s) => s.name === set.name));
     const skill = domain?.skills.find((s) => s.name === set.name);
-    if (domain && skill) open(SECTIONS[side], skill, domain.name);
+    if (!domain || !skill) return;
+    openedAt(section, domain, skill.name);
+    onSkill(section, { ...skill, domain: domain.name });
   };
-  const open = (section: Section, skill: Skill, domain: string) =>
-    onSkill(section, { ...skill, domain });
 
   /* the split sky can be dragged: the seam follows one finger, and letting go far enough over
      chooses (seamDrag.ts); a pinch puts it back */
@@ -166,6 +195,7 @@ export default function LibraryHero({
     return {
       drag: (at, back) => {
         let side = null as Side | null;
+        setDragging(at !== null);
         now.run(() => {
           side = drag(at, back);
         });
@@ -180,20 +210,23 @@ export default function LibraryHero({
       <div
         className={styles.hero}
         data-leaving={leavingNow || undefined}
-        data-ready={ready || undefined}
-        data-plain={plain || undefined}
-        data-inside={inside ?? undefined}
+        data-dragging={dragging || undefined}
+        data-ready={ready ?? undefined}
         {...seam.handlers}
       >
+        <div
+          className={firstSky.sky}
+          data-covered={ready === "scene" || undefined}
+          data-gone={leavingNow || undefined}
+          aria-hidden="true"
+        >
+          <Still />
+        </div>
         <div ref={host} className={styles.canvas} aria-hidden="true" />
-        <h1 className={styles.heading} aria-hidden={inside !== null || undefined}>
-          Library
-        </h1>
-        <div className={styles.picks} inert={inside !== null}>
+        <h1 className={styles.heading}>Library</h1>
+        <div className={styles.picks}>
           {SECTIONS.map((section, i) => {
             const side = i as Side;
-            const counts = tally(DOMAINS[section].flatMap((d) => d.skills));
-            const total = counts.reduce((a, b) => a + b, 0);
             return (
               <div
                 key={section}
@@ -214,32 +247,18 @@ export default function LibraryHero({
                   }}
                 />
                 <div className={styles.plaque}>
-                  <div className={styles.words}>
-                    <h2 className={styles.name}>{section}</h2>
-                    <p className={styles.meta}>
-                      <b>{counts[TOP]}</b> of {total} <span>Platinum</span>
-                    </p>
-                    {/* where its skills stand, cut by level, the best first */}
-                    <span className={styles.band} aria-hidden="true">
-                      {TOP_DOWN.map((level) => (
-                        <i key={level} data-level={level} style={{ flexGrow: counts[level] }} />
-                      ))}
-                    </span>
-                  </div>
+                  <h2 className={styles.name}>{section}</h2>
                   <NextUp
                     next={next[section]}
                     onStart={(from) => start(next[section], from)}
-                    onOpen={() => openNext(side, next[section])}
+                    onOpen={() => openNext(section, next[section])}
                   />
                   <div className={styles.ways}>
                     <button
-                      ref={(el) => {
-                        signs.current[i] = el;
-                      }}
                       type="button"
                       className={kit.quiet}
                       aria-label={`${section} skills`}
-                      onClick={() => enter(side)}
+                      onClick={() => choose(side, true)}
                     >
                       Skills
                     </button>
@@ -257,18 +276,6 @@ export default function LibraryHero({
             );
           })}
         </div>
-        {inside !== null && (
-          <LibrarySkills
-            section={SECTIONS[inside]}
-            domains={DOMAINS[SECTIONS[inside]]}
-            next={next[SECTIONS[inside]]}
-            still={still}
-            onStart={start}
-            onSkill={(skill, domain) => open(SECTIONS[inside], skill, domain)}
-            onWhole={() => choose(inside)}
-            onBack={() => enter(null)}
-          />
-        )}
       </div>
       {/* outside the scene: a finger in the quiz must not drag the seam */}
       {layer}

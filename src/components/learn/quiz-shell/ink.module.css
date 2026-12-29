@@ -2,6 +2,8 @@
   position: absolute;
   inset: 0;
   z-index: 3;
+  /* the canvas keeps its size until the panes have settled: no stroke leaves its pane while they move */
+  overflow: hidden;
   pointer-events: none;
 }
 .canvas {
@@ -140,9 +142,9 @@
   white-space: nowrap;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
+  /* on or off shows at once: a fade said the old state for a moment after every stroke */
   transition:
     background-color 80ms ease,
-    opacity 80ms ease,
     transform 130ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 .clear {

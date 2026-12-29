@@ -1,6 +1,6 @@
 /*
  * Server only. Finishing a run: its levels by the kind's rule, its tokens, streak, predicted scores,
- * and for a portal run its 72-skill levels and coins (plan-play.ts). Worked out first with no
+ * and for a portal run its Library skill levels and coins (plan-play.ts). Worked out first with no
  * writes, then claimed, applied and saved by one request (finish-claim.ts, note d, 2026-12-05).
  */
 import "server-only";
@@ -10,6 +10,7 @@ import { keptDaysRead } from "@/lib/student/kept-days";
 import { streaks } from "@/lib/student/streak";
 import { planPlay } from "@/lib/play/server/plan-play";
 import { playOver } from "@/lib/play/server/play-runs";
+import { reachedGold, rememberSoon } from "@/lib/portal/characters-kept";
 import { creditOf } from "@/lib/subskills/map";
 import { recordDiagnosticResult } from "./diagnostic-record";
 import { applyPlan, claimFinish, completeFinish, type FinishPlan } from "./finish-claim";
@@ -57,6 +58,7 @@ export async function finishRun(
   const { result, completedAt } = done.run;
   if (done.won && run.kind === "diagnostic" && result?.predicted && completedAt)
     await recordDiagnosticResult(run.studentId, result.predicted, completedAt);
+  if (done.won && reachedGold(result?.play)) rememberSoon(run.studentId);
   return done;
 }
 
@@ -144,7 +146,12 @@ async function planFinish(
         }
       : r;
   });
-  const result = summarise(run, withMoves, await tokensForRun(run.id, run.studentId), keyOf);
+  // a portal run's answers earn no tokens (runs.ts answerQuestion): it banks coins, below
+  const tokens = run.form.play ? 0 : await tokensForRun(run.id, run.studentId);
+  const result = summarise(run, withMoves, tokens, keyOf);
+  // a time trial counts its own (time-trial-run.ts)
+  if (run.form.grading === "end" && run.form.play?.mode === "review")
+    result.answered = responses.filter((r) => r.studentAnswer !== "").length;
   if (run.kind === "full-test" || run.kind === "diagnostic") {
     const scored = (section: Section) => {
       const keys = run.form.sections.filter((s) => s.subject === section).map((s) => s.key);
@@ -160,14 +167,19 @@ async function planFinish(
     const math = scored("math");
     result.predicted = { reading, math, total: predictedTotal({ reading, math }) };
   }
-  if (run.kind === "daily-ten") {
+  const streak = async () => {
+    if (run.kind !== "daily-ten") return;
     const days = await keptDaysRead(run.studentId);
     const day = run.scope ?? run.runKey.replace("daily-ten:", "");
     // unread: no streak now (the ending shows none); its coins wait unpaid (play/server/unpaid-coins.ts)
     if (days) result.streak = streaks([...days, day], day).current;
-  }
-  // a portal run (or a Daily 10): the 72 skills' levels, the coins, the endless run's best
-  const played = run.form.play ? await planPlay(run, responses, result) : undefined;
+  };
+  // a portal run (or a Daily 10): the skills' levels, the coins, the endless run's best, read beside the
+  // days of the streak and worked out once those are in the result
+  const streakRead = streak();
+  streakRead.catch(() => undefined);
+  const played = run.form.play ? await planPlay(run, responses, result, streakRead) : undefined;
+  await streakRead;
   if (played) result.play = played.play;
   return { result, levels, play: played?.writes ?? null };
 }

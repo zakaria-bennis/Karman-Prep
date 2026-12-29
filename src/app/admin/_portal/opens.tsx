@@ -89,6 +89,8 @@ export function OpenRow({
       if (!el || !li) return then();
       const next = li.nextElementSibling ?? li.previousElementSibling;
       li.style.overflow = "clip";
+      // the check takes the chevron's place; asked for less motion, the row only fades
+      if (!still) el.dataset.settled = "";
       finish(el, () => {
         set(null);
         // the keyboard goes on from the row that rose into this one's place
@@ -97,7 +99,7 @@ export function OpenRow({
         then();
       });
     },
-    [set]
+    [set, still]
   );
   return (
     <motion.li

@@ -57,6 +57,8 @@ export const studentJoined = (p: {
 export const tutorCardFailed = (p: {
   amount: string;
   retry: string | null;
+  /** The day the plan stops unless this is paid; null once it has. */
+  until: string | null;
   students: number;
   url: string;
 }): Mail => ({
@@ -66,8 +68,9 @@ export const tutorCardFailed = (p: {
   title: "Your payment didn't go through",
   body: [
     `Your bank said no to ${p.amount}. It's usually an expired card.`,
-    p.retry
-      ? `Everything still works. We'll try again ${p.retry}.`
+    p.retry ? `We'll try again ${p.retry}.` : null,
+    p.until
+      ? `Everything still works until ${p.until}. If it isn't paid by then, your plan is paused, and so is Pro for your ${p.students} ${p.students === 1 ? "student" : "students"}. Their work is saved.`
       : `Your plan is paused, and so is Pro for your ${p.students} ${p.students === 1 ? "student" : "students"}. Their work is saved.`,
     { button: "Update my card", href: p.url },
   ],

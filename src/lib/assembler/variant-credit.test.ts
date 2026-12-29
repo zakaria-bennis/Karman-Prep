@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 /**
  * 375 M2 and 376: a generated variant's answers count where its real question is filed, the same
- * place it was served from: its sub-skill level, its 72-skill result and its Mistake Log filing. No
+ * place it was served from: its sub-skill level, its Library skill result and its Mistake Log filing. No
  * credit lookup reads the database: a run keeps its variants' real questions, and a history read
  * brings each answered question's origin on its own join. Invented questions; real question ids come
  * from the stored sub-skill map, no question text.
@@ -40,7 +40,8 @@ import { creditOf, inSubSkillMap, subSkillOfQuestion } from "@/lib/subskills/map
 import { SKILLS72 } from "@/lib/skills/ids72";
 import { bridged72, skills72Of } from "@/lib/play/server/pool72";
 import { variantSourcesOf } from "./variant-family";
-import { QUESTION_ORIGIN, sourceInRun, sourceOfAnswer } from "./variant-source";
+import { QUESTION_ORIGIN, skillOfAnswer, sourceInRun, sourceOfAnswer } from "./variant-source";
+import { readsSubSkill } from "@/lib/skills/own-levels";
 
 /** A real question filed in a sub-skill that is not its skill's catch-all. */
 function filedReal() {
@@ -61,7 +62,7 @@ const variantRow = (real: string, extra: Record<string, unknown> = {}) => ({
   },
 });
 
-/** A catalog skill other than `skillId`, as a variant stored under its 72-skill's first bridge has. */
+/** A catalog skill other than `skillId`, as a variant stored under its Library skill's first bridge has. */
 const otherSkill = (skillId: string) =>
   Object.keys(map.subSkills)
     .map((sub) => getSubSkill(sub)?.skillId)
@@ -88,7 +89,7 @@ describe("a variant stored under another catalog skill than its real question", 
     });
   });
 
-  it("its 72-skill result, with no tag, bridges as its real question does", async () => {
+  it("its Library skill result, with no tag, bridges as its real question does", async () => {
     const real = filedReal();
     const own = otherSkill(real.skillId);
     m.tags = [];
@@ -122,6 +123,24 @@ describe("a variant's answers count where its real question is filed", () => {
     expect(
       sourceOfAnswer({ question_id: VARIANT, quiz_questions: [variantRow(real.id).quiz_questions] })
     ).toBe(real.id);
+  });
+
+  it("its own tag counts only when that skill reads the sub-skill its real question is filed in", () => {
+    const real = filedReal();
+    const reads = SKILLS72.find((k) => readsSubSkill(k.id, real.sub))!.id;
+    const other = SKILLS72.find((k) => !readsSubSkill(k.id, real.sub))!.id;
+    const tagged = (skill_id: string, id = VARIANT, source = real.id) => {
+      const row = variantRow(source);
+      return {
+        question_id: id,
+        quiz_questions: { ...row.quiz_questions, question_skills72: { skill_id } },
+      };
+    };
+    expect(skillOfAnswer(tagged(reads), real.sub)).toBe(reads);
+    expect(skillOfAnswer(tagged(other), real.sub)).toBeNull();
+    // a real question's tag is its own, and so is a variant's whose real question is not on the map
+    expect(skillOfAnswer(tagged(other, real.id), real.sub)).toBe(other);
+    expect(skillOfAnswer(tagged(other, VARIANT, "not-in-the-map"), real.sub)).toBe(other);
   });
 
   it("a real question, an original, a graded-new row or a missing join credit by its own id", () => {
@@ -169,7 +188,7 @@ describe("a variant's answers count where its real question is filed", () => {
     expect(sourceInRun({}, "v-1")).toBe("v-1");
   });
 
-  it("its 72-skill result (and Mistake Log filing): its real question's tag, in one read", async () => {
+  it("its Library skill result (and Mistake Log filing): its real question's tag, in one read", async () => {
     const real = filedReal();
     const [home, other] = [SKILLS72[0].id, SKILLS72[1].id];
     m.tags = [

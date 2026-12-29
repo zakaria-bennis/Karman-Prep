@@ -22,19 +22,19 @@ export function arrive(root: HTMLElement) {
   );
 }
 
-/** Open times come in as a wave from the first when a day or a length is picked. */
+/** Open times come in as a wave from the first when a day or a length is picked. However many there are, the
+ *  last one starts within a tenth of a second and none begins invisible: the press is answered at once. */
 export function wave(list: HTMLElement | null) {
   if (!list || calm()) return;
   gsap.fromTo(
     list.children,
-    { y: 10, opacity: 0, scale: 0.94 },
+    { y: 6, opacity: 0.35 },
     {
       y: 0,
       opacity: 1,
-      scale: 1,
-      duration: 0.42,
-      stagger: { each: 0.028, from: "start" },
-      ease: "back.out(1.6)",
+      duration: 0.2,
+      stagger: { amount: Math.min(0.1, list.children.length * 0.02), from: "start" },
+      ease: "power3.out",
       clearProps: "transform,opacity",
     }
   );
@@ -70,53 +70,6 @@ export function flash(row: Element | null) {
       clearProps: "transform,opacity",
     }
   );
-}
-
-const PARTY = ["#2fd08c", "#5aa9ff", "#ff3d9a", "#ffc94a", "#a08cff", "#ff8a5c"];
-
-/** Confetti: paper thrown up from the middle of `host`, which then tumbles down and is cleared
- *  away. `host` must be positioned; the paper is drawn over whatever is in it. */
-export function confetti(host: HTMLElement, pieces = 44) {
-  if (calm()) return;
-  const box = host.getBoundingClientRect();
-  const made: HTMLElement[] = [];
-  for (let i = 0; i < pieces; i++) {
-    const bit = document.createElement("i");
-    const wide = 6 + Math.random() * 6;
-    bit.setAttribute("aria-hidden", "true");
-    bit.style.cssText = `position:absolute;left:50%;top:38%;width:${wide}px;height:${
-      wide * (Math.random() < 0.5 ? 1 : 0.45)
-    }px;border-radius:${Math.random() < 0.3 ? "50%" : "2px"};background:${
-      PARTY[i % PARTY.length]
-    };pointer-events:none;z-index:3`;
-    host.appendChild(bit);
-    made.push(bit);
-    const angle = -Math.PI / 2 + (Math.random() - 0.5) * 2.4;
-    const far = 80 + Math.random() * Math.max(120, box.width * 0.42);
-    gsap
-      .timeline({ onComplete: () => bit.remove() })
-      .fromTo(
-        bit,
-        { x: 0, y: 0, scale: 0.4, rotation: 0 },
-        {
-          x: Math.cos(angle) * far,
-          y: Math.sin(angle) * far * 0.9,
-          scale: 1,
-          rotation: (Math.random() - 0.5) * 540,
-          duration: 0.55 + Math.random() * 0.25,
-          ease: "power3.out",
-        }
-      )
-      .to(bit, {
-        y: `+=${box.height * 0.7 + Math.random() * 120}`,
-        x: `+=${(Math.random() - 0.5) * 80}`,
-        rotation: `+=${(Math.random() - 0.5) * 720}`,
-        opacity: 0,
-        duration: 1.3 + Math.random() * 0.7,
-        ease: "power1.in",
-      });
-  }
-  return () => made.forEach((bit) => bit.remove());
 }
 
 /** A number that counts to its new value (hours left, a price). */

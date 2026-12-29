@@ -6,7 +6,8 @@
 //   The left     a ring that fills as the day's work is done, with what is left inside it, and the
 //                sessions coming after the next one.
 //   The right    what is waiting, the most pressing first (src/lib/tutor-portal/tasks.ts): attendance
-//                to take, statuses to write, messages, flagged questions, homework to confirm, and
+//                to take, statuses to write, messages, flagged questions, an SAT date to keep Pro open
+//                for, homework to confirm, and
 //                anything still to set up. Only the first has the bright button. Under them, students
 //                who are slipping, and at the foot what was finished today.
 import { AnimatePresence, motion } from "framer-motion";
@@ -20,6 +21,7 @@ import { glass } from "@/components/portal-kit/kit";
 import { useStill } from "@/lib/painting/useStill";
 import { names } from "@/lib/tutor-portal/findings";
 import { SLIP_WORDS } from "@/lib/tutor-portal/rules";
+import { KEEP_PRO, proUntilNote, satDay } from "@/lib/plans/keep-pro-words";
 import { offersFor, tasksOf, type Task } from "@/lib/tutor-portal/tasks";
 import type { TutorSession } from "@/lib/tutor-portal/types";
 import { actionAssign, actionAssignClass } from "./actions";
@@ -32,7 +34,9 @@ import { NextBanner, type Lesson } from "./NextBanner";
 import { JoinNext } from "./OwnSession";
 import { StartZoom } from "./StartZoom";
 import { TaskIcon } from "./TaskIcon";
+import { actionKeepPro } from "./teach-actions";
 import { DOOR_MS, Face, ago, clock, dayIn, dayWord, useStudentById, useTutor } from "./tutorData";
+import { useConnections } from "./useConnections";
 import { useFindings } from "./useFindings";
 import s from "./today.module.css";
 import t from "./tutor.module.css";
@@ -42,7 +46,7 @@ const NOBODY: string[] = [];
 const SOON_MS = 2 * 3_600_000;
 
 /** What a task is called on its row, and once it is done. */
-function wordsOf(task: Task, now: number): { name: string; line: string } {
+function wordsOf(task: Task, now: number): { name: string; line?: string } {
   switch (task.kind) {
     case "attend":
       return { name: "Attendance", line: `${task.session.who}, ${dayIn(task.session.start, now)}` };
@@ -58,11 +62,18 @@ function wordsOf(task: Task, now: number): { name: string; line: string } {
         name: `${task.student.first} flagged a question`,
         line: task.flag.note || ago(task.flag.at, now),
       };
+    case "pro":
+      return {
+        name: `${task.student.first} moved the SAT to ${satDay(task.ask.date)}`,
+        line: proUntilNote(task.ask),
+      };
     case "homework":
       return {
         name: `Homework for ${task.who}`,
         line: `${names(task.skills.map((k) => k.name))}, due ${dayIn(`${task.dueOn}T12:00:00`, now)}`,
       };
+    case "fix":
+      return { name: task.of.fix!.says };
     case "setup":
       return task.what === "calendar"
         ? { name: "Connect your calendar", line: "Students book the times open on it." }
@@ -75,7 +86,9 @@ const DO: Record<Task["kind"], string> = {
   status: "Write",
   chat: "Reply",
   flag: "Open",
+  pro: KEEP_PRO,
   homework: "Assign",
+  fix: "Fix",
   setup: "Set up",
 };
 
@@ -101,7 +114,12 @@ function Row({
 }) {
   const { name, line } = wordsOf(task, now);
   // an outside tutor's status is already written
-  const word = task.kind === "status" && task.session.kind === "own" ? "Review" : DO[task.kind];
+  const word =
+    task.kind === "status" && task.session.kind === "own"
+      ? "Review"
+      : task.kind === "fix"
+        ? task.of.fix!.label
+        : DO[task.kind];
   return (
     <li data-in>
       <div
@@ -110,10 +128,22 @@ function Row({
         data-task={task.kind}
         data-two={onChange ? "" : undefined}
       >
-        <TaskIcon kind={task.kind === "setup" ? task.what : task.kind} />
+        <TaskIcon
+          kind={
+            task.kind === "setup"
+              ? task.what
+              : task.kind === "fix"
+                ? task.of.service === "zoom"
+                  ? "zoom"
+                  : "calendar"
+                : task.kind
+          }
+        />
         <span>
           <b>{name}</b>
-          <small role={problem ? "alert" : undefined}>{problem ?? line}</small>
+          {(problem ?? line) && (
+            <small role={problem ? "alert" : undefined}>{problem ?? line}</small>
+          )}
         </span>
         {task.kind === "status" && task.session.kind !== "own" && (
           <em className={s.left} data-late={task.left < 0 || undefined}>
@@ -134,6 +164,7 @@ function Row({
             className={first ? kit.go : kit.quiet}
             disabled={busy}
             aria-label={`${word}: ${name}`}
+            data-now={task.kind === "homework" || task.kind === "pro" || undefined}
             onClick={onDo}
           >
             {word}
@@ -163,7 +194,7 @@ function Completed({ done }: { done: DoneTask[] }) {
             {done.map((d) => (
               <li key={d.id}>
                 <div className={`${hw.work} ${s.task}`} data-task={d.kind} data-state="done">
-                  <TaskIcon kind={d.kind === "setup" ? "calendar" : d.kind} />
+                  <TaskIcon kind={d.kind === "setup" || d.kind === "fix" ? "calendar" : d.kind} />
                   <span>
                     <b>{d.name}</b>
                   </span>
@@ -290,8 +321,9 @@ export default function Today({ onGo }: { onGo: Go }) {
   );
   const found = useFindings(readStudents, readClasses);
 
+  const connections = useConnections().all;
   const doneIds = new Set(doneList.map((d) => d.id));
-  const tasks = tasksOf(data, minute, found).filter((x) => !doneIds.has(x.id));
+  const tasks = tasksOf(data, minute, found, connections).filter((x) => !doneIds.has(x.id));
   const slipping = data.students.filter((x) => x.slip);
   const coming = data.sessions
     .filter(
@@ -343,6 +375,19 @@ export default function Today({ onGo }: { onGo: Go }) {
     complete(task);
   };
 
+  const keepPro = async (task: Extract<Task, { kind: "pro" }>) => {
+    setBusy(task.id);
+    setProblem(null);
+    const r = await actionKeepPro({
+      studentClerkId: task.student.clerkId,
+      date: task.ask.date,
+    }).catch(() => null);
+    setBusy(null);
+    if (!r?.ok)
+      return setProblem({ id: task.id, text: r?.error ?? "That didn't save. Try again." });
+    complete(task);
+  };
+
   const start = (task: Task) => {
     switch (task.kind) {
       case "attend": {
@@ -366,8 +411,17 @@ export default function Today({ onGo }: { onGo: Go }) {
         return onGo({ page: "chat", chatWith: task.student.clerkId });
       case "flag":
         return onGo({ student: task.student.clerkId, session: "review" });
+      case "pro":
+        return void keepPro(task);
       case "homework":
         return void assign(task);
+      case "fix": {
+        const { href } = task.of.fix!;
+        if (data.readOnly) return onGo({ page: "account" });
+        // Zoom's own pages beside this one, which asks again when the tutor is back; a sign-in in its place
+        if (href.startsWith("http")) return void window.open(href, "_blank", "noopener,noreferrer");
+        return window.location.assign(href);
+      }
       case "setup":
         return onGo({ page: "account" });
     }

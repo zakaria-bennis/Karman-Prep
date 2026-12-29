@@ -120,7 +120,7 @@ describe("diagnostic on the shared shell", () => {
   it("asks before leaving, then leaves", () => {
     render(<DiagnosticClient questions={questions} isSubscribed />);
     fireEvent.click(screen.getByRole("button", { name: "Exit" }));
-    const dialog = screen.getByRole("dialog", { name: "Leave this section?" });
+    const dialog = screen.getByRole("alertdialog", { name: "Leave this section?" });
     fireEvent.click(within(dialog).getByRole("button", { name: "Leave" }));
     expect(replace).toHaveBeenCalledWith("/dashboard/student");
   });
@@ -147,7 +147,7 @@ describe("diagnostic on the shared shell", () => {
     fireEvent.click(screen.getAllByRole("radio")[1]);
     fireEvent.click(screen.getByRole("button", { name: "Exit" }));
     fireEvent.click(
-      within(screen.getByRole("dialog", { name: "Leave this section?" })).getByRole("button", {
+      within(screen.getByRole("alertdialog", { name: "Leave this section?" })).getByRole("button", {
         name: "Leave",
       })
     );

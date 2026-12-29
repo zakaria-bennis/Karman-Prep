@@ -92,9 +92,10 @@
 }
 
 .sorts button[aria-pressed="true"] {
-  background: var(--ink);
-  box-shadow: none;
-  color: var(--paper, #fbf6ee);
+  background: var(--lens);
+  box-shadow:
+    var(--lens-shade),
+    inset 0 0 0 1px var(--lens-edge);
 }
 
 .none {
@@ -225,7 +226,7 @@
   font-size: 17px;
 }
 
-.choices b {
+.choices li > b {
   display: grid;
   flex: none;
   place-items: center;

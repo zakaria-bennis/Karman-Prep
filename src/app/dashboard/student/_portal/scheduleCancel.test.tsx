@@ -1,0 +1,59 @@
+// @vitest-environment jsdom
+// Cancel, for a student whose tutor has no booking calendar yet: the page says so before it asks for a yes
+// it could not carry out.
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+
+const h = vi.hoisted(() => ({ none: true, cancel: vi.fn() }));
+vi.mock("gsap", () => ({ default: { to: vi.fn(), fromTo: vi.fn(), set: vi.fn() } }));
+vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams() }));
+vi.mock("./SchedulePhoto", () => ({ default: () => null }));
+vi.mock("./HomeworkBuddy", () => ({ Buddy: () => null }));
+vi.mock("./scheduleStore", () => ({
+  isReal: () => true,
+  noCalendar: () => h.none,
+  schedule: { cancel: h.cancel },
+  tutorFirst: () => "Tina",
+}));
+
+import { Changes } from "./ScheduleBits";
+import type { Account, Session } from "./scheduleData";
+
+const now = Date.parse("2027-01-04T15:00:00Z");
+const session: Session = {
+  id: "s1",
+  start: now + 5 * 86_400_000,
+  minutes: 60,
+  focus: [],
+  state: "booked",
+};
+const account = { sessions: [session], moves: [], latePass: true } as unknown as Account;
+const open = () => {
+  render(<Changes account={account} session={session} now={now} onMove={() => {}} />);
+  fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+};
+
+afterEach(() => {
+  cleanup();
+  h.cancel.mockClear();
+});
+
+describe("canceling a session", () => {
+  it("is not asked for while the tutor's calendar isn't open", () => {
+    h.none = true;
+    open();
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Tina’s calendar isn’t open yet. Message Tina to cancel."
+    );
+    expect(screen.queryByRole("button", { name: "Yes, cancel" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Keep it" }));
+    expect(screen.getByRole("button", { name: "Cancel" })).toBeInTheDocument();
+  });
+
+  it("is asked and sent when it is", () => {
+    h.none = false;
+    open();
+    fireEvent.click(screen.getByRole("button", { name: "Yes, cancel" }));
+    expect(h.cancel).toHaveBeenCalledWith("s1", now);
+  });
+});

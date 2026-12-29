@@ -110,7 +110,8 @@ export async function ownerFor(seat?: string | null, now: Date = new Date()): Pr
   } | null;
   const seatRows = (seats.data ?? []) as { id: string; start_score: number | null }[];
   if (!row || row.role !== "student") return { ok: false, error: "signin" };
-  const onPlan = (!!plan && TAUGHT.has(plan.planId)) || paidPro;
+  // a Cohort seat that has not opened yet starts its guarantee with a report too
+  const onPlan = (!!plan && (TAUGHT.has(plan.planId) || !!plan.cohortOpens)) || paidPro;
   if (!claim && !onPlan && !proStart) return { ok: false, error: "plan" };
   return {
     ok: true,
@@ -160,6 +161,24 @@ const forStudent = (r: Row): ReportForStudent => {
   };
 };
 
+/** A real report is a few pages. A longer file, or one of many in a day, is kept for a person to look at
+ *  and is not read by the model, which is paid for by the page. */
+const READ_PAGES = 10;
+const READS_A_DAY = 5;
+
+/** The reports this student or seat sent in the last day, the one just saved included. */
+async function readsToday(owner: Owner, now: Date): Promise<number> {
+  const { count, error } = await db()
+    .from(TABLE)
+    .select("id", { count: "exact", head: true })
+    .eq(
+      owner.studentClerkId ? "student_clerk_id" : "reservation_id",
+      owner.studentClerkId ?? owner.reservationId
+    )
+    .gte("created_at", new Date(now.getTime() - 86_400_000).toISOString());
+  return error || count === null ? Infinity : count;
+}
+
 /** Keeps the PDF, checks it, and returns what the student may see. */
 export async function saveReport(input: {
   owner: Owner;
@@ -206,7 +225,10 @@ export async function saveReport(input: {
     declaredTotal: kind === "before" ? owner.declaredTotal : null,
     now,
   });
-  const read = await readReport(bytes, facts);
+  const read =
+    facts.pageCount <= READ_PAGES && (await readsToday(owner, now)) <= READS_A_DAY
+      ? await readReport(bytes, facts)
+      : null;
   const flags: Flag[] = [
     ...file.flags,
     ...(read

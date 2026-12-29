@@ -143,7 +143,7 @@ function Next({ event: e, now }: { event: AdminWorkshop; now: number }) {
         </small>
         <h2>{e.title}</h2>
         <p>
-          {e.hostName ? `Hosted by ${e.hostName}` : "Nobody is hosting yet"}
+          {e.hostName ? `Taught by ${e.hostName}` : "Nobody teaches it yet"}
           <Pill tone={TONE[need]}>{NEED_WORDS[need]}</Pill>
         </p>
         {e.joinUrl && (
@@ -375,7 +375,7 @@ function Add({ hosts, onAdded }: { hosts: Host[]; onAdded: (message: string) => 
         ev.preventDefault();
         void press(
           "add",
-          () => addWorkshop({ title, day, time, minutes, hostId: host || null, joinUrl: link }),
+          () => addWorkshop({ title, day, time, minutes, hostId: host, joinUrl: link }),
           (m) => {
             router.refresh();
             onAdded(m ?? "Added.");
@@ -440,7 +440,7 @@ function Add({ hosts, onAdded }: { hosts: Host[]; onAdded: (message: string) => 
       <div className={op.buttons}>
         <button
           className={kit.go}
-          disabled={!title.trim() || at === null}
+          disabled={!title.trim() || at === null || !host}
           aria-busy={busy !== null || undefined}
         >
           Add it

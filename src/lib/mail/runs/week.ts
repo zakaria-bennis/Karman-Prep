@@ -2,8 +2,9 @@ import "server-only";
 /* A student's last seven days, for the Sunday email to them and to their parents: the same reads as the parent
  * portal's, so the two agree. */
 import { addDayKey } from "@/lib/dates/calendar-days";
-import { loadPracticeActivity, loadScoreHistory } from "@/lib/progress-glance/server";
-import { predictedScore } from "@/lib/progress-glance/levels";
+import { loadScoredExams } from "@/lib/portal/exam-scores";
+import { predictionOf } from "@/lib/portal/predicted";
+import { loadPracticeActivity } from "@/lib/progress-glance/server";
 import { raised, raisedLately } from "@/lib/skills/moves";
 import { readMoves } from "@/lib/skills/moves-server";
 import { skill72 } from "@/lib/skills/ids72";
@@ -41,7 +42,7 @@ async function read(db: Run["db"], now: Date, p: Person): Promise<WeekFacts> {
   const from = ago(now, 7 * DAY);
   const [activity, scores, moves, levels, findings, sessions] = await Promise.all([
     loadPracticeActivity([p.clerk_id], new Date(from), db),
-    loadScoreHistory([p.id], db),
+    loadScoredExams(db, [p.clerk_id], "week-email"),
     readMoves(db, p.clerk_id),
     rows<{ skill_id: string; level: number }>(
       db.from("student_skill72_levels").select("skill_id, level").eq("student_id", p.clerk_id)
@@ -59,13 +60,20 @@ async function read(db: Run["db"], now: Date, p: Person): Promise<WeekFacts> {
   ]);
   const act = activity.get(p.clerk_id);
   const answers = (act?.answers ?? []).filter((a) => a.at >= from);
-  const history = (scores.get(p.id) ?? []).map((s) => ({
-    at: s.takenAt,
-    score: predictedScore(s.low, s.high),
-  }));
-  const score = history.at(-1)?.score ?? null;
-  const before = history.filter((h) => h.at < from).at(-1)?.score ?? null;
-  const levelOf = new Map(levels.map((l) => [skill72(l.skill_id)?.name ?? "", l.level]));
+  // the portal's own predicted score: none before two full-length exams, and never the level check's
+  const exams = scores.get(p.clerk_id) ?? [];
+  const score = predictionOf(exams, now.getTime()).now;
+  // to the moment, not the day: an exam finished after last Sunday's email is this week's news
+  const start = Date.parse(from);
+  const before = predictionOf(
+    exams.filter((e) => Date.parse(e.at) < start),
+    start
+  ).now;
+  const levelOf = new Map<string, number>();
+  for (const l of levels) {
+    const name = skill72(l.skill_id)?.name ?? "";
+    levelOf.set(name, Math.max(l.level, levelOf.get(name) ?? 0));
+  }
   const missed = sessions.filter((s) => s.status === "no_show").length;
   return {
     minutes: howLong(Math.round((act?.secondsSince ?? 0) / 60)) || "0 minutes",

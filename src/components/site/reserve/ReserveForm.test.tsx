@@ -3,6 +3,7 @@
 // picks the cohort only when it is that very SAT (year and day), never by month name alone; a passed
 // saved date picks nothing, so the date question is asked.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { renderToString } from "react-dom/server";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 const m = vi.hoisted(() => ({ track: vi.fn() }));
@@ -15,11 +16,11 @@ vi.mock("@/lib/analytics/client", () => ({ track: m.track }));
 vi.mock("./RolePictures", () => ({ ParentPicture: () => null, StudentPicture: () => null }));
 
 import ReserveForm from "./ReserveForm";
-import { payForSeat } from "@/app/(site)/reserve/actions";
+import { payForSeat, saveEmail, saveNames } from "@/app/(site)/reserve/actions";
 import { RESERVE } from "@/lib/marketing/reserve-copy";
 import { openPrograms } from "@/lib/reserve/programs";
 
-const NOW = new Date("2026-12-10T18:00:00Z"); // the March 2027 cohort is open
+const NOW = new Date("2026-12-10T18:00:00Z"); // the May 2027 cohort is open
 const open = {
   id: "11111111-1111-4111-8111-111111111111",
   who: "student" as const,
@@ -53,9 +54,9 @@ afterEach(() => {
 });
 
 describe("the SAT already saved on the account", () => {
-  it("the March 2027 SAT itself places the student in the March 2027 cohort: no date question", () => {
-    expect(openPrograms(NOW).map((p) => p.satDate)).toContain("2027-03-06");
-    expect(firstStep("2027-03-06")).toBe("pay");
+  it("the May 2027 SAT itself places the student in the May 2027 cohort: no date question", () => {
+    expect(openPrograms(NOW).map((p) => p.satDate)).toContain("2027-05-01");
+    expect(firstStep("2027-05-01")).toBe("pay");
   });
 
   it("a passed March 2026 SAT places no one: the date question is asked", () => {
@@ -69,16 +70,16 @@ describe("the SAT already saved on the account", () => {
 
 describe("the cohort above the ways to pay", () => {
   it("is named by its SAT and its start week, as on Pricing", () => {
-    // the March SAT's cohort starts in January, so "the March cohort" read as a March start
+    // the May SAT's cohort starts in March, so "the May cohort" would read as a May start
     const { container } = render(
       <ReserveForm
         programs={openPrograms(NOW)}
-        me={{ who: "student", firstName: "Maya", fullName: "Maya Doe", satDate: "2027-03-06" }}
+        me={{ who: "student", firstName: "Maya", fullName: "Maya Doe", satDate: "2027-05-01" }}
         open={open}
       />
     );
     expect(container.querySelector(".rs-chosen")?.textContent).toContain(
-      "The March 6 SAT. Classes start the week of January 4."
+      "The May 1 SAT. Classes start the week of March 1."
     );
   });
 });
@@ -90,7 +91,7 @@ describe("a save that never reaches the server", () => {
     render(
       <ReserveForm
         programs={openPrograms(NOW)}
-        me={{ who: "student", firstName: "Maya", fullName: "Maya Doe", satDate: "2027-03-06" }}
+        me={{ who: "student", firstName: "Maya", fullName: "Maya Doe", satDate: "2027-05-01" }}
         open={open}
       />
     );
@@ -118,10 +119,9 @@ describe("the choices from a keyboard", () => {
   it("walks the SATs with the arrows, and goes on only when one is confirmed", async () => {
     firstStep("");
     arrowTo(program()[0], program()[1]);
-    arrowTo(program()[1], program()[2]);
     await wait(350);
-    expect(program()[2].checked).toBe(true); // still the same question
-    fireEvent.submit(program()[2].form!); // Enter
+    expect(program()[1].checked).toBe(true); // still the same question
+    fireEvent.submit(program()[1].form!); // Enter
     expect(screen.getByRole("heading").textContent).toBe(RESERVE.pay.headline);
     expect(screen.getByText(/The June 5 SAT\. Classes start the week of April 5\./)).toBeTruthy();
   });
@@ -129,7 +129,7 @@ describe("the choices from a keyboard", () => {
   it("never opens the payment page from an arrow key", async () => {
     vi.mocked(payForSeat).mockClear();
     vi.mocked(payForSeat).mockResolvedValue({ ok: false, error: "server" });
-    firstStep("2027-03-06");
+    firstStep("2027-05-01");
     arrowTo(pay()[0], pay()[1]);
     await wait(300);
     expect(payForSeat).not.toHaveBeenCalled();
@@ -137,4 +137,123 @@ describe("the choices from a keyboard", () => {
     await waitFor(() => expect(payForSeat).toHaveBeenCalledTimes(1));
     expect(vi.mocked(payForSeat).mock.calls[0][0]).toMatchObject({ payment: "installments" });
   });
+});
+
+describe("the step count", () => {
+  const fresh = { who: null, firstName: "", fullName: "", satDate: "" };
+  const count = () => document.querySelector(".rs-count")?.textContent;
+  const type = (label: RegExp, value: string) =>
+    fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  const go = () => fireEvent.click(screen.getByRole("button", { name: RESERVE.next }));
+
+  it("keeps one total from the first number to the payment, and after coming back from it", async () => {
+    vi.mocked(saveEmail).mockResolvedValue({ ok: true, id: open.id });
+    vi.mocked(saveNames).mockResolvedValue({ ok: true });
+    render(<ReserveForm programs={openPrograms(NOW)} me={fresh} open={null} />);
+    expect(count()).toBe(""); // how many there are depends on this answer
+    fireEvent.click(screen.getByRole("button", { name: RESERVE.who.student }));
+    expect(count()).toBe("Step 1 of 5");
+    type(/parent's email/i, "dad@example.com");
+    go();
+    await waitFor(() => expect(count()).toBe("Step 2 of 5"));
+    type(/your first name/i, "Maya");
+    go();
+    await waitFor(() => expect(count()).toBe("Step 3 of 5"));
+    type(/full name/i, "Sam Doe");
+    type(/mobile phone/i, "5551234567");
+    go();
+    await waitFor(() => expect(count()).toBe("Step 4 of 5"));
+    fireEvent.click(document.querySelector('input[name="program"]')!);
+    await waitFor(() => expect(count()).toBe("Step 5 of 5"));
+    cleanup();
+    // Back from the payment page: the same screen, with everything now answered
+    const seat = { ...open, program: openPrograms(NOW)[0].id };
+    render(<ReserveForm programs={openPrograms(NOW)} me={fresh} open={seat} />);
+    expect(screen.getByRole("heading").textContent).toBe(RESERVE.pay.headline);
+    expect(count()).toBe("Step 5 of 5");
+  });
+
+  it("is on the server's own drawing already, with the step the form opens on", () => {
+    const html = renderToString(
+      <ReserveForm
+        programs={openPrograms(NOW)}
+        me={{ who: "student", firstName: "Maya", fullName: "Maya Doe", satDate: "" }}
+        open={null}
+      />
+    );
+    expect(html).toContain(RESERVE.email.student.headline.replace("'", "&#x27;"));
+    expect(html).not.toContain(RESERVE.who.headline.replace("'", "&#x27;"));
+    expect(html).toContain("Step 1 of 4");
+  });
+});
+
+describe("a name", () => {
+  const atName = () =>
+    render(
+      <ReserveForm
+        programs={openPrograms(NOW)}
+        me={{ who: "parent", firstName: "", fullName: "", satDate: "" }}
+        open={null}
+      />
+    );
+  const first = () => screen.getByLabelText(RESERVE.names.parent.student) as HTMLInputElement;
+
+  it("left empty is said to be missing, not mistyped", () => {
+    atName();
+    fireEvent.click(screen.getByRole("button", { name: RESERVE.next }));
+    expect(screen.getByRole("alert").textContent).toBe(RESERVE.errors.noName);
+  });
+
+  it("keeps an iPhone's apostrophe, and the cursor where it was", () => {
+    atName();
+    first().focus();
+    first().setRangeText("O\u2019Neil", 0, 0, "start");
+    first().setSelectionRange(2, 2);
+    fireEvent.input(first());
+    expect(first().value).toBe("O'Neil");
+    expect(first().selectionStart).toBe(2);
+  });
+
+  it("is left alone while an accent is being made, and tidied after", () => {
+    atName();
+    first().setRangeText("Jos\u00B4", 0, 0, "end");
+    fireEvent.input(first(), { isComposing: true });
+    expect(first().value).toBe("Jos\u00B4");
+    first().setRangeText("Jos\u00E9", 0, 4, "end");
+    fireEvent.compositionEnd(first());
+    expect(first().value).toBe("Jos\u00E9");
+  });
+});
+
+describe("a student account whose first name a seat cannot hold", () => {
+  const nameField = (firstName: string) => {
+    render(
+      <ReserveForm
+        programs={openPrograms(NOW)}
+        me={{ who: "student", firstName, fullName: firstName, satDate: "" }}
+        open={{ ...open, student: "" }}
+      />
+    );
+    return document.querySelector('input[name="student"]');
+  };
+
+  it("is asked for the name, where every step used to be refused", () => {
+    expect(nameField("Maya2")).not.toBeNull();
+  });
+
+  it("is not asked when only the apostrophe is an iPhone's", () => {
+    expect(nameField("D\u2019Andre")).toBeNull();
+  });
+});
+
+it("a parent coming back for a student with hours to use opens on the student, with the reason", () => {
+  render(
+    <ReserveForm
+      programs={openPrograms(NOW)}
+      me={{ who: "parent", firstName: "Sam", fullName: "Sam Doe", satDate: "2027-05-01" }}
+      open={{ ...open, who: "parent", wait: "Maya has 4 left." }}
+    />
+  );
+  expect(m.track.mock.calls.find(([, e]) => e.kind === "view")?.[1].step).toBe("student");
+  expect(screen.getByRole("alert")).toHaveTextContent("Maya has 4 left.");
 });

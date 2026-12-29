@@ -26,7 +26,7 @@
   --kind: var(--mixed);
 }
 
-/* ---- the streak: the page's top corner, across from its name and as tall. The flame's coal, the number and
+/* ---- the streak: the page's top corner, across from its name, level with it and as tall (34px). The flame's coal, the number and
    the words all stand on one line; the row sits a little low in its glass, as the flame rises above it ---- */
 .homework .streak {
   position: absolute;
@@ -34,22 +34,23 @@
   bottom: calc(100% + 16px);
   display: grid;
   align-items: center;
-  height: 56px;
+  height: 34px;
   margin: 0;
-  padding: 0 20px 0 16px;
-  border-radius: 14px;
-  font-size: 16px;
+  padding: 0 14px 0 10px;
+  border-radius: 11px;
+  --flame: 0.8;
+  font-size: 15px;
   font-weight: 600;
   line-height: 1.2;
   white-space: nowrap;
 }
 
 .streak > span {
-  translate: 0 3px;
+  translate: 0 2px;
 }
 
 .homework .streak b {
-  font-size: 20px;
+  font-size: 17px;
   font-weight: 700;
   font-variant-numeric: tabular-nums lining-nums;
 }
@@ -60,13 +61,13 @@
   display: flex;
   align-items: center;
   gap: 16px;
-  /* tall enough for the scene behind to be read: sky, sea and sand */
+  /* tall enough for the scene behind to be read */
   min-height: 148px;
   padding: 10px 24px 10px 12px;
   border-radius: var(--r-piece);
   overflow: hidden;
   color: #fff8e6;
-  background: linear-gradient(110deg, #070a24, #131044 45%, #2a1250);
+  background: #070d1e;
   box-shadow:
     var(--lift),
     inset 0 0 0 1px rgb(255 255 255 / 0.22),
@@ -74,10 +75,10 @@
   isolation: isolate;
 }
 
-/* by day the banner is a dawn sky with dark words; by night it is the deep one above */
+/* by day a pale card with dark words, until its scene is in; by night the deep one above */
 :global([data-kp-mode="light"]) .exam {
-  color: #3a1430;
-  background: #ff9f6b;
+  color: #10203c;
+  background: #dfe8f3;
   box-shadow:
     var(--lift),
     inset 0 0 0 1px rgb(255 255 255 / 0.7),
@@ -88,62 +89,45 @@
   background: rgb(255 255 255 / 0.45);
   box-shadow:
     inset 0 0 0 1px rgb(255 255 255 / 0.8),
-    0 6px 14px -10px rgb(120 50 90 / 0.5);
+    0 6px 14px -10px rgb(40 60 100 / 0.5);
 }
 
-/* ---- the scene: a beach painted and moved in code (HomeworkShore.tsx), with a soft shade at the
-   left so the words stay clear ---- */
-.reel {
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-
+/* each exam's own scene (exam-scenes/) lies behind; a soft shade keeps the words clear */
 .exam::after {
   content: "";
   position: absolute;
   z-index: -1;
   inset: 0;
-  background: linear-gradient(
-    90deg,
-    rgb(6 10 30 / 0.62),
-    rgb(6 10 30 / 0.15) 45%,
-    rgb(6 10 30 / 0.4)
-  );
+  background: linear-gradient(90deg, rgb(4 8 22 / 0.5), rgb(4 8 22 / 0.42) 24%, transparent 52%);
 }
 
 :global([data-kp-mode="light"]) .exam::after {
   background: linear-gradient(
     90deg,
-    rgb(255 244 232 / 0.6),
-    rgb(255 244 232 / 0.05) 45%,
-    rgb(255 244 232 / 0.3)
+    rgb(238 244 252 / 0.76),
+    rgb(238 244 252 / 0.7) 26%,
+    rgb(238 244 252 / 0) 54%
   );
-}
-
-/* the due day has no plate of its own, so the sea is hazier just behind the words, and clear past them */
-.exam:has(> .early)::after {
-  --haze: 6 10 30;
-  --words: 380px;
-  background: linear-gradient(
-    90deg,
-    rgb(var(--haze) / 0.78),
-    rgb(var(--haze) / 0.7) var(--words),
-    rgb(var(--haze) / 0.12) calc(var(--words) + 200px),
-    rgb(var(--haze) / 0.35)
-  );
-}
-
-:global([data-kp-mode="light"]) .exam:has(> .early)::after {
-  --haze: 255 244 232;
 }
 
 @media (max-width: 959px) {
-  .exam:has(> .early)::after {
-    --words: 215px;
+  .exam::after {
+    background: linear-gradient(90deg, rgb(4 8 22 / 0.5), rgb(4 8 22 / 0.4) 32%, transparent 60%);
   }
+
+  :global([data-kp-mode="light"]) .exam::after {
+    background: linear-gradient(
+      90deg,
+      rgb(238 244 252 / 0.76),
+      rgb(238 244 252 / 0.7) 32%,
+      rgb(238 244 252 / 0) 56%
+    );
+  }
+}
+
+/* with no character on it (the Day view, whose ring has it) the words stand in from the edge themselves */
+.examWords:first-of-type {
+  padding-left: 14px;
 }
 
 .examFox {
@@ -178,13 +162,13 @@
 }
 
 /* the exam before its day: as big as the white plate it replaced (founder, 2026-12-23), see-through glass of
-   the scene's own color, quieter than the day's first Start (named through the page, so it wins over the
+   the scene's own color, dark enough for bright lights behind it, quieter than the day's first Start (named through the page, so it wins over the
    kit's own fills in either mode) */
 .homework .exam .early.early {
   --kit-ink: currentColor;
   --kit-edge: rgb(255 255 255 / 0.42);
-  --kit-quiet-rest: rgb(8 12 36 / 0.34);
-  --kit-quiet-hover: rgb(8 12 36 / 0.5);
+  --kit-quiet-rest: rgb(6 10 28 / 0.52);
+  --kit-quiet-hover: rgb(6 10 28 / 0.66);
   flex: none;
   min-width: 234px;
   min-height: 60px;
@@ -193,7 +177,7 @@
 }
 
 :global([data-kp-mode="light"]) .homework .exam .early.early {
-  --kit-edge: rgb(58 20 48 / 0.38);
+  --kit-edge: rgb(16 32 60 / 0.38);
   --kit-quiet-rest: rgb(255 248 240 / 0.42);
   --kit-quiet-hover: rgb(255 248 240 / 0.62);
 }
@@ -239,20 +223,15 @@
   margin-left: auto;
 }
 
-/* while the character is at the fire (flame/FreeDay.tsx) its circle stands empty, and the exam's own is out of sight:
-   there is only ever one of it. The same while a window over the page has Karman in it. */
+/* while the character is at the fire (flame/FreeDay.tsx) its circle stands empty: there is only ever one of it. The
+   same while a window over the page has Karman in it. */
 .homework[data-away] .buddy,
 :global(html:has([aria-modal="true"] svg[data-feeling])) .homework .buddy {
   visibility: hidden;
 }
 
-.examFox {
-  transition: opacity 0.4s;
-}
-
-.homework[data-away] .examFox,
 :global(html:has([aria-modal="true"] svg[data-feeling])) .homework .examFox {
-  opacity: 0;
+  visibility: hidden;
 }
 
 /* ---- the left: the ring, the week, the next class ---- */
@@ -402,6 +381,11 @@
   font-size: 17px;
   font-weight: 700;
   line-height: 1.2;
+}
+
+/* the time is never split over two lines */
+.classButton b span {
+  white-space: nowrap;
 }
 
 .classButton em {
@@ -580,13 +564,17 @@
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 2px 10px;
-  min-width: 150px;
+  /* the day and its date stand in the middle, as far from one arrow as from the other. The room is the
+     longest day's ("Wednesday Sep 30"), so the arrows stay under the pointer from day to day */
+  justify-content: center;
+  gap: 2px 8px;
+  min-width: 190px;
   padding: 0 6px;
+  white-space: nowrap;
 }
 
 .main h2 small {
-  font-size: 13px;
+  font-size: 16px;
   font-weight: 500;
   opacity: 0.8;
 }
@@ -892,6 +880,11 @@
     grid-column: 1 / -1;
   }
 
+  /* a plan without workshops has nothing at the panel's foot: the panel ends where its words end */
+  .side[data-planned]:not(:has(> :nth-child(3))) {
+    align-self: start;
+  }
+
   /* a day with nothing on it hugs its header instead of stretching to the side's height */
   .main:has(.dayBody:empty) {
     align-self: start;
@@ -937,6 +930,16 @@
     min-height: 56px;
     padding: 0 18px;
     font-size: 16px;
+  }
+
+  /* "Opens Wednesday at 4:10 pm" is longer than "Start anyway": two lines, so the name keeps its room */
+  .homework .exam .early.opens {
+    max-width: 164px;
+    padding: 0 12px;
+    font-size: 15px;
+    line-height: 1.25;
+    white-space: normal;
+    text-wrap: balance;
   }
 
   .exam p {
@@ -992,18 +995,7 @@
 
   .homework .streak {
     bottom: calc(100% + 20px);
-    height: 44px;
-    padding: 0 14px 0 12px;
     font-size: 14px;
-    --flame: 0.8;
-  }
-
-  .homework .streak b {
-    font-size: 17px;
-  }
-
-  .streak > span {
-    translate: 0 2px;
   }
 
   .ring {

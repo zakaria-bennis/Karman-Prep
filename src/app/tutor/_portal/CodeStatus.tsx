@@ -28,7 +28,7 @@ import type { StudentView } from "@/lib/tutor-portal/types";
 import { SKILLS72 } from "@/lib/skills/ids72";
 import { actionAssign } from "./actions";
 import { actionKeepCodeStatus, actionSendCodeStatus } from "./code-status-actions";
-import { actionOwnStatus } from "./own-session-actions";
+import { askOwnStatus } from "./askStatus";
 import { dayIn, useTutor } from "./tutorData";
 import st from "./statuses.module.css";
 import s from "./student.module.css";
@@ -111,10 +111,9 @@ export function CodeStatus({
     asked ? v.code?.held.find((h) => h.id === asked) : v.code?.held.find((h) => !h.sent)
   );
   const [at, setAt] = useState(() => (held ? timeOf(held) : justNow()));
-  const [taught, setTaught] = useState<string[]>(() => {
-    const covered = coveredSkills(v);
-    return (covered.length > 0 ? covered : v.plan.map((p) => p.skill)).slice(0, MOST_TAUGHT);
-  });
+  /** Only what the tutor marked covered: the plan fills itself, and parents are never told a skill was
+   *  taught because it was planned. */
+  const [taught, setTaught] = useState<string[]>(() => coveredSkills(v).slice(0, MOST_TAUGHT));
   /** The tutor's own homework picks; until they touch them, what fits what was taught. */
   const [picked, setPicked] = useState<string[] | null>(null);
   /** What Zoom's transcript wrote. Asked for once, when the session has none yet. */
@@ -163,7 +162,7 @@ export function CodeStatus({
   useEffect(() => {
     if (!asking || !held) return;
     let live = true;
-    void actionOwnStatus({ sessionId: held.id })
+    void askOwnStatus({ sessionId: held.id })
       .catch(() => null)
       .then((r) => {
         if (!live) return;
@@ -201,6 +200,8 @@ export function CodeStatus({
 
   const send = async () => {
     if (!draft) return;
+    // what is on the screen is what goes: a transcript that comes later changes nothing
+    setAsking(false);
     setBusy(true);
     if (await assign()) {
       const r = await actionSendCodeStatus({
@@ -220,6 +221,7 @@ export function CodeStatus({
 
   const byHand = async (how: "copy" | "mail") => {
     if (!draft) return;
+    setAsking(false);
     setBusy(true);
     if (await assign()) {
       const went =

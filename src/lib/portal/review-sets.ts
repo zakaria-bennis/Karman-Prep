@@ -21,7 +21,7 @@ import { stableHash } from "@/lib/catalog-practice/picker";
 import { loadReviews } from "@/lib/play/server/reviews";
 import { pool72 } from "@/lib/play/server/pool72";
 import type { PlanId } from "@/lib/plans/catalog";
-import { skill72 } from "@/lib/skills/ids72";
+import { currentSkillId, skill72 } from "@/lib/skills/ids72";
 import {
   dueOnFor,
   weekEnd,
@@ -57,17 +57,21 @@ type Row = {
 };
 const COLUMNS = "id, student_id, week_of, skill_ids, size, status, sent_at";
 
-const setOf = (r: Row): ReviewSet => ({
-  id: r.id,
-  studentId: r.student_id,
-  weekOf: r.week_of,
-  dueOn: dueOnFor(r.week_of),
-  skillIds: r.skill_ids,
-  skills: r.skill_ids.map((id) => skill72(id)?.name ?? id),
-  size: r.size,
-  status: r.status,
-  sentAt: r.sent_at,
-});
+/** A set as today's skills: one made while a skill now ended was still there asks the one that carries on for it. */
+const setOf = (row: Row): ReviewSet => {
+  const r = { ...row, skill_ids: [...new Set(row.skill_ids.map(currentSkillId))] };
+  return {
+    id: r.id,
+    studentId: r.student_id,
+    weekOf: r.week_of,
+    dueOn: dueOnFor(r.week_of),
+    skillIds: r.skill_ids,
+    skills: r.skill_ids.map((id) => skill72(id)?.name ?? id),
+    size: r.size,
+    status: r.status,
+    sentAt: r.sent_at,
+  };
+};
 
 const scopeOf = (setId: string) => `review-set:${setId}`;
 

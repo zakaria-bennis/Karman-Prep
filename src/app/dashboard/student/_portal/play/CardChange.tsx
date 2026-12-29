@@ -7,13 +7,13 @@
 // next card, and from the last one to the ending under it (ActivityEnd.tsx). With less motion asked for, none of it
 // plays. Where the 3D cards cannot be drawn, or are not ready in time, the cards' own pictures turn over instead.
 import gsap from "gsap";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { prefersStill } from "@/lib/painting/motion";
 import { RUN_TO_REACH } from "@/lib/play/mastery";
 import { cardId } from "../cards/card";
 import { CardPic } from "../cards/CardPic";
 import { createCards, type CardEngine } from "../cards/engine";
-import { LEVELS } from "../skills72";
+import { practicedLevel } from "../skills72";
 import type { Move } from "./SkillPill";
 import c from "./cardChange.module.css";
 
@@ -21,14 +21,27 @@ import c from "./cardChange.module.css";
 const HOLD = 1.1;
 /** How long a 3D card may still be in the making once it is due, in milliseconds. */
 const PATIENCE = 2500;
+/** The least room between the name and the sentence under it, and under that, in pixels (cardChange.module.css). */
+const CLEAR = 14;
 /** With many cards each goes a little quicker, up to this many times. */
 const paceOf = (n: number) => Math.min(1.6, 1 + Math.max(0, n - 4) * 0.12);
 
+/** Under a card whose level is at risk, or safe again. */
+const riskLine = (m: Move) =>
+  m.risk === "at"
+    ? `At risk: get it right next time to keep ${practicedLevel(m.to)}.`
+    : `${practicedLevel(m.to)} is safe again.`;
+
 /** What a screen reader hears, for each card. */
 const told = (m: Move) =>
-  m.to > m.from
-    ? `${m.skill}: up to ${LEVELS[m.to]}.`
-    : `${m.skill}: down to ${LEVELS[m.to]}. ${RUN_TO_REACH[m.from]} right in a row in a set brings ${LEVELS[m.from]} back.`;
+  m.from === m.to
+    ? `${m.skill}: ${riskLine(m)}`
+    : m.to > m.from
+      ? `${m.skill}: up to ${practicedLevel(m.to)}.`
+      : `${m.skill}: down to ${practicedLevel(m.to)}. ${RUN_TO_REACH[m.from]} right in a row in a set brings ${practicedLevel(m.from)} back.`;
+
+const wayOf = (m: Move) =>
+  m.to > m.from ? "up" : m.to < m.from ? "down" : m.risk === "saved" ? "saved" : "risk";
 
 type Scene = { moves: Move[]; at: number; onNext: () => void };
 
@@ -37,9 +50,15 @@ function Cards3D({
   moves,
   at,
   open,
+  line,
   onNext,
   onLate,
-}: Scene & { open: boolean; onLate: () => void }) {
+}: Scene & {
+  open: boolean;
+  /** The sentence under the name, when there is one: it stands clear of the name's last line. */
+  line: RefObject<HTMLParagraphElement | null>;
+  onLate: () => void;
+}) {
   const host = useRef<HTMLDivElement>(null);
   const calls = useRef({ onNext, onLate });
   useEffect(() => {
@@ -48,6 +67,8 @@ function Cards3D({
   const engine = useRef<Promise<CardEngine | null>>(Promise.resolve(null));
   const ready = useRef(new Map<number, Promise<boolean>>());
   const list = useRef(moves);
+  /** What the last sentence took under its name, kept for a name on its way out. */
+  const room = useRef(0);
 
   /** Has a card's change made ready, once. One card alone is seen at its finest. */
   const prepare = useRef((i: number) => {
@@ -83,6 +104,8 @@ function Cards3D({
     );
     void prepare.current(0);
     void prepare.current(1);
+    // a phone can take the drawing away: the cards' own pictures play the rest
+    canvas.addEventListener("webglcontextlost", () => !gone && calls.current.onLate());
     return () => {
       gone = true;
       made?.dispose();
@@ -102,14 +125,15 @@ function Cards3D({
       if (gone) return;
       if (!e) return calls.current.onLate();
       void prepare.current(at + 1);
-      const of = (m: Move) => ({ id: cardId(m.skill)!, from: m.from, to: m.to });
+      const of = (m: Move) => ({ id: cardId(m.skill)!, from: m.from, to: m.to, risk: m.risk });
       const now = list.current[at];
       const change = { ...of(now), before: at > 0 ? of(list.current[at - 1]) : undefined };
       const pace = paceOf(list.current.length);
       const last = at === list.current.length - 1;
-      const { over } = e.beats[now.to > now.from ? "up" : "down"];
+      const { over } = e.beats[wayOf(now)];
       const start = performance.now();
       let passed = false;
+      let foot = -1;
       const frame = (time: number) => {
         if (gone) return;
         turn = requestAnimationFrame(frame);
@@ -118,7 +142,21 @@ function Cards3D({
         const sharp = Math.max(1.5, Math.min(window.devicePixelRatio || 1, 1.8));
         const w = Math.round(box.clientWidth * sharp);
         const h = Math.round(box.clientHeight * sharp);
-        if (w && h) e.change(change, t, w, h);
+        try {
+          if (w && h) {
+            const said = line.current;
+            if (said) room.current = (said.offsetHeight + CLEAR * 2) * sharp;
+            e.change(change, t, w, h, room.current);
+            const ends = said && e.nameFoot?.(change.id, w, h, room.current);
+            if (ends && Math.round(ends / sharp) !== foot) {
+              foot = Math.round(ends / sharp);
+              said.style.setProperty("--foot", `${foot}px`);
+            }
+          }
+        } catch {
+          gone = true;
+          return calls.current.onLate();
+        }
         if (!passed && t >= over + (last ? HOLD * pace : 0)) {
           passed = true;
           calls.current.onNext();
@@ -130,7 +168,7 @@ function Cards3D({
       gone = true;
       cancelAnimationFrame(turn);
     };
-  }, [open, at]);
+  }, [open, at, line]);
 
   return <div ref={host} className={c.canvas} aria-hidden="true" />;
 }
@@ -144,7 +182,7 @@ function CardsFlat({ moves, at, onNext }: Scene) {
     next.current = onNext;
   });
   const m = moves[at];
-  const up = m.to > m.from;
+  const way = wayOf(m);
   const last = at === moves.length - 1;
   useLayoutEffect(() => {
     const line = gsap.timeline({ onComplete: () => next.current() });
@@ -153,7 +191,18 @@ function CardsFlat({ moves, at, onNext }: Scene) {
       { xPercent: 130, rotation: -10 },
       { xPercent: 0, rotation: 0, duration: 0.3, ease: "power3.out" }
     );
-    if (up)
+    if (way === "risk" || way === "saved") {
+      const at = way === "risk";
+      line
+        .to(card.current, { rotation: at ? 13 : -4, duration: 0.16, ease: "power2.out" })
+        .to(card.current, { rotation: 0, duration: 1.2, ease: "elastic.out(1, 0.3)" })
+        .fromTo(
+          name.current,
+          { "--lit": at ? 1 : 0.74 },
+          { "--lit": at ? 0.74 : 1.1, duration: 0.6 },
+          "<"
+        );
+    } else if (way === "up")
       line
         .to(card.current, { scale: 0.93, duration: 0.24, ease: "power2.out" })
         .to(card.current, { y: -60, scale: 1.1, duration: 0.28, ease: "power2.out" })
@@ -183,11 +232,11 @@ function CardsFlat({ moves, at, onNext }: Scene) {
     line.to({}, { duration: last ? HOLD + 0.8 : 0.6 });
     line.timeScale(paceOf(moves.length));
     return () => void line.revert();
-  }, [last, moves.length, up]);
+  }, [last, moves.length, way]);
   return (
     <div className={c.flat} aria-hidden="true">
       <span className={c.turn} ref={card}>
-        <CardPic skill={m.skill} level={m.from} eager />
+        <CardPic skill={m.skill} level={m.from} atRisk={way === "risk"} eager />
         <CardPic skill={m.skill} level={m.to} eager />
       </span>
       <b ref={name} data-from={m.from} data-to={m.to} data-long={m.skill.length > 20 || undefined}>
@@ -209,6 +258,7 @@ export function CardChange({
   onDone: () => void;
 }) {
   const veil = useRef<HTMLDivElement>(null);
+  const line = useRef<HTMLParagraphElement>(null);
   // the ones that dropped first, so it ends on a rise
   const [order] = useState(() => [...moves].sort((a, b) => a.to - a.from - (b.to - b.from)));
   const [open, setOpen] = useState(false);
@@ -257,8 +307,19 @@ export function CardChange({
         next();
       }}
     >
-      {!flat && <Cards3D {...scene} open={open} onLate={() => setFlat(true)} />}
+      {!flat && <Cards3D {...scene} open={open} line={line} onLate={() => setFlat(true)} />}
       {flat && open && <CardsFlat key={at} {...scene} />}
+      {open && order[at].risk && (
+        <p
+          key={order[at].skill}
+          ref={line}
+          className={c.line}
+          data-flat={flat || undefined}
+          aria-hidden="true"
+        >
+          {riskLine(order[at])}
+        </p>
+      )}
       <ul className="sr-only">
         {order.map((m) => (
           <li key={m.skill}>{told(m)}</li>

@@ -46,6 +46,8 @@
 .card {
   --soft: color-mix(in srgb, var(--ink) 76%, transparent);
   --go: var(--brand-go-light);
+  /* thick glass: the dimmed page, and a glowing button on it, showed through behind the words */
+  --glass: rgb(250 245 236 / 0.95);
   --on-go: var(--brand-on-go);
   position: fixed;
   z-index: 62;
@@ -72,7 +74,15 @@
 }
 
 :global([data-kp-mode="dark"]) .card {
+  --glass: rgb(28 32 56 / 0.95);
   --go: var(--brand-go-dark);
+}
+
+/* on a phone the card is as wide as the bar under it, not a narrower one pushed to a side */
+@media (max-width: 599px) {
+  .card {
+    width: calc(100vw - 24px);
+  }
 }
 
 .card[data-ready] {

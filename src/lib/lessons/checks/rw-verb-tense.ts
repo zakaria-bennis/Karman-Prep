@@ -13,7 +13,8 @@ const checks: LessonChecks = {
   // check-ins, solved blind: [check-in, twin] per example
   tries: [
     [{ index: 2 }, { index: 0 }],
-    [{ index: 3 }, { index: 0 }],
+    [{ index: 0 }, { index: 1 }], // had left, had knocked: before she saw, before they found
+    [{ index: 3 }, { index: 0 }], // crack, leaves: always true
   ],
 };
 

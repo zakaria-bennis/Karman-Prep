@@ -1,8 +1,35 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { drawMail } from "@/lib/mail/mail";
 import { trialEnding as forParent } from "@/lib/mail/parent";
 import { trialEnding as forStudent } from "@/lib/mail/student";
-import { reminderFor, type TrialRow } from "./trial-reminder";
+
+const m = vi.hoisted(() => ({
+  taken: new Set<string>(),
+  send: vi.fn(async (..._: unknown[]) => true),
+}));
+vi.mock("./alerts", () => ({
+  claimOnce: async (key: string) => !m.taken.has(key) && !!m.taken.add(key),
+  releaseClaim: async (key: string) => void m.taken.delete(key),
+}));
+vi.mock("@/lib/mail/send", () => ({ sendMail: m.send }));
+vi.mock("@/lib/checkout/parent-pay", () => ({ parentPayer: async () => null }));
+vi.mock("@/lib/supabase/server", () => ({
+  createAdminClient: () => ({
+    from: (table: string) => {
+      const q: Record<string, unknown> = {
+        maybeSingle: async () => ({
+          data: { id: "u1", first_name: "Maya", email: "maya@example.test" },
+        }),
+        then: (done: (v: unknown) => unknown) =>
+          done({ data: table === "subscriptions" ? [row()] : [], error: null }),
+      };
+      for (const step of ["select", "eq", "in", "gt", "lte"]) q[step] = () => q;
+      return q;
+    },
+  }),
+}));
+
+import { reminderFor, sendTrialReminders, type TrialRow } from "./trial-reminder";
 
 const NOW = new Date("2026-12-23T18:00:00Z");
 const row = (over: Partial<TrialRow> = {}): TrialRow => ({
@@ -39,5 +66,54 @@ describe("the free trial's reminder", () => {
   it("says nothing to a student who already cancelled, or about a term that is not sold", () => {
     expect(reminderFor(row({ cancel_at_period_end: true }), NOW, null)).toBeNull();
     expect(reminderFor(row({ billing_term: "decade" }), NOW, null)).toBeNull();
+  });
+});
+
+describe("a tutor's two free weeks", () => {
+  const tutor = (over: Partial<TrialRow> = {}) =>
+    row({ plan_id: "tutor-affiliate", billing_term: "month", ...over });
+
+  it("ends with an email a week ahead: the day, $199, and the page that cancels", () => {
+    const facts = reminderFor(tutor({ current_period_end: "2026-12-30T17:00:00Z" }), NOW, "Pat")!;
+    expect(facts).toMatchObject({ day: "December 30", amount: "$199" });
+    expect(facts.url).toMatch(/\/tutor\?page=code$/);
+    expect(drawMail(forStudent(facts)).text).toContain("your tutor plan stays on");
+  });
+
+  it("is due at the first hourly run past the week, with an hour to spare for one more try", () => {
+    const at = (iso: string) => reminderFor(tutor({ current_period_end: iso }), NOW, null);
+    expect(at("2026-12-30T18:30:00Z")).not.toBeNull();
+    expect(at("2026-12-30T20:30:00Z")).toBeNull();
+  });
+
+  it("waits until then, and says nothing once it is cancelled", () => {
+    expect(
+      reminderFor(tutor({ current_period_end: "2026-12-31T17:00:00Z" }), NOW, null)
+    ).toBeNull();
+    expect(reminderFor(tutor({ cancel_at_period_end: true }), NOW, null)).toBeNull();
+    // Pro keeps its one day
+    expect(reminderFor(row({ current_period_end: "2026-12-30T17:00:00Z" }), NOW, null)).toBeNull();
+  });
+});
+
+describe("the hourly run", () => {
+  beforeEach(() => {
+    m.taken.clear();
+    m.send.mockClear();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+
+  it("tries again the next hour when the email was not sent, and never sends one twice", async () => {
+    m.send.mockRejectedValueOnce(new Error("refused"));
+    expect(await sendTrialReminders(NOW)).toBe(0);
+    m.send.mockResolvedValueOnce(false);
+    expect(await sendTrialReminders(NOW)).toBe(0);
+    expect(await sendTrialReminders(NOW)).toBe(1);
+    expect(await sendTrialReminders(NOW)).toBe(0);
+    expect(m.send).toHaveBeenCalledTimes(3);
+    // one key for every try: the provider drops a second copy of one that did go out
+    expect(m.send.mock.calls.map((c) => c[2])).toEqual(
+      Array(3).fill({ once: "trial-reminder:sub_1" })
+    );
   });
 });

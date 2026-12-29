@@ -2,7 +2,7 @@
 // registration has closed is no longer offered. Dates and ids: offer.ts. The clock: src/lib/dates.
 import { pageExpiry } from "@/lib/checkout/sale-window";
 import { endOfCentralDay } from "@/lib/dates/test-day";
-import { MARCH_PROGRAM, NEXT_PROGRAMS } from "@/lib/marketing/offer";
+import { MARCH_PROGRAM, NEXT_PROGRAMS, NOT_RUNNING } from "@/lib/marketing/offer";
 
 export interface OpenProgram {
   id: string;
@@ -25,6 +25,21 @@ const DAY = 864e5;
  *  with them afterwards. */
 export const UNDECIDED = "undecided";
 
+/** The class and the way of paying that a seat's checkout was made for (its metadata, stripe/client.ts).
+ *  A family that went back and changed their answers can still pay on the older page: what they paid for
+ *  is what the seat becomes. */
+export function seatPaidFor(metadata: Readonly<Record<string, string>> | null | undefined): {
+  program_id?: string;
+  payment_option?: "full" | "installments";
+} {
+  const { programId, term } = metadata ?? {};
+  const known = programId === UNDECIDED || allPrograms().some((p) => p.id === programId);
+  return {
+    ...(known ? { program_id: programId } : {}),
+    ...(term === "full" || term === "installments" ? { payment_option: term } : {}),
+  };
+}
+
 /** "March 6" for 2027-03-06: a calendar day, so no time zone can move it. */
 export function satLabel(day: string): string {
   return new Date(`${day}T12:00:00Z`).toLocaleDateString("en-US", {
@@ -38,7 +53,7 @@ export function satLabel(day: string): string {
 export const closeDayOf = (startDate: string) =>
   new Date(Date.parse(`${startDate}T12:00:00Z`) - 7 * DAY).toISOString().slice(0, 10);
 
-/** Every cohort in offer.ts, open or not, in order. */
+/** Every cohort in offer.ts, open or not, running or not, in order. */
 export function allPrograms(): OpenProgram[] {
   return [MARCH_PROGRAM, ...NEXT_PROGRAMS].map((p) => ({
     id: p.id,
@@ -51,10 +66,18 @@ export function allPrograms(): OpenProgram[] {
   }));
 }
 
+/** Whether a seat's class is one that will not run (offer.ts): nothing more is charged for it, and no
+ *  email names its first day. */
+export const notRunning = (programId: string | null | undefined): boolean =>
+  !!programId && NOT_RUNNING.includes(programId);
+
+/** Every cohort that runs, its registration open or closed. */
+export const runningPrograms = () => allPrograms().filter((p) => !notRunning(p.id));
+
 /** The cohorts for the next three SATs (founder, 2026-11-14) whose registration is still open: through
  *  the close day, until midnight Central (founder, 2026-12-08). */
 export function openPrograms(now: Date): OpenProgram[] {
-  return allPrograms()
+  return runningPrograms()
     .filter((p) => now.getTime() < endOfCentralDay(p.closeDay).getTime())
     .slice(0, 3);
 }

@@ -1,0 +1,147 @@
+// The state articles: the words agree with the tables beside them, every logo is there, and no date has passed.
+import { existsSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { nextDatesLine, type StateArticle, type StateBlock } from "./article";
+import { GEORGIA } from "./georgia";
+import { ARTICLES } from "./index";
+import { LOUISIANA } from "./louisiana";
+
+const blocks = (a: StateArticle): StateBlock[] => [
+  ...a.opening,
+  ...a.sections.flatMap((s) => s.blocks),
+];
+const tables = (a: StateArticle) => blocks(a).flatMap((b) => ("table" in b ? [b.table] : []));
+
+describe.each(ARTICLES)("$name", (a) => {
+  it("has every logo it names, by day and by night", () => {
+    for (const { school } of tables(a).flatMap((t) => t.rows))
+      if (school.logo)
+        for (const hour of ["", "night/"])
+          expect(existsSync(`public/site/schools/${hour}${school.logo}.svg`), school.name).toBe(
+            true
+          );
+  });
+
+  it("has a number under every heading of every table", () => {
+    for (const t of tables(a))
+      for (const r of t.rows) {
+        expect(r.cells.length, `${t.about}: ${r.school.name}`).toBe(t.columns.length - 1);
+        expect(t.key).toBeLessThan(r.cells.length);
+      }
+  });
+
+  it("asks for one thing, once, after the words", () => {
+    const buttons = blocks(a).filter((b) => "test" in b);
+    expect(buttons).toHaveLength(1);
+    expect(a.sections.at(-1)!.blocks.at(-1)).toBe(buttons[0]);
+  });
+
+  it("never says the SAT isn't needed, and types no SAT date by hand", () => {
+    const words = JSON.stringify(a);
+    expect(words).not.toMatch(/test.optional|(isn['’]t|not) (needed|required)|—|–/i);
+    expect(words).not.toMatch(/next SAT date/i);
+    expect(new Set(a.sections.map((s) => s.id)).size).toBe(a.sections.length);
+  });
+});
+
+describe("the next SAT dates", () => {
+  const on = (day: string) => new Date(`${day}T18:00:00Z`);
+  it("are the ones to come, with each year said once", () => {
+    expect(nextDatesLine(3, on("2026-12-28"))).toBe(
+      "The next SAT dates are March 6, May 1 and June 5, 2027."
+    );
+    expect(nextDatesLine(3, on("2027-03-07"))).toBe(
+      "The next SAT dates are May 1, June 5 and August 28, 2027."
+    );
+    expect(nextDatesLine(3, on("2027-11-01"))).toBe(
+      "The next SAT dates are November 6, December 4, 2027 and March 4, 2028."
+    );
+  });
+  it("say nothing when the list has run out", () => {
+    expect(nextDatesLine(3, on("2030-01-01"))).toBe("");
+    expect(nextDatesLine(3, on("2028-05-20"))).toBe("The next SAT date is June 3, 2028.");
+  });
+});
+
+describe("Georgia's numbers", () => {
+  /** The state's own formula, as the page gives it. */
+  const index = (gpa: number, sat: number) => 500 * gpa + 1.06 * sat - 74;
+  const said = blocks(GEORGIA)
+    .map((b) => ("p" in b ? b.p : ""))
+    .join(" ");
+  const cells = (table: number, school: string) =>
+    tables(GEORGIA)[table].rows.find((r) => r.school.name === school)!.cells;
+
+  it("the two students at Georgia State need the scores the page says, and 10 points less is not enough", () => {
+    const asks = Number(cells(1, "Georgia State")[2]);
+    expect(said).toContain("With a 3.0 GPA, you need a 1020. With a 2.75, you need an 1140.");
+    for (const [gpa, sat] of [
+      [3, 1020],
+      [2.75, 1140],
+    ]) {
+      expect(index(gpa, sat)).toBeGreaterThanOrEqual(asks);
+      expect(index(gpa, sat - 10)).toBeLessThan(asks);
+    }
+    // "100 points on the SAT count about as much as 0.2 on your GPA"
+    expect(Math.abs(1.06 * 100 - 500 * 0.2)).toBeLessThan(10);
+  });
+
+  it("the words repeat the tables", () => {
+    expect(GEORGIA.lead).toContain("scored 1360 or higher");
+    expect(cells(0, "University of Georgia")[0]).toBe("1360 to 1500");
+    expect(GEORGIA.lead).toContain("from a 920");
+    expect(Math.min(...tables(GEORGIA)[1].rows.map((r) => Number(r.cells[0])))).toBe(920);
+    expect(said).toContain(`Zell Miller still pays ${cells(2, "University of Georgia")[1]}`);
+  });
+
+  it("Zell Miller is never sold as much more than HOPE", () => {
+    const money = (s: string) => Number(s.replace(/\D/g, ""));
+    for (const { cells: c } of tables(GEORGIA)[2].rows) {
+      expect(money(c[1])).toBeGreaterThan(money(c[0]));
+      expect(money(c[1]) / money(c[0])).toBeLessThan(1.02);
+    }
+    expect(said).toContain("At 15 hours, the two are close.");
+  });
+});
+
+describe("Louisiana's numbers", () => {
+  const said = JSON.stringify(blocks(LOUISIANA));
+  const [awards, pays] = tables(LOUISIANA);
+  const dollars = (n: number) => `$${n.toLocaleString("en-US")}`;
+  const year = (school: string) =>
+    pays.rows
+      .find((r) => r.school.name === school)!
+      .cells.map((c) => Number(c.replace(/[$,]/g, "")));
+
+  it("the awards rise, in scores the SAT can give, and the first lines say the same", () => {
+    const scores = awards.rows.map((r) => Number(r.cells[0]));
+    expect(scores).toEqual([...scores].sort((a, b) => a - b));
+    for (const s of scores) expect(s % 10).toBe(0);
+    expect(LOUISIANA.lead).toContain(`starts at a ${scores[0]} on the SAT`);
+    expect(LOUISIANA.lead).toContain(`starts at a ${scores.at(-1)} with`);
+  });
+
+  it("what Excellence adds is the difference between its column and the one before", () => {
+    const [, lsuHonors, lsuTop] = year("LSU");
+    const [, lafayetteHonors, lafayetteTop] = year("UL Lafayette");
+    expect(said).toContain(`${dollars(lsuTop - lsuHonors)} more each year`);
+    expect(said).toContain(`At UL Lafayette it’s ${dollars(lafayetteTop - lafayetteHonors)}`);
+  });
+
+  it("a late score at LSU: eight semesters of one award against seven of the next", () => {
+    // what the state's own example pays for one semester; the year in the table is it doubled, rounded down
+    const semester = 3731.49;
+    const [opportunity, , top] = year("LSU");
+    expect(Math.floor(semester * 2)).toBe(opportunity);
+    const about = (n: number) => dollars(Math.round(n / 100) * 100);
+    expect(said).toContain(`about ${about(semester * 8)} over eight`);
+    expect(said).toContain(`about ${about((semester + 200) * 7)} over seven`);
+    expect(said).toContain(`pay ${dollars((top / 2) * 7)}`);
+  });
+
+  it("the example student has one total on both days, and best sections worth more", () => {
+    expect(540 + 560).toBe(600 + 500);
+    expect(said).toContain("Both days add up to 1100");
+    expect(said).toContain(`would make ${600 + 560}`);
+  });
+});

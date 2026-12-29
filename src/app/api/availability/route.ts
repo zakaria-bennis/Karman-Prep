@@ -12,6 +12,7 @@ import { auth } from "@clerk/nextjs/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { bookingFor } from "@/lib/bookings/family";
+import { ownTutorEventTypes } from "@/lib/bookings/state";
 import { createAdminClient } from "@/lib/supabase/server";
 import { getAvailability, CalAdapterError } from "@/lib/integrations/cal";
 import { canSelfBook, getActiveSubscription } from "@/lib/supabase/queries/bookings";
@@ -23,15 +24,15 @@ export async function GET(req: NextRequest) {
   }
 
   const asked = req.nextUrl.searchParams.get("student");
-  let clerkId = userId;
-  if (asked) {
-    const db = createAdminClient() as unknown as SupabaseClient;
-    const who = z.string().uuid().safeParse(asked).success
-      ? await bookingFor(db, userId, asked)
-      : null;
-    if (!who) return NextResponse.json({ error: "Not your student" }, { status: 403 });
-    clerkId = who.clerkId;
-  }
+  if (asked && !z.string().uuid().safeParse(asked).success)
+    return NextResponse.json({ error: "Not your student" }, { status: 403 });
+  const db = createAdminClient() as unknown as SupabaseClient;
+  const who = await bookingFor(db, userId, asked);
+  if (!who)
+    return asked
+      ? NextResponse.json({ error: "Not your student" }, { status: 403 })
+      : NextResponse.json({ error: "No active subscription" }, { status: 403 });
+  const clerkId = who.clerkId;
   const sub = await getActiveSubscription(clerkId);
   if (!sub) {
     return NextResponse.json({ error: "No active subscription" }, { status: 403 });
@@ -55,6 +56,14 @@ export async function GET(req: NextRequest) {
       { status: 400 }
     );
   }
+  // dates only, and a window no longer than the calendar ever asks for
+  const day = /^\d{4}-\d{2}-\d{2}(T[\d:.]+(Z|[+-]\d{2}:\d{2})?)?$/;
+  const span = Date.parse(dateTo) - Date.parse(dateFrom);
+  if (!day.test(dateFrom) || !day.test(dateTo) || !(span >= 0) || span > 93 * 86_400_000)
+    return NextResponse.json({ error: "Invalid dates" }, { status: 400 });
+  // only the student's own tutor's calendar: the number is never passed on as sent
+  if (!(await ownTutorEventTypes(db, who.studentUuid)).has(eventTypeId))
+    return NextResponse.json({ error: "Not your tutor's calendar" }, { status: 403 });
 
   try {
     const slots = await getAvailability({ eventTypeId, dateFrom, dateTo, timeZone, duration });

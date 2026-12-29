@@ -19,12 +19,23 @@ export const STATES: readonly string[] = [...new Set(COLLEGES.map((c) => c.state
 /** The SAT's own ends, and its step: scores move in tens. */
 export const SCORE = { min: 400, max: 1600, step: 10, start: 1200 } as const;
 
+/** The digits of what was typed, as 0 to 9: an Arabic, Urdu, Hindi or Bengali keyboard types its own. */
+export const scoreDigits = (typed: string): string =>
+  typed
+    .replace(/[\u0660-\u0669\u06F0-\u06F9]/g, (c) => String(c.charCodeAt(0) & 15))
+    .replace(/[\u0966-\u096F\u09E6-\u09EF]/g, (c) => String((c.charCodeAt(0) & 15) - 6))
+    .replace(/\D/g, "");
+
 /** What someone typed, as a score the SAT can give, or null while it is not one yet. */
 export function readScore(typed: string): number | null {
   if (!/^\d{3,4}$/.test(typed.trim())) return null;
   const n = Number(typed);
   return n < SCORE.min || n > SCORE.max ? null : Math.round(n / SCORE.step) * SCORE.step;
 }
+
+/** Whether what is typed so far could still become a score, so nothing is said of it yet: "1", "12", "128". */
+export const startsScore = (typed: string): boolean =>
+  /^(?:|[4-9]\d?|1(?:[0-5]\d?|60?)?)$/.test(typed.trim());
 
 const NAMES = new Map(COLLEGES.map((c) => [c.id, wordsOf(`${c.name} ${SHORT_NAMES[c.id] ?? ""}`)]));
 
@@ -63,7 +74,7 @@ export const COLLEGE_SCORES = {
   headline: "What SAT score do you need for your college?",
   text: `Type your score to see where it falls among ${COLLEGE_COUNT} colleges.`,
   yours: "Your SAT score",
-  wrong: `SAT scores run from ${SCORE.min} to ${SCORE.max}.`,
+  wrong: `SAT scores run from ${SCORE.min} to ${SCORE.max}, in steps of ${SCORE.step}.`,
   search: "Find a college",
   state: "State",
   everyState: "Every state",
@@ -78,7 +89,7 @@ export const COLLEGE_SCORES = {
     score >= average
       ? `You're at or above the average at ${name}, which is ${average}.`
       : `The average at ${name} is ${average}. That's ${goalFor(average, score)! - score} points to go.`,
-  none: `That college isn't on this list. Check the spelling, or read "Why isn't my college here?" below.`,
+  none: "That college isn't on this list. Check the spelling. We list colleges with 12,000 students or more, and smaller ones that admit 35% of applicants or fewer.",
   elsewhere: (state: string) => `No match in ${state}. Choose "Every state" to see the rest.`,
   absent: {
     unread: (name) =>
@@ -93,33 +104,18 @@ export const COLLEGE_SCORES = {
       : n === all
         ? "Your score is at or above the average at every college shown."
         : `Your score is at or above the average at ${n} of the ${all} colleges shown.`,
-  read: {
-    headline: "How to read these scores",
-    items: [
-      [
-        "Is the average the score I need?",
-        "No. It's an average, so it isn't a cutoff: some admitted students scored below it. A score at or above it is a good target.",
-      ],
-      [
-        "When does my score help the most?",
-        "When it's at or above the college's average. Each college sets its own rule for the SAT, and it can change from year to year, so read its admissions page before you apply.",
-      ],
-      [
-        "Why isn't my college here?",
-        "This list has colleges with 12,000 students or more, and colleges with 4,000 or more that admit 35% of applicants or fewer. Some have no average in College Scorecard, such as Arizona State and Caltech. The University of California doesn't consider SAT scores when it decides who to admit, so it isn't here either.",
-      ],
-      [
-        "Where do the numbers come from?",
-        "The U.S. Department of Education's College Scorecard. We read them on November 28, 2026.",
-      ],
-    ],
-  },
+  /** The pages about one state, and the list of countries: small, at the side of the free test. */
   states: "What a score is worth in",
-  abroad: "Are you outside the U.S.? Check your score in your own country",
-  sourceLink: ["See College Scorecard", "https://collegescorecard.ed.gov"],
+  abroad: "SAT scores outside the U.S.",
+  more: "More about scores",
+  source: [
+    "These are averages of admitted students, not cutoffs, from the U.S. Department of Education's",
+    "College Scorecard",
+  ],
+  sourceAt: "https://collegescorecard.ed.gov",
   test: {
     headline: "Don't have a score yet?",
-    text: "Take one full-length practice test free. You'll get a score out of 1600 and the skills that cost you the most points.",
+    text: "Take one full-length practice test free. You'll see your true score and the skills that cost you the most points.",
   },
   button: "Take a free practice test",
 } as const;

@@ -89,8 +89,8 @@ export interface AskHost {
   looksWrong?: (questionId: string, asked: string, reply: string) => Promise<boolean>;
 }
 
-/** Why a spoken turn came to nothing. */
-export type Trouble = "quiet" | "minutes" | "error";
+/** Why a turn came to nothing. "away": the AI is switched off, or past the day's spending. */
+export type Trouble = "quiet" | "minutes" | "away" | "error";
 
 export type AskAbout = {
   turns: readonly AskTurn[];
@@ -100,7 +100,7 @@ export type AskAbout = {
   left: number | null;
   /** The last typed one did not go through: its words, to try again. */
   failed: string | null;
-  /** The last spoken one did not. */
+  /** The last spoken one did not, or there is nobody to answer any. */
   trouble: Trouble | null;
   /** The turn whose answer has just come, so it is written out once and not again on coming back. */
   fresh: number | null;
@@ -169,7 +169,7 @@ export function useAskAbout(questionId: string | undefined, host: AskHost | unde
         turns: typed === null ? t.turns : t.turns.slice(0, -1),
         asking: false,
         failed,
-        trouble: typed === null ? trouble : null,
+        trouble: typed === null || trouble === "away" ? trouble : null,
       }));
     try {
       const r = await go(
@@ -193,7 +193,10 @@ export function useAskAbout(questionId: string | undefined, host: AskHost | unde
         drop(null, null);
       } else {
         if (r.why === "minutes") setTalkedOut(true);
-        drop(typed, r.why === "minutes" || r.why === "quiet" ? r.why : "error");
+        drop(
+          typed,
+          r.why === "off" ? "away" : r.why === "minutes" || r.why === "quiet" ? r.why : "error"
+        );
       }
     } catch {
       drop(typed, "error");

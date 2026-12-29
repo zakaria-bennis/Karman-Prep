@@ -1,16 +1,8 @@
 import type { LessonChecks } from "./types";
 
-// Solved blind by a second reader: does the word own something, and is the owner one or many?
+// Solved blind by a second reader (2026-12-25), who saw the questions and choices only.
 const checks: LessonChecks = {
-  // "___ hoping": they are hoping, so They're
-  quiz: [
-    { index: 2 }, // possessive its, plain plural doors ("are hidden")
-    { index: 0 }, // first look at season and ask whether it is owned
-    { index: 3 }, // "spotted by the volunteers": nothing owned, plain plural
-    { index: 1 }, // "All three owners' shops": many owners own the shops
-    { index: 2 }, // "both bakeries' best recipes": two bakeries own the recipes
-  ],
-  // check-ins, solved blind: [check-in, twin] per example
+  quiz: [{ index: 2 }, { index: 0 }, { index: 3 }, { index: 0 }, { index: 2 }],
   tries: [
     [{ index: 0 }, { index: 1 }],
     [{ index: 2 }, { index: 0 }],

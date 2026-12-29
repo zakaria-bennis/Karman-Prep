@@ -18,8 +18,8 @@ import {
 } from "@/lib/admin/plans";
 import { purchaseCharges, subscriptionCharges, type Charge } from "@/lib/admin/money/ledger";
 import { guaranteeFor, type GuaranteeStatus } from "@/lib/parent/guarantee";
-import { predictedScore } from "@/lib/progress-glance/levels";
-import { loadScoreHistory } from "@/lib/progress-glance/server";
+import { loadScoredExams } from "@/lib/portal/exam-scores";
+import { examDays, predictionOf, type ScoredExam } from "@/lib/portal/predicted";
 import { cohortEnded } from "@/lib/checkout/cohort-ended";
 import { adb, fullName, rows, type Row } from "./db";
 import {
@@ -269,9 +269,7 @@ export async function loadPerson(id: string): Promise<Person | null> {
         .select("hours, amount_cents, created_at, stripe_payment_intent_id")
         .eq("user_id", id)
     ),
-    loadScoreHistory([id], db).catch(
-      () => new Map<string, { takenAt: string; low: number; high: number }[]>()
-    ),
+    loadScoredExams(db, [clerkId], "admin-person").catch(() => new Map<string, ScoredExam[]>()),
     loadOfficialStart(db, clerkId).catch(() => UNKNOWN_START),
     rows<{ parent_user_id: string; student_user_id: string }>(
       db
@@ -368,10 +366,9 @@ export async function loadPerson(id: string): Promise<Person | null> {
       ),
   ].sort((a, b) => b.at - a.at);
 
-  const history = (scoreMap.get(id) ?? []).map((s) => ({
-    takenAt: s.takenAt,
-    score: predictedScore(s.low, s.high),
-  }));
+  // the full-length exams, as the student's own Progress counts them; the level check is not one
+  const exams = examDays(scoreMap.get(clerkId) ?? [], now);
+  const predicted = predictionOf(exams, now).now;
   const guaranteed = ["cohort", "private-10", "private-20"].includes(plan.planId);
   const startChoices = guaranteed && clerkId ? await startChoicesFor({ clerk: clerkId }) : [];
 
@@ -418,9 +415,9 @@ export async function loadPerson(id: string): Promise<Person | null> {
     })),
     stripeUrl: personStripeUrl(stripeIds(subRows, grants, hours), stripeTestMode()),
     score: {
-      current: history.at(-1)?.score ?? null,
-      first: history[0]?.score ?? null,
-      tests: history.length,
+      current: predicted,
+      first: exams[0]?.total ?? null,
+      tests: exams.length,
     },
     start: official.start,
     startInReview: official.inReview,
@@ -428,7 +425,7 @@ export async function loadPerson(id: string): Promise<Person | null> {
     startVoided: official.voided,
     startChoices,
     guarantee: guaranteed
-      ? guaranteeFor(plan.planId, official.start?.score ?? null, history.at(-1)?.score ?? null)
+      ? guaranteeFor(plan.planId, official.start?.score ?? null, predicted)
       : null,
     answered,
     lastActive: lastRun[0]?.started_at ?? null,

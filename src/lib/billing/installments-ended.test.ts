@@ -7,19 +7,27 @@ const T = 1_800_000_000; // the end of the fortnight now running
 
 const s = vi.hoisted(() => ({
   sub: {} as Record<string, unknown>,
-  invoices: [] as { status: string; amount_paid: number; amount_due?: number }[],
+  invoices: [] as {
+    status: string;
+    amount_paid: number;
+    amount_due?: number;
+    attempted?: boolean;
+    next_payment_attempt?: number | null;
+  }[],
   refunded: false,
   readFails: false,
   /** Every email claimed, by key (a key sends once). */
   sent: new Map<string, { subject: string; lines: string[] }>(),
   paused: [] as string[],
   updates: [] as unknown[][],
+  schedules: [] as Record<string, unknown>[],
 }));
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/integrations/stripe/client", () => ({
   stripe: {
     testHelpers: { testClocks: { retrieve: async () => ({ frozen_time: T + 3600 }) } },
+    subscriptionSchedules: { list: async () => ({ data: s.schedules }) },
     subscriptions: { update: async (...a: unknown[]) => void s.updates.push(a) },
     invoices: {
       list: async () => {
@@ -84,7 +92,7 @@ vi.mock("@/lib/supabase/server", () => ({
   },
 }));
 
-const { onInstallmentsChange, sweepEndedInstallments, endedEarly } =
+const { onInstallmentsChange, sweepEndedInstallments, endedEarly, pauseIfUnpaid } =
   await import("./installments-ended");
 
 const paid = (n: number) =>
@@ -109,6 +117,7 @@ beforeEach(() => {
   s.sent = new Map();
   s.paused = [];
   s.updates = [];
+  s.schedules = [];
 });
 
 describe("the parent presses Cancel plan after the first installment", () => {
@@ -227,6 +236,57 @@ describe("a late 'paid' event for an older installment", () => {
     expect(await endedEarly(plan as never, T + 60)).toBe(true);
     s.invoices = paid(3);
     expect(await endedEarly(plan as never, T + 60)).toBe(false);
+  });
+});
+
+describe("a late 'paid' event after the deposit was refunded", () => {
+  it("does not turn the Cohort back on, whatever became of the installments", async () => {
+    s.refunded = true;
+    for (const status of ["active", "canceled"]) {
+      const sub = { id: "sub_inst", ...subWith({ status }) };
+      const plan = { sub, deposit: "cs_deposit", userId: null, reservationId: null };
+      expect(await endedEarly(plan as never, T)).toBe(true);
+    }
+  });
+});
+
+describe("a seat taken after its installments began", () => {
+  const made = (over: Record<string, unknown> = {}) => ({
+    metadata: { checkout_session: "cs_deposit" },
+    subscription: "sub_inst",
+    released_subscription: null,
+    ...over,
+  });
+  const failed = { status: "open", amount_paid: 0, amount_due: 30000, attempted: true };
+
+  it("starts paused when an installment has failed for good", async () => {
+    s.schedules = [made()];
+    s.invoices = [{ ...failed, next_payment_attempt: null }, ...paid(1)];
+    await pauseIfUnpaid("cs_deposit", "cus_1");
+    expect(s.paused).toEqual(["cs_deposit"]);
+  });
+
+  it("starts paused when the plan was canceled and has run out", async () => {
+    s.schedules = [made({ subscription: null, released_subscription: "sub_inst" })];
+    s.sub = subWith({ status: "canceled", cancel_at: T, ended_at: T, test_clock: "clock_1" });
+    await pauseIfUnpaid("cs_deposit", "cus_1");
+    expect(s.paused).toEqual(["cs_deposit"]);
+  });
+
+  it("is not paused while Stripe still tries, once paid, or before anything is scheduled", async () => {
+    await pauseIfUnpaid("cs_deposit", "cus_1");
+    s.schedules = [made()];
+    await pauseIfUnpaid("cs_deposit", "cus_1");
+    s.invoices = [{ ...failed, next_payment_attempt: T }, ...paid(1)];
+    await pauseIfUnpaid("cs_deposit", "cus_1");
+    expect(s.paused).toEqual([]);
+  });
+
+  it("is taken all the same when Stripe cannot be read", async () => {
+    s.schedules = [made()];
+    s.readFails = true;
+    await expect(pauseIfUnpaid("cs_deposit", "cus_1")).resolves.toBeUndefined();
+    expect(s.paused).toEqual([]);
   });
 });
 

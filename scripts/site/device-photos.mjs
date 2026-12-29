@@ -176,7 +176,7 @@ const PHOTOS = {
 };
 
 /* Karman's product screens on the live site: the real portal captures on the home page's phones
-   (PortalShot.tsx, public/site/portal/) and the drawn class and review screens (live/screens.ts). */
+   (public/site/portal/) and the drawn class and review screens (live/screens.ts). */
 const SCREENS = {
   daily10: { path: "/", sel: "#m-4 .turn .pshot", kind: "phone" },
   parent: { path: "/", sel: "#m-5 .turn .pshot", kind: "phone" },

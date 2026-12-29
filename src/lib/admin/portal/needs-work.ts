@@ -3,6 +3,8 @@ import "server-only";
  * The rest of Today's lists (./needs.ts): failed payments, tutors who owe something, held chat messages,
  * what broke, and who is new. All but the chat have no "settled" of their own in their tables.
  */
+import { questionOf } from "@/lib/chat/extras";
+import { questionText } from "@/lib/chat/shared";
 import { NOTE_HOURS } from "@/lib/tutor-portal/rules";
 import { stripeDashboardUrl, stripeTestMode } from "../stripe-link";
 import { adb, DAY, fullName } from "./db";
@@ -163,11 +165,14 @@ export async function tutors(now: number): Promise<Need[]> {
 
 export async function chats(): Promise<Need[]> {
   const db = adb();
-  const cols = "id, sender_id, content, ai_flag_reason, keyword_flagged, created_at";
+  const cols =
+    "id, sender_id, content, question, media_urls, ai_flag_reason, keyword_flagged, created_at";
   type Held = {
     id: string;
     sender_id: string;
     content: string | null;
+    question: unknown;
+    media_urls: string[] | null;
     ai_flag_reason: string | null;
     keyword_flagged: boolean;
     created_at: string;
@@ -188,6 +193,14 @@ export async function chats(): Promise<Need[]> {
     "id",
     [...room, ...direct].map((m) => m.sender_id)
   );
+  /** All that letting it through would show: its words, the question sent with it, that it has a picture. */
+  const all = (m: Held) => {
+    const q = questionOf(m.question);
+    const words = [m.content, q && questionText(q)].filter(Boolean);
+    if (words.length && m.media_urls?.length)
+      words.push("[A picture came with this message: see it under All held messages]");
+    return words.join("\n");
+  };
   const item = (from: "chat" | "dm") => (m: Held) => ({
     kind: "chat" as const,
     id: `chat:${m.id}`,
@@ -196,7 +209,7 @@ export async function chats(): Promise<Need[]> {
     at: m.created_at,
     from,
     messageId: m.id,
-    said: m.content ?? "",
+    said: all(m),
     why: m.ai_flag_reason ?? (m.keyword_flagged ? "A word on the list" : null),
   });
   return [...room.map(item("chat")), ...direct.map(item("dm"))];

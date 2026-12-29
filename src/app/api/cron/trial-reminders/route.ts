@@ -5,19 +5,22 @@
 // (src/lib/billing/trial-reminder.ts). The payment page promises this reminder. Then the email the day
 // before a 1:1 session, a class or a workshop (src/lib/session-reminders), off unless
 // SESSION_REMINDERS=on. Then the transcripts of sessions that ended, from each tutor's connected Zoom
-// (src/lib/tutor-portal/zoom-catch-up.ts). And any email about a called-off workshop that was refused the
-// first time (src/lib/workshops/called-off.ts).
+// (src/lib/tutor-portal/zoom-hour.ts), and then whether each such Zoom is still set up as it must be, every six
+// hours. And any email about a called-off workshop that was refused the
+// first time (src/lib/workshops/called-off.ts), and any alert to the founder that was not sent
+// (src/lib/billing/alerts.ts).
 //
 // Auth: Bearer CRON_SECRET (same pattern as the other crons).
 // Schedule: "0 * * * *" in wrangler.toml, dispatched by scripts/build/patch-cf-worker.mjs.
 // ============================================================
 
 import { NextResponse } from "next/server";
+import { sendWaitingAlerts } from "@/lib/billing/alerts";
 import { sendTrialReminders } from "@/lib/billing/trial-reminder";
 import { runRemindersNow } from "@/lib/session-reminders/cron";
 import { withCronInstrumentation } from "@/lib/observability/cron";
 import { fromOurCron } from "@/lib/security/cron-secret";
-import { catchUpTranscripts } from "@/lib/tutor-portal/zoom-catch-up";
+import { zoomHour } from "@/lib/tutor-portal/zoom-hour";
 import { tellAllCalledOff } from "@/lib/workshops/called-off";
 
 export const runtime = "nodejs";
@@ -27,8 +30,13 @@ export const POST = withCronInstrumentation("trial-reminders", async (req: Reque
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   // none of these throws, and all are seen through even when the trial reminders fail
-  const others = Promise.all([runRemindersNow(), catchUpTranscripts(), tellAllCalledOff()]);
+  const others = Promise.all([
+    runRemindersNow(),
+    zoomHour(),
+    tellAllCalledOff(),
+    sendWaitingAlerts(),
+  ]);
   const sent = await sendTrialReminders().finally(() => others);
-  const [sessions, transcripts, calledOff] = await others;
-  return NextResponse.json({ sent, sessions, transcripts, calledOff });
+  const [sessions, zoom, calledOff, alerts] = await others;
+  return NextResponse.json({ sent, sessions, calledOff, alerts, ...zoom });
 });

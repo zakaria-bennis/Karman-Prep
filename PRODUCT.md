@@ -35,7 +35,7 @@ affiliate plan ($199 a month for up to 40 students). The Cohort and both
 Private packages carry the guarantee, and Pro carries a smaller one of its own
 (founder, 2026-12-19; `PRO_GUARANTEE` in `offer.ts`: an official SAT score report
 starts 90 days, the portal counts the Daily 10 days and full-length exams, and a
-missed target returns the Pro payments or three more months; not yet read by a
+missed target gives one free month of Pro to try again, never money back (founder, 2026-12-27); not yet read by a
 lawyer). A school license or a tutor's code gives each student Pro without the extras (founder,
 2026-12-22, in place of the old Practice plan; `GIVEN_PRO` in `offer.ts`): every question and all 20
 exams, without the live workshops, the parent portal or the guarantee. Free carries no guarantee either. The taught guarantee is tiered by starting score (founder,
@@ -76,7 +76,7 @@ student's SAT date.
 
 ## Capabilities and Constraints
 
-Live today (wired to data): practice across the portal's 72 skills
+Live today (wired to data): practice across every skill of the portal's list
 (`src/lib/skills/ids72.ts`), with a lesson for each;
 the Daily 10 spaced review; the daily Challenge; endless mode, flashcards and
 Word Line; 20 full-length exams plus the placement exam; the Mistake Log;
@@ -85,7 +85,7 @@ parent, tutor, school and admin portals; Stripe checkout.
 
 Pro and Free land on **Today**, their study plan (founder, 2026-12-22; `src/lib/study-plan/`): the one
 Daily 10, the Challenge and two or three plan tasks, five things a day at most, up to eight when work
-carries over. Every other day one of them is a pack of flashcards. Each day's list is rebuilt from what the student did and missed. The Daily 10 and the
+carries over. Every other day one of them is a pack of flashcards, or the cards that are back once there are ten: a card answered Not yet returns 2, 5 and 12 days later. Each day's list is rebuilt from what the student did and missed. The Daily 10 and the
 full-length exam that is due never drop, because the Pro guarantee counts them. On Free the plan's tasks
 are open for its first three days.
 
@@ -134,8 +134,27 @@ Existing portal data plumbing is kept; redesign replaces the look and flows.
     other page rests at its first place (founder, 2026-12-16: one world, no space).
     At the foot of every page the camera comes down to a half-frozen lake where Karman's name
     stands in solid letters, and the water ripples under the pointer (founder, 2026-12-24;
-    `src/lib/valley/lake/`): ice on the banks only, growing out of their snow, and small broken
-    pieces in the middle. Whatever is added to the valley is painted by the valley's own light.
+    `src/lib/valley/lake/`): ice on the banks only, growing out of their snow, and cracked plates
+    with crumbs round them in the middle. Whatever is added to the valley is painted by the valley's own light.
+    On the valley's floor lies a small village, and the sign-in and sign-up pages come down to our
+    cabin in it (founder, 2026-12-28; `src/lib/valley/village/`, built by `scripts/dev/village/`). They
+    are two different places: signing in is coming home, in through the side window to a furnished room
+    and its writing table; signing up is arriving for the first time, at the open front door. The form
+    can be used from the first moment, and someone who has just seen the way down starts at the cabin.
+    The Contact page is a conversation with Karman (2026-12-28; `contact.css`): on a phone standing in our autumn
+    wood, out of focus; on a real phone the page itself, as a Messages screen with the wood as its wallpaper. He answers automatically and says so.
+    The Research page is a museum the visitor walks through (founder, 2026-12-24: photorealistic, and
+    there so that people "actually read the research"): a round hall without an end, "highly ornate, patterned, and beautiful": ivory damask, pale carved oak and gold in light
+    mode, deep teal damask and walnut in dark mode. Its light is worked out once (`scripts/dev/museum/`)
+    and drawn live (`src/lib/gallery/`). Beside each study hangs a still in a frame, which comes out of it as
+    real, moving life when the visitor arrives (`src/lib/gallery/works/`). It shows the idea, not the numbers,
+    and the words never name it. Each scroll or swipe goes one exhibit
+    on or back; at the opening, back does nothing. Between the exhibits the walls are plain. One large "Leave" stands in
+    the bottom left corner all the way through, and nothing else lies over the hall but the light and dark switch: no bar,
+    no list. Past the last exhibit the visitor rises out of the hall, to the page they came from, or to the home page
+    (founder, 2026-12-28). A press on a link to it answers at once.
+    The logo goes back to the page the visitor came from. Its words are ordinary text, and the page
+    reads without the hall.
     The guided forms (the sign-up questions, the reserve welcome) fly the same valley
     one answer at a time (founder, 2026-12-19: no break from the home page). The home
     page opens on the logo falling over the valley and flying to the menu while the

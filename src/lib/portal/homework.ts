@@ -7,6 +7,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { CalendarData } from "@/components/student-portal/calendar/load";
+import type { Teacher, Workshop } from "@/lib/student/calendar";
 import type { StudentContext } from "@/lib/student/context";
 import { loadStudentHomework, type StudentHomeworkItem } from "@/lib/student/homework";
 import { dayKey } from "@/lib/student/streak";
@@ -14,7 +15,10 @@ import { pieceLine } from "@/lib/school/piece";
 import { SKILLS } from "@/app/dashboard/student/_portal/skills72";
 import type { Kind, Sort, Work } from "@/app/dashboard/student/_portal/homeworkData";
 import { sessionStarts } from "@/lib/exams/store";
+import { PLACEMENT_FORM } from "@/lib/exams/placement";
+import type { EntryState } from "@/lib/score-reports/rules";
 import { FALLBACK_TIME_ZONE, hasSessions, sessionHold } from "@/lib/exams/start-rule";
+import type { ExamOpens } from "./exam-hold";
 import { between } from "./progress";
 import { getsReviewSets } from "./review-set-rules";
 import { studentSets } from "./review-sets";
@@ -30,7 +34,8 @@ export interface RealHomework {
     time: string;
     at: number;
     joinUrl: string | null;
-    /** An outside tutor's own session, drawn on the student's own clock: how long it is. */
+    /** A session one to one, booked or an outside tutor's own, drawn on the student's own clock: how long
+     *  it is. A class has none. */
     minutes?: number;
   }[];
   dailyDone: boolean;
@@ -41,9 +46,12 @@ export interface RealHomework {
   /** A class or session is today, so no full-length exam is started today: the first day without
    *  one (YYYY-MM-DD, the student's own calendar). Null when today is free (lib/exams/start-rule.ts). */
   examOpensOn: string | null;
+  /** The week's three exams are used: when the next one opens (exam-hold.ts). */
+  examOpens?: ExamOpens | null;
   /** The student's own study plan (src/lib/study-plan): no tutor sets this work. The day the next
-   *  full-length exam is due (YYYY-MM-DD), which one it is, and the names of the week's focus skills. */
-  plan?: { examDue: string | null; examNumber: number; focus?: string[] };
+   *  full-length exam is due (YYYY-MM-DD), which one it is (its stored form; null when it is not known
+   *  or every exam is taken), and the names of the week's focus skills. */
+  plan?: { examDue: string | null; examForm: number | null; focus?: string[] };
   /** The tutor's work or review sets could not be read: Homework says so, never "Nothing due". */
   failed?: boolean;
 }
@@ -147,6 +155,9 @@ const timeFormat = new Intl.DateTimeFormat("en-US", {
   timeZone: "America/Chicago",
 });
 
+const minutesOf = ({ start, end }: { start: string; end: string }) =>
+  Math.round((Date.parse(end) - Date.parse(start)) / 60_000);
+
 /** An outside tutor's sessions with this student, as Homework shows them (tutor_own_sessions). */
 export const sessionsOf = (
   own: readonly { start: string; end: string; join: string | null }[],
@@ -157,24 +168,20 @@ export const sessionsOf = (
     time: timeFormat.format(new Date(s.start)),
     at: Date.parse(s.start),
     joinUrl: s.join,
-    minutes: Math.round((Date.parse(s.end) - Date.parse(s.start)) / 60_000),
+    minutes: minutesOf(s),
   }));
 
-export async function loadHomework(
-  db: SupabaseClient,
-  ctx: StudentContext,
-  calendar: CalendarData | null,
-  done: { dailyDone: boolean; challengeDone: boolean },
-  studentDays: number,
-  nowMs: number
-): Promise<RealHomework> {
+/** What Homework reads for itself. Never rejects: a part that fails is told in `failed`. Started as soon
+ *  as the student is known, beside the rest of the page (portal/load.ts). */
+export async function homeworkReads(db: SupabaseClient, ctx: StudentContext, nowMs: number) {
   const today = dayKey(nowMs);
-  let failed = false;
+  // who teaches them could not be read: there may be homework this knows nothing of
+  let failed = Boolean(ctx.taughtUnread);
   const lost = <T>(none: T) => {
     failed = true;
     return none;
   };
-  const [homework, cohort, reviews, held] = await Promise.all([
+  const [homework, cohort, reviews, starts] = await Promise.all([
     ctx.hasTutor
       ? loadStudentHomework({ userId: ctx.userId, clerkId: ctx.clerkId }, { nowMs }).catch(() =>
           lost(null)
@@ -201,17 +208,28 @@ export async function loadHomework(
           ctx.userId,
           new Date(nowMs - 36 * 3_600_000),
           new Date(nowMs + 15 * 24 * 3_600_000)
-        ).then(
-          (starts) =>
-            sessionHold(starts, new Date(nowMs), calendar?.timeZone ?? FALLBACK_TIME_ZONE),
-          () => null
-        )
+        ).catch(() => null)
       : null,
   ]);
+  if (homework?.failed) failed = true;
+  return { items: homework?.items ?? [], cohort, reviews, starts, failed };
+}
+
+/** The Homework page, from its reads and what the rest of the page worked out. */
+export function homeworkOf(
+  { items, cohort, reviews, starts, failed }: Awaited<ReturnType<typeof homeworkReads>>,
+  calendar: CalendarData | null,
+  done: { dailyDone: boolean; challengeDone: boolean },
+  studentDays: number,
+  nowMs: number
+): RealHomework {
+  const today = dayKey(nowMs);
+  const held =
+    starts && sessionHold(starts, new Date(nowMs), calendar?.timeZone ?? FALLBACK_TIME_ZONE);
 
   const work = [
-    ...(homework?.items ?? []).map((i) => workOf(i, today)),
-    ...waitingToday(homework?.items ?? [], today),
+    ...items.map((i) => workOf(i, today)),
+    ...waitingToday(items, today),
     // the curated review sets the tutor sent, due on the Friday of their week
     ...reviews.map((r) => reviewWorkOf(r, today)),
   ].filter((w): w is RealWork => w !== null);
@@ -221,6 +239,8 @@ export async function loadHomework(
       time: timeFormat.format(new Date(b.start)),
       at: Date.parse(b.start),
       joinUrl: b.joinUrl ?? null,
+      // a Private student's hour is a session, never a class
+      ...(b.kind === "private" ? { minutes: minutesOf(b) } : {}),
     }))
     .sort((a, b) => a.at - b.at);
   // a cohort's nine weeks end on its SAT
@@ -241,24 +261,26 @@ export async function loadHomework(
   };
 }
 
-/** A workshop from the calendar, as the Library shows it: its side, its day, and whether it covers a
- *  skill the student is still working on. */
+/** Today while a Cohort seat waits to open: the study plan's placement exam is the Cohort's own, so it is due
+ *  the day the Cohort's is (exams/placement-due.ts), as the starting score's card says. */
+export function withPlacementDue(
+  homework: RealHomework,
+  entry: Pick<EntryState, "done" | "placementDue"> | null,
+  today: string
+): RealHomework {
+  const { plan } = homework;
+  const due = entry && !entry.done ? entry.placementDue : null;
+  if (!plan?.examDue || plan.examForm !== PLACEMENT_FORM || !due || due < today) return homework;
+  return { ...homework, plan: { ...plan, examDue: due } };
+}
+
+/** A workshop, as Today and the Library show it: its sides, and whether it covers a skill the student is
+ *  still working on. `zone` is the account's time zone, null when it has none. */
 export function workshopOf(
-  e: {
-    id: string;
-    kind: "workshop" | "office_hours";
-    title: string;
-    start: string;
-    end: string;
-    saved: boolean;
-    joinUrl: string | null;
-  },
+  e: Workshop,
   working: readonly string[],
-  timeZone: string
+  zone: string | null
 ): RealWorkshop {
-  const at = new Date(e.start);
-  const part = (o: Intl.DateTimeFormatOptions) =>
-    new Intl.DateTimeFormat("en-US", { ...o, timeZone }).format(at);
   const kind = kindOf({ title: e.title, href: null });
   const words = e.title.toLowerCase();
   return {
@@ -270,12 +292,10 @@ export function workshopOf(
           ? ["Reading and Writing"]
           : ["Reading and Writing", "Math"],
     topic: e.title,
-    day: part({ weekday: "short" }),
-    date: Number(part({ day: "numeric" })),
-    time: part({ hour: "numeric", minute: "2-digit" }),
+    teacher: e.teacher,
+    zone,
     fits: working.some((n) => words.includes(n.toLowerCase())),
     saved: e.saved,
-    kind: e.kind,
     start: e.start,
     end: e.end,
     // only a secure link is ever offered to join
@@ -287,13 +307,12 @@ export type RealWorkshop = {
   id: string;
   sections: ("Reading and Writing" | "Math")[];
   topic: string;
-  day: string;
-  date: number;
-  time: string;
+  teacher: Teacher | null;
+  /** The student's time zone; null when the account has none, and the screen asks the device. */
+  zone: string | null;
   fits: boolean;
-  saved: boolean;
-  /** Office hours are open to Pro, Cohort and Private, with no spot to save. */
-  kind: "workshop" | "office_hours";
+  /** Whether their spot is kept; null when that could not be read. */
+  saved: boolean | null;
   start: string;
   end: string;
   /** Opens to join from half an hour before until it ends (joinOpen). */

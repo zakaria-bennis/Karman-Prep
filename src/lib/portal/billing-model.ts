@@ -4,8 +4,9 @@
  * day a plan ends. The server actions are billing-actions.ts. Every price comes from offer.ts
  * through prices.ts. Pure, safe on the client.
  *
- * Cancelling never ends a plan on the spot: it stops the next payment, the plan runs to the end of
- * the time paid for (PLAN_RENEWAL in offer.ts), and the student can keep it after all until then.
+ * Cancelling stops the next payment, the plan runs to the end of the time paid for (PLAN_RENEWAL in
+ * offer.ts), and the student can keep it after all until then. Only a 12-month plan whose one payment
+ * failed ends on the spot (yearPlanUnpaid): no time was paid for.
  */
 import { z } from "zod";
 import { findStripePrice, priceLabel, type BillingTerm } from "@/lib/integrations/stripe/prices";
@@ -110,6 +111,11 @@ export interface BillingView {
   renewsOn: string | null;
   /** The last day of paid time, once the plan is set to end. */
   endsOn: string | null;
+  /** The day a waiting Cohort seat opens and ends this plan. It may still renew before then; its payer
+   *  cannot keep it past that day. Absent for any other plan. */
+  cohortEndsOn?: string;
+  /** The last day of a 12-month plan whose payment went through; null for any other. */
+  paidThrough: string | null;
   card: BillingCard | null;
   receipts: BillingReceipt[];
   /** Stripe could not be read: the card and receipts are missing, not empty. */
@@ -128,7 +134,23 @@ export interface CancelState {
   current_period_end: string | null;
   cancel_at_period_end: boolean | null;
   cancel_at: string | null;
+  cohort_ends_at?: string | null;
 }
+
+type Held = { status: string; billing_term: string };
+
+/** The 12-month plan once its one payment (PRO_TERMS in offer.ts) went through. */
+export const yearPlanPaid = (row: Held): boolean =>
+  row.billing_term === "year" && row.status === "active";
+
+/** The 12-month plan whose one payment failed: Stripe keeps trying the card, and an end set for the close
+ *  of the 12 months does not stop it. Canceling ends the plan and the payment at once (billing-stripe.ts). */
+export const yearPlanUnpaid = (row: Held): boolean =>
+  row.billing_term === "year" && row.status === "past_due";
+
+/** The 12-month plan while its 12 months run, paid or not: it never renews, so its end is never a cancel
+ *  to undo. In its free days it can be canceled and kept like any other. */
+export const yearPlanRunning = (row: Held): boolean => yearPlanPaid(row) || yearPlanUnpaid(row);
 
 /** The day a renewing plan stops, or null while it renews. Stripe's set time wins over the flag. */
 export function endsAt(row: CancelState): string | null {
@@ -163,6 +185,8 @@ export function billingView(
     status: row.status,
     renewsOn: ends ? null : row.current_period_end,
     endsOn: ends,
+    ...(row.cohort_ends_at ? { cohortEndsOn: row.cohort_ends_at } : {}),
+    paidThrough: yearPlanPaid(row) ? (ends ?? row.current_period_end) : null,
     card: stripeSide.card,
     receipts: stripeSide.receipts,
     trouble: stripeSide.trouble ?? false,

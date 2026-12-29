@@ -1,32 +1,53 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Eye, EyeOff, ChevronLeft, ChevronRight, Sun, Moon } from "lucide-react";
 import type { QuizQuestionWithChoices, StudentQuizQuestion } from "@/types/quiz";
 import type { QuizState } from "@/contexts/QuizContext";
 import type { MappedNode } from "@/components/learn/mapped-node";
 import { ActiveQuizScreen } from "@/components/learn/quiz/ActiveQuizScreen";
 import MathText from "@/components/learn/MathText";
+import { STATUS_WORD, isQuestionId, listHref, type QuestionList } from "@/lib/admin/question-list";
+import { usePageTurn } from "../../usePageTurn";
 
-export default function RapidReviewClient({ questions }: { questions: QuizQuestionWithChoices[] }) {
-  const [status, setStatus] = useState("all");
+const BASE = "/admin/questions/preview/rapid";
+
+export default function RapidReviewClient({
+  questions,
+  list,
+  total,
+  pages,
+  from,
+}: {
+  /** The questions of this page. */
+  questions: QuizQuestionWithChoices[];
+  /** What the address asks for: a status, or one question by its id. */
+  list: QuestionList;
+  /** Every question that matches, on all pages. */
+  total: number;
+  pages: number;
+  /** Questions before this page. */
+  from: number;
+}) {
+  const router = useRouter();
   const [index, setIndex] = useState(0);
   const [jumpId, setJumpId] = useState("");
+  /** What was typed cannot be a question's id. */
+  const [missed, setMissed] = useState(false);
   const [answerVisible, setAnswerVisible] = useState(false);
   const [light, setLight] = useState(false);
   const jumpRef = useRef<HTMLInputElement>(null);
-  const statuses = useMemo(
-    () => Array.from(new Set(questions.map((q) => q.import_status ?? "ok"))).sort(),
-    [questions]
+  const safeIndex = Math.min(index, Math.max(0, questions.length - 1));
+  const current = questions[safeIndex] ?? null;
+  const turn = usePageTurn(BASE, list, pages, (at) =>
+    setIndex(at === "last" ? questions.length - 1 : 0)
   );
-  const filtered = useMemo(
-    () =>
-      status === "all" ? questions : questions.filter((q) => (q.import_status ?? "ok") === status),
-    [questions, status]
-  );
-  const safeIndex = Math.min(index, Math.max(0, filtered.length - 1));
-  const current = filtered[safeIndex] ?? null;
+  function step(by: 1 | -1) {
+    const next = safeIndex + by;
+    if (next < 0 || next >= questions.length) turn(by);
+    else setIndex(next);
+  }
   const studentQuestion = current
     ? ({
         ...current,
@@ -64,36 +85,33 @@ export default function RapidReviewClient({ questions }: { questions: QuizQuesti
         return;
       if (event.key === "ArrowLeft") {
         event.preventDefault();
-        setIndex((i) => Math.max(0, i - 1));
+        step(-1);
       }
       if (event.key === "ArrowRight") {
         event.preventDefault();
-        setIndex((i) => Math.min(filtered.length - 1, i + 1));
+        step(1);
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [filtered.length]);
+  });
 
   function changeStatus(value: string) {
-    setStatus(value);
     setIndex(0);
+    router.push(listHref(BASE, value === "all" ? {} : { status: value as QuestionList["status"] }));
   }
   function jumpToId() {
-    const target = questions.findIndex((q) => q.id.toLowerCase() === jumpId.trim().toLowerCase());
-    if (target < 0) return;
-    const q = questions[target];
-    const matchingIndex = filtered.findIndex((item) => item.id === q.id);
-    if (matchingIndex >= 0) setIndex(matchingIndex);
-    else {
-      setStatus("all");
-      setIndex(target);
-    }
+    const wanted = jumpId.trim().toLowerCase();
+    const here = questions.findIndex((q) => q.id.toLowerCase() === wanted);
+    if (here < 0 && !isQuestionId(wanted)) return setMissed(true);
+    if (here >= 0) setIndex(here);
+    else router.push(listHref(BASE, { id: wanted }));
+    setMissed(false);
     setJumpId("");
     jumpRef.current?.blur();
   }
 
-  const statusLabel = current?.import_status ?? "ok";
+  const statusLabel = STATUS_WORD[current?.import_status ?? "ok"];
   return (
     <div className={light ? "rapid-review rapid-preview-light" : "rapid-review"}>
       <style>{`
@@ -107,28 +125,28 @@ export default function RapidReviewClient({ questions }: { questions: QuizQuesti
         .rapid-preview-light .source-function-math .katex-html span { color: #242321; }
       `}</style>
       <header className="flex flex-wrap items-center gap-3 border-b border-[color:var(--line)] bg-[color:var(--card)] px-5 py-4">
-        <Link
-          href="/admin/questions/preview"
-          className="mr-auto text-sm font-semibold text-[color:var(--ink)] hover:text-[color:var(--accent-text)] active:text-[color:var(--accent-text)]"
-        >
-          ← Full question preview
-        </Link>
         <label className="flex items-center gap-2 text-xs text-[color:var(--mute)]">
           Status
           <select
             aria-label="Filter by status"
-            value={status}
+            value={list.status ?? "all"}
             onChange={(event) => changeStatus(event.target.value)}
             className="rounded-md border border-[color:var(--line)] bg-[color:var(--raised)] px-2 py-1.5 text-[color:var(--ink)]"
           >
             <option value="all">All stored statuses</option>
-            {statuses.map((value) => (
-              <option key={value} value={value}>
-                {value}
-              </option>
-            ))}
+            <option value="ok">{STATUS_WORD.ok}</option>
+            <option value="needs_review">{STATUS_WORD.needs_review}</option>
           </select>
         </label>
+        {list.id && (
+          <button
+            type="button"
+            onClick={() => changeStatus("all")}
+            className="rounded-md border border-[color:var(--line)] px-3 py-1.5 text-xs text-[color:var(--ink)]"
+          >
+            All questions
+          </button>
+        )}
         <form
           className="flex gap-1"
           onSubmit={(event) => {
@@ -147,6 +165,11 @@ export default function RapidReviewClient({ questions }: { questions: QuizQuesti
           <button className="rounded-md border border-[color:var(--line)] px-3 py-1.5 text-xs text-[color:var(--ink)]">
             Jump
           </button>
+          {missed && (
+            <span role="status" className="self-center text-xs text-[color:var(--mute)]">
+              That is not a question ID.
+            </span>
+          )}
         </form>
         <button
           type="button"
@@ -167,8 +190,10 @@ export default function RapidReviewClient({ questions }: { questions: QuizQuesti
                 <span className="mx-2">·</span>
                 {statusLabel}
                 <span className="mx-2">·</span>
-                {safeIndex + 1} of {filtered.length}
+                {(from + safeIndex + 1).toLocaleString("en-US")} of {total.toLocaleString("en-US")}
               </>
+            ) : list.id ? (
+              "No question has that ID."
             ) : (
               "No stored questions match this status."
             )}
@@ -185,8 +210,8 @@ export default function RapidReviewClient({ questions }: { questions: QuizQuesti
           <button
             type="button"
             aria-label="Previous question"
-            disabled={safeIndex <= 0}
-            onClick={() => setIndex((i) => Math.max(0, i - 1))}
+            disabled={from + safeIndex <= 0}
+            onClick={() => step(-1)}
             className="rounded-lg border border-[color:var(--line)] p-2 text-[color:var(--ink)] disabled:opacity-40"
           >
             <ChevronLeft size={18} />
@@ -194,8 +219,8 @@ export default function RapidReviewClient({ questions }: { questions: QuizQuesti
           <button
             type="button"
             aria-label="Next question"
-            disabled={safeIndex >= filtered.length - 1}
-            onClick={() => setIndex((i) => Math.min(filtered.length - 1, i + 1))}
+            disabled={from + safeIndex >= total - 1}
+            onClick={() => step(1)}
             className="rounded-lg border border-[color:var(--line)] p-2 text-[color:var(--ink)] disabled:opacity-40"
           >
             <ChevronRight size={18} />

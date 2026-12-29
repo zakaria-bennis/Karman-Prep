@@ -6,9 +6,11 @@
  * It never shows a spinner or a blank: the backdrop's own still picture (places.css) is the place's first moment,
  * and it stays wherever the place cannot be drawn: reduced motion, data saver, no graphics card, no network.
  */
-import { onZoom, zoomed } from "@/lib/flight/hold";
+import { behind, onLayers, onZoom, show, whenMade, zoomed } from "@/lib/flight/hold";
 import { Sharpness } from "@/lib/flight/sharpness";
+import { onStrain, strained } from "@/lib/flight/strain";
 import { MOTION_EVENT, prefersStill } from "@/lib/painting/motion";
+import { loadAhead, skyTurn } from "@/lib/themes/sky-turn";
 import type { Place } from "./kit";
 import { PLACES } from "./places";
 import { PLACE_ATTR, placeOf, setPlace } from "./today";
@@ -19,15 +21,14 @@ const PARK_MS = 4000;
 const FRAME_MS = 1000 / 30;
 const IDLE_FRAME_MS = 1000 / 20;
 const IDLE_MS = 60_000;
-/** The light turning between day and night. */
-const TURN_MS = 1500;
+/** While the light turns between day and night, every picture counts. */
+const TURN_FRAME_MS = 1000 / 60;
 
 /** The page flag a test sets (before the page loads) to see the place live. */
 export const LIVE_IN_TESTS = "kpPlaceInTests";
 
 const root = () => document.documentElement;
 const dayNow = () => (root().getAttribute("data-kp-mode") === "dark" ? 0 : 1);
-const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 
 /** A data saver keeps the still picture; so does a browser driven by a test, unless the test asks, because
  *  drawing a landscape with no graphics card slows every test on the page. */
@@ -53,6 +54,8 @@ class Stage {
   private place: Place | null = null;
   private asked = false;
   private on = false;
+  /** The other light's still picture has been asked for. */
+  private ahead = false;
   private sharp = new Sharpness();
   private gone = new AbortController();
   private raf = 0;
@@ -61,6 +64,8 @@ class Stage {
   /** Seconds the place has been moving; it stops while the page is hidden, so nothing leaps on return. */
   private time = 0;
   private day = dayNow();
+  /** It has been covered since it was last drawn. */
+  private under = false;
   private turn: { from: number; to: number; at: number } | null = null;
   private lean: [number, number] = [0, 0];
   private pointer: [number, number] = [0, 0];
@@ -77,6 +82,8 @@ class Stage {
     matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", wake, { signal });
     document.addEventListener("visibilitychange", returned, { signal });
     onZoom(wake, signal);
+    signal.addEventListener("abort", onLayers(wake));
+    signal.addEventListener("abort", onStrain(wake));
     for (const type of ["pointerdown", "keydown", "scroll", "resize"] as const)
       addEventListener(type, wake, { passive: true, signal });
     addEventListener(
@@ -98,7 +105,7 @@ class Stage {
     this.touched = performance.now();
     const still = prefersStill();
     this.el.toggleAttribute("data-still", still);
-    if (still) return;
+    if (still) return this.otherStill();
     if (!this.asked) {
       this.asked = true;
       void this.start();
@@ -109,10 +116,25 @@ class Stage {
     }
   }
 
+  /** The still picture is all there is: the other light's is fetched before the switch is pressed. */
+  private otherStill() {
+    const host = this.el.parentElement;
+    if (!host || this.ahead) return;
+    this.ahead = true;
+    const other = getComputedStyle(host).getPropertyValue(
+      dayNow() ? "--place-night" : "--place-day"
+    );
+    const url = /url\("?([^")]+)"?\)/.exec(other)?.[1];
+    if (url) loadAhead(url);
+  }
+
   private async start() {
     // a browser without 3D keeps the still, and need not fetch what it cannot draw
-    if (typeof WebGL2RenderingContext === "undefined") return;
+    if (typeof WebGL2RenderingContext === "undefined") return this.otherStill();
     const at = Number(root().getAttribute(PLACE_ATTR)) || 0;
+    // under the Library's sky nobody sees it: the sky is made first
+    await whenMade(() => !covered());
+    if (this.gone.signal.aborted) return;
     try {
       const { load } = await PLACES[at % PLACES.length].load();
       if (this.gone.signal.aborted) return;
@@ -122,6 +144,7 @@ class Stage {
       this.wake();
     } catch {
       // this device cannot draw it: the still picture stays
+      this.otherStill();
     }
   }
 
@@ -137,20 +160,39 @@ class Stage {
     if (!this.place || this.gone.signal.aborted || document.hidden || prefersStill()) return;
     // pinched bigger: hold the last picture (lib/flight/hold.ts)
     if (this.on && zoomed()) return;
+    // something fills the screen in front of it (the Library's sky): nobody sees it move
+    if (this.on && covered()) {
+      this.under = true;
+      return;
+    }
+    // the device cannot keep up (lib/flight/strain.ts): it holds its picture, and only follows day and night
+    if (this.on && strained()) {
+      if (this.day === dayNow()) return;
+      this.day = dayNow();
+      this.turn = null;
+      return this.draw();
+    }
     this.raf = requestAnimationFrame(this.frame);
     if (!this.el.isConnected) return;
-    const every = now - this.touched >= IDLE_MS && !this.turn ? IDLE_FRAME_MS : FRAME_MS;
+    const want = dayNow();
+    if (!this.on || this.under) {
+      this.day = want;
+      this.turn = null;
+    } else if (want !== (this.turn ? this.turn.to : this.day))
+      this.turn = { from: this.day, to: want, at: now };
+    const every = this.turn
+      ? TURN_FRAME_MS
+      : now - this.touched >= IDLE_MS
+        ? IDLE_FRAME_MS
+        : FRAME_MS;
     if (this.last && now - this.last < every - 2) return;
     const dt = this.last ? Math.min(0.1, (now - this.last) / 1000) : 0;
     this.last = now;
     this.time += dt;
-    const want = dayNow();
-    if (!this.on) this.day = want;
-    else if (want !== (this.turn ? this.turn.to : this.day))
-      this.turn = { from: this.day, to: want, at: now };
+    this.under = false;
     if (this.turn) {
-      const t = Math.min(1, (now - this.turn.at) / TURN_MS);
-      this.day = this.turn.from + (this.turn.to - this.turn.from) * ease(t);
+      const t = skyTurn(now - this.turn.at);
+      this.day = this.turn.from + (this.turn.to - this.turn.from) * t;
       if (t >= 1) this.turn = null;
     }
     const k = 1 - Math.exp(-dt * 2.2);
@@ -203,11 +245,16 @@ function returned() {
   } else stage?.wake();
 }
 const hosts: HTMLElement[] = [];
+/** In a quiz over the portal the place is in front, and what the portal has open under it holds still. */
+let inFront = () => {};
+const covered = () => behind(hosts.length > 1 ? "front" : "page");
 let parkTimer: ReturnType<typeof setTimeout> | null = null;
 
 /** Puts the place in the backdrop mounted last. */
 function adopt() {
   const host = hosts.at(-1);
+  inFront();
+  inFront = hosts.length > 1 ? show(hosts, "front") : () => {};
   if (!host) return;
   if (parkTimer) clearTimeout(parkTimer);
   parkTimer = null;

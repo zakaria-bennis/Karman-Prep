@@ -14,10 +14,11 @@ import {
   PRO_NO_TARGET_FROM,
   PRO_PLAN,
   QUESTION_BANK,
-  SCHOOL_PLAN,
   TRACK_RECORD,
   TUTOR_AFFILIATE_PLAN,
+  TUTOR_TRIAL,
 } from "@/lib/marketing/offer";
+import { PRO_FREE } from "@/lib/pro-guarantee/words";
 import { siteOrigin } from "@/lib/marketing/public-pages";
 import { COLLEGE_COUNT } from "@/lib/marketing/search/college-scores";
 import { COUNTRIES, otherLangOf, pathOf } from "@/lib/marketing/search/countries";
@@ -43,13 +44,13 @@ export function llmsText(now: Date): string {
 - [Live SAT classes](${at(ROUTES.program)}): ${MP.weeks} weeks, ${MP.totalClasses} live classes of ${MP.classMinutes} minutes, ${MP.fullLengthTests} full-length practice tests, ${formatPrice(MP.price)}. Classes are grouped by starting score.${cohorts.length ? ` Open now: ${cohorts.join("; ")}.` : ""}
 - [Private SAT tutoring](${at(ROUTES.private)}): ${packages.join("; ")}.
 - [${PRO_PLAN.name}, self-study](${at(ROUTES.pricing)}): ${formatPrice(PRO_PLAN.monthly)} a month, ${formatPrice(PRO_PLAN.threeMonths)} for three months or ${formatPrice(PRO_PLAN.year)} for a year. ${QUESTION_BANK.verifiedCount} original practice questions across ${QUESTION_BANK.skills} SAT skills, and ${QUESTION_BANK.proTests} full-length practice tests.
-- Free: ${FREE_PLAN.questionLimit} practice questions and one [full-length practice test](${at(ROUTES.freeTest)}). An account is needed, and no card.
+- Free: ${FREE_PLAN.questionLimit} practice questions and one [full-length practice test](${at(ROUTES.freeTest)}). An account is needed, and no payment is required.
 
 ## Score guarantee
 
 - [Every rule of the guarantee](${at(ROUTES.guarantee)}). The points depend on the starting score: up to +${guaranteeMax("private")} on Private 20, up to +${guaranteeMax("cohort")} on the live classes and Private 10, and up to +${PRO_GUARANTEE.bands[0].gain} on ${PRO_PLAN.name}. From a starting score of ${GUARANTEE.noGuaranteeFrom} there is no points target.
 - On the live classes and private tutoring, a student who does the required work and falls short gets half or all of the price back, or the next cohort or more sessions free. The family chooses.
-- On ${PRO_PLAN.name}, the family chooses the payments of those ${PRO_GUARANTEE.windowDays} days back or ${PRO_GUARANTEE.freeProMonths} more months free. ${PRO_PLAN.name} has no points target from a starting score of ${PRO_NO_TARGET_FROM}.
+- On ${PRO_PLAN.name}, a student who does the required work and falls short gets ${PRO_FREE}, to try again for the next SAT. There is no money back. ${PRO_PLAN.name} has no points target from a starting score of ${PRO_NO_TARGET_FROM}.
 
 ## Results
 
@@ -65,8 +66,8 @@ ${COUNTRIES.map((c) => `- [The SAT in ${c.name}](${at(pathOf(c))})${also(otherLa
 
 ## For schools and tutors
 
-- [Schools](${at(ROUTES.schools)}): the first year is free, then ${formatPrice(SCHOOL_PLAN.pricePerStudentPerYear)} per student a year.
-- [Independent SAT tutors](${at(ROUTES.tutors)}): ${formatPrice(TUTOR_AFFILIATE_PLAN.monthly)} a month for up to ${TUTOR_AFFILIATE_PLAN.maxStudents} students.
+- [Schools](${at(ROUTES.schools)}): SAT practice for every student, and a portal that shows teachers what to teach and who needs help. Book a call to talk about your school.
+- [Independent SAT tutors](${at(ROUTES.tutors)}): ${formatPrice(TUTOR_AFFILIATE_PLAN.monthly)} a month for up to ${TUTOR_AFFILIATE_PLAN.maxStudents} students. A new tutor's first ${TUTOR_TRIAL.days} days are free.
 - [Teach at Karman](${at(ROUTES.teach)})
 
 ## More

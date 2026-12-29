@@ -1,0 +1,15 @@
+/* What a portal says over the page for a moment ("Saved"): thick glass in the page's own tone. It was a
+   solid block of the ink color: stark white by night. */
+.toast.toast {
+  background: rgb(255 251 244 / 0.94);
+  -webkit-backdrop-filter: blur(28px) saturate(1.6);
+  backdrop-filter: blur(28px) saturate(1.6);
+  box-shadow:
+    var(--lift),
+    inset 0 0 0 1px var(--glass-edge);
+  color: var(--ink);
+}
+
+:global([data-kp-mode="dark"]) .toast.toast {
+  background: rgb(36 38 66 / 0.94);
+}

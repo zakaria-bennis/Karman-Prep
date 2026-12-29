@@ -16,8 +16,13 @@
   backdrop-filter: blur(6px);
 }
 
+/* by day the page behind is pale: dark enough that the plain white words on it are read (4.5 to 1) */
 :global([data-kp-mode="light"]) .veil {
-  background: rgb(36 30 56 / 0.24);
+  background: rgb(36 30 56 / 0.64);
+}
+
+:global([data-kp-mode="light"]) .sheet {
+  --soft: #fff;
 }
 
 .sheet {
@@ -71,6 +76,11 @@
   font-weight: 500;
   text-align: center;
   text-wrap: pretty;
+}
+
+/* with no title in sight it is the first line, and the sheet would cut off the tops of its letters */
+.sr + .say {
+  margin-top: 0;
 }
 
 .sheet:focus {
@@ -199,6 +209,18 @@
     right: 16px;
     translate: none;
   }
+
+  /* the longer sentence (a Cohort seat that waits to open) stands on two lines: in the middle, clear of the
+     streak in the page's right corner, and at the right of a page inside another, clear of its way back */
+  .bar[data-long] {
+    max-width: 580px;
+  }
+
+  :global(.kp-shell):has(> main [data-page-bar]) > .bar[data-long] {
+    left: auto;
+    right: 16px;
+    translate: none;
+  }
 }
 
 /* the bar has a row of its own where it would lie on the page's name and its way back; the page is that
@@ -207,6 +229,20 @@
   :global(.kp-shell):has(> .bar) > main {
     --win-h: calc(100dvh / var(--text-k, 1) - 58px);
     padding-top: 58px;
+  }
+
+  /* two lines of the longer sentence */
+  :global(.kp-shell):has(> .bar[data-long]) > main {
+    --win-h: calc(100dvh / var(--text-k, 1) - 68px);
+    padding-top: 68px;
+  }
+}
+
+/* three on a phone */
+@media (max-width: 640px) {
+  :global(.kp-shell):has(> .bar[data-long]) > main {
+    --win-h: calc(100dvh / var(--text-k, 1) - 86px);
+    padding-top: 86px;
   }
 }
 

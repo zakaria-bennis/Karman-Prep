@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  LEVEL_CHECK_WORDS,
   costliest,
+  countsLine,
   foxSays,
   goalLine,
   offerText,
@@ -44,9 +46,18 @@ describe("the level check's result", () => {
 
   it("says what the trial opens from their own plan", () => {
     expect(offerText({ days: 42, exams: 5 })).toContain(
-      "all 42 study days and 5 full-length exams"
+      "all 42 study days and 5 full\u2011length exams"
     );
     expect(offerText(null)).toContain("every question");
+  });
+
+  it("counts a section's right and missed answers", () => {
+    expect(countsLine(9, 12)).toBe("9 right, 3 missed");
+    expect(countsLine(10, 10)).toBe("All 10 right");
+  });
+
+  it("has no period in the offer's title", () => {
+    expect(LEVEL_CHECK_WORDS.offerTitle).not.toContain(".");
   });
 
   it("writes the parent a message with the score and no name", () => {

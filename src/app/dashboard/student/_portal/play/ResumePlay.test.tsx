@@ -12,7 +12,8 @@ vi.mock("../portalData", () => ({ usePortalData: () => portal }));
 vi.mock("@/lib/connection/online", () => ({ useBrowserOnline: () => net.online }));
 
 const { ResumePlay } = await import("./ResumePlay");
-const { putBack, recall, remember, resetFirstLook, take } = await import("./resume");
+const { putBack, recall, remember, take } = await import("./resume");
+const { resetFirstLook } = await import("./resumeLook");
 
 const daily = { kind: "daily" } as const;
 const run = { kind: "run", runId: "8d7f0c1e-0000-4000-8000-000000000001", seed: "s" } as const;

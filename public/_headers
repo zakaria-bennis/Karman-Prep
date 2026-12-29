@@ -9,8 +9,23 @@
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
   X-Content-Type-Options: nosniff
 
+# The globe on /sat-prep (public/globe, src/lib/globe)
+/globe/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+  X-Content-Type-Options: nosniff
+
 # The valley behind the marketing site (public/valley, src/lib/valley)
 /valley/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+  X-Content-Type-Options: nosniff
+
+# The pictures on the state pages (public/states, src/components/site/states)
+/states/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+  X-Content-Type-Options: nosniff
+
+# The research page's gallery (public/gallery, src/lib/gallery)
+/gallery/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
   X-Content-Type-Options: nosniff
 
@@ -23,6 +38,11 @@
 
 # The live places behind the portals and the quiz (public/places, src/lib/places)
 /places/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+  X-Content-Type-Options: nosniff
+
+# The scenes on the exam card (public/exam-scenes, src/app/dashboard/student/_portal/exam-scenes)
+/exam-scenes/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
   X-Content-Type-Options: nosniff
 
@@ -54,6 +74,11 @@
   X-Content-Type-Options: nosniff
 
 /images/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+  X-Content-Type-Options: nosniff
+
+# The schools the Schools page's form finds (scripts/dev/school-names.ts)
+/school-names/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
   X-Content-Type-Options: nosniff
 

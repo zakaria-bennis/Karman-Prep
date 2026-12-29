@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// The one light and dark switch (founder, 2026-12-23): a real switch to a keyboard and a screen reader.
+// The one light and dark button (founder, 2026-12-28): a real switch to a keyboard and a screen reader.
 import { fireEvent, render, screen } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { expect, it, vi } from "vitest";
@@ -22,4 +22,11 @@ it("stands still when motion is reduced, by the device or in Settings", () => {
     /prefers-reduced-motion: reduce\)\s*\{[^}]*\{\s*transition: none !important;/
   );
   expect(css).toMatch(/\[data-kp-still\]\) [^{]*\{\s*transition: none !important;/);
+});
+
+it("is one round button a finger can press, with no knob to slide", () => {
+  const css = readFileSync("src/components/shared/sunMoonSwitch.module.css", "utf8");
+  expect(css).toMatch(/width: 1em;\s*height: 1em;/);
+  expect(css).toMatch(/font-size: 44px;/);
+  expect(css).not.toMatch(/\.(knob|track|sheen)\b/);
 });

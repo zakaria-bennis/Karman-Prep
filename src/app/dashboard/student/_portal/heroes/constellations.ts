@@ -352,9 +352,10 @@ export function buildConstellations(stage: Stage, shared: SkyUniforms, share: nu
       own.uCount.value = shape.segs.length;
     };
     take(at);
-    if (stage.still) own.uDraw.value = 1;
-    else if (i < joined) {
-      // drawn star by star, held, drawn back, and begun again as the next figure
+    // they stand drawn from the first picture, as on the still the scene takes over from
+    if (stage.still || i < joined) own.uDraw.value = 1;
+    if (!stage.still && i < joined) {
+      // held, drawn back, and begun again star by star as the next figure
       const cycle = () => {
         const count = own.uCount.value;
         gsap

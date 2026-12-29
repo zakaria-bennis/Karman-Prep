@@ -5,6 +5,9 @@
     python scripts/dev/deserts-plate.py <name> <folder with <name>-day.exr and <name>-night.exr> \\
         <eye> <pitch> <half> <day> <night> [open]
 
+PLACE_DUSK_SKY="<sky.hdr>:<turn>:<lift>:<level>[:<r>,<g>,<b>]" lays a photographed dusk behind the dark picture, in place of stars.
+PLACE_MAP=1 packs the render's own map of leaves and water (its material index) into the depth picture's blue.
+
 Both are rendered with a clear film. By day a photographed sky is laid behind the land: from the 16k photograph the clouds
 are as sharp as the rock, which no sky inside the render can be. By night plate.py lays the real stars there. `open` (0
 to 1) opens the day's deep shade, as one does with a photograph taken against the light; below 0 it deepens it.
@@ -28,32 +31,13 @@ import camera  # noqa: E402
 MIRROR = bool(os.environ.get("PLACE_MIRROR"))  # still water lies in front, and is see-through as far as it reflects
 
 
-def upside_down(sky, pitch, half):
-    """A picture as the camera sees it, turned over at the horizon; and which part of it lies below that."""
+def dry(sky, pitch, half):
+    """A sky with nothing of it below the horizon: what still water mirrors is drawn by the scene's own shader, for it
+    moves with the clouds and trembles; kept in the picture too, it would stay behind as a ghost."""
     height, width = sky.shape[:2]
     t, a = np.tan(np.radians(half)), np.radians(pitch)
-    x, v = np.meshgrid(np.linspace(-t, t, width), np.linspace(t * height / width, -t * height / width, height))
-    y, z = np.cos(a) - np.sin(a) * v, np.sin(a) + np.cos(a) * v
-    up = np.abs(z)
-    ahead, high = y * np.cos(a) + up * np.sin(a), up * np.cos(a) - y * np.sin(a)
-    col, row = (x / ahead / t + 1) / 2 * (width - 1), (1 - high / ahead / t * width / height) / 2 * (height - 1)
-    out = cv2.remap(sky.astype("f4"), col.astype("f4"), row.astype("f4"), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
-    return (out if out.ndim == 3 else out[..., None]), z < 0
-
-
-def with_hills(c, land, pitch, half):
-    """What stands on the horizon, given back by the water in front of it: a little drawn out, for no water is a glass."""
-    over, below = upside_down(np.dstack([c, land]), pitch, half)
-    over = cv2.GaussianBlur(over, (0, 0), sigmaX=0.6, sigmaY=1.6) * (below * (1 - land))[..., None]
-    return c + over[..., :3] * 0.88, land + over[..., 3]
-
-
-def reflected(sky, pitch, half):
-    """A sky drawn as the camera sees it, with everything above the horizon also hanging below it."""
-    out, below = upside_down(sky, pitch, half)
-    # no stars down there: the scene's shader draws them, for they tremble with the water
-    out = np.stack([cv2.medianBlur(np.ascontiguousarray(out[..., k]).astype("f4"), 5) for k in range(3)], -1)
-    return np.where(below[..., None], cv2.GaussianBlur(out, (0, 0), 6), sky)
+    v = np.linspace(t * height / width, -t * height / width, height)
+    return sky * (np.sin(a) + np.cos(a) * v >= 0)[:, None, None]
 
 
 def photographed(photo, width, height, pitch, half, turn, lift, level):
@@ -65,8 +49,6 @@ def photographed(photo, width, height, pitch, half, turn, lift, level):
     a = np.radians(pitch + lift)
     y, z = np.cos(a) - np.sin(a) * z, np.sin(a) + np.cos(a) * z
     lon, lat = np.arctan2(x, y) + np.radians(turn), np.arctan2(z, np.hypot(x, y))
-    if MIRROR:  # below the horizon lies the same sky, upside down
-        lat = np.abs(lat - np.radians(lift)) + np.radians(lift)
     h, w = p.shape[:2]
     across, down = ((lon / np.pi / 2 + 0.5) % 1 * w - 0.5).astype("f4"), ((0.5 - lat / np.pi) * h - 0.5).astype("f4")
     c = np.maximum(cv2.remap(p, across, down, cv2.INTER_CUBIC, borderMode=cv2.BORDER_WRAP), 0)
@@ -123,17 +105,36 @@ if MIRROR:  # how much every point of the water reflects, for the scene's shader
     level = 0.5 + np.tan(np.radians(pitch)) / np.tan(np.radians(half)) * land.shape[1] / land.shape[0] / 2
     os.environ["PLACE_MASK"] = f"{folder}/mirror.png"
     Image.fromarray((np.clip((1 - land) * (row > level), 0, 1) * 255).astype("u1")).save(os.environ["PLACE_MASK"])
-    c, land = with_hills(np.ascontiguousarray(c[..., :3]), land, pitch, half)
+    c = np.ascontiguousarray(c[..., :3])
 if land is not None:
     photo, turn, lift, level = os.environ["PLACE_SKY"].split(":")
     h, w = land.shape
     sky = photographed(photo, w, h, pitch, half, float(turn), float(lift), float(level) / by_day)
+    sky = dry(sky, pitch, half) if MIRROR else sky
     c = c + (1 - land[..., None]) * calm(sky, on_sky)
+if os.environ.get("PLACE_MAP"):  # the render's own map of its materials for the page: 1 what wind moves, 2 water; the rest stands still
+    kind = next(v.pixels for p in OpenEXR.File(f"{folder}/{name}-day.exr").parts for k, v in p.channels.items() if "Material Index" in k or "IndexMA" in k)
+    os.environ["PLACE_MASK"] = f"{folder}/map.png"
+    Image.fromarray(np.select([kind == 1, kind == 2], [255, 0], 128).astype("u1")).save(os.environ["PLACE_MASK"])
 channels = {"Combined": np.ascontiguousarray(c, "f4")}
 channels |= {"Position." + a: np.ascontiguousarray(where[..., k]) for k, a in enumerate("XYZ")}
 OpenEXR.File({"type": OpenEXR.scanlineimage}, channels).write(f"{folder}/both-day.exr")
 day, night = f"{folder}/both-day.exr", f"{folder}/{name}-night.exr"
-if by_moon != 1:  # moonlight is hard: bright where it falls, and only a little blue in what it does not reach
+dusk = os.environ.get("PLACE_DUSK_SKY")  # <photo>:<turn>:<lift>:<level>[:<r>,<g>,<b>]: the dark picture is no night but a dusk
+if dusk:
+    os.environ["PLACE_DUSK"] = "1"
+    os.environ.setdefault("PLACE_STARS", "0:0:0")
+    photo, *numbers = dusk.split(":")
+    shift = np.array([*map(float, numbers.pop().split(","))], "f4") if "," in numbers[-1] else 1
+    camera.night_sky = lambda w, h, pitch, half, *_: calm(photographed(photo, w, h, pitch, half, *map(float, numbers)) * shift, night_air)
+    if by_moon != 1:  # the last light lies on everything alike: pale sand takes no more colour from it than the trees on it do
+        with OpenEXR.File(night) as whole:
+            header, channels = whole.header(), {k: v.pixels.copy() for k, v in whole.channels().items()}
+        key = next(k for k in channels if "Combined" in k)
+        channels[key][..., :3] = calm(channels[key][..., :3].astype("f4"), by_moon)
+        night = f"{folder}/both-night.exr"
+        OpenEXR.File(header, channels).write(night)
+elif by_moon != 1:  # moonlight is hard: bright where it falls, and only a little blue in what it does not reach
     with OpenEXR.File(night) as whole:
         header, channels = whole.header(), {k: v.pixels.copy() for k, v in whole.channels().items()}
     key = next(k for k in channels if "Combined" in k)
@@ -142,27 +143,32 @@ if by_moon != 1:  # moonlight is hard: bright where it falls, and only a little 
     away = np.linalg.norm(camera.read(f"{folder}/{name}-night.exr")[1], axis=-1, keepdims=True)
     c[..., :3] = calm(c[..., :3], by_moon * np.exp(-np.minimum(away, 5000) / 4000)) * np.array((0.93, 1.0, 1.10), "f4")
     c[..., :3] *= np.clip(gray / np.percentile(gray[c[..., 3] > 0.5], 80), 0.02, 3) ** float(os.environ.get("PLACE_HARD", 0.25))
-    if MIRROR:
-        c = np.dstack(with_hills(c[..., :3], c[..., 3], pitch, half))
     channels[key] = c
     true_sky = camera.night_sky
     stars = camera.stars
     camera.stars = lambda *view, **more: calm(stars(*view, **more), 1 / night_air)  # only the air is calmed
     drawn = lambda *view: calm(true_sky(*view), night_air)
-    camera.night_sky = (lambda *view: reflected(drawn(*view), *view[2:4])) if MIRROR else drawn
+    camera.night_sky = (lambda *view: dry(drawn(*view), *view[2:4])) if MIRROR else drawn
     night = f"{folder}/calm-night.exr"
     OpenEXR.File({"type": OpenEXR.scanlineimage}, channels).write(night)
+# a place may weigh 4 MB with its four still pictures, and one visit load 2.6. Each picture is packed once, from the light
+# itself, at the highest quality that fits its room: what packing takes from the dark parts is what makes them look drawn
+ROOM = {"day": 780_000, "night": 780_000, "day-small": 440_000, "night-small": 440_000}
+plain_save = Image.Image.save
+
+
+def snug(self, file, *rest, **how):
+    kind = os.path.basename(str(file))[: -len(".webp")]
+    if kind not in ROOM or not str(file).endswith(".webp"):
+        return plain_save(self, file, *rest, **how)
+    room = ROOM[kind] * float(os.environ.get("PLACE_ROOM", 1))  # below 1 for a picture full of flowers
+    for quality in (98, 96, 94, 92, 90, 88, 85, 82, 78, 74, 70, 66, 62):
+        plain_save(self, file, quality=quality, method=6, use_sharp_yuv=True)
+        if os.path.getsize(file) <= room:
+            break
+    print(f"{kind} at quality {quality} {os.path.getsize(file) // 1000} KB", flush=True)
+
+
+Image.Image.save = snug
 sys.argv = ["plate.py", name, day, night, *map(str, (eye, pitch, half, by_day, by_night))]
 runpy.run_path(f"{HERE}/places/plate.py", run_name="__main__")  # in this process, for the stars above
-# a place may weigh 4 MB with its four still pictures, and one visit load 2.6: thick brush and flowers need storing more
-# tightly, from the picture as it was, never from one already squeezed
-for light, best, room in (("day", 88, 780_000), ("night", 91, 780_000), ("day-small", 86, 440_000), ("night-small", 88, 440_000)):
-    kept = f"public/places/{name}/{light}.webp"
-    room *= float(os.environ.get("PLACE_ROOM", 1))  # below 1 for a picture full of flowers
-    if os.path.getsize(kept) > room:
-        whole = Image.open(kept).convert("RGB")
-        for quality in range(best, 60, -4):
-            whole.save(kept, quality=quality, method=6)
-            if os.path.getsize(kept) <= room:
-                break
-        print(light, "at quality", quality, os.path.getsize(kept) // 1000, "KB")

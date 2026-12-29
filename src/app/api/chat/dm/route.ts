@@ -12,10 +12,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { safeAuth as auth } from "@/lib/auth/dev-auth";
 import { fetchUserIdAndRole } from "@/lib/supabase/queries/admin";
-import { createAdminClient } from "@/lib/supabase/server";
 import { getUserUuidByClerkId } from "@/lib/supabase/queries/bookings";
 import {
   findDirectMessageByClientMsgId,
+  findDirectMessageById,
   findSharedCohort,
   insertDirectMessage,
   listDirectMessages,
@@ -35,8 +35,17 @@ import {
 import { deriveClientMsgId } from "@/lib/chat/idempotency";
 import { sendDmBodySchema } from "../schemas";
 import { after } from "next/server";
-import { pairOf, questionOf, reactionsFor, type ReactionSummary } from "@/lib/chat/extras";
-import { questionText, type SharedQuestion } from "@/lib/chat/shared";
+import {
+  chatsKept,
+  pairOf,
+  questionOf,
+  reactionsFor,
+  reviewedBy,
+  type ReactionSummary,
+} from "@/lib/chat/extras";
+import { isOwnPicture } from "@/lib/chat/media";
+import { mustOpen, openPictures } from "@/lib/chat/pictures";
+import { mayKnowOf, questionText, type SharedQuestion, sentRow } from "@/lib/chat/shared";
 import { alertChatDanger } from "@/lib/chat-assistant/alert";
 import { answerInTutorChat, assistantAnswersNow } from "@/lib/chat-assistant/answer";
 import { withinLimit } from "@/lib/security/rate-limit";
@@ -44,9 +53,11 @@ import { withinLimit } from "@/lib/security/rate-limit";
 /** DM equivalent of chat-send's insertOrFindExisting — collapses a
  *  rapid double-click into a single DM row via the partial unique
  *  index on (sender_id, recipient_id, client_msg_id). */
-async function insertOrFindExistingDm(input: InsertDirectMessageInput): Promise<DirectMessageRow> {
+async function insertOrFindExistingDm(
+  input: InsertDirectMessageInput
+): Promise<{ row: DirectMessageRow; isNew: boolean }> {
   try {
-    return await insertDirectMessage(input);
+    return { row: await insertDirectMessage(input), isNew: true };
   } catch (err) {
     if (
       typeof err === "object" &&
@@ -60,7 +71,7 @@ async function insertOrFindExistingDm(input: InsertDirectMessageInput): Promise<
         recipientUuid: input.recipient_id,
         clientMsgId: input.client_msg_id,
       });
-      if (existing) return existing;
+      if (existing) return { row: existing, isNew: false };
     }
     throw err;
   }
@@ -98,11 +109,16 @@ export async function POST(req: NextRequest) {
     );
   }
   const body = parsed.data;
+  const pictures = body.mediaUrls ?? [];
+  if (!pictures.every((p) => isOwnPicture(p, userId)))
+    return NextResponse.json({ error: "Send that photo again." }, { status: 400 });
 
   // ── Wave 1: sender/recipient UUID lookups in parallel ────────
-  const [senderUuid, recipientUuid] = await Promise.all([
+  const [senderUuid, recipientUuid, answered, links] = await Promise.all([
     getUserUuidByClerkId(userId),
     getUserUuidByClerkId(body.recipientId),
+    body.parentMessageId ? findDirectMessageById(body.parentMessageId) : null,
+    mustOpen(pictures).catch((e: unknown) => (console.error("[api/chat/dm]", e), null)),
   ]);
   if (!senderUuid || !recipientUuid) {
     return NextResponse.json({ error: "User profile not found" }, { status: 404 });
@@ -110,6 +126,18 @@ export async function POST(req: NextRequest) {
   if (senderUuid === recipientUuid) {
     return NextResponse.json({ error: "Cannot DM yourself" }, { status: 400 });
   }
+  if (!links)
+    return NextResponse.json({ error: "The photo didn't send. Try again." }, { status: 503 });
+  // a reply answers a message of this same chat
+  const between = [senderUuid, recipientUuid];
+  if (
+    body.parentMessageId &&
+    !(answered && between.includes(answered.sender_id) && between.includes(answered.recipient_id))
+  )
+    return NextResponse.json(
+      { error: "The message you answered is not in this chat." },
+      { status: 400 }
+    );
 
   const checkedText = [body.content ?? "", body.question ? questionText(body.question) : ""]
     .filter(Boolean)
@@ -135,7 +163,7 @@ export async function POST(req: NextRequest) {
     moderateMessage({
       // a question sent with the message is read by the check along with it
       content: checkedText,
-      mediaUrls: body.mediaUrls ?? [],
+      mediaUrls: links,
       senderId: userId,
       senderUuid,
       channelId: null,
@@ -172,7 +200,7 @@ export async function POST(req: NextRequest) {
     channelId: null,
     recipientUuid,
     content: checkedText,
-    mediaUrls: body.mediaUrls ?? [],
+    mediaUrls: pictures,
   });
 
   if (outcome.decision === "rejected") {
@@ -181,7 +209,7 @@ export async function POST(req: NextRequest) {
       recipient_id: recipientUuid,
       cohort_id: sharedCohortId,
       content: body.content ?? "",
-      media_urls: body.mediaUrls ?? [],
+      media_urls: pictures,
       ...extras,
       moderation_status: "rejected",
       keyword_flagged: outcome.layer === "keyword",
@@ -210,12 +238,12 @@ export async function POST(req: NextRequest) {
   // DM rendering masks pending content for the recipient; the
   // sender still sees their own message.
   if (outcome.decision === "approved_with_flag") {
-    const row = await insertOrFindExistingDm({
+    const { row } = await insertOrFindExistingDm({
       sender_id: senderUuid,
       recipient_id: recipientUuid,
       cohort_id: sharedCohortId,
       content: body.content ?? "",
-      media_urls: body.mediaUrls ?? [],
+      media_urls: pictures,
       ...extras,
       moderation_status: "flagged",
       keyword_flagged: false,
@@ -224,15 +252,15 @@ export async function POST(req: NextRequest) {
       rejection_message: null,
       client_msg_id: clientMsgId,
     });
-    return NextResponse.json({ message: row, pendingReview: true }, { status: 201 });
+    return NextResponse.json({ message: sentRow(row), pendingReview: true }, { status: 201 });
   }
 
-  const row = await insertOrFindExistingDm({
+  const { row, isNew } = await insertOrFindExistingDm({
     sender_id: senderUuid,
     recipient_id: recipientUuid,
     cohort_id: sharedCohortId,
     content: body.content ?? "",
-    media_urls: body.mediaUrls ?? [],
+    media_urls: pictures,
     ...extras,
     moderation_status: "approved",
     keyword_flagged: false,
@@ -243,8 +271,8 @@ export async function POST(req: NextRequest) {
   });
 
   // A student writing to their tutor after hours is answered at once by the assistant, after this
-  // response has gone, so sending is never held up by it.
-  if (pair.tutorUuid === recipientUuid && assistantAnswersNow()) {
+  // response has gone, so sending is never held up by it. A double press is one message and one answer.
+  if (isNew && pair.tutorUuid === recipientUuid && assistantAnswersNow()) {
     after(() =>
       answerInTutorChat({
         studentUuid: senderUuid,
@@ -261,7 +289,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  return NextResponse.json({ message: row }, { status: 201 });
+  return NextResponse.json({ message: sentRow(row) }, { status: 201 });
 }
 
 const DEFAULT_LIMIT = 30;
@@ -288,79 +316,51 @@ export async function GET(req: NextRequest) {
   ]);
   if (!caller || !otherUuid)
     return NextResponse.json({ error: "User profile not found" }, { status: 404 });
-  const { id: callerUuid, role } = caller;
+  const callerUuid = caller.id;
 
-  // Caller must be one of the two parties OR a tutor of their shared cohort OR admin.
-  const isAdmin = role === "admin";
-  let isTutor = false;
-  if (!isAdmin) {
-    // Check tutor of any cohort that pair shares
-    const supa = createAdminClient();
-    const { data } = await supa.from("cohorts").select("id").eq("tutor_user_id", callerUuid);
-    if (data && data.length > 0) {
-      // For simplicity, allow tutors to read DMs of anyone in their cohorts.
-      // Stricter check would verify both parties are in one of THIS tutor's cohorts.
-      isTutor = true;
-    }
-  }
+  // only ever the caller's own chat with this person
+  const [rows, reviewed, isKept] = await Promise.all([
+    listDirectMessages({ userUuidA: caller.id, userUuidB: otherUuid, limit, before }),
+    reviewedBy(caller, [otherUuid]),
+    chatsKept(caller),
+  ]);
 
-  // Self-party always allowed; otherwise need admin/tutor.
-  const isSelfParty = callerUuid === otherUuid; // shouldn't happen, but safe
-  // The "self-party" check is implicit — listDirectMessages will return
-  // messages where the caller is sender or recipient; if calling with
-  // (callerUuid, otherUuid) and caller isn't actually involved, the
-  // result is an empty set unless they're tutor/admin reading another pair.
-
-  const rows = await listDirectMessages({
-    userUuidA: callerUuid,
-    userUuidB: otherUuid,
-    limit,
-    before,
-  });
-
-  // If caller is neither party AND not tutor/admin, deny.
-  // Quickest: peek at the first row.
-  if (!isAdmin && !isTutor && !isSelfParty) {
-    if (rows.length === 0) {
-      // Either no DMs exist, or caller has no business reading them — same response.
-      return NextResponse.json({ messages: [], nextBefore: null });
-    }
-    const involved = rows.every((r) => r.sender_id === callerUuid || r.recipient_id === callerUuid);
-    if (!involved) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
-
-  const reactions = await reactionsFor(
-    "dm",
-    rows.map((r) => r.id),
-    callerUuid
+  // A stopped or held message is for its sender and its reviewers only: the other person is not told
+  // that one was tried, or why it was stopped (src/lib/chat/shared.ts mayKnowOf).
+  const visible = rows.filter(
+    (r) => isKept(r) && mayKnowOf(r, { viewerId: callerUuid, reviews: reviewed.has(otherUuid) })
   );
 
-  const messages: PublicDirectMessage[] = rows.map((r) => {
-    const isRejected = r.moderation_status === "rejected";
-    const isFlagged = r.moderation_status === "flagged";
-    const isSelf = r.sender_id === callerUuid;
-    // Sender always sees own content. Admin + tutor always see all.
-    // Recipient: rejected → hidden; flagged → hidden (pending review).
-    const hideContent = (isRejected || isFlagged) && !isAdmin && !isTutor && !isSelf;
+  const [reactions, open] = await Promise.all([
+    reactionsFor(
+      "dm",
+      visible.map((r) => r.id),
+      callerUuid
+    ),
+    openPictures(visible),
+  ]);
+
+  const messages: PublicDirectMessage[] = visible.map((r) => {
     return {
       id: r.id,
       sender_id: r.sender_id,
       recipient_id: r.recipient_id,
-      content: hideContent ? null : r.content,
-      media_urls: hideContent ? [] : r.media_urls,
+      content: r.content,
+      media_urls: open(r.media_urls),
       moderation_status: r.moderation_status,
-      rejection_message: isRejected ? r.rejection_message : null,
+      rejection_message: r.moderation_status === "rejected" ? r.rejection_message : null,
       created_at: r.created_at,
       read_at: r.read_at ?? null,
       parent_message_id: r.parent_message_id ?? null,
       from_assistant: r.from_assistant === true,
       reactions: reactions.get(r.id) ?? { mine: null, counts: {} },
-      question: hideContent ? null : questionOf(r.question),
+      question: questionOf(r.question),
     };
   });
 
   return NextResponse.json({
     messages,
-    nextBefore: messages.length === limit ? messages[messages.length - 1].created_at : null,
+    // from the page as read, not as shown: hidden rows must not end the paging early
+    nextBefore: rows.length === limit ? rows[rows.length - 1].created_at : null,
   });
 }
