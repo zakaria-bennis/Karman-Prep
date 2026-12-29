@@ -46,7 +46,7 @@ export interface PriceTerm {
   byMonth?: { price: string; said: string };
   /** A second line under the note: what happens at the end of the term. */
   more: string;
-  /** A few words under the term's name on its button: "Best value". */
+  /** A few words beside the plan's name while the term is picked: "Best value". */
   tag?: string;
   href: string;
 }

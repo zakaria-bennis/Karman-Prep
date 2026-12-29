@@ -90,9 +90,9 @@ describe("the plan cards in the Every plan card", () => {
     expect(html.match(/role="radio"/g)).toHaveLength(3);
     expect(html).toMatch(/aria-checked="true"[^>]*>3 months</);
     expect(html).toContain("--n:3;--at:1");
-    // each longer term says under its name why to pick it, before it is pressed
-    expect(html).toMatch(/3 months<small>Recommended<\/small>/);
-    expect(html).toMatch(/12 months<small>Best value<\/small>/);
+    // beside the plan's name, why to pick the term that is picked, and only that one
+    expect(html).toMatch(/Pro<\/h2><span aria-live="polite"><em>Recommended<\/em>/);
+    expect(html).not.toContain("Best value");
     // the same three months paid by the month, crossed out, and said in words for a screen reader
     expect(html).toMatch(/billed <s aria-hidden="true">\$297<\/s> \$199 every 3 months/);
     expect(html).toContain("Paid by the month, the same time costs $297.");
