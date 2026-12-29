@@ -112,7 +112,9 @@ function Row({
                 ? `${last.from === "me" ? "You: " : ""}${gist(last)}`
                 : thread.closed
                   ? "Closed"
-                  : "Say hello"}
+                  : thread.notLoaded
+                    ? "Didn't load"
+                    : "Say hello"}
           </span>
         </span>
         <span className={styles.end}>
@@ -250,7 +252,7 @@ export default function Chat({
     return (
       <div className={`${lib.library} ${styles.chat}`}>
         <p className={`${lib.glass} ${styles.shut}`}>
-          <ClosedLine />
+          <ClosedLine matching={alone} />
         </p>
       </div>
     );
@@ -352,6 +354,7 @@ export default function Chat({
             live={live}
             ready={!live || tried}
             peer={peer}
+            matching={alone}
           />
         </div>
       )}

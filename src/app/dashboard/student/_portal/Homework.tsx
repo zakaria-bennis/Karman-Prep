@@ -402,7 +402,7 @@ export default function Homework({
         failed
         ? [UNREAD_WORDS]
         : matching
-          ? ["Matching you with a tutor"]
+          ? [MATCHING_WORDS]
           : ["Nothing due"]
       : left === 0
         ? [day.from < 0 ? "Nothing missed" : "All done", "Nice work"]

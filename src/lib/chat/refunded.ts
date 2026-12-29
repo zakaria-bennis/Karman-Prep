@@ -5,7 +5,8 @@ import "server-only";
  *
  * It stays open for a student placed with no purchase, one who is paying, paused or in an open dispute, one
  * who bought again or was placed in a class after the refund, and with a tutor who teaches them one to one.
- * Every read here throws when it fails: the caller says "try again", never "closed" and never the messages.
+ * What cannot be read is never "closed" and never shows the messages: the caller says "try again". In a list
+ * one student's purchase that cannot be read holds back that one chat only (closedAmong).
  */
 import { refundedSeats } from "@/lib/plans/class-seat";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -22,39 +23,53 @@ const placedSince = (seats: Membership[], refundedAt: number) =>
   seats.some((m) => m.left_at === null && Date.parse(m.joined_at) > refundedAt);
 
 /** Whether a refund has closed this student's chat with the tutor of their class. */
-export async function classTutorChatClosed(studentUuid: string): Promise<boolean> {
+export const classTutorChatClosed = async (studentUuid: string): Promise<boolean> =>
+  (await refundedChatOf(studentUuid)) === "closed";
+
+/** What became of the chat with the tutor of a class after a refund: closed, or open again for one placed in a
+ *  class since. Null with no refund or no class. */
+export async function refundedChatOf(studentUuid: string): Promise<"closed" | "open" | null> {
   const db = createAdminClient();
   const seats = must(
     await db.from("cohort_members").select("left_at, joined_at").eq("user_id", studentUuid)
   );
-  if (!seats?.length) return false;
+  if (!seats?.length) return null;
   const who = must(
     await db.from("users").select("clerk_id").eq("id", studentUuid).maybeSingle<{
       clerk_id: string | null;
     }>()
   );
-  if (!who?.clerk_id) return false;
+  if (!who?.clerk_id) return null;
   const at = (await refundedSeats([who.clerk_id])).get(who.clerk_id);
-  return at !== undefined && !placedSince(seats, at);
+  if (at === "unread") throw new Error("the student's purchase could not be read");
+  if (at === undefined) return null;
+  return placedSince(seats, at) ? "open" : "closed";
 }
 
 /** Of the people this person has a private chat with, the ones a refund has closed it with, each with the
- *  refunded student's id: this person's own, or the other's when this person is the tutor. */
+ *  refunded student's id: this person's own, or the other's when this person is the tutor. Throws when any
+ *  of them cannot be decided. */
 export async function closedChats(
   callerUuid: string,
   others: readonly string[]
 ): Promise<Map<string, string>> {
+  const { closed, unread } = await closedAmong(callerUuid, others);
+  if (unread.size > 0) throw new Error("the student's purchase could not be read");
+  return closed;
+}
+
+/** The same for a whole list: `unread` holds the ones whose own purchase could not be read, and the rest are
+ *  decided. Only a student and a tutor of their class are asked about, never classmates, nor a student and
+ *  their own one to one tutor. */
+export async function closedAmong(
+  callerUuid: string,
+  others: readonly string[]
+): Promise<{ closed: Map<string, string>; unread: Set<string> }> {
   const closed = new Map<string, string>();
-  if (others.length === 0) return closed;
+  const unread = new Set<string>();
+  if (others.length === 0) return { closed, unread };
   const db = createAdminClient();
   const everyone = [...new Set([callerUuid, ...others])];
-  const people = must(await db.from("users").select("id, clerk_id").in("id", everyone)) ?? [];
-  const clerkIds = people.flatMap((p) => (p.clerk_id ? [p.clerk_id] : []));
-  const refunds = await refundedSeats(clerkIds);
-  if (refunds.size === 0) return closed;
-
-  const students = people.filter((p) => p.clerk_id && refunds.has(p.clerk_id));
-  const ids = students.map((s) => s.id);
   const [seatRows, ownRows] = await Promise.all([
     db
       .from("cohort_members")
@@ -63,35 +78,51 @@ export async function closedChats(
     db
       .from("tutor_assignments")
       .select("student_user_id, tutor_user_id")
-      .in("student_user_id", ids)
+      .in("student_user_id", everyone)
       .is("ended_at", null),
   ]);
   const seats = must(seatRows) ?? [];
   const own = must(ownRows) ?? [];
-  const classIds = [...new Set(seats.map((m) => m.cohort_id))];
-  const classes = classIds.length
-    ? (must(await db.from("cohorts").select("id, tutor_user_id").in("id", classIds)) ?? [])
-    : [];
+  const classesOf = (id: string) => seats.filter((m) => m.user_id === id).map((m) => m.cohort_id);
 
-  for (const student of students) {
-    const mine = seats.filter((m) => m.user_id === student.id);
-    if (mine.length === 0 || placedSince(mine, refunds.get(student.clerk_id!)!)) continue;
-    const inClass = new Set(mine.map((m) => m.cohort_id));
-    for (const tutor of student.id === callerUuid ? others : [callerUuid]) {
-      const other = student.id === callerUuid ? tutor : student.id;
-      const classmate = seats.some((m) => m.user_id === tutor && inClass.has(m.cohort_id));
-      const oneToOne = own.some(
-        (a) => a.student_user_id === student.id && a.tutor_user_id === tutor
+  // who may be a student and the tutor of their class: one is in a class, and the other never was in it
+  const pairs = others.flatMap((other) =>
+    [
+      { other, student: callerUuid, tutor: other },
+      { other, student: other, tutor: callerUuid },
+    ].filter(({ student, tutor }) => {
+      const mine = classesOf(student);
+      return (
+        student !== tutor &&
+        mine.length > 0 &&
+        !classesOf(tutor).some((id) => mine.includes(id)) &&
+        !own.some((a) => a.student_user_id === student && a.tutor_user_id === tutor)
       );
-      if (tutor === student.id || classmate || oneToOne) continue;
-      if (
-        classes.some((c) => inClass.has(c.id) && c.tutor_user_id === tutor) ||
-        (await wroteAsClassTutor(student.id, tutor))
-      )
-        closed.set(other, student.id);
-    }
+    })
+  );
+  if (pairs.length === 0) return { closed, unread };
+
+  const students = [...new Set(pairs.map((p) => p.student))];
+  const people = must(await db.from("users").select("id, clerk_id").in("id", students)) ?? [];
+  const clerkOf = new Map(people.flatMap((p) => (p.clerk_id ? [[p.id, p.clerk_id]] : [])));
+  const refunds = await refundedSeats([...clerkOf.values()]);
+  if (refunds.size === 0) return { closed, unread };
+
+  const classIds = [...new Set(students.flatMap(classesOf))];
+  const classes = must(await db.from("cohorts").select("id, tutor_user_id").in("id", classIds));
+  for (const { other, student, tutor } of pairs) {
+    const at = refunds.get(clerkOf.get(student) ?? "");
+    const mine = seats.filter((m) => m.user_id === student);
+    if (at === undefined || (at !== "unread" && placedSince(mine, at))) continue;
+    if (
+      !mine.some((m) => classes?.some((c) => c.id === m.cohort_id && c.tutor_user_id === tutor)) &&
+      !(await wroteAsClassTutor(student, tutor))
+    )
+      continue;
+    if (at === "unread") unread.add(other);
+    else closed.set(other, student);
   }
-  return closed;
+  return { closed, unread };
 }
 
 /** A tutor the class had before: their messages with the student carry the class. */

@@ -10,7 +10,7 @@ import { tutorGraceEndsAt } from "@/lib/tutor-affiliate/rules";
 import { getAffiliateOverview } from "@/lib/tutor-affiliate/service";
 import { dateAsks } from "@/lib/student/keep-pro-open";
 import { tutorCalendar } from "@/lib/tutor-calendar/connection";
-import { closedChats } from "@/lib/chat/refunded";
+import { closedAmong } from "@/lib/chat/refunded";
 import { ownSessions } from "./own-sessions";
 import { personalZoomLinks } from "./zoom-links";
 import type { TutorCaller } from "./access";
@@ -568,22 +568,23 @@ async function unreadChats(userId: string, roster: RosterStudent[]): Promise<Unr
       .order("created_at", { ascending: false })
       .limit(200)
   );
-  // a chat a refund has closed is not one to open; while that cannot be read, no words are shown
-  const closed = await closedChats(userId, [...new Set(got.map((m) => m.sender_id))]).catch(
+  // a chat a refund has closed is not one to open; one where that cannot be read shows no words
+  const checked = await closedAmong(userId, [...new Set(got.map((m) => m.sender_id))]).catch(
     (e: unknown) => (console.error("[tutor portal] closed chats could not be read:", e), null)
   );
   const by = new Map<string, UnreadChat>();
   for (const m of got) {
-    if (closed?.has(m.sender_id)) continue;
+    if (checked?.closed.has(m.sender_id)) continue;
     const seen = by.get(m.sender_id);
     if (seen) seen.count++;
     else
       by.set(m.sender_id, {
         studentId: m.sender_id,
         count: 1,
-        last: !closed
-          ? "New message"
-          : m.content?.trim() || (m.question ? "Sent a question" : "Sent a picture"),
+        last:
+          !checked || checked.unread.has(m.sender_id)
+            ? "New message"
+            : m.content?.trim() || (m.question ? "Sent a question" : "Sent a picture"),
         at: m.created_at,
       });
   }

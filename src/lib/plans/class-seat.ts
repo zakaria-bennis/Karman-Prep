@@ -55,20 +55,26 @@ type BoughtGrant = SeatGrant & Pick<PlanGrant, "sourceRef">;
 /** When the money for the Cohort went back, for a student whose class is closed because every Cohort they
  *  bought was refunded; null otherwise. A purchase paused for a failed installment, or held by an open
  *  dispute, is revoked too and is not a refund, and its grant keeps that earlier date when a refund follows.
- *  Throws when a purchase cannot be read. */
+ *  Throws when a purchase that decides it cannot be read. */
 async function refundedAt(grants: readonly BoughtGrant[]): Promise<number | null> {
   if (classSeatOpen(grants)) return null;
   const bought = grants.filter((g) => g.planId === "cohort" && g.source === "purchase");
   // loaded only for a purchase that is off: it brings Stripe with it
   const { seatRefundCached } = await import("@/lib/billing/seat-refunded");
-  const back = await Promise.all(
+  const back = await Promise.allSettled(
     bought.map(async (g) => {
       const refund = g.sourceRef ? await seatRefundCached(g.sourceRef) : null;
       return refund && (refund.at ?? Date.parse(g.revokedAt ?? ""));
     })
   );
-  const times = back.filter((at) => at !== null);
-  return times.length === back.length ? Math.max(...times) : null;
+  // one that was not refunded settles it, whatever the others are
+  if (back.some((r) => r.status === "fulfilled" && r.value === null)) return null;
+  return Math.max(
+    ...back.map((r) => {
+      if (r.status === "rejected") throw r.reason;
+      return r.value!;
+    })
+  );
 }
 
 /** The same for one student, by Clerk id: in a page it shares the plan's own read. */
@@ -80,14 +86,22 @@ export async function cohortRefunded(
   return (await refundedAt(grants)) !== null;
 }
 
-/** Of these students, by Clerk id, the ones whose Cohort was refunded, and when the money went back. Throws
- *  when that cannot be read. */
-export async function refundedSeats(clerkIds: readonly string[]): Promise<Map<string, number>> {
-  const out = new Map<string, number>();
-  for (const [id, grants] of await cohortGrants(clerkIds)) {
-    const at = await refundedAt(grants);
-    if (at !== null) out.set(id, at);
-  }
+/** Of these students, by Clerk id, the ones whose Cohort was refunded, and when the money went back: "unread"
+ *  for one whose own purchase cannot be read. Throws when none of them can be. */
+export async function refundedSeats(
+  clerkIds: readonly string[]
+): Promise<Map<string, number | "unread">> {
+  const out = new Map<string, number | "unread">();
+  const held = [...(await cohortGrants(clerkIds))];
+  await Promise.all(
+    held.map(async ([id, grants]) => {
+      const at = await refundedAt(grants).catch((e: unknown) => {
+        console.error("[class seat] a refund could not be read:", e);
+        return "unread" as const;
+      });
+      if (at !== null) out.set(id, at);
+    })
+  );
   return out;
 }
 

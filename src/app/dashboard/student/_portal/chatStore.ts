@@ -83,6 +83,8 @@ export type Thread = {
   peerId?: string;
   /** Live mode: a refund has closed it (lib/chat/refunded.ts), and it says who to email. */
   closed?: boolean;
+  /** Live mode: the server could not read this one chat. */
+  notLoaded?: boolean;
   /** Live mode: its messages have been fetched. */
   loaded?: boolean;
   /** Live mode, Announcements: the person here is the tutor, who may post. */

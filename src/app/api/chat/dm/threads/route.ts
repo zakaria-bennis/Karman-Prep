@@ -14,7 +14,7 @@
 import { NextResponse } from "next/server";
 import { safeAuth as auth } from "@/lib/auth/dev-auth";
 import { chatsKept, peerNames, reviewedBy } from "@/lib/chat/extras";
-import { closedChats } from "@/lib/chat/refunded";
+import { closedAmong } from "@/lib/chat/refunded";
 import { mayKnowOf } from "@/lib/chat/shared";
 import { createAdminClient } from "@/lib/supabase/server";
 import { fetchUserIdAndRole } from "@/lib/supabase/queries/admin";
@@ -33,6 +33,8 @@ interface ThreadEntry {
   lastMessageAt: string;
   /** Unread = messages from other → me, read_at IS NULL. */
   unreadCount: number;
+  /** Whether a refund closed this one could not be read: its words are not here. */
+  notLoaded?: true;
 }
 
 /**
@@ -124,11 +126,11 @@ export async function GET() {
   }
 
   // a chat a refund has closed is not listed (refunded.ts)
-  const closed = await closedChats(callerUuid, [...byOther.keys()]).catch(
+  const checked = await closedAmong(callerUuid, [...byOther.keys()]).catch(
     (e: unknown) => (console.error("[api/chat/dm/threads] not checked:", e), null)
   );
-  if (!closed) return NextResponse.json({ error: "Thread query failed" }, { status: 503 });
-  for (const other of closed.keys()) byOther.delete(other);
+  if (!checked) return NextResponse.json({ error: "Thread query failed" }, { status: 503 });
+  for (const other of checked.closed.keys()) byOther.delete(other);
 
   if (byOther.size === 0) {
     return NextResponse.json({ threads: [] satisfies ThreadEntry[] });
@@ -159,7 +161,9 @@ export async function GET() {
   for (const [otherUuid, { lastRow, unread }] of byOther.entries()) {
     const u = userById.get(otherUuid);
     if (!u || !u.clerk_id) continue; // can't DM a user without a Clerk id
+    const notLoaded = checked.unread.has(otherUuid);
     const preview = (() => {
+      if (notLoaded) return null;
       // held for review: the other person's words are not shown until someone has looked
       if (lastRow.moderation_status === "flagged" && lastRow.sender_id !== callerUuid) return null;
       if (!lastRow.content) {
@@ -175,6 +179,7 @@ export async function GET() {
       lastFromMe: lastRow.sender_id === callerUuid,
       lastMessageAt: lastRow.created_at,
       unreadCount: unread,
+      ...(notLoaded ? { notLoaded } : {}),
     });
   }
 

@@ -22,6 +22,7 @@ import { timeOfDay } from "./progressStats";
 import { CLOSED_WORDS, MESSAGE_MAX } from "@/lib/chat/shared";
 import { CONTACT } from "@/lib/marketing/offer";
 import { daysBetween } from "@/lib/dates/calendar-days";
+import { MATCHING_WORDS } from "@/lib/portal/placement-pending";
 
 const nameOf = (id: string) => (id === "me" ? "You" : (personOf(id)?.name ?? id));
 export const gist = (m: Msg) =>
@@ -36,12 +37,16 @@ const Cap = () => (
     <path data-line d="M21.200 10v5.600" />
   </svg>
 );
-/** A chat a refund has closed: the one line that says who to write to. */
-export const ClosedLine = () => (
-  <>
-    {CLOSED_WORDS} <a href={`mailto:${CONTACT.support}`}>{CONTACT.support}</a>
-  </>
-);
+/** A chat a refund has closed: the one line that says who to write to. `matching`: they are on Private now, and
+ *  have no tutor of their own yet, so it says what Homework says of that. */
+export const ClosedLine = ({ matching = false }: { matching?: boolean }) =>
+  matching ? (
+    MATCHING_WORDS
+  ) : (
+    <>
+      {CLOSED_WORDS} <a href={`mailto:${CONTACT.support}`}>{CONTACT.support}</a>
+    </>
+  );
 /** The word beside a tutor's name. */
 export const TutorTag = () => <em className={styles.tag}>Tutor</em>;
 
@@ -113,12 +118,15 @@ export default function ChatThread({
   live,
   ready,
   peer,
+  matching,
 }: {
   thread: Thread;
   /** Connected: until then what is written waits in the box. */
   ready: boolean;
   /** Who the other person in a private chat is. */
   peer: "Classmate" | "Student";
+  /** A Private student: with their chat closed, a tutor of their own is being found. */
+  matching: boolean;
   /** Real messages: a private chat says so while its messages are being fetched. */
   live: boolean;
   presence: Presence;
@@ -209,7 +217,7 @@ export default function ChatThread({
         )}
         {live && !thread.loaded && (
           <p className={styles.note} role="status">
-            Loading
+            {thread.notLoaded ? "Didn't load" : "Loading"}
           </p>
         )}
         {thread.msgs.map((m, i) => {
@@ -378,7 +386,7 @@ export default function ChatThread({
 
       {thread.closed ? (
         <p className={styles.closed}>
-          <ClosedLine />
+          <ClosedLine matching={matching} />
         </p>
       ) : thread.kind === "news" && !thread.canPost ? (
         <p className={styles.closed}>Only your tutor can post here</p>

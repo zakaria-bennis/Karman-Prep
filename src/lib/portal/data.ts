@@ -93,8 +93,9 @@ export interface PortalData {
   /** On Free or Pro, placed in a class by an admin (student/context.ts, placedInClass): the menu then has
    *  the class's Homework and Chat (plans.ts, menuOf). Absent for everyone else. */
   inClass?: boolean;
-  /** Their Cohort was refunded (student/context.ts): Chat is on no menu, and an old link to it says it closed. */
-  chatClosed?: boolean;
+  /** Their Cohort was refunded (student/context.ts). "closed": Chat is on no menu, and an old link to it says it
+   *  closed. "open": placed in a class again by an admin, so Chat is on their menu. */
+  refundedChat?: "closed" | "open";
   /** The one streak: days with a finished task (src/lib/student/streak.ts), and the longest. */
   streak: number;
   bestStreak: number;

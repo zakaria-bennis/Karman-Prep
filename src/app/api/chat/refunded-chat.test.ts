@@ -332,6 +332,72 @@ describe("the tutor's chat stays open", () => {
   });
 });
 
+describe("when Stripe cannot answer for one purchase", () => {
+  const seat = (user_id: string) => ({
+    user_id,
+    cohort_id: "class",
+    left_at: null,
+    joined_at: "2026-12-01T00:00:00.000Z",
+  });
+  type Listed = { otherClerkId: string; lastMessagePreview: string | null; notLoaded?: true };
+  const list = async (who: string) => {
+    t.as = `c_${who}`;
+    const res = await threads();
+    expect(res.status).toBe(200);
+    const { threads: all } = (await res.json()) as { threads: Listed[] };
+    return Object.fromEntries(
+      all.map((x) => [x.otherClerkId, x.notLoaded ? "not loaded" : x.lastMessagePreview])
+    );
+  };
+  beforeEach(() => {
+    // Maya's Cohort is off, and only Stripe can say why
+    bought(OFF);
+    t.tables.seat_reservations = [];
+    t.checkout.mockRejectedValue(new Error("Stripe is down"));
+    t.tables.users.push(person("ben", "student"));
+    t.tables.cohort_members.push(seat("ben"));
+    t.tables.direct_messages.push(
+      message(3, "ana", "tutor", "class"),
+      message(4, "ben", "tutor", "class"),
+      message(5, "ana", "maya", "class")
+    );
+  });
+
+  it("the tutor keeps every other chat, and that one shows no words", async () => {
+    // Ben's was refunded, and that is known
+    bought(OFF, true);
+    t.tables.plan_grants.at(-1)!.user_id = "c_ben";
+    expect(await list("tutor")).toEqual({ c_maya: "not loaded", c_ana: "message 3" });
+    for (const way of ["send", "read", "mark"] as const) {
+      expect((await ask[way]("maya")).status).toBe(503);
+      expect((await ask[way]("ana")).ok).toBe(true);
+    }
+  });
+
+  it("a classmate with no refund has every chat, and Stripe is not asked", async () => {
+    expect(await list("ana")).toEqual({ c_tutor: "message 3", c_maya: "message 5" });
+    t.as = "c_ana";
+    expect((await ask.read("maya")).status).toBe(200);
+    expect(t.checkout).not.toHaveBeenCalled();
+  });
+
+  it("the student keeps what classmates wrote", async () => {
+    expect(await list("maya")).toEqual({ c_tutor: "not loaded", c_ana: "message 5" });
+  });
+
+  it("a second purchase known to be only paused settles it", async () => {
+    bought(OFF);
+    expect(await list("tutor")).toMatchObject({ c_maya: "not loaded" });
+    t.checkout.mockImplementation(async (ref: string) => {
+      if (ref === t.tables.plan_grants[0].source_ref) throw new Error("Stripe is down");
+      return {
+        payment_intent: { latest_charge: { refunded: false, amount: 1, amount_refunded: 0 } },
+      };
+    });
+    expect(await list("tutor")).toMatchObject({ c_maya: "message 2" });
+  });
+});
+
 describe("when the plan cannot be read", () => {
   it.each(["plan_grants", "seat_reservations", "cohort_members"])(
     "%s: nothing is sent or shown, and nobody is told it closed",
@@ -349,12 +415,10 @@ describe("when the plan cannot be read", () => {
           expect(JSON.stringify(await res.json())).not.toMatch(/closed|message \d/);
         }
         expect((await ask.react()).status).toBe(503);
-        expect(
-          await threads().then(
-            (r) => r.ok,
-            () => false
-          )
-        ).toBe(false);
+        // the list says nothing of it: all of it when the grants are what failed, else that one chat
+        const list = await threads().catch(() => null);
+        if (table !== "seat_reservations") expect(list?.ok ?? false).toBe(false);
+        else expect(JSON.stringify(await list!.json())).not.toMatch(/closed|message \d/);
       }
       t.as = "c_maya";
       expect((await me()).status).toBe(500);

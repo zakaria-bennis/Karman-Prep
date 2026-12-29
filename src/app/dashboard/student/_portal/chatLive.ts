@@ -45,6 +45,7 @@ type ThreadEntry = {
   lastFromMe?: boolean;
   lastMessageAt: string;
   unreadCount: number;
+  notLoaded?: boolean;
 };
 type Peer = { clerkId: string; displayName: string };
 type Me = {
@@ -330,7 +331,9 @@ export async function connectLive(
     const entries = threadsRes.ok ? (threadsRes.body.threads ?? []) : [];
     const fromEntry = (id: string, kind: Thread["kind"], name: string, peerId: string): Thread => {
       const entry = entries.find((t) => t.otherClerkId === peerId);
-      const old = kept(id);
+      // a new tutor's chat takes nothing from the one it replaces
+      const was = kept(id);
+      const old = was?.peerId === peerId ? was : undefined;
       return {
         id,
         kind,
@@ -341,6 +344,7 @@ export async function connectLive(
         unread: openId === id ? 0 : (entry?.unreadCount ?? 0),
         typing: old?.typing,
         closed: old?.closed,
+        notLoaded: entry?.notLoaded,
         // until it is opened, its last message stands for it in the list
         msgs: old?.loaded
           ? old.msgs
