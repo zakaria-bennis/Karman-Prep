@@ -678,8 +678,7 @@ export async function loadPortalData(
     proGuarantee: proGuarantee?.covered ? proGuarantee : null,
     lessons: lessonProgressOf(account?.lesson_progress ?? []),
     begun,
-    // the Settings Scholarship folder: on the Cohort, or after it for a student who bought it
-    // (visibility only, no closing day yet; plans/claim-window.ts heldCohortPurchase)
+    // the Scholarship folder: on the Cohort, or bought before (no closing day yet; plans/claim-window.ts)
     heldCohort: plan === "cohort" || Boolean((await claimRead)?.heldCohort),
     ...unreadOf(early.unread, drawSittings?.failed ?? false, rewards.failed, homework?.failed),
   };
