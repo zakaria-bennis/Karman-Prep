@@ -497,7 +497,7 @@ note: ${GP.without}
 
 ## 113 Tutors: what you get
 headline: You teach, we handle the rest
-rows: Know what to teach next = What each student keeps missing, why they miss it and what to do about it. | Every mistake, sorted = Daily questions, time trials and practice tests, marked for you and sorted by skill. | Parents see every lesson = One press sends what you taught, how the last test went and the homework. | Know where every student stands = Scores, homework and test dates for up to ${TA.maxStudents} students, with anyone falling behind at the top. | Practice between lessons = ${PRO.name} is free for every student: new questions every day and ${QB.proTests} practice tests.
+rows: Know what to teach next = What each student keeps missing, why they miss it and what to do about it. | Every mistake, sorted = Daily questions, time trials and practice tests, marked and grouped by skill. | Parents see every lesson = One press sends what you taught, how the last test went and the homework. | Know where every student stands = Scores, homework and test dates for up to ${TA.maxStudents} students, with anyone falling behind at the top. | Practice between lessons = ${PRO.name} is free for every student: new questions every day and ${QB.proTests} practice tests.
 research link: See the research behind it
 
 ## 114 Tutors: close
