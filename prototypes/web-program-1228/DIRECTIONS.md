@@ -1,20 +1,20 @@
 # SAT Program and private tutoring: the directions
 
-## SAT Program: three new openings to pick from (December 29)
+## SAT Program: round 2, three openings to pick from (December 28)
 
-The first three were turned down. A parent should see a clear plan, and no SAT questions. Each is drawn over the real
-page; none is built yet, so the page still shows the earlier opening.
+Both earlier sets were turned down. These are made of true screens of today's portals over made-up students, laid over
+the real page. None is built, so the page still shows the earlier opening. Each has a laptop and a phone picture, by
+day and by night (`program-round2-*`).
 
-- **The nine-week plan** (`program-new-1-plan.webp`): "Nine weeks, planned from the first class to test day". One calendar
-  of the classes, exams, workshops, practice and reports, ending on the SAT.
-- **The target score** (`program-new-2-target.webp`): "A target score, and a plan to reach it". The starting score, what we
-  guarantee, and where a sample student finished.
-- **The small class** (`program-new-3-class.webp`): "A small class, with a tutor who knows each student in it". The tutor,
-  the class and what a parent sees.
+- **All three pieces:** "Nine weeks with a class at your student's level". The student's week, the class chat with the
+  tutor, and the parent's page.
+- **The student's homework:** "Nine weeks of work, picked for your student". The Week page: week 3 of 9.
+- **The parent's page:** "You're in the loop for all nine weeks". The day's work, the score, the next class and the
+  tutor's note.
 
 ## Private tutoring: built
 
 - **Headline:** A private tutor who gets to know your student
-- **Opening:** the tutors' faces, beside what a tutor knows before a session: what to teach, why, and how the student learns.
-- **Then trust:** an update to the parents, texting with the tutor, and a recording and a recap.
+- **Opening:** the tutors' faces, beside the tutor portal's own page: what to teach next, why, and a note on how the student learns.
+- **Then trust:** the tutor's notes in the parent portal, texting with the tutor, and a recording and a recap.
 - **Then flexibility:** the booking calendar, as one part of the page.

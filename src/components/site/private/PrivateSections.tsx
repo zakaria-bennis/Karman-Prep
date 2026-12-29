@@ -1,8 +1,8 @@
 // The Private tutoring page, in the home page's world. Five screens (founder, 2026-12-29: trust, flexibility and a
 // tutor who works from what the student needs, "I just don't want it all to be scheduling"):
 //   1 The opening: a tutor who gets to know the student, our tutors' faces, and what a tutor's page says about one
-//     student before a session
-//   2 Trust: what a parent hears after each session, beside the update itself
+//     student before a session, on the tutor portal's own page
+//   2 Trust: what a parent hears after each session, beside the tutor's notes in the parent portal
 //   3 Flexibility: the portal's own booking calendar, which books one session by itself and can then be used
 //   4 The two packages, the same size: Private 10 in black, Private 20 in blue with its badges; beside
 //     them (above them on a narrower screen), the optional free call (each card buys its package at
@@ -44,38 +44,14 @@ export default function PrivateSections({ today, sat }: { today: string; sat: st
             </ul>
             <p className="pv-who">{top.team}</p>
           </div>
-          <div className="pv-know">
-            <h2>{top["page title"]}</h2>
-            <p className="pv-score">
-              <span>{top["score label"]}</span>
-              <b className="num">{top.score}</b>
-            </p>
-            <h3>{top["needs title"]}</h3>
-            <ul>
-              {pairs(top.needs).map(([k, v]) => (
-                <li key={k}>
-                  <b>{k}</b>
-                  <span>{v}</span>
-                </li>
-              ))}
-            </ul>
-            <h3>{top["note title"]}</h3>
-            <p>{top.note}</p>
-            <small>{top.sample}</small>
-          </div>
+          <Screen name="knows" alt={top.alt} desk={[639, 666]} phone={[366, 790]} />
         </div>
       </section>
 
       <section className="sect pg-sect pv-trust" id="updates" aria-labelledby="updates-h">
         <div className="mist" aria-hidden="true" />
         <div className="pg-in pv-two rv">
-          <div className="pv-letter">
-            <h3>{trust["letter title"]}</h3>
-            {list(trust.letter).map((line) => (
-              <p key={line}>{line}</p>
-            ))}
-            <p className="pv-sign">{trust["letter end"]}</p>
-          </div>
+          <Screen name="notes" alt={trust.alt} desk={[516, 317]} phone={[366, 389]} />
           <div className="pg-say">
             <h2 id="updates-h">{trust.headline}</h2>
             <Points rows={trust.points} />
@@ -161,5 +137,43 @@ function Points({ rows }: { rows: string }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+/** A piece of the real portals (scripts/dev/private-page-shots.mjs), in the page's own day or night. */
+function Screen({
+  name,
+  alt,
+  desk,
+  phone,
+}: {
+  name: string;
+  alt: string;
+  /** Each picture's width and height, so nothing moves while it loads. */
+  desk: [number, number];
+  phone: [number, number];
+}) {
+  const src = (size: string, mode: string) => `/site/private/${name}-${size}-${mode}.webp`;
+  return (
+    <div className="pv-screen">
+      {["day", "night"].map((mode) => (
+        <picture key={mode} data-when={mode}>
+          <source
+            media="(max-width: 620px)"
+            srcSet={src("phone", mode)}
+            width={phone[0]}
+            height={phone[1]}
+          />
+          <img
+            src={src("desk", mode)}
+            alt={alt}
+            width={desk[0]}
+            height={desk[1]}
+            loading="lazy"
+            decoding="async"
+          />
+        </picture>
+      ))}
+    </div>
   );
 }

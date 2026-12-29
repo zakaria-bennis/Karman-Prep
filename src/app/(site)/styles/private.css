@@ -9,7 +9,8 @@
   --a: #8fb0ff;
 }
 
-/* ---------- 1 and 2. the tutor who knows the student, and the update to the parents: words beside a sheet ---------- */
+/* ---------- 1 and 2. the tutor who knows the student, and the update to the parents: words beside
+   a piece of the portal ---------- */
 .ks .pg-hero.pv-hero {
   min-height: 0;
   overflow: clip;
@@ -83,94 +84,22 @@
   font-weight: 600;
   line-height: 1.4;
 }
-.ks :is(.pv-know, .pv-letter) {
-  padding: clamp(22px, 2.6vw, 38px);
-  border-radius: 24px;
-  background: rgb(255 251 244 / 0.8);
-  -webkit-backdrop-filter: blur(20px) saturate(1.4);
-  backdrop-filter: blur(20px) saturate(1.4);
-  color: #1d1a22;
+/* pieces of the real portals, by day and by night */
+.ks .pv-screen {
+  justify-self: center;
+  width: 100%;
+  max-width: 639px;
 }
-.ks.lit[data-mode="dark"] :is(.pv-know, .pv-letter) {
-  background: rgb(14 16 34 / 0.78);
-  color: #f6f1e7;
+.ks .pv-screen img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 18px;
+  box-shadow: 0 30px 60px -34px rgb(18 14 38 / 0.8);
 }
-.ks .pv-know {
-  display: grid;
-  gap: 14px;
-}
-.ks.lit .pv-know :is(h2, h3, p, li, small),
-.ks.lit .pv-letter :is(h3, p) {
-  color: inherit;
-  text-shadow: none;
-}
-.ks.lit .pv-know h2 {
-  font-size: clamp(23px, 2vw, 29px);
-  line-height: 1.15;
-}
-.ks.lit :is(.pv-know, .pv-letter) h3 {
-  font-family: var(--font-young-serif), Georgia, serif;
-  font-weight: 400;
-}
-.ks.lit .pv-know h3 {
-  margin-top: 6px;
-  font-size: 19px;
-  line-height: 1.2;
-}
-.ks .pv-know p,
-.ks .pv-letter p {
-  margin: 0;
-  font-size: 16.5px;
-  font-weight: 500;
-  line-height: 1.5;
-}
-.ks .pv-know .pv-score {
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
-  font-weight: 600;
-}
-.ks.lit .pv-score .num {
-  font-size: clamp(38px, 3.4vw, 50px);
-  line-height: 1;
-  color: inherit;
-}
-.ks .pv-know ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-}
-.ks .pv-know li {
-  display: grid;
-  gap: 2px;
-  padding: 11px 0;
-  border-top: 1px solid color-mix(in srgb, currentColor 20%, transparent);
-  font-size: 16px;
-  font-weight: 500;
-  line-height: 1.4;
-}
-.ks .pv-know li b {
-  font-size: 17.5px;
-  font-weight: 700;
-}
-.ks .pv-know small {
-  font-size: 14px;
-  font-weight: 500;
-}
-.ks .pv-letter {
-  display: grid;
-  gap: 16px;
-}
-.ks.lit .pv-letter h3 {
-  font-size: clamp(22px, 1.9vw, 27px);
-}
-.ks .pv-letter p {
-  font-size: clamp(16.5px, 1.3vw, 18.5px);
-  text-wrap: pretty;
-}
-.ks .pv-letter .pv-sign {
-  font-weight: 700;
+.ks.lit[data-mode="dark"] .pv-screen [data-when="day"],
+.ks.lit:not([data-mode="dark"]) .pv-screen [data-when="night"] {
+  display: none;
 }
 @media (min-width: 1000px) {
   .ks .pg-hero.pv-hero {
@@ -186,14 +115,12 @@
   }
 }
 /* a low laptop screen holds the whole opening */
+@media (min-width: 1000px) {
+  .ks .pv-hero .pv-screen {
+    max-width: min(639px, calc((100svh - 130px) * 0.96));
+  }
+}
 @media (min-width: 1000px) and (max-height: 780px) {
-  .ks .pv-know {
-    gap: 8px;
-    padding: 20px 28px;
-  }
-  .ks .pv-know li {
-    padding: 7px 0;
-  }
   .ks.lit .pv-hero h1 {
     font-size: 44px;
   }

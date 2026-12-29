@@ -236,21 +236,12 @@ later one: Can't start in {month}? The next cohort starts the week of {start}.
 headline: A private tutor who gets to know your student
 text: They learn how your student thinks, build each session around what your student needs, and stay with them from the first session to the last.
 team: Our tutors are PhD students, medical students and professors.
-page title: Before the session, Maya's tutor knows
-score label: Predicted score
-score: 1430
-needs title: What to teach next
-needs: Quadratic graphs = Only misses the hard ones. Go straight to hard questions. | Percentages = Knows it, but slips. Check one step together. | Sentence boundaries = Rushes and misses. Read each one out loud.
-note title: How Maya learns
-note: Likes to see the graph first. Ask for the reason before showing the answer.
-sample: Maya is a sample student.
+alt: The tutor's page for Maya, a student: the three skills of the next lesson, each with why it is missed and what to do, above the tutor's own note on how Maya learns.
 
 ## 35 Private: trust
 headline: You know what happened in each session
 points: An update within 24 hours = What the tutor taught, what's improving and what comes next, after each session. | Direct texting with the tutor = By iMessage or WhatsApp, between sessions. | A recording and a recap = Watch any session again, or read the short version.
-letter title: To Maya's parents
-letter: Maya scored a 1430 on the latest practice exam, 50 points higher than on the one before. | Quadratic graphs and percentages cost the most points, so we made them the focus today. Maya now reads the vertex and the intercepts straight off the graph. | For homework, Maya has a set on each one, due before we meet again.
-letter end: Maya's tutor
+alt: The tutor's notes in Maya's parent portal, one after each session: what Maya can do now, what helps, and what comes next.
 
 ## 32 Private: booking
 headline: Sessions that move when your week does

@@ -13,8 +13,8 @@ describe("the Private tutoring page", () => {
 
   it("opens on the tutor and what they know, then the parent's update, and only then the calendar", () => {
     const at = (id: string) => html.indexOf(`id="${id}"`);
-    expect(html.slice(0, at("updates"))).toContain("How Maya learns");
-    expect(html).toContain("Maya is a sample student");
+    expect(html.slice(0, at("updates"))).toContain("/site/private/knows-desk-day.webp");
+    expect(html.slice(at("updates"), at("session"))).toContain("/site/private/notes-desk-day.webp");
     expect(at("updates")).toBeGreaterThan(at("top"));
     expect(at("session")).toBeGreaterThan(at("updates"));
     expect(at("packages")).toBeGreaterThan(at("session"));
