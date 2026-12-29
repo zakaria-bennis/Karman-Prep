@@ -20,11 +20,11 @@ const FOLDER = "src/app/dashboard/student/_portal/exam-scenes";
 const CARDS = { laptop: [1324, 148, 1.45], phone: [366, 104, 2] };
 const CHROME = "/opt/pw-browsers/chromium";
 
-const bundle = async (scene) =>
+const bundle = async (scene, half) =>
   (
     await build({
       stdin: {
-        contents: `import { Stage } from "./stage"; import { open } from "./${scene}/${light}"; Object.assign(window, { Stage, open });`,
+        contents: `import { Stage } from "./stage"; import { open } from "./${scene}/${half}"; Object.assign(window, { Stage, open });`,
         resolveDir: join(root, FOLDER),
         loader: "ts",
       },
@@ -73,7 +73,7 @@ const browser = await chromium.launch({
 });
 const loaded = new Map();
 /** A card with the scene open on it. */
-async function open(card, { scene = id, sharp } = {}) {
+async function open(card, { scene = id, half = light, sharp } = {}) {
   const [width, height, scale] = CARDS[card];
   const tab = await browser.newPage({
     viewport: { width, height },
@@ -95,7 +95,7 @@ async function open(card, { scene = id, sharp } = {}) {
     });
   });
   await tab.goto("http://scene.local/");
-  await tab.addScriptTag({ content: await bundle(scene) });
+  await tab.addScriptTag({ content: await bundle(scene, half) });
   await tab.evaluate(async () => {
     const canvas = document.querySelector("canvas");
     const sharp = Math.min(devicePixelRatio, 2, Math.sqrt(1e6 / (innerWidth * innerHeight)));
@@ -315,7 +315,7 @@ if (what === "sheet") {
       return times.sort((a, b) => a - b)[4];
     });
   const mine = await open("phone");
-  const theirs = await open("phone", { scene: "northern-lights" });
+  const theirs = await open("phone", { scene: "northern-lights", half: "night" });
   const [a, b] = [await cost(mine), await cost(theirs)];
   console.log(
     `cost phone ${(a / b).toFixed(2)} times the northern lights (at most 1.6)`,

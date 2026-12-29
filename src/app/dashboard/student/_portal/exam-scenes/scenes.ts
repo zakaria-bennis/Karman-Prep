@@ -16,6 +16,41 @@ export const SCENES: readonly ExamSceneEntry[] = [
     day: () => import("./northern-lights/day"),
     night: () => import("./northern-lights/night"),
   },
+  {
+    id: "bloom",
+    day: () => import("./bloom/day"),
+    night: () => import("./bloom/night"),
+  },
+  {
+    id: "balloons",
+    day: () => import("./balloons/day"),
+    night: () => import("./balloons/night"),
+  },
+  {
+    id: "color-in-water",
+    day: () => import("./color-in-water/day"),
+    night: () => import("./color-in-water/night"),
+  },
+  {
+    id: "butterfly",
+    day: () => import("./butterfly/day"),
+    night: () => import("./butterfly/night"),
+  },
+  {
+    id: "dandelion",
+    day: () => import("./dandelion/day"),
+    night: () => import("./dandelion/night"),
+  },
+  {
+    id: "jellyfish",
+    day: () => import("./jellyfish/day"),
+    night: () => import("./jellyfish/night"),
+  },
+  {
+    id: "starlings",
+    day: () => import("./starlings/day"),
+    night: () => import("./starlings/night"),
+  },
 ];
 
 /** How many numbered exams there are; the placement exam comes before the first of them. */
