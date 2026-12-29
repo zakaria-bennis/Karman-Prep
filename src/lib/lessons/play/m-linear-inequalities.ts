@@ -26,7 +26,9 @@ const parts: Part[] = [
             say: "Take 5 from both sides",
             show: "$-3x \\ge 6$",
             wrong: ["$-3x \\le 6$"],
-            no: ["Subtracting never flips the sign. Only a negative times or divided by does."],
+            no: [
+              "Subtracting never flips the sign. The sign flips only when you multiply or divide by a negative number.",
+            ],
           },
           {
             say: "Divide by $-3$",

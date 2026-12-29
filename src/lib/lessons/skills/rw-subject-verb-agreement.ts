@@ -65,11 +65,11 @@ const lesson: Lesson = {
   traps: [
     {
       name: "Nearest noun",
-      text: "Matching the verb to the noun just before it. In The box of old letters is heavy, the subject is box, not letters.",
+      text: "Matching the verb to the noun just before it. In <i>The box of old letters is heavy</i>, the subject is box, not letters.",
     },
     {
       name: "Flipped sentence",
-      text: "The subject comes after the verb. In On the shelf sit three old clocks, the clocks do the sitting, so the verb is plural.",
+      text: "The subject comes after the verb. In <i>On the shelf sit three old clocks</i>, the clocks do the sitting, so the verb is plural.",
     },
     {
       name: "Long interrupter",
@@ -118,12 +118,12 @@ const lesson: Lesson = {
       text: "In which sentence does the verb agree with its subject?",
       choices: [
         "The box of old letters are up in the attic.",
-        "Neither the coach nor the players were late.",
+        "The coach of the two teams was late.",
         "On the shelf sits three old clocks.",
         "Every one of the windows have a crack.",
       ],
       right: 1,
-      why: "With nor, match the subject nearer the verb. That is players, which is plural, so were is right. The box sentence matches letters instead of box, which is the **Nearest noun** trap. The shelf sentence is a Flipped sentence: clocks is the subject, so it should be sit. Every one is singular, so the windows sentence should say has.",
+      why: "The subject is coach, which is singular, so was is right. The box sentence matches letters instead of box, which is the **Nearest noun** trap. The shelf sentence is a Flipped sentence: clocks is the subject, so it should be sit. Every one is singular, so the windows sentence should say has.",
       subject: "reading",
     },
     {

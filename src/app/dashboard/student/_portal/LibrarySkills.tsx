@@ -1,6 +1,7 @@
 "use client";
 // A subject's skills, a page of its own from the Library's opening (founder's pick, 2026-12-27): its four domains on top,
-// one press apart, and under them the chosen domain's skills on shelves (folders/SkillShelves.tsx), each skill with its
+// one press apart, then the skill to do next and the ones after it (folders/UpNext.tsx), whatever the domain, and under
+// them the chosen domain's skills on shelves (folders/SkillShelves.tsx), each skill with its
 // card, whose metal is its level, and its own Start. The cards in full are in Rewards. A skill's page leads back to its
 // place here (folders/left-open.ts). It is drawn once the screen is known (ShellPage.tsx), so it never changes its shape.
 import { useEffect, useRef, useState, type RefObject } from "react";
@@ -9,11 +10,12 @@ import { buzz } from "./buzz";
 import { DomainPick } from "./DomainPick";
 import { cameBack, keepOpen, leftOpen, openedAt, settled } from "./folders/left-open";
 import { SkillShelves } from "./folders/SkillShelves";
+import { UpNext } from "./folders/UpNext";
 import { useWide } from "./folders/useWide";
 import lib from "./library.module.css";
 import { useSkills } from "./portalData";
 import type { OpenSkill } from "./SkillPage";
-import type { Section } from "./skills72";
+import type { Domain, Section, Skill } from "./skills72";
 import { useNextSets } from "./useNextSets";
 
 /** Back from a skill's page, at that skill: it is in view and holds the keyboard. */
@@ -49,6 +51,10 @@ export function LibrarySkills({
   );
   const domain = domains.find((d) => d.name === open) ?? domains[0];
   useCameBack(box);
+  const openSkill = (within: Domain, skill: Skill) => {
+    openedAt(section, within, skill.name);
+    onSkill({ ...skill, domain: within.name });
+  };
 
   return (
     <>
@@ -63,15 +69,20 @@ export function LibrarySkills({
             keepOpen(section, [name]);
           }}
         />
+        <UpNext
+          section={section}
+          domains={domains}
+          next={next[section]}
+          wide={wide}
+          onStart={start}
+          onSkill={openSkill}
+        />
         <SkillShelves
           key={domain.name}
           domain={domain}
           still={still}
           onStart={start}
-          onSkill={(skill) => {
-            openedAt(section, domain, skill.name);
-            onSkill({ ...skill, domain: domain.name });
-          }}
+          onSkill={(skill) => openSkill(domain, skill)}
         />
       </div>
       {/* outside the page's own pieces: the quiz a Start opens */}

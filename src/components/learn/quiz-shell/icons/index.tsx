@@ -83,13 +83,18 @@ export function RaiseHandIcon({ state = "off", ...p }: IconProps) {
   );
 }
 
-/** Crossing out an answer (founder, 2026-12-09): an answer's bubble with a line through it, the
- *  small button inside each choice. Fuller once the choice is crossed out. */
+/** Crossing out an answer: an X; once it is crossed out, an arrow back the way it came. */
 export function CrossOutIcon({ state = "off", ...p }: IconProps) {
   return (
     <Svg {...p}>
-      <circle cx="12" cy="12" r="6.5" fill="currentColor" fillOpacity={state === "on" ? 0.22 : 0} />
-      <path d="M3.5 12h17" />
+      {state === "on" ? (
+        <>
+          <path d="M8.5 5L4 9.5 8.500 14" />
+          <path d="M4 9.500h10a5 5 0 0 1 0 10H9.500" />
+        </>
+      ) : (
+        <path d="M6.500 6.500l11 11M17.500 6.500l-11 11" />
+      )}
     </Svg>
   );
 }

@@ -25,8 +25,9 @@ const parts: Part[] = [
       },
       {
         do: "sort",
-        say: "Test each quotation against **both parts**.",
-        ask: "Does it prove both, or only one?",
+        say: "Test each quotation against **both parts** of the claim.",
+        text: "The claim: Ines misses her old home even as she begins to enjoy her new one.",
+        ask: "Does the quotation prove both parts, or only one?",
         bins: ["Both", "Only one"],
         cards: [
           {
@@ -37,12 +38,12 @@ const parts: Part[] = [
           {
             text: "She loved the bright stalls of the new market.",
             bin: 1,
-            no: "She enjoys the new city. Where is the old home?",
+            no: "She enjoys the new place. Where is the old home?",
           },
           {
             text: "Each night she dreamed of the old street.",
             bin: 1,
-            no: "She misses home. Where is the new city?",
+            no: "She misses her old home. Where is the new one?",
           },
         ],
         why: "The one with laughing and letters proves both at once.",
@@ -78,6 +79,48 @@ const parts: Part[] = [
         text: '"The best ship on the river," / said the captain, / {and she checked the ropes a third time.}',
         no: "Which part does a worried person do?",
         why: "No one checks the ropes three times without a reason.",
+      },
+    ],
+  },
+  {
+    id: "rw-evidence-from-a-text-one",
+    title: "When the claim makes one exact point",
+    steps: [
+      {
+        do: "choose",
+        say: "Some claims make **one point**, not two. Say that point in a few words.",
+        text: "In a travel book, the author claims that a traveler learns more from ordinary people than from famous sights.",
+        ask: "What must a quotation show?",
+        options: [
+          "That people taught the author more than sights did",
+          "That the famous sights were crowded",
+          "That the author met many people",
+        ],
+        right: 0,
+        no: [
+          null,
+          "Crowded sights are not in the claim.",
+          "Meeting people is not enough. The claim says the author learned more from them.",
+        ],
+        why: "More from people than from sights. A quotation has to show that comparison.",
+      },
+      {
+        do: "choose",
+        say: "A quotation can be on the topic and still **miss the point**.",
+        text: "The claim: a traveler learns more from ordinary people than from famous sights.",
+        ask: "Which quotation proves the claim?",
+        options: [
+          '"The great cathedral drew a crowd at every hour."',
+          '"The bakers of the city rise long before the sun."',
+          '"An hour in a baker\'s kitchen taught me more of the city than a week among its monuments."',
+        ],
+        right: 2,
+        no: [
+          "That is a famous sight, but nothing was learned.",
+          "Those are ordinary people, but the author does not say what they taught.",
+          null,
+        ],
+        why: "The kitchen taught more than the monuments did. That is the whole claim.",
       },
     ],
   },

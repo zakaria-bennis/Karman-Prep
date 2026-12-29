@@ -60,6 +60,19 @@ const parts: Part[] = [
         ],
         why: "Not a fish. A mammal. The second sentence corrects the first idea.",
       },
+      {
+        do: "fill",
+        say: "**Actually** and **on the contrary** correct what people might think.",
+        text: "You might think that every desert is hot. [] some deserts are covered in ice.",
+        tiles: ["Actually,", "Therefore,", "For example,"],
+        right: 0,
+        no: [
+          null,
+          "Icy deserts do not follow from thinking that deserts are hot.",
+          "An icy desert is not an example of a hot one.",
+        ],
+        why: "Every desert is hot is a wrong belief. The second sentence corrects the belief.",
+      },
     ],
   },
 ];

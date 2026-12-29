@@ -83,7 +83,7 @@ const lesson: Lesson = {
   traps: [
     {
       name: "Averaging the labels",
-      text: "For the book club, averaging the values 0 to 4 gives 2, and averaging the counts gives 4. Neither is the mean, 2.05. Each value must be weighted by its count.",
+      text: "Say 2 students read 0 books, 5 read 1, 6 read 2, 4 read 3 and 3 read 4. Averaging the values 0 to 4 gives 2, and averaging the counts gives 4. Neither is the mean, 2.05. Each value must be weighted by its count.",
     },
     {
       name: "Tallest stack",

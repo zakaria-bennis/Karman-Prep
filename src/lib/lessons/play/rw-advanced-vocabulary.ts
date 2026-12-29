@@ -43,7 +43,7 @@ const parts: Part[] = [
         right: 2,
         no: [
           "Stubborn is a complaint, and her friends admired her.",
-          "Someone who does not care gives up. She did not.",
+          "Apathy is not caring at all. Friends do not admire that.",
           null,
         ],
         why: "Tenacity: holding on and not letting go.",

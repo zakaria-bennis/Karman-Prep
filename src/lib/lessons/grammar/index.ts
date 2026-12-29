@@ -1,4 +1,4 @@
-// The ten grammar lessons (founder, 2026-12-22): 45 small rules, each one short idea and a sentence or two
+// The ten grammar lessons (founder, 2026-12-22): 46 small rules, each one short idea and a sentence or two
 // to fix. They open from the Library (Standard English Conventions), and each rule is also part of the
 // lesson of the skill it belongs to, so a student sent there by the study plan learns exactly that skill's
 // rules. A rule has one id wherever it is taught: done once, it is done in both.
@@ -76,7 +76,7 @@ export const GRAMMAR: readonly GrammarLesson[] = [
   {
     id: "grammar-9",
     name: "Verbs: agreement and tense",
-    rules: ["g9-and", "g9-skip", "g9-each", "g9-stay", "g9-has", "g9-had"],
+    rules: ["g9-and", "g9-skip", "g9-each", "g9-stay", "g9-now", "g9-has", "g9-had"],
     quizSkill: "rw-subject-verb-agreement",
   },
   {
@@ -117,7 +117,7 @@ export const RULES_OF: Readonly<Record<string, readonly string[]>> = {
   "rw-pronoun-agreement": ["g8-match", "g8-its", "g8-who"],
   "rw-subject-verb-agreement": ["g9-and", "g9-skip", "g9-each"],
   "rw-verb-forms": ["g10-list", "g10-pair"],
-  "rw-verb-tense": ["g9-stay", "g9-has", "g9-had"],
+  "rw-verb-tense": ["g9-stay", "g9-now", "g9-has", "g9-had"],
   "rw-modifier-placement": ["g10-beside", "g10-compare"],
 };
 

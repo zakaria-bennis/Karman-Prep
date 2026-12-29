@@ -83,6 +83,7 @@ const parts: Part[] = [
         do: "choose",
         say: "In a story, the slope is **$y$ for each one $x$**.",
         text: "Snow on a roof is 34 cm deep at 2 hours and 22 cm deep at 6 hours.",
+        ask: "The depth changes at a constant rate. How does the depth change each hour?",
         options: [
           "It drops 3 cm each hour.",
           "It drops 12 cm each hour.",

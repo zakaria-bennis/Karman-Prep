@@ -14,6 +14,7 @@ const checks: LessonChecks = {
   tries: [
     [{ index: 2 }, { index: 1 }],
     [{ index: 1 }, { index: 3 }],
+    [{ index: 1 }, { index: 3 }], // garden over teachers at waiting; on foot over riding
   ],
 };
 
