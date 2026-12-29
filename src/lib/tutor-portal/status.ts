@@ -35,6 +35,8 @@ export interface StatusInput {
   zone: string;
   /** Skills covered, in the order taught. */
   covered: readonly string[];
+  /** The skills above are only what was planned: the transcript says what was taught. */
+  planned?: boolean;
   /** Missed practice questions gone through together. */
   reviewed: number;
   /** What the portal knows of how they are doing. */

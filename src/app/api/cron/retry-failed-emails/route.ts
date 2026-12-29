@@ -18,7 +18,8 @@
 // (src/lib/student-email, off unless STUDENT_DAILY_EMAIL=on). It also runs the instant parent
 // alerts (hourly, a dry run unless PARENT_ALERTS=on) and the message
 // assistant's catch-up (off unless MESSAGE_ASSISTANT=on; it drafts,
-// never sends).
+// never sends), and brings outside tutors' own calendars up to date
+// (src/lib/tutor-calendar: nothing at all until one is set up).
 // ============================================================
 
 import { NextResponse } from "next/server";
@@ -41,6 +42,7 @@ import { runStudentEmailsNow } from "@/lib/student-email/cron";
 import { runParentAlertsNow } from "@/lib/parent/alerts-cron";
 import { runAssistantSweepNow } from "@/lib/message-assistant/sweep-cron";
 import { runMails } from "@/lib/mail/runs/run";
+import { runDueCalendars } from "@/lib/tutor-calendar/sync";
 import { runIntegrityJobNow } from "@/lib/integrity/job";
 
 export const runtime = "nodejs";
@@ -64,11 +66,11 @@ export const POST = withCronInstrumentation("retry-failed-emails", async (req: R
   const counts = await retryFailedEmails();
   // Last, and never longer than their own limit: the emails switched on in Admin, Emails (it never
   // throws and stops itself sooner), and the dishonesty results, only
-  // from 07:00 to 09:00 UTC and not at all while its switch is off. A database call that never
+  // from 07:00 to 09:00 UTC and not at all while its switch is off, and the tutors' calendars. A database call that never
   // answers stops waiting here; the emails above are already done.
   let limit: ReturnType<typeof setTimeout> | undefined;
   await Promise.race([
-    Promise.all([runMails(), runIntegrityJobNow()]),
+    Promise.all([runMails(), runIntegrityJobNow(), runDueCalendars()]),
     new Promise((done) => (limit = setTimeout(done, LAST_LIMIT_MS))),
   ]);
   clearTimeout(limit);

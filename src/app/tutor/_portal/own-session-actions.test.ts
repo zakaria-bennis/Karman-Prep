@@ -14,7 +14,9 @@ const m = vi.hoisted(() => ({
   clash: vi.fn(),
   moveClash: vi.fn(),
   name: vi.fn(),
+  soon: vi.fn(),
 }));
+vi.mock("@/lib/tutor-calendar/connection", () => ({ calendarSoon: m.soon }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/student/sat-dates", () => ({ readSatDates: m.dates }));
 vi.mock("@/lib/tutor-portal/access", () => ({
@@ -196,4 +198,29 @@ describe("moving", () => {
     expect(await actionOwnSessionFits({ move: moving({ start: inDays(-1) }) })).toMatch(/passed/);
     expect(m.move).not.toHaveBeenCalled();
   });
+});
+
+it("brings the tutor's own calendar up to date after each change that was saved, and no other", async () => {
+  const start = inDays(3);
+  m.byId.mockResolvedValue({ id: ID, studentId: "u-leo", start, minutes: 60, sent: false });
+  const all = [
+    () => add(),
+    () =>
+      actionMoveOwnSession({
+        sessionId: ID,
+        from: start,
+        start: inDays(4),
+        following: false,
+        zone: "UTC",
+      }),
+    () => actionCancelOwnSession({ sessionId: ID }),
+  ];
+  for (const act of all) await act();
+  expect(m.soon.mock.calls).toEqual([["u-priya"], ["u-priya"], ["u-priya"]]);
+  m.soon.mockClear();
+  m.add.mockResolvedValue({ clash });
+  m.move.mockResolvedValue({ clash });
+  m.cancel.mockResolvedValue(false);
+  for (const act of all) await act();
+  expect(m.soon).not.toHaveBeenCalled();
 });

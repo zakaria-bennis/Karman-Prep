@@ -24,7 +24,12 @@ describe("GET /api/calendar/feed/[token]", () => {
     vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://karmanprep.com");
     buildFeedForToken.mockResolvedValue("BEGIN:VCALENDAR\r\nEND:VCALENDAR\r\n");
     const response = await call(`${token}.ics`);
-    expect(buildFeedForToken).toHaveBeenCalledWith(token, "https://karmanprep.com");
+    expect(buildFeedForToken).toHaveBeenCalledWith(
+      token,
+      "https://karmanprep.com",
+      expect.any(Date),
+      null
+    );
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toBe("text/calendar; charset=utf-8");
     expect(response.headers.get("cache-control")).toContain("no-store");

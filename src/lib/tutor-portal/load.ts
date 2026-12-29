@@ -9,6 +9,7 @@ import { affiliateDeps } from "@/lib/tutor-affiliate/server";
 import { tutorGraceEndsAt } from "@/lib/tutor-affiliate/rules";
 import { getAffiliateOverview } from "@/lib/tutor-affiliate/service";
 import { dateAsks } from "@/lib/student/keep-pro-open";
+import { tutorCalendar } from "@/lib/tutor-calendar/connection";
 import { ownSessions } from "./own-sessions";
 import { personalZoomLinks } from "./zoom-links";
 import type { TutorCaller } from "./access";
@@ -606,9 +607,10 @@ async function setupOf(userId: string): Promise<TutorSetup | null> {
 async function loadAffiliate(caller: TutorCaller, nowMs: number): Promise<TutorData> {
   const overview = await again(() => getAffiliateOverview(affiliateDeps, caller.clerkId));
   const ids = overview?.students.map((s) => s.student.id) ?? [];
-  const [who, own] = await Promise.all([
+  const [who, own, calendar] = await Promise.all([
     people(ids, "id"),
     again(() => ownSessions(caller.userId, ids, nowMs)),
+    tutorCalendar(caller),
   ]);
   const nextAt = new Map<string, string>();
   for (const s of own)
@@ -661,6 +663,8 @@ async function loadAffiliate(caller: TutorCaller, nowMs: number): Promise<TutorD
               : (overview.subscription?.currentPeriodEnd ?? null),
         }
       : { code: null, used: 0, limit: 0, active: false, status: null, renews: null, unread: true },
+    // a plan that has ended has its calendar taken out
+    calendar: overview?.access === "active" ? calendar : null,
     tour: await tourState(caller.userId),
     now: new Date(nowMs).toISOString(),
   };

@@ -11,17 +11,16 @@
 // tried against a real account is listed in prototypes/portals/tutor-REPORT.md):
 //   POST /users/me/meetings                 a meeting for a session (Start and Join)
 //   PATCH /meetings/{id}                    its new time (scope meeting:update:meeting)
-//   GET  /users/me, /users/me/settings      the set-up check
-//   GET  /meetings/{id}/recordings          a session's own meeting's recording files
-//   GET  /users/me/recordings?from&to       recordings by day, for sessions on a personal link
+//   GET  /users/me/recordings?from&to       recordings by day, each with its files
+//   GET  /meetings/{id}/recordings          a session's own meeting, held on another day than booked
 //   a recording file with file_type "TRANSCRIPT" is the audio transcript (.vtt, "Name: words")
 import { giveUp } from "@/lib/integrations/outside";
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
-import { accessFor, linkReady } from "./links";
+import { accessFor, linkReady, ZOOM_UNCHECKED } from "./links";
 import { parseTranscript, transcriptText } from "./transcript";
-import type { ZoomFacts } from "./zoom-setup";
+import { besideSession, inWindow, recordingsFor, type Meeting } from "./zoom-parts";
 
 const API = "https://api.zoom.us/v2";
 const db = () => createAdminClient() as unknown as SupabaseClient;
@@ -79,99 +78,87 @@ export async function moveZoomMeeting(
   return res.ok;
 }
 
-type RecordingFile = { file_type?: string; download_url?: string; status?: string };
-type Meeting = {
-  id?: number | string;
-  uuid?: string;
-  start_time?: string;
-  recording_files?: RecordingFile[];
-};
-
 const day = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 
-/** What the set-up check reads: the plan, the recording settings, and whether a recent
- *  recording (the one-minute test) has its transcript. */
-export async function zoomSetup(tutorUserId: string): Promise<ZoomFacts | null> {
-  const access = await accessFor("zoom", tutorUserId);
-  if (!access) return null;
-  const now = Date.now();
-  const [user, settings, recent] = await Promise.all([
-    get<ZoomFacts["user"]>(access, "/users/me"),
-    get<ZoomFacts["settings"]>(access, "/users/me/settings"),
-    get<{ meetings?: Meeting[] }>(
-      access,
-      `/users/me/recordings?from=${day(now - 14 * 86_400_000)}&to=${day(now + 86_400_000)}`
-    ),
-  ]);
-  const recentTranscript = recent
-    ? (recent.meetings ?? []).some((m) =>
-        (m.recording_files ?? []).some((f) => f.file_type === "TRANSCRIPT")
-      )
-    : null;
-  return { user, settings, recentTranscript };
-}
+/** A recording with no transcript this long after its session is not waited for any more. */
+const LATE_MS = 6 * 3_600_000;
 
-/** Whether a recording started inside a session's own time: from 15 minutes before it begins to
- *  10 minutes before it ends. Back to back sessions on one personal link never share a recording
- *  (the 4:00 recording starts before the 5:00 session's window opens). */
-export function inWindow(recordingStart: string, session: { start: string; end: string }): boolean {
-  const at = Date.parse(recordingStart);
-  const from = Date.parse(session.start) - 15 * 60_000;
-  const to = Date.parse(session.end) - 10 * 60_000;
-  return !Number.isNaN(at) && at >= from && at <= Math.max(to, from);
-}
+const transcriptsOf = (m: Meeting) =>
+  (m.recording_files ?? [])
+    .filter((f) => f.file_type === "TRANSCRIPT" && f.download_url && f.status !== "processing")
+    .sort((a, b) => (a.recording_start ?? "").localeCompare(b.recording_start ?? ""));
 
-/** The session's recording, for sessions held on a personal meeting link: the one inside its
- *  window, closest to its start. */
-export function recordingFor(
-  meetings: readonly Meeting[],
-  session: { start: string; end: string }
-): Meeting | null {
-  const at = Date.parse(session.start);
-  return (
-    meetings
-      .filter((m) => m.start_time && inWindow(m.start_time, session))
-      .sort(
-        (a, b) =>
-          Math.abs(Date.parse(a.start_time!) - at) - Math.abs(Date.parse(b.start_time!) - at)
-      )[0] ?? null
-  );
-}
-
-/** The word-for-word transcript of a session's Zoom meeting, or null when there is none yet. */
+/** The word-for-word transcript of a session's Zoom meeting, every part of it and the recordings they came from,
+ *  or null: the session is still going on, a part has no transcript yet, or it can't be told which recording is
+ *  this session's (./zoom-parts.ts). */
 export async function zoomTranscript(
   tutorUserId: string,
-  session: { start: string; end: string; meetingId: string | null }
-): Promise<{ text: string; meeting: string | null } | null> {
+  session: { id: string; start: string; end: string; meetingId: string | null }
+): Promise<{ text: string; recordings: string[] } | null> {
+  const over = Date.now() - Date.parse(session.end);
+  if (over < 0) return null;
   const access = await accessFor("zoom", tutorUserId);
   if (!access) return null;
-  let meeting: Meeting | null = null;
-  if (session.meetingId)
-    meeting = await get<Meeting>(
+  const at = Date.parse(session.start);
+  const [list, beside] = await Promise.all([
+    get<{ meetings?: Meeting[] }>(
       access,
-      `/meetings/${encodeURIComponent(session.meetingId)}/recordings`
-    );
-  if (!meeting) {
-    const at = Date.parse(session.start);
-    const list = await get<{ meetings?: Meeting[] }>(
+      `/users/me/recordings?from=${day(at - 86_400_000)}&to=${day(at + 86_400_000)}&page_size=300`
+    ),
+    besideSession(db(), tutorUserId, session),
+  ]);
+  if (!list || !beside) return null;
+  const meetings = list.meetings ?? [];
+  let parts = recordingsFor(meetings, session, beside);
+  // held on another day than booked: its room answers with the last time it was used
+  const { meetingId } = session;
+  if (!parts.length && beside.alone && !meetings.some((m) => String(m.id) === meetingId)) {
+    const own = await get<Meeting>(
       access,
-      `/users/me/recordings?from=${day(at - 86_400_000)}&to=${day(at + 86_400_000)}`
+      `/meetings/${encodeURIComponent(meetingId!)}/recordings`
     );
-    meeting = recordingFor(list?.meetings ?? [], session);
+    if (own) parts = recordingsFor([own], session, beside);
   }
-  const file = meeting?.recording_files?.find(
-    (f) => f.file_type === "TRANSCRIPT" && f.download_url && f.status !== "processing"
-  );
-  if (!file?.download_url) return null;
-  const res = await fetch(file.download_url, {
-    signal: giveUp(30_000),
-    headers: { authorization: `Bearer ${access}` },
+  const ready = parts.filter((m) => transcriptsOf(m).length > 0);
+  if (!ready.length || (ready.length < parts.length && over < LATE_MS)) return null;
+  const said: string[] = [];
+  for (const file of ready.flatMap(transcriptsOf)) {
+    const res = await fetch(file.download_url!, {
+      signal: giveUp(30_000),
+      headers: { authorization: `Bearer ${access}` },
+    });
+    // half a session is never kept as if it were all of it: the next look takes them all
+    if (!res.ok) return null;
+    said.push(transcriptText(parseTranscript(await res.text())));
+  }
+  const text = said.filter(Boolean).join("\n");
+  const recordings = ready.flatMap((m) => m.uuid ?? []);
+  return text.length >= 20 && recordings.length === ready.length ? { text, recordings } : null;
+}
+
+/** Keeps a session's transcript together with every recording it came from, so none of them can serve another
+ *  session (keep_zoom_transcript, migration 20261229110000). False when one already does. */
+export async function keepTranscript(
+  d: SupabaseClient,
+  tutorUserId: string,
+  got: { text: string; recordings: string[] },
+  of:
+    | { booking: string; student: string }
+    | { classSession: string; cohort: string }
+    | { ownSession: string }
+): Promise<boolean> {
+  const { data, error } = await d.rpc("keep_zoom_transcript", {
+    p_tutor: tutorUserId,
+    p_recordings: got.recordings,
+    p_body: got.text.slice(0, 200_000),
+    p_booking: "booking" in of ? of.booking : null,
+    p_student: "booking" in of ? of.student : null,
+    p_session: "classSession" in of ? of.classSession : null,
+    p_cohort: "classSession" in of ? of.cohort : null,
+    p_own_session: "ownSession" in of ? of.ownSession : null,
   });
-  if (!res.ok) return null;
-  const text = transcriptText(parseTranscript(await res.text()));
-  return text.length >= 20
-    ? { text, meeting: meeting?.uuid ?? (meeting?.id ? String(meeting.id) : null) }
-    : null;
+  if (error) console.error("[tutor-zoom] a transcript was not kept:", error.message);
+  return !error && data === true;
 }
 
 /** Fetches a session's Zoom transcript and keeps it as the session's transcript (private to the
@@ -195,22 +182,16 @@ export async function pullZoomTranscript(
   if ((have ?? []).length > 0) return true;
   const meetingId = (b as { zoom_meeting_id: string | null } | null)?.zoom_meeting_id ?? null;
   const got = await zoomTranscript(tutorUserId, {
+    id: bookingId,
     start: booking.start,
     end: booking.end,
     meetingId,
   }).catch(() => null);
   if (!got) return false;
-  // one recording belongs to one session: the meeting is kept with the transcript, and a second
-  // session claiming the same recording is refused by the unique index
-  const { error } = await d.from("session_transcripts").insert({
-    tutor_user_id: tutorUserId,
-    student_user_id: booking.studentId,
-    booking_id: bookingId,
-    source: "zoom",
-    zoom_meeting_uuid: got.meeting,
-    body: got.text.slice(0, 200_000),
+  return keepTranscript(d, tutorUserId, got, {
+    booking: bookingId,
+    student: booking.studentId,
   });
-  return !error;
 }
 
 /** The same for a class: its transcript belongs to the class (`cohort_id`), not to one student. */
@@ -230,20 +211,13 @@ export async function pullClassTranscript(
   if ((have ?? []).length > 0) return true;
   // found by its time, not its meeting: a weekly class is one meeting with many recordings
   const got = await zoomTranscript(tutorUserId, {
+    id: sessionId,
     start: held.start,
     end: held.end,
     meetingId: null,
   }).catch(() => null);
   if (!got) return false;
-  const { error } = await d.from("session_transcripts").insert({
-    tutor_user_id: tutorUserId,
-    cohort_id: held.cohortId,
-    session_id: sessionId,
-    source: "zoom",
-    zoom_meeting_uuid: got.meeting,
-    body: got.text.slice(0, 200_000),
-  });
-  return !error;
+  return keepTranscript(d, tutorUserId, got, { classSession: sessionId, cohort: held.cohortId });
 }
 
 type ClassRow = {
@@ -255,7 +229,7 @@ type ClassRow = {
 
 /** Zoom's webhook says a transcript is ready: find the tutor by their Zoom user id and the one
  *  session or class whose window the meeting started in, then pull the transcript. Answers what it
- *  was kept for, so a 1:1 session's status can be drafted, or null. */
+ *  was kept for, or null. */
 export async function onTranscriptReady(event: {
   hostId: string;
   startTime: string;
@@ -318,4 +292,21 @@ export async function onTranscriptReady(event: {
     end: row.scheduled_end,
   });
   return kept ? { tutorUserId, bookingId: row.id } : null;
+}
+
+/** A tutor removed Karman's app in Zoom: what we kept to reach their Zoom goes. */
+export async function forgetZoom(zoomUserId: string): Promise<void> {
+  const { error } = await db()
+    .from("tutor_settings")
+    .update({
+      ...ZOOM_UNCHECKED,
+      zoom_oauth_enc: null,
+      zoom_connected_at: null,
+      zoom_user_id: null,
+      zoom_account_email: null,
+      // so the tutor is told that it ended
+      zoom_lost_at: new Date().toISOString(),
+    })
+    .eq("zoom_user_id", zoomUserId);
+  if (error) throw new Error(error.message);
 }

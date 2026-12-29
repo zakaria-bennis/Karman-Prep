@@ -1,23 +1,20 @@
 "use server";
 
-// A Karman tutor's own links (Account): the Zoom link, Connect Zoom and its set-up check, the
+// A Karman tutor's own links (Account): the Zoom link, disconnecting Zoom, the
 // Fireflies key and Link your email. Secrets are kept only encrypted (src/lib/tutor-portal/secrets.ts); with no key on the
 // server nothing secret is stored. Each action reads the tutor again and validates its input.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import { tutorCaller, tutorWriter } from "@/lib/tutor-portal/access";
-import { linkReady, zoomOpenTo } from "@/lib/tutor-portal/links";
+import { linkReady, ZOOM_UNCHECKED } from "@/lib/tutor-portal/links";
 import { canStoreSecrets, seal } from "@/lib/tutor-portal/secrets";
-import { zoomSetup } from "@/lib/tutor-portal/zoom";
-import { setupLines, type SetupLine } from "@/lib/tutor-portal/zoom-setup";
 import type { Done } from "./actions";
 
 const db = () => createAdminClient() as unknown as SupabaseClient;
 
 export type TutorLinks = {
   zoomLink: string | null;
-  zoom: { ready: boolean; connected: boolean; setup: SetupLine[] };
   fireflies: { canStore: boolean; saved: boolean };
   mail: {
     google: boolean;
@@ -32,24 +29,19 @@ export async function actionTutorLinks(): Promise<Done<TutorLinks>> {
   if (!caller) return { ok: false, error: "Sign in as a tutor to see this." };
   const { data } = await db()
     .from("tutor_settings")
-    .select("zoom_link, zoom_connected_at, fireflies_key_enc, mail_provider, mail_address")
+    .select("zoom_link, fireflies_key_enc, mail_provider, mail_address")
     .eq("tutor_user_id", caller.userId)
     .maybeSingle();
   const s = data as {
     zoom_link: string | null;
-    zoom_connected_at: string | null;
     fireflies_key_enc: string | null;
     mail_provider: "google" | "microsoft" | null;
     mail_address: string | null;
   } | null;
-  const ready = zoomOpenTo(caller.kind);
-  const connected = ready && !!s?.zoom_connected_at;
-  const facts = connected ? await zoomSetup(caller.userId).catch(() => null) : null;
   return {
     ok: true,
     value: {
       zoomLink: s?.zoom_link ?? null,
-      zoom: { ready, connected, setup: setupLines({ ready, connected, facts }) },
       fireflies: { canStore: canStoreSecrets(), saved: !!s?.fireflies_key_enc },
       mail: {
         google: linkReady("google"),
@@ -114,7 +106,13 @@ export async function actionUnlink(input: { service: "zoom" | "mail" }): Promise
   return save(
     caller.userId,
     parsed.data.service === "zoom"
-      ? { zoom_oauth_enc: null, zoom_connected_at: null, zoom_user_id: null }
+      ? {
+          zoom_oauth_enc: null,
+          zoom_connected_at: null,
+          zoom_user_id: null,
+          zoom_account_email: null,
+          ...ZOOM_UNCHECKED,
+        }
       : { mail_provider: null, mail_address: null, mail_token_enc: null }
   );
 }

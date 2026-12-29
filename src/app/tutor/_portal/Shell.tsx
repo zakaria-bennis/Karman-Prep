@@ -6,6 +6,7 @@
 //   ?student=<clerk id>                                    one student's page
 //   ?session=<booking id>                                  a Private session in session mode
 //   ?class=<cohort id>                                     a class's page
+//   ?page=account&setup=<service, or 1>                    connecting Zoom and a calendar, step by step
 //   ?page=chat&with=<clerk id>                             Chat, open on that student's chat
 // A Karman tutor's menu: Today, Students, Schedule, Chat, Pay. An affiliate tutor's: Today, Students,
 // Schedule, Homework, Statuses, Code.
@@ -51,6 +52,7 @@ import OwnStatuses from "./OwnStatuses";
 import Pay from "./Pay";
 import Code from "./Code";
 import Account from "./Account";
+import Setup from "./Setup";
 import { Guide, TourFrame, TourRun, Welcome } from "./Tour";
 import { actionTour } from "./settings-actions";
 import TutorChat from "./TutorChat";
@@ -137,6 +139,7 @@ function Shell({ data }: { data: TutorData }) {
       if (to.chatWith) next.set("with", to.chatWith);
       if (to.view) next.set("view", to.view);
       if (to.status) next.set("status", to.status);
+      if (to.setup) next.set("setup", "1");
       if (to.reviewed) next.set("reviewed", String(to.reviewed));
       if (q.get("night") === "0") next.set("night", "0");
       const s = next.toString();
@@ -243,6 +246,8 @@ function Shell({ data }: { data: TutorData }) {
       <Pay onGo={go} />
     ) : page === "code" ? (
       <Code onGo={go} />
+    ) : q.has("setup") ? (
+      <Setup at={q.get("setup")!} onGo={go} />
     ) : (
       <Account
         dark={dark}

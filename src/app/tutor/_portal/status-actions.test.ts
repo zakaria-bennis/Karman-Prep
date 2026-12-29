@@ -31,7 +31,6 @@ vi.mock("@/lib/supabase/queries/tokens", () => ({ consumeTokenForBooking: vi.fn(
 vi.mock("@/lib/tutor-portal/links", () => ({ linkReady: () => false, zoomOpenTo: () => false }));
 vi.mock("@/lib/tutor-portal/zoom", () => ({
   zoomMeeting: vi.fn(),
-  zoomSetup: vi.fn(),
 }));
 vi.mock("@/lib/tutor-portal/fireflies", () => ({ firefliesNear: vi.fn() }));
 vi.mock("@/lib/tutor-portal/secrets", () => ({
@@ -49,7 +48,7 @@ import {
   type TutorCaller,
 } from "@/lib/tutor-portal/access";
 import { sendStatus } from "@/lib/tutor-portal/status-server";
-import { zoomMeeting, zoomSetup } from "@/lib/tutor-portal/zoom";
+import { zoomMeeting } from "@/lib/tutor-portal/zoom";
 import { actionSavePlan } from "./plan-actions";
 import {
   actionSaveFirefliesKey,
@@ -85,7 +84,6 @@ const nothingWritten = () => {
   expect(writes.upsert).not.toHaveBeenCalled();
   expect(sendStatus).not.toHaveBeenCalled();
   expect(zoomMeeting).not.toHaveBeenCalled();
-  expect(zoomSetup).not.toHaveBeenCalled();
 };
 
 beforeEach(() => {
@@ -221,14 +219,6 @@ describe("refusals", () => {
     const r = await actionSaveFirefliesKey({ key: "ff-0123456789" });
     expect(r).toMatchObject({ ok: false, error: expect.stringMatching(/can't be kept safely/) });
     nothingWritten();
-  });
-});
-
-describe("Zoom's set-up check", () => {
-  it("checks no Zoom settings while Karman's Zoom app isn't registered", async () => {
-    const r = await actionTutorLinks();
-    expect(r.ok && r.value.zoom.setup.map((l) => l.state)).toEqual(Array(6).fill("unknown"));
-    expect(zoomSetup).not.toHaveBeenCalled();
   });
 });
 
