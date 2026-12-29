@@ -84,8 +84,8 @@ export default function Assign({
   const [error, setError] = useState<string | null>(null);
   // "all" is a whole class; otherwise the students ticked, one of them to begin with
   const [who, setWho] = useState<string[]>([start]);
-  // on a phone the list and the detail are two steps
-  const [detail, setDetail] = useState(start !== ALL);
+  // on a phone the list and the detail are two steps; Homework, a page of its own, begins at its students
+  const [detail, setDetail] = useState(start !== ALL && !!back);
   const [skills, setSkills] = useState<string[]>(picked.slice(0, MAX));
   const [examOn, setExamOn] = useState(false);
   const [exam, setExam] = useState<number | null>(null);

@@ -106,16 +106,17 @@
   font-size: 16px;
 }
 
-/* on a phone, the way on from the ticks; beside the homework on a wide screen it is not needed */
-.onward {
+/* on a phone, the way on from the ticks, over the bottom bar; beside the homework on a wide screen it is not needed.
+   Three times, to be stronger than the button's own rule (kit.module.css .go) */
+.onward.onward.onward {
   position: sticky;
-  bottom: 12px;
+  bottom: calc(var(--bar-h, 72px) + 12px);
   z-index: 1;
   width: 100%;
 }
 
 @media (min-width: 960px) {
-  .onward.onward {
+  .onward.onward.onward {
     display: none;
   }
 }
@@ -231,8 +232,9 @@
   font-weight: 500;
 }
 
-/* how many mistakes each student has, in as many columns as fit */
-.counts {
+/* how many mistakes each student has, in as many columns as fit; a list's own rule takes the padding off,
+   so this one is the stronger */
+.part .counts {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
   gap: 0 24px;
@@ -604,6 +606,14 @@
 
 .send {
   width: 100%;
+}
+
+/* all that is chosen is named on it, on two lines when one is too narrow (stronger than kit.module.css .go) */
+.send.send.send {
+  padding-block: 8px;
+  line-height: 1.25;
+  white-space: normal;
+  text-wrap: balance;
 }
 
 /* on a phone the list and the detail are two steps; "Students" leads back to the list */
