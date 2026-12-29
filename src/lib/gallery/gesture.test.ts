@@ -71,21 +71,36 @@ describe("one gesture, one step", () => {
 });
 
 describe("the steps", () => {
-  it("never go back past the opening", () => {
-    const s = new Steps();
-    expect(s.ask(-1, 0)).toBe(false);
+  it("go on and back, but never back past the opening", () => {
+    const s = new Steps(8);
+    expect(s.ask(-1, 0)).toBeNull();
     expect(s.goal).toBe(0);
+    s.ask(1, 0);
+    s.ask(1, 0);
+    expect(s.ask(-1, 0)).toBe("walk");
+    expect(s.goal).toBe(1);
+  });
+
+  it("lead out past the last exhibit, but only for a visitor who stands at it", () => {
+    const s = new Steps(8, 7);
+    expect(s.ask(1, 0)).toBe("walk");
+    expect(s.ask(1, 0.3)).toBeNull();
+    expect(s.arrive(0.05)).toBe(false);
+    expect(s.goal).toBe(8);
+    expect(s.ask(1, 0)).toBe("out");
+    expect(s.ask(-1, 0)).toBe("walk");
+    expect(s.goal).toBe(7);
   });
 
   it("make one move at a time: an early gesture is let go, a later one waits for the visitor to arrive", () => {
-    const s = new Steps();
-    expect(s.ask(1, 0)).toBe(true);
-    expect(s.ask(1, 0.8)).toBe(false);
+    const s = new Steps(8);
+    expect(s.ask(1, 0)).toBe("walk");
+    expect(s.ask(1, 0.8)).toBeNull();
     expect(s.arrive(0.05)).toBe(false);
     expect(s.goal).toBe(1);
-    expect(s.ask(1, 0.05)).toBe(true);
-    expect(s.ask(1, 0.3)).toBe(false);
-    expect(s.ask(1, 0.2)).toBe(false);
+    expect(s.ask(1, 0.05)).toBe("walk");
+    expect(s.ask(1, 0.3)).toBeNull();
+    expect(s.ask(1, 0.2)).toBeNull();
     expect(s.arrive(0.2)).toBe(false);
     expect(s.arrive(0.08)).toBe(true);
     expect(s.goal).toBe(3);

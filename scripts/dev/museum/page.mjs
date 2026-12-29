@@ -1,4 +1,5 @@
-// Looks at the museum on the running dev server (BASE, http://localhost:3372), on this computer's graphics card.
+// Looks at the museum on the running dev server (BASE, http://localhost:3372), on this computer's graphics card. A cloud
+// computer has none: there the processor draws it, slowly, so how fast it runs is only worth reading on a Mac.
 //
 //   node scripts/dev/museum/page.mjs look <folder> <day|dusk> <WxH> <stop[@seconds] ...>   the hall by itself
 //   node scripts/dev/museum/page.mjs page <folder> <day|dusk> <WxH> <stop ...>             with its words
@@ -8,10 +9,14 @@
 import { execFileSync } from "node:child_process";
 import { chromium } from "@playwright/test";
 
+const CARD = process.platform === "darwin";
 const BASE = process.env.BASE ?? "http://localhost:3372";
 const [what, ...args] = process.argv.slice(2);
 const browser = await chromium.launch({
-  args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"],
+  executablePath: process.env.CHROME,
+  args: CARD
+    ? ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"]
+    : ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"],
 });
 
 const frame = (size) => {
@@ -37,10 +42,12 @@ async function visit(mode, size, recordVideo) {
     if (r.status() >= 400 && r.url().includes("/gallery/")) console.log(r.status(), r.url());
   });
   await page.addInitScript(
-    (m) => {
+    ([m, card]) => {
       localStorage.setItem("karman-site-theme", m);
+      /* without a graphics card the hall is drawn all the same (lib/flight/sharpness.ts) */
+      if (!card) sessionStorage.setItem("karman:valley-soft", "1");
     },
-    mode === "dusk" ? "dark" : "light"
+    [mode === "dusk" ? "dark" : "light", CARD]
   );
   await page.goto(`${BASE}/research`, { waitUntil: "domcontentloaded" });
   await page.addStyleTag({ content: "nextjs-portal{display:none!important}" });
@@ -56,7 +63,7 @@ async function visit(mode, size, recordVideo) {
 const bare = (page) =>
   /* hidden, not gone: the page measures its words, and without them it would be read instead of walked */
   page.addStyleTag({
-    content: ".hd,.gl-pin,.gl-pin *,.gl-rail,.theme,.kc{visibility:hidden!important}",
+    content: ".hd,.gl-pin,.gl-pin *,.gl-leave,.theme,.kc{visibility:hidden!important}",
   });
 
 /** Draws one exact moment, once everything in it has loaded. */
