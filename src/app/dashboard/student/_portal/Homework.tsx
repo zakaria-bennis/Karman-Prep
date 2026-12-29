@@ -111,8 +111,7 @@ export default function Homework({
   const today = useToday();
   /** The last day that can be stepped to: next week's Saturday. */
   const LAST = 13 - today.getDay();
-  /* a signed-in student's own work; the design page's is made up. One with nothing set any more (the last piece
-     of a tutor's is done, and the page is read again) has an empty week, never the made-up one */
+  /* a signed-in student's own work, an empty week when nothing is set; only the design page's is made up */
   const data = usePortalData();
   const real = data ? (data.homework ?? emptyWeek(data.today)) : null;
   // the tutor's work or the review sets did not load: what did load (the exam banner, the Daily 10,
@@ -263,8 +262,7 @@ export default function Homework({
       return;
     }
     if (piece?.href) return window.location.assign(piece.href);
-    // a signed-in student's work is done only when it really is (the design page
-    // marks it done on the spot)
+    // a signed-in student's work is done only when it really is (the design page: on the spot)
     if (real) return;
     settle(id);
     setCheer(cheer + 1);
