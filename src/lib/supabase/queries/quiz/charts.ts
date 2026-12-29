@@ -12,6 +12,7 @@
 // back a published mistake.
 // ============================================================
 
+import { pageAt } from "@/lib/admin/question-list";
 import { createAdminClient } from "@/lib/supabase/server";
 import type { ChartFigure } from "@/types/chart";
 
@@ -32,22 +33,54 @@ export interface ChartReviewRow {
   is_live: boolean;
 }
 
-/** Pending-review chart extractions: data populated, but kind not
- *  promoted to 'chart' yet. Sorted by source_pdf then source_page
- *  so the admin can review a test pack top-to-bottom. */
-export async function selectPendingChartReviews(): Promise<ChartReviewRow[]> {
-  const supabase = createAdminClient();
-  const { data, error } = await supabase
-    .from("quiz_questions")
-    .select(
-      "id, source_pdf, source_page, subject, domain, question_text, image_url, image_alt, figure_kind, figure_chart_data"
-    )
-    .not("figure_chart_data", "is", null)
-    .neq("figure_kind", "chart")
+export type ChartTab = "pending" | "live";
+
+/** A page of the list, and the true count of it. */
+export interface ChartReviewPage {
+  rows: ChartReviewRow[];
+  total: number;
+  page: number;
+  pages: number;
+}
+
+/** The part of a query a tab needs. */
+interface Narrow {
+  eq(column: string, value: string): Narrow;
+  neq(column: string, value: string): Narrow;
+  not(column: string, operator: string, value: null): Narrow;
+}
+
+/** Pending: data is there, but the kind is not promoted to 'chart' yet. Live: it is. */
+function narrow<Q>(query: Q, tab: ChartTab): Q {
+  const q = (query as unknown as Narrow).not("figure_chart_data", "is", null);
+  return (tab === "live"
+    ? q.eq("figure_kind", "chart")
+    : q.neq("figure_kind", "chart")) as unknown as Q;
+}
+
+/** One page of a tab, by source_pdf then source_page, so the admin can review a test pack top-to-bottom. */
+export async function selectChartReviewPage(
+  tab: ChartTab,
+  wanted: number
+): Promise<ChartReviewPage> {
+  const total = await countChartReviews(tab);
+  const { page, pages, from, to } = pageAt(total, wanted);
+  if (total === 0) return { rows: [], total, page, pages };
+  const { data, error } = await narrow(
+    createAdminClient()
+      .from("quiz_questions")
+      .select(
+        "id, source_pdf, source_page, subject, domain, question_text, image_url, image_alt, figure_chart_data"
+      ),
+    tab
+  )
     .order("source_pdf", { ascending: true, nullsFirst: false })
-    .order("source_page", { ascending: true, nullsFirst: false });
+    .order("source_page", { ascending: true, nullsFirst: false })
+    // charts of one page of a file have no order of their own: without this, one could show on two pages
+    .order("id", { ascending: true })
+    .range(from, to);
   if (error) throw error;
-  return (data ?? [])
+  const rows = (data ?? [])
     .filter((r) => r.figure_chart_data != null)
     .map((r) => ({
       question_id: r.id,
@@ -60,63 +93,17 @@ export async function selectPendingChartReviews(): Promise<ChartReviewRow[]> {
       image_alt: r.image_alt,
       chart_data: r.figure_chart_data as unknown as ChartFigure,
       inspect_href: `/admin/questions/inspect/${r.id}`,
-      is_live: false,
+      is_live: tab === "live",
     }));
+  return { rows, total, page, pages };
 }
 
-/** Live charts already promoted to figure_kind='chart'. Useful for
- *  spot-checking the auto-published ones + rolling back a bad one. */
-export async function selectLiveCharts(): Promise<ChartReviewRow[]> {
-  const supabase = createAdminClient();
-  const { data, error } = await supabase
-    .from("quiz_questions")
-    .select(
-      "id, source_pdf, source_page, subject, domain, question_text, image_url, image_alt, figure_chart_data"
-    )
-    .eq("figure_kind", "chart")
-    .not("figure_chart_data", "is", null)
-    .order("source_pdf", { ascending: true, nullsFirst: false })
-    .order("source_page", { ascending: true, nullsFirst: false });
+/** How many a tab holds, without reading any. */
+export async function countChartReviews(tab: ChartTab): Promise<number> {
+  const { count, error } = await narrow(
+    createAdminClient().from("quiz_questions").select("id", { count: "exact", head: true }),
+    tab
+  );
   if (error) throw error;
-  return (data ?? [])
-    .filter((r) => r.figure_chart_data != null)
-    .map((r) => ({
-      question_id: r.id,
-      source_pdf: r.source_pdf,
-      source_page: r.source_page,
-      subject: r.subject,
-      domain: r.domain,
-      question_text: r.question_text,
-      image_url: r.image_url,
-      image_alt: r.image_alt,
-      chart_data: r.figure_chart_data as unknown as ChartFigure,
-      inspect_href: `/admin/questions/inspect/${r.id}`,
-      is_live: true,
-    }));
-}
-
-/** Quick counters for the page header. Avoids fetching every row
- *  just to render "12 pending, 47 live" labels. */
-export async function selectChartReviewCounts(): Promise<{
-  pending: number;
-  live: number;
-}> {
-  const supabase = createAdminClient();
-  const [pendingRes, liveRes] = await Promise.all([
-    supabase
-      .from("quiz_questions")
-      .select("id", { count: "exact", head: true })
-      .not("figure_chart_data", "is", null)
-      .neq("figure_kind", "chart"),
-    supabase
-      .from("quiz_questions")
-      .select("id", { count: "exact", head: true })
-      .eq("figure_kind", "chart"),
-  ]);
-  if (pendingRes.error) throw pendingRes.error;
-  if (liveRes.error) throw liveRes.error;
-  return {
-    pending: pendingRes.count ?? 0,
-    live: liveRes.count ?? 0,
-  };
+  return count ?? 0;
 }

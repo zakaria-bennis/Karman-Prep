@@ -33,7 +33,7 @@ import {
   Save,
   X,
   RefreshCw,
-  Sparkles,
+  Check,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { QuestionFinding, FindingSeverity } from "@/lib/supabase/queries/quiz/findings";
@@ -613,7 +613,7 @@ export default function InspectorDetailClient({
                               {applyingFindingId === f.id ? (
                                 <Loader2 className="h-3 w-3 animate-spin" />
                               ) : (
-                                <Sparkles className="h-3 w-3" />
+                                <Check className="h-3 w-3" />
                               )}
                               {applyingFindingId === f.id
                                 ? "Applying…"

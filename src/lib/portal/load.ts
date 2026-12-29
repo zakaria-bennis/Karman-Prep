@@ -45,6 +45,7 @@ import { loadPlanAnswers, type QuizRow } from "@/lib/study-plan/answers";
 import { loadStudyPlan, planSince } from "@/lib/study-plan/store";
 import { lessonProgressOf } from "@/lib/lessons/progress";
 import { planExams } from "@/lib/study-plan/student";
+import { withBegun } from "@/lib/study-plan/work";
 import { readSittings, type DrawSittings } from "./mistakes";
 import { sittingsLater } from "./sittings-later";
 import { countsOf } from "./challenge-counts";
@@ -309,7 +310,7 @@ export function startPortalReads(
       db
         .from("quiz_runs")
         .select(
-          "kind, scope, size:form->adaptive->size, sections:form->sections, quiz_run_responses(question_id), quiz_run_picks(question_id, answer)"
+          "kind, scope, size:form->adaptive->size, mode:form->play->>mode, practiceSet:form->play->practiceSet, sections:form->sections, quiz_run_responses(question_id), quiz_run_picks(question_id, answer)"
         )
         .eq("student_id", clerkId)
         .in("kind", ["daily-ten", "practice-set", "diagnostic"])
@@ -597,8 +598,10 @@ export async function loadPortalData(
   // a class or session that could not be read is missing from the page, which then says so
   const bookedUnread =
     plan !== "practice" && ctx.showCalendar && (!calendar || calendar.unread.booked);
+  const begun = begunOf(await early.open, dailyTenDay(new Date(nowMs)));
   const homework = setWork && {
     ...setWork,
+    work: withBegun(setWork.work, begun),
     failed: bookedUnread || setWork.failed,
     examOpens: await examOpensAt(ctx.clerkId, rows.sittings, nowMs),
     classes: [...setWork.classes, ...sessionsOf(ownSessions, today)].sort((a, b) => a.at - b.at),
@@ -654,7 +657,7 @@ export async function loadPortalData(
     entry,
     proGuarantee: proGuarantee?.covered ? proGuarantee : null,
     lessons: lessonProgressOf(account?.lesson_progress ?? []),
-    begun: begunOf(await early.open, dailyTenDay(new Date(nowMs))),
+    begun,
     // the Settings Scholarship folder: on the Cohort, or after it for a student who bought it
     // (visibility only, no closing day yet; plans/claim-window.ts heldCohortPurchase)
     heldCohort: plan === "cohort" || Boolean((await claimRead)?.heldCohort),

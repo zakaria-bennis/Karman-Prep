@@ -90,7 +90,7 @@ export default async function QuestionReviewPage({ searchParams }: PageProps) {
       actions={
         <>
           <Link className="wb-btn" href="/admin/questions/rejected">
-            Rejected ({rejected})
+            Rejected ({rejected.toLocaleString("en-US")})
           </Link>
         </>
       }

@@ -6,6 +6,7 @@
 import { keptFor } from "@/lib/cache/kept";
 import type { ExamPath } from "@/lib/quiz/signals";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { CLASS_BOOKING, hasClassSeat } from "@/lib/plans/class-seat";
 import { createAdminClient } from "@/lib/supabase/server";
 import { formItemsFrom } from "./form-items";
 import {
@@ -347,8 +348,21 @@ export async function studentFacts(clerkId: string): Promise<StudentFacts> {
   };
 }
 
+/** Whether the student's live class is open to them (class-seat.ts). One that cannot be read counts as open,
+ *  so a class day is never let through on a guess. */
+async function classOpen(userId: string): Promise<boolean> {
+  try {
+    const { data } = await db().from("users").select("clerk_id").eq("id", userId).maybeSingle();
+    const clerkId = (data as { clerk_id?: string } | null)?.clerk_id;
+    return !clerkId || (await hasClassSeat(clerkId));
+  } catch (error) {
+    console.error("[exams] class seat not read:", error);
+    return true;
+  }
+}
+
 /**
- * A student's live classes (their cohorts' `sessions`) and tutoring sessions (`bookings`) that begin
+ * A student's live classes (their cohorts' `sessions`, while that class is open to them) and tutoring sessions (`bookings`) that begin
  * between two moments, canceled ones left out: a full-length exam is not started on such a day
  * (start-rule.ts). A read that fails throws, so a start is never let through on a guess.
  */
@@ -357,7 +371,7 @@ export async function sessionStarts(userId: string, from: Date, to: Date): Promi
   const [bookings, memberships] = await Promise.all([
     db()
       .from("bookings")
-      .select("scheduled_start")
+      .select("scheduled_start, plan_tier")
       .eq("student_id", userId)
       .neq("status", "cancelled")
       .gte("scheduled_start", range[0])
@@ -379,15 +393,20 @@ export async function sessionStarts(userId: string, from: Date, to: Date): Promi
     : { data: [], error: null };
   if (classes.error) throw new Error("Classes could not be loaded");
   type Row = { scheduled_start: string };
+  const booked = (bookings.data ?? []) as (Row & { plan_tier: string | null })[];
+  const ofClass = (b: (typeof booked)[number]) => b.plan_tier === CLASS_BOOKING;
+  const open = !(classes.data?.length || booked.some(ofClass)) || (await classOpen(userId));
   return [
-    ...((classes.data ?? []) as Row[]).map((r) => ({
+    ...(open ? ((classes.data ?? []) as Row[]) : []).map((r) => ({
       at: r.scheduled_start,
       kind: "class" as const,
     })),
-    ...((bookings.data ?? []) as Row[]).map((r) => ({
-      at: r.scheduled_start,
-      kind: "session" as const,
-    })),
+    ...booked
+      .filter((b) => open || !ofClass(b))
+      .map((r) => ({
+        at: r.scheduled_start,
+        kind: "session" as const,
+      })),
   ];
 }
 
