@@ -4,7 +4,14 @@
 // (docs/forms/form-rules.md): you, your teaching and your resume, then the video, which is required. A field
 // is checked when you leave it, the button never blocks, answers survive a refresh, and the server checks
 // everything again (teach/actions.ts). Built like the Schools page's call form. Styles: teach.css.
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type FormEvent,
+  type ReactNode,
+} from "react";
 import { sendApplication, startApplication } from "@/app/(site)/teach/actions";
 import {
   APPLY_RULES,
@@ -16,6 +23,7 @@ import {
 } from "@/lib/apply/rules";
 import type { Own } from "@/lib/apply/store";
 import { SITE } from "@/lib/marketing/site-copy";
+import { PHONE_INPUT, tidyPhone } from "@/lib/marketing/typed-phone";
 import { busy } from "../live/kit";
 import { Arrow, Icon } from "../parts";
 import { failure, sendFile } from "./send-file";
@@ -214,7 +222,10 @@ export default function ApplyForm({
   const typed = (k: ApplyField) => ({
     ...base(k),
     onBlur: (e: { target: { value: string } }) => e.target.value && check(k, e.target.value),
-    onChange: (e: { target: { value: string } }) => errors[k] && check(k, e.target.value),
+    onChange: (e: ChangeEvent<HTMLInputElement>) => {
+      if (k === "phone") tidyPhone(e.target, e.nativeEvent);
+      if (errors[k]) check(k, e.target.value);
+    },
   });
   const field = (k: ApplyField, label: ReactNode, control: ReactNode, help = "") => (
     <div className="k-field">
@@ -292,13 +303,7 @@ export default function ApplyForm({
           {field(
             "phone",
             optional("Phone"),
-            <input
-              {...typed("phone")}
-              type="tel"
-              inputMode="tel"
-              autoComplete="tel"
-              maxLength={24}
-            />,
+            <input {...typed("phone")} {...PHONE_INPUT} />,
             "Only to set up a call if we move forward."
           )}
           <div className="k-field">
@@ -451,7 +456,13 @@ export default function ApplyForm({
             </span>
           </button>
           {step > 0 ? (
-            <button type="button" className="au-back" onClick={() => go(step - 1)}>
+            <button
+              type="button"
+              className="au-back"
+              // held, or leaving a half-typed field shows its message and moves this from under the finger
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => go(step - 1)}
+            >
               Back
             </button>
           ) : null}
