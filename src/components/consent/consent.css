@@ -58,8 +58,8 @@ body:has(#ks[data-mode="dark"]) .kc {
 @media (min-width: 700px) {
   .kc {
     right: auto;
-    /* the light and dark switch keeps the right corner (up to 103px wide), with a clear gap between them */
-    width: min(860px, calc(100vw - 151px));
+    /* the light and dark button keeps the right corner (44px wide), with a clear gap between them */
+    width: min(860px, calc(100vw - 92px));
     max-width: none;
     display: flex;
     align-items: center;

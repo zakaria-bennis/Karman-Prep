@@ -24,8 +24,9 @@ import {
 } from "./bank";
 import { DIAGNOSTIC_BLUEPRINT, assembleDiagnostic, assembleDomainQuiz, routeHarder } from "./forms";
 import { inHandInTurn } from "./hand-in-turn";
-import { assertTrialPace } from "./pace-guard";
-import { mayFinish } from "./begun-run";
+import { assertAnswerPace, assertTrialPace } from "./pace-guard";
+import { isMistakeSet, mayFinish } from "./begun-run";
+import { withBlanks } from "./mistake-set-run";
 import { PlanLimitError, assertNotProOnly, assertQuestionsLeft } from "./plan-gate";
 import { idsThatFit, saveInTurn } from "./plan-room";
 import { COUNTED_RUN_KINDS } from "@/lib/plans";
@@ -73,7 +74,7 @@ const familyOf = (snap: CatalogDeliverySnapshot) =>
   questionFamily(snap.student as unknown as QuizQuestionWithChoices);
 
 async function view(run: RunRecord): Promise<RunView> {
-  return openView(run, await loadResponses(run.id));
+  return openView(run, withBlanks(run, await loadResponses(run.id)));
 }
 
 /** A read started before it is known to be needed: a failure surfaces only when it is awaited. */
@@ -380,7 +381,7 @@ export async function startDiagnostic(clerkId: string, allowed?: Allowed): Promi
 export async function resumeRun(clerkId: string, runId: string): Promise<RunView> {
   const run = await getOwnedRun(z.string().uuid().parse(runId), clerkId);
   if (!run) throw new Error("Practice session is unavailable");
-  const responses = await loadResponses(run.id);
+  const responses = withBlanks(run, await loadResponses(run.id));
   // all answered but not finished (a finish that failed or stopped): finished now
   const current = await finishIfDue(run, responses);
   if (current.completedAt || isDue(current, responses)) return viewAfterFinish(current, responses);
@@ -554,15 +555,18 @@ export const sectionSchema = z
 /** A run set aside for good (run-store.ts, abandonOpenRun), or gone. */
 const setAside = (run: RunRecord | null) => !run || !!run.scope?.startsWith("abandoned:");
 
-/** Timed lanes: grade a whole section when it is submitted (or its time runs out). */
+/** Handed in whole, and its questions count toward a plan's limit: a time trial, a mistake set. */
+const countsAtHandIn = (run: RunRecord) => run.kind === "time-trial" || run.kind === "practice-set";
+
+/** Lanes graded at their end: grade a whole section when it is submitted (or its time runs out). */
 export async function submitSection(
   clerkId: string,
   raw: z.input<typeof sectionSchema>
 ): Promise<RunView> {
   const input = sectionSchema.parse(raw);
   const run = await getOwnedRun(input.runId, clerkId);
-  // a time trial is read again in its turn, as the round before it left things
-  return run?.kind === "time-trial"
+  // one that counts toward the plan is read again in its turn, as the one before it left things
+  return run && countsAtHandIn(run)
     ? inHandInTurn(clerkId, async () =>
         gradeSection(clerkId, input, await getOwnedRun(run.id, clerkId))
       )
@@ -578,7 +582,8 @@ async function gradeSection(
   // still holding it is refused outright, with no round recorded and no coins
   if (!run || run.form.grading !== "end" || setAside(run))
     throw new Error("Practice session is unavailable");
-  const [responses, picks] = await Promise.all([loadResponses(run.id), loadPicks(run.id)]);
+  const [saved, picks] = await Promise.all([loadResponses(run.id), loadPicks(run.id)]);
+  const responses = withBlanks(run, saved);
   const index = run.form.sections.findIndex((s) => s.key === input.sectionKey);
   const answered = new Set(responses.map((r) => r.questionId));
   if (index < 0 || run.completedAt) return buildView(run, responses);
@@ -586,24 +591,27 @@ async function gradeSection(
     return viewAfterFinish(await finishIfDue(run, responses), responses);
   const firstOpen = run.form.sections.findIndex((_, i) => !isSectionDone(run!, i, answered));
   if (firstOpen !== index) throw new Error("Question is not next in this session");
-  // a time trial is graded while the plan has questions left, at a pace a person could sit
-  const [access] =
-    run.kind === "time-trial"
-      ? await Promise.all([
-          mayFinish(run, responses.length) ? null : assertQuestionsLeft(clerkId),
-          assertTrialPace(clerkId),
-        ])
-      : [null];
+  const asked = sectionQuestionIds(run, index);
+  const answers = answersToGrade(asked, input, picks);
+  const mistakeSet = isMistakeSet(run);
+  // graded while the plan has questions left, at a pace a person could sit. A mistake set was begun once it has
+  // an answer, and it is then graded whole
+  const begun = asked.filter((id) => answers[id]).length;
+  const [access] = countsAtHandIn(run)
+    ? await Promise.all([
+        mayFinish(run, responses.length || begun) ? null : assertQuestionsLeft(clerkId),
+        run.kind === "time-trial" ? assertTrialPace(clerkId) : assertAnswerPace(clerkId),
+      ])
+    : [null];
   const snapshots = snapshotMap(run);
   const now = new Date().toISOString();
-  const asked = sectionQuestionIds(run, index);
   const per = Math.round(input.seconds / Math.max(1, asked.length));
-  const answers = answersToGrade(asked, input, picks);
   // A round opened when the plan had more questions left is graded on those that still fit, the ones the
   // student answered first; the round then holds only these. Saved before the answers are, so a hand in
   // sent again grades the same ones.
   const fit =
     access &&
+    !mistakeSet &&
     (await idsThatFit(
       clerkId,
       access,
@@ -617,13 +625,15 @@ async function gradeSection(
     run = { ...run, form: { ...run.form, sections } };
     await updateRun(run.id, clerkId, { form: run.form });
   }
+  // a mistake left blank stays as it was: no answer is saved for it (mistake-set-run.ts)
+  const blank = mistakeSet ? ids.filter((id) => !answered.has(id) && !answers[id]) : [];
   const rows: RunResponse[] = ids
-    .filter((id) => !answered.has(id))
+    .filter((id) => !answered.has(id) && !blank.includes(id))
     .map((id, i) => {
       const snap = snapshots.get(id)!;
       const answer = answers[id];
       return {
-        ordinal: responses.length + i,
+        ordinal: mistakeSet ? asked.indexOf(id) : responses.length + i,
         sectionKey: input.sectionKey,
         questionId: id,
         skillId: snap.binding.catalogSkillId,
@@ -638,11 +648,16 @@ async function gradeSection(
       };
     });
   await insertResponses(run.id, rows);
+  // after the answers are in: a hand in that stopped between the two is simply sent again
+  if (blank.length) {
+    run = { ...run, form: { ...run.form, blank } };
+    await updateRun(run.id, clerkId, { form: run.form });
+  }
   // set aside by another tab's Start while this submit was on its way: nothing is finished, so
   // nothing is scored, recorded or paid
   if (run.kind === "time-trial" && setAside(await getOwnedRun(run.id, clerkId)))
     throw new Error("Practice session is unavailable");
-  const all = await loadResponses(run.id);
+  const all = withBlanks(run, await loadResponses(run.id));
   // Route the next Module 2 by this module's right answers.
   const routed = run.form.sections.map((s) => {
     if (!s.variants || s.variants.route || s.variants.routeFrom !== input.sectionKey) return s;

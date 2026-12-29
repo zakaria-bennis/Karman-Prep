@@ -16,7 +16,7 @@ export const runOf = (id: string): string | null => /^r:([0-9a-f-]{36}):\d+$/.ex
 export function useMistakeMore(q: Asked | null | undefined): {
   ask?: AskAbout;
   after?: ReactNode;
-  /** Opens an activity over the portal: a review of mistakes (MistakeLogFix.tsx). */
+  /** Opens an activity over the portal: a mistake set (MistakeSet.tsx). */
   play: ReturnType<typeof usePlay>["play"];
   /** The new question, or the review, over the portal while it is open. */
   layer: ReactNode;

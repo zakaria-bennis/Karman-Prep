@@ -1,6 +1,5 @@
 // Sign in, at the snowy cabin (CabinStage.tsx). Clerk still does the signing in.
 import CabinStage from "@/components/auth/CabinStage";
-import { cabinFont } from "@/components/auth/cabin-font";
 import { greetingsFor } from "@/components/auth/greetings";
 import SitePage from "@/components/site/SitePage";
 import { pageMeta } from "@/components/site/meta";
@@ -29,12 +28,7 @@ export default async function Page({
   // (Not on the dev server's stand-in account, which is always "signed in".)
   if (!devBypassClerkId() && (await safeAuth()).userId) redirect(safeNext(redirect_url));
   return (
-    <SitePage
-      kind="lit"
-      valley={false}
-      noTheme
-      className={`${litFonts} ${cabinFont.variable} cb-page`}
-    >
+    <SitePage kind="lit" visit="in" noTheme className={`${litFonts} cb-page`}>
       <CabinStage
         mode="sign-in"
         greetings={greetingsFor("sign-in", redirect_url)}

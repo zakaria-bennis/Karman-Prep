@@ -6,10 +6,14 @@
 # Usage: python scripts/dev/valley-bake.py   (needs numpy and pillow; about half a minute)
 # The two still pictures beside them (dusk and day) are photographs of the scene: scripts/dev/valley-stills.mjs
 import os
+import sys
 import zlib
 
 import numpy as np
 from PIL import Image
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "village"))
+import floor
 
 OUT = os.path.join(os.path.dirname(__file__), "../../public/valley")
 os.makedirs(OUT, exist_ok=True)
@@ -54,6 +58,9 @@ wall = wall * wall * (3 - 2 * wall)
 big = noise(X * 0.13 + 31, Y * 0.13 + 3)[0]
 Z = -1.5 + wall * (1.0 + 3.1 * rough * (0.55 + 0.9 * big)) + 0.55 * rough * (1 - wall)
 Z += 0.25 * np.clip(off - 7, 0, 30) ** 0.7 + 0.10 * wall * (eroded(wx * 1.9, wy * 1.9, 7) - 0.6)
+# the flat floor the village stands on (scripts/dev/village/, which is run after this)
+village = floor.level(X, Y)
+Z = Z * (1 - village) + floor.height(X, Y) * village
 
 dx, dy = xs[1] - xs[0], ys[1] - ys[0]
 gy, gx = np.gradient(Z, dy, dx)

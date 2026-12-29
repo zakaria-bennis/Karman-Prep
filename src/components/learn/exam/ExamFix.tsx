@@ -3,7 +3,7 @@
 // own mistakes from this exam, up to ten at a time, the skill that cost the most points first, each with its
 // explanation. With none left it says so. The server decides again what is still missed
 // (src/lib/play/server/play-runs.ts), so this only counts.
-import { Check } from "@/app/dashboard/student/_portal/MistakeLogFix";
+import { Check } from "@/app/dashboard/student/_portal/FixedMark";
 import { StartArrow } from "@/app/dashboard/student/_portal/StartArrow";
 import kit from "@/components/portal-kit/kit.module.css";
 import { QUESTIONS, reviewMinutes } from "@/lib/study-plan/minutes";

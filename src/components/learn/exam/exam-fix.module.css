@@ -46,7 +46,7 @@
 }
 
 .done {
-  /* the check's green on this stage (MistakeLogFix.tsx draws it with the portal's own) */
+  /* the check's green on this stage (FixedMark.tsx draws it with the portal's own) */
   --up: var(--right);
   --on-mark: #fff;
   display: flex;

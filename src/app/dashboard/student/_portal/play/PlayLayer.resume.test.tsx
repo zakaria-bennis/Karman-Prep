@@ -50,7 +50,7 @@ vi.mock("./RunPlay", () => ({
     </div>
   ),
 }));
-vi.mock("./ChallengePlay", () => ({ ChallengePlay: () => null, ChallengeLook: () => null }));
+vi.mock("./ChallengePlay", () => ({ ChallengePlay: () => null }));
 vi.mock("./ActivityEnd", () => ({ ActivityEnd: () => <p>ending</p> }));
 vi.mock("./end-from-run", () => ({ endFromRun: () => ({}) }));
 
