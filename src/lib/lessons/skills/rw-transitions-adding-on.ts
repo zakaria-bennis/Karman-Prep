@@ -9,7 +9,7 @@ const lesson: Lesson = {
     "One case: for example. New point: moreover",
     "Order in time: then, meanwhile, finally",
     "Where and how often: there, sometimes",
-    "Same point again: indeed, in other words",
+    "Same point again: indeed, in other words. Same point in more detail: specifically",
   ],
   figure: {
     kind: "road",
@@ -118,11 +118,11 @@ const lesson: Lesson = {
     },
     {
       passage:
-        "Many desert animals are active only at night, when the air is cooler. ______ the fennec fox sleeps in a burrow during the day and hunts after dark.",
+        "On her first album, Dana Okafor played every instrument herself. ______ her second album was recorded with a forty-person orchestra.",
       text: ASK,
-      choices: ["In other words,", "Likewise,", "For example,", "Moreover,"],
+      choices: ["For instance,", "In other words,", "By contrast,", "Likewise,"],
       right: 2,
-      why: "The first sentence makes a claim about many desert animals, and the fennec fox is one of them, so the link is an example: For example fits. The tempting In other words would mean the second sentence repeats the whole idea, but it names just one animal: the **Example or restatement** trap. Likewise would set the fox beside the desert animals, as if the fox were not one of them. Moreover would add a new point instead of showing one case.",
+      why: "One person played on the first album, and forty people played on the second. The second sentence turns, so By contrast fits. The tempting Likewise would say the second album was made the same way as the first. The second album is not one case of the first album, so For instance fails. Recording with an orchestra is not the same idea as playing alone, so In other words fails.",
       subject: "reading",
     },
     {
@@ -136,11 +136,11 @@ const lesson: Lesson = {
     },
     {
       passage:
-        "Before 1869, traveling from the East Coast of the United States to California took months by wagon or by ship. In 1869, workers finished the first railroad line across the country. ______ the same trip could be made in about a week.",
+        "Rangers at Mill Creek Park found a family of owls nesting in the old lookout tower. ______ the tower will be closed until the young owls have learned to fly.",
       text: ASK,
-      choices: ["Previously,", "Meanwhile,", "Nevertheless,", "Subsequently,"],
+      choices: ["Similarly,", "Previously,", "For example,", "Therefore,"],
       right: 3,
-      why: "Put the events in order: months of travel before 1869, the railroad in 1869, then a trip of about a week. The fast trip comes after the railroad, so Subsequently fits. The tempting Previously is the **Timeline flip** trap: the passage opens with the past, but the blank points to the time after the railroad. Meanwhile would make the week-long trip happen while the line was still being built. Nevertheless would signal a surprise.",
+      why: "The owls are the reason the tower will be closed, so the second sentence is a result and Therefore fits. Previously is the **Timeline flip** trap: will be closed points to the time after the rangers found the owls, not before. A closed tower is not one case of a family of owls, so For example fails. Similarly would need a second case that is like the nest.",
       subject: "reading",
     },
     {

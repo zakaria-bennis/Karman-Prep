@@ -28,6 +28,7 @@
 
 name: E2E
 
+# Not on a draft: it starts when the draft is marked ready, after the founder's approval (see ci.yml).
 # Runs on every PR to main. Not again once it is merged: a publish takes only a branch that holds all of
 # main (publish.sh), so main is then the very code tested here, and the repeat kept the next one waiting. The foundational
 # tables (users, subscriptions, concepts, etc.) are now created by
@@ -36,6 +37,7 @@ name: E2E
 on:
   pull_request:
     branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
   # Keep workflow_dispatch as well so anyone can re-run the suite
   # manually from the Actions UI when investigating a flake.
   workflow_dispatch:
@@ -46,6 +48,7 @@ concurrency:
 
 jobs:
   e2e:
+    if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
     # Six parts, each with its own database and server: the suite outgrew one job's 20 minutes
     # (2026-12-16), and a stuck page now stops one part, not all of them.
     name: Playwright E2E (${{ matrix.part }} of 6)

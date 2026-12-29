@@ -4,8 +4,8 @@ const lesson: Lesson = {
   id: "m-meaning-linear",
   spot: "A story with a finished linear equation or function, and the words best interpretation, what does the number represent, or what does the term mean.",
   rules: [
-    "Number times the letter: change for each one",
-    "Number alone: value at 0",
+    "Number times the letter (the slope): change for each one",
+    "Number alone (the $y$-intercept): value at 0",
     "Number and letter together: one total",
   ],
   figure: {

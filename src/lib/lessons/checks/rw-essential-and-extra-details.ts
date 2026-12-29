@@ -4,7 +4,7 @@ import type { LessonChecks } from "./types";
 const checks: LessonChecks = {
   quiz: [{ index: 0 }, { index: 2 }, { index: 2 }, { index: 1 }, { index: 0 }],
   tries: [
-    [{ index: 0 }, { index: 3 }],
+    [{ index: 0 }, { index: 2 }],
     [{ index: 1 }, { index: 3 }],
     [{ index: 3 }, { index: 0 }],
   ],

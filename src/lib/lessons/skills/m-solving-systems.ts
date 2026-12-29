@@ -52,7 +52,7 @@ const lesson: Lesson = {
   traps: [
     {
       name: "Answering the wrong letter",
-      text: "Many questions ask for $y$, $x + y$ or $x - y$. Finding $x$ is only halfway. Reread the question before you pick, because $x$ alone is always a choice.",
+      text: "Many questions ask for $y$, $x + y$ or $x - y$. Finding $x$ is only halfway. Reread the question before you pick, because $x$ alone is often a choice.",
     },
     {
       name: "Scaling one term",

@@ -172,7 +172,7 @@ const lesson: Lesson = {
         "Warming seas will destroy every coral reef within a few years.",
       ],
       right: 2,
-      why: "Text 1 says a quarter of ocean species depend on reefs, and Text 2 opens by granting that reefs are rich in life; its but adds a threat, not a disagreement. So both accept that reefs support many kinds of life. Most never recover is the **Half right** trap: Text 2 says many, and Text 1 is silent. Every reef within a few years is the **Too extreme** trap. Text 1 says reefs cover a tiny share.",
+      why: "Text 1 says a quarter of ocean species depend on reefs, and Text 2 opens by granting that reefs are rich in life; its but adds a threat, not a disagreement. So both accept that reefs support many kinds of life. Most never recover goes further than Text 2, which says only many, and Text 1 is silent: the **Too extreme** trap. Every reef within a few years is the **Too extreme** trap. Text 1 says reefs cover a tiny share.",
       subject: "reading",
     },
   ],

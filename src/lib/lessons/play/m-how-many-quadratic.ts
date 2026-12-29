@@ -48,7 +48,7 @@ const parts: Part[] = [
     steps: [
       {
         do: "choose",
-        say: "You can regress $c$ on the calculator, using the discriminant.",
+        say: "The calculator can find $c$ for you. Type the discriminant, then $\\sim 0$.",
         text: "$4x^2 + 20x + c = 0$ has exactly one real solution.",
         ask: "Which line do you type?",
         options: [

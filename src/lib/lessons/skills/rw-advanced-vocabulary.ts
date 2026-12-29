@@ -31,14 +31,14 @@ const lesson: Lesson = {
         "Even when the bridge project faced storms, delays and budget cuts, the chief engineer never lost hope and kept the crews working. The town later honored her for her ______.",
       choices: ["obstinacy", "perseverance", "indifference", "frivolity"],
       right: 1,
-      why: "She kept going through storms and budget cuts, and the town honored her, so the word must be positive and mean not giving up: perseverance. Obstinacy also means not giving up, but it is negative (stubbornness), the **Wrong charge** trap.",
+      why: "She kept going through storms and budget cuts, and the town honored her, so the word must be positive and mean not giving up: perseverance. Obstinacy also means not giving up, but obstinacy is an insult (stubbornness), the **Wrong feeling** trap.",
       twin: {
         text: "Which choice completes the text with the most logical and precise word or phrase?",
         passage:
           "For thirty years, the librarian answered every question with care and never turned a reader away. Visitors often thanked her for her ______.",
         choices: ["dedication", "officiousness", "lethargy", "audacity"],
         right: 0,
-        why: "Thirty years of careful help, never turning a reader away, earns thanks, so the word is positive: dedication. Officiousness sounds similar but means being pushy and meddling, the **Wrong charge** trap.",
+        why: "Thirty years of careful help, never turning a reader away, earns thanks, so the word is positive: dedication. Officiousness is also about helping, but the word is an insult for pushy, unwanted help, the **Wrong feeling** trap.",
       },
     },
     {
@@ -55,6 +55,22 @@ const lesson: Lesson = {
         choices: ["credible", "implausible", "eloquent", "meticulous"],
         right: 1,
         why: "Midnight, no streetlights and a block away all make a clear view unlikely, so the word must be negative: implausible. Credible says the opposite, the **Wrong charge** trap.",
+      },
+    },
+    {
+      text: "Which choice completes the text with the most logical and precise word or phrase?",
+      passage:
+        "The river and the forest ______ each other: the river waters the trees, and the roots of the trees hold the banks of the river in place.",
+      choices: ["resemble", "oppose", "sustain", "precede"],
+      right: 2,
+      why: "The word has no praise or blame in it, so look at what each one does for the other. The river waters the trees, and the roots hold the banks, so each one keeps the other going: sustain. Oppose says the opposite. Resemble is about looking alike, and precede is about coming first, and the text says neither.",
+      twin: {
+        text: "Which choice completes the text with the most logical and precise word or phrase?",
+        passage:
+          "Each spring, snow from the mountain ______ the city's water supply: as the snow melts, streams carry the water down to the reservoir.",
+        choices: ["replenishes", "conceals", "imitates", "contaminates"],
+        right: 0,
+        why: "The word has no praise or blame in it, so look at what the snow does. The melted snow flows into the city's reservoir, so the snow fills the supply again: replenishes. Contaminates would mean that the snow makes the water dirty, and conceals would mean that the snow hides the water. The text says neither.",
       },
     },
   ],

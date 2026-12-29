@@ -76,11 +76,23 @@ const lesson: Lesson = {
         why: "Who supports the park limits you to supporters: $48 + 60 = 108$ for the bottom. Of those, 48 are under 40: $\\frac{48}{108} = \\frac{4}{9}$. $\\frac{3}{5}$ is $\\frac{48}{80}$, the **Flipped condition** trap: it finds support given under 40.",
       },
     },
+    {
+      text: "A club has 200 members, and each member is in team A, team B or team C. One member is chosen at random. The probability that the member is in team A is 0.45, and the probability that the member is in team B is 0.35. How many members are in team C?",
+      choices: ["$20$", "$40$", "$70$", "$90$"],
+      right: 1,
+      why: "The three probabilities add to 1, so team C has $1 - 0.45 - 0.35 = 0.2$. Then $0.2 \\cdot 200 = 40$ members. 90 is team A and 70 is team B. 20 reads 0.2 as 20 members and forgets the 200.",
+      twin: {
+        text: "A box holds 300 beads, and each bead is red, blue or green. One bead is chosen at random. The probability that the bead is red is 0.25, and the probability that the bead is blue is 0.6. How many beads are green?",
+        choices: ["$15$", "$75$", "$45$", "$180$"],
+        right: 2,
+        why: "The three probabilities add to 1, so green has $1 - 0.25 - 0.6 = 0.15$. Then $0.15 \\cdot 300 = 45$ beads. 75 is the red beads and 180 is the blue beads. 15 reads 0.15 as 15 beads and forgets the 300.",
+      },
+    },
   ],
   traps: [
     {
       name: "Grand total",
-      text: "When the question says given that or of those, the bottom is that group's total, not everyone. For the sport question, $\\frac{42}{200}$ is wrong.",
+      text: "When the question says given that or of those, the bottom is that group's total, not everyone. If 42 of the 72 students who play a sport are in grade 10, use $\\frac{42}{72}$, not $\\frac{42}{200}$ with all 200 students.",
     },
     {
       name: "Flipped condition",

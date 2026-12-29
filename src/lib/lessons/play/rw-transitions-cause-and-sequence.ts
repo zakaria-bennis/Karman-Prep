@@ -48,6 +48,19 @@ const parts: Part[] = [
         ],
         why: "Thus, hence, accordingly and consequently all give a result, like therefore.",
       },
+      {
+        do: "fill",
+        say: "**In turn** shows the next result in a chain.",
+        text: "Spring rain fills the lake. [] the full lake feeds the river.",
+        tiles: ["However,", "For example,", "In turn,"],
+        right: 2,
+        no: [
+          "Nothing turns. One thing leads to the next.",
+          "Feeding the river is not a case of rain filling the lake.",
+          null,
+        ],
+        why: "Rain, then lake, then river. Each one leads to the next.",
+      },
     ],
   },
   {

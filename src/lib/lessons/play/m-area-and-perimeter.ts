@@ -46,7 +46,7 @@ const parts: Part[] = [
       {
         do: "work",
         say: "Split it into shapes you know. Then add them.",
-        text: "A window: 8 wide, 5 tall, with a half circle on top.",
+        text: "A window is 8 feet wide and 5 feet tall, with a half circle on top. What is its area?",
         figure: { kind: "shape", shape: "rect-with-semicircle", labels: ["8", "5"] },
         lines: [
           {
@@ -74,7 +74,7 @@ const parts: Part[] = [
       {
         do: "work",
         say: "Some edges have no number yet. Find them first.",
-        text: "An L: bottom 12, left 9, top 5, short right side 4. How far is it around?",
+        text: "An L shape: bottom 12 feet, left 9 feet, top 5 feet, short right side 4 feet. What is its perimeter?",
         figure: {
           kind: "shape",
           shape: "l-shape",
@@ -138,8 +138,24 @@ const parts: Part[] = [
   },
   {
     id: "m-area-and-perimeter-missing",
-    title: "Know the area? Find the side",
+    title: "Know the area or the perimeter? Find the side",
     steps: [
+      {
+        do: "work",
+        say: "Know the perimeter? Take away the sides you know.",
+        text: "A triangle has a perimeter of 30. Two of its sides are 8 and 12. How long is the third side, $x$?",
+        at: { x: 10 },
+        lines: [
+          {
+            say: "All three sides add to 30",
+            show: "$8 + 12 + x = 30$",
+            wrong: ["$8 \\cdot 12 \\cdot x = 30$"],
+            no: ["A perimeter adds the sides. Do not multiply them."],
+          },
+          { say: "Take away 20", show: "$x = 10$" },
+        ],
+        why: "$8 + 12 + 10 = 30$.",
+      },
       {
         do: "work",
         say: "Write the area formula. Then put in what you know.",

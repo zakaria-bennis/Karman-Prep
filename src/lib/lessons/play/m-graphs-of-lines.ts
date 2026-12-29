@@ -88,7 +88,7 @@ const parts: Part[] = [
           null,
           "The line falls, and it crosses the $y$-axis above 0.",
         ],
-        why: "Falling means $m$ is negative. Crossing above 0 means $b$ is positive.",
+        why: "Falling means $m$ is negative. Crossing above 0 means $b$ is positive. In a story, the height at $x = 0$ is the starting amount: here, 3.",
       },
     ],
   },
