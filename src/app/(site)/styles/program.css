@@ -58,8 +58,9 @@
     color-mix(in srgb, var(--mist) 38%, transparent) 60%,
     transparent 86%
   );
-  -webkit-mask-image: none;
-  mask-image: none;
+  /* by night the band is one even dark (painted.css): without this fade it began and ended in a straight line */
+  -webkit-mask-image: linear-gradient(transparent, #000 110px, #000 calc(100% - 110px), transparent);
+  mask-image: linear-gradient(transparent, #000 110px, #000 calc(100% - 110px), transparent);
 }
 .ks .pg-sect {
   display: grid;
