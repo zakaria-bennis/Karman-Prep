@@ -11,7 +11,8 @@
 //   person, and the tutor follows up in the morning.
 //   Sending is checked first (see `judge`): contact details and social accounts are not sent; vulgar
 //   or sexual words are not sent, with nothing said, and go to the tutor; passing answers about is
-//   not sent, warned about once, and the second time pauses the chats until the tutor has looked.
+//   not sent, warned about once, and the second time pauses the chats with other
+//   students until the tutor has looked.
 //   While the student is in a skill set, a quiz or an exam there is no chat and no sign of it.
 import { useSyncExternalStore } from "react";
 import type { Emoji } from "./ChatEmoji";
@@ -92,7 +93,7 @@ type State = {
   threads: Thread[];
   presence: Presence;
   /** How many times the check has caught answer-sharing. The first brings a warning; the second
-   *  pauses the student's chats until the tutor has looked. */
+   *  pauses the student's chats with other students until the tutor has looked. */
   strikes: number;
   warning: boolean;
   paused: boolean;
@@ -395,7 +396,7 @@ export const chat = {
           ...t,
           msgs: t.msgs.map((m) => (m.id === mine.id ? { ...m, state: "blocked", why } : m)),
         }));
-        // answer-sharing is counted: a warning the first time, then the chats are paused
+        // answer-sharing is counted: a warning the first time, then the chats with other students are paused
         if (why === "answers") {
           const strikes = state.strikes + 1;
           set({ ...state, strikes, warning: strikes === 1, paused: strikes >= 2 });

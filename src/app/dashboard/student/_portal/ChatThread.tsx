@@ -115,7 +115,8 @@ export default function ChatThread({
   /** Real messages: a private chat says so while its messages are being fetched. */
   live: boolean;
   presence: Presence;
-  /** The check has paused this student's chats until the tutor has looked. */
+  /** The check has paused this student's chats with other students until the tutor has looked. The
+   *  tutor's own chat stays open. */
   paused: boolean;
 }) {
   const afterHours = presence === "after";
@@ -368,8 +369,10 @@ export default function ChatThread({
 
       {thread.kind === "news" && !thread.canPost ? (
         <p className={styles.closed}>Only your tutor can post here</p>
-      ) : paused ? (
-        <p className={styles.closed}>Paused until your tutor reviews your chats</p>
+      ) : paused && thread.kind !== "tutor" ? (
+        <p className={styles.closed}>
+          Paused until your tutor reviews your chats. You can still write to your tutor.
+        </p>
       ) : (
         <footer>
           {thread.kind === "tutor" && afterHours && (
