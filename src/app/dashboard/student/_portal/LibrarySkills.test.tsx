@@ -21,6 +21,7 @@ vi.mock("./useNextSets", () => ({
   }),
 }));
 vi.mock("./practice", () => ({
+  Icon: () => null,
   Today: () => null,
   Modes: () => null,
   EndlessButton: () => <button type="button">Endless mode</button>,
@@ -91,7 +92,8 @@ it("a computer shows every shelf of the chosen domain, and any other domain is o
   show("Math", "Quadratic graphs");
   const four = within(screen.getByRole("navigation", { name: "Domains" }));
   expect(four.getByRole("button", { name: /^Advanced Math/ })).toHaveAttribute("aria-current");
-  expect(screen.getAllByRole("region")).toHaveLength(5);
+  // five shelves, and Up next over them
+  expect(screen.getAllByRole("region")).toHaveLength(6);
   const shelf = within(screen.getByRole("region", { name: "Quadratics" }));
   fireEvent.click(shelf.getByRole("button", { name: "Start Solving quadratic equations" }));
   expect(start.mock.lastCall![0]).toMatchObject({ name: "Solving quadratic equations" });
@@ -240,4 +242,22 @@ it("shows every skill of both subjects once, by its own name, in its domain", ()
     cleanup();
   }
   expect(FOLDERS72.length).toBeGreaterThan(8);
+});
+
+it("has the skill to do next on top with its Start, whatever domain is open, and on a computer the six after it", () => {
+  wide.now = true;
+  show("Math", "Slope and rate of change");
+  fireEvent.click(screen.getByRole("button", { name: /^Geometry and Trigonometry/ }));
+  const strip = within(screen.getByRole("region", { name: "Up next" }));
+  fireEvent.click(strip.getByRole("button", { name: "Start Slope and rate of change" }));
+  expect(start.mock.lastCall![0]).toMatchObject({ name: "Slope and rate of change" });
+  const rest = within(strip.getByRole("list", { name: "After that" })).getAllByRole("button");
+  expect(rest).toHaveLength(6);
+  fireEvent.click(rest[0]);
+  expect(onSkill).toHaveBeenLastCalledWith(expect.objectContaining({ domain: "Algebra" }));
+  cleanup();
+  wide.now = false;
+  show("Math", "Slope and rate of change");
+  expect(screen.getByRole("region", { name: "Up next" })).toHaveTextContent("Slope and rate");
+  expect(screen.queryByRole("list", { name: "After that" })).toBeNull();
 });
