@@ -10,19 +10,25 @@ import {
   saveDetails,
   saveRegistration,
   startReservation,
+  type ReserveResult,
 } from "@/lib/reserve/service";
 import { actionIp, withinLimit } from "@/lib/security/rate-limit";
 
 const REFUSED = { ok: false as const, error: "server" as const };
+
+/** Why a step was refused, with the line for the ones the form has no words of its own for. */
+const refused = (r: Extract<ReserveResult<unknown>, { ok: false }>) => ({
+  ok: false as const,
+  error: r.error,
+  ...(r.error === "hours" ? { line: r.line } : {}),
+});
 
 /** The first step: keep the lead and tell the founder. A parent's email is their account's. */
 export async function saveEmail(input: unknown) {
   const buyer = await reservingAccount();
   if (!buyer) return REFUSED;
   const result = await startReservation(input, buyer);
-  return result.ok
-    ? { ok: true as const, id: result.value.id }
-    : { ok: false as const, error: result.error };
+  return result.ok ? { ok: true as const, id: result.value.id } : refused(result);
 }
 
 /** The names step: add them to the saved reservation. */
@@ -30,7 +36,7 @@ export async function saveNames(input: unknown) {
   const buyer = await reservingAccount();
   if (!buyer) return REFUSED;
   const result = await saveDetails(input, buyer);
-  return result.ok ? { ok: true as const } : { ok: false as const, error: result.error };
+  return result.ok ? { ok: true as const } : refused(result);
 }
 
 /** The last step: add the cohort and the way of paying, and open our payment page. */
@@ -39,9 +45,15 @@ export async function payForSeat(input: unknown) {
   // each payment opened is made at Stripe: one account cannot open a stream of them
   if (!buyer || !(await withinLimit("form", buyer.clerkId))) return REFUSED;
   const result = await checkoutReservation(input, buyer);
-  return result.ok
-    ? { ok: true as const, url: result.value.url }
-    : { ok: false as const, error: result.error };
+  return result.ok ? { ok: true as const, url: result.value.url } : refused(result);
+}
+
+/** Asked by the payment page as its pay button is pressed: whether this seat can still be paid for. The
+ *  page may have been open since before Private hours were bought in another tab. No reason is given here:
+ *  the page loads again and says it. */
+export async function seatStillOpen(reservationId: string): Promise<boolean> {
+  const { stillPayable } = await import("@/lib/reserve/hours-first");
+  return stillPayable(String(reservationId));
 }
 
 /** On the payment page, the moment Stripe says the payment is made: mark the seat paid now, so the

@@ -122,7 +122,14 @@ export async function loadStudentBookings(
   who: { studentUuid: string; clerkId: string; pack: Pack },
   now: number,
   /** For a decision (book, cancel, move) and the Schedule: a failed read throws instead of reading as empty. */
-  { strict = false }: { strict?: boolean } = {}
+  {
+    strict = false,
+    grantsOnly = false,
+  }: {
+    strict?: boolean;
+    /** Without a package in force, count none of its hours (`pack` is then only a placeholder). */
+    grantsOnly?: boolean;
+  } = {}
 ): Promise<StudentBookings> {
   const nowIso = new Date(now).toISOString();
   const grants = rows<GrantRow>(
@@ -178,7 +185,9 @@ export async function loadStudentBookings(
 
   const packagesHours = grants.length
     ? grants.reduce((n, g) => n + packHours(g.plan_id as Pack), 0)
-    : packHours(who.pack);
+    : grantsOnly
+      ? 0
+      : packHours(who.pack);
   // a refunded purchase counts only for the hours still paid for (stripe-events.ts, onHoursRefund)
   const bought =
     packagesHours +

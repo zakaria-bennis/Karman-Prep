@@ -62,3 +62,12 @@ it("stops a stream of payments or of answers", async () => {
   expect(service.checkoutReservation).not.toHaveBeenCalled();
   expect(service.saveRegistration).not.toHaveBeenCalled();
 });
+
+it("passes on why a seat must wait for Private hours", async () => {
+  m.profile = { ...me, viewing: false };
+  const no = { ok: false, error: "hours", line: "4 left" };
+  for (const step of [service.startReservation, service.saveDetails, service.checkoutReservation])
+    step.mockResolvedValueOnce(no as never);
+  limit.withinLimit.mockResolvedValue(true);
+  for (const call of [saveEmail, saveNames, payForSeat]) expect(await call({})).toEqual(no);
+});

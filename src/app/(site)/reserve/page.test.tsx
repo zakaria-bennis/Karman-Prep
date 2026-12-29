@@ -5,6 +5,7 @@ const mocks = vi.hoisted(() => ({
   auth: vi.fn(),
   profile: vi.fn(),
   open: vi.fn(),
+  first: vi.fn(),
   redirect: vi.fn((path: string) => {
     throw new Error(`redirect:${path}`);
   }),
@@ -13,6 +14,7 @@ vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
 vi.mock("@/lib/auth/dev-auth", () => ({ safeAuth: mocks.auth }));
 vi.mock("@/lib/reserve/buyer", () => ({ reserveProfile: mocks.profile }));
+vi.mock("@/lib/reserve/hours-first", () => ({ ownHoursFirst: mocks.first }));
 vi.mock("@/lib/reserve/service", () => ({ openReservation: mocks.open }));
 vi.mock("@/components/site/SitePage", () => ({
   default: ({ children }: { children: React.ReactNode }) => children,
@@ -24,6 +26,7 @@ import ReservePage from "./page";
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.first.mockResolvedValue(null);
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 afterEach(() => vi.useRealTimers());
@@ -92,4 +95,33 @@ it("still shows the form at 23:30 Central on the last close day", async () => {
   const html = renderToStaticMarkup(await ReservePage());
   expect(html).not.toContain("Registration is closed for now.");
   expect(mocks.open).toHaveBeenCalledWith("user_1");
+});
+
+it("shows a student their Private hours in place of the form, and only the way to use them", async () => {
+  const first = {
+    headline: "Use your private hours first.",
+    line: "4 left.",
+    button: "Go",
+    href: "/s",
+  };
+  mocks.first.mockResolvedValue(first);
+  // an account not set up yet is asked too: a package can be bought before the questions
+  for (const who of ["student", null]) {
+    mocks.profile.mockResolvedValue({ ...family, who });
+    const page = await ReservePage();
+    expect(page.props).toEqual(first);
+    expect(renderToStaticMarkup(page).match(/<a /g)).toHaveLength(1);
+  }
+  expect(mocks.open).not.toHaveBeenCalled();
+});
+
+it("opens the form for a parent, and when a student's hours cannot be read (payment is refused later)", async () => {
+  mocks.open.mockResolvedValue(null);
+  mocks.profile.mockResolvedValue(family);
+  await ReservePage();
+  expect(mocks.first).not.toHaveBeenCalled();
+  mocks.profile.mockResolvedValue({ ...family, who: "student" });
+  mocks.first.mockRejectedValue(new Error("Synthetic"));
+  await ReservePage();
+  expect(mocks.open).toHaveBeenCalledTimes(2);
 });

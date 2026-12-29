@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import SitePage from "@/components/site/SitePage";
 import { litFonts } from "@/components/site/home/fonts";
 import { planBullets } from "@/components/site/deal/pricing-data";
+import Notice from "@/components/site/reserve/Notice";
 import Paid from "@/components/site/reserve/Paid";
 import PayStage from "@/components/site/reserve/PayStage";
 import PayTrouble from "@/components/site/reserve/PayTrouble";
@@ -15,7 +16,7 @@ import { seatEndsLine } from "@/lib/reserve/ends-line";
 import { isSeatParent, seatPayPath } from "@/lib/reserve/pay-path";
 import { buyerOf, paymentFor, referenceOf } from "@/lib/reserve/service";
 import { SITE } from "@/lib/marketing/site-copy";
-import { seatPaid } from "../actions";
+import { seatPaid, seatStillOpen } from "../actions";
 
 export const metadata = {
   title: { absolute: "Karman Prep: Payment" },
@@ -59,6 +60,7 @@ export default async function ReservePayPage({
     if (me !== buyer) redirect(ROUTES.reserve);
   }
   if (pay.state === "trouble") return <PayTrouble again={here} />;
+  if (pay.state === "hours") return <Notice {...pay.first} />;
   const { seat } = pay;
   // a Pro plan this seat ends, said before paying (founder, 2026-12-17)
   const ends = pay.state === "open" ? await seatEndsLine(seat) : null;
@@ -82,6 +84,7 @@ export default async function ReservePayPage({
           <PayStage
             flow="reserve"
             settle={seatPaid.bind(null, seat.id)}
+            payable={seatStillOpen.bind(null, seat.id)}
             clientSecret={pay.clientSecret}
             tapSecret={pay.tapSecret}
             publishableKey={process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? ""}

@@ -24,6 +24,7 @@ vi.mock("@/lib/integrations/stripe/client", () => ({
   },
 }));
 vi.mock("@/lib/plans/resolve", () => ({ recordPurchaseGrant: h.grant }));
+vi.mock("@/lib/checkout/private-hours", () => ({ hoursToUse: async () => null }));
 vi.mock("@/lib/checkout/package-rules", () => ({
   alertCohortOverPrivate: async () => {},
   endPlansForSeat: async () => {},

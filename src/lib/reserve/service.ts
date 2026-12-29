@@ -17,6 +17,7 @@
 import type Stripe from "stripe";
 import { keepCheckout } from "./keep-checkout";
 import { seatAdded } from "./seat-added";
+import { seatHoursFirst, type HoursFirst } from "./hours-first";
 import { createReservationCheckoutSession, stripe } from "@/lib/integrations/stripe/client";
 import { recordPurchaseGrant } from "@/lib/plans/resolve";
 import { keepDeposit } from "@/lib/plans/cohort-deposits";
@@ -48,7 +49,9 @@ import { detailsSchema, emailSchema, registrationSchema, seatSchema } from "./sc
 
 export type ReserveResult<T> =
   | { ok: true; value: T }
-  | { ok: false; error: "invalid" | "closed" | "server" | "role" };
+  | { ok: false; error: "invalid" | "closed" | "server" | "role" }
+  /** The student still has Private hours to use (hours-first.ts); `line` says so. */
+  | { ok: false; error: "hours"; line: string };
 
 export type { Buyer, Reservation };
 
@@ -78,6 +81,13 @@ export async function startReservation(
     const parent = await becomeParent(buyer.clerkId).catch(() => ({ ok: false as const }));
     if (!parent.ok) return { ok: false, error: "role" };
   }
+  // a student with Private hours to use starts nothing (Reserve says so first; this is a page left open).
+  // Nothing is sold here, so hours that cannot be read stop no one yet
+  const first =
+    c.filledBy === "student"
+      ? await hoursFirstOf("student", buyer.clerkId).catch(() => null)
+      : null;
+  if (first) return { ok: false, error: "hours", line: first.line };
   const db = createAdminClient();
   // one unfinished reservation per account: coming back carries on with it. One already paid for (its
   // bank is still sending the money) is left alone, and this is a new one (checkout-made.ts)
@@ -168,8 +178,18 @@ export async function saveDetails(
   }
   // no row: the id came from the bot trap or another account's reservation, or the seat is already paid;
   // either way nothing to do
-  return data ? { ok: true, value: null } : { ok: false, error: "invalid" };
+  if (!data) return { ok: false, error: "invalid" };
+  // now that the student has a name: hours to use are said here, before the way to pay is asked
+  const first = await hoursFirstOf(
+    (row as Reservation).filled_by,
+    buyer.clerkId,
+    d.studentFirst
+  ).catch(() => null);
+  return first ? { ok: false, error: "hours", line: first.line } : { ok: true, value: null };
 }
+
+const hoursFirstOf = (filled_by: Reservation["filled_by"], buyer: string, name = "") =>
+  seatHoursFirst({ filled_by, student_first_name: name, details: { buyer } });
 
 /** Opens the payment for the buyer's own reservation. */
 export async function checkoutReservation(
@@ -194,6 +214,9 @@ export async function checkoutReservation(
   const made = await checkoutMade(r);
   if (made !== "free") return { ok: false, error: made === "made" ? "invalid" : "server" };
   try {
+    // Private hours come first (package-rules.ts); hours that cannot be read sell nothing
+    const first = await seatHoursFirst(r);
+    if (first) return { ok: false, error: "hours", line: first.line };
     const customerId =
       r.stripe_customer_id ??
       (
@@ -355,6 +378,8 @@ export async function paymentFor(
   | { state: "paid" | "clearing"; seat: Reservation }
   /** Stripe could not be asked: the family may have just paid, so they are not sent to start again. */
   | { state: "trouble"; seat: Reservation }
+  /** The student has Private hours to use first: nothing is opened to pay with. */
+  | { state: "hours"; seat: Reservation; first: HoursFirst }
   | null
 > {
   if (!/^[0-9a-f-]{36}$/i.test(reservationId)) return null;
@@ -384,6 +409,9 @@ export async function paymentFor(
     const now = new Date();
     const sale = seatSale(seat.program_id ?? UNDECIDED, now);
     if (!sale.open) return null;
+    // Private hours come first, those bought since this payment was opened included
+    const first = await seatHoursFirst(seat, !isSeatParent(seat, parentToken));
+    if (first) return { state: "hours", seat, first };
     const until = sale.expiresAt ? { expiresAt: sale.expiresAt } : {};
     if (retried && seat.program_id && seat.payment_option && seat.stripe_customer_id) {
       session = await createReservationCheckoutSession({

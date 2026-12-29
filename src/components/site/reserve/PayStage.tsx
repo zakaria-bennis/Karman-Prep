@@ -134,6 +134,9 @@ export interface PayStageProps {
     /** A plan that starts with free days: they run, or the card had them before and was charged. */
     trial?: "running" | "charged";
   }>;
+  /** Asked as a payment is pressed: false when this page may no longer take it (Private hours bought, or
+   *  the seat paid, in another tab). The page then loads again, and says why. */
+  payable?: () => Promise<boolean>;
   /** The checkout behind the list of ways to pay. */
   clientSecret: string;
   /** The checkout behind the one-tap buttons (Link, Apple Pay, Google Pay), or "" when there is none. */
@@ -246,6 +249,20 @@ export default function PayStage(p: PayStageProps) {
     });
   };
 
+  /** Whether to go on and charge. A page that may no longer be paid loads again; an answer that never
+   *  came charges nothing and says so. */
+  const mayPay = async (): Promise<boolean> => {
+    if (!p.payable) return true;
+    const open = await p.payable().catch(() => null);
+    if (open) return true;
+    if (open === false) window.location.reload();
+    else {
+      setBusy(false);
+      setBad(W.errors.pay);
+    }
+    return false;
+  };
+
   useEffect(() => {
     let live = true;
     track("form_step", { form: p.flow, step: "pay-page", kind: "view" });
@@ -335,6 +352,7 @@ export default function PayStage(p: PayStageProps) {
           setBusy(true);
           setBad("");
           track("form_step", { form: p.flow, step: "pay-page", kind: "choice", value: "one-tap" });
+          if (!(await mayPay())) return event.paymentFailed({ reason: "fail" });
           const result = await tap.actions.confirm({
             expressCheckoutConfirmEvent: event,
             redirect: "if_required",
@@ -394,6 +412,7 @@ export default function PayStage(p: PayStageProps) {
     }
     setBusy(true);
     setBad("");
+    if (!(await mayPay())) return;
     const result = await go.confirm({ redirect: "if_required", phoneNumber: dialPhone(phone) });
     // a way that leaves the site (a pay-later plan, a wallet) comes back to this page, which then
     // shows "paid"; a card is settled right here

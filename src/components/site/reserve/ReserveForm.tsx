@@ -276,7 +276,7 @@ export default function ReserveForm({
           );
           if (res.ok) return window.location.assign(res.url);
           setPay(null);
-          failed(res.error);
+          failed(res);
         }),
       220
     );
@@ -310,10 +310,11 @@ export default function ReserveForm({
    *  line, where an uncaught error in the transition would put up the error screen instead. */
   const reach = <T,>(call: Promise<T>) =>
     call.catch(() => ({ ok: false as const, error: "server" as const }));
-  const failed = (error: string) =>
+  const failed = ({ error, line }: { error: string; line?: string }) =>
     setBad({
       form:
-        error === "closed" ? W.errors.closed : error === "role" ? W.errors.role : W.errors.server,
+        line ??
+        (error === "closed" ? W.errors.closed : error === "role" ? W.errors.role : W.errors.server),
     });
   /** The reservation, made the first time something is saved (a parent's needs no email typed). */
   const reservation = async (filledBy: Who): Promise<string | null> => {
@@ -326,7 +327,7 @@ export default function ReserveForm({
       })
     );
     if (!res.ok) {
-      failed(res.error);
+      failed(res);
       return null;
     }
     setId(res.id);
@@ -366,7 +367,7 @@ export default function ReserveForm({
             phone: v.phone,
           })
         );
-        if (!res.ok) return failed(res.error);
+        if (!res.ok) return failed(res);
         go(next("parent"));
       });
     },

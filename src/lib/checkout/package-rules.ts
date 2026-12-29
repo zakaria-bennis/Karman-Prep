@@ -1,12 +1,20 @@
 import "server-only";
 /*
- * Two rules on Private hours (founder, 2026-12-02):
+ * Nobody holds a Cohort seat and Private hours at once (founder, 2026-12-29): "Students who are cohorts
+ * cannot purchase private hours, and private students must use all their credits before they join a
+ * cohort." His two halves of it, and what a purchase does to Pro:
  *
- * 1. "Cohort students cannot buy one-on-one hours." A student on the Cohort now (cohort-now.ts) is
+ * 1. "Cohort students cannot buy one-on-one hours" (2026-12-02). A student on the Cohort now (cohort-now.ts) is
  *    refused a package and extra hours at every step: checkout start, the payment page, the
  *    Schedule's hours, the guest claim and the webhook; the screens use the same check to hide the
  *    offer.
- * 2. "As soon as they get Private, they are auto-canceled from Pro. Make sure that's seamless so they
+ * 2. A student with hours still to use (private-hours.ts; a session booked for later counts) is refused
+ *    a seat and its deposit before any payment: Reserve and its payment page, the pay button of a page
+ *    left open, a parent paying for a connected student (reserve/hours-first.ts), and the in-app seat
+ *    (start-checkout.ts). A seat already paid is never refused, canceled or refunded by itself, nor are
+ *    its installments: when a payment turns out to be for such a student, the founder is told
+ *    (alertCohortOverPrivate).
+ * 3. "As soon as they get Private, they are auto-canceled from Pro. Make sure that's seamless so they
  *    don't lose Pro features." The same holds for a Cohort seat (billing test, 2026-12-17: the Cohort
  *    includes "Everything in Pro", offer.ts, so billing both is double billing). Once a package is confirmed paid and its grant written, the student's
  *    renewing Pro plan is cancelled in Stripe at once (`endReplacedPlans`). It runs once
@@ -35,6 +43,8 @@ import { PLAN_NAMES } from "@/lib/student/plan-gate";
 import { alertUntilSent } from "@/lib/billing/alerts";
 import { notAtStripe } from "@/lib/billing/rules";
 import { stripeKeyMode } from "@/lib/integrations/key-mode";
+import { hoursText } from "@/lib/bookings/rules";
+import { hoursToUse, type HoursToUse } from "./private-hours";
 import { syncProWithCohort } from "./pro-until-cohort";
 import { BILLING, ENDED, ENDS_WITH_COHORT, REPLACED } from "./renewing";
 
@@ -570,41 +580,17 @@ export async function endClaimedPlan(
   return [];
 }
 
-/** What Private the student holds now: a package that counts, and hours bought on the Schedule tab
- *  (private_hour_purchases). Throws when something cannot be read. */
-async function privateHeld(studentClerkId: string): Promise<string[]> {
-  const plan = await getPlan(studentClerkId, undefined, undefined, PAID_ONLY);
-  const held = plan.planIds.filter((id) => id === "private-10" || id === "private-20").map(nameOf);
-  const { data: user, error } = await db()
-    .from("users")
-    .select("id")
-    .eq("clerk_id", studentClerkId)
-    .maybeSingle();
-  if (error) throw new Error(`the account could not be read: ${error.message}`);
-  const id = (user as { id?: string } | null)?.id;
-  if (!id) return held;
-  const { data: bought, error: hoursError } = await db()
-    .from("private_hour_purchases")
-    .select("hours")
-    .eq("user_id", id);
-  if (hoursError) throw new Error(`the Schedule hours could not be read: ${hoursError.message}`);
-  const hours = ((bought ?? []) as { hours: number }[]).reduce((t, r) => t + r.hours, 0);
-  if (hours > 0) held.push(`${hours} hours bought on the Schedule tab`);
-  return held;
-}
-
 /**
- * A Cohort seat just paid for a student who already holds Private hours (a package that counts, or
- * hours bought on the Schedule tab): Cohort students cannot have hours (founder, 2026-12-02), and
- * nothing is cancelled by itself (the hours were paid), so the founder is told, once per payment, to
+ * A Cohort seat just paid for a student who still has Private hours to use (private-hours.ts). It is
+ * refused before payment, so this is a payment the student could not be known from: nothing is cancelled by itself (the hours were paid), so the founder is told, once per payment, to
  * sort it out with the family. The alert is recorded before it is sent, so an unsent one shows on the
  * admin portal's Today; when the hours cannot be checked, the founder is told to check by hand. Throws
  * when anything failed, so the webhook retries; a caller that must not block catches it.
  */
 export async function alertCohortOverPrivate(studentClerkId: string, ref: string): Promise<void> {
-  let held: string[];
+  let held: HoursToUse | null;
   try {
-    held = await privateHeld(studentClerkId);
+    held = await hoursToUse(studentClerkId);
   } catch (error) {
     await alertUntilSent(`cohort-over-private-check:${ref}`, "cohort-over-private", {
       subject: "Cohort paid: check by hand for Private hours",
@@ -616,11 +602,11 @@ export async function alertCohortOverPrivate(studentClerkId: string, ref: string
     });
     throw error;
   }
-  if (!held.length) return;
+  if (!held) return;
   await alertUntilSent(`cohort-over-private:${ref}`, "cohort-over-private", {
     subject: "Cohort paid for a student who holds Private hours",
     lines: [
-      `A student who holds ${held.join(" and ")} just paid for the Cohort.`,
+      `A student with ${hoursText(held.total)} Private hours still to use just paid for the Cohort.`,
       "Cohort students cannot have Private hours. Nothing was cancelled or refunded: ask the family which they want, then refund one.",
       `Payment ${ref}.`,
     ],

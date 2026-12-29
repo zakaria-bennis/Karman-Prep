@@ -1,14 +1,15 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import SitePage from "@/components/site/SitePage";
 import { litFonts } from "@/components/site/home/fonts";
 import { pageMeta } from "@/components/site/meta";
 import { safeAuth } from "@/lib/auth/dev-auth";
+import Notice from "@/components/site/reserve/Notice";
 import ReserveForm from "@/components/site/reserve/ReserveForm";
 import { ROUTES } from "@/components/site/routes";
 import { CONTACT, MARCH_PROGRAM as MP, formatPrice } from "@/lib/marketing/offer";
 import { RESERVE } from "@/lib/marketing/reserve-copy";
 import { reserveProfile } from "@/lib/reserve/buyer";
+import { ownHoursFirst } from "@/lib/reserve/hours-first";
 import { openPrograms } from "@/lib/reserve/programs";
 import { openReservation } from "@/lib/reserve/service";
 
@@ -34,6 +35,16 @@ export default async function ReservePage() {
     // would see the session and send them straight back here, for ever.
     return <Notice {...RESERVE.noEmail} href={`mailto:${CONTACT.general}`} />;
   }
+  // a student with Private hours to use sees that in place of the form (package-rules.ts). When the hours
+  // cannot be read the form opens, and its payment does not until they can
+  const first =
+    me.who === "parent"
+      ? null
+      : await ownHoursFirst(me.clerkId).catch((e) => {
+          console.error("[reserve] the Private hours could not be read", e);
+          return null;
+        });
+  if (first) return <Notice {...first} />;
   // with no cohort open there is nothing to reserve (the server refuses too): no months, no "Not sure
   // yet", only the way to talk to Karman
   const programs = openPrograms(new Date());
@@ -65,39 +76,6 @@ export default async function ReservePage() {
               : null
           }
         />
-      </section>
-    </SitePage>
-  );
-}
-
-/** One card in place of the form: why there is nothing to reserve, and the way on. */
-function Notice({
-  headline,
-  line,
-  button,
-  href,
-}: {
-  headline: string;
-  line: string;
-  button: string;
-  href: string;
-}) {
-  return (
-    <SitePage kind="lit" noTheme className={litFonts}>
-      <section className="pg-hero gq rs-page" id="top" aria-label={RESERVE.title}>
-        <div className="mist" aria-hidden="true" />
-        <div className="rs gq-card">
-          <div className="rs-step">
-            <h1 tabIndex={-1}>{headline}</h1>
-            <p className="rs-note">{line}</p>
-            <div className="rs-nav">
-              <span />
-              <Link className="btn" href={href}>
-                <span className="lb">{button}</span>
-              </Link>
-            </div>
-          </div>
-        </div>
       </section>
     </SitePage>
   );
