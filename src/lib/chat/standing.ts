@@ -28,6 +28,9 @@ export type PauseReason = "integrity" | "content";
 export interface Standing {
   strikes: number;
   paused: boolean;
+  /** When the pause began, and why; only while there is one. */
+  pausedAt?: string;
+  reason?: PauseReason;
 }
 export const GOOD_STANDING: Standing = { strikes: 0, paused: false };
 
@@ -71,14 +74,20 @@ export async function getStanding(userUuid: string): Promise<Standing> {
   const supabase = createAdminClient();
   const { data, error } = await supabase
     .from("chat_standing")
-    .select("integrity_strikes, paused_at")
+    .select("integrity_strikes, paused_at, paused_reason")
     .eq("user_id", userUuid)
     .maybeSingle();
   if (noTableYet(error)) return GOOD_STANDING;
   if (error) throw error;
-  return data
-    ? { strikes: data.integrity_strikes, paused: data.paused_at !== null }
-    : GOOD_STANDING;
+  if (!data) return GOOD_STANDING;
+  return data.paused_at === null
+    ? { strikes: data.integrity_strikes, paused: false }
+    : {
+        strikes: data.integrity_strikes,
+        paused: true,
+        pausedAt: data.paused_at,
+        reason: data.paused_reason === "content" ? "content" : "integrity",
+      };
 }
 
 /** Each try that fails means another message was counted meanwhile. */
@@ -132,11 +141,16 @@ export async function applyConsequence(
   throw new Error("a strike could not be counted");
 }
 
-/** A tutor or admin has looked: the pause is lifted and the count starts again. */
-export async function liftPause(userUuid: string, reviewerUuid: string): Promise<void> {
+/** A tutor or admin has looked: the pause is lifted and the count starts again. `pausedAt` ends that pause
+ *  only; false when it is no longer the one in force. */
+export async function liftPause(
+  userUuid: string,
+  reviewerUuid: string,
+  pausedAt?: string
+): Promise<boolean> {
   const supabase = createAdminClient();
   const now = new Date().toISOString();
-  const { error } = await supabase
+  const write = supabase
     .from("chat_standing")
     .update({
       integrity_strikes: 0,
@@ -147,7 +161,11 @@ export async function liftPause(userUuid: string, reviewerUuid: string): Promise
       updated_at: now,
     })
     .eq("user_id", userUuid);
+  const { data, error } = await (pausedAt ? write.eq("paused_at", pausedAt) : write).select(
+    "user_id"
+  );
   if (error) throw error;
+  return data.length > 0;
 }
 
 export interface PausedStudent {

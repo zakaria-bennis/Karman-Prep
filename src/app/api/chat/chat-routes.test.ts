@@ -54,6 +54,8 @@ import { GET as readDms, POST as sendDm } from "./dm/route";
 import { POST as markRead } from "./dm/read/route";
 import { GET as threads } from "./dm/threads/route";
 import { GET as me } from "./me/route";
+import { POST as presence } from "./presence/route";
+import { POST as react } from "./react/route";
 import { POST as sendToClass } from "./send/route";
 import { PAUSED_MESSAGE } from "@/lib/chat/standing";
 import { isStudentInCohort } from "@/lib/supabase/queries/chat";
@@ -380,5 +382,62 @@ describe("a paused student", () => {
       message: PAUSED_MESSAGE,
     });
     expect(t.tables.chat_standing[0].paused_at).not.toBeNull();
+  });
+
+  it("reacts to nothing a classmate reads, and to their own tutor's messages as before", async () => {
+    const inClass = (n: number, from: string) => ({
+      id: M(n),
+      channel_id: M(7),
+      sender_id: from,
+      moderation_status: "approved",
+    });
+    t.tables.chat_messages = [inClass(1, "ana"), inClass(2, "tutor")];
+    t.tables.direct_messages = [dm(3, "ana", "maya"), dm(4, "tutor", "maya", { cohort_id: null })];
+    const press = async (who: string, kind: string, n: number, reaction: string | null = "up") => {
+      t.as = `c_${who}`;
+      return react(post({ kind, messageId: M(n), reaction }));
+    };
+    for (const [kind, n] of [
+      ["channel", 1],
+      ["channel", 2], // an announcement or a word of the tutor's: the class sees it
+      ["dm", 3],
+    ] as const) {
+      const res = await press("maya", kind, n);
+      expect(res.status).toBe(403);
+      expect(await res.json()).toEqual({ paused: true, message: PAUSED_MESSAGE });
+    }
+    expect(t.tables.chat_reactions).toEqual([]);
+    expect((await press("maya", "dm", 4)).status).toBe(200);
+    // one already there may be taken back, and nobody else is stopped
+    expect((await press("maya", "channel", 1, null)).status).toBe(200);
+    expect((await press("ana", "channel", 1)).status).toBe(200);
+    expect((await press("tutor", "channel", 1)).status).toBe(200);
+  });
+
+  it("sends no picture and no question to classmates either", async () => {
+    t.as = "c_maya";
+    const extras = {
+      mediaUrls: ["c_maya/11111111-1111-4111-8111-111111111111.jpg"],
+    };
+    expect((await sendDm(post({ recipientId: "c_ana", ...extras }))).status).toBe(403);
+    expect(
+      (await sendToClass(post({ channelId: M(7), messageType: "qa_question", ...extras }))).status
+    ).toBe(403);
+    expect(t.tables.direct_messages).toEqual([]);
+    expect(t.tables.chat_messages).toEqual([]);
+    expect((await sendDm(post({ recipientId: "c_tutor", ...extras }))).status).toBe(201);
+  });
+
+  it("is seen writing by their own tutor only", async () => {
+    const typing = async (who: string, place: unknown) => {
+      t.as = `c_${who}`;
+      t.tables.chat_presence = [];
+      await presence(post({ typing: place }));
+      return t.tables.chat_presence[0]?.typing_in ?? null;
+    };
+    expect(await typing("maya", { channelId: M(7) })).toBeNull();
+    expect(await typing("maya", { withClerkId: "c_ana" })).toBeNull();
+    expect(await typing("maya", { withClerkId: "c_tutor" })).not.toBeNull();
+    expect(await typing("ana", { channelId: M(7) })).not.toBeNull();
   });
 });

@@ -515,6 +515,8 @@ export async function connectLive(
               ? sent.body.message
               : (sent.body.error ?? "Not sent.");
           mark({ state: "blocked", note: said });
+          // kept with what the server last said of this student, or the next read would forget it
+          if (sent.body.paused) me = { ...me, paused: true };
           if (sent.body.warning || sent.body.paused)
             own.set({
               warning: !!sent.body.warning,

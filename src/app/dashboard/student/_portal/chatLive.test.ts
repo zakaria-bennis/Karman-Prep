@@ -105,6 +105,49 @@ describe("a Private student's tutor chat after one failed read (sweep, 2026-12-0
   });
 });
 
+describe("a pause, on the student's open page", () => {
+  it("stays through the next reads, and goes by itself once the tutor has ended it", async () => {
+    vi.useFakeTimers();
+    let paused = false;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        if (url === "/api/chat/me")
+          return reply({
+            selfUuid: "self-p",
+            classes: [],
+            tutor: { clerkId: "user_tutor_p", name: "Tutor P", here: true },
+            paused,
+          });
+        if (url === "/api/chat/dm/threads") return reply({ threads: [] });
+        if (url === "/api/chat/dm") {
+          paused = true;
+          return new Response(
+            JSON.stringify({ rejected: true, paused: true, message: "Paused." }),
+            {
+              status: 400,
+            }
+          );
+        }
+        return reply({});
+      })
+    );
+    chat.account("user_p");
+    const stop = await connectLive();
+    expect(store.get().paused).toBe(false);
+    chat.send("tutor", { text: "the answer is B" });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(store.get().paused).toBe(true);
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(store.get().paused).toBe(true);
+    paused = false;
+    await vi.advanceTimersByTimeAsync(65_000);
+    expect(store.get().paused).toBe(false);
+    if (typeof stop === "function") stop();
+    chat.account(null);
+  });
+});
+
 describe("the chat's first read when it fails (sweep, 2026-12-09)", () => {
   it("says it failed, so the page never says No chats yet", async () => {
     vi.stubGlobal(

@@ -6,7 +6,7 @@
 // With room, the chats are listed at the left and the open one is at the right. On a phone the list
 // has the page, and a chat opened from it takes the page, with the way back in the title row.
 import gsap from "gsap";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import ChatThread, { Face, Here, TutorTag, gist } from "./ChatThread";
 import { classFaces, chat, meet, personOf, useChat, type Presence, type Thread } from "./chatStore";
 import { connectLive } from "./chatLive";
@@ -128,6 +128,7 @@ export default function Chat({
   onTrail,
   openWith = null,
   peer = "Classmate",
+  noteOn,
 }: {
   rail: boolean;
   /** A Private student: one chat, with their tutor. */
@@ -138,6 +139,8 @@ export default function Chat({
   openWith?: { id: string; name: string } | null;
   /** Who the other person in a private chat is: a tutor's are their students. */
   peer?: "Classmate" | "Student";
+  /** What to say over the private chat with this person (clerk id). */
+  noteOn?: (clerkId: string) => ReactNode;
 }) {
   const { threads, presence, paused, warning, inQuiz, live, peers } = useChat();
   // signed in, with a class chat: the messages are the real ones. Otherwise the stand-ins stay.
@@ -273,7 +276,7 @@ export default function Chat({
             ))}
           </ul>
           {/* a classmate not yet written to */}
-          {strangers.length > 0 && (
+          {strangers.length > 0 && !paused && (
             <div ref={fresh} className={styles.fresh}>
               <button
                 type="button"
@@ -340,6 +343,7 @@ export default function Chat({
             live={live}
             ready={!live || tried}
             peer={peer}
+            note={shown.kind === "dm" && shown.peerId ? noteOn?.(shown.peerId) : null}
           />
         </div>
       )}
