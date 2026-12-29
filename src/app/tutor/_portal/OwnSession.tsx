@@ -176,8 +176,8 @@ function Fields({
         </Row>
       </div>
       <p className={s.sheetLine}>
-        {student?.first ?? "Your student"} will see it in Karman. We don&apos;t email students about
-        it.
+        {student?.first ?? "Your student"} will see the session in Karman. We don&apos;t email
+        students about it.
       </p>
       {why && <Say tone="problem">{why}</Say>}
       <button

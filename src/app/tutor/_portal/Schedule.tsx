@@ -309,7 +309,7 @@ function Session({
       <>
         <p className={s.when}>
           {of.kind === "own"
-            ? `This takes the session off your Schedule and ${student?.first ?? of.who}'s.${otherWeeks(of, sessions).length > 0 ? " Your other weeks together stay." : ""} We don't email students about it.`
+            ? `This takes the session off your Schedule, and ${student?.first ?? of.who} will no longer see it in Karman.${otherWeeks(of, sessions).length > 0 ? " Your other weeks together stay." : ""} We don't email students about it.`
             : `${student?.first ?? of.who} and their parents get an email, and the hours go back to them. They book a new time on your calendar.`}
         </p>
         {error && <Say tone="problem">{error}</Say>}

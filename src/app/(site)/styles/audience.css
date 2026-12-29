@@ -443,7 +443,7 @@
 .ks .pt {
   width: 100%;
   display: grid;
-  grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
+  grid-template-columns: minmax(300px, 440px) minmax(0, 1fr);
   align-items: center;
   gap: clamp(20px, 2.6vw, 44px);
 }

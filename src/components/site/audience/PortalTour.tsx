@@ -75,7 +75,7 @@ export const POINTS: readonly {
   {
     shot: "week",
     desk: [1010, 427],
-    narrow: [351, 900],
+    narrow: [351, 793],
     color: "#e5484d",
     icon: <Sticker name="schedule" size={44} />,
   },
