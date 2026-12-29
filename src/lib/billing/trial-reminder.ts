@@ -20,7 +20,8 @@ import { claimOnce, releaseClaim } from "./alerts";
 const HOUR = 60 * 60 * 1000;
 /** How long before the first payment the reminder goes out. */
 export const REMIND_BEFORE_HOURS = 24;
-export const REMIND_TUTOR_BEFORE_HOURS = 7 * 24;
+/** Two hours over the week: this runs hourly, and one that failed is sent the next hour. */
+export const REMIND_TUTOR_BEFORE_HOURS = 7 * 24 + 2;
 /** The day is said in Central time, as the site's other dates are. */
 const ZONE = "America/Chicago";
 

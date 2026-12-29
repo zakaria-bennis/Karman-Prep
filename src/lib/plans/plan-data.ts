@@ -19,6 +19,8 @@ export interface SubscriptionRecord {
   planId: string | null;
   status: string;
   currentPeriodEnd: string | null;
+  createdAt?: string | null;
+  trialEnd?: string | null;
   stripeSubscriptionId: string;
 }
 

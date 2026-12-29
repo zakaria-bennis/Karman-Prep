@@ -17,7 +17,11 @@ import { scheduleCohortInstallments } from "@/lib/integrations/stripe/installmen
 import { onInstallmentsChange } from "@/lib/billing/installments-ended";
 import { withWebhookInstrumentation } from "@/lib/observability/webhook";
 import { chargeMetadataSchema, purchaseMetadataSchema } from "@/lib/integrations/stripe/schemas";
-import { hasNoRowByDesign, subscriptionRow } from "@/lib/integrations/stripe/subscription-row";
+import {
+  endedAt,
+  hasNoRowByDesign,
+  subscriptionRow,
+} from "@/lib/integrations/stripe/subscription-row";
 import { createAdminClient } from "@/lib/supabase/server";
 import { welcomeStudent } from "@/lib/billing/welcome";
 import { alertSecondPro } from "@/lib/billing/two-pro";
@@ -164,7 +168,7 @@ export const POST = withWebhookInstrumentation(
           // has one, and a 500 would make Stripe retry for days. Any other miss is logged once.
           const { data: saved, error: saveError } = await supabase
             .from("subscriptions")
-            .update({ status: "canceled", canceled_at: new Date().toISOString() })
+            .update({ status: "canceled", canceled_at: endedAt(sub) })
             .eq("stripe_subscription_id", sub.id)
             .select("id, user_id, plan_id")
             .maybeSingle();

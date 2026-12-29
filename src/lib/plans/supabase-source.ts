@@ -164,7 +164,9 @@ export function supabasePlanDataSource(
         (from, to) =>
           db
             .from("subscriptions")
-            .select("user_id, plan_id, status, current_period_end, stripe_subscription_id")
+            .select(
+              "user_id, plan_id, status, current_period_end, created_at, trial_end, stripe_subscription_id"
+            )
             .in("user_id", [...userIds])
             .order("id", { ascending: true })
             .range(from, to),
@@ -175,6 +177,8 @@ export function supabasePlanDataSource(
         planId: row.plan_id,
         status: row.status,
         currentPeriodEnd: row.current_period_end,
+        createdAt: row.created_at,
+        trialEnd: row.trial_end,
         stripeSubscriptionId: row.stripe_subscription_id,
       }));
     },

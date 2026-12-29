@@ -465,7 +465,7 @@ none: Not on the map yet. Book a call and yours can be next.
 headline: Walk into every session knowing what to teach
 text: Karman shows you what each student missed and why, lines up the questions to go over together, and writes the status email to their parents.
 button: Start as a tutor affiliate
-button note: Free for ${TUTOR_TRIAL.days} days, then ${$(TA.monthly)} a month for up to ${TA.maxStudents} students. ${PLAN_RENEWAL}
+button note: New tutors get ${TUTOR_TRIAL.days} days free, then ${$(TA.monthly)} a month for up to ${TA.maxStudents} students. ${PLAN_RENEWAL}
 second button: See the tutor portal
 
 ## 112 Tutors: what your students get
@@ -480,7 +480,7 @@ research link: See the research behind it
 
 ## 114 Tutors: close
 headline: Put your students on Karman
-text: Your first ${TUTOR_TRIAL.days} days are free, with your students on ${PRO.name}. Then ${$(TA.monthly)} a month for up to ${TA.maxStudents} students. ${PLAN_RENEWAL} If you stop, your students keep their accounts and move to the Free plan.
+text: A new tutor's first ${TUTOR_TRIAL.days} days are free, with their students on ${PRO.name}. Then ${$(TA.monthly)} a month for up to ${TA.maxStudents} students. ${PLAN_RENEWAL} If you stop, your students keep their accounts and move to the Free plan.
 button: Start as a tutor affiliate
 
 ## 121 Teach: opening

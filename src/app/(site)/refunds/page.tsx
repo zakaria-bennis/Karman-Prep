@@ -69,8 +69,8 @@ export default function RefundsPage() {
             cancelled. {PLAN_RENEWAL} The 12-month plan is one payment for twelve months and does
             not renew. The time you have already paid for is not refunded. Your first{" "}
             {PRO_PLAN.name} plan starts with a {PRO_TRIAL.days}-day free trial. Cancel before it
-            ends and you pay nothing. Each card or payment account gets one free trial. If yours
-            already had one, your first payment is taken on the first day.
+            ends and you pay nothing. Each card or payment account gets one free {PRO_PLAN.name}{" "}
+            trial. If yours already had one, your first payment is taken on the first day.
           </p>
           <p>
             {PRO_PLAN.name} carries a score guarantee. {PRO_REMEDY}{" "}

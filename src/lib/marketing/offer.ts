@@ -294,7 +294,7 @@ export const TUTOR_TRIAL = { days: 14 } as const;
 /** One free trial per card (founder, 2026-12-28; billing/one-trial.ts). Said before the button wherever a
  *  plan with a trial is paid for, and in the terms. */
 export const ONE_TRIAL_RULE =
-  "Each card or payment account gets one free trial. If yours already had one, your first payment is today.";
+  "Each card or payment account gets one free trial of this plan. If yours already had one, your first payment is today.";
 
 /** The launch price (founder, 2026-12-20): the 3-month term is sold under its regular price until
  *  the day of the March SAT, and the regular price is shown crossed out beside it until then. The
@@ -342,7 +342,7 @@ export const TUTOR_AFFILIATE_PLAN = {
   studentPlan: "practice",
   maxStudents: 40,
   summary:
-    "Know what to teach each student next, go over what they missed, and send their parents an update. $199 a month for up to 40 students.",
+    "Know what to teach each student next, go over what they missed, and send their parents an update. New tutors get 14 days free, then $199 a month for up to 40 students.",
   includes: [
     "One code for up to 40 students at a time",
     "Pro for each student, free while your subscription is active",

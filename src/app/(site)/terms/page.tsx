@@ -73,7 +73,7 @@ const SECTIONS = [
     title: "3. Cancellation",
     content: null,
     list: [
-      `You may cancel a ${PRO_PLAN.name} or ${TA.name} subscription at any time in Settings, under Plan, or by emailing ${CONTACT.billing}.`,
+      `You may cancel at any time: a ${PRO_PLAN.name} subscription in Settings, under Plan; a ${TA.name} subscription in the tutor portal, on the Code page, under Billing; or either one by emailing ${CONTACT.billing}.`,
       "Cancellation stops future billing. You retain full platform access through the end of your current billing period.",
       "Cancellation does not automatically generate a refund for the current billing period. See our Refund Policy for details.",
     ],

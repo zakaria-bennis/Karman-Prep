@@ -80,6 +80,12 @@ describe("a tutor's two free weeks", () => {
     expect(drawMail(forStudent(facts)).text).toContain("your tutor plan stays on");
   });
 
+  it("is due at the first hourly run past the week, with an hour to spare for one more try", () => {
+    const at = (iso: string) => reminderFor(tutor({ current_period_end: iso }), NOW, null);
+    expect(at("2026-12-30T18:30:00Z")).not.toBeNull();
+    expect(at("2026-12-30T20:30:00Z")).toBeNull();
+  });
+
   it("waits until then, and says nothing once it is cancelled", () => {
     expect(
       reminderFor(tutor({ current_period_end: "2026-12-31T17:00:00Z" }), NOW, null)

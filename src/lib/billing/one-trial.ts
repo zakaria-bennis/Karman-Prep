@@ -86,7 +86,7 @@ async function cardHadTrial(sub: Stripe.Subscription, tutor: boolean): Promise<b
 }
 
 /** Ends the free days now. Stripe takes the first payment at once; if it fails the plan is past due, which is
- *  not Pro (plans/resolve.ts). The key makes every repeat the same request. */
+ *  neither Pro (plans/resolve.ts) nor a tutor plan (tutor-affiliate/rules.ts). The key makes every repeat the same request. */
 const endTrial = (id: string) =>
   stripe.subscriptions.update(
     id,

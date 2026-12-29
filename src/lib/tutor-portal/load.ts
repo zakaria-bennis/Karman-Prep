@@ -657,7 +657,7 @@ async function loadAffiliate(caller: TutorCaller, nowMs: number): Promise<TutorD
           status: overview.subscription?.status ?? null,
           renews:
             overview.subscription?.status === "past_due"
-              ? tutorGraceEndsAt(overview.subscription.currentPeriodEnd)
+              ? tutorGraceEndsAt(overview.subscription)
               : (overview.subscription?.currentPeriodEnd ?? null),
         }
       : { code: null, used: 0, limit: 0, active: false, status: null, renews: null, unread: true },
