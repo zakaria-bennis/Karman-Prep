@@ -4,10 +4,11 @@
 import gsap from "gsap";
 import { drawCard, picturesOf } from "./drawCard";
 import { cutShards, dropShards, stageOn, type Run } from "./introKit";
+import q from "./intro.module.css";
 
 export const shatter: Run = ({
   card: el,
-  canvas: cv,
+  host,
   flash,
   ring,
   onTaken,
@@ -18,6 +19,9 @@ export const shatter: Run = ({
   let stop = false;
   let frame = 0;
   let cleanup = () => {};
+  const cv = document.createElement("canvas");
+  cv.className = q.canvas;
+  host.append(cv);
   void (async () => {
     const [stage, pictures] = await Promise.all([stageOn(cv), picturesOf(el)]);
     if (stop) {
@@ -127,5 +131,6 @@ export const shatter: Run = ({
     stop = true;
     cancelAnimationFrame(frame);
     cleanup();
+    cv.remove();
   };
 };

@@ -61,6 +61,7 @@ import {
   waitingTrial,
   type Phase,
 } from "./playPhase";
+import { HeldQuiz } from "./HeldQuiz";
 import { RunPlay } from "./RunPlay";
 import { SET_SIZE } from "@/lib/play/mastery";
 import type { PlayRequest } from "./usePlay";
@@ -613,7 +614,7 @@ export function PlayLayer({
       )}
       {body && phase.at !== "ended" && (
         <div ref={quiz} className={styles.quiz} aria-busy={waiting || undefined}>
-          {body}
+          <HeldQuiz held={phase.at === "ending"}>{body}</HeldQuiz>
         </div>
       )}
       {waiting && phase.at === "playing" && (

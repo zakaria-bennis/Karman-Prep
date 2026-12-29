@@ -16,6 +16,7 @@ import {
 } from "@/app/learn/play-actions";
 import { challengeResultViews } from "./challenge-results";
 import type { ChallengeResultView } from "./end-view";
+import { useReadyEnd } from "./useReadyEnd";
 import { useUnsent } from "./useUnsent";
 
 export function ChallengePlay({
@@ -44,6 +45,7 @@ export function ChallengePlay({
   const [reviews, setReviews] = useState<Record<string, StudentQuizReview>>({});
   const [done, setDone] = useState<ChallengeDone | null>(null);
   const [busy, setBusy] = useState(false);
+  useReadyEnd(index >= questions.length - 1);
   const attemptKey = `challenge-${today.day}`;
   const unsent = useUnsent(attemptKey);
   // time on each question while the page is in view, sent with the answer for the ending's

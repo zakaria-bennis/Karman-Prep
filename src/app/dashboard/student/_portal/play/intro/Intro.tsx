@@ -40,7 +40,7 @@ export function Intro({
   onLanded: () => void;
   onGone: () => void;
 }) {
-  const canvas = useRef<HTMLCanvasElement>(null);
+  const layer = useRef<HTMLDivElement>(null);
   const flash = useRef<HTMLDivElement>(null);
   const veil = useRef<HTMLDivElement>(null);
   // the latest handlers, so a parent's new functions never restart the transition
@@ -50,8 +50,8 @@ export function Intro({
   }, [onTaken, onLanded, onGone]);
 
   useEffect(() => {
-    const picture = canvas.current;
-    if (!picture) return;
+    const host = layer.current;
+    if (!host) return;
     // from here the quiz is only a picture: presses go through to the ending
     card.style.pointerEvents = "none";
     const said = { taken: false, landed: false, gone: false };
@@ -90,11 +90,12 @@ export function Intro({
     const left = () => document.hidden && end();
     within(document.hidden ? 0 : LONGEST.taken);
     document.addEventListener("visibilitychange", left);
-    picture.addEventListener("webglcontextlost", end);
+    // its canvas is put in the layer by the transition; this event does not rise, so it is caught on its way down
+    host.addEventListener("webglcontextlost", end, true);
     const run: Run = INTROS[kind];
     stop = run({
       card,
-      canvas: picture,
+      host,
       flash: flash.current,
       veil: veil.current,
       ring: target.current?.getBoundingClientRect() ?? null,
@@ -106,15 +107,14 @@ export function Intro({
     return () => {
       window.clearTimeout(timer);
       document.removeEventListener("visibilitychange", left);
-      picture.removeEventListener("webglcontextlost", end);
+      host.removeEventListener("webglcontextlost", end, true);
       stop();
     };
   }, [kind, card, target]);
 
   return (
-    <div className={q.layer} aria-hidden="true">
+    <div className={q.layer} ref={layer} aria-hidden="true">
       <div className={q.veil} ref={veil} />
-      <canvas className={q.canvas} ref={canvas} />
       <div className={q.flash} ref={flash} />
     </div>
   );

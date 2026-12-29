@@ -37,6 +37,7 @@ import { actionUseSecondChance } from "@/app/learn/play-actions";
 import { askFrom, checkWorkFrom } from "@/components/learn/quiz-shell/explain/send-ask";
 import { useRemixHere } from "@/components/learn/remix/useRemixHere";
 import { takeNew, useGenerated } from "./useGenerated";
+import { useReadyEnd } from "./useReadyEnd";
 import { useUnsent } from "./useUnsent";
 import type { RunReview, RunView } from "@/lib/assembler/run-types";
 import { useRunHints } from "@/components/quiz-flows/use-run-hints";
@@ -136,6 +137,8 @@ function InstantPlay({
   const misses = Object.values(reviews).filter((r) => !r.isCorrect).length;
   const remix = useRemixHere(shown.id);
   const answered = Object.keys(reviews).length;
+  // an endless run ends with its third miss, everything else with its last question
+  useReadyEnd(endless ? misses >= 2 : section.total - answered <= 1);
   const tell = useRef(onProgress);
   useEffect(() => {
     tell.current = onProgress;
@@ -349,6 +352,7 @@ function TimedPlay({
   });
   const offset = useRef(clock.offset);
   useEffect(() => void (offset.current = clock.offset), [clock.offset]);
+  useReadyEnd(index >= section.questions.length - 1);
   const onNow = section.questions[index]?.id;
   useEffect(() => {
     if (onNow) open.current?.show(onNow, Date.now() + offset.current);
