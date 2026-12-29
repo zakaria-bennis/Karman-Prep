@@ -668,8 +668,9 @@ html.claim-go .ks .claim .fine {
     padding-top: 40svh;
     padding-bottom: 12svh;
   }
+  /* the size at which the home title fills three lines, not four with room to spare */
   .ks.lit h1 {
-    font-size: clamp(40px, 7.2vw, 62px);
+    font-size: clamp(40px, 6.9vw, 58px);
   }
   .ks .claim .mist {
     background: linear-gradient(
@@ -679,6 +680,12 @@ html.claim-go .ks .claim .fine {
       color-mix(in srgb, var(--mist) 62%, transparent) 88%,
       transparent
     );
+  }
+}
+/* on a phone the home title fills four lines */
+@media (max-width: 480px) {
+  .ks.lit.page-home h1 {
+    font-size: 8.8vw;
   }
 }
 /* phones: the headline starts close under the bar, and the landscape gets the room below the button */
