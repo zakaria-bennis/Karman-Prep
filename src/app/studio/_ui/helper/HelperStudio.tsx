@@ -6,7 +6,8 @@
 // Claude. Pages go by their plain names, with next and back; phone, tablet, laptop and desktop views; Undo for every
 // change; and a list of what you've done. Everything else is under "More". See docs/page-studio.md.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { hanken, youngSerif } from "@/components/portal/fonts";
+import { hanken } from "@/components/site/hanken-font";
+import { youngSerif } from "@/components/portal/fonts";
 import { restoreText, findElement } from "@/lib/page-studio/dom";
 import {
   AREAS,

@@ -1,7 +1,6 @@
 // The frame around every marketing page: skip link, header, phone menu, footer and the page's behaviour
 // (ShellBehaviour). Ported from the approved mock's site.js (2026-10-25). Links are plain <a> on purpose:
 // each page is a full load, so the loaders follow the mock's rules exactly.
-import "./site-valley.css";
 import type { CSSProperties, ReactNode } from "react";
 import localFont from "next/font/local";
 import { SOCIALS } from "@/lib/marketing/offer";
@@ -29,7 +28,7 @@ const impact = localFont({
   preload: false,
 });
 
-/** The valley's photograph for this screen and this hour (site-valley.css), asked for with the page: found
+/** The valley's photograph for this screen and this hour (SiteValley.module.css), asked for with the page: found
  *  in the styles alone it came a second after the words, and the fog lifted off an empty sky. */
 const VALLEY_FIRST = (
   <>

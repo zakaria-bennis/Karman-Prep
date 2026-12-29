@@ -11,8 +11,9 @@ import "@/components/site/deal/plan-cards.css";
 import "@/components/site/deal/plan-world.css";
 import PlanCards from "@/components/site/deal/PlanCards";
 import type { PriceProps } from "@/components/site/deal/pricing-data";
-import { fraunces } from "@/components/portal/plan-font";
-import { hanken, youngSerif } from "@/components/portal/fonts";
+import { fraunces } from "@/components/site/display-font";
+import { hanken } from "@/components/site/hanken-font";
+import { youngSerif } from "@/components/site/home/fonts";
 import { Sheet } from "./Sheet";
 
 export function EveryPlan({

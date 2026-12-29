@@ -7,8 +7,6 @@
  *   --fire   0.35 to 0.40   its rays catch fire,   --drawn 0.37 to 0.46   and are drawn in
  *   --lit    0.235 to 0.435 daylight leaves the glass (0.47 to 0.36 as it comes back)
  *   --wax    0.62 to 0.80   the light comes round from the lower left and leaves the crescent
- * Loaded with the styles of every page (app/layout.tsx), not by the button: the website and the portals both have it, and
- * a sheet the two share is packed with everything else either one loads (components/portal/font-homes.test.ts).
  * --u is one point of the film; 1em is the button's height, never under 44 pixels, so a page sets its size with
  * font-size alone.
  */
@@ -27,7 +25,7 @@
   initial-value: 1;
 }
 
-.sky-switch.sky-switch {
+.switch.switch {
   --u: calc(1em / 300);
   --switch-sky: 0;
   --dawn: 1;
@@ -58,25 +56,25 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-.sky-switch.sky-switch[data-to="dark"],
-.ks[data-mode="dark"] .sky-switch.sky-switch:not([data-to]) {
+.switch.switch[data-to="dark"],
+:global(.ks[data-mode="dark"]) .switch.switch:not([data-to]) {
   --switch-sky: 1;
   --dawn: 0;
 }
 
 /* it sets off in the first frame and lands softly; pressed again on the way, it turns round where it is */
-.sky-switch.sky-switch.sky-switch.sky-switch {
+.switch.switch.switch.switch {
   transition:
     --switch-sky 0.3s cubic-bezier(0.2, 0.6, 0.35, 1),
     --dawn 0.05s linear !important;
 }
 
-.sky-switch.sky-switch.sky-switch.sky-switch * {
+.switch.switch.switch.switch * {
   transition: none !important;
 }
 
-.sky-switch i,
-.sky-switch svg {
+.switch i,
+.switch svg {
   position: absolute;
   inset: 0;
   display: block;
@@ -84,7 +82,7 @@
 }
 
 /* ---------- the glass it stands on: a thin ring in the page's own ink, clear by day and dark by night ---------- */
-.sky-switch-face {
+.face {
   inset: 2px;
   border: 1.5px solid color-mix(in srgb, currentColor 34%, transparent);
   border-radius: 50%;
@@ -95,12 +93,12 @@
   );
 }
 
-.sky-switch:active .sky-switch-face {
+.switch:active .face {
   background: color-mix(in srgb, currentColor 20%, transparent);
 }
 
 /* ---------- the sun, the eclipse and the moon ---------- */
-.sky-switch-rays {
+.rays {
   width: calc(200 * var(--u));
   height: calc(200 * var(--u));
   overflow: visible;
@@ -114,7 +112,7 @@
   opacity: clamp(0, 6 - 6 * var(--drawn), 1);
 }
 
-.sky-switch-sun {
+.sun {
   width: calc(131 * var(--u));
   height: calc(131 * var(--u));
   border-radius: 50%;
@@ -123,7 +121,7 @@
   opacity: clamp(0, 1.5 - 1.5 * var(--wax), 1);
 }
 
-.sky-switch-moon {
+.moon {
   --line: max(4.5 * var(--u), 0.85px);
   --cut: calc(66 * var(--u));
   --at: calc(50% + 45 * var(--u) * var(--wax)) calc(50% - 45 * var(--u) * var(--wax));
@@ -145,7 +143,7 @@
 }
 
 /* the glow round the ring */
-.sky-switch-halo {
+.halo {
   width: calc(330 * var(--u));
   height: calc(330 * var(--u));
   border-radius: 50%;
@@ -160,7 +158,7 @@
 }
 
 /* the ring itself lasts a little, all the way round, while the crescent opens inside it */
-.sky-switch-halo::after {
+.halo::after {
   content: "";
   position: absolute;
   inset: calc(99 * var(--u) - max(4.5 * var(--u), 0.85px));
@@ -169,7 +167,7 @@
 }
 
 /* the last of the sun, at the ring's upper right */
-.sky-switch-flash {
+.flash {
   --off: calc(var(--switch-sky) - 0.525);
   width: calc(104 * var(--u));
   height: calc(104 * var(--u));
@@ -186,24 +184,24 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .sky-switch:hover .sky-switch-face {
+  .switch:hover .face {
     border-color: color-mix(in srgb, currentColor 72%, transparent);
   }
 }
 
-.sky-switch:focus-visible {
+.switch:focus-visible {
   outline: 2px solid var(--focus-ink, currentColor);
   outline-offset: 3px;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sky-switch.sky-switch.sky-switch.sky-switch.sky-switch[data-to],
-  .sky-switch.sky-switch.sky-switch.sky-switch.sky-switch {
+  .switch.switch.switch.switch.switch[data-to],
+  .switch.switch.switch.switch.switch {
     transition: none !important;
   }
 }
 
-[data-kp-still] .sky-switch.sky-switch.sky-switch.sky-switch.sky-switch,
-.ks.still-motion .sky-switch.sky-switch.sky-switch.sky-switch.sky-switch {
+:global([data-kp-still]) .switch.switch.switch.switch.switch,
+:global(.ks.still-motion) .switch.switch.switch.switch.switch {
   transition: none !important;
 }

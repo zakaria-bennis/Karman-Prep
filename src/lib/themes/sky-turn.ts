@@ -2,7 +2,7 @@
 // same frame as the press, and what is behind it (the valley, a portal's place) turns to the new light in the time the
 // sun takes to become the moon. Most of that turn is in its first frames, so words are never left on the old light.
 
-/** Milliseconds the scene behind a page takes to turn (app/sun-moon-switch.css: the button takes about as long). */
+/** Milliseconds the scene behind a page takes to turn (sunMoonSwitch.module.css: the button takes about as long). */
 export const SKY_TURN = 280;
 /** The first picture after a press already shows a change. */
 const HEAD_START = 16;

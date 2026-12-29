@@ -129,9 +129,9 @@ describe("the way into the museum and back", () => {
     /* classes and attributes: the photograph's rule has three, so three would leave it to the order the files load in */
     const weight = (rule: string) => rule.match(/[.[][a-z]/g)!.length;
     const kept = /\n(\.ks.*) \{\n {2}background-image: var\(--way-still\)/;
-    const night = /\n(\.ks.*) \.site-valley-stage \{/;
+    const night = /\n:global\((.*)\) \.stage \{/;
     const mine = kept.exec(read("app/(site)/styles/way.css"))![1];
-    const its = night.exec(read("components/site/site-valley.css"))![1];
+    const its = night.exec(read("components/site/SiteValley.module.css"))![1];
     expect(weight(mine)).toBeGreaterThan(weight(its) + 1);
   });
 
