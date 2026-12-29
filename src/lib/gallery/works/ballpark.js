@@ -4,7 +4,7 @@ import { RIDGES } from "./dragon-paint";
 
 export const PARK = /* glsl */ `${HEAD}
 uniform vec3 uOrb;
-uniform float uFull, uCheer; /* how far the stands have risen; how the crowd takes it */
+uniform float uFull, uCheer, uGroan; /* how far the stands have risen; how the crowd takes it, well or badly */
 ${RIDGES}
 const float FAR = 1.503; /* where the grass ends, at the fence */
 const vec2 FROM = vec2(0.40, 1.55); /* the point all lines run to: plate.py, EYE */
@@ -78,13 +78,15 @@ void main() {
       /* two rows can overlap: the one in front hides the one behind */
       for (int k = 1; k >= 0; k--) {
         float row_ = i - float(k), px = q.x / (0.62 + 0.38 * v) * 27.0 / near + 0.5 * mod(row_, 2.0) + 3.7 * hash(vec3(row_, 2.0, 2.0)), j = floor(px), h1 = hash(vec3(j, row_, 1.0)), h2 = hash(vec3(j, row_, 5.0));
-        float jump = uCheer * 0.55 * abs(sin(uTime * (5.0 + 2.5 * h1) + 6.3 * h2)) * step(0.18, h2), yy = r_ - row_ - 0.10 - jump - 0.04 * sin(uTime * 1.3 + 9.0 * h1);
+        float jump = uCheer * 0.55 * abs(sin(uTime * (5.0 + 2.5 * h1) + 6.3 * h2)) * step(0.18, h2), yy = r_ - row_ - 0.10 - jump - 0.04 * sin(uTime * 1.3 + 9.0 * h1) * (1.0 - uGroan) + uGroan * (0.10 + 0.16 * h2);
         float xx = (fract(px) - 0.5 - 0.16 * (h2 - 0.5)) * 1.05, head_ = length(vec2(xx * 1.05, yy - 0.90)), sits = step(0.05, h1);
         float body_ = smoothstep(0.40, 0.34, abs(xx) + 0.30 * max(0.0, yy - 0.45)) * smoothstep(0.80, 0.66, yy) * step(-0.6, yy);
         /* arms go up */
         float arm_ = uCheer * step(0.45, h1) * smoothstep(0.07, 0.03, abs(abs(xx) - 0.36 - 0.05 * sin(uTime * 7.0 + 9.0 * h2))) * step(0.5, yy) * step(yy, 1.42);
+        /* or hands to their heads */
+        arm_ = max(arm_, uGroan * step(0.40, h1) * smoothstep(0.085, 0.045, abs(abs(xx) - 0.36 + 0.55 * abs(yy - 0.88))) * step(0.55, yy) * step(yy, 1.10));
         vec3 skin_ = mix(vec3(0.62, 0.40, 0.27), vec3(0.20, 0.110, 0.070), fract(h1 * 5.0)), cloth_ = wool(h2) * (0.75 + 0.5 * smoothstep(-0.1, 0.8, yy));
-        float light_ = mix(0.20, 0.95, uDay) * (0.80 + 0.35 * v) * (1.0 + 0.35 * uCheer);
+        float light_ = mix(0.20, 0.95, uDay) * (0.80 + 0.35 * v) * (1.0 + 0.35 * uCheer - 0.42 * uGroan);
         s_ = mix(s_, cloth_ * light_, body_ * sits); s_ = mix(s_, skin_ * light_ * 1.15, max(smoothstep(0.275, 0.205, head_), arm_) * sits);
         s_ = mix(s_, mix(vec3(0.10, 0.06, 0.035), vec3(0.030, 0.022, 0.018), step(0.4, fract(h2 * 3.0))) * light_, smoothstep(0.275, 0.205, head_) * step(0.98, yy + 0.25 * abs(xx)) * sits);
       }
@@ -96,7 +98,7 @@ void main() {
       s_ *= 1.0 - 0.55 * smoothstep(0.88, 1.0, v);
       /* small white flashes, more of them when it matters */
       { vec2 g = vec2(q.x, y) * 26.0, c_ = floor(g); float when = floor(uTime * 7.0 + 40.0 * hash(vec3(c_, 3.0))), h = hash(vec3(c_, mod(when, 97.0))); vec2 o = fract(g) - 0.5;
-        s_ += vec3(1.0, 0.98, 0.94) * step(0.988 - 0.045 * uCheer, h) * (exp(-dot(o, o) * 60.0) * 3.2 + exp(-dot(o, o) * 9.0) * 0.4) * mix(1.0, 0.85, uDay) * smoothstep(0.75, 1.0, full); }
+        s_ += vec3(1.0, 0.98, 0.94) * step(0.988 - 0.045 * uCheer + 0.02 * uGroan, h) * (exp(-dot(o, o) * 60.0) * 3.2 + exp(-dot(o, o) * 9.0) * 0.4) * mix(1.0, 0.85, uDay) * smoothstep(0.75, 1.0, full); }
       c = mix(c, s_, in_);
     }
     /* the roof: a thin dark edge, the lamps hung under it */

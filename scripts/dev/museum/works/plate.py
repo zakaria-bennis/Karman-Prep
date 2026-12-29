@@ -1,6 +1,5 @@
 """One batter at home plate. He hits the same straight pitch over and over; on game day it drops, and he swings where it always was. Then every pitch
 is different, and he learns to look; the same low one comes back, and it goes over the stands.
-So far this holds the four moments that show how it stands in its frame, one after the other; what moves between them is not made yet.
 
     plate.py rock | bodies | film
 
@@ -8,7 +7,7 @@ His own meters: x to the pitcher, y up from the ground, z to the plate. The hall
 one, inside the painting."""
 import sys
 from sculpt import *
-from batter import BAT, GRIP, bind, cast_, bat, LAYERS
+from batter import BAT, LAYERS, bat, bind, cast_
 
 S, FLOOR = 0.78, 0.62                                    # life to the hall: he is the largest one in it
 HOME = np.array([0.12, FLOOR, 0.70])                     # the middle of the plate
@@ -22,92 +21,17 @@ TURN = rot(90)                                           # from his meters to th
 ours = lambda q: HE + S * (TURN @ np.asarray(q, float))
 
 
-# ---------------------------------------------------------------- two hands on a bat
-def hold(p, knob, u, d):
-    """Sets both hands round the bat: the left one at the knob, the right one above it. knob: where the bat ends; u: along it, to its thick end; d: the way
-    the fingers go round it. Each wrist then gives a little toward its own arm, as far as a grip allows."""
-    u = unit(u)
-    d = unit(A3(*d) - (A3(*d) @ u) * u)
-    n = np.cross(u, d)
-    for s, sx, along_ in (("l", 1, 0.062), ("r", -1, 0.156)):
-        c = A3(*knob) + u * along_
-        best = None
-        for roll in np.radians(np.arange(-38, 39, 4)):
-            for tip in np.radians(np.arange(-24, 25, 6)):
-                y = (d * math.cos(roll) + n * math.sin(roll)) * math.cos(tip) + u * math.sin(tip)
-                x = unit(sx * u - (sx * u @ y) * y)
-                z = np.cross(x, y)
-                w = c - np.stack([x, y, z], 1) @ GRIP
-                q = {**p, s + "_hand": w, s + "_hand_y": y, s + "_hand_z": z}
-                for o in "lr":
-                    q.setdefault(o + "_hand", w)
-                B = stand(q)
-                bent = math.degrees(math.acos(np.clip(B[s + "_fore"][:3, 1] @ y, -1, 1)))
-                cost = bent + 0.12 * abs(math.degrees(roll)) + 0.35 * abs(math.degrees(tip))
-                if best is None or cost < best[0]:
-                    best = (cost, bent, w, y, z, B[s + "_arm"][:3, 3])
-        _, bent, p[s + "_hand"], p[s + "_hand_y"], p[s + "_hand_z"], sh = best
-        print(f"   {s}: wrist bent {bent:.0f} degrees, arm {np.linalg.norm(p[s + '_hand'] - sh) / (ARM + FORE):.2f} of its length")
-    p["bat"] = (A3(*knob), u)
-    return p
-
-
-def looks(p, to, most=74):
-    """Turns his neck and head to something, no farther than a neck goes."""
-    still = dict(l_hand=p["hips"] + [0.3, 0, 0.3], r_hand=p["hips"] + [-0.3, 0, 0.3])
-    for _ in range(3):
-        B = stand({**still, **p, "neck_r": p.get("neck_r", (0, 0, 0)), "head_r": p.get("head_r", (0, 0, 0))})
-        m = B["chest"]
-        d = m[:3, :3].T @ (A3(*to) - B["head"][:3, 3] - B["head"][:3, 1] * 0.09)
-        yaw, pitch = math.degrees(math.atan2(d[0], d[2])), -math.degrees(math.atan2(d[1], math.hypot(d[0], d[2])))
-        yaw, pitch = np.clip(yaw, -most, most), np.clip(pitch, -50, 42)
-        tip = p.get("tip", 0)
-        p["neck_r"], p["head_r"] = (yaw * 0.45, pitch * 0.45, tip * 0.5), (yaw * 0.55, pitch * 0.55, tip * 0.5)
-    return p
-
-
-PITCHER = A3(18.44, 1.9, 0.7)
-
-
-def waits(**more):
-    """The ball is on its way: weight on the back leg, the front heel light, hands back by the shoulder, eyes on it."""
-    p = dict(hips=A3(-0.10, 0.815, -0.05), hips_r=(-10, 17, 3), chest_r=(-12, 13, 3), l_foot=A3(0.40, 0.105, 0.04), l_foot_r=(20, 16, 0), r_foot=A3(-0.40, 0.069, 0.0), r_foot_r=(-6, 0, 0),
-             l_knee=(0.10, 0.1, 1), r_knee=(0.02, 0.1, 1), l_elbow=(0.35, -0.8, 0.55), r_elbow=(-0.75, -0.55, -0.15))
-    p.update(more)
-    looks(p, PITCHER)
-    return hold(p, (-0.285, 1.235, 0.385), (-0.34, 0.86, -0.38), (0.35, 0.10, 1))
-
-
-def misses():
-    """All of him goes round, level, at the height where it always was."""
-    p = dict(hips=A3(0.03, 0.80, -0.06), hips_r=(70, 17, -4), chest_r=(-8, 11, -4), l_foot=A3(0.46, 0.069, 0.02), l_foot_r=(40, 0, 0), r_foot=A3(-0.40, 0.165, 0.05), r_foot_r=(58, 42, 0),
-             l_knee=(0.55, 0.1, 0.8), r_knee=(0.75, 0.0, 0.65), l_elbow=(0.55, -0.35, -0.75), r_elbow=(-0.30, -0.95, 0.05))
-    looks(p, (0.40, 0.95, 0.85))
-    return hold(p, (0.375, 1.02, 0.215), (0.10, -0.05, 1), (1, 0.05, -0.1))
-
-
-def follows():
-    """It is gone: up on the back toe, chest to the field, the bat high over the other shoulder, his eyes after it."""
-    p = dict(hips=A3(0.04, 0.875, -0.03), hips_r=(82, -3, 0), chest_r=(14, -9, 4), l_foot=A3(0.44, 0.069, 0.02), l_foot_r=(52, 0, 0), r_foot=A3(-0.30, 0.185, 0.05), r_foot_r=(80, 50, 0),
-             l_knee=(0.7, 0.1, 0.6), r_knee=(0.95, 0.0, 0.25), l_elbow=(0.15, -0.75, -0.75), r_elbow=(0.35, -0.80, 0.45))
-    looks(p, (9.0, 8.0, 4.0))
-    return hold(p, (0.31, 1.45, -0.115), (0.02, 0.76, -0.64), (0.2, 0.75, 0.75))
-
-
-# ---------------------------------------------------------------- the pitcher: x to his own left, z toward the plate
-def throws():
-    """He has just let go: a long step toward the plate, the arm still out after the ball."""
-    p = dict(hips=A3(0.0, 0.74, 0.30), hips_r=(8, 16, 0), chest_r=(12, 20, -10), l_foot=A3(0.10, 0.02, 0.86), l_foot_r=(0, 0, 0), r_foot=A3(-0.12, 0.16, -0.46), r_foot_r=(-20, 60, 0),
-             l_knee=(0.1, 0.2, 1), r_knee=(-0.1, -0.2, 1), l_hand=A3(0.34, 1.00, 0.44), l_elbow=(0.8, -0.6, -0.4), r_hand=A3(-0.40, 1.42, 0.92), r_elbow=(-0.9, 0.3, -0.2),
-             r_hand_y=(-0.05, 0.0, 1), r_hand_z=(0, 1, 0), l_hand_y=(-0.4, 0.5, 0.6), l_hand_z=(0.4, -0.2, 0.8))
-    return looks(p, (0, 0.9, 18))
-
-
-def watches_it_go():
-    """Turned round, his hands hanging: it is over the stands."""
-    p = dict(turn=158, hips=A3(0, 0.90, 0), hips_r=(0, -2, 0), chest_r=(0, -4, 0), l_foot=A3(-0.16, 0.08, 0.0), l_foot_r=(12, 0, 0), r_foot=A3(0.15, 0.08, -0.06), r_foot_r=(-14, 0, 0),
-             l_hand=A3(-0.30, 0.86, -0.02), r_hand=A3(0.27, 0.86, -0.10), l_elbow=(0.7, -0.1, -0.7), r_elbow=(-0.7, -0.1, -0.7), neck_r=(6, -20, 0), head_r=(8, -22, 0))
-    return p
+# ---------------------------------------------------------------- when everything happens, in seconds
+FLY = 0.75                                               # how long a pitch is on its way
+FIRST = (2.6, 4.7, 6.8, 8.9)                             # the balls he meets: all the same
+RISE = (10.0, 11.6)                                      # the stands come up
+GAME = 13.1                                              # the one that drops
+SECOND = (18.9, 21.0, 23.1, 25.2)                        # high, low, wide, high: as many, as fast
+EMPTY = (15.7, 17.3)                                     # and go again
+AGAIN = (26.3, 27.9)
+LAST = 29.4                                              # the same one that dropped
+END, LOOP = 34.5, 6.0
+FPS = 60
 
 
 # ---------------------------------------------------------------- the ball
@@ -120,51 +44,130 @@ def seen(q):
     return A3(*(EYE[:2] + (q[:2] - EYE[:2]) * k), OFF), k
 
 
-def flies(a, b, by=None, small=0.03, n=72):
-    """A path as it is seen, from one place in the hall to where the ball is now: x, y, z and how thick. It bends toward `by`; small: how thick it is at its
-    far end. It leaves the wall evenly, all the way, so it looks straight from wherever the visitor stands."""
-    a, b = A3(*a), A3(*b)
-    by = (a + b) / 2 if by is None else A3(*by)
+HAND = seen(MOUND + S * A3(-0.38, 1.47, 1.14))[0]         # the pitcher's hand as he lets go, on the wall
+SMALL = 0.03                                             # how thick a ball is out there
+near = lambda q: (EYE[2] - HAND[2] + 14.4) / (EYE[2] - HAND[2] + 14.4 * (1 - q))  # how much nearer things look, q of the way here
+
+
+def pitch(at, drops=False, n=72):
+    """The way of a pitch, from his fingers to `at`: x, y, z and how thick. Straight, or on the way to where it always went until it is nearly there.
+    It leaves the wall evenly, all the way, so it looks straight from wherever the visitor stands."""
+    a, b = HAND, A3(*at)
+    same = A3(HOME[0], FLOOR + 1.02 * S, b[2])
+    by = a + (same - a) * 0.8 if drops else (a + b) / 2
     t = np.linspace(0, 1, n)[:, None]
     q = a * (1 - t) ** 2 + 2 * by * t * (1 - t) + b * t * t
-    return np.concatenate([q, S * (small + (R - small) * t**1.5)], 1)
+    return np.concatenate([q, S * (SMALL + (R - SMALL) * t**1.3)], 1)
 
 
-HAND = seen(MOUND + S * A3(-0.42, 1.44, 1.05))[0]         # the pitcher's hand, on the wall
+looms = lambda q: (near(q) - 1) / (near(1.0) - 1)          # how far along its way a pitch is seen, q of the time gone
 
 
-def pitch(at, drops=False):
-    """From his fingers to `at`: straight, or on the way to where it always went until it is nearly there."""
-    same = A3(HOME[0], FLOOR + 1.02 * S, at[2])
-    return flies(HAND, at, HAND + (same - HAND) * 0.8 if drops else None)
+def struck(at, up, aside, v, T, n=72):
+    """The way of a ball he has hit: it flies as everything flies, and is drawn where the painting would show it. up: how steep; aside: to which side."""
+    t = T * (np.linspace(0, 1, n) ** 1.6)
+    p = np.stack([v * math.cos(math.radians(aside)) * t, at[1] + v * up * t - 9.81 * t * t / 2, at[2] + v * math.sin(math.radians(aside)) * t], 1)
+    out = []
+    for i, q in enumerate(p):
+        h = ours(q + A3(at[0], 0, 0))
+        far = EYE[2] - h[2]
+        k = min(1.0, (EYE[2] - HOME[2]) / far)
+        w = EYE[:2] + (h[:2] - EYE[:2]) * (EYE[2] - OFF) / far          # on the wall
+        z = OFF + (ours(at)[2] - OFF) * (1 - i / (n - 1)) ** 3          # and it goes into the wall evenly
+        out.append([*(EYE[:2] + (w - EYE[:2]) * (EYE[2] - z) / (EYE[2] - OFF)), z, S * R * max(k**0.72, 0.16)])
+    return np.array(out), t
 
 
-over = lambda y: A3(HOME[0], FLOOR + y * S, HOME[2] + 0.02)
+over = lambda y: A3(HOME[0], FLOOR + y * S, HOME[2])
+
+
+def balls():
+    """Every flight: when it begins and ends, its way, and where along it the ball is at any moment."""
+    flights = []
+
+    def add(kind, t0, t1, way, along_):
+        flights.append(dict(kind=kind, t0=t0, t1=t1, way=way, at=along_))
+
+    def comes(t, at, drops=False, met=True):
+        """Met, or on past him: then it goes on the way it was going, down into the dirt or out of the picture."""
+        way = pitch(at if not met else ours(at), drops)
+        add(0, t - FLY, t, way, lambda s: looms(np.clip((s - t + FLY) / FLY, 0, 1)))
+        if not met:
+            d = way[-1, :3] - way[-6, :3]
+            on = [way[-1, :3] + d / np.linalg.norm(d) * 9.5 * s - A3(0, 1.2 * s * s, 0) for s in np.linspace(0, 0.42, 72)]
+            add(2, t, t + 0.42, np.array([[*q, S * R] for q in on]), lambda s: np.clip((s - t) / 0.42, 0, 1))
+
+    def goes(t, at, up, aside, v, T):
+        way, when = struck(at, up, aside, v, T)
+        add(1, t, t + T, way, lambda s: np.interp(s - t, when, np.linspace(0, 1, 72)))
+
+    from swing import LOW, MID, UP, WIDE
+    for i, t in enumerate(FIRST):
+        comes(t, MID)
+        goes(t, MID, *[(0.17, 9, 34, 1.25), (0.20, -7, 36, 1.3), (0.235, -1, 38, 1.35), (0.27, 7, 41, 1.45)][i])
+    comes(GAME, over(LOW[1]) + [0, 0, 0.0], drops=True, met=False)
+    comes(SECOND[0], over(UP[1]), met=False)
+    comes(SECOND[1], over(LOW[1]), met=False)
+    comes(SECOND[2], WIDE)
+    goes(SECOND[2], WIDE, 0.22, 8.5, 37, 1.3)
+    comes(SECOND[3], UP)
+    goes(SECOND[3], UP, 0.25, -2, 39, 1.4)
+    comes(LAST, LOW, drops=True)
+    # it comes down behind the roof of the stands (ballpark.js, brow): there it is gone
+    way, when = struck(LOW, 0.425, 3.2, 42, 2.6, 720)
+    top = way[:, 1].argmax()
+    gone = when[top + np.argmax(way[top:, 1] < 2.40 + 0.105 * way[top:, 0] ** 2)]
+    goes(LAST, LOW, 0.425, 3.2, 42, gone)
+    way = flights[-1]["way"]
+    print(f"   over the stands: highest at {way[:, 1].max():.2f}, gone at {np.round(way[-1, :2], 2)}, {flights[-1]['t1'] - LAST:.2f} s after")
+    return flights
+
+
+# ---------------------------------------------------------------- everything, moment by moment
+def fewer(times, look, most, far=4):
+    """The pictures that are needed: between two of them everything goes straight, and no point is off by more than `most`."""
+    keep, i, n = [0], 0, len(times)
+    while i < n - 1:
+        j = min(i + far, n - 1)
+        while j > i + 1:
+            k = ((times[i + 1:j] - times[i]) / (times[j] - times[i]))[:, None]
+            if np.abs(look[i] * (1 - k) + look[j] * k - look[i + 1:j]).max() < most:
+                break
+            j -= 1
+        keep.append(j)
+        i = j
+    return np.array(keep)
 
 
 def film():
-    b = bind()
-    his, hers, wood, balls = [], [], [], []
-    moments = [
-        ("practice", waits, throws, [pitch(over(0.98) - [0.02, 0, 0.36])]),
-        ("game day", misses, throws, [pitch(over(0.27) + [0.04, 0, 0.06], drops=True)]),
-        ("mixed", waits, throws, [pitch(over(1.62)), pitch(over(0.24) + [0.06, 0, 0]), pitch(over(1.00) + [0.56, 0, 0])]),
-        ("the end", follows, watches_it_go, [flies((0.56, 2.72, OFF), ours((0.42, 0.90, 0.72)), (0.30, 2.25, OFF), small=0.043)[::-1]]),
-    ]
-    for name, one, two, paths in moments:
-        print(name)
-        p, q = one(), two()
-        M = frame(HE / S, TURN)
-        his.append({k: M @ m for k, m in stand(p).items()})
-        k, u = p["bat"]
-        # the bat's own z runs along u
-        x = unit(np.cross([0.3, 1, 0.2], u))
-        wood.append((frame(HE, TURN) @ np.block([[np.stack([x, np.cross(u, x), u], 1), (k * S)[:, None]], [np.zeros((1, 3)), np.ones((1, 1))]]))[:3])
-        hers.append({k: frame(MOUND / S) @ m for k, m in stand(q).items()})
-        balls.append([paths[i] if i < len(paths) else np.zeros((72, 4)) for i in range(3)])
-        print(f"   head joint at {his[-1]['head'][1, 3] * S:.2f} m, bat's end at {np.round((frame(HE, TURN)[:3, :3] @ (k + u * BAT)) * S + HE, 2)}, ball at", [np.round(q[-1], 3).tolist() for q in paths])
-    write("bat-film", his=moves(his, b, S, v3(0, 0, 0)), pitcher=moves(hers, b, S, v3(0, 0, 0)), bat=np.array(wood), paths=np.array(balls), place=A3(*HOME, *EYE, S))
-    return his, hers, wood, balls
+    from swing import LOW, MID, STRIDE, UP, WIDE, bat_man, batter_bones, pitch_man, pitcher_bones
+    b, times = bind(), np.arange(0, int((END + LOOP) * FPS) + 1) / FPS
+    a, down, up, ready = bat_man(FIRST, GAME, SECOND, LAST, END + LOOP, LOOP)
+    print(f"sits at {down:.2f}, begins to get up at {up:.2f}, ready again at {ready:.2f}")
+    his, wood, worst = batter_bones(a, times, [*[(t, MID) for t in FIRST], (SECOND[2], WIDE), (SECOND[3], UP), (LAST, LOW)])
+    names = ["l wrist", "r wrist", "l hand off", "r hand off", "l foot off", "r foot off", "l leg short", "r leg short"]
+    for i, n in enumerate(names):
+        w = worst[:, i]
+        top = np.argsort(-w)[:1][0]
+        print(f"   {n}: at most {w[top]:.3f} at {times[top]:.2f} s; the middle one {np.median(w):.3f}")
+    for t in (0.5, 2.0, *FIRST, GAME, *SECOND, LAST, LAST + 0.6):
+        print(f"   wrists at {t:.2f}: l {worst[int(t * FPS), 0]:.0f} r {worst[int(t * FPS), 1]:.0f}")
+    theirs = pitcher_bones(pitch_man(FIRST, GAME, SECOND, LAST, END + LOOP, FLY), times)
+    M, H = frame(HE / S, TURN), frame(HE, TURN)
+    him = moves([{k: M @ m for k, m in B.items()} for B in his], b, S, v3(0, 0, 0))
+    other = moves([{k: frame(MOUND / S) @ m for k, m in B.items()} for B in theirs], b, S, v3(0, 0, 0))
+    w = np.array([(H @ np.block([[m[:3, :3], m[:3, 3:] * S], [np.zeros((1, 3)), np.ones((1, 1))]]))[:3] for m in wood])
+    flights = balls()
+    # where the ends of his bones are: what the eye sees of a step too long
+    ends = lambda B: np.concatenate([B[k][:3, 3] + B[k][:3, 1] * l for k, l in (("head", 0.2), ("chest", 0.3), ("l_hand", 0.1), ("r_hand", 0.1), ("l_arm", ARM), ("r_arm", ARM), ("l_shin", 0), ("r_shin", 0), ("l_foot", 0), ("r_foot", 0))] + [B["l_foot"][:3, 3] + B["l_foot"][:3, 2] * 0.15, B["r_foot"][:3, 3] + B["r_foot"][:3, 2] * 0.15])
+    look = np.concatenate([np.array([ends(B) for B in his]), np.array([m[:3, 3] + m[:3, 2] * BAT for m in wood])], 1)
+    k1, k2 = fewer(times, look, 0.010, 6), fewer(times, np.array([ends(B) for B in theirs]), 0.030, 8)
+    print(len(times), "pictures, kept", len(k1), "of him,", len(k2), "of the other")
+    write("bat-film", his=him[k1], bat=w[k1], when=times[k1][:, None], pitcher=other[k2], when2=times[k2][:, None],
+          ways=np.array([f["way"] for f in flights], float), flights=np.array([[f["kind"], f["t0"], f["t1"]] for f in flights]),
+          along=np.array([f["at"](np.linspace(f["t0"], f["t1"], 33)) for f in flights]),
+          place=A3(*HOME, *EYE, S), face=np.linalg.inv(b["head"])[:3], beats=A3(END, LOOP, *RISE, GAME, down, *EMPTY, *AGAIN, LAST), sits=ours(his[int(down * FPS)]["pelvis"][:3, 3] * [1, 0, 1]), steps=ours(STRIDE))
+    return times, his, theirs, wood, worst
 
 
 # ---------------------------------------------------------------- the ground: a block of the hill with the dirt round home plate on it

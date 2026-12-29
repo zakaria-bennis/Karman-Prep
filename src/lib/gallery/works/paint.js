@@ -62,6 +62,9 @@ uniform float uHair;
 #if defined(ROBOT) || defined(SCREEN)
 uniform float uOn; /* switched on */
 #endif
+#ifdef FLESH
+uniform mat4 uFace; /* from where he was cast to his head: his own meters, its joint at nought */
+#endif
 #ifdef INFIELD
 uniform vec4 uHome; /* where the plate lies, and one meter of his in the hall's */
 #endif
@@ -258,6 +261,25 @@ void main() {
   base *= mix(vec3(0.62, 0.50, 0.40), vec3(1.0), smoothstep(0.1, 0.8, ao * 0.55 + dent * 0.5));
   base *= mix(vec3(0.42, 0.33, 0.27), vec3(1.0), smoothstep(0.15, 0.95, ao)); /* a carved body: the furrows are deep */
   r = uRough.x; soft = 0.32;
+#endif
+#ifdef FLESH
+  /* living skin: warmer where it folds and where the blood is near; and on the face brows, eyes, lips, the shadow of a beard, hair at the back */
+  { vec3 h_ = (uFace * vec4(vRest, 1.0)).xyz, a_ = vec3(abs(h_.x), h_.yz); float spot_ = rough3(vRest * 38.0), pore_ = rough3(vRest * 420.0), on_ = smoothstep(-0.02, 0.01, h_.y) * smoothstep(0.17, 0.13, length(h_ - vec3(0.0, 0.10, 0.0)));
+    base = uBase * (0.86 + 0.20 * spot_ + 0.10 * pore_);
+    base *= mix(vec3(0.58, 0.36, 0.27), vec3(1.0), smoothstep(0.10, 0.85, ao * 0.55 + dent * 0.5));
+    float warm_ = on_ * max(max(exp(-dot(a_ - vec3(0.046, 0.066, 0.070), a_ - vec3(0.046, 0.066, 0.070)) / 0.0007), exp(-dot(h_ - vec3(0.0, 0.074, 0.115), h_ - vec3(0.0, 0.074, 0.115)) / 0.00035)), smoothstep(0.070, 0.080, a_.x));
+    base = mix(base, base * vec3(1.16, 0.70, 0.60), 0.75 * warm_); r = mix(uRough.x, uRough.y, pore_); soft = 0.34;
+    float front_ = on_ * smoothstep(0.045, 0.060, h_.z);
+    base *= 1.0 - 0.24 * front_ * smoothstep(0.062, 0.040, h_.y) * (0.6 + 0.8 * pore_);
+    base = mix(base, vec3(0.42, 0.150, 0.115) * (0.85 + 0.3 * pore_), 0.85 * front_ * smoothstep(1.15, 0.80, length(vec2(h_.x / 0.0245, (h_.y - 0.0385) / 0.0088))) * step(0.075, h_.z));
+    base *= 1.0 - 0.72 * front_ * smoothstep(0.0022, 0.0008, abs(h_.y - 0.0385)) * smoothstep(0.026, 0.020, a_.x);
+    float brow_ = front_ * smoothstep(0.0052, 0.0030, abs(a_.y - 0.1215 + 0.10 * abs(a_.x - 0.030))) * smoothstep(0.010, 0.014, a_.x) * smoothstep(0.052, 0.046, a_.x);
+    base = mix(base, vec3(0.050, 0.030, 0.020), 0.88 * brow_);
+    vec2 e_ = vec2(a_.x - 0.0305, a_.y - 0.0975); float eye_ = front_ * smoothstep(1.04, 0.94, length(e_ / vec2(0.0128, 0.0062))), lid_ = front_ * smoothstep(1.55, 1.10, length((e_ - vec2(0.0, 0.0012)) / vec2(0.0135, 0.0070)));
+    base = mix(base, vec3(0.060, 0.034, 0.024), lid_ * 0.80);
+    base = mix(base, mix(vec3(0.70, 0.66, 0.60), vec3(0.055, 0.030, 0.016), smoothstep(0.0058, 0.0050, length(e_))), eye_); r = mix(r, 0.16, eye_); m = normalize(mix(m, normalize(vN * sign(dot(vN, v))), eye_));
+    float hair_ = on_ * max(smoothstep(0.130, 0.137, h_.y), smoothstep(0.036, 0.046, h_.y) * smoothstep(-0.020, -0.028, h_.z + 0.25 * max(0.0, 0.09 - h_.y)));
+    base = mix(base, vec3(0.062, 0.036, 0.022) * (0.55 + 0.9 * rough3(vRest * vec3(330.0, 60.0, 330.0))), hair_); r = mix(r, 0.62, hair_); metal = 0.0; }
 #endif
 #ifdef ROCK
   vec3 t = paper(vRest, n);

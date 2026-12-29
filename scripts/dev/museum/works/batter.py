@@ -36,8 +36,9 @@ def skin_(B):
     face(c, np.random.default_rng(4), locks=False)
     for s, sx in (("l", 1), ("r", -1)):
         a, f = s + "_arm", s + "_fore"
-        c.add(cone((0, 0.10, 0), (0, ARM, 0), 0.046, 0.036), a, 0.02)
-        c.add(egg((0, 0.16, 0.012), (0.036, 0.080, 0.036)), a, 0.02).add(egg((0, 0.17, -0.018), (0.036, 0.085, 0.032)), a, 0.02)
+        # only what the sleeve does not hide: under it nothing can show through
+        c.add(cone((0, 0.195, 0), (0, ARM, 0), 0.043, 0.036), a, 0.02)
+        c.add(egg((0, 0.205, 0.012), (0.036, 0.050, 0.034)), a, 0.02).add(egg((0, 0.210, -0.016), (0.036, 0.055, 0.031)), a, 0.02)
         c.add(egg((0, ARM, -0.012), (0.029, 0.036, 0.028)), a, 0.02)
         # the forearm: thick under the elbow, two muscles, flat at the wrist
         c.add(cone((0, 0.0, 0), (0, FORE + 0.004, 0), 0.037, 0.0275, 0.90), f, 0.02)
@@ -59,6 +60,7 @@ def shirt(B):
     c.add(path(ring, 0.0125), "chest", 0.008)
     # it is tucked in, and bags a little over the belt
     c.add(cone((0, 0.105, 0.0), (0, 0.122, 0.0), 0.163, 0.166, 0.78, folds=(0.012, 6, 77, 0.5)), "pelvis", 0.03)
+    c.add(brick((0, -0.10, 0), (0.30, 0.164, 0.30), 0.004), "pelvis", 0.004, cut=True)
     # the strip its buttons sit on
     c.add(path([(0, 0.335, 0.066), (0, 0.27, 0.124), (0, 0.18, 0.136), (0, 0.06, 0.130), (0, -0.04, 0.126)], 0.0125), "chest", 0.012)
     for y, z in ((0.262, 0.139), (0.195, 0.149), (0.125, 0.147), (0.055, 0.143)):
@@ -240,7 +242,7 @@ def cast_(layer, B, scale):
     if layer == "shirt":
         # what is tucked in stays in when he bends
         q = (V - B["pelvis"][:3, 3]) @ B["pelvis"][:3, :3]
-        k = np.clip((0.215 - q[:, 1]) / 0.085, 0, 1) * (q[:, 1] > -0.12) * (np.hypot(q[:, 0], q[:, 2]) < 0.20)
+        k = np.clip((0.215 - q[:, 1]) / 0.085, 0, 1) * (q[:, 1] > -0.12) * (np.hypot(q[:, 0], q[:, 2]) < 0.26)
         full = np.zeros((len(V), len(BONES)))
         np.add.at(full, (np.arange(len(V))[:, None], j), w / w.sum(1, keepdims=True))
         full *= 1 - k[:, None]
