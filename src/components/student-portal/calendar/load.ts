@@ -17,7 +17,7 @@ import { CLASS_BOOKING, hasClassSeat } from "@/lib/plans/class-seat";
 import { accountRow } from "@/lib/student/account";
 import type { StudentContext } from "@/lib/student/context";
 import { taughtRows } from "@/lib/student/homework";
-import { canUse } from "@/lib/student/plan-gate";
+import { canUse, showsCalendar } from "@/lib/student/plan-gate";
 import { personalZoomLinks } from "@/lib/tutor-portal/zoom-links";
 import { teacherOf } from "@/lib/workshops/teacher";
 
@@ -106,6 +106,8 @@ async function loadTutor(db: Db, userId: string): Promise<BookingTutor | null> {
   };
 }
 
+/** The student's live sessions and the workshops coming up. A student whose plan has no live sessions (Free, or
+ *  a school's or tutor's code) is given the sessions of the class they were placed in, and nothing else. */
 export async function loadCalendar(
   ctx: Pick<StudentContext, "clerkId" | "userId" | "plan">,
   nowMs = Date.now()
@@ -118,6 +120,7 @@ export async function loadCalendar(
   // A session stays listed until it has been running for two hours.
   const listedFrom = new Date(nowMs - 2 * 3_600_000).toISOString();
 
+  const live = showsCalendar(ctx.plan);
   // not in anyone's way: it waits for nothing here
   const tutorRead = canUse(ctx.plan, "live:private")
     ? loadTutor(db, ctx.userId).catch((e: unknown) => {
@@ -157,14 +160,16 @@ export async function loadCalendar(
           .order("scheduled_start", { ascending: true })
           .limit(20)
       : Promise.resolve({ data: [], error: null }),
-    loose
-      .from("live_events")
-      .select("id, title, host_user_id, starts_at, ends_at, join_url")
-      .eq("kind", "workshop")
-      .is("cancelled_at", null)
-      .gte("ends_at", nowIso)
-      .order("starts_at", { ascending: true })
-      .limit(WORKSHOPS_SHOWN),
+    live
+      ? loose
+          .from("live_events")
+          .select("id, title, host_user_id, starts_at, ends_at, join_url")
+          .eq("kind", "workshop")
+          .is("cancelled_at", null)
+          .gte("ends_at", nowIso)
+          .order("starts_at", { ascending: true })
+          .limit(WORKSHOPS_SHOWN)
+      : Promise.resolve({ data: [], error: null }),
   ]);
 
   type BookingRow = {
@@ -193,7 +198,9 @@ export async function loadCalendar(
   };
   // a class can be on a student's own bookings too: it is shown while their class is open to them
   let seatUnread: unknown = null;
-  const allBookings = (bookings.data ?? []) as BookingRow[];
+  const allBookings = ((bookings.data ?? []) as BookingRow[]).filter(
+    (b) => live || b.plan_tier === CLASS_BOOKING
+  );
   const classOpen =
     !allBookings.some((b) => b.plan_tier === CLASS_BOOKING) ||
     (await hasClassSeat(ctx.clerkId).catch((e: unknown) => {

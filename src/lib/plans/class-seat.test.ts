@@ -6,7 +6,10 @@ import { MADE_UP } from "@/test/memory-student";
 import { taughtStudent } from "@/test/memory-student-taught";
 import { memorySupabase } from "@/test/memory-supabase";
 
-const state = vi.hoisted(() => ({ db: null as unknown as { client: unknown } }));
+const state = vi.hoisted(() => ({
+  db: null as unknown as { client: unknown },
+  tables: {} as Record<string, Record<string, unknown>[]>,
+}));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/integrations/stripe/client", () => ({ stripe: {} }));
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => state.db.client }));
@@ -16,6 +19,7 @@ import { loadCalendar } from "@/components/student-portal/calendar/load";
 import { buildFeedForToken } from "@/lib/calendar-feed/server";
 import { sessionsFor } from "@/lib/parent/server";
 import { untypedAdmin } from "@/lib/school/db";
+import { loadPortalData } from "@/lib/portal/load";
 import { studentContextFor } from "@/lib/student/context";
 import { loadStudentHomework } from "@/lib/student/homework";
 import { studentPlan } from "@/lib/student/plan-gate";
@@ -32,6 +36,12 @@ const bought = (revokedAt: string | null): Grant => ({
   source: "purchase",
   expiresAt: null,
   revokedAt,
+});
+const gift = (expiresAt: string | null): Grant => ({
+  planId: "cohort",
+  source: "admin",
+  expiresAt,
+  revokedAt: null,
 });
 const row = (g: Grant, n: number) => ({
   id: `g${n}`,
@@ -59,9 +69,6 @@ describe("the seat behind a class", () => {
   ])("%s", (_, grants, open) => {
     expect(classSeatOpen(grants, new Date(now))).toBe(open);
   });
-  function gift(expiresAt: string | null): Grant {
-    return { planId: "cohort", source: "admin", expiresAt, revokedAt: null };
-  }
 });
 
 /** The class's student with one booked 1:1, the class on their own bookings too, and two workshops. */
@@ -86,31 +93,27 @@ function open(grants: Grant[], fails?: (table: string) => boolean) {
     ends_at: iso(49),
     cancelled_at: null,
   };
-  state.db = memorySupabase(
-    {
-      ...base,
-      cohorts: [
-        { id: classId, name: "Class", sat_date: "2027-03-06", tutor_user_id: "class-tutor" },
-      ],
-      tutor_assignments: [],
-      tutor_homework: [
-        { ...base.tutor_homework[0], id: "of-class", assigned_by_user_id: "class-tutor" },
-        { ...base.tutor_homework[0], id: "of-tutor" },
-      ],
-      plan_grants: grants.map(row),
-      bookings: [
-        { ...slot, id: "own", plan_tier: "private", zoom_join_url: "https://zoom.us/j/1" },
-        { ...slot, id: "pushed", plan_tier: "small_group", zoom_join_url: "https://zoom.us/j/2" },
-      ],
-      live_events: [
-        { ...workshop, id: "w1", join_url: "https://zoom.example/w1" },
-        { ...workshop, id: "w2", join_url: "https://zoom.example/w2" },
-      ],
-      live_event_rsvps: [{ event_id: "w1", user_id: MADE_UP.userId }],
-      calendar_feed_tokens: [{ token: TOKEN, user_id: MADE_UP.userId }],
-    },
-    { fails }
-  );
+  state.tables = {
+    ...base,
+    cohorts: [{ id: classId, name: "Class", sat_date: "2027-03-06", tutor_user_id: "class-tutor" }],
+    tutor_assignments: [],
+    tutor_homework: [
+      { ...base.tutor_homework[0], id: "of-class", assigned_by_user_id: "class-tutor" },
+      { ...base.tutor_homework[0], id: "of-tutor" },
+    ],
+    plan_grants: grants.map(row),
+    bookings: [
+      { ...slot, id: "own", plan_tier: "private", zoom_join_url: "https://zoom.us/j/1" },
+      { ...slot, id: "pushed", plan_tier: "small_group", zoom_join_url: "https://zoom.us/j/2" },
+    ],
+    live_events: [
+      { ...workshop, id: "w1", join_url: "https://zoom.example/w1" },
+      { ...workshop, id: "w2", join_url: "https://zoom.example/w2" },
+    ],
+    live_event_rsvps: [{ event_id: "w1", user_id: MADE_UP.userId }],
+    calendar_feed_tokens: [{ token: TOKEN, user_id: MADE_UP.userId }],
+  };
+  state.db = memorySupabase(state.tables, { fails });
 }
 const calendar = () =>
   loadCalendar({ clerkId: ME, userId: MADE_UP.userId, plan: studentPlan("pro") }, now);
@@ -165,6 +168,84 @@ describe("what a class student and their parent are shown", () => {
     await expect(parents()).rejects.toThrow();
     const read = await loadStudentHomework({ userId: MADE_UP.userId, clerkId: ME });
     expect(read.failed).toBe(true);
+  });
+
+  describe("the menu of a student placed in a class", () => {
+    /** The class's student with no subscription (Free) or their own Pro, beside these grants. */
+    const placed = async (plan: "free" | "pro", grants: Grant[] = []) => {
+      open(grants);
+      const tables = state.tables;
+      tables.subscriptions =
+        plan === "free"
+          ? []
+          : [
+              {
+                id: "s1",
+                user_id: ME,
+                plan_id: "pro",
+                status: "active",
+                current_period_end: iso(400),
+                created_at: iso(-400),
+                trial_end: null,
+                stripe_subscription_id: "sub_invented",
+              },
+            ];
+      const ctx = (await studentContextFor(ME))!;
+      expect(ctx.plan.id).toBe(plan);
+      return { ctx, data: await loadPortalData(ctx, undefined, { sittings: "none" }) };
+    };
+
+    it("on Free: their class and its sessions, and no workshop or other session", async () => {
+      const { ctx, data } = await placed("free");
+      expect(ctx.placedInClass).toBe(true);
+      expect(data).toMatchObject({ plan: "practice", planId: "free", inClass: true });
+      const links = data.homework?.classes.map((c) => c.joinUrl);
+      expect(links).toEqual(
+        expect.arrayContaining(["https://zoom.us/j/2", "https://example.com/class"])
+      );
+      expect(links).not.toContain("https://zoom.us/j/1");
+      expect(data.workshops).toEqual([]);
+      // the plan's own limits stand
+      expect(ctx.plan).toEqual(studentPlan("free"));
+    });
+
+    it("on Pro: the class beside what Pro has", async () => {
+      const { data } = await placed("pro");
+      expect(data).toMatchObject({ plan: "practice", planId: "pro", inClass: true });
+      expect(data.workshops).toHaveLength(2);
+    });
+
+    it("in two classes: one menu, and the sessions of both", async () => {
+      open([]);
+      const [seat] = state.tables.cohort_members;
+      const [, session] = state.tables.sessions; // the one to come
+      state.tables.subscriptions = [];
+      state.tables.cohorts.push({ ...state.tables.cohorts[0], id: "second" });
+      state.tables.cohort_members.push({ ...seat, cohort_id: "second" });
+      state.tables.sessions.push({ ...session, id: "of-second", cohort_id: "second" });
+      const ctx = (await studentContextFor(ME))!;
+      expect(ctx.placedInClass).toBe(true);
+      const { booked } = await loadCalendar(ctx, now);
+      expect(booked.filter((b) => b.kind === "cohort")).toHaveLength(2);
+    });
+
+    it.each<["free" | "pro", string, Grant[]]>([
+      ["free", "refunded", [bought(OFF)]],
+      ["pro", "refunded", [bought(OFF)]],
+      ["free", "refunded, then given a Cohort that has ended", [bought(OFF), gift(OFF)]],
+    ])("on %s, %s: nothing new", async (plan, _, grants) => {
+      const { ctx, data } = await placed(plan, grants);
+      expect(ctx.placedInClass).toBeUndefined();
+      expect(data.inClass).toBeUndefined();
+      const links = data.homework?.classes.map((c) => c.joinUrl) ?? [];
+      expect(links).not.toContain("https://zoom.us/j/2");
+      expect(links).not.toContain("https://example.com/class");
+    });
+
+    it("a paying Cohort student keeps the Cohort's own menu", async () => {
+      open([bought(null)]);
+      expect((await studentContextFor(ME))!.placedInClass).toBeUndefined();
+    });
   });
 
   it("a workshop's link comes with a saved spot", async () => {

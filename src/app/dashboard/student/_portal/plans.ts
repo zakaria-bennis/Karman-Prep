@@ -98,10 +98,15 @@ export const labelOf = (page: Page, menu: Menu): string =>
   page === "homework" && menu.today ? "Today" : LABEL[page];
 
 /** The menu a student sees: their plan's, or the one with Homework for a student a teacher or tutor sets
- *  work for. Everyone else keeps the menu as it is. */
-export const menuOf = (plan: Plan, givenWork = false, today = false): Menu =>
-  plan === "practice" && givenWork
-    ? GIVEN_WORK_MENU
-    : plan === "practice" && today
-      ? TODAY_MENU
-      : PLANS[plan];
+ *  work for. One an admin placed in a class has the class's menu, with its Homework and Chat; what each page
+ *  opens still follows their own plan. Everyone else keeps the menu as it is. */
+export const menuOf = (plan: Plan, givenWork = false, today = false, inClass = false): Menu =>
+  plan !== "practice"
+    ? PLANS[plan]
+    : inClass
+      ? PLANS.cohort
+      : givenWork
+        ? GIVEN_WORK_MENU
+        : today
+          ? TODAY_MENU
+          : PLANS.practice;

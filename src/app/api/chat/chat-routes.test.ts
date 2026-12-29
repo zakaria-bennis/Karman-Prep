@@ -9,6 +9,8 @@ const t = vi.hoisted(() => ({
   /** The table whose reads fail. */
   down: "",
   made: vi.fn(async () => false),
+  /** What the check says of a message. */
+  outcome: { decision: "approved" } as Record<string, unknown>,
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("next/server", async (real) => ({
@@ -16,6 +18,7 @@ vi.mock("next/server", async (real) => ({
   after: () => {},
 }));
 vi.mock("@/lib/auth/dev-auth", () => ({ safeAuth: async () => ({ userId: t.as }) }));
+vi.mock("@clerk/nextjs/server", () => ({ currentUser: async () => null }));
 vi.mock("@/lib/security/rate-limit", () => ({ withinLimit: async () => true }));
 vi.mock("@/lib/chat/provisioning", () => ({ ensureClassChats: t.made }));
 vi.mock("@/lib/chat-assistant/answer", () => ({
@@ -26,7 +29,7 @@ vi.mock("@/lib/moderation/pipeline", () => ({
   moderateMessage: async (m: { mediaUrls: string[]; staff: Promise<boolean> }) => {
     await m.staff;
     t.checked(m.mediaUrls);
-    return { decision: "approved" };
+    return t.outcome;
   },
 }));
 vi.mock("@/lib/supabase/server", async () => {
@@ -51,6 +54,8 @@ import { GET as readDms, POST as sendDm } from "./dm/route";
 import { POST as markRead } from "./dm/read/route";
 import { GET as threads } from "./dm/threads/route";
 import { GET as me } from "./me/route";
+import { POST as sendToClass } from "./send/route";
+import { PAUSED_MESSAGE } from "@/lib/chat/standing";
 import { isStudentInCohort } from "@/lib/supabase/queries/chat";
 
 const M = (n: number) => `00000000-0000-4000-8000-00000000000${n}`;
@@ -80,6 +85,7 @@ beforeEach(() => {
   t.checked.mockReset();
   t.made.mockClear();
   t.down = "";
+  t.outcome = { decision: "approved" };
   t.tables = {
     users: [
       person("maya", "student"),
@@ -293,5 +299,86 @@ describe("Chat's first read when a part of it fails", () => {
     expect((await me()).status).toBe(500);
     // and no second chat is made for a class that has one
     expect(t.made).not.toHaveBeenCalled();
+  });
+});
+
+describe("a paused student", () => {
+  const paused = (user_id: string) => ({
+    user_id,
+    integrity_strikes: 2,
+    paused_at: "2026-12-20T00:00:00Z",
+    paused_reason: "integrity",
+  });
+  const write = async (who: string, to: string) => {
+    t.as = `c_${who}`;
+    return sendDm(post({ recipientId: `c_${to}`, content: "hello" }));
+  };
+  const writeToClass = async (who: string) => {
+    t.as = `c_${who}`;
+    return sendToClass(post({ channelId: M(7), messageType: "cohort_message", content: "hello" }));
+  };
+  beforeEach(() => {
+    t.tables.chat_standing = [paused("maya"), paused("omar")];
+    // the schema asks for a uuid
+    t.tables.chat_channels[0].id = M(7);
+  });
+  it("cannot write to a classmate, and is told the tutor's chat is open", async () => {
+    const res = await write("maya", "ana");
+    expect(res.status).toBe(403);
+    expect(await res.json()).toEqual({ paused: true, message: PAUSED_MESSAGE });
+    expect(PAUSED_MESSAGE).toContain("You can still write to your tutor.");
+    expect(t.tables.direct_messages).toEqual([]);
+  });
+
+  it("cannot write in the class chat, though the tutor is in it", async () => {
+    const res = await writeToClass("maya");
+    expect(res.status).toBe(403);
+    expect(await res.json()).toEqual({ paused: true, message: PAUSED_MESSAGE });
+    expect(t.tables.chat_messages).toEqual([]);
+    // a classmate who is not paused, and the tutor, still can
+    expect((await writeToClass("ana")).status).toBe(201);
+    expect((await writeToClass("tutor")).status).toBe(201);
+  });
+
+  it("writes to their own tutor, in a class or in Private, and the tutor writes back", async () => {
+    expect((await write("maya", "tutor")).status).toBe(201);
+    expect((await write("tutor", "maya")).status).toBe(201);
+    expect((await write("omar", "own")).status).toBe(201);
+    expect(t.tables.direct_messages).toHaveLength(3);
+    // but not to a tutor who is not theirs
+    expect((await write("maya", "own")).status).toBe(403);
+  });
+
+  it("in two classes, writes to the tutor of the newest and to no classmate of either", async () => {
+    t.tables.cohorts.push({ id: "second", tutor_user_id: "own" });
+    for (const user_id of ["maya", "omar"])
+      t.tables.cohort_members.push({
+        user_id,
+        cohort_id: "second",
+        left_at: null,
+        joined_at: "2026-12-10",
+      });
+    expect((await write("maya", "own")).status).toBe(201);
+    expect((await write("maya", "ana")).status).toBe(403);
+    expect((await write("maya", "omar")).status).toBe(403);
+  });
+
+  it("is still checked in the tutor's chat, and told why that message was not sent", async () => {
+    t.outcome = {
+      decision: "rejected",
+      layer: "integrity",
+      reason: "answers",
+      rejection_message: "Not that one.",
+    };
+    const res = await write("maya", "tutor");
+    expect(res.status).toBe(400);
+    expect(await res.json()).toMatchObject({ rejected: true, message: "Not that one." });
+    // the pause begins as before, and says so
+    t.tables.chat_standing = [{ ...paused("ana"), integrity_strikes: 1, paused_at: null }];
+    expect(await (await write("ana", "maya")).json()).toMatchObject({
+      paused: true,
+      message: PAUSED_MESSAGE,
+    });
+    expect(t.tables.chat_standing[0].paused_at).not.toBeNull();
   });
 });

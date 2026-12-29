@@ -6,12 +6,14 @@
 // turns those into consequences:
 //
 //   · answer-sharing, first time   → a warning; the tutor is told
-//   · answer-sharing, again        → chats paused until a tutor
+//   · answer-sharing, again        → paused until a tutor
 //                                    or admin has reviewed
 //   · sexual content               → paused at once, no warning
 //
-// A paused student cannot send in any chat. Tutors and admins
-// are never paused. The rules are pure functions here so they
+// A paused student cannot write to other students: not in the
+// class chat, a tutor in it or not, and not to a classmate. The
+// chat with their own tutor stays open (founder, 2026-12-29).
+// Tutors and admins are never paused. The rules are pure functions here so they
 // can be tested without a database; the reads and writes are at
 // the foot of the file.
 // ============================================================
@@ -29,9 +31,10 @@ export interface Standing {
 }
 export const GOOD_STANDING: Standing = { strikes: 0, paused: false };
 
-export const PAUSED_MESSAGE = "Your chats are paused until your tutor has reviewed them.";
+export const PAUSED_MESSAGE =
+  "Your chats with other students are paused until your tutor has reviewed them. You can still write to your tutor.";
 export const WARNING_MESSAGE =
-  "That looked like passing answers, not working the question out. Your tutor has been told. If it happens again, your chats pause until your tutor has reviewed them.";
+  "That looked like passing answers, not working the question out. Your tutor has been told. If it happens again, your chats with other students pause until your tutor has reviewed them.";
 
 /** What a rejected message costs the sender, if anything. */
 export type Consequence =
