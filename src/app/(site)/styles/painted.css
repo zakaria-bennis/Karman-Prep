@@ -987,7 +987,7 @@ html.claim-go .ks .claim .fine {
 /* on a phone the title and the stamp share the width, so the title still stands in two lines */
 @media (max-width: 480px) {
   .ks.lit .offer h2 {
-    font-size: min(7.15vw, 31px);
+    font-size: min(6.7vw, 31px);
   }
 }
 .ks .gua-stamp {
