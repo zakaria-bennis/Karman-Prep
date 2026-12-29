@@ -199,48 +199,62 @@
 .ks.lit[data-mode="dark"] .pgm-sees svg {
   stroke: #9be0c0;
 }
-.ks .pgm-screens {
-  --pw: clamp(130px, min(15vw, 34svh), 236px);
+/* two panels of the portal on the page's own glass: as tall as each other, and on a low laptop they give way, so the
+   three weeks under them stay in view */
+.ks .pgm-panels {
   display: grid;
+  grid-template-columns: 832fr 624fr;
+  gap: 16px;
   justify-self: center;
-  width: 100%;
+  width: min(100%, calc((100svh - 330px) * 1.456 + 16px), 860px);
 }
-/* on a low laptop the screens give way, so the three weeks under them stay in view */
-@media (min-width: 961px) {
-  .ks .pgm-screens {
-    --pw: clamp(130px, min(15vw, 24svh), 236px);
-    width: min(100%, calc((100svh - 290px) * 1.42));
-  }
+.ks .pgm-panel {
+  position: relative;
+  aspect-ratio: 366 / 587;
+  overflow: hidden;
+  border-radius: 22px;
+  background: rgb(255 251 244 / 0.54);
+  -webkit-backdrop-filter: blur(15px) saturate(1.5);
+  backdrop-filter: blur(15px) saturate(1.5);
+  box-shadow: 0 18px 44px -18px rgb(24 28 58 / 0.5);
 }
-.ks .pgm-screens > * {
-  grid-area: 1 / 1;
+.ks[data-mode="dark"] .pgm-panel {
+  background: rgb(14 16 34 / 0.54);
 }
-.ks .pgm-screens .mac {
-  align-self: start;
-  width: calc(100% - var(--pw) * 0.34);
+.ks .pgm-panel[data-panel="score"] {
+  aspect-ratio: 563 / 677;
 }
-.ks .pgm-screens .iphone {
-  --pw: inherit;
-  justify-self: end;
-  align-self: end;
-  margin-top: 15%;
+.ks .pgm-panel[data-panel="score-phone"] {
+  display: none;
 }
-.ks .pgm-screens :is(.mac-screen, .scr-host) img {
+/* the pictures have no ground of their own, so one leaves as the next comes */
+.ks .pgm-panel img {
   position: absolute;
   inset: 0;
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   object-position: top;
   opacity: 0;
-  /* the evening before stays whole underneath until the next one has faded in over it */
-  transition: opacity 0s 0.7s;
+  transition: opacity 0.3s ease;
 }
-.ks .pgm-screens img[data-on] {
-  z-index: 1;
+.ks .pgm-panel img[data-on] {
   opacity: 1 !important;
-  transition: opacity 0.7s ease;
+  transition: opacity 0.45s 0.12s ease;
+}
+/* where the laptop's score would be too small to read, the phone's own */
+@media (max-width: 1180px), (max-height: 800px) {
+  .ks .pgm-panels {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: min(100%, calc((100svh - 304px) * 1.25 + 16px), 748px);
+  }
+  .ks .pgm-panel[data-panel="score"] {
+    display: none;
+  }
+  .ks .pgm-panel[data-panel="score-phone"] {
+    display: block;
+  }
 }
 
 /* the three weeks of the pictures, each with its score against the target */
@@ -696,6 +710,9 @@
     justify-self: center;
     width: min(100%, 720px);
   }
+  .ks .pgm-panels {
+    width: min(100%, 748px);
+  }
 }
 /* a tablet: the three titles in a row over the laptop */
 @media (min-width: 621px) and (max-width: 960px) {
@@ -763,12 +780,16 @@
     display: block;
     margin-inline: -8px;
   }
-  /* the parent's own phone, large enough to read; the MacBook needs a wider page */
-  .ks .pgm-screens .mac {
-    display: none;
+  /* the score alone, large enough to read: the opening has the day already */
+  .ks .pgm-panels {
+    grid-template-columns: minmax(0, 1fr);
+    width: min(100%, 366px);
   }
-  .ks .pgm-screens {
-    --pw: min(74vw, 300px);
+  .ks .pgm-panel[data-panel="score-phone"] {
+    aspect-ratio: 366 / 583;
+  }
+  .ks .pgm-panel[data-panel="today"] {
+    display: none;
   }
   .ks .pgm-weeks {
     gap: 4px;
@@ -776,10 +797,6 @@
   .ks .pgm-weeks button {
     padding-inline: 2px;
     font-size: 14px;
-  }
-  .ks .pgm-screens .iphone {
-    justify-self: center;
-    margin-top: 0;
   }
   .ks .pg-switch .pg-gain {
     min-height: 124px;
@@ -814,8 +831,8 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .ks :is(.pgm-lid, .pgm-in),
-  .ks .pgm-view img,
-  .ks .pgm-view img[data-on] {
+  .ks :is(.pgm-view, .pgm-panel) img,
+  .ks :is(.pgm-view, .pgm-panel) img[data-on] {
     transition: none;
   }
   .ks .pgm-gift[data-open] .pgm-box {
@@ -825,7 +842,7 @@
 .ks.still-motion :is(.pgm-start, .pgm-view) {
   animation: none;
 }
-.ks.still-motion .pgm-view img,
-.ks.still-motion .pgm-view img[data-on] {
+.ks.still-motion :is(.pgm-view, .pgm-panel) img,
+.ks.still-motion :is(.pgm-view, .pgm-panel) img[data-on] {
   transition: none;
 }

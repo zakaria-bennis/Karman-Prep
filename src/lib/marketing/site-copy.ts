@@ -200,7 +200,8 @@ price: ${$(MP.price)}
 ## 23 Program: the portal
 headline: We run the prep, and you stay close to it
 sees: The predicted score, next to the target | What your student finished today, and what's left | Notes from the tutor, in plain words | Whether the guarantee is on track | One press to remind your student or write to the tutor | A progress report by email every day
-alt: The parent portal in week {week}: Wyatt's predicted score is {score} and his target is {target}, beside what he finished today.
+alt: The parent portal in week {week}: Wyatt's predicted score is {score} and his target is {target}.
+today alt: Wyatt's evening in week {week}: three of his four pieces are done, and one button reminds him of the last.
 week: Week {n}
 to go: {n} to go
 past: {n} past target
@@ -228,6 +229,7 @@ later one: Can't start in {month}? The next cohort starts the week of {start}.
 ## 31 Private: opening
 headline: A private tutor who gets to know your student
 text: They learn how your student thinks, build each session around what your student needs, and stay with them from the first session to the last.
+button: Choose a package
 team: Our tutors are PhD students, medical students and professors.
 alt: The tutor's page for Maya, a student: the three skills of the next lesson, each with why it is missed and what to do, above the tutor's own note on how Maya learns.
 

@@ -64,17 +64,17 @@ describe("OpeningScreens", () => {
   });
 
   it("keeps the last screen up until the pressed one has arrived", async () => {
-    let arrive = () => {};
+    const arrive: (() => void)[] = [];
     Object.defineProperty(HTMLImageElement.prototype, "decode", {
       configurable: true,
-      value: () => new Promise<void>((done) => (arrive = done)),
+      value: () => new Promise<void>((done) => void arrive.push(done)),
     });
     vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(100);
     vi.spyOn(HTMLImageElement.prototype, "complete", "get").mockReturnValue(false);
     const c = draw();
     press(1);
     expect(up(c)).toBe("0");
-    await act(async () => arrive());
+    await act(async () => arrive.forEach((done) => done()));
     expect(up(c)).toBe("1");
   });
 });

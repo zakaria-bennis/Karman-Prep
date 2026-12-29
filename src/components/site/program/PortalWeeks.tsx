@@ -1,16 +1,15 @@
 "use client";
 
-// The parent portal over nine weeks (founder, 2026-12-27: "it needs to actually look like the parent portal's
-// view"). The screens are the real portal, photographed on three evenings of one made-up student's program
-// (scripts/dev/sales-page-shots.mjs): Progress on the MacBook, Home on the iPhone, the same score on both. When it
-// comes on screen the evenings pass once, below the target, past it, and to the last score, where it stays. The three
-// weeks under the screens say the same and can be pressed. With less motion it stands on the last one. Beside
-// them, what a parent follows and does there.
+// The parent portal over nine weeks: two of its real panels, the predicted score and what the student finished today,
+// with no device round them (founder, 2026-12-28: "Live, no second laptop"). They are cut out of the portal on three
+// evenings of one made-up student's program (scripts/dev/sales-page-shots.mjs); the glass behind them is the page's
+// own (.pgm-panel). When they come on screen the evenings pass once, below the target, past it, and to the last score,
+// where they stay. The three weeks under them say the same and can be pressed. With less motion they stand on the last
+// one. Beside them, what a parent follows and does there. When each picture is fetched and shown: useShown.ts.
 import { useEffect, useRef, useState } from "react";
 import ByMode from "@/components/site/ByMode";
-import MacFrame from "@/components/site/MacFrame";
-import PhoneFrame, { PhoneStatus } from "@/components/site/PhoneFrame";
 import { useStill } from "@/lib/painting/useStill";
+import { useShown } from "./useShown";
 
 export interface PortalWeek {
   week: number;
@@ -20,6 +19,13 @@ export interface PortalWeek {
 }
 
 const HOLD = 3200;
+
+/** The panels, each picture's own size: the score as a laptop shows it and as a phone does (program-page.css picks). */
+const PANELS = [
+  ["score", 563, 677],
+  ["score-phone", 366, 583],
+  ["today", 366, 587],
+] as const;
 
 export default function PortalWeeks({
   title,
@@ -35,17 +41,18 @@ export default function PortalWeeks({
   /** The score the student is guaranteed. */
   target: number;
   words: {
-    /** What a picture shows, with {week}, {score} and {target}. */
+    /** What the score shows, with {week}, {score} and {target}. */
     alt: string;
+    /** What the day shows, with {week}. */
+    today: string;
     week: string;
     toGo: string;
     past: string;
   };
 }) {
   const still = useStill();
-  const box = useRef<HTMLDivElement>(null);
+  const { box, at, up, rest, press } = useShown<HTMLDivElement>();
   const last = weeks.length - 1;
-  const [at, setAt] = useState(last);
   const [on, setOn] = useState(false);
   /** It has played to the end, or someone has chosen a week. */
   const done = useRef(false);
@@ -55,40 +62,24 @@ export default function PortalWeeks({
     if (!el || still) return;
     const io = new IntersectionObserver(([e]) => setOn(e.isIntersecting), { threshold: 0.4 });
     io.observe(el);
-    // before it is seen, back to the first week
-    if (!done.current) setAt(0);
     return () => io.disconnect();
-  }, [still]);
+  }, [still, box]);
   useEffect(() => {
-    if (still) return setAt(last);
+    if (still && !done.current) return press(last);
     if (!on || done.current) return;
     if (at === last) {
       done.current = true;
       return;
     }
-    const t = setTimeout(() => setAt(at + 1), HOLD);
+    const t = setTimeout(() => press(at + 1), HOLD);
     return () => clearTimeout(t);
-  }, [on, still, at, last]);
+  }, [on, still, at, last, press]);
 
-  const shots = (size: "desk" | "phone") =>
-    weeks.map((k, i) => (
-      <ByMode
-        key={k.shot}
-        src={`/site/program/${k.shot}-${size}`}
-        alt={
-          i === at
-            ? w.alt
-                .replace("{week}", String(k.week))
-                .replace("{score}", String(k.score))
-                .replace("{target}", String(target))
-            : ""
-        }
-        aria-hidden={i !== at || undefined}
-        data-on={i === at || undefined}
-        width={size === "desk" ? 1520 : 412}
-        height={size === "desk" ? 983 : 903}
-      />
-    ));
+  const fill = (alt: string, k: PortalWeek) =>
+    alt
+      .replace("{week}", String(k.week))
+      .replace("{score}", String(k.score))
+      .replace("{target}", String(target));
   const against = (score: number) =>
     score < target
       ? w.toGo.replace("{n}", String(target - score))
@@ -110,14 +101,26 @@ export default function PortalWeeks({
         </ul>
       </div>
       <div className="pgm-shown" ref={box}>
-        <div className="pgm-screens">
-          <MacFrame>{shots("desk")}</MacFrame>
-          <PhoneFrame>
-            <div className="scr-host">
-              <PhoneStatus />
-              {shots("phone")}
+        <div className="pgm-panels">
+          {PANELS.map(([panel, width, height]) => (
+            <div className="pgm-panel" data-panel={panel} key={panel}>
+              {weeks.map(
+                (k, i) =>
+                  (i === up || rest) && (
+                    <ByMode
+                      key={k.shot}
+                      src={`/site/program/${k.shot}-${panel}`}
+                      alt={i === up ? fill(panel === "today" ? w.today : w.alt, k) : ""}
+                      aria-hidden={i !== up || undefined}
+                      data-on={i === up || undefined}
+                      data-screen={i}
+                      width={width}
+                      height={height}
+                    />
+                  )
+              )}
             </div>
-          </PhoneFrame>
+          ))}
         </div>
         <div className="pgm-weeks" role="group" aria-labelledby="portal-h">
           {weeks.map((k, i) => (
@@ -127,7 +130,7 @@ export default function PortalWeeks({
               aria-pressed={i === at}
               onClick={() => {
                 done.current = true;
-                setAt(i);
+                press(i);
               }}
             >
               <span>{w.week.replace("{n}", String(k.week))}</span>

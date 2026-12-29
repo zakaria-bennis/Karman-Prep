@@ -19,7 +19,7 @@ import {
   MARCH_PROGRAM as MP,
   PRO_PLAN as PRO,
 } from "@/lib/marketing/offer";
-import { list, pairs, section, SITE } from "@/lib/marketing/site-copy";
+import { list, pairs, section } from "@/lib/marketing/site-copy";
 import { endOfCentralDay } from "@/lib/dates/test-day";
 import { RESERVE } from "@/lib/marketing/reserve-copy";
 import { satLabel, type OpenProgram } from "@/lib/reserve/programs";
@@ -49,6 +49,8 @@ export function programWords(cohorts: readonly OpenProgram[]) {
   };
 }
 
+const CLOSED = { label: RESERVE.closed.button, href: RESERVE.closed.href };
+
 /** The last day of a cohort: the Sunday of its final week. */
 export const lastDay = (startDate: string) =>
   new Date(Date.parse(`${startDate}T12:00:00Z`) + (MP.weeks * 7 - 1) * 864e5)
@@ -58,6 +60,9 @@ export const lastDay = (startDate: string) =>
 export default function ProgramSections({ cohorts }: { cohorts: readonly OpenProgram[] }) {
   const words = programWords(cohorts);
   const open = section(21);
+  // the page's one main button, at the opening and at the end, on the sale for everyone (founder, 2026-12-28); with no
+  // cohort open it is Reserve's own way on
+  const seat = words ? { label: open.button, href: ROUTES.reserve } : CLOSED;
   const top = section(22);
   const portal = section(23);
   const deal = section(24);
@@ -81,7 +86,7 @@ export default function ProgramSections({ cohorts }: { cohorts: readonly OpenPro
         <div className="mist" aria-hidden="true" />
         <OpeningScreens titles={pairs(top.pieces)} alts={list(top.screens)} label={top.label}>
           <h1 id="top-h">{top.headline}</h1>
-          <Btn label={SITE["start free"]} href={ROUTES.start} />
+          <Btn {...seat} />
         </OpeningScreens>
       </section>
 
@@ -94,6 +99,7 @@ export default function ProgramSections({ cohorts }: { cohorts: readonly OpenPro
             sees={list(portal.sees)}
             words={{
               alt: portal.alt,
+              today: portal["today alt"],
               week: portal.week,
               toGo: portal["to go"],
               past: portal.past,
@@ -204,7 +210,7 @@ export default function ProgramSections({ cohorts }: { cohorts: readonly OpenPro
                   units={list(open.clock)}
                 />
                 <p className="pgm-starts">{words.starts}</p>
-                <Btn label={open.button} href={ROUTES.reserve} />
+                <Btn {...seat} />
                 <Gift pro={PRO.name} plan={close.plan}>
                   {close.bonus}
                 </Gift>
@@ -215,7 +221,7 @@ export default function ProgramSections({ cohorts }: { cohorts: readonly OpenPro
               <>
                 <h2>{RESERVE.closed.headline}</h2>
                 <p className="pgm-starts">{RESERVE.closed.line}</p>
-                <Btn label={RESERVE.closed.button} href={RESERVE.closed.href} />
+                <Btn {...seat} />
               </>
             )}
           </div>
