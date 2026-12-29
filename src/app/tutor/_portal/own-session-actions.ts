@@ -8,6 +8,7 @@ import { z } from "zod";
 import { readSatDates } from "@/lib/student/sat-dates";
 import { clerkIdOf, tutorWriter } from "@/lib/tutor-portal/access";
 import { codeStudent } from "@/lib/tutor-portal/code-student";
+import { calendarSoon } from "@/lib/tutor-calendar/connection";
 import { addOwnSessions, cancelOwnSession, ownSessionById } from "@/lib/tutor-portal/own-sessions";
 import { moveOwnSessions } from "@/lib/tutor-portal/own-session-move";
 import { weeksUntil } from "@/lib/tutor-portal/own-session-days";
@@ -45,6 +46,7 @@ export async function actionAddOwnSession(raw: z.infer<typeof addInput>): Promis
   const added = await addOwnSessions(who.caller, who.studentUserId, { start, minutes }, weeks);
   if (added === null) return { ok: false, error: "It wasn't saved. Try again." };
   if (added === 0) return { ok: false, error: "You already have a session then." };
+  calendarSoon(who.caller.userId);
   revalidatePath("/tutor");
   return { ok: true, value: added };
 }
@@ -81,6 +83,7 @@ export async function actionMoveOwnSession(
   if (typeof who === "string") return { ok: false, error: who };
   const done = await moveOwnSessions(caller, session, start, following);
   if (typeof done === "string") return { ok: false, error: NOT_MOVED[done] };
+  calendarSoon(caller.userId);
   revalidatePath("/tutor");
   return { ok: true, value: done };
 }
@@ -91,6 +94,7 @@ export async function actionCancelOwnSession(raw: z.infer<typeof one>): Promise<
   if (typeof caller === "string") return { ok: false, error: caller };
   if (!parsed.success || !(await cancelOwnSession(caller.userId, parsed.data.sessionId)))
     return { ok: false, error: "That session wasn't found." };
+  calendarSoon(caller.userId);
   revalidatePath("/tutor");
   return { ok: true, value: undefined };
 }

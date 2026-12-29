@@ -15,6 +15,7 @@ vi.mock("./actions", () => ({
     value: { cal: t.cal, payouts: { account: true, enabled: t.enabled } },
   }),
 }));
+vi.mock("./calendar-actions", () => ({ actionDisconnectCalendar: vi.fn() }));
 vi.mock("./booking-actions", () => ({ pickCalEventTypeAction: vi.fn() }));
 vi.mock("./payment-actions", () => ({
   actionGetExpressDashboardLink: vi.fn(),

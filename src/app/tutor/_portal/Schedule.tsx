@@ -17,6 +17,7 @@ import type { TutorSession } from "@/lib/tutor-portal/types";
 import { AttendSheet, type AttendClass } from "./AttendSheet";
 import { Empty, Head, Sheet } from "./Bits";
 import { actionCancelSession } from "./booking-actions";
+import { CalendarLine } from "./CalendarLink";
 import { markDone } from "./doneToday";
 import type { Go } from "./go";
 import { MoveSession } from "./MoveSession";
@@ -200,6 +201,7 @@ export default function Schedule({ onGo }: { onGo: Go }) {
             }
           />
         )}
+        {own && <CalendarLine onGo={onGo} />}
       </section>
       <Sheet open={open !== null} title={open?.who ?? "Session"} onClose={() => setOpen(null)}>
         {open && (

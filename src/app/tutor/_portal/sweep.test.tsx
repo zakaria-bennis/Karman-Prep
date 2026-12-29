@@ -10,6 +10,7 @@ const calls = vi.hoisted(() => ({
 }));
 vi.mock("./status-actions", () => ({ actionStartLink: calls.startLink }));
 vi.mock("./actions", () => ({ actionAccount: calls.account }));
+vi.mock("./calendar-actions", () => ({ actionDisconnectCalendar: vi.fn() }));
 vi.mock("./booking-actions", () => ({ pickCalEventTypeAction: vi.fn() }));
 vi.mock("./payment-actions", () => ({
   actionGetExpressDashboardLink: vi.fn(),

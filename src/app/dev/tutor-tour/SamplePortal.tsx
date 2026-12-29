@@ -5,10 +5,24 @@
 import { useState } from "react";
 import TutorPortal from "@/app/tutor/_portal/Shell";
 import { SampleViews } from "@/app/tutor/_portal/useStudentView";
+import type { TutorCalendar } from "@/lib/tutor-portal/types";
 import { FIRST, sampleStudent, sampleTutor } from "./sample";
 
-export default function SamplePortal({ now, after }: { now: number; after: boolean }) {
-  const [data] = useState(() => sampleTutor(now, after));
+type Own = "off" | NonNullable<TutorCalendar["linked"]>["state"];
+
+export default function SamplePortal({
+  now,
+  after,
+  own,
+}: {
+  now: number;
+  after: boolean;
+  own?: Own;
+}) {
+  const [data] = useState(() => ({
+    ...sampleTutor(now, after),
+    calendar: own ? calendarOf(own) : null,
+  }));
   const [views] = useState(() => {
     const first = sampleStudent(now, after);
     // the other students open as the same page under their own names
@@ -27,3 +41,8 @@ export default function SamplePortal({ now, after }: { now: number; after: boole
     </SampleViews.Provider>
   );
 }
+
+const calendarOf = (own: Own): TutorCalendar => ({
+  offered: ["google", "microsoft"],
+  linked: own === "off" ? null : { provider: "google", account: "daniel@example.com", state: own },
+});

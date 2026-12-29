@@ -83,6 +83,25 @@ student's portal shows the new time.
 Connecting Zoom is offered to outside tutors only when `ZOOM_APP_PUBLISHED=on`: until Zoom has reviewed and
 published Karman's app, only people in Karman's own Zoom account can use it.
 
+## Their own calendar
+
+`src/lib/tutor-calendar/` (founder, 2026-12-28). A tutor connects Google Calendar or Outlook once in Account, and
+every session they add, move or cancel shows there by itself. One way: Karman makes a calendar named Karman there
+and reads nothing else.
+
+- Hidden until `TUTOR_SECRETS_KEY` and a provider's two settings are set (`GOOGLE_CALENDAR_CLIENT_ID` and
+  `_SECRET`, `MICROSOFT_CALENDAR_CLIENT_ID` and `_SECRET`). The apps are their own, apart from the ones for mail.
+  The addresses to register are `https://karmanprep.com/api/tutor/calendar/google/callback` and `/microsoft/callback`.
+- `sign-in.ts` the permission, `providers.ts` the two services, `plan.ts` what has to change, `sync.ts` a run,
+  `store.ts` the database, `connection.ts` connecting and what the portal shows.
+- The database marks a calendar as due in the same transaction as the change (triggers in migration
+  20261229100000). The run follows in the background; the two-minute job finishes what failed, and looks at each
+  calendar once a day.
+- Each session has one event, never a repeating one. An event the tutor deleted or changed there stays that way until
+  the session next changes in Karman. If they delete the whole Karman calendar, they are asked to connect again.
+- Disconnecting, or the plan ending, takes the Karman calendar out and deletes the tokens. So does a deleted
+  account.
+
 ## Rights (`service.ts`)
 
 `resolveAffiliateManagement(deps, { actorClerkId, studentClerkId })` is the one

@@ -15,6 +15,7 @@ import kit from "@/components/portal-kit/kit.module.css";
 import { AccountLinks } from "./AccountLinks";
 import { actionAccount, type AccountState } from "./actions";
 import { Chev, Head } from "./Bits";
+import { CalendarLink } from "./CalendarLink";
 import { pickCalEventTypeAction } from "./booking-actions";
 import type { Go } from "./go";
 import {
@@ -239,6 +240,7 @@ export default function Account({
         )}
         {!staff && (
           <div className={settings.pane}>
+            <CalendarLink />
             <AccountLinks notice={notice.link} here={toLinks} zoomOnly />
           </div>
         )}

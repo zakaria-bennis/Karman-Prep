@@ -48,6 +48,7 @@ vi.mock("@/lib/student-email/cron", () => ({ runStudentEmailsNow: async () => nu
 vi.mock("@/lib/parent/alerts-cron", () => ({ runParentAlertsNow: async () => null }));
 vi.mock("@/lib/message-assistant/sweep-cron", () => ({ runAssistantSweepNow: async () => null }));
 vi.mock("@/lib/mail/runs/run", () => ({ runMails: async () => ({ sent: 0, failed: 0 }) }));
+vi.mock("@/lib/tutor-calendar/sync", () => ({ runDueCalendars: async () => undefined }));
 vi.mock("@/lib/integrity/job", () => ({ runIntegrityJobNow: async () => null }));
 vi.mock("@/lib/observability/cron", () => ({
   withCronInstrumentation: (_: string, handler: unknown) => handler,

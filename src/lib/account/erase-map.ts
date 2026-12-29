@@ -101,6 +101,8 @@ export const STAFF: readonly string[] = [
   "status_email_log.tutor_user_id",
   "tutor_affiliates.tutor_user_id",
   "tutor_assignments.tutor_user_id",
+  "tutor_calendars.account_email",
+  "tutor_calendars.tutor_user_id",
   "tutor_homework.assigned_by_user_id",
   "tutor_notes.tutor_user_id",
   "tutor_own_sessions.tutor_user_id",

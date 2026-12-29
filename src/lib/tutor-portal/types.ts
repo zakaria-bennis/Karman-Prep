@@ -115,6 +115,20 @@ export interface AffiliateSeats {
   unread?: boolean;
 }
 
+export type CalendarName = "google" | "microsoft";
+
+/** An outside tutor's own calendar, kept as their Schedule is (src/lib/tutor-calendar/). */
+export interface TutorCalendar {
+  /** The ones set up on this server. */
+  offered: CalendarName[];
+  /** late: the provider isn't answering, and it is tried again. refused, deleted: the tutor connects again. */
+  linked: {
+    provider: CalendarName;
+    account: string | null;
+    state: "on" | "late" | "refused" | "deleted";
+  } | null;
+}
+
 export interface TutorData {
   kind: TutorKind;
   name: string;
@@ -136,6 +150,8 @@ export interface TutorData {
   pay: { rate: number | null; rows: PayRow[] } | null;
   /** Affiliate only. */
   seats: AffiliateSeats | null;
+  /** Affiliate only; absent or null while no calendar is set up on this server. */
+  calendar?: TutorCalendar | null;
   /** The first-visit tour (tutor_settings): "new" until the welcome is answered, "offered" until the
    *  tour is finished (Account offers it), then "done". Unknown reads as done, so a failed read never
    *  puts the welcome over the page. */

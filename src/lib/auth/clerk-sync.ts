@@ -9,6 +9,7 @@ import { SUBSCRIPTION_PLAN_IDS } from "@/lib/plans/catalog";
 import { createAdminClient } from "@/lib/supabase/server";
 import { plainName } from "@/lib/marketing/lead-rules";
 import { appUrl } from "@/lib/reserve/notify";
+import { disconnectCalendar } from "@/lib/tutor-calendar/connection";
 import { verifiedPrimaryEmail } from "./account-email";
 
 /** The account as Clerk has it now, not as the event says: events can arrive late or out of order. Only an
@@ -49,6 +50,8 @@ export async function closeClerkUser(clerkId: string): Promise<void> {
   if (userError ?? error) throw new Error(`clerk delete: ${(userError ?? error)!.message}`);
   // deleted from Admin, which does all of this itself
   if (!user || isErased(user.email)) return;
+  // a tutor's own calendar: the next two-minute job takes it out and gives the permission back
+  if (user.role === "affiliate_tutor") await disconnectCalendar(user.id);
   const renews = new Set<string>(SUBSCRIPTION_PLAN_IDS);
   const ended: string[] = [];
   const left: string[] = [];
