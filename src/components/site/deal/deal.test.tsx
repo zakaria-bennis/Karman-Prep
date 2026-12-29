@@ -122,10 +122,11 @@ describe("the guarantee page", () => {
       section(56).note,
       section(56).proof,
       ...list(section(55).message),
-      ...list(section(8)["we do"]),
-      ...list(section(8)["you do"]),
+      // the page opens on Private 20; the Cohort's and Pro's words are pressed for in guarantee/pro-choice.test.tsx
+      ...list(section(55)["private we do"]),
+      ...list(section(55)["private you do"]),
       ...G.proof,
-      ...[section(52).high, section(53).rows, section(55).points, section(56).steps]
+      ...[section(52).high, section(53).rows, section(55).points, section(56)["private steps"]]
         .flatMap(pairs)
         .flatMap(([a, b]) => [a, ...b.split(" = ")]),
     ];
@@ -155,19 +156,31 @@ describe("the guarantee page", () => {
   });
 
   it("names everything a private student does, as the Terms do", () => {
-    const steps = section(56).steps;
-    const ours = steps.slice(steps.indexOf("On private tutoring"));
     // offer.ts, GUARANTEE.private.requirements: sessions, tests, practice, the SAT
     expect(G.private.requirements).toHaveLength(4);
-    expect(ours).toContain("attend every session");
-    expect(ours).toContain("full-length practice test each week");
-    expect(ours).toContain(`${G.practicePct}% of the weekly practice`);
-    expect(ours).toContain(`within ${G.private.satWithinDays} days of the last session`);
+    for (const said of [section(56)["private steps"], section(55)["private you do"]]) {
+      expect(said).toMatch(/attends? every (one-on-one )?session/i);
+      expect(said).toMatch(/full-length practice test each week/);
+      expect(said).toContain(`${G.practicePct}% of the weekly practice`);
+      expect(said).toContain(`within ${G.private.satWithinDays} days of the last session`);
+    }
   });
 
-  it("acts out one picture for every step", () => {
-    expect(pairs(section(56).steps)).toHaveLength(3);
-    expect(pairs(section(56)["pro steps"])).toHaveLength(5);
+  it("gives every plan five steps, each with a picture", () => {
+    for (const plan of ["cohort steps", "private steps", "pro steps"])
+      expect(pairs(section(56)[plan])).toHaveLength(5);
+    expect(html.match(/class="gw-people"/g)).toHaveLength(5);
+  });
+
+  it("lets only the Cohort make up a class and take a test late", () => {
+    const late = /up to a week late/;
+    expect(G.lateTestsAllowed).toBe(1);
+    expect(section(24).grace).toMatch(late);
+    expect(section(56)["cohort steps"]).toMatch(late);
+    for (const other of [section(56)["private steps"], section(56)["pro steps"]])
+      expect(other).not.toMatch(late);
+    // the page opens on Private 20, which has no such room
+    expect(words).not.toMatch(late);
   });
 
   it("puts no period after a title and asks for a plan only at the end", () => {

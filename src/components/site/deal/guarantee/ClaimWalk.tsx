@@ -102,7 +102,8 @@ function Walk({ plan, steps, scene }: { plan: Plan; steps: Step[]; scene: SceneW
     setAlone(false);
     go(i);
   };
-  // the pointer must rest on a step: crossing the list on the way somewhere else plays nothing
+  // the pointer must move and then rest on a step: crossing the list plays nothing, and neither does a still
+  // pointer that the page scrolls a step under
   const resting = useRef<number>(undefined);
   const leave = () => window.clearTimeout(resting.current);
   useEffect(() => leave, []);
@@ -119,11 +120,6 @@ function Walk({ plan, steps, scene }: { plan: Plan; steps: Step[]; scene: SceneW
           className="gw-card"
           data-here={i === here || undefined}
           data-on={plays[i]! > 0 || undefined}
-          onPointerEnter={(e) => {
-            leave();
-            if (e.pointerType === "mouse") resting.current = window.setTimeout(call, 140, i);
-          }}
-          onPointerLeave={leave}
         >
           <div className="gw-pic" aria-hidden="true">
             <Scene
@@ -134,7 +130,15 @@ function Walk({ plan, steps, scene }: { plan: Plan; steps: Step[]; scene: SceneW
               counted={plan === "group"}
             />
           </div>
-          <div className="gw-say">
+          <div
+            className="gw-say"
+            onPointerMove={(e) => {
+              if (e.pointerType !== "mouse" || (!e.movementX && !e.movementY)) return;
+              leave();
+              resting.current = window.setTimeout(call, 140, i);
+            }}
+            onPointerLeave={leave}
+          >
             <h3>
               <button
                 type="button"
