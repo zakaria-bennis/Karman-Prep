@@ -1,14 +1,88 @@
-/* What the cranes are covered with: every feather its own blade, thin enough at its edges for the light to come through; and the bare parts, legs, bill, crown and eye. */
-import { THREE, V, smooth } from "./kit";
+/* What the robins are covered with: every feather its own blade, thin enough at its edges for the light to come through; and the bare parts, legs, bill and eye. */
+import { THREE, V } from "./kit";
 import { CAST, VERT } from "./form";
 import { PRE } from "./paint";
 import { SHOW } from "./can-paint";
-import { BONES } from "./crane-bird";
-import { ARM_POINTS, armFaces } from "./crane-wing";
+import { BONES } from "./bird-body";
+import { ARM_POINTS, armFaces } from "./bird-wing";
+
+/* What color a robin is, by the place on its body: written once for the feathers and once, the same, for what lies under them.
+   The mother: a dark head, a gray brown back, an orange breast, white under the tail. The chick: brown and freckled, its breast a pale gold. */
+const COAT_ = /* glsl */ `
+vec3 coat(vec3 p, float young) {
+  vec3 h = p - uHeadAt;
+  float t = dot(p - uNeckFrom, uNeckWay) / 0.13, x = abs(p.x);
+  vec3 back = mix(vec3(0.092, 0.076, 0.061), vec3(0.150, 0.105, 0.066), young), head = mix(vec3(0.012, 0.011, 0.012), vec3(0.105, 0.070, 0.042), young);
+  vec3 breast = mix(vec3(0.300, 0.070, 0.017), vec3(0.560, 0.340, 0.140), young), under = mix(vec3(0.74, 0.71, 0.65), vec3(0.72, 0.62, 0.46), young);
+  float front = 0.034 - p.y + 0.95 * max(0.0, p.z - 0.110) - 0.10 * x, low = smoothstep(-0.075, -0.165, p.z - 0.25 * p.y) * smoothstep(0.012, -0.012, p.y);
+  vec3 c = mix(back, mix(breast, under, low), smoothstep(-0.010, 0.012, front));
+  c = mix(c, head, smoothstep(0.70, 1.0, t) * (1.0 - young * 0.6 * smoothstep(0.02, -0.01, h.y)));
+  float chin = smoothstep(0.022, 0.006, h.y) * smoothstep(0.035, 0.055, h.z);
+  return mix(c, under * 0.9, chin * (0.12 + 0.6 * step(0.0, sin(p.x * 330.0 + 0.6))));
+}`;
+const ramp = (x, a, b) => {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+const blendTo = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+function coat(p, young, NE, NB, ND) {
+  const h = p.map((v, i) => v - NE[i]),
+    t = p.reduce((s, v, i) => s + (v - NB[i]) * ND[i], 0) / 0.13,
+    pick = (a, b) => (young ? b : a);
+  const under = pick([0.74, 0.71, 0.65], [0.72, 0.62, 0.46]),
+    front = 0.034 - p[1] + 0.95 * Math.max(0, p[2] - 0.11) - 0.1 * Math.abs(p[0]),
+    low = ramp(p[2] - 0.25 * p[1], -0.075, -0.165) * ramp(p[1], 0.012, -0.012);
+  let c = blendTo(
+    pick([0.092, 0.076, 0.061], [0.15, 0.105, 0.066]),
+    blendTo(pick([0.3, 0.07, 0.017], [0.56, 0.34, 0.14]), under, low),
+    ramp(front, -0.01, 0.012)
+  );
+  c = blendTo(c, pick([0.012, 0.011, 0.012], [0.105, 0.07, 0.042]), ramp(t, 0.7, 1) * (1 - young * 0.6 * ramp(h[1], 0.02, -0.01)));
+  const chin = ramp(h[1], 0.022, 0.006) * ramp(h[2], 0.035, 0.055);
+  return {
+    hue: blendTo(
+      c,
+      under.map((v) => v * 0.9),
+      chin * (Math.sin(p[0] * 330 + 0.6) > 0 ? 0.72 : 0.12)
+    ),
+    breast: ramp(front, 0, 0.02) * (1 - low) * (1 - ramp(t, 0.9, 1.1)),
+  };
+}
+/** The color of one feather, how pale its edge is, and its drop: dark above nought, pale below. */
+function dress(f, young, bird) {
+  const c = (f.r * 7.7) % 1,
+    pick = (a, b) => (young ? b : a),
+    tint = (hue, edge, spot = 0) => ({ hue: hue.map((v) => v * (0.86 + 0.28 * c)), edge, spot });
+  switch (f.kind) {
+    case "p":
+    case "s":
+    case "t":
+      return tint(pick([0.05, 0.043, 0.037], [0.07, 0.052, 0.037]), f.kind === "t" ? 0.6 : 0.5);
+    case "g":
+      return tint(pick([0.062, 0.052, 0.044], [0.082, 0.058, 0.04]), 0.75);
+    case "c":
+      return tint(pick([0.088, 0.073, 0.058], [0.14, 0.098, 0.062]), pick(0.25, 0.45), young && c < 0.6 ? -0.75 : 0);
+    case "m":
+      return tint(pick([0.094, 0.077, 0.061], [0.15, 0.105, 0.066]), 0.2);
+    case "u":
+      return tint(pick([0.36, 0.115, 0.036], [0.6, 0.36, 0.14]), 0.1);
+    case "r":
+      return tint(pick([0.034, 0.031, 0.03], [0.055, 0.044, 0.035]), 0.3);
+    case "v":
+      return tint(pick([0.7, 0.67, 0.61], [0.68, 0.58, 0.43]), 0);
+    case "b":
+      return tint(pick([0.09, 0.075, 0.061], [0.14, 0.1, 0.064]), 0.25);
+    default: {
+      const { hue, breast } = coat(f.p, young ? 1 : 0, bird.NE, bird.NB, bird.ND),
+        high = f.p[1] > 0.05 && f.p[2] < 0.1;
+      return tint(hue, pick(0.08 + 0.1 * breast, 0.08), young ? (breast > 0.3 ? (c < 0.34 ? 0.85 : 0) : high && c < 0.3 ? -0.7 : 0) : 0);
+    }
+  }
+}
 
 /* how light falls on plumage, in the hall and in the painting alike */
 const LIGHT = /* glsl */ `
-uniform float uClip, uYoung;
+uniform float uYoung;
 vec3 plumed(vec3 n, vec3 v, vec3 base, vec3 thru, float r, float ao, float soft) {
   vec3 f0 = vec3(0.035), c, l = uLamp - vBay;
   float d2 = dot(l, l), shut = unshaded(vBay, n), open_ = mix(ao, 1.0, 0.25);
@@ -36,25 +110,25 @@ vec3 plumed(vec3 n, vec3 v, vec3 base, vec3 thru, float r, float ao, float soft)
 }
 vec3 inside(vec3 c, vec3 n, vec3 v, vec3 base, vec3 thru, float ao) {
   if (vDeep <= 0.0) return c;
-  vec3 s = normalize(vec3(uPaneAt.xy - vBay.xy, -0.55)), sky = mix(vec3(0.075, 0.082, 0.112), vec3(0.72, 0.66, 0.60), uDay);
+  vec3 s = normalize(vec3(uPaneAt.xy - vBay.xy, -0.55)), sky = mix(vec3(0.080, 0.105, 0.165), vec3(0.72, 0.76, 0.80), uDay);
   float to_ = max(0.0, dot(n, s)), rim = pow(1.0 - max(dot(n, v), 0.0), 3.0);
   vec3 own = base * sky * mix(0.62, 1.0, exp(-vDeep / 9.0)) * (0.35 + 0.75 * max(0.0, n.y * 0.5 + 0.5)) * mix(0.55, 1.0, ao) * 1.15 + uPaneSun * (base * to_ * 0.34 + rim * to_ * 0.30 * (base + 0.03)) + uPaneSun * thru * max(0.0, -dot(n, s)) * 0.42;
-  own = mix(mix(vec3(0.055, 0.070, 0.105), vec3(0.95, 0.80, 0.60), uDay), own, 0.35 + 0.65 * exp(-vDeep / 40.0));
+  own = mix(mix(vec3(0.230, 0.290, 0.410), vec3(0.66, 0.76, 0.86), uDay), own, 0.30 + 0.70 * exp(-vDeep / 34.0));
   return mix(c, own, smoothstep(0.0, 1.2, vDeep));
 }
 void hidden() {
-  if (vBay.y < uClip) discard;
   if (vDeep > 0.0 && (abs(vBay.x + 0.006) > 1.035 || abs(vBay.y - 2.057) > 0.9375)) discard;
 }
 void done(vec3 c, vec3 n, vec3 v) {
   gl_FragColor = uRaw > 0.5 ? vec4(c, 1.0) : vec4(film(c) + (grainy(gl_FragCoord.xy) - 0.5) / 255.0, 1.0);
 }
-const vec3 WHITE_ = vec3(0.82, 0.805, 0.775), RUST = vec3(0.150, 0.058, 0.017);
 `;
 
-/* the same blade as in wing.js */
+/* one blade, bent and cupped */
 const FEATHER_VERT = /* glsl */ `
-attribute vec4 a0, a1, a2, b0, b1; /* root, length; way, half width; face, bend; black, slot, lean, chance; big, rust, hand, camber */
+attribute vec4 a0, a1, a2, b0, b1; /* root, length; way, half width; face, bend; spot, slot, lean, chance; big, how pale its edge, hand, camber */
+attribute vec3 hue;
+varying vec3 vHue;
 varying vec3 vAt, vRest, vN, vWorld, vBay;
 varying vec4 vTone, vF, vK, vL;
 varying float vDeep;
@@ -80,7 +154,7 @@ void main() {
   float camber = b1.w, up_ = L * b * y * y - camber * W * x * x, back = big * 0.045 * L * y * y * slot, c = 1.0 / sqrt(1.0 + 1.4 * b * b * y * y);
   vec3 at = root + D * L * y * c + n * up_ + s * (x * w + back);
   vN = normalize(n - D * 2.0 * b * y + s * 2.0 * camber * x);
-  vF = vec4(x, y, w, L); vK = b0; vL = b1; vRest = vec3(x * W, y * L, b0.w * 3.0) * 1.6; vTone = vec4(1.0);
+  vF = vec4(x, y, w, L); vK = b0; vL = b1; vHue = hue; vRest = vec3(x * W, y * L, b0.w * 3.0) * 1.6; vTone = vec4(1.0);
   vDeep = -at.z;
   if (at.z < 0.0) at.xy = uPainter.xy + (at.xy - uPainter.xy) * uPainter.z / (uPainter.z - at.z);
   if (at.z < 0.15) at.z = 0.03 + 0.12 / (1.0 + (0.15 - at.z) / 0.12);
@@ -92,10 +166,11 @@ void main() {
 const FEATHER = /* glsl */ `${PRE}
 ${SHOW}
 varying vec4 vF, vK, vL;
+varying vec3 vHue;
 ${LIGHT}
 void main() {
   hidden();
-  float u = vF.x, y = vF.y, side = abs(u), black = vK.x, r0 = vK.w, big = vL.x;
+  float u = vF.x, y = vF.y, side = abs(u), r0 = vK.w, big = vL.x, dark_ = 1.0 - smoothstep(0.02, 0.20, max(vHue.r, vHue.g));
   /* barbs run forward from the shaft; here and there they have come apart */
   float along = y - side * mix(0.16, 0.10, big);
   if (big > 0.5) for (int i = 0; i < 3; i++) {
@@ -112,77 +187,69 @@ void main() {
   float q = along * vF.w * 900.0, fade = clamp(1.2 - fwidth(q) * 0.35, 0.0, 1.0);
   float streak = lump(vec3(along * vF.w * 260.0, u * 2.0, r0 * 40.0)), broad = lump(vec3(along * vF.w * 60.0, u * 1.3, r0 * 70.0));
   float shaft_w = mix(0.10, 0.055, big) * (1.0 - 0.75 * y), shaft = exp(-u * u / (shaft_w * shaft_w)) * mix(0.35, 1.0, big);
-  vec3 white = WHITE_ * (0.90 + 0.10 * streak + 0.06 * broad), dark = vec3(0.0125, 0.0125, 0.0140) * (0.65 + 0.8 * streak);
-  vec3 base = mix(white, dark, black);
-  float rust = vL.y * smoothstep(0.05, 0.60, y + 0.5 * (broad - 0.5)) * (0.72 + 0.4 * streak);
-  base = mix(base, RUST * (0.75 + 0.5 * streak), rust);
-  base = mix(base, mix(vec3(0.66, 0.60, 0.50), vec3(0.060, 0.050, 0.042), black), shaft * 0.55);
+  vec3 base = vHue * (0.80 + 0.30 * streak + 0.16 * broad);
+  /* a paler edge, as if worn; on the chick a pale drop along the middle, or a dark one at the tip */
+  float rim = smoothstep(0.50, 0.95, big > 0.5 ? max(-u, smoothstep(0.90, 1.0, y) * 0.8) : max(side * 0.9, smoothstep(0.55, 1.0, y)));
+  base = mix(base, mix(vHue * 2.6, vec3(0.42, 0.37, 0.30), 0.45) * (0.8 + 0.4 * streak), rim * vL.y);
+  float drop_ = smoothstep(0.62, 0.40, length(vec2(u * 0.9, (y - 0.78) * 2.1)) + 0.25 * (streak - 0.5));
+  base = mix(base, vK.x > 0.0 ? vec3(0.030, 0.022, 0.017) : vec3(0.52, 0.40, 0.24), drop_ * abs(vK.x));
+  base = mix(base, base * mix(0.55, 1.6, dark_), shaft * 0.45);
   n = normalize(n + normalize(cross(n, v) + 1e-4) * mix(0.05, 0.08, big) * sin(q) * fade * (1.0 - shaft));
   /* it lies half under the ones before it */
   float tiny = (1.0 - big) * step(vL.w, 0.025), ao = mix(mix(mix(0.66, 0.90, tiny), 0.40, big), 1.0, smoothstep(0.02, mix(0.75, 0.55, big), y)) * mix(1.0, mix(0.90, 0.72, big), smoothstep(0.15, 1.0, u)) * mix(1.0, mix(0.86, 1.0, tiny), smoothstep(0.75, 1.0, side));
   float one = mix(0.10, 1.0, smoothstep(0.35, 0.95, y)) * mix(0.55, 1.0, big);
-  vec3 thru = mix(vec3(0.80, 0.70, 0.54), vec3(0.010, 0.0065, 0.005), max(black, 0.0)) * one * (1.0 - 0.55 * shaft) * (0.80 + 0.35 * streak);
-  thru = mix(thru, vec3(0.42, 0.17, 0.05) * one, rust);
-  float r = mix(0.72, 0.46, black) - 0.05 * streak;
-  vec3 c = plumed(n, v, base, thru, r, ao, mix(mix(mix(0.45, 0.85, tiny), 0.30, big), 0.05, black));
+  vec3 thru = base * mix(vec3(0.95, 0.80, 0.62), vec3(1.5, 1.05, 0.70), dark_) * one * (1.0 - 0.55 * shaft);
+  float r = mix(0.74, 0.60, big) - 0.05 * streak;
+  vec3 c = plumed(n, v, base, thru, r, ao, mix(mix(0.55, 0.80, tiny), 0.18, big));
   c = inside(c, n, v, base, thru, ao);
   done(c, n, v);
 }`;
 
-/* skin, legs, bill, eye; and the short plumage that lies too close to be feathers one by one */
+/* bill, eye, legs; and the short plumage under the feathers, which is only seen between them */
 const BODY = /* glsl */ `${PRE}
 ${SHOW}
 uniform vec3 uNeckFrom, uNeckWay, uHeadAt;
 uniform float uBlink;
 ${LIGHT}
+${COAT_}
 void main() {
   hidden();
   vec3 v = normalize(uEyeAt - vAt), n = normalize(vN), m = n;
   if (dot(n, v) < -0.2) n = -n;
-  float ao = vTone.x, dent = vTone.y, r = 0.74, soft = 0.30;
-  vec3 base = WHITE_, thru = vec3(0.10, 0.08, 0.06), h = vRest - uHeadAt;
-  float up_ = dot(vRest - uNeckFrom, uNeckWay) / 0.56;
-  /* small feathers, too small to tell apart: soft strokes that lie along the body */
-  vec3 q = up_ > 0.0 ? vec3(vRest.x * 240.0, dot(vRest, vec3(0.0, uNeckWay.z, -uNeckWay.y)) * 240.0, up_ * 42.0) : vec3(vRest.x * 170.0, vRest.y * 170.0, vRest.z * 34.0);
-  float strand = rough3(q), patch_ = rough3(vRest * vec3(17.0, 17.0, 11.0) + 3.0);
-  base *= 0.80 + 0.26 * strand;
-  float rust = uYoung * clamp(smoothstep(0.42, 0.80, patch_ * 0.55 + 0.45 * rough3(vRest * vec3(60.0, 60.0, 40.0)) + 0.34 * smoothstep(0.15, 0.95, up_) + 0.16 * smoothstep(0.0, 0.06, vRest.y) * step(up_, 0.2)) + 0.5 * smoothstep(0.75, 1.0, up_), 0.0, 1.0);
-  base = mix(base, RUST * (0.55 + 0.8 * strand), rust * 0.90);
-  m = normalize(n + 0.30 * (vec3(rough3(q + 0.7), rough3(q + 3.7), rough3(q + 9.1)) - strand) * 2.0);
+  float ao = vTone.x, dent = vTone.y, r = 0.80, soft = 0.45;
+  vec3 h = vRest - uHeadAt, base, thru = vec3(0.0);
+  float strand = rough3(vRest * vec3(230.0, 230.0, 70.0));
 #ifdef BARE
-  if (vRest.y < -0.175) {
-    /* the legs: dark, plated down the front */
-    float plate = smoothstep(0.35, 0.5, abs(fract(vRest.y * 165.0 + 0.3 * sin(vRest.x * 300.0)) - 0.5));
-    base = mix(vec3(0.030, 0.030, 0.033), vec3(0.115, 0.098, 0.082), uYoung) * (0.7 + 0.6 * rough3(vRest * 130.0)) * mix(1.0, 0.45, plate * smoothstep(0.042, 0.050, vRest.z));
-    r = 0.42; soft = 0.0; thru = vec3(0.0); m = bumped(n, vRest * 2.0);
-  } else if (length(h) < 0.30 && h.z > -0.030 && h.y > -0.050) {
-    float rag = (rough3(h * 190.0) - 0.5) * 0.010, x_ = abs(h.x);
-    float bill = smoothstep(0.0650, 0.0685, h.z + 0.25 * (h.y - 0.004) * step(0.0, h.y - 0.004) + rag * 0.4);
-    /* red above, bare and warty; black from the bill back under the eye */
-    float crown = smoothstep(0.0195, 0.0225, h.y + rag * 0.55 + 0.10 * (h.z - 0.03)) * smoothstep(-0.006, 0.004, h.z + rag);
-    float face = smoothstep(0.034, 0.044, h.z + rag) * (1.0 - crown), beard = smoothstep(0.0035, -0.0015, h.y + rag * 0.5 - 0.10 * (h.z - 0.03)) * smoothstep(-0.016, -0.009, h.y + rag * 0.4) * smoothstep(0.012, 0.030, h.z + rag);
-    float dark_ = max(face, beard) * smoothstep(-0.024, -0.017, h.y);
-    vec3 red = mix(vec3(0.33, 0.020, 0.018), vec3(0.58, 0.060, 0.042), rough3(h * 420.0)), old = mix(mix(base, vec3(0.018, 0.016, 0.017) * (0.6 + 0.9 * strand), dark_), red, crown);
-    old = mix(old, vec3(0.10, 0.10, 0.11), smoothstep(0.004, -0.012, h.z + rag) * smoothstep(0.004, 0.016, h.y) * 0.75);
-    vec3 young_ = mix(WHITE_ * 0.92, RUST * 0.95, smoothstep(0.30, 0.60, rough3(h * 60.0) + 0.35 * smoothstep(0.045, 0.0, h.z))) * (0.72 + 0.45 * strand);
-    base = mix(old, young_, uYoung);
-    m = normalize(mix(m, bumped(n, h * 3.0), crown * (1.0 - uYoung)));
-    r = mix(r, 0.50, crown * (1.0 - uYoung));
-    /* the bill: horn, darker to its tip */
-    float len = clamp((h.z - 0.066) / 0.135, 0.0, 1.0), grain = rough3(h * vec3(500.0, 500.0, 60.0));
-    vec3 horn = mix(mix(vec3(0.40, 0.235, 0.150), vec3(0.30, 0.255, 0.140), smoothstep(0.0, 0.35, len)), vec3(0.105, 0.085, 0.055), smoothstep(0.55, 1.0, len)) * (0.75 + 0.45 * grain) * mix(0.45, 1.0, dent);
-    base = mix(base, horn, bill); m = normalize(mix(m, n, bill)); r = mix(r, 0.36, bill); soft *= 1.0 - bill;
-    thru *= 1.0 - max(bill, 1.0 - uYoung);
-    /* the eye */
-    vec3 o = vec3(x_, h.yz) - vec3(0.0225, 0.0160, 0.0410);
-    float d = length(o), rad = length(o.yz), eye = smoothstep(0.0080, 0.0074, d) * step(0.0, o.x + 0.001);
-    if (eye > 0.0) {
-      vec3 iris = mix(vec3(0.80, 0.52, 0.075), vec3(0.25, 0.20, 0.13), uYoung) * (0.65 + 0.6 * rough3(vec3(atan(o.y, o.z) * 6.0, rad * 200.0, 1.0)));
-      vec3 e_ = mix(vec3(0.004), iris, smoothstep(0.0029, 0.0033, rad)) * smoothstep(0.0068, 0.0058, rad);
-      float lid = smoothstep(uBlink - 0.06, uBlink, (0.0068 - o.y) / 0.0136 * -1.0 + 1.0);
-      base = mix(base, mix(e_, base * 0.8, uBlink > 0.02 ? 1.0 - lid : 0.0), eye); r = mix(r, 0.09, eye); m = normalize(mix(m, n, eye)); ao = mix(ao, 1.0, eye); dent = mix(dent, 1.0, eye); soft *= 1.0 - eye;
+  if (vRest.y < -0.14) {
+    /* the legs: horn brown, plated down the front, the claws darker */
+    float plate = smoothstep(0.34, 0.5, abs(fract(vRest.y * 62.0 + 0.4 * sin(vRest.x * 160.0)) - 0.5));
+    base = mix(vec3(0.135, 0.070, 0.036), vec3(0.260, 0.150, 0.085), uYoung) * (0.72 + 0.56 * rough3(vRest * 90.0)) * mix(1.0, 0.55, plate * smoothstep(0.030, 0.037, vRest.z));
+    r = 0.46; soft = 0.0; m = bumped(n, vRest * 1.6);
+  } else {
+    vec3 o = vec3(abs(h.x), h.yz) - vec3(0.0590, 0.0500, 0.0490);
+    if (length(o) < 0.0185) {
+      /* the eye: nearly black, a brown ring only when the light is on it; the lids come from above and below */
+      vec3 way_ = normalize(vec3(0.93, 0.06, 0.36)); float off_ = length(o - way_ * dot(o, way_));
+      vec3 iris = vec3(0.060, 0.026, 0.012) * (0.6 + 0.8 * rough3(vec3(o.yz * 500.0, 1.0)));
+      base = mix(vec3(0.0035), iris, smoothstep(0.0078, 0.0088, off_));
+      r = 0.07; soft = 0.0; ao = 1.0; dent = 1.0;
+      float shut = step(0.0002, uBlink) * step(1.0 - uBlink * 2.05, abs(o.y / 0.0175 - 0.1));
+      if (shut > 0.5) { base = coat(vRest, uYoung) * 1.6 + 0.03; r = 0.7; soft = 0.3; }
+    } else {
+      /* the bill: warm yellow horn, dusky along the top and at the tip; the chick's is soft and pale at the corners */
+      float len = clamp((h.z - 0.075) / 0.105, 0.0, 1.0), grain = rough3(h * vec3(300.0, 300.0, 50.0));
+      base = mix(vec3(0.66, 0.335, 0.045), vec3(0.42, 0.220, 0.060), uYoung) * (0.80 + 0.35 * grain);
+      base = mix(base, vec3(0.055, 0.036, 0.020), 0.85 * smoothstep(0.78, 1.0, len) + 0.30 * smoothstep(0.036, 0.048, h.y));
+      base = mix(base, vec3(0.80, 0.52, 0.12), uYoung * smoothstep(0.30, 0.0, len) * smoothstep(0.004, 0.014, abs(h.x)));
+      base *= mix(0.30, 1.0, smoothstep(0.1, 0.7, dent));
+      m = normalize(n + 0.05 * (grain - 0.5)); r = 0.34; soft = 0.05; thru = base * 0.12;
     }
   }
+#else
+  base = coat(vRest, uYoung) * (0.55 + 0.35 * strand); thru = base * 0.1;
+  m = normalize(n + 0.5 * (strand - 0.5));
+  /* a broken pale ring round the eye */
+  { vec3 o = vec3(abs(h.x), h.yz) - vec3(0.0590, 0.0500, 0.0490); float d = length(o); base = mix(base, mix(vec3(0.46, 0.44, 0.40), vec3(0.42, 0.33, 0.20), uYoung), smoothstep(0.0262, 0.0238, d) * smoothstep(0.35, 0.62, abs(o.y) / d)); base = mix(base, vec3(0.012), smoothstep(0.0196, 0.0186, d)); }
 #endif
   base *= mix(0.55, 1.0, smoothstep(0.1, 0.85, dent * 0.6 + ao * 0.5));
   vec3 c = plumed(m, v, base, thru, r, ao, soft);
@@ -206,14 +273,11 @@ const near = (grid) => {
   return g;
 };
 
-const cloud = (p) => Math.max(0, Math.sin(p[0] * 31 + 1.3) * Math.sin(p[1] * 27 + 0.6) + 0.8 * Math.sin(p[2] * 23 + 2.0) * Math.cos(p[1] * 19) - 0.15);
-
-/** A crane as the hall draws it. `bird` holds the numbers (bird.js); young: rust in its plumage, no red crown. */
-export function plumage(stage, bird, [body, bare], { young, painter, clip, few }) {
+/** A robin as the hall draws it. `bird` holds the numbers (bird-body.js); young: the chick's coat. */
+export function plumage(stage, bird, [body, bare], { young, painter, few }) {
   const { shared } = stage,
     own = {
       uPainter: painter,
-      uClip: clip,
       uYoung: { value: young ? 1 : 0 },
       uStorm: { value: 0 },
       uBlink: { value: 0 },
@@ -279,42 +343,17 @@ export function plumage(stage, bird, [body, bare], { young, painter, clip, few }
     else buf.setUsage(THREE.DynamicDrawUsage);
     ["a0", "a1", "a2"].forEach((k, i) => g.setAttribute(k, new THREE.InterleavedBufferAttribute(buf, 4, i * 4)));
     const b0 = new Float32Array(who.length * 4),
-      b1 = b0.slice();
-    who.forEach(([f, i], j) => {
-      let rust = 0;
-      if (young) {
-        const x = Math.sin(i * 57.3 + 1.3) * 43758.5453,
-          c = x - Math.floor(x);
-        rust =
-          f.kind === "n"
-            ? Math.min(0.95, 0.1 * c + smooth(f.neck, 0.15, 0.95) * 0.75 + 0.45 * cloud(f.p))
-            : f.kind === "b"
-              ? f.p
-                ? Math.min(0.95, (0.6 + 0.35 * smooth(f.p[1], 0, 0.05)) * cloud(f.p) + 0.1 + (0.16 + 0.5 * smooth(f.p[1], 0.0, 0.05)) * c)
-                : 0.15 + 0.45 * c
-              : f.big
-                ? f.kind === "t"
-                  ? 0.3 + 0.6 * c
-                  : f.kind === "s"
-                    ? 0.22 * c
-                    : 0
-                : f.black < 0.5 && f.kind !== "u" && f.kind !== "m"
-                  ? c < 0.48
-                    ? 1
-                    : c < 0.76
-                      ? 0.6
-                      : 0.12
-                  : f.kind === "m"
-                    ? c < 0.3
-                      ? 0.7
-                      : 0.1
-                    : 0;
-      }
-      b0.set([f.black, f.slot, f.lean, f.r], j * 4);
-      b1.set([f.big ? 1 : 0, rust, f.hand, f.big ? 0.16 : f.kind === "n" || f.kind === "b" ? 0.02 : f.kind === "m" ? 0.03 : 0.06], j * 4);
+      b1 = b0.slice(),
+      tints = new Float32Array(who.length * 3);
+    who.forEach(([f], j) => {
+      const { hue, edge, spot } = dress(f, young, bird);
+      tints.set(hue, j * 3);
+      b0.set([spot, f.slot, f.lean, f.r], j * 4);
+      b1.set([f.big ? 1 : 0, edge, f.hand, f.big ? 0.16 : f.kind === "d" ? 0.02 : f.kind === "m" ? 0.03 : 0.06], j * 4);
     });
     g.setAttribute("b0", new THREE.InstancedBufferAttribute(b0, 4));
     g.setAttribute("b1", new THREE.InstancedBufferAttribute(b1, 4));
+    g.setAttribute("hue", new THREE.InstancedBufferAttribute(tints, 3));
     g.instanceCount = who.length;
     add(g, FEATHER_VERT, FEATHER, held ? { HELD: "", BONES: BONES * 3 } : {});
     return { buf, at: held ? [] : who.map(([, i]) => i * 12) };

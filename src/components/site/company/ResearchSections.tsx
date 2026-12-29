@@ -16,12 +16,11 @@ import { Close } from "./parts";
 
 /** Where to read each study: its DOI, checked 2026-10-26 (the steps one 2026-12-22; tutoring's journal version and
  *  the AI one 2026-12-24). */
-export const STUDIES: Record<WorkKey | "tutoring" | "feedback", string> = {
+export const STUDIES: Record<WorkKey, string> = {
   retrieval: "https://doi.org/10.1111/j.1467-9280.2006.01693.x",
   spacing: "https://doi.org/10.1111/j.1467-9280.2008.02209.x",
   review: "https://doi.org/10.1177/1529100612453266",
   mixed: "https://doi.org/10.1037/edu0000367",
-  feedback: "https://doi.org/10.3102/003465430298487",
   tutoring: "https://doi.org/10.3102/00028312231208687",
   steps: "https://doi.org/10.1037/apl0001040",
   ai: "https://doi.org/10.1073/pnas.2422633122",

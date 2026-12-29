@@ -8,7 +8,7 @@ import { NumberWord, numberWord as w } from "./number-words";
 import { copyWithFills } from "./site-copy-format";
 
 const CLASS = MP.paidSeats;
-/** How many studies stand in the museum. The words for tutoring and feedback wait below for their new sculptures. */
+/** How many studies stand in the museum. */
 export const STUDY_COUNT = NumberWord(WORKS.length);
 
 export const RESEARCH = copyWithFills`
@@ -40,10 +40,6 @@ mixed short: Mixed practice
 mixed name: Mixed practice beats one type at a time
 mixed text: In 54 seventh-grade math classes, students whose practice mixed the problem types scored 61% on a surprise test a month later. Classes that practiced mostly one type at a time scored 38%. When types are mixed, you have to work out which method each question needs, and the SAT asks that of you too. Your Daily 10 is mixed on purpose: ten questions that switch between skills in Reading and Writing and in Math, with extra from the ones you find hardest.
 mixed source: Rohrer and colleagues, Journal of Educational Psychology, 2020
-feedback short: Feedback
-feedback name: Useful feedback beats praise
-feedback text: A 2007 review ranked feedback among the strongest influences on learning, about twice the effect of a typical one. Showing a student how to do better helped most, and praise did very little. So when you miss a question here, you see more than the right answer. The explanation tells you why the choice you picked is wrong, then takes you through the solution step by step, with colors, figures and calculator steps where they help. You can check why the other choices are wrong too.
-feedback source: Hattie and Timperley, Review of Educational Research, 2007
 tutoring short: Tutoring
 tutoring name: Tutoring raises results
 tutoring text: Across 89 randomized trials, students tutored one-on-one or in small groups learned more, on average, than similar students who were not tutored. A tutor can hear how you got to an answer and correct it right there. You can learn in a live online class of up to ${w(CLASS)}, which meets ${w(MP.classesPerWeek)} times a week, or in a private session every week. Your tutor sees the questions you missed on Karman, so your time goes to the skills you need.
@@ -63,7 +59,7 @@ headline: What that looks like in a week
 study label: The study behind it:
 studies label: The studies behind it:
 every day: The Challenge = Two hard questions = steps | The Daily 10 = Ten questions: your hardest skills, skills due for review, and new ones = mixed, spacing
-every week: Live teaching, in the Cohort or private tutoring = Classes of up to ${w(CLASS)}, or one-on-one | Skill practice = Questions that get harder or easier as you answer = retrieval, ai | Time trials = Questions on your skills, at the SAT's pace or faster = review
+every week: Live teaching, in the Cohort or private tutoring = Classes of up to ${w(CLASS)}, or one-on-one = tutoring | Skill practice = Questions that get harder or easier as you answer = retrieval, ai | Time trials = Questions on your skills, at the SAT's pace or faster = review
 along the way: Full-length practice tests = Timed and scored like the real exam = review, retrieval | The study plan = A few skills to work on each week, chosen from how you're doing = steps
 
 ## 83 Research: close
