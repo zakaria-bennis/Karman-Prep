@@ -16,8 +16,13 @@
   backdrop-filter: blur(6px);
 }
 
+/* by day the page behind is pale: dark enough that the plain white words on it are read (4.5 to 1) */
 :global([data-kp-mode="light"]) .veil {
-  background: rgb(36 30 56 / 0.24);
+  background: rgb(36 30 56 / 0.64);
+}
+
+:global([data-kp-mode="light"]) .sheet {
+  --soft: #fff;
 }
 
 .sheet {
@@ -71,6 +76,11 @@
   font-weight: 500;
   text-align: center;
   text-wrap: pretty;
+}
+
+/* with no title in sight it is the first line, and the sheet would cut off the tops of its letters */
+.sr + .say {
+  margin-top: 0;
 }
 
 .sheet:focus {

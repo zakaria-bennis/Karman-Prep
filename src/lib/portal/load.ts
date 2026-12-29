@@ -12,8 +12,6 @@ import { showsCalendar } from "@/lib/student/plan-gate";
 import { loadCalendar } from "@/components/student-portal/calendar/load";
 import { challengeDayKey } from "@/lib/daily-challenge/selection";
 import { DAILY_TENS_MOST, daysOfDailyTens, doneToday } from "@/lib/student/daily-ten";
-import type { ExamResult } from "@/lib/exams/result";
-import { scoredResult } from "@/lib/exams/scored-result";
 import {
   LEVEL_RUN_KINDS,
   levelsBySubSkill,
@@ -40,6 +38,7 @@ import { examTakenAt, keptDaysOf } from "@/lib/student/kept-days";
 import { FREE_DAY_SHOWN, dayKey, freeDayOf } from "@/lib/student/streak";
 import { ownSessionsOfStudent } from "@/lib/tutor-portal/own-sessions";
 import { examOpensAt } from "./exam-hold";
+import { lastReinforce } from "./last-reinforce";
 import { homeworkOf, homeworkReads, sessionsOf, withPlacementDue, workshopOf } from "./homework";
 import { loadPlanAnswers, type QuizRow } from "@/lib/study-plan/answers";
 import { loadStudyPlan, planSince } from "@/lib/study-plan/store";
@@ -685,18 +684,4 @@ function unreadOf(
   if (rewards) all.push("rewards");
   if (homework) all.push("homework");
   return all.length ? { unread: all } : {};
-}
-
-/** The latest finished exam's three costliest Reinforce skills (src/lib/exams/reinforce.ts). */
-function lastReinforce(
-  sittings: readonly { completed_at: string; form: number; result: ExamResult | null }[]
-) {
-  // only a scored exam's Reinforce skills, as the prediction counts it (scored-result.ts)
-  const last = [...sittings]
-    .sort((a, b) => b.completed_at.localeCompare(a.completed_at))
-    .map((x) => scoredResult(x.result, { form: x.form, at: x.completed_at, where: "portal" }))
-    .find((r) => r?.reinforce);
-  return (last?.reinforce ?? [])
-    .slice(0, 3)
-    .map(({ skillId, name, points }) => ({ skillId, name, points }));
 }
