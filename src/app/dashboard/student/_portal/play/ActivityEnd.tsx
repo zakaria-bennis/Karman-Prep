@@ -16,7 +16,7 @@
 import gsap from "gsap";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { flushSync } from "react-dom";
-import { confetti } from "@/components/quiz-flows/stage-motion";
+import { confetti } from "@/components/shared/confetti";
 import { prefersStill } from "@/lib/painting/motion";
 import { STRONG_LEVEL } from "@/lib/play/mastery";
 import { formatClock, trialLevel } from "@/lib/student/time-trial";
@@ -345,7 +345,11 @@ export function ActivityEnd({
   // a good result: once home, the character celebrates and confetti bursts out of its ring
   useEffect(() => {
     if (!home || (tone !== "strong" && tone !== "perfect")) return;
-    return confetti(hero.current, 0.15, tone === "perfect" ? 90 : 60);
+    return confetti(hero.current, {
+      look: "ending",
+      pieces: tone === "perfect" ? 90 : 60,
+      after: 0.15,
+    });
   }, [home, tone]);
 
   // circles alone: a set's answers are all on the one skill the pill names, and a long run has no room
