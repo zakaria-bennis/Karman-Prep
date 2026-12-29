@@ -33,6 +33,7 @@ const FINE = {
   dragon: 1.6,
   "dragon-wings": 0.4,
   "knight-rock": 1.8,
+  "goal-rock": 1.8,
   "cranes-bare": 0.45,
   "cranes-body": 0.6,
   "cranes-rock": 1.6,

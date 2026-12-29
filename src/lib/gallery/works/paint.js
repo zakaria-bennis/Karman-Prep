@@ -44,8 +44,8 @@ uniform vec2 uChar; /* how black the fire has left it, how much still glows */
 #endif
 varying vec4 vTone;
 uniform float uTrail, uDim;
-#ifdef WILD
-uniform vec4 uRime[2], uSoak[2], uBurnt[2]; /* where on the rock, how far, how much: frost, water, soot */
+#ifdef SOAKED
+uniform vec4 uSoak[2]; /* where on the rock water lies, how far, how much */
 #endif
 uniform float uGone, uDay, uRaw, uTime, uBump, uGrain, uScale, uWater, uEmber;
 uniform vec3 uEyeAt, uLamp, uBase, uDeep, uSpec;
@@ -260,17 +260,18 @@ void main() {
   base = mix(vec3(0.20, 0.185, 0.175), vec3(0.40, 0.355, 0.31), band) * (0.45 + g3 * 1.5);
   base *= mix(0.38, 1.0, smoothstep(0.1, 0.85, dent * 0.6 + ao * 0.5));
   r = 0.86;
-#ifdef WILD
+#ifdef SOAKED
   { float rag_ = 0.16 * (rough3(vRest * 7.0) - 0.5) + 0.05 * (rough3(vRest * 31.0) - 0.5), deep_ = max(0.0, 0.61 - vRest.y) * 0.8;
     for (int i = 0; i < 2; i++) {
-      float b_ = smoothstep(0.0, -0.10, length(vRest.xz - uBurnt[i].xy) + deep_ + rag_ * 1.4 - uBurnt[i].z) * uBurnt[i].w; b_ *= 0.25 + 0.75 * smoothstep(0.36, 0.60, rough3(vRest * 15.0) * 0.6 + rough3(vRest * 46.0) * 0.4);
-      base = mix(base, vec3(0.012, 0.0105, 0.010), b_ * 0.92);
       float w_ = smoothstep(0.0, -0.035, length(vRest.xz - uSoak[i].xy) + deep_ + rag_ - uSoak[i].z) * uSoak[i].w;
       base *= mix(1.0, 0.42, w_); r = mix(r, abs(n.y) > 0.6 ? 0.20 : 0.34, w_); m = normalize(mix(m, normalize(vN * sign(dot(vN, v))), w_ * 0.75));
-      float f_ = smoothstep(0.0, -0.16, length(vRest.xz - uRime[i].xy) + deep_ * 0.5 + rag_ * 1.6 - uRime[i].z) * uRime[i].w;
-      f_ *= 0.45 + 0.55 * smoothstep(0.35, 0.60, rough3(vRest * 24.0) + 0.25 * n.y);
-      base = mix(base, vec3(0.74, 0.81, 0.90) * (0.8 + 0.4 * rough3(vRest * 90.0)), f_); r = mix(r, 0.55, f_);
     } }
+#endif
+#ifdef SOD
+  /* turf lies on it: earth under the grass, and green where it is seen between the blades */
+  { float top_ = smoothstep(0.55, 0.85, n.y) * smoothstep(0.535, 0.585, vRest.y), under_ = smoothstep(0.50, 0.60, vRest.y + 0.03 * (rough3(vRest * 21.0) - 0.5)) * (1.0 - top_);
+    base = mix(base, vec3(0.105, 0.066, 0.038) * (0.55 + 0.9 * rough3(vRest * 60.0)), under_ * 0.85);
+    base = mix(base, vec3(0.044, 0.078, 0.020) * (0.6 + 0.8 * rough3(vRest * 90.0)), top_); r = mix(r, 0.95, top_); }
 #endif
 #ifdef WET
   float ran = length(vRest.xz - uWet.xy) + max(0.0, 0.61 - vRest.y) * 0.75 + (rough3(vRest * vec3(9.0, 3.0, 9.0)) - 0.5) * 0.16 + (rough3(vRest * vec3(38.0, 9.0, 38.0)) - 0.5) * 0.05;
@@ -310,6 +311,27 @@ void main() {
     float leaf_ = smoothstep(0.35, 0.45, vTone.w) * smoothstep(0.65, 0.55, vTone.w), wood_ = smoothstep(0.75, 0.9, vTone.w);
     base = mix(mix(base, vec3(0.065, 0.125, 0.022), leaf_), vec3(0.10, 0.060, 0.030), wood_);
     r = mix(mix(uRough.x, uRough.y, max(flesh_, wood_)), 0.5, leaf_); soft = 0.25 * flesh_; m = normalize(mix(m, normalize(vN * sign(dot(vN, v))), 0.6)); }
+#endif
+#ifdef BLADES
+  /* grass: darker down where it grows, its tips catch the light; chalk lies on some of it */
+  { float hue_ = 0.80 + 0.42 * vTone.y; base = mix(uDeep, uBase * hue_ * mix(0.80, 1.22, vTone.z), smoothstep(0.25, 1.0, vTone.x));
+    base = mix(base, base * vec3(1.35, 1.10, 0.55), 0.5 * smoothstep(0.55, 0.80, rough3(vRest * vec3(5.0, 1.0, 5.0))));
+    base = mix(base, vec3(0.78, 0.77, 0.70) * mix(0.55, 1.0, vTone.x), vTone.w * 0.92);
+    ao = mix(0.35, 1.0, vTone.x); dent = 1.0; r = 0.66; soft = 0.45; f0 = vec3(0.025); m = normalize(vN); if (m.y < 0.0) m = -m; }
+#endif
+#ifdef BALL
+  /* twelve dark pentagons, twenty pale hexagons, sewn together */
+  { vec3 d_ = normalize(vRest); const float A = 0.525731, B = 0.850651, C = 0.577350, D = 0.356822, E = 0.934172; float one_ = -1.0, two_ = -1.0, five_ = 0.0;
+    vec3 o_ = abs(d_); /* mirrored: the faces nearest to it lie in its own corner, or just over an edge */
+    float s_[8]; s_[0] = dot(o_, vec3(0.0, A, B)); s_[1] = dot(o_, vec3(A, B, 0.0)); s_[2] = dot(o_, vec3(B, 0.0, A));
+    s_[3] = dot(o_, vec3(C)); s_[4] = dot(o_, vec3(0.0, E, D)); s_[5] = dot(o_, vec3(D, 0.0, E)); s_[6] = dot(o_, vec3(E, D, 0.0)); s_[7] = -1.0;
+    /* and those over the edges */
+    float e_ = max(max(dot(o_, vec3(0.0, -A, B)), dot(o_, vec3(-A, B, 0.0))), dot(o_, vec3(B, 0.0, -A)));
+    for (int i = 0; i < 7; i++) { float v_ = s_[i] - (i < 3 ? 0.0155 : 0.0); if (v_ > one_) { two_ = one_; one_ = v_; five_ = i < 3 ? 1.0 : 0.0; } else if (v_ > two_) two_ = v_; }
+    e_ = max(e_ - 0.0155, max(max(dot(o_, vec3(0.0, E, -D)), dot(o_, vec3(-D, 0.0, E))), dot(o_, vec3(E, -D, 0.0)))); two_ = max(two_, e_);
+    float seam_ = smoothstep(0.020, 0.004, one_ - two_);
+    base = mix(uBase * (0.90 + 0.16 * wear), uDeep, five_); base = mix(base, base * 0.30, seam_ * (1.0 - five_ * 0.5));
+    base = mix(base, vec3(0.17, 0.19, 0.07), 0.35 * smoothstep(0.58, 0.80, rough3(vRest * 70.0 + 4.0)) * (1.0 - five_)); r = mix(uRough.x, uRough.y, seam_); }
 #endif
 #ifdef PICTURE
   base = texture2D(uSkin, vTone.xy * 255.0 / 250.0).rgb;
