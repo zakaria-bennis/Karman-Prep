@@ -138,7 +138,7 @@ function everySet(bank: AdmittedBank, seed: string): Record<string, string[]> {
   });
   return {
     // skill sets, endless and review runs draw from a frozen pool of one load
-    "skill set pool": practiceSetPool(bank.items, new Set()),
+    "skill set pool": practiceSetPool(bank.items, new Map()),
     "endless pool": bank.items.map((i) => i.id),
     "domain quiz": assembleDomainQuiz(bank.items, {
       domainId: MATH.domainId,

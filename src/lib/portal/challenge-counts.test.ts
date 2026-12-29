@@ -61,6 +61,9 @@ describe("the characters' challenges", () => {
       total,
     });
     expect(countsOf([trial(22), trial(5), trial(4), trial(0), trial(null)], [], 0).trials).toBe(2);
+    // every question asked is kept, answered or not: the round says how many were
+    const round = (answered: number) => ({ ...trial(22), trial: { answered } });
+    expect(countsOf([round(22), round(5), round(4), round(0)], [], 0).trials).toBe(2);
   });
 
   it("Pebble: right answers in a row, inside one run, in the order they were given", () => {

@@ -7,7 +7,7 @@
 // has the page, and a chat opened from it takes the page, with the way back in the title row.
 import gsap from "gsap";
 import { useEffect, useRef, useState } from "react";
-import ChatThread, { Face, Here, gist } from "./ChatThread";
+import ChatThread, { Face, Here, TutorTag, gist } from "./ChatThread";
 import { classFaces, chat, meet, personOf, useChat, type Presence, type Thread } from "./chatStore";
 import { connectLive } from "./chatLive";
 import DidntLoad from "./DidntLoad";
@@ -98,7 +98,12 @@ function Row({
         <span className={styles.words}>
           <b>
             {thread.name}
-            {thread.kind === "tutor" && <Here presence={presence} dot />}
+            {thread.kind === "tutor" && (
+              <>
+                <TutorTag />
+                <Here presence={presence} dot />
+              </>
+            )}
           </b>
           <span>
             {thread.typing

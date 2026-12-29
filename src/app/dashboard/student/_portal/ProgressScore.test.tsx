@@ -93,6 +93,21 @@ describe("the predicted score on a real account", () => {
     expect(screen.getByRole("group", { name: "Score shown on the graph" })).toBeTruthy();
   });
 
+  it("a day between two exams says the last exam's score, never one off the line", () => {
+    show(
+      real([
+        { day: 0, score: 1060, rw: 530, math: 530 },
+        { day: 10, score: 1240, rw: 610, math: 630 },
+      ])
+    );
+    const says = [...screen.getByTestId("spoken").querySelectorAll("li")].map((l) => l.textContent);
+    expect(new Set(says.slice(0, 10))).toEqual(
+      new Set(["1060. Reading and Writing 530, Math 530."])
+    );
+    expect(new Set(says.slice(10))).toEqual(new Set(["1240. Reading and Writing 610, Math 630."]));
+    expect(screen.getByText(/all time|past/).textContent).toBe("+180 all time");
+  });
+
   it("one exam, with only a total: the waiting screen, no score", () => {
     show(real([{ day: 4, score: 1150 }]));
     expect(

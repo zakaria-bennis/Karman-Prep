@@ -25,6 +25,7 @@ import {
 import { DIAGNOSTIC_BLUEPRINT, assembleDiagnostic, assembleDomainQuiz, routeHarder } from "./forms";
 import { inHandInTurn } from "./hand-in-turn";
 import { assertTrialPace } from "./pace-guard";
+import { mayFinish } from "./begun-run";
 import { assertNotProOnly, assertQuestionsLeft } from "./plan-gate";
 import { idsThatFit, saveInTurn } from "./plan-room";
 import { COUNTED_RUN_KINDS } from "@/lib/plans";
@@ -435,10 +436,9 @@ export async function answerQuestion(
   const next = ids.find((id) => !responses.some((r) => r.questionId === id));
   if (run.completedAt || next !== input.questionId)
     throw new Error("Question is not next in this session");
-  // Full-length tests and the diagnostic sit outside Free's 50 questions.
-  const access = (COUNTED_RUN_KINDS as readonly string[]).includes(run.kind)
-    ? await accessRead
-    : null;
+  // Full-length tests and the diagnostic sit outside Free's 50 questions; work already begun is finished.
+  const counted = (COUNTED_RUN_KINDS as readonly string[]).includes(run.kind);
+  const access = counted && !mayFinish(run, responses.length) ? await accessRead : null;
   // nothing is kept: the student types it again
   if (isCloseTo(input.answer, snap)) return CLOSE;
   const correct = gradeAgainst(input.answer, snap);
@@ -565,10 +565,13 @@ async function gradeSection(
   const firstOpen = run.form.sections.findIndex((_, i) => !isSectionDone(run!, i, answered));
   if (firstOpen !== index) throw new Error("Question is not next in this session");
   // a time trial is graded while the plan has questions left, at a pace a person could sit
-  const access =
+  const [access] =
     run.kind === "time-trial"
-      ? (await Promise.all([assertQuestionsLeft(clerkId), assertTrialPace(clerkId)]))[0]
-      : null;
+      ? await Promise.all([
+          mayFinish(run, responses.length) ? null : assertQuestionsLeft(clerkId),
+          assertTrialPace(clerkId),
+        ])
+      : [null];
   const snapshots = snapshotMap(run);
   const now = new Date().toISOString();
   const asked = sectionQuestionIds(run, index);

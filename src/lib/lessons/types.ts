@@ -1,5 +1,5 @@
 // What is written for each skill's lesson beside its steps (steps.ts): the picture on its page, the strategy
-// and its traps, the calculator or reading tip, the questions at the lesson's end and the strategy quiz.
+// and its traps, the tip that goes with them, the questions at the lesson's end and the strategy quiz.
 // One file per skill (src/lib/skills/ids72.ts), read through index.ts.
 //
 // Text ("Rich") uses the quiz engine's marks, so a question reads the same in a lesson as in a quiz:
@@ -51,7 +51,8 @@ export interface Trap {
   text: Rich;
 }
 
-/** The calculator tip (Math) or the reading tip (Reading and Writing). */
+/** What the strategy adds at its end: how to do it on the calculator (every Math skill), or a reading tip, only
+ *  where it says something the strategy does not. */
 export interface Tip {
   kind: "calculator" | "reading";
   /** Two to five words. */
@@ -87,7 +88,7 @@ export interface Lesson {
   tries: Try[];
   /** Two or three traps. */
   traps: Trap[];
-  tip: Tip;
+  tip?: Tip;
   /** The strategy quiz, at most five questions, easy to harder. */
   quiz: StrategyQuestion[];
 }

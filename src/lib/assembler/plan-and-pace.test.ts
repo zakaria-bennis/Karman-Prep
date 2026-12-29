@@ -36,9 +36,13 @@ vi.mock("react", async (real) => ({
   cache: <T>(f: T) => f,
 }));
 
-const { actionStartTimeTrial, actionSubmitRunSection } =
-  await import("@/app/learn/quiz-run-actions");
-const { actionStartTrial } = await import("@/app/learn/play-actions");
+const {
+  actionAnswerRunQuestion,
+  actionOpenDailyTen,
+  actionStartTimeTrial,
+  actionSubmitRunSection,
+} = await import("@/app/learn/quiz-run-actions");
+const { actionStartSkillSet, actionStartTrial } = await import("@/app/learn/play-actions");
 const { actionStartQuiz } = await import("@/app/learn/quiz-actions");
 const { getUsage } = await import("@/lib/plans");
 
@@ -218,6 +222,82 @@ describe("time trials", { timeout: 60_000 }, () => {
     for (const run of db.tables.quiz_runs as Record<string, unknown>[])
       if (run.completed_at) run.completed_at = new Date(Date.now() - 2 * 3_600_000).toISOString();
     expect((await handIn((await start())!)).ok).toBe(true);
+  });
+});
+
+describe("work begun before Pro ended", { timeout: 60_000 }, () => {
+  /** Pro is over, and Free's 50 questions were used long ago. */
+  const proEnds = () => {
+    db.tables.plan_grants = [];
+    const run = {
+      id: "00000000-0000-4000-8000-0000000000e1",
+      student_id: STUDENT,
+      kind: "practice-set",
+      run_key: "earlier",
+      scope: "earlier",
+      form: { sections: [] },
+      completed_at: "2026-01-01T00:00:00Z",
+    };
+    (db.tables.quiz_runs as unknown[]).push(run);
+    for (let i = 0; i < 50; i++)
+      (db.tables.quiz_run_responses as unknown[]).push({
+        run_id: run.id,
+        question_id: `earlier-${i}`,
+        ordinal: i,
+        answered_at: "2026-01-01T00:00:00Z",
+      });
+  };
+  const answerNext = async (view: RunView) => {
+    const q = view.sections[0].questions.find((x) => !view.reviews[x.id])!;
+    return actionAnswerRunQuestion({
+      runId: view.id,
+      questionId: q.id,
+      answer: "A",
+      seconds: 20,
+      usedHint: false,
+    });
+  };
+  const viewIn = (r: unknown): RunView => {
+    const { value } = r as { value: RunView & { view?: RunView } };
+    return value.view ?? value;
+  };
+  const skillId = SKILLS72.find((s) => s.section === "Math")!.id;
+
+  it.each([
+    ["a Daily 10", () => actionOpenDailyTen()],
+    ["a skill set", () => actionStartSkillSet({ skillId })],
+  ])("%s with an answer in it can be finished", async (_, begin) => {
+    onPro();
+    let view = viewIn(await begin());
+    view = viewIn(await answerNext(view));
+    proEnds();
+    // it opens again where they were, and goes on to its end
+    view = viewIn(await begin());
+    for (let i = 0; i < 12 && !view.completedAt; i++) view = viewIn(await answerNext(view));
+    expect(view.completedAt).toBeTruthy();
+  });
+
+  it("one with no answer yet is new work, and so is anything started now", async () => {
+    onPro();
+    const view = viewIn(await actionOpenDailyTen());
+    proEnds();
+    expect(await answerNext(view)).toMatchObject({ ok: false, limit: true });
+    expect(await actionStartSkillSet({ skillId })).toMatchObject({ ok: false, limit: true });
+  });
+
+  it("a set that Free began stops at the plan's last question", async () => {
+    const view = viewIn(await actionStartSkillSet({ skillId }));
+    const second = viewIn(await answerNext(view));
+    proEnds();
+    expect(await answerNext(second)).toMatchObject({ ok: false, limit: true });
+  });
+
+  it("a time trial whose clock was running is graded", async () => {
+    onPro();
+    const view = (await start("math"))!;
+    proEnds();
+    expect((await handIn(view)).ok).toBe(true);
+    expect(await start("math")).toBeNull();
   });
 });
 

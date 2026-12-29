@@ -22,14 +22,15 @@ import { createAdminClient } from "@/lib/supabase/server";
 
 function makeSupabaseStub(rows: Array<Record<string, unknown>>) {
   // Build a tiny chainable stub matching the supabase-js fluent
-  // interface for this query. select → not → order → returns
-  // { data, error }.
+  // interface for this query. select → not → order → limit →
+  // returns { data, error }.
   return {
     from: vi.fn(() => {
       const chain: Record<string, unknown> = {};
       chain.select = vi.fn(() => chain);
       chain.not = vi.fn(() => chain);
-      chain.order = vi.fn(() => Promise.resolve({ data: rows, error: null }));
+      chain.order = vi.fn(() => chain);
+      chain.limit = vi.fn(() => Promise.resolve({ data: rows, error: null }));
       return chain;
     }),
   };
@@ -101,8 +102,6 @@ describe("fetchSourcePdfList", () => {
   });
 
   it("returns most_recent ISO timestamp from the freshest row per PDF", async () => {
-    // Note: the source query orders by created_at DESC, so the
-    // FIRST row encountered per source_pdf IS the most recent.
     const rows = [
       // a.pdf — freshest row is at the top
       { source_pdf: "a.pdf", archived_at: null, created_at: "2026-05-28T12:00:00Z" },

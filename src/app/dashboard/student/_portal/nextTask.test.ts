@@ -29,6 +29,8 @@ it("leaves out what cannot be started: locked, done, or asking for questions Fre
     "Daily 10",
   ]);
   expect(names({ out: true })).toEqual(["Challenge", "Central ideas", "Transitions"]);
+  // a Daily 10 half done when the plan's questions ran out is still there to finish
+  expect(names({ out: true, dailyBegun: true })[1]).toBe("Daily 10");
   // a class's piece with nowhere to go yet
   const waiting = { ...plan[1], task: undefined, href: null };
   expect(names({ work: [waiting] })).toEqual(["Challenge", "Daily 10"]);

@@ -1,9 +1,12 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { resolveEffectiveClerkId } from "@/lib/supabase/queries/admin";
 import { fetchLegacyLearningHistory } from "@/lib/supabase/queries/skill-catalog";
 import { MATH_NODES, RW_NODES } from "@/data/curriculum";
+
+export const metadata: Metadata = { title: "Earlier learning history" };
 
 export default async function LearningHistoryPage() {
   const { userId: realUserId } = await safeAuth();

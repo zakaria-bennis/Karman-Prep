@@ -21,6 +21,7 @@
 import { useMemo, useState, useRef, useEffect } from "react";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { Search, X, FileText, ChevronDown } from "lucide-react";
+import { NONE } from "@/lib/admin/question-list";
 import { cn } from "@/lib/utils";
 
 export interface SourcePdfFilterOption {
@@ -74,13 +75,15 @@ export default function SourcePdfFilter({
     const next = new URLSearchParams(params.toString());
     if (value === null || value === "") next.delete(paramName);
     else next.set(paramName, value);
+    // another list: from its first page, and no longer one question by its id
+    next.delete("page");
+    next.delete("id");
     router.push(`${pathname}?${next.toString()}`);
     setOpen(false);
     setQuery("");
   }
 
-  const totalActive = sources.reduce((acc, s) => acc + s.active_count, 0);
-  const buttonLabel = current ?? `All files (${totalActive})`;
+  const buttonLabel = current === NONE ? "No file" : (current ?? `All files (${sources.length})`);
 
   return (
     <div ref={wrapperRef} className="relative">
@@ -146,7 +149,7 @@ export default function SourcePdfFilter({
               )}
             >
               <span className="font-semibold">All files</span>
-              <span className="text-[color:var(--mute)]">{totalActive} active</span>
+              <span className="text-[color:var(--mute)]">{sources.length}</span>
             </button>
 
             {filtered.length === 0 && (

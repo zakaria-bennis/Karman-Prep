@@ -268,7 +268,7 @@ export async function connectLive(
         if ((m.from_tutor || m.message_type === "announcement") && tutorId()) return tutorId()!;
         const known = byName.get(m.display_name);
         if (known && known !== tutorId()) return known;
-        know(`name:${m.display_name}`, m.display_name);
+        know(`name:${m.display_name}`, m.display_name, m.from_tutor ? "tutor" : undefined);
         return `name:${m.display_name}`;
       };
       for (const m of rows) {

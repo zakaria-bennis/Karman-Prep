@@ -1,0 +1,66 @@
+// @vitest-environment jsdom
+// An outside tutor whose plan isn't running: a student's page and Homework say it is the plan and lead to
+// Code, never that the student isn't theirs.
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const NOT_YOURS = "This student isn't one of yours.";
+const seats = { code: "ABC", used: 1, limit: 40, active: false, status: null, renews: null };
+const h = vi.hoisted(() => ({
+  tutor: { kind: "affiliate", readOnly: false, seats: null as unknown, students: [] as unknown[] },
+}));
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/reserve/keep-checkout", () => ({}));
+vi.mock("@/lib/integrations/stripe/client", () => ({}));
+vi.mock("./actions", () => ({
+  actionStudentView: vi.fn(async () => ({ ok: false, error: NOT_YOURS })),
+  actionAssignView: vi.fn(async () => ({ ok: false, error: NOT_YOURS })),
+  actionAssign: vi.fn(),
+  actionAssignClass: vi.fn(),
+}));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+vi.mock("./teach-actions", () => ({ actionSaveNote: vi.fn() }));
+vi.mock("./plan-actions", () => ({ actionSavePlan: vi.fn() }));
+vi.mock("./Dishonesty", () => ({ Dishonesty: () => null }));
+vi.mock("./CodeStatus", () => ({ CodeStatus: () => null }));
+vi.mock("./OwnSession", () => ({ AddSession: () => null }));
+vi.mock("./useFindings", () => ({ useFindings: () => ({}) }));
+vi.mock("./tutorData", async (real) => ({
+  ...(await real<typeof import("./tutorData")>()),
+  useTutor: () => h.tutor,
+}));
+
+import AllHomework from "./AllHomework";
+import StudentPage from "./StudentPage";
+
+beforeEach(() => {
+  h.tutor.kind = "affiliate";
+  h.tutor.seats = seats;
+  h.tutor.students = [{ id: "u1", clerkId: "k1", name: "Ken Walker", homeworkOpen: 0 }];
+});
+afterEach(cleanup);
+
+describe("an outside tutor with no running plan", () => {
+  it.each([
+    ["a student's page", (go: () => void) => <StudentPage clerkId="k1" onGo={go} />],
+    ["Homework", (go: () => void) => <AllHomework onGo={go} />],
+  ])("%s says it is the plan, and leads to Code", async (_, page) => {
+    const go = vi.fn();
+    render(page(go));
+    expect(await screen.findByText("Your tutor plan isn't active")).toBeInTheDocument();
+    expect(screen.queryByText(NOT_YOURS)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Go to Code" }));
+    expect(go).toHaveBeenCalledWith({ page: "code" });
+  });
+
+  it("is not told so when the plan could not be read, or for a Karman tutor", async () => {
+    h.tutor.seats = { ...seats, unread: true };
+    const { unmount } = render(<StudentPage clerkId="k1" onGo={() => {}} />);
+    expect(await screen.findByText(NOT_YOURS)).toBeInTheDocument();
+    unmount();
+    h.tutor.kind = "staff";
+    h.tutor.seats = null;
+    render(<StudentPage clerkId="k1" onGo={() => {}} />);
+    expect(await screen.findByText(NOT_YOURS)).toBeInTheDocument();
+  });
+});

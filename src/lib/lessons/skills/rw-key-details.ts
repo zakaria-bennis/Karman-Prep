@@ -120,15 +120,6 @@ const lesson: Lesson = {
       text: "The choice may be true in real life, but no line of the text says so or makes it follow. If you cannot point to the line, cross the choice off.",
     },
   ],
-  tip: {
-    kind: "reading",
-    title: "Point to the line",
-    steps: [
-      "Before you read the choices, put your finger on the sentence that answers the question.",
-      "Check who does what in that sentence.",
-      "Cross off any choice that changes the who or the what, even if it uses the text's words.",
-    ],
-  },
   quiz: [
     {
       passage:

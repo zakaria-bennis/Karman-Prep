@@ -4,7 +4,8 @@
 // one tap away. Read only: nothing here writes to the bank.
 import type { Metadata } from "next";
 import Link from "next/link";
-import { searchBank } from "@/lib/admin/bank";
+import MathText from "@/components/learn/MathText";
+import { searchBank, skillLabel } from "@/lib/admin/bank";
 import { adminPage } from "@/lib/admin/portal/guard";
 import {
   TARGET_LEVEL,
@@ -151,9 +152,17 @@ export default async function BankPage({
                 <Row
                   key={h.id}
                   href={`/admin/bank/${h.id}`}
-                  title={h.stem || "No text"}
+                  title={
+                    h.stem ? (
+                      <span className={t.stem}>
+                        <MathText text={h.stem} />
+                      </span>
+                    ) : (
+                      "No text"
+                    )
+                  }
                   detail={[
-                    h.skillId ? (skill72(h.skillId)?.name ?? h.skillId) : null,
+                    h.skillId ? (skill72(h.skillId)?.name ?? skillLabel(h.skillId)) : null,
                     h.level ? `Level ${h.level}` : null,
                   ]
                     .filter(Boolean)
