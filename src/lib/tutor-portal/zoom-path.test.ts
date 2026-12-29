@@ -311,6 +311,46 @@ describe("a session's transcript", () => {
   });
 });
 
+describe("an outside tutor's own session", () => {
+  const mine = () => m.db.tables.tutor_own_sessions[0];
+  beforeEach(() => {
+    m.db.tables.bookings = [];
+    m.db.tables.tutor_own_sessions = [
+      {
+        ...{ id: "o1", tutor_user_id: T, student_user_id: "ana", starts_at: at("16:00") },
+        ...{ minutes: 60, canceled_at: null, transcript: null, zoom_meeting_uuid: null },
+        ...{ status_written_at: null, status_text: null, status_sent_at: null },
+      },
+    ];
+    record("r4", "16:01", said("Ana Ruiz", "The radius is six."));
+  });
+
+  it("has its transcript kept when Zoom says so, and its status written within the hour, once", async () => {
+    now("17:20");
+    await announce("16:01");
+    expect(mine().transcript).toContain("Ana Ruiz: The radius is six.");
+    expect(kept() ?? []).toHaveLength(0);
+    expect(m.ai).not.toHaveBeenCalled();
+    now("18:00");
+    expect(await hourly()).toMatchObject({ written: 1 });
+    expect(mine().status_text).toContain("Circle Equations");
+    now("19:00");
+    expect(await hourly()).toMatchObject({ written: 0 });
+    expect(m.ai).toHaveBeenCalledTimes(1);
+    expect(mine().status_sent_at).toBeNull();
+  });
+
+  it("is found with no word from Zoom, and tried again after the AI failed", async () => {
+    const good = m.ai.getMockImplementation()!;
+    m.ai.mockRejectedValue(new Error("overloaded"));
+    now("18:00");
+    expect(await hourly()).toMatchObject({ written: 0 });
+    m.ai.mockImplementation(good);
+    now("19:00");
+    expect(await hourly()).toMatchObject({ written: 1 });
+  });
+});
+
 describe("an AI that cannot write it", () => {
   it("leaves a plain draft that says so, and is asked again for a few hours", async () => {
     record("r4", "16:01", said("Ana Ruiz", "The radius is six."));

@@ -42,7 +42,6 @@ export function StatusNotes({
 }: {
   draft: Pick<
     StatusDraft,
-    StatusDraft,
     "bookingId" | "first" | "notes" | "zoom" | "fireflies" | "polished" | "edited" | "ended"
   >;
   readOnly: boolean;

@@ -1,11 +1,12 @@
-// Fireflies, with the tutor's own API key (entered in Account): the transcript of the meeting that
-// started in a session's own time, nearest its start. The key is stored only encrypted (./secrets.ts); with nowhere safe to
+// Fireflies, with the tutor's own API key (entered in Account): the transcript of the meeting that started in a
+// session's own time, nearest its start. The key is stored only encrypted (./secrets.ts); with nowhere safe to
 // keep it, the tutor types it in each time and it is used for that one fetch and not kept.
 import "server-only";
 import { giveUp } from "@/lib/integrations/outside";
 import { inWindow } from "./zoom";
 
 const ENDPOINT = "https://api.fireflies.ai/graphql";
+
 type Found = {
   id: string;
   date: number | null;
