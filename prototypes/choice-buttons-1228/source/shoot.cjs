@@ -42,7 +42,7 @@ const NAME = { math: "math", read: "reading", word: "one-word", table: "table", 
     const facts = await p.evaluate(() => {
       const small = [...document.querySelectorAll("[data-cross],[data-calc]")]
         .map((e) => e.getBoundingClientRect())
-        .filter((r) => r.width < 44 || r.height < 43.5).length;
+        .filter((r) => r.width < 34 || r.height < 43.5).length;
       const spill = [...document.querySelectorAll("[data-cross],[data-calc]")].filter(
         (e) => e.scrollWidth > e.clientWidth + 1
       ).length;

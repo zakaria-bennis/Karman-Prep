@@ -1,9 +1,10 @@
 "use client";
-// Three ideas for the two small buttons of an answer, on the real quiz. ?idea=A|B|C
-//   A  two rounded squares inside the answer, on its left, as tall as the answer
-//   B  outside the answer, at its right, in words, as on the real test
-//   C  not on the answers at all: one strip under them, with a letter for each answer
-// The calculator button is drawn but sends nothing here.
+// Round two for the two small buttons of an answer, on the real quiz: icons only, at the right, level with the
+// middle of the answer (founder, 2026-12-28: "way too big and clunky", "just icons that you click"). ?idea=A|B|C
+//   A  the answer's letter with a line through it, and a calculator, with nothing around them
+//   B  the same two in small rounded squares
+//   C  an X and a calculator, with nothing around them
+// What a finger can press is larger than what is seen. The calculator button is drawn but sends nothing here.
 import { useRef, useState, type ReactNode } from "react";
 import { choiceScenes } from "@/lib/figures/engine/choices";
 import { uprightChoiceTable } from "@/lib/question-bank/choice-table";
@@ -36,6 +37,13 @@ const Back = () => (
   <svg {...svg} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
     <path d="M8.500 5L4 9.500 8.500 14" />
     <path d="M4 9.500h10a5 5 0 0 1 0 10H9.500" />
+  </svg>
+);
+
+/** Rules the answer out. */
+const Cross = () => (
+  <svg {...svg} strokeWidth={2.2} strokeLinecap="round">
+    <path d="M6.500 6.500l11 11M17.500 6.500l-11 11" />
   </svg>
 );
 
@@ -95,23 +103,20 @@ export function Choices({ q, state, onPick, onCross }: Props) {
     <div className={s.pair}>
       {cross(
         letter,
-        isOut(letter) ? (
-          <>
-            <Back />
-            <span className={s.word}>Undo</span>
-          </>
-        ) : (
-          <>
-            <Struck letter={letter} />
-            <span className={s.word}>Cross out</span>
-          </>
-        )
+        <>
+          <span className={s.icon}>
+            {isOut(letter) ? <Back /> : IDEA === "C" ? <Cross /> : <Struck letter={letter} />}
+          </span>
+          <span className={s.tip}>{isOut(letter) ? "Undo" : "Cross out"}</span>
+        </>
       )}
       {calc(
         letter,
         <>
-          <Send />
-          <span className={s.word}>Calculator</span>
+          <span className={s.icon}>
+            <Send />
+          </span>
+          <span className={s.tip}>Send to calculator</span>
         </>
       )}
     </div>
@@ -119,12 +124,6 @@ export function Choices({ q, state, onPick, onCross }: Props) {
 
   return (
     <div className={s.root} data-idea={IDEA} data-cards={cards || undefined} data-math={math || undefined}>
-      {IDEA === "B" && !cards && (
-        <div className={s.heads} aria-hidden="true">
-          <span>Cross out</span>
-          {math && <span>Calculator</span>}
-        </div>
-      )}
       <div role="radiogroup" aria-label="Answer choices" className={s.list}>
         {q.answer_choices.map((c, i) => {
           const letter = c.letter as string;
@@ -148,7 +147,6 @@ export function Choices({ q, state, onPick, onCross }: Props) {
                   disabled={out}
                   onClick={() => onPick(letter)}
                 />
-                {IDEA === "A" && pair(letter)}
                 <span className={s.badge}>{letter}</span>
                 {c.choice_table_data ? (
                   <span className={s.drawn}>
@@ -173,43 +171,12 @@ export function Choices({ q, state, onPick, onCross }: Props) {
                     </span>
                   </span>
                 )}
+                {pair(letter)}
               </div>
-              {IDEA === "B" && pair(letter)}
             </div>
           );
         })}
       </div>
-      {IDEA === "C" && (
-        <div className={s.strip}>
-          <div className={s.group}>
-            <span className={s.label}>Cross out</span>
-            {q.answer_choices.map((c) => (
-              <span key={c.letter} className={s.slot}>
-                {cross(
-                  c.letter,
-                  <>
-                    <Struck letter={c.letter} />
-                    {isOut(c.letter) && <span className={s.word}>Undo</span>}
-                  </>
-                )}
-              </span>
-            ))}
-          </div>
-          {math && (
-            <div className={s.group}>
-              <span className={s.label}>
-                <Send />
-                Calculator
-              </span>
-              {q.answer_choices.map((c) => (
-                <span key={c.letter} className={s.slot}>
-                  {calc(c.letter, c.letter)}
-                </span>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
     </div>
   );
 }
