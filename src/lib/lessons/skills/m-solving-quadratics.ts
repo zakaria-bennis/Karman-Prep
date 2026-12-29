@@ -23,7 +23,7 @@ const lesson: Lesson = {
     name: "Zero, then factor",
     steps: [
       "Move every term to one side so it equals 0.",
-      "Try to factor: two numbers that multiply to $c$ and add to $b$.",
+      "Try to factor. When $a = 1$, find two numbers that multiply to $c$ and add to $b$.",
       "Set each factor equal to 0 and solve.",
       "No nice factors? Use the quadratic formula.",
       "Asked only for the sum or the product? Use $-\\frac{b}{a}$ or $\\frac{c}{a}$, and do not solve.",
@@ -109,7 +109,7 @@ const lesson: Lesson = {
         "Take the square root of both sides.",
       ],
       right: 2,
-      why: "Factors only help when the other side is 0, so expand and move 14 over: $x^2 - 5x - 14 = 0$, which factors as $(x - 7)(x + 2) = 0$, giving 7 and $-2$. Setting each factor equal to 14 is the **Not set to zero** trap: $x = 14$ gives $14 \\cdot 9 = 126$. Dividing by $x$ throws away a solution and leaves a fraction. The left side is not a perfect square, so a square root does not help.",
+      why: "Factors only help when the other side is 0, so expand and move 14 over: $x^2 - 5x - 14 = 0$, which factors as $(x - 7)(x + 2) = 0$, giving 7 and $-2$. Setting each factor equal to 14 is the **Not set to zero** trap: $x = 14$ gives $14 \\cdot 9 = 126$. Dividing by $x$ leaves $x - 5 = \\frac{14}{x}$, with $x$ in the bottom of a fraction, which is no easier to solve. The left side is not a perfect square, so a square root does not help.",
       subject: "math",
     },
     {

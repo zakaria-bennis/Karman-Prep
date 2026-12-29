@@ -14,9 +14,9 @@ const lesson: Lesson = {
   figure: {
     kind: "sentence",
     parts: [
-      { text: "The comet", role: "main" },
-      { text: "first seen in 1910", role: "extra" },
-      { text: "returned last year.", role: "main" },
+      { text: "Halley's Comet", role: "main" },
+      { text: "last seen in 1986", role: "extra" },
+      { text: "will return in 2061.", role: "main" },
     ],
     joints: [
       { after: 0, mark: ",", ok: true },
@@ -43,10 +43,10 @@ const lesson: Lesson = {
       twin: {
         text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
         passage:
-          "The Willow Creek Bridge, the oldest covered bridge in the ______ draws visitors from all over the region each fall.",
-        choices: ["county", "county;", "county:", "county,"],
-        right: 3,
-        why: '"The oldest covered bridge in the county" is extra information, opened by a comma after the bridge\'s name, so it needs a matching comma to close it. Leaving the second comma out is the **Half pair** trap.',
+          "The Willow Creek Bridge—the oldest covered bridge in the ______ draws visitors from all over the region each fall.",
+        choices: ["county", "county,", "county—", "county;"],
+        right: 2,
+        why: '"The oldest covered bridge in the county" is extra information, opened by a dash after the bridge\'s name, so a matching dash must close it. A comma does not match the dash, and leaving the second mark out is the **Half pair** trap.',
       },
     },
     {

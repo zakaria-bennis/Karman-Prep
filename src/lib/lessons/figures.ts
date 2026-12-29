@@ -60,6 +60,8 @@ export interface CircleFigure {
   radians?: boolean;
   /** The radius's label ("r", "6"). */
   r?: string;
+  /** The inscribed angle is the question: it shows "?" and never its size. */
+  ask?: boolean;
 }
 
 /** A triangle drawn from its three angles. */

@@ -56,7 +56,7 @@ const lesson: Lesson = {
   traps: [
     {
       name: "Radius squared",
-      text: "The right side of standard form is $r^2$. In the first example, 25 is not the radius; $\\sqrt{25} = 5$ is.",
+      text: "The right side of standard form is $r^2$. In $(x + 3)^2 + (y - 2)^2 = 25$, 25 is not the radius; $\\sqrt{25} = 5$ is.",
     },
     {
       name: "Unflipped signs",

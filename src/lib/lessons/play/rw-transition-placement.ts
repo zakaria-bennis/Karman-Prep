@@ -17,7 +17,7 @@ const parts: Part[] = [
           { text: "late, however.", bin: 0, no: "The period comes after however." },
           { text: "late. However,", bin: 1, no: "The period comes before however." },
         ],
-        why: "The strong mark is where one sentence stops. However stands on one side of that mark.",
+        why: "The semicolon or the period is where one sentence stops. However stands on one side of that mark.",
       },
       {
         do: "choose",
@@ -80,6 +80,19 @@ const parts: Part[] = [
         no: "Read the sentence without that part. One complete sentence must be left.",
         why: "Heavy rain delayed the work. One complete sentence is left, so two commas are right.",
       },
+      {
+        do: "fill",
+        say: "What follows the transition **cannot stand alone**? Then two commas.",
+        text: "The lake rarely freezes[] since warm springs feed it all winter.",
+        tiles: ["; however,", ", however;", ", however,"],
+        right: 2,
+        no: [
+          "Since warm springs feed it all winter cannot stand alone after a semicolon.",
+          "Since warm springs feed it all winter cannot stand alone after a semicolon.",
+          null,
+        ],
+        why: "Take however out: The lake rarely freezes since warm springs feed it all winter. One sentence.",
+      },
     ],
   },
   {
@@ -88,7 +101,7 @@ const parts: Part[] = [
     steps: [
       {
         do: "choose",
-        say: "After a colon, though with no mark after the word can mean **although**.",
+        say: "Sometimes no mark comes right after **though**. Then **though** can mean **although**.",
         ask: "Which sentence uses though in that way?",
         options: [
           "The beetle finds water: though the ground is dry, the beetle drinks fog.",

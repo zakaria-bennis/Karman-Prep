@@ -86,7 +86,7 @@ const parts: Part[] = [
       {
         do: "sort",
         say: "Every one of these is **true**. That is not enough.",
-        ask: "Does it help to prove that both small branches got busier?",
+        ask: "Eastside and Riverside are the two small branches. Does the fact help to prove that both got busier?",
         bins: ["Helps", "Does not"],
         cards: [
           {
@@ -212,7 +212,7 @@ const parts: Part[] = [
             no: "From 12 to 24 is twice as many, and both numbers are on the graph.",
           },
           {
-            text: "Birds like seed better than suet.",
+            text: "Birds like the seed in Feeder A better.",
             bin: 1,
             no: "That is a reason. The graph only counts birds.",
           },

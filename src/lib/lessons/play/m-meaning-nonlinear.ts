@@ -165,7 +165,7 @@ const parts: Part[] = [
             no: "At $t = 0$ the power is 1, so the value is 90.",
           },
         ],
-        why: "Above 1, the base says how much is added. Below 1, the base says how much is **kept**.",
+        why: "Above 1, the part over 1 is **added**: 1.04 adds 4%. Below 1, the base is the part that is **kept**: 0.7 keeps 70%.",
       },
       {
         do: "choose",
@@ -194,7 +194,7 @@ const parts: Part[] = [
         right: 0,
         no: [
           null,
-          "After 4 years the exponent is 16, so the balance has grown 16 times.",
+          "After 4 years the exponent is 16, so 1% has been added 16 times, not once.",
           "The base 1.01 means 1%. The 4 is the number of steps in a year.",
         ],
         why: "4 steps in 12 months is one step every 3 months.",

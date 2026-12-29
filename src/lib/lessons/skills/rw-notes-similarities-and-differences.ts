@@ -103,7 +103,7 @@ const lesson: Lesson = {
     kind: "reading",
     title: "Circle the link word",
     steps: [
-      "In each choice, find the link word: both, also or like for a similarity; while, whereas or unlike for a difference.",
+      "In each choice, find the link word: both, also or like for a similarity; while, whereas, unlike, or a comparing word such as longer than for a difference.",
       "Check that the choice names both things from the goal.",
       "Ignore how many notes a choice uses. Only the goal counts.",
     ],

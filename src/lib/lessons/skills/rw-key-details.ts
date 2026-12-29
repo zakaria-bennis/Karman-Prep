@@ -109,7 +109,7 @@ const lesson: Lesson = {
   traps: [
     {
       name: "Word match",
-      text: "The choice copies the text's words but changes who did what. Tripled is in the text, but it describes the town, not the ferry.",
+      text: "The choice copies the text's words but changes who did what. If the text says that the town's population tripled, a choice that says the ferry's business tripled is wrong.",
     },
     {
       name: "Mash-up",

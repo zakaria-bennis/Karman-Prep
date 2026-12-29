@@ -19,8 +19,17 @@ const parts: Part[] = [
         why: "$x + 7 = 0$ gives $-7$. $x - 4 = 0$ gives 4.",
       },
       {
+        do: "choose",
+        say: "No $x$ term? Get $x^2$ alone and take the root, **plus and minus**.",
+        ask: "What is the negative solution of $x^2 - 5 = 31$?",
+        options: ["$-6$", "$-36$", "$-18$"],
+        right: 0,
+        no: [null, "36 is $x^2$. Take its root.", "Take the root of 36. Do not halve it."],
+        why: "$x^2 = 36$, so $x = 6$ or $x = -6$.",
+      },
+      {
         do: "work",
-        say: "It only works with 0 on one side. **Move everything over first.**",
+        say: "Factoring only helps when one side is 0. **Move everything over first.**",
         text: "What is the positive solution of $x^2 + 3x = 28$?",
         at: { x: 4 },
         lines: [
@@ -53,7 +62,7 @@ const parts: Part[] = [
     steps: [
       {
         do: "fill",
-        say: "It starts with **minus** $b$. Here $a = 1$, $b = -4$, $c = -1$.",
+        say: "The quadratic formula starts with **minus** $b$. Here $a = 1$, $b = -4$, $c = -1$.",
         text: "$x^2 - 4x - 1 = 0$, so $x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}$ starts with []",
         tiles: ["$-4$", "$4$"],
         right: 1,
