@@ -66,7 +66,7 @@ function wordsOf(task: Task, now: number): { name: string; line?: string } {
           }
         : {
             name: `${task.student.first} was warned in chat`,
-            line: "A message looked like passing answers. One more pauses their chats.",
+            line: "A message looked like passing answers.",
           };
     case "chat":
       return { name: `${task.student.first} wrote`, line: task.chat.last };

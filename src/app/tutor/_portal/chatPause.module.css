@@ -34,10 +34,15 @@
   margin: 0;
 }
 
-/* a long message is read in place, and never pushes the chat off the screen */
+/* a very long message is scrolled in place: half a line shows at the foot, so it is seen to go on */
 .words q {
   display: block;
-  max-height: 4.2em;
+  max-height: 14.7em;
   overflow-y: auto;
   overflow-wrap: anywhere;
+}
+
+/* over a chat it stays short, so the chat keeps the screen */
+.inChat q {
+  max-height: 6.3em;
 }
