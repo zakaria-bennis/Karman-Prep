@@ -83,6 +83,8 @@ const PANELS = {
     press: ["2 months"],
     tab: "Calendar",
   },
+  // the tutor's week on Schedule, wide enough for its seven days
+  week: { path: `${TUTOR}&page=schedule`, take: ["Week"], window: 1200, width: 1010 },
 };
 const SIZES = {
   // the MacBook's own screen shape (MacFrame.tsx)

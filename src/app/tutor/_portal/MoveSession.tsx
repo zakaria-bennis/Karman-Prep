@@ -1,8 +1,8 @@
 "use client";
 
 // Moving one of an outside tutor's own sessions, inside its sheet on Schedule: the new day and time, and
-// whether the same session in the weeks after goes with it. The student sees the new time in their portal;
-// nobody is written to.
+// whether the same session in the weeks after goes with it. A time the tutor teaches at already is refused, with
+// the reason, as soon as it is picked (useFits.ts). The student sees the new time in Karman; nobody is written to.
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Row, Say, Toggle } from "@/app/dashboard/student/_portal/settingsControls";
@@ -15,10 +15,22 @@ import { actionMoveOwnSession } from "./own-session-actions";
 import s from "./schedule.module.css";
 import st from "./statuses.module.css";
 import { clock, dateLong, useTutor } from "./tutorData";
+import { useFits, zoneHere } from "./useFits";
 
 const two = (n: number) => String(n).padStart(2, "0");
 /** A day as the date field has it. */
 const dayOf = (d: Date) => `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
+
+/** The same session, on other weeks. */
+export const otherWeeks = (of: TutorSession, sessions: readonly TutorSession[]) =>
+  sessions.filter(
+    (x) =>
+      x.kind === "own" &&
+      x.id !== of.id &&
+      x.studentId === of.studentId &&
+      x.minutes === of.minutes &&
+      weeksBetween(of.start, x.start, zoneHere()) !== null
+  );
 
 export function MoveSession({
   of,
@@ -45,41 +57,33 @@ export function MoveSession({
   /** Moved, while Zoom still says the old time. */
   const [late, setLate] = useState<string | null>(null);
 
-  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  const weekly = sessions.some(
-    (x) =>
-      x.kind === "own" &&
-      x.id !== of.id &&
-      x.studentId === of.studentId &&
-      x.minutes === of.minutes &&
-      weeksBetween(of.start, x.start, zone) !== null
-  );
+  const weekly = otherWeeks(of, sessions).some((x) => x.start > of.start);
   const to = startOf({ ...at, minutes: of.minutes });
-  // two students at once is the tutor's to decide, so it is said, not stopped
-  const also =
-    to &&
-    sessions.find(
-      (x) =>
-        x.studentId !== of.studentId &&
-        Date.parse(x.start) < Date.parse(to) + of.minutes * 60_000 &&
-        Date.parse(x.end) > Date.parse(to)
-    );
+  const ask = to && {
+    sessionId: of.id,
+    from: new Date(of.start).toISOString(),
+    start: to,
+    following: weekly && following,
+    zone: zoneHere(),
+  };
+  // nothing to say while it is still at its own time
+  const taken = useFits(ask && ask.start !== ask.from ? { move: ask } : null);
+  const why = taken ?? error;
+  const pick = (more: Partial<typeof at>) => {
+    setError(null);
+    setAt({ ...at, ...more });
+  };
 
   const move = async () => {
-    if (!to) return setError("Pick a day and a time.");
+    if (!ask) return setError("Pick a day and a time.");
     setBusy(true);
     setError(null);
-    const r = await actionMoveOwnSession({
-      sessionId: of.id,
-      from: new Date(of.start).toISOString(),
-      start: to,
-      following: weekly && following,
-    }).catch(() => null);
+    const r = await actionMoveOwnSession(ask).catch(() => null);
     setBusy(false);
-    if (!r?.ok) return setError(r?.error ?? "That didn't move. Check the connection.");
+    if (!r?.ok) return setError(r?.error ?? "The session wasn't moved. Check your connection.");
     router.refresh();
-    if (r.value.zoomLate) return setLate(to);
-    onMoved(to);
+    if (r.value.zoomLate) return setLate(ask.start);
+    onMoved(ask.start);
   };
 
   if (late)
@@ -111,38 +115,44 @@ export function MoveSession({
             type="date"
             min={dayOf(new Date())}
             value={at.day}
-            onChange={(e) => setAt({ ...at, day: e.target.value })}
+            onChange={(e) => pick({ day: e.target.value })}
           />
         </label>
         <label>
-          Starts
-          <input
-            type="time"
-            value={at.time}
-            onChange={(e) => setAt({ ...at, time: e.target.value })}
-          />
+          New time
+          <input type="time" value={at.time} onChange={(e) => pick({ time: e.target.value })} />
         </label>
       </div>
       {weekly && (
         <div className={settings.settings}>
-          <Row name="Move the weeks after too">
-            <Toggle label="Move the weeks after too" on={following} onChange={setFollowing} />
+          <Row name="Move the later weeks too">
+            <Toggle
+              label="Move the later weeks too"
+              on={following}
+              onChange={(on) => {
+                setError(null);
+                setFollowing(on);
+              }}
+            />
           </Row>
         </div>
       )}
-      {also && (
-        <Say>
-          You also have {also.who} at {clock(also.start)} that day.
-        </Say>
-      )}
-      <p className={s.when}>{first} sees the new time in their portal. Tell them yourself.</p>
-      {error && <Say tone="problem">{error}</Say>}
+      <p className={s.when}>
+        {first} will see the new {weekly && following ? "times" : "time"} in Karman. We don&apos;t
+        email students about it.
+      </p>
+      {why && <Say tone="problem">{why}</Say>}
       <div className={s.ends}>
-        <button type="button" className={kit.go} disabled={busy} onClick={() => void move()}>
+        <button
+          type="button"
+          className={kit.go}
+          disabled={busy || taken !== null}
+          onClick={() => void move()}
+        >
           {busy ? "Moving" : "Move session"}
         </button>
         <button type="button" className={kit.quiet} disabled={busy} onClick={onKeep}>
-          Keep the time
+          Don&apos;t move it
         </button>
       </div>
     </div>

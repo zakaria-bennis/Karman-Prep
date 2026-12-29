@@ -192,3 +192,14 @@ export async function clerkIdOf(userId: string): Promise<string | null> {
     .maybeSingle();
   return (data as { clerk_id: string | null } | null)?.clerk_id ?? null;
 }
+
+/** First and last name of a users.id, or null with neither. */
+export async function fullNameOf(userId: string): Promise<string | null> {
+  const { data } = await createAdminClient()
+    .from("users")
+    .select("first_name, last_name")
+    .eq("id", userId)
+    .maybeSingle();
+  const row = data as Pick<Row, "first_name" | "last_name"> | null;
+  return [row?.first_name, row?.last_name].filter(Boolean).join(" ") || null;
+}

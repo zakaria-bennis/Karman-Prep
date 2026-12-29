@@ -34,7 +34,8 @@ the student's practice, the lesson, the homework and the parents are joined up i
   itself. Without it, the email comes from the student's practice and what the tutor marks as taught.
 - **It is only for the SAT.** A tutor who also teaches the ACT or school math needs something else for that.
 
-## The five points on the page
+## The six points on the page
 
 Each one is a reason above, and each is true today: what to teach next, the mistakes sorted, the parents,
-every student on one screen, and the practice between lessons.
+every student on one screen, the practice between lessons, and a schedule where a session is added, moved
+or canceled in a few presses. A time that overlaps another session is refused, with the reason.

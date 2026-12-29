@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// The five points and their screens: each point has its own real screen, the next comes when the clock
+// The six points and their screens: each point has its own real screen, the next comes when the clock
 // ends, and a press or an arrow key shows a point and stops the turning.
 import { existsSync } from "node:fs";
 import { join } from "node:path";
@@ -28,12 +28,12 @@ const end = (c: HTMLElement) => {
 };
 
 describe("PortalTour", () => {
-  it("has a point, its words and its pictures by day and by night for each of the five", () => {
+  it("has a point, its words and its pictures by day and by night for each of the six", () => {
     expect(rows).toHaveLength(POINTS.length);
     expect(alts).toHaveLength(POINTS.length);
     const files = [...draw().querySelectorAll(".pt-shot img")].map((el) => el.getAttribute("src"));
-    // four panels for a laptop and a phone, and one phone screen, each in both looks
-    expect(new Set(files).size).toBe(18);
+    // five panels for a laptop and a phone, and one phone screen, each in both looks
+    expect(new Set(files).size).toBe(22);
     for (const file of files) expect(existsSync(join(process.cwd(), "public", file!))).toBe(true);
   });
 
@@ -65,7 +65,7 @@ describe("PortalTour", () => {
   it("moves with the arrow keys, round the ends", () => {
     draw();
     fireEvent.keyDown(screen.getByRole("tablist"), { key: "ArrowUp" });
-    expect(chosen()).toBe(rows[4][0]);
+    expect(chosen()).toBe(rows[5][0]);
     fireEvent.keyDown(screen.getByRole("tablist"), { key: "ArrowDown" });
     expect(chosen()).toBe(rows[0][0]);
   });

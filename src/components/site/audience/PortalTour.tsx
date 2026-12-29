@@ -1,7 +1,8 @@
 "use client";
 
-// The five things a tutor gets, beside the tutor portal itself (founder, 2026-12-22: "show them what the
-// actual portal looks like ... an auto-flipping slideshow based on the five points"). Each point has its own
+// The six things a tutor gets, beside the tutor portal itself (founder, 2026-12-22: "show them what the
+// actual portal looks like ... an auto-flipping slideshow based on the five points"; the sixth,
+// scheduling, 2026-12-28). Each point has its own
 // piece of the real portal, over made-up students (scripts/dev/tutor-page-shots.mjs). The opening has the page's one
 // laptop (founder, 2026-12-28: "don't repeat laptop"), so here the panels stand on their own, and only the
 // parents' update, which a tutor sends on the way out, is on a phone. By day they are the portal's light
@@ -71,6 +72,13 @@ export const POINTS: readonly {
     color: "#2f9e6f",
     icon: <Sticker name="progress" size={44} />,
   },
+  {
+    shot: "week",
+    desk: [1010, 427],
+    narrow: [351, 900],
+    color: "#e5484d",
+    icon: <Sticker name="schedule" size={44} />,
+  },
 ];
 /** One point's picture, by day and by night (ByMode.tsx). A panel is laid out anew for a phone. */
 function Shot({ point, alt }: { point: (typeof POINTS)[number]; alt: string }) {
@@ -96,7 +104,7 @@ export default function PortalTour({
   alts,
   label,
 }: {
-  /** The five points: the bold words, then the line under them. */
+  /** The six points: the bold words, then the line under them. */
   rows: readonly (readonly [string, string])[];
   /** What each screen shows, for a screen reader. */
   alts: readonly string[];
