@@ -57,7 +57,7 @@
   font-weight: 600;
 }
 
-/* ---- the top of the log: the three views, then the three menus ---- */
+/* ---- the top of the log: the three views and the main button, then the three menus ---- */
 .top {
   display: grid;
   flex: none;
@@ -84,6 +84,11 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px;
+}
+
+.top .sift {
+  grid-column: 1 / -1;
+  max-width: 560px;
 }
 
 .pick {
@@ -1024,8 +1029,7 @@
   }
 
   .top {
-    grid-template-columns: minmax(0, 420px) minmax(0, 560px);
-    justify-content: space-between;
+    grid-template-columns: minmax(0, 420px) minmax(0, 1fr);
     align-items: center;
   }
 }

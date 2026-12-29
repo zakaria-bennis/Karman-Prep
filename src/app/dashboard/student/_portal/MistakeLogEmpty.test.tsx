@@ -56,7 +56,7 @@ const lens = (name: string) => fireEvent.click(screen.getByRole("button", { name
 
 it.each([true, false])("a new student's log starts the Daily 10, once (computer: %s)", (rail) => {
   log(rail);
-  for (const name of ["Sessions", "Missed", "Bookmarks"]) {
+  for (const name of ["To fix", "Sessions", "Bookmarks"]) {
     lens(name);
     expect(daily()).toHaveLength(1);
   }
@@ -67,7 +67,7 @@ it.each([true, false])("a new student's log starts the Daily 10, once (computer:
 it("does not offer today's Daily 10 again, nor questions Free has used up", () => {
   portal.today.dailyDone = true;
   log(true, one(true));
-  lens("Missed");
+  lens("To fix");
   expect(screen.getByText("No mistakes yet")).toBeTruthy();
   expect(daily()).toHaveLength(0);
   cleanup();

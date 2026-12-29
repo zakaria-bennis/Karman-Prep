@@ -1,9 +1,9 @@
 "use client";
 // The Mistake Log's one main button (founder's list, item 56, 2026-12-23), on top of the log on a computer and at
 // its foot on a phone ("move it down below where their thumb is", founder, 2026-12-24). It never lies over the
-// list: the list ends above it. It starts a review of the
-// mistakes still to put right, at most ten at a time, the newest first. It counts what the three menus leave,
-// so "Math" gives the Math ones. With none left it says so. A mistake put right since carries a check
+// list: the list ends above it. How many are left and how many are fixed stand beside it, in the bars' own colors. It starts a review of the
+// mistakes still to put right, at most ten at a time, the newest first. On Sessions and Bookmarks it counts what the three
+// menus leave, so "Math" gives the Math ones. With none left it says so. A mistake put right since carries a check
 // (`Fixed` in MistakeLogViews.tsx). The server decides again what is still missed (play/server/play-runs.ts).
 import kit from "@/components/portal-kit/kit.module.css";
 import { QUESTIONS, reviewMinutes } from "@/lib/study-plan/minutes";
@@ -31,15 +31,35 @@ export function FixMistakes({
     return fixed ? (
       <p className={styles.done} data-foot={foot || undefined}>
         <Check />
-        {fixed === 1 ? "Your mistake is fixed" : `All ${fixed} mistakes fixed`}
+        {fixed === 1
+          ? "Your mistake is fixed"
+          : `All ${fixed.toLocaleString("en-US")} mistakes fixed`}
       </p>
     ) : null;
-  if (locked) return null;
+  const key = (
+    <p className={styles.key}>
+      <span>
+        <i data-is="left" />
+        <b>{left.length.toLocaleString("en-US")}</b> to fix
+      </span>
+      <span>
+        <i data-is="fixed" />
+        <b>{fixed.toLocaleString("en-US")}</b> fixed
+      </span>
+    </p>
+  );
+  if (locked)
+    return (
+      <div className={styles.fix} data-foot={foot || undefined}>
+        {key}
+      </div>
+    );
   const now = left.slice(0, QUESTIONS.review);
   const what = `Fix ${now.length} ${now.length === 1 ? "mistake" : "mistakes"}`;
   const minutes = reviewMinutes(now.length);
   return (
     <div className={styles.fix} data-foot={foot || undefined}>
+      {key}
       <button
         type="button"
         className={`${kit.go} ${kit.start}`}
@@ -50,7 +70,6 @@ export function FixMistakes({
         <small>{minutes} min</small>
         <StartArrow />
       </button>
-      {left.length > now.length && <p>{left.length} left to fix</p>}
     </div>
   );
 }

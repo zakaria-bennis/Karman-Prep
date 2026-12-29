@@ -1,0 +1,201 @@
+/* The Mistake Log by subject (MistakeLogSubjects.tsx): two columns with room, one on a phone or beside an open skill. */
+.subjects {
+  display: grid;
+  gap: 14px;
+}
+
+.subjects h2 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 0;
+  padding: 0 34px 2px 8px;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.subjects h2 span {
+  font-size: 20px;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.subjects .domain {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 18px;
+  align-items: center;
+  gap: 5px 8px;
+  width: 100%;
+  min-height: 46px;
+  padding: 5px 8px;
+  border-radius: 12px;
+  text-align: left;
+  touch-action: manipulation;
+  transition: background 0.2s var(--out);
+}
+
+.domain b {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.count {
+  font-size: 16px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.chevron {
+  display: grid;
+  place-items: center;
+}
+
+.chevron svg {
+  transition: transform 0.25s var(--out);
+}
+
+.domain[aria-expanded="true"] .chevron svg {
+  transform: rotate(90deg);
+}
+
+.bar {
+  display: flex;
+  grid-column: 1 / -1;
+  gap: 3px;
+  height: 10px;
+}
+
+/* one mistake among hundreds still shows */
+.bar i {
+  flex: 0 1 0;
+  min-width: 6px;
+  border-radius: 4px;
+  background: var(--hover);
+}
+
+.bar i[data-is="fixed"] {
+  background: #5dbb3f;
+}
+
+.bar i[data-is="left"] {
+  background: #f4553f;
+}
+
+.skills {
+  overflow: hidden;
+}
+
+.subjects .skill {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 18px;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 4px 8px 4px 20px;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.25;
+  text-align: left;
+}
+
+.skill b {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.subjects .skill[aria-current] {
+  background: var(--lens);
+  box-shadow:
+    var(--lens-shade),
+    inset 0 0 0 1px var(--lens-edge);
+}
+
+.subjects .only {
+  margin: 8px 0 12px 20px;
+}
+
+.domain:active:not(:disabled),
+.skill:active {
+  background: var(--hover);
+}
+
+.domain:focus-visible,
+.skill:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .subjects .domain:hover:not(:disabled),
+  .subjects .skill:hover {
+    background: var(--hover);
+  }
+
+  .subjects .skill[aria-current]:hover {
+    background: var(--lens);
+  }
+}
+
+/* the log has the page to itself */
+@container (min-width: 760px) {
+  .subjects {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 40px;
+    padding: 14px 4px 0;
+  }
+
+  .subjects section {
+    display: grid;
+    align-content: start;
+    gap: 6px;
+  }
+
+  .subjects h2 {
+    padding: 0 40px 8px 14px;
+    font-size: 20px;
+  }
+
+  .subjects h2 span {
+    font-size: 28px;
+  }
+
+  .subjects .domain {
+    gap: 14px 8px;
+    min-height: 96px;
+    padding: 14px;
+  }
+
+  .domain b {
+    font-size: 17px;
+  }
+
+  .count {
+    font-size: 20px;
+  }
+
+  .bar {
+    height: 16px;
+  }
+
+  .bar i {
+    border-radius: 5px;
+  }
+
+  .subjects .skill {
+    padding: 4px 14px 4px 30px;
+    font-size: 16px;
+  }
+
+  .subjects .only {
+    margin: 8px 0 14px 30px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .subjects .domain,
+  .chevron svg {
+    transition: none;
+  }
+}

@@ -110,7 +110,7 @@ export const Hand = ({ size = 16 }: { size?: number }) => (
  *  may be missing: a phone has both in the page's own title row. */
 export type Ways = { back?: { label: string; go: () => void }; close?: () => void };
 
-function BackIn({ back }: { back: NonNullable<Ways["back"]> }) {
+export function BackIn({ back }: { back: NonNullable<Ways["back"]> }) {
   return (
     <button type="button" className={styles.backIn} onClick={back.go}>
       <Chevron back />
@@ -119,7 +119,7 @@ function BackIn({ back }: { back: NonNullable<Ways["back"]> }) {
   );
 }
 
-function Close({ close }: { close: () => void }) {
+export function Close({ close }: { close: () => void }) {
   return (
     <button type="button" className={styles.tool} aria-label="Close" title="Close" onClick={close}>
       <svg className={styles.chev} viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">

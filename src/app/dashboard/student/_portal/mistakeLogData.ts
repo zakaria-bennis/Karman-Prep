@@ -421,3 +421,43 @@ export function toFix(asked: readonly Asked[]): { left: string[]; fixed: number 
   const left = [...seen].filter(([, fixed]) => !fixed).map(([id]) => id);
   return { left, fixed: seen.size - left.length };
 }
+
+/** One domain on the log's first view: what is left, how many are fixed, and its skills with something left. */
+export type Subject = {
+  name: string;
+  /** The questions still to put right, the newest miss first. */
+  left: string[];
+  fixed: number;
+  skills: { name: string; left: number }[];
+};
+
+/** The eight domains by section. `count` tells what is left and fixed among the skills it is asked about. */
+export function bySubject(
+  skills: Record<Section, { name: string; skills: Skill[] }[]>,
+  count: (wanted: (skill: string) => boolean) => { left: string[]; fixed: number }
+): Record<Section, Subject[]> {
+  const of = (section: Section) =>
+    skills[section].map((domain): Subject => {
+      const names = new Set(domain.skills.map((s) => s.name));
+      return {
+        name: domain.name,
+        ...count((skill) => names.has(skill)),
+        skills: [...names]
+          .map((name) => ({ name, left: count((skill) => skill === name).left.length }))
+          .filter((s) => s.left > 0)
+          .sort((a, b) => b.left - a.left),
+      };
+    });
+  return { Math: of("Math"), "Reading and Writing": of("Reading and Writing") };
+}
+
+/** One skill's mistakes as the log lists them: each question once, at its newest miss, those left first. */
+export function missesOf(asked: readonly Asked[], skill: string): Asked[] {
+  const seen = new Set<string>();
+  const mine = asked.filter((q) => {
+    const id = q.questionId ?? q.id;
+    if (q.fixed === undefined || q.found.skill.name !== skill || seen.has(id)) return false;
+    return seen.add(id);
+  });
+  return [...mine.filter((q) => !q.fixed), ...mine.filter((q) => q.fixed)];
+}

@@ -21,7 +21,7 @@ export function LogEmpty({
   onLast,
   children,
 }: {
-  lens: "Sessions" | "Missed" | "Bookmarks";
+  lens: "To fix" | "Sessions" | "Bookmarks";
   /** The three menus are what left it empty. */
   sifted: boolean;
   /** The newest sitting, when there is one. */
@@ -40,7 +40,7 @@ export function LogEmpty({
       ? "Nothing here"
       : lens === "Bookmarks"
         ? "No bookmarks yet"
-        : lens === "Missed"
+        : lens === "To fix"
           ? "No mistakes yet"
           : "Nothing yet";
   return (

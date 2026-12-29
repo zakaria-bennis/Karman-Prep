@@ -49,7 +49,8 @@ describe("the button on top of the Mistake Log", () => {
     render(<FixMistakes left={ids(5)} fixed={2} locked={false} onFix={onFix} />);
     fireEvent.click(screen.getByRole("button", { name: "Fix 5 mistakes, about 10 minutes" }));
     expect(onFix.mock.calls[0][0]).toEqual(ids(5));
-    expect(screen.queryByText(/left to fix/)).toBeNull();
+    expect(screen.getByText("5").parentElement?.textContent).toBe("5 to fix");
+    expect(screen.getByText("2").parentElement?.textContent).toBe("2 fixed");
   });
 
   it("takes ten at a time and says how many are left", () => {
@@ -57,7 +58,7 @@ describe("the button on top of the Mistake Log", () => {
     render(<FixMistakes left={ids(34)} fixed={0} locked={false} onFix={onFix} />);
     fireEvent.click(screen.getByRole("button", { name: /^Fix 10 mistakes/ }));
     expect(onFix.mock.calls[0][0]).toEqual(ids(34).slice(0, 10));
-    expect(screen.getByText("34 left to fix")).toBeTruthy();
+    expect(screen.getByText("34").parentElement?.textContent).toBe("34 to fix");
   });
 
   it("says when all are fixed, and nothing when there were none", () => {
@@ -72,5 +73,6 @@ describe("the button on top of the Mistake Log", () => {
   it("is not offered once Free's questions are used up", () => {
     render(<FixMistakes left={ids(3)} fixed={0} locked onFix={vi.fn()} />);
     expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.getByText("3").parentElement?.textContent).toBe("3 to fix");
   });
 });
