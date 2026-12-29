@@ -13,6 +13,7 @@ import { names } from "@/lib/tutor-portal/findings";
 import { Empty, Head, Seg } from "./Bits";
 import { ExamPicker, Initials, LevelPill, Stamped, Tick } from "./AssignParts";
 import { actionAssign, actionAssignClass, actionAssignView } from "./actions";
+import { PLAN_OFF, planOff } from "./PlanOff";
 import { clock, dateLong, dayIn, useTutor } from "./tutorData";
 import { useFindings } from "./useFindings";
 import a from "./assign.module.css";
@@ -131,7 +132,7 @@ export default function Assign({
       <div className={t.page}>
         <Head title={title} back={back} />
         <section className={t.glass}>
-          <Empty title="This page didn't open" line={error}>
+          <Empty title="This page didn't open" line={planOff(tutor) ? `${PLAN_OFF}.` : error}>
             <button
               type="button"
               className={kit.quiet}

@@ -207,7 +207,7 @@ export async function actionDailyMix() {
       const reads = startAnswerReads(id);
       const levelsRead = loadLevels72(id, undefined, reads);
       levelsRead.catch(() => undefined);
-      const { view, run } = await openDailyTenRun(id, reads, allowed);
+      const { view, run } = await openDailyTenRun(id, reads, allowed, levelsRead);
       const ids = run.form.sections[0]?.questionIds ?? [];
       const catalog = new Map(
         (run.snapshots ?? []).map((s) => [s.binding.questionId, s.binding.catalogSkillId])
@@ -375,6 +375,19 @@ async function challengeResults(id: string, day: string): Promise<ChallengeResul
   );
 }
 
+/** The days as they were before one of `day`'s answers. */
+function without(
+  days: Awaited<ReturnType<typeof challengeDays>>,
+  day: string,
+  ok: boolean
+): Awaited<ReturnType<typeof challengeDays>> {
+  return days.map((d) => {
+    if (d.day !== day) return d;
+    const at = d.answers.findIndex((a) => a.ok === ok);
+    return { ...d, answers: d.answers.filter((_, i) => i !== at) };
+  });
+}
+
 /** One challenge answer: graded, kept, never counted in Free's 100. When the day's last open
  *  question is answered the challenge's coins are banked with the multiplier as it now stands. */
 export async function actionAnswerChallenge(input: z.input<typeof challengeAnswer>) {
@@ -387,25 +400,36 @@ export async function actionAnswerChallenge(input: z.input<typeof challengeAnswe
     );
     await allowed;
     const [open, savedRead, daysBefore] = await mineRead;
-    if (!open.includes(parsed.subject)) throw new Error("You already answered this one today.");
+    // answered already: its reply was lost on the way, so the answer that was kept is shown again
+    const given = open.includes(parsed.subject)
+      ? undefined
+      : (await challengeAnswersOf(id, parsed.day)).find(
+          (a) => a.subject === parsed.subject && a.question_id === parsed.questionId
+        );
+    if (!given && !open.includes(parsed.subject))
+      throw new Error("You already answered this one today.");
     const saved = savedRead ?? [];
-    const before = multiplierOn(daysBefore, parsed.day, saved);
-    const { review, close } = await reviewDailyAnswer(
-      parsed.subject,
+    const before = multiplierOn(
+      given ? without(daysBefore, parsed.day, given.is_correct) : daysBefore,
       parsed.day,
-      parsed.questionId,
-      parsed.answer
+      saved
     );
-    if (close) return CLOSE;
-    const kept = await recordChallengeAnswer({
-      day: parsed.day,
-      subject: parsed.subject,
-      clerkId: id,
-      questionId: parsed.questionId,
-      answer: parsed.answer,
-      correct: review.isCorrect,
-      activeMs: parsed.activeMs,
-    });
+    const grade = (answer: string) =>
+      reviewDailyAnswer(parsed.subject, parsed.day, parsed.questionId, answer);
+    const graded = await grade(given?.student_answer ?? parsed.answer);
+    let review = graded.review;
+    if (graded.close && !given) return CLOSE;
+    const kept = given
+      ? false
+      : await recordChallengeAnswer({
+          day: parsed.day,
+          subject: parsed.subject,
+          clerkId: id,
+          questionId: parsed.questionId,
+          answer: parsed.answer,
+          correct: review.isCorrect,
+          activeMs: parsed.activeMs,
+        });
     // what is kept now, read back. Not written and not there: the save failed, so the key is never
     // shown, or the question, still open, could be answered again knowing it (data audit,
     // 2026-12-04). A read that fails counts as nothing kept, so in an outage the key stays hidden and
@@ -414,13 +438,17 @@ export async function actionAnswerChallenge(input: z.input<typeof challengeAnswe
     // back (a failed read): read once more, and count this answer as kept either way.
     const has = (rows: { subject: string }[]) => rows.some((a) => a.subject === parsed.subject);
     // the day's last question, as far as is known: the days are read again beside what was kept
-    const daysRead = open.length === 1 ? early(challengeDays(id)) : null;
+    const daysRead = open.length === 1 && !given ? early(challengeDays(id)) : null;
     let mine = await challengeAnswersOf(id, parsed.day);
     if (kept && !has(mine)) mine = await challengeAnswersOf(id, parsed.day);
     const subjects = new Set(mine.map((a) => a.subject));
     if (kept) subjects.add(parsed.subject);
     const left = challengeSubjectsOpen([...subjects]);
     if (!kept && left.includes(parsed.subject)) throw new Error(CHALLENGE_NOT_SAVED);
+    // the other tab's answer is the one that stands, so it is the one shown
+    const stands = mine.find((a) => a.subject === parsed.subject);
+    if (!kept && !given && stands && stands.student_answer !== parsed.answer)
+      review = (await grade(stands.student_answer)).review;
     if (left.length) return { review, done: null };
     const days = await (daysRead ?? challengeDays(id));
     // the coins come from the day as read: a read short of the day's answers banks nothing now (the

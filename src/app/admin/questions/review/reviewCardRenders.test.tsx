@@ -58,8 +58,7 @@ describe("the import triage list", () => {
     render(
       <ReviewClient
         activeTab="flagged"
-        flagged={flagged}
-        bank={[]}
+        questions={flagged}
         sourcePdfs={[]}
         counts={{ flagged: CARDS, bank: 0, skip: 0, partial_emit: CARDS }}
         activeFilters={{}}
@@ -80,8 +79,7 @@ describe("the import triage list", () => {
     render(
       <ReviewClient
         activeTab="flagged"
-        flagged={flagged.slice(0, 1)}
-        bank={[]}
+        questions={flagged.slice(0, 1)}
         sourcePdfs={[]}
         counts={{ flagged: 1, bank: 0, skip: 0, partial_emit: 1 }}
         activeFilters={{}}

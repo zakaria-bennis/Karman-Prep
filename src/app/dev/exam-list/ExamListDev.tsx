@@ -8,10 +8,12 @@ import type { ExamsPage } from "@/lib/exams/left-to-fix";
 
 export default function ExamListDev({
   data,
+  asOf,
   night,
   first,
 }: {
   data: ExamsPage;
+  asOf: number;
   night: boolean;
   /** Forget that the first-visit card was seen, so it shows again. */
   first: boolean;
@@ -23,7 +25,7 @@ export default function ExamListDev({
   });
   return (
     <FlowStage back={{ href: "/dashboard/student?page=library", label: "Library" }}>
-      <ExamList canTest={false} initial={data} fixed />
+      <ExamList canTest={false} initial={data} asOf={asOf} fixed />
     </FlowStage>
   );
 }

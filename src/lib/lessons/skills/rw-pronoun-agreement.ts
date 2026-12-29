@@ -77,16 +77,6 @@ const lesson: Lesson = {
       text: "The noun is often in the sentence before the blank. Read both sentences before you pick.",
     },
   ],
-  tip: {
-    kind: "reading",
-    title: "Cross out the phrase",
-    steps: [
-      "Find the blank and read back to the noun it might stand for.",
-      "Cross out any phrase that starts with of, with, in or near.",
-      "What is left shows the real noun: <i>The committee ... ______ decision</i>.",
-      "Now ask one or more than one, and the match is easy.",
-    ],
-  },
   quiz: [
     {
       passage:

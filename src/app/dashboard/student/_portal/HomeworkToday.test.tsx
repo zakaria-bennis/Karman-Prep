@@ -546,6 +546,22 @@ describe("Today", () => {
     expect(screen.getByRole("button", { name: "Upgrade for the Daily 10" })).toBeTruthy();
   });
 
+  it("says when the next exam opens once the week's three are used, and Start anyway again after", () => {
+    data = student({ form: 11 });
+    const homework = (data as { homework: Record<string, unknown> }).homework;
+    homework.examOpens = {
+      at: "2027-01-01T22:10:00Z",
+      say: "Wednesday at 4:10 pm",
+    };
+    show();
+    expect(screen.getByRole("button", { name: "Opens Wednesday at 4:10 pm" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Start anyway" })).toBeNull();
+    cleanup();
+    homework.examOpens = { at: "2026-12-01T22:10:00Z", say: "Today at 4:10 pm" };
+    show();
+    expect(screen.getByRole("button", { name: "Start anyway" })).toBeTruthy();
+  });
+
   it("shows when the exam is due, never locked, and no banner when none is", () => {
     data = student();
     show();

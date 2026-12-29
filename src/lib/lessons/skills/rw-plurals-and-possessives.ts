@@ -76,15 +76,6 @@ const lesson: Lesson = {
       text: "The one-owner form, sister's, cannot stand for two sisters, and sisters' cannot stand for one. Count the owners before you place the apostrophe.",
     },
   ],
-  tip: {
-    kind: "reading",
-    title: "Say it in full",
-    steps: [
-      "For its, their or whose, say the long form out loud: it is, they are, who is.",
-      "If the long form makes sense, use the apostrophe. If not, use the form without one.",
-      "For a noun, look at the next word. If it is owned, add an apostrophe; if not, keep the plural plain.",
-    ],
-  },
   quiz: [
     {
       passage:

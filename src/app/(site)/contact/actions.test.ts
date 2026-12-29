@@ -1,0 +1,95 @@
+// A message from the Contact page: "sent" is only ever said when the email provider took it, and nothing goes to
+// the visitor's own address.
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const mail = vi.hoisted(() => ({ send: vi.fn() }));
+const gate = vi.hoisted(() => ({ open: true }));
+vi.mock("@/lib/integrations/resend/client", () => ({
+  FROM: "hello@karmanprep.com",
+  resend: { emails: { send: mail.send } },
+}));
+vi.mock("@/lib/security/rate-limit", () => ({
+  actionIp: async () => "1.2.3.4",
+  withinLimit: async () => gate.open,
+}));
+
+import { sendContact } from "./actions";
+
+const input = (over: Record<string, string> = {}) => ({
+  id: "0b8f7c1e-aaaa-bbbb",
+  name: "Dana O\u2019Neil",
+  email: " Dana@Example.com ",
+  message: "Is there a seat left?\r\nThank you!",
+  company: "",
+  ...over,
+});
+
+beforeEach(() => {
+  mail.send.mockReset().mockResolvedValue({ data: { id: "m1" }, error: null });
+  gate.open = true;
+  vi.stubEnv("ADMIN_NOTIFICATION_EMAIL", "admin@example.com");
+  vi.stubEnv("RESEND_API_KEY", "re_test");
+  vi.stubEnv("DEV_MAIL_LOG", "");
+  vi.spyOn(console, "error").mockImplementation(() => {});
+});
+
+describe("sendContact", () => {
+  it("emails the message to the admin inbox alone, with the visitor as the reply address", async () => {
+    expect(await sendContact(input())).toEqual({ ok: true });
+    expect(mail.send).toHaveBeenCalledTimes(1);
+    expect(mail.send.mock.calls[0][0]).toEqual({
+      from: "hello@karmanprep.com",
+      to: "admin@example.com",
+      replyTo: "dana@example.com",
+      subject: "Message from Dana O'Neil",
+      text: "Dana O'Neil (dana@example.com) wrote on the Contact page:\n\nIs there a seat left?\nThank you!\n",
+    });
+  });
+
+  it("gives a second try of one message the same key, and a changed one its own", async () => {
+    await sendContact(input());
+    await sendContact(input());
+    await sendContact(input({ email: "dana@example.org" }));
+    const keys = mail.send.mock.calls.map((c) => c[1].idempotencyKey);
+    expect(keys[1]).toBe(keys[0]);
+    expect(keys[2]).not.toBe(keys[0]);
+  });
+
+  it("names what is wrong, answer by answer, and sends nothing", async () => {
+    expect(await sendContact(input({ name: "123", email: "dana@", message: "  " }))).toEqual({
+      ok: false,
+      fields: { name: "error name", email: "error email", message: "error message" },
+    });
+    expect(await sendContact(input({ message: "a".repeat(4001) }))).toEqual({
+      ok: false,
+      fields: { message: "error long" },
+    });
+    expect(mail.send).not.toHaveBeenCalled();
+  });
+
+  it("keeps a name to one line, so it cannot add to the email's headers", async () => {
+    await sendContact(input({ name: "Dana\r\nBcc x" }));
+    expect(mail.send.mock.calls[0][0].subject).toBe("Message from Dana Bcc x");
+  });
+
+  it("answers a filled bot trap like a person, and sends nothing", async () => {
+    expect(await sendContact(input({ company: "spam inc" }))).toEqual({ ok: true });
+    expect(mail.send).not.toHaveBeenCalled();
+  });
+
+  it("refuses a flood, and anything not in the form's shape", async () => {
+    expect(await sendContact({ name: "x" })).toEqual({ ok: false, error: "server" });
+    gate.open = false;
+    expect(await sendContact(input())).toEqual({ ok: false, error: "many" });
+    expect(mail.send).not.toHaveBeenCalled();
+  });
+
+  it("never says sent when the email was refused, threw, or is switched off", async () => {
+    mail.send.mockResolvedValue({ data: null, error: { name: "down", message: "down" } });
+    expect(await sendContact(input())).toEqual({ ok: false, error: "server" });
+    mail.send.mockRejectedValue(new Error("network"));
+    expect(await sendContact(input())).toEqual({ ok: false, error: "server" });
+    vi.stubEnv("ADMIN_NOTIFICATION_EMAIL", "");
+    expect(await sendContact(input())).toEqual({ ok: false, error: "server" });
+  });
+});

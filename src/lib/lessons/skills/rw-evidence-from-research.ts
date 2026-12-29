@@ -98,15 +98,6 @@ const lesson: Lesson = {
       text: "The finding is on the same topic and makes the idea seem likely, but it never tests the link between X and Y.",
     },
   ],
-  tip: {
-    kind: "reading",
-    title: "Circle the job word",
-    steps: [
-      "Circle support or weaken in the question before anything else.",
-      "Write the link in three words: more X, more Y.",
-      "Read each finding as true, and ask only: does it show X and Y moving together, or not?",
-    ],
-  },
   quiz: [
     {
       passage:

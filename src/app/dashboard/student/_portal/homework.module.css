@@ -902,6 +902,11 @@
     grid-column: 1 / -1;
   }
 
+  /* a plan without workshops has nothing at the panel's foot: the panel ends where its words end */
+  .side[data-planned]:not(:has(> :nth-child(3))) {
+    align-self: start;
+  }
+
   /* a day with nothing on it hugs its header instead of stretching to the side's height */
   .main:has(.dayBody:empty) {
     align-self: start;
@@ -947,6 +952,16 @@
     min-height: 56px;
     padding: 0 18px;
     font-size: 16px;
+  }
+
+  /* "Opens Wednesday at 4:10 pm" is longer than "Start anyway": two lines, so the name keeps its room */
+  .homework .exam .early.opens {
+    max-width: 164px;
+    padding: 0 12px;
+    font-size: 15px;
+    line-height: 1.25;
+    white-space: normal;
+    text-wrap: balance;
   }
 
   .exam p {

@@ -11,7 +11,7 @@ const fetched = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/portal/sittings-actions", () => ({ actionEarlierSittings: fetched }));
 vi.mock("./MistakeLogMore", () => ({ useMistakeMore: () => ({ play: vi.fn(), layer: null }) }));
 import MistakeLog from "./MistakeLog";
-import { NOT_LOADED } from "./earlierSittings";
+import { NOT_LOADED, whole } from "./earlierSittings";
 import { PortalDataProvider } from "./portalData";
 import { useSaid } from "./say";
 
@@ -117,4 +117,44 @@ it("says so when they did not load, and can be pressed again", async () => {
   await press("Show earlier");
   expect(screen.getByText(NOT_LOADED)).toBeTruthy();
   expect(screen.getByRole("button", { name: "Show earlier" }).hasAttribute("disabled")).toBe(false);
+});
+
+it("holds back an exam older than the practice sent, until the practice reaches it", async () => {
+  const began = (n: number, day: number, at: string): RealSitting => ({
+    ...sitting(n, day, false),
+    began: at,
+  });
+  const exam = { ...began(2, 4, "2026-11-10T00:00:00Z"), id: "e:2", mode: "exam" as const };
+  await open({
+    sittings: [began(4, 9, "2026-12-01T00:00:00Z"), exam],
+    failed: false,
+    earlier: { practice: "2026-12-01T00:00:00Z", exams: "2026-11-10T00:00:00Z" },
+    mistakes: { left: Array.from({ length: 14 }, (_, n) => miss(n)), fixed: [], gone: [] },
+  });
+  const rows = () => screen.getAllByRole("listitem").length;
+  expect(rows()).toBe(1);
+  expect(screen.getByText("14 left to fix")).toBeTruthy();
+  fetched.mockResolvedValueOnce({
+    sittings: [began(3, 6, "2026-11-20T00:00:00Z"), began(1, 2, "2026-11-01T00:00:00Z")],
+    earlier: { practice: "2026-11-01T00:00:00Z", exams: null },
+  });
+  await press("Show earlier");
+  // only the practice was behind; the one from before the exams' own end now waits for them
+  expect(fetched.mock.calls[0][0].before).toEqual({
+    practice: "2026-12-01T00:00:00Z",
+    exams: null,
+  });
+  expect(rows()).toBe(3);
+  fetched.mockResolvedValueOnce({ sittings: [], earlier: null });
+  await press("Show earlier");
+  expect(fetched.mock.calls[1][0].before).toEqual({
+    practice: null,
+    exams: "2026-11-10T00:00:00Z",
+  });
+  expect(rows()).toBe(4);
+});
+
+it("a list with nothing earlier is shown whole", () => {
+  const all = [{ ...sitting(1, 9, true), began: "2026-12-01T00:00:00Z" }, sitting(2, 3, true)];
+  expect(whole(all, null)).toEqual(all);
 });

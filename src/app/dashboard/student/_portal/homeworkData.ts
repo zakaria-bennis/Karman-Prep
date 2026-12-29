@@ -57,6 +57,8 @@ export type Work = {
     skills?: string[];
     id: string;
     locked: boolean;
+    /** Half done, and it can be finished though the plan's questions have run out since. */
+    finishes?: true;
   };
 };
 export type HomeworkDay = {
