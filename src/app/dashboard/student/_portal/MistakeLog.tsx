@@ -1,66 +1,53 @@
 "use client";
 
-// The Mistake Log (founder, 2026-11-15 and 2026-11-16). It began as History, a page inside Progress;
-// he renamed it and gave it its own place in the menu.
-//   To fix      the eight domains, each with a bar of its mistakes fixed and left (MistakeLogSubjects.tsx). It comes
-//               first (founder, 2026-12-28: "A, by subject", in place of the list of every missed question).
-//   Sessions    every sitting, newest first, by day: skill sets, the Daily 10, full-length exams,
-//               challenge questions, time trials, endless mode and reviews of mistakes.
-//   Bookmarks   every question the student kept. A Cohort or Private student can also flag a question
-//               for their tutor; a flagged question is a bookmark that carries a small flag.
-// One button starts a review of the mistakes still to put right (MistakeLogFix.tsx): on top of the log on
-// a computer, at its foot on a phone.
-// Three menus narrow Sessions and Bookmarks: activities, domains, skills, each taking several choices
-// (MistakeLogSift.tsx). Never by difficulty. To fix is sorted by subject already and has none.
+// The Mistake Log (founder, 2026-11-15, and as it is now 2026-12-28). Three panes, from the top:
+//   Mistake set   ten mistakes shuffled by the server, and Start (MistakeSet.tsx). It is about every mistake
+//                 there is, whatever the bar below it says.
+//   The bar       how far back, what is shown (To fix, Missed twice, Bookmarks, Fixed, Sessions), and the subject
+//                 and activity (MistakeLogBar.tsx). Never by difficulty.
+//   The list      one row for each question, by day, with a Preview (MistakeLogRows.tsx).
 // Nothing is open until it is picked (founder, 2026-11-16: "we don't just have questions populating
-// for no reason"). The way through it:
-//   1. The log alone, across the whole page.
-//   2. Pick a sitting: the log draws in to the left and a pane comes in from the right with an
-//      overview of that sitting. It lists no questions.
-//   3. From the overview, go on to its questions (all, or the missed), and from those to one
-//      question: the student's answer, the right answer and the explanation. No retry.
-// In Bookmarks a row is a question, so picking one opens that question. In To fix a domain opens to its skills
-// where it stands, and a skill opens its mistakes, each of which opens its question.
-// With room, both panes scroll inside their own glass. On a phone each step is a page of its own and
-// the page's own way back steps out of it (told through `onTrail`). There the log is as tall as the
-// screen and its list scrolls inside it, over the button; what is opened from it scrolls the page.
-// Escape steps back one level everywhere. Everything here is a stand-in (mistakeLogData.ts).
+// for no reason"). A mistake opens its question: the student's answer, the right answer and the explanation. No
+// retry. A session opens an overview, which leads on to its questions (all, or the missed), and those to one
+// question. A Cohort or Private student can also flag a question for their tutor; a flagged question is a bookmark
+// that carries a small flag.
+// With room, the log draws in to the left and what was picked comes in from the right; both scroll inside their own
+// glass. On a phone each step is a page of its own and the page's own way back steps out of it (told through
+// `onTrail`). There the log is as tall as the screen and its list scrolls inside it; what is opened from it scrolls
+// the page. Escape steps back one level everywhere. A page with no student is a stand-in (mistakeLogData.ts).
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { forgetSavedCalculator } from "@/lib/quiz/saved-calculator";
 import lib from "./library.module.css";
 import { useMistakeMore } from "./MistakeLogMore";
 import { SavedCalculator } from "./MistakeLogCalculator";
-import { FixMistakes } from "./MistakeLogFix";
 import {
-  MODES,
   NO_SIFT,
-  bySubject,
+  SHOWN,
+  SPANS,
   fits,
-  fitsFiled,
-  missesOf,
   fromReal,
+  missedTwice,
+  missesOf,
+  putRight,
   sifted,
   sittingsOf,
-  putRight,
   toFix,
   type Asked,
   type RealSitting,
-  type Sift,
+  type Session,
+  type Span,
 } from "./mistakeLogData";
 import { NOT_SAVED, saveMark } from "./saveMark";
 import styles from "./mistakeLog.module.css";
-import { LogEmpty, StartDaily } from "./MistakeLogEmpty";
-import { Sifts } from "./MistakeLogSift";
-import { SkillMistakes, Subjects } from "./MistakeLogSubjects";
+import { LogEmpty, longer } from "./MistakeLogEmpty";
+import { MistakeLogBar, type Filter } from "./MistakeLogBar";
+import { MistakeRows, SessionRows } from "./MistakeLogRows";
+import { MistakeSet } from "./MistakeSet";
 import {
-  Chevron,
-  QuestionRow,
   QuestionView,
   SessionOverview,
   SessionQuestions,
-  dayName,
-  took,
   within,
   type Marked,
   type Ways,
@@ -68,7 +55,6 @@ import {
 } from "./MistakeLogViews";
 import type { Found } from "./progressBreakdowns";
 import { activity, type Student } from "./progressData";
-import { minSecWords, timeOfDay } from "./progressStats";
 import { ledgerOf } from "@/lib/portal/still-missed";
 import { useEarlierSittings } from "./earlierSittings";
 import { useJustRight } from "./justDone";
@@ -79,27 +65,27 @@ import { DAILY } from "./play/demo-questions";
 import { demoOf } from "./play/requestOf";
 import { isLocked } from "@/lib/portal/locks";
 import { say } from "./say";
-import { QUESTIONS } from "@/lib/study-plan/minutes";
 import { useStill } from "@/lib/painting/useStill";
 import kit from "@/components/portal-kit/kit.module.css";
 
-const LENSES = ["To fix", "Sessions", "Bookmarks"] as const;
-type Lens = (typeof LENSES)[number];
 /** How many rows are shown before "Show earlier" is pressed, and how many each press adds. */
 const STEP = 40;
 
 /** What the page's title and its way back should say while something in the log is open. */
 export type Trail = { name: string; back: string; go: () => void };
 
-/** Rows in day order, cut into one group for each day. */
-function byDay<T extends { day: number }>(rows: T[]): { day: number; rows: T[] }[] {
-  const groups: { day: number; rows: T[] }[] = [];
-  rows.forEach((row) => {
-    const last = groups[groups.length - 1];
-    if (last?.day === row.day) last.rows.push(row);
-    else groups.push({ day: row.day, rows: [row] });
-  });
-  return groups;
+/** The log's width from which the bar has room for its three menus. */
+const WIDE = 900;
+/** Whether the log is that wide: before it is measured, as a computer's is. */
+function useWide(pane: HTMLElement | null, rail: boolean): boolean {
+  const [wide, setWide] = useState(rail);
+  useEffect(() => {
+    if (!pane || typeof ResizeObserver === "undefined") return;
+    const seen = new ResizeObserver(() => setWide(pane.clientWidth >= WIDE));
+    seen.observe(pane);
+    return () => seen.disconnect();
+  }, [pane]);
+  return wide;
 }
 
 type Props = Omit<Parameters<typeof MistakeLog>[0], "earlier" | "loading">;
@@ -147,22 +133,58 @@ function MistakeLog({
         : sittingsOf(student, activity(student)),
     [student, skills, right]
   );
-  const [lens, setLens] = useState<Lens>("To fix");
-  const [sift, setSift] = useState<Sift>(NO_SIFT);
+  const { days } = student;
+  const everything = useMemo(() => sessions.flatMap((s) => s.asked), [sessions]);
+  const misses = useMemo(() => missesOf(everything), [everything]);
+  // it opens on the week, or on the nearest longer time that holds a mistake
+  const [filter, setFilter] = useState<Filter>(() => {
+    const holds = (span: Span) => misses.some((q) => !q.fixed && q.day > days - SPANS[span]);
+    return {
+      span: holds("Week") ? "Week" : (longer("Week", holds) ?? "Week"),
+      shown: "To fix",
+      sift: NO_SIFT,
+    };
+  });
+  const { span, shown: what, sift } = filter;
   const [openSession, setOpenSession] = useState<string | null>(null);
   /** Whether the open sitting shows its questions, not its overview. */
   const [listing, setListing] = useState(false);
   const [openQuestion, setOpenQuestion] = useState<string | null>(null);
-  /** In To fix: the domain that shows its skills, and the skill whose mistakes are open. */
-  const [domain, setDomain] = useState<string | null>(null);
-  const [skill, setSkill] = useState<string | null>(null);
   const [shown, setShown] = useState<Within>("All");
   const [many, setMany] = useState(STEP);
   // bookmarks and flags changed on this page; a real question's are saved as they change
   const [marks, setMarks] = useState<Record<string, Marked>>({});
   const [calcSlot, setCalcSlot] = useState<HTMLElement | null>(null);
   const [logPane, setLogPane] = useState<HTMLElement | null>(null);
+  const wide = useWide(logPane, rail);
 
+  // every mistake there is, not only those among the sittings sent so far
+  const mistakes = useMemo(
+    () => (student.mistakes ? ledgerOf(student.mistakes, () => true, right) : toFix(everything)),
+    [student.mistakes, right, everything]
+  );
+  /** The set's skills, and how many of its mistakes are older than yesterday. */
+  const set = useMemo(() => {
+    const left = new Set(mistakes.left);
+    const recent = misses.filter((q) => left.has(q.questionId ?? q.id) && q.day >= days - 1).length;
+    const named = student.mistakes
+      ? student.mistakes.left.filter((m) => left.has(m.id)).map((m) => m.skill)
+      : misses.filter((q) => !q.fixed).map((q) => q.found.skill.name);
+    const many = new Map<string, number>();
+    for (const name of named) if (name) many.set(name, (many.get(name) ?? 0) + 1);
+    return {
+      older: left.size - recent,
+      skills: [...many].sort((a, b) => b[1] - a[1]).map(([name]) => name),
+    };
+  }, [mistakes, misses, days, student.mistakes]);
+  const twice = useMemo(
+    () =>
+      new Set([
+        ...missedTwice(everything),
+        ...(student.mistakes?.left.filter((m) => m.twice).map((m) => m.id) ?? []),
+      ]),
+    [everything, student.mistakes]
+  );
   const sittings = useMemo(
     () =>
       sessions.filter(
@@ -171,52 +193,39 @@ function MistakeLog({
       ),
     [sessions, sift]
   );
-  const everything = useMemo(() => sessions.flatMap((s) => s.asked), [sessions]);
-  const questions = useMemo(() => everything.filter((q) => fits(q, sift)), [everything, sift]);
-  // every mistake there is, not only those among the sittings sent so far; the menus narrow the two lists only
-  const narrowed = lens === "To fix" ? NO_SIFT : sift;
-  const mistakes = useMemo(
-    () =>
-      student.mistakes
-        ? ledgerOf(student.mistakes, (m) => fitsFiled(m, narrowed), right)
-        : toFix(everything.filter((q) => fits(q, narrowed))),
-    [student.mistakes, narrowed, right, everything]
-  );
-  const subjects = useMemo(
-    () =>
-      bySubject(skills, (wanted) =>
-        student.mistakes
-          ? ledgerOf(student.mistakes, (m) => wanted(m.skill), right)
-          : toFix(everything.filter((q) => wanted(q.found.skill.name)))
-      ),
-    [skills, student.mistakes, right, everything]
-  );
-  const mine = useMemo(() => (skill ? missesOf(everything, skill) : []), [everything, skill]);
-  const listed = useMemo(() => {
-    const markOf = (q: Asked) => marks[q.id] ?? q;
-    return lens === "Bookmarks" ? questions.filter((q) => markOf(q).bookmarked) : [];
-  }, [lens, questions, marks]);
   const markOf = (q: Asked): Marked => marks[q.id] ?? q;
+  /** What the list holds, however old. */
+  const questions = useMemo(() => {
+    const all =
+      what === "Sessions"
+        ? []
+        : what === "Bookmarks"
+          ? everything.filter((q) => (marks[q.id] ?? q).bookmarked)
+          : misses.filter((q) =>
+              what === "Fixed"
+                ? q.fixed
+                : !q.fixed && (what === "To fix" || twice.has(q.questionId ?? ""))
+            );
+    return all.filter((q) => fits(q, sift));
+  }, [what, everything, misses, marks, twice, sift]);
+  const begunAt = useMemo(() => new Map(sessions.map((s) => [s.id, s.at])), [sessions]);
+  const recent = <T extends { day: number }>(rows: T[], by: Span = span) =>
+    rows.filter((row) => row.day > days - SPANS[by]);
+  const listed = recent(questions);
+  const listedSittings = recent(sittings);
 
   // nothing is open until it is pressed
-  const session = lens === "Sessions" ? sittings.find((s) => s.id === openSession) : undefined;
+  const session = useMemo(
+    () => (what === "Sessions" ? sessions.find((s) => s.id === openSession) : undefined),
+    [what, sessions, openSession]
+  );
   // a bookmark taken off the open question drops it from the list, but it stays open
-  const question =
-    lens === "Sessions"
-      ? listing
-        ? session?.asked.find((q) => q.id === openQuestion)
-        : undefined
-      : (lens === "To fix" ? mine : questions).find((q) => q.id === openQuestion);
+  const question = (
+    what === "Sessions" ? (listing ? session?.asked : undefined) : everything
+  )?.find((q) => q.id === openQuestion);
   const more = useMistakeMore(question);
   // the list a question was opened from: the questions before and after it are its neighbors there
-  const around =
-    lens === "Sessions"
-      ? session
-        ? within(session, shown)
-        : []
-      : lens === "To fix"
-        ? mine
-        : listed;
+  const around = what === "Sessions" ? (session ? within(session, shown) : []) : listed;
   const place = question ? around.findIndex((q) => q.id === question.id) : -1;
   const step = (by: number) =>
     place >= 0 && around[place + by]
@@ -230,15 +239,14 @@ function MistakeLog({
     if (question)
       return {
         name: `Question ${question.number}`,
-        back: lens === "Sessions" ? "Questions" : (skill ?? "Mistake Log"),
+        back: session ? "Questions" : "Mistake Log",
         go: () => setOpenQuestion(null),
       };
     if (session && listing)
       return { name: "Questions", back: session.name, go: () => setListing(false) };
     if (session) return { name: session.name, back: "Mistake Log", go: () => setOpenSession(null) };
-    if (skill) return { name: skill, back: "Mistake Log", go: () => setSkill(null) };
     return null;
-  }, [question, session, listing, lens, skill]);
+  }, [question, session, listing]);
   const open = back !== null;
   useEffect(() => {
     onTrail(rail ? null : back);
@@ -252,41 +260,30 @@ function MistakeLog({
   }, [back]);
 
   const close = () => {
-    setSkill(null);
     setOpenSession(null);
     setListing(false);
     setOpenQuestion(null);
   };
   // on a phone each level is a step of the browser's Back too
   const steps =
-    lens === "Bookmarks"
-      ? openQuestion
-        ? [`${lens}:${openQuestion}`]
-        : []
-      : lens === "To fix"
-        ? [skill && `${lens}:${skill}`, openQuestion].filter((x): x is string => !!x)
-        : [openSession, listing && "questions", listing && openQuestion].filter(
-            (x): x is string => !!x
-          );
+    what === "Sessions"
+      ? [openSession, listing && "questions", listing && openQuestion].filter(
+          (x): x is string => !!x
+        )
+      : openQuestion
+        ? [`${what}:${openQuestion}`]
+        : [];
   useBackSteps({
     owner: "mistakes",
     on: !rail,
     open: steps,
     show: ([first = null, questions, asked = null]) => {
-      // a skill opened from To fix, or a question from Bookmarks, names its view
-      const from = LENSES.find((name) => first?.startsWith(`${name}:`));
-      if (first) setLens(from ?? "Sessions");
-      const named = from && first ? first.slice(from.length + 1) : null;
-      setSkill(from === "To fix" ? named : null);
-      if (from === "To fix") {
-        setOpenSession(null);
-        setListing(false);
-        setOpenQuestion(questions ?? null);
-        return;
-      }
+      // a question opened from the list names what the list was showing
+      const from = SHOWN.find((name) => first?.startsWith(`${name}:`));
+      if (first) setFilter((f) => ({ ...f, shown: from ?? "Sessions" }));
       setOpenSession(from ? null : first);
       setListing(!!questions);
-      setOpenQuestion(named ?? asked);
+      setOpenQuestion(from && first ? first.slice(from.length + 1) : asked);
     },
   });
   const fresh = () => {
@@ -310,39 +307,34 @@ function MistakeLog({
     scroller.current?.scrollTo?.({ top: left.current.list });
   }, [rail, deep]);
 
-  const empty =
-    lens === "Sessions"
-      ? sittings.length === 0
-      : lens === "To fix"
-        ? !mistakes.left.length && !mistakes.fixed
-        : listed.length === 0;
-  const rows = lens === "Sessions" ? sittings : listed;
+  const rows = what === "Sessions" ? listedSittings : listed;
+  const holds = (by: Span) =>
+    (what === "Sessions" ? recent(sittings, by) : recent(questions, by)).length > 0;
   // with room, the pane beside the log has its own way back a level and its own way to close
   const ways: Ways = rail
     ? {
-        back:
-          back && (listing || (question && lens !== "Bookmarks"))
-            ? { label: back.back, go: back.go }
-            : undefined,
+        back: back && listing ? { label: back.back, go: back.go } : undefined,
         close,
       }
     : {};
 
-  /** Whether a sitting has something this list would show, so a press on "Show earlier" is seen to do something. */
+  /** Whether an earlier sitting has something this list would show, so a press on "Show earlier" is seen to do
+   *  something. */
   const wanted = (s: RealSitting) =>
-    fromReal([s], skills)[0].asked.some(
-      (q) => fits(q, sift) && (lens === "Sessions" || q.bookmarked)
+    // or it has reached the end of the time asked for
+    s.day <= days - SPANS[span] ||
+    fromReal([s], skills, student.mistakes)[0].asked.some(
+      (q) =>
+        fits(q, sift) &&
+        (what === "Sessions" ||
+          (what === "Bookmarks"
+            ? q.bookmarked
+            : q.fixed !== undefined && q.fixed === (what === "Fixed")))
     );
-  // a skill's mistakes from work not sent yet: read when the skill is opened, and again on a press
-  const missedIn = (name: string) => (s: RealSitting) =>
-    s.asked.some((q) => q.skill === name && !q.right);
-  const counted = (name: string) => {
-    const { left, fixed } = student.mistakes
-      ? ledgerOf(student.mistakes, (m) => m.skill === name)
-      : { left: [], fixed: 0 };
-    return left.length + fixed;
-  };
-  const showEarlier = lens !== "To fix" && (rows.length > many || earlier) && (
+  // the sittings that are here may end inside the time asked for
+  const oldest = sessions.at(-1)?.day ?? days;
+  const before = earlier && oldest > days - SPANS[span] ? earlier : null;
+  const showEarlier = (rows.length > many || before) && (
     <button
       type="button"
       className={`${kit.quiet} ${styles.more}`}
@@ -351,7 +343,7 @@ function MistakeLog({
         const next = many + STEP;
         setMany(next);
         // near the end of what is here: the ones before it are read now
-        if (earlier && rows.length < next) void earlier(wanted);
+        if (before && rows.length < next) void before(wanted);
       }}
     >
       {loading ? "Loading" : "Show earlier"}
@@ -359,188 +351,87 @@ function MistakeLog({
   );
   // Free's questions are used up
   const locked = !!portal && isLocked("questions", portal.planId, portal.access);
-  // nothing to fix and nothing to bookmark: the Daily 10, until today's is done
-  const daily = empty &&
-    !sifted(narrowed) &&
-    (!earlier || lens === "To fix") &&
-    !mistakes.left.length &&
-    !(lens === "Bookmarks" && sessions.length) &&
-    !locked &&
-    !portal?.today.dailyDone && (
-      <StartDaily
-        foot={!rail}
-        onStart={(from) => more.play(student.sittings ? { kind: "daily" } : demoOf("daily"), from)}
-      />
-    );
-  const review = (questionIds: string[], from: Element) =>
-    more.play(
-      student.sittings
-        ? { kind: "review", questionIds }
-        : { kind: "demo", title: "Mistakes", questions: DAILY.slice(0, questionIds.length) },
-      from
-    );
-  // on top of the log with room; on a phone at its foot, under the thumb
-  const fix = <FixMistakes {...mistakes} foot={!rail} locked={locked} onFix={review} />;
+  const openSitting = (s: Session, list = false) =>
+    pick(() => {
+      setOpenSession(s.id);
+      setListing(list);
+      setOpenQuestion(null);
+      setShown("All");
+    });
+  const change = (next: Filter) => {
+    setFilter(next);
+    fresh();
+  };
 
   return (
     <div className={`${lib.library} ${styles.mistakes}`} data-open={(rail && open) || undefined}>
       {!deep && (
-        <section ref={setLogPane} className={`${lib.glass} ${styles.log}`} aria-label="Log">
-          <div className={styles.top}>
-            <div className={`${lib.filter} ${styles.lenses}`} role="group" aria-label="Shown">
-              {LENSES.map((name) => (
-                <button
-                  key={name}
-                  type="button"
-                  aria-pressed={lens === name}
-                  onClick={() => {
-                    setLens(name);
-                    fresh();
-                  }}
-                >
-                  {lens === name && (
-                    <motion.span
-                      layoutId="mistakes-lens"
-                      className={lib.lens}
-                      transition={
-                        still ? { duration: 0 } : { type: "spring", stiffness: 520, damping: 34 }
-                      }
+        <section ref={setLogPane} className={styles.log} aria-label="Log">
+          <MistakeSet
+            left={mistakes.left.length}
+            fixed={mistakes.fixed}
+            {...set}
+            locked={locked}
+            onStart={(from) =>
+              more.play(
+                // which ones, the server chooses (src/lib/play/mistake-set.ts)
+                student.sittings
+                  ? { kind: "review" }
+                  : {
+                      kind: "demo",
+                      title: "Mistake set",
+                      questions: DAILY.slice(0, mistakes.left.length),
+                    },
+                from
+              )
+            }
+            onDaily={
+              portal?.today.dailyDone
+                ? undefined
+                : (from) => more.play(student.sittings ? { kind: "daily" } : demoOf("daily"), from)
+            }
+          />
+          {(sessions.length > 0 || earlier) && (
+            <>
+              <MistakeLogBar filter={filter} wide={wide} onFilter={change} />
+              <div className={`${lib.glass} ${styles.list}`}>
+                <div ref={scroller} className={styles.scroll} data-scroll>
+                  {rows.length === 0 ? (
+                    <LogEmpty
+                      shown={what}
+                      span={span}
+                      sifted={sifted(sift)}
+                      next={longer(span, holds)}
+                      last={sessions[0]}
+                      onSpan={(next) => change({ ...filter, span: next })}
+                      onEverything={() => change({ ...filter, sift: NO_SIFT })}
+                      onLast={() => {
+                        setFilter({ ...filter, shown: "Sessions" });
+                        openSitting(sessions[0], true);
+                      }}
+                    />
+                  ) : what === "Sessions" ? (
+                    <SessionRows
+                      student={student}
+                      sessions={listedSittings.slice(0, many)}
+                      current={rail ? session?.id : undefined}
+                      onOpen={openSitting}
+                    />
+                  ) : (
+                    <MistakeRows
+                      student={student}
+                      asked={listed.slice(0, many)}
+                      at={begunAt}
+                      current={rail ? question?.id : undefined}
+                      sent={(q) => flags && markOf(q).flagged}
+                      onOpen={(q) => pick(() => setOpenQuestion(q.id))}
                     />
                   )}
-                  <span>{name}</span>
-                </button>
-              ))}
-            </div>
-            {rail && fix}
-            {lens !== "To fix" && (
-              <Sifts
-                sift={sift}
-                onSift={(next) => {
-                  setSift(next);
-                  fresh();
-                }}
-              />
-            )}
-          </div>
-          <div ref={scroller} className={styles.scroll} data-scroll>
-            {empty ? (
-              <LogEmpty
-                lens={lens}
-                sifted={sifted(narrowed)}
-                last={sessions[0]}
-                earlier={!!earlier && lens !== "To fix"}
-                onEverything={() => {
-                  setSift(NO_SIFT);
-                  fresh();
-                }}
-                onLast={() =>
-                  pick(() => {
-                    setLens("Sessions");
-                    setOpenSession(sessions[0].id);
-                    setListing(true);
-                  })
-                }
-              >
-                {rail && daily}
-              </LogEmpty>
-            ) : lens === "To fix" ? (
-              <Subjects
-                subjects={subjects}
-                open={domain}
-                skill={rail ? skill : null}
-                locked={locked}
-                onOpen={setDomain}
-                onSkill={(name) =>
-                  pick(() => {
-                    setSkill(name);
-                    setOpenQuestion(null);
-                    if (earlier && missesOf(everything, name).length < counted(name))
-                      void earlier(missedIn(name));
-                  })
-                }
-                onFix={(left, from) => review(left.slice(0, QUESTIONS.review), from)}
-              />
-            ) : (
-              // the names of the columns that show when the log has the page to itself
-              <div
-                className={styles.heads}
-                data-q={lens !== "Sessions" || undefined}
-                aria-hidden="true"
-              >
-                <span />
-                {lens === "Sessions" && <span>Correct</span>}
-                <span>Time</span>
-                {lens === "Sessions" && <span>Pace</span>}
-                <span />
+                  {showEarlier}
+                </div>
               </div>
-            )}
-            {lens === "Sessions"
-              ? byDay(sittings.slice(0, many)).map((group) => (
-                  <div key={group.day} className={styles.day}>
-                    <h3>{dayName(student, group.day)}</h3>
-                    <ul className={styles.rows}>
-                      {group.rows.map((s) => (
-                        <li key={s.id}>
-                          <button
-                            type="button"
-                            className={styles.row}
-                            aria-current={(rail && session?.id === s.id) || undefined}
-                            onClick={() =>
-                              pick(() => {
-                                setOpenSession(s.id);
-                                setListing(false);
-                                setOpenQuestion(null);
-                                setShown("All");
-                              })
-                            }
-                          >
-                            <span className={styles.what}>
-                              <b>{s.name}</b>
-                              {/* when it was begun, and what kind of work it was */}
-                              <small>
-                                {timeOfDay(s.at)}
-                                {s.mode === "skill"
-                                  ? `, ${MODES.skill}`
-                                  : (s.mode === "trial" || s.mode === "endless") &&
-                                    `, ${s.asked[0].found.section}`}
-                              </small>
-                            </span>
-                            <span className={styles.got}>
-                              <b>{s.right}</b> of {s.asked.length}
-                            </span>
-                            <span className={styles.wide}>{took(s.seconds)}</span>
-                            <span className={styles.wide}>
-                              {minSecWords(s.seconds / s.asked.length)}
-                            </span>
-                            <Chevron />
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                ))
-              : byDay(listed.slice(0, many)).map((group) => (
-                  <div key={group.day} className={styles.day}>
-                    <h3>{dayName(student, group.day)}</h3>
-                    <ul className={styles.rows}>
-                      {group.rows.map((q) => (
-                        <QuestionRow
-                          key={q.id}
-                          q={q}
-                          name={q.found.skill.name}
-                          small={q.mode === "skill" ? MODES.skill : q.sessionName}
-                          marked={markOf(q)}
-                          flags={flags}
-                          current={rail && question?.id === q.id}
-                          onOpen={() => pick(() => setOpenQuestion(q.id))}
-                        />
-                      ))}
-                    </ul>
-                  </div>
-                ))}
-            {showEarlier}
-          </div>
-          {!rail && (daily || fix)}
+            </>
+          )}
         </section>
       )}
 
@@ -550,9 +441,7 @@ function MistakeLog({
           <motion.section
             key="open"
             className={`figure-glass ${lib.glass} ${styles.reading}`}
-            aria-label={
-              question ? `Question ${question.number}` : (session?.name ?? skill ?? "Open")
-            }
+            aria-label={question ? `Question ${question.number}` : (session?.name ?? "Open")}
             initial={still || !rail ? false : { x: 72, opacity: 0 }}
             animate={{ x: 0, opacity: 1 }}
             exit={
@@ -562,7 +451,7 @@ function MistakeLog({
           >
             {/* the glass stays; only what is on it turns */}
             <div
-              key={question?.id ?? `${session?.id ?? skill} ${listing ? "questions" : "overview"}`}
+              key={question?.id ?? `${session?.id} ${listing ? "questions" : "overview"}`}
               className={styles.sheet}
             >
               {question ? (
@@ -591,23 +480,6 @@ function MistakeLog({
                   onSkill={onSkill}
                   ask={more.ask}
                   after={more.after}
-                />
-              ) : skill ? (
-                <SkillMistakes
-                  student={student}
-                  skill={skill}
-                  asked={mine}
-                  named={!rail}
-                  markOf={markOf}
-                  flags={flags}
-                  ways={ways}
-                  loading={loading}
-                  onEarlier={
-                    earlier && mine.length < counted(skill)
-                      ? () => void earlier(missedIn(skill))
-                      : undefined
-                  }
-                  onOpen={(q) => pick(() => setOpenQuestion(q.id))}
                 />
               ) : session && listing ? (
                 <SessionQuestions

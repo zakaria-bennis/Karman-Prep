@@ -1,87 +1,77 @@
 "use client";
-// What an empty Mistake Log says, and the one thing to do about it (founder's list, item 57, 2026-12-23: "Start
-// Daily 10", or "Bookmark one from your last set"). Before, it was words with no button.
-//   the menus left nothing   "Show everything"
-//   no bookmarks yet         the questions of the last sitting, to bookmark one
-//   nothing missed yet       "Start Daily 10", until today's is done. On a phone it stands at the log's foot, under
-//                            the thumb, where the Fix button is once there is something to fix (MistakeLog.tsx)
-import type { ReactNode } from "react";
+// What the Mistake Log's list says when nothing in it fits, and the one thing to do about it: look further back,
+// drop the subject and the activity, or, with no bookmark anywhere, open the last sitting to bookmark one.
 import kit from "@/components/portal-kit/kit.module.css";
-import type { Session } from "./mistakeLogData";
+import { SPAN_NAMES, type Session, type Shown, type Span } from "./mistakeLogData";
 import styles from "./mistakeLog.module.css";
-import fix from "./mistakeLogFix.module.css";
-import { StartArrow } from "./StartArrow";
+
+const WHAT: Record<Shown, string> = {
+  "To fix": "mistakes",
+  "Missed twice": "mistakes missed twice",
+  Bookmarks: "bookmarks",
+  Fixed: "fixed mistakes",
+  Sessions: "sessions",
+};
+const WHEN: Record<Span, string> = {
+  Day: "today",
+  Week: "this week",
+  Month: "this month",
+  "3 months": "in 3 months",
+  Year: "this year",
+};
+const SEE: Record<Span, string> = {
+  Day: "See today",
+  Week: "See this week",
+  Month: "See this month",
+  "3 months": "See 3 months",
+  Year: "See this year",
+};
 
 export function LogEmpty({
-  lens,
+  shown,
+  span,
   sifted,
+  next,
   last,
-  earlier,
+  onSpan,
   onEverything,
   onLast,
-  children,
 }: {
-  lens: "To fix" | "Sessions" | "Bookmarks";
-  /** The three menus are what left it empty. */
+  shown: Shown;
+  span: Span;
+  /** A subject or an activity is chosen. */
   sifted: boolean;
-  /** The newest sitting, when there is one. */
+  /** The nearest longer time that does hold something. */
+  next?: Span;
+  /** The newest sitting. */
   last?: Session;
-  /** There is earlier work, not sent yet: it is not said that there is nothing. */
-  earlier?: boolean;
+  onSpan: (span: Span) => void;
+  /** Drops the subject and the activity. */
   onEverything: () => void;
   /** Opens the newest sitting's questions. */
   onLast: () => void;
-  /** The button that starts the Daily 10, where it stands under the words. */
-  children?: ReactNode;
 }) {
-  const words = earlier
-    ? "Nothing in your latest work"
-    : sifted
-      ? "Nothing here"
-      : lens === "Bookmarks"
-        ? "No bookmarks yet"
-        : lens === "To fix"
-          ? "No mistakes yet"
-          : "Nothing yet";
+  const button = (words: string, go: () => void) => (
+    <button type="button" className={`${kit.quiet} ${styles.more}`} onClick={go}>
+      {words}
+    </button>
+  );
   return (
     <div className={styles.none}>
-      <h2>{words}</h2>
-      {sifted ? (
-        <button type="button" className={`${kit.quiet} ${styles.more}`} onClick={onEverything}>
-          Show everything
-        </button>
-      ) : (
-        <>
-          {lens === "Bookmarks" && !earlier && <p>Bookmark a question to keep it here.</p>}
-          {lens === "Bookmarks" && last && (
-            <button type="button" className={`${kit.quiet} ${styles.more}`} onClick={onLast}>
-              Bookmark one from your last {last.mode === "exam" ? "exam" : "set"}
-            </button>
-          )}
-          {children}
-        </>
-      )}
+      <h2>
+        No {WHAT[shown]} {WHEN[span]}
+      </h2>
+      {next
+        ? button(SEE[next], () => onSpan(next))
+        : sifted
+          ? button("Show all subjects and activities", onEverything)
+          : shown === "Bookmarks" &&
+            last &&
+            button(`Bookmark one from your last ${last.mode === "exam" ? "exam" : "set"}`, onLast)}
     </div>
   );
 }
 
-export function StartDaily({
-  foot,
-  onStart,
-}: {
-  foot?: boolean;
-  onStart: (from: Element) => void;
-}) {
-  return (
-    <div className={fix.fix} data-foot={foot || undefined}>
-      <button
-        type="button"
-        className={`${kit.go} ${kit.start}`}
-        onClick={(e) => onStart(e.currentTarget)}
-      >
-        Start Daily 10
-        <StartArrow />
-      </button>
-    </div>
-  );
-}
+/** The nearest time longer than `span` for which `holds` is true. */
+export const longer = (span: Span, holds: (span: Span) => boolean): Span | undefined =>
+  SPAN_NAMES.slice(SPAN_NAMES.indexOf(span) + 1).find(holds);

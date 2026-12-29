@@ -130,4 +130,12 @@ describe("a mistake set", { timeout: 30_000 }, () => {
     // and questions met before cost a plan nothing more
     expect((await getUsage(STUDENT)).questionsAnswered).toBe(14);
   });
+
+  it("handed in with questions left blank, counts only what was answered", async () => {
+    const view = await start();
+    const [first] = idsOf(view);
+    const done = await handIn(view, { [first]: "nothing" });
+    if (!done.ok) throw new Error(done.error);
+    expect(done.value.result).toMatchObject({ total: 10, answered: 1 });
+  });
 });

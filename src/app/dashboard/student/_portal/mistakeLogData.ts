@@ -6,7 +6,7 @@
 //   10, a full-length exam, the challenge question, a time trial or a run of endless mode.
 //   The question shown for a past answer is one of eight samples, one for each domain: the bank's
 //   own questions take their place once the Mistake Log reads real answers.
-import { canReview, missedSince, type Filed, type Ledger } from "@/lib/portal/still-missed";
+import { canReview, missedSince, type Ledger } from "@/lib/portal/still-missed";
 import type { QuestionFigure } from "@/lib/figures/question-figure";
 import type { StudentQuizReview } from "@/types/quiz";
 import { everySkill, type Found } from "./progressBreakdowns";
@@ -379,25 +379,23 @@ export function sittingsOf(student: Student, logs: DayLog[]): Session[] {
 
 /** What the log is narrowed to. Each list may hold several choices, and an empty list means all of
  *  them (founder, 2026-11-16: "you should be able to select multiple, so I can look at my mistakes on
- *  daily 10 and skill sets if I want"). Domains and skills add to one another: a question fits if it
- *  is in any chosen domain or is any chosen skill. */
-export type Sift = { modes: Mode[]; domains: string[]; skills: string[] };
-export const NO_SIFT: Sift = { modes: [], domains: [], skills: [] };
-export const sifted = (sift: Sift) =>
-  sift.modes.length + sift.domains.length + sift.skills.length > 0;
+ *  daily 10 and skill sets if I want"). */
+export type Sift = { modes: Mode[]; domains: string[] };
+export const NO_SIFT: Sift = { modes: [], domains: [] };
+export const sifted = (sift: Sift) => sift.modes.length + sift.domains.length > 0;
 export const fits = (q: Asked, sift: Sift) =>
   (!sift.modes.length || sift.modes.includes(q.mode)) &&
-  ((!sift.domains.length && !sift.skills.length) ||
-    sift.domains.includes(q.found.domain) ||
-    sift.skills.includes(q.found.skill.name));
+  (!sift.domains.length || sift.domains.includes(q.found.domain));
 
-/** The same menus over a mistake known only by its skill and its activities (Ledger). */
-export const fitsFiled = ({ skill, modes }: Filed, sift: Sift) =>
-  (!sift.modes.length || modes.some((m) => sift.modes.includes(m))) &&
-  ((!sift.domains.length && !sift.skills.length) ||
-    sift.skills.includes(skill) ||
-    sift.domains.includes(DOMAIN_OF.get(skill) ?? ""));
-const DOMAIN_OF = new Map(everySkill.map((f) => [f.skill.name, f.domain]));
+/** How far back the log looks (founder, 2026-12-28: "day, week, month, 3 months, and year"), in days, today
+ *  among them. */
+export const SPANS = { Day: 1, Week: 7, Month: 30, "3 months": 91, Year: 365 } as const;
+export type Span = keyof typeof SPANS;
+export const SPAN_NAMES = Object.keys(SPANS) as Span[];
+
+/** What the list holds. */
+export const SHOWN = ["To fix", "Missed twice", "Bookmarks", "Fixed", "Sessions"] as const;
+export type Shown = (typeof SHOWN)[number];
 
 /** The activities as a filter names them. */
 export const MODES_MANY: Record<Mode, string> = {
@@ -411,53 +409,31 @@ export const MODES_MANY: Record<Mode, string> = {
   review: "Mistake reviews",
 };
 
-/** The questions still to put right among `asked` (newest first), each once, newest miss first. */
-export function toFix(asked: readonly Asked[]): { left: string[]; fixed: number } {
-  const seen = new Map<string, boolean>();
-  for (const q of asked) {
-    const id = q.questionId ?? q.id;
-    if (q.fixed !== undefined && !seen.has(id)) seen.set(id, q.fixed);
-  }
-  const left = [...seen].filter(([, fixed]) => !fixed).map(([id]) => id);
-  return { left, fixed: seen.size - left.length };
-}
-
-/** One domain on the log's first view: what is left, how many are fixed, and its skills with something left. */
-export type Subject = {
-  name: string;
-  /** The questions still to put right, the newest miss first. */
-  left: string[];
-  fixed: number;
-  skills: { name: string; left: number }[];
-};
-
-/** The eight domains by section. `count` tells what is left and fixed among the skills it is asked about. */
-export function bySubject(
-  skills: Record<Section, { name: string; skills: Skill[] }[]>,
-  count: (wanted: (skill: string) => boolean) => { left: string[]; fixed: number }
-): Record<Section, Subject[]> {
-  const of = (section: Section) =>
-    skills[section].map((domain): Subject => {
-      const names = new Set(domain.skills.map((s) => s.name));
-      return {
-        name: domain.name,
-        ...count((skill) => names.has(skill)),
-        skills: [...names]
-          .map((name) => ({ name, left: count((skill) => skill === name).left.length }))
-          .filter((s) => s.left > 0)
-          .sort((a, b) => b.left - a.left),
-      };
-    });
-  return { Math: of("Math"), "Reading and Writing": of("Reading and Writing") };
-}
-
-/** One skill's mistakes as the log lists them: each question once, at its newest miss, those left first. */
-export function missesOf(asked: readonly Asked[], skill: string): Asked[] {
+/** Every question that was missed, once, at its newest miss. `asked` newest first. */
+export function missesOf(asked: readonly Asked[]): Asked[] {
   const seen = new Set<string>();
-  const mine = asked.filter((q) => {
+  return asked.filter((q) => {
     const id = q.questionId ?? q.id;
-    if (q.fixed === undefined || q.found.skill.name !== skill || seen.has(id)) return false;
+    if (q.fixed === undefined || seen.has(id)) return false;
     return seen.add(id);
   });
-  return [...mine.filter((q) => !q.fixed), ...mine.filter((q) => q.fixed)];
+}
+
+/** The questions still to put right among `asked` (newest first), each once, newest miss first. */
+export function toFix(asked: readonly Asked[]): { left: string[]; fixed: number } {
+  const misses = missesOf(asked);
+  const left = misses.filter((q) => !q.fixed).map((q) => q.questionId ?? q.id);
+  return { left, fixed: misses.length - left.length };
+}
+
+/** The questions missed more than once among `asked`. */
+export function missedTwice(asked: readonly Asked[]): Set<string> {
+  const once = new Set<string>();
+  const twice = new Set<string>();
+  for (const q of asked) {
+    if (q.right || !q.questionId) continue;
+    if (once.has(q.questionId)) twice.add(q.questionId);
+    once.add(q.questionId);
+  }
+  return twice;
 }

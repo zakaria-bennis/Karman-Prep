@@ -226,6 +226,7 @@ const title = () => screen.getByRole("heading", { level: 1 }).textContent;
 
 it("Mistake Log on a phone: Back steps from the question to the sitting to the log", async () => {
   render(<Log />);
+  await press("Filter");
   await press("Sessions");
   await press(/^Daily 10/);
   expect(title()).toBe("Daily 10");
@@ -245,21 +246,15 @@ it("Mistake Log on a phone: Back steps from the question to the sitting to the l
   expect(window.location.pathname).toBe("/before");
 });
 
-it("Mistake Log on a phone: Back steps from a mistake to its skill to its subject", async () => {
+it("Mistake Log on a phone: Back steps from a mistake to the list it came from", async () => {
   render(<Log />);
-  await press(/^Geometry and Trigonometry, 1 to fix/);
-  await press(/^Circles and radians, 1 to fix/);
-  expect(title()).toBe("Circles and radians");
-  await press(/Daily 10/);
+  await press("Filter");
+  await press("Missed twice");
+  await press("To fix");
+  await press(/^Circles and radians/);
   expect(title()).toBe("Question 1");
   await back();
-  expect(title()).toBe("Circles and radians");
-  await back();
   expect(title()).toBe("Mistake Log");
-  expect(screen.getByRole("button", { name: "To fix", pressed: true })).toBeTruthy();
-  expect(screen.getByRole("button", { name: /^Circles and radians, 1 to fix/ })).toBeTruthy();
-  await forward();
-  expect(title()).toBe("Circles and radians");
   await forward();
   expect(title()).toBe("Question 1");
 });

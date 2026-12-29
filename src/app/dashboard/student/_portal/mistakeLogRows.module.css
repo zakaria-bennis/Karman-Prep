@@ -1,0 +1,217 @@
+/* The Mistake Log's rows and the preview of a question (MistakeLogRows.tsx). */
+.day h3 {
+  padding: 10px 6px 0;
+  font-size: 14px;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 6px;
+  border-radius: 11px;
+}
+
+.item + .item {
+  border-top: 1px solid var(--lens-edge);
+  border-radius: 0 0 11px 11px;
+}
+
+.item > svg {
+  display: none;
+}
+
+.item[aria-current] {
+  background: color-mix(in srgb, var(--level-gold) 26%, transparent);
+}
+
+.open {
+  display: grid;
+  flex: 1;
+  gap: 1px;
+  min-width: 0;
+  padding: 9px 0;
+  text-align: left;
+}
+
+.name b {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.name b > span {
+  margin-left: 8px;
+  vertical-align: -2px;
+}
+
+.name small {
+  display: block;
+  margin-top: 1px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.when,
+.when small {
+  font-size: 13.5px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.when small {
+  margin-left: 6px;
+  white-space: nowrap;
+}
+
+/* (the shell clears every button's background: named through its row) */
+.item .preview {
+  flex: none;
+  height: 44px;
+  padding: 0 13px;
+  border-radius: 11px;
+  background: var(--lens);
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
+  font-size: 14.5px;
+  font-weight: 600;
+}
+
+.item .preview[aria-expanded="true"] {
+  background: color-mix(in srgb, var(--level-gold) 26%, transparent);
+}
+
+.item:has(.open:active) {
+  background: var(--hover);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .item:not([aria-current]):has(.open:hover) {
+    background: var(--hover);
+  }
+}
+
+@container (min-width: 700px) {
+  .day h3 {
+    padding: 14px 10px 4px;
+    font-size: 15px;
+  }
+
+  .item {
+    gap: 26px;
+    min-height: 64px;
+    padding: 0 10px;
+  }
+
+  .item > svg {
+    display: block;
+    flex: none;
+  }
+
+  .open {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 26px;
+  }
+
+  .name b {
+    font-size: 17.5px;
+  }
+
+  .name small,
+  .when,
+  .when small {
+    font-size: 15px;
+  }
+
+  .when {
+    font-weight: 600;
+    text-align: right;
+  }
+
+  .when small {
+    display: block;
+    margin: 1px 0 0;
+  }
+
+  .item .preview {
+    padding: 0 16px;
+    font-size: 15px;
+  }
+}
+
+/* ---- the preview: over the page, beside its row. Named three times, so it wins over the two
+   sheets whose colors it borrows ---- */
+.panel.panel.panel {
+  position: fixed;
+  z-index: 60;
+  display: block;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--lens-edge) transparent;
+  border-radius: 16px;
+  background: #edf2fb;
+  box-shadow:
+    0 14px 40px rgb(8 14 40 / 0.28),
+    inset 0 0 0 1px var(--lens-edge);
+  color: var(--ink);
+  animation: show 0.14s var(--out) both;
+}
+
+:global([data-kp-mode="dark"]) .panel.panel.panel {
+  background: #141c38;
+}
+
+@keyframes show {
+  from {
+    opacity: 0;
+  }
+}
+
+.panel > div {
+  padding: 16px 20px 18px;
+}
+
+.words {
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.5;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.choices {
+  display: grid;
+  gap: 8px 20px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.choices[data-short] {
+  grid-template-columns: 1fr 1fr;
+}
+
+.choices li {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  min-width: 0;
+}
+
+.choices li > i {
+  flex: none;
+  font-style: normal;
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel.panel.panel {
+    animation: none;
+  }
+}

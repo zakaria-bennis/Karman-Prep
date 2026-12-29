@@ -79,6 +79,8 @@ export type SkillMove = {
 export type RunResult = {
   right: number;
   total: number;
+  /** A mistake set, which can be handed in with questions left blank: how many were answered. */
+  answered?: number;
   /** Per section: right of total. */
   sections: {
     key: string;
