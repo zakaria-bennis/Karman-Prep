@@ -169,7 +169,7 @@ export default async function QualityDashboardPage() {
         <WbSection title="By test batch">
           <WbTable<PdfRow>
             caption="Findings by test batch (source PDF)"
-            rows={data.by_source_pdf.slice(0, 10)}
+            rows={data.by_source_pdf}
             rowKey={(p) => p.source_pdf}
             empty="No source PDF on any flagged question."
             columns={[

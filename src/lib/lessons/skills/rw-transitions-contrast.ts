@@ -72,15 +72,6 @@ const lesson: Lesson = {
       text: "When two choices mean the same thing, such as Therefore and Thus, they cannot both be the one right answer, so both are almost always wrong.",
     },
   ],
-  tip: {
-    kind: "reading",
-    title: "Say the link first",
-    steps: [
-      "Before you read the choices, sum up the link between the two sentences in one word: and, but, or so.",
-      "And calls for a same-way word, but calls for a contrast word, and so calls for a result word.",
-      "Then find the one choice from that group.",
-    ],
-  },
   quiz: [
     {
       passage:

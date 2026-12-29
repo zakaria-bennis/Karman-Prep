@@ -1,7 +1,6 @@
 // /admin/cohorts/[id]: one class. Its students with their score, attendance and where each stands on
 // the guarantee (CLASSES_MAY_MISS in offer.ts), its classes and its homework.
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { adminPage } from "@/lib/admin/portal/guard";
 import { loadClass } from "@/lib/admin/portal/classes";
@@ -47,26 +46,6 @@ export default async function ClassPage({ params }: { params: Promise<{ id: stri
 
   return (
     <div className={ui.stack}>
-      <Link
-        href="/admin/cohorts"
-        className={ui.btn}
-        data-kind="small"
-        style={{ justifySelf: "start" }}
-      >
-        <svg
-          viewBox="0 0 16 16"
-          width="16"
-          height="16"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          aria-hidden="true"
-        >
-          <path d="M10 3.5 5.5 8l4.5 4.5" />
-        </svg>
-        Classes
-      </Link>
       <Pane title={row.name} action={<SetupToggle cohortId={row.id} done={c.setupDone} />}>
         <Figures n={4}>
           <Figure label="Seats" value={outOf(row.filled, row.seats)} />

@@ -164,6 +164,38 @@ describe("a skill set of fewer than 8, a Free plan's last questions", () => {
   });
 });
 
+describe("a time trial's coins", () => {
+  const paid = async (given: string[]) => {
+    m.loadLevels72.mockResolvedValue({ levels: new Map(), stored: new Map(), ok: true });
+    const out = await planPlay(
+      {
+        id: "run-invented",
+        studentId: "student",
+        kind: "time-trial",
+        form: {
+          play: { mode: "trial", scope: { kind: "section", section: "Math" } },
+          sections: [],
+        },
+      } as never,
+      given.map((studentAnswer, n) => ({
+        ordinal: n,
+        questionId: `invented-q${n}`,
+        difficulty: 2,
+        studentAnswer,
+        isCorrect: false,
+        usedHint: false,
+      })) as never,
+      {} as never
+    );
+    return out?.play.coins;
+  };
+
+  it("handed in with no answer at all, it pays nothing; with one, it pays for finishing", async () => {
+    expect(await paid(["", "", "", "", "", ""])).toMatchObject({ total: 0, lines: [] });
+    expect((await paid(["", "B", "", "", "", ""]))?.lines).toMatchObject([{ label: "Finished" }]);
+  });
+});
+
 describe("a finish whose levels could not be read", () => {
   it("reads once more, then finishes with no level change and no level or set count written", async () => {
     // a failed read reads as none: a set saved from it would reset the level and the set count. The
