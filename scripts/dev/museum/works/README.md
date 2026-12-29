@@ -10,9 +10,10 @@ faces, and a film of its bones or parts, 30 pictures a second. Nothing here is d
 | The stairway to the moon   | `steps`     | `moon.py`, `clouds.py`                                                      |
 | Two gardeners and a tree   | `spacing`   | `water.py`, `tree.py`                                                       |
 | Two knights and a dragon   | `review`    | `dragon.py`, `drakes.py`, `knight.py`                                       |
-| Three cranes over a marsh  | `tutoring`  | `cranes.py`                                                                 |
 | Two lifters and a computer | `ai`        | `spotter.py`, `forms.py`, `machine.py`, `acts.py`, `athlete.py`, `grey.py`  |
-| Two ships and a lighthouse | `feedback`  | `shipyard.py`, `crew.py`                                                    |
+
+Tutoring (a mother bird) and feedback (carved horses) are still to be made. For the bird, `cranes.py` and the `crane-*.js` files keep a
+bird's body, its wings and every feather on them.
 
 `sculpt.py`, `leap.py` (bodies and how they move), `scarf.py` (cloth) and `clear.py` (keeps a body out of itself) are shared. `sky.py` makes the clouds one
 falls through on the way in.

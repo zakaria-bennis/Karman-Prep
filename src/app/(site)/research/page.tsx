@@ -3,11 +3,12 @@ import ResearchSections from "@/components/site/company/ResearchSections";
 import { litFonts } from "@/components/site/home/fonts";
 import { pageMeta } from "@/components/site/meta";
 import { ROUTES } from "@/components/site/routes";
+import { STUDY_COUNT } from "@/lib/marketing/site-copy-research";
 
 export const metadata = pageMeta(
   ROUTES.research,
   "How to study for the SAT: the research | Karman Prep",
-  "Eight studies on how students learn, what each one found, and how Karman teaches because of it."
+  `${STUDY_COUNT} studies on how students learn, what each one found, and how Karman teaches because of it.`
 );
 
 /* A museum the visitor walks through (founder, 2026-12-24). */

@@ -52,15 +52,6 @@ const FINE = {
   "spotter-hand": 0.5,
   "spotter-screen": 0.1,
   "spotter-plate": 3.0,
-  "ship-spill": 0.02,
-  "ship-ground": 1.8,
-  "ship-reef": 1.4,
-  "crew-captain": 7,
-  "crew-sailor": 8,
-  "crew-man": 8,
-  "crew-woman": 8,
-  "crew-hat": 5,
-  "crew-gull": 6,
 };
 
 /** The middle and half the width of each column's numbers. */
