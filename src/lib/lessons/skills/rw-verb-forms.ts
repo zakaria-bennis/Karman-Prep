@@ -28,7 +28,7 @@ const lesson: Lesson = {
       "Find the subject of the sentence.",
       "Look past describing phrases and check whether the subject has a main verb yet.",
       "No main verb yet: pick the full verb, not an -ing, to or having form.",
-      "Already has one: pick a describing form, or match the other items in a list.",
+      "Already has one: pick a describing form (<i>a story appearing in the paper</i>), a to form (<i>decided to go</i>), or match the other items in a list.",
     ],
   },
   tries: [
@@ -77,15 +77,6 @@ const lesson: Lesson = {
       text: "Every item in a list takes the same form. <i>She likes hiking, swimming and to bike</i> breaks the list; biking fixes it.",
     },
   ],
-  tip: {
-    kind: "reading",
-    title: "Strip the sentence",
-    steps: [
-      "Cover every phrase set off by commas, and every clause that starts with who, which, that or where.",
-      "Read what is left: the subject and the blank.",
-      "If what is left is not yet a full sentence, the blank needs a full verb.",
-    ],
-  },
   quiz: [
     {
       passage:

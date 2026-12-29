@@ -80,6 +80,8 @@ export interface ChooseStep extends Base {
 
 export interface SortStep extends Base {
   do: "sort";
+  /** The text the cards are about, kept in sight above them. */
+  text?: Rich;
   bins: [string, string];
   cards: { text: Rich; bin: 0 | 1; no: Rich }[];
 }
@@ -139,6 +141,8 @@ export type Scene =
       y: [number, number];
       from: [number, number];
       to: [number, number][];
+      /** The point is the far corner of a square that starts at 0, and the square grows with it. */
+      square?: boolean;
       draw?: PlaneItem[];
     }
   /** y = a(x - h)^2 + k, by its vertex. */

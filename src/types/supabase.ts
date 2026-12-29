@@ -798,6 +798,36 @@ export type Database = {
           },
         ];
       };
+      cohort_deposits: {
+        Row: {
+          checkout_session_id: string;
+          cohort_id: string | null;
+          opens_at: string | null;
+          paid_at: string;
+          paid_in_full_at: string | null;
+          program_id: string | null;
+          start_day: string | null;
+        };
+        Insert: {
+          checkout_session_id: string;
+          cohort_id?: string | null;
+          opens_at?: string | null;
+          paid_at?: string;
+          paid_in_full_at?: string | null;
+          program_id?: string | null;
+          start_day?: string | null;
+        };
+        Update: {
+          checkout_session_id?: string;
+          cohort_id?: string | null;
+          opens_at?: string | null;
+          paid_at?: string;
+          paid_in_full_at?: string | null;
+          program_id?: string | null;
+          start_day?: string | null;
+        };
+        Relationships: [];
+      };
       cohort_members: {
         Row: {
           cohort_id: string;
@@ -2458,6 +2488,33 @@ export type Database = {
           captured_at?: string;
           id?: string;
           mrr_cents?: number;
+        };
+        Relationships: [];
+      };
+      sat_date_moves: {
+        Row: {
+          agreed_by: string | null;
+          from_date: string | null;
+          id: number;
+          saved_at: string;
+          student_id: string;
+          to_date: string | null;
+        };
+        Insert: {
+          agreed_by?: string | null;
+          from_date?: string | null;
+          id?: never;
+          saved_at?: string;
+          student_id: string;
+          to_date?: string | null;
+        };
+        Update: {
+          agreed_by?: string | null;
+          from_date?: string | null;
+          id?: never;
+          saved_at?: string;
+          student_id?: string;
+          to_date?: string | null;
         };
         Relationships: [];
       };

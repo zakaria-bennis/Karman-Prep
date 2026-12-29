@@ -22,4 +22,22 @@ describe("holds", () => {
     expect(holds(`Session Summary\n\n${good}`, `${known} 12`)).toBe(false);
     expect(holds(`${good}\n\nBest regards,\nDana`, `${known} 12`)).toBe(false);
   });
+  it("checks what is said of the student, in figures or words", () => {
+    const facts = `${known} 12 percent`;
+    const add = (words: string) => good.replace("In Math,", `${words} In Math,`);
+    // round numbers belong to the mathematics until they are said of the student
+    expect(holds(add("Accuracy is now 90 percent."), facts)).toBe(false);
+    expect(holds(add("Maya got 3 of the last 10 right."), facts)).toBe(false);
+    expect(holds(add("Maya missed eight of the last eleven."), facts)).toBe(false);
+    expect(holds(add("Maya answered fifteen questions."), facts)).toBe(false);
+    expect(holds(add("The angles add to 180 degrees."), facts)).toBe(true);
+    expect(holds(add("One of the questions took two tries."), facts)).toBe(true);
+  });
+  it("knows a number said aloud in the session", () => {
+    const heard = `${known} 12 percent. I got a thirteen ninety. Six fifty in math. Seventy five percent. Eight of ten.`;
+    const add = (words: string) => good.replace("In Math,", `${words} In Math,`);
+    expect(holds(add("Maya had a 650 in Math before."), heard)).toBe(true);
+    expect(holds(add("Accuracy was 75 percent, 8 of 10."), heard)).toBe(true);
+    expect(holds(add("Accuracy was 85 percent."), heard)).toBe(false);
+  });
 });

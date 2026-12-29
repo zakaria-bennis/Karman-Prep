@@ -81,6 +81,9 @@ export function hoursStillPaid(p: { hours: number; amountCents: number; refunded
 export const hoursNotHeld = (hours: { total: number; used: number }): boolean =>
   hours.total - hours.used > 1e-6;
 
+/** "7.5" or "7": hours never need more than a half. */
+export const hoursText = (n: number) => String(Math.round(n * 2) / 2);
+
 /** A bookings row as the hours count it. A session still "scheduled" after its end was held (its
  *  hours are used); a canceled one whose credit was forfeited counts as used too. */
 export function stateOfBooking(

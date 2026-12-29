@@ -2,7 +2,7 @@
 // Pressed through on 2026-12-23: Tab stays inside the parent's message sheet and focus goes back when it
 // closes; the booking sheet has a way out for a screen reader; and a seat's link that could not be copied
 // is shown, so the parent is never left with a button that did nothing.
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { sampleView } from "@/app/dev/parent/samples";
 
@@ -100,6 +100,89 @@ describe("the parent's booking sheet", () => {
     expect(document.activeElement).toBe(write);
     fireEvent.click(close);
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the picked time on screen while a move is sent, and after it is refused", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        observe() {}
+        disconnect() {}
+      }
+    );
+    let answer = (_: Response) => {};
+    const hour = 3_600_000;
+    const from = Math.ceil(Date.now() / hour) * hour;
+    const slots = Array.from({ length: 24 * 40 }, (_, i) => ({
+      start: new Date(from + i * hour).toISOString(),
+    }));
+    vi.stubGlobal("fetch", (url: string) =>
+      String(url).includes("/reschedule")
+        ? new Promise<Response>((done) => (answer = done))
+        : Promise.resolve(Response.json({ slots }))
+    );
+    render(
+      <Ctx.Provider value={value}>
+        <BookSheet ask={{ kind: "move", sessionId: "s2" }} onClose={() => {}} />
+      </Ctx.Provider>
+    );
+    const times = await screen.findByRole("list", { name: /^Times/ });
+    const time = within(times)
+      .getAllByRole<HTMLButtonElement>("button")
+      .find((b) => !b.disabled)!;
+    fireEvent.click(time);
+    fireEvent.click(screen.getByRole("button", { name: "Move session" }));
+    expect(screen.queryByText(/moved once already/)).toBeNull();
+    await act(async () => answer(Response.json({ error: "no" }, { status: 500 })));
+    expect(time).toBeInTheDocument();
+    expect(time).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Move session" })).toBeEnabled();
+  });
+
+  it("says a cancel can't be done, and never asks for the yes, while the tutor has no calendar", async () => {
+    const booking = data.child!.booking!;
+    const child = {
+      ...data.child!,
+      booking: { ...booking, tutor: booking.tutor && { ...booking.tutor, eventTypeId: null } },
+    };
+    render(
+      <Ctx.Provider value={{ ...value, child }}>
+        <BookSheet ask={{ kind: "cancel", sessionId: "s1" }} onClose={() => {}} />
+      </Ctx.Provider>
+    );
+    expect(
+      await screen.findByText(/calendar isn\u2019t open yet\. Message \w+ to cancel\./)
+    ).toBeVisible();
+    expect(screen.getByRole("button", { name: "Write a message" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Yes, cancel" })).toBeNull();
+  });
+
+  it("stays as it is while a cancel is sent, and is judged again if it is refused", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    let answer = (_: Response) => {};
+    vi.stubGlobal("fetch", (url: string) =>
+      String(url).includes("/cancel")
+        ? new Promise<Response>((done) => (answer = done))
+        : Promise.resolve(Response.json({}))
+    );
+    const onClose = vi.fn();
+    render(
+      <Ctx.Provider value={value}>
+        <BookSheet ask={{ kind: "cancel", sessionId: "s1" }} onClose={onClose} />
+      </Ctx.Provider>
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "Yes, cancel" }));
+    // it is hours away, so its one late change is used at once; not answered yet, nothing says it can't be changed
+    expect(screen.queryByText(/less than 24 hours/)).toBeNull();
+    expect(screen.getByRole("button", { name: "Yes, cancel" })).toBeDisabled();
+    await act(async () => answer(Response.json({ error: "no" }, { status: 500 })));
+    expect(await screen.findByRole("button", { name: "Yes, cancel" })).toBeEnabled();
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Yes, cancel" }));
+    await act(async () => answer(Response.json({ ok: true })));
+    expect(screen.queryByText(/less than 24 hours/)).toBeNull();
+    expect(onClose).toHaveBeenCalled();
   });
 });
 

@@ -13,13 +13,12 @@ export function okPhone(v: string): boolean {
   return /^\+?[\d\s().-]+$/.test(s) && digits >= 10 && digits <= 15;
 }
 
-/** A phone number as it is typed: (512) 555-0142, or + and digits for a number abroad. */
+/** A phone number as it is typed, or as a phone or a payment provider holds it ("+15125550142"):
+ *  (512) 555-0142, or + and digits for a number abroad. "" stays "". */
 export function formatPhone(v: string): string {
-  if (v.trim().startsWith("+")) return `+${v.replace(/\D/g, "").slice(0, 15)}`;
-  const d = v
-    .replace(/\D/g, "")
-    .replace(/^1(?=\d{10})/, "")
-    .slice(0, 10);
+  const all = v.replace(/\D/g, "");
+  if (v.trim().startsWith("+") && !/^1\d{10}$/.test(all)) return `+${all.slice(0, 15)}`;
+  const d = all.replace(/^1(?=\d{10})/, "").slice(0, 10);
   if (d.length < 4) return d;
   if (d.length < 7) return `(${d.slice(0, 3)}) ${d.slice(3)}`;
   return `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}`;
@@ -31,27 +30,41 @@ export function dialPhone(v: string): string {
   return v.trim().startsWith("+") || d.length !== 10 ? `+${d}` : `+1${d}`;
 }
 
-/** A number as a payment provider holds it ("+15551234567"), shown the way it is typed here: an
- *  American number as "(555) 123-4567", any other as it came. "" stays "". */
-export function showPhone(dialed: string): string {
-  return formatPhone(dialed.replace(/^\+1(?=\d{10}$)/, ""));
-}
-
 /** A call time as the form sends it: "2026-11-19 5:15 pm". Calls start on the quarter hour (founder,
  *  2026-11-25). */
 export function okSlot(v: string): boolean {
   return /^\d{4}-\d{2}-\d{2} (1[0-2]|[1-9]):(00|15|30|45) (am|pm)$/.test(v);
 }
 
+/** A name with its apostrophes and hyphens as the plain ' and -. An iPhone types O’Neil with a curly one,
+ *  text pasted from elsewhere brings other hyphens, and Hebrew and Armenian have signs of their own: each is
+ *  turned into the plain sign, never dropped, so one name is always written, saved and searched one way. */
+export function plainName(v: string): string {
+  return v
+    .replace(/[\u2018\u2019\u201A\u201B\u2032\u2035\u00B4\u0060\uA78B\uA78C\uFF07\u05F3]/g, "'")
+    .replace(/[\u2010-\u2015\u2212\uFE58\uFE63\uFF0D\u05BE\u058A]/g, "-");
+}
+
+/** A name the server was sent, ready to save: plain signs, on one line, with no invisible characters. */
+export function savedName(v: string): string {
+  return plainName(v)
+    .replace(/\p{Cf}/gu, "")
+    .replace(/\p{C}/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 /** A person's name: letters in any alphabet, with spaces, hyphens, apostrophes and full stops between them.
- *  No digits and no other symbols. */
+ *  It may open with an apostrophe ('t Hooft). No digits and no other symbols. */
 export function okName(v: string): boolean {
-  return /^\p{L}[\p{L}\p{M}' .-]*$/u.test(v.trim());
+  return /^'?\p{L}[\p{L}\p{M}' .-]*$/u.test(plainName(v).trim());
 }
 
 /** A name as it is typed: anything a name cannot hold is dropped at once. */
 export function cleanName(v: string): string {
-  return v.replace(/[^\p{L}\p{M}' .-]/gu, "").replace(/^[' .-]+/, "");
+  return plainName(v)
+    .replace(/[^\p{L}\p{M}' .-]/gu, "")
+    .replace(/^[' .-]*?(?='?(?:\p{L}|$))/u, "");
 }
 
 /** A call slot that can really be booked: its date is today or later (a day of slack for time zones), no

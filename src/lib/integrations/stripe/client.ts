@@ -4,8 +4,10 @@
 
 import Stripe from "stripe";
 import { PLAN_NAMES } from "@/lib/student/plan-gate";
-import { TERMS_EFFECTIVE } from "@/lib/marketing/offer";
+import { ONE_TRIAL_RULE, TERMS_EFFECTIVE } from "@/lib/marketing/offer";
 import { type CohortPayment } from "./cohort-installments";
+import { DEPOSIT_TERMS } from "@/lib/plans/cohort-opening";
+import { TRIAL_RULE } from "./schemas";
 import {
   cohortInstallmentSpecs,
   findStripePrice,
@@ -132,6 +134,7 @@ export async function createCheckoutSession({
   spec,
   userId,
   cohortId,
+  programId,
   payment,
   successUrl,
   cancelUrl,
@@ -152,6 +155,8 @@ export async function createCheckoutSession({
   notice?: string | null;
   /** The cohort a Cohort seat is for, when the family picked one. */
   cohortId?: string;
+  /** That cohort's class in offer.ts: the deposit's installments follow its dates (installment-schedule.ts). */
+  programId?: string;
   /** Cohort only: "installments" for the $95 deposit and three payments two weeks apart. */
   payment?: CohortPayment;
   successUrl: string;
@@ -171,7 +176,9 @@ export async function createCheckoutSession({
       userId,
       planId: spec.planId,
       term: "installments",
+      ...DEPOSIT_TERMS,
       ...cohort,
+      ...(programId ? { programId } : {}),
     };
     return stripe.checkout.sessions.create({
       customer: customerId,
@@ -214,9 +221,21 @@ export async function createCheckoutSession({
       ...shared,
       mode: "subscription",
       // the way to pay is kept and nothing is charged until the free days are up
-      ...(trialDays ? { metadata: { ...metadata, trial: String(trialDays) } } : {}),
+      ...(trialDays
+        ? {
+            ...trialMethods(await payWays()),
+            metadata: { ...metadata, trial: String(trialDays) },
+            ...said([ONE_TRIAL_RULE, notice].filter(Boolean).join(" ")),
+          }
+        : {}),
       subscription_data: {
-        metadata: { ...AGREED, userId, planId: spec.planId, term: spec.term },
+        metadata: {
+          ...AGREED,
+          userId,
+          planId: spec.planId,
+          term: spec.term,
+          ...(trialDays ? TRIAL_RULE : {}),
+        },
         ...(trialDays ? { trial_period_days: trialDays } : {}),
       },
     });
@@ -280,6 +299,7 @@ export async function createReservationCheckoutSession({
     reservationId,
     planId: "cohort",
     term: payment,
+    ...(payment === "installments" ? DEPOSIT_TERMS : {}),
     programId,
     ...(tap ? { way: "tap" } : {}),
   };
@@ -320,24 +340,33 @@ export async function createReservationCheckoutSession({
 
 /** What one of the page's two checkouts offers (see createReservationCheckoutSession), and that both
  *  take the mobile number: asked on our page above the list, or given by the wallet in one tap. */
-async function offered(tap: boolean, ways: PayWay[]) {
+async function offered(tap: boolean, ways: PayWay[], trial = false) {
   return {
     phone_number_collection: { enabled: true },
-    ...(tap
-      ? { payment_method_types: [...CARD_METHODS] }
-      : {
-          payment_method_types: ["card" as const, ...ways],
-          wallet_options: { link: { display: "never" as const } },
-        }),
+    ...(trial
+      ? trialMethods(tap ? [] : ways)
+      : tap
+        ? { payment_method_types: [...CARD_METHODS] }
+        : {
+            payment_method_types: ["card" as const, ...ways],
+            wallet_options: { link: { display: "never" as const } },
+          }),
   };
 }
+
+/** How free days are started: a card (Apple Pay and Google Pay carry one) or Cash App. Never Link: Stripe
+ *  tells its accounts apart by email only, so a new email would be a new trial (billing/one-trial.ts). */
+const trialMethods = (ways: PayWay[]) => ({
+  payment_method_types: ["card" as const, ...ways.filter((w) => TRIAL_WAYS.has(w))],
+  wallet_options: { link: { display: "never" as const } },
+});
 
 /**
  * Checkout for a student's plan paid on our own page (/checkout/pay), the way a cohort seat is
  * (founder, 2026-11-26): a renewing plan (Pro), or a private package bought without a call
  * (Private 10, Private 20; founder, 2026-11-28). Stripe's fields go inside our page, so the session is
  * made in ui_mode "elements". The page opens two, as a seat's does: the list of ways (for a renewing
- * plan every way that can renew; Affirm cannot), and `tap` for the one-tap buttons. Whichever is paid
+ * plan the ways in NOT_FOR_RENEWING are left out), and `tap` for the one-tap buttons. Whichever is paid
  * settles it; the same metadata goes on the subscription or the payment, so the webhook knows whose
  * it is. A card used for a package is kept on file, so a family adding hours later pays in one press
  * (founder, 2026-11-17).
@@ -383,7 +412,7 @@ export async function createPlanPaySession({
   const renews = spec.intervalMonths !== null;
   const trial = renews && trialDays ? trialDays : 0;
   const ways = (await payWays()).filter(
-    (w) => (!renews || !ONE_PAYMENT_ONLY.has(w)) && (!trial || TRIAL_WAYS.has(w))
+    (w) => (!renews || !NOT_FOR_RENEWING.has(w)) && (!trial || TRIAL_WAYS.has(w))
   );
   const shared = {
     customer: customerId,
@@ -398,13 +427,15 @@ export async function createPlanPaySession({
       ...(trial ? { trial: String(trial) } : {}),
     },
     ...expiry(expiresAt),
-    ...(await offered(tap, ways)),
+    ...(await offered(tap, ways, trial > 0)),
   };
   if (renews)
     return stripe.checkout.sessions.create({
       ...shared,
       mode: "subscription",
-      subscription_data: { metadata, ...(trial ? { trial_period_days: trial } : {}) },
+      subscription_data: trial
+        ? { metadata: { ...metadata, ...TRIAL_RULE }, trial_period_days: trial }
+        : { metadata },
     });
   return stripe.checkout.sessions.create({
     ...shared,
@@ -421,10 +452,12 @@ export async function createPlanPaySession({
 /** The other ways to pay, beside the card and Link, in the order the payment page lists them. */
 export const PAY_WAYS = ["us_bank_account", "klarna", "affirm", "cashapp", "amazon_pay"] as const;
 export type PayWay = (typeof PAY_WAYS)[number];
-/** Ways that take one payment and cannot renew a plan (Stripe refuses them in a subscription). */
-const ONE_PAYMENT_ONLY = new Set<PayWay>(["affirm"]);
-/** Ways that can be kept on file with nothing charged today, for a plan that starts with free days. */
-const TRIAL_WAYS = new Set<PayWay>(["us_bank_account", "cashapp", "amazon_pay"]);
+/** Ways a renewing plan (Pro) is not paid with: Affirm takes one payment only (Stripe refuses it in a
+ *  subscription), and a bank payment is for the Cohort and Private, which start when the money
+ *  arrives (founder, 2026-12-28). */
+const NOT_FOR_RENEWING = new Set<PayWay>(["affirm", "us_bank_account"]);
+/** Ways listed beside the card for a plan that starts with free days. */
+const TRIAL_WAYS = new Set<PayWay>(["cashapp"]);
 
 let waysKept: { at: number; ways: PayWay[] } | null = null;
 /**

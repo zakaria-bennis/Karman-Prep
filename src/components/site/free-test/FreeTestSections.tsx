@@ -1,31 +1,52 @@
-// The free practice test page (founder, 2026-12-24: option B). 1: one hard question to answer on the page.
-// 2: the test's four modules and their times. 3: a sample of the score report. 4: what to know before
-// starting. Every button leads to a free account and then the choice of test (paths.ts). Words:
-// lib/marketing/free-test-copy.ts. Styles: free-test.css.
+// The free practice test page (founder, 2026-12-27: it leads straight with the test, and gives the choice
+// of the full test or the level check). 1: the two tests. 2: the test's four modules and their times. 3: a
+// sample of the score report. 4: what to know before starting. Every button leads to a free account and
+// then opens its own test (paths.ts). Words: lib/marketing/free-test-copy.ts. Styles: free-test.css.
 import { Arrow } from "@/components/site/parts";
 import { ROUTES } from "@/components/site/routes";
 import { FREE_TEST as W } from "@/lib/marketing/free-test-copy";
 import { TEST_MODULES } from "@/lib/free-test/facts";
-import { FIRST_TEST, FREE_TEST_SIGN_UP } from "./paths";
-import TryQuestion from "./TryQuestion";
+import { firstTest, signUpFor, TESTS, type Test } from "./paths";
+import TestPicture from "./TestPicture";
 
 /** The same words signed in or out; only where it leads differs (SitePage's boot script picks one). */
-const Go = () => (
+const Go = ({ test = "full" }: { test?: Test }) => (
   <div className="fpt-go">
     {(
       [
-        ["when-out", FREE_TEST_SIGN_UP],
-        ["when-in", FIRST_TEST],
+        ["when-out", signUpFor(test)],
+        ["when-in", firstTest(test)],
       ] as const
     ).map(([when, href]) => (
-      <a className={`btn ${when}`} href={href} key={when} data-track="free-test-start">
-        <span className="lb">{W.button}</span>
+      <a
+        className={`btn ${when}`}
+        data-second={test === "short" || undefined}
+        href={href}
+        key={when}
+        data-track={test === "full" ? "free-test-start" : "level-check-start"}
+      >
+        <span className="lb">{W.tests[test].button}</span>
         <span className="go">
           <Arrow />
         </span>
       </a>
     ))}
   </div>
+);
+
+/** One of the two tests. Its button's link covers the whole card (free-test.css). */
+const Card = ({ test }: { test: Test }) => (
+  <article className="fpt-glass ftc">
+    <TestPicture test={test} />
+    <div>
+      <h2>{W.tests[test].name}</h2>
+      <p>
+        <b>{W.tests[test].time}</b>
+        <span>{W.tests[test].what}</span>
+      </p>
+      <Go test={test} />
+    </div>
+  </article>
 );
 
 /** Module 2 forks: a harder one or an easier one. */
@@ -151,13 +172,13 @@ export default function FreeTestSections() {
       <section className="pg-hero fpt" id="top">
         <div className="mist" aria-hidden="true" />
         <div className="fpt-open">
-          <h1>
-            {W.headline.map((line) => (
-              <span key={line}>{line} </span>
+          <h1>{W.headline}</h1>
+          <p className="fpt-lede">{W.text}</p>
+          <div className="ftc-two">
+            {TESTS.map((test) => (
+              <Card test={test} key={test} />
             ))}
-          </h1>
-          <TryQuestion />
-          <Go />
+          </div>
         </div>
       </section>
 

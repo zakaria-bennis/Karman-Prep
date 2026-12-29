@@ -29,7 +29,7 @@ const SHORTCUT_GROUPS: { title: string; items: Shortcut[] }[] = [
       { keys: ["P"], does: "Pencil on or off" },
       { keys: ["E"], does: "Eraser" },
       { keys: ["H"], does: "Highlighter on or off" },
-      { keys: ["C"], does: "Calculator", math: true },
+      { keys: ["C"], does: "Calculator, when you type the answer", math: true },
       { keys: ["R"], does: "Reference sheet", math: true },
       { keys: ["Esc"], does: "Close a menu, then put the pencil or highlighter away" },
     ],
@@ -86,17 +86,24 @@ export function MoreMenu({
   useEffect(() => {
     if (!open) return;
     const close = (e: PointerEvent) => !box.current?.contains(e.target as Node) && setOpen(false);
+    // wherever the keyboard is (Safari on a Mac does not focus a pressed button), and first: the same
+    // Escape does not also put the pencil or the highlighter away
+    const escape = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      setOpen(false);
+    };
     document.addEventListener("pointerdown", close);
-    return () => document.removeEventListener("pointerdown", close);
+    document.addEventListener("keydown", escape, true);
+    return () => {
+      document.removeEventListener("pointerdown", close);
+      document.removeEventListener("keydown", escape, true);
+    };
   }, [open]);
   const i = TEXT_SIZES.indexOf(textSize as (typeof TEXT_SIZES)[number]);
 
   return (
-    <div
-      ref={box}
-      className={styles.anchor}
-      onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
-    >
+    <div ref={box} className={styles.anchor}>
       <BarButton
         icon={<MoreIcon />}
         word="More"

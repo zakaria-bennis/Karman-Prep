@@ -9,6 +9,8 @@ export interface AnchorLayout {
   char(blockId: string, offset: number): { left: number; top: number; em: number } | null;
   choice(letter: string): { left: number; top: number; em: number } | null;
   block(blockId: string): { left: number; top: number; em: number } | null;
+  /** How wide the pane is now. */
+  width?: number;
 }
 
 /** What the pointer started on. It decides the anchor of the whole stroke. */
@@ -66,9 +68,47 @@ export function toAnchored(
   };
 }
 
-/** Places a stored stroke in the current layout, or null when its anchor is gone. */
-export function toPane(stroke: InkStroke, layout: AnchorLayout): { x: number; y: number }[] | null {
+/** Ink stops this short of a narrowed pane's right edge. */
+const EDGE = 14;
+
+type Place = { move(p: { x: number; y: number }): { x: number; y: number }; scale: number };
+
+/** Where a stored stroke goes in the current layout, or null when its anchor is gone. In a pane narrower
+ *  than the one it was drawn in (the explanation came in beside it), a stroke that would run out of the
+ *  pane is made smaller from its left end, and one that begins too near the edge for that is moved in
+ *  first, so no mark is cut off or lost. As soon as there is room again it is as it was drawn. */
+export function placeOf(stroke: InkStroke, layout: AnchorLayout): Place | null {
   const f = frameFor(stroke.anchor, layout);
   if (!f) return null;
-  return stroke.points.map((p) => ({ x: f.left + p.x * f.sx, y: f.top + p.y * f.sy }));
+  const plain = (p: { x: number; y: number }) => ({
+    x: f.left + p.x * f.sx,
+    y: f.top + p.y * f.sy,
+  });
+  const as = { move: plain, scale: f.sx };
+  if (!stroke.wide || !layout.width || layout.width >= stroke.wide) return as;
+  const at = stroke.points.map(plain);
+  const left = at.reduce((m, p) => Math.min(m, p.x), Infinity);
+  const right = at.reduce((m, p) => Math.max(m, p.x), -Infinity);
+  const edge = layout.width - EDGE;
+  if (right <= edge || right <= left) return as;
+  const long = right - left;
+  const start = edge - left >= long / 2 ? left : Math.max(EDGE, edge - long);
+  const k = Math.min(1, (edge - start) / long);
+  if (k <= 0) return as;
+  const top = at.reduce((m, p) => Math.min(m, p.y), Infinity);
+  const bottom = at.reduce((m, p) => Math.max(m, p.y), -Infinity);
+  const middle = (top + bottom) / 2;
+  return {
+    move: (p) => {
+      const q = plain(p);
+      return { x: start + (q.x - left) * k, y: middle + (q.y - middle) * k };
+    },
+    scale: f.sx * k,
+  };
+}
+
+/** Places a stored stroke in the current layout, or null when its anchor is gone. */
+export function toPane(stroke: InkStroke, layout: AnchorLayout): { x: number; y: number }[] | null {
+  const place = placeOf(stroke, layout);
+  return place && stroke.points.map(place.move);
 }

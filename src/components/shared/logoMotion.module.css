@@ -1,21 +1,56 @@
 /* The logo, moving (founder's pick of the drafts, 2026-12-17: Karman-Prep-ops/finish-1217/logo-motion).
-   Each moving piece of KarmanLogo is a group named by data-part (lib/brand/logo.ts) with its resting place
-   on the group inside it, so a transform here moves it from there. Transform and opacity only.
-   - .parts: how each piece turns and squashes: about its own foot, the ears about their roots.
+   Each moving piece is a layer of its own (KarmanLogoLayers, named by data-part), so the graphics card moves
+   it and the page, busy loading, never has to draw it again. Transform and opacity only.
+   - .parts: the box the layers lie in. Set --logo-w, its width; --u is then one unit of the drawing. Each
+     piece turns and squashes about its own foot, the ears about their roots.
    - .hop: the loading motion, a small, calm wave that runs along the word and lands every letter back on the one straight line. The
      loading screen (LoadingLogo.tsx) wears it. One round is 1.5 s. */
+.parts {
+  --u: calc(var(--logo-w) / 656);
+  width: var(--logo-w);
+  aspect-ratio: 656 / 199;
+}
 .parts :global([data-part]) {
-  transform-box: fill-box;
-  transform-origin: 50% 100%;
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+}
+.parts :global([data-part] > .k-logo) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.parts :global([data-part="k"]) {
+  transform-origin: 8.841% 84.673%;
+}
+.parts :global([data-part="a1"]) {
+  transform-origin: 24.39% 84.673%;
+}
+.parts :global([data-part="r"]) {
+  transform-origin: 38.262% 84.673%;
+}
+.parts :global([data-part="m"]) {
+  transform-origin: 54.116% 84.673%;
+}
+.parts :global([data-part="a2"]) {
+  transform-origin: 74.085% 84.673%;
+}
+.parts :global([data-part="n"]) {
+  transform-origin: 90.701% 84.673%;
+}
+.parts :global([data-part="bowl"]) {
+  transform-origin: 24.543% 86.613%;
+}
+.parts :global([data-part="fox"]) {
+  transform-origin: 24.162% 84.1%;
 }
 .parts :global([data-part="ear1"]) {
-  transform-origin: 70% 100%;
+  transform-origin: 21.344% 54.704%;
 }
 .parts :global([data-part="ear2"]) {
-  transform-origin: 30% 100%;
-}
-.parts :global([data-part="lid"]) {
-  transform-origin: 50% 60%;
+  transform-origin: 26.98% 54.704%;
 }
 
 /* a letter crouches, jumps, lands with a squash and settles: one hop, then it waits for its turn */
@@ -65,11 +100,11 @@
 }
 
 .hop :global([data-part]) {
-  --up: -12px;
+  --up: calc(-12 * var(--u));
   animation: hop 1.5s var(--at, 0s) infinite both;
 }
 .hop :global([data-part]:is([data-part="a1"], [data-part="bowl"])) {
-  --up: -18px;
+  --up: calc(-18 * var(--u));
   --at: 0.1s;
 }
 .hop :global([data-part="r"]) {
@@ -85,7 +120,7 @@
   --at: 0.5s;
 }
 .hop :global([data-part="fox"]) {
-  --up: -20px;
+  --up: calc(-20 * var(--u));
   --at: 0.11s;
 }
 .hop :global([data-part="ear1"]) {
@@ -95,9 +130,6 @@
 .hop :global([data-part="ear2"]) {
   animation-name: ear2;
   --at: 0.11s;
-}
-.hop :global([data-part="lid"]) {
-  animation: none;
 }
 /* reduced motion: the loading logo stands still (LoadingLogo.module.css fades it in softly) */
 @media (prefers-reduced-motion: reduce) {

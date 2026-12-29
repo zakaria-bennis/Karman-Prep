@@ -23,6 +23,8 @@ vi.mock("./doubts", () => ({
   rightThingsOn: async () => m.rightThings,
 }));
 vi.mock("server-only", () => ({}));
+const spending = vi.hoisted(() => ({ room: true }));
+vi.mock("@/lib/ai/ledger", () => ({ withinCap: async () => spending.room }));
 vi.mock("@/lib/plans", () => ({ getPlan: m.plan }));
 vi.mock("@/lib/chat-assistant/alert", () => ({ alertUrgent: m.alert }));
 vi.mock("@/lib/assembler/run-store", () => ({
@@ -42,7 +44,7 @@ vi.mock("@/lib/student-memory/store", () => ({
 vi.mock("@/lib/study-plan/answers", () => ({
   loadPlanAnswers: async () => {
     if (!m.answers) throw new Error("down");
-    return { answers: m.answers, toReview: [] };
+    return { answers: m.answers, toReview: [], mistakesLeft: false };
   },
 }));
 vi.mock("@/lib/school/db", () => ({ untypedAdmin: () => db }));
@@ -184,7 +186,8 @@ describe("the switch and the day's limit", () => {
     expect(left.map((r) => r.ok && r.left)).toEqual([2, 1, 0]);
     expect(await askAboutQuestion("s", input, ask)).toEqual({ ok: false, why: "limit" });
     expect(ask).toHaveBeenCalledTimes(3);
-    expect(m.rows).toHaveLength(3);
+    // the three asked, and beside them the three that were paid for (limit.ts, takePaid)
+    expect(m.rows).toHaveLength(6);
     // another student's day is their own
     expect((await askAboutQuestion("t", input, ask)).ok).toBe(true);
     m.plan.mockResolvedValue({ planId: "pro" });
@@ -211,7 +214,15 @@ describe("the switch and the day's limit", () => {
       ok: false,
       why: "error",
     });
-    expect(m.rows).toHaveLength(0);
+    // given back to the student; that it was paid for is still counted
+    expect(m.rows).toEqual([expect.objectContaining({ student_id: "tried:s" })]);
+    // past the day's spending it says so, in place of "try again"
+    spending.room = false;
+    const rests = await askAboutQuestion("s", input, async () => null);
+    spending.room = true;
+    expect(rests).toEqual({ ok: false, why: "off" });
+    // given back to the student; that they were tried is still counted
+    expect(m.rows.every((r) => r.student_id === "tried:s")).toBe(true);
   });
 });
 

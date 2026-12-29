@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MARCH_PROGRAM, NEXT_PROGRAMS } from "@/lib/marketing/offer";
+import { FIRST_COHORT, MARCH_PROGRAM, NEXT_PROGRAMS } from "@/lib/marketing/offer";
 import { cohortBillingAnchor, cohortStartDate } from "./cohort-installments";
 import { cohortInstallmentSpecs } from "./prices";
 
@@ -32,7 +32,23 @@ describe("the cohort instalment plan", () => {
       );
       expect(anchor).toBe(Date.parse(`${later.startDate}T12:00:00Z`) / 1000);
     }
-    expect(cohortStartDate("undecided")).toBe(MARCH_PROGRAM.startDate);
-    expect(cohortStartDate(undefined)).toBe(MARCH_PROGRAM.startDate);
+  });
+
+  it("bills an undecided family from the first class still open on the day they pay", () => {
+    const [first, next] = NEXT_PROGRAMS;
+    const early = new Date("2026-12-28T12:00:00Z");
+    // never from a class that does not run
+    expect(cohortStartDate("undecided", early)).toBe(FIRST_COHORT.startDate);
+    expect(cohortStartDate(undefined, early)).toBe(first.startDate);
+    // March 1 has closed, April 5 is still open: nothing is charged before April 5
+    const late = new Date("2027-02-25T12:00:00Z");
+    expect(cohortStartDate("undecided", late)).toBe(next.startDate);
+    expect(cohortBillingAnchor(late, cohortStartDate("undecided", late))).toBe(
+      Date.parse(`${next.startDate}T12:00:00Z`) / 1000
+    );
+    // none open any more: the first class, as before
+    expect(cohortStartDate("undecided", new Date("2030-01-01T12:00:00Z"))).toBe(
+      FIRST_COHORT.startDate
+    );
   });
 });

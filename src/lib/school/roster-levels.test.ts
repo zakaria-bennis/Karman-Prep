@@ -14,13 +14,13 @@ vi.mock("@/lib/supabase/server", async () => {
 
 import { loadPracticeActivity } from "@/lib/progress-glance/server";
 import {
-  levelsBySubSkill,
   loadRunAnswers,
   loadSkillAnswers,
   loadStoredLevels,
-  withStored,
 } from "@/lib/student/skill-levels-server";
-import { savedLevelsBy, subLevelsOf } from "./roster";
+import { SKILLS72 } from "@/lib/skills/ids72";
+import { ownLevels } from "@/lib/skills/own-levels";
+import { ownLevelsOf, savedLevelsBy } from "./roster";
 
 const ME = "synthetic_roster_a";
 const SKILL = "ma-skill-percentages";
@@ -72,7 +72,11 @@ function seed() {
         response_time_seconds: 40,
       },
     ],
-    quiz_questions: [],
+    quiz_questions: Array.from({ length: 20 }, (_, n) => ({ id: q(n + 1) })),
+    question_skills72: Array.from({ length: 20 }, (_, n) => ({
+      question_id: q(n + 1),
+      skill_id: "m-percentages",
+    })),
     student_skill_levels: [],
   }).tables;
 }
@@ -81,18 +85,19 @@ describe("the school roster and the student's portal read one level", () => {
   it("the same sub-skill levels from the same database", async () => {
     seed();
     const now = new Date(Date.UTC(2026, 10, 21));
-    const portal = withStored(
-      levelsBySubSkill(
-        [...(await loadSkillAnswers(ME)), ...(await loadRunAnswers(ME))],
-        now.getTime()
-      ),
-      await loadStoredLevels(ME, now.getTime())
+    const portal = ownLevels(
+      [...(await loadSkillAnswers(ME)), ...(await loadRunAnswers(ME))],
+      await loadStoredLevels(ME, now.getTime()),
+      now.getTime()
     );
     const { createAdminClient } = await import("@/lib/supabase/server");
     const activity = await loadPracticeActivity([ME], new Date(0), createAdminClient() as never);
-    const roster = subLevelsOf(activity.get(ME), now);
-    expect(portal.size).toBeGreaterThan(0);
-    expect(Object.fromEntries(roster)).toEqual(Object.fromEntries(portal));
+    const roster = ownLevelsOf(activity.get(ME), now);
+    const all = (own: typeof portal) =>
+      SKILLS72.flatMap(({ id }) => [...own(id)].map(([sub, level]) => [id, sub, level]));
+    // every question of the seed is a Percentages one: that skill and no other
+    expect(new Set(all(portal).map(([id]) => id))).toEqual(new Set(["m-percentages"]));
+    expect(all(roster)).toEqual(all(portal));
     // the full test's six right answers are on the roster's practice read (its week and time) but
     // move no level
     expect(activity.get(ME)?.answers.filter((a) => a.levels === false)).toHaveLength(6);
@@ -100,14 +105,16 @@ describe("the school roster and the student's portal read one level", () => {
 
   it("the saved levels go to the student they belong to", () => {
     const by = savedLevelsBy([
-      { student_id: "synthetic_a", skill_id: "m-percentages", level: 2 },
-      { student_id: "synthetic_b", skill_id: "m-percentages", level: 0 },
-      { student_id: "synthetic_a", skill_id: "m-ratios", level: 3 },
+      { student_id: "synthetic_a", skill_id: "m-percentages", level: 2, at_risk: false },
+      { student_id: "synthetic_b", skill_id: "m-percentages", level: 0, at_risk: false },
+      { student_id: "synthetic_a", skill_id: "m-ratios", level: 3, at_risk: true },
     ]);
     expect(Object.fromEntries(by.get("synthetic_a")!)).toEqual({
-      "m-percentages": 2,
-      "m-ratios": 3,
+      "m-percentages": { level: 2, atRisk: false },
+      "m-ratios": { level: 3, atRisk: true },
     });
-    expect(Object.fromEntries(by.get("synthetic_b")!)).toEqual({ "m-percentages": 0 });
+    expect(Object.fromEntries(by.get("synthetic_b")!)).toEqual({
+      "m-percentages": { level: 0, atRisk: false },
+    });
   });
 });

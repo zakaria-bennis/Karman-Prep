@@ -63,8 +63,9 @@ function sit(form: number, qs: FormQs, student: Student): ExamResult {
     routes,
     minutes: { rw1: 32, rw2: 32, m1: 35, m2: 35 },
     previousTotal: null,
-    earlier: [],
+    others: [],
     completedAt: new Date("2026-12-18T12:00:00Z"),
+    now: new Date("2026-12-18T12:00:00Z"),
     norms: new Map(),
   });
 }
@@ -240,8 +241,9 @@ function report(form: number, qs: FormQs) {
           routes: { reading: route, math: route },
           minutes: { rw1: 0, rw2: 0, m1: 0, m2: 0 },
           previousTotal: null,
-          earlier: [],
+          others: [],
           completedAt: new Date(0),
+          now: new Date(0),
           norms: new Map(),
         });
         const score = r[s].score;

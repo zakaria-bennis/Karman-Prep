@@ -71,6 +71,10 @@ export interface ChildView {
   name: string;
   planId: PlanId;
   planName: string;
+  /** A Cohort seat that has not opened yet, and when it does (null: its class has no day yet). */
+  cohortOpens?: { at: string | null };
+  /** The SAT moved past the date Pro follows: how long Pro stays open, and who can keep it going. */
+  proUntil?: string;
   /** Cohort or Private: the guarantee and the tracker apply. */
   guaranteed: boolean;
   /** Private: Schedule and hours. */
@@ -80,8 +84,9 @@ export interface ChildView {
   student: Student;
   /** Today's work and the week so far (today.ts), as the student's own Today page has it. */
   day: DayView;
-  /** Skills at each level (from Not started to Platinum), by section. */
-  skills: { section: "Reading and Writing" | "Math"; levels: number[] }[];
+  /** Skills at each level (from Not started to Platinum), by section; `begun`, how many of those at level 0 are in
+   *  progress. */
+  skills: { section: "Reading and Writing" | "Math"; levels: number[]; begun: number }[];
   /** The skills that became Platinum and still are, newest first, with the day each did. */
   raised: Raised[];
   /** How many skills were Platinum at the end of each day of the student's log, today last. */
@@ -90,7 +95,7 @@ export interface ChildView {
    *  on the last exam. Each with what it asks, in plain words. */
   working: { name: string; means: string }[];
   /** The next full-length exam on the student's own plan: the day it is due and which one it is. */
-  exam: { due: string; number: number } | null;
+  exam: { due: string; name: string } | null;
   /** The student's own character, in what they have on (Rewards). */
   look: { face: string; outfit: Record<string, string> };
   upcoming: SessionView[];
@@ -129,10 +134,12 @@ export type ChildPart =
   | "day"
   | "raised"
   | "sessions"
+  | "hours"
   | "notes"
   | "chat"
   | "messages"
   | "billing"
+  | "guarantee"
   | "parents";
 
 export interface ParentView {

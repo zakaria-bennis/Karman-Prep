@@ -1,7 +1,7 @@
 import SitePage from "@/components/site/SitePage";
 import { fraunces } from "@/components/site/display-font";
 import { litFonts } from "@/components/site/home/fonts";
-import ProgramSections, { programWords } from "@/components/site/program/ProgramSections";
+import ProgramSections, { lastDay, programWords } from "@/components/site/program/ProgramSections";
 import { jsonLd, pageMeta } from "@/components/site/meta";
 import { ROUTES } from "@/components/site/routes";
 import { formatPrice, MARCH_PROGRAM as MP } from "@/lib/marketing/offer";
@@ -20,12 +20,6 @@ export const metadata = pageMeta(
 /* Drawn on every visit, from the cohorts whose registration is open right now (the same list Reserve
    sells from), so the clock and the start date never name a cohort that has closed (founder, 2026-12-08). */
 export const dynamic = "force-dynamic";
-
-/** The last day of a cohort: the Sunday of its final week */
-const endOf = (startDate: string) =>
-  new Date(Date.parse(`${startDate}T12:00:00Z`) + (MP.weeks * 7 - 1) * 864e5)
-    .toISOString()
-    .slice(0, 10);
 
 function course(next: OpenProgram | undefined) {
   const opening = section(21).text;
@@ -51,7 +45,7 @@ function course(next: OpenProgram | undefined) {
         // hours of live class in all, which a search engine asks for beside the dates
         courseWorkload: `PT${(MP.totalClasses * MP.classMinutes) / 60}H`,
         startDate: next.startDate,
-        endDate: endOf(next.startDate),
+        endDate: lastDay(next.startDate),
       },
     }),
   };

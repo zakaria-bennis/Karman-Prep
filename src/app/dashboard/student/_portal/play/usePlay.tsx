@@ -5,34 +5,44 @@
 // Start calls the activity's start action itself, at once (openActivity.ts), so the questions are on
 // their way even while the layer's code is still loading (sub-second starts, 2026-12-04).
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { speedStart } from "@/lib/analytics/speed";
 import type { PlayScope, TrialScope } from "@/lib/play/types";
 import { skill72 } from "@/lib/skills/ids72";
 import { useLessonPlayer } from "../lesson/useLessonPlayer";
+import { say } from "../say";
+import { Say } from "../settingsControls";
 import type { EndActions } from "./end-view";
 import type { LocalQuestion } from "./LocalPlay";
 import { openActivity, type Opening } from "./openActivity";
+import { leaveScreen, takeScreen } from "./quizUp";
 import type { Kept } from "./resume";
 import type { Begun } from "@/lib/portal/begun";
 import { useClerkWho, waitsForClerk } from "./useClerkWho";
+import { PlayWait, PlayWaitBack } from "../LazyWait";
 import { forgetWarm } from "./warm";
 
 const load = () => import("./PlayLayer");
-const LazyPlayLayer = dynamic(() => load().then((m) => m.PlayLayer), { ssr: false });
+type Layer = typeof import("./PlayLayer").PlayLayer;
+/** The player, once its code is here: opened by itself then, with no wait at all (a lazy one is held back 0.3 s by
+ *  React even when its code has long arrived). */
+let ready: Layer | null = null;
+const LazyPlayLayer = dynamic(() => load().then((m) => m.PlayLayer), {
+  ssr: false,
+  loading: PlayWait,
+});
 
 /** Fetches the player's code ahead of the first Start. Safe to call more than once. */
 export function preloadPlay() {
-  load().catch(() => {
-    // fetched again on the first Start
-  });
+  load().then(
+    (m) => (ready = m.PlayLayer),
+    () => {
+      // fetched again on the first Start
+    }
+  );
 }
-
-/** The one layer open on the page, whichever player opened it: the portal's reopen after a reload
- *  (ResumePlay) and a page's own Start are two players, and a tap on the page while a reopened quiz
- *  is still loading would otherwise open a second one sharing the tab's one kept activity. */
-let holder: object | null = null;
 
 export type PlayRequest =
   /** `aim`: the study plan starts it easier or harder than the skill's level would. */
@@ -50,6 +60,9 @@ export type PlayRequest =
   /** The design page (no student signed in): made-up questions, a made-up ending. */
   | { kind: "demo"; title: string; questions: LocalQuestion[]; placard?: DemoPlacard };
 
+/** What the server keeps when it is left part way (a time trial too, but it says so itself). */
+const KEPT: ReadonlySet<PlayRequest["kind"]> = new Set(["set", "daily", "endless", "review"]);
+
 /** The design page's placard, with made-up numbers. */
 export type DemoPlacard = { kind: "trial" | "endless" | "daily"; name: string };
 
@@ -65,26 +78,46 @@ export function usePlay(
     from: DOMRect | null;
     starting?: Opening;
     resume?: Kept;
+    /** Which of the two opened it, the same till it closes. */
+    Layer: Layer | typeof LazyPlayLayer;
   } | null>(null);
   // the Daily 10's read is kept under the signed-in id: it starts here only once Clerk knows who
   // that is (or the wait is over); otherwise the layer opens it when it does
   const clerk = useClerkWho();
   // a second tap while an activity is already open, here or from another player, is ignored: it
   // would start a run nobody plays
-  const [me] = useState(() => ({}));
+  const [me] = useState(() => ({ open: false }));
   const take = useCallback(() => {
-    if (holder) return false;
-    holder = me;
-    return true;
+    const took = takeScreen(me);
+    if (took) me.open = true;
+    return took;
   }, [me]);
   const release = useCallback(() => {
-    if (holder === me) holder = null;
+    me.open = false;
+    leaveScreen(me);
   }, [me]);
   // a page that leaves with its layer open lets the others play again
-  useEffect(() => release, [release]);
+  // (React may take an effect down and put it back with the layer still open: it holds the screen again)
+  useEffect(() => {
+    if (me.open) takeScreen(me);
+    return () => leaveScreen(me);
+  }, [me]);
+  // the button it was opened from gets the keyboard back when it closes, whatever its start card did
+  const opener = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    const to = opener.current;
+    if (now || !to) return;
+    opener.current = null;
+    if (to.isConnected && document.activeElement === document.body)
+      to.focus({ preventScroll: true });
+  }, [now]);
   const play = useCallback(
     (request: PlayRequest, from?: Element | null) => {
       if (!take()) return;
+      // Safari does not focus a pressed button, so there it is the one handed in
+      const had = document.activeElement;
+      const by = had && had !== document.body ? had : from;
+      opener.current = by instanceof HTMLElement ? by : null;
       let starting: Opening | undefined;
       if (clerk.ready || !waitsForClerk(request.kind)) {
         speedStart("quiz_start");
@@ -93,7 +126,12 @@ export function usePlay(
         // the layer reports a failure; an unhandled rejection here would only be noise
         starting.catch(() => undefined);
       }
-      setNow({ request, from: from?.getBoundingClientRect() ?? null, starting });
+      setNow({
+        request,
+        from: from?.getBoundingClientRect() ?? null,
+        starting,
+        Layer: ready ?? LazyPlayLayer,
+      });
     },
     [clerk.ready, clerk.who, take]
   );
@@ -102,40 +140,49 @@ export function usePlay(
   const reopen = useCallback(
     (kept: Kept) => {
       if (!take()) return false;
-      setNow({ request: kept.request, from: null, resume: kept });
+      setNow({ request: kept.request, from: null, resume: kept, Layer: ready ?? LazyPlayLayer });
       return true;
     },
     [take]
   );
+  const kind = now?.request.kind ?? "demo";
   const shut = (finished: boolean, at?: Begun) => {
     release();
     // what was made ready was for the student as they were before this
     if (finished) forgetWarm();
     setNow(null);
+    // left part way: what they answered is kept, and Start takes it up again. A time trial has said so
+    // already, in the question it asks before it lets them go.
+    if (!finished && at?.answered && KEPT.has(kind)) say("Your progress is saved.");
     onClosed?.(finished, at);
   };
   // a tough set's next step is its skill's lesson, opened over the page the set was started from
   const lesson = useLessonPlayer();
+  const router = useRouter();
   const skillId = now && "skillId" in now.request ? now.request.skillId : undefined;
   const toLesson =
     skillId && skill72(skillId)
       ? () => {
           shut(true);
+          // the page under the lesson shows what the set changed
+          router.refresh();
           void lesson.open(skillId);
         }
       : undefined;
   // on the page's body, so no moving or clipped parent (a sliding skill page) holds it in
   const quiz = now
     ? createPortal(
-        <LazyPlayLayer
-          key={JSON.stringify(now.request)}
-          request={now.request}
-          from={now.from}
-          starting={now.starting}
-          resume={now.resume}
-          actions={{ lesson: toLesson, ...actions }}
-          onClose={shut}
-        />,
+        <PlayWaitBack.Provider value={() => shut(false)}>
+          <now.Layer
+            key={JSON.stringify(now.request)}
+            request={now.request}
+            from={now.from}
+            starting={now.starting}
+            resume={now.resume}
+            actions={{ lesson: toLesson, ...actions }}
+            onClose={shut}
+          />
+        </PlayWaitBack.Provider>,
         document.body
       )
     : null;
@@ -143,6 +190,9 @@ export function usePlay(
     <>
       {quiz}
       {lesson.layer}
+      {lesson.failed && (
+        <Say tone="problem">The lesson didn&rsquo;t load. Try again in a moment.</Say>
+      )}
     </>
   );
   return {

@@ -1,5 +1,5 @@
 "use client";
-// The skills tile's picture (founder, 2026-12-21): 72 tiles, one a skill. Each skill the student has
+// The skills tile's picture (founder, 2026-12-21): one tile a skill. Each skill the student has
 // proven (every level check question on it right) is a window: the place alive behind the whole
 // page shows through it, sharp, where everything round it is frosted. The rest stay closed tiles.
 // It is a canvas that copies, every frame it is on screen, the part of the place that lies behind
@@ -9,15 +9,23 @@ import { useEffect, useRef } from "react";
 import { prefersStill } from "@/lib/painting/motion";
 import { eachPicture } from "@/lib/places/stage";
 import a from "./plan-art.module.css";
+import { SKILLS72 } from "@/lib/skills/ids72";
 
 const COLS = 9;
-const ROWS = 8;
+const ALL = SKILLS72.length;
+const ROWS = Math.ceil(ALL / COLS);
 const GAP = 0.09; // of a tile's side
+/** Where a tile stands, in tiles from the left and the top; a last row that is not full is centered. */
+const placeOf = (cell: number) => {
+  const row = Math.floor(cell / COLS);
+  const inRow = row === ROWS - 1 ? ALL - row * COLS : COLS;
+  return { x: (cell % COLS) + (COLS - inRow) / 2, y: row };
+};
 /** The tiles in the order they open: from the middle outward, a little shuffled; always the same. */
-const ORDER = Array.from({ length: COLS * ROWS }, (_, cell) => {
-  const dx = (cell % COLS) - (COLS - 1) / 2;
-  const dy = Math.floor(cell / COLS) - (ROWS - 1) / 2;
-  return { cell, key: Math.hypot(dx, dy) + (((cell * 37 + 11) % 72) / 72) * 2.6 };
+const ORDER = Array.from({ length: ALL }, (_, cell) => {
+  const { x, y } = placeOf(cell);
+  const off = Math.hypot(x - (COLS - 1) / 2, y - (ROWS - 1) / 2);
+  return { cell, key: off + (((cell * 37 + 11) % ALL) / ALL) * 2.6 };
 })
   .sort((x, y) => x.key - y.key)
   .map((x) => x.cell);
@@ -54,8 +62,7 @@ function drawBehind(
 
 export function SkillWindows({ open: proven }: { open: number }) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const all = COLS * ROWS;
-  const open = Math.max(0, Math.min(all, proven));
+  const open = Math.max(0, Math.min(ALL, proven));
   useEffect(() => {
     const el = canvas.current;
     const ctx = el?.getContext("2d");
@@ -97,16 +104,11 @@ export function SkillWindows({ open: proven }: { open: number }) {
       const step = side * (1 + GAP);
       const shut = new Path2D();
       const windows = new Path2D();
-      for (let cell = 0; cell < all; cell++) {
+      for (let cell = 0; cell < ALL; cell++) {
         const n = TURN.get(cell)!;
         const isOpen = n < open && (still || now - seenAt > 300 + n * 28);
-        (isOpen ? windows : shut).roundRect(
-          (cell % COLS) * step,
-          Math.floor(cell / COLS) * step,
-          side,
-          side,
-          side * 0.24
-        );
+        const { x, y } = placeOf(cell);
+        (isOpen ? windows : shut).roundRect(x * step, y * step, side, side, side * 0.24);
       }
       ctx.fillStyle = "rgb(255 255 255 / 0.08)";
       ctx.fill(shut);
@@ -140,6 +142,13 @@ export function SkillWindows({ open: proven }: { open: number }) {
       cancelAnimationFrame(frame);
       leave();
     };
-  }, [all, open]);
-  return <canvas ref={canvas} className={a.windows} aria-hidden="true" />;
+  }, [open]);
+  return (
+    <canvas
+      ref={canvas}
+      className={a.windows}
+      style={{ aspectRatio: `${COLS + (COLS - 1) * GAP} / ${ROWS + (ROWS - 1) * GAP}` }}
+      aria-hidden="true"
+    />
+  );
 }

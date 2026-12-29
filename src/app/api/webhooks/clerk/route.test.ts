@@ -6,6 +6,7 @@ const t = vi.hoisted(() => ({
   user: null as null | { id: string; role: string },
   plans: [] as Record<string, unknown>[],
   updates: [] as Record<string, unknown>[],
+  erased: false,
   updateError: null as null | { message: string },
   stripe: vi.fn(async () => ({})),
   alert: vi.fn(async (..._: unknown[]) => undefined),
@@ -27,6 +28,7 @@ vi.mock("@/lib/integrations/stripe/client", () => ({
 vi.mock("@/lib/supabase/server", () => ({
   createAdminClient: () => ({
     from: (table: string) => ({
+      delete: () => ({ eq: async () => ({ error: null }) }),
       select: () => ({
         eq: () => ({
           maybeSingle: async () => ({ data: t.user, error: null }),
@@ -34,7 +36,13 @@ vi.mock("@/lib/supabase/server", () => ({
         }),
       }),
       update: (row: Record<string, unknown>) => ({
-        eq: async () => (t.updates.push(row), { error: t.updateError }),
+        eq: () => ({
+          // only a record that was not erased takes the change
+          is: async (column: string) => {
+            if (column === "erased_at" && !t.erased) t.updates.push(row);
+            return { error: t.updateError };
+          },
+        }),
       }),
     }),
   }),
@@ -55,6 +63,7 @@ beforeEach(() => {
   vi.stubEnv("CLERK_WEBHOOK_SIGNING_SECRET", "made-up");
   Object.assign(t, { event: null, user: { id: "u1", role: "student" }, plans: [], updates: [] });
   t.updateError = null;
+  t.erased = false;
 });
 
 describe("the Clerk webhook", () => {
@@ -62,6 +71,14 @@ describe("the Clerk webhook", () => {
     expect((await post()).status).toBe(400);
     vi.stubEnv("CLERK_WEBHOOK_SIGNING_SECRET", "");
     expect((await post()).status).toBe(404);
+    expect(t.updates).toEqual([]);
+  });
+
+  it("writes nothing onto a record that was erased", async () => {
+    t.event = { type: "user.updated", data: { id: "user_1" } };
+    t.clerk = account("verified");
+    t.erased = true;
+    expect((await post()).status).toBe(200);
     expect(t.updates).toEqual([]);
   });
 

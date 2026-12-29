@@ -9,6 +9,7 @@
 //   2. Requirements: each with its count and one pill.
 //   3. Outcomes: what the family gets at each SAT result (offer.ts, GUARANTEE.outcomes), folded shut
 //      until asked for.
+import DidntLoad from "@/app/dashboard/student/_portal/DidntLoad";
 import { GUARANTEE } from "@/lib/marketing/offer";
 import type { PromiseState, PromiseStatus, ReqState, Requirement } from "@/lib/parent/promise";
 import { Empty, More, Piece } from "./bits";
@@ -92,11 +93,11 @@ function proState(s: Standing): { word: string; tone: Tone } {
 
 /** The guarantee in a word, for Home: the state this page opens with. Null without one. */
 export function guaranteeState(
-  child: Pick<ChildView, "guarantee" | "promise" | "pro">
+  child: Pick<ChildView, "guarantee" | "promise" | "pro" | "failed">
 ): { word: string; tone: Tone } | null {
   if (child.guarantee && child.promise)
     return { word: STATE_WORD[child.promise.state], tone: STATE_TONE[child.promise.state] };
-  return child.pro ? proState(child.pro) : null;
+  return child.pro && !child.failed.includes("guarantee") ? proState(child.pro) : null;
 }
 
 /* The Pro guarantee, read only: the same standing the student sees in Settings, counted on the
@@ -163,6 +164,12 @@ export function Guarantee() {
   const { ask } = useParent();
   const g = child.guarantee;
   const p = child.promise;
+  if ((!g || !p) && child.failed.includes("guarantee"))
+    return (
+      <Piece title="Guarantee">
+        <DidntLoad inline />
+      </Piece>
+    );
   if ((!g || !p) && child.pro) return <ProGuarantee s={child.pro} />;
   if (!g || !p)
     return (

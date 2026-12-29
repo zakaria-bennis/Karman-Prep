@@ -48,7 +48,16 @@ export function Btn({ label, href }: { label: string; href: string }) {
   return <BtnLink className="btn" label={label} href={href} />;
 }
 
-function BtnLink({ className, label, href }: { className: string; label: string; href: string }) {
+/** The button by itself, the same for everyone. */
+export function BtnLink({
+  className,
+  label,
+  href,
+}: {
+  className: string;
+  label: string;
+  href: string;
+}) {
   return (
     <a className={className} href={href}>
       <span className="lb">{label}</span>

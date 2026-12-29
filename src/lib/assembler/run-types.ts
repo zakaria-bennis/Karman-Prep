@@ -47,9 +47,11 @@ export type RunForm = {
   /** Each generated variant in the run and the real question it counts for (variant-source.ts);
    *  absent when the run holds none. Kept when the run is built, so grading never reads. */
   sources?: Record<string, string>;
-  /** Level check: each question's skill among the 72 (src/lib/skills/ids72.ts), kept when the run
+  /** Level check: each question's skill among the skills (src/lib/skills/ids72.ts), kept when the run
    *  is built, so the result can name skills as the Library does. */
   skills72?: Record<string, string>;
+  /** A mistake set handed in: the questions left blank, which are not saved as answers (mistake-set-run.ts). */
+  blank?: string[];
 };
 
 export type RunResponse = {
@@ -79,6 +81,8 @@ export type SkillMove = {
 export type RunResult = {
   right: number;
   total: number;
+  /** A mistake set, which can be handed in with questions left blank: how many were answered. */
+  answered?: number;
   /** Per section: right of total. */
   sections: {
     key: string;
@@ -89,7 +93,7 @@ export type RunResult = {
   }[];
   /** Skills touched, most moved first. */
   skills: SkillMove[];
-  /** Level check: right of total for each of the 72 skills it asked about (RunForm.skills72). */
+  /** Level check: right of total for each of the skills it asked about (RunForm.skills72). */
   tested72?: { id: string; right: number; total: number }[];
   tokens: number;
   /** Full-length test and diagnostic only: one predicted number per section and a total. */
@@ -98,7 +102,7 @@ export type RunResult = {
   streak?: number;
   /** Time trial only: the round's pace, accuracy and the next round's pace. */
   trial?: TrialRoundResult;
-  /** A portal run: the 72 skills' levels it moved, its coins, the endless run (src/lib/play). */
+  /** A portal run: the skills' levels it moved, its coins, the endless run (src/lib/play). */
   play?: PlayResult;
   /** Bumped by every write after the run finished (play/server/run-result.ts), so two writers never
    *  overwrite each other. Absent until the first. */

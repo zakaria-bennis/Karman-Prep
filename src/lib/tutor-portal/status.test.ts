@@ -31,7 +31,7 @@ const facts: StatusFacts = {
     costly: ["Percentages", "Circle equations", "Boundaries: sentences"],
   },
   done: ["Verb tense"],
-  open: ["Radians"],
+  open: ["Probability"],
   week: { answered: 84, right: 79 },
   improving: [{ skill: "Verb tense", from: 55, to: 80 }],
   weak: [
@@ -133,7 +133,7 @@ describe("draftStatus", () => {
     expect(text).toContain(
       "For homework, Maya was assigned practice sets on Percentages and Transitions (Contrast) in the Karman portal, due Saturday, December 5."
     );
-    expect(text).toContain("The earlier homework on Radians is still open.");
+    expect(text).toContain("The earlier homework on Probability is still open.");
     expect(text).toContain(
       "The next session is scheduled for Saturday, December 5, from 7–8 PM PST."
     );
@@ -172,8 +172,8 @@ describe("draftStatus", () => {
 });
 
 describe("methods", () => {
-  it("has a way of teaching every one of the 72 skills, each reading after its name", () => {
-    expect(Object.keys(METHODS).sort()).toEqual(SKILLS72.map((s) => s.name).sort());
+  it("has a way of teaching every skill, each reading after its name", () => {
+    expect(Object.keys(METHODS).sort()).toEqual(SKILLS72.map((s) => s.id).sort());
     for (const how of Object.values(METHODS)) expect(how).toMatch(/^[a-z][^.]*[^.\s]$|\d\.\d/);
   });
   it("writes a skill's name the way it stands in a sentence", () => {
@@ -184,7 +184,7 @@ describe("methods", () => {
 });
 
 describe("skillsNamed", () => {
-  it("finds the 72 skills a transcript names, in order", () => {
+  it("finds the skills a transcript names, in order", () => {
     expect(
       skillsNamed("ok so today verb tense first, then we did some probability. Verb tense again")
     ).toEqual(["Verb tense", "Probability"]);
@@ -201,8 +201,8 @@ describe("mailtoLink", () => {
 
 describe("the homework sentence follows the homework card", () => {
   it("names exactly the picks, one or several", () => {
-    expect(homeworkSentence("Maya", ["Radians"])).toBe(
-      "For homework, Maya was assigned a practice set on Radians in the Karman portal."
+    expect(homeworkSentence("Maya", ["Probability"])).toBe(
+      "For homework, Maya was assigned a practice set on Probability in the Karman portal."
     );
     expect(homeworkSentence("Maya", [])).toBe(
       "For homework, Maya should keep up with the study plan in the Karman portal."
@@ -213,7 +213,7 @@ describe("the homework sentence follows the homework card", () => {
     const { text } = draftStatus(base);
     const changed = withHomework(text, "Maya", ["Linear functions"], "2026-12-05");
     expect(changed).toContain(
-      "For homework, Maya was assigned a practice set on Linear Functions in the Karman portal, due Saturday, December 5. The earlier homework on Radians"
+      "For homework, Maya was assigned a practice set on Linear Functions in the Karman portal, due Saturday, December 5. The earlier homework on Probability"
     );
     expect(changed.replace(/For homework[^.]*\./, "")).toBe(
       text.replace(/For homework[^.]*\./, "")
@@ -221,6 +221,6 @@ describe("the homework sentence follows the homework card", () => {
   });
 
   it("leaves words the tutor rewrote alone", () => {
-    expect(withHomework("Rewritten by hand.", "Maya", ["Radians"])).toBe("Rewritten by hand.");
+    expect(withHomework("Rewritten by hand.", "Maya", ["Probability"])).toBe("Rewritten by hand.");
   });
 });

@@ -56,4 +56,14 @@ describe("parseTranscript", () => {
       speakers: ["Dana Reyes", "Maya Chen"],
     });
   });
+
+  it("knows a speaker by a device's name, and goes on with a cue's second line", () => {
+    const cue = (n: number, words: string) =>
+      `${n}\n00:00:0${n}.000 --> 00:00:0${n}.900\n${words}\n`;
+    const t = parseTranscript(
+      `WEBVTT\n\n${[cue(1, "mom's iPad: Is it six?"), cue(2, "Dana Reyes: Yes,\nbecause it is half."), cue(3, "mom's iPad: OK.")].join("\n")}`
+    );
+    expect(t.speakers).toEqual(["mom's iPad", "Dana Reyes"]);
+    expect(t.turns.map((x) => x.text)).toEqual(["Is it six?", "Yes, because it is half.", "OK."]);
+  });
 });

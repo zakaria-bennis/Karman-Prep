@@ -22,11 +22,11 @@ export async function takeRevenueSnapshot(
     return { ok: false, error: "The accounts could not be read." };
   }
 
-  // Active renewing plans (Pro, Tutor affiliate) at monthly value.
+  // Active renewing plans (Pro, Tutor affiliate) at monthly value. Free days are not paid for.
   const { data: subRows } = await supabase
     .from("subscriptions")
     .select("user_id, plan_id, billing_term")
-    .in("status", ["active", "trialing"]);
+    .eq("status", "active");
   const activeSubs = (
     (subRows ?? []) as Array<{ user_id: string; plan_id: string; billing_term: string }>
   ).filter((s) => !isMadeUp(s.user_id));

@@ -7,7 +7,7 @@ import { welcomePlan } from "@/lib/mail/student";
 import { appUrl } from "@/lib/reserve/notify";
 import { untypedAdmin } from "@/lib/school/db";
 import { createAdminClient } from "@/lib/supabase/server";
-import { claimOnce } from "./alerts";
+import { claimOnce, releaseClaim } from "./alerts";
 
 export async function welcomeStudent(clerkId: string, subscriptionId: string): Promise<void> {
   try {
@@ -24,16 +24,23 @@ export async function welcomeStudent(clerkId: string, subscriptionId: string): P
         .maybeSingle(),
     ]);
     if (!user?.email) return;
-    if (!(await claimOnce(`welcome:${subscriptionId}`, "welcome", undefined, "welcome"))) return;
-    await sendMail(
+    const key = `welcome:${subscriptionId}`;
+    if (!(await claimOnce(key, "welcome", undefined, "welcome"))) return;
+    const ok = await sendMail(
       user.email,
       welcomePlan({
         first: user.first_name,
         plan: PRO_PLAN.name,
         checked: !!run,
         url: `${appUrl()}${run ? "/dashboard/student" : "/learn/diagnostic"}`,
-      })
-    );
+      }),
+      { once: key }
+    ).catch((e) => {
+      console.error("[billing] the welcome email was refused", e);
+      return false;
+    });
+    // not sent: the claim goes back, so it can go when the free days turn into the paid plan
+    if (!ok) await releaseClaim(key, "welcome");
   } catch (e) {
     console.error("[billing] the welcome email was not sent", e);
   }

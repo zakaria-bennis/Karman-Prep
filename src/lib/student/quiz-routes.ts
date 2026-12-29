@@ -40,12 +40,9 @@ export const domainQuiz = (domainId: string): QuizRoute => ({
  *  `?section=reading` or `?section=math` goes straight to that section's next round. */
 export const TIME_TRIAL: QuizRoute = { path: "/learn/time-trial", ready: true };
 
-/** Full-length exams: the list of twenty, which opens the next one (src/app/learn/tests). The number
- *  is kept for callers; exams go in order, so the list decides which one starts. */
-export const fullLengthTest = (_form: number): QuizRoute => ({
-  path: "/learn/tests",
-  ready: true,
-});
+/** Full-length exams: the list of twenty, which opens the next one (src/app/learn/tests). Exams go in
+ *  order, so the list decides which one starts. */
+export const FULL_LENGTH_TESTS: QuizRoute = { path: "/learn/tests", ready: true };
 
 /** The level check: one timed part a section, which ends in a score and starts the study plan. Left half
  *  way, it opens where the student was. */

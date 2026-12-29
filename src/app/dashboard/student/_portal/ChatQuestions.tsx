@@ -13,22 +13,30 @@ import { createPortal } from "react-dom";
 import MathText from "@/components/learn/MathText";
 import { BROUGHT, type Shared } from "./chatStore";
 import { fromReal, wordsOf } from "./mistakeLogData";
-import { usePortalData } from "./portalData";
+import { UNREAD_WORDS } from "./DidntLoad";
+import { usePortalData, useSittingsSoon } from "./portalData";
 import { dateOf, type Student } from "./progressData";
 import styles from "./chatQuestions.module.css";
 
 const SORTS = ["All", "Flagged", "Reading and Writing", "Math"] as const;
 
 /** A signed-in student's own bookmarked and flagged questions, newest first, once each. Never a full-length
- *  exam's: a classmate may not have taken that exam yet (founder, 2026-12-24). */
+ *  exam's: a classmate may not have taken that exam yet (founder, 2026-12-24). Nor today's Challenge, wherever
+ *  it was answered: everyone has the same one, and a classmate's may still be open. */
 export function savedOf(student: Student): Shared[] {
   const seen = new Set<string>();
   const out: Shared[] = [];
-  for (const session of fromReal(student.sittings ?? [])) {
+  const sessions = fromReal(student.sittings ?? []);
+  const open = new Set(
+    sessions
+      .filter((s) => s.mode === "challenge" && s.day === student.days)
+      .flatMap((s) => s.asked.map((q) => q.questionId))
+  );
+  for (const session of sessions) {
     for (const q of session.asked) {
       if (q.exam || (!q.bookmarked && !q.flagged)) continue;
       const id = q.questionId ?? q.id;
-      if (seen.has(id)) continue;
+      if (seen.has(id) || open.has(id)) continue;
       seen.add(id);
       const day = dateOf(student, q.day).toLocaleDateString("en-US", {
         month: "short",
@@ -100,7 +108,17 @@ export function QuestionPicker({
   useEscape(onLeave);
   // the design page brings made-up questions; a signed-in student only their own
   const real = usePortalData();
-  const mine = useMemo(() => (real ? savedOf(real.student) : BROUGHT), [real]);
+  // the student's past sittings follow the first screen (portalData.tsx)
+  const soon = useSittingsSoon();
+  const mine = useMemo(
+    () =>
+      real
+        ? savedOf(
+            soon && soon !== "failed" ? { ...real.student, sittings: soon.sittings } : real.student
+          )
+        : BROUGHT,
+    [real, soon]
+  );
   const shown = mine.filter(
     (q) => sort === "All" || (sort === "Flagged" ? q.flagged : q.section === sort)
   );
@@ -133,7 +151,13 @@ export function QuestionPicker({
           </header>
           {shown.length === 0 && (
             <p className={styles.none}>
-              {sort === "All" ? "No bookmarked questions yet" : "None here yet"}
+              {soon === null
+                ? "Loading your questions"
+                : soon === "failed"
+                  ? UNREAD_WORDS
+                  : sort === "All"
+                    ? "No bookmarked questions yet"
+                    : "None here yet"}
             </p>
           )}
           <ul className={styles.grid}>

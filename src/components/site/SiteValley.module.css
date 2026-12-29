@@ -23,6 +23,34 @@
     background-image: url("/valley/still-dusk-tall.webp");
   }
 }
+/* The sign-in and sign-up pages, for a visitor who starts at the cabin: photographs of the cabin and of its room, until
+   they are drawn and where a device cannot draw them (scripts/dev/village/stills.mjs). */
+:global(.ks[data-arrive="there"]) .stage[data-visit="in"] {
+  background-image: url("/valley/village/still-in-day.webp");
+}
+:global(.ks[data-arrive="there"][data-mode="dark"]) .stage[data-visit="in"] {
+  background-image: url("/valley/village/still-in-dusk.webp");
+}
+:global(.ks[data-arrive="there"]) .stage[data-visit="up"] {
+  background-image: url("/valley/village/still-up-day.webp");
+}
+:global(.ks[data-arrive="there"][data-mode="dark"]) .stage[data-visit="up"] {
+  background-image: url("/valley/village/still-up-dusk.webp");
+}
+@media (orientation: portrait) {
+  :global(.ks[data-arrive="there"]) .stage[data-visit="in"] {
+    background-image: url("/valley/village/still-in-day-tall.webp");
+  }
+  :global(.ks[data-arrive="there"][data-mode="dark"]) .stage[data-visit="in"] {
+    background-image: url("/valley/village/still-in-dusk-tall.webp");
+  }
+  :global(.ks[data-arrive="there"]) .stage[data-visit="up"] {
+    background-image: url("/valley/village/still-up-day-tall.webp");
+  }
+  :global(.ks[data-arrive="there"][data-mode="dark"]) .stage[data-visit="up"] {
+    background-image: url("/valley/village/still-up-dusk-tall.webp");
+  }
+}
 .canvas {
   position: absolute;
   inset: 0;
@@ -30,10 +58,11 @@
   height: 100%;
   display: block;
   opacity: 0;
-  transition: opacity 0.9s ease;
 }
+/* it fades in, and goes at once: a canvas the graphics card took back is black, and never seen leaving */
 .stage[data-painted] .canvas {
   opacity: 1;
+  transition: opacity 0.9s ease;
 }
 /* held still: each step down the page is a short fade (engine.ts sets data-swap) */
 .stage[data-painted] .canvas[data-swap] {

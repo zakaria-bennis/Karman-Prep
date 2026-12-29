@@ -36,7 +36,7 @@ export const NEXT = {
   guide: ["about", "faq"],
   state: ["guarantee", "program"],
   faq: ["pricing", "contact"],
-  contact: ["pricing", "about"],
+  contact: ["faq", "pricing"],
   schools: ["research", "faq"],
   tutors: ["teach", "research"],
   teach: ["about", "tutors"],
@@ -44,7 +44,6 @@ export const NEXT = {
   refunds: ["guarantee", "contact"],
   privacy: ["cookies", "contact"],
   cookies: ["privacy", "contact"],
-  credits: ["about", "research"],
 } as const satisfies Record<string, readonly [To, To]>;
 
 export type NextFrom = keyof typeof NEXT;

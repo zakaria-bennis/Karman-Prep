@@ -29,6 +29,28 @@ type Row = { id: string; completed_at: string; result: RunResult | null };
 type Line = { label: string; coins: number };
 type Unpaid = NonNullable<PlayCoins["unpaid"]>;
 
+/** Whether any of these runs has unpaid coins or an unfinished Second chance to settle: the same
+ *  conditions `settle` and finishPaidRescues read by, for a caller holding the student's runs. */
+export function owesCoins(
+  runs: readonly {
+    completed_at: string | null;
+    unpaid: unknown;
+    rescued: string | null;
+    rescue_counted: string | null;
+    skill: string | null;
+    moved: unknown;
+  }[],
+  nowMs: number
+): boolean {
+  const since = nowMs - UNPAID_DAYS * 86_400_000;
+  return runs.some(
+    (r) =>
+      r.completed_at !== null &&
+      Date.parse(r.completed_at) >= since &&
+      (!!r.unpaid || (!!r.rescued && !!r.skill && !r.rescue_counted && !!r.moved))
+  );
+}
+
 /** Banks every recent finished run's unpaid coins. The coins banked now. */
 export async function payUnpaidRunCoins(clerkId: string, now = new Date()): Promise<number> {
   return (await settle(clerkId, now)).paid;
@@ -106,6 +128,7 @@ async function payRun(
         clerkId,
         run.id,
         unpaid.right.map((r) => r.questionId),
+        run.result!.play!.mode === "review",
         run.completed_at
       )
     : new Map<string, number>();

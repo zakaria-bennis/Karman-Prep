@@ -1,0 +1,359 @@
+/* ---------- 5. how: ten ways, each with a detailed picture that moves (Ways.tsx, WayArt.tsx). Ink and
+   cream with one accent colour per method. Three on top, four in the middle and three below (founder, 2026-12-28). Each card is one plain sheet of frosted glass, light by day and dark by night, and its picture
+   is drawn straight on it, with nothing behind (founder, 2026-12-28). A card is not a button: it doesn't lift under
+   the pointer (founder, 2026-12-27). ---------- */
+/* the title is one line everywhere (founder, 2026-12-27) */
+.ks .how h2 {
+  max-width: none;
+  white-space: nowrap;
+  font-size: min(5.6vw, 7.8svh, 58px);
+}
+.ks .ways {
+  --i: #1d1a22;
+  --p: #fffaf3;
+  --pane: rgb(232 240 250 / 0.66);
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 14px;
+}
+.ks .ways li {
+  --a: #4f9a6c;
+  position: relative;
+  grid-column: span 3;
+  min-width: 0;
+  display: grid;
+  align-content: start;
+  gap: 3px;
+  padding: 10px 10px 16px;
+  border-radius: 22px;
+  background: var(--pane);
+  -webkit-backdrop-filter: blur(22px) saturate(1.5);
+  backdrop-filter: blur(22px) saturate(1.5);
+  color: var(--i);
+}
+.ks .ways li[data-way="video"] {
+  --a: #9b62b8;
+}
+.ks .ways li[data-way="explain"] {
+  --a: #4a7fc0;
+}
+.ks .ways li[data-way="daily"] {
+  --a: #d2932b;
+}
+.ks .ways li[data-way="challenge"] {
+  --a: #d8664a;
+}
+.ks .ways li[data-way="trial"] {
+  --a: #7b67bd;
+}
+.ks .ways li[data-way="exam"] {
+  --a: #2f9aa0;
+}
+.ks .ways li[data-way="live"] {
+  --a: #c5628b;
+}
+.ks .ways li[data-way="night"] {
+  --a: #5f78cf;
+}
+.ks .ways li[data-way="parents"] {
+  --a: #6f9440;
+}
+/* three, four, three; three on another page stay in one row */
+.ks .ways li:nth-child(-n + 3),
+.ks .ways li:nth-child(n + 8) {
+  grid-column: span 4;
+}
+.ks .ways li.rv {
+  transform: translateY(46px) scale(0.95);
+  transition:
+    opacity 0.5s var(--out),
+    transform 0.85s var(--spring);
+}
+.ks .ways li.rv.on {
+  transform: none;
+}
+.ks .way-art {
+  position: relative;
+}
+.ks .way-art svg {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: clamp(118px, 17.4svh, 156px);
+}
+.ks .ways b {
+  padding: 8px 8px 0;
+  font-size: clamp(18px, 1.5vw, 21px);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+.ks .ways span {
+  padding: 0 8px;
+  font-size: 14.5px;
+  line-height: 1.38;
+  /* no lone word on the last line */
+  text-wrap: pretty;
+  color: color-mix(in srgb, var(--i) 86%, transparent);
+}
+@media (max-width: 640px) {
+  .ks .how h2 {
+    font-size: 6.2vw;
+  }
+}
+@media (max-width: 1000px) {
+  .ks .ways li,
+  .ks .ways li:nth-child(n) {
+    grid-column: span 6;
+  }
+}
+@media (max-width: 640px) {
+  .ks .ways li,
+  .ks .ways li:nth-child(n) {
+    grid-column: span 12;
+  }
+  .ks .way-art svg {
+    height: 154px;
+  }
+}
+/* the pictures' parts */
+.ks .ways svg text {
+  font-family: var(--font-hanken), system-ui, sans-serif;
+  fill: var(--i);
+}
+.ks .ways .g-ink,
+.ks .ways .g-inktop {
+  fill: var(--i);
+}
+.ks .ways .g-acc {
+  fill: var(--a);
+}
+.ks .ways .g-none {
+  fill: none;
+}
+.ks .ways .g-edge {
+  stroke: var(--i);
+  stroke-width: 2.5;
+}
+.ks .ways :is(.g-card, .g-chip) {
+  fill: var(--p);
+  stroke: var(--i);
+  stroke-width: 2.5;
+}
+.ks .ways .g-chip {
+  stroke-width: 2;
+}
+.ks .ways :is(.g-shade, .g-seat) {
+  fill: color-mix(in srgb, var(--i) 13%, transparent);
+}
+.ks .ways .g-drop {
+  fill: color-mix(in srgb, var(--i) 16%, transparent);
+}
+.ks .ways .g-shadeacc {
+  fill: color-mix(in srgb, var(--i) 24%, transparent);
+}
+.ks .ways .g-inkbar,
+.ks .ways .g-seatdot {
+  fill: color-mix(in srgb, var(--i) 42%, transparent);
+}
+.ks .ways .g-dot {
+  fill: var(--p);
+}
+.ks .ways .g-shine2 {
+  fill: color-mix(in srgb, var(--p) 28%, transparent);
+}
+.ks .ways .g-board {
+  fill: color-mix(in srgb, var(--a) 12%, var(--p));
+  stroke: var(--i);
+  stroke-width: 2;
+}
+.ks
+  .ways
+  :is(
+    .g-line,
+    .g-thin,
+    .g-tick,
+    .g-cut,
+    .g-shine,
+    .g-accline,
+    .g-arc,
+    .g-ringthin,
+    .g-ringsoft,
+    .g-turn
+  ) {
+  fill: none;
+  stroke: var(--i);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ks .ways .g-thin,
+.ks .ways .g-ringthin {
+  stroke-width: 2.4;
+}
+.ks .ways .g-tick,
+.ks .ways .g-accline {
+  stroke: var(--a);
+  stroke-width: 5;
+}
+.ks .ways .g-cut {
+  stroke: #fff;
+  stroke-width: 3.6;
+}
+.ks .ways .g-shine {
+  stroke: rgba(255, 255, 255, 0.7);
+  stroke-width: 3;
+}
+.ks .ways .g-arc {
+  stroke: var(--a);
+  stroke-width: 10;
+  stroke-dasharray: 1;
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  transform: rotate(-90deg);
+}
+.ks .ways .g-ringsoft {
+  stroke: color-mix(in srgb, var(--i) 13%, transparent);
+  stroke-width: 10;
+}
+.ks .ways .g-turn {
+  stroke: var(--a);
+  stroke-width: 4.5;
+}
+.ks .ways .g-num {
+  font-size: 14px;
+  font-weight: 800;
+  opacity: 0.6;
+}
+.ks .ways .g-label {
+  font-size: 16px;
+  font-weight: 800;
+  text-anchor: middle;
+}
+.ks .ways .g-small {
+  font-size: 15px;
+  font-weight: 700;
+}
+.ks .ways .g-letter {
+  font-size: 13px;
+  font-weight: 800;
+  text-anchor: middle;
+}
+.ks .ways .g-badge {
+  font-size: 11.5px;
+  font-weight: 800;
+  text-anchor: middle;
+  fill: #fff;
+}
+.ks .ways :is(.g-tick, .g2-strike, .g2-write, .g2-note, .g7-under) {
+  stroke-dasharray: 1;
+}
+.ks .ways .g-math {
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  text-anchor: middle;
+}
+.ks .ways .g-mathacc {
+  fill: var(--a);
+  font-size: 20px;
+}
+.ks .ways .g-barline {
+  fill: none;
+  stroke: var(--p);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ks .ways .g-barbox {
+  fill: none;
+  stroke: var(--p);
+  stroke-width: 1.8;
+}
+.ks .ways .g-bartext {
+  fill: var(--p);
+  font-size: 14px;
+  font-weight: 800;
+  text-anchor: middle;
+}
+.ks .ways .g-leave {
+  fill: #d8523f;
+}
+.ks
+  .ways
+  :is(
+    .g1-box,
+    .g2-badge,
+    .g3-ten,
+    .g3-right,
+    .g3-cross,
+    .g4-cup,
+    .g4-bar,
+    .g4-bar2,
+    .g6-bubble,
+    .g6-bar
+  ) {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+.ks .ways :is(.g4-bar, .g4-bar2, .g6-bar) {
+  transform-origin: 0 50%;
+}
+.ks .ways .g3-road {
+  fill: none;
+  stroke: var(--a);
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+}
+.ks .ways .g3-gap {
+  fill: color-mix(in srgb, var(--p) 45%, transparent);
+  stroke: var(--i);
+  stroke-width: 1.8;
+  stroke-dasharray: 3 4;
+}
+.ks .ways .g3-x {
+  fill: none;
+  stroke: var(--i);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+/* how each picture rests when nothing may move: finished */
+.ks .ways .g1-mark {
+  transform: translateY(-34px);
+}
+.ks .ways .g2-right,
+.ks .ways .g4-slip {
+  fill: var(--a);
+}
+.ks .ways .g2-rightletter {
+  fill: #fff;
+}
+.ks .ways .g3-token {
+  transform: translate(284px, 144px);
+}
+.ks .ways .g3-cross {
+  opacity: 0;
+}
+.ks .ways .g4-bar {
+  transform: scaleX(0.7);
+}
+.ks .ways .g4-bar2 {
+  transform: scaleX(0.3);
+}
+.ks .ways .g6-ring {
+  stroke-dashoffset: 0.22;
+}
+.ks .ways .g6-bar {
+  transform: scaleX(0.8);
+}
+.ks .ways .g7-turn {
+  transform: translate(48px, 46px);
+}
+/* the night: dark glass, with cream drawings */
+.ks.lit[data-mode="dark"] .ways {
+  --i: var(--cream-night);
+  --p: #1d1a22;
+  --pane: rgb(24 21 44 / 0.68);
+}

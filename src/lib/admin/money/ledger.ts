@@ -10,6 +10,8 @@
 //     charge on the day bought, or for a Cohort seat on the
 //     instalment plan, the deposit and each $300 payment on its
 //     date (cohort-installments.ts sets the dates).
+//     A purchase refunded in full stays, at what was given back:
+//     the sale on its day, the refund on its own.
 //   · refunds: subtracted on the day issued.
 // These are the amounts Stripe should have charged, not a read
 // of Stripe itself: a declined renewal that later recovered, a
@@ -18,10 +20,11 @@
 // Prices come from ./_economics (which reads offer.ts).
 // ============================================================
 
-import { openPrograms } from "@/lib/reserve/programs";
+import { notRunning } from "@/lib/reserve/programs";
 import { MARCH_PROGRAM } from "@/lib/marketing/offer";
 import {
   cohortBillingAnchor,
+  cohortStartDate,
   type CohortPayment,
 } from "@/lib/integrations/stripe/cohort-installments";
 import {
@@ -58,6 +61,10 @@ export interface RawPurchase {
   expiresAt: string | null;
   /** Cohort only: paid at once or by deposit and instalments. Null when not recorded. */
   payment: CohortPayment | null;
+  /** Cohort only: the class the seat is in (offer.ts), when its reservation says so. */
+  programId?: string | null;
+  /** Refunded in full and taken back: what it had cost, in cents. `expiresAt` is then the day it ended. */
+  refundedCents?: number;
 }
 
 export interface RawRefund {
@@ -82,12 +89,22 @@ export interface Charge {
 const NEVER_PAID = new Set(["incomplete", "incomplete_expired"]);
 /** Statuses whose latest renewal failed. */
 const UNPAID_NOW = new Set(["past_due", "unpaid"]);
-/** Statuses that count toward MRR today. */
-const LIVE_NOW = new Set(["active", "trialing"]);
+/** Stripe can end a plan a little after its free days do, and nothing was paid then. */
+const LATE = 3_600_000;
 
-/** A renewing subscription Stripe collected at least one payment for. */
+/** A renewing subscription Stripe collected at least one payment for: past its free days, and not ended
+ *  with them. */
 export function everPaid(sub: RawSub): boolean {
-  return isRenewingPlan(sub.planId) && !NEVER_PAID.has(sub.status);
+  if (!isRenewingPlan(sub.planId) || NEVER_PAID.has(sub.status) || sub.status === "trialing")
+    return false;
+  return !(ms(sub.canceledAt) <= ms(sub.trialEnd) + LATE);
+}
+
+/** When its first payment was due: the end of its free days, or the day it began. */
+function payingFrom(sub: RawSub): number {
+  const created = ms(sub.createdAt);
+  const trialEnd = ms(sub.trialEnd);
+  return trialEnd > created ? trialEnd : created;
 }
 
 export function familyOf(planId: string): Family | null {
@@ -100,10 +117,8 @@ const ms = (iso: string | null | undefined) => (iso ? Date.parse(iso) : NaN);
 
 /** Every payment a renewing subscription made up to `now`. */
 export function subscriptionCharges(sub: RawSub, now: number): Charge[] {
-  if (!isRenewingPlan(sub.planId) || NEVER_PAID.has(sub.status)) return [];
-  const created = ms(sub.createdAt);
-  const trialEnd = ms(sub.trialEnd);
-  const first = Number.isFinite(trialEnd) && trialEnd > created ? trialEnd : created;
+  if (!isRenewingPlan(sub.planId) || !everPaid(sub)) return [];
+  const first = payingFrom(sub);
   const canceled = ms(sub.canceledAt);
   const end = Math.min(now, Number.isFinite(canceled) ? canceled : Infinity);
   const term = termOf(sub.planId, sub.term);
@@ -125,17 +140,21 @@ export function subscriptionCharges(sub: RawSub, now: number): Charge[] {
       kind: k === 0 ? "first" : "renewal",
     });
   }
-  if (UNPAID_NOW.has(sub.status) && out.length > 1) out.pop();
+  // The payment page takes the first one, unless free days came before it: then it can fail too.
+  if (UNPAID_NOW.has(sub.status) && (out.length > 1 || sub.trialEnd)) out.pop();
   return out;
 }
 
-/** The instalment dates of a cohort seat bought on the deposit plan (deposit excluded). */
-export function installmentDates(boughtAt: number): number[] {
-  // the cohort being sold that day: once January's registration closes, that is the next one
-  const starts = openPrograms(new Date(boughtAt))[0]?.startDate ?? MARCH_PROGRAM.startDate;
-  const anchor = cohortBillingAnchor(new Date(boughtAt), starts);
+/** The instalment dates of a cohort seat bought on the deposit plan (deposit excluded), on the same rule
+ *  as Stripe's schedule (installment-schedule.ts): from the seat's own class, two weeks apart, and none
+ *  for a class that does not run. */
+export function installmentDates(boughtAt: number, programId?: string | null): number[] {
+  if (notRunning(programId)) return [];
+  const bought = new Date(boughtAt);
+  const anchor = cohortBillingAnchor(bought, cohortStartDate(programId, bought));
   const first = anchor === null ? boughtAt : anchor * 1000;
-  return Array.from({ length: MARCH_PROGRAM.installments.count }, (_, k) => addMonths(first, k));
+  const { count, everyWeeks } = MARCH_PROGRAM.installments;
+  return Array.from({ length: count }, (_, k) => first + k * everyWeeks * 7 * 86_400_000);
 }
 
 /** What a one-time purchase has paid up to `now`. */
@@ -145,9 +164,11 @@ export function purchaseCharges(p: RawPurchase, now: number): Charge[] {
   if (!Number.isFinite(at) || at > now) return [];
   const family = familyOf(p.planId) as Family;
   const base = { planId: p.planId, family, userId: p.userId };
+  if (p.refundedCents !== undefined)
+    return [{ ...base, at, amount: p.refundedCents / 100, kind: "one_time" }];
   if (p.planId === "cohort" && p.payment === "installments") {
     const out: Charge[] = [{ ...base, at, amount: MARCH_PROGRAM.depositAmount, kind: "deposit" }];
-    for (const due of installmentDates(at)) {
+    for (const due of installmentDates(at, p.programId)) {
       if (due <= now) {
         out.push({
           ...base,
@@ -172,12 +193,13 @@ export function ledger(subs: RawSub[], purchases: RawPurchase[], now: number): C
   ].sort((a, b) => a.at - b.at);
 }
 
-/** Whether a subscription was paying at instant t. At or after `now`, only active and trialing count. */
+/** Whether a subscription was paying at instant t. Free days are not paid for. At or
+ *  after `now`, only active counts. */
 export function liveAt(sub: RawSub, t: number, now: number): boolean {
-  if (!isRenewingPlan(sub.planId) || NEVER_PAID.has(sub.status)) return false;
-  if (t >= now) return LIVE_NOW.has(sub.status);
+  if (!everPaid(sub)) return false;
+  if (t >= now) return sub.status === "active";
   const canceled = ms(sub.canceledAt);
-  return ms(sub.createdAt) <= t && (!Number.isFinite(canceled) || canceled > t);
+  return payingFrom(sub) <= t && (!Number.isFinite(canceled) || canceled > t);
 }
 
 /** Monthly recurring revenue at instant t, in dollars (a 3-month plan counts a third a month, a
@@ -213,7 +235,7 @@ export function payingCustomersAt(
   return ids.size;
 }
 
-/** When each paying person first paid (subscription start or purchase). */
+/** When each paying person first paid (a subscription's first payment or a purchase). */
 export function firstPaidAt(subs: RawSub[], purchases: RawPurchase[]): Map<string, number> {
   const first = new Map<string, number>();
   const see = (id: string, at: number) => {
@@ -222,7 +244,7 @@ export function firstPaidAt(subs: RawSub[], purchases: RawPurchase[]): Map<strin
     if (cur === undefined || at < cur) first.set(id, at);
   };
   for (const s of subs) {
-    if (isRenewingPlan(s.planId) && !NEVER_PAID.has(s.status)) see(s.userId, ms(s.createdAt));
+    if (everPaid(s)) see(s.userId, payingFrom(s));
   }
   for (const p of purchases) if (isOneTimePlan(p.planId)) see(p.userId, ms(p.createdAt));
   return first;
@@ -231,7 +253,7 @@ export function firstPaidAt(subs: RawSub[], purchases: RawPurchase[]): Map<strin
 /** Subscriptions that ended in [from, to). */
 export function cancellationsIn(subs: RawSub[], from: number, to: number): RawSub[] {
   return subs.filter((s) => {
-    if (!isRenewingPlan(s.planId) || NEVER_PAID.has(s.status)) return false;
+    if (!everPaid(s)) return false;
     const c = ms(s.canceledAt);
     return Number.isFinite(c) && c >= from && c < to;
   });
@@ -247,7 +269,7 @@ export function monthlyChurn(subs: RawSub[], from: number, to: number): number |
   let exposure = 0;
   for (const s of subs) {
     if (!everPaid(s)) continue;
-    const start = Math.max(from, ms(s.createdAt));
+    const start = Math.max(from, payingFrom(s));
     const c = ms(s.canceledAt);
     const end = Math.min(to, Number.isFinite(c) ? c : Infinity);
     if (end > start) exposure += (end - start) / (30 * 86_400_000);

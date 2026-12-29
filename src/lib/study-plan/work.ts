@@ -1,8 +1,9 @@
 // The study plan in the shape the Homework screen draws (homeworkData.ts). Pure, so it is tested.
 import { skill72 } from "@/lib/skills/ids72";
 import { addDayKey } from "@/lib/dates/calendar-days";
-import { deckPack } from "@/lib/vocabulary/packs";
+import { BACK_PACK, deckPack } from "@/lib/vocabulary/packs";
 import { trialName, trialScopeOf } from "@/lib/play/trial-name";
+import type { BegunMap } from "@/lib/portal/begun";
 import { between } from "@/lib/portal/progress";
 import type { RealWork } from "@/lib/portal/homework";
 import {
@@ -22,6 +23,8 @@ export interface PlanRun {
   day: string;
   mode: string | null;
   skillId: string | null;
+  /** The review of every mistake, not of a few that were picked or one exam's. */
+  whole?: boolean;
   /** A skill set that raised its skill's level. */
   rose: boolean;
   /** A time trial: its skills, its pace, and whether it was passed. */
@@ -33,7 +36,8 @@ export interface PlanRun {
 const same = (a: readonly string[], b: readonly string[]) =>
   a.length === b.length && a.every((id) => b.includes(id));
 
-/** A task is done when its lesson was opened, its pack of cards gone through, or a run of its kind on its skill finished since. */
+/** A task is done when its lesson was opened, its pack of cards gone through, or a run of its kind on its skill finished since.
+ *  "Mistakes to fix" is done by the whole review, never by one mistake fixed (founder, 2026-12-28). */
 export const taskDone = (task: PlanTask, runs: readonly PlanRun[], until = "9999-12-31") =>
   task.done === true ||
   (task.type !== "lesson" &&
@@ -41,6 +45,7 @@ export const taskDone = (task: PlanTask, runs: readonly PlanRun[], until = "9999
     runs.some(
       (r) =>
         r.mode === task.type &&
+        (task.skillId !== ALL_MISTAKES || r.whole === true) &&
         same(r.trial?.skills ?? [r.skillId ?? ALL_MISTAKES], skillsOfTask(task)) &&
         r.day >= task.since &&
         r.day <= until
@@ -59,6 +64,8 @@ const MUCH = {
   set: "8 questions",
   trial: "Time trial",
   review: "Review",
+  // no number: cards that are back can join a pack
+  cards: "Flashcards",
 } as const;
 const SORT = {
   lesson: "lesson",
@@ -84,11 +91,11 @@ export function workOfTask(
     sort: SORT[task.type],
     name:
       pack?.label ??
+      (task.skillId === BACK_PACK ? "Cards to see again" : undefined) ??
       (task.type === "trial"
         ? trialName(trialScopeOf(skillsOfTask(task)))
         : (skill?.name ?? "Mistakes to fix")),
-    much:
-      task.type === "cards" ? `${pack ? pack.end - pack.start : 20} flashcards` : MUCH[task.type],
+    much: MUCH[task.type],
     // unfinished work was carried to the next day, so a past day never calls it missing
     state: task.done ? "done" : from < 0 ? "closed" : "todo",
     from,
@@ -105,6 +112,16 @@ export function workOfTask(
   };
 }
 
+/** Today's half done sets and reviews that can still be finished when the plan's questions have run out: neither the
+ *  free trial nor the 50 questions hold them (assembler/begun-run.ts). */
+export const withBegun = (work: readonly RealWork[], begun: BegunMap): RealWork[] =>
+  work.map((w) => {
+    const { task } = w;
+    if (w.from !== 0 || (task?.type !== "set" && task?.type !== "review")) return w;
+    const finishes = begun[`${task.type}:${skill72(task.skillId)?.id ?? "log"}`]?.finishes;
+    return finishes ? { ...w, task: { ...task, locked: false, finishes } } : w;
+  });
+
 /** The days still to come, through next week's Saturday, as they stand if each day gets done. They are
  *  rebuilt every day, so they are a forecast and never saved. */
 export function forecast(input: {
@@ -114,7 +131,9 @@ export function forecast(input: {
   focus: Focus | null;
   count: number;
 }): StoredDay[] {
-  const { today, student } = input;
+  const { today } = input;
+  // what is back on a day to come depends on the cards answered until then
+  const student = { ...input.student, cardsBack: 0 };
   const done = (d: StoredDay) => ({ ...d, tasks: d.tasks.map((t) => ({ ...t, done: true })) });
   const history = input.days.map((d) => (d.day === today ? done(d) : d));
   const out: StoredDay[] = [];

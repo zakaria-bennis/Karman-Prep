@@ -57,9 +57,7 @@ function textsOf(l: Lesson): Rich[] {
     ...l.strategy.steps,
     ...l.tries.flatMap((t) => [...q(t), ...q(t.twin)]),
     ...l.traps.flatMap((t) => [t.name, t.text]),
-    l.tip.title,
-    ...l.tip.steps,
-    l.tip.note ?? "",
+    ...(l.tip ? [l.tip.title, ...l.tip.steps, l.tip.note ?? ""] : []),
     ...l.quiz.flatMap(q),
   ].flat();
 }
@@ -209,8 +207,9 @@ describe("lessons", () => {
         expect(l.tries.length).toBeLessThanOrEqual(3);
         expect(l.traps.length).toBeGreaterThanOrEqual(2);
         expect(l.traps.length).toBeLessThanOrEqual(3);
-        expect(l.tip.kind).toBe(math ? "calculator" : "reading");
-        if (math) expect(l.tip.type?.length ?? 0).toBeGreaterThan(0);
+        // every Math skill says how to do it on the calculator; a reading tip is there only where it adds something
+        if (math) expect(l.tip?.type?.length ?? 0).toBeGreaterThan(0);
+        if (l.tip) expect(l.tip.kind).toBe(math ? "calculator" : "reading");
         expect(l.quiz.length).toBeGreaterThanOrEqual(3);
         expect(l.quiz.length).toBeLessThanOrEqual(5);
         // the twin is a different question
@@ -236,7 +235,7 @@ describe("lessons", () => {
 
       it("keeps headings short", () => {
         for (const t of l.traps) expect(words(t.name), t.name).toBeLessThanOrEqual(4);
-        expect(words(l.tip.title), l.tip.title).toBeLessThanOrEqual(5);
+        if (l.tip) expect(words(l.tip.title), l.tip.title).toBeLessThanOrEqual(5);
         expect(words(l.strategy.name), l.strategy.name).toBeLessThanOrEqual(5);
       });
 
@@ -246,7 +245,10 @@ describe("lessons", () => {
           ...markErrors(t),
           ...(BRITISH.test(t) ? [`British spelling in: ${t}`] : []),
           ...(/\bofficial\b|bluebook/i.test(t) ? [`forbidden word in: ${t}`] : []),
-          ...(/[—–]/.test(t) ? [`a long dash in: ${t}`] : []),
+          // a pair of dashes is one of the marks this lesson teaches, and nothing else uses one
+          ...(/[—–]/.test(t) && file !== "rw-essential-and-extra-details"
+            ? [`a long dash in: ${t}`]
+            : []),
         ]);
         expect(errors).toEqual([]);
       });
@@ -279,7 +281,7 @@ describe("lessons", () => {
 });
 
 describe("lesson coverage", () => {
-  it("only uses the 72 skills", () => {
+  it("only uses skills of the list", () => {
     const ids = new Set(SKILLS72.map((s) => s.id));
     for (const { file } of LESSONS) expect(ids.has(file), file).toBe(true);
   });

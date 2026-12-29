@@ -14,6 +14,7 @@
  */
 import { behind, cover, onLayers, onZoom, zoomed } from "@/lib/flight/hold";
 import { Sharpness } from "@/lib/flight/sharpness";
+import { skyTurn } from "@/lib/themes/sky-turn";
 import type { StateScene } from "./scene";
 
 export interface WorldOptions {
@@ -29,13 +30,11 @@ export interface WorldOptions {
 
 const MOVING_MS = 1000 / 60;
 const DRIFT_MS = 1000 / 30;
-const TURN_MS = 1500;
 const STOPS = 4;
 const STILL_TIME = 40;
 /** How far through the rise the menu comes out of the scene. */
 const ABOVE = 0.2;
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
-const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 
 /** How far down the page, up to the empty stretch, and how far through it. */
 export function whereNow(rise: HTMLElement): { p: number; rise: number } {
@@ -197,8 +196,8 @@ export class World {
       if (!this.turn ? want !== Math.round(this.night) : want !== this.turn.to)
         this.turn = { from: this.night, to: want, at: now };
       if (this.turn) {
-        const t = Math.min(1, (now - this.turn.at) / TURN_MS);
-        this.night = this.turn.from + (this.turn.to - this.turn.from) * ease(t);
+        const t = skyTurn(now - this.turn.at);
+        this.night = this.turn.from + (this.turn.to - this.turn.from) * t;
         if (t >= 1) this.turn = null;
       }
       this.sharp.draw(

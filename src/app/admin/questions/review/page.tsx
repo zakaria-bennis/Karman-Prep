@@ -17,11 +17,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { WbPage, WbStats } from "@/components/admin/workbench";
 import {
+  countBankQuestions,
+  countNeedingReview,
   selectQuestionsNeedingReview,
   selectNeedsReviewSourcePdfs,
   selectBankQuestions,
 } from "@/lib/supabase/queries/quiz";
 import { selectRejectedQuestionCount } from "@/lib/supabase/queries/quiz/rejected";
+import { pageNumber } from "@/lib/admin/question-list";
+import { Pager } from "../Pager";
 import ReviewClient from "./ReviewClient";
 import { adminPage } from "@/lib/admin/portal/guard";
 
@@ -33,6 +37,7 @@ interface PageProps {
     flag_type?: string;
     domain?: string;
     source_pdf?: string;
+    page?: string;
   }>;
 }
 
@@ -46,24 +51,37 @@ export default async function QuestionReviewPage({ searchParams }: PageProps) {
       ? params.flag_type
       : undefined;
 
-  const [flagged, sourcePdfs, bankAll, allFlagged, rejectedCount] = await Promise.all([
-    selectQuestionsNeedingReview({
-      flag_type,
-      domain: params.domain || undefined,
-      source_pdf: params.source_pdf || undefined,
-    }),
+  const page = pageNumber(params.page);
+  const [questions, sourcePdfs, rejected, flagged, bank, skip, partial_emit] = await Promise.all([
+    // only the open tab's questions, a page of them
+    activeTab === "bank"
+      ? selectBankQuestions(page)
+      : selectQuestionsNeedingReview(
+          {
+            flag_type,
+            domain: params.domain || undefined,
+            source_pdf: params.source_pdf || undefined,
+          },
+          page
+        ),
     selectNeedsReviewSourcePdfs(),
-    selectBankQuestions(),
-    selectQuestionsNeedingReview(), // unfiltered, for header counts
     selectRejectedQuestionCount(),
+    countNeedingReview(),
+    countBankQuestions(),
+    countNeedingReview({ flag_type: "skip" }),
+    countNeedingReview({ flag_type: "partial_emit" }),
   ]);
-
-  const counts = {
-    flagged: allFlagged.length,
-    bank: bankAll.length,
-    skip: allFlagged.filter((q) => q.import_flag_type === "skip").length,
-    partial_emit: allFlagged.filter((q) => q.import_flag_type === "partial_emit").length,
+  const counts = { flagged, bank, skip, partial_emit };
+  const hrefOf = (to: number) => {
+    const q = new URLSearchParams();
+    for (const key of ["tab", "flag_type", "domain", "source_pdf"] as const)
+      if (params[key]) q.set(key, params[key]);
+    q.set("page", String(to));
+    return `/admin/questions/review?${q}`;
   };
+  const pager = (
+    <Pager page={questions.page} pages={questions.pages} total={questions.total} href={hrefOf} />
+  );
 
   return (
     <WbPage
@@ -72,10 +90,7 @@ export default async function QuestionReviewPage({ searchParams }: PageProps) {
       actions={
         <>
           <Link className="wb-btn" href="/admin/questions/rejected">
-            Rejected ({rejectedCount})
-          </Link>
-          <Link className="wb-btn" href="/admin/curriculum">
-            Back to admin
+            Rejected ({rejected.toLocaleString("en-US")})
           </Link>
         </>
       }
@@ -84,15 +99,18 @@ export default async function QuestionReviewPage({ searchParams }: PageProps) {
         items={[
           { label: "In the bank", value: counts.bank },
           { label: "Flagged", value: counts.flagged },
-          { label: "Partial emit", value: counts.partial_emit },
-          { label: "Skip", value: counts.skip },
+          { label: "Needs review", value: counts.partial_emit },
+          { label: "Unsolvable", value: counts.skip },
         ]}
       />
 
+      {pager}
       <ReviewClient
+        // another tab, filter or page starts with nothing ticked: a bulk reject deletes, and must never
+        // take a question that is not on the screen
+        key={hrefOf(questions.page)}
         activeTab={activeTab}
-        flagged={flagged}
-        bank={bankAll}
+        questions={questions.rows}
         sourcePdfs={sourcePdfs}
         counts={counts}
         activeFilters={{
@@ -101,6 +119,7 @@ export default async function QuestionReviewPage({ searchParams }: PageProps) {
           source_pdf: params.source_pdf || undefined,
         }}
       />
+      {pager}
     </WbPage>
   );
 }

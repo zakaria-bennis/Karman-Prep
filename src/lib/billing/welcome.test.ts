@@ -5,6 +5,7 @@ const m = vi.hoisted(() => ({
   user: null as null | { email: string; first_name: string | null },
   run: null as null | { id: string },
   claim: vi.fn(async () => true),
+  release: vi.fn(async () => {}),
   send: vi.fn(async (_to: string, _mail: Mail) => true),
 }));
 vi.mock("@/lib/school/db", async () => {
@@ -22,7 +23,7 @@ vi.mock("@/lib/supabase/server", () => ({
     },
   }),
 }));
-vi.mock("./alerts", () => ({ claimOnce: m.claim }));
+vi.mock("./alerts", () => ({ claimOnce: m.claim, releaseClaim: m.release }));
 vi.mock("@/lib/reserve/notify", () => ({
   appUrl: () => "https://karmanprep.com",
 }));
@@ -62,4 +63,15 @@ it("is sent once for a plan, and a refused email never throws", async () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   m.send.mockRejectedValueOnce(new Error("refused"));
   await expect(welcomeStudent("user_1", "sub_1")).resolves.toBeUndefined();
+});
+
+it("gives its claim back when it was not sent, and only then", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  await welcomeStudent("user_1", "sub_1");
+  expect(m.release).not.toHaveBeenCalled();
+  m.send.mockRejectedValueOnce(new Error("refused"));
+  await welcomeStudent("user_1", "sub_1");
+  m.send.mockResolvedValueOnce(false);
+  await welcomeStudent("user_1", "sub_1");
+  expect(m.release.mock.calls).toEqual(Array(2).fill(["welcome:sub_1", "welcome"]));
 });

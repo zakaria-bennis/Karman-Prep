@@ -1,13 +1,14 @@
 // A finished run said as an ending (end-view.ts). Pure, so it can be tested and shared.
 import type { RunView } from "@/lib/assembler/run-types";
 import { TRIAL_MODULE } from "@/lib/student/time-trial";
-import type { EndAnswer, EndView, Level } from "./end-view";
+import type { EndAnswer, EndView, LevelMove } from "./end-view";
 
 /** The ending's facts for a finished run. `wallet` is the balance to start the counter from when
- *  the run could not say it (the coin ledger not there yet); `worked` is each question's time. */
+ *  the run could not say it (the coin ledger not there yet); `openMs` is how long each question of a time
+ *  trial was open; without it the time saved with its answer stands. */
 export function endFromRun(
   view: RunView,
-  fallback: { wallet: number; worked?: Record<string, number> }
+  fallback: { wallet: number; openMs?: Record<string, number> }
 ): EndView {
   const play = view.result?.play;
   const section = view.sections[0];
@@ -20,8 +21,8 @@ export function endFromRun(
         review: a.review || undefined,
         missedAt: a.missedAt || undefined,
         skill: a.skill || undefined,
-        seconds: fallback.worked?.[a.questionId]
-          ? Math.round(fallback.worked[a.questionId] / 1000)
+        seconds: fallback.openMs?.[a.questionId]
+          ? Math.round(fallback.openMs[a.questionId] / 1000)
           : a.seconds,
       }))
     : asked
@@ -41,6 +42,12 @@ export function endFromRun(
     multiplier: coins?.multiplier ?? 1,
     ...(coins?.unpaid ? { unpaid: true } : {}),
   };
+  const risks: LevelMove[] = (play?.risks ?? []).map((r) => ({
+    skill: r.skill,
+    from: r.level,
+    to: r.level,
+    risk: r.now,
+  }));
   const mode =
     play?.mode ??
     (view.kind === "daily-ten" ? "daily" : view.kind === "time-trial" ? "trial" : "set");
@@ -49,7 +56,10 @@ export function endFromRun(
       ...base,
       activity: "daily",
       title: "Daily 10",
-      moves: (play?.moves ?? []).map((m) => ({ skill: m.skill, from: m.from, to: m.to })),
+      moves: [
+        ...(play?.moves ?? []).map((m) => ({ skill: m.skill, from: m.from, to: m.to })),
+        ...risks,
+      ],
       streak: play?.streak ?? (view.result?.streak ? { days: view.result.streak } : undefined),
     };
   if (mode === "endless") {
@@ -61,7 +71,7 @@ export function endFromRun(
       endless: { run, best, newBest: run > best, hearts: play?.endless?.hearts ?? 3 },
     };
   }
-  if (mode === "review") return { ...base, activity: "review" };
+  if (mode === "review") return { ...base, activity: "review", answered: view.result?.answered };
   if (mode === "trial") {
     const t = view.result?.trial;
     const subject = section?.subject ?? "reading";
@@ -79,6 +89,7 @@ export function endFromRun(
       title: section?.title?.replace(/, round \d+$/, "") ?? "Time trial",
       right: t?.correct ?? right,
       total: t?.questions ?? answers.length,
+      answered: t?.answered,
       trial: t
         ? {
             kind,
@@ -105,7 +116,12 @@ export function endFromRun(
     // all on the one skill the title names, so its answers are circles alone
     answers: answers.map((a) => ({ ...a, skill: undefined })),
     level: level
-      ? { skill: level.skill, from: level.from as Level, to: level.to as Level }
+      ? {
+          skill: level.skill,
+          from: level.from,
+          to: level.to,
+          ...(risks[0] && { risk: risks[0].risk }),
+        }
       : undefined,
   };
 }

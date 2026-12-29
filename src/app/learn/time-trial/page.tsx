@@ -5,6 +5,7 @@ import { TimeTrialFlow } from "@/components/quiz-flows/Flows";
 import { TrialPicker } from "@/components/quiz-flows/TrialPicker";
 import { loadFlowUser } from "@/components/quiz-flows/load-user";
 import { loadTrialStatus, trialSectionSchema } from "@/lib/assembler/time-trial-run";
+import { seedOf } from "@/lib/play/server/shuffle-seed";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Time trial" };
@@ -21,8 +22,12 @@ type Props = { searchParams?: Promise<{ section?: string; again?: string }> };
 /** Time trials: pick a section, then one module against the clock at the student's pace. */
 export default async function TimeTrialPage({ searchParams }: Props) {
   const { section, again } = query.parse((await searchParams) ?? {});
-  const { clerkId, user } = await loadFlowUser();
-  const status = await loadTrialStatus(clerkId);
+  let statusRead: ReturnType<typeof loadTrialStatus> | undefined;
+  const { clerkId, user } = await loadFlowUser((id) => {
+    statusRead = loadTrialStatus(id);
+    statusRead.catch(() => undefined);
+  });
+  const status = await (statusRead ?? loadTrialStatus(clerkId));
   const picked = section ? status.find((s) => s.section === section) : undefined;
   if (!picked)
     return (
@@ -39,6 +44,7 @@ export default async function TimeTrialPage({ searchParams }: Props) {
       start={picked.start}
       resumable={picked.open}
       exitHref={EXIT}
+      shuffleSeed={seedOf(clerkId)}
     />
   );
 }

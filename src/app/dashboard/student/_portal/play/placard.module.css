@@ -370,13 +370,54 @@
   transform: scale(0.98);
 }
 
+/* the questions are on their way: a ring turns before the words */
+.ring {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  margin-right: 10px;
+  border: 2.5px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  vertical-align: -3px;
+  animation: ring 0.9s linear infinite;
+}
+
+@keyframes ring {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ring {
+    animation: none;
+  }
+}
+
 .start[data-busy] {
   opacity: 0.7;
-  cursor: progress;
+  cursor: default;
 }
 
 .slow {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
   font-size: 15px;
+}
+
+.slow button {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: inherit;
+  font: 700 16px/1 var(--font-hanken, system-ui);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
 }
 
 @media (max-width: 639px) {

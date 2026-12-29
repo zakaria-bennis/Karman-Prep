@@ -3,8 +3,10 @@
  * every answer with its time (migration 20261122030000_exams.sql). Service role; every caller has already
  * checked who the student is.
  */
+import { keptFor } from "@/lib/cache/kept";
 import type { ExamPath } from "@/lib/quiz/signals";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { CLASS_BOOKING, hasClassSeat } from "@/lib/plans/class-seat";
 import { createAdminClient } from "@/lib/supabase/server";
 import { formItemsFrom } from "./form-items";
 import {
@@ -141,6 +143,7 @@ export async function sittingsOf(studentId: string): Promise<SittingRecord[]> {
   return ((data ?? []) as SittingRow[]).map(toSitting);
 }
 
+/** Starts a sitting and gives it back as saved. */
 export async function insertSitting(input: {
   studentId: string;
   form: number;
@@ -148,7 +151,7 @@ export async function insertSitting(input: {
   /** Started by the admin or development test switch, past the limits. */
   testSwitch: boolean;
   plan: SittingPlan;
-}): Promise<string> {
+}): Promise<SittingRecord> {
   const { data, error } = await db()
     .from("exam_sittings")
     .insert({
@@ -159,13 +162,13 @@ export async function insertSitting(input: {
       started_at: input.plan.modules[0].startedAt,
       plan: input.plan,
     })
-    .select("id")
+    .select(SITTING_COLUMNS)
     .single();
   if (error) {
     if (error.code === "23505") throw new Error("Exam already started");
     throw new Error("Exam could not be started");
   }
-  return (data as { id: string }).id;
+  return toSitting(data as SittingRow);
 }
 
 /** Saves a new plan only if nobody saved another since `from` was read. False when someone did. */
@@ -304,7 +307,11 @@ export async function completePicks(userId: string | null, form: number, at: Dat
   if (!userId) return 0;
   const { data, error } = await db()
     .from("tutor_homework")
-    .update({ status: "completed", completed_at: at.toISOString(), updated_at: at.toISOString() })
+    .update({
+      status: "completed",
+      completed_at: at.toISOString(),
+      updated_at: new Date().toISOString(),
+    })
     .eq("student_user_id", userId)
     .eq("status", "assigned")
     .eq("exam_form", form)
@@ -341,8 +348,21 @@ export async function studentFacts(clerkId: string): Promise<StudentFacts> {
   };
 }
 
+/** Whether the student's live class is open to them (class-seat.ts). One that cannot be read counts as open,
+ *  so a class day is never let through on a guess. */
+async function classOpen(userId: string): Promise<boolean> {
+  try {
+    const { data } = await db().from("users").select("clerk_id").eq("id", userId).maybeSingle();
+    const clerkId = (data as { clerk_id?: string } | null)?.clerk_id;
+    return !clerkId || (await hasClassSeat(clerkId));
+  } catch (error) {
+    console.error("[exams] class seat not read:", error);
+    return true;
+  }
+}
+
 /**
- * A student's live classes (their cohorts' `sessions`) and tutoring sessions (`bookings`) that begin
+ * A student's live classes (their cohorts' `sessions`, while that class is open to them) and tutoring sessions (`bookings`) that begin
  * between two moments, canceled ones left out: a full-length exam is not started on such a day
  * (start-rule.ts). A read that fails throws, so a start is never let through on a guess.
  */
@@ -351,7 +371,7 @@ export async function sessionStarts(userId: string, from: Date, to: Date): Promi
   const [bookings, memberships] = await Promise.all([
     db()
       .from("bookings")
-      .select("scheduled_start")
+      .select("scheduled_start, plan_tier")
       .eq("student_id", userId)
       .neq("status", "cancelled")
       .gte("scheduled_start", range[0])
@@ -373,15 +393,20 @@ export async function sessionStarts(userId: string, from: Date, to: Date): Promi
     : { data: [], error: null };
   if (classes.error) throw new Error("Classes could not be loaded");
   type Row = { scheduled_start: string };
+  const booked = (bookings.data ?? []) as (Row & { plan_tier: string | null })[];
+  const ofClass = (b: (typeof booked)[number]) => b.plan_tier === CLASS_BOOKING;
+  const open = !(classes.data?.length || booked.some(ofClass)) || (await classOpen(userId));
   return [
-    ...((classes.data ?? []) as Row[]).map((r) => ({
+    ...(open ? ((classes.data ?? []) as Row[]) : []).map((r) => ({
       at: r.scheduled_start,
       kind: "class" as const,
     })),
-    ...((bookings.data ?? []) as Row[]).map((r) => ({
-      at: r.scheduled_start,
-      kind: "session" as const,
-    })),
+    ...booked
+      .filter((b) => open || !ofClass(b))
+      .map((r) => ({
+        at: r.scheduled_start,
+        kind: "session" as const,
+      })),
   ];
 }
 
@@ -398,38 +423,23 @@ export async function storeTimeZone(clerkId: string, zone: string): Promise<stri
   return safe;
 }
 
-/** Other full-length results that feed the predicted score: old full-length tests and diagnostics. */
-export async function otherScoredExams(clerkId: string, userId: string | null) {
-  const [{ data: runs }, { data: diagnostics }] = await Promise.all([
-    db()
-      .from("quiz_runs")
-      .select("kind, completed_at, result")
-      .eq("student_id", clerkId)
-      .in("kind", ["full-test", "diagnostic"])
-      .not("completed_at", "is", null)
-      .limit(200),
-    userId
-      ? db()
-          .from("diagnostic_results")
-          .select("taken_at, score_range_low, score_range_high")
-          .eq("user_id", userId)
-          .limit(100)
-      : Promise.resolve({ data: [] }),
-  ]);
-  return {
-    runs: (runs ?? []) as {
-      completed_at: string;
-      result: { predicted?: { total: number } } | null;
-    }[],
-    diagnostics: (diagnostics ?? []) as {
-      taken_at: string;
-      score_range_low: number;
-      score_range_high: number;
-    }[],
-  };
+/** The older full-length tests, taken as quiz runs, which feed the predicted score too. */
+export async function olderFullTests(clerkId: string) {
+  const { data } = await db()
+    .from("quiz_runs")
+    .select("kind, completed_at, result")
+    .eq("student_id", clerkId)
+    .eq("kind", "full-test")
+    .not("completed_at", "is", null)
+    .limit(200);
+  return (data ?? []) as {
+    kind: string;
+    completed_at: string;
+    result: { predicted?: { total: number; reading: number; math: number } } | null;
+  }[];
 }
 
-/** Each question's skill among the 72 (question_skills72, written by the Bank stream). */
+/** Each question's skill among the skills (question_skills72, written by the Bank stream). */
 export async function skill72Tags(ids: readonly string[]): Promise<Map<string, string>> {
   const out = new Map<string, string>();
   for (let i = 0; i < ids.length; i += 200) {
@@ -444,17 +454,22 @@ export async function skill72Tags(ids: readonly string[]): Promise<Map<string, s
   return out;
 }
 
-/** Learned expected times by `${skillId}|${band}` (exam_pace_norms); empty until enough answers. */
-export async function paceNorms(): Promise<Map<string, number>> {
+type PaceNorm = { skill_id: string; band: string; median_seconds: number };
+async function readPaceNorms(): Promise<PaceNorm[]> {
   const { data, error } = await db()
     .from("exam_pace_norms")
     .select("skill_id, band, median_seconds")
     .limit(1000);
-  if (error) return new Map();
-  return new Map(
-    ((data ?? []) as { skill_id: string; band: string; median_seconds: number }[]).map((r) => [
-      `${r.skill_id}|${r.band}`,
-      r.median_seconds,
-    ])
-  );
+  if (error) throw error;
+  return (data ?? []) as PaceNorm[];
 }
+const normsOf = (rows: readonly PaceNorm[]) =>
+  new Map(rows.map((r) => [`${r.skill_id}|${r.band}`, r.median_seconds]));
+
+/** Learned expected times by `${skillId}|${band}` (exam_pace_norms); empty until enough answers. */
+export const paceNorms = (): Promise<Map<string, number>> =>
+  readPaceNorms().then(normsOf, () => new Map());
+
+/** The same, at most ten minutes old: for a page that only tells a slow answer from a usual one. */
+export const keptPaceNorms = (): Promise<Map<string, number>> =>
+  keptFor(10 * 60_000, "exam-pace-norms", readPaceNorms).then(normsOf, () => new Map());

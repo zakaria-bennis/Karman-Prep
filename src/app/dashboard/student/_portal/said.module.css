@@ -8,13 +8,12 @@
   pointer-events: none;
 }
 .said {
+  composes: toast from "../../../../components/portal-kit/toast.module.css";
   max-width: min(460px, 100%);
   min-height: 44px;
   padding: 12px 20px;
   border: 0;
   border-radius: 22px;
-  background: var(--ink);
-  color: var(--on-ink, #fff);
   font: inherit;
   font-size: 16px;
   font-weight: 600;

@@ -5,12 +5,25 @@ import {
   examOrder,
   examPath,
   formOfShown,
+  nextExam,
   PLACEMENT_FORM,
   shownNumber,
 } from "./placement";
 import { examsOnPlan } from "./plan-exams";
 
 const TWENTY = Array.from({ length: 20 }, (_, i) => i + 1);
+
+describe("the next exam", () => {
+  it("is the first one not finished yet, in the order they are taken, whatever the count", () => {
+    expect(nextExam([])).toBe(PLACEMENT_FORM);
+    expect(examName(nextExam([PLACEMENT_FORM])!)).toBe("Full-length exam 1");
+    // Exam 1 taken twice is still followed by Exam 2, not by a third
+    expect(examName(nextExam([PLACEMENT_FORM, 11, 11])!)).toBe("Full-length exam 2");
+    // the placement exam skipped: it is still the first to take
+    expect(nextExam([11, 15])).toBe(PLACEMENT_FORM);
+    expect(nextExam([PLACEMENT_FORM, ...TWENTY])).toBeNull();
+  });
+});
 
 describe("the number an exam is shown by", () => {
   it("gives each of the twenty its own number from 1 to 20, and back", () => {

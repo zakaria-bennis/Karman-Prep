@@ -59,7 +59,7 @@ export function NewClass({
               className={ui.input}
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="January cohort 1200 to 1400"
+              placeholder="Cohort 1200 to 1400"
               autoFocus
             />
           </label>
@@ -129,7 +129,7 @@ export function PlaceSeat({
     <span className={ui.actions} onClick={(e) => e.preventDefault()}>
       <select
         className={ui.select}
-        style={{ width: "auto", maxWidth: 180, minHeight: 36, padding: "4px 10px" }}
+        style={{ width: "auto", maxWidth: 260, minHeight: 36, padding: "4px 36px 4px 12px" }}
         value={pick}
         onChange={(e) => setPick(e.target.value)}
         aria-label="Class"

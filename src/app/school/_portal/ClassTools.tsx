@@ -10,6 +10,7 @@ import { Ask } from "./Ask";
 import { ON_SKY, QUIET } from "./btn";
 import Sheet from "./Sheet";
 import s from "./school.module.css";
+import list from "@/components/portal-kit/select.module.css";
 
 /** Copies, and says so on itself; where copying is not allowed, it says to select it instead. */
 export function CopyButton({ text, label }: { text: string; label: string }) {
@@ -100,7 +101,7 @@ function TeacherPick({
     <label className={s.field}>
       <span>Teacher</span>
       <select
-        className={s.input}
+        className={`${s.input} ${list.select}`}
         value={teacherUserId ?? ""}
         disabled={act.pending}
         onChange={(e) =>
@@ -142,8 +143,13 @@ export function ClassSheet({
   const router = useRouter();
   return (
     <>
-      <button type="button" className={ON_SKY} onClick={() => setOpen(true)}>
-        Settings
+      <button type="button" className={`${ON_SKY} ${s.gear}`} onClick={() => setOpen(true)}>
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+          <path d="M4 7h9M17 7h3M4 17h3M11 17h9" />
+          <circle cx="15" cy="7" r="2" />
+          <circle cx="9" cy="17" r="2" />
+        </svg>
+        <span>Settings</span>
       </button>
       <Sheet open={open} onClose={() => setOpen(false)} title="Class settings">
         <JoinCard classId={classId} code={code} link={link} />

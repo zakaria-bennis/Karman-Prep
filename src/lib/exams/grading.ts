@@ -5,7 +5,8 @@
 import { gradeAgainst } from "@/lib/assembler/run-view";
 import { laterOf } from "./answers";
 import { moduleOf, type ModuleKey, type PlannedModule, type SittingPlan } from "./plan";
-import { loadExamQuestions, type ExamQuestion } from "./questions";
+import type { ReadQuestions } from "./question-reader";
+import type { ExamQuestion } from "./questions";
 import type { GradedAnswer } from "./result";
 import {
   readResponses,
@@ -59,10 +60,11 @@ function graded(
 export async function gradeModule(
   sitting: SittingRecord,
   part: PlannedModule,
+  read: ReadQuestions,
   latest: readonly ResponseRow[] = []
 ): Promise<GradedAnswer[]> {
   const [questions, responses] = await Promise.all([
-    loadExamQuestions(part.questionIds),
+    read(part.questionIds),
     readResponses(sitting.id),
   ]);
   const saved = new Map(
@@ -78,12 +80,13 @@ export async function gradeModule(
 export async function gradedAnswers(
   sitting: SittingRecord,
   plan: SittingPlan,
-  keys: readonly ModuleKey[]
+  keys: readonly ModuleKey[],
+  read: ReadQuestions
 ) {
   const modules = keys.map((key) => moduleOf(plan, key));
   const ids = modules.flatMap((m) => m.questionIds);
   const [questions, responses, tags] = await Promise.all([
-    loadExamQuestions(ids),
+    read(ids),
     readResponses(sitting.id),
     skill72Tags(ids),
   ]);

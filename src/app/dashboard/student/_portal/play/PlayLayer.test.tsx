@@ -4,6 +4,7 @@
 // waits for Clerk, and a Try again never reuses the handed-in read.
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { PlayRequest } from "./usePlay";
 
 const clerk = vi.hoisted(() => ({ ready: false, who: undefined as string | null | undefined }));
 const open = vi.hoisted(() => vi.fn());
@@ -12,16 +13,21 @@ vi.mock("./useClerkWho", () => ({
   useClerkWho: () => clerk,
   waitsForClerk: (kind: string) => kind === "daily",
 }));
-vi.mock("./openActivity", () => ({ openActivity: open, reopenActivity: vi.fn() }));
+const again = vi.hoisted(() => vi.fn());
+vi.mock("./openActivity", () => ({
+  openActivity: open,
+  reopenActivity: vi.fn(),
+  reopenRun: again,
+}));
 vi.mock("./readPlay", () => ({ readPlay: vi.fn(async () => ({ ok: false })) }));
+const coins = vi.hoisted(() => vi.fn());
 vi.mock("@/app/learn/play-actions", () => ({
-  actionFinishStrategy: vi.fn(),
+  actionFinishStrategy: coins,
   actionBeginTrial: begin,
 }));
 const resume = vi.hoisted(() => vi.fn());
 vi.mock("@/app/learn/remix-actions", () => ({ actionOpenRemix: vi.fn() }));
-vi.mock("@/app/learn/question-ask-actions", () => ({ actionAskAboutQuestion: vi.fn() }));
-vi.mock("@/app/learn/check-work-actions", () => ({ actionCheckWork: vi.fn() }));
+vi.mock("@/app/learn/question-ask-actions", () => ({ actionAnswerLooksWrong: vi.fn() }));
 vi.mock("@/app/learn/quiz-run-actions", () => ({ actionResumeRun: resume }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }));
 vi.mock("gsap", () => ({
@@ -63,27 +69,41 @@ vi.mock("./LocalPlay", () => ({
   ),
 }));
 vi.mock("./RunPlay", () => ({
-  RunPlay: ({ view, onFinishing }: { view: unknown; onFinishing(view: unknown): void }) => (
-    <button
-      type="button"
-      data-view={JSON.stringify(view)}
-      onClick={() => onFinishing({ id: "r1" })}
-    >
-      playing run
-    </button>
+  RunPlay: ({
+    view,
+    onFinishing,
+    onError,
+  }: {
+    view: unknown;
+    onFinishing(view: unknown): void;
+    onError(text: string): void;
+  }) => (
+    <>
+      <button
+        type="button"
+        data-view={JSON.stringify(view)}
+        onClick={() => onFinishing({ id: "r1" })}
+      >
+        playing run
+      </button>
+      <button type="button" onClick={() => onError("We could not reach Karman.")}>
+        fail
+      </button>
+    </>
   ),
 }));
-vi.mock("./ChallengePlay", () => ({ ChallengePlay: () => null, ChallengeLook: () => null }));
+vi.mock("./ChallengePlay", () => ({ ChallengePlay: () => null }));
 vi.mock("./ActivityEnd", () => ({
   ActivityEnd: ({
     view,
     actions,
   }: {
-    view: { streak?: { days: number } };
+    view: { streak?: { days: number }; coins: number };
     actions: { review?(): void; next?: { name: string; go(): void } | null };
   }) => (
     <>
       <output>streak {view.streak?.days ?? "not said"}</output>
+      <output>{`${view.coins} coins`}</output>
       <button type="button" onClick={actions.review}>
         review
       </button>
@@ -99,6 +119,7 @@ vi.mock("./ActivityEnd", () => ({
 const portal = vi.hoisted(() => ({ now: null as object | null }));
 vi.mock("../portalData", () => ({ usePortalData: () => portal.now, useStreak: () => 6 }));
 
+const { fewQuestionsMessage } = await import("@/lib/assembler/plan-limit");
 const { PlayLayer } = await import("./PlayLayer");
 const { closeUpgrade, useUpgrade } = await import("../upgradeStore");
 const { tookTask, useAskedTask } = await import("../nextTask");
@@ -124,6 +145,7 @@ beforeEach(() => {
   clerk.ready = false;
   clerk.who = undefined;
   open.mockReset();
+  again.mockReset();
   begin.mockReset();
 });
 afterEach(() => {
@@ -234,6 +256,27 @@ it("offers the free trial at the plan's limit, never a Try again that fails agai
   act(() => closeUpgrade());
 });
 
+it("with too few free questions left for a time trial, says how many and opens the plain upgrade", async () => {
+  portal.now = account({ planId: "free" });
+  const text = fewQuestionsMessage(1, 5);
+  const Sheet = () => <output>{useUpgrade() ?? "shut"}</output>;
+  render(
+    <>
+      <PlayLayer
+        request={{ kind: "set", skillId: "k", skill: "K" }}
+        starting={Promise.resolve({ error: text, limit: true })}
+        onClose={vi.fn()}
+      />
+      <Sheet />
+    </>
+  );
+  await act(async () => {});
+  expect(screen.getByText(text)).toBeTruthy();
+  await press("Start my free trial");
+  expect(screen.getByText("plan")).toBeTruthy();
+  act(() => closeUpgrade());
+});
+
 it("plays a Daily 10 read handed in by its start page at once, before Clerk has loaded", async () => {
   render(<PlayLayer request={daily} starting={opened("handed in")} onClose={() => {}} />);
   await press("Start Daily 10");
@@ -302,6 +345,76 @@ describe("a run whose finish is still being saved (review of PR 411, 2026-12-06)
   });
 });
 
+it("a review whose answer was not saved goes on where it was, never as a new review", async () => {
+  const review: PlayRequest = { kind: "review", questionIds: ["q1", "q2"] };
+  const mine = { id: "r7", completedAt: null, grading: "instant", current: 0 };
+  const run = () => Promise.resolve({ kind: "run" as const, view: mine, seed: "s" });
+  again.mockReturnValue(run());
+  open.mockReturnValue(run());
+  render(<PlayLayer request={review} onClose={() => {}} />);
+  await act(async () => {});
+  await press("fail");
+  await press("Try again");
+  expect(again).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({ view: expect.objectContaining({ id: "r7" }) }),
+    review
+  );
+  expect(open).toHaveBeenCalledOnce();
+  expect(screen.getByText("playing run")).toBeTruthy();
+});
+
+describe("a strategy quiz's coins", () => {
+  const quiz: PlayRequest = { kind: "strategy", skillId: "k", skill: "K", questions: [] };
+  const paid = { ok: true, value: { coins: 12, lines: [], walletBefore: 5, multiplier: 1 } };
+  const play = async () => {
+    render(<PlayLayer request={quiz} starting={opened("its quiz")} onClose={() => {}} />);
+    await act(async () => {});
+    await press("finish");
+  };
+  const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+  beforeEach(() => {
+    vi.useFakeTimers();
+    coins.mockReset();
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it("are asked for again after a dropped connection, once however often Finish is pressed", async () => {
+    coins.mockRejectedValueOnce(new Error("offline")).mockResolvedValue(paid);
+    await play();
+    await press("finish");
+    expect(coins).toHaveBeenCalledOnce();
+    expect(screen.getByRole("status")).toBeTruthy();
+    expect(screen.queryByText(/coins$/)).toBeNull();
+    await wait(1500);
+    expect(coins).toHaveBeenCalledTimes(2);
+    expect(screen.getByText("12 coins")).toBeTruthy();
+  });
+
+  it("out of reach: it says so, and Try again sends the same answers", async () => {
+    coins.mockRejectedValue(new Error("offline"));
+    await play();
+    await wait(6000);
+    expect(screen.getByRole("alert").textContent).toContain("We could not reach Karman.");
+    const sent = coins.mock.calls[0][0];
+    // one name for this finish, so coins paid already are shown and not counted as a second quiz
+    expect(sent.ask).toMatch(/^[0-9a-f-]{36}$/);
+    expect(coins.mock.calls.every(([again]) => again.ask === sent.ask)).toBe(true);
+    coins.mockReset().mockResolvedValue(paid);
+    await press("Try again");
+    await wait(0);
+    expect(coins).toHaveBeenCalledExactlyOnceWith(sent);
+    expect(open).not.toHaveBeenCalled();
+    expect(screen.getByText("12 coins")).toBeTruthy();
+  });
+
+  it("refused by Karman: the ending still comes", async () => {
+    coins.mockResolvedValue({ ok: false, error: "No." });
+    await play();
+    await wait(6000);
+    expect(screen.getByText("0 coins")).toBeTruthy();
+  });
+});
+
 describe("the bad moments: a slow start and a lost connection", () => {
   const set = { kind: "set", skillId: "k", skill: "K" } as const;
   const connection = (onLine: boolean) => {
@@ -324,6 +437,17 @@ describe("the bad moments: a slow start and a lost connection", () => {
     expect(screen.getByText("This is taking longer than usual.")).toBeTruthy();
     await act(async () => screen.getByRole("button", { name: "Back" }).click());
     expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it("a start that never answers is asked for again at a press", async () => {
+    open.mockReturnValueOnce(new Promise(() => {}));
+    render(<PlayLayer request={set} onClose={() => {}} />);
+    await act(() => vi.advanceTimersByTimeAsync(6000));
+    open.mockReturnValue(opened("the second ask"));
+    await act(async () => screen.getByRole("button", { name: "Try again" }).click());
+    await act(async () => {});
+    expect(open).toHaveBeenCalledTimes(2);
+    expect(screen.getByText("playing the second ask")).toBeTruthy();
   });
 
   it("with no connection it says so, and opens by itself once the connection is back", async () => {
@@ -408,6 +532,24 @@ describe("under its placard", () => {
     open.mockReturnValue(run(view({ trial: { multiplier: 1, bar: 0.7 } })));
     render(<PlayLayer request={trial} onClose={() => {}} />);
     await act(async () => {});
+    expect(shownView().startedAt).toBe("2026-12-22T08:00:00.000Z");
+    expect(begin).not.toHaveBeenCalled();
+  });
+
+  it("a round whose submit failed goes back to the same round, however often it is tried", async () => {
+    const mine = view({ trial: { multiplier: 1, bar: 0.7 } });
+    open.mockReturnValue(run(mine));
+    render(<PlayLayer request={trial} onClose={() => {}} />);
+    await act(async () => {});
+    await press("fail");
+    again.mockResolvedValueOnce({ error: "We could not reach Karman." });
+    await press("Try again");
+    again.mockReturnValueOnce(run(mine));
+    await press("Try again");
+    expect(again).toHaveBeenCalledTimes(2);
+    expect(again.mock.calls[1][0]).toMatchObject({ view: { id: mine.id } });
+    // never a new round, and its clock is its own
+    expect(open).toHaveBeenCalledOnce();
     expect(shownView().startedAt).toBe("2026-12-22T08:00:00.000Z");
     expect(begin).not.toHaveBeenCalled();
   });

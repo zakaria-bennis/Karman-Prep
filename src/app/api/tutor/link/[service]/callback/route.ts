@@ -3,11 +3,11 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { tutorCaller } from "@/lib/tutor-portal/access";
 import { AccountReadError } from "@/lib/auth/account-read";
+import { forgetPlace, inSetup, landing } from "@/lib/tutor-connections/way-back";
 import { finishLink, type LinkService } from "@/lib/tutor-portal/links";
 
 export async function GET(req: NextRequest, ctx: { params: Promise<{ service: string }> }) {
   const { service } = await ctx.params;
-  const back = new URL("/tutor?page=account", req.url);
   const cookie = req.cookies.get("kp-link-state")?.value ?? "";
   const code = req.nextUrl.searchParams.get("code");
   const state = req.nextUrl.searchParams.get("state");
@@ -19,8 +19,10 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ service: st
   let ok = false;
   if (code && state && cookie === `${service}.${state}` && caller && !caller.readOnly)
     ok = await finishLink(service as LinkService, caller.userId, code, req.nextUrl.origin);
-  back.searchParams.set("linked", ok ? service : "failed");
-  const res = NextResponse.redirect(back);
+  const res = NextResponse.redirect(
+    landing(req, inSetup(req) && service, { linked: ok ? service : "failed" })
+  );
   res.cookies.delete({ name: "kp-link-state", path: "/api/tutor/link" });
+  forgetPlace(res);
   return res;
 }

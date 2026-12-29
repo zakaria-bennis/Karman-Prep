@@ -3,9 +3,16 @@
 import { testDateOpen } from "@/lib/dates/test-day";
 import { STATIC_SAT_DATES } from "@/lib/sat-dates-static";
 
-/** Two dates the official list once guessed from the first-Saturday pattern, which College Board then set
- *  a week apart. The table may still hold them until the migration that corrects it has run. */
-const GUESSED_WRONG = ["2027-03-13", "2027-10-02"];
+/** Two dates the official list once guessed from the first-Saturday pattern, and the ones College Board
+ *  then set, a week apart (its page read again 2026-12-28: March 6, May 1 and June 5). The table, or a
+ *  student who chose one early, may still hold a wrong one. */
+const GUESSED_WRONG: Readonly<Record<string, string>> = {
+  "2027-03-13": "2027-03-06",
+  "2027-10-02": "2027-10-09",
+};
+
+/** The real SAT date for one a student saved: itself, unless it was one of the two wrong guesses. */
+export const realSatDate = (day: string): string => GUESSED_WRONG[day] ?? day;
 
 /** The SAT dates a student may pick at `now`: the table's, with every official date added and the two
  *  wrong guesses left out, in order. Only dates after today in Central (src/lib/dates/test-day.ts):
@@ -15,5 +22,5 @@ export function upcomingSatDates(fromTable: readonly string[], now: Date | numbe
     ...fromTable.map((d) => d.slice(0, 10)),
     ...STATIC_SAT_DATES.map((d) => d.test_date),
   ]);
-  return [...all].filter((d) => testDateOpen(d, now) && !GUESSED_WRONG.includes(d)).sort();
+  return [...all].filter((d) => testDateOpen(d, now) && !(d in GUESSED_WRONG)).sort();
 }

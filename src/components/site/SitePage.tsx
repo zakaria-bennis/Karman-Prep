@@ -5,6 +5,7 @@ import type { CSSProperties, ReactNode } from "react";
 import localFont from "next/font/local";
 import { SOCIALS } from "@/lib/marketing/offer";
 import { SITE } from "@/lib/marketing/site-copy";
+import { WAY_BOOT, WAY_PLACE } from "@/lib/gallery/way";
 import { KarmanLogo } from "@/components/shared/KarmanLogo";
 import { SunMoonSwitch } from "@/components/shared/SunMoonSwitch";
 import { TEXT_SIZE_BOOT } from "./text-size";
@@ -12,9 +13,11 @@ import AccountSpot from "./AccountSpot";
 import { hanken } from "./hanken-font";
 import { Btn } from "./parts";
 import NextPages, { type NextFrom } from "./NextPages";
+import { NEXT_PAGE_RULES } from "./next-page";
 import { ROUTES } from "./routes";
 import ShellBehaviour from "./ShellBehaviour";
 import SiteValley from "./SiteValley";
+import { arriveBoot } from "./arrive";
 import SiteTouches from "./SiteTouches";
 
 /** The Impact-style headline face, on trial: only pages opened with ?type=impact use it (film.css). */
@@ -47,9 +50,22 @@ const VALLEY_FIRST = (
   </>
 );
 
+/** The preloads above go by the device's light or dark, the only thing known before any script runs. A visitor who
+ *  picked the other one on the switch is shown the other photograph (THEME_BOOT sets the mode first), so this asks
+ *  for that one at once, at the same priority: found in the styles alone it came late on a slow connection, and the
+ *  valley's colour stood empty meanwhile (tester's report, 2026-12-26). Only then is a second photograph fetched. */
+const VALLEY_BOOT = `try{var k=document.getElementById("ks").dataset.mode,d=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";if(k!==d){var l=document.createElement("link");l.rel="preload";l.as="image";l.fetchPriority="high";l.href="/valley/still-"+(k==="light"?"day":"dusk")+(matchMedia("(orientation: portrait)").matches?"-tall":"")+".webp";document.head.appendChild(l)}}catch(e){}`;
+
+/** The server draws the switch as "on" (dark), because the page is dark without scripts. This sets what it says to a
+ *  screen reader to the mode the page really opened in, before the page's own script has loaded; ShellBehaviour
+ *  keeps it from then on. */
+const SWITCH_BOOT = `try{document.currentScript.previousElementSibling.setAttribute("aria-checked",String(document.getElementById("ks").dataset.mode==="dark"))}catch(e){}`;
+
 /** The theme follows the device (founder, 8 November, replacing the dark default); the switch remembers a
- *  visitor's own choice, which then wins. Runs before paint. Without scripts the page stays dark. */
-const THEME_BOOT = `try{var m=localStorage.getItem("karman-site-theme");if(m!=="dark"&&m!=="light")m=window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.getElementById("ks").dataset.mode=m}catch(e){}try{if(/[?&]type=impact(&|$)/.test(location.search))document.getElementById("ks").dataset.type="impact"}catch(e){}`;
+ *  visitor's own choice, which then wins. Runs before paint. Without scripts the page stays dark. Where the browser
+ *  keeps nothing (storage blocked), reading the choice fails: the page still follows the device, where it used to
+ *  stay dark whatever the device said (theme-switch.spec.ts). */
+const THEME_BOOT = `(function(){var m;try{m=localStorage.getItem("karman-site-theme")}catch(e){}try{if(m!=="dark"&&m!=="light")m=window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.getElementById("ks").dataset.mode=m}catch(e){}})();try{if(/[?&]type=impact(&|$)/.test(location.search))document.getElementById("ks").dataset.type="impact"}catch(e){}`;
 
 /** Someone already signed in is a client, not a prospect (founder, 2026-11-14): the header offers their
  *  portal in place of "Sign in" and "Get started". Clerk keeps a small readable cookie that says a session
@@ -106,9 +122,15 @@ const SOCIAL_MARK: Record<keyof typeof SOCIALS, ReactNode> = {
   ),
 };
 
-/** The light and dark switch, in the bottom right corner of every page. ShellBehaviour presses it. */
+/** The light and dark button, in the bottom right corner of every page, so the top bar holds only the ways through the
+ *  site (founder, 2026-12-29). ShellBehaviour presses it. */
 function ThemeButton() {
-  return <SunMoonSwitch className="theme" aria-label={SITE["dark mode"]} />;
+  return (
+    <>
+      <SunMoonSwitch className="theme" aria-label={SITE["dark mode"]} suppressHydrationWarning />
+      <script dangerouslySetInnerHTML={{ __html: SWITCH_BOOT }} />
+    </>
+  );
 }
 
 const MENU: [string, string][] = [
@@ -158,16 +180,14 @@ const FOOTER: [string, [string, string][]][] = [
       [ROUTES.signIn, "sign in link"],
     ],
   ],
-  [
-    "footer legal",
-    [
-      [ROUTES.terms, "footer terms"],
-      [ROUTES.privacy, "footer privacy"],
-      [ROUTES.refunds, "footer refunds"],
-      [ROUTES.cookies, "footer cookies"],
-      [ROUTES.credits, "credits link"],
-    ],
-  ],
+];
+
+/** The rules, on one small line at the very bottom. */
+const LEGAL: [string, string][] = [
+  [ROUTES.terms, "footer terms"],
+  [ROUTES.privacy, "footer privacy"],
+  [ROUTES.refunds, "footer refunds"],
+  [ROUTES.cookies, "footer cookies"],
 ];
 
 /** "home" and "lit" are the filmed world (the home page and the pages rebuilt in its style); the others are
@@ -177,7 +197,7 @@ export type SiteKind = "home" | "lit" | "inner";
 export default function SitePage({
   kind,
   children,
-  valley = true,
+  visit,
   bare = false,
   noTheme = false,
   drive = "scroll",
@@ -196,14 +216,14 @@ export default function SitePage({
   /** True for a page that is one task with nothing to wander off to (the guided intake): the logo stays,
    *  the links, the menu and the footer go. */
   bare?: boolean;
-  /** Leave out the light and dark switch (the sign-up questions: nothing there but the question). */
+  /** Leave out the light and dark button (the sign-up questions: nothing there but the question). */
   noTheme?: boolean;
   /** "steps" when the page flies the valley itself, one answer at a time (SiteValley). */
   drive?: "scroll" | "steps";
   kind: SiteKind;
   children: ReactNode;
-  /** False when the page brings its own world in place of the valley (the sign-in pages' cabin). */
-  valley?: boolean;
+  /** The sign-in or sign-up page: the camera comes down to our cabin (SiteValley). */
+  visit?: "in" | "up";
   /** Extra classes for the page's root. A page in the filmed world passes `litFonts` here: importing
    *  those typefaces in this file would bundle the marketing site's whole font list into the student app
    *  (the build's bundle guard catches it). */
@@ -221,7 +241,10 @@ export default function SitePage({
       <script dangerouslySetInnerHTML={{ __html: SIGNED_IN_BOOT }} />
       <script dangerouslySetInnerHTML={{ __html: PRESS_BOOT }} />
       <script dangerouslySetInnerHTML={{ __html: TEXT_SIZE_BOOT }} />
+      <script dangerouslySetInnerHTML={{ __html: WAY_BOOT }} />
       <script dangerouslySetInnerHTML={{ __html: REVEAL_FAILSAFE }} />
+      {/* the next page is fetched while its link is pointed at (next-page.ts) */}
+      <script type="speculationrules" dangerouslySetInnerHTML={{ __html: NEXT_PAGE_RULES }} />
       {opening}
       <noscript>
         <style>{NO_SCRIPT_REVEAL}</style>
@@ -273,10 +296,24 @@ export default function SitePage({
           <Btn label={SITE["start free"]} href={ROUTES.start} />
         </div>
       )}
-      {lit && valley ? (
+      {lit ? (
         <>
-          {VALLEY_FIRST}
-          <SiteValley rest={kind !== "home" && drive !== "steps"} drive={drive} />
+          {/* a page's own world covers the valley until its end, so its picture comes first there */}
+          {world ? null : (
+            <>
+              {VALLEY_FIRST}
+              <script dangerouslySetInnerHTML={{ __html: VALLEY_BOOT }} />
+            </>
+          )}
+          {visit ? (
+            <>
+              <script dangerouslySetInnerHTML={{ __html: arriveBoot(visit) }} />
+              <link rel="preload" as="fetch" href={`/valley/village/${visit}.bin`} crossOrigin="" />
+              <SiteValley visit={visit} />
+            </>
+          ) : (
+            <SiteValley rest={kind !== "home" && drive !== "steps"} drive={drive} />
+          )}
         </>
       ) : null}
       {world}
@@ -288,7 +325,7 @@ export default function SitePage({
       {noTheme ? null : <ThemeButton />}
       {bare ? null : (
         <footer className="ft">
-          <nav aria-label="Footer">
+          <nav className="ft-cols" aria-label="Footer">
             {FOOTER.map(([h, links], i) => (
               <div className="col rv" key={h} style={{ "--d": `${i * 0.12}s` } as CSSProperties}>
                 <p className="h">{SITE[h]}</p>
@@ -304,6 +341,24 @@ export default function SitePage({
               lake cannot be drawn */}
           <div className="ft-lake">
             <KarmanLogo tone="site" />
+            {/* its letters are lit from inside, like the solid ones: a bright heart in each stroke and a tight
+                edge of light around it (foot.css) */}
+            <svg width="0" height="0" aria-hidden="true" focusable="false">
+              <filter id="ft-lit" colorInterpolationFilters="sRGB">
+                <feMorphology in="SourceAlpha" operator="erode" radius="7" />
+                <feGaussianBlur stdDeviation="3.6" result="heart" />
+                <feFlood floodColor="#ffe9a4" floodOpacity="0.55" />
+                <feComposite in2="heart" operator="in" result="light" />
+                <feGaussianBlur in="SourceAlpha" stdDeviation="4" result="near" />
+                <feFlood floodColor="#ffb04a" floodOpacity="0.33" />
+                <feComposite in2="near" operator="in" result="edge" />
+                <feMerge>
+                  <feMergeNode in="edge" />
+                  <feMergeNode in="SourceGraphic" />
+                  <feMergeNode in="light" />
+                </feMerge>
+              </filter>
+            </svg>
           </div>
           <div className="ft-base">
             <span className="ft-social">
@@ -318,10 +373,18 @@ export default function SitePage({
                 {SITE.pause}
               </button>
             ) : null}
+            <nav className="ft-legal" aria-label={SITE["footer legal"]}>
+              {LEGAL.map(([href, t]) => (
+                <a key={t} href={href}>
+                  {SITE[t]}
+                </a>
+              ))}
+            </nav>
             <p className="ft-fine">{SITE["sat note"]}</p>
           </div>
         </footer>
       )}
+      <script dangerouslySetInnerHTML={{ __html: WAY_PLACE }} />
       <ShellBehaviour />
     </div>
   );

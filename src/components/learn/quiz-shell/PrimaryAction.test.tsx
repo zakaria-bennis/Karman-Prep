@@ -32,6 +32,31 @@ describe("the quiz's forward button", () => {
     expect(isLastQuestion(5, 6, { hearts: 3, lost: 3 })).toBe(true);
   });
 
+  it("looks off for a typed answer that is no number, and a press still has the box say why", () => {
+    const sent: string[] = [];
+    const typed = (answer: string) => (
+      <PrimaryAction
+        checking={false}
+        grading="instant"
+        graded={false}
+        answer={answer}
+        holding={false}
+        last={false}
+        onSubmitSection={noop}
+        onSubmit={(a) => void sent.push(a)}
+        onNext={noop}
+      />
+    );
+    const { rerender, unmount } = render(typed("1/0"));
+    const submit = screen.getByRole("button", { name: "Submit" });
+    expect(submit.getAttribute("aria-disabled")).toBe("true");
+    fireEvent.click(submit);
+    expect(sent).toEqual(["1/0"]);
+    rerender(typed("99"));
+    expect(submit.getAttribute("aria-disabled")).toBeNull();
+    unmount();
+  });
+
   it("stays focusable while it waits, so the keyboard's place is kept, and ignores presses", () => {
     let pressed = 0;
     render(

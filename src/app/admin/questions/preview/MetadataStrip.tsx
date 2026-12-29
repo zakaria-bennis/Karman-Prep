@@ -1,5 +1,6 @@
 "use client";
 
+import { STATUS_WORD } from "@/lib/admin/question-list";
 import { cn } from "@/lib/utils";
 import type { PreviewQuestionWithLineage } from "./types";
 
@@ -34,7 +35,7 @@ export function MetadataStrip({ question: q }: { question: PreviewQuestionWithLi
             : "bg-[color-mix(in_srgb,var(--good)_15%,transparent)] text-[color:var(--good)]"
         )}
       >
-        {q.import_status ?? "ok"}
+        {STATUS_WORD[q.import_status ?? "ok"]}
       </span>
     </div>
   );

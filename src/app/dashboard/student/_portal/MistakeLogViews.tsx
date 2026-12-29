@@ -11,6 +11,7 @@
 //                      explanation. There is no retry here (founder, 2026-11-15). He likes this
 //                      layout and means to build the quiz engine on it (2026-11-16).
 // The words are "correct" and "missed", never "incorrect" (founder, 2026-11-15).
+import { standOf } from "@/lib/play/mastery";
 import { motion } from "framer-motion";
 import { useMemo, type ReactNode } from "react";
 import { CardMark } from "./cards/CardMark";
@@ -39,7 +40,7 @@ import { FigureSlot } from "@/components/learn/quiz-shell/FigureSlot";
 import { useDrawnChoices } from "./MistakeLogFigure";
 import { questionOf } from "./mistakeExplained";
 import { useGenerated } from "./play/useGenerated";
-import { Check, Fixed } from "./MistakeLogFix";
+import { Check, Fixed } from "./FixedMark";
 import { useStill } from "@/lib/painting/useStill";
 import { gradedNote } from "@/lib/quiz/answer-box";
 import kit from "@/components/portal-kit/kit.module.css";
@@ -109,7 +110,7 @@ export const Hand = ({ size = 16 }: { size?: number }) => (
  *  may be missing: a phone has both in the page's own title row. */
 export type Ways = { back?: { label: string; go: () => void }; close?: () => void };
 
-function BackIn({ back }: { back: NonNullable<Ways["back"]> }) {
+export function BackIn({ back }: { back: NonNullable<Ways["back"]> }) {
   return (
     <button type="button" className={styles.backIn} onClick={back.go}>
       <Chevron back />
@@ -118,7 +119,7 @@ function BackIn({ back }: { back: NonNullable<Ways["back"]> }) {
   );
 }
 
-function Close({ close }: { close: () => void }) {
+export function Close({ close }: { close: () => void }) {
   return (
     <button type="button" className={styles.tool} aria-label="Close" title="Close" onClick={close}>
       <svg className={styles.chev} viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
@@ -136,8 +137,6 @@ export function QuestionRow({
   small,
   marked,
   flags,
-  current,
-  checks,
   onOpen,
 }: {
   q: Asked;
@@ -146,22 +145,12 @@ export function QuestionRow({
   marked: Marked;
   /** Whether this student can flag questions for a tutor (Cohort and Private). */
   flags: boolean;
-  current: boolean;
-  /** Among the missed, a fixed one wears the check in place of its cross. In a sitting's own list it
-   *  keeps the cross, since that is how it went that day. */
-  checks?: boolean;
   onOpen: () => void;
 }) {
   return (
     <li>
-      <button
-        type="button"
-        className={styles.row}
-        data-q
-        aria-current={current || undefined}
-        onClick={onOpen}
-      >
-        {checks && q.fixed ? <Check /> : <Mark right={q.right} />}
+      <button type="button" className={styles.row} data-q onClick={onOpen}>
+        <Mark right={q.right} />
         <span className={styles.what}>
           <b>{name}</b>
           {small && <small>{small}</small>}
@@ -302,7 +291,7 @@ export function SessionOverview({
           <h3>Skill</h3>
           <button type="button" className={styles.link} onClick={() => onSkill(one)}>
             <span>{one.skill.name}</span>
-            <CardMark level={one.skill.level} size={26} label />
+            <CardMark {...standOf(one.skill)} size={26} label />
             <Chevron />
           </button>
         </div>
@@ -315,7 +304,7 @@ export function SessionOverview({
                 <li key={found.skill.name}>
                   <button type="button" className={styles.link} onClick={() => onSkill(found)}>
                     <span>{found.skill.name}</span>
-                    <CardMark level={found.skill.level} size={26} label />
+                    <CardMark {...standOf(found.skill)} size={26} label />
                     <Chevron />
                   </button>
                 </li>
@@ -411,7 +400,6 @@ export function SessionQuestions({
             small={session.mode === "skill" ? undefined : q.found.skill.name}
             marked={markOf(q)}
             flags={flags}
-            current={false}
             onOpen={() => onOpen(q)}
           />
         ))}

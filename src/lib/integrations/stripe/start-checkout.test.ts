@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { PRO_TRIAL } from "@/lib/marketing/offer";
+import { NEXT_PROGRAMS, PRO_TRIAL } from "@/lib/marketing/offer";
 
 const db = vi.hoisted(() => ({
   me: null as null | { id: string; role: string; first_name?: string; last_name?: string },
-  subs: [] as { stripe_customer_id: string | null; status: string }[],
+  subs: [] as { stripe_customer_id: string | null; status: string; plan_id?: string }[],
   /** The parent's connected students (parent_student_links joined to users). */
   links: [] as { student: { id: string; clerk_id: string } }[],
   /** The student's place in the cohort being paid for, with that class (cohort_members joined). */
@@ -21,6 +21,8 @@ const getPlan = vi.hoisted(() => vi.fn());
 /** Who is on the Cohort, and which renewing plans a package would end. */
 const rules = vi.hoisted(() => ({
   cohort: new Set<string>(),
+  /** who paid for a Cohort seat already */
+  bought: new Set<string>(),
   /** when each student's package sale ends (midnight Central as their SAT day starts) */
   saleEnds: new Map<string, Date>(),
   /** what the checkout says before paying about a plan the purchase ends */
@@ -44,8 +46,11 @@ vi.mock("next/server", () => ({ after: vi.fn() }));
 vi.mock("@/lib/analytics/server", () => ({ trackServer: vi.fn() }));
 vi.mock("@/lib/plans", () => ({ getPlan }));
 vi.mock("server-only", () => ({}));
+const hours = vi.hoisted(() => ({ toUse: vi.fn() }));
+vi.mock("@/lib/checkout/private-hours", () => ({ hoursToUse: hours.toUse }));
 vi.mock("@/lib/checkout/package-rules", () => ({
   holdsCohort: async (clerkId: string) => rules.cohort.has(clerkId),
+  boughtCohort: async (clerkId: string) => rules.bought.has(clerkId),
   packageSaleEndsFor: async (clerkId: string) => rules.saleEnds.get(clerkId) ?? null,
   endsOnPaymentLine: async (...args: unknown[]) => ((rules.asked = args), rules.ends),
 }));
@@ -77,6 +82,7 @@ vi.mock("@/lib/supabase/server", () => ({
   }),
 }));
 
+import { allPrograms, notRunning } from "@/lib/reserve/programs";
 import { cancelPath, startCheckout } from "./start-checkout";
 
 const APP = "http://localhost:3000";
@@ -99,12 +105,14 @@ beforeEach(() => {
   client.getOrCreateCustomer.mockResolvedValue({ id: "cus_1" });
   client.createCheckoutSession.mockResolvedValue({ url: "https://checkout.stripe.com/x" });
   client.createPlanPaySession.mockResolvedValue({ id: "cs_test_own1234567" });
-  getPlan.mockResolvedValue({ sources: [] });
+  getPlan.mockResolvedValue({ planId: "free", sources: [] });
   one.openRenewal.mockResolvedValue(null);
   rules.cohort = new Set();
+  rules.bought = new Set();
   rules.saleEnds = new Map();
   db.seat = null;
   db.seatError = null;
+  hours.toUse.mockResolvedValue(null);
   vi.useRealTimers();
 });
 
@@ -440,6 +448,25 @@ describe("a student's plan", () => {
     expect(call.buyerId).toBeUndefined();
   });
 
+  it("Pro is not sold to a student whose plan already has all of it", async () => {
+    db.me = { id: "u1", role: "student" };
+    for (const planId of ["cohort", "private-10", "private-20", "pro"]) {
+      getPlan.mockResolvedValue({ planId, sources: [] });
+      expect(await startCheckout("user_1", PRO)).toMatchObject({
+        ok: false,
+        status: 409,
+        error: "Your plan already includes everything in Pro, so you don't need to buy it.",
+        redirect: "/dashboard/student?page=account&folder=plan&said=has-pro",
+      });
+    }
+    expect(client.createPlanPaySession).not.toHaveBeenCalled();
+    // a school's or a tutor's code gives less than Pro, and Private hours are still sold on top
+    getPlan.mockResolvedValue({ planId: "school", sources: [] });
+    expect((await startCheckout("user_1", PRO)).ok).toBe(true);
+    getPlan.mockResolvedValue({ planId: "private-10", sources: [] });
+    expect((await startCheckout("user_1", { plan: "private-10" })).ok).toBe(true);
+  });
+
   it("is paid on our own payment page, not Stripe's", async () => {
     db.me = { id: "u1", role: "student" };
     for (const plan of [PRO, { plan: "pro", term: "quarter" }, { plan: "pro", term: "year" }]) {
@@ -486,7 +513,7 @@ describe("an in-app Cohort seat (founder, 2026-12-08)", () => {
     cohort_id: COHORT,
     cohort: {
       status: "active",
-      sat_date: "2027-03-06",
+      sat_date: "2027-06-05",
       ended_at: null,
       archived_at: null,
       ...over,
@@ -502,9 +529,31 @@ describe("an in-app Cohort seat (founder, 2026-12-08)", () => {
     db.me = { id: "u1", role: "student" };
   });
 
+  it("its installments start on its own first day, not another class's", async () => {
+    const later = NEXT_PROGRAMS.at(-1)!;
+    db.seat = klass({ sat_date: later.satDate });
+    vi.setSystemTime(new Date("2027-01-10T12:00:00Z"));
+    expect((await buy()).ok).toBe(true);
+    expect(client.createCheckoutSession.mock.calls[0][0]).toMatchObject({
+      programId: later.id,
+    });
+  });
+
+  it("a class that does not run is never paid for: the Plan screen says so, with the next class", async () => {
+    const withdrawn = allPrograms().find((p) => notRunning(p.id))!;
+    db.seat = klass({ sat_date: withdrawn.satDate });
+    vi.setSystemTime(new Date("2026-12-28T12:00:00Z"));
+    expect(await buy()).toMatchObject({
+      ok: false,
+      status: 409,
+      redirect: "/dashboard/student?page=account&folder=plan&said=cohort-not-running",
+    });
+    expect(client.createCheckoutSession).not.toHaveBeenCalled();
+  });
+
   it("25 hours before its SAT day: opened with Stripe's own 24 hours", async () => {
     db.seat = klass();
-    vi.setSystemTime(new Date("2027-03-05T05:00:00Z")); // Mar 4, 23:00 Central
+    vi.setSystemTime(new Date("2027-06-04T04:00:00Z")); // Jun 3, 23:00 Central
     expect((await buy()).ok).toBe(true);
     expect(client.createCheckoutSession.mock.calls[0][0]).not.toHaveProperty("expiresAt");
   });
@@ -512,7 +561,7 @@ describe("an in-app Cohort seat (founder, 2026-12-08)", () => {
   // billing test, 2026-12-17: the seat ends a running Pro plan, said before paying
   it("says above Stripe's Pay button that a running plan ends once the seat is paid", async () => {
     db.seat = klass();
-    vi.setSystemTime(new Date("2027-03-01T17:00:00Z"));
+    vi.setSystemTime(new Date("2027-06-01T17:00:00Z"));
     rules.ends = "Your Pro plan ends once this is paid.";
     expect((await buy()).ok).toBe(true);
     expect(client.createCheckoutSession.mock.calls[0][0]).toMatchObject({
@@ -524,10 +573,10 @@ describe("an in-app Cohort seat (founder, 2026-12-08)", () => {
 
   it("the night before: opened, and the page stops taking payment as the SAT day starts", async () => {
     db.seat = klass();
-    vi.setSystemTime(new Date("2027-03-06T05:00:00Z")); // Mar 5, 23:00 Central
+    vi.setSystemTime(new Date("2027-06-05T04:00:00Z")); // Jun 4, 23:00 Central
     expect((await buy()).ok).toBe(true);
     expect(client.createCheckoutSession.mock.calls[0][0]).toMatchObject({
-      expiresAt: Date.parse("2027-03-06T06:00:00Z") / 1000,
+      expiresAt: Date.parse("2027-06-05T05:00:00Z") / 1000,
     });
   });
 
@@ -540,14 +589,14 @@ describe("an in-app Cohort seat (founder, 2026-12-08)", () => {
 
   it("inside the last 30 minutes before the SAT day: not opened", async () => {
     db.seat = klass();
-    vi.setSystemTime(new Date("2027-03-06T05:40:00Z")); // Mar 5, 23:40 Central
+    vi.setSystemTime(new Date("2027-06-05T04:40:00Z")); // Jun 4, 23:40 Central
     expect(await buy()).toMatchObject({ ok: false, status: 409, error: ENDED, redirect: PLAN });
     expect(client.createCheckoutSession).not.toHaveBeenCalled();
   });
 
   it("is refused from midnight Central on its SAT day, and after", async () => {
     db.seat = klass();
-    for (const at of ["2027-03-06T06:30:00Z", "2027-04-01T12:00:00Z"]) {
+    for (const at of ["2027-06-05T05:30:00Z", "2027-07-01T12:00:00Z"]) {
       vi.setSystemTime(new Date(at));
       expect(await buy()).toMatchObject({ ok: false, status: 409, error: ENDED, redirect: PLAN });
     }
@@ -565,6 +614,43 @@ describe("an in-app Cohort seat (founder, 2026-12-08)", () => {
       db.seat = klass(over);
       expect(await buy()).toMatchObject({ ok: false, error: ENDED, redirect: PLAN });
     }
+  });
+
+  it("is not sold again to a student who already paid for one", async () => {
+    db.seat = klass();
+    vi.setSystemTime(new Date("2027-01-10T12:00:00Z"));
+    rules.bought = new Set(["user_1"]);
+    expect(await buy()).toMatchObject({
+      ok: false,
+      status: 409,
+      error: "You already have a Cohort seat, so you don't need to buy another one.",
+      redirect: "/dashboard/student?page=account&folder=plan&said=cohort-bought",
+    });
+    expect(client.createCheckoutSession).not.toHaveBeenCalled();
+    // placed in the class by the founder, not paid yet: the link works
+    rules.bought = new Set();
+    rules.cohort = new Set(["user_1"]);
+    expect((await buy()).ok).toBe(true);
+  });
+
+  it("waits for a student's Private hours, and Reserve says so with the hours left", async () => {
+    db.seat = klass();
+    vi.setSystemTime(new Date("2027-01-10T12:00:00Z"));
+    hours.toUse.mockResolvedValue({ total: 0.5, booked: 0 });
+    for (const payment of ["full", "installments"])
+      expect(
+        await startCheckout("user_1", { plan: "cohort", cohortId: COHORT, payment })
+      ).toMatchObject({
+        status: 409,
+        error: expect.stringContaining("half an hour"),
+        redirect: "/reserve",
+      });
+    // hours that cannot be read sell nothing
+    hours.toUse.mockRejectedValue(new Error("Synthetic"));
+    await expect(buy()).rejects.toThrow("Synthetic");
+    expect(client.createCheckoutSession).not.toHaveBeenCalled();
+    hours.toUse.mockResolvedValue(null);
+    expect((await buy()).ok).toBe(true);
   });
 
   it("still needs a place held after a call", async () => {
@@ -589,5 +675,25 @@ describe("the Stripe customer", () => {
     db.me = { id: "u1", role: "student" };
     await startCheckout("user_1", PRO);
     expect(client.getOrCreateCustomer.mock.calls[0][3]).toBeNull();
+  });
+});
+
+describe("a new tutor's two free weeks", () => {
+  const given = () => client.createCheckoutSession.mock.calls[0][0].trialDays;
+
+  it("are given to an account that never had the tutor plan, even one that held a student plan", async () => {
+    await startCheckout("user_new", TUTOR);
+    expect(given()).toBe(14);
+    client.createCheckoutSession.mockClear();
+    db.subs = [{ stripe_customer_id: null, status: "canceled", plan_id: "pro" }];
+    await startCheckout("user_new", TUTOR);
+    expect(given()).toBe(14);
+  });
+
+  it("are not given twice: a tutor who comes back pays from the first day", async () => {
+    db.subs = [{ stripe_customer_id: null, status: "canceled", plan_id: "tutor-affiliate" }];
+    await startCheckout("user_back", TUTOR);
+    expect(client.createCheckoutSession).toHaveBeenCalledTimes(1);
+    expect(given()).toBeUndefined();
   });
 });

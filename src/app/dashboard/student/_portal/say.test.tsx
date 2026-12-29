@@ -16,7 +16,7 @@ describe("what the portal says when something did not go through", () => {
     vi.useFakeTimers();
     render([<Said key="said" still />, <Now key="now" />]);
     expect(screen.getByRole("alert")).toBeEmptyDOMElement();
-    const text = "That didn't go through. No coins were spent. Try again.";
+    const text = "No coins were spent. Try again.";
     act(() => say(text));
     expect(screen.getByRole("button")).toHaveTextContent(text);
     act(() => void vi.advanceTimersByTime(staysFor(text) - 10));

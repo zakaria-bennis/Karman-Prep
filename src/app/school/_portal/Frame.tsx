@@ -14,8 +14,10 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import "@/components/portal/portal.css";
 import "@/components/portal/portal-lit.css";
+import { EarlyTaps } from "@/components/portal-kit/EarlyTaps";
 import PortalPlace from "@/components/portal/PortalPlace";
 import { portalFontVars } from "@/components/portal/fonts";
+import { SkySwitch } from "@/components/shared/SkySwitch";
 import shell from "@/app/dashboard/student/_portal/shell.module.css";
 import { OPEN, POP, SLIDE, SLIDE_OVER, STILL } from "@/app/dashboard/student/_portal/shellMotion";
 import { useSignOut } from "@/app/dashboard/student/_portal/useSignOut";
@@ -160,6 +162,7 @@ export default function Frame({
         data-school-frame
       >
         <KeptModeScript />
+        <EarlyTaps />
         <PortalPlace />
         <motion.nav
           className={shell.nav}
@@ -326,13 +329,9 @@ function AccountMenu({
             <b>{name}</b>
             <small>{school}</small>
           </p>
-          <div className={shell.look} role="group" aria-label="Look">
-            <button type="button" aria-pressed={!dark} onClick={() => onDark(false)}>
-              Light
-            </button>
-            <button type="button" aria-pressed={dark} onClick={() => onDark(true)}>
-              Dark
-            </button>
+          <div className={shell.look}>
+            <span aria-hidden="true">{dark ? "Dark" : "Light"}</span>
+            <SkySwitch dark={dark} onDark={onDark} />
           </div>
           <button
             type="button"

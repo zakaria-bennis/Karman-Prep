@@ -142,7 +142,7 @@ class WindowBoundary extends Component<
 
 /** The dock's rise and drop, matching CalculatorWindow.module.css (founder, 2026-11-08). */
 const DOCK_RISE_MS = 420;
-const DOCK_DROP_MS = 280;
+export const DOCK_DROP_MS = 280;
 const SLIDE_ID = "kcc-dock-slide";
 
 /** Plays `host`'s left margin from `from` px to `to` px; a newer slide replaces an older one. The

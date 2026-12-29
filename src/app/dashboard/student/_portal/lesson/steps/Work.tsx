@@ -71,8 +71,8 @@ export function Work({ step, right, wrong, say }: StepProps<WorkStep>) {
 
   return (
     <>
-      {step.figure && <Figure fig={step.figure} className={s.figure} />}
-      <p className={s.sentence} data-long={step.text.length > 90 || undefined}>
+      {step.figure && <Figure fig={step.figure} className={`${s.figure} ${s.over}`} />}
+      <p className={s.sentence} data-long={step.text.length > (step.figure ? 50 : 90) || undefined}>
         <LessonText text={step.text} />
       </p>
       <ol className={s.work}>

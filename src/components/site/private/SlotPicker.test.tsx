@@ -11,7 +11,7 @@ vi.mock("@/lib/analytics/client", () => ({ track: vi.fn() }));
 vi.mock("@/app/(site)/lead-actions", () => ({ submitLead: vi.fn() }));
 
 import CallForm, { type CallWords } from "./CallForm";
-import SlotPicker, { dayKey, useDays, type Hours } from "./SlotPicker";
+import SlotPicker, { dayKey, useDays } from "./SlotPicker";
 
 // jsdom draws nothing, so it has no scrolling
 beforeAll(() => {
@@ -35,15 +35,14 @@ const words = {
   none: "Nothing open",
 };
 
-// Friday 11 December 2026: Saturday 12 has after-school sessions, Sunday 13 has none
-function Picker({ kind, start = "2026-12-12" }: { kind: Hours; start?: string }) {
+// today is Friday 11 December 2026
+function Picker({ start = "2026-12-12" }: { start?: string }) {
   const days = useDays("2026-12-11");
   const [day, setDay] = useState(days.find((d) => dayKey(d) === start) ?? days[0]);
   const [hour, setHour] = useState<number | null>(null);
   return (
     <SlotPicker
       days={days}
-      kind={kind}
       day={day}
       hour={hour}
       onDay={(d) => {
@@ -70,7 +69,7 @@ const press = (el: Element, key: string) => act(() => void fireEvent.keyDown(el,
 describe("the days", () => {
   it("give focus back to the group when the focused day runs out of times", () => {
     at("23:40");
-    render(<Picker kind="calls" start="2026-12-11" />);
+    render(<Picker start="2026-12-11" />);
     wait(0);
     const days = group("Pick a day");
     const fri = within(days).getByRole("radio", { name: /December 11/ }) as HTMLButtonElement;
@@ -81,29 +80,29 @@ describe("the days", () => {
   });
 
   it("are one Tab stop: the picked day", () => {
-    render(<Picker kind="sessions" />);
+    render(<Picker />);
     const days = group("Pick a day");
     expect(stops(days).map((b) => b.dataset.day)).toEqual(["2026-12-12"]);
   });
 
-  it("move with the arrows, skip a day with nothing open, and pick as they go", () => {
-    render(<Picker kind="sessions" />);
+  it("move with the arrows, and pick as they go", () => {
+    render(<Picker />);
     const days = group("Pick a day");
     const sat = within(days).getByRole("radio", { name: /December 12/ });
     act(() => sat.focus());
     press(sat, "ArrowRight");
-    const mon = within(days).getByRole("radio", { name: /December 14/ });
-    expect(document.activeElement).toBe(mon);
-    expect(checked(days)).toBe(mon);
-    expect(stops(days)).toEqual([mon]);
-    press(mon, "ArrowLeft");
+    const sun = within(days).getByRole("radio", { name: /December 13/ });
+    expect(document.activeElement).toBe(sun);
+    expect(checked(days)).toBe(sun);
+    expect(stops(days)).toEqual([sun]);
+    press(sun, "ArrowLeft");
     expect(document.activeElement).toBe(sat);
     expect(checked(days)).toBe(sat);
   });
 
   it("jump and show the times at once after an arrow key, and glide after a tap", () => {
     const scroll = vi.spyOn(Element.prototype, "scrollTo");
-    render(<Picker kind="sessions" />);
+    render(<Picker />);
     const days = group("Pick a day");
     const sat = within(days).getByRole("radio", { name: /December 12/ });
     act(() => sat.focus());
@@ -120,7 +119,7 @@ describe("the days", () => {
     const scroll = vi.spyOn(Element.prototype, "scrollTo");
     // jsdom has no matchMedia: give it one that asks for less motion
     vi.stubGlobal("matchMedia", (q: string) => ({ matches: q.includes("reduce") }));
-    render(<Picker kind="sessions" />);
+    render(<Picker />);
     act(
       () =>
         void fireEvent.click(
@@ -133,7 +132,7 @@ describe("the days", () => {
   });
 
   it("go to the first and the last day that can be picked with Home and End", () => {
-    render(<Picker kind="calls" />);
+    render(<Picker />);
     const days = group("Pick a day");
     const all = within(days).getAllByRole("radio") as HTMLButtonElement[];
     const open = all.filter((b) => !b.disabled);
@@ -148,7 +147,7 @@ describe("the days", () => {
 
 describe("the times", () => {
   it("are one Tab stop: the first time until one is picked, then the picked one", () => {
-    render(<Picker kind="calls" />);
+    render(<Picker />);
     const times = group("Pick a time");
     const all = within(times).getAllByRole("radio");
     expect(stops(times)).toEqual([all[0]]);
@@ -164,7 +163,7 @@ describe("the times", () => {
   });
 
   it("go a row with Up and Down in the same column, and stop at the ends", () => {
-    render(<Picker kind="calls" />);
+    render(<Picker />);
     const times = group("Pick a time");
     const name = (h: string) => within(times).getByRole("radio", { name: h });
     act(() => name("8:15 am").focus());
@@ -183,7 +182,7 @@ describe("the times", () => {
 
   it("give focus back to the group when the focused time passes", () => {
     at("23:20");
-    render(<Picker kind="calls" start="2026-12-11" />);
+    render(<Picker start="2026-12-11" />);
     wait(0);
     const times = group("Pick a time");
     const half = within(times).getByRole("radio", { name: "11:30 pm" });
@@ -194,7 +193,7 @@ describe("the times", () => {
   });
 
   it("leave other keys alone, so Tab still leaves the group", () => {
-    render(<Picker kind="calls" />);
+    render(<Picker />);
     const first = within(group("Pick a time")).getAllByRole("radio")[0];
     act(() => first.focus());
     const tab = fireEvent.keyDown(first, { key: "Tab" });

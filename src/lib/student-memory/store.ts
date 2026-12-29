@@ -7,7 +7,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { addDayKey } from "@/lib/dates/calendar-days";
 import { untypedAdmin } from "@/lib/school/db";
 import { dayKey } from "@/lib/student/streak";
-import { SKILLS72 } from "@/lib/skills/ids72";
+import { currentSkillId, SKILLS72 } from "@/lib/skills/ids72";
 import { knownAs, NOTE_DAYS, type NoteKind, type NoteSource, type StudentNote } from "./notes";
 
 const MOST = 200;
@@ -20,7 +20,8 @@ const placesIn = (seenIn: readonly string[]) =>
   new Set(seenIn.map((s) => (s.startsWith(WORK_ON) ? s.slice(WORK_ON.length) : s))).size;
 const REAL = new Set(SKILLS72.map((s) => s.id));
 
-type Row = {
+/** A note as it is kept, and what a read of one asks for. */
+export type NoteRow = {
   id: string;
   skill_id: string;
   kind: NoteKind;
@@ -29,11 +30,14 @@ type Row = {
   seen_in: string[];
   last_on: string;
 };
+export const NOTE_COLUMNS = "id, skill_id, kind, note, source, seen_in, last_on";
+/** The first day a note is still read from. */
+export const notesSince = (now: number) => addDayKey(dayKey(now), -NOTE_DAYS);
 type Kept = StudentNote & { seenIn: string[] };
 
-const ofRow = (r: Row): Kept => ({
+const ofRow = (r: NoteRow): Kept => ({
   id: r.id,
-  skillId: r.skill_id,
+  skillId: currentSkillId(r.skill_id),
   kind: r.kind,
   note: r.note,
   source: r.source,
@@ -45,14 +49,18 @@ const ofRow = (r: Row): Kept => ({
 async function rowsOf(db: SupabaseClient, userId: string, now: number): Promise<Kept[]> {
   const { data, error } = await db
     .from("student_notes")
-    .select("id, skill_id, kind, note, source, seen_in, last_on")
+    .select(NOTE_COLUMNS)
     .eq("student_user_id", userId)
-    .gte("last_on", addDayKey(dayKey(now), -NOTE_DAYS))
+    .gte("last_on", notesSince(now))
     .order("last_on", { ascending: false })
     .limit(MOST);
   if (error) throw new Error(error.message);
-  return ((data ?? []) as Row[]).filter((r) => REAL.has(r.skill_id)).map(ofRow);
+  return notesOf((data ?? []) as NoteRow[]) as Kept[];
 }
+
+/** Rows read with the account's others (portal/student-rows.ts), newest first, as notes. Pure. */
+export const notesOf = (rows: readonly NoteRow[]): StudentNote[] =>
+  rows.map(ofRow).filter((n) => REAL.has(n.skillId));
 
 /** A student's notes of the last weeks, newest first; none when they could not be read. */
 export async function readNotes(
@@ -147,11 +155,11 @@ export async function takeBack(
 ): Promise<TakenNote[]> {
   const { data, error } = await db
     .from("student_notes")
-    .select("id, skill_id, kind, note, source, seen_in, last_on")
+    .select(NOTE_COLUMNS)
     .eq("student_user_id", userId)
     .contains("seen_in", [seenIn]);
   if (error) throw new Error(error.message);
-  const rows = ((data ?? []) as Row[]).map(ofRow);
+  const rows = ((data ?? []) as NoteRow[]).map(ofRow);
   for (const n of rows) {
     const left = n.seenIn.filter((s) => s !== seenIn);
     const notes = db.from("student_notes");
@@ -177,6 +185,8 @@ export async function taughtIn(
     .eq("kind", "taught")
     .contains("seen_in", [transcriptId]);
   if (error) return [];
-  const ids = new Set(((data ?? []) as { skill_id: string }[]).map((r) => r.skill_id));
+  const ids = new Set(
+    ((data ?? []) as { skill_id: string }[]).map((r) => currentSkillId(r.skill_id))
+  );
   return SKILLS72.filter((s) => ids.has(s.id)).map((s) => s.name);
 }

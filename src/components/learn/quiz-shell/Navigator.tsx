@@ -128,6 +128,9 @@ export function QuestionPicker({
         </div>
       )}
       <NavigatorGrid squares={squares} current={current} filter={shown} onJump={onJump} />
+      {squares.some((s) => s.locked) && (
+        <p className={styles.lockedNote}>Each question opens after you answer the one before it.</p>
+      )}
     </>
   );
 }
@@ -155,7 +158,12 @@ export function NavigatorGrid({
     >
       {squares.map((s, i) => (
         // the dimming is on the cell: the tile's own opacity belongs to its entrance
-        <li key={i} className={styles.cell} data-dim={!squareMatches(s, filter) || undefined}>
+        <li
+          key={i}
+          className={styles.cell}
+          data-dim={!squareMatches(s, filter) || undefined}
+          data-locked={s.locked || undefined}
+        >
           <motion.button
             type="button"
             className={styles.square}

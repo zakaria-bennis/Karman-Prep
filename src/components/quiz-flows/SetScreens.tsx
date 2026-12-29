@@ -27,7 +27,8 @@ import { prefersStill } from "@/lib/painting/motion";
 import { CoinBurst } from "./CoinBurst";
 import { FlowStage, Go } from "./FlowStage";
 import { SHOWN_LEVELS, clockOf, minutesFor, shownLevel } from "./shown-level";
-import { arrive, confetti, count, curtain, swell } from "./stage-motion";
+import { confetti } from "@/components/shared/confetti";
+import { arrive, count, curtain, swell } from "./stage-motion";
 import e from "./ending.module.css";
 import s from "./stage.module.css";
 
@@ -151,7 +152,7 @@ export function SetStart({
   const tools =
     subject === "math" ? "Calculator, Reference, Pencil" : "Highlighter, Pencil, Cross out";
   return (
-    <FlowStage back={{ href: exitHref, label: "Back" }}>
+    <FlowStage back={{ href: exitHref, label: "Library" }}>
       <div className={e.screen} ref={root} data-tone={subject === "math" ? "blue" : "gold"}>
         <div className={e.lead}>
           <Hero size={220} feeling="focused" />
@@ -316,7 +317,7 @@ export function SetEnd({
       return () => window.clearTimeout(timer);
     }
     if (step === 2 && up) {
-      return confetti(stage.current, 1.7);
+      return confetti(stage.current, { look: "ending", pieces: 56, after: 1.7 });
     }
     if (step === SUMMARY) {
       if (coins.current) coins.current.textContent = `+${tokens}`;
@@ -359,7 +360,7 @@ export function SetEnd({
         : "Same level as before";
 
   return (
-    <FlowStage back={{ href: exitHref, label: "Done" }}>
+    <FlowStage back={{ href: exitHref, label: "Library" }}>
       <div className={s.veil} ref={veil} aria-hidden="true">
         <b>Set complete</b>
       </div>

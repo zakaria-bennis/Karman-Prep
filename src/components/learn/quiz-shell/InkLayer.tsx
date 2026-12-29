@@ -2,7 +2,7 @@
 // The pencil's surface for one pane (spec: Pencil). Strokes are stored against what they were
 // drawn on (word, figure, choice) and placed again on every layout change.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { frameFor, toAnchored, toPane, type AnchorLayout } from "@/lib/quiz/ink/anchor";
+import { frameFor, placeOf, toAnchored, toPane, type AnchorLayout } from "@/lib/quiz/ink/anchor";
 import { enclosedBadge } from "@/lib/quiz/ink/closed-stroke";
 import { canvasScale, capStroke, simplifyStroke } from "@/lib/quiz/ink/document";
 import { strokesUnder, TwoFingerTap } from "@/lib/quiz/ink/gestures";
@@ -46,10 +46,8 @@ const newModel = (at: InkPoint, kind: PointerKind, ms: number) =>
 
 /** The shape a stroke was squared up to, where it is on screen now. */
 function shapeNow(s: InkStroke, layout: AnchorLayout): Shape | null {
-  const f = s.shape && !s.keep ? frameFor(s.anchor, layout) : null;
-  return f && s.shape
-    ? mapShape(s.shape, (p) => ({ x: f.left + p.x * f.sx, y: f.top + p.y * f.sy }), f.sx)
-    : null;
+  const place = s.shape && !s.keep ? placeOf(s, layout) : null;
+  return place && s.shape ? mapShape(s.shape, place.move, place.scale) : null;
 }
 
 /** A shape's line: its corners stay sharp. */
@@ -516,7 +514,13 @@ export function InkLayer({ pane }: { pane: "passage" | "question" }) {
           : undefined;
       p.apply({
         kind: "add",
-        stroke: { id: strokeSerial, pen: p.pen, ...anchored, ...(shape && { shape }) },
+        stroke: {
+          id: strokeSerial,
+          pen: p.pen,
+          ...anchored,
+          wide: el.offsetWidth,
+          ...(shape && { shape }),
+        },
       });
       if (p.allowPick) {
         const o = el.getBoundingClientRect();

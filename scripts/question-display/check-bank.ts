@@ -27,6 +27,16 @@ const COLUMNS =
   "figure_kind,figure_table_data,figure_chart_data,figure_geometry_data,figure_spec,image_url," +
   "figure_svg,answer_choices(letter,choice_text,choice_table_data,choice_figure_spec)";
 const PAGE = 500;
+/** The fewest questions a page is cut down to before a timeout fails the check. */
+const SMALLEST_PAGE = 25;
+
+/** How many questions to ask for next, after the database gave up on a page of `size` (a statement
+ *  timeout): half as many, or null when the page is already as small as it gets. One slow page on
+ *  2026-12-25 failed the whole nightly check with no question at fault. */
+function smallerPage(size: number, message: string): number | null {
+  if (!/timeout/i.test(message) || size <= SMALLEST_PAGE) return null;
+  return Math.max(SMALLEST_PAGE, Math.ceil(size / 2));
+}
 
 async function liveQuestions(): Promise<CheckedQuestion[]> {
   const db = createClient(
@@ -35,6 +45,7 @@ async function liveQuestions(): Promise<CheckedQuestion[]> {
     { auth: { persistSession: false } }
   );
   const out: CheckedQuestion[] = [];
+  let size = PAGE;
   for (let last = ""; ; ) {
     let q = db
       .from("quiz_questions")
@@ -42,13 +53,19 @@ async function liveQuestions(): Promise<CheckedQuestion[]> {
       .eq("is_live", true)
       .is("archived_at", null)
       .order("id")
-      .limit(PAGE);
+      .limit(size);
     if (last) q = q.gt("id", last);
     const { data, error } = await q;
-    if (error) throw new Error(`quiz_questions: ${error.message}`);
+    if (error) {
+      // a page the database timed out on is asked for again in smaller pieces, from the same place
+      const smaller = smallerPage(size, error.message);
+      if (smaller === null) throw new Error(`quiz_questions: ${error.message}`);
+      size = smaller;
+      continue;
+    }
     const rows = data as unknown as CheckedQuestion[];
     out.push(...rows);
-    if (rows.length < PAGE) return out;
+    if (rows.length < size) return out;
     last = rows[rows.length - 1].id;
   }
 }

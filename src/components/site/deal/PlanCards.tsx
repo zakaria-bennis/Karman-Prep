@@ -7,7 +7,8 @@
 // already has in place of its button.
 //   A plan with a guarantee shows it at the top of the card, beside a shield.
 //   Pro carries one bar across its top: Monthly, 3 months (picked to begin with) or 12 months,
-//   with a highlight that slides. Its price is what the term comes to a month, with what is billed on the line under it.
+//   with a highlight that slides. "Recommended" or "Best value", for the term picked, stands beside the
+//   plan's name (founder, 2026-12-29). Its price is what the term comes to a month, with what is billed on the line under it.
 //   Private 20's saving is a ribbon that is pulled across its corner.
 //   The cohort card holds the choice of SAT date (one sliding pill, up to four dates; each cohort ends on
 //   one), its two dates on two lines, and the scholarship badge (its room is kept when a cohort has none). Pressing
@@ -20,6 +21,7 @@ import { pickWithArrows } from "@/components/site/arrow-keys";
 import { Arrow } from "@/components/site/parts";
 import { Confetti } from "@/components/site/private/FoxCheer";
 import { compareGenerosity, isPlanId } from "@/lib/plans/catalog";
+import { BilledNote } from "./BilledNote";
 import type { PriceAward, PricePlan, PriceProps } from "./pricing-data";
 
 function Check() {
@@ -292,23 +294,16 @@ export default function PlanCards({
         ) : null}
         <div className="pz-head">
           <h2>{p.name}</h2>
+          {/* the span stays while the words in it change, so a new term's are read out */}
+          {p.terms ? <span aria-live="polite">{t?.tag ? <em>{t.tag}</em> : null}</span> : null}
         </div>
         {/* the box stays while the price in it is redrawn, so a new term's price is read out */}
         <div aria-live="polite">
           <p className="pz-price" key={t?.label}>
             <b className="num">{t?.price ?? p.price}</b>
             <span>{t?.unit ?? p.unit}</span>
-            {t?.tag ? <em className="pz-tag">{t.tag}</em> : null}
             {(t?.note ?? p.note) ? (
-              <small>
-                {t?.was ? (
-                  <>
-                    <span className="pz-sr">{words.was} </span>
-                    <s>{t.was}</s>{" "}
-                  </>
-                ) : null}
-                {t?.note ?? p.note}
-              </small>
+              <small>{t ? <BilledNote t={t} unseen="pz-sr" /> : p.note}</small>
             ) : null}
             {t?.more ? <small>{t.more}</small> : null}
           </p>

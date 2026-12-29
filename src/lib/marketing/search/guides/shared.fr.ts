@@ -56,7 +56,7 @@ export const NEXT_TEST: Block = {
   until: untilOf(NEXT_TEST_EN),
 };
 export const KARMAN_TEST =
-  "Le test blanc gratuit de Karman, en anglais comme le SAT, vous donne un score sur 1600 et montre les compétences qui vous coûtent le plus de points. Vous savez donc par où commencer.";
+  "Le test blanc gratuit de Karman, en anglais comme le SAT, vous donne votre vrai score et montre les compétences qui vous coûtent le plus de points. Vous savez donc par où commencer.";
 
 /* ---------- l'argent ---------- */
 

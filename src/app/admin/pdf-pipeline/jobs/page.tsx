@@ -77,9 +77,6 @@ export default async function PdfJobsPage({
           <Link className="wb-btn" href="/admin/questions/import">
             Upload PDF
           </Link>
-          <Link className="wb-btn" href="/admin/curriculum">
-            Back to admin
-          </Link>
         </>
       }
     >

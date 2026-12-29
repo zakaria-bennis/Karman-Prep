@@ -15,7 +15,7 @@
 // Anything that changes on a press has its place kept, so nothing below it moves. Today and the day
 // pressed are marked inside their own squares, so no square ever lies over its neighbor.
 import { daysBetween } from "@/lib/dates/calendar-days";
-import { takenExamName } from "@/lib/exams/placement";
+import { maybeExamName } from "@/lib/exams/placement";
 import {
   useEffect,
   useId,
@@ -337,7 +337,7 @@ export function Calendar({
         {monthDays.length > 0 && (
           <>
             <b>{practiced}</b> of {monthDays.length} {monthDays.length === 1 ? "day" : "days"}{" "}
-            practiced
+            practiced in {month.toLocaleDateString("en-US", { month: "long" })}
           </>
         )}
       </p>
@@ -419,7 +419,7 @@ export function Calendar({
         )}
         <p className={styles.examDay}>
           {log.exam > 0
-            ? takenExamName(log.examForm)
+            ? maybeExamName(log.examForm)
             : markOf(picked) === "month" && `30 days to ${whose} SAT`}
         </p>
       </div>

@@ -2,10 +2,10 @@ import type { Lesson } from "../types";
 
 const lesson: Lesson = {
   id: "rw-transitions-contrast",
-  spot: "A blank at the start of a sentence, and the question asks for the most logical transition.",
+  spot: "A blank at the start or in the middle of a sentence, and the question asks for the most logical transition.",
   rules: [
     "Same way: moreover, similarly, in addition",
-    "Turn: however, by contrast, nevertheless",
+    "Turn: however, though, by contrast, nevertheless, still. Fixing a wrong idea: actually, rather, on the contrary",
     "Result: therefore, as a result, thus",
   ],
   figure: {
@@ -65,39 +65,30 @@ const lesson: Lesson = {
     },
     {
       name: "The wrong turn",
-      text: "By contrast compares two different things. Nevertheless keeps going despite a problem. When two choices both turn, ask which kind of turn the text makes.",
+      text: "The choice points the wrong way, such as Likewise when the text turns. If two choices both turn, check the kind of turn: By contrast sets two facts side by side, and Nevertheless keeps going despite a problem.",
     },
     {
       name: "Look-alike choices",
       text: "When two choices mean the same thing, such as Therefore and Thus, they cannot both be the one right answer, so both are almost always wrong.",
     },
   ],
-  tip: {
-    kind: "reading",
-    title: "Say the link first",
-    steps: [
-      "Before you read the choices, sum up the link between the two sentences in one word: and, but, or so.",
-      "And calls for a same-way word, but calls for a contrast word, and so calls for a result word.",
-      "Then find the one choice from that group.",
-    ],
-  },
   quiz: [
     {
       passage:
-        "A honeybee can sting only once, because its barbed stinger tears away from its body. ______ a bumblebee can sting many times without harming itself.",
+        "A honeybee can sting a person only once, because its barbed stinger tears away from its body. ______ a bumblebee can sting a person many times without harming itself.",
       text: "Which choice completes the text with the most logical transition?",
       choices: ["For example,", "In contrast,", "Therefore,", "Additionally,"],
       right: 1,
-      why: "Honeybees sting once; bumblebees sting many times. Two different animals are compared as opposites, so In contrast fits. Therefore claims one fact causes the other, and Additionally and For example go the same way.",
+      why: "A honeybee stings a person once; a bumblebee can do it many times. Two different animals are compared as opposites, so In contrast fits. Therefore claims one fact causes the other, and Additionally and For example go the same way.",
       subject: "reading",
     },
     {
       passage:
-        "The author's first novel sold poorly and was barely reviewed. ______ she kept writing, and her third book spent months on best-seller lists.",
+        "Most of the houses on Linden Road look different from the way they did a century ago. ______ the old Barlow house, once a plain white cottage, now has blue walls and a glass tower.",
       text: "Which choice completes the text with the most logical transition?",
-      choices: ["Thus,", "Similarly,", "Still,", "Specifically,"],
+      choices: ["However,", "Therefore,", "For example,", "By contrast,"],
       right: 2,
-      why: "The first sentence is a setback; the second says she kept going anyway. Still grants the setback and pushes past it. Thus would make the poor sales the reason she kept writing, which does not follow.",
+      why: "Most houses on the road have changed, and the Barlow house is one house that changed. The second sentence is one case of the first, so For example fits. The change from a white cottage to blue walls happens inside the second sentence, not between the two sentences. However and By contrast are the **Half the story** trap: a student who reads only the second sentence sees a change and picks a turn. Therefore would make the changes to the other houses the reason this house changed, and the passage gives no such reason.",
       subject: "reading",
     },
     {
@@ -113,9 +104,9 @@ const lesson: Lesson = {
       passage:
         "Sharks have survived in Earth's oceans for more than 400 million years, outlasting the dinosaurs. ______ many shark species are now among the most threatened animals in the sea.",
       text: "Which choice completes the text with the most logical transition?",
-      choices: ["By contrast,", "Even so,", "In other words,", "Accordingly,"],
+      choices: ["Instead,", "Even so,", "In other words,", "Accordingly,"],
       right: 1,
-      why: "The first sentence grants that sharks are great survivors; the second says they are threatened anyway. That grant-then-push turn is Even so. By contrast would compare two different things, but both sentences are about sharks.",
+      why: "The first sentence grants that sharks are great survivors; the second says they are threatened anyway. That grant-then-push turn is Even so. Instead turns too, but instead means one thing took the place of another, and the danger today does not replace the long past. Accordingly would make the long survival the reason for the threat.",
       subject: "reading",
     },
     {

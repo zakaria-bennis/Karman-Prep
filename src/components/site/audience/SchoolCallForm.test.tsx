@@ -4,12 +4,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const send = vi.hoisted(() => vi.fn());
 vi.mock("@/app/(site)/schools/school-call-actions", () => ({ submitSchoolCall: send }));
-vi.mock("../live/kit", () => ({ busy: vi.fn(), toast: vi.fn() }));
+vi.mock("../live/kit", () => ({ busy: vi.fn() }));
 
 import SchoolCallForm from "./SchoolCallForm";
 
 const field = (label: RegExp) => screen.getByLabelText(label) as HTMLInputElement;
-const next = () => screen.getByRole("button", { name: /next: how to reach you/i });
+const next = () => screen.getByRole("button", { name: "Next" });
 
 function fillStepOne() {
   fireEvent.change(field(/school name/i), { target: { value: "Lakeview High" } });
@@ -20,13 +20,12 @@ function fillStepOne() {
 
 beforeEach(() => {
   send.mockReset();
-  render(<SchoolCallForm heading="Book a call" text="Two short steps." proof={["65 districts"]} />);
+  render(<SchoolCallForm heading="Book a call" text="Two short steps." />);
 });
 
 describe("SchoolCallForm", () => {
-  it("opens on step 1 of 2, with the proof beside it", () => {
+  it("opens on step 1 of 2", () => {
     expect(screen.getByText(/Step 1 of 2/)).toBeTruthy();
-    expect(screen.getByText("65 districts")).toBeTruthy();
     expect(field(/work email/i).closest("fieldset")?.hidden).toBe(true);
   });
 
@@ -68,6 +67,29 @@ describe("SchoolCallForm", () => {
       })
     );
     expect(screen.getByText(/Thanks, Dana/)).toBeTruthy();
+  });
+
+  it("brings the next step, then the thank-you, out from under the top bar, and says thanks once", async () => {
+    send.mockResolvedValue({ ok: true });
+    const moved: string[] = [];
+    Element.prototype.scrollIntoView = function () {
+      moved.push(this.className);
+    };
+    // everything stands above the top of the screen, as it does once a long step gives way to a short one
+    const box = vi
+      .spyOn(Element.prototype, "getBoundingClientRect")
+      .mockReturnValue({ top: -40, bottom: 200 } as DOMRect);
+    fillStepOne();
+    fireEvent.click(next());
+    expect(moved.at(-1)).toBe("au-step");
+    fireEvent.change(field(/your name/i), { target: { value: "Dana Reyes" } });
+    fireEvent.change(field(/work email/i), { target: { value: "dana@lakeview.org" } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /book the call/i }));
+    });
+    expect(moved.at(-1)).toBe("au-form au-call");
+    expect(document.body.textContent?.match(/your call is requested/g)).toHaveLength(1);
+    box.mockRestore();
   });
 
   it("says what happened when the send fails, and keeps the answers", async () => {

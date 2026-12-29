@@ -10,6 +10,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { syncUserBodySchema } from "../schemas";
 import { trackServer } from "@/lib/analytics/server";
 import { accountEmail } from "@/lib/auth/account-email";
+import { plainName } from "@/lib/marketing/lead-rules";
 import { clientIp } from "@/lib/security/rate-limit";
 
 export async function POST(req: NextRequest) {
@@ -37,8 +38,8 @@ export async function POST(req: NextRequest) {
     // Mirror Clerk profile fields into Supabase so cohort lists can show
     // first names without a round-trip to Clerk. imageUrl is Clerk's hosted
     // avatar — students can later override it by uploading their own.
-    const firstName = clerkUser.firstName || null;
-    const lastName = clerkUser.lastName || null;
+    const firstName = plainName(clerkUser.firstName ?? "") || null;
+    const lastName = plainName(clerkUser.lastName ?? "") || null;
     const avatarUrl = clerkUser.imageUrl || null;
 
     const supabase = createAdminClient();

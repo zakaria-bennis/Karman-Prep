@@ -1,7 +1,9 @@
 "use server";
 
 import { safeAuth } from "@/lib/auth/dev-auth";
+import { assertOlderAnswerPace } from "@/lib/assembler/pace-guard";
 import { assertQuestionsLeft } from "@/lib/assembler/plan-gate";
+import { saveInTurn } from "@/lib/assembler/plan-room";
 import { PLAN_ENTITLEMENTS, difficultyRangeFor, getPlan, usesPracticeSet } from "@/lib/plans";
 import { withPlanLimit } from "@/lib/assembler/plan-limit";
 import { awardForAnswer } from "@/lib/quiz/points";
@@ -134,8 +136,11 @@ export async function actionSubmitCatalogPractice(input: {
     left.catch(() => undefined);
     if (!["student", "admin"].includes((await fetchUserRole(userId)) ?? ""))
       throw new Error("Student access required");
-    await left;
-    return service.submit(input, userId);
+    const [access] = await Promise.all([
+      left,
+      assertOlderAnswerPace("catalog_practice_responses", userId),
+    ]);
+    return saveInTurn(userId, access, () => service.submit(input, userId));
   });
 }
 

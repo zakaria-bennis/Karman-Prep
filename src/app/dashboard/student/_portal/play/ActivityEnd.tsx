@@ -15,7 +15,8 @@
 // No time or pace is shown for a skill set. With less motion asked for, nothing moves.
 import gsap from "gsap";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
-import { confetti } from "@/components/quiz-flows/stage-motion";
+import { flushSync } from "react-dom";
+import { confetti } from "@/components/shared/confetti";
 import { prefersStill } from "@/lib/painting/motion";
 import { STRONG_LEVEL } from "@/lib/play/mastery";
 import { formatClock, trialLevel } from "@/lib/student/time-trial";
@@ -29,12 +30,13 @@ import { Compass } from "./Compass";
 import type { EndActions, EndView } from "./end-view";
 import { EndCharacter, Frame, Go, Others, ringColor, toneOf, useCoins } from "./endParts";
 import { Intro, type IntroKind } from "./intro/Intro";
+import { takeCard } from "./intro/introKit";
 import { unfold } from "./intro/unfold";
 import { CardChange } from "./CardChange";
+import { PaceBars } from "./PaceBars";
 import { ResultWord } from "./ResultWord";
 import { SkillPill, type Move } from "./SkillPill";
 import { dayOf, ThenNow } from "./ThenNow";
-import "./moods.css";
 import p from "./endParts.module.css";
 import o from "./activityEnd.module.css";
 
@@ -206,6 +208,7 @@ export function ActivityEnd({
   onGone,
   noWorld,
   paused,
+  onOpen,
 }: {
   view: EndView;
   /** Keep the host's picture behind (the challenge's city) instead of the landscape. */
@@ -216,6 +219,8 @@ export function ActivityEnd({
   onGone?: () => void;
   /** Something sits over the ending (the challenge's Review): its keys are not the ending's. */
   paused?: boolean;
+  /** Opens an answer's question with its explanation, by its place in the list: a review of mistakes. */
+  onOpen?: (at: number) => void;
 }) {
   const root = useRef<HTMLDivElement>(null);
   const ringSvg = useRef<SVGSVGElement>(null);
@@ -226,6 +231,8 @@ export function ActivityEnd({
   const foot = useRef<HTMLElement>(null);
   const transition = intro?.card && !prefersStill() ? intro : null;
   const [begun, setBegun] = useState(!transition);
+  /** The transition has the quiz's picture. Until then the quiz itself stays in sight, not this page. */
+  const [taken, setTaken] = useState(!transition);
   const [shown, setShown] = useState(false);
   const [home, setHome] = useState(false);
   /** The answers light up one after another, after the cards' scene when there is one (founder, 2026-12-25);
@@ -235,9 +242,9 @@ export function ActivityEnd({
   const { share, big: bigText } = measure(view);
   const tone = toneOf(view.activity === "endless" ? (view.endless?.newBest ? 1 : share) : share);
   const moves = movesOf(view);
-  /** The cards that changed metal: their scene plays once the score is in, and then the pill takes the new levels,
+  /** The cards that changed metal, or are at risk or safe again: their scene plays once the score is in, and then the pill takes the new levels,
    *  the coins fly and the answers light up. */
-  const changed = moves.filter((m) => m.to !== m.from);
+  const changed = moves.filter((m) => m.to !== m.from || m.risk);
   const fact = factOf(view);
   const { burst, coins } = useCoins(
     { coins: view.coins, wallet: view.wallet, unpaid: view.unpaid },
@@ -341,18 +348,17 @@ export function ActivityEnd({
   // a good result: once home, the character celebrates and confetti bursts out of its ring
   useEffect(() => {
     if (!home || (tone !== "strong" && tone !== "perfect")) return;
-    return confetti(hero.current, 0.15, tone === "perfect" ? 90 : 60);
+    return confetti(hero.current, {
+      look: "ending",
+      pieces: tone === "perfect" ? 90 : 60,
+      after: 0.15,
+    });
   }, [home, tone]);
 
   // circles alone: a set's answers are all on the one skill the pill names, and a long run has no room
   const bare = view.answers.length > 12 || !view.answers.some((a) => a.skill);
   const lit = (i: number) => ({ "--at": `${(i * each).toFixed(3)}s` }) as CSSProperties;
   const challenge = view.activity === "challenge";
-  const longest = Math.max(
-    1,
-    ...view.answers.map((a) => a.seconds ?? 0),
-    view.trial?.testPace ?? 0
-  );
   return (
     <Frame
       title={view.title}
@@ -360,6 +366,7 @@ export function ActivityEnd({
       wallet={view.wallet}
       onDone={actions.done}
       noWorld={noWorld}
+      waiting={!taken}
     >
       {burst}
       {transition?.card && (
@@ -367,7 +374,11 @@ export function ActivityEnd({
           kind={transition.kind}
           card={transition.card}
           target={ringSvg}
-          onTaken={() => undefined}
+          onTaken={() => {
+            // at once: the quiz goes in the same picture as its copy appears
+            flushSync(() => setTaken(true));
+            if (transition.card) takeCard(transition.card);
+          }}
           onLanded={() => setBegun(true)}
           onGone={() => onGone?.()}
         />
@@ -455,27 +466,7 @@ export function ActivityEnd({
           {challenge ? (
             <ChallengeResults results={view.results ?? []} onLeave={actions.done} paused={paused} />
           ) : view.activity === "trial" && view.trial ? (
-            <div className={o.bars} aria-label="Seconds a question">
-              {view.answers.map((a, i) => (
-                <span
-                  key={i}
-                  data-answer
-                  data-bar
-                  data-ok={a.ok || undefined}
-                  style={{ height: `${Math.max(6, ((a.seconds ?? 0) / longest) * 100)}%` }}
-                  title={`Question ${i + 1}: ${a.seconds ?? 0}s, ${a.ok ? "correct" : "missed"}`}
-                />
-              ))}
-              <i
-                className={o.paceLine}
-                style={{ bottom: `${(view.trial.testPace / longest) * 100}%` }}
-                aria-hidden="true"
-              />
-              <small className={o.barsKey}>
-                {formatClock(view.trial.usedSeconds)} of {formatClock(view.trial.limitSeconds)},{" "}
-                {Math.round(view.trial.accuracy * 100)}% right. Line: the SAT&rsquo;s pace
-              </small>
-            </div>
+            <PaceBars answers={view.answers} trial={view.trial} />
           ) : (
             <ol
               className={bare ? o.discs : o.answers}
@@ -501,12 +492,15 @@ export function ActivityEnd({
                   )}
                   <span className="sr-only">
                     {a.rescued ? "Put right" : a.ok ? "Correct" : "Missed"}
-                    {!bare && a.missedAt && `, missed the last time: ${dayOf(a.missedAt)}`}
+                    {!bare &&
+                      a.missedAt &&
+                      !onOpen &&
+                      `, missed the last time: ${dayOf(a.missedAt)}`}
                   </span>
-                  {!bare && a.missedAt && (
+                  {!bare && a.missedAt && !onOpen && (
                     <ThenNow missedAt={a.missedAt} ok={a.ok || !!a.rescued} />
                   )}
-                  {!bare && !a.missedAt && (
+                  {!bare && (!a.missedAt || onOpen) && (
                     <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
                       {a.ok || a.rescued ? (
                         <path pathLength="1" d="M5 12.500l4.500 4.500L19 7.500" />
@@ -515,6 +509,18 @@ export function ActivityEnd({
                       )}
                     </svg>
                   )}
+                  {!bare && onOpen && (
+                    <button
+                      type="button"
+                      className={o.open}
+                      aria-label={`Question ${i + 1}: see the explanation`}
+                      onClick={() => onOpen(i)}
+                    >
+                      <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
+                        <path d="M8 5l5 5-5 5" />
+                      </svg>
+                    </button>
+                  )}
                 </li>
               ))}
             </ol>
@@ -522,7 +528,13 @@ export function ActivityEnd({
           {next.others.length > 0 && <Others links={next.others} />}
         </section>
 
-        <nav className={p.foot} ref={foot} data-held={!begun || undefined} aria-label="Next">
+        <nav
+          className={p.foot}
+          ref={foot}
+          data-held={!begun || undefined}
+          data-fit={!!onOpen || undefined}
+          aria-label="Next"
+        >
           <Go onClick={next.main.onClick} note={next.main.note}>
             {next.main.label}
           </Go>

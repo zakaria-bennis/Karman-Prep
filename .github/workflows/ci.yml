@@ -1,16 +1,12 @@
 # ============================================================
 # CI — runs on every PR + push to main.
 #
-# Three checks, all required by branch protection:
-#   1. typecheck (tsc --noEmit)
-#   2. lint     (next lint)
-#   3. build    (cf:build via OpenNext)
-#
-# Build is the slowest (~3 min). Typecheck + lint run in parallel
-# upfront so fast failures surface fast. npm cache + Next.js
-# build cache make warm runs ~half the duration of cold ones.
+# Types, lint, format with two short checks, unit tests in three parts, and the Cloudflare build.
+# All start together, so CI takes as long as its slowest job.
 # ============================================================
 
+# A draft is still being designed, so it gets the types only. The rest starts when the draft is marked
+# ready, which is after the founder has approved it (Dec 28, 2026).
 name: CI
 
 on:
@@ -21,11 +17,14 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
 
 # Cancel in-flight runs when a new commit lands on the same PR/branch.
 # Saves CI minutes; the older run was about to be obsolete anyway.
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
+  # A draft's short run and the full run are kept apart: pushed and marked ready in the same second, the
+  # draft's run would cancel the full one.
+  group: ci-${{ github.workflow }}-${{ github.ref }}-${{ github.event.pull_request.draft && 'draft' || 'full' }}
   cancel-in-progress: true
 
 env:
@@ -52,7 +51,10 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm install --no-audit --no-fund
+      # The whole project takes a little over 4 GB to check, which is where Node stops by itself.
       - run: npx tsc --noEmit
+        env:
+          NODE_OPTIONS: --max-old-space-size=8192
       # Reports known high or critical vulnerabilities in production dependencies. It reports only:
       # continue-on-error keeps it from failing the check until the current findings are triaged.
       - name: npm audit (report only)
@@ -60,6 +62,7 @@ jobs:
         continue-on-error: true
 
   lint:
+    if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
     name: ESLint
     runs-on: ubuntu-latest
     steps:
@@ -72,7 +75,8 @@ jobs:
       - run: npm run lint
 
   format:
-    name: Prettier
+    if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
+    name: Prettier, file sizes, taxonomy
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -82,47 +86,27 @@ jobs:
           cache: npm
       - run: npm install --no-audit --no-fund
       - run: npm run format:check
-
-  filesizes:
-    name: File sizes
-    runs-on: ubuntu-latest
-    # No npm install needed — script uses only Node built-ins.
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-      - run: node scripts/check-file-sizes.mjs
-
-  taxonomy-stale-check:
-    name: Taxonomy codegen up-to-date
-    runs-on: ubuntu-latest
-    # v2 phase 8.2: src/data/curriculum/ is the canonical taxonomy
-    # source. Multiple downstream artifacts are GENERATED from it
-    # (question-imports/chatgpt/taxonomy.txt, KarmanGPT.txt,
-    # stage2_classify.py, docs/ingestion/routine.md,
-    # scripts/lib/taxonomy.generated.mjs, scripts/lib/prompts/
-    # taxonomy-fragment.txt). This job re-runs `npm run sync:taxonomy`
-    # and fails the build if anything changed — meaning someone edited
-    # the curriculum without regenerating the artifacts.
-    #
-    # Local fix when this fails:
-    #   npm run sync:taxonomy && git add -u && git commit --amend
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      # Matches the install command other CI jobs use. We can't use
-      # `npm ci` here because the lockfile is known to drift between
-      # npm 10 (CI default) and npm 11 (local dev). The diff check
-      # below is scoped to only the 6 taxonomy files, so a
-      # package-lock churn doesn't false-positive this job.
-      - run: npm install --no-audit --no-fund
+      # The two short checks below run here: each took a machine of its own for 3 seconds of work.
+      # They run even when the one before them failed, so one push names every fault.
+      - name: File sizes
+        if: ${{ !cancelled() }}
+        run: npm run check:sizes
+      # v2 phase 8.2: src/data/curriculum/ is the canonical taxonomy
+      # source. Multiple downstream artifacts are GENERATED from it
+      # (question-imports/chatgpt/taxonomy.txt, KarmanGPT.txt,
+      # stage2_classify.py, docs/ingestion/routine.md,
+      # scripts/lib/taxonomy.generated.mjs, scripts/lib/prompts/
+      # taxonomy-fragment.txt). This job re-runs `npm run sync:taxonomy`
+      # and fails the build if anything changed — meaning someone edited
+      # the curriculum without regenerating the artifacts.
+      #
+      # Local fix when this fails:
+      #   npm run sync:taxonomy && git add -u && git commit --amend
       - name: Regenerate taxonomy artifacts
+        if: ${{ !cancelled() }}
         run: npm run sync:taxonomy
       - name: Fail if any generated taxonomy artifact changed
+        if: ${{ !cancelled() }}
         # Scope the diff to ONLY the files the generator writes. An
         # unrelated working-tree drift (e.g. cached build artifacts)
         # must not trip this job — it should fire only when curriculum
@@ -144,7 +128,13 @@ jobs:
           echo "✓ Taxonomy artifacts are up to date."
 
   test:
-    name: Unit tests (Vitest)
+    if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
+    # Three parts side by side: in one piece the suite took 8 of CI's 12 minutes (Dec 27, 2026).
+    name: Unit tests (${{ matrix.part }} of 3)
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -153,14 +143,14 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm install --no-audit --no-fund
-      - run: npm test
+      - run: npm test -- --shard=${{ matrix.part }}/3
 
   build:
+    if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
     name: Cloudflare build
     runs-on: ubuntu-latest
-    # Build is the heaviest check; only run after typecheck + lint pass
-    # to avoid wasting compute on PRs that fail earlier.
-    needs: [typecheck, lint, format, test]
+    # Starts at once, beside the other checks: waiting for them only made every pull request slower
+    # (the repository is public, so GitHub's machines cost nothing).
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

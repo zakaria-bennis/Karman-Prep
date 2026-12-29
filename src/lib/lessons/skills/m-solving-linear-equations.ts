@@ -22,6 +22,7 @@ const lesson: Lesson = {
   strategy: {
     name: "Clear, then collect",
     steps: [
+      "Read what is asked. If the question asks for an expression, look for that expression, or a multiple of it, in the equation.",
       "Clear fractions: multiply every term on both sides by the common denominator.",
       "Clear parentheses: distribute, and carry each minus sign.",
       "Collect $x$ terms on one side and numbers on the other.",
@@ -51,6 +52,18 @@ const lesson: Lesson = {
         choices: ["$x = \\frac{2}{3}$", "$x = 11$", "$x = 27$", "$x = 9$"],
         right: 3,
         why: "Multiply every term by 6, including the 5: $2x + (x + 3) = 30$. Then $3x + 3 = 30$, so $3x = 27$ and $x = 9$. Check: $3 + 2 = 5$. $x = \\frac{2}{3}$ is the **Skipped term** trap: it leaves the 5 alone.",
+      },
+    },
+    {
+      text: "If $6(x + 2) = 4(x + 2) + 18$, what is the value of $x + 2$?",
+      choices: ["$7$", "$9$", "$18$", "$1.8$"],
+      right: 1,
+      why: "Treat $x + 2$ as one thing. Take $4(x + 2)$ from both sides: $2(x + 2) = 18$, so $x + 2 = 9$. 7 is $x$, but the question asks for $x + 2$. 18 forgets to divide by 2. 1.8 adds $4(x + 2)$ instead of taking it away.",
+      twin: {
+        text: "If $8(x - 3) = 3(x - 3) + 35$, what is the value of $x - 3$?",
+        choices: ["$10$", "$35$", "$7$", "$\\frac{35}{11}$"],
+        right: 2,
+        why: "Treat $x - 3$ as one thing. Take $3(x - 3)$ from both sides: $5(x - 3) = 35$, so $x - 3 = 7$. 10 is $x$, but the question asks for $x - 3$. 35 forgets to divide by 5. $\\frac{35}{11}$ adds $3(x - 3)$ instead of taking it away.",
       },
     },
   ],
@@ -108,15 +121,10 @@ const lesson: Lesson = {
       subject: "math",
     },
     {
-      text: "For which equation does graphing both sides on the calculator save the most time?",
-      choices: [
-        "$x + 9 = 14$",
-        "$3x = 27$",
-        "$2x - 6 = 10$",
-        "$\\frac{3x - 2}{7} = \\frac{x + 5}{4} - 1$",
-      ],
+      text: "If $6x + 14 = 38$, what is the value of $9x + 21$?",
+      choices: ["$4$", "$19$", "$45$", "$57$"],
       right: 3,
-      why: "The equation with two fractions takes several steps by hand: multiply by 28, distribute, collect. Graphing both sides and clicking the crossing gives $x = 3$ in seconds. $x + 9 = 14$ and $3x = 27$ take one step by hand, and $2x - 6 = 10$ takes two. For those, typing them in takes longer than solving them.",
+      why: "Both expressions are multiples of $3x + 7$. Divide every term of the equation by 2: $3x + 7 = 19$. Multiply every term by 3: $9x + 21 = 57$. There is no need to find $x$. 19 is $3x + 7$, one step too early. 4 is the **Stopped at x** trap. 45 adds 7 to 38, because 21 is 7 more than 14, but the $x$ term changes too.",
       subject: "math",
     },
     {

@@ -1,141 +1,195 @@
 "use client";
 
-// Workshops in the Library (founder, 2026-11-16). They are live, opt-in sessions that come with Pro,
-// so Cohort and Private students have them too.
-//   WorkshopBanner     for Cohort and Private students, in each side of the Library, where Free,
-//                      Pro students have the Daily 10 and the challenge question (those
-//                      two are on Homework for a taught student). It shows that side's next
-//                      workshop, says when it covers a skill the student is working on, and has the
-//                      button to sign up.
-//   UpcomingWorkshops  for Pro students: a button at the top right of "More ways to practice" that
-//                      opens the workshops coming up, each with its own sign-up.
-// A signed-in student sees the workshops on the calendar (live_events) and signs up through the
-// calendar's own action; the design page shows stand-ins.
+// Workshops: live sessions a student may sign up for, one or so a week. They come with Pro, the Cohort and
+// Private. Each says what it is about, when it is, and who teaches it (founder, 2026-12-27).
+//   WorkshopBanner     for Cohort and Private students, in each side of the Library, where Pro students
+//                      have the Daily 10 and the challenge question (those two are on Homework for a
+//                      taught student): that side's next workshop.
+//   UpcomingWorkshops  for Pro students: a button at the top right of "More practice" that opens the next
+//                      five, each with its own sign-up.
+// Today shows the next one of all (TodayParts.tsx). A signed-in student sees the real ones and signs up
+// through the calendar's own action; the design page shows stand-ins.
 import { AnimatePresence, motion } from "framer-motion";
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState, useSyncExternalStore, useTransition } from "react";
 import type { Section } from "./skills72";
 import { Say } from "./settingsControls";
 import styles from "./workshops.module.css";
+import { UNREAD_WORDS } from "./DidntLoad";
 import { usePortalData } from "./portalData";
 import { actionSetEventSpot } from "@/components/student-portal/calendar/actions";
-import { joinOpen } from "@/lib/student/calendar";
+import {
+  DEFAULT_TIME_ZONE,
+  WORKSHOPS_SHOWN,
+  joinOpen,
+  safeTimeZone,
+  whenOf,
+  type Teacher,
+} from "@/lib/student/calendar";
 import { useStill } from "@/lib/painting/useStill";
 
-type Workshop = {
+export type Workshop = {
   id: string;
-  section: Section;
+  /** The sides of the Library it belongs to: both, when its topic is neither's alone. */
+  sections: Section[];
   topic: string;
-  day: string;
-  date: number;
-  time: string;
+  start: string;
+  end: string;
+  teacher: Teacher | null;
+  /** The account's time zone; null when it has none, and the student's device is asked. */
+  zone: string | null;
   /** It covers a skill this student is still working on. */
   fits: boolean;
-  /** A real workshop: whether a spot is saved, and the sign-up goes to the calendar. */
-  saved?: boolean;
+  /** Whether their spot is kept; null when that could not be read. */
+  saved: boolean | null;
+  joinUrl: string | null;
+  /** A real workshop: the sign-up is kept. */
   real?: boolean;
-  kind?: "workshop" | "office_hours";
-  start?: string;
-  end?: string;
-  joinUrl?: string | null;
 };
+const standIn = (
+  id: string,
+  sections: Section[],
+  topic: string,
+  day: string,
+  teacher: [string, string]
+): Workshop => ({
+  id,
+  sections,
+  topic,
+  start: `${day}T23:00:00Z`,
+  end: `${day}T23:59:00Z`,
+  teacher: { name: teacher[0], photo: `/site/tutors/people/${teacher[1]}.webp` },
+  zone: DEFAULT_TIME_ZONE,
+  fits: id === "w1" || id === "w2",
+  saved: false,
+  joinUrl: null,
+});
+const ZAKARIA: [string, string] = ["Zakaria", "zakaria-b"];
+const ZAYNAB: [string, string] = ["Zaynab", "zaynab-b"];
 const WORKSHOPS: Workshop[] = [
-  {
-    id: "w1",
-    section: "Math",
-    topic: "Quadratics, from graph to equation",
-    day: "Wed",
-    date: 18,
-    time: "6:00 PM",
-    fits: true,
-  },
-  {
-    id: "w2",
-    section: "Reading and Writing",
-    topic: "Transitions that fit",
-    day: "Thu",
-    date: 19,
-    time: "6:00 PM",
-    fits: true,
-  },
-  {
-    id: "w3",
-    section: "Math",
-    topic: "Ratios, rates and units",
-    day: "Wed",
-    date: 25,
-    time: "6:00 PM",
-    fits: false,
-  },
-  {
-    id: "w4",
-    section: "Reading and Writing",
-    topic: "Reading graphs in passages",
-    day: "Thu",
-    date: 26,
-    time: "6:00 PM",
-    fits: false,
-  },
+  standIn("w1", ["Math"], "Quadratics, from graph to equation", "2027-01-10", ZAKARIA),
+  standIn("w2", ["Reading and Writing"], "Transitions that fit", "2027-01-17", ZAYNAB),
+  standIn("w3", ["Math"], "Ratios, rates and units", "2027-01-24", ZAKARIA),
+  standIn("w4", ["Reading and Writing"], "Reading graphs in passages", "2027-01-31", ZAYNAB),
 ];
 
-/** A workshop's spot: whether it is saved, the link once it can be joined, and the press that saves it
- *  or lets it go. */
+const never = () => () => {};
+const deviceZone = () => safeTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone);
+
+/** When it is, where the student is. */
+export function useWhen(workshop: Workshop) {
+  const device = useSyncExternalStore(never, deviceZone, () => DEFAULT_TIME_ZONE);
+  return whenOf(workshop.start, workshop.zone ?? device);
+}
+
+/** Who teaches it: the tutor's photo, when the site has one, and first name. */
+export function TaughtBy({ teacher }: { teacher: Teacher | null }) {
+  if (!teacher) return null;
+  return (
+    <span className={styles.teacher}>
+      {/* eslint-disable-next-line @next/next/no-img-element -- a small file of our own, shown at one size */}
+      {teacher.photo && <img src={teacher.photo} alt="" width={24} height={24} />}
+      Taught by {teacher.name}
+    </span>
+  );
+}
+
+/** How often a page left open looks whether a workshop can be joined yet. */
+const LOOK_MS = 30_000;
+
+/** A workshop's spot: whether it is saved (null when that did not load: SpotUnread), the link once it can be
+ *  joined, and the press that saves it or lets it go. */
 export function useSpot(workshop: Workshop) {
-  const [inIt, setIn] = useState(workshop.saved ?? false);
+  const [pressed, setIn] = useState<boolean | null>(null);
+  const inIt = pressed ?? workshop.saved;
+  // the link comes with a saved spot: on the page, or in the answer to the press that saved it
+  const [given, setGiven] = useState<string | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), LOOK_MS);
+    return () => window.clearInterval(timer);
+  }, []);
   const [busy, setBusy] = useState(false);
   /* what went wrong, beside the row it happened on (DESIGN.md 12: never a pop-up) */
   const [said, setSaid] = useState<string | null>(null);
-  const drop = workshop.kind === "office_hours";
-  // a saved workshop, or office hours, can be joined from half an hour before until it ends
-  const join =
-    workshop.joinUrl &&
-    workshop.start &&
-    workshop.end &&
-    (inIt || drop) &&
-    joinOpen(workshop.start, workshop.end, Date.now())
-      ? workshop.joinUrl
-      : null;
+  // a saved workshop can be joined from half an hour before until it ends
+  const linkAt = (ms: number) =>
+    inIt && joinOpen(workshop.start, workshop.end, ms) ? (workshop.joinUrl ?? given) : null;
+  const join = linkAt(now);
   const press = () => {
     // one press at a time: a second press while the first is saving would race it
     if (busy) return;
+    // it opened a moment ago: the press joins, and never gives up the spot
+    const link = linkAt(Date.now());
+    if (link) {
+      setNow(Date.now());
+      window.open(link, "_blank", "noopener,noreferrer");
+      return;
+    }
     setIn(!inIt);
     setSaid(null);
     if (!workshop.real) return;
     setBusy(true);
     void actionSetEventSpot({ eventId: workshop.id, save: !inIt })
       .then((r) => {
-        if (r.ok) return setIn(r.saved);
+        if (r.ok) {
+          setGiven(r.joinUrl);
+          return setIn(r.saved);
+        }
         setIn(inIt);
         setSaid(r.message);
       })
+      // the request itself never arrived (offline): nothing was saved
+      .catch(() => {
+        setIn(inIt);
+        setSaid("That didn't save. Try again.");
+      })
       .finally(() => setBusy(false));
   };
-  return { inIt, busy, said, drop, join, press };
+  return { inIt, busy, said, join, press };
+}
+
+/** In place of the sign-up when it did not load whether the spot is saved. */
+export function SpotUnread({ className }: { className: string }) {
+  const router = useRouter();
+  const [busy, start] = useTransition();
+  return (
+    <button
+      type="button"
+      className={className}
+      disabled={busy}
+      aria-busy={busy || undefined}
+      onClick={() => start(() => router.refresh())}
+    >
+      Try again
+    </button>
+  );
 }
 
 function Row({ workshop, big = false }: { workshop: Workshop; big?: boolean }) {
-  const { inIt, busy, said, drop, join, press } = useSpot(workshop);
+  const { inIt, busy, said, join, press } = useSpot(workshop);
+  const when = useWhen(workshop);
   // the row stays on one line as it always has; a sign-up that did not save says so underneath it
   return (
     <div className={styles.entry}>
       <div className={styles.row} data-big={big || undefined} data-in={inIt || undefined}>
         {/* the day, as a page from a calendar */}
-        <span className={styles.date} aria-hidden="true">
-          <small>{workshop.day}</small>
-          <b>{workshop.date}</b>
+        <span className={styles.date}>
+          <small>{when.month}</small>
+          <b>{when.date}</b>
         </span>
         <p>
           <b>{workshop.topic}</b>
-          <span>
-            {workshop.day}, {workshop.time}
-          </span>
+          <span>{when.at}</span>
+          <TaughtBy teacher={workshop.teacher} />
           {workshop.fits && <em>A skill you&rsquo;re working on</em>}
         </p>
-        {join ? (
+        {inIt === null ? (
+          <SpotUnread className={styles.join} />
+        ) : join ? (
           <a className={styles.join} href={join} target="_blank" rel="noopener noreferrer">
             Join
           </a>
-        ) : drop ? (
-          <span className={styles.drop}>Drop in</span>
         ) : (
           <button
             type="button"
@@ -164,27 +218,31 @@ function Row({ workshop, big = false }: { workshop: Workshop; big?: boolean }) {
           </button>
         )}
       </div>
-      {said && <Say tone="problem">{said}</Say>}
+      {(said || inIt === null) && <Say tone="problem">{said ?? UNREAD_WORDS}</Say>}
     </div>
   );
 }
 
-/** The workshops shown: the real ones for a signed-in student, otherwise the stand-ins. */
+/** The workshops shown, the next ones first: the real ones for a signed-in student, otherwise the
+ *  stand-ins. */
 export function useWorkshops(): Workshop[] {
   const real = usePortalData();
-  if (!real) return WORKSHOPS;
-  return real.workshops.flatMap((w) =>
-    w.sections.map((section) => ({ ...w, id: w.id, section, real: true }))
-  );
+  return real
+    ? real.workshops.slice(0, WORKSHOPS_SHOWN).map((w) => ({ ...w, real: true }))
+    : WORKSHOPS;
 }
 
 export function WorkshopBanner({ section }: { section: Section }) {
-  const next = useWorkshops().find((w) => w.section === section);
+  const next = useWorkshops().find((w) => w.sections.includes(section));
   return (
     <section className={styles.banner} aria-label="Workshop">
       <span className={styles.lights} aria-hidden="true" />
       <h2>Workshop</h2>
-      {next ? <Row workshop={next} big /> : <p className={styles.none}>None this week.</p>}
+      {next ? (
+        <Row key={next.id} workshop={next} big />
+      ) : (
+        <p className={styles.none}>None planned yet.</p>
+      )}
     </section>
   );
 }
@@ -226,11 +284,11 @@ export function UpcomingWorkshops() {
           >
             {all.length === 0 && (
               <li>
-                <p className={styles.none}>None coming up.</p>
+                <p className={styles.none}>None planned yet.</p>
               </li>
             )}
             {all.map((w) => (
-              <li key={`${w.id}-${w.section}`}>
+              <li key={w.id}>
                 <Row workshop={w} />
               </li>
             ))}

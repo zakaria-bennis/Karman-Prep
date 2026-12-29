@@ -28,14 +28,16 @@ export type PhoneCodes = {
 };
 /** A photo of paper (AddPhoto.tsx). */
 export type PhotoCheck = {
-  /** "blank": no math could be read in it. What was there before it stays, unless it was "ok". */
-  send(picture: string): Promise<"ok" | "blank" | "error">;
+  /** "blank": no math could be read in it. "lost": it never arrived, so nothing is wrong with the photo.
+   *  What was there before it stays, unless it was "ok". */
+  send(picture: string): Promise<"ok" | "blank" | "away" | "error" | "lost">;
   /** What was found in the photo a phone sent. */
   take(done: WorkDone): void;
   phone: PhoneCodes;
 };
 export type WorkCheck = {
-  state: "idle" | "checking" | "done" | "failed";
+  /** "away": nothing can be checked now, and trying again at once would not help. */
+  state: "idle" | "checking" | "done" | "failed" | "away";
   done: WorkDone | null;
   /** There is work on the screen to check: writing, or the calculator's lines. */
   wrote: boolean;
@@ -47,7 +49,14 @@ export type WorkCheck = {
   correct(pieces: WorkPieces): void;
 };
 /** `screen`: the lines read in the writing on the screen, which a photo adds to and never replaces. */
-type Kept = { state: WorkCheck["state"]; done: WorkDone | null; photo?: true; screen?: WorkPieces };
+type Kept = {
+  state: WorkCheck["state"];
+  done: WorkDone | null;
+  photo?: true;
+  screen?: WorkPieces;
+  /** Lines put right whose check did not go through: tried again as they are, never read anew. */
+  again?: WorkPieces;
+};
 
 const wroteOn = (ws: QuestionWorkspace | undefined) =>
   !!ws && (ws.ink.strokes.length > 0 || erasedOf(ws).length > 0);
@@ -112,9 +121,10 @@ export function useWorkCheck({
           calculator: typedOn(id),
           ...(pieces ? { pieces } : picture ? { picture } : {}),
         });
-        put(id, r.ok ? { state: "done", done: r } : { state: "failed" });
+        if (r.ok) put(id, { state: "done", done: r, again: undefined });
+        else put(id, { state: r.why === "off" ? "away" : "failed", again: pieces });
       } catch {
-        put(id, { state: "failed" });
+        put(id, { state: "failed", again: pieces });
       } finally {
         busy.current.delete(id);
       }
@@ -146,13 +156,20 @@ export function useWorkCheck({
             (r) => (!r.ok && r.why === "turned" ? r.top : undefined)
           ).catch(() => null);
           busy.current.delete(id);
-          const unread = r?.ok ? r.unread : r?.why === "turned" ? "blank" : "error";
-          if (r?.ok && unread !== "error" && unread !== "blank") {
+          const unread = r?.ok
+            ? r.unread
+            : r?.why === "turned"
+              ? "blank"
+              : r?.why === "off"
+                ? "away"
+                : "error";
+          if (r?.ok && (unread === null || unread === "limit")) {
             take(r, work.pieces);
             return "ok";
           }
           put(id, { state: before });
-          return unread === "blank" ? "blank" : "error";
+          if (!r) return "lost";
+          return unread === "blank" || unread === "away" ? unread : "error";
         },
         phone: {
           open: async () => (await hostRef.current?.openCode(id, beside())) ?? null,
@@ -177,10 +194,10 @@ export function useWorkCheck({
         ? {
             state: kept?.state ?? "idle",
             done: kept?.done ?? null,
-            wrote: wrote || typed,
+            wrote: wrote || typed || !!kept?.again,
             fromPhoto: !!kept?.photo,
             photo: photoFor(questionId),
-            check: () => void send(questionId),
+            check: () => void send(questionId, kept?.again),
             correct: (pieces) => void send(questionId, pieces),
           }
         : undefined,

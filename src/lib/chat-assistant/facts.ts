@@ -22,12 +22,17 @@ import {
   PRO_PLAN,
   PRO_TERMS,
   QUESTION_BANK,
+  TUTOR_AFFILIATE_PLAN,
+  TUTOR_TRIAL,
   formatPrice,
 } from "@/lib/marketing/offer";
+import { ROUTES } from "@/components/site/routes";
 import { pairs, section } from "@/lib/marketing/site-copy";
 import { endOfCentralDay, testDateOpen } from "@/lib/dates/test-day";
-import { allPrograms, openPrograms, satLabel } from "@/lib/reserve/programs";
+import { openPrograms, runningPrograms, satLabel } from "@/lib/reserve/programs";
 import { nextCohortAnswer, withNextCohort } from "@/lib/marketing/next-cohort";
+import { upcomingSatDates } from "@/lib/dates/upcoming-sat-dates";
+import { dailyAsks } from "@/lib/question-ask/model";
 import { formatTestDate } from "@/components/student-portal/settings/test-dates";
 import { EXAMS_PER_WEEK } from "@/lib/exams/start-rule";
 
@@ -36,7 +41,7 @@ export const PORTAL_FACTS = [
   "Tutors answer chat from 9 AM to 9 PM Central time. Outside those hours an automated assistant answers and the tutor follows up in the morning.",
   `A full-length practice exam can be started on any day. A student can start at most ${EXAMS_PER_WEEK} in any 7 days, counted from the time each one was started. The placement exam can always be started.`,
   "Cohort and private students take one full-length practice exam every week. They cannot start one on the day of a live class or tutoring session.",
-  "A skill has five levels: Not started, Bronze, Silver, Gold, Platinum. The goal is to bring every skill to Platinum. Each skill has its own card in that metal. A skill set is 8 questions and can move a skill up one level at a time. A miss in the Daily 10 moves it down one, never below Bronze.",
+  "A skill has five levels: Not started, Bronze, Silver, Gold, Platinum. The goal is to bring every skill to Platinum. Each skill has its own card in that metal. A skill that was tried but is not Bronze yet is In progress: Bronze takes 3 right in a row. A skill set is 8 questions and can move a skill up one level at a time. The first miss in the Daily 10 on a Silver, Gold or Platinum skill puts its level at risk; a miss the next time that skill comes up there moves it down one, never below Bronze, and a right answer clears the warning.",
   "The Daily 10 is ten questions a day across a student's skills. The Challenge is two hard questions a day, one Math and one Reading and Writing.",
   "Homework is assigned by the tutor: skill sets, strategy quizzes, flashcards and time trials. Late homework closes and shows as missing.",
   "The Mistake Log keeps every question a student has answered, with bookmarks and flags. A bookmarked or flagged question can be sent into a chat to ask about it.",
@@ -47,13 +52,13 @@ export const PORTAL_FACTS = [
 
 const lines = (label: string, value: unknown) => `${label}:\n${JSON.stringify(value, null, 1)}`;
 
-/** The SATs Karman's cohorts end on that are still ahead (after today in Central), each with its
- *  year: "Sat, Mar 6, 2027". */
-export const upcomingCohortSats = (now: Date) =>
-  allPrograms()
-    .map((p) => p.satDate)
-    .filter((d) => testDateOpen(d, now))
-    .map(formatTestDate);
+/** The next SATs College Board gives, whether or not one of our classes ends on them (after today in
+ *  Central), each with its year: "Sat, Mar 6, 2027". The later ones it may still move. */
+const NEXT_SATS = 3;
+const nextSats = (now: Date) => upcomingSatDates([], now).slice(0, NEXT_SATS).map(formatTestDate);
+
+/** What the AI tutor does, said only while every student has it. */
+export const TUTOR_FACT = `Once a student has answered a question, they can ask Karman's AI tutor about it under the explanation: ${dailyAsks("pro")} questions a day on Pro, the cohort and private tutoring, and ${dailyAsks("free")} a day on Free or with an account from a school or a tutor's code. It is automated, not a person, and it is never there during an exam.`;
 
 /** One cohort's own dates: the rest of MARCH_PROGRAM is what every cohort shares. */
 const DATED = new Set([
@@ -81,7 +86,7 @@ const withYear = (words: string, day: string) =>
  *  behind is never handed over, and one whose registration has closed is marked closed, so it is
  *  never offered. Each date carries its year. */
 export function cohortsFor(now: Date) {
-  return allPrograms()
+  return runningPrograms()
     .filter((p) => testDateOpen(p.satDate, now))
     .map((p) => ({
       endsOnSat: formatTestDate(p.satDate),
@@ -94,7 +99,7 @@ export function cohortsFor(now: Date) {
 }
 
 /** Everything the assistant may answer from, as one text. */
-export function karmanFacts(now = new Date()): string {
+export function karmanFacts(now = new Date(), tutorOn = false): string {
   const faq = section(71);
   const nextCohort = nextCohortAnswer(openPrograms(now), { closes: true });
   const answered = ["money", "promise", "classes", "start"]
@@ -102,15 +107,16 @@ export function karmanFacts(now = new Date()): string {
     .map(([q, a]) => `Q: ${q}\nA: ${a}`)
     .join("\n\n");
   return [
-    "HOW THE PORTAL WORKS\n" + PORTAL_FACTS,
+    "HOW THE PORTAL WORKS\n" + PORTAL_FACTS + (tutorOn ? `\n${TUTOR_FACT}` : ""),
     "QUESTIONS PARENTS ASK, WITH KARMAN'S OWN ANSWERS\n" + answered,
     "THE OFFER, AS DATA (prices are in US dollars)",
     lines("Cohort program (every cohort)", COHORT_TERMS),
     lines("Cohorts", cohortsFor(now)),
-    lines("Upcoming SAT dates", upcomingCohortSats(now)),
+    lines("The next SAT dates, for anyone", nextSats(now)),
     lines("Private tutoring packages", PRIVATE_PACKAGES),
     lines("Private tutoring includes", PRIVATE_INCLUDES),
     lines("Free plan", FREE_PLAN),
+    `The plan for independent tutors is ${formatPrice(TUTOR_AFFILIATE_PLAN.monthly)} a month for up to ${TUTOR_AFFILIATE_PLAN.maxStudents} students at a time. A new tutor's first ${TUTOR_TRIAL.days} days are free. It is on karmanprep.com${ROUTES.tutors}.`,
     `A school license or a tutor's code gives each student ${GIVEN_PRO.name}: every question and all ${QUESTION_BANK.proTests} full-length exams. ${GIVEN_PRO.without}`,
     lines("Pro plan", PRO_PLAN),
     `Ways to pay for ${PRO_PLAN.name}: ${PRO_TERMS.map((t) => `${formatPrice(t.price)} ${t.term === "month" ? "a month" : t.renews ? `every ${t.months} months` : `for ${t.months} months, one payment that does not renew`}`).join("; ")}.`,

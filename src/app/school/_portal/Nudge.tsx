@@ -17,6 +17,7 @@ export function NudgeButton({
   more = [],
   assignmentId,
   label,
+  hears,
   sent,
   tone = "quiet",
 }: NudgeTo & {
@@ -24,6 +25,8 @@ export function NudgeButton({
   more?: NudgeTo[];
   assignmentId?: string;
   label: string;
+  /** What a screen reader hears when the label alone is not enough. */
+  hears?: string;
   /** What it says instead when everyone had one already. */
   sent?: string;
   tone?: BtnTone;
@@ -42,7 +45,9 @@ export function NudgeButton({
       <button
         type="button"
         className={BTN[tone]}
+        data-now
         disabled={done || !all.length}
+        aria-label={done ? undefined : hears}
         aria-busy={act.pending || undefined}
         onClick={() =>
           act.run(

@@ -6,17 +6,14 @@
 // the connection comes back; meanwhile the page's own "You're offline" notice has said why.
 import { useEffect, useRef } from "react";
 import { useBrowserOnline } from "@/lib/connection/online";
-import { usePortalData } from "../portalData";
-import { firstLook, putBack, take, waitingToReopen } from "./resume";
+import { usePlayViewer } from "./playViewer";
+import { putBack, take, waitingToReopen } from "./resume";
+import { firstLook, sayLooked } from "./resumeLook";
 import { usePlay } from "./usePlay";
 
-/** What the first look decided, on the page root: "reopening" or "none". Read by the end-to-end
- *  reload test, so "nothing reopened" is checked only after the look has really happened. */
-const LOOKED = "data-resume-looked";
-
-export function ResumePlay() {
-  const { layer, reopen } = usePlay();
-  const viewer = usePortalData()?.viewer;
+export function ResumePlay({ onClosed }: { onClosed?: () => void }) {
+  const { layer, reopen } = usePlay(undefined, onClosed);
+  const viewer = usePlayViewer();
   /** Open it now, unless another layer holds the screen (then it stays kept). */
   const open = (who: string) => {
     // taken, not just read: cleared until the activity is on screen again, so a reopen that
@@ -29,7 +26,7 @@ export function ResumePlay() {
   useEffect(() => {
     if (!viewer || !firstLook()) return;
     const opened = open(viewer);
-    document.documentElement.setAttribute(LOOKED, opened ? "reopening" : "none");
+    sayLooked(opened ? "reopening" : "none");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [viewer, reopen]);
   // the connection came back after a reopen that could not reach Karman: once more, now

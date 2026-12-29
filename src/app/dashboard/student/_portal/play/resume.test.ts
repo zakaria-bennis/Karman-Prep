@@ -3,17 +3,16 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
   KEEP_MS,
-  firstLook,
   forget,
   dayOf,
   loadLocal,
   putBack,
   recall,
   remember,
-  resetFirstLook,
   saveLocal,
   take,
 } from "./resume";
+import { firstLook, resetFirstLook } from "./resumeLook";
 
 const daily = { kind: "daily" } as const;
 const run = { kind: "run", runId: "8d7f0c1e-0000-4000-8000-000000000001", seed: "s" } as const;
@@ -115,6 +114,13 @@ describe("a kept request in a shape this version does not know", () => {
     keep(request);
     expect(recall("user_a", 2000)).toBeNull();
     expect(sessionStorage.getItem("karman-play-open")).toBeNull();
+  });
+  it("a review of one exam's mistakes comes back as that exam's", () => {
+    const review = { kind: "review", exam: 3 } as const;
+    remember("user_a", review, run, 1000);
+    expect(recall("user_a", 2000)?.request).toEqual(review);
+    keep({ kind: "review", exam: 0 });
+    expect(recall("user_a", 2000)).toBeNull();
   });
   it("a well-formed one comes back", () => {
     keep({ kind: "endless", scope: { kind: "section", section: "Math" } });

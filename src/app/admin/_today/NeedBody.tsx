@@ -7,8 +7,9 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { Say } from "@/app/dashboard/student/_portal/settingsControls";
 import { kit } from "@/components/portal-kit/kit";
+import MathText from "@/components/learn/MathText";
 import type { Fact, Need } from "@/lib/admin/portal/needs-types";
-import { PRO_GUARANTEE } from "@/lib/marketing/offer";
+import { KEEP_PRO } from "@/lib/plans/keep-pro-words";
 import { formatPhone } from "@/lib/marketing/lead-rules";
 import { op, useLeave } from "../_portal/opens";
 import ui from "../_portal/admin.module.css";
@@ -83,6 +84,8 @@ export default function NeedBody({ need, onGone }: { need: Need; onGone: Done })
       return <StartSet who={need.who} choices={need.choices} open />;
     case "seat":
       return <SeatBody need={need} onGone={onGone} />;
+    case "date":
+      return <DateBody need={need} onGone={onGone} />;
     case "workshop":
       return <WorkshopBody need={need} onGone={onGone} />;
     case "answer":
@@ -331,7 +334,7 @@ function ClaimBody({ need, onGone }: { need: Of<"claim">; onGone: Done }) {
 }
 
 function ProBody({ need }: { need: Of<"pro"> }) {
-  // the refund is read from Stripe, so it is asked for only once the row is opened
+  // read again once the row is opened: another admin may have decided it
   const [claim, setClaim] = useState<ProClaimToDecide | null | "reading">("reading");
   useEffect(() => {
     let on = true;
@@ -349,13 +352,7 @@ function ProBody({ need }: { need: Of<"pro"> }) {
       {claim === "reading" ? (
         <div className={op.wait} role="status" aria-label="Loading" />
       ) : claim ? (
-        <ProClaimDecision
-          id={claim.id}
-          who={claim.who}
-          remedy={claim.remedy}
-          months={PRO_GUARANTEE.freeProMonths}
-          auto={claim.auto}
-        />
+        <ProClaimDecision id={claim.id} who={claim.who} />
       ) : (
         <Say tone="problem">
           This claim didn&rsquo;t load. <Link href={need.page}>Open it in Claims</Link>.
@@ -451,6 +448,33 @@ function SeatBody({ need, onGone }: { need: Of<"seat">; onGone: Done }) {
   );
 }
 
+function DateBody({ need, onGone }: { need: Of<"date">; onGone: Done }) {
+  const { busy, problem, settle } = useSettle(need, onGone);
+  return (
+    <>
+      <div className={op.buttons}>
+        <button
+          type="button"
+          className={kit.go}
+          aria-busy={busy === "keep-pro" || undefined}
+          onClick={() =>
+            settle(
+              { do: "keep-pro", userId: need.userId, date: need.date },
+              "Pro stays open until the new date."
+            )
+          }
+        >
+          {KEEP_PRO}
+        </button>
+        <Link className={kit.quiet} href={`/admin/people/${need.userId}`}>
+          Their page
+        </Link>
+      </div>
+      <Problem>{problem}</Problem>
+    </>
+  );
+}
+
 function WorkshopBody({ need, onGone }: { need: Of<"workshop">; onGone: Done }) {
   const leave = useLeave();
   const router = useRouter();
@@ -502,7 +526,7 @@ function RemixBody({ need, onGone }: { need: Of<"remix">; onGone: Done }) {
     <>
       {need.stem && (
         <p className={op.quote} data-clamp>
-          {need.stem}
+          <MathText text={need.stem} />
         </p>
       )}
       <div className={op.buttons}>
@@ -565,7 +589,9 @@ function ChatBody({ need, onGone }: { need: Of<"chat">; onGone: Done }) {
   const it = { kind: need.from, id: need.messageId };
   return (
     <>
-      <p className={op.quote}>{need.said || "No words, only a picture."}</p>
+      <p className={op.quote} style={{ whiteSpace: "pre-line" }}>
+        {need.said || "No words, only a picture."}
+      </p>
       {need.why && <Facts facts={[["Held because", need.why]]} />}
       <div className={op.buttons}>
         <button

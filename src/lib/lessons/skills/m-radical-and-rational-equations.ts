@@ -2,7 +2,7 @@ import type { Lesson } from "../types";
 
 const lesson: Lesson = {
   id: "m-radical-and-rational-equations",
-  spot: "An equation with $x$ under a square root, or $x$ in the bottom of a fraction. Questions often ask for all solutions, or say a value is extraneous.",
+  spot: "An equation with $x$ under a square root, or $x$ in the bottom of a fraction. Questions often ask for all solutions, or say a value is extraneous: a false solution that fails the check.",
   rules: [
     "Root alone, then square",
     "Clear fractions: multiply by the bottom",
@@ -28,6 +28,7 @@ const lesson: Lesson = {
       "Square both sides, or multiply every term by the common bottom.",
       "Solve the equation that is left.",
       "Check every answer in the original. Cross out any that fails.",
+      "Give what the question asks for: $x$, an expression such as $x + 4$, or a missing constant.",
     ],
   },
   tries: [
@@ -53,6 +54,18 @@ const lesson: Lesson = {
         choices: ["$x = 5$", "$x = 2$ or $x = 5$", "No solution", "$x = 2$"],
         right: 3,
         why: "Multiply every term by $x - 5$: $2x = 10 + x(x - 5)$, so $x^2 - 7x + 10 = 0$ and $x = 2$ or $x = 5$. $x = 5$ makes the bottom 0, so only $x = 2$ works. Keeping 5 is the **A zero bottom** trap.",
+      },
+    },
+    {
+      text: "What is the sum of the solutions to $\\frac{(x + 3)(x - 8)}{x - 2} = 0$?",
+      choices: ["$7$", "$11$", "$-5$", "$5$"],
+      right: 3,
+      why: "A fraction is 0 when its top is 0 and its bottom is not. The top is 0 at $x = -3$ and $x = 8$, and neither one makes the bottom 0. The sum is $-3 + 8 = 5$. 7 also adds 2, the **A zero bottom** trap. 11 uses 3 instead of $-3$, and $-5$ turns both signs around.",
+      twin: {
+        text: "What is the sum of the solutions to $\\frac{(x - 4)(x + 9)}{x + 1} = 0$?",
+        choices: ["$-5$", "$-6$", "$13$", "$5$"],
+        right: 0,
+        why: "A fraction is 0 when its top is 0 and its bottom is not. The top is 0 at $x = 4$ and $x = -9$, and neither one makes the bottom 0. The sum is $4 + (-9) = -5$. $-6$ also adds $-1$, the **A zero bottom** trap. 13 uses 9 instead of $-9$, and 5 turns both signs around.",
       },
     },
   ],

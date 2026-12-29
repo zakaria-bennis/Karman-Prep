@@ -162,8 +162,11 @@ export function lexLess(a: readonly number[], b: readonly number[]): boolean {
 }
 
 /**
- * The practice set's next question: up one difficulty after a right answer, down one after a
- * miss, starting from the level's difficulty. Unseen questions first; families never repeat.
+ * The practice set's next question. It aims up one difficulty after a right answer and down one after a
+ * miss, from the level's own. A question never answered always comes first, the nearest to that aim: on a
+ * tie the harder one after a right answer, the easier one after a miss. Only when none is left does an
+ * answered one come back: of the ones answered longest ago (a set's worth of them), the nearest to the aim.
+ * A question above the set's ceiling (an easier set) waits until the rest are used. Families never repeat.
  */
 export function nextAdaptive(
   run: RunRecord,
@@ -176,17 +179,25 @@ export function nextAdaptive(
   let target = adaptive.startDifficulty;
   for (const r of responses) target += r.isCorrect ? 1 : -1;
   target = Math.max(1, Math.min(adaptive.maxDifficulty, target));
+  const down = responses.at(-1)?.isCorrect === false;
   const served = new Set(run.sequence);
   const usedFamilies = new Set(run.sequence.map((id) => families.get(id)));
+  const open = run.snapshots
+    .map((s) => ({ id: s.binding.questionId, difficulty: s.student.difficulty_level }))
+    .filter(({ id }) => !served.has(id) && !usedFamilies.has(families.get(id)));
+  const within = open.filter((q) => q.difficulty <= adaptive.maxDifficulty);
+  const allowed = within.length ? within : open;
+  const fresh = allowed.filter((q) => !history.has(q.id));
+  const at = (id: string) => Date.parse(history.get(id) ?? "") || 0;
+  const from = fresh.length
+    ? fresh
+    : [...allowed].sort((a, b) => at(a.id) - at(b.id)).slice(0, adaptive.size);
   let best: { id: string; key: number[] } | null = null;
-  for (const snap of run.snapshots) {
-    const id = snap.binding.questionId;
-    if (served.has(id) || usedFamilies.has(families.get(id))) continue;
-    const seenAt = history.get(id);
+  for (const { id, difficulty } of from) {
     const key = [
-      Math.abs(snap.student.difficulty_level - target),
-      seenAt ? 1 : 0,
-      seenAt ? Date.parse(seenAt) : 0,
+      Math.abs(difficulty - target),
+      down ? difficulty : -difficulty,
+      at(id),
       stableHash(`${run.id}:${id}`),
     ];
     if (!best || lexLess(key, best.key)) best = { id, key };

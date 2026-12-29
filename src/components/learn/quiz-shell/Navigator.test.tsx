@@ -122,6 +122,15 @@ describe("the expanded question selector", () => {
     expect(squareMatches(squares[1], "open")).toBe(true);
     expect(squareMatches(squares[0], "open")).toBe(false);
   });
+  it("questions not open yet are marked on the cell, where the entrance cannot undo it, and say why", () => {
+    const squares = [square(0), square(1, { locked: true })];
+    const { rerender } = render(<QuestionPicker squares={squares} current={0} onJump={vi.fn()} />);
+    const cells = screen.getAllByRole("listitem");
+    expect(cells.map((c) => c.hasAttribute("data-locked"))).toEqual([false, true]);
+    expect(screen.getByText(/opens after you answer/)).toBeTruthy();
+    rerender(<QuestionPicker squares={[square(0), square(1)]} current={0} onJump={vi.fn()} />);
+    expect(screen.queryByText(/opens after you answer/)).toBeNull();
+  });
 });
 
 describe("the grid's colors (founder, 2026-12-18)", () => {

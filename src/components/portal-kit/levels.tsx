@@ -4,7 +4,8 @@
 import type { ReactNode } from "react";
 import { CardMark } from "@/app/dashboard/student/_portal/cards/CardMark";
 import lib from "@/app/dashboard/student/_portal/library.module.css";
-import { LEVELS, TOP, TOP_DOWN } from "@/app/dashboard/student/_portal/skills72";
+import { LEVELS, PLACES, TOP, TOP_DOWN } from "@/app/dashboard/student/_portal/skills72";
+import { standingOf, type Standing } from "@/lib/play/mastery";
 import kit from "./kit.module.css";
 
 export { LEVELS, TOP };
@@ -55,16 +56,19 @@ export function LevelRing({ counts, children }: { counts: number[]; children: Re
   );
 }
 
-/** Each level's mark, with its name and its count. `only` keeps some levels (top first). */
-export function LevelKey({ counts, only = TOP_DOWN }: { counts: number[]; only?: number[] }) {
+/** Each place a skill can stand, with its mark and its count, the best first. `begun`: how many of those at level 0
+ *  are in progress. */
+export function LevelKey({ counts, begun }: { counts: number[]; begun: number }) {
+  const [none = 0, ...rest] = counts;
+  const by = [none - begun, begun, ...rest];
   return (
     <ul className={lib.key}>
-      {only.map((level) => (
-        <li key={level}>
+      {PLACES.map(({ name, at, level }) => (
+        <li key={name}>
           <span>
             <CardMark level={level} size={20} />
-            {LEVELS[level]}
-            <b>{counts[level] ?? 0}</b>
+            {name}
+            <b>{by[at] ?? 0}</b>
           </span>
         </li>
       ))}
@@ -72,13 +76,13 @@ export function LevelKey({ counts, only = TOP_DOWN }: { counts: number[]; only?:
   );
 }
 
-/** One square per skill, in the order given: a class's or a student's 72 skills at a glance. */
-export function LevelSquares({ skills }: { skills: { name: string; level: number }[] }) {
+/** One square per skill, in the order given: a class's or a student's skills at a glance. */
+export function LevelSquares({ skills }: { skills: ({ name: string } & Standing)[] }) {
   return (
     <ul className={kit.squares}>
       {skills.map((s, i) => (
-        <li key={i} title={`${s.name}: ${LEVELS[s.level]}`}>
-          <i data-level={s.level} role="img" aria-label={`${s.name}: ${LEVELS[s.level]}`} />
+        <li key={i} title={`${s.name}: ${standingOf(s)}`}>
+          <i data-level={s.level} role="img" aria-label={`${s.name}: ${standingOf(s)}`} />
         </li>
       ))}
     </ul>

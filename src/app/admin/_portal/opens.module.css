@@ -105,7 +105,13 @@
 }
 
 .card[data-beside] .head.head {
+  align-items: flex-start;
   padding-right: 78px;
+}
+
+/* the arrow stays level with the switch beside it when a long name takes more lines */
+.card[data-beside] .head .mark {
+  margin-top: 12px;
 }
 
 .beside {
@@ -143,7 +149,7 @@
   stroke-dashoffset: 1;
 }
 
-.mark:has(.check[style*="opacity"]) .chev {
+.card[data-settled] .chev {
   opacity: 0;
 }
 

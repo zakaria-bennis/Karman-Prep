@@ -1,7 +1,7 @@
 // The server's check of a school's call request (school-call-actions.ts): the same rules the screen runs
 // (school-call.ts), again, with Zod. Names and the school's name are kept to one clean line.
 import { z } from "zod";
-import { okEmail, okPhone } from "./lead-rules";
+import { okEmail, okPhone, savedName } from "./lead-rules";
 import { CALL_ERRORS, CALL_TIMES, SCHOOL_ROLES, SCHOOL_SIZES, SCHOOL_STARTS } from "./school-call";
 
 /** One line of text: control and invisible characters dropped, spaces folded, then the length checks. */
@@ -24,7 +24,10 @@ export const schoolCallSchema = z.object({
   role: pick(SCHOOL_ROLES, CALL_ERRORS.role),
   students: pick(SCHOOL_SIZES, CALL_ERRORS.students),
   start: pick(SCHOOL_STARTS, CALL_ERRORS.start),
-  name: oneLine(60, CALL_ERRORS.name),
+  name: z
+    .string()
+    .transform(savedName)
+    .pipe(z.string().min(1, { message: CALL_ERRORS.name }).max(60, { message: CALL_ERRORS.name })),
   email: z
     .string()
     .trim()

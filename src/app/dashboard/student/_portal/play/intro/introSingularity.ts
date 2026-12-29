@@ -13,7 +13,8 @@
 //   1.38  it explodes: a flash, a shock ring racing out to the edges, sparks flung out, and the
 //         ending comes out of the point (unfold.ts)
 import gsap from "gsap";
-import { cutShards, drawCard, dropShards, FRAG, stageOn, VERT, type Run } from "./introKit";
+import { drawCard, picturesOf } from "./drawCard";
+import { cutShards, dropShards, FRAG, stageOn, VERT, type Run } from "./introKit";
 
 /** The singularity opens and the jump begins. */
 const OPEN = 0.3;
@@ -109,24 +110,30 @@ const STARS = [
 const clamp = (k: number) => Math.max(0, Math.min(1, k));
 /** How far the pieces fly apart, in seconds from Finish. */
 const BURST = 0.5;
+/** How far the transition may fall behind the time that has passed. */
+const LAG = 0.5;
 
-export const singularity: Run = ({ card, canvas, flash, veil, onTaken, onLanded, onGone }) => {
+export const singularity: Run = ({
+  card,
+  canvas,
+  flash,
+  veil,
+  onTaken,
+  onLanded,
+  onGone,
+  onFail,
+}) => {
   let stop = false;
   let frame = 0;
   let cleanup = () => {};
   const tweens: gsap.core.Animation[] = [];
   void (async () => {
-    const stage = await stageOn(canvas);
+    const [stage, pictures] = await Promise.all([stageOn(canvas), picturesOf(card)]);
     if (stop) {
       stage?.renderer.dispose();
       return;
     }
-    if (!stage) {
-      onTaken();
-      onLanded();
-      onGone();
-      return;
-    }
+    if (!stage) return onFail();
     const { THREE, renderer, scene, camera, W, H, dpr } = stage;
     const phone = W < 600;
     // small: a bright point with a black heart, not a disk across the screen
@@ -204,7 +211,7 @@ export const singularity: Run = ({ card, canvas, flash, veil, onTaken, onLanded,
     const speed = (t: number) => 0.12 * Math.pow(30, clamp((t - OPEN) / (IMPLODE - OPEN)));
 
     // 2 the pieces of glass, carrying the screen
-    const picture = drawCard(card, dpr, true);
+    const picture = drawCard(card, dpr, pictures);
     const texture = new THREE.CanvasTexture(picture);
     texture.colorSpace = THREE.SRGBColorSpace;
     const pieces = cutShards(stage, card, texture);
@@ -303,13 +310,16 @@ export const singularity: Run = ({ card, canvas, flash, veil, onTaken, onLanded,
     renderer.render(scene, camera);
     // the pieces now carry the screen, in the same frame: the real one goes
     onTaken();
-    // the clock moves at most a frame at a time: a slow frame slows it, never skips the pull
+    // the clock moves at most a frame at a time: a slow frame slows it, never skips the pull. On a screen
+    // that keeps being slow it is held no more than LAG behind, or the pieces would stand there for seconds
     let t = 0;
-    let last = performance.now();
+    const began = performance.now();
+    let last = began;
     let handed = false;
     const tick = (now: number) => {
       if (stop) return;
-      const dt = Math.min(1 / 30, (now - last) / 1000);
+      const step = Math.min(1 / 30, Math.max(0, now - last) / 1000);
+      const dt = Math.max(step, (now - began) / 1000 - LAG - t);
       t += dt;
       last = now;
       const gone = drawIn(t);
@@ -460,7 +470,7 @@ export const singularity: Run = ({ card, canvas, flash, veil, onTaken, onLanded,
       texture.dispose();
       renderer.dispose();
     };
-  })();
+  })().catch(onFail);
   return () => {
     stop = true;
     cancelAnimationFrame(frame);

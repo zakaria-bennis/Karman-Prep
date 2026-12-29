@@ -51,6 +51,8 @@
 @media (max-width: 560px) {
   .actions > :first-child {
     flex: 1 1 100%;
+    justify-content: center;
+    text-align: center;
   }
   .actions > :not(:first-child) {
     flex: 1 1 auto;
@@ -371,7 +373,7 @@
   font-size: clamp(18px, 2.4vw, 22px);
   font-weight: 700;
   color: var(--soft);
-  margin-top: 6px;
+  margin-top: 14px;
 }
 .change.up {
   color: var(--right);

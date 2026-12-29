@@ -1,60 +1,56 @@
 /* Clerk's own fields and buttons on the sign-in and sign-up pages (cabin.css holds the scene and the first
-   step's pills): the focus ring, the main button, the phone field, the "missing details" step and the line
-   that says where a code was sent. Words and rings are white (founder, 2026-11-14: no gold, no cream). */
+   step's pills): the focus ring, the main button, the phone field, the "missing details" step, the password rules and the line
+   that says where a code was sent. Words and rings are in the page's own ink (--words). */
 
-/* a field in use is ringed inside its own edge, in white. Nothing is drawn outside the pill, so nothing
+/* a field in use is ringed inside its own edge. Nothing is drawn outside the pill, so nothing
    can be cut off by the form's edges */
 .ks .cb :is(.cl-formFieldInput, .cl-otpCodeFieldInput):is(:focus, :focus-visible) {
   outline: 0;
   box-shadow:
-    inset 0 0 0 2px #fff,
-    0 16px 30px -18px rgba(10, 6, 24, 0.8);
+    inset 0 0 0 2px var(--words),
+    var(--under);
+}
+/* everything Clerk draws is in the site's own type (its app-wide look, for the portals, sets another) */
+.ks .cb .cb-form :is(button, input, label, p, a, span, h1, h2) {
+  font-family: var(--font-hanken), system-ui, sans-serif;
 }
 /* room for a ring or a shadow at the form's own edges */
 .ks .cb :is(.cl-rootBox, .cl-cardBox, .cl-card, .cl-main, .cl-form) {
   overflow: visible;
 }
 
-/* the main button is the site's own (painted.css, .btn): blue, lit from above, with a soft ring,
-   which brightens under a mouse. The press is the standard
-   one (DESIGN.md, section 7). Clerk's small arrow is not ours */
+/* the main button is the only yellow on the page. The press is the standard one (DESIGN.md, section 7). Clerk's small
+   arrow is not ours */
 .ks .cb .cl-formButtonPrimary {
   position: relative;
-  min-height: 62px;
+  min-height: 56px;
   border: 0;
   border-radius: 999px;
-  background:
-    radial-gradient(150px 80px at 50% -10%, rgba(255, 255, 255, 0.3), transparent 70%), #2449b8;
-  color: #fffaf3;
-  font-size: 19px;
+  background: var(--go);
+  color: #241a10;
+  font-size: 17px;
   font-weight: 700;
   letter-spacing: -0.01em;
+  text-shadow: none;
   text-transform: none;
-  box-shadow:
-    0 0 0 5px rgba(255, 250, 243, 0.3),
-    0 0 30px 4px rgba(176, 200, 255, 0.35),
-    0 18px 34px -16px rgba(10, 6, 24, 0.85);
+  box-shadow: 0 14px 28px -18px rgb(20 10 0 / 0.7);
   transition:
     transform var(--t-press) var(--out),
-    box-shadow var(--t-ui) var(--out);
+    box-shadow var(--t-ui) var(--out),
+    filter var(--t-ui) var(--out);
 }
 .ks .cb .cl-formButtonPrimary::after,
 .ks .cb .cl-buttonArrowIcon {
   display: none;
 }
-/* Clerk's own hover colour is not used; on a touch screen a hover would stay after the tap */
+/* Clerk's own hover color is not used; on a touch screen a hover would stay after the tap */
 .ks .cb .cl-formButtonPrimary:hover {
-  background:
-    radial-gradient(150px 80px at 50% -10%, rgba(255, 255, 255, 0.3), transparent 70%), #2449b8;
+  background: var(--go);
 }
 @media (hover: hover) and (pointer: fine) {
   .ks .cb .cl-formButtonPrimary:hover {
-    background:
-      radial-gradient(170px 90px at 50% -10%, rgba(255, 255, 255, 0.4), transparent 70%), #2449b8;
-    box-shadow:
-      0 0 0 8px rgba(255, 250, 243, 0.18),
-      0 0 50px 12px rgba(176, 200, 255, 0.35),
-      0 18px 34px -16px rgba(10, 6, 24, 0.85);
+    filter: brightness(1.06);
+    box-shadow: 0 20px 32px -18px rgb(20 10 0 / 0.8);
   }
 }
 .ks .cb .cl-formButtonPrimary:active {
@@ -103,16 +99,16 @@
   background: var(--pill);
   -webkit-backdrop-filter: var(--frost);
   backdrop-filter: var(--frost);
-  color: #fff;
+  color: var(--words);
   font-weight: 700;
   box-shadow:
     inset 0 0 0 1px var(--pill-edge),
-    0 16px 30px -18px rgba(10, 6, 24, 0.8);
+    var(--under);
 }
 .ks .cb .cl-phoneInputBox:focus-within {
   box-shadow:
-    inset 0 0 0 2px #fff,
-    0 16px 30px -18px rgba(10, 6, 24, 0.8);
+    inset 0 0 0 2px var(--words),
+    var(--under);
 }
 .ks .cb .cl-phoneInputBox .cl-selectButton {
   flex: none;
@@ -124,7 +120,7 @@
   border: 0;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.16);
-  color: #fff;
+  color: var(--words);
   font: inherit;
   font-size: 15px;
   font-weight: 700;
@@ -144,7 +140,7 @@
   scale: 0.96;
 }
 .ks .cb .cl-phoneInputBox .cl-selectButton:focus-visible {
-  outline: var(--ring-w) solid #fff;
+  outline: var(--ring-w) solid var(--words);
   outline-offset: var(--ring-gap);
 }
 .ks .cb .cl-phoneInputBox > div {
@@ -159,7 +155,7 @@
   flex: none;
   margin: 0;
   padding: 0;
-  color: #fff;
+  color: var(--words);
   font-size: 17px;
   font-weight: 700;
 }
@@ -176,7 +172,7 @@
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
   box-shadow: none;
-  color: #fff;
+  color: var(--words);
   font-size: 17px;
   text-align: left;
 }
@@ -261,5 +257,141 @@
   font-weight: 600;
 }
 .ks .cb .cl-identityPreview :is(img, .cl-identityPreviewAvatarBox) {
+  display: none;
+}
+
+/* the password rules on Get started (PasswordHelp.tsx): an "i" in the pill, and a list that ticks itself */
+.ks .cb .cb-pw-i {
+  position: absolute;
+  left: 12px;
+  top: 0;
+  height: 54px;
+  width: 44px;
+  display: grid;
+  place-items: center;
+  background: none;
+  color: var(--words);
+  font-family: Georgia, serif;
+  font-size: 15px;
+  font-style: italic;
+  font-weight: 700;
+}
+.ks .cb .cb-pw-i::before {
+  content: "";
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px currentColor;
+  opacity: 0.8;
+  transition: scale var(--t-press) var(--out);
+}
+.ks .cb .cb-pw-i:active::before {
+  scale: 0.92;
+}
+.ks .cb .cb-pw-i:focus-visible {
+  outline: var(--ring-w) solid var(--words);
+  outline-offset: -8px;
+  border-radius: 999px;
+}
+.ks .cb .cb-pw {
+  list-style: none;
+  margin: 9px 0 0;
+  padding: 12px 16px;
+  display: grid;
+  gap: 8px;
+  border-radius: 22px;
+  background: var(--pill);
+  -webkit-backdrop-filter: var(--frost);
+  backdrop-filter: var(--frost);
+  box-shadow: inset 0 0 0 1px var(--pill-edge);
+  color: var(--words);
+  font-size: 14.5px;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: left;
+  animation: cb-show var(--t-enter) var(--out) both;
+}
+.ks .cb .cb-pw[hidden] {
+  display: none;
+}
+.ks .cb .cb-pw li {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  transition: color var(--t-ui) var(--out);
+}
+.ks .cb .cb-pw svg {
+  width: 20px;
+  height: 20px;
+  overflow: visible;
+}
+/* not met: an empty circle. Met: it fills green and the tick draws itself */
+.ks .cb .cb-pw circle {
+  fill: rgba(127, 217, 162, 0);
+  stroke: color-mix(in srgb, var(--words) 70%, transparent);
+  stroke-width: 1.5;
+  transform-origin: center;
+  transition:
+    fill var(--t-ui) var(--out),
+    stroke var(--t-ui) var(--out),
+    scale var(--t-enter) var(--bounce);
+}
+.ks .cb .cb-pw path {
+  fill: none;
+  stroke: #123222;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset var(--t-exit) var(--out);
+}
+.ks .cb .cb-pw li[data-ok] circle {
+  fill: var(--met);
+  stroke: var(--met);
+  scale: 1.12;
+}
+.ks .cb .cb-pw li[data-ok] path {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset var(--t-enter) var(--out) 0.12s;
+}
+.ks .cb .cb-pw li[data-ok] {
+  color: var(--words);
+}
+/* Continue was pressed too soon: the rules still open shake their heads */
+.ks .cb .cb-pw[data-nudge] {
+  animation: none;
+}
+.ks .cb .cb-pw[data-nudge] li:not([data-ok]) {
+  color: var(--alarm);
+  animation: cb-no 0.42s var(--out);
+}
+.ks .cb .cb-pw[data-nudge] li:not([data-ok]) circle {
+  stroke: var(--alarm);
+}
+@keyframes cb-no {
+  25% {
+    translate: -5px 0;
+  }
+  60% {
+    translate: 4px 0;
+  }
+}
+.ks .cb .cb-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* our list says what Clerk's own line under the password would */
+.ks
+  .cb
+  .cl-signUp-start
+  .cl-formField__password
+  :is(.cl-formFieldInfoText, .cl-formFieldSuccessText, .cl-formFieldWarningText) {
   display: none;
 }

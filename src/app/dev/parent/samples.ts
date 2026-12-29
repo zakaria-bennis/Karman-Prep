@@ -90,7 +90,8 @@ const CASES = {
   new: { first: "Noah", student: () => studentOf(logOf(3, (d) => [0, 18, 42][d])) },
   never: { first: "Ella", student: () => studentOf(logOf(1, () => 0)) },
   cohort: { first: "Ruby", student: () => studentOf(logOf(30, usual(30, 23))) },
-  private: { first: "Theo", student: () => studentOf(logOf(50, usual(50, 29))) },
+  // Maya's parents, on the private tutoring page (scripts/dev/private-page-shots.mjs)
+  private: { first: "Maya", student: () => studentOf(logOf(50, usual(50, 29))) },
   failed: { first: "Ivy", student: () => studentOf(logOf(20, usual(20, 31))) },
 } as const;
 export type SampleCase = keyof typeof CASES;
@@ -113,8 +114,8 @@ const task = (
 function dayOf(done: number): DayView {
   const tasks = [
     task("daily", "Daily 10", "10 questions", "todo", "daily", "mixed"),
-    task("lesson", "Circle theorems", "Lesson", "todo", "lesson"),
-    task("set", "Circle theorems", "8 questions", "todo"),
+    task("lesson", "Circles and radians", "Lesson", "todo", "lesson"),
+    task("set", "Circles and radians", "8 questions", "todo"),
     task("cards", "Transitions", "20 flashcards", "todo", "cards", "rw"),
     task("challenge", "Challenge", "2 questions", "todo", "challenge", "mixed"),
   ].map((t, i) => (i < done ? { ...t, state: "done" as const } : t));
@@ -186,7 +187,24 @@ const TAUGHT: Partial<Record<SampleCase, Partial<ChildView>>> = {
     upcoming: [session("s1", "1:1", at(0, 3)), session("s2", "1:1", at(4))],
     past: [session("s0", "1:1", at(-3))],
     notes: [
-      { id: "n2", from: "Elena", at: at(-3), body: "We finished quadratics. Next is circles." },
+      {
+        id: "n4",
+        from: "Elena",
+        at: at(-3),
+        body: "Maya can now read a quadratic graph and explain each step out loud. Percentages are next.",
+      },
+      {
+        id: "n3",
+        from: "Elena",
+        at: at(-7),
+        body: "We slowed down on sentence boundaries. Reading each one out loud helps Maya a lot, so we'll keep doing it.",
+      },
+      {
+        id: "n2",
+        from: "Elena",
+        at: at(-10),
+        body: "Maya had a school test this week, so we moved Thursday's session to Saturday and kept the homework light.",
+      },
     ],
   },
   failed: {
@@ -216,12 +234,12 @@ function childOf(key: SampleCase): ChildView {
     day: { ...day, failed: !!taught?.failed?.includes("day" satisfies ChildPart) },
     skills: never
       ? [
-          { section: "Reading and Writing", levels: [36, 0, 0, 0, 0] },
-          { section: "Math", levels: [36, 0, 0, 0, 0] },
+          { section: "Reading and Writing", levels: [36, 0, 0, 0, 0], begun: 0 },
+          { section: "Math", levels: [36, 0, 0, 0, 0], begun: 0 },
         ]
       : [
-          { section: "Reading and Writing", levels: [10, 12, 5, 4, 5] },
-          { section: "Math", levels: [14, 10, 5, 3, 4] },
+          { section: "Reading and Writing", levels: [10, 12, 5, 4, 5], begun: 4 },
+          { section: "Math", levels: [14, 10, 5, 3, 4], begun: 6 },
         ],
     raised: never
       ? []
@@ -232,10 +250,10 @@ function childOf(key: SampleCase): ChildView {
     proficient:
       student.log?.map((_, i, all) => (never ? 0 : Math.round((i / all.length) * 9))) ?? [],
     working: [
-      { name: "Circle theorems", means: "Angles, arcs and lengths in a circle" },
+      { name: "Circles and radians", means: "Angles, arcs and lengths in a circle" },
       { name: "Transitions", means: "The word that joins two ideas" },
     ],
-    exam: { due: addDayKey(today, 3), number: 2 },
+    exam: { due: addDayKey(today, 3), name: "Full-length exam 2" },
     look: { face: "fox", outfit: {} },
     upcoming: [],
     past: [],

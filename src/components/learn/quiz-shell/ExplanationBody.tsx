@@ -8,6 +8,19 @@ import styles from "./explanation.module.css";
 
 const t = (s: string) => raisePowers(s);
 
+/** Words with their **bold** ones: how a lesson's explanation names a trap. */
+function Words({ text }: { text: string }) {
+  return text.split(/\*\*(.+?)\*\*/).map((piece, i) =>
+    i % 2 ? (
+      <strong key={i}>
+        <MathText text={t(piece)} />
+      </strong>
+    ) : (
+      piece && <MathText key={i} text={t(piece)} />
+    )
+  );
+}
+
 type Question = Pick<ExplainedQuestion, "answer_choices">;
 
 /** TeX with no delimiters of its own (what a boxed answer holds), so it needs a pair. */
@@ -39,7 +52,7 @@ function Block({ b, q }: { b: ExplanationBlock; q: Question }) {
     case "para":
       return (
         <p className={styles.para}>
-          <MathText text={t(b.text)} />
+          <Words text={b.text} />
         </p>
       );
     case "math":
@@ -53,7 +66,7 @@ function Block({ b, q }: { b: ExplanationBlock; q: Question }) {
         <ol className={styles.steps}>
           {b.items.map((s, i) => (
             <li key={i}>
-              <MathText text={t(s)} />
+              <Words text={s} />
             </li>
           ))}
         </ol>
@@ -63,7 +76,7 @@ function Block({ b, q }: { b: ExplanationBlock; q: Question }) {
         <ul className={styles.bullets}>
           {b.items.map((s, i) => (
             <li key={i}>
-              <MathText text={t(s)} />
+              <Words text={s} />
             </li>
           ))}
         </ul>

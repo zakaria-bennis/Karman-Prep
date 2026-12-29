@@ -25,14 +25,19 @@
   z-index: 0;
 }
 
+/* the quiz is still in sight under it, until the transition has its picture (intro/Intro.tsx, which shows) */
+.frame[data-waiting] {
+  visibility: hidden;
+}
+
 /* over the host's own picture (the challenge's city): it stays, moving and softly blurred, like
    behind the quiz, and whatever card the host had is out of sight */
-.frame[data-no-world] {
+.frame[data-no-world]:not([data-waiting]) {
   background: rgb(255 255 255 / 0.45);
   -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
 }
-.frame[data-no-world][data-mode="dark"] {
+.frame[data-no-world][data-mode="dark"]:not([data-waiting]) {
   background: rgb(8 10 28 / 0.35);
 }
 
@@ -66,10 +71,24 @@
 
 /* the way out: a small round X, so the bright button is the one that is seen */
 .frame .leave {
-  justify-content: center;
   flex: none;
+  display: grid;
+  place-items: center;
   width: 44px;
+  height: 44px;
   padding: 0;
+  border-radius: 50%;
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--frost);
+  backdrop-filter: var(--frost);
+  box-shadow:
+    var(--lift),
+    inset 0 0 0 1px var(--glass-edge);
+  transition: transform 0.2s var(--out);
+}
+
+.frame .leave:active {
+  transform: scale(0.94);
 }
 
 .top {
@@ -130,7 +149,6 @@
   transform: scale(0.94);
 }
 
-/* ---- the character's body: the face inside follows moods.css ---- */
 .mood {
   display: inline-block;
   transform-origin: 50% 90%;
@@ -257,6 +275,33 @@
 /* with nothing said before it, the arrow keeps the far end */
 .go > span + svg {
   margin-left: auto;
+}
+
+/* a mistake set's: its words and arrow stand together in the middle, and on a computer it is only as wide as
+   they need (founder, 2026-12-28: "There's a lot of empty space there") */
+.frame .foot[data-fit] .go {
+  justify-content: center;
+  min-width: 180px;
+}
+
+.foot[data-fit] .go > :is(small, span + svg) {
+  margin-left: 0;
+}
+
+/* on a tablet it stands in the middle, no wider than on a computer */
+@media (min-width: 640px) and (max-width: 959px) {
+  .frame .foot[data-fit] .go.go {
+    width: fit-content;
+    min-width: 280px;
+    margin-inline: auto;
+  }
+}
+
+@media (min-width: 960px) {
+  .foot[data-fit] {
+    width: auto;
+    max-width: var(--go-w);
+  }
 }
 
 @media (hover: hover) and (pointer: fine) {

@@ -11,13 +11,15 @@ export function Compass({ size = 120, swing = false }: { size?: number; swing?: 
   useLayoutEffect(() => {
     const el = needle.current;
     if (!el || !swing || prefersStill()) return;
+    // the middle of the dial, set before the first turn: set after it, the needle swung about its own corner
+    // and stayed outside the ring
+    gsap.set(el, { svgOrigin: "60 60" });
     const tl = gsap
       .timeline()
       .fromTo(el, { rotation: -200 }, { rotation: 28, duration: 0.9, ease: "power2.out" })
       .to(el, { rotation: -12, duration: 0.5, ease: "sine.inOut" })
       .to(el, { rotation: 5, duration: 0.45, ease: "sine.inOut" })
       .to(el, { rotation: 0, duration: 0.6, ease: "elastic.out(1, 0.5)" });
-    gsap.set(el, { transformOrigin: "50% 50%" });
     return () => void tl.kill();
   }, [swing]);
   const notches = Array.from({ length: 8 }, (_, i) => i * 45);

@@ -18,7 +18,7 @@ export type QuizShellProps = {
   section: string;
   /** What one timed piece is called where the student is: a "module" of an exam, a "round" of a time
    *  trial. It is said on the check page, its button and the way out ("Leave this module?"). */
-  unit?: "section" | "module" | "round";
+  unit?: "section" | "module" | "round" | "set";
   topic?: string;
   onNavigate(index: number): void;
   /** Only ever on to the next question: no going back, no jumping (the daily challenge). */
@@ -32,14 +32,18 @@ export type QuizShellProps = {
   onSubmit?(questionId: string, answer: string): void | Promise<void | "close">;
   /** "time" when a countdown ran out and the section submitted itself. */
   onFinish?(reason?: "time"): void;
-  /** The last button's words once a question graded in front of the student is the run's last, in place
-   *  of "Finish" (the free test page's leads on to the test). */
-  finishLabel?: string;
   onExit?(): void;
+  /** The host asks before leaving, whichever way the student goes (quiz-flows/use-leave-guard.ts): Exit
+   *  only tells it, and its question, while it is up, is drawn here over the page. Null while it is not. */
+  asking?: ReactNode;
   /** Exit is waiting on the host (an exam's last save): the Exit controls are busy until it leaves. */
   exiting?: boolean;
+  /** The section is on its way to the server: its Submit is busy until it is there. */
+  submitting?: boolean;
   reviews: Record<string, StudentQuizReview>;
   startedAtMs?: number;
+  /** The clock stands still at this moment, while an answer that did not get through waits to be sent. */
+  clockHeldAt?: number;
   accommodation?: TimingAccommodation;
   hasCalculator?: boolean;
   loading?: boolean;
@@ -59,8 +63,12 @@ export type QuizShellProps = {
   missedBefore?: boolean;
   /** Put under the ask bar, at the foot of the explanation of the question on screen. */
   explanationAfter?: ReactNode;
-  /** Extra content under the question (instant-mode rewards plug in here). */
+  /** What the host has to say (an answer or a section that was not sent): under the question, and under
+   *  the squares of "Check your work". */
   feedback?: ReactNode;
+  /** A calm word from the host, on a strip of its own above the bottom bar: the question gives it the room, so
+   *  it covers nothing. */
+  notice?: string | null;
   /** The host keeps its own picture behind the glass (the challenge's city), so the shell draws no
    *  landscape of its own. */
   noWorld?: boolean;

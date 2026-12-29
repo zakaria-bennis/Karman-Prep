@@ -19,9 +19,14 @@
   --lens: rgb(255 255 255 / 0.24);
   --lens-edge: rgb(255 255 255 / 0.55);
   --lens-shade: 0 4px 12px -6px rgb(24 28 58 / 0.3);
+  /* the desktop rail's lens: a flat tint with a clean edge and no shadow, one look on the closed rail's
+     thin glass and the open rail's thick one (white glass could hardly be seen on the open rail by day) */
+  --rail-lens: rgb(29 26 34 / 0.1);
+  --rail-edge: rgb(29 26 34 / 0.1);
   --hover: rgb(255 255 255 / 0.13);
   --halo: rgb(255 250 240 / 0.85);
   --on-ink: #fffdf8;
+  --veil: rgb(255 251 244 / 0.62);
   --lift: 0 18px 44px -18px rgb(24 28 58 / 0.5), 0 2px 8px rgb(24 28 58 / 0.1);
   /* how frosted the glass is: 1 is the first setting, 0 is clear */
   --frost-k: 0.7;
@@ -48,9 +53,12 @@
   --lens: rgb(255 255 255 / 0.11);
   --lens-edge: rgb(255 255 255 / 0.24);
   --lens-shade: 0 4px 12px -6px rgb(0 0 0 / 0.5);
+  --rail-lens: rgb(255 250 240 / 0.15);
+  --rail-edge: rgb(255 250 240 / 0.16);
   --hover: rgb(255 255 255 / 0.06);
   --halo: rgb(8 10 24 / 0.8);
   --on-ink: #171a2a;
+  --veil: rgb(8 10 24 / 0.66);
   --lift: 0 18px 44px -18px rgb(0 0 0 / 0.7), 0 2px 8px rgb(0 0 0 / 0.3);
   --frost: blur(calc(22px * var(--frost-k))) saturate(1.5) brightness(0.9);
 }
@@ -124,8 +132,7 @@
   animation: settle var(--t-enter, 0.22s) var(--out) both;
 }
 
-.who,
-.under {
+.who {
   display: none;
 }
 
@@ -156,6 +163,15 @@
   opacity: 0;
 }
 
+/* on the desktop rail (StudentNav.tsx) it slides straight up or down to the pressed item: one move, quick,
+   that stops where it lands */
+.lens[data-glide] {
+  will-change: transform;
+  transition:
+    transform 0.25s cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 0.2s var(--out);
+}
+
 .item {
   position: relative;
   display: grid;
@@ -180,6 +196,11 @@
 
 .art svg {
   overflow: visible;
+}
+
+/* tapped before the page's code has come (lib/perf/early-taps.ts): lit as if held, until it is answered */
+.item[aria-busy="true"] {
+  background: color-mix(in srgb, currentColor 14%, transparent);
 }
 
 .item .word {
@@ -673,6 +694,8 @@
   position: relative;
   z-index: 1;
   display: grid;
+  /* never wider than the screen, however long the name in the bar */
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: 20px;
   /* Text size draws the pages larger, and a browser then counts 100dvh that much larger too, so a card
@@ -685,138 +708,57 @@
   zoom: var(--text-k, 1);
 }
 
+/* a page with nothing above it: its name alone, on the same glass as the bar (portal-kit/pageBar.module.css) */
 .title {
-  margin: 0;
-  padding: 0 4px;
   justify-self: start;
-  padding: 10px 16px;
-  border-radius: 14px;
+  max-width: 100%;
+  margin: 0;
+  padding: 0 14px;
+  border-radius: 11px;
   background: var(--glass);
   -webkit-backdrop-filter: var(--frost);
   backdrop-filter: var(--frost);
-  box-shadow:
-    var(--lift),
-    inset 0 0 0 1px var(--glass-edge);
+  box-shadow: inset 0 0 0 1px var(--glass-edge);
   color: var(--ink);
-  /* plain and readable on any sky (founder, 2026-11-19: no white serif titles on the landscape) */
-  font: 700 20px/1.2 var(--font-sans);
-  animation: arrive 0.28s var(--out) both;
+  font: 650 16px/34px var(--font-sans);
 }
 
-/* the way back: a small piece of glass above the name, naming where it goes */
-.back {
+/* a way onward beside the page's name (Progress to the Mistake Log): a small piece of glass */
+.forth {
   display: flex;
   align-items: center;
   gap: 4px;
+  position: relative;
   justify-self: start;
-  height: 44px;
-  padding: 0 16px 0 8px;
-  border-radius: 22px;
+  height: 34px;
+  padding: 0 14px 0 8px;
+  border-radius: 11px;
   background: var(--glass);
   -webkit-backdrop-filter: var(--frost);
   backdrop-filter: var(--frost);
-  box-shadow:
-    var(--lift),
-    inset 0 0 0 1px var(--glass-edge);
+  box-shadow: inset 0 0 0 1px var(--glass-edge);
   transition: transform 0.2s var(--out);
 }
 
-.shell .back {
+.forth::after {
+  content: "";
+  position: absolute;
+  inset: -5px 0;
+}
+
+.shell .forth {
   background: var(--glass);
 }
 
-/* the way back and the page's name share one line: the name reads as coming out of the pill */
+/* the page's top line: its name, or the bar with its way back (portal-kit/PageBar.tsx) */
 .crumbs {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 12px;
   min-height: 40px;
-  padding-top: 20px;
-}
-
-/* A page inside another: one piece of glass with a round way back, the page it came from in
-   small words, and this page's name under them. */
-.where {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  justify-self: start;
-  max-width: 100%;
-  padding: 6px 20px 6px 6px;
-  border-radius: 28px;
-  background: var(--glass);
-  -webkit-backdrop-filter: var(--frost);
-  backdrop-filter: var(--frost);
-  box-shadow:
-    var(--lift),
-    inset 0 0 0 1px var(--glass-edge);
-  animation: arrive 0.28s var(--out) both;
-}
-
-.shell .whereBack {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background: var(--lens);
-  box-shadow: inset 0 0 0 1px var(--lens-edge);
-  transition:
-    transform var(--t-press, 0.16s) var(--out),
-    background var(--t-ui, 0.2s) var(--out);
-}
-
-.whereBack svg {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  transition: transform var(--t-ui, 0.2s) var(--bounce, cubic-bezier(0.3, 1.6, 0.45, 1));
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .shell .whereBack:hover svg {
-    transform: translateX(-2px);
-  }
-}
-
-.shell .whereBack:active {
-  transform: scale(0.92);
-}
-
-.whereText {
-  display: grid;
-  /* a long name ends in "…" at the glass's edge, never past it */
-  grid-template-columns: minmax(0, 1fr);
-  gap: 1px;
-  min-width: 0;
-}
-
-.whereText small {
-  color: color-mix(in srgb, var(--ink) 66%, transparent);
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1.2;
-}
-
-/* inside the glass the name needs none of its own */
-.where .title {
-  max-width: 100%;
-  overflow: hidden;
-  padding: 0;
-  border-radius: 0;
-  background: none;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-  box-shadow: none;
-  font-size: 18px;
-  line-height: 1.2;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  animation: none;
+  /* one height for the top line in every portal (tutor.module.css, school.module.css, quiz-flows/stage.module.css) */
+  padding-top: max(16px, env(safe-area-inset-top));
 }
 
 .crumbs:empty {
@@ -850,13 +792,7 @@
   }
 }
 
-@media not ((min-width: 960px) and (hover: hover)) {
-  .where[data-only="desk"] {
-    display: none;
-  }
-}
-
-.back svg {
+.forth svg {
   fill: none;
   stroke: currentColor;
   stroke-width: 1.6;
@@ -865,38 +801,25 @@
   transition: transform var(--t-ui, 0.2s) var(--bounce, cubic-bezier(0.3, 1.6, 0.45, 1));
 }
 
-.back:active {
+.forth:active {
   transform: scale(0.96);
 }
 
-/* a way onward from a page (Progress to the Mistake Log, on a phone whose five are taken): the same pill at the far end of the line, with
-   its arrow after the word */
+/* on a phone whose five are taken: at the far end of the line, its arrow after the word */
 .shell .forth {
   padding: 0 8px 0 16px;
   margin-left: auto;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .back:hover svg {
-    transform: translateX(-3px);
-  }
-
   .forth:hover svg {
     transform: translateX(3px);
   }
 }
 
-@keyframes arrive {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-}
-
-/* glass arrives: it rises a little and settles (DESIGN.md 11: 220ms, no blur) */
+/* glass arrives: it rises a little and settles (DESIGN.md 11: 220ms, no blur), readable from the first frame */
 @keyframes settle {
   from {
-    opacity: 0;
     transform: translateY(6px);
   }
 }
@@ -945,6 +868,13 @@
   padding: var(--pad);
   border-radius: calc(var(--r-lens) + var(--pad));
   transform-origin: 20% 100%;
+  /* it opens over the rail and the page: thick glass, whatever transparency the student chose */
+  --glass: rgb(250 245 236 / 0.96);
+  --frost: blur(24px);
+}
+
+.shell[data-mode="dark"] .account {
+  --glass: rgb(32 36 60 / 0.96);
 }
 
 .row {
@@ -1000,9 +930,13 @@
     gap: var(--pad);
     max-width: none;
     margin: 0;
-    overflow: hidden;
+    /* clip, not hidden: a press or the keyboard on a wide row must not scroll the closed rail sideways */
+    overflow: clip;
     --glass: rgb(255 251 244 / 0.54);
     --frost: blur(calc(22px * var(--frost-k))) saturate(1.7) brightness(1.06);
+    --lens: var(--rail-lens);
+    --lens-edge: var(--rail-edge);
+    --lens-shade: 0 0 #0000;
   }
 
   /* rows and profile are all one --cell tall, so the top and the bottom of the rail match */
@@ -1017,16 +951,6 @@
 
   .items li[data-item] {
     position: static;
-  }
-
-  .under {
-    display: block;
-    position: absolute;
-    inset: 0 0 auto 0;
-    height: var(--cell);
-    border-radius: var(--r-lens);
-    background: var(--hover);
-    pointer-events: none;
   }
 
   .item,
@@ -1045,6 +969,16 @@
     white-space: nowrap;
   }
 
+  /* closed, a row runs on under the rail's edge (its name waits there), so a kept tap lights the icon's box */
+  .nav:not([data-open]) .item[aria-busy="true"] {
+    background: none;
+  }
+
+  .nav:not([data-open]) .item[aria-busy="true"] .art {
+    border-radius: var(--r-lens);
+    background: color-mix(in srgb, currentColor 14%, transparent);
+  }
+
   /* the icon's box is a square --cell: closed, the rail is that square with --pad all round */
   .art,
   .who .face {
@@ -1061,12 +995,6 @@
 
   .who[aria-expanded="true"] {
     background: var(--hover);
-  }
-
-  @media (pointer: fine) {
-    .who:hover {
-      background: var(--hover);
-    }
   }
 
   .face {
@@ -1094,9 +1022,14 @@
 
   .who .word {
     display: grid;
+    min-width: 0;
+    padding-right: 10px;
   }
 
+  /* a long email or school ends in dots, inside the panel */
   .who small {
+    overflow: hidden;
+    text-overflow: ellipsis;
     font-size: 12px;
     font-weight: 500;
     opacity: 0.8;
@@ -1113,12 +1046,28 @@
       transform 0.16s var(--out);
   }
 
+  /* closed, the name of the page you are on is gone too: it is the brightest name on the phone's bar, and
+     that rule used to leave it on the closed rail as a gray smear beside its icon */
+  .nav:not([data-open]) .item .word {
+    opacity: 0;
+  }
+
   .nav[data-open] .word {
     opacity: 1;
     filter: none;
     transform: none;
     transition-duration: 0.32s;
     transition-delay: 0.05s;
+  }
+
+  /* pointed at, an item lights its name (its icon moves too); the square stays the current page's own */
+  .nav[data-open] :is(.item:not([aria-current="page"]), .who):not(:focus-visible) > .word {
+    opacity: 0.78;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .nav[data-open] :is(.item:not([aria-current="page"]), .who):hover > .word {
+      opacity: 1;
+    }
   }
 
   /* Closed, the rail is two pieces of glass with the scenery between them, unblurred: a pill that hugs
@@ -1196,28 +1145,38 @@
     padding: 0 16px 16px calc(12px + 72px + 16px);
   }
 
-  .title {
-    font-size: 30px;
-  }
-
-  .crumbs {
-    padding-top: 16px;
-  }
-
   .shell[data-mode="dark"] .nav:not([data-open]) {
     --glass: rgb(14 16 34 / 0.54);
     --frost: blur(calc(22px * var(--frost-k))) saturate(1.5) brightness(0.9);
   }
 
-  /* opened over the page, the rail is thicker glass, so nothing under it shows through as clutter */
+  /* opened over the page, the rail is thick glass, so nothing under it can be read through it, even
+     with Settings' transparency turned all the way up (its blur never drops under 20px) */
   .nav[data-open] {
-    --glass: rgb(255 251 244 / 0.74);
-    --frost: blur(calc(30px * var(--frost-k))) saturate(1.7) brightness(1.06);
+    --glass: rgb(248 242 232 / 0.9);
+    --frost: blur(calc(20px + 16px * var(--frost-k))) saturate(1.7) brightness(1.06);
   }
 
   .shell[data-mode="dark"] .nav[data-open] {
-    --glass: rgb(14 16 34 / 0.74);
-    --frost: blur(calc(30px * var(--frost-k))) saturate(1.5) brightness(0.9);
+    --glass: rgb(20 23 42 / 0.92);
+    --frost: blur(calc(20px + 16px * var(--frost-k))) saturate(1.5) brightness(0.9);
+  }
+
+  /* and the page beside it steps back under a soft veil, so the words the rail covers half of do not
+     compete with its own */
+  .shell::after {
+    content: "";
+    position: fixed;
+    z-index: 3;
+    inset: 0;
+    background: linear-gradient(90deg, var(--veil) 244px, transparent 720px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s var(--out);
+  }
+
+  .shell:has(> .nav[data-open])::after {
+    opacity: 1;
   }
 
   .demo {
@@ -1258,6 +1217,7 @@
     --glass: rgb(251 246 238 / 0.97);
     --glass-edge: var(--ink);
     --lens-edge: var(--ink);
+    --rail-edge: var(--ink);
   }
 
   .shell[data-mode="dark"] {
@@ -1273,15 +1233,13 @@
 
 @media (prefers-reduced-motion: reduce) {
   .nav,
-  .title,
   .badge {
     animation: none;
   }
 
-  .back,
-  .back svg,
-  .whereBack,
-  .whereBack svg,
+  .forth,
+  .forth svg,
+  .lens[data-glide],
   .row {
     transition: none;
   }
@@ -1290,6 +1248,7 @@
   .nav::before,
   .nav .items::before,
   .nav .who::before,
+  .shell::after,
   .art svg,
   .art [data-move] {
     transition: none;

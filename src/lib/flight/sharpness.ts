@@ -3,12 +3,13 @@
  * (lib/valley/engine.ts) and the places behind the portals (lib/places/stage.ts). Every so often one picture is
  * timed, and the next ones are drawn softer or sharper. A phone's graphics chip also has to scroll the page, at
  * up to 120 pictures a second, so a phone starts smaller and the landscape may only use a small share of each
- * moment; otherwise scrolling drags.
+ * moment; otherwise scrolling drags. A landscape that a page scrolls over may have a second level for while the page
+ * moves (`moving`): fewer pixels and a much smaller share of each moment, each level finding its own size.
  */
 
 /** Where the pixel count starts, how far it may go either way, and how long one picture may take (slower than
  *  slowMs: fewer pixels; quicker than fastMs: more). */
-interface Pace {
+export interface Pace {
   start: number;
   max: number;
   min: number;
@@ -18,15 +19,21 @@ interface Pace {
 const DESK: Pace = { start: 1_300_000, max: 3_000_000, min: 200_000, slowMs: 16, fastMs: 7 };
 const PHONE: Pace = { start: 420_000, max: 900_000, min: 130_000, slowMs: 8, fastMs: 3.5 };
 
+/** The most a browser with no graphics card is asked to draw. */
+const SOFT_PIXELS = 200_000;
 /** sessionStorage: "1" draws a landscape even with no graphics card (scripts/dev, tests). */
 const SOFT_KEY = "karman:valley-soft";
+export function softAsked(): boolean {
+  try {
+    return sessionStorage.getItem(SOFT_KEY) === "1";
+  } catch {
+    // storage blocked: an ordinary visit
+    return false;
+  }
+}
 
-export class Sharpness {
-  readonly small: boolean;
-  /** The picture scripts draw without a graphics card. */
-  readonly soft: boolean;
+class Level {
   budget: number;
-  private pace: Pace;
   /* a timed picture waits for the graphics card, a small hitch: every 24 pictures while the budget is finding
      its level, every 120 once six timings in a row changed nothing (speed pass, 2026-12-03) */
   private every = 24;
@@ -35,29 +42,14 @@ export class Sharpness {
   private fast = 0;
   private pictures = 0;
 
-  constructor() {
-    this.small = matchMedia("(pointer: coarse)").matches || Math.min(innerWidth, innerHeight) < 700;
-    this.pace = this.small ? PHONE : DESK;
-    let soft = false;
-    try {
-      soft = sessionStorage.getItem(SOFT_KEY) === "1";
-    } catch {
-      // storage blocked: an ordinary visit
-    }
-    this.soft = soft;
-    this.budget = soft ? this.pace.min : this.pace.start;
+  constructor(
+    private pace: Pace,
+    soft: boolean
+  ) {
+    this.budget = soft ? Math.min(SOFT_PIXELS, pace.min) : pace.start;
   }
 
-  /** The size in pixels for a canvas this big on the page. */
-  target(canvas: HTMLCanvasElement): [number, number] {
-    const w = canvas.clientWidth;
-    const h = canvas.clientHeight;
-    if (!w || !h) return [canvas.width, canvas.height];
-    const scale = Math.min(Math.sqrt(this.budget / (w * h)), Math.min(devicePixelRatio || 1, 2));
-    return [Math.max(2, Math.round(w * scale)), Math.max(2, Math.round(h * scale))];
-  }
-
-  /** Draws one picture, timing it now and then. `finish` waits for the graphics card. */
+  /** Draws one picture, timing it now and then. */
   draw(picture: () => void, finish: () => void) {
     if (++this.pictures % this.every !== 8) return picture();
     const t0 = performance.now();
@@ -77,5 +69,48 @@ export class Sharpness {
     }
     this.steady = this.budget === before && !this.slow ? this.steady + 1 : 0;
     this.every = this.steady >= 6 ? 120 : 24;
+  }
+}
+
+export class Sharpness {
+  readonly small: boolean;
+  /** The picture scripts draw without a graphics card. */
+  readonly soft: boolean;
+  /** The page is moving over the landscape: a phone draws at its second level, if it has one. */
+  moving = false;
+  private rest: Level;
+  private onMove: Level | null;
+
+  /** A scene that costs less than a landscape may give a device more. */
+  constructor(phone: Pace = PHONE, desk: Pace = DESK, phoneMoving?: Pace) {
+    this.small = matchMedia("(pointer: coarse)").matches || Math.min(innerWidth, innerHeight) < 700;
+    this.soft = softAsked();
+    this.rest = new Level(this.small ? phone : desk, this.soft);
+    this.onMove = this.small && phoneMoving ? new Level(phoneMoving, this.soft) : null;
+  }
+
+  private get level(): Level {
+    return (this.moving && this.onMove) || this.rest;
+  }
+  get budget(): number {
+    return this.level.budget;
+  }
+  set budget(pixels: number) {
+    this.level.budget = pixels;
+  }
+
+  /** The size in pixels for a canvas this big on the page. */
+  target(canvas: HTMLCanvasElement): [number, number] {
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    if (!w || !h) return [canvas.width, canvas.height];
+    const scale = Math.min(Math.sqrt(this.budget / (w * h)), Math.min(devicePixelRatio || 1, 2));
+    return [Math.max(2, Math.round(w * scale)), Math.max(2, Math.round(h * scale))];
+  }
+
+  /** Draws one picture, timing it now and then. `finish` waits for the graphics card; gl.finish() does not wait in
+   *  Safari or Chrome (measured 2026-12-29), reading a pixel back does (places/kit.ts, waitForCard). */
+  draw(picture: () => void, finish: () => void) {
+    this.level.draw(picture, finish);
   }
 }

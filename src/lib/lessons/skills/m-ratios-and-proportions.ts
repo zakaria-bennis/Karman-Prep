@@ -63,15 +63,27 @@ const lesson: Lesson = {
         why: "There are $3 + 4 = 7$ parts, so one part is $56 \\div 7 = 8$. Red is 3 parts: $3 \\cdot 8 = 24$. 42 is the **Part or whole** trap: red is $\\frac{3}{7}$ of the bag, not $\\frac{3}{4}$.",
       },
     },
+    {
+      text: "The ratio of $m$ to $n$ is constant. When $m = 5$, $n = 8$. What is the value of $m$ when $n = 72$?",
+      choices: ["$9$", "$40$", "$45$", "$69$"],
+      right: 2,
+      why: "Keep $m$ on top on both sides: $\\frac{5}{8} = \\frac{m}{72}$. 72 is 9 times 8, so $m = 9 \\cdot 5 = 45$. 9 is only the scale factor. 69 adds 64 instead of scaling.",
+      twin: {
+        text: "The ratio of $p$ to $q$ is constant. When $p = 7$, $q = 4$. What is the value of $p$ when $q = 36$?",
+        choices: ["$63$", "$39$", "$9$", "$28$"],
+        right: 0,
+        why: "Keep $p$ on top on both sides: $\\frac{7}{4} = \\frac{p}{36}$. 36 is 9 times 4, so $p = 9 \\cdot 7 = 63$. 9 is only the scale factor. 39 adds 32 instead of scaling.",
+      },
+    },
   ],
   traps: [
     {
       name: "Upside-down ratio",
-      text: "Keep the same item on top on both sides. Flipping one fraction in the recipe gives $\\frac{2}{3} \\cdot 7 \\approx 4.67$ cups instead of 10.5.",
+      text: "Keep the same item on top on both sides. A recipe uses 3 cups of flour for 2 cups of sugar. For 7 cups of sugar, flipping one fraction gives $\\frac{2}{3} \\cdot 7 \\approx 4.67$ cups of flour instead of 10.5.",
     },
     {
       name: "Part or whole",
-      text: "A ratio compares part to part. Juniors are $\\frac{4}{7}$ of the class, not $\\frac{4}{3}$. Add the parts to get the whole, and check which part the question asks for.",
+      text: "A ratio compares part to part. With 4 juniors for every 3 seniors, juniors are $\\frac{4}{7}$ of the class, not $\\frac{4}{3}$. Add the parts to get the whole, and check which part the question asks for.",
     },
     {
       name: "Adding, not scaling",

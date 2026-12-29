@@ -22,6 +22,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { WbPill } from "@/components/admin/workbench";
 import ChartFigure from "@/components/learn/ChartFigure";
+import MathText from "@/components/learn/MathText";
 import FigureFrame from "@/components/learn/FigureFrame";
 import ChartFigureEditor from "@/components/admin/ChartFigureEditor";
 import { actionApproveChart, actionEditChart, actionRejectChart } from "@/app/admin/chart-actions";
@@ -204,7 +205,9 @@ function ReviewCard({
 
       {/* Question stem preview — helps the admin know what the chart
           is supposed to show without leaving the page. */}
-      <p className="wb-note">{row.question_text}</p>
+      <div className="wb-note">
+        <MathText text={row.question_text} />
+      </div>
 
       {/* Side-by-side: original screenshot vs AI re-render */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">

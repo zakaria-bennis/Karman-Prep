@@ -19,6 +19,7 @@ import { FREE_PLAN } from "@/lib/marketing/offer";
 import { isLocked } from "@/lib/portal/locks";
 import { workOn } from "@/lib/skills/work-on";
 import { strategyQuiz } from "@/lib/student/quiz-routes";
+import { dailyLocked } from "./nextTask";
 import { askUpgrade } from "./upgradeStore";
 import lib from "./library.module.css";
 import styles from "./practice.module.css";
@@ -29,6 +30,7 @@ import { requestOf } from "./play/requestOf";
 import { knowOf } from "./knowOf";
 import { useWarm } from "./play/warm";
 import { usePlay } from "./play/usePlay";
+import type { Section } from "./skills72";
 import { useStill } from "@/lib/painting/useStill";
 
 const LOOP =
@@ -354,10 +356,16 @@ export function Icon({ name, size = 24 }: { name: IconName; size?: number }) {
 }
 
 /** An icon on its tile, in its own colour. */
-export function Tile({ name }: { name: IconName }) {
+export function Tile({
+  name,
+  size = name === "trial" ? 44 : 28,
+}: {
+  name: IconName;
+  size?: number;
+}) {
   return (
     <span className={styles.tile}>
-      <Icon name={name} size={name === "trial" ? 44 : 28} />
+      <Icon name={name} size={size} />
     </span>
   );
 }
@@ -409,11 +417,10 @@ function FreeLeft({ left }: { left: number }) {
   );
 }
 
-/** Today's two tasks. Each shows Start until it is done; then it rests, ticked. */
+/** Today's two tasks, side by side, filling the panel. Each shows Start until it is done; then it rests, ticked. */
 export function Today() {
   /* a signed-in student's own day: what is already done, and Start plays it over the page */
   const real = usePortalData();
-  const gate = real && { planId: real.planId, access: real.access };
   const streak = useStreak();
   const [done, setDone] = useState<Record<string, boolean>>(() =>
     real
@@ -445,13 +452,13 @@ export function Today() {
       {real?.access.questionsLeft != null && <FreeLeft left={real.access.questionsLeft} />}
       <ul>
         {TASKS.map((task) => (
-          <li key={task.key} className={styles.task}>
+          <li key={task.key} className={styles.task} data-done={done[task.key] || undefined}>
             {done[task.key] ? (
               <span className={styles.tile} data-done>
-                <Icon name="check" size={28} />
+                <Icon name="check" size={48} />
               </span>
             ) : (
-              <Tile name={task.icon} />
+              <Tile name={task.icon} size={52} />
             )}
             <span className={styles.taskWords}>
               <b>{task.name}</b>
@@ -467,11 +474,8 @@ export function Today() {
                     setDone((d) => ({ ...d, [task.key]: true }));
                     return false;
                   }
-                  if (
-                    task.key === "daily" &&
-                    gate &&
-                    isLocked("questions", gate.planId, gate.access)
-                  ) {
+                  // half done, it is finished whatever the plan has left
+                  if (task.key === "daily" && dailyLocked(real)) {
                     askUpgrade("questions");
                     return false;
                   }
@@ -506,7 +510,7 @@ export function Modes({
 }: {
   workshops?: boolean;
   /** The section these are for: its Endless mode runs the whole section. */
-  section?: string;
+  section?: Section;
 }) {
   const real = usePortalData();
   const gate = real && { planId: real.planId, access: real.access };

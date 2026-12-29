@@ -48,7 +48,7 @@ const parts: Part[] = [
           { text: "to describe", bin: 0, no: "Describing is informing." },
           { text: "to argue", bin: 1, no: "To argue is to take a side." },
         ],
-        why: "If the author stays calm, the verb does too.",
+        why: "If the author only gives information, pick a verb that only informs.",
       },
       {
         do: "choose",

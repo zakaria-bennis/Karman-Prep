@@ -4,9 +4,12 @@
 // the opening's scroll cue, the phone menu, the painting's still button, the press feedback on links and
 // buttons, the one reveal, and the alive layer. It renders nothing.
 import { useEffect } from "react";
-import { SKY_WAIT, skyStill } from "@/components/shared/skyTime";
 import { SITE } from "@/lib/marketing/site-copy";
+import { startWay } from "@/lib/gallery/way";
+import { settleColors } from "@/lib/themes/sky-turn";
 import { startAlive } from "./live/alive";
+import { holdLoops } from "./live/hold-loops";
+import { holdPictures, warmPictures } from "./live/by-mode";
 import { line, orb } from "./live/kit";
 import { watchPresses } from "./live/press";
 import { motionPaused, setMotionPaused } from "./live/motion";
@@ -23,7 +26,8 @@ export default function ShellBehaviour() {
       addEventListener(type, fn, { passive: true, signal });
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    /* ---------- page change: only the walk into the sign-in pages is animated (site.css, auth/cabin.css) ---------- */
+    /* ---------- page change: only the walk into the sign-in pages is animated (site.css, auth/cabin.css), and
+       the way into the museum and back is held on the screen until the next page is painted (way.css) ---------- */
     addEventListener(
       "pageswap",
       (e) => {
@@ -32,56 +36,53 @@ export default function ShellBehaviour() {
           activation?: { entry?: { url?: string | null } } | null;
         };
         const to = swap.activation?.entry?.url ?? "";
-        if (!to || !new URL(to).pathname.startsWith("/auth/"))
+        const held = ks.dataset.way === "fall" || ks.dataset.way === "rise";
+        if (!held && (!to || !new URL(to).pathname.startsWith("/auth/")))
           swap.viewTransition?.skipTransition();
       },
       { signal }
     );
 
+    /* ---------- a link to the research drops the visitor through its ceiling, and they rise back here ---------- */
+    startWay(ks, signal);
+
     /* ---------- light and dark: the device's setting until the visitor picks one, then remembered ---------- */
-    // the knob sets off at the press; the page follows when the sun is covered (shared/skyTime.ts)
+    // the page and the knob change together, at the press (founder, 2026-12-28: the speed of a normal button): one
+    // new set of colors in one frame, and only the valley behind takes a moment to turn (lib/themes/sky-turn.ts).
+    // Easing every color on the page instead restyled all of it on every frame, and froze it for a second.
     const themes = [...ks.querySelectorAll<HTMLButtonElement>(".theme")];
-    let heading: "dark" | "light" | null = null;
-    let turn = 0;
-    const paintTheme = () => {
-      const to = heading ?? (ks.dataset.mode === "dark" ? "dark" : "light");
-      themes.forEach((b) => {
-        b.setAttribute("aria-checked", String(to === "dark"));
-        if (heading) b.dataset.to = heading;
-        else delete b.dataset.to;
-      });
+    // a choice made on this page counts even where the browser will not keep it (storage blocked)
+    let picked = false;
+    const paintTheme = () =>
+      themes.forEach((b) => b.setAttribute("aria-checked", String(ks.dataset.mode === "dark")));
+    const setMode = (mode: string) => {
+      ks.dataset.mode = mode;
+      holdPictures(ks);
+      paintTheme();
     };
     const flip = () => {
-      const now = ks.dataset.mode === "dark" ? "dark" : "light";
-      const next = (heading ?? now) === "dark" ? "light" : "dark";
+      const next = ks.dataset.mode === "dark" ? "light" : "dark";
+      picked = true;
+      setMode(next);
+      settleColors();
       try {
         localStorage.setItem("karman-site-theme", next);
       } catch {
         /* the choice lasts for this page only */
       }
-      clearTimeout(turn);
-      heading = next === now ? null : next;
-      paintTheme();
-      if (!heading) return;
-      const change = () => {
-        heading = null;
-        ks.classList.add("theming");
-        ks.dataset.mode = next;
-        paintTheme();
-        /* long enough for the home page's slow fade (painted.css) */
-        setTimeout(() => ks.classList.remove("theming"), 1500);
-      };
-      if (skyStill()) change();
-      else turn = window.setTimeout(change, SKY_WAIT[next]);
     };
-    offs.push(() => clearTimeout(turn));
-    themes.forEach((b) => b.addEventListener("click", flip, { signal }));
+    themes.forEach((b) => {
+      b.addEventListener("click", flip, { signal });
+      for (const near of ["pointerenter", "pointerdown", "focus"])
+        b.addEventListener(near, () => warmPictures(ks), { signal });
+    });
     paintTheme();
     // until the visitor picks one, the theme follows the device, live
     const device = matchMedia("(prefers-color-scheme: light)");
     device.addEventListener(
       "change",
       (e) => {
+        if (picked) return;
         let chosen: string | null = null;
         try {
           chosen = localStorage.getItem("karman-site-theme");
@@ -89,11 +90,22 @@ export default function ShellBehaviour() {
           /* no storage: keep following the device */
         }
         if (chosen === "dark" || chosen === "light") return;
-        ks.dataset.mode = e.matches ? "light" : "dark";
-        paintTheme();
+        setMode(e.matches ? "light" : "dark");
       },
       { signal }
     );
+    // Back can bring this page as it was left (the browser's page cache), with the choice it had then: read the kept
+    // one again, since the page after it may have changed it
+    on("pageshow", (e) => {
+      if (!(e as PageTransitionEvent).persisted) return;
+      try {
+        const kept = localStorage.getItem("karman-site-theme");
+        if ((kept !== "dark" && kept !== "light") || kept === ks.dataset.mode) return;
+        setMode(kept);
+      } catch {
+        /* no storage: the page stays as it was left */
+      }
+    });
 
     /* ---------- the footer's still button (home only): holds the painting and the films still, remembered ---------- */
     const motion = ks.querySelector<HTMLButtonElement>(".motion");
@@ -133,6 +145,7 @@ export default function ShellBehaviour() {
       away.observe(el)
     );
     offs.push(() => away.disconnect());
+    holdLoops(ks, signal);
 
     /* ---------- the foot of the page: the top bar steps aside (foot.css), so it never covers the footer's
        links, and there is one Karman on the screen ---------- */

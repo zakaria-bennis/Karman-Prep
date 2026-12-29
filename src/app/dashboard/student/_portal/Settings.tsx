@@ -19,6 +19,7 @@ import { useSettings, useSettingsFailed } from "./settingsStore";
 import { Me } from "./shellBits";
 import { useSignOut } from "./useSignOut";
 import { panel } from "./panels";
+import { useBackSteps } from "./backSteps";
 import { NAMES, askedFolder, hasCohort, hasGuarantee, setsFor } from "./settingsFolders";
 import styles from "./settings.module.css";
 import { useStill } from "@/lib/painting/useStill";
@@ -60,6 +61,12 @@ export default function Settings({
     onTrail(page ? { name: NAMES[page], back: "Account", go: () => setOpen(null) } : null);
     return () => onTrail(null);
   }, [open, shown, rail, onTrail]);
+  useBackSteps({
+    owner: "account",
+    on: rail === false,
+    open: open ? [open] : [],
+    show: ([key]) => setOpen(askedFolder(key, props.plan, cohort, guarantee)),
+  });
   useEffect(() => {
     if (!open || rail !== false) return;
     const key = (e: KeyboardEvent) => e.key === "Escape" && setOpen(null);
@@ -124,10 +131,9 @@ export default function Settings({
           key={shown}
           className={styles.pane}
           {...panel(open !== null)}
-          initial={
-            still || rail === null ? false : { x: rail ? 0 : 36, y: rail ? 8 : 0, opacity: 0 }
-          }
-          animate={{ x: 0, y: 0, opacity: 1 }}
+          /* it slides a little into place, readable from the first frame */
+          initial={still || rail === null ? false : { x: rail ? 0 : 36, y: rail ? 8 : 0 }}
+          animate={{ x: 0, y: 0 }}
           transition={still ? { duration: 0 } : IN}
         >
           {rail === false && unsavedSay}

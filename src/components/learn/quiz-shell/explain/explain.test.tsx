@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 // The explanation as a student meets it, on the approved questions of /dev/explain-ways and, for the older
 // explanations the bank still holds, those of /dev/explanation-layouts.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { sampleQuestion, sampleReview } from "@/app/dev/explanation-layouts/sample";
@@ -134,9 +136,12 @@ describe("the explanation", () => {
     const outs = [["B"], ["B"], ["B", "C"]];
     const steps = guide.steps.map((s, i) => ({ ...s, out: outs[i] }));
     GUIDES.listed = { ...sample, guide: { ...guide, steps } };
-    const lists = stepsOf(showGuide("listed", true)).map((b) => !!b.querySelector("[data-out]"));
+    const shown = stepsOf(showGuide("listed", true));
     delete GUIDES.listed;
-    expect(lists).toEqual([true, false, true]);
+    expect(shown.map((b) => !!b.querySelector("[data-out]"))).toEqual([true, false, true]);
+    // the right choice turns green in the list of the last step, not before
+    const green = shown.map((b) => b.querySelector("[data-right]")?.textContent?.trim()[0] ?? "");
+    expect(green).toEqual(["", "", sample.correct]);
   });
 
   it("lists all four choices whenever it lists any, with the ruled-out ones dimmed", () => {
@@ -511,6 +516,28 @@ describe("this looks wrong", () => {
     await waitFor(() => expect(onAsk.looksWrong).toHaveBeenCalledTimes(2));
   });
 
+  it("brings the newest question to the top of the talk, so its answer is seen", async () => {
+    const to = vi.fn();
+    const real = Element.prototype.scrollTo;
+    Element.prototype.scrollTo = to as typeof real;
+    // each question lies 200 further down
+    const rects = vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (
+      this: Element
+    ) {
+      const at = [...document.querySelectorAll("[data-asked]")].indexOf(this);
+      return { top: at < 0 ? 100 : 100 + (at + 1) * 200 } as DOMRect;
+    });
+    try {
+      show("word", { onAsk: host(true) });
+      await ask("Why 12?");
+      await ask("And why not 6?");
+      expect(to.mock.calls.at(-1)![0]).toMatchObject({ top: 400 - 14 });
+    } finally {
+      rects.mockRestore();
+      Element.prototype.scrollTo = real;
+    }
+  });
+
   it("is not under an answer to a student in danger", async () => {
     show("word", { onAsk: host(true, true) });
     await ask("Words");
@@ -547,4 +574,9 @@ describe("this looks wrong", () => {
     expect(onSaw).toHaveBeenCalledTimes(1);
     expect(onSaw).toHaveBeenCalledWith(["v1"]);
   });
+});
+
+it("sets a step's equation under its words where it has no column of its own", () => {
+  const css = readFileSync(join(__dirname, "panel.module.css"), "utf8");
+  expect(css).toMatch(/\.parts:not\(\[data-math\]\) \.math \{\s*display: block;/);
 });

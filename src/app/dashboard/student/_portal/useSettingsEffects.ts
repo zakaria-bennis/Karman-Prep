@@ -1,10 +1,15 @@
 // What the student's settings do outside the Settings page: Reduce motion, and, for a signed-in
-// student, saving each change with their account.
+// student, saving each change with their account and showing the picture their sign-in has.
+import { useUser } from "@clerk/nextjs";
 import { useEffect } from "react";
 import { STILL_ATTR, setStillChosen, stillChosen } from "@/lib/painting/motion";
-import { actionKeepTimeZone, actionSavePrefs } from "@/lib/portal/settings-actions";
+import {
+  actionKeepTimeZone,
+  actionSavePrefs,
+  actionSyncPhoto,
+} from "@/lib/portal/settings-actions";
 import { usePortalData } from "./portalData";
-import { flushSettings, saveSettingsWith, type Settings } from "./settingsStore";
+import { flushSettings, saveSettingsWith, setSetting, type Settings } from "./settingsStore";
 
 export function useSettingsEffects(s: Settings) {
   const data = usePortalData();
@@ -41,6 +46,21 @@ export function useSettingsEffects(s: Settings) {
       /* storage blocked: the next visit tries again */
     }
   }, [viewer]);
+
+  // the picture they sign in with is theirs here too: one set at sign-up, or in the account window, was
+  // shown there and on the website while the portal still drew the plain figure (founder's list, L13).
+  // Only their own: an admin viewing a student is someone else.
+  const { user } = useUser();
+  const own = !!viewer && user?.id === viewer && user.hasImage;
+  const picture = own ? user.imageUrl : null;
+  useEffect(() => {
+    if (!picture || s.photo) return;
+    actionSyncPhoto({}).then(
+      (r) => r.ok && r.photo && setSetting("photo", r.photo),
+      () => undefined
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- asked once for each picture
+  }, [picture]);
 
   // Reduce motion is the site's own switch, kept on this device: the account's choice is put on it
   // when the portal opens here. The root's mark is set every time, since nothing else puts it back

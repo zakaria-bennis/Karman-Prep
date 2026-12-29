@@ -1,14 +1,15 @@
 // ============================================================
 // The work behind POST /api/track, with its outside pieces passed in so it is unit-tested
 // without Next or a database (ingest.test.ts): size limit, Zod validation, the consent gate
-// per event, the per-visit rate limit, and the rows written. No IP address is ever read.
+// per event, the limit per person or address, and the rows written. An address is only counted by,
+// in memory: it is never in a row.
 // ============================================================
 
 import type { Region } from "@/lib/consent/regions";
 import { mayRecord } from "./consent";
 import { batchSchema, cleanEvents } from "./events";
-import { MAX_BODY_BYTES, SESSION_EVENTS_PER_MINUTE, surfaceOf } from "./shared";
-import { SessionRateLimiter } from "./rate-limit";
+import { EVENTS_PER_MINUTE, MAX_BODY_BYTES, surfaceOf } from "./shared";
+import { EventLimiter } from "./rate-limit";
 
 export interface AnalyticsRow {
   occurred_at: string;
@@ -31,6 +32,8 @@ export interface IngestRequest {
   body: string;
   /** Signed-in Clerk user id, or null. */
   userId: string | null;
+  /** The visitor's address: what a signed-out visitor is counted by. */
+  address: string;
   consentCookie: string | null;
   region: Region;
   dnt: string | null;
@@ -44,11 +47,11 @@ export interface IngestResult {
   rows: AnalyticsRow[];
 }
 
-const sharedLimiter = new SessionRateLimiter(SESSION_EVENTS_PER_MINUTE);
+const sharedLimiter = new EventLimiter();
 
 export function ingest(
   req: IngestRequest,
-  opts: { now?: number; limiter?: SessionRateLimiter } = {}
+  opts: { now?: number; limiter?: EventLimiter } = {}
 ): IngestResult {
   const now = opts.now ?? Date.now();
   const limiter = opts.limiter ?? sharedLimiter;
@@ -74,7 +77,10 @@ export function ingest(
     signedIn: !!req.userId,
   };
   const allowed = events.filter((e) => mayRecord(surfaceOf(e.path), gate));
-  const granted = allowed.length ? limiter.take(batch.sessionId, allowed.length, now) : 0;
+  const [key, most] = req.userId
+    ? [`person:${req.userId}`, EVENTS_PER_MINUTE.person]
+    : [`address:${req.address}`, EVENTS_PER_MINUTE.address];
+  const granted = allowed.length ? limiter.take(key, allowed.length, most, now) : 0;
   const kept = allowed.slice(0, granted);
 
   let entryUsed = false;

@@ -144,7 +144,7 @@ export interface QuizQuestion {
   passage_b: string | null;
   /** One of the 8 SAT domain slugs (see lib/question-bank/taxonomy.ts). */
   domain: string | null;
-  /** One of the 72 SAT concept slugs (see lib/question-bank/taxonomy.ts). */
+  /** One of the SAT concept slugs (see lib/question-bank/taxonomy.ts). */
   concept_slug: string | null;
   /** Whether the answer was extracted from the key, inferred, or hand-corrected. */
   answer_source: AnswerSource | null;

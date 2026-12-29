@@ -6,7 +6,8 @@
 //   - Pressing a section swaps the graph (and the large number) to that section; pressing it again, or
 //     Total, goes back.
 //   - The ticker is a signed number and its span in one weight and one color, like a stock app:
-//     "+150 all time", "−30 past 7 days". Green up, red down. It is not a sentence.
+//     "+150 all time", "−30 past 7 days". Green up, red down. It is not a sentence. A score that has
+//     not moved says "No change past 7 days": a bare 0 read as a score of nothing.
 //   - Spans: 7 days, 2 weeks, 1 month, 3 months, 6 months, 1 year, all time. A span appears only once
 //     the student has studied that long. The line and its fill turn red when the score fell over it.
 //   - The line starts at the first exam, never before it: no part of the graph is empty.
@@ -14,7 +15,7 @@
 //   - Full-length exams are marked at their real scores: a small point with a ring breathing out from
 //     it. The point being looked at is gray.
 //   - Pointing at (or dragging along, or arrowing through) the line turns the number above into that
-//     day's. Nothing floats over the graph, and there is no key.
+//     day's: between two exams, the score of the last one (no other was ever given). Nothing floats over the graph, and there is no key.
 //   - A prediction needs two full-length exams. Before that the same place says what to do next.
 //   - The countdown shows only when the student has entered a test date: a dark badge inside the
 //     top right corner, with the date under it. The days and the date are written in a color that
@@ -37,6 +38,7 @@ import {
   predict,
   short,
   pointOf,
+  saidOn,
   sectionsKnown,
   type Series,
   type Student,
@@ -46,7 +48,7 @@ import {
 import { usePortalData, useStudent, useToday } from "./portalData";
 import { askUpgrade } from "./upgradeStore";
 import { useDailyTen } from "./useDailyTen";
-import { takenExamName } from "@/lib/exams/placement";
+import { maybeExamName } from "@/lib/exams/placement";
 
 /** How near the test is, for the badge's color: within a week, within a month, or farther off. */
 const nearness = (days: number) => (days <= 7 ? "week" : days <= 31 ? "month" : "far");
@@ -110,8 +112,7 @@ function Waiting({
 }) {
   const taken = student.exams.length;
   const real = usePortalData();
-  const gate = real && { planId: real.planId, access: real.access };
-  const daily = useDailyTen(gate);
+  const daily = useDailyTen();
   // the list of full-length exams knows which one is next and what the plan still opens
   const exams = () => real && window.location.assign("/learn/tests");
   if (free)
@@ -249,10 +250,12 @@ export function ScorePane({
     () => student.exams.filter((e) => e.day >= from).map(pointOf),
     [student, from]
   );
-  const latest = points[points.length - 1];
-  const first = points[0];
+  // the numbers said are scores that were given; between two exams the line has none (progressData.ts)
+  const said = useMemo(() => saidOn(student, points), [student, points]);
+  const latest = said[said.length - 1];
+  const first = said[0];
   // the day pointed at on the graph, if any: the number above shows that day instead of today
-  const shown = at === null ? latest : (points[at] ?? latest);
+  const shown = at === null ? latest : (said[at] ?? latest);
   const past = shown !== latest;
   const moved = shown ? shown[series] - first[series] : 0;
   const fell = latest ? latest[series] < first[series] : false;
@@ -285,12 +288,12 @@ export function ScorePane({
             <p className={styles.total}>{shown[series]}</p>
             {/* the ticker: how far it has moved over the span, with a sign, green up and red down */}
             <p className={styles.ticker} data-way={moved > 0 ? "up" : moved < 0 ? "down" : "flat"}>
-              {moved > 0 ? "+" : moved < 0 ? "−" : ""}
-              {Math.abs(moved)} {past ? since : span.said}
+              {moved > 0 ? `+${moved}` : moved < 0 ? `−${-moved}` : "No change"}{" "}
+              {past ? since : span.said}
             </p>
             {/* its place is always kept, so sliding across an exam never moves what is below */}
             <p className={styles.examNote} aria-live="polite">
-              {examOn > 0 && takenExamName(student.exams[examOn - 1]?.form)}
+              {examOn > 0 && maybeExamName(student.exams[examOn - 1]?.form)}
             </p>
             {sections && (
               <div className={styles.sections} role="group" aria-label="Score shown on the graph">
@@ -337,8 +340,8 @@ export function ScorePane({
             // the sections are read aloud only when they are known, never a made-up split
             say={(i) =>
               sections
-                ? `${points[i].total}. Reading and Writing ${points[i].rw}, Math ${points[i].math}.`
-                : `${points[i].total}.`
+                ? `${said[i].total}. Reading and Writing ${said[i].rw}, Math ${said[i].math}.`
+                : `${said[i].total}.`
             }
             at={at}
             setAt={setAt}

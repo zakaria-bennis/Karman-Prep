@@ -11,6 +11,7 @@
 import { NOT_ERASED } from "@/lib/account/erased";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
+import { plainName } from "@/lib/marketing/lead-rules";
 import { createAdminClient } from "@/lib/supabase/server";
 import { isMissingTable } from "./plans";
 import {
@@ -56,7 +57,7 @@ export function displayName(
 
 /** Search words with every PostgREST filter character removed. */
 export function searchTokens(q: string | null | undefined): string[] {
-  return (q ?? "")
+  return plainName(q ?? "")
     .normalize("NFKC")
     .replace(/[^\p{L}\p{N}@._+'-]+/gu, " ")
     .split(/\s+/)
@@ -67,7 +68,8 @@ export function searchTokens(q: string | null | undefined): string[] {
 
 /** One `or` filter: the word is in the first name, last name or email. */
 export function tokenFilter(token: string): string {
-  const pattern = `%${token}%`;
+  // an apostrophe finds a name however it was once saved: O'Neil or O’Neil ("_" is any one character)
+  const pattern = `%${token.replace(/'/g, "_")}%`;
   return `first_name.ilike.${pattern},last_name.ilike.${pattern},email.ilike.${pattern}`;
 }
 

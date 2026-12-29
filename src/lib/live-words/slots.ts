@@ -51,8 +51,8 @@ export const ALSO_DRAWS_LIVE: Record<string, readonly number[]> = {
   "/faq": [13],
 };
 
-const LEGAL_PATHS = ["/privacy", "/terms", "/cookies", "/refunds", "/credits"];
-const GUARANTEE_SECTIONS = [8, 10, 24, 51, 52, 53, 54, 55, 56];
+const LEGAL_PATHS = ["/privacy", "/terms", "/cookies", "/refunds"];
+const GUARANTEE_SECTIONS = [8, 10, 24, 51, 52, 53, 55, 56];
 const CLAIM_SECTIONS = [9, 14];
 
 /** Words that make a promise, a price or a results claim: nobody changes these live. "Official" is
@@ -63,9 +63,9 @@ const CLAIM_WORDS =
 
 /** Slots nobody changes live, as section|label|item|part. */
 const CLOSED_SLOTS: Record<string, string> = {
-  // the line that tells visitors the answers are written by a machine
+  // the line that asks visitors to keep private things out of the question box
   "13|note|-1|-1":
-    "This line tells visitors the answers are automated, so it changes through Claude.",
+    "This line asks visitors to leave out personal details, so it changes through Claude.",
 };
 
 /**
@@ -83,8 +83,7 @@ const FOUNDER_ONLY_SLOTS = [
   "13|busy|-1|-1",
   "13|broke|-1|-1",
   "21|clock|*|-1", // the countdown's units: "days" made "weeks" would move the deadline
-  "23|*|*|*", // the parent portal picture: its headline, its sample student's name, and the line
-  //              that says every name and number in it is made up
+  "23|*|*|*", // the parent portal picture: its headline and what its made-up student shows
 ];
 const PROMISE_WORDS =
   /\b(every|each|daily|weekly|monthly|a (day|week|month)|days|weeks|months|years|hours|minutes|one|two|three|four|five|six|seven|eight|nine|ten|twice|once|first|last|deadline|closes?|renew\w*|billed|due|priority|unlimited|included|includes|scholarship\w*|wins?|seat|reply|replies|person)\b/i;

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // Booking with a tutor who has no booking calendar: the student reads why, and Karman is told.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 vi.mock("./portalData", () => ({
   usePortalData: () => null,
@@ -64,7 +64,7 @@ describe("the booking screen", () => {
     });
     expect(fetch).not.toHaveBeenCalled();
     show();
-    expect(screen.getByText("Daniel is setting up their calendar.")).toBeInTheDocument();
+    expect(screen.getByText("Daniel’s calendar isn’t open yet.")).toBeInTheDocument();
     expect(fetch).toHaveBeenCalledWith("/api/bookings/setup-needed", { method: "POST" });
   });
 
@@ -108,7 +108,84 @@ describe("the booking screen", () => {
     show("Theo");
     await screen.findByRole("button", { name: /March 15, 1 open/ });
     expect(ask.mock.calls[0][0]).toContain("student=child-id");
-    expect(screen.queryByText("Work on")).toBeNull();
+    expect(screen.queryByText("Requests")).toBeNull();
     expect(screen.getByPlaceholderText("Note for Elena")).toBeInTheDocument();
+  });
+
+  /** A tutor open March 15 and 30 and April 5, and the sessions a student already has. */
+  const open = async (sessions: object[] = [], ready = /March 15, 1 open/) => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({
+        ok: true,
+        json: async () => ({
+          slots: ["2027-03-15", "2027-03-30", "2027-04-05"].map((d) => ({
+            start: `${d}T20:00:00Z`,
+          })),
+        }),
+      }))
+    );
+    const held = { ...account, sessions } as never;
+    schedule.load({ account: held, tutor, satDay: null });
+    render(
+      <Book
+        account={held}
+        now={Date.parse("2027-03-12T15:00:00Z")}
+        moving={null}
+        full={false}
+        onBooked={nothing}
+        onMoved={nothing}
+        onBuy={nothing}
+        onChat={nothing}
+      />
+    );
+    await screen.findByRole("button", { name: ready });
+  };
+
+  it("turns the months, one past the last day that can be booked, and never before the first", async () => {
+    await open();
+    const next = screen.getByRole("button", { name: "Next month" });
+    const back = screen.getByRole("button", { name: "Previous month" });
+    expect(screen.getByText("March 2027")).toBeInTheDocument();
+    expect(back).toBeDisabled();
+    fireEvent.click(next);
+    expect(screen.getByText("April 2027")).toBeInTheDocument();
+    // the month's first open day is chosen, with its times
+    expect(screen.getByRole("button", { pressed: true, name: /open/ })).toHaveAccessibleName(
+      /March 30, 1 open/
+    );
+    fireEvent.click(next);
+    expect(screen.getByText("May 2027")).toBeInTheDocument();
+    expect(screen.getByText("Sessions open 4 weeks ahead")).toBeInTheDocument();
+    expect(next).toBeDisabled();
+    fireEvent.click(back);
+    fireEvent.click(back);
+    expect(screen.getByRole("button", { name: /March 15, 1 open/ })).toBeEnabled();
+  });
+
+  it("says the hour of a session already booked, on its day and beside it", async () => {
+    await open(
+      [
+        {
+          id: "a",
+          start: Date.parse("2027-03-16T21:30:00Z"),
+          minutes: 60,
+          focus: [],
+          state: "booked",
+        },
+      ],
+      /March 15, nothing open/
+    );
+    const day = screen.getByRole("button", { name: /March 16, nothing open, your session/ });
+    expect(day.querySelector("em")?.textContent).toMatch(/^\d+:30$/);
+    fireEvent.click(day);
+    expect(screen.getByText("Booked")).toBeInTheDocument();
+    expect(screen.queryByText(/Nothing this day/)).toBeNull();
+  });
+
+  it("treats what a student adds as a request: the plan guides the session", async () => {
+    await open();
+    expect(screen.getByRole("heading", { name: "Requests" })).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("Anything you want Elena to go over?")).toBeInTheDocument();
   });
 });

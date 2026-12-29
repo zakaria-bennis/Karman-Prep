@@ -3,13 +3,14 @@
 // What lies over the portal now and then: the Upgrade sheet a locked thing opens (Upgrade.tsx), a new
 // student's first welcome (Welcome.tsx) and, after it, a Cohort or Private student's way in
 // (Entry.tsx: the score report or the placement exam). And, after a reload, the activity the student
-// was in (play/ResumePlay.tsx); and what the portal says when something did not go through (Said.tsx).
-import Entry from "./Entry";
-import { ResumePlay } from "./play/ResumePlay";
+// was in (play/ResumeIfKept.tsx); and what the portal says when something did not go through (Said.tsx).
+import { Suspense } from "react";
+import { Entry, Welcome } from "./lazyTabs";
+import { ResumeIfKept } from "./play/ResumeIfKept";
+import { useQuizUp } from "./play/quizUp";
 import { usePortalData } from "./portalData";
 import Said from "./Said";
 import Upgrade from "./Upgrade";
-import Welcome from "./Welcome";
 
 export function ShellOverlays({
   welcome,
@@ -31,13 +32,17 @@ export function ShellOverlays({
   const real = usePortalData();
   const entry = real?.entry ?? null;
   const asking = entering && !welcome;
+  // a quiz the reload brought back comes first; these wait for it to close
+  const quiz = useQuizUp(false);
   return (
     <>
       <Upgrade />
       <Said still={still} />
-      {real && <ResumePlay />}
-      {welcome && <Welcome paid={paid} onDone={onWelcomed} />}
-      {asking && entry && <Entry entry={entry} onDone={onEntered} />}
+      {real && <ResumeIfKept />}
+      <Suspense>
+        {welcome && !quiz && <Welcome paid={paid} onDone={onWelcomed} />}
+        {asking && entry && !quiz && <Entry entry={entry} onDone={onEntered} />}
+      </Suspense>
     </>
   );
 }

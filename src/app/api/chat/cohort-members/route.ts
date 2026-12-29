@@ -14,7 +14,9 @@
 import { NextResponse } from "next/server";
 import { safeAuth as auth } from "@/lib/auth/dev-auth";
 import { peerNames } from "@/lib/chat/extras";
+import { hasClassSeat } from "@/lib/plans/class-seat";
 import { createAdminClient } from "@/lib/supabase/server";
+import { stillTeaches } from "@/lib/supabase/queries/chat";
 import { getUserUuidByClerkId } from "@/lib/supabase/queries/bookings";
 
 interface PeerEntry {
@@ -36,21 +38,25 @@ export async function GET() {
   const supa = createAdminClient();
 
   // Caller's most recent active cohort.
-  const { data: membership } = await supa
-    .from("cohort_members")
-    .select("cohort_id")
-    .eq("user_id", callerUuid)
-    .is("left_at", null)
-    .order("joined_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
+  const [{ data: member }, seat] = await Promise.all([
+    supa
+      .from("cohort_members")
+      .select("cohort_id")
+      .eq("user_id", callerUuid)
+      .is("left_at", null)
+      .order("joined_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+    hasClassSeat(userId).catch(() => false),
+  ]);
+  const membership = seat ? member : null;
 
   // A tutor is in no class of their own: the students of the classes they teach are who they
-  // may write to.
+  // may write to. One who has left is still named on them, and has nobody here.
   let cohortIds: string[] = membership?.cohort_id ? [membership.cohort_id] : [];
   // ...and so are their Private students, who are in no class (the send route allows the pair).
   let ownStudents: unknown[] = [];
-  if (cohortIds.length === 0) {
+  if (cohortIds.length === 0 && (await stillTeaches(callerUuid))) {
     const [{ data: taught }, { data: assigned }] = await Promise.all([
       supa.from("cohorts").select("id").eq("tutor_user_id", callerUuid),
       supa

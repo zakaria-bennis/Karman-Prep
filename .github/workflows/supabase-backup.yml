@@ -32,6 +32,10 @@ on:
   workflow_dispatch:
     # Manual trigger for ad-hoc backups (e.g. before a risky migration).
 
+# This job holds production keys, so the token GitHub gives it can only read the code.
+permissions:
+  contents: read
+
 concurrency:
   group: supabase-backup-${{ github.ref }}
   cancel-in-progress: false

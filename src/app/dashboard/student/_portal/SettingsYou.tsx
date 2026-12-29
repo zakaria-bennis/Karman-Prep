@@ -7,6 +7,8 @@
 // stand-ins.
 import { useClerk, useUser } from "@clerk/nextjs";
 import { useRef, useState } from "react";
+import { openAccountWindow } from "@/lib/accountWindow";
+import { plainName } from "@/lib/marketing/lead-rules";
 import { actionSaveName, actionSyncPhoto } from "@/lib/portal/settings-actions";
 import { usePortalData } from "./portalData";
 import { Group, Row, Say, Seg } from "./settingsControls";
@@ -115,7 +117,7 @@ function Name() {
   const [said, setSaid] = useState<Said>(null);
 
   const save = async () => {
-    const next = { first: first.trim(), last: last.trim() };
+    const next = { first: plainName(first).trim(), last: plainName(last).trim() };
     if (next.first === kept.first && next.last === kept.last) return;
     setSaid(null);
     if (!next.first) return setSaid({ tone: "problem", text: "Type your first name." });
@@ -175,7 +177,11 @@ function SignIn() {
         <Row key={way.name} name={way.name} note={way.note} />
       ))}
       <div className={styles.pair}>
-        <button type="button" className={kit.quiet} onClick={() => user && clerk.openUserProfile()}>
+        <button
+          type="button"
+          className={kit.quiet}
+          onClick={() => user && openAccountWindow(clerk)}
+        >
           Manage
         </button>
       </div>

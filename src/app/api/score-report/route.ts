@@ -51,6 +51,11 @@ export async function POST(req: NextRequest) {
       who.error === "plan" ? 403 : 401
     );
 
+  // and one student (or one seat's link) cannot send a stream of them from many addresses
+  const { studentClerkId, reservationId } = who.owner;
+  if (!(await withinLimit("form", `report:${reservationId ?? studentClerkId}`)))
+    return refuse("Too many uploads. Wait a minute and try again.", 429);
+
   // after the plan, only the report that claims the guarantee goes in, not a starting one
   if (who.owner.afterOnly && fields.data.kind === "before")
     return refuse("Score reports are for Cohort, Private and Pro students.", 403);

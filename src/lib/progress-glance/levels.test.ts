@@ -34,14 +34,14 @@ describe("levels follow the one rule (src/lib/levels/rules.ts)", () => {
     expect(levelOf(answers(id, "111").map((a, i) => ({ ...a, hint: i === 1 })))).toBe(1);
   });
 
-  it("drops one level per 4 idle weeks, never below New", () => {
+  it("drops one level per 4 idle weeks, never below Learning", () => {
     const learning = answers(
       "ma-skill-probability-and-conditional-probability",
       "111",
       "2026-10-01"
     );
     expect(levelOf(learning, new Date("2026-10-20T12:00:00Z"))).toBe(2);
-    expect(levelOf(learning, new Date("2026-11-08T12:00:00Z"))).toBe(1);
+    expect(levelOf(learning, new Date("2027-11-08T12:00:00Z"))).toBe(2);
   });
 });
 

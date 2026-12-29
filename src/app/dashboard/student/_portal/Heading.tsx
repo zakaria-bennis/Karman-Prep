@@ -1,5 +1,5 @@
 // The page's heading in the shell (Shell.tsx): its name, or, for a page inside another, the way back
-// above its name (Where.tsx).
+// above its name (PageBar.tsx).
 //
 // Account names its open folder in the heading, which Settings reports once it runs (its trail). On the
 // server's page it has not run, so the shell names the folder from the address (accountEarly): a
@@ -11,8 +11,8 @@
 import type { Trail } from "./MistakeLog";
 import type { Plan } from "./plans";
 import { NAMES, askedFolder } from "./settingsFolders";
+import { PageBar } from "@/components/portal-kit/PageBar";
 import styles from "./shell.module.css";
-import { Where } from "./Where";
 
 type Back = { from: string; onBack: () => void } | null;
 
@@ -49,11 +49,7 @@ export function Heading({
   // `only`: which screen shows this one while both are drawn
   const draw = (to: Back, title: string, key: string, only?: "phone" | "desk") =>
     to ? (
-      <Where from={to.from} onBack={to.onBack} only={only}>
-        <h1 className={styles.title} key={key} data-long>
-          {title}
-        </h1>
-      </Where>
+      <PageBar from={to.from} onBack={to.onBack} only={only} name={title} />
     ) : (
       <h1 className={styles.title} key={key} data-long={long || undefined} data-only={only}>
         {title}

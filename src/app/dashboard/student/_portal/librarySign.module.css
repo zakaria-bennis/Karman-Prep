@@ -1,4 +1,4 @@
-/* The set to do next, on the Library's signs and at the head of a subject's skills (LibrarySign.tsx). */
+/* The set to do next, on the Library's signs (LibrarySign.tsx). */
 .chevron {
   flex: none;
   width: 18px;
@@ -13,8 +13,6 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  padding-top: 12px;
-  border-top: 1px solid rgb(255 255 255 / 0.2);
 }
 
 .next .skill {
@@ -34,7 +32,7 @@
 
 .skill small {
   font: 500 13.5px/1.25 var(--font-sans);
-  color: rgb(255 255 255 / 0.88);
+  color: color-mix(in srgb, currentColor 88%, transparent);
   font-variant-numeric: tabular-nums lining-nums;
 }
 
@@ -43,10 +41,6 @@
 }
 
 @media (min-width: 960px) {
-  .next {
-    padding-top: 16px;
-  }
-
   .skill b {
     font-size: 19px;
   }

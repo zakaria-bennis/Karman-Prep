@@ -49,10 +49,9 @@ export type PortalFeature =
   | "live:private"
   /** The cohort's group sessions. */
   | "live:cohort"
-  /** Workshops and office hours. */
   | "live:workshops";
 
-/** Workshops and office hours are open to Pro, the Cohort and Private (founder, 2026-12-22). */
+/** Workshops are open to Pro, the Cohort and Private (founder, 2026-12-22). */
 const WORKSHOP_PLANS: ReadonlySet<PlanId> = new Set(["pro", "cohort", "private-10", "private-20"]);
 
 /** Whether the plan opens a feature. Pools, explanations and limits are `canAccess`'s answers. */
@@ -71,7 +70,7 @@ export function canUse(plan: StudentPlan, feature: PortalFeature, usage?: PlanUs
   }
 }
 
-/** Calendar shows for anyone who can book something: 1:1s, workshops or office hours. */
+/** Whether the student has live sessions to read: 1:1s, classes or workshops. */
 export function showsCalendar(plan: StudentPlan): boolean {
   return canUse(plan, "live:workshops");
 }

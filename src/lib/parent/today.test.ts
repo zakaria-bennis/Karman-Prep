@@ -34,7 +34,7 @@ const read = (over: object = {}) =>
         task("Hidden", 0, "todo", { task: { type: "set", skillId: "x", id: "x", locked: true } }),
         task("Tomorrow", 1, "todo"),
       ],
-      plan: { examDue: null, examNumber: 1 },
+      plan: { examDue: null, examForm: 99 },
     },
     ...over,
   }) as unknown as PortalData;

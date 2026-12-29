@@ -6,7 +6,9 @@ import { centralDay } from "@/lib/dates/test-day";
 import { addDayKey, addDays, dayStart } from "@/lib/dates/calendar-days";
 import type { Mended } from "@/lib/exams/held";
 import { streaks } from "@/lib/student/streak";
+import type { Ledger } from "@/lib/portal/still-missed";
 import type { RealSitting } from "./mistakeLogData";
+import { SKILLS72 } from "@/lib/skills/ids72";
 
 export const DAY = 86_400_000;
 
@@ -49,6 +51,8 @@ export type Student = {
   log?: readonly DayLog[];
   /** A real student's sittings for the Mistake Log, newest first. */
   sittings?: readonly RealSitting[];
+  /** Every mistake there is, whichever sittings are here: only on the student's own pages. */
+  mistakes?: Ledger;
 };
 
 /** Questions to answer before a full-length exam is suggested. It is a suggestion, not a gate
@@ -205,6 +209,15 @@ function predictReal(exams: readonly Exam[], days: number): Point[] {
   return points;
 }
 
+/** The score that is said for each of these days of the line. A real student's is the last exam's on or
+ *  before the day: the line between two exams is only drawn from one to the other, and nothing on it was
+ *  ever scored. A stand-in's is the line's own. */
+export const saidOn = (student: Student, points: readonly Point[]): readonly Point[] => {
+  if (!student.log) return points;
+  const marks = [...student.exams].sort((a, b) => a.day - b.day).map(pointOf);
+  return points.map((p) => ({ ...(marks.findLast((m) => m.day <= p.day) ?? p), day: p.day }));
+};
+
 /** The calendar date of a day of the student's log, stepped by calendar days (never by 24 hours,
  *  which names the day before across a daylight-saving change). */
 export const dateOf = (student: Student, day: number) =>
@@ -242,7 +255,7 @@ export type DayLog = {
   sets: number;
   fives: number;
   challenge: boolean;
-  /** How many of the 72 skills were Platinum at the end of the day (a real student's log). */
+  /** How many skills were Platinum at the end of the day (a real student's log). */
   proficient?: number;
 };
 
@@ -291,8 +304,9 @@ export function activity(student: Student): DayLog[] {
   return logs;
 }
 
-/** How many skills were Platinum by a given day (stand-in), out of 72. */
-export const SKILLS = 72;
+/** How many skills there are, for a count of the Platinum ones. */
+export const SKILLS = SKILLS72.length;
+/** How many were Platinum by a given day (stand-in). */
 const proficientBy = (day: number) => Math.min(SKILLS, Math.floor(Math.max(0, day) * 0.4));
 
 /** How many skills were Platinum at the end of a day: from the log when it says, else stand-in. */

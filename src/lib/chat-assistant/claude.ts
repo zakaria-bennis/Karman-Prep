@@ -3,9 +3,9 @@ import "server-only";
  * The one place the after-hours assistant calls Claude. Server only: the API key never reaches a
  * browser. Tests pass a fake `ask`, so no test calls the API.
  */
-import Anthropic from "@anthropic-ai/sdk";
+import type Anthropic from "@anthropic-ai/sdk";
 import { noteClaude } from "@/lib/ai/ledger";
-import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
+import { everyoneHas } from "@/lib/ai/switches";
 import { DANGER_REPLY, soundsInDanger } from "@/lib/moderation/danger";
 import { karmanFacts } from "./facts";
 import {
@@ -23,7 +23,12 @@ export type AskAssistant = (system: string, user: string) => Promise<ChatAssista
 let client: Anthropic | null = null;
 
 const askClaude: AskAssistant = async (system, user) => {
-  client ??= new Anthropic({ timeout: 30_000, maxRetries: 1 });
+  // the library is large and most requests never ask, so it is loaded with the first question
+  const [{ default: Client }, { zodOutputFormat }] = await Promise.all([
+    import("@anthropic-ai/sdk"),
+    import("@anthropic-ai/sdk/helpers/zod"),
+  ]);
+  client ??= new Client({ timeout: 30_000, maxRetries: 1 });
   const response = await client.messages.parse({
     model: CHAT_ASSISTANT_MODEL,
     max_tokens: 4000,
@@ -50,19 +55,19 @@ export async function answerAfterHours(
   ask: AskAssistant = askClaude
 ): Promise<ChatAssistantOutput> {
   try {
-    const answer = await ask(buildSystemPrompt(karmanFacts()), buildUserPrompt(input));
+    const answer = await ask(
+      buildSystemPrompt(karmanFacts(new Date(), await everyoneHas("tutor"))),
+      buildUserPrompt(input)
+    );
     if (answer) return answer;
   } catch (error) {
-    if (error instanceof Anthropic.RateLimitError) console.error("[chat-assistant] rate limited");
-    else if (error instanceof Anthropic.AuthenticationError)
-      console.error("[chat-assistant] API key refused");
-    else if (error instanceof Anthropic.APIError)
-      console.error(`[chat-assistant] API error ${error.status}:`, error.message);
-    else
-      console.error(
-        "[chat-assistant] call failed:",
-        error instanceof Error ? error.message : error
-      );
+    // an answer from the API that is an error carries its status
+    const status = error instanceof Error && "status" in error ? error.status : undefined;
+    const said = error instanceof Error ? error.message : error;
+    if (status === 429) console.error("[chat-assistant] rate limited");
+    else if (status === 401) console.error("[chat-assistant] API key refused");
+    else if (status) console.error(`[chat-assistant] API error ${status}:`, said);
+    else console.error("[chat-assistant] call failed:", said);
   }
   return soundsInDanger(input.message)
     ? { reply: DANGER_REPLY, needs_tutor: true, urgent: true }

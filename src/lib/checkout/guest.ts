@@ -12,6 +12,7 @@
 // Stripe shows no unclaimed guest payment. Server only.
 // ============================================================
 
+import { alertGivenBack, moneyWentBack } from "@/lib/billing/given-back";
 import {
   alertCohortOverPrivate,
   endClaimedPlan,
@@ -28,6 +29,7 @@ import { isSubscriptionPlan } from "@/lib/integrations/stripe/prices";
 import { finishSetup } from "@/lib/mail/parent";
 import { sendMail } from "@/lib/mail/send";
 import { recordPurchaseGrant } from "@/lib/plans";
+import { keepDeposit } from "@/lib/plans/cohort-deposits";
 import { ONE_TIME_PLAN_IDS, SUBSCRIPTION_PLAN_IDS } from "@/lib/plans/catalog";
 import { createAdminClient } from "@/lib/supabase/server";
 import { exactly } from "@/lib/db/exact-email";
@@ -133,6 +135,12 @@ export async function claimGuestPurchase(
   } else {
     const planId = meta.planId as (typeof ONE_TIME_PLAN_IDS)[number];
     const pack = planId === "private-10" || planId === "private-20";
+    // granted only while its payment stands (given-back.ts); asked first, so the founder is
+    // never told to refund one already refunded
+    if (await moneyWentBack(session.payment_intent)) {
+      await alertGivenBack(session.id, planId);
+      return "missing";
+    }
     // never hours on a Cohort seat (founder, 2026-12-02): the founder is told, to refund it
     if (pack && (await holdsCohort(userId))) {
       // the outcome stands even when the email fails: its record is written first and shows on the
@@ -147,6 +155,8 @@ export async function claimGuestPurchase(
       }).catch((e) => console.error("[guest] cohort alert", e));
       return "cohort";
     }
+    // a Cohort deposit's own terms first: its seat opens two weeks before the first class
+    await keepDeposit(session);
     await recordPurchaseGrant({ userId, planId, checkoutSessionId: session.id });
     // the Cohort on top of Private hours: the founder is told (recorded first; never blocks the claim)
     if (planId === "cohort")

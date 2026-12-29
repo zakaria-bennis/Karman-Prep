@@ -1,0 +1,1 @@
+- wood-day.webp, wood-night.webp: the autumn wood of `public/places/autumn-wood`, softened. Its credits are in the file beside it there.

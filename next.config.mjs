@@ -27,7 +27,7 @@ function clerkFrontendApiHost() {
 //   - Supabase (src/lib/supabase/client.ts, chat realtime): *.supabase.co over https and wss, and
 //     legacy images.
 //   - Sentry (sentry.client.config.ts): error reports to *.sentry.io (no tunnel route).
-//   - Images (images.remotePatterns below): *.r2.dev, *.r2.cloudflarestorage.com, images.karmanprep.com.
+//   - Images: *.r2.dev, *.r2.cloudflarestorage.com, images.karmanprep.com.
 //   - Uploaded audio and video (the admin video uploader): *.r2.dev and images.karmanprep.com, so
 //     media-src names them. An applicant's video plays in the admin from Supabase storage.
 //   - Cloudflare Web Analytics: not in the code, but Cloudflare can inject its beacon from the
@@ -143,6 +143,8 @@ const nextConfig = {
   async redirects() {
     return [
       { source: "/plans", destination: "/pricing", permanent: true },
+      // The picture credits page is gone (founder, 2026-12-27): the names that must be given are at the end of the Terms.
+      { source: "/credits", destination: "/terms", permanent: true },
       // The public calculator page is down until it is reworked (founder, 2026-11-25). The calculator
       // itself stays inside the quiz.
       { source: "/calculator", destination: "/", permanent: false },
@@ -212,6 +214,13 @@ const nextConfig = {
         destination: "/dashboard/student?page=library",
         permanent: false,
       },
+      // and so are their single lessons, which were never written: each page only said "coming soon",
+      // beside a button that marked it mastered (their page is still in src/app/learn/[subject])
+      {
+        source: "/learn/:subject(math|reading)/:nodeId",
+        destination: "/dashboard/student?page=library",
+        permanent: false,
+      },
       { source: "/free-diagnostic", destination: "/auth/sign-up", permanent: false },
       { source: "/diagnostic", destination: "/learn/diagnostic", permanent: true },
       { source: "/blog", destination: "/", permanent: true },
@@ -235,20 +244,9 @@ const nextConfig = {
     // CF Workers don't run the default Next.js Image Optimization API;
     // serve images unoptimized (R2-hosted images are already PNG/WebP).
     // We can swap to a CF Image Resizing later if we want on-the-fly
-    // transforms, but for static figure cards this is fine.
+    // transforms, but for static figure cards this is fine. No other site is named here: pages load
+    // pictures from where they are kept, and /_next/image fetches none.
     unoptimized: true,
-    remotePatterns: [
-      { protocol: "https", hostname: "**.r2.dev" },
-      { protocol: "https", hostname: "**.r2.cloudflarestorage.com" },
-      // Optional R2 custom domain (e.g. images.karmanprep.com)
-      { protocol: "https", hostname: "images.karmanprep.com" },
-      // Legacy Supabase Storage bucket — keep until migration is done.
-      { protocol: "https", hostname: "**.supabase.co" },
-      // Clerk avatar host — mirrored into users.avatar_url via the
-      // sync-user route. Verified via prod DB: 100% of stored
-      // avatar_url hostnames are img.clerk.com.
-      { protocol: "https", hostname: "img.clerk.com" },
-    ],
   },
 };
 

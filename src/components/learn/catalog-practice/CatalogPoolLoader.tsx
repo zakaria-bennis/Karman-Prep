@@ -69,6 +69,7 @@ function PoolBrowser({
     <CatalogPoolPreview
       questions={questions}
       total={total}
+      open={first.open}
       onReload={onReload}
       navigation={navigation}
       onNeed={need}

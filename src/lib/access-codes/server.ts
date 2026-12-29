@@ -2,7 +2,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
-import { grantPlan } from "@/lib/plans/resolve";
+import { grantPlan, revokeGrant } from "@/lib/plans/resolve";
 import type { AccessCodeDeps } from "./redeem";
 
 const codeRow = z.object({
@@ -39,14 +39,19 @@ export function accessCodeDeps(
     async usersOf(codeId) {
       const { data, error } = await db
         .from("plan_grants")
-        .select("user_id")
+        .select("user_id, revoked_at")
         .eq("source", "admin")
-        .eq("source_ref", `code:${codeId}`);
+        .eq("source_ref", `code:${codeId}`)
+        .order("created_at", { ascending: true })
+        .order("id", { ascending: true });
       if (error) throw new Error("Access code uses could not be read");
       return z
-        .array(z.object({ user_id: z.string() }))
+        .array(z.object({ user_id: z.string(), revoked_at: z.string().nullable() }))
         .parse(data ?? [])
-        .map((r) => r.user_id);
+        .map((r) => ({ userId: r.user_id, ended: r.revoked_at !== null }));
+    },
+    async takeBack(codeId, userId) {
+      await revokeGrant({ source: "admin", sourceRef: `code:${codeId}`, userId });
     },
     grant: (input) => grantPlan(input),
   };

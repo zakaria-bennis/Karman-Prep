@@ -7,7 +7,7 @@
 // and two siblings in one class get separate events in a parent feed.
 // ============================================================
 
-import { dateKeyAt } from "@/lib/learn/week-calendar";
+import { dateKeyAt } from "@/lib/learn/zone-day";
 import type { FeedEvent } from "./ics";
 
 export interface FeedBookingRow {

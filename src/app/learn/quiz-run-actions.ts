@@ -1,8 +1,6 @@
 "use server";
 
 import { z } from "zod";
-import { safeAuth } from "@/lib/auth/dev-auth";
-import { fetchUserRole } from "@/lib/supabase/queries/admin";
 import {
   answerQuestion,
   answerSchema,
@@ -20,30 +18,17 @@ import { startTimeTrial, trialSectionSchema } from "@/lib/assembler/time-trial-r
 import type { RunView } from "@/lib/assembler/run-types";
 import { trackServer } from "@/lib/analytics/server";
 import { saveSignals } from "@/lib/assembler/signals-store";
-import { PaceError, assertAnswerPace, assertStartPace } from "@/lib/assembler/pace-guard";
-
-async function studentId(): Promise<string> {
-  const { userId } = await safeAuth();
-  if (!userId || !["student", "admin"].includes((await fetchUserRole(userId)) ?? "")) {
-    throw new Error("Student access required");
-  }
-  return userId;
-}
-
-/** The student, once it is seen they are not opening quizzes faster than a person would. */
-async function paced(): Promise<string> {
-  const id = await studentId();
-  await assertStartPace(id);
-  return id;
-}
+import { PaceError } from "@/lib/assembler/pace-guard";
+import { starting, studentId } from "@/lib/play/server/student-id";
 
 export type RunActionResult<T> =
   | { ok: true; value: T }
-  /** `gone`: the run is not this student's, or not there (play/openActivity.ts lets a kept one go). */
-  | { ok: false; error: string; limit?: boolean; gone?: true };
+  /** `gone`: the run is not this student's, or not there (play/openActivity.ts lets a kept one go).
+   *  `passing`: nothing was refused, something failed, and the same again may go through (hand-in.ts). */
+  | { ok: false; error: string; limit?: boolean; gone?: true; passing?: true };
 
 /** Never show database or stack details to a student. */
-function failure(error: unknown): { ok: false; error: string; limit?: boolean; gone?: true } {
+function failure(error: unknown): Extract<RunActionResult<never>, { ok: false }> {
   if (error instanceof PlanLimitError) return { ok: false, error: error.message, limit: true };
   const message = error instanceof Error ? error.message : "";
   console.error("[quiz runs]", message);
@@ -65,7 +50,11 @@ function failure(error: unknown): { ok: false; error: string; limit?: boolean; g
       ok: false,
       error: "This question was already answered in another tab. Reload to continue.",
     };
-  return { ok: false, error: "We could not finish that. Your saved answers are safe. Try again." };
+  return {
+    ok: false,
+    error: "We could not finish that. Your saved answers are safe. Try again.",
+    passing: true,
+  };
 }
 
 async function wrap<T>(work: () => Promise<T>): Promise<RunActionResult<T>> {
@@ -77,42 +66,42 @@ async function wrap<T>(work: () => Promise<T>): Promise<RunActionResult<T>> {
 }
 
 export async function actionOpenDailyTen() {
-  return wrap(async () => openDailyTen(await studentId()));
+  return wrap(async () => {
+    const { id, allowed } = await starting("none");
+    return openDailyTen(id, allowed);
+  });
 }
 
 export async function actionStartPracticeSet(input: { skillId: string }) {
-  return wrap(async () =>
-    startPracticeSet(
-      await paced(),
-      z.object({ skillId: z.string().min(1).max(160) }).parse(input).skillId
-    )
-  );
+  return wrap(async () => {
+    const { id, allowed } = await starting();
+    const { skillId } = z.object({ skillId: z.string().min(1).max(160) }).parse(input);
+    return startPracticeSet(id, skillId, allowed);
+  });
 }
 
 export async function actionStartDomainQuiz(input: { domainId: string }) {
-  return wrap(async () =>
-    startDomainQuiz(
-      await paced(),
-      z.object({ domainId: z.string().min(1).max(60) }).parse(input).domainId
-    )
-  );
+  return wrap(async () => {
+    const { id, allowed } = await starting();
+    const { domainId } = z.object({ domainId: z.string().min(1).max(60) }).parse(input);
+    return startDomainQuiz(id, domainId, allowed);
+  });
 }
 
 export async function actionStartTimeTrial(input: { section: string }) {
-  return wrap(async () =>
-    startTimeTrial(
-      await studentId(),
-      z.object({ section: trialSectionSchema }).parse(input).section
-    )
-  );
+  return wrap(async () => {
+    const { id, allowed } = await starting("none");
+    const { section } = z.object({ section: trialSectionSchema }).parse(input);
+    return startTimeTrial(id, section, false, allowed);
+  });
 }
 
 /** `ahead`: made ready before the student presses Start (components/level-check/ahead.ts). */
 export async function actionStartDiagnostic(input: { ahead?: boolean } = {}) {
   return wrap(async () => {
     const { ahead } = z.object({ ahead: z.boolean().optional() }).strict().parse(input);
-    const id = await studentId();
-    const view = await startDiagnostic(id);
+    const { id, allowed } = await starting("none");
+    const view = await startDiagnostic(id, allowed);
     if (!ahead) await trackServer("test_started", id, { kind: "diagnostic" });
     return view;
   });
@@ -133,20 +122,9 @@ export async function actionResumeRun(input: { runId: string }) {
 
 export async function actionAnswerRunQuestion(input: z.input<typeof answerSchema>) {
   return wrap(async () => {
-    // faster than a person can read and answer: the next answer waits out the minute. The pace is
-    // read beside the role (it only reads; speed pass, 2026-12-03), and a caller who is not a
-    // student is refused as such either way.
-    const { userId } = await safeAuth();
-    if (!userId) throw new Error("Student access required");
-    const [role, pace] = await Promise.allSettled([
-      fetchUserRole(userId),
-      assertAnswerPace(userId),
-    ]);
-    if (role.status === "rejected") throw role.reason;
-    if (!["student", "admin"].includes(role.value ?? ""))
-      throw new Error("Student access required");
-    if (pace.status === "rejected") throw pace.reason;
-    return answerQuestion(userId, answerSchema.parse(input));
+    // faster than a person can read and answer: the next answer waits out the minute
+    const { id, allowed } = await starting("answer");
+    return answerQuestion(id, answerSchema.parse(input), allowed);
   });
 }
 

@@ -10,7 +10,7 @@ import {
   Color,
   DataTexture,
   DataUtils,
-  ExtrudeGeometry,
+  DoubleSide,
   FloatType,
   Group,
   HalfFloatType,
@@ -26,8 +26,6 @@ import {
   RGBAFormat,
   Scene,
   ShaderMaterial,
-  Shape,
-  Vector2,
   Vector3,
   Vector4,
   WebGLRenderTarget,
@@ -100,6 +98,13 @@ const RISEN = NEXT * 5 + RISE;
 /** The waves take this many steps a second, whatever the screen does. */
 const WAVE_HZ = 120;
 
+/** How much loose ice there is. On a phone the footer's last words stand higher over the water, and less of it is seen
+ *  to the sides. */
+export const PIECES = {
+  small: { plates: 11, crumbs: 40, near: 4.25, wide: 0.27 },
+  large: { plates: 20, crumbs: 80, near: 3.4, wide: 0.6 },
+};
+
 interface Floe extends Piece {
   hx: number;
   hz: number;
@@ -152,35 +157,57 @@ function iceMesh(ice: Ice, spot: Spot, cols: number, rows: number): BufferGeomet
   return g;
 }
 
-/** Every loose piece in one mesh: `id` says which, `q` where on its own ice each point is and whether it is on
- *  top. */
+/** How high every piece stands out of the water, and how far it goes on below it: they broke off one sheet, so they
+ *  are all as thick, but for the crumbs. */
+const FREE = 0.02;
+const UNDER = 0.014;
+
+/** Every loose piece in one mesh: its ledge under the water, its sides and its top. `id` says which piece; `q` where
+ *  on its own ice each point is, how far in from the edge, and what it is (0 a side, 1 the top, 2 the ledge). */
 function pieceMesh(pieces: Piece[]): BufferGeometry {
   const pos: number[] = [];
   const ids: number[] = [];
   const q: number[] = [];
   pieces.forEach((p, id) => {
-    const g = new ExtrudeGeometry(new Shape(p.outline.map(([x, y]) => new Vector2(x, y))), {
-      depth: 0.004 + p.r * 0.055,
-      bevelEnabled: true,
-      bevelThickness: 0.002,
-      bevelSize: 0.003,
-      bevelSegments: 1,
-    });
-    g.rotateX(-Math.PI / 2);
-    const at = g.getAttribute("position");
-    const top = g.groups[0];
-    for (let i = 0; i < at.count; i++) {
-      pos.push(at.getX(i), at.getY(i), at.getZ(i));
+    const o = p.outline;
+    const high = FREE * Math.min(1, 0.35 + p.r * 11);
+    const reach = Math.min(...o.map(([x, y]) => Math.hypot(x, y)));
+    const point = (x: number, y: number, z: number, inside: number, what: number) => {
+      pos.push(x, y, z);
       ids.push(id);
-      const flat = i >= top.start && i < top.start + top.count;
-      q.push(at.getX(i) + id * 1.7, at.getZ(i) + id * 0.9, flat ? 1 : 0);
-    }
-    g.dispose();
+      q.push(x + id * 1.7, z + id * 0.9, inside, what);
+    };
+    const n = o.length;
+    /* the outline runs one way round or the other: the top must face up */
+    const area = o.reduce((s, [x, y], i) => s + x * o[(i + 1) % n][1] - o[(i + 1) % n][0] * y, 0);
+    const ring = area > 0 ? [...o].reverse() : o;
+    ring.forEach(([ax, az], i) => {
+      const [bx, bz] = ring[(i + 1) % n];
+      /* the ledge: the sheet is wider below the water, where the waves have not worn it */
+      const far = 1 + 0.016 / Math.max(0.05, p.r) + 0.1;
+      point(0, 0, 0, 1, 2);
+      point(ax * far, 0, az * far, 0, 2);
+      point(bx * far, 0, bz * far, 0, 2);
+      /* a side */
+      for (const [x, y, z] of [
+        [ax, high, az],
+        [ax, -UNDER, az],
+        [bx, -UNDER, bz],
+        [ax, high, az],
+        [bx, -UNDER, bz],
+        [bx, high, bz],
+      ])
+        point(x, y, z, 0, 0);
+      /* the top */
+      point(0, high, 0, reach, 1);
+      point(ax, high, az, 0, 1);
+      point(bx, high, bz, 0, 1);
+    });
   });
   const g = new BufferGeometry();
   g.setAttribute("position", new BufferAttribute(new Float32Array(pos), 3));
   g.setAttribute("id", new BufferAttribute(new Float32Array(ids), 1));
-  g.setAttribute("q", new BufferAttribute(new Float32Array(q), 3));
+  g.setAttribute("q", new BufferAttribute(new Float32Array(q), 4));
   return g;
 }
 
@@ -302,6 +329,7 @@ export class Lake {
         vertexShader: PIECE_VERT,
         fragmentShader: pieceFrag(steps),
         transparent: true,
+        side: DoubleSide,
       })
     );
     [water, shelf, loose].forEach((m, i) => {
@@ -309,7 +337,7 @@ export class Lake {
       m.renderOrder = 1.2 + i * 0.1;
       this.group.add(m);
     });
-    this.hidden = [water, shelf, loose, v.snow];
+    this.hidden = [water, shelf, loose, v.snow, word.edge];
     word.letters.forEach(({ part }) => {
       part.visible = false;
     });
@@ -325,7 +353,7 @@ export class Lake {
     const rest = breaths();
     const ice = await makeIce(v.heights, spot, n, rest);
     if (gone()) return null;
-    const pieces = breakOff(ice, v.heights, spot, v.small ? 90 : 150);
+    const pieces = breakOff(ice, v.heights, spot, v.small ? PIECES.small : PIECES.large);
     const picture = new Uint16Array(n * n * 4);
     for (let i = 0; i < picture.length; i++) {
       picture[i] = DataUtils.toHalfFloat(ice.picture[i]);
@@ -393,6 +421,7 @@ export class Lake {
   }
 
   hide() {
+    this.v.uniforms.uWord.value.w = 0;
     this.group.visible = false;
     this.risen = 0;
     this.touches = [];
@@ -402,7 +431,15 @@ export class Lake {
   private letters({ time, dt, up }: LakeMoment) {
     if (!dt) this.risen = up ? RISEN : 0;
     else this.risen = clamp(this.risen + (up ? dt : -dt * 2.6), 0, RISEN);
+    /* their light comes on as they stand up out of the water, then breathes very slowly */
+    const lit = clamp((this.risen / RISEN - 0.35) / 0.65);
     const unit = this.word.group.scale.x;
+    this.v.uniforms.uWord.value.set(
+      this.spot.x,
+      this.spot.z - WORD_AT,
+      (WORD.width / 2) * unit,
+      lit * lit * (3 - 2 * lit) * (dt ? 0.96 + 0.04 * Math.sin(time * 0.7) : 1)
+    );
     this.word.letters.forEach(({ part, middle }, i) => {
       const r = clamp((this.risen - i * NEXT) / RISE);
       const on = 1 - (1 - r) ** 3 + 0.05 * Math.sin(r * Math.PI * 2.2) * (1 - r);
@@ -502,7 +539,8 @@ export class Lake {
           const q = floes[j];
           const dx = q.x - p.x;
           const dz = q.z - p.z;
-          const reach = (p.r + q.r) * 1.15;
+          /* shards of one plate lie close: their edges fit */
+          const reach = (p.r + q.r) * 0.8;
           if (Math.abs(dx) > reach || Math.abs(dz) > reach) continue;
           const d = Math.hypot(dx, dz);
           if (d >= reach || !d) continue;

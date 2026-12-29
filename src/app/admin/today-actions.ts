@@ -10,9 +10,10 @@ import { z } from "zod";
 import { AdminRequiredError, requireAdmin, type AdminUser } from "@/lib/auth/admin-guard";
 import { SETTLED, logAdmin, unsettle } from "@/lib/admin/portal/activity";
 import { adminClaims } from "@/lib/pro-guarantee/store";
-import { refundForAdmin, type RefundForAdmin } from "@/lib/pro-guarantee/pay";
 import { actionReviewReport } from "@/lib/score-reports/actions";
 import { failedFor, saidFor } from "@/lib/score-reports/review-words";
+import { adb } from "@/lib/admin/portal/db";
+import { keepProOpen } from "@/lib/student/keep-pro-open";
 import { decideAnswer } from "./ai/actions";
 import { resolveStudentReport } from "./bank/reports/actions";
 import { putRemixBack } from "./bank/remixes/actions";
@@ -47,6 +48,7 @@ const input = z.object({
       verdict: z.enum(["real", "fake"]),
       shownTotal: z.number().int().nullable(),
     }),
+    z.object({ do: z.literal("keep-pro"), userId: uuid, date: z.iso.date("Unknown date.") }),
     z.object({ do: z.literal("place"), userId: uuid, cohortId: uuid }),
     z.object({
       do: z.literal("answer"),
@@ -66,6 +68,7 @@ const WORDS: Record<How["do"], string> = {
   approve: "Approved the scholarship claim",
   reject: "Rejected the scholarship claim",
   score: "Checked the score report",
+  "keep-pro": "Kept Pro open",
   place: "Placed in a class",
   answer: "Checked an AI answer",
   question: "Dealt with a reported question",
@@ -88,7 +91,7 @@ const wordsFor = (id: string, how: How["do"], title: string) => {
   return /^(Called|Saw|Done with)$/.test(front) ? `${front} ${title}` : `${front}: ${title}`;
 };
 
-async function work(id: string, how: How): Promise<SettleResult> {
+async function work(id: string, how: How, admin: AdminUser): Promise<SettleResult> {
   switch (how.do) {
     case "done": {
       if (!subject.safeParse(id).success) return { ok: false, error: "Unknown row." };
@@ -109,6 +112,16 @@ async function work(id: string, how: How): Promise<SettleResult> {
       return r.ok
         ? { ok: true, message: saidFor(how.verdict, r) }
         : { ok: false, error: failedFor(r) };
+    }
+    case "keep-pro": {
+      const { data } = await adb()
+        .from("users")
+        .select("clerk_id")
+        .eq("id", how.userId)
+        .maybeSingle();
+      const who = data as { clerk_id: string } | null;
+      if (!who) return { ok: false, error: "That student was not found." };
+      return keepProOpen({ clerkId: who.clerk_id, date: how.date, by: admin.userId });
     }
     case "place":
       return placeInClass({ userId: how.userId, cohortId: how.cohortId });
@@ -132,7 +145,7 @@ export async function settleNeed(raw: unknown): Promise<SettleResult> {
     throw err;
   }
   const { id, title, how } = v.data;
-  const r = await work(id, how);
+  const r = await work(id, how, admin);
   if (!r.ok) return r;
   const kept = await logAdmin(
     admin,
@@ -162,12 +175,9 @@ export async function unsettleNeed(raw: unknown): Promise<SettleResult> {
 export interface ProClaimToDecide {
   id: string;
   who: string;
-  remedy: "refund" | "pro-months";
-  /** What Stripe says a refund sends back; null when it is entered by hand. */
-  auto: RefundForAdmin | null;
 }
 
-/** A guarantee claim with its refund read from Stripe, asked for only when he opens the row. */
+/** A guarantee claim that still waits, asked for only when he opens the row. */
 export async function proClaimToDecide(raw: unknown): Promise<ProClaimToDecide | null> {
   const v = z.object({ claimId: uuid }).safeParse(raw);
   if (!v.success) return null;
@@ -178,8 +188,6 @@ export async function proClaimToDecide(raw: unknown): Promise<ProClaimToDecide |
     return {
       id: claim.id,
       who: claim.studentName ?? claim.email ?? "this student",
-      remedy: claim.remedy,
-      auto: claim.remedy === "refund" ? await refundForAdmin(claim) : null,
     };
   } catch (err) {
     if (!(err instanceof AdminRequiredError)) console.error("[admin] claim:", err);

@@ -9,14 +9,14 @@ const calls = vi.hoisted(() => ({
   assign: vi.fn(),
   send: vi.fn(),
   draft: vi.fn(),
+  fetch: vi.fn(),
   noShow: vi.fn(),
   keep: vi.fn(),
   order: [] as string[],
 }));
 vi.mock("./actions", () => ({ actionAssign: calls.assign }));
+vi.mock("./askStatus", () => ({ askDraft: calls.draft, askTranscript: calls.fetch }));
 vi.mock("./status-actions", () => ({
-  actionDraftStatus: calls.draft,
-  actionFetchTranscript: vi.fn(),
   actionKeepStatus: calls.keep,
   actionNoShow: calls.noShow,
   actionSendStatus: calls.send,
@@ -41,6 +41,7 @@ const DRAFT = {
   others: [],
   overdue: 0,
   open: 0,
+  ended: new Date(Date.now() - 3_600_000).toISOString(),
   nextAt: null,
   notes: null,
   zoom: false,
@@ -79,6 +80,22 @@ describe("sending a status", () => {
     expect(calls.assign).toHaveBeenCalledWith(
       expect.objectContaining({ studentClerkId: "s1", skillIds: ["m-linear-functions"] })
     );
+  });
+
+  it("brings the word that it went into sight, over a long status", async () => {
+    const real = Element.prototype.scrollIntoView;
+    const shown: Element[] = [];
+    Element.prototype.scrollIntoView = function () {
+      shown.push(this);
+    };
+    try {
+      const { button } = await open();
+      fireEvent.click(button);
+      await screen.findByText("Ana's parents have it");
+      await waitFor(() => expect(shown.at(-1)).toHaveTextContent("Ana's parents have it"));
+    } finally {
+      Element.prototype.scrollIntoView = real;
+    }
   });
 
   it("sends nothing when the homework was not set, and says so", async () => {
@@ -137,7 +154,7 @@ describe("the session's transcript", () => {
     expect(await screen.findAllByRole("textbox")).toHaveLength(1); // the status itself
     expect(container.querySelector('input[type="file"]')).toBeNull();
     expect(screen.queryByText("Session transcript")).not.toBeInTheDocument();
-    expect(screen.getByText("Written from the session")).toBeInTheDocument();
+    expect(screen.getByText("Written from Ana's practice")).toBeInTheDocument();
   });
 
   it("shows the one Zoom sent, and can fetch it again", async () => {
@@ -147,6 +164,7 @@ describe("the session's transcript", () => {
         ...DRAFT,
         zoom: true,
         fromTranscript: true,
+        polished: true,
         notes: { source: "zoom", body: "Ana: OK, ready.", lines: 1, speakers: ["Ana"] },
       },
     });
@@ -156,5 +174,126 @@ describe("the session's transcript", () => {
     expect(screen.getByRole("button", { name: "Get it from Zoom" })).toBeEnabled();
     expect(screen.queryByRole("button", { name: /Fireflies/ })).not.toBeInTheDocument();
     expect(screen.getByText("Written from the transcript")).toBeInTheDocument();
+  });
+});
+
+describe("what the tutor is told", () => {
+  const NOTES = { source: "zoom", body: "Ana: OK.", lines: 1, speakers: ["Ana"] };
+  const show = async (value: object) => {
+    calls.draft.mockResolvedValueOnce({ ok: true, value: { ...DRAFT, zoom: true, ...value } });
+    return open();
+  };
+
+  it("while Zoom has not sent the transcript", async () => {
+    await show({});
+    expect(screen.getByText(/^Zoom hasn't sent it yet. When it comes/)).toBeInTheDocument();
+  });
+
+  it("when Zoom has none, long after the session", async () => {
+    await show({ ended: new Date(Date.now() - 9 * 3_600_000).toISOString() });
+    expect(screen.getByText(/^Zoom has none for this session/)).toBeInTheDocument();
+  });
+
+  it("when the AI couldn't write it, and it can be tried again without Zoom", async () => {
+    await show({ zoom: false, notes: NOTES, fromTranscript: true });
+    expect(screen.getByText("Written from Ana's practice")).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent(/couldn't write the status from this/);
+    // still not: it never says that it is written
+    calls.draft.mockResolvedValueOnce({
+      ok: true,
+      value: { ...DRAFT, notes: NOTES, fromTranscript: true },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Write it again" }));
+    expect(await screen.findByText(/wasn't written from it/)).toBeInTheDocument();
+    calls.draft.mockResolvedValueOnce({
+      ok: true,
+      value: { ...DRAFT, notes: NOTES, fromTranscript: true, polished: true, text: "Better." },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Write it again" }));
+    expect(await screen.findByText("The status is written from this now.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Write it again" })).not.toBeInTheDocument();
+  });
+});
+
+describe("a status being written again while the tutor works", () => {
+  const ZOOM = {
+    ...DRAFT,
+    zoom: true,
+    notes: { source: "zoom", body: "Ana: OK.", lines: 1, speakers: ["Ana"] },
+  };
+  /** Opens the page, presses "Get it from Zoom", and gives back what lets the slow draft land. */
+  const rewriting = async () => {
+    let land: (v: unknown) => void = () => {};
+    calls.draft
+      .mockResolvedValueOnce({ ok: true, value: ZOOM })
+      .mockImplementationOnce(() => new Promise((ok) => (land = ok)));
+    calls.fetch.mockResolvedValue({ ok: true });
+    await open();
+    fireEvent.click(screen.getByRole("button", { name: "Get it from Zoom" }));
+    await screen.findByText(/^Writing the status from it/);
+    return (
+      value: object = { ...ZOOM, text: "From the transcript", fromTranscript: true, polished: true }
+    ) => land({ ok: true, value });
+  };
+  const box = () => screen.getByRole("textbox", { name: "Status" });
+
+  it("puts the new words in when nothing was touched", async () => {
+    const land = await rewriting();
+    land();
+    expect(await screen.findByText("The status is written from this now.")).toBeInTheDocument();
+    expect(box()).toHaveValue("From the transcript");
+  });
+
+  it("never takes away what the tutor typed meanwhile, and keeps it", async () => {
+    const land = await rewriting();
+    fireEvent.change(box(), { target: { value: "My own words" } });
+    land();
+    expect(await screen.findByText(/Your status stays as it is/)).toBeInTheDocument();
+    expect(box()).toHaveValue("My own words");
+    await waitFor(
+      () =>
+        expect(calls.keep).toHaveBeenCalledWith(expect.objectContaining({ text: "My own words" })),
+      { timeout: 4000 }
+    );
+  });
+
+  it("fetches a transcript without touching words the tutor changed before", async () => {
+    calls.draft
+      .mockResolvedValueOnce({ ok: true, value: { ...ZOOM, notes: null } })
+      .mockResolvedValueOnce({ ok: true, value: ZOOM });
+    calls.fetch.mockResolvedValue({ ok: true });
+    await open();
+    fireEvent.change(box(), { target: { value: "My own words" } });
+    fireEvent.click(screen.getByRole("button", { name: "Get it from Zoom" }));
+    expect(await screen.findByText(/Your status stays as it is/)).toBeInTheDocument();
+    expect(calls.draft).toHaveBeenLastCalledWith(expect.objectContaining({ fresh: false }));
+    expect(box()).toHaveValue("My own words");
+    // replacing them is a press of its own, and says so
+    calls.draft.mockResolvedValueOnce({
+      ok: true,
+      value: { ...ZOOM, text: "New.", fromTranscript: true, polished: true },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Replace my words with a new status" }));
+    await waitFor(() => expect(box()).toHaveValue("New."));
+  });
+
+  it("can be sent at once, and what was sent stays on the screen", async () => {
+    const land = await rewriting();
+    fireEvent.click(screen.getByRole("button", { name: "Send and set homework" }));
+    await screen.findByText("Ana's parents have it");
+    land();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(box()).toHaveValue(DRAFT.text);
+  });
+
+  it("leaves the page as it was when it could not be written", async () => {
+    calls.draft
+      .mockResolvedValueOnce({ ok: true, value: ZOOM })
+      .mockRejectedValueOnce(new Error("offline"));
+    calls.fetch.mockResolvedValue({ ok: true });
+    await open();
+    fireEvent.click(screen.getByRole("button", { name: "Get it from Zoom" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(/wasn't written from it/);
+    expect(box()).toHaveValue(DRAFT.text);
   });
 });

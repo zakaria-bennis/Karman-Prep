@@ -14,6 +14,7 @@
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { ACCEPT_AT_ONCE } from "@/lib/admin/question-list";
 import { requireRole } from "@/lib/supabase/queries/admin";
 import { createAdminClient } from "@/lib/supabase/server";
 import {
@@ -294,13 +295,16 @@ export async function actionAcceptAllBank(): Promise<{
   const { classifyBankRowsForAccept } = await import("@/lib/question-bank/classify-bank-accept");
   const supabase = (await import("@/lib/supabase/server")).createAdminClient();
 
-  // Fetch every bank row: status=ok AND node_id IS NULL. We pull the
-  // full id+slug list (cheap — just two columns) and process locally.
+  // Bank rows: status=ok AND node_id IS NULL, at most ACCEPT_AT_ONCE in one press (the button says
+  // so). We pull id+slug (cheap — just two columns) and process locally.
   const { data, error } = await supabase
     .from("quiz_questions")
     .select("id, concept_slug")
     .is("node_id", null)
-    .eq("is_live", true);
+    .eq("is_live", true)
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: true })
+    .limit(ACCEPT_AT_ONCE);
   if (error) throw new Error(`Bank query failed: ${error.message}`);
 
   // ── Classification (pure, unit-tested) ────────────────────

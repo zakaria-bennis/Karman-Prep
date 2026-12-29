@@ -14,7 +14,6 @@ const m = vi.hoisted(() => ({
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/assembler/plan-gate", () => ({
-  PlanLimitError: class extends Error {},
   loadQuizAccess: async () => ({ questionsLeft: null, maxDifficulty: 7, practiceSet: false }),
 }));
 vi.mock("@/lib/assembler/run-store", () => ({
@@ -22,7 +21,12 @@ vi.mock("@/lib/assembler/run-store", () => ({
   findOpenRun: async () => m.open,
   latestFinishedRun: async () => null,
   loadResponses: async () => [],
-  insertRun: async (input: typeof m.inserted) => ((m.inserted = input), { ...input, id: "new" }),
+}));
+vi.mock("@/lib/assembler/one-start", () => ({
+  insertOneStart: async (input: typeof m.inserted) => (
+    (m.inserted = input),
+    { run: { ...input, id: "new" }, made: true }
+  ),
 }));
 vi.mock("@/lib/assembler/run-view", () => ({ buildView: (r: unknown) => r }));
 vi.mock("@/lib/assembler/time-trial-run", () => ({

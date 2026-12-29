@@ -230,11 +230,14 @@ async function startEndless(page: Page) {
   const whole = ready.getByRole("button", { name: "Full library, Math" });
   if (await whole.isVisible()) await whole.click();
   else await ready.getByRole("button", { name: /^Math/ }).first().click();
-  await page.getByRole("button", { name: "Practice", exact: true }).click();
-  await page
-    .getByRole("button", { name: /^Endless/ })
-    .first()
-    .click();
+  // main's page of a subject was three on a phone, with the ways to practice on the second
+  const practice = page.getByRole("button", { name: "Practice", exact: true });
+  const endless = page.getByRole("button", { name: /^Endless/ }).first();
+  // one of the two is there once the page has drawn: over a minute at a frame a second, on a runner without
+  // a graphics card
+  await expect(practice.or(endless).first()).toBeVisible({ timeout: 180_000 });
+  if (await practice.isVisible()) await practice.click();
+  await endless.click();
   const start = page.getByRole("button", { name: /^Start endless/ }).first();
   await expect(start).toBeVisible({ timeout: 60_000 });
   await page.setViewportSize({ width: 1440, height: 900 });

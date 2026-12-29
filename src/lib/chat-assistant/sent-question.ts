@@ -7,7 +7,10 @@ import "server-only";
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { CatalogDeliverySnapshot } from "@/lib/catalog-practice/delivery-contract";
+import { seedOf } from "@/lib/play/server/shuffle-seed";
 import { questionBrief } from "@/lib/question-ask/model";
+import { shuffleQuestion } from "@/lib/quiz/shuffle";
+import { tidyMathText } from "@/lib/quiz/tidy-math";
 import { untypedAdmin } from "@/lib/school/db";
 
 type Answered = { student_answer: string; is_correct: boolean; answered_at: string };
@@ -26,10 +29,22 @@ const ANSWER = "student_answer, is_correct, answered_at";
 /** As many of the student's own answers to it as are looked at, newest first. */
 const LOOK = 3;
 
-/** The letters are the ones the student's bookmarks show: the question's own order, never shuffled. */
+/** The student's shuffle, when the message shows its choices in that order (as their Mistake Log does); a message
+ *  with the question's own order has none. So "B" is the same choice for the assistant as in the chat. */
+function shuffleOf(studentClerkId: string, snap: CatalogDeliverySnapshot, sent: readonly string[]) {
+  const seed = seedOf(studentClerkId);
+  const shown = shuffleQuestion(snap.student, seed).question.answer_choices ?? [];
+  return shown.length === sent.length &&
+    shown.every((c, i) => tidyMathText(c.choice_text) === sent[i])
+    ? seed
+    : undefined;
+}
+
+/** `sent`: the choices as the message shows them, A first. */
 export async function briefOfSent(
   studentClerkId: string,
   questionId: string,
+  sent: readonly string[],
   db: SupabaseClient = untypedAdmin()
 ): Promise<string | null> {
   try {
@@ -66,7 +81,11 @@ export async function briefOfSent(
     for (const a of answers) {
       const snap = a.snapshots?.find((s) => s.student?.id === questionId);
       if (snap?.answer?.correctAnswer)
-        return questionBrief(snap, { answer: a.student_answer, correct: a.is_correct });
+        return questionBrief(
+          snap,
+          { answer: a.student_answer, correct: a.is_correct },
+          shuffleOf(studentClerkId, snap, sent)
+        );
     }
   } catch (error) {
     console.error("[chat-assistant] a sent question was not found:", (error as Error).message);

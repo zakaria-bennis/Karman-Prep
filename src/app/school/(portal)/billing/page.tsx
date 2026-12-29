@@ -11,7 +11,7 @@ import { requireSchoolAdmin } from "@/lib/school/access";
 import { SCHOOL_PLAN } from "@/lib/marketing/offer";
 import { schoolStudentCount } from "@/lib/school/roster";
 import { syncSeatQuantity, type SeatSync } from "@/lib/school/seat-sync";
-import { formatLongDate, freeYearLeft, yearlyBill } from "@/lib/school/terms";
+import { formatLongDate, freeYearLeft, renewalIsSet, yearlyBill } from "@/lib/school/terms";
 import { confirmRenewal } from "../../admin-actions";
 import { BillingButton } from "../../_portal/BillingButtons";
 import { Head } from "../../_portal/bits";
@@ -28,7 +28,7 @@ export default async function BillingPage({
   let ctx = await requireSchoolAdmin();
   const { renewal } = await searchParams;
   let justSet = false;
-  if (renewal && ctx.school.billingStatus === "free_year") {
+  if (renewal && !renewalIsSet(ctx.school.billingStatus)) {
     justSet = await confirmRenewal(renewal).catch((e: unknown) => {
       console.error("[school] renewal confirm failed", e);
       return false;
@@ -45,7 +45,7 @@ export default async function BillingPage({
   }
   const freeUntil = formatLongDate(ctx.school.freeUntil);
   const { days, share } = freeYearLeft(ctx.school.freeUntil);
-  const set = ctx.school.billingStatus !== "free_year";
+  const set = renewalIsSet(ctx.school.billingStatus);
   const price = SCHOOL_PLAN.pricePerStudentPerYear;
   const bill = yearlyBill(seats);
   const renewsOn =

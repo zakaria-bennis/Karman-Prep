@@ -9,7 +9,7 @@ import { m, num, paren, times } from "../core/tex";
 import type { Draft, Template } from "../core/types";
 import { ans, byValue, fitsBox, keep, pickW, sv } from "./_funcpct-common";
 
-const SKILL = "m-functions-and-transformations";
+const SKILL = "m-function-graphs";
 const nn = (v: Frac) => num(v);
 
 /**

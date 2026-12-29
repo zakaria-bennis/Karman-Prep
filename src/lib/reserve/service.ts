@@ -15,14 +15,22 @@
 //      their account; the paid seat is attached to it. The founder then places the student in a class
 //      by starting score (admin, cohorts).
 import type Stripe from "stripe";
+import { keepCheckout } from "./keep-checkout";
+import { seatAdded } from "./seat-added";
+import { seatHoursFirst, type HoursFirst } from "./hours-first";
 import { createReservationCheckoutSession, stripe } from "@/lib/integrations/stripe/client";
 import { recordPurchaseGrant } from "@/lib/plans/resolve";
+import { keepDeposit } from "@/lib/plans/cohort-deposits";
 import * as Sentry from "@sentry/nextjs";
+import { checkoutMade } from "./checkout-made";
 import { tellDuplicatePayment } from "./duplicate";
 import { alertCohortOverPrivate, endPlansForSeat } from "@/lib/checkout/package-rules";
 import { formatPrice } from "@/lib/marketing/offer";
 import { bankFailed, notAtStripe } from "@/lib/billing/rules";
+import { seatWentBack } from "@/lib/billing/given-back";
 import { createAdminClient } from "@/lib/supabase/server";
+import { ensureUserRow } from "@/lib/auth/ensure-user";
+import { testDateOpen } from "@/lib/dates/test-day";
 import {
   appUrl,
   describe,
@@ -32,16 +40,18 @@ import {
   tellParents,
   welcomeFamily,
 } from "./notify";
-import { UNDECIDED, allPrograms, seatSale } from "./programs";
+import { tellNotRunning } from "./not-running";
+import { UNDECIDED, allPrograms, notRunning, seatPaidFor, seatSale } from "./programs";
+import { isSeatParent, seatPayPath } from "./pay-path";
+import { rememberOnAccount } from "./remember";
 import type { Buyer, Reservation } from "./types";
-import { savedTestDate, testDateOpen } from "@/lib/dates/test-day";
-import { ensureUserRow } from "@/lib/auth/ensure-user";
-import { saveSatDate } from "@/lib/student/save-sat-date";
 import { detailsSchema, emailSchema, registrationSchema, seatSchema } from "./schemas";
 
 export type ReserveResult<T> =
   | { ok: true; value: T }
-  | { ok: false; error: "invalid" | "closed" | "server" | "role" };
+  | { ok: false; error: "invalid" | "closed" | "server" | "role" }
+  /** The student still has Private hours to use (hours-first.ts); `line` says so. */
+  | { ok: false; error: "hours"; line: string };
 
 export type { Buyer, Reservation };
 
@@ -71,22 +81,20 @@ export async function startReservation(
     const parent = await becomeParent(buyer.clerkId).catch(() => ({ ok: false as const }));
     if (!parent.ok) return { ok: false, error: "role" };
   }
+  // a student with Private hours to use starts nothing (Reserve says so first; this is a page left open).
+  // Nothing is sold here, so hours that cannot be read stop no one yet
+  const first =
+    c.filledBy === "student"
+      ? await hoursFirstOf("student", buyer.clerkId).catch(() => null)
+      : null;
+  if (first) return { ok: false, error: "hours", line: first.line };
   const db = createAdminClient();
-  // one unfinished reservation per account: coming back carries on with it
-  const { data: open } = await db
-    .from(TABLE)
-    .select("id")
-    .eq("status", "started")
-    .eq("details->>buyer", buyer.clerkId)
-    .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  if (open) {
-    await db
-      .from(TABLE)
-      .update({ filled_by: c.filledBy, parent_email: c.email })
-      .eq("id", (open as { id: string }).id);
-    return { ok: true, value: { id: (open as { id: string }).id } };
+  // one unfinished reservation per account: coming back carries on with it. One already paid for (its
+  // bank is still sending the money) is left alone, and this is a new one (checkout-made.ts)
+  const open = await newestStarted(buyer.clerkId);
+  if (open && (await checkoutMade(open)) === "free") {
+    await db.from(TABLE).update({ filled_by: c.filledBy, parent_email: c.email }).eq("id", open.id);
+    return { ok: true, value: { id: open.id } };
   }
   const { data, error } = await db
     .from(TABLE)
@@ -121,8 +129,13 @@ export async function startReservation(
 }
 
 /** The account's unfinished reservation, so coming back (or Back from the payment page) carries on
- *  where it was. Null when there is none. */
+ *  where it was. Null when there is none, or when it is already paid for from a bank. */
 export async function openReservation(clerkId: string): Promise<Reservation | null> {
+  const r = await newestStarted(clerkId);
+  return r && (await checkoutMade(r)) !== "made" ? r : null;
+}
+
+async function newestStarted(clerkId: string): Promise<Reservation | null> {
   const { data } = await createAdminClient()
     .from(TABLE)
     .select("*")
@@ -142,7 +155,11 @@ export async function saveDetails(
   const parsed = detailsSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "invalid" };
   const d = parsed.data;
-  const { data, error } = await createAdminClient()
+  const db = createAdminClient();
+  const { data: row } = await db.from(TABLE).select("*").eq("id", d.reservationId).maybeSingle();
+  const made = row && buyerOf(row as Reservation) === buyer.clerkId && (await checkoutMade(row));
+  if (made && made !== "free") return { ok: false, error: made === "made" ? "invalid" : "server" };
+  const { data, error } = await db
     .from(TABLE)
     .update({
       parent_name: d.parentName,
@@ -161,8 +178,18 @@ export async function saveDetails(
   }
   // no row: the id came from the bot trap or another account's reservation, or the seat is already paid;
   // either way nothing to do
-  return data ? { ok: true, value: null } : { ok: false, error: "invalid" };
+  if (!data) return { ok: false, error: "invalid" };
+  // now that the student has a name: hours to use are said here, before the way to pay is asked
+  const first = await hoursFirstOf(
+    (row as Reservation).filled_by,
+    buyer.clerkId,
+    d.studentFirst
+  ).catch(() => null);
+  return first ? { ok: false, error: "hours", line: first.line } : { ok: true, value: null };
 }
+
+const hoursFirstOf = (filled_by: Reservation["filled_by"], buyer: string, name = "") =>
+  seatHoursFirst({ filled_by, student_first_name: name, details: { buyer } });
 
 /** Opens the payment for the buyer's own reservation. */
 export async function checkoutReservation(
@@ -184,7 +211,12 @@ export async function checkoutReservation(
   if (!r || buyerOf(r) !== buyer.clerkId) return { ok: false, error: "invalid" };
   if (r.status !== "started" || !r.parent_name || !r.student_first_name)
     return { ok: false, error: "invalid" };
+  const made = await checkoutMade(r);
+  if (made !== "free") return { ok: false, error: made === "made" ? "invalid" : "server" };
   try {
+    // Private hours come first (package-rules.ts); hours that cannot be read sell nothing
+    const first = await seatHoursFirst(r);
+    if (first) return { ok: false, error: "hours", line: first.line };
     const customerId =
       r.stripe_customer_id ??
       (
@@ -205,18 +237,14 @@ export async function checkoutReservation(
       ...(sale.expiresAt ? { expiresAt: sale.expiresAt } : {}),
     });
     if (!session.client_secret) return { ok: false, error: "server" };
-    await db
-      .from(TABLE)
-      .update({
-        program_id: s.programId,
-        payment_option: s.payment,
-        stripe_customer_id: customerId,
-        stripe_checkout_session_id: session.id,
-        updated_at: new Date().toISOString(),
-      })
-      .eq("id", r.id);
+    const kept = await keepCheckout(r.id, session.id, {
+      program_id: s.programId,
+      payment_option: s.payment,
+      stripe_customer_id: customerId,
+    });
+    if (!kept) return { ok: false, error: "invalid" };
     // our own payment page, which opens this session's fields
-    return { ok: true, value: { url: `/reserve/pay?id=${r.id}` } };
+    return { ok: true, value: { url: seatPayPath(r.id) } };
   } catch (e) {
     console.error("[reserve] checkout could not start", e);
     return { ok: false, error: "server" };
@@ -225,8 +253,9 @@ export async function checkoutReservation(
 
 /** Where Stripe sends the family after a way of paying that leaves the site (a pay-later plan, a
  *  wallet): back to the payment page, which then shows "paid". Stripe fills in the session id, so the
- *  page can confirm the payment itself. */
-const returnTo = (r: Reservation) => `${appUrl()}/reserve/pay?id=${r.id}&s={CHECKOUT_SESSION_ID}`;
+ *  page can confirm the payment itself. A parent who came by their own link comes back by it. */
+const returnTo = (r: Reservation, parentToken?: string) =>
+  `${appUrl()}${seatPayPath(r.id, { parentToken })}&s={CHECKOUT_SESSION_ID}`;
 
 /** The Stripe webhook's call when a reservation's checkout is paid. Safe to run twice: only the call
  *  that moves the seat to paid tells the founder. `bank`: the money arrived from a bank; `landedAt`:
@@ -240,11 +269,14 @@ export async function settleReservation(
 ): Promise<"paid" | "already" | "duplicate" | "missing"> {
   const id = session.metadata?.reservationId;
   if (!id) return "missing";
+  // a deposit's own terms first: its seat opens two weeks before the first class
+  await keepDeposit(session);
   const db = createAdminClient();
   const { data, error } = await db
     .from(TABLE)
     .update({
       status: "paid",
+      ...seatPaidFor(session.metadata),
       paid_at: new Date().toISOString(),
       stripe_checkout_session_id: session.id,
       updated_at: new Date().toISOString(),
@@ -285,6 +317,7 @@ export async function settleReservation(
     // (review follow-up, 2026-12-08): the founder hears so, as for a seat bought signed in
     const sat = allPrograms().find((p) => p.id === r.program_id)?.satDate;
     const late = bank && !!sat && !testDateOpen(sat, landedAt ? landedAt * 1000 : Date.now());
+    if (notRunning(r.program_id)) return tellNotRunning(r, paid);
     await tellFounder(
       `SALE: cohort seat${deposit ? " deposit" : ""}${paid ? `, ${paid}` : ""}, ${r.student_first_name}`,
       [
@@ -330,7 +363,9 @@ async function attachBuyer(r: Reservation) {
 export async function paymentFor(
   reservationId: string,
   /** Back from a way of paying that left the site: the checkout Stripe says was just finished. */
-  returned = ""
+  returned = "",
+  /** The parent's own link, when they came by it (isSeatParent). */
+  parentToken = ""
 ): Promise<
   | {
       state: "open";
@@ -343,6 +378,8 @@ export async function paymentFor(
   | { state: "paid" | "clearing"; seat: Reservation }
   /** Stripe could not be asked: the family may have just paid, so they are not sent to start again. */
   | { state: "trouble"; seat: Reservation }
+  /** The student has Private hours to use first: nothing is opened to pay with. */
+  | { state: "hours"; seat: Reservation; first: HoursFirst }
   | null
 > {
   if (!/^[0-9a-f-]{36}$/i.test(reservationId)) return null;
@@ -351,6 +388,7 @@ export async function paymentFor(
       .data as Reservation | null;
   let seat = await read();
   if (!seat) return null;
+  const back = returnTo(seat, isSeatParent(seat, parentToken) ? parentToken : undefined);
   if (seat.status === "started" && returned) {
     const now = await confirmPaid(seat, returned);
     if (now === "clearing") return { state: "clearing", seat };
@@ -371,6 +409,9 @@ export async function paymentFor(
     const now = new Date();
     const sale = seatSale(seat.program_id ?? UNDECIDED, now);
     if (!sale.open) return null;
+    // Private hours come first, those bought since this payment was opened included
+    const first = await seatHoursFirst(seat, !isSeatParent(seat, parentToken));
+    if (first) return { state: "hours", seat, first };
     const until = sale.expiresAt ? { expiresAt: sale.expiresAt } : {};
     if (retried && seat.program_id && seat.payment_option && seat.stripe_customer_id) {
       session = await createReservationCheckoutSession({
@@ -378,7 +419,7 @@ export async function paymentFor(
         reservationId: seat.id,
         programId: seat.program_id,
         payment: seat.payment_option,
-        returnUrl: returnTo(seat),
+        returnUrl: back,
         receiptEmail: seat.parent_email,
         ...until,
       });
@@ -399,7 +440,7 @@ export async function paymentFor(
             reservationId: seat.id,
             programId: seat.program_id,
             payment: seat.payment_option,
-            returnUrl: returnTo(seat),
+            returnUrl: back,
             receiptEmail: seat.parent_email,
             tap: true,
             ...until,
@@ -584,45 +625,6 @@ export async function joinAsParent(
   return "joined";
 }
 
-/** What the reservation already knows goes onto the student's account, and the account counts as set
- *  up: the SAT the cohort ends on, the goal, the parent's email and phone. So the portal asks none of
- *  it again, and the older questionnaire (which would also place the student in a class by a date typed
- *  there) is never shown: the founder places a reserved seat by hand. Never fails the claim. */
-async function rememberOnAccount(r: Reservation, clerkUserId: string) {
-  try {
-    await ensureUserRow(clerkUserId);
-    // the SAT the cohort ends on (offer.ts)
-    const satDate = allPrograms().find((p) => p.id === r.program_id)?.satDate;
-    const goal = Number(r.details?.goalScore);
-    const { untypedAdmin } = await import("@/lib/school/db");
-    const db = untypedAdmin();
-    const { data: me } = await db
-      .from("users")
-      .select("sat_test_date, onboarding_completed_at")
-      .eq("clerk_id", clerkUserId)
-      .maybeSingle();
-    const rest = {
-      ...(goal >= 400 && goal <= 1600 ? { goal_sat_score: goal } : {}),
-      parent_email_collected: r.parent_email,
-      ...(r.parent_phone ? { parent_phone_collected: r.parent_phone } : {}),
-      ...(me?.onboarding_completed_at ? {} : { onboarding_completed_at: new Date().toISOString() }),
-    };
-    // the cohort's SAT, only while it is still ahead in Central. A saved date stays through its own
-    // test day; a passed one is replaced by the cohort's (founder, 2026-12-08; dates/test-day.ts),
-    // through the one writer of the date (save-sat-date.ts), so a plan a late package kept ends with it
-    if (satDate && testDateOpen(satDate) && !savedTestDate(me?.sat_test_date)) {
-      const change = { testType: "sat", testDate: satDate, source: "reserve" } as const;
-      const saved = await saveSatDate(clerkUserId, change, rest);
-      if (saved.ok) return;
-      console.error("[reserve] the cohort's SAT date was not saved:", saved.why);
-    }
-    const { error } = await db.from("users").update(rest).eq("clerk_id", clerkUserId);
-    if (error) throw error;
-  } catch (e) {
-    console.error("[reserve] could not copy the reservation onto the account", e);
-  }
-}
-
 /** Attaches a paid seat to the student's new account and opens the platform. One account per seat. */
 export async function claimReservation(
   token: string,
@@ -639,24 +641,28 @@ export async function claimReservation(
     .maybeSingle();
   if (who?.role === "parent") return "parent";
   const paid = r.status === "paid" || r.status === "placed";
-  const grant = () =>
-    recordPurchaseGrant({
-      userId: clerkUserId,
-      planId: "cohort",
-      checkoutSessionId: r.stripe_checkout_session_id ?? `reservation:${r.id}`,
-    });
+  const ref = r.stripe_checkout_session_id ?? `reservation:${r.id}`;
+  const grant = async () => {
+    await recordPurchaseGrant({ userId: clerkUserId, planId: "cohort", checkoutSessionId: ref });
+    // an installment may have failed before there was a plan to pause
+    if (r.payment_option !== "installments" || !r.stripe_customer_id) return;
+    const { pauseIfUnpaid } = await import("@/lib/billing/installments-ended");
+    await pauseIfUnpaid(ref, r.stripe_customer_id);
+  };
+  // the plan is written only while the seat's payment stands
+  const seat = r.stripe_checkout_session_id;
   if (r.clerk_user_id) {
     if (r.clerk_user_id !== clerkUserId) return "taken";
-    // the seat was claimed but writing its plan failed (the webhook logs and moves on): opening the
-    // link again writes it. Safe to repeat: one grant per checkout, and a refunded one stays revoked.
-    // a grant that fails again still goes on to the portal; Sentry records it
-    if (paid)
-      await grant().catch((e) =>
-        Sentry.captureException(e, { tags: { area: "reserve-claim" }, extra: { id: r.id } })
-      );
+    // claimed, but writing its plan failed: opening the link again writes it (one grant per checkout, a
+    // refunded one stays revoked). A failure here still opens the portal, and Sentry records it
+    try {
+      if (paid && !(await seatWentBack(seat, () => seatAdded(clerkUserId, ref)))) await grant();
+    } catch (e) {
+      Sentry.captureException(e, { tags: { area: "reserve-claim" }, extra: { id: r.id } });
+    }
     return "yours";
   }
-  if (!paid) return "unpaid";
+  if (!paid || (await seatWentBack(seat))) return "unpaid";
   const { data } = await createAdminClient()
     .from(TABLE)
     .update({ clerk_user_id: clerkUserId, claimed_at: new Date().toISOString() })
@@ -666,7 +672,6 @@ export async function claimReservation(
     .maybeSingle();
   if (!data) return "taken";
   await grant();
-  const ref = r.stripe_checkout_session_id ?? `reservation:${r.id}`;
   // the Cohort on top of Private hours: the founder is told; a Pro plan the account
   // already pays for ends, as on any Cohort purchase (neither blocks the claim)
   await alertCohortOverPrivate(clerkUserId, ref).catch((e) => console.error("[reserve] alert", e));

@@ -8,6 +8,7 @@ import { DailyTen, Item } from "./HomeworkBits";
 import { ChallengeCard } from "./HomeworkChallenge";
 import type { HomeworkDay, Work } from "./homeworkData";
 import { DAILY, startOf } from "./homeworkStart";
+import { asksOut, held } from "./nextTask";
 import { usePortalData } from "./portalData";
 import type { useBegun } from "./useBegun";
 import styles from "./homework.module.css";
@@ -15,6 +16,7 @@ import styles from "./homework.module.css";
 export function HomeworkList({
   day,
   daily,
+  out,
   onDaily,
   challenge,
   onChallenge,
@@ -33,6 +35,8 @@ export function HomeworkList({
   day: HomeworkDay;
   /** Today's Daily 10 is still to do. */
   daily: boolean;
+  /** Free's questions are used up: what asks some offers Upgrade, and the bright Start goes to what can be done. */
+  out: boolean;
   onDaily: () => void;
   /** Today's challenge question is still to do (and its banner has been sent away). */
   challenge: boolean;
@@ -45,6 +49,10 @@ export function HomeworkList({
   const real = usePortalData() !== null;
   const [open, setOpen] = useState(false);
   const left = day.work.filter((w) => w.state !== "done");
+  // a Daily 10 half done can be finished, whatever the plan has left
+  const tenBegun = has.begun(DAILY, { kind: "daily" });
+  const tenOut = out && !tenBegun;
+  const first = daily && !tenOut ? undefined : left.find((w) => !held(w, out));
   const done = [...extra, ...day.work.filter((w) => w.state === "done")];
   return (
     <>
@@ -56,19 +64,21 @@ export function HomeworkList({
           {daily && (
             <DailyTen
               onStart={onDaily}
-              begun={has.begun(DAILY, { kind: "daily" })}
-              big={!behind && !challenge}
+              begun={tenBegun}
+              out={tenOut}
+              big={!behind && !challenge && !tenOut}
             />
           )}
         </div>
       )}
       {left.length > 0 ? (
         <ul className={styles.list}>
-          {left.map((work, i) => (
+          {left.map((work) => (
             <Item
               key={work.id}
               work={work}
-              quiet={behind || daily || challenge || i > 0}
+              quiet={behind || challenge || work !== first}
+              out={asksOut(work, out)}
               begun={has.begun(work.id, startOf(work, real))}
               midway={has.midLesson(work)}
               onStart={planned && day.from > 0 ? undefined : onStart}

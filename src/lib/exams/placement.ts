@@ -39,12 +39,21 @@ export function formOfShown(shown: number): number {
 /** The address of an exam's own page. It carries the shown number, so it matches the page's name. */
 export const examPath = (form: number) => `/learn/exam/${shownNumber(form)}`;
 
+/** The same address for a student who asked for another exam while this one runs: its page says why they are
+ *  here, once (ExamFlow.tsx takes `back` off the address again). */
+export const ledBackPath = (form: number) => `${examPath(form)}?back=1`;
+
 /** The exams in the order they are taken and listed: the placement exam, then Exam 1 to Exam 20. */
 export function examOrder(forms: readonly number[]): number[] {
   return [...forms].sort(
     (a, b) => Number(!isPlacement(a)) - Number(!isPlacement(b)) || shownNumber(a) - shownNumber(b)
   );
 }
+
+/** The next exam to take: the first, in the order they are taken, that has not been finished. Null when
+ *  every one has. */
+export const nextExam = (finished: readonly number[]): number | null =>
+  examOrder([PLACEMENT_FORM, ...EASIEST_FIRST]).find((form) => !finished.includes(form)) ?? null;
 
 export type ExamLevel = "easy" | "medium" | "hard";
 export const LEVEL_NAME: Record<ExamLevel, string> = {
@@ -69,7 +78,8 @@ export function examName(form: number, short = false): string {
   return short ? `Exam ${shownNumber(form)}` : `Full-length exam ${shownNumber(form)}`;
 }
 
-/** The name of an exam taken on a day in Progress. A count of exams taken is not an exam's number:
- *  without the form (an exam from before the forms) it is only "Full-length exam". */
-export const takenExamName = (form: number | undefined): string =>
-  form === undefined ? "Full-length exam" : examName(form);
+/** An exam's name where which one it is may not be known. A count of exams taken is not an exam's
+ *  number: without the form (an exam from before the forms, or a plan that did not load) it is only
+ *  "Full-length exam", or "Exam" where there is little room. */
+export const maybeExamName = (form: number | null | undefined, short = false): string =>
+  form == null ? (short ? "Exam" : "Full-length exam") : examName(form, short);

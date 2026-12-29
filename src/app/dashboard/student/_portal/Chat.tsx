@@ -5,13 +5,15 @@
 // they write to. A Private student has their tutor only, so there is no list.
 // With room, the chats are listed at the left and the open one is at the right. On a phone the list
 // has the page, and a chat opened from it takes the page, with the way back in the title row.
-import { useAuth } from "@clerk/nextjs";
 import gsap from "gsap";
 import { useEffect, useRef, useState } from "react";
-import ChatThread, { Face, Here, gist } from "./ChatThread";
+import ChatThread, { Face, Here, TutorTag, gist } from "./ChatThread";
 import { classFaces, chat, meet, personOf, useChat, type Presence, type Thread } from "./chatStore";
 import { connectLive } from "./chatLive";
 import DidntLoad from "./DidntLoad";
+import { useBackSteps } from "./backSteps";
+import { TabSkeleton } from "./TabSkeleton";
+import { useClerkWho } from "./play/useClerkWho";
 import { usePortalData } from "./portalData";
 import styles from "./chat.module.css";
 import { Karman } from "@/components/portal/karman/Karman";
@@ -87,7 +89,7 @@ function Row({
             aria-hidden="true"
           >
             {classFaces().map((who) => (
-              <Face key={who} who={who} size={28} />
+              <Face key={who} who={who} size={24} />
             ))}
           </span>
         ) : (
@@ -96,7 +98,12 @@ function Row({
         <span className={styles.words}>
           <b>
             {thread.name}
-            {thread.kind === "tutor" && <Here presence={presence} dot />}
+            {thread.kind === "tutor" && (
+              <>
+                <TutorTag />
+                <Here presence={presence} dot />
+              </>
+            )}
           </b>
           <span>
             {thread.typing
@@ -139,11 +146,12 @@ export default function Chat({
   // the first read failed: said with a way to read again (attempt), never "No chats yet"
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const { isLoaded, userId } = useAuth();
+  // the chats are this account's, so they wait to know who is signed in; a browser that never loads the
+  // sign-in script (an ad blocker) is still signed in by its cookie, and stops waiting (useClerkWho.ts)
+  const { ready: known, who } = useClerkWho();
   useEffect(() => {
-    // the chats are this account's: connected only once Clerk knows who is signed in
-    if (!isLoaded) return;
-    chat.account(userId ?? null);
+    if (!known) return;
+    chat.account(who ?? null);
     let stop: (() => void) | null = null;
     let gone = false;
     setFailed(false);
@@ -163,7 +171,7 @@ export default function Chat({
       gone = true;
       stop?.();
     };
-  }, [isLoaded, userId, attempt]);
+  }, [known, who, attempt]);
   const [openId, setOpenId] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
   // asked to open one person's chat: once the live chats are in, so an existing chat is found
@@ -178,10 +186,24 @@ export default function Chat({
     setOpenId(chat.open(wanted));
   }, [wanted, wantedName, tried]);
   // with room a chat is always open: the one chosen, or the class chat to begin with
-  const shown = alone
-    ? threads[0]
-    : threads.find((t) => t.id === (openId ?? (rail ? "class" : "")));
+  // (a tutor of several classes has several, and one with only Private students none: then the first chat)
+  const first = threads.find((t) => t.kind === "class") ?? threads[0];
+  // (one that is no longer there counts as none: a page drawn before the real chats came had opened a sample one)
+  const there = threads.find((t) => t.id === openId);
+  const begin = rail && !alone && !there && !wanted ? first : undefined;
+  // kept: another chat that comes to the top of the list does not take its place
+  const beginId = begin?.id;
+  useEffect(() => {
+    if (beginId) setOpenId(beginId);
+  }, [beginId]);
+  const shown = alone ? threads[0] : (there ?? begin);
   const onPhone = !rail && !alone && shown;
+  useBackSteps({
+    owner: "chat",
+    on: !rail && !alone,
+    open: openId ? [openId] : [],
+    show: ([id]) => setOpenId(id ?? null),
+  });
 
   useEffect(() => {
     onTrail(onPhone ? { name: shown.name, back: "Chat", go: () => setOpenId(null) } : null);
@@ -211,6 +233,8 @@ export default function Chat({
         <DidntLoad onRetry={() => setAttempt((n) => n + 1)} />
       </div>
     );
+  // the first read is still on its way: the page's own placeholder, never an empty sliver of glass
+  if (signedIn && !tried && threads.length === 0) return <TabSkeleton tab="chat" />;
   // a signed-in student with no class chat and no tutor yet: say so plainly
   if (signedIn && tried && threads.length === 0)
     return (

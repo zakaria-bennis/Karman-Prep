@@ -7,11 +7,14 @@ import { adb, DAY, fullName, rows } from "./db";
 
 export type AlertKind = "sale" | "refund" | "failed" | "installment";
 
-/** What kind of thing an alert is: a failed installment or bank payment reads as failed. */
+/** What kind of thing an alert is: a failed installment or bank payment, and a purchase whose payment
+ *  went back or is disputed, read as failed. */
 export function alertKind(type: string, subject: string): AlertKind {
   if (type === "sale") return "sale";
   if (type === "refund") return "refund";
-  if (type === "bank-failed" || /fail|paused/i.test(subject)) return "failed";
+  if (type === "dispute") return /settled/.test(subject) ? "installment" : "failed";
+  if (type === "bank-failed" || type === "given-back" || /fail|paused/i.test(subject))
+    return "failed";
   return "installment";
 }
 
@@ -61,6 +64,7 @@ export async function loadNextUp(now = Date.now()): Promise<NextUp[]> {
       db
         .from("live_events")
         .select("title, starts_at")
+        .eq("kind", "workshop")
         .is("cancelled_at", null)
         .gte("starts_at", from)
         .order("starts_at")

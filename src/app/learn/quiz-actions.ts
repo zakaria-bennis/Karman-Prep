@@ -6,9 +6,13 @@
 // ============================================================
 
 import { safeAuth } from "@/lib/auth/dev-auth";
-import { assertQuestionsLeft } from "@/lib/assembler/plan-gate";
+import { assertOlderAnswerPace } from "@/lib/assembler/pace-guard";
+import { assertQuestionsLeft, loadQuizAccess, type QuizAccess } from "@/lib/assembler/plan-gate";
+import { fitting, idsThatFit, saveInTurn } from "@/lib/assembler/plan-room";
 import { withPlanLimit, type PlanLimitResult } from "@/lib/assembler/plan-limit";
 import { awardForAnswer } from "@/lib/quiz/points";
+import { countedQuestionIds } from "@/lib/plans";
+import { fetchUserRole } from "@/lib/supabase/queries/admin";
 import { revalidatePath } from "next/cache";
 import {
   fetchQuestionsForNode,
@@ -43,6 +47,80 @@ import {
   watchPercentageSchema,
 } from "./quiz-action-schemas";
 
+async function studentId(): Promise<string> {
+  const { userId } = await safeAuth();
+  if (!userId || !["student", "admin"].includes((await fetchUserRole(userId)) ?? ""))
+    throw new Error("Student access required");
+  return userId;
+}
+
+type LessonQuestion = Awaited<ReturnType<typeof fetchQuestionsForNode>>[number];
+
+/** The lesson's questions the student's plan opens, by the rule every other quiz follows. One they have
+ *  already answered stays, so an attempt begun on a wider plan can still be read and finished. */
+function openOnPlan(
+  questions: LessonQuestion[],
+  access: Pick<QuizAccess, "maxDifficulty" | "practiceSet">,
+  responses: readonly { question_id: string }[]
+): LessonQuestion[] {
+  const answered = new Set(responses.map((r) => r.question_id));
+  return questions.filter(
+    (q) =>
+      answered.has(q.id) ||
+      ((q.difficulty_level ?? 1) <= access.maxDifficulty &&
+        (!access.practiceSet || (q as { practice_plan?: boolean | null }).practice_plan === true))
+  );
+}
+
+/** The set's answered questions and those of the rest that `fit`. */
+const keepFitting = (
+  questions: LessonQuestion[],
+  responses: readonly { question_id: string }[],
+  fit: ReadonlySet<string>
+) => questions.filter((q) => fit.has(q.id) || responses.some((r) => r.question_id === q.id));
+
+const unanswered = (
+  questions: LessonQuestion[],
+  responses: readonly { question_id: string }[]
+): string[] => {
+  const answered = new Set(responses.map((r) => r.question_id));
+  return questions
+    .filter((q) => !answered.has(q.id))
+    .sort((a, b) => a.display_order - b.display_order || a.id.localeCompare(b.id))
+    .map((q) => q.id);
+};
+
+/** The set as a plan with a question limit holds it: no more new questions than it has left. Each new
+ *  answer takes one from both, so the set stays the same from its first question to its last. */
+async function withinPlan(
+  userId: string,
+  questions: LessonQuestion[],
+  access: Pick<QuizAccess, "questionsLeft">,
+  responses: readonly { question_id: string }[]
+): Promise<LessonQuestion[]> {
+  const fit = await idsThatFit(userId, access, unanswered(questions, responses));
+  return fit ? keepFitting(questions, responses, fit) : questions;
+}
+
+/** Whether `id` is the set's next question. A page open since the plan had more or fewer questions left
+ *  holds the set as it was then, so on a plan with a limit any such set may name it. */
+async function isNextInSet(
+  userId: string,
+  questions: LessonQuestion[],
+  access: Pick<QuizAccess, "questionsLeft">,
+  responses: QuestionResponse[],
+  id: string
+): Promise<boolean> {
+  const next = (set: LessonQuestion[]) => prepareQuizSession(set, responses).next?.id === id;
+  if (next(questions)) return true;
+  if (access.questionsLeft === null) return false;
+  const counted = await countedQuestionIds(userId);
+  const rest = unanswered(questions, responses);
+  return rest.some((_, left) =>
+    next(keepFitting(questions, responses, fitting(rest, counted, left)))
+  );
+}
+
 export async function actionStartQuiz(
   nodeId: string,
   resumeAttemptId?: string
@@ -52,8 +130,7 @@ export async function actionStartQuiz(
   responses: QuestionResponse[];
   reviews: Record<string, StudentQuizReview>;
 }> {
-  const { userId } = await safeAuth();
-  if (!userId) throw new Error("Not authenticated");
+  const userId = await studentId();
 
   nodeId = quizNodeIdSchema.parse(nodeId);
   if (resumeAttemptId) {
@@ -63,14 +140,27 @@ export async function actionStartQuiz(
       throw new Error("Quiz attempt is unavailable");
     }
   }
-  const questions = await fetchQuestionsForNode(nodeId);
-  if (questions.length === 0) throw new Error("This node has no questions yet.");
+  const [every, access] = await Promise.all([
+    fetchQuestionsForNode(nodeId),
+    loadQuizAccess(userId),
+  ]);
+  if (!resumeAttemptId && openOnPlan(every, access, []).length === 0)
+    throw new Error("This node has no questions yet.");
+  if (every.length === 0) throw new Error("This node has no questions yet.");
 
   const attempt = await createQuizAttempt(userId, nodeId);
   if (resumeAttemptId && attempt.id !== resumeAttemptId) {
     throw new Error("The saved quiz is no longer available to resume");
   }
   const responses = await fetchResponsesForAttempt(attempt.id);
+  // a set not begun yet opens only while the plan has questions left; one in progress can be resumed
+  if (!responses.length) await assertQuestionsLeft(userId);
+  const questions = await withinPlan(
+    userId,
+    openOnPlan(every, access, responses),
+    access,
+    responses
+  );
   const availableIds = new Set(questions.map((q) => q.id));
   if (responses.some((response) => !availableIds.has(response.question_id))) {
     throw new Error(
@@ -113,28 +203,37 @@ async function recordResponse(input: {
   student_answer: string;
   response_time_seconds: number;
 }): Promise<StudentQuizReview | CloseAnswer> {
-  const { userId } = await safeAuth();
-  if (!userId) throw new Error("Not authenticated");
+  const userId = await studentId();
   input = recordQuizResponseSchema.parse(input);
   const attempt = await fetchQuizAttemptForStudent(input.attempt_id, userId);
   if (!attempt) throw new Error("Quiz attempt is unavailable");
-  const questions = await fetchQuestionsForNode(attempt.node_id);
+  const [every, access, responses] = await Promise.all([
+    fetchQuestionsForNode(attempt.node_id),
+    loadQuizAccess(userId),
+    fetchResponsesForAttempt(input.attempt_id),
+  ]);
+  const questions = openOnPlan(every, access, responses);
   const question = questions.find((q) => q.id === input.question_id);
   if (!question) throw new Error("Question is not in the approved node pool");
-  const responses = await fetchResponsesForAttempt(input.attempt_id);
-  if (!responses.some((response) => response.question_id === input.question_id)) {
-    const plan = prepareQuizSession(questions, responses);
-    if (plan.next?.id !== input.question_id) throw new Error("Question is not next in this quiz");
-    await assertQuestionsLeft(userId);
+  const isNew = !responses.some((response) => response.question_id === input.question_id);
+  if (isNew) {
+    if (!(await isNextInSet(userId, questions, access, responses, input.question_id)))
+      throw new Error("Question is not next in this quiz");
+    await Promise.all([
+      assertQuestionsLeft(userId),
+      assertOlderAnswerPace("question_responses", userId),
+    ]);
     // right, but not as the SAT takes it: nothing is kept, and the student types it again
     if (isCloseAnswer(input.student_answer, question)) return CLOSE;
   }
-  const stored = await recordQuestionResponse({
-    ...input,
-    student_id: userId,
-    is_correct: evaluateQuizAnswer(input.student_answer, question),
-    difficulty_at_time: question.difficulty,
-  });
+  const stored = await saveInTurn(userId, isNew ? access : null, () =>
+    recordQuestionResponse({
+      ...input,
+      student_id: userId,
+      is_correct: evaluateQuizAnswer(input.student_answer, question),
+      difficulty_at_time: question.difficulty,
+    })
+  );
   const review = toStudentQuizReview(question, stored.is_correct, stored.student_answer);
   const points = await awardForAnswer({
     key: `lesson:${stored.id}`,
@@ -157,8 +256,7 @@ export async function actionCompleteQuiz(input: {
   /** The skill's band before this set, for the level-up card. */
   bandBefore: ConfidenceBand | null;
 }> {
-  const { userId } = await safeAuth();
-  if (!userId) throw new Error("Not authenticated");
+  const userId = await studentId();
 
   input = completeQuizSchema.parse(input);
   if (input.subject !== (input.nodeId.startsWith("ma-") ? "math" : "reading"))
@@ -173,10 +271,17 @@ export async function actionCompleteQuiz(input: {
     revalidatePath(`/learn/${input.subject}`);
     return { ...completed, bandBefore: completed.confidenceBand };
   }
-  const [questions, responses] = await Promise.all([
+  const [every, access, responses] = await Promise.all([
     fetchQuestionsForNode(input.nodeId),
+    loadQuizAccess(userId),
     fetchResponsesForAttempt(input.attemptId),
   ]);
+  const questions = await withinPlan(
+    userId,
+    openOnPlan(every, access, responses),
+    access,
+    responses
+  );
   const plan = prepareQuizSession(questions, responses);
   if (plan.targetLength === 0 || plan.responses.length < plan.targetLength) {
     throw new Error("Quiz is not complete yet");

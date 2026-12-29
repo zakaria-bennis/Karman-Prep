@@ -7,6 +7,7 @@ import "server-only";
 import { appUrl } from "@/lib/billing-portal/stripe";
 import { readAll } from "@/lib/db/read-all";
 import { stopLink } from "@/lib/email-stop/link";
+import { CLASS_BOOKING, closedClassSeats } from "@/lib/plans/class-seat";
 import { sendMail } from "@/lib/mail/send";
 import { untypedAdmin } from "@/lib/school/db";
 import {
@@ -19,6 +20,7 @@ import {
 
 type User = {
   id: string;
+  clerk_id: string;
   email: string | null;
   first_name: string | null;
   time_zone: string | null;
@@ -33,9 +35,9 @@ type Booking = {
   student: (User & { parents: { parent: User | null }[] }) | null;
 };
 type Class = { id: string; cohort_id: string; scheduled_start: string; tutor: Tutor };
-type Event = { id: string; title: string; starts_at: string };
+type Workshop = { id: string; title: string; starts_at: string; host: Tutor };
 
-const USER = "id, email, first_name, time_zone";
+const USER = "id, clerk_id, email, first_name, time_zone";
 /** The end of tomorrow is never further off than this once a reader's afternoon has begun. */
 const AHEAD_MS = 36 * 3_600_000;
 const withTutor = (what: string, tutor: Tutor) =>
@@ -78,15 +80,17 @@ export const deps: ReminderDeps = {
           .range(a, b)
           .returns<Class[]>()
       ),
-      readAll<Event>((a, b) =>
+      readAll<Workshop>((a, b) =>
         db
           .from("live_events")
-          .select("id, title, starts_at")
+          .select("id, title, starts_at, host:users!live_events_host_user_id_fkey (first_name)")
+          .eq("kind", "workshop")
           .is("cancelled_at", null)
           .gt("starts_at", from)
           .lt("starts_at", to)
           .order("id")
           .range(a, b)
+          .returns<Workshop[]>()
       ),
       readAll<{ user_id: string; item: string; starts_at: string }>((a, b) =>
         db
@@ -132,12 +136,20 @@ export const deps: ReminderDeps = {
           )
         : [],
     ]);
+    // a class is reminded of while it is open to the student (plans/class-seat.ts)
+    const closed = await closedClassSeats([
+      ...members.flatMap((m) => (m.user ? [m.user.clerk_id] : [])),
+      ...bookings.flatMap((b) =>
+        b.student && b.plan_tier === CLASS_BOOKING ? [b.student.clerk_id] : []
+      ),
+    ]);
     const classIds = new Set(classes.map((c) => c.id));
     const readers = [
       ...bookings.flatMap((b) => {
         // a class someone also holds a booking for is reminded of once, as the class
         if (!b.student || (b.session_id && classIds.has(b.session_id))) return [];
         const { student } = b;
+        if (b.plan_tier === CLASS_BOOKING && closed.has(student.clerk_id)) return [];
         const oneToOne = b.plan_tier === "private" || b.plan_tier === "elite";
         const coming = {
           item: `booking:${b.id}`,
@@ -151,7 +163,7 @@ export const deps: ReminderDeps = {
       }),
       ...classes.flatMap((c) =>
         members.flatMap((m) =>
-          m.user && m.cohort_id === c.cohort_id
+          m.user && !closed.has(m.user.clerk_id) && m.cohort_id === c.cohort_id
             ? [
                 reader(m.user, null, {
                   item: `class:${c.id}`,
@@ -168,7 +180,7 @@ export const deps: ReminderDeps = {
             ? [
                 reader(s.user, null, {
                   item: `event:${e.id}`,
-                  what: e.title,
+                  what: withTutor(e.title, e.host),
                   startsAt: e.starts_at,
                 }),
               ]
@@ -205,13 +217,28 @@ export const deps: ReminderDeps = {
     const open = reminder.child
       ? `${appUrl()}/dashboard/parent/${reminder.child.id}`
       : `${appUrl()}/dashboard/student`;
-    if (!(await sendMail(reminder.email, reminderMail(reminder, open), { stop })))
+    // one key an email: a send that went out though its answer was lost is not sent twice
+    const [first] = reminder.coming;
+    const once = `session-reminder:${reminder.userId}:${reminder.child?.id ?? ""}:${first.item}:${Date.parse(first.startsAt)}`;
+    if (!(await sendMail(reminder.email, reminderMail(reminder, open), { stop, once })))
       throw new Error("email is off");
   },
-  async mark(reminder, status) {
+  async markSent(reminder) {
     const { error } = await untypedAdmin()
       .from("session_reminder_log")
-      .update({ status })
+      .update({ status: "sent" })
+      .eq("user_id", reminder.userId)
+      .in(
+        "item",
+        reminder.coming.map((c) => c.item)
+      )
+      .eq("status", "sending");
+    if (error) throw error;
+  },
+  async release(reminder) {
+    const { error } = await untypedAdmin()
+      .from("session_reminder_log")
+      .delete()
       .eq("user_id", reminder.userId)
       .in(
         "item",

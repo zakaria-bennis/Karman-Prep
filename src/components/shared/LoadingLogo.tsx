@@ -11,7 +11,7 @@
 //
 // Its sheets are its own, never one a page uses (loading-sheets.test.ts): KarmanLogo carries its rules
 // inside the drawing.
-import { KarmanLogo, type LogoTone } from "./KarmanLogo";
+import { KarmanLogoLayers, type LogoTone } from "./KarmanLogo";
 import m from "./logoMotion.module.css";
 import s from "./loadingLogo.module.css";
 
@@ -25,7 +25,7 @@ export function LoadingLogo({
   return (
     <div className={s.wait} data-tone={tone} data-frame={frame} role="status" aria-label="Loading">
       <div className={`${m.parts} ${m.hop} ${s.logo}`} aria-hidden="true">
-        <KarmanLogo tone={tone} />
+        <KarmanLogoLayers tone={tone} />
       </div>
     </div>
   );

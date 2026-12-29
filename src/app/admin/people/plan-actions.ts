@@ -201,7 +201,22 @@ export async function actionChangePlan(input: unknown): Promise<PlanActionResult
     const label = `${PLAN_LABEL[planId]}, ${TERM_LABEL[term]}`;
     if (item.price.id !== priceId) {
       try {
-        await stripe.subscriptions.update(sub.id, { items: [{ id: item.id, price: priceId }] });
+        // A 12-month plan carries the end of its own 12 months (billing/year-plan.ts, set by the
+        // webhook). Leaving it for a plan that renews takes that end away; coming to it takes an older
+        // end away, which would cut the 12 months short. An end set in the free days is the family's.
+        const year = findStripePrice(planId, "year")?.lookupKey;
+        const stale =
+          sub.status !== "trialing" && (term === "year" || item.price.lookup_key === year);
+        await stripe.subscriptions.update(sub.id, {
+          items: [{ id: item.id, price: priceId }],
+          ...(!stale
+            ? {}
+            : sub.cancel_at_period_end
+              ? { cancel_at_period_end: false }
+              : sub.cancel_at
+                ? { cancel_at: "" }
+                : {}),
+        });
       } catch (err) {
         throw new PlanActionError(`Stripe refused the change: ${stripeCode(err).message}`);
       }

@@ -14,6 +14,7 @@ export type NeedKind =
   | "score"
   | "start"
   | "seat"
+  | "date"
   | "workshop"
   | "answer"
   | "question"
@@ -35,6 +36,7 @@ export const KIND_WORD: Record<NeedKind, string> = {
   score: "Score report",
   start: "Guarantee",
   seat: "Seat",
+  date: "SAT date",
   workshop: "Workshop",
   answer: "AI answer",
   question: "Question",
@@ -57,6 +59,7 @@ export const KIND_MANY: Record<NeedKind, string> = {
   score: "score reports",
   start: "starts to set",
   seat: "seats to place",
+  date: "SAT dates",
   workshop: "workshops",
   answer: "AI answers to check",
   question: "reported questions",
@@ -132,6 +135,13 @@ export type Need = Base &
         kind: "seat";
         userId: string | null;
         classes: Array<{ id: string; name: string; left: number }>;
+      }
+    | {
+        /** The student's SAT date moved past the one their Pro follows (student/keep-pro-open.ts). */
+        kind: "date";
+        /** users.id, and the date they have now (YYYY-MM-DD). */
+        userId: string;
+        date: string;
       }
     | {
         kind: "workshop";

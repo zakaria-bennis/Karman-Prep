@@ -4,6 +4,16 @@
     "stamp": "75930e8e",
     "seconds": 294
   },
+  "m-area-and-perimeter": {
+    "film": "vw7rfsp9",
+    "stamp": "1767cf97",
+    "seconds": 421
+  },
+  "m-circle-equations": {
+    "film": "1kw7zc4f",
+    "stamp": "2e227677",
+    "seconds": 440
+  },
   "m-circles": {
     "film": "29lwjrmq",
     "stamp": "1877c8bd",
@@ -13,6 +23,11 @@
     "film": "vr7v4i8k",
     "stamp": "9ace764b",
     "seconds": 437
+  },
+  "m-expanding-and-factoring": {
+    "film": "aewes2nq",
+    "stamp": "6fda1504",
+    "seconds": 440
   },
   "m-exponential-functions": {
     "film": "pxd22k17",
@@ -31,13 +46,23 @@
   },
   "m-function-graphs": {
     "film": "h33fp9a6",
-    "stamp": "29fc3add",
+    "stamp": "2c7b45c3",
     "seconds": 308
+  },
+  "m-functions-and-transformations": {
+    "film": "mnqb1a9z",
+    "stamp": "4dc865e7",
+    "seconds": 437
   },
   "m-graphs-of-lines": {
     "film": "h5xft4rv",
     "stamp": "d4a2bb07",
     "seconds": 430
+  },
+  "m-graphs-of-quadratics": {
+    "film": "2e6s3z9f",
+    "stamp": "86d94f99",
+    "seconds": 451
   },
   "m-how-many-quadratic": {
     "film": "fwpdu8br",
@@ -74,6 +99,21 @@
     "stamp": "ecd75806",
     "seconds": 244
   },
+  "m-meaning-nonlinear": {
+    "film": "38z9qo7h",
+    "stamp": "e48fca1c",
+    "seconds": 325
+  },
+  "m-nonlinear-systems": {
+    "film": "fz8ir5ji",
+    "stamp": "f6ec42ce",
+    "seconds": 459
+  },
+  "m-number-of-solutions": {
+    "film": "cejg1w7g",
+    "stamp": "2513f71b",
+    "seconds": 437
+  },
   "m-parallel-and-perpendicular-lines": {
     "film": "q12j5o0h",
     "stamp": "db8e53b9",
@@ -83,6 +123,16 @@
     "film": "mkoc0wrz",
     "stamp": "14c7e085",
     "seconds": 398
+  },
+  "m-polynomials": {
+    "film": "d5v5x50e",
+    "stamp": "7dd4fd6a",
+    "seconds": 408
+  },
+  "m-probability": {
+    "film": "l4nbfg05",
+    "stamp": "e0575174",
+    "seconds": 411
   },
   "m-radical-and-rational-equations": {
     "film": "3cxdddxj",
@@ -94,10 +144,20 @@
     "stamp": "1f20b14d",
     "seconds": 413
   },
+  "m-reading-data-displays": {
+    "film": "jbi3jhbl",
+    "stamp": "a74521e9",
+    "seconds": 418
+  },
   "m-rearranging-formulas": {
     "film": "wystzkw6",
     "stamp": "5c3aae21",
     "seconds": 331
+  },
+  "m-right-triangles": {
+    "film": "tqtkazws",
+    "stamp": "a1c0e3ac",
+    "seconds": 424
   },
   "m-samples-and-margin-of-error": {
     "film": "h6s9mtu5",
@@ -108,6 +168,11 @@
     "film": "h4hhjjxt",
     "stamp": "5d5807cf",
     "seconds": 365
+  },
+  "m-scatterplots": {
+    "film": "3wizip2h",
+    "stamp": "33cb414e",
+    "seconds": 415
   },
   "m-slope-and-rate-of-change": {
     "film": "g5eeyhhn",
@@ -136,8 +201,18 @@
   },
   "m-triangles": {
     "film": "34frij9w",
-    "stamp": "a6845aa8",
+    "stamp": "1d559514",
     "seconds": 403
+  },
+  "m-trigonometric-ratios": {
+    "film": "gkjk8p2t",
+    "stamp": "2c6533bf",
+    "seconds": 402
+  },
+  "m-units-and-conversions": {
+    "film": "r82ylii9",
+    "stamp": "502d072a",
+    "seconds": 451
   },
   "m-volume-and-surface-area": {
     "film": "eht2aqhz",
@@ -149,10 +224,20 @@
     "stamp": "484619ec",
     "seconds": 337
   },
+  "rw-advanced-vocabulary": {
+    "film": "70ewcg4n",
+    "stamp": "54576e2d",
+    "seconds": 425
+  },
   "rw-colons-and-dashes": {
     "film": "xsw7srtd",
     "stamp": "87051e11",
     "seconds": 373
+  },
+  "rw-comparing-two-texts": {
+    "film": "bvl3x9mw",
+    "stamp": "a2a3aa95",
+    "seconds": 441
   },
   "rw-completing-an-argument": {
     "film": "kkaz39j0",
@@ -164,15 +249,50 @@
     "stamp": "4c9c6db5",
     "seconds": 417
   },
+  "rw-evidence-from-a-text": {
+    "film": "0tsf9s01",
+    "stamp": "29d05a74",
+    "seconds": 434
+  },
+  "rw-evidence-from-research": {
+    "film": "stws0rqi",
+    "stamp": "5f0a5cf7",
+    "seconds": 418
+  },
+  "rw-function-of-a-sentence": {
+    "film": "raoqpatu",
+    "stamp": "02d9ed05",
+    "seconds": 431
+  },
   "rw-inferring-from-findings": {
     "film": "ihk6kkgr",
     "stamp": "2385e967",
     "seconds": 420
   },
+  "rw-key-details": {
+    "film": "2s8wuek7",
+    "stamp": "0f12a29e",
+    "seconds": 439
+  },
   "rw-main-idea": {
     "film": "snzd4ekz",
     "stamp": "417dba32",
     "seconds": 410
+  },
+  "rw-main-purpose": {
+    "film": "e74vxqa1",
+    "stamp": "c8750a79",
+    "seconds": 427
+  },
+  "rw-meaning-in-context": {
+    "film": "tj2h9tfy",
+    "stamp": "eb5c7d77",
+    "seconds": 438
+  },
+  "rw-modifier-placement": {
+    "film": "vbaj0pz0",
+    "stamp": "42d99bfd",
+    "seconds": 387
   },
   "rw-notes-example": {
     "film": "sszn4owp",
@@ -184,10 +304,30 @@
     "stamp": "e043dab0",
     "seconds": 393
   },
+  "rw-notes-similarities-and-differences": {
+    "film": "go3jy8mw",
+    "stamp": "6c6ce7e5",
+    "seconds": 423
+  },
   "rw-notes-writing-for-a-goal": {
     "film": "83g5r453",
     "stamp": "b119b936",
     "seconds": 398
+  },
+  "rw-plurals-and-possessives": {
+    "film": "3se3nnyz",
+    "stamp": "cd54a456",
+    "seconds": 440
+  },
+  "rw-precise-word-choice": {
+    "film": "o55voll7",
+    "stamp": "169761ec",
+    "seconds": 427
+  },
+  "rw-pronoun-agreement": {
+    "film": "4ummd5ib",
+    "stamp": "7cba18ce",
+    "seconds": 451
   },
   "rw-reading-graphs": {
     "film": "oo8ssku4",
@@ -199,10 +339,25 @@
     "stamp": "d6daa49e",
     "seconds": 381
   },
+  "rw-responding-across-texts": {
+    "film": "8w3pzv8q",
+    "stamp": "842f1a12",
+    "seconds": 424
+  },
   "rw-sentence-boundaries": {
     "film": "og0ja8mp",
     "stamp": "0a3bade5",
     "seconds": 357
+  },
+  "rw-subject-verb-agreement": {
+    "film": "fj7kxkhh",
+    "stamp": "b86ac174",
+    "seconds": 454
+  },
+  "rw-text-structure": {
+    "film": "0b3hapqd",
+    "stamp": "bf4e5a50",
+    "seconds": 431
   },
   "rw-transition-placement": {
     "film": "qt7kg6vi",
@@ -218,5 +373,25 @@
     "film": "abybc5jb",
     "stamp": "bf6ca82f",
     "seconds": 430
+  },
+  "rw-transitions-contrast": {
+    "film": "e8v3fuiz",
+    "stamp": "fccb2cf5",
+    "seconds": 459
+  },
+  "rw-unneeded-punctuation": {
+    "film": "9pemqkoo",
+    "stamp": "86da2818",
+    "seconds": 398
+  },
+  "rw-verb-forms": {
+    "film": "f3ji636t",
+    "stamp": "d09e4cf0",
+    "seconds": 434
+  },
+  "rw-verb-tense": {
+    "film": "ozuq3tgz",
+    "stamp": "433286fa",
+    "seconds": 431
   }
 }

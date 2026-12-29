@@ -117,8 +117,7 @@ async function read(page: Page): Promise<Look> {
             : (el.getAttribute("aria-label") ?? "")
         ),
       box: r ? { x: r.x, y: r.y, width: r.width, height: r.height } : null,
-      // the menu's own pieces of glass are its items' siblings: the lens and the hover glass. Its
-      // place is read in the menu's own box: the menu's entrance (a short rise) may still be under
+      // the menu's one piece of glass, the lens, is its items' sibling. Its place is read in the menu's own box: the menu's entrance (a short rise) may still be under
       // way at first paint, and moves the menu as a whole
       lens: (() => {
         const li = [...(nav?.querySelectorAll(":scope > ul > li:not([data-item])") ?? [])].find(
@@ -132,7 +131,10 @@ async function read(page: Page): Promise<Look> {
       heading: [...main.querySelectorAll("h1")]
         .filter((h) => shows(h) && !h.closest('[role="dialog"]'))
         .map((h) => {
-          const from = h.parentElement?.querySelector(":scope > small")?.textContent?.trim();
+          const from = h
+            .closest("[data-page-bar]")
+            ?.querySelector(":scope > button, :scope > a")
+            ?.textContent?.trim();
           return `${from ? `${from} / ` : ""}${h.textContent?.trim()}`;
         }),
     };

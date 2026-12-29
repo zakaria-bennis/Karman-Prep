@@ -1,7 +1,15 @@
 // Karman's logo and app icon (founder's pick, 2026-12-17), drawn inline: no extra request and no
 // flash. The drawing, and the rules that give it the light or dark colors, are in lib/brand/logo.ts.
 import { useId } from "react";
-import { iconMarkup, logoMarkup, LOGO_VIEWBOX, type LogoTone } from "@/lib/brand/logo";
+import {
+  iconMarkup,
+  logoLayers,
+  logoMarkup,
+  LOGO_STYLE,
+  LOGO_VIEWBOX,
+  type LogoLayer,
+  type LogoTone,
+} from "@/lib/brand/logo";
 
 export type { LogoTone };
 
@@ -19,6 +27,31 @@ export function KarmanLogo({ tone, className }: { tone: LogoTone; className?: st
       focusable="false"
       dangerouslySetInnerHTML={{ __html: logoMarkup(id) }}
     />
+  );
+}
+
+/** The logo in layers, for motion: each piece (data-part) is an element of its own, so the graphics card
+ *  moves it while the page is still loading (logoMotion.module.css has the places they turn about). Lay it
+ *  in a box with the logo's shape, hidden from screen readers. */
+export function KarmanLogoLayers({ tone }: { tone: LogoTone }) {
+  const id = `kl${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  const draw = ({ part, markup, inside }: LogoLayer) => (
+    <span key={part} data-part={part}>
+      {inside?.map(draw)}
+      <svg
+        className="k-logo"
+        data-tone={tone}
+        viewBox={LOGO_VIEWBOX}
+        focusable="false"
+        dangerouslySetInnerHTML={{ __html: markup }}
+      />
+    </span>
+  );
+  return (
+    <>
+      <style dangerouslySetInnerHTML={{ __html: LOGO_STYLE }} />
+      {logoLayers(id).map(draw)}
+    </>
   );
 }
 

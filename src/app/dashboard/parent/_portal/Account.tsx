@@ -17,6 +17,7 @@ import { CHECKOUT_NOTICES, noticeOf } from "@/lib/checkout/notices";
 import { useSearchParams } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Pill, kit } from "@/components/portal-kit/kit";
+import list from "@/components/portal-kit/select.module.css";
 import { UNREAD_WORDS } from "@/app/dashboard/student/_portal/DidntLoad";
 import { SkySwitch } from "@/components/shared/SkySwitch";
 import { Group, Row, Say, Toggle } from "@/app/dashboard/student/_portal/settingsControls";
@@ -31,6 +32,7 @@ import {
   dailyEmailTimeLabel,
   timeZoneLabel,
 } from "@/lib/parent/daily-email-schedule";
+import { childWaitsLine } from "@/lib/plans/opening-words";
 import { MAX_PARENTS } from "@/lib/parent/view";
 import { openBillingAction, saveAlertsAction, saveDailyEmailAction } from "../actions";
 import { cancelStudentInviteAction, disconnectStudentAction } from "../invite-actions";
@@ -50,6 +52,7 @@ const STATUS: Record<string, string> = {
   active: "Active",
   trialing: "Active",
   past_due: "Payment due",
+  paused: "Paused",
   canceled: "Canceled",
   incomplete: "Waiting for payment",
 };
@@ -163,11 +166,13 @@ function Plan() {
     data.children.some((c) => c.id === child.id && c.hours === "sat-date") && !data.parent.isAdmin;
   const extras = (
     <>
+      {child.cohortOpens && <Row name="Cohort" note={childWaitsLine(child.cohortOpens.at)} />}
+      {child.proUntil && <p className={styles.small}>{child.proUntil}</p>}
       {child.guaranteed && <Row name="Score guarantee" note="Included" />}
       {child.hours && (
         <Row
           name="Hours left"
-          note={`${Math.round(child.hours.left * 2) / 2} of ${Math.round(child.hours.total * 2) / 2}`}
+          note={`${Math.round(child.hours.left * 2) / 2} of ${Math.round(child.hours.total * 2) / 2}${child.hours.booked ? `, ${Math.round(child.hours.booked * 2) / 2} booked` : ""}`}
         />
       )}
       {/* a student on the Cohort now, or whose SAT date has passed, is not offered Private hours (the
@@ -197,7 +202,13 @@ function Plan() {
     );
   // the payer: Karman's own Plan card names the plan, so it is not said twice; the hours and
   // Private packages follow it
-  const more = child.guaranteed || !!child.hours || satPassed || hoursOpen;
+  const more =
+    !!child.cohortOpens ||
+    !!child.proUntil ||
+    child.guaranteed ||
+    !!child.hours ||
+    satPassed ||
+    hoursOpen;
   return (
     <>
       <OwnBilling
@@ -291,6 +302,7 @@ function Students() {
           <button
             type="button"
             className={kit.quiet}
+            data-now
             disabled={busy}
             onClick={() =>
               start(async () => {
@@ -310,6 +322,7 @@ function Students() {
           type="button"
           className={many ? kit.quiet : kit.go}
           aria-busy={state.kind === "busy" || undefined}
+          data-now
           disabled={state.kind === "busy"}
           onClick={() => void send().then(refresh)}
         >
@@ -408,6 +421,7 @@ function Updates() {
               <label>
                 <span>Time</span>
                 <select
+                  className={list.select}
                   value={time}
                   onChange={(e) => {
                     setTime(e.target.value);
@@ -425,6 +439,7 @@ function Updates() {
               <label>
                 <span>Time zone</span>
                 <select
+                  className={list.select}
                   value={zone}
                   onChange={(e) => {
                     setZone(e.target.value);

@@ -17,17 +17,22 @@ export async function askModel(input: {
   /** Room for the thinking and the answer together. */
   maxTokens: number;
   effort?: "low" | "medium";
+  /** The longest it may take, a second try included. */
+  timeoutMs?: number;
 }): Promise<string | null> {
   if (!process.env.ANTHROPIC_API_KEY || !(await withinCap())) return null;
   try {
-    const client = new Anthropic({ timeout: 60_000, maxRetries: 1 });
-    const res = await client.messages.create({
-      model: MODEL,
-      max_tokens: input.maxTokens,
-      output_config: { effort: input.effort ?? "medium" },
-      system: input.system,
-      messages: [{ role: "user", content: input.user }],
-    });
+    const client = new Anthropic({ maxRetries: 1 });
+    const res = await client.messages.create(
+      {
+        model: MODEL,
+        max_tokens: input.maxTokens,
+        output_config: { effort: input.effort ?? "medium" },
+        system: input.system,
+        messages: [{ role: "user", content: input.user }],
+      },
+      { signal: AbortSignal.timeout(input.timeoutMs ?? 60_000) }
+    );
     await noteClaude(input.job, res);
     if (res.stop_reason !== "end_turn") return null;
     const out = res.content

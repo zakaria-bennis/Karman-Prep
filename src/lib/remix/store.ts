@@ -3,6 +3,7 @@ import "server-only";
  * The remixes kept (question_remixes) and who was given which (question_remix_tries). The tables are new,
  * so they are read untyped, as the ask bar's are.
  */
+import { currentSkillId } from "@/lib/skills/ids72";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { untypedAdmin } from "@/lib/school/db";
 import { dayKey } from "@/lib/student/streak";
@@ -47,7 +48,7 @@ function kept(row: Row): KeptRemix | null {
   return {
     id: row.id,
     sourceId: row.source_question_id,
-    skill72: row.skill72,
+    skill72: currentSkillId(row.skill72),
     question: { ...row.question, id: row.id },
     answer: row.answer.answer,
     alsoRight: row.answer.alsoRight,

@@ -18,7 +18,7 @@ import {
   type Account,
   type Session,
 } from "@/app/dashboard/student/_portal/scheduleData";
-import { schedule, useSchedule } from "@/app/dashboard/student/_portal/scheduleStore";
+import { noCalendar, schedule, useSchedule } from "@/app/dashboard/student/_portal/scheduleStore";
 import sky from "@/app/dashboard/student/_portal/schedule.module.css";
 import { kit } from "@/components/portal-kit/kit";
 import { useChild, useParent, type BookingAsk } from "./context";
@@ -68,10 +68,12 @@ function Stopped({ title, why }: { title: string; why: string }) {
 function Cancel({
   session,
   late,
+  onSending,
   onClose,
 }: {
   session: Session;
   late: boolean;
+  onSending: (on: boolean) => void;
   onClose: () => void;
 }) {
   const { say, refresh } = useParent();
@@ -94,9 +96,10 @@ function Cancel({
           disabled={busy}
           onClick={async () => {
             setBusy(true);
+            onSending(true);
             const done = await schedule.cancel(session.id, Date.now());
             setBusy(false);
-            if (!done) return;
+            if (!done) return onSending(false);
             say("Canceled");
             onClose();
             refresh();
@@ -115,6 +118,9 @@ function Body({ ask: asked, onClose }: { ask: BookingAsk; onClose: () => void })
   const { account } = useSchedule();
   const now = useClock();
   const { booking, id } = child;
+  // the session as it was when a move or cancel was sent. The store changes it at once, before the answer, so until
+  // then this screen stays as it is and is not judged again (it would say the session can't be changed).
+  const [sent, setSent] = useState<{ session: Session; late: boolean } | null>(null);
   useEffect(() => {
     if (booking) schedule.load(booking, id);
   }, [booking, id]);
@@ -131,15 +137,25 @@ function Body({ ask: asked, onClose }: { ask: BookingAsk; onClose: () => void })
   if (!booking) return <Stopped title="Sessions" why={`Message ${tutor} to book or change one.`} />;
   if (!account) return null;
   const session =
-    asked.kind === "book" ? undefined : account.sessions.find((s) => s.id === asked.sessionId);
+    asked.kind === "book"
+      ? undefined
+      : (sent?.session ?? account.sessions.find((s) => s.id === asked.sessionId));
+  const late = sent?.late ?? (session ? changeOf(account, session, now).late : false);
+  const onSending = (on: boolean) => setSent(on && session ? { session, late } : null);
   if (asked.kind !== "book") {
-    const why = whyNot(account, session, now, asked.kind, tutor);
+    const why = sent ? null : whyNot(account, session, now, asked.kind, tutor);
     if (why || !session)
       return <Stopped title={session ? at(session.start) : "This session"} why={why ?? ""} />;
-    if (asked.kind === "cancel")
+    // nothing can be canceled from here yet, so the yes is never asked for (Move says the same: ScheduleBook.tsx)
+    if (asked.kind === "cancel" && noCalendar())
       return (
-        <Cancel session={session} late={changeOf(account, session, now).late} onClose={onClose} />
+        <Stopped
+          title={at(session.start)}
+          why={`${tutor}\u2019s calendar isn\u2019t open yet. Message ${tutor} to cancel.`}
+        />
       );
+    if (asked.kind === "cancel")
+      return <Cancel session={session} late={late} onSending={onSending} onClose={onClose} />;
   }
   return (
     <div className={sky.schedule}>
@@ -155,6 +171,7 @@ function Body({ ask: asked, onClose }: { ask: BookingAsk; onClose: () => void })
           refresh();
         }}
         onMoved={onClose}
+        onSending={onSending}
         onBuy={() => {
           onClose();
           go("account");

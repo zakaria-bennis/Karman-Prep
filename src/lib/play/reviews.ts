@@ -1,6 +1,6 @@
 // Spaced reviews inside the Daily 10 (founder, round 2, 2026-11-22). Pure.
 //
-// Each of the 72 skills a student has practiced is next due on a day. After a right answer the gap
+// Each of the skills a student has practiced is next due on a day. After a right answer the gap
 // grows (1, 3, 7, 14, then every 30 days); a miss brings it back tomorrow. Practicing a skill that
 // is not yet due right does not push its review further out (the gap grows only when it is
 // reviewed on time), but a miss always brings it back tomorrow. Every finished portal activity
@@ -63,9 +63,10 @@ export function dueSkills(
     .map((s) => s.skillId);
 }
 
-/** The ten with the reviews in: each review takes the place of the last question of its own
- *  section that is not a review (else the last that is not), so the two sections stay balanced. */
-export function withReviews<T extends { questionId: string; section: string }>(
+/** The ten with the reviews in: each review takes the place of the question on its own skill, so no
+ *  skill is asked twice; else of the last question of its own section that is not a review (else the
+ *  last that is not), so the two sections stay balanced. */
+export function withReviews<T extends { questionId: string; section: string; skill?: string }>(
   picks: readonly T[],
   reviews: readonly T[]
 ): T[] {
@@ -73,18 +74,11 @@ export function withReviews<T extends { questionId: string; section: string }>(
   const isReview = new Set<string>();
   for (const r of reviews) {
     if (out.some((p) => p.questionId === r.questionId)) continue;
-    let at = -1;
-    for (let i = out.length - 1; i >= 0; i--)
-      if (!isReview.has(out[i].questionId) && out[i].section === r.section) {
-        at = i;
-        break;
-      }
-    if (at < 0)
-      for (let i = out.length - 1; i >= 0; i--)
-        if (!isReview.has(out[i].questionId)) {
-          at = i;
-          break;
-        }
+    const last = (fits: (p: T) => boolean) =>
+      out.findLastIndex((p) => !isReview.has(p.questionId) && fits(p));
+    let at = r.skill ? last((p) => p.skill === r.skill) : -1;
+    if (at < 0) at = last((p) => p.section === r.section);
+    if (at < 0) at = last(() => true);
     if (at < 0) break;
     out[at] = r;
     isReview.add(r.questionId);

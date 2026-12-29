@@ -3,17 +3,16 @@
 /*
  * Server actions for the full-length exams (src/lib/exams/service.ts does the work). Every input is checked
  * with Zod; the student is the signed-in student (or an admin trying it on their own account). The test
- * switch that lifts the limits on starting works only for an admin or in development.
+ * switch that lifts the limits on starting works only for an admin.
  */
 import { examPathSchema } from "@/lib/quiz/signals";
-import { after } from "next/server";
 import { cookies } from "next/headers";
-import { TEST_COOKIE, examAccess, mayTest, userIdOf } from "@/lib/exams/access";
+import { TEST_COOKIE, accountOf, examAccess, mayTest } from "@/lib/exams/access";
 import { z } from "zod";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { fetchUserRole } from "@/lib/supabase/queries/admin";
 
-import { learnPaceNorms, recalibrateForm } from "@/lib/exams/calibration";
+import { learnLater } from "@/lib/exams/learn-later";
 import {
   ExamError,
   endBreak,
@@ -29,20 +28,30 @@ import { deleteSitting, findSitting, storeTimeZone } from "@/lib/exams/store";
 
 export type ExamActionResult<T> =
   | { ok: true; value: T }
-  | { ok: false; error: string; kind?: string };
+  /** `form`: with kind "running", the exam to go back to. */
+  | { ok: false; error: string; kind?: string; form?: number };
 
-async function student(): Promise<string> {
+/** The student, and what `beside` reads for them while their role is checked. It must only read: someone
+ *  who is not a student is refused here, before anything read is used. */
+async function studentWith<T>(
+  beside: (id: string) => Promise<T>
+): Promise<{ id: string; read: Promise<T> }> {
+  const refused = () => new ExamError("Sign in with a student account to take an exam.", "state");
   const { userId } = await safeAuth();
-  if (!userId || !["student", "admin"].includes((await fetchUserRole(userId)) ?? "")) {
-    throw new ExamError("Sign in with a student account to take an exam.", "state");
-  }
-  return userId;
+  if (!userId) throw refused();
+  const read = beside(userId);
+  read.catch(() => undefined);
+  if (!["student", "admin"].includes((await fetchUserRole(userId)) ?? "")) throw refused();
+  return { id: userId, read };
 }
+
+const student = async (): Promise<string> => (await studentWith(async () => undefined)).id;
 
 const DID_NOT_GO_THROUGH = "That did not go through. Your saved answers are safe. Try again.";
 
-function failure(error: unknown): { ok: false; error: string; kind?: string } {
-  if (error instanceof ExamError) return { ok: false, error: error.message, kind: error.kind };
+function failure(error: unknown): Extract<ExamActionResult<never>, { ok: false }> {
+  if (error instanceof ExamError)
+    return { ok: false, error: error.message, kind: error.kind, form: error.form };
   console.error("[exams]", error instanceof Error ? error.message : error);
   // input the checks refuse will be refused again: marked, so the screen stops sending it (data
   // audit review, 2026-12-04; it was retried every 15 seconds without end). Same words as before.
@@ -56,19 +65,6 @@ async function wrap<T>(work: () => Promise<T>): Promise<ExamActionResult<T>> {
   } catch (error) {
     return failure(error);
   }
-}
-
-/** Learn from this exam's answers after the student has their result (never delays it). */
-function learnLater(form: number, finishedNow: boolean) {
-  if (!finishedNow) return;
-  after(async () => {
-    try {
-      await recalibrateForm(form);
-      await learnPaceNorms();
-    } catch (error) {
-      console.error("[exams] calibration", error instanceof Error ? error.message : error);
-    }
-  });
 }
 
 const formSchema = z.number().int().min(1).max(99);
@@ -95,7 +91,9 @@ export async function actionExamList(input: {
     const id = await student();
     const zone = zoneSchema.parse(input.timeZone);
     if (zone) await storeTimeZone(id, zone);
-    const list = await examList(id, await examAccess(id), new Date());
+    const list = await examList(id, await examAccess(id), new Date(), (form) =>
+      learnLater(form, true)
+    );
     return { ...list, fix: list.hold?.why === "week" ? await examToFix(id, list.exams) : null };
   });
 }
@@ -105,17 +103,23 @@ export async function actionExamStart(input: {
   timeZone: string | null;
 }): Promise<ExamActionResult<SittingView>> {
   return wrap(async () => {
-    const id = await student();
+    const { id, read } = await studentWith((who) => Promise.all([examAccess(who), accountOf(who)]));
     const form = formSchema.parse(input.form);
     const zone = zoneSchema.parse(input.timeZone);
-    if (zone) await storeTimeZone(id, zone);
-    return startExam({
+    const [access, account] = await read;
+    // kept the first time only, and before the start, which reads the day of a class in it
+    if (zone && !account?.timeZone) await storeTimeZone(id, zone);
+    const out = await startExam({
       studentId: id,
       form,
-      access: await examAccess(id),
+      access,
       timeZone: zone,
+      userId: account?.id ?? null,
       now: new Date(),
     });
+    // Start pressed on an exam whose time had run out: this is where it was found to have ended
+    learnLater(form, out.finishedNow);
+    return out.view;
   });
 }
 
@@ -123,9 +127,9 @@ export async function actionExamState(input: {
   form: number;
 }): Promise<ExamActionResult<SittingView | null>> {
   return wrap(async () => {
-    const id = await student();
+    const { id, read } = await studentWith(accountOf);
     const form = formSchema.parse(input.form);
-    const state = await sittingState(id, form, await userIdOf(id), new Date());
+    const state = await sittingState(id, form, (await read)?.id ?? null, new Date());
     if (state) learnLater(form, state.finishedNow);
     return state?.view ?? null;
   });
@@ -151,15 +155,18 @@ export async function actionExamSubmit(input: {
   sittingId: string;
   module: string;
   answers: unknown;
+  /** The clock on the screen ran out; the student did not press Submit. */
+  timeUp?: boolean;
 }): Promise<ExamActionResult<SittingView>> {
   return wrap(async () => {
-    const id = await student();
+    const { id, read } = await studentWith(accountOf);
     const out = await submitModule({
       studentId: id,
-      userId: await userIdOf(id),
+      userId: (await read)?.id ?? null,
       sittingId: z.string().uuid().parse(input.sittingId),
       module: moduleSchema.parse(input.module),
       answers: answersSchema.parse(input.answers),
+      timeUp: z.boolean().optional().parse(input.timeUp),
       now: new Date(),
     });
     learnLater(out.view.form, out.finishedNow);
@@ -171,10 +178,10 @@ export async function actionExamEndBreak(input: {
   sittingId: string;
 }): Promise<ExamActionResult<SittingView>> {
   return wrap(async () => {
-    const id = await student();
+    const { id, read } = await studentWith(accountOf);
     const out = await endBreak({
       studentId: id,
-      userId: await userIdOf(id),
+      userId: (await read)?.id ?? null,
       sittingId: z.string().uuid().parse(input.sittingId),
       now: new Date(),
     });
@@ -182,7 +189,7 @@ export async function actionExamEndBreak(input: {
   });
 }
 
-/** Admin or development only: start an exam past the week's count or on a class day (a cookie on
+/** Admin only: start an exam past the week's count or on a class day (a cookie on
  *  this browser). */
 export async function actionExamTestSwitch(input: {
   on: boolean;
@@ -203,7 +210,7 @@ export async function actionExamTestSwitch(input: {
   });
 }
 
-/** Admin or development only: delete your own sitting of an exam so you can take it again. */
+/** Admin only: delete your own sitting of an exam so you can take it again. */
 export async function actionExamReset(input: { form: number }): Promise<ExamActionResult<boolean>> {
   return wrap(async () => {
     const id = await student();

@@ -15,6 +15,10 @@ const tutor = vi.hoisted(() => ({
   unread: [] as unknown[],
   setup: null,
 }));
+vi.mock("./connection-actions", () => ({
+  actionCheckConnections: vi.fn(async () => ({ ok: false })),
+  actionAppleLink: vi.fn(),
+}));
 vi.mock("./actions", () => ({
   actionClassView: calls.classView,
   actionAssign: vi.fn(),

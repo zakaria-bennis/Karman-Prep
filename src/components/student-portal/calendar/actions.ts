@@ -1,7 +1,7 @@
 "use server";
 
 /*
- * Saving or giving up a spot in a workshop or office hours (student Calendar).
+ * Saving or giving up a spot in a workshop.
  * The plan is checked on the server; admins previewing a student can't save spots for them.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -13,11 +13,14 @@ import { createAdminClient } from "@/lib/supabase/server";
 
 const spotInput = z.object({ eventId: z.string().uuid(), save: z.boolean() }).strict();
 
-export type SpotResult = { ok: true; saved: boolean } | { ok: false; message: string };
+/** `joinUrl` comes with a saved spot, so a page left open can join when it is time. */
+export type SpotResult =
+  | { ok: true; saved: boolean; joinUrl: string | null }
+  | { ok: false; message: string };
 
 export async function actionSetEventSpot(raw: unknown): Promise<SpotResult> {
   const parsed = spotInput.safeParse(raw);
-  if (!parsed.success) return { ok: false, message: "That event couldn’t be found." };
+  if (!parsed.success) return { ok: false, message: "That workshop couldn’t be found." };
   const { eventId, save } = parsed.data;
 
   const ctx = await loadStudentContext();
@@ -32,15 +35,17 @@ export async function actionSetEventSpot(raw: unknown): Promise<SpotResult> {
   const db = createAdminClient() as unknown as SupabaseClient;
   const { data: event, error } = await db
     .from("live_events")
-    .select("id, ends_at, cancelled_at")
+    .select("id, ends_at, cancelled_at, join_url")
     .eq("id", eventId)
+    .eq("kind", "workshop")
     .maybeSingle();
   const row = event as {
     id: string;
     ends_at: string;
     cancelled_at: string | null;
+    join_url: string | null;
   } | null;
-  if (error || !row) return { ok: false, message: "That event couldn’t be found." };
+  if (error || !row) return { ok: false, message: "That workshop couldn’t be found." };
   if (row.cancelled_at || Date.parse(row.ends_at) < Date.now()) {
     return { ok: false, message: "This one has ended or was called off." };
   }
@@ -53,7 +58,7 @@ export async function actionSetEventSpot(raw: unknown): Promise<SpotResult> {
       .eq("user_id", ctx.userId);
     if (delError) return { ok: false, message: "That didn’t save. Try again." };
     revalidatePath("/dashboard/student?page=schedule");
-    return { ok: true, saved: false };
+    return { ok: true, saved: false, joinUrl: null };
   }
 
   // counted and saved in one step in the database, so the last seat goes to one student
@@ -66,5 +71,7 @@ export async function actionSetEventSpot(raw: unknown): Promise<SpotResult> {
   if (spot === "full") return { ok: false, message: "This one is full." };
   if (spot !== "saved") return { ok: false, message: "This one has ended or was called off." };
   revalidatePath("/dashboard/student?page=schedule");
-  return { ok: true, saved: true };
+  // only a secure link is ever offered to join
+  const joinUrl = row.join_url?.startsWith("https://") ? row.join_url : null;
+  return { ok: true, saved: true, joinUrl };
 }

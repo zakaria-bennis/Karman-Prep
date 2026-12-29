@@ -1,0 +1,176 @@
+/* The two small icons of an answer (founder, 2026-12-28): an X that crosses it out and, on Math, the
+   calculator. At its right, level with its middle, always there, with nothing drawn around them; what each
+   does is said in words only while the mouse rests on it. Small to see, larger to press. Colors come from the
+   text around them, so day and night follow the page. */
+.tools {
+  position: absolute;
+  top: 0;
+  right: 8px;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+}
+.tools[data-tools="2"] {
+  width: 72px;
+}
+.tools button {
+  pointer-events: auto;
+}
+/* a table answer: beside its letter, over the table */
+.inHead {
+  position: static;
+}
+/* the answer's words stop before its icons */
+:global([data-ink-choice]) > button[data-tools="1"] {
+  padding-right: 48px;
+}
+:global([data-ink-choice]) > button[data-tools="2"] {
+  padding-right: 84px;
+}
+
+.cross,
+.tools[data-tools] :global([data-transfer-control][data-placement="cluster"]) > button {
+  position: relative;
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+}
+.icon,
+.tools[data-tools] :global([data-transfer-control] [data-transfer-glyph]),
+.tools[data-tools] :global([data-kind="table"]) > button > svg {
+  box-sizing: border-box;
+  display: block;
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  padding: 3.5px;
+  border-radius: 8px;
+  opacity: 0.82;
+}
+.icon {
+  transition:
+    background-color 100ms ease,
+    transform 120ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.icon svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.cross:focus-visible {
+  outline: 2px solid var(--quiz-accent, currentColor);
+  outline-offset: -2px;
+}
+.cross:active .icon,
+.tools[data-tools] :global([data-transfer-control]) > button:active > :first-child {
+  background: color-mix(in srgb, currentColor 26%, transparent);
+  opacity: 1;
+}
+.cross:active .icon {
+  transform: scale(0.9);
+}
+
+/* the calculator's own chip (transfer-control.css) loses its box and its word here */
+.tools[data-tools] :global([data-transfer-control][data-placement="cluster"]) {
+  position: relative;
+  opacity: 1;
+}
+.tools[data-tools] :global([data-transfer-control]) > button::before,
+.tools[data-tools] :global([data-transfer-control]) > button::after,
+.tools[data-tools] :global([data-transfer-label]) {
+  display: none;
+}
+
+.tip,
+.tools[data-tools] :global([data-transfer-tooltip]) {
+  position: absolute;
+  top: auto !important;
+  bottom: calc(100% - 4px);
+  z-index: 5;
+  padding: 5px 9px;
+  border: 0;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--quiz-text) 18%, var(--quiz-bg));
+  color: var(--quiz-text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.tools[data-tools] :global([data-transfer-tooltip]) {
+  right: 0;
+  left: auto !important;
+  transform: none;
+}
+.tip {
+  left: 50%;
+  opacity: 0;
+  transform: translateX(-50%);
+  transition: opacity 120ms ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .cross:hover .icon,
+  .tools[data-tools] :global([data-transfer-control]) > button:hover > :first-child {
+    background: color-mix(in srgb, currentColor 20%, transparent);
+    opacity: 1;
+  }
+  .cross:hover .tip {
+    opacity: 1;
+    transition-delay: 200ms;
+  }
+  /* the mouse on the X: the answer already grays a little, so what a press will do is seen first */
+  :global(:is([data-ink-choice], [data-figure-choice])):has(.cross[aria-pressed="false"]:hover)
+    > :not(:has(.cross)) {
+    opacity: 0.62;
+  }
+}
+
+/* a finger: 44 px each, the icons still small */
+@media not all and (hover: hover) and (pointer: fine) {
+  .tools {
+    right: 4px;
+  }
+  .tools[data-tools="2"] {
+    width: 84px;
+  }
+  .cross {
+    width: 44px;
+  }
+  .tools[data-tools] :global([data-transfer-control][data-placement="cluster"]) > button {
+    width: 44px;
+    margin-left: -4px;
+  }
+  :global([data-ink-choice]) > button[data-tools="1"] {
+    padding-right: 50px;
+  }
+  :global([data-ink-choice]) > button[data-tools="2"] {
+    padding-right: 90px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .icon,
+  .tip {
+    transition: none;
+  }
+  .cross:active .icon {
+    transform: none;
+  }
+}

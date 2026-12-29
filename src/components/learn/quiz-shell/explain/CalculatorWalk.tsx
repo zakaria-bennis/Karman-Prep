@@ -18,8 +18,9 @@ import MathText from "../../MathText";
 import { useShellMotion } from "../motion";
 import shell from "../quiz-shell.module.css";
 import styles from "./explain.module.css";
+import { followPage, outOfSight, watchHand, type Hand } from "./follow-page";
 import { keystrokes } from "./keystrokes";
-import { bringUp, fitRow, keepRow, pressFit, pressPoint, shortPane } from "./press-fit";
+import { fitRow, keepRow, pressFit, pressPoint, scrollerOf } from "./press-fit";
 
 type Handle = Parameters<CalculatorLoaderProps["onHandle"]>[0];
 const quiet = () => {};
@@ -51,11 +52,14 @@ const KEYS = ["keydown", "keyup", "keypress"] as const;
 
 export function CalculatorWalk({
   lines,
+  reason = "",
   onLine,
   onAsked,
   words,
 }: {
   lines: readonly GuideLine[];
+  /** What stands above the calculator and is read first: why the answer was wrong. */
+  reason?: string;
   /** How many lines have been typed, so the question can show where the line comes from. */
   onLine?(typed: number): void;
   /** The student pressed for the next line, or to watch it all again. */
@@ -81,7 +85,9 @@ export function CalculatorWalk({
         if (seen[seen.length - 1].isIntersecting) setNear(true);
         else leaving = window.setTimeout(() => setNear(false), 400);
       },
-      { rootMargin: "400px" }
+      // the pane or sheet it scrolls in: measured from the window, a calculator just below the edge of a
+      // sheet would count as far away, and a long reason above it would keep it from ever starting
+      { root: scrollerOf(frame), rootMargin: "400px" }
     );
     io.observe(frame);
     return () => {
@@ -227,32 +233,49 @@ export function CalculatorWalk({
     };
   }, [frame, handle, at, lines, reduced]);
 
-  // on a short screen the pane scrolls to the calculator, again when a longer reason has pushed it down
+  // on a phone or a short screen the page comes down to the calculator, unless the student scrolls it
+  const hand = useRef<Hand>({ at: -Infinity, away: false });
+  useEffect(() => (frame ? watchHand(frame, hand.current) : undefined), [frame]);
   useEffect(() => {
-    if (!frame || !at) return;
-    const timer = window.setTimeout(() => {
-      if (shortPane(frame)) bringUp(frame, 10, reduced);
-    }, 240);
-    return () => window.clearTimeout(timer);
-  }, [frame, at, reduced]);
+    if (!frame || !handle || !at) return;
+    return followPage(frame, hand.current, reduced);
+  }, [frame, handle, at, reduced]);
 
-  // by itself: the next line once this one has been typed and read
+  // by itself: the first line at once where the calculator is whole in sight. Where the page has to leave
+  // the reason above it, only when that has been read, or the student has come down or asked for the walk
+  const asked = useRef(false);
+  const reading = Math.max(4500, readFor(reason));
   useEffect(() => {
-    if (!handle || at === lines.length) return;
+    if (!handle || at || !lines.length) return;
+    let waited = 0;
+    const timer = window.setInterval(() => {
+      waited += 250;
+      if (waited < 500) return;
+      if (asked.current || waited >= reading || !frame || !outOfSight(frame)) setAt(1);
+    }, 250);
+    return () => window.clearInterval(timer);
+  }, [handle, at, lines, frame, reading]);
+
+  // and the next line once this one has been typed and read
+  useEffect(() => {
+    if (!handle || !at || at === lines.length) return;
     const last = lines[at - 1];
-    const read = last
-      ? Math.max(shownFor(last, slideFrom(lines, at - 1).length), readFor(last.why))
-      : frame && shortPane(frame)
-        ? 4500 // why the answer was wrong is read first, since it will scroll out of sight
-        : 500;
+    const read = Math.max(shownFor(last, slideFrom(lines, at - 1).length), readFor(last.why));
     const timer = window.setTimeout(() => setAt((n) => n + 1), read);
     return () => window.clearTimeout(timer);
-  }, [handle, at, lines, frame]);
+  }, [handle, at, lines]);
 
   const why = at === 0 ? null : lines[at - 1].why;
   return (
     <div className={styles.calculator} data-auto="">
       <div className={styles.reason} aria-live="polite">
+        {/* unseen and unread: every sentence of the walk stands here at once, so the place is as tall as the
+            longest one and the calculator under it never moves from line to line */}
+        {[...new Set(lines.map((l) => l.why))].map((text) => (
+          <p key={text} className={styles.room} aria-hidden="true" data-room="">
+            {words?.(text) ?? <MathText text={text} />}
+          </p>
+        ))}
         <AnimatePresence mode="wait" initial={false}>
           <motion.p
             key={at}
@@ -272,6 +295,8 @@ export function CalculatorWalk({
         disabled={at < lines.length && !!(lines[at - 1]?.fit || lines[at - 1]?.point)}
         onClick={() => {
           onAsked?.();
+          hand.current.away = false;
+          asked.current = true;
           setAt(at < lines.length ? at + 1 : 0);
         }}
       >

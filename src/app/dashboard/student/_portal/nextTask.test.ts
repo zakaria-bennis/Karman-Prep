@@ -1,6 +1,7 @@
 import { expect, it, vi } from "vitest";
 import type { TaskType } from "@/lib/study-plan/engine";
-import { workOfTask } from "@/lib/study-plan/work";
+import { withBegun, workOfTask } from "@/lib/study-plan/work";
+import { keyOf } from "./homeworkStart";
 import { stepTo, tasksLeft } from "./nextTask";
 
 vi.mock("server-only", () => ({}));
@@ -28,6 +29,15 @@ it("leaves out what cannot be started: locked, done, or asking for questions Fre
     "Daily 10",
   ]);
   expect(names({ out: true })).toEqual(["Challenge", "Central ideas", "Transitions"]);
+  // a Daily 10 half done when the plan's questions ran out is still there to finish
+  expect(names({ out: true, dailyBegun: true })[1]).toBe("Daily 10");
+  // so is a set that a wider plan began, also after the plan's first days on Free
+  const begun = { "set:m-percentages": { answered: 3, total: 8, finishes: true as const } };
+  expect(names({ out: true, work: withBegun(plan, begun) })).toContain("Percentages");
+  const waits = [work("set", "m-percentages", true)];
+  expect(names({ out: true, work: withBegun(waits, begun) })).toContain("Percentages");
+  const free = { "set:m-percentages": { answered: 3, total: 8 } };
+  expect(names({ out: true, work: withBegun(plan, free) })).not.toContain("Percentages");
   // a class's piece with nowhere to go yet
   const waiting = { ...plan[1], task: undefined, href: null };
   expect(names({ work: [waiting] })).toEqual(["Challenge", "Daily 10"]);
@@ -39,4 +49,9 @@ it("says about how long, to the nearest five minutes, and nothing when nobody kn
   expect(stepTo({ id: "a", name: "Challenge", minutes: 4 }, go)?.minutes).toBe(5);
   expect(stepTo({ id: "a", name: "A post", minutes: 0 }, go)).not.toHaveProperty("minutes");
   expect(stepTo(undefined, go)).toBeNull();
+});
+
+it("takes only the day's own review for \"Mistakes to fix\", never one exam's mistakes", () => {
+  expect(keyOf({ kind: "review" })).toBe("review:log");
+  expect(keyOf({ kind: "review", exam: 4 })).toBeNull();
 });

@@ -31,12 +31,14 @@ const joinLink = (code: string) => `${window.location.origin}/join/${encodeURICo
 
 function planLine(status: string | null, active: boolean, renews: string | null): string {
   if (!status) return "No tutor plan yet.";
+  if (status === "paused")
+    return "Your plan and your students' Pro are paused, because a payment is disputed at the bank.";
   const until = renews ? dayIn(renews) : null;
   if (status === "trialing") return until ? `Free trial until ${until}.` : "Free trial.";
   if (status === "past_due")
     return active && until
       ? `The last payment failed. Update the card by ${until}.`
-      : "The last payment failed, so the plan has ended.";
+      : "The last payment failed. Your plan and your students' Pro are paused until it's paid.";
   if (active) return until ? `Renews ${until}.` : "Active.";
   return "The plan has ended. Students are on Free until it restarts.";
 }

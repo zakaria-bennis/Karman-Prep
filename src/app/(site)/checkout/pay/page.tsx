@@ -1,6 +1,6 @@
 import { PRO_CARD_LINE } from "@/lib/pro-guarantee/words";
 import { redirect } from "next/navigation";
-import { CHECKOUT_NOTICES, withNotice } from "@/lib/checkout/notices";
+import { CHECKOUT_NOTICES, afterRefusal, withNotice } from "@/lib/checkout/notices";
 import SitePage from "@/components/site/SitePage";
 import { litFonts } from "@/components/site/home/fonts";
 import Paid from "@/components/site/reserve/Paid";
@@ -16,7 +16,12 @@ import { PLAN_RENEWAL, PRIVATE_PACKAGES, PRO_PLAN, formatPrice } from "@/lib/mar
 import { RESERVE } from "@/lib/marketing/reserve-copy";
 import { SITE, section } from "@/lib/marketing/site-copy";
 import { createAdminClient } from "@/lib/supabase/server";
-import { TRIAL_WORDS, startedLine, trialSteps } from "@/app/dashboard/student/_portal/trial/words";
+import {
+  ONE_TRIAL,
+  TRIAL_WORDS,
+  startedLine,
+  trialSteps,
+} from "@/app/dashboard/student/_portal/trial/words";
 import { isBillingTerm } from "@/lib/integrations/stripe/prices";
 import { planPaid } from "./actions";
 
@@ -140,7 +145,8 @@ export default async function PlanPayPage({
                     go: TRIAL_WORDS.go,
                     going: TRIAL_WORDS.starting,
                     today: TRIAL_WORDS.today,
-                    under: TRIAL_WORDS.under,
+                    under: ONE_TRIAL.under,
+                    charged: ONE_TRIAL.charged,
                   }
                 : null
             }
@@ -149,9 +155,11 @@ export default async function PlanPayPage({
         ) : (
           <Paid
             {...paid}
-            state={pay.state === "refused" ? "paid" : pay.state}
+            state={pay.state === "clearing" ? "clearing" : "paid"}
+            note={"trial" in pay && pay.trial === "charged" ? ONE_TRIAL.charged : null}
+            next={pay.state === "refused" ? afterRefusal(pay.said, paid.next) : paid.next}
             ended={"ended" in pay ? pay.ended : null}
-            instead={pay.state === "refused" ? CHECKOUT_NOTICES["cohort-refund"] : null}
+            instead={pay.state === "refused" ? CHECKOUT_NOTICES[pay.said] : null}
             late={"late" in pay && pay.late === true}
           />
         )}

@@ -66,7 +66,7 @@ export function Look({ dark, onDark }: PaneProps) {
 const SHORTCUTS: readonly [string, string][] = [
   ["Enter", "Check, then next"],
   ["← →", "Back and next"],
-  ["C", "Calculator"],
+  ["C", "Calculator, when you type the answer"],
   ["R", "Reference"],
   ["X", "Cross out answers"],
   ["H", "Highlighter"],

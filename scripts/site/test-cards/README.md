@@ -4,7 +4,9 @@
 (founder, 2026-12-24: "You have to make two different assets"). Nothing here is AI-generated.
 
 - `stopwatch.py`: the level check. A brass stopwatch against a mossy stone, thirty minutes marked on the dial.
-- `desk.py`: the full test. The real quiz screen (`screen.webp`) and the working for its question (`notes.webp`).
+- `desk.py`: the full test. The real quiz screen (`screen-day.webp`, `screen-night.webp`) and the working for its
+  question (`notes.webp`). `MODE=day` or `MODE=night` picks the screen, and the laptop with it: silver by day, black by
+  night. The site shows the one for the page's own mode (ByMode.tsx).
 - `kit.py`: what both share. The mountains behind each are the site's own valley (`public/valley`).
 
 To change one, edit it and render again (Blender 5.3, on the processor: it needs far less memory than the GPU):

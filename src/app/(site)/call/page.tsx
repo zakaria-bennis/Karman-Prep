@@ -4,7 +4,7 @@ import { litFonts } from "@/components/site/home/fonts";
 import { pageMeta } from "@/components/site/meta";
 import { ROUTES } from "@/components/site/routes";
 import CallForm, { type CallMe } from "@/components/site/private/CallForm";
-import { callWords } from "@/components/site/private/PrivateSections";
+import { callWords } from "@/components/site/private/call-words";
 import { CALL_MINUTES, PRIVATE_PACKAGES } from "@/lib/marketing/offer";
 import { section } from "@/lib/marketing/site-copy";
 import { reserveProfile } from "@/lib/reserve/buyer";

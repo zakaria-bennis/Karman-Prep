@@ -18,6 +18,11 @@
   font-variant-numeric: tabular-nums lining-nums;
 }
 
+/* with no offer above the hours its empty row goes too, or it would leave a second gap under the title */
+.schedule:not(:has(> .sync)) {
+  grid-template-areas: "left" "next" "pane" "list";
+}
+
 /* the sky at a time: night, sunrise, day, sunset. --sky is its accent; --sky-fill fills a square
    with one tone of it, lighter to deeper (never two colors: founder, 2026-11-17), and --sky-ink
    is the lettering that reads on that fill */
@@ -539,7 +544,7 @@
 }
 
 @media (min-width: 960px) {
-  .schedule {
+  .schedule.schedule {
     grid-template-columns: minmax(320px, 400px) minmax(0, 1fr);
     grid-template-areas:
       "left pane"
@@ -559,6 +564,13 @@
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     grid-template-areas:
       "sync sync"
+      "left next"
+      "pane pane"
+      "list list";
+  }
+
+  .schedule:not(:has(> .sync)) {
+    grid-template-areas:
       "left next"
       "pane pane"
       "list list";

@@ -2,12 +2,19 @@
 
 // The Schools page's "book a call" card (founder, 2026-11-12), in place of the old school-license email.
 // Two short steps, the easy answers first: 1, the school (its name, your role, how many students, when);
-// 2, how to reach you. The progress bar says where you are; the reasons to trust it sit at the top of the
-// card. Checks follow LeadFormCard: a field is checked when you leave it (empty fields aren't scolded on
+// 2, how to reach you. The progress bar says where you are. The school's name completes itself from the
+// federal lists (SchoolField.tsx). Checks follow LeadFormCard: a field is checked when you leave it (empty fields aren't scolded on
 // the way past) and clears the moment it's fixed; the button never blocks, a second press waits for the
 // first; every send says what happened. The server (school-call-actions.ts) checks it all again and sends
 // nothing: someone at Karman reads the request and calls back.
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type FormEvent,
+  type ReactNode,
+} from "react";
 import { submitSchoolCall } from "@/app/(site)/schools/school-call-actions";
 import {
   CALL_RULES,
@@ -19,22 +26,26 @@ import {
   type CallField,
 } from "@/lib/marketing/school-call";
 import { SITE } from "@/lib/marketing/site-copy";
-import { busy, toast } from "../live/kit";
+import { PHONE_INPUT, tidyPhone } from "@/lib/marketing/typed-phone";
+import { busy } from "../live/kit";
 import { Arrow, Icon } from "../parts";
+import SchoolField from "./SchoolField";
 
 const STEP_TITLES = ["About your school", "How to reach you"];
 const ID = "call";
 
-export default function SchoolCallForm({
-  heading,
-  text,
-  proof,
-}: {
-  heading: string;
-  text: string;
-  /** The reasons to trust it, short: a count, the free year, how fast we reply. */
-  proof: string[];
-}) {
+/** Brings the top of this part of the card out from under the site's bar, or up from below the screen. How far
+ *  the bar and its fade reach is its scroll margin (school-call.css). Already in view, nothing moves. It moves at
+ *  once: the site scrolls smoothly, and a place measured while the page still moves is the wrong one. */
+const inView = (el: Element | null | undefined) => {
+  if (!el) return;
+  const { top } = el.getBoundingClientRect();
+  const bar = parseFloat(getComputedStyle(el).scrollMarginTop) || 0;
+  if (top < bar || top > innerHeight - 80)
+    el.scrollIntoView?.({ block: "start", behavior: "instant" });
+};
+
+export default function SchoolCallForm({ heading, text }: { heading: string; text: string }) {
   const ref = useRef<HTMLFormElement>(null);
   const card = useRef<HTMLDivElement>(null);
   const [step, setStep] = useState(0);
@@ -47,7 +58,12 @@ export default function SchoolCallForm({
 
   const value = (k: string) => (ref.current ? String(new FormData(ref.current).get(k) ?? "") : "");
   const check = (k: CallField, v: string) => setErrors((e) => ({ ...e, [k]: CALL_RULES[k](v) }));
-  const focus = (k: string) => document.getElementById(`${ID}-${k}`)?.focus();
+  /** The cursor in a field, with the field's name in view above it. */
+  const focus = (k: string) => {
+    const el = document.getElementById(`${ID}-${k}`);
+    el?.focus({ preventScroll: true });
+    inView(el?.closest(".k-field"));
+  };
 
   /** Checks one step's fields; focuses the first that needs fixing. True when all are fine. */
   function checkStep(n: number): boolean {
@@ -67,7 +83,11 @@ export default function SchoolCallForm({
 
   // a step change moves focus once it has painted (never on the first paint: the page shouldn't jump)
   useEffect(() => {
-    if (want.current) focus(want.current);
+    if (!want.current) return;
+    focus(want.current);
+    // the step's own first line ("Step 2 of 2") shows too
+    if (want.current === CALL_STEPS[step][0])
+      inView(card.current?.querySelector(".au-step:not([hidden])"));
     want.current = null;
   }, [step]);
 
@@ -112,20 +132,19 @@ export default function SchoolCallForm({
     setDone({ name: (data.name ?? "").split(" ")[0] ?? "", email: data.email ?? "" });
   }
 
-  const doneTitle = done
-    ? `Thanks${done.name ? `, ${done.name}` : ""}. Your call is requested.`
-    : "";
+  const doneTitle = done?.name
+    ? `Thanks, ${done.name}, your call is requested`
+    : "Your call is requested";
   const doneText = done
-    ? `We'll write to ${done.email} within one school day to find a time that suits you. Nothing to pay, and nothing else to fill in.`
+    ? `We'll write to ${done.email} within one school day to find a time that suits you. There is nothing else to fill in.`
     : "";
 
-  // once sent: the confirmation takes focus, and a message appears only if the card is off screen
+  // once sent: the confirmation takes focus, and the card, much shorter now, comes back into view
   useEffect(() => {
     if (!done) return;
-    card.current?.querySelector<HTMLElement>(".k-done")?.focus();
-    const r = card.current?.getBoundingClientRect();
-    if (r && (r.bottom < 80 || r.top > innerHeight - 80)) toast(doneTitle, doneText);
-  }, [done, doneTitle, doneText]);
+    card.current?.querySelector<HTMLElement>(".k-done")?.focus({ preventScroll: true });
+    inView(card.current);
+  }, [done]);
 
   const describedBy = (k: string) => (errors[k] ? `${ID}-${k}-msg` : undefined);
   const msg = (k: string) =>
@@ -153,7 +172,10 @@ export default function SchoolCallForm({
   const typed = (k: CallField) => ({
     ...base(k),
     onBlur: (e: { target: { value: string } }) => e.target.value && check(k, e.target.value),
-    onChange: (e: { target: { value: string } }) => errors[k] && check(k, e.target.value),
+    onChange: (e: ChangeEvent<HTMLInputElement>) => {
+      if (k === "phone") tidyPhone(e.target, e.nativeEvent);
+      if (errors[k]) check(k, e.target.value);
+    },
   });
   const choose = (k: CallField, options: readonly string[], placeholder = "Choose one") => (
     <select {...base(k)} defaultValue="" onChange={(e) => check(k, e.target.value)}>
@@ -185,14 +207,6 @@ export default function SchoolCallForm({
         <>
           <h3 className="i-formh">{heading}</h3>
           <p className="au-call-lede">{text}</p>
-          <ul className="au-proof">
-            {proof.map((p) => (
-              <li key={p}>
-                <Icon name="check" />
-                {p}
-              </li>
-            ))}
-          </ul>
           <span className="au-bar" aria-hidden="true">
             <i data-on="" />
             <i data-on={step > 0 ? "" : undefined} />
@@ -208,12 +222,12 @@ export default function SchoolCallForm({
                     {field(
                       "school",
                       "School name",
-                      <input
-                        {...typed("school")}
-                        type="text"
-                        autoComplete="organization"
-                        autoCapitalize="words"
+                      <SchoolField
+                        {...base("school")}
                         maxLength={120}
+                        onSettled={(v, left) =>
+                          left ? v && check("school", v) : errors.school && check("school", v)
+                        }
                       />
                     )}
                     <div className="k-pair">
@@ -270,13 +284,7 @@ export default function SchoolCallForm({
                       {field(
                         "phone",
                         optional("Phone"),
-                        <input
-                          {...typed("phone")}
-                          type="tel"
-                          inputMode="tel"
-                          autoComplete="tel"
-                          maxLength={24}
-                        />
+                        <input {...typed("phone")} {...PHONE_INPUT} />
                       )}
                       {field(
                         "callTime",
@@ -311,24 +319,26 @@ export default function SchoolCallForm({
             </div>
             <div className="au-go">
               <button className="btn" type="submit">
-                <span className="lb">
-                  {step === 0 ? "Next: how to reach you" : "Book the call"}
-                </span>
+                <span className="lb">{step === 0 ? "Next" : "Book the call"}</span>
                 <span className="go">
                   <Arrow />
                 </span>
               </button>
               {step > 0 ? (
-                <button type="button" className="au-back" onClick={() => go(0)}>
+                <button
+                  type="button"
+                  className="au-back"
+                  // held, or leaving a half-typed field shows its message and moves this from under the finger
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => go(0)}
+                >
                   Back
                 </button>
               ) : null}
             </div>
-            <p className="help">
-              {step === 0
-                ? "Two short steps, under a minute."
-                : "We use this only to set up the call. No mailing list."}
-            </p>
+            {step > 0 ? (
+              <p className="help">We use this only to set up the call. No mailing list.</p>
+            ) : null}
           </form>
         </>
       )}

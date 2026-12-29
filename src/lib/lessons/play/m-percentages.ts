@@ -16,7 +16,7 @@ const parts: Part[] = [
       {
         do: "choose",
         say: "A change is measured against **where it started**.",
-        ask: "A price goes from 50 to 60 dollars. What is the change?",
+        ask: "A price goes from 50 to 60 dollars. What is the percent change?",
         options: ["$10\\%$", "$20\\%$", "About $17\\%$"],
         right: 1,
         no: [
@@ -54,7 +54,9 @@ const parts: Part[] = [
             say: "The two multipliers",
             show: "$1.2 \\cdot 0.75 = 0.9$",
             wrong: ["$20 - 25 = -5$"],
-            no: ["The second change is taken from a new price, so percents never add."],
+            no: [
+              "The second change is taken from a new price, so you cannot add these two percents.",
+            ],
           },
           {
             say: "Times the start",
@@ -88,6 +90,46 @@ const parts: Part[] = [
           },
         ],
         why: "15% of 400 is 60, and $400 - 60 = 340$.",
+      },
+    ],
+  },
+  {
+    id: "m-percentages-part",
+    title: "Percent of a number, and what percent",
+    steps: [
+      {
+        do: "choose",
+        say: "**What percent** means the part over the whole.",
+        text: "A choir has 125 singers, and 45 of them are new.",
+        ask: "What percent of the singers are new?",
+        options: ["$45\\%$", "$36\\%$", "About $278\\%$"],
+        right: 1,
+        no: [
+          "45 is a number of singers. Divide it by all 125.",
+          null,
+          "That is 125 over 45. The whole choir goes on the bottom.",
+        ],
+        why: "$\\frac{45}{125} = 0.36$, and that is 36%.",
+      },
+      {
+        do: "work",
+        say: "A percent **of a percent**: multiply, then multiply again.",
+        text: "A school has 600 students. 45% of them play a sport, and 20% of those students play tennis. How many students play tennis?",
+        lines: [
+          {
+            say: "45% of the school",
+            show: "$0.45 \\cdot 600 = 270$",
+            wrong: ["$0.65 \\cdot 600 = 390$"],
+            no: ["Do not add the percents. The 20% is of the students who play a sport."],
+          },
+          {
+            say: "20% of those 270",
+            show: "$0.20 \\cdot 270 = 54$",
+            wrong: ["$0.20 \\cdot 600 = 120$"],
+            no: ["That is 20% of the whole school, not of the students who play a sport."],
+          },
+        ],
+        why: "54 students. The second percent has its own whole: the 270.",
       },
     ],
   },

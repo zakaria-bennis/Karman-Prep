@@ -98,15 +98,6 @@ const lesson: Lesson = {
       text: "The verb fits, but it points at something the text only mentions or never covers. Check the target as closely as the verb.",
     },
   ],
-  tip: {
-    kind: "reading",
-    title: "Finish the sentence first",
-    steps: [
-      "Before you look at the choices, finish this line: The author wrote this to ______.",
-      "Pick one verb: explain, argue, describe, compare or show.",
-      "Cross off every choice with the wrong verb, then check the target of the rest.",
-    ],
-  },
   quiz: [
     {
       passage:

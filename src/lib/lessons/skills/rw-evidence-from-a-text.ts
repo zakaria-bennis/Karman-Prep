@@ -22,7 +22,7 @@ const lesson: Lesson = {
     name: "Split the claim",
     steps: [
       "Find the claim, usually the sentence right before the question.",
-      "Split it into its parts, such as proud and worried.",
+      "Split it into its parts, such as proud and worried. If the claim makes only one point, say that point in a few words.",
       "Predict what a quotation must show to prove each part.",
       "Test each quotation against every part, and keep the one that proves them all.",
     ],
@@ -80,6 +80,32 @@ const lesson: Lesson = {
         why: "The claim pairs praise for the joy the theater gave with sadness that it closed. Only the last line has both: laughter on summer nights, then chained doors and a dark street. The marquee line is only praise, the **Half the claim** trap.",
       },
     },
+    {
+      text: "Which quotation from the book most effectively illustrates the claim?",
+      passage:
+        "In an 1890 book about gardens, the author claims that a garden teaches patience better than any school does.",
+      choices: [
+        "“A garden needs water, light and good soil.”",
+        "“No teacher ever taught me to wait as well as one slow row of beans did.”",
+        "“I learned to read and to count at the village school.”",
+        "“My neighbor's garden was the finest in the town.”",
+      ],
+      right: 1,
+      why: "The claim makes one point: a garden teaches patience better than a school. Only the second quotation says so: a row of beans taught the author to wait better than any teacher did. The other three mention gardens or school, but none of them is about learning patience.",
+      twin: {
+        text: "Which quotation from the essay most effectively illustrates the claim?",
+        passage:
+          "In a 1905 essay, the author claims that walking is the best way to get to know a city.",
+        choices: [
+          "“The city has more than forty bridges.”",
+          "“I walked to work each morning to save the fare.”",
+          "“The trams were full at every hour of the day.”",
+          "“I rode through the city for years, and I never knew its streets until I crossed them on foot.”",
+        ],
+        right: 3,
+        why: "The claim makes one point: walking is the best way to get to know a city. Only the last quotation says so: riding taught the author little, and walking made the streets known. Walking to work to save money is on the topic, but it is not about getting to know the city.",
+      },
+    },
   ],
   traps: [
     {
@@ -95,15 +121,6 @@ const lesson: Lesson = {
       text: "The quote shows the right feeling, but about a different character. Check who feels it.",
     },
   ],
-  tip: {
-    kind: "reading",
-    title: "Make a checklist",
-    steps: [
-      "Write each part of the claim as a box to check, such as proud and worried.",
-      "For each quotation, check only the boxes it truly proves.",
-      "The right quotation checks every box. One box only means half the claim.",
-    ],
-  },
   quiz: [
     {
       passage:

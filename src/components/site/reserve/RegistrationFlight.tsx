@@ -11,13 +11,16 @@
 // seat-entry.css.
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { Guide } from "@/app/onboarding/_steps/Guide";
-import { Progress, ScoreWheel } from "@/app/onboarding/_steps/Parts";
+import { Progress } from "@/app/onboarding/_steps/Parts";
+import { ScoreWheel } from "@/app/onboarding/_steps/ScoreWheel";
+import { StepFrame } from "@/app/onboarding/_steps/StepFrame";
 import { RESERVE_STEPS, reserveBaseAt, reserveDriftAt } from "@/app/onboarding/_steps/shared";
 import { saveStart } from "@/app/(site)/reserve/actions";
 import { track } from "@/lib/analytics/client";
 import { okScore } from "@/lib/marketing/lead-rules";
 import { readKnown } from "@/lib/onboarding/known";
 import { RESERVE } from "@/lib/marketing/reserve-copy";
+import type { StudentHas } from "@/lib/reserve/types";
 import { CLASS_TIMES, HARDEST } from "@/lib/reserve/schemas";
 import EntryStep from "@/components/score-report/EntryStep";
 import { fillFor } from "@/components/score-report/ScoreReportUpload";
@@ -41,6 +44,8 @@ export default function RegistrationFlight({
   mine = false,
   known: fromSeat,
   due = null,
+  opens = null,
+  has = "unknown",
 }: {
   token: string;
   /** Opens the parent portal for this seat (the parents' own link). */
@@ -59,7 +64,19 @@ export default function RegistrationFlight({
   known?: { score: string; goal: string };
   /** The day the placement exam is due ("YYYY-MM-DD"), when the seat's cohort is chosen. */
   due?: string | null;
+  /** When a seat held with the deposit opens, in words ("on February 15, two weeks before the first
+   *  class"); null when it is open today. */
+  opens?: string | null;
+  /** The plan the student has until then, when it can be told. */
+  has?: StudentHas;
 }) {
+  const mineText = opens ? W.last.mineTextLater[has].replace("{opens}", opens) : W.last.mineText;
+  const after: [string, string][] = opens
+    ? [
+        [W.last.steps[0][0], W.last.stepLater[has].replace("{opens}", opens)],
+        ...W.last.steps.slice(1),
+      ]
+    : W.last.steps;
   const [step, setStep] = useState(registered ? STEPS.length - 1 : 0);
   const [dir, setDir] = useState<1 | -1>(1);
   const [score, setScore] = useState("");
@@ -341,7 +358,7 @@ export default function RegistrationFlight({
           // the student reserved with their own account: the seat is already on it
           <>
             <h2>{W.last.mineTitle}</h2>
-            <p>{W.last.mineText}</p>
+            <p>{mineText}</p>
             <a className="btn" href="/dashboard/student?welcome=1" suppressHydrationWarning>
               <span className="lb">{W.last.mineOpen}</span>
             </a>
@@ -357,7 +374,7 @@ export default function RegistrationFlight({
         ) : filledBy === "student" ? (
           <>
             <h2>{W.last.mineTitle}</h2>
-            <p>{W.last.mineText}</p>
+            <p>{mineText}</p>
             <a className="btn" href={claim} suppressHydrationWarning>
               <span className="lb">{W.last.mine}</span>
             </a>
@@ -392,7 +409,7 @@ export default function RegistrationFlight({
       <section className="ob-card ob-after">
         <h2>{W.last.then}</h2>
         <ol>
-          {W.last.steps.map(([when, what]) => (
+          {after.map(([when, what]) => (
             <li key={when}>
               <b>{when}</b>
               <span>{say(what)}</span>
@@ -413,59 +430,61 @@ export default function RegistrationFlight({
   );
 
   return (
-    <div className="ob" data-entry={at === "entry" || undefined}>
-      {at === "entry" || at === "hello" ? null : (
-        <Progress
-          total={asked.length}
-          at={asked.indexOf(at) + 1 || asked.indexOf("goal") + 2}
-          onBack={back}
-          canBack={step > 0 && !busy}
-        />
-      )}
-      <div className="ob-in">
-        {moment ? null : <Guide say={said[at]} />}
+    <StepFrame
+      long={at === "entry"}
+      progress={
+        at === "entry" || at === "hello" ? null : (
+          <Progress
+            total={asked.length}
+            at={asked.indexOf(at) + 1 || asked.indexOf("goal") + 2}
+            onBack={back}
+            canBack={step > 0 && !busy}
+          />
+        )
+      }
+    >
+      {moment ? null : <Guide say={said[at]} />}
 
-        <form
-          key={at}
-          ref={card}
-          className="rs-start"
-          style={{ "--guide-from": `${dir * 22}px` } as React.CSSProperties}
-          noValidate
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (!busy && at !== "entry") next();
-          }}
-        >
-          {moment ? (
-            <Guide say={said[at]} big />
-          ) : (
-            <div className="ob-card rs-start">
-              {body[at]}
-              {bad ? (
-                <p className="rs-msg" role="alert">
-                  {bad}
-                </p>
-              ) : null}
-              {/* the button is part of the glass, centred; a question answered by one tap has none */}
-              {at === "hardest" ? null : <div className="ob-go">{goButton}</div>}
-            </div>
-          )}
-          {at === "entry" ? last : moment ? <div className="ob-go">{goButton}</div> : null}
-          {/* the scores were filled in from what was said before: one tap puts them right */}
-          {at === "gap" && known ? (
-            <button
-              type="button"
-              className="ob-quiet ob-fix"
-              onClick={() => {
-                setKnown(false);
-                go(STEPS.indexOf("score"));
-              }}
-            >
-              {W.fixScores}
-            </button>
-          ) : null}
-        </form>
-      </div>
-    </div>
+      <form
+        key={at}
+        ref={card}
+        className="rs-start"
+        style={{ "--guide-from": `${dir * 22}px` } as React.CSSProperties}
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!busy && at !== "entry") next();
+        }}
+      >
+        {moment ? (
+          <Guide say={said[at]} big />
+        ) : (
+          <div className="ob-card rs-start">
+            {body[at]}
+            {bad ? (
+              <p className="rs-msg" role="alert">
+                {bad}
+              </p>
+            ) : null}
+            {/* the button is part of the glass, centred; a question answered by one tap has none */}
+            {at === "hardest" ? null : <div className="ob-go">{goButton}</div>}
+          </div>
+        )}
+        {at === "entry" ? last : moment ? <div className="ob-go">{goButton}</div> : null}
+        {/* the scores were filled in from what was said before: one tap puts them right */}
+        {at === "gap" && known ? (
+          <button
+            type="button"
+            className="ob-quiet ob-fix"
+            onClick={() => {
+              setKnown(false);
+              go(STEPS.indexOf("score"));
+            }}
+          >
+            {W.fixScores}
+          </button>
+        ) : null}
+      </form>
+    </StepFrame>
   );
 }

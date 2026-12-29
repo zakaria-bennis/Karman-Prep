@@ -7,5 +7,13 @@
   "useTabs": false,
   "arrowParens": "always",
   "endOfLine": "lf",
-  "plugins": ["prettier-plugin-tailwindcss"]
+  "plugins": ["prettier-plugin-tailwindcss"],
+  "overrides": [
+    {
+      "files": "src/lib/gallery/works/*.js",
+      "options": {
+        "printWidth": 160
+      }
+    }
+  ]
 }

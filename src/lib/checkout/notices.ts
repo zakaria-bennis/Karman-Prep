@@ -19,10 +19,24 @@ export const CHECKOUT_NOTICES = {
   /** Paid, but refused afterwards (only a race can do it): no hours added, the money goes back. */
   "cohort-refund":
     "Private hours aren't offered with the Cohort, so none were added. We'll refund this payment.",
+  /** Paid, then refunded in full or disputed at the bank (billing/given-back.ts). True whether or not its hours
+   *  were ever added. */
+  "payment-returned": `This payment was refunded, or your bank is reviewing it, so this page adds no hours. Questions? Email ${CONTACT.billing}.`,
+  /** One free trial per card (billing/one-trial.ts): the card had one, and the first payment was refused. */
+  "trial-unpaid":
+    "This card or payment account already had a free trial, so your first payment was due today, and it didn't go through. Pro isn't on yet. On the next page you can pay another way.",
   /** Founder's words, 2026-12-08 (W2): a Cohort seat whose class has ended, or whose SAT day has
    *  begun in Central. The Plan screen shows a "Book a call" link with it (SettingsPlan.tsx). */
   "cohort-ended":
     "This cohort has ended, so this seat can no longer be purchased. Book a call and we'll find your next one.",
+  /** The link to pay for a class that will not run (offer.ts NOT_RUNNING; founder, 2026-12-27: no
+   *  deposit is taken for it). The Plan screen shows a "Reserve a seat" link with it. */
+  "cohort-not-running":
+    "This class isn't running, so its seat can't be purchased. You can reserve a seat in the next one.",
+  /** Pro asked for by a student whose plan has all of it: the Cohort, a Private package or a gift. */
+  "has-pro": "Your plan already includes everything in Pro, so you don't need to buy it.",
+  /** The link to pay for a class, opened again by a student who already bought a Cohort seat. */
+  "cohort-bought": "You already have a Cohort seat, so you don't need to buy another one.",
   /** Checkout broke on the way to payment (checkout/start: a throw, Stripe's 5xx, or no email on the
    *  account). The portal's own words, already said when Stripe's billing page will not open
    *  (SettingsPlan.tsx); the public Billing page says its own "plan trouble" line for the same code. */
@@ -42,6 +56,10 @@ export function noticeOf(code: string | null | undefined): string | null {
     ? CHECKOUT_NOTICES[code as CheckoutNotice]
     : null;
 }
+
+/** Where the button under a refusal goes: a first payment that failed is paid again on the Plan screen. */
+export const afterRefusal = (said: CheckoutNotice, next: string): string =>
+  said === "trial-unpaid" ? "/dashboard/student?page=account&folder=plan" : next;
 
 /** A path with the notice added. */
 export function withNotice(path: string, code: CheckoutNotice): string {
