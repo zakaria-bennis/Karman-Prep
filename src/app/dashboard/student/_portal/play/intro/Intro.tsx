@@ -19,6 +19,10 @@ import q from "./intro.module.css";
 export const INTROS = { singularity, shatter } as const;
 export type IntroKind = keyof typeof INTROS;
 
+/** The longest it may take to carry the screen away, from then to hand over, and from then to be gone. The
+ *  transition's own times (introSingularity.ts), with the most it may lag behind and a little more. */
+const LONGEST = { taken: 3000, landed: 2400, gone: 2800 } as const;
+
 export function Intro({
   kind,
   card,
@@ -36,7 +40,7 @@ export function Intro({
   onLanded: () => void;
   onGone: () => void;
 }) {
-  const canvas = useRef<HTMLCanvasElement>(null);
+  const layer = useRef<HTMLDivElement>(null);
   const flash = useRef<HTMLDivElement>(null);
   const veil = useRef<HTMLDivElement>(null);
   // the latest handlers, so a parent's new functions never restart the transition
@@ -46,26 +50,71 @@ export function Intro({
   }, [onTaken, onLanded, onGone]);
 
   useEffect(() => {
-    if (!canvas.current) return;
+    const host = layer.current;
+    if (!host) return;
     // from here the quiz is only a picture: presses go through to the ending
     card.style.pointerEvents = "none";
+    const said = { taken: false, landed: false, gone: false };
+    let timer = 0;
+    let stop = () => {};
+    const within = (ms: number) => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(end, ms);
+    };
+    const taken = () => {
+      if (said.taken) return;
+      said.taken = true;
+      within(LONGEST.landed);
+      told.current.onTaken();
+    };
+    const landed = () => {
+      if (said.landed) return;
+      said.landed = true;
+      within(LONGEST.gone);
+      told.current.onLanded();
+    };
+    const gone = () => {
+      if (said.gone) return;
+      said.gone = true;
+      window.clearTimeout(timer);
+      told.current.onGone();
+    };
+    /** Straight to the ending, from wherever it is. */
+    function end() {
+      if (said.gone) return;
+      stop();
+      taken();
+      landed();
+      gone();
+    }
+    const left = () => document.hidden && end();
+    within(document.hidden ? 0 : LONGEST.taken);
+    document.addEventListener("visibilitychange", left);
+    // its canvas is put in the layer by the transition; this event does not rise, so it is caught on its way down
+    host.addEventListener("webglcontextlost", end, true);
     const run: Run = INTROS[kind];
-    return run({
+    stop = run({
       card,
-      canvas: canvas.current,
+      host,
       flash: flash.current,
       veil: veil.current,
       ring: target.current?.getBoundingClientRect() ?? null,
-      onTaken: () => told.current.onTaken(),
-      onLanded: () => told.current.onLanded(),
-      onGone: () => told.current.onGone(),
+      onTaken: taken,
+      onLanded: landed,
+      onGone: gone,
+      onFail: end,
     });
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", left);
+      host.removeEventListener("webglcontextlost", end, true);
+      stop();
+    };
   }, [kind, card, target]);
 
   return (
-    <div className={q.layer} aria-hidden="true">
+    <div className={q.layer} ref={layer} aria-hidden="true">
       <div className={q.veil} ref={veil} />
-      <canvas className={q.canvas} ref={canvas} />
       <div className={q.flash} ref={flash} />
     </div>
   );

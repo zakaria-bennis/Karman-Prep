@@ -1,5 +1,6 @@
 // What the tutor portal draws, as plain data the server hands the page (src/app/tutor/_portal/).
 // Read on the server by load.ts; the rules that turn raw rows into these are in rules.ts.
+import type { Connection } from "@/lib/tutor-connections/health";
 import type { PayRow } from "./pay";
 
 /** A Karman tutor (cohort classes and Private students) or an affiliate tutor (their own students
@@ -20,7 +21,7 @@ export interface RosterStudent {
   first: string;
   track: Track;
   cohortId: string | null;
-  /** The predicted total, when the student has answered enough to have one. */
+  /** The predicted total, as on the student's own Progress page: null until two exams count. */
   predicted: number | null;
   /** Questions answered in the last 7 days. */
   week: number;
@@ -80,6 +81,20 @@ export interface UnreadChat {
   at: string;
 }
 
+/** A student whose SAT date moved past the one their Pro follows, waiting for this tutor's yes
+ *  (src/lib/student/keep-pro-open.ts). Dates are YYYY-MM-DD. */
+export interface ProAsk {
+  /** users.id */
+  studentId: string;
+  /** Their SAT date now. */
+  date: string;
+  /** The date Pro stays open until, and whether that day is over. */
+  until: string;
+  over: boolean;
+  /** Some of their Private hours are left, which keep Pro open by themselves. */
+  hours: boolean;
+}
+
 /** What a Karman tutor sets up once. False: still to do. */
 export interface TutorSetup {
   /** Cal.com connected, and the event students book chosen. */
@@ -95,10 +110,29 @@ export interface AffiliateSeats {
   active: boolean;
   /** The plan's Stripe status (active, trialing, past_due, canceled), or null with no plan. */
   status: string | null;
-  /** When the plan renews or ends (ISO), if known. */
+  /** When the plan renews or ends (ISO), if known; after a failed payment, the day it stops unless paid. */
   renews: string | null;
   /** The plan and seats could not be read: nothing here is known, so no "no plan" either. */
   unread?: boolean;
+}
+
+export type CalendarName = "google" | "microsoft";
+
+/** An outside tutor's own calendar, kept as their Schedule is (src/lib/tutor-calendar/). */
+export interface TutorCalendar {
+  /** The ones set up on this server. */
+  offered: CalendarName[];
+  /** late: the provider isn't answering, and it is tried again. refused, deleted: the tutor connects again. */
+  linked: {
+    provider: CalendarName;
+    account: string | null;
+    state: "on" | "late" | "refused" | "deleted";
+    /** The last question got no answer. */
+    unsure?: boolean;
+    /** When the provider last answered, and when a change last went there. */
+    checkedAt?: string | null;
+    sentAt?: string | null;
+  } | null;
 }
 
 export interface TutorData {
@@ -114,12 +148,18 @@ export interface TutorData {
   flags: FlaggedQuestion[];
   /** Newest first; Karman tutors only (an affiliate tutor has no Chat). */
   unread: UnreadChat[];
+  /** Karman tutors only: absent for an outside tutor. */
+  proAsks?: ProAsk[];
   /** Null when it does not apply, or could not be read: nothing is then asked for on a guess. */
   setup: TutorSetup | null;
   /** Staff only. */
   pay: { rate: number | null; rows: PayRow[] } | null;
   /** Affiliate only. */
   seats: AffiliateSeats | null;
+  /** Affiliate only; absent or null while no calendar is set up on this server. */
+  calendar?: TutorCalendar | null;
+  /** Zoom and the calendars as last seen (src/lib/tutor-connections/); null when they could not be read. */
+  connections?: Connection[] | null;
   /** The first-visit tour (tutor_settings): "new" until the welcome is answered, "offered" until the
    *  tour is finished (Account offers it), then "done". Unknown reads as done, so a failed read never
    *  puts the welcome over the page. */
@@ -163,6 +203,11 @@ export interface StudentView {
    *  draws it, however long ago it was. A flag whose question is gone has none. */
   flagged: {
     flag: FlaggedQuestion;
+    /** Where they last answered it. Null: no answer of theirs was found. */
+    from: Pick<
+      import("@/app/dashboard/student/_portal/mistakeLogData").Asked,
+      "mode" | "sessionName" | "number"
+    > | null;
     question:
       | import("@/app/dashboard/student/_portal/mistakeLogData").RealSitting["asked"][number]
       | null;

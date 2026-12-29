@@ -19,16 +19,7 @@ void main() {
   vec3 noon = mix(vec3(0.42, 0.56, 0.74), vec3(1.0, 0.985, 0.95) * 1.28, pow(clamp(sun * mix(0.80, 0.98, uNear), 0.0, 1.0), 0.85));
   float solid = mix(1.0, smoothstep(0.0, 0.42, sun) * 0.86 + 0.10, uDay);
   vec3 c = mix(night, noon, uDay);
-  /* asleep: a ball of cold stone under the hall's lamp */
-  float front = mix(uSpan.x - 0.12, uSpan.y + 0.12, uWake), up_ = vBay.y + (rough3(vBay * 8.0) - 0.5) * 0.20;
-  float asleep = smoothstep(front - 0.05, front + 0.05, up_), under = front - up_;
-  vec3 l = normalize(uLamp - vBay);
-  float key = max(dot(m, l), 0.0), fill = 0.5 + 0.5 * m.y;
-  vec3 dull = vec3(0.43, 0.405, 0.37) * (0.55 + 0.75 * ground) * (mix(vec3(1.0, 0.76, 0.5) * 0.50, vec3(1.0, 0.92, 0.8) * 0.95, uDay) * key
-    + mix(vec3(0.10, 0.13, 0.20), vec3(0.62, 0.64, 0.66), uDay) * (0.35 + 0.5 * fill) + mix(vec3(0.12, 0.17, 0.27), vec3(0.25), uDay) * max(0.0, dot(m, normalize(vec3(-0.8, 0.45, 0.35)))));
-  c = mix(c, dull, asleep);
-  c += step(0.0005, uWake) * step(uWake, 0.9995) * exp(-under * under / 0.0009) * vec3(1.0, 0.62, 0.24) * 1.1;
-  give(c, mix(solid, 1.0, asleep));
+  give(c, solid);
 }`;
 
 /* Heaped clouds, grown puff upon puff and lit through their depth: the picture keeps apart the light of the sun, of the sky, and from behind.
@@ -56,13 +47,12 @@ void main() {
   float rim = pow(1.0 - p.a, 1.2) * p.a * 2.4, moonlit = pow(p.r, 2.1) * 1.75 + pow(p.g, 2.6) * 0.35;
   vec3 night = vec3(0.62, 0.76, 1.0) * mix(0.16, 0.92, near_) * mix(0.42, 0.95, uNear) * (moonlit * 0.62 + rim * 0.12 * near_) + vec3(0.010, 0.017, 0.042) * (0.3 + p.g);
   night = mix(night, vec3(0.020, 0.036, 0.085), air * 0.45);
-  float wake = smoothstep(0.45, 1.0, uWake);
   /* it stays inside the picture, under the frame's shade */
   vec3 eye_ = uEyeAt * uFit.w + uFit.xyz;
   vec2 wall_ = eye_.xy + (vBay.xy - eye_.xy) * (eye_.z - 0.038) / (eye_.z - vBay.z);
   vec2 in_ = min(wall_ - uFrame.xy, uFrame.zw - wall_);
   float edge = smoothstep(0.0, 0.012, min(in_.x, in_.y)), shade = mix(0.55, 1.0, smoothstep(0.0, 0.09, min(in_.x, in_.y)));
-  give(mix(night, noon, uDay) * uHow.w * shade, p.a * uHow.x * wake * edge);
+  give(mix(night, noon, uDay) * uHow.w * shade, p.a * uHow.x * edge);
 }`;
 
 /* The frame behind it opens on the real sky. */
@@ -98,12 +88,9 @@ void main() {
   night += vec3(0.85, 0.91, 1.0) * stars * (1.0 - 0.8 * shine) * (1.0 - 0.8 * veil);
   float s_ = falling(vBay.xy, uSince - 0.5, vec2(0.95, 2.98), vec2(-0.80, -0.42)) + falling(vBay.xy, uSince - 1.3, vec2(0.30, 3.02), vec2(-0.75, -0.40)) * 0.8 + falling(vBay.xy, uSince - 1.8, vec2(1.05, 2.60), vec2(-0.70, -0.36)) + falling(vBay.xy, uSince - 3.4, vec2(0.70, 3.0), vec2(-0.78, -0.43)) * 0.7;
   night += vec3(1.0, 0.95, 0.85) * s_ * 1.6;
-  float front = mix(uSpan.x - 0.12, uSpan.y + 0.55, uWake), up_ = vBay.y + (rough3(vBay * 5.0) - 0.5) * 0.30;
   /* the moulding throws a little shade on it, so it lies inside the frame */
   vec2 in_ = vec2(1.0 - abs(vTone.x * 2.0 - 1.0), 1.0 - abs(vTone.y * 2.0 - 1.0));
   float shade = mix(0.55, 1.0, smoothstep(0.0, 0.05, min(in_.x, in_.y)));
   vec3 c = mix(night, noon, uDay) * shade;
-  float under = front - up_;
-  c += step(0.0005, uWake) * step(uWake, 0.9995) * exp(-max(under, 0.0) * 22.0) * vec3(1.0, 0.62, 0.24) * 0.8;
-  give(c, smoothstep(front + 0.03, front - 0.03, up_));
+  give(c, 1.0);
 }`;

@@ -5,6 +5,7 @@ import { examName, isPlacement } from "@/lib/exams/placement";
 import type { ExamResult } from "@/lib/exams/result";
 import { settingsHref } from "@/lib/portal/settings-rules";
 import { MARCH_PROGRAM } from "@/lib/marketing/offer";
+import { closedClassSeats } from "@/lib/plans/class-seat";
 import { TOP_LEVEL } from "@/lib/play/mastery";
 import { predictedScore } from "@/lib/progress-glance/levels";
 import { appUrl } from "@/lib/reserve/notify";
@@ -186,10 +187,11 @@ export const firstClass: Reader = async ({ db, now }) => {
     db,
     members.map((m) => m.user_id)
   );
+  const closed = await closedClassSeats([...who.values()].map((p) => p.clerk_id));
   return members.flatMap((m) => {
     const p = who.get(m.user_id);
     const s = soon.find((x) => x.cohort_id === m.cohort_id);
-    if (!p || !s || begun.has(m.cohort_id)) return [];
+    if (!p || !s || begun.has(m.cohort_id) || closed.has(p.clerk_id)) return [];
     return [
       to(
         p,

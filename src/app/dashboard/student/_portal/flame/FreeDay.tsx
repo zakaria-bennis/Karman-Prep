@@ -9,9 +9,11 @@
 // with motion turned off it opens on the flame and the words.
 import { useEffect, useRef, useState } from "react";
 import kit from "@/components/portal-kit/kit.module.css";
+import { strained } from "@/lib/flight/strain";
 import { useStill } from "@/lib/painting/useStill";
 import { Dressed } from "../accessories";
 import { useEquipped } from "../equipped";
+import { sure } from "../sure";
 import { CATCHES, SAFE, fuelAt, glowAt, ramp } from "./freeDayTime";
 import {
   drawSparks,
@@ -31,6 +33,8 @@ const PATIENCE = 8000;
 const ROOM = { width: 460, height: 470, foot: 400 };
 /** How long the flame and the character take to go home, in seconds. */
 const HOME = 0.72;
+/** The longest a press waits for that: past it, it acts, however few pictures came. */
+const LEAVES_MS = 850;
 
 const sheet = async (n: number) => {
   const image = new Image();
@@ -216,32 +220,43 @@ export function FreeDay({
       drawFire(g, sheets, t);
       if (!gone && !still) drawSparks(g, sparks, t);
     };
+    /** Draws it. A picture that cannot be drawn never holds the page: the words come, and their buttons work. */
+    const paint = () => {
+      try {
+        draw();
+        return true;
+      } catch (error) {
+        console.error(error);
+        setSafe(true);
+        return false;
+      }
+    };
     const tick = (at: number) => {
       const passed = Math.min(0.05, (at - (last || at)) / 1000);
       last = at;
       now.t += passed * (now.hurry && now.t < SAFE + 0.4 ? 5 : 1);
       if (now.t >= SAFE) setSafe(true);
       if (now.left >= 0) now.left += passed;
-      draw();
-      if (now.left >= HOME) {
-        root.close?.();
-        return now.then();
-      }
+      if (!paint()) return;
+      if (now.left >= HOME) return now.then();
       frame = requestAnimationFrame(tick);
     };
     measure();
     const resized = () => {
       measure();
-      draw();
+      paint();
     };
     window.addEventListener("resize", resized);
     if (still) {
       // one picture: the flame is back, and all is well
       now.t = Math.max(now.t, 5.6);
-      draw();
+      paint();
       setSafe(true);
     } else frame = requestAnimationFrame(tick);
+    // the words by their own time as well, when the pictures come too slowly to reach them
+    const said = setTimeout(() => setSafe(true), (SAFE + 1) * 1000);
     return () => {
+      clearTimeout(said);
       cancelAnimationFrame(frame);
       window.removeEventListener("resize", resized);
     };
@@ -257,11 +272,13 @@ export function FreeDay({
     if (going) return;
     setGoing(true);
     const now = clock.current;
-    now.then = then;
+    const close = () => {
+      dialog.current?.close?.();
+      then();
+    };
+    if (still || strained()) return close();
+    now.then = sure(close, LEAVES_MS);
     now.left = 0;
-    if (!still) return;
-    dialog.current?.close?.();
-    then();
   };
   return (
     <dialog

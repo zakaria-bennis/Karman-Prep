@@ -12,6 +12,7 @@ import {
   okName,
   okPhone,
   okSlot,
+  savedName,
   slotInWindow,
   type LeadForm,
 } from "@/lib/marketing/lead-rules";
@@ -31,17 +32,9 @@ const email = z
   .max(254)
   .refine(okEmail, { message: SITE["form error email"] })
   .transform((v) => v.toLowerCase());
-/** A name on one line: control and invisible characters are dropped before the length checks. */
-const oneLine = (message: string) =>
-  z
-    .string()
-    .transform((v) =>
-      v
-        .replace(/[\p{C}]/gu, " ")
-        .replace(/\s+/g, " ")
-        .trim()
-    )
-    .pipe(z.string().min(1, { message }).max(60));
+/** A name, tidied before the length checks. */
+const personName = (message: string) =>
+  z.string().transform(savedName).pipe(z.string().min(1, { message }).max(60));
 /** A hidden field people never see; anything in it means a bot filled the form. */
 const trap = z.literal("").optional();
 
@@ -49,7 +42,7 @@ const SCHEMAS = {
   // the free call: who to ask for, the number to text, and the time they picked
   call: z.object({
     email,
-    name: oneLine(SITE["form error your name"]).refine(okName, {
+    name: personName(SITE["form error your name"]).refine(okName, {
       message: SITE["form error your name"],
     }),
     phone: z.string().trim().max(24).refine(okPhone, { message: SITE["form error phone"] }),

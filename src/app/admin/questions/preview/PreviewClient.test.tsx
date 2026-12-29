@@ -9,7 +9,8 @@ const actions = vi.hoisted(() => ({
   reject: vi.fn(),
   changes: vi.fn().mockResolvedValue([]),
 }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+const push = vi.hoisted(() => vi.fn());
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push }) }));
 vi.mock("@/app/admin/actions", () => ({
   actionApproveQuestion: actions.approve,
   actionFlagQuestion: vi.fn(),
@@ -23,9 +24,31 @@ vi.mock("./QuestionPreview", () => ({
   QuestionPreview: ({ q }: { q: PreviewQuestionWithLineage }) => <h1>{q.question_text}</h1>,
 }));
 import PreviewClient from "./PreviewClient";
+import { readList, type Params } from "@/lib/admin/question-list";
+
+/** One page of the bank, as the server hands it over. */
+const Page = ({
+  rows,
+  at = {},
+  ...p
+}: { rows: PreviewQuestionWithLineage[]; at?: Params } & Partial<{
+  total: number;
+  pages: number;
+  from: number;
+}>) => (
+  <PreviewClient
+    initial={rows}
+    list={readList(at)}
+    total={p.total ?? rows.length}
+    pages={p.pages ?? 1}
+    from={p.from ?? 0}
+    files={["made-up.pdf"]}
+  />
+);
 
 beforeEach(() => {
   localStorage.clear();
+  push.mockReset();
   window.matchMedia = vi.fn().mockReturnValue({ matches: true });
   HTMLElement.prototype.scrollIntoView = vi.fn();
 });
@@ -45,7 +68,7 @@ describe("full preview selected-question navigation", () => {
     "takes a successful ID jump to the phone question with the list open=%s",
     async (listOpen) => {
       const user = userEvent.setup();
-      render(<PreviewClient initial={rows} />);
+      render(<Page rows={rows} />);
       await screen.findByRole("heading", { name: "Question fixture 1" });
       if (listOpen) await user.click(screen.getByRole("button", { name: "Browse questions" }));
       const idInput = screen.getByLabelText("Jump to question ID");
@@ -58,7 +81,7 @@ describe("full preview selected-question navigation", () => {
       const question = screen.getByRole("region", { name: "Question workspace" });
       expect(question).toHaveFocus();
       expect(question.scrollIntoView).toHaveBeenCalledWith({ block: "start", behavior: "instant" });
-      expect(screen.getByRole("status")).toHaveTextContent("Question opened. Filters cleared.");
+      expect(screen.getByRole("status")).toHaveTextContent("Question opened.");
       // Jumping to the same item must still return focus to its content.
       await user.click(idInput);
       await user.keyboard("{Enter}");
@@ -68,33 +91,32 @@ describe("full preview selected-question navigation", () => {
   );
 
   it.each(["keyboard", "button"])(
-    "keeps the list, selection, filters and input focus when an ID is not loaded via %s",
+    "keeps the list, selection, filters and input focus when what was typed is not an ID via %s",
     async (method) => {
       const user = userEvent.setup();
-      render(<PreviewClient initial={rows} />);
+      render(<Page rows={rows} />);
       await screen.findByRole("heading", { name: "Question fixture 1" });
-      await user.selectOptions(screen.getByLabelText("Question status"), "needs_review");
       await user.click(screen.getByRole("button", { name: "Browse questions" }));
       const idInput = screen.getByLabelText("Jump to question ID");
       await user.type(idInput, "not-loaded");
       if (method === "keyboard") await user.keyboard("{Enter}");
       else await user.click(screen.getByRole("button", { name: "Jump" }));
-      expect(screen.getByRole("heading", { name: "Question fixture 3" })).toBeTruthy();
-      expect(screen.getByLabelText("Question status")).toHaveValue("needs_review");
+      expect(screen.getByRole("heading", { name: "Question fixture 1" })).toBeTruthy();
+      expect(push).not.toHaveBeenCalled();
       expect(screen.getByRole("button", { name: "Hide question list" })).toHaveAttribute(
         "aria-expanded",
         "true"
       );
       expect(idInput).toHaveFocus();
       expect(HTMLElement.prototype.scrollIntoView).not.toHaveBeenCalled();
-      expect(screen.getByRole("status")).toHaveTextContent("No question with that ID is loaded.");
+      expect(screen.getByRole("status")).toHaveTextContent("That is not a question ID.");
     }
   );
 
   it("focuses the selected question without phone scrolling on desktop", async () => {
     window.matchMedia = vi.fn().mockReturnValue({ matches: false });
     const user = userEvent.setup();
-    render(<PreviewClient initial={rows} />);
+    render(<Page rows={rows} />);
     await screen.findByRole("heading", { name: "Question fixture 1" });
     await user.type(screen.getByLabelText("Jump to question ID"), "q-2{Enter}");
     expect(screen.getByRole("region", { name: "Question workspace" })).toHaveFocus();
@@ -102,9 +124,8 @@ describe("full preview selected-question navigation", () => {
     expect(HTMLElement.prototype.scrollIntoView).not.toHaveBeenCalled();
   });
 
-  it("advances repeatedly with the keyboard and uses the current filtered selection", async () => {
-    const user = userEvent.setup();
-    render(<PreviewClient initial={rows} />);
+  it("advances repeatedly with the keyboard", async () => {
+    render(<Page rows={rows} />);
     expect(await screen.findByRole("heading", { name: "Question fixture 1" })).toBeTruthy();
     fireEvent.keyDown(window, { key: "ArrowRight" });
     expect(screen.getByRole("heading", { name: "Question fixture 2" })).toBeTruthy();
@@ -112,14 +133,44 @@ describe("full preview selected-question navigation", () => {
     expect(screen.getByRole("heading", { name: "Question fixture 3" })).toBeTruthy();
     fireEvent.keyDown(window, { key: "ArrowLeft" });
     expect(screen.getByRole("heading", { name: "Question fixture 2" })).toBeTruthy();
-    await user.selectOptions(screen.getByLabelText("Question status"), "needs_review");
-    expect(screen.getByRole("heading", { name: "Question fixture 3" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Next question" })).toBeDisabled();
-    await user.type(screen.getByLabelText("Jump to question ID"), "q-1");
-    await user.click(screen.getByRole("button", { name: "Jump" }));
-    expect(screen.getByRole("heading", { name: "Question fixture 1" })).toBeTruthy();
-    expect(screen.getByLabelText("Question status")).toHaveValue("all");
     expect(actions.approve).not.toHaveBeenCalled();
     expect(actions.reject).not.toHaveBeenCalled();
+  });
+
+  it("asks the server for another list, and counts the whole of it", async () => {
+    const user = userEvent.setup();
+    render(
+      <Page
+        rows={rows}
+        at={{ source_pdf: "made-up.pdf", page: "2" }}
+        total={41408}
+        pages={415}
+        from={100}
+      />
+    );
+    expect(await screen.findByText("101")).toBeTruthy();
+    expect(screen.getByText(/of 41,408/)).toBeTruthy();
+    expect(screen.queryByText("needs_review")).toBeNull();
+    await user.selectOptions(screen.getByLabelText("Question status"), "needs_review");
+    expect(push).toHaveBeenLastCalledWith(
+      "/admin/questions/preview?status=needs_review&source_pdf=made-up.pdf"
+    );
+    const far = "00000000-0000-4000-8000-00000000000a";
+    await user.type(screen.getByLabelText("Jump to question ID"), `${far}{Enter}`);
+    expect(push).toHaveBeenLastCalledWith(`/admin/questions/preview?id=${far}`);
+  });
+
+  it("steps over the edge of a page to the next one, at its first question", async () => {
+    const { rerender } = render(<Page rows={rows.slice(0, 2)} total={3} pages={2} />);
+    await screen.findByRole("heading", { name: "Question fixture 1" });
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+    expect(push).toHaveBeenLastCalledWith("/admin/questions/preview?page=2");
+    rerender(<Page rows={rows.slice(2)} at={{ page: "2" }} total={3} pages={2} from={2} />);
+    expect(screen.getByRole("heading", { name: "Question fixture 3" })).toBeTruthy();
+    fireEvent.keyDown(window, { key: "ArrowLeft" });
+    expect(push).toHaveBeenLastCalledWith("/admin/questions/preview");
+    rerender(<Page rows={rows.slice(0, 2)} total={3} pages={2} />);
+    expect(screen.getByRole("heading", { name: "Question fixture 2" })).toBeTruthy();
   });
 });

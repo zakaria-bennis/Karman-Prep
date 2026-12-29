@@ -50,7 +50,7 @@ attribute vec4 heart;
 varying float vBorn, vThick;
 #endif
 #ifdef LEAF
-attribute vec4 at, way, face, more; /* where, when it opens; which way it points, how thick its twig; which way it looks, how big; when it falls, chance, when its twig was born, how open to the light */
+attribute vec4 at, way, face, more; /* where, when it opens; which way it points, how thick its twig; which way it looks, how big; when it falls, chance, when its twig was born (or how much of the drought it has felt), how open to the light */
 uniform float uDry;
 varying vec4 vLeaf;
 #endif
@@ -80,19 +80,20 @@ void main() {
 #endif
 #endif
 #ifdef LEAF
-  float open_ = smoothstep(0.0, uGrow > 0.5 ? 0.030 : 0.055, uGrow - at.w), falls = smoothstep(0.0, 0.05, uGrow - more.x), k_ = clamp((uGrow - more.z) / max(1.0 - more.z, 0.001), 0.0, 1.0);
+  float dry_ = uDry * more.z, open_ = smoothstep(0.0, uGrow > 0.5 ? 0.030 : 0.055, uGrow - at.w), falls = smoothstep(0.0, 0.05, uGrow - more.x), k_ = clamp((uGrow - more.z) / max(1.0 - more.z, 0.001), 0.0, 1.0);
   float size = face.w * (open_ * (0.55 + 0.45 * smoothstep(0.0, 0.16, uGrow - at.w))) * (1.0 - falls);
-  vec3 y_ = normalize(way.xyz + vec3(0.0, 1.1, 0.0) * (1.0 - open_) - vec3(0.0, 0.55, 0.0) * uDry * more.y), f_ = face.xyz;
+  vec3 y_ = normalize(way.xyz + vec3(0.0, 1.1, 0.0) * (1.0 - open_) - vec3(0.0, 0.55, 0.0) * dry_ * more.y), f_ = face.xyz;
   vec3 x_ = normalize(cross(y_, f_));
   f_ = cross(x_, y_);
-  float turn_ = sin(uTime * (2.2 + 2.3 * more.y) + more.y * 40.0) * (0.09 + 0.42 * uGust);
+  float turn_ = sin(uTime * (2.2 + 2.3 * more.y) + more.y * 40.0) * (0.09 + 0.42 * uGust) * (1.0 - 0.8 * dry_);
   f_ = normalize(f_ + x_ * turn_);
   x_ = cross(y_, f_);
-  float cup = mix(0.9, 0.22, open_) + 0.9 * uDry, u_ = position.x, v_ = position.y;
+  /* dried, it is narrow, and rolled in from its edges and its tip */
+  float cup = mix(0.9, 0.22, open_) + 1.9 * dry_, u_ = position.x, v_ = position.y;
   vec3 stem = swayed(at.xyz) + y_ * way.w * pow(k_, 0.85);
-  at_leaf = stem + size * (y_ * v_ + x_ * u_ * mix(0.35, 1.0, open_) * (1.0 - 0.35 * uDry) + f_ * (abs(u_) * cup * 0.8 - v_ * v_ * (0.24 + 0.5 * uDry)));
+  at_leaf = stem + size * (y_ * v_ + x_ * u_ * mix(0.35, 1.0, open_) * (1.0 - 0.5 * dry_) + f_ * (abs(u_) * cup * 0.8 - v_ * v_ * (0.24 + 0.36 * dry_) + dry_ * 0.05 * sin(v_ * 11.0 + more.y * 20.0) * (0.4 + sign(u_) * 0.8)));
   n = normalize(f_ - x_ * sign(u_) * cup * 0.55 + y_ * v_ * 0.40);
-  vTone = vec4(more.w, 1.0, more.y, open_);
+  vTone = vec4(more.w, dry_, more.y, open_);
   vLeaf = vec4(u_, v_, smoothstep(0.30, 0.0, uGrow - at.w), open_);
 #else
   vTone = tone / 255.0;
@@ -134,7 +135,11 @@ void main() {
 #ifdef THROUGH
   vDeep = -at.z;
   if (at.z < 0.0) at.xy = uPainter.xy + (at.xy - uPainter.xy) * uPainter.z / (uPainter.z - at.z);
+#ifdef STANDS
+  at.z = 0.05 + 0.015 * (at.z + STANDS); /* one who stands that deep in it: his own depth is kept, or his clothes would show through each other */
+#else
   if (at.z < 0.15) at.z = 0.03 + 0.12 / (1.0 + (0.15 - at.z) / 0.12);
+#endif
   if (vDeep > 0.0) vAt = at.xyz;
 #endif
 #endif
@@ -145,7 +150,7 @@ void main() {
   vBay = vAt * uFit.w + uFit.xyz;
 #endif
   vec4 world = modelMatrix * vec4(vBay, 1.0);
-  vWorld = world.xyz;
+  vWorld = world.xyz / world.w; /* pressed into its frame, a scene has a w of its own */
   gl_Position = projectionMatrix * viewMatrix * world;
 }`;
 

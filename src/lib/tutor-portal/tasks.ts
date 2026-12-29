@@ -5,13 +5,23 @@
 //             an outside tutor's own sessions have no deadline)
 //   chat      a student wrote
 //   flag      a student flagged a question
+//   pro       a student's SAT date moved again: the tutor may keep Pro open until the new one
 //   homework  a student, or most of a class, has none open: a set is suggested, the tutor confirms
+//   fix       Zoom or a calendar stopped working and needs the tutor (tutor-connections/health.ts)
 //   setup     the booking calendar and payouts, until they are connected
 // A student who is slipping is not a task: nothing finishes it in one press, so Today lists them
 // apart (slipping).
+import { toFix, type Connection } from "@/lib/tutor-connections/health";
 import { homeworkFrom, type ClassFinding, type Findings } from "./findings";
 import { noteDue } from "./rules";
-import type { FlaggedQuestion, RosterStudent, TutorData, TutorSession, UnreadChat } from "./types";
+import type {
+  FlaggedQuestion,
+  ProAsk,
+  RosterStudent,
+  TutorData,
+  TutorSession,
+  UnreadChat,
+} from "./types";
 
 const DAY = 86_400_000;
 /** Anything older than this is left alone: it is no longer today's work. */
@@ -32,6 +42,7 @@ export type Task =
   | { kind: "status"; id: string; session: TutorSession; left: number }
   | { kind: "chat"; id: string; student: RosterStudent; chat: UnreadChat }
   | { kind: "flag"; id: string; student: RosterStudent; flag: FlaggedQuestion }
+  | { kind: "pro"; id: string; student: RosterStudent; ask: ProAsk }
   | {
       kind: "homework";
       id: string;
@@ -41,6 +52,7 @@ export type Task =
       /** YYYY-MM-DD */
       dueOn: string;
     }
+  | { kind: "fix"; id: string; of: Connection }
   | { kind: "setup"; id: string; what: "calendar" | "payouts" };
 
 const local = (ms: number) => {
@@ -80,13 +92,14 @@ export function offersFor(data: Pick<TutorData, "students" | "classes" | "sessio
 export function tasksOf(
   data: Pick<
     TutorData,
-    "students" | "classes" | "sessions" | "flags" | "unread" | "setup" | "readOnly"
+    "students" | "classes" | "sessions" | "flags" | "unread" | "proAsks" | "setup" | "readOnly"
   >,
   now: number,
   found: {
     students: Readonly<Record<string, Findings | null>>;
     classes: Readonly<Record<string, ClassFinding[] | null>>;
-  }
+  },
+  connections: readonly Connection[] = []
 ): Task[] {
   const by = new Map(data.students.map((s) => [s.id, s]));
   const tasks: Task[] = [];
@@ -111,6 +124,7 @@ export function tasksOf(
       })
       .sort((a, b) => a.left - b.left)
   );
+  for (const of of toFix(connections)) tasks.push({ kind: "fix", id: `fix ${of.service}`, of });
   for (const chat of data.unread) {
     const student = by.get(chat.studentId);
     if (student) tasks.push({ kind: "chat", id: `chat ${student.id} ${chat.at}`, student, chat });
@@ -118,6 +132,10 @@ export function tasksOf(
   for (const flag of data.flags) {
     const student = by.get(flag.studentId);
     if (student) tasks.push({ kind: "flag", id: `flag ${flag.id}`, student, flag });
+  }
+  for (const ask of data.proAsks ?? []) {
+    const student = by.get(ask.studentId);
+    if (student) tasks.push({ kind: "pro", id: `pro ${student.id} ${ask.date}`, student, ask });
   }
   const offers = offersFor(data, now);
   for (const c of offers.classes) {

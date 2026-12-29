@@ -90,9 +90,13 @@ describe("the plan cards in the Every plan card", () => {
     expect(html.match(/role="radio"/g)).toHaveLength(3);
     expect(html).toMatch(/aria-checked="true"[^>]*>3 months</);
     expect(html).toContain("--n:3;--at:1");
-    // the launch price: the regular one crossed out, and read out as "was"
-    expect(html).toMatch(/was <\/span><s>\$249<\/s>/);
-    expect(html).toContain("Launch price until March 6.");
+    // beside the plan's name, why to pick the term that is picked, and only that one
+    expect(html).toMatch(/Pro<\/h2><span aria-live="polite"><em>Recommended<\/em>/);
+    expect(html).not.toContain("Best value");
+    // the same three months paid by the month, crossed out, and said in words for a screen reader
+    expect(html).toMatch(/billed <s aria-hidden="true">\$297<\/s> \$199 every 3 months/);
+    expect(html).toContain("Paid by the month, the same time costs $297.");
+    expect(html).not.toContain("Launch price");
   });
 
   it("keeps each plan's own way on: checkout or a seat, and no call before a private package", () => {

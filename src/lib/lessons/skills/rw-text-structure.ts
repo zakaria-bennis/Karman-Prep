@@ -98,15 +98,6 @@ const lesson: Lesson = {
       text: "Criticizes, disproves or argues when the text only describes, questions or suggests. Each verb in a choice must match what the sentence really does.",
     },
   ],
-  tip: {
-    kind: "reading",
-    title: "Number the sentences",
-    steps: [
-      "Count the sentences and write a tiny label for each: 1 claim, 2 example, 3 result.",
-      "Watch for turn words such as yet, however and but: a new job almost always starts there.",
-      "Read each choice as a list, and tick off one part at a time.",
-    ],
-  },
   quiz: [
     {
       passage:

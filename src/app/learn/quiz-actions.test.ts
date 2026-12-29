@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   recordQuestionResponse: vi.fn(),
 }));
 
+vi.mock("server-only", () => ({}));
 vi.mock("@/lib/auth/dev-auth", () => ({
   safeAuth: async () => ({ userId: "dev_seed_student_stuck" }),
 }));
@@ -17,7 +18,12 @@ vi.mock("@/lib/supabase/queries/admin", () => ({ fetchUserRole: async () => role
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 const gate = vi.hoisted(() => ({
   assertQuestionsLeft: vi.fn(async () => undefined),
-  loadQuizAccess: vi.fn(async () => ({ maxDifficulty: 7, practiceSet: false })),
+  loadQuizAccess: vi.fn(async () => ({
+    maxDifficulty: 7,
+    practiceSet: false,
+    questionsLeft: null,
+    questionLimit: null,
+  })),
 }));
 vi.mock("@/lib/assembler/plan-gate", () => gate);
 vi.mock("@/lib/assembler/pace-guard", () => ({ assertOlderAnswerPace: async () => undefined }));

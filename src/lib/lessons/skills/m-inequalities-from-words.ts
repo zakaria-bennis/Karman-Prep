@@ -22,7 +22,7 @@ const lesson: Lesson = {
   strategy: {
     name: "Total, sign, limit",
     steps: [
-      "Name what the letter counts.",
+      "Name what the letter counts. Consecutive integers are $x$, $x + 1$, $x + 2$. Consecutive odd or even integers are $x$, $x + 2$, $x + 4$.",
       "Write the total: the part that comes once, plus the amount for each one times the letter.",
       "Turn the words into a sign, and put the limit on the other side.",
       "Asked for the greatest or least number? Solve, then pick the last whole number that still works.",

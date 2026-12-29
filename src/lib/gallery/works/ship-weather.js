@@ -16,7 +16,7 @@ void main() {
   if (at.z < 0.0) at.xy = uEyeAt.xy + (at.xy - uEyeAt.xy) * uEyeAt.z / (uEyeAt.z - at.z);
   if (at.z < 0.15) at.z = 0.03 + 0.12 / (1.0 + (0.15 - at.z) / 0.12);
   vBay = at.xyz; at.xy += (uEyeAt.xy - at.xy) * uOver / (uEyeAt.z - at.z); at.z += uOver; /* the frame's carving must not cut into it */
-  vAt = at.xyz; vec4 w = modelMatrix * vec4(at.xyz, 1.0); vWorld = w.xyz;
+  vAt = at.xyz; vec4 w = modelMatrix * vec4(at.xyz, 1.0); vWorld = w.xyz / w.w;
   gl_Position = projectionMatrix * viewMatrix * w;
 }`;
 const BEAM_FRAG = /* glsl */ `${PRE}

@@ -1,4 +1,4 @@
-/* What the spotter's rock and golden hands need in the shared surface shader: cracks that run through stone, and gold that ends in light. */
+/* What the spotter's rock and computer need in the shared surface shader: cracks that run through stone, enamel and steel, and a screen. */
 export const CRACKS = /* glsl */ `
 #ifdef CRACKED
 uniform vec4 uSplit; /* where it was struck, how far the cracks have run, how they glow */
@@ -24,12 +24,24 @@ export const GLOWING = /* glsl */ `
 #ifdef CRACKED
   c += uSplit.w * vec3(1.0, 0.43, 0.085) * (in_ * (1.1 + 1.3 * rough3(vec3(vRest.xz * 30.0, uTime * 0.6))) + 0.22 * exp(-cut_.x * 34.0) * step(0.0002, cut_.y)) * mix(1.0, 0.07, uDay);
 #endif
-#ifdef GHOST
-  { /* it is gold as far as the wrist, and light from there on */
-    c *= mix(vec3(1.0), vec3(1.0, 0.80, 0.50), uDay);
-    float arm_ = smoothstep(-0.150, -0.020, vRest.y), there_ = uGhost.x * smoothstep(-0.138, -0.045, vRest.y), rim_ = pow(1.0 - nv, 2.0);
-    c += uGhost.y * vec3(1.0, 0.56, 0.17) * (0.13 + 0.50 * rim_ * ao);
-    c = mix(c, vec3(1.0, 0.72, 0.33) * mix(1.25, 1.9, uDay), (1.0 - arm_) * 0.92);
-    gl_FragColor = uRaw > 0.5 ? vec4(c * there_, there_) : vec4(clamp(film(c) + (grainy(gl_FragCoord.xy) - 0.5) / 255.0, 0.0, 1.0) * there_, there_);
-    return; }
+#ifdef ROBOT
+  c += vTone.w * uOn * mix(vec3(0.62, 1.25, 1.75), vec3(0.50, 0.95, 1.30), uDay); /* its rings of light */
+#endif
+#ifdef SCREEN
+  { /* it writes, line after line, as a computer does; switched off, the picture falls to a line, then to a dot */
+    vec2 q = vTone.zw * 2.0 - 1.0;
+    float open_ = smoothstep(0.35, 1.0, uOn), thin_ = smoothstep(0.0, 0.35, uOn), t_ = uTime * 0.55, page_ = floor(t_ / 7.0), at_ = mod(t_, 7.0);
+    vec2 z_ = vec2(q.x / mix(0.02, 1.0, thin_), q.y / mix(0.012, 1.0, open_));
+    float lit_ = step(abs(z_.x), 0.97) * step(abs(z_.y), 0.97) * step(0.002, uOn);
+    vec3 glow_ = mix(vec3(0.020, 0.075, 0.130), vec3(0.045, 0.150, 0.230), 0.5 + 0.5 * z_.y);
+    float ink_ = 0.0;
+    for (int i = 0; i < 5; i++) {
+      float f_ = float(i), long_ = 0.55 + 0.85 * hash(vec3(f_, page_, 4.0)), y_ = 0.60 - 0.29 * f_, run_ = clamp(at_ - f_ * 1.15, 0.0, 1.0) * long_;
+      float in_line = step(abs(z_.y - y_), 0.058), x_ = z_.x + 0.72;
+      ink_ = max(ink_, in_line * step(0.0, x_) * step(x_, run_) * step(0.16, fract(x_ * 3.1 + hash(vec3(f_, page_, 9.0)))));
+      if (at_ > f_ * 1.15 && (at_ < (f_ + 1.0) * 1.15 || i == 4)) glow_ += vec3(0.85, 1.05, 1.15) * step(abs(z_.y - y_), 0.085) * step(abs(x_ - run_ - 0.075), 0.040) * (0.55 + 0.45 * step(0.5, fract(uTime * 1.6)));
+    }
+    glow_ += ink_ * vec3(0.50, 0.95, 1.15) * 0.8;
+    glow_ = mix(vec3(0.75, 1.05, 1.25) * 1.5, glow_, open_);
+    c += glow_ * lit_ * mix(1.0, 1.5, uDay); }
 #endif`;

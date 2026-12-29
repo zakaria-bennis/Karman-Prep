@@ -12,6 +12,7 @@ import { challengeDaysOf, multiplierPath } from "@/lib/coins/multiplier";
 import { challengeDayKey } from "@/lib/daily-challenge/selection";
 import { readAllCounted } from "@/lib/db/read-all";
 import { sourceOf } from "./coin-sources";
+import { settledPasses } from "./pass-wait";
 
 export interface RealRewards {
   coins: number;
@@ -183,7 +184,7 @@ export async function loadHeld(db: SupabaseClient, clerkId: string, nowMs: numbe
   return {
     coins: balanceOf(earnedOf(awards, nowMs), boxes, row),
     owned: row.owned,
-    passes: row.passes,
+    passes: settledPasses(row.passes, row.spent, nowMs),
   };
 }
 
@@ -237,7 +238,7 @@ export async function loadRewards(
     bestDay: Math.max(0, ...byDay.values()),
     week: [...week].map(([name, coins]) => ({ name, coins })).sort((a, b) => b.coins - a.coins),
     owned: row.owned,
-    passes: row.passes,
+    passes: settledPasses(row.passes, row.spent, nowMs),
     face: row.face,
     unlocked: row.unlocked,
     outfit: row.outfit,

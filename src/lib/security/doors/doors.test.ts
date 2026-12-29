@@ -12,6 +12,7 @@ const doors = new DoorScan(path.resolve(__dirname, "../../../..")).doors();
 
 /** Doors that do not read a signed-in account, and what stands in its place. */
 const OPEN: Record<string, string> = {
+  "src/app/(site)/contact/actions.ts#sendContact": "public form, limited by address",
   "src/app/(site)/lead-actions.ts#submitLead": "public form, limited by address",
   "src/app/(site)/schools/school-call-actions.ts#submitSchoolCall":
     "public form, limited by address",
@@ -19,7 +20,6 @@ const OPEN: Record<string, string> = {
   "src/app/(site)/teach/actions.ts#applicationUpload": "the application's own signed token",
   "src/app/(site)/teach/actions.ts#sendApplication": "the application's own signed token",
   "src/app/(site)/reserve/actions.ts#seatPaid": "the reservation's id with its Stripe session's",
-  "src/app/admin/_portal/search-actions.ts#cleanQuery": "changes a string, reads nothing",
   "src/app/api/admin/pdf-pipeline/dispatch/route.ts#POST": "retired: always refuses",
   "src/app/api/admin/pdf-pipeline/init-upload/route.ts#POST": "retired: always refuses",
   "src/app/api/ask/route.ts#POST": "the home page's question bar, limited by address",
@@ -49,7 +49,6 @@ const OPEN: Record<string, string> = {
 /** Doors that take input and do not run it through a schema, and how they check it instead. */
 const BY_HAND: Record<string, string> = {
   "src/app/(site)/reserve/parent/route.ts#GET": "a token, looked up as it is",
-  "src/app/admin/_portal/search-actions.ts#cleanQuery": "changes a string, reads nothing",
   "src/app/api/admin/pdf-pipeline/dispatch/route.ts#POST": "retired: always refuses",
   "src/app/api/admin/pdf-pipeline/init-upload/route.ts#POST": "retired: always refuses",
   "src/app/api/admin/pdf-pipeline/jobs/[id]/route.ts#GET": "an admin's, one id looked up",
@@ -63,7 +62,6 @@ const BY_HAND: Record<string, string> = {
   "src/app/api/chat/upload/route.ts#POST": "size, type and first bytes",
   "src/app/api/cron/cohort-setup-reminder/route.ts#POST": "reads only the secret",
   "src/app/api/cron/ingest-csv-inbox/route.ts#POST": "reads only the secret",
-  "src/app/api/cron/pause-ended-installments/route.ts#POST": "reads only the secret",
   "src/app/api/cron/trial-reminders/route.ts#POST": "reads only the secret",
   "src/app/api/email/stop/route.ts#GET": "the signature covers what is read",
   "src/app/api/email/stop/route.ts#POST": "the signature covers what is read",

@@ -39,7 +39,7 @@ function fromWords(i: StatusItem, list: "review" | "waiting" | "sent"): string {
   if (list === "sent") return "Sent";
   if (list === "waiting") return "Waiting for Zoom's transcript";
   if (i.draft === "tutor") return "Your edits are kept";
-  if (i.draft === "auto") return i.fromTranscript ? "Written from Zoom" : "Draft ready";
+  if (i.draft === "auto") return i.fromTranscript ? "Written from the transcript" : "Draft ready";
   return "Not written yet";
 }
 
@@ -190,10 +190,7 @@ export default function Statuses({
           {lists.review.length > 0 && lists.waiting.length > 0 && <h3>Waiting</h3>}
           {section("waiting", lists.waiting)}
           {lists.waiting.length > 0 && (
-            <p>
-              The draft writes itself when Zoom sends the transcript, usually within an hour. Open
-              it to write one now.
-            </p>
+            <p>The draft writes itself when Zoom sends the transcript. Open it to write one now.</p>
           )}
           {lists.review.length + lists.waiting.length > 0 && lists.sent.length > 0 && <h3>Sent</h3>}
           {section("sent", lists.sent)}

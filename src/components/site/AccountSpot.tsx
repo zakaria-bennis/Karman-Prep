@@ -10,6 +10,7 @@
 // their initial is shown instead, or a plain figure when there is no name yet.
 import { useEffect, useRef, useState } from "react";
 import { useClerk, useUser } from "@clerk/nextjs";
+import { openAccountWindow } from "@/lib/accountWindow";
 import { signOutFully } from "@/lib/auth/sign-out";
 import { ROUTES } from "./routes";
 
@@ -117,7 +118,7 @@ export default function AccountSpot({ label }: { label: string }) {
             type="button"
             onClick={() => {
               setOpen(false);
-              clerk.openUserProfile();
+              openAccountWindow(clerk);
             }}
           >
             <Icon d={ICONS.account} />

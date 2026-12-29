@@ -167,7 +167,9 @@ describe("own billing page", () => {
     fireEvent.click(screen.getByRole("button", { name: "Never mind" }));
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(
-      screen.getByText(/Your last payment of \$199 didn't go through and is still owed/)
+      screen.getByText(
+        /paused, because your last payment of \$199 didn't go through. It is still owed/
+      )
     ).toBeTruthy();
     expect(screen.queryByText(/you won't be charged again/)).toBeNull();
   });
@@ -183,6 +185,26 @@ describe("own billing page", () => {
     for (const gone of ["Card", "Receipts", "Cancel plan"])
       expect(screen.queryByText(gone)).toBeNull();
     expect(screen.queryByText(/\$/)).toBeNull();
+  });
+
+  it("a plan a Cohort seat ends: the next payment, the day it ends and why, and no Keep", async () => {
+    const cohortEndsOn = "2027-02-15T12:00:00Z";
+    m.details.mockResolvedValue({ ok: true, view: { ...VIEW, cohortEndsOn } });
+    show();
+    expect(await screen.findByText("January 4, 2027")).toBeTruthy();
+    expect(screen.getByText("February 15, 2027")).toBeTruthy();
+    expect(screen.getByText(/Your Cohort opens that day.*covers only the days left/)).toBeTruthy();
+    cleanup();
+    // its last period: no payment is left
+    m.details.mockResolvedValue({
+      ok: true,
+      view: { ...VIEW, renewsOn: null, endsOn: cohortEndsOn, cohortEndsOn },
+    });
+    show();
+    expect(await screen.findByText("February 15, 2027")).toBeTruthy();
+    expect(screen.queryByText("Next payment")).toBeNull();
+    expect(screen.queryByText("Keep my plan")).toBeNull();
+    expect(screen.queryByText(/covers only/)).toBeNull();
   });
 
   it("in the parent portal, names the child in every action", async () => {

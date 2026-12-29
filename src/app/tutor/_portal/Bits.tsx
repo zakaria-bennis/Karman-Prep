@@ -44,7 +44,7 @@ export function Head({
 }
 
 export const Chev = () => (
-  <svg className={t.chev} viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+  <svg className={t.chev} viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
     <path
       d="M9.5 6.5l5.5 5.5-5.5 5.5"
       fill="none"

@@ -63,12 +63,13 @@ export class Few extends Foliage {
     super(stage, g, u);
     this.a = a;
   }
-  set(i, at, y, f, size, open, chance) {
+  /* `dry`: how much of the scene's drought this one has felt */
+  set(i, at, y, f, size, open, chance, dry = 1) {
     const { a } = this;
     a.at.setXYZW(i, at.x, at.y, at.z, 1 - 0.055 * open - 0.0001);
     a.way.setXYZW(i, y.x, y.y, y.z, 0);
     a.face.setXYZW(i, f.x, f.y, f.z, open > 0.001 ? size / (0.55 + 0.45 * smooth(0.055 * open, 0, 0.16)) : 0);
-    a.more.setXYZW(i, 9, chance, 0, 0.9);
+    a.more.setXYZW(i, 9, chance, dry, 0.9);
   }
   done() {
     for (const k in this.a) this.a[k].needsUpdate = true;

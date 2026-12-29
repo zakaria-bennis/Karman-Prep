@@ -75,9 +75,9 @@ const parts: Part[] = [
       },
       {
         do: "choose",
-        say: "An angle with its corner **on the circle** is half the one at the center.",
-        ask: "Say the one at the center is $130^\\circ$. How big is the one on the circle?",
-        figure: { kind: "circle", angle: 80, show: "inscribed" },
+        say: "Two angles open on the **same arc**. The one with its corner on the circle is half the one at the center.",
+        ask: "The angle at the center is $130^\\circ$. How big is the angle on the circle?",
+        figure: { kind: "circle", angle: 130, show: "inscribed", ask: true },
         options: ["$130^\\circ$", "$65^\\circ$", "$260^\\circ$"],
         right: 1,
         no: [

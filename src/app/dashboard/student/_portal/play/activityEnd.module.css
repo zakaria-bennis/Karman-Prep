@@ -208,6 +208,46 @@
   stroke-linejoin: round;
 }
 
+/* the whole row opens its question; the arrow at its end says so */
+.page .open {
+  display: grid;
+  place-items: center;
+  flex: none;
+  margin-left: -4px;
+}
+
+.open::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  transition: background 0.2s var(--out);
+}
+
+.answer .open:focus-visible {
+  outline: none;
+}
+
+.answer:has(.open:focus-visible) {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.open svg {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.65;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .open:hover::after {
+    background: rgb(255 255 255 / 0.14);
+  }
+}
+
 /* the mark draws itself as its circle lights up. Lit is how both rest, and the animations only lead up to
    it, so with motion off nothing is left dark */
 .answer > svg path {
@@ -452,41 +492,46 @@
   opacity: 0.7;
 }
 
-/* a time trial's pacing: a bar a question, the SAT's own pace drawn across */
-.bars {
+/* a time trial's pacing (PaceBars.tsx): a bar a question, the SAT's own pace drawn across. The bars' heights
+   and the line's place are shares of .plot, so .plot has no padding and neither of them a margin */
+.pacing {
+  min-height: 220px;
+}
+
+.plot {
   position: relative;
   display: flex;
   align-items: flex-end;
   gap: 6px;
-  height: 220px;
-  padding-bottom: 30px;
+  height: 190px;
 }
 
-.bars > span {
+.plot > span {
   flex: 1;
   min-width: 6px;
   max-width: 34px;
+  min-height: 4px;
   border-radius: 8px 8px 4px 4px;
   background: #f24d4d;
 }
 
-.bars > span[data-ok] {
+.plot > span[data-ok] {
   background: #1fbf68;
 }
 
-.paceLine {
+/* the middle of the line is the pace */
+.plot > i {
   position: absolute;
   left: 0;
   right: 0;
-  margin-bottom: 30px;
   border-top: 2px dashed color-mix(in srgb, var(--ink) 55%, transparent);
+  transform: translateY(50%);
   pointer-events: none;
 }
 
 .barsKey {
-  position: absolute;
-  left: 0;
-  bottom: 0;
+  display: block;
+  margin-top: 10px;
   font-size: 13px;
   opacity: 0.8;
 }

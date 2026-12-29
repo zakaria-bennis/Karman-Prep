@@ -23,7 +23,7 @@ const lesson: Lesson = {
     steps: [
       "Find the time words: a date, since, by the time, next year.",
       "Look at the other verbs nearby and note their time.",
-      "Use has or have for past up to now, and had for the earlier of two past events.",
+      "A fact or a habit takes the present. Use has or have for past up to now, and had for the earlier of two past events.",
       "Cross out every choice that jumps to the wrong time.",
     ],
   },
@@ -47,17 +47,33 @@ const lesson: Lesson = {
     {
       text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
       passage:
-        "By the time the firefighters arrived at the barn, the rain ______ the fire out, so they only had to check for smoke.",
-      choices: ["puts", "has put", "will put", "had put"],
-      right: 3,
-      why: "The rain put out the fire before the firefighters arrived, an earlier past event, so it takes had put. Has put would tie it to the present, the **Wrong timeline** trap.",
+        "When Maria opened her locker after lunch, she saw that someone ______ a birthday card inside it.",
+      choices: ["had left", "leaves", "has left", "will leave"],
+      right: 0,
+      why: "Someone left the card before Maria opened her locker, an earlier past event, so it takes had left. Has left would tie it to the present, the **Wrong timeline** trap.",
       twin: {
         text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
         passage:
-          "When Maria opened her locker after lunch, she saw that someone ______ a birthday card inside it.",
-        choices: ["had left", "leaves", "has left", "will leave"],
+          "When the hikers reached the cabin, they found that a bear ______ the door down during the night.",
+        choices: ["knocks", "had knocked", "has knocked", "will knock"],
+        right: 1,
+        why: "The bear knocked the door down before the hikers reached the cabin, an earlier past event, so it takes had knocked. Has knocked would tie it to the present, the **Wrong timeline** trap.",
+      },
+    },
+    {
+      text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
+      passage:
+        "Sea otters live along rocky coasts. They eat clams and crabs, and they ______ the shells open with stones.",
+      choices: ["cracked", "had cracked", "were cracking", "crack"],
+      right: 3,
+      why: "Live and eat are in the present and say what sea otters always do. The next verb goes with them: crack. The other three jump to the past, and nothing in the text is past.",
+      twin: {
+        text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
+        passage:
+          "Every spring, the river floods the valley. The water ______ rich soil behind, and farmers plant in it once the ground dries.",
+        choices: ["leaves", "left", "had left", "was leaving"],
         right: 0,
-        why: "Someone left the card before Maria opened her locker, an earlier past event, so it takes had left. Has left would tie it to the present, the **Wrong timeline** trap.",
+        why: "Floods and plant are in the present and say what happens every spring. The next verb goes with them: leaves. The other three jump to the past, and nothing in the text is past.",
       },
     },
   ],
@@ -72,18 +88,9 @@ const lesson: Lesson = {
     },
     {
       name: "Missed time word",
-      text: "Since asks for has or have. By the time and before, about the past, ask for had. Skip these words and the tense goes wrong.",
+      text: "Since with a date asks for has or have. By the time, about the past, usually asks for had. With before, had is possible, but the plain past can be right too.",
     },
   ],
-  tip: {
-    kind: "reading",
-    title: "Circle the time words",
-    steps: [
-      "Circle every time word: dates, since, by the time, before, next year.",
-      "Underline the other verbs in the text and say their time: past, now or future.",
-      "Pick the plain tense that fits, unless a time word or a second past event asks for has, have or had.",
-    ],
-  },
   quiz: [
     {
       passage:

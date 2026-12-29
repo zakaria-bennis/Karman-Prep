@@ -6,22 +6,32 @@
 //   10, a full-length exam, the challenge question, a time trial or a run of endless mode.
 //   The question shown for a past answer is one of eight samples, one for each domain: the bank's
 //   own questions take their place once the Mistake Log reads real answers.
-import { canReview, missedSince } from "@/lib/portal/still-missed";
+import { canReview, missedSince, type Ledger } from "@/lib/portal/still-missed";
 import type { QuestionFigure } from "@/lib/figures/question-figure";
 import type { StudentQuizReview } from "@/types/quiz";
 import { everySkill, type Found } from "./progressBreakdowns";
 import type { DayLog, Student } from "./progressData";
 import { SECTIONS, type Section, type Skill } from "./skills72";
 
-export type Mode = "skill" | "daily" | "exam" | "challenge" | "trial" | "endless" | "review";
+export type Mode =
+  | "skill"
+  | "daily"
+  | "exam"
+  // the 22 questions a student starts with: timed and scored, but not a full-length exam
+  | "check"
+  | "challenge"
+  | "trial"
+  | "endless"
+  | "review";
 export const MODES: Record<Mode, string> = {
   skill: "Skill set",
   daily: "Daily 10",
   exam: "Full-length exam",
+  check: "Level check",
   challenge: "Challenge question",
   trial: "Time trial",
   endless: "Endless mode",
-  review: "Mistake review",
+  review: "Mistake set",
 };
 
 export type Sample = {
@@ -126,6 +136,8 @@ export type Asked = {
   questionId?: string;
   /** Its session kept the question as it was asked, which asking about it or for one like it needs. */
   kept?: boolean;
+  /** What its choices were shuffled by, so an answer about it names the letters on the screen. */
+  seed?: string;
   /** Its place in its session, counted from 1. */
   number: number;
   /** A full-length exam's question: its module and its place there, as the exam numbers it. */
@@ -162,20 +174,26 @@ export type Session = {
   at: number;
   /** A full-length exam's score. */
   score?: number;
+  /** What its questions' choices were shuffled by, when they were (lib/quiz/shuffle.ts). */
+  seed?: string;
 };
 
 /** A real sitting as the server sends it: plain data, each answer filed under its skill by name. */
 export type RealSitting = Omit<Session, "asked" | "right" | "seconds"> & {
-  asked: (Omit<Asked, "found" | "session" | "sessionName" | "day" | "mode" | "number"> & {
+  /** The exact moment it was begun: the log holds it back until everything after it is in (earlierSittings.ts). */
+  began?: string;
+  asked: (Omit<Asked, "found" | "session" | "sessionName" | "day" | "mode" | "number" | "seed"> & {
     skill: string;
   })[];
 };
 
 /** A real student's sittings, newest first, in the page's own shape. `skills` are the student's own
- *  (useSkills), so each skill shows their real level, not the design page's stand-in. */
+ *  (useSkills), so each skill shows their real level, not the design page's stand-in. `mistakes`: whether a
+ *  miss is fixed comes from there, since the review that fixed it may not be among these sittings. */
 export function fromReal(
   sittings: readonly RealSitting[],
-  skills?: Record<Section, { name: string; skills: Skill[] }[]>
+  skills?: Record<Section, { name: string; skills: Skill[] }[]>,
+  mistakes?: Ledger
 ): Session[] {
   const found: Found[] = skills
     ? SECTIONS.flatMap((section) =>
@@ -185,7 +203,11 @@ export function fromReal(
       )
     : everySkill;
   const byName = new Map(found.map((f) => [f.skill.name, f]));
-  const missed = missedSince(sittings);
+  const missed = mistakes ? null : missedSince(sittings);
+  const left = new Set(mistakes?.left.map((m) => m.id));
+  const gone = new Set(mistakes?.gone);
+  const isFixed = (id: string) =>
+    missed ? missed.get(id)?.fixed : gone.has(id) ? undefined : !left.has(id);
   return sittings.map((s) => {
     // an answer whose skill this page's list does not hold (a page open since before the list changed)
     // is left out, never filed under some other skill
@@ -201,8 +223,9 @@ export function fromReal(
               session: s.id,
               sessionName: s.name,
               found: place,
+              ...(s.seed ? { seed: s.seed } : {}),
               ...(!q.right && q.questionId && canReview(s.id)
-                ? { fixed: missed.get(q.questionId)?.fixed }
+                ? { fixed: isFixed(q.questionId) }
                 : {}),
             },
           ]
@@ -216,6 +239,17 @@ export function fromReal(
     };
   });
 }
+
+/** The sessions with the questions answered right since they were read (justDone.tsx): fixed. */
+export const putRight = (sessions: Session[], right: ReadonlySet<string>): Session[] =>
+  right.size
+    ? sessions.map((s) => ({
+        ...s,
+        asked: s.asked.map((q) =>
+          q.fixed === false && q.questionId && right.has(q.questionId) ? { ...q, fixed: true } : q
+        ),
+      }))
+    : sessions;
 
 /** The same "random" number every time for the same day and purpose. */
 const noise = (a: number, b: number, c = 0) => {
@@ -345,36 +379,61 @@ export function sittingsOf(student: Student, logs: DayLog[]): Session[] {
 
 /** What the log is narrowed to. Each list may hold several choices, and an empty list means all of
  *  them (founder, 2026-11-16: "you should be able to select multiple, so I can look at my mistakes on
- *  daily 10 and skill sets if I want"). Domains and skills add to one another: a question fits if it
- *  is in any chosen domain or is any chosen skill. */
-export type Sift = { modes: Mode[]; domains: string[]; skills: string[] };
-export const NO_SIFT: Sift = { modes: [], domains: [], skills: [] };
-export const sifted = (sift: Sift) =>
-  sift.modes.length + sift.domains.length + sift.skills.length > 0;
+ *  daily 10 and skill sets if I want"). */
+export type Sift = { modes: Mode[]; domains: string[] };
+export const NO_SIFT: Sift = { modes: [], domains: [] };
+export const sifted = (sift: Sift) => sift.modes.length + sift.domains.length > 0;
 export const fits = (q: Asked, sift: Sift) =>
   (!sift.modes.length || sift.modes.includes(q.mode)) &&
-  ((!sift.domains.length && !sift.skills.length) ||
-    sift.domains.includes(q.found.domain) ||
-    sift.skills.includes(q.found.skill.name));
+  (!sift.domains.length || sift.domains.includes(q.found.domain));
+
+/** How far back the log looks (founder, 2026-12-28: "day, week, month, 3 months, and year"), in days, today
+ *  among them. */
+export const SPANS = { Day: 1, Week: 7, Month: 30, "3 months": 91, Year: 365 } as const;
+export type Span = keyof typeof SPANS;
+export const SPAN_NAMES = Object.keys(SPANS) as Span[];
+
+/** What the list holds. */
+export const SHOWN = ["To fix", "Missed twice", "Bookmarks", "Fixed", "Sessions"] as const;
+export type Shown = (typeof SHOWN)[number];
 
 /** The activities as a filter names them. */
 export const MODES_MANY: Record<Mode, string> = {
   skill: "Skill sets",
   daily: "Daily 10",
   exam: "Full-length exams",
+  check: "Level check",
   challenge: "Challenge questions",
   trial: "Time trials",
   endless: "Endless mode",
-  review: "Mistake reviews",
+  review: "Mistake sets",
 };
+
+/** Every question that was missed, once, at its newest miss. `asked` newest first. */
+export function missesOf(asked: readonly Asked[]): Asked[] {
+  const seen = new Set<string>();
+  return asked.filter((q) => {
+    const id = q.questionId ?? q.id;
+    if (q.fixed === undefined || seen.has(id)) return false;
+    return seen.add(id);
+  });
+}
 
 /** The questions still to put right among `asked` (newest first), each once, newest miss first. */
 export function toFix(asked: readonly Asked[]): { left: string[]; fixed: number } {
-  const seen = new Map<string, boolean>();
+  const misses = missesOf(asked);
+  const left = misses.filter((q) => !q.fixed).map((q) => q.questionId ?? q.id);
+  return { left, fixed: misses.length - left.length };
+}
+
+/** The questions missed more than once among `asked`. */
+export function missedTwice(asked: readonly Asked[]): Set<string> {
+  const once = new Set<string>();
+  const twice = new Set<string>();
   for (const q of asked) {
-    const id = q.questionId ?? q.id;
-    if (q.fixed !== undefined && !seen.has(id)) seen.set(id, q.fixed);
+    if (q.right || !q.questionId) continue;
+    if (once.has(q.questionId)) twice.add(q.questionId);
+    once.add(q.questionId);
   }
-  const left = [...seen].filter(([, fixed]) => !fixed).map(([id]) => id);
-  return { left, fixed: seen.size - left.length };
+  return twice;
 }

@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { nextDatesLine, type StateArticle, type StateBlock } from "./article";
 import { GEORGIA } from "./georgia";
 import { ARTICLES } from "./index";
+import { LOUISIANA } from "./louisiana";
 
 const blocks = (a: StateArticle): StateBlock[] => [
   ...a.opening,
@@ -100,5 +101,47 @@ describe("Georgia's numbers", () => {
       expect(money(c[1]) / money(c[0])).toBeLessThan(1.02);
     }
     expect(said).toContain("At 15 hours, the two are close.");
+  });
+});
+
+describe("Louisiana's numbers", () => {
+  const said = JSON.stringify(blocks(LOUISIANA));
+  const [awards, pays] = tables(LOUISIANA);
+  const dollars = (n: number) => `$${n.toLocaleString("en-US")}`;
+  const year = (school: string) =>
+    pays.rows
+      .find((r) => r.school.name === school)!
+      .cells.map((c) => Number(c.replace(/[$,]/g, "")));
+
+  it("the awards rise, in scores the SAT can give, and the first lines say the same", () => {
+    const scores = awards.rows.map((r) => Number(r.cells[0]));
+    expect(scores).toEqual([...scores].sort((a, b) => a - b));
+    for (const s of scores) expect(s % 10).toBe(0);
+    expect(LOUISIANA.lead).toContain(`starts at a ${scores[0]} on the SAT`);
+    expect(LOUISIANA.lead).toContain(`starts at a ${scores.at(-1)} with`);
+  });
+
+  it("what Excellence adds is the difference between its column and the one before", () => {
+    const [, lsuHonors, lsuTop] = year("LSU");
+    const [, lafayetteHonors, lafayetteTop] = year("UL Lafayette");
+    expect(said).toContain(`${dollars(lsuTop - lsuHonors)} more each year`);
+    expect(said).toContain(`At UL Lafayette it’s ${dollars(lafayetteTop - lafayetteHonors)}`);
+  });
+
+  it("a late score at LSU: eight semesters of one award against seven of the next", () => {
+    // what the state's own example pays for one semester; the year in the table is it doubled, rounded down
+    const semester = 3731.49;
+    const [opportunity, , top] = year("LSU");
+    expect(Math.floor(semester * 2)).toBe(opportunity);
+    const about = (n: number) => dollars(Math.round(n / 100) * 100);
+    expect(said).toContain(`about ${about(semester * 8)} over eight`);
+    expect(said).toContain(`about ${about((semester + 200) * 7)} over seven`);
+    expect(said).toContain(`pay ${dollars((top / 2) * 7)}`);
+  });
+
+  it("the example student has one total on both days, and best sections worth more", () => {
+    expect(540 + 560).toBe(600 + 500);
+    expect(said).toContain("Both days add up to 1100");
+    expect(said).toContain(`would make ${600 + 560}`);
   });
 });

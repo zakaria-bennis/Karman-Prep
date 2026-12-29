@@ -4,7 +4,7 @@
  *
  * The page the visitor is on lies on top of the museum, as the floor above. While a link to the research is in view, the
  * museum's entrance is made ready underneath (ride.ts). A press drops the visitor through its ceiling, all in the page they
- * are on. Only once they stand still does the address change, and the research page opens on a picture of exactly what they
+ * are on, and it answers at once, however far the hall is (lift.ts). Only once they stand still does the address change, and the research page opens on a picture of exactly what they
  * see (`data-way="in"`), so nothing shows of it.
  *
  * Leaving is the same the other way round: the page they came from was kept as it stood, words, place and landscape, and lies
@@ -14,6 +14,7 @@
  * Nobody falls who asked for less motion or reads the studies as a plain page: for them it is an ordinary change of page.
  */
 import { walks } from "./boot";
+import { Lift } from "./lift";
 import { WORKS } from "./plan";
 import type { Ride } from "./ride";
 
@@ -84,8 +85,15 @@ const from = (): From | null => {
   }
 };
 
+/** Where the visitor is on the page. */
+function keepPlace(link: Element): From {
+  const nth = [...document.querySelectorAll(LINKS)].indexOf(link);
+  const { top } = link.getBoundingClientRect();
+  return { path: location.pathname, y: scrollY, nth, top };
+}
+
 /** The page as it stands, without its scripts: what lies above the museum. */
-function keepPage(link: Element) {
+function keepPage(link: Element, place = keepPlace(link)) {
   const kept: Kept = [];
   document.dispatchEvent(new CustomEvent("karman:keep", { detail: kept }));
   const valley = kept.find(Boolean);
@@ -95,10 +103,16 @@ function keepPage(link: Element) {
   copy
     .querySelectorAll("script, noscript, iframe, video, canvas, .way, .kc, link[rel=preload]")
     .forEach((el) => el.remove());
+  /* it may have begun to rise by now */
+  const ks = copy.querySelector<HTMLElement>("#ks");
+  if (ks) delete ks.dataset.way;
+  for (const el of [...(ks?.children ?? [])] as HTMLElement[]) {
+    el.style.removeProperty("translate");
+    el.style.removeProperty("clip-path");
+  }
+  copy.querySelector("[data-pressed]")?.removeAttribute("data-pressed");
   if (!put(PAGE, `<!doctype html>${copy.outerHTML}`)) forget(PAGE);
-  const nth = [...document.querySelectorAll(LINKS)].indexOf(link);
-  const { top } = link.getBoundingClientRect();
-  put(LEFT, JSON.stringify({ path: location.pathname, y: scrollY, nth, top } satisfies From));
+  put(LEFT, JSON.stringify(place));
 }
 
 /** In the museum: puts the page the visitor came from above the hall, out of sight, and returns it. One who came from
@@ -181,15 +195,28 @@ export function startWay(ks: HTMLElement, signal: AbortSignal) {
 
   const link = (e: Event) =>
     (e.target as Element | null)?.closest?.<HTMLAnchorElement>(`a[href^="${MUSEUM}"]`);
-  /* the page is kept while the finger is still down, so the fall begins at once */
+  /* the page is kept while the finger is still down, but not before the press shows */
   let kept = -1;
+  let lift: Lift | null = null;
+  const shown = () =>
+    new Promise<void>((done) => requestAnimationFrame(() => void setTimeout(done)));
   document.addEventListener(
     "pointerdown",
     (e) => {
       const a = link(e);
       if (!a || !walks() || ks.dataset.way) return;
-      keepPage(a);
-      kept = scrollY;
+      a.dataset.pressed = "";
+      const off = () => delete a.dataset.pressed;
+      for (const type of ["pointerup", "pointercancel"])
+        addEventListener(type, off, { once: true, signal });
+      void ready();
+      /* what the museum shows first if its hall takes too long */
+      new Image().src = `/gallery/open-${ks.dataset.mode === "dark" ? "dusk" : "day"}.webp`;
+      void shown().then(() => {
+        if (ks.dataset.way || signal.aborted) return;
+        keepPage(a);
+        kept = scrollY;
+      });
     },
     { passive: true, signal }
   );
@@ -208,15 +235,18 @@ export function startWay(ks: HTMLElement, signal: AbortSignal) {
   }
 
   const fall = async (a: HTMLAnchorElement) => {
+    const place = kept === scrollY ? null : keepPlace(a);
     ks.dataset.way = "wait";
+    lift = new Lift(ks);
+    await shown();
+    if (place) keepPage(a, place);
     const late = new Promise<null>((done) => setTimeout(done, PATIENCE_MS, null));
     const down = await Promise.race([ready(), late]);
     if (signal.aborted) return;
     if (down) {
-      if (kept !== scrollY) keepPage(a);
       ks.dataset.way = "fall";
       const stop = WORKS.indexOf(a.hash.slice(1) as (typeof WORKS)[number]) + 1;
-      const hall = await down.fall(stop);
+      const hall = await down.fall(stop, lift);
       if (put(HALL, hall)) put(NOTE, JSON.stringify({ at: Date.now() }));
     }
     location.assign(a.href);
@@ -227,6 +257,8 @@ export function startWay(ks: HTMLElement, signal: AbortSignal) {
   const reset = () => {
     if (ks.dataset.way !== "fall" && ks.dataset.way !== "wait") return;
     letGo();
+    lift?.dispose();
+    lift = null;
     delete ks.dataset.way;
   };
   /* before the browser keeps this page for the way back: it comes back as the visitor left it */

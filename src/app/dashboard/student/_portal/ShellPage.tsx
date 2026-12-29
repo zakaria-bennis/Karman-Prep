@@ -29,6 +29,7 @@ import { Chat, MistakeLog, Progress, Rewards, Schedule, Settings, SkillPage } fr
 import { useRailNow } from "./useShellEffects";
 import { useMounted } from "./useMounted";
 import { TabSkeleton } from "./TabSkeleton";
+import { TabWait } from "./LazyWait";
 import { SLIDE_OVER } from "./shellMotion";
 
 type Props = {
@@ -251,7 +252,7 @@ export const ShellPage = memo(function ShellPage({
             ) : skill && skill.name === arrived ? (
               <SkillPage skill={skill} drawn={!mounted} />
             ) : skill ? (
-              <Suspense fallback={<TabSkeleton tab="library" />}>
+              <Suspense fallback={<TabWait tab="library" />}>
                 <SkillPage skill={skill} />
               </Suspense>
             ) : folders ? (
@@ -307,7 +308,7 @@ export const ShellPage = memo(function ShellPage({
       {/* the tabs that load on their own (lazyTabs.tsx) suspend here, never the whole portal; while
               their code loads, and until the browser has started the page, the tab's own panels stand
               where it will be (TabSkeleton), so nothing jumps when it arrives */}
-      <Suspense fallback={<TabSkeleton tab={page} />}>
+      <Suspense fallback={<TabWait tab={page} />}>
         {unread && <DidntLoad />}
         {!unread &&
           !mounted &&
@@ -340,7 +341,7 @@ export const ShellPage = memo(function ShellPage({
             </motion.div>
           </AnimatePresence>
         )}
-        {page === "chat" && plan !== "practice" && mounted && (
+        {page === "chat" && menu.rail.includes("chat") && mounted && (
           <Chat key={plan} rail={rail} alone={plan === "private"} onTrail={setTrail} />
         )}
         {page === "homework" && !welcome && !entering && mounted && (

@@ -2,7 +2,7 @@
    numbers for the ships that ride on them. The fog, the light and the beam that fall on the water fall on everything that stands in it. */
 import { THREE } from "./kit";
 import { PRE } from "./paint";
-import { DOZE } from "./can-paint";
+import { SHOW } from "./can-paint";
 
 export const SEA = 1.145;
 /* which way each wave runs, how long it is, how high, how fast */
@@ -141,25 +141,23 @@ void main() {
   vec3 p = position; float in_ = normal.x; /* it calms down where it goes over the edge */
   p.y += swell(p.xz) * smoothstep(0.0, 0.13, in_);
   vAt = vRest = vBay = p; vN = vec3(0.0, 1.0, 0.0); vTone = vec4(1.0, 1.0, in_, 0.0);
-  vec4 w = modelMatrix * vec4(p, 1.0); vWorld = w.xyz;
+  vec4 w = modelMatrix * vec4(p, 1.0); vWorld = w.xyz / w.w;
   gl_Position = projectionMatrix * viewMatrix * w;
 }`;
 export const SEA_FRAG = /* glsl */ `${PRE}
-${DOZE}
+${SHOW}
 ${AIR}
 ${LOOKS}
 ${SURFACE}
 void main() {
   vec3 v = normalize(uEyeAt - vAt);
   vec3 c = water(vAt, 0.0).rgb;
-  float seam_, doze = dozing(seam_), e = 0.02;
-  vec2 g = vec2(swell(vAt.xz + vec2(e, 0.0)) - swell(vAt.xz), swell(vAt.xz + vec2(0.0, e)) - swell(vAt.xz)) / e;
-  c = mix(c, stone_(normalize(vec3(-g.x * 2.0, 1.0, -g.y * 2.0)), v), doze) + seam_ * vec3(1.0, 0.55, 0.16) * mix(1.7, 1.25, uDay);
   show(c, 1.0);
 }`;
 
 /* the painting: the same water, going on into the fog */
 export const DEEP = /* glsl */ `${PRE}
+${SHOW}
 ${AIR}
 ${LOOKS}
 ${SURFACE}
@@ -178,12 +176,9 @@ void main() {
     c = mix(c, fogged(water(P, max(far_, 0.0)).rgb, d, far_, P), smoothstep(0.0035, 0.012, -d.y));
   }
   /* the beam goes through the fog, and by day the sun does */
-  float front = mix(uSpan.x - 0.12, uSpan.y + 0.55, uWake), up_ = vBay.y + (rough3(vBay * 5.0) - 0.5) * 0.30, seam_ = front - up_;
   vec2 in_ = vec2(1.0 - abs(vTone.x * 2.0 - 1.0), 1.0 - abs(vTone.y * 2.0 - 1.0));
   c *= mix(0.60, 1.0, smoothstep(0.0, 0.05, min(in_.x, max(in_.y, step(vTone.y, 0.5)))));
-  c += step(0.0005, uWake) * step(uWake, 0.9995) * exp(-max(seam_, 0.0) * 22.0) * vec3(1.0, 0.62, 0.24) * 0.8;
-  float a = smoothstep(front + 0.03, front - 0.03, up_);
-  gl_FragColor = uRaw > 0.5 ? vec4(c * a, a) : vec4(clamp(film(c) + (grainy(gl_FragCoord.xy) - 0.5) / 255.0, 0.0, 1.0) * a, a);
+  show(c, 1.0);
 }`;
 
 /* what falls over the edge: threads that part, turn white and run on down the rock */
@@ -193,11 +188,11 @@ varying vec3 vAt, vRest, vN, vWorld, vBay;
 varying vec4 vTone;
 void main() {
   vAt = vBay = position; vRest = carry; vN = normal; vTone = tone / 255.0;
-  vec4 w = modelMatrix * vec4(position, 1.0); vWorld = w.xyz;
+  vec4 w = modelMatrix * vec4(position, 1.0); vWorld = w.xyz / w.w;
   gl_Position = projectionMatrix * viewMatrix * w;
 }`;
 export const SPILL_FRAG = /* glsl */ `${PRE}
-${DOZE}
+${SHOW}
 ${AIR}
 ${LOOKS}
 void main() {
@@ -216,9 +211,7 @@ void main() {
   vec3 clear_ = see(reflect(-v, n), 0.12) * f_ * 1.2 + mix(vec3(0.004, 0.012, 0.018), vec3(0.055, 0.105, 0.108), uDay);
   vec3 milk = (key / 3.1416 * (0.35 + 0.65 * max(dot(n, l), 0.0)) + see(n, 0.9) * 0.7) * vec3(0.80, 0.88, 0.92) * mix(vec3(0.34, 0.47, 0.66), vec3(0.86), uDay) + (glowOn(vAt, n) + glowOn2(vAt, n)) * 0.16 + beamOn(vAt) * 0.10;
   vec3 c = mix(clear_, milk, 0.16 + 0.84 * white); c *= uDim; c += key * pow(max(dot(reflect(-v, n), l), 0.0), 120.0) * 1.5;
-  float seam_, doze = dozing(seam_);
-  if (doze > 0.99 && uWake < 0.5) discard;
-  show(c + seam_ * vec3(1.0, 0.55, 0.16), a * hold * ends * mix(0.52, 0.94, white) * (1.0 - doze));
+  show(c, a * hold * ends * mix(0.52, 0.94, white));
 }`;
 
 /* everything that is built: hulls, spars, the tower. One paint for all of it; the fourth tone says what a thing is made of */
@@ -273,14 +266,14 @@ void main() {
   if (at.z < 0.0) at.xy = uEyeAt.xy + (at.xy - uEyeAt.xy) * uEyeAt.z / (uEyeAt.z - at.z);
   if (at.z < 0.15) at.z = 0.03 + 0.12 / (1.0 + (0.15 - at.z) / 0.12);
   vAt = vDeep > 0.0 ? at.xyz : vTrue; vBay = at.xyz;
-  vec4 w_ = modelMatrix * vec4(at.xyz, 1.0); vWorld = w_.xyz;
+  vec4 w_ = modelMatrix * vec4(at.xyz, 1.0); vWorld = w_.xyz / w_.w;
   gl_Position = projectionMatrix * viewMatrix * w_;
 }`;
 const THINGS = /* glsl */ `
 varying vec3 vTrue; varying float vDeep;
 uniform vec3 uTint, uTint2; uniform float uPanes, uSoaked, uHole;
 void clipped() {
-  if (vDeep > 0.0 && (abs(vBay.x + 0.006) > 1.035 || abs(vBay.y - 2.057) > 0.9375 || vBay.y > mix(uSpan.x - 0.12, uSpan.y + 0.55, uWake))) discard;
+  if (vDeep > 0.0 && (abs(vBay.x + 0.006) > 1.035 || abs(vBay.y - 2.057) > 0.9375)) discard;
 }
 vec3 stuff(int k, float shade, float ao, float dent, inout float r, inout float metal, inout float own) {
   vec3 q = vRest; float g = rough3(q * vec3(16.0, 230.0, 230.0)), b = rough3(q * 21.0), worn = 0.80 + 0.40 * shade; r = 0.66;
@@ -322,18 +315,16 @@ vec3 shone(vec3 c0, vec3 m, vec3 n, vec3 v, float r, float metal, float ao, floa
   return c;
 }
 void finish(vec3 c, vec3 m, vec3 v) {
-  float seam_, doze = vDeep > 0.0 ? 0.0 : dozing(seam_); if (vDeep > 0.0) seam_ = 0.0;
-  c = mix(c, stone_(m, v), doze) + seam_ * vec3(1.0, 0.55, 0.16) * mix(1.7, 1.25, uDay);
   if (vDeep > 0.0) c = fogged(c, normalize(vAt - uEyeAt), vDeep, vTrue);
   gl_FragColor = uRaw > 0.5 ? vec4(c, 1.0) : vec4(film(c) + (grainy(gl_FragCoord.xy) - 0.5) / 255.0, 1.0);
 }`;
-const HEADS = `${PRE}\n${DOZE}\n${AIR}\n${LOOKS}\n${THINGS}`;
+const HEADS = `${PRE}\n${SHOW}\n${AIR}\n${LOOKS}\n${THINGS}`;
 export const THING_FRAG = /* glsl */ `${HEADS}
 void main() {
   clipped();
   float line_ = ${SEA.toFixed(3)} + swell(vTrue.xz) - vTrue.y;
 #ifndef DRY
-  if (line_ > 0.004 && uWake > 0.4) discard;
+  if (line_ > 0.004) discard;
 #endif
   vec3 v = normalize(uEyeAt - vAt), n = normalize(vN); if (dot(n, v) < -0.1) n = -n;
   float r = 0.6, metal = 0.0, own = 0.0, ao = vTone.x, dent = vTone.y;
@@ -378,7 +369,7 @@ export const SAIL_FRAG = /* glsl */ `${HEADS}
 uniform vec3 uCanvas;
 void main() {
   clipped();
-  if (vTrue.y < ${SEA.toFixed(3)} + swell(vTrue.xz) && uWake > 0.4) discard;
+  if (vTrue.y < ${SEA.toFixed(3)} + swell(vTrue.xz)) discard;
   vec3 v = normalize(uEyeAt - vAt), n = normalize(vN); if (dot(n, v) < 0.0) n = -n;
   float u = vTone.x, w = vTone.y, wide = fwidth(u * 7.0);
   /* sewn from cloths: seams down it, a hem all round, reef bands across, stains */

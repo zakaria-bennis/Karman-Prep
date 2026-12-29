@@ -1,19 +1,139 @@
 /* The Private tutoring page, in the home page's world (.lit). It shares the Program page's frame (program.css:
    .pg-hero, .pg-sect, .pg-in, .pg-two, .pg-say, .pg-close). One rule to a line; never run Prettier on this. */
-.ks :is(.pv-hero, .pv-packs, .pv-close) {
+/* .cf is the call form itself: it also opens over onboarding, outside this page's sections, and without the color
+   its chosen day and time had no fill */
+.ks :is(.pv-hero, .pv-trust, .pv-book, .pv-packs, .pv-close, .cf) {
   --a: #2449b8;
 }
-.ks.lit[data-mode="dark"] :is(.pv-hero, .pv-packs, .pv-close) {
+.ks.lit[data-mode="dark"] :is(.pv-hero, .pv-trust, .pv-book, .pv-packs, .pv-close, .cf) {
   --a: #8fb0ff;
 }
 
-/* ---------- 1. the opening: the words and the portal's own calendar (BookingPane.tsx) on one screen, every line of
-   words from the same left edge ---------- */
+/* ---------- 1 and 2. the tutor who knows the student, and the update to the parents: words beside
+   a piece of the portal ---------- */
 .ks .pg-hero.pv-hero {
   min-height: 0;
-  padding-bottom: 28px;
   overflow: clip;
 }
+.ks .pg-in.pv-two {
+  width: min(1240px, 100%);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  justify-items: stretch;
+  gap: 32px clamp(32px, 5vw, 76px);
+  text-align: left;
+}
+.ks .pv-two .pg-say {
+  justify-items: start;
+  gap: 16px;
+  text-align: left;
+}
+.ks .pv-hero .pg-say {
+  animation: pv-in 0.6s var(--out) both;
+}
+.ks.lit .pv-two :is(h1, h2, h3, .lede),
+.ks.lit .pv-book h2 {
+  margin: 0;
+  text-align: left;
+  text-wrap: balance;
+}
+.ks.lit :is(.pv-trust, .pv-book) h2 {
+  font-size: clamp(31px, 3.5vw, 50px);
+  line-height: 1.1;
+}
+.ks.lit .pv-hero h1 {
+  font-size: clamp(34px, 4vw, 56px);
+  line-height: 1.08;
+}
+.ks .pv-hero .lede {
+  text-wrap: pretty;
+}
+.ks .pv-team {
+  list-style: none;
+  width: 100%;
+  max-width: 580px;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 14px 8px;
+}
+.ks .pv-team li {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
+}
+.ks .pv-team img {
+  width: 100%;
+  max-width: 76px;
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: 50% 20%;
+}
+.ks .pv-who {
+  margin: 0;
+  font-size: 16.5px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+/* pieces of the real portals, by day and by night */
+.ks .pv-screen {
+  justify-self: center;
+  width: 100%;
+  max-width: 639px;
+}
+.ks .pv-screen img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 18px;
+  box-shadow: 0 30px 60px -34px rgb(18 14 38 / 0.8);
+}
+@media (min-width: 1000px) {
+  .ks .pg-hero.pv-hero {
+    min-height: 100svh;
+    padding-top: 92px;
+    padding-bottom: 20px;
+  }
+  .ks .pg-in.pv-two {
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+  }
+  .ks .pv-trust .pv-two {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+  }
+}
+/* a low laptop screen holds the whole opening */
+@media (min-width: 1000px) {
+  .ks .pv-hero .pv-screen {
+    max-width: min(639px, calc((100svh - 130px) * 0.96));
+  }
+}
+@media (min-width: 1000px) and (max-height: 780px) {
+  .ks.lit .pv-hero h1 {
+    font-size: 44px;
+  }
+}
+/* a phone reads the words first, then the update they speak of */
+@media (max-width: 999px) {
+  .ks .pv-trust .pg-say {
+    order: -1;
+  }
+}
+@media (max-width: 520px) {
+  .ks .pv-team {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* ---------- 3. booking: the words and the portal's own calendar (BookingPane.tsx) on one screen ---------- */
 .ks .pg-in.pv-open {
   width: min(1320px, 100%);
   display: grid;
@@ -22,79 +142,26 @@
   gap: 20px;
   text-align: left;
 }
-.ks .pv-hero .pg-say {
-  gap: 12px;
-  animation: pv-in 0.6s var(--out) both;
-}
-.ks.lit .pv-hero :is(h1, h2, .lede) {
-  margin: 0;
-  text-align: left;
-}
-.ks.lit .pv-hero h1 {
-  font-size: clamp(34px, 5vw, 50px);
-  line-height: 1.08;
-  text-wrap: balance;
-}
-.ks.lit .pv-hero h2 {
-  font-size: clamp(25px, 2.2vw, 32px);
-  line-height: 1.12;
-  text-wrap: balance;
-}
-/* a laptop or wider: the words on the left, the calendar beside them at the height of the screen */
+/* a laptop or wider: the words on the left, the calendar beside them */
 @media (min-width: 1240px) {
-  .ks .pg-hero.pv-hero {
-    min-height: 100svh;
-    padding-top: 92px;
-    padding-bottom: 20px;
-  }
   .ks .pg-in.pv-open {
     grid-template-columns: minmax(0, 1fr) minmax(742px, 1.7fr);
-    grid-template-rows: 1fr auto auto 1fr;
-    gap: clamp(12px, 2.2svh, 20px) clamp(28px, 3vw, 48px);
-  }
-  .ks .pv-open > :not(.pv-cal) {
-    grid-column: 1;
-  }
-  .ks .pv-open > .pg-say {
-    grid-row: 1 / span 2;
-    align-self: end;
+    grid-template-rows: 1fr 1fr;
+    gap: 24px clamp(28px, 3vw, 48px);
   }
   .ks .pv-open > h2 {
-    grid-row: 3;
-    padding-top: clamp(8px, 2.4svh, 24px);
+    align-self: end;
   }
   .ks .pv-open > .pv-points {
-    grid-row: 4;
+    grid-area: 2 / 1;
   }
   .ks .pv-open > .pv-cal {
     grid-area: 1 / 2 / -1 / 3;
     align-self: center;
   }
-  .ks.lit .pv-hero h1 {
-    font-size: clamp(32px, min(3vw, 5.5svh), 52px);
-  }
-  .ks .pv-hero .lede {
-    font-size: clamp(16px, 1.25vw, 20px);
-  }
-  .ks .pv-open .pv-points {
-    align-content: start;
-    text-wrap: pretty;
-    gap: clamp(8px, 1.5svh, 16px);
-  }
-  /* the times stop level with the dates, so nothing is left empty under them */
-  .ks .pv-cal ul {
-    max-height: 190px;
-  }
-  .ks .pv-open .pv-points b {
-    font-size: clamp(19px, 1.5vw, 24px);
-  }
-  .ks .pv-open .pv-points span {
-    font-size: 16px;
-  }
 }
 @keyframes pv-in {
   from {
-    opacity: 0;
     transform: translateY(12px);
   }
 }
@@ -299,7 +366,6 @@
 }
 @keyframes sp-in {
   from {
-    opacity: 0;
     translate: 0 10px;
   }
 }
@@ -341,7 +407,7 @@
 /* the fox celebrating (.fxc) and the confetti (.cft): plan-world.css (components/site/deal), shared with
    the plan cards */
 
-/* ---------- what booking is like, beside the calendar; also what the guarantee asks, under the plans ---------- */
+/* ---------- what booking is like, beside the calendar ---------- */
 .ks .pv-points {
   list-style: none;
   margin: 0;
@@ -364,6 +430,9 @@
   font-weight: 600;
   line-height: 1.42;
   max-width: 28em;
+}
+.ks.lit[data-mode="dark"] .pv-points li {
+  text-shadow: 0 0 3px rgb(18 14 38 / 0.75), 0 1px 12px rgb(18 14 38 / 0.8);
 }
 .ks .cf-done {
   position: relative;
@@ -451,33 +520,59 @@
   outline-offset: 2px;
 }
 
-/* what to work on lies in a row of pills here, and the note to the tutor is left out, so the whole calendar down to
-   Confirm fits one screen */
-.ks .pv-cal ol {
-  display: flex;
-  flex-wrap: wrap;
+/* the plan sets the lesson, so here a student's requests are the one line to the tutor, without the portal's list of
+   skills to tap; the whole calendar down to Confirm fits one screen */
+.ks .pv-cal :is(ol, header) {
+  display: none;
+}
+/* by day this card is nearly white: an open day is a shade of ink on it, and a day with nothing open has no square */
+.ks.lit:not([data-mode="dark"]) .pv-cal button[data-open]:not([data-sky], [aria-pressed="true"]) > span {
+  background: rgb(36 73 184 / 0.13);
+  box-shadow: inset 0 0 0 1px rgb(36 73 184 / 0.28);
+}
+.ks.lit:not([data-mode="dark"]) .pv-cal [aria-label="Day"] button:not([data-open], [data-sky], [data-sat], [aria-pressed="true"]) > span {
+  box-shadow: none;
+}
+.ks.lit:not([data-mode="dark"]) .pv-cal ul button:not(:disabled, [aria-pressed="true"]) {
+  box-shadow: inset 0 0 0 1px rgb(36 73 184 / 0.28);
+}
+/* a low laptop screen holds the whole month and Confirm */
+@media (min-width: 1240px) and (max-height: 780px) {
+  .ks .pv-cal {
+    padding-block: 12px;
+  }
+  .ks .pv-cal [aria-label="Day"] button > span {
+    width: 40px;
+  }
 }
 .ks .pv-cal h3 {
-  margin-bottom: 8px;
+  font-size: 15px;
 }
 /* the demo's ring stays round the thing pressed */
 .ks .pv-cal [data-tap] {
   position: relative;
 }
-/* a phone stacks the calendar: its height is kept while it loads, so nothing under it moves */
+/* its height is kept while it loads, so nothing around it moves; a phone stacks it */
+@media (min-width: 521px) {
+  .ks .pv-cal {
+    min-height: 616px;
+  }
+}
+@media (min-width: 1240px) {
+  .ks .pv-cal {
+    min-height: 630px;
+  }
+}
+@media (min-width: 1240px) and (max-height: 780px) {
+  .ks .pv-cal {
+    min-height: 560px;
+  }
+}
 @media (max-width: 520px) {
   .ks .pv-cal {
     min-height: 890px;
   }
 }
-.ks .pv-cal ol button {
-  min-height: 44px;
-  gap: 9px;
-}
-.ks .pv-cal :is(ol small, input) {
-  display: none;
-}
-
 /* ---------- 2. two plans, the same size: black and blue, both shimmering ---------- */
 .ks .pv-packs .pg-in {
   justify-items: center;
@@ -525,12 +620,6 @@
     0 34px 60px -36px rgba(29, 26, 34, 0.55),
     inset 0 0 0 1px rgba(255, 255, 255, 0.9),
     inset 0 -1px 0 rgba(120, 130, 150, 0.35);
-}
-.ks.lit:not([data-mode="dark"]) .pl[data-plan="small"] .pg-tick circle {
-  fill: #2449b8;
-}
-.ks.lit:not([data-mode="dark"]) .pl[data-plan="small"] .pg-tick path {
-  stroke: #fff;
 }
 .ks .pl[data-plan="large"] {
   /* deep enough that the words hold 4.5 to 1 even with the light passing over them (measured 2026-12-23) */
@@ -633,14 +722,14 @@
   font-weight: 600;
   line-height: 1.34;
 }
-.ks .pl .pg-tick circle {
-  fill: #fffaf3;
-}
-.ks .pl .pg-tick path {
-  stroke: #17151c;
-}
-.ks .pl[data-plan="large"] .pg-tick path {
-  stroke: #1a37a0;
+.ks .pl-tick {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 .ks .pl .btn {
   margin-top: auto;
@@ -665,9 +754,70 @@
   opacity: 1;
   translate: 0 0;
 }
-.ks .pv-packs .more {
-  justify-self: center;
-  margin-top: 6px;
+/* the free call and the guarantee: beside the plans on a laptop, over them on anything narrower */
+.ks .pv-choose {
+  width: 100%;
+  display: grid;
+  gap: clamp(18px, 2.4vw, 34px);
+  align-items: center;
+  justify-items: center;
+}
+.ks .pv-side {
+  display: grid;
+  gap: 20px 40px;
+  text-align: left;
+}
+.ks .pv-side div {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 6px;
+}
+.ks.lit .pv-side h3 {
+  margin: 0;
+  font-family: var(--font-young-serif), Georgia, serif;
+  font-weight: 400;
+  font-size: clamp(21px, 1.7vw, 26px);
+  line-height: 1.15;
+  text-wrap: balance;
+}
+.ks .pv-side p {
+  margin: 0;
+  font-size: 16.5px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+@media (min-width: 1180px) {
+  .ks .pv-packs .pg-in {
+    width: min(1320px, 100%);
+  }
+  .ks .pv-choose {
+    grid-template-columns: minmax(0, 1fr) 236px;
+  }
+  .ks .pv-choose .pls {
+    margin-top: 0;
+  }
+  .ks .pv-side {
+    gap: 48px;
+  }
+}
+@media (max-width: 1179px) {
+  .ks .pv-side {
+    order: -1;
+    grid-template-columns: repeat(2, minmax(0, auto));
+  }
+}
+@media (max-width: 560px) {
+  .ks .pv-side {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+  .ks .pv-side div {
+    justify-items: center;
+  }
+  .ks.lit .pv-side :is(h3, p) {
+    display: none;
+  }
 }
 @media (max-width: 820px) {
   .ks .pls {
@@ -680,6 +830,10 @@
 .ks .pv-close .pg-in {
   justify-items: center;
   text-align: center;
+}
+/* a link to the form lands with the section's title in view, clear of the header */
+.ks .pv-close #call {
+  scroll-margin-top: 230px;
 }
 /* the call form by itself (/call): the same form, under the header, with its headline at the size of a section's */
 .ks .pv-alone {

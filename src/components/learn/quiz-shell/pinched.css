@@ -29,6 +29,9 @@ html:root [data-quiz-shell][data-pinched] .themed-question-table :is(td.sticky, 
   backdrop-filter: none;
   background: var(--quiz-solid);
 }
+html:root [data-quiz-shell][data-pinched] .themed-question-table [data-held] {
+  background-color: var(--quiz-solid);
+}
 /* its fade edges lie over the cells to hint the table scrolls: they lose only the blur and keep
    their own gradient (TableView.tsx EdgeFade), so no column is hidden while a student zooms to read */
 html:root [data-quiz-shell][data-pinched] .themed-question-table [data-fade] {

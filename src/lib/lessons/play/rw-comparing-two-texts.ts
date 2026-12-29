@@ -24,14 +24,15 @@ const parts: Part[] = [
       },
       {
         do: "sort",
-        say: "Text 1 only praises photos. Text 2 says they bring people in, but at a cost.",
+        say: "Keep one line for each text in mind.",
+        text: "**Text 1:** Photos bring new visitors to museums. The author names no problem. **Text 2:** Photos bring people in, but people who take photos remember less of the art.",
         ask: "Would both authors agree, or only one?",
         bins: ["Both", "Only one"],
         cards: [
           {
             text: "Photos can bring in new visitors.",
             bin: 0,
-            no: "Text 1 praises them for it, and Text 2 admits it.",
+            no: "Text 1 says so, and Text 2 admits it.",
           },
           {
             text: "People remember less after taking photos.",
@@ -70,7 +71,7 @@ const parts: Part[] = [
           { text: "The asteroid was the cause.", bin: 0, no: "Text 1 names only the asteroid." },
           { text: "Volcanoes did damage first.", bin: 1, no: "Only Text 2 has volcanoes." },
           {
-            text: "They were in trouble before it struck.",
+            text: "The dinosaurs were in trouble before the asteroid struck.",
             bin: 1,
             no: "Already weakened: that is Text 2.",
           },

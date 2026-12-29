@@ -15,8 +15,23 @@
   height: 100%;
   border: 0;
 }
+.ks .way-below img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
 .ks .way-below {
   clip-path: inset(100% 0 0 0);
+}
+/* the edge of the boards, right under the page: what shows the moment the page gives (lib/gallery/lift.ts) */
+.ks .way-edge {
+  top: 100lvh;
+  height: 8lvh;
+  background: linear-gradient(#c9b596, #8d7a5f);
+}
+.ks[data-mode="dark"] .way-edge {
+  background: linear-gradient(#33261b, #1a1411);
 }
 .ks .way-above {
   translate: 0 -101%;
@@ -35,9 +50,10 @@
   }
 }
 
-/* pressed, and the hall is not quite ready */
-.ks[data-way="wait"] {
-  cursor: progress;
+/* a press on a way down shows before anything else happens */
+.ks a[data-pressed] {
+  scale: 0.97;
+  opacity: 0.72;
 }
 /* the page goes up as one thing */
 .ks[data-way="fall"] > :not(.way, script, style, noscript) {
@@ -52,10 +68,10 @@
 .ks[data-way="in"] .gl-stage::before {
   background: var(--way-still) center / 100% 100%;
 }
-.ks:has(.gl[data-walk]) :is(.hd, .theme, .gl-rail, .gl-say) {
+.ks:has(.gl[data-walk]) :is(.hd, .theme, .gl-leave, .gl-say) {
   transition: opacity 0.4s ease;
 }
-.ks[data-way="in"]:has(.gl[data-walk]) :is(.hd, .theme, .gl-rail, .gl-pin) {
+.ks[data-way="in"]:has(.gl[data-walk]) :is(.hd, .theme, .gl-leave, .gl-pin) {
   animation: way-words 0.6s var(--out) both;
 }
 /* the title does not wait for the page's scripts, unless the visitor landed at one of the studies */
@@ -69,16 +85,17 @@
 }
 
 /* ---------- out: the hall's own words and buttons go first ---------- */
-.ks[data-way="rise"] :is(.hd, .theme, .gl-rail),
-.ks[data-way="rise"] .gl[data-walk] .gl-pin,
-.ks[data-way="rise"] .gl[data-walk] ~ .gl-week {
+.ks[data-way="rise"] :is(.hd, .theme, .gl-leave),
+.ks[data-way="rise"] .gl[data-walk] .gl-pin {
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.14s ease;
 }
 
 /* ---------- back: everything stands as it was left, and the live landscape fades in over its picture ---------- */
-.ks[data-way="back"] [data-backdrop] {
+/* only where a picture was kept; naming that also outweighs the valley's own photograph by night (SiteValley.module.css), which
+   weighed the same and won: another view of the mountains stood here and then jumped to the real one */
+.ks[data-way="back"][style*="--way-still"] [data-backdrop] {
   background-image: var(--way-still);
   background-size: 100% 100%;
 }
@@ -86,49 +103,25 @@
   transition: none !important;
 }
 
-/* the browser keeps the old page on the screen until the new one is painted, and then simply shows it */
+/* the old page's last picture lies under the new page until that is painted: no fade, and nothing blank between them */
 html:has(.ks:is([data-way="in"], [data-way="back"]))::view-transition-group(root),
+html:has(.ks:is([data-way="in"], [data-way="back"]))::view-transition-old(root),
 html:has(.ks:is([data-way="in"], [data-way="back"]))::view-transition-new(root) {
   animation: none;
+  mix-blend-mode: normal;
 }
-html:has(.ks:is([data-way="in"], [data-way="back"]))::view-transition-old(root) {
-  display: none;
+/* on the way in it lies on top for a moment and then fades: the new page is painted once before its picture of the hall is
+   ready, and its plain background showed for that one frame */
+html:has(.ks[data-way="in"])::view-transition-old(root) {
+  z-index: 1;
+  animation: way-hold 0.3s linear both;
 }
-
-/* ---------- the way out, beside the logo ---------- */
-.ks .hd .leave {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  min-height: 44px;
-  margin-right: auto;
-  padding: 0 10px;
-  color: inherit;
-  font-size: 16.5px;
-  font-weight: 700;
-  text-decoration: none;
-}
-.ks .hd .leave svg {
-  width: 20px;
-  height: 20px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2.2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  transition: translate 0.3s var(--out);
-}
-/* the narrowest phones: the word is enough */
-@media (max-width: 380px) {
-  .ks .hd .leave {
-    margin-left: 4px;
+@keyframes way-hold {
+  0%,
+  50% {
+    opacity: 1;
   }
-  .ks .hd .leave svg {
-    display: none;
-  }
-}
-@media (hover: hover) and (pointer: fine) {
-  .ks .hd .leave:hover svg {
-    translate: 0 -4px;
+  100% {
+    opacity: 0;
   }
 }

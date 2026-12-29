@@ -108,7 +108,7 @@ export async function actionSyncPhoto(
   input: unknown
 ): Promise<{ ok: true; photo: string | null } | Failure> {
   if (!emptySchema.safeParse(input).success) return { ok: false, error: "Try that again." };
-  const who = await ownStudent();
+  const who = await ownStudent({ adminToo: true });
   if (!who.ok) return who;
   if (isDevAuthBypassActive()) return { ok: false, error: "Pictures need a real sign-in." };
   let image: string | null = null;

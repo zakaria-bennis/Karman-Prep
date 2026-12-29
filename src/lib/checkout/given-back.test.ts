@@ -9,6 +9,7 @@ vi.mock("@/lib/integrations/stripe/client", () => ({
   createPlanPaySession: vi.fn(),
   stripe: {
     customers: { update: vi.fn() },
+    disputes: { list: async () => ({ data: [{ status: "needs_response" }] }) },
     paymentIntents: { retrieve: async () => ({ latest_charge: charge }) },
     checkout: {
       sessions: {

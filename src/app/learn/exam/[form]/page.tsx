@@ -2,6 +2,7 @@
 // unreachable when the week's three exams are used or a class or session is today
 // (src/lib/exams/start-rule.ts), unless the admin test switch opens it; an exam already started
 // always opens, since it keeps its own time.
+import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { loadQuizAccess } from "@/lib/assembler/plan-gate";
@@ -13,12 +14,30 @@ import { PlayViewer } from "@/app/dashboard/student/_portal/play/playViewer";
 import { ExamFlow } from "@/components/learn/exam/ExamFlow";
 import { createAdminClient } from "@/lib/supabase/server";
 import { loadOfficialStart } from "@/lib/guarantee/official-start";
-import { examPath, formOfShown, isPlacement } from "@/lib/exams/placement";
+import { examName, examPath, formOfShown, isPlacement, ledBackPath } from "@/lib/exams/placement";
+import { ledBackWords } from "@/lib/exams/running";
 import { daysUntil } from "@/lib/dates/test-day";
 
 export const dynamic = "force-dynamic";
 
-export default async function ExamPage({ params }: { params: Promise<{ form: string }> }) {
+/** The exam by the name the exam list gives it. */
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ form: string }>;
+}): Promise<Metadata> {
+  const shown = Number((await params).form);
+  const real = Number.isInteger(shown) && shown >= 1 && shown <= 99;
+  return { title: real ? examName(formOfShown(shown)) : "Full-length exam" };
+}
+
+export default async function ExamPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ form: string }>;
+  searchParams?: Promise<{ back?: string | string[] }>;
+}) {
   // the address carries the number shown (Exam 1 is the easiest); `form` is the stored exam behind it
   const shown = Number((await params).form);
   if (!Number.isInteger(shown) || shown < 1 || shown > 99) notFound();
@@ -67,10 +86,19 @@ export default async function ExamPage({ params }: { params: Promise<{ form: str
   if (state)
     return (
       <PlayViewer who={userId}>
-        <ExamFlow form={form} start={null} initial={state.view} student={student} />
+        <ExamFlow
+          form={form}
+          start={null}
+          initial={state.view}
+          student={student}
+          ledBack={(await searchParams)?.back === "1" ? ledBackWords(form) : null}
+        />
       </PlayViewer>
     );
   const info = await startInfo(userId, form, access, now, accountId).catch((error: unknown) => {
+    // another exam is running: back to it, on the clock it has
+    if (error instanceof ExamError && error.kind === "running" && error.form)
+      redirect(ledBackPath(error.form));
     if (error instanceof ExamError) return null;
     throw error;
   });

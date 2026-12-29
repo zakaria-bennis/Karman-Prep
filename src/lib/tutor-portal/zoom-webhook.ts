@@ -3,8 +3,11 @@
 //                             HMAC SHA-256 of plainToken keyed with the app's secret token
 //   every event               header x-zm-signature = "v0=" + hex HMAC SHA-256 of
 //                             "v0:{x-zm-request-timestamp}:{raw body}", keyed with the secret token
+//   app_deauthorized          a tutor removed the app in Zoom, so what we keep to reach it has to go
+//                             (https://developers.zoom.us/docs/integrations/oauth/, Deauthorization)
 // Events older than five minutes are refused, so a captured request cannot be replayed later.
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { z } from "zod";
 
 const hmac = (secret: string, text: string) =>
   createHmac("sha256", secret).update(text).digest("hex");
@@ -35,12 +38,32 @@ export function signatureOk(input: {
  *  would make the answer a valid signature for a forged event) is refused. */
 export const PLAIN_TOKEN = /^[A-Za-z0-9_-]{8,64}$/;
 
+const Id = z.string().min(1).max(200);
+/** What Karman reads of each event it listens for. */
+const Event = z.discriminatedUnion("event", [
+  z.object({
+    event: z.literal("endpoint.url_validation"),
+    payload: z.object({ plainToken: z.string().regex(PLAIN_TOKEN) }),
+  }),
+  z.object({ event: z.literal("app_deauthorized"), payload: z.object({ user_id: Id }) }),
+  z.object({
+    event: z.literal("recording.transcript_completed"),
+    payload: z.object({ object: z.object({ host_id: Id, start_time: Id }) }),
+  }),
+]);
+
 export type WebhookAnswer =
-  | { status: number; body: Record<string, unknown>; transcript?: undefined }
-  | { status: 200; body: { received: true }; transcript: { hostId: string; startTime: string } };
+  | { status: number; body: Record<string, unknown>; transcript?: undefined; removed?: string }
+  | {
+      status: 200;
+      body: { received: true };
+      transcript: { hostId: string; startTime: string };
+      removed?: undefined;
+    };
 
 /** Every request is checked against its signature first, the URL validation included; only then is
- *  it answered. A ready transcript is handed back for the route to fetch after answering. */
+ *  it answered. A ready transcript, or the Zoom user who removed the app, is handed back for the route to act
+ *  on after answering. */
 export function answerWebhook(input: {
   secret: string;
   raw: string;
@@ -51,31 +74,26 @@ export function answerWebhook(input: {
   const { secret, raw } = input;
   if (!signatureOk({ ...input, body: raw }))
     return { status: 401, body: { error: "Invalid signature" } };
-  let event: {
-    event?: string;
-    payload?: { plainToken?: unknown; object?: { host_id?: unknown; start_time?: unknown } };
-  };
+  let json: unknown;
   try {
-    event = JSON.parse(raw);
+    json = JSON.parse(raw);
   } catch {
     return { status: 400, body: { error: "Invalid JSON" } };
   }
-  if (event.event === "endpoint.url_validation") {
-    const token = event.payload?.plainToken;
-    return typeof token === "string" && PLAIN_TOKEN.test(token)
-      ? { status: 200, body: validationAnswer(token, secret) }
-      : { status: 400, body: { error: "Bad plainToken" } };
-  }
-  const o = event.payload?.object;
-  if (
-    event.event === "recording.transcript_completed" &&
-    typeof o?.host_id === "string" &&
-    typeof o.start_time === "string"
-  )
-    return {
-      status: 200,
-      body: { received: true },
-      transcript: { hostId: o.host_id, startTime: o.start_time },
-    };
-  return { status: 200, body: { received: true } };
+  const read = Event.safeParse(json);
+  if (!read.success)
+    return (json as { event?: unknown } | null)?.event === "endpoint.url_validation"
+      ? { status: 400, body: { error: "Bad plainToken" } }
+      : // signed, but nothing Karman listens for
+        { status: 200, body: { received: true } };
+  const { event, payload } = read.data;
+  if (event === "endpoint.url_validation")
+    return { status: 200, body: validationAnswer(payload.plainToken, secret) };
+  if (event === "app_deauthorized")
+    return { status: 200, body: { received: true }, removed: payload.user_id };
+  return {
+    status: 200,
+    body: { received: true },
+    transcript: { hostId: payload.object.host_id, startTime: payload.object.start_time },
+  };
 }

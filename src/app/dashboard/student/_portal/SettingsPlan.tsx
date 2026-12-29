@@ -21,6 +21,7 @@ import { findStripePrice, priceLabel, type BillingTerm } from "@/lib/integration
 import { DEFAULT_TERM, TERM_CHOICES, checkoutHref, offersPro } from "@/lib/portal/locks";
 import { actionPlanState } from "@/lib/portal/settings-plan-actions";
 import { planStateLine, readChoice, type PlanState } from "@/lib/portal/settings-rules";
+import { seatWaitsLine } from "@/lib/plans/opening-words";
 import { PLAN_NAMES } from "@/lib/student/plan-gate";
 import { CHECKOUT_NOTICES, noticeOf } from "@/lib/checkout/notices";
 import type { Plan } from "./plans";
@@ -121,13 +122,8 @@ export function PlanPane({ plan, onGo, dark }: PaneProps) {
   };
 
   const planId = state?.planId ?? real?.planId ?? STAND_IN[plan].planId;
-  const left = real
-    ? real.schedule
-      ? hours(real.schedule.account).left
-      : null
-    : plan === "private"
-      ? 12
-      : null;
+  const ledger = real?.schedule ? hours(real.schedule.account) : null;
+  const left = real ? (ledger?.left ?? null) : plan === "private" ? 12 : null;
   // a student already paying for Pro is never offered it again
   const canUpgrade = !!state && !state.renewing && offersPro(planId);
   const offer = choice && canUpgrade ? choice : null;
@@ -141,8 +137,9 @@ export function PlanPane({ plan, onGo, dark }: PaneProps) {
   const saidFirst = cohortEnded || notRunning;
 
   // on whichever card shows the plan: the one below, or a renewing plan's own billing page
-  const wayOn = saidFirst && (
+  const wayOn = (saidFirst || state?.cohortOpens) && (
     <>
+      {state?.cohortOpens && <Row name="Cohort" note={seatWaitsLine(state.cohortOpens.at)} />}
       {cohortEnded && (
         <Row name="Talk to us first">
           <Link className={kit.quiet} href="/call">
@@ -165,7 +162,11 @@ export function PlanPane({ plan, onGo, dark }: PaneProps) {
       <Row name={PLAN_NAMES[planId]} note={line ?? undefined} />
       {wayOn}
       {left !== null && (
-        <Row name={`${hoursText(left)} ${left === 1 ? "hour" : "hours"} left`}>
+        // booked hours are off "left" but still to be held, and they keep the plan open too
+        <Row
+          name={`${hoursText(left)} ${left === 1 ? "hour" : "hours"} left`}
+          note={ledger?.booked ? `${hoursText(ledger.booked)} booked` : undefined}
+        >
           <button type="button" className={kit.go} onClick={() => onGo("schedule")}>
             Add hours
           </button>

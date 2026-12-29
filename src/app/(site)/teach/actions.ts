@@ -12,10 +12,27 @@ import { filesOf, isOpen, saveAbout, submit, uploadLink, type Own } from "@/lib/
 import { sendMail } from "@/lib/mail/send";
 import { applicationReceived } from "@/lib/mail/tutor";
 import { appUrl, later, referenceOf, tellFounder } from "@/lib/reserve/notify";
+import { takeAsk } from "@/lib/question-ask/limit";
 import { actionIp, withinLimit } from "@/lib/security/rate-limit";
 
 export type Fields = Partial<Record<string, string>>;
 type Bad = { ok: false; fields: Fields } | { ok: false; error: "server" | "many" | "gone" };
+
+/** Applications begun in a day for one email address, and from one connection (a campus shares one). */
+const A_DAY = { email: 5, connection: 40 };
+
+/** Whether another application may begin today. A count that could not be read turns nobody away. */
+async function roomToday(email: string): Promise<boolean> {
+  const full = async (key: string, most: number) => {
+    const taken = await takeAsk(key, most);
+    return !taken.ok && taken.why === "limit";
+  };
+  const ip = await actionIp();
+  return !(
+    (await full(`apply:${email}`, A_DAY.email)) ||
+    (ip !== "unknown" && (await full(`apply-from:${ip}`, A_DAY.connection)))
+  );
+}
 
 const allowed = async () => withinLimit("form", await actionIp());
 
@@ -45,6 +62,7 @@ export async function startApplication(
   const own = ownSchema.safeParse(was);
   const { name, email, phone } = parsed.data;
   try {
+    if (!(await roomToday(email.toLowerCase()))) return { ok: false, error: "many" };
     return {
       ok: true,
       own: await saveAbout({ name, email, phone }, own.success ? own.data : null),

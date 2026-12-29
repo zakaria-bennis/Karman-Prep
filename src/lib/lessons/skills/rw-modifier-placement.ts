@@ -5,7 +5,7 @@ const lesson: Lesson = {
   spot: "The sentence opens with a describing phrase and a comma, such as <i>Built in 1888,</i> or <i>Hoping to win,</i> and the choices finish the sentence in different ways.",
   rules: [
     "Opening phrase, comma, then the noun it describes",
-    "The chef's dishes is not the chef",
+    "Phrase about the chef? Put the chef next, not the chef's dishes",
     "Naming the doer later is still wrong",
   ],
   figure: {
@@ -88,22 +88,13 @@ const lesson: Lesson = {
     },
     {
       name: "Possessive dangler",
-      text: "Amira's pace puts pace after the comma, not Amira. A possessive is a describing word, so the noun it owns is the one the phrase now describes.",
+      text: "In Running every day, Amira's pace improved, the noun after the comma is pace, not Amira. A possessive is a describing word, so the noun it owns is the one the phrase now describes.",
     },
     {
       name: "Passive dodge",
-      text: "A pace was kept by Amira names the right person, but too late. The doer has to come first, right after the comma.",
+      text: "In Running every day, a fast pace was kept by Amira, the right person is named, but too late. The doer has to come first, right after the comma.",
     },
   ],
-  tip: {
-    kind: "reading",
-    title: "Ask who is doing it",
-    steps: [
-      "Read the opening phrase and ask: who or what is doing this, or having this done?",
-      "Say the answer out loud before you look at the choices.",
-      "Check the first noun of each choice, and keep only the one that matches your answer.",
-    ],
-  },
   quiz: [
     {
       passage:

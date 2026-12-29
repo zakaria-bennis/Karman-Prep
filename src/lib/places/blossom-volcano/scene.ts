@@ -62,11 +62,12 @@ vec3 lamps(vec2 at, vec3 dir, float far, float lake) {
     if (r.x > (k == 2 ? .16 : .0) + (k == 0 ? .42 : .30) * town) continue;
     float off = x - (cell + .3 + .4 * r.y) * wide, high = (2.5 + (k == 1 ? 30. * r.y * r.z : 5. * r.z)) / 1150.; // a few stand up the slope
     float power = (.05 + 1.0 * pow(r.z, 4.)) * (k == 2 ? 1.5 : 1.);
-    float whole = smoothstep(0., .22, .5 - abs(x / wide - cell - .5)); // its glow ends before the next one's room
+    float room = .4 * pow(.3 * wide, 2.); // its glow is round, and ends before the next one's room
     vec3 warm = r.z > .76 && r.z < .83 ? vec3(.72, .88, 1.) : r.z < .90 ? vec3(1., .70, .40) : vec3(1., .80, .56);
     float up = z + uEye / 1150. - high;
     if (lake < .5) {
-      all += warm * power * (exp(-(off * off + up * up) / .0000007) * 2.2 + whole * exp(-(off * off + up * up) / .000012) * .16 + whole * exp(-(off * off + up * up * .4) / .00016) * .006);
+      float away = off * off + up * up;
+      all += warm * power * (exp(-away / .0000007) * 2.2 + exp(-away / min(room, .000012)) * .16 + exp(-away / min(room, .00016)) * .006);
     } else {
       float down = -z - high; // its image starts as deep as it stands high, and trails toward us
       float shake = (noise(vec2(z * 90., uTime * .21 + r.x)) - .5) * .0022;
@@ -100,6 +101,23 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   light = mix(light, mix(vec3(.030, .044, .060), vec3(.60, .66, .74), uLight), mist * .34);
   return mix(light, petal, clamp(some, 0., 1.) * .85);
 }
+// How much of the sky the water shows here: the far land's own outline tells, thrown up and down by level ripples. (The
+// drawn mirror cannot: the snow in it is as bright as the sky.) The boughs over us lie elsewhere in the water.
+float mirrored(vec2 at) {
+  vec3 dir = look(at);
+  dir /= dir.y;
+  float up = -dir.z, open = 0.;
+  float rows = noise(vec2(dir.x * 2.3 + uTime * .006, up * 23. - uTime * .016)) + .5 * noise(vec2(dir.x * 5.1 - uTime * .011, up * 47. + uTime * .027)) - .75;
+  // the trees on the hill on the right lie in it as level smears, not as combs: that takes many looks to the side
+  float hill = smoothstep(.50, .62, dir.x), looks = hill > 0. ? 45. : 11.;
+  for (float i = 0.; i < looks; i++) {
+    float aside = (fract(i * .618034) - .5) * (.004 + .022 * hill);
+    vec2 there = clamp(onPicture(vec3(dir.x + aside, 1., max(up + .015 * rows * (1. - .5 * hill) + .0033 * (i / looks - .5) * (1. + hill), .002))), .001, .999);
+    float d = texelFetch(uDepth, ivec2(there * vec2(textureSize(uDepth, 0))), 0).r; // dot by dot: between a bough and the sky lies no hill
+    open += max(step(.99, d), step(d, .486) * step(.037, up)) / looks; // .486: 300 metres
+  }
+  return open;
+}
 // the lamps are not dimmed by the evening: they shine in it
 vec3 lit(vec3 light, vec2 at, vec3 dir, float far) {
   return uLight < 1. ? light + lamps(at, dir, far, mask(at)) * (1. - uLight) : light;
@@ -117,7 +135,8 @@ const EVENING = eveningOf({
   own: 0.5,
   snow: [0.062, 0.036, 0.026],
   water: 0.9,
-  spread: 0.16,
+  mirror: "mirrored",
+  soft: true,
 });
 
 export const load = loadPlate("blossom-volcano", {

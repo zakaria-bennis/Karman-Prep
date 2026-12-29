@@ -2,9 +2,9 @@
 
 // Schedule: the tutor's week, Sunday to Saturday, laid out as the week on the student's Homework is:
 // one column a day, today lifted, each session tinted by its sort. Arrows step from week to week.
-// Pressing a session opens what can be done about it: its brief or its class, Zoom, a message, its
+// Pressing a session opens what can be done about it: the student's page or the class, Zoom, a message, its
 // status or its attendance once held, and canceling. A Karman tutor's students book the times open on
-// their calendar; an outside tutor adds their own here (OwnSession.tsx). On a phone the days stack, and an
+// their calendar; an outside tutor adds and moves their own here (OwnSession.tsx, MoveSession.tsx). On a phone the days stack, and an
 // empty day is left out.
 import { useRef, useState, type ReactNode } from "react";
 import { arrive } from "@/app/dashboard/student/_portal/homeworkMotion";
@@ -17,8 +17,10 @@ import type { TutorSession } from "@/lib/tutor-portal/types";
 import { AttendSheet, type AttendClass } from "./AttendSheet";
 import { Empty, Head, Sheet } from "./Bits";
 import { actionCancelSession } from "./booking-actions";
+import { CalendarLine } from "./CalendarLine";
 import { markDone } from "./doneToday";
 import type { Go } from "./go";
+import { MoveSession, otherWeeks } from "./MoveSession";
 import { AddSession, JoinNext } from "./OwnSession";
 import { actionCancelOwnSession } from "./own-session-actions";
 import { StartZoom } from "./StartZoom";
@@ -199,6 +201,7 @@ export default function Schedule({ onGo }: { onGo: Go }) {
             }
           />
         )}
+        {own && <CalendarLine onGo={onGo} />}
       </section>
       <Sheet open={open !== null} title={open?.who ?? "Session"} onClose={() => setOpen(null)}>
         {open && (
@@ -222,6 +225,18 @@ export default function Schedule({ onGo }: { onGo: Go }) {
             onCanceled={() => {
               setGone((was) => [...was, open.id]);
               setOpen(null);
+            }}
+            onMoved={(to) => {
+              setOpen(null);
+              // to the week it is in now, so the tutor sees it there
+              const there = new Date(to);
+              there.setHours(0, 0, 0, 0);
+              there.setDate(there.getDate() - there.getDay());
+              const by = Math.round((there.getTime() - sunday.getTime()) / (7 * 86_400_000));
+              if (by !== 0 && week + by <= LAST) {
+                setWeek(week + by);
+                requestAnimationFrame(() => arrive(body.current, by > 0 ? 1 : -1));
+              }
             }}
           />
         )}
@@ -248,6 +263,7 @@ function Session({
   onGo,
   onAttend,
   onCanceled,
+  onMoved,
 }: {
   of: TutorSession;
   wants: Wants;
@@ -255,10 +271,13 @@ function Session({
   onGo: Go;
   onAttend: () => void;
   onCanceled: () => void;
+  /** With its new time (ISO). */
+  onMoved: (to: string) => void;
 }) {
-  const { readOnly } = useTutor();
+  const { readOnly, sessions } = useTutor();
   const student = useStudentById()(of.studentId);
   const [sure, setSure] = useState(false);
+  const [moving, setMoving] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const over = Date.parse(of.end) <= now;
@@ -278,12 +297,21 @@ function Session({
     onCanceled();
   };
 
+  if (moving)
+    return (
+      <MoveSession
+        of={of}
+        first={student?.first ?? of.who}
+        onKeep={() => setMoving(false)}
+        onMoved={onMoved}
+      />
+    );
   if (sure)
     return (
       <>
         <p className={s.when}>
           {of.kind === "own"
-            ? `It leaves your Schedule and ${student?.first ?? of.who}'s. Tell them yourself.`
+            ? `This takes the session off your Schedule, and ${student?.first ?? of.who} will no longer see it in Karman.${otherWeeks(of, sessions).length > 0 ? " Your other weeks together stay." : ""} We don't email students about it.`
             : `${student?.first ?? of.who} and their parents get an email, and the hours go back to them. They book a new time on your calendar.`}
         </p>
         {error && <Say tone="problem">{error}</Say>}
@@ -302,7 +330,7 @@ function Session({
             disabled={busy}
             onClick={() => setSure(false)}
           >
-            Keep it
+            Keep session
           </button>
         </div>
       </>
@@ -357,7 +385,7 @@ function Session({
           </button>
         ) : student ? (
           <button type="button" className={main} onClick={() => onGo({ student: student.clerkId })}>
-            {over ? `Open ${student.first}'s page` : "Open brief"}
+            Open {student.first}&apos;s page
           </button>
         ) : null}
         {!door && zoom}
@@ -368,6 +396,11 @@ function Session({
             onClick={() => onGo({ page: "chat", chatWith: student.clerkId })}
           >
             Message
+          </button>
+        )}
+        {of.kind === "own" && ahead && !of.noteSent && !readOnly && (
+          <button type="button" className={kit.quiet} onClick={() => setMoving(true)}>
+            Move session
           </button>
         )}
         {of.kind !== "class" &&

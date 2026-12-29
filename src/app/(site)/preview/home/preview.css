@@ -3,32 +3,6 @@
    scroll, the site's own --out curve for what arrives by itself, and one move for everything else, forward:
    words come up from far away and leave past the visitor. */
 
-/* the paper's colors are registered so they can ease with the light and dark switch, like the site's mist */
-@property --pv-paper {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: rgb(245, 238, 226);
-}
-@property --pv-shade {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: rgba(70, 44, 14, 0.26);
-}
-@property --pv-edge {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: rgba(29, 26, 34, 0.55);
-}
-.ks.pv.theming {
-  transition:
-    --glow 0.65s linear,
-    --mist 0.6s ease,
-    --pv-paper 0.6s ease,
-    --pv-shade 0.6s ease,
-    --pv-edge 0.6s ease,
-    color 0.6s ease !important;
-}
-
 .ks.pv {
   /* Karman's paper: warm by day, night paper by dark; the shade is the paper's thickness at a cut's edge */
   --pv-paper: rgb(245, 238, 226);

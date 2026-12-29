@@ -7,6 +7,7 @@
 
 import { z } from "zod";
 import { SCHOOL_PLAN, TUTOR_AFFILIATE_PLAN } from "@/lib/marketing/offer";
+import { affiliateAccess } from "@/lib/tutor-affiliate/rules";
 import type { PlanUsage } from "./access";
 import {
   GRANT_PLAN_IDS,
@@ -16,6 +17,8 @@ import {
   mergeEntitlements,
   type SubscriptionPlanId,
 } from "./catalog";
+import { accessDateOf, type SatDateMove } from "./access-date";
+import { openingOf, type DepositSeats } from "./cohort-opening";
 import { cohortSatFor, NO_COHORT_SATS, type CohortSats } from "./cohort-sat";
 import { isPurchaseAccessOpen, purchaseAccessEndsAt } from "./purchase-access";
 import {
@@ -39,21 +42,18 @@ import type {
 import { supabasePlanDataSource } from "./supabase-source";
 
 export * from "./plan-data";
-export { COUNTED_RUN_KINDS, supabasePlanDataSource } from "./supabase-source";
+export { COUNTED_RUN_KINDS, countedQuestionIds, supabasePlanDataSource } from "./supabase-source";
 
 // ---------- Rules (pure) ----------
 
 const isSubscriptionPlanId = (value: string | null): value is SubscriptionPlanId =>
   (SUBSCRIPTION_PLAN_IDS as readonly (string | null)[]).includes(value);
 
-/** active and trialing count; past_due counts until current_period_end. */
+/** active and trialing count. A renewal that failed (past_due) ends Pro at once (founder, 2026-12-28) and
+ *  comes back when it is paid; an outside tutor's own plan has a few days more (tutor-affiliate/rules.ts). */
 export function isSubscriptionActive(sub: SubscriptionRecord, now: Date): boolean {
-  if (sub.status === "active" || sub.status === "trialing") return true;
-  return (
-    sub.status === "past_due" &&
-    sub.currentPeriodEnd !== null &&
-    Date.parse(sub.currentPeriodEnd) > now.getTime()
-  );
+  if (sub.planId === "tutor-affiliate") return affiliateAccess(sub, now) === "active";
+  return sub.status === "active" || sub.status === "trialing";
 }
 
 /** Started, not expired, not revoked. (Affiliate grants also need an active sponsor.) */
@@ -79,7 +79,8 @@ const earlier = (a: string | null, b: string | null) =>
  * rows plus their affiliate sponsors' rows; the rest are ignored. A purchase
  * grant also counts only until its SAT day is over (purchase-access.ts): for a
  * Cohort, its own cohort's SAT when one is known that had not come when it was
- * bought (cohort-sat.ts, cohortSatFor), otherwise the user's saved SAT date.
+ * bought (cohort-sat.ts, cohortSatFor), otherwise the date its access follows from the ones
+ * the user saved: the first, one later date, and any later one agreed to (access-date.ts).
  *
  * Except Private hours: they never end with an SAT while any of them are not yet
  * held (founder, 2026-12-17: "we should never just take out users' hours just
@@ -93,18 +94,24 @@ export function resolvePlan(input: {
   grants: readonly PlanGrant[];
   /** The user's `sat_test_date` (YYYY-MM-DD); null when none is set. */
   satTestDate: string | null;
+  /** Every change of that date (access-date.ts); absent when nothing is recorded. */
+  satDateMoves?: readonly SatDateMove[];
   /** The SATs the user's Cohort could end with (cohort-sat.ts, CohortSats); absent when none is
    *  known. Each Cohort purchase takes its own (cohortSatFor). */
   cohortSats?: CohortSats;
   /** True when some of the student's Private hours are not yet held (unbooked, or booked for a
    *  session still to come): their packages then outlast the SAT. Absent or false: the SAT rule. */
   privateHoursLeft?: boolean;
+  /** The Cohort deposits that open two weeks before the first class (cohort-opening.ts); absent when
+   *  there are none. */
+  depositSeats?: DepositSeats;
   now?: Date;
 }): ResolvedPlan {
   const { userId, subscriptions, grants, satTestDate } = input;
   const cohortSats = input.cohortSats ?? NO_COHORT_SATS;
   const now = input.now ?? new Date();
   const sources: PlanSource[] = [];
+  const waiting: (string | null)[] = [];
   for (const sub of subscriptions) {
     if (sub.userId !== userId || !isSubscriptionActive(sub, now)) continue;
     if (!isSubscriptionPlanId(sub.planId)) {
@@ -133,10 +140,23 @@ export function resolvePlan(input: {
     // the Cohort ends with its own SAT, whatever date the student saves (founder, 2026-12-09): its own
     // seat's, and a class's still on sale when it was bought (an earlier cohort never dates it)
     const satDay =
-      (grant.planId === "cohort" ? cohortSatFor(cohortSats, grant) : null) ?? satTestDate;
+      (grant.planId === "cohort" ? cohortSatFor(cohortSats, grant) : null) ??
+      accessDateOf({
+        saved: satTestDate,
+        moves: input.satDateMoves ?? [],
+        since: grant.startsAt,
+      }).day;
     const satOver = purchase && !isPurchaseAccessOpen(satDay, now);
     const forHours = satOver && isPrivatePlan(grant.planId) && input.privateHoursLeft === true;
     if (satOver && !forHours) continue;
+    // a Cohort seat held with the deposit opens two weeks before its first class (founder, 2026-12-28)
+    if (purchase && grant.planId === "cohort" && grant.sourceRef) {
+      const opening = openingOf(input.depositSeats?.[grant.sourceRef], now);
+      if (!opening.open) {
+        waiting.push(opening.at);
+        continue;
+      }
+    }
     sources.push({
       kind: grant.source,
       planId: grant.planId,
@@ -156,6 +176,11 @@ export function resolvePlan(input: {
     planIds: planIds.length ? planIds : ["free"],
     entitlements: mergeEntitlements(planIds),
     sources,
+    // the nearest day known; none once a Cohort is open
+    ...(waiting.length && !planIds.includes("cohort")
+      ? { cohortOpens: { at: waiting.filter((at) => at !== null).sort()[0] ?? null } }
+      : {}),
+    ...(subscriptions.some((s) => s.userId === userId) ? { hadPlan: true as const } : {}),
   };
 }
 
@@ -270,24 +295,34 @@ export async function getPlan(
     .filter((grant) => grant.source === "purchase" && grant.planId === "cohort")
     .map((grant) => grant.sourceRef)
     .filter((ref): ref is string => !!ref);
-  const [sponsors, satTestDate, cohortSats] = await Promise.all([
+  const purchases = current.filter((grant) => grant.source === "purchase");
+  const [sponsors, satTestDate, satDateMoves, cohortSats, depositSeats] = await Promise.all([
     sponsorIds.size ? source.subscriptions([...sponsorIds]) : [],
-    current.some((grant) => grant.source === "purchase") ? source.satTestDate(id) : null,
+    purchases.length ? source.satTestDate(id) : null,
+    purchases.length ? source.satDateMoves?.(id) : undefined,
     cohortRefs.length ? source.cohortSats(id, cohortRefs) : NO_COHORT_SATS,
+    cohortRefs.length ? source.depositSeats?.(id, cohortRefs) : undefined,
   ]);
   // asked only once a Private package's SAT is over: whether its hours outlast it
-  const privateHoursLeft =
-    current.some((g) => g.source === "purchase" && isPrivatePlan(g.planId)) &&
-    !isPurchaseAccessOpen(satTestDate, now)
-      ? await hoursLeftOf(id, source)
-      : undefined;
+  const privateHoursLeft = purchases.some(
+    (g) =>
+      isPrivatePlan(g.planId) &&
+      !isPurchaseAccessOpen(
+        accessDateOf({ saved: satTestDate, moves: satDateMoves ?? [], since: g.startsAt }).day,
+        now
+      )
+  )
+    ? await hoursLeftOf(id, source)
+    : undefined;
   return resolvePlan({
     userId: id,
     subscriptions: [...own, ...sponsors],
     grants,
     satTestDate,
+    satDateMoves,
     cohortSats,
     privateHoursLeft,
+    depositSeats,
     now,
   });
 }
@@ -392,8 +427,8 @@ export async function grantPlan(
 /**
  * The Stripe webhook's call after a one-time payment (cohort, private-10,
  * private-20). Idempotent on the checkout session id. `getPlan` keeps it open
- * until its SAT day is over: the Cohort's own SAT, or the student's saved date
- * for Private hours.
+ * until its SAT day is over: the Cohort's own SAT, or for Private hours the date
+ * their access follows (access-date.ts).
  *
  * A Private package never ends with an SAT while any of its hours are not yet
  * held (resolvePlan).

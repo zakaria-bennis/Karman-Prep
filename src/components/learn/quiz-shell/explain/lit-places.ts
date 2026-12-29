@@ -260,15 +260,19 @@ export function cellOf(pane: HTMLElement, q: ExplainedQuestion, value: Value): E
 }
 
 /** What is in sight of a table too wide for the page, which is swiped in a frame of its own: from its pinned
- *  first column to the frame's edge. Null for a table that shows whole, and for the pinned column. */
+ *  first column, and those held beside it (wide-table.ts), to the frame's edge. Null for a table that shows
+ *  whole, and for the pinned column. */
 export function viewOf(cell: Element): { frame: HTMLElement; left: number; right: number } | null {
   const frame = cell.closest<HTMLElement>('[role="region"]');
   const pinned = cell.parentElement?.firstElementChild;
   if (!frame || !pinned || pinned === cell || frame.scrollWidth <= frame.clientWidth + 1)
     return null;
+  const before = [...(cell.parentElement?.children ?? [])].filter(
+    (c) => c === pinned || (c.matches("[data-held]") && !cell.matches("[data-held]"))
+  );
   return {
     frame,
-    left: pinned.getBoundingClientRect().right,
+    left: Math.max(...before.map((c) => c.getBoundingClientRect().right)),
     right: frame.getBoundingClientRect().right,
   };
 }
@@ -289,44 +293,6 @@ export function saysValue(say: string, value: string): boolean {
     if (!/[\p{L}\p{N}]$|\d\.$/u.test(before) && !/^(?:[\p{L}\p{N}]|\.\d)/u.test(after)) return true;
   }
   return false;
-}
-
-/** Slides a wide table sideways until the cells a step talks about are in sight: the first of them always,
- *  the others as far as there is room. */
-export function slideTo(cells: readonly Element[], smooth: boolean) {
-  const cell = cells.find(viewOf);
-  const table = cell?.closest("table");
-  const names = table?.querySelector<HTMLElement>("tbody tr > :first-child");
-  // the room an earlier step gave to the names of the rows (below)
-  names?.style.removeProperty("min-width");
-  delete table?.dataset.room;
-  const view = cell && viewOf(cell);
-  if (!view) return;
-  let [from, to] = [Infinity, -Infinity];
-  for (const other of cells) {
-    if (viewOf(other)?.frame !== view.frame) continue;
-    const c = other.getBoundingClientRect();
-    const [left, right] = [Math.min(from, c.left), Math.max(to, c.right)];
-    if (from === Infinity || right - left <= view.right - view.left) [from, to] = [left, right];
-  }
-  let by = to > view.right ? to - view.right : from < view.left ? from - view.left : 0;
-  // it stops at the edge of a column, never with half of one beside the names of the rows
-  if (by >= 0) {
-    const row = [...(cell.parentElement?.children ?? [])].map((c) => c.getBoundingClientRect());
-    const edge = row.map((c) => c.left - view.left).find((left) => left >= by - 1);
-    if (edge !== undefined && edge <= from - view.left + 1) {
-      by = edge;
-      // at its end a table stops wherever its last column does, and "58,346" would read as "346": the names
-      // take the room that is missing
-      const { scrollWidth, clientWidth, scrollLeft } = view.frame;
-      const missing = by - (scrollWidth - clientWidth - scrollLeft);
-      if (table && names && missing > 0) {
-        names.style.minWidth = `${names.getBoundingClientRect().width + missing}px`;
-        table.dataset.room = String(missing);
-      }
-    }
-  }
-  if (Math.abs(by) > 1) view.frame.scrollBy?.({ left: by, behavior: smooth ? "smooth" : "auto" });
 }
 
 /** The curve of the table's corner this cell sits in, so its light never pokes past the frame. */

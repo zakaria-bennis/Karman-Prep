@@ -129,6 +129,20 @@ const parts: Part[] = [
         ],
         why: "At $x = 2$ the height was 5. Now the height is $-5$.",
       },
+      {
+        do: "choose",
+        say: "A minus sign **inside** turns every $x$ into its opposite.",
+        text: "The point $(2, 5)$ is on the graph of $y = f(x)$.",
+        ask: "Which point must be on the graph of $y = f(-x)$?",
+        options: ["$(-2, 5)$", "$(2, -5)$", "$(-2, -5)$"],
+        right: 0,
+        no: [
+          null,
+          "The minus sign is inside, so the height stays 5.",
+          "Only $x$ changes. The height stays 5.",
+        ],
+        why: "Put in $-2$: $f(-(-2)) = f(2) = 5$.",
+      },
     ],
   },
   {

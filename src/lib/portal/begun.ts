@@ -1,9 +1,18 @@
 // What the student started and has not finished, so a list can say "4 of 10" and a level check left
 // half way can be found again. Pure, safe on the client and the server.
+import { isMistakeSet, mayFinish } from "@/lib/assembler/begun-run";
+import { WHOLE_REVIEW } from "@/lib/play/scopes-before";
+import type { RunForm, RunRecord } from "@/lib/assembler/run-types";
+import type { PlayForm } from "@/lib/play/types";
 import { currentSkillId } from "@/lib/skills/ids72";
 
 /** How far into it they are. */
-export type Begun = { answered: number; total: number };
+export type Begun = {
+  answered: number;
+  total: number;
+  /** It can be finished though the plan's questions have run out since (assembler/begun-run.ts). */
+  finishes?: true;
+};
 
 /** By what it is: "daily", "set:<skill>", "review:<skill>", "review:log", "level-check". */
 export type BegunMap = Readonly<Record<string, Begun>>;
@@ -13,6 +22,10 @@ export type OpenRunRow = {
   kind: string;
   scope: string | null;
   size: number | null;
+  /** Started from the portal: what it is, and whether a wider plan began it (PlayForm). */
+  mode?: PlayForm["mode"] | null;
+  practiceSet?: boolean | null;
+  grading?: RunForm["grading"] | null;
   sections:
     | { questionIds?: string[]; variants?: { easier: string[]; harder: string[] } | null }[]
     | null;
@@ -37,6 +50,8 @@ function keyOf(r: OpenRunRow, today: string): string | null {
   if (r.kind !== "practice-set" || !r.scope) return null;
   if (r.scope.startsWith("set72:")) return `set:${currentSkillId(r.scope.slice("set72:".length))}`;
   if (!r.scope.startsWith("review:")) return null;
+  // Start on every mistake opens a mistake set, never a review of picked ones that says right or wrong as it goes
+  if (r.scope === WHOLE_REVIEW && r.grading !== "end") return null;
   return `review:${currentSkillId(r.scope.slice("review:".length))}`;
 }
 
@@ -54,7 +69,16 @@ export function begunOf(rows: readonly OpenRunRow[], today: string): BegunMap {
       ...(r.quiz_run_responses ?? []).map((a) => a.question_id),
       ...(r.quiz_run_picks ?? []).filter((a) => a.answer !== null).map((a) => a.question_id),
     ]).size;
-    if (answered > 0 && answered < total) out[key] = { answered, total };
+    const play = r.mode ? { mode: r.mode, practiceSet: r.practiceSet ?? undefined } : undefined;
+    const run = {
+      kind: r.kind as RunRecord["kind"],
+      form: { grading: r.grading ?? undefined, play },
+    };
+    // a mistake set with every answer in still waits to be handed in, until one of them is graded
+    const waits = isMistakeSet(run) && !r.quiz_run_responses?.length;
+    if (answered === 0 || (answered >= total && !waits)) continue;
+    const finishes = mayFinish(run, answered);
+    out[key] = { answered, total, ...(finishes ? { finishes: true as const } : {}) };
   }
   return out;
 }

@@ -1,7 +1,7 @@
 /*
  * Server only. What a student may do with the full-length exams right now: the plan and its exam limit
  * (src/lib/exams/plan-exams.ts), and whether the test switch is on for a caller allowed to use it (an
- * admin, or development).
+ * admin).
  */
 import { cookies } from "next/headers";
 import { adminOrNull } from "@/lib/auth/admin-guard";
@@ -11,9 +11,9 @@ import type { Access } from "./service";
 
 export const TEST_COOKIE = "kp-exam-test";
 
-/** May this caller use the test switch? An admin (real role), or anyone in development. */
+/** May this caller use the test switch? An admin (real role), on every copy of the site: a made-up
+ *  student on this computer sees the Exams page as a real one does. */
 export async function mayTest(): Promise<boolean> {
-  if (process.env.NODE_ENV !== "production") return true;
   return (await adminOrNull()) !== null;
 }
 
@@ -36,12 +36,14 @@ export async function accountOf(
 export async function examAccess(clerkId: string): Promise<Access> {
   const plan = await getPlan(clerkId).catch(() => ({
     planId: "free" as const,
+    cohortOpens: undefined,
     entitlements: PLAN_ENTITLEMENTS.free,
   }));
   const switchOn = (await cookies()).get(TEST_COOKIE)?.value === "1";
   return {
     testSwitch: switchOn && (await mayTest()),
     planId: plan.planId,
+    ...(plan.cohortOpens ? { cohortOpens: plan.cohortOpens } : {}),
     limit: plan.entitlements.fullLengthTestLimit,
   };
 }

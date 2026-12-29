@@ -29,7 +29,8 @@ import {
 import { Buddy } from "./HomeworkBuddy";
 import { look } from "./stripeLook";
 import { calm } from "./homeworkMotion";
-import { confetti, press, useCount } from "./scheduleMotion";
+import { confetti } from "@/components/shared/confetti";
+import { press, useCount } from "./scheduleMotion";
 import styles from "./schedulePay.module.css";
 
 type Card = { id: string; brand: string; last4: string };
@@ -214,7 +215,8 @@ export default function Pay({
     window.setTimeout(leave, 3400);
   };
   useEffect(() => {
-    if (state === "done" && party.current) confetti(party.current);
+    if (state === "done" && party.current)
+      confetti(party.current, { look: "calendar", pieces: 44 });
   }, [state]);
 
   // On a test key Stripe pins its own developer badge to the bottom right of the screen, over

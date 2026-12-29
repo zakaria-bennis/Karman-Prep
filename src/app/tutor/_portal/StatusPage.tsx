@@ -97,24 +97,25 @@ export default function StatusPage({
   words.current = text;
   const gone = useRef(false);
 
-  /** `fresh`: written again. The page stays in use meanwhile, so what the tutor types or sends before the
+  /** `fresh`: written again. `keep`: only the transcript is new, and the words here stay. The page stays in use meanwhile, so what the tutor types or sends before the
    *  answer comes is never taken from them, and a write that fails leaves the page as it was. */
   const load = useCallback(
-    (fresh = false): Promise<Rewritten> => {
+    (how?: "fresh" | "keep"): Promise<Rewritten> => {
+      const fresh = how === "fresh";
       const mine = ++newest.current;
       const before = words.current;
       const failed = (why: string): Rewritten => {
-        if (mine === newest.current && !fresh) setError(why);
+        if (mine === newest.current && !how) setError(why);
         return "failed";
       };
-      if (!fresh) setError(null);
+      if (!how) setError(null);
       return askDraft({ bookingId, reviewed, fresh })
         .then((r): Rewritten => {
           if (mine !== newest.current || gone.current) return "kept";
           if (!r.ok) return failed(r.error);
           const d = r.value;
           keptWords.current = `${d.subject}\n${d.text}`;
-          if (fresh && words.current !== before) {
+          if (how === "keep" || (fresh && words.current !== before)) {
             setDraft({ ...d, edited: true });
             return "kept";
           }
@@ -122,7 +123,7 @@ export default function StatusPage({
           setText(d.text);
           setPicks(d.picks.map((p) => p.skill));
           if (d.alreadySent) setSent(["portal"]);
-          if (fresh) return d.edited ? "kept" : "written";
+          if (fresh) return d.edited ? "kept" : d.notes && !d.polished ? "failed" : "written";
           setVia(
             new Set<Channel>([
               "portal",
@@ -304,9 +305,9 @@ export default function StatusPage({
           <small>
             {draft.edited
               ? "Your edits are kept"
-              : draft.fromTranscript
+              : draft.fromTranscript && draft.polished
                 ? "Written from the transcript"
-                : "Written from the session"}
+                : `Written from ${draft.first}'s practice`}
           </small>
         </header>
         <textarea
@@ -430,7 +431,13 @@ export default function StatusPage({
           </>
         )}
       </section>
-      {!sent && <StatusNotes draft={draft} readOnly={readOnly} onSaved={() => load(true)} />}
+      {!sent && (
+        <StatusNotes
+          draft={{ ...draft, edited: draft.edited || text !== draft.text }}
+          readOnly={readOnly}
+          onSaved={load}
+        />
+      )}
       <Sheet
         open={absent === "ask"}
         title={`${draft.first} didn't come?`}

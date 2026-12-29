@@ -8,6 +8,7 @@ import { QuizShell } from "@/components/learn/quiz-shell/QuizShell";
 import { modeFor } from "@/lib/quiz/mode";
 import type { StudentQuizQuestion, StudentQuizReview } from "@/types/quiz";
 import { loadLocal, saveLocal } from "./resume";
+import { useReadyEnd } from "./useReadyEnd";
 
 /** One made-up or lesson question: its words, four choices, the right one, why. */
 export type LocalQuestion = {
@@ -121,6 +122,7 @@ export function LocalPlay({
     saveLocal(playKey, { answers, index });
   }, [playKey, reviews, index]);
   const answered = Object.keys(reviews).length;
+  useReadyEnd(made.length - answered <= 1);
   const tell = useRef(onProgress);
   useEffect(() => {
     tell.current = onProgress;

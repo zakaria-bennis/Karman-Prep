@@ -19,18 +19,22 @@ import { readAll, readAllCounted } from "@/lib/db/read-all";
 import { clampLevel } from "@/components/portal/skill-levels";
 import { creditOf } from "@/lib/subskills/map";
 import {
-  QUESTION_ORIGIN,
+  QUESTION_ORIGIN_AND_SKILL,
+  skillOfAnswer,
   sourceOfAnswer,
   type WithQuestionOrigin,
 } from "@/lib/assembler/variant-source";
 import { decay, levelFromAnswers, type LevelAnswer, type SkillLevel } from "./levels";
 import { loadStoredLevels as loadSavedStates } from "@/lib/levels/server";
 import type { LevelState } from "@/lib/levels/rules";
+import { ownLevels, type OwnLevels } from "@/lib/skills/own-levels";
 
 export interface SkillAnswer extends LevelAnswer {
   skillId: string;
   /** Where the answer's level lives: its question's sub-skill. */
   subSkillId: string;
+  /** Its question's own skill, as tagged; null when none is on file (skills/own-levels.ts). */
+  skill72?: string | null;
   seconds: number;
   sessionId: string;
   /** A quiz run's answer also says which question it was and its place in the run. */
@@ -63,7 +67,7 @@ export async function loadPracticeRows(clerkId: string): Promise<PracticeRow[]> 
       .from("catalog_practice_sessions")
       // a variant counts where its real question is filed: its origin comes on this read
       .select(
-        `id, skill_id, completed_at, catalog_practice_responses(question_id, is_correct, answered_at, response_time_seconds, ${QUESTION_ORIGIN})`
+        `id, skill_id, completed_at, catalog_practice_responses(question_id, is_correct, answered_at, response_time_seconds, ${QUESTION_ORIGIN_AND_SKILL})`
       )
       .eq("student_id", clerkId)
       .order("id", { ascending: true })
@@ -77,13 +81,17 @@ export const practiceAnswersOf = (rows: readonly PracticeRow[]): SkillAnswer[] =
     .flatMap((s) =>
       [...(s.catalog_practice_responses ?? [])]
         .sort((a, b) => (a.question_id < b.question_id ? -1 : 1))
-        .map((r) => ({
-          ...creditOf(r.question_id ?? "", sourceOfAnswer(r), s.skill_id ?? ""),
-          sessionId: s.id,
-          correct: r.is_correct,
-          at: r.answered_at,
-          seconds: r.response_time_seconds,
-        }))
+        .map((r) => {
+          const credit = creditOf(r.question_id ?? "", sourceOfAnswer(r), s.skill_id ?? "");
+          return {
+            ...credit,
+            skill72: skillOfAnswer(r, credit.subSkillId),
+            sessionId: s.id,
+            correct: r.is_correct,
+            at: r.answered_at,
+            seconds: r.response_time_seconds,
+          };
+        })
     )
     .filter((a) => a.skillId)
     .sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
@@ -124,7 +132,7 @@ export async function loadRunAnswers(clerkId: string): Promise<SkillAnswer[]> {
     db
       .from("quiz_run_responses")
       .select(
-        `run_id, question_id, skill_id, is_correct, used_hint, answered_at, response_time_seconds, ordinal, quiz_runs!inner(kind), ${QUESTION_ORIGIN}`,
+        `run_id, question_id, skill_id, is_correct, used_hint, answered_at, response_time_seconds, ordinal, quiz_runs!inner(kind), ${QUESTION_ORIGIN_AND_SKILL}`,
         count
       )
       .eq("student_id", clerkId)
@@ -138,16 +146,20 @@ export async function loadRunAnswers(clerkId: string): Promise<SkillAnswer[]> {
 
 /** Those rows as answers, each run as one session. Pure. */
 export const runAnswersOf = (rows: readonly RunAnswerRow[]): SkillAnswer[] =>
-  rows.map((r) => ({
-    ...creditOf(r.question_id ?? "", sourceOfAnswer(r), r.skill_id),
-    sessionId: r.run_id,
-    correct: r.is_correct,
-    hint: r.used_hint,
-    at: r.answered_at,
-    seconds: r.response_time_seconds,
-    questionId: r.question_id,
-    ordinal: r.ordinal,
-  }));
+  rows.map((r) => {
+    const credit = creditOf(r.question_id ?? "", sourceOfAnswer(r), r.skill_id);
+    return {
+      ...credit,
+      skill72: skillOfAnswer(r, credit.subSkillId),
+      sessionId: r.run_id,
+      correct: r.is_correct,
+      hint: r.used_hint,
+      at: r.answered_at,
+      seconds: r.response_time_seconds,
+      questionId: r.question_id,
+      ordinal: r.ordinal,
+    };
+  });
 
 /** Levels by sub-skill id. Sub-skills with no answers are absent (read them as 0). */
 export function levelsBySubSkill(
@@ -238,14 +250,8 @@ const orEmpty = (read: Promise<SkillAnswer[]>, label: string) =>
     return [] as SkillAnswer[];
   });
 
-/** Every sub-skill's level: practice and run answers, and the levels the quiz flows saved.
- *  `exceptRun`: leave one run's answers out, for the level a skill stood at before that run.
- *  `reads`: answer reads already started for this student (startAnswerReads). */
-export async function loadSkillLevels(
-  clerkId: string,
-  exceptRun?: string,
-  reads: AnswerReads = startAnswerReads(clerkId)
-): Promise<Map<string, SkillLevel>> {
+/** The answers that levels are worked out from, and the levels the quiz flows saved, decayed to now. */
+async function levelSources(reads: AnswerReads, exceptRun?: string) {
   const [answers, runs, saved] = await Promise.all([
     orEmpty(reads.practice, "practice answers"),
     orEmpty(reads.runs, "run answers"),
@@ -258,5 +264,23 @@ export async function loadSkillLevels(
     stored.set(id, decay(s.level, Number.isFinite(last) ? last : null, nowMs));
   }
   const earlier = exceptRun ? runs.filter((r) => r.sessionId !== exceptRun) : runs;
-  return withStored(levelsBySubSkill([...answers, ...earlier], nowMs), stored);
+  return { every: [...answers, ...earlier], stored, nowMs };
+}
+
+/** Every sub-skill's level: practice and run answers, and the levels the quiz flows saved. */
+export async function loadSkillLevels(clerkId: string): Promise<Map<string, SkillLevel>> {
+  const { every, stored, nowMs } = await levelSources(startAnswerReads(clerkId));
+  return withStored(levelsBySubSkill(every, nowMs), stored);
+}
+
+/** Each Library skill's sub-skill levels from its own answers (src/lib/skills/own-levels.ts).
+ *  `exceptRun`: leave one run's answers out, for the level a skill stood at before that run.
+ *  `reads`: answer reads already started for this student (startAnswerReads). */
+export async function loadOwnLevels(
+  clerkId: string,
+  exceptRun?: string,
+  reads: AnswerReads = startAnswerReads(clerkId)
+): Promise<OwnLevels> {
+  const { every, stored, nowMs } = await levelSources(reads, exceptRun);
+  return ownLevels(every, stored, nowMs);
 }

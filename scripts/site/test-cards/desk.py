@@ -1,13 +1,17 @@
-"""The full test: a desk by the window at dusk, the real quiz screen on the laptop, the working beside it."""
+"""The full test: a desk by the window at dusk, the real quiz screen on the laptop, the working beside it.
+MODE=day is a silver laptop with the quiz in light mode, MODE=night a black one with the quiz in dark mode."""
 import sys, os, math, random
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit import *
+
+MODE = os.environ.get("MODE", "day")
+NIGHT = MODE == "night"
 
 fresh()
 random.seed(4)
 wood = mat("wood", "#a9683a", 0.42, bump=0.12, scale=3.2, vary=0.34, coat=0.25, stretch=(0.35, 5.5, 5.5))
 frame = mat("frame", "#efe3cf", 0.6, bump=0.08, scale=14)
-alu = mat("aluminium", "#c9ccd6", 0.32, 0.9, bump=0.01, scale=200)
+alu = mat("aluminium", "#2b2c34" if NIGHT else "#c9ccd6", 0.32, 0.9, bump=0.01, scale=200)
 keym = mat("key", "#23242e", 0.55)
 black = mat("black", "#0c0d14", 0.25, coat=0.6)
 glaze = mat("glaze", "#2f5fa8", 0.22, coat=0.8, vary=0.12, scale=5, bump=0.02)
@@ -28,7 +32,7 @@ LX, LY = 0.05, 0.35
 T = empty((LX, LY, 0), (0, 0, math.radians(5)))
 box("base", (3.0, 2.02, 0.09), alu, T, (0, 0, 0.065), r=0.022, corner=0.12)
 box("well", (2.62, 0.98, 0.01), keym, T, (0, 0.36, 0.108), r=0.004, corner=0.04)
-cap = mat("cap", "#3a3c4a", 0.6)
+cap = mat("cap", "#1b1c23" if NIGHT else "#3a3c4a", 0.6)
 rows = [(14, 0), (14, 0.0), (13, 0.1), (12, 0.2)]
 for j in range(5):
     y = 0.75 - j * 0.185
@@ -39,11 +43,11 @@ for j in range(5):
     else:
         for w, x in ((0.162, -1.21), (0.162, -1.024), (0.162, -0.838), (0.2, -0.63), (1.0, -0.0), (0.2, 0.63), (0.162, 0.838), (0.162, 1.024), (0.162, 1.208)):
             box("k", (w, 0.15, 0.022), cap, T, (x, y, 0.12), r=0.008, corner=0.02, seg=2)
-box("pad", (1.05, 0.6, 0.006), mat("pad", "#b9bdc9", 0.4, 0.7), T, (0, -0.55, 0.112), r=0.002, corner=0.05)
+box("pad", (1.05, 0.6, 0.006), mat("pad", "#24252c" if NIGHT else "#b9bdc9", 0.4, 0.7), T, (0, -0.55, 0.112), r=0.002, corner=0.05)
 lid = empty((0, 1.0, 0.1), (math.radians(90 - 17), 0, 0), T)
 box("lid", (3.0, 1.98, 0.05), alu, lid, (0, 1.0, -0.03), r=0.015, corner=0.12)
 box("glass", (2.96, 1.94, 0.012), black, lid, (0, 1.0, 0.0), r=0.004, corner=0.11)
-sheet("screen", 2.8, 1.75, image_mat("screen", HERE + "/screen.webp", glow=1.3), lid, (0, 1.02, 0.0075), n=1)
+sheet("screen", 2.8, 1.75, image_mat("screen", HERE + f"/screen-{MODE}.webp", glow=1.3), lid, (0, 1.02, 0.0075), n=1)
 h = lathe("hinge", [(0, -1.1), (0.05, -1.1), (0.05, 1.1), (0, 1.1)], keym, T, 24, (0, 1.0, 0.1), (0, math.radians(90), 0))
 
 # scratch paper: two sheets, the top one with the working on it
@@ -127,4 +131,4 @@ area((-1.5, 5.5, 4.2), (0, 0, 0.3), 3.2, 420, "#ffab6b")  # the low sun through 
 area((-4.2, -2.6, 4.2), (0, 0, 0.2), 1.6, 300, "#ffd9a6")  # a lamp out of the picture
 area((4.5, -4, 4), (0.5, 0, 0.3), 4, 110, "#c5c2ff")
 camera((0.3, -7.5, 3.55), (0.1, 0.3, 0.86), 50, (0.05, 0.8, 0.9), 2.0)
-render(OUT + "/desk.png", 0.1)
+render(OUT + f"/desk-{MODE}.png", 0.1)

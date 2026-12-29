@@ -1,13 +1,12 @@
-"""The two weightlifters: the whole story as numbers for the page, and grey sheets to look at it without a browser.
+"""The two weightlifters: the whole story as numbers for the page, and grey sheets to look at the two of them without a browser.
 Parts: [film] [sheet <name> <sec> ...]"""
 import sys
 from acts import *
-from forms import S, FLOOR, XA, XB, ZB, half_frames, load
-from golden import EASY, HOOK, POINT, HB, LONG, THICK, hand_bones, bind_hand, closed
+from forms import S, FLOOR, XA, XB, ZB, load
+from machine import BALL, EASY, G, HB, LONG, LONG_ARM, POINT, SHOULDERS, THICK, bind_hand, closed, hand_bones
 from grey import *
 from scipy.spatial.transform import Slerp
 
-G = 2.55                                                               # how much larger than life the hands are
 KEPT = CORE + [f"{s}_{b}" for s in "lr" for b in ("arm", "fore", "hand", "thigh", "shin", "foot", "toe")]
 AT = dict(a=v3(XA, FLOOR, ZB - 0.02), b=v3(XB, FLOOR, ZB))
 Q = lambda m: Rotation.from_matrix(m).as_quat()
@@ -25,63 +24,68 @@ def hand_mode(u):
 
 
 def great(t, bars):
-    """The four golden hands: the wrist (life meters, in each one's own ground), how it is turned, what the fingers do, how much it is there."""
+    """The computer's three arms: where each hand is (the wrist, in the hall), how it is turned, what the fingers do."""
     out = []
     ra, rb = bars["a"], bars["b"]
     here = lambda a, b: ez(t, a, b)
-    # on the day of the test they only stand by: hardly there, open, high, and nowhere near a bar. Then they are gone
-    faint = 1 - 0.22 * here(FADE + 0.3, FADE + 2.6)
-    gone = 1 - here(18.6, 20.7)
     aside = here(FADE - 0.05, FADE + 1.5)
     rest = lambda sx: along(np.zeros(3), unit([-sx * 0.62, 0.30, 0.42]), unit([sx * 0.15, -0.75, 0.45]))[:3, :3]
-    bob = lambda sx: 0.022 * np.array([math.sin(t * 0.9 + sx), math.sin(t * 1.25 + 1.5 * sx), 0.6 * math.sin(t * 0.8)])
+    bob = lambda sx: 0.016 * np.array([math.sin(t * 0.9 + sx), math.sin(t * 1.25 + 1.5 * sx), 0.6 * math.sin(t * 0.8)])
     turn = lambda A_, B_, u_: Slerp([0, 1], Rotation.from_matrix(np.stack([A_, B_])))([float(clip(u_))]).as_matrix()[0]
 
     def shown(sx, wrist, at_):
         """One finger out, from the wrist to a place."""
         y = unit(np.asarray(at_) - wrist)
         return along(np.zeros(3), y, unit(np.array([0, -0.9, 0.3]) - y * (np.array([0, -0.9, 0.3]) @ y)))[:3, :3]
-    # his: open and reaching from the first moment, they close round the bar, and do everything
-    for sx in (1, -1):
+    # two are his: from the first moment they reach for the bar, close round it, and do everything
+    for sx in (-1, 1):
         g = here(1.05, 1.70) * (1 - here(FADE - 0.42, FADE + 0.25))
-        a = -14 + 10 * math.sin(t * 0.9)
+        a = -14 + 6 * math.sin(t * 0.9)
         R = round_bar(a) @ rot(0, 0, sx * 6)
         hold = ra["at"] + [sx * FAR, 0, 0] - R @ (HOLE * [0, 1, 1]) * G
         come = 1 - here(0.25, 1.45)
-        p = hold + np.array([sx * 0.40 * come, 0.98 * come + 0.10 * math.sin(math.pi * come), 0.10 * come + 0.05 * (1 - g)])
+        p = hold + np.array([sx * 0.24 * come, 0.80 * come + 0.10 * math.sin(math.pi * come), 0.10 * come + 0.05 * (1 - g)])
         R = turn(R, rest(sx), come * 0.85)
-        # they let go: up and out, palms open
-        wait = np.array([sx * (0.36 if sx > 0 else 0.62), 2.12 if sx > 0 else 1.80, 0.10]) + bob(sx)
-        p, R, u = p * (1 - aside) + wait * aside + np.array([0.62 if sx > 0 else -0.25, 0, 0.10]) * math.sin(math.pi * aside), turn(R, rest(sx), aside), g
+        # they let go: up and out, open
+        wait = np.array([sx * (0.36 if sx > 0 else 0.62), 2.05 if sx > 0 else 1.80, 0.10]) + bob(sx)
+        p, R, u = p * (1 - aside) + wait * aside + np.array([0.16 if sx > 0 else -0.25, 0, 0.10]) * math.sin(math.pi * aside), turn(R, rest(sx), aside), g
         if sx < 0:                                                     # there it is: yours
             n = here(16.2, 16.9) * (1 - here(18.0, 18.8))
             R, u = turn(R, shown(sx, wait, [-0.25, ra["r"], 0.15]), n), u - n * (1 - g)
-        out.append((p, R, u, here(-0.6, 0.3) * faint * gone))
-    # the other's: they float at his shoulders, open, and only one finger ever comes
-    for sx in (1, -1):
-        there = here(-0.4, 1.3)
-        p = np.array([sx * (0.84 if sx > 0 else 0.78), (1.56 if sx > 0 else 1.84) + 0.35 * (1 - there), 0.16]) + bob(sx) + [0, 0.30 * aside, 0]
-        u = 0.0
-        R = rest(sx)
-        if sx > 0:
-            near = touch = 0.0
-            for t0, t1, t2, t3, full in HELP:
-                near += ez(t, t0, t1) * (1 - ez(t, t2, t3))
-                touch += full * ez(t, t0 + 0.5 * (t1 - t0), t1) * (1 - ez(t, t2, t2 + 0.35))
-            y = unit([-0.80, 0.42, -0.42])
-            Rp = along(np.zeros(3), y, unit([-0.30, -0.90, 0.05]))[:3, :3]
-            tip = hand_mode(-1)["i3"]
-            pad = on(tip, (0, LONG["i"][2] * 0.52, -THICK["i"][2] * 0.98)) * G
-            under = rb["at"] + [0.045, -BAR_R, 0] - Rp @ pad
-            under = under + [0.02, -0.075, 0.02] * np.array(1 - clip(touch))
-            R = turn(R, Rp, near)
-            arc = math.sin(math.pi * clip(near))
-            p = p * (1 - near) + under * near + np.array([0.10, -0.02, 0.30]) * arc
-            u = -clip(near * 1.6)
-            n = here(15.6, 16.3) * (1 - here(17.3, 18.1))              # your turn
-            R, u = turn(R, shown(sx, p, [0.25, rb["r"], 0.15]), n), u - n
-        out.append((p, R, u, here(-0.4, 0.5) * faint * gone))
+        out.append((p * S + AT["a"], R, u))
+    # one is the other's: it waits at his shoulder, open, and only one finger of it ever comes
+    p = np.array([0.80, 1.56 + 0.25 * (1 - here(-0.4, 1.3)), 0.16]) + bob(1) + [0, 0.30 * aside, 0]
+    near = touch = 0.0
+    for t0, t1, t2, t3, full in HELP:
+        near += ez(t, t0, t1) * (1 - ez(t, t2, t3))
+        touch += full * ez(t, t0 + 0.5 * (t1 - t0), t1) * (1 - ez(t, t2, t2 + 0.35))
+    Rp = along(np.zeros(3), unit([-0.10, 0.28, 0.95]), unit([0.0, -0.95, 0.28]))[:3, :3]
+    tip = hand_mode(-1)["i3"]
+    pad = on(tip, (0, LONG["i"][2] * 0.52, -THICK["i"][2] * 0.98)) * G
+    under = rb["at"] + [0.40, -BAR_R, 0] - Rp @ pad
+    under = under + [0.02, -0.075, 0.02] * np.array(1 - clip(touch))
+    R = turn(rest(1), Rp, near)
+    p = p * (1 - near) + under * near + np.array([0.22, 0.0, -0.04]) * math.sin(math.pi * clip(near))
+    n = here(15.6, 16.3) * (1 - here(17.3, 18.1))                      # your turn
+    R, u = turn(R, shown(1, p, [0.25, rb["r"], 0.15]), n), -clip(near * 1.6) - n
+    out.append((p * S + AT["b"], R, u))
+    # the day of the test: it is switched off, and the arms sink, swing a little, and hang
+    for i, (p, R, u) in enumerate(out):
+        s_ = t - OFF - 0.12 * i
+        if s_ > 0:
+            k = min(1.0, (s_ / 0.95) ** 2)
+            x = LIMP[i]
+            after = max(0.0, s_ - 0.95)
+            sway = 0.055 * math.exp(-after * 1.6) * math.sin(after * 5.2) * min(1, after * 4)
+            side = -1 if i < 2 else 1
+            down = along(np.zeros(3), unit([side * (0.10 + sway * 2.5), -1, 0.06]), [side, 0.1, 0.35])[:3, :3]
+            out[i] = (p * (1 - k) + (x + [side * sway, 0, 0]) * k, turn(R, down, k), u * (1 - k) + 0.25 * k)
     return out
+
+
+OFF = 18.95                                                            # when the computer goes dark
+LIMP = np.array([(-0.355, 0.985, 0.235), (-0.215, 1.04, 0.31), (0.30, 1.00, 0.32)])     # where its hands hang then
+POLES = np.array([(-0.6, 1, 0.12), (-0.12, 1, 0.30), (1, 0.55, 0.0)])   # the way each elbow points
 
 
 # when the finger comes, when it touches, when it leaves, and whether it really lifts
@@ -175,8 +179,8 @@ def acted():
                 out["at"].append(B[n_][:3, 3] * S + AT[w])
             out["full"].append(flexed(B, p["slim"]))
             out["curl"].append([p["l_curl"], p["r_curl"]])
-        for j, (p, R, u, on_) in enumerate(great(t, bars)):
-            out["great"].append([*(p * S + AT["a" if j < 2 else "b"]), *Q(R), u, on_])
+        for p, R, u in great(t, bars):
+            out["great"].append([*p, *Q(R), u])
         if i % 200 == 0:
             print(i, "of", n, flush=True)
     print("arms short by", round(worst * 1000, 1), "mm", where if worst else "", " foot slip", round(slip * 1000, 1), "mm")
@@ -185,7 +189,7 @@ def acted():
     for i in range(1, N):                                              # the same turn, never the long way round
         f = (rot_[i] * rot_[i - 1]).sum(-1) < 0
         rot_[i][f] *= -1
-    gr = np.array(out["great"]).reshape(N, 4, 9)
+    gr = np.array(out["great"]).reshape(N, 3, 8)
     for i in range(1, N):
         f = (gr[i, :, 3:7] * gr[i - 1, :, 3:7]).sum(-1) < 0
         gr[i, f, 3:7] *= -1
@@ -216,7 +220,7 @@ def film():
     b0 = bind()
     np.savez(os.path.join(OUT, "spotter-film.npz"), **f, fin=fin, gold=gold)
     write("spotter-film", **f)
-    write("spotter-rig", end=[END, LOOP, FADE, JERK, SLIP, S, G, FAR], fin=fin, gold=gold, home=np.array([b0[n][:3, 3] for n in KEPT]), hand=np.array([np.concatenate([Q(R3(b0[s + "_hand"])), b0[s + "_hand"][:3, 3]]) for s in "lr"]),
+    write("spotter-rig", end=[END, LOOP, FADE, JERK, SLIP, S, G, OFF], arms=np.concatenate([SHOULDERS, POLES]), reach=[LONG_ARM, BALL], fin=fin, gold=gold, home=np.array([b0[n][:3, 3] for n in KEPT]), hand=np.array([np.concatenate([Q(R3(b0[s + "_hand"])), b0[s + "_hand"][:3, 3]]) for s in "lr"]),
           spots=np.array([AT["a"], AT["b"]]))
 
 
@@ -254,7 +258,7 @@ FULL = {**{n: 0 for n in ("pelvis", "waist", "chest", "neck")}, **{f"{s}_{n}": k
 def sheet(name, secs, yaw=0, box=None, pic=(860, 560)):
     f = dict(np.load(os.path.join(OUT, "spotter-film.npz")))
     d = np.load(os.path.join(OUT, "spotter-body.npz"))
-    h, tr = load("spotter-hand"), load("spotter-trunks")
+    tr = load("spotter-trunks")
     ims = []
     for t in secs:
         i, items = min(int(round(t * FPS)), len(f["rot"]) - 1), []
@@ -272,22 +276,6 @@ def sheet(name, secs, yaw=0, box=None, pic=(860, 560)):
                     Qn += W[:, k:k + 1] * np.einsum("nij,nj->ni", a[:, :3, :3], Y)
                 items.append((P * S, Qn, tone))
             items += barbell(f["bar"][i, w])
-        for j in range(4):
-            g = f["great"][i, j]
-            if g[8] < 0.05:
-                continue
-            c = np.interp(g[7], MODES, np.arange(len(MODES)))
-            a = int(min(c, len(MODES) - 2))
-            T = f["gold"][a] * (1 - (c - a)) + f["gold"][a + 1] * (c - a)
-            P, Qn = np.zeros_like(h["position"]), np.zeros_like(h["position"])
-            for k in range(4):
-                m, w_ = T[h["bones"][:, k]], h["weights"][:, k:k + 1] / 255
-                P += w_ * (np.einsum("nij,nj->ni", m[:, :, :3], h["position"]) + m[:, :, 3])
-                Qn += w_ * np.einsum("nij,nj->ni", m[:, :, :3], h["normal"])
-            sx = -1 if j % 2 else 1
-            R = Rotation.from_quat(g[3:7]).as_matrix()
-            P, Qn = P * [sx, 1, 1], Qn * [sx, 1, 1]
-            items.append((P @ R.T * G * S + g[:3], Qn @ R.T, 235))
         X = np.stack(np.meshgrid(np.linspace(-1.4, 1.3, 260), [FLOOR], np.linspace(0.12, 1.2, 100)), -1).reshape(-1, 3)
         items.append((X, np.tile([0, 1.0, 0], (len(X), 1)), 70))
         ims.append(draw(items, pic, box or (-1.42, 1.34, 0.50, 2.30), view(yaw, 4), eye=5.0, label=f"{t}"))

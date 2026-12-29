@@ -175,19 +175,10 @@ const lesson: Lesson = {
       text: "The choice claims a cause or a future the graph cannot show. A graph shows what happened, not why.",
     },
   ],
-  tip: {
-    kind: "reading",
-    title: "The claim is a checklist",
-    steps: [
-      "Underline the group, the measure and the comparison the claim names.",
-      "Look only at those rows, bars or points, and read the units.",
-      "Keep the choice that is true to the figures and checks every box.",
-    ],
-  },
   quiz: [
     {
       passage:
-        "A bar graph shows how many students joined two school clubs each year. Robotics: 18 in 2021, 22 in 2022, 27 in 2023. Chess: 25 in 2021, 24 in 2022, 21 in 2023. A teacher claims that the robotics club started out smaller than the chess club but ended up larger.",
+        "A bar graph shows how many members two school clubs had each year. Robotics: 18 in 2021, 22 in 2022, 27 in 2023. Chess: 25 in 2021, 24 in 2022, 21 in 2023. A teacher claims that the robotics club started out smaller than the chess club but ended up larger.",
       text: "Which choice most effectively uses data from the graph to support the teacher's claim?",
       choices: [
         "The chess club had 25 members in 2023.",

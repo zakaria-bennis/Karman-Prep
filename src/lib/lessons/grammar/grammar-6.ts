@@ -72,7 +72,7 @@ const parts: Part[] = [
             no: "There was only one first president. The name is extra.",
           },
         ],
-        why: "Many it could be: the name is needed. Only one: the name is extra, between commas.",
+        why: "If it could be many people, the name is needed. If it could be only one person, the name is extra and goes between commas.",
       },
     ],
   },

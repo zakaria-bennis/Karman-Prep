@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 // The sat_dates table, and the filter the page's query asks for.
 const TABLE = ["2026-12-05", "2027-03-06", "2027-05-01"];
 vi.mock("server-only", () => ({}));
-vi.mock("@/lib/progress-glance/server", () => ({ loadScoreHistory: vi.fn() }));
+vi.mock("@/lib/portal/exam-scores", () => ({ loadScoredExams: vi.fn() }));
 vi.mock("./db", () => ({
   fullName: vi.fn(),
   rows: async (q: Promise<string[]>) => (await q).map((test_date) => ({ test_date })),

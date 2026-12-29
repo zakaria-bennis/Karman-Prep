@@ -63,12 +63,24 @@ const EMBEDS: Record<string, Join> = {
     local: "id",
     remote: "user_id",
   },
+  "cohort_members.users": { table: "users", many: false, local: "user_id", remote: "id" },
+  "bookings.users": { table: "users", many: false, local: "tutor_id", remote: "id" },
+  "bookings.sessions": { table: "sessions", many: false, local: "session_id", remote: "id" },
+  "sessions.users": { table: "users", many: false, local: "tutor_id", remote: "id" },
+  "calendar_feed_tokens.users": { table: "users", many: false, local: "user_id", remote: "id" },
+  "chat_channels.cohorts": { table: "cohorts", many: false, local: "cohort_id", remote: "id" },
   "cohort_members.cohorts": { table: "cohorts", many: false, local: "cohort_id", remote: "id" },
   "users.study_plans": { table: "study_plans", many: false, local: "id", remote: "user_id" },
   "school_seats.school_classes": {
     table: "school_classes",
     many: false,
     local: "class_id",
+    remote: "id",
+  },
+  "tutor_affiliate_redemptions.tutor_affiliates": {
+    table: "tutor_affiliates",
+    many: false,
+    local: "affiliate_id",
     remote: "id",
   },
   "pro_guarantees.pro_guarantee_claims": {
@@ -137,6 +149,12 @@ const EMBEDS: Record<string, Join> = {
     local: "id",
     remote: "question_id",
   },
+  "daily_challenge_answers.quiz_questions": {
+    table: "quiz_questions",
+    many: false,
+    local: "question_id",
+    remote: "id",
+  },
   "exam_responses.quiz_questions": {
     table: "quiz_questions",
     many: false,
@@ -202,6 +220,8 @@ function embedIn(item: string) {
 /** Columns that are unique together, as in the migrations: a second insert is refused. */
 const UNIQUE: Record<string, string[]> = {
   webhook_events: ["source", "external_event_id"],
+  quiz_runs: ["student_id", "run_key"],
+  session_transcripts: ["zoom_meeting_uuid"],
 };
 
 /** One select item ("col", "alias:col->a->>b"): its name and value. */
@@ -433,7 +453,8 @@ export function memorySupabase(tables: Tables, options: MemoryOptions = {}) {
         const written: Row[] = [];
         for (const input of list) {
           const existing = keys
-            ? all.find((r) => keys.every((k) => r[k] === input[k]))
+            ? // as in Postgres, a missing value is never the same as another
+              all.find((r) => keys.every((k) => input[k] != null && r[k] === input[k]))
             : action === "insert" && input.id
               ? all.find((r) => r.id === input.id)
               : undefined;
@@ -547,7 +568,9 @@ export function memorySupabase(tables: Tables, options: MemoryOptions = {}) {
           const dot = part.indexOf(".");
           const rest = part.slice(dot + 1);
           const op = rest.slice(0, rest.indexOf("."));
-          return cond(part.slice(0, dot), op, rest.slice(op.length + 1));
+          const said = rest.slice(op.length + 1);
+          const words: Record<string, unknown> = { null: null, true: true, false: false };
+          return cond(part.slice(0, dot), op, said in words ? words[said] : said);
         };
         const any = splitTop(text).map(one);
         filters.push({ of: "", passes: (at) => any.some((passes) => passes(at)) });
@@ -565,6 +588,8 @@ export function memorySupabase(tables: Tables, options: MemoryOptions = {}) {
         else limit = n;
         return chain;
       },
+      /** A type only, as in the client. */
+      returns: () => chain,
       range(a: number, b: number) {
         range = [a, b];
         return chain;

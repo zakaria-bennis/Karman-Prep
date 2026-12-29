@@ -21,6 +21,8 @@ export function SatDates() {
   const real = usePortalData();
   const [chosen, setChosen] = useState<string[]>(() => (s.testDate ? [s.testDate] : []));
   const [said, setSaid] = useState<Said>(null);
+  // how Pro follows the dates: the one move that is theirs, or how long it stays open and who can keep it going
+  const [pro, setPro] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   // a second tap before the screen redraws still finds the first save under way
   const inFlight = useRef(false);
@@ -33,6 +35,7 @@ export function SatDates() {
         if (!live) return;
         if (!r.ok) return setSaid({ tone: "problem", text: r.error });
         setChosen(r.chosen);
+        setPro(r.pro);
         setSetting("testDate", r.next);
       })
       .catch(() => live && setSaid({ tone: "problem", text: "Your dates didn't load." }));
@@ -62,6 +65,7 @@ export function SatDates() {
         return setSaid({ tone: "problem", text: r?.error ?? "That didn't work. Try again." });
       }
       setChosen(r.chosen);
+      setPro(r.pro);
       setSetting("testDate", r.next);
     } finally {
       inFlight.current = false;
@@ -88,6 +92,7 @@ export function SatDates() {
           );
         })}
       </div>
+      {pro && <Say tone="note">{pro}</Say>}
       {said && <Say tone={said.tone}>{said.text}</Say>}
     </Group>
   );

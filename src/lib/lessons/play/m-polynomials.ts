@@ -7,8 +7,8 @@ const parts: Part[] = [
     steps: [
       {
         do: "fill",
-        say: "If the graph crosses at 3, then $(x - 3)$ is a **factor**.",
-        ask: "This one crosses at $-2$. Which factor does it have?",
+        say: "If the graph crosses the $x$-axis at 3, then $(x - 3)$ is a **factor**.",
+        ask: "This graph crosses the $x$-axis at $-2$. Which factor does it have?",
         text: "A zero at $-2$ gives the factor []",
         tiles: ["$(x - 2)$", "$(x + 2)$", "$(x)$"],
         right: 1,
@@ -81,6 +81,53 @@ const parts: Part[] = [
         right: 1,
         no: ["$p(1) = 1 - 7 - 6 = -12$, not 0.", null, "$p(2) = 8 - 14 - 6 = -12$, not 0."],
         why: "For $x + 1$, use $-1$: $-1 + 7 - 6 = 0$.",
+      },
+    ],
+  },
+  {
+    id: "m-polynomials-solutions",
+    title: "Factors give the solutions",
+    steps: [
+      {
+        do: "work",
+        say: "Already in factors, and equal to 0? Set **each factor** to 0.",
+        text: "$(x - 3)(2x - 10)(x + 1) = 0$. What is the sum of the solutions?",
+        lines: [
+          {
+            say: "Set each factor to 0",
+            show: "$x = 3, \\; x = 5, \\; x = -1$",
+            wrong: ["$x = 3, \\; x = 10, \\; x = -1$"],
+            no: ["$2x - 10 = 0$ gives $2x = 10$, so $x = 5$."],
+          },
+          {
+            say: "Add them",
+            show: "$3 + 5 + (-1) = 7$",
+            wrong: ["$3 + 5 + 1 = 9$"],
+            no: ["$x + 1 = 0$ gives $x = -1$, not 1."],
+          },
+        ],
+        why: "Three factors give three solutions, and their sum is 7.",
+      },
+      {
+        do: "work",
+        say: "Zeros given, and a number missing? Write the factors, then **multiply them out**.",
+        text: "The zeros of $p(x) = x^3 + ax^2 + bx + c$ are $-1$, $2$ and $4$. What is $a$?",
+        lines: [
+          {
+            say: "Turn the zeros into factors",
+            show: "$(x + 1)(x - 2)(x - 4)$",
+            wrong: ["$(x - 1)(x + 2)(x + 4)$"],
+            no: ["A zero at $-1$ gives $(x + 1)$. The sign turns around."],
+          },
+          { say: "Multiply the last two", show: "$(x + 1)(x^2 - 6x + 8)$" },
+          {
+            say: "Multiply again",
+            show: "$x^3 - 5x^2 + 2x + 8$",
+            wrong: ["$x^3 - 7x^2 + 14x - 8$"],
+            no: ["That multiplies by $x - 1$. The factor is $x + 1$."],
+          },
+        ],
+        why: "$a$ is the number in front of $x^2$, so $a = -5$.",
       },
     ],
   },

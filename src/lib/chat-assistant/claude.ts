@@ -5,6 +5,7 @@ import "server-only";
  */
 import type Anthropic from "@anthropic-ai/sdk";
 import { noteClaude } from "@/lib/ai/ledger";
+import { everyoneHas } from "@/lib/ai/switches";
 import { DANGER_REPLY, soundsInDanger } from "@/lib/moderation/danger";
 import { karmanFacts } from "./facts";
 import {
@@ -54,7 +55,10 @@ export async function answerAfterHours(
   ask: AskAssistant = askClaude
 ): Promise<ChatAssistantOutput> {
   try {
-    const answer = await ask(buildSystemPrompt(karmanFacts()), buildUserPrompt(input));
+    const answer = await ask(
+      buildSystemPrompt(karmanFacts(new Date(), await everyoneHas("tutor"))),
+      buildUserPrompt(input)
+    );
     if (answer) return answer;
   } catch (error) {
     // an answer from the API that is an error carries its status

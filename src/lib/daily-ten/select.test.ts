@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { catalogLevel } from "./library-levels";
 import { dayKeyIn, safeTimeZone } from "./day";
 import {
   rankSkills,
@@ -39,6 +40,38 @@ function poolFor(skills: DailySkill[], answered: Record<string, string> = {}) {
   }
   return map;
 }
+
+describe("the difficulty follows the level the student sees", () => {
+  it("a question's own Library skill sets its aim, before its catalog skill's", () => {
+    const one = [skill("rw-a", "reading", { level: 1, lastPracticedAt: daysAgo(1) })];
+    const candidates = new Map(
+      [...poolFor(one)].map(([id, list]) => [id, list.map((c) => ({ ...c, level: 4 as const }))])
+    );
+    const [pick] = selectDailyTen({ skills: one, candidates, maxDifficulty: 7, now, seed: "s" });
+    const asked = candidates.get("rw-a")!.find((c) => c.questionId === pick.questionId)!;
+    expect(asked.difficulty).toBe(6);
+  });
+
+  it("reads a catalog skill's level from the Library skills begun, the weakest first", () => {
+    const seen = (levels: [string, 0 | 1 | 2 | 3 | 4][]) => ({
+      levels: new Map(levels),
+      tried: new Set(levels.map(([id]) => id)),
+    });
+    const id = "rw-skill-transitions";
+    expect(catalogLevel(id, seen([]))).toEqual({ level: 0, aim: 0 });
+    expect(catalogLevel(id, seen([["rw-transitions-contrast", 0]]))).toEqual({ level: 1, aim: 1 });
+    expect(
+      catalogLevel(
+        id,
+        seen([
+          ["rw-transitions-contrast", 3],
+          ["rw-transitions-adding-on", 4],
+          ["rw-transitions-cause-and-sequence", 1],
+        ])
+      )
+    ).toEqual({ level: 2, aim: 3 });
+  });
+});
 
 describe("Daily 10 selection", () => {
   const skills = [
@@ -119,6 +152,45 @@ describe("Daily 10 selection", () => {
       seed: "x",
     });
     expect(picks.map((p) => p.questionId)).not.toContain("rw-a-q2");
+  });
+
+  describe("two catalog skills that feed one Library skill (long run, 2026-12-28)", () => {
+    const libraryOf = (id: string, shared: readonly string[]) =>
+      shared.includes(id) ? "shared" : `own-${id}`;
+    const tenOf = (shared: readonly string[], over = skills) => {
+      const pool = new Map(
+        [...poolFor(over)].map(([id, list]) => [
+          id,
+          list.map((c) => ({ ...c, library: libraryOf(id, shared) })),
+        ])
+      );
+      const picks = selectDailyTen({
+        skills: over,
+        candidates: pool,
+        maxDifficulty: 7,
+        now,
+        seed: "s",
+      });
+      return picks.map((p) => libraryOf(p.skillId, shared));
+    };
+    const readings = skills.filter((s) => s.section === "reading").map((s) => s.skillId);
+
+    it("asks the Library skill once while another has a question", () => {
+      const ten = tenOf(readings.slice(0, 2));
+      expect(readings.length).toBeGreaterThan(5);
+      expect(ten).toHaveLength(10);
+      expect(new Set(ten).size).toBe(10);
+    });
+
+    it("asks it twice rather than give a short ten", () => {
+      const five = [
+        ...skills.filter((s) => s.section === "reading").slice(0, 5),
+        ...skills.filter((s) => s.section === "math"),
+      ];
+      const ten = tenOf(readings.slice(0, 2), five);
+      expect(ten).toHaveLength(10);
+      expect(ten.filter((id) => id === "shared")).toHaveLength(2);
+    });
   });
 
   it("is the same all day for the same seed", () => {

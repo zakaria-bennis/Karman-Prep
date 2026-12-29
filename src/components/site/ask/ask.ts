@@ -1,7 +1,7 @@
 "use client";
 
 // What the home page's question bar (AskBar.tsx) and the FAQ page's chat (AskPage.tsx) share: sending a
-// question to Karman's assistant, and keeping the light and dark switch out of the bar's way.
+// question to Karman's assistant, and keeping the light and dark button out of the bar's way.
 import { useEffect, type RefObject } from "react";
 
 export interface AskWords {
@@ -11,7 +11,7 @@ export interface AskWords {
   typing: string;
   busy: string;
   broke: string;
-  /** The one line under the bar: answers are automated, leave out personal details. */
+  /** The one line under the bar: leave out personal details. */
   note: string;
 }
 
@@ -52,36 +52,35 @@ export async function askKarman(
   return `${words.broke} ${email}`;
 }
 
-/** The light and dark switch is pinned to the bottom corner, where it sat on the Send button on a phone
- *  (coordinator, 2026-12-17): while the bar is on screen, or its field has the keyboard, the switch steps
- *  aside (home.css, [data-ask-near]). */
+/** The light and dark button stands in the bottom right corner, where a phone's Send button passes. While the bar is
+ *  in the lowest part of the screen, or its field has the keyboard, the button steps aside (film.css,
+ *  [data-ask-near]). */
 export function useClearCorner(box: RefObject<HTMLFormElement>) {
   useEffect(() => {
     const ks = document.getElementById("ks");
     const form = box.current;
     if (!ks || !form) return;
-    let seen = false;
+    let near = false;
     let typing = false;
-    const paint = () => ks.toggleAttribute("data-ask-near", seen || typing);
-    const watch = new IntersectionObserver(([entry]) => {
-      seen = entry.isIntersecting;
-      paint();
-    });
+    const paint = () => ks.toggleAttribute("data-ask-near", near || typing);
+    const watch = new IntersectionObserver(
+      ([entry]) => {
+        near = entry.isIntersecting;
+        paint();
+      },
+      { rootMargin: "-85% 0px 0px 0px" }
+    );
     watch.observe(form);
-    const focus = () => {
-      typing = true;
+    const type = (e: FocusEvent) => {
+      typing = e.type === "focusin";
       paint();
     };
-    const blur = () => {
-      typing = false;
-      paint();
-    };
-    form.addEventListener("focusin", focus);
-    form.addEventListener("focusout", blur);
+    form.addEventListener("focusin", type);
+    form.addEventListener("focusout", type);
     return () => {
       watch.disconnect();
-      form.removeEventListener("focusin", focus);
-      form.removeEventListener("focusout", blur);
+      form.removeEventListener("focusin", type);
+      form.removeEventListener("focusout", type);
       ks.removeAttribute("data-ask-near");
     };
   }, [box]);

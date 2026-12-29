@@ -23,6 +23,8 @@ import {
   selectInspectorFilterOptions,
   selectRecentActivity,
 } from "@/lib/supabase/queries/quiz/findings";
+import { pageNumber } from "@/lib/admin/question-list";
+import { Pager } from "../Pager";
 import InspectorClient from "./InspectorClient";
 import { adminPage } from "@/lib/admin/portal/guard";
 
@@ -37,6 +39,7 @@ interface PageProps {
     domain?: string;
     q?: string;
     include_resolved?: string;
+    page?: string;
     /** When redirected from the detail page after Accept Live, this
      *  is the id of the just-accepted question so we can show a
      *  "✓ accepted" banner. */
@@ -70,13 +73,23 @@ export default async function InspectorPage({ searchParams }: PageProps) {
   // pattern Linear / Notion use when you filter by a project: every
   // count in the chrome reflects the current scope, not the whole bank.
   const scopeOpts = filter.source_pdf ? { sourcePdf: filter.source_pdf } : undefined;
-  const [rows, summary, filterOpts, activity24h, activity7d] = await Promise.all([
-    selectInspectorWorklist(filter),
+  const [list, summary, filterOpts, activity24h, activity7d] = await Promise.all([
+    selectInspectorWorklist(filter, pageNumber(params.page)),
     selectInspectorSummary(scopeOpts),
     selectInspectorFilterOptions(),
     selectRecentActivity(24, scopeOpts),
     selectRecentActivity(168, scopeOpts),
   ]);
+
+  const hrefOf = (to: number) => {
+    const q = new URLSearchParams();
+    for (const key of ["severity", "source", "category", "source_pdf", "domain", "q"] as const)
+      if (filter[key]) q.set(key, filter[key]);
+    if (filter.include_resolved) q.set("include_resolved", "true");
+    q.set("page", String(to));
+    return `/admin/questions/inspect?${q}`;
+  };
+  const pager = <Pager page={list.page} pages={list.pages} total={list.total} href={hrefOf} />;
 
   const hasActivity =
     activity24h.new_findings > 0 ||
@@ -147,15 +160,22 @@ export default async function InspectorPage({ searchParams }: PageProps) {
         </div>
       )}
 
+      {pager}
       <InspectorClient
-        rows={rows}
+        // another filter or page starts with nothing ticked: a bulk action must never take a question that is
+        // not on the screen
+        key={hrefOf(list.page)}
+        rows={list.rows}
         filterOptions={filterOpts}
         activeFilters={filter}
         summary={summary}
       />
+      {pager}
     </WbPage>
   );
 }
+
+const n = (count: number) => count.toLocaleString("en-US");
 
 // Recent-activity panel. Server-rendered, informational only.
 // Net change: negative (resolved > new) is good, positive means the
@@ -172,9 +192,9 @@ function ActivityCard({
   const netColor = isShrinking ? "var(--good)" : isGrowing ? "var(--late)" : "var(--mute)";
   const netSign = data.net_change > 0 ? "+" : "";
   const newParts = [
-    data.new_blocking > 0 ? `${data.new_blocking} blocking` : null,
-    data.new_warning > 0 ? `${data.new_warning} warning` : null,
-    data.new_notice > 0 ? `${data.new_notice} notice` : null,
+    data.new_blocking > 0 ? `${n(data.new_blocking)} blocking` : null,
+    data.new_warning > 0 ? `${n(data.new_warning)} warning` : null,
+    data.new_notice > 0 ? `${n(data.new_notice)} notice` : null,
   ].filter(Boolean);
   return (
     <WbSection title={label}>
@@ -182,7 +202,7 @@ function ActivityCard({
         <dt>Net change</dt>
         <dd style={{ color: netColor, fontWeight: 600 }}>
           {netSign}
-          {data.net_change}{" "}
+          {n(data.net_change)}{" "}
           <span className="wb-note">
             {data.new_findings === 0 && data.resolved_findings === 0
               ? "no activity"
@@ -195,11 +215,11 @@ function ActivityCard({
         </dd>
         <dt>New findings</dt>
         <dd>
-          {data.new_findings}
+          {n(data.new_findings)}
           {newParts.length > 0 && <span className="wb-note"> ({newParts.join(", ")})</span>}
         </dd>
         <dt>Resolved</dt>
-        <dd style={{ color: "var(--good)" }}>{data.resolved_findings}</dd>
+        <dd style={{ color: "var(--good)" }}>{n(data.resolved_findings)}</dd>
       </dl>
     </WbSection>
   );

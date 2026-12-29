@@ -12,8 +12,9 @@ import { BRIDGE } from "@/lib/portal/skill-bridge";
 import { skill72 } from "@/lib/skills/ids72";
 import { subSkillTitle } from "@/lib/subskills/taxonomy";
 
-/** One saved answer, from catalog practice or the quiz flows. */
+/** One saved answer, from catalog practice, the quiz flows, an exam or the challenge. */
 export interface ReportAnswerRow {
+  /** Empty for an exam's or the challenge's: counted in the day, in no skill's row. */
   skillId: string;
   /** The question's sub-skill; its name follows it. */
   subSkillId: string;
@@ -136,6 +137,7 @@ function ms(at: string): number {
 function skillsOf(answers: readonly ReportAnswerRow[]): ReportSkill[] {
   const out = new Map<string, ReportSkill>();
   for (const a of answers) {
+    if (!a.skillId && !a.subSkillId) continue;
     const label = skillName(a.subSkillId || a.skillId, a.skillId);
     const s = out.get(label) ?? { label, answered: 0, correct: 0 };
     s.answered += 1;

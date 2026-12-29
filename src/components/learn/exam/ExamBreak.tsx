@@ -11,6 +11,7 @@ import s from "./exam.module.css";
 export function ExamBreak({
   endsAt,
   serverNow,
+  notice,
   onResume,
   onOver,
   onClockMoved,
@@ -18,6 +19,8 @@ export function ExamBreak({
 }: {
   endsAt: string;
   serverNow: string;
+  /** Why the student was led here. */
+  notice?: string | null;
   onResume(): void;
   onOver(): void;
   /** This device's clock was set: the server's is to be read again (a new `serverNow`). */
@@ -27,7 +30,8 @@ export function ExamBreak({
   const drift = useMemo(() => Date.now() - new Date(serverNow).getTime(), [serverNow]);
   useClockWatch(serverNow, onClockMoved);
   const end = new Date(endsAt).getTime() + drift;
-  const [left, setLeft] = useState(() => end - Date.now());
+  // from the two moments the server sent, so the first drawing is the same there and here
+  const [left, setLeft] = useState(() => Date.parse(endsAt) - Date.parse(serverNow));
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -51,6 +55,11 @@ export function ExamBreak({
         <p className={s.lead}>
           Stand up, stretch, drink some water. Math starts when the break ends.
         </p>
+        {notice && (
+          <p className={s.lead} role="status">
+            {notice}
+          </p>
+        )}
       </div>
       <p className={s.clock} role="timer" aria-live="off">
         {clock(left)}

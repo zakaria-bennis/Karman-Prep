@@ -13,7 +13,6 @@
 import { useSearchParams } from "next/navigation";
 import {
   Suspense,
-  startTransition,
   useCallback,
   useEffect,
   useMemo,
@@ -70,7 +69,9 @@ import { preloadTabs } from "./lazyTabs";
 import { useAccountMenu, useEscapeStat, useMode, useRailNow } from "./useShellEffects";
 import { useGlassTint } from "./glassStore";
 import { setEquipped } from "./equipped";
+import { watchStrain } from "@/lib/flight/strain";
 import { useNewDay } from "./useNewDay";
+import { useSureMove } from "./useSureMove";
 import type { FaceKind } from "./characters";
 
 import { useStill } from "@/lib/painting/useStill";
@@ -117,10 +118,11 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
   const drawRail = railNow !== false;
   /* the phone's bar is a carousel (moreBar.ts): `turned` is its second set, which More brings in */
   const [turned, setTurned] = useState(false);
-  /* a student seated in a school class has a Homework tab for their teachers' work */
+  /* a student in a school class or on a tutor's roster has a Homework tab for the work set for them, and one
+     placed in a class has the class's menu */
   /* Pro and Free land on their study plan; ?today=1 shows it on the design page */
   const planned = real ? Boolean(real.homework?.plan) : q.get("today") === "1";
-  const planMenu = menuOf(plan, real?.school ?? false, planned);
+  const planMenu = menuOf(plan, real?.givenWork, planned, real?.inClass);
   const away = tuckedIn(planMenu);
   /* ?page= opens a tab this plan has (the quiz screens send a student back with it) */
   // only a tab this student has: anything else in the address opens their home tab
@@ -232,6 +234,8 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
   useEffect(() => speedEndAfterPaint("tab_switch"), [page]);
   useEffect(preloadTabs, []);
   useEffect(bringAhead, []);
+  useEffect(watchStrain, []);
+  const move = useSureMove();
   const go = useCallback(
     (item: Page) => {
       if (item !== page) speedStart("tab_switch");
@@ -245,7 +249,7 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
       setAim(item === page ? null : item);
       tabHome(item);
       settled();
-      startTransition(() => {
+      move(() => {
         setAim(null);
         setPage(item);
         setViaProgress(false);
@@ -256,7 +260,18 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
         setStat(null);
       });
     },
-    [page, setAim, setPage, setViaProgress, setSkill, setSection, setFolders, setDomain, setStat]
+    [
+      page,
+      move,
+      setAim,
+      setPage,
+      setViaProgress,
+      setSkill,
+      setSection,
+      setFolders,
+      setDomain,
+      setStat,
+    ]
   );
 
   /* an ending somewhere in the portal leads on to a task of the day: the home page opens and starts it */
@@ -317,7 +332,7 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
     // Back, forward or a link moved the address: show its tab, as a press on it would, and its place in the Library
     const deeper = is.startsWith(here) || (at === "library" && place.skill !== null);
     dir.current = deeper ? 1 : -1;
-    startTransition(() => {
+    move(() => {
       setPage(at);
       setViaProgress(false);
       setSkill(place.skill);
@@ -332,10 +347,10 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
 
   const choosePlan = (next: Plan) => {
     // as go does: plan, bar and page change together once the plan's home has loaded
-    startTransition(() => {
+    move(() => {
       setPlan(next);
       setTurned(false);
-      setPage(menuOf(next, real?.school ?? false, planned).home);
+      setPage(menuOf(next, real?.givenWork, planned, real?.inClass).home);
     });
   };
 
@@ -447,7 +462,9 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
         }}
       />
 
-      {(real ? real.planId === "free" && !viewingAs : free) && !welcome && <TrialBar />}
+      {(real ? real.planId === "free" && !viewingAs : free) && !welcome && (
+        <TrialBar cohortOpens={real?.cohortOpens} hadPlan={real?.hadPlan} />
+      )}
 
       {/* two first runs to compare (founder, 2026-12-20): ?start=guide is the guided start, else the tour */}
       {guided ? (
@@ -459,7 +476,7 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
       ) : (
         <Tour
           enabled={tours && !welcome && !entering && !quiz}
-          showTrial={real?.planId === "free"}
+          showTrial={real?.planId === "free" && !real.hadPlan}
         />
       )}
 

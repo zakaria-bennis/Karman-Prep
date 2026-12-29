@@ -16,7 +16,14 @@ import { LESSON_COLUMNS } from "@/lib/lessons/progress";
 import { NOTE_COLUMNS, notesSince, type NoteRow } from "@/lib/student-memory/store";
 import { EXAM_ENDED } from "@/lib/student/kept-days";
 import { loadPracticeRows } from "@/lib/student/skill-levels-server";
-import { EXAM_ANSWER, QUIZ_ANSWER, type ExamRow, type QuizRow } from "@/lib/study-plan/answers";
+import {
+  CHALLENGE_QUESTION,
+  EXAM_ANSWER,
+  QUIZ_ANSWER,
+  type ChallengeAnswerRow,
+  type ExamRow,
+  type QuizRow,
+} from "@/lib/study-plan/answers";
 import type { Focus, StoredDay } from "@/lib/study-plan/engine";
 import type { PlanRunRow } from "@/lib/study-plan/store";
 import { OWN_SESSION_COLUMNS, type OwnSessionRow } from "@/lib/tutor-portal/own-sessions";
@@ -33,6 +40,8 @@ export type RunRow = PlanRunRow & {
   scope: string | null;
   /** How many were asked and right, and the predicted score, where its kind gives one. */
   total: number | null;
+  /** A mistake set's: how many were answered. */
+  answered?: number | null;
   right: number | null;
   predicted: { reading: number; math: number; total: number } | null;
   /** Coins it still owes, and a Second chance bought and not yet counted (unpaid-coins.ts). */
@@ -43,7 +52,7 @@ export type RunRow = PlanRunRow & {
 export type FinishedRun = RunRow & { completed_at: string };
 const RUN_COLUMNS = [
   "id, kind, run_key, started_at, completed_at, scope",
-  "total:result->total, right:result->right, predicted:result->predicted",
+  "total:result->total, answered:result->answered, right:result->right, predicted:result->predicted",
   "unpaid:result->play->coins->unpaid",
   "rescued:form->play->>rescued, rescue_counted:result->play->>rescued",
   "mode:form->play->>mode, skill:form->play->>skillId",
@@ -122,8 +131,49 @@ async function accountRows(db: SupabaseClient, clerkId: string, nowMs: number) {
   return { ...row, study_plans: Array.isArray(plan) ? (plan[0] ?? null) : plan } as AccountRows;
 }
 
-export function startStudentRows(db: SupabaseClient, clerkId: string, nowMs: number) {
+export function startStudentRows(
+  db: SupabaseClient,
+  clerkId: string,
+  nowMs: number,
+  /** The student's own load: exams left until their time ran out are ended first (exams/end-left.ts), and
+   *  whether any was is answered. Without it nothing is written, and an unfinished exam is simply not there. */
+  endLeft?: (unfinished: { id: string; started_at: string }[]) => Promise<boolean>
+) {
+  const sittings = () =>
+    answered<(Omit<ExamSitting, "completed_at"> & { completed_at: string | null })[]>(
+      db
+        .from("exam_sittings")
+        .select(`id, form, started_at, completed_at, coins, result, ${EXAM_ENDED}`)
+        .eq("student_id", clerkId)
+        .limit(200)
+    );
+  const firstRead = sittings();
+  const examsEnded = firstRead.then((all) => {
+    const open = all.filter((s) => s.completed_at === null);
+    return open.length && endLeft ? endLeft(open) : false;
+  });
+  const examAnswers = () =>
+    readAllCounted<ExamRow>(
+      (from, to, count) =>
+        db
+          .from("exam_responses")
+          .select(EXAM_ANSWER, count)
+          .eq("student_id", clerkId)
+          .not("exam_sittings.completed_at", "is", null)
+          .order("sitting_id", { ascending: true })
+          .order("question_id", { ascending: true })
+          .range(from, to) as unknown as PromiseLike<{
+          data: ExamRow[] | null;
+          error: { message: string } | null;
+          count: number | null;
+        }>
+    );
+  const read = quiet(examsEnded.then((again) => (again ? sittings() : firstRead)));
+  const answersRead = quiet(examAnswers());
+  const anyEnded = examsEnded.catch(() => false);
   return {
+    /** An exam was ended by this load: what was read beside it (a tutor's choice of it) is read again. */
+    examsEnded: anyEnded,
     account: quiet(accountRows(db, clerkId, nowMs)),
     runs: quiet(
       twice(() =>
@@ -159,43 +209,28 @@ export function startStudentRows(db: SupabaseClient, clerkId: string, nowMs: num
           }>
       )
     ),
-    exams: quiet(
-      answered<ExamSitting[]>(
-        db
-          .from("exam_sittings")
-          .select(`id, form, started_at, completed_at, coins, result, ${EXAM_ENDED}`)
-          .eq("student_id", clerkId)
-          .not("completed_at", "is", null)
-          .limit(200)
-      )
-    ),
+    /** Every exam started, one still open too. */
+    sittings: read,
+    exams: quiet(read.then((all) => all.filter((s): s is ExamSitting => s.completed_at !== null))),
     // every question of those exams, answered or left blank
-    examAnswers: quiet(
-      readAllCounted<ExamRow>(
+    examAnswers: quiet(anyEnded.then((again) => (again ? examAnswers() : answersRead))),
+    challenges: quiet(
+      readAllCounted<ChallengeRow & ChallengeAnswerRow & { subject: string }>(
         (from, to, count) =>
           db
-            .from("exam_responses")
-            .select(EXAM_ANSWER, count)
+            .from("daily_challenge_answers")
+            .select(
+              `day, subject, is_correct, answered_at, active_ms, ${CHALLENGE_QUESTION}`,
+              count
+            )
             .eq("student_id", clerkId)
-            .not("exam_sittings.completed_at", "is", null)
-            .order("sitting_id", { ascending: true })
-            .order("question_id", { ascending: true })
+            .order("day", { ascending: true })
+            .order("subject", { ascending: true })
             .range(from, to) as unknown as PromiseLike<{
-            data: ExamRow[] | null;
+            data: (ChallengeRow & ChallengeAnswerRow & { subject: string })[] | null;
             error: { message: string } | null;
             count: number | null;
           }>
-      )
-    ),
-    challenges: quiet(
-      readAllCounted<ChallengeRow & { subject: string }>((from, to, count) =>
-        db
-          .from("daily_challenge_answers")
-          .select("day, subject, is_correct, answered_at, active_ms", count)
-          .eq("student_id", clerkId)
-          .order("day", { ascending: true })
-          .order("subject", { ascending: true })
-          .range(from, to)
       )
     ),
     // the practice from before the quizzes: its sessions with their answers

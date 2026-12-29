@@ -35,6 +35,14 @@ describe("a quiz holds the keyboard", () => {
     expect(document.activeElement).toBe(start);
   });
 
+  it("leaves the focus on a start card's button that already has it", () => {
+    const { quiz } = page();
+    const go = quiz.querySelector("button")!;
+    go.focus();
+    holdFocus(quiz);
+    expect(document.activeElement).toBe(go);
+  });
+
   it("leaves alone what opens after the quiz", () => {
     const { quiz } = page();
     holdFocus(quiz);

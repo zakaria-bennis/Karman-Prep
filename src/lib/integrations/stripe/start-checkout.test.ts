@@ -3,7 +3,7 @@ import { NEXT_PROGRAMS, PRO_TRIAL } from "@/lib/marketing/offer";
 
 const db = vi.hoisted(() => ({
   me: null as null | { id: string; role: string; first_name?: string; last_name?: string },
-  subs: [] as { stripe_customer_id: string | null; status: string }[],
+  subs: [] as { stripe_customer_id: string | null; status: string; plan_id?: string }[],
   /** The parent's connected students (parent_student_links joined to users). */
   links: [] as { student: { id: string; clerk_id: string } }[],
   /** The student's place in the cohort being paid for, with that class (cohort_members joined). */
@@ -46,6 +46,8 @@ vi.mock("next/server", () => ({ after: vi.fn() }));
 vi.mock("@/lib/analytics/server", () => ({ trackServer: vi.fn() }));
 vi.mock("@/lib/plans", () => ({ getPlan }));
 vi.mock("server-only", () => ({}));
+const hours = vi.hoisted(() => ({ toUse: vi.fn() }));
+vi.mock("@/lib/checkout/private-hours", () => ({ hoursToUse: hours.toUse }));
 vi.mock("@/lib/checkout/package-rules", () => ({
   holdsCohort: async (clerkId: string) => rules.cohort.has(clerkId),
   boughtCohort: async (clerkId: string) => rules.bought.has(clerkId),
@@ -110,6 +112,7 @@ beforeEach(() => {
   rules.saleEnds = new Map();
   db.seat = null;
   db.seatError = null;
+  hours.toUse.mockResolvedValue(null);
   vi.useRealTimers();
 });
 
@@ -630,6 +633,26 @@ describe("an in-app Cohort seat (founder, 2026-12-08)", () => {
     expect((await buy()).ok).toBe(true);
   });
 
+  it("waits for a student's Private hours, and Reserve says so with the hours left", async () => {
+    db.seat = klass();
+    vi.setSystemTime(new Date("2027-01-10T12:00:00Z"));
+    hours.toUse.mockResolvedValue({ total: 0.5, booked: 0 });
+    for (const payment of ["full", "installments"])
+      expect(
+        await startCheckout("user_1", { plan: "cohort", cohortId: COHORT, payment })
+      ).toMatchObject({
+        status: 409,
+        error: expect.stringContaining("half an hour"),
+        redirect: "/reserve",
+      });
+    // hours that cannot be read sell nothing
+    hours.toUse.mockRejectedValue(new Error("Synthetic"));
+    await expect(buy()).rejects.toThrow("Synthetic");
+    expect(client.createCheckoutSession).not.toHaveBeenCalled();
+    hours.toUse.mockResolvedValue(null);
+    expect((await buy()).ok).toBe(true);
+  });
+
   it("still needs a place held after a call", async () => {
     expect(await buy()).toMatchObject({ ok: false, status: 403 });
   });
@@ -652,5 +675,25 @@ describe("the Stripe customer", () => {
     db.me = { id: "u1", role: "student" };
     await startCheckout("user_1", PRO);
     expect(client.getOrCreateCustomer.mock.calls[0][3]).toBeNull();
+  });
+});
+
+describe("a new tutor's two free weeks", () => {
+  const given = () => client.createCheckoutSession.mock.calls[0][0].trialDays;
+
+  it("are given to an account that never had the tutor plan, even one that held a student plan", async () => {
+    await startCheckout("user_new", TUTOR);
+    expect(given()).toBe(14);
+    client.createCheckoutSession.mockClear();
+    db.subs = [{ stripe_customer_id: null, status: "canceled", plan_id: "pro" }];
+    await startCheckout("user_new", TUTOR);
+    expect(given()).toBe(14);
+  });
+
+  it("are not given twice: a tutor who comes back pays from the first day", async () => {
+    db.subs = [{ stripe_customer_id: null, status: "canceled", plan_id: "tutor-affiliate" }];
+    await startCheckout("user_back", TUTOR);
+    expect(client.createCheckoutSession).toHaveBeenCalledTimes(1);
+    expect(given()).toBeUndefined();
   });
 });

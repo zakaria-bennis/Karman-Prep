@@ -10,6 +10,7 @@ let root: Root;
 let wheel: HTMLElement;
 
 beforeEach(() => {
+  window.matchMedia ??= (() => ({ matches: false })) as unknown as typeof window.matchMedia;
   const box = document.createElement("div");
   document.body.append(box);
   root = createRoot(box);
@@ -22,30 +23,43 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-it("passes the mouse wheel to the page at once, with no smooth scroll behind the hand", () => {
+it("scrolls by itself: the mouse wheel is left to the browser, and never moves the page", () => {
   const by = vi.spyOn(window, "scrollBy").mockImplementation(() => {});
-  wheel.dispatchEvent(new WheelEvent("wheel", { deltaY: 120, cancelable: true }));
-  expect(by).toHaveBeenCalledWith({ top: 120, behavior: "instant" });
+  const turn = new WheelEvent("wheel", { deltaY: 120, bubbles: true, cancelable: true });
+  wheel.dispatchEvent(turn);
+  expect(turn.defaultPrevented).toBe(false);
+  expect(by).not.toHaveBeenCalled();
 });
 
-/** A mouse event under its pointer name: jsdom has no PointerEvent of its own on every version. */
-const mouse = (type: string, clientY: number, buttons: number) => {
-  const e = new MouseEvent(type, { bubbles: true, clientY, buttons, button: 0 });
-  Object.assign(e, { pointerId: 1, pointerType: "mouse" });
-  act(() => void wheel.dispatchEvent(e));
-};
+it("is not dragged by a mouse, and has no arrows to press", () => {
+  const from = wheel.scrollTop;
+  for (const [type, clientY] of [
+    ["pointerdown", 100],
+    ["pointermove", 180],
+    ["pointerup", 180],
+  ] as const)
+    act(
+      () => void wheel.dispatchEvent(new MouseEvent(type, { bubbles: true, clientY, buttons: 1 }))
+    );
+  expect(wheel.scrollTop).toBe(from);
+  // every button is a score
+  const buttons = [...document.querySelectorAll("button")].map((b) => b.textContent);
+  expect(buttons).toHaveLength(121);
+  expect(buttons.every((b) => /^\d{3,4}$/.test(b ?? ""))).toBe(true);
+});
 
-it("drops a drag whose button was let go outside the wheel", () => {
-  wheel.setPointerCapture = vi.fn();
-  mouse("pointerdown", 100, 1);
-  // back over the wheel with no button held: it must not follow the mouse
-  mouse("pointermove", 160, 0);
-  mouse("pointermove", 220, 0);
-  expect(wheel.setPointerCapture).not.toHaveBeenCalled();
-  expect(wheel.dataset.drag).toBeUndefined();
-  // a real drag still turns it
-  mouse("pointerdown", 100, 1);
-  mouse("pointermove", 160, 1);
-  expect(wheel.setPointerCapture).toHaveBeenCalledOnce();
-  expect(wheel.dataset.drag).toBe("");
+it("turns to a score that is pressed, typed, or reached with the arrow keys", () => {
+  const to = vi.fn();
+  wheel.scrollTo = to as unknown as typeof wheel.scrollTo;
+  Object.defineProperty(wheel.firstElementChild, "offsetHeight", { value: 50 });
+  const row = (score: number) => ((1600 - score) / 10) * 50;
+  const last = () => to.mock.lastCall?.[0].top;
+  act(() => [...wheel.querySelectorAll("button")].find((b) => b.textContent === "1220")!.click());
+  expect(last()).toBe(row(1220));
+  const key = (k: string) =>
+    act(() => void wheel.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true })));
+  key("ArrowUp");
+  expect(last()).toBe(row(1210));
+  for (const k of "1350") key(k);
+  expect(last()).toBe(row(1350));
 });

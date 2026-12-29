@@ -80,6 +80,17 @@ describe("withReviews", () => {
     expect(out.map((p) => p.questionId)).toEqual(["r1", "y", "m1", "x"]);
   });
 
+  it("takes the place of the question on its own skill, so no skill is asked twice", () => {
+    const s = (questionId: string, section: string, skill: string) => ({
+      questionId,
+      section,
+      skill,
+    });
+    const ten = [s("r1", "rw", "commas"), s("r2", "rw", "verbs"), s("m1", "math", "circles")];
+    const out = withReviews(ten, [s("y", "rw", "commas")]);
+    expect(out.map((p) => p.questionId)).toEqual(["y", "r2", "m1"]);
+  });
+
   it("never takes the place of another review, nor adds one twice", () => {
     const ten = [q("r1", "rw"), q("m1", "math")];
     const out = withReviews(ten, [q("x", "math"), q("y", "math"), q("x", "math"), q("z", "math")]);

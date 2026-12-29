@@ -120,6 +120,15 @@ const CALLS: Array<[string, () => Promise<{ ok: boolean }>]> = [
     "settleNeed",
     () => settleNeed({ id: `call:${Q1}`, title: "Ava", how: { do: "done", note: "Called" } }),
   ],
+  [
+    "settleNeed keep-pro",
+    () =>
+      settleNeed({
+        id: `date:${U1}:2027-06-05`,
+        title: "Ava",
+        how: { do: "keep-pro", userId: U1, date: "2027-06-05" },
+      }),
+  ],
   ["unsettleNeed", () => unsettleNeed({ id: `call:${Q1}` })],
   ["pullRemix", () => pullRemix({ remixId: Q1 })],
   ["putRemixBack", () => putRemixBack({ remixId: Q1 })],

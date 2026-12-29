@@ -29,7 +29,7 @@ const SHORTCUT_GROUPS: { title: string; items: Shortcut[] }[] = [
       { keys: ["P"], does: "Pencil on or off" },
       { keys: ["E"], does: "Eraser" },
       { keys: ["H"], does: "Highlighter on or off" },
-      { keys: ["C"], does: "Calculator", math: true },
+      { keys: ["C"], does: "Calculator, when you type the answer", math: true },
       { keys: ["R"], does: "Reference sheet", math: true },
       { keys: ["Esc"], does: "Close a menu, then put the pencil or highlighter away" },
     ],

@@ -56,8 +56,9 @@ describe("exam routing and scoring", () => {
       routes: { reading: "harder", math: "harder" },
       minutes: { rw1: 30, rw2: 31, m1: 33, m2: 34 },
       previousTotal: null,
-      earlier: [],
+      others: [],
       completedAt: new Date("2026-11-28T18:00:00Z"),
+      now: new Date("2026-11-28T18:00:00Z"),
       norms: new Map(),
     });
     const weak = buildResult({
@@ -71,8 +72,9 @@ describe("exam routing and scoring", () => {
       routes: { reading: "easier", math: "easier" },
       minutes: { rw1: 30, rw2: 31, m1: 33, m2: 34 },
       previousTotal: null,
-      earlier: [],
+      others: [],
       completedAt: new Date("2026-11-28T18:00:00Z"),
+      now: new Date("2026-11-28T18:00:00Z"),
       norms: new Map(),
     });
     for (const r of [strong, weak]) {
@@ -101,14 +103,20 @@ describe("exam routing and scoring", () => {
       routes: { reading: "easier", math: "easier" } as const,
       minutes: { rw1: 1, rw2: 1, m1: 1, m2: 1 },
       previousTotal: null,
-      completedAt: new Date(),
+      completedAt: new Date("2026-12-10T18:00:00Z"),
+      now: new Date("2026-12-10T18:00:00Z"),
       norms: new Map(),
     };
-    expect(buildResult({ ...base, earlier: [] }).predicted).toEqual({ before: null, after: null });
-    const one = buildResult({ ...base, earlier: [1010] });
+    const first = { at: "2026-11-01T18:00:00Z", total: 1010 };
+    const second = { at: "2026-12-01T18:00:00Z", total: 1090 };
+    expect(buildResult({ ...base, others: [] }).predicted).toEqual({ before: null, after: null });
+    const one = buildResult({ ...base, others: [first] });
     expect(one.predicted).toEqual({ before: null, after: one.total });
-    const two = buildResult({ ...base, earlier: [1010, 1090] });
+    const two = buildResult({ ...base, others: [second, first] });
     expect(two.predicted).toEqual({ before: 1090, after: two.total });
+    // two on one day count once, so there is still none
+    const morning = { at: "2026-12-10T15:00:00Z", total: 1200 };
+    expect(buildResult({ ...base, others: [morning] }).predicted.after).toBeNull();
   });
 
   it("lists Reinforce skills by the points their misses cost, and a pacing strip per module", () => {
@@ -118,8 +126,9 @@ describe("exam routing and scoring", () => {
       routes: { reading: "harder", math: "easier" },
       minutes: { rw1: 1, rw2: 1, m1: 1, m2: 1 },
       previousTotal: null,
-      earlier: [],
+      others: [],
       completedAt: new Date(),
+      now: new Date(),
       norms: new Map(),
     });
     expect(r.reinforce.map((s) => s.skillId).sort()).toEqual([

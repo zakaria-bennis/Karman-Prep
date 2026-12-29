@@ -359,15 +359,15 @@ def patch(name, mixes, wide, lean=0.12, seed=0, fades=False):
     return bpy.data.objects.new(name, m)
 
 
-def spread(name, objects, x, y, ground, size=1.0, weights=None, sink=0.0, flat=1.0, lean=0.0, wide=0.5):
+def spread(name, objects, x, y, ground, size=1.0, weights=None, sink=0.0, flat=1.0, lean=0.0, wide=0.5, turn=None):
     """One of the objects on every point, turned at random and lying along the ground (`flat` 1) or upright (0).
-    `wide`: over how much ground it lies."""
+    `wide`: over how much ground it lies. `turn`: how far each is turned, when not at random (grain that leans with the wind)."""
     n = len(x)
     q = wide
     gx, gy = (ground(x + q, y) - ground(x - q, y)) / 2 / q * flat, (ground(x, y + q) - ground(x, y - q)) / 2 / q * flat
     at = kit.scatter(name, objects, np.stack([x, y, ground(x, y) - sink], -1), np.broadcast_to(np.asarray(size, "f4"), n), weights or [1] * len(objects), lean)
     # the kit turns about z last; lying along the slope has to come after that, so work the three angles out
-    t = rng.uniform(0, math.tau, n)
+    t = rng.uniform(0, math.tau, n) if turn is None else turn
     up = np.stack([-gx, -gy, np.ones(n)], -1)
     up /= np.linalg.norm(up, axis=1)[:, None]
     ex = np.stack([np.cos(t), np.sin(t), np.zeros(n)], -1)

@@ -7,7 +7,7 @@
 // has the page, and a chat opened from it takes the page, with the way back in the title row.
 import gsap from "gsap";
 import { useEffect, useRef, useState } from "react";
-import ChatThread, { Face, Here, gist } from "./ChatThread";
+import ChatThread, { Face, Here, TutorTag, gist } from "./ChatThread";
 import { classFaces, chat, meet, personOf, useChat, type Presence, type Thread } from "./chatStore";
 import { connectLive } from "./chatLive";
 import DidntLoad from "./DidntLoad";
@@ -89,7 +89,7 @@ function Row({
             aria-hidden="true"
           >
             {classFaces().map((who) => (
-              <Face key={who} who={who} size={28} />
+              <Face key={who} who={who} size={24} />
             ))}
           </span>
         ) : (
@@ -98,7 +98,12 @@ function Row({
         <span className={styles.words}>
           <b>
             {thread.name}
-            {thread.kind === "tutor" && <Here presence={presence} dot />}
+            {thread.kind === "tutor" && (
+              <>
+                <TutorTag />
+                <Here presence={presence} dot />
+              </>
+            )}
           </b>
           <span>
             {thread.typing
@@ -316,8 +321,8 @@ export default function Chat({
             <Karman feeling="stern" size={140} narrow={130} />
             <h2>That was flagged</h2>
             <p>
-              It looked like passing answers. Your tutor has been told. Next time, your chats pause
-              until your tutor reviews them.
+              It looked like passing answers. Your tutor has been told. Next time, your chats with
+              other students pause until your tutor reviews them.
             </p>
             <button type="button" className={kit.go} autoFocus onClick={() => chat.heard()}>
               I understand

@@ -19,6 +19,7 @@ const lesson: Lesson = {
     steps: [
       "Find the right angle. The side across from it is the hypotenuse, $c$.",
       "See 45-45-90 or 30-60-90 angles? Use the side pattern.",
+      "Equilateral triangle? Its height makes two 30-60-90 triangles, and the height is $x\\sqrt{3}$.",
       "Otherwise square the sides: add for $c$, subtract for a leg.",
       "Take the square root, and match the form of the choices.",
     ],
@@ -46,6 +47,18 @@ const lesson: Lesson = {
         choices: ["$9$", "$18\\sqrt{3}$", "$9\\sqrt{2}$", "$9\\sqrt{3}$"],
         right: 3,
         why: "The hypotenuse is $2x = 18$, so $x = 9$. The side across from 60° is the long leg, $x\\sqrt{3} = 9\\sqrt{3}$. 9 is the short leg, across from 30°: the **Swapped special sides** trap.",
+      },
+    },
+    {
+      text: "An equilateral triangle has a height of $7\\sqrt{3}$ inches. What is the perimeter of the triangle, in inches?",
+      choices: ["$21$", "$42$", "$21\\sqrt{3}$", "$14$"],
+      right: 1,
+      why: "The height makes two 30-60-90 triangles and is across from $60^\\circ$, so $x\\sqrt{3} = 7\\sqrt{3}$ and $x = 7$. One side is $2x = 14$, and the perimeter is $3 \\cdot 14 = 42$. 14 is only one side. 21 uses the short side, 7, as a whole side. $21\\sqrt{3}$ uses the height as a side: the **Swapped special sides** trap.",
+      twin: {
+        text: "An equilateral triangle has a height of $4\\sqrt{3}$ inches. What is the perimeter of the triangle, in inches?",
+        choices: ["$12$", "$12\\sqrt{3}$", "$8$", "$24$"],
+        right: 3,
+        why: "The height makes two 30-60-90 triangles and is across from $60^\\circ$, so $x\\sqrt{3} = 4\\sqrt{3}$ and $x = 4$. One side is $2x = 8$, and the perimeter is $3 \\cdot 8 = 24$. 8 is only one side. 12 uses the short side, 4, as a whole side. $12\\sqrt{3}$ uses the height as a side: the **Swapped special sides** trap.",
       },
     },
   ],

@@ -128,7 +128,10 @@ for (const size of SIZES) {
       await page.keyboard.press("Escape");
       await expect(box).toBeHidden();
       await expect(open).toBeFocused();
-      expect(await page.evaluate(() => document.documentElement.style.overflow)).toBe("");
+      // the page scrolls again (the browser hides the card and moves focus a moment before it says "close")
+      await expect
+        .poll(() => page.evaluate(() => document.documentElement.style.overflow))
+        .toBe("");
 
       // a tap beside the card closes it too
       await open.click();

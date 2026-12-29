@@ -8,6 +8,7 @@ const lesson: Lesson = {
     "$\\frac{x^a}{x^b} = x^{a - b}$",
     "$(x^a)^b = x^{ab}$",
     "$x^{\\frac{m}{n}} = \\sqrt[n]{x^m}$",
+    "$x^{-a} = \\frac{1}{x^a}$",
     "Fractions: cancel factors, never terms",
   ],
   figure: {
@@ -31,27 +32,11 @@ const lesson: Lesson = {
       "Multiply: add exponents. Divide: subtract. Power of a power: multiply.",
       "Handle the numbers in front on their own, and raise them to any outside power too.",
       "Fractions with letters? Factor first. Cancel only what multiplies the whole top and the whole bottom, and add tops only over the same bottom.",
+      "Same base on both sides of an equation? Set the exponents equal.",
       "Write the result in the form the choices use.",
     ],
   },
   tries: [
-    {
-      text: "For $x > 0$, which expression is equivalent to $\\sqrt[3]{x} \\cdot \\sqrt[4]{x^3}$?",
-      choices: [
-        "$x^{\\frac{1}{4}}$",
-        "$x^{\\frac{5}{3}}$",
-        "$x^{\\frac{13}{12}}$",
-        "$x^{\\frac{4}{7}}$",
-      ],
-      right: 2,
-      why: "As powers, the roots are $x^{\\frac{1}{3}}$ and $x^{\\frac{3}{4}}$. Multiplying adds the exponents: $\\frac{4}{12} + \\frac{9}{12} = \\frac{13}{12}$. $x^{\\frac{1}{4}}$ is the **Multiplying instead of adding** trap.",
-      twin: {
-        text: "For $x > 0$, which expression is equivalent to $\\sqrt{x} \\cdot \\sqrt[5]{x^2}$?",
-        choices: ["$x^{\\frac{9}{10}}$", "$x^{\\frac{1}{5}}$", "$x^3$", "$x^{\\frac{3}{7}}$"],
-        right: 0,
-        why: "As powers, the roots are $x^{\\frac{1}{2}}$ and $x^{\\frac{2}{5}}$. Multiplying adds the exponents: $\\frac{5}{10} + \\frac{4}{10} = \\frac{9}{10}$. $x^{\\frac{1}{5}}$ is the **Multiplying instead of adding** trap.",
-      },
-    },
     {
       text: "For $x \\ne 0$, simplify $\\frac{(3x^2)^3}{9x^4}$.",
       choices: ["$3x$", "$\\frac{x^2}{3}$", "$3x^{10}$", "$3x^2$"],
@@ -84,6 +69,18 @@ const lesson: Lesson = {
         ],
         right: 0,
         why: "The common bottom is $(x - 1)(x + 1) = x^2 - 1$. The top is $6(x + 1) - 4(x - 1) = 6x + 6 - 4x + 4 = 2x + 10$. $\\frac{2x + 2}{x^2 - 1}$ subtracts the 4 instead of adding it: the minus must reach the $-1$ too. $\\frac{2}{x^2 - 1}$ subtracts the tops without matching the bottoms. $\\frac{10x + 2}{x^2 - 1}$ adds the two fractions.",
+      },
+    },
+    {
+      text: "For $x > 1$, $\\sqrt[4]{x^m}$ is equivalent to $\\sqrt[3]{x^2}$, where $m$ is a constant. What is the value of $m$?",
+      choices: ["$\\frac{3}{8}$", "$\\frac{8}{3}$", "$\\frac{1}{6}$", "$6$"],
+      right: 1,
+      why: "As powers, the roots are $x^{\\frac{m}{4}}$ and $x^{\\frac{2}{3}}$. The base is the same, so $\\frac{m}{4} = \\frac{2}{3}$ and $m = \\frac{8}{3}$. $\\frac{1}{6}$ divides by 4 instead of multiplying. $6$ writes $\\sqrt[3]{x^2}$ upside down, as $x^{\\frac{3}{2}}$.",
+      twin: {
+        text: "For $x > 1$, $\\sqrt[5]{x^m}$ is equivalent to $\\sqrt[4]{x^3}$, where $m$ is a constant. What is the value of $m$?",
+        choices: ["$\\frac{15}{4}$", "$\\frac{4}{15}$", "$\\frac{3}{20}$", "$\\frac{20}{3}$"],
+        right: 0,
+        why: "As powers, the roots are $x^{\\frac{m}{5}}$ and $x^{\\frac{3}{4}}$. The base is the same, so $\\frac{m}{5} = \\frac{3}{4}$ and $m = \\frac{15}{4}$. $\\frac{3}{20}$ divides by 5 instead of multiplying. $\\frac{20}{3}$ writes $\\sqrt[4]{x^3}$ upside down, as $x^{\\frac{4}{3}}$.",
       },
     },
   ],

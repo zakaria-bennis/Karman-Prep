@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { rangesOf, saysValue, slideTo, viewOf } from "./lit-places";
+import { rangesOf, saysValue, viewOf } from "./lit-places";
+import { fitOf, headingsSaid, letGo, slideTo } from "./wide-table";
 
 afterEach(() => document.body.replaceChildren());
 
@@ -65,11 +66,62 @@ describe("a table too wide for the page", () => {
     slideTo([back.cells[1]], false);
     expect(back.frame.scrollBy).toHaveBeenCalledWith({ left: -150, behavior: "auto" });
   });
+  it("holds a column beside the names of the rows where the two that a step compares stand too far apart", () => {
+    // names of 80, then columns of 80, 90, 90 and 100
+    const el = document.body.appendChild(document.createElement("div"));
+    const row = "<th>IBM</th><td>a</td><td>b</td><td>c</td><td>d</td>";
+    el.innerHTML = `<div data-ink-figure><div role="region"><table><thead><tr>${row}</tr></thead><tbody><tr>${row}</tr></tbody></table></div></div>`;
+    const frame = el.querySelector<HTMLElement>('[role="region"]')!;
+    Object.defineProperties(frame, { clientWidth: { value: 300 }, scrollWidth: { value: 440 } });
+    frame.scrollBy = vi.fn();
+    frame.getBoundingClientRect = () => ({ left: 0, right: 300 }) as DOMRect;
+    const edges = [0, 80, 160, 250, 340, 440];
+    for (const tr of el.querySelectorAll("tr"))
+      [...tr.children].forEach(
+        (c, i) =>
+          (c.getBoundingClientRect = () =>
+            ({ left: edges[i], right: edges[i + 1], width: edges[i + 1] - edges[i] }) as DOMRect)
+      );
+    const cells = [...el.querySelectorAll<HTMLElement>("tbody th, tbody td")];
+    slideTo([cells[4], cells[1]], false);
+    const held = [...el.querySelectorAll<HTMLElement>("[data-held]")];
+    expect(held.map((c) => [c.textContent, c.style.left])).toEqual([
+      ["a", "120px"],
+      ["a", "120px"],
+    ]);
+    // the last column stands right of the held one, whole
+    expect(frame.scrollBy).toHaveBeenCalledWith({ left: 180, behavior: "auto" });
+    expect(cells[0].style.minWidth).toBe("120px");
+    letGo(el);
+    expect(el.querySelector("[data-held]")).toBeNull();
+    // side by side, neither is held
+    slideTo([cells[2], cells[1]], false);
+    expect(el.querySelector("[data-held]")).toBeNull();
+  });
   it("leaves the table alone when all of them are in sight", () => {
     const { frame, cells } = wide();
     slideTo([cells[1], cells[2]], false);
     expect(frame.scrollBy).not.toHaveBeenCalled();
   });
+});
+
+it("finds the columns a step names, but not that of the names of the rows", () => {
+  const el = document.createElement("div");
+  const head = ["Plant", "Height", "Water source"].map((h) => `<th scope="col">${h}</th>`).join("");
+  el.innerHTML = `<div data-ink-figure><table><thead><tr>${head}</tr></thead></table></div>`;
+  const said = (say: string) => headingsSaid(el, say).map((th) => th.textContent);
+  expect(said("Look at the {1:water source} of each plant.")).toEqual(["Water source"]);
+  expect(said("The heights differ.")).toEqual([]);
+});
+
+it("knows a table fitted anew from one that was only swiped", () => {
+  const el = document.createElement("div");
+  el.innerHTML = `<div data-ink-figure><div role="region"><table></table></div></div>`;
+  const before = fitOf(el);
+  el.querySelector('[role="region"]')!.scrollLeft = 40;
+  expect(fitOf(el)).toBe(before);
+  el.querySelector("table")!.style.setProperty("--table-pad", "5px");
+  expect(fitOf(el)).not.toBe(before);
 });
 
 it("knows which numbers of a table a step says", () => {

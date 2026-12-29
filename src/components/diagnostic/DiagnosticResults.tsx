@@ -19,7 +19,7 @@ import {
   TrendingUp,
   AlertCircle,
   CheckCircle,
-  Sparkles,
+  CircleDashed,
   BookmarkCheck,
 } from "lucide-react";
 import { DOMAIN_LABELS, type SATDomain, type DomainScores } from "@/types";
@@ -153,7 +153,7 @@ export default function DiagnosticResults({
               {scoring.strongest ? (
                 <CheckCircle className="h-4 w-4 text-success" />
               ) : (
-                <Sparkles className="h-4 w-4 text-taupe" />
+                <CircleDashed className="h-4 w-4 text-taupe" />
               )}
               <span className="text-sm font-bold text-ivory dark:text-ivory">Strongest Domain</span>
             </div>

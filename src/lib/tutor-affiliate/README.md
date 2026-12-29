@@ -76,8 +76,39 @@ on the student's page (`OwnSession.tsx`, `own-session-actions.ts`, `src/lib/tuto
 see it with its link: the student on Homework. The link is a Zoom meeting when the tutor's Zoom is connected, else
 the personal link they saved in Account.
 
+They can move one still ahead, or it and the same session in the weeks after (`MoveSession.tsx`,
+`own-session-move.ts`). Adding and moving share one rule, kept in the database (`add_own_sessions`,
+`move_own_sessions`, migration 20261229090000): no session may share a minute with another the tutor teaches, their
+own or a Karman booking or class; back to back is fine; every week goes through or none does. The sheets ask as soon as
+a time is picked (`useFits.ts`), say why it is taken and turn the button off. Nobody is written to; the student's portal
+shows the new time.
+
 Connecting Zoom is offered to outside tutors only when `ZOOM_APP_PUBLISHED=on`: until Zoom has reviewed and
-published Karman's app, only people in Karman's own Zoom account can use it.
+published Karman's app, only people in Karman's own Zoom account can use it. Everyone else sees "Coming soon".
+
+## Their own calendar
+
+`src/lib/tutor-calendar/` (founder, 2026-12-28). A tutor connects Google Calendar or Outlook once in Account, and
+every session they add, move or cancel shows there by itself. One way: Karman makes a calendar named Karman there
+and reads nothing else.
+
+- "Coming soon" until `TUTOR_SECRETS_KEY` and a provider's two settings are set (`GOOGLE_CALENDAR_CLIENT_ID` and
+  `_SECRET`, `MICROSOFT_CALENDAR_CLIENT_ID` and `_SECRET`). The apps are their own, apart from the ones for mail.
+  The addresses to register are `https://karmanprep.com/api/tutor/calendar/google/callback` and `/microsoft/callback`.
+- `sign-in.ts` the permission, `providers.ts` the two services, `plan.ts` what has to change, `sync.ts` a run,
+  `store.ts` the database, `connection.ts` connecting and what the portal shows.
+- The database marks a calendar as due in the same transaction as the change (triggers in migration
+  20261229100000). The run follows in the background; the two-minute job finishes what failed, and looks at each
+  calendar every six hours.
+- Each session has one event, never a repeating one. An event the tutor deleted or changed there stays that way until
+  the session next changes in Karman. If they delete the whole Karman calendar, they are asked to connect again.
+- Disconnecting, or the plan ending, takes the Karman calendar out and deletes the tokens. So does a deleted
+  account.
+- Apple has no sign-in open to us, so Apple Calendar reads a private link (`src/lib/calendar-feed/tutor.ts`) that the
+  tutor can renew or turn off. It needs no setting. Apple decides how often it reads.
+- `src/lib/tutor-connections/` says how each connection is, whose account it is and what mends it, for Today and
+  Account. It is stored, asked again as either opens and every six hours. No answer reads as "couldn't check".
+- Setup (`src/app/tutor/_portal/Setup.tsx`, opened by See steps in Account) goes through connecting Zoom and a calendar.
 
 ## Rights (`service.ts`)
 

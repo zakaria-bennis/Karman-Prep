@@ -2,7 +2,11 @@
 
 // The student portal's menu (Shell.tsx): a rail of icons at the left on a desktop that opens over the
 // page on hover (useHoverRail.ts), a bar of pictures at the bottom on a phone that turns like a
-// carousel (moreBar.ts), and the lens, the lit piece of glass under the current item.
+// carousel (moreBar.ts), and the lens, the lit piece of glass under the current item. On the rail the lens
+// is the menu's one highlight (a hovered item lights its name, never a square of its own) and CSS slides
+// it straight up or down (.lens[data-glide]): the browser carries that slide by itself, so it goes on
+// while the next page's scripts are busy, where a spring run by script stopped between two icons for up
+// to 0.7 s (measured 2026-12-28). On the bar it is a spring, because a finger can drag it.
 //
 // Until the screen is known (`railNow` null: the server's page and the render that hydrates it) both
 // lists are drawn and the screen's own width shows one (shell.module.css, data-form); the other is
@@ -24,7 +28,7 @@ import {
   type Dispatch,
   type SetStateAction,
 } from "react";
-import { formsFor, lensAt, type NavForm } from "@/components/portal-kit/navForms";
+import { earlyLens, formsFor, type NavForm } from "@/components/portal-kit/navForms";
 import styles from "./shell.module.css";
 import { asCss, inView, shares, slots, strip, waits } from "./moreBar";
 import { ON_BAR, labelOf, type Menu, type Page } from "./plans";
@@ -103,16 +107,12 @@ export function StudentNav({
   /* the form the scripts drive: the rail, also while the screen is not known */
   const { items, seen, at } = formOf(drawRail ? "rail" : "bar");
 
-  /* ---- the lens: the lit piece of glass under the current item. It is moved by a spring, so a new
-     press, or a finger that grabs it, redirects it from wherever it is. ---- */
-  const railList = useRef<HTMLUListElement>(null);
+  /* ---- the bar's lens: the lit piece of glass under the current item. It is moved by a spring, so a
+     new press, or a finger that grabs it, redirects it from wherever it is. ---- */
   const barList = useRef<HTMLUListElement>(null);
   const x = useMotionValue(0);
-  const y = useMotionValue(0);
   const w = useMotionValue(64);
   const left = useTransform([x, w], ([c, width]: number[]) => c - width / 2);
-  const [hover, setHover] = useState<number | null>(null);
-  const [hoverY, setHoverY] = useState(0);
   const placed = useRef(false);
   /* the bar's width, and from it where its pictures and lens go (moreBar.ts) */
   const barW = useBarWidth(barList, drawRail);
@@ -131,15 +131,10 @@ export function StudentNav({
   };
   const spot = useCallback(
     (i: number) => {
-      if (!rail) {
-        const s = places[i] ?? { x: 0, w: 64 };
-        return { x: s.x + s.w / 2, y: 0, w: s.w };
-      }
-      const li = railList.current?.querySelectorAll<HTMLLIElement>("li[data-item]")[i];
-      if (!li) return { x: 0, y: 0, w: 64 };
-      return { x: 0, y: li.offsetTop, w: li.offsetWidth };
+      const s = places[i] ?? { x: 0, w: 64 };
+      return { x: s.x + s.w / 2, w: s.w };
     },
-    [rail, places]
+    [places]
   );
   /* what the lens last saw, so it knows a turn of the bar from a new page or a new width */
   const was = useRef({ turned, barW });
@@ -156,23 +151,23 @@ export function StudentNav({
             ? { ...TURN, delay: 0.03 }
             : { ...SLIDE, velocity };
       animate(x, to.x, how);
-      animate(y, to.y, how);
       animate(w, to.w, how);
       placed.current = true;
     },
-    [spot, still, x, y, w, turned, barW]
+    [spot, still, x, w, turned, barW]
   );
   useLayoutEffect(() => {
-    if (railNow !== null) send(at); // never slid from the rail's place to the bar's
+    if (railNow === false) send(at);
   }, [at, send, items, railNow]);
   useEffect(() => {
+    if (railNow !== false) return;
     const again = () => {
       placed.current = false;
       send(at);
     };
     window.addEventListener("resize", again);
     return () => window.removeEventListener("resize", again);
-  }, [at, send]);
+  }, [at, send, railNow]);
 
   const nearest = (px: number) => {
     const mid = (i: number) => places[i].x + places[i].w / 2;
@@ -194,15 +189,18 @@ export function StudentNav({
   const list = (form: Form) => {
     const onBar = form === "bar";
     const { items, seen, lit, at } = formOf(form);
-    /* the rail's lens is on its row by CSS until the screen is known; the bar's, and its pictures, are
-       in shares of the bar until the bar has measured itself */
-    const early = onBar ? !measured : railNow === null;
-    const lens =
-      early && onBar ? { ...asCss(parts[at]), y: 0 } : lensAt(form, at, 0, early, { y, left, w });
+    /* the rail's lens is on its row by CSS, always; the bar's, and its pictures, are in shares of the
+       bar until the bar has measured itself */
+    const early = onBar && !measured;
+    const lens = !onBar
+      ? earlyLens("rail", at, 0)
+      : early
+        ? { ...asCss(parts[at]), y: 0 }
+        : { x: left, y: 0, width: w };
     return (
       <ul
         key={form}
-        ref={onBar ? barList : railList}
+        ref={onBar ? barList : undefined}
         className={styles.items}
         data-form={form}
         // the bar has measured itself: its pictures and lens are in pixels, and the lens follows a finger
@@ -214,20 +212,11 @@ export function StudentNav({
           onPointerCancel: cancel,
         })}
       >
-        {/* a faint piece of glass that follows the pointer from row to row (desktop only) */}
-        {!onBar && (
-          <motion.li
-            className={styles.under}
-            aria-hidden="true"
-            initial={false}
-            animate={{ y: hoverY, opacity: rail && hover !== null && hover !== at ? 1 : 0 }}
-            transition={still ? STILL : SLIDE}
-          />
-        )}
         <motion.li
           className={styles.lens}
           // a page the menu has no picture for (Account, on the desktop) lights nothing
           data-off={!items.includes(lit) || undefined}
+          data-glide={(!onBar && !still) || undefined}
           style={lens}
           aria-hidden="true"
         />
@@ -262,10 +251,6 @@ export function StudentNav({
                 whileTap={{ scale: still ? 1 : 0.92 }}
                 transition={POP}
                 onClick={() => (item === "more" ? turn() : go(item))}
-                onPointerEnter={(e) => {
-                  setHover(i);
-                  setHoverY(e.currentTarget.parentElement?.offsetTop ?? 0);
-                }}
               >
                 <motion.span
                   className={styles.art}
@@ -300,10 +285,6 @@ export function StudentNav({
       aria-label="Portal"
       {...hoverRail.navProps}
       transition={still ? STILL : OPEN}
-      onPointerLeave={() => {
-        hoverRail.navProps.onPointerLeave();
-        setHover(null);
-      }}
     >
       {formsFor(railNow).map(list)}
       <button

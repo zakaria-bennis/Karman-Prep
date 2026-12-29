@@ -23,6 +23,10 @@ function fake(tables: Record<string, Row[]>, failing: string[] = []) {
           rows = rows.filter((r) => values.includes(r[column]));
           return q;
         },
+        neq(column: string, value: unknown) {
+          rows = rows.filter((r) => r[column] !== value);
+          return q;
+        },
         order: () => q,
         limit: () => q,
         range(from: number, to: number) {

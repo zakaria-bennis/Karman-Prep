@@ -36,6 +36,7 @@ import { deriveClientMsgId } from "@/lib/chat/idempotency";
 import { sendDmBodySchema } from "../schemas";
 import { after } from "next/server";
 import {
+  chatsKept,
   pairOf,
   questionOf,
   reactionsFor,
@@ -44,7 +45,7 @@ import {
 } from "@/lib/chat/extras";
 import { isOwnPicture } from "@/lib/chat/media";
 import { mustOpen, openPictures } from "@/lib/chat/pictures";
-import { mayKnowOf, questionText, type SharedQuestion } from "@/lib/chat/shared";
+import { mayKnowOf, questionText, type SharedQuestion, sentRow } from "@/lib/chat/shared";
 import { alertChatDanger } from "@/lib/chat-assistant/alert";
 import { answerInTutorChat, assistantAnswersNow } from "@/lib/chat-assistant/answer";
 import { withinLimit } from "@/lib/security/rate-limit";
@@ -52,9 +53,11 @@ import { withinLimit } from "@/lib/security/rate-limit";
 /** DM equivalent of chat-send's insertOrFindExisting — collapses a
  *  rapid double-click into a single DM row via the partial unique
  *  index on (sender_id, recipient_id, client_msg_id). */
-async function insertOrFindExistingDm(input: InsertDirectMessageInput): Promise<DirectMessageRow> {
+async function insertOrFindExistingDm(
+  input: InsertDirectMessageInput
+): Promise<{ row: DirectMessageRow; isNew: boolean }> {
   try {
-    return await insertDirectMessage(input);
+    return { row: await insertDirectMessage(input), isNew: true };
   } catch (err) {
     if (
       typeof err === "object" &&
@@ -68,7 +71,7 @@ async function insertOrFindExistingDm(input: InsertDirectMessageInput): Promise<
         recipientUuid: input.recipient_id,
         clientMsgId: input.client_msg_id,
       });
-      if (existing) return existing;
+      if (existing) return { row: existing, isNew: false };
     }
     throw err;
   }
@@ -172,18 +175,19 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "You can only DM students in your cohort" }, { status: 403 });
   }
   const sharedCohortId = pair.cohortId;
+  // A pause stops messages to other students until a tutor or admin has reviewed the chats. A chat between
+  // a student and their own tutor stays open to both (founder, 2026-12-29).
+  const paused = standing.paused && pair.tutorUuid === null;
   // told whatever becomes of the message, and to a paused student's words too
   const danger = outcome.danger === true && pair.tutorUuid !== senderUuid;
   if (danger)
     after(() =>
       alertChatDanger(
         userId,
-        standing.paused ? "not kept" : outcome.decision === "rejected" ? "stopped" : "sent"
+        paused ? "not kept" : outcome.decision === "rejected" ? "stopped" : "sent"
       )
     );
-  // A paused sender cannot send until a tutor or admin has reviewed their chats.
-  // (a tutor is never paused)
-  if (standing.paused && pair.tutorUuid !== senderUuid) {
+  if (paused) {
     return NextResponse.json(
       { paused: true, message: danger ? DANGER_STOPPED : PAUSED_MESSAGE },
       { status: 403 }
@@ -223,7 +227,11 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(
       {
         rejected: true,
-        message: cost?.paused && !outcome.danger ? PAUSED_MESSAGE : outcome.rejection_message,
+        // the pause is told when it begins; after that, why this message to the tutor was not sent
+        message:
+          cost?.paused && !standing.paused && !outcome.danger
+            ? PAUSED_MESSAGE
+            : outcome.rejection_message,
         ...(cost?.warned ? { warning: WARNING_MESSAGE } : {}),
         ...(cost?.paused ? { paused: true } : {}),
       },
@@ -235,7 +243,7 @@ export async function POST(req: NextRequest) {
   // DM rendering masks pending content for the recipient; the
   // sender still sees their own message.
   if (outcome.decision === "approved_with_flag") {
-    const row = await insertOrFindExistingDm({
+    const { row } = await insertOrFindExistingDm({
       sender_id: senderUuid,
       recipient_id: recipientUuid,
       cohort_id: sharedCohortId,
@@ -249,10 +257,10 @@ export async function POST(req: NextRequest) {
       rejection_message: null,
       client_msg_id: clientMsgId,
     });
-    return NextResponse.json({ message: row, pendingReview: true }, { status: 201 });
+    return NextResponse.json({ message: sentRow(row), pendingReview: true }, { status: 201 });
   }
 
-  const row = await insertOrFindExistingDm({
+  const { row, isNew } = await insertOrFindExistingDm({
     sender_id: senderUuid,
     recipient_id: recipientUuid,
     cohort_id: sharedCohortId,
@@ -268,8 +276,8 @@ export async function POST(req: NextRequest) {
   });
 
   // A student writing to their tutor after hours is answered at once by the assistant, after this
-  // response has gone, so sending is never held up by it.
-  if (pair.tutorUuid === recipientUuid && assistantAnswersNow()) {
+  // response has gone, so sending is never held up by it. A double press is one message and one answer.
+  if (isNew && pair.tutorUuid === recipientUuid && assistantAnswersNow()) {
     after(() =>
       answerInTutorChat({
         studentUuid: senderUuid,
@@ -286,7 +294,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  return NextResponse.json({ message: row }, { status: 201 });
+  return NextResponse.json({ message: sentRow(row) }, { status: 201 });
 }
 
 const DEFAULT_LIMIT = 30;
@@ -316,15 +324,16 @@ export async function GET(req: NextRequest) {
   const callerUuid = caller.id;
 
   // only ever the caller's own chat with this person
-  const [rows, reviewed] = await Promise.all([
+  const [rows, reviewed, isKept] = await Promise.all([
     listDirectMessages({ userUuidA: caller.id, userUuidB: otherUuid, limit, before }),
     reviewedBy(caller, [otherUuid]),
+    chatsKept(caller),
   ]);
 
   // A stopped or held message is for its sender and its reviewers only: the other person is not told
   // that one was tried, or why it was stopped (src/lib/chat/shared.ts mayKnowOf).
-  const visible = rows.filter((r) =>
-    mayKnowOf(r, { viewerId: callerUuid, reviews: reviewed.has(otherUuid) })
+  const visible = rows.filter(
+    (r) => isKept(r) && mayKnowOf(r, { viewerId: callerUuid, reviews: reviewed.has(otherUuid) })
   );
 
   const [reactions, open] = await Promise.all([

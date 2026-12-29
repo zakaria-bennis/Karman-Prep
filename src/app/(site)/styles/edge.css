@@ -24,6 +24,33 @@
     animation-range: 0px 100000px;
   }
 
+  /* The other end of the screen: the page slides on behind the clock, above the top bar. A strip of the bar's own color
+     travels with the page just above the bar's top edge, so nothing on the page is ever seen over the bar. It comes in
+     with the bar's color and goes with the bar at the foot. */
+  .ks.lit::before {
+    content: "";
+    position: absolute;
+    z-index: 50;
+    inset: -160px 0 auto;
+    height: 161px;
+    background: var(--wash, var(--mist));
+    pointer-events: none;
+    transition: opacity 0.35s var(--out);
+    animation:
+      edge-stay linear both,
+      hd-edge linear both;
+    animation-timeline: scroll(root block);
+    animation-range:
+      0px 100000px,
+      0px 80px;
+  }
+  .ks.lit[data-foot]:not(:has(.hd:focus-within, .hd [aria-expanded="true"]))::before {
+    opacity: 0;
+  }
+  .ks.lit:has(.gl[data-walk])::before {
+    content: none;
+  }
+
   /* Nothing can be drawn below a page's last line: there Safari shows the body's own color, the portals' cream.
      It turns into the footer's as the footer comes up. The html does too: a page rarely ends on a whole pixel, and
      the sky behind it (site.css) showed there as a thin light line. The colors are the footer's last rows, measured

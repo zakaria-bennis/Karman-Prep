@@ -111,10 +111,9 @@ export function CodeStatus({
     asked ? v.code?.held.find((h) => h.id === asked) : v.code?.held.find((h) => !h.sent)
   );
   const [at, setAt] = useState(() => (held ? timeOf(held) : justNow()));
-  const [taught, setTaught] = useState<string[]>(() => {
-    const covered = coveredSkills(v);
-    return (covered.length > 0 ? covered : v.plan.map((p) => p.skill)).slice(0, MOST_TAUGHT);
-  });
+  /** Only what the tutor marked covered: the plan fills itself, and parents are never told a skill was
+   *  taught because it was planned. */
+  const [taught, setTaught] = useState<string[]>(() => coveredSkills(v).slice(0, MOST_TAUGHT));
   /** The tutor's own homework picks; until they touch them, what fits what was taught. */
   const [picked, setPicked] = useState<string[] | null>(null);
   /** What Zoom's transcript wrote. Asked for once, when the session has none yet. */

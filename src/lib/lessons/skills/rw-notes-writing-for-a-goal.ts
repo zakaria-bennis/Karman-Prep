@@ -128,15 +128,6 @@ const lesson: Lesson = {
       text: "The fact the goal asks you to emphasize sits in a side clause, such as one starting with which, while the main clause says something else.",
     },
   ],
-  tip: {
-    kind: "reading",
-    title: "Cover the notes",
-    steps: [
-      "Read the goal, then cover the notes with your hand or scrap paper.",
-      "Read each choice and ask: would this sentence do the job for a reader who never saw the notes?",
-      "Keep the one that does. Look at the notes only if two choices still seem to work.",
-    ],
-  },
   quiz: [
     {
       passage: `${NOTES}\n\n· The town of Brill held its first kite festival in 1988.\n\n· The festival lasts three days each April.\n\n· In 2010, visitors flew a record 900 kites at once.\n\n· Ticket sales pay for the town's music school.`,

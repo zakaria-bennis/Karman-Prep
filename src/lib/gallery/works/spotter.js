@@ -1,5 +1,5 @@
-/* The two weightlifters. Great golden hands lift the whole bar for the first: he poses, the plates grow, he wastes away. The second does the work, and one
-   fingertip comes only when he is stuck. Then the hands go. One bar does not move. The other goes up over his head, and the stone cracks under him. */
+/* The two weightlifters, and a computer with three arms. Two of them lift the whole bar for the first: he poses, the plates grow, he wastes away. The second
+   does the work, and one fingertip comes only when he is stuck. Then it is switched off. One bar does not move. The other goes up over his head, and the stone cracks under him. */
 import { FPS, MADE, TAU, THREE, V, clamp, ease, mix, row, smooth } from "./kit";
 import { VERT } from "./form";
 import { Grains } from "./soft";
@@ -22,7 +22,8 @@ const OF = {
     bump: 0.55,
     grain: 34,
   },
-  hands: { defines: { GOLD: "", GHOST: "" }, base: V(1.0, 0.7, 0.27), deep: V(0.46, 0.21, 0.05), rough: [0.25, 0.46], bump: 0.05, grain: 60 },
+  robot: { defines: { ROBOT: "" }, base: V(0.74, 0.76, 0.78), deep: V(0.085, 0.09, 0.1), rough: [0.26, 0.4], bump: 0, grain: 60 },
+  screen: { defines: { SCREEN: "" }, base: V(0, 0, 0), rough: [0.12, 0.12], bump: 0, grain: 1 },
 };
 
 /* the bones, as they were cast */
@@ -182,35 +183,24 @@ function chips(n, chance) {
 
 export default async function make(stage) {
   const { shape, film } = stage;
-  const [body, trunks, belt, beard, hand, rock, plate, run, rig] = await Promise.all([
-    ...["body", "trunks", "belt", "beard", "hand", "rock", "plate"].map((k) => shape(`spotter-${k}`)),
+  const [body, trunks, belt, beard, hand, upper, fore, computer, glass, rock, plate, run, rig] = await Promise.all([
+    ...["body", "trunks", "belt", "beard", "hand", "arm", "fore", "stand", "screen", "rock", "plate"].map((k) => shape(`spotter-${k}`)),
     film("spotter-film"),
     film("spotter-rig"),
   ]);
   const { shared } = stage,
-    [END, LOOP, FADE, JERK, SLIP, S, G] = rig.end.a,
+    [END, LOOP, FADE, JERK, SLIP, S, G, OFF] = rig.end.a,
     home = rig.home.a,
     spots = rig.spots.a,
     B_AT = V(spots[3], spots[4], spots[5]);
   stage.fit(0, 0, 1);
-  shared.uSpan.value.set(0.55, 3.02);
 
   /* ---- the rock */
   const split = { value: new THREE.Vector4(B_AT.x + 0.01, B_AT.z + 0.06, 0, 0) };
   stage.put(rock, "rock", { own: { uSplit: split }, defines: { CRACKED: "" } });
 
   /* ---- the painting */
-  const pane = new THREE.PlaneGeometry(2.07, 1.875, 32, 1),
-    pos = pane.attributes.position,
-    uv = pane.attributes.uv,
-    tone = new Uint8Array(uv.count * 4).fill(255);
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i) - 0.006;
-    pos.setXYZ(i, x, pos.getY(i) + 2.057, 0.007 + (x * x) / 32);
-    tone[i * 4] = uv.getX(i) * 255;
-    tone[i * 4 + 1] = uv.getY(i) * 255;
-  }
-  pane.setAttribute("tone", new THREE.BufferAttribute(tone, 4));
+  const pane = stage.pane();
   const orb = { value: V(-0.9, 2.2, 0) },
     gloom = { value: 0 },
     glory = { value: 0 },
@@ -331,7 +321,7 @@ export default async function make(stage) {
   const steel = rod(),
     bars = [0, 1].map(() => ({
       rod: stage.body(steel, OF.steel, {}, JOINTS),
-      plates: [-1, 1].flatMap((side) => [0, 1].map((k) => ({ side, k, m: stage.put(plate, OF.weights, { defines: { SLEEP: "" } }) }))),
+      plates: [-1, 1].flatMap((side) => [0, 1].map((k) => ({ side, k, m: stage.put(plate, OF.weights) }))),
     }));
   const bar = new Float32Array(run.bar.row),
     X = V(0, 0, 0),
@@ -359,46 +349,39 @@ export default async function make(stage) {
     }
   };
 
-  /* ---- the golden hands */
+  /* ---- the computer: its screen, its stand, and three arms, each solved from the shoulder to the wrist */
+  const power = { value: 1 };
+  stage.put(computer, OF.robot, { own: { uOn: power } });
+  stage.put(glass, OF.screen, { own: { uOn: power }, casts: false });
   const gold = rig.gold,
     nMode = gold.dims[0],
     HN = gold.dims[1],
+    ARMS = run.great.row / 8,
+    [REACH, BALL] = rig.reach.a,
     great = new Float32Array(run.great.row);
-  const hands = [0, 1, 2, 3].map((j) => {
-    const ghost = { value: new THREE.Vector2(0, 1) },
-      bones = { value: new Float32Array(HN * 12) },
-      m = stage.body(hand, OF.hands, { uGhost: ghost, uBones: bones }, HN);
-    Object.assign(m.material, {
-      transparent: true,
-      premultipliedAlpha: true,
-      depthWrite: true,
-      blending: THREE.CustomBlending,
-      blendSrc: THREE.OneFactor,
-      blendDst: THREE.OneMinusSrcAlphaFactor,
-    });
-    m.renderOrder = 3.1;
-    /* first only how near it is, so nothing of its far side shows through it as it goes */
-    const near = new THREE.Mesh(
-      hand,
-      new THREE.ShaderMaterial({
-        defines: m.material.defines,
-        uniforms: m.material.uniforms,
-        vertexShader: m.material.vertexShader,
-        fragmentShader: m.material.fragmentShader,
-        side: THREE.DoubleSide,
-        transparent: true,
-        colorWrite: false,
-      })
-    );
-    near.frustumCulled = false;
-    near.renderOrder = 3;
-    stage.group.add(near);
-    return { m, near, ghost: ghost.value, bones: bones.value, side: j % 2 ? -1 : 1, halo: stage.halo(0.62), c: V(0, 0, 0), on: 0 };
+  const arms = Array.from({ length: ARMS }, (_, j) => {
+    const own = { uOn: power },
+      m = stage.body(hand, OF.robot, own, HN),
+      from = V(...rig.arms.a.subarray(j * 3, j * 3 + 3)),
+      pole = V(...rig.arms.a.subarray((ARMS + j) * 3, (ARMS + j) * 3 + 3));
+    return { bones: m.userData.bones, side: j ? 1 : -1, from, pole, halves: [upper, fore].map((g) => stage.put(g, OF.robot, { own })), c: V(0, 0, 0) };
   });
-  const root = new Float32Array(12);
+  const root = new Float32Array(12),
+    way = V(0, 0, 0),
+    elbow = V(0, 0, 0),
+    up_ = V(0, 0, 0),
+    out_ = V(0, 0, 0),
+    axle = V(0, 0, 0),
+    M3 = new THREE.Matrix4();
+  /* one half of an arm: from a to b, its elbow's axle across */
+  const half = (m, a, b) => {
+    up_.copy(b).sub(a).normalize();
+    out_.crossVectors(axle, up_).normalize();
+    m.material.uniforms.uMove.value.copy(M3.makeBasis(axle, up_, out_).setPosition(a));
+  };
   const pose = (j) => {
-    const h = hands[j],
-      g = great.subarray(j * 9, j * 9 + 9),
+    const h = arms[j],
+      g = great.subarray(j * 8, j * 8 + 8),
       c = clamp(((g[7] + 1) / 2) * (nMode - 1), 0, nMode - 1.001),
       i = Math.floor(c),
       f = c - i;
@@ -413,9 +396,20 @@ export default async function make(stage) {
       for (let e = 0; e < 12; e++) tmp[e] = gold.a[a + e] * (1 - f) + gold.a[b + e] * f;
       times(root, 0, tmp, 0, h.bones, k * 12);
     }
-    h.on = g[8];
-    h.c.set(root[1] * 0.06 + root[3], root[5] * 0.06 + root[7], root[9] * 0.06 + root[11]);
-    h.halo.position.set(root[1] * -0.095 + root[3], root[5] * -0.095 + root[7], root[9] * -0.095 + root[11] + 0.16);
+    /* the ball its hand turns on; then the elbow, on the side it points to */
+    h.c.set(root[1] * -BALL + root[3], root[5] * -BALL + root[7], root[9] * -BALL + root[11]);
+    way.copy(h.c).sub(h.from);
+    const long = way.length(),
+      d = Math.min(long, REACH * 1.998) / 2;
+    way.divideScalar(long);
+    out_.copy(h.pole).addScaledVector(way, -h.pole.dot(way)).normalize();
+    elbow
+      .copy(h.from)
+      .addScaledVector(way, d)
+      .addScaledVector(out_, Math.sqrt(REACH * REACH - d * d));
+    axle.crossVectors(way, out_).normalize();
+    half(h.halves[0], h.from, elbow);
+    half(h.halves[1], elbow, h.c);
   };
 
   /* ---- dust, chalk, splinters */
@@ -528,17 +522,18 @@ export default async function make(stage) {
   };
 
   const c0 = V(0, 0, 0),
-    WARM = V(1.0, 0.6, 0.22),
+    COOL = V(0.5, 0.82, 1.0),
+    screenAt = V(-0.05, 2.02, 0.372),
     blaze = stage.halo(1.5);
   return {
     long: END,
     still: 28.3,
+    framed: { size: 0.68, x: 0, y: 1.86 },
     once: true,
     wall: 1.1,
-    play(_, day, all, wake) {
+    play(_, day, all) {
       const now = all <= END ? all : END + ((all - END) % LOOP),
-        f = now * FPS,
-        live = smooth(wake, 0.25, 0.6);
+        f = now * FPS;
       for (const [k, o] of [
         ["rot", rot],
         ["at", at],
@@ -555,46 +550,26 @@ export default async function make(stage) {
       chalk[0].value = mix(0.3, 0.75, smooth(all, 17.4, 18.1));
       chalk[1].value = mix(0.45, 1.0, smooth(all, 17.5, 17.7));
       dust.u.uClock.value = all;
-      dust.u.uLive.value = live;
+      dust.u.uLive.value = 1;
       dust.u.uTall.value = stage.tall;
       fly(all);
 
-      /* the hands: they are gold by day, and the only light by night */
-      let onA = 0,
-        onB = 0;
-      hands.forEach((h, j) => {
-        pose(j);
-        const on = h.on * live,
-          beat = 1 + 0.06 * Math.sin(all * 1.7 + j * 2);
-        h.m.visible = h.near.visible = on > 0.004;
-        if (h.m.userData.caster) h.m.userData.caster.visible = on > 0.5;
-        h.ghost.set(on, mix(0.62, 0.1, day) * beat * on);
-        h.halo.visible = on > 0.004;
-        h.halo.material.uniforms.uHalo.value.set(1.0, 0.62, 0.25).multiplyScalar(Math.pow(on, 1.8) * beat * mix(0.42, 0.34, day));
-        const lit = Math.pow(on, 2.6);
-        if (j < 2) onA += lit / 2;
-        else onB += lit / 2;
-      });
+      for (let j = 0; j < ARMS; j++) pose(j);
+      /* on, until the day of the test: it flickers, and is dark */
+      const on = 1 - smooth(all, OFF - 0.3, OFF + 0.35);
+      power.value = on * (0.94 + 0.06 * Math.sin(all * 1.7));
       const crack = smooth(all, JERK, JERK + 0.28),
         hit = all > land ? Math.exp(-(all - land) * 3.0) : 0,
         flare = Math.exp(-Math.max(0, all - JERK) * 2.2) * crack + 0.45 * hit,
         hold = 0.85 + 0.1 * Math.sin(all * 1.3);
       split.value.z =
         0.62 * (0.62 * smooth(all, JERK - 0.01, JERK + 0.09) + 0.38 * smooth(all, JERK + 0.05, JERK + 1.1) + 0.22 * smooth(all, land, land + 0.15));
-      split.value.w = crack * live * (hold * mix(1.5, 0.55, day) + 2.2 * flare);
-      shared.uGlowAt.value.copy(hands[0].c).add(hands[1].c).multiplyScalar(0.5);
-      shared.uGlowAt.value.z += 0.16;
-      shared.uGlowIs.value.copy(WARM).multiplyScalar(onA * mix(1.25, 0.28, day));
-      /* the other pair's light, and later the light out of the stone */
-      const help = hands[2].on > 0.01 || all < FADE + 2;
-      if (help) {
-        shared.uGlowAt2.value.copy(hands[2].c).lerp(hands[3].c, 0.35);
-        shared.uGlowAt2.value.z += 0.12;
-        shared.uGlowIs2.value.copy(WARM).multiplyScalar(onB * mix(1.05, 0.24, day));
-      } else {
-        shared.uGlowAt2.value.set(B_AT.x, FLOOR + 0.05, B_AT.z + 0.3);
-        shared.uGlowIs2.value.set(1.0, 0.45, 0.12).multiplyScalar(crack * live * (hold * mix(0.62, 0.22, day) + 1.6 * flare));
-      }
+      split.value.w = crack * (hold * mix(1.5, 0.55, day) + 2.2 * flare);
+      /* its light on them, and later the light out of the stone */
+      shared.uGlowAt.value.set(screenAt.x, screenAt.y, screenAt.z + 0.22);
+      shared.uGlowIs.value.copy(COOL).multiplyScalar(power.value * mix(0.85, 0.12, day));
+      shared.uGlowAt2.value.set(B_AT.x, FLOOR + 0.05, B_AT.z + 0.3);
+      shared.uGlowIs2.value.set(1.0, 0.45, 0.12).multiplyScalar(crack * (hold * mix(0.62, 0.22, day) + 1.6 * flare));
 
       /* the picture */
       gloom.value = smooth(all, FADE - 0.5, FADE + 1.7) * (1 - 0.86 * smooth(all, JERK - 0.12, JERK + 0.45));
@@ -607,25 +582,24 @@ export default async function make(stage) {
         1.95 + 0.52 * Math.sin(Math.PI * Math.min(1, way * 0.86 + 0.03)),
         0
       );
-      const seen = ease((wake - 0.6) / 0.35),
-        g = gloom.value,
+      const g = gloom.value,
         w = glory.value;
       shared.uPaneAt.value.copy(orb.value).setZ(0.02);
       c0.set(mix(0.42, 1.0, day), mix(0.58, 0.8, day), mix(0.9, 0.54, day)).multiplyScalar(mix(0.42, 2.7, day) * (1 - mix(0.3, 0.9, day) * g));
       c0.x += w * mix(2.1, 1.3, day);
       c0.y += w * mix(0.86, 0.85, day);
       c0.z += w * mix(0.24, 0.42, day);
-      shared.uPaneSun.value.copy(c0).multiplyScalar(seen);
+      shared.uPaneSun.value.copy(c0);
       c0.set(mix(0.1, 0.92, day), mix(0.15, 0.84, day), mix(0.27, 0.74, day)).multiplyScalar(mix(0.9, 1.1, day) * (1 - mix(0.35, 0.72, day) * g));
       c0.x += w * 0.34;
       c0.y += w * 0.13;
       c0.z += w * 0.04;
-      shared.uPaneSky.value.copy(c0).multiplyScalar(seen);
-      shared.uDim.value = mix(1, mix(0.42, 0.52, day), g * wake);
-      shared.uKey.value = mix(1, mix(0.55, 0.3, g), wake);
+      shared.uPaneSky.value.copy(c0);
+      shared.uDim.value = mix(1, mix(0.42, 0.52, day), g);
+      shared.uKey.value = mix(0.55, 0.3, g);
       blaze.position.set(orb.value.x, orb.value.y, 0.05);
       blaze.visible = w > 0.01;
-      blaze.material.uniforms.uHalo.value.set(1.0, 0.6, 0.26).multiplyScalar(w * seen * mix(0.1, 0.3, day));
+      blaze.material.uniforms.uHalo.value.set(1.0, 0.6, 0.26).multiplyScalar(w * mix(0.1, 0.3, day));
     },
   };
 }

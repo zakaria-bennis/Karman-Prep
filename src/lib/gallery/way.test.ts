@@ -1,12 +1,25 @@
 // @vitest-environment jsdom
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { WORKS } from "./plan";
 import { WAY_BOOT, WAY_PLACE, pageAbove, startWay } from "./way";
 
-const fall = vi.fn(async () => "data:hall");
+const fall = vi.fn(async (..._: unknown[]) => "data:hall");
 const dispose = vi.fn();
 let drawn = true;
 vi.mock("./ride", () => ({ Ride: { ready: async () => (drawn ? { fall, dispose } : null) } }));
+
+/* the page's own movement is the browser's: here it only has to begin before the hall is asked for */
+const lifted = vi.fn();
+vi.mock("./lift", () => ({
+  Lift: class {
+    constructor(ks: HTMLElement) {
+      lifted(ks);
+    }
+    dispose() {}
+  },
+}));
 
 const page = (path: string) => {
   history.replaceState(null, "", path);
@@ -37,6 +50,7 @@ describe("the way into the museum and back", () => {
     localStorage.clear();
     fall.mockClear();
     dispose.mockClear();
+    lifted.mockClear();
     vi.stubGlobal("matchMedia", () => ({ matches: still }));
     vi.stubGlobal("scrollTo", vi.fn());
     vi.stubGlobal("scrollBy", vi.fn());
@@ -110,6 +124,17 @@ describe("the way into the museum and back", () => {
     expect(ks.querySelector(".rv")!.className).toBe("rv on");
   });
 
+  it("shows the landscape they left by night too, not the valley's own photograph", () => {
+    const read = (f: string) => readFileSync(join(process.cwd(), "src", f), "utf8");
+    /* classes and attributes: the photograph's rule has three, so three would leave it to the order the files load in */
+    const weight = (rule: string) => rule.match(/[.[][a-z]/g)!.length;
+    const kept = /\n(\.ks.*) \{\n {2}background-image: var\(--way-still\)/;
+    const night = /\n:global\((.*)\) \.stage \{/;
+    const mine = kept.exec(read("app/(site)/styles/way.css"))![1];
+    const its = night.exec(read("components/site/SiteValley.module.css"))![1];
+    expect(weight(mine)).toBeGreaterThan(weight(its) + 1);
+  });
+
   it("never holds a page on a picture for good", () => {
     expect(boot("/about", { ...note(), ...left })).toBe("back");
     vi.advanceTimersByTime(9001);
@@ -131,10 +156,14 @@ describe("the way into the museum and back", () => {
     expect(ks.dataset.way).toBeUndefined();
     still = false;
     expect(press(ks)).toBe(true);
+    /* it answers before anything has loaded, and a second press changes nothing */
+    expect(lifted).toHaveBeenCalledTimes(1);
     expect(press(ks)).toBe(true);
-    await vi.advanceTimersByTimeAsync(10);
+    expect(lifted).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(40);
     expect(ks.dataset.way).toBe("fall");
-    expect(fall.mock.calls).toEqual([[WORKS.indexOf("mixed") + 1]]);
+    expect(fall).toHaveBeenCalledTimes(1);
+    expect(fall.mock.calls[0]).toEqual([WORKS.indexOf("mixed") + 1, expect.anything()]);
     expect(sessionStorage.getItem("karman-way-hall")).toBe("data:hall");
     /* kept by the browser for the way back: as it was before the press */
     dispatchEvent(new Event("pagehide"));
@@ -146,7 +175,7 @@ describe("the way into the museum and back", () => {
     const ks = page("/about");
     startWay(ks, ac.signal);
     press(ks);
-    await vi.advanceTimersByTimeAsync(10);
+    await vi.advanceTimersByTimeAsync(40);
     expect(fall).not.toHaveBeenCalled();
     expect(sessionStorage.getItem("karman-way")).toBeNull();
   });
@@ -155,7 +184,7 @@ describe("the way into the museum and back", () => {
     let ks = page("/about");
     startWay(ks, ac.signal);
     press(ks);
-    await vi.advanceTimersByTimeAsync(10);
+    await vi.advanceTimersByTimeAsync(40);
     ks = page("/research");
     const frame = pageAbove(ks, true).querySelector("iframe")!;
     expect(frame.srcdoc).toContain("The research");

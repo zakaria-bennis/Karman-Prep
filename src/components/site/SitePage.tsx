@@ -17,6 +17,7 @@ import { NEXT_PAGE_RULES } from "./next-page";
 import { ROUTES } from "./routes";
 import ShellBehaviour from "./ShellBehaviour";
 import SiteValley from "./SiteValley";
+import { arriveBoot } from "./arrive";
 import SiteTouches from "./SiteTouches";
 
 /** The Impact-style headline face, on trial: only pages opened with ?type=impact use it (film.css). */
@@ -55,9 +56,16 @@ const VALLEY_FIRST = (
  *  valley's colour stood empty meanwhile (tester's report, 2026-12-26). Only then is a second photograph fetched. */
 const VALLEY_BOOT = `try{var k=document.getElementById("ks").dataset.mode,d=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";if(k!==d){var l=document.createElement("link");l.rel="preload";l.as="image";l.fetchPriority="high";l.href="/valley/still-"+(k==="light"?"day":"dusk")+(matchMedia("(orientation: portrait)").matches?"-tall":"")+".webp";document.head.appendChild(l)}}catch(e){}`;
 
+/** The server draws the switch as "on" (dark), because the page is dark without scripts. This sets what it says to a
+ *  screen reader to the mode the page really opened in, before the page's own script has loaded; ShellBehaviour
+ *  keeps it from then on. */
+const SWITCH_BOOT = `try{document.currentScript.previousElementSibling.setAttribute("aria-checked",String(document.getElementById("ks").dataset.mode==="dark"))}catch(e){}`;
+
 /** The theme follows the device (founder, 8 November, replacing the dark default); the switch remembers a
- *  visitor's own choice, which then wins. Runs before paint. Without scripts the page stays dark. */
-const THEME_BOOT = `try{var m=localStorage.getItem("karman-site-theme");if(m!=="dark"&&m!=="light")m=window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.getElementById("ks").dataset.mode=m}catch(e){}try{if(/[?&]type=impact(&|$)/.test(location.search))document.getElementById("ks").dataset.type="impact"}catch(e){}`;
+ *  visitor's own choice, which then wins. Runs before paint. Without scripts the page stays dark. Where the browser
+ *  keeps nothing (storage blocked), reading the choice fails: the page still follows the device, where it used to
+ *  stay dark whatever the device said (theme-switch.spec.ts). */
+const THEME_BOOT = `(function(){var m;try{m=localStorage.getItem("karman-site-theme")}catch(e){}try{if(m!=="dark"&&m!=="light")m=window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.getElementById("ks").dataset.mode=m}catch(e){}})();try{if(/[?&]type=impact(&|$)/.test(location.search))document.getElementById("ks").dataset.type="impact"}catch(e){}`;
 
 /** Someone already signed in is a client, not a prospect (founder, 2026-11-14): the header offers their
  *  portal in place of "Sign in" and "Get started". Clerk keeps a small readable cookie that says a session
@@ -114,9 +122,15 @@ const SOCIAL_MARK: Record<keyof typeof SOCIALS, ReactNode> = {
   ),
 };
 
-/** The light and dark switch, in the bottom right corner of every page. ShellBehaviour presses it. */
+/** The light and dark button, in the bottom right corner of every page, so the top bar holds only the ways through the
+ *  site (founder, 2026-12-29). ShellBehaviour presses it. */
 function ThemeButton() {
-  return <SunMoonSwitch className="theme" aria-label={SITE["dark mode"]} />;
+  return (
+    <>
+      <SunMoonSwitch className="theme" aria-label={SITE["dark mode"]} suppressHydrationWarning />
+      <script dangerouslySetInnerHTML={{ __html: SWITCH_BOOT }} />
+    </>
+  );
 }
 
 const MENU: [string, string][] = [
@@ -183,7 +197,7 @@ export type SiteKind = "home" | "lit" | "inner";
 export default function SitePage({
   kind,
   children,
-  valley = true,
+  visit,
   bare = false,
   noTheme = false,
   drive = "scroll",
@@ -191,10 +205,7 @@ export default function SitePage({
   opening,
   world,
   next,
-  leave,
 }: {
-  /** A page the visitor drops into: the word on its way out, beside the logo (company/Gallery.tsx). */
-  leave?: string;
   /** A world of the page's own, over the valley until the page's end gives way to it (states/StateWorld.tsx). */
   world?: ReactNode;
   /** Which page this is, for the two pages it leads on to (NextPages.tsx), so none ends in a dead end. */
@@ -205,14 +216,14 @@ export default function SitePage({
   /** True for a page that is one task with nothing to wander off to (the guided intake): the logo stays,
    *  the links, the menu and the footer go. */
   bare?: boolean;
-  /** Leave out the light and dark switch (the sign-up questions: nothing there but the question). */
+  /** Leave out the light and dark button (the sign-up questions: nothing there but the question). */
   noTheme?: boolean;
   /** "steps" when the page flies the valley itself, one answer at a time (SiteValley). */
   drive?: "scroll" | "steps";
   kind: SiteKind;
   children: ReactNode;
-  /** False when the page brings its own world in place of the valley (the sign-in pages' cabin). */
-  valley?: boolean;
+  /** The sign-in or sign-up page: the camera comes down to our cabin (SiteValley). */
+  visit?: "in" | "up";
   /** Extra classes for the page's root. A page in the filmed world passes `litFonts` here: importing
    *  those typefaces in this file would bundle the marketing site's whole font list into the student app
    *  (the build's bundle guard catches it). */
@@ -245,14 +256,6 @@ export default function SitePage({
         <a className="mark" href={ROUTES.home} aria-label={SITE.logo}>
           <KarmanLogo tone="site" />
         </a>
-        {leave ? (
-          <a className="leave" href={ROUTES.home}>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M12 19V5.5M5.8 11.5 12 5.3l6.2 6.2" />
-            </svg>
-            {leave}
-          </a>
-        ) : null}
         {bare ? null : (
           <nav aria-label="Main">
             <a className="nl" href={ROUTES.program}>
@@ -293,7 +296,7 @@ export default function SitePage({
           <Btn label={SITE["start free"]} href={ROUTES.start} />
         </div>
       )}
-      {lit && valley ? (
+      {lit ? (
         <>
           {/* a page's own world covers the valley until its end, so its picture comes first there */}
           {world ? null : (
@@ -302,7 +305,15 @@ export default function SitePage({
               <script dangerouslySetInnerHTML={{ __html: VALLEY_BOOT }} />
             </>
           )}
-          <SiteValley rest={kind !== "home" && drive !== "steps"} drive={drive} />
+          {visit ? (
+            <>
+              <script dangerouslySetInnerHTML={{ __html: arriveBoot(visit) }} />
+              <link rel="preload" as="fetch" href={`/valley/village/${visit}.bin`} crossOrigin="" />
+              <SiteValley visit={visit} />
+            </>
+          ) : (
+            <SiteValley rest={kind !== "home" && drive !== "steps"} drive={drive} />
+          )}
         </>
       ) : null}
       {world}

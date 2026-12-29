@@ -5,6 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { NextRequest, type NextFetchEvent } from "next/server";
 import { afterEach, expect, it, vi } from "vitest";
+import { HELD_PAGES } from "@/components/site/routes";
 import { TOP_SEGMENTS } from "@/lib/routes/known";
 
 const captured = vi.hoisted(() => ({ clerkPaths: [] as string[] }));
@@ -152,6 +153,8 @@ it("keeps every folder of pages under the backstop except the marketing ones", a
     "reserve",
     // the country pages themselves skip Clerk; an address under them with no page goes through it to a 404
     "sat-prep",
+    // only while one of its pages is held
+    ...(HELD_PAGES.some((page) => page.startsWith("/sat-scores/")) ? ["sat-scores"] : []),
     "school",
     "studio",
     "tutor",

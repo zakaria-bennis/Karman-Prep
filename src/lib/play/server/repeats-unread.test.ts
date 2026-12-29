@@ -108,12 +108,12 @@ describe("a repeat whose earlier answers could not be read", () => {
   it("unread is null, never none", async () => {
     const quiet = vi.spyOn(console, "error").mockImplementation(() => undefined);
     t.failing = "quiz_run_responses";
-    expect(await answeredBefore(ME, RUN, QS)).toBeNull();
+    expect(await answeredBefore(ME, RUN, QS, true)).toBeNull();
     t.failing = "student_coin_awards";
     expect(await strategyDaysBanked(ME, "rw-main-idea")).toBeNull();
     quiet.mockRestore();
     t.failing = null;
-    expect((await answeredBefore(ME, RUN, QS))?.get("q1")).toBe(1);
+    expect((await answeredBefore(ME, RUN, QS, true))?.get("q1")).toBe(1);
   });
 
   it("read: the four repeats pay half (10, not 20), and finishing pays 10", async () => {

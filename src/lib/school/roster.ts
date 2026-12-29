@@ -8,18 +8,12 @@ import "server-only";
  * missed on its homework, question by question, is review.ts.
  */
 import type { PracticeAnswer } from "@/lib/progress-glance/levels";
-import type { SkillLevel } from "@/components/portal/skill-levels";
 import { readAll, readAllCounted } from "@/lib/db/read-all";
 import { loadPracticeActivity, type PracticeActivity } from "@/lib/progress-glance/server";
 import type { ExamResult } from "@/lib/exams/result";
-import {
-  predictionOf,
-  SCORED_KINDS,
-  scoredExams,
-  type Prediction,
-  type ScoreRows,
-} from "@/lib/portal/predicted";
-import { levelsBySubSkill, withStored } from "@/lib/student/skill-levels-server";
+import { predictionOf, scoredExams, type Prediction } from "@/lib/portal/predicted";
+import { olderTests } from "@/lib/portal/exam-scores";
+import { ownLevels, type OwnLevels } from "@/lib/skills/own-levels";
 import { untypedAdmin } from "@/lib/school/db";
 import type { ClassRecord } from "./access";
 import {
@@ -83,8 +77,6 @@ export interface SchoolRead {
 
 const DAY = 86_400_000;
 
-type ScoredRun = ScoreRows["runs"][number] & { student_id: string };
-type Diagnostic = ScoreRows["diagnostics"][number] & { user_id: string };
 type Run = { student_id: string; kind: string; scope: string | null; completed_at: string };
 type Exam = {
   id: string;
@@ -118,20 +110,21 @@ export function savedLevelsBy(rows: readonly Saved72Row[]): Map<string, Map<stri
   return out;
 }
 
-/** A student's sub-skill levels as their own portal reads them (portal/load.ts): their answers in the
+/** What a student's skill levels are read from, as their own portal reads them (portal/load.ts): their answers in the
  *  flows that move levels (hints counted), by the level rule, beside the levels the quiz flows saved.
  *  The roster once rebuilt them from every run, full tests included, by an older rule, so a student
  *  could read one level here and another in their Library (data audit review, 2026-12-04). */
-export function subLevelsOf(act: PracticeActivity | undefined, now: Date): Map<string, SkillLevel> {
+export function ownLevelsOf(act: PracticeActivity | undefined, now: Date): OwnLevels {
   const answers = (act?.answers ?? [])
     .filter((a) => a.levels !== false)
     .map((a) => ({
       subSkillId: a.subSkillId ?? a.skillId,
+      skill72: a.skill72,
       correct: a.correct,
       at: a.at,
       hint: a.hint,
     }));
-  return withStored(levelsBySubSkill(answers, now.getTime()), act?.stored ?? new Map());
+  return ownLevels(answers, act?.stored ?? new Map(), now.getTime());
 }
 export async function loadClasses(
   schoolId: string,
@@ -180,8 +173,8 @@ export async function loadClasses(
   const clerkIds = [...people.values()].map((u) => u.clerk_id);
   const userIds = [...people.keys()];
   // every read pages past Supabase's 1,000-row stop (readAll), so a big class is never cut short
-  const [activity, finishedRows, runRows, examRows, scoredRows, diagnostics, nudges, saved72] =
-    await Promise.all([
+  const [activity, finishedRows, runRows, examRows, olderRows, nudges, saved72] = await Promise.all(
+    [
       loadPracticeActivity(clerkIds, new Date(now.getTime() - 7 * DAY), supabase),
       clerkIds.length
         ? readAll<FinishedPractice & { student_id: string }>((from, to) =>
@@ -216,35 +209,8 @@ export async function loadClasses(
               .range(from, to)
           )
         : [],
-      // the older scored tests, and diagnostics: they count in the score as they do on Progress
-      clerkIds.length
-        ? readAll<ScoredRun>(
-            (from, to) =>
-              supabase
-                .from("quiz_runs")
-                .select(
-                  "student_id, kind, completed_at, total:result->total, right:result->right, predicted:result->predicted"
-                )
-                .in("student_id", clerkIds)
-                .in("kind", SCORED_KINDS)
-                .not("completed_at", "is", null)
-                .order("id", { ascending: true })
-                .range(from, to) as unknown as PromiseLike<{
-                data: ScoredRun[] | null;
-                error: { message: string } | null;
-              }>
-          )
-        : [],
-      userIds.length
-        ? readAll<Diagnostic>((from, to) =>
-            supabase
-              .from("diagnostic_results")
-              .select("user_id, taken_at, score_range_low, score_range_high")
-              .in("user_id", userIds)
-              .order("id", { ascending: true })
-              .range(from, to)
-          )
-        : [],
+      // the older full tests count in the score as they do on Progress
+      clerkIds.length ? olderTests(supabase, clerkIds) : [],
       userIds.length
         ? readAll<{ student_user_id: string; created_at: string }>((from, to) =>
             supabase
@@ -270,7 +236,8 @@ export async function loadClasses(
               .range(from, to)
           ).catch(() => [])
         : [],
-    ]);
+    ]
+  );
   const savedBy = savedLevelsBy(saved72);
   // the nudges table is new (20261130100000): read without it until it is applied (the catch above)
 
@@ -310,7 +277,7 @@ export async function loadClasses(
   for (const u of people.values()) {
     const act = activity.get(u.clerk_id);
     answers.set(u.id, act?.answers ?? []);
-    const domains = levels72(subLevelsOf(act, now), savedBy.get(u.clerk_id));
+    const domains = levels72(ownLevelsOf(act, now), savedBy.get(u.clerk_id));
     const name = [u.first_name, u.last_name].filter(Boolean).join(" ") || u.email || "Student";
     base.set(u.id, {
       userId: u.id,
@@ -326,13 +293,12 @@ export async function loadClasses(
       score: predictionOf(
         scoredExams(
           {
-            runs: scoredRows.filter((r) => r.student_id === u.clerk_id),
+            runs: olderRows.filter((r) => r.student_id === u.clerk_id),
             sittings: examRows.flatMap((x) =>
               x.student_id === u.clerk_id && x.completed_at
                 ? [{ ...x, completed_at: x.completed_at }]
                 : []
             ),
-            diagnostics: diagnostics.filter((d) => d.user_id === u.id),
           },
           undefined,
           "school"

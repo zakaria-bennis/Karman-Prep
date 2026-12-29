@@ -226,7 +226,8 @@ describe("readPdfFacts on real PDFs", () => {
     const result = runScoreReportCheck(f, record());
     expect(result.extracted.total).toBe(1480);
     expect(result.verdict).toBe("pass");
-  }, 20000);
+    // the first of these also loads the PDF reader, which a busy machine took over 20 s for (Dec 28, 2026)
+  }, 60000);
 
   it("flags a report that was edited and saved again", async () => {
     const original = await makePdf(REPORT_TEXT.split("\n"));

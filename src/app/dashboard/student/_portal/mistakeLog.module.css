@@ -37,7 +37,6 @@
   --log-lit: var(--p2);
 }
 
-.log,
 .reading {
   display: flex;
   flex-direction: column;
@@ -46,22 +45,34 @@
   padding: calc(var(--pad) + 4px);
 }
 
-/* the log knows its own width, so it can show more about each row when it has the page to itself */
+/* the mistake set, the bar and the list, each its own glass; the log knows its own width, so each can show more
+   when it has the page to itself */
 .log {
   container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.list {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  padding: 2px 8px;
+}
+
+@container (min-width: 700px) {
+  .list {
+    padding: 6px 18px;
+  }
 }
 
 .mistakes h3 {
   margin: 0;
   font-size: 13px;
   font-weight: 600;
-}
-
-/* ---- the top of the log: the three views, then the three menus ---- */
-.top {
-  display: grid;
-  flex: none;
-  gap: 10px;
 }
 
 /* the bars of choices: hollows in the glass, as on the rest of Progress */
@@ -79,217 +90,6 @@
   height: 44px;
 }
 
-.sift {
-  position: relative;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
-}
-
-.pick {
-  min-width: 0;
-}
-
-/* (the shell clears every button's background, so a button with one of its own is named through
-   the page) */
-.mistakes .picker {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 4px;
-  width: 100%;
-  height: 44px;
-  padding: 0 8px 0 12px;
-  border-radius: var(--r-lens);
-  background: var(--hover);
-  box-shadow: inset 0 0 0 1px var(--lens-edge);
-  font-size: 13px;
-  font-weight: 500;
-  text-align: left;
-  transition: background 0.2s var(--out);
-}
-
-.picker span {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.picker svg,
-.fold svg {
-  flex: none;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  opacity: 0.65;
-  transition: transform 0.25s var(--out);
-}
-
-.picker[aria-expanded="true"] svg {
-  transform: rotate(180deg);
-}
-
-.pick[data-on] .picker,
-.picker[aria-expanded="true"] {
-  background: var(--lens);
-  box-shadow:
-    var(--lens-shade),
-    inset 0 0 0 1px var(--lens-edge);
-}
-
-.pick[data-on] .picker {
-  font-weight: 600;
-}
-
-/* a menu lies over the log, as wide as the row of buttons, so opening it moves nothing. It is thicker
-   glass than the log, so the rows beneath never read through the choices. */
-.menu {
-  position: absolute;
-  z-index: 3;
-  top: calc(100% + 6px);
-  left: 0;
-  display: grid;
-  gap: 2px;
-  width: 100%;
-  max-width: 380px;
-  max-height: min(0.6 * var(--win-h, 100dvh), 440px);
-  padding: 6px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  border-radius: var(--r-piece);
-  background: var(--thick);
-  -webkit-backdrop-filter: var(--frost);
-  backdrop-filter: var(--frost);
-  box-shadow:
-    var(--lift),
-    inset 0 0 0 1px var(--glass-edge);
-  animation: drop 0.18s var(--out) both;
-}
-
-@keyframes drop {
-  from {
-    opacity: 0;
-    transform: translateY(-6px);
-  }
-}
-
-/* each menu opens under its own button: the first at the left, the second in the middle, the third
-   at the right */
-.pick:nth-child(2) .menu {
-  left: max(0px, calc(50% - 190px));
-}
-
-.pick:nth-child(3) .menu {
-  right: 0;
-  left: auto;
-}
-
-.block {
-  display: grid;
-  gap: 2px;
-  padding-top: 6px;
-  margin-top: 4px;
-  border-top: 1px solid var(--lens-edge);
-}
-
-.block h3 {
-  padding: 6px 10px 2px;
-  opacity: 0.78;
-}
-
-.inset {
-  display: grid;
-  gap: 2px;
-  padding-left: 22px;
-}
-
-.mistakes .choice,
-.mistakes .fold {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  min-height: 44px;
-  padding: 4px 10px;
-  border-radius: var(--r-lens);
-  font-size: 16px;
-  font-weight: 500;
-  line-height: 1.25;
-  text-align: left;
-  transition: background 0.2s var(--out);
-}
-
-.mistakes .choice[data-strong],
-.mistakes .fold {
-  font-weight: 600;
-}
-
-.choice svg {
-  flex: none;
-}
-
-.choice rect {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.5;
-  opacity: 0.55;
-}
-
-.choice path {
-  fill: none;
-  stroke: var(--on-ok);
-  stroke-width: 1.9;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.choice:not([aria-checked="false"]) rect {
-  fill: var(--ok);
-  stroke: var(--ok);
-  opacity: 1;
-}
-
-.mistakes .fold {
-  gap: 6px;
-}
-
-.fold span {
-  flex: 1 1 auto;
-}
-
-.fold[aria-expanded="true"] svg {
-  transform: rotate(90deg);
-}
-
-/* how many of a domain's skills are chosen */
-.fold b {
-  display: grid;
-  place-items: center;
-  min-width: 22px;
-  height: 22px;
-  padding: 0 6px;
-  border-radius: 11px;
-  background: var(--ok);
-  color: var(--on-ok);
-  font-size: 13px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .picker:hover {
-    background: var(--lens);
-  }
-
-  .choice:hover,
-  .fold:hover {
-    background: var(--hover);
-  }
-}
-
 /* ---- the log itself ---- */
 .scroll {
   display: grid;
@@ -297,99 +97,24 @@
   gap: 4px;
 }
 
-.day {
-  display: grid;
-  gap: 2px;
-}
-
-.day h3 {
-  padding: 10px 12px 4px;
-  opacity: 0.78;
-}
-
 .rows {
   display: grid;
   gap: 2px;
 }
 
-.row,
-.heads {
+.row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto 20px;
+  grid-template-columns: 20px minmax(0, 1fr) auto auto 20px;
   align-items: center;
   gap: 12px;
   width: 100%;
   padding: 8px 8px 8px 12px;
-}
-
-.row {
   min-height: 56px;
   border-radius: var(--r-lens);
   text-align: left;
   transition:
     background 0.2s var(--out),
     transform 0.2s var(--out);
-}
-
-.row[data-q] {
-  grid-template-columns: 20px minmax(0, 1fr) auto auto 20px;
-}
-
-/* the columns' names, and the columns kept for when the log is wide */
-.heads,
-.wide {
-  display: none;
-}
-
-.heads {
-  padding-top: 0;
-  padding-bottom: 0;
-  font-size: 13px;
-  font-weight: 600;
-  text-align: right;
-  opacity: 0.78;
-}
-
-.wide {
-  font-size: 13px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-}
-
-@container (min-width: 760px) {
-  .row:not([data-q]),
-  .heads:not([data-q]) {
-    grid-template-columns: minmax(0, 1fr) 96px 96px 96px 20px;
-  }
-
-  .row[data-q],
-  .heads[data-q] {
-    grid-template-columns: 20px minmax(0, 1fr) auto 96px 20px;
-  }
-
-  .heads {
-    display: grid;
-  }
-
-  .heads[data-q] span:first-child {
-    grid-column: 1 / 4;
-  }
-
-  .wide {
-    display: block;
-  }
-
-  .got {
-    text-align: right;
-  }
-}
-
-.row[aria-current] {
-  background: var(--lens);
-  box-shadow:
-    var(--lens-shade),
-    inset 0 0 0 1px var(--lens-edge);
 }
 
 .row:active {
@@ -416,17 +141,11 @@
   opacity: 0.78;
 }
 
-.got,
 .took {
   font-size: 13px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-}
-
-.got b {
-  font-size: 16px;
-  font-weight: 600;
 }
 
 .took {
@@ -502,29 +221,14 @@
   text-align: center;
 }
 
-/* its button: a little apart from the words, and whole on the narrowest phone */
-.none > div {
-  margin-top: 8px;
-}
-
 .none .more.more {
   max-width: 100%;
   padding-inline: 14px;
 }
 
-.none p {
-  max-width: 34ch;
-  font-size: 13px;
-  font-weight: 500;
-}
-
 @media (hover: hover) and (pointer: fine) {
   .row:hover {
     background: var(--hover);
-  }
-
-  .row[aria-current]:hover {
-    background: var(--lens);
   }
 
   .row:hover .chev {
@@ -891,7 +595,8 @@
   line-height: 1.4;
 }
 
-.choices i {
+/* the letter only: a choice's own words can hold italics */
+.choices li > i {
   display: grid;
   place-items: center;
   width: 28px;
@@ -909,7 +614,7 @@
   transform: none;
 }
 
-.choices b {
+.choices li > b {
   font-size: 13px;
   font-weight: 600;
   white-space: nowrap;
@@ -925,13 +630,13 @@
   box-shadow: inset 0 0 0 2px var(--down);
 }
 
-.choices li[data-is="right"] i {
+.choices li[data-is="right"] > i {
   background: var(--up);
   box-shadow: none;
   color: var(--on-mark);
 }
 
-.choices li[data-is="missed"] i {
+.choices li[data-is="missed"] > i {
   background: var(--down);
   box-shadow: none;
   color: var(--on-mark);
@@ -980,7 +685,7 @@
   .log,
   .reading {
     height: calc(var(--win-h, 100dvh) - 88px);
-    min-height: 420px;
+    min-height: 480px;
   }
 
   .log {
@@ -1016,21 +721,14 @@
     padding-right: 4px;
     margin-right: -8px;
   }
-
-  .top {
-    grid-template-columns: minmax(0, 420px) minmax(0, 560px);
-    justify-content: space-between;
-    align-items: center;
-  }
 }
 
 /* on a phone or a tablet the log is as tall as the room between the page's title and the bar at the foot (84
-   above, 88 below), and its list scrolls inside it, so the button at its foot is always there and never over
-   a row */
+   above, 88 below), and its list scrolls inside it, so the mistake set is always there */
 @media (max-width: 959px) and (min-height: 500px), (hover: none) and (min-height: 500px) {
   .log {
     height: calc(var(--win-h, 100dvh) - 172px - max(12px, env(safe-area-inset-bottom, 0px)));
-    min-height: 330px;
+    min-height: 440px;
   }
 
   .log .scroll {
@@ -1055,20 +753,13 @@
   }
 }
 
-/* the two bars stack once the log is the narrow pane, or the window is narrow */
-@container (max-width: 759px) {
-  .top {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
 @media (max-width: 599px) {
   .choices li {
     grid-template-columns: 28px minmax(0, 1fr);
   }
 
   /* the label goes under the choice, where there is room for it */
-  .choices b {
+  .choices li > b {
     grid-column: 2;
   }
 
@@ -1088,56 +779,15 @@
   .tools {
     margin-top: 0;
   }
-
-  /* on a phone each button is as wide as its own words need, and they share what is left over, so
-     no name is cut short */
-  .sift {
-    display: flex;
-  }
-
-  .pick {
-    flex: 1 1 auto;
-  }
-
-  .mistakes .picker {
-    gap: 2px;
-    padding: 0 5px 0 8px;
-  }
-
-  .picker svg {
-    width: 14px;
-    height: 14px;
-  }
-
-  .log {
-    padding: var(--pad);
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sheet,
-  .menu {
+  .sheet {
     animation: none;
   }
 
   .log,
-  .chev,
-  .picker svg,
-  .fold svg {
+  .chev {
     transition: none;
-  }
-}
-
-/* on touch screens each of these presses as 44 px, by an invisible area around it; nothing moves or
-   changes on screen (they drew 32 to 40 px tall, measured 2026-12-02) */
-@media (pointer: coarse) {
-  .mistakes .picker {
-    position: relative;
-  }
-
-  .mistakes .picker::after {
-    content: "";
-    position: absolute;
-    inset: min(0px, calc(50% - 22px));
   }
 }

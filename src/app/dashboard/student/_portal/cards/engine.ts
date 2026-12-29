@@ -31,7 +31,10 @@ export interface CardEngine {
   forget(): void;
   card(id: string, level: number, pose: Pose, time: number): void;
   prepareChange(id: string, from: number, to: number, full?: boolean): Promise<boolean>;
-  change(change: Change, t: number, width: number, height: number): boolean;
+  /** How far from the top the skill's name ends, in the canvas's pixels, with `under` of them kept free below it for a
+   *  sentence. An engine a browser kept from before December 28, 2026 does not have it. */
+  nameFoot?(id: string, width: number, height: number, under: number): number;
+  change(change: Change, t: number, width: number, height: number, under?: number): boolean;
   dispose(): void;
 }
 

@@ -6,12 +6,14 @@
 // turns those into consequences:
 //
 //   · answer-sharing, first time   → a warning; the tutor is told
-//   · answer-sharing, again        → chats paused until a tutor
+//   · answer-sharing, again        → paused until a tutor
 //                                    or admin has reviewed
 //   · sexual content               → paused at once, no warning
 //
-// A paused student cannot send in any chat. Tutors and admins
-// are never paused. The rules are pure functions here so they
+// A paused student cannot write to other students: not in the
+// class chat, a tutor in it or not, and not to a classmate. The
+// chat with their own tutor stays open (founder, 2026-12-29).
+// Tutors and admins are never paused. The rules are pure functions here so they
 // can be tested without a database; the reads and writes are at
 // the foot of the file.
 // ============================================================
@@ -29,9 +31,10 @@ export interface Standing {
 }
 export const GOOD_STANDING: Standing = { strikes: 0, paused: false };
 
-export const PAUSED_MESSAGE = "Your chats are paused until your tutor has reviewed them.";
+export const PAUSED_MESSAGE =
+  "Your chats with other students are paused until your tutor has reviewed them. You can still write to your tutor.";
 export const WARNING_MESSAGE =
-  "That looked like passing answers, not working the question out. Your tutor has been told. If it happens again, your chats pause until your tutor has reviewed them.";
+  "That looked like passing answers, not working the question out. Your tutor has been told. If it happens again, your chats with other students pause until your tutor has reviewed them.";
 
 /** What a rejected message costs the sender, if anything. */
 export type Consequence =
@@ -78,6 +81,9 @@ export async function getStanding(userUuid: string): Promise<Standing> {
     : GOOD_STANDING;
 }
 
+/** Each try that fails means another message was counted meanwhile. */
+const COUNT_TRIES = 20;
+
 /** Applies a consequence and says what the sender should be told. Returns null when nothing counts. */
 export async function applyConsequence(
   userUuid: string,
@@ -85,28 +91,45 @@ export async function applyConsequence(
 ): Promise<{ warned: boolean; paused: boolean } | null> {
   if (consequence.kind === "none") return null;
   const supabase = createAdminClient();
-  const before = await getStanding(userUuid);
-  const now = new Date().toISOString();
-  const next =
-    consequence.kind === "strike"
-      ? afterStrike(before)
-      : { strikes: before.strikes, paused: true, warned: false };
-  const { error } = await supabase.from("chat_standing").upsert({
-    user_id: userUuid,
-    integrity_strikes: next.strikes,
-    // a pause already in force keeps its own time and reason
-    ...(next.paused && !before.paused
-      ? {
-          paused_at: now,
-          paused_reason: consequence.kind === "pause" ? consequence.reason : "integrity",
-        }
-      : {}),
-    updated_at: now,
-  });
+  const { error: noRow } = await supabase
+    .from("chat_standing")
+    .upsert(
+      { user_id: userUuid, integrity_strikes: 0 },
+      { onConflict: "user_id", ignoreDuplicates: true }
+    );
   // with no table the message is still rejected; it just cannot be counted yet
-  if (noTableYet(error)) return null;
-  if (error) throw error;
-  return { warned: next.warned, paused: next.paused };
+  if (noTableYet(noRow)) return null;
+  if (noRow) throw noRow;
+  // written only over the count that was read, so two messages at one moment are two strikes
+  for (let tries = 0; tries < COUNT_TRIES; tries++) {
+    const before = await getStanding(userUuid);
+    const now = new Date().toISOString();
+    const next =
+      consequence.kind === "strike"
+        ? afterStrike(before)
+        : { strikes: before.strikes, paused: true, warned: false };
+    const write = supabase
+      .from("chat_standing")
+      .update({
+        integrity_strikes: next.strikes,
+        // a pause already in force keeps its own time and reason
+        ...(next.paused && !before.paused
+          ? {
+              paused_at: now,
+              paused_reason: consequence.kind === "pause" ? consequence.reason : "integrity",
+            }
+          : {}),
+        updated_at: now,
+      })
+      .eq("user_id", userUuid)
+      .eq("integrity_strikes", before.strikes);
+    const { data, error } = await (
+      before.paused ? write.not("paused_at", "is", null) : write.is("paused_at", null)
+    ).select("user_id");
+    if (error) throw error;
+    if (data.length) return { warned: next.warned, paused: next.paused };
+  }
+  throw new Error("a strike could not be counted");
 }
 
 /** A tutor or admin has looked: the pause is lifted and the count starts again. */

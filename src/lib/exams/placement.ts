@@ -39,6 +39,10 @@ export function formOfShown(shown: number): number {
 /** The address of an exam's own page. It carries the shown number, so it matches the page's name. */
 export const examPath = (form: number) => `/learn/exam/${shownNumber(form)}`;
 
+/** The same address for a student who asked for another exam while this one runs: its page says why they are
+ *  here, once (ExamFlow.tsx takes `back` off the address again). */
+export const ledBackPath = (form: number) => `${examPath(form)}?back=1`;
+
 /** The exams in the order they are taken and listed: the placement exam, then Exam 1 to Exam 20. */
 export function examOrder(forms: readonly number[]): number[] {
   return [...forms].sort(

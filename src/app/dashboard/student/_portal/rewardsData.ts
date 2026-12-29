@@ -60,8 +60,8 @@ export type Pass = {
   price: number;
   /** The rule said under the price: how often one may be bought, or how it may be used. */
   limit: string;
-  /** When the next may be bought once one has been. A pass without it may be bought freely. */
-  next?: string;
+  /** Days from one bought to the next. A pass without it may be bought freely. */
+  everyDays?: number;
   /** How many may be kept. A pass without it may be kept in any number. */
   bank?: number;
   icon: PassKind;
@@ -72,7 +72,7 @@ export const PASSES: Pass[] = [
     does: "Keeps your streak through one missed day",
     price: 1500,
     limit: "1 every 2 weeks",
-    next: "in 2 weeks",
+    everyDays: 14,
     bank: 3,
     icon: "streak",
   },

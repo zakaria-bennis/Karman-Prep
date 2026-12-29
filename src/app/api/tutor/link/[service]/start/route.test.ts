@@ -54,3 +54,21 @@ it("says so when it can't", async () => {
   t.ready = false;
   expect(await press("zoom")).toEqual({ to: FAILED, cookie: undefined });
 });
+
+it("goes back to the setup when that is where Connect was pressed", async () => {
+  const from = async (setup: boolean) => {
+    const res = await GET(
+      new NextRequest(
+        `https://karmanprep.com/api/tutor/link/zoom/start${setup ? "?from=setup" : ""}`
+      ),
+      { params: Promise.resolve({ service: "zoom" }) }
+    );
+    return { to: res.headers.get("location"), place: res.cookies.get("kp-tutor-setup")?.value };
+  };
+  expect((await from(true)).place).toBe("1");
+  expect((await from(false)).place).toBeFalsy();
+  t.ready = false;
+  expect((await from(true)).to).toBe(
+    "https://karmanprep.com/tutor?page=account&setup=zoom&linked=failed"
+  );
+});

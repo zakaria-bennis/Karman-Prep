@@ -21,15 +21,22 @@ import styles from "./chatQuestions.module.css";
 const SORTS = ["All", "Flagged", "Reading and Writing", "Math"] as const;
 
 /** A signed-in student's own bookmarked and flagged questions, newest first, once each. Never a full-length
- *  exam's: a classmate may not have taken that exam yet (founder, 2026-12-24). */
+ *  exam's: a classmate may not have taken that exam yet (founder, 2026-12-24). Nor today's Challenge, wherever
+ *  it was answered: everyone has the same one, and a classmate's may still be open. */
 export function savedOf(student: Student): Shared[] {
   const seen = new Set<string>();
   const out: Shared[] = [];
-  for (const session of fromReal(student.sittings ?? [])) {
+  const sessions = fromReal(student.sittings ?? []);
+  const open = new Set(
+    sessions
+      .filter((s) => s.mode === "challenge" && s.day === student.days)
+      .flatMap((s) => s.asked.map((q) => q.questionId))
+  );
+  for (const session of sessions) {
     for (const q of session.asked) {
       if (q.exam || (!q.bookmarked && !q.flagged)) continue;
       const id = q.questionId ?? q.id;
-      if (seen.has(id)) continue;
+      if (seen.has(id) || open.has(id)) continue;
       seen.add(id);
       const day = dateOf(student, q.day).toLocaleDateString("en-US", {
         month: "short",
@@ -106,7 +113,9 @@ export function QuestionPicker({
   const mine = useMemo(
     () =>
       real
-        ? savedOf(soon && soon !== "failed" ? { ...real.student, sittings: soon } : real.student)
+        ? savedOf(
+            soon && soon !== "failed" ? { ...real.student, sittings: soon.sittings } : real.student
+          )
         : BROUGHT,
     [real, soon]
   );

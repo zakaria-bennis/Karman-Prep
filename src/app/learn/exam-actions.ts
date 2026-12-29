@@ -3,7 +3,7 @@
 /*
  * Server actions for the full-length exams (src/lib/exams/service.ts does the work). Every input is checked
  * with Zod; the student is the signed-in student (or an admin trying it on their own account). The test
- * switch that lifts the limits on starting works only for an admin or in development.
+ * switch that lifts the limits on starting works only for an admin.
  */
 import { examPathSchema } from "@/lib/quiz/signals";
 import { cookies } from "next/headers";
@@ -28,7 +28,8 @@ import { deleteSitting, findSitting, storeTimeZone } from "@/lib/exams/store";
 
 export type ExamActionResult<T> =
   | { ok: true; value: T }
-  | { ok: false; error: string; kind?: string };
+  /** `form`: with kind "running", the exam to go back to. */
+  | { ok: false; error: string; kind?: string; form?: number };
 
 /** The student, and what `beside` reads for them while their role is checked. It must only read: someone
  *  who is not a student is refused here, before anything read is used. */
@@ -48,8 +49,9 @@ const student = async (): Promise<string> => (await studentWith(async () => unde
 
 const DID_NOT_GO_THROUGH = "That did not go through. Your saved answers are safe. Try again.";
 
-function failure(error: unknown): { ok: false; error: string; kind?: string } {
-  if (error instanceof ExamError) return { ok: false, error: error.message, kind: error.kind };
+function failure(error: unknown): Extract<ExamActionResult<never>, { ok: false }> {
+  if (error instanceof ExamError)
+    return { ok: false, error: error.message, kind: error.kind, form: error.form };
   console.error("[exams]", error instanceof Error ? error.message : error);
   // input the checks refuse will be refused again: marked, so the screen stops sending it (data
   // audit review, 2026-12-04; it was retried every 15 seconds without end). Same words as before.
@@ -89,7 +91,9 @@ export async function actionExamList(input: {
     const id = await student();
     const zone = zoneSchema.parse(input.timeZone);
     if (zone) await storeTimeZone(id, zone);
-    const list = await examList(id, await examAccess(id), new Date());
+    const list = await examList(id, await examAccess(id), new Date(), (form) =>
+      learnLater(form, true)
+    );
     return { ...list, fix: list.hold?.why === "week" ? await examToFix(id, list.exams) : null };
   });
 }
@@ -185,7 +189,7 @@ export async function actionExamEndBreak(input: {
   });
 }
 
-/** Admin or development only: start an exam past the week's count or on a class day (a cookie on
+/** Admin only: start an exam past the week's count or on a class day (a cookie on
  *  this browser). */
 export async function actionExamTestSwitch(input: {
   on: boolean;
@@ -206,7 +210,7 @@ export async function actionExamTestSwitch(input: {
   });
 }
 
-/** Admin or development only: delete your own sitting of an exam so you can take it again. */
+/** Admin only: delete your own sitting of an exam so you can take it again. */
 export async function actionExamReset(input: { form: number }): Promise<ExamActionResult<boolean>> {
   return wrap(async () => {
     const id = await student();

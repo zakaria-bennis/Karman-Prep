@@ -16,7 +16,7 @@ import { animalIn } from "@/components/portal/animals/AnimalArt";
 import { Dressed, type Acting } from "./accessories";
 import { useEquipped, type Equipped } from "./equipped";
 import { CLASS, type HomeworkDay } from "./homeworkData";
-import { calm, cut, two } from "./homeworkMotion";
+import { calm, cut, two, useClock } from "./homeworkMotion";
 import styles from "./homework.module.css";
 
 const MIN = 60_000;
@@ -240,7 +240,8 @@ const chalk = (root: Element | null) => {
   return () => tl.kill();
 };
 
-export function ClassButton({ day, now }: { day: HomeworkDay; now: number }) {
+export function ClassButton({ day }: { day: HomeworkDay }) {
+  const now = useClock();
   const ref = useRef<HTMLButtonElement>(null);
   const [going, setGoing] = useState<false | "open" | "early" | "none">(false);
   const live = doorOpen(day, now);

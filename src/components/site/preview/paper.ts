@@ -57,8 +57,6 @@ export class Paper {
   private zoom = 1;
   /** True while the edge picture (makeEdge) matches the layout and the colors. */
   private edged = false;
-  /** The colors changed since the edge picture was made. */
-  private stale = false;
   /** Only needed while the edge picture is made; kept at 1x1 the rest of the time. */
   private shadow: HTMLCanvasElement = document.createElement("canvas");
   private at = { x: 0, y: 0 };
@@ -137,9 +135,8 @@ export class Paper {
     }
   }
 
-  /** Reads the mode's colors from the host. The cut's edge picture is only rebuilt when they changed;
-   *  `quick` (while the light and dark switch eases) keeps the old one until the colors settle. */
-  paint(quick = false) {
+  /** Reads the mode's colors from the host. The cut's edge picture is only rebuilt when they changed. */
+  paint() {
     const style = getComputedStyle(this.o.host);
     const color = rgb(style.getPropertyValue("--pv-paper") || "rgb(245, 238, 226)");
     const shade = style.getPropertyValue("--pv-shade").trim() || this.shade;
@@ -149,11 +146,7 @@ export class Paper {
     this.color = color;
     this.shade = shade;
     this.keyline = keyline;
-    if (changed) this.stale = true;
-    if (this.stale && !quick) {
-      this.edged = false;
-      this.stale = false;
-    }
+    if (changed) this.edged = false;
     const dark = color[0] + color[1] + color[2] < 300;
     if (dark !== this.dark || !this.tooth) {
       this.dark = dark;

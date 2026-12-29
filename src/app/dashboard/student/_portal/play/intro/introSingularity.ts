@@ -13,7 +13,10 @@
 //   1.38  it explodes: a flash, a shock ring racing out to the edges, sparks flung out, and the
 //         ending comes out of the point (unfold.ts)
 import gsap from "gsap";
-import { cutShards, drawCard, dropShards, FRAG, stageOn, VERT, type Run } from "./introKit";
+import { drawCard, picturesOf } from "./drawCard";
+import { cutShards, dropShards, nextFrame, type Run } from "./introKit";
+import { dropStage, takeStage } from "./singularityStage";
+import q from "./intro.module.css";
 
 /** The singularity opens and the jump begins. */
 const OPEN = 0.3;
@@ -23,72 +26,6 @@ const IMPLODE = 1.12;
 const CUT = 1.26;
 /** It explodes. */
 const BOOM = 1.38;
-
-const PLANE_VERT = `
-varying vec2 vP;
-void main() {
-  vP = position.xy;
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-}`;
-/** Light as it is, its alpha its brightness, so the canvas stays clear where it is dark. */
-const GLOW = `
-vec4 glow(vec3 light) {
-  light = min(light, vec3(1.0));
-  return vec4(light, max(light.r, max(light.g, light.b)));
-}`;
-// the singularity's black heart
-const SHADOW_FRAG = `
-uniform float uR;
-varying vec2 vP;
-void main() {
-  float shadow = 1.0 - smoothstep(uR * 0.9, uR, length(vP));
-  gl_FragColor = vec4(0.0, 0.0, 0.03, shadow);
-}`;
-// a thin white-blue ring at its edge, and a cold halo round it
-const HOLE_FRAG = `
-${GLOW}
-uniform float uR;
-uniform float uGlow;
-varying vec2 vP;
-void main() {
-  float r = length(vP);
-  float w = uR * 0.14 + 0.8;
-  vec3 light = vec3(0.86, 0.94, 1.0) * exp(-pow((r - uR * 1.04) / w, 2.0)) * (0.7 + uGlow);
-  light += vec3(0.5, 0.72, 1.0) * exp(-max(0.0, r - uR) / (uR * 1.4 + 1.0)) * 0.55 * uGlow;
-  light *= 1.0 - smoothstep(uR * 5.0, uR * 6.0, r);
-  gl_FragColor = glow(light);
-}`;
-// a ring of light: closing in on the point as it implodes, racing out when it explodes. Three rings,
-// red, green and blue a little apart, like light split by glass.
-const RING_FRAG = `
-${GLOW}
-uniform float uRad;
-uniform float uWidth;
-uniform float uAlpha;
-varying vec2 vP;
-void main() {
-  float r = length(vP);
-  float w = uWidth;
-  float cr = exp(-pow((r - uRad * 1.03) / w, 2.0));
-  float cg = exp(-pow((r - uRad) / w, 2.0));
-  float cb = exp(-pow((r - uRad * 0.97) / w, 2.0));
-  vec3 c = vec3(cr, cg * 0.95, cb) * 0.9 + vec3(1.0, 0.92, 0.8) * exp(-pow((r - uRad) / (w * 0.35), 2.0)) * 0.8;
-  gl_FragColor = glow(c * uAlpha);
-}`;
-// the streaks of the jump: each a thin quad, bright at its head and fading to nothing at its tail
-const STREAK_VERT = `
-attribute vec3 color;
-varying vec3 vC;
-void main() {
-  vC = color;
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-}`;
-const STREAK_FRAG = `
-${GLOW}
-varying vec3 vC;
-void main() {
-  gl_FragColor = glow(vC);
-}`;
 
 /** The colors the sparks fly out in: gold, white, amber, and the portal's teal and sky. */
 const SPARKS = [
@@ -109,86 +46,40 @@ const STARS = [
 const clamp = (k: number) => Math.max(0, Math.min(1, k));
 /** How far the pieces fly apart, in seconds from Finish. */
 const BURST = 0.5;
+/** How far the transition may fall behind the time that has passed. */
+const LAG = 0.5;
 
-export const singularity: Run = ({ card, canvas, flash, veil, onTaken, onLanded, onGone }) => {
+export const singularity: Run = ({
+  card,
+  host,
+  flash,
+  veil,
+  onTaken,
+  onLanded,
+  onGone,
+  onFail,
+}) => {
   let stop = false;
   let frame = 0;
   let cleanup = () => {};
   const tweens: gsap.core.Animation[] = [];
   void (async () => {
-    const stage = await stageOn(canvas);
-    if (stop) {
-      stage?.renderer.dispose();
-      return;
-    }
-    if (!stage) {
-      onTaken();
-      onLanded();
-      onGone();
-      return;
-    }
-    const { THREE, renderer, scene, camera, W, H, dpr } = stage;
-    const phone = W < 600;
-    // small: a bright point with a black heart, not a disk across the screen
-    const RH = Math.max(9, Math.min(16, Math.min(W, H) * 0.018));
-    const far = Math.hypot(W, H) / 2;
-    const glow = {
-      blending: THREE.CustomBlending,
-      blendSrc: THREE.OneFactor,
-      blendDst: THREE.OneFactor,
-      blendSrcAlpha: THREE.OneFactor,
-      blendDstAlpha: THREE.OneFactor,
-    } as const;
-    const layer = (
-      frag: string,
-      uniforms: Record<string, { value: number }>,
-      blend: object,
-      order: number,
-      size: number
-    ) => {
-      const geo = new THREE.PlaneGeometry(size, size);
-      const mat = new THREE.ShaderMaterial({
-        vertexShader: PLANE_VERT,
-        fragmentShader: frag,
-        uniforms,
-        transparent: true,
-        depthWrite: false,
-        depthTest: false,
-        ...blend,
-      });
-      const mesh = new THREE.Mesh(geo, mat);
-      mesh.renderOrder = order;
-      scene.add(mesh);
-      return { geo, mat };
-    };
+    // the ending is on the page first: each part of this gets a frame of its own, or the page stands still for
+    // as long as all of them take together
+    await nextFrame();
+    if (stop) return;
+    const [made, pictures] = await Promise.all([takeStage(), picturesOf(card)]);
+    if (stop) return void (made && dropStage(made));
+    if (!made) return onFail();
+    const { stage, streaks, hole: holeU, point, shock: shockU, sparks: sparkPts } = made;
+    const { THREE, renderer, scene, camera, canvas, W, H, dpr } = stage;
+    const { phone, RH, far, S, M } = made.sizes;
+    const { position: streakPos, color: streakCol, geo: streakGeo } = streaks;
+    cleanup = () => dropStage(made);
+    canvas.className = q.canvas;
+    host.append(canvas);
 
-    // 1 the streaks of the jump, under everything
-    const S = phone ? 260 : 520;
-    const streakPos = new Float32Array(S * 4 * 3);
-    const streakCol = new Float32Array(S * 4 * 3);
-    const index: number[] = [];
-    for (let i = 0; i < S; i++) {
-      const v = i * 4;
-      index.push(v, v + 1, v + 2, v, v + 2, v + 3);
-    }
-    const streakGeo = new THREE.BufferGeometry();
-    streakGeo.setAttribute("position", new THREE.BufferAttribute(streakPos, 3));
-    streakGeo.setAttribute("color", new THREE.BufferAttribute(streakCol, 3));
-    streakGeo.setIndex(index);
-    const streakMat = new THREE.ShaderMaterial({
-      vertexShader: STREAK_VERT,
-      fragmentShader: STREAK_FRAG,
-      // the quads wind either way round; draw both faces
-      side: THREE.DoubleSide,
-      transparent: true,
-      depthWrite: false,
-      depthTest: false,
-      ...glow,
-    });
-    const streakMesh = new THREE.Mesh(streakGeo, streakMat);
-    streakMesh.renderOrder = 0;
-    streakMesh.frustumCulled = false;
-    scene.add(streakMesh);
+    // 1 the streaks of the jump, under everything (singularityStage.ts)
     // each star sits at a depth: the nearer it comes, the further out it shows (out = K / z)
     const K = RH * 1.3;
     const zFar = 1;
@@ -204,9 +95,20 @@ export const singularity: Run = ({ card, canvas, flash, veil, onTaken, onLanded,
     const speed = (t: number) => 0.12 * Math.pow(30, clamp((t - OPEN) / (IMPLODE - OPEN)));
 
     // 2 the pieces of glass, carrying the screen
-    const picture = drawCard(card, dpr, true);
+    await nextFrame();
+    if (stop) return;
+    const picture = drawCard(card, dpr, pictures);
     const texture = new THREE.CanvasTexture(picture);
     texture.colorSpace = THREE.SRGBColorSpace;
+    cleanup = () => {
+      texture.dispose();
+      dropStage(made);
+    };
+    await nextFrame();
+    if (stop) return;
+    renderer.initTexture(texture);
+    await nextFrame();
+    if (stop) return;
     const pieces = cutShards(stage, card, texture);
     pieces.forEach((p) => (p.holder.renderOrder = 1));
     const box = card.getBoundingClientRect();
@@ -233,44 +135,6 @@ export const singularity: Run = ({ card, canvas, flash, veil, onTaken, onLanded,
       };
     });
 
-    // 3 the singularity: its black heart over the pieces, so they vanish into it, and its ring
-    const holeU = { uR: { value: 0.0001 }, uGlow: { value: 0 } };
-    const shadow = layer(SHADOW_FRAG, holeU, { blending: THREE.NormalBlending }, 2, 260);
-    const ring = layer(HOLE_FRAG, holeU, glow, 3, 260);
-
-    // 4 the point, the ring that closes and bursts, the sparks
-    const points = (n: number) => {
-      const geo = new THREE.BufferGeometry();
-      const arrays = {
-        position: new Float32Array(n * 3),
-        color: new Float32Array(n * 3),
-        alpha: new Float32Array(n),
-        size: new Float32Array(n),
-      };
-      geo.setAttribute("position", new THREE.BufferAttribute(arrays.position, 3));
-      geo.setAttribute("color", new THREE.BufferAttribute(arrays.color, 3));
-      geo.setAttribute("alpha", new THREE.BufferAttribute(arrays.alpha, 1));
-      geo.setAttribute("size", new THREE.BufferAttribute(arrays.size, 1));
-      const mat = new THREE.ShaderMaterial({
-        vertexShader: VERT,
-        fragmentShader: FRAG,
-        transparent: true,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-      });
-      const obj = new THREE.Points(geo, mat);
-      return { geo, mat, obj, ...arrays };
-    };
-    const point = points(1);
-    point.obj.renderOrder = 4;
-    point.color.set([0.92, 0.97, 1]);
-    scene.add(point.obj);
-    const shockU = { uRad: { value: 0 }, uWidth: { value: 20 }, uAlpha: { value: 0 } };
-    const shock = layer(RING_FRAG, shockU, glow, 5, far * 2.6);
-    const M = phone ? 1100 : 2000;
-    const sparkPts = points(M);
-    sparkPts.obj.renderOrder = 6;
-    scene.add(sparkPts.obj);
     const sparks = Array.from({ length: M }, () => {
       const a = Math.random() * Math.PI * 2;
       const fast = Math.random() < 0.18;
@@ -298,18 +162,23 @@ export const singularity: Run = ({ card, canvas, flash, veil, onTaken, onLanded,
     // everything drawn in after it as it implodes: 1 as it was, 0 at the point
     const drawIn = (t: number) => 1 - Math.pow(clamp((t - IMPLODE) / (CUT - IMPLODE)), 2.2);
 
-    // every shader built now, so the first frames do not stall
+    // each piece's own settings, worked out before the frame that shows them
     renderer.compile(scene, camera);
+    await nextFrame();
+    if (stop) return;
     renderer.render(scene, camera);
     // the pieces now carry the screen, in the same frame: the real one goes
     onTaken();
-    // the clock moves at most a frame at a time: a slow frame slows it, never skips the pull
+    // the clock moves at most a frame at a time: a slow frame slows it, never skips the pull. On a screen
+    // that keeps being slow it is held no more than LAG behind, or the pieces would stand there for seconds
     let t = 0;
-    let last = performance.now();
+    const began = performance.now();
+    let last = began;
     let handed = false;
     const tick = (now: number) => {
       if (stop) return;
-      const dt = Math.min(1 / 30, (now - last) / 1000);
+      const step = Math.min(1 / 30, Math.max(0, now - last) / 1000);
+      const dt = Math.max(step, (now - began) / 1000 - LAG - t);
       t += dt;
       last = now;
       const gone = drawIn(t);
@@ -446,21 +315,11 @@ export const singularity: Run = ({ card, canvas, flash, veil, onTaken, onLanded,
     frame = requestAnimationFrame(tick);
     cleanup = () => {
       tweens.forEach((tw) => tw.kill());
-      [point, sparkPts].forEach((p) => {
-        p.geo.dispose();
-        p.mat.dispose();
-      });
-      [shadow, ring, shock].forEach((l) => {
-        l.geo.dispose();
-        l.mat.dispose();
-      });
-      streakGeo.dispose();
-      streakMat.dispose();
       dropShards(pieces);
       texture.dispose();
-      renderer.dispose();
+      dropStage(made);
     };
-  })();
+  })().catch(onFail);
   return () => {
     stop = true;
     cancelAnimationFrame(frame);

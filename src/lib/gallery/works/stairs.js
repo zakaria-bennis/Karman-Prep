@@ -5,9 +5,6 @@ import { Cloth, Grains } from "./soft";
 import { CLOUD, MOON, SKY } from "./stairs-paint";
 
 /* a warmer, darker stone than the hall, so the steps stand out from it by day */
-/* the one who gives up wears the older metal */
-MADE.scarlet = { ...MADE.gold, base: V(0.92, 0.36, 0.17), deep: V(0.3, 0.07, 0.03), rough: [0.46, 0.6], bump: 0, grain: 4 };
-MADE.silk = { ...MADE.gold, base: V(1.0, 0.66, 0.22), rough: [0.46, 0.6], bump: 0, grain: 4 };
 const SAND = { ...MADE.stone, base: V(0.8, 0.58, 0.38) };
 
 export default async function make(stage) {
@@ -22,7 +19,7 @@ export default async function make(stage) {
     [END, LOOP] = run.end.a,
     STEPS = run.steps.dims[0];
   stage.fit(0.03, 0.02, 0.96);
-  shared.uSpan.value.set(0.55, 3.02);
+  const fit = stage.shared.uFit.value;
   shared.uGlowAt.value.copy(AT);
   const near = { value: 0 },
     flare = { value: 0 },
@@ -59,17 +56,10 @@ export default async function make(stage) {
     return m;
   };
   stage.put(ground, "rock");
-  const moon = clear(ball, MOON, { uGround: { value: c }, uFacing: { value: n }, uFlare: flare }, 0);
+  const moon = stage.behind(clear(ball, MOON, { uGround: { value: c }, uFacing: { value: n }, uFlare: flare }, 0));
   moon.material.uniforms.uMove.value.makeTranslation(AT);
   /* the opening of the hall's own frame, in the bay's meters; the wall behind it is a little round */
-  const pane = new THREE.PlaneGeometry(2.07, 1.875, 32, 1),
-    pos = pane.attributes.position,
-    fit = shared.uFit.value;
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i) - 0.006,
-      y = pos.getY(i) + 2.057;
-    pos.setXYZ(i, (x - fit.x) / fit.w, (y - fit.y) / fit.w, (0.007 + (x * x) / 32 - fit.z) / fit.w);
-  }
+  const pane = stage.pane();
   clear(pane, SKY, { uSince: since }, -4);
   /* clouds, back to front: how wide, how tall, where; how solid, how far off, how much it curls, how bright; how it drifts, how it makes way */
   const FRAME = new THREE.Vector4(-1.04, 1.121, 1.028, 2.993);
@@ -86,6 +76,7 @@ export default async function make(stage) {
         order
       ),
       solid = how[0];
+    if (order < 0) stage.behind(m);
     return (all, up, there) => {
       m.material.uniforms.uMove.value.makeTranslation(
         x + slip * Math.sin(all * 0.11 + i) * 1.4 + part * ease(up * 0.7 + 0.3 * there),
@@ -97,10 +88,10 @@ export default async function make(stage) {
   });
   const leaper = stage.body(a, "bronze"),
     climber = stage.body(b, "bronze");
-  const steps = Array.from({ length: STEPS }, (_, i) => stage.put([s0, s1, s2][(i * 2 + (i % 5 === 0 ? 1 : 0)) % 3], SAND, { defines: { SLEEP: "" } }));
+  const steps = Array.from({ length: STEPS }, (_, i) => stage.put([s0, s1, s2][(i * 2 + (i % 5 === 0 ? 1 : 0)) % 3], SAND));
   const wrap = [run.cloth_l, run.cloth_c].map((track, i) => {
     const c = new Cloth(track.dims[1]);
-    stage.put(c.geometry, i ? "silk" : "scarlet", { defines: { SLEEP: "" } });
+    stage.put(c.geometry, i ? "silk" : "scarlet");
     return (f, t) => c.lay(track, f, t + i);
   });
   const halo = stage.halo(2.3),
@@ -230,8 +221,9 @@ export default async function make(stage) {
   return {
     long: END + 0.6,
     still: END - 0.6,
+    framed: { size: 0.62, x: 0, y: 1.98 },
     once: true,
-    play(t, day, all, wake) {
+    play(t, day, all) {
       const now = all <= END ? all : END + ((all - END) % LOOP),
         f = now * FPS;
       row(run.leaper, f, leaper.userData.bones);
@@ -248,7 +240,7 @@ export default async function make(stage) {
         const x = i ? Math.min(1, Math.max(0, (all - land[i] + d * 0.4) / (d * 0.4))) : 1,
           come = x * x * (3 - 2 * x),
           born = i ? ease((all - start(i)) / 0.16) : 1;
-        const lit = i ? (all < land[i] ? 0.75 * born : Math.exp(-(all - land[i]) / 1.7)) : wake * Math.exp(-Math.max(0, all) / 1.7);
+        const lit = i ? (all < land[i] ? 0.75 * born : Math.exp(-(all - land[i]) / 1.7)) : Math.exp(-Math.max(0, all) / 1.7);
         const knock = i && all > land[i] ? 0.01 * Math.exp(-(all - land[i]) * 7) * Math.sin((all - land[i]) * 34) : 0;
         const press = Math.exp(-Math.pow((all - foot[i] - 0.1) / 0.13, 2)) * 0.009;
         const drift = 0.0028 * Math.sin(all * 1.1 + i * 1.9),
@@ -269,12 +261,12 @@ export default async function make(stage) {
         );
         u.uMove.value.compose(at, q.setFromEuler(e), one);
         u.uGone.value = 1 - born;
-        u.uEmber.value = (lit * mix(3.4, 1.5, day) + mix(0.3, 0.0, day) * born) * wake;
+        u.uEmber.value = lit * mix(3.4, 1.5, day) + mix(0.3, 0.0, day) * born;
         steps[i].visible = steps[i].userData.caster.visible = born > 0.001;
         if (i && lit > best) {
           best = lit;
           spark.position.set(at.x * fit.w + fit.x, at.y * fit.w + fit.y, at.z * fit.w + fit.z);
-          spark.material.uniforms.uHalo.value.set(1.0, 0.56, 0.17).multiplyScalar(lit * wake * mix(0.46, 0.18, day));
+          spark.material.uniforms.uHalo.value.set(1.0, 0.56, 0.17).multiplyScalar(lit * mix(0.46, 0.18, day));
         }
         up += ease((all - land[i]) / 0.7) / STEPS;
       }
@@ -285,13 +277,13 @@ export default async function make(stage) {
       /* night after night: half a moon when they begin, nearly full when they arrive */
       const turn = (90 - 46 * up) * (Math.PI / 180);
       sun.value.set(Math.sin(turn) * 0.96, 0.28, Math.cos(turn)).normalize();
-      const strong = wake * (1 - day) * (0.3 + 1.0 * up + 1.5 * there);
+      const strong = (1 - day) * (0.3 + 1.0 * up + 1.5 * there);
       shared.uGlowIs.value.set(0.7, 0.82, 1.0).multiplyScalar(strong);
       halo.position.set(AT.x * 0.96 + 0.03, AT.y * 0.96 + 0.02, 0.3);
-      halo.material.uniforms.uHalo.value.set(0.55, 0.68, 0.95).multiplyScalar(wake * ((1 - day) * (0.05 + 0.2 * up + 0.42 * there) + day * 0.1 * there));
+      halo.material.uniforms.uHalo.value.set(0.55, 0.68, 0.95).multiplyScalar((1 - day) * (0.05 + 0.2 * up + 0.42 * there) + day * 0.1 * there);
       for (const c of clouds) c(all, up, ease((all - JOY) / 2));
       grains.u.uClock.value = all;
-      grains.u.uLive.value = ease((wake - 0.7) / 0.3);
+      grains.u.uLive.value = 1;
       grains.u.uTall.value = stage.tall;
     },
   };

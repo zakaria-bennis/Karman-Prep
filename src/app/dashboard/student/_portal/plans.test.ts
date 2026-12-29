@@ -1,16 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { tuckedIn } from "./More";
-import { PLANS, SCHOOL_MENU, TODAY_MENU, labelOf, menuOf } from "./plans";
+import { PLANS, GIVEN_WORK_MENU, TODAY_MENU, labelOf, menuOf } from "./plans";
 
 describe("the portal's menus", () => {
-  it("keeps the Practice menu for a Practice student with no school", () => {
+  it("keeps the Practice menu for a Practice student nobody sets work for", () => {
     expect(menuOf("practice")).toBe(PLANS.practice);
     expect(menuOf("practice", false).rail).not.toContain("homework");
   });
 
-  it("gives a Practice student in a school class a Homework tab", () => {
+  it("gives a Practice student in a school class or on a tutor's roster a Homework tab", () => {
     const menu = menuOf("practice", true);
-    expect(menu).toBe(SCHOOL_MENU);
+    expect(menu).toBe(GIVEN_WORK_MENU);
     expect(menu.bar).toContain("homework");
     expect(menu.rail).toContain("homework");
     expect(menu.bar).toHaveLength(5);
@@ -30,10 +30,35 @@ describe("the portal's menus", () => {
     expect(labelOf("homework", menu)).toBe("Today");
     expect(labelOf("homework", PLANS.cohort)).toBe("Homework");
     // a school seat keeps its teachers' Homework
-    expect(menuOf("practice", true, true)).toBe(SCHOOL_MENU);
+    expect(menuOf("practice", true, true)).toBe(GIVEN_WORK_MENU);
+  });
+
+  it("gives a student placed in a class its Homework and Chat, and keeps all they had", () => {
+    for (const [given, today] of [
+      [false, false],
+      [false, true],
+      // a school seat or a tutor's code beside the class
+      [true, false],
+    ]) {
+      const menu = menuOf("practice", given, today, true);
+      expect(menu.rail).toEqual(expect.arrayContaining(["homework", "chat"]));
+      expect(menu.bar).toEqual(expect.arrayContaining(["homework", "chat"]));
+      expect(menu.bar).toHaveLength(5);
+      for (const p of PLANS.practice.rail) expect(menu.rail).toContain(p);
+      expect(menu.rail).not.toContain("schedule");
+      expect(labelOf("homework", menu)).toBe("Homework");
+    }
+    // nobody else on Free or Pro has Chat
+    for (const menu of [
+      menuOf("practice"),
+      menuOf("practice", true),
+      menuOf("practice", false, true),
+    ])
+      expect(menu.rail).not.toContain("chat");
   });
 
   it("leaves the taught plans as they are", () => {
+    expect(menuOf("private", false, false, true)).toBe(PLANS.private);
     expect(menuOf("cohort", true)).toBe(PLANS.cohort);
     expect(menuOf("private", true)).toBe(PLANS.private);
   });

@@ -50,7 +50,7 @@ vi.mock("./RunPlay", () => ({
     </div>
   ),
 }));
-vi.mock("./ChallengePlay", () => ({ ChallengePlay: () => null, ChallengeLook: () => null }));
+vi.mock("./ChallengePlay", () => ({ ChallengePlay: () => null }));
 vi.mock("./ActivityEnd", () => ({ ActivityEnd: () => <p>ending</p> }));
 vi.mock("./end-from-run", () => ({ endFromRun: () => ({}) }));
 
@@ -187,4 +187,24 @@ it("nothing is kept without a signed-in student (the design page)", async () => 
   await act(async () => {});
   expect(sessionStorage.getItem("karman-play-open")).toBeNull();
   portal.viewer = "user_a";
+});
+
+it("the browser's Back closes the quiz as Exit does, on the screen it was opened from", async () => {
+  const settle = () => new Promise((r) => setTimeout(r, 30));
+  // the quiz of the test before is still taking its step away
+  await settle();
+  window.history.pushState(null, "", "/dashboard/student?page=library");
+  open.mockResolvedValue({ kind: "run", view, seed: "s", chances: 0 });
+  const onClose = vi.fn();
+  render(<PlayLayer request={daily} onClose={onClose} />);
+  await act(async () => {});
+  await start();
+  await act(async () => {
+    window.history.back();
+    await settle();
+  });
+  expect(onClose).toHaveBeenCalledExactlyOnceWith(false, undefined);
+  expect(window.location.search).toBe("?page=library");
+  // as on Exit: the next load does not bring it back
+  expect(recall("user_a")).toBeNull();
 });

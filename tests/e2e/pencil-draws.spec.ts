@@ -1,5 +1,6 @@
 import { expect, test, type CDPSession, type Page } from "@playwright/test";
 import { answering, keepEvidence, releaseWatch, step, watchPage } from "./support/stuck-page";
+import { toChoiceQuestion } from "./support/choice-question";
 
 // The founder, 2026-12-09, after a full exam on the live site in Chrome on a MacBook: "even the
 // pencil would not draw". The cause found: a stroke begun beside or under the last line of a block
@@ -21,6 +22,7 @@ import { answering, keepEvidence, releaseWatch, step, watchPage } from "./suppor
 test.describe.configure({ retries: 0 });
 test.use({ trace: "retain-on-failure" });
 
+const STUDENT = "dev_seed_student_mid";
 type Pt = { x: number; y: number };
 /** Where a stroke begins, and which way it runs (1 right, -1 left). */
 type Start = Pt & { dir?: 1 | -1 };
@@ -34,7 +36,7 @@ const tool = (page: Page, name: string) => page.getByRole("button", { name, exac
 async function signIn(page: Page) {
   await page.route(/^http:\/\/(localhost|127\.0\.0\.1)[:/]/, (route) =>
     route.continue({
-      headers: { ...route.request().headers(), "x-dev-as": "dev_seed_student_mid" },
+      headers: { ...route.request().headers(), "x-dev-as": STUDENT },
     })
   );
   await page.addLocatorHandler(page.getByRole("dialog", { name: /Help us debug/i }), (d) =>
@@ -65,14 +67,7 @@ async function startQuiz(page: Page, size: { width: number; height: number }) {
     .click(way);
   await expect(stem(page)).toBeVisible({ timeout: 60_000 });
   await page.addStyleTag({ content: "nextjs-portal { visibility: hidden !important; }" });
-  // a typed-answer question first: answer it and go on (two at most; three misses end a run)
-  for (let i = 0; i < 2 && (await radios(page).count()) === 0; i++) {
-    await page.locator("#quiz-numeric-answer").fill("7");
-    await page.getByRole("button", { name: "Submit" }).click();
-    await page.getByRole("button", { name: /^Next/ }).click();
-    await expect(stem(page)).toBeVisible();
-  }
-  await expect(radios(page).first()).toBeVisible();
+  await toChoiceQuestion(page, STUDENT);
   await page.setViewportSize(size);
   await page.mouse.move(size.width / 2, size.height / 2);
   await expect(page.locator("[data-quiz-shell][data-masked]")).toHaveCount(0);
@@ -211,7 +206,8 @@ test.describe("on a phone", () => {
     const info = test.info();
     const w = await watchPage(page);
     try {
-      await step(w, info, "starting the quiz", () => startQuiz(page, { width: 390, height: 844 }));
+      const size = { width: 390, height: 844 };
+      await step(w, info, "starting the quiz", () => startQuiz(page, size), 90_000);
       const client = await page.context().newCDPSession(page);
       await step(w, info, "a finger over the words", async () => {
         await tool(page, "Pencil").click();
@@ -383,7 +379,14 @@ test("the pencil draws after each thing a student may do in a quiz", async ({ pa
       // a miss holds Next for three seconds while it fills (useMissHold)
       await expect(next).not.toHaveAttribute("aria-disabled", "true", { timeout: 10_000 });
       await next.click({ timeout: 15_000 });
-      await expect(stem(page)).toBeVisible({ timeout: 15_000 });
+      // Which questions a run brings is chance: two typed ones first (startQuiz misses both) and a miss
+      // here are the three that end it, and then there is no next question to draw on.
+      const ended = page.getByRole("list", { name: "0 of 3 right" });
+      await expect(stem(page).or(ended).first()).toBeVisible({ timeout: 15_000 });
+      if (await ended.isVisible()) {
+        info.annotations.push({ type: "note", description: "three misses ended the run" });
+        return;
+      }
       if ((await tool(page, "Pencil").getAttribute("aria-pressed")) !== "true")
         await tool(page, "Pencil").click();
       await draws(page, "the next question");

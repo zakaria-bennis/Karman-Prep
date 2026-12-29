@@ -9,7 +9,7 @@
 // (--kl-ink, --kl-shade, --kl-tip), and LOGO_STYLE, carried inside each logo, picks them from the theme
 // the screen really shows. It needs no stylesheet, so the error and not-found screens (which must import
 // none) and pages built as text can show it too. Each copy's mask gets its own id, so two logos on one page
-// never share one. For motion (the home intro and the loading logo, components/shared/logo-motion.css),
+// never share one. For motion (the home intro and the loading logo, components/shared/logoMotion.module.css, on logoLayers),
 // every moving piece is a group named by data-part that carries no transform of its own (its resting place
 // is on the group inside it), so CSS can move it without losing that place: the letters k, a1, r, m, a2,
 // n; the bowl of the first a, filled, with the fox's shadow on it (bowl); the fox's head (fox); his ears
@@ -56,6 +56,39 @@ const HEAD =
  *  only. */
 export function logoMarkup(id: string): string {
   return `<style>${LOGO_STYLE}</style><g fill="none" style="stroke:var(--kl-ink,#E88E1A)" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"><g data-part="k"><g transform="translate(0.00 0)"><path d="M13.0,-151.0 V-13.0"/><path d="M73,-91.0 L17.0,-46"/><path d="M36,-61 L75,-13.0"/></g></g><g data-part="a1"><g transform="translate(94.00 0)"><path d="M13.0,-52 a39.0,39.0 0 1,0 78.0,0 a39.0,39.0 0 1,0 -78.0,0"/><path d="M91.0,-52 V-13.0"/></g></g><g data-part="r"><g transform="translate(207.00 0)"><path d="M13.0,-13.0 V-54.96 C13.0,-74.86 28.22,-91.0 47.0,-91.0"/></g></g><g data-part="m"><g transform="translate(271.00 0)"><path d="M13.0,-13.0 V-60.79 C13.0,-77.47 25.76,-91.0 41.5,-91.0 C57.24,-91.0 70.0,-77.47 70.0,-60.79 V-13.0"/><path d="M70.0,-13.0 V-60.79 C70.0,-77.47 82.76,-91.0 98.5,-91.0 C114.24,-91.0 127.0,-77.47 127.0,-60.79 V-13.0"/></g></g><g data-part="a2"><g transform="translate(420.00 0)"><path d="M13.0,-52 a39.0,39.0 0 1,0 78.0,0 a39.0,39.0 0 1,0 -78.0,0"/><path d="M91.0,-52 V-13.0"/></g></g><g data-part="n"><g transform="translate(534.00 0)"><path d="M13.0,-13.0 V-54.96 C13.0,-74.86 28.22,-91.0 47.0,-91.0 C65.78,-91.0 81.0,-74.86 81.0,-54.96 V-13.0"/></g></g></g><mask id="${id}" maskUnits="userSpaceOnUse" x="-20" y="-140" width="160" height="170"><rect x="-20" y="-140" width="160" height="170" fill="#000"/><g fill="none" stroke="#fff" stroke-width="26" stroke-linecap="round"><path d="M13.0,-52 a39.0,39.0 0 1,0 78.0,0 a39.0,39.0 0 1,0 -78.0,0"/><path d="M91.0,-52 V-13.0"/></g><circle cx="52" cy="-52" r="40" fill="#fff"/></mask><g data-part="bowl"><g transform="translate(94.00 0)"><circle cx="52" cy="-52" r="40" style="fill:var(--kl-ink,#E88E1A)"/><g mask="url(#${id})"><path d="${OUTLINE}" transform="translate(2.5 5) translate(50.5 -23.5) scale(1.17)" style="fill:var(--kl-shade,#A9570A);stroke:var(--kl-shade,#A9570A)" stroke-width="4.5" stroke-linejoin="round" opacity=".8"/></g></g></g><g data-part="fox"><g transform="translate(94.00 0)"><g transform="translate(50.5 -23.5) scale(1.17)">${HEAD}</g></g></g>`;
+}
+
+/** One moving piece of the logo, drawn alone on the logo's whole frame. */
+export type LogoLayer = { part: string; markup: string; inside?: LogoLayer[] };
+
+/** The logo cut into its moving pieces, back to front, so each can be a layer of its own on the page: the
+ *  browser then moves it without drawing it again. Laid over each other they are logoMarkup's drawing. The
+ *  ears are layers inside the fox's, behind his face. */
+export function logoLayers(id: string): LogoLayer[] {
+  const whole = logoMarkup(id);
+  const pen = whole.slice(whole.indexOf("<g fill"), whole.indexOf('<g data-part="k">'));
+  const bare = (markup: string) => markup.replace(/ data-part="[^"]+"/g, "");
+  const letters = [...whole.matchAll(/<g data-part="(k|a1|r|m|a2|n)">.*?<\/g><\/g>/g)].map(
+    (found) => ({
+      part: found[1],
+      markup: `${pen}${bare(found[0])}</g>`,
+    })
+  );
+  const at = whole.indexOf('<g data-part="fox">');
+  const fox = whole.slice(at);
+  const place = fox.slice(0, fox.indexOf(HEAD));
+  const ears = [...HEAD.matchAll(/<g data-part="(ear1|ear2)">.*?<\/g>/g)];
+  const face = ears.reduce((rest, ear) => rest.replace(ear[0], ""), HEAD);
+  const placed = (markup: string) => bare(`${place}${markup}</g></g></g>`);
+  return [
+    ...letters,
+    { part: "bowl", markup: bare(whole.slice(whole.indexOf("<mask"), at)) },
+    {
+      part: "fox",
+      markup: placed(face),
+      inside: ears.map((ear) => ({ part: ear[1], markup: placed(ear[0]) })),
+    },
+  ];
 }
 
 /** The logo as SVG markup, for HTML built as text (the site password page). Size it with CSS. */

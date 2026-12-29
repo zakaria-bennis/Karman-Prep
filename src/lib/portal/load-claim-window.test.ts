@@ -78,3 +78,12 @@ describe("the portal in the guarantee's claim window", () => {
     expect(m.entryPlans).toEqual(["private"]);
   });
 });
+
+it("gives a student on a tutor's roster the menu with Homework, as a school class does", async () => {
+  m.claim = { plan: null, heldCohort: false };
+  const menuFor = async (more: { inSchool?: boolean; onRoster?: boolean }) =>
+    (await loadPortalData({ ...ctx("pro"), hasTutor: true, ...more })).givenWork;
+  expect(await menuFor({ onRoster: true })).toBe(true);
+  expect(await menuFor({ inSchool: true })).toBe(true);
+  expect(await menuFor({})).toBe(false);
+});

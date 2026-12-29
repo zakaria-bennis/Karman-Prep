@@ -3,7 +3,7 @@
 // Session mode, to teach from and to share on screen. The student's mistakes run down the left by domain; a
 // domain opens to its skills, each with every place it was missed (src/lib/tutor-portal/steps.ts), what
 // they flagged first. The question is at the right as the quiz draws it (TeachQuestion.tsx) with its answer
-// hidden, over a bar like the quiz's: Back, where they are, and one button that carries the whole session:
+// hidden and the quiz's tools at the top right (TeachTools.tsx), over a bar like the quiz's: Back, where they are, and one button that carries the whole session:
 // Show answer, Next mistake, End session. A planned skill is marked covered once its last mistake is done.
 // Ending opens the session's status in Chat's Statuses.
 //   ?student=<clerk id>&session=<booking id>   a Private session
@@ -20,8 +20,10 @@ import { actionAnswerFlag } from "./actions";
 import { Chev, Empty, Head } from "./Bits";
 import { markDone } from "./doneToday";
 import type { Go } from "./go";
+import { PlanOff, planOff } from "./PlanOff";
 import { StartZoom } from "./StartZoom";
 import { TeachQuestion } from "./TeachQuestion";
+import { ToolTray, ToolButtons, useTeachTools } from "./TeachTools";
 import { WhereFrom } from "./WhereFrom";
 import { DOOR_MS, useTutor } from "./tutorData";
 import { usePlan } from "./usePlan";
@@ -40,6 +42,7 @@ export default function SessionMode({
   bookingId: string;
   onGo: Go;
 }) {
+  const data = useTutor();
   const [got, again] = useStudentView(clerkId);
   const real = bookingId !== "review";
   const title = real ? "Session" : "Mistakes";
@@ -58,11 +61,15 @@ export default function SessionMode({
       <div className={t.page}>
         <Head title={title} back={back} />
         <section className={`${glass} ${s.pane}`}>
-          <Empty title="This session didn't open" line={got.error}>
-            <button type="button" className={kit.go} onClick={again}>
-              Try again
-            </button>
-          </Empty>
+          {planOff(data) ? (
+            <PlanOff onGo={onGo} />
+          ) : (
+            <Empty title="This session didn't open" line={got.error}>
+              <button type="button" className={kit.go} onClick={again}>
+                Try again
+              </button>
+            </Empty>
+          )}
         </section>
       </div>
     );
@@ -133,11 +140,11 @@ function Teach({
     );
     return view.flagged
       .filter((f) => !answered.includes(f.flag.id))
-      .map(({ flag, question }) => {
+      .map(({ flag, from, question }) => {
         const q = question && sitting?.asked.find((x) => x.id === question.id);
         return {
           flag,
-          q: q ? { ...q, skill: q.found.skill.name, domain: q.found.domain } : null,
+          q: q ? { ...q, ...from, skill: q.found.skill.name, domain: q.found.domain } : null,
         };
       });
   }, [view, answered]);
@@ -168,6 +175,9 @@ function Teach({
   const q = here?.q;
   const [opened, setOpened] = useState<string | undefined>(() => here?.group.id);
   const open = !!q && shown.has(q.id);
+  const tools = useTeachTools(q, `tutor:${view.clerkId}:${bookingId ?? "review"}`, open);
+  const wide = tools.layout === "wide";
+  const [list, setList] = useState<HTMLElement | null>(null);
   const flagged = groups.find((g) => g.id === "flagged");
   const flag = flagged?.flags.find((f) => f.question === q?.id)?.flag;
   /** Flags on questions no longer in the bank. */
@@ -217,6 +227,7 @@ function Teach({
       <Head title={bookingId ? "Session" : "Mistakes"} back={back}>
         {session && <Left start={session.start} end={session.end} />}
         {bookingId && <StartZoom bookingId={bookingId} quiet />}
+        {wide && <ToolButtons tools={tools} place={list} />}
         {!(last && open) && (
           <button type="button" className={kit.quiet} onClick={end}>
             {bookingId ? "End session" : "Done"}
@@ -231,8 +242,12 @@ function Teach({
           />
         </section>
       ) : (
-        <div className={s.session}>
-          <nav className={`${glass} ${s.steps}`} aria-label={`${view.first}'s mistakes`}>
+        <div className={s.session} data-calc={(wide && tools.calcOpen) || undefined}>
+          <nav
+            ref={setList}
+            className={`${glass} ${s.steps}`}
+            aria-label={`${view.first}'s mistakes`}
+          >
             <h2>
               {view.first}&apos;s mistakes <small>{all.length}</small>
             </h2>
@@ -291,7 +306,8 @@ function Teach({
             )}
           </nav>
 
-          <div className={s.work}>
+          <div className={s.work} data-tray={(wide && tools.state.pencilOn) || undefined}>
+            {wide ? <ToolTray tools={tools} /> : <ToolButtons tools={tools} place={null} />}
             {flag && (
               <div className={s.flag}>
                 <p>
@@ -305,7 +321,14 @@ function Teach({
               </div>
             )}
             {q && (
-              <TeachQuestion key={q.id} q={q} number={place + 1} first={view.first} shown={open} />
+              <TeachQuestion
+                key={q.id}
+                q={q}
+                tools={tools}
+                number={place + 1}
+                first={view.first}
+                shown={open}
+              />
             )}
             {lost.map(({ flag: f }) => (
               <div key={f.id} className={s.flag}>
@@ -324,20 +347,26 @@ function Teach({
                 {flagError}
               </p>
             )}
-            <footer className={`${glass} ${s.bar}`}>
-              <button
-                type="button"
-                className={s.back}
-                disabled={place === 0}
-                onClick={() => goTo(all[place - 1])}
-              >
-                <Chev /> Back
-              </button>
-              <p className={s.where}>{all.length > 0 && `Mistake ${place + 1} of ${all.length}`}</p>
-              <button type="button" className={kit.go} onClick={main.go}>
-                {main.name}
-              </button>
-            </footer>
+            <div className={s.foot}>
+              {!wide && <ToolTray tools={tools} />}
+              <footer className={`${glass} ${s.bar}`}>
+                <button
+                  type="button"
+                  className={s.back}
+                  disabled={place === 0}
+                  onClick={() => goTo(all[place - 1])}
+                >
+                  <Chev /> Back
+                </button>
+                <p className={s.where} role="status">
+                  {(wide && tools.hint) ||
+                    (all.length > 0 && `Mistake ${place + 1} of ${all.length}`)}
+                </p>
+                <button type="button" className={kit.go} onClick={main.go}>
+                  {main.name}
+                </button>
+              </footer>
+            </div>
           </div>
         </div>
       )}

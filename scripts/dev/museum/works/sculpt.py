@@ -393,6 +393,47 @@ def hat(c, how):
     c.add(path(ring, 0.0095), "head", 0.003)
 
 
+def face(c, rng, garden=None, locks=True):
+    """Neck, head and hair. locks: none, where a helmet lies on it."""
+    c.add(cone((0, -0.03, -0.002), (0, 0.10, 0.012), 0.052, 0.050), "neck", 0.02)
+    H = "head"
+    c.add(egg((0, 0.128, -0.008), (0.074, 0.092, 0.093)), H, 0.02)
+    c.add(egg((0, 0.070, 0.028), (0.057, 0.080, 0.064)), H, 0.03)
+    c.add(egg((0, 0.006, 0.066), (0.024, 0.018, 0.020)), H, 0.024)
+    for sx in (-1, 1):
+        c.add(cone((sx * 0.052, 0.045, 0.0), (sx * 0.018, 0.004, 0.062), 0.016, 0.014), H, 0.022)
+        c.add(egg((sx * 0.040, 0.066, 0.060), (0.021, 0.018, 0.018)), H, 0.02)
+        c.add(egg((sx * 0.031, 0.098, 0.098), (0.018, 0.0125, 0.017)), H, 0.012, cut=True)
+        c.add(egg((sx * 0.030, 0.0965, 0.0765), (0.0135, 0.0105, 0.0125)), H, 0.004)
+        c.add(cone((sx * 0.012, 0.118, 0.092), (sx * 0.048, 0.117, 0.074), 0.0082, 0.0066), H, 0.010)
+        c.add(egg((sx * 0.0765, 0.088, -0.006), (0.0085, 0.029, 0.017)), H, 0.006)
+    c.add(cone((0, 0.112, 0.090), (0, 0.073, 0.110), 0.0085, 0.0125), H, 0.012)
+    c.add(egg((0, 0.068, 0.100), (0.0175, 0.0085, 0.012)), H, 0.010)
+    c.add(egg((0, 0.0435, 0.0855), (0.024, 0.0058, 0.0095)), H, 0.005).add(egg((0, 0.0335, 0.0835), (0.021, 0.0062, 0.0095)), H, 0.005)
+    # hair: a cap, and locks that fall from the crown
+    c.add(egg((0, 0.146, -0.020), (0.083, 0.086, 0.096)), H, 0.012)
+    c.add(egg((0, 0.10, -0.062), (0.066, 0.075, 0.048)), H, 0.014)
+    crown = np.array([0.012, 0.236, -0.045])
+    for i in range(150 if locks else 0):
+        a, up = i * 2.39996, 1 - (i + 0.5) / 150 * 1.32
+        w = math.sqrt(max(0, 1 - up * up))
+        n = np.array([math.sin(a) * w, up, math.cos(a) * w])
+        q = np.array([0, 0.140, -0.016]) + n * [0.083, 0.090, 0.098]
+        if garden and q[1] > 0.150:
+            continue
+        if n[2] > 0.25 and q[1] < 0.163 or n[2] > -0.15 and q[1] < 0.115 or q[1] < 0.045:
+            continue
+        way = q - crown
+        way = way - (way @ n) * n
+        way = unit(unit(way) + 0.55 * np.cross(n, unit(way)) + rng.normal(0, 0.28, 3))
+        L = rng.uniform(0.036, 0.058)
+        tip = q + way * L
+        m = tip - [0, 0.140, -0.016]
+        tip = np.array([0, 0.140, -0.016]) + m / np.linalg.norm(m / [0.083, 0.090, 0.098]) * rng.uniform(1.08, 1.30)
+        mid = (q + tip) / 2 + n * 0.012
+        c.add(path([q + n * 0.002, mid, tip], 0.0135, 0.0045), H, 0.003)
+
+
 def student(B, l="grip", r="grip", pack=False, seed=1, hair="short", garden=None):
     """Hoodie, jeans, sneakers, pressed out of clay over the bones. garden: "wide" or "narrow", a gardener in overalls, boots and that hat."""
     c = Clay(B)
@@ -433,44 +474,7 @@ def student(B, l="grip", r="grip", pack=False, seed=1, hair="short", garden=None
     for sx in (-1, 1) if not garden else ():
         c.add(path([(sx * 0.028, 0.318, 0.104), (sx * 0.036, 0.26, 0.137), (sx * 0.033, 0.20, 0.146)], 0.0075), "chest", 0.004)
         c.add(egg((sx * 0.033, 0.193, 0.146), (0.010, 0.014, 0.010)), "chest", 0.004)
-    # neck and head
-    c.add(cone((0, -0.03, -0.002), (0, 0.10, 0.012), 0.052, 0.050), "neck", 0.02)
-    H = "head"
-    c.add(egg((0, 0.128, -0.008), (0.074, 0.092, 0.093)), H, 0.02)
-    c.add(egg((0, 0.070, 0.028), (0.057, 0.080, 0.064)), H, 0.03)
-    c.add(egg((0, 0.006, 0.066), (0.024, 0.018, 0.020)), H, 0.024)
-    for sx in (-1, 1):
-        c.add(cone((sx * 0.052, 0.045, 0.0), (sx * 0.018, 0.004, 0.062), 0.016, 0.014), H, 0.022)
-        c.add(egg((sx * 0.040, 0.066, 0.060), (0.021, 0.018, 0.018)), H, 0.02)
-        c.add(egg((sx * 0.031, 0.098, 0.098), (0.018, 0.0125, 0.017)), H, 0.012, cut=True)
-        c.add(egg((sx * 0.030, 0.0965, 0.0765), (0.0135, 0.0105, 0.0125)), H, 0.004)
-        c.add(cone((sx * 0.012, 0.118, 0.092), (sx * 0.048, 0.117, 0.074), 0.0082, 0.0066), H, 0.010)
-        c.add(egg((sx * 0.0765, 0.088, -0.006), (0.0085, 0.029, 0.017)), H, 0.006)
-    c.add(cone((0, 0.112, 0.090), (0, 0.073, 0.110), 0.0085, 0.0125), H, 0.012)
-    c.add(egg((0, 0.068, 0.100), (0.0175, 0.0085, 0.012)), H, 0.010)
-    c.add(egg((0, 0.0435, 0.0855), (0.024, 0.0058, 0.0095)), H, 0.005).add(egg((0, 0.0335, 0.0835), (0.021, 0.0062, 0.0095)), H, 0.005)
-    # hair: a cap, and locks that fall from the crown
-    c.add(egg((0, 0.146, -0.020), (0.083, 0.086, 0.096)), H, 0.012)
-    c.add(egg((0, 0.10, -0.062), (0.066, 0.075, 0.048)), H, 0.014)
-    crown = np.array([0.012, 0.236, -0.045])
-    for i in range(150):
-        a, up = i * 2.39996, 1 - (i + 0.5) / 150 * 1.32
-        w = math.sqrt(max(0, 1 - up * up))
-        n = np.array([math.sin(a) * w, up, math.cos(a) * w])
-        q = np.array([0, 0.140, -0.016]) + n * [0.083, 0.090, 0.098]
-        if garden and q[1] > 0.150:
-            continue
-        if n[2] > 0.25 and q[1] < 0.163 or n[2] > -0.15 and q[1] < 0.115 or q[1] < 0.045:
-            continue
-        way = q - crown
-        way = way - (way @ n) * n
-        way = unit(unit(way) + 0.55 * np.cross(n, unit(way)) + rng.normal(0, 0.28, 3))
-        L = rng.uniform(0.036, 0.058)
-        tip = q + way * L
-        m = tip - [0, 0.140, -0.016]
-        tip = np.array([0, 0.140, -0.016]) + m / np.linalg.norm(m / [0.083, 0.090, 0.098]) * rng.uniform(1.08, 1.30)
-        mid = (q + tip) / 2 + n * 0.012
-        c.add(path([q + n * 0.002, mid, tip], 0.0135, 0.0045), H, 0.003)
+    face(c, rng, garden)
     if garden:
         hat(c, garden)
     # arms

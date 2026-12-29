@@ -1,6 +1,6 @@
 /* Learning to fly. Two young whooping cranes run, beat their wings and splash down. An old one flies out of the marsh in the painting, lands beside one of them,
    shows it how, runs with it, flies beside it, waits when it wobbles, and then drops back: it is flying alone. The other gets up too, later, lower. */
-import { THREE, V, ease, mix, smooth } from "./kit";
+import { THREE, V, mix, smooth } from "./kit";
 import { Drops } from "./drops";
 import { Bird } from "./crane-bird";
 import { FLOCK, moment } from "./crane-story";
@@ -20,21 +20,24 @@ export default async function make(stage) {
   const { shared } = stage,
     few = stage.small,
     narrow = innerWidth < innerHeight ? 0.28 : 0;
-  shared.uSpan.value.set(0.55, 3.35);
   const orb = { value: V(-0.3, 1.985, 0) },
     clip = { value: -9 },
     painter = { value: V(1.08, 1.55, 4.9) };
   stage.put(rock, "rock", {
     own: { uSoak: { value: [new THREE.Vector4(-0.52, 0.72, 0.6, 0.6), new THREE.Vector4(0.55, 0.7, 0.57, 0.6)] } },
-    defines: { WILD: "" },
+    defines: { SOAKED: "" },
   });
   painting(stage, orb, few);
   const rings = pond(stage, lake, clip, few);
   const birds = {},
     skins = {};
+  FLOCK.a.narrow = narrow;
   for (const k of ["a", "b", "c"]) {
     birds[k] = new Bird([...down.down.a], [...down.frame.a], SIZE[k], few);
     skins[k] = plumage(stage, birds[k], [body, bare], { young: k !== "c", painter, clip, few });
+    await stage.breathe();
+    FLOCK[k].yawAt(0);
+    await stage.breathe();
   }
 
   /* ---- what the water does: a ring for every step, a splash for every hard one */
@@ -84,8 +87,9 @@ export default async function make(stage) {
     spray(t, p[0] - 0.04, p[2], 0.13, Math.round((few ? 80 : 170) * big), 1.45 * big, [-0.35 * big, 0.15]);
   }
   /* and carry some of it up again: it falls from their feet, their bills, the ends of their wings */
-  const wet = (k, from, to, n) => {
+  const wet = async (k, from, to, n) => {
     for (let i = 0; i < n; i++) {
+      await stage.breathe();
       const t = from + (to - from) * u() * u(),
         b = birds[k].pose(moment(t, narrow)[k]),
         o = b.feathers,
@@ -101,12 +105,12 @@ export default async function make(stage) {
       if (i % 4 === 0 && Math.abs(p[0]) < 1.1 && p[2] < 1.2) at.push([t + life, p[0], p[2], 0.14]);
     }
   };
-  wet("a", 3.4, 5.6, few ? 26 : 60);
-  wet("b", 4.6, 6.6, few ? 22 : 50);
-  wet("c", 8.5, 10.4, few ? 14 : 30);
-  wet("a", 15.5, 16.9, few ? 16 : 34);
-  wet("c", 14.6, 15.6, 14);
-  wet("b", 24.0, 26.0, few ? 20 : 44);
+  await wet("a", 3.4, 5.6, few ? 26 : 60);
+  await wet("b", 4.6, 6.6, few ? 22 : 50);
+  await wet("c", 8.5, 10.4, few ? 14 : 30);
+  await wet("a", 15.5, 16.9, few ? 16 : 34);
+  await wet("c", 14.6, 15.6, 14);
+  await wet("b", 24.0, 26.0, few ? 20 : 44);
   drops.done();
   at.sort((p, q) => p[0] - q[0]);
 
@@ -116,9 +120,8 @@ export default async function make(stage) {
     still: 22.75,
     once: true,
     wall: 0.8,
-    play(t_, day, all, wake) {
+    play(t_, day, all) {
       const now = moment(all, narrow),
-        live = ease((wake - 0.7) / 0.3),
         inLoop = all <= END ? all : END + ((all - END) % LOOP);
       ["a", "b", "c"].forEach((k, i) => {
         birds[k].pose(now[k]);
@@ -134,20 +137,19 @@ export default async function make(stage) {
         const age = all - at[i][0];
         if (age <= 0) continue;
         if (age > 4.5) break;
-        rings[n++].set(at[i][1], at[i][2], age, at[i][3] * live);
+        rings[n++].set(at[i][1], at[i][2], age, at[i][3]);
       }
       for (; n < rings.length; n++) rings[n].w = 0;
       drops.u.uClock.value = all;
-      drops.u.uLive.value = live;
+      drops.u.uLive.value = 1;
       drops.u.uTall.value = stage.tall;
-      const seen = ease((wake - 0.35) / 0.62);
       shared.uPaneAt.value.copy(orb.value).setZ(0.02);
-      shared.uPaneSun.value.set(1.0, mix(0.6, 0.77, day), mix(0.26, 0.48, day)).multiplyScalar(mix(1.55, 2.9, day) * seen);
-      shared.uPaneSky.value.set(mix(0.24, 1.0, day), mix(0.19, 0.86, day), mix(0.17, 0.68, day)).multiplyScalar(mix(1.25, 1.1, day) * seen);
+      shared.uPaneSun.value.set(1.0, mix(0.6, 0.77, day), mix(0.26, 0.48, day)).multiplyScalar(mix(1.55, 2.9, day));
+      shared.uPaneSky.value.set(mix(0.24, 1.0, day), mix(0.19, 0.86, day), mix(0.17, 0.68, day)).multiplyScalar(mix(1.25, 1.1, day));
       drops.u.uSunAt.value.copy(orb.value);
       drops.u.uSunIs.value.copy(shared.uPaneSun.value).multiplyScalar(1.6);
-      shared.uKey.value = mix(1, 0.58, wake);
-      shared.uDim.value = mix(1, mix(0.82, 0.88, day), wake);
+      shared.uKey.value = 0.58;
+      shared.uDim.value = mix(0.82, 0.88, day);
     },
   };
 }

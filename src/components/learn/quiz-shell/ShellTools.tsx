@@ -53,7 +53,13 @@ export function useShellTools({
       }
     });
     if (added) sel?.removeAllRanges();
-    else setHint("Select words to highlight them. Esc puts the highlighter away.");
+    else
+      setHint(
+        // a finger has no Esc key: the button that picked it up puts it away
+        window.matchMedia?.("(pointer: coarse)").matches
+          ? "Select words to highlight them. Tap Highlight to put it away."
+          : "Select words to highlight them. Esc puts the highlighter away."
+      );
   };
   const toggleBookmark = () => {
     if (!q || !mode.canBookmark) return;

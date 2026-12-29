@@ -17,6 +17,7 @@ import { centralDay } from "@/lib/dates/test-day";
 import { dayStart } from "@/lib/dates/calendar-days";
 import { STUDENTS, type Student, type StudentKey } from "./progressData";
 import { STREAK } from "./rewardsData";
+import { JustDone } from "./justDone";
 
 const Ctx = createContext<PortalData | null>(null);
 
@@ -27,7 +28,10 @@ export function PortalDataProvider({
   data: PortalData | null;
   children: ReactNode;
 }) {
-  return <Ctx.Provider value={data}>{children}</Ctx.Provider>;
+  // what an ending has just said counts at once, until the read that follows it is in
+  return (
+    <JustDone data={data}>{(now) => <Ctx.Provider value={now}>{children}</Ctx.Provider>}</JustDone>
+  );
 }
 
 /** The student's data, or null on the design page. */
@@ -76,14 +80,21 @@ export function useStudentWithSittings(student: Student): Student {
   const data = useContext(Ctx);
   const read = !student.sittings && data?.student === student && data.sittingsLater;
   const got = read ? use(caught(read)) : null;
-  return useMemo(() => (got ? { ...student, sittings: got.sittings } : student), [student, got]);
+  return useMemo(
+    () => (got ? { ...student, sittings: got.sittings, mistakes: got.mistakes } : student),
+    [student, got]
+  );
 }
 
 /** The same sittings without waiting, for a screen with no fallback of its own (a skill's page, the
  *  question picker in Messages): null until they are in, so the screen says it is loading and never
  *  "none yet", then all of them. "failed" when they could not be read: the screen says that, never "none"
- *  either. Undefined on the design page. */
-export function useSittingsSoon(): SittingsRead["sittings"] | "failed" | null | undefined {
+ *  either. Undefined on the design page. With them, every mistake there is (`mistakes`), when it was read. */
+export function useSittingsSoon():
+  | Pick<SittingsRead, "sittings" | "mistakes">
+  | "failed"
+  | null
+  | undefined {
   const data = useContext(Ctx);
   const later = data?.sittingsLater;
   const [got, setGot] = useState<{ from: Promise<SittingsRead>; read: SittingsRead } | null>(null);
@@ -104,10 +115,11 @@ export function useSittingsSoon(): SittingsRead["sittings"] | "failed" | null | 
     };
   }, [later]);
   if (!data) return undefined;
-  if (data.student.sittings) return data.student.sittings;
+  if (data.student.sittings)
+    return { sittings: data.student.sittings, mistakes: data.student.mistakes };
   if (!later) return undefined;
   if (got?.from !== later) return null;
-  return got.read.failed ? "failed" : got.read.sittings;
+  return got.read.failed ? "failed" : got.read;
 }
 
 /** Today, from midnight: the signed-in student's day as the server read it for this request (Central),

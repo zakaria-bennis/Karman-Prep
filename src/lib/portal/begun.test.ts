@@ -14,23 +14,54 @@ const row = (over: Partial<OpenRunRow>): OpenRunRow => ({
   ...over,
 });
 
+/** A mistake set: its answers are kept apart until it is handed in. */
+const SET: Partial<OpenRunRow> = {
+  scope: "review:log",
+  mode: "review",
+  grading: "end",
+  size: null,
+  sections: [{ questionIds: answers(10).map((a) => a.question_id) }],
+  quiz_run_responses: [],
+};
+
 describe("begunOf", () => {
+  it("still has a mistake set with every answer in, until it is handed in", () => {
+    const open = begunOf([row({ ...SET, quiz_run_picks: answers(10) })], TODAY);
+    expect(open).toEqual({ "review:log": { answered: 10, total: 10, finishes: true } });
+    const graded = { quiz_run_picks: answers(10), quiz_run_responses: answers(10) };
+    expect(begunOf([row({ ...SET, ...graded })], TODAY)).toEqual({});
+  });
+
+  it("never takes a review that says right or wrong as it goes for the mistake set", () => {
+    const picked = row({ scope: "review:log", mode: "review", grading: "instant" });
+    expect(begunOf([picked], TODAY)).toEqual({});
+    expect(begunOf([picked, row({ ...SET, quiz_run_picks: answers(4) })], TODAY)).toEqual({
+      "review:log": { answered: 4, total: 10, finishes: true },
+    });
+  });
+
   it("says how far a set, a review and today's Daily 10 got", () => {
     const ten = { size: null, sections: [{ questionIds: answers(10).map((a) => a.question_id) }] };
     expect(
       begunOf(
         [
           row({}),
-          row({ scope: "review:log", ...ten, quiz_run_responses: answers(2) }),
+          row({ ...SET, ...ten, quiz_run_picks: answers(2) }),
           row({ kind: "daily-ten", scope: TODAY, ...ten, quiz_run_responses: answers(4) }),
         ],
         TODAY
       )
     ).toEqual({
       "set:m-percentages": { answered: 3, total: 8 },
-      "review:log": { answered: 2, total: 10 },
-      daily: { answered: 4, total: 10 },
+      "review:log": { answered: 2, total: 10, finishes: true },
+      daily: { answered: 4, total: 10, finishes: true },
     });
+  });
+
+  it("knows a set that a wider plan began: it can be finished when the plan's questions run out", () => {
+    const set = (practiceSet: boolean) => begunOf([row({ mode: "set", practiceSet })], TODAY);
+    expect(set(false)["set:m-percentages"]).toEqual({ answered: 3, total: 8, finishes: true });
+    expect(set(true)["set:m-percentages"]).toEqual({ answered: 3, total: 8 });
   });
 
   it("leaves out what the student did not begin: made ready ahead, set aside, another day's", () => {

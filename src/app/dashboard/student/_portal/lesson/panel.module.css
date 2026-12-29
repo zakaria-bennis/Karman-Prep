@@ -1,6 +1,6 @@
 /*
  * The lesson's side of a skill's page (SkillLesson.tsx): a picture from the lesson beside what it goes
- * through, the way in, then the strategy quiz, the strategy and the tip as rows. Sizes 13, 16 and 20, and
+ * through, the way in, then the strategy and its quiz as rows. Sizes 13, 16 and 20, and
  * the page's own glass, inset and greens (library.module.css, skill.module.css).
  */
 .panel {
@@ -74,6 +74,11 @@
   height: 28px;
   border-radius: 50%;
   box-shadow: inset 0 0 0 1.5px var(--lens-edge);
+}
+
+/* on light glass the edge's own white is lost */
+:global(html[data-kp-mode="light"]) .tick[data-state="ahead"] {
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ink) 55%, transparent);
 }
 
 .tick svg {
@@ -156,12 +161,8 @@
   width: 48px;
   height: 48px;
   border-radius: 10px;
-  background: color-mix(in srgb, #4f8fd9 34%, transparent);
-  box-shadow: inset 0 0 0 1px var(--lens-edge);
-}
-
-.mark[data-tone="notes"] {
   background: color-mix(in srgb, #3dbf86 32%, transparent);
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
 }
 
 .mark svg {
@@ -282,6 +283,17 @@
 .panel .top[data-under] {
   grid-template-columns: minmax(0, 1fr);
   padding: 0 0 4px;
+}
+
+/* and beside a taller right side, the rows share the room left over */
+@media (min-width: 960px) and (hover: hover) {
+  .panel:has(> .top[data-under]) {
+    grid-template-rows: auto 1fr;
+  }
+
+  .top[data-under] + .rest {
+    align-content: space-evenly;
+  }
 }
 
 @media (max-width: 520px) {

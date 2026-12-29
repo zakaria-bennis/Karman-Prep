@@ -6,7 +6,7 @@
 // whose page is not up yet is lit and can be turned to, and opens nothing. The rows with a page are plain links, so they
 // work before the globe is there, without it, from the keyboard and in a new tab. The visitor turns the globe by hand or
 // with the arrow keys. With reduced motion it stands still until it is turned; where a device cannot draw it there is a
-// still picture. The globe itself: src/lib/globe. It loads in its own chunk, on this page only.
+// still picture. The states of the partner districts are lit too; the list gives them one line. The globe itself: src/lib/globe. It loads in its own chunk, on this page only.
 import {
   useEffect,
   useRef,
@@ -40,12 +40,21 @@ const ARROWS: Record<string, [east: number, north: number]> = {
   ArrowDown: [0, -1],
 };
 
+const doorOf = (groups: readonly Group[], unlisted: readonly Door[], slug: string | null) =>
+  [...groups.flatMap((g) => g.doors), ...unlisted].find((d) => d.slug === slug);
+
 export default function HoloGlobe({
   groups,
+  unlisted,
+  line,
   label,
   children,
 }: {
   groups: readonly Group[];
+  /** Places the globe lights and names that have no row in the list. */
+  unlisted: readonly Door[];
+  /** What the list says of them, in one line that leads to them. */
+  line: { text: string; href: string };
   /** What a screen reader says of the globe, and how the keys turn it. */
   label: string;
   children: React.ReactNode;
@@ -60,7 +69,7 @@ export default function HoloGlobe({
 
   useEffect(() => {
     go.current = (slug) => {
-      const to = groups.flatMap((g) => g.doors).find((d) => d.slug === slug);
+      const to = doorOf(groups, unlisted, slug);
       if (!to) return;
       const { href } = to;
       if (!href) {
@@ -75,7 +84,7 @@ export default function HoloGlobe({
         setTimeout(() => location.assign(href), 240);
       });
     };
-  }, [groups]);
+  }, [groups, unlisted]);
 
   useEffect(() => {
     const el = canvas.current;
@@ -169,7 +178,7 @@ export default function HoloGlobe({
     onFocus: (e: FocusEvent) => e.currentTarget.matches(":focus-visible") && look(slug),
     onBlur: () => look(null),
   });
-  const here = groups.flatMap((g) => g.doors).find((d) => d.slug === on);
+  const here = doorOf(groups, unlisted, on);
 
   return (
     <div className={styles.stage}>
@@ -203,6 +212,9 @@ export default function HoloGlobe({
               </ul>
             </section>
           ))}
+          <a className={styles.line} href={line.href}>
+            {line.text}
+          </a>
         </div>
       </div>
       <div className={styles.globe} data-drawn={drawn || undefined}>

@@ -13,8 +13,10 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { readAccount } from "@/lib/auth/account-read";
 import { countOpenHomework, taughtRows } from "./homework";
 import { getPlan } from "@/lib/plans";
+import { placedByHand } from "@/lib/plans/class-seat";
 import { requestPlanSource } from "@/lib/plans/request-source";
 import { isTesterPlan } from "@/lib/plans/tester";
+import { portalPlanOf } from "@/lib/portal/plan";
 import { showsCalendar, studentPlan, type StudentPlan } from "./plan-gate";
 
 export type TestType = "sat" | "psat";
@@ -36,14 +38,26 @@ export interface StudentContext {
   plan: StudentPlan;
   /** The plan is the testing switch's choice (staff reviewing a plan), not one paid or granted. */
   planFromTester?: boolean;
+  /** A Cohort seat held with the deposit that has not opened yet, and when it does (getPlan). */
+  cohortOpens?: { at: string | null };
+  /** The account has had a subscription before (getPlan): no free trial is offered to it. */
+  hadPlan?: true;
   /** Open tutor homework, for the tab badge. */
   homeworkOpen: number;
   /** A tutor, cohort or school teacher can assign this student work. */
   hasTutor: boolean;
+  /** On Free or Pro, taught only by the class of a Cohort seat that has not opened yet: their own study
+   *  plan goes on until it does, with anything the class sets beside it. */
+  ownPlan?: boolean;
   /** Seated in a school class (a teacher can set work), so the menu has Homework. */
   inSchool: boolean;
+  /** On a tutor's roster (a tutor's code, or a Karman tutor), so the menu has Homework too. */
+  onRoster?: boolean;
   /** In a cohort, so Messages has a group chat to open. */
   hasChat: boolean;
+  /** On Free or Pro, in a class an admin placed them in with no Cohort purchase on record: the menu has the
+   *  class's Homework and Chat (plans.ts, menuOf). It opens nothing their plan does not. */
+  placedInClass?: boolean;
   showCalendar: boolean;
   /** Who teaches them, or what was set for them, could not be read: `hasTutor` and the rest above may be
    *  wrong, so nothing is decided or saved from their being false. */
@@ -123,6 +137,13 @@ export async function studentContextFor(
   const inCohort = taught.cohorts.length > 0;
   const inSchool = taught.seats.length > 0;
   const plan = planOf(resolved);
+  const placedInClass =
+    inCohort &&
+    portalPlanOf(plan.id) === "practice" &&
+    (await placedByHand(clerkId, requestPlanSource()).catch((error: unknown) => {
+      console.error("[student] placement:", error instanceof Error ? error.message : error);
+      return false;
+    }));
   const testType = row.test_type === "psat" || row.test_type === "sat" ? row.test_type : null;
 
   return {
@@ -138,10 +159,22 @@ export async function studentContextFor(
     testType,
     plan,
     planFromTester: resolved ? isTesterPlan(resolved) : false,
+    ...(resolved?.cohortOpens ? { cohortOpens: resolved.cohortOpens } : {}),
+    ...(resolved?.hadPlan ? { hadPlan: resolved.hadPlan } : {}),
     homeworkOpen,
     hasTutor: inCohort || taught.tutors.length > 0 || inSchool || homeworkOpen > 0,
+    ...(resolved?.cohortOpens &&
+    (plan.id === "free" || plan.id === "pro") &&
+    inCohort &&
+    !taught.failed &&
+    !taught.tutors.length &&
+    !inSchool
+      ? { ownPlan: true }
+      : {}),
     inSchool,
+    onRoster: taught.tutors.length > 0,
     hasChat: inCohort,
+    ...(placedInClass ? { placedInClass } : {}),
     showCalendar: showsCalendar(plan),
     ...(taught.failed ? { taughtUnread: true } : {}),
   };

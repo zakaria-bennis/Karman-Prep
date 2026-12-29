@@ -26,12 +26,41 @@ const nameOf = (id: string) => (id === "me" ? "You" : (personOf(id)?.name ?? id)
 export const gist = (m: Msg) =>
   m.question ? `Question: ${m.question.skill}` : m.photo ? "Photo" : (m.text ?? "");
 
+/** The tutor's own picture, in place of a first letter: a graduation cap, the same in the list, over the
+ *  chat and beside every message, so a tutor is never taken for a student (founder, 2026-12-28). */
+const Cap = () => (
+  <svg className={styles.cap} viewBox="0 0 24 24">
+    <path d="M12 4.500L1.800 9.400 12 14.300l10.200-4.900z" />
+    <path d="M6 12.900v3.700c0 1.500 2.700 2.900 6 2.900s6-1.400 6-2.900v-3.700l-6 2.900z" />
+    <path data-line d="M21.200 10v5.600" />
+  </svg>
+);
+/** The word beside a tutor's name. */
+export const TutorTag = () => <em className={styles.tag}>Tutor</em>;
+
 export function Face({ who, size = 28 }: { who: string; size?: number }) {
   const p = personOf(who);
+  if (p?.role === "tutor")
+    return (
+      <span
+        className={styles.face}
+        data-tutor
+        style={{ width: size, height: size }}
+        aria-hidden="true"
+      >
+        <Cap />
+      </span>
+    );
   return (
     <span
       className={styles.face}
-      style={{ width: size, height: size, background: p?.tint ?? "#8e8e93", fontSize: size * 0.42 }}
+      style={{
+        width: size,
+        height: size,
+        // a shade deeper than the tint itself, so the white letter reads on every one of them
+        background: `color-mix(in srgb, ${p?.tint ?? "#8e8e93"} 78%, #000)`,
+        fontSize: size * 0.42,
+      }}
       aria-hidden="true"
     >
       {p?.role === "assistant" ? "K" : (p?.name[0] ?? "?")}
@@ -86,7 +115,8 @@ export default function ChatThread({
   /** Real messages: a private chat says so while its messages are being fetched. */
   live: boolean;
   presence: Presence;
-  /** The check has paused this student's chats until the tutor has looked. */
+  /** The check has paused this student's chats with other students until the tutor has looked. The
+   *  tutor's own chat stays open. */
   paused: boolean;
 }) {
   const afterHours = presence === "after";
@@ -100,6 +130,8 @@ export default function ChatThread({
   const [held, setHeld] = useState<Shared | null>(null);
   const [viewing, setViewing] = useState<Shared | null>(null);
   const group = thread.kind === "class" || thread.kind === "news";
+  // the tutor's own chat shows who is speaking too: the tutor, or after hours the assistant
+  const faced = group || thread.kind === "tutor";
   const lastMine = [...thread.msgs].reverse().find((m) => m.from === "me");
   const quoted = thread.msgs.find((m) => m.id === replyTo);
 
@@ -137,7 +169,7 @@ export default function ChatThread({
             aria-hidden="true"
           >
             {classFaces().map((who) => (
-              <Face key={who} who={who} size={28} />
+              <Face key={who} who={who} size={24} />
             ))}
           </span>
         ) : (
@@ -146,7 +178,7 @@ export default function ChatThread({
         <p>
           <b>
             {thread.name}
-            {thread.kind === "tutor" && <Here presence={presence} dot />}
+            {thread.kind === "tutor" && <TutorTag />}
           </b>
           <span>
             {thread.kind === "news"
@@ -186,7 +218,7 @@ export default function ChatThread({
               {first && !mine && (group || person?.role === "assistant") && (
                 <p className={styles.who}>
                   {person?.name}
-                  {person?.role === "tutor" && <em>Tutor</em>}
+                  {person?.role === "tutor" && <TutorTag />}
                   {person?.role === "assistant" && <em>Automated, not a person</em>}
                 </p>
               )}
@@ -197,7 +229,7 @@ export default function ChatThread({
               )}
               <div className={styles.row}>
                 {!mine &&
-                  group &&
+                  faced &&
                   (first ? <Face who={m.from} /> : <span className={styles.gap} />)}
                 <button
                   type="button"
@@ -319,7 +351,7 @@ export default function ChatThread({
           <div className={styles.line}>
             {group && <p className={styles.who}>{nameOf(thread.typing)}</p>}
             <div className={styles.row}>
-              {group && <Face who={thread.typing} />}
+              {faced && <Face who={thread.typing} />}
               <span
                 className={styles.bubble}
                 data-typing
@@ -337,8 +369,10 @@ export default function ChatThread({
 
       {thread.kind === "news" && !thread.canPost ? (
         <p className={styles.closed}>Only your tutor can post here</p>
-      ) : paused ? (
-        <p className={styles.closed}>Paused until your tutor reviews your chats</p>
+      ) : paused && thread.kind !== "tutor" ? (
+        <p className={styles.closed}>
+          Paused until your tutor reviews your chats. You can still write to your tutor.
+        </p>
       ) : (
         <footer>
           {thread.kind === "tutor" && afterHours && (

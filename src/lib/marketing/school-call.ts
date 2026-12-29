@@ -25,12 +25,7 @@ export const SCHOOL_SIZES = [
   "More than 2,000",
 ] as const;
 
-export const SCHOOL_STARTS = [
-  "This semester",
-  "Next semester",
-  "Next school year",
-  "Just exploring",
-] as const;
+export const SCHOOL_STARTS = ["This semester", "Next semester", "Next school year"] as const;
 
 /** Optional. The empty answer means any time suits them. */
 export const CALL_TIMES = ["Before school", "During the school day", "After school"] as const;
@@ -55,7 +50,7 @@ export const CALL_ERRORS = {
   school: "Add your school's name, so we know who we're talking to.",
   role: "Pick your role at the school.",
   students: "Pick roughly how many students would use it.",
-  start: "Pick when you'd like to start. Just exploring is fine.",
+  start: "Pick when you'd like to start.",
   name: SITE["form error your name"],
   email: SITE["form error email"],
   phone: "That number looks short. Add the area code, or leave it blank.",

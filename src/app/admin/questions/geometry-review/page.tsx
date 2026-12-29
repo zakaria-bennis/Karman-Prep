@@ -14,13 +14,18 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { WbPage, WbPill, WbStats, WbTabs } from "@/components/admin/workbench";
+import MathText from "@/components/learn/MathText";
+import { asMath, placeOf } from "@/lib/admin/math-line";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { requireRole } from "@/lib/supabase/queries/admin";
 import {
-  selectGeometryExtractions,
+  countGeometryReviews,
+  selectGeometryPage,
   type GeometryReviewRow,
   type GeometryData,
 } from "@/lib/supabase/queries/quiz/geometry";
+import { pageNumber } from "@/lib/admin/question-list";
+import { Pager } from "../Pager";
 import { adminPage } from "@/lib/admin/portal/guard";
 
 export const metadata: Metadata = { title: "Admin — Geometry review | Karman" };
@@ -31,20 +36,30 @@ type KindFilter = "all" | "geometry" | "3d";
 export default async function GeometryReviewPage({
   searchParams,
 }: {
-  searchParams: Promise<{ kind?: string }>;
+  searchParams: Promise<{ kind?: string; page?: string }>;
 }) {
   await adminPage();
   const { userId } = await safeAuth();
   if (!userId) redirect("/auth/sign-in");
   if (!(await requireRole(userId, ["admin"]))) redirect("/");
 
-  const { kind: kindParam } = await searchParams;
+  const { kind: kindParam, page: pageParam } = await searchParams;
   const kind: KindFilter = kindParam === "geometry" || kindParam === "3d" ? kindParam : "all";
 
-  const rows = await selectGeometryExtractions();
-  const solids = rows.filter((r) => r.kind === "3d_shape");
-  const flat = rows.filter((r) => r.kind !== "3d_shape");
-  const shown = kind === "3d" ? solids : kind === "geometry" ? flat : rows;
+  const [shown, all, solids] = await Promise.all([
+    selectGeometryPage(kind === "all" ? undefined : kind, pageNumber(pageParam)),
+    countGeometryReviews(),
+    countGeometryReviews("3d"),
+  ]);
+  const flat = all - solids;
+  const pager = (
+    <Pager
+      page={shown.page}
+      pages={shown.pages}
+      total={shown.total}
+      href={(to) => `/admin/questions/geometry-review?kind=${kind}&page=${to}`}
+    />
+  );
 
   return (
     <WbPage
@@ -60,9 +75,9 @@ export default async function GeometryReviewPage({
     >
       <WbStats
         items={[
-          { label: "Extractions", value: rows.length },
-          { label: "Geometry", value: flat.length },
-          { label: "3D shapes", value: solids.length },
+          { label: "Extractions", value: all },
+          { label: "Geometry", value: flat },
+          { label: "3D shapes", value: solids },
         ]}
       />
 
@@ -72,14 +87,14 @@ export default async function GeometryReviewPage({
         value={kind}
         basePath="/admin/questions/geometry-review"
         options={[
-          { value: "all", label: "All", count: rows.length },
-          { value: "geometry", label: "Geometry", count: flat.length },
-          { value: "3d", label: "3D shapes", count: solids.length },
+          { value: "all", label: "All", count: all },
+          { value: "geometry", label: "Geometry", count: flat },
+          { value: "3d", label: "3D shapes", count: solids },
         ]}
       />
 
-      {shown.length === 0 ? (
-        rows.length === 0 ? (
+      {shown.rows.length === 0 ? (
+        all === 0 ? (
           <div className="wb-empty">
             <b>No geometry or 3D extractions yet.</b>
             They appear after the figure-structure pass runs on a PDF with geometry or 3D figures.
@@ -91,7 +106,13 @@ export default async function GeometryReviewPage({
           </div>
         )
       ) : (
-        shown.map((row) => <GeometryCard key={row.question_id} row={row} />)
+        <>
+          {pager}
+          {shown.rows.map((row) => (
+            <GeometryCard key={row.question_id} row={row} />
+          ))}
+          {pager}
+        </>
       )}
     </WbPage>
   );
@@ -185,26 +206,31 @@ function GeometryStructure({ data }: { data: GeometryData }) {
             ) : null}
             {data.angle_markings?.length ? (
               <Field label="Angles">
-                {data.angle_markings
-                  .map(
-                    (a) =>
-                      `${a.at_vertex ?? "?"}${a.right_angle ? " (right)" : ""}${a.measure ? ` = ${a.measure}` : ""}`
-                  )
-                  .join(", ")}
+                <MathText
+                  text={data.angle_markings
+                    .map(
+                      (a) =>
+                        `${placeOf(a.at_vertex)}${a.right_angle ? " (right)" : ""}${a.measure ? ` = ${asMath(String(a.measure))}` : ""}`
+                    )
+                    .join(", ")}
+                />
               </Field>
             ) : null}
             {data.length_markings?.length ? (
               <Field label="Lengths">
-                {data.length_markings
-                  .map((l) => `${(l.on_segment ?? []).join("")} = ${l.value ?? "?"}`)
-                  .join(", ")}
+                <MathText
+                  text={data.length_markings
+                    .map((l) => `${placeOf(l.on_segment)} = ${asMath(String(l.value ?? "?"))}`)
+                    .join(", ")}
+                />
               </Field>
             ) : null}
             {data.relationships?.length ? (
               <Field label="Relationships">
                 {data.relationships
                   .map(
-                    (r) => `${(r.kind ?? "?").replace(/_/g, " ")} (${(r.between ?? []).join(", ")})`
+                    (r) =>
+                      `${(r.kind ?? "?").replace(/_/g, " ")} (${(r.between ?? []).map(placeOf).join(", ")})`
                   )
                   .join("; ")}
               </Field>

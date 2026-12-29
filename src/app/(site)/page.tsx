@@ -1,5 +1,4 @@
 import type { CSSProperties } from "react";
-import ClaimPill from "@/components/site/home/ClaimPill";
 import AskBar from "@/components/site/ask/AskBar";
 import Flock from "@/components/site/home/Flock";
 import Guarantee from "@/components/site/home/Guarantee";
@@ -82,7 +81,7 @@ export default async function HomePage() {
   await liveWords();
   const claim = section(1);
   const [before, number, after] = splitClaim(claim.headline);
-  /* the full stop after the number stays with the pill, so it can never start a line */
+  /* the full stop after the number stays with the number, so it can never start a line */
   const mark = /^[.,!?]/.test(after) ? after[0] : "";
   const rest = after.slice(mark.length).trim();
   const words = before.split(" ").length;
@@ -109,9 +108,7 @@ export default async function HomePage() {
             <HeadWords text={before} />{" "}
             {number ? (
               <span className="keep" style={{ "--i": words + 1 } as CSSProperties}>
-                <ClaimPill>
-                  <span className="num">{gain}</span> points
-                </ClaimPill>
+                <span className="claim-num">{number.replace(/^\S+/, gain)}</span>
                 {mark}
               </span>
             ) : null}{" "}
@@ -140,7 +137,7 @@ export default async function HomePage() {
         <Lanterns schools={SCHOOLS} />
       </section>
 
-      {/* 3. The seven ways */}
+      {/* 3. The ten ways */}
       <section className="sect how" id="how" aria-labelledby="how-h">
         <div className="mist" aria-hidden="true" />
         <div className="inner">

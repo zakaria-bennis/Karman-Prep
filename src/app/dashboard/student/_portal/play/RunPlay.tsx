@@ -1,7 +1,7 @@
 "use client";
 // One portal activity on the real quiz screen (QuizShell), on a run the server keeps (src/lib/play):
 // a skill set, the Daily 10, endless mode and a review grade each answer as it is given; a time trial
-// grades its module when it is submitted or its time runs out. When the run is finished it hands the
+// grades its module when it is submitted or its time runs out, and a mistake set when all of it is handed in. When the run is finished it hands the
 // finished run to the player (PlayLayer.tsx), which carries the quiz into the ending.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { NOT_SENT, QuizAlert } from "@/components/learn/quiz-shell/QuizAlert";
@@ -11,7 +11,9 @@ import { isClose } from "@/lib/quiz-session";
 import { handIn, within, type HandedIn } from "@/lib/quiz/hand-in";
 import { keepAnswers, type KeptAnswers } from "@/lib/quiz/kept-answers";
 import { clockOffset as offsetOf, useClockWatch } from "@/lib/quiz/server-clock";
+import { keepSpent, keptSpent, openTimes, type OpenTimes } from "@/lib/quiz/open-times";
 import { isFinishing } from "@/lib/quiz/until-finished";
+import { useQuestionTime } from "@/lib/quiz/use-question-time";
 import {
   clearWorkspaces,
   keepFeedback,
@@ -35,6 +37,8 @@ import { actionUseSecondChance } from "@/app/learn/play-actions";
 import { askFrom, checkWorkFrom } from "@/components/learn/quiz-shell/explain/send-ask";
 import { useRemixHere } from "@/components/learn/remix/useRemixHere";
 import { takeNew, useGenerated } from "./useGenerated";
+import { useReadyEnd } from "./useReadyEnd";
+import { useUnsent } from "./useUnsent";
 import type { RunReview, RunView } from "@/lib/assembler/run-types";
 import { useRunHints } from "@/components/quiz-flows/use-run-hints";
 import type { NoteSignals } from "@/lib/quiz/signals";
@@ -71,8 +75,8 @@ export type RunPlayProps = {
   secondChances?: number;
   /** How far the server's clock is ahead of this device's (ms; openActivity.ts clockOffset). */
   clockOffset?: number;
-  /** Seconds each question was worked, as the quiz saw it (for a time trial's pacing). */
-  onWorked?(questionId: string, ms: number): void;
+  /** How long each question of a time trial was open, by the round's own clock (for its pacing bars). */
+  onOpenTimes?(ms: Record<string, number>): void;
   onFinished(view: RunView): void;
   /** Every answer is in and the finish is still being saved: the layer waits for it. */
   onFinishing(view: RunView): void;
@@ -116,13 +120,14 @@ function InstantPlay({
   const [spent, setSpent] = useState(0);
   const chances = Math.max(0, secondChances - spent);
   const busy = useRef(false);
-  const startedAt = useRef(Date.now());
+  const unsent = useUnsent(shown.id);
   const hints = useRunHints(shown.id);
   const section = shown.sections[0];
   const questions = section.questions;
   const reviews = { ...shown.reviews, ...extra };
   const open = questions.findIndex((q) => !reviews[q.id]);
   const currentIndex = open === -1 ? questions.length - 1 : open;
+  const time = useQuestionTime(shown.id, after ? undefined : questions[open]?.id, unsent.sentAt);
   // the next question too, once an answer brings it: its marks are asked while the student reads the
   // feedback, not when Next is pressed
   const ids = [...questions, ...(after?.sections[0]?.questions ?? [])].map((q) => q.id).join(",");
@@ -132,6 +137,8 @@ function InstantPlay({
   const misses = Object.values(reviews).filter((r) => !r.isCorrect).length;
   const remix = useRemixHere(shown.id);
   const answered = Object.keys(reviews).length;
+  // an endless run ends with its third miss, everything else with its last question
+  useReadyEnd(endless ? misses >= 2 : section.total - answered <= 1);
   const tell = useRef(onProgress);
   useEffect(() => {
     tell.current = onProgress;
@@ -141,27 +148,31 @@ function InstantPlay({
   async function submit(questionId: string, answer: string) {
     if (busy.current || after || !answer.trim()) return;
     busy.current = true;
+    const at = unsent.sentAt();
     try {
       const saved = await actionAnswerRunQuestion({
         runId: shown.id,
         questionId,
         answer,
-        seconds: Math.min(86400, Math.max(0, Math.round((Date.now() - startedAt.current) / 1000))),
+        seconds: time.seconds(at),
         usedHint: hints.used(questionId),
       });
+      // nothing was refused: the same answer may go through, so the question stays
+      if (!saved.ok && saved.passing) return unsent.missed(currentIndex, at, saved.error);
       if (!saved.ok)
         return onError(
           // an endless run left at the limit is still open: it goes on from here on Pro
           saved.limit && endless ? `${saved.error} Your run is saved.` : saved.error,
           saved.limit
         );
+      time.skip(unsent.through());
       const graded = saved.value;
       if (isClose(graded)) return "close";
       setExtra((old) => ({ ...old, [questionId]: graded.review }));
       setAfter(graded.view);
       keepFeedback(shown.id, questionId);
     } catch {
-      onError("We could not reach Karman. Check your connection and try again.");
+      unsent.missed(currentIndex, at);
     } finally {
       busy.current = false;
     }
@@ -177,14 +188,18 @@ function InstantPlay({
       setAfter(null);
       setReviewIndex(null);
       keepFeedback(shown.id, null);
-      startedAt.current = Date.now();
+      time.restart();
       return;
     }
     const resumed = await actionResumeRun({ runId: shown.id }).catch(() => null);
-    if (!resumed?.ok) return onError(resumed?.error ?? "We could not reach Karman.");
+    if (!resumed) return unsent.missed(index, unsent.sentAt());
+    if (!resumed.ok) return onError(resumed.error);
+    time.skip(unsent.through());
     if (resumed.value.completedAt) return onFinished(resumed.value);
     if (isFinishing(resumed.value)) return onFinishing(resumed.value);
     setShown(resumed.value);
+    // none was open, so the one that comes is new; one still open keeps the time it had
+    if (open === -1) time.restart();
   }
 
   const index = reviewIndex ?? currentIndex;
@@ -199,6 +214,9 @@ function InstantPlay({
       questions={questions}
       total={endless ? questions.length : section.total}
       attemptKey={shown.id}
+      startedAtMs={unsent.startedAtMs}
+      clockHeldAt={unsent.clockHeldAt}
+      feedback={<QuizAlert text={unsent.textAt(index)} tries={unsent.tries} />}
       onSignals={(signals: NoteSignals) => void actionNoteAnswerSignals(signals)}
       index={index}
       section={daily ? "Daily 10" : endless ? "Endless" : shown.title}
@@ -237,7 +255,11 @@ function InstantPlay({
       }
       onNavigate={(i) => {
         if (i > currentIndex) return void next();
-        if (i === currentIndex) keepFeedback(shown.id, null);
+        if (i === currentIndex) {
+          // the last answer's feedback was up again after a reload: the open question is first seen now
+          if (!after && keptFeedback(shown.id)) time.restart();
+          keepFeedback(shown.id, null);
+        }
         setReviewIndex(i === currentIndex ? null : i);
       }}
       onSubmit={(id, answer) => submit(id, answer)}
@@ -271,7 +293,7 @@ function TimedPlay({
   view,
   seed,
   clockOffset = 0,
-  onWorked,
+  onOpenTimes,
   onFinished,
   onFinishing,
   onExit,
@@ -316,9 +338,25 @@ function TimedPlay({
     return offset;
   }, [view.id, answers]);
   const clockMoved = useClockWatch(clock, reread);
-  // each question's own time: the clock runs for whichever question is on screen
-  const spent = useRef<Record<string, number>>({});
+  // each question's own time: the clock runs for whichever question is on screen. Kept in the tab as a
+  // question is left and as the page goes, so a reload goes on from it
+  const spent = useRef<Record<string, number> | null>(null);
+  spent.current ??= keptSpent(attemptKey);
   const shownAt = useRef(performance.now());
+  // the same by the round's clock, for the bars on the ending (open-times.ts)
+  const open = useRef<OpenTimes | null>(null);
+  open.current ??= openTimes(attemptKey, {
+    start,
+    end: start + (section.seconds ?? Infinity) * 1000,
+    fresh: !Object.keys(view.picked ?? {}).length,
+  });
+  const offset = useRef(clock.offset);
+  useEffect(() => void (offset.current = clock.offset), [clock.offset]);
+  useReadyEnd(index >= section.questions.length - 1);
+  const onNow = section.questions[index]?.id;
+  useEffect(() => {
+    if (onNow) open.current?.show(onNow, Date.now() + offset.current);
+  }, [onNow]);
   const busy = useRef(false);
   // the clock ran out: the round is sent until it arrives
   const over = useRef(false);
@@ -335,9 +373,25 @@ function TimedPlay({
   const leave = () => {
     const id = section.questions[index]?.id;
     const now = performance.now();
-    if (id) spent.current[id] = (spent.current[id] ?? 0) + (now - shownAt.current);
+    const times = (spent.current ??= {});
+    if (id) times[id] = (times[id] ?? 0) + (now - shownAt.current);
     shownAt.current = now;
+    keepSpent(attemptKey, times);
   };
+  const going = useRef(leave);
+  useEffect(() => {
+    going.current = leave;
+  });
+  useEffect(() => {
+    const goes = () => going.current();
+    const hides = () => void (document.hidden && goes());
+    window.addEventListener("pagehide", goes);
+    document.addEventListener("visibilitychange", hides);
+    return () => {
+      window.removeEventListener("pagehide", goes);
+      document.removeEventListener("visibilitychange", hides);
+    };
+  }, []);
   const ids = useMemo(() => section.questions.map((q) => q.id).join(","), [section.questions]);
   const student = useStudentState(ids);
   const generated = useGenerated(ids);
@@ -353,7 +407,7 @@ function TimedPlay({
       given: answers.given(),
       seconds: secondsAt(clock.offset),
       times: Object.fromEntries(
-        Object.entries(spent.current).map(([id, ms]) => [
+        Object.entries(spent.current ?? {}).map(([id, ms]) => [
           id,
           Math.min(86400, Math.round(ms / 1000)),
         ])
@@ -383,6 +437,7 @@ function TimedPlay({
       round = { ...round, seconds: secondsAt(offset) };
       handed.current = round;
     }
+    onOpenTimes?.(open.current?.upTo(start + round.seconds * 1000) ?? {});
     // time ran out with nothing answered (left open, then reopened after its limit): no blank round
     // is saved; the quiz closes, and the next Start sets the round aside and begins a new one
     if (timeUp && !Object.keys(round.answers).length) return onExit();
@@ -411,21 +466,22 @@ function TimedPlay({
 
   return (
     <QuizShell
-      mode={modeFor("timed", { baseSeconds: section.seconds ?? 60, hasTutor: student.hasTutor })}
+      mode={
+        section.seconds === null
+          ? modeFor("held", { hasTutor: student.hasTutor })
+          : modeFor("timed", { baseSeconds: section.seconds, hasTutor: student.hasTutor })
+      }
       questions={section.questions}
       total={section.total}
       attemptKey={attemptKey}
       startedAtMs={start - clock.offset}
-      onSignals={(signals: NoteSignals) => {
-        void actionNoteAnswerSignals(signals);
-        for (const item of signals.items) onWorked?.(item.questionId, item.activeMs);
-      }}
+      onSignals={(signals: NoteSignals) => void actionNoteAnswerSignals(signals)}
       index={index}
-      section="Time trial"
-      unit="round"
+      section={section.seconds === null ? view.title : "Time trial"}
+      unit={section.seconds === null ? "set" : "round"}
       reviews={{}}
       saved={student.saved}
-      hasCalculator={section.subject === "math"}
+      hasCalculator={(section.questions[index]?.subject ?? section.subject) === "math"}
       shuffleSeed={seed}
       generated={generated}
       onNavigate={(next) => {

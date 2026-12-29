@@ -104,7 +104,9 @@ export async function actionNoShow(input: z.infer<typeof absentSchema>): Promise
 // Zoom: the tutor's Start link for a session
 
 /** The address the tutor opens to start this session: the session's own meeting, a new meeting
- *  made with Connect Zoom, or the tutor's personal meeting link. */
+ *  made with Connect Zoom, or the tutor's personal meeting link. Zoom's host link works for two hours only
+ *  and signs in whoever opens it, so it is used once and not kept: after that the tutor starts the meeting
+ *  by its join link, as its host. */
 export async function actionStartLink(input: { bookingId: string }): Promise<Done<string>> {
   const parsed = z.object({ bookingId }).safeParse(input);
   if (!parsed.success) return { ok: false, error: NOT_YOURS };
@@ -132,7 +134,7 @@ export async function actionStartLink(input: { bookingId: string }): Promise<Don
     if (made) {
       await d
         .from("bookings")
-        .update({ zoom_meeting_id: made.id, zoom_join_url: made.join, zoom_start_url: made.start })
+        .update({ zoom_meeting_id: made.id, zoom_join_url: made.join })
         .eq("id", parsed.data.bookingId);
       return { ok: true, value: made.start };
     }
@@ -157,7 +159,7 @@ export async function actionStatusList(): Promise<Done<StatusLists>> {
     d
       .from("bookings")
       .select(
-        "id, student_id, scheduled_start, scheduled_end, status, recap_email_sent, recap_sent_at, draft_by:status_pending->>by, draft_from:status_pending->>fromTranscript"
+        "id, student_id, scheduled_start, scheduled_end, status, recap_email_sent, recap_sent_at, draft_by:status_pending->>by, draft_from:status_pending->>fromTranscript, draft_ai:status_pending->>polished"
       )
       .eq("tutor_id", caller.userId)
       .is("cohort_id", null)
@@ -167,7 +169,7 @@ export async function actionStatusList(): Promise<Done<StatusLists>> {
       .limit(200),
     d
       .from("tutor_settings")
-      .select("zoom_user_id")
+      .select("zoom_connected_at")
       .eq("tutor_user_id", caller.userId)
       .maybeSingle(),
   ]);
@@ -182,6 +184,7 @@ export async function actionStatusList(): Promise<Done<StatusLists>> {
     recap_sent_at: string | null;
     draft_by: string | null;
     draft_from: string | null;
+    draft_ai: string | null;
   };
   const list = (rows ?? []) as Row[];
   const ids = [...new Set(list.map((r) => r.student_id))];
@@ -200,7 +203,7 @@ export async function actionStatusList(): Promise<Done<StatusLists>> {
       [p.first_name, p.last_name].filter(Boolean).join(" ") || p.email?.split("@")[0] || "Student",
     ])
   );
-  const zoom = !!(settings as { zoom_user_id: string | null } | null)?.zoom_user_id;
+  const zoom = !!(settings as { zoom_connected_at: string | null } | null)?.zoom_connected_at;
   return {
     ok: true,
     value: groupStatuses(
@@ -214,7 +217,7 @@ export async function actionStatusList(): Promise<Done<StatusLists>> {
         sent: !!r.recap_email_sent,
         sentAt: r.recap_sent_at,
         draft: r.draft_by === "auto" || r.draft_by === "tutor" ? r.draft_by : null,
-        fromTranscript: r.draft_from === "true",
+        fromTranscript: r.draft_from === "true" && r.draft_ai === "true",
       })),
       now,
       zoom

@@ -1,3 +1,4 @@
+import { appleHealth } from "@/lib/tutor-connections/health";
 import { describe, expect, it } from "vitest";
 import type { SkillFinding } from "./findings";
 import { dueFor, offersFor, tasksOf } from "./tasks";
@@ -116,6 +117,21 @@ describe("today's tasks", () => {
     });
   });
 
+  it("asks once for each student whose Pro waits for a yes to a later SAT date", () => {
+    const ask = {
+      studentId: "theo",
+      date: "2027-06-05",
+      until: "2027-05-01",
+      over: false,
+      hours: false,
+    };
+    const theo = student("theo", { homeworkOpen: 1 });
+    const data = { ...empty, students: [theo], proAsks: [ask, { ...ask, studentId: "gone" }] };
+    expect(tasksOf(data, NOW, none)).toEqual([
+      { kind: "pro", id: "pro theo 2027-06-05", student: theo, ask },
+    ]);
+  });
+
   it("leaves out a message or a flag from someone no longer on the roster", () => {
     const data = {
       ...empty,
@@ -139,5 +155,16 @@ describe("the day homework is due", () => {
     expect(dueFor(at(3), NOW)).toBe("2026-12-21");
     expect(dueFor(at(24 * 20), NOW)).toBe("2026-12-21");
     expect(dueFor(null, NOW)).toBe("2026-12-21");
+  });
+
+  it("puts a connection that stopped working after the sessions' own work, and leaves out one only unsure", () => {
+    const of = (health: "fix" | "unsure") => ({
+      ...appleHealth(null),
+      service: "zoom" as const,
+      health,
+      fix: health === "fix" ? { says: "x", label: "Connect again", href: "/x" } : null,
+    });
+    expect(tasksOf(empty, NOW, none, [of("fix")]).map((t) => t.id)).toEqual(["fix zoom"]);
+    expect(tasksOf(empty, NOW, none, [of("unsure")])).toEqual([]);
   });
 });

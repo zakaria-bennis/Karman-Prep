@@ -5,7 +5,7 @@
 // order, leaving out the hooks' names; a group with nothing but a name adds nothing.
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { logoMarkup } from "./logo";
+import { logoLayers, logoMarkup, type LogoLayer } from "./logo";
 
 const SHAPES = new Set(["path", "circle", "ellipse", "rect"]);
 
@@ -76,5 +76,20 @@ describe("the logo's still drawing", () => {
       "lid",
     ]);
     for (const p of parts) expect(p.hasAttribute("transform")).toBe(false);
+  });
+});
+
+describe("the logo in layers", () => {
+  it("is the same drawing, each shape once, cut into the moving pieces", () => {
+    const flat = (layers: LogoLayer[]): LogoLayer[] =>
+      layers.flatMap((layer) => [...flat(layer.inside ?? []), layer]);
+    const layers = flat(logoLayers("m"));
+    expect(layers.map((layer) => layer.part)).toEqual([
+      ...["k", "a1", "r", "m", "a2", "n", "bowl"],
+      ...["ear1", "ear2", "fox"],
+    ]);
+    expect(layers.flatMap((layer) => stillDrawing(layer.markup))).toEqual(
+      stillDrawing(logoMarkup("m"))
+    );
   });
 });

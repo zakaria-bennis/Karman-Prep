@@ -17,11 +17,12 @@
 // ============================================================
 
 import { useEffect, useMemo, useRef, type KeyboardEvent, type ReactNode } from "react";
-import { Ban, Check, X } from "lucide-react";
+import { Check, X } from "lucide-react";
 import { choiceFrameIssues, choiceScenes } from "@/lib/figures/engine/choices";
 import { cn } from "@/lib/utils";
 import MathText from "../MathText";
-import workspace from "../quiz/workspace.module.css";
+import { CrossOutButton } from "../quiz-shell/CrossOutButton";
+import tools from "../quiz-shell/choice-tools.module.css";
 import FigureView from "./FigureView";
 import styles from "./figure-choices.module.css";
 
@@ -69,8 +70,6 @@ export type FigureChoicesProps = {
   correctLetter?: string;
   /** Whether a choice is crossed out. */
   crossed?: (letter: string) => boolean;
-  /** A crossed-out choice still takes a press (a phone's cross-out switch: it brings it back). */
-  crossedPressable?: boolean;
   /** Shows each choice's cross-out tool. */
   onToggleCrossed?: (letter: string) => void;
   /** The selected look: the quiz's info blue, or the daily challenge's gold. */
@@ -96,7 +95,6 @@ export default function FigureChoicesView({
   submitted = false,
   correctLetter,
   crossed,
-  crossedPressable = false,
   onToggleCrossed,
   accent = "info",
   serializedFunctionLines = false,
@@ -119,8 +117,7 @@ export default function FigureChoicesView({
   }, [refused]);
   const interactive = !!onSelect;
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
-  const isOff = (letter: string) =>
-    disabled || submitted || (!!crossed?.(letter) && !crossedPressable);
+  const isOff = (letter: string) => disabled || submitted || !!crossed?.(letter);
   const enabled = choices.flatMap((c, i) => (isOff(c.letter) ? [] : [i]));
   // The one Tab stop of the radio group: the selected choice, else the first enabled one.
   const selectedIndex = choices.findIndex((c) => c.letter === selected);
@@ -169,8 +166,7 @@ export default function FigureChoicesView({
         const name = status ? `${base.replace(/\.$/, "")}. ${status}.` : base;
         const content = (
           <>
-            {/* With elimination the column keeps room for the tool under the letter. */}
-            <span className={cn(styles.letterColumn, onToggleCrossed && "min-h-[78px]")}>
+            <span className={styles.letterColumn}>
               <span
                 data-choice-letter=""
                 className={cn(
@@ -204,6 +200,7 @@ export default function FigureChoicesView({
         const boxClass = cn(
           "flex w-full min-w-0 items-start gap-2.5 rounded-xl border p-2.5 text-left transition-colors",
           stateClass,
+          interactive && onToggleCrossed && styles.withTools,
           isCrossed && styles.crossed
         );
         return (
@@ -244,16 +241,8 @@ export default function FigureChoicesView({
               <div className={boxClass}>{content}</div>
             )}
             {interactive && onToggleCrossed && (
-              <div className={cn(workspace.choiceTools, styles.tools)}>
-                <button
-                  type="button"
-                  aria-label={isCrossed ? `Restore choice ${letter}` : `Cross out choice ${letter}`}
-                  aria-pressed={isCrossed}
-                  onClick={() => onToggleCrossed(letter)}
-                  className="flex items-center justify-center text-taupe hover:text-ivory active:text-ivory"
-                >
-                  <Ban size={18} />
-                </button>
+              <div className={tools.tools}>
+                <CrossOutButton letter={letter} crossed={isCrossed} onToggle={onToggleCrossed} />
               </div>
             )}
           </div>

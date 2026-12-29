@@ -8,6 +8,7 @@ import {
   type SubscriptionRecord,
 } from "./resolve";
 import type { GrantPlanId } from "./catalog";
+import type { SatDateMove } from "./access-date";
 import type { TesterPlanId } from "./tester";
 
 export const NOW = new Date("2026-11-08T12:00:00.000Z");
@@ -61,6 +62,7 @@ export function fakeSource(
     grants?: PlanGrant[];
     answered?: number;
     satTestDate?: string | null;
+    moves?: SatDateMove[];
     testerPlan?: TesterPlanId | null;
     /** Whether the student's Private hours are not all held; "fail" when that read fails. */
     hoursLeft?: boolean | "fail";
@@ -106,6 +108,7 @@ export function fakeSource(
     },
     answeredQuestionCount: async () => init.answered ?? 0,
     satTestDate: async () => user.satTestDate,
+    satDateMoves: async () => init.moves ?? [],
     // the Cohort's own SAT: resolve-cohort-sat.test.ts
     cohortSats: async () => ({ classDays: [], seatDays: {} }),
     testerPlan: async () => user.testerPlan,

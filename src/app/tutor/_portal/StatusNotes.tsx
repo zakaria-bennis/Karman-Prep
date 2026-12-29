@@ -1,10 +1,11 @@
 "use client";
 
 // The session's transcript, under its status: the one the status was written from, word for word with
-// who said what, and a way to fetch it now from the tutor's own Zoom or Fireflies once connected. There
-// is nothing to paste or upload (founder, 2026-12-23: tutors only teach and set homework); with no
-// transcript the status is written from the student's record, and nothing shows here. Students and
-// parents never see it.
+// who said what, and a way to fetch it now from the tutor's own Zoom or Fireflies once connected. It
+// says when Zoom has none yet, and when the AI could not write from the one there is, with a way to try
+// again. There is nothing to paste or upload (founder, 2026-12-23: tutors only teach and set homework);
+// with neither connected the status is written from the student's record, and nothing shows here.
+// Students and parents never see it.
 import { useState } from "react";
 import { Say } from "@/app/dashboard/student/_portal/settingsControls";
 import { glass } from "@/components/portal-kit/kit";
@@ -27,18 +28,35 @@ const REWRITTEN: Record<Rewritten, { tone: "done" | "problem"; text: string }> =
     text: "The transcript is here, but the status wasn't written from it.",
   },
 };
+const UNREAD = {
+  tone: "problem",
+  text: "The transcript is saved. Open this page again to see it.",
+} as const;
+/** After this Zoom is not expected to send one any more. */
+const LATE_MS = 6 * 3_600_000;
 
 export function StatusNotes({
   draft,
   readOnly,
   onSaved,
 }: {
-  draft: Pick<StatusDraft, "bookingId" | "notes" | "zoom" | "fireflies">;
+  draft: Pick<
+    StatusDraft,
+    "bookingId" | "first" | "notes" | "zoom" | "fireflies" | "polished" | "edited" | "ended"
+  >;
   readOnly: boolean;
-  onSaved: () => Promise<Rewritten>;
+  /** `fresh`: writes the status again from the transcript. `keep`: leaves the tutor's words. */
+  onSaved: (how: "fresh" | "keep") => Promise<Rewritten>;
 }) {
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<{ tone: "done" | "problem"; text: string } | null>(null);
+  const rewrite = async () => {
+    setBusy(true);
+    setSaid({ tone: "done", text: "Writing the status from it. This can take a minute." });
+    const came = await onSaved("fresh");
+    setBusy(false);
+    setSaid(REWRITTEN[came]);
+  };
   const fetchFrom = async (from: From) => {
     setBusy(true);
     setSaid(null);
@@ -50,12 +68,18 @@ export function StatusNotes({
       setBusy(false);
       return setSaid({ tone: "problem", text: r.error });
     }
-    setSaid({ tone: "done", text: "Writing the status from it. This can take a minute." });
-    const came = await onSaved();
+    if (!draft.edited) return rewrite();
+    const came = await onSaved("keep");
     setBusy(false);
-    setSaid(REWRITTEN[came]);
+    setSaid(came === "kept" ? REWRITTEN.kept : UNREAD);
   };
   const notes = draft.notes;
+  const unwritten = !!notes && !draft.polished && !draft.edited;
+  const again = unwritten
+    ? "Write it again"
+    : notes && draft.edited
+      ? "Replace my words with a new status"
+      : null;
   const ways = (["zoom", "fireflies"] as const).filter((from) => draft[from]);
   if (!notes && ways.length === 0) return null;
 
@@ -69,14 +93,41 @@ export function StatusNotes({
           <summary>
             {notes.source in NAME && `From ${NAME[notes.source as From]}: `}
             {notes.lines} {notes.lines === 1 ? "line" : "lines"}
-            {notes.speakers.length > 0 && `, ${notes.speakers.join(" and ")}`}
+            {notes.speakers.length > 0 &&
+              `, ${new Intl.ListFormat("en-US").format(notes.speakers)}`}
           </summary>
           <pre>{notes.body}</pre>
         </details>
       )}
-      {said && <Say tone={said.tone}>{said.text}</Say>}
-      {ways.length > 0 && (
+      {!notes && draft.zoom && !said && (
+        <p className={s.quiet}>
+          {Date.now() - Date.parse(draft.ended) < LATE_MS
+            ? `Zoom hasn't sent it yet. ${draft.edited ? "Your words stay when it comes." : "When it comes, the status is written again from it."}`
+            : "Zoom has none for this session. It makes one only when the session is recorded to the cloud."}
+        </p>
+      )}
+      {said ? (
+        <Say tone={said.tone}>{said.text}</Say>
+      ) : (
+        unwritten && (
+          <Say tone="problem">
+            The AI couldn&apos;t write the status from this. For now it comes from {draft.first}
+            &apos;s practice.
+          </Say>
+        )
+      )}
+      {(ways.length > 0 || again) && (
         <div className={s.go}>
+          {again && (
+            <button
+              type="button"
+              className={kit.quiet}
+              disabled={readOnly || busy}
+              onClick={() => void rewrite()}
+            >
+              {again}
+            </button>
+          )}
           {ways.map((from) => (
             <button
               key={from}

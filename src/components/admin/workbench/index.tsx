@@ -43,9 +43,12 @@ export function WbStats({ items }: { items: Array<{ label: string; value: ReactN
     <div className="wb-stats">
       {items.map((s, i) => (
         <div key={s.label} className="wb-stat" style={{ "--i": i } as CSSProperties}>
-          {/* A whole number counts up as the tile settles (portal-motion.css); anything else shows as written. */}
+          {/* A whole number counts up as the tile settles (portal-motion.css); one of a
+              thousand or more has its comma, and like anything else shows as written. */}
           <b>
-            {typeof s.value === "number" || typeof s.value === "string" ? (
+            {typeof s.value === "number" ? (
+              <Num count>{s.value.toLocaleString("en-US")}</Num>
+            ) : typeof s.value === "string" ? (
               <Num count>{s.value}</Num>
             ) : (
               s.value

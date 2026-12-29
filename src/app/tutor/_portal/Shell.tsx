@@ -6,15 +6,16 @@
 //   ?student=<clerk id>                                    one student's page
 //   ?session=<booking id>                                  a Private session in session mode
 //   ?class=<cohort id>                                     a class's page
+//   ?page=account&setup=<service, or 1>                    connecting Zoom and a calendar, step by step
 //   ?page=chat&with=<clerk id>                             Chat, open on that student's chat
 // A Karman tutor's menu: Today, Students, Schedule, Chat, Pay. An affiliate tutor's: Today, Students,
 // Schedule, Homework, Statuses, Code.
 import { useHoverRail } from "@/components/portal-kit/useHoverRail";
+import { useQuietRefresh } from "./useQuietRefresh";
 import { animate, motion, useMotionValue, useTransform } from "framer-motion";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import {
   Suspense,
-  startTransition,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -51,6 +52,7 @@ import OwnStatuses from "./OwnStatuses";
 import Pay from "./Pay";
 import Code from "./Code";
 import Account from "./Account";
+import Setup from "./Setup";
 import { Guide, TourFrame, TourRun, Welcome } from "./Tour";
 import { actionTour } from "./settings-actions";
 import TutorChat from "./TutorChat";
@@ -88,7 +90,7 @@ const MENUS = {
 
 function Shell({ data }: { data: TutorData }) {
   const q = useSearchParams();
-  const router = useRouter();
+  const refresh = useQuietRefresh();
   // the portal's own address: /tutor, or a sample page of it (src/app/dev/tutor-tour)
   const path = usePathname() || "/tutor";
   const still = useStill();
@@ -137,6 +139,7 @@ function Shell({ data }: { data: TutorData }) {
       if (to.chatWith) next.set("with", to.chatWith);
       if (to.view) next.set("view", to.view);
       if (to.status) next.set("status", to.status);
+      if (to.setup) next.set("setup", "1");
       if (to.reviewed) next.set("reviewed", String(to.reviewed));
       if (q.get("night") === "0") next.set("night", "0");
       const s = next.toString();
@@ -145,10 +148,10 @@ function Shell({ data }: { data: TutorData }) {
       // through the router waited for the server first, and on a slow line the menu seemed dead
       if (url !== `${window.location.pathname}${window.location.search}`)
         window.history.pushState(null, "", url);
-      startTransition(() => router.refresh());
+      refresh();
       window.scrollTo({ top: 0 });
     },
-    [router, q, menu.home, path]
+    [refresh, q, menu.home, path]
   );
 
   /** Messages not read yet, on Chat's picture. */
@@ -243,6 +246,8 @@ function Shell({ data }: { data: TutorData }) {
       <Pay onGo={go} />
     ) : page === "code" ? (
       <Code onGo={go} />
+    ) : q.has("setup") ? (
+      <Setup at={q.get("setup")!} onGo={go} />
     ) : (
       <Account
         dark={dark}
@@ -256,6 +261,7 @@ function Shell({ data }: { data: TutorData }) {
     <div
       className={`kp-shell ${portalFontVars} ${styles.shell} ${t.tutor}`}
       data-mode={dark ? "dark" : "light"}
+      data-notice-low
       suppressHydrationWarning
     >
       <KeptModeScript look={look} />

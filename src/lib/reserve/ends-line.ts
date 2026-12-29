@@ -10,34 +10,26 @@
  * - Any other parent (student not connected yet, two of that name, or none bills) hears the same
  *   conditional line, which never says whether the student has a plan (the wording is the
  *   orchestrator's, review of PR 406, 2026-12-17).
+ * - A seat held with the deposit opens two weeks before its first class, and the plan stays on until
+ *   then (founder, 2026-12-28): both are said, in place of the lines above (deposit-line.ts).
  */
 import "server-only";
+import { depositLine } from "@/lib/checkout/deposit-line";
 import { endsOnPaymentLine } from "@/lib/checkout/package-rules";
-import { createAdminClient } from "@/lib/supabase/server";
+import { getPlan } from "@/lib/plans";
+import { childrenNamed } from "./children";
 import type { Reservation } from "./service";
+import type { StudentHas } from "./types";
 
-type Seat = Pick<Reservation, "filled_by" | "student_first_name" | "details">;
+type Seat = Pick<
+  Reservation,
+  "filled_by" | "student_first_name" | "details" | "payment_option" | "program_id"
+>;
 
 /** The connected student of a parent account with this first name, if exactly one. */
 async function childNamed(parentClerkId: string, firstName: string): Promise<string | null> {
-  const db = createAdminClient();
-  const { data: me } = await db
-    .from("users")
-    .select("id")
-    .eq("clerk_id", parentClerkId)
-    .maybeSingle();
-  if (!me) return null;
-  const { data, error } = await db
-    .from("parent_student_links")
-    .select("student:users!parent_student_links_student_user_id_fkey (clerk_id, first_name)")
-    .eq("parent_user_id", (me as { id: string }).id);
-  if (error) throw new Error("The connected students could not be read");
-  type U = { clerk_id: string; first_name: string | null };
-  const want = firstName.trim().toLowerCase();
-  const matches = ((data ?? []) as { student: U | U[] | null }[])
-    .map((l) => (Array.isArray(l.student) ? l.student[0] : l.student))
-    .filter((s): s is U => !!s && s.first_name?.trim().toLowerCase() === want);
-  return matches.length === 1 ? matches[0].clerk_id : null;
+  const matches = await childrenNamed(parentClerkId, firstName);
+  return matches.length === 1 ? matches[0].clerkId : null;
 }
 
 /** The conditional line a parent hears when the student's plans cannot be named. */
@@ -48,11 +40,47 @@ export function ifPlanLine(firstName: string | null): string {
     : "If your student already has a Pro plan, it ends when they open their own link. Any time left on it isn't refunded.";
 }
 
-/** Null only for a student whose own plans show none would end (or cannot be read: the payment
+/** The plan the seat's student has today, for the page after a deposit. Told only to the account that
+ *  reserved it: a student about their own, a parent about a connected student. Everyone else, and a plan
+ *  that cannot be read, is "unknown". */
+export async function seatStudentPlan(
+  seat: Pick<Seat, "filled_by" | "student_first_name" | "details">,
+  viewer: string | null
+): Promise<StudentHas> {
+  if (!viewer || seat.details?.buyer !== viewer) return "unknown";
+  try {
+    const student =
+      seat.filled_by === "student"
+        ? viewer
+        : await childNamed(viewer, seat.student_first_name?.trim() ?? "");
+    if (!student) return "unknown";
+    const plan = await getPlan(student, undefined, undefined, {});
+    return plan.planId === "free" ? "free" : "pro";
+  } catch (e) {
+    console.error("[reserve] the student's plan could not be read", e);
+    return "unknown";
+  }
+}
+
+/** Null only for a student paying in full whose own plans show none would end (or cannot be read: the payment
  *  still goes on). A parent always hears a line. */
 export async function seatEndsLine(seat: Seat): Promise<string | null> {
   const buyer = typeof seat.details?.buyer === "string" ? seat.details.buyer : null;
   const name = seat.student_first_name?.trim() || null;
+  if (seat.payment_option === "installments") {
+    const parent = seat.filled_by !== "student";
+    const student = !parent
+      ? buyer
+      : buyer && name
+        ? await childNamed(buyer, name).catch(() => null)
+        : null;
+    const line = await depositLine({
+      programId: seat.program_id,
+      student,
+      ...(parent ? { name, unsure: true } : {}),
+    });
+    if (line) return line;
+  }
   if (seat.filled_by === "student") {
     if (!buyer) return null;
     return endsOnPaymentLine(buyer, "cohort").catch(() => null);

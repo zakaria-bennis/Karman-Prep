@@ -39,7 +39,7 @@ it("opens a subject while the scene is still being built, and puts away what was
   // the portal's landscape rests under it from the first moment
   expect(behind("page")).toBe(true);
   await waitFor(() => expect(scene.takePages).toHaveBeenCalled());
-  expect(document.querySelector("picture")).toBeNull();
+  expect(document.querySelector("picture")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Full library, Math" }));
   expect(pick).toHaveBeenCalledWith("Math", false);
   unmount();
@@ -49,7 +49,7 @@ it("opens a subject while the scene is still being built, and puts away what was
   expect(behind("page")).toBe(false);
 });
 
-it("with no graphics card it ends on a sharp still, uncovered, and every choice opens at once", async () => {
+it("with no graphics card it keeps the sharp still, uncovered, and every choice opens at once", async () => {
   card.none = true;
   stop.mockClear();
   const pick = vi.fn();
@@ -62,7 +62,7 @@ it("with no graphics card it ends on a sharp still, uncovered, and every choice 
   expect(container.querySelector("[data-covered]")).toBeNull();
   // the book is not printed for nobody
   expect(stop).toHaveBeenCalled();
-  // the scene at rest, whole, shown once it has all arrived: until then the soft first picture
+  // the scene at rest, whole
   const stills = () => [...container.querySelectorAll("picture")];
   const files = (still: Element) =>
     [...still.querySelectorAll("source, img")].map(
@@ -71,10 +71,6 @@ it("with no graphics card it ends on a sharp still, uncovered, and every choice 
   expect(stills().map(files)).toEqual([
     ["/library/still/wide.webp", "/library/still/tablet.webp", "/library/still/phone.webp"],
   ]);
-  const picture = stills()[0].querySelector("img")!;
-  expect(picture.dataset.here).toBeUndefined();
-  fireEvent.load(picture);
-  expect(picture.dataset.here).toBe("true");
   // every one of them is there, and light enough for a phone's or a laptop's connection
   for (const shape of ["wide", "tablet", "phone"]) {
     const file = `public/library/still/${shape}.webp`;
@@ -87,14 +83,16 @@ it("with no graphics card it ends on a sharp still, uncovered, and every choice 
   card.none = false;
 });
 
-it("the page as it is sent holds no sharp still: nothing is fetched before it is needed", () => {
+it("opens on the sharp still from the first paint, and nothing of it is blurred", () => {
   const html = renderToString(
     <PortalDataProvider data={{ skills: {}, reinforce: [] } as unknown as PortalData}>
       <LibraryHero onPick={vi.fn()} onSkill={vi.fn()} />
     </PortalDataProvider>
   );
   expect(html).toContain("Library");
-  expect(html).not.toContain("/library/still/");
+  expect(html).toContain("/library/still/phone.webp");
+  const css = readFileSync(join(import.meta.dirname, "firstSky.module.css"), "utf8");
+  expect(css).not.toMatch(/blur\(|base64|opacity/);
 });
 
 it("never hides the name or the signs, or refuses a press, until the scene is ready", () => {
@@ -104,14 +102,11 @@ it("never hides the name or the signs, or refuses a press, until the scene is re
     expect(`${rule}${body}`).not.toMatch(/heading|plaque|pointer-events/);
 });
 
-it("keeps the first picture small enough to travel inside the styles", () => {
+it("the name reads on the plain colors, and on the still", async () => {
   const css = readFileSync(join(import.meta.dirname, "firstSky.module.css"), "utf8");
-  expect(css.length).toBeLessThan(6000);
-});
-
-it("the name reads on the first picture, and on the sharp still that follows it", async () => {
-  const css = readFileSync(join(import.meta.dirname, "firstSky.module.css"), "utf8");
-  const pictures = [...css.matchAll(/base64,([A-Za-z0-9+/=]+)/g)];
+  const plain = [...css.matchAll(/linear-gradient\(\d+deg, #(\w{6})/g)].map(([, hex]) =>
+    [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16))
+  );
   const light = (rgb: number[]) => {
     const [r, g, b] = rgb.map((v) => {
       const c = v / 255;
@@ -120,18 +115,15 @@ it("the name reads on the first picture, and on the sharp still that follows it"
     return 0.2126 * r + 0.7152 * g + 0.0722 * b;
   };
   const ink = light([0x1d, 0x1a, 0x22]);
-  expect(pictures).toHaveLength(2);
+  expect(plain).toHaveLength(2);
+  for (const color of plain) expect((light(color) + 0.05) / (ink + 0.05)).toBeGreaterThan(4.5);
   // where the name stands, as shares of the screen: a laptop, then a phone
   const spots = [
     { left: 0.06, right: 0.25, bottom: 0.12 },
     { left: 0.02, right: 0.4, bottom: 0.08 },
   ];
   const stills = ["wide", "phone"].map((shape) => `public/library/still/${shape}.webp`);
-  for (const [n, from] of [
-    ...pictures.map(([, data]) => Buffer.from(data, "base64")),
-    ...stills,
-  ].entries()) {
-    const i = n % 2;
+  for (const [i, from] of stills.entries()) {
     const { data: px, info } = await sharp(from)
       .resize({ width: 64 })
       .removeAlpha()

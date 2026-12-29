@@ -1,5 +1,5 @@
-// The four small drawings between what we do and what the student does (ProgramSections.tsx): the live class,
-// the practice test, the homework and the SAT they all take together. Each is the thing itself. They stand
+// The five small drawings between what we do and what the student does (ProgramSections.tsx): the live class,
+// the practice test, the homework, the SAT they all take together, and the report a parent gets. Each is the thing itself. They stand
 // still and stir once when their row comes on screen (program-page.css).
 
 const SKIN = ["#f0c39c", "#a56a43", "#d99b6c", "#7c4a30", "#f4d0ad", "#c0835a"];
@@ -12,8 +12,8 @@ export function ClassArt() {
     <svg viewBox="0 0 120 92" aria-hidden="true" className="pgm-art">
       <path d="M14 8h92a6 6 0 0 1 6 6v58H8V14a6 6 0 0 1 6-6z" fill="#23263c" />
       <path d="M13 13h94v54H13z" fill="#f6efe1" />
-      <path d="M2 72h116l-5 9a5 5 0 0 1-4 2H11a5 5 0 0 1-4-2z" fill="#c9ccd8" />
-      <path d="M2 72h116l-1.500 3H3.500z" fill="#e8eaf1" />
+      <path d="M2 72h116l-5 9a5 5 0 0 1-4 2H11a5 5 0 0 1-4-2z" style={{ fill: "var(--dv-body)" }} />
+      <path d="M2 72h116l-1.500 3H3.500z" style={{ fill: "var(--dv-edge)" }} />
       <path d="M13 13h94v31H13z" fill="#2f6250" />
       <path
         className="pgm-chalk"
@@ -185,6 +185,58 @@ export function SatArt({ month, day }: { month: string; day: string }) {
         strokeLinecap="round"
         pathLength="1"
       />
+    </svg>
+  );
+}
+
+/** The parent's phone: the climbing score, the day's work ticked and the tutor's note under it. */
+export function ReportArt() {
+  return (
+    <svg viewBox="0 0 120 92" aria-hidden="true" className="pgm-art">
+      <ellipse cx="60" cy="87" rx="30" ry="3.500" fill="#0c0e20" opacity="0.28" />
+      <path
+        d="M43 3h34a7 7 0 0 1 7 7v70a7 7 0 0 1-7 7H43a7 7 0 0 1-7-7V10a7 7 0 0 1 7-7z"
+        fill="#c4622f"
+      />
+      <path
+        d="M44 6h32a5 5 0 0 1 5 5v68a5 5 0 0 1-5 5H44a5 5 0 0 1-5-5V11a5 5 0 0 1 5-5z"
+        style={{ fill: "var(--dv-screen)" }}
+      />
+      <path d="M54 9h12a1.800 1.800 0 0 1 0 3.600H54A1.800 1.800 0 0 1 54 9z" fill="#0c0e18" />
+      <path d="M43 17h34v24H43z" style={{ fill: "var(--dv-pane)" }} />
+      <path
+        className="pgm-chalk"
+        d="M46 37l7-4 6 1.500 7-8 7-5.500"
+        fill="none"
+        style={{ stroke: "var(--dv-climb)" }}
+        strokeWidth="2.600"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        pathLength="1"
+      />
+      <circle cx="73" cy="21" r="2.600" style={{ fill: "var(--dv-climb)" }} />
+      {[47, 55].map((y) => (
+        <g key={y}>
+          <circle cx="47" cy={y + 1} r="3" fill="#6fb08d" />
+          <path
+            d={`M45.500 ${y + 1}l1.100 1.200 2-2.400`}
+            fill="none"
+            stroke="#fdf8ec"
+            strokeWidth="1.100"
+            strokeLinecap="round"
+          />
+          <path
+            d={`M54 ${y + 1}h19`}
+            style={{ stroke: "var(--dv-line)" }}
+            strokeWidth="2.400"
+            strokeLinecap="round"
+          />
+        </g>
+      ))}
+      <path d="M43 62h34v17H43z" fill="#fdf8ec" />
+      <circle cx="49" cy="70.500" r="3.800" fill="#d99b6c" />
+      <path d="M45.200 69.500c0-6 7.600-6 7.600 0-2-2-5.600-2-7.600 0z" fill="#2c1a14" />
+      <path d="M57 67.500h15M57 73h10" stroke="#8b8494" strokeWidth="2" strokeLinecap="round" />
     </svg>
   );
 }

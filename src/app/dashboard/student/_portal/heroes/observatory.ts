@@ -72,6 +72,8 @@ const softLight = () =>
   });
 
 export interface Observatory {
+  /** It stands in the scene, or will not come. */
+  here: Promise<unknown>;
   root: THREE.Group;
   lively(on: boolean): void;
   /** Chosen: you go in at the open dome. "open" is when the sky opens onto the page. */
@@ -135,16 +137,14 @@ export function buildObservatory(stage: Stage, clip: THREE.Plane): Observatory {
   const pictures = ["moon", "lamp"].map((name) =>
     lightPicture(`/library/observatory-${name}.webp`, 4)
   );
-  void Promise.all(pictures).then(
+  const here = Promise.all(pictures).then(
     ([moon, lamp]) => {
       if (!wanted) return [moon, lamp].forEach((t) => t.dispose());
       uniforms.uMoon.value = moon;
       uniforms.uLamp.value = lamp;
       building.visible = true;
-      if (stage.still) {
-        uniforms.uShown.value = 1;
-        stage.redraw();
-      } else gsap.to(uniforms.uShown, { value: 1, duration: 0.6, ease: "power2.out" });
+      uniforms.uShown.value = 1;
+      if (stage.still) stage.redraw();
     },
     // the lake and its stars stand without it
     () => {}
@@ -241,6 +241,7 @@ export function buildObservatory(stage: Stage, clip: THREE.Plane): Observatory {
   });
 
   return {
+    here,
     root,
     lively(on) {
       gsap.to(uniforms.uLit, { value: on ? 1.3 : 1, duration: 0.7, overwrite: true });

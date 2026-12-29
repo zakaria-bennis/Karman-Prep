@@ -1,10 +1,11 @@
 /*
  * What stands in the museum: a round hall whose bays are all alike, so there are always enough of them ahead, and the
  * eight exhibits, each in its own bay on every lap. The hall loads first; an exhibit follows as the visitor comes
- * near: each is a live sculpture of its own (works/), asleep until someone stands before it. Where everything stands is
- * plan.ts, how the hall is painted paint.ts; walk.ts decides when it is drawn.
+ * near: each is a live sculpture of its own (works/), a still in its frame until someone stands before it (emerge.ts).
+ * Where everything stands is plan.ts, how the hall is painted paint.ts; walk.ts decides when it is drawn.
  */
 import {
+  BufferGeometry,
   Color,
   CubeCamera,
   DoubleSide,
@@ -18,6 +19,8 @@ import {
   NearestFilter,
   PerspectiveCamera,
   PlaneGeometry,
+  Points,
+  RedFormat,
   Scene,
   ShaderMaterial,
   Sphere,
@@ -32,39 +35,39 @@ import {
   type WebGLRenderer,
 } from "three";
 import { makeRenderer } from "@/lib/places/kit";
+import { MIDDLE, OPENING, FRAMED, STAND, swell } from "./emerge";
 import { sheet, solid, type Solid } from "./files";
-import { Paintings } from "./paintings";
+import { type Eye, stare } from "./eye";
 import { FRAG, UNDER_FRAG, UNDER_VERT, VERT } from "./paint";
 import {
   BAY,
   FLOOR_ABOVE,
   RADIUS,
   SLAB,
-  STOPS,
   WORKS,
   ahead,
-  apart,
   clamp,
   lap,
   smooth,
   type Pose,
   type WorkKey,
 } from "./plan";
+import { OFF, canvasShape, still } from "./still";
 import { MAKERS } from "./works";
 import { SEEN, Stage, dark, type Exhibit } from "./works/stage";
 
 export type Hour = "day" | "dusk";
 type Uniforms = Record<string, IUniform>;
 
-const HALL = ["wall", "ceiling", "floor", "far"] as const;
+const HALL = ["wall", "ceiling", "floor", "far", "plain"] as const;
 /** From one bay behind the visitor to as far as the round wall can be seen. */
 export const BEHIND = 1;
 export const AHEAD = 6;
 /** The lamp over every exhibit, in its bay's frame. */
 const LAMP = new Vector3(1.5, 3.35, 4.3);
-/** The light takes this long to climb a sculpture as it wakes, and to leave it again, in seconds. */
-const WAKE = 1.9;
-const REST = 1.1;
+/** A picture takes this long to come out of its frame, and to go back into it, in seconds. */
+const COME = 1.6;
+const BACK = 0.9;
 const UP = new Vector3(0, 1, 0);
 /** An exhibit with all that flies about it, and the same in the floor. */
 const ROOM = [1.7, -1.7].map((y) => new Sphere(new Vector3(0, y, 0.9), 2.5));
@@ -85,19 +88,31 @@ export interface Moment {
   lean: [number, number];
   /** The visitor is on the way through the ceiling. */
   through?: boolean;
+  /** Straight at a frame, nothing but its canvas: for its photograph (still.ts). */
+  photo?: boolean;
+  /** For the picture scripts: where the eye stands and what it looks at, in the bay's own frame, and half the picture's
+   *  height at one meter. */
+  eye?: Eye;
 }
 
 interface Work {
   stage: Stage;
   exhibit: Exhibit;
-  /** Someone stands before it; how far awake it is, 0 to 1; and the seconds since it woke. */
+  /** Someone stands before it; how far out of its frame it is, 0 to 1; and the seconds of its story. */
   near: boolean;
-  wake: number;
+  out: number;
   clock: number;
+  /** The hour it was last posed for, and whether its shadow is still that of an earlier moment. */
+  day: number;
+  stale: boolean;
+  cast: WebGLRenderTarget;
 }
 interface BayPiece {
   group: Group;
   uniforms: Uniforms;
+  /** Its wall with the exhibit's frame, and the same wall without one. */
+  framed: Object3D;
+  empty: Object3D;
 }
 
 export class Museum {
@@ -108,12 +123,15 @@ export class Museum {
   private camera = new PerspectiveCamera(40, 1, 0.2, 60);
   private lamp = new PerspectiveCamera(46, 1, 0.5, 9);
   private castScene = new Scene();
+  /** Parts of exhibits that no graphics card has drawn yet, and where each will be seen. */
+  private cold: { part: Object3D; from: Work; cast: boolean }[] = [];
   private mirror: WebGLRenderTarget;
-  private cast: WebGLRenderTarget;
   private shared: Uniforms;
   private bays: BayPiece[] = [];
   private view = new Frustum();
-  private paintings: Paintings | null = null;
+  /** What hangs in a frame until the exhibit itself is there. */
+  private stills = new Map<WorkKey, Mesh>();
+  private canvas = canvasShape();
   /** Told when something came that the hall should be drawn again for. */
   onNews = () => {};
   private works = new Map<WorkKey, Work>();
@@ -132,12 +150,7 @@ export class Museum {
       type: HalfFloatType,
       generateMipmaps: true,
       minFilter: LinearMipmapLinearFilter,
-    });
-    const size = small ? 512 : 1024;
-    this.cast = new WebGLRenderTarget(size, size, {
-      type: HalfFloatType,
-      minFilter: NearestFilter,
-      magFilter: NearestFilter,
+      stencilBuffer: true,
     });
     this.lamp.position.copy(LAMP);
     this.lamp.lookAt(0, 1.5, 0.3);
@@ -150,7 +163,7 @@ export class Museum {
       uRaw: { value: 0 },
       uMirror: { value: null },
       uSize: { value: new Vector2(1, 1) },
-      uCast: { value: this.cast.texture },
+      uCast: { value: null },
       uCastFrom: {
         value: this.lamp.projectionMatrix.clone().multiply(this.lamp.matrixWorldInverse),
       },
@@ -167,7 +180,7 @@ export class Museum {
     soft: boolean,
     hour: Hour
   ): Promise<Museum> {
-    const it = new Museum(makeRenderer(canvas, small, soft, false, true), small);
+    const it = new Museum(makeRenderer(canvas, small, soft, false, true, true), small);
     try {
       await it.build(hour);
     } catch (e) {
@@ -179,6 +192,13 @@ export class Museum {
 
   private async build(hour: Hour) {
     const { signal } = this.gone;
+    const hung = WORKS.map(async (key) => {
+      const own = this.lit();
+      await this.light(key, this.fit(`frame-${key}`), own, hour);
+      const m = still(this.canvas, { ...own, uDay: this.shared.uDay, uRaw: this.shared.uRaw });
+      this.stills.set(key, m);
+      this.hall.add(m);
+    });
     const parts = await Promise.all(
       HALL.map(async (name) => {
         const s = await solid(name, signal);
@@ -187,24 +207,31 @@ export class Museum {
         return { name, s, own };
       })
     );
+    await Promise.all(hung);
+    const wall = parts[HALL.indexOf("wall")].s;
+    const bare = new BufferGeometry().setIndex(wall.geometry.index);
+    for (const [name, at] of Object.entries(wall.geometry.attributes)) bare.setAttribute(name, at);
+    bare.setDrawRange(0, wall.bare ?? Infinity);
     for (let i = 0; i <= BEHIND + AHEAD; i++) {
       const uniforms: Uniforms = {
         ...dark(),
         uGlowHere: { value: 0 },
+        uCast: { value: null },
         uCasts: { value: 0 },
       };
       const group = new Group();
-      for (const { name, s, own } of parts)
-        group.add(this.stand(s, { ...own, ...uniforms }, name === "floor" ? { FLOOR: "" } : {}));
-      this.bays.push({ group, uniforms });
+      const [framed, empty] = [new Group(), new Group()];
+      group.add(framed, empty);
+      for (const { name, s, own } of parts) {
+        const it = this.stand(s, { ...own, ...uniforms }, name === "floor" ? { FLOOR: "" } : {});
+        (name === "wall" ? framed : name === "plain" ? empty : group).add(it);
+        /* the plain silk has the rest of the wall around it */
+        if (name === "wall")
+          empty.add(this.stand({ ...s, geometry: bare }, { ...own, ...uniforms }, {}));
+      }
+      this.bays.push({ group, uniforms, framed, empty });
       this.hall.add(group);
     }
-    const wall = parts[HALL.indexOf("wall")];
-    this.paintings = new Paintings(wall.s, { ...this.shared, ...wall.own }, this.small, (t) => {
-      this.renderer.initTexture(t);
-      this.onNews();
-    });
-    this.hall.add(this.paintings.group);
     const { s, own } = parts[0];
     let top = FLOOR_ABOVE;
     for (const [lo, hi] of SLAB.strips) {
@@ -262,8 +289,11 @@ export class Museum {
     all.position.set(0, 1.75, 1.25 - RADIUS);
     const was = [shared.uDay.value, shared.uRaw.value, shared.uMirror.value];
     for (const w of this.works.values()) w.stage.group.visible = false;
+    for (const m of this.stills.values()) m.visible = false;
     this.bays.forEach((b, i) => {
       this.place(b.group, i - this.bays.length / 2);
+      b.framed.visible = true;
+      b.empty.visible = false;
       b.uniforms.uCasts.value = b.uniforms.uGlowHere.value = 0;
     });
     const day = hour === "day";
@@ -316,25 +346,42 @@ export class Museum {
 
   has = (key: WorkKey) => this.works.has(key);
 
-  /** Brings an exhibit in, asleep. */
+  /** Brings an exhibit in, as a still in its frame. */
   async hang(key: WorkKey) {
     const make = await MAKERS[key]();
     if (this.gone.signal.aborted) return;
     const { renderer, shared } = this;
+    const size = this.small ? 512 : 1024;
+    const cast = new WebGLRenderTarget(size, size, {
+      format: RedFormat,
+      type: HalfFloatType,
+      minFilter: NearestFilter,
+      magFilter: NearestFilter,
+    });
     const stage = new Stage({
       small: this.small,
-      uniforms: shared,
+      uniforms: { ...shared, uCast: { value: cast.texture } },
       skin: this.skin,
       tall: () => renderer.domElement.height,
       signal: this.gone.signal,
     });
+    stage.keep(cast);
     try {
       const exhibit = await make.default(stage);
-      stage.ready((t) => renderer.initTexture(t));
+      await stage.ready((t) => renderer.initTexture(t), WORKS.indexOf(key));
       await renderer.compileAsync(stage.group, this.camera, this.scene);
       await renderer.compileAsync(stage.casters, this.lamp);
       this.gone.signal.throwIfAborted();
-      this.works.set(key, { stage, exhibit, near: false, wake: 0, clock: 0 });
+      const w = { stage, exhibit, near: false, out: 0, clock: 0, day: 0, stale: true, cast };
+      this.works.set(key, w);
+      for (const [root, cast] of [
+        [stage.group, false],
+        [stage.casters, true],
+      ] as const)
+        root.traverse((part) => {
+          if (part instanceof Mesh || part instanceof Points)
+            this.cold.push({ part, from: w, cast });
+        });
     } catch (e) {
       stage.dispose();
       throw e;
@@ -348,8 +395,32 @@ export class Museum {
     const w = this.works.get(key);
     if (!w) return;
     this.hall.remove(w.stage.group);
+    this.cold = this.cold.filter((c) => c.from !== w);
     w.stage.dispose();
     this.works.delete(key);
+  }
+
+  /** True while a part still waits for its first picture. */
+  get warming() {
+    return this.cold.length > 0;
+  }
+
+  /** A graphics card takes its time over the first picture of anything (0.3 s for a whole exhibit, just as the visitor
+   *  walked up to it): so each part is drawn once ahead of time, one in every picture, and wiped away under it. */
+  private warm() {
+    const next = this.cold.shift();
+    if (!next) return;
+    const { renderer } = this;
+    const { part, from, cast } = next;
+    const seen = part.visible;
+    part.visible = true;
+    for (const target of cast ? [from.cast] : [this.mirror, null]) {
+      renderer.setRenderTarget(target);
+      renderer.render(part, cast ? this.lamp : this.camera);
+    }
+    renderer.setRenderTarget(null);
+    part.visible = seen;
+    if (cast) from.stale = true;
   }
 
   /** Fetches the other hour's light for all that stands, before the light turns. */
@@ -376,19 +447,19 @@ export class Museum {
     this.shared[day ? "uSeeDay" : "uSeeDusk"].value = null;
   }
 
-  /** The light climbs the exhibit the visitor comes to, and once it is through, it moves; left alone it falls asleep
-   *  where it is, and starts again the next time. True while one of them is awake. */
+  /** The picture the visitor comes to swells out of its frame, and once it is out, it moves; left alone it goes back
+   *  into the frame, and starts again the next time. True while one of them is out. */
   play(p: number, dt: number): boolean {
     let busy = false;
     for (const [key, w] of this.works) {
-      const away = Math.abs(apart(p, WORKS.indexOf(key) + 1));
+      const away = Math.abs(p - WORKS.indexOf(key) - 1);
       if (away < 0.36) w.near = true;
       else if (away > 0.55) w.near = false;
-      const was = w.wake;
-      w.wake = clamp(was + (w.near ? dt / WAKE : -dt / REST));
+      const was = w.out;
+      w.out = clamp(was + (w.near ? dt / COME : -dt / BACK));
       if (away > 0.9) w.clock = 0;
-      else w.clock += dt * smooth((w.wake - 0.72) / 0.28);
-      if (!was && !w.wake) continue;
+      else w.clock += dt * smooth((w.out - 0.72) / 0.28);
+      if (!was && !w.out) continue;
       busy = true;
       this.pose(w);
     }
@@ -399,21 +470,25 @@ export class Museum {
   show(key: WorkKey, seconds?: number) {
     const w = this.works.get(key);
     if (!w) return;
-    w.wake = seconds === undefined ? 1 : clamp(seconds / WAKE);
-    w.clock = seconds === undefined ? (w.exhibit.still ?? 5) : Math.max(0, seconds - WAKE * 0.86);
+    w.out = seconds === undefined ? 1 : clamp(seconds / COME);
+    w.clock = seconds === undefined ? (w.exhibit.still ?? 5) : Math.max(0, seconds - COME * 0.86);
     this.pose(w);
   }
 
-  private pose({ stage: { shared, dust, tall }, exhibit, wake, clock }: Work) {
-    shared.uWake.value = wake;
+  private pose(w: Work) {
+    const { stage, exhibit, out, clock } = w;
+    w.day = this.shared.uDay.value;
+    w.stale = true;
+    const { shared, dust, tall } = stage;
+    stage.come(out, exhibit.framed ?? FRAMED);
     shared.uTime.value = clock;
-    dust.uClock.value = clock + wake * 2;
-    /* most of the dust as the light climbs, a little of it for good */
-    const after = Math.max(0, wake * 2 - 1) * 0.42 * Math.exp(-clock / 14);
-    dust.uMuch.value = Math.sin(Math.PI * wake) * 0.9 + after + wake * 0.12;
+    dust.uClock.value = clock + out * 2;
+    /* most of the dust as it comes out, a little of it for good */
+    const after = Math.max(0, out * 2 - 1) * 0.42 * Math.exp(-clock / 14);
+    dust.uMuch.value = Math.sin(Math.PI * out) * 0.9 + after + out * 0.12;
     dust.uTall.value = tall;
     const { long, once, play } = exhibit;
-    play(once ? Math.min(clock, long) : clock % long, shared.uDay.value, clock, wake);
+    play(once ? Math.min(clock, long) : clock % long, shared.uDay.value, clock);
   }
 
   size(w: number, h: number) {
@@ -435,7 +510,7 @@ export class Museum {
     return ROOM.some((s) => this.view.intersectsSphere(s.clone().applyMatrix4(bay.matrix)));
   }
 
-  draw({ pose, p, day, lean, through }: Moment) {
+  draw({ pose, p, day, lean, through, photo, eye }: Moment) {
     const { camera, shared, renderer } = this;
     const { width, height } = renderer.domElement;
     const near = 0.2;
@@ -444,9 +519,7 @@ export class Museum {
     const shift = pose.lift * up;
     camera.projectionMatrix.makePerspective(-side, side, up + shift, -up + shift, near, 60);
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
-    /* the visitor keeps to one lap; the hall is the same on every one */
-    const round = Math.floor(p / STOPS) * STOPS;
-    const turn = pose.turn - round * BAY;
+    const { turn } = pose;
     const r = RADIUS - pose.out;
     const step = (lean[0] * 0.1) / r;
     camera.position.set(
@@ -455,6 +528,27 @@ export class Museum {
       -Math.cos(turn + step) * r
     );
     camera.rotation.set(0, -(turn + step) - pose.yaw + (lean[0] * 0.1) / pose.out, 0);
+    if (photo) {
+      const a = Math.round(p) * BAY;
+      const far = STAND.z - OFF;
+      const edge = (v: number) => (v * near) / far;
+      camera.projectionMatrix.makePerspective(
+        edge(MIDDLE[0] - OPENING[0] / 2),
+        edge(MIDDLE[0] + OPENING[0] / 2),
+        edge(MIDDLE[1] + OPENING[1] / 2 - STAND.y),
+        edge(MIDDLE[1] - OPENING[1] / 2 - STAND.y),
+        near,
+        60
+      );
+      camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+      camera.position.set(
+        Math.sin(a) * (RADIUS - STAND.z),
+        STAND.y,
+        -Math.cos(a) * (RADIUS - STAND.z)
+      );
+      camera.rotation.set(0, -a, 0);
+    }
+    if (eye) stare(camera, eye, Math.round(p), width / height);
     camera.updateMatrixWorld();
     shared.uEye.value.copy(camera.position);
     shared.uDay.value = day;
@@ -469,15 +563,10 @@ export class Museum {
     );
     this.slab.visible = false;
 
-    const from = Math.floor(p - round) - BEHIND;
-    const nearest = lap(Math.round(p));
-    const casting = nearest > 0 && nearest <= WORKS.length ? WORKS[nearest - 1] : null;
-    const caster = casting ? this.works.get(casting) : undefined;
-    /* the shadow of what moves fades out before the next exhibit throws its own */
-    const cast = caster
-      ? (0.34 * day + 0.7 * (1 - day)) * (1 - smooth((Math.abs(apart(p, nearest)) - 0.36) / 0.12))
-      : 0;
+    const from = Math.floor(p) - BEHIND;
+    const seen: Work[] = [];
     for (const w of this.works.values()) w.stage.group.visible = false;
+    for (const m of this.stills.values()) m.visible = false;
     this.view.setFromProjectionMatrix(
       new Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
     );
@@ -487,13 +576,25 @@ export class Museum {
       const k = lap(n);
       const key = k > 0 && k <= WORKS.length ? WORKS[k - 1] : null;
       const w = key ? this.works.get(key) : undefined;
-      b.uniforms.uCasts.value = w && w === caster ? cast : 0;
-      b.uniforms.uGlowHere.value = w ? (w.exhibit.wall ?? 1.1) : 0;
+      /* a picture throws no shadow and lights no wall */
+      const real = w ? swell(w.out) : 0;
+      b.uniforms.uCasts.value = (0.34 * day + 0.7 * (1 - day)) * real;
+      b.uniforms.uGlowHere.value = w ? (w.exhibit.wall ?? 1.1) * real : 0;
+      b.framed.visible = !!key;
+      b.empty.visible = !key;
+      const photo = key && !w && this.stills.get(key);
+      if (photo) {
+        photo.visible = true;
+        this.place(photo, n);
+      }
       if (!w) return;
+      if (w.day !== day) this.pose(w);
       const { group, shared: own } = w.stage;
+      b.uniforms.uCast.value = w.cast.texture;
       for (const u of SEEN) b.uniforms[u].value = own[u].value;
       if (group.visible || !this.inView(b.group)) return;
       group.visible = true;
+      seen.push(w);
       this.place(group, n);
       /* the eye in the sculpture's own frame */
       const fit = own.uFit.value;
@@ -505,12 +606,15 @@ export class Museum {
         .divideScalar(fit.w);
     });
 
-    this.paintings?.show(from, this.bays.length, (what, n) => this.place(what, n));
+    this.warm();
 
-    if (caster && cast > 0.01) {
+    /* every exhibit has a shadow of its own, drawn again only when it moved */
+    for (const w of seen) {
+      if (!w.stale) continue;
+      w.stale = false;
       this.castScene.clear();
-      this.castScene.add(caster.stage.casters);
-      renderer.setRenderTarget(this.cast);
+      this.castScene.add(w.stage.casters);
+      renderer.setRenderTarget(w.cast);
       renderer.setClearColor(0xffffff, 1);
       renderer.getContext().clearColor(60, 0, 0, 1);
       this.wipe();
@@ -555,7 +659,8 @@ export class Museum {
     const gl = this.renderer.getContext();
     this.renderer.autoClear = false;
     this.renderer.state.buffers.depth.setMask(true);
-    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    this.renderer.state.buffers.stencil.setMask(0xff);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
   }
 
   finish() {
@@ -567,11 +672,11 @@ export class Museum {
     this.gone.abort();
     for (const w of this.works.values()) w.stage.dispose();
     for (const t of this.skins.values()) t.dispose();
-    this.paintings?.dispose();
+    this.canvas.dispose();
+    for (const m of this.stills.values()) (m.material as ShaderMaterial).dispose();
     this.forget("day");
     this.forget("dusk");
     this.mirror.dispose();
-    this.cast.dispose();
     this.renderer.dispose();
     this.renderer.forceContextLoss();
   }

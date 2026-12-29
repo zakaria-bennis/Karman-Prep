@@ -8,17 +8,20 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { readAll } from "@/lib/db/read-all";
 import { CHALLENGE_SUBJECTS } from "@/lib/plans/access";
 import { createAdminClient } from "@/lib/supabase/server";
-import { dayKey, keepsStreak, type Finished } from "./streak";
+import { answeredIn, dayKey, keepsStreak, type Finished } from "./streak";
 
 type Run = {
   kind: string;
   run_key: string;
   scope: string | null;
   completed_at: string;
-  /** How many questions were answered: it counts for a review and a time trial. */
+  /** How many questions were asked, and a time trial's round: how many were answered counts for a review and a
+   *  time trial (streak.ts). */
   total?: number | null;
+  answered?: number | null;
+  trial?: { answered?: number } | null;
 };
-type PlanDay = { day: string; tasks: { type?: string; done?: boolean }[] | null };
+type PlanDay = { day: string; tasks: { type?: string; done?: boolean; doneOn?: string }[] | null };
 
 export type Kept = {
   runs: readonly Run[];
@@ -42,14 +45,14 @@ function sortOf({ kind, scope }: Run): Finished {
 export type ExamEnd = { completed_at: string; ended_at?: string | null };
 export const EXAM_ENDED = "ended_at:plan->modules->3->>endedAt";
 /** When an exam was taken. One whose time ran out with its page closed is scored when it is next opened,
- *  which can be days later: it counts for the day it ended. */
+ *  which can be days later: it counts for the day it ended (since 2026-12-28 `completed_at` says so too). */
 export const examTakenAt = (x: ExamEnd) => x.ended_at ?? x.completed_at;
 
 /** The days, oldest first. Pure. */
 export function keptDaysOf({ runs, challenges, times, plan, saved }: Kept): string[] {
   const days = new Set<string>();
   for (const r of runs)
-    if (keepsStreak(sortOf(r), r.total ?? 0))
+    if (keepsStreak(sortOf(r), answeredIn(r)))
       // a Daily 10 belongs to its own day, though it was finished past midnight
       days.add(/^daily-ten:(\d{4}-\d{2}-\d{2})$/.exec(r.run_key)?.[1] ?? dayKey(r.completed_at));
   const answered = new Map<string, number>();
@@ -58,7 +61,8 @@ export function keptDaysOf({ runs, challenges, times, plan, saved }: Kept): stri
   for (const at of times) if (at) days.add(dayKey(at));
   // the plan keeps only a lesson's and a pack's own "done"; its quizzes are runs, read above
   for (const { day, tasks } of plan)
-    if (tasks?.some((t) => t.done && (t.type === "lesson" || t.type === "cards"))) days.add(day);
+    for (const t of tasks ?? [])
+      if (t.done && (t.type === "lesson" || t.type === "cards")) days.add(t.doneOn ?? day);
   for (const { day } of saved) days.add(day);
   return [...days].sort();
 }
@@ -96,7 +100,9 @@ export async function keptDaysRead(clerkId: string): Promise<string[] | null> {
       ),
       readAll<Run>(
         (from, to) =>
-          finished("kind, run_key, scope, completed_at, total:result->total")
+          finished(
+            "kind, run_key, scope, completed_at, total:result->total, answered:result->answered, trial:result->trial"
+          )
             .or("kind.eq.time-trial,scope.like.review%")
             .range(from, to) as unknown as Page<Run>
       ),

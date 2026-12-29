@@ -125,7 +125,7 @@ export const FINDER = {
   ready: {
     say: "You're all set.",
     title: "Ready to find your score?",
-    text: "22 questions, about 30 minutes. Reading and Writing first, a short break, then Math.",
+    text: "It's 22 questions and takes about 30 minutes. You start with Reading and Writing, take a short break, then do Math.",
     start: "Start my level check",
     busy: "One moment",
   },
@@ -216,6 +216,7 @@ export const FINDER_PARENT = {
     ...FINDER.miss,
     say: "This helps us explain things the way that works best for them.",
     headline: "When your student misses an SAT question, what helps?",
+    options: { ...FINDER.miss.options, slower: "Someone walking them through it." },
   },
   prior: {
     ...FINDER.prior,

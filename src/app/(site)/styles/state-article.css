@@ -27,6 +27,32 @@
   --wash: #17162a;
 }
 
+/* ---- Louisiana: a channel through the salt marsh, early in the morning ---- */
+.ks [data-state="louisiana"] {
+  --sa-ink: #1a2024;
+  --sa-soft: #46535a;
+  --sa-line: rgb(30 50 60 / 0.17);
+  --sa-pane: rgb(249 248 242 / 0.9);
+  --sa-far: #cddae6;
+  --sa-day: url("/states/louisiana-day.webp");
+  --sa-day-tall: url("/states/louisiana-day-tall.webp");
+  --sa-night: url("/states/louisiana-night.webp");
+  --sa-night-tall: url("/states/louisiana-night-tall.webp");
+}
+.ks[data-mode="dark"] [data-state="louisiana"] {
+  --sa-ink: #f6eee6;
+  --sa-soft: #cdbfc0;
+  --sa-line: rgb(255 235 220 / 0.17);
+  --sa-pane: rgb(24 21 40 / 0.86);
+  --sa-far: #2b3052;
+}
+.ks:has(.sa-backdrop[data-state="louisiana"]):not([data-above]) {
+  --wash: #cddae6;
+}
+.ks[data-mode="dark"]:has(.sa-backdrop[data-state="louisiana"]):not([data-above]) {
+  --wash: #2b3052;
+}
+
 /* ---- the picture ---- */
 .ks .sa-backdrop {
   position: fixed;
@@ -131,12 +157,13 @@
 }
 .ks .sa-end {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
   padding-top: 24px;
   border-top: 1px solid var(--sa-line);
 }
 .ks .sa-end .sp-source a {
-  margin-inline-end: 0.7em;
+  margin-inline-end: 0.45em;
 }
 
 /* ---- the tables ---- */

@@ -66,7 +66,7 @@ import { LevelCheckLeft, MoreEndless, NextWorkshop } from "./TodayParts";
 import plan from "./todayParts.module.css";
 import { demoOf } from "./play/requestOf";
 import { useWarm } from "./play/warm";
-import { maybeExamName, PLACEMENT_FORM } from "@/lib/exams/placement";
+import { maybeExamName, PLACEMENT_FORM, shownNumber } from "@/lib/exams/placement";
 import { isLocked } from "@/lib/portal/locks";
 import { useBegun } from "./useBegun";
 import { planTaskDoneAction } from "@/lib/study-plan/actions";
@@ -105,7 +105,7 @@ export default function Homework({
   onTrail: (trail: Trail | null) => void;
 }) {
   const router = useRouter();
-  const now = useClock();
+  const now = useClock(10_000);
   const today = useToday();
   /** The last day that can be stepped to: next week's Saturday. */
   const LAST = 13 - today.getDay();
@@ -150,8 +150,10 @@ export default function Homework({
     }));
   const todaysWork = mark(weekFor(0))[today.getDay()].work;
   const out = !!data && isLocked("questions", data.planId, data.access);
+  const dailyBegun = !!has.begun(DAILY, { kind: "daily" });
   const tasks = tasksLeft({
     dailyDone,
+    dailyBegun,
     challengeDone: challenge === "done",
     work: todaysWork,
     out,
@@ -330,7 +332,7 @@ export default function Homework({
       addDays(today, 1));
   const examOpens = week === 0 && heldToday ? freeDay.getTime() : weekStart;
   // on a study plan the Daily 10 and the Challenge are two of the day's things
-  const dailyLeft = !dailyDone && !out;
+  const dailyLeft = !dailyDone && (!out || dailyBegun);
   const things = planned && day.from === 0 ? (dailyDone || dailyLeft ? 2 : 1) : 0;
   const mine = day.from === 0 ? day.work.filter((w) => !held(w, out)) : day.work;
   const count = tally(mine);
@@ -418,7 +420,6 @@ export default function Homework({
     <ExamBanner
       opens={planned ? 0 : examOpens}
       closes={planned ? Infinity : took ? 0 : addDays(days[6].date, 1).getTime()}
-      now={now}
       name={
         planned || real
           ? [maybeExamName(real?.plan?.examForm), maybeExamName(real?.plan?.examForm, true)]
@@ -426,6 +427,8 @@ export default function Homework({
       }
       open={examOpen}
       due={due}
+      number={planned || real ? shownNumber(real?.plan?.examForm ?? 1) : weekNow + week}
+      hold={real?.examOpens}
       character={whole}
     />
   );
@@ -517,7 +520,7 @@ export default function Homework({
 
           {/* the next class: a button with a clock counting down to it; on a study plan, the workshop */}
           {next && (!planned || next.session) ? (
-            <ClassButton day={next} now={now} />
+            <ClassButton day={next} />
           ) : (
             planned && <NextWorkshop where="side" />
           )}

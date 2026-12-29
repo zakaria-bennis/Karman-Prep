@@ -66,6 +66,7 @@ const COPY = {
   close: "Close",
   busy: "One moment",
   slow: "This is taking longer than usual.",
+  again: "Try again",
 } as const;
 
 type Goal = { level: number; questions: number; seconds: number; bar: number };
@@ -228,6 +229,7 @@ export function PlacardOver({
   pressed,
   slow,
   onStart,
+  onAgain,
   onClose,
 }: {
   placard: PlacardOf;
@@ -241,6 +243,8 @@ export function PlacardOver({
   pressed: boolean;
   slow: boolean;
   onStart(): void;
+  /** Asks for the questions again, when they are taking too long. */
+  onAgain(): void;
   onClose(): void;
 }) {
   const title = useId();
@@ -310,12 +314,16 @@ export function PlacardOver({
               aria-busy={waiting || undefined}
               onClick={() => !pressed && onStart()}
             >
+              {waiting && <span className={styles.ring} aria-hidden="true" />}
               {waiting ? COPY.busy : words.start}
             </button>
             {waiting && slow && (
-              <p className={styles.slow} role="status">
-                {COPY.slow}
-              </p>
+              <div className={styles.slow} role="status">
+                <p>{COPY.slow}</p>
+                <button type="button" onClick={onAgain}>
+                  {COPY.again}
+                </button>
+              </div>
             )}
           </section>
         </div>

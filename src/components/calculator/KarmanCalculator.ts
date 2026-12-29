@@ -376,20 +376,25 @@ export class KarmanCalculator {
     this.#store.set({ themeRevision: this.#store.get().themeRevision + 1 });
   }
 
-  /** AR-60: releases the React root, watchers, announcer, styles and engine; idempotent. */
+  /** AR-60: releases the React root, watchers, announcer, styles and engine; idempotent. The calculator is off
+   *  the screen at once. Its own React tree follows in a microtask: destroy() is mostly called from an effect's
+   *  cleanup, while the page's React is still at work, and React refuses to unmount another root then. */
   destroy(): void {
     if (this.#destroyed) return;
     this.#destroyed = true;
     this.#cancelFieldWait();
-    this.#root.unmount();
     for (const dispose of [...this.#disposers].reverse()) dispose();
     this.#disposers.length = 0;
-    this.#announcer.destroy();
     this.#styles.dispose();
-    this.engine.destroy();
     this.#shadow.replaceChildren();
     delete this.#element.dataset.reducedMotion;
     bumpDevCounter("calculators", -1);
+    queueMicrotask(() => {
+      // the tree first: its own cleanups still speak to the announcer and the engine
+      this.#root.unmount();
+      this.#announcer.destroy();
+      this.engine.destroy();
+    });
   }
 }
 

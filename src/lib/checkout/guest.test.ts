@@ -4,6 +4,7 @@ const stripe = vi.hoisted(() => ({
   checkout: { sessions: { retrieve: vi.fn(), update: vi.fn() } },
   subscriptions: { update: vi.fn() },
   customers: { update: vi.fn() },
+  disputes: { list: async () => ({ data: [{ status: "needs_response" }] }) },
   paymentIntents: { retrieve: vi.fn() },
 }));
 const upsert = vi.hoisted(() => vi.fn());

@@ -25,9 +25,12 @@
   --warm: #ffb054;
 }
 
-/* ---- a panel of glass with its heading ---- */
+/* ---- a panel of glass with its heading ----
+   Its one column is as wide as the panel, never as its widest line: with no column set, a list holding a long
+   class name grew past a phone's edge and took every full-width button with it. */
 .panel {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: 12px;
   min-width: 0;
@@ -659,7 +662,7 @@
 .go.go[aria-busy="true"],
 .quiet.quiet[aria-busy="true"] {
   color: transparent;
-  cursor: progress;
+  cursor: default;
 }
 
 .go[aria-busy="true"]::after,

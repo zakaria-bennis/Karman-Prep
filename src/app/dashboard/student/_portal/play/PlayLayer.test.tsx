@@ -92,7 +92,7 @@ vi.mock("./RunPlay", () => ({
     </>
   ),
 }));
-vi.mock("./ChallengePlay", () => ({ ChallengePlay: () => null, ChallengeLook: () => null }));
+vi.mock("./ChallengePlay", () => ({ ChallengePlay: () => null }));
 vi.mock("./ActivityEnd", () => ({
   ActivityEnd: ({
     view,
@@ -437,6 +437,17 @@ describe("the bad moments: a slow start and a lost connection", () => {
     expect(screen.getByText("This is taking longer than usual.")).toBeTruthy();
     await act(async () => screen.getByRole("button", { name: "Back" }).click());
     expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it("a start that never answers is asked for again at a press", async () => {
+    open.mockReturnValueOnce(new Promise(() => {}));
+    render(<PlayLayer request={set} onClose={() => {}} />);
+    await act(() => vi.advanceTimersByTimeAsync(6000));
+    open.mockReturnValue(opened("the second ask"));
+    await act(async () => screen.getByRole("button", { name: "Try again" }).click());
+    await act(async () => {});
+    expect(open).toHaveBeenCalledTimes(2);
+    expect(screen.getByText("playing the second ask")).toBeTruthy();
   });
 
   it("with no connection it says so, and opens by itself once the connection is back", async () => {

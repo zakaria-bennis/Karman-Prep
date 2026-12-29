@@ -26,7 +26,7 @@ export async function POST(req: NextRequest) {
   const channel = await findChatChannelById(parsed.data.channelId);
   if (!channel) return NextResponse.json({ error: "Channel not found" }, { status: 404 });
   const [isMember, isTutor] = await Promise.all([
-    isStudentInCohort(callerUuid, channel.cohort_id),
+    isStudentInCohort(callerUuid, channel.cohort_id, userId),
     isTutorOfChannel(callerUuid, channel.id),
   ]);
   if (!isMember && !isTutor) return NextResponse.json({ error: "Forbidden" }, { status: 403 });

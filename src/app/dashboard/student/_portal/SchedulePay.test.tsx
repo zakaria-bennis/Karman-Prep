@@ -21,8 +21,8 @@ vi.mock("@clerk/nextjs", () => ({ useAuth: () => ({ isLoaded: true, userId: "use
 vi.mock("gsap", () => ({ default: { to: vi.fn(), fromTo: vi.fn() } }));
 vi.mock("./homeworkMotion", () => ({ calm: () => true }));
 vi.mock("./HomeworkBuddy", () => ({ Buddy: () => null }));
+vi.mock("@/components/shared/confetti", () => ({ confetti: vi.fn() }));
 vi.mock("./scheduleMotion", () => ({
-  confetti: vi.fn(),
   press: vi.fn(),
   useCount: (v: number) => v,
 }));

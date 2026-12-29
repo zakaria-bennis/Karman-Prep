@@ -2,8 +2,8 @@ import "server-only";
 /* Every student on a plan that carries the guarantee (Cohort, Private 10, Private 20), with where they
  * stand: starting score, target and points gained (guaranteeFor, from offer.ts's GUARANTEE). */
 import { guaranteeFor, type GuaranteeStatus } from "@/lib/parent/guarantee";
-import { predictedScore } from "@/lib/progress-glance/levels";
-import { loadScoreHistory } from "@/lib/progress-glance/server";
+import { loadScoredExams } from "@/lib/portal/exam-scores";
+import { predictionOf, type ScoredExam } from "@/lib/portal/predicted";
 import { adb, fullName, rows } from "./db";
 import { loadOfficialStarts, startStanding, type StartState } from "@/lib/guarantee/official-start";
 
@@ -40,11 +40,12 @@ export async function loadGuaranteed(): Promise<Guaranteed[]> {
     ...(await rows<U>(db.from("users").select(cols).in("clerk_id", keys))),
     ...(uuids.length ? await rows<U>(db.from("users").select(cols).in("id", uuids)) : []),
   ];
-  const ids = [...new Set(users.map((u) => u.id))];
   const [scores, starts] = await Promise.all([
-    loadScoreHistory(ids, db).catch(
-      () => new Map<string, { takenAt: string; low: number; high: number }[]>()
-    ),
+    loadScoredExams(
+      db,
+      users.map((u) => u.clerk_id),
+      "admin-claims"
+    ).catch(() => new Map<string, ScoredExam[]>()),
     // the guarantee's official start (placement exam or a score report that counts), never practice
     loadOfficialStarts(
       db,
@@ -57,7 +58,6 @@ export async function loadGuaranteed(): Promise<Guaranteed[]> {
     const u = users.find((x) => x.clerk_id === g.user_id || x.id === g.user_id);
     if (!u || seen.has(u.id)) continue;
     seen.add(u.id);
-    const pred = (scores.get(u.id) ?? []).map((s) => predictedScore(s.low, s.high));
     out.push({
       id: u.id,
       name: fullName(u),
@@ -70,7 +70,7 @@ export async function loadGuaranteed(): Promise<Guaranteed[]> {
       status: guaranteeFor(
         g.plan_id,
         starts?.get(u.clerk_id)?.start?.score ?? null,
-        pred.at(-1) ?? null
+        predictionOf(scores.get(u.clerk_id) ?? [], Date.now()).now
       ),
       start: startStanding(starts?.get(u.clerk_id)),
     });
