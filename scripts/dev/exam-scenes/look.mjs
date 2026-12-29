@@ -5,6 +5,7 @@
 //   node scripts/dev/exam-scenes/look.mjs <scene> <night|day> film <laptop|phone> <out.mp4> [seconds]
 //   node scripts/dev/exam-scenes/look.mjs <scene> <night|day> still             writes still-<light>.webp
 //   node scripts/dev/exam-scenes/look.mjs <scene> <night|day> check             contrast, picture weight, cost
+// EXAM=7 before it puts that number in the title.
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -96,7 +97,8 @@ async function open(card, { scene = id, half = light, sharp } = {}) {
   });
   await tab.goto("http://scene.local/");
   await tab.addScriptTag({ content: await bundle(scene, half) });
-  await tab.evaluate(async () => {
+  await tab.evaluate(async (exam) => {
+    window.exam = exam;
     const canvas = document.querySelector("canvas");
     const sharp = Math.min(devicePixelRatio, 2, Math.sqrt(1e6 / (innerWidth * innerHeight)));
     canvas.width = Math.round(innerWidth * sharp);
@@ -107,7 +109,8 @@ async function open(card, { scene = id, half = light, sharp } = {}) {
     window.paint = (left, t) => {
       const early = left > 0;
       const phone = innerWidth < 600;
-      document.querySelector("h2").textContent = phone ? "Exam 3" : "Full-length exam 3";
+      document.querySelector("h2").textContent =
+        (phone ? "Exam " : "Full-length exam ") + window.exam;
       document.querySelector("p").textContent = early ? `Due Sunday  ${left}d 0h` : "";
       const button = document.querySelector("button");
       button.textContent = early ? "Start anyway" : "Start exam";
@@ -119,7 +122,7 @@ async function open(card, { scene = id, half = light, sharp } = {}) {
       const gl = canvas.getContext("webgl2");
       gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
     };
-  });
+  }, process.env.EXAM ?? "3");
   return tab;
 }
 /** Plays on for some seconds, so a scene that lives from picture to picture (water, a flock) is as it would be. */

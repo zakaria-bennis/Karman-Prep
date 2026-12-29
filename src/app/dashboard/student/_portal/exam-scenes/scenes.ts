@@ -57,6 +57,11 @@ export const SCENES: readonly ExamSceneEntry[] = [
     night: () => import("./dandelion/night"),
   },
   {
+    id: "frost",
+    day: () => import("./frost/day"),
+    night: () => import("./frost/night"),
+  },
+  {
     id: "jellyfish",
     day: () => import("./jellyfish/day"),
     night: () => import("./jellyfish/night"),
@@ -70,6 +75,11 @@ export const SCENES: readonly ExamSceneEntry[] = [
     id: "starlings",
     day: () => import("./starlings/day"),
     night: () => import("./starlings/night"),
+  },
+  {
+    id: "geode",
+    day: () => import("./geode/day"),
+    night: () => import("./geode/night"),
   },
   {
     id: "silk",
@@ -95,6 +105,11 @@ export const SCENES: readonly ExamSceneEntry[] = [
     id: "moon",
     day: () => import("./moon/day"),
     night: () => import("./moon/night"),
+  },
+  {
+    id: "glassblower",
+    day: () => import("./glassblower/day"),
+    night: () => import("./glassblower/night"),
   },
 ];
 
