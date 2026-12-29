@@ -1,3 +1,4 @@
+import { appleHealth } from "@/lib/tutor-connections/health";
 import { describe, expect, it } from "vitest";
 import type { SkillFinding } from "./findings";
 import { dueFor, offersFor, tasksOf } from "./tasks";
@@ -154,5 +155,16 @@ describe("the day homework is due", () => {
     expect(dueFor(at(3), NOW)).toBe("2026-12-21");
     expect(dueFor(at(24 * 20), NOW)).toBe("2026-12-21");
     expect(dueFor(null, NOW)).toBe("2026-12-21");
+  });
+
+  it("puts a connection that stopped working after the sessions' own work, and leaves out one only unsure", () => {
+    const of = (health: "fix" | "unsure") => ({
+      ...appleHealth(null),
+      service: "zoom" as const,
+      health,
+      fix: health === "fix" ? { says: "x", label: "Connect again", href: "/x" } : null,
+    });
+    expect(tasksOf(empty, NOW, none, [of("fix")]).map((t) => t.id)).toEqual(["fix zoom"]);
+    expect(tasksOf(empty, NOW, none, [of("unsure")])).toEqual([]);
   });
 });

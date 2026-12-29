@@ -16,9 +16,8 @@
 import "server-only";
 import { depositLine } from "@/lib/checkout/deposit-line";
 import { endsOnPaymentLine } from "@/lib/checkout/package-rules";
-import { plainName } from "@/lib/marketing/lead-rules";
 import { getPlan } from "@/lib/plans";
-import { createAdminClient } from "@/lib/supabase/server";
+import { childrenNamed } from "./children";
 import type { Reservation } from "./service";
 import type { StudentHas } from "./types";
 
@@ -29,28 +28,8 @@ type Seat = Pick<
 
 /** The connected student of a parent account with this first name, if exactly one. */
 async function childNamed(parentClerkId: string, firstName: string): Promise<string | null> {
-  const db = createAdminClient();
-  const { data: me } = await db
-    .from("users")
-    .select("id")
-    .eq("clerk_id", parentClerkId)
-    .maybeSingle();
-  if (!me) return null;
-  const { data, error } = await db
-    .from("parent_student_links")
-    .select("student:users!parent_student_links_student_user_id_fkey (clerk_id, first_name)")
-    .eq("parent_user_id", (me as { id: string }).id);
-  if (error) throw new Error("The connected students could not be read");
-  type U = { clerk_id: string; first_name: string | null };
-  const same = (n: string | null) =>
-    plainName(n ?? "")
-      .trim()
-      .toLowerCase();
-  const want = same(firstName);
-  const matches = ((data ?? []) as { student: U | U[] | null }[])
-    .map((l) => (Array.isArray(l.student) ? l.student[0] : l.student))
-    .filter((s): s is U => !!s && same(s.first_name) === want);
-  return matches.length === 1 ? matches[0].clerk_id : null;
+  const matches = await childrenNamed(parentClerkId, firstName);
+  return matches.length === 1 ? matches[0].clerkId : null;
 }
 
 /** The conditional line a parent hears when the student's plans cannot be named. */

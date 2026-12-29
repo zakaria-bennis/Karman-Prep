@@ -10,6 +10,7 @@ import { isTimeZone } from "@/lib/parent/daily-email-schedule";
 import { readSatDates } from "@/lib/student/sat-dates";
 import { clerkIdOf, fullNameOf, tutorWriter } from "@/lib/tutor-portal/access";
 import { codeStudent } from "@/lib/tutor-portal/code-student";
+import { calendarSoon } from "@/lib/tutor-calendar/connection";
 import { clashLine, type Clash } from "@/lib/tutor-portal/own-session-clash";
 import { weekly, weeksUntil } from "@/lib/tutor-portal/own-session-days";
 import { moveClash, moveOwnSessions } from "@/lib/tutor-portal/own-session-move";
@@ -122,6 +123,7 @@ export async function actionAddOwnSession(raw: AddInput): Promise<Done<number>> 
   const added = await addOwnSessions(a.tutor, a.studentUserId, { start, minutes }, a.weeks);
   if (added === null) return { ok: false, error: "The session wasn't saved. Try again." };
   if (typeof added === "object") return { ok: false, error: await taken(added.clash, a) };
+  calendarSoon(a.tutor.userId);
   revalidatePath("/tutor");
   return { ok: true, value: added };
 }
@@ -137,6 +139,7 @@ export async function actionMoveOwnSession(
   if (done === "changed") return { ok: false, error: CHANGED };
   if (done === "failed") return { ok: false, error: "The session wasn't moved. Try again." };
   if ("clash" in done) return { ok: false, error: await taken(done.clash, a) };
+  calendarSoon(a.tutor.userId);
   revalidatePath("/tutor");
   return { ok: true, value: done };
 }
@@ -147,6 +150,7 @@ export async function actionCancelOwnSession(raw: z.infer<typeof one>): Promise<
   if (typeof caller === "string") return { ok: false, error: caller };
   if (!parsed.success || !(await cancelOwnSession(caller.userId, parsed.data.sessionId)))
     return { ok: false, error: "That session wasn't found." };
+  calendarSoon(caller.userId);
   revalidatePath("/tutor");
   return { ok: true, value: undefined };
 }

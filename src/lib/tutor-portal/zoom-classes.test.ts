@@ -5,14 +5,20 @@ type Row = Record<string, unknown>;
 const m = vi.hoisted(() => ({
   tables: {} as Record<string, Record<string, unknown>[]>,
   read: vi.fn(async () => 1),
-  draft: vi.fn(async () => {}),
+  draft: vi.fn(async () => true),
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("./links", () => ({ linkReady: () => true, accessFor: async () => "token" }));
 vi.mock("@/lib/student-memory/read-session", () => ({ readWaiting: m.read }));
 vi.mock("./status-server", () => ({ draftForBooking: m.draft }));
+vi.mock("./own-status", () => ({ writeOwnStatus: vi.fn() }));
+vi.mock("./access", () => ({ tutorById: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({
   createAdminClient: () => ({
+    rpc: async (name: "keep_zoom_transcript", args: Row) => ({
+      data: keepsTranscripts(() => m.tables)[name](args),
+      error: null,
+    }),
     from: (table: string) => {
       const tests: ((r: Row) => boolean)[] = [];
       const found = () => (m.tables[table] ?? []).filter((r) => tests.every((t) => t(r)));
@@ -43,6 +49,7 @@ vi.mock("@/lib/supabase/server", () => ({
     },
   }),
 }));
+import { keepsTranscripts } from "@/test/zoom-stand-in";
 import { onTranscriptReady } from "./zoom";
 import { catchUpTranscripts } from "./zoom-catch-up";
 
@@ -57,6 +64,7 @@ const kept = () => m.tables.session_transcripts;
 const LATER = Date.parse(END) + 2 * 3_600_000;
 
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"], now: LATER });
   m.tables = {
     tutor_settings: [{ tutor_user_id: "t", zoom_user_id: "z", zoom_connected_at: START }],
     bookings: [],
@@ -87,6 +95,7 @@ beforeEach(() => {
   vi.spyOn(console, "warn").mockImplementation(() => {});
 });
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.clearAllMocks();
 });
@@ -104,7 +113,7 @@ describe("when Zoom says a transcript is ready", () => {
     expect(await onTranscriptReady(ready)).toEqual({ tutorUserId: "t", bookingId: null });
     expect(kept()).toHaveLength(1);
     expect(kept()[0]).toMatchObject({ cohort_id: "co", session_id: "c1" });
-    expect(kept()[0]).not.toHaveProperty("student_user_id");
+    expect(kept()[0].student_user_id).toBeUndefined();
   });
   it("keeps nothing when it could be either, or belongs to no session", async () => {
     m.tables.bookings = [own];
@@ -120,7 +129,9 @@ describe("when Zoom says a transcript is ready", () => {
 describe("the hourly look", () => {
   it("fetches what Zoom never announced, reads it, then drafts the 1:1 status", async () => {
     m.tables.bookings = [own];
-    expect(await catchUpTranscripts(LATER)).toEqual({ sessions: 1, classes: 0, read: 1 });
+    expect(await catchUpTranscripts(LATER)).toEqual({
+      ...{ sessions: 1, classes: 0, read: 1, written: 1 },
+    });
     expect(m.draft).toHaveBeenCalledWith("t", "b1");
     expect(m.read.mock.invocationCallOrder[0]).toBeLessThan(m.draft.mock.invocationCallOrder[0]);
   });

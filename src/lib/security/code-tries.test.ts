@@ -3,8 +3,9 @@
 import { readFileSync } from "node:fs";
 import { beforeEach, expect, it, vi } from "vitest";
 
-const m = vi.hoisted(() => ({ within: vi.fn(async () => false), looked: vi.fn() }));
+const m = vi.hoisted(() => ({ within: vi.fn(async () => false), looked: vi.fn(), take: vi.fn() }));
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/question-ask/limit", () => ({ takeAsk: m.take }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("./rate-limit", async (real) => ({
   ...(await real<typeof import("./rate-limit")>()),
@@ -34,20 +35,48 @@ vi.mock("@/lib/portal/own-student", () => ({
 import { redeemCodeAction } from "@/app/join/actions";
 import { actionRedeemAccessCode } from "@/lib/portal/access-code-actions";
 import { actionJoinClass } from "@/lib/portal/settings-people-actions";
+import { TOO_MANY_TODAY } from "./code-tries";
 import { LIMITS, TOO_MANY_TRIES } from "./rate-limit";
 
-beforeEach(() => vi.clearAllMocks());
+const back = vi.fn(async () => {});
+beforeEach(() => {
+  vi.resetAllMocks();
+  m.within.mockResolvedValue(false);
+  m.take.mockResolvedValue({ ok: true, left: 1, giveBack: back });
+});
 
-it.each([
+const ENTRIES: [string, () => Promise<{ ok: boolean }>][] = [
   ["a tutor's code", () => redeemCodeAction({ code: "ABCDEF" })],
   ["an access code", () => actionRedeemAccessCode({ code: "ABCDEF" })],
   ["a class code", () => actionJoinClass({ code: "LKV3PQ" })],
-])("%s: says to wait, and looks nothing up", async (_name, enter) => {
+];
+it.each(ENTRIES)("%s: says to wait, and looks nothing up", async (_name, enter) => {
   const answer = await enter();
   expect(answer.ok).toBe(false);
   expect(JSON.stringify(answer)).toContain(TOO_MANY_TRIES);
   expect(m.within).toHaveBeenCalledWith("form", "user_me");
   expect(m.looked).not.toHaveBeenCalled();
+});
+
+it.each(ENTRIES)("%s: an account that tried too many today looks nothing up", async (_n, enter) => {
+  m.within.mockResolvedValue(true);
+  m.take.mockResolvedValue({ ok: false, why: "limit" });
+  expect(JSON.stringify(await enter())).toContain(TOO_MANY_TODAY);
+  expect(m.take).toHaveBeenCalledWith("code:user_me", expect.any(Number));
+  expect(m.looked).not.toHaveBeenCalled();
+});
+
+it.each(ENTRIES)("%s: a wrong code is counted, a right one is not", async (_n, enter) => {
+  m.within.mockResolvedValue(true);
+  m.looked.mockResolvedValue({ ok: false, reason: "unknown", error: "no" });
+  await enter();
+  expect(back).not.toHaveBeenCalled();
+  m.looked.mockResolvedValue({ ok: true, planId: "pro", endsAt: null, joined: "x" });
+  expect((await enter()).ok).toBe(true);
+  expect(back).toHaveBeenCalledOnce();
+  // a count that could not be read keeps nobody out
+  m.take.mockResolvedValue({ ok: false, why: "error" });
+  expect((await enter()).ok).toBe(true);
 });
 
 it("counts the same as the Worker is told to", () => {

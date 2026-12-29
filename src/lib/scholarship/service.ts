@@ -180,6 +180,8 @@ export async function getReportBytes(
   return bytes ? { bytes, name: claim.report_file_name } : null;
 }
 
+const NEW_REPORT = "The student sent another report. Reload the page and look at that one.";
+
 export async function rerunCheck(claimId: string, adminUserId: string): Promise<ClaimRow> {
   const claim = await getClaim(claimId);
   if (!claim) throw new ScholarshipError("This claim no longer exists.");
@@ -190,8 +192,8 @@ export async function rerunCheck(claimId: string, adminUserId: string): Promise<
     declaredTotal: claim.declared_total_score,
     declaredDate: claim.declared_test_date,
   });
-  const row = await updateClaim(claimId, checked);
-  if (!row) throw new ScholarshipError("This claim no longer exists.");
+  const row = await updateClaim(claimId, checked, { report: claim.report_sha256 });
+  if (!row) throw new ScholarshipError(NEW_REPORT);
   await addEvent(claimId, "checked", adminUserId, { verdict: row.check_verdict, rerun: true });
   return row;
 }
@@ -199,10 +201,11 @@ export async function rerunCheck(claimId: string, adminUserId: string): Promise<
 export async function approveClaim(
   claimId: string,
   adminUserId: string,
-  note: string
+  { note, report }: { note: string; report: string }
 ): Promise<ClaimRow> {
   const claim = await getClaim(claimId);
   if (!claim) throw new ScholarshipError("This claim no longer exists.");
+  if (claim.report_sha256 !== report) throw new ScholarshipError(NEW_REPORT);
   if (claim.check_verdict !== "pass" && note.trim().length < 3) {
     throw new ScholarshipError("The automatic check didn't pass. Write what you checked by hand.");
   }
@@ -221,7 +224,7 @@ export async function approveClaim(
       reviewed_at: new Date().toISOString(),
       review_reason: note.trim() || null,
     },
-    { status: ["submitted"] }
+    { status: ["submitted"], report }
   ).catch((err: Error) => {
     if (/scholarship_award_cap/.test(err.message)) {
       throw new ScholarshipError(APPROVE_BLOCK_MESSAGES.uneven_split);

@@ -24,12 +24,15 @@ export async function GET(
   { params }: { params: Promise<{ token: string }> }
 ): Promise<Response> {
   const { token } = await params;
-  const feed = await buildFeedForToken(token.replace(/\.ics$/i, ""), siteUrl(request)).catch(
-    (error: unknown) => {
-      console.error("[calendar-feed] build failed:", error);
-      return undefined;
-    }
-  );
+  const feed = await buildFeedForToken(
+    token.replace(/\.ics$/i, ""),
+    siteUrl(request),
+    new Date(),
+    request.headers.get("user-agent")
+  ).catch((error: unknown) => {
+    console.error("[calendar-feed] build failed:", error);
+    return undefined;
+  });
   if (feed === undefined) {
     return new Response("Calendar is temporarily unavailable.", {
       status: 503,

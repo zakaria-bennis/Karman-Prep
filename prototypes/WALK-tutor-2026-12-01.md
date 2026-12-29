@@ -101,7 +101,7 @@ notes for their student from every tutor.
   desktop, one on a phone, no sideways scroll at any size.
 - **Zoom not registered:** Account says "Coming soon" beside Zoom, Gmail and Outlook, and says Fireflies
   keys cannot be kept safely yet. Start on Zoom opens the session's link, or the tutor's own saved link.
-  Nothing crashes and nothing claims to be connected. The six-step set-up guide opens and closes.
+  Nothing crashes and nothing claims to be connected.
 - **Statuses:** the draft writes itself; Copy and "Open in my email app" work; Send reaches the parent's
   portal and Messages. A second send is refused.
 - **Homework:** assign, due date, take back. Attendance saves. Class chat and Announcements send.

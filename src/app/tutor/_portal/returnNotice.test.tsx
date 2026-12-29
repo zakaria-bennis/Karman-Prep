@@ -11,8 +11,9 @@ vi.mock("./payment-actions", () => ({
   actionGetExpressDashboardLink: vi.fn(),
   actionStartOnboarding: vi.fn(),
 }));
-vi.mock("./AccountLinks", () => ({
-  AccountLinks: ({ notice, here }: { notice: string | null; here: boolean }) => (
+vi.mock("./AccountLinks", () => ({ AccountLinks: () => null }));
+vi.mock("./Connections", () => ({
+  Connections: ({ notice, here }: { notice: string | null; here: boolean }) => (
     <>
       <p>{here ? "The links, brought into view" : "The links"}</p>
       {notice && <p role="alert">{notice}</p>}

@@ -46,6 +46,8 @@ vi.mock("next/server", () => ({ after: vi.fn() }));
 vi.mock("@/lib/analytics/server", () => ({ trackServer: vi.fn() }));
 vi.mock("@/lib/plans", () => ({ getPlan }));
 vi.mock("server-only", () => ({}));
+const hours = vi.hoisted(() => ({ toUse: vi.fn() }));
+vi.mock("@/lib/checkout/private-hours", () => ({ hoursToUse: hours.toUse }));
 vi.mock("@/lib/checkout/package-rules", () => ({
   holdsCohort: async (clerkId: string) => rules.cohort.has(clerkId),
   boughtCohort: async (clerkId: string) => rules.bought.has(clerkId),
@@ -110,6 +112,7 @@ beforeEach(() => {
   rules.saleEnds = new Map();
   db.seat = null;
   db.seatError = null;
+  hours.toUse.mockResolvedValue(null);
   vi.useRealTimers();
 });
 
@@ -627,6 +630,26 @@ describe("an in-app Cohort seat (founder, 2026-12-08)", () => {
     // placed in the class by the founder, not paid yet: the link works
     rules.bought = new Set();
     rules.cohort = new Set(["user_1"]);
+    expect((await buy()).ok).toBe(true);
+  });
+
+  it("waits for a student's Private hours, and Reserve says so with the hours left", async () => {
+    db.seat = klass();
+    vi.setSystemTime(new Date("2027-01-10T12:00:00Z"));
+    hours.toUse.mockResolvedValue({ total: 0.5, booked: 0 });
+    for (const payment of ["full", "installments"])
+      expect(
+        await startCheckout("user_1", { plan: "cohort", cohortId: COHORT, payment })
+      ).toMatchObject({
+        status: 409,
+        error: expect.stringContaining("half an hour"),
+        redirect: "/reserve",
+      });
+    // hours that cannot be read sell nothing
+    hours.toUse.mockRejectedValue(new Error("Synthetic"));
+    await expect(buy()).rejects.toThrow("Synthetic");
+    expect(client.createCheckoutSession).not.toHaveBeenCalled();
+    hours.toUse.mockResolvedValue(null);
     expect((await buy()).ok).toBe(true);
   });
 

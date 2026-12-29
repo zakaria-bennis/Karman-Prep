@@ -122,7 +122,14 @@ export async function loadStudentBookings(
   who: { studentUuid: string; clerkId: string; pack: Pack },
   now: number,
   /** For a decision (book, cancel, move) and the Schedule: a failed read throws instead of reading as empty. */
-  { strict = false }: { strict?: boolean } = {}
+  {
+    strict = false,
+    grantsOnly = false,
+  }: {
+    strict?: boolean;
+    /** Without a package in force, count none of its hours (`pack` is then only a placeholder). */
+    grantsOnly?: boolean;
+  } = {}
 ): Promise<StudentBookings> {
   const nowIso = new Date(now).toISOString();
   const grants = rows<GrantRow>(
@@ -178,7 +185,9 @@ export async function loadStudentBookings(
 
   const packagesHours = grants.length
     ? grants.reduce((n, g) => n + packHours(g.plan_id as Pack), 0)
-    : packHours(who.pack);
+    : grantsOnly
+      ? 0
+      : packHours(who.pack);
   // a refunded purchase counts only for the hours still paid for (stripe-events.ts, onHoursRefund)
   const bought =
     packagesHours +
@@ -274,6 +283,22 @@ export async function takeLock(
     return "error";
   }
   return data ? { until } : "busy";
+}
+
+/** Whether a change made on our site is under way for this student. */
+export async function lockHeld(
+  db: SupabaseClient,
+  studentUuid: string,
+  now = Date.now()
+): Promise<boolean> {
+  const { data, error } = await db
+    .from("users")
+    .select("booking_lock_until")
+    .eq("id", studentUuid)
+    .maybeSingle();
+  if (error) throw new Error(`a booking lock could not be read: ${error.message}`);
+  const until = (data as { booking_lock_until: string | null } | null)?.booking_lock_until;
+  return !!until && Date.parse(until) > now;
 }
 
 /** Lets go of this lock, and never of one another change has taken since. */

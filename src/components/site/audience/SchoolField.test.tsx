@@ -39,6 +39,14 @@ it("completes it with a press", async () => {
   expect(box().value).toBe("Lincoln High School, Dallas, TX");
 });
 
+it("holds the mouse press a tap sends, so the field is not left and the list is there for the click", async () => {
+  await type("linc");
+  const option = screen.getAllByRole("option")[0];
+  // the touch itself stays free, so a finger can scroll the page from the list
+  expect(fireEvent.touchStart(option)).toBe(true);
+  expect(fireEvent.mouseDown(option)).toBe(false);
+});
+
 it("takes a school that is not on the list, and Escape puts the list away", async () => {
   await type("linc");
   fireEvent.keyDown(box(), { key: "Escape" });
