@@ -276,7 +276,7 @@ test.describe("Progress after an exam and the challenge", () => {
     await expect(card).toContainText(/5\s*questions/);
     await expect(card).toContainText(/3m\s*invested/);
     // a finished exam is a finished task: it keeps the day (founder, 2026-12-23)
-    await expect(card).toContainText(/1\s*day streak/);
+    await expect(page.getByRole("region", { name: "Streak" })).toContainText(/1\s*day streak/);
     await page.screenshot({ path: "portal-screens/progress-exam-numbers.png", fullPage: true });
   });
 });

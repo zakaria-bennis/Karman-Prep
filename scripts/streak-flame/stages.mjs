@@ -35,3 +35,5 @@ export const STAGES = {
     high: 86,
   },
 };
+/** How tall each is drawn, in the picture's own dots (two to a page dot), for the streak's own section on Progress. */
+export const BIG = { ember: 150, small: 240, middle: 280, large: 344, roar: 352 };

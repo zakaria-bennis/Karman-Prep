@@ -20,11 +20,22 @@
   --down: #ff8d7e;
 }
 
-/* ---- the numbers: seven buttons, each a number kept like a stock ---- */
+/* ---- the numbers: six buttons, two across and three down, each a number kept like a stock ---- */
 .stats {
   grid-template-rows: auto 1fr;
   gap: 10px;
   padding: var(--pad);
+}
+
+/* under the score, on the score's own glass */
+.stats[data-beside] {
+  grid-template-rows: minmax(0, 1fr);
+  min-height: 0;
+  padding: 0;
+}
+
+.stats[data-beside]:has(> [role="group"]) {
+  grid-template-rows: auto minmax(0, 1fr);
 }
 
 /* the spans, the same bar as on the predicted score, as wide as the pane */
@@ -41,45 +52,47 @@
 
 .stats .cells {
   display: grid;
-  /* the words are given their room first, and the small line the rest, so "per question" and "Questions
-     answered" never meet it (founder, 2026-12-28); one set of columns, so every line is as wide */
-  grid-template-columns: minmax(max-content, 1fr) minmax(32px, 104px) 20px;
-  grid-auto-rows: 1fr;
-  gap: 2px 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 8px;
+  min-height: 0;
 }
 
 .cells li {
   display: grid;
-  grid-column: 1 / -1;
-  grid-template-columns: subgrid;
+  min-height: 0;
 }
 
-/* name over value, the ticker under them, the small line at the right */
+/* name, value and ticker, then the line in the middle of the piece with the arrow beside it */
 .stat {
   --way: var(--up);
   display: grid;
-  grid-template-columns: minmax(max-content, 1fr) minmax(32px, 104px) 20px;
-  grid-template-rows: auto auto auto;
-  align-content: center;
+  grid-template-columns: 20px minmax(0, 1fr) 20px;
+  grid-template-rows: auto auto auto minmax(24px, 1fr);
   align-items: center;
-  gap: 0 12px;
   width: 100%;
-  padding: 6px 4px 6px 10px;
+  min-height: 0;
+  padding: 10px 8px;
   border-radius: var(--r-lens);
+  background: var(--hover);
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
   text-align: left;
   transition:
     background 0.2s var(--out),
     transform 0.2s var(--out);
 }
 
-.cells .stat {
-  grid-column: 1 / -1;
-  grid-template-columns: subgrid;
-}
-
 .stat:active {
   transform: scale(0.985);
-  background: var(--hover);
+  background: var(--lens);
+}
+
+/* the words go over the whole width; only the line is set in from both sides */
+.name,
+.value,
+.tick {
+  grid-column: 1 / -1;
+  padding: 0 4px;
 }
 
 .name {
@@ -91,15 +104,14 @@
 
 /* the value is set in the serif of the predicted score, so the two read as one family */
 .value {
-  grid-column: 1;
-  font: 400 30px/1.1 var(--font-serif);
+  font: 400 28px/1.1 var(--font-serif);
   letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums lining-nums;
   white-space: nowrap;
 }
 
 .value small {
-  margin-left: 6px;
+  margin-left: 5px;
   font:
     500 13px/1 var(--font-hanken),
     system-ui,
@@ -108,7 +120,6 @@
 }
 
 .tick {
-  grid-column: 1;
   min-height: 18px;
   font-size: 13px;
   font-weight: 600;
@@ -130,9 +141,13 @@
 
 .spark {
   grid-column: 2;
-  grid-row: 1 / -1;
+  grid-row: 4;
+  align-self: center;
   width: 100%;
-  height: 36px;
+  height: 100%;
+  min-height: 0;
+  max-height: 96px;
+  animation: uncover var(--t-figure) var(--out) both;
   overflow: visible;
 }
 
@@ -146,13 +161,13 @@
   stroke-width: 2.2;
   stroke-linecap: round;
   stroke-linejoin: round;
-  stroke-dasharray: 1;
-  animation: draw var(--t-figure) var(--out) both;
+  /* the drawing is stretched to the room it has; the line keeps its own thickness */
+  vector-effect: non-scaling-stroke;
 }
 
 .chev {
   grid-column: 3;
-  grid-row: 1 / -1;
+  grid-row: 4;
   fill: none;
   stroke: currentColor;
   stroke-width: 1.6;
@@ -166,7 +181,7 @@
 
 @media (hover: hover) and (pointer: fine) {
   .stat:hover {
-    background: var(--hover);
+    background: var(--lens);
   }
 
   .stat:hover .chev {
@@ -486,6 +501,13 @@
   white-space: nowrap;
 }
 
+.was {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .streak b {
   font-size: 16px;
   font-variant-numeric: tabular-nums;
@@ -521,44 +543,77 @@
   line-height: 18px;
 }
 
-@keyframes draw {
-  from {
-    stroke-dashoffset: 1;
+/* the student's own page: the day pressed needs no line for the streak or an exam under its numbers */
+.calendar[data-own] .detail {
+  min-height: 100px;
+}
+
+/* a laptop: the calendar and the streak share one screen. The weeks share one height, whether a month
+   has five of them or six, so turning a month moves nothing; on a low screen they close up */
+@media (min-width: 1200px) and (hover: hover) {
+  .calendar[data-own] {
+    gap: 12px;
+    padding: 14px 18px 18px;
+  }
+
+  .calendar[data-own] .grid {
+    grid-template-rows: auto repeat(var(--weeks), minmax(0, 1fr));
+    height: clamp(195px, var(--win-h, 100dvh) - 525px, 70cqi);
+  }
+
+  .calendar[data-own] .day {
+    aspect-ratio: auto;
+    min-height: 0;
   }
 }
 
-/* a phone: the ticker sits beside the value, so all seven fit the screen */
+/* the small line appears from its start to today */
+@keyframes uncover {
+  from {
+    clip-path: inset(-4px 100% -4px -4px);
+  }
+
+  to {
+    clip-path: inset(-4px);
+  }
+}
+
+/* a phone: the six and the streak under them fit one screen */
 @media (max-width: 599px) {
-  .stats .cells {
-    grid-template-columns: auto minmax(max-content, 1fr) minmax(24px, 104px) 20px;
-    column-gap: 10px;
-  }
-
   .stat {
-    grid-template-rows: auto auto;
-    padding: 5px 4px 5px 8px;
-  }
-
-  .name {
-    grid-column: 1 / 3;
-  }
-
-  .value {
-    font-size: 28px;
+    padding: 6px 8px;
   }
 
   .tick {
-    grid-column: 2;
-    grid-row: 2;
-    align-self: end;
+    min-height: 14px;
+    line-height: 14px;
   }
 
-  .spark {
-    grid-column: 3;
+  .value {
+    font-size: 24px;
+  }
+}
+
+/* a small laptop, or larger text on any: "1:24 per question" keeps inside its piece */
+@container (max-width: 850px) {
+  .stats[data-beside] .value {
+    font-size: 24px;
   }
 
-  .chev {
-    grid-column: 4;
+  .stats[data-beside] .value small {
+    font-size: 12px;
+  }
+}
+
+/* a low laptop: the words close up, so the small line keeps its height */
+@container (max-height: 628px) {
+  .stats[data-beside] .stat {
+    padding: 6px 8px;
+  }
+
+  .stats[data-beside] .tick {
+    min-height: 14px;
+    line-height: 14px;
   }
 }
 
@@ -579,7 +634,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .spark path {
+  .spark {
     animation: none;
   }
 

@@ -3,20 +3,21 @@
 // Progress (Free and Pro students; the same page for Cohort and Private). Built one step at a
 // time with the founder (2026-11-15); the plan and his answers are in the handover.
 //   1. The predicted score, first and centered (ProgressScore.tsx).
-//   2. The seven numbers, each opening its own page (ProgressStat.tsx), and the calendar with its
-//      streak (ProgressActivity.tsx).
+//   2. The six numbers, each opening its own page (ProgressStat.tsx), and the calendar
+//      (ProgressActivity.tsx).
 //   One span of time serves the whole page: chosen on the score or on the numbers, it sets both.
 //   A row of the three weakest skills was built and removed (founder, 2026-11-16: "I don't need that
 //   pane").
 //   What was step 4, History, is now the Mistake Log, a page of its own in the menu (MistakeLog.tsx).
 //   5. The new-student page (ProgressStart.tsx): a student who has answered nothing sees where to
 //      start, the Daily 10, instead of three panes of zeros.
-// With room, the score stands in the middle with the numbers at its left and the calendar at its
-// right, all on one screen. On a phone nothing scrolls: each piece is its own page, with buttons.
+// With room, the score and its numbers stand beside one tall graph, with the calendar and the streak
+// (ProgressStreak.tsx) at the right, all on one screen (founder, 2026-12-29). On a phone nothing
+// scrolls: each piece is its own page, with buttons, and the streak is under the numbers.
 import { motion } from "framer-motion";
 import { useMemo, useState } from "react";
 import lib from "./library.module.css";
-import styles from "./progress.module.css";
+import styles from "./progressBoard.module.css";
 import { Calendar, Stats } from "./ProgressActivity";
 import { STUDENTS, activity, type Student, type StudentKey } from "./progressData";
 import ProgressStart from "./ProgressStart";
@@ -25,6 +26,7 @@ import type { StatKey } from "./progressStats";
 import type { Found } from "./progressBreakdowns";
 import type { SpanKey } from "./ProgressGraph";
 import ProgressScore from "./ProgressScore";
+import ProgressStreak from "./ProgressStreak";
 import { useStudent } from "./portalData";
 import { useStill } from "@/lib/painting/useStill";
 
@@ -75,8 +77,21 @@ export default function Progress({
         onSkill={onSkill}
       />
     );
+  const numbers = (
+    <Stats
+      key={`stats ${key}`}
+      student={student}
+      logs={logs}
+      wanted={span}
+      onSpan={setSpan}
+      onStat={onStat}
+      beside={rail}
+    />
+  );
+  const streak = <ProgressStreak key={`streak ${key}`} student={student} logs={logs} />;
+  const calendar = <Calendar key={`calendar ${key}`} student={student} logs={logs} />;
   return (
-    <div className={`${lib.library} ${styles.progress}`}>
+    <div className={`${lib.library} ${styles.board}`}>
       {!rail && (
         <div className={lib.pager} role="group" aria-label="Page">
           {PAGES.map((name) => (
@@ -109,19 +124,22 @@ export default function Progress({
           free={free}
           wanted={span}
           onSpan={setSpan}
+          numbers={rail ? numbers : null}
         />
       )}
-      {show("Activity") && (
-        <Stats
-          key={`stats ${key}`}
-          student={student}
-          logs={logs}
-          wanted={span}
-          onSpan={setSpan}
-          onStat={onStat}
-        />
+      {rail ? (
+        <div className={styles.aside}>
+          {calendar}
+          {streak}
+        </div>
+      ) : page === "Activity" ? (
+        <div className={styles.numbers}>
+          {numbers}
+          {streak}
+        </div>
+      ) : (
+        page === "Calendar" && calendar
       )}
-      {show("Calendar") && <Calendar key={`calendar ${key}`} student={student} logs={logs} />}
     </div>
   );
 }
