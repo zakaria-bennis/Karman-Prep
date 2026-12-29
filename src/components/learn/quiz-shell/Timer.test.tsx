@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { renderToString } from "react-dom/server";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { Timer } from "./Timer";
+import { traceMark, useTraceMark } from "./use-guard";
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -85,4 +87,39 @@ describe("Timer", () => {
       "Elapsed 1 minutes 05 seconds"
     );
   });
+
+  it.each(["up", "down"] as const)(
+    "a clock counting %s reopened by address agrees with the server",
+    (kind) => {
+      const onExpire = vi.fn();
+      const failed = vi.fn();
+      const clock = kind === "up" ? { kind } : { kind, baseSeconds: 1920 };
+      // the server cannot know when this browser's quiz began, and its own clock is another one
+      const box = document.createElement("div");
+      document.body.append(box);
+      box.innerHTML = renderToString(<Timer clock={clock} startedAtMs={Date.now()} />);
+      expect(box.querySelector<HTMLElement>("[role=timer]")!.parentElement!.style.visibility).toBe(
+        "hidden"
+      );
+      tick(75);
+      render(<Timer clock={clock} startedAtMs={Date.now() - 600_000} onExpire={onExpire} />, {
+        container: box,
+        hydrate: true,
+        onRecoverableError: failed,
+      });
+      expect(failed).not.toHaveBeenCalled();
+      expect(screen.getByRole("timer").getAttribute("aria-label")).toBe(
+        kind === "up" ? "Elapsed 10 minutes 00 seconds" : "Time remaining 22 minutes 00 seconds"
+      );
+      expect(onExpire).not.toHaveBeenCalled();
+      box.remove();
+    }
+  );
+});
+
+it("the mark over a guarded question is drawn by the device, never by the server", () => {
+  const Mark = () => <i style={{ backgroundImage: useTraceMark("run-1", true) }} />;
+  expect(renderToString(<Mark />)).toBe("<i></i>");
+  const { container } = render(<Mark />);
+  expect(container.querySelector("i")!.style.backgroundImage).toBe(traceMark("run-1", new Date()));
 });

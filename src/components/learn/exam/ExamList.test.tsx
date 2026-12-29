@@ -65,7 +65,7 @@ function data(over: Partial<Data> & { done: number; limit: number }): Data {
 
 function show(list: Data) {
   actions.actionExamList.mockResolvedValue({ ok: true, value: list });
-  return render(<ExamList canTest={false} initial={list} />);
+  return render(<ExamList canTest={false} initial={list} asOf={Date.now()} />);
 }
 
 beforeEach(() => {

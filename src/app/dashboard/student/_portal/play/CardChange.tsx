@@ -13,7 +13,7 @@ import { RUN_TO_REACH } from "@/lib/play/mastery";
 import { cardId } from "../cards/card";
 import { CardPic } from "../cards/CardPic";
 import { createCards, type CardEngine } from "../cards/engine";
-import { LEVELS } from "../skills72";
+import { practicedLevel } from "../skills72";
 import type { Move } from "./SkillPill";
 import c from "./cardChange.module.css";
 
@@ -27,16 +27,16 @@ const paceOf = (n: number) => Math.min(1.6, 1 + Math.max(0, n - 4) * 0.12);
 /** Under a card whose level is at risk, or safe again. */
 const riskLine = (m: Move) =>
   m.risk === "at"
-    ? `At risk: get it right next time to keep ${LEVELS[m.to]}.`
-    : `${LEVELS[m.to]} is safe again.`;
+    ? `At risk: get it right next time to keep ${practicedLevel(m.to)}.`
+    : `${practicedLevel(m.to)} is safe again.`;
 
 /** What a screen reader hears, for each card. */
 const told = (m: Move) =>
   m.from === m.to
     ? `${m.skill}: ${riskLine(m)}`
     : m.to > m.from
-      ? `${m.skill}: up to ${LEVELS[m.to]}.`
-      : `${m.skill}: down to ${LEVELS[m.to]}. ${RUN_TO_REACH[m.from]} right in a row in a set brings ${LEVELS[m.from]} back.`;
+      ? `${m.skill}: up to ${practicedLevel(m.to)}.`
+      : `${m.skill}: down to ${practicedLevel(m.to)}. ${RUN_TO_REACH[m.from]} right in a row in a set brings ${practicedLevel(m.from)} back.`;
 
 const wayOf = (m: Move) =>
   m.to > m.from ? "up" : m.to < m.from ? "down" : m.risk === "saved" ? "saved" : "risk";

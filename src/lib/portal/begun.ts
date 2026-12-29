@@ -1,9 +1,17 @@
 // What the student started and has not finished, so a list can say "4 of 10" and a level check left
 // half way can be found again. Pure, safe on the client and the server.
+import { mayFinish } from "@/lib/assembler/begun-run";
+import type { RunRecord } from "@/lib/assembler/run-types";
+import type { PlayForm } from "@/lib/play/types";
 import { currentSkillId } from "@/lib/skills/ids72";
 
 /** How far into it they are. */
-export type Begun = { answered: number; total: number };
+export type Begun = {
+  answered: number;
+  total: number;
+  /** It can be finished though the plan's questions have run out since (assembler/begun-run.ts). */
+  finishes?: true;
+};
 
 /** By what it is: "daily", "set:<skill>", "review:<skill>", "review:log", "level-check". */
 export type BegunMap = Readonly<Record<string, Begun>>;
@@ -13,6 +21,9 @@ export type OpenRunRow = {
   kind: string;
   scope: string | null;
   size: number | null;
+  /** Started from the portal: what it is, and whether a wider plan began it (PlayForm). */
+  mode?: PlayForm["mode"] | null;
+  practiceSet?: boolean | null;
   sections:
     | { questionIds?: string[]; variants?: { easier: string[]; harder: string[] } | null }[]
     | null;
@@ -54,7 +65,10 @@ export function begunOf(rows: readonly OpenRunRow[], today: string): BegunMap {
       ...(r.quiz_run_responses ?? []).map((a) => a.question_id),
       ...(r.quiz_run_picks ?? []).filter((a) => a.answer !== null).map((a) => a.question_id),
     ]).size;
-    if (answered > 0 && answered < total) out[key] = { answered, total };
+    if (answered === 0 || answered >= total) continue;
+    const play = r.mode ? { mode: r.mode, practiceSet: r.practiceSet ?? undefined } : undefined;
+    const finishes = mayFinish({ kind: r.kind as RunRecord["kind"], form: { play } }, answered);
+    out[key] = { answered, total, ...(finishes ? { finishes: true as const } : {}) };
   }
   return out;
 }

@@ -10,6 +10,7 @@ const WATCHED =
   // math is typeset and its brackets stretched after the words are there, which moves the words beside it
   "[data-ink-block], [data-ink-block] .katex, [data-ink-choice], [data-ink-choice] .katex, [data-ink-figure], [data-ink-figure] :is(svg, table, tr, td, th, rect[data-part])";
 
+/** `ignore`, the layer the marks are in, says `data-moving` while they stand where things no longer are. */
 export function whenMoved(pane: HTMLElement, ignore: HTMLElement | null, moved: () => void) {
   const watched = () => [...pane.querySelectorAll(WATCHED)];
   /** A figure still drawing itself in (one that loops never ends, so it is not waited for). */
@@ -44,6 +45,7 @@ export function whenMoved(pane: HTMLElement, ignore: HTMLElement | null, moved: 
       told = now;
       moved();
     }
+    ignore?.toggleAttribute("data-moving", told !== null && now !== told);
     frame = still < 2 || !rested ? requestAnimationFrame(look) : 0;
   };
   const watch = () => {

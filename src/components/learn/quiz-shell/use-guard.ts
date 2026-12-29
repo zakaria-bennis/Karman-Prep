@@ -8,7 +8,8 @@
 //              page's source
 // It cannot stop a photograph of the screen; it makes copying harder and leaves a trace. What it
 // sees is counted on the question's record (use-answer-record.ts) for a tutor to weigh.
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useMounted } from "@/app/dashboard/student/_portal/useMounted";
 
 export type GuardEvent = "screenshot-keys" | "devtools-keys";
 
@@ -120,4 +121,11 @@ export function traceMark(runId: string, at: Date): string {
     `<text x="80" y="110" font-family="monospace" font-size="13" fill="#808080" ` +
     `transform="rotate(-18 150 65)">${text}</text></svg>`;
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+}
+
+/** The mark while the question is guarded. It says the minute, which the server and the device may not agree
+ *  on, so the server draws none. */
+export function useTraceMark(runId: string, guarded: boolean): string | undefined {
+  const live = useMounted() && guarded;
+  return useMemo(() => (live ? traceMark(runId, new Date()) : undefined), [live, runId]);
 }

@@ -10,11 +10,11 @@
 // A Karman tutor's menu: Today, Students, Schedule, Chat, Pay. An affiliate tutor's: Today, Students,
 // Schedule, Homework, Statuses, Code.
 import { useHoverRail } from "@/components/portal-kit/useHoverRail";
+import { useQuietRefresh } from "./useQuietRefresh";
 import { animate, motion, useMotionValue, useTransform } from "framer-motion";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import {
   Suspense,
-  startTransition,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -88,7 +88,7 @@ const MENUS = {
 
 function Shell({ data }: { data: TutorData }) {
   const q = useSearchParams();
-  const router = useRouter();
+  const refresh = useQuietRefresh();
   // the portal's own address: /tutor, or a sample page of it (src/app/dev/tutor-tour)
   const path = usePathname() || "/tutor";
   const still = useStill();
@@ -145,10 +145,10 @@ function Shell({ data }: { data: TutorData }) {
       // through the router waited for the server first, and on a slow line the menu seemed dead
       if (url !== `${window.location.pathname}${window.location.search}`)
         window.history.pushState(null, "", url);
-      startTransition(() => router.refresh());
+      refresh();
       window.scrollTo({ top: 0 });
     },
-    [router, q, menu.home, path]
+    [refresh, q, menu.home, path]
   );
 
   /** Messages not read yet, on Chat's picture. */
@@ -256,6 +256,7 @@ function Shell({ data }: { data: TutorData }) {
     <div
       className={`kp-shell ${portalFontVars} ${styles.shell} ${t.tutor}`}
       data-mode={dark ? "dark" : "light"}
+      data-notice-low
       suppressHydrationWarning
     >
       <KeptModeScript look={look} />
