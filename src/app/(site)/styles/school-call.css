@@ -1,12 +1,131 @@
-/* The Schools page's book-a-call card (SchoolCallForm.tsx, founder 2026-11-12), on audience.css's cream
-   .au-form card: the reasons to trust it, a two-part progress bar, two short steps. Only the fields' own
-   text moves, never anything behind it. One rule to a line; never run Prettier on this. */
+/* The Schools page's book-a-call card (SchoolCallForm.tsx, founder 2026-11-12), a pane of tinted glass
+   on the valley: a two-part progress bar, two short steps, and fields that are a lighter tint of the same
+   glass. The school's name completes itself (SchoolField.tsx, .sf). One rule to a line; never run Prettier on this. */
 
 .ks .au-call {
   display: grid;
   gap: 16px;
   align-self: start;
 }
+.ks.lit .au-form.au-call {
+  --field: rgb(36 73 184 / 0.09);
+  --field-edge: rgb(29 26 34 / 0.2);
+  background: rgb(255 251 244 / 0.62);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4);
+}
+.ks.lit[data-mode="dark"] .au-form.au-call {
+  --field: rgb(196 208 255 / 0.11);
+  --field-edge: rgb(255 250 243 / 0.2);
+  background: rgb(16 18 42 / 0.66);
+  box-shadow: 0 26px 50px -30px rgb(2 4 16 / 0.85);
+}
+.ks.lit .au-call .k-field :is(input:not([type="radio"]), select) {
+  color: inherit;
+  background-color: var(--field);
+  border: 1px solid var(--field-edge);
+}
+.ks.lit[data-mode="dark"] .au-call .k-field select {
+  color-scheme: dark;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%23efe8dc' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+.ks.lit[data-mode="dark"] .au-call .k-field select option {
+  background: #1d203a;
+}
+/* the browser's own fill for a saved answer is a solid bar: it waits forever, and the glass stays */
+.ks .au-call input:-webkit-autofill {
+  transition: background-color 99999s;
+  -webkit-text-fill-color: currentColor;
+}
+.ks.lit .au-call .k-field [aria-invalid="true"] {
+  border-color: #b3261e;
+}
+.ks.lit[data-mode="dark"] .au-call .k-field [aria-invalid="true"] {
+  border-color: #ff9e93;
+}
+/* the three answers to "when" share the row */
+.ks .au-call .k-chips label {
+  flex: 1 1 auto;
+}
+.ks .au-call .k-chips span {
+  justify-content: center;
+  width: 100%;
+  border-width: 1px;
+  background: var(--field);
+}
+.ks.lit .au-call .k-chips input:checked + span,
+.ks.lit[data-mode="dark"] .au-form.au-call .k-chips input:checked + span {
+  background: color-mix(in srgb, var(--a) 26%, transparent);
+  color: inherit;
+  border-color: var(--a);
+}
+
+/* the thank-you stands on the pane itself, not in a box of its own */
+.ks.lit .au-form.au-call .k-done {
+  padding: 0;
+  background: none;
+}
+
+/* ---------- the school's name, completed as it is typed: its list lies over the button under the step ---------- */
+.ks .au-call .au-step {
+  position: relative;
+  z-index: 1;
+}
+.ks .sf {
+  position: relative;
+}
+.ks .sf ul {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  border-radius: 18px;
+  background: #eef0f6;
+  box-shadow: 0 24px 44px -18px rgb(10 12 34 / 0.6);
+}
+.ks.lit[data-mode="dark"] .sf ul {
+  background: #262b4d;
+}
+.ks .sf ul[hidden] {
+  display: none;
+}
+.ks .sf li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+  min-height: 44px;
+  padding: 11px 12px;
+  border-radius: 12px;
+  font-size: 16px;
+  line-height: 1.3;
+  cursor: pointer;
+}
+.ks .sf li b {
+  min-width: 0;
+  font-weight: 600;
+}
+.ks .sf li span {
+  flex: none;
+  max-width: 45%;
+  font-size: 14.5px;
+  font-weight: 500;
+  text-align: right;
+  opacity: 0.82;
+}
+.ks .sf li[aria-selected="true"] {
+  background: color-mix(in srgb, var(--a) 20%, transparent);
+}
+@media (hover: hover) and (pointer: fine) {
+  .ks .sf li:hover {
+    background: color-mix(in srgb, var(--a) 14%, transparent);
+  }
+}
+
 /* clear of the site's bar when the form brings itself into view (SchoolCallForm.tsx) */
 .ks .au-call {
   scroll-margin-top: 96px;
@@ -25,33 +144,6 @@
   font-weight: 600;
   line-height: 1.45;
   color: var(--ink2);
-}
-
-/* the reasons to trust it: small soft pills in the card's accent */
-.ks .au-proof {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.ks .au-proof li {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 7px 13px 7px 10px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--a) 11%, transparent);
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.3;
-}
-.ks .au-proof .k-ico {
-  width: 16px;
-  height: 16px;
-  flex: none;
-  color: var(--a);
 }
 
 /* where you are: two parts, the second fills when step two opens */
@@ -104,7 +196,7 @@
 }
 .ks .au-progress {
   padding: 0;
-  margin: 0 0 2px;
+  margin: 0 0 14px;
   font-size: 14px;
   font-weight: 600;
   letter-spacing: 0.02em;
@@ -147,9 +239,6 @@
 /* dark */
 .ks.lit[data-mode="dark"] :is(.au-call-lede, .au-progress span, .au-opt) {
   color: #cdc7d6;
-}
-.ks.lit[data-mode="dark"] .au-proof li {
-  background: rgba(143, 176, 255, 0.16);
 }
 .ks.lit[data-mode="dark"] .au-bar i {
   background: rgba(255, 250, 243, 0.16);

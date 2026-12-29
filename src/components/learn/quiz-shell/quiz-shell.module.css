@@ -937,7 +937,7 @@
 .passageText:has(:global(.katex)),
 .stemRead:has(:global(.katex)),
 .prompt:has(:global(.katex)),
-.prompt:has([style*="nowrap"]) {
+.prompt:has([data-nowrap]) {
   text-wrap: wrap;
 }
 /* with the passage above the question on one page, the two start at the same left edge */
@@ -1645,6 +1645,7 @@
 
 /* A quiz page with no mode yet is dark (QuizWorld sets it a moment later), and so is its picture. */
 :global(:root:not([data-kp-mode])) .world :global(.kp-place) {
+  background-color: #0f0e16;
   background-image: var(--place-night);
 }
 

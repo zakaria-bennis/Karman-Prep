@@ -3,7 +3,17 @@ import { inflateSync } from "node:zlib";
 import { beforeAll, describe, expect, it } from "vitest";
 import { gridHeights, heightAt, look, type Heights } from "../land";
 import { LEVEL } from "../shader";
-import { WORD_AT, breakOff, footOfWord, makeIce, spotAt, type Ice, type Spot } from "./shape";
+import { PIECES } from "./lake";
+import {
+  WORD_AT,
+  breakOff,
+  footOfWord,
+  inside,
+  makeIce,
+  spotAt,
+  type Ice,
+  type Spot,
+} from "./shape";
 // The lake is worked out from the valley's own land, for each place a page's footer may lie: below the resting
 // place (every page but home) and below the end of the home page's flight.
 
@@ -47,17 +57,27 @@ for (const [name, p] of PLACES)
       expect(banks).toBeGreaterThan(50);
     });
 
-    it("breaks small pieces off, all of them afloat, apart from each other and clear of the word", () => {
-      const pieces = breakOff(ice, heights, spot, 90);
-      expect(pieces.length).toBe(90);
-      pieces.forEach((a, i) => {
-        expect(wet(a.x, a.z)).toBe(true);
-        expect(a.r).toBeLessThan(0.13);
-        const inWord = Math.abs(a.z - (spot.z - WORD_AT)) < 0.2 && Math.abs(a.x - spot.x) < 1.6;
-        expect(inWord).toBe(false);
-        for (const b of pieces.slice(i + 1))
-          expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThan(a.r + b.r);
-      });
+    it("breaks plates off the shelf, all of them afloat, apart from each other and clear of the word", () => {
+      for (const much of [PIECES.small, PIECES.large]) {
+        const pieces = breakOff(ice, heights, spot, much);
+        for (const p of pieces) {
+          for (const [x, z] of p.outline) expect(wet(p.x + x, p.z + z)).toBe(true);
+          expect(spot.z - p.z).toBeGreaterThan(much.near);
+          const inWord = Math.abs(p.z - (spot.z - WORD_AT)) < 0.2 && Math.abs(p.x - spot.x) < 1.6;
+          expect(inWord).toBe(false);
+        }
+        /* as on a real lake: a few large plates, and far more small ones */
+        const large = pieces.filter((p) => p.r > 0.09).length;
+        const small = pieces.filter((p) => p.r < 0.05).length;
+        expect(large).toBeGreaterThan(3);
+        expect(small).toBeGreaterThan(large);
+        /* no corner of one lies inside another */
+        for (const a of pieces)
+          for (const b of pieces)
+            if (a !== b)
+              for (const [x, z] of a.outline)
+                expect(inside(b.outline, a.x + x - b.x, a.z + z - b.z)).toBe(false);
+      }
     });
   });
 

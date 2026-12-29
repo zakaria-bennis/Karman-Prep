@@ -204,8 +204,11 @@ return {
     ]);
     return (await Promise.all([...made, wantName(KEYS[id])])).every(Boolean);
   },
-  /** One card's change, `t` seconds in, over the whole canvas; `before` is the change it follows. True once it is over. */
-  change: ({ id, from, to, risk, before }, t, w, h) =>
+  /** How far from the top a skill's name ends under its card, with `under` pixels kept free below it. */
+  nameFoot: (id, w, h, under) => nameOn(KEYS[id], w, h, under).foot,
+  /** One card's change, `t` seconds in, over the whole canvas; `before` is the change it follows, and `under` the room its
+      sentence needs below the name. True once it is over. */
+  change: ({ id, from, to, risk, before }, t, w, h, under) =>
     change({
       skill: KEYS[id],
       from,
@@ -214,6 +217,7 @@ return {
       t,
       w,
       h,
+      under,
       before: before && { ...before, skill: KEYS[before.id] },
     }),
   dispose() {

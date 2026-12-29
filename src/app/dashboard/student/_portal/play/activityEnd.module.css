@@ -452,41 +452,46 @@
   opacity: 0.7;
 }
 
-/* a time trial's pacing: a bar a question, the SAT's own pace drawn across */
-.bars {
+/* a time trial's pacing (PaceBars.tsx): a bar a question, the SAT's own pace drawn across. The bars' heights
+   and the line's place are shares of .plot, so .plot has no padding and neither of them a margin */
+.pacing {
+  min-height: 220px;
+}
+
+.plot {
   position: relative;
   display: flex;
   align-items: flex-end;
   gap: 6px;
-  height: 220px;
-  padding-bottom: 30px;
+  height: 190px;
 }
 
-.bars > span {
+.plot > span {
   flex: 1;
   min-width: 6px;
   max-width: 34px;
+  min-height: 4px;
   border-radius: 8px 8px 4px 4px;
   background: #f24d4d;
 }
 
-.bars > span[data-ok] {
+.plot > span[data-ok] {
   background: #1fbf68;
 }
 
-.paceLine {
+/* the middle of the line is the pace */
+.plot > i {
   position: absolute;
   left: 0;
   right: 0;
-  margin-bottom: 30px;
   border-top: 2px dashed color-mix(in srgb, var(--ink) 55%, transparent);
+  transform: translateY(50%);
   pointer-events: none;
 }
 
 .barsKey {
-  position: absolute;
-  left: 0;
-  bottom: 0;
+  display: block;
+  margin-top: 10px;
   font-size: 13px;
   opacity: 0.8;
 }

@@ -249,7 +249,7 @@
 }
 /* "pretty" lets a piece that is held together run past the edge (panel.module.css) */
 .choiceText:has(:global(.katex)),
-.choiceText:has([style*="nowrap"]) {
+.choiceText:has([data-nowrap]) {
   text-wrap: wrap;
 }
 /* Graded: the answer's glass takes a tinge of its colour inside a ring of the same. The right

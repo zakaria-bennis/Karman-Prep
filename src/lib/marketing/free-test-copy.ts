@@ -38,7 +38,7 @@ export const FREE_TEST = {
   report: {
     headline: "What you see after",
     text: "A score for each section, how you did in each part of the SAT, and how many points each skill is costing you.",
-    label: "Sample report",
+    label: "Score report",
     fix: "Skills to work on",
     colleges: "See the average SAT score at 168 colleges",
     missed: (points: number, n: number) => `${points} points, ${n} missed`,
@@ -47,7 +47,7 @@ export const FREE_TEST = {
   know: {
     headline: "Before you start",
     items: [
-      ["Is it really free?", "Yes. You get one full-length test, and you don't need a card."],
+      ["Is it really free?", "Yes. You get one full-length test, and no payment is required."],
       [
         "How long does it take?",
         `${hours(TEST_MINUTES)}, plus a ${BREAK_MINUTES}-minute break in the middle. The clock keeps running if you leave, so pick a time when you can finish.`,

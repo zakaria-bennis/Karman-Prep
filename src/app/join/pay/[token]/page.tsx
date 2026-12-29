@@ -13,6 +13,7 @@ import { proForParents, pricingData } from "@/components/site/deal/pricing-data"
 import { ROUTES } from "@/components/site/routes";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { paidPath, parentPaid, payStudent } from "@/lib/checkout/parent-pay";
+import { ONE_TRIAL } from "@/app/dashboard/student/_portal/trial/words";
 import { PRO_PLAN, PRO_TERMS } from "@/lib/marketing/offer";
 import { SITE } from "@/lib/marketing/site-copy";
 import { PRO_CARD_LINE, PRO_REMEDY } from "@/lib/pro-guarantee/words";
@@ -70,7 +71,7 @@ export default async function PayForStudentPage({
     const [done, { userId }] = await Promise.all([parentPaid(student, paid), safeAuth()]);
     // Stripe sends a parent here only once they have finished, so an answer that does not come is never
     // read as "not paid": no second button to pay
-    if (!done || done.state === "refused")
+    if (!done)
       return (
         <JoinFrame title="We couldn’t check the payment yet">
           <p className={frame.meta}>
@@ -83,7 +84,16 @@ export default async function PayForStudentPage({
           </div>
         </JoinFrame>
       );
-    return <PayDone token={token} paid={paid} name={name} signedIn={!!userId} />;
+    return (
+      <PayDone
+        token={token}
+        paid={paid}
+        name={name}
+        signedIn={!!userId}
+        unpaid={done.state === "refused"}
+        note={"trial" in done && done.trial === "charged" ? ONE_TRIAL.charged : null}
+      />
+    );
   }
 
   if (!student.open)
@@ -109,8 +119,8 @@ export default async function PayForStudentPage({
       includes={proForParents()}
       guarantee={{ line: PRO_CARD_LINE, remedy: PRO_REMEDY, href: ROUTES.guarantee }}
       terms={PRO_TERMS.map((t, i) => {
-        const { label, price, unit, note, was, more, tag } = card.terms![i];
-        return { term: t.term, label, price, unit, note, was, more, tag, total: t.price };
+        const { label, price, unit, note, total, byMonth, more } = card.terms![i];
+        return { term: t.term, label, price, unit, note, total, byMonth, more, due: t.price };
       })}
       trialDays={student.trialDays}
       now={now.toISOString()}

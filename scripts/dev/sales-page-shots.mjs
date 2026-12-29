@@ -15,7 +15,7 @@ const wyatt = (name, day) => ({
   name,
   day,
   place: 4,
-  path: (size) => `/dev/parent?case=wyatt&day=${day}&page=${size === "desk" ? "home" : "progress"}`,
+  path: (size) => `/dev/parent?case=wyatt&day=${day}&page=${size === "desk" ? "progress" : "home"}`,
 });
 /** place: which of the portal's places it stands in (src/lib/places/places.ts). */
 const SHOTS = [
@@ -24,9 +24,9 @@ const SHOTS = [
   wyatt("week-9", "2027-04-28"),
 ];
 const SIZES = {
-  // the MacBook's own screen shape (MacFrame.tsx), tall enough for the whole of Home: no graph is cut off
+  // the MacBook's own screen shape (MacFrame.tsx), tall enough for the whole score graph
   desk: { viewport: { width: 1520, height: 983 }, deviceScaleFactor: 1.4 },
-  // the iPhone frame's own screen shape, tall enough for the graph and its dates above the menu
+  // the iPhone frame's own screen shape, tall enough for today's work and the score above the menu
   phone: {
     viewport: { width: 412, height: 903 },
     deviceScaleFactor: 1.65,

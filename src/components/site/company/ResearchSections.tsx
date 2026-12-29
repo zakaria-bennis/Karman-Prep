@@ -47,12 +47,12 @@ export default function ResearchSections() {
         <script dangerouslySetInnerHTML={{ __html: GALLERY_BOOT }} />
         <Gallery
           words={{
-            rail: open.rail,
-            jump: open.jump,
+            way: open.way,
             before: open.before,
             after: open.after,
             read: open.read,
             walk: open.walk,
+            leave: open.leave,
           }}
           names={WORKS.map((key) => f[`${key} short`])}
         />
@@ -64,9 +64,6 @@ export default function ResearchSections() {
               <div className="go-row">
                 {/* the same for someone signed in: no way to the portal here (founder, 2026-12-28) */}
                 <BtnLink className="btn" label={open.button} href={ROUTES.start} />
-                <a className="leave more" href={ROUTES.home}>
-                  {open.leave}
-                </a>
               </div>
             </div>
           </div>

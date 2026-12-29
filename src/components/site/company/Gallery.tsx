@@ -1,42 +1,35 @@
 "use client";
 
-// The museum on the Research page (lib/gallery) and the ways round it. One gesture is one exhibit (gesture.ts): a scroll, a
-// swipe or a key takes the visitor on to the next, and after the last one they are back at the opening. Scrolling never
-// goes back; the list of studies along the bottom does, and so do the left and up keys and a button only a keyboard
-// finds. The words are in ResearchSections.tsx and fade in at their stop.
+// The museum on the Research page (lib/gallery) and the ways round it. One gesture is one exhibit, on or back
+// (gesture.ts): a scroll, a swipe or a key. Back at the opening does nothing, and past the last exhibit the visitor rises
+// out of the hall, as with "Leave", the one button that is always there. A keyboard and a screen reader also find two
+// buttons for the way and one for the plain page. The words are in ResearchSections.tsx and fade in at their stop.
 //
 // The section is either walked (data-walk) or read as a plain page. It is walked when nothing asks for stillness;
 // GALLERY_BOOT decides that before the first paint, and "Read it as a page" remembers the visitor's choice.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { READ_KEY, walks } from "@/lib/gallery/boot";
 import { Steps, Swipe, Wheel, pressed, type Step } from "@/lib/gallery/gesture";
-import { STOPS, WORKS, lap, nearest, spoken, stacked, type Room } from "@/lib/gallery/plan";
+import { WORKS, spoken, stacked, type Room } from "@/lib/gallery/plan";
 import { zoomed } from "@/lib/flight/hold";
 import { INTRO_SEEN } from "@/components/site/home/intro/boot";
 import { Walk } from "@/lib/gallery/walk";
 import { goBackUp, pageAbove } from "@/lib/gallery/way";
 import { motionPaused } from "../live/motion";
+import { ROUTES } from "../routes";
 
 interface Words {
-  rail: string;
-  jump: string;
+  way: string;
   before: string;
   after: string;
   read: string;
   walk: string;
+  leave: string;
 }
 
-/** The page's own bar and the way through, in pixels: a work and its words stand between them. */
+/** The page's own bar, and "Leave" at the foot, in pixels: a work and its words stand between them. */
 const BAR = 92;
-const RAIL = 84;
-
-function Chevron({ back = false }: { back?: boolean }) {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path d={back ? "M14.5 5.5 8 12l6.5 6.5" : "M9.5 5.5 16 12l-6.5 6.5"} />
-    </svg>
-  );
-}
+const FOOT = 84;
 
 export default function Gallery({ words, names }: { words: Words; names: string[] }) {
   const stage = useRef<HTMLDivElement>(null);
@@ -52,7 +45,7 @@ export default function Gallery({ words, names }: { words: Words; names: string[
   const tried = useRef(0);
   const room = useRef<Room>([0.12, 0.44]);
   /** Where the visitor is going. */
-  const steps = useRef(new Steps());
+  const steps = useRef(new Steps(WORKS.length));
   const walker = useRef<Walk | null>(null);
   /** The hall stands, so a gesture can be answered; one made before that is answered then. */
   const open = useRef(false);
@@ -63,19 +56,14 @@ export default function Gallery({ words, names }: { words: Words; names: string[
 
   const root = useCallback(() => document.getElementById("top"), []);
 
-  /** Walks to a stop, the short way round; a far one dips the picture and is there (lib/gallery/walk.ts). */
-  const go = useCallback((k: number) => {
-    steps.current.to(nearest(steps.current.goal, k));
-    walker.current?.wake();
-  }, []);
+  /** Back to the very place the visitor left; one who came from elsewhere, to the home page. */
+  const leave = useRef<() => Promise<void>>(async () => {});
 
-  /** One exhibit on, or back. */
+  /** One exhibit on, or back; past the last one, out. */
   const take = useCallback((step: Step) => {
     if (!open.current) return void (early.current = step);
-    /* the opening is where it all begins: nothing comes before it */
-    if (step < 0 && lap(steps.current.goal) === 0) return;
     const walk = walker.current;
-    if (walk) steps.current.ask(step, walk.left);
+    if (walk && steps.current.ask(step, walk.left) === "out") return void leave.current();
     walk?.wake();
   }, []);
 
@@ -88,7 +76,7 @@ export default function Gallery({ words, names }: { words: Words; names: string[
       const stops = stopsOf(el);
       const here = walk
         ? (study ?? stops.findLastIndex((s) => s.getBoundingClientRect().top < line))
-        : lap(steps.current.goal);
+        : steps.current.goal;
       if (walk) {
         el.dataset.walk = "";
         steps.current.to(Math.min(Math.max(0, here), WORKS.length));
@@ -127,13 +115,13 @@ export default function Gallery({ words, names }: { words: Words; names: string[
     };
   }, [root, turn]);
 
-  /* the logo, "Leave" and, in the hall, Escape: back to the very place the visitor left */
+  /* the logo, "Leave" and, in the hall, Escape and the step past the last exhibit */
   useEffect(() => {
     const came = cameFromHere();
     const arrived = history.length;
     /* links inside the page, read as a page, each add a step */
-    const steps = () => (came ? 1 + history.length - arrived : 0);
-    const leave = async () => {
+    const back = () => (came ? 1 + history.length - arrived : 0);
+    leave.current = async () => {
       const up = rise.current;
       await up?.();
       try {
@@ -142,20 +130,20 @@ export default function Gallery({ words, names }: { words: Words; names: string[
       } catch {
         /* storage blocked: the intro plays */
       }
-      goBackUp(steps(), !!up);
+      goBackUp(back(), !!up);
     };
     const onClick = (e: MouseEvent) => {
-      if (!(e.target as Element).closest?.("a.mark, a.leave")) return;
+      if (!(e.target as Element).closest?.("a.mark, a.gl-leave")) return;
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
       e.preventDefault();
-      void leave();
+      void leave.current();
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || !rise.current || e.defaultPrevented) return;
       if ((e.target as Element).matches?.("input, select, textarea")) return;
       /* an open menu closes first */
       if (document.querySelector('.hd [aria-expanded="true"]')) return;
-      void leave();
+      void leave.current();
     };
     document.addEventListener("click", onClick);
     addEventListener("keydown", onKey, true);
@@ -190,9 +178,9 @@ export default function Gallery({ words, names }: { words: Words; names: string[
       /* Safari can call a page it has just opened taller than what shows of it */
       const tall = Math.min(pins[0].offsetHeight, innerHeight);
       const wide = c.clientWidth / c.clientHeight;
-      let fits = need <= tall - 2 * RAIL;
+      let fits = need <= tall - 2 * FOOT;
       if (stacked(wide)) {
-        const low = Math.min(0.6 * tall, tall - RAIL - need);
+        const low = Math.min(0.6 * tall, tall - FOOT - need);
         fits = low - BAR >= 120;
         el.style.setProperty("--split", `${low.toFixed(0)}px`);
         room.current = [BAR / c.clientHeight, (low - 14) / c.clientHeight];
@@ -215,11 +203,11 @@ export default function Gallery({ words, names }: { words: Words; names: string[
         pin.style.setProperty("--on", on.toFixed(3));
         pin.toggleAttribute("data-off", on < 0.5);
       });
-      setAt(lap(Math.round(p)));
+      setAt(Math.max(0, Math.round(p)));
     };
     /* the address names the study the visitor stands at, so a fresh load and the browser's Back find it again */
     const name = () => {
-      const k = lap(steps.current.goal);
+      const k = steps.current.goal;
       const url = k ? `#${WORKS[k - 1]}` : location.pathname + location.search;
       if (location.hash !== (k ? url : "")) history.replaceState(history.state, "", url);
     };
@@ -262,8 +250,9 @@ export default function Gallery({ words, names }: { words: Words; names: string[
     walker.current = walk;
     /* a link from elsewhere to one study */
     const onHash = () => {
-      const k = stopOf(location.hash);
-      if (k >= 0) go(k);
+      const k = WORKS.indexOf(location.hash.slice(1) as (typeof WORKS)[number]) + 1;
+      if (k) steps.current.to(k);
+      walk.wake();
     };
     onHash();
     speak(steps.current.goal);
@@ -271,20 +260,12 @@ export default function Gallery({ words, names }: { words: Words; names: string[
       /* no graphics card: the same words as a plain page, with photographs of the exhibits */
       if (!stands && c.isConnected) turn(false);
     });
-    /* a link inside the page (the list) goes to the study's stop */
-    const onLink = (e: MouseEvent) => {
-      const a = (e.target as Element).closest?.<HTMLAnchorElement>('a[href^="#"]');
-      const k = a ? stopOf(a.hash) : -1;
-      if (k < 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
-      e.preventDefault();
-      go(k);
-    };
-    /* the page's own menu, a list that is open and a page pinched bigger keep their keys and gestures */
+    /* the page's own menu and a page pinched bigger keep their keys and gestures */
     const busy = (t: EventTarget | null) =>
       ks.dataset.way === "rise" ||
       zoomed() ||
       !!document.querySelector('.hd [aria-expanded="true"]') ||
-      !!(t as Element | null)?.closest?.(".sheet, .kc, select");
+      !!(t as Element | null)?.closest?.(".sheet, .kc");
     const onKey = (e: KeyboardEvent) => {
       const step = pressed(e);
       const on = e.target as Element;
@@ -299,7 +280,8 @@ export default function Gallery({ words, names }: { words: Words; names: string[
       if (e.ctrlKey || busy(e.target)) return;
       const size = [1, 16, innerHeight][e.deltaMode] ?? 1;
       const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
-      if (wheel.turn(d * size, e.timeStamp, walk.heldUp) > 0) take(1);
+      const step = wheel.turn(d * size, e.timeStamp, walk.heldUp);
+      if (step) take(step);
     };
     const swipe = new Swipe();
     const onDown = (e: TouchEvent) => {
@@ -309,7 +291,8 @@ export default function Gallery({ words, names }: { words: Words; names: string[
     const onDrag = (e: TouchEvent) => {
       if (e.touches.length > 1 || busy(e.target)) return;
       if (e.cancelable) e.preventDefault();
-      if (swipe.move(e.touches[0].clientX, e.touches[0].clientY) > 0) take(1);
+      const step = swipe.move(e.touches[0].clientX, e.touches[0].clientY);
+      if (step) take(step);
     };
     /* before the browser keeps this page: its own Forward button finds the visitor standing in the hall */
     const onHide = () => {
@@ -319,7 +302,6 @@ export default function Gallery({ words, names }: { words: Words; names: string[
       above = null;
       walk.settle();
     };
-    document.addEventListener("click", onLink);
     addEventListener("pagehide", onHide);
     addEventListener("wheel", onWheel, { passive: true });
     addEventListener("keydown", onKey);
@@ -335,7 +317,6 @@ export default function Gallery({ words, names }: { words: Words; names: string[
       rise.current = null;
       sized.disconnect();
       removeEventListener("resize", fit);
-      document.removeEventListener("click", onLink);
       removeEventListener("pagehide", onHide);
       clearTimeout(later);
       above?.remove();
@@ -350,7 +331,7 @@ export default function Gallery({ words, names }: { words: Words; names: string[
       });
       letGo();
     };
-  }, [walking, go, take, root, turn]);
+  }, [walking, take, root, turn]);
 
   /* a phone turned on its side may not have the room, and has it again when it is turned back */
   useEffect(() => {
@@ -396,58 +377,29 @@ export default function Gallery({ words, names }: { words: Words; names: string[
   return (
     <>
       <div className="gl-stage" data-up={up || undefined} aria-hidden="true" ref={stage} />
+      <p className="gl-hide" aria-live="polite">
+        {walking && at ? names[at - 1] : ""}
+      </p>
+      <a className="gl-leave" href={ROUTES.home}>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 19.5V5M5.2 11.6 12 4.8l6.8 6.8" />
+        </svg>
+        {words.leave}
+      </a>
       {offer ? (
         <button className="gl-again more" type="button" onClick={() => choose(true)}>
           {words.walk}
         </button>
       ) : null}
-      <p className="gl-hide" aria-live="polite">
-        {walking && at ? names[at - 1] : ""}
-      </p>
-      <nav className="gl-rail" aria-label={words.rail}>
-        <button
-          className="gl-back"
-          type="button"
-          aria-label={words.before}
-          disabled={!at}
-          onClick={() => take(-1)}
-        >
-          <Chevron back />
+      {/* seen only while the keyboard is on it */}
+      <nav className="gl-way" aria-label={words.way}>
+        <button type="button" aria-disabled={!at} onClick={() => take(-1)}>
+          {words.before}
         </button>
-        <ol>
-          {WORKS.map((key, i) => (
-            <li key={key}>
-              <a href={`#${key}`} aria-current={at === i + 1 ? "step" : undefined}>
-                {names[i]}
-              </a>
-            </li>
-          ))}
-        </ol>
-        <label className="gl-pick">
-          <span className="gl-hide">{words.jump}</span>
-          <select
-            value={at}
-            onChange={(e) => {
-              const k = Number(e.target.value);
-              if (k === STOPS) choose(false);
-              else go(k);
-            }}
-          >
-            <option value={0}>{words.rail}</option>
-            {names.map((n, i) => (
-              <option key={n} value={i + 1}>
-                {n}
-              </option>
-            ))}
-            {/* a phone has no room for the button below */}
-            <option value={STOPS}>{words.read}</option>
-          </select>
-          <Chevron />
-        </label>
-        <button type="button" aria-label={words.after} onClick={() => take(1)}>
-          <Chevron />
+        <button type="button" onClick={() => take(1)}>
+          {at === WORKS.length ? words.leave : words.after}
         </button>
-        <button className="gl-read" type="button" onClick={() => choose(false)}>
+        <button type="button" onClick={() => choose(false)}>
           {words.read}
         </button>
       </nav>
@@ -460,12 +412,6 @@ const stopsOf = (el: HTMLElement) => [
   ...el.querySelectorAll<HTMLElement>(".gl-stop"),
   document.getElementById("week")!,
 ];
-
-/** The stop a link inside the page means, or -1. */
-function stopOf(hash: string): number {
-  const k = WORKS.indexOf(hash.slice(1) as (typeof WORKS)[number]);
-  return k < 0 ? -1 : k + 1;
-}
 
 /** True when the page before this one was ours, so going back stays on the site. */
 function cameFromHere(): boolean {

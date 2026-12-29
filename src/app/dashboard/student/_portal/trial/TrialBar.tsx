@@ -1,17 +1,27 @@
 "use client";
 
 // The trial bar (founder, 2026-12-20): one quiet line across the top of every portal screen for a
-// student on the free plan, with one button that opens the free-trial offer (TrialOffer.tsx).
+// student on the free plan, with one button that opens the free-trial offer (TrialOffer.tsx). A student
+// whose Cohort seat has not opened yet reads the day it does here (founder, 2026-12-28).
 import styles from "./trial.module.css";
 import { openTrialOffer } from "./offerStore";
-import { TRIAL_WORDS as W } from "./words";
+import { seatWaitsLine } from "@/lib/plans/opening-words";
+import { PRO_WORDS, TRIAL_WORDS as W } from "./words";
 
-export default function TrialBar() {
+export default function TrialBar({
+  cohortOpens,
+  hadPlan,
+}: {
+  cohortOpens?: { at: string | null };
+  /** They have had a plan before, so there is no free trial to offer (start-checkout.ts). */
+  hadPlan?: boolean;
+}) {
+  const say = hadPlan ? PRO_WORDS : W;
   return (
-    <aside className={styles.bar} aria-label={W.title}>
-      <p>{W.bar}</p>
+    <aside className={styles.bar} aria-label={say.title} data-long={cohortOpens ? "" : undefined}>
+      <p>{cohortOpens ? `${seatWaitsLine(cohortOpens.at)} ${W.barWaiting}` : say.bar}</p>
       <button type="button" onClick={() => openTrialOffer("bar")}>
-        {W.barGo}
+        {say.barGo}
       </button>
     </aside>
   );

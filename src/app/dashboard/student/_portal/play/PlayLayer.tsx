@@ -32,7 +32,7 @@ import { knowOf } from "../knowOf";
 import { useNextTask } from "../nextTask";
 import { usePortalData } from "../portalData";
 import { usePlayViewer } from "./playViewer";
-import { TRIAL_WORDS } from "../trial/words";
+import { PRO_WORDS, TRIAL_WORDS } from "../trial/words";
 import { askUpgrade } from "../upgradeStore";
 import { ActivityEnd } from "./ActivityEnd";
 import { ChallengeLook, ChallengePlay } from "./ChallengePlay";
@@ -108,7 +108,7 @@ export function PlayLayer({
   const placard = resume && request === asked && !attempt ? null : placardOf(request);
   const under = !!placard && !begun;
   const [card, setCard] = useState<HTMLElement | null>(null);
-  const worked = useRef<Record<string, number>>({});
+  const openMs = useRef<Record<string, number>>({});
   // a run's finish still being saved: the quiz stays, under a spinner, until it is
   const [waiting, setWaiting] = useState(false);
   const alive = useRef(true);
@@ -441,7 +441,7 @@ export function PlayLayer({
           .filter((r) => !r.isCorrect)
           .map((r) => r.questionId)
       );
-      finish(opened, endFromRun(view, { wallet, worked: worked.current }));
+      finish(opened, endFromRun(view, { wallet, openMs: openMs.current }));
     };
     body = (
       <RunPlay
@@ -449,7 +449,7 @@ export function PlayLayer({
         seed={opened.seed}
         clockOffset={opened.offset}
         secondChances={opened.chances}
-        onWorked={(id, ms) => (worked.current[id] = ms)}
+        onOpenTimes={(ms) => (openMs.current = ms)}
         onProgress={progress}
         onFinished={ended}
         onFinishing={(view) => {
@@ -593,7 +593,7 @@ export function PlayLayer({
             {phase.done || phase.net ? null : phase.limit ? (
               portal && offersPro(portal.planId) ? (
                 <button type="button" className={styles.go} onClick={() => upgrade(phase.text)}>
-                  {TRIAL_WORDS.go}
+                  {portal.hadPlan ? PRO_WORDS.barGo : TRIAL_WORDS.go}
                 </button>
               ) : (
                 <a className={styles.go} href="/billing">

@@ -1,3 +1,4 @@
+import { geoAlbersUsa } from "d3";
 import { describe, expect, it } from "vitest";
 import {
   findDistricts,
@@ -5,13 +6,41 @@ import {
   PARTNER_TOTAL,
   partnerStates,
 } from "./partner-districts";
-import { US_STATES } from "./us-states";
+import { US_SCALE, US_STATES, US_TRANSLATE } from "./us-states";
+import { US_STATES_FINE } from "./us-states-fine";
+
+/** Whether a point on the map lies inside a state's outline: a line from it to the edge of the map crosses
+ *  the outline an odd number of times. */
+function inside([x, y]: [number, number], outline: string): boolean {
+  let odd = false;
+  for (const ring of outline.split("M").filter(Boolean)) {
+    const p = [...ring.matchAll(/(-?[\d.]+),(-?[\d.]+)/g)].map((m) => [+m[1], +m[2]]);
+    for (let i = 0, j = p.length - 1; i < p.length; j = i++)
+      if (
+        p[i][1] > y !== p[j][1] > y &&
+        x < ((p[j][0] - p[i][0]) * (y - p[i][1])) / (p[j][1] - p[i][1]) + p[i][0]
+      )
+        odd = !odd;
+  }
+  return odd;
+}
 
 describe("partner districts", () => {
   it("holds 65 districts, each named once, in a state the map can draw", () => {
     expect(PARTNER_TOTAL).toBe(65);
     expect(new Set(PARTNER_DISTRICTS.map((d) => d.name)).size).toBe(65);
     for (const d of PARTNER_DISTRICTS) expect(US_STATES[d.state]).toBeTruthy();
+  });
+
+  it("puts every district's dot inside its own state's Census outline, and in no other", () => {
+    const project = geoAlbersUsa().scale(US_SCALE).translate(US_TRANSLATE);
+    const found = PARTNER_DISTRICTS.map((d) => [
+      d.name,
+      ...Object.keys(US_STATES_FINE).filter((s) =>
+        inside(project([d.lon, d.lat])!, US_STATES_FINE[s])
+      ),
+    ]);
+    expect(found).toEqual(PARTNER_DISTRICTS.map((d) => [d.name, d.state]));
   });
 
   it("groups them by state, most districts first", () => {

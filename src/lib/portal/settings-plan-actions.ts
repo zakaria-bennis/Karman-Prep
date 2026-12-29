@@ -85,6 +85,7 @@ export async function actionPlanState(
       planId: resolved.planId,
       source: source?.kind ?? null,
       endsAt: source?.endsAt ?? null,
+      ...(resolved.cohortOpens ? { cohortOpens: resolved.cohortOpens } : {}),
       status: source?.kind === "subscription" ? (pickSubscription(rows)?.status ?? null) : null,
       hasBilling: rows.some((r) => Boolean(r.stripe_customer_id)),
       renewing: rows.some((r) => LIVE.has(r.status)),

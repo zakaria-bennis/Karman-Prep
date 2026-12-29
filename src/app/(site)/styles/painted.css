@@ -66,10 +66,13 @@
 /* the bar travels with the page (founder, 2026-11-11) */
 .ks.lit .hd {
   position: fixed;
-  inset: 22px var(--gutter) auto;
+  /* the bar itself starts at the very top edge, across the whole screen, with a plain color of its own: on an iPhone
+     the page slides on behind the clock, and Safari carries a bar's color up there only from a bar that touches the
+     edge. Set 22px down, it let buttons and pictures show above it (founder's picture, 2026-12-28; edge.css) */
+  inset: 0 0 auto;
   height: auto;
-  padding: 0;
-  background: none;
+  padding: max(22px, env(safe-area-inset-top)) var(--gutter) 0;
+  background: var(--wash, var(--mist));
   border-radius: 0;
   gap: 12px;
   color: var(--ink);
@@ -82,7 +85,7 @@
   content: "";
   position: absolute;
   z-index: -1;
-  inset: -22px calc(var(--gutter) * -1) -118px;
+  inset: 0 0 -118px;
   pointer-events: none;
   background: linear-gradient(
     var(--wash, var(--mist)) calc(100% - 110px),
@@ -94,16 +97,31 @@
   );
 }
 @supports (animation-timeline: scroll()) {
+  .ks.lit .hd,
   .ks.lit .hd::before {
     animation: hd-wash linear both;
     animation-timeline: scroll(root block);
     animation-range: 0 80px;
+  }
+  .ks.lit .hd {
+    animation-name: hd-edge;
   }
   /* a page too short to scroll has no timeline, and nothing to hide */
   @media (prefers-reduced-motion: no-preference) {
     .ks.lit:not(.still-motion) .hd::before {
       opacity: 0;
     }
+    .ks.lit:not(.still-motion) .hd {
+      background: none;
+    }
+  }
+}
+@keyframes hd-edge {
+  from {
+    background-color: transparent;
+  }
+  to {
+    background-color: var(--wash, var(--mist));
   }
 }
 @keyframes hd-wash {
@@ -340,9 +358,11 @@
   max-width: none;
   line-height: 1.2;
 }
+/* a title uses the whole width it is given, and breaks into even lines only when it does not fit: a narrow cap here
+   once cut five words into two or three lines on every page (founder, 2026-12-28) */
 .ks.lit h2 {
   font-size: clamp(34px, 4.3vw, 64px);
-  max-width: 18ch;
+  max-width: none;
 }
 /* one phone step for every subpage's title, so the longest stay within four lines and the main
    button stays where it was (home keeps its own) */
@@ -636,20 +656,11 @@ html.claim-go .ks .claim .fine {
     transform: none;
   }
 }
-/* the number: one solid shape of ink with its lettering cut out of it, so the painting shows through the
-   words. White lettering on an ink shape, multiplied onto the scene, leaves exactly that. */
-.ks .claim-pill {
-  display: inline-block;
-  padding: 0 0.34em 0.04em;
-  line-height: 1.12;
-  border-radius: 999px;
-  background: var(--ink);
-  color: #fff;
-  font: inherit;
-  letter-spacing: inherit;
-  white-space: nowrap;
-  mix-blend-mode: multiply;
-  transform: rotate(-1.4deg);
+/* the number stands in the sentence like the words around it, only heavier: no shape behind it, no button color and no
+   underline (founder, 2026-12-18) */
+.ks .claim .claim-num {
+  -webkit-text-stroke: 0.028em currentColor;
+  letter-spacing: 0.004em;
 }
 @media (max-width: 1100px) {
   .ks .claim {
@@ -657,8 +668,9 @@ html.claim-go .ks .claim .fine {
     padding-top: 40svh;
     padding-bottom: 12svh;
   }
+  /* the size at which the home title fills three lines, not four with room to spare */
   .ks.lit h1 {
-    font-size: clamp(40px, 7.2vw, 62px);
+    font-size: clamp(40px, 6.9vw, 58px);
   }
   .ks .claim .mist {
     background: linear-gradient(
@@ -668,6 +680,12 @@ html.claim-go .ks .claim .fine {
       color-mix(in srgb, var(--mist) 62%, transparent) 88%,
       transparent
     );
+  }
+}
+/* on a phone the home title fills four lines */
+@media (max-width: 480px) {
+  .ks.lit.page-home h1 {
+    font-size: 8.8vw;
   }
 }
 /* phones: the headline starts close under the bar, and the landscape gets the room below the button */
@@ -971,13 +989,19 @@ html.claim-go .ks .claim .fine {
    down fast, flattened for an instant, then left there a little crooked. A ring of force goes out from
    under it, and the headline jolts (.offer.hit). */
 .ks .offer h2 {
-  max-width: min(18ch, calc(100% - clamp(120px, 20vw, 260px)));
+  max-width: calc(100% - clamp(86px, 20vw, 260px));
+}
+/* on a phone the title and the stamp share the width, so the title still stands in two lines */
+@media (max-width: 480px) {
+  .ks.lit .offer h2 {
+    font-size: min(6.7vw, 31px);
+  }
 }
 .ks .gua-stamp {
   position: absolute;
   top: 0;
   right: 0;
-  width: clamp(104px, 13.5vw, 184px);
+  width: clamp(80px, 13.5vw, 184px);
   transform: rotate(-13deg);
 }
 .ks .gua-stamp svg {
@@ -1641,16 +1665,18 @@ html.claim-go .ks .claim .fine {
   height: 100%;
   object-fit: cover;
 }
-/* every tutor stands in front of the same plain frosted glass, light by day and dark by night: the photos are cut
-   out, so only what is behind each person is ours (founder, 2026-12-28: "a solid, frosted color over the original
-   background"). Also on the phone's moonrise (tutor-moon.css) and the About page (about-who.css). */
-.ks :is(.arc-dot, .mo-face img, .aw img) {
-  background: rgb(214 226 241 / 0.78);
+/* every tutor stands in front of the same plain frosted glass, sky blue by day and evening violet by night: the photos
+   are cut out, so only what is behind each person is ours (founder, 2026-12-28: "a solid, frosted color over the
+   original background"). Both are a clear step away from the valley behind them: nearer to its color, the circles
+   looked empty, as if the background were missing. Also on the phone's moonrise (tutor-moon.css), the About page (about-who.css)
+   and Private tutoring (private.css). */
+.ks :is(.arc-dot, .mo-face img, .aw img, .pv-team img) {
+  background: rgb(146 181 222 / 0.94);
   -webkit-backdrop-filter: blur(20px) saturate(1.4);
   backdrop-filter: blur(20px) saturate(1.4);
 }
-.ks[data-mode="dark"] :is(.arc-dot, .mo-face img, .aw img) {
-  background: rgb(56 50 88 / 0.8);
+.ks[data-mode="dark"] :is(.arc-dot, .mo-face img, .aw img, .pv-team img) {
+  background: rgb(112 98 170 / 0.94);
 }
 .ks .arc-title {
   position: absolute;
@@ -2457,11 +2483,6 @@ html.claim-go .ks .claim .fine {
 /* words and marks that sit straight on the scene turn cream */
 .ks.lit[data-mode="dark"] :is(.lede, .fine) {
   color: var(--cream);
-}
-.ks.lit[data-mode="dark"] .claim-pill {
-  background: var(--cream);
-  color: var(--ink);
-  mix-blend-mode: normal;
 }
 .ks.lit[data-mode="dark"] .gua-sig svg,
 .ks.lit[data-mode="dark"] .gua-stamp :is(circle, .thin) {

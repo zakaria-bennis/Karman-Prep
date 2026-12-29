@@ -24,6 +24,8 @@ import "server-only";
  */
 import { cohortEnded } from "@/lib/checkout/cohort-ended";
 import { latestCohortSat, programSatDate } from "@/lib/plans/cohort-sat";
+import { accessDateOf } from "@/lib/plans/access-date";
+import { satDateMovesOf } from "@/lib/plans/sat-date-moves";
 import { isPurchaseAccessOpen } from "@/lib/plans/purchase-access";
 import { isGrantCurrent } from "@/lib/plans/resolve";
 import type { PlanGrant } from "@/lib/plans/plan-data";
@@ -139,6 +141,10 @@ export async function seatsToPlace(now = new Date()): Promise<ToPlace[] | null> 
             )
         )
       : [];
+    const moves = await satDateMovesOf(
+      db,
+      users.map((u) => u.clerk_id)
+    );
     // the Central day, as the Cohort check counts it (src/lib/dates/test-day.ts)
     const today = centralDay(now);
     type Cohort = Parameters<typeof cohortEnded>[0] & { tier?: string | null };
@@ -175,7 +181,8 @@ export async function seatsToPlace(now = new Date()): Promise<ToPlace[] | null> 
 
     // the SAT a Cohort purchase ends with, as the plan check reads it (plans/resolve.ts, cohort-sat.ts):
     // its own seat's program SAT always, and its student's Cohort classes (left_at empty) still on sale
-    // when it was bought (an old class never dates a Cohort bought again); else the saved SAT date
+    // when it was bought (an old class never dates a Cohort bought again); else the date their access
+    // follows (access-date.ts)
     const satDayOf = (u: User | undefined, ownPrograms: (string | null)[], since: string | null) =>
       latestCohortSat({
         own: ownPrograms.map(programSatDate),
@@ -188,8 +195,13 @@ export async function seatsToPlace(now = new Date()): Promise<ToPlace[] | null> 
           : [],
         startsAt: since,
       }) ??
-      u?.sat_test_date?.slice(0, 10) ??
-      null;
+      (u
+        ? accessDateOf({
+            saved: u.sat_test_date,
+            moves: moves.get(u.clerk_id) ?? [],
+            since,
+          }).day
+        : null);
     const refOf = (s: Seat) =>
       [`reservation:${s.id}`, s.stripe_checkout_session_id].filter(Boolean);
     const isCurrent = (g: Grant) =>

@@ -72,7 +72,7 @@ describe("the ways to pay on the plan's payment page", () => {
   });
 
   it("offers a Pro plan with free days the ways that can be kept on file", async () => {
-    expect(await waysOf(renewing, 3)).toEqual(["card", "cashapp", "amazon_pay"]);
+    expect(await waysOf(renewing, 3)).toEqual(["card", "cashapp"]);
   });
 
   it("keeps the bank for a Private package", async () => {

@@ -108,7 +108,10 @@ function SatDays({
   };
   return (
     <>
-      <p className={s.sheetLine}>{v.first} sees the new date in their portal.</p>
+      <p className={s.sheetLine}>
+        {v.first} sees the new date in their portal.
+        {v.track === "private" && " A later date keeps Pro open until then."}
+      </p>
       <ul className={s.days}>
         {list.dates.map((day) => {
           const on = list.ticked.has(day);

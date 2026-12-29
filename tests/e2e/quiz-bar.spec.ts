@@ -5,6 +5,7 @@ import {
   type BrowserContextOptions,
   type Page,
 } from "@playwright/test";
+import { toChoiceQuestion } from "./support/choice-question";
 
 // The quiz bar after the founder's notes of 2026-12-09:
 //  - crossing out lives inside each answer: a small button at the choice's edge that slides out
@@ -21,6 +22,7 @@ import {
 // answer, then crossing it out, and one of a finger crossing an answer out on a phone, to
 // quiz-screens/bar-video/. The E2E workflow uploads quiz-screens/.
 
+const STUDENT = "dev_seed_student_mid";
 const CURRENT = "[data-quiz-frame]:not([data-exiting])";
 const pane = (page: Page) => page.locator(`${CURRENT} [data-quiz-pane="question"]`);
 const stem = (page: Page) => pane(page).locator("[data-ink-block='stem']").first();
@@ -139,7 +141,7 @@ async function checkTouchTools(page: Page, where: string, phone: boolean) {
 async function signIn(page: Page) {
   await page.route(/^http:\/\/(localhost|127\.0\.0\.1)[:/]/, (route) =>
     route.continue({
-      headers: { ...route.request().headers(), "x-dev-as": "dev_seed_student_mid" },
+      headers: { ...route.request().headers(), "x-dev-as": STUDENT },
     })
   );
   await page.addLocatorHandler(page.getByRole("dialog", { name: /Help us debug/i }), (d) =>
@@ -187,14 +189,7 @@ async function startQuiz(page: Page, look: Look, touch: boolean) {
   await press(page.getByRole("button", { name: /^Start endless/ }).first());
   await expect(stem(page)).toBeVisible({ timeout: 60_000 });
   await page.addStyleTag({ content: "nextjs-portal { visibility: hidden !important; }" });
-  // a typed-answer question first: answer it and go on (two at most; three misses end a run)
-  for (let i = 0; i < 2 && (await radios(page).count()) === 0; i++) {
-    await page.locator("#quiz-numeric-answer").fill("7");
-    await page.getByRole("button", { name: "Submit" }).click();
-    await page.getByRole("button", { name: /^Next/ }).click();
-    await expect(stem(page)).toBeVisible();
-  }
-  await expect(radios(page).first()).toBeVisible();
+  await toChoiceQuestion(page, STUDENT);
 }
 
 async function open(

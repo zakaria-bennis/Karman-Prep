@@ -52,6 +52,6 @@ test("held still, the research is read and the hall is not offered", async ({ pa
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/research");
   await expect(page.locator("#top.gl")).not.toHaveAttribute("data-walk", "");
-  await expect(page.locator(".gl-rail")).toBeHidden();
+  await expect(page.locator(".gl-way")).toBeHidden();
   await expect(page.locator("#ai h2")).toBeAttached();
 });

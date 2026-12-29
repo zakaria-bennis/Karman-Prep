@@ -29,7 +29,16 @@ it("is drawn after the page is taken over, not differently from the server", asy
       scores={[1130, 1200, 1280]}
       guaranteed={1330}
       end="2027-05-02"
-      words={{ score: "Score", test: "Test {n}", gained: "{n}", first: "First", goal: "Goal" }}
+      words={{
+        score: "Score",
+        test: "Test {n}",
+        next: "Next class: {what}",
+        classes: ["Commas"],
+        last: "Ready",
+        gained: "{n}",
+        first: "First",
+        goal: "Goal",
+      }}
     />
   );
   const place = document.createElement("div");

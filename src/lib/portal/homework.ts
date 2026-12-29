@@ -15,6 +15,8 @@ import { pieceLine } from "@/lib/school/piece";
 import { SKILLS } from "@/app/dashboard/student/_portal/skills72";
 import type { Kind, Sort, Work } from "@/app/dashboard/student/_portal/homeworkData";
 import { sessionStarts } from "@/lib/exams/store";
+import { PLACEMENT_FORM } from "@/lib/exams/placement";
+import type { EntryState } from "@/lib/score-reports/rules";
 import { FALLBACK_TIME_ZONE, hasSessions, sessionHold } from "@/lib/exams/start-rule";
 import type { ExamOpens } from "./exam-hold";
 import { between } from "./progress";
@@ -257,6 +259,19 @@ export function homeworkOf(
     examOpensOn: held?.opensOn ?? null,
     failed,
   };
+}
+
+/** Today while a Cohort seat waits to open: the study plan's placement exam is the Cohort's own, so it is due
+ *  the day the Cohort's is (exams/placement-due.ts), as the starting score's card says. */
+export function withPlacementDue(
+  homework: RealHomework,
+  entry: Pick<EntryState, "done" | "placementDue"> | null,
+  today: string
+): RealHomework {
+  const { plan } = homework;
+  const due = entry && !entry.done ? entry.placementDue : null;
+  if (!plan?.examDue || plan.examForm !== PLACEMENT_FORM || !due || due < today) return homework;
+  return { ...homework, plan: { ...plan, examDue: due } };
 }
 
 /** A workshop, as Today and the Library show it: its sides, and whether it covers a skill the student is

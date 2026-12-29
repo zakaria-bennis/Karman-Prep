@@ -11,6 +11,8 @@ import { packageSaleEndsFor } from "@/lib/checkout/package-rules";
 import { hoursOffer } from "@/lib/checkout/sale-window";
 import { loadPortalData } from "@/lib/portal/load";
 import { studentContextFor } from "@/lib/student/context";
+import { dateAskWithHours } from "@/lib/student/keep-pro-open";
+import { childProUntilLine } from "@/lib/plans/keep-pro-words";
 import { PLAN_NAMES } from "@/lib/student/plan-gate";
 import type { PlanId } from "@/lib/plans/catalog";
 import { hoursLedger } from "@/lib/bookings/rules";
@@ -176,29 +178,31 @@ async function loadChild(
   const failed = new Set<ChildPart>();
   const lost = (part: ChildPart) => () => failed.add(part);
   const today = dayKey(now.getTime());
-  const [data, sessions, notes, thread, chat, parents, tests, marks, moves] = await Promise.all([
-    loadPortalData(studentCtx),
-    quiet(sessionsFor(db, child, now), { upcoming: [], past: [] }, "sessions", lost("sessions")),
-    quiet(tutorNotes(db, child.id), [], "tutor notes", lost("notes")),
-    ctx.isAdmin && !ctx.children.some((c) => c.id === child.id)
-      ? []
-      : quiet(
-          loadFamilyThread(ctx.viewer.userId, child.id, db, { strict: true }),
-          [],
-          "family thread",
-          lost("messages")
-        ),
-    quiet(tutorChat(db, child.id), { tutor: null, lines: [] }, "tutor chat", lost("chat")),
-    quiet(
-      connectedParents(child.id, db, { parentUserId: ctx.viewer.userId }),
-      [],
-      "parents",
-      lost("parents")
-    ),
-    quiet(weeklyTestsOf(db, child.clerkId), [], "weekly tests"),
-    quiet(attendanceOf(db, child.id), [], "class attendance"),
-    quiet(readMoves(db, child.clerkId), [], "level moves", lost("raised")),
-  ]);
+  const [data, sessions, notes, thread, chat, parents, tests, marks, moves, ask] =
+    await Promise.all([
+      loadPortalData(studentCtx),
+      quiet(sessionsFor(db, child, now), { upcoming: [], past: [] }, "sessions", lost("sessions")),
+      quiet(tutorNotes(db, child.id), [], "tutor notes", lost("notes")),
+      ctx.isAdmin && !ctx.children.some((c) => c.id === child.id)
+        ? []
+        : quiet(
+            loadFamilyThread(ctx.viewer.userId, child.id, db, { strict: true }),
+            [],
+            "family thread",
+            lost("messages")
+          ),
+      quiet(tutorChat(db, child.id), { tutor: null, lines: [] }, "tutor chat", lost("chat")),
+      quiet(
+        connectedParents(child.id, db, { parentUserId: ctx.viewer.userId }),
+        [],
+        "parents",
+        lost("parents")
+      ),
+      quiet(weeklyTestsOf(db, child.clerkId), [], "weekly tests"),
+      quiet(attendanceOf(db, child.id), [], "class attendance"),
+      quiet(readMoves(db, child.clerkId), [], "level moves", lost("raised")),
+      quiet(dateAskWithHours(child.clerkId, now), null, "how long Pro stays open"),
+    ]);
   if (data.unread?.includes("progress")) failed.add("progress");
   if (data.unread?.includes("schedule")) failed.add("hours");
   if (data.proGuarantee?.workUnread) failed.add("guarantee");
@@ -291,6 +295,8 @@ async function loadChild(
     name: child.name,
     planId,
     planName: PLAN_NAMES[planId] ?? "Free",
+    ...(data.cohortOpens ? { cohortOpens: data.cohortOpens } : {}),
+    ...(ask ? { proUntil: childProUntilLine(ask, child.firstName) } : {}),
     guaranteed,
     private: planId === "private-10" || planId === "private-20",
     testDate: data.testDate,

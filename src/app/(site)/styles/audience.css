@@ -13,7 +13,7 @@
 }
 
 /* ---------- the cream panels these pages draw on the painting: rounded, lifted, never hard-edged ---------- */
-.ks :is(.au-sum, .au-report, .au-form) {
+.ks .au-form {
   --a: #2449b8;
   position: relative;
   min-width: 0;
@@ -24,7 +24,7 @@
     0 26px 50px -32px rgba(29, 26, 34, 0.7),
     0 0 0 1px rgba(29, 26, 34, 0.06);
 }
-.ks.lit[data-mode="dark"] :is(.au-sum, .au-report, .au-form) {
+.ks.lit[data-mode="dark"] .au-form {
   --a: #8fb0ff;
   background: var(--card-night);
   color: var(--cream);
@@ -37,226 +37,6 @@
     opacity: 0;
     transform: translateY(10px) scale(0.92);
   }
-}
-
-/* ---------- the opening's sum (SeatSum.tsx): a slider, then two tiles of what it costs ---------- */
-.ks .au-sum {
-  display: grid;
-  gap: 18px;
-  padding: clamp(22px, 2.6vw, 34px);
-}
-.ks .au-dial {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: end;
-  gap: 6px 16px;
-}
-.ks .au-dial label {
-  font-size: 16px;
-  font-weight: 600;
-  padding-bottom: 8px;
-}
-.ks.lit .au-dial output.num {
-  font-size: clamp(38px, 3.8vw, 56px);
-  line-height: 1;
-  white-space: nowrap;
-  animation: au-pop 0.35s var(--spring) both;
-}
-.ks .au-dial output span {
-  font-size: 16px;
-  font-weight: 600;
-  letter-spacing: 0;
-  color: var(--ink2);
-}
-.ks .au-dial input {
-  grid-column: 1 / -1;
-  width: 100%;
-  height: 44px;
-  margin: 0;
-  background: transparent;
-  cursor: pointer;
-  -webkit-appearance: none;
-  appearance: none;
-  touch-action: pan-y pinch-zoom; /* two fingers still zoom the page */
-}
-.ks .au-dial input::-webkit-slider-runnable-track {
-  height: 12px;
-  border-radius: 6px;
-  background: linear-gradient(
-    90deg,
-    var(--a) 0 calc(15px + var(--v) * (100% - 30px)),
-    color-mix(in srgb, var(--ink) 12%, transparent) 0
-  );
-}
-.ks .au-dial input::-moz-range-track {
-  height: 12px;
-  border-radius: 6px;
-  background: color-mix(in srgb, var(--ink) 12%, transparent);
-}
-.ks .au-dial input::-moz-range-progress {
-  height: 12px;
-  border-radius: 6px;
-  background: var(--a);
-}
-.ks .au-dial input::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 30px;
-  height: 30px;
-  margin-top: -9px;
-  border: 0;
-  border-radius: 50%;
-  background: var(--cream);
-  box-shadow:
-    inset 0 0 0 5px var(--a),
-    0 8px 16px -8px rgba(29, 26, 34, 0.8);
-  transition: transform 0.3s var(--spring);
-}
-.ks .au-dial input::-moz-range-thumb {
-  width: 30px;
-  height: 30px;
-  border: 0;
-  border-radius: 50%;
-  background: var(--cream);
-  box-shadow:
-    inset 0 0 0 5px var(--a),
-    0 8px 16px -8px rgba(29, 26, 34, 0.8);
-}
-.ks .au-dial input:active::-webkit-slider-thumb {
-  transform: scale(1.14);
-}
-.ks .au-dial input:focus {
-  outline: none;
-}
-.ks .au-dial input:focus-visible {
-  outline: var(--ring-w) solid var(--ink);
-  outline-offset: var(--ring-gap);
-  border-radius: 12px;
-}
-.ks .au-tiles {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 12px;
-}
-.ks .au-tile {
-  margin: 0;
-  display: grid;
-  align-content: start;
-  gap: 4px;
-  padding: 16px 18px 18px;
-  border-radius: 22px;
-  background: color-mix(in srgb, var(--ink) 6%, transparent);
-}
-.ks .au-tile span {
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.3;
-  color: var(--ink2);
-}
-.ks.lit .au-tile b.num {
-  font-size: clamp(36px, 3.6vw, 54px);
-  line-height: 1.02;
-  overflow-wrap: anywhere;
-  animation: au-pop 0.45s var(--spring) both;
-}
-.ks .au-tile small {
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.35;
-  color: var(--ink2);
-}
-.ks .au-tile.au-free {
-  background: var(--a);
-  color: #fff;
-}
-.ks .au-tile.au-free span {
-  color: rgba(255, 255, 255, 0.86);
-}
-.ks .au-aside {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 600;
-  line-height: 1.4;
-  color: var(--ink2);
-}
-.ks.lit[data-mode="dark"] :is(.au-dial output span, .au-tile span, .au-tile small, .au-aside) {
-  color: #cdc7d6;
-}
-.ks.lit[data-mode="dark"] .au-tile {
-  background: rgba(255, 250, 243, 0.08);
-}
-.ks.lit[data-mode="dark"] .au-tile.au-free {
-  background: var(--a);
-  color: #17151c;
-}
-.ks.lit[data-mode="dark"] .au-tile.au-free span {
-  color: rgba(23, 21, 28, 0.78);
-}
-.ks.lit[data-mode="dark"] .au-dial input::-webkit-slider-runnable-track {
-  background: linear-gradient(
-    90deg,
-    var(--a) 0 calc(15px + var(--v) * (100% - 30px)),
-    rgba(255, 250, 243, 0.16) 0
-  );
-}
-.ks.lit[data-mode="dark"] .au-dial input::-moz-range-track {
-  background: rgba(255, 250, 243, 0.16);
-}
-.ks.lit[data-mode="dark"] .au-dial input::-webkit-slider-thumb {
-  background: var(--card-night);
-}
-.ks.lit[data-mode="dark"] .au-dial input::-moz-range-thumb {
-  background: var(--card-night);
-}
-.ks.lit[data-mode="dark"] .au-dial input:focus-visible {
-  outline-color: var(--cream);
-}
-@media (max-width: 420px) {
-  .ks .au-tiles,
-  .ks .au-dial {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .ks .au-dial label {
-    padding-bottom: 0;
-  }
-}
-
-/* ---------- a figure card (the partner map) ---------- */
-.ks .au-report {
-  margin: 0;
-  display: grid;
-  gap: 16px;
-  padding: 0 0 20px;
-  overflow: hidden;
-}
-.ks .au-report > header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 16px;
-  background: color-mix(in srgb, var(--ink) 5%, transparent);
-  border-bottom: 1px solid color-mix(in srgb, var(--ink) 10%, transparent);
-}
-.ks .au-report > header b {
-  font-family: var(--font-young-serif), Georgia, serif;
-  font-weight: 400;
-  font-size: 18px;
-}
-.ks .au-report > :not(header) {
-  margin: 0 clamp(16px, 2vw, 24px);
-}
-.ks .au-report figcaption {
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--ink2);
-}
-.ks.lit[data-mode="dark"] .au-report > header {
-  background: rgba(255, 250, 243, 0.06);
-  border-color: rgba(255, 250, 243, 0.14);
-}
-.ks.lit[data-mode="dark"] .au-report figcaption {
-  color: #cdc7d6;
 }
 
 /* ---------- a list of ticks on a cream card (what you get) ---------- */
@@ -518,7 +298,7 @@
 }
 
 /* ---------- numbers that count up when they arrive (CountUp.tsx): the real number is hidden under a counter
-   that climbs from 0 on the same digits, then hands back. Used by the sample report here and About's gain. ---------- */
+   that climbs from 0 on the same digits, then hands back. Used by the partner map and About's gain. ---------- */
 @property --cu-n {
   syntax: "<integer>";
   inherits: true;
@@ -539,13 +319,10 @@
   opacity: 0;
   pointer-events: none;
 }
-.ks .pg-in.rv.on .au-report .cu {
-  animation: cu-n 1.3s cubic-bezier(0.16, 1, 0.3, 1) 0.35s backwards;
-}
-.ks :is(.ab-stat, .pg-in.rv.on .au-report) .cu > span {
+.ks .ab-stat .cu > span {
   animation: cu-hide 1.35s linear 0.3s backwards;
 }
-.ks :is(.ab-stat, .pg-in.rv.on .au-report) .cu::after {
+.ks .ab-stat .cu::after {
   animation: cu-show 1.35s linear 0.3s backwards;
 }
 @keyframes cu-n {

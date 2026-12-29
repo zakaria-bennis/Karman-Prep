@@ -703,13 +703,6 @@
   .ks .ct-log > div > :last-child {
     scroll-margin-bottom: 84px;
   }
-  /* the light and dark switch waits at the foot of the page: in its corner it would cover the message's arrow */
-  .ks:has(.ct) {
-    position: relative;
-  }
-  .ks:has(.ct) .theme.theme.theme {
-    position: absolute;
-  }
   .ks .ct-bar {
     position: sticky;
     z-index: 2;

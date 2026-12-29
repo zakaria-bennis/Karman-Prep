@@ -6,6 +6,9 @@ export interface Buyer {
   email: string;
 }
 
+/** What the seat's student has on their account now; "unknown" when it can't be told to this visitor. */
+export type StudentHas = "free" | "pro" | "unknown";
+
 export interface Reservation {
   id: string;
   status: "started" | "paid" | "placed" | "cancelled";

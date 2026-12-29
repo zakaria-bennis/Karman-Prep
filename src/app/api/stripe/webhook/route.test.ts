@@ -344,8 +344,7 @@ it("stores the plan id, billing term, status and period end", async () => {
       status: "active",
       current_period_end: "2027-01-01T00:00:00.000Z",
       cancel_at_period_end: false,
-      cancel_at: null,
-      canceled_at: null,
+      ...{ cancel_at: null, canceled_at: null, trial_end: null },
     },
     { onConflict: "stripe_subscription_id" }
   );

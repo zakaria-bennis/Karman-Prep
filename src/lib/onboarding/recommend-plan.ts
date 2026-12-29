@@ -202,7 +202,7 @@ function selfPaced(signals: string[], opener: string): Recommendation {
   return {
     planId: "pro",
     headline: PRO_PLAN.name,
-    why: `${opener} ${PRO_PLAN.name} opens every question, the hardest included, with full-length practice tests.`,
+    why: `${opener} ${PRO_PLAN.name} opens every question, with full-length practice tests.`,
     signals,
     alsoConsidered: {
       planId: "cohort",

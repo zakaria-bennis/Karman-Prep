@@ -73,13 +73,15 @@ function withLetters(text: string, letters: Letters): ReactNode {
   );
 }
 
-/** Words as they are printed, with what must stay together kept on one line. */
+/** Words as they are printed, with what must stay together kept on one line. Whatever this file holds on one
+ *  line carries data-nowrap, which the quiz's stylesheets ask for: asking for the style itself slows every
+ *  animation on the page (src/app/has-style.test.ts). */
 function printed(text: string, letters: Letters = null): ReactNode {
   const pieces = keptPieces(printedMarks(text));
   if (pieces.length === 1) return withLetters(pieces[0], letters);
   return pieces.map((piece, i) =>
     i % 2 ? (
-      <span key={i} style={{ whiteSpace: "nowrap" }}>
+      <span key={i} data-nowrap="" style={{ whiteSpace: "nowrap" }}>
         {withLetters(piece, letters)}
       </span>
     ) : (
@@ -153,6 +155,7 @@ function Blank({ close, next }: { close: boolean; next: boolean }) {
         {close && " "}
         <span
           data-blank-fill={fill.tone}
+          data-nowrap={fill.text.length < 13 ? "" : undefined}
           style={{
             borderBottom: "2px solid currentColor",
             // a little of the text's own ink, so that a word on light glass is dark enough to read
@@ -351,14 +354,16 @@ export default function MathText({
           return (
             <Fragment key={i}>
               {open ? (
-                <span style={{ whiteSpace: "nowrap" }}>
+                <span data-nowrap="" style={{ whiteSpace: "nowrap" }}>
                   {open}
                   {math}
                 </span>
               ) : (
                 math
               )}{" "}
-              <span style={{ whiteSpace: "nowrap" }}>{parts[2]}</span>
+              <span data-nowrap="" style={{ whiteSpace: "nowrap" }}>
+                {parts[2]}
+              </span>
               {calculator && sourceAction(s.latex)}
             </Fragment>
           );
@@ -376,7 +381,7 @@ export default function MathText({
         return (
           <Fragment key={i}>
             {(mark || open) && s.latex.length <= 60 ? (
-              <span style={{ whiteSpace: "nowrap" }}>
+              <span data-nowrap="" style={{ whiteSpace: "nowrap" }}>
                 {open}
                 {math}
                 {mark}
