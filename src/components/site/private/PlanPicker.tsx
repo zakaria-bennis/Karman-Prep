@@ -2,8 +2,7 @@
 
 // The two private packages, side by side and the same size: Private 10 in shimmering black, Private 20 in
 // shimmering blue with one ribbon across its corner, what it saves. The plan under the pointer (or holding the keyboard focus)
-// lifts and lights up a little. Either button goes to the free-call form at the bottom of the page, and
-// tells it which plan was chosen.
+// lifts and lights up a little. Either button goes to checkout with its plan.
 import { Arrow } from "@/components/site/parts";
 
 export interface Plan {
@@ -20,9 +19,8 @@ export interface Plan {
 
 function Tick() {
   return (
-    <svg className="pg-tick" viewBox="0 0 20 20" aria-hidden="true">
-      <circle cx="10" cy="10" r="10" />
-      <path d="M5.5 10.5l3 3 6-7" />
+    <svg className="pl-tick" viewBox="0 0 22 22" aria-hidden="true">
+      <path d="M4 11.500l4.800 4.800L18 6.500" />
     </svg>
   );
 }
