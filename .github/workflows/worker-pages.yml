@@ -29,7 +29,9 @@ on:
       - .github/workflows/worker-pages.yml
 
 concurrency:
-  group: worker-pages-${{ github.ref }}
+  # A draft's short run and the full run are kept apart: pushed and marked ready in the same second, the
+  # draft's run would cancel the full one.
+  group: worker-pages-${{ github.ref }}-${{ github.event.pull_request.draft && 'draft' || 'full' }}
   cancel-in-progress: true
 
 jobs:

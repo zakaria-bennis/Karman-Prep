@@ -7,6 +7,7 @@
 // weeks under the screens say the same and can be pressed. With less motion it stands on the last one. Beside
 // them, what a parent follows and does there.
 import { useEffect, useRef, useState } from "react";
+import ByMode from "@/components/site/ByMode";
 import MacFrame from "@/components/site/MacFrame";
 import PhoneFrame, { PhoneStatus } from "@/components/site/PhoneFrame";
 import { useStill } from "@/lib/painting/useStill";
@@ -71,9 +72,9 @@ export default function PortalWeeks({
 
   const shots = (size: "desk" | "phone") =>
     weeks.map((k, i) => (
-      <img
+      <ByMode
         key={k.shot}
-        src={`/site/program/${k.shot}-${size}.webp`}
+        src={`/site/program/${k.shot}-${size}`}
         alt={
           i === at
             ? w.alt
@@ -86,8 +87,6 @@ export default function PortalWeeks({
         data-on={i === at || undefined}
         width={size === "desk" ? 1520 : 412}
         height={size === "desk" ? 983 : 903}
-        loading="lazy"
-        decoding="async"
       />
     ));
   const against = (score: number) =>

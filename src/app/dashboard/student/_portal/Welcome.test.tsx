@@ -12,7 +12,7 @@ vi.mock("gsap", () => ({
 vi.mock("./portalData", () => ({ usePortalData: () => m.portal }));
 vi.mock("./HomeworkBuddy", () => ({ Buddy: () => null }));
 vi.mock("./homeworkMotion", () => ({ calm: () => true }));
-vi.mock("./scheduleMotion", () => ({ confetti: () => () => {} }));
+vi.mock("@/components/shared/confetti", () => ({ confetti: () => () => {} }));
 vi.mock("./settingsStore", () => ({ setSetting: vi.fn() }));
 vi.mock("@/lib/portal/settings-actions", () => ({ actionSaveTest: vi.fn() }));
 vi.mock("@/lib/portal/welcome-actions", () => ({ actionWelcomed: vi.fn() }));
