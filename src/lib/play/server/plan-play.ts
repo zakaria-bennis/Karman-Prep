@@ -12,8 +12,9 @@ import type { RunRecord, RunResponse, RunResult } from "@/lib/assembler/run-type
 import { sourceInRun } from "@/lib/assembler/variant-source";
 import { answerCoins, coinsFor, RIGHT_LABEL, type CoinActivity } from "@/lib/coins/earn";
 import { challengeDayKey } from "@/lib/daily-challenge/selection";
+import { halfAnswered } from "@/lib/student/time-trial";
 import { skill72 } from "@/lib/skills/ids72";
-import { dailyMoves, SET_SIZE, setAnswersOf, setMove } from "../mastery";
+import { DAILY_TOP_LEVEL, dailyMoves, SET_SIZE, setAnswersOf, setMove } from "../mastery";
 import type { Level72, PlayForm, PlayResult } from "../types";
 import { historyBefore } from "./answered-before";
 import { coinBalance, currentMultiplierRead, runCoinsOf, type RunBank } from "./coins";
@@ -152,6 +153,16 @@ export async function planPlay(
           before: was(m.skillId),
           after: { level: m.to, sets: was(m.skillId)?.sets ?? 0, atRisk: m.risk === "at" },
         });
+      // a Silver with none saved is read from the answers (level72.ts), this ten's now among them, and those
+      // could make it Gold: it is saved as it stands
+      const moved = new Set(moves.map((m) => m.skillId));
+      for (const id of ok ? new Set(answers.map((a) => a.skillId)) : [])
+        if (levels.get(id) === DAILY_TOP_LEVEL && !was(id) && !moved.has(id))
+          writes.levels72.push({
+            skillId: id,
+            before: null,
+            after: { level: DAILY_TOP_LEVEL, sets: 0, atRisk: false },
+          });
       // the days unread when the run finished (finishRun): no streak shown, coins kept unpaid
       if (result.streak === undefined) streakUnread = run.scope ?? challengeDayKey(new Date());
       else out.streak = { days: result.streak };
@@ -185,10 +196,13 @@ export async function planPlay(
       : rows
           .map((r, i) => ({ questionId: r.questionId, coins: answerCoins(paying[i]) }))
           .filter((r) => r.coins > 0);
+    // a question left blank in a time trial is no answer: a round handed in with none pays nothing, and one
+    // with fewer than half pays only its right answers
+    const given = paying.filter((_, i) => rows[i].studentAnswer !== "");
     const earned = coinsFor({
       activity: ACTIVITY[play.mode],
-      // a question left blank in a time trial is no answer: a round handed in with none pays nothing
-      answers: paying.filter((_, i) => rows[i].studentAnswer !== ""),
+      answers: given,
+      finished: play.mode !== "trial" || halfAnswered(given.length, rows.length),
       levelsUp,
       streakDays: out.streak?.days,
       multiplier: multiplier ?? 1,

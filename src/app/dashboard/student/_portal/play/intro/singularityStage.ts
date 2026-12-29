@@ -207,7 +207,13 @@ async function make(wanted: () => boolean): Promise<Made | null> {
   await import("three");
   await quiet();
   if (!wanted()) return null;
-  const stage = await stageOn(document.createElement("canvas"));
+  // the way to the graphics chip is opened first, a step of its own: in a page that has drawn nothing in 3D yet it
+  // takes as long as the rest of the stage. The renderer is given this same one.
+  const canvas = document.createElement("canvas");
+  if (!canvas.getContext("webgl2")) return null;
+  await quiet();
+  if (!wanted()) return null;
+  const stage = await stageOn(canvas);
   if (!stage) return null;
   await quiet();
   const { THREE, renderer, scene, camera } = stage;

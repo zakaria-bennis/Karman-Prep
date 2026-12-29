@@ -25,6 +25,7 @@ import * as Sentry from "@sentry/nextjs";
 import { checkoutMade } from "./checkout-made";
 import { tellDuplicatePayment } from "./duplicate";
 import { alertCohortOverPrivate, endPlansForSeat } from "@/lib/checkout/package-rules";
+import { refusedName } from "@/lib/moderation/names";
 import { formatPrice } from "@/lib/marketing/offer";
 import { bankFailed, notAtStripe } from "@/lib/billing/rules";
 import { seatWentBack } from "@/lib/billing/given-back";
@@ -49,7 +50,7 @@ import { detailsSchema, emailSchema, registrationSchema, seatSchema } from "./sc
 
 export type ReserveResult<T> =
   | { ok: true; value: T }
-  | { ok: false; error: "invalid" | "closed" | "server" | "role" }
+  | { ok: false; error: "invalid" | "closed" | "server" | "role" | "name" }
   /** The student still has Private hours to use (hours-first.ts); `line` says so. */
   | { ok: false; error: "hours"; line: string };
 
@@ -155,6 +156,7 @@ export async function saveDetails(
   const parsed = detailsSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "invalid" };
   const d = parsed.data;
+  if (refusedName(d.studentFirst)) return { ok: false, error: "name" };
   const db = createAdminClient();
   const { data: row } = await db.from(TABLE).select("*").eq("id", d.reservationId).maybeSingle();
   const made = row && buyerOf(row as Reservation) === buyer.clerkId && (await checkoutMade(row));

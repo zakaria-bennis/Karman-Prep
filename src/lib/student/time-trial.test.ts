@@ -12,6 +12,7 @@ import {
   barLine,
   baselineAccuracy,
   formatClock,
+  halfAnswered,
   nextStanding,
   scoreRound,
   skillsStanding,
@@ -155,6 +156,15 @@ describe("scoreRound", () => {
   });
   it("is not passed when the clock runs out first, however accurate", () => {
     expect(round(first, 24, 24, 2600)).toMatchObject({ timeUp: true, held: false });
+  });
+  it("counts as done from half its questions answered, right or not (founder, 2026-12-29)", () => {
+    // 27 questions: 13 are not half, 14 are
+    expect(round(first, 0, 0).counted).toBe(false);
+    expect(round(first, 13, 13).counted).toBe(false);
+    expect(round(first, 0, 14).counted).toBe(true);
+    // exactly half of an even number
+    expect([halfAnswered(10, 22), halfAnswered(11, 22)]).toEqual([false, true]);
+    expect(halfAnswered(0, 0)).toBe(false);
   });
   it("is not time-up when every question was answered", () => {
     expect(round(first, 20, 27, 2400).timeUp).toBe(false);

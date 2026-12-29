@@ -67,7 +67,7 @@ export function Meter({
 
 export type Part = { name: string; value: number; say?: string };
 
-/** A whole cut into up to four parts, darkest first, with its key underneath. */
+/** A whole cut into up to four parts, fullest first, with its key underneath. */
 export function Split({ parts, label }: { parts: Part[]; label: string }) {
   return (
     <>
@@ -131,10 +131,10 @@ export function Ring({
 
 export type DayBar = { name: string; value: number; say?: string };
 
-/** Bars side by side (days, weeks, months): each as tall as its value, the tallest darkest. */
+/** Bars side by side (days, weeks, months): each as tall as its value, the tallest at full strength. */
 export function DayBars({ bars, label, tall }: { bars: DayBar[]; label: string; tall?: boolean }) {
   const top = Math.max(...bars.map((b) => b.value), 0);
-  // the tallest is drawn darkest, unless every bar that has a value is the same height
+  // the tallest is drawn at full strength, unless every bar that has a value is the same height
   const lead = bars.some((b) => b.value > 0 && b.value < top);
   return (
     <ul

@@ -1,5 +1,5 @@
 // The Research page: a museum the visitor walks through (founder, 2026-12-24: photorealistic, "very easy to scroll", and
-// there so that people "actually read the research"). Eight studies, each beside a picture that comes to life as the
+// there so that people "actually read the research"). The studies, each beside a picture that comes to life as the
 // visitor comes to it, in one paragraph: what it found, what that means for a student, and the part of Karman built on it.
 // Read as a plain page, a week at Karman and the studies behind each part of it follow, and the close.
 // The words are ordinary text in the page, so they can be read, found and copied with or without the hall: without
@@ -16,7 +16,7 @@ import { Close } from "./parts";
 
 /** Where to read each study: its DOI, checked 2026-10-26 (the steps one 2026-12-22; tutoring's journal version and
  *  the AI one 2026-12-24). */
-export const STUDIES: Record<WorkKey, string> = {
+export const STUDIES: Record<WorkKey | "tutoring" | "feedback", string> = {
   retrieval: "https://doi.org/10.1111/j.1467-9280.2006.01693.x",
   spacing: "https://doi.org/10.1111/j.1467-9280.2008.02209.x",
   review: "https://doi.org/10.1177/1529100612453266",
@@ -27,11 +27,11 @@ export const STUDIES: Record<WorkKey, string> = {
   ai: "https://doi.org/10.1073/pnas.2422633122",
 };
 
-/** "Name = what it is = study, study | ..." */
+/** "Name = what it is = study, study | ..."; a part may have no study yet. */
 export const weekly = (line: string) =>
   line.split(" | ").map((item) => {
     const [name, what, studies] = item.split(" = ");
-    return { name, what, studies: studies.split(", ") as WorkKey[] };
+    return { name, what, studies: (studies?.split(", ") ?? []) as WorkKey[] };
   });
 
 const WEEK = ["every day", "every week", "along the way"] as const;
@@ -122,14 +122,16 @@ export default function ResearchSections() {
                   <dd key={name}>
                     <h3>{name}</h3>
                     <p>{what}</p>
-                    <p className="gl-behind">
-                      {week[studies.length > 1 ? "studies label" : "study label"]}
-                      {studies.map((key) => (
-                        <a href={`#${key}`} key={key}>
-                          {f[`${key} short`]}
-                        </a>
-                      ))}
-                    </p>
+                    {studies.length ? (
+                      <p className="gl-behind">
+                        {week[studies.length > 1 ? "studies label" : "study label"]}
+                        {studies.map((key) => (
+                          <a href={`#${key}`} key={key}>
+                            {f[`${key} short`]}
+                          </a>
+                        ))}
+                      </p>
+                    ) : null}
                   </dd>
                 ))}
               </div>

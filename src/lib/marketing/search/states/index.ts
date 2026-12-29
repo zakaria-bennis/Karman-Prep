@@ -6,6 +6,7 @@ import { CAROLINA, CAROLINA_CARD, CAROLINA_PAGE } from "./south-carolina";
 import type { StateArticle } from "./article";
 import { GEORGIA, GEORGIA_CARD } from "./georgia";
 import { LOUISIANA, LOUISIANA_CARD } from "./louisiana";
+import { TEXAS, TEXAS_CARD } from "./texas";
 import type { StateFacts } from "./types";
 import { WEST_VIRGINIA, WEST_VIRGINIA_CARD, WEST_VIRGINIA_PAGE } from "./west-virginia";
 
@@ -54,9 +55,16 @@ export const BUILT_STATES: readonly StateEntry[] = [
       "the SAT score and GPA for each TOPS award, what TOPS pays at LSU, UL Lafayette and Louisiana Tech, why the score has to come from one test day, what a score from May or June costs, and the scholarships two universities add",
     card: LOUISIANA_CARD,
   },
+  {
+    facts: TEXAS,
+    headline: TEXAS.headline,
+    holds:
+      "the SAT score that guarantees admission at Texas Tech, UT San Antonio, UT Arlington and Texas State by class rank, and at Houston and North Texas at any rank, how UT Austin and Texas A&M decide, what each score pays at Texas Tech, and the score that skips the placement test",
+    card: TEXAS_CARD,
+  },
 ];
 /** The ones written as an article (article.ts). */
-export const ARTICLES: readonly StateArticle[] = [GEORGIA, LOUISIANA];
+export const ARTICLES: readonly StateArticle[] = [GEORGIA, LOUISIANA, TEXAS];
 export const statePath = (slug: string) => `/sat-scores/${slug}`;
 /** The line that leads on from a state (components/site/states/OtherStates.tsx). */
 export const MORE_STATES = {

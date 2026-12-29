@@ -30,6 +30,7 @@ import {
 import { mergePrefs, ownStudent, portalDb, viewedStudent, type Failure } from "./own-student";
 import { isPhotoUrl } from "./prefs";
 import { prefsPatchSchema } from "./prefs-patch";
+import { REAL_LAST_NAME, REAL_NAME, refusedName } from "@/lib/moderation/names";
 import { emptySchema, nameSchema } from "./settings-schemas";
 import { storeTimeZone } from "@/lib/exams/store";
 import { STUDY_CHOICE_KEY, studyChoiceSchema } from "./study-choice";
@@ -75,9 +76,11 @@ export async function actionSaveName(
   const parsed = nameSchema.safeParse(input);
   if (!parsed.success)
     return { ok: false, error: parsed.error.issues[0]?.message ?? "Check your name." };
+  const { first, last } = parsed.data;
+  if (refusedName(first)) return { ok: false, error: REAL_NAME };
+  if (refusedName(last)) return { ok: false, error: REAL_LAST_NAME };
   const who = await ownStudent();
   if (!who.ok) return who;
-  const { first, last } = parsed.data;
   const { error } = await portalDb()
     .from("users")
     .update({ first_name: first, last_name: last || null })

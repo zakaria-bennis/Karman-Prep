@@ -189,6 +189,10 @@ describe("the first payment for a seat", () => {
     // and the account itself is not stopped
     expect(await saveDetails(details, KID)).toMatchObject({ ok: true });
     expect(m.tables.seat_reservations[0].student_first_name).toBe("Amira");
+    // a name that is a swear word is refused, and the one there stays
+    const rude = { ...details, studentFirst: "Shit" };
+    expect(await saveDetails(rude, KID)).toEqual({ ok: false, error: "name" });
+    expect(m.tables.seat_reservations[0].student_first_name).toBe("Amira");
   });
 
   it("25 hours before registration closes: opened with Stripe's own 24 hours", async () => {

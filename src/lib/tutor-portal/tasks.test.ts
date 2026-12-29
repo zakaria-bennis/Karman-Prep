@@ -132,6 +132,26 @@ describe("today's tasks", () => {
     ]);
   });
 
+  it("puts a paused student before a warned one, both before messages, and never one off the roster", () => {
+    const theo = student("theo", { homeworkOpen: 1 });
+    const pri = student("pri", { homeworkOpen: 1 });
+    const data = {
+      ...empty,
+      students: [theo, pri],
+      unread: [{ studentId: "theo", count: 1, last: "Hi", at: "x" }],
+      chatMarks: [
+        { studentId: "pri", kind: "warned" as const, at: "a" },
+        { studentId: "theo", kind: "paused" as const, at: "b", reason: "integrity" as const },
+        { studentId: "gone", kind: "paused" as const, at: "c", reason: "content" as const },
+      ],
+    };
+    expect(tasksOf(data, NOW, none).map((t) => t.id)).toEqual([
+      "paused c-theo b",
+      "warned c-pri a",
+      "chat theo x",
+    ]);
+  });
+
   it("leaves out a message or a flag from someone no longer on the roster", () => {
     const data = {
       ...empty,
