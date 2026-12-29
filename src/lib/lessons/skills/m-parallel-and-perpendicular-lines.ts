@@ -83,7 +83,7 @@ const lesson: Lesson = {
     steps: [
       "Work out the new slope by hand.",
       "Graph the given line and your answer, in parentheses as shown.",
-      "Check that your line passes through the point and looks parallel or square to the first. Press the home button after zooming, since uneven zoom bends right angles.",
+      "Check that your line passes through the point and looks parallel to the first line, or meets the first line at a right angle. Press the home button after zooming, since uneven zoom bends right angles.",
     ],
     type: ["3x+4y=8", "y=(4/3)(x-6)+2"],
     note: "By hand is faster here. The graph is a check, not the method.",

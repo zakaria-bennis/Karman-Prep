@@ -10,9 +10,10 @@ const checks: LessonChecks = {
     (x) => x ** (5 / 3 + 1 / 3),
   ],
   tries: [
-    [(x) => x ** (1 / 3 + 3 / 4), (x) => x ** (1 / 2 + 2 / 5)],
     [(x) => (3 * x ** 2) ** 3 / (9 * x ** 4), (x) => (2 * x ** 4) ** 3 / (4 * x ** 7)],
     [(x) => 5 / (x - 3) - 2 / (x + 3), (x) => 6 / (x - 1) - 4 / (x + 1)],
+    // m over the root equals the other side's exponent: m/4 = 2/3 and m/5 = 3/4
+    [4 * (2 / 3), 5 * (3 / 4)],
   ],
 };
 

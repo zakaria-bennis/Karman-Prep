@@ -9,7 +9,7 @@
 //     checkout, with no call) and the guarantee, whose page lists what the student does for it
 //   5 The free-call form: a name, a number, an email and a time
 // Words: site-copy.ts sections 31, 35, 32, 33 and 36; numbers: facts.ts.
-import { Arrow } from "@/components/site/parts";
+import { Arrow, Btn } from "@/components/site/parts";
 import { ROUTES } from "@/components/site/routes";
 import { list, pairs, section } from "@/lib/marketing/site-copy";
 import { TUTOR_PHOTOS } from "@/lib/marketing/tutors";
@@ -33,6 +33,8 @@ export default function PrivateSections({ today, sat }: { today: string; sat: st
           <div className="pg-say">
             <h1 id="top-h">{top.headline}</h1>
             <p className="lede">{top.text}</p>
+            {/* into the packages, for everyone (founder, 2026-12-28) */}
+            <Btn label={top.button} href={ROUTES.privateStart} />
             <ul className="pv-team">
               {TUTOR_PHOTOS.map((t) => (
                 <li key={t.name}>

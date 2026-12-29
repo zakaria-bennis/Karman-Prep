@@ -110,6 +110,8 @@ Not confirmed (pages truncated or not readable), so check on the first real conn
    - "View a user" (`user:read:user`) and "View a user's settings" (`user:read:settings`), for the
      set-up check
    - "Create a meeting" (`meeting:write:meeting`), so Start can make a meeting per session
+   - "Update a meeting" (`meeting:update:meeting`), so a session a Tutor plan tutor moves has its new
+     time in Zoom too. Without it the session still moves and its link still works
 4. Features, Event Subscriptions: add one. Event: Recording, **"Recording transcript files have
    completed"**. Endpoint URL: `https://karmanprep.com/api/webhooks/tutor-zoom`. Copy its Secret
    Token. Zoom checks the address when you save; the site answers it.

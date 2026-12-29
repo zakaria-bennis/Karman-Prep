@@ -719,8 +719,8 @@ checks": no spillage, no overlaps, as good to look at on a phone as on desktop.
   goal line. In code: `lessIsBetter` on the stat (`progressStats.ts`), `flip` on `Graph` and `Spark`,
   and `wayOf(change, lessIsBetter)`. The ticker still shows the change in time ("−0:07 all time"),
   now in green when it is a gain. His earlier rule holds everywhere: a line that falls is never green.
-- **The Mistake Log is its own page in the menu** (`MistakeLog.tsx`, `MistakeLogViews.tsx`,
-  `MistakeLogSift.tsx`, `mistakeLog.module.css`; stand-in data in `mistakeLogData.ts`). It was first
+- **The Mistake Log is its own page in the menu** (`MistakeLog.tsx`, `MistakeSet.tsx`,
+  `MistakeLogBar.tsx`, `MistakeLogRows.tsx`, `MistakeLogViews.tsx`; its data in `mistakeLogData.ts`). It was first
   built the same day as "History", a page behind a button on Progress; he renamed it and moved it.
   Do not bring the History name or the button back.
 - **Where it sits.** Desktop menu, every plan: right under Progress, before Rewards. Phone bar for

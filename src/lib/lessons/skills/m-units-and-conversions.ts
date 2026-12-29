@@ -56,7 +56,7 @@ const lesson: Lesson = {
   traps: [
     {
       name: "Flipped factor",
-      text: "If a unit does not cancel, the factor is upside down. For the runner, $22 \\cdot 5280 \\div 3600 \\approx 32.3$ looks reasonable but is wrong.",
+      text: "If a unit does not cancel, the factor is upside down. To change 22 feet per second to miles per hour, $22 \\cdot 5280 \\div 3600 \\approx 32.3$ looks reasonable but is wrong. The answer is $22 \\cdot 3600 \\div 5280 = 15$.",
     },
     {
       name: "Squared units",

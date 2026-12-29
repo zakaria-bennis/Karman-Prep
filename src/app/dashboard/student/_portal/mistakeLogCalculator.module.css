@@ -1,4 +1,4 @@
-/* The Mistake Log's kept calculator (MistakeLogCalculator.tsx). The wrappers borrow the quiz
+/* The calculator beside a question on the portal (CalculatorBeside.tsx). The wrappers borrow the quiz
    shell's classes for its colours and its calculator rules; here they lose their own boxes. */
 .plain.plain {
   display: contents;
@@ -17,7 +17,7 @@
   color: var(--quiz-text);
 }
 
-/* Docked on a wide screen, the calculator sits exactly over the log's list (the page measures
+/* Docked on a wide screen, the calculator sits exactly over the list beside the question (the page measures
    it), so the question beside it stays whole. Its width is the list's: no resize handle. */
 .placed :global([data-calculator-window][data-mode="docked"]) {
   top: var(--calc-y) !important;

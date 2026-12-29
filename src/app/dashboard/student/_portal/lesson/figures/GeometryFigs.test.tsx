@@ -6,6 +6,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { AnglesFigure, ShapeFigure, SolidFigure, TriangleFigure } from "@/lib/lessons/figures";
+import { CircleFig } from "./CircleFig";
 import { AnglesFig, ShapeFig, SolidFig, TriangleFig } from "./GeometryFigs";
 import { inAngle, numberLabel, plainNumber } from "./geometryParts";
 
@@ -21,6 +22,14 @@ function drawn(ui: React.ReactElement) {
   const texts = [...container.querySelectorAll("text")].map((t) => t.textContent);
   return { svg: svg!, texts, container };
 }
+
+describe("CircleFig", () => {
+  it("never shows the size of the angle a question asks for", () => {
+    const fig = { kind: "circle", angle: 130, show: "inscribed" } as const;
+    expect(drawn(<CircleFig fig={fig} />).texts).toEqual(["130°", "65°"]);
+    expect(drawn(<CircleFig fig={{ ...fig, ask: true }} />).texts).toEqual(["130°", "?"]);
+  });
+});
 
 describe("TriangleFig", () => {
   it("draws a right triangle with its trig view from a corner", () => {

@@ -92,7 +92,7 @@ vi.mock("./RunPlay", () => ({
     </>
   ),
 }));
-vi.mock("./ChallengePlay", () => ({ ChallengePlay: () => null, ChallengeLook: () => null }));
+vi.mock("./ChallengePlay", () => ({ ChallengePlay: () => null }));
 vi.mock("./ActivityEnd", () => ({
   ActivityEnd: ({
     view,

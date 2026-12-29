@@ -24,6 +24,8 @@ import { makeRenderer, picture, texture, type Picture } from "@/lib/places/kit";
 import { gridHeights, heightAt, look, middle, type Heights } from "./land";
 import type { Lake, LakeMoment } from "./lake/lake";
 import { footOfWord, smooth } from "./lake/shape";
+import { Village } from "./village/village";
+import { DOOR, METRE, type Page, type V3, type View } from "./village/way";
 import { FLAKE_FRAG, FLAKE_VERT, LAND, LAND_VERT, SKY_FRAG, SKY_VERT, landFrag } from "./shader";
 
 export interface Moment {
@@ -37,6 +39,16 @@ export interface Moment {
   lean: [number, number];
   /** Over the footer (lake/): how far the camera has come down to its lake, 0 to 1. */
   foot?: Foot;
+  /** On the way to our cabin (village/way.ts): what the eye sees, in place of the valley's own camera. */
+  visit?: Visit;
+}
+
+export interface Visit {
+  view: View;
+  /** How far the mist has lifted round the village, 0 to 1. */
+  lifted: number;
+  /** Seconds since the birds came into sight; null before. */
+  birds: number | null;
 }
 
 export interface Foot extends LakeMoment {
@@ -49,6 +61,9 @@ export interface Foot extends LakeMoment {
   left: number;
 }
 
+/** How near the eye a thing may come before it is cut away, in the valley's units: on the route, and indoors. */
+const NEAR = 0.05;
+const NEAR_INDOORS = 0.004;
 /** How tall a view the eye takes in, in degrees. */
 const fovFor = (width: number, height: number) => (width < height ? 58 : 44);
 /** Seconds for the lake to come through the mist when it was ready later than the visitor. */
@@ -114,14 +129,17 @@ function flakes(count: number): BufferGeometry {
 
 export class ValleyScene {
   private scene = new Scene();
-  private camera = new PerspectiveCamera(44, 1, 0.05, 200);
+  private camera = new PerspectiveCamera(44, 1, NEAR, 200);
   private dome: Mesh;
   private land: ReturnType<typeof landMesh>;
   private target = new Vector3();
   private snow: Points;
   private lake: Lake | null = null;
+  private village: Village | null = null;
   /** How much of the lake has come, since it was ready. */
   private come = 0;
+  /** The view the valley's own camera takes in, in degrees. */
+  private fov = 44;
   private uniforms;
   /** The graphics card would not take one of the shaders: what it paints is missing, and shows black. */
   private refused = false;
@@ -143,6 +161,8 @@ export class ValleyScene {
       uLand: { value: texture(slopes) },
       uOpen: { value: texture(open) },
       uLake: { value: 0 },
+      uVillage: { value: new Vector3(DOOR[0], DOOR[2], 0) },
+      uBirds: { value: 0 },
       uWord: { value: new Vector4() },
     };
     this.uniforms = uniforms;
@@ -202,7 +222,39 @@ export class ValleyScene {
       picture(file("open.webp")),
       picture(file("noise.webp")),
     ]);
-    return new ValleyScene(renderer, heights, pictures, small);
+    const it = new ValleyScene(renderer, heights, pictures, small);
+    /* the valley is whole without its village, so a village that fails to load never costs the page its valley */
+    it.village = await Village.load(it.uniforms, small).catch(() => null);
+    if (it.village) it.scene.add(it.village.group);
+    return it;
+  }
+
+  /** Gets our cabin ready, for a page that comes down to it. False when it cannot be, or the visitor has gone. */
+  async addCabin(page: Page, gone: () => boolean): Promise<boolean> {
+    if (!this.village || !(await this.village.near(page, gone))) return false;
+    this.village.sink(this.land.geometry.getAttribute("position") as BufferAttribute);
+    /* the card reads its new shaders now, while the picture is still, not on the first step of the way */
+    await this.renderer.compileAsync(this.scene, this.camera);
+    return !gone();
+  }
+
+  /** What the valley's own camera sees from its first place, in the village's terms: where the way begins. */
+  first(time: number): View {
+    const { eye, at } = look(this.heights, 0, time, [0, 0]);
+    const metres = (p: readonly number[]): V3 => [
+      (p[0] - DOOR[0]) / METRE,
+      (p[2] - DOOR[1]) / METRE,
+      (-p[1] - DOOR[2]) / METRE,
+    ];
+    const from = metres(eye);
+    const to = metres(at);
+    const far = Math.hypot(...to.map((v, i) => v - from[i]));
+    return {
+      eye: from,
+      look: to.map((v, i) => (v - from[i]) / far) as V3,
+      fov: this.fov,
+      shift: [0, 0],
+    };
   }
 
   /** Gets the footer's lake ready: the one below `p` on the camera's way. False when the visitor has gone. */
@@ -221,7 +273,8 @@ export class ValleyScene {
   size(width: number, height: number) {
     this.renderer.setSize(width, height, false);
     this.camera.aspect = width / height;
-    this.camera.fov = fovFor(width, height);
+    this.fov = fovFor(width, height);
+    this.camera.fov = this.fov;
     this.camera.updateProjectionMatrix();
     this.uniforms.uPx.value = height;
     this.lake?.size(width, height);
@@ -259,7 +312,26 @@ export class ValleyScene {
     lake.draw(camera, { ...m, up: m.up && soon > 0.98 });
   }
 
-  draw({ time, p, day, lean, foot }: Moment) {
+  /** Stands the camera on the way to our cabin. */
+  private onWay({ view, lifted, birds }: Visit, lean: [number, number]) {
+    const { camera, target } = this;
+    const { eye, look: to, fov, shift } = view;
+    const place = (p: V3): V3 => p.map((v, i) => v * METRE + DOOR[i]) as V3;
+    /* a turn of the pointer moves the eye a hand's width, so the room has depth */
+    const by = lifted * 0.12;
+    camera.position.set(...place([eye[0] + lean[0] * by, eye[1] - lean[1] * by * 0.6, eye[2]]));
+    target.set(...place([eye[0] + to[0] * 5, eye[1] + to[1] * 5, eye[2] + to[2] * 5]));
+    camera.up.set(0, 1, 0);
+    const away = Math.hypot(eye[0], eye[1], eye[2]) * METRE;
+    camera.near = Math.min(NEAR, Math.max(NEAR_INDOORS, away * 0.03));
+    camera.fov = fov;
+    camera.lookAt(target);
+    camera.setViewOffset(camera.aspect, 1, -shift[0], shift[1], camera.aspect, 1);
+    this.uniforms.uVillage.value.z = lifted;
+    this.village?.fly(birds);
+  }
+
+  draw({ time, p, day, lean, foot, visit }: Moment) {
     const { eye, at, roll } = look(this.heights, p, time, lean);
     this.camera.position.set(eye[0], eye[2], -eye[1]);
     this.camera.up.set(roll, 1, 0);
@@ -267,14 +339,17 @@ export class ValleyScene {
     this.uniforms.uDay.value = day;
     this.uniforms.uTime.value = time;
     this.uniforms.uBreath.value = 1 + 0.1 * Math.sin(time * 0.13);
+    if (visit) this.onWay(visit, lean);
     this.behind(this.camera.position.z);
-    if (foot && foot.down > 0) this.overLake(foot, lean);
+    if (visit) this.uniforms.uLake.value = 0;
+    else if (foot && foot.down > 0) this.overLake(foot, lean);
     else {
       this.uniforms.uLake.value = 0;
       this.lake?.hide();
       if (this.camera.view) this.camera.clearViewOffset();
       this.camera.lookAt(this.target);
     }
+    this.village?.show(this.uniforms.uLake.value < 0.02);
     this.dome.position.copy(this.camera.position);
     this.renderer.render(this.scene, this.camera);
   }

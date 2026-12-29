@@ -67,8 +67,16 @@ const open = (read: SittingsRead) =>
       </PortalDataProvider>
     );
   });
-const press = (name: string) =>
+const press = (name: string | RegExp) =>
   act(async () => void fireEvent.click(screen.getByRole("button", { name })));
+/** What the mistake set says it holds. */
+const set = () =>
+  screen.getByRole("region", { name: "Mistake set" }).querySelector("p")!.textContent;
+const sessions = async () => {
+  await press("To fix");
+  await press("Sessions");
+  await press("Year");
+};
 
 afterEach(cleanup);
 beforeEach(() => fetched.mockReset());
@@ -81,18 +89,19 @@ it("counts the mistakes of sittings that were never sent", async () => {
     earlier: before,
     mistakes: { left, fixed: [], gone: [] },
   });
-  expect(screen.getByText("1115 left to fix")).toBeTruthy();
+  expect(set()).toBe("10 mistakes from earlier days, shuffled");
 });
 
-it("brings the earlier sittings, past a page with nothing asked for, until the first", async () => {
+it("Show earlier brings the mistakes from earlier work, past a page with none, and no further back than asked", async () => {
   await open({
-    sittings: [sitting(3, 9, true)],
+    sittings: [sitting(3, 9, true), sitting(4, 7, true)],
     failed: false,
     earlier: before,
     mistakes: { left: [miss(1)], fixed: [], gone: [] },
   });
-  await press("Missed");
-  expect(screen.getByText("Nothing in your latest work")).toBeTruthy();
+  await press("Day");
+  expect(screen.queryByRole("button", { name: "Show earlier" })).toBeNull();
+  await press("Year");
   const older = { ...before, practice: "2026-11-01T00:00:00Z" };
   fetched
     .mockResolvedValueOnce({ sittings: [sitting(2, 5, true)], earlier: older })
@@ -100,10 +109,8 @@ it("brings the earlier sittings, past a page with nothing asked for, until the f
   await press("Show earlier");
   expect(fetched.mock.calls.map(([asked]) => asked.before)).toEqual([before, older]);
   expect(fetched.mock.calls[0][0]).toMatchObject({ today: "2026-12-28", days: 9 });
-  expect(screen.queryByText("Nothing in your latest work")).toBeNull();
+  expect(screen.getAllByRole("listitem")).toHaveLength(1);
   expect(screen.queryByRole("button", { name: "Show earlier" })).toBeNull();
-  await press("Sessions");
-  expect(screen.getAllByText(/^Set \d$|^Daily 10$/).length).toBeGreaterThanOrEqual(3);
 });
 
 it("says so when they did not load, and can be pressed again", async () => {
@@ -114,6 +121,7 @@ it("says so when they did not load, and can be pressed again", async () => {
     mistakes: { left: [], fixed: [], gone: [] },
   });
   fetched.mockResolvedValueOnce(null);
+  await sessions();
   await press("Show earlier");
   expect(screen.getByText(NOT_LOADED)).toBeTruthy();
   expect(screen.getByRole("button", { name: "Show earlier" }).hasAttribute("disabled")).toBe(false);
@@ -132,8 +140,9 @@ it("holds back an exam older than the practice sent, until the practice reaches 
     mistakes: { left: Array.from({ length: 14 }, (_, n) => miss(n)), fixed: [], gone: [] },
   });
   const rows = () => screen.getAllByRole("listitem").length;
+  await sessions();
   expect(rows()).toBe(1);
-  expect(screen.getByText("14 left to fix")).toBeTruthy();
+  expect(set()).toBe("10 mistakes from earlier days, shuffled");
   fetched.mockResolvedValueOnce({
     sittings: [began(3, 6, "2026-11-20T00:00:00Z"), began(1, 2, "2026-11-01T00:00:00Z")],
     earlier: { practice: "2026-11-01T00:00:00Z", exams: null },

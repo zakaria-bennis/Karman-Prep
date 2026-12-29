@@ -13,7 +13,7 @@ const parts: Part[] = [
           kind: "triangle",
           angles: [50, 60, 70],
           angleLabels: ["50°", "60°", "70°"],
-          similar: 0.5,
+          similar: 2,
         },
         options: ["They doubled", "They stayed the same", "They halved"],
         right: 1,
@@ -90,7 +90,7 @@ const parts: Part[] = [
       {
         do: "work",
         say: "A triangle inside a triangle: use the **whole** side.",
-        text: "$DE$ is parallel to $BC$. $AD = 4$, $DB = 8$ and $DE = 5$. What is $BC$?",
+        text: "In triangle $ABC$, point $D$ is on $AB$ and point $E$ is on $AC$. $DE$ is parallel to $BC$, $AD = 4$, $DB = 8$ and $DE = 5$. What is $BC$?",
         lines: [
           {
             say: "The big triangle's side",

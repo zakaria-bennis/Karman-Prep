@@ -147,6 +147,7 @@
 /* ---- the question, on the quiz's panes ---- */
 .work {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   min-width: 0;
 }
@@ -172,9 +173,9 @@
 }
 
 .paper {
+  display: grid;
   min-width: 0;
   min-height: min(560px, calc(100dvh - 190px));
-  padding: 20px 24px 28px;
   border-radius: 12px;
   background: var(--quiz-panel);
   box-shadow: inset 0 0 0 1px var(--quiz-edge);
@@ -183,8 +184,79 @@
   overflow-wrap: anywhere;
 }
 
-.quiz[data-panes="2"] .paper:first-child {
+/* the whole pane takes the pencil, to its edges */
+.sheet {
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  padding: 20px 24px 28px;
+}
+
+.quiz[data-panes="2"] .paper:first-child .sheet {
   padding-top: 76px;
+}
+
+/* ---- the quiz's tools (TeachTools.tsx) ---- */
+.toolbar.toolbar {
+  position: static;
+  z-index: auto;
+  display: block;
+  padding: 2px 4px;
+  border-radius: 14px;
+  background: var(--quiz-bar);
+  box-shadow: inset 0 0 0 1px var(--quiz-edge);
+  -webkit-backdrop-filter: var(--quiz-frost);
+  backdrop-filter: var(--quiz-frost);
+  font-size: 16px;
+}
+
+.tray.tray {
+  position: static;
+  z-index: auto;
+  display: block;
+  background: none;
+  font-size: 16px;
+}
+
+.tray > * {
+  padding: 0;
+}
+
+/* a phone's page has less room than the quiz's whole screen: the tray draws in so Redo is never cut */
+.tray[data-layout="compact"] [role="toolbar"] {
+  gap: 2px;
+}
+
+.tray[data-layout="compact"] :is([aria-label="Undo"], [aria-label="Redo"]) {
+  min-width: 36px;
+  padding: 0;
+}
+
+@media (max-width: 389px) {
+  .tray[data-layout="compact"] [role="radio"] {
+    width: 27px;
+  }
+}
+
+.hint.hint {
+  position: static;
+  z-index: auto;
+  display: block;
+  justify-self: center;
+  padding: 10px 16px;
+  border-radius: 14px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+/* the calculator stands where the list was, and the list's column gives it the room it needs */
+.session[data-calc] {
+  grid-template-columns: clamp(340px, 34vw, 440px) minmax(0, 1fr);
+}
+
+.session[data-calc] .steps {
+  min-height: calc(100dvh - 104px);
 }
 
 /* the portal clears every button's edge and a heading's air: an answer here keeps the quiz's own */
@@ -192,7 +264,7 @@
   margin-bottom: 28px;
 }
 
-.paper [role="radio"]:not([aria-checked="true"]) {
+.paper [role="radio"]:not([aria-checked="true"], [data-highlight-menu] *) {
   border: 1px solid var(--quiz-choice-edge);
   background: var(--quiz-lens);
 }
@@ -227,10 +299,16 @@
 }
 
 /* ---- the bar under it ---- */
-.bar {
+.foot {
   position: sticky;
   bottom: 12px;
-  z-index: 2;
+  z-index: 4;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
+.bar {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -297,6 +375,11 @@
     overflow-y: auto;
     scrollbar-width: thin;
   }
+
+  /* the pencil's tray has a row of its own, as in the quiz */
+  .work[data-tray] .paper {
+    height: calc(100dvh - 238px);
+  }
 }
 
 /* narrower than a laptop: the passage over the question, as the quiz stacks them */
@@ -309,9 +392,17 @@
     min-height: 0;
   }
 
-  .quiz[data-panes="2"] .paper:first-child {
+  .quiz[data-panes="2"] .paper:first-child .sheet {
     padding-top: 20px;
   }
+}
+
+/* the tools stay in reach at the top while the page scrolls */
+.work > .toolbar.toolbar {
+  position: sticky;
+  top: max(8px, env(safe-area-inset-top));
+  z-index: 4;
+  justify-self: end;
 }
 
 /* on a narrow screen the mistakes are a short list over the question */
@@ -326,13 +417,16 @@
     min-width: 0;
   }
 
-  .paper {
+  .sheet {
     padding: 16px;
   }
 
   /* the bar stays in reach of a thumb while the question scrolls */
-  .bar {
+  .foot {
     bottom: calc(var(--bar-h, 72px) + 12px);
+  }
+
+  .bar {
     flex-wrap: wrap;
   }
 

@@ -4,12 +4,20 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  * Which review does "Mistakes to fix" on Today (founder, 2026-12-28): the whole one, up to ten, never a few
  * picked mistakes. And a missed Challenge question is reviewed on every plan. Invented ids only.
  */
-type Run = { id: string; scope: string; sequence: string[]; startedAt: string };
+type Run = {
+  id: string;
+  scope: string;
+  sequence: string[];
+  startedAt: string;
+  form: { grading: string };
+};
 const m = vi.hoisted(() => ({
   missed: [] as Record<string, unknown>[],
-  inserted: null as null | { sequence: string[]; scope: string },
+  inserted: null as null | { sequence: string[]; scope: string; form: { grading: string } },
   open: null as unknown,
   answers: [] as unknown[],
+  /** Answers kept of a set not handed in. */
+  kept: false,
   byLevel: [] as [string, number][],
 }));
 const bank = vi.hoisted(() => (ids: string[]) => ({
@@ -39,13 +47,21 @@ vi.mock("@/lib/assembler/plan-gate", () => ({
 }));
 vi.mock("@/lib/assembler/run-store", () => ({
   answeredInRuns: async () => new Map(),
-  findOpenRun: async (_s: string, _k: string, scopes: string[]) =>
-    m.open && scopes.includes((m.open as Run).scope) ? m.open : null,
+  findOpenRun: async (_s: string, _k: string, scopes: string[], grading?: string) => {
+    const open = m.open as Run | null;
+    return open && scopes.includes(open.scope) && (!grading || open.form.grading === grading)
+      ? open
+      : null;
+  },
   insertRun: async (run: NonNullable<typeof m.inserted>) => (
     (m.inserted = run),
     { id: "new", ...run }
   ),
   loadResponses: async () => m.answers,
+}));
+vi.mock("@/lib/assembler/run-picks", () => ({
+  answersKept: async () => m.kept,
+  openView: async (run: unknown) => run,
 }));
 vi.mock("@/lib/assembler/run-view", async (real) => ({
   ...(await real<typeof import("@/lib/assembler/run-view")>()),
@@ -63,7 +79,8 @@ const misses = (n: number, over = {}) =>
     tag: null,
     ...over,
   }));
-const opened = (sequence: string[], scope = "review:log"): Run => ({
+const opened = (sequence: string[], scope = "review:log", grading = "end"): Run => ({
+  form: { grading },
   id: "open",
   scope,
   sequence,
@@ -74,6 +91,7 @@ beforeEach(() => {
   m.inserted = null;
   m.open = null;
   m.answers = [];
+  m.kept = false;
   m.byLevel = [];
 });
 
@@ -130,7 +148,7 @@ describe("the whole review", () => {
     m.open = opened(Array.from({ length: 10 }, (_, i) => `fixed${i}`));
     m.missed = misses(3);
     expect(await startReview("student", {})).toMatchObject({ id: "new" });
-    expect(m.inserted?.sequence).toEqual(["q0", "q1", "q2"]);
+    expect([...m.inserted!.sequence].sort()).toEqual(["q0", "q1", "q2"]);
     m.missed = [];
     await expect(startReview("student", {})).rejects.toThrow("Nothing to review");
   });
@@ -139,9 +157,43 @@ describe("the whole review", () => {
 it("asks a missed Challenge question at its own level on every plan, and nothing else above the plan's", async () => {
   m.missed = [...misses(1), ...misses(1, { questionId: "hard", challenge: true })];
   await startReview("student", {});
-  expect(m.inserted?.sequence).toEqual(["q0", "hard"]);
-  expect(m.byLevel).toEqual([
-    ["q0", 6],
-    ["hard", 7],
-  ]);
+  expect([...m.inserted!.sequence].sort()).toEqual(["hard", "q0"]);
+  expect(Object.fromEntries(m.byLevel)).toEqual({ q0: 6, hard: 7 });
+});
+
+describe("a mistake set (founder, 2026-12-28)", () => {
+  it("is graded at its end; picked mistakes are graded as they go", async () => {
+    await startReview("student", {});
+    expect(m.inserted?.form.grading).toBe("end");
+    await startReview("student", { questionIds: ["q1"] });
+    expect(m.inserted?.form.grading).toBe("instant");
+  });
+
+  it("leaves out what was missed today while ten older ones are left, though they are newest", async () => {
+    const today = misses(6, { at: new Date().toISOString() }).map((q, i) => ({
+      ...q,
+      questionId: `today${i}`,
+    }));
+    m.missed = [...today, ...misses(16)];
+    await startReview("student", {});
+    expect(m.inserted?.sequence).toHaveLength(10);
+    expect(m.inserted?.sequence.join()).not.toContain("today");
+  });
+
+  it("left half way with answers kept, is the one that opens, whatever was missed since", async () => {
+    m.kept = true;
+    m.open = opened(["gone"]);
+    expect(await startReview("student", {})).toMatchObject({ id: "open" });
+  });
+
+  it("never goes on with a review that says right or wrong as it goes, begun or not", async () => {
+    m.open = opened(
+      misses(7).map((q) => q.questionId),
+      "review:log",
+      "instant"
+    );
+    expect(await startReview("student", {})).toMatchObject({ id: "new" });
+    m.answers = [{}];
+    expect(await startReview("student", {})).toMatchObject({ id: "new" });
+  });
 });

@@ -9,6 +9,10 @@
 // At the foot of a page the camera comes down to a half-frozen lake where Karman's name stands in solid letters
 // (lib/valley/lake; founder, 2026-12-24). The footer keeps an empty place for it (.ft-lake) with the drawn logo in
 // it, which shows only where the lake cannot be drawn (data-lake="no" on #ks, foot.css).
+// The sign-in and sign-up pages (`visit`) begin at the same first place and come down to our cabin in the village on
+// the valley's floor (lib/valley/village; founder, 2026-12-28). A visitor who has just seen it, or who asked for less
+// movement, starts there: arrive.ts decides before the first paint (data-arrive on #ks), so the photograph is the
+// right one.
 // It follows the page's light or dark switch (data-mode on #ks) and the footer's "Hold the painting still";
 // reduced motion holds it still. It stops while the tab is hidden and holds its last picture while the page
 // is pinched bigger (lib/flight/hold.ts). The engine loads in its own chunk after the page is up, so the
@@ -30,7 +34,10 @@ const REST_AT = 0;
 export default function SiteValley({
   rest = false,
   drive = "scroll",
+  visit,
 }: {
+  /** The sign-in or sign-up page: the camera comes down to our cabin (lib/valley/village). */
+  visit?: "in" | "up";
   rest?: boolean;
   /** "steps" when the page flies the valley itself, one answer at a time (a guided form). */
   drive?: "scroll" | "steps";
@@ -61,17 +68,26 @@ export default function SiteValley({
     // it cannot: the photograph is all there is, so the switch's other one is fetched before it is pressed
     const undrawn = () => {
       lake(false);
+      there();
       ready();
       const tall = matchMedia("(orientation: portrait)").matches ? "-tall" : "";
-      loadAhead(`/valley/still-${ks.dataset.mode === "light" ? "dusk" : "day"}${tall}.webp`);
+      loadAhead(
+        `/valley/${visit ? `village/still-${visit}` : "still"}-${ks.dataset.mode === "light" ? "dusk" : "day"}${tall}.webp`
+      );
     };
     let dispose: (() => void) | null = null;
     const steps = drive === "steps";
-    const room = steps ? null : ks.querySelector<HTMLElement>(".ft-lake");
+    const room = steps || visit ? null : ks.querySelector<HTMLElement>(".ft-lake");
     const lake = (drawn: boolean) => {
       ks.dataset.lake = drawn ? "up" : "no";
     };
     if (!room) lake(false);
+    const there = () => {
+      if (!visit) return;
+      ks.dataset.arrive = "there";
+      if (visit === "in") ks.dataset.inside = "";
+      setPainted(false);
+    };
     /* where a guided form is now: its last word (data-flown), or its hello until it has spoken */
     const flownNow = () => {
       const p = Number(ks.dataset.flown);
@@ -87,8 +103,20 @@ export default function SiteValley({
           ready();
         },
         // the graphics card took the canvas back: the photograph behind it shows until it draws again
-        onLost: () => setPainted(false),
+        onLost: () => {
+          setPainted(false);
+          there();
+        },
         rest: rest ? REST_AT : undefined,
+        visit: visit && { page: visit, fly: ks.dataset.arrive === "far" },
+        onInside: () => {
+          ks.dataset.inside = "";
+        },
+        onCabin: (drawn) => {
+          // it cannot be drawn: the photograph of it, not the empty valley
+          if (!drawn) there();
+          ks.dataset.cabin = drawn ? "up" : "no";
+        },
         room,
         onLake: lake,
         onDown: (down) => stage.current?.style.setProperty("--veil", String(1 - down)),
@@ -127,13 +155,14 @@ export default function SiteValley({
       dispose?.();
       letCanvasGo(el);
     };
-  }, [rest, drive]);
+  }, [rest, drive, visit]);
 
   return (
     <div
       ref={stage}
       className={rest ? `${styles.stage} ${styles.rest}` : styles.stage}
       data-painted={painted || undefined}
+      data-visit={visit}
       data-backdrop=""
       aria-hidden="true"
     >

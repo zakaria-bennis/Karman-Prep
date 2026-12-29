@@ -22,7 +22,7 @@ const parts: Part[] = [
       {
         do: "sort",
         say: "The $x$ terms cancelled. Look at what is left.",
-        ask: "True, or false?",
+        ask: "How many solutions are there?",
         bins: ["None", "Infinitely many"],
         cards: [
           { text: "$8 = 8$", bin: 1, no: "8 is always 8, so every $x$ works." },
@@ -36,6 +36,7 @@ const parts: Part[] = [
         do: "choose",
         say: "$x = 0$ is an answer like any other.",
         text: "$5x + 3 = 2x + 3$",
+        ask: "How many solutions does this equation have?",
         options: ["No solution", "One solution", "Every number works"],
         right: 1,
         no: [
@@ -83,7 +84,7 @@ const parts: Part[] = [
       {
         do: "fill",
         say: "**No solution** needs the same $x$ terms and different numbers.",
-        ask: "Which number for $a$?",
+        ask: "Which $x$ term gives no solution?",
         text: "$2x + 10 =$ [] $+\\,4$",
         tiles: ["$2x$", "$4x$", "$10x$"],
         right: 0,
@@ -92,7 +93,7 @@ const parts: Part[] = [
           "$2x$ and $4x$ are different, so there would be exactly one solution.",
           "$2x$ and $10x$ are different, so there would be exactly one solution.",
         ],
-        why: "The $x$ terms match and 10 is not 4, so no number works. $a = 2$.",
+        why: "The $x$ terms match and 10 is not 4, so no number works.",
       },
     ],
   },

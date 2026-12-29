@@ -18,6 +18,7 @@ type Run = {
   /** How many questions were asked, and a time trial's round: how many were answered counts for a review and a
    *  time trial (streak.ts). */
   total?: number | null;
+  answered?: number | null;
   trial?: { answered?: number } | null;
 };
 type PlanDay = { day: string; tasks: { type?: string; done?: boolean; doneOn?: string }[] | null };
@@ -99,7 +100,9 @@ export async function keptDaysRead(clerkId: string): Promise<string[] | null> {
       ),
       readAll<Run>(
         (from, to) =>
-          finished("kind, run_key, scope, completed_at, total:result->total, trial:result->trial")
+          finished(
+            "kind, run_key, scope, completed_at, total:result->total, answered:result->answered, trial:result->trial"
+          )
             .or("kind.eq.time-trial,scope.like.review%")
             .range(from, to) as unknown as Page<Run>
       ),

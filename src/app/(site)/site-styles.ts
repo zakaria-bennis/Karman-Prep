@@ -7,6 +7,7 @@
 // portal's .kp-plans alike, and the site's colors the cards use are kept there once for both.
 import "./styles/film.css";
 import "./styles/phone.css";
+import "./styles/devices.css";
 import "./styles/kit.css";
 import "./styles/screens.css";
 import "./styles/home.css";
@@ -19,7 +20,6 @@ import "./styles/foot.css";
 import "./styles/edge.css";
 import "./styles/program.css";
 import "./styles/audience.css";
-import "./styles/portals.css";
 import "./styles/program-page.css";
 import "./styles/schools.css";
 import "./styles/school-call.css";

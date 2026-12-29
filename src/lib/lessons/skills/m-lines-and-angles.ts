@@ -67,7 +67,7 @@ const lesson: Lesson = {
   traps: [
     {
       name: "Equal or supplementary",
-      text: "An acute angle never equals an obtuse one. In the second example, setting $5x - 30 = 3x + 10$ gives $x = 20$ and a wrong angle of 70°. Decide acute or obtuse before you write anything.",
+      text: "An acute angle never equals an obtuse one. If an obtuse angle is $(5x - 30)^\\circ$ and an acute angle is $(3x + 10)^\\circ$, setting them equal gives $x = 20$ and a wrong angle of 70°. Decide acute or obtuse before you write anything.",
     },
     {
       name: "Answering with x",

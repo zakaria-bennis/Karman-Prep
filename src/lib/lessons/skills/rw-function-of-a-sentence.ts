@@ -2,7 +2,7 @@ import type { Lesson } from "../types";
 
 const lesson: Lesson = {
   id: "rw-function-of-a-sentence",
-  spot: "One sentence is underlined, and the question asks which choice best describes its function in the text as a whole.",
+  spot: "One sentence, or a part of one, is underlined, and the question asks which choice best describes its function in the text as a whole.",
   rules: [
     "Does, not says",
     "Read one sentence before and after",

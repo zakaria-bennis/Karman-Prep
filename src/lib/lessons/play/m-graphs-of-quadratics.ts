@@ -54,7 +54,20 @@ const parts: Part[] = [
           },
           { text: "$y = 3x(x - 6)$", bin: 1, no: "Two factors: it crosses at 0 and 6." },
         ],
-        why: "A square shows the vertex. Two factors show where it crosses.",
+        why: "A square shows the vertex. Two factors show the x-intercepts.",
+      },
+      {
+        do: "choose",
+        say: "At $x = 0$, only the last number is left. That is the **y-intercept**.",
+        ask: "Where does $y = 2x^2 - 5x + 3$ cross the $y$-axis?",
+        options: ["$(0, 3)$", "$(0, -5)$", "$(3, 0)$"],
+        right: 0,
+        no: [
+          null,
+          "At $x = 0$, the $-5x$ is 0 too.",
+          "That point is on the $x$-axis. On the $y$-axis, $x$ is 0.",
+        ],
+        why: "$2(0)^2 - 5(0) + 3 = 3$.",
       },
       {
         do: "work",

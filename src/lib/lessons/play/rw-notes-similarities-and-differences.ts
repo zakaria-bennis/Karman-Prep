@@ -21,11 +21,11 @@ const parts: Part[] = [
       {
         do: "choose",
         say: "A comparison needs **both** things in it.",
-        ask: "The goal is a difference in how the two are held. Which one does it?",
+        ask: "The goal is a difference in how a violin and a cello are held. Which one does it?",
         options: [
-          "A cellist rests the instrument on the floor.",
-          "A violinist holds it under the chin, while a cellist rests it on the floor.",
-          "Both are usually played with a bow.",
+          "A cello rests on the floor.",
+          "A violin is held under the chin, while a cello rests on the floor.",
+          "Violins and cellos are both usually played with a bow.",
         ],
         right: 1,
         no: [
@@ -34,6 +34,23 @@ const parts: Part[] = [
           "It says how they are alike, and it is not about holding them.",
         ],
         why: "Violin and cello, joined by while. Two things, one difference.",
+      },
+      {
+        do: "choose",
+        say: "A difference in **size, length or time** often uses a comparing word, such as longer than.",
+        ask: "The goal is to compare the heights of two towers. Which one does that?",
+        options: [
+          "The north tower was built in 1902.",
+          "Both towers stand beside the river.",
+          "The north tower is taller than the south tower.",
+        ],
+        right: 2,
+        no: [
+          "That is a date, and only one tower.",
+          "That is where the towers stand, not how tall they are.",
+          null,
+        ],
+        why: "Both towers, one comparison: taller than.",
       },
     ],
   },

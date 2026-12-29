@@ -7,8 +7,8 @@ const parts: Part[] = [
     steps: [
       {
         do: "tap",
-        say: "What the second author really thinks often comes **after a turn**.",
-        ask: "Tap it.",
+        say: "These questions give you two texts. In Text 2, the main point often comes **after a turn**.",
+        ask: "This is Text 2. Tap the author's main point.",
         text: "Online classes work well for students who manage their time. / {Many, however, fall behind when no teacher checks in.}",
         no: "Which one could the author use against someone who only praises online classes?",
         why: "However. That is the author's own point, and the answer will come from it.",
@@ -16,8 +16,8 @@ const parts: Part[] = [
       {
         do: "choose",
         say: "Expect **yes, but** more often than a flat no.",
-        text: "Someone claims that online classes will soon make classrooms unnecessary.",
-        ask: "What would this author say?",
+        text: "**Text 1:** Online classes will soon make classrooms unnecessary. **Text 2:** Online classes work well for students who manage their time. Many, however, fall behind when no teacher checks in.",
+        ask: "What would the author of Text 2 say to Text 1?",
         options: [
           "Yes, classrooms will be gone soon.",
           "Online classes are worthless.",
@@ -40,7 +40,7 @@ const parts: Part[] = [
       {
         do: "choose",
         say: "First find the **exact claim** you have to answer.",
-        text: "People who drink coffee every day tend to live longer. So coffee must help people live longer.",
+        text: "**Text 1:** A survey found that people who drink coffee every day tend to live longer. So coffee must help people live longer.",
         ask: "Which part would a careful reader question?",
         options: ["That coffee drinkers live longer", "That coffee is the reason"],
         right: 1,

@@ -1,8 +1,8 @@
 import { expect, it } from "vitest";
-import { SKILLS72 } from "./ids72";
+import { inOrder } from "./order";
 import { workOn } from "./work-on";
 
-const math = SKILLS72.filter((s) => s.section === "Math");
+const math = inOrder("Math");
 const [first, second, third, fourth] = math;
 const levels = { [second.name]: 2, [third.name]: 1, [fourth.name]: 3 };
 
@@ -21,7 +21,7 @@ it("leaves Gold skills until everything else is Gold, then takes the ones short 
 
 it("starts a new student at the first skill of the section", () => {
   expect(workOn("Math", { levels: {} })).toBe(first);
-  expect(workOn("Reading and Writing", { levels: {} }).section).toBe("Reading and Writing");
+  expect(workOn("Reading and Writing", { levels: {} })).toBe(inOrder("Reading and Writing")[0]);
 });
 
 it("never gives back the skill they are coming from", () => {

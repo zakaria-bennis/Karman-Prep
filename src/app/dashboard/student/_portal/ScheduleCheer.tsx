@@ -9,7 +9,7 @@ import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { Buddy } from "./HomeworkBuddy";
 import { calm } from "./homeworkMotion";
-import { confetti } from "./scheduleMotion";
+import { confetti } from "@/components/shared/confetti";
 import { clock, dateLong, lengthText, skyOf, type Length } from "./scheduleData";
 import styles from "./scheduleCheer.module.css";
 
@@ -37,7 +37,7 @@ export default function Cheer({
       const timer = window.setTimeout(leave, 2600);
       return () => window.clearTimeout(timer);
     }
-    const clear = confetti(el, 70);
+    const clear = confetti(el, { look: "calendar", pieces: 70 });
     const tl = gsap
       .timeline({ onComplete: leave })
       .fromTo(el, { opacity: 0 }, { opacity: 1, duration: 0.25 })

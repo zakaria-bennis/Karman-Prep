@@ -42,7 +42,7 @@ const parts: Part[] = [
       {
         do: "choose",
         say: "Below, under and more than leave the number itself **out**.",
-        text: "The water has to stay below 90 degrees.",
+        text: "The water's temperature, $t$, has to stay below 90 degrees. Which inequality is true for the temperature $t$, in degrees?",
         options: ["$t \\le 90$", "$t < 90$", "$t > 90$"],
         right: 1,
         no: ["This lets 90 in. Is 90 below 90?", null, "This lets 95 in, and 95 is too hot."],
@@ -73,7 +73,7 @@ const parts: Part[] = [
       {
         do: "work",
         say: "Two limits in a story make **two** inequalities.",
-        text: "Work at most 20 hours, $x$ at 12 dollars and $y$ at 16 dollars. Earn at least 270 dollars.",
+        text: "Ana works $x$ hours at 12 dollars an hour and $y$ hours at 16 dollars an hour. She can work at most 20 hours, and she wants to earn at least 270 dollars.",
         at: { x: 5, y: 14 },
         lines: [
           {
@@ -106,6 +106,20 @@ const parts: Part[] = [
           "This says 8 is the larger one, so the cat weighs 8 pounds or less.",
         ],
         why: "$w$ stands between the two numbers, and both signs open toward the larger side.",
+      },
+      {
+        do: "choose",
+        say: "Integers in a row go up by 1. **Odd** integers in a row go up by 2.",
+        text: "Three odd integers in a row start with $x$.",
+        ask: "The sum of the first and the third is at most 40. Which inequality says that?",
+        options: ["$x + (x + 2) \\le 40$", "$x + (x + 3) \\le 40$", "$x + (x + 4) \\le 40$"],
+        right: 2,
+        no: [
+          "$x + 2$ is the second one. The third is 2 more.",
+          "An odd number plus 3 is even.",
+          null,
+        ],
+        why: "$x$, $x + 2$, $x + 4$, such as 7, 9, 11.",
       },
     ],
   },

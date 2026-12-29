@@ -7,8 +7,8 @@ const lesson: Lesson = {
   id: "rw-sentence-boundaries",
   spot: "The choices are the same words with a different mark at one spot: a period, a semicolon, a colon, a comma, a comma plus and, or no mark at all. Sometimes the choice is between a period and a question mark.",
   rules: [
-    "Period or semicolon: Full. Full.",
-    "Colon: Full: full that explains.",
+    "Period or semicolon: between two full sentences",
+    "Colon: the second sentence explains the first",
     "Comma plus and, but or so",
     "Never a comma alone",
   ],
@@ -24,7 +24,7 @@ const lesson: Lesson = {
     name: "Test each side",
     steps: [
       "See what changes across the choices: here, the mark.",
-      "Cover the mark and read each side alone.",
+      "Cover the mark and read each side alone. The second sentence may open with a phrase: <i>Built in 1900, the mill still runs</i> is a full sentence.",
       "Both sides full: use a period, a semicolon, or a comma plus and, but or so. A colon works when the second side explains the first.",
       "One side not full: no period or semicolon there.",
     ],
@@ -52,14 +52,14 @@ const lesson: Lesson = {
         "After weeks of practice in the school gym, the dancers finally stepped onto the stage for their first ______ a moment none of them would forget.",
       choices: ["performance;", "performance,", "performance.", "performance, it was"],
       right: 1,
-      why: '"A moment none of them would forget" is not a full sentence: it has no verb of its own. It describes the performance, so a comma joins it to the sentence. A semicolon or a period would leave it standing alone as a fragment, the **Pause trap**.',
+      why: '"A moment none of them would forget" is not a full sentence: it has no main verb. Would forget only tells you which moment. The words describe the performance, so a comma joins them to the sentence. A semicolon or a period would leave them standing alone, and they are not a full sentence.',
       twin: {
         text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
         passage:
           "The team's bus rolled into town late on Friday ______ hours after the game was supposed to begin.",
         choices: ["night.", "night;", "night, it was", "night,"],
         right: 3,
-        why: '"Hours after the game was supposed to begin" has no subject and verb of its own, so it cannot stand alone. A comma attaches it to the sentence. A period or semicolon would cut it off as a fragment, the **Pause trap**, and adding "it was" makes a comma splice.',
+        why: '"Hours after the game was supposed to begin" only tells you when the bus came, so it cannot stand alone. A comma attaches it to the sentence. A period or a semicolon would cut it off, and it is not a full sentence. Adding "it was" makes a comma splice.',
       },
     },
   ],
@@ -84,7 +84,7 @@ const lesson: Lesson = {
       text: ASK,
       choices: ["river,", "river;", "river.", "river, it is"],
       right: 0,
-      why: "Test each side. The town's oldest building is the stone mill beside the river can stand alone. The right side, a three-story structure built by early settlers, has no main verb, so it cannot. One side is short, so the comma fits. The semicolon and the period both treat the phrase as a full sentence and leave a fragment. Adding it is makes two full sentences, so the comma becomes a Comma splice.",
+      why: "Test each side. The town's oldest building is the stone mill beside the river can stand alone. The right side, a three-story structure built by early settlers, has no main verb, so it cannot. One side is not a full sentence, so the comma fits. The semicolon and the period both treat the phrase as a full sentence and leave a fragment. Adding it is makes two full sentences, so the comma becomes a Comma splice.",
       subject: "reading",
     },
     {

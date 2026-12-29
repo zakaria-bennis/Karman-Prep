@@ -6,7 +6,7 @@
 // are left and, when one is held back, when it opens; with the three used up its button brings back what the
 // last exam cost (item 59; founder, 2026-12-25). Under it, one card for each exam taken: the score with Reading and Math under it. The exams beyond the plan
 // (Pro has 20; src/lib/exams/plan-exams.ts) are one row that opens the upgrade prompt.
-// The logo's yellow is the only accent. For an admin there is a test switch.
+// The logo's yellow is the only accent beside the level's soft color. For an admin there is a test switch.
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { actionExamList, actionExamReset, actionExamTestSwitch } from "@/app/learn/exam-actions";
@@ -15,7 +15,14 @@ import { usePlay } from "@/app/dashboard/student/_portal/play/usePlay";
 import kit from "@/components/portal-kit/kit.module.css";
 import { Go } from "@/components/quiz-flows/FlowStage";
 import { UpgradePrompt } from "@/components/quiz-flows/UpgradePrompt";
-import { examName, examPath, isPlacement, LEVEL_NAME, shownNumber } from "@/lib/exams/placement";
+import {
+  examName,
+  examPath,
+  isPlacement,
+  LEVEL_NAME,
+  shownNumber,
+  type ExamLevel,
+} from "@/lib/exams/placement";
 import { BREAK_SECONDS, MODULE_INFO, MODULE_ORDER } from "@/lib/exams/plan";
 import type { ExamsPage } from "@/lib/exams/left-to-fix";
 import type { ExamListItem } from "@/lib/exams/service";
@@ -53,13 +60,21 @@ function Countdown({ ms, label }: { ms: number; label: string }) {
   );
 }
 
+/** Easy, Medium or Hard in a soft green, clay or rose; only the word is colored, never the card
+ *  (founder, 2026-12-28). */
+const Level = ({ level }: { level: ExamLevel }) => (
+  <span className={s.level} data-level={level}>
+    {LEVEL_NAME[level]}
+  </span>
+);
+
 function Taken({ exam, zone }: { exam: ExamListItem; zone: string }) {
   return (
     <li>
       <Link className={`${s.glass} ${s.card}`} href={examPath(exam.form)}>
         <span className={s.cardName}>
           {shortName(exam.form)}
-          {exam.level && <span className={s.cardLevel}>{LEVEL_NAME[exam.level]}</span>}
+          {exam.level && <Level level={exam.level} />}
         </span>
         <span className={s.cardDate}>
           {exam.completedAt ? dayDate(exam.completedAt, zone, true) : "In progress"}
@@ -195,7 +210,7 @@ export function ExamList({
             {data.picked && <p className={s.chip}>Scheduled by your tutor</p>}
             <h2 className={s.name}>
               {shortName(form)}
-              {level && <span className={s.tag}>{LEVEL_NAME[level]}</span>}
+              {level && <Level level={level} />}
             </h2>
             <ul className={s.facts}>
               <li>

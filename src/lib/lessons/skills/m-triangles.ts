@@ -21,7 +21,7 @@ const lesson: Lesson = {
     steps: [
       "Match the corners by letter order or by equal angles. The sides across from them match.",
       "Find the scale factor from one pair of matching sides you know.",
-      "Multiply the other side by that factor. Angles never change.",
+      "Multiply the other side by that factor. Angles never change. Dilated by a scale factor means that every side is multiplied by that factor.",
       "Asked for a proof? Two pairs of equal angles prove similar. For congruent you also need sides: three sides, two sides and the angle between them, or two angles and a matching side.",
     ],
   },
@@ -80,18 +80,18 @@ const lesson: Lesson = {
     },
     {
       name: "Part for whole",
-      text: "With a triangle inside a triangle, the big triangle's side is the whole side. In the second example, $\\frac{8}{4}$ uses only a piece and gives 10 instead of 15.",
+      text: "With a triangle inside a triangle, the big triangle's side is the whole side. Say $D$ is on $AB$, $DE$ is parallel to $BC$, $AD = 4$, $DB = 8$ and $DE = 5$. Then $\\frac{8}{4}$ uses only a piece and gives 10 for $BC$ instead of 15.",
     },
     {
       name: "Adding, not multiplying",
-      text: "Similar sides change by multiplying. In the first example, $AB$ shrinks from 8 to 6, but $BC$ does not lose 2 as well: it becomes $0.75 \\cdot 12 = 9$, not 10.",
+      text: "Similar sides change by multiplying. If one side shrinks from 8 to 6, a side of 12 does not lose 2 as well. The side of 12 becomes $0.75 \\cdot 12 = 9$, not 10.",
     },
   ],
   tip: {
     kind: "calculator",
     title: "Type it without fractions",
     steps: [
-      "Write the proportion by hand, matching sides by letter order.",
+      "Write the proportion by hand, matching sides by letter order. If sides of 8 and 12 match sides of 6 and $x$, then $\\frac{x}{12} = \\frac{6}{8}$.",
       "Cross-multiply it, then type it with $x$ for the missing side. The calculator draws a vertical line at the answer.",
       "Typing it with fractions is risky: after a slash, everything you type lands in the bottom until you press the right arrow.",
     ],

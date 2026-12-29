@@ -15,6 +15,7 @@ const checks: LessonChecks = {
   tries: [
     [{ index: 2 }, { index: 0 }],
     [{ index: 3 }, { index: 0 }],
+    [{ index: 0 }, { index: 2 }], // salt inside the pots; instrument parts in the room
   ],
 };
 
