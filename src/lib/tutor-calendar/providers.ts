@@ -16,6 +16,8 @@ export interface EventRef {
 export interface CalendarApi {
   makeCalendar(access: string, zone: string): Promise<string>;
   removeCalendar(access: string, calendar: string): Promise<void>;
+  /** Asks only whether the Karman calendar is still there, which also tells whether Karman is still let in. */
+  look(access: string, calendar: string): Promise<void>;
   /** Puts the event there as it should be, whatever is there now. Answers its id. */
   write(
     access: string,
@@ -91,6 +93,10 @@ async function call<T>(
   return said as T;
 }
 
+const noCalendar = (e: unknown) => {
+  throw isProblem(e, "gone") ? new CalendarProblem("deleted", e.status) : e;
+};
+
 /** Fine if it is gone already. */
 const evenIfGone = (e: unknown) => {
   if (!isProblem(e, "gone")) throw e;
@@ -113,6 +119,10 @@ const google: CalendarApi = {
     } catch (e) {
       if (!isProblem(e, "gone", "deleted")) throw e;
     }
+  },
+  async look(access, calendar) {
+    const url = `${G}/${encodeURIComponent(calendar)}?fields=id`;
+    await call("google", access, "GET", url).catch(noCalendar);
   },
   async write(access, calendar, ref, event, hash) {
     const events = `${G}/${encodeURIComponent(calendar)}/events`;
@@ -203,6 +213,10 @@ const microsoft: CalendarApi = {
     const url = `${M}/calendars/${encodeURIComponent(calendar)}`;
     await call("microsoft", access, "DELETE", url).catch(evenIfGone);
   },
+  async look(access, calendar) {
+    const url = `${M}/calendars/${encodeURIComponent(calendar)}?$select=id`;
+    await call("microsoft", access, "GET", url).catch(noCalendar);
+  },
   async write(access, calendar, ref, event) {
     const at = (iso: string) => ({ dateTime: iso.slice(0, 19), timeZone: "UTC" });
     const body = {
@@ -233,7 +247,7 @@ const microsoft: CalendarApi = {
       );
       return made.id;
     } catch (e) {
-      throw isProblem(e, "gone") ? new CalendarProblem("deleted", e.status) : e;
+      return noCalendar(e);
     }
   },
   async remove(access, _calendar, ref) {

@@ -41,6 +41,7 @@ const add = (n: number, tutor = TUTOR) =>
 
 describe.skipIf(!target)("tutors' calendars", { timeout: 30_000 }, () => {
   const migration = sqlFile("migrations/20261229100000_tutor_calendars.sql");
+  const connections = sqlFile("migrations/20261229110000_tutor_connections.sql");
   beforeAll(() => {
     psql("postgres", `create database ${DATABASE}`);
     run(`create table public.users (id uuid primary key);
@@ -51,16 +52,19 @@ describe.skipIf(!target)("tutors' calendars", { timeout: 30_000 }, () => {
            affiliate_id uuid references tutor_affiliates(id) on delete cascade, removed_at timestamptz,
            student_user_id uuid);
          create table tutor_settings (tutor_user_id uuid primary key references users(id) on delete cascade,
-           zoom_link text, tour_seen_at timestamptz);
+           zoom_link text, zoom_connected_at timestamptz, tour_seen_at timestamptz);
+         ${sqlFile("migrations/20261026120001_calendar_feed_tokens.sql")}
          create table bookings (tutor_id uuid, student_id uuid, cohort_id uuid,
            scheduled_start timestamptz, scheduled_end timestamptz, status text);
          create table sessions (tutor_id uuid, cohort_id uuid,
            scheduled_start timestamptz, scheduled_end timestamptz, status text);
          ${sqlFile("migrations/20261222209300_tutor_own_sessions.sql")}
          ${sqlFile("migrations/20261229090000_own_session_times.sql")}
-         ${migration}`);
-    // it can be run a second time
+         ${migration}
+         ${connections}`);
+    // they can be run a second time
     run(migration);
+    run(connections);
   });
   afterAll(() => {
     psql("postgres", `drop database if exists ${DATABASE} with (force)`);
@@ -90,7 +94,7 @@ describe.skipIf(!target)("tutors' calendars", { timeout: 30_000 }, () => {
     );
     after(`update ${one.replace("%s", "canceled_at = now()")}`, true);
     after(`delete from tutor_own_sessions`, true);
-    after(`insert into tutor_settings values ('${TUTOR}', null)`, false);
+    after(`insert into tutor_settings (tutor_user_id) values ('${TUTOR}')`, false);
     after(`update tutor_settings set zoom_link = 'https://zoom.us/j/1'`, true);
     after(`update tutor_settings set tour_seen_at = now()`, false);
     after(`insert into tutor_affiliate_redemptions values ('${LINK}', '${AFF}')`, true);
@@ -131,6 +135,25 @@ describe.skipIf(!target)("tutors' calendars", { timeout: 30_000 }, () => {
     expect(due()).toBe(false);
   });
 
+  it("hands a run what was last seen, and keeps the new columns as closed as their tables", () => {
+    run(`update tutor_calendars set checked_at = '2026-12-29T00:00:00Z', sync_at = now()`);
+    expect(run(`select checked_at is not null from claim_tutor_calendars('${TUTOR}', 1)`)).toBe(
+      "t"
+    );
+    const token = "T".repeat(43);
+    run(`insert into calendar_feed_tokens (user_id, token, fetched_at, fetched_by)
+         values ('${TUTOR}', '${token}', now(), 'apple')`);
+    expect(() => run(`update calendar_feed_tokens set fetched_by = 'someone'`)).toThrow(
+      /fetched_by/
+    );
+    expect(
+      run(`select bool_or(has_column_privilege(r, c.table_name::regclass, c.column_name, 'select, update'))
+             from unnest(array['anon', 'authenticated']) r, information_schema.columns c
+            where c.table_schema = 'public' and (c.table_name, c.column_name) in
+              (('tutor_calendars', 'checked_at'), ('calendar_feed_tokens', 'fetched_at'))`)
+    ).toBe("f");
+  });
+
   it("leaves one alone that waits for the tutor; keeps one live connection each", () => {
     run(`update tutor_calendars set state = 'again', sync_at = null`);
     add(11);
@@ -161,6 +184,12 @@ describe.skipIf(!target)("tutors' calendars", { timeout: 30_000 }, () => {
     run(`insert into tutor_calendar_events values ('${CAL}', '${id(11)}', 'e', 'h', now())`);
     run(`begin; delete from users where id = '${TUTOR}'; commit`);
     expect(run(`select count(*) from tutor_calendar_events`)).toBe("0");
+    const added = `select count(*) from information_schema.columns where table_schema = 'public'
+      and table_name <> 'tutor_own_sessions' and (column_name in ('checked_at', 'sent_at', 'fetched_at', 'fetched_by')
+        or (column_name like 'zoom_%' and column_name not in ('zoom_link', 'zoom_connected_at')))`;
+    expect(run(added)).toBe("10");
+    run(sqlFile("rollbacks/20261229110000_tutor_connections.down.sql"));
+    expect(run(added)).toBe("0");
     run(sqlFile("rollbacks/20261229100000_tutor_calendars.down.sql"));
     add(12, OTHER);
   });

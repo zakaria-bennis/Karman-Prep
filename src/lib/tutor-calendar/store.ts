@@ -22,6 +22,8 @@ export interface CalendarRow {
   sync_at: string;
   tries: number;
   claimed_until: string;
+  /** When the provider last answered. */
+  checked_at?: string | null;
 }
 
 export interface Wanted {
@@ -181,7 +183,12 @@ export const calendarStore = {
 
   async change(
     rowId: string,
-    fields: { token_enc?: string | null; calendar_id?: string | null }
+    fields: {
+      token_enc?: string | null;
+      calendar_id?: string | null;
+      checked_at?: string;
+      sent_at?: string;
+    }
   ): Promise<void> {
     ok(await calendarDb().from("tutor_calendars").update(fields).eq("id", rowId), "change");
   },

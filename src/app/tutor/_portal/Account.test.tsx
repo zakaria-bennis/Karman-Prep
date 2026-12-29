@@ -9,6 +9,10 @@ const t = vi.hoisted(() => ({
   enabled: false,
   refresh: vi.fn(),
 }));
+vi.mock("./connection-actions", () => ({
+  actionCheckConnections: vi.fn(async () => ({ ok: false })),
+  actionAppleLink: vi.fn(),
+}));
 vi.mock("./actions", () => ({
   actionAccount: async () => ({
     ok: true,

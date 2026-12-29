@@ -7,10 +7,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import { tutorCaller, tutorWriter } from "@/lib/tutor-portal/access";
-import { linkReady, zoomOpenTo } from "@/lib/tutor-portal/links";
+import { linkReady, ZOOM_UNCHECKED, zoomOpenTo } from "@/lib/tutor-portal/links";
 import { canStoreSecrets, seal } from "@/lib/tutor-portal/secrets";
-import { zoomSetup } from "@/lib/tutor-portal/zoom";
-import { setupLines, type SetupLine } from "@/lib/tutor-portal/zoom-setup";
+import { setupLines, type SetupLine, type ZoomFacts } from "@/lib/tutor-portal/zoom-setup";
 import type { Done } from "./actions";
 
 const db = () => createAdminClient() as unknown as SupabaseClient;
@@ -32,19 +31,23 @@ export async function actionTutorLinks(): Promise<Done<TutorLinks>> {
   if (!caller) return { ok: false, error: "Sign in as a tutor to see this." };
   const { data } = await db()
     .from("tutor_settings")
-    .select("zoom_link, zoom_connected_at, fireflies_key_enc, mail_provider, mail_address")
+    .select(
+      "zoom_link, zoom_connected_at, zoom_check, fireflies_key_enc, mail_provider, mail_address"
+    )
     .eq("tutor_user_id", caller.userId)
     .maybeSingle();
   const s = data as {
     zoom_link: string | null;
     zoom_connected_at: string | null;
+    /** What Zoom last said of itself (zoom-check.ts keeps it fresh as Account opens). */
+    zoom_check: ZoomFacts | null;
     fireflies_key_enc: string | null;
     mail_provider: "google" | "microsoft" | null;
     mail_address: string | null;
   } | null;
   const ready = zoomOpenTo(caller.kind);
   const connected = ready && !!s?.zoom_connected_at;
-  const facts = connected ? await zoomSetup(caller.userId).catch(() => null) : null;
+  const facts = connected ? (s?.zoom_check ?? null) : null;
   return {
     ok: true,
     value: {
@@ -114,7 +117,13 @@ export async function actionUnlink(input: { service: "zoom" | "mail" }): Promise
   return save(
     caller.userId,
     parsed.data.service === "zoom"
-      ? { zoom_oauth_enc: null, zoom_connected_at: null, zoom_user_id: null }
+      ? {
+          zoom_oauth_enc: null,
+          zoom_connected_at: null,
+          zoom_user_id: null,
+          zoom_account_email: null,
+          ...ZOOM_UNCHECKED,
+        }
       : { mail_provider: null, mail_address: null, mail_token_enc: null }
   );
 }

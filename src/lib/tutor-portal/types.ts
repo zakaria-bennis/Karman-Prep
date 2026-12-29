@@ -1,5 +1,6 @@
 // What the tutor portal draws, as plain data the server hands the page (src/app/tutor/_portal/).
 // Read on the server by load.ts; the rules that turn raw rows into these are in rules.ts.
+import type { Connection } from "@/lib/tutor-connections/health";
 import type { PayRow } from "./pay";
 
 /** A Karman tutor (cohort classes and Private students) or an affiliate tutor (their own students
@@ -126,6 +127,11 @@ export interface TutorCalendar {
     provider: CalendarName;
     account: string | null;
     state: "on" | "late" | "refused" | "deleted";
+    /** The last question got no answer. */
+    unsure?: boolean;
+    /** When the provider last answered, and when a change last went there. */
+    checkedAt?: string | null;
+    sentAt?: string | null;
   } | null;
 }
 
@@ -152,6 +158,8 @@ export interface TutorData {
   seats: AffiliateSeats | null;
   /** Affiliate only; absent or null while no calendar is set up on this server. */
   calendar?: TutorCalendar | null;
+  /** Zoom and the calendars as last seen (src/lib/tutor-connections/); null when they could not be read. */
+  connections?: Connection[] | null;
   /** The first-visit tour (tutor_settings): "new" until the welcome is answered, "offered" until the
    *  tour is finished (Account offers it), then "done". Unknown reads as done, so a failed read never
    *  puts the welcome over the page. */

@@ -3,6 +3,7 @@
 // marks the calendar as due in the same moment it is saved (the database's triggers); the run comes right after
 // it in the background, and the two-minute job (api/cron/retry-failed-emails) finishes any that failed.
 import "server-only";
+import { LOOK_EVERY_MS } from "@/lib/tutor-connections/health";
 import { changesFor, type KeptEvent } from "./plan";
 import { CalendarProblem, isProblem } from "./problem";
 import { calendarApis, type EventRef } from "./providers";
@@ -10,7 +11,8 @@ import { offeredCalendars, openTokens, renew, revoke, sealTokens, type Tokens } 
 import { calendarStore, type CalendarRow, type CalendarStore } from "./store";
 
 const MINUTE = 60_000;
-const DAY = 24 * 60 * MINUTE;
+/** One the provider answered this lately isn't asked again. */
+const JUST_NOW_MS = 10_000;
 /** The longest one run works; the rest waits for the next. The Worker cuts off work half a minute after its
  *  answer, and a run is held for 90 seconds. */
 const RUN_MS = 15_000;
@@ -18,8 +20,6 @@ const RUN_MS = 15_000;
 const AT_ONCE = 3;
 /** Written down after this many. */
 const BATCH = 12;
-/** An unused permission ends by itself (Microsoft 90 days, Google six months), so it is used once a month. */
-const RENEW_MS = 30 * DAY;
 /** After a failure, by how many there were in a row. */
 const WAITS = [1, 2, 5, 15, 60, 240, 720].map((m) => m * MINUTE);
 /** Tries to take the calendar out at the provider before only our side is deleted: a day or so. */
@@ -65,8 +65,7 @@ export async function runCalendar(
     }
     if (row.state === "leaving") return await takeOut(row, store);
     const done = await bringUpToDate(row, store, now, now + runMs);
-    // looked at once a day even with no change: a student's new name, a plan that ended
-    const next = done ? DAY + Math.random() * 60 * MINUTE : 0;
+    const next = done ? LOOK_EVERY_MS + Math.random() * 30 * MINUTE : 0;
     await store.finish(row, new Date(Date.now() + next), 0);
   } catch (e) {
     await afterFailure(row, store, e);
@@ -145,11 +144,10 @@ async function bringUpToDate(
     nowMs
   );
   await store.drop(row.id, forget);
-  // nothing to change: the provider isn't asked at all, but for the monthly use of the permission
-  const idle = (openTokens(row.token_enc)?.expires ?? 0) < nowMs - RENEW_MS;
-  if (row.calendar_id && write.length === 0 && remove.length === 0 && !idle) return true;
+  const changes = write.length + remove.length > 0;
+  if (row.calendar_id && !changes && Date.parse(row.checked_at ?? "") > nowMs - JUST_NOW_MS)
+    return true;
 
-  // renews what ran out, so an idle one is used by this alone
   const door = await wayIn(row, store);
   let calendar = row.calendar_id;
   if (!calendar) {
@@ -157,6 +155,7 @@ async function bringUpToDate(
     await store.change(row.id, { calendar_id: calendar });
   }
   const home = calendar;
+  if (!changes && row.calendar_id) await door.use((access) => api.look(access, home));
   const refOf = (x: { sessionId: string; eventId: string | null }, maybe: boolean): EventRef => ({
     row: row.id,
     sessionId: x.sessionId,
@@ -224,6 +223,8 @@ async function bringUpToDate(
     if (stop) throw stop;
   }
   if (refused) throw refused;
+  const at = new Date().toISOString();
+  await store.change(row.id, { checked_at: at, ...(changes ? { sent_at: at } : {}) });
   return true;
 }
 

@@ -55,7 +55,7 @@ import { buildFeedForToken, feedTokenSchema, generateFeedToken } from "./server"
 
 const studentToken = "S".repeat(43);
 const parentToken = "P".repeat(43);
-const tutorToken = "T".repeat(43);
+const adminToken = "A".repeat(43);
 
 const users = {
   maya: { id: "maya", clerk_id: "c_maya", role: "student", first_name: "Maya", time_zone: "UTC" },
@@ -82,7 +82,7 @@ beforeEach(() => {
     calendar_feed_tokens: [
       { token: studentToken, user_id: "maya", owner: { id: "maya", role: "student" } },
       { token: parentToken, user_id: "par", owner: { id: "par", role: "parent" } },
-      { token: tutorToken, user_id: "tut", owner: { id: "tut", role: "tutor" } },
+      { token: adminToken, user_id: "adm", owner: { id: "adm", role: "admin" } },
     ],
     users: Object.values(users),
     parent_student_links: [{ parent_user_id: "par", student_user_id: "maya" }],
@@ -108,9 +108,9 @@ describe("buildFeedForToken", () => {
     expect(db.current!.log).toEqual([]);
   });
 
-  it("returns null for an unknown token and for tutor accounts", async () => {
+  it("returns null for an unknown token and for an account with no calendar", async () => {
     expect(await buildFeedForToken("U".repeat(43), "https://karmanprep.com")).toBeNull();
-    expect(await buildFeedForToken(tutorToken, "https://karmanprep.com")).toBeNull();
+    expect(await buildFeedForToken(adminToken, "https://karmanprep.com")).toBeNull();
   });
 
   it("gives a student only their own events", async () => {

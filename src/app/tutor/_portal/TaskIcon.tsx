@@ -7,7 +7,7 @@ import hw from "@/app/dashboard/student/_portal/homework.module.css";
 export function TaskIcon({
   kind,
 }: {
-  kind: Exclude<Task["kind"], "setup"> | "calendar" | "payouts";
+  kind: Exclude<Task["kind"], "setup" | "fix"> | "calendar" | "zoom" | "payouts";
 }) {
   return (
     <svg
@@ -75,6 +75,13 @@ export function TaskIcon({
           <rect x="4" y="5.500" width="20" height="18.500" rx="4" data-fill />
           <path d="M4 11.500h20M9.500 3.500v4M18.500 3.500v4" />
           <path d="M14 14.500v6M11 17.500h6" data-part="" />
+        </>
+      )}
+      {kind === "zoom" && (
+        // a camera
+        <>
+          <rect x="3.500" y="7.500" width="14.500" height="13" rx="3.500" data-fill />
+          <path d="M18 12.500l6.500-3.500v10L18 15.500Z" data-fill data-part="" />
         </>
       )}
       {kind === "payouts" && (

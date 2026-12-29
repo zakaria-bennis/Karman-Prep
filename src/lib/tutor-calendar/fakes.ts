@@ -38,6 +38,7 @@ export function fakeProvider(provider: CalendarProvider) {
       return answer(200, { id });
     }
     if (!calendars.has(calendar)) return answer(404);
+    if (!path.includes("/events") && method === "GET") return answer(200, { id: calendar });
     if (!path.includes("/events")) {
       calendars.delete(calendar);
       return answer(204);
@@ -60,6 +61,8 @@ export function fakeProvider(provider: CalendarProvider) {
 
   const microsoft = (method: string, path: string, body: Json, q: URLSearchParams) => {
     const parts = path.split("/").map(decodeURIComponent);
+    if (method === "GET" && parts[0] === "calendars")
+      return calendars.has(parts[1]) ? answer(200, { id: parts[1] }) : answer(404);
     if (method === "GET") {
       const mark = q.get("$filter")!.match(/ep\/value eq '([^']+)'/)![1];
       return answer(200, {

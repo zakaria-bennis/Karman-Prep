@@ -21,6 +21,8 @@ import {
 import { Sheet } from "./Bits";
 import { SetupGuide } from "./SetupGuide";
 import { useTutor } from "./tutorData";
+import { seen, useConnections } from "./useConnections";
+import cal from "./calendar.module.css";
 
 type Said = { tone: "done" | "problem"; text: string };
 const UNSENT: Said = { tone: "problem", text: "That didn't save. Try again." };
@@ -38,6 +40,8 @@ export function AccountLinks({
   zoomOnly?: boolean;
 }) {
   const { readOnly } = useTutor();
+  const { all, checking } = useConnections();
+  const zoomNow = all.find((c) => c.service === "zoom" && c.health !== "off");
   const [links, setLinks] = useState<TutorLinks | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [zoom, setZoom] = useState("");
@@ -63,7 +67,10 @@ export function AccountLinks({
       () => setError("This didn't load. Check the connection and try again.")
     );
   }, []);
-  useEffect(load, [load]);
+  // read again once the check has come back: the steps below are what it found
+  useEffect(() => {
+    if (!checking) load();
+  }, [load, checking]);
 
   /** Runs one change, says how it went under its own control, and reads the links again. */
   const change = async (
@@ -137,6 +144,39 @@ export function AccountLinks({
             </button>
           </form>
           {say("zoom")}
+          {zoomNow && (
+            <Row
+              name={zoomNow.account ?? (zoomNow.plan ? "Your Zoom" : "Zoom")}
+              note={[
+                zoomNow.plan && (zoomNow.plan === "paid" ? "Paid plan" : "Free plan"),
+                zoomNow.health === "unsure"
+                  ? checking
+                    ? "Checking"
+                    : "Couldn't check just now"
+                  : zoomNow.checkedAt && `Checked ${seen(zoomNow.checkedAt)}`,
+              ]
+                .filter(Boolean)
+                .join(". ")}
+            />
+          )}
+          {zoomNow?.fix && (
+            <>
+              <Say tone="problem">{zoomNow.fix.says}</Say>
+              <div className={cal.acts}>
+                <a
+                  className={kit.go}
+                  href={readOnly ? undefined : zoomNow.fix.href}
+                  role={readOnly ? "link" : undefined}
+                  aria-disabled={readOnly || undefined}
+                  {...(zoomNow.fix.href.startsWith("http")
+                    ? { target: "_blank", rel: "noreferrer" }
+                    : {})}
+                >
+                  {zoomNow.fix.label}
+                </a>
+              </div>
+            </>
+          )}
           {/* offered to an outside tutor once Zoom lets them connect (links.ts zoomOpenTo) */}
           {(!zoomOnly || links.zoom.ready) && (
             <Row name="Session transcripts" note={`${ready} of ${steps.length} steps done`}>

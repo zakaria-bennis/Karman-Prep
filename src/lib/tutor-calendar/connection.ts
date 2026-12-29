@@ -16,12 +16,14 @@ type Live = {
   state: "on" | "again";
   why: "refused" | "deleted" | null;
   tries: number;
+  checked_at: string | null;
+  sent_at: string | null;
 };
 
 async function liveOf(tutorUserId: string): Promise<Live | null> {
   const { data, error } = await calendarDb()
     .from("tutor_calendars")
-    .select("id, provider, account_email, calendar_id, state, why, tries")
+    .select("id, provider, account_email, calendar_id, state, why, tries, checked_at, sent_at")
     .eq("tutor_user_id", tutorUserId)
     .neq("state", "leaving")
     .maybeSingle();
@@ -43,6 +45,9 @@ export async function tutorCalendar(
         provider: live.provider,
         account: live.account_email,
         state: live.state === "on" ? (live.tries >= 3 ? "late" : "on") : (live.why ?? "refused"),
+        unsure: live.tries > 0,
+        checkedAt: live.checked_at,
+        sentAt: live.sent_at,
       },
     };
   } catch {
@@ -88,6 +93,26 @@ export async function connectCalendar(
 export async function disconnectCalendar(tutorUserId: string): Promise<void> {
   if (offeredCalendars().length === 0) return;
   await calendarStore.leave(tutorUserId);
+}
+
+/** Looks now whether this tutor's calendar is still let in and up to date, unless that was seen less than
+ *  `olderThanMs` ago. One that is waiting after a failure keeps its turn. Never throws. */
+export async function checkCalendar(tutorUserId: string, olderThanMs: number): Promise<void> {
+  if (offeredCalendars().length === 0) return;
+  try {
+    const now = Date.now();
+    const { data, error } = await calendarDb()
+      .from("tutor_calendars")
+      .update({ sync_at: new Date(now).toISOString() })
+      .eq("tutor_user_id", tutorUserId)
+      .eq("state", "on")
+      .eq("tries", 0)
+      .or(`checked_at.is.null,checked_at.lt.${new Date(now - olderThanMs).toISOString()}`)
+      .select("id");
+    if (!error && (data ?? []).length > 0) await syncTutorCalendar(tutorUserId);
+  } catch (e) {
+    console.error("[tutor-calendar]", e instanceof Error ? e.message : "failed");
+  }
 }
 
 /** Runs this tutor's calendar once the answer to what they did has gone out: it can neither slow nor fail it. */
