@@ -1,5 +1,5 @@
 // West Virginia's article (/sat-scores/west-virginia). Research, with each source: docs/search/states/west-virginia.md.
-// New each year: the PROMISE dates and amount, WVU's tuition and scholarship levels (fall), and the class year.
+// New each year: the PROMISE dates and amount, WVU's scholarship levels (fall), and the class year.
 import type { ShareCard } from "../share";
 import type { StateArticle } from "./article";
 
@@ -83,7 +83,7 @@ export const WEST_VIRGINIA: StateArticle = {
           fine: "For West Virginia residents who start in fall 2027 and have the score for PROMISE. PROMISE pays $5,500 or the cost of tuition and required fees, whichever is less.",
         },
         {
-          p: "Tuition and fees at Morgantown will be at least $12,700 for that year, and more in many majors. Housing and food are extra. If you’re close to a 1360, a spring test can still change the last line: WVU takes new scores until August 1, 2027.",
+          p: "The two together may not cover the whole bill. Some majors cost more than others, and housing and food are extra. If you’re close to a 1360, a spring test can still change the last line: WVU takes new scores until August 1, 2027.",
         },
         {
           p: "If your family’s adjusted gross income is $65,000 or less, look at the [WVU Guarantee](https://hub.wvu.edu/types-of-aid/grants/wvu-guarantee). It can pay the tuition and university fees that your other grants and scholarships leave. It doesn’t cover the athletics fee, which is $250 a semester. The FAFSA is due March 1 for this one too.",
@@ -143,10 +143,6 @@ export const WEST_VIRGINIA: StateArticle = {
     ["what PROMISE pays", `${PROMISE}/award-information/`],
     ["how to keep it", `${PROMISE}/renew-your-scholarship/`],
     ["WVU’s scholarships", CLIMB],
-    [
-      "WVU’s tuition for 2027",
-      "https://wvutoday.wvu.edu/stories/2026/11/13/to-provide-certainty-wvu-sets-tuition-housing-dining-rates-for-next-academic-year",
-    ],
     ["WVU’s facts", "https://www.wvu.edu/about-wvu/wvu-facts/"],
     ["Marshall", MARSHALL],
   ],

@@ -256,12 +256,9 @@ describe("West Virginia's numbers", () => {
   const said = JSON.stringify([WEST_VIRGINIA.lead, ...blocks(WEST_VIRGINIA)]);
   const [pays] = tables(WEST_VIRGINIA);
 
-  it("the last column adds up, and a year costs more than the two pay", () => {
-    for (const { school, cells } of pays.rows) {
+  it("the last column adds up", () => {
+    for (const { school, cells } of pays.rows)
       expect(cash(cells[0]) + cash(cells[1]), school.name).toBe(cash(cells[2]));
-      expect(cash(cells[2])).toBeLessThan(12_700);
-    }
-    expect(said).toContain("at least $12,700");
   });
 
   it("the example student reaches the PROMISE score, and the picture repeats the words", () => {
