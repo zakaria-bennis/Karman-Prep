@@ -491,20 +491,22 @@
   opacity: 0;
 }
 
-/* the challenge question and the Daily 10 share the head of the day */
+/* the challenge question and the Daily 10 share the head of the day; where a row has no room for the words of
+   both, each has a row of its own */
 .lead {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
 /* the first one left has most of the row; the other takes only what it needs */
 .lead > * {
-  flex: 0 1 auto;
+  flex: 1 1 auto;
   min-width: 0;
 }
 
 .lead > :first-child {
-  flex: 1 1 0;
+  flex-grow: 999;
 }
 
 .homework .daily p {
@@ -825,6 +827,26 @@
   min-width: 0;
   padding: 6px;
   border-radius: 16px;
+  container-type: inline-size;
+}
+
+/* a narrow day: the picture and the sign on one line, the name under them with the whole width */
+@container (max-width: 160px) {
+  .homework .work[data-small] {
+    flex-wrap: wrap;
+    gap: 6px 8px;
+  }
+
+  .work[data-small] > span:not(.said) {
+    order: 1;
+    flex-basis: 100%;
+    overflow-wrap: anywhere;
+    hyphens: auto;
+  }
+
+  .work[data-small] > .sign {
+    margin-left: auto;
+  }
 }
 
 .col[data-today] {
@@ -908,7 +930,7 @@
   }
 
   .lead {
-    flex-direction: column;
+    flex-flow: column nowrap;
   }
 
   .exam {
