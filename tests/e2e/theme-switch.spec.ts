@@ -196,16 +196,19 @@ test("the keyboard works the switch, and what it says agrees with the page", asy
   await expect(ks(page)).toHaveAttribute("data-mode", "light");
 });
 
-test("the switch is glass: the page behind it shows through", async ({ page }) => {
+test("the button is round, big enough for a finger, and stands in the top bar on every size of screen", async ({
+  page,
+}) => {
   await open(page);
-  const glass = await theme(page).evaluate((el) => {
-    const track = el.querySelector("span")!;
-    const style = getComputedStyle(track) as CSSStyleDeclaration & {
-      webkitBackdropFilter?: string;
-    };
-    return style.backdropFilter || style.webkitBackdropFilter || "";
-  });
-  expect(glass).toContain("blur");
+  for (const width of [320, 390, 768, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    const box = (await theme(page).boundingBox())!;
+    expect(box.width).toBeGreaterThanOrEqual(44);
+    expect(box.height).toBe(box.width);
+    expect(box.y + box.height).toBeLessThan(80);
+    expect(box.x + box.width).toBeLessThanOrEqual(width);
+  }
+  expect(await theme(page).evaluate((el) => !!el.closest("header.hd"))).toBe(true);
 });
 
 test.describe("the valley behind the page", () => {
