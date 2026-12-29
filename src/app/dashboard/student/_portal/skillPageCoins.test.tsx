@@ -1,0 +1,37 @@
+// The skill page's "Up to" coins are what a set itself can earn. The 25 of a first try are not promised there: the page
+// does not hold what decides them (the award keys and every older try, time trials included), and a skill it reads as
+// Not started may have been paid for already (play/server/first-tries.ts).
+import { renderToStaticMarkup } from "react-dom/server";
+import { expect, it, vi } from "vitest";
+
+vi.mock("server-only", () => ({}));
+vi.mock("next/navigation", () => ({
+  useSearchParams: () => new URLSearchParams(),
+  usePathname: () => "/dashboard/student",
+  useRouter: () => ({ push: () => {}, replace: () => {}, refresh: () => {}, prefetch: () => {} }),
+}));
+vi.mock("@clerk/nextjs", () => ({
+  useAuth: () => ({ isLoaded: true, isSignedIn: false, userId: null }),
+  useUser: () => ({ isLoaded: true, isSignedIn: false, user: null }),
+}));
+vi.mock("@/lib/integrations/stripe/client", () => ({ stripe: {} }));
+
+import SkillPage, { type OpenSkill } from "./SkillPage";
+import { buildSkills } from "./skills72";
+
+const skill = buildSkills({})["Math"][0].skills[0];
+const upTo = (standing: Partial<OpenSkill>) =>
+  /Up to<\/small><b>.*?(\d+)<\/b>/.exec(
+    renderToStaticMarkup(<SkillPage skill={{ ...skill, ...standing }} drawn />)
+  )?.[1];
+
+it.each([
+  [
+    "reads as Not started, as after a time trial that paid its first try",
+    { level: 0, tried: false },
+  ],
+  ["is In progress", { level: 0, tried: true }],
+  ["has a level", { level: 2, tried: true }],
+])("promises only the set's own coins for a skill that %s", (_, standing) => {
+  expect(upTo(standing)).toBe("120");
+});
