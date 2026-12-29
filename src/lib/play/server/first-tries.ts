@@ -4,9 +4,11 @@
  * row of its own under `first-try:<skill>:<student>`, the table's primary key, so the same round handed in
  * twice, or two rounds finishing at once, pay a skill once.
  *
- * What a student tried before these coins existed pays nothing. Every run made since then carries a mark
- * (RunForm.firstTries, put on where runs are inserted); the runs without it, and the older catalog practice,
- * are what came before. A marked run is never read here: what it tried is in the award keys.
+ * What a student tried before these coins existed pays nothing: every answer given before PAID_SINCE, in a run
+ * or in catalog practice. An answer given since then never blocks a skill: where the round it was in paid the
+ * skill, the award is there, and where it did not (catalog practice, set by a tutor, pays no coins), the skill's
+ * next try in a round pays. So the search for earlier tries reads a span that has ended and never grows, and it
+ * is not made at all when each of the round's skills has its award.
  *
  * The move from 72 skills to 79 changes which skill a question is filed under, so an old answer is read three
  * ways, and any of them is enough:
@@ -19,7 +21,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
-import { readAll } from "@/lib/db/read-all";
+import { readAll, readAllCounted } from "@/lib/db/read-all";
 import {
   skillOfAnswer,
   sourceOfAnswer,
@@ -79,42 +81,46 @@ export const paidFirstTries = (keys: readonly string[]): string[] =>
     return id ? [currentSkillId(id)] : [];
   });
 
-/** As many run ids as one read's address holds. */
-const RUNS_A_READ = 100;
+/** When a first try began to pay. Never later than the day it went live: an answer given in between would hold
+ *  its skill back unpaid. Earlier only means a skill tried in those hours pays on its next try. */
+export const PAID_SINCE = "2026-12-29T00:00:00Z";
 
-/** The skills tried in runs made before the first try paid coins. A new student has none, and then this
- *  is one short read. */
+/** The skills tried in runs before the first try paid coins: two reads side by side, each held to the time before
+ *  by its index (student, then date). A student who came later has none in either. */
 async function triedInOldRuns(clerkId: string, runId: string): Promise<string[]> {
-  const runs = await readAll<OldRun>((from, to) =>
-    db()
-      .from("quiz_runs")
-      .select("id, skill:form->play->>skillId, skills:form->play->skills")
-      .eq("student_id", clerkId)
-      .in("kind", ["daily-ten", "practice-set", "domain-quiz", "time-trial"])
-      .is("form->>firstTries", null)
-      .neq("id", runId)
-      .order("id", { ascending: true })
-      .range(from, to)
-      .overrideTypes<OldRun[], { merge: false }>()
-  );
+  const [runs, answers] = await Promise.all([
+    readAll<OldRun>((from, to) =>
+      db()
+        .from("quiz_runs")
+        .select("id, skill:form->play->>skillId, skills:form->play->skills")
+        .eq("student_id", clerkId)
+        .in("kind", ["daily-ten", "practice-set", "domain-quiz", "time-trial"])
+        .lt("started_at", PAID_SINCE)
+        .order("started_at", { ascending: true })
+        .order("id", { ascending: true })
+        .range(from, to)
+        .overrideTypes<OldRun[], { merge: false }>()
+    ),
+    readAllCounted<OldAnswer>((from, to, count) =>
+      db()
+        .from("quiz_run_responses")
+        .select(`run_id, question_id, skill_id, ${ORIGIN_AND_FILING}`, count)
+        .eq("student_id", clerkId)
+        .lt("answered_at", PAID_SINCE)
+        .neq("run_id", runId)
+        .neq("student_answer", "")
+        // the index's own order: by id alone the database may walk every student's answers for them
+        .order("answered_at", { ascending: true })
+        .order("id", { ascending: true })
+        .range(from, to)
+    ),
+  ]);
   const byId = new Map(runs.map((r) => [r.id, r]));
-  const parts = Array.from({ length: Math.ceil(runs.length / RUNS_A_READ) }, (_, i) =>
-    runs.slice(i * RUNS_A_READ, (i + 1) * RUNS_A_READ).map((r) => r.id)
-  );
-  const answers = await Promise.all(
-    parts.map((ids) =>
-      readAll<OldAnswer>((from, to) =>
-        db()
-          .from("quiz_run_responses")
-          .select(`run_id, question_id, skill_id, ${ORIGIN_AND_FILING}`)
-          .in("run_id", ids)
-          .neq("student_answer", "")
-          .order("id", { ascending: true })
-          .range(from, to)
-      )
-    )
-  );
-  return answers.flat().flatMap((a) => skillsOfOldAnswer(a, byId.get(a.run_id)!));
+  // an answer in a run of another kind (a level check, a full test) is not a try
+  return answers.flatMap((a) => {
+    const run = byId.get(a.run_id);
+    return run ? skillsOfOldAnswer(a, run) : [];
+  });
 }
 
 /** The skills this student tried before a first try paid coins. `practice`: their catalog practice answers.
@@ -126,15 +132,35 @@ export async function triedBefore(
 ): Promise<Set<string> | null> {
   try {
     const [runs, catalog] = await Promise.all([triedInOldRuns(clerkId, runId), practice]);
+    const since = Date.parse(PAID_SINCE);
     return new Set([
       ...runs,
       // kept with no skill of its own: its question's skill now, and all its sub-skill stands behind
-      ...catalog.flatMap((a) => [...ownersOf(a), ...ownersOf({ subSkillId: a.subSkillId })]),
+      ...catalog
+        .filter((a) => new Date(a.at).getTime() < since)
+        .flatMap((a) => [...ownersOf(a), ...ownersOf({ subSkillId: a.subSkillId })]),
     ]);
   } catch (error) {
     console.error("[play] earlier tries not read", error instanceof Error ? error.message : error);
     return null;
   }
+}
+
+/** Which of the skills a round answered are tried for the first time. `keys`: the student's awards, null when
+ *  unread. The earlier tries are searched only for a skill with no award yet. Never throws. */
+export async function newlyTried(
+  clerkId: string,
+  runId: string,
+  answered: readonly string[],
+  keys: readonly string[] | null,
+  practice: Promise<readonly SkillAnswer[]>
+): Promise<string[]> {
+  if (!keys) return [];
+  const paid = new Set(paidFirstTries(keys));
+  const left = [...new Set(answered)].filter((id) => !paid.has(id));
+  if (!left.length) return [];
+  const tried = await triedBefore(clerkId, runId, practice);
+  return tried ? left.filter((id) => !tried.has(id)) : [];
 }
 
 /** Banks a finished run's coins under its own key and the first try of each of these skills, each once for

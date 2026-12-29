@@ -44,7 +44,7 @@ vi.mock("react", async (real) => ({
 
 const quiz = await import("@/app/learn/quiz-run-actions");
 const play = await import("@/app/learn/play-actions");
-const { bankRunCoins, paidFirstTries, skillsOfOldAnswer, triedBefore } =
+const { PAID_SINCE, bankRunCoins, newlyTried, paidFirstTries, skillsOfOldAnswer, triedBefore } =
   await import("./first-tries");
 
 beforeEach(() => {
@@ -85,13 +85,23 @@ const coinsOf = (v: RunView) =>
   (v.result as { play: { coins: { total: number; lines: { label: string; coins: number }[] } } })
     .play.coins;
 const line = (v: RunView) => coinsOf(v).lines.find((l) => l.label.startsWith("First try"));
-/** Makes a run one from before these coins. */
+const BEFORE = new Date(Date.parse(PAID_SINCE) - 60_000).toISOString();
+/** Makes a run, and what was answered in it, one from before these coins. */
 const age = (id: string) => {
-  const row = db.tables.quiz_runs.find((r) => r.id === id)!;
-  const { firstTries: _mark, ...form } = row.form as Record<string, unknown>;
-  void _mark;
-  row.form = form;
+  db.tables.quiz_runs.find((r) => r.id === id)!.started_at = BEFORE;
+  for (const r of db.tables.quiz_run_responses) if (r.run_id === id) r.answered_at = BEFORE;
 };
+/** A catalog practice answer on the round's skill. */
+const practiced = (at: string) => {
+  const question = db.tables.question_skills72.find((t) => t.skill_id === SKILL)!.question_id;
+  db.tables.catalog_practice_sessions = [
+    { id: "c1", student_id: STUDENT, skill_id: "ma-skill-linear-functions", completed_at: at },
+  ];
+  db.tables.catalog_practice_responses = [
+    { id: "a1", session_id: "c1", question_id: question, is_correct: true, answered_at: at },
+  ];
+};
+const since = (ms: number) => new Date(Date.parse(PAID_SINCE) + ms).toISOString();
 
 describe("a skill's first try", { timeout: 60_000 }, () => {
   it("pays 25 with the round's coins, on a line of its own, and not again", async () => {
@@ -160,6 +170,32 @@ describe("a skill's first try", { timeout: 60_000 }, () => {
   it("a run left open since these coins does not cost the skill its pay", async () => {
     await answer(await startSet(), { most: 4 });
     expect(line(await answer(await startEndless(), { right: false }))?.coins).toBe(25);
+  });
+
+  it("practice a tutor set pays no coins itself: done before these coins it counts, done since it does not", async () => {
+    practiced(since(-1));
+    expect(line(await answer(await startSet()))).toBeUndefined();
+    practiced(since(0));
+    expect(line(await answer(await startSet()))?.coins).toBe(25);
+    expect(tries()).toHaveLength(1);
+  });
+
+  it("searches for earlier tries only when a skill of the round has no award yet", async () => {
+    const asked = async (keys: string[]) => {
+      const before = db.stats.requests;
+      const got = await newlyTried(
+        STUDENT,
+        "run",
+        [SKILL, SKILL, "m-circles"],
+        keys,
+        Promise.resolve([])
+      );
+      return { got, reads: db.stats.requests - before };
+    };
+    const held = [SKILL, "m-circles"].map((id) => `play:daily-ten:first-try:${id}:${STUDENT}`);
+    expect(await asked([])).toEqual({ got: [SKILL, "m-circles"], reads: 2 });
+    expect(await asked(held.slice(0, 1))).toEqual({ got: ["m-circles"], reads: 2 });
+    expect(await asked(held)).toEqual({ got: [], reads: 0 });
   });
 
   it("banks none while the earlier tries cannot be read, and the next try pays", async () => {

@@ -189,7 +189,7 @@ export async function insertRunOnce(input: NewRun): Promise<{ run: RunRecord; ma
     input.items ?? [],
     input.snapshots.map((s) => s.binding.questionId)
   );
-  const form: RunForm = { ...input.form, firstTries: true, ...(sources ? { sources } : {}) };
+  const form = sources ? { ...input.form, sources } : input.form;
   // the run's own id is made here: the first question is picked with it
   const id = crypto.randomUUID();
   const draft = {

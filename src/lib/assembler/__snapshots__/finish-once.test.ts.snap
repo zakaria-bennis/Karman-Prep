@@ -257,7 +257,6 @@ exports[`one normal finish of every quiz type writes what it wrote before > a do
     "quiz_runs": [
       {
         "form": {
-          "firstTries": true,
           "grading": "instant",
           "sections": [
             {
@@ -2177,7 +2176,6 @@ exports[`one normal finish of every quiz type writes what it wrote before > a fu
     "quiz_runs": [
       {
         "form": {
-          "firstTries": true,
           "grading": "end",
           "sections": [
             {
@@ -4808,7 +4806,6 @@ exports[`one normal finish of every quiz type writes what it wrote before > a re
             "skillId": "ma-skill-linear-functions",
             "startDifficulty": 3,
           },
-          "firstTries": true,
           "grading": "instant",
           "play": {
             "hearts": 3,
@@ -5620,7 +5617,6 @@ exports[`one normal finish of every quiz type writes what it wrote before > a re
       },
       {
         "form": {
-          "firstTries": true,
           "grading": "instant",
           "play": {
             "mode": "review",
@@ -6297,7 +6293,6 @@ exports[`one normal finish of every quiz type writes what it wrote before > a sk
             "skillId": "ma-skill-linear-functions",
             "startDifficulty": 3,
           },
-          "firstTries": true,
           "grading": "instant",
           "play": {
             "mode": "set",
@@ -7438,7 +7433,6 @@ exports[`one normal finish of every quiz type writes what it wrote before > a sk
             "skillId": "ma-skill-linear-functions",
             "startDifficulty": 3,
           },
-          "firstTries": true,
           "grading": "instant",
           "play": {
             "mode": "set",
@@ -8889,7 +8883,6 @@ exports[`one normal finish of every quiz type writes what it wrote before > a ti
     "quiz_runs": [
       {
         "form": {
-          "firstTries": true,
           "grading": "end",
           "play": {
             "mode": "trial",
@@ -11499,7 +11492,6 @@ exports[`one normal finish of every quiz type writes what it wrote before > endl
             "skillId": "ma-skill-linear-functions",
             "startDifficulty": 3,
           },
-          "firstTries": true,
           "grading": "instant",
           "play": {
             "hearts": 3,
@@ -12761,7 +12753,6 @@ exports[`one normal finish of every quiz type writes what it wrote before > the 
     "quiz_runs": [
       {
         "form": {
-          "firstTries": true,
           "grading": "instant",
           "play": {
             "mode": "daily",
@@ -14792,7 +14783,6 @@ exports[`one normal finish of every quiz type writes what it wrote before > the 
     "quiz_runs": [
       {
         "form": {
-          "firstTries": true,
           "grading": "end",
           "sections": [
             {

@@ -20,7 +20,7 @@ import type { Level72, PlayForm, PlayResult } from "../types";
 import { historyBefore } from "./answered-before";
 import { currentMultiplierRead, runCoinsOf, walletRead, type RunBank } from "./coins";
 import { loadLevels72 } from "./levels72";
-import { paidFirstTries, triedBefore } from "./first-tries";
+import { newlyTried } from "./first-tries";
 import { bestEndless, HEARTS } from "./play-runs";
 import { skills72Of } from "./pool72";
 import { loadReviews, reviewRowsFor, type ReviewRow } from "./reviews";
@@ -81,16 +81,13 @@ export async function planPlay(
       { levels, stored, ok, earned: inARow },
       { times: before, missedAt },
       multiplier,
-      { coins: walletBefore, keys },
+      { coins: walletBefore },
       schedule,
       best,
-      triedAlready,
+      firstTries,
     ] = read;
     if (!ok) console.error("[play] finish without a level change: levels unread", run.id);
-    const skillOf = (r: RunResponse) =>
-      skill72(play.skills?.[r.questionId]?.s ?? "") ??
-      (play.mode === "set" ? skill72(play.skillId ?? "") : filed.get(r.questionId)) ??
-      null;
+    const skillOf = (r: RunResponse) => skillIn(play, filed, r);
     const answers = rows.map((r) => ({
       questionId: r.questionId,
       skill: skillOf(r)?.name ?? "",
@@ -227,18 +224,8 @@ export async function planPlay(
     }
     out.coins = { ...shown, multiplier: multiplier ?? 1, walletBefore };
     writes.coins = bank;
-    // an answer is a try, right or wrong; a question left blank is not. Unread, or the run's own coins kept
-    // unpaid: none now, and the skill's next try pays
-    if (triedAlready && keys && bank) {
-      const over = new Set([...triedAlready, ...paidFirstTries(keys)]);
-      writes.firstTries = [
-        ...new Set(
-          rows
-            .filter((r) => r.studentAnswer !== "" && !run.form.blank?.includes(r.questionId))
-            .flatMap((r) => skillOf(r)?.id ?? [])
-        ),
-      ].filter((id) => !over.has(id));
-    }
+    // with the run's own coins kept unpaid: none now, and the skill's next try pays
+    if (bank) writes.firstTries = firstTries;
     return { play: out, writes };
   } catch (error) {
     console.error("[play] finish extras", error instanceof Error ? error.message : error);
@@ -246,15 +233,23 @@ export async function planPlay(
   }
 }
 
+type Filed = ReadonlyMap<string, ReturnType<typeof skill72>>;
+
+/** A question's Library skill: the one the run wrote down, a set's own, or the one it is filed under. */
+const skillIn = (play: PlayForm, filed: Filed, r: RunResponse) =>
+  skill72(play.skills?.[r.questionId]?.s ?? "") ??
+  (play.mode === "set" ? skill72(play.skillId ?? "") : filed.get(r.questionId)) ??
+  null;
+
 /** What a finish reads: the questions' Library skills, the levels before this run, the questions answered
  *  before, the multiplier, the wallet, the review schedule, the endless run to beat and
- *  the skills tried before a first try paid coins. */
+ *  the skills tried for the first time. */
 function readAll(run: RunRecord, rows: readonly RunResponse[], play: PlayForm) {
   const clerkId = run.studentId;
   // first: it reads in steps, and a request opens only six reads at once
-  const skills =
+  const skills: Promise<Filed> =
     play.skillId && play.mode === "set"
-      ? Promise.resolve(new Map<string, ReturnType<typeof skill72>>())
+      ? Promise.resolve(new Map())
       : skills72Of(
           rows.map((r) => ({
             questionId: r.questionId,
@@ -263,6 +258,11 @@ function readAll(run: RunRecord, rows: readonly RunResponse[], play: PlayForm) {
           }))
         );
   const answers = startAnswerReads(clerkId);
+  const wallet = walletRead(clerkId);
+  // an answer is a try, right or wrong; a question left blank is not
+  const given = rows.filter(
+    (r) => r.studentAnswer !== "" && !run.form.blank?.includes(r.questionId)
+  );
   return Promise.all([
     skills,
     // the levels before this run: its own answers, saved already, must not move them twice
@@ -274,9 +274,17 @@ function readAll(run: RunRecord, rows: readonly RunResponse[], play: PlayForm) {
       play.mode === "review"
     ),
     currentMultiplierRead(clerkId),
-    walletRead(clerkId),
+    wallet,
     loadReviews(clerkId),
     play.mode === "endless" ? bestEndless(clerkId, run.scope ?? "", run.id) : 0,
-    triedBefore(clerkId, run.id, answers.practice),
+    Promise.all([skills, wallet]).then(([filed, { keys }]) =>
+      newlyTried(
+        clerkId,
+        run.id,
+        given.flatMap((r) => skillIn(play, filed, r)?.id ?? []),
+        keys,
+        answers.practice
+      )
+    ),
   ]);
 }

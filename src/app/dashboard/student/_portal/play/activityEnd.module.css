@@ -111,6 +111,11 @@
   font-variant-numeric: lining-nums tabular-nums;
 }
 
+/* it says what part of the total it is, so the total stays as easy to read once its coins have flown */
+.kept:has(> .triesRow) {
+  --flown: 1;
+}
+
 .kept {
   display: grid;
   justify-items: center;

@@ -3,7 +3,7 @@
 // coins and history rows. The snapshot beside this file was recorded with main's code (7db571397)
 // and this branch must match it. Real start, answer and submit actions on a made-up bank in an
 // in-memory database (src/test/memory-bank.ts). Invented questions only. Since 2026-12-29 it also holds each
-// skill's first try (first-tries.ts): the mark on the run, the award row and its line.
+// skill's first try (first-tries.ts): the award row and its line.
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { memoryBank } from "@/test/memory-bank";
 import { memorySupabase } from "@/test/memory-supabase";
