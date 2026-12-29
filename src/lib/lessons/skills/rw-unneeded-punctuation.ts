@@ -20,7 +20,7 @@ const lesson: Lesson = {
     name: "No rule, no mark",
     steps: [
       "Read the sentence with no mark at the blank.",
-      "Ask what the blank sits between: a subject and its verb, a verb and what follows it, or of and its object?",
+      "Ask what the blank sits between: a subject and its verb, a verb and what follows it, or a small word such as of or to and the words after it?",
       "If so, no mark.",
       "Add a mark only if a rule asks: two full sentences, an extra part, a list or an opening clause.",
     ],
@@ -76,11 +76,11 @@ const lesson: Lesson = {
     },
     {
       name: "Long subject",
-      text: "A long subject makes a comma before the verb feel right. The members of the chess club at the high school, practice on Tuesdays is wrong.",
+      text: "A long subject makes a comma before the verb feel right. This is wrong: <i>The members of the chess club at the high school, practice on Tuesdays.</i>",
     },
     {
       name: "Colon after a verb",
-      text: "The study showed: higher scores is wrong. A colon needs a full sentence before it, and The study showed is not one.",
+      text: "This is wrong: <i>The study showed: higher scores.</i> A colon needs a full sentence before it, and <i>The study showed</i> is not one.",
     },
   ],
   quiz: [
@@ -104,7 +104,7 @@ const lesson: Lesson = {
         "Look for another comma in the sentence to pair it with",
       ],
       right: 1,
-      why: "Start by reading it with no mark and asking what the spot sits between. Village ends the long subject, and is is its verb, so no mark belongs. Deciding by a pause is the Pause trap. Counting words leads to the **Long subject** trap: a long subject still takes no comma. A comma does not need a partner unless it opens an extra part, and nothing here is extra.",
+      why: "Start by reading it with no mark and asking what the spot sits between. The word village ends the long subject, and the verb is comes next, so no mark belongs. Deciding by a pause is the Pause trap. Counting words leads to the **Long subject** trap: a long subject still takes no comma. A comma does not need a partner unless it opens an extra part, and nothing here is extra.",
       subject: "reading",
     },
     {

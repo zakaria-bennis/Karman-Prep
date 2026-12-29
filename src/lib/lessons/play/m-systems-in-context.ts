@@ -119,6 +119,50 @@ const parts: Part[] = [
       },
     ],
   },
+  {
+    id: "m-systems-in-context-percent",
+    title: "Mixtures: a percent of each amount",
+    steps: [
+      {
+        do: "build",
+        say: "In a mixture, the second equation counts only **one thing inside**. Here that is the juice.",
+        text: "$x$ liters of a 20% juice drink and $y$ liters of a 50% juice drink make 30 liters of a 40% juice drink.",
+        ask: "Build the equation for the juice.",
+        tiles: ["$0.20x$", "$+$", "$0.50y$", "$=$", "$0.40(30)$", "$30$", "$0.40$"],
+        use: 5,
+        also: [
+          [2, 1, 0, 3, 4],
+          [4, 3, 0, 1, 2],
+          [4, 3, 2, 1, 0],
+        ],
+        at: { x: 10, y: 20 },
+        no: "Count only the juice: 20% of $x$, 50% of $y$, and 40% of all 30 liters.",
+        why: "$0.40(30)$ is 12 liters of juice. The first equation counts all the liters: $x + y = 30$.",
+      },
+      {
+        do: "work",
+        say: "$x$ liters are 20% juice and $y$ liters are 50% juice. Solve for $y$.",
+        text: "$x + y = 30$ and $0.20x + 0.50y = 12$",
+        at: { x: 10, y: 20 },
+        lines: [
+          {
+            say: "0.20 times the first one",
+            show: "$0.20x + 0.20y = 6$",
+            wrong: ["$0.20x + 0.20y = 30$"],
+            no: ["The 30 has to be multiplied too."],
+          },
+          {
+            say: "Subtract it from the second",
+            show: "$0.30y = 6$",
+            wrong: ["$0.70y = 18$"],
+            no: ["That is adding. The $0.20x$ terms cancel only when you subtract."],
+          },
+          { say: "Divide by 0.30", show: "$y = 20$" },
+        ],
+        why: "20 liters of the 50% drink and 10 of the 20% drink: $10 + 2 = 12$ liters of juice.",
+      },
+    ],
+  },
 ];
 
 export default parts;

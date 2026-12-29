@@ -401,6 +401,11 @@
   cursor: pointer;
 }
 
+/* above worked lines it gives way on a short screen, so the first choice is in sight */
+.over {
+  width: min(100%, 250px, 23vh);
+}
+
 /* a table needs the room for its columns */
 .figure:has(table) {
   width: min(100%, 420px);
@@ -412,6 +417,29 @@
   grid-template-rows: minmax(120px, auto) auto;
   gap: 24px;
   width: min(100%, 700px);
+}
+
+/* with a text to keep in sight, everything below it is a little smaller, so the trays stay on the screen */
+.sort[data-text] {
+  grid-template-rows: auto minmax(84px, auto) auto;
+  gap: 16px;
+}
+
+.sort[data-text] .sentence {
+  justify-self: center;
+  font-size: 19px;
+  line-height: 1.5;
+}
+
+.sort[data-text] .card {
+  min-height: 68px;
+  padding-block: 12px;
+  font-size: 19px;
+}
+
+.sort[data-text] .bin {
+  min-height: 116px;
+  padding-block: 12px;
 }
 
 .sort[data-closed] {
@@ -764,6 +792,23 @@
   .card {
     padding: 16px 18px;
     font-size: 19px;
+  }
+
+  .sort[data-text] {
+    gap: 12px;
+  }
+
+  .sort[data-text] .sentence,
+  .sort[data-text] .card {
+    font-size: 17px;
+  }
+
+  .sort[data-text] .card {
+    padding-block: 10px;
+  }
+
+  .sort[data-text] .bin {
+    min-height: 104px;
   }
 
   .bins {

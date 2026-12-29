@@ -81,13 +81,13 @@ const parts: Part[] = [
       {
         do: "work",
         say: "Change the units **before** you divide.",
-        text: "540 grams fill 0.2 liters. How many grams per cubic centimeter? A liter is 1,000 of them.",
+        text: "540 grams of a metal fill 0.2 liters. One liter is 1,000 cubic centimeters. How many grams per cubic centimeter is that?",
         lines: [
           {
             say: "Liters to cubic centimeters",
             show: "$0.2 \\cdot 1000 = 200$",
             wrong: ["$0.2 \\div 1000 = 0.0002$"],
-            no: ["A liter is 1,000 of them, so there are more of them, not fewer."],
+            no: ["One liter is 1,000 cubic centimeters, so the number gets bigger, not smaller."],
           },
           {
             say: "Grams per cubic centimeter",

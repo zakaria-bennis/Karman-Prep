@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-// A phone's cross-out switch: on, a tap on an answer crosses it out and a second tap brings it
-// back; off, a tap picks again. The same for worded, table and graph answers.
+// Each answer's own X, on a phone as on a computer: it crosses the answer out and never picks it, and the
+// arrow in its place brings the answer back. The same for worded, table and graph answers.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { QuizShell } from "./QuizShell";
@@ -58,7 +58,7 @@ afterEach(() => {
   window.innerWidth = width;
 });
 
-describe("the phone's cross-out switch", () => {
+describe("the cross-out icon of an answer", () => {
   it.each(Object.entries(kinds))("%s answers: out, back, then picked", (kind, index) => {
     expect(index, `the fixture has a question with ${kind} answers`).toBeGreaterThanOrEqual(0);
     render(
@@ -76,24 +76,19 @@ describe("the phone's cross-out switch", () => {
     expect(document.querySelectorAll("[data-figure-choice]")).toHaveLength(
       kind === "graph" ? 4 : 0
     );
-    const toggle = screen.getByRole("button", { name: "Cross out answers" });
     const first = () => screen.getAllByRole("radio")[0];
+    const icon = (name: RegExp) => screen.getAllByRole("button", { name })[0];
     const crossed = () => first().closest('[class*="crossed"]') !== null;
+    expect(screen.queryByRole("button", { name: "Cross out answers" })).toBeNull();
+    expect(screen.getAllByRole("button", { name: /^Cross out choice/ })).toHaveLength(4);
 
-    fireEvent.click(toggle);
-    fireEvent.click(first());
+    fireEvent.click(icon(/^Cross out choice/));
     expect(crossed()).toBe(true);
-    expect(first()).toHaveAttribute("aria-checked", "false");
-    fireEvent.click(first());
-    expect(crossed()).toBe(false);
-
-    // crossed out, then the switch off: it cannot be picked until it is brought back
-    fireEvent.click(first());
-    fireEvent.click(toggle);
     expect(first()).toBeDisabled();
-    fireEvent.click(toggle);
-    fireEvent.click(first());
-    fireEvent.click(toggle);
+    expect(first()).toHaveAttribute("aria-checked", "false");
+
+    fireEvent.click(icon(/^Restore choice/));
+    expect(crossed()).toBe(false);
     fireEvent.click(first());
     expect(first()).toHaveAttribute("aria-checked", "true");
   });

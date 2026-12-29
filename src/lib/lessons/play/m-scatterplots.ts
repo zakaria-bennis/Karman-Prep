@@ -53,7 +53,7 @@ const parts: Part[] = [
       {
         do: "work",
         say: "A **residual** is actual minus predicted.",
-        text: "The line $y = 12x + 40$ gives prices in thousands. A house with $x = 15$ sold for 205.",
+        text: "The line $y = 12x + 40$ predicts the price of a house, $y$, in thousands of dollars, from its size, $x$, in hundreds of square feet. A house with $x = 15$ sold for 205 thousand dollars.",
         lines: [
           {
             say: "What the line says",
@@ -97,6 +97,63 @@ const parts: Part[] = [
         right: 0,
         no: [null, "No one practiced that long. The line would say 252 points on a quiz."],
         why: "5 hours is inside the data. 40 is far outside it.",
+      },
+    ],
+  },
+  {
+    id: "m-scatterplots-graph",
+    title: "No equation? Read the graph",
+    steps: [
+      {
+        do: "choose",
+        say: "For the slope of a drawn line, take **two points on the line**, not two dots.",
+        figure: {
+          kind: "data",
+          chart: "scatter",
+          points: [
+            [1, 15],
+            [2, 15],
+            [3, 11],
+            [4, 11],
+            [5, 7],
+            [6, 7],
+            [7, 3],
+            [8, 3],
+          ],
+          fit: [-2, 18],
+        },
+        ask: "The line passes through $(1, 16)$ and $(6, 6)$. What is its slope?",
+        options: ["$2$", "$-\\frac{1}{2}$", "$-2$"],
+        right: 2,
+        no: [
+          "The line goes down from left to right, so the slope is negative.",
+          "That is run over rise. Put the change in $y$ on top.",
+          null,
+        ],
+        why: "$\\frac{6 - 16}{6 - 1} = \\frac{-10}{5} = -2$.",
+      },
+      {
+        do: "choose",
+        say: "Do the dots **curve**? Then a line does not fit. Check the start, then rise or fall.",
+        figure: {
+          kind: "data",
+          chart: "scatter",
+          points: [
+            [0, 5],
+            [1, 10],
+            [2, 20],
+            [3, 40],
+          ],
+        },
+        ask: "Which equation fits these dots?",
+        options: ["$y = 5(2)^x$", "$y = 5(0.5)^x$", "$y = 40(2)^x$"],
+        right: 0,
+        no: [
+          null,
+          "Times 0.5 makes the values fall. These dots rise.",
+          "At $x = 0$ this gives 40. The first dot is at 5.",
+        ],
+        why: "The dots start at 5 and double each time: 5, 10, 20, 40.",
       },
     ],
   },

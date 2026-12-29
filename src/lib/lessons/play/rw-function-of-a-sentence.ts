@@ -32,7 +32,7 @@ const parts: Part[] = [
       },
       {
         do: "tap",
-        say: "Read what comes **right after** it. That often gives the job away.",
+        say: "Read what comes **right after** the underlined sentence. The next words often give the job away.",
         ask: "Tap the words that tell you what the underlined sentence was.",
         text: "Solar panels are far cheaper now. / <u>But they work only while the sun shines.</u> / {To solve this problem,} / many homes add batteries.",
         no: "Which words look back at the underlined sentence and give it a name?",

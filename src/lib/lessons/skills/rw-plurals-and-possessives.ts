@@ -13,7 +13,7 @@ const lesson: Lesson = {
     kind: "words",
     sentence: "The two ______ nests sat side by side in the old oak tree.",
     words: [
-      { word: "robins", fit: false, note: "plural, but nothing owned" },
+      { word: "robins", fit: false, note: "plural, but shows no owner" },
       { word: "robin's", fit: false, note: "only one owner" },
       { word: "robins'", fit: true, note: "two robins own the nests" },
       { word: "robins's", fit: false, note: "not a correct form" },
@@ -25,7 +25,7 @@ const lesson: Lesson = {
       "Ask whether the word owns the noun right after it.",
       "Nothing owned: a plain plural, with no apostrophe.",
       "One owner: add 's. More than one owner ending in s: add an apostrophe after the s.",
-      "For pronouns, say the contraction in full. If it is or they are does not fit, use its or their.",
+      "For pronouns, say the contraction in full. If it is, it has or they are does not fit, use its or their.",
     ],
   },
   tries: [

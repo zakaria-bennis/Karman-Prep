@@ -101,7 +101,7 @@ const parts: Part[] = [
       },
       {
         do: "fill",
-        say: "They already set the extra part aside.",
+        say: "Parentheses already set the extra part aside, so no comma goes before them.",
         text: "The mayor[] (a former teacher) visits the school every month.",
         tiles: [",", ""],
         right: 1,

@@ -57,7 +57,7 @@ const lesson: Lesson = {
   traps: [
     {
       name: "Forgetting to flip",
-      text: "Dividing $-3x \\ge 6$ by $-3$ gives $x \\le -2$, not $x \\ge -2$. Test a point to catch it: $x = 0$ gives $5 \\ge 11$, which is false.",
+      text: "Dividing $-3x \\ge 6$ by $-3$ gives $x \\le -2$, not $x \\ge -2$. Test a point to catch it: $x = 0$ gives $0 \\ge 6$, which is false.",
     },
     {
       name: "Edge included or not",

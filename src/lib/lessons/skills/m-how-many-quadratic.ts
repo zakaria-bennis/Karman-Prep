@@ -29,7 +29,7 @@ const lesson: Lesson = {
       "Move every term to one side, so the other side is 0. Read $a$, $b$ and $c$.",
       "How many solutions? Find $b^2 - 4ac$ and look at its sign.",
       "Exactly one, and a constant is missing? Type the discriminant with $\\sim 0$ on the calculator.",
-      "Two or none, and an integer is asked? Find where the discriminant is 0. Then take the nearest integer on the right side of that edge.",
+      "Two or none, and an integer is asked? Find where the discriminant is 0. Then test the integer just below that edge and the integer just above it, and keep the one that gives the number of solutions you need.",
     ],
   },
   tries: [
