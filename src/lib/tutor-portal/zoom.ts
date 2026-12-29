@@ -10,6 +10,7 @@
 // Zoom endpoints used (https://developers.zoom.us/docs/api/; what is confirmed and what is not yet
 // tried against a real account is listed in prototypes/portals/tutor-REPORT.md):
 //   POST /users/me/meetings                 a meeting for a session (Start and Join)
+//   PATCH /meetings/{id}                    its new time (scope meeting:update:meeting)
 //   GET  /users/me, /users/me/settings      the set-up check
 //   GET  /meetings/{id}/recordings          a session's own meeting's recording files
 //   GET  /users/me/recordings?from&to       recordings by day, for sessions on a personal link
@@ -57,6 +58,25 @@ export async function zoomMeeting(
   if (!res.ok) return null;
   const m = (await res.json()) as { id: number; join_url: string; start_url: string };
   return { id: String(m.id), join: m.join_url, start: m.start_url };
+}
+
+/** A moved session's own meeting gets the new time in the tutor's Zoom. Its link stays the same, and opens the
+ *  meeting whether this worked or not. */
+export async function moveZoomMeeting(
+  tutorUserId: string,
+  joinUrl: string,
+  to: { start: string; minutes: number }
+): Promise<boolean> {
+  const id = /\/j\/(\d{9,12})(?:\D|$)/.exec(joinUrl)?.[1];
+  const access = id ? await accessFor("zoom", tutorUserId) : null;
+  if (!access) return false;
+  const res = await fetch(`${API}/meetings/${id}`, {
+    signal: giveUp(),
+    method: "PATCH",
+    headers: { authorization: `Bearer ${access}`, "content-type": "application/json" },
+    body: JSON.stringify({ start_time: to.start, duration: to.minutes }),
+  });
+  return res.ok;
 }
 
 type RecordingFile = { file_type?: string; download_url?: string; status?: string };

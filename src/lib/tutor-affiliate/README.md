@@ -76,6 +76,13 @@ on the student's page (`OwnSession.tsx`, `own-session-actions.ts`, `src/lib/tuto
 see it with its link: the student on Homework. The link is a Zoom meeting when the tutor's Zoom is connected, else
 the personal link they saved in Account.
 
+They can move one still ahead, or it and the same session in the weeks after (`MoveSession.tsx`,
+`own-session-move.ts`). Adding and moving share one rule, kept in the database (`add_own_sessions`,
+`move_own_sessions`, migration 20261229090000): no session may share a minute with another the tutor teaches, their
+own or a Karman booking or class; back to back is fine; every week goes through or none does. The sheets ask as soon as
+a time is picked (`useFits.ts`), say why it is taken and turn the button off. Nobody is written to; the student's portal
+shows the new time.
+
 Connecting Zoom is offered to outside tutors only when `ZOOM_APP_PUBLISHED=on`: until Zoom has reviewed and
 published Karman's app, only people in Karman's own Zoom account can use it.
 
