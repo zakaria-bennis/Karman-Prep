@@ -26,13 +26,13 @@ export const SURVEYS = {
     terms: "Public domain",
   },
   srtm: {
-    land: "Serbia, South Africa, Kilimanjaro, Queensland and western Washington",
+    land: "Serbia, Puglia, Mount Fuji, Bolivia, South Africa, Kilimanjaro, Queensland, Socotra and western Washington",
     by: "Shuttle Radar Topography Mission, NASA and the U.S. Geological Survey",
     href: "https://www.earthdata.nasa.gov",
     terms: "Public domain",
   },
   europe: {
-    land: "Bavaria, Germany",
+    land: "Bavaria, Germany, and the far edges of Iceland",
     by: "EU-DEM, produced using Copernicus data and information funded by the European Union",
     href: "https://www.copernicus.eu",
     terms: "Free to use, with this credit",
@@ -61,12 +61,12 @@ export const SURVEYS = {
     changed: "With snow, cracks and ledges added",
   },
   arctic: {
-    land: "Alaska, and the mountains of Lofoten",
+    land: "Alaska, Iceland, and the mountains of Lofoten",
     by: "ArcticDEM, Polar Geospatial Center, University of Minnesota, made from Maxar imagery",
     href: "https://www.pgc.umn.edu/data/arcticdem/",
     terms: "CC BY 4.0",
     licence: CC_BY,
-    changed: "With our own snow, cracks and ledges added",
+    changed: "With our own snow, rock, cracks and ledges added",
   },
   newZealand: {
     land: "New Zealand",
@@ -77,14 +77,14 @@ export const SURVEYS = {
     changed: "With our own water, ice and mist added",
   },
   glo30: {
-    land: "Kilimanjaro, and the land farther off in other places",
+    land: "Kilimanjaro, the hills of Munnar in India, Ijen in Java and by the Betsiboka in Madagascar, the Yukon in Canada, and the land farther off in other places",
     by: "Copernicus DEM GLO-30, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under Copernicus by the European Union and ESA",
     href: "https://dataspace.copernicus.eu",
     terms: "Free to use, with this credit",
     changed: "With our own snow, ground and plants added",
   },
   sentinel: {
-    land: "The colors of the land, and the course of the jungle river",
+    land: "The colors of the land, and the courses of the jungle river, the Wind River and the red delta",
     by: "Contains modified Copernicus Sentinel data 2018 to 2025",
     href: "https://dataspace.copernicus.eu",
     terms: "Free to use, with this credit",
@@ -187,6 +187,11 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
   "jungle-river": { name: "The jungle river", where: "The Manu, Peru", survey: "sentinel" },
   "blue-iceberg": { name: "The blue iceberg", where: "Built in code, ice and sea alike" },
   "reed-pond": { name: "The reed pond", where: "Built from scanned trees, leaves and grass" },
+  "snow-village": {
+    name: "The snow village",
+    where:
+      "A village of our own, after the thatched farmhouses in the snow country of Honshu, Japan",
+  },
   snowfield: {
     name: "The snowfield",
     where: "The Fenris range, Queen Maud Land, Antarctica",
@@ -217,6 +222,96 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
   "bluebell-wood": {
     name: "The bluebell wood",
     where: "A beech wood in May, grown flower by flower",
+  },
+  "salt-flat": {
+    name: "The salt flat",
+    where: "The Salar de Uyuni, Bolivia",
+    survey: "srtm",
+  },
+  "black-sand": {
+    name: "The black sand beach",
+    where: "Vestrahorn, seen from Stokksnes, Iceland",
+    survey: "arctic",
+    also: ["europe"],
+  },
+  "saguaro-bloom": {
+    name: "The flowering cactus desert",
+    where: "The Tucson Mountains and the Avra Valley, Arizona. The plants are grown in code",
+    survey: "usgs",
+  },
+  "rice-terraces": {
+    name: "The rice terraces",
+    where: "The ridges of Yuanyang, Yunnan. The terraces before them are our own",
+    survey: "glo30",
+  },
+  "tea-hills": {
+    name: "The tea hills",
+    where: "Munnar, Kerala, India. The tea, the trees and the houses are made in code",
+    survey: "glo30",
+    also: ["sentinel"],
+  },
+  "dawn-jetty": {
+    name: "The misty jetty",
+    where: "A lake in Finland, made in code. The boat is built board by board",
+  },
+  "red-delta": {
+    name: "The red delta",
+    where: "The Betsiboka, Madagascar. The trees are made in code",
+    survey: "glo30",
+    also: ["sentinel"],
+  },
+  "dragon-trees": {
+    name: "The dragon trees",
+    where: "The plateau of Firmihin, Socotra, Yemen. The trees are grown in code",
+    survey: "srtm",
+    also: ["sentinel"],
+  },
+  "red-tundra": {
+    name: "The red tundra",
+    where: "The Wind River, Yukon, Canada. The shrubs and spruces are grown in code",
+    survey: "glo30",
+    also: ["sentinel"],
+  },
+  "blue-crater": {
+    name: "The turquoise crater lake",
+    where: "The crater of Ijen, East Java, Indonesia, with the volcano Raung behind",
+    survey: "glo30",
+    also: ["sentinel"],
+  },
+  "lava-coast": {
+    name: "The lava coast",
+    where: "The shore of Kilauea near Kalapana, Hawaii. The lava and its steam are made in code",
+    survey: "usgs",
+  },
+  "tulip-fields": {
+    name: "The tulip fields",
+    where: "The polders of Holland. The tulips and the windmill are grown in code",
+  },
+  "blossom-volcano": {
+    name: "The blossom volcano",
+    where: "Mount Fuji over Lake Kawaguchi, Japan. The cherry trees are grown in code",
+    survey: "srtm",
+  },
+  "palm-oasis": {
+    name: "The palm oasis",
+    where:
+      "Great Sand Dunes, Colorado, after the oases of Libya. The pool and the palms are our own",
+    survey: "usgs",
+  },
+  poppies: {
+    name: "The poppy hills",
+    where: "The Antelope Valley, California. The poppies are grown in code",
+    survey: "usgs",
+    also: ["sentinel"],
+  },
+  "olive-grove": {
+    name: "The olive plain",
+    where: "The plain below Ostuni, Puglia, Italy. The old trees are grown in code",
+    survey: "srtm",
+  },
+  "lily-bridge": {
+    name: "The lily bridge",
+    where: "A garden pond as in France. The bridge, the lilies and the willows are built in code",
   },
   baobabs: { name: "The baobabs", where: "Grown in code, after the avenues of western Madagascar" },
   "river-bend": {
@@ -327,6 +422,12 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     where: "The San Luis Valley under the Crestone peaks, Colorado",
     survey: "usgs",
     also: ["glo30", "sentinel", "naip"],
+  },
+  "wheat-waves": {
+    name: "The wheat hills",
+    where: "The Palouse, with Steptoe Butte, Washington. The wheat is grown in code",
+    survey: "usgs",
+    also: ["glo30", "sentinel"],
   },
   "sharp-peak": {
     name: "The sharp peak",
