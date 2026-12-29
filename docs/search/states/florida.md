@@ -1,6 +1,7 @@
 # Florida: sources
 
-Read on December 25, 2026, each on the state's or the university's own page.
+Read on December 25, 2026, and again on December 29 for the article, each on the state's or the university's own page.
+Every number was the same.
 
 ## Bright Futures
 
@@ -23,6 +24,9 @@ Read on December 25, 2026, each on the state's or the university's own page.
 - The SAT that counts is the best Reading and Writing plus the best Math from any sittings, with no limit on
   tries, through August 31 after graduation.
 - The Florida Financial Aid Application for the class of 2027: October 1, 2026 to August 31, 2027.
+- [Handbook, chapter 3](https://www.floridastudentfinancialaidsg.org/pdf/bfhandbookchapter3.pdf): Medallion earned in high
+  school never renews as Academic. An Academic Scholar with 2.75 to 2.99 renews as Medallion.
+- Chapter 2: at most 120 credits, within five years. 120 credits at UF's rates: $19,308 and $25,745.
 - The student must be a Florida resident and a U.S. citizen or eligible noncitizen.
 - Dollars: [University of Florida](https://www.sfa.ufl.edu/types-of-aid/florida-bright-futures/florida-bright-futures-program-details/)
   lists $214.54 and $160.90 a credit hour. It names no school year, so the page says "at the rates the
@@ -42,6 +46,9 @@ Admitted first-year students for Fall 2026, middle half, unless it says otherwis
 | FIU        | 1250–1380 | "50% Lower 1250, Middle 1320, 50% Upper 1380", Fall 2026. Early Fall is lower |
 | UNF        | 1090–1280 | Middle 50%, Fall 2026. Summer is lower                                        |
 | FAU        | 1090–1270 | Middle 50%, "Student Profile 2026", no term given                             |
+
+GPAs for the same classes, from the same pages: UF 4.5 to 4.7, FSU 4.3 to 4.6, UCF 4.11 to 4.57, USF 4.13 to 4.58, FIU
+4.10 to 4.70, UNF 3.96 to 4.51, FAU 3.66 to 4.29. Each university figures its own.
 
 The links are in `src/lib/marketing/search/states/florida.ts`.
 

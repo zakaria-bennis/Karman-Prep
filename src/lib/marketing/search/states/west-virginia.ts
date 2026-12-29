@@ -1,209 +1,167 @@
-// West Virginia: its facts and every word on its page (/sat-scores/west-virginia). Research, with each source:
-// docs/search/states/west-virginia.md. What a score pays: west-virginia-bill.ts. New each year: the PROMISE dates and
-// amount, WVU's tuition and scholarship levels (posted in the fall), and the class year.
-import { dollars } from "./measure";
-import type { StateFacts } from "./types";
-import {
-  BILL,
-  billOf,
-  CLIMB_TOP,
-  nextOf,
-  PROMISE_PAYS,
-  PROMISE_SCORE,
-  TOP_SCORE,
-  type Gpa,
-  type Student,
-} from "./west-virginia-bill";
+// West Virginia's article (/sat-scores/west-virginia). Research, with each source: docs/search/states/west-virginia.md.
+// New each year: the PROMISE dates and amount, WVU's tuition and scholarship levels (fall), and the class year.
+import type { ShareCard } from "../share";
+import type { StateArticle } from "./article";
 
 const PROMISE = "https://www.cfwv.com/financial-aid/promise-scholarship";
+const MARSHALL = "https://www.marshall.edu/sfa/types-of-aid/merit-based-scholarships/";
 const CLIMB = "https://hub.wvu.edu/types-of-aid/scholarships/institutional/climb-higher/2728";
 
-/** The board's own paper: the sheets are on pages 18, 22 and 23. */
-const RATES =
-  "https://wvutoday.wvu.edu/files/d/3cc20bd0-bf20-4031-9f21-5297c21fc0ff/public-agenda-book-bog-regular-meeting-november-13-2026.pdf";
-
-export const WEST_VIRGINIA: StateFacts = {
+export const WEST_VIRGINIA: StateArticle = {
   slug: "west-virginia",
   name: "West Virginia",
-  checked: "December 25, 2026",
+  written: "2026-12-29",
+  updated: "2026-12-29",
+  checked: "December 2026",
+  title: "PROMISE Scholarship: the SAT score you need | Karman Prep",
+  description:
+    "A 1080 on the SAT and a 3.0 GPA open West Virginia’s PROMISE Scholarship. See the deadlines, what WVU adds on top, and what 1200, 1230 and 1360 open.",
+  headline: "What a 1080 gets you in West Virginia",
+  lead: "A 1080 on the SAT is the score for the PROMISE Scholarship. With a 3.0 GPA, the state pays up to $5,500 a year for four years at a college in West Virginia. It’s a score many students are already close to: the average in WVU’s fall 2025 first-year class was 1079.",
+  opening: [
+    {
+      p: "Students who have the score can still lose the money by missing a date in March. So start with the dates, then see how much further a higher score takes you.",
+    },
+  ],
+  sections: [
+    {
+      id: "march",
+      title: "Apply by March 1, even without the score",
+      blocks: [
+        {
+          p: "For the class of 2027, two forms are due on March 1, 2027: the PROMISE application and the FAFSA. The state tells students to send both by then even if their score or grades aren’t there yet. It matches your score to your application when it arrives.",
+        },
+        {
+          fine: "PROMISE is for students who finish high school in West Virginia and have lived there with a parent or guardian for the 12 months before the deadline. The state lists a few exceptions, such as for military families.",
+        },
+        {
+          p: "If you miss March 1, you can’t have PROMISE for the fall. A late award may start the next spring, but only if there’s money left.",
+        },
+      ],
+    },
+    {
+      id: "june",
+      title: "You have until June to reach 1080",
+      blocks: [
+        {
+          p: "The June 2027 SAT is the last one that counts for the class of 2027. PROMISE takes your best Reading and Writing and your best Math, even from different test days. So if you have 560 in Math and 500 in Reading and Writing, a 520 in Reading and Writing next time is enough.",
+        },
+        {
+          p: "**Send your scores yourself if you test in the spring.** The state gets SAT scores from February through June on its own, but only in August. To have yours there sooner, send it with code 3456. Send each test, not a combined report, because the state does the combining.",
+        },
+        { nextDates: 3 },
+        {
+          fine: "PROMISE takes the ACT too, from a 21. You can’t mix sections from the two tests.",
+        },
+      ],
+    },
+    {
+      id: "wvu",
+      title: "What WVU adds on top",
+      blocks: [
+        {
+          p: `WVU has its own award for West Virginians, the [Climb Higher Scholarship](${CLIMB}). It goes by your GPA, and WVU says its scholarships usually come in addition to PROMISE. This is a year at Morgantown with both.`,
+        },
+        {
+          table: {
+            about:
+              "What PROMISE and WVU’s Climb Higher Scholarship pay a year at Morgantown, by GPA",
+            columns: ["Your GPA", "PROMISE", "From WVU", "Together"],
+            key: 2,
+            rows: [
+              { school: { name: "3.0 to 3.49" }, cells: ["$5,500", "$2,500", "$8,000"] },
+              { school: { name: "3.5 to 3.79" }, cells: ["$5,500", "$3,500", "$9,000"] },
+              { school: { name: "3.8 or higher" }, cells: ["$5,500", "$4,500", "$10,000"] },
+              {
+                school: { name: "3.8 or higher, with a 1360" },
+                cells: ["$5,500", "$6,000", "$11,500"],
+              },
+            ],
+          },
+        },
+        {
+          fine: "For West Virginia residents who start in fall 2027 and have the score for PROMISE. PROMISE pays $5,500 or the cost of tuition and required fees, whichever is less.",
+        },
+        {
+          p: "Tuition and fees at Morgantown will be at least $12,700 for that year, and more in many majors. Housing and food are extra. If you’re close to a 1360, a spring test can still change the last line: WVU takes new scores until August 1, 2027.",
+        },
+        {
+          p: "If your family’s adjusted gross income is $65,000 or less, look at the [WVU Guarantee](https://hub.wvu.edu/types-of-aid/grants/wvu-guarantee). It can pay the tuition and university fees that your other grants and scholarships leave. It doesn’t cover the athletics fee, which is $250 a semester. The FAFSA is due March 1 for this one too.",
+        },
+      ],
+    },
+    {
+      id: "higher",
+      title: "What opens above 1080",
+      blocks: [
+        {
+          list: [
+            "**1200 for nursing at WVU.** With a 520 in Math and a 3.6 GPA, you can be admitted [straight into the nursing program](https://catalog.wvu.edu/undergraduate/schoolofnursing/bsn/). Seats are limited.",
+            "**1230 for honors.** With a 3.7 GPA, WVU’s Honors College [invites you to apply](https://www.honors.wvu.edu/admissions/apply-to-honors-foundations/apply-to-honors-as-an-incoming-freshman). With a 3.5, [Marshall’s](https://www.marshall.edu/honors/prospective-students/) invites you to join, and there’s no application.",
+            "**1360 for the top scholarships.** At WVU it takes a 3.8 GPA and pays $6,000 a year. At Marshall it takes a 3.9 and pays up to $5,500.",
+          ],
+        },
+        {
+          p: `If you’re choosing between the two, ask Marshall how its award works with PROMISE. [Other grants and scholarships can lower it](${MARSHALL}), so the two may not simply add up.`,
+        },
+      ],
+    },
+    {
+      id: "juniors",
+      title: "Juniors take the SAT at school in April",
+      blocks: [
+        {
+          p: "West Virginia’s 11th graders take the SAT during the school day, between April 5 and April 16 in 2027. If you’re in the class of 2028, that’s a real SAT, so give it the same practice you would give one on a Saturday.",
+        },
+        {
+          p: "Whatever you score, you’ll have the summer and the fall of senior year to raise either section.",
+        },
+      ],
+    },
+    {
+      id: "keeping-it",
+      title: "How to keep PROMISE",
+      blocks: [
+        {
+          p: "PROMISE pays for up to eight semesters toward a bachelor’s degree. Each year, you need a 2.75 GPA and 30 credits. College classes you took in high school count in that GPA, but not in the 30 credits, so take them seriously.",
+        },
+      ],
+    },
+    {
+      id: "where-you-stand",
+      title: "Find out where you stand",
+      blocks: [
+        {
+          p: "A full practice test tells you how far you are from 1080, or from 1360. You’ll see your score in each section and the skills that cost you the most points.",
+        },
+        { test: "Take a free practice test" },
+      ],
+    },
+  ],
   sources: [
-    ["PROMISE requirements", `${PROMISE}/how-it-works/`],
-    ["PROMISE award", `${PROMISE}/award-information/`],
-    ["WVU's scholarships", CLIMB],
-    ["WVU's 2027–28 tuition and fees", RATES],
-    ["WVU's athletics fee", "https://www.wvu.edu/tuition/mountaineer-athletics-advantage-fee/"],
+    ["the state’s PROMISE requirements", `${PROMISE}/how-it-works/`],
+    ["what PROMISE pays", `${PROMISE}/award-information/`],
+    ["how to keep it", `${PROMISE}/renew-your-scholarship/`],
+    ["WVU’s scholarships", CLIMB],
     [
-      "Marshall's scholarships",
-      "https://www.marshall.edu/sfa/types-of-aid/merit-based-scholarships/",
+      "WVU’s tuition for 2027",
+      "https://wvutoday.wvu.edu/stories/2026/11/13/to-provide-certainty-wvu-sets-tuition-housing-dining-rates-for-next-academic-year",
     ],
+    ["WVU’s facts", "https://www.wvu.edu/about-wvu/wvu-facts/"],
+    ["Marshall", MARSHALL],
   ],
 };
 
-const WVU = { name: "West Virginia University", logo: "wvu", shape: 1.066 };
-const MARSHALL = { name: "Marshall University", logo: "marshall", shape: 1.51 };
-export type Opens = {
-  score: number;
-  /** Who opens it: a university, or the state when there is none. */
-  what: readonly { at?: typeof WVU; url: string; says: string }[];
-};
-/** Lowest score first. */
-export const OPENS: readonly Opens[] = [
-  {
-    score: PROMISE_SCORE,
-    what: [
-      {
-        url: `${PROMISE}/how-it-works/`,
-        says: `The PROMISE Scholarship, with a 3.0 GPA: up to ${dollars(PROMISE_PAYS)} a year at a West Virginia college.`,
-      },
-    ],
-  },
-  {
-    score: 1200,
-    what: [
-      {
-        at: WVU,
-        url: "https://catalog.wvu.edu/undergraduate/schoolofnursing/bsn/",
-        says: "Direct admission to nursing, with a 520 in Math and a 3.6 GPA. Seats are limited.",
-      },
-    ],
-  },
-  {
-    score: 1230,
-    what: [
-      {
-        at: WVU,
-        url: "https://www.honors.wvu.edu/admissions/apply-to-honors-foundations/apply-to-honors-as-an-incoming-freshman",
-        says: "An invitation to apply to the Honors College, with a 3.7 GPA.",
-      },
-      {
-        at: MARSHALL,
-        url: "https://www.marshall.edu/honors/prospective-students/",
-        says: "An invitation to join the Honors College, with a 3.5 GPA.",
-      },
-    ],
-  },
-  {
-    score: TOP_SCORE,
-    what: [
-      {
-        at: WVU,
-        url: CLIMB,
-        says: `The top scholarship level, with a 3.8 GPA: ${dollars(CLIMB_TOP)} a year.`,
-      },
-      {
-        at: MARSHALL,
-        url: "https://www.marshall.edu/sfa/types-of-aid/merit-based-scholarships/",
-        says: "The top scholarship level, with a 3.9 GPA: up to $5,500 a year. Other aid can lower it.",
-      },
-    ],
-  },
-];
-
-/** The score box: what the number alone does. */
-export function scoreSays(score: number): string {
-  if (score < PROMISE_SCORE)
-    return `You're ${PROMISE_SCORE - score} points from ${PROMISE_SCORE}, the score for PROMISE. With a 3.0 GPA, it pays up to ${dollars(PROMISE_PAYS)} a year for four years.`;
-  if (score < TOP_SCORE)
-    return `${score} meets the score for PROMISE. With a 3.0 GPA, it pays up to ${dollars(PROMISE_PAYS)} a year for four years. ${TOP_SCORE - score} more points reach ${TOP_SCORE}, the top scholarship level at WVU.`;
-  return `${score} meets the score for PROMISE and for the top scholarship level at WVU. With a 3.8 GPA, the two pay up to ${dollars(PROMISE_PAYS + CLIMB_TOP)} a year.`;
-}
-export const nextScore = (score: number) =>
-  [PROMISE_SCORE, TOP_SCORE].find((s) => s > score) ?? null;
-
-/** Under the bill: the score that pays more, or what else has to change when no score does. */
-export function moreSays(student: Student): string {
-  const next = nextOf(student);
-  if (next) return `At ${next.score}, you'd get ${dollars(next.adds)} more a year.`;
-  if (billOf(student).wvu === CLIMB_TOP) return "That's the most the two of them pay.";
-  if (student.gpa < 3) return "Both scholarships start at a 3.0 GPA.";
-  return `WVU's top level, ${dollars(CLIMB_TOP)} a year, asks for a ${TOP_SCORE} and a 3.8 GPA.`;
-}
-
-export const WEST_VIRGINIA_PAGE = {
-  title: "What an SAT score is worth in West Virginia | Karman Prep",
-  description:
-    "A 1080 on the SAT opens West Virginia's PROMISE Scholarship. See what 1080, 1200, 1230 and 1360 are worth at WVU and Marshall, and the dates for the class of 2027.",
-  headline: "What your SAT score is worth in West Virginia",
-  lede: "A 1080 opens the state's PROMISE Scholarship. In WVU's fall 2025 first-year class, the average SAT score was 1079.",
-  pays: {
-    headline: "One year at WVU, and who pays for it",
-    text: "Set your score and grades. The state's scholarship comes first, and WVU usually adds its own on top.",
-    score: "Your SAT score",
-    gpa: "Your GPA",
-    gpas: [
-      [0, "Under 3.0"],
-      [3, "3.0"],
-      [3.5, "3.5"],
-      [3.8, "3.8+"],
-    ] as readonly (readonly [Gpa, string])[],
-    bill: ["At least", dollars(BILL), "in tuition and fees"],
-    state: "PROMISE, from the state",
-    wvu: "Climb Higher, from WVU",
-    left: "Left for you",
-    note: "For West Virginia residents starting at WVU in Morgantown in fall 2027. The bill is the least a student pays: the tuition, fees and athletics fee approved for 2027–28, with the lowest college tuition. Many majors cost more. Housing and food are extra.",
-  },
-  opens: {
-    headline: "What opens at each score",
-    text: "Each one asks for good grades as well.",
-    there: "You have the score",
-    togo: "points to go",
-  },
-  rules: {
-    headline: "How to get the most from your score",
-    items: [
-      [
-        "Apply before you have the score",
-        "The PROMISE application and the FAFSA are both due March\u00a01, 2027. The state tells students to apply by then even if their score isn't there yet.",
-      ],
-      [
-        "June is the last call",
-        "For the class of 2027, PROMISE takes SAT scores through the June\u00a05, 2027 test. Scores from the February to June tests only reach the state on their own in August, so send yours yourself, with code\u00a03456.",
-      ],
-      [
-        "The state picks your best sections",
-        "PROMISE adds your best Reading and Writing score to your best Math score, even from different test days. SAT and ACT scores can't be mixed.",
-      ],
-      [
-        "WVU can pay the rest of your tuition",
-        "If your family's adjusted gross income is $65,000 or less, the WVU Guarantee can pay the tuition and fees that other grants and scholarships don't. It doesn't pay the athletics fee, $250 a semester. File the FAFSA by March\u00a01, 2027.",
-      ],
-      [
-        "Juniors take the SAT at school",
-        "West Virginia's 11th graders take it in class between April\u00a05 and April\u00a016, 2027. If you're in the class of 2028, walk in ready.",
-      ],
-      [
-        "Keep it once you have it",
-        "PROMISE pays for up to eight semesters. Each year in college, finish with a 2.75 GPA and 30 credits.",
-      ],
-    ],
-  },
-  sources:
-    "The numbers come from the state's and the universities' own pages, checked on December 25, 2026.",
-  end: {
-    headline: "Find out where you stand today",
-    text: "Take one full-length practice test free. You'll see your true score and the skills that cost you the most points.",
-    button: "Take a free practice test",
-  },
-} as const;
-
-/** Its share picture: three of the scores. */
-export const WEST_VIRGINIA_CARD = {
-  note: "What opens for a West Virginia student, by SAT score",
+/** Its share picture (search/share.ts). */
+export const WEST_VIRGINIA_CARD: Omit<ShareCard, "title"> = {
+  note: "What each SAT score opens for a West Virginia student",
   rows: [
-    {
-      name: "PROMISE Scholarship",
-      about: `Up to ${dollars(PROMISE_PAYS)} a year, with a 3.0 GPA`,
-      score: String(PROMISE_SCORE),
-    },
+    { name: "PROMISE Scholarship", about: "Up to $5,500 a year, with a 3.0 GPA", score: "1080" },
     {
       name: "WVU and Marshall honors",
       about: "An invitation, with a 3.7 or a 3.5 GPA",
       score: "1230",
     },
-    {
-      name: "WVU's top scholarship",
-      about: `${dollars(CLIMB_TOP)} a year, with a 3.8 GPA`,
-      score: String(TOP_SCORE),
-    },
+    { name: "WVU’s top scholarship", about: "$6,000 a year, with a 3.8 GPA", score: "1360" },
   ],
 };

@@ -1,213 +1,219 @@
-// South Carolina: its facts and every word on its page (/sat-scores/south-carolina). Research, with each source:
-// docs/search/states/south-carolina.md. What it pays and to whom: carolina-awards.ts. New each year: the Palmetto
-// Fellows dates (the state posts them in the fall), the universities' classes, and the class year.
-import {
-  LIFE_SCORE,
-  MAJOR_EXTRA,
-  nextOf,
-  PALMETTO_ANY_RANK,
-  PALMETTO_SCORE,
-  totalOf,
-  awardOf,
-  type AwardName,
-  type Gpa,
-  type Rank,
-  type Student,
-} from "./carolina-awards";
-import { dollars } from "./measure";
-import type { StateFacts } from "./types";
+// South Carolina's article (/sat-scores/south-carolina). Research, with each source:
+// docs/search/states/south-carolina.md. New each year: the Palmetto Fellows dates (July), the state's sheet for
+// counselors (August), the universities' classes and the class year.
+import type { ShareCard } from "../share";
+import type { StateArticle } from "./article";
 
 const CHE = "https://che.sc.gov/sites/che/files/Documents";
-const USC =
-  "https://sc.edu/about/offices_and_divisions/undergraduate_admissions/requirements/for_freshmen/index.php";
+const ADMISSIONS = "https://sc.edu/about/offices_and_divisions/undergraduate_admissions";
+const USC = { name: "South Carolina, residents", logo: "southcarolina" };
 
-export const CAROLINA: StateFacts = {
+export const SOUTH_CAROLINA: StateArticle = {
   slug: "south-carolina",
   name: "South Carolina",
-  checked: "December 25, 2026",
+  written: "2026-12-29",
+  updated: "2026-12-29",
+  checked: "December 2026",
+  title: "SAT scores for LIFE and Palmetto Fellows | Karman Prep",
+  description:
+    "The SAT score, GPA and class rank for South Carolina’s LIFE and Palmetto Fellows scholarships, what each pays over four years, and the last test that counts.",
+  headline: "1100, 1200 or 1400: which SAT score do you need in South Carolina?",
+  lead: "It depends on your grades and your class rank. South Carolina’s scholarships let a strong SAT score make up for a rank you don’t have. An 1100 can get you LIFE, worth up to $20,000 over four years. A 1200 or a 1400 can get you Palmetto Fellows, worth up to $29,200.",
+  opening: [
+    {
+      p: "You can only have one of them at a time, so it helps to know which one is within reach and what it still asks of you.",
+    },
+  ],
+  sections: [
+    {
+      id: "requirements",
+      title: "Find your row",
+      blocks: [
+        {
+          table: {
+            about: "What LIFE and Palmetto Fellows ask for",
+            columns: ["Scholarship", "SAT score", "GPA", "Class rank"],
+            key: 0,
+            rows: [
+              { school: { name: "LIFE, any two of these" }, cells: ["1100", "3.0", "Top 30%"] },
+              {
+                school: { name: "Palmetto Fellows, all three" },
+                cells: ["1200", "3.5", "Top 6%"],
+              },
+              {
+                school: { name: "Palmetto Fellows, without rank" },
+                cells: ["1400", "4.0", "Any"],
+              },
+            ],
+          },
+        },
+        {
+          fine: "For South Carolina residents going to a four-year college in the state. The GPA is the one your school figures on the state’s uniform grading scale. At a two-year college, LIFE goes by the GPA alone.",
+        },
+        {
+          list: [
+            "**You have a 3.0 but you’re outside the top 30%.** Aim for 1100. It’s your second of the two for LIFE.",
+            "**You have a 3.5 and you’re in the top 6%.** Aim for 1200. The score is all that’s left for Palmetto Fellows.",
+            "**You have a 4.0 but you’re outside the top 6%, or your school doesn’t rank.** Aim for 1400, and your rank stops mattering.",
+          ],
+        },
+      ],
+    },
+    {
+      id: "four-years",
+      title: "What each one pays over four years",
+      blocks: [
+        {
+          table: {
+            about: "The most each South Carolina scholarship pays, by year",
+            columns: ["Scholarship", "First year", "Each year after", "Four years"],
+            key: 2,
+            rows: [
+              { school: { name: "HOPE" }, cells: ["$2,800", "Nothing", "$2,800"] },
+              { school: { name: "LIFE" }, cells: ["$5,000", "$5,000", "$20,000"] },
+              { school: { name: "Palmetto Fellows" }, cells: ["$6,700", "$7,500", "$29,200"] },
+            ],
+          },
+        },
+        {
+          p: "HOPE is for students with a 3.0 who don’t qualify for the other two. It lasts one year. That makes the first step the biggest one: with a 3.0 and no top 30% rank, reaching 1100 turns $2,800 into as much as $20,000.",
+        },
+        {
+          p: "Some majors pay more. In approved programs in science, technology, engineering, math, accounting and education, LIFE and Palmetto Fellows can add up to $2,500 a year, starting in your second year. Science, math and accounting students first need 14 credits of approved math and science. Education students agree to teach in a South Carolina district for one year for each year they take the money.",
+        },
+      ],
+    },
+    {
+      id: "rounding",
+      title: "One student can make the difference",
+      blocks: [
+        {
+          p: "The state is exact about grades. A 3.49 is not a 3.5, and a 2.99 is not a 3.0. Rank works in two different ways, and both are worth knowing if you’re close.",
+        },
+        {
+          list: [
+            "**For Palmetto Fellows, the count rounds up.** In a class of 185, 6% is 11.1 students, so the top 12 qualify.",
+            "**For LIFE, it doesn’t.** Being 13th in a class of 43 is 30.23%, and the state says that isn’t the top 30%.",
+          ],
+        },
+        {
+          p: "Your SAT score is easier to move than your rank, because it doesn’t depend on anyone else. Both scholarships add your best Reading and Writing to your best Math, even from different test days, so a second test can only help.",
+        },
+      ],
+    },
+    {
+      id: "dates",
+      title: "LIFE finds you, Palmetto Fellows doesn’t",
+      blocks: [
+        {
+          p: "For LIFE, your college checks your final records and tells you. For Palmetto Fellows, you apply to the state online, and there are two chances for the class of 2027.",
+        },
+        {
+          list: [
+            "**The early application** closes on May 1, 2027. It uses your grades through junior year, and the March SAT is the last one it takes.",
+            "**The late application** runs from June 1 to July 15, 2027. It uses your final grades, and the June SAT is the last one it takes.",
+          ],
+        },
+        {
+          p: "Have your scores sent straight to the state with code 4313. They have to arrive by July 15, 2027, so order them as soon as you see them.",
+        },
+        { nextDates: 3 },
+      ],
+    },
+    {
+      id: "universities",
+      title: "Where these scores stand on campus",
+      blocks: [
+        {
+          p: "The score for a scholarship and the score that’s typical at a university are different numbers. This is the middle half of each group.",
+        },
+        {
+          table: {
+            about: "The middle half of SAT scores at three South Carolina universities",
+            columns: ["University", "SAT score"],
+            key: 0,
+            rows: [
+              { school: USC, cells: ["1170 to 1340"] },
+              {
+                school: { name: "South Carolina, Capstone Scholars", logo: "southcarolina" },
+                cells: ["1260 to 1410"],
+              },
+              {
+                school: { name: "South Carolina, Honors College", logo: "southcarolina" },
+                cells: ["1410 to 1500"],
+              },
+              { school: { name: "Clemson", logo: "clemson" }, cells: ["1250 to 1390"] },
+              { school: { name: "College of Charleston" }, cells: ["1170 to 1320"] },
+            ],
+          },
+        },
+        {
+          fine: "South Carolina counts admitted students. Clemson gives its 2026 first-year profile. Charleston counts the first-year students of fall 2026 who sent an SAT score, 14% of the class.",
+        },
+        {
+          p: `If you become a Palmetto Fellow, there’s one more number. The University of South Carolina adds [$1,000 a year](${ADMISSIONS}/tuition_scholarships/sc_residents/) for Palmetto Fellows with a 1450 or higher.`,
+        },
+      ],
+    },
+    {
+      id: "keeping-it",
+      title: "How to keep it in college",
+      blocks: [
+        {
+          p: "Both ask for a 3.0 GPA and 30 credits a year. The credits you bring from high school are treated differently. AP and dual enrollment can count toward the 30 for LIFE, but not for Palmetto Fellows.",
+        },
+      ],
+    },
+    {
+      id: "where-you-stand",
+      title: "Find out where you stand",
+      blocks: [
+        {
+          p: "You already know your GPA, and your counselor knows your rank. A full practice test gives you the third number, and shows which skills to work on to raise it.",
+        },
+        { test: "Take a free practice test" },
+      ],
+    },
+  ],
   sources: [
     [
-      "Palmetto Fellows rules",
+      "the state’s sheet for counselors",
+      `${CHE}/Counselors%20Page/09232026/2026-27%20HS%20Counselor%20Quick%20Reference%20Scholarship%20Sheet.pdf`,
+    ],
+    [
+      "the Palmetto Fellows rules",
       `${CHE}/Students%2C%20Families%2C%20Military/Scholarships/5405_Palmetto%20Fellows%20Regulation_May%202026.pdf`,
     ],
-    ["Palmetto Fellows dates", `${CHE}/Counselors%20Page/PFS%202026-27_Application_Timeline.pdf`],
     [
-      "LIFE rules",
+      "the Palmetto Fellows dates",
+      `${CHE}/Counselors%20Page/PFS%202026-27_Application_Timeline.pdf`,
+    ],
+    [
+      "the LIFE rules",
       `${CHE}/Students%2C%20Families%2C%20Military/Scholarships/5321_LIFE%20Scholarship%20Program%202025_KH.pdf`,
+    ],
+    ["the University of South Carolina", `${ADMISSIONS}/requirements/for_freshmen/index.php`],
+    [
+      "Clemson",
+      "https://www.clemson.edu/admissions/undergraduate-admissions/discover/statistics.html",
+    ],
+    [
+      "the College of Charleston",
+      "https://charleston.edu/institutional-research/files/documents/common-data/freshmen-admission.pdf",
     ],
   ],
 };
 
-/** A university, and the groups of its students it gives a range for: the middle half of each. */
-export type School = {
-  name: string;
-  logo?: string;
-  shape?: number;
-  url: string;
-  groups: readonly { who: string; from: number; to: number }[];
-};
-export const SCHOOLS: readonly School[] = [
-  {
-    name: "University of South Carolina",
-    logo: "southcarolina",
-    shape: 5.17,
-    url: USC,
-    groups: [
-      { who: "Honors College, admitted", from: 1410, to: 1500 },
-      { who: "Capstone Scholars, admitted", from: 1260, to: 1410 },
-      { who: "South Carolina residents, admitted", from: 1170, to: 1340 },
-    ],
-  },
-  {
-    name: "Clemson University",
-    logo: "clemson",
-    shape: 3.8,
-    url: "https://www.clemson.edu/admissions/undergraduate-admissions/discover/statistics.html",
-    groups: [{ who: "2026 first-year profile", from: 1250, to: 1390 }],
-  },
-  {
-    name: "College of Charleston",
-    url: "https://charleston.edu/institutional-research/files/documents/common-data/freshmen-admission.pdf",
-    groups: [{ who: "First-year students in fall 2026 who sent a score", from: 1170, to: 1320 }],
-  },
-];
-
-export const AWARD_NAME: Readonly<Record<AwardName, string>> = {
-  palmetto: "Palmetto Fellows",
-  life: "LIFE",
-  hope: "HOPE",
-};
-const LIFE_PAYS = dollars(totalOf("life", false));
-const PALMETTO_PAYS = dollars(totalOf("palmetto", false));
-
-/** The score box: what the number alone does, before grades and rank come in. */
-export function scoreSays(score: number): string {
-  if (score < LIFE_SCORE)
-    return `You're ${LIFE_SCORE - score} points from ${LIFE_SCORE}, the score for LIFE. With a 3.0 GPA, it pays up to ${LIFE_PAYS} over four years.`;
-  if (score < PALMETTO_SCORE)
-    return `${score} meets the score for LIFE. With a 3.0 GPA, it pays up to ${LIFE_PAYS} over four years. ${PALMETTO_SCORE - score} more points reach ${PALMETTO_SCORE}, the first score for Palmetto Fellows.`;
-  if (score < PALMETTO_ANY_RANK)
-    return `${score} opens Palmetto Fellows, up to ${PALMETTO_PAYS} over four years, with a 3.5 GPA in the top 6% of your class. At ${PALMETTO_ANY_RANK}, a 4.0 GPA is enough.`;
-  return `${score} meets the highest score the state asks for. With a 4.0 GPA, Palmetto Fellows pays up to ${PALMETTO_PAYS} over four years, whatever your class rank.`;
-}
-export const nextScore = (score: number) =>
-  [LIFE_SCORE, PALMETTO_SCORE, PALMETTO_ANY_RANK].find((s) => s > score) ?? null;
-
-/** Under the four years: the score that pays more, or what else has to change when no score does. */
-export function moreSays(student: Student): string {
-  const award = awardOf(student);
-  const next = nextOf(student);
-  if (next)
-    return `At ${next.score}, ${next.award === award ? "it's" : `you'd get ${AWARD_NAME[next.award]}:`} up to ${dollars(next.adds)} more.`;
-  if (award === "palmetto") return "This is the larger of the state's two SAT scholarships.";
-  if (!award)
-    return student.score >= LIFE_SCORE
-      ? "Your score is there. A 3.0 GPA or the top 30% of your class adds LIFE."
-      : "LIFE asks for any two of these: an 1100, a 3.0 GPA, the top 30% of your class.";
-  return "Palmetto Fellows asks for a 3.5 GPA and the top 6% of your class at 1200, or a 4.0 GPA at 1400.";
-}
-
-export const CAROLINA_PAGE = {
-  title: "What an SAT score is worth in South Carolina | Karman Prep",
-  description:
-    "South Carolina pays up to $29,200 toward college by SAT score, GPA and class rank. See what 1100, 1200 and 1400 are worth, and the last test date that counts in 2027.",
-  headline: "What your SAT score is worth in South Carolina",
-  lede: "The state helps pay for college with two scholarships that look at your SAT score. The numbers to know are 1100, 1200 and 1400.",
-  pays: {
-    headline: "What the state pays over four years",
-    text: "Set your score, grades and class rank. You get one state scholarship: the largest you qualify for.",
-    score: "Your SAT score",
-    gpa: "Your GPA",
-    gpas: [
-      [0, "Under 3.0"],
-      [3, "3.0"],
-      [3.5, "3.5"],
-      [4, "4.0 or more"],
-    ] as readonly (readonly [Gpa, string])[],
-    rank: "Your class rank",
-    ranks: [
-      ["top6", "Top 6%"],
-      ["top30", "Top 30%"],
-      ["other", "Below, or no rank"],
-    ] as readonly (readonly [Rank, string])[],
-    major: "I plan to major in math, science or education",
-    none: "No state scholarship yet",
-    total: ["Up to", "over four years"],
-    /* HOPE pays for the first year only */
-    once: "in your first year",
-    years: ["Year 1", "Year 2", "Year 3", "Year 4"],
-    extra: `The lighter part is up to ${dollars(MAJOR_EXTRA)} a year for an approved major.`,
-    note: "For South Carolina residents at a four-year college in the state. The GPA is the one your school figures on the state's uniform grading scale. The extra for a major starts in year 2, and math and science majors need 14 credits in approved courses by then.",
-  },
-  asks: {
-    headline: "What each one asks for",
-    text: "Palmetto Fellows has two ways in. The second leaves class rank out.",
-    head: ["", "LIFE", "Palmetto Fellows", "Palmetto Fellows, any rank"],
-    rows: [
-      ["SAT score", String(LIFE_SCORE), String(PALMETTO_SCORE), String(PALMETTO_ANY_RANK)],
-      ["GPA", "3.0", "3.5", "4.0"],
-      ["Class rank", "Top 30%", "Top 6%", "Any, or none"],
-      ["You need", "Any two of the three", "All three", "The score and the GPA"],
-      ["To get it", "Your college decides", "Apply online", "Apply online"],
-    ],
-  },
-  colleges: {
-    headline: "Your score at three South Carolina universities",
-    text: "The middle half of each group scored inside its range.",
-    note: "A range is not a cutoff. Each university reports a different group, so read who it counts.",
-  },
-  rules: {
-    headline: "How to get the most from your score",
-    items: [
-      [
-        "Your best sections count",
-        "Both scholarships add your best Reading and Writing score to your best Math score, even when they come from different test days.",
-      ],
-      [
-        "June is the last call",
-        "For the class of 2027, the last SAT that counts for Palmetto Fellows is June\u00a05, 2027. Have the score sent straight to the state, code\u00a04313, to arrive by July\u00a015.",
-      ],
-      [
-        "Only one of them finds you",
-        "Your college checks you for LIFE on its own. For Palmetto Fellows you apply to the state online, and the class of 2027 has until July\u00a015,\u00a02027.",
-      ],
-      [
-        "The state looks at your score itself",
-        "Whatever a college does with SAT scores in its own admissions, the state's scholarships keep their own numbers. Send your score either way.",
-      ],
-      [
-        "1450 is worth more at USC",
-        "The University of South Carolina adds $1,000 a year for Palmetto Fellows with an SAT of 1450 or higher.",
-      ],
-      [
-        "Grades are never rounded up",
-        "A 3.49 is not a 3.5. To keep either scholarship in college, finish each year with a 3.0 GPA and 30 credits.",
-      ],
-    ],
-  },
-  sources:
-    "We read every number on the state's and the universities' own pages on December 25, 2026.",
-  end: {
-    headline: "Find out where you stand today",
-    text: "Take one full-length practice test free. You'll see your true score and the skills that cost you the most points.",
-    button: "Take a free practice test",
-  },
-} as const;
-
-/** Its share picture: the three scores. */
-export const CAROLINA_CARD = {
-  note: "What the state pays a resident over four years of college, by SAT score",
+/** Its share picture (search/share.ts). */
+export const SOUTH_CAROLINA_CARD: Omit<ShareCard, "title"> = {
+  note: "SAT scores for South Carolina's scholarships, and the most each pays over four years",
   rows: [
-    { name: "LIFE", about: `Up to ${LIFE_PAYS}, with a 3.0 GPA`, score: String(LIFE_SCORE) },
+    { name: "LIFE", about: "Up to $20,000, with a 3.0 GPA", score: "1100" },
     {
       name: "Palmetto Fellows",
-      about: `Up to ${PALMETTO_PAYS}, with a 3.5 GPA and the top 6%`,
-      score: String(PALMETTO_SCORE),
+      about: "Up to $29,200, with a 3.5 GPA and the top 6%",
+      score: "1200",
     },
-    {
-      name: "Palmetto Fellows",
-      about: `Up to ${PALMETTO_PAYS}, with a 4.0 GPA, any rank`,
-      score: String(PALMETTO_ANY_RANK),
-    },
+    { name: "Palmetto Fellows", about: "Up to $29,200, with a 4.0 GPA, any rank", score: "1400" },
   ],
 };

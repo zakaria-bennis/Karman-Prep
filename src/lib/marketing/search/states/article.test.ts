@@ -2,10 +2,13 @@
 import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { nextDatesLine, type StateArticle, type StateBlock } from "./article";
+import { FLORIDA, FLORIDA_CARD } from "./florida";
 import { GEORGIA } from "./georgia";
 import { ARTICLES } from "./index";
 import { LOUISIANA } from "./louisiana";
+import { SOUTH_CAROLINA, SOUTH_CAROLINA_CARD } from "./south-carolina";
 import { TEXAS, TEXAS_CARD } from "./texas";
+import { WEST_VIRGINIA, WEST_VIRGINIA_CARD } from "./west-virginia";
 
 const blocks = (a: StateArticle): StateBlock[] => [
   ...a.opening,
@@ -182,5 +185,88 @@ describe("Texas's numbers", () => {
     // 640 in Math one day, 610 in Reading and Writing another, 1200 both times
     expect(said).toContain("with a total of 1200 both times. Texas Tech counts a 1250");
     expect(640 + 610).toBe(1250);
+  });
+});
+
+const about = (n: number, to = 100) => `$${(Math.round(n / to) * to).toLocaleString("en-US")}`;
+const cash = (s: string) => Number(s.replace(/[$,]/g, "")) || 0;
+
+describe("Florida's numbers", () => {
+  const said = JSON.stringify([FLORIDA.lead, ...blocks(FLORIDA)]);
+  const [awards, colleges] = tables(FLORIDA);
+  const [medallion, academic] = awards.rows.map((r) => r.cells.map(Number));
+
+  it("the first lines, the title of the money and the share picture repeat the table", () => {
+    expect(FLORIDA.lead).toContain(`a ${medallion[0]} on the SAT`);
+    expect(FLORIDA.lead).toContain(`A ${academic[0]} is the score`);
+    expect(FLORIDA.sections[1].title).toContain(`${academic[0] - medallion[0]} more points`);
+    for (const row of [medallion, academic]) expect(row[1]).toBeGreaterThan(row[0]);
+    expect(FLORIDA_CARD.rows.map((r) => Number(r.score))).toEqual([
+      medallion[0],
+      academic[0],
+      academic[1],
+    ]);
+  });
+
+  it("a year and 120 credits come from the university's own rates", () => {
+    expect(said).toContain("$160.90 a credit");
+    expect(said).toContain("$214.54");
+    expect(said).toContain(`about ${about(160.9 * 30)} or about ${about(214.54 * 30)}`);
+    expect(said).toContain(`about ${about(160.9 * 120)} with the Medallion`);
+    expect(said).toContain(`about ${about(214.54 * 120)} with the Academic`);
+  });
+
+  it("the example student is 20 points short, and the Academic score sits where the words say", () => {
+    expect(1310 + 20).toBe(academic[0]);
+    const range = (from: string) =>
+      colleges.rows
+        .find((r) => r.school.name === from)!
+        .cells[0].split(" to ")
+        .map(Number);
+    for (const name of ["Central Florida", "South Florida", "Florida International"]) {
+      expect(range(name)[0], name).toBeLessThanOrEqual(academic[0]);
+      expect(range(name)[1], name).toBeGreaterThanOrEqual(academic[0]);
+    }
+    for (const name of ["University of Florida", "Florida State"])
+      expect(range(name)[0], name).toBeGreaterThan(academic[0]);
+  });
+});
+
+describe("South Carolina's numbers", () => {
+  const [asks, pays] = tables(SOUTH_CAROLINA);
+
+  it("each four years are the first and three more, and the first lines and the picture say the same", () => {
+    for (const { school, cells } of pays.rows)
+      expect(cash(cells[0]) + 3 * cash(cells[1]), school.name).toBe(cash(cells[2]));
+    const [, life, palmetto] = pays.rows.map((r) => r.cells[2]);
+    expect(SOUTH_CAROLINA.lead).toContain(`LIFE, worth up to ${life}`);
+    expect(SOUTH_CAROLINA.lead).toContain(`Palmetto Fellows, worth up to ${palmetto}`);
+    const scores = asks.rows.map((r) => r.cells[0]);
+    expect(SOUTH_CAROLINA_CARD.rows.map((r) => r.score)).toEqual(scores);
+    for (const s of scores) expect(SOUTH_CAROLINA.headline).toContain(s);
+  });
+
+  it("the state's own two examples of class rank", () => {
+    expect(Math.ceil(185 * 0.06)).toBe(12);
+    expect(((13 / 43) * 100).toFixed(2)).toBe("30.23");
+  });
+});
+
+describe("West Virginia's numbers", () => {
+  const said = JSON.stringify([WEST_VIRGINIA.lead, ...blocks(WEST_VIRGINIA)]);
+  const [pays] = tables(WEST_VIRGINIA);
+
+  it("the last column adds up, and a year costs more than the two pay", () => {
+    for (const { school, cells } of pays.rows) {
+      expect(cash(cells[0]) + cash(cells[1]), school.name).toBe(cash(cells[2]));
+      expect(cash(cells[2])).toBeLessThan(12_700);
+    }
+    expect(said).toContain("at least $12,700");
+  });
+
+  it("the example student reaches the PROMISE score, and the picture repeats the words", () => {
+    expect(560 + 520).toBe(1080);
+    expect(WEST_VIRGINIA.headline).toContain("1080");
+    for (const { score } of WEST_VIRGINIA_CARD.rows) expect(said).toContain(score);
   });
 });

@@ -206,7 +206,7 @@ export default function SitePage({
   world,
   next,
 }: {
-  /** A world of the page's own, over the valley until the page's end gives way to it (states/StateWorld.tsx). */
+  /** A world of the page's own, over the valley until the page's end gives way to it (states/StateBackdrop.tsx). */
   world?: ReactNode;
   /** Which page this is, for the two pages it leads on to (NextPages.tsx), so none ends in a dead end. */
   next?: NextFrom;

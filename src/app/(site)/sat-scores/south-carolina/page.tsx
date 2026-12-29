@@ -1,27 +1,14 @@
-import SitePage from "@/components/site/SitePage";
-import { litFonts } from "@/components/site/home/fonts";
-import { pageMeta } from "@/components/site/meta";
-import SouthCarolina from "@/components/site/states/SouthCarolina";
-import StateWorld from "@/components/site/states/StateWorld";
-import { sharePicture } from "@/lib/marketing/search/share";
-import { CAROLINA_PAGE as W } from "@/lib/marketing/search/states/south-carolina";
+import { notFound } from "next/navigation";
+import { waits } from "@/components/site/routes";
+import { articleMeta, StateArticlePage } from "@/components/site/states/state-article-page";
+import { SOUTH_CAROLINA } from "@/lib/marketing/search/states/south-carolina";
 
-export const metadata = pageMeta(
-  "/sat-scores/south-carolina",
-  W.title,
-  W.description,
-  sharePicture("state", "south-carolina", "en")
-);
+/* Drawn on every visit: an SAT date that has passed leaves the article the next day. */
+export const dynamic = "force-dynamic";
+export const metadata = articleMeta(SOUTH_CAROLINA);
 
 export default function SouthCarolinaPage() {
-  return (
-    <SitePage
-      kind="lit"
-      next="state"
-      className={litFonts}
-      world={<StateWorld state="south-carolina" />}
-    >
-      <SouthCarolina />
-    </SitePage>
-  );
+  // for when it has to be held again (HELD_PAGES)
+  if (waits("/sat-scores/south-carolina")) notFound();
+  return <StateArticlePage article={SOUTH_CAROLINA} />;
 }

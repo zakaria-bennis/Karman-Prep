@@ -1,6 +1,7 @@
 # West Virginia: sources
 
-Read on December 25, 2026. WVU's site turns away automated readers, so its facts come from search results limited
+Read on December 25, 2026. The state's, Marshall's and College Board's pages were read again on December 29 for the
+article, and every number was the same. WVU's site turns away automated readers, so its facts come from search results limited
 to wvu.edu, and were then read by hand in a browser the same day: Climb Higher, tuition, the Guarantee, the athletics
 fee, nursing, honors, and the board's paper. The rest were read on the state's or the university's own page.
 
@@ -61,7 +62,7 @@ those are the class of 2028.
 - WVU's middle half of SAT scores (only on other people's sites) and its engineering scores (its pages disagree).
 - Marshall's middle half, 940 to 1140, median 1040, from its Common Data Set 2025–2026.
 
-## The scene
+## The picture
 
 Blackwater Falls, near Davis. The river drops about 57 feet over sandstone and is as dark as tea from the needles of
 the hemlocks and red spruces. The rhododendron is the state flower and the cardinal is the state bird.
