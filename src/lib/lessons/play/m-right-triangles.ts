@@ -105,7 +105,7 @@ const parts: Part[] = [
       {
         do: "work",
         say: "An **equilateral** triangle has three equal sides. Its height cuts the triangle into two 30-60-90 triangles.",
-        text: "An equilateral triangle has a height of $9\\sqrt{3}$. The picture shows one half of the triangle. What is the perimeter of the whole triangle?",
+        text: "The height is $9\\sqrt{3}$. The picture shows one half of the triangle. What is the perimeter of the whole triangle?",
         figure: {
           kind: "triangle",
           angles: [30, 60, 90],
