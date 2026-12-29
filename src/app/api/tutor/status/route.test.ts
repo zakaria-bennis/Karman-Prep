@@ -10,12 +10,13 @@ const m = vi.hoisted(() => ({
   zoom: vi.fn(),
   own: vi.fn(),
   insert: vi.fn(),
+  settings: null as object | null,
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/server", () => {
   const q: Record<string, unknown> = {};
   q.select = q.eq = () => q;
-  q.maybeSingle = async () => ({ data: null, error: null });
+  q.maybeSingle = async () => ({ data: m.settings, error: null });
   q.insert = async (row: unknown) => (m.insert(row), { error: null });
   return { createAdminClient: () => ({ from: () => q }) };
 });
@@ -59,6 +60,7 @@ const nothing = () => {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  m.settings = null;
   m.caller.mockResolvedValue(tutor);
   m.writer.mockResolvedValue(tutor);
   m.owns.mockResolvedValue(booking);
@@ -129,6 +131,10 @@ describe("answers", () => {
 
   it("whether Zoom had a transcript, and what is missing for Fireflies", async () => {
     m.zoom.mockResolvedValue(false);
+    expect((await ask(zoom)).error).toBe(
+      "Zoom isn't connected any more. Connect it again in Account."
+    );
+    m.settings = { zoom_connected_at: "2026-12-01T00:00:00Z" };
     expect((await ask(zoom)).error).toBe("No transcript was found for this session yet.");
     expect(m.zoom).toHaveBeenCalledWith(ID, ID, booking);
     expect((await ask({ ...zoom, from: "fireflies" })).error).toBe(

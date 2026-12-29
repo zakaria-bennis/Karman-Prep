@@ -244,13 +244,19 @@ export async function writesFromZoom(tutorUserId: string): Promise<boolean> {
   return !!(data as { zoom_connected_at: string | null } | null)?.zoom_connected_at;
 }
 
+/** Longer than any writing takes: a turn this old with nothing written was cut off (a closed page). */
+const CUT_OFF_MS = 10 * 60_000;
+
 /** Takes the one writing a session's status has. False once it was taken. */
-export async function claimOwnStatus(id: string): Promise<boolean> {
+export async function claimOwnStatus(id: string, now = Date.now()): Promise<boolean> {
   const { data } = await db()
     .from("tutor_own_sessions")
-    .update({ status_written_at: new Date().toISOString() })
+    .update({ status_written_at: new Date(now).toISOString() })
     .eq("id", id)
-    .is("status_written_at", null)
+    .is("status_text", null)
+    .or(
+      `status_written_at.is.null,status_written_at.lt.${new Date(now - CUT_OFF_MS).toISOString()}`
+    )
     .select("id");
   return (data ?? []).length > 0;
 }

@@ -12,8 +12,8 @@
 //   POST /users/me/meetings                 a meeting for a session (Start and Join)
 //   PATCH /meetings/{id}                    its new time (scope meeting:update:meeting)
 //   GET  /users/me, /users/me/settings      the set-up check
-//   GET  /meetings/{id}/recordings          a session's own meeting's recording files
-//   GET  /users/me/recordings?from&to       recordings by day, for sessions on a personal link
+//   GET  /users/me/recordings?from&to       recordings by day, each with its files
+//   GET  /meetings/{id}/recordings          a session's own meeting, held on another day than booked
 //   a recording file with file_type "TRANSCRIPT" is the audio transcript (.vtt, "Name: words")
 import { giveUp } from "@/lib/integrations/outside";
 import "server-only";
@@ -79,7 +79,12 @@ export async function moveZoomMeeting(
   return res.ok;
 }
 
-type RecordingFile = { file_type?: string; download_url?: string; status?: string };
+type RecordingFile = {
+  file_type?: string;
+  download_url?: string;
+  status?: string;
+  recording_start?: string;
+};
 type Meeting = {
   id?: number | string;
   uuid?: string;
@@ -111,66 +116,87 @@ export async function zoomSetup(tutorUserId: string): Promise<ZoomFacts | null> 
   return { user, settings, recentTranscript };
 }
 
-/** Whether a recording started inside a session's own time: from 15 minutes before it begins to
- *  10 minutes before it ends. Back to back sessions on one personal link never share a recording
- *  (the 4:00 recording starts before the 5:00 session's window opens). */
+const MINUTE = 60_000;
+/** A recording with no transcript this long after its session is not waited for any more. */
+const LATE_MS = 6 * 3_600_000;
+
+/** Whether a recording started inside a session's own time: from 15 minutes before it begins until 15
+ *  minutes before it ends, which is when the next one's time opens. Back to back sessions on one personal
+ *  link so never share a recording. A very short session still has its first five minutes. */
 export function inWindow(recordingStart: string, session: { start: string; end: string }): boolean {
   const at = Date.parse(recordingStart);
-  const from = Date.parse(session.start) - 15 * 60_000;
-  const to = Date.parse(session.end) - 10 * 60_000;
-  return !Number.isNaN(at) && at >= from && at <= Math.max(to, from);
+  const start = Date.parse(session.start);
+  const to = Math.max(Date.parse(session.end) - 15 * MINUTE, start + 5 * MINUTE);
+  return !Number.isNaN(at) && at >= start - 15 * MINUTE && at < to;
 }
 
-/** The session's recording, for sessions held on a personal meeting link: the one inside its
- *  window, closest to its start. */
-export function recordingFor(
+/** The recordings of a session, in order. More than one when the meeting was left and started again. On a
+ *  personal link they are the ones inside its time, all of the same meeting as the one nearest its start. */
+export function recordingsFor(
   meetings: readonly Meeting[],
-  session: { start: string; end: string }
-): Meeting | null {
+  session: { start: string; end: string; meetingId?: string | null }
+): Meeting[] {
   const at = Date.parse(session.start);
-  return (
-    meetings
+  const starts = (m: Meeting) => Date.parse(m.start_time ?? "");
+  const inside = (list: readonly Meeting[]) =>
+    list
       .filter((m) => m.start_time && inWindow(m.start_time, session))
-      .sort(
-        (a, b) =>
-          Math.abs(Date.parse(a.start_time!) - at) - Math.abs(Date.parse(b.start_time!) - at)
-      )[0] ?? null
-  );
+      .sort((a, b) => Math.abs(starts(a) - at) - Math.abs(starts(b) - at));
+  const inOrder = (list: Meeting[]) => list.sort((a, b) => starts(a) - starts(b));
+  if (session.meetingId) {
+    // its own meeting is this session's whenever it was held
+    const own = meetings.filter((m) => String(m.id) === session.meetingId);
+    const during = inside(own);
+    if (own.length) return inOrder(during.length ? during : own);
+  }
+  const near = inside(meetings);
+  return inOrder(near.filter((m) => m === near[0] || (m.id && m.id === near[0].id)));
 }
 
-/** The word-for-word transcript of a session's Zoom meeting, or null when there is none yet. */
+const transcriptsOf = (m: Meeting) =>
+  (m.recording_files ?? [])
+    .filter((f) => f.file_type === "TRANSCRIPT" && f.download_url && f.status !== "processing")
+    .sort((a, b) => (a.recording_start ?? "").localeCompare(b.recording_start ?? ""));
+
+/** The word-for-word transcript of a session's Zoom meeting, every part of it, or null when there is none
+ *  yet: the session is still going on, or a part of it has no transcript yet. */
 export async function zoomTranscript(
   tutorUserId: string,
   session: { start: string; end: string; meetingId: string | null }
 ): Promise<{ text: string; meeting: string | null } | null> {
+  const over = Date.now() - Date.parse(session.end);
+  if (over < 0) return null;
   const access = await accessFor("zoom", tutorUserId);
   if (!access) return null;
-  let meeting: Meeting | null = null;
-  if (session.meetingId)
-    meeting = await get<Meeting>(
+  const at = Date.parse(session.start);
+  const list = await get<{ meetings?: Meeting[] }>(
+    access,
+    `/users/me/recordings?from=${day(at - 86_400_000)}&to=${day(at + 86_400_000)}&page_size=300`
+  );
+  let parts = recordingsFor(list?.meetings ?? [], session);
+  if (!parts.length && session.meetingId) {
+    const own = await get<Meeting>(
       access,
       `/meetings/${encodeURIComponent(session.meetingId)}/recordings`
     );
-  if (!meeting) {
-    const at = Date.parse(session.start);
-    const list = await get<{ meetings?: Meeting[] }>(
-      access,
-      `/users/me/recordings?from=${day(at - 86_400_000)}&to=${day(at + 86_400_000)}`
-    );
-    meeting = recordingFor(list?.meetings ?? [], session);
+    if (own) parts = [own];
   }
-  const file = meeting?.recording_files?.find(
-    (f) => f.file_type === "TRANSCRIPT" && f.download_url && f.status !== "processing"
-  );
-  if (!file?.download_url) return null;
-  const res = await fetch(file.download_url, {
-    signal: giveUp(30_000),
-    headers: { authorization: `Bearer ${access}` },
-  });
-  if (!res.ok) return null;
-  const text = transcriptText(parseTranscript(await res.text()));
+  const ready = parts.filter((m) => transcriptsOf(m).length > 0);
+  if (!ready.length || (ready.length < parts.length && over < LATE_MS)) return null;
+  const said: string[] = [];
+  for (const file of ready.flatMap(transcriptsOf)) {
+    const res = await fetch(file.download_url!, {
+      signal: giveUp(30_000),
+      headers: { authorization: `Bearer ${access}` },
+    });
+    // half a session is never kept as if it were all of it: the next look takes them all
+    if (!res.ok) return null;
+    said.push(transcriptText(parseTranscript(await res.text())));
+  }
+  const text = said.filter(Boolean).join("\n");
+  const first = ready[0];
   return text.length >= 20
-    ? { text, meeting: meeting?.uuid ?? (meeting?.id ? String(meeting.id) : null) }
+    ? { text, meeting: first.uuid ?? (first.id ? String(first.id) : null) }
     : null;
 }
 
@@ -255,7 +281,7 @@ type ClassRow = {
 
 /** Zoom's webhook says a transcript is ready: find the tutor by their Zoom user id and the one
  *  session or class whose window the meeting started in, then pull the transcript. Answers what it
- *  was kept for, so a 1:1 session's status can be drafted, or null. */
+ *  was kept for, or null. */
 export async function onTranscriptReady(event: {
   hostId: string;
   startTime: string;
@@ -318,4 +344,13 @@ export async function onTranscriptReady(event: {
     end: row.scheduled_end,
   });
   return kept ? { tutorUserId, bookingId: row.id } : null;
+}
+
+/** A tutor removed Karman's app in Zoom: what we kept to reach their Zoom goes. */
+export async function forgetZoom(zoomUserId: string): Promise<void> {
+  const { error } = await db()
+    .from("tutor_settings")
+    .update({ zoom_oauth_enc: null, zoom_connected_at: null, zoom_user_id: null })
+    .eq("zoom_user_id", zoomUserId);
+  if (error) throw new Error(error.message);
 }

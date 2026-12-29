@@ -9,11 +9,11 @@
 // yet, it is fetched first (./zoom.ts).
 //
 // The draft is kept on the booking (bookings.status_pending) as soon as it is written, so the
-// model is asked once, a refresh shows the same words, and the tutor's edits survive. When the
-// tutor's Zoom says a transcript is ready, the draft is written and kept right then
-// (draftForBooking, from the webhook), so it waits for the tutor to review. A kept draft is
+// model is asked once, a refresh shows the same words, and the tutor's edits survive. Once the
+// session's transcript is kept, the hourly job writes the draft (draftForBooking, from
+// ./zoom-catch-up.ts), so it waits for the tutor to review. A kept draft is
 // written again only when asked (Write again) or when a transcript arrives for a draft made
-// without one; never over the tutor's own edits.
+// without one; never over the tutor's own edits. One that has gone out shows the words that went.
 //
 // Homework is chosen for the tutor to confirm (./homework-rec.ts): from what was taught and the
 // student's last 7 days in the portal; with a key, the model may choose among those candidates
@@ -40,7 +40,7 @@ import { writeStatus } from "./status-ai";
 import { statusFacts } from "./status-facts";
 import { dueFor } from "./tasks";
 import { loadStudentView } from "./student";
-import { transcriptGlance } from "./transcript";
+import { transcriptGlance, withoutTimes } from "./transcript";
 import { pullZoomTranscript } from "./zoom";
 
 const db = () => createAdminClient() as unknown as SupabaseClient;
@@ -87,7 +87,7 @@ export interface StatusDraft extends Status {
 }
 
 /** What is kept on the booking while the status waits to be sent. */
-type Kept = {
+export type Kept = {
   subject: string;
   text: string;
   picks: string[];
@@ -116,12 +116,13 @@ export async function buildStatusDraft(
   bookingId: string,
   booking: Booking,
   reviewed: number,
-  /** `kept`: what is kept now stands, whoever wrote it. */
-  opts: { fresh?: boolean; kept?: boolean } = {}
+  /** `fresh`: write it again. `kept`: what is kept now stands, whoever wrote it. `again`: one the AI could
+   *  not write is tried again. */
+  opts: { fresh?: boolean; kept?: boolean; again?: boolean } = {}
 ): Promise<StatusDraft | null> {
   const d = db();
   // a session that ended on the tutor's connected Zoom: fetch its transcript first
-  if (Date.parse(booking.end) <= Date.now())
+  if (Date.parse(booking.end) <= Date.now() && !opts.kept)
     await pullZoomTranscript(caller.userId, bookingId, booking).catch(() => false);
   const [{ data: student }, parents, transcriptRows, settings, state] = await Promise.all([
     d
@@ -143,7 +144,7 @@ export async function buildStatusDraft(
       .maybeSingle(),
     d
       .from("bookings")
-      .select("recap_email_sent, status_pending, status_pending_at")
+      .select("recap_email_sent, status_draft, status_pending, status_pending_at")
       .eq("id", bookingId)
       .maybeSingle(),
   ]);
@@ -163,28 +164,37 @@ export async function buildStatusDraft(
   const transcript = kept?.body ?? null;
   const st = state.data as {
     recap_email_sent: boolean | null;
+    status_draft: { student_performance_progress?: string } | null;
     status_pending: Kept | null;
     status_pending_at: string | null;
   } | null;
   const stored = st?.status_pending ?? null;
+  // one that went out is never written again: it shows what the parents were sent
+  const sent = !!st?.recap_email_sent;
+  const went = sent ? st?.status_draft?.student_performance_progress : undefined;
   // the kept draft stands unless asked to write again, or a transcript has come since it was made
-  const reuse =
+  const stands =
     stored &&
-    (opts.kept || (!opts.fresh && (stored.by === "tutor" || stored.fromTranscript || !transcript)))
-      ? stored
-      : null;
+    (sent ||
+      opts.kept ||
+      (!opts.fresh &&
+        (stored.by === "tutor" ||
+          !transcript ||
+          (stored.fromTranscript && (stored.polished || !opts.again)))));
+  const reuse = stands ? stored : null;
 
   // what was taught: marked covered in session mode, else what was read in the transcript, else the
   // skills it names, else the plan
   const marked = view.plan.filter((p) => p.covered).map((p) => p.skill);
+  const named = transcript ? skillsNamed(transcript) : [];
   const heard = kept && !reuse ? await taughtIn(booking.studentId, kept.id) : [];
   const covered =
     marked.length > 0
       ? marked
       : heard.length > 0
         ? heard
-        : transcript && skillsNamed(transcript).length > 0
-          ? skillsNamed(transcript)
+        : named.length > 0
+          ? named
           : view.plan.map((p) => p.skill).slice(0, 3);
   const openHomework = view.homework.filter((h) => h.state !== "done");
   // homework: what was taught, and the last 7 days in the portal
@@ -200,7 +210,11 @@ export async function buildStatusDraft(
   const overdue = openHomework.filter((h) => h.state === "late").length;
   const picks = reuse
     ? keptPicks(candidates, reuse.picks)
-    : choosePicks(candidates, overdue, await modelChoice(candidates, first, transcript));
+    : choosePicks(
+        candidates,
+        overdue,
+        sent ? null : await modelChoice(candidates, first, transcript)
+      );
   const input: StatusInput = {
     first,
     tutorName: caller.name,
@@ -208,6 +222,8 @@ export async function buildStatusDraft(
     end: booking.end,
     zone,
     covered,
+    // nothing says what was taught but the plan, and the transcript is there to read
+    planned: !!transcript && marked.length + heard.length + named.length === 0,
     reviewed,
     facts: statusFacts(view),
     homework: picks.map((p) => p.skill),
@@ -220,8 +236,8 @@ export async function buildStatusDraft(
       : null,
   };
   const draft = draftStatus(input);
-  const written = reuse ? null : await writeStatus(input, transcript);
-  if (!reuse && !st?.recap_email_sent) {
+  const written = reuse || sent ? null : await writeStatus(input, transcript);
+  if (!reuse && !sent) {
     const fresh: Kept = {
       subject: draft.subject,
       text: written?.text ?? draft.text,
@@ -254,7 +270,7 @@ export async function buildStatusDraft(
   return {
     ...draft,
     subject: reuse?.subject ?? draft.subject,
-    text: reuse?.text ?? written?.text ?? draft.text,
+    text: went ?? reuse?.text ?? written?.text ?? draft.text,
     bookingId,
     first,
     studentClerkId: s.clerk_id,
@@ -273,9 +289,9 @@ export async function buildStatusDraft(
     notes: kept ? { source: kept.source, body: kept.body, ...transcriptGlance(kept.body) } : null,
     zoom: !!mine?.zoom_connected_at,
     fireflies: !!mine?.fireflies_key_enc,
-    fromTranscript: !!transcript,
+    fromTranscript: reuse ? reuse.fromTranscript : !!transcript,
     polished: reuse ? reuse.polished : !!written,
-    alreadySent: !!st?.recap_email_sent,
+    alreadySent: sent,
     edited: reuse?.by === "tutor",
   };
 }
@@ -310,8 +326,8 @@ export async function keepEdits(
   return !error;
 }
 
-/** Writes and keeps the draft for a session with no one signed in: when the tutor's Zoom says
- *  its transcript is ready. Never sends. Answers whether a draft is kept now. */
+/** Writes and keeps the draft for a session with no one signed in: the hourly job, once its
+ *  transcript is kept. Never sends. Answers whether a draft is kept now. */
 export async function draftForBooking(tutorUserId: string, bookingId: string): Promise<boolean> {
   const caller = await tutorById(tutorUserId);
   if (!caller) return false;
@@ -339,7 +355,8 @@ export async function draftForBooking(tutorUserId: string, bookingId: string): P
       end: b.scheduled_end,
       minutes: b.duration_minutes ?? 60,
     },
-    0
+    0,
+    { again: true }
   );
   return !!draft;
 }
@@ -365,7 +382,7 @@ async function modelChoice(
     ].join(" "),
     user: [
       candidates.map((c, i) => `${i}. ${c.skill}: ${c.why}`).join("\n"),
-      `\nThe session's transcript or notes:\n${transcript.slice(0, 20_000)}`,
+      `\nThe end of the session's transcript:\n${withoutTimes(transcript).slice(-20_000)}`,
     ].join("\n"),
   });
   try {

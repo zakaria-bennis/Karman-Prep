@@ -3,6 +3,8 @@
 //                             HMAC SHA-256 of plainToken keyed with the app's secret token
 //   every event               header x-zm-signature = "v0=" + hex HMAC SHA-256 of
 //                             "v0:{x-zm-request-timestamp}:{raw body}", keyed with the secret token
+//   app_deauthorized          a tutor removed the app in Zoom, so what we keep to reach it has to go
+//                             (https://developers.zoom.us/docs/integrations/oauth/, Deauthorization)
 // Events older than five minutes are refused, so a captured request cannot be replayed later.
 import { createHmac, timingSafeEqual } from "node:crypto";
 
@@ -36,11 +38,17 @@ export function signatureOk(input: {
 export const PLAIN_TOKEN = /^[A-Za-z0-9_-]{8,64}$/;
 
 export type WebhookAnswer =
-  | { status: number; body: Record<string, unknown>; transcript?: undefined }
-  | { status: 200; body: { received: true }; transcript: { hostId: string; startTime: string } };
+  | { status: number; body: Record<string, unknown>; transcript?: undefined; removed?: string }
+  | {
+      status: 200;
+      body: { received: true };
+      transcript: { hostId: string; startTime: string };
+      removed?: undefined;
+    };
 
 /** Every request is checked against its signature first, the URL validation included; only then is
- *  it answered. A ready transcript is handed back for the route to fetch after answering. */
+ *  it answered. A ready transcript, or the Zoom user who removed the app, is handed back for the route to act
+ *  on after answering. */
 export function answerWebhook(input: {
   secret: string;
   raw: string;
@@ -53,7 +61,11 @@ export function answerWebhook(input: {
     return { status: 401, body: { error: "Invalid signature" } };
   let event: {
     event?: string;
-    payload?: { plainToken?: unknown; object?: { host_id?: unknown; start_time?: unknown } };
+    payload?: {
+      plainToken?: unknown;
+      user_id?: unknown;
+      object?: { host_id?: unknown; start_time?: unknown };
+    };
   };
   try {
     event = JSON.parse(raw);
@@ -66,6 +78,8 @@ export function answerWebhook(input: {
       ? { status: 200, body: validationAnswer(token, secret) }
       : { status: 400, body: { error: "Bad plainToken" } };
   }
+  if (event.event === "app_deauthorized" && typeof event.payload?.user_id === "string")
+    return { status: 200, body: { received: true }, removed: event.payload.user_id };
   const o = event.payload?.object;
   if (
     event.event === "recording.transcript_completed" &&

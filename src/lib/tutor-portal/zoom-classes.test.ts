@@ -5,12 +5,14 @@ type Row = Record<string, unknown>;
 const m = vi.hoisted(() => ({
   tables: {} as Record<string, Record<string, unknown>[]>,
   read: vi.fn(async () => 1),
-  draft: vi.fn(async () => {}),
+  draft: vi.fn(async () => true),
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("./links", () => ({ linkReady: () => true, accessFor: async () => "token" }));
 vi.mock("@/lib/student-memory/read-session", () => ({ readWaiting: m.read }));
 vi.mock("./status-server", () => ({ draftForBooking: m.draft }));
+vi.mock("./own-status", () => ({ writeOwnStatus: vi.fn() }));
+vi.mock("./access", () => ({ tutorById: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({
   createAdminClient: () => ({
     from: (table: string) => {
@@ -57,6 +59,7 @@ const kept = () => m.tables.session_transcripts;
 const LATER = Date.parse(END) + 2 * 3_600_000;
 
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"], now: LATER });
   m.tables = {
     tutor_settings: [{ tutor_user_id: "t", zoom_user_id: "z", zoom_connected_at: START }],
     bookings: [],
@@ -87,6 +90,7 @@ beforeEach(() => {
   vi.spyOn(console, "warn").mockImplementation(() => {});
 });
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.clearAllMocks();
 });
@@ -120,7 +124,9 @@ describe("when Zoom says a transcript is ready", () => {
 describe("the hourly look", () => {
   it("fetches what Zoom never announced, reads it, then drafts the 1:1 status", async () => {
     m.tables.bookings = [own];
-    expect(await catchUpTranscripts(LATER)).toEqual({ sessions: 1, classes: 0, read: 1 });
+    expect(await catchUpTranscripts(LATER)).toEqual({
+      ...{ sessions: 1, classes: 0, read: 1, written: 1 },
+    });
     expect(m.draft).toHaveBeenCalledWith("t", "b1");
     expect(m.read.mock.invocationCallOrder[0]).toBeLessThan(m.draft.mock.invocationCallOrder[0]);
   });
