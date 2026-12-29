@@ -3,7 +3,7 @@
 // ember" on a short streak and "a roaring flame" on a long one). Each size is burning gas worked out in 3D and
 // recorded as a loop (scripts/streak-flame). It burns lower until the day's first task is done, and the first time
 // Today is seen after that it leaps up. The words say the number, so this is only the picture.
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { useStill } from "@/lib/painting/useStill";
 import styles from "./streakFlame.module.css";
 
@@ -16,6 +16,24 @@ export const SIZES = [
   { from: 0, name: "ember", w: 22, h: 17 },
 ] as const;
 export const sizeFor = (days: number) => SIZES.find((s) => days >= s.from) ?? SIZES[4];
+
+/** The same five drawn large, for the streak's own section on Progress: how wide and tall each stands there. */
+const BIG = {
+  roar: { w: 99, h: 176 },
+  large: { w: 92, h: 172 },
+  middle: { w: 92, h: 140 },
+  small: { w: 85, h: 120 },
+  ember: { w: 99, h: 75 },
+} as const;
+
+/** Sparks off a burning flame: where each leaves it, how far it drifts, how long it lives and when it starts. */
+const SPARKS = [
+  [-16, -22, 2.9, 0],
+  [12, 26, 3.6, 1.1],
+  [-4, 14, 3.2, 2.2],
+  [20, -10, 4.1, 0.6],
+  [4, -30, 3.4, 1.8],
+] as const;
 
 /** Today, once the flame has been seen to leap. */
 const SEEN = "kp-flame-day";
@@ -74,6 +92,43 @@ export function StreakFlame({ days, kept, leaps }: Props) {
         height={size.h}
         decoding="async"
       />
+    </span>
+  );
+}
+
+/** The flame drawn large (ProgressStreak.tsx). With no streak its coal lies dark; a flame of three days or more throws
+ *  sparks. */
+export function BigFlame({ days, kept }: { days: number; kept: boolean }) {
+  const still = useStill();
+  const { name } = sizeFor(days);
+  const { w, h } = BIG[name];
+  const out = days === 0;
+  return (
+    <span className={styles.big} data-out={out || undefined} data-low={!kept || undefined}>
+      {/* eslint-disable-next-line @next/next/no-img-element -- a moving picture, already at its own size */}
+      <img
+        src={`/images/streak/big-${name}${still || out ? "-still" : ""}.webp`}
+        alt=""
+        width={w}
+        height={h}
+        decoding="async"
+      />
+      {!still &&
+        name !== "ember" &&
+        SPARKS.map(([x, drift, life, wait]) => (
+          <i
+            key={x}
+            style={
+              {
+                "--x": `${x}px`,
+                "--drift": `${drift}px`,
+                "--rise": `${h * 0.95}px`,
+                animationDuration: `${life}s`,
+                animationDelay: `${-wait}s`,
+              } as CSSProperties
+            }
+          />
+        ))}
     </span>
   );
 }

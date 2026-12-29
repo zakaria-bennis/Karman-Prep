@@ -3,8 +3,10 @@
 // Progress, the predicted score (founder, 2026-11-15): first and centered. It reads like a
 // stock: one large number, a ticker under it, a line with a fading fill, and spans of time to choose.
 //   - One total, large. Reading and Writing and Math sit inside it, smaller. Never a range, never a goal.
-//   - Pressing a section swaps the graph (and the large number) to that section; pressing it again, or
-//     Total, goes back.
+//   - Pressing a section swaps the graph (and the large number) to that section, and its button then says
+//     Total, the way back. There are always two buttons, so none appears and pushes the rest.
+//   - With room the six numbers stand under the score, beside the graph (`numbers`).
+//   - Every line that changes as the graph is pointed at has its place kept: nothing on the page moves.
 //   - The ticker is a signed number and its span in one weight and one color, like a stock app:
 //     "+150 all time", "−30 past 7 days". Green up, red down. It is not a sentence. A score that has
 //     not moved says "No change past 7 days": a bare 0 read as a score of nothing.
@@ -185,6 +187,7 @@ export default function ProgressScore({
   free,
   wanted,
   onSpan,
+  numbers = null,
 }: {
   student: StudentKey;
   /** How many questions the student has answered so far. */
@@ -194,6 +197,8 @@ export default function ProgressScore({
   /** The span chosen for the whole Progress page: the numbers beside the score follow it too. */
   wanted: SpanKey | null;
   onSpan: (span: SpanKey) => void;
+  /** The six numbers, to stand under the score with the graph beside them. */
+  numbers?: ReactNode;
 }) {
   const student: Student = useStudent(key);
   const testDate = usePortalData()?.testDate ?? null;
@@ -206,6 +211,7 @@ export default function ProgressScore({
       wanted={wanted}
       onSpan={onSpan}
       waiting={<Waiting student={student} answered={answered} free={free} />}
+      numbers={numbers}
     />
   );
 }
@@ -220,6 +226,7 @@ export function ScorePane({
   wanted,
   onSpan,
   waiting,
+  numbers = null,
 }: {
   student: Student;
   /** The SAT's date as written ("2027-03-13"). */
@@ -232,6 +239,7 @@ export function ScorePane({
   onSpan: (span: SpanKey) => void;
   /** What stands in the score's place before there is one. */
   waiting: ReactNode;
+  numbers?: ReactNode;
 }) {
   const all = useMemo(() => predict(student), [student]);
   const [series, setSeries] = useState<Series>("total");
@@ -273,6 +281,7 @@ export function ScorePane({
       className={`${lib.glass} ${styles.score}`}
       aria-label="Predicted score"
       data-trend={fell ? "down" : "up"}
+      data-wide={numbers !== null || undefined}
     >
       {student.testIn !== null && (
         <Countdown days={student.testIn} testDate={testDate} today={today} whose={whose} />
@@ -280,38 +289,44 @@ export function ScorePane({
 
       {latest ? (
         <>
-          <div className={styles.head}>
-            <h2>
-              {NAMES[series]}
-              {past && ` on ${long(dateOf(student, shown.day))}`}
-            </h2>
-            <p className={styles.total}>{shown[series]}</p>
-            {/* the ticker: how far it has moved over the span, with a sign, green up and red down */}
-            <p className={styles.ticker} data-way={moved > 0 ? "up" : moved < 0 ? "down" : "flat"}>
-              {moved > 0 ? `+${moved}` : moved < 0 ? `−${-moved}` : "No change"}{" "}
-              {past ? since : span.said}
-            </p>
-            {/* its place is always kept, so sliding across an exam never moves what is below */}
-            <p className={styles.examNote} aria-live="polite">
-              {examOn > 0 && maybeExamName(student.exams[examOn - 1]?.form)}
-            </p>
-            {sections && (
-              <div className={styles.sections} role="group" aria-label="Score shown on the graph">
-                {(["total", "rw", "math"] as const)
-                  .filter((k) => k !== "total" || series !== "total")
-                  .map((k) => (
-                    <button
-                      key={k}
-                      type="button"
-                      aria-pressed={series === k}
-                      onClick={() => choose(series === k ? "total" : k)}
-                    >
-                      {CHIPS[k]}
-                      <b>{shown[k]}</b>
-                    </button>
-                  ))}
-              </div>
-            )}
+          <div className={styles.side}>
+            <div className={styles.head}>
+              <h2>{NAMES[series]}</h2>
+              <p className={styles.total}>{shown[series]}</p>
+              {/* the ticker: how far it has moved over the span, with a sign, green up and red down */}
+              <p
+                className={styles.ticker}
+                data-way={moved > 0 ? "up" : moved < 0 ? "down" : "flat"}
+              >
+                {moved > 0 ? `+${moved}` : moved < 0 ? `−${-moved}` : "No change"}{" "}
+                {past ? since : span.said}
+              </p>
+              {/* the day pointed at, and the exam taken on it. The line's place is always kept, so sliding
+                across the graph never moves what is below */}
+              <p className={styles.examNote} aria-live="polite">
+                {past && <span>{long(dateOf(student, shown.day))}</span>}
+                {examOn > 0 && <span>{maybeExamName(student.exams[examOn - 1]?.form)}</span>}
+              </p>
+              {sections && (
+                <div
+                  className={`${styles.sections} ${styles.pair}`}
+                  role="group"
+                  aria-label="Score shown on the graph"
+                >
+                  {(["rw", "math"] as const).map((k) => {
+                    // the section on the graph is the large number already: its button is the way back
+                    const goes = series === k ? "total" : k;
+                    return (
+                      <button key={k} type="button" onClick={() => choose(goes)}>
+                        {CHIPS[goes]}
+                        <b>{shown[goes]}</b>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+            {numbers}
           </div>
 
           <Spans
@@ -348,7 +363,10 @@ export function ScorePane({
           />
         </>
       ) : (
-        waiting
+        <>
+          {numbers && <div className={styles.side}>{numbers}</div>}
+          {waiting}
+        </>
       )}
     </section>
   );

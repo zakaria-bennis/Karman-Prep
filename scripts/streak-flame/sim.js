@@ -50,7 +50,10 @@ ${WG} fn main(@builtin(global_invocation_id) g: vec3u) { let i = vec3i(g); if (a
   let behind = textureSampleLevel(V, lin, (p - v0 * u.dt * 0.5) / N, 0.0).xyz; let b = vec3i(floor(p - behind * u.dt - 0.5)); var lo = vec4f(9.0); var hi = vec4f(-9.0); for (var k = 0; k < 8; k++) { let s = textureLoad(C, clamp(b + vec3i(k & 1, (k >> 1) & 1, k >> 2), vec3i(0), NI - 1), 0); lo = min(lo, s); hi = max(hi, s); } c = clamp(c, lo, hi);
   let f = feed(p); let z = max(max(c.x - u.decay * u.dt * (0.8 + 0.4 * n3(p * 0.06).y), 0.0), f); let hot = smoothstep(0.0, u.st, z); let T = max(c.y * exp(-2.6 * u.dt), hot); textureStore(O, i, vec4f(z, T, mix(c.z + u.dt, 0.0, f), 1.0)); }`,
 };
-const LOOK = `${COMMON}${tex(2, "C")}@group(0) @binding(4) var<storage, read_write> o: array<vec4f>;@group(0) @binding(5) var<storage, read_write> o2: array<vec4f>;
+/** The picture is taken S dots to a step of the box: 2 for the small flame, 4 for the large one on Progress. */
+const LOOK = (
+  S
+) => `${COMMON}${tex(2, "C")}@group(0) @binding(4) var<storage, read_write> o: array<vec4f>;@group(0) @binding(5) var<storage, read_write> o2: array<vec4f>;
 fn h1(p: vec3f) -> f32 { return h3(p).x * 0.5 + 0.5; }
 fn fbm(p: vec3f) -> f32 { return n3(p).x * 0.5 + n3(p * 2.1 + 5.0).y * 0.27 + n3(p * 4.3 + 9.0).z * 0.15 + n3(p * 8.9 + 2.0).x * 0.08; }
 /** Cells in space: how near the crack between two of them, and which cell. */
@@ -61,10 +64,10 @@ fn lump(q: vec3f) -> f32 { var d = (length(q * vec3f(0.90, 1.12, 1.0)) - 1.0) * 
   let r = split(q); return d + 0.075 * fbm(q * 2.6) + 0.035 * fbm(q * 9.0) + 0.05 * r.x + 0.02 * r.y; }
 /** Splits in the crust: long wandering ones along the grain, and short fine ones across them, neither everywhere. */
 fn split(q: vec3f) -> vec2f { let w = q + 0.34 * n3(q * 1.3 + 4.0) + 0.10 * n3(q * 4.0); let long_ = cracks(w * vec3f(1.15, 2.5, 1.5) + 3.1).x; let short_ = cracks((q + 0.2 * n3(q * 2.7)) * vec3f(4.6, 3.4, 4.2)).x; let here = smoothstep(-0.25, 0.35, n3(q * 1.7 + 11.0).x); return vec2f(smoothstep(0.12, 0.0, long_) * (0.35 + 0.65 * here), smoothstep(0.09, 0.0, short_) * here); }
-@compute @workgroup_size(8, 8) fn main(@builtin(global_invocation_id) g: vec3u) { let W = ${N[0] * 2}u; let H = ${N[1] * 2}u; if (g.x >= W || g.y >= H) { return; } var sum = 0.0; var heat = 0.0; var blue = 0.0; let xy = (vec2f(g.xy) + 0.5) * 0.5; let at = (H - 1u - g.y) * W + g.x;
+@compute @workgroup_size(8, 8) fn main(@builtin(global_invocation_id) g: vec3u) { let W = ${N[0] * S}u; let H = ${N[1] * S}u; if (g.x >= W || g.y >= H) { return; } var sum = 0.0; var heat = 0.0; var blue = 0.0; let xy = (vec2f(g.xy) + 0.5) / ${S}.0; let at = (H - 1u - g.y) * W + g.x;
   // the coal, from in front
   let mid = vec3f(N.x * 0.5, u.y0 - u.coal * 0.12, N.z * 0.5); var front = -1.0; var ember = vec4f(0.0);
-  for (var a = 0; a < 9; a++) { let q0 = vec3f((xy + (vec2f(f32(a % 3), f32(a / 3)) - 1.0) / 6.0 - mid.xy) / u.coal, 1.7); if (length(q0.xy) > 1.4) { continue; } var near = -1.0; var s = 0.0; for (var k = 0; k < 90; k++) { let d = lump(q0 - vec3f(0.0, 0.0, s)); if (d < 0.003) { near = 1.7 - s; break; } s += d * 0.75; if (s > 3.4) { break; } }
+  for (var a = 0; a < 9; a++) { let q0 = vec3f((xy + (vec2f(f32(a % 3), f32(a / 3)) - 1.0) / ${S * 3}.0 - mid.xy) / u.coal, 1.7); if (length(q0.xy) > 1.4) { continue; } var near = -1.0; var s = 0.0; for (var k = 0; k < 90; k++) { let d = lump(q0 - vec3f(0.0, 0.0, s)); if (d < 0.003) { near = 1.7 - s; break; } s += d * 0.75; if (s > 3.4) { break; } }
     if (near > -1.0) { front = max(front, near); let q = vec3f(q0.xy, near); let e = vec2f(0.012, -0.012); let n = normalize(e.xyy * lump(q + e.xyy) + e.yyx * lump(q + e.yyx) + e.yxy * lump(q + e.yxy) + e.xxx * lump(q + e.xxx));
       let ring = 0.55 * vec3f(cos(u.turn * 6.2832), sin(u.turn * 6.2832), 0.0); let r = split(q); let breathe = 0.5 + 0.5 * n3(q * 1.25 + ring.xzy * 0.9 + 3.0).x; let fine = 0.5 + 0.62 * fbm(q * 6.0); let grit = 0.5 + 0.5 * n3(q * 26.0).x;
       // it glows from inside: brightest low down and where the crust is thin, darker where it has cooled, and hottest down in the splits
@@ -77,6 +80,7 @@ fn split(q: vec3f) -> vec2f { let w = q + 0.34 * n3(q * 1.3 + 4.0) + 0.10 * n3(q
   o[at] = vec4f(sum, heat, blue, 0.0) * 0.5; o2[at] = ember; }`;
 
 window.flame = async (o) => {
+  const S = o.sharp ?? 2;
   const dev =
     window.dev ??
     (window.dev = await (
@@ -108,7 +112,7 @@ window.flame = async (o) => {
       addressModeW: "clamp-to-edge",
     });
   const pipe = Object.fromEntries(
-    Object.entries({ ...PASS, look: LOOK }).map(([k, code]) => [
+    Object.entries({ ...PASS, look: LOOK(S) }).map(([k, code]) => [
       k,
       dev.createComputePipeline({
         layout: "auto",
@@ -116,7 +120,7 @@ window.flame = async (o) => {
       }),
     ])
   );
-  const uses = (k) => ({ ...PASS, look: LOOK })[k];
+  const uses = (k) => ({ ...PASS, look: LOOK(S) })[k];
   const run = (enc, k, binds, groups) => {
     const code = uses(k),
       entries = [];
@@ -134,7 +138,7 @@ window.flame = async (o) => {
     pass.dispatchWorkgroups(...(groups ?? [N[0] / 8, N[1] / 8, N[2] / 4]));
     pass.end();
   };
-  const [W, H] = [N[0] * 2, N[1] * 2],
+  const [W, H] = [N[0] * S, N[1] * S],
     coalB = dev.createBuffer({
       size: W * H * 16,
       usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC,

@@ -2,7 +2,7 @@
 import { existsSync } from "node:fs";
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { SIZES, StreakFlame, sizeFor } from "./StreakFlame";
+import { BigFlame, SIZES, StreakFlame, sizeFor } from "./StreakFlame";
 
 let still = false;
 vi.mock("@/lib/painting/useStill", () => ({ useStill: () => still }));
@@ -28,7 +28,8 @@ describe("the streak's flame", () => {
   it("has a moving and a still picture for every size", () => {
     for (const { name } of SIZES)
       for (const end of ["", "-still"])
-        expect(existsSync(`public/images/streak/${name}${end}.webp`)).toBe(true);
+        for (const big of ["", "big-"])
+          expect(existsSync(`public/images/streak/${big}${name}${end}.webp`)).toBe(true);
   });
 
   it("burns low until the day's first task, then leaps up once", () => {
@@ -48,6 +49,23 @@ describe("the streak's flame", () => {
     render(<StreakFlame days={7} kept />);
     expect(leap).not.toHaveBeenCalled();
     expect(window.localStorage.length).toBe(0);
+  });
+
+  it("drawn large, throws sparks once it burns, and lies cold and still with no streak", () => {
+    const { rerender } = render(<BigFlame days={19} kept />);
+    expect(src()).toBe("/images/streak/big-large.webp");
+    expect(document.querySelectorAll("i").length).toBeGreaterThan(0);
+    rerender(<BigFlame days={1} kept />);
+    expect(src()).toBe("/images/streak/big-ember.webp");
+    expect(document.querySelectorAll("i")).toHaveLength(0);
+    rerender(<BigFlame days={0} kept={false} />);
+    expect(src()).toBe("/images/streak/big-ember-still.webp");
+    expect(document.querySelector("[data-out]")).not.toBeNull();
+    cleanup();
+    still = true;
+    render(<BigFlame days={40} kept />);
+    expect(src()).toBe("/images/streak/big-roar-still.webp");
+    expect(document.querySelectorAll("i")).toHaveLength(0);
   });
 
   it("holds still when motion is turned off", () => {

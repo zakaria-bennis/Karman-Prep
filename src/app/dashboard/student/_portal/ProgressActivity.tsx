@@ -6,9 +6,11 @@
 //              no small line. Each is a button that opens the number's own
 //              page. Each reads like a stock: what it stands at, a ticker of how far it moved over
 //              the span chosen (none for all time), and a small line with a fading
-//              fill. A line that rose is green and one that fell is red, for every number.
+//              fill. A line that rose is green and one that fell is red, for every number. They stand two across and
+//              three down (founder, 2026-12-29), under the score where there is room (`beside`).
 //   Calendar   one month at a time. Each day is a rounded square shaded by how much was done. Pressing
-//              a day shows what was done that day, with the streak on the same line as the date.
+//              a day shows what was done that day. The streak has its own section under it
+//              (ProgressStreak.tsx); on a parent's page it is on the date's line.
 //              Pressing the month's name opens the list of months; Today goes back in one press. The
 //              streak is the portal's one: a finished task a day.
 // A student is never compared with other students here. Time is active time only.
@@ -70,7 +72,13 @@ export function Spark({
     })
     .join("");
   return (
-    <svg className={styles.spark} data-way={way} viewBox={`0 0 ${w} ${h}`} aria-hidden="true">
+    <svg
+      className={styles.spark}
+      data-way={way}
+      viewBox={`0 0 ${w} ${h}`}
+      preserveAspectRatio="none"
+      aria-hidden="true"
+    >
       <defs>
         <linearGradient id={id} x1="0" x2="0" y1="0" y2="1">
           <stop offset="0" stopColor="var(--way)" stopOpacity="0.4" />
@@ -78,7 +86,7 @@ export function Spark({
         </linearGradient>
       </defs>
       <path d={`${line}L${w} ${h}L0 ${h}Z`} fill={`url(#${id})`} stroke="none" />
-      <path d={line} pathLength={1} />
+      <path d={line} />
     </svg>
   );
 }
@@ -96,6 +104,7 @@ export function Stats({
   wanted,
   onSpan,
   onStat,
+  beside,
 }: {
   student: Student;
   logs: DayLog[];
@@ -103,15 +112,23 @@ export function Stats({
   wanted: SpanKey | null;
   onSpan: (span: SpanKey) => void;
   onStat: (stat: StatKey) => void;
+  /** Under the score, on its glass: the score's own spans set them. Before there is a score, their own do. */
+  beside: boolean;
 }) {
   const book = useMemo(() => ledger(student, logs), [student, logs]);
   const period = spanFor(wanted, student.days);
   const to = student.days;
   const from = period.days === Infinity ? 0 : Math.max(0, to - period.days);
   return (
-    <section className={`${lib.glass} ${styles.stats}`} aria-label="Activity">
+    <section
+      className={beside ? styles.stats : `${lib.glass} ${styles.stats}`}
+      data-beside={beside || undefined}
+      aria-label="Activity"
+    >
       {/* the same choices as on the predicted score; choosing here moves both */}
-      <Spans id="numbers-span" history={student.days} span={period} onPick={onSpan} />
+      {(!beside || student.exams.length < 2) && (
+        <Spans id="numbers-span" history={student.days} span={period} onPick={onSpan} />
+      )}
 
       <ul className={styles.cells}>
         {STAT_ORDER.map((key) => {
@@ -172,12 +189,15 @@ export function Calendar({
   student,
   logs,
   whose = "your",
+  streak = false,
   foot,
 }: {
   student: Student;
   logs: DayLog[];
   /** Whose SAT the ringed day is: a parent's page says "the". */
   whose?: "your" | "the";
+  /** Whether the streak stands on the date's line (a parent's page: the student's has its own section). */
+  streak?: boolean;
   /** What stands under the day pressed (a parent's way to that day's page). */
   foot?: (day: Date) => ReactNode;
 }) {
@@ -266,9 +286,18 @@ export function Calendar({
       ? Math.max(0, proficientOn(logs, picked) - proficientOn(logs, picked - 1))
       : Math.min(log.sets, (log.day * 7) % 4);
   const when = dateOf(student, picked);
+  // what that day was, beyond its numbers: an exam, or the day 30 days before the SAT
+  const was =
+    log.exam > 0
+      ? maybeExamName(log.examForm)
+      : markOf(picked) === "month" && `30 days to ${whose} SAT`;
 
   return (
-    <section className={`${lib.glass} ${styles.calendar}`} aria-label="Calendar">
+    <section
+      className={`${lib.glass} ${styles.calendar}`}
+      data-own={!streak || undefined}
+      aria-label="Calendar"
+    >
       <header ref={head}>
         {/* the month's name opens the list of months, for going further back in one press */}
         <button
@@ -342,7 +371,12 @@ export function Calendar({
         )}
       </p>
 
-      <div className={styles.grid} role="group" aria-label="Days">
+      <div
+        className={styles.grid}
+        style={{ "--weeks": Math.ceil((lead + length) / 7) } as CSSProperties}
+        role="group"
+        aria-label="Days"
+      >
         {WEEKDAYS.map((name) => (
           <span key={name} className={styles.weekday} aria-hidden="true">
             {name}
@@ -379,20 +413,23 @@ export function Calendar({
         })}
       </div>
 
-      {/* what was done on the day pressed, with the streak on its first line (a short month, so
-          both fit a laptop's narrow column). Its height is fixed, so pressing a day moves nothing. */}
+      {/* what was done on the day pressed. Its height is fixed, so pressing a day moves nothing. */}
       <div className={styles.detail} aria-live="polite">
         <div className={styles.detailHead}>
           <h3>
             {when.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })}
           </h3>
-          <p className={styles.streak}>
-            <StreakLine days={run} kept={keptToday}>
-              <span>
-                <b>{run}</b> day streak
-              </span>
-            </StreakLine>
-          </p>
+          {streak ? (
+            <p className={styles.streak}>
+              <StreakLine days={run} kept={keptToday}>
+                <span>
+                  <b>{run}</b> day streak
+                </span>
+              </StreakLine>
+            </p>
+          ) : (
+            <p className={styles.was}>{was}</p>
+          )}
         </div>
         {log.questions === 0 ? (
           <p className={styles.none}>Nothing logged.</p>
@@ -417,11 +454,7 @@ export function Calendar({
             )}
           </dl>
         )}
-        <p className={styles.examDay}>
-          {log.exam > 0
-            ? maybeExamName(log.examForm)
-            : markOf(picked) === "month" && `30 days to ${whose} SAT`}
-        </p>
+        {streak && <p className={styles.examDay}>{was}</p>}
       </div>
       {foot?.(when)}
     </section>

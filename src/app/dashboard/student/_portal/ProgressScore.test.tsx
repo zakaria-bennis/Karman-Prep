@@ -3,7 +3,7 @@
 // score must then show the total alone: no section choice (not even an empty group) and no section
 // numbers read aloud, since those would come from a made-up split. Invented scores only.
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import type { Student } from "./progressData";
 
 const m = vi.hoisted(() => ({ student: null as unknown, portal: null as unknown }));
@@ -91,6 +91,26 @@ describe("the predicted score on a real account", () => {
       "1200. Reading and Writing 610, Math 590."
     );
     expect(screen.getByRole("group", { name: "Score shown on the graph" })).toBeTruthy();
+  });
+
+  it("always two section buttons: the chosen one becomes the way back to the total", () => {
+    show(
+      real([
+        { day: 0, score: 1100, rw: 560, math: 540 },
+        { day: 10, score: 1200, rw: 610, math: 590 },
+      ])
+    );
+    const group = () => screen.getByRole("group", { name: "Score shown on the graph" });
+    const says = () =>
+      within(group())
+        .getAllByRole("button")
+        .map((b) => b.textContent);
+    expect(says()).toEqual(["Reading and Writing610", "Math590"]);
+    fireEvent.click(within(group()).getByText("Math"));
+    expect(screen.getByRole("heading", { name: "Predicted Math score" })).toBeTruthy();
+    expect(says()).toEqual(["Reading and Writing610", "Total1200"]);
+    fireEvent.click(within(group()).getByText("Total"));
+    expect(says()).toEqual(["Reading and Writing610", "Math590"]);
   });
 
   it("a day between two exams says the last exam's score, never one off the line", () => {

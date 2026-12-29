@@ -106,6 +106,10 @@
   color: var(--down);
 }
 
+.examNote span + span {
+  margin-left: 10px;
+}
+
 .examNote {
   min-height: 20px;
   font-size: 13px;
@@ -160,6 +164,22 @@
   .sections button:hover {
     background: var(--lens);
   }
+}
+
+/* the score's two sections: two equal places, whatever each says */
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: min(100%, 400px);
+}
+
+.pair button {
+  justify-content: space-between;
+}
+
+/* the score with its numbers under it, laid out only where there is room for the graph beside them */
+.side {
+  display: contents;
 }
 
 /* the spans of time: one bar of choices, a hollow in the glass, with a lens on the chosen one */
@@ -496,7 +516,100 @@
   }
 }
 
-/* with room: the score in the middle, the numbers at its left, the calendar at its right */
+/* with room, the student's own: the score, its sections and the six numbers down the left, the graph the
+   full height beside them */
+.score[data-wide] {
+  display: grid;
+  grid-template-columns: clamp(310px, 38%, 360px) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 14px 28px;
+  max-width: none;
+  padding: 20px;
+}
+
+.score[data-wide] .side {
+  display: grid;
+  grid-column: 1;
+  grid-row: 1 / -1;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 12px;
+  min-height: 0;
+}
+
+.score[data-wide] .side > :only-child {
+  grid-row: 1 / -1;
+}
+
+.score[data-wide] .head {
+  justify-items: start;
+  text-align: left;
+}
+
+.score[data-wide] .total {
+  font-size: clamp(64px, 11vh, 92px);
+}
+
+.score[data-wide] .ticker {
+  margin-top: 2px;
+}
+
+.score[data-wide] .pair {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  width: 100%;
+}
+
+.score[data-wide] > .countdown ~ .spans {
+  max-width: calc(100% - 160px);
+}
+
+.score[data-wide] > .spans button {
+  flex: 0 1 auto;
+  width: 52px;
+  min-width: 0;
+  padding: 0;
+}
+
+.score[data-wide] > .spans {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: start;
+  justify-self: start;
+  margin: 0;
+}
+
+.score[data-wide] .countdown {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+}
+
+.score[data-wide] .graph {
+  grid-column: 2;
+  grid-row: 2;
+  min-height: 0;
+}
+
+.score[data-wide] .waiting {
+  grid-column: 2;
+  grid-row: 1 / -1;
+  align-self: center;
+}
+
+@media (min-width: 1200px) and (max-height: 760px) {
+  .score[data-wide] .pair button {
+    min-height: 38px;
+    padding: 5px 14px;
+  }
+}
+
+@media (max-width: 1199px) {
+  .score[data-wide] {
+    height: 640px;
+  }
+}
+
+/* with room, a parent's: the score in the middle, the skills at its left, the calendar at its right */
 @media (min-width: 1200px) and (hover: hover) {
   .progress:not([data-single]) {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr) minmax(0, 1fr);

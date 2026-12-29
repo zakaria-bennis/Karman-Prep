@@ -3,12 +3,18 @@
 // and a little sky.
 const g = (v) => (v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055);
 window.color = (f, W, H, o) => {
-  const n = W * H,
+  const s = (o.sharp ?? 2) / 2,
+    n = W * H,
     px = new Uint8Array(n * 4),
     lin = [0, 1, 2].map(() => new Float32Array(n)),
     solid = new Float32Array(n);
   for (let i = 0; i < n; i++) {
-    const top = Math.min(1, ((i / W) | 0) / 60, (i % W) / 16, (W - 1 - (i % W)) / 16),
+    const top = Math.min(
+        1,
+        ((i / W) | 0) / (60 * s),
+        (i % W) / (16 * s),
+        (W - 1 - (i % W)) / (16 * s)
+      ),
       L = f[i * 4] * o.light * top * top * (3 - 2 * top),
       B = f[i * 4 + 2] * o.light * 0.4,
       hot = f[i * 4] > 1e-4 ? Math.min(1, f[i * 4 + 1] / f[i * 4]) : 0,

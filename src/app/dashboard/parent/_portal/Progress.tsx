@@ -211,6 +211,7 @@ export function Progress({ onDay }: { onDay: (day: string) => void }) {
             student={student}
             logs={logs}
             whose="the"
+            streak
             foot={
               child.daily
                 ? (day) => (

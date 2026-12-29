@@ -1,12 +1,14 @@
 // The streak's flame (src/app/dashboard/student/_portal/flame): burning gas worked out in 3D (sim.js), seen as a camera sees it (color.js), and
 // recorded as one seamless loop a size (stages.mjs). It needs a Mac or PC with a graphics chip; it takes about a minute.
-//   node scripts/streak-flame/bake.mjs public/images/streak [ember,small,middle,large,roar]
+//   node scripts/streak-flame/bake.mjs public/images/streak [ember,small,middle,large,roar] [big]
+// big: the same five for the streak's own section on Progress, drawn afresh at twice the sharpness (big-roar.webp ...)
 import { mkdirSync, readFileSync } from "node:fs";
 import { chromium } from "playwright";
 import sharp from "sharp";
-import { STAGES } from "./stages.mjs";
+import { BIG, STAGES } from "./stages.mjs";
 const here = (name) => readFileSync(new URL(name, import.meta.url), "utf8");
-const [out, only] = process.argv.slice(2);
+const [out, only, big] = process.argv.slice(2),
+  sharp2 = big ? 2 : 1;
 mkdirSync(out, { recursive: true });
 const b = await chromium.launch({
   channel: "chromium",
@@ -20,8 +22,10 @@ await p.route("https://flame.test/", (r) =>
 await p.goto("https://flame.test/");
 await p.evaluate(here("sim.js"));
 await p.evaluate(here("color.js"));
-for (const [name, o] of Object.entries(STAGES)) {
-  if (only && !only.split(",").includes(name)) continue;
+for (const [stage, plain] of Object.entries(STAGES)) {
+  if (only && !only.split(",").includes(stage)) continue;
+  const o = { ...plain, sharp: 2 * sharp2 },
+    name = big ? `big-${stage}` : stage;
   const t0 = Date.now(),
     over = 14;
   const { W, H, shots } = await p.evaluate(
@@ -51,21 +55,26 @@ for (const [name, o] of Object.entries(STAGES)) {
           bt = Math.max(bt, y);
         }
   // centred on the coal, so nothing jumps sideways from one size to the next
-  const pad = 5,
+  const pad = 5 * sharp2,
     half = Math.min(W / 2, Math.max(W / 2 - l, r - W / 2) + pad);
   l = Math.round(W / 2 - half);
   r = Math.round(W / 2 + half);
-  t = Math.max(0, t - 6);
-  bt = Math.min(H, bt + 4);
+  t = Math.max(0, t - 6 * sharp2);
+  bt = Math.min(H, bt + 4 * sharp2);
   const w = r - l,
     h = bt - t,
-    hh = Math.round((o.high * 2.5) / 2) * 2,
+    hh = Math.round((big ? BIG[stage] : o.high * 2.5) / 2) * 2,
     ww = Math.round((hh * w) / h);
   // nothing is cut in a straight line at the picture edge
   for (const f of all)
     for (let y = t; y < bt; y++)
       for (let x = l; x < r; x++) {
-        const e = Math.min(1, (x - l) / 5, (r - 1 - x) / 5, (y - t) / 8),
+        const e = Math.min(
+            1,
+            (x - l) / (5 * sharp2),
+            (r - 1 - x) / (5 * sharp2),
+            (y - t) / (8 * sharp2)
+          ),
           a = (y * W + x) * 4 + 3;
         if (f[a] < 120) f[a] *= e;
       }
@@ -82,7 +91,7 @@ for (const [name, o] of Object.entries(STAGES)) {
     raw: { width: ww, height: hh * small.length, channels: 4, pageHeight: hh },
   })
     .webp({
-      quality: 58,
+      quality: big ? 52 : 58,
       alphaQuality: 62,
       effort: 6,
       smartSubsample: true,
