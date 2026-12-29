@@ -11,7 +11,8 @@ import { isClose } from "@/lib/quiz-session";
 import { handIn, type HandedIn } from "@/lib/quiz/hand-in";
 import { keepAnswers, type KeptAnswers } from "@/lib/quiz/kept-answers";
 import { isFinishing, untilFinished } from "@/lib/quiz/until-finished";
-import { clearWorkspaces } from "@/lib/quiz/workspace";
+import { useQuestionTime } from "@/lib/quiz/use-question-time";
+import { clearWorkspaces, sectionStart } from "@/lib/quiz/workspace";
 import {
   actionFlagForTutor,
   actionRemoveTutorFlag,
@@ -270,11 +271,11 @@ function InstantRun({
   const [extra, setExtra] = useState<Record<string, RunReview>>({});
   const [after, setAfter] = useState<{ view: RunView; change: Change } | null>(null);
   const [reviewIndex, setReviewIndex] = useState<number | null>(null);
-  const startedAt = useRef(Date.now());
   const hints = useRunHints(run.id);
   const questions = shown.sections[0].questions;
   const answeredIndex = questions.findIndex((q) => !shown.reviews[q.id] && !extra[q.id]);
   const currentIndex = answeredIndex === -1 ? questions.length - 1 : answeredIndex;
+  const time = useQuestionTime(run.id, after ? undefined : questions[answeredIndex]?.id);
   const student = useStudentState(questions.map((q) => q.id).join(","));
 
   function submit(questionId: string, answer: string) {
@@ -284,7 +285,7 @@ function InstantRun({
         runId: run.id,
         questionId,
         answer,
-        seconds: Math.min(86400, Math.max(0, Math.round((Date.now() - startedAt.current) / 1000))),
+        seconds: time.seconds(Date.now()),
         usedHint: hints.used(questionId),
       })
     ).then((saved) => {
@@ -303,13 +304,15 @@ function InstantRun({
       setShown(after.view);
       setAfter(null);
       setReviewIndex(null);
-      startedAt.current = Date.now();
+      time.restart();
       return;
     }
     void call(() => actionResumeRun({ runId: run.id })).then((view) => {
       if (view) {
         setRun(view);
         setShown(view);
+        // none was open, so the one that comes is new; one still open keeps the time it had
+        if (answeredIndex === -1) time.restart();
       }
     });
   }
@@ -451,12 +454,14 @@ function TimedRun({
 
   function finish(timeUp: boolean) {
     if (pending && !timeUp) return;
+    // by the clock on screen, which goes on through a reload and does not run during the break
+    const used = Date.now() - sectionStart(attemptKey, startedAt.current);
     const asItStands: HandedIn = {
       runId: run.id,
       sectionKey: section.key,
       answers: answers.answers(),
       given: answers.given(),
-      seconds: Math.min(86400, Math.round((Date.now() - startedAt.current) / 1000)),
+      seconds: Math.min(section.seconds ?? 86400, Math.max(0, Math.round(used / 1000))),
     };
     handed.current = asItStands;
     if (timeUp) over.current = section.key;
