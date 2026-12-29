@@ -124,9 +124,9 @@ export default function SchoolCallForm({ heading, text }: { heading: string; tex
     setDone({ name: (data.name ?? "").split(" ")[0] ?? "", email: data.email ?? "" });
   }
 
-  const doneTitle = done
-    ? `Thanks${done.name ? `, ${done.name}` : ""}. Your call is requested.`
-    : "";
+  const doneTitle = done?.name
+    ? `Thanks, ${done.name}, your call is requested`
+    : "Your call is requested";
   const doneText = done
     ? `We'll write to ${done.email} within one school day to find a time that suits you. There is nothing else to fill in.`
     : "";

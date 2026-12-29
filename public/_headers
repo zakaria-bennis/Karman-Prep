@@ -72,6 +72,11 @@
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
   X-Content-Type-Options: nosniff
 
+# The schools the Schools page's form finds (scripts/dev/school-names.ts)
+/school-names/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+  X-Content-Type-Options: nosniff
+
 # Karman's icons and the email logo (scripts/design/brand-icons.mts)
 /brand/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800

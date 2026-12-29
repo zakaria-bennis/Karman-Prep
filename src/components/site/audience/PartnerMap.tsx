@@ -72,6 +72,9 @@ function stateView(code: string): Box {
   return window.matchMedia("(max-width: 560px)").matches ? roomAbove(to, 0.2) : to;
 }
 
+/** Whether a dot is on the part of the map that shows: a name waits for its dot while the map flies. */
+const inView = (d: Dot, v: Box) => d.x >= v.x && d.x <= v.x + v.w && d.y >= v.y && d.y <= v.y + v.h;
+
 const reduced = () =>
   typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -179,6 +182,7 @@ export default function PartnerMap({ w }: { /** site-copy.ts section 105 */ w: C
           ref={card}
           className="pm-card"
           data-zoom={state ? "" : undefined}
+          data-near={k > 1.02 ? "" : undefined}
           onPointerEnter={() => {
             setBusy(true);
             loadFine();
@@ -251,11 +255,11 @@ export default function PartnerMap({ w }: { /** site-copy.ts section 105 */ w: C
                 </g>
               )}
             </svg>
-            {lit && (
+            {lit && inView(lit, view) && (
               <p
                 className="pm-tip"
                 aria-hidden="true"
-                data-below={(lit.y - view.y) / view.h < 0.28 ? "" : undefined}
+                data-below={(lit.y - view.y) / view.h < 0.12 ? "" : undefined}
                 data-side={
                   (lit.x - view.x) / view.w > 0.8
                     ? "left"

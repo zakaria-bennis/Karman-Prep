@@ -74,12 +74,12 @@
   }
 }
 
-/* ---------- the map: the states, the dots. Flown in, it fades out at its edges into the valley ---------- */
+/* ---------- the map: the states, the dots. Nearer than the whole country, it fades out at its edges into the valley ---------- */
 .ks .pm-stage {
   position: relative;
   aspect-ratio: 960 / 600;
 }
-.ks .pm-card[data-zoom] .pm-map {
+.ks .pm-card[data-near] .pm-map {
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent), linear-gradient(transparent, #000 12%, #000 88%, transparent);
   -webkit-mask-composite: source-in;
   mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent), linear-gradient(transparent, #000 12%, #000 88%, transparent);
@@ -490,7 +490,7 @@
   animation: pm-fade 0.7s ease 0.5s both;
 }
 .ks .pg-in.rv.on .pm-st[data-on] {
-  animation: pm-color 0.8s ease backwards;
+  animation: pm-fade 0.8s ease backwards;
   animation-delay: calc(1s + var(--w) * 0.11s);
 }
 .ks .pg-in.rv.on .pm-dot {
@@ -506,15 +506,6 @@
   }
   to {
     stroke-dashoffset: 0;
-  }
-}
-@keyframes pm-color {
-  0% {
-    opacity: 0;
-  }
-  40% {
-    opacity: 1;
-    fill: #fff;
   }
 }
 @keyframes pm-fade {

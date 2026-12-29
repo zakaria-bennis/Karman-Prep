@@ -4,13 +4,13 @@
 // Education (NCES), free to use. Once a year, download and unzip the newest
 //   Common Core of Data, school directory:  https://nces.ed.gov/ccd/files.asp        (ccd_sch_029_….csv)
 //   Private School Universe Survey, CSV:    https://nces.ed.gov/surveys/pss/pssdata.asp  (pss…_pu.csv)
-// and run: node scripts/dev/school-names.ts <ccd.csv> <pss.csv>
+// and run: npx tsx scripts/dev/school-names.ts <ccd.csv> <pss.csv>
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { filesOf, fold, type SchoolName } from "../../src/lib/marketing/school-names.ts";
+import { filesOf, fold, type SchoolName } from "../../src/lib/marketing/school-names";
 
 const OUT = "public/school-names";
 const [ccd, pss] = process.argv.slice(2);
-if (!ccd || !pss) throw new Error("usage: node scripts/dev/school-names.ts <ccd.csv> <pss.csv>");
+if (!ccd || !pss) throw new Error("usage: npx tsx scripts/dev/school-names.ts <ccd.csv> <pss.csv>");
 
 /** The rows of a CSV file, by column name. */
 function rows(file: string): Record<string, string>[] {

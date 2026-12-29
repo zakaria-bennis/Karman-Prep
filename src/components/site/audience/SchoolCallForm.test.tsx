@@ -88,7 +88,7 @@ describe("SchoolCallForm", () => {
       fireEvent.click(screen.getByRole("button", { name: /book the call/i }));
     });
     expect(moved.at(-1)).toBe("au-form au-call");
-    expect(document.body.textContent?.match(/Your call is requested/g)).toHaveLength(1);
+    expect(document.body.textContent?.match(/your call is requested/g)).toHaveLength(1);
     box.mockRestore();
   });
 
