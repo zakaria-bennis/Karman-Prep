@@ -21,12 +21,13 @@ vi.mock("@/lib/reserve/service", () => ({
   referenceOf: () => "KP-1",
 }));
 vi.mock("@/lib/reserve/ends-line", () => ({ seatEndsLine: async () => null }));
-vi.mock("../actions", () => ({ seatPaid: vi.fn() }));
+vi.mock("../actions", () => ({ seatPaid: vi.fn(), seatStillOpen: vi.fn() }));
 vi.mock("@/components/site/SitePage", () => ({ default: () => null }));
 vi.mock("@/components/site/home/fonts", () => ({ litFonts: "" }));
 vi.mock("@/components/site/reserve/Paid", () => ({ default: () => null }));
 vi.mock("@/components/site/reserve/PayStage", () => ({ default: () => null }));
 
+import Notice from "@/components/site/reserve/Notice";
 import PayTrouble from "@/components/site/reserve/PayTrouble";
 import ReservePayPage from "./page";
 
@@ -78,4 +79,14 @@ it("says so, never signs out, when the account cannot be read", async () => {
   expect(page.props).toEqual({ again: "/reserve/pay?id=r1&s=cs_1" });
   m.auth.mockRejectedValue(new Error("down"));
   expect((await open()).type).toBe(PayTrouble);
+});
+
+it("shows the Private hours to use first, to the seat's own account only", async () => {
+  const first = { headline: "h", line: "4 left", button: "b", href: "/s" };
+  m.pay.mockResolvedValue({ state: "hours", seat, first });
+  await expect(open()).rejects.toThrow("sign-in");
+  m.auth.mockResolvedValue({ userId: "user_child" });
+  const page = await open();
+  expect(page.type).toBe(Notice);
+  expect(page.props).toEqual(first);
 });

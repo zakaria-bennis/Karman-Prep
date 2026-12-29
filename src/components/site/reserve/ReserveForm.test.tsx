@@ -245,3 +245,15 @@ describe("a student account whose first name a seat cannot hold", () => {
     expect(nameField("D\u2019Andre")).toBeNull();
   });
 });
+
+it("a parent coming back for a student with hours to use opens on the student, with the reason", () => {
+  render(
+    <ReserveForm
+      programs={openPrograms(NOW)}
+      me={{ who: "parent", firstName: "Sam", fullName: "Sam Doe", satDate: "2027-05-01" }}
+      open={{ ...open, who: "parent", wait: "Maya has 4 left." }}
+    />
+  );
+  expect(m.track.mock.calls.find(([, e]) => e.kind === "view")?.[1].step).toBe("student");
+  expect(screen.getByRole("alert")).toHaveTextContent("Maya has 4 left.");
+});

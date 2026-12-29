@@ -10,6 +10,8 @@ vi.mock("@/lib/supabase/server", async () =>
   (await import("./package-rules.fake")).supabaseModule()
 );
 vi.mock("./cohort-now", () => ({ holdsCohort: vi.fn(), holdsCohortCached: vi.fn() }));
+const hours = vi.hoisted(() => ({ toUse: vi.fn() }));
+vi.mock("./private-hours", () => ({ hoursToUse: hours.toUse }));
 
 import {
   alertCohortOverPrivate,
@@ -304,51 +306,31 @@ describe("a guest Pro claimed by a student who already holds Private", () => {
   });
 });
 
-describe("HIGH 1: the Cohort paid on top of Private hours", () => {
+describe("the Cohort paid for by a student with Private hours to use", () => {
   it("tells the founder once per payment, and cancels nothing", async () => {
-    m.planIds = ["cohort", "private-10"];
+    hours.toUse.mockResolvedValue({ total: 4.5, booked: 1 });
     await alertCohortOverPrivate(STUDENT, "cs_cohort");
     expect(m.alert).toHaveBeenCalledWith(
       "cohort-over-private:cs_cohort",
       "cohort-over-private",
       expect.objectContaining({
-        lines: expect.arrayContaining([expect.stringContaining("Private 10")]),
+        lines: expect.arrayContaining([expect.stringContaining("4.5 Private hours still to use")]),
       })
     );
     expect(m.cancel).not.toHaveBeenCalled();
   });
-  it("365 MEDIUM 2b: counts hours bought on the Schedule tab", async () => {
-    m.planIds = ["cohort"];
-    m.users = [{ id: "uuid-1", clerk_id: STUDENT, sat_test_date: null, first_name: "Ava" }];
-    m.hours = [
-      { user_id: "uuid-1", hours: 3 },
-      { user_id: "uuid-1", hours: 2 },
-      { user_id: "uuid-9", hours: 4 },
-    ];
-    await alertCohortOverPrivate(STUDENT, "cs_cohort");
-    expect(m.alert).toHaveBeenCalledWith(
-      "cohort-over-private:cs_cohort",
-      "cohort-over-private",
-      expect.objectContaining({
-        lines: expect.arrayContaining([
-          expect.stringContaining("5 hours bought on the Schedule tab"),
-        ]),
-      })
-    );
-    m.hours = [];
-  });
-  it("365 MEDIUM 2a: when the hours cannot be checked, the founder is told to check by hand", async () => {
-    m.planFails = true;
+  it("when the hours cannot be checked, the founder is told to check by hand", async () => {
+    hours.toUse.mockRejectedValue(new Error("Synthetic"));
     await expect(alertCohortOverPrivate(STUDENT, "cs_cohort")).rejects.toThrow("Synthetic");
     expect(m.alert).toHaveBeenCalledWith(
       "cohort-over-private-check:cs_cohort",
       "cohort-over-private",
       expect.anything()
     );
-    m.planFails = false;
   });
-  it("says nothing when the student holds no Private hours", async () => {
-    m.planIds = ["cohort", "pro"];
+  it("says nothing of a package whose hours are all used", async () => {
+    m.planIds = ["cohort", "private-10"];
+    hours.toUse.mockResolvedValue(null);
     await alertCohortOverPrivate(STUDENT, "cs_cohort");
     expect(m.alert).not.toHaveBeenCalled();
   });

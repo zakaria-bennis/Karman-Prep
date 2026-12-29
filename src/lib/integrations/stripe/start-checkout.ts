@@ -41,6 +41,7 @@ import { packageSaleEnds, pageExpiry, saleDatePassed } from "@/lib/checkout/sale
 import { depositLine } from "@/lib/checkout/deposit-line";
 import { cohortEnded } from "@/lib/checkout/cohort-ended";
 import { centralDay, testDateOpen } from "@/lib/dates/test-day";
+import { ownHoursFirst } from "@/lib/reserve/hours-first";
 import { allPrograms, notRunning } from "@/lib/reserve/programs";
 import { CHECKOUT_NOTICES, withNotice, type CheckoutNotice } from "@/lib/checkout/notices";
 import type { UntypedAdmin } from "@/lib/school/db";
@@ -207,6 +208,10 @@ export async function startCheckout(userId: string, input: unknown): Promise<Sta
     // the class stays the student's after it is paid for, so the same link opens again: one seat is
     // enough, however it was bought (here, or reserved on the site)
     if (await boughtCohort(userId)) return refuse("cohort-bought", studentBack);
+    // Private hours come first (package-rules.ts). Reserve is the page that says so, with the hours left;
+    // hours that cannot be read throw, and no payment opens
+    const first = await ownHoursFirst(userId);
+    if (first) return { ok: false, status: 409, error: first.line, redirect: "/reserve" };
     seatExpiresAt = page.expiresAt;
     programId = allPrograms().find((p) => p.satDate === c.sat_date)?.id;
     // no deposit for a class that will not run (founder, 2026-12-27)
