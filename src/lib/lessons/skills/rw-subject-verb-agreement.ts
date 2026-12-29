@@ -76,15 +76,6 @@ const lesson: Lesson = {
       text: "A long part in commas, or a phrase like along with, sits between the subject and the verb. It never changes the subject.",
     },
   ],
-  tip: {
-    kind: "reading",
-    title: "Bracket the middle",
-    steps: [
-      "Put brackets around of phrases and any part set off by commas.",
-      "Read the subject straight into the verb: The fossils are on display.",
-      "If the pair sounds wrong out loud with the middle gone, the verb is wrong.",
-    ],
-  },
   quiz: [
     {
       passage:

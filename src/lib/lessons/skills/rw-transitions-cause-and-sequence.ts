@@ -91,15 +91,6 @@ const lesson: Lesson = {
       text: "To that end needs a goal in the sentence before, something a person or a group wants. With no goal there, choose another word.",
     },
   ],
-  tip: {
-    kind: "reading",
-    title: "Say because out loud",
-    steps: [
-      "Say because, then the first sentence, then the second sentence.",
-      "If the two make no sense together, no cause and effect word can be right.",
-      "If they make sense, check the other classes too. Passing the test does not prove a result word right.",
-    ],
-  },
   quiz: [
     {
       passage:

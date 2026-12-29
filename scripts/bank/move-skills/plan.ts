@@ -6,16 +6,15 @@
  * What moves is a file of ids kept outside this public repository (--list):
  *   moves         each question that changes skill: { id, from, to }
  *   parents       for a skill, the old skills that gave it half or more of its questions, or ended in it
- *   bridgeBefore  the sub-skills each old skill read its level from when none was saved
  */
-import { levelFromSubs, type PortalLevel } from "@/lib/portal/skill-bridge";
+import type { PortalLevel } from "@/lib/portal/skill-bridge";
 import { ENDED_SKILLS, SKILLS72, currentSkillId, endedInto } from "@/lib/skills/ids72";
-import { level72, type SubLevels } from "@/lib/skills/level72";
+import { level72 } from "@/lib/skills/level72";
+import type { OwnLevels } from "@/lib/skills/own-levels";
 
 export interface MoveList {
   moves: { id: string; from: string; to: string }[];
   parents: Record<string, string[]>;
-  bridgeBefore: Record<string, string[]>;
   /** How many live original questions each skill has once everything has moved. */
   expected: Record<string, number>;
 }
@@ -80,35 +79,41 @@ export interface StudentPlan {
 function seenBefore(
   id: string,
   saved: ReadonlyMap<string, LevelRow>,
-  subs: SubLevels,
-  list: MoveList
+  own: OwnLevels
 ): { level: number; at_risk: boolean } {
   const row = saved.get(id);
   if (row) return { level: row.level, at_risk: row.at_risk };
-  return { level: levelFromSubs(list.bridgeBefore[id] ?? [], subs), at_risk: false };
+  return { level: level72(id, new Map(), own(id)), at_risk: false };
 }
 
 /**
  * One student's rows on the new list. A skill's level is the highest of the level the student saw on it
  * and on each old skill it mostly comes from, so nobody loses a level; a skill cut from several old ones
  * with no main one starts at Not started. The level takes its "at risk" with it; where two old skills give the
- * same level, one that is safe keeps it safe. Run again, it finds nothing left to do.
+ * same level, one that is safe keeps it safe. A level that comes from answers alone is written down where
+ * questions of the skill move away or in, as its answers move with them. Run again, it finds nothing left to do.
  */
 export function planStudent(
   student: string,
   levels: readonly LevelRow[],
   reviews: readonly ReviewRow[],
-  subs: SubLevels,
+  own: OwnLevels,
   list: MoveList
 ): StudentPlan {
+  const changing = new Set(
+    list.moves
+      .filter((m) => currentSkillId(m.from) !== currentSkillId(m.to))
+      .flatMap((m) => [currentSkillId(m.from), currentSkillId(m.to)])
+  );
   const saved = new Map(levels.map((r) => [r.skill_id, r]));
   const out: StudentPlan = { levels: [], reviews: [], gone: { levels: [], reviews: [] } };
   for (const { id } of SKILLS72) {
     const sources = new Set([id, ...(list.parents[id] ?? []), ...endedInto(id)]);
-    const seen = [...sources].map((s) => seenBefore(s, saved, subs, list));
+    const seen = [...sources].map((s) => seenBefore(s, saved, own));
     const want = Math.max(...seen.map((s) => s.level));
     const folded = endedInto(id).filter((old) => saved.has(old));
-    if (folded.length || level72(id, saved, subs) < want) {
+    const unwritten = want > 0 && !saved.has(id) && changing.has(id);
+    if (folded.length || unwritten || level72(id, saved, own(id)) < want) {
       const sets = [id, ...folded].map((s) => saved.get(s)?.sets ?? 0);
       out.levels.push({
         student_id: student,

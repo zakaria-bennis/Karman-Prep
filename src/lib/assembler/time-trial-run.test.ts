@@ -38,10 +38,13 @@ vi.mock("./run-store", () => ({
   findOpenRun: m.findOpenRun,
   latestFinishedRun: m.latestFinishedRun,
   answeredInRuns: m.answeredInRuns,
-  insertRun: m.insertRun,
   loadResponses: m.loadResponses,
   updateRun: m.updateRun,
   getOwnedRun: m.getOwnedRun,
+}));
+// two starts at once are two-tabs.test.ts: here every start makes its own
+vi.mock("./one-start", () => ({
+  insertOneStart: async (input: unknown) => ({ run: await m.insertRun(input), made: true }),
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/play/server/pool72", () => ({

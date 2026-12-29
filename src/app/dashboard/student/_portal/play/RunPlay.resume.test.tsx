@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 type ShellProps = {
   startedAtMs?: number;
+  clockHeldAt?: number;
   index: number;
   rescued?: Record<string, true>;
   rescue?: { left: number; onUse(id: string): Promise<boolean> };
@@ -418,6 +419,56 @@ describe("a skill set after a reload", () => {
     expect(sessionStorage.getItem(`karman-quiz-feedback:${runId}`)).toBe("q2");
     await act(async () => shell.props.onFinish());
     expect(sessionStorage.getItem(`karman-quiz-feedback:${runId}`)).toBeNull();
+  });
+});
+
+describe("an answer that does not get through", () => {
+  const said = () => shell.props.feedback!.props.text;
+  const NOW = Date.parse("2026-12-08T18:00:00Z");
+  const after = set({ reviews: { q1: review("q1", false), q2: review("q2", true) } });
+  const through = { ok: true, value: { review: review("q2", true), view: after } };
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW);
+  });
+  afterEach(() => vi.useRealTimers());
+  const later = (seconds: number) => vi.setSystemTime(Date.now() + seconds * 1000);
+  const send = () => act(async () => shell.props.onSubmit!("q2", "A"));
+
+  it("leaves the question in sight with the message, and Submit sends it again", async () => {
+    const h = handlers();
+    render(<RunPlay view={set()} seed="s" {...h} />);
+    sessionStorage.setItem(`karman-quiz-start:${runId}`, String(NOW));
+    later(20);
+    runs.answer.mockRejectedValue(new TypeError("Failed to fetch"));
+    await send();
+    expect(h.onError).not.toHaveBeenCalled();
+    expect(shell.props.index).toBe(1);
+    expect(said()).toBe(NOT_SENT);
+    // the clock stands at the first press, however often it is tried
+    later(60);
+    await send();
+    expect(shell.props.clockHeldAt).toBe(NOW + 20_000);
+    later(40);
+    runs.answer.mockResolvedValue(through);
+    await send();
+    expect(said()).toBeNull();
+    expect(shell.props.clockHeldAt).toBeUndefined();
+    expect(shell.props.startedAtMs).toBe(NOW + 100_000);
+    // twenty seconds of work, not two minutes
+    expect(runs.answer.mock.calls.map(([sent]) => sent.seconds)).toEqual([20, 20, 20]);
+  });
+
+  it("says a server's hiccup there too, but hands a refusal on", async () => {
+    const h = handlers();
+    render(<RunPlay view={set()} seed="s" {...h} />);
+    runs.answer.mockResolvedValue({ ok: false, error: "Not saved.", passing: true });
+    await send();
+    expect(said()).toBe("Not saved.");
+    expect(h.onError).not.toHaveBeenCalled();
+    runs.answer.mockResolvedValue({ ok: false, error: "No more.", limit: true });
+    await send();
+    expect(h.onError).toHaveBeenCalledExactlyOnceWith("No more.", true);
   });
 });
 

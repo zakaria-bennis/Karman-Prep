@@ -34,7 +34,7 @@ import {
   type Session,
   type Sky,
 } from "./scheduleData";
-import { isReal, schedule, tutorFirst, type Sync } from "./scheduleStore";
+import { isReal, noCalendar, schedule, tutorFirst, type Sync } from "./scheduleStore";
 import styles from "./schedule.module.css";
 import hrs from "./scheduleHours.module.css";
 import past from "./schedulePast.module.css";
@@ -57,6 +57,20 @@ export function Changes({
   if (change.why === "started") return null;
   if (change.why === "pass")
     return <p className={styles.rule}>Inside 24 hours. Message {tutorFirst()} to change it.</p>;
+  if (asking && noCalendar()) {
+    const tutor = tutorFirst();
+    return (
+      <div className={styles.ask}>
+        <p role="status">
+          {tutor[0].toUpperCase() + tutor.slice(1)}&rsquo;s calendar isn&rsquo;t open yet. Message{" "}
+          {tutor} to cancel.
+        </p>
+        <button type="button" className={styles.quiet} onClick={() => setAsking(false)}>
+          Keep it
+        </button>
+      </div>
+    );
+  }
   if (asking)
     return (
       <div className={styles.ask}>

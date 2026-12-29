@@ -16,10 +16,8 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { portalFontVars } from "@/components/portal/fonts";
 import { speedEnd, speedStart } from "@/lib/analytics/speed";
-import { SLOW_WAIT_MS, failedToReach, isOnline, useBrowserOnline } from "@/lib/connection/online";
+import { SLOW_WAIT_MS, useBrowserOnline } from "@/lib/connection/online";
 import { prefersStill } from "@/lib/painting/motion";
-import { actionBeginTrial } from "@/app/learn/play-actions";
-import { actionResumeRun } from "@/app/learn/quiz-run-actions";
 import type { RunView } from "@/lib/assembler/run-types";
 import { HARDEST_MESSAGE, isFewQuestions } from "@/lib/assembler/plan-limit";
 import type { Begun } from "@/lib/portal/begun";
@@ -50,63 +48,23 @@ import { RemixPlay } from "@/components/learn/remix/RemixPlay";
 import { LocalPlay } from "./LocalPlay";
 import { openActivity, reopenActivity, reopenRun } from "./openActivity";
 import type { Opened, Opening } from "./openActivity";
-import { forget, putBack, remember, type Kept, type Reopen } from "./resume";
+import { forget, putBack, remember, type Kept } from "./resume";
 import { bankStrategy } from "./strategy-coins";
+import { leaveStepBehind, useBackCloses } from "./backCloses";
 import { placardOf, PlacardOver } from "./Placard";
+import {
+  askRun,
+  beginOnServer,
+  reopenOf,
+  underway,
+  unreached,
+  waitingTrial,
+  type Phase,
+} from "./playPhase";
 import { RunPlay } from "./RunPlay";
 import { SET_SIZE } from "@/lib/play/mastery";
 import type { PlayRequest } from "./usePlay";
 import styles from "./play.module.css";
-
-/** A request that never reached the server: the sentence depends on whether there is a connection. */
-function unreached(): Phase {
-  return { at: "error", text: failedToReach(), net: !isOnline() };
-}
-
-type Phase =
-  | { at: "opening" }
-  // `net`: the connection was gone when it failed, so it opens again by itself once it is back
-  // `again`: what Try again does, when it is not opening the activity again
-  | {
-      at: "error";
-      text: string;
-      limit?: boolean;
-      done?: boolean;
-      net?: boolean;
-      again?: () => void;
-    }
-  | { at: "playing"; opened: Opened }
-  | { at: "ending"; opened: Opened; end: EndView }
-  | { at: "ended"; end: EndView };
-
-/** Asks for a run again (its finish still being saved); null when the ask fails. */
-const askRun = (runId: string) => async (): Promise<RunView | null> => {
-  const r = await actionResumeRun({ runId });
-  return r.ok ? r.value : null;
-};
-
-/** A time trial whose clock is running already. Anything else half done waits for its placard's Start, so
- *  the placard never leaves by itself as the student reaches for it. */
-const underway = (view: RunView) => !!view.trial && !view.trial.waiting;
-const waitingTrial = (o: Opened) => o.kind === "run" && !!o.view.trial?.waiting;
-
-/** Tells the server the round has begun, asked twice. Should neither get through, the round still counts:
- *  its time comes with its answers. */
-async function beginOnServer(runId: string) {
-  for (let tries = 0; tries < 2; tries++) {
-    const r = await actionBeginTrial({ runId }).catch(() => null);
-    if (r?.ok) return;
-  }
-}
-
-/** How the activity on screen would reopen after a reload (resume.ts); null when it is not kept. */
-function reopenOf(request: PlayRequest, opened: Opened): Reopen | null {
-  if (opened.kind === "run") return { kind: "run", runId: opened.view.id, seed: opened.seed };
-  if (opened.kind === "challenge") return { kind: "challenge" };
-  return request.kind === "strategy" && opened.kind === "local" && opened.key
-    ? { kind: "local", key: opened.key }
-    : null;
-}
 
 export function PlayLayer({
   request: asked,
@@ -355,8 +313,8 @@ export function PlayLayer({
   const finish = (opened: Opened, end: EndView) => {
     setCard(quiz.current?.querySelector<HTMLElement>("[data-quiz-shell]") ?? null);
     // the first task finished today keeps the streak: its ending says so, whatever it was
-    const keeps =
-      !end.streak && portal?.today.kept === false && keepsStreak(end.activity, end.total);
+    const did = end.answered ?? end.total;
+    const keeps = !end.streak && portal?.today.kept === false && keepsStreak(end.activity, did);
     setPhase({
       at: "ending",
       opened,
@@ -419,6 +377,18 @@ export function PlayLayer({
     // nothing was played when it closes at its placard, so there is nothing to read again
     if (!under) router.refresh();
   }, [onClose, router, finished, under]);
+  // the browser's Back does what Exit does: a time trial asks first, for its clock runs on
+  useBackCloses(() => {
+    if (looking) {
+      setLooking(false);
+      return "stay";
+    }
+    if (request.kind === "trial" && playing && !waiting) {
+      quiz.current?.querySelector<HTMLElement>("[data-quiz-exit]")?.click();
+      return "stay";
+    }
+    close();
+  });
 
   const error = (text: string, limit?: boolean) => setPhase({ at: "error", text, limit });
   const askAgain = () => setAttempt((n) => n + 1);
@@ -617,7 +587,7 @@ export function PlayLayer({
       )}
       {phase.at === "error" && !placard && <div className={styles.veil} aria-hidden="true" />}
       {phase.at === "error" && (
-        <div className={styles.wait} role="alert">
+        <div className={`${styles.wait} ${styles.said}`} role="alert">
           <p>{phase.text}</p>
           <div className={styles.row}>
             {phase.done || phase.net ? null : phase.limit ? (
@@ -664,6 +634,7 @@ export function PlayLayer({
               ...step,
               go: () => {
                 // this one closes first, so its row is checked off as the next one opens
+                leaveStepBehind();
                 close();
                 step.go();
               },

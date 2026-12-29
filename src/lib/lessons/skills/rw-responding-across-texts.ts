@@ -92,15 +92,6 @@ const lesson: Lesson = {
       text: "The choice answers a claim Text 1 never made, or picks at a detail instead of the claim the question names.",
     },
   ],
-  tip: {
-    kind: "reading",
-    title: "Expect yes, but",
-    steps: [
-      "Most Text 2 authors agree in part, then add a limit.",
-      "Find the but, however or yet in Text 2; the limit comes right after it.",
-      "Prefer a choice that grants a point and adds that limit over one that throws out Text 1 completely.",
-    ],
-  },
   quiz: [
     {
       passage:

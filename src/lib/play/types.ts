@@ -29,7 +29,8 @@ export type PlayForm = {
   hearts?: number;
   /** Each question's Library skill (and domain), for the levels, the coins and endless's picking. */
   skills?: Record<string, { s: string; d: string }>;
-  /** From the student's plan: core plans read only the fixed set (no generated questions). */
+  /** From the student's plan when it started: core plans read only the fixed set (no generated questions). False,
+   *  a wider plan began it, and it can be finished after that plan ends (assembler/begun-run.ts). */
   practiceSet?: boolean;
   /** Daily 10: the questions that are spaced reviews of due skills (src/lib/play/reviews.ts). */
   reviews?: string[];

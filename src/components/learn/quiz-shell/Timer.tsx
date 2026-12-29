@@ -34,15 +34,19 @@ export function Timer({
   clock,
   startedAtMs,
   accommodation = "standard",
+  heldAt,
   onExpire,
 }: {
   clock: QuizClock;
   startedAtMs: number;
   accommodation?: TimingAccommodation;
+  /** The clock stands still at this moment (an answer waits for the connection). */
+  heldAt?: number;
   onExpire?(): void;
 }) {
   const { reduced } = useShellMotion();
-  const [now, setNow] = useState(() => Date.now());
+  const [ticked, setNow] = useState(() => Date.now());
+  const now = heldAt ?? ticked;
   const [hidden, setHidden] = useState(false);
   const [said, setSaid] = useState("");
   const prev = useRef<number | null>(null);

@@ -122,6 +122,10 @@ Daily 10, practice sets, Domain quizzes and time trials count
 up the 50 questions. A time trial counts every question it was handed in with,
 answered or left blank: each one is graded and shown with its answer.
 
+Work already begun can be finished after the questions run out (Pro ended in the middle of it):
+today's Daily 10 with an answer in it, and a set, review or time trial that a wider plan started
+(`src/lib/assembler/begun-run.ts`). Starting anything new still needs a question left.
+
 The quiz flows read this through `src/lib/assembler/plan-gate.ts`.
 
 ## Decisions (2026-11-08)

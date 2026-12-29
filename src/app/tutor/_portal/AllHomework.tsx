@@ -7,12 +7,14 @@ import { glass } from "@/components/portal-kit/kit";
 import Assign from "./Assign";
 import { Empty, Head } from "./Bits";
 import type { Go } from "./go";
+import { PlanOff, planOff } from "./PlanOff";
 import { useTutor } from "./tutorData";
 import s from "./student.module.css";
 import t from "./tutor.module.css";
 
 export default function AllHomework({ onGo }: { onGo: Go }) {
-  const { students } = useTutor();
+  const data = useTutor();
+  const { students } = data;
   if (students.length === 0)
     return (
       <div className={t.page}>
@@ -26,6 +28,15 @@ export default function AllHomework({ onGo }: { onGo: Go }) {
               Share your code
             </button>
           </Empty>
+        </section>
+      </div>
+    );
+  if (planOff(data))
+    return (
+      <div className={t.page}>
+        <Head title="Homework" />
+        <section className={`${glass} ${s.panel}`}>
+          <PlanOff onGo={onGo} />
         </section>
       </div>
     );
