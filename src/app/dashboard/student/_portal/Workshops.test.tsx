@@ -4,12 +4,14 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-const t = vi.hoisted(() => ({ workshops: [] as unknown[] }));
+const t = vi.hoisted(() => ({ workshops: [] as unknown[], planId: "pro" }));
 const spot = vi.hoisted(() => vi.fn());
 const refresh = vi.hoisted(() => vi.fn());
 vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
-vi.mock("./portalData", () => ({ usePortalData: () => ({ workshops: t.workshops }) }));
+vi.mock("./portalData", () => ({
+  usePortalData: () => ({ workshops: t.workshops, planId: t.planId }),
+}));
 vi.mock("@/components/student-portal/calendar/actions", () => ({ actionSetEventSpot: spot }));
 
 import { workshopOf } from "@/lib/portal/homework";
@@ -54,6 +56,16 @@ it("shows the next one on Today, and one with no teacher yet without a teacher's
   render(<NextWorkshop where="side" />);
   expect(screen.getByText("Pacing")).toBeInTheDocument();
   expect(screen.queryByText(/Taught by/)).toBeNull();
+});
+
+it("says nothing of workshops on Today to a plan without them, and None planned yet to one that has them", () => {
+  t.workshops = [];
+  t.planId = "free";
+  const ui = render(<NextWorkshop where="side" />);
+  expect(ui.container).toBeEmptyDOMElement();
+  t.planId = "pro";
+  ui.rerender(<NextWorkshop where="side" />);
+  expect(screen.getByText("None planned yet")).toBeInTheDocument();
 });
 
 it("shows each side of the Library its own next workshop", () => {

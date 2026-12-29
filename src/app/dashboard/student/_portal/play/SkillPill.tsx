@@ -9,7 +9,7 @@ import gsap from "gsap";
 import { useEffect, useRef, useState } from "react";
 import { prefersStill } from "@/lib/painting/motion";
 import { CardPic } from "../cards/CardPic";
-import { LEVELS } from "../skills72";
+import { practicedLevel } from "../skills72";
 import type { LevelMove } from "./end-view";
 import { Rank, Sweep } from "./WaySweep";
 import s from "./skillPill.module.css";
@@ -113,8 +113,8 @@ export function SkillPill({
           <span className={s.skill}>{move.skill}</span>
           <span className={s.level}>
             <b className={s.reel} data-way={way}>
-              <span data-old={(turned && !!way) || undefined}>{LEVELS[move.from]}</span>
-              {turned && way && <span data-new>{LEVELS[move.to]}</span>}
+              <span data-old={(turned && !!way) || undefined}>{practicedLevel(move.from)}</span>
+              {turned && way && <span data-new>{practicedLevel(move.to)}</span>}
             </b>
             {turned && way && <Rank way={way} />}
             {turned && !way && risk && (
@@ -132,8 +132,8 @@ export function SkillPill({
           <li key={m.skill}>
             {m.skill}:{" "}
             {m.from === m.to
-              ? `${LEVELS[m.to]}${m.risk ? (m.risk === "at" ? ", at risk" : ", safe again") : ""}`
-              : `${LEVELS[m.from]} to ${LEVELS[m.to]}`}
+              ? `${practicedLevel(m.to)}${m.risk ? (m.risk === "at" ? ", at risk" : ", safe again") : ""}`
+              : `${practicedLevel(m.from)} to ${practicedLevel(m.to)}`}
           </li>
         ))}
       </ul>

@@ -17,7 +17,7 @@ import {
   BookOpen,
   Zap,
   ChevronRight,
-  Sparkles,
+  LockOpen,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
@@ -218,7 +218,7 @@ export default function NodeDetail({
                 <p className="mb-2 text-taupe">New nodes unlocked:</p>
                 {unlockedTopics.map((t) => (
                   <p key={t} className="flex items-center justify-center gap-1.5">
-                    <Sparkles className="h-3.5 w-3.5 text-warning" />
+                    <LockOpen className="h-3.5 w-3.5 text-warning" />
                     <span className="font-semibold text-ivory">{t}</span>
                   </p>
                 ))}
