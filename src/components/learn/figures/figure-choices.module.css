@@ -43,6 +43,6 @@
    (founder, 2026-12-27). */
 .crossed {
   position: relative;
-  opacity: 0.38;
+  opacity: 0.73;
   filter: grayscale(1);
 }

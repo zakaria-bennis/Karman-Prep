@@ -157,12 +157,18 @@
    2026-11-17: no line through the words). */
 .choice.crossed,
 .tableChoice.crossed :is(.tableChoiceButton, .tableScroll) {
-  opacity: 0.38;
+  opacity: 0.73;
   filter: grayscale(1);
   cursor: not-allowed;
 }
-.tableChoice.crossed {
+/* easy to read, for a student who looks at it again (founder, 2026-12-29); its glass goes and its edge
+   fades, so it still reads as out. Graded, it keeps the green or the red. */
+.choice.crossed:not(.correct, .wrong),
+.tableChoice.crossed:not(.correct, .wrong) {
   border-color: var(--quiz-line);
+  background: transparent;
+}
+.tableChoice.crossed {
   cursor: not-allowed;
 }
 /* an untouched letter is quiet; a picked or graded one is at full strength (founder, 2026-11-23:
