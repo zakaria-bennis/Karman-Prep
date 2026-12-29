@@ -70,7 +70,9 @@ async function watch(page: Page) {
           top: part.offsetTop,
           width: part.offsetWidth,
           drift: line.height ? (mid(b) - mid(line)) / line.height : 0,
-          opacity: Number(getComputedStyle(drawn).opacity),
+          // as a visitor sees it: while the opening plays, the number's phrase is hidden by its outer part
+          // and its pill inside still reads 1, so both count
+          opacity: Number(getComputedStyle(drawn).opacity) * Number(getComputedStyle(part).opacity),
           box: { x: b.x, y: b.y, w: b.width, h: b.height },
         };
       });

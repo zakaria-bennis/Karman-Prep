@@ -19,6 +19,7 @@ const NOT_STUDENT_PATHS: Record<string, string> = {
   "src/lib/question-bank/private-student-view.ts": "an admin's preview of a held row",
   "src/lib/question-bank/import-core.ts": "the import writes",
   "src/lib/supabase/queries/quiz/review.ts": "the admin's review queue",
+  "src/lib/supabase/queries/quiz/question-pages.ts": "the admin's Preview and Rapid lists",
   "src/lib/supabase/queries/quiz/findings.ts": "the admin's inspector",
   "src/lib/supabase/queries/quiz/rejected.ts": "the admin's rejected list",
   "src/lib/supabase/queries/quiz/source-pdfs.ts": "the admin's source list",
@@ -39,12 +40,12 @@ const NOT_STUDENT_READS: { file: string; read: string; why: string }[] = [
   },
   {
     file: "src/lib/progress-glance/server.ts",
-    read: "${QUESTION_ORIGIN}",
+    read: "${QUESTION_ORIGIN_AND_SKILL}",
     why: ORIGIN_ONLY,
   },
   {
     file: "src/lib/student/skill-levels-server.ts",
-    read: "${QUESTION_ORIGIN}",
+    read: "${QUESTION_ORIGIN_AND_SKILL}",
     why: ORIGIN_ONLY,
   },
   {
@@ -97,7 +98,7 @@ function files(dir: string): string[] {
 /** A read of quiz_questions: from the table itself, or embedded in another table's select string
  *  (`quiz_questions!inner(...)`, `alias:quiz_questions(...)`, `${QUESTION_ORIGIN}`). */
 const READ =
-  /\.from\(\s*["']quiz_questions["']\s*\)\s*\.select\(|\.select\(\s*["'`][^"'`]*\bquiz_questions(!\w+)?\s*\(|\.select\(\s*`[^`]*\$\{QUESTION_ORIGIN\}/;
+  /\.from\(\s*["']quiz_questions["']\s*\)\s*\.select\(|\.select\(\s*["'`][^"'`]*\bquiz_questions(!\w+)?\s*\(|\.select\(\s*`[^`]*\$\{QUESTION_ORIGIN(_AND_SKILL)?\}/;
 
 /** The gate on one read: servableOnly(...) around it, or .eq(SERVABLE, true) on its chain. */
 const GATED = /servableOnly\(|\.eq\(\s*SERVABLE\s*,\s*true\s*\)/;

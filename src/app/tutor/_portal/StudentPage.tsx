@@ -24,6 +24,7 @@ import { Dishonesty } from "./Dishonesty";
 import type { Go } from "./go";
 import { HomeworkList } from "./HomeworkList";
 import { AddSession } from "./OwnSession";
+import { PlanOff, planOff } from "./PlanOff";
 import { StudentFacts } from "./StudentFacts";
 import { LastExam, MyNotes } from "./StudentPanels";
 import { Blank, TeachList, type TeachItem } from "./TeachList";
@@ -195,7 +196,7 @@ function PlanView({
             </button>
           )}
         </TeachList>
-        <MyNotes v={v} />
+        <MyNotes key={v.clerkId} v={v} />
       </div>
       <div>
         <LastExam exam={v.exam} />
@@ -259,11 +260,15 @@ export default function StudentPage({
       <div className={t.page}>
         <Head title={known?.name ?? "Student"} back={back} />
         <section className={`${glass} ${s.panel}`}>
-          <Empty title="This page didn't open" line={got.error}>
-            <button type="button" className={kit.go} onClick={again}>
-              Try again
-            </button>
-          </Empty>
+          {planOff(data) ? (
+            <PlanOff onGo={onGo} />
+          ) : (
+            <Empty title="This page didn't open" line={got.error}>
+              <button type="button" className={kit.go} onClick={again}>
+                Try again
+              </button>
+            </Empty>
+          )}
         </section>
       </div>
     );

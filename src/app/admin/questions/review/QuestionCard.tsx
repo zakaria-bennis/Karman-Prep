@@ -153,8 +153,10 @@ export const QuestionCard = memo(function QuestionCard({
               </div>
             )}
             {/* Question stem (truncated when collapsed) */}
-            <div className={cn("mt-2 text-sm text-[color:var(--ink)]", !expanded && "truncate")}>
-              {question.question_text}
+            <div
+              className={cn("mt-2 text-sm text-[color:var(--ink)]", !expanded && "line-clamp-1")}
+            >
+              <MathText text={question.question_text} />
             </div>
             {/* Compact meta row */}
             <div className="mt-1 flex flex-wrap items-center gap-3 text-[11px] text-[color:var(--mute)]">

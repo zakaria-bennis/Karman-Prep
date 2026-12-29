@@ -24,6 +24,8 @@ import { masteryBySkill } from "./mastery-by-skill";
 import { answeredInRuns, findRunByKey, insertRunOnce, loadResponses } from "./run-store";
 import type { RunForm, RunRecord, RunView } from "./run-types";
 import { loadReviewPool, pickReviews } from "@/lib/play/server/reviews";
+import { loadLevels72 } from "@/lib/play/server/levels72";
+import { catalogLevel, seenLevel, type SeenLevels } from "@/lib/daily-ten/library-levels";
 import type { Allowed } from "@/lib/play/server/student-id";
 import { skills72Of } from "@/lib/play/server/pool72";
 import { sourceOf, variantGroup } from "./variant-family";
@@ -65,7 +67,9 @@ export async function openDailyTenRun(
    *  Without them they start only once no ten is saved for today (data audit review, 2026-12-04:
    *  every revisit read every answer for nothing). */
   reads?: AnswerReads,
-  allowed?: Allowed
+  allowed?: Allowed,
+  /** The levels the student sees, when the caller reads them too (loadLevels72). */
+  seen?: Promise<SeenLevels>
 ): Promise<{ view: RunView; run: RunRecord }> {
   const now = new Date();
   const day = dailyTenDay(now);
@@ -100,6 +104,12 @@ export async function openDailyTenRun(
       return withAnswerStates(stored, [...practice, ...runs]);
     })
   );
+  const seenRead = early(
+    seen ??
+      readsFor.then((r) =>
+        r ? loadLevels72(clerkId, undefined, r) : { levels: new Map(), tried: new Set<string>() }
+      )
+  );
   // read once: the ranking's mastery and the question picks both use it
   const historyRead = early(answeredInRuns(clerkId));
   const others = early(
@@ -107,19 +117,21 @@ export async function openDailyTenRun(
       levelsRead,
       levelsRead.then((levels) => masteryBySkill(clerkId, now, levels, historyRead)),
       historyRead,
+      seenRead,
     ])
   );
   await allowed;
   const saved = await savedRead;
   if (saved) return { view: await view(saved), run: saved };
   const access = await accessRead;
-  const [levels, mastery, history] = await others;
+  const [levels, mastery, history, shown] = await others;
   const skills = CATALOG_SKILLS.map((skill) => {
     const state = effective(skillStateOf(levels, skill.id, now), now);
     return {
       skillId: skill.id,
       section: (skill.subject === "math" ? "math" : "reading") as Section,
-      level: state.level,
+      // the level the student sees; the older state still says when the skill was last practiced
+      ...catalogLevel(skill.id, shown),
       lastPracticedAt: state.lastPracticedAt,
       mastery: mastery.get(skill.id) ?? null,
     };
@@ -141,6 +153,7 @@ export async function openDailyTenRun(
     library = await libraryOf(bank);
     const candidates = new Map<string, DailyCandidate[]>();
     for (const item of bank.items) {
+      const own = library.get(item.id);
       const list = candidates.get(item.skillId) ?? [];
       list.push({
         questionId: item.id,
@@ -148,7 +161,8 @@ export async function openDailyTenRun(
         difficulty: item.difficulty,
         family: item.family,
         answeredAt: history.get(item.id) ?? null,
-        library: library.get(item.id),
+        library: own,
+        level: own ? seenLevel(own, shown) : undefined,
       });
       candidates.set(item.skillId, list);
     }

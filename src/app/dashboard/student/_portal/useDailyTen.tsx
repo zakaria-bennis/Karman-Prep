@@ -4,22 +4,24 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { isLocked } from "@/lib/portal/locks";
+import { dailyLocked } from "./nextTask";
+import { usePortalData } from "./portalData";
 import { usePlay } from "./play/usePlay";
 import { useWarm } from "./play/warm";
-import { askUpgrade, type Gate } from "./upgradeStore";
+import { askUpgrade } from "./upgradeStore";
 
-export function useDailyTen(gate: Gate) {
+export function useDailyTen() {
+  const data = usePortalData();
   const router = useRouter();
   const { layer, play } = usePlay(undefined, (finished) => {
     // a finished Daily 10 changes Progress, so its numbers are read again in place
     if (finished) router.refresh();
   });
-  const open = !!gate && !isLocked("questions", gate.planId, gate.access);
+  const open = !!data && !dailyLocked(data);
   useWarm(open ? [{ kind: "daily" }] : null);
   const start = () => {
-    if (!gate) return;
-    if (isLocked("questions", gate.planId, gate.access)) return askUpgrade("questions");
+    if (!data) return;
+    if (dailyLocked(data)) return askUpgrade("questions");
     play({ kind: "daily" });
   };
   return { layer, start };

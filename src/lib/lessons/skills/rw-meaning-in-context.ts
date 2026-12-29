@@ -64,15 +64,6 @@ const lesson: Lesson = {
       text: "The idea is right but the feeling is off: too strong, too casual or too emotional, such as disastrous where the text says a little flat.",
     },
   ],
-  tip: {
-    kind: "reading",
-    title: "Read one sentence back",
-    steps: [
-      "Read the sentence before the word too. The clue is often there.",
-      "Say your own word before you look at any choice.",
-      "Put your pick back in the sentence. If it changes the meaning or the feeling, it is wrong.",
-    ],
-  },
   quiz: [
     {
       passage:

@@ -77,16 +77,6 @@ const lesson: Lesson = {
       text: "Putting a comma where you would pause when reading aloud. Pauses are not rules; test whether each side can stand alone instead.",
     },
   ],
-  tip: {
-    kind: "reading",
-    title: "Read it as two",
-    steps: [
-      "Put your finger on the mark and read the left side as if it ended there.",
-      "Then read the right side as if it started a new sentence.",
-      "If both sound complete, you need a period, a semicolon, or a comma plus and, but or so.",
-      "Words such as then and also do not count as joining words.",
-    ],
-  },
   quiz: [
     {
       passage:

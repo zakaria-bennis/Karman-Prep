@@ -8,7 +8,7 @@
  *   interval (3, 7 and 14 days for Learning, Understanding and Conquered), most overdue first.
  *   Mixed check-ins like this bring old skills back before they decay.
  * - New skills: skills the student has not tried yet, so the Daily 10 widens over time.
- * Each question's difficulty follows the skill's level, inside the plan's pool (core 1 to 5,
+ * Each question's difficulty follows the level the student sees on its skill (library-levels.ts), inside the plan's pool (core 1 to 5,
  * mastery 1 to 7). Questions never answered come first, then the least recently answered.
  * No two questions share a family, and no two ask the same Library skill while another skill has a
  * question to give: several catalog skills feed one Library skill, so the catalog skill alone does
@@ -22,6 +22,8 @@ export type DailySkill = {
   section: "reading" | "math";
   /** Effective level after decay. */
   level: SkillLevel;
+  /** The level its questions aim by, where theirs is not known. Absent: `level`. */
+  aim?: SkillLevel;
   lastPracticedAt: string | null;
   /** Chance of a difficulty-5 question right, 0 to 100, from the mastery estimate. Null if unknown. */
   mastery: number | null;
@@ -36,6 +38,8 @@ export type DailyCandidate = {
   answeredAt: string | null;
   /** The Library skill it counts for, when known. */
   library?: string;
+  /** The level the student sees on that Library skill, when known: the difficulty to aim for follows it. */
+  level?: SkillLevel;
 };
 
 export const DAILY_TEN_PER_SECTION = 5;
@@ -96,7 +100,8 @@ function lexLess(a: readonly number[], b: readonly number[]): boolean {
 /** The question for one slot: nearest the target difficulty, never answered first. */
 function pickQuestion(
   candidates: readonly DailyCandidate[],
-  target: number,
+  /** The level a question aims by when its own is not known. */
+  level: SkillLevel,
   maxDifficulty: number,
   usedFamilies: ReadonlySet<string>,
   /** Library skills already asked: never one more. */
@@ -111,7 +116,7 @@ function pickQuestion(
     // Never answered first, then nearest the target, then least recently answered, then seeded.
     const key = [
       c.answeredAt ? 1 : 0,
-      Math.abs(c.difficulty - target),
+      Math.abs(c.difficulty - targetDifficulty(c.level ?? level, maxDifficulty)),
       c.answeredAt ? Date.parse(c.answeredAt) : 0,
       stableHash(`${seed}:${c.questionId}`),
     ];
@@ -151,7 +156,7 @@ export function selectDailyTen(input: {
       if (count >= DAILY_TEN_PER_SECTION || filled.has(slot)) return;
       const question = pickQuestion(
         input.candidates.get(slot.skill.skillId) ?? [],
-        targetDifficulty(slot.skill.level, input.maxDifficulty),
+        slot.skill.aim ?? slot.skill.level,
         input.maxDifficulty,
         used,
         asked,
