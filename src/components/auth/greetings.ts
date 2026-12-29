@@ -2,15 +2,15 @@
 // They live here, not in site-copy.ts, because that file is at its size limit.
 export const GREETINGS = {
   "sign-in": [
-    "Welcome back. We missed you.",
-    "There you are. Come on in.",
-    "Good to see you again.",
-    "Welcome back. Pick up right where you left off.",
+    "Welcome back. We missed you",
+    "There you are. Come on in",
+    "Good to see you again",
+    "Welcome back. Pick up right where you left off",
   ],
-  "sign-up": ["Welcome. Come on in.", "New here? Make yourself at home.", "Welcome to Karman."],
+  "sign-up": ["Welcome. Come on in", "New here? Make yourself at home", "Welcome to Karman"],
   // after paying for a plan without an account (src/lib/checkout/guest.ts)
-  "paid-sign-up": ["You're paid up. Now make your account."],
-  "paid-sign-in": ["You're paid up. Sign in to open your plan."],
+  "paid-sign-up": ["You're paid up. Now make your account"],
+  "paid-sign-in": ["You're paid up. Sign in to open your plan"],
 } as const;
 
 /** The greetings for a visitor: the "paid" ones when they come from /checkout/done. */

@@ -1,8 +1,9 @@
 "use client";
 
-// The warm sign-in (founder, 2026-11-13): the snowy cabin behind (CabinScene), a greeting that types itself
-// in, and Clerk's own form restyled as warm pills (cabin.css, by Clerk's class names). Clerk does all the
-// signing in, so every later step (the emailed code, a password, errors) is Clerk's too.
+// The words and the form of the sign-in pages: a greeting that types itself in, and Clerk's own form restyled as
+// frosted pills (cabin.css, by Clerk's class names). Behind them the site's valley comes down to our cabin
+// (SiteValley, `visit`). Clerk does all the signing in, so every later step (the emailed code, a password, errors) is
+// Clerk's too.
 // The ways in are whichever are switched on in Clerk. When Google or Microsoft is on, they show as pills, Google
 // first, and email folds behind a third pill, "Continue with email". When neither is on, the email field
 // simply shows.
@@ -14,7 +15,6 @@ import { useLoopBreaker } from "./use-loop-breaker";
 import type { CountryCode } from "libphonenumber-js";
 import { orb } from "@/components/site/live/kit";
 import { SignIn, SignUp } from "@clerk/nextjs";
-import CabinScene from "./CabinScene";
 import PasswordHelp from "./PasswordHelp";
 import { PROVIDER_LOGO } from "./provider-logos";
 
@@ -22,9 +22,11 @@ const DEV = process.env.NODE_ENV !== "production";
 
 /** How long a folded-away email form keeps what was typed. */
 const KEEP_TYPED_MS = 30 * 60 * 1000;
+/** Clerk's form has this long to appear before the page says that something is wrong. */
+const LATE_MS = 10_000;
 
 /** Clerk works out its own colours from these, so the steps this file does not restyle still read well on
- *  the night scene. Everything on the first step is then set in cabin.css. */
+ *  the scene. Everything on the first step is then set in cabin.css. */
 const APPEARANCE = {
   layout: {
     logoPlacement: "none" as const,
@@ -32,8 +34,8 @@ const APPEARANCE = {
     socialButtonsPlacement: "top" as const,
   },
   variables: {
-    colorPrimary: "#2449b8",
-    colorTextOnPrimaryBackground: "#fffaf3",
+    colorPrimary: "#fab444",
+    colorTextOnPrimaryBackground: "#241a10",
     colorBackground: "transparent",
     colorText: "#ffffff",
     colorTextSecondary: "#ffffff",
@@ -230,6 +232,8 @@ export default function CabinStage({
   const [email, setEmail] = useState(false);
   /** Dev server only: Clerk's form has not appeared, so the stand-in shows. */
   const [standIn, setStandIn] = useState(false);
+  /** Clerk's form has not come: no connection, or something blocks it. */
+  const [late, setLate] = useState(false);
   const form = useRef<HTMLDivElement>(null);
   const up = mode === "sign-up";
   /** An account pressed before Clerk's own buttons were there. */
@@ -354,6 +358,20 @@ export default function CabinStage({
     return () => clearTimeout(wait);
   }, []);
 
+  useEffect(() => {
+    const root = form.current;
+    if (!root) return;
+    const here = () => !!root.querySelector(".cl-card");
+    const wait = setTimeout(() => setLate(!here()), LATE_MS);
+    // it may still come, on a slow connection
+    const watch = new MutationObserver(() => here() && setLate(false));
+    watch.observe(root, { childList: true, subtree: true });
+    return () => {
+      clearTimeout(wait);
+      watch.disconnect();
+    };
+  }, []);
+
   // Folding the email fields away keeps what was typed, so coming back to email costs nothing. It is kept on
   // this page only, never stored, and wiped after half an hour away (founder, 2026-11-13).
   useEffect(() => {
@@ -381,10 +399,10 @@ export default function CabinStage({
   return (
     <section
       className="cb"
+      data-page={up ? "up" : "in"}
       data-email={email ? "" : undefined}
       data-step={path.includes("/continue") ? "continue" : undefined}
     >
-      <CabinScene />
       <div className="cb-in">
         <Typed pool={greetings} />
         <div className="cb-form" ref={form}>
@@ -407,6 +425,16 @@ export default function CabinStage({
               fallback={soon}
             />
           )}
+          <div className="cb-late" role="status">
+            {late ? (
+              <>
+                <p>This is taking longer than it should. Check your connection, then try again.</p>
+                <button type="button" className="cb-again" onClick={() => location.reload()}>
+                  Try again
+                </button>
+              </>
+            ) : null}
+          </div>
           <button type="button" className="cb-back" onClick={() => setEmail(false)}>
             <svg viewBox="0 0 16 16" aria-hidden="true">
               <path d="M9.5 3.5L5 8l4.5 4.5" />

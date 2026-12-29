@@ -27,7 +27,7 @@ html:has(#ks[data-mode="dark"]),
   opacity: 0;
   pointer-events: none;
 }
-/* Leaving for the sign-in pages, the page blows away like a flurry and the cabin clearing settles in (the
+/* Leaving for the sign-in pages, the words of one page fade into the words of the other over the same valley (the
    moves themselves are in auth/cabin.css). The way into the museum and back uses it too
    (way.css). Every other page change stays instant: ShellBehaviour skips it. */
 @view-transition {

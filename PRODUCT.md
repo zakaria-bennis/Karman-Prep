@@ -136,6 +136,11 @@ Existing portal data plumbing is kept; redesign replaces the look and flows.
     stands in solid letters, and the water ripples under the pointer (founder, 2026-12-24;
     `src/lib/valley/lake/`): ice on the banks only, growing out of their snow, and cracked plates
     with crumbs round them in the middle. Whatever is added to the valley is painted by the valley's own light.
+    On the valley's floor lies a small village, and the sign-in and sign-up pages come down to our
+    cabin in it (founder, 2026-12-28; `src/lib/valley/village/`, built by `scripts/dev/village/`). They
+    are two different places: signing in is coming home, in through the side window to a furnished room
+    and its writing table; signing up is arriving for the first time, at the open front door. The form
+    can be used from the first moment, and someone who has just seen the way down starts at the cabin.
     The Contact page is a conversation with Karman (2026-12-28; `contact.css`): on a phone standing in our autumn
     wood, out of focus; on a real phone the page itself, as a Messages screen with the wood as its wallpaper. He answers automatically and says so.
     The Research page is a museum the visitor walks through (founder, 2026-12-24: photorealistic, and

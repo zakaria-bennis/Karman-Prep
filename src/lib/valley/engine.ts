@@ -12,6 +12,8 @@
  *   way down. The lake is made ready only when the visitor nears it.
  * - A guided form (the sign-up questions, the reserve welcome) flies the route itself, one answer at a time
  *   (`fly`; founder, 2026-12-19), and rests between answers.
+ * - The sign-in and sign-up pages come down to our cabin (`visit`, village/; founder, 2026-12-28): from the home
+ *   page's own view, in one move, as soon as the cabin has loaded. Someone who has just seen it starts there.
  * - The mode is read from the page: dusk in dark mode, a winter day in light mode. When it changes, the light
  *   turns where the visitor is, as quickly as the knob crosses (lib/themes/sky-turn.ts); the page never moves.
  * - It never stops moving slightly (founder, 2026-12-10), at 20 pictures a second after a minute untouched.
@@ -28,6 +30,8 @@ import { behind, onLayers, onZoom, show, zoomed } from "@/lib/flight/hold";
 import { Sharpness } from "@/lib/flight/sharpness";
 import { skyTurn } from "@/lib/themes/sky-turn";
 import { ValleyScene, type Foot } from "./scene";
+import { Trip } from "./village/trip";
+import type { Page } from "./village/way";
 
 export interface FlightOptions {
   /** True while nothing may move by itself. */
@@ -43,6 +47,12 @@ export interface FlightOptions {
   /** The empty place the footer keeps for the word on the lake; its bottom edge is the water. Left out, the page
    *  has no lake. */
   room?: HTMLElement | null;
+  /** The page is at our cabin: which one, and whether the camera flies there or is there from the start. */
+  visit?: { page: Page; fly: boolean };
+  /** The camera is coming in through the window: the words now lie on the room. */
+  onInside?: () => void;
+  /** The cabin is up (true), or it cannot be shown (false). */
+  onCabin?: (drawn: boolean) => void;
   /** The lake is ready to draw (true), or this device cannot draw it (false). */
   onLake?: (drawn: boolean) => void;
   /** How far down to the lake the camera is, 0 to 1, whenever it changes. */
@@ -99,6 +109,8 @@ export class Flight {
   private lost = false;
   /** Where the page itself has flown to (a guided form); null follows the scroll. */
   private flown: number | null = null;
+  /** The way down to our cabin, once it has loaded. */
+  private trip: Trip | null = null;
   /** The way to say it is no longer up (hold.ts). */
   private leave = () => {};
 
@@ -164,6 +176,7 @@ export class Flight {
       signal,
     });
     this.night = this.o.night() ? 1 : 0;
+    if (this.o.visit) this.toCabin(this.o.visit);
     this.wake();
     /* for the picture scripts: draw one exact moment and hold it */
     (window as unknown as { __flight?: unknown }).__flight = (
@@ -178,8 +191,39 @@ export class Flight {
       if (p !== null) this.draw(p, night, time, 0, down);
       else this.wake();
     };
+    /* the same, on the way to our cabin: `t` seconds after setting out */
+    (window as unknown as { __visit?: unknown }).__visit = (
+      t: number,
+      night = 0,
+      pixels = this.sharp.budget
+    ) => {
+      if (!this.trip) return false;
+      this.sharp.budget = pixels;
+      this.frozen = true;
+      this.trip.at(t);
+      this.draw(0, night, STILL_TIME + t, 1e-6);
+      return true;
+    };
     this.leave = show(this, "page");
     return true;
+  }
+
+  /** Loads our cabin, then sets out for it. */
+  private toCabin({ page, fly }: NonNullable<FlightOptions["visit"]>) {
+    const { scene } = this;
+    const { signal } = this.stop;
+    scene
+      ?.addCabin(page, () => signal.aborted)
+      .catch(() => false)
+      .then((drawn) => {
+        if (signal.aborted) return;
+        if (drawn) {
+          this.trip = new Trip(page, () => scene.first(STILL_TIME), fly);
+          this.shown.night = -1;
+        }
+        this.o.onCabin?.(drawn);
+        this.wake();
+      });
   }
 
   /** A guided form flies the route itself: go to this place (0 to 1) and rest there, whatever the scroll. */
@@ -292,7 +336,8 @@ export class Flight {
     if (!this.scene || this.lost) return;
     this.size();
     const foot = this.foot(down, time, dt);
-    this.scene.draw({ time, p, day: 1 - night, lean: this.lean, foot });
+    const visit = this.trip?.now(this.canvas.width / this.canvas.height, !dt);
+    this.scene.draw({ time, p, day: 1 - night, lean: this.lean, foot, visit });
     /* lost while it was still loading, or a shader refused: an unpainted canvas is black, never shown */
     if (this.scene.blank()) return this.empty();
     if (this.shown.down !== down) this.o.onDown?.(down);
@@ -339,12 +384,64 @@ export class Flight {
     return LAKE_AT * share(Math.max(1, max - WAY_DOWN * innerHeight));
   }
 
+  /** The mode: the sun sets or rises from wherever it is now, starting with this picture. */
+  private aim(want: number, now: number) {
+    if (!this.turn ? want !== Math.round(this.night) : want !== this.turn.to)
+      this.turn = { from: this.night, to: want, at: now };
+  }
+
+  private light(now: number) {
+    if (!this.turn) return;
+    const t = skyTurn(now - this.turn.at);
+    this.night = this.turn.from + (this.turn.to - this.turn.from) * t;
+    if (t >= 1) this.turn = null;
+  }
+
+  /** One moment of a page that is at our cabin: the valley while the cabin loads, the way down, then rest. */
+  private visiting(now: number, still: boolean, fly: boolean) {
+    const want = this.o.night() ? 1 : 0;
+    const { trip } = this;
+    this.p = 0;
+    if (still) {
+      /* one picture of the place itself; the photograph of it shows until then */
+      this.turn = null;
+      this.night = want;
+      this.lean = [0, 0];
+      const [w, h] = this.sharp.target(this.canvas);
+      const same = this.canvas.width === w && this.canvas.height === h;
+      if (trip && !(same && this.shown.night === want)) {
+        trip.end();
+        this.draw(0, want, STILL_TIME);
+      }
+      return;
+    }
+    /* someone who starts at the cabin sees its photograph until it can be drawn */
+    if (!trip && !fly) return;
+    this.aim(want, now);
+    const flying = this.turn || trip?.flying;
+    const idle = now - this.touched >= IDLE_MS;
+    const every = flying ? FLY_FRAME_MS : idle ? IDLE_FRAME_MS : FRAME_MS;
+    if (now - this.last >= every - 2) {
+      const dt = Math.min(0.1, (now - this.last) / 1000);
+      this.last = now;
+      this.glide(0, 0, dt);
+      this.light(now);
+      if (trip?.step(dt)) this.o.onInside?.();
+      this.sharp.draw(
+        () => this.draw(0, this.night, now / 1000, dt),
+        () => this.scene?.finish()
+      );
+    }
+    this.raf = requestAnimationFrame(this.frame);
+  }
+
   private frame = (now: number) => {
     this.raf = 0;
     if (!this.scene || this.lost || this.frozen || document.hidden) return;
     /* woken again when the picture in front goes, or the page is back at its own size */
     if (this.resting() || (this.ready && zoomed())) return;
     const still = this.o.still();
+    if (this.o.visit) return this.visiting(now, still, this.o.visit.fly);
     const { left, goal: down } = this.end();
     this.ask(left);
     const max = document.documentElement.scrollHeight - innerHeight;
@@ -388,9 +485,7 @@ export class Flight {
       return;
     }
 
-    /* the mode: the sun sets or rises from wherever it is now, starting with this picture */
-    if (!this.turn ? want !== Math.round(this.night) : want !== this.turn.to)
-      this.turn = { from: this.night, to: want, at: now };
+    this.aim(want, now);
     const idle = now - this.touched >= IDLE_MS;
     /* resting (not on the way to a form's next step): fewer pictures look the same */
     const arrived = rest !== undefined && (this.p < 0 || this.p === rest);
@@ -409,11 +504,7 @@ export class Flight {
         this.down = down;
       }
       this.glide(goal, down, dt);
-      if (this.turn) {
-        const t = skyTurn(now - this.turn.at);
-        this.night = this.turn.from + (this.turn.to - this.turn.from) * t;
-        if (t >= 1) this.turn = null;
-      }
+      this.light(now);
       this.sharp.draw(
         () => this.draw(this.p, this.night, now / 1000, dt),
         () => this.scene?.finish()
