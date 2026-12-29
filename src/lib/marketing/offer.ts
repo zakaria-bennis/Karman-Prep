@@ -474,7 +474,7 @@ export const GUARANTEE = {
     extraSessionPrice: 149.5,
     cancelHours: 24,
     satWithinDays: PRIVATE_SAT_WITHIN_DAYS,
-    /** What a private student does for the guarantee. Listed on the private tutoring page and in the Terms. */
+    /** What a private student does for the guarantee. Listed on the guarantee page and in the Terms. */
     requirements: [
       "Attend every session.",
       "Take the full-length practice test each week.",

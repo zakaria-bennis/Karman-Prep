@@ -3,7 +3,6 @@
    (one above the other on a phone): flat tinted glass, no edge, no glow, no lift. The chosen one is
    tinted deeper in its own colour (Private 10 the ink, Private 20 the blue) and its dot fills. Under
    them the main way on, a free call, and the quieter one, buying now.
-   Also the two links under the Private page's packages (.pv-links).
    One rule to a line; never run Prettier on this. */
 
 .ks .pk {
@@ -210,13 +209,4 @@
   .ks :is(.pk-opt, .pk-dot, .pk-dot::after, .pk-other svg) {
     transition: none;
   }
-}
-
-/* the Private page: under the packages, buying without a call and the guarantee */
-.ks .pv-links {
-  margin: 6px 0 0;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 4px 28px;
 }
