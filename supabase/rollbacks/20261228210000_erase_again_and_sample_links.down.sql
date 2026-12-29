@@ -18,7 +18,7 @@ declare
     'quiz_runs.student_id', 'review_sets.student_id', 'student_coin_awards.student_id',
     'student_companions.student_id', 'student_point_awards.student_id', 'student_reward_boxes.student_id',
     'student_reward_wear.student_id', 'student_saved_questions.student_id', 'student_skill72_levels.student_id',
-    'student_flashcards.student_id',
+    'student_flashcards.student_id', 'sat_date_moves.student_id',
     'student_skill72_reviews.student_id', 'student_skill_levels.student_id', 'student_streak_saves.student_id',
     'tester_plans.user_id', 'time_trial_runs.student_id', 'student_assignments.student_id',
     'voice_turns.student_id',

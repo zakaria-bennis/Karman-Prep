@@ -3,7 +3,7 @@
 
 -- 1. Deleting a person can be pressed again when their sign-in could not be removed the first time. It now goes
 --    through every step again, so what was added in between goes too; the date stays the first one's. As
---    20261227210000 otherwise.
+--    20261228170000 otherwise.
 create or replace function public.erase_person(p_user uuid, p_check boolean default false) returns void
 language plpgsql
 security definer
@@ -22,7 +22,7 @@ declare
     'quiz_runs.student_id', 'review_sets.student_id', 'student_coin_awards.student_id',
     'student_companions.student_id', 'student_point_awards.student_id', 'student_reward_boxes.student_id',
     'student_reward_wear.student_id', 'student_saved_questions.student_id', 'student_skill72_levels.student_id',
-    'student_flashcards.student_id',
+    'student_flashcards.student_id', 'sat_date_moves.student_id',
     'student_skill72_reviews.student_id', 'student_skill_levels.student_id', 'student_streak_saves.student_id',
     'tester_plans.user_id', 'time_trial_runs.student_id', 'student_assignments.student_id',
     'voice_turns.student_id',
