@@ -82,6 +82,14 @@ export function imitation(renderer: WebGLRenderer): boolean {
   return /swiftshader|llvmpipe|softpipe|software|basic render/i.test(name);
 }
 
+const one = new Uint8Array(4);
+/** Waits until the graphics card has really finished the picture, so it can be timed. gl.finish() only passes the word
+ *  on: in Safari and Chrome it is back in 0.1 ms, whatever the picture takes. A pixel can only be read once it is there. */
+export function waitForCard(renderer: WebGLRenderer) {
+  const gl = renderer.getContext();
+  gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, one);
+}
+
 /** A picture ready for a texture. */
 export type Picture = ImageBitmap | HTMLImageElement;
 

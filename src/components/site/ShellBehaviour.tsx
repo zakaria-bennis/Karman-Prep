@@ -8,6 +8,7 @@ import { SITE } from "@/lib/marketing/site-copy";
 import { startWay } from "@/lib/gallery/way";
 import { settleColors } from "@/lib/themes/sky-turn";
 import { startAlive } from "./live/alive";
+import { holdLoops } from "./live/hold-loops";
 import { holdPictures, warmPictures } from "./live/by-mode";
 import { line, orb } from "./live/kit";
 import { watchPresses } from "./live/press";
@@ -144,6 +145,7 @@ export default function ShellBehaviour() {
       away.observe(el)
     );
     offs.push(() => away.disconnect());
+    holdLoops(ks, signal);
 
     /* ---------- the foot of the page: the top bar steps aside (foot.css), so it never covers the footer's
        links, and there is one Karman on the screen ---------- */
