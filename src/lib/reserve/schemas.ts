@@ -30,6 +30,12 @@ export const seatSchema = z.object({
   payment: z.enum(COHORT_PAYMENT_OPTIONS),
 });
 
+/** The payment page's question as its pay button is pressed. The parent's own link, when they came by it. */
+export const seatOpenSchema = z.object({
+  reservationId: z.string().uuid(),
+  parentToken: z.string().max(64).default(""),
+});
+
 export const HARDEST = ["math", "reading", "both", "timing"] as const;
 export const CLASS_TIMES = ["weekday-evenings", "saturday", "sunday"] as const;
 

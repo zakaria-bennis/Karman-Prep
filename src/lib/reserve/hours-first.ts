@@ -13,6 +13,7 @@ import { hoursToUse, type HoursToUse } from "@/lib/checkout/private-hours";
 import { RESERVE } from "@/lib/marketing/reserve-copy";
 import { createAdminClient } from "@/lib/supabase/server";
 import { childrenNamed } from "./children";
+import { isSeatParent } from "./pay-path";
 import type { Reservation } from "./types";
 
 const W = RESERVE.hoursFirst;
@@ -92,9 +93,12 @@ export async function seatHoursFirst(seat: Seat, buyer = true): Promise<HoursFir
 }
 
 /** Whether a payment page still open may take the payment: its seat is unpaid and its student has no hours
- *  to use. Throws when that cannot be read. */
-export async function stillPayable(reservationId: string): Promise<boolean> {
-  if (!/^[0-9a-f-]{36}$/i.test(reservationId)) return false;
+ *  to use. Asked for the account that reserved it or the parent who came by the seat's own link, as the
+ *  page is; false for anyone else, before any hours are read. Throws when it cannot be read. */
+export async function stillPayable(
+  reservationId: string,
+  by: { clerkId: string | null; parentToken: string }
+): Promise<boolean> {
   const { data, error } = await createAdminClient()
     .from("seat_reservations")
     .select("*")
@@ -102,5 +106,8 @@ export async function stillPayable(reservationId: string): Promise<boolean> {
     .maybeSingle();
   if (error) throw new Error(`the seat could not be read: ${error.message}`);
   const seat = data as Reservation | null;
-  return seat?.status === "started" && !(await seatHoursFirst(seat));
+  if (seat?.status !== "started") return false;
+  const buyer = seat.details?.buyer;
+  if (buyer && buyer !== by.clerkId && !isSeatParent(seat, by.parentToken)) return false;
+  return !(await seatHoursFirst(seat));
 }

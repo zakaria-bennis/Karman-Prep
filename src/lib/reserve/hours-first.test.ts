@@ -63,6 +63,7 @@ const KID = { clerkId: "c-kid", email: "dad@example.com" };
 const DAD = { clerkId: "c-dad", email: "dad@example.com" };
 const pay = { reservationId: SEAT, programId: program, payment: "full" };
 const row = () => m.tables.seat_reservations[0];
+const BY_KID = { clerkId: "c-kid", parentToken: "" };
 const names = (studentFirst: string) => ({
   reservationId: SEAT,
   parentName: "Sam Doe",
@@ -137,9 +138,9 @@ describe("a student with hours to use", () => {
   });
 
   it("two tabs: hours bought while the payment page is open stop its pay button and the next load", async () => {
-    expect(await stillPayable(SEAT)).toBe(true);
+    expect(await stillPayable(SEAT, BY_KID)).toBe(true);
     m.hours["c-kid"] = { total: 1, booked: 1 };
-    expect(await stillPayable(SEAT)).toBe(false);
+    expect(await stillPayable(SEAT, BY_KID)).toBe(false);
     expect(await paymentFor(SEAT)).toMatchObject({
       state: "hours",
       first: { href: "/dashboard/student?page=schedule" },
@@ -151,10 +152,20 @@ describe("a student with hours to use", () => {
     m.hours["c-kid"] = "fail";
     expect(await checkoutReservation(pay, KID)).toEqual({ ok: false, error: "server" });
     expect(await paymentFor(SEAT)).toMatchObject({ state: "trouble" });
-    await expect(stillPayable(SEAT)).rejects.toThrow("Synthetic");
+    await expect(stillPayable(SEAT, BY_KID)).rejects.toThrow("Synthetic");
     expect(m.create).not.toHaveBeenCalled();
     // the names are kept all the same, so the family can be followed up
     expect(await saveDetails(names("Maya"), KID)).toMatchObject({ ok: true });
+  });
+
+  it("the pay button's question is answered as the page is: its account, or the parent's link", async () => {
+    expect(await stillPayable(SEAT, { clerkId: null, parentToken: LINK })).toBe(true);
+    // anyone else hears the same "no" whatever the hours, which are not even read
+    for (const hours of [null, { total: 4, booked: 0 }, "fail" as const]) {
+      m.hours = hours ? { "c-kid": hours } : {};
+      for (const clerkId of [null, "c-other"])
+        expect(await stillPayable(SEAT, { clerkId, parentToken: "a-guess" })).toBe(false);
+    }
   });
 
   it("a parent on the seat's own link is not told how many", async () => {

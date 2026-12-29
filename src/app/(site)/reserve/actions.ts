@@ -4,7 +4,9 @@
 // (src/lib/reserve/schemas.ts). A reservation is made by an account (founder, 2026-11-25: nobody pays
 // before they have one), so the calls that start one, fill it in or open its payment need the visitor
 // signed in, and touch only that account's own reservation.
+import { safeAuth } from "@/lib/auth/dev-auth";
 import { reservingAccount } from "@/lib/reserve/buyer";
+import { seatOpenSchema } from "@/lib/reserve/schemas";
 import {
   checkoutReservation,
   saveDetails,
@@ -13,6 +15,7 @@ import {
   type ReserveResult,
 } from "@/lib/reserve/service";
 import { actionIp, withinLimit } from "@/lib/security/rate-limit";
+import { resolveEffectiveClerkId } from "@/lib/supabase/queries/admin";
 
 const REFUSED = { ok: false as const, error: "server" as const };
 
@@ -49,11 +52,16 @@ export async function payForSeat(input: unknown) {
 }
 
 /** Asked by the payment page as its pay button is pressed: whether this seat can still be paid for. The
- *  page may have been open since before Private hours were bought in another tab. No reason is given here:
- *  the page loads again and says it. */
-export async function seatStillOpen(reservationId: string): Promise<boolean> {
+ *  page may have been open since before Private hours were bought in another tab. It answers only those the
+ *  page itself opens for; anyone else hears "no", whatever the seat. No reason is given here: the page
+ *  loads again and says it. */
+export async function seatStillOpen(input: unknown): Promise<boolean> {
+  const asked = seatOpenSchema.safeParse(input);
+  if (!asked.success) return false;
+  const { userId } = await safeAuth();
+  const clerkId = userId ? (await resolveEffectiveClerkId(userId)).clerkId : null;
   const { stillPayable } = await import("@/lib/reserve/hours-first");
-  return stillPayable(String(reservationId));
+  return stillPayable(asked.data.reservationId, { clerkId, parentToken: asked.data.parentToken });
 }
 
 /** On the payment page, the moment Stripe says the payment is made: mark the seat paid now, so the
@@ -62,7 +70,8 @@ export async function seatPaid(reservationId: string, session: string) {
   const id = typeof reservationId === "string" ? reservationId : "";
   const { paymentFor } = await import("@/lib/reserve/service");
   const pay = await paymentFor(id, typeof session === "string" ? session : "");
-  return { state: pay?.state ?? ("open" as const) };
+  // only how the payment stands: anything else the page says itself, to the family it opens for
+  return { state: !pay || pay.state === "hours" ? ("open" as const) : pay.state };
 }
 
 /** Right after paying: the answers that get the student started. */

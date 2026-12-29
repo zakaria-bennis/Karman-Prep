@@ -3,6 +3,8 @@
 import { beforeEach, expect, it, vi } from "vitest";
 
 const m = vi.hoisted(() => ({
+  signedIn: null as string | null,
+  payable: vi.fn(async (_id: string, _by: unknown) => true),
   profile: null as null | { clerkId: string; email: string; viewing: boolean },
 }));
 const service = vi.hoisted(() => ({
@@ -10,6 +12,7 @@ const service = vi.hoisted(() => ({
   saveDetails: vi.fn(async () => ({ ok: true, value: null })),
   checkoutReservation: vi.fn(async () => ({ ok: true, value: { url: "/reserve/pay?id=r1" } })),
   saveRegistration: vi.fn(async () => ({ ok: true, value: null })),
+  paymentFor: vi.fn(),
 }));
 const limit = vi.hoisted(() => ({
   withinLimit: vi.fn(async () => true),
@@ -19,15 +22,21 @@ vi.mock("@/lib/reserve/buyer", () => ({
   reservingAccount: async () =>
     m.profile && !m.profile.viewing ? { clerkId: m.profile.clerkId, email: m.profile.email } : null,
 }));
+vi.mock("@/lib/auth/dev-auth", () => ({ safeAuth: async () => ({ userId: m.signedIn }) }));
+vi.mock("@/lib/supabase/queries/admin", () => ({
+  resolveEffectiveClerkId: async (clerkId: string) => ({ clerkId }),
+}));
+vi.mock("@/lib/reserve/hours-first", () => ({ stillPayable: m.payable }));
 vi.mock("@/lib/reserve/service", () => service);
 vi.mock("@/lib/security/rate-limit", () => limit);
 
-import { payForSeat, saveEmail, saveNames, saveStart } from "./actions";
+import { payForSeat, saveEmail, saveNames, saveStart, seatPaid, seatStillOpen } from "./actions";
 
 const me = { clerkId: "user_me", email: "me@example.com" };
 beforeEach(() => {
   vi.clearAllMocks();
   m.profile = null;
+  m.signedIn = null;
 });
 
 it("does nothing for a signed-out visitor, or while an admin views as someone", async () => {
@@ -70,4 +79,32 @@ it("passes on why a seat must wait for Private hours", async () => {
     step.mockResolvedValueOnce(no as never);
   limit.withinLimit.mockResolvedValue(true);
   for (const call of [saveEmail, saveNames, payForSeat]) expect(await call({})).toEqual(no);
+});
+
+it("asks for the pay button as whoever is signed in, and looks nothing up for a malformed question", async () => {
+  const reservationId = "11111111-1111-4111-8111-111111111111";
+  for (const bad of [
+    undefined,
+    "r1",
+    {},
+    { reservationId: "r1" },
+    { reservationId, parentToken: 1 },
+  ])
+    expect(await seatStillOpen(bad)).toBe(false);
+  expect(m.payable).not.toHaveBeenCalled();
+  await seatStillOpen({ reservationId });
+  expect(m.payable).toHaveBeenLastCalledWith(reservationId, { clerkId: null, parentToken: "" });
+  m.signedIn = "user_me";
+  await seatStillOpen({ reservationId, parentToken: "link" });
+  expect(m.payable).toHaveBeenLastCalledWith(reservationId, {
+    clerkId: "user_me",
+    parentToken: "link",
+  });
+});
+
+it("says of a payment only how it stands", async () => {
+  service.paymentFor.mockResolvedValueOnce({ state: "hours", first: { line: "4 left" } });
+  expect(await seatPaid("r1", "cs_1")).toEqual({ state: "open" });
+  service.paymentFor.mockResolvedValueOnce({ state: "paid" });
+  expect(await seatPaid("r1", "cs_1")).toEqual({ state: "paid" });
 });
