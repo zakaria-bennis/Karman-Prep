@@ -104,6 +104,13 @@
   margin: 4px 0 0;
 }
 
+/* what of the coins came from skills tried for the first time */
+.triesRow {
+  margin: 0;
+  font-size: 15px;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
 .kept {
   display: grid;
   justify-items: center;
@@ -427,7 +434,9 @@
     align-items: center;
   }
 
-  .kept > :only-child {
+  .kept > :only-child,
+  .kept > .triesRow,
+  .kept:not(:has(> .levelRow)) > .coinRow {
     grid-column: 1 / -1;
     justify-self: center;
   }

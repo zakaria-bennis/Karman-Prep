@@ -6,7 +6,7 @@
 //           right), with the word for how it went in pixel letters on the card's corner (ResultWord.tsx); under it the big number,
 //           each skill that moved (SkillPill.tsx) or the activity's own fact (endless's best run, a time
 //           trial's pace, the challenge's multiplier, the strategy quiz's compass), the streak, and the
-//           coins, which fly up into the corner by themselves.
+//           coins, which fly up into the corner by themselves, with a line for the skills tried for the first time.
 //   Right   each answer as the quiz's own circle, lighting up in order as it did in the quiz, beside the
 //           skill it was on (a time trial's as pacing bars; a set's, all on one skill, and a long endless
 //           run's as circles alone). One missed the last time shows that day joined to today (ThenNow.tsx).
@@ -18,6 +18,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from
 import { flushSync } from "react-dom";
 import { confetti } from "@/components/shared/confetti";
 import { prefersStill } from "@/lib/painting/motion";
+import { isFirstTryLine } from "@/lib/coins/earn";
 import { STRONG_LEVEL } from "@/lib/play/mastery";
 import { formatClock, trialLevel } from "@/lib/student/time-trial";
 import hw from "../homework.module.css";
@@ -258,6 +259,7 @@ export function ActivityEnd({
   /** A row that shows an earlier miss beside today takes a little longer to play. */
   const back = view.answers.some((a) => a.missedAt);
   const final = ringColor(share);
+  const tries = view.coinLines.find(isFirstTryLine);
 
   // with no transition, the player may take its quiz away at once
   useEffect(() => {
@@ -456,6 +458,12 @@ export function ActivityEnd({
               {view.coins > 0 && !challenge && (
                 <p className={o.coinRow} data-about>
                   {coins}
+                </p>
+              )}
+              {/* as paid, the multiplier in, like the chip it is part of */}
+              {tries && view.coins > 0 && (
+                <p className={o.triesRow} data-about>
+                  {tries.label} <b>+{Math.round(tries.coins * view.multiplier)}</b>
                 </p>
               )}
             </div>

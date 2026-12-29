@@ -2,7 +2,8 @@
 // was made claim-first (note d, 2026-12-05): the same result, the same levels, set counts, reviews,
 // coins and history rows. The snapshot beside this file was recorded with main's code (7db571397)
 // and this branch must match it. Real start, answer and submit actions on a made-up bank in an
-// in-memory database (src/test/memory-bank.ts). Invented questions only.
+// in-memory database (src/test/memory-bank.ts). Invented questions only. Since 2026-12-29 it also holds each
+// skill's first try (first-tries.ts): the mark on the run, the award row and its line.
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { memoryBank } from "@/test/memory-bank";
 import { memorySupabase } from "@/test/memory-supabase";
@@ -391,6 +392,9 @@ const failed = () => {
 const runRow = (runId: string) => db.tables.quiz_runs.find((r) => r.id === runId)!;
 const reads = (table: string) => (t: string, calls: Call[]) =>
   t === table && calls.some(([m]) => m === "select") && !calls.some(([m]) => m === "upsert");
+const FIRST_TRY = `first-try:m-linear-functions:${STUDENT}`;
+const awardKeys = () =>
+  (db.tables.student_coin_awards as { award_key: string }[]).map((a) => a.award_key).sort();
 const sets = () =>
   (db.tables.student_skill72_levels as { skill_id: string; sets: number }[] | undefined)?.find(
     (r) => r.skill_id === "m-linear-functions"
@@ -425,7 +429,7 @@ describe(
       // the coins are banked as usual, once
       const total = (view.result as { play: { coins: { total: number } } }).play.coins.total;
       expect(total).toBeGreaterThan(0);
-      expect(db.tables.student_coin_awards).toHaveLength(1);
+      expect(awardKeys()).toEqual([FIRST_TRY, `run:${opened.id}`]);
     });
 
     it("the coin bank fails: finished, the coins kept unpaid, and the later payer banks them once", async () => {
@@ -450,7 +454,8 @@ describe(
       expect(after.play.coins.unpaid).toBeUndefined();
       expect(paid[0].coins).toBe(after.play.coins.total);
       expect(sets()).toBe(1);
-      expect(once.awards).toEqual(["run"]);
+      // (the skill's first try is left to its next try: first-tries.test.ts)
+      expect(once.awards).toEqual([FIRST_TRY, "run"]);
     });
 
     it("the result write fails after the other writes: finishing, then taken over with nothing twice", async () => {
@@ -549,6 +554,6 @@ describe("a request that stops after claiming the run", { timeout: 60_000 }, () 
     expect(db.tables.student_skill72_levels).toEqual([
       { student_id: STUDENT, skill_id: "m-linear-functions", level: 3, sets: 6 },
     ]);
-    expect(db.tables.student_coin_awards).toHaveLength(1);
+    expect(awardKeys()).toEqual([FIRST_TRY, `run:${opened.id}`]);
   });
 });

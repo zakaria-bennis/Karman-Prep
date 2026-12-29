@@ -13,11 +13,13 @@ import { sourceInRun } from "@/lib/assembler/variant-source";
 import { answerCoins, coinsFor, RIGHT_LABEL, type CoinActivity } from "@/lib/coins/earn";
 import { challengeDayKey } from "@/lib/daily-challenge/selection";
 import { skill72 } from "@/lib/skills/ids72";
+import { startAnswerReads } from "@/lib/student/skill-levels-server";
 import { dailyMoves, SET_SIZE, setAnswersOf, setMove } from "../mastery";
 import type { Level72, PlayForm, PlayResult } from "../types";
 import { historyBefore } from "./answered-before";
-import { coinBalance, currentMultiplierRead, runCoinsOf, type RunBank } from "./coins";
+import { currentMultiplierRead, runCoinsOf, walletRead, type RunBank } from "./coins";
 import { loadLevels72 } from "./levels72";
+import { paidFirstTries, triedBefore } from "./first-tries";
 import { bestEndless, HEARTS } from "./play-runs";
 import { skills72Of } from "./pool72";
 import { loadReviews, reviewRowsFor, type ReviewRow } from "./reviews";
@@ -41,6 +43,9 @@ export type PlayWrites = {
   reviews: ReviewRow[];
   /** The run's coins, banked once under `run:<id>`; null when they are kept unpaid. */
   coins: RunBank | null;
+  /** The skills tried for the first time, each paid once for ever beside `coins` (first-tries.ts). A claim
+   *  written before these existed has none. */
+  firstTries?: string[];
 };
 
 /**
@@ -75,9 +80,10 @@ export async function planPlay(
       { levels, stored, ok, earned: inARow },
       { times: before, missedAt },
       multiplier,
-      walletBefore,
+      { coins: walletBefore, keys },
       schedule,
       best,
+      triedAlready,
     ] = read;
     if (!ok) console.error("[play] finish without a level change: levels unread", run.id);
     const skillOf = (r: RunResponse) =>
@@ -207,6 +213,18 @@ export async function planPlay(
     }
     out.coins = { ...shown, multiplier: multiplier ?? 1, walletBefore };
     writes.coins = bank;
+    // an answer is a try, right or wrong; a question left blank is not. Unread, or the run's own coins kept
+    // unpaid: none now, and the skill's next try pays
+    if (triedAlready && keys && bank) {
+      const over = new Set([...triedAlready, ...paidFirstTries(keys)]);
+      writes.firstTries = [
+        ...new Set(
+          rows
+            .filter((r) => r.studentAnswer !== "" && !run.form.blank?.includes(r.questionId))
+            .flatMap((r) => skillOf(r)?.id ?? [])
+        ),
+      ].filter((id) => !over.has(id));
+    }
     return { play: out, writes };
   } catch (error) {
     console.error("[play] finish extras", error instanceof Error ? error.message : error);
@@ -215,10 +233,12 @@ export async function planPlay(
 }
 
 /** What a finish reads: the questions' Library skills, the levels before this run, the questions answered
- *  before, the multiplier, the wallet, the review schedule and the endless run to beat. */
+ *  before, the multiplier, the wallet, the review schedule, the endless run to beat and
+ *  the skills tried before a first try paid coins. */
 function readAll(run: RunRecord, rows: readonly RunResponse[], play: PlayForm) {
   const clerkId = run.studentId;
-  return Promise.all([
+  // first: it reads in steps, and a request opens only six reads at once
+  const skills =
     play.skillId && play.mode === "set"
       ? Promise.resolve(new Map<string, ReturnType<typeof skill72>>())
       : skills72Of(
@@ -227,9 +247,12 @@ function readAll(run: RunRecord, rows: readonly RunResponse[], play: PlayForm) {
             catalogSkillId: r.skillId,
             sourceId: sourceInRun(run.form, r.questionId),
           }))
-        ),
+        );
+  const answers = startAnswerReads(clerkId);
+  return Promise.all([
+    skills,
     // the levels before this run: its own answers, saved already, must not move them twice
-    loadLevels72(clerkId, run.id),
+    loadLevels72(clerkId, run.id, answers),
     historyBefore(
       clerkId,
       run.id,
@@ -237,8 +260,9 @@ function readAll(run: RunRecord, rows: readonly RunResponse[], play: PlayForm) {
       play.mode === "review"
     ),
     currentMultiplierRead(clerkId),
-    coinBalance(clerkId),
+    walletRead(clerkId),
     loadReviews(clerkId),
     play.mode === "endless" ? bestEndless(clerkId, run.scope ?? "", run.id) : 0,
+    triedBefore(clerkId, run.id, answers.practice),
   ]);
 }

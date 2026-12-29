@@ -50,7 +50,7 @@ export type EndView = {
   answers: EndAnswer[];
   /** Coins this activity earned, already multiplied. Banked by the server when the run finished. */
   coins: number;
-  /** How they were earned (right answers, finishing, level-ups, streak, the multiplier). */
+  /** How they were earned (right answers, finishing, level-ups, streak, first tries, the multiplier). */
   coinLines: CoinLine[];
   /** The balance before these coins (the corner counter starts here and ticks up to wallet+coins). */
   wallet: number;

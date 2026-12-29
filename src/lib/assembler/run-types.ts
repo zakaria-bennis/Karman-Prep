@@ -50,6 +50,8 @@ export type RunForm = {
   /** Level check: each question's skill among the skills (src/lib/skills/ids72.ts), kept when the run
    *  is built, so the result can name skills as the Library does. */
   skills72?: Record<string, string>;
+  /** Made since a skill's first try pays coins: on every run but those that came before (play/server/first-tries.ts). */
+  firstTries?: true;
   /** A mistake set handed in: the questions left blank, which are not saved as answers (mistake-set-run.ts). */
   blank?: string[];
 };

@@ -69,7 +69,7 @@ async function finishOnce(
   const plan = await planFinish(run, responses, new Date());
   const claim = await claimFinish(run.id, run.studentId, plan);
   if (!claim) return { run: await whenFinished(run), won: false };
-  const result = await applyPlan(run.studentId, claim.plan);
+  const result = await applyPlan(run.id, run.studentId, claim.plan);
   const completedAt = new Date().toISOString();
   // taken over as stale meanwhile: the run as the other request saves it
   if (!(await completeFinish(run.id, run.studentId, claim.token, completedAt, result)))

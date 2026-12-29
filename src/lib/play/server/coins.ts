@@ -101,7 +101,13 @@ export async function strategyDaysBanked(clerkId: string, skillId: string): Prom
 }
 
 /** The coins a student holds now: everything earned less what was spent. */
-export async function coinBalance(clerkId: string): Promise<number> {
+export const coinBalance = async (clerkId: string): Promise<number> =>
+  (await walletRead(clerkId)).coins;
+
+/** Those coins, and the key of every award they came from (portal/rewards.ts): null when unread. */
+export async function walletRead(
+  clerkId: string
+): Promise<{ coins: number; keys: string[] | null }> {
   try {
     const client = db();
     const [awards, row, boxes] = await Promise.all([
@@ -109,9 +115,12 @@ export async function coinBalance(clerkId: string): Promise<number> {
       loadRewardRow(client, clerkId),
       loadOldBoxes(client, clerkId),
     ]);
-    return Math.max(0, earnedOf(awards, Date.now()) - boxes - row.spent);
+    return {
+      coins: Math.max(0, earnedOf(awards, Date.now()) - boxes - row.spent),
+      keys: awards.map((a) => a.awardKey),
+    };
   } catch {
-    return 0;
+    return { coins: 0, keys: null };
   }
 }
 

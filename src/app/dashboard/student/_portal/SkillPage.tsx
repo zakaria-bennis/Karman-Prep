@@ -17,6 +17,7 @@ import kit from "@/components/portal-kit/kit.module.css";
 import gsap from "gsap";
 import { useLayoutEffect, useRef, useState } from "react";
 import { Coin } from "@/components/portal/Coin";
+import { FIRST_TRY_COINS } from "@/lib/coins/earn";
 import { prefersStill } from "@/lib/painting/motion";
 import { clampLevel72, standingOf } from "@/lib/play/mastery";
 import { SKILLS72 } from "@/lib/skills/ids72";
@@ -54,7 +55,7 @@ export interface OpenSkill {
 }
 
 /** The design page's stand-ins: the last set, the coins, the due date. A signed-in student's own
- *  come from `useSkillFacts`; "Up to 120" coins is what a set can earn. */
+ *  come from `useSkillFacts`; "Up to 120" coins is what a set can earn, and a skill's first try adds its own. */
 const LAST = [1, 1, 0, 1, 1, 1, 0, 1];
 const LAST_WHEN = "2 days ago";
 const COINS = 120;
@@ -289,7 +290,7 @@ export default function SkillPage({
             <small>Up to</small>
             <b>
               <Coin size={22} />
-              {COINS}
+              {level > 0 || skill.tried ? COINS : COINS + FIRST_TRY_COINS}
             </b>
           </div>
         </div>
