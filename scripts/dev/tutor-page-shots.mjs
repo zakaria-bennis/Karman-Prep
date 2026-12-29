@@ -33,9 +33,12 @@ const SHOTS = {
     path: `${TUTOR}&after=1&student=sample-0&view=statuses`,
     place: "lake",
     below: "section:has(#notes)",
-    // from the parents' address down, on the narrowest phone: it stands in the hero, where its words are read
+    // from the letter down, on the narrowest phone: it stands in the hero, where its words are read. The
+    // address above it (`over`) is left out, and the letter's box is pulled taller by as much, so the button
+    // under it stays where the page's label points
     phone: { width: 320, height: 701 },
-    top: "section:has(> header > #write) label:has(input[type=email])",
+    top: "section:has(> header > #write) textarea",
+    over: "label:has(input[type=email])",
   },
   // the same letter at its end, over the button that sends it: the third point's phone
   update: {
@@ -44,7 +47,8 @@ const SHOTS = {
     below: "section:has(#notes)",
     only: "phone",
     phone: { width: 320, height: 701 },
-    top: "section:has(> header > #write) label:has(input[type=email])",
+    top: "section:has(> header > #write) textarea",
+    over: "label:has(input[type=email])",
     end: "textarea",
   },
 };
@@ -218,9 +222,24 @@ async function screen(name, shot, size, look) {
     await page.evaluate((sel) => {
       const el = document.querySelector(sel);
       el.scrollTop = el.scrollHeight;
-      // from the words "Next Steps" on: the homework, then the next session
-      el.scrollTop -= 7.65 * parseFloat(getComputedStyle(el).lineHeight);
+      // from "For homework" on: the homework, then the next session to its last word
+      el.scrollTop -= 5.65 * parseFloat(getComputedStyle(el).lineHeight);
     }, shot.end);
+  if (shot.over)
+    await page.evaluate(
+      ([sel, over]) => {
+        const el = document.querySelector(sel);
+        const { top, height } = el.getBoundingClientRect();
+        const above = top - document.querySelector(over).getBoundingClientRect().top;
+        const line = parseFloat(getComputedStyle(el).lineHeight);
+        // by whole lines, so none is cut in half at its foot
+        const more = Math.floor(above / line) * line;
+        el.style.height = `${height + more}px`;
+        el.style.maxHeight = "none";
+        window.scrollBy({ top: more - above, behavior: "instant" });
+      },
+      [shot.top, shot.over]
+    );
   await page.waitForTimeout(1600);
   // and the page ends behind the bar at the foot, so no edge of a panel shows under it
   if (size === "phone")
