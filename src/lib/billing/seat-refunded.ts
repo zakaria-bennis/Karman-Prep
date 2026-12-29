@@ -19,9 +19,10 @@ function lastRefund(charge: Stripe.Charge): number | null {
 }
 
 /** The refund of a Cohort purchase, or null when it was not refunded. Refunded means its seat reservation was
- *  cancelled (stripe-events.ts removeCheckoutGrant), or the charge of its checkout was given back in full (a partial refund keeps the seat: rules.ts refundRule). A checkout Stripe does not
- *  know (a test row) counts as refunded. A cancelled reservation is never written again, so its last change is
- *  the refund. Throws when it cannot be read. */
+ *  cancelled (stripe-events.ts removeCheckoutGrant), or the charge of its checkout was given back in full (a
+ *  partial refund keeps the seat: rules.ts refundRule). A checkout Stripe does not know (a test row) counts
+ *  as refunded. A cancelled reservation is never written again, so its last change is the refund. Throws when
+ *  it cannot be read. */
 export async function seatRefund(sourceRef: string): Promise<SeatRefund | null> {
   const db = createAdminClient();
   const reservation = sourceRef.startsWith("reservation:") ? sourceRef.slice(12) : null;
