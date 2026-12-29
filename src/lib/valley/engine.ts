@@ -72,9 +72,9 @@ const IDLE_FRAME_MS = 1000 / 20;
 const REST_FRAME_MS = 1000 / 20;
 /** The page has stopped scrolling when it has not moved for this long. */
 const SCROLL_MS = 160;
-/** How sharp it is, and how long one picture may take (flight/sharpness.ts). At rest it is as sharp as it ever was
- *  unless the device is truly slow; a phone that is scrolling gets the third. */
-const PHONE: Pace = { start: 420_000, max: 900_000, min: 300_000, slowMs: 16, fastMs: 11 };
+/** How sharp it is, and how long one picture may take (flight/sharpness.ts). A resting phone draws 20 pictures a second,
+ *  so each has time for the full 900,000 pixels every phone reached before; one that is scrolling gets the third. */
+const PHONE: Pace = { start: 900_000, max: 900_000, min: 420_000, slowMs: 28, fastMs: 16 };
 const DESK: Pace = { start: 1_300_000, max: 3_000_000, min: 200_000, slowMs: 18, fastMs: 13 };
 const PHONE_MOVING: Pace = {
   start: 300_000,

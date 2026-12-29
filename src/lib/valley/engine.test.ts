@@ -176,6 +176,8 @@ it("still turns the light while a phone scrolls a resting page", async () => {
 it("flies with fewer pixels while a phone scrolls, and is sharp again once it has settled", async () => {
   await phone();
   const sharp = canvas.width * canvas.height;
+  /* at rest it has all the pixels a phone ever had */
+  expect(sharp).toBeGreaterThan(890_000);
   const before = scene.days.length;
   scroll(600);
   expect(scene.days.length).toBeGreaterThan(before + 25);

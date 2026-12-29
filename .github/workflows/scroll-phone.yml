@@ -17,6 +17,7 @@ on:
     paths:
       - "src/lib/valley/**"
       - "src/lib/flight/**"
+      - "src/components/site/live/**"
       - "tests/evidence/scroll-phone.mjs"
       - ".github/workflows/scroll-phone.yml"
 
@@ -99,6 +100,9 @@ jobs:
           echo "UDID=$UDID" >> "$GITHUB_ENV"
           xcrun simctl boot "$UDID"
           xcrun simctl bootstatus "$UDID" -b
+          # Safari's driver times out if it has to open this app itself
+          open -a Simulator --args -CurrentDeviceUDID "$UDID"
+          sleep 20
           sudo safaridriver --enable
       - name: Measure
         run: |
