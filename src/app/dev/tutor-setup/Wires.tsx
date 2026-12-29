@@ -1,9 +1,8 @@
 "use client";
 
-// The picture both parts of design C are made of: Zoom, Karman and the calendar joined by a line each. A line is
+// The picture design C is made of: Zoom, Karman and the calendar joined by a line each. A line is
 // broken while nothing is joined, runs green once it is, and shows the way things go: transcripts in, sessions out.
 import { Fragment, type ReactNode } from "react";
-import { Fox } from "@/components/portal/Fox";
 import { Logo } from "./Bits";
 import type { Service } from "./model";
 import s from "./wires.module.css";
@@ -60,9 +59,7 @@ export function Wires({
         <Logo of="zoom" size={64} />
       </Spot>
       <Line wire={zoom.wire} carries="Transcripts" />
-      <Spot name="Karman">
-        <Fox size={76} />
-      </Spot>
+      <b className={s.karman}>Karman</b>
       <Line wire={cal.wire} carries="Sessions" />
       <Spot name={names.cal} under={cal.under}>
         {cal.choices ? (

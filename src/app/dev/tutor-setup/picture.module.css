@@ -1,84 +1,4 @@
-/* Design C, the picture (SetupPicture.tsx, LinksPicture.tsx): the lines on top, what to do under them. */
-.page {
-  display: grid;
-  gap: 12px;
-}
-
-.panel.panel {
-  display: grid;
-  gap: 40px;
-  max-width: 1120px;
-  padding: 40px 32px 28px;
-}
-
-.now {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 20px 40px;
-  min-height: 132px;
-  padding: 26px 0 0;
-  box-shadow: 0 -1px 0 color-mix(in srgb, var(--ink) 14%, transparent);
-}
-
-.now > div:first-child {
-  display: grid;
-  gap: 8px;
-}
-
-.now h2 {
-  font-size: 26px;
-  letter-spacing: -0.01em;
-}
-
-.now p {
-  max-width: 54ch;
-  font-size: 16px;
-  font-weight: 500;
-  line-height: 1.5;
-}
-
-.now > svg {
-  width: 380px;
-}
-
-.acts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.now > div > .acts {
-  padding-top: 8px;
-}
-
-.checks {
-  display: grid;
-  grid-template-columns: repeat(2, auto);
-  gap: 0 32px;
-}
-
-.checks li {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 40px;
-  font-size: 16px;
-  font-weight: 600;
-}
-
-.picks {
-  display: grid;
-  grid-template-columns: repeat(2, auto);
-  gap: 8px;
-}
-
-.picks.picks button {
-  justify-content: flex-start;
-  min-height: 48px;
-}
-
-/* ---- Connections ---- */
+/* Design C, the picture (LinksPicture.tsx): the lines on top, what to do under them. */
 .links {
   display: grid;
   gap: 12px;
@@ -93,6 +13,7 @@
 }
 
 .links.links > .panel {
+  display: grid;
   gap: 24px;
   max-width: 980px;
   padding: 18px 20px 22px;
@@ -139,33 +60,8 @@
 }
 
 @media (max-width: 859px) {
-  .panel.panel {
-    gap: 22px;
-    padding: 18px 14px 14px;
-  }
-
-  .now {
-    grid-template-columns: minmax(0, 1fr);
-    padding-top: 18px;
-  }
-
-  .now h2 {
-    font-size: 22px;
-  }
-
-  .now > svg {
-    width: 100%;
-  }
-
-  .acts > * {
-    flex: 1 1 auto;
-  }
-
-  .picks {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
   .links.links > .panel {
+    gap: 22px;
     padding: 14px;
   }
 

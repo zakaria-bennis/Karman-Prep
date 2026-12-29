@@ -5,33 +5,34 @@ import type { TutorData } from "@/lib/tutor-portal/types";
 import LinksList from "./LinksList";
 import LinksOpen from "./LinksOpen";
 import LinksPicture from "./LinksPicture";
-import SetupChecklists from "./SetupChecklists";
-import SetupOne from "./SetupOne";
-import SetupPicture from "./SetupPicture";
-import type { At, Found } from "./model";
+import Setup from "./Setup";
+import type { Found } from "./model";
+import type { At, Off } from "./setup-steps";
 
-const SETUP = { a: SetupOne, b: SetupChecklists, c: SetupPicture };
 const LINKS = { a: LinksList, b: LinksOpen, c: LinksPicture };
 
 export default function Preview({
   data,
-  design,
   part,
+  design,
   at,
+  off,
   state,
 }: {
   data: TutorData;
-  design: "a" | "b" | "c";
   part: "setup" | "connections";
+  design: "a" | "b" | "c";
   at: At;
+  off: Off;
   state: Found;
 }) {
-  const Setup = SETUP[design];
   const Links = LINKS[design];
   return (
     <TutorPortal
       data={data}
-      trial={part === "setup" ? { page: <Setup at={at} /> } : { pane: <Links state={state} /> }}
+      trial={
+        part === "setup" ? { page: <Setup at={at} off={off} /> } : { pane: <Links state={state} /> }
+      }
     />
   );
 }

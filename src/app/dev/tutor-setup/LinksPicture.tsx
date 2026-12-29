@@ -1,6 +1,6 @@
 "use client";
 
-// Design C of Connections, the picture: the setup's own picture kept as the status. A whole green line works, a
+// Design C of Connections, the picture: Zoom, Karman and the calendar joined by a line each. A whole green line works, a
 // broken one doesn't, and what mends it stands under the picture.
 import { glass, kit } from "@/components/portal-kit/kit";
 import { Logo } from "./Bits";

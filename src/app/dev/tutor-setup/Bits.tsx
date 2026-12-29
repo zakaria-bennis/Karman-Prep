@@ -1,7 +1,6 @@
 "use client";
 
-// What every design is drawn with: the four services' own icons, the mark for a state, and the two pictures of
-// what connecting brings.
+// What the setup and every Connections design are drawn with: the services' own icons and the mark for a state.
 import {
   AppleCalendarLogo,
   GoogleCalendarLogo,
@@ -77,69 +76,5 @@ export function State({ of }: { of: Link["health"] }) {
       <Mark state={MARK[of]} size={20} />
       {STATE_WORD[of]}
     </span>
-  );
-}
-
-const SAID = [
-  ["Priya", "How do you know it has one solution?"],
-  ["Ethan", "The line only touches the curve once."],
-  ["Priya", "Right. So what does k have to be?"],
-  ["Ethan", "Nine, because then the two sides match."],
-  ["Priya", "Perfect. Try the next one without me."],
-];
-
-/** A session's transcript, as it reaches Karman. */
-export function TranscriptPicture() {
-  return (
-    <div className={s.picture} aria-hidden="true">
-      <p className={s.pictureHead}>
-        <b>SAT with Ethan</b>
-        <span>Tuesday, 4:00 PM</span>
-      </p>
-      {SAID.map(([who, words], i) => (
-        <p key={words} className={s.said} style={{ animationDelay: `${0.12 + i * 0.14}s` }}>
-          <b>{who}</b>
-          {words}
-        </p>
-      ))}
-    </div>
-  );
-}
-
-const WEEK = ["Mon", "Tue", "Wed", "Thu", "Fri"];
-const EVENTS = [
-  { day: 1, at: 1, long: 2, name: "Ethan" },
-  { day: 2, at: 3, long: 2, name: "Maya" },
-  { day: 3, at: 1, long: 2, name: "Ethan" },
-  { day: 4, at: 2, long: 3, name: "Leo" },
-];
-
-/** A week of the tutor's own calendar with Karman's sessions in it. */
-export function WeekPicture({ empty = false }: { empty?: boolean }) {
-  return (
-    <div className={`${s.picture} ${s.week}`} data-empty={empty || undefined} aria-hidden="true">
-      {WEEK.map((d, i) => (
-        <b key={d} style={{ gridColumn: i + 1, gridRow: 1 }}>
-          {d}
-        </b>
-      ))}
-      {WEEK.map((d, i) => (
-        <i key={d} style={{ gridColumn: i + 1, gridRow: "2 / 8" }} />
-      ))}
-      {!empty &&
-        EVENTS.map((e, i) => (
-          <span
-            key={`${e.day} ${e.name}`}
-            style={{
-              gridColumn: e.day + 1,
-              gridRow: `${e.at + 1} / span ${e.long}`,
-              animationDelay: `${0.1 + i * 0.08}s`,
-            }}
-          >
-            SAT
-            <em>{e.name}</em>
-          </span>
-        ))}
-    </div>
   );
 }

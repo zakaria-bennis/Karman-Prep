@@ -1,4 +1,4 @@
-/* What the three designs share (Bits.tsx). Glass, ink, green and red are the portal's own. */
+/* What the setup and the designs share (Bits.tsx). Glass, ink, green and red are the portal's own. */
 .choices {
   display: grid;
   gap: 24px;
@@ -24,10 +24,6 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 16px;
-}
-
-.choices p > b {
-  width: 120px;
 }
 
 .choices span {
@@ -127,107 +123,12 @@
   white-space: nowrap;
 }
 
-/* ---- the pictures of what connecting brings ---- */
-.picture {
-  display: grid;
-  align-content: start;
-  gap: 12px;
-  width: 100%;
-  min-height: 260px;
-  padding: 18px;
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--ink) 7%, transparent);
-  font-size: 16px;
-  line-height: 1.4;
-}
-
-.pictureHead {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 2px 12px;
-  padding-bottom: 12px;
-  box-shadow: 0 1px 0 color-mix(in srgb, var(--ink) 14%, transparent);
-}
-
-.pictureHead b {
-  font-weight: 600;
-}
-
-.pictureHead span {
-  color: var(--soft);
-  font-size: 13px;
-  font-weight: 500;
-}
-
-.said {
-  display: grid;
-  gap: 2px;
-  animation: arrive 0.5s var(--out) both;
-}
-
-.said b {
-  font-size: 13px;
-  font-weight: 700;
-}
-
-.week {
-  grid-template-rows: 24px repeat(6, minmax(30px, 1fr));
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  align-content: stretch;
-  gap: 4px 6px;
-}
-
-.week > b {
-  color: var(--soft);
-  font-size: 13px;
-  font-weight: 600;
-  text-align: center;
-}
-
-.week > i {
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--ink) 6%, transparent);
-}
-
-.week > span {
-  z-index: 1;
-  display: grid;
-  align-content: start;
-  min-width: 0;
-  margin: 2px;
-  padding: 6px 4px 6px 8px;
-  border-radius: 7px;
-  background: #1d6b4c;
-  color: #f1faf4;
-  font-size: 13px;
-  font-weight: 700;
-  line-height: 1.25;
-  animation: arrive 0.45s var(--out) both;
-}
-
-.week em {
-  overflow: hidden;
-  font-style: normal;
-  font-weight: 500;
-  text-overflow: ellipsis;
-}
-
-@keyframes arrive {
-  from {
-    opacity: 0.25;
-    transform: translateY(8px);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .turn,
-  .said,
-  .week > span {
+  .turn {
     animation: none;
   }
 }
 
-:global(:root[data-kp-still]) :is(.turn, .said, .week > span) {
+:global(:root[data-kp-still]) .turn {
   animation: none;
 }

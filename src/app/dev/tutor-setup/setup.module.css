@@ -1,0 +1,137 @@
+/* A tutor's setup (Setup.tsx): one narrow panel in the middle of the page, words only. */
+.page {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+  max-width: 580px;
+  margin-inline: auto;
+}
+
+.panel.panel {
+  display: grid;
+  gap: 18px;
+  padding: 32px;
+  animation: come 0.24s var(--out, ease-out) both;
+}
+
+.panel h2 {
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+.panel h2:focus {
+  outline: none;
+}
+
+.panel p {
+  max-width: 60ch;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.name {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.steps {
+  display: grid;
+  margin-top: 4px;
+}
+
+.steps li {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 14px;
+  padding: 14px 0;
+  box-shadow: 0 -1px 0 color-mix(in srgb, var(--ink) 14%, transparent);
+}
+
+.steps li > div {
+  display: grid;
+  gap: 6px;
+}
+
+.steps h3 {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 24px;
+}
+
+.steps li[data-later] :is(h3, p) {
+  color: var(--soft);
+}
+
+.open {
+  display: grid;
+  gap: 6px;
+  animation: come 0.24s var(--out, ease-out) both;
+}
+
+.main.main {
+  justify-self: start;
+  margin-top: 10px;
+}
+
+.picks {
+  display: grid;
+  gap: 8px;
+}
+
+.picks.picks button {
+  justify-content: flex-start;
+  gap: 14px;
+  min-height: 60px;
+  padding-inline: 16px;
+  font-size: 17px;
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* for a screen reader only */
+.hear {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+@keyframes come {
+  from {
+    opacity: 0.3;
+    transform: translateY(6px);
+  }
+}
+
+@media (max-width: 859px) {
+  .panel.panel {
+    padding: 20px 18px;
+  }
+
+  .main.main,
+  .foot > * {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel.panel,
+  .open {
+    animation: none;
+  }
+}
+
+:global(:root[data-kp-still]) :is(.panel, .open) {
+  animation: none;
+}

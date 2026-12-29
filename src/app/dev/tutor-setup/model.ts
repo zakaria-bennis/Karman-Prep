@@ -2,9 +2,8 @@
 
 // The made-up answers behind every design: the same tutor, the same steps and the same findings, so only the
 // design differs. The words for a finding are the real ones where the real screen has them (health.ts).
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
-export type At = "zoom" | "checking" | "fix" | "calendar" | "done";
 export type Found = "new" | "good" | "fix" | "unsure";
 export type Cal = "google" | "microsoft" | "apple";
 export type Service = "zoom" | Cal;
@@ -27,102 +26,12 @@ export const ZOOM_CHECKS: { key: Check; label: string }[] = [
 
 export const SAY = {
   zoom: "Each session's transcript comes to Karman on its own. You need a paid Zoom plan.",
-  checking: "This takes a few seconds.",
-  fix: "In Zoom, turn on Create audio transcript and press Save. Karman checks again when you come back.",
   calendar: "Sessions you add, move or cancel in Karman change there too.",
-  oneWay: "Karman doesn't read your other events.",
   apple: "Apple decides how often it looks for changes, so a new session can take a while to show.",
-  done: "Your transcripts come in and your sessions go out on their own.",
 };
 
-/** Each check: found on, found off, being looked at, or not looked at yet. */
+/** A thing looked for: found on, found off, being looked at, or not looked at yet. */
 export type CheckState = "on" | "off" | "looking" | "later";
-
-export interface Setup {
-  /** What the tutor sees now. */
-  now: At;
-  zoomOn: boolean;
-  checks: Record<Check, CheckState>;
-  cal: Cal | null;
-  /** The calendar being connected. */
-  joining: Cal | null;
-  connectZoom: () => void;
-  fixZoom: () => void;
-  connectCal: (cal: Cal) => void;
-  skip: () => void;
-  skipped: boolean;
-}
-
-const ORDER = ZOOM_CHECKS.map((c) => c.key);
-const checksAt = (n: number, off: boolean): Record<Check, CheckState> =>
-  Object.fromEntries(
-    ORDER.map((k, i) => [
-      k,
-      i < n ? "on" : i > n ? "later" : off ? "off" : n < 0 ? "later" : "looking",
-    ])
-  ) as Record<Check, CheckState>;
-
-/** Zoom's four settings answer one after another; the made-up tutor has the third one off at first. */
-export function useSetup(at: At): Setup {
-  const [now, setNow] = useState<At>(at);
-  const [n, setN] = useState(
-    { zoom: -1, checking: 1, fix: 2, calendar: ORDER.length, done: ORDER.length }[at]
-  );
-  const [mended, setMended] = useState(false);
-  const [cal, setCal] = useState<Cal | null>(at === "done" ? "google" : null);
-  const [joining, setJoining] = useState<Cal | null>(null);
-  const [skipped, setSkipped] = useState(false);
-  // a picture of the checking stands still; pressed, it goes on
-  const [going, setGoing] = useState(false);
-
-  useEffect(() => {
-    if (now !== "checking" || !going) return;
-    const wait = setTimeout(() => {
-      if (n + 1 === ORDER.length) {
-        setN(ORDER.length);
-        setNow(cal ? "done" : "calendar");
-      } else {
-        setN(n + 1);
-        if (ORDER[n + 1] === "transcript" && !mended) setNow("fix");
-      }
-    }, 800);
-    return () => clearTimeout(wait);
-  }, [now, n, going, mended, cal]);
-
-  useEffect(() => {
-    if (!joining) return;
-    const wait = setTimeout(() => {
-      setCal(joining);
-      setJoining(null);
-      if (n >= ORDER.length || skipped) setNow("done");
-    }, 1000);
-    return () => clearTimeout(wait);
-  }, [joining, n, skipped]);
-
-  return {
-    now,
-    zoomOn: n >= 0,
-    checks: checksAt(n, now === "fix"),
-    cal,
-    joining,
-    skipped,
-    connectZoom: () => {
-      setGoing(true);
-      setN(0);
-      setNow("checking");
-    },
-    fixZoom: () => {
-      setMended(true);
-      setGoing(true);
-      setNow("checking");
-    },
-    connectCal: setJoining,
-    skip: () => {
-      setSkipped(true);
-      setNow(now === "calendar" || cal ? "done" : "calendar");
-    },
-  };
-}
 
 /** What the last check found for one service. */
 export interface Link {
