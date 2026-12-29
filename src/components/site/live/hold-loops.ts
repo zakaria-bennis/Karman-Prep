@@ -1,7 +1,7 @@
 /* On a phone, everything that moves in a loop (glints, ribbons, the drawings that play over and over) holds still while
-   the page scrolls and then goes on from there. The loops repaint in every picture of the screen, and in Safari that
-   was most of the stutter on the pricing page (measured 2026-12-29: 56 long stalls in one scroll with them, 14
-   without). What plays once, such as a card arriving, is never held. The rule that holds them is in kit.css. */
+   the page scrolls and then goes on from there. Many of them repaint in every picture of
+   the screen. Measured in Safari on a simulated iPhone (2026-12-29): on the pricing page, frames over 25 ms in one
+   scroll fell from 55 to 31. What plays once, such as a card arriving, is never held. The rule that holds them is in kit.css. */
 
 /** The page has stopped scrolling when it has not moved for this long. */
 const SETTLED_MS = 200;
