@@ -1,15 +1,12 @@
 /* Karman's "alive" layer (ported from the approved mock, 2026-10-25), on every marketing page.
    Glints: now and then a slow sweep of light crosses the marigold button, the guarantee's big numbers and the
    orange phone edges. Each one runs on its own clock (a 7 to 13 s cycle, a random offset),
-   so the page never pulses in sync, and each runs only while it is on screen. A glint repaints its whole box in every
-   picture of the screen, so on a phone it stands still while the page scrolls and then goes on (2026-12-29).
+   so the page never pulses in sync, and each runs only while it is on screen.
    Nearness (desktop with a mouse only): a few things answer the cursor as it comes closer. Product screens and
    phones lean toward it, drawings and price cards catch a soft light where it points, the primary button
    lifts a hair. Nothing follows the cursor across the page, nothing moves until the cursor is near, and
    everything settles back when it leaves. Off entirely with reduced motion. Browser only. */
 
-/** On a phone, the page has stopped scrolling when it has not moved for this long. */
-const SETTLED_MS = 200;
 const GLINT =
   ".btn, .gx-promise .big, .i-big, .iphone, .badge b, .i-facts dt, .plan.program .price b";
 
@@ -40,31 +37,10 @@ export function startAlive(root: ParentNode = document): () => void {
   };
 
   /* ---------- glints ---------- */
-  const shown = new Set<Element>();
-  let settling: ReturnType<typeof setTimeout> | undefined;
-  const run = () => shown.forEach((el) => el.classList.toggle("glint-on", !settling));
   const seen = new IntersectionObserver(
-    (es) => {
-      es.forEach((e) => {
-        if (e.isIntersecting) shown.add(e.target);
-        else if (shown.delete(e.target)) e.target.classList.remove("glint-on");
-      });
-      run();
-    },
+    (es) => es.forEach((e) => e.target.classList.toggle("glint-on", e.isIntersecting)),
     { rootMargin: "0px 0px -10% 0px" }
   );
-  if (!fine) {
-    on("scroll", () => {
-      const first = !settling;
-      clearTimeout(settling);
-      settling = setTimeout(() => {
-        settling = undefined;
-        run();
-      }, SETTLED_MS);
-      if (first) run();
-    });
-    offs.push(() => clearTimeout(settling));
-  }
   root.querySelectorAll<HTMLElement>(GLINT).forEach((el) => {
     if (!el.classList.contains("glint")) {
       el.classList.add("glint");
