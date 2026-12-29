@@ -128,17 +128,17 @@
 
 .split > i[data-shade="1"],
 .swatch[data-shade="1"] {
-  background: color-mix(in srgb, var(--go) 70%, transparent);
+  background: color-mix(in srgb, var(--go) 62%, transparent);
 }
 
 .split > i[data-shade="2"],
 .swatch[data-shade="2"] {
-  background: color-mix(in srgb, var(--go) 45%, transparent);
+  background: color-mix(in srgb, var(--go) 32%, transparent);
 }
 
 .split > i[data-shade="3"],
 .swatch[data-shade="3"] {
-  background: color-mix(in srgb, var(--go) 20%, transparent);
+  background: color-mix(in srgb, var(--go) 12%, transparent);
 }
 
 /* right on missed: the student Progress table's band */

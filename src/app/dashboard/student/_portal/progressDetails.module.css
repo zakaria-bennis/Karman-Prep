@@ -103,15 +103,15 @@
 }
 
 .pane i[data-shade="1"] {
-  background: color-mix(in srgb, var(--go) 70%, transparent);
+  background: color-mix(in srgb, var(--go) 62%, transparent);
 }
 
 .pane i[data-shade="2"] {
-  background: color-mix(in srgb, var(--go) 45%, transparent);
+  background: color-mix(in srgb, var(--go) 32%, transparent);
 }
 
 .pane i[data-shade="3"] {
-  background: color-mix(in srgb, var(--go) 20%, transparent);
+  background: color-mix(in srgb, var(--go) 12%, transparent);
 }
 
 /* the parts, each named beside the mark it has in the band, with its value at the right */
