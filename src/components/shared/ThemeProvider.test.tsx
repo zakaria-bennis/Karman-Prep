@@ -14,7 +14,7 @@ const mock = vi.hoisted(() => ({
   save: vi.fn(),
   mode: vi.fn(),
 }));
-vi.mock("@clerk/nextjs", () => ({ useUser: () => mock.account }));
+vi.mock("@/lib/auth/who", () => ({ useWho: () => mock.account }));
 vi.mock("@/app/appearance/actions", () => ({
   saveThemePreference: mock.save,
   saveModePreference: mock.mode,

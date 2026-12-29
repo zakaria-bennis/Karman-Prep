@@ -14,6 +14,7 @@ import { hanken } from "./hanken-font";
 import { Btn } from "./parts";
 import NextPages, { type NextFrom } from "./NextPages";
 import { NEXT_PAGE_RULES } from "./next-page";
+import { SESSION_COOKIE } from "@/lib/auth/open-pages";
 import { ROUTES } from "./routes";
 import ShellBehaviour from "./ShellBehaviour";
 import SiteValley from "./SiteValley";
@@ -75,7 +76,7 @@ const THEME_BOOT = `(function(){var m;try{m=localStorage.getItem("karman-site-th
  *  loading"): it used to send a signed-in visitor straight to the portal, which hid the home page from
  *  anyone signed in and sent a visitor whose session had lapsed to the sign-in page. Their portal is one
  *  press away, in the header and on every sign-up button. */
-const SIGNED_IN_BOOT = `try{if(/(?:^|; )__client_uat[^=]*=[1-9]/.test(document.cookie))document.getElementById("ks").dataset.in="1"}catch(e){}`;
+const SIGNED_IN_BOOT = `try{if(/${SESSION_COOKIE.source}/.test(document.cookie))document.getElementById("ks").dataset.in="1"}catch(e){}`;
 
 /** Safari on an iPhone shows a press (:active) only on a page that listens for touches; React listens
  *  once it has loaded, and this does from the first paint, so a button is seen to be pressed at once. */

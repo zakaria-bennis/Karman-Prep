@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { saveModePreference, saveThemePreference } from "@/app/appearance/actions";
-import { useUser } from "@clerk/nextjs";
+import { useWho } from "@/lib/auth/who";
 import { MotionConfig } from "framer-motion";
 import { applyTheme, findTheme, SITE_THEMES, type SiteTheme } from "@/lib/themes/palettes";
 import { DEVICE_LIGHT_THEME } from "@/lib/themes/device-mode";
@@ -74,7 +74,7 @@ function underMode(theme: SiteTheme | undefined, id?: string): SiteTheme | undef
 
 /** Only a cosmetic allowlisted ID is user-editable; never use this metadata for authorization. */
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const { user, isLoaded } = useUser();
+  const { user, isLoaded } = useWho();
   const [palette, setPalette] = useState(SITE_THEMES[0]);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState("");

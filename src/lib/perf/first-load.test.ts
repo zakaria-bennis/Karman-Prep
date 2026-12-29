@@ -105,6 +105,22 @@ it("no file fetches Stripe's script just by being loaded", () => {
   ]);
 });
 
+/* Clerk around every page put its code (57 KB as it travels, a fifth of a marketing page's) and its own two scripts
+   on the marketing pages for visitors who are not signed in. It is loaded where it is needed now
+   (components/auth/ClerkWhere.tsx, which reaches it only through import()). */
+it("a marketing page's frame brings nothing of Clerk", () => {
+  for (const entry of ["app/layout.tsx", "components/site/SitePage.tsx"]) {
+    const seen = brought(entry);
+    expect([...seen.keys()].some((f) => f.endsWith("lib/auth/who.ts"))).toBe(true);
+    const clerk = [...seen.keys()].filter((f) => /^@clerk\//.test(f)).map((f) => chain(seen, f));
+    // the root layout reads Clerk's look on the server and hands it down as plain values: no code travels
+    const code = clerk.filter(
+      (path) => !path.startsWith("app/layout.tsx > lib/clerkAppearance.ts > ")
+    );
+    expect(code).toEqual([]);
+  }
+});
+
 it("the student portal opens without the code of what is not on its first screen", () => {
   const seen = brought("app/dashboard/student/_portal/Shell.tsx");
   // the walk itself works: the portal's own page is in it
