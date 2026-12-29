@@ -20,60 +20,51 @@
 .ks .ways .g5-lessword {
   text-anchor: start;
 }
-.ks .ways .g5-row {
-  transform-origin: 0 0;
+.ks .ways .g5-plan {
+  opacity: 0.3;
 }
+/* the whole idea is on the card from the start, pale: three rounds, each shorter. Then the ticks fill it in */
 .ks .ways li.on .g5-hand {
-  animation: g5-hand 11s linear infinite;
+  animation: g5-hand 7s linear infinite;
 }
 .ks .ways li.on .g5-r0 {
-  animation: g5-first 11s linear infinite;
+  animation: g5-first 7s linear infinite;
 }
 .ks .ways li.on .g5-r1 {
-  --from: 1.241;
-  animation: g5-second 11s linear infinite;
+  animation: g5-second 7s linear infinite;
 }
 .ks .ways li.on .g5-r2 {
-  --from: 1.634;
-  animation: g5-third 11s linear infinite;
-}
-.ks .ways li.on :is(.g5-less, .g5-lessword) {
-  animation: g5-less 11s var(--out) infinite;
+  animation: g5-third 7s linear infinite;
 }
 /* the hand goes round once a round, quicker each time */
 @keyframes g5-hand {
   0% {
     transform: none;
   }
-  30% {
+  26%,
+  28% {
     transform: rotate(360deg);
   }
-  34% {
-    transform: rotate(360deg);
-  }
-  56% {
+  46%,
+  48% {
     transform: rotate(720deg);
   }
-  60% {
-    transform: rotate(720deg);
-  }
-  74%,
+  60%,
   100% {
     transform: rotate(1080deg);
   }
 }
-/* a round's questions are answered one by one; the next round starts as the same row, squeezed */
+/* a round's questions are answered one by one */
 @keyframes g5-first {
   0% {
     clip-path: inset(-2px 100% -2px 0);
     animation-timing-function: steps(5);
   }
-  30%,
+  26%,
   95% {
     clip-path: inset(-2px 0 -2px 0);
     opacity: 1;
   }
-  99%,
   100% {
     clip-path: inset(-2px 0 -2px 0);
     opacity: 0;
@@ -81,67 +72,34 @@
 }
 @keyframes g5-second {
   0%,
-  31% {
+  28% {
     clip-path: inset(-2px 100% -2px 0);
-    transform: scaleX(var(--from));
-  }
-  34% {
-    clip-path: inset(-2px 100% -2px 0);
-    transform: none;
     animation-timing-function: steps(5);
   }
-  56%,
+  46%,
   95% {
     clip-path: inset(-2px 0 -2px 0);
-    transform: none;
     opacity: 1;
   }
-  99%,
   100% {
     clip-path: inset(-2px 0 -2px 0);
-    transform: none;
     opacity: 0;
   }
 }
 @keyframes g5-third {
   0%,
-  57% {
+  48% {
     clip-path: inset(-2px 100% -2px 0);
-    transform: scaleX(var(--from));
-  }
-  60% {
-    clip-path: inset(-2px 100% -2px 0);
-    transform: none;
     animation-timing-function: steps(5);
   }
-  74%,
+  60%,
   95% {
     clip-path: inset(-2px 0 -2px 0);
-    transform: none;
     opacity: 1;
   }
-  99%,
   100% {
     clip-path: inset(-2px 0 -2px 0);
-    transform: none;
     opacity: 0;
-  }
-}
-@keyframes g5-less {
-  0%,
-  72% {
-    opacity: 0;
-    transform: translateX(14px);
-  }
-  79%,
-  95% {
-    opacity: 1;
-    transform: none;
-  }
-  99%,
-  100% {
-    opacity: 0;
-    transform: none;
   }
 }
 

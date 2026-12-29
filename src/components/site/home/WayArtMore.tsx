@@ -57,7 +57,21 @@ export function TimeTrial({ w }: { w: ArtWords }) {
               d={`M${wide + 3} 1.500H${ROUNDS[0] - 8}a7 7 0 0 1 7 7v9a7 7 0 0 1-7 7H${wide + 3}`}
             />
           ) : null}
-          <g className={`g5-row g5-r${n}`}>
+          {/* the round as it will be, pale, so the card says it before a single tick */}
+          <g className="g5-plan">
+            {Array.from({ length: QUESTIONS }, (_, q) => (
+              <rect
+                key={q}
+                className="g-acc"
+                x={(q * wide) / QUESTIONS + 1}
+                y="0"
+                width={wide / QUESTIONS - 2}
+                height="26"
+                rx={n === 2 ? 5 : 6.5}
+              />
+            ))}
+          </g>
+          <g className={`g5-r${n}`}>
             {Array.from({ length: QUESTIONS }, (_, q) => {
               const cell = wide / QUESTIONS;
               return (
@@ -81,7 +95,7 @@ export function TimeTrial({ w }: { w: ArtWords }) {
         </g>
       ))}
       {/* the time saved, as an arrow back from where the first round ended */}
-      <path className="g-accline g5-less" d="M240 179h-13M233 173l-6 6 6 6" />
+      <path className="g-accline" d="M240 179h-13M233 173l-6 6 6 6" />
       <text className="g-label g5-lessword" x="250" y="185">
         {w.less}
       </text>
