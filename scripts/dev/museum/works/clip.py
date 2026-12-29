@@ -23,7 +23,9 @@ HELD = ("water-brass", "water-glass", "sword", "shield", "rag", "book-cover", "b
 SKIP = ("moon-ball", "book-sun", "water-fill", "water-glass", "water-tree", "water-roots")
 MOST = (700, 2600)      # points asked, points of skin they are asked against
 SEWN = 0.88             # of the time
-WEARS = {"knight-a": ("plate-a",), "knight-b": ("plate-b",), "wizard-a": ("robe-a", "hat-a"), "wizard-b": ("robe-b", "hat-b"), "spotter-body": ("spotter-trunks", "spotter-belt")}
+WEARS = {"knight-a": ("plate-a",), "knight-b": ("plate-b",), "wizard-a": ("robe-a", "hat-a"), "wizard-b": ("robe-b", "hat-b"), "spotter-body": ("spotter-trunks", "spotter-belt"), "spotter-trunks": ("spotter-belt",)}
+# these are built into each other: a joint in its socket, a beard on its chin
+JOINED = [{"spotter-arm", "spotter-stand"}, {"spotter-arm", "spotter-fore"}, {"spotter-fore", "spotter-hand"}, {"spotter-beard", "spotter-body"}, {"spotter-screen", "spotter-stand"}]
 
 
 def read(s, kind=np.float32):
@@ -94,13 +96,27 @@ class Part:
         return f"{self.name}, {NAMES[g] if people else f'bone {g}'}"
 
 
+NODES_ = range(33)          # a dragon's spine: tail, trunk, neck
+
+
 def allowed(a, ga, b, gb):
     """How deep these two may lie in each other."""
     rock = lambda p: p.name.startswith(ROCKS)
-    if rock(a) and rock(b):
+    if rock(a) and rock(b) or {a.name, b.name} in JOINED:
         return None
     if rock(a) or rock(b):
         return GROUND
+    beast = a.name.split("-")[0]
+    if beast in ("dragon", "toy") and beast == b.name.split("-")[0]:
+        # legs and wings are set into the trunk, and the wing's skin grows out of the flank and hangs on its arm
+        trunk = lambda g, p: "wings" not in p.name and len(NODES_) // 3 < g < len(NODES_) - 6
+        limb = lambda g, p: "wings" in p.name or g > len(NODES_) + 1
+        if trunk(ga, a) and limb(gb, b) or trunk(gb, b) and limb(ga, a) or limb(ga, a) and limb(gb, b) and "wings" in a.name + b.name:
+            return None
+    if a.name == "spotter-hand" and b.name in ("spotter-hand", "made"):    # fingers closed round a bar
+        return GROUND
+    if a.name == b.name == "spotter-body" and {ga, gb} & {0, 1, 2} and {ga, gb} & {15, 27}:
+        return FOLD
     if a is not b and (ga in HANDS and b.name.startswith(HELD) or gb in HANDS and a.name.startswith(HELD)):
         return GRIP
     if a is b and len(a.groups) == 16 and {ga, gb} in ({1, 7}, {1, 13}, {0, 8}, {0, 14}):
@@ -206,7 +222,7 @@ if __name__ == "__main__":
     count = told["count"]
     parts = [Part(p, k, count) for k, p in enumerate(told["parts"]) if not p["clear"] and not p["name"].startswith(SKIP) and p["n"] > 8]
     fit = told["fit"]
-    layers = [(a, b, *under(a, b)) for a in parts for b in parts if a.name in WEARS and worn(a, b)]
+    layers = [(a, b, *under(a, b)) for a in parts for b in parts if b.name in WEARS.get(a.name, ()) and worn(a, b)]
     import multiprocessing as mp
     # first a look at some of the pictures, for what is sewn on
     some = np.arange(count)[:: max(1, count // 60)]

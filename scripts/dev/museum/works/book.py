@@ -427,11 +427,22 @@ def bind():
 
 
 def acted(kind, times):
+    from clear import clear
     from scarf import scarf
     import moon
     moon.S, moon.FLOOR = S, FLOOR
     who = Again() if kind == "a" else Recall()
     P, O = moon.calm(who, times)
+    # the book stays out of them, and they out of themselves
+    at, two, wrist = [], [], np.array([stand(p)["l_hand"][:3, 3] for p in P])
+    for t, o in zip(times, O):
+        m, R, open_, l, r = who.book.at(float(t))
+        a = leafs(open_)
+        X, Y, N = R.T
+        at.append([m + (e * math.cos(a) * X + math.sin(a) * N) * BW * x + Y * BH * y + [0, FLOOR / S, 0] - o / S for e in (-1, 1) for x in (0.15, 0.55, 0.95) for y in (-0.45, 0.0, 0.45)])
+        two.append([smooth(l), smooth(r)])
+    two = np.array(two)
+    P = clear(P, [("l", np.array(at), np.full(18, TH + 0.012), two[:, 0] > 0.5, wrist, 0.075)], two.min(1), None, "the one who " + ("reads it again" if kind == "a" else "recalls"), int(LOOP * FPS), floor=(FLOOR - O[:, 1]) / S)
     B = [stand(p) for p in P]
     # everyone breathes, and so the end is never a photograph
     print(kind, "hits", who.hits, flush=True)

@@ -1,9 +1,9 @@
-"""The dragon: one body, used twice. Great and of stone, asleep around the frame; small and of wood, to train with.
+"""The dragon: one body, used twice. Great, and small and of wood, to train with.
 Cast straight: the spine runs along +z from the tail's tip (0) to the skull, y is its back, x its left. Meters, for the great one."""
 import sys
 from sculpt import *
 
-TAIL, TRUNK, NECK = 3.1, 1.15, 2.05
+TAIL, TRUNK, NECK = 2.45, 1.15, 1.16
 LONG = TAIL + TRUNK + NECK
 NT, NB, NN = 15, 6, 12                         # spine nodes of the tail, the trunk, the neck
 NODES = np.concatenate([np.linspace(0, TAIL, NT, endpoint=False), np.linspace(TAIL, TAIL + TRUNK, NB, endpoint=False), np.linspace(TAIL + TRUNK, LONG, NN)])
@@ -22,7 +22,7 @@ F_UP, F_LOW, H_UP, H_LOW = 0.30, 0.27, 0.36, 0.33
 def girth(s):
     """How thick it is, half across and half tall, along its spine."""
     from scipy.interpolate import PchipInterpolator
-    k = [0, 0.25, 1.0, 2.2, TAIL, TAIL + 0.30, TAIL + 0.62, TAIL + 0.95, TAIL + TRUNK + 0.15, TAIL + TRUNK + 0.75, LONG - 0.35, LONG]
+    k = [0, 0.22, 0.80, 1.70, TAIL, TAIL + 0.30, TAIL + 0.62, TAIL + 0.95, TAIL + TRUNK + 0.12, TAIL + TRUNK + 0.46, LONG - 0.28, LONG]
     w = [0.006, 0.018, 0.042, 0.088, 0.150, 0.190, 0.182, 0.205, 0.148, 0.108, 0.090, 0.092]
     h = [0.007, 0.020, 0.046, 0.096, 0.165, 0.200, 0.200, 0.235, 0.170, 0.118, 0.098, 0.098]
     return PchipInterpolator(k, w)(s), PchipInterpolator(k, h)(s)
@@ -396,6 +396,10 @@ def faced(V, N, T):
 
 
 # ---------------------------------------------------------------- where every bone is when it is cast
+# legs and arms stand beside the body, each on its own: what touches here would be made one when faces are saved
+BESIDE = {"w": 1.0, "f": 1.8, "h": 2.6}
+
+
 def cast_frames():
     B = {n: frame([0, 0, s]) for n, s in zip(SPINE, NODES)}
     B["skull"] = frame([0, 0, LONG + 0.02])
@@ -403,12 +407,12 @@ def cast_frames():
     for s in "lr":
         seat = wing_seat(1 if s == "l" else -1)
         q = 1 if s == "l" else -1
-        B[f"{s}w_arm"], B[f"{s}w_fore"] = np.eye(4), frame([0, WING_ARM, 0])
+        B[f"{s}w_arm"], B[f"{s}w_fore"] = frame([q * BESIDE["w"], 0, 0]), frame([q * BESIDE["w"], WING_ARM, 0])
         for i in range(4):
             B[f"{s}w_f{i}"] = seat
             B[f"{s}w_t{i}"] = seat @ frame([q * float(bow(i, FINGERS[i] / 2)), FINGERS[i] / 2, 0])
         for e, up, low in (("f", F_UP, F_LOW), ("h", H_UP, H_LOW)):
-            B[f"{s}{e}_up"], B[f"{s}{e}_low"], B[f"{s}{e}_paw"] = np.eye(4), frame([0, -up, 0]), frame([0, -up - low, 0])
+            B[f"{s}{e}_up"], B[f"{s}{e}_low"], B[f"{s}{e}_paw"] = (frame([q * BESIDE[e], -y, 0]) for y in (0, up, up + low))
     return B
 
 
@@ -418,8 +422,8 @@ def build():
     groups = {"dragon": [], "dragon-wings": []}
     carry = []                                                   # where a place of the wing lies when it is spread flat: what is painted on it goes by that
 
-    def put(to, V, N, T, ao, cav, j, w, z=None, mirror=False):
-        V, N, T = np.array(V, float), np.array(N, float), np.array(T)
+    def put(to, V, N, T, ao, cav, j, w, z=None, mirror=False, beside=0.0):
+        V, N, T = np.array(V, float) + [beside, 0, 0], np.array(N, float), np.array(T)
         if mirror:
             V[:, 0] *= -1
             N[:, 0] *= -1
@@ -438,11 +442,11 @@ def build():
         V, N, T, ao, cav, j, w = limb(up, low, r, e == "h")
         for s in "lr":
             ids = np.array([AT[f"{s}{e}_{b}"] for b in LEG])
-            put("dragon", V, N, T, ao, cav, ids[j], w, mirror=s == "r")
+            put("dragon", V, N, T, ao, cav, ids[j], w, mirror=s == "r", beside=BESIDE[e])
     V, N, T, ao, cav, j, w = wing_arm()
     for s in "lr":
         ids = np.array([AT[f"{s}w_{b}"] for b in ("arm", "fore")])
-        put("dragon", V, N, T, ao, cav, ids[j], w, mirror=s == "r")
+        put("dragon", V, N, T, ao, cav, ids[j], w, mirror=s == "r", beside=BESIDE["w"])
     seat = wing_seat(1)
     at_seat = lambda P: P @ seat[:3, :3].T + seat[:3, 3]
     for k in wing_skin():

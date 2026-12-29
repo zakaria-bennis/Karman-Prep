@@ -43,6 +43,7 @@ const FINE = {
   "spotter-belt": 1.6,
   "spotter-beard": 1.0,
   "spotter-hand": 0.5,
+  "spotter-screen": 0.1,
   "spotter-plate": 3.0,
   "ship-spill": 0.02,
   "ship-ground": 1.8,
@@ -125,7 +126,13 @@ function film(name, head, part) {
 }
 
 /** Fewer faces: the shades painted on it and the way it faces count as well as its shape. */
-function simpler(raw, n, most) {
+function simpler(raw, n, most, bends) {
+  /* a dragon is cast straight and lives bent: judged straight, one long face from end to end of its tail would do */
+  const at = bends
+    ? raw.position.a.map(
+        (v, i, a) => v + (i % 3 === 2 ? 0 : 0.1 * Math.sin(6 * a[i - (i % 3) + 2] + (i % 3) * 1.57))
+      )
+    : raw.position.a;
   const near = new Float32Array(n * 7);
   for (let i = 0; i < n; i++) {
     near.set(raw.normal.a.subarray(i * 3, i * 3 + 3), i * 7);
@@ -134,7 +141,7 @@ function simpler(raw, n, most) {
   const weight = [0.004, 0.004, 0.004, 0.012, 0.012, 0.012, 0.012];
   const [found] = Simple.simplifyWithAttributes(
     raw.index.a,
-    raw.position.a,
+    at,
     3,
     near,
     7,
@@ -151,7 +158,8 @@ function simpler(raw, n, most) {
   for (const [k, { a, size }] of Object.entries(raw)) {
     if (k === "index") continue;
     const o = new a.constructor(used * size);
-    for (let i = 0; i < n; i++)
+    /* `order` ends at the last point still in use */
+    for (let i = 0; i < order.length; i++)
       if (order[i] !== 0xffffffff) o.set(a.subarray(i * size, i * size + size), order[i] * size);
     parts[k] = { a: o, size };
   }
@@ -216,7 +224,7 @@ for (const file of readdirSync(from).sort()) {
     const n = a.length / size;
     for (const way of ["", "-s"]) {
       const it = raw.index
-        ? simpler(raw, n, OFF[way] * (FINE[name] ?? 1))
+        ? simpler(raw, n, OFF[way] * (FINE[name] ?? 1), /^(dragon|toy)$/.test(name))
         : { index: null, n, parts: raw };
       sizes.push(shape(name + way, it));
       total[way] += sizes.at(-1);

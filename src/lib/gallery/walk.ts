@@ -25,7 +25,8 @@ import {
   stand,
   type Room,
 } from "./plan";
-import { Museum, type Eye } from "./scene";
+import type { Eye } from "./eye";
+import { Museum } from "./scene";
 
 export interface WalkOptions {
   /** Where the visitor is going, in stops. */

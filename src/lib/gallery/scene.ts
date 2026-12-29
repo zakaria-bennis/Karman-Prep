@@ -37,6 +37,7 @@ import {
 import { makeRenderer } from "@/lib/places/kit";
 import { MIDDLE, OPENING, FRAMED, STAND, swell } from "./emerge";
 import { sheet, solid, type Solid } from "./files";
+import { type Eye, stare } from "./eye";
 import { FRAG, UNDER_FRAG, UNDER_VERT, VERT } from "./paint";
 import {
   BAY,
@@ -95,15 +96,6 @@ export interface Moment {
    *  height at one meter. */
   eye?: Eye;
 }
-export type Eye = [
-  x: number,
-  y: number,
-  z: number,
-  atX: number,
-  atY: number,
-  atZ: number,
-  tall: number,
-];
 
 interface Work {
   stage: Stage;
@@ -514,18 +506,6 @@ export class Museum {
     group.rotation.y = -a;
   }
 
-  private stare([x, y, z, u, v, w, tall]: Eye, stop: number, aspect: number) {
-    const { camera } = this;
-    const a = stop * BAY;
-    const at = (cx: number, cy: number, cz: number) =>
-      new Vector3(cx, cy, cz - RADIUS).applyAxisAngle(UP, -a);
-    const up = tall * 0.05;
-    camera.projectionMatrix.makePerspective(-up * aspect, up * aspect, up, -up, 0.05, 60);
-    camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
-    camera.position.copy(at(x, y, z));
-    camera.lookAt(at(u, v, w));
-  }
-
   /** What is out of sight costs as much to draw as what is not. */
   private inView(bay: Group) {
     bay.updateMatrix();
@@ -572,7 +552,7 @@ export class Museum {
       );
       camera.rotation.set(0, -a, 0);
     }
-    if (eye) this.stare(eye, Math.round(p), width / height);
+    if (eye) stare(camera, eye, Math.round(p), width / height);
     camera.updateMatrixWorld();
     shared.uEye.value.copy(camera.position);
     shared.uDay.value = day;

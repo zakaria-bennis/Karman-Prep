@@ -542,10 +542,11 @@ def acted(kind, times):
         m, R, a, b = who.where(float(t))
         back = v3(0, FLOOR / S, 0) - O[i] / S
         q = np.array([[0, 0.06, 0], [0, 0.13, 0], [0, 0.20, 0], [0, 0.12, CR + 0.08], [0, 0.24, CR + 0.20]])
-        held.append((m + q @ R.T + back, np.array([CR, CR, CR, 0.03, 0.03]), b, who.grips(m, R)[0][0] + back) if a > 0.5 else None)
+        held.append((m + q @ R.T + back, who.grips(m, R)[0][0] + back, a > 0.5, b * (a > 0.5)))
         free.append(("l",) if kind == "b" and CATCH + 0.8 < t < END - 0.5 else ())
     P = on_rock(P, O)
-    P = clear(P, held, who.BARHAND, free, "gardener " + kind, int(LOOP * FPS))
+    at, wrist, there, two = (np.array(k) for k in zip(*held))
+    P = clear(P, [(who.BARHAND, at, np.array([CR, CR, CR, 0.03, 0.03]), there, wrist, 0.0)], two, free, "gardener " + kind, int(LOOP * FPS))
     B = [stand(p) for p in P]
     M = moon.play(P, O, times, bind(), B)
     # the hands were laid on the can; where an arm is too short or late, the can comes to the hands

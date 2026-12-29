@@ -118,7 +118,7 @@ def first():
     k(SLIP + 0.16, pull=0, **trunk(40, 0.5), hips=(0, 0.80, -0.20), **both(hand=(0.36, 0.86, 0.24), hand_y=(0.25, -0.3, 0.9), hand_z=(0.5, 0.8, 0.2), elbow=(0.9, -0.2, -0.7), curl=0.5))
     k(SLIP + 0.55, hips=(0, 0.66, -0.36), **trunk(34, 0.2), jaw=9, shake=0.1, **both(hand=(0.40, 0.72, 0.06), hand_y=(0.4, -0.5, 0.7), hand_z=(0.6, 0.75, 0.1), elbow=(0.8, 0.3, -0.7), curl=0.3))
     k(SLIP + 1.05, hips=(0, 0.32, -0.46), **trunk(30, -0.3), **both(hand=(0.36, 0.40, -0.26), hand_y=(0.2, -0.75, 0.55), hand_z=(0.6, 0.6, 0.5), elbow=(0.6, 0.5, -0.8), curl=0.1))
-    sit = dict(hips=(0, 0.118, -0.50), hips_r=(0, -6, 0), waist_r=(0, 15, 0), chest_r=(0, 13, 0), neck_r=(0, 10, 0), head_r=(0, 8, 0))
+    sit = dict(hips=(0, 0.118, -0.50), hips_r=(0, -6, 0), waist_r=(0, 6, 0), chest_r=(0, 13, 0), neck_r=(0, 13, 0), head_r=(0, 12, 0))
     k(SLIP + 1.40, **{**sit, "waist_r": (0, 26, 0), "chest_r": (0, 24, 0), "hips": (0, 0.110, -0.50)}, jaw=8, shake=0)
     k(SLIP + 1.75, **{**sit, "hips": (0, 0.118, -0.50)}, jaw=3)
     for s, sx in (("l", 1), ("r", -1)):
@@ -308,7 +308,7 @@ class Lifter:
             bz = self.clear(t, p, by) if by < 0.95 else 0.17
         bar = np.array([0.0, by, bz])
         B = stand({**p, **{s_ + "_hand": np.array([sx * WIDE, 1.2, 0.3]) for s_, sx in (("l", 1), ("r", -1))}})
-        racked = on(B["chest"], (0, 0.292, 0.108))
+        racked = on(B["chest"], (0, 0.300, 0.134))
         sh = on(B["chest"], (0, 0.318, -0.026))
         over = sh + np.array([0, math.sqrt((ARM + FORE) ** 2 * 0.990 - (WIDE - 0.160) ** 2) + 0.0870, -0.012])
         if p["over"] > 0:
@@ -343,7 +343,7 @@ class Lifter:
         z = 0.105
         for s_ in "lr":
             an, kn, hp = B[s_ + "_foot"][:3, 3], B[s_ + "_shin"][:3, 3], B[s_ + "_thigh"][:3, 3]
-            for a, b, ra, rb in ((an, kn, 0.036, 0.062), (kn, hp, 0.066, 0.100)):
+            for a, b, ra, rb in ((an, kn, 0.046, 0.076), (kn, hp, 0.082, 0.122)):
                 d = b - a
                 for u in np.linspace(0, 1, 12):
                     q, rr = a + d * u, ra + (rb - ra) * u + BAR_R + 0.004

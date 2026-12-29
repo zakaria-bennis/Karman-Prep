@@ -2,6 +2,7 @@
 from sculpt import *
 
 RING, TAIL, LINK, WIDE = 12, 20, 0.066, 0.165
+FAT = 0.0                                                # what is worn over the clothes: armor
 
 
 def scarf(poses, S, FLOOR, dt, loop, wind, pack=False, seed=1, slack=None):
@@ -17,13 +18,17 @@ def scarf(poses, S, FLOOR, dt, loop, wind, pack=False, seed=1, slack=None):
         O = (np.asarray(O, float) - [0, FLOOR, 0]) / S
         c, h = B["chest"], B["head"]
         a = np.linspace(-math.pi * 0.92, math.pi * 0.92, RING)               # round the neck, from the back to the back
-        r = [at(c, (0.118 * math.sin(q), 0.385 - 0.030 * math.cos(q) * (1 if math.cos(q) > 0 else -0.2), 0.108 * math.cos(q) - 0.010)) + O for q in a]
+        r = [at(c, ((0.118 + FAT) * math.sin(q), 0.403 + FAT - 0.030 * math.cos(q) * (1 if math.cos(q) > 0 else -0.2), (0.108 + FAT) * math.cos(q) - 0.010)) + O for q in a]
         up = unit(c[:3, 1] * 0.9 - c[:3, 2] * 0.1)
         balls = [(at(c, (0, 0.20, 0.0)) + O, 0.185), (at(c, (0, 0.02, 0.0)) + O, 0.175), (at(B["pelvis"], (0, -0.02, -0.02)) + O, 0.165), (at(h, (0, 0.13, -0.01)) + O, 0.120),
                  (at(c, (0.14, 0.29, 0)) + O, 0.085), (at(c, (-0.14, 0.29, 0)) + O, 0.085)]
+        for s in "lr":                                                       # the arms, and the legs of one who sits or kneels
+            for bone, far_, R in (("arm", ARM, 0.068), ("fore", FORE, 0.058), ("thigh", -THIGH, 0.092), ("shin", -SHIN, 0.078)):
+                balls += [(at(B[f"{s}_{bone}"], (0, far_ * k, 0)) + O, R) for k in (0.25, 0.55, 0.85)]
         if pack:
             balls += [(at(c, (sx * 0.05, y, -0.20)) + O, 0.115) for sx in (-1, 1) for y in (0.06, 0.20, 0.30)]
-        knot = at(c, (0.045, 0.372, -0.128 if not pack else -0.095)) + O
+        knot = at(c, (0.045, 0.372, -0.128 - 0.022 if not pack else -0.095)) + O
+        balls = np.array([c for c, _ in balls]), np.array([R for _, R in balls]) + 0.012 + FAT
         return np.array(r), up, balls, knot, unit(-c[:3, 2] + 0.15 * c[:3, 0])
 
     r, up, balls, knot, away = neck(0)
@@ -32,6 +37,7 @@ def scarf(poses, S, FLOOR, dt, loop, wind, pack=False, seed=1, slack=None):
     n = 6
     h = dt / n
     side = np.tile(up, (TAIL, 1))
+    half = WIDE * np.interp(np.arange(TAIL), [0, 2, TAIL - 1], [0.50, 0.85, 1.15])[:, None] / 2
     prev = neck(0)
     for i in range(-45, len(poses)):
         now = neck(max(0, i))
@@ -64,11 +70,14 @@ def scarf(poses, S, FLOOR, dt, loop, wind, pack=False, seed=1, slack=None):
                 c = d * np.minimum(0, 1 - 1.86 * LINK / np.maximum(L, 1e-6)) * 0.25
                 x[:-2] += c
                 x[2:] -= c
-                for (c0, R0), (c1, _) in zip(prev[2], now[2]):
-                    c = c0 + (c1 - c0) * f
-                    d = x[2:] - c
-                    L = np.linalg.norm(d, axis=1)[:, None]
-                    x[2:] += np.where(L < R0 + 0.012, d / np.maximum(L, 1e-6) * (R0 + 0.012 - L), 0)
+                c = prev[2][0] + (now[2][0] - prev[2][0]) * f
+                for o in (0, 1, -1):                                      # its middle, and both of its edges
+                    d = (x[2:] + o * side[2:] * half[2:])[:, None] - c[None]
+                    L = np.linalg.norm(d, axis=2)
+                    deep = now[2][1] - L
+                    k = deep.argmax(1)
+                    i_ = np.arange(TAIL - 2)
+                    x[2:] += d[i_, k] / np.maximum(L[i_, k], 1e-6)[:, None] * np.clip(deep[i_, k], 0, 0.03)[:, None]
                 x[:, 1] = np.maximum(x[:, 1], 0.022)
         prev = now
         if i < 0:
@@ -88,9 +97,8 @@ def scarf(poses, S, FLOOR, dt, loop, wind, pack=False, seed=1, slack=None):
             if x[k, 1] < 0.06:                                            # lying on the ground it lies flat
                 s = unit(s * [1, 0.15, 1] + 1e-6)
             side[k] = unit(side[k] * 0.72 + s * 0.28)
-        wide = WIDE * np.interp(np.arange(TAIL), [0, 2, TAIL - 1], [0.50, 0.85, 1.15])[:, None] / 2
         P = np.concatenate([r, y])
-        E = np.concatenate([np.tile(up, (RING, 1)) * 0.050, side * wide])
+        E = np.concatenate([np.tile(up, (RING, 1)) * 0.040, side * half])
         out[i, :, :3], out[i, :, 3:] = (P + E) * S + [0, FLOOR, 0], (P - E) * S + [0, FLOOR, 0]
     out[..., 1::3] = np.maximum(out[..., 1::3], FLOOR + 0.004)
     # the end runs into its own beginning

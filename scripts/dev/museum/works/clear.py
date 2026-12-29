@@ -111,19 +111,25 @@ def head(m, p):
     return np.linalg.norm(into(m, p) - [0, 0.110, 0], axis=-1) - 0.108
 
 
-def deep(B, held=None, hold="r", free=None):
+def deep(B, held=(), free=None, fat=0.0, floor=None):
     """How far everything lies in everything else: a row for every picture, each pair with its own number.
-    held: (points, thickness, is it held, the wrist it goes with); free: hands that are meant to be at the face, a column for each."""
+    held: for each thing in his hands (which hand, points, thickness, is it held, the wrist it goes with, how near the other
+    hand may come);
+    free: hands that are meant to be at the face, a column for each; fat: what he wears over his clothes;
+    floor: how high the ground is, for each picture."""
     n = len(B["pelvis"][1])
-    L = {(s, k): (B[f"{s}_{k}"][1][:, None] + y[:, None] * B[f"{s}_{k}"][0][:, None, :, 1], r) for s in "lr" for k, (y, r) in LINES.items()}
+    L = {(s, k): (B[f"{s}_{k}"][1][:, None] + y[:, None] * B[f"{s}_{k}"][0][:, None, :, 1], r + fat * (k != "hand")) for s in "lr" for k, (y, r) in LINES.items()}
     out = []
-    sink = lambda d, r: out.append(np.maximum(0, r - SLACK - d))
+    sink = lambda d, r: out.append(np.maximum(0, r + fat - SLACK - d))
     both = lambda a, b: (np.concatenate([a[0], b[0]], 1), np.concatenate([a[1], b[1]]))
 
     def apart(a, b, less=0.0):
         d = np.linalg.norm(a[0][:, :, None] - b[0][:, None], axis=-1)
         out.append(np.maximum(0, a[1][:, None] + b[1][None] - SLACK - less - d).reshape(n, -1))
 
+    if floor is not None:                                  # what lies or kneels on the ground stays on it
+        for (s, k), (p, r) in L.items():
+            out.append(np.maximum(0, r - 0.6 * SLACK - 0.006 - (p[..., 1] - floor[:, None])))
     legs = [L[s, k] for s in "lr" for k in ("thigh", "shin")]
     low = {s: both(L[s, "fore"], L[s, "hand"]) for s in "lr"}
     seat = {s: (B[f"{s}_thigh"][1][:, None] + np.array([[0.01], [-0.05]]) * B[f"{s}_thigh"][0][:, None, :, 1], np.array([0.104, 0.100])) for s in "lr"}
@@ -145,10 +151,10 @@ def deep(B, held=None, hold="r", free=None):
             x, y = L["l", a], L["r", b]
             apart((x[0][:, cut[a] :], x[1][cut[a] :]), (y[0][:, cut[b] :], y[1][cut[b] :]))
     apart(low["l"], low["r"], 0.016)
-    if held is not None:
-        p, r, there, wrist = held
+    for hold, p, r, there, wrist, less in held:
         p = p + (B[hold + "_hand"][1] - wrist)[:, None] + np.where(there, 0, 1e3)[:, None, None]
-        sink(chest(B["chest"], p), r), sink(hips(B["pelvis"], p), r)
+        sink(chest(B["chest"], p), r), sink(hips(B["pelvis"], p), r), sink(head(B["head"], p), r)
+        apart((p, r), low["r" if hold == "l" else "l"], less)
         for leg in legs:
             apart((p, r), leg)
     return np.concatenate(out, 1)
@@ -158,25 +164,20 @@ KEYS = (("l_hand", 1.0, 0.03), ("r_hand", 1.0, 0.03), ("l_elbow", 0.16, 0.25), (
 STIFF, MOST = (np.repeat([k[i] for k in KEYS], 3) for i in (1, 2))
 
 
-def clear(P, held=None, hold="r", free=None, name="", loop=0):
-    """P: the poses, picture by picture. held[i]: None, or (points, thickness, how firmly the other hand is on it, where the holding wrist is).
+def clear(P, held=(), both=None, free=None, name="", loop=0, fat=0.0, floor=None):
+    """P: the poses, picture by picture. held: see deep. both[i]: how firmly the two hands are on one thing.
     free[i]: the hands ("l", "r") that are meant to be at the face.
     loop: how many pictures the last round is long, if it plays again and again."""
     n, M = len(P), Many(P)
-    if held is not None:
-        some = next(h for h in held if h is not None)
-        two = np.array([0 if h is None else float(h[2] > 0.5) for h in held])[:, None]
-        held = (np.array([some[0] if h is None else h[0] for h in held]), some[1], np.array([h is not None for h in held]), np.array([some[3] if h is None else h[3] for h in held]))
+    two = np.zeros((n, 1)) if both is None else (np.asarray(both, float)[:, None] > 0.5) * 1.0
     off = None if free is None else np.array([[1.0 * (s in f) for s in "lr"] for f in free])
-    hurt = lambda x: deep(M.bones(x), held, hold, off)
+    hurt = lambda x: deep(M.bones(x), held, off, fat, floor)
     x, calm = np.zeros((n, 21)), np.zeros((n, 21))
     before = hurt(x).max(1)
 
     def rest(x, tie):
-        r = [40 * hurt(x), x * STIFF, tie * (x - calm) * STIFF]
-        if held is not None:
-            r.append(3 * two * (x[:, 0:3] - x[:, 3:6]))        # both hands are on it: they go together
-        return np.concatenate(r, 1)
+        # when both hands are on one thing they go together
+        return np.concatenate([40 * hurt(x), x * STIFF, tie * (x - calm) * STIFF, 12 * two * (x[:, 0:3] - x[:, 3:6])], 1)
 
     for soft, tie in ((3.0, 0.0), (2.6, 1.0), (2.2, 2.0), (1.8, 3.0), (1.5, 4.0)):
         for again in range(4):

@@ -56,12 +56,15 @@ uniform float uChalk;
 #ifdef SLIM
 uniform float uHair;
 #endif
-#ifdef GHOST
-uniform vec2 uGhost; /* how much of it is there, how much light it gives */
+#if defined(ROBOT) || defined(SCREEN)
+uniform float uOn; /* switched on */
 #endif
 #ifdef WET
 uniform vec4 uWet; /* where the water fell, how far it has run, how much is left */
 uniform float uFlow;
+#endif
+#ifdef TOME
+uniform float uMarks; /* how many lines are marked */
 #endif
 #ifdef APPLE
 uniform float uRipe; /* from green to red */
@@ -209,6 +212,29 @@ void main() {
   base = mix(base, vec3(0.045, 0.018, 0.006), smoothstep(0.15, 0.6, vTone.z));
   r = mix(uRough.y, uRough.x, worn) + (rough3(vRest * 30.0) - 0.5) * 0.10 + vTone.z * 0.3;
   metal = 0.98;
+#endif
+#if defined(ROBOT) || defined(PEN)
+  /* enamel, a little worn at its edges; black where it turns */
+  { float dark_ = smoothstep(0.3, 0.7, vTone.z);
+    base = mix(uBase * mix(0.62, 1.0, smoothstep(0.2, 0.9, ao * 0.6 + dent * 0.5)), uDeep, dark_) * mix(1.0, 0.82, uDay);
+    metal = 0.75 * dark_; r = mix(uRough.x, uRough.y, dark_) + 0.06 * (rough3(vRest * 60.0) - 0.5); }
+#endif
+#ifdef TOME
+  /* leather; and two printed pages, yellow as far as the pen has come */
+  { float paper_ = smoothstep(0.35, 0.65, vTone.z); vec2 q_ = vRest.xy / 0.46 - vec2(0.0, 0.300);
+    float left_ = step(0.0, q_.x), x_ = abs(q_.x), row_ = (0.185 - q_.y) / 0.053, k_ = floor(row_), f_ = fract(row_);
+    float a_ = left_ > 0.5 ? (0.315 - x_) / 0.27 : (x_ - 0.045) / 0.27, on_ = step(0.0, a_) * step(a_, 1.0) * step(0.0, row_) * step(row_, 7.0);
+    float word_ = step(0.22, rough3(vec3(floor(a_ * 21.0 + 3.0 * hash(vec3(k_, floor(f_ * 2.0), left_))) * 3.7, k_ * 5.1 + floor(f_ * 2.0) * 2.3, left_ * 9.0)));
+    float ink_ = on_ * word_ * smoothstep(0.17, 0.11, abs(fract(f_ * 2.0) - 0.5)) * step(0.06, fract(a_ * 21.0 + 3.0 * hash(vec3(k_, floor(f_ * 2.0), left_))));
+    float done_ = uMarks - (k_ + (1.0 - left_) * 7.0), edge_ = 0.03 * rough3(vRest * 90.0);
+    float mark_ = on_ * smoothstep(0.47, 0.42, abs(f_ - 0.5) + edge_) * step(a_ + edge_, clamp(done_, 0.0, 1.0));
+    vec3 page_ = vec3(0.78, 0.71, 0.56) * (0.92 + 0.12 * wear);
+    page_ = mix(page_, vec3(0.98, 0.80, 0.015), mark_ * 0.94);
+    page_ = mix(page_, vec3(0.05, 0.04, 0.035), ink_ * 0.82);
+    base = mix(uBase * (0.75 + 0.5 * wear), page_, paper_); r = mix(0.5, 0.92, paper_); metal = 0.0; }
+#endif
+#ifdef SCREEN
+  base = vec3(0.006, 0.008, 0.010); r = 0.12; ao = 1.0; dent = 1.0; m = n;
 #endif
 #ifdef MIRROR
   base *= mix(0.92, 0.50, uDay);
