@@ -12,12 +12,7 @@ vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => state.client 
 vi.mock("@/lib/auth/dev-auth", () => ({ safeAuth: async () => ({ userId: MADE_UP.clerkId }) }));
 vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined }) }));
 
-import {
-  fitsFiled,
-  fromReal,
-  NO_SIFT,
-  type RealSitting,
-} from "@/app/dashboard/student/_portal/mistakeLogData";
+import { fromReal, type RealSitting } from "@/app/dashboard/student/_portal/mistakeLogData";
 import { missedQuestions } from "@/lib/play/server/missed";
 import { SKILLS72 } from "@/lib/skills/ids72";
 import { studentContextFor } from "@/lib/student/context";
@@ -40,6 +35,8 @@ describe("the mistakes left to fix", () => {
     expect(tables.quiz_run_responses.length).toBeGreaterThan(MAX_QUESTIONS * 2);
     const { left } = ledgerOf(read.mistakes!, () => true);
     const review = await missedQuestions(MADE_UP.clerkId);
+    const twice = review.filter((m) => (m.times ?? 1) > 1).map((m) => m.questionId);
+    expect(read.mistakes!.left.flatMap((m) => (m.twice ? m.id : [])).sort()).toEqual(twice.sort());
     expect([...left].sort()).toEqual(review.map((m) => m.questionId).sort());
     const sent = new Set(read.sittings.flatMap((s) => s.asked.map((q) => q.questionId)));
     expect(left.some((id) => !sent.has(id))).toBe(true);
@@ -54,13 +51,12 @@ describe("the mistakes left to fix", () => {
     for (const q of misses) expect(q.fixed).toBe(!left.has(q.questionId!));
   });
 
-  it("follow the menus, and one answered right just now moves to fixed", () => {
+  it("count by skill, and one answered right just now moves to fixed", () => {
     const all = ledgerOf(read.mistakes!, () => true);
     const bySkill = new Set(read.mistakes!.left.map((m) => m.skill));
     let sum = 0;
     for (const skill of bySkill)
-      sum += ledgerOf(read.mistakes!, (m) => fitsFiled(m, { ...NO_SIFT, skills: [skill] })).left
-        .length;
+      sum += ledgerOf(read.mistakes!, (m) => m.skill === skill).left.length;
     expect(sum).toBe(all.left.length);
     const after = ledgerOf(read.mistakes!, () => true, new Set([all.left[0]]));
     expect(after).toEqual({ left: all.left.slice(1), fixed: all.fixed + 1 });

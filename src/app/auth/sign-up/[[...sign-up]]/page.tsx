@@ -1,7 +1,6 @@
 // Get started, at the snowy cabin (CabinStage.tsx). Clerk still makes the account.
 // Every new account starts on the Free plan; paid plans are picked later in Billing.
 import CabinStage from "@/components/auth/CabinStage";
-import { cabinFont } from "@/components/auth/cabin-font";
 import { greetingsFor } from "@/components/auth/greetings";
 import SitePage from "@/components/site/SitePage";
 import { pageMeta } from "@/components/site/meta";
@@ -36,12 +35,7 @@ export default async function Page({
   // (Not on the dev server's stand-in account, which is always "signed in".)
   if (!devBypassClerkId() && (await safeAuth()).userId) redirect(safeNext(redirect_url));
   return (
-    <SitePage
-      kind="lit"
-      valley={false}
-      noTheme
-      className={`${litFonts} ${cabinFont.variable} cb-page`}
-    >
+    <SitePage kind="lit" visit="up" noTheme className={`${litFonts} cb-page`}>
       <CabinStage
         mode="sign-up"
         greetings={greetingsFor("sign-up", redirect_url)}

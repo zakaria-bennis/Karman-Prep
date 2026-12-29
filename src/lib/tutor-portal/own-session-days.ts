@@ -23,17 +23,42 @@ function wall(ms: number, zone: string): number {
   return Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute) / 60_000;
 }
 
-/** `weeks` sessions a week apart from the first, at the same time on the wall. */
-export function weekly(start: string, weeks: number, zone: string): string[] {
+const WEEK_MIN = 7 * 24 * 60;
+
+/** This time `weeks` weeks on, at the same time on the wall. */
+function weeksOn(start: string, weeks: number, zone: string): string {
   const first = Date.parse(start);
-  const at = wall(first, zone);
-  return Array.from({ length: Math.max(1, Math.min(weeks, MOST_WEEKS)) }, (_, i) => {
-    const plain = first + i * 7 * DAY;
-    // an hour out after the clocks changed: moved back by what the wall says
-    const off = wall(plain, zone) - (at + i * 7 * 24 * 60);
-    return new Date(plain - off * 60_000).toISOString();
-  });
+  const plain = first + weeks * 7 * DAY;
+  // an hour out after the clocks changed: moved back by what the wall says
+  const off = wall(plain, zone) - (wall(first, zone) + weeks * WEEK_MIN);
+  return new Date(plain - off * 60_000).toISOString();
 }
+
+/** `weeks` sessions a week apart from the first, at the same time on the wall. */
+export const weekly = (start: string, weeks: number, zone: string): string[] =>
+  Array.from({ length: Math.max(1, Math.min(weeks, MOST_WEEKS)) }, (_, i) =>
+    weeksOn(start, i, zone)
+  );
+
+/** How many weeks after `first` this is, when both are on the same day of the week at the same time on the
+ *  wall; null when they are not. */
+export function weeksBetween(first: string, other: string, zone: string): number | null {
+  const apart = wall(Date.parse(other), zone) - wall(Date.parse(first), zone);
+  return apart % WEEK_MIN === 0 ? apart / WEEK_MIN : null;
+}
+
+/** Where each session of a weekly row goes when the first of them moves to `to`: as many weeks after it as
+ *  before. One that isn't on the row (another day, or moved alone earlier) is left out. */
+export const movedRow = <T extends { start: string }>(
+  row: readonly T[],
+  first: string,
+  to: string,
+  zone: string
+): { of: T; to: string }[] =>
+  row.flatMap((of) => {
+    const weeks = weeksBetween(first, of.start, zone);
+    return weeks === null || weeks < 0 ? [] : [{ of, to: weeksOn(to, weeks, zone) }];
+  });
 
 /** How many weekly sessions fit before the SAT, itself included when it falls on the day; with no date,
  *  eight. */

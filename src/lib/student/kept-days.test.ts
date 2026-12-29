@@ -83,6 +83,7 @@ describe("the days that count", () => {
             trial: { answered: 0 },
           }),
           run("2026-12-08", "math", { kind: "time-trial", total: 22, trial: { answered: 4 } }),
+          run("2026-12-09", "review:log", { total: 10, answered: 0 }),
         ],
         challenges: [{ day: "2026-12-04" }],
         // a set's own done is never written on the plan: only its run says it was finished

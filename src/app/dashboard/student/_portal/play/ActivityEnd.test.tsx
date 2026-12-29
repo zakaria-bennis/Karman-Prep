@@ -145,3 +145,14 @@ it("puts the result's word on the card's right corner, and now and then on its l
   expect(word().dataset.corner).toBe("left");
   roll.mockRestore();
 });
+
+it("opens a mistake set's question from its row, and no other ending's", () => {
+  const onOpen = vi.fn();
+  render(<ActivityEnd view={daily} actions={{ done: vi.fn() }} onOpen={onOpen} />);
+  act(() => void vi.advanceTimersByTime(1000));
+  fireEvent.click(screen.getByRole("button", { name: "Question 2: see the explanation" }));
+  expect(onOpen).toHaveBeenCalledWith(1);
+  cleanup();
+  show(daily);
+  expect(screen.queryByRole("button", { name: /see the explanation/ })).toBeNull();
+});

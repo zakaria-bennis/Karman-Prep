@@ -8,30 +8,61 @@ const m = vi.hoisted(() => ({
   add: vi.fn(),
   cancel: vi.fn(),
   dates: vi.fn(),
+  byId: vi.fn(),
+  clerk: vi.fn(),
+  move: vi.fn(),
+  clash: vi.fn(),
+  moveClash: vi.fn(),
+  name: vi.fn(),
 }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/student/sat-dates", () => ({ readSatDates: m.dates }));
-vi.mock("@/lib/tutor-portal/access", () => ({ tutorWriter: m.writer }));
+vi.mock("@/lib/tutor-portal/access", () => ({
+  tutorWriter: m.writer,
+  clerkIdOf: m.clerk,
+  fullNameOf: m.name,
+}));
 vi.mock("@/lib/tutor-portal/code-student", () => ({ codeStudent: m.student }));
 vi.mock("@/lib/tutor-portal/own-sessions", () => ({
   addOwnSessions: m.add,
   cancelOwnSession: m.cancel,
+  ownSessionById: m.byId,
+  ownSessionClash: m.clash,
+}));
+vi.mock("@/lib/tutor-portal/own-session-move", () => ({
+  moveOwnSessions: m.move,
+  moveClash: m.moveClash,
 }));
 
-import { actionAddOwnSession, actionCancelOwnSession } from "./own-session-actions";
+import {
+  actionAddOwnSession,
+  actionCancelOwnSession,
+  actionMoveOwnSession,
+  actionOwnSessionFits,
+} from "./own-session-actions";
 
 const ID = "11111111-1111-4111-8111-111111111111";
 const caller = { kind: "affiliate", userId: "u-priya", name: "Priya Shah", zone: "UTC" };
 const DAY = 86_400_000;
 const inDays = (n: number) => new Date(Date.now() + n * DAY).toISOString();
-const add = (more = {}) =>
-  actionAddOwnSession({
-    studentClerkId: "c-leo",
-    start: inDays(1),
-    minutes: 60,
-    weekly: false,
-    ...more,
-  });
+const adding = (more = {}) => ({
+  studentClerkId: "c-leo",
+  start: inDays(1),
+  minutes: 60,
+  weekly: false,
+  zone: "UTC",
+  ...more,
+});
+const add = (more = {}) => actionAddOwnSession(adding(more));
+/** What a time picked runs into: Mia, from 5 to 6 PM in ten days. */
+const day = inDays(10).slice(0, 10);
+const clash = {
+  on: `${day}T17:30:00.000Z`,
+  start: `${day}T17:00:00.000Z`,
+  end: `${day}T18:00:00.000Z`,
+  student: "u-mia",
+};
+const TAKEN = "You teach Mia Park from 5:00 to 6:00 PM that day. Pick another time.";
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -40,6 +71,11 @@ beforeEach(() => {
   m.dates.mockResolvedValue({ chosen: [] });
   m.add.mockResolvedValue(1);
   m.cancel.mockResolvedValue(true);
+  m.clerk.mockResolvedValue("c-leo");
+  m.move.mockResolvedValue({ moved: 1, zoomLate: false });
+  m.name.mockResolvedValue("Mia Park");
+  m.clash.mockResolvedValue(null);
+  m.moveClash.mockResolvedValue(null);
 });
 
 describe("adding a session", () => {
@@ -59,11 +95,19 @@ describe("adding a session", () => {
     expect(m.add).not.toHaveBeenCalled();
   });
 
-  it("says so when there is one at that time already, or it wasn't saved", async () => {
-    m.add.mockResolvedValue(0);
-    expect(await add()).toEqual({ ok: false, error: "You already have a session then." });
+  it("says who is taught then, both as the time is picked and as it is saved", async () => {
+    m.clash.mockResolvedValue(clash);
+    expect(await actionOwnSessionFits({ add: adding({ start: clash.on }) })).toBe(TAKEN);
+    expect(m.add).not.toHaveBeenCalled();
+    m.add.mockResolvedValue({ clash });
+    expect(await add({ start: clash.on })).toEqual({ ok: false, error: TAKEN });
     m.add.mockResolvedValue(null);
     expect((await add()).ok).toBe(false);
+  });
+
+  it("answers nothing for a time that fits, and asks about every week", async () => {
+    expect(await actionOwnSessionFits({ add: adding({ weekly: true }) })).toBeNull();
+    expect(m.clash.mock.calls[0][1]).toHaveLength(8);
   });
 });
 
@@ -77,5 +121,79 @@ describe("canceling", () => {
     m.cancel.mockClear();
     expect((await actionCancelOwnSession({ sessionId: ID })).ok).toBe(false);
     expect(m.cancel).not.toHaveBeenCalled();
+  });
+});
+
+describe("moving", () => {
+  const start = inDays(3);
+  const held = { id: ID, studentId: "u-leo", start, minutes: 60, sent: false };
+  const moving = (more = {}) => ({
+    sessionId: ID,
+    from: start,
+    start: inDays(4),
+    following: false,
+    zone: "UTC",
+    ...more,
+  });
+  const move = (more = {}) => actionMoveOwnSession(moving(more));
+  beforeEach(() => m.byId.mockResolvedValue(held));
+
+  it("moves one, or the weeks after too", async () => {
+    expect(await move()).toEqual({ ok: true, value: { moved: 1, zoomLate: false } });
+    expect(m.move.mock.calls[0][3]).toBe(false);
+    await move({ following: true });
+    expect(m.move.mock.calls[1][3]).toBe(true);
+  });
+
+  it("refuses a time that has passed, is too far or is the same", async () => {
+    for (const to of [inDays(-1), inDays(400), start])
+      expect((await move({ start: to })).ok).toBe(false);
+    expect(m.move).not.toHaveBeenCalled();
+  });
+
+  it("refuses one already held, already reported on, or changed on another tab", async () => {
+    m.byId.mockResolvedValue({ ...held, start: inDays(-1) });
+    expect(await move()).toEqual({
+      ok: false,
+      error: "This session has already started, so it can't be moved.",
+    });
+    m.byId.mockResolvedValue({ ...held, sent: true });
+    expect((await move()).ok).toBe(false);
+    m.byId.mockResolvedValue({ ...held, start: inDays(5) });
+    expect((await move()).ok).toBe(false);
+    m.byId.mockResolvedValue(null); // canceled, or another tutor's
+    expect((await move()).ok).toBe(false);
+    expect(m.move).not.toHaveBeenCalled();
+  });
+
+  it("refuses an admin who is viewing, a student who left the code and a plan that is off", async () => {
+    m.writer.mockResolvedValue("You're viewing as this tutor, so nothing can be changed.");
+    expect((await move()).ok).toBe(false);
+    m.writer.mockResolvedValue(caller);
+    for (const why of ["This student isn't on your code.", "Your tutor plan isn't active."]) {
+      m.student.mockResolvedValue(why);
+      expect(await move()).toEqual({ ok: false, error: why });
+    }
+    expect(m.move).not.toHaveBeenCalled();
+  });
+
+  it("says why nothing moved", async () => {
+    for (const why of ["changed", "failed"]) {
+      m.move.mockResolvedValue(why);
+      const r = await move();
+      expect(r.ok).toBe(false);
+      expect(!r.ok && r.error.length).toBeGreaterThan(10);
+    }
+    m.move.mockResolvedValue({ clash });
+    expect(await move({ start: clash.on })).toEqual({ ok: false, error: TAKEN });
+  });
+
+  it("says so as the time is picked, and moves nothing", async () => {
+    m.moveClash.mockResolvedValue(clash);
+    expect(await actionOwnSessionFits({ move: moving({ start: clash.on }) })).toBe(TAKEN);
+    m.moveClash.mockResolvedValue(null);
+    expect(await actionOwnSessionFits({ move: moving() })).toBeNull();
+    expect(await actionOwnSessionFits({ move: moving({ start: inDays(-1) }) })).toMatch(/passed/);
+    expect(m.move).not.toHaveBeenCalled();
   });
 });

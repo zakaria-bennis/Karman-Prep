@@ -18,7 +18,7 @@ import { actionWelcomed } from "@/lib/portal/welcome-actions";
 import { Buddy } from "./HomeworkBuddy";
 import { calm } from "./homeworkMotion";
 import { usePortalData } from "./portalData";
-import { confetti } from "./scheduleMotion";
+import { confetti } from "@/components/shared/confetti";
 import { setSetting } from "./settingsStore";
 import { savedTestDate } from "@/lib/dates/test-day";
 import styles from "./welcome.module.css";
@@ -85,7 +85,7 @@ export default function Welcome({ paid, onDone }: { paid: boolean; onDone: () =>
         { y: 0, opacity: 1, scale: 1, duration: 0.22, stagger: 0.05, ease: "expo.out" },
         "<0.05"
       );
-    const clear = paid ? confetti(el, 60) : undefined;
+    const clear = paid ? confetti(el, { look: "calendar", pieces: 60 }) : undefined;
     return () => {
       tl.kill();
       clear?.();

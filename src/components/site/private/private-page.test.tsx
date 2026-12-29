@@ -20,6 +20,14 @@ describe("the Private tutoring page", () => {
     expect(at("packages")).toBeGreaterThan(at("session"));
   });
 
+  it("leads from the opening into the packages, for everyone", () => {
+    const top = html.slice(0, html.indexOf('id="updates"'));
+    expect(top).toContain(
+      '<a class="btn" href="/private-tutoring/start"><span class="lb">Choose a'
+    );
+    expect(html).not.toContain("Get your study plan");
+  });
+
   it("has the free call and the guarantee beside the packages", () => {
     const side = html.slice(html.indexOf("pv-choose"), html.indexOf("call-h"));
     expect(side).toContain('href="#call"');

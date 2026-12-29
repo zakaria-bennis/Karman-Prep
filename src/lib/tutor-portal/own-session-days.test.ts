@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MOST_WEEKS, weekly, weeksUntil } from "./own-session-days";
+import { MOST_WEEKS, movedRow, weekly, weeksBetween, weeksUntil } from "./own-session-days";
 
 describe("a weekly session's days", () => {
   it("keeps the same time on the tutor's wall when the clocks change", () => {
@@ -21,5 +21,29 @@ describe("a weekly session's days", () => {
     expect(weeksUntil("2027-01-01T18:00:00Z", "2028-03-11")).toBe(MOST_WEEKS);
     expect(weeksUntil("2027-01-01T18:00:00Z", null)).toBe(8);
     expect(weekly("2027-01-01T18:00:00.000Z", 99, "UTC")).toHaveLength(MOST_WEEKS);
+  });
+});
+
+describe("moving a weekly row", () => {
+  const zone = "America/New_York";
+  // 6 PM, weekly, across March 14, 2027
+  const row = weekly("2027-03-03T23:00:00.000Z", 4, zone).map((start, id) => ({ id, start }));
+
+  it("takes every later week to the new day, at one time on the wall", () => {
+    expect(movedRow(row, row[1].start, "2027-03-12T00:30:00.000Z", zone)).toEqual([
+      { of: row[1], to: "2027-03-12T00:30:00.000Z" }, // 7:30 PM
+      { of: row[2], to: "2027-03-18T23:30:00.000Z" },
+      { of: row[3], to: "2027-03-25T23:30:00.000Z" },
+    ]);
+  });
+
+  it("leaves out one on another day or hour, and keeps the gap of a canceled week", () => {
+    const other = { id: 9, start: "2027-03-12T23:00:00.000Z" };
+    const moved = movedRow([row[0], other, row[2]], row[0].start, "2027-03-04T23:00:00.000Z", zone);
+    expect(moved.map((m) => m.to)).toEqual([
+      "2027-03-04T23:00:00.000Z",
+      "2027-03-18T22:00:00.000Z",
+    ]);
+    expect(weeksBetween(row[0].start, "2027-03-11T00:00:00.000Z", zone)).toBeNull();
   });
 });

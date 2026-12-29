@@ -40,6 +40,8 @@ export type RunRow = PlanRunRow & {
   scope: string | null;
   /** How many were asked and right, and the predicted score, where its kind gives one. */
   total: number | null;
+  /** A mistake set's: how many were answered. */
+  answered?: number | null;
   right: number | null;
   predicted: { reading: number; math: number; total: number } | null;
   /** Coins it still owes, and a Second chance bought and not yet counted (unpaid-coins.ts). */
@@ -50,7 +52,7 @@ export type RunRow = PlanRunRow & {
 export type FinishedRun = RunRow & { completed_at: string };
 const RUN_COLUMNS = [
   "id, kind, run_key, started_at, completed_at, scope",
-  "total:result->total, right:result->right, predicted:result->predicted",
+  "total:result->total, answered:result->answered, right:result->right, predicted:result->predicted",
   "unpaid:result->play->coins->unpaid",
   "rescued:form->play->>rescued, rescue_counted:result->play->>rescued",
   "mode:form->play->>mode, skill:form->play->>skillId",

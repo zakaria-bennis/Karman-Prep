@@ -15,6 +15,8 @@ export type Missed = {
   catalogSkillId: string;
   sourceId: string;
   at: string;
+  /** How many times it was missed: every wrong answer, in quizzes, exams and the challenge. */
+  times?: number;
   exam?: number;
   /** Missed in the Daily Challenge, whose questions are hard ones on every plan: read at every level. */
   challenge?: true;
@@ -139,25 +141,30 @@ export async function missedQuestions(clerkId: string): Promise<Missed[]> {
   // each question's latest wrong answer, newest first
   const latest = new Map<string, Missed>();
   for (const r of wrong)
-    if (!latest.has(r.question_id))
+    if (latest.has(r.question_id)) latest.get(r.question_id)!.times! += 1;
+    else
       latest.set(r.question_id, {
         questionId: r.question_id,
         catalogSkillId: r.skill_id,
         sourceId: sourceOfAnswer(r),
         at: r.answered_at,
+        times: 1,
         tag: tagOf(r.quiz_questions),
       });
   for (const r of exams) {
     const { form, completed_at } = r.exam_sittings;
     const again = latest.get(r.question_id);
     // missed in the exam and missed again in a review since: the later miss counts
-    if (again) again.exam = form;
-    else
+    if (again) {
+      again.exam = form;
+      again.times! += 1;
+    } else
       latest.set(r.question_id, {
         questionId: r.question_id,
         catalogSkillId: "",
         sourceId: r.question_id,
         at: completed_at,
+        times: 1,
         exam: form,
         tag: tagOf(r.quiz_questions),
       });
@@ -167,6 +174,7 @@ export async function missedQuestions(clerkId: string): Promise<Missed[]> {
     const known = latest.get(r.question_id);
     if (known) {
       known.challenge = true;
+      known.times! += 1;
       if (time(r.answered_at) > time(known.at)) known.at = r.answered_at;
     } else
       latest.set(r.question_id, {
@@ -174,6 +182,7 @@ export async function missedQuestions(clerkId: string): Promise<Missed[]> {
         catalogSkillId: "",
         sourceId: sourceOfAnswer(r),
         at: r.answered_at,
+        times: 1,
         challenge: true,
         tag: tagOf(r.quiz_questions),
       });

@@ -30,6 +30,7 @@ import { requestOf } from "./play/requestOf";
 import { knowOf } from "./knowOf";
 import { useWarm } from "./play/warm";
 import { usePlay } from "./play/usePlay";
+import type { Section } from "./skills72";
 import { useStill } from "@/lib/painting/useStill";
 
 const LOOP =
@@ -509,7 +510,7 @@ export function Modes({
 }: {
   workshops?: boolean;
   /** The section these are for: its Endless mode runs the whole section. */
-  section?: string;
+  section?: Section;
 }) {
   const real = usePortalData();
   const gate = real && { planId: real.planId, access: real.access };
