@@ -139,7 +139,7 @@
   /* the mouse on the X: the answer already grays a little, so what a press will do is seen first */
   :global(:is([data-ink-choice], [data-figure-choice])):has(.cross[aria-pressed="false"]:hover)
     > :not(:has(.cross)) {
-    opacity: 0.62;
+    opacity: 0.85;
   }
 }
 
