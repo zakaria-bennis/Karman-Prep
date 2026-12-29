@@ -17,6 +17,11 @@ export const SCENES: readonly ExamSceneEntry[] = [
     night: () => import("./northern-lights/night"),
   },
   {
+    id: "koi",
+    day: () => import("./koi/day"),
+    night: () => import("./koi/night"),
+  },
+  {
     id: "bloom",
     day: () => import("./bloom/day"),
     night: () => import("./bloom/night"),
