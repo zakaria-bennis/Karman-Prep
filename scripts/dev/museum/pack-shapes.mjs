@@ -24,6 +24,8 @@ const FINE = {
   "water-brass": 0.6,
   "book-sun": 0.6,
   "water-tree": 1.5,
+  "water-apple": 0.3,
+  "water-bitten": 0.3,
   "water-roots": 1.5,
   "book-ground": 1.6,
   toy: 4,

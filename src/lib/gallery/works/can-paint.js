@@ -13,9 +13,10 @@ export const LEAVES = /* glsl */ `${PRE}
 ${SHOW}
 varying vec4 vLeaf;
 uniform vec3 uSunAt, uSunIs, uTint, uTint2;
-uniform float uGlow, uFlash, uDry, uPetal;
+uniform float uGlow, uFlash, uPetal;
 void main() {
   if (vTone.w < 0.004) discard;
+  float dry_ = vTone.y;
   vec3 v = normalize(uEyeAt - vAt), n = normalize(vN);
   float back = step(dot(n, v), 0.0);
   if (back > 0.5) n = -n;
@@ -24,28 +25,33 @@ void main() {
   float veins = max(rib, 0.55 * mix(smoothstep(0.10 + fs, 0.0, side_), 0.25, clamp(fs * 2.2 - 0.3, 0.0, 1.0)) * smoothstep(0.0, 0.05, abs(u)));
   vec3 deep = mix(vec3(0.022, 0.058, 0.015), vec3(0.062, 0.102, 0.020), chance_ * chance_), fresh = vec3(0.125, 0.180, 0.030);
   vec3 base = mix(deep, fresh, young * 0.85 + 0.12 * chance_);
-  vec3 sere = mix(vec3(0.38, 0.27, 0.05), vec3(0.17, 0.085, 0.030), smoothstep(0.45, 1.0, uDry + 0.3 * (chance_ - 0.5)));
-  base = mix(base, sere, smoothstep(0.05, 0.6, uDry + 0.35 * (rough3(vec3(u * 9.0, along_ * 7.0, chance_ * 30.0)) - 0.5) + 0.25 * abs(u) * uDry));
-  base = mix(base, mix(uTint, uTint2, smoothstep(0.0, 0.55, along_)), uPetal);
+  /* it yellows first, from the edges in; then it is straw, with crisp brown edges and spots */
+  float worn = rough3(vec3(u * 9.0, along_ * 7.0, chance_ * 30.0)), crisp = smoothstep(0.42, 0.75, worn + 0.9 * abs(u) + 0.25 * (chance_ - 0.5)) * smoothstep(0.55, 1.0, dry_);
+  vec3 sere = mix(vec3(0.44, 0.36, 0.055), mix(vec3(0.40, 0.29, 0.13), vec3(0.30, 0.20, 0.095), chance_), smoothstep(0.35, 0.95, dry_));
+  sere = mix(sere, vec3(0.15, 0.085, 0.040), crisp * 0.75);
+  base = mix(base, sere, smoothstep(0.05, 0.5, dry_ + 0.35 * (worn - 0.5) + 0.25 * abs(u) * dry_));
+  vec3 bloom = mix(uTint, uTint2, smoothstep(0.0, 0.55, along_));
+  base = mix(base, mix(bloom, mix(vec3(0.30, 0.13, 0.075), vec3(0.17, 0.065, 0.045), along_), smoothstep(0.1, 0.9, dry_)), uPetal);
+  veins *= 1.0 - 0.72 * dry_;
   base *= mix(1.0, 0.72, veins * (1.0 - uPetal)) * mix(1.0, 1.25, back);
-  vec3 thru = mix(base * vec3(1.9, 1.9, 0.6), base * 1.2, max(uPetal, uDry)) * mix(1.0, 0.45, veins);
+  vec3 thru = mix(base * vec3(1.9, 1.9, 0.6), base * 1.2, max(uPetal, dry_)) * mix(1.0, 0.45, veins);
   float ao = mix(0.16, 1.0, vTone.x), shut = unshaded(vBay, n);
   vec3 l = uLamp - vBay; float d2 = dot(l, l); l = normalize(l);
   vec3 key = mix(vec3(22.0, 17.0, 11.0) * uKey, vec3(38.0, 34.0, 28.0), uDay) / d2 * mix(0.35, 1.0, shut);
-  vec3 c = lit(n, v, l, key, base, vec3(0.04), mix(0.42, 0.8, uDry), 0.25);
+  vec3 c = lit(n, v, l, key, base, vec3(0.04), mix(0.42, 0.8, dry_), 0.25);
   c += key * thru / 3.1416 * max(0.0, -dot(n, l)) * 0.8;
   /* the sun, or the moon, stands behind: it shines through them */
   vec3 s = uSunAt - vBay; float far_ = length(s); s /= far_;
   float glare = pow(max(0.0, dot(-v, s)), 5.0);
   c += uSunIs * (thru * max(0.0, -dot(n, s)) * (0.06 + 1.5 * glare * glare) * mix(0.10, 1.0, vTone.x * vTone.x) + base * max(0.0, dot(n, s)) * 0.12 * vTone.x);
   c += (base + 0.35 * thru) * see(normalize(n + vec3(0.0, 0.35, 0.2)), 0.9) * ao * mix(0.55, 0.8, uDay);
-  c += 0.04 * see(reflect(-v, n), 0.42) * ao * (1.0 - uDry);
+  c += 0.04 * see(reflect(-v, n), 0.42) * ao * (1.0 - dry_);
   c += (glowOn(vAt, n) + glowOn2(vAt, n)) * (base + 0.4 * thru) / 3.1416;
   if (uPaneSky.z > 0.0) c += paneOn(vBay, n, v, base + 0.25 * thru, vec3(0.04), 0.6, vTone.x) * 0.7;
   /* night: what it drank by moonlight it gives back, along its veins */
   float pulse_ = 0.75 + 0.25 * sin(uTime * 1.3 + chance_ * 9.0 + vAt.x * 3.0);
   vec3 lamp_ = mix(vec3(0.42, 0.78, 0.16), vec3(1.0, 0.72, 0.20), chance_ * 0.75 + young * 0.25);
-  c += (1.0 - uDry) * (1.0 - uPetal) * lamp_ * ((0.015 + 0.95 * veins * veins) * uGlow * pulse_ * (0.12 + 0.88 * vTone.x * vTone.x) + (young * 0.9 + 0.25) * uFlash * (0.35 + veins));
+  c += (1.0 - dry_) * (1.0 - uPetal) * lamp_ * ((0.015 + 0.95 * veins * veins) * uGlow * pulse_ * (0.12 + 0.88 * vTone.x * vTone.x) + (young * 0.9 + 0.25) * uFlash * (0.35 + veins));
   gl_FragColor = uRaw > 0.5 ? vec4(c, 1.0) : vec4(film(c) + (grainy(gl_FragCoord.xy) - 0.5) / 255.0, 1.0);
 }`;
 

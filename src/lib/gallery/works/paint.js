@@ -63,6 +63,9 @@ uniform vec2 uGhost; /* how much of it is there, how much light it gives */
 uniform vec4 uWet; /* where the water fell, how far it has run, how much is left */
 uniform float uFlow;
 #endif
+#ifdef APPLE
+uniform float uRipe; /* from green to red */
+#endif
 #ifdef GROW
 varying float vThick; /* what has not grown yet is not there */
 #endif
@@ -268,6 +271,19 @@ void main() {
   base = mix(base, lichen, old_ * smoothstep(0.60, 0.82, rough3(vRest * 11.0)) * 0.45);
   base *= 0.65 + 0.7 * rough3(vRest * vec3(70.0, 22.0, 70.0));
   r = 0.82;
+#endif
+#ifdef APPLE
+  /* streaks from its stem down, a paler hollow at the top, fine pale dots; inside, flesh; and a woody stem with one leaf */
+  { float a_ = atan(vRest.x, vRest.z), up_ = vRest.y / 0.031, run_ = rough3(vec3(sin(a_) * 7.0, cos(a_) * 7.0, up_ * 0.7)) * 0.6 + rough3(vec3(sin(a_) * 19.0, cos(a_) * 19.0, up_ * 1.1)) * 0.4;
+    vec3 green_ = vec3(0.235, 0.330, 0.045), red_ = mix(vec3(0.56, 0.024, 0.020), vec3(0.66, 0.20, 0.035), smoothstep(0.48, 0.78, run_ + 0.12 * up_));
+    red_ = mix(red_, vec3(0.62, 0.42, 0.075), smoothstep(0.62, 0.92, up_ + 0.35 * (run_ - 0.5)) * 0.8);
+    base = mix(green_, red_, smoothstep(0.0, 1.0, uRipe * 1.5 - 0.5 * run_));
+    base = mix(base, vec3(0.80, 0.62, 0.34), smoothstep(0.80, 0.90, rough3(vRest * 640.0)) * 0.35);
+    float flesh_ = smoothstep(0.35, 0.65, vTone.z);
+    base = mix(base, vec3(0.88, 0.78, 0.52) * (0.92 + 0.16 * rough3(vRest * 420.0)), flesh_);
+    float leaf_ = smoothstep(0.35, 0.45, vTone.w) * smoothstep(0.65, 0.55, vTone.w), wood_ = smoothstep(0.75, 0.9, vTone.w);
+    base = mix(mix(base, vec3(0.065, 0.125, 0.022), leaf_), vec3(0.10, 0.060, 0.030), wood_);
+    r = mix(mix(uRough.x, uRough.y, max(flesh_, wood_)), 0.5, leaf_); soft = 0.25 * flesh_; m = normalize(mix(m, normalize(vN * sign(dot(vN, v))), 0.6)); }
 #endif
 #ifdef PICTURE
   base = texture2D(uSkin, vTone.xy * 255.0 / 250.0).rgb;
