@@ -1,13 +1,12 @@
-# Home on a phone: three versions to choose from
+# Home on a phone, tightened
 
-Pictures only. Nothing on the site has changed. Every phone is 390 wide, at the height Safari shows.
+The founder's answer to the three mockups (2026-12-30): keep today's design, make the ten ways compact as on a
+computer, and cut empty space without crowding it. These pictures are the real page, not drawings. The founder
+reviews in dark mode, so only that is kept here; light mode is built and checked the same way.
 
-- `home-A-day.jpg`, `home-A-night.jpg`: one window that changes when a name is tapped
-- `home-B-day.jpg`, `home-B-night.jpg`: a deck of large cards to swipe
-- `home-C-day.jpg`, `home-C-night.jpg`: three groups that open with a tap
-- `home-A-moves.gif`, `home-B-moves.gif`, `home-C-moves.gif`: the ten tools, moving
-- `compare-first-screens.jpg`: the three first screens side by side
-- `question-light-button.jpg`: when the light and dark button hides
-- `question-for-tutors.jpg`: what replaces the small laptop on For tutors
+- `home-night.jpg`: an iPhone (390 by 664, the height between Safari's bars)
+- `small-iphone-night.jpg`: a small iPhone (375 by 629)
+- `home-scroll-night.mp4`: a scroll through the page, with the light and dark button sliding
+  away while the page moves
 
-All three share the plain top bar, the shorter folding footer and the closed gaps.
+The styles are in `src/app/(site)/styles/home-phone.css`; the button is in `film.css` and `live/tuck.ts`.
