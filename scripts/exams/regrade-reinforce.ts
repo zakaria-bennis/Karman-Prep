@@ -11,6 +11,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { gradeAgainst } from "@/lib/assembler/run-view";
 import { MODULE_ORDER, moduleOf } from "@/lib/exams/plan";
+import { scoredAs } from "@/lib/exams/learning-hold";
 import { loadExamQuestions } from "@/lib/exams/questions";
 import { reinforceSkills, type ReinforceSkill, type ScoredAnswer } from "@/lib/exams/reinforce";
 import type { ExamResult } from "@/lib/exams/result";
@@ -52,7 +53,7 @@ async function main() {
         if (!q) continue;
         answers.push({
           section: q.engine.section,
-          item: q.engine,
+          item: scoredAs(sitting.form, q.engine),
           correct:
             saved?.is_correct ?? (saved?.answer ? gradeAgainst(saved.answer, q.snapshot) : false),
           trial: part.trialIds.includes(id),
