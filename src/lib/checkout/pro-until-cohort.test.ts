@@ -150,7 +150,7 @@ describe("said before paying", () => {
     expect(
       await seatOpensLine({ full: false, startDay: MAY.startDate, student: STUDENT, now })
     ).toBe(
-      `${day} Pay in full and it opens one month before. Your Pro plan stays on until then and ends that day. Any time left on it isn't refunded.`
+      `${day} Pay in full and it opens one month before. Your Pro plan stays on until then and ends that day. It's billed as usual until then, including when a free trial ends. Any time left on it isn't refunded.`
     );
     m.subs = [];
     expect(
@@ -169,7 +169,7 @@ describe("said before paying", () => {
       now,
     });
     expect(line).toBe(
-      "Everything in Pro opens two weeks before the first class. Pay in full and it opens one month before. If Ava already has a Pro plan, it stays on until then and ends that day. Any time left on it isn't refunded."
+      "Everything in Pro opens two weeks before the first class. Pay in full and it opens one month before. If Ava already has a Pro plan, it stays on until then and ends that day. It's billed as usual until then, including when a free trial ends. Any time left on it isn't refunded."
     );
   });
 
@@ -184,8 +184,16 @@ describe("said before paying", () => {
     expect(
       await seatOpensLine({ full: true, startDay: MAY.startDate, student: STUDENT, now })
     ).toBe(
-      "Everything in Pro opens on February 1, one month before the first class. Your Pro plan stays on until then and ends that day. Any time left on it isn't refunded."
+      "Everything in Pro opens on February 1, one month before the first class. Your Pro plan stays on until then and ends that day. It's billed as usual until then, including when a free trial ends. Any time left on it isn't refunded."
     );
+  });
+
+  it("a student on the free trial hears that it is billed until the seat opens", async () => {
+    m.subs[0].status = "trialing";
+    for (const full of [true, false])
+      expect(
+        await seatOpensLine({ full, startDay: MAY.startDate, student: STUDENT, now })
+      ).toContain("billed as usual until then, including when a free trial ends");
   });
 
   it("inside the last month, paying in full opens it right away", async () => {

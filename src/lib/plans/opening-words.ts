@@ -22,13 +22,17 @@ export const seatWaitsLine = (seat: SeatWaits) =>
 /** Said to a parent, beside their student's plan. */
 export const childWaitsLine = (seat: SeatWaits) => `The Cohort opens ${opensWhen(seat)}`;
 
+/** Paying for the seat stops no bill before it opens, and a trial becomes a paid plan meanwhile. */
+const billed = (many = false) =>
+  `${many ? "They're" : "It's"} billed as usual until then, including when a free trial ends.`;
+
 /** A Pro plan that goes on until the seat opens, said before the seat is paid. */
 export const staysUntilLine = (names: readonly string[], student: string | null) =>
-  `${student ? `${student}'s` : "Your"} ${names.join(" and ")} ${names.length > 1 ? "plans stay on until then and end" : "plan stays on until then and ends"} that day. Any time left on ${names.length > 1 ? "them" : "it"} isn't refunded.`;
+  `${student ? `${student}'s` : "Your"} ${names.join(" and ")} ${names.length > 1 ? "plans stay on until then and end" : "plan stays on until then and ends"} that day. ${billed(names.length > 1)} Any time left on ${names.length > 1 ? "them" : "it"} isn't refunded.`;
 
 /** The same for a parent, when the student's plans cannot be named. */
 export const ifStaysUntilLine = (firstName: string | null) =>
-  `If ${firstName?.trim() || "your student"} already has a Pro plan, it stays on until then and ends that day. Any time left on it isn't refunded.`;
+  `If ${firstName?.trim() || "your student"} already has a Pro plan, it stays on until then and ends that day. ${billed()} Any time left on it isn't refunded.`;
 
 /** Before paying for Pro while a Cohort seat waits to open: what becomes of the plan that day. */
 export const proUntilCohortLine = (seat: SeatWaits, student: string | null, year: boolean) => {
