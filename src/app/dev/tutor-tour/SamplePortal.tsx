@@ -6,6 +6,7 @@ import { useState } from "react";
 import TutorPortal from "@/app/tutor/_portal/Shell";
 import { SampleViews } from "@/app/tutor/_portal/useStudentView";
 import type { TutorCalendar } from "@/lib/tutor-portal/types";
+import { busyTutor } from "./busy";
 import { FIRST, sampleStudent, sampleTutor } from "./sample";
 
 type Own = "off" | NonNullable<TutorCalendar["linked"]>["state"];
@@ -13,14 +14,16 @@ type Own = "off" | NonNullable<TutorCalendar["linked"]>["state"];
 export default function SamplePortal({
   now,
   after,
+  busy,
   own,
 }: {
   now: number;
   after: boolean;
+  busy: boolean;
   own?: Own;
 }) {
   const [data] = useState(() => ({
-    ...sampleTutor(now, after),
+    ...(busy ? busyTutor(now) : sampleTutor(now, after)),
     calendar: own ? calendarOf(own) : null,
   }));
   const [views] = useState(() => {
