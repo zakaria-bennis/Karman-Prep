@@ -158,8 +158,8 @@ The quiz flows read this through `src/lib/assembler/plan-gate.ts`.
     Private hours go on meanwhile (`checkout/pro-until-cohort.ts`). Only seats
     sold on these terms have a row (`cohort-deposits.ts`); every earlier seat is
     open from the start, and a deposit of 2026-12-28 to 30 opens at once when paid up.
-    A Cohort student has their own study plan from the day they pay until the first
-    class day, once the class has homework (`student/class-work.ts`).
+    A Cohort student has their own study plan from the day the seat opens
+    (`openedAt`) until the first class day, once the class has homework (`student/class-work.ts`).
   - Private 10 and Private 20 never end with an SAT while any of their hours
     are not yet held (founder, 2026-12-17: "they're going to get what they paid
     for"): unbooked, or booked for a session still to come. Once every hour is

@@ -1,6 +1,6 @@
-// A Cohort student's own study plan (founder, 2026-12-30: "Yes, from day one"): from the day they pay, in full
-// or with the deposit, whether the seat is waiting or open, until the first class day with homework set. Invented
-// students.
+// A Cohort student's own study plan (founder, 2026-12-30: "The study plan opens the day their pro membership
+// unlocks"): from the day the seat opens until the first class day with homework set. Before it opens they have
+// what a Free student has. Invented students.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SKILLS72 } from "@/lib/skills/ids72";
 import { addDayKey } from "@/lib/dates/calendar-days";
@@ -144,7 +144,7 @@ beforeEach(() => {
 afterEach(() => void vi.restoreAllMocks());
 
 describe("before the class starts", () => {
-  it("paid in full early: the seat waits, and the plan is there", async () => {
+  it("paid in full early: the seat waits, on Free", async () => {
     for (const placed of [false, true]) {
       const seen = await open({ starts: 90, placed });
       expect(seen.data.planId).toBe("free");
@@ -167,7 +167,7 @@ describe("before the class starts", () => {
     has(seen);
   });
 
-  it("with the deposit: waiting, then open two weeks before, with no gap", async () => {
+  it("with the deposit: on Free, then open two weeks before with the plan", async () => {
     const waits = await open({ starts: 20, deposit: true });
     expect(waits.data.planId).toBe("free");
     has(waits);
@@ -184,33 +184,88 @@ describe("before the class starts", () => {
   });
 });
 
-describe("the plan is theirs from day one, never behind Free's trial", () => {
+describe("before Pro opens, exactly what a Free student has", () => {
   const startedOn = (days: number) => ({
     study_plans: [{ user_id: MADE_UP.userId, started_on: addDayKey(today, -days), focus: null }],
   });
-  const locks = (seen: Awaited<ReturnType<typeof open>>) =>
-    seen.tasks
-      .filter((w) => w.from >= 0 && w.state !== "done" && w.task?.type !== "cards")
-      .map((w) => w.task?.locked);
 
   it.each([
-    ["in full, day 4", { starts: 90 }, 3],
-    ["in full, week 5", { starts: 90 }, 30],
-    ["with the deposit, day 4", { starts: 60, deposit: true }, 3],
-    ["with the deposit, week 5", { starts: 60, deposit: true }, 30],
-  ] as const)("%s: every task is open", async (_, seat, days) => {
-    for (const placed of [false, true]) {
-      const seen = await open({ ...seat, placed, more: startedOn(days) });
-      expect(seen.data.planId).toBe("free");
-      expect(locks(seen).length).toBeGreaterThan(0);
-      expect(locks(seen)).not.toContain(true);
+    ["in full", { starts: 90 }],
+    ["with the deposit", { starts: 60, deposit: true }],
+  ] as const)("%s: the same page, on day 1, day 4 and in week 5", async (_, seat) => {
+    for (const days of [0, 3, 30]) {
+      const free = await open({ ...seat, refunded: true, placed: false, more: startedOn(days) });
+      for (const placed of [false, true]) {
+        const seen = await open({ ...seat, placed, more: startedOn(days) });
+        expect(seen.data.planId).toBe("free");
+        expect(seen.data.homework?.weekNow).toBe(free.data.homework?.weekNow);
+        expect(seen.tasks).toEqual(free.tasks);
+      }
     }
   });
 
-  it("a Free student with no seat still waits behind it from day 4", async () => {
-    const seen = await open({ starts: 90, refunded: true, placed: false, more: startedOn(3) });
-    expect(locks(seen).length).toBeGreaterThan(0);
-    expect(locks(seen).every(Boolean)).toBe(true);
+  it("the first days are open and the rest wait behind the trial", async () => {
+    const locked = async (days: number) =>
+      (await open({ starts: 90, more: startedOn(days) })).tasks
+        .filter((w) => w.from === 0 && w.state !== "done" && w.task?.type !== "cards")
+        .map((w) => w.task?.locked);
+    expect(await locked(0)).not.toContain(true);
+    expect(await locked(3)).not.toContain(false);
+  });
+});
+
+describe("the day Pro opens", () => {
+  const set = (day: number, n: number, done?: true) => ({
+    id: `set:${SKILLS72[n].id}:${addDayKey(today, day)}`,
+    type: "set",
+    skillId: SKILLS72[n].id,
+    since: addDayKey(today, day),
+    ...(done ? { done } : {}),
+  });
+  /** On Free's plan for a month, with one set done and one left yesterday. */
+  const month = {
+    study_plans: [{ user_id: MADE_UP.userId, started_on: addDayKey(today, -30), focus: null }],
+    study_plan_days: [
+      {
+        user_id: MADE_UP.userId,
+        day: addDayKey(today, -1),
+        tasks: [set(-1, 20, true), set(-1, 21)],
+      },
+    ],
+  };
+  /** The seat opened today, whenever it was paid. */
+  const opened = (paidInFull: boolean) => ({
+    ...month,
+    cohort_deposits: [
+      {
+        checkout_session_id: REF,
+        program_id: null,
+        cohort_id: CLASS,
+        start_day: addDayKey(today, 12),
+        paid_at: ago(20),
+        paid_in_full_at: paidInFull ? ago(20) : null,
+        opens_at: `${today}T06:00:00.000Z`,
+        full_month_before: true,
+      },
+    ],
+  });
+
+  it.each([true, false])("the plan starts fresh, all of it open (in full: %s)", async (full) => {
+    const seen = await open({ starts: 12, more: opened(full) });
+    expect(seen.data.planId).toBe("cohort");
+    expect(seen.data.homework?.weekNow).toBe(1);
+    expect(seen.tasks.some((w) => w.from >= 0)).toBe(true);
+    expect(seen.tasks.every((w) => !w.task?.locked)).toBe(true);
+    // what was left on Free is not carried over, and what was done still shows on its day
+    const before = seen.tasks.filter((w) => w.from < 0);
+    expect(before.map((w) => [w.task?.skillId, w.state])).toEqual([[SKILLS72[20].id, "done"]]);
+    expect(seen.tasks.some((w) => w.task?.id === set(-1, 21).id)).toBe(false);
+  });
+
+  it("counts its weeks from the opening, not from the purchase or Free", async () => {
+    const more = opened(true);
+    more.cohort_deposits[0].opens_at = ago(8);
+    expect((await open({ starts: 12, more })).data.homework?.weekNow).toBe(2);
   });
 });
 

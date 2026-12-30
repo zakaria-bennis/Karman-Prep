@@ -97,6 +97,8 @@ export interface PlanSource {
   endsAt: string | null;
   /** The tutor paying for a tutor-affiliate grant. */
   sponsorUserId?: string;
+  /** A Cohort seat bought: when its Pro opened (cohort-opening.ts), which the study plan counts from. */
+  openedAt?: string;
 }
 
 export interface ResolvedPlan extends PlanAccess {

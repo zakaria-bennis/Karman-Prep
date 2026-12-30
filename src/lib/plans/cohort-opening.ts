@@ -130,6 +130,15 @@ export function openingOf(
   };
 }
 
+/** The day (ISO) an open seat's Pro opened: its opening, or when it was paid if that came later. */
+export function openedAt(seat: DepositSeat | undefined, paidAt: string, now: Date): string {
+  const kept = seat?.opensAt ? new Date(seat.opensAt) : null;
+  const at = seat ? (kept ?? opensOn(seat.startDay, seat.paidInFull && seat.monthWhenFull)) : null;
+  return at && at.getTime() <= now.getTime() && at.getTime() > Date.parse(paidAt)
+    ? at.toISOString()
+    : paidAt;
+}
+
 /** "February 15": the opening day in Central, the clock it is counted in. */
 export const openingDay = (at: string): string =>
   new Date(at).toLocaleDateString("en-US", {

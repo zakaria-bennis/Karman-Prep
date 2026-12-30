@@ -1,7 +1,7 @@
 import "server-only";
 /*
- * When a Cohort student's own study plan steps aside (founder, 2026-12-30: they have it from the day they pay,
- * "and when class starts, the tutor's homework takes over"): on the first class day, once the class has
+ * When a Cohort student's own study plan steps aside (founder, 2026-12-30: it "opens the day their
+ * pro membership unlocks", and "when class starts, the tutor's homework takes over"): on the first class day, once the class has
  * homework. Homework set before that day is shown beside the plan, and a class that has started with none
  * leaves the plan where it is, so Homework is never empty.
  */

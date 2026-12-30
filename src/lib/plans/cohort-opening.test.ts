@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { DEPOSIT_OPENS, FULL_OPENS, NEXT_PROGRAMS, NOT_RUNNING } from "@/lib/marketing/offer";
 import {
+  openedAt,
   openingDay,
   openingOf,
   opensOn,
@@ -126,6 +127,24 @@ describe("the opening day", () => {
     expect(programStartDay(NOT_RUNNING[0], "2027-01-04")).toBeNull();
     // a cohort the site no longer lists keeps the day it was sold with
     expect(programStartDay("cohort-gone", "2027-01-11")).toBe("2027-01-11");
+  });
+});
+
+describe("the day an open seat's Pro opened", () => {
+  const now = new Date("2027-02-20T12:00:00.000Z");
+  const seat = { paidInFull: true, monthWhenFull: true, startDay: "2027-03-01", opensAt: null };
+
+  it("is its opening, by how it was paid, and the kept one once a class moved", () => {
+    expect(openedAt(seat, PAID_AT, now)).toBe("2027-02-01T06:00:00.000Z");
+    expect(openedAt({ ...seat, paidInFull: false }, PAID_AT, now)).toBe("2027-02-15T06:00:00.000Z");
+    const opensAt = "2027-02-10T06:00:00.000Z";
+    expect(openedAt({ ...seat, startDay: "2027-04-01", opensAt }, PAID_AT, now)).toBe(opensAt);
+  });
+
+  it("is the day it was paid when that came later, or for a seat open from the start", () => {
+    const late = "2027-02-18T18:00:00.000Z";
+    expect(openedAt(seat, late, now)).toBe(late);
+    expect(openedAt(undefined, PAID_AT, now)).toBe(PAID_AT);
   });
 });
 

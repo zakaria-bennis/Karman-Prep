@@ -18,7 +18,7 @@ import {
   type SubscriptionPlanId,
 } from "./catalog";
 import { accessDateOf, type SatDateMove } from "./access-date";
-import { openingOf, type DepositSeats, type SeatWaits } from "./cohort-opening";
+import { openedAt, openingOf, type DepositSeats, type SeatWaits } from "./cohort-opening";
 import { cohortSatFor, NO_COHORT_SATS, type CohortSats } from "./cohort-sat";
 import { isPurchaseAccessOpen, purchaseAccessEndsAt } from "./purchase-access";
 import {
@@ -150,8 +150,10 @@ export function resolvePlan(input: {
     const forHours = satOver && isPrivatePlan(grant.planId) && input.privateHoursLeft === true;
     if (satOver && !forHours) continue;
     // a Cohort seat opens two weeks before its first class, or a month when paid in full
-    if (purchase && grant.planId === "cohort" && grant.sourceRef) {
-      const opening = openingOf(input.depositSeats?.[grant.sourceRef], now);
+    const seat = grant.sourceRef ? input.depositSeats?.[grant.sourceRef] : undefined;
+    const cohort = purchase && grant.planId === "cohort";
+    if (cohort) {
+      const opening = openingOf(seat, now);
       if (!opening.open) {
         waiting.push({ at: opening.at, ...(opening.full ? { full: true as const } : {}) });
         continue;
@@ -166,6 +168,7 @@ export function resolvePlan(input: {
           ? earlier(grant.expiresAt, purchaseAccessEndsAt(satDay))
           : grant.expiresAt,
       ...(sponsor ? { sponsorUserId: sponsor } : {}),
+      ...(cohort ? { openedAt: openedAt(seat, grant.startsAt, now) } : {}),
     });
   }
   sources.sort((a, b) => compareGenerosity(a.planId, b.planId));

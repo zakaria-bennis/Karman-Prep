@@ -131,9 +131,9 @@ export async function loadStudyPlan(
     /** The student's own load: today is built and kept. */
     own: boolean;
     free: boolean;
-    /** A Cohort seat is paid for and not open yet: the plan is theirs from day one, so no day of it waits behind
-     *  the trial. Free's one exam is still all that is open to them. */
-    paid?: boolean;
+    /** When a Cohort student's Pro opened: the plan starts that day (founder, 2026-12-30), and its days and
+     *  weeks count from then, whatever they did on Free before. */
+    opened?: string;
     satDate: string | null;
     /** The skills' levels by name (PortalData.skills). */
     levels: Readonly<Record<string, number>>;
@@ -165,7 +165,9 @@ export async function loadStudyPlan(
     ]);
     const runs = planRuns(runRows, planSince(nowMs));
     const plan = account.study_plans;
-    const startedOn = plan?.started_on ?? today;
+    const opened = input.opened ? dayKey(input.opened) : "";
+    const first = plan?.started_on ?? today;
+    const startedOn = first > opened ? first : opened;
     const all = account.study_plan_days
       .filter((d) => d.day <= today)
       .slice(0, 600)
@@ -181,7 +183,12 @@ export async function loadStudyPlan(
           })),
       }))
       .reverse();
-    const stored = all.filter((d) => d.day >= since);
+    const stored = all.filter((d) => d.day >= since && d.day >= opened);
+    // what was done before it opened still shows on its day
+    const before = marked(
+      all.filter((d) => d.day >= since && d.day < opened),
+      runs
+    ).map((d) => ({ ...d, tasks: d.tasks.filter((t) => t.done) }));
     const choice = readStudyChoice(input.prefs);
     const student = studentOf({
       today,
@@ -245,7 +252,7 @@ export async function loadStudyPlan(
     const days = [...earlier, shown];
     const freeDay = input.freeFrom ? dayKey(input.freeFrom) : startedOn;
     const locked = (day: string) =>
-      input.free && !input.paid && !planOpenOnFree(freeDay > startedOn ? freeDay : startedOn, day);
+      input.free && !planOpenOnFree(freeDay > startedOn ? freeDay : startedOn, day);
     // to the end of next week, as far as the page steps
     const ahead = forecast({
       today,
@@ -257,7 +264,7 @@ export async function loadStudyPlan(
     const sat = input.exams.map((x) => dayKey(x.completed_at));
     return {
       ...base,
-      work: [...days, ...ahead].flatMap((d) =>
+      work: [...before, ...days, ...ahead].flatMap((d) =>
         d.tasks.map((t) => workOfTask(t, d.day, today, locked(d.day)))
       ),
       weekNow: weekOf(startedOn, today),

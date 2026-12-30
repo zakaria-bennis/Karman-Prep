@@ -50,6 +50,8 @@ export interface StudentContext {
   homeworkOpen: number;
   /** A tutor, cohort or school teacher can assign this student work. */
   hasTutor: boolean;
+  /** On the Cohort: when its Pro opened, the day their study plan starts. */
+  cohortOpened?: string;
   /** On the Cohort, until their class's homework takes over (class-work.ts); or in a school class; or on Free
    *  or Pro and taught only by the class of a Cohort seat that has not opened yet, or on a Pro plan of their own and an outside tutor's code: their own study plan goes on, with anything set for them beside it. */
   ownPlan?: boolean;
@@ -178,7 +180,7 @@ export async function studentContextFor(
     !!resolved?.sources?.some((s) => s.kind === "tutor-affiliate");
   // a school student has one too, beside the class's homework (founder, 2026-12-30); one in a Cohort or on a
   // Karman tutor's roster follows them
-  // a Cohort student has one from the day they pay until their class's homework takes over (class-work.ts)
+  // a Cohort student has one from the day their Pro opens until their class's homework takes over (class-work.ts)
   let classUnread = false;
   const beforeClass =
     plan.id === "cohort" &&
@@ -193,6 +195,10 @@ export async function studentContextFor(
       classUnread = true;
       return true;
     }));
+  // the newest seat's, for a second cohort
+  const cohortOpened = resolved?.sources
+    ?.flatMap((s) => s.openedAt ?? [])
+    .sort((a, b) => Date.parse(b) - Date.parse(a))[0];
   const hasOwnPlan =
     !taught.failed &&
     !taught.tutors.length &&
@@ -222,6 +228,7 @@ export async function studentContextFor(
     plan,
     planFromTester: resolved ? isTesterPlan(resolved) : false,
     ...(resolved?.cohortOpens ? { cohortOpens: resolved.cohortOpens } : {}),
+    ...(cohortOpened ? { cohortOpened } : {}),
     ...(resolved?.hadPlan ? { hadPlan: resolved.hadPlan } : {}),
     homeworkOpen,
     hasTutor: inCohort || taught.tutors.length > 0 || inSchool || onCode || homeworkOpen > 0,
