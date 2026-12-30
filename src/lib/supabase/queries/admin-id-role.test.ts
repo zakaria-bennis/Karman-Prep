@@ -22,7 +22,12 @@ describe("fetchUserIdAndRole", () => {
       id: "00000000-0000-4000-8000-000000000001",
       role: "student",
     });
-    expect(reads.selects).toEqual(["users:id, role"]);
+    expect(reads.selects).toEqual(["users:id, role, email"]);
+  });
+
+  it("is null for an account that was deleted", async () => {
+    reads.row = { id: "u", role: "student", email: "x@deleted.invalid" };
+    expect(await fetchUserIdAndRole("user_invented_c")).toBeNull();
   });
 
   it("is null for a Clerk user never synced", async () => {

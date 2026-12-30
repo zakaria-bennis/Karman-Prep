@@ -3,18 +3,19 @@
 // record can no longer wait for the intake to create it). Never overwrites: an existing record, and its
 // role, are left exactly as they are. Server only.
 import { currentUser } from "@clerk/nextjs/server";
+import { isErased } from "@/lib/account/erased";
 import { accountName } from "@/lib/moderation/names";
 import { createAdminClient } from "@/lib/supabase/server";
 import { accountEmail } from "./account-email";
 
 /** The `users.id` for this Clerk account, creating a student record if there is none. Null if it could
- *  not be read or made (no Clerk session in this request, or the database refused). */
+ *  not be read or made, or was deleted (no Clerk session in this request, or the database refused). */
 export async function ensureUserRow(clerkId: string): Promise<string | null> {
   const db = createAdminClient();
   const find = async () =>
-    (await db.from("users").select("id").eq("clerk_id", clerkId).maybeSingle()).data?.id ?? null;
+    (await db.from("users").select("id, email").eq("clerk_id", clerkId).maybeSingle()).data;
   const existing = await find();
-  if (existing) return existing;
+  if (existing) return isErased(existing.email) ? null : existing.id;
   let clerk: Awaited<ReturnType<typeof currentUser>> = null;
   try {
     clerk = await currentUser();
@@ -37,5 +38,5 @@ export async function ensureUserRow(clerkId: string): Promise<string | null> {
     console.error("[ensure-user] could not create the record", error);
     return null;
   }
-  return find();
+  return (await find())?.id ?? null;
 }
