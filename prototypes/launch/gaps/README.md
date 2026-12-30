@@ -6,10 +6,10 @@ Where this stands: the inventory and the threads are whole, read from the code, 
 
 ## In numbers
 
-- **966** pages, pop-ups, states, emails, jobs, skills and exams are in the inventory. **342** were opened, or a fault in them was found. **624** were not seen on screen. The rest were checked in the code or by a script.
+- **966** pages, pop-ups, states, emails, jobs, skills and exams are in the inventory. **387** were opened, or a fault in them was found. **579** were not seen on screen. The rest were checked in the code or by a script.
 - **157** threads between people are followed in `threads.md`.
-- **156** gaps: 87 just need building, 26 need your pick, 43 belong to another LAUNCH session.
-- 48 were seen on screen. 108 were read in the code and still have to be seen; they are marked "code".
+- **162** gaps: 93 just need building, 26 need your pick, 43 belong to another LAUNCH session.
+- 61 were seen on screen. 101 were read in the code and still have to be seen; they are marked "code".
 
 ## The ten that hurt most
 
@@ -225,19 +225,25 @@ Size is the time to build it. "Your pick" lists the choice and what we recommend
 | G125 | The day-before email skips outside tutors' sessions. Hurts: Outside tutors' students. | Email, day before | hours | LAUNCH 3 | code |
 | G127 | A student who misses a class gets no email; only a missed 1:1 has one. Hurts: Cohort students. | Email, missed session | hours | Just build it | code |
 
-### Skills and exams (9)
+### Skills and exams (15)
 
 | No. | What is missing | Where | Size | What it needs | Checked |
 | --- | --- | --- | --- | --- | --- |
-| G27 | A topic quiz a teacher sets as homework opens an old quiz with old screens, not the ones students know everywhere else. Hurts: School students and their teachers. | School homework, Domain quiz, then the quiz and its ending | a day | Just build it | code |
-| G28 | That topic quiz earns no coins: its ending still speaks of tokens, the old reward. Hurts: School students. | The ending of a Domain quiz | hours | Just build it | code |
-| G29 | That topic quiz promises that a skill moves up, but it changes the older skill levels, not the saved Bronze to Platinum level the cards show. Hurts: School students. | The start page of a Domain quiz | hours | Just build it | code |
-| G30 | Back and Done on a topic quiz lead to the Exams page instead of back to the homework. Hurts: School students. | Domain quiz, Back and Done | minutes | Just build it | code |
-| G31 | A time trial a tutor sets for a whole section links to the old time trial page, not the new one over the portal. Whether every list uses that link was not checked on screen. Hurts: Students with a tutor. | Homework, a time trial set by a tutor | hours | Just build it | code |
-| G32 | If the Exams page loses its connection while it reads the list again, the good list is replaced by an error with no Try again button. Hurts: Students on a weak connection. | Exams page | minutes | Just build it | code |
+| G27 | A topic quiz a teacher sets as homework opens an old quiz with old screens, not the ones students know everywhere else. Hurts: School students and their teachers. | School homework, Domain quiz, then the quiz and its ending | a day | Just build it | on screen |
+| G169 | On our test copy, after a finished set in one of the 12 newest skills, the skill page still says "Last set: None yet". The copy may simply be older than the live site, so check one of them on the live site first. Hurts: All students, if live is the same. | Skill page and Mistake Log, for example Interpreting linear models | minutes | Just build it | on screen |
+| G28 | That topic quiz earns no coins: its ending still speaks of tokens, the old reward. Hurts: School students. | The ending of a Domain quiz | hours | Just build it | on screen |
+| G29 | That topic quiz promises that a skill moves up, but it changes the older skill levels, not the saved Bronze to Platinum level the cards show. Hurts: School students. | The start page of a Domain quiz | hours | Just build it | on screen |
+| G164 | The level check's result forgets the goal score and SAT date saved in the account when it is taken on another device than the sign-up; the plan then says 8 weeks for a test 23 weeks away. Hurts: New students who change device. | Level check, result and study plan | hours | Just build it | on screen |
+| G166 | With the 50 free questions used, the Daily 10 opens the full offer with prices, but a set, endless or time trial opens a bare card with no price and no word on what Pro gives. Hurts: Free students ready to buy. | Skill page, Start skill set, Free with none left | hours | Just build it | on screen |
+| G30 | Back and Done on a topic quiz lead to the Exams page instead of back to the homework. Hurts: School students. | Domain quiz, Back and Done | minutes | Just build it | on screen |
+| G31 | A time trial a tutor sets for a whole section links to the old time trial page, not the new one over the portal. Whether every list uses that link was not checked on screen. Hurts: Students with a tutor. | Homework, a time trial set by a tutor | hours | Just build it | on screen |
 | G34 | The day for the Daily 10, the Challenge and the streak ends at midnight Central for everyone, not at the student's own midnight. Hurts: Students outside Central time. | Today, Daily 10 and Challenge | a day | Your pick: Keep one Central day for everyone, or use each student's own midnight. Recommended: the student's own midnight for the Daily 10 and streak, the Challenge stays shared. | code |
-| G33 | After the last of the 20 exams the big card for the next exam disappears and nothing says that all exams are done or what to do next. Hurts: Pro students who finish. | Exams page, all exams taken | hours | Your pick: What stands there when no exam is left: one line that all 20 are done with a button to fix the last exam's mistakes (recommended), or nothing. | code |
-| G35 | The exam ending and report do not say whether the student got the harder second module. Hurts: Exam takers. | Exam ending | hours | LAUNCH 6 | code |
+| G165 | The topic quiz ending names skills by older names, and its main button starts an old kind of practice set on an older skill. Hurts: School students. | Domain quiz ending, Practice button | hours | Just build it | on screen |
+| G33 | After the last of the 20 exams the big card for the next exam disappears and nothing says that all exams are done or what to do next. Hurts: Pro students who finish. | Exams page, all exams taken | hours | Your pick: What stands there when no exam is left: one line that all 20 are done with a button to fix the last exam's mistakes (recommended), or nothing. | on screen |
+| G35 | The exam ending and report do not say whether the student got the harder second module. Hurts: Exam takers. | Exam ending | hours | LAUNCH 6 | on screen |
+| G168 | Coming back to a half-done Daily 10, Keep going opens a card that says Start Daily 10 and ten questions, as if nothing was done. Hurts: Students. | Today, Daily 10, Keep going | minutes | Just build it | on screen |
+| G163 | If the list of exams cannot be read, the Exams page shows an error with no Try again button. Hurts: Students on a weak connection. | Exams page, when the server cannot answer | minutes | Just build it | code |
+| G167 | With the free questions used, the empty Mistake Log still offers Start Daily 10, though Today shows it as Upgrade. Hurts: Free students. | Mistake Log, Free with none left | minutes | Just build it | on screen |
 
 ## The batches, in the order we would build them
 
@@ -254,11 +260,11 @@ Each could be one pull request. Batches that mostly belong to another session co
 | Payment news | G136, G134, G135, G137, G138, G139 | 5 of 6 | free |
 | Schedule | G77, G81, G79, G78, G145, G80 | 4 of 6 | free |
 | Session news | G123, G122, G124, G126, G125, G127 | 3 of 6 | LAUNCH 3 |
+| Old quiz screens | G27, G28, G29, G30, G31, G165 | 6 of 6 | free |
 | Buyer emails | G111, G112 | 1 of 2 | free |
 | Email failures | G114, G143 | 2 of 2 | free |
 | Answers | G157, G141 | 2 of 2 | free |
 | Tutor plan words | G18, G162, G19 | 3 of 3 | free |
-| Old quiz screens | G27, G28, G29, G30, G31 | 5 of 5 | free |
 | School set-up in admin | G45, G44, G47, G43 | 2 of 4 | LAUNCH 1 |
 | People changes | G131, G132, G160, G133, G161 | 3 of 5 | LAUNCH 2 |
 | Cohort class controls | G49, G50 | 2 of 2 | free |
@@ -271,22 +277,26 @@ Each could be one pull request. Batches that mostly belong to another session co
 | Guarantee claims | G149, G75 | 1 of 2 | free |
 | Settings people | G82, G83, G147, G85 | 2 of 4 | LAUNCH 10 |
 | Chat news | G156, G129, G130 | 1 of 3 | LAUNCH 2 |
+| Skill filing check | G169 | 1 of 1 | free |
 | Turn emails on | G113 | 0 of 1 | free |
 | Reserve hand-off | G95 | 0 of 1 | free |
 | Guarantee promises | G106, G107 | 0 of 2 | LAUNCH 2 |
+| Free limit offer | G166, G167 | 2 of 2 | free |
 | First open | G76 | 0 of 1 | free |
 | Class dates | G94 | 0 of 1 | free |
 | Sign-up roads | G96 | 0 of 1 | free |
 | Tutor hiring | G105 | 0 of 1 | free |
 | Private promises | G108 | 0 of 1 | free |
 | Parent emails | G13, G12 | 1 of 2 | free |
+| Level check result | G164 | 1 of 1 | free |
 | Email words | G121, G142 | 1 of 2 | LAUNCH 2 |
 | Contact follow-up | G55 | 0 of 1 | free |
 | Plan endings | G152 | 0 of 1 | free |
 | Tutor small repairs | G24, G25, G26 | 1 of 3 | LAUNCH 3 |
-| Exam page ends | G32, G33 | 1 of 2 | free |
 | Student's own day | G34 | 0 of 1 | free |
 | Student first visit | G36 | 1 of 1 | free |
+| Daily 10 card | G168 | 1 of 1 | free |
+| Exam page ends | G33, G163 | 1 of 2 | free |
 | School time over | G58, G68, G69, G155, G59 | 1 of 5 | LAUNCH 1 |
 | Parent messages | G1, G2 | 0 of 2 | LAUNCH 2 |
 | Tutor schedule | G15, G16, G17 | 0 of 3 | LAUNCH 3 |
