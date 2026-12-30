@@ -10,6 +10,8 @@ import { safeAuth } from "@/lib/auth/dev-auth";
 import { ensureUserRow } from "@/lib/auth/ensure-user";
 import { untypedAdmin } from "@/lib/school/db";
 import { resolveEffectiveClerkId } from "@/lib/supabase/queries/admin";
+import { mergePrefs } from "@/lib/portal/own-student";
+import { CLASSES_KEY, classesSchema } from "@/lib/study-plan/classes";
 import { saveSatDate } from "@/lib/student/save-sat-date";
 
 const answers = z.object({
@@ -17,6 +19,8 @@ const answers = z.object({
   satDate: z.union([z.literal(""), z.string().regex(/^\d{4}-\d{2}-\d{2}$/)]),
   /** "1400", or "" when none was given. */
   goal: z.union([z.literal(""), z.string().regex(/^\d{3,4}$/)]),
+  /** Their math and English classes; null or absent when neither was asked. */
+  classes: classesSchema.nullish(),
 });
 
 export async function saveAnswersAction(input: unknown): Promise<{ ok: boolean }> {
@@ -29,10 +33,12 @@ export async function saveAnswersAction(input: unknown): Promise<{ ok: boolean }
   const db = untypedAdmin();
   const { data: me } = await db
     .from("users")
-    .select("role, sat_test_date, goal_sat_score")
+    .select("id, role, sat_test_date, goal_sat_score")
     .eq("clerk_id", clerkId)
     .maybeSingle();
   if (me?.role !== "student") return { ok: true };
+  // the newest answer counts; a save that fails leaves the plan as it is without a class, and is logged there
+  if (parsed.data.classes) await mergePrefs(me.id, { [CLASSES_KEY]: parsed.data.classes });
   const goal = Number(parsed.data.goal);
   // a goal the account already has is kept: a student sent here by mistake (an account that could not
   // be read for a moment, 2026-12-09) must not lose it by answering again

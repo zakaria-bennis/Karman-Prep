@@ -1,4 +1,4 @@
-/* Shared shapes for quiz runs (Daily 10, practice set, Domain quiz, full-length test, diagnostic,
+/* Shared shapes for quiz runs (Daily 10, practice set, Domain quiz, diagnostic,
    time trial). */
 import type { CatalogDeliverySnapshot } from "@/lib/catalog-practice/delivery-contract";
 import type { PlayForm, PlayResult } from "@/lib/play/types";
@@ -12,6 +12,7 @@ export type RunKind =
   | "daily-ten"
   | "practice-set"
   | "domain-quiz"
+  // the older full-length test: a finished one is still read, an unfinished one is closed (run-store.ts getOwnedRun)
   | "full-test"
   | "diagnostic"
   | "time-trial";

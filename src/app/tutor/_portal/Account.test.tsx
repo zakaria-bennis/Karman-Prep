@@ -22,6 +22,7 @@ vi.mock("./payment-actions", () => ({
   actionStartOnboarding: vi.fn(),
 }));
 vi.mock("./AccountLinks", () => ({ AccountLinks: () => null }));
+vi.mock("@/components/portal-kit/You", () => ({ You: () => null }));
 vi.mock("./Connections", () => ({ Connections: () => null }));
 vi.mock("@/app/dashboard/student/_portal/useSignOut", () => ({
   useSignOut: () => ({ signOut: vi.fn(), leaving: false }),

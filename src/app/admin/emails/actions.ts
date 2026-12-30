@@ -11,10 +11,14 @@ import { drawMail } from "@/lib/mail/mail";
 import { SAMPLES } from "@/lib/mail/samples";
 import { sendMail } from "@/lib/mail/send";
 import { SWITCHED, isMailId, type MailId } from "@/lib/mail/switches";
+import { TIMED, isTimedId, timedOn } from "@/lib/mail/timed";
 
 type Done<T = unknown> = ({ ok: true; message?: string } & T) | { ok: false; error: string };
 
 const mailId = z.string().refine(isMailId, "That email was not found.");
+const switchId = z
+  .string()
+  .refine((id) => isMailId(id) || isTimedId(id), "That email was not found.");
 const sampleOf = (id: string) => SAMPLES.find((s) => `${s.to}/${s.id}` === id)!;
 
 async function run<S extends z.ZodType, T>(
@@ -35,11 +39,15 @@ async function run<S extends z.ZodType, T>(
 
 /** Sends the state he chose, never a flip. Turned on again while on, it keeps the day it began. */
 export async function switchEmail(input: unknown): Promise<Done> {
-  return run(z.object({ id: mailId, on: z.boolean() }), input, async ({ id, on }, admin) => {
+  return run(z.object({ id: switchId, on: z.boolean() }), input, async ({ id, on }, admin) => {
     const db = adb();
-    const had = await db.from("mail_switches").select("is_on").eq("mail", id).maybeSingle();
-    if (had.error) throw new Error(had.error.message);
-    if (((had.data as { is_on: boolean } | null)?.is_on ?? false) === on) return { ok: true };
+    if (isTimedId(id)) {
+      if ((await timedOn())[id] === on) return { ok: true };
+    } else {
+      const had = await db.from("mail_switches").select("is_on").eq("mail", id).maybeSingle();
+      if (had.error) throw new Error(had.error.message);
+      if (((had.data as { is_on: boolean } | null)?.is_on ?? false) === on) return { ok: true };
+    }
     const { error } = await db.from("mail_switches").upsert(
       {
         mail: id,
@@ -50,7 +58,7 @@ export async function switchEmail(input: unknown): Promise<Done> {
       { onConflict: "mail" }
     );
     if (error) throw new Error(error.message);
-    const { when } = sampleOf(id);
+    const when = isTimedId(id) ? `${TIMED[id].name} (${TIMED[id].to})` : sampleOf(id).when;
     await logAdmin(
       admin,
       on ? "email on" : "email off",

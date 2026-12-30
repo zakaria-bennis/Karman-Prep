@@ -196,6 +196,40 @@ export async function handClass(input: z.input<typeof handSchema>): Promise<Resu
   return { ok: true, message: teacherUserId ? "Handed over." : "The class has no teacher now." };
 }
 
+const aboutSchema = z
+  .object({
+    name: z.string().trim().min(2, "Type the school's name.").max(120),
+    contactName: z.string().trim().max(120),
+    contactEmail: z.union([
+      z.literal(""),
+      z.string().trim().email("Check the email address.").max(254),
+    ]),
+  })
+  .strict()
+  .refine((v) => !/[<>\p{Cc}]/u.test(v.name + v.contactName), "Use letters and numbers only.");
+
+/** The school's name, and who Karman writes to there. Nothing else about a school is changed by its admin. */
+export async function saveSchool(input: z.input<typeof aboutSchema>): Promise<Result> {
+  const ctx = await adminContext();
+  if (typeof ctx === "string") return fail(ctx);
+  const parsed = aboutSchema.safeParse(input);
+  if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Check what you typed.");
+  const { name, contactName, contactEmail } = parsed.data;
+  const { data, error } = await untypedAdmin()
+    .from("schools")
+    .update({
+      name,
+      contact_name: contactName || null,
+      contact_email: contactEmail || null,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", ctx.school.id)
+    .select("id");
+  if (error || !data?.length) return fail("That didn't save. Try again in a moment.");
+  refresh();
+  return { ok: true, message: "Saved." };
+}
+
 export async function startRenewal(): Promise<Result> {
   const ctx = await adminContext();
   if (typeof ctx === "string") return fail(ctx);

@@ -36,13 +36,6 @@ export const GRACE_SECONDS = 20;
 /** A screen that says the time is up may be this far ahead of the server's clock. */
 const AHEAD_MS = 2_000;
 
-/** Extra time a tutor or admin has set for the student (users.timing_accommodation). */
-export const ACCOMMODATION: Record<string, number> = {
-  standard: 1,
-  time_and_half: 1.5,
-  double: 2,
-};
-
 const plannedModuleSchema = z.object({
   key: z.enum(["rw1", "rw2", "m1", "m2"]),
   kind: z.enum(["module1", "easier", "harder"]).nullable(),

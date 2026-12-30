@@ -10,7 +10,6 @@
 import { useSearchParams } from "next/navigation";
 import { PRIVATE_PACKAGES } from "@/lib/marketing/offer";
 import { useState, useTransition } from "react";
-import { useSendStudentLink } from "@/components/parent/useSendStudentLink";
 import { FINDER_PARENT } from "@/app/onboarding/_steps/shared";
 import { STUDENT_INVITE_LIMITS } from "@/lib/parent/student-invite-model";
 import { seatLinkWaiting } from "@/lib/parent/view";
@@ -18,6 +17,7 @@ import { linkWithCodeAction, openSeatBillingAction } from "../actions";
 import { kit } from "@/components/portal-kit/kit";
 import { Piece } from "./bits";
 import { useParent } from "./context";
+import { SendLink } from "./SendLink";
 import { DayRing } from "./TodayCard";
 import styles from "./styles";
 
@@ -176,9 +176,7 @@ export function SeatLink({ seat }: { seat: Seat }) {
 }
 
 export function LinkFirst() {
-  const { data, refresh } = useParent();
-  const W = FINDER_PARENT.plan;
-  const { state, send } = useSendStudentLink(W.message);
+  const { data } = useParent();
   // links this parent sent; a student who was asked on a paid seat is not a link (the seat says so)
   const waiting = data.invites.filter((i) => i.status === "waiting").length;
   // sent here by checkout: a package is bought for a connected student (for-student.ts)
@@ -189,6 +187,18 @@ export function LinkFirst() {
       {data.seats.map((s, i) => (
         <SeatLink key={s.path ?? `${s.name}-${i}`} seat={s} />
       ))}
+      {/* a request the student has not answered: said first, so the parent knows nothing is left to do. A
+          paid seat says it itself */}
+      {data.waiting
+        .filter((w) => !data.seats.some((s) => s.asked && s.name === w.studentFirstName))
+        .map((w) => (
+          <Piece key={`${w.studentFirstName}-${w.expiresAt}`} title="Request sent">
+            <p className={styles.lead}>
+              Waiting for {w.studentFirstName}. They tap Connect in their portal, and their week
+              shows here.
+            </p>
+          </Piece>
+        ))}
       {/* a seat's own link is the way in while it waits: this card's link has no seat with it */}
       {!seatLinkWaiting(data.seats) && (
         <Piece className={styles.firstPiece} label="Link your student">
@@ -209,29 +219,7 @@ export function LinkFirst() {
             <p className={styles.small}>An admin account can&rsquo;t be linked to a student.</p>
           ) : (
             <>
-              <button
-                type="button"
-                className={`${kit.go} ${styles.fill}`}
-                aria-busy={state.kind === "busy" || undefined}
-                disabled={state.kind === "busy"}
-                onClick={() => void send().then(refresh)}
-              >
-                {W.send}
-              </button>
-              {(state.kind === "sent" || state.kind === "copied" || state.kind === "error") && (
-                <p className={styles.small} role={state.kind === "error" ? "alert" : "status"}>
-                  {state.kind === "sent" ? W.shared : state.kind === "copied" ? W.sent : state.text}
-                </p>
-              )}
-              {state.kind === "ready" && (
-                <input
-                  className={styles.input}
-                  readOnly
-                  aria-label={W.link}
-                  value={state.url}
-                  onFocus={(e) => e.currentTarget.select()}
-                />
-              )}
+              <SendLink className={`${kit.go} ${styles.fill}`} />
               {waiting > 0 && (
                 <p className={styles.small}>
                   {waiting === 1 ? "One link is" : `${waiting} links are`} waiting. Each works once,

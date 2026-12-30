@@ -9,6 +9,7 @@
 //   - Skills come in this order: the ones just missed (the most missed first), then the ones never
 //     tested, then the ones answered right. A skill already Gold or Platinum is left out. When every skill
 //     has had its turn, the missed ones come round again.
+//   - A math class orders the skills not tested yet, and says which start with a set (classes.ts).
 //   - A study day holds what the portal gives on it (engine.ts): the Daily 10, the Challenge, and up to
 //     three more: a lesson for each new skill, a set for one they already know, and the sets that
 //     follow the lessons of the days before.
@@ -17,6 +18,7 @@
 //   - The two study days before the SAT are light review, and the day before it is rest.
 // Times are the student's own clock ("floating" in the calendar file), so no time zone is guessed.
 import { SKILLS72 } from "@/lib/skills/ids72";
+import { mathInOrder, ordersMath, taught, type Classes } from "./classes";
 import {
   CHALLENGE_MINUTES,
   DAILY_MINUTES,
@@ -104,7 +106,10 @@ const plus = (d: Date, days: number) => new Date(d.getFullYear(), d.getMonth(), 
 const five = (n: number) => Math.round(n / 5) * 5;
 
 /** The skills in the order the plan takes them, without the ones already Gold or Platinum. */
-export function skillOrder(known: readonly KnownSkill[]): { list: PlanSkill[]; missed: number } {
+export function skillOrder(
+  known: readonly KnownSkill[],
+  classes?: Classes | null
+): { list: PlanSkill[]; missed: number } {
   const by = new Map(known.map((k) => [k.id, k]));
   const rank = (id: string) => {
     const k = by.get(id);
@@ -116,7 +121,8 @@ export function skillOrder(known: readonly KnownSkill[]): { list: PlanSkill[]; m
   // inside each group Reading and Writing and Math take turns, so no week is all one section
   const turns = (ids: typeof open) => {
     const rw = ids.filter((x) => x.section === "Reading and Writing");
-    const math = ids.filter((x) => x.section === "Math");
+    const all = ids.filter((x) => x.section === "Math");
+    const math = ordersMath(classes) ? mathInOrder(all, classes!) : all;
     const out: typeof open = [];
     for (let i = 0; i < Math.max(rw.length, math.length); i++) {
       if (rw[i]) out.push(rw[i]);
@@ -124,12 +130,14 @@ export function skillOrder(known: readonly KnownSkill[]): { list: PlanSkill[]; m
     }
     return out;
   };
+  // a miss on what no class has taught yet waits with the others of that class (classes.ts)
+  const waits = (id: string) => rank(id) === 0 && taught(id, classes) === "later";
   const missed = open
-    .filter((x) => rank(x.id) === 0)
+    .filter((x) => rank(x.id) === 0 && !waits(x.id))
     .sort((a, b) => missedOf(b.id) - missedOf(a.id));
   const list = [
     ...missed,
-    ...turns(open.filter((x) => rank(x.id) === 1)),
+    ...turns(open.filter((x) => rank(x.id) === 1 || waits(x.id))),
     ...turns(open.filter((x) => rank(x.id) === 2)),
   ].map((x) => ({ id: x.id, name: x.name }));
   return { list, missed: missed.length };
@@ -141,6 +149,8 @@ export function buildPlan(input: {
   /** YYYY-MM-DD, or null when they gave none. */
   satDate: string | null;
   hours: number | null;
+  /** Their math and English classes, when they told us. */
+  classes?: Classes | null;
   /** The weekdays they chose to study, 0 (Sunday) to 6; the default follows their hours. */
   studyDays?: readonly number[];
 }): StudyPlan {
@@ -156,7 +166,7 @@ export function buildPlan(input: {
   const satDay = sat && daysLeft > 0 ? sat : null;
   const count = satDay ? Math.min(MAX_WEEKS, Math.max(1, Math.ceil(daysLeft / 7))) : NO_DATE_WEEKS;
   const eve = satDay ? dayOf(plus(dateOf(satDay), -1)) : null;
-  const { list, missed } = skillOrder(input.known);
+  const { list, missed } = skillOrder(input.known, input.classes);
   const again = list.slice(0, Math.max(missed, Math.min(list.length, 6)));
   let next = 0;
   const take = (n: number): PlanSkill[] => {
@@ -181,6 +191,10 @@ export function buildPlan(input: {
   const light = new Set(satDay ? studyDates.slice(-2) : []);
 
   const right = new Set(input.known.filter((k) => k.total && k.right! >= k.total).map((k) => k.id));
+  const tested = new Set(input.known.filter((k) => k.total).map((k) => k.id));
+  /** Straight to a set: known from the level check, or from a class they finished. */
+  const noLesson = (id: string) =>
+    right.has(id) || (!tested.has(id) && taught(id, input.classes) === "finished");
   const DAILY: PlanWork[] = [
     { type: "daily", minutes: DAILY_MINUTES },
     { type: "challenge", minutes: CHALLENGE_MINUTES },
@@ -233,7 +247,7 @@ export function buildPlan(input: {
         const skills = take(fresh);
         const own = skills.map(
           (k): PlanWork =>
-            secondTime || right.has(k.id)
+            secondTime || noLesson(k.id)
               ? setOn(k)
               : { type: "lesson", skill: k, minutes: LESSON_MINUTES }
         );

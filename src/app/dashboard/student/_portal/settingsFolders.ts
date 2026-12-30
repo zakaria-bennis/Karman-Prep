@@ -35,7 +35,11 @@ export function setsFor(
         ...(cohort ? ["scholarship" as const] : []),
       ],
     },
-    { name: "Preferences", keys: ["look", "quiz", "notify"] },
+    {
+      name: "Preferences",
+      // a plan with no sessions has nothing to be reminded of (founder, 2026-12-30)
+      keys: ["look", "quiz", ...(plan === "practice" ? [] : ["notify" as const])],
+    },
     {
       name: "Account",
       keys: ["plan", ...(plan === "practice" ? [] : ["calendars" as const])],

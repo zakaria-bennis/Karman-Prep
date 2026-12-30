@@ -9,27 +9,42 @@ import "server-only";
  *   subscriptions       Pro and Private, bought from an account
  *   seat_reservations   a Cohort seat, reserved by a parent or the student (src/lib/reserve)
  * A Cohort seat has no subscriptions row, so reading that table alone left the parent who paid for the
- * seat with no receipts and no way to their card once the student connected (found 2026-12-01).
+ * seat with no receipts and no way to their card once the student connected (found 2026-12-01). A family can
+ * have both, Pro first and the Cohort after it: a renewing plan still running comes first, then the seat,
+ * then a plan that has ended, and the payments of every one the viewer paid for are theirs to see.
  */
 import { isPayer, isPlaceholderCustomer, mayCreateTestCustomer } from "@/lib/billing-portal/stripe";
 import type { UntypedAdmin } from "@/lib/school/db";
-import { pickStripeCustomer, pickSubscription } from "@/lib/billing/subscription-pick";
+import {
+  LIVE_SUBSCRIPTION_STATUSES,
+  pickStripeCustomer,
+  pickSubscription,
+} from "@/lib/billing/subscription-pick";
 import { paidBy } from "./seats";
 
 export interface BillingSource {
-  /** The newest subscription's state ("active", "past_due", ...), or null when there is none. */
+  /** The renewing plan's state ("active", "past_due", ...); null when there is none, or when the plan is a
+   *  Cohort seat bought after it ended. */
   status: string | null;
+  /** A renewing plan is still running, or its payment is being tried again. */
+  renewing: boolean;
   /** The Stripe customer the plan is billed to, or null when nothing was paid through Stripe. */
   customerId: string | null;
   /** A development seed's stand-in customer, which Stripe has never heard of. */
   placeholder: boolean;
   /** The viewer is the one who paid. */
   payer: boolean;
+  /** Every Stripe customer the viewer paid through for this student, the plan's own first. */
+  paid: string[];
 }
 
 type Viewer = { clerkId: string; email: string | null };
 type SubRow = { status: string | null; stripe_customer_id: string | null };
-type SeatRow = { stripe_customer_id: string | null; details: { buyer?: unknown } | null };
+type SeatRow = {
+  status: string | null;
+  stripe_customer_id: string | null;
+  details: { buyer?: unknown } | null;
+};
 
 export async function billingSource(
   db: UntypedAdmin,
@@ -37,36 +52,54 @@ export async function billingSource(
   viewer: Viewer,
   payerOf: (customerId: string, viewer: Viewer) => Promise<boolean> = isPayer
 ): Promise<BillingSource> {
-  // A family can hold more than one row (an ended plan and a new one): the newest with a customer.
-  const { data: subs } = await db
-    .from("subscriptions")
-    .select("status, stripe_customer_id")
-    .eq("user_id", studentClerkId)
-    .order("created_at", { ascending: false });
+  const [{ data: subs }, { data: seats }] = await Promise.all([
+    // A family can hold more than one row (an ended plan and a new one): the newest with a customer.
+    db
+      .from("subscriptions")
+      .select("status, stripe_customer_id")
+      .eq("user_id", studentClerkId)
+      .order("created_at", { ascending: false }),
+    db
+      .from("seat_reservations")
+      .select("status, stripe_customer_id, details")
+      .eq("clerk_user_id", studentClerkId)
+      // a refunded seat is "cancelled": the parent who paid still sees that payment, marked refunded
+      .in("status", ["paid", "placed", "cancelled"])
+      .order("paid_at", { ascending: false }),
+  ]);
   const rows = (subs ?? []) as SubRow[];
-  const picked = pickSubscription(rows);
-  const status = picked?.status ?? null;
-  const customerId = pickStripeCustomer(rows);
-  if (customerId) {
-    if (isPlaceholderCustomer(customerId))
-      return { status, customerId, placeholder: true, payer: mayCreateTestCustomer() };
-    return { status, customerId, placeholder: false, payer: await payerOf(customerId, viewer) };
-  }
-  const { data: seats } = await db
-    .from("seat_reservations")
-    .select("stripe_customer_id, details")
-    .eq("clerk_user_id", studentClerkId)
-    // a refunded seat is "cancelled": the parent who paid still sees that payment, marked refunded
-    .in("status", ["paid", "placed", "cancelled"])
-    .order("paid_at", { ascending: false })
-    .limit(1);
-  const seat = ((seats ?? []) as SeatRow[])[0];
-  if (!seat?.stripe_customer_id)
-    return { status, customerId: null, placeholder: false, payer: false };
+  const status = pickSubscription(rows)?.status ?? null;
+  const renewing = LIVE_SUBSCRIPTION_STATUSES.has(status ?? "");
+  const planCustomer = pickStripeCustomer(rows);
+  const placeholder = !!planCustomer && isPlaceholderCustomer(planCustomer);
+  const paysPlan = !planCustomer
+    ? false
+    : placeholder
+      ? mayCreateTestCustomer()
+      : await payerOf(planCustomer, viewer);
+
+  const held = ((seats ?? []) as SeatRow[]).filter((s) => s.stripe_customer_id);
+  const seat = held.find((s) => s.status !== "cancelled") ?? held[0];
+  const seatFirst =
+    !!seat && !renewing && (!planCustomer || seat.status === "paid" || seat.status === "placed");
+
+  const paidPlan = paysPlan && planCustomer && !placeholder ? [planCustomer] : [];
+  const paidSeats = held.filter((s) => paidBy(s, viewer.clerkId)).map((s) => s.stripe_customer_id!);
+  if (seatFirst)
+    return {
+      status: null,
+      renewing,
+      customerId: seat.stripe_customer_id,
+      placeholder: false,
+      payer: paidBy(seat, viewer.clerkId),
+      paid: [...new Set([...paidSeats, ...paidPlan])],
+    };
   return {
     status,
-    customerId: seat.stripe_customer_id,
-    placeholder: false,
-    payer: paidBy(seat, viewer.clerkId),
+    renewing,
+    customerId: planCustomer,
+    placeholder,
+    payer: paysPlan,
+    paid: [...new Set([...paidPlan, ...paidSeats])],
   };
 }

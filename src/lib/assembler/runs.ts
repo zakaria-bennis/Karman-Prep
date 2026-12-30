@@ -1,6 +1,6 @@
 /*
  * Server only. The quiz-run service: every flow (Daily 10 in daily-ten-run.ts, practice set, Domain quiz,
- * full-length test, diagnostic; time trials start in time-trial-run.ts) starts here from sealed
+ * diagnostic; time trials start in time-trial-run.ts) starts here from sealed
  * catalog snapshots, saves first answers, moves skill levels and writes the result. Answers are
  * graded on the server against the snapshot frozen at start; the browser never sees a key before
  * its answer is saved.

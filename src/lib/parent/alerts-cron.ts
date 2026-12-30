@@ -8,6 +8,7 @@ import { sendMail } from "@/lib/mail/send";
 import { untypedAdmin } from "@/lib/school/db";
 import { loadLinks } from "./daily-email-cron";
 import { readAlertPrefs } from "./messages";
+import { timedEnv } from "@/lib/mail/timed";
 import { runParentAlerts, type AlertDeps, type AlertRunResult } from "./alerts-run";
 import { loadChildWeek } from "./server";
 
@@ -50,7 +51,7 @@ const deps: AlertDeps = {
 /** One run of the parent alerts, now. Never throws. */
 export async function runParentAlertsNow(now: Date = new Date()): Promise<AlertRunResult | null> {
   try {
-    return await runParentAlerts(deps, now);
+    return await runParentAlerts(deps, now, await timedEnv());
   } catch (error) {
     console.error("[parent-alerts] run failed", error);
     return null;

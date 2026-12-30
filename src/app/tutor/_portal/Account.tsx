@@ -3,7 +3,7 @@
 // Account, made of the student Settings' controls (settingsControls.tsx, settings.module.css): the
 // tutor, light or dark, and signing out at the left; at the right, for a Karman tutor, what is set up
 // once: the calendar students book from (Cal.com), the bank pay goes to (Stripe), and their own Zoom,
-// email and notetaker (AccountLinks.tsx). On a phone this is the profile picture at the end of the
+// email and notetaker (AccountLinks.tsx). First on the right for every tutor: You (portal-kit/You.tsx). On a phone this is the profile picture at the end of the
 // bar, so Pay is reached from here too. The one gold button is the first thing still to set up.
 import { useCallback, useEffect, useState } from "react";
 import lib from "@/app/dashboard/student/_portal/library.module.css";
@@ -12,6 +12,7 @@ import { SkySwitch } from "@/components/shared/SkySwitch";
 import { Group, Pick, Row, Say } from "@/app/dashboard/student/_portal/settingsControls";
 import { useSignOut } from "@/app/dashboard/student/_portal/useSignOut";
 import kit from "@/components/portal-kit/kit.module.css";
+import { You } from "@/components/portal-kit/You";
 import { AccountLinks } from "./AccountLinks";
 import { actionAccount, type AccountState } from "./actions";
 import { Chev, Head } from "./Bits";
@@ -152,6 +153,7 @@ export default function Account({
         </div>
         {staff && (
           <div className={settings.pane}>
+            <You />
             <Group title="Booking">
               <Row
                 name="Cal.com"
@@ -241,8 +243,8 @@ export default function Account({
         )}
         {!staff && (
           <div className={settings.pane}>
+            <You />
             <Connections notice={notice.link} here={toLinks} onGo={onGo} />
-            <AccountLinks zoomOnly />
           </div>
         )}
       </div>

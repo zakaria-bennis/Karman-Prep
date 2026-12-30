@@ -9,14 +9,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { CLASS_BOOKING, hasClassSeat } from "@/lib/plans/class-seat";
 import { createAdminClient } from "@/lib/supabase/server";
 import { formItemsFrom } from "./form-items";
-import {
-  ACCOMMODATION,
-  sittingPlanSchema,
-  type FormItems,
-  type ModuleKey,
-  type SittingPlan,
-} from "./plan";
+import { sittingPlanSchema, type FormItems, type ModuleKey, type SittingPlan } from "./plan";
 import type { FormItemRow } from "./rebuild";
+import { readPrefs } from "@/lib/portal/prefs";
 import type { ExamResult } from "./result";
 import { validTimeZone, type SessionStart } from "./start-rule";
 import type { PickRow } from "./tutor-pick";
@@ -327,24 +322,28 @@ export type StudentFacts = {
   /** The student's row id (classes and sessions are kept under it); null with no row yet. */
   userId: string | null;
   timeZone: string | null;
+  /** Extra time as the student set it in Settings, My SAT: 1, 1.5 or 2. An exam keeps what it was started with. */
   accommodation: number;
 };
 
 export async function studentFacts(clerkId: string): Promise<StudentFacts> {
   const { data: user } = await db()
     .from("users")
-    .select("id, time_zone, timing_accommodation")
+    .select("id, time_zone, student_settings(prefs)")
     .eq("clerk_id", clerkId)
     .maybeSingle();
   const row = user as {
     id?: string;
     time_zone?: string | null;
-    timing_accommodation?: string | null;
+    /** One row for one account: an object, or a one-row list. */
+    student_settings?: { prefs?: unknown } | { prefs?: unknown }[] | null;
   } | null;
+  const kept = row?.student_settings;
+  const prefs = readPrefs((Array.isArray(kept) ? kept[0] : kept)?.prefs);
   return {
     userId: row?.id ?? null,
     timeZone: validTimeZone(row?.time_zone ?? null),
-    accommodation: ACCOMMODATION[row?.timing_accommodation ?? "standard"] ?? 1,
+    accommodation: prefs.extraTime ?? 1,
   };
 }
 
