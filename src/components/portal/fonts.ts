@@ -1,8 +1,8 @@
 /*
- * The portal type: Young Serif for big headings, Hanken Grotesk for everything else (all
- * numbers included), Caveat for handwritten tutor notes, Fredoka for buying hours and celebrations. They are kept in the project (src/app/fonts/web) and served from our own
- * domain with size-adjusted fallbacks, so text does not shift when the fonts arrive. Our copy of Young
- * Serif has its level digits as the default (see src/components/site/home/fonts.ts).
+ * The portal type: Nunito for headings and big numbers (founder, 2026-12-30: "very easy to read, very
+ * straightforward, nothing too flashy"), Hanken Grotesk for everything else, Caveat for handwritten tutor notes, Fredoka for buying hours and celebrations. They are kept in the project (src/app/fonts/web) and served from our own
+ * domain with size-adjusted fallbacks, so text does not shift when the fonts arrive. The website's
+ * own headings are set in src/components/site/home/fonts.ts.
  */
 import localFont from "next/font/local";
 
@@ -13,11 +13,14 @@ export const hanken = localFont({
   display: "swap",
 });
 
-export const youngSerif = localFont({
-  src: "../../app/fonts/web/young-serif-latin-400-normal.woff2",
-  weight: "400",
-  variable: "--font-young-serif",
+/** Headings and big numbers, always at 750. Drawn a touch smaller than its size says, so a line set beside
+ *  Hanken Grotesk looks the same height. */
+export const heading = localFont({
+  src: "../../app/fonts/web/nunito-latin-wght-normal.woff2",
+  weight: "200 1000",
+  variable: "--font-heading",
   display: "swap",
+  declarations: [{ prop: "size-adjust", value: "97%" }],
 });
 
 export const caveat = localFont({
@@ -40,4 +43,4 @@ export const fredoka = localFont({
 });
 
 /** Class names that register the portal's font variables on an element. */
-export const portalFontVars = `${hanken.variable} ${youngSerif.variable} ${caveat.variable} ${fredoka.variable}`;
+export const portalFontVars = `${hanken.variable} ${heading.variable} ${caveat.variable} ${fredoka.variable}`;

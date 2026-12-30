@@ -67,7 +67,7 @@
 }
 
 .foot b {
-  font: 400 30px/1 var(--font-serif);
+  font: 750 30px/1 var(--font-heading);
   font-variant-numeric: tabular-nums lining-nums;
 }
 
@@ -99,7 +99,7 @@
 
 .code {
   align-self: center;
-  font: 400 44px/1 var(--font-serif);
+  font: 750 44px/1 var(--font-heading);
   letter-spacing: 0.12em;
   font-variant-numeric: lining-nums;
 }

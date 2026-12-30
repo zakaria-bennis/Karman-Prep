@@ -10,7 +10,7 @@
  *     src/app/brand-buttons.css); cobalt by day and soft gold at night (--accent) stay for the rest;
  *   - rounded shapes, never hard-edged, blurred or ragged boxes: a soft band of mist behind the
  *     content and cream cards on it, lifted by a soft shadow;
- *   - Young Serif for headings, Hanken Grotesk for everything else (the logo is KarmanLogo);
+ *   - Nunito for headings and big numbers, Hanken Grotesk for everything else (the logo is KarmanLogo);
  *   - springy movement that settles when pressed.
  */
 
@@ -110,12 +110,12 @@
   }
 }
 :root:not([data-kp-look="painted"]) .kp-shell .kp-sec-h > :first-child {
-  font: 400 24px/30px var(--font-serif);
+  font: 750 24px/30px var(--font-heading);
   letter-spacing: -0.01em;
 }
 :root:not([data-kp-look="painted"]) .kp-shell .kp-title {
-  font-family: var(--font-serif);
-  font-weight: 400;
+  font-family: var(--font-heading);
+  font-weight: 750;
   letter-spacing: -0.015em;
 }
 :root:not([data-kp-look="painted"]) .kp-shell .kp-row {

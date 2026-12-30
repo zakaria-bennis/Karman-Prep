@@ -28,7 +28,7 @@ import { Card, SectionHeader, Row, Cta } from "@/components/portal";
   the skill is known and there is room for its picture, and `CardMark` elsewhere (both in
   `src/app/dashboard/student/_portal/cards/`).
 - **Numbers are Hanken Grotesk** with lining, even-width figures: wrap them in `Num`.
-  Young Serif is only for the big page heading, never for numbers.
+  Nunito (`--font-heading`, always at 750) is for headings and the big numbers of a panel.
 - **Light and dark follow the device.** Use the shell's CSS variables (`var(--ink)`,
   `var(--mute)`, `var(--line)`, `var(--accent)`, `var(--l1)` to `var(--l4)`), not Tailwind
   `dark:` classes, which follow the site's own theme switch.

@@ -19,7 +19,6 @@
   --hue-1: var(--part-1, #2f8bff);
   --hue-2: var(--part-2, #9b5cff);
   --hue-3: var(--part-3, #00a7b5);
-  --font-serif: var(--font-young-serif), Georgia, serif;
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto auto;
   gap: 12px;
@@ -98,7 +97,7 @@
 /* never broken inside the word: what stands beside it takes more lines, or goes under it */
 .head h4 {
   flex: none;
-  font: 400 26px/1.15 var(--font-serif);
+  font: 750 26px/1.15 var(--font-heading);
   overflow-wrap: normal;
   letter-spacing: -0.01em;
 }

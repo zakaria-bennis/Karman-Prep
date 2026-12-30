@@ -1,60 +1,19 @@
 "use client";
 
-// Today, first on a parent's Home and laid out as the student's own Today is: their character in a ring that
-// fills as the day's work is done, and the work itself, a tick on what is finished. The list, the counts and
-// the character are the student's own (src/lib/parent/today.ts, Rewards).
+// Today, first on a parent's Home: a ring that fills as the day's work is done, with the count in it, and the
+// work itself, a tick on what is finished. The list and the counts are the student's own (src/lib/parent/today.ts).
 import { motion } from "framer-motion";
-import dynamic from "next/dynamic";
 import DidntLoad from "@/app/dashboard/student/_portal/DidntLoad";
 import { SortIcon } from "@/app/dashboard/student/_portal/SortIcon";
 import { Icon } from "@/app/dashboard/student/_portal/practice";
-import type { Equipped } from "@/app/dashboard/student/_portal/equipped";
 import { SLIDE, STILL } from "@/app/dashboard/student/_portal/shellMotion";
-import { kit, Meter } from "@/components/portal-kit/kit";
+import { kit, Meter, Ring } from "@/components/portal-kit/kit";
 import { howLong } from "@/lib/study-plan/summary";
-import type { DayTask, DayView } from "@/lib/parent/today";
+import type { DayTask } from "@/lib/parent/today";
 import { More, Piece } from "./bits";
 import { useChild, useParent } from "./context";
 import styles from "./styles";
 import { useRemind } from "./useRemind";
-
-// the character's drawings are large: they come after the page, into a space already kept
-const Buddy = dynamic(
-  () => import("@/app/dashboard/student/_portal/HomeworkBuddy").then((m) => m.Buddy),
-  { ssr: false }
-);
-
-/** The day in a few words: what the ring shows. `practiced`: some work today, whether or not it finished
- *  anything. */
-export function dayWords(d: DayView, practiced = false): string {
-  if (d.done >= d.of) return "All done";
-  if (d.done || practiced) return `${d.done} of ${d.of} done`;
-  return d.rest ? "Day off" : "Not started yet";
-}
-
-const R = 74;
-
-/** The student's own ring: how much of the day is done, round their character. */
-export function DayRing({ share, look, label }: { share: number; look: Equipped; label: string }) {
-  return (
-    <div className={styles.dayRing}>
-      <svg viewBox="0 0 168 168" aria-hidden="true">
-        <circle cx="84" cy="84" r={R} />
-        <circle
-          cx="84"
-          cy="84"
-          r={R}
-          pathLength={1}
-          data-fill
-          data-none={share ? undefined : ""}
-          style={{ strokeDashoffset: 1 - share }}
-          transform="rotate(-90 84 84)"
-        />
-      </svg>
-      <Buddy size={92} cheer={0} look={look} label={label} />
-    </div>
-  );
-}
 
 /** A tick, an open circle or the student's own red mark for late work. */
 function State({ state }: { state: DayTask["state"] }) {
@@ -106,6 +65,7 @@ export function TodayCard() {
   const { day, firstName: name } = child;
   const minutes = child.student.log?.[child.student.days]?.minutes ?? 0;
   const waiting = day.tasks.some((t) => t.state === "todo") && !day.rest;
+  const off = day.rest && !day.done && minutes === 0;
   const remind = useRemind(name, day.minutesLeft);
   return (
     <Piece
@@ -114,17 +74,22 @@ export function TodayCard() {
     >
       <div className={styles.todayBody}>
         <div className={styles.glance}>
-          <DayRing
-            share={day.of ? day.done / day.of : 0}
-            look={child.look as Equipped}
-            label={`${name}'s character`}
-          />
-          <div className={styles.glanceWords}>
-            <p className={styles.glanceBig} aria-live="polite">
-              {dayWords(day, minutes > 0)}
-            </p>
-            {minutes > 0 && <p>{howLong(minutes)} so far</p>}
-          </div>
+          {day.of > 0 && (
+            <Ring value={day.done / day.of} label={`${day.done} of ${day.of} done today`}>
+              <b>
+                {day.done}
+                <small> of {day.of}</small>
+              </b>
+              done
+            </Ring>
+          )}
+          {/* only what the ring does not say */}
+          {(off || minutes > 0) && (
+            <div className={styles.glanceWords}>
+              {off && <p className={styles.glanceBig}>Day off</p>}
+              {minutes > 0 && <p>{howLong(minutes)} so far</p>}
+            </div>
+          )}
           {waiting && !day.failed && (
             <button type="button" className={`${kit.go} ${styles.remind}`} onClick={remind}>
               Remind {name}

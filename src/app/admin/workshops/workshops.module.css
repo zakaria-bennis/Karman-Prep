@@ -19,7 +19,7 @@
 }
 
 .what h2 {
-  font: 400 30px/1.15 var(--font-serif);
+  font: 750 30px/1.15 var(--font-heading);
   overflow-wrap: anywhere;
 }
 
@@ -50,7 +50,7 @@
 }
 
 .count dd {
-  font: 400 36px/1 var(--font-serif);
+  font: 750 36px/1 var(--font-heading);
   font-variant-numeric: tabular-nums lining-nums;
 }
 
@@ -68,7 +68,7 @@
 }
 
 .who > b {
-  font: 400 36px/1 var(--font-serif);
+  font: 750 36px/1 var(--font-heading);
   font-variant-numeric: tabular-nums lining-nums;
 }
 

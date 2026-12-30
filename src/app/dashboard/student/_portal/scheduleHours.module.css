@@ -39,7 +39,7 @@
 }
 
 .count b {
-  font: 400 56px/0.95 var(--font-serif);
+  font: 750 56px/0.95 var(--font-heading);
   letter-spacing: -0.02em;
 }
 

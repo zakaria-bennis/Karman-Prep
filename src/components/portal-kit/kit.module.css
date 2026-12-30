@@ -228,10 +228,9 @@
   animation: sweep 0.7s var(--out) both;
 }
 
-/* at nothing its round end would still show as a dot */
+/* at nothing its end would still show, as a dot or a hairline */
 .ringFill[data-none] {
-  stroke-linecap: butt;
-  filter: none;
+  opacity: 0;
 }
 
 .ring[data-tone="late"] .ringFill {
@@ -256,7 +255,7 @@
 }
 
 .ring > p > b {
-  font: 400 44px/1 var(--font-serif);
+  font: 750 44px/1 var(--font-heading);
   font-variant-numeric: tabular-nums lining-nums;
 }
 
@@ -371,7 +370,7 @@
 }
 
 .stat b {
-  font: 400 30px/1.1 var(--font-serif);
+  font: 750 30px/1.1 var(--font-heading);
   font-variant-numeric: tabular-nums lining-nums;
 }
 

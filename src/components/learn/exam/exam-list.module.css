@@ -5,7 +5,7 @@
  * is the only accent (founder, 2026-12-18): the main button, the small label, the line that says when
  * it opens and the score bars. On light glass the yellow words use the logo's darker shade
  * (src/lib/brand/logo.ts), so they stay readable; the bars keep the yellow.
- * Big numbers and the exam's name are Young Serif with lining figures; the rest is Hanken Grotesk.
+ * Big numbers and the exam's name are Nunito with lining figures; the rest is Hanken Grotesk.
  * (The -webkit- line of a backdrop filter comes first: the other way round the build drops both.)
  * The stage zeroes the margins of headings, paragraphs and lists (.stage p), so a rule that sets one
  * is written ".page .name": one class more, to outrank it.
@@ -14,7 +14,6 @@
   --acc: var(--go);
   --acc-ink: #a9570a;
   --acc-bg: color-mix(in srgb, var(--go) 16%, transparent);
-  --serif: var(--font-young-serif), Georgia, serif;
   width: min(1240px, 100%);
   display: grid;
   gap: 16px;
@@ -80,9 +79,9 @@
   align-items: center;
   gap: 8px 16px;
   margin: 16px 0 14px;
-  font-family: var(--serif);
+  font-family: var(--font-heading);
   font-size: clamp(50px, 6vw, 72px);
-  font-weight: 400;
+  font-weight: 750;
   line-height: 0.95;
   letter-spacing: -0.01em;
 }
@@ -155,8 +154,9 @@
 .page .day {
   margin-bottom: 14px;
   color: var(--acc-ink);
-  font-family: var(--serif);
+  font-family: var(--font-heading);
   font-size: 26px;
+  font-weight: 750;
   line-height: 1.1;
 }
 .count {
@@ -178,9 +178,9 @@
   display: block;
   margin-bottom: 4px;
   color: var(--ink);
-  font-family: var(--serif);
+  font-family: var(--font-heading);
   font-size: 60px;
-  font-weight: 400;
+  font-weight: 750;
   line-height: 1;
 }
 /* how many of the week's three are left: one box, in the countdown's own look */
@@ -198,9 +198,9 @@
   display: block;
   margin-bottom: 4px;
   color: var(--ink);
-  font-family: var(--serif);
+  font-family: var(--font-heading);
   font-size: 60px;
-  font-weight: 400;
+  font-weight: 750;
   line-height: 1;
 }
 .act {
@@ -290,8 +290,9 @@
 }
 .cardScore {
   margin: 10px 0 12px;
-  font-family: var(--serif);
+  font-family: var(--font-heading);
   font-size: 46px;
+  font-weight: 750;
   line-height: 1;
 }
 .bars {

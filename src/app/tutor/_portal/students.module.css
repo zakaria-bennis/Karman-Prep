@@ -100,7 +100,7 @@
 }
 
 .score {
-  font: 400 24px/1 var(--font-serif);
+  font: 750 24px/1 var(--font-heading);
   font-variant-numeric: lining-nums tabular-nums;
 }
 
@@ -137,7 +137,7 @@
 
 .seats b {
   white-space: nowrap;
-  font: 400 24px/1 var(--font-serif);
+  font: 750 24px/1 var(--font-heading);
   font-variant-numeric: lining-nums;
 }
 
@@ -198,7 +198,11 @@
   }
 
   .seats {
-    grid-template-columns: minmax(0, 1fr) auto 20px;
+    grid-template-columns: auto minmax(0, 1fr) 20px;
+  }
+
+  .seats > :nth-child(3) {
+    text-align: right;
   }
 
   .seats > :nth-child(2) {

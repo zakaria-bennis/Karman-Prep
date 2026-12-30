@@ -76,7 +76,12 @@
 
 .card h2 {
   margin: 0;
-  font: 400 34px/1.1 var(--font-serif);
+  font: 750 34px/1.1 var(--font-heading);
+}
+
+/* it opens inside the Library's frame, whose own headings are lighter (library.module.css) */
+.card.card h2 {
+  font-weight: 750;
 }
 
 .card p {
@@ -96,7 +101,7 @@
 
 .streak b {
   color: #ffd76a;
-  font: 400 22px/1 var(--font-serif);
+  font: 750 22px/1 var(--font-heading);
   font-variant-numeric: lining-nums;
 }
 
@@ -166,7 +171,7 @@
 }
 
 .small b {
-  font: 400 22px/1.1 var(--font-serif);
+  font: 750 22px/1.1 var(--font-heading);
 }
 
 .small small {

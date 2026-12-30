@@ -62,7 +62,7 @@
 }
 
 .head h2 {
-  font: 400 26px/1.1 var(--font-serif);
+  font: 750 26px/1.1 var(--font-heading);
   letter-spacing: -0.015em;
 }
 
@@ -458,7 +458,7 @@
 }
 
 .none b {
-  font: 400 22px/1.15 var(--font-serif);
+  font: 750 22px/1.15 var(--font-heading);
 }
 
 .none p {

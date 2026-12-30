@@ -67,7 +67,9 @@ export default function Portal({
      (the server's clock is not the parent's), as the student portal's do */
   const mounted = useMounted();
   const child = data.child;
-  const [page, setPage] = useState<Page>(() => pageOf(asked, child));
+  const [chosen, setPage] = useState<Page>(() => pageOf(asked, child));
+  // a child switched, or a page a new child does not have (a Pro child has no Schedule): Home, at once
+  const page: Page = pagesOf(child).includes(chosen) ? chosen : "home";
   // light or dark: the one choice this browser keeps for every screen (useKeptMode)
   const [dark, setDark] = useKeptMode();
   // null until the screen is known: both menus are drawn meanwhile and CSS shows one (navForms.ts)
@@ -84,7 +86,6 @@ export default function Portal({
   const [coming, setComing] = useState<string | null>(null);
   const dir = useRef(1);
 
-  // a child switched, or a page a new child does not have: back to a page they have
   // on a desktop the profile at the foot of the rail opens Account, so the rail has no row for it
   const formOf = (form: NavForm) => {
     const items = form === "rail" ? railOf(child).filter((p) => p !== "account") : barOf(child);
@@ -96,8 +97,8 @@ export default function Portal({
   // the form the scripts drive: the rail, also while the screen is not known
   const { items, at } = formOf(railNow === false ? "bar" : "rail");
   useEffect(() => {
-    if (!pagesOf(child).includes(page)) setPage("home");
-  }, [child, page]);
+    if (page !== chosen) setPage(page);
+  }, [chosen, page]);
 
   // the page is kept in the address, so a reload or a shared link opens the same place, and each page
   // moved to is a step in the browser's history: Back returns to the page before (founder, 2026-12-20)
@@ -236,6 +237,7 @@ export default function Portal({
   );
   // the team's answers this parent has not seen
   const unread = child?.thread.filter((m) => m.from === "staff" && !m.readAt).length ?? 0;
+  const several = !!child && data.children.length > 1;
   const who = data.parent.firstName || data.parent.email || "You";
 
   return (
@@ -358,9 +360,17 @@ export default function Portal({
           className={`${shell.main} ${styles.main}`}
           data-pending={(pending && !coming) || undefined}
         >
-          <div className={`${shell.crumbs} ${styles.crumbs}`}>
+          {/* on a phone the bar at the bottom names the page, so no title is drawn there (founder, 2026-12-30);
+              a screen reader still hears it */}
+          <div
+            className={`${shell.crumbs} ${styles.crumbs}`}
+            data-names={several || undefined}
+            data-back={page === "day" || undefined}
+          >
             {child && page === "home" ? (
-              <ChildSwitch onPick={pickChild} />
+              <h1 className={several ? styles.hidden : shell.title} key={child.id}>
+                {child.firstName}
+              </h1>
             ) : child && page === "day" ? (
               <PageBar from="Home" onBack={() => go("home")} name={LABEL.day} />
             ) : (
@@ -368,9 +378,7 @@ export default function Portal({
                 {child || page === "account" ? LABEL[page] : "Welcome"}
               </h1>
             )}
-            {child && page !== "home" && data.children.length > 1 && (
-              <span className={styles.whose}>{child.firstName}</span>
-            )}
+            <ChildSwitch onPick={pickChild} pending={pending} />
           </div>
           {!mounted ? null : !child && page !== "account" ? (
             <div className={styles.page}>

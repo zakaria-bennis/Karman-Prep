@@ -69,7 +69,7 @@
 }
 
 .big {
-  font: 400 56px/0.95 var(--font-serif);
+  font: 750 56px/0.95 var(--font-heading);
   font-variant-numeric: tabular-nums lining-nums;
 }
 
@@ -115,7 +115,7 @@
 }
 
 .total {
-  font: 400 56px/1 var(--font-serif);
+  font: 750 56px/1 var(--font-heading);
   font-variant-numeric: tabular-nums lining-nums;
 }
 

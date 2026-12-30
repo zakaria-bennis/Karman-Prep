@@ -11,6 +11,7 @@ import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { schedule, useSchedule } from "@/app/dashboard/student/_portal/scheduleStore";
 import look from "@/app/dashboard/student/_portal/schedule.module.css";
+import { heading } from "@/components/portal/fonts";
 import { useStill } from "@/lib/painting/useStill";
 
 const Book = dynamic(() => import("@/app/dashboard/student/_portal/ScheduleBook"), { ssr: false });
@@ -126,7 +127,7 @@ export default function BookingPane({
 
   return (
     <div
-      className="pv-cal kp-shell"
+      className={`pv-cal kp-shell ${heading.variable}`}
       ref={box}
       role="group"
       aria-label={label}

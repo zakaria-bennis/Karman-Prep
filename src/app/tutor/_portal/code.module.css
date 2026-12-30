@@ -1,6 +1,6 @@
 /* Code (Code.tsx), on Pay's two panels (pay.module.css). */
 .code {
-  font: 400 40px/1.1 var(--font-serif);
+  font: 750 40px/1.1 var(--font-heading);
   font-variant-numeric: lining-nums;
   letter-spacing: 0.02em;
   overflow-wrap: anywhere;

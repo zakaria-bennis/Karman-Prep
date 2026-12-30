@@ -142,7 +142,7 @@
 .scene .safe h2 {
   margin: 0;
   /* the longest day, Wednesday, stays on one line on the smallest phone */
-  font: 400 min(34px, 7.4vw) / 1.15 var(--font-serif);
+  font: 750 min(34px, 7.4vw) / 1.15 var(--font-heading);
   text-wrap: balance;
 }
 

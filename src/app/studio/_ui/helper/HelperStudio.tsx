@@ -7,7 +7,7 @@
 // change; and a list of what you've done. Everything else is under "More". See docs/page-studio.md.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { hanken } from "@/components/site/hanken-font";
-import { youngSerif } from "@/components/portal/fonts";
+import { youngSerif } from "@/components/site/home/fonts";
 import { restoreText, findElement } from "@/lib/page-studio/dom";
 import {
   AREAS,
